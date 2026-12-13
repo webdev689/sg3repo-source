@@ -47,7 +47,8 @@ the strips into a figure, comes over with the testground's page.
 
 - The mannequin, a man and a woman on one skeleton, its moves and the stage that lights and renders it.
 - The strips and the way the page stacks them into a figure, snapped to the palette.
-- The weapons' pictures for the inventory slots, each weapon drawn large, as the owner decided.
+- The weapons' pictures for the inventory slots, each weapon drawn large, as the owner decided
+  ([[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]]).
 
 ## What stays behind
 

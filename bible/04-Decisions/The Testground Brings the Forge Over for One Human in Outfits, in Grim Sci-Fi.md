@@ -48,6 +48,15 @@ Later, while it was being built:
 > "Also make sure we implement all the weapon sway and feel from how no shores handles it. I want this to be perfect
 > outta the gate"
 
+Seeing the rifle's hands:
+
+> "The hand holding the grip os holding it too far up and clipping into the gun, while also the finger isnt on
+> the trigger. Its imperative we get the positioning of everything exact"
+
+Asked whether the forge should refuse to draw a weapon whose hands fail the hand check:
+
+> "Yes do that. Also this might be out of scope, but for the sword I plan on wanting to utilize different colors."
+
 ## What it settles
 
 - Stargrim's testground comes next.
@@ -66,7 +75,28 @@ Later, while it was being built:
   to test whether that fits the workflow.
 - Climbing does not come back. Mantling and vaulting do.
 - All of No Shores' weapon sway and feel comes over with the weapons, done fully from the start.
+- Everything is placed exactly: every hand sits on what it holds, nothing passes into a weapon, and the hand on
+  a grip has its finger on the trigger.
+- The forge draws a weapon only once its hands pass the hand check.
+- The sword's element is to come in different colours.
 
 Links: [[The Forge]], [[First Person]], [[The Test Ground]], [[Movement]],
 [[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]],
-[[First Person Aims Down the Sights, as Starfield Does, With Optics on an Integrated Rail]]
+[[First Person Aims Down the Sights, as Starfield Does, With Optics on an Integrated Rail]],
+[[Shooting Kicks, Slick and Crunchy, and Stargrim Leans on Ranged Combat]]
+
+## Claude's calls
+
+Each is the owner's to change.
+
+| Call | Where |
+|---|---|
+| The palette: sixteen ramps of sixteen steps, from void and gunmetal through olive, ember and photon to three skins | `shared/palette.json`, [[Sprite Forge]] |
+| The hair takes the umber ramp until the owner names one | [[Sprite Forge]] |
+| The rifle, the blade and the patrol attire are Claude's own designs, made in the forge's code, not free models | [[Sprite Forge]], [[Outfits]] |
+| The attire's colours: an olive belt, an indigo visor with a photon line, a hazard status light | [[Outfits]] |
+| Both weapons are always carried: the blade folded on the hip, the rifle slung on the back | [[Testground]] |
+| A draw's or a holster's frame shows a tenth of a second, a placeholder | [[Testground]] |
+| Crouched, a body is 1 m tall and moves at half a walk, the pace a placeholder | [[The Walker]] |
+| Third person aims over the shoulder, as No Shores does | [[Weapon Feel]] |
+| The forge marks the sword's element so the page can recolour it without drawing it again | [[Sprite Forge]] |
