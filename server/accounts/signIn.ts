@@ -47,15 +47,15 @@ export async function register({ request, deps }: Asked, session: Session): Prom
 export async function login({ request, deps, now, countName }: Asked): Promise<Response> {
   const given = await stringsOf(request, ['username', 'password']);
   if (!given) return refused(400, GIVE);
-  // No account holds a name of another shape, so it is refused before it is counted or hashed.
-  if (!USERNAME.test(given.username)) return refused(401, WRONG);
+  // No account holds a name of another shape or a longer password, so either is refused before it is counted or hashed.
+  if (!USERNAME.test(given.username) || given.password.length > PASSWORD_MOST) return refused(401, WRONG);
   const slowed = await countName(given.username);
   if (slowed) return slowed;
   const row = await deps.database
     .prepare('SELECT id, username, password FROM accounts WHERE username_key = ?1')
     .bind(given.username.toLowerCase())
     .first<{ id: string; username: string; password: string | null }>();
-  const password = given.password.slice(0, PASSWORD_MOST);
+  const { password } = given;
   const matches = await passwordMatches(password, row?.password ?? NO_ONES_PASSWORD);
   if (!row?.password || !matches) return refused(401, WRONG);
   if (keptWeaker(row.password)) {

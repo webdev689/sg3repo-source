@@ -127,6 +127,16 @@ test('a wrong password and a name no one holds are refused in the same words', a
   assert.deepEqual([unknown.status, unknown.body], [wrong.status, wrong.body]);
 });
 
+test('a password longer than any account can hold signs in no one, though it begins with the right one', async () => {
+  const { ask, guest, signIn } = accounts();
+  const password = 'p'.repeat(200);
+  const token = await guest();
+  assert.equal((await ask('POST', '/v1/register', { body: { username: 'Mariner', password }, token })).status, 200);
+  const longer = await signIn('Mariner', `${password}more`);
+  assert.deepEqual([longer.status, longer.body['error']], [401, 'Wrong username or password: try again.']);
+  assert.equal((await signIn('Mariner', password)).status, 200);
+});
+
 test('a name no account can hold is refused before it is counted or hashed', async () => {
   const { rows, signIn } = accounts();
   const refused = await signIn('no such name!');

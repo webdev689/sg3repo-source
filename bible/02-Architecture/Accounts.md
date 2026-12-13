@@ -53,9 +53,10 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
 - **Any page may ask** (`Access-Control-Allow-Origin: *`). That is safe because no cookie or other ambient credential
   exists: no page can act as a player without holding their token. No answer is cached.
 - **Passwords** are PBKDF2-HMAC-SHA-256 at 100,000 iterations, the most a Worker derives, with a 16-byte salt and a
-  32-byte key, kept as `pbkdf2-sha256$<iterations>$<salt>$<key>`. A name of the wrong shape is refused before any
-  count or hash; an unknown name is checked against a password kept for no one, so it takes as long as a wrong one;
-  keys are compared in constant time. A password kept at fewer iterations is kept again at today's on sign-in.
+  32-byte key, kept as `pbkdf2-sha256$<iterations>$<salt>$<key>`. A name of the wrong shape, or a password longer than
+  any account holds, is refused before any count or hash; an unknown name is checked against a password kept for no
+  one, so it takes as long as a wrong one; keys are compared in constant time. A password kept at fewer iterations
+  is kept again at today's on sign-in.
 - **Usernames** are 3 to 20 letters, digits or underscores, starting with a letter. None holds a blocked word however
   it is dressed, none claims to speak for the game, and no two differ only by look-alike letters (their skeleton):
   such a name is refused in words apart from one that is taken. Taking one is one conditional write.
