@@ -119,6 +119,13 @@ mod tests {
     }
 
     #[test]
+    fn the_xtask_command_never_rewrites_the_lock() {
+        let config = std::fs::read_to_string(crate::files::repo_root().join(".cargo/config.toml")).expect("config");
+        let alias = config.lines().find(|line| line.starts_with("xtask =")).expect("the xtask alias");
+        assert!(alias.contains(" --locked "), "{alias}");
+    }
+
+    #[test]
     fn the_tools_are_laid_when_missing_or_behind_the_lock_and_not_otherwise() {
         let root = std::env::temp_dir().join(format!("xtask-install-{}", std::process::id()));
         std::fs::create_dir_all(root.join("node_modules")).unwrap();

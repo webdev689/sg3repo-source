@@ -8,6 +8,7 @@ code:
   - crates/xtask/src/toolchain.rs
   - crates/xtask/src/schema.rs
   - crates/xtask/src/wasm.rs
+  - .cargo/config.toml
   - clippy.toml
   - .github/workflows/check.yml
 ---
@@ -19,6 +20,7 @@ and on `main`, and a merge waits for it to be green.
 - `cargo xtask check`: the repo checks, then the messages' code (`cargo xtask schema`), the WebAssembly
   (`cargo xtask wasm`), and the toolchain's steps below. Its last line says passed or failed, and the commit it
   covered. Clippy also refuses platform float maths, clocks, `HashMap` and `HashSet` ([[The Rules Agree to the Bit]]).
+  `cargo xtask` runs with `--locked`, so a `Cargo.lock` behind its manifests fails every command, never rewritten.
 - `cargo xtask repo`: the repo checks alone, in about a second, with no npm. Run it before every push; the toolkit's
   commit and push guards run it too ([[Using the Toolkit]]).
 - `cargo xtask schema`: the messages' code from `crates/protocol`'s schemas, with the protocol's version, into
