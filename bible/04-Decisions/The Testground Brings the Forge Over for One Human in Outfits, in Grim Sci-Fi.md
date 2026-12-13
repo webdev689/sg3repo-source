@@ -61,4 +61,5 @@ one white and one black with a red glowing edge. With them:
   to test whether that fits the workflow.
 - Climbing does not come back. Mantling and vaulting do.
 
-Links: [[The Forge]], [[First Person]], [[The Test Ground]], [[Movement]]
+Links: [[The Forge]], [[First Person]], [[The Test Ground]], [[Movement]],
+[[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]]
