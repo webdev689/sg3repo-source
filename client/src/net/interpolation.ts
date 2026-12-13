@@ -21,13 +21,14 @@ export class DrawClock {
   }
 
   /** The tick to draw at, `ticks` (a share of them, as a frame lasts) after the last asked, with the newest snapshot
-   *  at `newest`. Never past it: a body waiting on a late snapshot stands, and does not run on ahead of the room. */
+   *  at `newest`. Never past it: a body waiting on a late snapshot stands, and does not run on ahead of the room. Never
+   *  before the last asked either, so a long frame after a wait does not draw anyone back where they were. */
   tickAt(newest: number, ticks: number): number {
     const wanted = newest - this.delay;
     const clock = (this.clock ?? wanted) + ticks;
     const gap = wanted - clock;
     const eased = Math.abs(gap) > RESET_TICKS ? wanted : clock + gap * Math.min(1, EASE * ticks);
-    this.clock = Math.min(eased, newest);
+    this.clock = Math.max(this.clock ?? -Infinity, Math.min(eased, newest));
     return this.clock;
   }
 }

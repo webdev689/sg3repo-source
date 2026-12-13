@@ -54,7 +54,7 @@ room.
 - **Others** (`net/interpolation.ts`) are drawn two snapshots behind the newest, about 67 milliseconds, between the two
   snapshots either side of that moment, so the one after it has nearly always come. The moment drawn runs on at the
   frames' pace, eased onto the snapshots', and jumps after a pause. It never passes the newest snapshot: a body waiting
-  on a late one stands, never guessed ahead.
+  on a late one stands, never guessed ahead. Within a join it never goes back.
 - **Drawing** (`game/game.ts`). Each frame draws the player's own probe between its last two predicted ticks, by the
   share of a tick the frame is past, with the correction's offset, and everyone else as above. A tick that plays no
   input, unheard or with 120 waiting, leaves it standing where it is. The view follows the
