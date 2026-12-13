@@ -35,4 +35,6 @@ export const CLOSES = {
   unknownRoom: { code: 4004, reason: 'There is no such room: reload the page.' },
   /** A playing socket that sent nothing for a while: the page joins again once its player plays. */
   away: { code: 4005, reason: 'You were away too long: play to join again.' },
+  /** Alone, the room's thread or its WebAssembly did not load: a cache gone stale, or a build no longer served. */
+  notLoaded: { code: 4006, reason: 'The game failed to load: check your connection, then reload.' },
 } as const satisfies Record<string, Close>;

@@ -41,7 +41,7 @@ export interface Outcome {
 type Closed = keyof typeof CLOSES;
 
 /** What follows each of the rooms' closes. Joining again is never tried where the room would turn the player away
- *  again: they play in another tab, the room does not exist, or the page broke the messages' rules. */
+ *  again: they play in another tab, the room does not exist or load, or the page broke the messages' rules. */
 const OUTCOMES: Record<Closed, Outcome> = {
   left: { next: 'rejoin', line: 'rejoining' },
   notAMessage: { next: 'stop', line: 'unreadable' },
@@ -56,6 +56,7 @@ const OUTCOMES: Record<Closed, Outcome> = {
   updated: { next: 'reload', line: 'updated' },
   notSignedIn: { next: 'rejoin', line: 'rejoining' },
   unknownRoom: { next: 'stop', line: 'unknownRoom' },
+  notLoaded: { next: 'stop', line: 'notLoaded' },
   // Not before: a hidden tab plays nothing, and would spend a ticket and a join each time it is let go again.
   away: { next: 'rejoinOnPlay', line: 'away' },
 };

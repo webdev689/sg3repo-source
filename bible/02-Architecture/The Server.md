@@ -95,6 +95,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | 4003 | No hello in 5 seconds, or a ticket that signs in no one | The room could not check your sign-in: join again. |
 | 4004 | No such room | There is no such room: reload the page. |
 | 4005 | Online, a playing socket sent nothing for 30 seconds | You were away too long: play to join again. |
+| 4006 | Alone, the room's thread or its WebAssembly did not load | The game failed to load: check your connection, then reload. |
 
 - **Alone** (`client/src/room/`): the game's thread starts `roomWorker.ts` for each join and hands it one end of a
   channel ([[The Connection]]). The

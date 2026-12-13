@@ -80,11 +80,12 @@ export function dialOnline(
 export interface RoomThread {
   postMessage(message: unknown, transfer: Transferable[]): void;
   terminate(): void;
-  addEventListener(type: 'error', listener: () => void): void;
+  addEventListener(type: 'error', listener: (event: Event) => void): void;
 }
 
 /** A dial to a room alone: each join starts a new room's thread (`startRoom`) and hands it one end of a channel, which
- *  is the room's socket. A thread that fails to load is a room that failed. */
+ *  is the room's socket. A thread whose script does not load is a room that did not load; one that fails while
+ *  running, a room that failed. */
 export function dialAlone(startRoom: () => RoomThread): Dial {
   return (heard) => {
     const thread = startRoom();
@@ -104,7 +105,15 @@ export function dialAlone(startRoom: () => RoomThread): Dial {
       if (isClose(data)) lost(data.code, data.reason);
       else if (!closed && data instanceof ArrayBuffer) heard.message(new Uint8Array(data));
     });
-    thread.addEventListener('error', () => lost(CLOSES.failed.code, CLOSES.failed.reason));
+    // Marked handled, or it would reach the game's thread as well, as a fault. A script that did not load fires a
+    // plain error event; an error uncaught while running, an ErrorEvent, which carries it.
+    thread.addEventListener('error', (event) => {
+      event.preventDefault();
+      const ran = 'error' in event;
+      console.error('The room alone failed:', ran ? event.error : 'its script did not load');
+      const close = ran ? CLOSES.failed : CLOSES.notLoaded;
+      lost(close.code, close.reason);
+    });
     port.start();
     thread.postMessage(theirs, [theirs]);
     const socket = portSocket(port);

@@ -43,8 +43,10 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 - **The two channels** (`net/channels.ts`) carry the same bytes ([[Messages]]):
   - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, which says hello with the ticket once open.
   - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts`) and hands
-    it one end of a `MessageChannel`, which says hello with no ticket. Leaving ends the worker; a worker that fails to
-    load is a room that failed ([[The Server]]).
+    it one end of a `MessageChannel`, which says hello with no ticket. Leaving ends the worker. A worker whose script
+    or WebAssembly does not load (a cache gone stale, a build no longer served) is a room that did not load, which a
+    new worker would not mend; an error uncaught on its thread is a room that failed ([[The Server]]). Either is
+    logged, and kept from the game's thread, which would show it as a fault.
 - **Holding on** (`net/connection.ts`). No input goes before the room's welcome, and a welcome in another protocol
   sends the page to reload. Each of the rooms' closes ([[The Server]]) has what follows it, in one table:
 
@@ -58,6 +60,7 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 | The accounts made no guest, for too many new players this hour | Joins again, once their wait is over | Too many new players right now: joining again when sign-in allows. |
 | The player is in the room in another tab | Stops | The room's own words |
 | No such room | Stops | The room's own words |
+| Alone, the room's thread or its WebAssembly did not load | Stops | The room's own words, which say to reload |
 | The game broke the messages' rules | Stops | The room's own words, which say to reload |
 | The game was updated | Reloads the page, once for each new build | The game was updated: reload the page. |
 | The player was away too long | Joins again once the player plays | You were away too long: play to join again. |

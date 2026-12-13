@@ -144,15 +144,48 @@ test('alone, each join starts a room on a thread of its own and says hello with 
   room.close();
 });
 
-test('alone, leaving ends the room, and a room thread that fails is a room that stopped working', async () => {
+test('alone, leaving ends the room', async () => {
   const leaving = roomThread();
   const channel = await dialAlone(() => leaving)(hearing().into);
   channel.close();
   assert.equal(leaving.ended, true);
+});
+
+/** What the console logs as errors while `work` runs. */
+async function errorsLogged(work: () => Promise<void>): Promise<unknown[][]> {
+  const logged: unknown[][] = [];
+  const before = console.error;
+  console.error = (...error: unknown[]) => void logged.push(error);
+  try {
+    await work();
+  } finally {
+    console.error = before;
+  }
+  return logged;
+}
+
+test("alone, a room thread that fails while running is a room that stopped working, logged, not the game's fault", async () => {
   const failing = roomThread();
   const { heard, into } = hearing();
-  await dialAlone(() => failing)(into);
-  failing.dispatchEvent(new Event('error'));
+  // An ErrorEvent, as a thread's uncaught error is: Node has none, so an event with what one carries.
+  const uncaught = Object.assign(new Event('error', { cancelable: true }), { error: new RangeError('a fault') });
+  const logged = await errorsLogged(async () => {
+    await dialAlone(() => failing)(into);
+    failing.dispatchEvent(uncaught);
+  });
   assert.deepEqual(heard, [CLOSES.failed]);
   assert.equal(failing.ended, true);
+  assert.equal(uncaught.defaultPrevented, true, "kept from the game's thread, which would show it as a fault");
+  assert.ok(logged[0]?.includes(uncaught.error));
+});
+
+test('alone, a room thread whose script does not load stops the game, saying it failed to load', async () => {
+  const unloaded = roomThread();
+  const { heard, into } = hearing();
+  const logged = await errorsLogged(async () => {
+    await dialAlone(() => unloaded)(into);
+    unloaded.dispatchEvent(new Event('error', { cancelable: true }));
+  });
+  assert.deepEqual(heard, [CLOSES.notLoaded]);
+  assert.equal(logged.length, 1);
 });

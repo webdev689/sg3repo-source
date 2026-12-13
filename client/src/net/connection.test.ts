@@ -106,8 +106,8 @@ test('the waits start over once a join has held a minute', async () => {
   assert.equal(channels.length, before + 1, 'joined again after a second, the first wait');
 });
 
-test('a player in the room in another tab, a room that does not exist, or a page that broke the rules is not rejoined', async () => {
-  for (const close of [CLOSES.elsewhere, CLOSES.unknownRoom, CLOSES.outOfOrder, CLOSES.tooBig]) {
+test('a player in the room in another tab, a room that does not exist or load, or a page that broke the rules is not rejoined', async () => {
+  for (const close of [CLOSES.elsewhere, CLOSES.unknownRoom, CLOSES.notLoaded, CLOSES.outOfOrder, CLOSES.tooBig]) {
     const { clock, channels, said, last } = connected();
     await settled();
     last().heard.message(welcomeBytes());
