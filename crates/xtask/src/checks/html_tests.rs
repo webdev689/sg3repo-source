@@ -140,11 +140,50 @@ fn what_only_looks_like_the_page_passes() {
         "paintBox(pen, box, look.css);",
         "export function start(canvas: HTMLCanvasElement) {}",
         "// a drawn HUD, an HTML page no more",
-        "Object.assign(canvas, size);",
     ] {
         assert!(script("client/src/page/panel.ts", text).is_empty(), "{text}");
     }
     assert!(script("tools/shot.mjs", "document.createElement('canvas')").is_empty());
+}
+
+#[test]
+fn a_write_spelled_without_a_refused_word_is_refused() {
+    for line in [
+        "const { style } = canvas;",
+        "const { classList } = page.body;",
+        "const { width, dataset } = canvas;",
+        "const { attributes: held } = canvas;",
+        "({ style } = canvas);",
+        "canvas.dataset.mode = 'won';",
+        "canvas.attributes.removeNamedItem('tabindex');",
+        "canvas.ariaDescription = 'You win';",
+        "canvas['ariaHidden'] = 'true';",
+        "canvas.hidden = false;",
+        "Element.prototype.append.call(page.body, line);",
+        "Reflect.apply(Element.prototype.after, canvas, [line]);",
+        "const add = Element.prototype.prepend.bind(page.body);",
+        "Object.assign(page, { title: 'You win' });",
+        "Object.assign(canvas, size);",
+    ] {
+        let problems = script("client/src/page/banner.ts", line);
+        assert_eq!(problems.len(), 1, "{line}");
+        assert_eq!(problems[0].line, Some(1));
+    }
+}
+
+#[test]
+fn the_games_own_fields_and_objects_it_makes_pass() {
+    for text in [
+        "private hidden = false;\nshown(hidden: boolean) { this.hidden = hidden; }",
+        "if (canvas.hidden === false) return;",
+        "const { width, height } = canvas;",
+        "const merged = Object.assign({}, defaults, given);",
+        "const laid = Object.assign(new Laid(), parts);",
+        "attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x2' }],",
+        "const song = 'aria';\nconst risk = malariaRisk;",
+    ] {
+        assert!(script("client/src/gpu/layout.ts", text).is_empty(), "{text}");
+    }
 }
 
 #[test]
