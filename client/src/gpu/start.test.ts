@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { configureCanvas, GpuRefused, requestDevice, watchDevice } from './start.ts';
+import { configureCanvas, GPU_ANSWER_MS, GpuRefused, requestDevice, watchDevice } from './start.ts';
 
 test('a browser without WebGPU is refused with the line that says so', async () => {
   await assert.rejects(requestDevice({}), (error) => error instanceof GpuRefused && error.line === 'noWebGpu');
@@ -9,6 +9,32 @@ test('a browser without WebGPU is refused with the line that says so', async () 
 test('WebGPU without an adapter is refused with the line about the graphics card', async () => {
   const gpu = { requestAdapter: () => Promise.resolve(null) } as unknown as GPU;
   await assert.rejects(requestDevice({ gpu }), (error) => error instanceof GpuRefused && error.line === 'noAdapter');
+});
+
+test('a GPU that never answers is refused with the line about the graphics card once its time is up', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const turn = () => new Promise((resolve) => setImmediate(resolve));
+  const never = () => new Promise(() => undefined);
+  const noAdapterAnswer = { requestAdapter: never } as unknown as GPU;
+  const noDeviceAnswer = {
+    requestAdapter: () => Promise.resolve({ features: new Set(), requestDevice: never }),
+  } as unknown as GPU;
+  for (const gpu of [noAdapterAnswer, noDeviceAnswer]) {
+    let outcome: unknown = 'waiting';
+    const now = (): unknown => outcome;
+    requestDevice({ gpu }).then(
+      () => (outcome = 'answered'),
+      (error: unknown) => (outcome = error),
+    );
+    await turn();
+    t.mock.timers.tick(GPU_ANSWER_MS - 1);
+    await turn();
+    assert.equal(now(), 'waiting', 'not before its time');
+    t.mock.timers.tick(1);
+    await turn();
+    const refused = now();
+    assert.ok(refused instanceof GpuRefused && refused.line === 'noAdapter', String(refused));
+  }
 });
 
 test("the GPU's clock is asked for where the adapter has one, and nothing where it has not", async () => {

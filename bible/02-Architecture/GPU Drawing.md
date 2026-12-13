@@ -21,7 +21,9 @@ work: the game thread hands it where the bodies are, and one draw.
 ## How it works
 
 - **The device.** The game thread asks for a high-performance adapter, and a device with timestamp queries where the
-  adapter has them, and nothing more. No WebGPU, or no adapter, refuses the start with the line that says which.
+  adapter has them, and nothing more. No WebGPU, or no adapter, refuses the start with the line that says which. The
+  browser has 10 seconds to answer each ask; a GPU or driver that hangs never answers, so one that has not answered
+  by then is refused as no adapter, and the page shows that line rather than staying blank.
 - **The canvas.** The canvas the page hands over is set up once in the browser's preferred format, opaque. Its size is
   the page's in device pixels, shrunk in proportion where it is larger than the device's largest texture.
 - **The drawing.** `Renderer` draws every body the game holds as a marker: one instance each, a square cut to a disc,
