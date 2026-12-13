@@ -65,7 +65,7 @@ impl Room {
     pub fn snapshot_for(&self, viewer: PlayerId) -> Option<Snapshot> {
         let found = self.players.get(&viewer)?;
         let now = self.view();
-        let base = self.kept.0.iter().find(|(tick, _)| *tick == found.shown && *tick < self.clock);
+        let base = self.kept.0.iter().find(|(tick, _)| *tick == found.shown);
         let changed = |player: &PlayerId, probe: &Probe| {
             base.is_none_or(|(_, was)| was.get(player).is_none_or(|was| moved(was, probe)))
         };

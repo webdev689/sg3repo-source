@@ -62,6 +62,18 @@ fn a_tick_no_longer_kept_is_no_base_and_the_whole_room_is_sent() {
 }
 
 #[test]
+fn a_screen_that_claims_a_tick_past_the_clock_is_held_to_the_clock_and_later_claims_still_count() {
+    let (mut room, players) = room_of_three(10);
+    showed(&mut room, players[1], 1, u64::MAX);
+    for _ in 0..4 {
+        room.tick();
+    }
+    showed(&mut room, players[1], 2, 12);
+    room.tick();
+    assert_eq!(room.snapshot_for(players[1]).unwrap().base, 12);
+}
+
+#[test]
 fn players_gone_since_the_base_are_listed_and_those_come_since_are_sent() {
     let (mut room, players) = room_of_three(10);
     showed(&mut room, players[1], 1, 10);
