@@ -1,0 +1,49 @@
+"""The first-person layers: what each draws of the arms and of what they hold, named as the figure's layers are.
+
+`body` draws the bare arms. A worn layer dresses the arms in garments (fparm.py `GARMENTS`, each in a material of the
+layer's) and draws those alone; a held layer draws a part's own meshes, made in the part's space for each frame (a
+weapon, its moving pieces moved). A layer draws in the moves of the holds it names (fpheld.py). Layers are drawn
+apart, each with its depth, so the page lays them together by depth as it does the figure's."""
+from collections import namedtuple
+
+import fpheld
+import raster
+
+ARM_PART = {fpheld.RIGHT: raster.PIECE_OF['farm_R'], fpheld.LEFT: raster.PIECE_OF['farm_L']}
+# `garments`: (garment, material) pairs for a worn layer; `make(hold, move, frame, pose)`: a held layer's meshes,
+# [(vertices, triangles, material)] in the part's space
+Layer = namedtuple('Layer', 'name holds garments make')
+LAYERS = {}
+
+
+def wear(name, garments, holds=('blade', 'rifle')):
+    """A worn layer: the arms in `garments`, in every move of `holds`."""
+    LAYERS[name] = Layer(name, tuple(holds), tuple(garments), None)
+
+
+def hold(name, holds, make):
+    """A held layer: `make`'s meshes in every move of `holds`."""
+    LAYERS[name] = Layer(name, tuple(holds), (), make)
+
+
+def moves():
+    """Every first-person move, hold by hold, in the spec's order."""
+    return [m for h in fpheld.holds().values() for m in h['moves']]
+
+
+def draws(layer, move):
+    return fpheld.hold_of(move) in LAYERS[layer].holds
+
+
+def meshes(layer, move, frame):
+    """Layer `layer`'s meshes at frame `frame` of `move`, in the part's space: [(part, vertices, triangles,
+    material)], the part as the figure's raster numbers it (an arm's, or what the hand holds)."""
+    L = LAYERS[layer]
+    name = fpheld.hold_of(move)
+    pose = fpheld.holds()[name]['moves'][move][frame]
+    if L.make:
+        return [(raster.HELD_PART, v, t, m) for v, t, m in L.make(name, move, frame, pose)]
+    return [(ARM_PART[side], v, t, m) for side, v, t, m in fpheld.arms(name, move, pose, L.garments)]
+
+
+wear('body', ())

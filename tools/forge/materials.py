@@ -1,0 +1,126 @@
+"""The forge's materials. Each names a palette ramp and a base step (`Look`) and is rendered in that step's colour, so
+the grade (palette.py) lays it back on its ramp with the light the render gave it. Patterns read each mesh's rest
+position (`rest`), so a painted line rides its part and never swims.
+
+A module that brings a garment or a weapon adds its own looks with `add` before the figure is built; the layers that
+show them are graded by the same table. `tone` marks what the page may recolour: the skin, whose ramp it swaps for
+another skin's, and the hair."""
+from collections import namedtuple
+
+import bpy
+
+import palette
+from strips import TONES
+
+Look = namedtuple('Look', 'ramp step rough metal spec tone', defaults=(0.5, 0.0, 0.5, None))
+PLACEHOLDER_HAIR_RAMP = 'umber'   # the hair's colour until the owner names one; the page may recolour it
+LOOKS = {
+    'skin': Look('skin_mid', 9, rough=0.9, spec=0.08, tone='skin'),
+    'hair': Look(PLACEHOLDER_HAIR_RAMP, 6, rough=0.55, spec=0.35, tone='hair'),
+}
+
+
+def add(name, look):
+    """Register material `name`'s look; a name taken twice is a mistake."""
+    assert name not in LOOKS, f'material {name} is already registered'
+    LOOKS[name] = look
+
+
+def ids():
+    """Each material's id in the material pass, by name, counted from 1 (0 is none)."""
+    return {name: k + 1 for k, name in enumerate(sorted(LOOKS))}
+
+
+def table():
+    """Each material id's (ramp, base step), as the grade reads them."""
+    return {ids()[name]: (look.ramp, look.step) for name, look in LOOKS.items()}
+
+
+def tone_of():
+    """Each material id's recolour mark (`TONES`), 0 for none."""
+    return {ids()[name]: TONES.get(look.tone, 0) for name, look in LOOKS.items()}
+
+
+def principled(name, colour=None, look=None):
+    """A material of `look` (by default the registered one of `name`), rendered in its base step's colour or in
+    `colour` (linear)."""
+    look = look or LOOKS[name.split('.')[0]]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*(colour or palette.base_colour(look.ramp, look.step)), 1)
+    b.inputs['Metallic'].default_value = look.metal
+    b.inputs['Roughness'].default_value = look.rough
+    b.inputs['Specular IOR Level'].default_value = look.spec
+    return m
+
+
+def rest_coords(nt):
+    """The mesh's rest position (body.py): a pattern read from it stays put however the mesh is posed."""
+    at = nt.nodes.new('ShaderNodeAttribute')
+    at.attribute_type = 'GEOMETRY'
+    at.attribute_name = 'rest'
+    return at.outputs['Vector']
+
+
+def scaled_rest(m, scale):
+    """The rest position scaled by `scale` (x, y, z), for a pattern's texture."""
+    nt = m.node_tree
+    mp = nt.nodes.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = scale
+    nt.links.new(rest_coords(nt), mp.inputs['Vector'])
+    return mp.outputs['Vector']
+
+
+def math_op(nt, kind, a, b=0.0, clamp=False):
+    """A math node's output: `kind` of `a` and `b`, each a number or a socket."""
+    n = nt.nodes.new('ShaderNodeMath')
+    n.operation = kind
+    n.use_clamp = clamp
+    for i, v in enumerate((a, b)):
+        if isinstance(v, float):
+            n.inputs[i].default_value = v
+        else:
+            nt.links.new(v, n.inputs[i])
+    return n.outputs[0]
+
+
+def paint(m, marks):
+    """Lay painted shading on material `m`: each mark (x, z, half-width, half-height, depth, side[, soft]) a patch at
+    rest (x, z), darkened by `depth` (lit, where below 0), on the body's front (`side` -1, rest Y toward the viewer)
+    or its back (+1): a line's, firm to near its edge, or with `soft` a bell's, fading from its middle, for a broad
+    shade. Nine tenths of it at most is taken away."""
+    nt = m.node_tree
+    L = nt.links
+    b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    for e in ramp.color_ramp.elements:
+        e.color = tuple(b.inputs['Base Color'].default_value)
+    xyz = nt.nodes.new('ShaderNodeSeparateXYZ')
+    L.new(rest_coords(nt), xyz.inputs[0])
+
+    def op(kind, a, b_=0.0, clamp=False):
+        return math_op(nt, kind, a, b_, clamp)
+    gates = {side: op('DIVIDE', op('MULTIPLY', xyz.outputs['Y'], float(side)), 0.03, clamp=True) for side in (-1, 1)}
+    dark = 0.0
+    for x, z, hx, hz, depth, side, *soft in marks:
+        dx = op('POWER', op('DIVIDE', op('SUBTRACT', xyz.outputs['X'], float(x)), float(hx)), 2.0)
+        dz = op('POWER', op('DIVIDE', op('SUBTRACT', xyz.outputs['Z'], float(z)), float(hz)), 2.0)
+        inside = op('SUBTRACT', 1.0, op('ADD', dx, dz))
+        shape = (op('POWER', op('MAXIMUM', inside, 0.0), 2.0) if soft and soft[0]
+                 else op('MULTIPLY', inside, 2.0, clamp=True))
+        patch = op('MULTIPLY', shape, gates[side])
+        term = op('MULTIPLY', patch, float(depth))
+        dark = term if isinstance(dark, float) else op('ADD', dark, term)
+    keep = op('SUBTRACT', 1.0, op('MINIMUM', dark, 0.9))
+    mul = nt.nodes.new('ShaderNodeVectorMath')
+    mul.operation = 'SCALE'
+    L.new(ramp.outputs['Color'], mul.inputs[0])
+    L.new(keep, mul.inputs['Scale'])
+    L.new(mul.outputs['Vector'], b.inputs['Base Color'])
+    return m
+
+
+def made():
+    """Every registered material made, by name: what the figure's builders take."""
+    return {name: principled(name) for name in LOOKS}
