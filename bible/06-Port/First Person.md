@@ -13,7 +13,8 @@ commit: 22d1dc55bfac06a3a84378ba83d5f8e4fb7b4dcd
 # First Person
 
 No Shores' first person: the hands and what they hold, drawn ahead of time by the forge and laid over the view
-([[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]).
+([[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]). The page's half works as
+[[First-Person View]] says.
 
 ## What comes over
 

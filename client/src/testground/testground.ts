@@ -1,0 +1,196 @@
+// The testground, once its thread has a device: the forge's index and the palette loaded, the course and the figure
+// set up, and the frames begun. Each frame hears the keys and the panel, steps the walker at the rules' tick, and
+// draws the sky, the field and the blocks, then the figure: a card standing in the world in third person, or the
+// first person's hands over the view. Without the forge's renders it says so, and draws the course alone.
+import { CardDraw, CardSlot } from '../forge/cardDraw.ts';
+import { layersOf, mirroredLayers, OUTFIT } from '../forge/figure.ts';
+import {
+  type Cell,
+  draws,
+  FIRST_PERSON,
+  type ForgeIndex,
+  framesOf,
+  layerCell,
+  movesOf,
+  readIndex,
+} from '../forge/looks.ts';
+import { type Palette, rampOf, readPalette } from '../forge/palette.ts';
+import { StripStore } from '../forge/strips.ts';
+import { viewOf } from '../forge/views.ts';
+import { FixedStep } from '../game/fixedStep.ts';
+import { startFrames } from '../game/frames.ts';
+import { sizeCanvas } from '../gpu/canvasSize.ts';
+import { FrameGuard } from '../gpu/frameGuard.ts';
+import { configureCanvas, watchDevice } from '../gpu/start.ts';
+import type { View } from '../platform/messages.ts';
+import type { Platform } from '../platform/platform.ts';
+import { standingAt, type Walker } from '../rules/walker.ts';
+import { Camera, type Seen } from './camera.ts';
+import { Controls } from './controls.ts';
+import { COURSE, FIELD, START, START_FACING } from './course.ts';
+import { KeptCard } from './figureCard.ts';
+import { type FpPicture, fpPictures, FpMotion } from './firstPerson.ts';
+import { DESIGN_HEIGHT, DESIGN_WIDTH, swayed } from './fpMotion.ts';
+import type { TestLink } from './link.ts';
+import { Player } from './player.ts';
+import { packScene, SceneDraw } from './scene.ts';
+
+/** Where the dev server serves the forge's renders, first person's in their own folder. */
+const FORGE = '/forge/';
+
+/** The forge's index under `root`, or null where there is none to read: not rendered yet, or broken. */
+async function indexAt(root: string): Promise<ForgeIndex | null> {
+  try {
+    const response = await fetch(`${root}looks.json`);
+    return response.ok ? readIndex(await response.json()) : null;
+  } catch (error) {
+    console.warn(`The forge's index at ${root} could not be read:`, error);
+    return null;
+  }
+}
+
+async function paletteOf(): Promise<Palette> {
+  const response = await fetch(new URL('../../../shared/palette.json', import.meta.url));
+  return readPalette(await response.json());
+}
+
+/** Starts the testground on `device`, drawing into `canvas`, with the page in `platform` and the panel in `link`; the
+ *  figure is moved by `walker` over the course. Done once the first frame is asked for. */
+export async function runTestground(
+  device: GPUDevice,
+  canvas: OffscreenCanvas,
+  platform: Platform,
+  link: TestLink,
+  walker: Walker,
+): Promise<void> {
+  watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
+  const context = configureCanvas(device, canvas);
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  const [palette, index, firstIndex] = await Promise.all([
+    paletteOf(),
+    indexAt(FORGE),
+    indexAt(`${FORGE}${FIRST_PERSON}/`),
+  ]);
+  const scene = await SceneDraw.create(device, format, COURSE, FIELD);
+  const cards = await CardDraw.create(device, format, 'depth32float', scene.buffer);
+  if (!index) platform.say('noRenders');
+  const strips = new StripStore(device, FORGE);
+  const frames = (body: string, move: string) => (index ? framesOf(index, body, move) : 0);
+  walker.setCourse(COURSE);
+  const player = new Player(walker, standingAt(...START, START_FACING), frames);
+  const controls = new Controls(START_FACING);
+  const [camera, steps, motion] = [new Camera(), new FixedStep(), new FpMotion()];
+  const [worldSlot, worldCard] = [new CardSlot(cards), new KeptCard()];
+  const screens = [0, 1].map(() => ({ slot: new CardSlot(cards), kept: new KeptCard() }));
+  let size: View = platform.view;
+  let laidOut: View | null = null;
+  let last: number | null = null;
+  let seconds = 0;
+  let told = { moves: '', shown: '' };
+
+  /** Tells the panel what the figure is, and every move its body has, where either changed. */
+  const tell = () => {
+    const moves = index ? movesOf(index, player.dress.body) : [];
+    const said = { moves: moves.join(), shown: JSON.stringify(player.shown) };
+    if (said.moves !== told.moves) link.said({ kind: 'moves', moves });
+    if (said.shown !== told.shown) link.said({ kind: 'shown', shown: player.shown });
+    told = said;
+  };
+
+  const skinOf = () => ({ from: rampOf(palette, 'skin_mid'), to: rampOf(palette, player.dress.skin) });
+
+  /** The figure standing in the world, seen from `seen`'s eye. */
+  const drawFigure = (pass: GPURenderPassEncoder, seen: Seen) => {
+    if (!index) return;
+    const { x, y, z } = player.walked;
+    const { move, frame } = player.move;
+    const { view, mirrored } = viewOf(player.facing(controls.yaw), x, y, seen.eye[0], seen.eye[1]);
+    const body = player.dress.body;
+    const stacked = layersOf(player.figure, move, index);
+    const layers = mirrored ? mirroredLayers(stacked, move, index, body) : stacked;
+    const job = worldCard.now(index, strips, { body, layers, move, frame, view, mirrored }, skinOf());
+    if (job) worldSlot.drawn(pass, job, { kind: 'world', feet: [x, y, z], eye: [seen.eye[0], seen.eye[1]] });
+  };
+
+  /** The first person's pictures over the view. */
+  const drawHands = (pass: GPURenderPassEncoder) => {
+    if (!firstIndex) return;
+    const body = FIRST_PERSON;
+    const drawn = (layer: string, move: string) => draws(firstIndex, body, layer, move);
+    const state = player.firstPersonState(motion.carry.dip - motion.rise, motion.carry.carried, drawn);
+    fpPictures(state).forEach((picture, slot) => {
+      const screen = screens[slot];
+      if (!screen) return;
+      const layers = handLayers(picture).filter((layer) => drawn(layer, picture.move));
+      const { move, frame, flip } = picture;
+      const job = screen.kept.now(firstIndex, strips, { body, layers, move, frame, view: 0, mirrored: flip }, skinOf());
+      if (!job) return;
+      // A cell's root lies on the screen's top left corner, mirrored across the screen for the left hand. The box
+      // reaches to that corner, so the sway keeps the move's own cell's edges out of sight.
+      const placed = ({ cell, root }: Cell) => ({
+        x: (flip ? DESIGN_WIDTH + root[0] - cell[0] : -root[0]) + picture.across,
+        y: picture.down + motion.drop - root[1],
+        width: cell[0],
+        height: cell[1],
+      });
+      const own = layerCell(firstIndex, body, layers[0] ?? 'body', move) ?? job.box;
+      const [swayX, swayY] = picture.sways ? swayed(placed(own), motion.swayed) : [0, 0];
+      const box = placed(job.box);
+      screen.slot.drawn(pass, job, {
+        kind: 'screen',
+        at: [box.x + swayX, box.y + swayY],
+        design: [DESIGN_WIDTH, DESIGN_HEIGHT],
+      });
+    });
+  };
+
+  /** The layers a first-person picture stacks: the bare arm, the outfit's sleeve and glove where worn, the weapon. */
+  const handLayers = (picture: FpPicture) => [
+    'body',
+    ...(player.dress.outfit ? [OUTFIT] : []),
+    ...(picture.weapon ? [picture.weapon] : []),
+  ];
+
+  startFrames(
+    {
+      resize: () => {
+        if (platform.view === laidOut) return;
+        laidOut = platform.view;
+        size = sizeCanvas(canvas, laidOut, device.limits.maxTextureDimension2D);
+      },
+      step: (now) => {
+        seconds = last === null ? 0 : Math.min(0.25, (now - last) / 1000);
+        last = now;
+        if (controls.heard(platform.takeInput(), seconds)) platform.lock(true);
+        for (const ask of link.take()) player.asked(ask);
+        player.keyed(controls);
+        camera.firstPerson = player.firstPerson;
+        camera.scrolled(controls.wheelNotches);
+        player.step(seconds, steps.advance(seconds), controls.held(), controls);
+        if (player.shotLeft) motion.kicked();
+        const { pose, speed } = player.walked;
+        const walk = { stride: player.stride, moving: speed > 0.05, running: pose === 'run' };
+        motion.step(seconds, { yaw: controls.yaw, pitch: controls.pitch }, walk, player.rifle.reloading === null);
+        tell();
+      },
+      beforeDraw: () => platform.sound.flush(),
+      draw: () => {
+        const target = context.getCurrentTexture();
+        const aspect = size.width / Math.max(1, size.height);
+        const { x, y, z, eye } = player.walked;
+        const seen = camera.seen([x, y, z + eye], controls.yaw, controls.pitch, aspect, COURSE, seconds);
+        const encoder = device.createCommandEncoder();
+        const pass = scene.begin(encoder, target, packScene(seen, aspect, palette));
+        if (player.firstPerson) drawHands(pass);
+        else drawFigure(pass, seen);
+        pass.end();
+        device.queue.submit([encoder.finish()]);
+        strips.nextFrame();
+      },
+    },
+    device.queue,
+    new FrameGuard((error) => platform.fault(error)),
+    null,
+    requestAnimationFrame,
+  );
+}

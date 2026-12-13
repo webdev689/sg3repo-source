@@ -16,10 +16,13 @@ above it.
 | `gpu` | The game's thread | `platform` |
 | `net` | The game's thread | `platform`, `rules` |
 | `game` | The game's thread | `platform`, `gpu`, `net`, `rules` |
+| `forge` | The testground's thread | `platform`, `gpu` |
+| `testground` | The testground's thread | `platform`, `gpu`, `rules`, `game`, `forge` |
 
-The three entry points, `page/main.ts`, `game/gameWorker.ts` and `room/roomWorker.ts`, stand above every layer:
-nothing imports them but each other, as the page starts the game's worker and the game the room's. Any layer may
-import `shared/` ([[Shared Code Imports Neither Side]]).
+The five entry points stand above every layer: `page/main.ts`, `game/gameWorker.ts` and `room/roomWorker.ts`, and the
+testground's page and worker, `page/testground/main.ts` and `testground/testgroundWorker.ts`. Nothing imports them
+but each other, as the page starts the game's worker, the game the room's, and the testground's page its worker. Any
+layer may import `shared/` ([[Shared Code Imports Neither Side]]).
 
 ## Why
 
