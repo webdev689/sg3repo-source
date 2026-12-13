@@ -68,6 +68,8 @@ Shown the sword, built the same way:
 
 > "Yeah the shading from dfo is something I definitely dont want to go away from"
 
+> "Sorry I meant no shores"
+
 ## What it settles
 
 - Stargrim's testground comes next.
