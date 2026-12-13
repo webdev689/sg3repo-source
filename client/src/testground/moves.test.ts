@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { blowFrame, type Doing, jumpFrame, shownMove } from './moves.ts';
+import { AIMED_FRAME, blowFrame, type Doing, jumpFrame, shownMove } from './moves.ts';
 
 const STILL: Doing = {
   pose: 'idle',
@@ -105,7 +105,15 @@ test("the blade's blow is the forge's for its way, by the swing's progress; else
 
 test("the rifle's shot shows the forge's frame for the first person's, its walking twin on the move, then its reload", () => {
   assert.deepEqual(shown({ ready: 'rifle', shot: 1 }), { move: 'rifle_shot', frame: 2, frameSeconds: 0 });
-  assert.deepEqual(shown({ ready: 'rifle', shot: 7 }), { move: 'rifle_shot', frame: 0, frameSeconds: 0 });
+  assert.deepEqual(shown({ ready: 'rifle', shot: 2 }), { move: 'rifle_shot', frame: 3, frameSeconds: 0 });
+  assert.deepEqual(shown({ ready: 'rifle', shot: 5 }), { move: 'rifle_shot', frame: 1, frameSeconds: 0 });
   assert.equal(shown({ ready: 'rifle', shot: 1, pose: 'walk', speed: 3 }).move, 'rifle_shot_walk');
   assert.deepEqual(shown({ ready: 'rifle', reload: 0.55 }), { move: 'rifle_reload', frame: 5, frameSeconds: 0 });
+});
+
+test('aimed, the figure holds the frame before its shot leaves, walking in its twin, and its shots and reload play', () => {
+  assert.deepEqual(shown({ ready: 'rifle', aimed: true }), { move: 'rifle_shot', frame: AIMED_FRAME, frameSeconds: 0 });
+  assert.equal(shown({ ready: 'rifle', aimed: true, pose: 'walk', speed: 1 }).move, 'rifle_shot_walk');
+  assert.deepEqual(shown({ ready: 'rifle', aimed: true, shot: 1 }).frame, 2);
+  assert.equal(shown({ ready: 'rifle', aimed: true, reload: 0.5 }).move, 'rifle_reload');
 });

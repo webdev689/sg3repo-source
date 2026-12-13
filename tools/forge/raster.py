@@ -8,7 +8,10 @@ import math
 import numpy as np
 
 MAX_EDGE = 0.03   # metres
-# each joint's part of the body, anatomy's PIECES counted from 1 (0 none), for a rigid part hung on it
+# the body's pieces (anatomy.py), each pixel's part the piece's place here counted from 1 (0 none): the names an index
+# gives a part by (a worn layer's `hides`)
+PIECES = ['torso', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'skull', 'barefoot_L', 'barefoot_R']
+# each joint's part of the body, for a rigid part hung on it
 _SIDE = {'L': 0, 'R': 1}
 PIECE_OF = {**{j: 1 for j in ('pelvis', 'spine', 'chest')}, 'neck': 6, 'head': 6,
             **{f'{j}_{s}': 2 + _SIDE[s] for s in 'LR' for j in ('clav', 'uarm', 'farm', 'hand')},

@@ -18,6 +18,12 @@ code:
   - tools/forge/blade.py
   - tools/forge/rifle.py
   - tools/forge/hair.py
+  - tools/forge/patrol.py
+  - tools/forge/patrolsuit.py
+  - tools/forge/patrolgear.py
+  - tools/forge/patrolhelmet.py
+  - tools/forge/patrolfp.py
+  - tools/forge/outfitkit.py
   - tools/forge/materials.py
   - tools/forge/palette.py
   - tools/forge/stage.py
@@ -37,6 +43,7 @@ code:
   - tools/forge/test_output.py
   - tools/forge/test_fp.py
   - tools/forge/test_items.py
+  - tools/forge/test_outfit.py
   - shared/palette.json
 ---
 # Sprite Forge
@@ -87,9 +94,10 @@ run it.
 
 ### Layers and moves
 
-A strip shows one layer in one move. The layers now drawn are `body` (the bare skin, hands included), `hair_short`
-and `brows` for the figure, and `body` (the bare arms) for first person, and the weapons' layers
-([[Forge Weapons and Sights]]). The hair's ramp is
+A strip shows one layer in one move. The layers now drawn are `body` (the bare skin, hands included), `hair_short`,
+`brows`, the USC patrol attire `outfit_usc_patrol` and its helmet `helmet_usc_patrol` for the figure, and `body` (the
+bare arms) and `outfit_usc_patrol` (the attire's sleeve, glove and plates) for first person; the attire is drawn in
+every move ([[Outfits]]). The weapons' layers are [[Forge Weapons and Sights]]. The hair's ramp is
 `PLACEHOLDER_HAIR_RAMP` until the owner names one; the page may recolour the skin and the hair.
 
 | Moves | Frames a view | What plays them |
@@ -122,10 +130,18 @@ Each of these registers when its module is imported; `render.py` imports `layers
 imported from one of them, and its first-person half from `fplayers.py`.
 
 - **A material**: `materials.add(name, Look(ramp, step, ...))`, a palette ramp and its base step.
-- **A worn layer**: `layers.add(name, make)`, where `make(figure)` gives the layer's objects, made with
+- **A material**'s module may add its looks when it is imported: `materials` needs Blender only to make one.
+- **A worn layer**: `layers.add(name, make, hides=parts)`, where `make(figure)` gives the layer's objects, made with
   `figure.wear(name, material, mask, push)` over the skin's vertices that `mask` picks (`figure.piece` names each
-  vertex's part). A garment that cuts the skin under it is built on a figure of its own:
-  `layers.add_figure(name, make)`, `make(body)` giving `mannequin.Figure(body, cuts=...)`, and the layer names it.
+  vertex's part). `hides` names the body's parts the layer covers (`raster.PIECES`: `torso`, `arm_L`, `arm_R`,
+  `leg_L`, `leg_R`, `skull`, `barefoot_L`, `barefoot_R`); the page leaves out the skin of those parts wherever the
+  layer is worn, so no skin shows through it however the body bends. A layer built with `shaped=True` is made on the
+  shaped body; a shell of it is `figure.skin.shell(...)` added to `figure.skins`, as the brows are. A piece made to
+  sit over the body, a plate or a boot, is `figure.follow(name, mesh, materials, pieces)`: each vertex bent as the
+  skin of `pieces` nearest it bends. A glove is `figure.cover(hand, object)`, the object made in that hand mesh's
+  space (one of `figure.hands`' open or closed) and shown as that hand is. A garment that cuts the skin under it is
+  built on a figure of its own: `layers.add_figure(name, make)`, `make(body)` giving `mannequin.Figure(body,
+  cuts=...)`, and the layer names it.
 - **A held or hung layer**: `figure.hold('right', objects)` (or `'left'`, `'flash'`), the objects made in the held
   thing's frame: its grip at the origin, its business end along +Z, its edge or belly along +X. `figure.hang(object,
   joint)` for a weapon worn on the body. `moves=` limits a layer to the moves it is drawn in.
@@ -135,8 +151,10 @@ imported from one of them, and its first-person half from `fplayers.py`.
   sight are added.
 - **A move**: `moves.add(name, play, frames)`.
 - **First person, worn**: `fparm.add(name, cover, make, upper)` for a garment of its own, and
-  `fplayers.wear(name, garments, holds)` with `(garment, material)` pairs: `'sleeve'` and `'glove'` are made already;
-  without `holds`, it is worn in every hold.
+  `fplayers.wear(name, garments, holds, hides)` with `(garment, material)` pairs: `'sleeve'` and `'glove'` are made
+  already; without `holds`, it is worn in every hold, and the bare arm's skin is left out under `hides`, as the
+  figure's is. An outfit's first-person layer has the figure's layer's name and is worn in the holds the bare arms
+  are drawn in.
 - **First person, held**: `fplayers.hold(name, holds, make, moves)`, where `make(hold, move, frame, pose)` gives the
   part's meshes as `(vertices, triangles, material)` in the part's space for that frame, and `moves`, if given, the
   only moves of its holds it draws in. First person shades every mesh smooth: a hard part splits its vertices at its
@@ -177,8 +195,9 @@ imported from one of them, and its first-person half from `fplayers.py`.
   (`raster.PIECE_OF`: 9 what a hand holds, 12 the hair; first person's right arm 3, left arm 2); what the page may
   recolour in blue's high four (1 the skin, 2 the hair); alpha 255 where the layer draws.
 - **The index**, `looks.json` (first person's in `fp/`), written whole under a lock: for each body each move's frames,
-  cell and root, and each layer's moves; a layer reaching past its move's cell has its own (`cells`); each layer's
-  `order`, `cover` and `under` for composing; the depth's `base` and `scale`; the `tones`. The figure's root is where
+  cell and root, and each layer's moves; a layer reaching past its move's cell has its own (`cells`: frames, cell
+  and root); each layer's `order`, `cover` and `under` for composing, and the parts each worn layer `hides` (by
+  name); the depth's `base` and `scale`; the `tones`. The figure's root is where
   the ground under the body lies in a cell. First person's index lies at its top level with the `screen`, and its root
   is where the screen's top-left corner lies in a cell: a cell is laid with its root on that corner. A move nothing is
   drawn in has a cell of one pixel. A move's marks lie in its entry beside its frames: the muzzle, a sight's aim, its
@@ -192,11 +211,11 @@ imported from one of them, and its first-person half from `fplayers.py`.
 
 `python3 -I -m unittest discover -s tools/forge` runs without Blender: the skeleton and the moves' poses, the palette
 grade, the raster, the strips and their index, the cache, the layers, the first-person eye, holds and output, the
-item pictures' layout and keys, and the weapons ([[Forge Weapons and Sights]]). Run under Blender's Python, it
-also checks the hand and the fist's grip against known joint angles, the reload's hand on the cell, and draws a
-stand-in rod as an item: its size, its tip on the right, every pixel the palette's. The captured motion is CC0 1.0:
-Quaternius's Universal Animation Library and Universal Animation Library 2, each clip naming its source in
-`specs/moves.json`.
+item pictures' layout and keys, the attire's looks, the parts it hides, the clamp's tilt, its geometry and its
+first-person garments, and the weapons ([[Forge Weapons and Sights]]). Run under Blender's Python, it also checks
+the hand and the fist's grip against known joint angles, the reload's hand on the cell, and draws a stand-in rod as
+an item: its size, its tip on the right, every pixel the palette's. The captured motion is CC0 1.0: Quaternius's
+Universal Animation Library and Universal Animation Library 2, each clip naming its source in `specs/moves.json`.
 
 ## Limits
 
@@ -205,5 +224,7 @@ Quaternius's Universal Animation Library and Universal Animation Library 2, each
 - First person has one arm shape for each hold, the same for both bodies.
 - An item picture is the weapon as the man's hand holds it: one picture a weapon, for both bodies.
 - The grade keeps a surface's light, not its fitted contrast: the figure reads softer than a hand-graded sprite.
-- Only the short hair, the brows and the bare skin are drawn here; the outfit is its own layers, and the weapons'
-  are [[Forge Weapons and Sights]].
+- The bare skin, the short hair, the brows and the USC patrol attire are drawn here; the weapons are
+  their own layers, [[Forge Weapons and Sights]].
+- A shaped layer's pieces are fitted to each body's own outline, so the attire fits the man and the woman alike, but
+  a plate bent with the skin under it stretches as that skin does in a deep bend.

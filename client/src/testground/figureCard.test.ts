@@ -17,6 +17,7 @@ const INDEX = readIndex({
   under: { blade: 0.05 },
   depth: { base: -3, scale: 10000 },
   tones: { skin: 1, hair: 2 },
+  hides: { outfit_usc_patrol: ['torso', 'arm_L'] },
 });
 const SKIN = { from: [], to: [] };
 const ASK: CardAsk = {
@@ -56,13 +57,22 @@ test('a card stacks each layer the forge draws in the move, with its cell, its w
   assert.equal(job.view, 2);
 });
 
+test('a card hides the skin of the parts its worn layers cover, and only of those stacked in the move', () => {
+  assert.equal(cardJob(INDEX, strips(), ASK, SKIN)?.hides, (1 << 1) | (1 << 2));
+  assert.equal(cardJob(INDEX, strips(), { ...ASK, layers: ['body', 'head'] }, SKIN)?.hides, 0);
+  assert.equal(cardJob(INDEX, strips([], ['outfit_usc_patrol']), ASK, SKIN)?.hides, 0);
+});
+
 test('a card waits for its strips, holding the last one drawn meanwhile, and one with no strip found draws none', () => {
   assert.equal(cardJob(INDEX, strips(['head']), ASK, SKIN), undefined);
   assert.equal(cardJob(INDEX, strips(), { ...ASK, move: 'walk' }, SKIN), null);
   const kept = new KeptCard();
   assert.equal(kept.now(INDEX, strips(['head']), ASK, SKIN), null);
+  assert.equal(kept.shown, null);
   const drawn = kept.now(INDEX, strips(), ASK, SKIN);
   assert.ok(drawn);
   assert.equal(kept.now(INDEX, strips(['head']), { ...ASK, frame: 1 }, SKIN), drawn);
+  assert.equal(kept.shown, ASK, 'the marks are read from the picture drawn, not the one loading');
   assert.equal(kept.now(INDEX, strips([], ['blade']), { ...ASK, layers: ['blade'] }, SKIN), null);
+  assert.equal(kept.shown, null);
 });

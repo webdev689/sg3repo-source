@@ -3,23 +3,29 @@
 `body` draws the bare arms. A worn layer dresses the arms in garments (fparm.py `GARMENTS`, each in a material of the
 layer's) and draws those alone; a held layer draws a part's own meshes, made in the part's space for each frame (a
 weapon, its moving pieces moved). A layer draws in the moves of the holds it names (fpheld.py). Layers are drawn
-apart, each with its depth, so the page lays them together by depth as it does the figure's."""
+apart, each with its depth, so the page lays them together by depth as it does the figure's, and leaves out the bare
+arm's skin where a worn layer `hides` its part, as it does the figure's (layers.py)."""
 from collections import namedtuple
 
 import fpheld
+import patrol
+import patrolfp
 import raster
 
 ARM_PART = {fpheld.RIGHT: raster.PIECE_OF['farm_R'], fpheld.LEFT: raster.PIECE_OF['farm_L']}
 # `garments`: (garment, material) pairs for a worn layer; `make(hold, move, frame, pose)`: a held layer's meshes,
-# [(vertices, triangles, material)] in the part's space; `moves`: the only moves of its holds it draws in, if not all
-Layer = namedtuple('Layer', 'name holds garments make moves', defaults=(None,))
+# [(vertices, triangles, material)] in the part's space; `moves`: the only moves of its holds it draws in, if not
+# all; `hides`: the body's parts a worn layer hides (raster.PIECES)
+Layer = namedtuple('Layer', 'name holds garments make moves hides', defaults=(None, ()))
 LAYERS = {}
 MARKS = []   # each `mark(move)`: what a move's index entry carries beside its frames (a muzzle, a sight's aim)
 
 
-def wear(name, garments, holds=None):
-    """A worn layer: the arms in `garments`, in every move of `holds`, or of every hold."""
-    LAYERS[name] = Layer(name, holds and tuple(holds), tuple(garments), None)
+def wear(name, garments, holds=None, hides=()):
+    """A worn layer: the arms in `garments`, in every move of `holds`, or of every hold, the bare arm's skin
+    left out under `hides`."""
+    assert set(hides) <= set(raster.PIECES), f'layer {name} hides a part the body has not'
+    LAYERS[name] = Layer(name, holds and tuple(holds), tuple(garments), None, None, tuple(hides))
 
 
 def hold(name, holds, make, moves=None):
@@ -57,4 +63,5 @@ def meshes(layer, move, frame):
 
 
 wear('body', ())
+wear(patrol.ATTIRE, patrolfp.GARMENTS, LAYERS['body'].holds, patrol.HIDES[patrol.ATTIRE])
 import fp_weapons  # noqa: E402,F401  the weapons' first-person layers and moves register themselves
