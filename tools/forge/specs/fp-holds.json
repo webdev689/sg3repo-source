@@ -15,6 +15,10 @@
         "world": 0.15,
         "exposure": -0.414
       },
+      "contacts": {
+        "held": {"R": {"palm": "hilt", "index": "hilt", "middle": "hilt", "ring": "hilt", "little": "hilt",
+                       "thumb": "fingers"}}
+      },
       "moves": {
         "blade_idle": [
           {
@@ -286,8 +290,7 @@
         "hand": 1.2934,
         "cuff": 1.7283,
         "arm_r": 1.293,
-        "grip_r": 0.0185,
-        "grip_tilt": -25.0,
+        "arm_drop": 45.0,
         "grip_turn": 0.0,
         "e_bend": 18.0,
         "e_swing": 180.0,
@@ -316,6 +319,13 @@
         "sun": [0.35, 0.55, -0.75, 45.0],
         "world": 0.45,
         "exposure": -0.15
+      },
+      "contacts": {
+        "held": {"R": {"palm": "grip", "index": "trigger", "middle": "grip", "ring": "grip", "little": "grip",
+                       "thumb": "grip"},
+                 "L": {"palm": "forestock", "index": "forestock", "middle": "forestock", "ring": "forestock",
+                       "little": "forestock", "thumb": "forestock"}},
+        "load": {"L": {"index": "cell", "middle": "cell", "ring": "cell", "thumb": "cell"}}
       },
       "moves": {
         "rifle_ready": [

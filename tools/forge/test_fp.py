@@ -145,10 +145,10 @@ class Hand(unittest.TestCase):
         for f, pose in enumerate(h['moves']['rifle_reload']):
             load = np.asarray(pose.get('load', (0.0, 0.0, 0.0)))   # the cell carried with the hand
             arm = next(v for side, v, _, _ in fpheld.arms('rifle', 'rifle_reload', pose) if side == fpheld.LEFT) - load
-            gap = fpheld.cell_gap(h['cell'], arm) - fparm.GLOVE
+            gap = fpheld.cell_gap(h['cell'], arm) - fparm.GLOVE * h['shape']['hand']   # at the glove's surface
             self.assertGreater(gap.min(), -0.0005, f)   # nothing of it in the cell
-            for i, bones in enumerate(fingers):   # each fingertip on it, the little finger's curled under its foot
-                self.assertLess(gap[bones[2]].min(), 0.0005 if i < 3 else 0.005, (f, i))
+            for i, bones in enumerate(fingers[:3]):   # the fingertips on it, the little finger's curled past its foot
+                self.assertLess(gap[bones[2]].min(), 0.0005, (f, i))
             self.assertLess(gap[thumb[2]].min(), 0.0005, f)
             under = arm[np.abs(arm[:, 1]) < 0.03]
             self.assertGreater(under[:, 0].min(), 0.075, f)   # below the well's mouth, so the cell's top seats

@@ -39,7 +39,7 @@ CURL_KNUCKLE = 0.35   # the share of a finger's own curl its knuckle takes
 PIECES = ('palm', 'f0', 'f1', 'f2', 'f3')   # a vertex's piece; -1 is the forearm's
 # a pose's joints, degrees: the knuckles and middle joints bent toward the palm, the fingers fanned apart, the thumb
 # turned under the palm and bent, the wrist bent toward the palm and toward the little finger; a finger may add its
-# own `<finger>_curl` and `<finger>_knuckle`
+# own `<finger>_curl`, `<finger>_knuckle` and `<finger>_spread` (toward the little finger)
 JOINTS = ('knuckle', 'fold', 'spread', 'thumb_in', 'thumb_bend', 'wrist', 'tilt')
 
 
@@ -253,7 +253,8 @@ def pose(v, R, P):
             x = turn(x, F['dip'], flex, (fold + own) * DIP_SHARE, F['w'][2][on])
             x = turn(x, F['pip'], flex, fold + own, F['w'][1][on])
             x = turn(x, F['mcp'], flex, bend, F['w'][0][on])
-            out[on] = turn(x, F['mcp'], [0.0, 1.0, 0.0], spread * SPREAD_SHARE[i], F['w'][0][on])
+            out[on] = turn(x, F['mcp'], [0.0, 1.0, 0.0], spread * SPREAD_SHARE[i] + get(f'{name}_spread'),
+                           F['w'][0][on])
         skin = F['palm'] > 0
         out[skin] = turn(out[skin], F['mcp'], flex, bend, F['palm'][skin])
     T = R['thumb']

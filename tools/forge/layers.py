@@ -1,19 +1,19 @@
 """Every layer the forge draws, by name, and the figures they are built on.
 
 A layer is what one strip shows: Blender objects on a figure (mannequin.py), drawn alone in each frame of each move it
-is drawn in (`moves`, every move by default). `make(figure)` adds the layer's meshes to the figure and gives them:
-a worn shell with `figure.wear` (before the proportions are laid on, unless `shaped`), a held thing with
-`figure.hold`, a hung one with `figure.hang`. A garment that cuts the skin away under it is built on a figure of its
-own (`add_figure`), so the bare body keeps its whole skin. `part` sets every pixel's part where the layer's is not the
-body's (hair's own); `order`, `cover`, `under` and `hides` (the parts whose skin the page leaves out under the layer)
-go to the index. A held weapon registered with `item` is also drawn large for the inventory's slots (items.py)."""
+is drawn in (`moves`, every move by default). `make(figure)` adds the layer's meshes to the figure and gives them: a
+worn shell with `figure.wear` (before the proportions are laid on, unless `shaped`), a held thing with `figure.hold`, a
+hung one with `figure.hang`. A garment that cuts the skin away under it is built on a figure of its own (`add_figure`),
+so the bare body keeps its whole skin. `part` sets every pixel's part where the layer's is not the body's (hair's own);
+`order`, `cover`, `under` and `hides` (the parts whose skin the page leaves out under the layer) go to the index. A held
+weapon registered with `item` is also drawn as an item (items.py); its `contacts` are its hands' (handaudit.py)."""
 from collections import namedtuple
 
 import patrol
 import raster
 
-Layer = namedtuple('Layer', 'name make figure shaped part order cover under moves item hides',
-                   defaults=('bare', False, None, 0.0, 0.0, 0.0, None, False, ()))
+Layer = namedtuple('Layer', 'name make figure shaped part order cover under moves item hides contacts',
+                   defaults=('bare', False, None, 0.0, 0.0, 0.0, None, False, (), None))
 LAYERS = {}
 FIGURES = {}
 

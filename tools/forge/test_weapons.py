@@ -15,11 +15,14 @@ import fplayers
 import fpstage
 import layers
 import mathx
+import materials
 import moves
 import photon_rifle
+import raster
 import rifle
 import rig
 import sights
+import strips
 import weapon_moves as wm
 import weapons
 from mathx import Vector
@@ -202,6 +205,19 @@ class Near(unittest.TestCase):
         self.assertLessEqual(V[np.unique(T)][:, 0].max(), 0.5 + 1e-12)
         same = fpstage.clip(v, t, np.ones(4), 0.0)
         self.assertIs(same[1], t)
+
+
+class Tone(unittest.TestCase):
+    def test_the_lit_blade_s_element_alone_carries_the_element_tone(self):
+        ids, tone = materials.ids(), materials.tone_of()
+        self.assertEqual(strips.TONES['element'], 3)
+        light = {ids[n] for n in folding_blade.ELEMENT}
+        self.assertEqual({k for k, t in tone.items() if t == 3}, light)
+        hilt = {name: mat for name, _, _, _, mat in folding_blade._hilt_pieces()}
+        self.assertEqual({n for n, mat in hilt.items() if mat in folding_blade.ELEMENT}, {'blade.emitter'})
+        self.assertEqual({folding_blade.M[k] for k in ('sheath', 'band', 'rim', 'tip')} - set(folding_blade.ELEMENT),
+                         set())
+        self.assertEqual(strips.part_byte(raster.HELD_PART, 3) >> 4, 3)
 
 
 @unittest.skipUnless(mathx.BLENDER, 'the models are built in Blender')

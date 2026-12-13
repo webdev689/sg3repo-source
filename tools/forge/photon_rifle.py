@@ -25,6 +25,16 @@ HALF = 0.028      # half its width
 FRONT_Y = 0.36    # its front, where the shroud starts
 TRIGGER_FRONT = 0.088   # the trigger guard's front, where the cell's well starts
 GRIP_ENDS = (0.046, -0.074)   # the grip's top (in the receiver) and its foot
+LEAN = math.tan(math.radians(RAKE))   # the grip's middle line: its foot back, its top ahead
+# the grip's sections (height, size) from its top to its foot; the finger bands' feet and their height and size; the
+# foot's section and how far it runs below and above the grip's foot
+GRIP = ((GRIP_ENDS[0], 0.94), (0.015, 1.0), (-0.03, 1.0), (GRIP_ENDS[1], 0.94))
+BANDS, BAND = (0.002, -0.022, -0.046), (0.005, 1.07)
+FOOT = ((0.032, 0.040, 0.009), (-0.007, 0.002))
+# the trigger, its guard and the guard's post up to the receiver, boxes (corner, corner)
+TRIGGER = ((-0.0035, 0.036, 0.012), (0.0035, 0.044, UNDER))
+GUARD = ((-0.005, 0.012, -0.007), (0.005, TRIGGER_FRONT, 0.001))
+GUARD_POST = ((-0.005, TRIGGER_FRONT - 0.009, -0.007), (0.005, TRIGGER_FRONT, UNDER))
 
 # the parts the owner asked for, metres in the working space
 SHROUD = (FRONT_Y, 0.54)   # the barrel's shroud, from the receiver's front to the heat sink
@@ -34,6 +44,9 @@ RAIL_END = SHROUD[1] - 0.014   # the rail runs on over the shroud to here
 RAIL_TOP = TOP + 0.011   # the rail's teeth's tops: a sight's foot stands on them
 CELL_SIZE = (0.040, 0.058)   # across, along
 
+# the solids a hand holds by name (what a hold's contacts name): the objects whose names begin so
+SOLIDS = {'grip': ('rifle.grip',), 'trigger': ('rifle.trigger',), 'guard': ('rifle.guard',),
+          'forestock': ('rifle.shroud', 'rifle.vent'), 'cell': ('rifle.cell',)}
 FRAME = ((0.0, 0.0, -1.0, 0.0), (-1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0))
 
 # the receiver's side (ahead, up): a deep stock behind the grip, its belly angled up to the grip, flat over the cell;
@@ -67,6 +80,9 @@ SHROUD_SIDE = [(FRONT_Y, UNDER), (SHROUD[1] - 0.024, UNDER), (SHROUD[1], UNDER +
                (SHROUD[1] - 0.008, TOP), (FRONT_Y, TOP)]
 SHROUD_PANEL = [(0.368, 0.065), (0.456, 0.065), (0.47, 0.077), (0.47, 0.092), (0.368, 0.092)]
 SHROUD_SEAM = 0.419
+# the slate guard under the shroud (ahead, up) where the left fist holds, down to its foot
+_SHROUD_GUARD = [(SHROUD[0] + 0.012, UNDER + 0.002), (SHROUD[0] + 0.018, BORE - FORE_BOTTOM),
+                 (SHROUD[1] - 0.034, BORE - FORE_BOTTOM), (SHROUD[1] - 0.028, UNDER + 0.002)]
 SHROUD_HAZARD = [(FRONT_Y - 0.008, UNDER + 0.003), (0.518, UNDER + 0.003), (0.536, UNDER + 0.018),
                  (FRONT_Y - 0.008, UNDER + 0.018)]
 
@@ -122,6 +138,38 @@ def _stock():
     return obs
 
 
+def _section(z, k):
+    """The grip's section at height `z`, `k` its size: its corners cut, its middle on the raked line."""
+    return [(x, z * LEAN + v, z) for x, v in wk.chamfered(0.028 * k, 0.034 * k, 0.008)]
+
+
+def _foot():
+    """The grip's foot: its outline (across, ahead) and its bottom and top."""
+    (w, h, c), (lo, hi) = FOOT
+    foot = GRIP_ENDS[1]
+    return [(x, foot * LEAN + v) for x, v in wk.chamfered(w, h, c)], foot + lo, foot + hi
+
+
+def hold_solids():
+    """What the hands close on, by name: the grip with its bands and foot, the trigger, its guard, the receiver over
+    and behind them (as thick as its side panels), and the shroud with the guard under it and the heat sink ahead (as
+    thick as its panels); each a list of convex solids given by their corners, in the working space."""
+    box = lambda lo, hi: [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]  # noqa
+    side = lambda outline, w: [(x, y, z) for x in (-w, w) for y, z in outline]  # noqa: E731
+    above = lambda line: side(line + [(line[-1][0], TOP), (line[0][0], TOP)], HALF + 0.0025)  # noqa: E731
+    outline, lo, hi = _foot()
+    y1 = SHROUD[1]
+    sink = y1 + 0.003 + 0.0075 * 3 + 0.004   # the heat sink's last fin's front
+    return {'grip': [_section(z0, k0) + _section(z1, k1) for (z0, k0), (z1, k1) in zip(GRIP, GRIP[1:])]
+            + [_section(z, BAND[1]) + _section(z + BAND[0], BAND[1]) for z in BANDS]
+            + [[(x, y, z) for x, y in outline for z in (lo, hi)]],
+            'trigger': [box(*TRIGGER)], 'guard': [box(*GUARD), box(*GUARD_POST)],
+            # its belly in pieces each convex, from the butt to under the receiver's front
+            'receiver': [above(BODY[0:4]), above(BODY[3:5]), above([BODY[4], (FRONT_Y, UNDER)])],
+            'shroud': [side(SHROUD_SIDE, HALF + 0.002), side(_SHROUD_GUARD, HALF - 0.006),
+                       box((-0.02, y1, BORE - 0.02), (0.02, sink, BORE + 0.02))]}
+
+
 def _receiver():
     """The receiver: its body and stock, ceramic and slate panels, the ceramic's seams, the hazard band down each side
     and its mark at the butt, the raked grip with its finger bands, the trigger and its guard."""
@@ -131,21 +179,13 @@ def _receiver():
     obs += _seams(STOCK_PANEL, SEAMS[:2]) + _seams(FRONT_PANEL, SEAMS[2:])
     obs += _sides('rifle.hazard', HAZARD, M['accent'], 0.0015)
     obs += _sides('rifle.hazard_mark', HAZARD_MARK, M['accent'], 0.003)   # over the stock's panel
-    lean = math.tan(math.radians(RAKE))   # the grip's middle line: its foot back, its top ahead
-
-    def section(z, k):
-        return [(x, z * lean + v, z) for x, v in wk.chamfered(0.028 * k, 0.034 * k, 0.008)]
-    top, foot = GRIP_ENDS
-    obs.append(wk.loft('rifle.grip', [section(top, 0.94), section(0.015, 1.0), section(-0.03, 1.0),
-                                        section(foot, 0.94)], M['grip']))
-    for k, z in enumerate((0.002, -0.022, -0.046)):   # the finger bands round it
-        obs.append(wk.loft(f'rifle.grip_band{k}', [section(z, 1.07), section(z + 0.005, 1.07)], M['band']))
-    obs.append(wk.prism('rifle.grip_foot', [(x, foot * lean + v) for x, v in wk.chamfered(0.032, 0.040, 0.009)],
-                          foot - 0.007, foot + 0.002, M['fitting'], axis=2))
-    obs.append(wk.box('rifle.guard', (-0.005, 0.012, -0.007), (0.005, TRIGGER_FRONT, 0.001), M['fitting']))
-    obs.append(wk.box('rifle.guard_post', (-0.005, TRIGGER_FRONT - 0.009, -0.007), (0.005, TRIGGER_FRONT, UNDER),
-                        M['fitting']))
-    obs.append(wk.box('rifle.trigger', (-0.0035, 0.036, 0.012), (0.0035, 0.044, UNDER), M['fitting']))
+    obs.append(wk.loft('rifle.grip', [_section(z, k) for z, k in GRIP], M['grip']))
+    for k, z in enumerate(BANDS):   # the finger bands round it
+        obs.append(wk.loft(f'rifle.grip_band{k}', [_section(z, BAND[1]), _section(z + BAND[0], BAND[1])], M['band']))
+    obs.append(wk.prism('rifle.grip_foot', *_foot(), M['fitting'], axis=2))
+    obs.append(wk.box('rifle.guard', *GUARD, M['fitting']))
+    obs.append(wk.box('rifle.guard_post', *GUARD_POST, M['fitting']))
+    obs.append(wk.box('rifle.trigger', *TRIGGER, M['fitting']))
     return obs
 
 
@@ -164,10 +204,7 @@ def _shroud():
         for j, z in enumerate((0.072, 0.081, 0.090)):
             obs += _sides(f'rifle.vent{k}{j}', [(ya, z - 0.0018), (yb, z - 0.0018), (yb, z + 0.0018),
                                                 (ya, z + 0.0018)], M['vent'], 0.0015)
-    bot = BORE - FORE_BOTTOM   # the guard's foot, where the left fist's fingers close
-    obs.append(wk.prism('rifle.shroud_guard', [(y0 + 0.012, UNDER + 0.002), (y0 + 0.018, bot), (y1 - 0.034, bot),
-                                               (y1 - 0.028, UNDER + 0.002)], -HALF + 0.006, HALF - 0.006,
-                        M['grip'], axis=0))
+    obs.append(wk.prism('rifle.shroud_guard', _SHROUD_GUARD, -HALF + 0.006, HALF - 0.006, M['grip'], axis=0))
     at = lambda w, c: [(x, z + BORE) for x, z in wk.chamfered(w, w, c)]   # noqa: E731
     obs.append(wk.prism('rifle.sink_core', at(0.026, 0.005), y1, EMITTER_RINGS[0] - 0.011, M['fitting']))
     for k in range(4):

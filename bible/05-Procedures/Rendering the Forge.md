@@ -35,6 +35,11 @@ From the repository's root, with the venv's Python, `python -I tools/forge/rende
 - Each move prints its layers drawn and kept, its cell and its time as it ends; its strips and the index are written
   then, so a run stopped part way keeps what it finished, and the next run carries on from there.
 - `forge-out/` is generated, and git does not hold it.
+- A weapon is drawn only once its hands pass. Before it draws anything, a run of first person or of a body checks the
+  hands on every weapon and first-person hold in every frame they are drawn in (`handaudit.py`); with any finding it
+  prints them and stops, nothing drawn, and no flag skips it. A pass is kept in `forge-out/hands.json` on the code's
+  key, so the check runs again only when the forge's code changes. `python -I tools/forge/handaudit.py --fp --body
+  man,woman` runs it alone.
 
 ## The cache
 

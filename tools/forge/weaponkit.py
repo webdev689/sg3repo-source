@@ -9,9 +9,11 @@ import math
 import materials
 
 
-def look(name, ramp, step, rough=0.55, metal=0.0, glow=False, hole=False):
-    """Register material `name` on `ramp` at base `step` (a glow is light of its own; a hole is see-through)."""
-    materials.add(name, materials.Look(ramp, step, rough=rough, metal=metal, spec=0.5, glow=glow, hole=hole))
+def look(name, ramp, step, rough=0.55, metal=0.0, glow=False, hole=False, tone=None):
+    """Register material `name` on `ramp` at base `step` (a glow is light of its own; a hole is see-through; `tone`
+    what the page may recolour it as, strips.py `TONES`)."""
+    materials.add(name, materials.Look(ramp, step, rough=rough, metal=metal, spec=0.5, tone=tone, glow=glow,
+                                       hole=hole))
 
 
 def material(name):

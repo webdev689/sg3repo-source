@@ -4,9 +4,9 @@
     python -I tools/forge/render.py --all --out forge-out
 
 Needs Blender as a Python module (bpy 5.2.3 on Python 3.13). `--all` draws every registered layer in every move it is
-drawn in, for both bodies, first person and the weapons' item pictures (`--fp` alone draws only first person,
-`--items` only the item pictures, items.py). Strips go to `<out>/<body>/`, the index to `<out>/looks.json`; a strip
-whose inputs did not change is kept (cache.py), and a run whose every strip is kept builds nothing."""
+drawn in, for both bodies, first person and the weapons' item pictures (`--fp` alone draws only first person, `--items`
+only the item pictures, items.py). Strips go to `<out>/<body>/`, the index to `<out>/looks.json`; a strip whose inputs
+did not change is kept (cache.py). Nothing is drawn while a hand fails its check (handaudit.py `gate`)."""
 import argparse
 import os
 import sys
@@ -139,7 +139,11 @@ def main(argv=None):
 
 
 def draw(args):
-    """Draw what `args` asks for that is not kept; gives the frames drawn."""
+    """Draw what `args` asks for that is not kept, once the hands pass their check on every weapon of what is asked
+    (handaudit.py `gate`); gives the frames drawn."""
+    import handaudit
+    bodies = wanted(args)[0] if args.all or not (args.fp or args.items) else ()
+    handaudit.gate(args.out, args.fp or args.all, bodies)
     frames = 0
     if args.fp or args.all:
         import fprender

@@ -23,15 +23,25 @@ GRIP_ATS, GRIP_OUTS = (0.9, 0.95, 1.0, 1.05), tuple(np.arange(0.3, 0.76, 0.05).r
 GRIP_SLANT, GRIP_CURL, GRIP_THUMB = 20.0, 1.3, 30.0
 KMAX, FMAX = 100.0, 115.0
 THUMB_OPEN, THUMB_SHUT = -45.0, 95.0   # the thumb at its most open and most closed
+THUMB_BENDS = (-50.0, 60.0)   # the thumb's bends a search for its place tries, most straight to most bent
 KNUCKLE_LEAST, TOUCH = -15.0, 0.0005   # a knuckle bent back its furthest; a bone this near touches
-# the left hand open round the rifle's forestock, its fingers closed over it, the wrist bent so the forearm drops
-# away
-FORESTOCK_HAND = {'knuckle': 70.0, 'fold': 80.0, 'spread': 4.0, 'thumb_in': 20.0, 'thumb_bend': 15.0, 'wrist': -50.0}
+# the left hand round the rifle's forestock: its fingers a little spread, its wrist bent so the forearm drops away
+FORESTOCK_HAND = {'spread': 4.0, 'wrist': -50.0}
+FORESTOCK_PRESS = 0.0004   # how far the gloved fingers press into the forestock's solids, which its vents cut into
 # the left hand round the cell in a reload: its fingers pitched up from ahead (degrees), and its wrist bent so the
 # forearm leaves down and out, clear of the rifle's grip
 CELL_PITCH, CELL_WRIST = 20.0, {'wrist': -30.0, 'tilt': 30.0}
 # the palm as the rest arm holds it: its thumb's side, the way it faces, the fingers' way (columns)
 PALM_REST = np.array([[-1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 1.0]]).T
+# the right hand on the rifle's pistol grip, found by a search of the hand on the grip for no part of it in the
+# rifle and each contact touching: the back of the hand turned from the grip's right toward its back, the fingers
+# pitched up the grip from square to it (degrees); how far ahead the index's knuckle is (metres in the rifle's
+# working space); the index and the other fingers spread toward the little finger (degrees)
+PISTOL = {'turn': 22.0, 'pitch': 30.0, 'knuckle': -0.017, 'index': 4.0, 'fingers': 42.0}
+PAD = 0.55   # how far along the index's last bone its pad is, which presses the trigger
+# how far toward the fingers the fist lies from where the round grip's fist holds its grip: low enough in the palm
+# for the fingers to wrap the hilt and the thumb to meet them (found by measuring every contact)
+HILT_SLIDE = 0.011
 _HOLDS = {}
 
 
@@ -53,8 +63,8 @@ def _unit(v):
     return v / max(np.linalg.norm(v), 1e-12)
 
 
-def _grip_pose(K, F, thumb_in):
-    p = {'thumb_in': thumb_in, 'thumb_bend': GRIP_THUMB}
+def _grip_pose(K, F, thumb_in, bend=GRIP_THUMB):
+    p = {'thumb_in': thumb_in, 'thumb_bend': bend}
     for i, n in enumerate(fphand.FINGERS):
         p[f'{n}_curl'] = F[i]
         p[f'{n}_knuckle'] = K[i] - fphand.CURL_KNUCKLE * F[i]
@@ -85,15 +95,15 @@ def links(R):
             [(thumb[0] > 0.5) & (thumb[1] < 0.5), (thumb[1] >= 0.5) & (thumb[2] < 0.5), thumb[2] >= 0.5])
 
 
-def _close(H, gap, wrist=None, scan=False):
+def _close(H, gap, wrist=None, scan=False, bend=GRIP_THUMB):
     """Hand `H` closed on what `gap` measures (points -> how far outside it, the open hand clear of it), its wrist
-    held at `wrist`'s joints: each finger closed until it touches (its first bone first, then the rest), then the
-    thumb from its most open. With `scan`, for a hold whose corners a finger can catch on: each finger's knuckle
-    tried from shut to bent back, its fold closed as far as clears there, the first that leaves its far bone touching
-    kept (else the nearest); and the thumb closed from the most closed step it is clear at. Gives the joints and the
-    posed hand."""
+    held at `wrist`'s joints (and any other joints held so): each finger closed until it touches (its first bone
+    first, then the rest), then the thumb, bent `bend`, from its most open. With `scan`, for a hold whose corners a
+    finger can catch on: each finger's knuckle tried from shut to bent back, its fold closed as far as clears there,
+    the first that leaves its far bone touching kept (else the nearest); and the thumb closed from the most closed step
+    it is clear at. Gives the joints and the posed hand."""
     v, R = H.v, H.rig
-    pose = lambda K, F, ti=0.0: fphand.pose(v, R, {**(wrist or {}), **_grip_pose(K, F, ti)})   # noqa: E731
+    pose = lambda K, F, ti=0.0: fphand.pose(v, R, {**(wrist or {}), **_grip_pose(K, F, ti, bend)})   # noqa: E731
     fingers, tip = links(R)
     clear = lambda vp, on: gap(vp[on]).min() >= 0.0 if on.any() else True   # noqa: E731
     every = lambda vp, ls: np.array([all(clear(vp, L) for L in ls[i]) for i in range(4)])   # noqa: E731
@@ -121,7 +131,7 @@ def _close(H, gap, wrist=None, scan=False):
         steps = [x for x in np.arange(THUMB_SHUT, THUMB_OPEN - 1.0, -5.0) if held(pose(K, F, x))] or [THUMB_OPEN]
         lo, hi = steps[0], min(steps[0] + 5.0, THUMB_SHUT)
     ti = _bisect(lambda x: np.array([held(pose(K, F, x[0]))]), lo, hi, 1)[0]
-    joints = {**(wrist or {}), **_grip_pose(K, F, ti)}
+    joints = {**(wrist or {}), **_grip_pose(K, F, ti, bend)}
     return joints, fphand.pose(v, R, joints)
 
 
@@ -192,7 +202,7 @@ def _cell_grip(S, h):
     key = ('cell', S['hand'], tuple(h['points']['load']))
     if key not in _GRIPS:
         k, cell = S['hand'], h['cell']
-        H = fparm.hand(k)
+        H = fparm.hand(k, fparm.GLOVE)
         open_hand = fphand.pose(H.v, H.rig, {**CELL_WRIST, **_grip_pose(np.zeros(4), np.zeros(4), 0.0)})
         palm = H.rig['piece'] == 0
         t = math.radians(CELL_PITCH)
@@ -203,11 +213,11 @@ def _cell_grip(S, h):
         at = np.asarray(h['points']['load'], dtype=np.float64) - knuckles
         hand = open_hand[(H.rig['piece'] >= 0) & (H.rig['thumb']['w'][0] == 0.0)]   # the thumb closes after
         for _ in range(8):
-            short = fparm.GLOVE - cell_gap(cell, (hand - pivot) @ to.T + at).min()
+            short = -cell_gap(cell, (hand - pivot) @ to.T + at).min()
             if short <= 0.0:
                 break
             at = at + np.array([0.0, short + 1e-5, 0.0])
-        gap = lambda P: cell_gap(cell, (P - pivot) @ to.T + at) - fparm.GLOVE   # noqa: E731
+        gap = lambda P: cell_gap(cell, (P - pivot) @ to.T + at)   # noqa: E731
         _GRIPS[key] = (_close(H, gap, CELL_WRIST, scan=True)[0], (pivot, to, at))
     joints, (pivot, to, at) = _GRIPS[key]
     return joints, lambda v: (v - pivot) @ to.T + at, np.array([0.0, 1.0, 0.0])
@@ -232,69 +242,257 @@ def _marks(at):
     return [at(np.array([[0.0, 0.0, z]]))[0] for z in fparm.MARKS]
 
 
+def _normals(v, t):
+    """Each vertex's outward normal, from the faces round it."""
+    n = np.zeros_like(v)
+    f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+    for k in range(3):
+        np.add.at(n, t[:, k], f)
+    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+
+def over(P, Q, n):
+    """How far each point of `P` lies outside the surface of points `Q` (normals `n`) nearest it, less than 0 in."""
+    from scipy.spatial import cKDTree
+    _, i = cKDTree(Q).query(P)
+    return np.einsum('ij,ij->i', P - Q[i], n[i])
+
+
+def _thumb_over(H, joints, under, gap):
+    """Hand `H`'s thumb, its other joints `joints`, over the fingers' bones `under` (a mask): from shut, the most closed
+    step it lies clear of them and of what `gap` measures at, then on until it touches. Gives the joints."""
+    v, R = H.v, H.rig
+    tip = links(R)[1]
+    thumb = tip[1] | tip[2]
+
+    def off(x):
+        vp = fphand.pose(v, R, {**joints, 'thumb_in': x})
+        return min(over(vp[thumb], vp[under], _normals(vp, H.t)[under]).min(), gap(vp[thumb]).min())
+    x = next((x for x in np.arange(THUMB_SHUT, THUMB_OPEN - 1.0, -5.0) if off(x) >= 0.0), THUMB_OPEN)
+    x = _bisect(lambda y: np.array([off(y[0]) >= 0.0]), x, min(x + 5.0, THUMB_SHUT), 1)[0]
+    return {**joints, 'thumb_in': x}
+
+
+def _hilt(S):
+    """The right fist on the blade's hilt, in the blade's frame: laid as the round grip's fist lies (`grip`), the
+    grip's way up the blade, slid down until it clears the ferrule under the guard, its palm pushed onto the grip, its
+    fingers closed round the grip (`_close`) and the thumb over the index's and middle finger's bones until it touches
+    them (`_thumb_over`). Gives the joints and the hand's place (points -> the blade's frame, the hand mirrored to the
+    right)."""
+    if 'hilt' not in _GRIPS:
+        from scipy.spatial import ConvexHull
+        import folding_blade
+        E = {k: ConvexHull(np.asarray(c, dtype=np.float64)).equations for k, c in folding_blade.hilt_solids().items()}
+        every = list(E.values())
+        fist, a, d, mid = grip(S['hand'], S['grip_r'])   # the round grip's fist, and where its grip lies
+        H = fparm.hand(S['hand'], fparm.GLOVE)
+        v, R = H.v, H.rig
+        z = -d
+        y = _unit(np.array([0.0, -1.0, 0.0]) - z * -z[1])
+        F = np.stack([np.cross(y, z), y, z]) * fparm.MIRROR[:, None]   # the hand's space into the blade's, mirrored
+        rest = fphand.pose(v, R, fist) @ F.T
+        fingers, _ = links(R)
+        palm = (R['piece'] == 0) & (R['thumb']['w'][0] <= 0.5)
+        face = F @ np.array([0.0, -1.0, 0.0])   # the way the palm faces
+        at = -mid @ F.T + F @ np.array([0.0, 0.0, HILT_SLIDE])
+        above = [E[k] for k in ('blade.ferrule', 'blade.guard')]
+        held = [e for k, e in E.items() if k.startswith(folding_blade.SOLIDS['hilt'])]
+        for _ in range(6):   # the open hand down the grip until it meets the ferrule, its palm onto the grip
+            at = _push(rest[R['piece'] >= 0], at, above, np.array([0.0, 0.0, 1.0]))
+            at = _push(rest[palm], at, held, face)
+        gap = lambda P: solid_gap(every, P @ F.T + at)   # noqa: E731
+        joints, _ = _close(H, gap, scan=True)
+        under = np.any([fingers[i][b] for i in (0, 1) for b in (1, 2)], axis=0)
+        _GRIPS['hilt'] = (_thumb_over(H, joints, under, gap), F, at)
+    return _GRIPS['hilt']
+
+
 def _blade(S, pieces, pose):
-    """The right arm on the blade's grip: the fist still, the forearm turned at the wrist by `lean` (toward the palm)
-    and `swing` (toward the little finger); the grip's way up the part's +Z, the palm toward -Y."""
-    joints, _, d, mid = grip(S['hand'], S['grip_r'])
-    z = -d
-    y = _unit(np.array([0.0, -1.0, 0.0]) - z * -z[1])
-    F = np.stack([np.cross(y, z), y, z])
+    """The right arm on the blade's hilt (`_hilt`): the fist still, the forearm turned at the wrist by `lean` (toward
+    the palm) and `swing` (toward the little finger)."""
+    joints, F, at = _hilt(S)
     out = []
     for p in pieces:
         arm = 1.0 - p.rig['w_wrist']
         vp = fphand.pose(p.v, p.rig, joints)
         vp = fphand.turn(vp, p.rig['wrist'], [1.0, 0.0, 0.0], pose.get('lean', 0.0), arm)
         vp = fphand.turn(vp, p.rig['wrist'], [0.0, 1.0, 0.0], pose.get('swing', 0.0), arm)
-        out.append((RIGHT, ((vp - mid) @ F.T) * fparm.MIRROR, p.t, p.mat))
+        out.append((RIGHT, vp @ F.T + at, p.t, p.mat))
     return out
 
 
+def _rifle_solids():
+    """The rifle's solids the hands close on (photon_rifle.hold_solids) as half-spaces: each solid's rows (n, c),
+    n . p + c <= 0 inside, in the rifle's working space."""
+    if 'rifle' not in _GRIPS:
+        from scipy.spatial import ConvexHull
+        import photon_rifle
+        _GRIPS['rifle'] = {k: [ConvexHull(np.asarray(c, dtype=np.float64)).equations for c in v]
+                           for k, v in photon_rifle.hold_solids().items()}
+    return _GRIPS['rifle']
+
+
+def solid_gap(E, P):
+    """How far each point lies outside the nearest of solids `E` (half-spaces), less than 0 inside: the furthest out
+    of each solid's faces, never further than the point truly is."""
+    return np.min([np.max(P @ e[:, :3].T + e[:, 3], axis=1) for e in E], axis=0)
+
+
+def _push(P, t, E, way):
+    """`t` moved along `way` until points `P` + `t` touch solids `E`."""
+    for _ in range(40):
+        off = solid_gap(E, P + t).min()
+        if abs(off) < 1e-6:
+            break
+        t = t + off * way
+    return t
+
+
+def _thumb(H, gap, on, joints):
+    """Hand `H`'s thumb, its other joints `joints`, closed on what `on` measures, clear of what `gap` measures: at each
+    of its bends, closed from shut to the most closed step it is clear at, then on until it touches; the bend whose
+    thumb then lies nearest kept. Gives the joints."""
+    v, R = H.v, H.rig
+    tip = links(R)[1]
+    pose = lambda b, x: fphand.pose(v, R, {**joints, 'thumb_bend': b, 'thumb_in': x})   # noqa: E731
+    clear = lambda b, x: all(gap(pose(b, x)[m]).min() >= 0.0 for m in tip)   # noqa: E731
+    best = None
+    for b in np.arange(THUMB_BENDS[0], THUMB_BENDS[1] + 1.0, 5.0):
+        steps = [x for x in np.arange(THUMB_SHUT, THUMB_OPEN - 1.0, -5.0) if clear(b, x)]
+        if not steps:
+            continue
+        x = _bisect(lambda x: np.array([clear(b, x[0])]), steps[0], min(steps[0] + 5.0, THUMB_SHUT), 1)[0]
+        off = on(pose(b, x)[tip[2]]).min()
+        if best is None or off < best[0]:
+            best = (off, b, x)
+    assert best, 'the thumb has no place clear of what the hand holds'
+    return {**joints, 'thumb_bend': best[1], 'thumb_in': best[2]}
+
+
+def _pad(H, i=0):
+    """The vertex of hand `H` on finger `i`'s pad: on its last bone `PAD` along it, the furthest toward the palm."""
+    F, k = H.rig[f'f{i}'], H.rig['k']
+    L = [x * k for x in fphand.FINGER_LEN[i]]
+    on = np.flatnonzero(F['on'])
+    near = on[np.abs((H.v[on] - F['mcp']) @ F['way'] - (L[0] + L[1] + PAD * L[2])) < 0.003]
+    return near[np.argmin(H.v[near, 1])]
+
+
+def _pistol(S):
+    """The right hand on the rifle's grip (`PISTOL`), in the rifle's working space: the web high on the grip's back
+    under the receiver, the palm on its back, the middle, ring and little fingers round its front below the trigger's
+    guard, the thumb round its far side, the index's pad on the trigger. The hand is turned and placed (its palm pushed
+    onto the grip and up to the receiver, its index's knuckle as far ahead as its place), its fingers and thumb closed
+    on the grip (`_close`), then its index closed from each knuckle until it touches, kept where its pad is nearest
+    the trigger. Gives the joints and the hand's rotation and offset, the hand mirrored to the right first."""
+    if 'pistol' in _GRIPS:
+        return _GRIPS['pistol']
+    import photon_rifle
+    E = _rifle_solids()
+    every = [e for k in ('grip', 'trigger', 'guard', 'receiver') for e in E[k]]
+    H = fparm.hand(S['hand'], fparm.GLOVE)
+    v, R = H.v, H.rig
+    rake = math.radians(photon_rifle.RAKE)
+    up = np.array([0.0, math.sin(rake), math.cos(rake)])
+    t = math.radians(PISTOL['turn'])
+    back = np.array([math.cos(t), -math.sin(t) * up[2], math.sin(t) * up[1]])   # the grip's right turned to its back
+    across = np.cross(up, back)
+    p = math.radians(PISTOL['pitch'])
+    z = math.sin(p) * up + math.cos(p) * across
+    Rot = np.stack([np.cross(back, z), back, z], axis=1)
+    rest = (v * fparm.MIRROR) @ Rot.T
+    palm = (R['piece'] == 0) & (R['thumb']['w'][0] <= 0.5)
+    knuckle = (R['f0']['mcp'] * fparm.MIRROR) @ Rot.T
+    at = -rest[palm].mean(axis=0) + 0.1 * back
+    for _ in range(8):   # the palm on the grip and up to the receiver, the index's knuckle as far ahead as its place
+        at = _push(rest[palm], at, E['grip'], -back)
+        at = _push(rest[palm], at, E['receiver'], up)
+        at = at + across * (PISTOL['knuckle'] - (knuckle + at)[1]) / across[1]
+    at = _push(rest[palm], at, E['grip'], -back)
+    at = _push(rest[palm], at, E['receiver'], up)
+    place = lambda P: (P * fparm.MIRROR) @ Rot.T + at   # noqa: E731
+    gap = lambda P: solid_gap(every, place(P))   # noqa: E731
+    spread = {'index_spread': PISTOL['index'], **{f'{n}_spread': PISTOL['fingers'] for n in fphand.FINGERS[1:]}}
+    joints = _thumb(H, gap, lambda P: solid_gap(E['grip'], place(P)), _close(H, gap, spread, scan=True)[0])
+    on, pad = R['f0']['on'], _pad(H)
+    best = None
+    for K in np.arange(KNUCKLE_LEAST, KMAX + 1.0, 2.5):
+        index = lambda F: {**joints, 'index_knuckle': K - fphand.CURL_KNUCKLE * F, 'index_curl': F}   # noqa: E731
+        clear = lambda F: np.array([gap(fphand.pose(v, R, index(F[0]))[on]).min() >= 0.0])   # noqa: E731
+        if not clear([0.0])[0]:
+            continue
+        F = _bisect(clear, 0.0, FMAX, 1)[0]
+        off = solid_gap(E['trigger'], place(fphand.pose(v, R, index(F))[pad][None]))[0]
+        if best is None or off < best[0]:
+            best = (off, index(F))
+    _GRIPS['pistol'] = (best[1], Rot, at)
+    return _GRIPS['pistol']
+
+
 def _rifle_right(S, h, pieces, upper):
-    """The right fist on the rifle's grip, the wrist bent `grip_tilt` toward the thumb, the forearm leaving behind the
-    grip turned `grip_turn` about it, the upper arm on to the shoulder."""
-    joints, a, d, _ = grip(S['hand'], S['grip_r'])
-    z = -d
-    x = _unit(np.array([0.0, -1.0, 0.0]) - z * -z[1])
-    to = np.stack([x, np.cross(z, x), z])
-    wrist, back = to @ (np.array([0.0, 0.0, fphand.WRIST]) - a), to @ np.array([0.0, 1.0, 0.0])
-    k = S['hand']
+    """The right hand on the rifle's grip (`_pistol`), the forearm turned at the wrist to leave the grip's back
+    `arm_drop` degrees down from square to the grip, turned `grip_turn` about it; the upper arm on to the shoulder."""
+    import photon_rifle
+    joints, Rot, at = _pistol(S)
+    rake = math.radians(photon_rifle.RAKE)
+    up, front = np.array([0.0, math.sin(rake), math.cos(rake)]), np.array([0.0, math.cos(rake), -math.sin(rake)])
+    side = fphand.turn(-front[None], np.zeros(3), up, S['grip_turn'], np.ones(1))[0]
+    drop = math.radians(S['arm_drop'])
+    arm = Rot.T @ (math.cos(drop) * side - math.sin(drop) * up)   # in the right hand's own space
+    axis = np.cross([0.0, 0.0, -1.0], arm)
+    deg = math.degrees(math.atan2(np.linalg.norm(axis), -arm[2]))
+    wrist, k = np.array([0.0, 0.0, fphand.WRIST]), S['hand']
+    # the turn done before the hand is mirrored to the right: about the mirrored axis, the other way
+    lay = lambda v, w: fphand.turn(v, wrist, axis * fparm.MIRROR, -deg, w)   # noqa: E731
     bend = lambda v: 1.0 - fphand._smooth((v[:, 2] - (fphand.WRIST - fphand.WRIST_BLEND * k))   # noqa: E731
-                                           / (2 * fphand.WRIST_BLEND * k))
-    laid = lambda v, w: fphand.turn((v - a) @ to.T, wrist, back, S['grip_tilt'], w)   # noqa: E731
-    elbow, near = _marks(lambda v: laid(v, bend(v)))
-    g = _unit(h['points']['grip_axis'])
-    front = np.array([g[2], 0.0, -g[0]])   # the grip's front, toward the muzzle
-    side = fphand.turn(-front[None], np.zeros(3), g, S['grip_turn'], np.ones(1))[0]
-    A = _frame([0.0, 0.0, 1.0], _unit(elbow - near) * fparm.MIRROR)
-    M = _frame(g, side) @ A.T
-    at = np.asarray(h['points']['grip'], dtype=np.float64)
-    put = lambda v: (v * fparm.MIRROR) @ M.T + at   # noqa: E731
-    out = [(RIGHT, put(laid(fphand.pose(p.v, p.rig, joints), 1.0 - p.rig['w_wrist'])), p.t, p.mat) for p in pieces]
+                                          / (2 * fphand.WRIST_BLEND * k))
+    F3 = np.asarray(photon_rifle.FRAME)[:3, :3]
+    M, to = F3 @ Rot, F3 @ at + np.asarray(h['points']['grip'], dtype=np.float64)
+    put = lambda v: (v * fparm.MIRROR) @ M.T + to   # noqa: E731
+    out = [(RIGHT, put(lay(fphand.pose(p.v, p.rig, joints), 1.0 - p.rig['w_wrist'])), p.t, p.mat) for p in pieces]
     if upper:
+        elbow, near = _marks(lambda v: lay(v, bend(v)))
+        back = lay(np.array([[0.0, 1.0, 0.0]]) + wrist, np.ones(1))[0] - wrist
         v, t = fparm.upper_arm(S, elbow, near, back, upper[0])
         out.append((RIGHT, put(v), t, upper[1]))
     return out
 
 
-def _rifle_left(S, h, pieces, upper, under_load):
-    """The left hand round the forestock, its palm up the part's -X, its fingers turned `fore_turn` degrees from ahead
-    toward the part's right (or round the cell in a reload, `_cell_grip`), the upper arm on to the shoulder."""
-    if under_load:
-        joints, put, back = _cell_grip(S, h)
-    else:
-        joints = FORESTOCK_HAND
-        H = fparm.hand(S['hand'])
-        posed = fphand.pose(H.v, H.rig, joints)
+def _forestock(S, h):
+    """The left hand round the rifle's forestock, its palm up the part's -X, its fingers turned `fore_turn` degrees
+    from ahead toward the part's right, its wrist bent as `FORESTOCK_HAND` bends it: its palm's middle under the
+    forestock's point, pushed up onto the guard under the shroud, then its fingers and thumb closed round the shroud
+    (`_close`). Gives the joints, the hand's place (points -> points in the part's space) and the way the back of the
+    hand faces there."""
+    key = ('forestock', S['hand'], S['fore_turn'], tuple(h['points']['forestock']))
+    if key not in _GRIPS:
+        import photon_rifle
+        held = FORESTOCK_HAND
+        H = fparm.hand(S['hand'], fparm.GLOVE)
+        posed = fphand.pose(H.v, H.rig, held)
         palm = H.rig['piece'] == 0
         turned = _kabsch(H.v[palm], posed[palm]) @ PALM_REST
         up = np.array([-1.0, 0.0, 0.0])
         t = math.radians(S['fore_turn'])
         f = _unit(np.array([0.0, -math.cos(t), math.sin(t)]) - up * (up @ np.array([0.0, -math.cos(t), math.sin(t)])))
         Q = np.stack([np.cross(up, f), up, f], axis=1) @ turned.T
-        at = np.asarray(h['points']['forestock'], dtype=np.float64)
+        F3, grip = np.asarray(photon_rifle.FRAME)[:3, :3], np.asarray(h['points']['grip'], dtype=np.float64)
+        E = _rifle_solids()
+        E = E['shroud'] + E['receiver']
         centre = posed[palm].mean(axis=0)
-        put = lambda v: (v - centre) @ Q.T + at   # noqa: E731
-        back = -(Q @ turned[:, 1])
+        QW = F3.T @ Q   # the hand into the rifle's working space, where its solids are
+        at = (np.asarray(h['points']['forestock'], dtype=np.float64) - grip) @ F3 - np.array([0.0, 0.0, 0.05])
+        at = _push((posed[palm & (H.rig['thumb']['w'][0] <= 0.5)] - centre) @ QW.T, at, E, np.array([0.0, 0.0, 1.0]))
+        gap = lambda P: solid_gap(E, (P - centre) @ QW.T + at) + FORESTOCK_PRESS   # noqa: E731
+        _GRIPS[key] = (_close(H, gap, held, scan=True)[0], (centre, Q, at @ F3.T + grip), -(Q @ turned[:, 1]))
+    joints, (centre, Q, at), back = _GRIPS[key]
+    return joints, lambda v: (v - centre) @ Q.T + at, back
+
+
+def _rifle_left(S, h, pieces, upper, under_load):
+    """The left hand round the forestock (`_forestock`), or round the cell in a reload (`_cell_grip`), the upper arm
+    on to the shoulder."""
+    joints, put, back = (_cell_grip if under_load else _forestock)(S, h)
     out = [(LEFT, put(fphand.pose(p.v, p.rig, joints)), p.t, p.mat) for p in pieces]
     if upper:
         elbow, near = _marks(put)

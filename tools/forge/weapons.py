@@ -13,6 +13,7 @@ import numpy as np
 
 from mathx import Matrix, Vector
 import folding_blade
+import fpheld
 import layers
 import moves
 import photon_rifle
@@ -178,13 +179,15 @@ def muzzles(body, move, cell, root):
     return {'muzzle': muzzle_cells(move, root, stage.BASE_PX_PER_M * body_scale(body), stage.ELEVATION)}
 
 
-layers.add('blade', _blade, moves=MOVES['blade'], item=True)
-layers.add('blade_folded', _blade_folded, moves=MOVES['blade_folded'])
-layers.add('blade_hip', _blade_hip, moves=MOVES['blade_hip'])
-layers.add('rifle', _rifle, moves=MOVES['rifle'])
-layers.add('rifle_back', _rifle_back, moves=MOVES['rifle_back'])
+# the hands' contacts on each held weapon, as first person declares them; a carry or a sight declares none
+CONTACTS = {n: fpheld.holds()[n]['contacts'] for n in ('blade', 'rifle')}
+layers.add('blade', _blade, moves=MOVES['blade'], item=True, contacts=CONTACTS['blade'])
+layers.add('blade_folded', _blade_folded, moves=MOVES['blade_folded'], contacts=CONTACTS['blade'])
+layers.add('blade_hip', _blade_hip, moves=MOVES['blade_hip'], contacts={})
+layers.add('rifle', _rifle, moves=MOVES['rifle'], contacts=CONTACTS['rifle'])
+layers.add('rifle_back', _rifle_back, moves=MOVES['rifle_back'], contacts={})
 for _name in sights.NAMES:
-    layers.add(f'sight_{_name}', _sight(_name), moves=MOVES['rifle'])
-    layers.add(f'sight_{_name}_back', _sight_back(_name), moves=MOVES['rifle_back'])
-    layers.add(f'rifle_{_name}', _fitted(_name), moves=(), item=True)
+    layers.add(f'sight_{_name}', _sight(_name), moves=MOVES['rifle'], contacts={})
+    layers.add(f'sight_{_name}_back', _sight_back(_name), moves=MOVES['rifle_back'], contacts={})
+    layers.add(f'rifle_{_name}', _fitted(_name), moves=(), item=True, contacts={})
 moves.MARKS.append(muzzles)

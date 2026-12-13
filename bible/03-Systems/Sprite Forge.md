@@ -38,12 +38,14 @@ code:
   - tools/forge/fpstage.py
   - tools/forge/fprender.py
   - tools/forge/items.py
+  - tools/forge/handaudit.py
   - tools/forge/specs/
   - tools/forge/test_kinematics.py
   - tools/forge/test_output.py
   - tools/forge/test_fp.py
   - tools/forge/test_items.py
   - tools/forge/test_outfit.py
+  - tools/forge/test_hands.py
   - shared/palette.json
 ---
 # Sprite Forge
@@ -98,7 +100,9 @@ A strip shows one layer in one move. The layers now drawn are `body` (the bare s
 `brows`, the USC patrol attire `outfit_usc_patrol` and its helmet `helmet_usc_patrol` for the figure, and `body` (the
 bare arms) and `outfit_usc_patrol` (the attire's sleeve, glove and plates) for first person; the attire is drawn in
 every move ([[Outfits]]). The weapons' layers are [[Forge Weapons and Sights]]. The hair's ramp is
-`PLACEHOLDER_HAIR_RAMP` until the owner names one; the page may recolour the skin and the hair.
+`PLACEHOLDER_HAIR_RAMP` until the owner names one; the page may recolour the skin, the hair and the blade's element
+(its emitter, sheath, band, rim and tip, in the figure's strips and first person's, not its item picture), whose
+colour the owner means to change: "for the sword I plan on wanting to utilize different colors".
 
 | Moves | Frames a view | What plays them |
 |---|---|---|
@@ -149,6 +153,14 @@ imported from one of them, and its first-person half from `fplayers.py`.
   picture; the same weapon hung on the body (holstered, slung) is a layer of its own without it. Its first-person
   half is a held layer of `fplayers.py` with the same name. [[Forge Weapons and Sights]] says how a weapon and a
   sight are added.
+- **A weapon's contacts**: its module names the solids a hand holds (`SOLIDS`: the objects whose names begin so),
+  and each hold declares which part of which hand touches which of them (`contacts`: the palm, each finger, the
+  thumb, or the thumb over the fingers; `held` as held, `load` in a reload), a first-person hold in
+  `specs/fp-holds.json` and a figure's layer with `layers.add(..., contacts=...)`; a carry or a sight declares none.
+  A weapon is drawn only once its hands pass: before it draws anything, the render measures every frame each weapon
+  is drawn in (`handaudit.py`), no hand vertex more than 0.5 mm inside a weapon and no declared contact more than
+  1 mm off (the bare hand that and the glove's thickness there), and stops with the findings if any stands, with no
+  switch past it; an undeclared weapon or a frame drawn but not measured fails `test_hands.py`.
 - **A move**: `moves.add(name, play, frames)`.
 - **First person, worn**: `fparm.add(name, cover, make, upper)` for a garment of its own, and
   `fplayers.wear(name, garments, holds, hides)` with `(garment, material)` pairs: `'sleeve'` and `'glove'` are made
@@ -193,7 +205,7 @@ imported from one of them, and its first-person half from `fplayers.py`.
 - **Depth and part** (`_z`): the depth along the camera's forward in red and green, 16 bits as
   `(depth + 3) * 10000`, nearer smaller (first person's: metres before the eye); the part in blue's low four bits
   (`raster.PIECE_OF`: 9 what a hand holds, 12 the hair; first person's right arm 3, left arm 2); what the page may
-  recolour in blue's high four (1 the skin, 2 the hair); alpha 255 where the layer draws.
+  recolour in blue's high four (1 the skin, 2 the hair, 3 the blade's element); alpha 255 where the layer draws.
 - **The index**, `looks.json` (first person's in `fp/`), written whole under a lock: for each body each move's frames,
   cell and root, and each layer's moves; a layer reaching past its move's cell has its own (`cells`: frames, cell
   and root); each layer's `order`, `cover` and `under` for composing, and the parts each worn layer `hides` (by

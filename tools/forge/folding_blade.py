@@ -37,10 +37,14 @@ RIM = 0.45   # the brightest rim: the sheath's outer edge from this share of its
 PIECE = 0.06         # the element is lit piece by piece along the blade, each this long
 
 
+# the solid a hand holds by name (what a hold's contacts name): the objects whose names begin so
+SOLIDS = {'hilt': ('blade.grip', 'blade.wrap', 'blade.ferrule')}
 # the blade's looks: a slate grip, gunmetal fittings, a void blade, its element ember light
 M = {'fitting': 'blade_fitting', 'guard': 'blade_guard', 'grip': 'blade_grip', 'wrap': 'blade_wrap',
      'mouth': 'blade_mouth', 'blade': 'blade_steel', 'emitter': 'blade_emitter', 'sheath': 'element',
      'band': 'element_band', 'rim': 'element_rim', 'tip': 'element_tip'}
+# the element's light, which the page may colour as it likes (strips.py `TONES`): its emitter, sheath, band, rim, tip
+ELEMENT = tuple(M[k] for k in ('emitter', 'sheath', 'band', 'rim', 'tip'))
 for _name, (_ramp, _step, _rough, _metal, _glow) in {
         'blade_fitting': ('gunmetal', 7, 0.4, 0.7, False), 'blade_guard': ('gunmetal', 5, 0.4, 0.7, False),
         'blade_grip': ('slate', 4, 0.85, 0.0, False), 'blade_wrap': ('slate', 6, 0.8, 0.0, False),
@@ -48,7 +52,7 @@ for _name, (_ramp, _step, _rough, _metal, _glow) in {
         'blade_emitter': ('ember', 9, 0.5, 0.0, True), 'element': ('ember', 9, 0.5, 0.0, True),
         'element_band': ('ember', 11, 0.5, 0.0, True), 'element_rim': ('ember', 13, 0.5, 0.0, True),
         'element_tip': ('ember', 13, 0.5, 0.0, True)}.items():
-    wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow)
+    wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow, tone='element' if _name in ELEMENT else None)
 
 
 def length():
@@ -166,32 +170,39 @@ def _element():
     return obs
 
 
-def hilt():
-    """The hilt alone, as it is worn: a squared pommel cap, the grip wrapped (raised bands for its wrap), gunmetal
-    ferrules, a squared guard, and the emitter collar with its lit ring, the blade's mouth at its top."""
-    obs = []
+def _hilt_pieces():
+    """The hilt's pieces, each a prism along the blade's line: (name, its section, its bottom and top, its look)."""
     grip = wk.chamfered(0.031, 0.025, 0.007)
-    obs.append(wk.prism('blade.pommel', wk.chamfered(0.036, 0.030, 0.009), *POMMEL, M['fitting'], axis=2))
-    obs.append(wk.prism('blade.pommel_cap', wk.chamfered(0.026, 0.020, 0.006), POMMEL[0] - 0.006, POMMEL[0],
-                          M['fitting'], axis=2))
-    obs.append(wk.prism('blade.grip', grip, *GRIP, M['grip'], axis=2))
+    out = [('blade.pommel', wk.chamfered(0.036, 0.030, 0.009), *POMMEL, M['fitting']),
+           ('blade.pommel_cap', wk.chamfered(0.026, 0.020, 0.006), POMMEL[0] - 0.006, POMMEL[0], M['fitting']),
+           ('blade.grip', grip, *GRIP, M['grip'])]
     wrap = wk.chamfered(0.0335, 0.0275, 0.008)
     for k, z in enumerate(np.arange(GRIP[0] + 0.02, GRIP[1] - 0.012, 0.024)):
         if abs(z - LEFT_FIST - 0.05) < 0.012:   # the band between the hands is a fitting
             continue
-        obs.append(wk.prism(f'blade.wrap{k}', wrap, z, z + 0.009, M['wrap'], axis=2))
+        out.append((f'blade.wrap{k}', wrap, z, z + 0.009, M['wrap']))
     band = wk.chamfered(0.035, 0.029, 0.008)
-    obs.append(wk.prism('blade.band', band, LEFT_FIST + 0.04, LEFT_FIST + 0.055, M['fitting'], axis=2))
-    obs.append(wk.prism('blade.ferrule', band, GRIP[1] - 0.004, GUARD[0], M['fitting'], axis=2))
-    obs.append(wk.prism('blade.guard', wk.chamfered(0.074, 0.046, 0.012), *GUARD, M['guard'], axis=2))
     collar = wk.chamfered(0.044, 0.030, 0.009)
     z0, z1 = COLLAR
-    obs.append(wk.prism('blade.collar', collar, z0, z0 + 0.010, M['fitting'], axis=2))
-    obs.append(wk.prism('blade.emitter', wk.chamfered(0.042, 0.028, 0.009), z0 + 0.010, z0 + 0.018,
-                          M['emitter'], axis=2))
-    obs.append(wk.prism('blade.collar_top', collar, z0 + 0.018, z1 - 0.004, M['fitting'], axis=2))
-    obs.append(wk.prism('blade.mouth', wk.chamfered(0.038, 0.016, 0.005), z1 - 0.004, z1, M['mouth'], axis=2))
-    return obs
+    return out + [('blade.band', band, LEFT_FIST + 0.04, LEFT_FIST + 0.055, M['fitting']),
+                  ('blade.ferrule', band, GRIP[1] - 0.004, GUARD[0], M['fitting']),
+                  ('blade.guard', wk.chamfered(0.074, 0.046, 0.012), *GUARD, M['guard']),
+                  ('blade.collar', collar, z0, z0 + 0.010, M['fitting']),
+                  ('blade.emitter', wk.chamfered(0.042, 0.028, 0.009), z0 + 0.010, z0 + 0.018, M['emitter']),
+                  ('blade.collar_top', collar, z0 + 0.018, z1 - 0.004, M['fitting']),
+                  ('blade.mouth', wk.chamfered(0.038, 0.016, 0.005), z1 - 0.004, z1, M['mouth'])]
+
+
+def hilt():
+    """The hilt alone, as it is worn: a squared pommel cap, the grip wrapped (raised bands for its wrap), gunmetal
+    ferrules, a squared guard, and the emitter collar with its lit ring, the blade's mouth at its top."""
+    return [wk.prism(name, outline, z0, z1, mat, axis=2) for name, outline, z0, z1, mat in _hilt_pieces()]
+
+
+def hilt_solids():
+    """The hilt's pieces as convex solids by name, each its corners in the blade's frame: what the right fist closes
+    on."""
+    return {name: [(x, y, z) for x, y in outline for z in (z0, z1)] for name, outline, z0, z1, _ in _hilt_pieces()}
 
 
 def build():
