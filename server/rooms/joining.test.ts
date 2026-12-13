@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { CLOSES } from '../../shared/rooms/closes.ts';
 import { hosted, joined } from '../../shared/rooms/hostForTests.ts';
 import { PageSocket } from '../../shared/rooms/pageForTests.ts';
-import { PLACEHOLDER_PLACES_PER_NETWORK } from '../../shared/rooms/roomHost.ts';
+import { JOINING_PER_NETWORK } from '../../shared/rooms/roomHost.ts';
 import { accounts } from '../accounts/accountsForTests.ts';
 import { networkKey } from '../accounts/address.ts';
 import { redeem } from '../accounts/tickets.ts';
@@ -29,9 +29,9 @@ test('a ticket for another room does not join this one', async () => {
   assert.deepEqual((await joined(host, '203.0.113.9', await ticketFor('elsewhere'))).closed, CLOSES.notSignedIn);
 });
 
-test("sockets from the /64s of one IPv6 /48 share one network's places", () => {
+test("sockets from the /64s of one IPv6 /48 are counted as one network's", () => {
   const { host } = online();
-  for (let socket = 0; socket < PLACEHOLDER_PLACES_PER_NETWORK; socket++)
+  for (let socket = 0; socket < JOINING_PER_NETWORK; socket++)
     host.open(new PageSocket(), networkKey(`2001:db8:0:${socket}::1`));
   const next = new PageSocket();
   host.open(next, networkKey('2001:db8:0:ffff::1'));

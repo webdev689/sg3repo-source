@@ -55,9 +55,10 @@ sockets that join it, and a worker of the page's that runs a room for playing al
 - **The Worker refuses more before any object is made**: a request that is no WebSocket, a page not allowed, a page
   built on another protocol, and joins past Cloudflare's counts for one address and one network. No Shores checked no
   page's origin, and counted no joins.
-- **One network holds at most a few sockets in a room**, waiting to sign in or playing, an IPv6 address counted by
-  its /48, so no one network fills a room. No Shores capped only one address's sockets waiting to sign in, which let
-  one address play in every place.
+- **One network plays in at most a few places in a room**, an IPv6 address counted by its /48, so no one network
+  fills a room. The places are judged once a player is signed in, so one taking back their own place from another tab
+  or a dropped link holds no more, and the sockets that do not play yet are held to a few of their own. No Shores
+  capped only one address's sockets waiting to sign in, which let one address play in every place.
 - **Catch-up has a cap**: 6 ticks a fire, so a long stall is not run in one burst. No Shores caught up all of it.
 - **A token bucket** for each socket, 120 a second with 120 at once, so no second takes more than 240. No Shores
   counted 240 in each second of the clock, so 480 could come across a second's edge.

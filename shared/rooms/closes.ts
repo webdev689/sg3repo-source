@@ -22,7 +22,8 @@ export const CLOSES = {
   /** The room's WebAssembly failed; the room starts over. */
   failed: { code: 1011, reason: 'The room stopped working: join again.' },
   full: { code: 1013, reason: 'The room is full: try again soon.' },
-  /** Too many sockets from one network waiting to sign in, or too many joins from it in a minute. */
+  /** One network plays in all its places in the room, holds too many sockets that do not play yet, or joined too
+   *  often in a minute. */
   crowded: { code: 1013, reason: 'Too many joins from your network: try again soon.' },
   /** The accounts did not answer whose a ticket is. */
   signInDown: { code: 1013, reason: 'Sign-in is not answering: try again soon.' },

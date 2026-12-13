@@ -56,9 +56,14 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     redeems the ticket through the accounts' `Tickets.redeem` for the account ([[Accounts]]); only then does the
     player join the room and get the welcome.
   - One account plays once in a room: a join from another tab closes the older socket.
-  - One network (an IPv6 address by its /48) holds at most 4 sockets in a room at once, waiting to be signed in or
-    playing, a placeholder, so no one network fills a room's places ([[Players Who Share a Connection]]). They are
-    counted in a map as they come and go, so an open scans no other socket.
+  - One network (an IPv6 address by its /48) plays in at most 4 places in a room, a placeholder, so no one network
+    fills a room's places ([[Players Who Share a Connection]]). The places are judged once a player is signed in, on
+    the network's players then: a player who already plays in the room, from another tab or over a link that dropped
+    unseen, takes their own place back and holds no more, and their older socket goes only once the newer may play.
+  - One network also holds at most 8 sockets in a room that do not play yet, waiting to say hello or being signed in:
+    twice its places, as each page joins on one socket at a time, so every player on it can join at once, and the
+    accounts are asked few sign-ins at once by one network. They are counted in a map as they come, play and go, so
+    an open scans no other socket.
   - Every message is held to the room's most bytes (1 KiB) before anything reads it, and to a token bucket for each
     socket: 120 a second, 120 at once, so no second takes more than 240. A page sends 60.
   - While anyone plays, the room ticks at its rules' rate. A late timer catches up whole, up to 6 ticks a fire, a tenth
@@ -91,7 +96,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | 1009 | A message over the most bytes | The game sent too much at once: reload the page. |
 | 1011 | The room failed | The room stopped working: join again. |
 | 1013 | The room is full | The room is full: try again soon. |
-| 1013 | Its network holds 4 sockets in the room already, or 20 joined from its address in a minute, or 60 from its network | Too many joins from your network: try again soon. |
+| 1013 | Its network plays in 4 places in the room already, or holds 8 sockets in it that do not play yet, or 20 joined from its address in a minute, or 60 from its network | Too many joins from your network: try again soon. |
 | 1013 | The accounts did not answer, or not within the 5 seconds to say hello; logged | Sign-in is not answering: try again soon. |
 | 4001 | The account joined from another tab | You joined from another tab: reload this page to play here. |
 | 4002 | Built on another protocol | The game was updated: reload the page. |
@@ -116,7 +121,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 - One placeholder room, and the most players a room holds is a placeholder ([[The Room]]).
 - A room keeps nothing: a deploy or a reset empties it, and its players join again.
 - Cloudflare counts joins in each of its locations apart, so the 20 and the 60 a minute are near, not exact; the 4
-  sockets a network holds in each room hold whatever the location.
+  places and 8 sockets a network holds in each room hold whatever the location.
 - Players who share one connection, as at a home, a school or an office, share its 4 places in a room
   ([[Players Who Share a Connection]]).
 - Nothing deploys the rooms yet. A deploy needs the owner's yes, and `PAGES` set to the game's page.

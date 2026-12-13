@@ -34,10 +34,14 @@ export interface Hosting {
 
 /** How long a socket has to say hello and be signed in. */
 export const HELLO_WAIT_MS = 5000;
-/** The most sockets one network holds in a room at once, waiting to sign in or playing, so no one network fills a
- *  room's places, and its sockets waiting cost the accounts few sign-ins. A placeholder until the owner says how many
- *  players who share one connection may play in one room. */
+/** The most players from one network in a room at once, so no one network fills a room's places. A placeholder until
+ *  the owner says how many players who share one connection may play in one room. */
 export const PLACEHOLDER_PLACES_PER_NETWORK = 4;
+/** The most sockets one network holds in a room that do not play yet, waiting to say hello or being signed in. A page
+ *  joins on one socket at a time, so twice the places lets every player on a network join at once, even beside the
+ *  sockets a dropped link left, which go within `HELLO_WAIT_MS`; and one network asks the accounts few sign-ins at
+ *  once. */
+export const JOINING_PER_NETWORK = 2 * PLACEHOLDER_PLACES_PER_NETWORK;
 /** How long a playing socket in a room online may send no new input before its player is let go, milliseconds: a
  *  page sends a new input every tick while it plays, so only one that stopped (a hidden tab, a closed lid) or a socket
  *  kept open without playing goes this long, and none keeps a place others could play in. A placeholder until the
@@ -65,8 +69,9 @@ export class RoomHost {
   private readonly door: RoomDoor;
   private readonly hosting: Hosting;
   private readonly sockets = new Map<Socket, Held>();
-  /** How many sockets each network holds, kept as they come and go so an open scans nothing. */
-  private readonly heldFrom = new Map<string, number>();
+  /** How many sockets each network holds that do not play yet, kept as they come, play and go, so an open scans
+   *  nothing. */
+  private readonly joiningFrom = new Map<string, number>();
   private stopTicking: (() => void) | null = null;
   private broken = false;
 
@@ -78,9 +83,9 @@ export class RoomHost {
   /** A socket opened from `network` (as its limits key it): it has `HELLO_WAIT_MS` to say hello and be signed in. */
   open(socket: Socket, network: string): void {
     if (this.broken) return close(socket, CLOSES.failed);
-    const holding = this.heldFrom.get(network) ?? 0;
-    if (holding >= PLACEHOLDER_PLACES_PER_NETWORK) return close(socket, CLOSES.crowded);
-    this.heldFrom.set(network, holding + 1);
+    const joining = this.joiningFrom.get(network) ?? 0;
+    if (joining >= JOINING_PER_NETWORK) return close(socket, CLOSES.crowded);
+    this.joiningFrom.set(network, joining + 1);
     const { clock } = this.hosting;
     const held: Held = {
       network,
@@ -121,8 +126,8 @@ export class RoomHost {
     this.leave(socket);
   }
 
-  /** Reads a hello, signs its ticket in, and joins the player: one account plays once in a room, so its older socket
-   *  goes. */
+  /** Reads a hello, signs its ticket in, and joins the player if their network has a place for them: one account
+   *  plays once in a room, so its older socket goes. */
   private async hello(socket: Socket, held: Held, bytes: Uint8Array): Promise<void> {
     const hello = readHello(bytes);
     if (hello === null) return this.dismiss(socket, CLOSES.notAMessage);
@@ -135,12 +140,23 @@ export class RoomHost {
     if (this.sockets.get(socket) !== held) return;
     if (signed === undefined) return this.dismiss(socket, CLOSES.signInDown);
     if (signed === null) return this.dismiss(socket, CLOSES.notSignedIn);
-    for (const [other, before] of this.sockets)
-      if (before.state === 'playing' && before.account === signed.account) this.dismiss(other, CLOSES.elsewhere);
+    // Judged once the account is known, on the network's players then: one taking back their own place, from another
+    // tab or over a link that dropped unseen, holds no more places than before, and their older socket goes only once
+    // the newer may play.
+    let older: Socket | null = null;
+    let playing = 0;
+    for (const [other, before] of this.sockets) {
+      if (before.state !== 'playing') continue;
+      if (before.account === signed.account) older = other;
+      else if (before.network === held.network) playing += 1;
+    }
+    if (playing >= PLACEHOLDER_PLACES_PER_NETWORK) return this.dismiss(socket, CLOSES.crowded);
+    if (older) this.dismiss(older, CLOSES.elsewhere);
     const player = this.call(() => this.door.join());
     if (player === undefined) return;
     if (player === 0) return this.dismiss(socket, CLOSES.full);
     held.stopWaiting();
+    this.doneJoining(held.network);
     held.state = 'playing';
     held.heard = this.hosting.clock.now();
     held.player = player;
@@ -223,21 +239,27 @@ export class RoomHost {
     close(socket, why);
   }
 
-  /** A socket is let go: its network has its place back, and its player leaves the room, if it had one; with no one
-   *  left playing the room stops ticking. */
+  /** A socket is let go: its player leaves the room, if it had one, and gives their network's place back; else it
+   *  no longer counts among its network's sockets that do not play yet. With no one left playing the room stops
+   *  ticking. */
   private leave(socket: Socket): void {
     const held = this.sockets.get(socket);
     if (!held) return;
     this.sockets.delete(socket);
     held.stopWaiting();
-    const left = (this.heldFrom.get(held.network) ?? 0) - 1;
-    if (left > 0) this.heldFrom.set(held.network, left);
-    else this.heldFrom.delete(held.network);
     if (held.state === 'playing') this.call(() => this.door.leave(held.player));
+    else this.doneJoining(held.network);
     if (![...this.sockets.values()].some((other) => other.state === 'playing')) {
       this.stopTicking?.();
       this.stopTicking = null;
     }
+  }
+
+  /** A socket from `network` no longer counts among those that do not play yet: it plays, or is let go. */
+  private doneJoining(network: string): void {
+    const left = (this.joiningFrom.get(network) ?? 0) - 1;
+    if (left > 0) this.joiningFrom.set(network, left);
+    else this.joiningFrom.delete(network);
   }
 
   /** A call into the room. One that throws (a WebAssembly trap) leaves the room's memory past trusting: every socket

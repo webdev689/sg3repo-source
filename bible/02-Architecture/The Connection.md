@@ -54,7 +54,7 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 |---|---|---|
 | The network dropped, the accounts were not reached, the room failed, the sign-in was not checked | Joins again | Lost the room: joining again. |
 | The room is full | Joins again | The room is full: joining again soon. |
-| Too many joins wait from the player's network | Joins again | Too many joins from your network: joining again soon. |
+| The player's network plays in all its places, or joins too often | Joins again | Too many joins from your network: joining again soon. |
 | The accounts did not answer, or gave no ticket | Joins again | Sign-in is not answering: joining again soon. |
 | The accounts refused too many tries | Joins again, once their wait is over | Too many sign-in tries: joining again when sign-in allows. |
 | The accounts made no guest, for too many new players this hour | Joins again, once their wait is over | Too many new players right now: joining again when sign-in allows. |
