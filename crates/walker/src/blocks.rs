@@ -1,5 +1,6 @@
 //! The blocks a body stands on, walks under and runs into, on open ground at `GROUND` everywhere: what is underfoot,
-//! what is overhead, what is in the way, and sliding along a side.
+//! what is overhead, what is in the way, and sliding along a side. Every question looks at each block in turn: a
+//! course of a few hundred blocks needs no grid to find the near ones, and a course far larger would.
 
 use crate::body::{Body, LOOK_AHEAD, Mode, RADIUS, STEP};
 use core::iter::once;
