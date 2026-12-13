@@ -59,12 +59,15 @@ export class PointerLock {
     else if (this.held) this.page.exitPointerLock();
   }
 
-  /** The lock changed; answers whether the canvas holds it, letting go at once one granted after the game let go. */
+  /** The lock changed; answers whether the canvas holds it, letting go at once one granted after the game let go. One
+   *  let go that the game did not let go of (the player's Escape, the window left) is not asked for again: the game
+   *  hears it go, and asks again if it wants it. */
   changed(): boolean {
     if (this.held && !this.wanted) {
       this.page.exitPointerLock();
       return false;
     }
+    if (!this.held) this.wanted = false;
     return this.held;
   }
 

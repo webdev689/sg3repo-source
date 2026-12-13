@@ -48,7 +48,8 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
   queue goes to the game once a page frame, with the pad read once a frame; any other message sends it first, so the
   order holds.
 - **The pointer's lock.** It asks for the mouse's own moves where the browser gives them, else the plain lock. It is
-  never taken while Escape is down, so the Escape that shuts a screen does not let the lock go at once.
+  never taken while Escape is down, so the Escape that shuts a screen does not let the lock go at once. A lock the
+  player lets go of is not asked for again until the game asks.
 - **The canvas's size.** A `ResizeObserver` reads the canvas in device pixels where the browser tells them, else its
   CSS size times the pixel ratio; a change of the ratio alone is heard too. The game thread fits the size to the
   largest the device draws ([[GPU Drawing]]).

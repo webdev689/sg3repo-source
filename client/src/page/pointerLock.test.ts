@@ -127,3 +127,22 @@ test("a hold on the lock goes with any other key or button, and with the page's 
   await settled();
   assert.equal(asked.length, 3, 'and none held back after');
 });
+
+test('a lock the player let go of is not asked for again, until the game asks', async () => {
+  const { asked, page, canvas, grant } = pageWith(true);
+  const { keys, press } = keysOf();
+  const lock = new PointerLock(canvas, page, keys);
+  lock.want(true);
+  await settled();
+  grant();
+  assert.equal(lock.changed(), true);
+  press('keydown', 'Escape');
+  page.pointerLockElement = null;
+  assert.equal(lock.changed(), false, 'the browser let it go at the Escape');
+  press('keyup', 'Escape');
+  await settled();
+  assert.deepEqual(asked, ['request'], 'not taken back as the Escape comes up');
+  lock.want(true);
+  await settled();
+  assert.deepEqual(asked, ['request', 'request']);
+});
