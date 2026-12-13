@@ -146,7 +146,9 @@ export class Connection {
         this.watchQuiet();
       },
       (error: unknown) => {
-        if (now()) this.lost(error instanceof Unreached ? error.line : 'rejoining');
+        if (!now()) return;
+        const unreached = error instanceof Unreached ? error : new Unreached('rejoining');
+        this.lost(unreached.line, unreached.waitMs);
       },
     );
   }
@@ -175,15 +177,15 @@ export class Connection {
     this.told.said(outcome.line);
   }
 
-  /** The channel is lost: the player is told, and the room joined again after a wait. */
-  private lost(line: Line): void {
+  /** The channel is lost: the player is told, and the room joined again after a wait, `waitMs` at least. */
+  private lost(line: Line, waitMs = 0): void {
     this.letGo();
     if (this.stopped) return;
     this.told.said(line);
     // Only a join that held starts the waits over; a try that failed keeps them growing.
     if (this.welcomedAt !== null && this.clock.now() - this.welcomedAt >= HELD_MS) this.tries = 0;
     this.welcomedAt = null;
-    this.stopWaiting = this.clock.after(rejoinWait(this.tries++) * 1000, () => this.join());
+    this.stopWaiting = this.clock.after(Math.max(rejoinWait(this.tries++) * 1000, waitMs), () => this.join());
   }
 
   /** Nothing more is tried: the page reloads, or the player is told why. */

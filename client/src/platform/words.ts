@@ -14,6 +14,7 @@ export const WORDS = {
   roomFull: 'The room is full: joining again soon.',
   crowded: 'Too many joins from your network: joining again soon.',
   signInDown: 'Sign-in is not answering: joining again soon.',
+  tooManyTries: 'Too many sign-in tries: joining again when sign-in allows.',
   elsewhere: 'You are in this room in another tab: play there.',
   updated: 'The game was updated: reload the page.',
   unknownRoom: 'There is no such room: reload the page.',

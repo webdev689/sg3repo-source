@@ -6,7 +6,7 @@ import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
 import { WORDS, type Line } from '../platform/words.ts';
-import type { Dial, Heard } from './channels.ts';
+import { type Dial, type Heard, Unreached } from './channels.ts';
 import { Connection, HELD_MS, QUIET_DROP_MS, UNHEARD_MOST, outcomeOf } from './connection.ts';
 
 /** A room's welcome, in `protocol`. */
@@ -17,14 +17,15 @@ function welcomeBytes(protocol = PROTOCOL): Uint8Array {
   return builder.asUint8Array().slice();
 }
 
-/** A connection over channels the test opens and closes by hand, on a clock it moves by hand. The dials `unanswered`
- *  names, counted from 0, never answer. */
-function connected(unanswered: (dial: number) => boolean = () => false) {
+/** A connection over channels the test opens and closes by hand, on a clock it moves by hand. A dial, counted from 0,
+ *  for which `instead` gives a promise answers with that instead. */
+function connected(instead: (dial: number) => Promise<never> | null = () => null) {
   const clock = new HandClock();
   const channels: { heard: Heard; sent: number; closed: boolean; at: number }[] = [];
   let dials = 0;
   const dial: Dial = (heard) => {
-    if (unanswered(dials++)) return new Promise(() => undefined);
+    const answer = instead(dials++);
+    if (answer) return answer;
     const channel = { heard, sent: 0, closed: false, at: clock.now() };
     channels.push(channel);
     return Promise.resolve({ send: () => void channel.sent++, close: () => void (channel.closed = true) });
@@ -158,8 +159,19 @@ test('a room that let the player go as away is joined again once they play, and 
   assert.deepEqual(said, [null, 'away', 'rejoining']);
 });
 
+test('accounts that refuse too many tries are not asked again before the wait they name', async () => {
+  const refused = () => Promise.reject(new Unreached('tooManyTries', 60_000));
+  const { clock, channels, said } = connected((dial) => (dial === 0 ? refused() : null));
+  await settled();
+  assert.deepEqual(said, ['tooManyTries']);
+  await wait(clock, 59);
+  assert.equal(channels.length, 0, 'not before the wait');
+  await wait(clock, 1);
+  assert.equal(channels.length, 1);
+});
+
 test('a join whose dial has not answered in five seconds is let go and tried again', async () => {
-  const { clock, channels, said } = connected((dial) => dial === 0);
+  const { clock, channels, said } = connected((dial) => (dial === 0 ? new Promise(() => undefined) : null));
   await settled();
   clock.advance(QUIET_DROP_MS - 1);
   assert.deepEqual(said, []);
