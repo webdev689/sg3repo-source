@@ -86,3 +86,64 @@ test('a full disk refuses a write, and the game goes on, the value held until it
   });
   assert.equal(warned.length, 1);
 });
+
+/** An open request the test settles: blocked, upgraded with the tables `existing`, or opened, on `database`. */
+function openRequest(database: object, existing: string[] = []) {
+  const made: string[] = [];
+  const result = {
+    ...database,
+    objectStoreNames: { contains: (name: string) => existing.includes(name) },
+    createObjectStore: (name: string) => made.push(name),
+  };
+  const request = {
+    result,
+    error: null,
+    onsuccess: null as (() => void) | null,
+    onerror: null as (() => void) | null,
+    onblocked: null as (() => void) | null,
+    onupgradeneeded: null as (() => void) | null,
+  };
+  return { request, made, factory: { open: () => request } as unknown as IDBFactory };
+}
+
+test("a database an older build's tab holds open is refused, and the game plays on, its values held", async () => {
+  let closed = false;
+  const { request, factory } = openRequest({ close: () => (closed = true) });
+  const warned = await warnings(async () => {
+    const store = openStore(factory);
+    const read = store.read('volume');
+    request.onblocked?.();
+    assert.equal(await read, undefined);
+    await store.keep('volume', 0.5);
+    assert.equal(await store.read('volume'), 0.5);
+  });
+  assert.equal(warned.length, 1, 'the console says why, once');
+  request.onsuccess?.();
+  assert.ok(closed, 'opened at last, once that tab closed, it is let go, so it blocks no newer build in turn');
+});
+
+test('a newer build that asks to change the database is let: the store closes it, and opens it afresh at its next use', async () => {
+  let opens = 0;
+  let closed = 0;
+  const database = {
+    onversionchange: null as (() => void) | null,
+    close: () => closed++,
+    transaction: () => ({ objectStore: () => ({ get: () => requestOf(() => undefined) }) }),
+  };
+  const factory = { open: () => (opens++, requestOf(() => database)) } as unknown as IDBFactory;
+  const store = openStore(factory);
+  await store.read('volume');
+  database.onversionchange?.();
+  assert.equal(closed, 1);
+  await store.read('volume');
+  assert.equal(opens, 2);
+});
+
+test('the table is made only where the database lacks it', () => {
+  for (const existing of [[], ['kept']]) {
+    const { request, made, factory } = openRequest({}, existing);
+    void openStore(factory).read('volume');
+    request.onupgradeneeded?.();
+    assert.deepEqual(made, existing.length ? [] : ['kept'], `with ${existing.join() || 'no table'}`);
+  }
+});

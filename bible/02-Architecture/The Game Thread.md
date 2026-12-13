@@ -56,8 +56,9 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
   its clock every 60 frames. The game thread sets each sound at a time on that clock, a little ahead so none comes
   late, and sends a frame's sounds in one message before it draws. No sound is loaded yet.
 - **Saving.** The game thread keeps what it saves in IndexedDB itself (`game/store.ts`), with no trip through the
-  page: for now, the player's session ([[The Connection]]). Where the browser refuses storage, saves last the visit
-  only, and the console says so once.
+  page: for now, the player's session ([[The Connection]]). Where the browser refuses storage, or a tab of an older
+  build holds the database open, saves last the visit only, and the console says so once. A tab lets the database go
+  as a newer build asks to change it.
 - **Frames.** The game thread runs its frames on its own `requestAnimationFrame` (`game/frames.ts`). Each frame steps
   the game, sends what goes before the drawing, then draws. The next frame is asked for only once the GPU has done the
   one before, so at most one waits on it. A part that throws is reported, and the frames go on.
