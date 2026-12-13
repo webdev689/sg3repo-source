@@ -65,7 +65,9 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     accounts are asked few sign-ins at once by one network. They are counted in a map as they come, play and go, so
     an open scans no other socket.
   - Every message is held to the room's most bytes (1 KiB) before anything reads it, and to a token bucket for each
-    socket: 120 a second, 120 at once, so no second takes more than 240. A page sends 60.
+    socket: 120 a second, 120 at once, so no second takes more than 240. A page sends 60. The runtime holds a whole
+    message before the room reads its size (locally up to 32 MiB, past which it closes the socket itself); what a very
+    large one costs a room on Cloudflare is to be measured before the rooms go live.
   - While anyone plays, the room ticks at its rules' rate. A late timer catches up whole, up to 6 ticks a fire, a tenth
     of a second; past that the time is let go, so a long stall is not run in one burst that makes the next fire late
     too. The room's clock moves on over the time let go unstepped (`room_let_go`), so the inputs pages made meanwhile
