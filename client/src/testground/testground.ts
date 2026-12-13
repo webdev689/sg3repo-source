@@ -15,6 +15,7 @@ import { FrameGuard } from '../gpu/frameGuard.ts';
 import { configureCanvas, watchDevice } from '../gpu/start.ts';
 import type { View } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
+import { standingAt, type Walker } from '../rules/walker.ts';
 import { Camera, type Seen } from './camera.ts';
 import { Controls } from './controls.ts';
 import { COURSE, FIELD, START, START_FACING } from './course.ts';
@@ -24,7 +25,6 @@ import { DESIGN_HEIGHT, DESIGN_WIDTH, swayed } from './fpMotion.ts';
 import type { TestLink } from './link.ts';
 import { Player } from './player.ts';
 import { packScene, SceneDraw } from './scene.ts';
-import type { MakeWalker } from './walking.ts';
 
 /** Where the dev server serves the forge's renders, and its first person's. */
 const FORGE = '/forge/';
@@ -47,13 +47,13 @@ async function paletteOf(): Promise<Palette> {
 }
 
 /** Starts the testground on `device`, drawing into `canvas`, with the page in `platform` and the panel in `link`; the
- *  figure is moved by a walker `makeWalker` makes. Done once the first frame is asked for. */
+ *  figure is moved by `walker` over the course. Done once the first frame is asked for. */
 export async function runTestground(
   device: GPUDevice,
   canvas: OffscreenCanvas,
   platform: Platform,
   link: TestLink,
-  makeWalker: MakeWalker,
+  walker: Walker,
 ): Promise<void> {
   watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
   const context = configureCanvas(device, canvas);
@@ -64,8 +64,8 @@ export async function runTestground(
   if (!index) platform.say('noRenders');
   const [strips, firstStrips] = [new StripStore(device, FORGE), new StripStore(device, FIRST_PERSON)];
   const frames = (body: string, move: string) => (index ? framesOf(index, body, move) : 0);
-  const walker = makeWalker(START, START_FACING, COURSE);
-  const player = new Player(walker, walker.step(STILL), frames);
+  walker.setCourse(COURSE);
+  const player = new Player(walker, standingAt(...START, START_FACING), frames);
   const controls = new Controls(START_FACING);
   const [camera, steps, motion] = [new Camera(), new FixedStep(), new FpMotion()];
   const [worldSlot, worldCard] = [new CardSlot(cards), new KeptCard()];
@@ -152,10 +152,10 @@ export async function runTestground(
         player.keyed(controls);
         camera.firstPerson = player.firstPerson;
         camera.scrolled(controls.wheelNotches);
-        player.step(seconds, steps.advance(seconds), controls.steer(), controls);
+        player.step(seconds, steps.advance(seconds), controls.held(), controls);
         if (player.shotLeft) motion.kicked();
         const { pose, speed } = player.walked;
-        const walk = { stride: player.stride, moving: speed > 0.05, running: pose === 'running' };
+        const walk = { stride: player.stride, moving: speed > 0.05, running: pose === 'run' };
         motion.step(seconds, { yaw: controls.yaw, pitch: controls.pitch }, walk, player.rifle.reloading === null);
         tell();
       },
@@ -181,6 +181,3 @@ export async function runTestground(
     requestAnimationFrame,
   );
 }
-
-/** Nothing held: the walker's first step stands the figure where it starts. */
-const STILL = { forward: 0, sideways: 0, yaw: START_FACING, run: false, crouch: false, jump: false } as const;

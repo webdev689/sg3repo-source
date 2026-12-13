@@ -10,8 +10,8 @@ pub struct Layer {
 }
 
 /// The client's layers, by folder name under `client/src`, each importing only those below it. `platform` is the one
-/// both threads share; `page` runs on the page's thread, `room` on the solo room's, the rest on the game's. Any layer
-/// may import `shared/`, the code the client and the server both run.
+/// both threads share; `page` runs on the page's thread, `room` on the solo room's, `forge` and `testground` on the
+/// testground's, the rest on the game's. Any layer may import `shared/`, the code the client and the server both run.
 pub const LAYERS: [Layer; 9] = [
     Layer { name: "platform", may_import: &[] },
     Layer { name: "rules", may_import: &[] },

@@ -3,7 +3,7 @@
 // A click on the canvas while the pointer is free locks it, and does nothing else.
 import type { InputEvent } from '../platform/input.ts';
 import { type Action, BINDINGS } from '../platform/testground.ts';
-import type { Steer } from './walking.ts';
+import type { Held } from '../rules/walker.ts';
 
 /** How far the mouse turns the view, radians a pixel, and the turning keys, radians a second (No Shores' numbers); and
  *  the highest and lowest the view looks. */
@@ -26,7 +26,7 @@ export class Controls {
   yaw: number;
   pitch = 0;
   locked = false;
-  private readonly held = new Set<string>();
+  private readonly down = new Set<string>();
   private pressed = new Set<Action>();
   private notches = 0;
   private wheel = 0;
@@ -41,14 +41,14 @@ export class Controls {
     this.pressed = new Set();
     let lock = false;
     for (const event of events) {
-      if (event.kind === 'blur') this.held.clear();
+      if (event.kind === 'blur') this.down.clear();
       else if (event.kind === 'lock') this.locked = event.held;
       else if (event.kind === 'move' && this.locked) this.turned(event.dx * MOUSE_TURN, event.dy * MOUSE_TURN);
       else if (event.kind === 'wheel') this.wheel += event.dy;
       const name = nameOf(event);
       if (!name || (event.kind !== 'key' && event.kind !== 'button')) continue;
       if (!event.down) {
-        this.held.delete(name);
+        this.down.delete(name);
         continue;
       }
       if (event.kind === 'button' && !this.locked) {
@@ -56,7 +56,7 @@ export class Controls {
         continue;
       }
       if (event.kind === 'key' && event.repeat) continue;
-      this.held.add(name);
+      this.down.add(name);
       for (const action of ACTIONS_OF.get(name) ?? []) this.pressed.add(action);
     }
     const turn = (Number(this.isHeld('turnRight')) - Number(this.isHeld('turnLeft'))) * KEY_TURN * seconds;
@@ -69,7 +69,7 @@ export class Controls {
 
   /** Whether one of `action`'s keys or buttons is held. */
   isHeld(action: Action): boolean {
-    return BINDINGS[action].some((name) => this.held.has(name));
+    return BINDINGS[action].some((name) => this.down.has(name));
   }
 
   /** Whether `action` was pressed since the last frame. */
@@ -83,7 +83,7 @@ export class Controls {
   }
 
   /** What is held for the walker: the moving keys about the look, the run, the crouch and the jump. */
-  steer(): Steer {
+  held(): Held {
     const axis = (plus: Action, minus: Action) => Number(this.isHeld(plus)) - Number(this.isHeld(minus));
     return {
       forward: axis('forward', 'back'),

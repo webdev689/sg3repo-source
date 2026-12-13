@@ -10,9 +10,9 @@ const LOCKED: InputEvent = { kind: 'lock', held: true };
 test('the moving keys steer about the look, and the run, crouch and jump are held', () => {
   const controls = new Controls(1);
   controls.heard([key('KeyW'), key('KeyD'), key('ShiftLeft'), key('Space')], 0);
-  assert.deepEqual(controls.steer(), { forward: 1, sideways: 1, yaw: 1, run: true, crouch: false, jump: true });
+  assert.deepEqual(controls.held(), { forward: 1, sideways: 1, yaw: 1, run: true, crouch: false, jump: true });
   controls.heard([key('KeyW', false), key('KeyS'), key('KeyC')], 0);
-  assert.deepEqual(controls.steer(), { forward: -1, sideways: 1, yaw: 1, run: true, crouch: true, jump: true });
+  assert.deepEqual(controls.held(), { forward: -1, sideways: 1, yaw: 1, run: true, crouch: true, jump: true });
 });
 
 test('a press counts for the frame it came in, a held key or a repeat never again', () => {
@@ -60,6 +60,6 @@ test('losing the keyboard lets every key go', () => {
   const controls = new Controls(0);
   controls.heard([key('KeyW'), key('ShiftLeft')], 0);
   controls.heard([{ kind: 'blur' }], 0);
-  assert.equal(controls.steer().forward, 0);
+  assert.equal(controls.held().forward, 0);
   assert.ok(!controls.isHeld('run'));
 });

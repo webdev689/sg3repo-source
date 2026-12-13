@@ -90,9 +90,9 @@ export const moveWords = (move: string): string => move.replaceAll('_', ' ');
 /** A key or a button as a player knows it. */
 export function keyWords(name: string): string {
   const named: Readonly<Record<string, string>> = {
-    button0: 'Left click',
-    button2: 'Right click',
-    button3: 'Back button',
+    button0: 'Left button',
+    button2: 'Right button',
+    button3: 'Back side button',
     Space: 'Space',
     ShiftLeft: 'Shift',
     ArrowLeft: 'Left arrow',

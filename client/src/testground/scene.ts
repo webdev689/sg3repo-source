@@ -5,7 +5,7 @@ import { rampOf, type Palette } from '../forge/palette.ts';
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../gpu/usage.ts';
 import type { Seen } from './camera.ts';
 import { SCENE_FLOATS, SCENE_SHADER } from './sceneShader.ts';
-import type { Block } from './walking.ts';
+import type { Block } from '../rules/walker.ts';
 
 /** The scene's depth buffer's format, which the card draws into too. */
 export const DEPTH_FORMAT: GPUTextureFormat = 'depth32float';

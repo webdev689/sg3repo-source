@@ -11,8 +11,8 @@ import { Blade } from './blade.ts';
 import type { Controls } from './controls.ts';
 import type { FpState } from './firstPerson.ts';
 import { shownMove } from './moves.ts';
+import { type Body, type Held, type Reading, readBody, type Walker } from '../rules/walker.ts';
 import { Rifle } from './rifle.ts';
-import type { Steer, Walked, Walker } from './walking.ts';
 
 const TICK_SECONDS = 1 / TICK_HZ;
 
@@ -21,6 +21,11 @@ export const ACT_FRAME_SECONDS = 0.2;
 
 /** What the figure stands as before the panel says otherwise: the man, mid skin, in the patrol outfit and helmet. */
 export const FIRST_DRESS: Dress = { body: 'man', skin: 'skin_mid', outfit: true, helmet: true };
+
+/** The body as the walker reads it, and how fast it rises, metres a second: falling below 0. */
+export interface Walked extends Reading {
+  readonly rising: number;
+}
 
 export class Player {
   dress: Dress = FIRST_DRESS;
@@ -32,6 +37,7 @@ export class Player {
   readonly blade = new Blade();
   readonly rifle = new Rifle();
   private readonly walker: Walker;
+  private body: Body;
   private readonly framesOf: (body: string, move: string) => number;
   private act: { readonly move: string; elapsed: number; readonly seconds: number } | null = null;
   private landing = 0;
@@ -39,9 +45,11 @@ export class Player {
   private shownMove = { move: 'idle', frame: 0 };
   private shot = false;
 
-  /** A figure moved by `walker` (`walked` where it stands), whose moves have as many frames as `framesOf` says. */
-  constructor(walker: Walker, walked: Walked, framesOf: (body: string, move: string) => number) {
-    [this.walker, this.walked, this.framesOf] = [walker, walked, framesOf];
+  /** A figure moved by `walker`, its body `body` where it starts, whose moves have as many frames as `framesOf`
+   *  says. */
+  constructor(walker: Walker, body: Body, framesOf: (body: string, move: string) => number) {
+    [this.walker, this.body, this.framesOf] = [walker, body, framesOf];
+    this.walked = { ...readBody(body), rising: 0 };
     this.arms = new Arms((move) => this.framesOf(this.dress.body, move));
   }
 
@@ -74,13 +82,15 @@ export class Player {
     if (controls.wasPressed('reload') && this.arms.ready === 'rifle') this.rifle.reload();
   }
 
-  /** Moves the figure on: `ticks` of the walker with `steer` held, then everything else `seconds` on. */
-  step(seconds: number, ticks: number, steer: Steer, controls: Controls): void {
+  /** Moves the figure on: `ticks` of the walker with `held` held, then everything else `seconds` on. */
+  step(seconds: number, ticks: number, held: Held, controls: Controls): void {
     for (let tick = 0; tick < ticks; tick++) {
-      this.walked = this.walker.step(steer);
+      this.body = this.walker.step(this.body, held);
+      const read = readBody(this.body);
+      this.walked = { ...read, rising: (read.z - this.walked.z) / TICK_SECONDS };
       this.stride += this.walked.speed * TICK_SECONDS;
     }
-    this.landing = this.walked.pose === 'landing' ? this.landing + seconds : 0;
+    this.landing = this.walked.pose === 'land' ? this.landing + seconds : 0;
     this.arms.step(seconds);
     const ready = this.arms.ready;
     if (ready !== 'blade') this.blade.cancel();
@@ -155,7 +165,7 @@ export class Player {
       weapon,
       lower,
       carry: weapon === 'none' ? 'stowed' : this.arms.carryOf(weapon),
-      running: pose === 'running',
+      running: pose === 'run',
       stride: this.stride,
       blade: { striking: this.blade.striking, frame: this.blade.frame },
       rifle: { frame: this.rifle.frame, change: this.rifle.changeFrame, carried, down: rifleDown },

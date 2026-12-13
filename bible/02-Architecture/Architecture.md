@@ -31,6 +31,8 @@ Its code sits in layers that import only downward ([[The Client Has One-Way Laye
 | `gpu` | The game thread | Draws with WebGPU |
 | `game` | The game thread | Runs the frames and holds the world |
 | `room` | Its own worker | The room a player plays alone |
+| `forge` | The testground's thread | Stacks the forge's strips into a figure on the GPU |
+| `testground` | The testground's thread | The testground: its course, its figure and both views ([[Testground]]) |
 
 Each part has its own note:
 

@@ -1,7 +1,7 @@
 // Where the testground's view stands and what it sees: in first person at the figure's eye; in third person behind
 // and above the head, as far back as the wheel set and no farther than the blocks behind leave room, easing there as
 // No Shores' third-person camera does. The view's matrix takes the world (x east, y south, z up) to WebGPU's clip.
-import type { Block } from './walking.ts';
+import type { Block } from '../rules/walker.ts';
 
 /** No Shores' third-person camera: 2 m behind the head and 0.5 m up, 0.2 m a wheel notch, never nearer than 0.8 m or
  *  farther than 10 m, easing about a tenth of a second; and how near a block the camera may come. */

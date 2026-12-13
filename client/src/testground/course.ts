@@ -2,7 +2,7 @@
 // block to mantle onto, one too high to mantle, and a row of crates. Its heights are set by the walker's reach: a
 // step under the walker's step, a vault under its vault's height and depth, a mantle within its reach from the
 // ground, and the high block past what a jump's reach catches.
-import type { Block } from './walking.ts';
+import type { Block } from '../rules/walker.ts';
 
 /** Where the figure starts, metres, and the way it faces: north, toward the course. */
 export const START = [0, 8, 0] as const;

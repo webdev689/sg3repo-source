@@ -1,19 +1,21 @@
 // The move the figure plays and its frame, by No Shores' law for the player's figure, from how the walker holds the
 // body and what the hands do: a move the panel plays first; over a lip, the mantle or the vault by how far through;
-// in the air the jump by how fast it rises; landing, the land; a draw or a holster; the blade's blow for its way, or
-// the rifle's reload or shot; crouched; running; else walking or at rest, with the weapon in hand's own where the
-// forge draws them. The rest and the walk loop at the pace the feet keep; every other move is played by progress.
+// in the air the jump by how fast it rises, or the fall; landing, the land; a draw or a holster; the blade's blow for
+// its way, or the rifle's reload or shot; then the walker's pose, with the weapon in hand's own rest, walk and run
+// where the forge draws them. The rest and the walk loop at the pace the feet keep; every other move is played by
+// progress.
 import { runFrameSeconds, WALK_FRAME_SECONDS, walkFrameSeconds } from '../forge/views.ts';
 import type { Weapon } from '../platform/testground.ts';
+import type { Pose } from '../rules/walker.ts';
 import { type Direction, STRIKE_PACE } from './blade.ts';
 import { SHOT_FRAMES } from './rifle.ts';
-import type { Pose } from './walking.ts';
 
 /** What the figure is doing, as its move is chosen. */
 export interface Doing {
   readonly pose: Pose;
   /** A mantle's or a vault's progress, 0 to 1. */
   readonly progress: number;
+  /** How fast it rises, metres a second: falling below 0. */
   readonly rising: number;
   readonly speed: number;
   /** How long it has been landing, seconds. */
@@ -83,8 +85,6 @@ export function strokeFrame(progress: number, lands: number, span: number): numb
   return Math.floor(woundUp(progress, lands) * (span - 1));
 }
 
-const ON_FEET = new Set<Pose>(['standing', 'walking', 'running', 'crouching', 'crouch_walking', 'landing']);
-
 /** The move `doing` shows, `frames` saying how many frames the forge draws of a move for the figure (0: none). */
 export function shownMove(doing: Doing, frames: (move: string) => number): Shown {
   const has = (move: string) => frames(move) > 0;
@@ -94,14 +94,16 @@ export function shownMove(doing: Doing, frames: (move: string) => number): Shown
     frameSeconds: 0,
   });
   const loop = (move: string, frameSeconds: number): Shown => ({ move, frame: null, frameSeconds });
-  const moving = doing.pose === 'walking' || doing.pose === 'running' || doing.pose === 'crouch_walking';
+  const moving = doing.pose === 'walk' || doing.pose === 'run' || doing.pose === 'crouch_walk';
   // On the move, an action plays its own walking twin where the forge draws one.
   const moved = (move: string) => (moving && has(`${move}_walk`) ? `${move}_walk` : move);
   if (doing.act) return byProgress(doing.act.move, doing.act.progress);
-  if (doing.pose === 'mantling') return byProgress('mantle', doing.progress);
-  if (doing.pose === 'vaulting') return byProgress('vault', doing.progress);
-  if (!ON_FEET.has(doing.pose)) return { move: 'jump', frame: jumpFrame(doing.rising), frameSeconds: 0 };
-  if (doing.pose === 'landing' && has('land')) return byProgress('land', doing.landing / LANDING_SECONDS);
+  const over = doing.pose === 'mantle' || doing.pose === 'vault';
+  if (over && has(doing.pose)) return byProgress(doing.pose, doing.progress);
+  if (doing.pose === 'fall' && has('fall')) return loop('fall', WALK_FRAME_SECONDS);
+  if ((doing.pose === 'jump' || doing.pose === 'fall') && has('jump'))
+    return { move: 'jump', frame: Math.min(frames('jump') - 1, jumpFrame(doing.rising)), frameSeconds: 0 };
+  if (doing.pose === 'land' && has('land')) return byProgress('land', doing.landing / LANDING_SECONDS);
   if (doing.arming) return byProgress(moved(doing.arming.move), doing.arming.progress);
   const { blow } = doing;
   if (blow && doing.ready === 'blade') {
@@ -124,10 +126,10 @@ export function shownMove(doing: Doing, frames: (move: string) => number): Shown
     const frame = SHOT_FRAMES[Math.min(SHOT_FRAMES.length - 1, doing.shot)] ?? 0;
     return { move: moved('rifle_shot'), frame: Math.min(frames(moved('rifle_shot')) - 1, frame), frameSeconds: 0 };
   }
-  if (doing.pose === 'crouching' && has('crouch')) return loop('crouch', WALK_FRAME_SECONDS);
-  if (doing.pose === 'crouch_walking' && has('crouch_walk')) return loop('crouch_walk', walkFrameSeconds(doing.speed));
+  if (doing.pose === 'crouch' && has('crouch')) return loop('crouch', WALK_FRAME_SECONDS);
+  if (doing.pose === 'crouch_walk' && has('crouch_walk')) return loop('crouch_walk', walkFrameSeconds(doing.speed));
   const kit = KITS[doing.ready];
-  if (doing.pose === 'running') {
+  if (doing.pose === 'run') {
     if (has(kit.run)) return loop(kit.run, runFrameSeconds(doing.speed));
     if (has('run')) return loop('run', runFrameSeconds(doing.speed));
   }

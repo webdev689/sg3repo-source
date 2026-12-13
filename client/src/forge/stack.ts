@@ -1,7 +1,7 @@
-// How a figure's layers stack into one picture, texel by texel, as the forge's game stacks them: the nearest texel
+// How a figure's layers stack into one picture, texel by texel, as No Shores' figures stack them: the nearest texel
 // shows, a layer's order bringing it nearer where it meets another on one part of the body, armour over the cloth
 // under it by its cover, and a worn layer kept under what hangs over it. The card's shader does this on the GPU
-// (`stackShader.ts`); this is the same law on the processor, which the tests and the shader's check hold it to.
+// (`stackShader.ts`, line for line); this is the same law on the processor, where the tests hold it.
 import type { Cell } from './looks.ts';
 import type { Rgb } from './palette.ts';
 
