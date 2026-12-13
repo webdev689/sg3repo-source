@@ -138,7 +138,7 @@ class Drawer:
             return None
         meshes = [c.mesh(ob) for c, ob in zip(self.clouds[layer], obs) if not ob.hide_render]
         ids, zs, part = raster.lay(work.shape[:2], meshes, 1.0)
-        ids, zs, part = _fill(on, ids, zs, part, f'{layer} {move} frame {frame} view {view}')
+        ids, zs, part = fill(on, ids, zs, part, f'{layer} {move} frame {frame} view {view}')
         work = palette.grade(work, ids, self.table, self.light)
         tone = self.tone[ids]
         ys, xs = np.nonzero(on)
@@ -147,7 +147,7 @@ class Drawer:
                 part_byte(part, tone)[cut])
 
 
-def _fill(on, ids, zs, part, what):
+def fill(on, ids, zs, part, what):
     """Each drawn pixel the raster missed given the depth, part and material of the raster's nearest, up to HOLE
     pixels away; one farther takes the nearest material alone, is drawn over all, and is reported."""
     hole = on & np.isinf(zs)

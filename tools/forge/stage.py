@@ -11,7 +11,8 @@ import bpy
 import numpy as np
 from mathx import Vector
 
-PX_PER_M = 62.0      # the figure stands about 112 px tall
+BASE_PX_PER_M = 62.0   # the figure stands about 112 px tall, before a body's own scale
+PX_PER_M = BASE_PX_PER_M
 ELEVATION = 8.0      # degrees the camera looks down
 WORK_W, WORK_H = 220, 190
 ROOT_PX = (WORK_W // 2, WORK_H - 12)   # where the ground under the body lands in a work render

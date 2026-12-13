@@ -6,13 +6,13 @@ a worn shell with `figure.wear` (before the proportions are laid on, unless `sha
 `figure.hold`, a hung one with `figure.hang`. A garment that cuts the skin away under it is built on a figure of its
 own (`add_figure`), so the bare body keeps its whole skin. `part` sets every pixel's part where the layer's is not the
 body's (hair's own, so against the head depth alone decides); `order`, `cover` and `under` go to the index for the
-page's composing."""
+page's composing. A held weapon registered with `item` is also drawn large for the inventory's slots (items.py)."""
 from collections import namedtuple
 
 import raster
 
-Layer = namedtuple('Layer', 'name make figure shaped part order cover under moves',
-                   defaults=('bare', False, None, 0.0, 0.0, 0.0, None))
+Layer = namedtuple('Layer', 'name make figure shaped part order cover under moves item',
+                   defaults=('bare', False, None, 0.0, 0.0, 0.0, None, False))
 LAYERS = {}
 FIGURES = {}
 

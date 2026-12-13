@@ -25,6 +25,7 @@ from:
   - tools/forge/tools/sprite-forge/layers.py
   - tools/forge/tools/sprite-forge/rendercache.py
   - tools/forge/tools/sprite-forge/forge.py
+  - tools/forge/tools/sprite-forge/weaponart.py
   - tools/forge/tools/sprite-forge/specs/moves.json
   - tools/forge/tools/sprite-forge/specs/view-adjustments.json
   - tools/forge/tools/sprite-forge/specs/mannequin-male.json
@@ -46,9 +47,11 @@ the strips into a figure, comes over with the testground's page.
 
 - The mannequin, a man and a woman on one skeleton, its moves and the stage that lights and renders it.
 - The strips and the way the page stacks them into a figure, snapped to the palette.
+- The weapons' pictures for the inventory slots, each weapon drawn large, as the owner decided.
 
 ## What stays behind
 
 - Felid and anole, the children, horses and riding, and every piece of gear: helms, cuirasses, gauntlets and the rest.
 - Everything that matches Daggerfall: its palette, its records and the tools that fit poses and colours to them.
 - Climbing, hanging and shimmying.
+- The pictures of armour, clothes and every other item.

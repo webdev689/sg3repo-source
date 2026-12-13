@@ -130,7 +130,7 @@ class Eye:
         hit = index >= 0
         ids = np.where(hit, np.concatenate(cls)[np.maximum(index, 0)], 0)
         part = np.where(hit, np.concatenate(parts)[np.maximum(index, 0)], 0)
-        ids, depth, part = drawing._fill(on, ids, depth, part, f'fp {layer} {move} frame {frame}')
+        ids, depth, part = drawing.fill(on, ids, depth, part, f'fp {layer} {move} frame {frame}')
         work = palette.grade(work, ids, self.table, self.light[self.hold])
         ys, xs = np.nonzero(on)
         cut = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))

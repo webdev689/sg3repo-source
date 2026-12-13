@@ -19,13 +19,16 @@ How to draw the figure's and first person's strips with the [[Sprite Forge]] and
 
 ## Draw
 
-From the repository's root, with the venv's Python:
+From the repository's root, with the venv's Python, `python -I tools/forge/render.py` and:
 
-| Command | What it draws |
+| Flags | What it draws |
 |---|---|
-| `python -I tools/forge/render.py --all --out forge-out` | Both bodies, every layer in every move it is drawn in, and first person |
-| `python -I tools/forge/render.py --fp --out forge-out` | First person alone, into `forge-out/fp/` |
-| `python -I tools/forge/render.py --body man --moves idle,walk --layers body` | What is named, comma-separated |
+| `--all --out forge-out` | Both bodies, every layer in every move it is drawn in, first person and the items |
+| `--fp --out forge-out` | First person alone, into `forge-out/fp/` |
+| `--items --out forge-out` | The weapons' item pictures alone, into `forge-out/items/` |
+| `--body man --moves idle,walk --layers body` | What is named, comma-separated |
+
+`--layers` with `--items` picks among the item layers.
 
 - `--threads` sets the cores Cycles uses, 2 by default; `--samples` its samples, 64 by default. `--force` draws what
   is asked for even where it is kept.

@@ -4,9 +4,9 @@
     python -I tools/forge/render.py --all --out forge-out
 
 Needs Blender as a Python module (bpy 5.2.3 on Python 3.13). `--all` draws every registered layer in every move it is
-drawn in, for both bodies, and first person (`--fp` alone draws only first person). Strips go to `<out>/<body>/`, the
-index to `<out>/looks.json`; a strip whose inputs did not change is kept (cache.py), and a run whose every strip is
-kept builds nothing."""
+drawn in, for both bodies, first person and the weapons' item pictures (`--fp` alone draws only first person,
+`--items` only the item pictures, items.py). Strips go to `<out>/<body>/`, the index to `<out>/looks.json`; a strip
+whose inputs did not change is kept (cache.py), and a run whose every strip is kept builds nothing."""
 import argparse
 import os
 import sys
@@ -73,7 +73,7 @@ def draw_body(body, args, stale, kept, code, settings, out):
     import stage
     bpy.ops.wm.read_factory_settings(use_empty=True)
     shape.load_shape(shape.path_of(body))
-    stage.PX_PER_M = BASE_PX_PER_M * shape.SHAPE['scale']
+    stage.PX_PER_M = stage.BASE_PX_PER_M * shape.SHAPE['scale']
     stage.setup(args.samples, args.threads)
     stage.resize(*drawing.WORK)
     t0 = time.time()
@@ -113,8 +113,6 @@ def draw_body(body, args, stale, kept, code, settings, out):
     return frames
 
 
-BASE_PX_PER_M = 62.0   # stage.PX_PER_M before a body's scale
-
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
@@ -123,6 +121,7 @@ def main(argv=None):
     ap.add_argument('--layers', default='', help='layers, comma-separated; all by default')
     ap.add_argument('--all', action='store_true', help='every body, layer and move, and first person')
     ap.add_argument('--fp', action='store_true', help='first person alone, into <out>/fp')
+    ap.add_argument('--items', action='store_true', help="the weapons' item pictures alone, into <out>/items")
     ap.add_argument('--out', default='forge-out')
     ap.add_argument('--samples', type=int, default=64)
     ap.add_argument('--threads', type=int, default=2, help="the machine's cores Cycles may use")
@@ -142,8 +141,17 @@ def draw(args):
     if args.fp or args.all:
         import fprender
         frames += fprender.run(args)
-    if args.fp:
-        return frames
+    if args.all or not (args.fp or args.items):
+        frames += draw_bodies(args)
+    if args.items or args.all:   # last: it lays the stage level and at its own scale
+        import items
+        frames += items.run(args)
+    return frames
+
+
+def draw_bodies(args):
+    """Draw the figure's strips `args` asks for that are not kept; gives the frames drawn."""
+    frames = 0
     code = cache.code_key()
     settings = {'samples': args.samples}
     bodies, names, move_names = wanted(args)
