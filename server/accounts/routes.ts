@@ -13,13 +13,14 @@ import { login, register } from './signIn.ts';
 import { ROOM, newTicket } from './tickets.ts';
 
 /** What the API runs on: the database, the clock, Cloudflare's counts by address (of sign-ins, and of asks that
- *  show a token), and the commit the deploy came from, which the health answer names so the deploy can tell its own
- *  code answers. */
+ *  show a token), the pages it lets in (`pageAllowed`), and the commit the deploy came from, which the health answer
+ *  names so the deploy can tell its own code answers. */
 export interface Deps {
   readonly database: Db;
   readonly now: () => number;
   readonly signIns: Counter;
   readonly tokens: Counter;
+  readonly pages: string;
   readonly commit: string;
 }
 

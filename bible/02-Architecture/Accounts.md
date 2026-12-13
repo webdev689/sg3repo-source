@@ -12,6 +12,7 @@ code:
   - server/accounts/limits.ts
   - server/accounts/address.ts
   - server/accounts/http.ts
+  - server/accounts/pages.ts#pageAllowed
   - server/accounts/secrets.ts
   - server/accounts/names.ts
   - server/accounts/blockedWords.ts
@@ -50,8 +51,13 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
   address, and kept only as its SHA-256, so a copy of the database signs no one in. A named account's session lapses
   after 30 days unseen; a guest's never does, as its token is its only way back. `seen_at` moves at most once an hour,
   so a request is not a write.
-- **Any page may ask** (`Access-Control-Allow-Origin: *`). That is safe because no cookie or other ambient credential
-  exists: no page can act as a player without holding their token. No answer is cached.
+- **Only the game's pages may ask**: the origins in `PAGES`, apart by spaces, or with none listed, a page on the
+  loopback address, the rule the rooms hold joins to ([[The Server]]). Any other page is refused (403) before anything
+  is counted or read, and is not let read why, so it can neither spend its visitors' addresses on the limits nor read
+  a guest's token. The game's page is answered as its own origin, with `Vary: Origin`. A request with no origin is no
+  page's but a script's, and is answered: it brings addresses of its own. A route that needs a token refuses a
+  request without one before any count, so what a page elsewhere has a browser fetch with neither (an image) spends
+  nothing. No answer is cached. A deploy lists the game's page in `PAGES`.
 - **Passwords** are PBKDF2-HMAC-SHA-256 at 100,000 iterations, the most a Worker derives, with a 16-byte salt and a
   32-byte key, kept as `pbkdf2-sha256$<iterations>$<salt>$<key>`. A name of the wrong shape, or a password longer than
   any account holds, is refused before any count or hash; an unknown name is checked against a password kept for no
@@ -69,8 +75,8 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
   account, name, or everywhere. An IPv6 address that maps an IPv4 address (`::ffff:a.b.c.d`) counts as that address.
   Sign-in, and every route that reads a session token, is counted first by address by one of Cloudflare's rate limit
   bindings (`SIGN_INS`, `TOKENS`), before the database or a hash is reached, so made-up tokens cost the database
-  nothing past that count. A refusal says how long to wait, in words and in `Retry-After`, which every answer lets a
-  page on another origin read (`Access-Control-Expose-Headers`). The numbers are tunables.
+  nothing past that count. A refusal says how long to wait, in words and in `Retry-After`, which the game's page may
+  read (`Access-Control-Expose-Headers`). The numbers are tunables.
 - **Every body** is read up to 2,048 bytes however it is sent, by its declared length and by counting the bytes, then
   parsed. Anything that throws is answered as JSON: 409 for a write a constraint refused, else 500.
 - **Housekeeping** runs on the hour, by a Cron Trigger, never on a request: counts whose window ended (so an address in
@@ -88,8 +94,9 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
   guest.
 - About 50 networks can take the 500 new guests of an hour in a few seconds, and every new player then waits for the
   next hour ([[A Check Before a New Guest]]).
-- Anyone with 10 IPv4 addresses, or 10 IPv6 /48s, can stop a username's password working for everyone for 10
-  minutes at a time: 10 wrong guesses from each reach the name's ceiling of 100, which counts guesses from everywhere.
+- Anyone with 10 IPv4 addresses, or 10 IPv6 /48s, of their own (a page elsewhere cannot lend them its visitors'), can
+  stop a username's password working for everyone for 10 minutes at a time: 10 wrong guesses from each reach the
+  name's ceiling of 100, which counts guesses from everywhere.
   A browser already signed in stays signed in. Whether such a sign-in should ask for a check instead waits on the
   owner ([[A Check Before Signing In]]).
 - Cloudflare counts in each of its locations apart, so its limits are near, not exact; the database's limits

@@ -6,6 +6,7 @@ import { CLOSES, type Close } from '../../shared/rooms/closes.ts';
 import { ROOM_NAMES } from '../../shared/rooms/roomNames.ts';
 import { addressKey, addressOf } from '../accounts/address.ts';
 import type { Counter } from '../accounts/limits.ts';
+import { pageAllowed } from '../accounts/pages.ts';
 
 /** The Worker's settings this reads. */
 export interface FrontSettings {
@@ -21,15 +22,6 @@ export interface FrontSettings {
 export type Front = { readonly answer: Response } | { readonly refuse: Close } | { readonly room: string };
 
 const ROOM_PATH = /^\/room\/([^/]+)$/;
-const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
-
-/** Whether a page at `origin` may join: one of `PAGES`, or with none set, one on the loopback address. */
-function allowed(origin: string | null, pages: string): boolean {
-  if (origin === null) return false;
-  const listed = pages.split(/\s+/).filter(Boolean);
-  if (listed.length > 0) return listed.includes(origin);
-  return URL.canParse(origin) && LOOPBACK.has(new URL(origin).hostname);
-}
 
 /** The room a request asks to join, by its address, `/room/<name>`, if it is one that exists. */
 export function roomOf(url: string): string | null {
@@ -53,7 +45,8 @@ export async function front(request: Request, settings: FrontSettings): Promise<
   if (!ROOM_PATH.test(url.pathname)) return { answer: new Response('Not found', { status: 404 }) };
   if (request.headers.get('Upgrade') !== 'websocket')
     return { answer: new Response('A room is joined by WebSocket', { status: 426 }) };
-  if (!allowed(request.headers.get('Origin'), settings.PAGES))
+  const origin = request.headers.get('Origin');
+  if (origin === null || !pageAllowed(origin, settings.PAGES))
     return { answer: new Response('Not a page of the game', { status: 403 }) };
   if (url.searchParams.get('v') !== String(PROTOCOL)) return { refuse: CLOSES.updated };
   const room = roomOf(request.url);

@@ -8,6 +8,7 @@ interface Env {
   readonly DB: D1Database;
   readonly SIGN_INS: RateLimit;
   readonly TOKENS: RateLimit;
+  readonly PAGES: string;
   readonly COMMIT: string;
 }
 
@@ -23,8 +24,8 @@ export class Tickets extends WorkerEntrypoint<Env> {
 
 export default {
   fetch(request, env) {
-    const deps = { database: env.DB, now: Date.now, signIns: env.SIGN_INS, tokens: env.TOKENS, commit: env.COMMIT };
-    return handle(request, deps);
+    const counts = { signIns: env.SIGN_INS, tokens: env.TOKENS };
+    return handle(request, { database: env.DB, now: Date.now, ...counts, pages: env.PAGES, commit: env.COMMIT });
   },
   async scheduled(_controller, env) {
     await sweep(env.DB, Date.now());

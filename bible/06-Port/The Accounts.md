@@ -37,8 +37,8 @@ No Shores' accounts: a Worker over D1 where every player starts as a guest and m
   skeleton, with their tests.
 - The limits and their numbers: Cloudflare's first on sign-in, then the database's per address, per name per address
   and per name everywhere; new guests per IPv6 /48 and everywhere. IPv6 counted by its /64.
-- The body cap however a body is sent, bearer tokens only, any page allowed, plain JSON for whatever throws, and the
-  health answer naming the commit.
+- The body cap however a body is sent, bearer tokens only, plain JSON for whatever throws, and the health answer
+  naming the commit.
 - The slice of D1 the code uses, tested on `node:sqlite` with the real migrations.
 
 ## What is better
@@ -55,6 +55,8 @@ No Shores' accounts: a Worker over D1 where every player starts as a guest and m
 - **A password kept at fewer iterations is kept again** at today's on sign-in.
 - **Asks that show a token are counted at Cloudflare by address** before the database is reached, so made-up tokens
   cost it nothing past that count. No Shores looked each one up.
+- **Only the game's pages may ask**, as the rooms let in, so a page elsewhere cannot spend its visitors' addresses on
+  the limits or read a guest's token. No Shores let any page ask.
 - **A refusal says how long to wait**, in words and in `Retry-After`.
 - **No answer is cached**, and a ticket goes with its session.
 - **Typed as the Worker runs**: the Workers' own types, neither the DOM's nor Node's, and the server and the client

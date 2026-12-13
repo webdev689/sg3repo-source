@@ -1,14 +1,10 @@
-/**
- * What every answer of the web API shares: JSON open to any page and never cached, and a request's body read within
- * its cap. Any page may ask, as a session travels only as a bearer token the page holds: no cookie or other ambient
- * credential exists, so no page can act as a player without holding their token.
- */
+/** What every answer of the web API shares: JSON never cached, what the game's page may send and read of it, and a
+ *  request's body read within its cap. */
 
 /** The most a request's body may hold, in bytes: a username and a password, or a room's name, are far less. */
 export const BODY_MOST = 2048;
 
 export const HEADERS: Readonly<Record<string, string>> = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   // Not a header a page on another origin may read unless it is named here.

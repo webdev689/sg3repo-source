@@ -28,6 +28,11 @@
   ],
   // Housekeeping on the hour (housekeeping.ts), never on a player's request.
   "triggers": { "crons": ["0 * * * *"] },
-  // The commit a deploy came from, which /v1/health names; empty here, set by the deploy.
-  "vars": { "COMMIT": "" },
+  "vars": {
+    // The page origins allowed to ask, apart by spaces, as the rooms allow. Empty allows only origins on the loopback
+    // address, so a page served from the player's own machine (http://localhost) may ask before a deploy lists its own.
+    "PAGES": "",
+    // The commit a deploy came from, which /v1/health names; empty here, set by the deploy.
+    "COMMIT": "",
+  },
 }

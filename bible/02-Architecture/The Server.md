@@ -37,7 +37,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | A join | Its answer |
 |---|---|
 | Not a WebSocket | 426 |
-| From a page not allowed | 403: only the origins in `PAGES`, apart by spaces, or with none, the loopback address's |
+| From a page not allowed | 403: only the origins in `PAGES`, apart by spaces, or with none, the loopback address's, as the accounts allow ([[Accounts]]) |
 | Built on another protocol | Taken and closed: the game was updated |
 | To a room that does not exist | Taken and closed: no such room |
 | Past 20 a minute from one address (an IPv6 address by its /64), counted by Cloudflare's rate limit binding `JOINS` | Taken and closed: too many joins from the network |

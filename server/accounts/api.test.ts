@@ -88,23 +88,87 @@ test('an unknown address is not found, and a known one asked the wrong way names
   assert.equal(wrong.response.headers.get('Allow'), 'POST, OPTIONS');
 });
 
-test('any page may ask, and no answer is kept in a cache', async () => {
-  const { ask } = accounts();
-  const preflight = await ask('OPTIONS', '/v1/login');
-  assert.equal(preflight.status, 204);
-  assert.equal(preflight.response.headers.get('Access-Control-Allow-Headers'), 'Authorization, Content-Type');
-  for (const answer of [preflight, await ask('POST', '/v1/guest'), await ask('GET', '/v1/me')]) {
-    assert.equal(answer.response.headers.get('Access-Control-Allow-Origin'), '*');
-    assert.equal(answer.response.headers.get('Cache-Control'), 'no-store');
+/** The game's page on this machine, which the accounts allow while a deploy lists no page of its own. */
+const PAGE = 'http://127.0.0.1:5173';
+
+test("a page elsewhere is refused before anything is counted, so it cannot spend its visitors' addresses", async () => {
+  const { ask, deps } = accounts();
+  let [counted, statements] = [0, 0];
+  const counting = { limit: () => ((counted += 1), Promise.resolve({ success: true })) };
+  const { database } = deps;
+  Object.assign(deps, {
+    signIns: counting,
+    tokens: counting,
+    database: { ...database, prepare: (sql: string) => ((statements += 1), database.prepare(sql)) },
+  });
+  // A page's simple request: no preflight comes first, so the answer is all that can refuse it.
+  const plain = { 'Content-Type': 'text/plain;charset=UTF-8' };
+  for (const Origin of ['https://elsewhere.test', 'null', 'http://localhost.elsewhere.test']) {
+    for (const [path, body] of [
+      ['/v1/login', { username: 'Mariner', password: 'guess guess' }],
+      ['/v1/guest', undefined],
+    ] as const) {
+      const refused = await ask('POST', path, { body, headers: { ...plain, Origin } });
+      assert.deepEqual(
+        [refused.status, refused.body['error']],
+        [403, "Not a page of the game: play on the game's own page."],
+        `${Origin} ${path}`,
+      );
+      assert.equal(refused.response.headers.get('Access-Control-Allow-Origin'), null, 'nor may it read the refusal');
+    }
   }
+  assert.deepEqual([counted, statements], [0, 0]);
 });
 
-test('a page on any origin may read how long a refusal asks it to wait', async () => {
+test("the game's page is answered as its own, never kept, and may read how long a refusal asks it to wait", async () => {
   const { ask } = accounts();
-  for (let each = 0; each < 10; each++) await ask('POST', '/v1/guest');
-  const slowed = await ask('POST', '/v1/guest');
+  const asked = await ask('POST', '/v1/guest', { headers: { Origin: PAGE } });
+  assert.equal(asked.status, 200);
+  for (let each = 1; each < 10; each++) await ask('POST', '/v1/guest', { headers: { Origin: PAGE } });
+  const slowed = await ask('POST', '/v1/guest', { headers: { Origin: PAGE } });
   assert.equal(slowed.status, 429);
+  for (const answer of [asked, slowed]) {
+    assert.equal(answer.response.headers.get('Access-Control-Allow-Origin'), PAGE);
+    assert.equal(answer.response.headers.get('Vary'), 'Origin');
+    assert.equal(answer.response.headers.get('Cache-Control'), 'no-store');
+  }
   assert.equal(slowed.response.headers.get('Access-Control-Expose-Headers'), 'Retry-After');
+  assert.ok(Number(slowed.response.headers.get('Retry-After')) > 0);
+});
+
+test("the game's page is let ask with its token, and a page elsewhere is not", async () => {
+  const { ask } = accounts();
+  const preflight = await ask('OPTIONS', '/v1/ticket', { headers: { Origin: PAGE } });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.response.headers.get('Access-Control-Allow-Origin'), PAGE);
+  assert.equal(preflight.response.headers.get('Access-Control-Allow-Headers'), 'Authorization, Content-Type');
+  assert.equal(preflight.response.headers.get('Access-Control-Allow-Methods'), 'GET, POST, OPTIONS');
+  const elsewhere = await ask('OPTIONS', '/v1/ticket', { headers: { Origin: 'https://elsewhere.test' } });
+  assert.equal(elsewhere.status, 403);
+  assert.equal(elsewhere.response.headers.get('Access-Control-Allow-Origin'), null);
+});
+
+test('a deploy lists the pages it allows, and then no other, the loopback address included', async () => {
+  const { ask, deps } = accounts();
+  Object.assign(deps, { pages: 'https://other.test https://game.test' });
+  assert.equal((await ask('POST', '/v1/guest', { headers: { Origin: 'https://game.test' } })).status, 200);
+  assert.equal((await ask('POST', '/v1/guest', { headers: { Origin: PAGE } })).status, 403);
+});
+
+test('a request with no origin, as a script sends, is answered for no page', async () => {
+  const { ask } = accounts();
+  const answer = await ask('POST', '/v1/guest');
+  assert.equal(answer.status, 200);
+  assert.equal(answer.response.headers.get('Access-Control-Allow-Origin'), null);
+});
+
+test('a request with no token spends no count, so a page elsewhere cannot spend one with an image', async () => {
+  const { ask, deps } = accounts();
+  let counted = 0;
+  Object.assign(deps, { tokens: { limit: () => ((counted += 1), Promise.resolve({ success: true })) } });
+  for (const route of ROUTES.filter((each) => each.auth !== 'none'))
+    assert.equal((await ask(route.method, route.path)).status, 401, route.path);
+  assert.equal(counted, 0);
 });
 
 test('health names the commit the deploy stamped, so the deploy can tell its own code answers', async () => {
@@ -129,9 +193,9 @@ test('a write a constraint refuses is answered 409, and any other failure 500, b
     [409, { error: 'Someone else changed that at the same moment: try again.' }],
   );
   Object.assign(deps, { database: failing('the database is not answering') });
-  const failed = await ask('POST', '/v1/guest');
+  const failed = await ask('POST', '/v1/guest', { headers: { Origin: PAGE } });
   assert.deepEqual([failed.status, failed.body], [500, { error: 'Something went wrong: try again.' }]);
-  assert.equal(failed.response.headers.get('Access-Control-Allow-Origin'), '*');
+  assert.equal(failed.response.headers.get('Access-Control-Allow-Origin'), PAGE, 'which the page may read');
   assert.equal(logged.mock.callCount(), 2, 'each is logged');
 });
 
