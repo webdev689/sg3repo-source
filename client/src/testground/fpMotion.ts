@@ -105,16 +105,18 @@ export function lowerDrop(lower: number): number {
   return share * share * (3 - 2 * share) * DESIGN_HEIGHT;
 }
 
-/** How far a picture whose own place is `quad` may sway by `sway` without an edge it is cut at (one off the screen's
- *  left, right or foot) coming into sight. */
+/** How far a picture whose own place is `quad`, `lifted` design pixels up by a kick, may sway by `sway` without an
+ *  edge it is cut at (one off the screen's left, right or foot) coming into sight. Whether it is cut at the foot is
+ *  judged where it stands unkicked; a kick lifting it past the room the forge drew below the screen is held back. */
 export function swayed(
   quad: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
   sway: readonly [number, number],
+  lifted = 0,
 ): [number, number] {
   const [left, right] = [-quad.x, quad.x + quad.width - DESIGN_WIDTH];
   const below = quad.y + quad.height - DESIGN_HEIGHT;
   let across = sway[0];
   if (left >= 0) across = Math.min(across, left);
   if (right >= 0) across = Math.max(across, -right);
-  return [across, below >= 0 ? Math.max(sway[1], -below) : sway[1]];
+  return [across, below + lifted >= 0 ? Math.max(sway[1], -below) : sway[1]];
 }

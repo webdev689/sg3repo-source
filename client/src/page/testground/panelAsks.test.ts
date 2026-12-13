@@ -7,9 +7,10 @@ const SHOWN: Shown = {
   dress: { body: 'man', skin: 'skin_mid', outfit: true, helmet: true },
   weapon: 'none',
   firstPerson: false,
+  sight: 'iron',
 };
 
-test('the panel offers the body, skin tone, outfit, helmet, weapon and view in plain words', () => {
+test('the panel offers the body, skin tone, outfit, helmet, weapon, view and rifle sight in plain words', () => {
   assert.deepEqual(
     CHOICES.map(({ label, options }) => `${label}: ${options.map((option) => option.label).join(', ')}`),
     [
@@ -19,6 +20,7 @@ test('the panel offers the body, skin tone, outfit, helmet, weapon and view in p
       'Helmet: On, Off',
       'Weapon: None, Blade, Rifle',
       'View: Third person, First person',
+      'Rifle sight: Iron sights, Red dot, Optic',
     ],
   );
 });
@@ -30,6 +32,7 @@ test('each choice asks for that one thing changed, the rest kept as it is', () =
   assert.deepEqual(askOf('helmet', 'off'), { kind: 'dress', dress: { helmet: false } });
   assert.deepEqual(askOf('weapon', 'rifle'), { kind: 'arm', weapon: 'rifle' });
   assert.deepEqual(askOf('view', 'first'), { kind: 'person', first: true });
+  assert.deepEqual(askOf('sight', 'reddot'), { kind: 'sight', sight: 'reddot' });
   assert.equal(askOf('weapon', 'cannon'), null);
   assert.equal(askOf('body', 'helmet'), null);
 });
@@ -42,9 +45,21 @@ test('the panel shows the figure as the thread says it is, a key’s change incl
     helmet: 'on',
     weapon: 'none',
     view: 'third',
+    sight: 'iron',
   });
-  const changed: Shown = { dress: { ...SHOWN.dress, helmet: false }, weapon: 'blade', firstPerson: true };
-  assert.deepEqual(valuesOf(changed), { ...valuesOf(SHOWN), helmet: 'off', weapon: 'blade', view: 'first' });
+  const changed: Shown = {
+    dress: { ...SHOWN.dress, helmet: false },
+    weapon: 'blade',
+    firstPerson: true,
+    sight: 'optic',
+  };
+  assert.deepEqual(valuesOf(changed), {
+    ...valuesOf(SHOWN),
+    helmet: 'off',
+    weapon: 'blade',
+    view: 'first',
+    sight: 'optic',
+  });
   for (const choice of CHOICES) {
     const value = valuesOf(changed)[choice.name];
     assert.ok(
@@ -69,7 +84,8 @@ test('the controls list names every key and button the testground binds', () => 
     for (const name of names.filter((each) => each !== 'ShiftRight'))
       assert.ok(listed.includes(keyWords(name)), `${action}'s ${name}`);
   assert.ok(lines.includes('W, A, S, D: move'));
-  assert.ok(lines.includes('Right button: swing the blade'));
-  assert.ok(lines.includes('Left button: fire the rifle'));
+  assert.ok(lines.includes('Right button: swing the blade; with empty hands, draw the last weapon'));
+  assert.ok(lines.includes('Right button: aim the rifle: over the shoulder, or down the sights in first person'));
+  assert.ok(lines.includes('Left button: fire the rifle; with empty hands, draw the last weapon'));
   assert.ok(lines.includes('V, Back side button: first or third person'));
 });

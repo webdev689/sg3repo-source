@@ -1,6 +1,8 @@
 // The testground's own messages between its page and its game thread, beside the game's (`messages.ts`): the panel's
 // asks one way, what the figure is and can play the other. A test page's own, not the game's.
 import type { ToGame, ToPage } from './messages.ts';
+import type { AimPlace } from './testgroundAim.ts';
+import type { Feel } from './testgroundFeel.ts';
 
 /** The forge's two bodies, as the testground names them. */
 export const BODIES = ['man', 'woman'] as const;
@@ -14,6 +16,10 @@ export type Skin = (typeof SKINS)[number];
 export const WEAPONS = ['none', 'blade', 'rifle'] as const;
 export type Weapon = (typeof WEAPONS)[number];
 
+/** The sights the rifle's integrated rail takes, one fitted at a time: iron sights, a red dot or an optic. */
+export const SIGHTS = ['iron', 'reddot', 'optic'] as const;
+export type Sight = (typeof SIGHTS)[number];
+
 /** How the figure is dressed: its body, its skin, whether it wears the patrol outfit and its helmet. */
 export interface Dress {
   readonly body: Body;
@@ -22,11 +28,13 @@ export interface Dress {
   readonly helmet: boolean;
 }
 
-/** The figure as the panel shows it: its dress, the weapon in hand or being drawn, and whose eyes the view is. */
+/** The figure as the panel shows it: its dress, the weapon in hand or being drawn, whose eyes the view is, and the
+ *  sight fitted on the rifle. */
 export interface Shown {
   readonly dress: Dress;
   readonly weapon: Weapon;
   readonly firstPerson: boolean;
+  readonly sight: Sight;
 }
 
 /** What the panel asks of the figure. */
@@ -37,7 +45,15 @@ export type Ask =
   | { readonly kind: 'arm'; readonly weapon: Weapon }
   | { readonly kind: 'person'; readonly first: boolean }
   /** Play this move of the forge's index once, where the figure stands. */
-  | { readonly kind: 'play'; readonly move: string };
+  | { readonly kind: 'play'; readonly move: string }
+  /** Fit this sight on the rifle's rail. */
+  | { readonly kind: 'sight'; readonly sight: Sight }
+  /** Lay the attack feel over the swings and shots as the panel sets it. */
+  | { readonly kind: 'feel'; readonly feel: Feel }
+  /** Stand third person's aiming view at `place`; `held` keeps the camera in it while the place is set by eye. */
+  | { readonly kind: 'aim'; readonly place: AimPlace; readonly held: boolean }
+  /** The player asked for reduced motion, or no longer does: the view stays still. */
+  | { readonly kind: 'motion'; readonly reduced: boolean };
 
 /** What the testground's game thread tells its page. */
 export type Said =
@@ -76,6 +92,7 @@ export const BINDINGS = {
   rifle: ['Digit2'],
   ready: ['KeyZ'],
   swing: ['button2'],
+  aim: ['button2'],
   fire: ['button0'],
   reload: ['KeyR'],
   helmet: ['KeyH'],

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type CardJob, type CardLayer, packCard } from './cardDraw.ts';
+import { litIndex, packPalette, UNLIT } from './cardLight.ts';
 import { CARD_FLOATS, MOST_LAYERS } from './stackShader.ts';
 
 const texture = {} as GPUTexture;
@@ -66,10 +67,47 @@ test('an eye standing on the feet still gives the card a way to face', () => {
   assert.deepEqual(row(values, 2), [0, -1, 0, 0]);
 });
 
+test("a shot's light is packed in the card's last row, none unless given", () => {
+  const lit = { lift: 3, tint: 0.25, flare: 8 };
+  assert.deepEqual(row(packCard(job, { kind: 'world', feet: [0, 0, 0], eye: [0, 5] }), 62), [0, 0, 0, 0]);
+  assert.deepEqual(row(packCard(job, { kind: 'world', feet: [0, 0, 0], eye: [0, 5] }, lit, 11), 62), [3, 0.25, 8, 11]);
+  assert.equal(CARD_FLOATS, 65 * 4);
+});
+
+test("a shot's light climbs each texel's own ramp, tints one in four in the shot's ramp, and flares the weapon's glow", () => {
+  const lit = { lift: 3, tint: 0.25, flare: 8 };
+  // Gunmetal's step 4 (ramp 1), at the dither's untinted pixel: three steps up its own ramp.
+  assert.equal(litIndex(16 + 4, 0, [1, 0], lit, 11), 16 + 7);
+  // At the dither's first pixel, the shot's ramp at that step.
+  assert.equal(litIndex(16 + 4, 0, [0, 0], lit, 11), 11 * 16 + 7);
+  // The rifle's own glow in the shot's ramp climbs the flare beyond, held to the top step; a figure's is not flared.
+  assert.equal(litIndex(11 * 16 + 6, 9, [1, 1], lit, 11), 11 * 16 + 15);
+  assert.equal(litIndex(11 * 16 + 6, 3, [1, 1], lit, 11), 11 * 16 + 9);
+  assert.equal(litIndex(40, 9, [0, 0], UNLIT, 11), 40);
+  const ramps = new Map([
+    ['void', Array.from({ length: 16 }, (_unused, step) => [step, step, step] as const)],
+    ['gunmetal', Array.from({ length: 16 }, (_unused, step) => [step, 0, 0] as const)],
+  ]);
+  const packed = packPalette(ramps);
+  assert.deepEqual([...packed.slice(17 * 4, 18 * 4)], [1, 0, 0, 1]);
+});
+
+test('a card on the design screen packs the ellipse cut out of it, none unless given', () => {
+  const place = { kind: 'screen', at: [12, 30], design: [320, 200] } as const;
+  assert.deepEqual(row(packCard(job, place), 63), [0, 0, 0, 0]);
+  assert.deepEqual(row(packCard(job, { ...place, cut: [160, 100, 42.5, 42.5] }), 63), [160, 100, 42.5, 42.5]);
+});
+
 test('the parts whose skin a worn layer hides are packed beside the way to the eye, in the world and on the screen', () => {
   const hiding = { ...job, hides: (1 << 1) | (1 << 3) };
   assert.equal(row(packCard(hiding, { kind: 'world', feet: [0, 0, 0], eye: [0, 5] }), 2)[3], 10);
   const screen = packCard(hiding, { kind: 'screen', at: [0, 0], design: [320, 200] });
   assert.deepEqual(row(screen, 2), [0, 0, 0, 10]);
   assert.equal(row(packCard(job, { kind: 'screen', at: [0, 0], design: [320, 200] }), 2)[3], 0);
+});
+
+test('a smear packs its colour in the card’s own row, and only a smear does', () => {
+  const place = { kind: 'world', feet: [0, 0, 0], eye: [0, 5] } as const;
+  assert.deepEqual(row(packCard(job, place), 64), [0, 0, 0, 0]);
+  assert.deepEqual(row(packCard(job, { ...place, smear: [0.5, 0.25, 0] }), 64), [0.5, 0.25, 0, 1]);
 });

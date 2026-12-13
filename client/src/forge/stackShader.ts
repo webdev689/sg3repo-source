@@ -1,12 +1,14 @@
 // The figure's card, stacked on the GPU: each pixel of the card reads every layer's texel from its strip and keeps
 // the one the forge's law draws (`stack.ts` `weigh`, which this follows line for line), its skin swapped to the
-// figure's tone. A card stands in the world, each texel at its own depth so a block hides what is behind it, or lies
-// on the design screen, as first person's hands do.
+// figure's tone, and lit by a shot's light where one falls (`cardLight.ts`). A card stands in the world, each texel at
+// its own depth so a block hides what is behind it, or lies on the design screen, as first person's hands do.
+import { CARD_LIGHT_WGSL } from './cardLight.ts';
 
 /** The most layers a card stacks: one strip texture each. */
 export const MOST_LAYERS = 8;
-/** Floats in the card's uniform: six rows of four, sixteen skin steps each way, and three rows a layer. */
-export const CARD_FLOATS = 6 * 4 + 2 * 16 * 4 + MOST_LAYERS * 3 * 4;
+/** Floats in the card's uniform: six rows of four, sixteen skin steps each way, three rows a layer, the light, the
+ *  cut and the smear. */
+export const CARD_FLOATS = 6 * 4 + 2 * 16 * 4 + MOST_LAYERS * 3 * 4 + 3 * 4;
 
 const strips = Array.from({ length: MOST_LAYERS }, (_unused, index) => index);
 
@@ -21,7 +23,8 @@ struct Layer { cell: vec4f, place: vec4f, weigh: vec4f }
 // The card: its feet in the world and whether it is mirrored; its right in the world and the metres a pixel spans;
 // the level way from the eye to it and the parts whose skin a worn layer hides (a bit each); its box and the box's
 // root; the depth's base and scale, its layers and whether the view shows a drape's outside; on the design screen,
-// the box's corner and the screen's size.
+// the box's corner and the screen's size; a shot's light; on the design screen, the ellipse cut out of it (its
+// middle and half sizes; none at 0); and in the world, a smear's colour (w 1 for a smear).
 struct Card {
   feet: vec4f,
   right: vec4f,
@@ -32,8 +35,12 @@ struct Card {
   skin_from: array<vec4f, 16>,
   skin_to: array<vec4f, 16>,
   layers: array<Layer, ${MOST_LAYERS}>,
+  lit: vec4f,
+  cut: vec4f,
+  smear: vec4f,
 }
 @group(1) @binding(0) var<uniform> card: Card;
+${CARD_LIGHT_WGSL}
 ${strips.map((index) => `@group(1) @binding(${index + 1}) var strip${index}: texture_2d<f32>;`).join('\n')}
 
 const FAR = 0x7fffffff;
@@ -41,6 +48,8 @@ const NO_PART = 0;
 const TORSO = 1;
 const WEAPON = 9;
 const DRAPE = 10;
+// A smear shows only the figure's shape this high over its feet (metres): above the hips, as No Shores' does.
+const SMEAR_ABOVE_M = 0.95;
 
 fn strip_texel(index: u32, at: vec2i) -> vec4f {
   switch index {
@@ -70,7 +79,7 @@ fn skinned(rgb: vec3f) -> vec3f {
   return rgb;
 }
 
-struct Stacked { colour: vec4f, lies: i32 }
+struct Stacked { colour: vec4f, lies: i32, part: i32 }
 
 // The texel each layer draws at the box's pixel, weighed bottom first as stack.ts weighs them.
 fn stack(pixel: vec2i) -> Stacked {
@@ -132,7 +141,7 @@ fn stack(pixel: vec2i) -> Stacked {
     let marked = skin > 0 && (bytes.z >> 4u) == skin;
     colour = vec4f(select(own.rgb, skinned(own.rgb), marked), 1.0);
   }
-  return Stacked(colour, best);
+  return Stacked(colour, best, best_part);
 }
 
 var<private> CORNERS: array<vec2f, 6> = array(
@@ -169,11 +178,18 @@ struct Drawn { @location(0) colour: vec4f, @builtin(frag_depth) depth: f32 }
 // Each texel stands as far before or behind the card as the forge measured it from the feet, so a block between
 // the eye and part of the body hides that part alone.
 @fragment fn card_in_world_texel(in: CardOut) -> Drawn {
-  let stacked = stack(box_pixel(in.corner));
+  let pixel = box_pixel(in.corner);
+  let stacked = stack(pixel);
   if (stacked.colour.a == 0.0) { discard; }
   let metres = f32(stacked.lies) / card.depth.y + card.depth.x;
   let clip = scene.view_projection * vec4f(on_card(in.corner) + card.toward.xyz * metres, 1.0);
-  return Drawn(stacked.colour, clamp(clip.z / clip.w, 0.0, 1.0));
+  let depth = clamp(clip.z / clip.w, 0.0, 1.0);
+  // A smear is the shape above the hips in one colour, drawn before its figure and leaving the depth to it.
+  if (card.smear.w > 0.5) {
+    if ((card.box.w - f32(pixel.y)) * card.right.w <= SMEAR_ABOVE_M) { discard; }
+    return Drawn(vec4f(card.smear.rgb, 1.0), depth);
+  }
+  return Drawn(shot_lit(stacked.colour, stacked.part, pixel), depth);
 }
 
 @vertex fn card_on_screen(@builtin(vertex_index) index: u32) -> CardOut {
@@ -183,9 +199,13 @@ struct Drawn { @location(0) colour: vec4f, @builtin(frag_depth) depth: f32 }
   return CardOut(vec4f(clip, 0.0, 1.0), corner);
 }
 
+// Nothing is drawn inside the cut: an optic's lens shows only the view through it.
 @fragment fn card_on_screen_texel(in: CardOut) -> @location(0) vec4f {
-  let stacked = stack(box_pixel(in.corner));
+  let off = (card.screen.xy + in.corner * card.box.xy - card.cut.xy) / max(card.cut.zw, vec2f(1e-6));
+  if (card.cut.z > 0.0 && dot(off, off) < 1.0) { discard; }
+  let pixel = box_pixel(in.corner);
+  let stacked = stack(pixel);
   if (stacked.colour.a == 0.0) { discard; }
-  return stacked.colour;
+  return shot_lit(stacked.colour, stacked.part, pixel);
 }
 `;

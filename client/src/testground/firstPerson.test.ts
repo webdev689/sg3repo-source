@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { FEEL } from '../platform/testgroundFeel.ts';
 import { DIRECTIONS } from './blade.ts';
 import { BLADE_REST, type FpState, FP_MOVES, fpPictures, FpMotion, strikeMove } from './firstPerson.ts';
 import {
@@ -14,6 +15,10 @@ import {
   Sway,
   swayed,
 } from './fpMotion.ts';
+import { FIRST_PERSON, readIndex } from '../forge/looks.ts';
+import { AIMED_SHOT } from './aim.ts';
+import { DRAWN_FRAMES } from './rifle.ts';
+import { RIFLE_KICK } from './shotKick.ts';
 
 const AT_REST: FpState = {
   weapon: 'none',
@@ -23,6 +28,7 @@ const AT_REST: FpState = {
   stride: 0,
   blade: { striking: null, frame: 0 },
   rifle: { frame: 0, change: null, carried: false, down: 0 },
+  aim: { sight: 'iron', frame: null, atSights: false },
   draws: () => true,
 };
 const pictures = (state: Partial<FpState>) => fpPictures({ ...AT_REST, ...state });
@@ -133,6 +139,24 @@ test('the sway lags the look as it turns, and settles once it stops', () => {
   assert.deepEqual(swayed(cut, [5, 5]), [5, 5]);
 });
 
+test('a kick never lifts a cut foot into sight: held back with no room below the screen, free within the room', () => {
+  // The rifle at rest as the index gives it: as rendered today, cut at the screen's foot, and with 16 pixels of room.
+  const quad = (room: number, lifted: number) => {
+    const ready = { cell: [239, 113 + room], frames: 1, root: [-177, -87] };
+    const own = readIndex({ moves: { rifle_ready: ready }, layers: {} }).bodies[FIRST_PERSON]?.moves.rifle_ready;
+    if (!own) throw new Error('the fragment reads');
+    return { x: -own.root[0], y: -lifted - own.root[1], width: own.cell[0], height: own.cell[1] };
+  };
+  const plain = (pixels: readonly number[]) => pixels.map((each) => each + 0);
+  assert.deepEqual(plain(swayed(quad(0, 4), [0, -3], 4)), [0, 4]);
+  assert.deepEqual(plain(swayed(quad(0, 0), [0, -3])), [0, 0]);
+  assert.deepEqual(plain(swayed(quad(16, 4), [0, -3], 4)), [0, -3]);
+  assert.deepEqual(plain(swayed(quad(16, 4), [0, -20], 4)), [0, -12]);
+  assert.deepEqual(plain(swayed(quad(16, 20), [0, 0], 20)), [0, 4]);
+  // A picture whose foot is drawn above the screen's, not cut, sways and kicks freely.
+  assert.deepEqual(swayed({ x: 100, y: 40, width: 60, height: 60 }, [0, -3], 4), [0, -3]);
+});
+
 test('a rifle loaded at a run is carried past halfway, and dips most at the swap', () => {
   const carry = new Carry();
   carry.step(0.1, true);
@@ -140,8 +164,55 @@ test('a rifle loaded at a run is carried past halfway, and dips most at the swap
   assert.equal(carry.dip, 70);
   carry.step(0.1, true);
   assert.equal(carry.dip, 0);
+});
+
+test('a shot lifts the rifle and punches it back in whole design pixels, and both spring home', () => {
   const motion = new FpMotion();
-  motion.kicked();
-  motion.step(0.02, { yaw: 0, pitch: 0 }, { stride: 0, moving: false, running: false }, true);
-  assert.ok(motion.rise !== 0, 'a shot kicks');
+  const still = { stride: 0, moving: false, running: false };
+  motion.kicked(FEEL);
+  motion.step(0, { yaw: 0, pitch: 0 }, still, true);
+  assert.equal(motion.rise, RIFLE_KICK.rise);
+  assert.deepEqual(motion.punched([0.6, 0.8]), [2, 2]);
+  motion.step(0.05, { yaw: 0, pitch: 0 }, still, true);
+  assert.ok(Number.isInteger(motion.rise) && motion.rise > 0 && motion.rise < RIFLE_KICK.rise);
+  motion.step(1, { yaw: 0, pitch: 0 }, still, true);
+  assert.deepEqual([motion.rise, ...motion.punched([0, 1])], [0, 0, 0]);
+  const off = new FpMotion();
+  off.kicked({ ...FEEL, rise: false, punch: false });
+  off.step(0, { yaw: 0, pitch: 0 }, still, true);
+  assert.deepEqual([off.rise, ...off.punched([0, 1])], [0, 0, 0]);
+});
+
+test('aimed, the rifle rises through its raise to the fitted sight, holds there, and fires its aimed shot', () => {
+  const aimed = (aim: Partial<FpState['aim']>, frame = 0) => {
+    const state = { weapon: 'rifle', carry: 'held', rifle: { ...AT_REST.rifle, frame } } as const;
+    const [picture] = pictures({ ...state, aim: { ...AT_REST.aim, ...aim } });
+    return [picture?.move, picture?.frame];
+  };
+  assert.deepEqual(aimed({ sight: 'reddot', frame: 2 }), ['rifle_aim_in_reddot', 2]);
+  assert.deepEqual(aimed({ sight: 'optic', atSights: true }), ['rifle_aim_optic', 0]);
+  assert.deepEqual(aimed({ sight: 'optic', atSights: true }, 1), ['rifle_aim_shot_optic', 1]);
+  assert.deepEqual(aimed({ sight: 'iron', atSights: true }, 3), ['rifle_aim_shot_iron', 2]);
+  assert.deepEqual(aimed({ sight: 'iron', atSights: true }, 5), ['rifle_aim_shot_iron', 0]);
+  assert.deepEqual(aimed({ sight: 'iron', atSights: true }, 7), ['rifle_aim_shot_iron', 0]);
+  // The hip's six frames each land on one of the aimed shot's three, and clicks kept coming run its shot round.
+  assert.equal(AIMED_SHOT.length, DRAWN_FRAMES);
+  assert.ok(AIMED_SHOT.every((frame) => frame < 3));
+  assert.deepEqual(
+    [1, 2, 1, 2].map((frame) => aimed({ sight: 'reddot', atSights: true }, frame)[1]),
+    [1, 2, 1, 2],
+  );
+});
+
+test('at the sights the bob and the sway keep only their steady share', () => {
+  const walking = { stride: 0.6, moving: true, running: false };
+  const [loose, steady] = [1, 0.25].map((share) => {
+    const motion = new FpMotion();
+    for (let frame = 0; frame < 20; frame++)
+      motion.step(1 / 60, { yaw: frame * 0.02, pitch: 0 }, { ...walking, stride: frame * 0.05 }, false, share);
+    return motion;
+  });
+  assert.ok(loose && steady && Math.abs(loose.drop) > 0 && Math.abs(loose.swayed[0]) > 0);
+  assert.ok(Math.abs(steady.drop - loose.drop * 0.25) < 1e-9);
+  assert.ok(Math.abs(steady.swayed[0] - loose.swayed[0] * 0.25) < 1e-9);
 });

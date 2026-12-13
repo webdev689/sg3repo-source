@@ -27,12 +27,22 @@ export const BLADE: WeaponLayers = { held: 'blade', moving: ['blade_folded', 'bl
 /** The rifle: in hand, carried by the hand through its draw and holster, and slung across the back. */
 export const RIFLE: WeaponLayers = { held: 'rifle', moving: ['rifle'], stowed: 'rifle_back' };
 
-/** A figure: its body, whether it wears the outfit and the helmet, and each weapon it carries and where. */
+/** A figure: its body, whether it wears the outfit and the helmet, each weapon it carries and where, and the sight
+ *  fitted on the rifle's rail. */
 export interface Figure {
   readonly body: string;
   readonly outfit: boolean;
   readonly helmet: boolean;
   readonly carried: readonly { readonly weapon: WeaponLayers; readonly carry: Carry }[];
+  readonly sight?: string;
+}
+
+/** The layers a fitted `sight` adds over the rifle's `layer`: its own on the rifle in hand, its slung twin on the
+ *  rifle across the back; none over any other layer. */
+export function sightOver(layer: string, sight: string | undefined): string[] {
+  if (!sight) return [];
+  if (layer === RIFLE.held) return [`sight_${sight}`];
+  return layer === RIFLE.stowed ? [`sight_${sight}_back`] : [];
 }
 
 /** Pieces that hang at one hip, whose twin (`<layer>_l`) hangs at the other; what a fist holds; and pieces off the
@@ -51,7 +61,8 @@ function weaponLayers(index: ForgeIndex, body: string, weapon: WeaponLayers, car
 }
 
 /** The layers `figure` stacks in `move`, bottom first: the body, its head parts, its hair and brows unless the helmet
- *  is on, the outfit, the helmet, and its weapons; only those the forge draws in `move`. */
+ *  is on, the outfit, the helmet, and its weapons, the rifle's fitted sight over it; only those the forge draws in
+ *  `move`. */
 export function layersOf(figure: Figure, move: string, index: ForgeIndex): string[] {
   const { body } = figure;
   const head = Object.keys(index.bodies[body]?.layers ?? {}).filter((layer) => HEAD.test(layer));
@@ -61,7 +72,9 @@ export function layersOf(figure: Figure, move: string, index: ForgeIndex): strin
     ...(figure.helmet ? [] : HAIR),
     ...(figure.outfit ? [OUTFIT] : []),
     ...(figure.helmet ? [HELMET] : []),
-    ...figure.carried.flatMap(({ weapon, carry }) => weaponLayers(index, body, weapon, carry, move)),
+    ...figure.carried
+      .flatMap(({ weapon, carry }) => weaponLayers(index, body, weapon, carry, move))
+      .flatMap((layer) => [layer, ...sightOver(layer, figure.sight)]),
   ];
   return stacked.filter((layer) => draws(index, body, layer, move));
 }

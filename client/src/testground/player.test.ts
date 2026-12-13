@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { type Held, standingAt, walkerFrom } from '../rules/walker.ts';
 import { PLACEHOLDER_DRAW_FRAME_SECONDS } from './arms.ts';
+import type { InputEvent } from '../platform/input.ts';
 import { Controls } from './controls.ts';
 import { COURSE } from './course.ts';
 import { ACT_FRAME_SECONDS, Player } from './player.ts';
@@ -105,6 +106,45 @@ test('the panel dresses the figure, each ask changing its own part, and its view
     dress: { body: 'woman', skin: 'skin_mid', outfit: true, helmet: false },
     weapon: 'none',
     firstPerson: true,
+    sight: 'iron',
   });
   assert.equal(player.figure.helmet, false);
+});
+
+const button = (number: number, down = true): InputEvent => ({ kind: 'button', button: number, down });
+
+/** Controls with the pointer locked, `events` heard this frame. */
+function clicking(events: readonly InputEvent[], held: Controls = new Controls(0)): Controls {
+  held.heard([{ kind: 'lock', held: true }, ...events], 0);
+  return held;
+}
+
+test('a click with the hands empty draws the last weapon, and a click kept through the draw swings as it arrives', () => {
+  const player = playerAt(30, 8);
+  player.step(TICK, 1, STILL, clicking([button(2), button(2, false)]));
+  assert.equal(player.shown.weapon, 'blade');
+  assert.equal(player.blade.striking, null);
+  run(player, 4 * PLACEHOLDER_DRAW_FRAME_SECONDS + TICK);
+  assert.equal(player.blade.striking, 'left');
+});
+
+test('held, the rifle fires again only as it is ready; the trigger kicks as a round goes, and aimed it faces ahead', () => {
+  const player = playerAt(30, 8);
+  player.asked({ kind: 'arm', weapon: 'rifle' });
+  run(player, 4 * PLACEHOLDER_DRAW_FRAME_SECONDS + TICK);
+  const held = clicking([button(0)]);
+  player.step(TICK, 1, STILL, held);
+  assert.ok(player.pulledTrigger);
+  held.heard([], TICK);
+  const pulls: number[] = [];
+  for (let frame = 1; frame <= 60; frame++) {
+    player.step(TICK, 1, STILL, held);
+    if (player.pulledTrigger) pulls.push(frame);
+  }
+  // A round's frames settle five twelfths of a second after it leaves, and the held button fires the next.
+  assert.deepEqual(pulls, [25, 50]);
+  held.heard([button(0, false), button(2)], TICK);
+  for (let frame = 0; frame < 30; frame++) player.step(TICK, 1, STILL, held);
+  assert.ok(player.aim.holding);
+  assert.equal(player.facing(1.2), 1.2);
 });
