@@ -18,6 +18,7 @@ code:
   - client/src/platform/platform.ts#Platform
   - client/src/platform/words.ts#WORDS
   - client/src/game/gameWorker.ts
+  - client/src/game/thread.ts#serveThread
   - client/src/game/pageLink.ts#PageLink
   - client/src/game/soundOut.ts
   - client/src/game/store.ts
