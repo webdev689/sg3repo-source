@@ -26,6 +26,19 @@ test('the page reloads itself once a minute at most, so a device lost at every s
   );
 });
 
+test('a clock set back after a reload holds the next back no more than a minute', () => {
+  const session = sessionOf();
+  assert.equal(
+    reloadAllowed(() => session, 10_000_000),
+    true,
+  );
+  assert.equal(
+    reloadAllowed(() => session, 10_000_000 - 3_600_000 + 60_000),
+    true,
+    'set back an hour, a minute on',
+  );
+});
+
 test('a page that keeps nothing never reloads itself', () => {
   const refused = () => {
     throw new DOMException('access is denied for this document', 'SecurityError');
