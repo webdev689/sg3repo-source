@@ -41,8 +41,7 @@ in Blender from plain shapes (`weaponkit.py`), to its own design, and lit and gr
     on the right; at the front, a slim post on its block with a lit photon dot on its tip. Aimed, the dot stands in
     the diamond between the prongs. It stands taller than the others, so the eye looks over the rifle's screen;
   - `reddot`: open, with no glass and no box: two slim uprights rise from a sill and lean in toward their open tips,
-    on a V of arms from a low slate mount with a knurled wheel on each side. A small lit emitter sits on the sill,
-    and a small eye ring on a short stem stands nearer the eye, low, so the eye looks over it into the window;
+    on a V of arms from a low slate mount with a knurled wheel on each side, and a small lit emitter on the sill;
   - `optic`: a short scope of about three times on two rings, its bells flared, a turret on its top and its right,
     a lens in each bell, on one mount clamped over the rail from its back to the front ring.
 
@@ -79,10 +78,9 @@ in Blender from plain shapes (`weaponkit.py`), to its own design, and lit and gr
   the eye stands on the sight's line, the sight's own distance behind its rear, the rifle straight ahead, belly down,
   the receiver filling the screen's lower middle under the sight, and the aim point exactly at the screen's middle.
   The shot kicks the rifle back and turns its muzzle up about the eye. The aim moves are a hold of their own,
-  `rifle_aim`, the rifle's in all else: lit from above and to the left of the eye, so the faces toward it keep the
-  dark gunmetal and only tops and edges catch the light (`AIM_LIGHT`); the left hand round the guard's left side,
-  turned about its forearm (`AIM_LEFT`, the hold shape's `fore_roll`), where the eye sees it past the shroud. The
-  right hand stays on the grip, under the receiver: only its edges show past it.
+  `rifle_aim`, the rifle's in all else, its hands where the hip holds them: lit from above and to the left of the
+  eye, so the faces toward it keep the dark gunmetal and only tops and edges catch the light (`AIM_LIGHT`). The hands
+  stay on the grip and round the guard, under the receiver: only what really shows past it is drawn.
 
 ### What the page reads
 

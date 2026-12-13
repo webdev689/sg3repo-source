@@ -158,8 +158,8 @@ class Aim(unittest.TestCase):
         h = fpheld.holds()
         self.assertTrue(all(aim.sight_of(m) for m in self.hold['moves']))
         self.assertFalse(any(aim.sight_of(m) for m in h['rifle']['moves']))
-        self.assertEqual({k: v for k, v in self.hold.items() if k not in ('moves', 'light', 'shape', 'points')},
-                         {k: v for k, v in h['rifle'].items() if k not in ('moves', 'light', 'shape', 'points')})
+        self.assertEqual({k: v for k, v in self.hold.items() if k not in ('moves', 'light')},
+                         {k: v for k, v in h['rifle'].items() if k not in ('moves', 'light')})   # the hands too
         self.assertTrue(all(fplayers.draws('body', m) for m in self.hold['moves']))
 
     def test_the_weapons_draws_end_where_they_are_held(self):

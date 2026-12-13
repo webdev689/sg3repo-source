@@ -144,12 +144,6 @@ def _frame(z, x):
     return np.stack([x, np.cross(z, x), z], axis=1)
 
 
-def _turn(a, r):
-    """The rotation by `r` radians about unit axis `a`."""
-    k = np.array([[0.0, -a[2], a[1]], [a[2], 0.0, -a[0]], [-a[1], a[0], 0.0]])
-    return np.eye(3) + math.sin(r) * k + (1.0 - math.cos(r)) * k @ k
-
-
 def _kabsch(a, b):
     """The rotation that best turns points `a` onto `b`, both about their middles."""
     H = (a - a.mean(axis=0)).T @ (b - b.mean(axis=0))
@@ -208,8 +202,7 @@ def _rifle_right(S, h, pieces, upper):
 
 def _rifle_left(S, h, pieces, upper, under_load):
     """The left hand round the forestock (or under the load), its palm up the part's -X, its fingers turned
-    `fore_turn` degrees from ahead toward the part's right, then turned `fore_roll` degrees about the forearm's line
-    (the forearm kept where it is), so the palm comes round the forestock's side; the upper arm on to the shoulder."""
+    `fore_turn` degrees from ahead toward the part's right, the upper arm on to the shoulder."""
     joints = LOAD_HAND if under_load else FORESTOCK_HAND
     H = fparm.hand(S['hand'])
     posed = fphand.pose(H.v, H.rig, joints)
@@ -222,9 +215,6 @@ def _rifle_left(S, h, pieces, upper, under_load):
     at = np.asarray(h['points']['load' if under_load else 'forestock'], dtype=np.float64)
     centre = posed[palm].mean(axis=0)
     put = lambda v: (v - centre) @ Q.T + at   # noqa: E731
-    if S.get('fore_roll'):
-        elbow, near = _marks(put)
-        Q = _turn(_unit(elbow - near), math.radians(S['fore_roll'])) @ Q
     out = [(LEFT, put(fphand.pose(p.v, p.rig, joints)), p.t, p.mat) for p in pieces]
     if upper:
         elbow, near = _marks(put)

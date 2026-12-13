@@ -33,12 +33,10 @@ DRAW_FOLD = ((0.0, 0.0), (0.3, 0.0), (0.7, 0.0), (1.0, 0.0), (1.0, 0.15), (1.0, 
 # the rifle's: brought up from below the screen's right, its muzzle first, into the ready
 RIFLE_FROM = {'base': [262.0, 262.0], 'depth': 0.72, 'tip': [236.0, 214.0], 'roll': -55.0, 'flash': 0.0}
 RIFLE_EASE = (0.0, 0.3, 0.6, 0.85, 1.0)
-# the aim's own hold: the rifle's, lit from above and to the left of the eye with the lamp well off its line, so
-# the faces toward the eye keep their dark base and only tops and edges catch the light; the left hand round the
-# guard from its left side, where the eye sees past the shroud
+# the aim's own hold: the rifle's, its hands where the hip holds them, lit from above and to the left of the eye
+# with the lamp well off its line, so the faces toward the eye keep their dark base and only tops and edges catch it
 AIM_HOLD = 'rifle_aim'
 AIM_LIGHT = {'lamp': [-0.6, -0.1, 0.6, 0.5], 'sun': [0.6, 0.45, -0.65, 45.0], 'world': 0.3, 'exposure': -0.15}
-AIM_LEFT = {'fore_roll': -60.0, 'forestock': [0.042, 0.038, 0.0]}
 
 
 def weapon_moves(holds):
@@ -160,9 +158,7 @@ def register():
     for name, added in weapon_moves(holds).items():
         holds[name]['moves'].update(added)
     rifle = holds['rifle']
-    holds[AIM_HOLD] = {**rifle, 'shape': {**rifle['shape'], 'fore_roll': AIM_LEFT['fore_roll']},
-                       'points': {**rifle['points'], 'forestock': AIM_LEFT['forestock']}, 'light': AIM_LIGHT,
-                       'moves': aim.moves(rifle)}
+    holds[AIM_HOLD] = {**rifle, 'light': AIM_LIGHT, 'moves': aim.moves(rifle)}
     rifle_moves = list(rifle['moves']) + list(holds[AIM_HOLD]['moves'])
     fplayers.hold('blade', ('blade',), make_blade)
     fplayers.hold('rifle', ('rifle', AIM_HOLD), make_rifle)

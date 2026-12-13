@@ -121,7 +121,7 @@ def iron(glass=None):
 def reddot(glass=None):
     """The red dot, open: no box and no glass round its window (the page draws the dot). Two slim uprights rise from
     a sill, leaning in toward their open tops, on a V of arms from a low slate mount with knurled wheels on both
-    sides; the dot's lit emitter sits on the sill, and a small eye ring on a short stem stands nearer the eye."""
+    sides; the dot's lit emitter sits on the sill."""
     LINE = SIGHTS['reddot']['line']
     foot, top, half = WINDOW
     y0, y1 = MOUNT
@@ -143,11 +143,6 @@ def reddot(glass=None):
         obs.append(_strut(f'sight.dot_arm_{k}', (s * 0.004, rise - 0.001), (s * (foot + 0.0006), floor - 0.0012),
                           0.0018, at - t, at + t, M['body']))
         obs += _knurl(f'sight.dot_wheel_{k}', s * 0.009, s * 0.0125, (0.126, RAIL_TOP + 0.0055), 0.0048)
-    ring_at, ring_z, r = 0.118, LINE - 0.010, 0.0058
-    obs.append(wk.box('sight.eye_stem', (-0.001, ring_at - 0.001, rise), (0.001, ring_at + 0.001, ring_z - r + 0.0005),
-                      M['fitting']))
-    obs.append(wk.ring('sight.eye_ring', ring_at - 0.001, ring_at + 0.001, r, r - 0.0013, M['fitting'],
-                       (0.0, ring_z), 20))
     return obs
 
 
