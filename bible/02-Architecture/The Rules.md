@@ -58,7 +58,8 @@ the same inputs ([[The Rules Agree to the Bit]]).
   door and reaches the fingerprint pinned in `agreed.txt`, so the page's side agrees to the bit with the room's
   ([[Prediction]]).
 - `cargo xtask wasm` builds this module and the room's for release into `generated/wasm/`
-  ([[The Doors Import Nothing]]).
+  ([[The Doors Import Nothing]]). The toolchain's library source, where rust-src is installed, is written as
+  `/rustc/` and the compiler's commit, as a toolchain without it writes it, so the bytes are the same either way.
 
 ## Limits
 

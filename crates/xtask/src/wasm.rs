@@ -19,7 +19,7 @@ pub fn run(root: &Path) -> Result<Vec<(&'static str, u64)>, String> {
     build.args(["build", "--release", "--locked", "--target", TARGET]).current_dir(root);
     // The checkout's own build folder, whatever CARGO_TARGET_DIR says, so the modules are found where they are built.
     build.arg("--target-dir").arg(root.join("target"));
-    let remapped = machine_folders(root);
+    let remapped = machine_folders(root)?;
     let flags: Vec<String> =
         remapped.iter().map(|(folder, name)| format!("--remap-path-prefix={}={name}", folder.display())).collect();
     build.env("CARGO_ENCODED_RUSTFLAGS", flags.join("\u{1f}"));
@@ -59,17 +59,37 @@ fn home() -> Option<PathBuf> {
 }
 
 /// The folders whose paths a build writes into a module's panic locations, each with the name it is written as
-/// instead: the crates' downloads and the toolchain, which sit in the builder's home by default, and the checkout.
-fn machine_folders(root: &Path) -> Vec<(PathBuf, &'static str)> {
+/// instead: the crates' downloads and the toolchain, which sit in the builder's home by default, the toolchain's
+/// library source, and the checkout. Where two hold a path, the later one names it.
+fn machine_folders(root: &Path) -> Result<Vec<(PathBuf, String)>, String> {
     let set_or_home = |variable: &str, folder: &str| {
         std::env::var_os(variable).map(PathBuf::from).or_else(|| home().map(|home| home.join(folder)))
     };
     let folders = [(set_or_home("CARGO_HOME", ".cargo"), "/cargo"), (set_or_home("RUSTUP_HOME", ".rustup"), "/rustup")];
-    folders
+    let library = library_source(&rustc(root, &["--print", "sysroot"])?, &rustc(root, &["-vV"])?)?;
+    Ok(folders
         .into_iter()
-        .filter_map(|(folder, name)| Some((folder?, name)))
-        .chain([(root.to_path_buf(), "/stargrim")])
-        .collect()
+        .filter_map(|(folder, name)| Some((folder?, name.to_owned())))
+        .chain([library, (root.to_path_buf(), "/stargrim".to_owned())])
+        .collect())
+}
+
+/// Where the toolchain's library source sits when rust-src is installed, and the name a toolchain without it writes
+/// in its place, so the module is the same either way: `/rustc/` and the compiler's commit, from `rustc -vV`.
+fn library_source(sysroot: &str, verbose: &str) -> Result<(PathBuf, String), String> {
+    let commit = verbose.lines().find_map(|line| line.strip_prefix("commit-hash: "));
+    let commit = commit.ok_or_else(|| format!("`rustc -vV` names no commit: {verbose}"))?;
+    Ok((Path::new(sysroot.trim()).join("lib/rustlib/src/rust"), format!("/rustc/{}", commit.trim())))
+}
+
+/// What the checkout's rustc prints with `arguments`.
+fn rustc(root: &Path, arguments: &[&str]) -> Result<String, String> {
+    let output = Command::new("rustc").args(arguments).current_dir(root).output();
+    let output = output.map_err(|error| format!("rustc {}: {error}", arguments.join(" ")))?;
+    if !output.status.success() {
+        return Err(format!("rustc {} failed", arguments.join(" ")));
+    }
+    String::from_utf8(output.stdout).map_err(|error| error.to_string())
 }
 
 /// The first of `paths` a module holds, but a root too short to tell from any other slash.
@@ -141,6 +161,23 @@ mod tests {
         assert_eq!(machine_path_in(module, &paths), Some(paths[0].as_path()));
         assert_eq!(machine_path_in(b"\0asm/cargo/registry/src/a.rs", &paths), None);
         assert_eq!(machine_path_in(b"\0asm/", &[PathBuf::from("/")]), None);
+    }
+
+    #[test]
+    fn the_library_source_is_named_as_a_toolchain_without_it_names_it() {
+        let verbose = "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b78805\nhost: x\n";
+        let named = library_source("/home/sailor/.rustup/toolchains/stable\n", verbose);
+        let folder = PathBuf::from("/home/sailor/.rustup/toolchains/stable/lib/rustlib/src/rust");
+        assert_eq!(named, Ok((folder, "/rustc/2d8144b78805".to_owned())));
+        assert!(library_source("/sysroot", "rustc 1.97.0\n").is_err());
+    }
+
+    #[test]
+    fn the_library_source_comes_after_the_toolchain_holding_it_so_its_own_name_wins() {
+        let folders = machine_folders(&crate::files::repo_root()).unwrap();
+        let place = |name: &str| folders.iter().position(|(_, each)| each.starts_with(name));
+        let (toolchain, library) = (place("/rustup"), place("/rustc/").unwrap());
+        assert!(toolchain.is_none_or(|toolchain| toolchain < library), "{folders:?}");
     }
 
     #[test]
