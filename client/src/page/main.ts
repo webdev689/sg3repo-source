@@ -14,8 +14,10 @@ const canvas = document.querySelector<HTMLCanvasElement>('#game');
 if (!canvas) throw new Error('index.html has no <canvas id="game">');
 const notice = new Notice(document);
 
-// Without WebGPU, or a canvas the game's thread can draw on, nothing can be drawn at all.
-if (!('gpu' in navigator) || typeof canvas.transferControlToOffscreen !== 'function') notice.show('noWebGpu');
+// Without WebGPU, or a canvas the game's thread can draw on, nothing can be drawn at all. The line is shown once the
+// page has drawn its empty region: a screen reader hears only a change to a region it already knew.
+if (!('gpu' in navigator) || typeof canvas.transferControlToOffscreen !== 'function')
+  requestAnimationFrame(() => setTimeout(() => notice.show('noWebGpu')));
 else play(canvas);
 
 function play(canvas: HTMLCanvasElement): void {

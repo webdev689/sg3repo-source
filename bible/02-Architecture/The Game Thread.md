@@ -36,7 +36,8 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
   the canvas has a size hands it over in one `start` call, with the address's query, which says where the game plays
   ([[The Connection]]). The worker asks for the graphics device and loads the game's code at the same moment, so
   neither waits on the other; the game then loads the rules and joins its room. The call answers `started`, or
-  `refused` with the line that tells the player why.
+  `refused` with the line that tells the player why. Without WebGPU, the line waits until the page has drawn its empty
+  region once, so a screen reader hears it.
 - **Messages.** `platform/messages.ts` holds every message each way, as two unions, `ToGame` and `ToPage`; a switch
   that misses one does not compile. A message that wants an answer goes through `Caller` (`platform/call.ts`): each
   is numbered, and every one still waiting fails once the game thread stops or faults.
