@@ -1,0 +1,9 @@
+filters:
+  and:
+    - note.type == "rule"
+views:
+  - type: table
+    name: Rules
+    order:
+      - file.name
+      - note.status

@@ -1,0 +1,34 @@
+---
+type: index
+---
+# Stargrim
+
+This vault is the bible: what Stargrim is, the rules its code is held to, the owner's decisions, and how each system
+works now. Open the `bible/` folder as a vault in Obsidian. History lives in git and the pull requests, never here.
+
+## Start here
+
+- [[Stargrim]]: what the game is, in the owner's words. Only the owner writes what the game is.
+- [[Architecture]]: the core, which comes first before anything else.
+- [[Hand-off]]: where the work stands now.
+
+## Sections
+
+| Folder | What it holds |
+|---|---|
+| `00-Game` | [[Stargrim]], the owner's words on what the game is |
+| `01-Rules` | The rules every change follows, one note each, listed in [[Rules.base]] |
+| `02-Architecture` | [[Architecture]]: the core the game is built on |
+| `03-Systems` | One note per system, how it works now, listed in [[Systems.base]] |
+| `04-Decisions` | The owner's decisions, one note each, in the owner's words, listed in [[Decisions.base]] |
+| `05-Procedures` | [[Recording a Decision]], [[Writing Notes]], [[Porting from No Shores]] |
+| `06-Port` | What comes over from No Shores, one Pick note each, listed in [[Picks.base]] |
+| `07-Open` | [[Open Questions]]: what waits on the owner |
+| `Templates` | Note templates: Decision, Rule, System, Pick |
+
+## How the vault stays organised
+
+- **Lists make themselves.** Each list above is an Obsidian Base, drawn from the notes' own properties (`type`,
+  `status`), so no list is kept by hand and none falls behind.
+- **One note, one thing.** A note that grows a second subject is split, and linked.
+- **Now, not then.** Notes say how things are; what changed and why is in git and the pull requests.

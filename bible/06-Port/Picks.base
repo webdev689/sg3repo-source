@@ -1,0 +1,10 @@
+filters:
+  and:
+    - note.type == "pick"
+views:
+  - type: table
+    name: Picks
+    order:
+      - file.name
+      - note.status
+      - note.area

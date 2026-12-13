@@ -1,0 +1,27 @@
+---
+type: index
+---
+# Open Questions
+
+What waits on the owner. Nothing here is decided until a decision note says so ([[Recording a Decision]]).
+
+## Floated by the owner, not yet decided
+
+Mulling a change from the sea:
+
+> "Ive always loved space, but it would also mean having to largely rework a lot of things"
+
+> "I mean. I was thinking armor srts go from being piece based to outfit based, a reduction in melee weapons
+> wholesale, horses gone, terrian generation used for planet surfaces but not free roam. Basically being able to orbit
+> a planet. Select a destination and land
+>
+> Space ships become 3d models baked to 2d.
+>
+> Texture system stays but is expanded to include mechanical textures. Dungeons repurposed for ground stuff."
+
+Asked whether players fly and fight ship to ship themselves, or whether the ship is mainly how they get between
+planets:
+
+> "Spelljammee"
+
+Spelljammer is D&D's setting of sailing ships in space: Stargrim may take the idea, never its names, lore or look.
