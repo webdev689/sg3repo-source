@@ -27,6 +27,10 @@ nearer the eye, and knurled adjustment wheels sit on both sides of the mount. Th
 behind: a slim post holds a diamond-shaped aperture with a small pronged insert pointing up inside it. Two tall, thin
 guard wings flank it, angled outward at their tops, with a knurled knob on one side, all on a squared block.
 
+Shown the new sights beside the old:
+
+> "Much much better minus the circular ironsight with the red dot"
+
 ## What it settles
 
 - In first person, aiming is aiming down the sights, as Starfield does, in place of No Shores' aim, where the view and
@@ -37,5 +41,6 @@ guard wings flank it, angled outward at their tops, with a knurled knob on one s
 - The iron sights are a diamond aperture between tall, thin guard wings, in the spirit of the owner's
   picture.
 - Both are slimmer than they were. The optic stays as it is.
+- The red dot has no ring sight: the small round ring nearer the eye, in the owner's picture, is left off.
 
 Links: [[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]], [[First Person]]
