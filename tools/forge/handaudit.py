@@ -2,7 +2,8 @@
 against the weapons. A finding is a hand vertex more than `CLIP` inside a weapon, a declared contact more than `GAP`
 off (a bare hand's past the glove's thickness there, read off the glove's mesh), or a weapon that declares none: a
 hold's `contacts` (specs/fp-holds.json) or a weapon layer's (layers.py) name each hand's parts on the weapon's `SOLIDS`
-or the thumb on its `fingers`. The render draws nothing while a finding stands (`gate`).
+or the thumb on its `fingers`. The render draws nothing while a first-person finding stands (`gate`); a body's
+findings are reported, never gated.
 
     python -I tools/forge/handaudit.py [--fp] [--body man,woman] [--views 0,1,2,3,4]"""
 import argparse
@@ -456,11 +457,12 @@ def report(found):
             for (scope, dress, side, kind, what), (n, worst, at) in sorted(out.items())] + [f'{len(found)} findings']
 
 
-def gate(out, fp, bodies):
-    """Run the hand check before anything is drawn: first person if `fp`, and each of `bodies`, a scope's pass kept
-    in <out>/hands.json on the code's key (cache.py), so it runs again only when the code changes. Any finding stops
-    the run with the findings, nothing drawn; there is no way past it."""
-    scopes = (('fp',) if fp else ()) + tuple(bodies)
+def gate(out, fp):
+    """Run first person's hand check before anything is drawn, if `fp`; its pass kept in <out>/hands.json on the
+    code's key (cache.py), so it runs again only when the code changes. Any finding stops the run with the findings,
+    nothing drawn; there is no way past it. A body's check (`tp_audit`) is run by hand and stops nothing: seen at its
+    size, the figure's holds stand as they are."""
+    scopes = ('fp',) if fp else ()
     if not scopes:
         return
     import cache

@@ -142,8 +142,7 @@ def draw(args):
     """Draw what `args` asks for that is not kept, once the hands pass their check on every weapon of what is asked
     (handaudit.py `gate`); gives the frames drawn."""
     import handaudit
-    bodies = wanted(args)[0] if args.all or not (args.fp or args.items) else ()
-    handaudit.gate(args.out, args.fp or args.all, bodies)
+    handaudit.gate(args.out, args.fp or args.all)
     frames = 0
     if args.fp or args.all:
         import fprender

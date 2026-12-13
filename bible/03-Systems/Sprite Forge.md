@@ -161,10 +161,11 @@ imported from one of them, and its first-person half from `fplayers.py`.
   and each hold declares which part of which hand touches which of them (`contacts`: the palm, each finger, the
   thumb, or the thumb over the fingers; `held` as held, `load` in a reload), a first-person hold in
   `specs/fp-holds.json` and a figure's layer with `layers.add(..., contacts=...)`; a carry or a sight declares none.
-  A weapon is drawn only once its hands pass: before it draws anything, the render measures every frame each weapon
-  is drawn in (`handaudit.py`), no hand vertex more than 0.5 mm inside a weapon and no declared contact more than
-  1 mm off (the bare hand that and the glove's thickness there), and stops with the findings if any stands, with no
-  switch past it; an undeclared weapon or a frame drawn but not measured fails `test_hands.py`.
+  First person draws a weapon only once its hands pass: before it draws anything, the render measures every frame
+  a hold is drawn in (`handaudit.py`), no hand vertex more than 0.5 mm inside a weapon and no declared contact more
+  than 1 mm off (the bare hand that and the glove's thickness there), and stops with the findings if any stands,
+  with no switch past it; a frame drawn but not measured fails `test_hands.py`. The figure's holds are not gated:
+  `handaudit.py --body` measures them and reports.
 - **A move**: `moves.add(name, play, frames)`.
 - **First person, worn**: `fparm.add(name, cover, make, upper)` for a garment of its own, and
   `fplayers.wear(name, garments, holds, hides)` with `(garment, material)` pairs: `'sleeve'` and `'glove'` are made
