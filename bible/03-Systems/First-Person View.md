@@ -61,5 +61,7 @@ forge draws the pictures ([[First Person]]).
   at rest; `rifle_reload`; `rifle_run`; for each sight its raise `rifle_aim_in_<sight>`, its hold `rifle_aim_<sight>`
   and its shot `rifle_aim_shot_<sight>`; and `run` for the empty hands. A move or a layer the index lacks shows
   nothing: the forge draws no empty-handed run.
-- The forge draws the shot at the hip in 6 frames; the page runs No Shores' 8, holding the last.
-- The forge draws nothing below the screen's foot, so a shot's lift shows the rifle picture's cut edge there.
+- The rifle's shot runs as many frames as the index gives `rifle_shot`: at rest, the shot, its flicker, then the
+  settle. Clicks kept coming run the shot and its flicker round; the aimed shot's frames follow the hip's.
+- A shot's lift never shows a picture's cut foot: it rises only within the room the forge draws below the screen,
+  and with none it is held back.

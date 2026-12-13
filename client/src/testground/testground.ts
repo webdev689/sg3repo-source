@@ -35,7 +35,7 @@ import { crosshairMarks, crosshairOf, type Drawn, sightMarks } from './crosshair
 import { Effects, inksOf, STOPS } from './effects.ts';
 import { EffectsDraw } from './effectsDraw.ts';
 import { KeptCard } from './figureCard.ts';
-import { type FpPicture, fpPictures, FpMotion } from './firstPerson.ts';
+import { FP_MOVES, type FpPicture, fpPictures, FpMotion } from './firstPerson.ts';
 import { DESIGN_HEIGHT, DESIGN_WIDTH, swayed } from './fpMotion.ts';
 import type { TestLink } from './link.ts';
 import { figureMuzzle, screenMuzzle } from './muzzles.ts';
@@ -93,6 +93,8 @@ export async function runTestground(
   const frames = (body: string, move: string) => (index ? framesOf(index, body, move) : 0);
   walker.setCourse(COURSE);
   const player = new Player(walker, standingAt(...START, START_FACING), frames);
+  // The rifle's shot runs as many frames as the first person's picture of it has.
+  player.rifle.frames = (firstIndex && framesOf(firstIndex, FIRST_PERSON, FP_MOVES.rifleShot)) || player.rifle.frames;
   const controls = new Controls(START_FACING);
   const [camera, steps, motion] = [new Camera(), new FixedStep(), new FpMotion()];
   const [worldSlot, smearSlot, worldCard] = [new CardSlot(cards), new CardSlot(cards), new KeptCard()];
@@ -179,7 +181,8 @@ export async function runTestground(
       });
       const own = layerCell(firstIndex, body, layers[0] ?? 'body', move) ?? job.box;
       const [punchX, punchY] = picture.weapon === RIFLE.held ? punchOf(picture) : [0, 0];
-      const [ownX, ownY] = picture.sways ? swayed(placed(own), motion.swayed) : [0, 0];
+      const lifted = picture.weapon === RIFLE.held ? motion.rise : 0;
+      const [ownX, ownY] = picture.sways ? swayed(placed(own), motion.swayed, lifted) : [0, 0];
       const [swayX, swayY] = [ownX + punchX, ownY + punchY];
       const box = placed(job.box);
       // The marks are read from the picture drawn, which keeps the last while a new move's strips load.

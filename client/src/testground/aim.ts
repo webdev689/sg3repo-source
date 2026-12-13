@@ -15,12 +15,12 @@ export const SIGHT_ZOOM: Readonly<Record<Sight, number>> = { iron: 1.3, reddot: 
 /** How much of its sway and bob the first-person rifle keeps at the sights: a quarter, so the sight sits nearly still
  *  on what it looks at. A call, not the owner's. */
 export const STEADY_AIMED = 0.25;
-/** The forge's first-person raise and aimed shot, in frames, the raise played at the rifle's own frames a second. */
-export const AIM_FRAMES = { raise: 4, shot: 3 } as const;
-/** The aimed shot's frame for each of the shot's eight: at the sights, a round leaving (the first and the third of
- *  its round), settling after each, then back at the sights. A call: the forge draws three frames aimed, eight at the
- *  hip. */
-export const AIMED_SHOT = [0, 1, 2, 1, 2, 2, 0, 0] as const;
+/** The forge's first-person raise in frames, played at the rifle's own frames a second. */
+export const AIM_FRAMES = { raise: 4 } as const;
+/** The aimed shot's frame for each of the rifle's shot frames: at the sights, the shot leaving and settled going
+ *  round while clicks keep coming, settled a frame more, then back at the sights. The forge draws the aimed shot in
+ *  three (at the sights, the shot, settled) and the hip's in six; a frame past either's end holds its last. A call. */
+export const AIMED_SHOT = [0, 1, 2, 2, 0, 0] as const;
 
 /** The forge's first-person moves aimed with `sight`: its raise, its hold at the sights and its shot. */
 export const aimMoves = (sight: Sight) =>

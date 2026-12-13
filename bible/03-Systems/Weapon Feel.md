@@ -118,8 +118,8 @@ one of the palette's.
   flashes.
 - Waiting for sound: a shot's crack and its hit, the biggest missing part of the crunch, are their own piece of work.
 - The light the brightest effects cast round them waits for the scene to have a light layer.
-- Through a shot's rise the rifle's picture shows its cut edge at the screen's foot, until the forge draws room below
-  the screen (No Shores' gun lies 5 pixels sunk below it).
+- The rifle's rise shows only within the room the forge draws below the screen's foot (No Shores' gun lies 5 pixels
+  sunk below it); where it draws none, the rise is held back so the picture's cut edge never shows.
 - The owner's shooting feel's numbers are calls made to read strongly, to be tuned in the panel.
 - What the counter counts is the owner's question; until they answer, it counts the shots left. How many shots a
   cell holds is a placeholder (twelve).

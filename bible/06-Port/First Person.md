@@ -45,7 +45,7 @@ as [[First-Person View]] says, with what a swing and a shot lay over it in [[Wea
 
 - For combat: the hands' jolt and rim on a landed or blocked blow.
 - For the forge: room below the screen's foot, where No Shores lays its gun sunk so a kick never lifts its cut into
-  sight.
+  sight. Until the forge draws it, the page holds the rifle's rise back.
 
 ## What stays behind
 

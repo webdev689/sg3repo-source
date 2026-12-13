@@ -105,7 +105,8 @@ test("the blade's blow is the forge's for its way, by the swing's progress; else
 
 test("the rifle's shot shows the forge's frame for the first person's, its walking twin on the move, then its reload", () => {
   assert.deepEqual(shown({ ready: 'rifle', shot: 1 }), { move: 'rifle_shot', frame: 2, frameSeconds: 0 });
-  assert.deepEqual(shown({ ready: 'rifle', shot: 7 }), { move: 'rifle_shot', frame: 0, frameSeconds: 0 });
+  assert.deepEqual(shown({ ready: 'rifle', shot: 2 }), { move: 'rifle_shot', frame: 3, frameSeconds: 0 });
+  assert.deepEqual(shown({ ready: 'rifle', shot: 5 }), { move: 'rifle_shot', frame: 1, frameSeconds: 0 });
   assert.equal(shown({ ready: 'rifle', shot: 1, pose: 'walk', speed: 3 }).move, 'rifle_shot_walk');
   assert.deepEqual(shown({ ready: 'rifle', reload: 0.55 }), { move: 'rifle_reload', frame: 5, frameSeconds: 0 });
 });

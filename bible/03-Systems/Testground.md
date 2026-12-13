@@ -98,8 +98,9 @@ the view. The up and down arrows, V, C, R and H are the testground's own.
 - **The blade** swings as No Shores' sword does: three quarters of a second, a way chosen at random of six, the frames
   fast before the blow and slower after. The way picks the blow: down the overhead, up the thrust, the rest the side
   cut. A press swings once; held, it swings again.
-- **The rifle** fires as No Shores' chain gun does, one shot a click: its shot's frames, its kick, and its reload.
-  Aimed, the figure faces ahead holding its shot's aimed frame, and the camera stands over its right shoulder.
+- **The rifle** fires one shot a click: its shot's frames, its kick, and its reload. While clicks keep coming, the
+  shot's first frames run round, as No Shores' chain gun's do. Aimed, the figure faces ahead holding its shot's aimed
+  frame, and the camera stands over its right shoulder.
 - **What a swing and a shot lay over the view** (arcs, shots, kicks, the crosshair): [[Weapon Feel]].
 - **Drawn**: a card stands upright on the figure's feet, facing the eye. Its shader reads every layer's texel from its
   strip and keeps the one the forge's law shows: nearest first, a layer's order and cover where two meet on one part

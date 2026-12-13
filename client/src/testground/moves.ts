@@ -27,7 +27,7 @@ export interface Doing {
   readonly act: { readonly move: string; readonly progress: number } | null;
   /** The blade's swing: its way, how far through and how far through its blow lands. */
   readonly blow: { readonly direction: Direction; readonly progress: number; readonly lands: number } | null;
-  /** The rifle's shot as the first person shows it (its frame of eight), and its reload's progress. */
+  /** The rifle's shot as the first person shows it (the first person's frame of it), and its reload's progress. */
   readonly shot: number | null;
   readonly reload: number | null;
   /** Whether the rifle is aimed: the figure holds its shot's aimed frame. */
