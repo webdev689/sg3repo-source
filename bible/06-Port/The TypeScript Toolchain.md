@@ -37,8 +37,8 @@ How to use them: [[Building and Testing]].
 ## What is better
 
 - Every tool is pinned to one exact version.
-- Each thread's code is typed with its own globals: the page's with the DOM, the game's with a worker's, and the
-  shared `platform` with neither. One `tsc -b` checks every project.
+- Each thread's code is typed with its own globals: the page's with the DOM, the game's with a worker's. The shared
+  `platform` is typed in both projects, so it uses only what both have. One `tsc -b` checks every project.
 - TypeScript is stricter from the first line: unchecked index access, exact optional properties, implicit returns,
   unused parameters and unchecked side-effect imports are all refused.
 - ESLint reads the types: the type-checked preset, with promises left floating or misused, and switches that miss a
