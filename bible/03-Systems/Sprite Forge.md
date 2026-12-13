@@ -174,7 +174,8 @@ its source in `specs/moves.json`.
 
 ## Limits
 
-- Blender is needed to draw; a full render of both bodies, every layer and first person takes hours on two threads.
+- Blender is needed to draw; a full render of both bodies, every layer and first person takes over an hour on two
+  threads.
 - First person has one arm shape for each hold, the same for both bodies.
 - An item picture is the weapon as the man's hand holds it: one picture a weapon, for both bodies.
 - The grade keeps a surface's light, not its fitted contrast: the figure reads softer than a hand-graded sprite.

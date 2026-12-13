@@ -44,9 +44,10 @@ tests aside, draws every strip again, so a change is tried on one move first (`-
 
 ## How long it takes
 
-On two threads of this machine a full render draws 4,436 frames (146 frames a view, five views and three layers for
-each body, and first person's 56) in PLACEHOLDER_FULL_TIME. Building a body takes about ten seconds; a frame of one
-layer in one view about 1.5 seconds, first person's about 2.5.
+On two threads, with other renders sharing the machine, a full render draws 4,436 frames (146 frames a view, five views
+and three layers for each body, and first person's 56) in 72 minutes, and a run of it again keeps them all in a second.
+Building a body takes under ten seconds; a frame of one layer in one view about a second, first person's about two
+and a half. An item picture takes seconds once the man is built.
 
 ## Check
 
