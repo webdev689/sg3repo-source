@@ -187,4 +187,6 @@ test('the page reads the index the forge writes, for a figure and for first pers
   assert.deepEqual(firstPerson?.moves.rifle_aim_reddot?.window, [[160, 100, 9, 7]]);
   assert.deepEqual(firstPerson?.moves.rifle_ready?.counter, [[200, 150, 214, 148, 215, 156, 201, 158], null]);
   assert.deepEqual(firstPerson?.layers.rifle, ['rifle_ready', 'rifle_aim_reddot']);
+  assert.equal(framesOf(readIndex(SAMPLE.firstPerson), FIRST_PERSON, 'run'), 8);
+  assert.deepEqual(firstPerson?.layers.body, ['rifle_ready', 'run']);
 });

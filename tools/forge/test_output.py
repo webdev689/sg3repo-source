@@ -204,8 +204,12 @@ SAMPLE_FIRST_PERSON = {
 
 class PageIndex(unittest.TestCase):
     def test_the_page_s_sample_is_the_index_the_forge_writes(self):
+        import fprender
+        order = ['rifle_ready', 'rifle_aim_reddot', 'run']
+        first = strips.merge({}, SAMPLE_FIRST_PERSON, None, order)
+        run = fprender.index_run('run', {'body': (([103, 117], [-180, -99]), None)})   # the empty hands' run
         written = {'figure': strips.merge({}, SAMPLE_FIGURE, 'man', ['idle', 'rifle_shot']),
-                   'firstPerson': strips.merge({}, SAMPLE_FIRST_PERSON, None, ['rifle_ready', 'rifle_aim_reddot'])}
+                   'firstPerson': strips.merge(first, run, None, order)}
         with open(SAMPLE) as f:
             self.assertEqual(json.load(f), json.loads(json.dumps(written)), 'the index changed: write the sample anew')
 

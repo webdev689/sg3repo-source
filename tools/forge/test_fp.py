@@ -72,6 +72,19 @@ class Holds(unittest.TestCase):
         self.assertAlmostEqual(np.linalg.norm(points['grip_axis']), 1.0, places=4)
         self.assertEqual(points['muzzle'], [0.0, 0.0, holds['rifle']['length']])
 
+    def test_the_empty_hands_run_a_stride_with_the_arms_alone(self):
+        import fprender
+        import patrol
+        run = fpheld.holds()[fpheld.FISTS]['moves']['run']
+        self.assertEqual(fpheld.hold_of('run'), fpheld.FISTS)
+        self.assertEqual(len(run), 8)
+        self.assertEqual([n for n in fplayers.LAYERS if fplayers.draws(n, 'run')], ['body', patrol.ATTIRE])
+        self.assertEqual(fprender.index_run('run', {'body': (([9, 9], [0, 0]), None)})['moves']['run']['frames'], 8)
+        np.testing.assert_allclose(run[2]['tip'], fpheld.STROKE['tip'])   # the stroke's top, the fist forward
+        np.testing.assert_allclose(run[6]['tip'], np.add(fpheld.STROKE['tip'], fpheld.STROKE['travel']))
+        np.testing.assert_allclose(run[1]['base'], run[3]['base'])   # rising and falling through the same place,
+        self.assertAlmostEqual(run[1]['wrist'], -run[3]['wrist'])     # the wrist leading, then trailing
+
     def test_the_body_layer_draws_every_move(self):
         self.assertIn('body', fplayers.LAYERS)
         for move in fplayers.moves():
@@ -154,9 +167,9 @@ class Hand(unittest.TestCase):
             self.assertGreater(under[:, 0].min(), 0.075, f)   # below the well's mouth, so the cell's top seats
 
     def test_the_arms_are_meshes_in_the_parts_space(self):
-        for move in ('blade_idle', 'rifle_reload'):
+        for move in ('blade_idle', 'rifle_reload', 'run'):
             got = fplayers.meshes('body', move, 0)
-            self.assertEqual(len(got), 1 if move == 'blade_idle' else 4)
+            self.assertEqual(len(got), 4 if move == 'rifle_reload' else 1)
             for part, v, t, mat in got:
                 self.assertEqual(mat, 'skin')
                 self.assertEqual(t.max(), len(v) - 1)

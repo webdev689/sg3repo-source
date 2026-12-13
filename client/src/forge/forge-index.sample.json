@@ -79,7 +79,7 @@
       "scale": 10000.0
     },
     "layers": {
-      "body": ["rifle_ready"],
+      "body": ["rifle_ready", "run"],
       "rifle": ["rifle_ready", "rifle_aim_reddot"]
     },
     "moves": {
@@ -97,8 +97,15 @@
         "counter": [[200, 150, 214, 148, 215, 156, 201, 158], null],
         "frames": 2,
         "root": [0, 0]
+      },
+      "run": {
+        "cell": [103, 117],
+        "frames": 8,
+        "hold": "fists",
+        "root": [-180, -99]
       }
     },
+    "screen": [320, 200],
     "tones": {
       "element": 3,
       "hair": 2,

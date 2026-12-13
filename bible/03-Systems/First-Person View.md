@@ -59,8 +59,8 @@ forge draws the pictures ([[First Person]]).
   pictures in their order (down `blade_over`, down-left `blade_over_left`, left `blade_side`, right
   `blade_side_back`, down-right `blade_over_right`, up `blade_thrust`); `rifle_shot`, whose first frame is the rifle
   at rest; `rifle_reload`; `rifle_run`; for each sight its raise `rifle_aim_in_<sight>`, its hold `rifle_aim_<sight>`
-  and its shot `rifle_aim_shot_<sight>`; and `run` for the empty hands. A move or a layer the index lacks shows
-  nothing: the forge draws no empty-handed run.
+  and its shot `rifle_aim_shot_<sight>`; and `run` for the empty hands, its 8 frames the right arm through a stride.
+  A move or a layer the index lacks shows nothing.
 - The rifle's shot runs as many frames as the index gives `rifle_shot`: at rest, the shot, its flicker, then the
   settle. Clicks kept coming run the shot and its flicker round; the aimed shot's frames follow the hip's.
 - A shot's lift never shows a picture's cut foot: it rises only within the room the forge draws below the screen,
