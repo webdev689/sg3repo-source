@@ -3,6 +3,7 @@ type: procedure
 code:
   - tools/forge/render.py
   - tools/forge/cache.py
+  - tools/forge/madeof.py
   - tools/forge/fprender.py
 ---
 # Rendering the Forge
@@ -35,24 +36,37 @@ From the repository's root, with the venv's Python, `python -I tools/forge/rende
 - Each move prints its layers drawn and kept, its cell and its time as it ends; its strips and the index are written
   then, so a run stopped part way keeps what it finished, and the next run carries on from there.
 - `forge-out/` is generated, and git does not hold it.
-- A weapon is drawn only once its hands pass. Before it draws anything, a run of first person or of a body checks the
-  hands on every weapon and first-person hold in every frame they are drawn in (`handaudit.py`); with any finding it
-  prints them and stops, nothing drawn, and no flag skips it. A pass is kept in `forge-out/hands.json` on the code's
-  key, so the check runs again only when the forge's code changes. `python -I tools/forge/handaudit.py --fp --body
-  man,woman` runs it alone.
+- First person draws a weapon only once its hands pass. Before it draws anything, a run of first person checks the
+  hands on every first-person hold in every frame they are drawn in (`handaudit.py`); with any finding it prints them
+  and stops, nothing drawn, and no flag skips it. A body's holds are not checked by a run. A pass is kept in
+  `forge-out/hands.json` with each hold's key, what the check measures of it (its weapons and hands in each frame) and
+  the check's own code, so a hold is checked again only when one of those changes.
+  `python -I tools/forge/handaudit.py --fp` runs it alone; `--body man,woman` measures the figure's holds and only
+  reports.
 
 ## The cache
 
-A strip is kept while its key holds: the forge's code, its specs, the palette, the samples, and its body, layer and
-move. A run whose strips are all kept says so and builds nothing. A change to any of the forge's Python files,
-tests aside, draws every strip again, so a change is tried on one move first (`--moves idle --layers body`).
+A strip is kept while its key holds: what its frames are made of, the grade, the stage and its light, the samples and
+the drawing version ([[Sprite Forge]] says what each key reads). A change to one weapon draws only the strips and the
+item that show it; a change to one move, only that move; a change to the grade (`palette.py` or
+`shared/palette.json`), the stage or its light, everything. While the forge's code, specs and palette stand as they
+were, a run builds nothing and keeps every strip it has; after any change it builds each body once to read the keys,
+then draws only what moved.
+
+A change to the code that turns what a key reads into pixels (`CORE` in `cache.py`) fails `test_output.py` until it
+is settled: `python3 tools/forge/cache.py --record` where it draws nothing new, `--raise` where it draws strips
+differently, which draws every strip again.
 
 ## How long it takes
 
 On two threads, with other renders sharing the machine, a full render draws 4,436 frames (146 frames a view, five views
 and three layers for each body, and first person's 56) in 72 minutes, and a run of it again keeps them all in a second.
 Building a body takes under ten seconds; a frame of one layer in one view about a second, first person's about two
-and a half. An item picture takes seconds once the man is built.
+and a half. An item picture takes seconds once the man is built. After a change to the forge's code, a run reads
+every key before it draws: about fifteen seconds a body, 45 for first person's strips and eight for the hand check's
+holds; a hold the change moved is measured again, the rifle's two in over a minute. A change to the rifle's shape then
+draws only what shows it: 900 frames of each body (the rifle in hand and on the back), first person's 57 and three
+items.
 
 ## Check
 

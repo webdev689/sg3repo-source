@@ -12,11 +12,13 @@ import os
 import sys
 import tempfile
 import time
+from functools import partial
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import cache  # noqa: E402
 import layers  # noqa: E402
+import madeof  # noqa: E402
 import moves  # noqa: E402
 import strips  # noqa: E402
 
@@ -40,18 +42,20 @@ def wanted(args):
 
 def split(body, names, move_names, out, code, settings, force):
     """Each strip's key, and which are kept: ({move: {layer: key}}, {move: {layer: kept entry}})."""
-    manifest = cache.Manifest(out, body)
+    manifest = cache.Manifest(out, body, code, settings)
+    made = madeof.Figure(body, names, settings['samples'])
     keys, kept = {}, {}
     for move in move_names:
         for layer in names:
             if not layers.draws(layer, move):
                 continue
-            key = cache.strip_key(code, settings, body, layer, move)
+            key = partial(made.strip, layer, move)
             got = None if force else manifest.fresh(f'{layer}_{move}', key, cache.files_of(out, layer, move))
             if got:
                 kept.setdefault(move, {})[layer] = got
             else:
-                keys.setdefault(move, {})[layer] = key
+                keys.setdefault(move, {})[layer] = key()
+    manifest.write()
     return keys, kept
 
 
@@ -84,7 +88,7 @@ def draw_body(body, args, stale, kept, code, settings, out):
     built = layers.build(body, need)
     drawer = drawing.Drawer(built, drawing.measure_light(args.frame), args.frame)
     print(f'{body}: built {", ".join(need)} in {time.time() - t0:.0f} s; light {drawer.light:.4f}', flush=True)
-    manifest = cache.Manifest(out, body)
+    manifest = cache.Manifest(out, body, code, settings)
     frames = 0
     for move in [m for m in moves.MOVES if m in stale]:
         t1 = time.time()
@@ -142,8 +146,7 @@ def draw(args):
     """Draw what `args` asks for that is not kept, once the hands pass their check on every weapon of what is asked
     (handaudit.py `gate`); gives the frames drawn."""
     import handaudit
-    bodies = wanted(args)[0] if args.all or not (args.fp or args.items) else ()
-    handaudit.gate(args.out, args.fp or args.all, bodies)
+    handaudit.gate(args.out, args.fp or args.all)
     frames = 0
     if args.fp or args.all:
         import fprender

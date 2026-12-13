@@ -31,6 +31,7 @@ code:
   - tools/forge/raster.py
   - tools/forge/strips.py
   - tools/forge/cache.py
+  - tools/forge/madeof.py
   - tools/forge/fphand.py
   - tools/forge/fparm.py
   - tools/forge/fpheld.py
@@ -46,6 +47,7 @@ code:
   - tools/forge/test_items.py
   - tools/forge/test_outfit.py
   - tools/forge/test_hands.py
+  - tools/forge/test_cache.py
   - shared/palette.json
 ---
 # Sprite Forge
@@ -214,20 +216,29 @@ imported from one of them, and its first-person half from `fplayers.py`.
   is where the screen's top-left corner lies in a cell: a cell is laid with its root on that corner. A move nothing is
   drawn in has a cell of one pixel. A move's marks lie in its entry beside its frames: the muzzle, a sight's aim, its
   window and its lens ([[Forge Weapons and Sights]]).
-- **The cache.** A strip's key is a digest of the forge's code, its specs, the palette, the render settings and the
-  body, layer and move (`cache.py`), kept beside the strips (`keys-<body>.json`; the items' `keys-items.json`). A
-  strip or item whose key is unchanged and whose images are there is kept; a run whose strips are all kept builds
-  nothing. Any change to the forge's code draws everything again.
+- **The cache.** A strip is drawn again only when something it is made of changed (`cache.py`, `madeof.py`). A
+  frame's key reads its layer as built (each object's mesh, modifiers, materials and place, a skin's joints and
+  weights, what a held or hung part rides), where each of its pieces lies in the frame and the joints its skins
+  follow; first person's, the meshes the eye draws and the hold's eye and light; an item's, its layer as built. A
+  strip's key is its frames' keys with what every picture is drawn under: the grade (`palette.py` and the palette),
+  the stage and its light, the samples and the drawing version. So a change to one weapon draws only the strips and
+  the item that show it, a change to one move only that move, and a change to the grade, the stage or its light
+  everything. The keys lie beside the strips (`keys-<body>.json`; the items' `keys-items.json`), each with the code
+  it was last found under: while the forge's code, specs and palette stand as they were, a run builds nothing to key
+  a strip. The code that turns what a key reads into pixels (`CORE` in `cache.py`) is not in a key: a change to it is
+  recorded, or raises the drawing version (`specs/drawing.json`), and `test_output.py` fails until one is done.
 
 ## Tests
 
 `python3 -I -m unittest discover -s tools/forge` runs without Blender: the skeleton and the moves' poses, the palette
-grade, the raster, the strips and their index, the cache, the layers, the first-person eye, holds and output, the
-item pictures' layout and keys, the attire's looks, the parts it hides, the clamp's tilt, its geometry and its
-first-person garments, and the weapons ([[Forge Weapons and Sights]]). Run under Blender's Python, it also checks
-the hand and the fist's grip against known joint angles, the reload's hand on the cell, and draws a stand-in rod as
-an item: its size, its tip on the right, every pixel the palette's. The captured motion is CC0 1.0: Quaternius's
-Universal Animation Library and Universal Animation Library 2, each clip naming its source in `specs/moves.json`.
+grade, the raster, the strips and their index, the cache and its guard on the drawing version, the layers, the
+first-person eye, holds and output, the item pictures' layout, the attire's looks, the parts it hides, the clamp's
+tilt, its geometry and its first-person garments, and the weapons ([[Forge Weapons and Sights]]). Run under Blender's
+Python, it also checks the hand and the fist's grip against known joint angles, the reload's hand on the cell, the
+cache's keys on stand-in boxes (`test_cache.py`: what each change draws again, and that a run with nothing changed draws
+nothing), and draws a stand-in rod as an item: its size, its tip on the right, every pixel the palette's. The
+captured motion is CC0 1.0: Quaternius's Universal Animation Library and Universal Animation Library 2, each clip
+naming its source in `specs/moves.json`.
 
 ## Limits
 
