@@ -92,6 +92,7 @@ pub fn run_all(repo: &Repo) -> Vec<Problem> {
     problems.extend(unreadable(&skipped));
     problems.extend(crates::check(&manifests));
     problems.extend(crates::check_unsafe(&code));
+    problems.extend(crates::check_no_std(&code));
     let (notes, skipped) = repo.sources(|path| path.starts_with(vault::VAULT_ROOT) && path.ends_with(".md"));
     problems.extend(unreadable(&skipped));
     problems.extend(vault::check(&notes, &repo.files, |path| repo.read(path)));

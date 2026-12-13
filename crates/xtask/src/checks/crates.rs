@@ -3,14 +3,15 @@ use super::comments::rust_code;
 use super::layers::resolve;
 
 /// What a crate may depend on: other crates of this workspace, and outside crates. `*` allows any. A crate may hold
-/// unsafe code only with the reason it needs it; no other may. A new crate is declared here in the same change that
-/// adds it.
+/// unsafe code only with the reason it needs it; no other may. A crate kept off the standard library (`no_std`) says
+/// so at the top of its `lib.rs`. A new crate is declared here in the same change that adds it.
 #[derive(Debug)]
 pub struct CrateRule {
     pub name: &'static str,
     pub workspace: &'static [&'static str],
     pub outside: &'static [&'static str],
     pub unsafe_code: Option<&'static str>,
+    pub no_std: bool,
 }
 
 /// Why a door crate holds unsafe code.
@@ -19,23 +20,31 @@ const DOOR: &str = "a WebAssembly door hands raw memory between JavaScript and R
 /// Every crate of the workspace. The rules reach nothing but software maths, and the room nothing but the rules, so
 /// both run the same anywhere; only xtask, the tools, runs commands, and it never reaches the protocol.
 pub const CRATES: &[CrateRule] = &[
-    CrateRule { name: "rules", workspace: &[], outside: &["libm"], unsafe_code: None },
-    CrateRule { name: "room", workspace: &["rules"], outside: &[], unsafe_code: None },
+    CrateRule { name: "rules", workspace: &[], outside: &["libm"], unsafe_code: None, no_std: true },
+    CrateRule { name: "room", workspace: &["rules"], outside: &[], unsafe_code: None, no_std: false },
     CrateRule {
         name: "protocol",
         workspace: &["room", "rules"],
         outside: &["flatbuffers"],
         unsafe_code: Some("the code flatc writes reads a verified message with unchecked loads"),
+        no_std: false,
     },
-    CrateRule { name: "door", workspace: &[], outside: &[], unsafe_code: Some(DOOR) },
-    CrateRule { name: "rules-wasm", workspace: &["door", "rules"], outside: &[], unsafe_code: Some(DOOR) },
+    CrateRule { name: "door", workspace: &[], outside: &[], unsafe_code: Some(DOOR), no_std: false },
+    CrateRule {
+        name: "rules-wasm",
+        workspace: &["door", "rules"],
+        outside: &[],
+        unsafe_code: Some(DOOR),
+        no_std: false,
+    },
     CrateRule {
         name: "room-wasm",
         workspace: &["door", "protocol", "room", "rules"],
         outside: &[],
         unsafe_code: Some(DOOR),
+        no_std: false,
     },
-    CrateRule { name: "xtask", workspace: &["rules"], outside: &["*"], unsafe_code: None },
+    CrateRule { name: "xtask", workspace: &["rules"], outside: &["*"], unsafe_code: None, no_std: false },
 ];
 
 /// One run-time dependency as a manifest names it: the key the code uses, the package it renames
@@ -240,6 +249,39 @@ fn unsafe_against(rules: &[CrateRule], sources: &[(String, String)]) -> Vec<Prob
     problems
 }
 
+/// The attributes that keep a crate off the standard library, without their spaces: always, or but in its tests.
+const NO_STD: [&str; 2] = ["#![no_std]", "#![cfg_attr(not(test),no_std)]"];
+
+/// Whether a crate's root keeps it off the standard library: it holds one of `NO_STD`, and no `extern crate std`
+/// brings the library back.
+fn without_std(root: &str) -> bool {
+    let plain = |attribute: &&str| attribute.split_whitespace().collect::<String>();
+    let code = rust_code(root).split_whitespace().collect::<Vec<_>>().join(" ");
+    let brought_back = code
+        .match_indices("extern crate std")
+        .any(|(at, word)| !code[at + word.len()..].starts_with(|ch: char| ch.is_alphanumeric() || ch == '_'));
+    attributes(root).iter().map(plain).any(|attribute| NO_STD.contains(&attribute.as_str())) && !brought_back
+}
+
+/// Each crate `CRATES` keeps off the standard library says so at the top of its `lib.rs`: without it, `std` comes
+/// back quietly and its platform's behaviour with it.
+pub fn check_no_std(sources: &[(String, String)]) -> Vec<Problem> {
+    no_std_against(CRATES, sources)
+}
+
+fn no_std_against(rules: &[CrateRule], sources: &[(String, String)]) -> Vec<Problem> {
+    let root = |name: &str| format!("crates/{name}/src/lib.rs");
+    rules
+        .iter()
+        .filter(|rule| rule.no_std && !sources.iter().any(|(path, text)| *path == root(rule.name) && without_std(text)))
+        .map(|rule| {
+            let message =
+                format!("{} builds without the standard library: say so, #![cfg_attr(not(test), no_std)]", rule.name);
+            Problem::new("crates", &root(rule.name), None, message)
+        })
+        .collect()
+}
+
 /// Every crate takes the workspace's lints, is declared, and depends only on what its rule allows. The workspace's
 /// own manifest, `Cargo.toml`, says what an inherited dependency really is.
 pub fn check(manifests: &[(String, String)]) -> Vec<Problem> {
@@ -287,9 +329,15 @@ mod tests {
 
     /// Made-up rules: a crate that touches no platform, a door crate over it, and the tools' crate.
     const RULES: &[CrateRule] = &[
-        CrateRule { name: "world", workspace: &[], outside: &["serde", "serde_json"], unsafe_code: None },
-        CrateRule { name: "world-wasm", workspace: &["world"], outside: &["serde_json"], unsafe_code: Some("a door") },
-        CrateRule { name: "xtask", workspace: &["*"], outside: &["*"], unsafe_code: None },
+        CrateRule { name: "world", workspace: &[], outside: &["serde", "serde_json"], unsafe_code: None, no_std: true },
+        CrateRule {
+            name: "world-wasm",
+            workspace: &["world"],
+            outside: &["serde_json"],
+            unsafe_code: Some("a door"),
+            no_std: false,
+        },
+        CrateRule { name: "xtask", workspace: &["*"], outside: &["*"], unsafe_code: None, no_std: false },
     ];
 
     fn check(manifests: &[(String, String)]) -> Vec<Problem> {
@@ -467,6 +515,46 @@ mod tests {
         assert!(check_unsafe(&manifests(&[("crates/world/src/lib.rs", text)])).is_empty());
         let quoted = "const SAID: &str = \"#[allow(unsafe_code)]\";\n/* #[allow(unsafe_code)] */\nlet raw = r#\"#![allow(unsafe_code)]\"#;\n";
         assert!(check_unsafe(&manifests(&[("crates/world/src/lib.rs", quoted)])).is_empty());
+    }
+
+    fn without_std_problems(lib: &str) -> Vec<Problem> {
+        no_std_against(RULES, &manifests(&[("crates/world/src/lib.rs", lib), ("crates/xtask/src/main.rs", "")]))
+    }
+
+    #[test]
+    fn a_crate_kept_off_the_standard_library_says_so_at_its_top() {
+        for lib in [
+            "//! The world.\n#![cfg_attr(not(test), no_std)]\n\nextern crate alloc;\n",
+            "#![no_std]\nmod sea;\n",
+            "#![cfg_attr( not( test ),\n    no_std )]\n",
+        ] {
+            assert!(without_std_problems(lib).is_empty(), "{lib}");
+        }
+    }
+
+    #[test]
+    fn a_crate_kept_off_the_standard_library_that_takes_it_back_is_refused() {
+        for lib in [
+            "//! The world.\nextern crate alloc;\n",
+            "// #![no_std]\nconst SAID: &str = \"#![no_std]\";\n",
+            "#![cfg_attr(any(), no_std)]\n",
+            "#![cfg_attr(not(feature = \"std\"), no_std)]\n",
+            "#![no_std]\nextern crate std;\n",
+            "#![no_std]\nextern  crate std as platform;\n",
+        ] {
+            let found = without_std_problems(lib);
+            assert_eq!(found.len(), 1, "{lib}");
+            assert_eq!(found[0].file, "crates/world/src/lib.rs");
+        }
+        assert_eq!(no_std_against(RULES, &[]).len(), 1, "a crate with no lib.rs at all");
+    }
+
+    #[test]
+    fn the_rules_are_kept_off_the_standard_library() {
+        let rules = "#![cfg_attr(not(test), no_std)]\n".to_owned();
+        assert!(check_no_std(&[("crates/rules/src/lib.rs".to_owned(), rules)]).is_empty());
+        let found = check_no_std(&[("crates/rules/src/lib.rs".to_owned(), "pub fn step() {}\n".to_owned())]);
+        assert_eq!(found.len(), 1);
     }
 
     #[test]
