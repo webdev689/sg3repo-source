@@ -152,6 +152,13 @@ class Hand(unittest.TestCase):
         self.assertAlmostEqual(joints['middle_curl'], 87.63755977153778, places=6)
         np.testing.assert_allclose(mid, [-0.008878010282748197, -0.04087775999999999, 0.3841852514824296], atol=1e-9)
 
+    def test_the_empty_fist_closes_as_the_blade_s_round_a_hilt_not_drawn(self):
+        joints = fpheld._empty(fpheld.holds()[fpheld.FISTS]['shape'])
+        # the fist as the search closes it: a change to the hand, the search or the hilt's radius moves it
+        self.assertAlmostEqual(joints['thumb_in'], -2.99072265625, places=6)
+        self.assertAlmostEqual(joints['middle_curl'], 101.30903244018555, places=6)
+        self.assertEqual(fpheld.holds()[fpheld.FISTS]['contacts'], {'held': {fpheld.RIGHT: {'thumb': 'fingers'}}})
+
     def test_the_reload_s_left_hand_closes_round_the_cell(self):
         import fparm
         h = fpheld.holds()['rifle']

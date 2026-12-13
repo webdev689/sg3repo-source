@@ -134,8 +134,9 @@ First person has its own moves, each a row of frames: `blade_idle`, `blade_over`
 `blade_over_right`, `blade_side`, `blade_side_back` and `blade_thrust` (1 and 5 frames), and `rifle_ready`,
 `rifle_shot`, `rifle_run` and `rifle_reload` (1, 6, 6 and 10 frames). The weapons' module adds `blade_draw` and
 `blade_holster` (7 each), `rifle_draw` and `rifle_holster` (5 each), and the aim down each sight. The empty hands'
-`run` (8 frames) draws the bare right arm and its sleeve and glove alone, the fist closed by set joints and swung
-through a stride by a few numbers set by hand, in the blade's arm, eye and light (`fpheld.py` `FISTS`).
+`run` (8 frames) draws the bare right arm and its sleeve and glove alone, the fist closed as the blade's is round a
+hilt that is not drawn and swung through a stride by a few numbers set by hand, in the blade's arm, eye and light
+(`fpheld.py` `FISTS`).
 
 ### Adding a layer
 

@@ -2,8 +2,8 @@
 against the weapons. A finding is a hand vertex more than `CLIP` inside a weapon, a declared contact more than `GAP`
 off (a bare hand's past the glove's thickness there, read off the glove's mesh), or a weapon that declares none: a
 hold's `contacts` (specs/fp-holds.json) or a weapon layer's (layers.py) name each hand's parts on the weapon's `SOLIDS`
-or the thumb on its `fingers`; the empty hands (fpheld.py `FISTS`) declare they hold nothing, and are measured
-against no weapon. The render draws nothing while a first-person finding stands (`gate`); a body's findings are
+or the thumb on its `fingers`; the empty hands (fpheld.py `FISTS`) hold no weapon, and declare their thumb on their
+fingers alone. The render draws nothing while a first-person finding stands (`gate`); a body's findings are
 reported, never gated.
 
     python -I tools/forge/handaudit.py [--fp] [--body man,woman] [--views 0,1,2,3,4]"""
