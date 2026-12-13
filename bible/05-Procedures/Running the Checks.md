@@ -36,7 +36,8 @@ and on `main`, and a merge waits for it to be green.
 ## The toolchain's steps
 
 They run in the order a failure is cheapest to read, and stop at the first that fails, naming the command that runs
-it alone ([[Building and Testing]]).
+it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and its fetches from Cloudflare off
+(`WRANGLER_SEND_METRICS`, `CLOUDFLARE_CF_FETCH_ENABLED`), so the Workers' bundle needs no key and no network.
 
 | Step | Command |
 |---|---|
@@ -48,6 +49,7 @@ it alone ([[Building and Testing]]).
 | types (TypeScript) | `npm run -s check:types` |
 | tests (Rust) | `cargo test --workspace --locked --no-fail-fast` |
 | tests (TypeScript) | `npm run -s test` |
+| build (Workers) | `npm run -s bundle`: each Worker bundled by Wrangler as a deploy bundles it (`--dry-run`), uploaded nowhere |
 | build (client) | `npm run -s build` |
 
 CI installs Node 22 and runs `npm ci` before the check.

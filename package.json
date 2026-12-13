@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "bundle": "cd server/accounts && wrangler deploy --dry-run --outdir ../../target/workers/accounts && cd ../rooms && wrangler deploy --dry-run --outdir ../../target/workers/rooms",
     "check:types": "tsc -b",
     "lint": "eslint .",
     "format": "prettier --write .",

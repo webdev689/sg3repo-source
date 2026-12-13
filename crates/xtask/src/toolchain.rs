@@ -28,8 +28,9 @@ impl Step {
 }
 
 /// The toolchains' own checks, Rust and TypeScript side by side, in the order a failure is cheapest to read: layout,
-/// then lints, types and tests, and the build last.
-const STEPS: [Step; 8] = [
+/// then lints, types and tests, and the builds last: the Workers bundled as a deploy would bundle them, uploaded
+/// nowhere, and the client.
+const STEPS: [Step; 9] = [
     Step { name: "format (Rust)", program: Program::Cargo, args: &["fmt", "--all", "--check"] },
     Step { name: "format (TypeScript)", program: Program::Npm, args: &["run", "-s", "format:check"] },
     Step {
@@ -45,8 +46,13 @@ const STEPS: [Step; 8] = [
         args: &["test", "--workspace", "--locked", "--no-fail-fast"],
     },
     Step { name: "tests (TypeScript)", program: Program::Npm, args: &["run", "-s", "test"] },
+    Step { name: "build (Workers)", program: Program::Npm, args: &["run", "-s", "bundle"] },
     Step { name: "build (client)", program: Program::Npm, args: &["run", "-s", "build"] },
 ];
+
+/// What every step runs with: Wrangler, which bundles the Workers, sends no metrics and asks Cloudflare for nothing,
+/// so the check needs no key and no network to reach them.
+const OFFLINE: [(&str, &str); 2] = [("CLOUDFLARE_CF_FETCH_ENABLED", "false"), ("WRANGLER_SEND_METRICS", "false")];
 
 /// The install the TypeScript steps need, run only when `needs_install` says so.
 const INSTALL: Step = Step { name: "install (TypeScript)", program: Program::Npm, args: &["ci"] };
@@ -74,7 +80,7 @@ pub fn run_all() -> Result<(), String> {
             Program::Cargo => cargo.as_str(),
             Program::Npm => "npm",
         };
-        let ran = Command::new(program).args(step.args).current_dir(&root).status();
+        let ran = Command::new(program).args(step.args).envs(OFFLINE).current_dir(&root).status();
         if !ran.is_ok_and(|status| status.success()) {
             println!("== {} failed: `{}` runs it alone", step.name, step.command());
             return Err(step.name.to_owned());
@@ -85,7 +91,7 @@ pub fn run_all() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{INSTALL, Program, STEPS, needs_install};
+    use super::{INSTALL, OFFLINE, Program, STEPS, needs_install};
     use std::time::{Duration, SystemTime};
 
     fn at(name: &str) -> usize {
@@ -99,7 +105,19 @@ mod tests {
             assert!(order.is_sorted(), "{language}: {order:?}");
         }
         assert!(at("lints (TypeScript)") < at("types (TypeScript)") && at("types") < at("tests (TypeScript)"));
+        assert!(at("tests (TypeScript)") < at("build (Workers)"));
         assert_eq!(STEPS.last().map(|step| step.name), Some("build (client)"));
+    }
+
+    #[test]
+    fn the_workers_are_bundled_offline() {
+        let manifest = std::fs::read_to_string(crate::files::repo_root().join("package.json")).expect("package.json");
+        let bundle = manifest.lines().find(|line| line.contains("\"bundle\":")).expect("a bundle script");
+        for worker in ["accounts", "rooms"] {
+            let deploy = format!("deploy --dry-run --outdir ../../target/workers/{worker}");
+            assert!(bundle.contains(&format!("{worker} && wrangler {deploy}")), "{worker}: {bundle}");
+        }
+        assert_eq!(OFFLINE, [("CLOUDFLARE_CF_FETCH_ENABLED", "false"), ("WRANGLER_SEND_METRICS", "false")]);
     }
 
     #[test]
