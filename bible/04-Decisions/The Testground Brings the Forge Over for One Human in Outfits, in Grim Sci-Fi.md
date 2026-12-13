@@ -70,6 +70,17 @@ Shown the sword, built the same way:
 
 > "Sorry I meant no shores"
 
+Told that third person's holds were being refitted to pass the hand check:
+
+> "Dude"
+>
+> "3rd.person had 0 issues"
+
+Asked whether to leave third person as it was, have the hand check cover first person only, and start again the work
+on the figure's contrast and on drawing again only what changed:
+
+> "Yes"
+
 ## What it settles
 
 - Stargrim's testground comes next.
@@ -90,7 +101,8 @@ Shown the sword, built the same way:
 - All of No Shores' weapon sway and feel comes over with the weapons, done fully from the start.
 - Everything is placed exactly: every hand sits on what it holds, nothing passes into a weapon, and the hand on
   a grip has its finger on the trigger.
-- The forge draws a weapon only once its hands pass the hand check.
+- In first person, the forge draws a weapon only once its hands pass the hand check.
+- Third person's holds stand as they are: the hand check does not stop them.
 - The sword's element is to come in different colours.
 - Stargrim's guns are built with at least the fidelity of No Shores' guns.
 - The sword gets the same detail pass.
@@ -116,3 +128,4 @@ Each is the owner's to change.
 | Crouched, a body is 1 m tall and moves at half a walk, the pace a placeholder | [[The Walker]] |
 | Third person aims over the shoulder, as No Shores does | [[Weapon Feel]] |
 | The forge marks the sword's element so the page can recolour it without drawing it again | [[Sprite Forge]] |
+| The figure's contrast comes back with a brightness curve set by hand to No Shores' look, since the curves No Shores fitted to another game's pictures stay behind | [[Sprite Forge]] |
