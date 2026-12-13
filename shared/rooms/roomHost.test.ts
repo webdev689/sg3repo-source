@@ -4,7 +4,7 @@ import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES } from './closes.ts';
 import { hosted, joined } from './hostForTests.ts';
 import { type PageInput, PageSocket, inputsBytes } from './pageForTests.ts';
-import type { RoomHost } from './roomHost.ts';
+import { PLACEHOLDER_AWAY_MS, type RoomHost } from './roomHost.ts';
 import { openRoomDoor } from './roomDoor.ts';
 import { ROOM_WASM } from './roomWasmForTests.ts';
 
@@ -15,9 +15,7 @@ const TICK_MS = 1000 / 60;
 test('a room welcomes a player, takes the inputs a browser writes in order, and its snapshots read back', async () => {
   const { host, clock } = hosted();
   const page = await joined(host);
-  assert.deepEqual(page.read(), [
-    { welcome: { protocol: PROTOCOL, player: 1, tickHz: 60, snapshotEvery: 2 } },
-  ]);
+  assert.deepEqual(page.read(), [{ welcome: { protocol: PROTOCOL, player: 1, tickHz: 60, snapshotEvery: 2 } }]);
   const sent: PageInput[] = [];
   for (let sequence = 1; sequence <= 30; sequence++) {
     // Pushed right, the newest eight sent each time, as a page on a lossy link sends them.
@@ -131,4 +129,21 @@ test('a trap in the room closes every socket with 1011 and asks to start over', 
   assert.equal(clock.waiting, 0, 'no timer left');
   const late = await joined(host);
   assert.deepEqual(late.closed, CLOSES.failed, 'a failed room takes no one');
+});
+
+test('a player whose game sends nothing for a while is let go as away, and one that plays on is kept', async () => {
+  const { host, clock } = hosted();
+  const [away, playing] = [await joined(host), await joined(host)];
+  const inputs = pushing(host, playing);
+  const play = (millis: number) => {
+    for (let fire = 0; fire < millis / STEP_MS; fire++) {
+      inputs.send();
+      clock.advance(STEP_MS);
+    }
+  };
+  play(PLACEHOLDER_AWAY_MS - 100);
+  assert.equal(away.closed, null, 'not before the time');
+  play(200);
+  assert.deepEqual(away.closed, CLOSES.away);
+  assert.equal(playing.closed, null);
 });

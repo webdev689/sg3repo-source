@@ -33,4 +33,6 @@ export const CLOSES = {
   /** No hello in time, or a ticket the accounts did not take. */
   notSignedIn: { code: 4003, reason: 'The room could not check your sign-in: join again.' },
   unknownRoom: { code: 4004, reason: 'There is no such room: reload the page.' },
+  /** A playing socket that sent nothing for a while: the page joins again once its player plays. */
+  away: { code: 4005, reason: 'You were away too long: play to join again.' },
 } as const satisfies Record<string, Close>;

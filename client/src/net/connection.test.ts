@@ -143,6 +143,21 @@ test('a room that says nothing for five seconds is let go and joined again', asy
   assert.equal(channels.length, 2);
 });
 
+test('a room that let the player go as away is joined again once they play, and not before', async () => {
+  const { clock, channels, connection, said, last } = connected();
+  await settled();
+  last().heard.message(welcomeBytes());
+  last().heard.closed(CLOSES.away.code, CLOSES.away.reason);
+  await wait(clock, 120);
+  assert.equal(channels.length, 1, 'no join, and no ticket spent, while the game plays nothing');
+  assert.deepEqual(said, [null, 'away']);
+  connection.played();
+  connection.played();
+  await settled();
+  assert.equal(channels.length, 2, 'joined again once');
+  assert.deepEqual(said, [null, 'away', 'rejoining']);
+});
+
 test('a join whose dial has not answered in five seconds is let go and tried again', async () => {
   const { clock, channels, said } = connected((dial) => dial === 0);
   await settled();

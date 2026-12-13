@@ -22,7 +22,7 @@ export interface Drawn {
 
 export interface RoomLink {
   /** Plays one room tick with `controls` held: an input numbered, predicted and sent. Nothing is played while the
-   *  room is not joined, or has gone unheard too long. */
+   *  room is not joined, or has gone unheard too long; a room that let the player go as away is joined again. */
   tick(controls: Controls): void;
   /** What to draw `seconds` after the last frame, `share` of a tick past the last tick played. */
   drawn(seconds: number, share: number): Drawn;
@@ -80,6 +80,7 @@ class Link implements RoomLink {
   }
 
   tick(controls: Controls): void {
+    this.connection.played();
     const joined = this.joined;
     if (!joined) return;
     const inputs = this.connection.canSend && joined.prediction.next(controls, joined.keeper.newest?.tick ?? 0);

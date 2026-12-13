@@ -53,8 +53,11 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 | No such room | Stops | The room's own words |
 | The game broke the messages' rules | Stops | The room's own words, which say to reload |
 | The game was updated | Reloads the page, once for each new build | The game was updated: reload the page. |
+| The player was away too long | Joins again once the player plays | You were away too long: play to join again. |
 
 - A close is read by its code and words, else by its code alone; one the table does not name is a dropped network.
+- **Away.** A hidden tab plays no ticks, so it sends nothing and the room lets it go. The game joins again at the next
+  tick it plays, when the tab is shown again, not after a wait: a hidden tab would spend a ticket and a join each time.
 - **Joining again** waits 1, 2, 4 and 8 seconds, then 15 between tries; the waits start over once a join has held a
   minute. The line goes once the room welcomes the player again.
 - **A quiet room.** A room that says nothing for 5 seconds, when it sends snapshots thirty times a second, is let go

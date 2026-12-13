@@ -131,3 +131,19 @@ test('what a network held back for seconds while the room was still heard goes t
   assert.deepEqual(said, [null], 'none turned away as a flood');
   assert.ok(caughtUp && after && after.x > caughtUp.x, 'and play goes on');
 });
+
+test('a game hidden past the time away is let go, and joins again when it plays again', async () => {
+  const { host, clock } = hosted();
+  const mover = player(host, clock, 'mover');
+  await play(clock, 30, [[mover.link, RIGHT]]);
+  // Hidden: no frames, so no ticks played, while the room's clock runs on.
+  for (let second = 0; second < 90; second++) {
+    clock.advance(1000);
+    await settled();
+  }
+  assert.equal(mover.channels.length, 1, 'not joined again while hidden');
+  assert.deepEqual(mover.said, [null, 'away']);
+  await play(clock, 30, [[mover.link, RIGHT]]);
+  assert.equal(mover.channels.length, 2);
+  assert.deepEqual(mover.said, [null, 'away', 'rejoining', null]);
+});

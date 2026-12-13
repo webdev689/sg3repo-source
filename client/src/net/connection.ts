@@ -1,7 +1,8 @@
 // The game's hold on its room, online or alone: it joins, checks the room's welcome, hands on its snapshots, and sends
 // the player's inputs once welcomed. When the room closes the channel it reads why, from the rooms' own table of
-// closes, and tells the player in a line: it joins again by itself after a wait that grows with each try, unless
-// joining again would only be turned away again, or the page must reload to take a new build.
+// closes, and tells the player in a line: it joins again by itself after a wait that grows with each try, or once the
+// player plays again after being let go as away, unless joining again would only be turned away again, or the page
+// must reload to take a new build.
 
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
@@ -26,9 +27,10 @@ export const UNHEARD_MOST = 60;
 /** Seconds before the next try to join, after `tries` tries since a join last held: 1, 2, 4, 8, then 15 at most. */
 export const rejoinWait = (tries: number): number => Math.min(15, 2 ** tries);
 
-/** What follows a close: joining again after a wait, the page reloading for a new build, or nothing more. */
+/** What follows a close: joining again after a wait, or once the player plays again, the page reloading for a new
+ *  build, or nothing more. */
 export interface Outcome {
-  readonly next: 'rejoin' | 'reload' | 'stop';
+  readonly next: 'rejoin' | 'rejoinOnPlay' | 'reload' | 'stop';
   readonly line: Line;
 }
 
@@ -50,6 +52,8 @@ const OUTCOMES: Record<Closed, Outcome> = {
   updated: { next: 'reload', line: 'updated' },
   notSignedIn: { next: 'rejoin', line: 'rejoining' },
   unknownRoom: { next: 'stop', line: 'unknownRoom' },
+  // Not before: a hidden tab plays nothing, and would spend a ticket and a join each time it is let go again.
+  away: { next: 'rejoinOnPlay', line: 'away' },
 };
 
 /** What follows a close with `code` and `reason`: by the close the table names with both, else by its code alone (the
@@ -81,6 +85,8 @@ export class Connection {
   private channel: Channel | null = null;
   private welcomed = false;
   private stopped = false;
+  /** Let go as away: joined again once the player plays. */
+  private away = false;
   private tries = 0;
   private welcomedAt: number | null = null;
   private unheard = 0;
@@ -103,6 +109,14 @@ export class Connection {
     if (!this.canSend || !this.channel) return;
     this.channel.send(bytes);
     this.unheard += 1;
+  }
+
+  /** The player plays a tick: a room that let them go as away is joined again. */
+  played(): void {
+    if (!this.away || this.stopped) return;
+    this.away = false;
+    this.told.said('rejoining');
+    this.join();
   }
 
   /** Leaves the room for good. */
@@ -154,8 +168,11 @@ export class Connection {
 
   private closed(code: number, reason: string): void {
     const outcome = outcomeOf(code, reason);
-    if (outcome.next === 'rejoin') this.lost(outcome.line);
-    else this.end(outcome);
+    if (outcome.next === 'rejoin') return this.lost(outcome.line);
+    if (outcome.next !== 'rejoinOnPlay') return this.end(outcome);
+    this.letGo();
+    this.away = true;
+    this.told.said(outcome.line);
   }
 
   /** The channel is lost: the player is told, and the room joined again after a wait. */
