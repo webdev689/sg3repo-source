@@ -18,7 +18,8 @@ The weapons the [[Sprite Forge]] draws: the folding blade and the photon rifle, 
 as item pictures, in third person and first; the rifle's integrated rail and the three sights that fit it; and
 aiming down the sights in first person
 ([[First Person Aims Down the Sights, as Starfield Does, With Optics on an Integrated Rail]]). Each is built in code
-in Blender from shapes made of real parts (`weaponkit.py`), to its own design, and lit and graded as the figure is.
+in Blender from shapes made of real parts (`weaponkit.py`), to its own design, lit as the figure is and graded on a
+gun's curve (`palette.py` `CURVES`).
 
 ## How it works
 

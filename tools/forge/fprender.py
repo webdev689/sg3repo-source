@@ -169,7 +169,7 @@ class Eye:
         ids = np.where(hit, np.array([self.ids[g[4]] for g in got])[mesh], 0)
         part = np.where(hit, np.array([g[1] for g in got])[mesh], 0)
         ids, depth, part = drawing.fill(on, ids, depth, part, f'fp {layer} {move} frame {frame}')
-        work = palette.grade(work, ids, self.table, self.light[self.hold])
+        work = palette.grade(work, ids, self.table, self.light[self.hold], fpheld.holds()[self.hold]['figure'])
         ys, xs = np.nonzero(on)
         cut = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
         return (work[cut], np.where(on, depth, np.inf)[cut], int(xs.min()), int(ys.min()),

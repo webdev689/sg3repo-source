@@ -12,8 +12,8 @@ from collections import namedtuple
 import palette
 from strips import TONES
 
-Look = namedtuple('Look', 'ramp step rough metal spec tone glow hole finish',
-                  defaults=(0.5, 0.0, 0.5, None, False, False, None))
+Look = namedtuple('Look', 'ramp step rough metal spec tone glow hole finish curve',
+                  defaults=(0.5, 0.0, 0.5, None, False, False, None, 'cloth'))
 # a gun's finishes: (metallic, roughness, specular, sky tint, sky strength, edge radius in metres, how dark a crevice
 # goes). Its metal and its stock are dressed for the eye (`dress`); a bore is dark and plain. A mirror of a dark room
 # is black, so the metal reflects a sky over the eye: a top reads bright, a flank mid, a belly dark. The stock is
@@ -23,8 +23,8 @@ FINISH = {'steel': (0.55, 0.28, 0.5, (0.46, 0.58, 0.92), 0.36, 0.0010, 0.40),
           'bore': (0.0, 0.9, 0.1, None, 0.0, 0.0, 1.0)}
 PLACEHOLDER_HAIR_RAMP = 'umber'   # the hair's colour until the owner names one; the page may recolour it
 LOOKS = {
-    'skin': Look('skin_mid', 9, rough=0.9, spec=0.08, tone='skin'),
-    'hair': Look(PLACEHOLDER_HAIR_RAMP, 6, rough=0.55, spec=0.35, tone='hair'),
+    'skin': Look('skin_mid', 9, rough=0.9, spec=0.08, tone='skin', curve='skin'),
+    'hair': Look(PLACEHOLDER_HAIR_RAMP, 6, rough=0.55, spec=0.35, tone='hair', curve='hair'),
 }
 
 
@@ -40,8 +40,10 @@ def ids():
 
 
 def table():
-    """Each material id's (ramp, base step), as the grade reads them."""
-    return {ids()[name]: (look.ramp, look.step) for name, look in LOOKS.items()}
+    """Each material id's (ramp, base step, class), as the grade reads them (palette.py `grade`): its `curve`, the
+    skin's, the hair's, what the figure wears ('cloth', unless a look says otherwise) or a gun's; a light of its own
+    has none and is graded as rendered."""
+    return {ids()[name]: (look.ramp, look.step, None if look.glow else look.curve) for name, look in LOOKS.items()}
 
 
 def tone_of():

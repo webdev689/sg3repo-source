@@ -15,6 +15,7 @@
         "world": 0.15,
         "exposure": -0.414
       },
+      "figure": 1.6,
       "contacts": {
         "held": {"R": {"palm": "hilt", "index": "hilt", "middle": "hilt", "ring": "hilt", "little": "hilt",
                        "thumb": "fingers"}}
@@ -320,6 +321,7 @@
         "world": 0.45,
         "exposure": -0.15
       },
+      "figure": 1.7,
       "contacts": {
         "held": {"R": {"palm": "grip", "index": "trigger", "middle": "grip", "ring": "grip", "little": "grip",
                        "thumb": "grip"},

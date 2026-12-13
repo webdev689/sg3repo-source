@@ -49,26 +49,40 @@ class Palette(unittest.TestCase):
         for ramp, step in (('skin_mid', 9), ('umber', 6), ('gunmetal', 8)):
             lit = np.array(palette.base_colour(ramp, step)) * light
             rgb8 = np.round(255 * np.where(lit <= 0.0031308, lit * 12.92, 1.055 * lit ** (1 / 2.4) - 0.055))
-            self.assertEqual(int(palette.steps(rgb8[None], ramp, step, light)[0]), step, ramp)
+            y = palette.luminance(palette.to_linear(rgb8[None]))
+            self.assertEqual(int(palette.steps(y, ramp, step, light)[0]), step, ramp)
 
     def test_more_light_climbs_the_ramp(self):
         grey = np.array([[40, 40, 40], [90, 90, 90], [160, 160, 160], [230, 230, 230]])
-        s = palette.steps(grey, 'skin_mid', 9, 1.6)
-        self.assertTrue(np.all(np.diff(s) >= 0))
+        y = palette.luminance(palette.to_linear(grey))
+        for curve in (None, *palette.CURVES.values()):
+            self.assertTrue(np.all(np.diff(palette.steps(y, 'skin_mid', 9, 1.6, curve)) >= 0))
+
+    def test_each_class_runs_darker_in_the_middle_and_brighter_at_the_top_than_a_matte_light(self):
+        for name, curve in palette.CURVES.items():
+            self.assertLess(np.interp(0.5, *curve), 0.5, name)
+            self.assertGreater(np.interp(1.25, *curve), 1.25, name)
+            self.assertTrue(np.all(np.diff(curve[1]) > 0), name)
+        base = palette.luminance(palette.to_linear(palette.ramps()['skin_mid'][9])) * 1.6
+        lit = np.array([0.5, 1.0, 1.25]) * base
+        matte, skin = (palette.steps(lit, 'skin_mid', 9, 1.6, c) for c in (None, palette.CURVES['skin']))
+        self.assertEqual(matte[1], 9)
+        self.assertLess(skin[0], matte[0])
+        self.assertGreaterEqual(skin[2] - matte[2], 3)
 
     def test_grade_lays_every_drawn_pixel_on_the_palette(self):
         rng = np.random.default_rng(3)
         work = rng.integers(0, 256, (12, 10, 4)).astype(np.uint8)
         work[..., 3] = np.where(rng.random((12, 10)) > 0.3, 255, 0)
         ids = np.where(np.arange(10)[None, :] < 5, 1, 2).repeat(12, 0).astype(np.int16)
-        out = palette.grade(work, ids, {1: ('skin_mid', 9), 2: ('umber', 6)}, 1.6)
+        out = palette.grade(work, ids, {1: ('skin_mid', 9, 'skin'), 2: ('umber', 6, 'gun')}, 1.6)
         self.assertEqual(palette.off_palette(out), 0)
         self.assertGreater(palette.off_palette(work), 0)
 
     def test_a_drawn_material_with_no_ramp_is_refused(self):
         work = np.full((2, 2, 4), 255, np.uint8)
         with self.assertRaises(ValueError):
-            palette.grade(work, np.full((2, 2), 7, np.int16), {1: ('skin_mid', 9)}, 1.6)
+            palette.grade(work, np.full((2, 2), 7, np.int16), {1: ('skin_mid', 9, None)}, 1.6)
 
 
 class Raster(unittest.TestCase):

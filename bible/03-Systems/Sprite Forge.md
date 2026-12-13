@@ -78,8 +78,9 @@ run it.
   back, the body turned 45 degrees a view. The lights ride the camera, so every view is lit alike (`stage.py`).
 - **A frame.** For each layer in each frame (`drawing.py`): the figure is posed, the layer's objects alone rendered
   with Cycles, and the same meshes rastered without Blender for each pixel's depth, material and part (`raster.py`).
-  The grade lays each pixel on its material's palette ramp: a surface facing the camera keeps the material's base
-  step, one turned to the light rises along the ramp, one turned away falls (`palette.py`). Pixels are opaque or empty.
+  The grade lays each pixel on its material's palette ramp by its light (`palette.py`), through its class's curve set
+  by hand, darker in the middle and brighter at the top than a matte light gives (`CURVES`: the skin, the hair, what
+  the figure wears, a gun's finishes); a glow or a glass keeps its light as rendered. Pixels are opaque or empty.
 - **First person.** A perspective eye on a 320x200 screen, with room past its left, top and right where a raised hand
   goes off it, and below where the page's kick lifts the picture (`fpstage.py`); a mesh nearer the eye than 3 cm is cut
   there before it is drawn, so the render and the raster agree on what is left. The hand is a distance field of a palm,
@@ -240,7 +241,9 @@ Universal Animation Library and Universal Animation Library 2, each clip naming 
   threads.
 - First person has one arm shape for each hold, the same for both bodies.
 - An item picture is the weapon as the man's hand holds it: one picture a weapon, for both bodies.
-- The grade keeps a surface's light, not its fitted contrast: the figure reads softer than a hand-graded sprite.
+- The contrast is a curve a class set by hand to the owner's chosen shading, the skin's tuned by eye to the bare
+  man's spread, not fitted to any picture. First person's arms take it over their hold's `figure`
+  (`specs/fp-holds.json`): its light falls on them harder than on the square it is measured on.
 - The bare skin, the short hair, the brows and the USC patrol attire are drawn here; the weapons are
   their own layers, [[Forge Weapons and Sights]].
 - A shaped layer's pieces are fitted to each body's own outline, so the attire fits the man and the woman alike, but

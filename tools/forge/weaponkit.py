@@ -18,9 +18,10 @@ BEVEL = 30.0   # degrees: a `bevel` rounds the edges whose faces meet more sharp
 
 def look(name, ramp, step, rough=0.55, metal=0.0, glow=False, hole=False, tone=None, finish=None):
     """Register material `name` on `ramp` at base `step` (a glow is light of its own; a hole is see-through; `tone`
-    what the page may recolour it as, strips.py `TONES`; `finish` a gun's, which sets how it takes the light)."""
+    what the page may recolour it as, strips.py `TONES`; `finish` a gun's, which sets how it takes the light and
+    grades it on a gun's curve; a part with none, a glass, is graded as rendered)."""
     materials.add(name, materials.Look(ramp, step, rough=rough, metal=metal, spec=0.5, tone=tone, glow=glow,
-                                       hole=hole, finish=finish))
+                                       hole=hole, finish=finish, curve='gun' if finish else None))
 
 
 def finish_of(metal, glow=False):
