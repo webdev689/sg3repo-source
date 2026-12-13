@@ -20,3 +20,20 @@ export function reloadAllowed(session: () => SessionKept, now: number): boolean 
     return false;
   }
 }
+
+/** Where the page's session keeps the build it last reloaded for, told the room speaks another protocol. */
+const RELOADED_FOR = 'stargrim.reloadedFor';
+
+/** Whether the page may reload to take a new build, told that its own, built on `protocol`, is not the room's: once
+ *  for each build, so a page a cache hands back unchanged does not reload for good. A page that keeps nothing never
+ *  reloads itself. Kept as it is allowed. */
+export function reloadAllowedFor(session: () => SessionKept, protocol: number): boolean {
+  try {
+    const kept = session();
+    if (kept.getItem(RELOADED_FOR) === String(protocol)) return false;
+    kept.setItem(RELOADED_FOR, String(protocol));
+    return true;
+  } catch {
+    return false;
+  }
+}

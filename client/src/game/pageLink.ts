@@ -1,9 +1,11 @@
 // The game's side of the page: what the page last said (the canvas's size, whether it is hidden, the input since the
 // last frame, the pad) kept as it arrives, and every ask of the page sent to it. It is the Platform the game is
 // handed, made as the thread starts, so nothing the page says before the game's code has loaded is lost.
+import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import { type PerfSaid, type Start, type ToGame, type ToPage, unhandled, type View } from '../platform/messages.ts';
 import type { Platform, Store } from '../platform/platform.ts';
+import type { Line } from '../platform/words.ts';
 import { openStore } from './store.ts';
 import { SoundOut } from './soundOut.ts';
 
@@ -24,6 +26,7 @@ export class PageLink implements Platform {
   hidden = false;
   pad: Pad | null = null;
   perfShown = false;
+  search = '';
   readonly sound: SoundOut;
   readonly store: Store;
   private input: InputEvent[] = [];
@@ -37,7 +40,7 @@ export class PageLink implements Platform {
 
   /** The page as it stood when it started the game. */
   begin(start: Start): void {
-    [this.view, this.hidden, this.perfShown] = [start.view, start.hidden, start.perf];
+    [this.view, this.hidden, this.perfShown, this.search] = [start.view, start.hidden, start.perf, start.search];
   }
 
   heard(message: PageSaid): void {
@@ -81,5 +84,13 @@ export class PageLink implements Platform {
 
   deviceLost(why: string): void {
     this.send({ kind: 'lost', why });
+  }
+
+  say(line: Line | null): void {
+    this.send({ kind: 'say', line });
+  }
+
+  outdated(): void {
+    this.send({ kind: 'outdated', protocol: PROTOCOL });
   }
 }

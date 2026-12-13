@@ -16,6 +16,8 @@ export interface Start {
   readonly hidden: boolean;
   /** Whether the page's address asks for the performance readout (`?perf`). */
   readonly perf: boolean;
+  /** The page's address's query, which says where the game plays. */
+  readonly search: string;
 }
 
 /** How the start went: the game runs, or it was refused with the line that says why. */
@@ -37,13 +39,23 @@ export interface ClockSaid {
 /** What the game asks of the page's sound: play the sound named `sound` at `at` on the page's audio clock. */
 export type SoundCommand = { readonly kind: 'play'; readonly sound: string; readonly at: number };
 
+/** The link to the room as the game measures it: its smoothed lag and how much that strays, milliseconds, and the
+ *  share of snapshots lost, from 0 to 1. */
+export interface LinkSaid {
+  readonly lagMs: number;
+  readonly strayMs: number;
+  readonly lost: number;
+}
+
 /** What the game's frames cost, averaged over the readout's last frames: the time between frames and its worst, the
- *  game's own work in each, and the GPU's, or null where the device has no clock to time it. Milliseconds. */
+ *  game's own work in each, and the GPU's, or null where the device has no clock to time it. Milliseconds. With them,
+ *  the link to the room. */
 export interface PerfSaid {
   readonly frameMs: number;
   readonly worstMs: number;
   readonly cpuMs: number;
   readonly gpuMs: number | null;
+  readonly link?: LinkSaid;
 }
 
 /** Every message the page sends the game's thread. */
@@ -64,6 +76,10 @@ export type ToPage =
   | { readonly kind: 'perf'; readonly perf: PerfSaid }
   /** The graphics device was lost after the game started: nothing is left to draw with. */
   | { readonly kind: 'lost'; readonly why: string }
+  /** The line the player reads about the room now, or null once there is nothing to say. */
+  | { readonly kind: 'say'; readonly line: Line | null }
+  /** The room speaks a protocol this build does not: the page reloads, once for this build's `protocol`. */
+  | { readonly kind: 'outdated'; readonly protocol: number }
   /** Something failed on the game's thread that nothing caught: what it was, for the console. */
   | { readonly kind: 'fault'; readonly what: string };
 

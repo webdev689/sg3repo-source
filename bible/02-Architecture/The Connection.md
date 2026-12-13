@@ -1,0 +1,70 @@
+---
+type: system
+status: live
+code:
+  - client/src/net/address.ts#placeOf
+  - client/src/net/address.ts#DEPLOYED
+  - client/src/net/accounts.ts#AccountLink
+  - client/src/net/channels.ts#dialOnline
+  - client/src/net/channels.ts#dialAlone
+  - client/src/net/connection.ts#Connection
+  - client/src/net/connection.ts#outcomeOf
+  - client/src/net/wire.ts
+  - client/src/game/game.ts#dialFor
+  - client/src/game/gameWorker.ts
+  - client/src/page/reload.ts#reloadAllowedFor
+---
+# The Connection
+
+How the game reaches its room and holds on to it, online or alone alike: one way in, the same bytes, and a line for
+the player whenever the room is lost. [[Prediction]] says what the game does with the room once it is in.
+
+## How it works
+
+- **Where the game plays** is chosen by the page's address, read once in the game thread (`net/address.ts`):
+
+| The address | Where the game plays |
+|---|---|
+| `?rooms=<ws origin>&accounts=<http origin>`, both on the loopback address | Online, on this machine (`npm run rooms`, `npm run accounts`) |
+| Neither named | Online in the deployed rooms, named in `DEPLOYED`; alone while that is empty, as it is now |
+| Anything else | Alone, and the console says why |
+
+- So a crafted link cannot send the player's session to anyone else's accounts or rooms.
+- **Signing in** (`net/accounts.ts`). The player is made a guest the first time a join needs it. The session's token
+  is kept in the game thread's own store, under the accounts' origin, and sent only there, as a bearer token: never to
+  the rooms, never in an address. Before each join the game asks the accounts for a one-time ticket to that room
+  ([[Accounts]]). Two asks at once make one guest. A token the accounts no longer know is let go and a new guest made,
+  once. An ask unanswered after 10 seconds is given up.
+- **The two channels** (`net/channels.ts`) carry the same bytes ([[Messages]]):
+  - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, which says hello with the ticket once open.
+  - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts`) and hands
+    it one end of a `MessageChannel`, which says hello with no ticket. Leaving ends the worker; a worker that fails to
+    load is a room that failed ([[The Server]]).
+- **Holding on** (`net/connection.ts`). No input goes before the room's welcome, and a welcome in another protocol
+  sends the page to reload. Each of the rooms' closes ([[The Server]]) has what follows it, in one table:
+
+| The room closed because | The game | The player reads |
+|---|---|---|
+| The network dropped, the room failed, the sign-in was not checked | Joins again | Lost the room: joining again. |
+| The room is full | Joins again | The room is full: joining again soon. |
+| Too many joins wait from the player's network | Joins again | Too many joins from your network: joining again soon. |
+| The accounts did not answer, or gave no ticket | Joins again | Sign-in is not answering: joining again soon. |
+| The player is in the room in another tab | Stops | The room's own words |
+| No such room | Stops | The room's own words |
+| The game broke the messages' rules | Stops | The room's own words, which say to reload |
+| The game was updated | Reloads the page, once for each new build | The game was updated: reload the page. |
+
+- A close is read by its code and words, else by its code alone; one the table does not name is a dropped network.
+- **Joining again** waits 1, 2, 4 and 8 seconds, then 15 between tries; the waits start over once a join has held a
+  minute. The line goes once the room welcomes the player again.
+- **A quiet room.** A room that says nothing for 5 seconds, when it sends snapshots thirty times a second, is let go
+  and joined again, as a network gone silent can leave a socket open long after.
+- **Sending.** Past 60 inputs sent with no word from the room, a second's worth, the game sends nothing more until it
+  hears from the room, as the room closes a socket that sends more than 120 at once.
+- **Reloading** for a new build happens once for each build, kept in the tab's session storage, so two builds that
+  disagree never reload the page round and round; past that the player reads the line.
+
+## Limits
+
+- Nothing is deployed yet, so the game plays alone unless its address names rooms on this machine.
+- One room: every join goes to the first of `ROOM_NAMES` ([[Which Rooms a Player Can Join]]).

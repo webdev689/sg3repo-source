@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { reloadAllowed, type SessionKept } from './reload.ts';
+import { reloadAllowed, reloadAllowedFor, type SessionKept } from './reload.ts';
 
 /** A session store kept in a map. */
 function sessionOf(): SessionKept {
@@ -37,4 +37,26 @@ test('a page that keeps nothing never reloads itself', () => {
     false,
     'nor one that cannot keep when it last did',
   );
+});
+
+test('the page reloads for a new build once for each of its own, so a page the cache hands back never loops', () => {
+  const session = sessionOf();
+  assert.equal(
+    reloadAllowedFor(() => session, 7),
+    true,
+  );
+  assert.equal(
+    reloadAllowedFor(() => session, 7),
+    false,
+    'the same build, again: no',
+  );
+  assert.equal(
+    reloadAllowedFor(() => session, 8),
+    true,
+    'the next build may, once',
+  );
+  const refused = () => {
+    throw new DOMException('access is denied for this document', 'SecurityError');
+  };
+  assert.equal(reloadAllowedFor(refused, 9), false, 'a page that keeps nothing never reloads itself');
 });

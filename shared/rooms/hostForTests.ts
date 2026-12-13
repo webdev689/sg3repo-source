@@ -37,3 +37,18 @@ export async function joined(host: RoomHost, address = '203.0.113.9', ticket = `
   while (page.received.length === 0 && page.closed === null && performance.now() < until) await settled();
   return page;
 }
+
+/** What a page's channel hears from the room, as the game's channels hand it on. */
+export interface Hearing {
+  message(bytes: Uint8Array): void;
+  closed(code: number, reason: string): void;
+}
+
+/** A page's channel into `host`, as the game opens one: it says `hello` at once, and hears what the room sends and how
+ *  it closes the socket. Closing it is the page leaving. */
+export function channelInto(host: RoomHost, heard: Hearing, hello: Uint8Array, address = '203.0.113.9') {
+  const socket = { send: (bytes: Uint8Array) => heard.message(bytes.slice()), close: heard.closed.bind(heard) };
+  host.open(socket, address);
+  host.message(socket, hello);
+  return { send: (bytes: Uint8Array) => host.message(socket, bytes.slice()), close: () => host.closed(socket) };
+}

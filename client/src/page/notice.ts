@@ -5,6 +5,7 @@ import { type Line, WORDS } from '../platform/words.ts';
 
 export class Notice {
   private readonly line: HTMLParagraphElement;
+  private shown: Line | null = null;
 
   constructor(page: Document) {
     const line = page.createElement('p');
@@ -27,7 +28,16 @@ export class Notice {
 
   /** Shows and announces `line`, in place of any before it. */
   show(line: Line): void {
+    this.shown = line;
     this.line.textContent = WORDS[line];
     Object.assign(this.line.style, { padding: '12px', background: '#000' });
+  }
+
+  /** Takes `line` away, if it is the one shown: a line shown after it stays. */
+  clear(line: Line): void {
+    if (this.shown !== line) return;
+    this.shown = null;
+    this.line.textContent = '';
+    Object.assign(this.line.style, { padding: '0', background: 'none' });
   }
 }

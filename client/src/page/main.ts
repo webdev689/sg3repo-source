@@ -7,7 +7,7 @@ import { hearInput, PadReader, padsNow } from './input.ts';
 import { Notice } from './notice.ts';
 import { perfAsked, PerfReadout } from './perfReadout.ts';
 import { PointerLock } from './pointerLock.ts';
-import { reloadAllowed } from './reload.ts';
+import { reloadAllowed, reloadAllowedFor } from './reload.ts';
 import { SoundHost } from './sound.ts';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
@@ -33,6 +33,8 @@ function play(canvas: HTMLCanvasElement): void {
     pad: () => pads.read(padsNow()),
     reload: () => location.reload(),
     reloadAllowed: () => reloadAllowed(() => sessionStorage, Date.now()),
+    reloadAllowedFor: (protocol) => reloadAllowedFor(() => sessionStorage, protocol),
+    search: location.search,
   });
   game.addEventListener('message', (event: MessageEvent<ToPage>) => host.heard(event.data));
   // An error that reaches the page is one the game's thread could not catch: its script did not load or run.

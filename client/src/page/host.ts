@@ -25,7 +25,7 @@ export interface HostParts {
   readonly game: GameThread;
   /** The canvas, handed to the game as it starts. */
   readonly canvas: OffscreenCanvas;
-  readonly notice: { show(line: Line): void };
+  readonly notice: { show(line: Line): void; clear(line: Line): void };
   readonly sound: { run(commands: readonly SoundCommand[]): void; frame(): void; close(): void };
   readonly lock: { want(want: boolean): void };
   /** The performance readout, where the address asks for one. */
@@ -35,6 +35,11 @@ export interface HostParts {
   readonly reload: () => void;
   /** Whether the page may reload itself now, so a device lost at every start does not reload it for good. */
   readonly reloadAllowed: () => boolean;
+  /** Whether the page may reload to take a new build, told its own, built on `protocol`, is not the room's: once a
+   *  build, so a page a cache hands back unchanged does not reload for good. */
+  readonly reloadAllowedFor: (protocol: number) => boolean;
+  /** The page's address's query, which says where the game plays. */
+  readonly search: string;
 }
 
 export class PageHost {
@@ -47,6 +52,8 @@ export class PageHost {
   private toldFault = false;
   /** Whether the page reloads as it shows again: the device was lost while it was hidden. */
   private reloadOnShow = false;
+  /** The line the room last had the player read, while it may still be shown. */
+  private roomLine: Line | null = null;
 
   constructor(parts: HostParts) {
     this.parts = parts;
@@ -100,6 +107,13 @@ export class PageHost {
       case 'fault':
         this.faulted(message.what);
         return;
+      case 'say':
+        this.said(message.line);
+        return;
+      case 'outdated':
+        if (this.parts.reloadAllowedFor(message.protocol)) this.parts.reload();
+        else this.said('updated');
+        return;
       default:
         unhandled(message);
     }
@@ -117,10 +131,17 @@ export class PageHost {
     }
   }
 
+  /** The room's line for the player, in place of its last; none takes its last away. */
+  private said(line: Line | null): void {
+    if (this.roomLine) this.parts.notice.clear(this.roomLine);
+    this.roomLine = line;
+    if (line) this.parts.notice.show(line);
+  }
+
   private start(view: View): void {
     this.state = 'starting';
-    const { canvas, perf } = this.parts;
-    this.calls.call('start', { canvas, view, hidden: this.hidden, perf: perf !== null }, [canvas]).then(
+    const { canvas, perf, search } = this.parts;
+    this.calls.call('start', { canvas, view, hidden: this.hidden, perf: perf !== null, search }, [canvas]).then(
       (started) => {
         if (started.kind === 'refused') this.stop(started.why);
         else if (this.state === 'starting') this.state = 'playing';

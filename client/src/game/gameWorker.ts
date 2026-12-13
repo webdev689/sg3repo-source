@@ -1,6 +1,6 @@
 // The game's own thread, started by the page with the canvas to draw on. It asks for the graphics device at once and
 // loads the game's code meanwhile, so neither waits on the other. Whatever fails here that nothing catches reaches
-// the page as a fault, which the page shows.
+// the page as a fault, which the page shows. Alone, the game's room runs on a thread this one starts.
 import { GpuRefused, requestDevice } from '../gpu/start.ts';
 import { answer } from '../platform/call.ts';
 import type { Start, Started, ToGame, ToPage } from '../platform/messages.ts';
@@ -9,6 +9,9 @@ import { described, PageLink } from './pageLink.ts';
 
 const send = (message: ToPage): void => postMessage(message);
 const link = new PageLink(send, self.indexedDB);
+
+/** Starts the thread a room played alone runs on: named here, as only a thread's entry names another's. */
+const startRoom = () => new Worker(new URL('../room/roomWorker.ts', import.meta.url), { type: 'module' });
 
 const device = requestDevice(navigator);
 const code = import('./game.ts');
@@ -55,7 +58,7 @@ async function start(ask: Start): Promise<Started> {
     return refused('notLoaded', error);
   }
   try {
-    await game.runGame(gpu, ask.canvas, link);
+    await game.runGame(gpu, ask.canvas, link, startRoom);
   } catch (error) {
     return refused(lineOf(error), error);
   }

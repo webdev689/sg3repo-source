@@ -10,6 +10,8 @@ code:
   - client/src/gpu/canvasSize.ts#fitted
   - client/src/gpu/usage.ts
   - client/src/game/probe.ts#PLACEHOLDER_LOOK
+  - client/src/game/probe.ts#PLACEHOLDER_FRAMING
+  - client/src/game/camera.ts#Camera
 ---
 # GPU Drawing
 
@@ -26,9 +28,12 @@ work: the game thread hands it where the bodies are, and one draw.
   all in one draw of one pass over a plain ground. The bodies' places go in a vertex buffer that grows with them; the
   view's size and the look go in one small uniform buffer, written only when the view changes. Its pipeline is made
   without blocking, before the first frame.
-- **The probe.** The game holds one body, the probe, at the world's centre: a placeholder, so the drawing can be seen
-  end to end. Every colour and size the drawing uses is in `PLACEHOLDER_LOOK` (`game/probe.ts`), a placeholder look,
-  not art direction.
+- **The probe.** Each player is one body, a probe: a placeholder, so the drawing can be seen end to end. Every colour
+  and size the drawing uses is in `PLACEHOLDER_LOOK` (`game/probe.ts`), a placeholder look, not art direction: one
+  world unit is 32 CSS pixels.
+- **The view** (`game/camera.ts`) follows the player's own probe, falling behind it as it moves and catching it up, by
+  `PLACEHOLDER_FRAMING`, so a probe that moves is seen to move on a ground with nothing on it. Every body is drawn
+  where it stands from the view's centre ([[Prediction]]).
 - **One frame at a time.** A frame is drawn only once the GPU has done the frame before it ([[The Game Thread]]).
 - **Errors.** `FrameGuard` catches a frame's part that throws and reports each distinct error once. A WebGPU
   validation error no one caught is reported once for each message, up to 20.
@@ -39,5 +44,5 @@ work: the game thread hands it where the bodies are, and one draw.
 
 ## Limits
 
-- One kind of body and one marker, on a flat view with no camera.
+- One kind of body and one marker, on a flat view that only follows.
 - A browser that times nothing on the GPU shows the readout without the GPU's share.

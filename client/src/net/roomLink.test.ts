@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { HandClock } from '../../../shared/rooms/clockForTests.ts';
+import { channelInto, hosted, settled } from '../../../shared/rooms/hostForTests.ts';
+import type { RoomHost } from '../../../shared/rooms/roomHost.ts';
+import { RULES_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
+import type { Line } from '../platform/words.ts';
+import { type Controls, NO_CONTROLS, type Place, rulesFrom } from '../rules/rules.ts';
+import type { Dial, Heard } from './channels.ts';
+import { type RoomLink, openRoomLink } from './roomLink.ts';
+import { helloBytes } from './wire.ts';
+
+const RULES = rulesFrom(RULES_WASM);
+const TICK_SECONDS = 1 / 60;
+const RIGHT: Controls = { x: 1, y: 0 };
+
+/** A player's link into `host`, as `account`: what it was told, and the channels it heard on. */
+function player(host: RoomHost, clock: HandClock, account: string) {
+  const said: (Line | null)[] = [];
+  const heard: Heard[] = [];
+  const channels: { close(): void }[] = [];
+  const dial: Dial = (hearing) => {
+    heard.push(hearing);
+    channels.push(channelInto(host, hearing, helloBytes(account)));
+    return Promise.resolve(channels.at(-1) as ReturnType<typeof channelInto>);
+  };
+  const link = openRoomLink(dial, RULES, { line: (line) => said.push(line), outdated: () => undefined }, clock);
+  return { link, said, heard, channels };
+}
+
+/** Plays `ticks` room ticks, each player holding its controls, drawing a frame a tick. */
+async function play(clock: HandClock, ticks: number, held: [RoomLink, Controls][]): Promise<void> {
+  for (let tick = 0; tick < ticks; tick++) {
+    for (const [link, controls] of held) {
+      link.tick(controls);
+      link.drawn(TICK_SECONDS, 0);
+    }
+    clock.advance(TICK_SECONDS * 1000);
+    await settled();
+  }
+}
+
+const only = (places: readonly Place[]): Place => {
+  assert.equal(places.length, 1);
+  return places[0] ?? { x: 0, y: 0 };
+};
+
+test('two players in one room each see their own probe at once and the other move', async () => {
+  const { host, clock } = hosted();
+  const [mover, watcher] = [player(host, clock, 'mover'), player(host, clock, 'watcher')];
+  await play(clock, 10, []);
+  const held: [RoomLink, Controls][] = [
+    [mover.link, RIGHT],
+    [watcher.link, NO_CONTROLS],
+  ];
+  await play(clock, 10, held);
+  const [ownBefore, seenBefore] = [mover.link.drawn(0, 0).own, only(watcher.link.drawn(0, 0).others)];
+  await play(clock, 60, held);
+  const [ownAfter, seenAfter] = [mover.link.drawn(0, 0).own, only(watcher.link.drawn(0, 0).others)];
+  assert.ok(ownBefore && ownAfter);
+  assert.ok(ownAfter.x > ownBefore.x, 'the mover sees its probe move');
+  assert.ok(seenAfter.x > seenBefore.x, 'the watcher sees the mover move');
+  assert.ok(seenAfter.x < ownAfter.x, 'others are drawn a little behind the room');
+  assert.equal(mover.link.drawn(0, 0).others.length, 1, 'the mover sees the watcher');
+  assert.deepEqual([...mover.said, ...watcher.said], [null, null]);
+});
+
+test('a join after a lost one starts afresh, numbering its inputs from 1, which the room takes', async () => {
+  const { host, clock } = hosted();
+  const mover = player(host, clock, 'mover');
+  await play(clock, 30, [[mover.link, RIGHT]]);
+  mover.channels[0]?.close();
+  mover.heard[0]?.closed(1006, '');
+  await play(clock, 90, [[mover.link, RIGHT]]);
+  assert.equal(mover.channels.length, 2, 'joined again');
+  const before = mover.link.drawn(0, 0).own;
+  await play(clock, 30, [[mover.link, RIGHT]]);
+  const after = mover.link.drawn(0, 0).own;
+  assert.ok(before && after && after.x > before.x, 'the room takes the inputs of the new join');
+  assert.deepEqual(mover.said, [null, 'rejoining', null], 'and turns none of them away');
+});

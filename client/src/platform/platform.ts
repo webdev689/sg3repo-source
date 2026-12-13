@@ -1,5 +1,6 @@
 import type { InputEvent, Pad } from './input.ts';
 import type { PerfSaid, View } from './messages.ts';
+import type { Line } from './words.ts';
 
 /** The game's sound, made on the page: a sound begun at `now()` has not passed when it gets there. */
 export interface Sound {
@@ -44,4 +45,10 @@ export interface Platform {
   fault(error: unknown): void;
   /** Says the graphics device was lost, with the browser's reason: nothing is left to draw with. */
   deviceLost(why: string): void;
+  /** The page's address's query, which says where the game plays. */
+  readonly search: string;
+  /** Shows the player a line about the room, or takes it away. */
+  say(line: Line | null): void;
+  /** Says the room speaks a protocol this build does not: the page reloads for the new build. */
+  outdated(): void;
 }

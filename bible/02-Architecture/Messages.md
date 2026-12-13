@@ -29,7 +29,9 @@ A page built on another version is told at once, and reloads.
 - The handshake comes first in each union, and its protocol field first in its table, so a page of any version can
   still read it.
 - `cargo xtask schema` makes the code with flatc into `generated/messages/rust` and `generated/messages/ts`, beside
-  `version.rs`, `version.ts` and `layout.ts`. Git does not hold them ([[Generated Files Stay Out of Git]]). The folder
+  `version.rs` and `version.ts`, and for the page the rules' `layout.ts` (their tick rate, each type's floats and the
+  layout `rules_layout` must match) and `agreement.ts` (the scripted run, every number written to read back to its
+  bits) ([[The Rules]]). Git does not hold them ([[Generated Files Stay Out of Git]]). The folder
   is made whole under another name and swapped in by rename. Without it, the protocol crate's build stops and says to
   run the command.
 - flatc's TypeScript is rewritten into what Node runs and the type check passes: each `enum` becomes the object
@@ -45,7 +47,8 @@ A page built on another version is told at once, and reloads.
   has already taken in every byte it was handed, and an honest message is about 300. The identifier is checked by
   hand; then the verifier holds the message to two tables, two deep, and to the size of an honest message of 8
   inputs, so a ninth input is refused before a field is read.
-- `browser.rs` is the page's side in Rust, so tests speak to a room as a page does.
+- `browser.rs` is the page's side in Rust, so tests speak to a room as a page does; the page's own is
+  `client/src/net/wire.ts` ([[The Connection]]).
 
 ## Limits
 

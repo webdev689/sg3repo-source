@@ -3,6 +3,7 @@
 // each time, as the module's memory may grow and move between two calls.
 
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
+import { exportsUnlike, takeOut } from '../doors.ts';
 
 /** What `room_input` answers, by the number the module gives it. */
 export const ANSWER = { taken: 0, notAMessage: 1, outOfOrder: 2, noSuchPlayer: 3, tooBig: 4, refused: 5 } as const;
@@ -67,21 +68,10 @@ export interface RoomDoor {
   welcome(player: number): Uint8Array;
 }
 
-/** The exports a module has that the door does not name, and those it names that the module lacks, as words. */
-function unlike(module: WebAssembly.Module): string[] {
-  const found = new Map(WebAssembly.Module.exports(module).map(({ name, kind }) => [name, kind as string]));
-  const named = new Map<string, string>(Object.entries(KINDS));
-  const extra = [...found].filter(([name, kind]) => named.get(name) !== kind).map(([name, kind]) => `${kind} ${name}`);
-  const missing = [...named]
-    .filter(([name, kind]) => found.get(name) !== kind)
-    .map(([name, kind]) => `${kind} ${name}`);
-  return [...extra.map((each) => `exports ${each}`), ...missing.map((each) => `lacks ${each}`)];
-}
-
 /** Opens a room in a new instance of the compiled `room-wasm` module. Throws if the module is not the one the door was
  *  written for: other exports, or another protocol than this build's. */
 export function openRoomDoor(module: WebAssembly.Module): RoomDoor {
-  const problems = unlike(module);
+  const problems = exportsUnlike(module, KINDS);
   if (problems.length > 0) throw new Error(`room.wasm is not the room's door: it ${problems.join(', ')}`);
   const exports = new WebAssembly.Instance(module, {}).exports as unknown as Exports;
   /** Copies a message into the module, runs `use` on where it is, and gives the memory back. */
@@ -94,18 +84,8 @@ export function openRoomDoor(module: WebAssembly.Module): RoomDoor {
       exports.release(address, bytes.length);
     }
   };
-  /** Copies out what the module handed over (its address in the high 32 bits, its length in the low) and gives the
-   *  memory back. */
-  const take = (packed: bigint): Uint8Array => {
-    const [address, length] = [Number(packed >> 32n), Number(packed & 0xffff_ffffn)];
-    try {
-      return new Uint8Array(exports.memory.buffer, address, length).slice();
-    } finally {
-      exports.release(address, length);
-    }
-  };
   // The protocol, the most bytes a message may have, and the ticks a second, as little-endian 32-bit numbers.
-  const layout = new DataView(take(exports.room_layout()).buffer);
+  const layout = new DataView(takeOut(exports, exports.room_layout()).buffer);
   const protocol = layout.getUint32(0, true);
   if (protocol !== PROTOCOL) throw new Error(`room.wasm speaks protocol ${protocol}, this build ${PROTOCOL}`);
   exports.room_open();
@@ -117,7 +97,7 @@ export function openRoomDoor(module: WebAssembly.Module): RoomDoor {
     input: (player, message) =>
       answerOf(lend(message, (address) => exports.room_input(player, address, message.length))),
     tick: () => exports.room_tick() === 1,
-    snapshotFor: (player) => take(exports.room_snapshot_for(player)),
-    welcome: (player) => take(exports.room_welcome(player)),
+    snapshotFor: (player) => takeOut(exports, exports.room_snapshot_for(player)),
+    welcome: (player) => takeOut(exports, exports.room_welcome(player)),
   };
 }

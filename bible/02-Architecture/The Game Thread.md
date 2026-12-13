@@ -33,9 +33,10 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
 ## How it works
 
 - **Start.** `page/main.ts` checks for WebGPU and `OffscreenCanvas`, starts the worker `game/gameWorker.ts`, and once
-  the canvas has a size hands it over in one `start` call. The worker asks for the graphics device and loads the
-  game's code at the same moment, so neither waits on the other. The call answers `started`, or `refused` with the
-  line that tells the player why.
+  the canvas has a size hands it over in one `start` call, with the address's query, which says where the game plays
+  ([[The Connection]]). The worker asks for the graphics device and loads the game's code at the same moment, so
+  neither waits on the other; the game then loads the rules and joins its room. The call answers `started`, or
+  `refused` with the line that tells the player why.
 - **Messages.** `platform/messages.ts` holds every message each way, as two unions, `ToGame` and `ToPage`; a switch
   that misses one does not compile. A message that wants an answer goes through `Caller` (`platform/call.ts`): each
   is numbered, and every one still waiting fails once the game thread stops or faults.
@@ -55,7 +56,8 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
   its clock every 60 frames. The game thread sets each sound at a time on that clock, a little ahead so none comes
   late, and sends a frame's sounds in one message before it draws. No sound is loaded yet.
 - **Saving.** The game thread keeps what it saves in IndexedDB itself (`game/store.ts`), with no trip through the
-  page. Where the browser refuses storage, saves last the visit only, and the console says so once.
+  page: for now, the player's session ([[The Connection]]). Where the browser refuses storage, saves last the visit
+  only, and the console says so once.
 - **Frames.** The game thread runs its frames on its own `requestAnimationFrame` (`game/frames.ts`). Each frame steps
   the game, sends what goes before the drawing, then draws. The next frame is asked for only once the GPU has done the
   one before, so at most one waits on it. A part that throws is reported, and the frames go on.
@@ -64,12 +66,13 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
   caught each reach the page. It logs the fault and counts it in the readout; a fault before the game has started
   stops it, and one after shows the player a plain line, once.
 - **Words.** Every line the player reads is in `platform/words.ts`, shown in the one `role="status"` region
-  `page/notice.ts` builds.
+  `page/notice.ts` builds. The game says a line about its room with `say`, and takes it back once there is nothing to
+  say, leaving any other line shown; `outdated` asks the page to reload for a new build ([[The Connection]]).
 - **The readout.** `?perf` in the address shows each frame's time, its worst, the processor's and the GPU's share,
-  and the faults, top left (`page/perfReadout.ts`, `game/perfMeter.ts`).
+  the room's lag and loss ([[Prediction]]), and the faults, top left (`page/perfReadout.ts`, `game/perfMeter.ts`).
 
 ## Limits
 
 - A browser without WebGPU in a worker, or without `OffscreenCanvas`, is told so and plays nothing.
 - No touch and no phone: keys, mouse and pad.
-- Nothing saves, plays a sound or asks for the lock yet; the parts that need them use what is here.
+- Nothing plays a sound or asks for the lock yet; the parts that need them use what is here.

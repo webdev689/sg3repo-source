@@ -11,24 +11,27 @@ const view = { width: 800, height: 600, ratio: 1 };
 function hostWith(overrides: Partial<HostParts> = {}) {
   const posted: ToGame[] = [];
   const shown: Line[] = [];
+  const cleared: Line[] = [];
   const done: string[] = [];
   let pad: Pad | null | undefined;
   const parts: HostParts = {
     game: { postMessage: (message) => posted.push(message), terminate: () => done.push('terminate') },
     canvas: {} as OffscreenCanvas,
-    notice: { show: (line) => shown.push(line) },
+    notice: { show: (line) => shown.push(line), clear: (line) => cleared.push(line) },
     sound: { run: () => undefined, frame: () => undefined, close: () => done.push('close sound') },
     lock: { want: (want) => done.push(`lock ${want}`) },
     perf: null,
     pad: () => pad,
     reload: () => done.push('reload'),
     reloadAllowed: () => true,
+    reloadAllowedFor: () => true,
+    search: '?rooms=ws://127.0.0.1:8787',
     ...overrides,
   };
   const host = new PageHost(parts);
   const kinds = () => posted.map((message) => message.kind);
   const setPad = (now: Pad | null | undefined) => (pad = now);
-  return { host, posted, shown, done, kinds, setPad };
+  return { host, posted, shown, cleared, done, kinds, setPad };
 }
 
 /** Lets the promises settle. */
@@ -41,14 +44,14 @@ async function started(host: PageHost): Promise<void> {
   await settled();
 }
 
-test('the first view starts the game, handing it the canvas; a view after is sent only as it changes', () => {
+test("the first view starts the game, handing it the canvas and the address's query; a view after is sent only as it changes", () => {
   const { host, posted, kinds } = hostWith();
   host.resized(view);
   assert.deepEqual(posted[0], {
     kind: 'ask',
     id: 1,
     name: 'start',
-    ask: { canvas: {}, view, hidden: false, perf: false },
+    ask: { canvas: {}, view, hidden: false, perf: false, search: '?rooms=ws://127.0.0.1:8787' },
   });
   host.resized(view);
   host.resized({ ...view });
@@ -161,4 +164,26 @@ test("the game's ask for the pointer's lock goes to the page's lock", async () =
   await started(host);
   host.heard({ kind: 'lock', want: true });
   assert.deepEqual(done, ['lock true']);
+});
+
+test("the room's line replaces its last, and a line for nothing takes it away", async () => {
+  const { host, shown, cleared } = hostWith();
+  await started(host);
+  host.heard({ kind: 'say', line: 'roomFull' });
+  host.heard({ kind: 'say', line: 'rejoining' });
+  host.heard({ kind: 'say', line: null });
+  assert.deepEqual(shown, ['roomFull', 'rejoining']);
+  assert.deepEqual(cleared, ['roomFull', 'rejoining'], 'each in turn, never a line the room did not show');
+});
+
+test('a room on a new build reloads the page once for this build; past that the line says to reload', async () => {
+  const builds: number[] = [];
+  const once = hostWith({ reloadAllowedFor: (protocol) => (builds.push(protocol), builds.length === 1) });
+  await started(once.host);
+  once.host.heard({ kind: 'outdated', protocol: 7 });
+  assert.deepEqual(once.done, ['reload']);
+  once.host.heard({ kind: 'outdated', protocol: 7 });
+  assert.deepEqual(once.done, ['reload'], 'not twice');
+  assert.deepEqual(once.shown, ['updated']);
+  assert.deepEqual(builds, [7, 7], 'asked for this build each time');
 });

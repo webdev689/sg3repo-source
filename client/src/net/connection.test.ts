@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Builder } from 'flatbuffers';
+import { FromRoom, FromRoomBody, Welcome } from '../../../generated/messages/ts/from_room.ts';
+import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
+import { HandClock } from '../../../shared/rooms/clockForTests.ts';
+import { CLOSES } from '../../../shared/rooms/closes.ts';
+import { WORDS, type Line } from '../platform/words.ts';
+import type { Dial, Heard } from './channels.ts';
+import { Connection, HELD_MS, QUIET_DROP_MS, UNHEARD_MOST, outcomeOf } from './connection.ts';
+
+/** A room's welcome, in `protocol`. */
+function welcomeBytes(protocol = PROTOCOL): Uint8Array {
+  const builder = new Builder(64);
+  const welcome = Welcome.createWelcome(builder, protocol, 1, 0n, 60, 2);
+  FromRoom.finishFromRoomBuffer(builder, FromRoom.createFromRoom(builder, FromRoomBody.Welcome, welcome));
+  return builder.asUint8Array().slice();
+}
+
+/** A connection over channels the test opens and closes by hand, on a clock it moves by hand. */
+function connected() {
+  const clock = new HandClock();
+  const channels: { heard: Heard; sent: number; closed: boolean; at: number }[] = [];
+  const dial: Dial = (heard) => {
+    const channel = { heard, sent: 0, closed: false, at: clock.now() };
+    channels.push(channel);
+    return Promise.resolve({ send: () => void channel.sent++, close: () => void (channel.closed = true) });
+  };
+  const said: (Line | null)[] = [];
+  let outdated = 0;
+  const connection = new Connection(
+    dial,
+    {
+      welcomed: () => undefined,
+      snapshot: () => undefined,
+      said: (line) => said.push(line),
+      outdated: () => outdated++,
+    },
+    clock,
+  );
+  const last = () => {
+    const channel = channels.at(-1);
+    assert.ok(channel, 'a channel was opened');
+    return channel;
+  };
+  return { clock, channels, connection, said, last, outdated: () => outdated };
+}
+
+/** Lets the dial's promise answer. */
+const settled = () => new Promise((resolve) => setImmediate(resolve));
+
+/** Moves the clock on by `seconds`, a second at a time, letting each dial answer. */
+async function wait(clock: HandClock, seconds: number): Promise<void> {
+  for (let second = 0; second < seconds; second++) {
+    clock.advance(1000);
+    await settled();
+  }
+}
+
+test('nothing is sent before the room welcomes the player', async () => {
+  const { connection, last } = connected();
+  await settled();
+  connection.send(new Uint8Array(1));
+  assert.equal(last().sent, 0);
+  last().heard.message(welcomeBytes());
+  connection.send(new Uint8Array(1));
+  assert.equal(last().sent, 1);
+});
+
+test('a room lost is joined again after 1, 2, 4 and 8 seconds, then every 15, and the player is told', async () => {
+  const { clock, channels, said, last } = connected();
+  await settled();
+  const waits: number[] = [];
+  for (let tries = 0; tries < 6; tries++) {
+    const [lostAt, opened] = [clock.now(), channels.length];
+    last().heard.closed(1006, '');
+    while (channels.length === opened) await wait(clock, 1);
+    waits.push((clock.now() - lostAt) / 1000);
+  }
+  assert.deepEqual(waits, [1, 2, 4, 8, 15, 15]);
+  assert.equal(said[0], 'rejoining');
+});
+
+test('the waits start over once a join has held a minute', async () => {
+  const { clock, channels, last } = connected();
+  await settled();
+  for (let tries = 0; tries < 3; tries++) {
+    last().heard.closed(1006, '');
+    await wait(clock, 8);
+  }
+  last().heard.message(welcomeBytes());
+  for (let second = 0; second < HELD_MS / 1000; second++) {
+    // The room speaks now and then, so the join is not let go as quiet.
+    last().heard.message(new Uint8Array(1));
+    await wait(clock, 1);
+  }
+  const before = channels.length;
+  last().heard.closed(1006, '');
+  await wait(clock, 1);
+  assert.equal(channels.length, before + 1, 'joined again after a second, the first wait');
+});
+
+test('a player in the room in another tab, a room that does not exist, or a page that broke the rules is not rejoined', async () => {
+  for (const close of [CLOSES.elsewhere, CLOSES.unknownRoom, CLOSES.outOfOrder, CLOSES.tooBig]) {
+    const { clock, channels, said, last } = connected();
+    await settled();
+    last().heard.message(welcomeBytes());
+    last().heard.closed(close.code, close.reason);
+    await wait(clock, 60);
+    assert.equal(channels.length, 1, close.reason);
+    assert.equal(WORDS[said.at(-1) ?? 'faulted'], close.reason, 'the player reads why, as the rooms say it');
+  }
+});
+
+test('a room on another build sends the page to reload, by its close or by its welcome, and is not rejoined', async () => {
+  for (const turnedAway of [
+    (heard: Heard) => heard.closed(CLOSES.updated.code, CLOSES.updated.reason),
+    (heard: Heard) => heard.message(welcomeBytes(PROTOCOL ^ 1)),
+  ]) {
+    const { clock, channels, last, outdated, connection } = connected();
+    await settled();
+    turnedAway(last().heard);
+    await wait(clock, 30);
+    assert.equal(outdated(), 1);
+    assert.equal(channels.length, 1);
+    assert.equal(connection.canSend, false);
+  }
+});
+
+test('a room that says nothing for five seconds is let go and joined again', async () => {
+  const { clock, channels, said, last } = connected();
+  await settled();
+  last().heard.message(welcomeBytes());
+  clock.advance(QUIET_DROP_MS - 1);
+  assert.equal(last().closed, false);
+  clock.advance(1);
+  assert.equal(last().closed, true);
+  assert.deepEqual(said, [null, 'rejoining']);
+  await wait(clock, 1);
+  assert.equal(channels.length, 2);
+});
+
+test('past a second of inputs sent with no word from the room, the game waits for it before sending more', async () => {
+  const { connection, last } = connected();
+  await settled();
+  last().heard.message(welcomeBytes());
+  for (let input = 0; input < UNHEARD_MOST + 5; input++) connection.send(new Uint8Array(1));
+  assert.equal(last().sent, UNHEARD_MOST);
+  assert.equal(connection.canSend, false);
+  last().heard.message(new Uint8Array(1));
+  assert.equal(connection.canSend, true);
+});
+
+test('a close is read by its code and words; one the table does not name is a dropped network, joined again', () => {
+  assert.equal(outcomeOf(CLOSES.full.code, CLOSES.full.reason).line, 'roomFull');
+  assert.equal(outcomeOf(CLOSES.crowded.code, CLOSES.crowded.reason).line, 'crowded');
+  assert.deepEqual(outcomeOf(1008, 'words from another build'), { next: 'stop', line: 'unreadable' });
+  assert.deepEqual(outcomeOf(1006, ''), { next: 'rejoin', line: 'rejoining' });
+});
+
+test('a leave closes the channel and nothing is tried again', async () => {
+  const { clock, channels, connection, last } = connected();
+  await settled();
+  connection.close();
+  assert.equal(last().closed, true);
+  last().heard.closed(1000, '');
+  await wait(clock, 30);
+  assert.equal(channels.length, 1);
+});

@@ -1,6 +1,6 @@
 //! `cargo xtask schema`: the messages' code, made from the schemas in `crates/protocol` by the pinned flatc, into
-//! `generated/messages/{rust,ts}`, with the protocol's version and the rules' layout beside it. The folder is made
-//! whole under another name and swapped in by rename, so a build never reads it half-made.
+//! `generated/messages/{rust,ts}`, with the protocol's version, the rules' layout and their scripted run beside it.
+//! The folder is made whole under another name and swapped in by rename, so a build never reads it half-made.
 
 use crate::{flatc, protocol_version};
 use std::path::Path;
@@ -34,7 +34,7 @@ pub fn run(root: &Path) -> Result<u32, String> {
     Ok(version)
 }
 
-/// Writes the code, the version and the layout into `out`.
+/// Writes the code, the version, the layout and the scripted run into `out`.
 fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     let folder = root.join(SCHEMA_FOLDER);
     let (rust, ts, compiled) = (out.join("rust"), out.join("ts"), out.join("compiled"));
@@ -49,16 +49,49 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     write(&rust.join("version.rs"), &format!("{version}\n"))?;
     write(&ts.join("version.ts"), &format!("export const PROTOCOL = {version};\n"))?;
     write(&ts.join("layout.ts"), &layout_ts())?;
+    write(&ts.join("agreement.ts"), &agreement_ts())?;
     Ok(version)
 }
 
-/// The rules' layout as TypeScript constants, so the page never restates it by hand.
+/// The rules' layout as TypeScript constants, so the page never restates it by hand; every number in the order the
+/// rules' door hands them over, which the page holds the module it loads to; and the rules' tick rate, which the
+/// page plays its ticks at.
 fn layout_ts() -> String {
     let mut text = String::from("// Made by `cargo xtask schema` from the rules' layout.\n");
+    text.push_str(&format!("export const TICK_HZ = {};\n", rules::TICK_HZ));
     for (name, value) in rules::layout::EXPORTED {
         text.push_str(&format!("export const {name} = {value};\n"));
     }
+    let order: Vec<String> = rules::layout::EXPORTED.iter().map(|(_, value)| value.to_string()).collect();
+    text.push_str(&format!("export const LAYOUT: readonly number[] = [{}];\n", order.join(", ")));
     text
+}
+
+/// The rules' scripted run for the page's test, which drives it through the rules' WebAssembly to the fingerprint
+/// pinned in `crates/rules/agreed.txt`: written from the script itself, so the two languages cannot drift apart.
+fn agreement_ts() -> String {
+    use rules::agreement::{SCRIPT, START};
+    let start: Vec<String> = START.to_floats().iter().map(|number| ts_number(*number)).collect();
+    let mut text = String::from("// Made by `cargo xtask schema` from the rules' scripted run.\n");
+    text.push_str(&format!("export const START: readonly number[] = [{}];\n", start.join(", ")));
+    text.push_str("export const SCRIPT: readonly (readonly [number, number, number])[] = [\n");
+    for (ticks, x, y) in SCRIPT {
+        text.push_str(&format!("  [{ticks}, {}, {}],\n", ts_number(x), ts_number(y)));
+    }
+    text.push_str("];\n");
+    text
+}
+
+/// A number as TypeScript reads it back to the same bits: Rust writes the shortest decimal that rounds back to its
+/// value, as JavaScript reads one, and the numbers that are not finite by name.
+fn ts_number(number: f64) -> String {
+    if number.is_nan() {
+        "Number.NaN".to_owned()
+    } else if number.is_infinite() {
+        if number > 0.0 { "Number.POSITIVE_INFINITY" } else { "Number.NEGATIVE_INFINITY" }.to_owned()
+    } else {
+        format!("{number:?}")
+    }
 }
 
 /// flatc's TypeScript, made fit for the toolchain, which runs TypeScript as it is: each relative import names the
@@ -216,5 +249,24 @@ mod tests {
         for (name, value) in rules::layout::EXPORTED {
             assert!(layout.contains(&format!("export const {name} = {value};\n")), "{name} is missing");
         }
+        assert!(layout.contains("export const LAYOUT: readonly number[] = [4, 0, 1, 2, 3, 2, 0, 1, 6];\n"));
+        assert!(layout.contains("export const TICK_HZ = 60;\n"));
+    }
+
+    #[test]
+    fn the_scripted_run_is_written_with_every_number_as_typescript_reads_it() {
+        let text = agreement_ts();
+        assert!(text.contains("export const START: readonly number[] = [0.25, -0.5, 0.0, 0.0];\n"), "{text}");
+        assert!(text.contains("  [90, 1.0, 0.0],\n"), "{text}");
+        assert!(text.contains("  [10, Number.NaN, Number.POSITIVE_INFINITY],\n"), "{text}");
+        assert_eq!(text.matches("\n  [").count(), rules::agreement::SCRIPT.len());
+    }
+
+    #[test]
+    fn a_number_is_written_so_that_it_reads_back_to_its_bits() {
+        assert_eq!(ts_number(-0.0), "-0.0");
+        assert_eq!(ts_number(0.1), "0.1");
+        assert_eq!(ts_number(f64::NEG_INFINITY), "Number.NEGATIVE_INFINITY");
+        assert_eq!(ts_number(1e-300), "1e-300");
     }
 }

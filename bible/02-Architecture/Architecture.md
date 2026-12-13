@@ -26,8 +26,11 @@ The client is two threads, and its code sits in layers that import only downward
 |---|---|---|
 | `page` | The page | Hears the player, plays sound, shows the canvas and the lines the player reads |
 | `platform` | Both | The messages between the threads, and what the game may ask of the page |
+| `rules` | The game thread | The game's rules, through their WebAssembly door |
+| `net` | The game thread | Reaches the room, signs in, predicts the player's moves |
 | `gpu` | The game thread | Draws with WebGPU |
 | `game` | The game thread | Runs the frames and holds the world |
+| `room` | Its own worker | The room a player plays alone |
 
 Each part has its own note:
 
@@ -43,4 +46,6 @@ Each part has its own note:
   one-time ticket, never the player's token.
 - [[The Server]]: the rooms online, a Durable Object for each, behind a Worker that turns away each join no room
   would take; the same host runs the room a player plays alone.
-- The browser's connection to its room, with prediction, is the `net` and `rules` layers; it comes next.
+- [[The Connection]]: how the game reaches its room, online or alone, signs in, and holds on to it.
+- [[Prediction]]: the player's own moves shown at once, corrected by the room's word, and everyone else drawn between
+  the room's snapshots.

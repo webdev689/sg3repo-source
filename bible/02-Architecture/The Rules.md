@@ -11,6 +11,8 @@ code:
   - crates/door/src/lib.rs
   - crates/rules-wasm/src/lib.rs
   - crates/xtask/src/wasm.rs
+  - client/src/rules/rules.ts
+  - shared/doors.ts
   - clippy.toml
 ---
 # The Rules
@@ -42,11 +44,14 @@ the same inputs ([[The Rules Agree to the Bit]]).
   in its low 32. With the code flatc writes, it is the only code that makes or reads raw memory.
 - `rules-wasm` is the rules for the page. It exports `reserve`, `release`, `rules_step` and `rules_layout`. The page
   reserves one exchange buffer for good, writes a probe and its controls into it, steps them, and reads the next probe
-  from the same bytes. At load it checks `rules_layout` against the layout it was built with.
+  from the same bytes, through a fresh view each time, as the memory may grow (`client/src/rules/rules.ts`). At load it
+  checks the module's exports by name and kind, and `rules_layout` against the layout it was built with.
+- A test runs the agreement's scripted run, as `cargo xtask schema` writes it out, through the page's door and reaches
+  the fingerprint pinned in `agreed.txt`, so the page's side agrees to the bit with the room's ([[Prediction]]).
 - `cargo xtask wasm` builds this module and the room's for release into `generated/wasm/`
   ([[The Doors Import Nothing]]).
 
 ## Limits
 
 - The probe stands in for the movement the owner has not set.
-- The door's tests run it natively. No test yet runs the module in a browser's engine.
+- The page's side is tested in Node's engine. A browser's engine runs it only when the game is played.

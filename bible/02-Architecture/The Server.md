@@ -87,7 +87,8 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | 4003 | No hello in 5 seconds, or a ticket that signs in no one | The room could not check your sign-in: join again. |
 | 4004 | No such room | There is no such room: reload the page. |
 
-- **Alone** (`client/src/room/`): the game's thread starts `roomWorker.ts` and hands it one end of a channel. The
+- **Alone** (`client/src/room/`): the game's thread starts `roomWorker.ts` for each join and hands it one end of a
+  channel ([[The Connection]]). The
   worker hosts one room over it through the same host, with no sign-in, and ticks itself, off the game's frames. Bytes
   on the channel are a socket's messages; a `{ code, reason }` is a close.
 - **The shared code** sits in `shared/`, which both sides import and which imports neither
@@ -101,5 +102,4 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 
 - One placeholder room, and the most players a room holds is a placeholder ([[The Room]]).
 - A room keeps nothing: a deploy or a reset empties it, and its players join again.
-- No page joins the rooms yet, and the game's thread does not yet start the room alone.
 - Nothing deploys the rooms yet. A deploy needs the owner's yes, and `PAGES` set to the game's page.
