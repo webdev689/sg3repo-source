@@ -8,6 +8,7 @@ A move's cell fits every frame; its root is where the screen's top left corner l
 with its root on that corner. Strips whose inputs did not change are kept."""
 import os
 import time
+from functools import partial
 
 import numpy as np
 
@@ -15,6 +16,7 @@ import cache
 import fpheld
 import fplayers
 import fpstage
+import madeof
 import strips
 
 BODY = 'fp'   # the cache's name for first person's strips
@@ -182,24 +184,26 @@ def run(args):
     os.makedirs(out, exist_ok=True)
     names, move_names = wanted(args)
     code, settings = cache.code_key(), {'samples': args.samples}
-    manifest = cache.Manifest(out, BODY)
+    manifest = cache.Manifest(out, BODY, code, settings)
+    import bpy
+    bpy.ops.wm.read_factory_settings(use_empty=True)   # the keys build the weapons in the scene they are drawn in
+    fpstage.setup(args.samples, args.threads)
+    made = madeof.Eye(args.samples)
     stale, kept = {}, {}
     for move in move_names:
         for layer in names:
             if not fplayers.draws(layer, move):
                 continue
-            key = cache.strip_key(code, settings, BODY, layer, move)
+            key = partial(made.strip, layer, move)
             got = None if args.force else manifest.fresh(f'{layer}_{move}', key, cache.files_of(out, layer, move))
-            (kept if got else stale).setdefault(move, {})[layer] = got or key
+            (kept if got else stale).setdefault(move, {})[layer] = got or key()
+    manifest.write()
     for move, got in kept.items():
         if move not in stale:
             write_index(out, move, {n: (e['move'], e['own']) for n, e in got.items()})
     print(f'fp: {sum(map(len, kept.values()))} strips kept, {sum(map(len, stale.values()))} to draw', flush=True)
     if not stale:
         return 0
-    import bpy
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    fpstage.setup(args.samples, args.threads)
     eye, frames = Eye(args.frame), 0
     for move in [m for m in fplayers.moves() if m in stale]:
         t0 = time.time()

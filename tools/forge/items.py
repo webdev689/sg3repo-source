@@ -9,11 +9,13 @@ Writes `<out>/items/<layer>.png`. An item whose inputs did not change is kept, a
 import math
 import os
 import time
+from functools import partial
 
 import numpy as np
 
 import cache
 import layers
+import madeof
 import palette
 import raster
 import strips
@@ -30,11 +32,6 @@ PROBE = 0.1   # half the light probe's side, metres: a square facing the eye in 
 def names():
     """Every item layer, in the registry's order."""
     return [n for n, ly in layers.LAYERS.items() if ly.item]
-
-
-def item_key(code, settings, layer):
-    """An item's key: the code's digest, the render settings, and the layer."""
-    return cache.strip_key(code, settings, BODY, layer, 'item')
 
 
 def framed(points, pixels_a_metre, margin=MARGIN):
@@ -59,12 +56,14 @@ def run(args):
     os.makedirs(out, exist_ok=True)
     asked = names() if args.all or not args.layers else [n for n in names() if n in args.layers.split(',')]
     code, settings = cache.code_key(), {'samples': args.samples}
-    manifest = cache.Manifest(out, 'items')
+    manifest = cache.Manifest(out, 'items', code, settings)
+    made = madeof.Figure(BODY, asked, args.samples)
     stale = {}
     for layer in asked:
-        key = item_key(code, settings, layer)
+        key = partial(made.item, layer)
         if args.force or not manifest.fresh(layer, key, [os.path.join(out, f'{layer}.png')]):
-            stale[layer] = key
+            stale[layer] = key()
+    manifest.write()
     print(f'items: {len(asked) - len(stale)} kept, {len(stale)} to draw', flush=True)
     if stale:
         _draw(stale, args, manifest, out)

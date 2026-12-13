@@ -1,4 +1,4 @@
-"""The weapons' item pictures: the level turn, the frame round a weapon, which layers are items, their keys and the
+"""The weapons' item pictures: the level turn, the frame round a weapon, which layers are items and the
 `--items` run, without Blender; with Blender, a stand-in rod drawn, laid on the palette and kept:
 python3 -I -m unittest discover -s tools/forge"""
 import contextlib
@@ -58,14 +58,6 @@ class Registry(unittest.TestCase):
             self.assertIn('stand_in_item', items.names())
             self.assertNotIn('stand_in_held', items.names())
         self.assertNotIn('stand_in_item', items.names())
-
-    def test_an_item_key_changes_with_its_layer_its_code_and_its_samples(self):
-        key = items.item_key('code', {'samples': 64}, 'a')
-        self.assertEqual(key, items.item_key('code', {'samples': 64}, 'a'))
-        for other in (items.item_key('code', {'samples': 64}, 'b'), items.item_key('code2', {'samples': 64}, 'a'),
-                      items.item_key('code', {'samples': 32}, 'a')):
-            self.assertNotEqual(key, other)
-        self.assertNotEqual(key, cache.strip_key('code', {'samples': 64}, items.BODY, 'a', 'idle'))
 
     def test_the_items_run_alone_draws_no_strip(self):
         with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()) as said:

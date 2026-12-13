@@ -1,19 +1,26 @@
-"""The render cache: a strip is drawn again only when something it is made of changed.
+"""The render cache: a strip is drawn again only when something it is made of changed, so a change to one weapon
+draws only the strips that show it. A strip's key is its frames' keys, each what the frame is made of (madeof.py), kept
+beside the strips (`keys-<body>.json`). Renders are deterministic, so a strip whose key holds is kept as it stands. The
+code that turns what a key reads into pixels (`CORE`) is not in the key, so a change that draws nothing new keeps every
+strip; a change to it is recorded or raises the drawing version (specs/drawing.json), and test_output.py fails until
+one is done:
 
-A strip's key is a digest of everything that goes into it, known before Blender builds anything: the forge's code
-(every module of the package but its tests), its specs, the palette, the render settings, and the body, the layer and
-the move. Renders are deterministic, so a strip whose key is unchanged is kept as it stands; a run whose every strip
-is kept never builds the body. The keys are kept beside the strips (`keys-<body>.json` in the run's folder), with each
-strip's cell and root, and a strip is kept only while both its images are there."""
+    python3 tools/forge/cache.py --record   (draws nothing new) or --raise (draws strips differently)"""
 import glob
 import hashlib
 import json
 import os
+import sys
+
+import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPECS = os.path.join(HERE, 'specs')
 PALETTE = os.path.join(HERE, '..', '..', 'shared', 'palette.json')
-VERSION = 1   # raised by hand when a strip is drawn differently and no input above shows it
+# the code that turns what a key reads into pixels: a change to it can draw a strip anew while its key holds
+CORE = ('stage.py', 'drawing.py', 'raster.py', 'strips.py', 'body.py', 'render.py', 'fpstage.py', 'fprender.py',
+        'items.py')
+VERSION = os.path.join(SPECS, 'drawing.json')
 
 
 def sources(here=HERE):
@@ -24,9 +31,39 @@ def sources(here=HERE):
     return code + specs + [PALETTE]
 
 
+def feed(h, x):
+    """Fold `x` into hash `h`: numbers, text, arrays, matrices and the containers of them, in a fixed order."""
+    if x is None:
+        h.update(b'\0N')
+    elif isinstance(x, (bytes, str)):
+        h.update(b'\0S' + (x if isinstance(x, bytes) else x.encode()))
+    elif isinstance(x, (bool, int, float, np.integer, np.floating, np.bool_)):
+        h.update(b'\0V' + repr(x.item() if isinstance(x, np.generic) else x).encode())
+    elif isinstance(x, np.ndarray):
+        h.update(f'\0A{x.dtype}{x.shape}'.encode())
+        h.update(np.ascontiguousarray(x).tobytes())
+    elif isinstance(x, dict):
+        h.update(b'\0D')
+        for k in sorted(x, key=str):
+            feed(h, str(k))
+            feed(h, x[k])
+    elif isinstance(x, (list, tuple)):
+        h.update(b'\0L')
+        for v in x:
+            feed(h, v)
+    elif isinstance(x, (set, frozenset)):
+        feed(h, sorted(x, key=repr))
+    elif hasattr(x, '__len__') and hasattr(x, '__getitem__'):   # a Blender matrix or vector, or mathx's twin
+        feed(h, np.array([list(r) if hasattr(r, '__len__') else r for r in x], np.float64))
+    else:
+        raise TypeError(f'a key cannot read {type(x).__name__}')
+
+
 def digest(*parts):
-    """A stable digest of `parts` (JSON-able values)."""
-    return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()
+    """A stable digest of `parts`."""
+    h = hashlib.sha256()
+    feed(h, parts)
+    return h.hexdigest()
 
 
 def code_key(files=None):
@@ -40,9 +77,24 @@ def code_key(files=None):
     return h.hexdigest()
 
 
-def strip_key(code, settings, body, layer, move):
-    """A strip's key: the code's digest, the render settings, and what it draws."""
-    return digest(VERSION, code, settings, body, layer, move)
+def core_key():
+    """The core's code (`CORE`) as one digest."""
+    return code_key([os.path.join(HERE, n) for n in CORE])
+
+
+def version():
+    """The drawing version and the core's digest it was recorded with: {'draw', 'core'}."""
+    with open(VERSION) as f:
+        return json.load(f)
+
+
+def record(raised=False):
+    """The core's digest as it stands written beside the drawing version, raised by one first if `raised`."""
+    now = {'draw': version()['draw'] + int(raised), 'core': core_key()}
+    with open(VERSION, 'w') as f:
+        json.dump(now, f, indent=1, sort_keys=True)
+        f.write('\n')
+    return now
 
 
 def files_of(out, layer, move):
@@ -51,26 +103,35 @@ def files_of(out, layer, move):
 
 
 class Manifest:
-    """The keys of a body's strips in folder `out`: which are fresh, and the new keys of those drawn."""
+    """The keys of a body's strips in folder `out`: which are fresh, and the new keys of those drawn. Each is kept with
+    the run it was last found fresh in (`code`, the forge's code and the run's `settings`): the same code and specs
+    build the same keys, so a strip found in this run's is kept without building anything to key it."""
 
-    def __init__(self, out, body):
+    def __init__(self, out, body, code=None, settings=None):
         self.path = os.path.join(out, f'keys-{body}.json')
+        self.code = code and digest(code, settings)
         self.keys = {}
         if os.path.exists(self.path):
             with open(self.path) as f:
                 self.keys = json.load(f)
 
     def fresh(self, name, key, files):
-        """Whether strip `name` was drawn with `key` and both its `files` are there: its entry if so, else None."""
+        """Whether strip `name` stands, both its `files` there: found in this run's code, or drawn with the key `key()`
+        gives, asked only then. Its entry if so, else None."""
         got = self.keys.get(name)
-        if got and got['key'] == key and all(os.path.exists(f) for f in files):
-            return got
-        return None
+        if not got or not all(os.path.exists(f) for f in files):
+            return None
+        if self.code is None or got.get('code') != self.code:
+            if got['key'] != key():
+                return None
+            got['code'] = self.code
+        return got
 
     def put(self, name, key, move, own=None):
         """Strip `name` drawn with `key`: `move` its move's (cell, root), `own` its own (cell, root) where it reaches
         past the move's."""
-        self.keys[name] = {'key': key, 'move': [list(v) for v in move], 'own': own and [list(v) for v in own]}
+        self.keys[name] = {'key': key, 'code': self.code, 'move': [list(v) for v in move],
+                           'own': own and [list(v) for v in own]}
 
     def standing(self, out, move, drawn, names):
         """The (cell, root) of `move` as a strip of a layer among `names` not drawn now still lays it, or None: a
@@ -88,3 +149,9 @@ class Manifest:
             json.dump(self.keys, f, indent=1, sort_keys=True)
             f.write('\n')
         os.replace(tmp, self.path)
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] not in (['--record'], ['--raise']):
+        sys.exit(__doc__.split('\n\n')[-1])
+    print('drawing version {draw}, core {core}'.format(**record(sys.argv[1] == '--raise')))

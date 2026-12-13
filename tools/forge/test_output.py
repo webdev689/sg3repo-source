@@ -1,15 +1,17 @@
-"""The palette's grade, the raster, the strips, the index and the cache keys, without Blender:
+"""The palette's grade, the raster, the strips, the index, the cache's keys and its guard, without Blender:
 python3 -I -m unittest discover -s tools/forge"""
 import json
 import os
 import tempfile
 import unittest
 import zlib
+from unittest import mock
 
 import numpy as np
 
 import cache
 import layers
+import madeof
 import palette
 import raster
 import strips
@@ -190,13 +192,36 @@ class Cache(unittest.TestCase):
         self.assertIn('palette.json', names)
         self.assertFalse(any(n.startswith('test_') for n in names))
 
-    def test_a_key_changes_with_what_the_strip_is_made_of(self):
-        base = cache.strip_key('c', {'samples': 64}, 'man', 'body', 'idle')
-        self.assertEqual(base, cache.strip_key('c', {'samples': 64}, 'man', 'body', 'idle'))
-        for other in (('d', {'samples': 64}, 'man', 'body', 'idle'), ('c', {'samples': 32}, 'man', 'body', 'idle'),
-                      ('c', {'samples': 64}, 'woman', 'body', 'idle'), ('c', {'samples': 64}, 'man', 'brows', 'idle'),
-                      ('c', {'samples': 64}, 'man', 'body', 'walk')):
-            self.assertNotEqual(base, cache.strip_key(*other))
+    def test_a_digest_reads_every_number_in_order_and_a_mapping_whatever_its_order(self):
+        base = cache.digest({'a': 1, 'b': np.arange(3.0)}, [1.5, 'x'], None)
+        self.assertEqual(base, cache.digest({'b': np.arange(3.0), 'a': 1}, (1.5, 'x'), None))
+        for other in (({'a': 1, 'b': np.arange(3.0, dtype=np.float32)}, [1.5, 'x'], None),
+                      ({'a': 1, 'b': np.array([0.0, 1.0, 2.5])}, [1.5, 'x'], None),
+                      ({'a': 2, 'b': np.arange(3.0)}, [1.5, 'x'], None),
+                      ({'a': 1, 'b': np.arange(3.0)}, ['x', 1.5], None),
+                      ({'a': 1, 'b': np.arange(3.0)}, [1.5, 'x'], 0)):
+            self.assertNotEqual(base, cache.digest(*other))
+        with self.assertRaises(TypeError):   # an object whose fields the key would not know
+            cache.digest(object())
+
+    def test_the_core_drawing_code_is_recorded_with_the_drawing_version(self):
+        self.assertEqual(cache.version()['core'], cache.core_key(),
+                         'the core drawing code changed (cache.py CORE): if it draws a strip differently, raise the '
+                         'drawing version (python3 tools/forge/cache.py --raise), else record it (--record)')
+
+    def test_the_core_is_the_forges_own_code(self):
+        for name in cache.CORE:
+            self.assertTrue(os.path.exists(os.path.join(cache.HERE, name)), name)
+
+    def test_raising_the_drawing_version_records_the_core_with_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'drawing.json')
+            with open(path, 'w') as f:
+                json.dump({'draw': 4, 'core': 'old'}, f)
+            with mock.patch.object(cache, 'VERSION', path):
+                self.assertEqual(cache.record(), {'draw': 4, 'core': cache.core_key()})
+                cache.record(raised=True)
+                self.assertEqual(cache.version(), {'draw': 5, 'core': cache.core_key()})
 
     def test_code_key_reads_the_bytes(self):
         with tempfile.TemporaryDirectory() as d:
@@ -215,11 +240,38 @@ class Cache(unittest.TestCase):
             m.put('body_idle', 'k1', ([9, 9], [4, 8]))
             m.write()
             m = cache.Manifest(d, 'man')
-            self.assertIsNone(m.fresh('body_idle', 'k1', files))
+            self.assertIsNone(m.fresh('body_idle', lambda: 'k1', files))
             for f in files:
                 open(f, 'w').close()
-            self.assertEqual(m.fresh('body_idle', 'k1', files)['move'], [[9, 9], [4, 8]])
-            self.assertIsNone(m.fresh('body_idle', 'k2', files))
+            self.assertEqual(m.fresh('body_idle', lambda: 'k1', files)['move'], [[9, 9], [4, 8]])
+            self.assertIsNone(m.fresh('body_idle', lambda: 'k2', files))
+
+    def test_a_strip_found_in_the_same_run_is_kept_without_asking_its_key(self):
+        def unasked():
+            raise AssertionError('the key was asked for')
+        run = ('code', {'samples': 64})
+        with tempfile.TemporaryDirectory() as d:
+            files = cache.files_of(d, 'body', 'idle')
+            for f in files:
+                open(f, 'w').close()
+            m = cache.Manifest(d, 'man', *run)
+            m.put('body_idle', 'k1', ([9, 9], [4, 8]))
+            m.write()
+            self.assertIsNotNone(cache.Manifest(d, 'man', *run).fresh('body_idle', unasked, files))
+            for other in (('code2', {'samples': 64}), ('code', {'samples': 32})):   # asked, and moved
+                self.assertIsNone(cache.Manifest(d, 'man', *other).fresh('body_idle', lambda: 'k2', files))
+            m = cache.Manifest(d, 'man', 'code2', {'samples': 64})
+            self.assertIsNotNone(m.fresh('body_idle', lambda: 'k1', files))   # asked, and held: found in this run
+            m.write()
+            self.assertIsNotNone(cache.Manifest(d, 'man', 'code2', {'samples': 64}).fresh('body_idle', unasked, files))
+
+    def test_the_hand_check_measures_again_only_the_holds_whose_make_moved(self):
+        with mock.patch.object(madeof, 'fp_holds', lambda: {'blade': 'b1', 'rifle': 'r1'}):
+            self.assertEqual(madeof.unchecked('an old pass')[0], ['blade', 'rifle'])
+            stale, record = madeof.unchecked({'code': 'old', 'holds': {'blade': 'b1', 'rifle': 'r0'}})
+        self.assertEqual(stale, ['rifle'])
+        with mock.patch.object(madeof, 'fp_holds', side_effect=AssertionError('measured under the same code')):
+            self.assertEqual(madeof.unchecked(record), ([], record))
 
 
 class Layers(unittest.TestCase):

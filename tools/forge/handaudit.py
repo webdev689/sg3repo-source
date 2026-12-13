@@ -295,15 +295,17 @@ def fp_held(hold, move):
     return held
 
 
-def fp_audit():
+def fp_audit(only=None):
     """Every first-person frame's findings, bare and in the attire's glove, and the frames measured ({(hold, move,
-    frame)})."""
+    frame)}): of every hold, or of the holds `only` names."""
     import fp_weapons  # noqa: F401  the weapons' moves and holds registered
     import fplayers
     import patrol
     garments = fplayers.LAYERS[patrol.ATTIRE].garments
     found, seen = [], set()
     for hold, h in fpheld.holds().items():
+        if only is not None and hold not in only:
+            continue
         for move, poses in h['moves'].items():
             held = fp_held(hold, move)
             if held is None:
@@ -458,15 +460,14 @@ def report(found):
 
 
 def gate(out, fp):
-    """Run first person's hand check before anything is drawn, if `fp`; its pass kept in <out>/hands.json on the
-    code's key (cache.py), so it runs again only when the code changes. Any finding stops the run with the findings,
-    nothing drawn; there is no way past it. A body's check (`tp_audit`) is run by hand and stops nothing: seen at its
-    size, the figure's holds stand as they are."""
+    """Run first person's hand check before anything is drawn, if `fp`; its pass kept in <out>/hands.json with each
+    hold's key (madeof.py `unchecked`), so a hold is checked again only when what it is made of changes. Any finding
+    stops the run with the findings, nothing drawn; there is no way past it. A body's check (`tp_audit`) is run by hand
+    and stops nothing: seen at its size, the figure's holds stand as they are."""
     scopes = ('fp',) if fp else ()
     if not scopes:
         return
-    import cache
-    code = cache.code_key()
+    import madeof
     path = os.path.join(out, 'hands.json')
     passed = {}
     if os.path.exists(path):
@@ -474,14 +475,13 @@ def gate(out, fp):
             passed = json.load(f)
     found = []
     for scope in scopes:
-        if passed.get(scope) == code:
-            continue
-        got = fp_audit()[0] if scope == 'fp' else tp_audit(scope)[0]
-        print(f'hand check {scope}: {len(got)} findings', flush=True)
+        stale, now = madeof.unchecked(passed.get(scope))
+        got = fp_audit(stale)[0] if stale else []
+        print(f'hand check {scope}: {len(stale)} holds checked, {len(got)} findings', flush=True)
         if got:
             found += got
         else:
-            passed[scope] = code
+            passed[scope] = now
     os.makedirs(out, exist_ok=True)
     with open(path + '.tmp', 'w') as f:
         json.dump(passed, f, indent=1)
