@@ -14,12 +14,10 @@ test('what the page says before the game has loaded is kept for it: the view, th
   link.heard({ kind: 'view', view: { width: 300, height: 200, ratio: 1 } });
   link.heard({ kind: 'input', events: [{ kind: 'blur' }], pad: { standard: true, buttons: [1], axes: [] } });
   link.heard({ kind: 'input', events: [{ kind: 'wheel', dx: 0, dy: 3 }] });
-  link.heard({ kind: 'hidden', hidden: true });
   assert.deepEqual(link.view, { width: 300, height: 200, ratio: 1 });
   assert.deepEqual(link.takeInput(), [{ kind: 'blur' }, { kind: 'wheel', dx: 0, dy: 3 }]);
   assert.deepEqual(link.takeInput(), [], 'taken once');
   assert.deepEqual(link.pad, { standard: true, buttons: [1], axes: [] }, 'a message without the pad leaves it');
-  assert.equal(link.hidden, true);
   link.heard({ kind: 'input', events: [], pad: null });
   assert.equal(link.pad, null, 'gone with the last pad');
 });
@@ -46,4 +44,14 @@ test('a fault reaches the page with its name, message and stack, whatever the br
   const firefox = Object.assign(new Error('no device'), { stack: 'start@gameWorker.ts:1:1' });
   assert.equal(described(firefox), 'Error: no device\nstart@gameWorker.ts:1:1');
   assert.equal(described('a reason that is no error'), 'a reason that is no error');
+});
+
+test('a fault that recurs reaches the page once, and different faults up to a limit', () => {
+  const { sent, link } = linkSending();
+  for (let time = 0; time < 3; time++) link.fault(new TypeError('a handler fails at every message'));
+  link.fault('a rejection that is no error');
+  link.fault('a rejection that is no error');
+  assert.equal(sent.length, 2);
+  for (let kind = 0; kind < 100; kind++) link.fault(new Error(`failure ${kind}`));
+  assert.equal(sent.length, 32);
 });

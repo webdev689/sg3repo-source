@@ -71,9 +71,7 @@ export class PageHost {
 
   /** The page was shown or hidden; a device lost while it was hidden reloads it as it shows. */
   shown(hidden: boolean): void {
-    if (hidden === this.hidden) return;
     this.hidden = hidden;
-    this.post({ kind: 'hidden', hidden });
     if (!hidden && this.reloadOnShow) this.reloadIfAllowed();
   }
 
@@ -131,17 +129,18 @@ export class PageHost {
     }
   }
 
-  /** The room's line for the player, in place of its last; none takes its last away. */
+  /** The room's line for the player, in place of its last; none takes its last away. A fault's line outranks it: the
+   *  room's lines say what passes, and a part that failed stays failed. */
   private said(line: Line | null): void {
     if (this.roomLine) this.parts.notice.clear(this.roomLine);
     this.roomLine = line;
-    if (line) this.parts.notice.show(line);
+    if (line && !this.toldFault) this.parts.notice.show(line);
   }
 
   private start(view: View): void {
     this.state = 'starting';
     const { canvas, perf, search } = this.parts;
-    this.calls.call('start', { canvas, view, hidden: this.hidden, perf: perf !== null, search }, [canvas]).then(
+    this.calls.call('start', { canvas, view, perf: perf !== null, search }, [canvas]).then(
       (started) => {
         if (started.kind === 'refused') this.stop(started.why);
         else if (this.state === 'starting') this.state = 'playing';
@@ -189,4 +188,11 @@ export class PageHost {
     if (events.length === 0 && pad === undefined) return;
     this.parts.game.postMessage({ kind: 'input', events, ...(pad !== undefined && { pad }) }, []);
   }
+}
+
+/** Hears what fails in the page's own code that nothing caught (an input's handler, a message the host cannot read)
+ *  on `page`, its window, as a fault, as the game thread's are. The browser logs each with its stack as well. */
+export function hearPageFaults(page: Pick<Window, 'addEventListener'>, host: Pick<PageHost, 'faulted'>): void {
+  page.addEventListener('error', (event) => host.faulted(event.message));
+  page.addEventListener('unhandledrejection', (event) => host.faulted(String(event.reason)));
 }

@@ -24,11 +24,21 @@ function written(transaction: IDBTransaction): Promise<void> {
   });
 }
 
+/** The database, opened. Refused while a tab of an older build holds it open: that tab may stay open for days, and
+ *  the game must not wait on it. One opened after the refusal, once that tab closed, is let go at once. */
 async function opened(factory: IDBFactory | undefined): Promise<IDBDatabase> {
   if (!factory) throw new Error('this browser has no IndexedDB');
   const request = factory.open(DATABASE, VERSION);
-  request.onupgradeneeded = () => request.result.createObjectStore(TABLE);
-  return settled(request);
+  request.onupgradeneeded = () => {
+    if (!request.result.objectStoreNames.contains(TABLE)) request.result.createObjectStore(TABLE);
+  };
+  const blocked = new Promise<never>((_opened, failed) => {
+    request.onblocked = () => {
+      request.onsuccess = () => request.result.close();
+      failed(new Error('a tab of an older build of the game holds the database open'));
+    };
+  });
+  return Promise.race([settled(request), blocked]);
 }
 
 /** The game's store over `factory` (the thread's `indexedDB`), opened at its first use. */
@@ -42,7 +52,16 @@ export function openStore(factory: IDBFactory | undefined): Store {
     told = true;
     return null;
   };
-  const reached = (): Promise<IDBDatabase | null> => (database ??= opened(factory).catch(refused));
+  // A newer build in another tab asks to change the database: it is let go, so that tab is not blocked in turn, and
+  // opened afresh at its next use, which this older build is refused, so it plays on with what it holds.
+  const letGo = (reachedDatabase: IDBDatabase): IDBDatabase => {
+    reachedDatabase.onversionchange = () => {
+      reachedDatabase.close();
+      database = null;
+    };
+    return reachedDatabase;
+  };
+  const reached = (): Promise<IDBDatabase | null> => (database ??= opened(factory).then(letGo, refused));
   return {
     async read(key) {
       if (held.has(key)) return held.get(key);

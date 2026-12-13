@@ -28,10 +28,11 @@ const held = (axis: number): number => Math.max(-1, Math.min(1, axis));
 export class HeldControls {
   private readonly down = new Set<string>();
 
-  /** What the player did since the last frame. A page that lost the keyboard holds nothing. */
+  /** What the player did since the last frame. A page that lost the keyboard holds nothing; nor does one whose Meta
+   *  came up, as macOS sends no keyup for a key let go while Meta (Cmd) is down. */
   heard(events: readonly InputEvent[]): void {
     for (const event of events) {
-      if (event.kind === 'blur') this.down.clear();
+      if (event.kind === 'blur' || (event.kind === 'key' && event.key === 'Meta' && !event.down)) this.down.clear();
       else if (event.kind === 'key' && event.down) this.down.add(event.code);
       else if (event.kind === 'key') this.down.delete(event.code);
     }

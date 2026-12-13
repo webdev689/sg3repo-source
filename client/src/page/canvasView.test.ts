@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { viewOf } from './canvasView.ts';
+import type { View } from '../platform/messages.ts';
+import { type Observed, viewOf, watchCanvas } from './canvasView.ts';
 
 const box = (inlineSize: number, blockSize: number) => [{ inlineSize, blockSize }];
 
@@ -18,4 +19,54 @@ test('a broken ratio counts as one, and a hidden canvas is sized nothing, at the
   assert.deepEqual(viewOf({ contentBoxSize: box(10, 20) }, 0), { width: 10, height: 20, ratio: 1 });
   const hidden = { contentBoxSize: box(0, 0), devicePixelContentBoxSize: box(0, 0) };
   assert.deepEqual(viewOf(hidden, 2), { width: 0, height: 0, ratio: 2 });
+});
+
+/** The page's globals the canvas is watched by, made up: a ResizeObserver that refuses the device-pixel box where
+ *  `refuses`, reporting what the test says, and media queries whose changes the test fires. */
+function watchedPage(refuses: boolean) {
+  const boxes: (string | undefined)[] = [];
+  let report: (entries: Observed[]) => void = () => undefined;
+  const queries: { query: string; once: boolean; change: () => void }[] = [];
+  Object.assign(globalThis, {
+    devicePixelRatio: 1,
+    ResizeObserver: class {
+      constructor(reported: (entries: Observed[]) => void) {
+        report = reported;
+      }
+      observe(_canvas: unknown, options?: ResizeObserverOptions) {
+        if (options && refuses) throw new RangeError('no such box');
+        boxes.push(options?.box);
+      }
+    },
+    matchMedia: (query: string) => ({
+      addEventListener: (_type: string, change: () => void, options: AddEventListenerOptions) =>
+        queries.push({ query, once: options.once === true, change }),
+    }),
+  });
+  const views: View[] = [];
+  watchCanvas({} as HTMLCanvasElement, (view) => views.push(view));
+  return { boxes, queries, views, observed: (observed: Observed) => report([observed]) };
+}
+
+test("a browser that refuses the device's own pixels is watched by the CSS box, times the ratio", () => {
+  const { boxes, views, observed } = watchedPage(true);
+  assert.deepEqual(boxes, [undefined]);
+  observed({ contentBoxSize: box(100, 50) });
+  assert.deepEqual(views, [{ width: 100, height: 50, ratio: 1 }]);
+});
+
+test('a change of the ratio alone is told, and heard again at the new ratio', () => {
+  const { boxes, queries, views, observed } = watchedPage(false);
+  assert.deepEqual(boxes, ['device-pixel-content-box']);
+  observed({ contentBoxSize: box(100, 50) });
+  Object.assign(globalThis, { devicePixelRatio: 2 });
+  queries[0]?.change();
+  assert.deepEqual(views.at(-1), { width: 200, height: 100, ratio: 2 });
+  assert.deepEqual(
+    queries.map(({ query, once }) => [query, once]),
+    [
+      ['(resolution: 1dppx)', true],
+      ['(resolution: 2dppx)', true],
+    ],
+  );
 });

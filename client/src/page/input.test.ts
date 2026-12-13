@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { InputQueue, keptFromBrowser, PadReader, type PadSource, wheelPixels } from './input.ts';
+import { hearInput, InputQueue, keptFromBrowser, PadReader, type PadSource, wheelPixels } from './input.ts';
+import type { PointerLock } from './pointerLock.ts';
 
 const move = (right: number, down: number, x = 0, y = 0) => ({ kind: 'move', x, y, dx: right, dy: down }) as const;
 
@@ -85,4 +86,53 @@ test('the pad is read only as it changes, the standard one first, and said once 
   assert.deepEqual(reader.read([odd, padOf(1, 'standard', 2)]), { standard: true, buttons: [0], axes: [0.5, -0.25] });
   assert.equal(reader.read([null, null]), null, 'gone');
   assert.equal(reader.read([null, null]), undefined, 'and said once');
+});
+
+test("a wheel with Ctrl or Meta held is the browser's zoom, and a trackpad's pinch, so it is left to the browser", () => {
+  assert.equal(keptFromBrowser({ type: 'wheel', ctrlKey: true }, false), false);
+  assert.equal(keptFromBrowser({ type: 'wheel', metaKey: true }, true), false, 'even while the pointer is locked');
+  assert.equal(keptFromBrowser({ type: 'wheel', altKey: true }, false), true);
+});
+
+/** The page heard as `hearInput` hears it, made up: its window and document, and the canvas, each event's listener
+ *  options kept by its type, and what each event was when the gesture heard it. */
+function heardPage() {
+  const [page, documentHeard] = [new EventTarget(), new EventTarget()];
+  const canvas = Object.assign(new EventTarget(), { clientHeight: 600 });
+  const options = new Map<string, unknown>();
+  const listen = canvas.addEventListener.bind(canvas);
+  canvas.addEventListener = (type: string, listener: EventListener, given?: AddEventListenerOptions) => {
+    options.set(type, given);
+    listen(type, listener, given);
+  };
+  Object.assign(globalThis, {
+    addEventListener: page.addEventListener.bind(page),
+    document: { addEventListener: documentHeard.addEventListener.bind(documentHeard) },
+  });
+  const queue = new InputQueue(() => 10_000);
+  const gestures: { type: string; kept: boolean }[] = [];
+  const lock = { held: false, changed: () => false } as unknown as PointerLock;
+  hearInput(canvas as unknown as HTMLCanvasElement, queue, lock, (event) =>
+    gestures.push({ type: event.type, kept: event.defaultPrevented }),
+  );
+  const event = (type: string, fields: object) => Object.assign(new Event(type, { cancelable: true }), fields);
+  return { page, canvas, options, queue, gestures, event };
+}
+
+test('the wheel is heard actively, so the page can keep it from scrolling', () => {
+  assert.deepEqual(heardPage().options.get('wheel'), { passive: false });
+});
+
+test('each event is heard as a gesture before the page keeps it from the browser', () => {
+  const { page, gestures, event } = heardPage();
+  const space = event('keydown', { key: ' ', code: 'Space', repeat: false });
+  page.dispatchEvent(space);
+  assert.deepEqual(gestures, [{ type: 'keydown', kept: false }]);
+  assert.equal(space.defaultPrevented, true);
+});
+
+test('a button let go off the canvas is heard on the window, so it is not held for good', () => {
+  const { page, queue, event } = heardPage();
+  page.dispatchEvent(event('mouseup', { button: 0 }));
+  assert.deepEqual(queue.take(), [{ kind: 'button', button: 0, down: false }]);
 });

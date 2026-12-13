@@ -13,7 +13,6 @@ export interface View {
 export interface Start {
   readonly canvas: OffscreenCanvas;
   readonly view: View;
-  readonly hidden: boolean;
   /** Whether the page's address asks for the performance readout (`?perf`). */
   readonly perf: boolean;
   /** The page's address's query, which says where the game plays. */
@@ -64,7 +63,6 @@ export type ToGame =
   | { readonly kind: 'view'; readonly view: View }
   /** The input since the last, and the pad where it changed: null as the last pad goes. */
   | { readonly kind: 'input'; readonly events: readonly InputEvent[]; readonly pad?: Pad | null }
-  | { readonly kind: 'hidden'; readonly hidden: boolean }
   | { readonly kind: 'clock'; readonly clock: ClockSaid };
 
 /** Every message the game's thread sends the page. */

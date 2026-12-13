@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Pad } from '../platform/input.ts';
 import type { ToGame } from '../platform/messages.ts';
 import type { Line } from '../platform/words.ts';
-import { type HostParts, PageHost } from './host.ts';
+import { hearPageFaults, type HostParts, PageHost } from './host.ts';
 
 const view = { width: 800, height: 600, ratio: 1 };
 
@@ -51,7 +51,7 @@ test("the first view starts the game, handing it the canvas and the address's qu
     kind: 'ask',
     id: 1,
     name: 'start',
-    ask: { canvas: {}, view, hidden: false, perf: false, search: '?rooms=ws://127.0.0.1:8787' },
+    ask: { canvas: {}, view, perf: false, search: '?rooms=ws://127.0.0.1:8787' },
   });
   host.resized(view);
   host.resized({ ...view });
@@ -186,4 +186,38 @@ test('a room on a new build reloads the page once for this build; past that the 
   assert.deepEqual(once.done, ['reload'], 'not twice');
   assert.deepEqual(once.shown, ['updated']);
   assert.deepEqual(builds, [7, 7], 'asked for this build each time');
+});
+
+test("a fault's line outranks the room's: shown over it, and never replaced by a line the room says after", async () => {
+  const errors = console.error;
+  console.error = () => undefined;
+  try {
+    const { host, shown } = hostWith();
+    await started(host);
+    host.heard({ kind: 'say', line: 'elsewhere' });
+    host.heard({ kind: 'fault', what: 'TypeError: a part failed' });
+    host.heard({ kind: 'say', line: 'rejoining' });
+    host.heard({ kind: 'say', line: null });
+    assert.deepEqual(shown, ['elsewhere', 'faulted']);
+  } finally {
+    console.error = errors;
+  }
+});
+
+test("what fails in the page's own code that nothing caught is a fault, as the game thread's are", async () => {
+  const errors = console.error;
+  console.error = () => undefined;
+  try {
+    let faults = 0;
+    const { host, shown } = hostWith({ perf: { measured: () => undefined, faulted: () => faults++ } });
+    await started(host);
+    const page = new EventTarget();
+    hearPageFaults(page, host);
+    page.dispatchEvent(Object.assign(new Event('error'), { message: 'Uncaught TypeError: an input handler failed' }));
+    page.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: new Error('a promise failed') }));
+    assert.equal(faults, 2);
+    assert.deepEqual(shown, ['faulted']);
+  } finally {
+    console.error = errors;
+  }
 });

@@ -60,14 +60,16 @@ export interface Heard {
 }
 
 /** Whether the page keeps `event`'s own work from the browser. A key is the game's unless it is the browser's own
- *  (a chord with Ctrl, Meta or Alt, or a function key), so no key scrolls the page or moves the focus. The wheel and
- *  the menu are the game's. A button is the game's while the pointer is locked, and the back and forward side
- *  buttons always are, so neither takes the page back or forward. */
+ *  (a chord with Ctrl, Meta or Alt, or a function key), so no key scrolls the page or moves the focus. The wheel is
+ *  the game's but with Ctrl or Meta held, the browser's zoom (a trackpad's pinch comes so too). The menu is the
+ *  game's. A button is the game's while the pointer is locked, and the back and forward side buttons always are, so
+ *  neither takes the page back or forward. */
 export function keptFromBrowser(event: Heard, locked: boolean): boolean {
   switch (event.type) {
     case 'keydown':
       return !(event.ctrlKey || event.metaKey || event.altKey || /^F\d+$/.test(event.key ?? ''));
     case 'wheel':
+      return !(event.ctrlKey || event.metaKey);
     case 'contextmenu':
       return true;
     case 'mousedown':
