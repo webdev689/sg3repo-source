@@ -68,4 +68,5 @@ Later, while it was being built:
 - All of No Shores' weapon sway and feel comes over with the weapons, done fully from the start.
 
 Links: [[The Forge]], [[First Person]], [[The Test Ground]], [[Movement]],
-[[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]]
+[[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]],
+[[First Person Aims Down the Sights, as Starfield Does, With Optics on an Integrated Rail]]
