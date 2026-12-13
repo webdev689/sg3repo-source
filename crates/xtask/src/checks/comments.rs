@@ -66,6 +66,37 @@ pub fn rust_comments(text: &str) -> Vec<Comment> {
     comments
 }
 
+/// A Rust file's code alone: each character of a comment, a string or a character literal made spaces of its width
+/// (a line break kept), so each byte of the code stands where it stood in the file.
+pub fn rust_code(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut code = String::with_capacity(text.len());
+    let mut index = 0;
+    while index < chars.len() {
+        let (current, next) = (chars[index], chars.get(index + 1).copied());
+        let end = if current == '/' && next == Some('/') {
+            chars[index..].iter().position(|&ch| ch == '\n').map_or(chars.len(), |offset| index + offset)
+        } else if current == '/' && next == Some('*') {
+            block_comment(&chars, index, 0).1
+        } else if current == '"' {
+            skip_string(&chars, index).0
+        } else if let Some(hashes) = raw_string_start(&chars, index) {
+            skip_raw_string(&chars, index, hashes).0
+        } else if current == '\'' {
+            skip_char_or_lifetime(&chars, index)
+        } else {
+            code.push(current);
+            index += 1;
+            continue;
+        };
+        for &ch in &chars[index..end.min(chars.len())] {
+            if ch == '\n' { code.push('\n') } else { code.extend(std::iter::repeat_n(' ', ch.len_utf8())) }
+        }
+        index = end;
+    }
+    code
+}
+
 /// The comments of a Python file: consecutive `#` lines that stand alone form one comment, a `#` after code is one
 /// of its own, and so is a docstring (a statement that is only a `"""` or `'''` string).
 pub fn python_comments(text: &str) -> Vec<Comment> {
