@@ -73,7 +73,14 @@ test('a timer that fires late runs six ticks at most, and the room lets the time
   assert.equal(page.snapshots().at(-1)?.tick, 62n);
 });
 
-test('inputs a page made while its room stalled are caught up, and none are left waiting', async () => {
+/** How many ticks the host's stall lasts: long enough that, counted as the page's, they would leave it a stall behind,
+ *  and short enough that the inputs made in it, and the next, all wait. */
+const STALLED = 28;
+
+/** A page that plays a second, then `STALLED` ticks while its room's host is stalled, `early` of the inputs made in
+ *  them reaching the host before its late timer fires and the rest after, then a second more: the last snapshot's
+ *  input taken, the page's body in it, and how many inputs the page sent that it had not taken. */
+async function afterAHostStall(early: number) {
   const { host, clock } = hosted();
   const page = await joined(host);
   const inputs = pushing(host, page);
@@ -83,16 +90,22 @@ test('inputs a page made while its room stalled are caught up, and none are left
       clock.advance(TICK_MS);
     }
   };
-  for (let stall = 0; stall < 8; stall++) {
-    play(60);
-    // The host's loop is blocked a fifth of a second while the page sends on; then its timer fires once.
-    for (let tick = 0; tick < 12; tick++) inputs.send();
-    clock.advance(200);
-  }
   play(60);
-  const behind = inputs.sent.length - (page.snapshots().at(-1)?.acknowledged ?? 0);
-  assert.ok(behind <= 2, `${behind} inputs still waiting`);
+  for (let tick = 0; tick < early; tick++) inputs.send();
+  clock.advance(STALLED * TICK_MS);
+  for (let tick = early; tick < STALLED; tick++) inputs.send();
+  play(60);
+  const last = page.snapshots().at(-1);
   assert.equal(page.closed, null);
+  const acknowledged = last?.acknowledged ?? 0;
+  const x = last?.bodies.find((body) => body.player === 1)?.x;
+  return { acknowledged, x, waiting: inputs.sent.length - acknowledged };
+}
+
+test("inputs made in a host's stall are all taken alike, whether its late timer or they come first", async () => {
+  const inputsFirst = await afterAHostStall(STALLED);
+  assert.ok(inputsFirst.waiting <= 1, `${inputsFirst.waiting} inputs still waiting`);
+  for (const early of [0, 1]) assert.deepEqual(await afterAHostStall(early), inputsFirst, `${early} before the timer`);
 });
 
 test('the room stops ticking when its last player leaves, and its clock waits for the next', async () => {

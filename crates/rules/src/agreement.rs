@@ -4,6 +4,7 @@
 //! every page that predicts with them.
 
 use crate::layout::fingerprint as fingerprint_of;
+use crate::probe::{STOP_SPEED, TOP_SPEED};
 use crate::{Controls, Probe, step};
 use alloc::vec::Vec;
 
@@ -22,15 +23,19 @@ pub const SCRIPT: [(u32, f64, f64); 7] = [
     (45, 0.0, 0.0),
 ];
 
-/// How many probes the sweep steps, each once.
+/// How many probes the sweep draws, each stepped once, after its rows at the edges.
 pub const SWEEP_CASES: usize = 256;
 /// The seed the sweep's numbers come from, so every run draws the same.
 const SWEEP_SEED: u64 = 0x5747_7269_6d21_0001;
-/// What a probe's numbers are drawn up to: slow, ordinary, far out where a step's fraction is lost, and past where a
-/// speed's square overflows.
-const SWEEP_SCALES: [f64; 6] = [0.01, 1.0, 1e3, 1e12, 1e160, 1e308];
-/// What an axis is drawn up to: none, small pushes, the whole range, and past it.
-const SWEEP_AXES: [f64; 4] = [0.0, 0.2, 1.0, 4.0];
+/// What a probe's numbers are drawn up to, over the orders of magnitude a float holds: below the smallest normal
+/// number, tiny, slow, ordinary, far out where a step's fraction is lost, and past where a speed's square overflows.
+const SWEEP_SCALES: [f64; 9] = [1e-310, 1e-160, 1e-6, 0.01, 1.0, 1e3, 1e12, 1e160, 1e308];
+/// What an axis is drawn up to: none, pushes ever smaller down below the smallest normal number, so a dead zone of
+/// any width a stick might want is met, the whole range, and past it.
+const SWEEP_AXES: [f64; 9] = [0.0, 1e-310, 1e-160, 1e-12, 1e-6, 1e-3, 0.2, 1.0, 4.0];
+/// The axes at the edges of how the rules hold one: zero, the range's end, a float either side of it, and the
+/// smallest normal number. Each is held with its negative on the other axis, both ways round.
+const EDGE_AXES: [f64; 5] = [0.0, 1.0, 1.0 + f64::EPSILON, 1.0 - f64::EPSILON / 2.0, f64::MIN_POSITIVE];
 
 /// The probe after each tick of the script.
 #[must_use]
@@ -46,8 +51,9 @@ pub fn run() -> Vec<Probe> {
     run
 }
 
-/// The sweep: probes and controls drawn from a fixed seed at scales the script never reaches, so a change to how the
-/// rules treat a small axis, a far position or a huge speed moves the fingerprint too.
+/// The sweep: rows at the edges where the rules compare, then probes and controls drawn from a fixed seed at scales
+/// the script never reaches, so a change to how the rules treat a tiny axis, a speed at a limit, a far position or a
+/// huge speed moves the fingerprint too.
 #[must_use]
 pub fn sweep() -> Vec<(Probe, Controls)> {
     let mut drawn = SWEEP_SEED;
@@ -56,17 +62,41 @@ pub fn sweep() -> Vec<(Probe, Controls)> {
         let scale = scales[usize::try_from(pick % scales.len() as u64).unwrap_or(0)];
         scale * between_ones(next(&mut drawn))
     };
-    (0..SWEEP_CASES)
-        .map(|_| {
-            let probe = Probe {
-                x: draw(&SWEEP_SCALES),
-                y: draw(&SWEEP_SCALES),
-                vx: draw(&SWEEP_SCALES),
-                vy: draw(&SWEEP_SCALES),
-            };
-            (probe, Controls { x: draw(&SWEEP_AXES), y: draw(&SWEEP_AXES) })
-        })
-        .collect()
+    let mut sweep = edges();
+    sweep.extend((0..SWEEP_CASES).map(|_| {
+        let probe =
+            Probe { x: draw(&SWEEP_SCALES), y: draw(&SWEEP_SCALES), vx: draw(&SWEEP_SCALES), vy: draw(&SWEEP_SCALES) };
+        (probe, Controls { x: draw(&SWEEP_AXES), y: draw(&SWEEP_AXES) })
+    }));
+    sweep
+}
+
+/// The rows at the edges: a probe one step leaves at exactly the stopping speed, one it leaves at exactly the top
+/// speed, and each of the edge axes held by that first probe and by one at rest.
+fn edges() -> Vec<(Probe, Controls)> {
+    let stopping = landing_at(STOP_SPEED, 0.0);
+    let mut edges =
+        Vec::from([(stopping, Controls { x: 0.0, y: 0.0 }), (landing_at(TOP_SPEED, 1.0), Controls { x: 1.0, y: 0.0 })]);
+    for axis in EDGE_AXES {
+        for probe in [START, stopping] {
+            edges.push((probe, Controls { x: axis, y: -axis }));
+            edges.push((probe, Controls { x: -axis, y: axis }));
+        }
+    }
+    edges
+}
+
+/// The probe at `START` moving along x at the least speed one step under `push` along x leaves at `speed` or more:
+/// found by halving over the floats' bits, which order positive numbers as they count, since a step never leaves a
+/// faster probe slower than a slower one. The rules' test holds that it lands exactly on `speed`.
+fn landing_at(speed: f64, push: f64) -> Probe {
+    let lands = |bits: u64| step(&Probe { vx: f64::from_bits(bits), ..START }, &Controls { x: push, y: 0.0 }).vx;
+    let (mut low, mut high) = (0, (2.0 * speed).to_bits());
+    while low < high {
+        let middle = low + (high - low) / 2;
+        if lands(middle) < speed { low = middle + 1 } else { high = middle }
+    }
+    Probe { vx: f64::from_bits(low), ..START }
 }
 
 /// The fingerprint of the agreement: every probe of the run, tick after tick, then each of the sweep's stepped once,

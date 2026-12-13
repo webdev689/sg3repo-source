@@ -62,9 +62,13 @@ impl Room {
 
     /// Lets `ticks` of the room's clock go by unstepped, as its host does when it falls too far behind to run them:
     /// each player's allowance moves on with the clock, so the inputs their page made meanwhile are caught up,
-    /// `CATCH_UP` a tick, rather than wait behind the clock for good.
+    /// `CATCH_UP` a tick, rather than wait behind the clock for good. Until one of those inputs comes, the ticks count
+    /// toward no stall, whether the host runs its late ticks before the inputs or after.
     pub fn let_go(&mut self, ticks: u64) {
         self.clock = self.clock.saturating_add(ticks);
+        for player in self.players.values_mut() {
+            player.let_go = player.let_go.saturating_add(ticks);
+        }
     }
 
     /// One tick of the room's clock. It runs in this order, and each content system takes its own place in the list

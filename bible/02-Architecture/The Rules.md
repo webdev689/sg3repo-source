@@ -35,10 +35,15 @@ the same inputs ([[The Rules Agree to the Bit]]).
 - `layout.rs` lays each type out as 64-bit floats in a fixed order. That is how a state crosses a WebAssembly door,
   what a fingerprint is taken over (FNV-1a over each float's little-endian bits), and what `cargo xtask schema` writes
   out for TypeScript as `generated/messages/ts/layout.ts`.
-- `agreement.rs` holds a scripted run that drives the probe every way the rules act, and a sweep of 256 probes and
-  controls drawn from a fixed seed (SplitMix64) where the script never goes: small axes, far positions, and speeds
-  whose square overflows, each stepped once. Their fingerprint is pinned in `crates/rules/agreed.txt`, and it is part
-  of the protocol's version ([[Messages]]), so a change to the rules that only such a probe meets still moves it.
+- `agreement.rs` holds a scripted run that drives the probe every way the rules act, and a sweep where the script
+  never goes, each case stepped once. The sweep starts with rows at the edges where the rules compare: a probe one
+  step leaves at exactly the stopping speed, one it leaves at exactly the top speed, and the axes 0 and -0, 1 and -1,
+  a float either side of 1, and the smallest normal number. Then come 256 probes and controls drawn from a fixed seed
+  (SplitMix64) at scales spread over the orders of magnitude a float holds, down below the smallest normal number:
+  axes that small, far positions, and speeds whose square overflows. Their fingerprint is pinned in
+  `crates/rules/agreed.txt`, and it is part of the protocol's version ([[Messages]]), so a change to what the rules do
+  to any of these moves it. A change that none of them meets, such as one only at numbers between those drawn, does
+  not.
 
 ## Through WebAssembly
 
@@ -51,9 +56,13 @@ the same inputs ([[The Rules Agree to the Bit]]).
   checks the module's exports by name and kind, and `rules_layout` against the layout it was built with.
 - A test runs the agreement's scripted run and sweep, as `cargo xtask schema` writes them out, through the page's
   door and reaches the fingerprint pinned in `agreed.txt`, so the page's side agrees to the bit with the room's
-  ([[Prediction]]).
+  ([[Prediction]]). Another holds the room's WebAssembly to it: a player sends the script's controls and then the
+  sweep's, from rest, and after each input the room's snapshot puts their body where the page's door steps it, to the
+  bit. No player's body goes where the sweep's far probes and huge speeds are, so no test steps those in the room's
+  module.
 - `cargo xtask wasm` builds this module and the room's for release into `generated/wasm/`
-  ([[The Doors Import Nothing]]).
+  ([[The Doors Import Nothing]]). The toolchain's library source, where rust-src is installed, is written as
+  `/rustc/` and the compiler's commit, as a toolchain without it writes it, so the bytes are the same either way.
 
 ## Limits
 

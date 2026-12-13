@@ -33,7 +33,7 @@ mod to_room;
 pub use from_room::{snapshot_bytes, welcome_bytes};
 pub use to_room::{ToRoom, Unread, read_to_room};
 
-/// The protocol's version: it moves when what crosses the wire changes, or what the rules do, and a room and a page
+/// The protocol's version: it moves when the compiled schemas change, or what the rules do, and a room and a page
 /// speak only when theirs agree. `cargo xtask schema` reckons it from the schemas and the rules.
 pub const PROTOCOL: u32 = include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../generated/messages/rust/version.rs"));
 

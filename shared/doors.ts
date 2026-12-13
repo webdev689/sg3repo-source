@@ -22,9 +22,11 @@ export interface HandsOver {
 }
 
 /** Copies out what a module handed over as one number (its address in the high 32 bits, its length in the low) and
- *  gives the memory back. */
+ *  gives the memory back. WebAssembly's 64-bit numbers come out signed, so an address from 2 GiB up comes negative
+ *  until read unsigned. */
 export function takeOut(exports: HandsOver, packed: bigint): Uint8Array {
-  const [address, length] = [Number(packed >> 32n), Number(packed & 0xffff_ffffn)];
+  const unsigned = BigInt.asUintN(64, packed);
+  const [address, length] = [Number(unsigned >> 32n), Number(unsigned & 0xffff_ffffn)];
   try {
     return new Uint8Array(exports.memory.buffer, address, length).slice();
   } finally {

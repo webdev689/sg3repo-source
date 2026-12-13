@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SCRIPT, START, SWEEP } from '../../../generated/messages/ts/agreement.ts';
 import { CONTROLS_X, CONTROLS_Y, LAYOUT, PROBE_FLOATS } from '../../../generated/messages/ts/layout.ts';
+import { inputsBytes, readFromRoom } from '../../../shared/rooms/pageForTests.ts';
+import { openRoomDoor } from '../../../shared/rooms/roomDoor.ts';
 import { ROOM_WASM, RULES_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
-import { type Probe, RulesNotLoaded, loadRules, probeOf, rulesFrom, sameBits } from './rules.ts';
+import { type Controls, type Probe, RulesNotLoaded, loadRules, probeOf, rulesFrom, sameBits } from './rules.ts';
 
 /** The value pinned under `name` in the file both languages' tests read: lines of a name, a space, then the value. */
 function pinned(name: string): string {
@@ -42,6 +44,28 @@ test('the scripted run and the sweep through the WebAssembly move to the fingerp
     run.push(...rules.step(Float64Array.from(swept.slice(0, PROBE_FLOATS)), { x, y }));
   }
   assert.equal(fingerprint(run), pinned('probe.agreement'));
+});
+
+test("the room's WebAssembly steps a player through the agreement's controls as the rules' does, to the bit", () => {
+  const rules = rulesFrom(RULES_WASM);
+  const door = openRoomDoor(ROOM_WASM);
+  const player = door.join();
+  const held: Controls[] = SCRIPT.flatMap(([ticks, x, y]) => Array<Controls>(ticks).fill({ x, y }));
+  held.push(
+    ...SWEEP.map((swept) => ({ x: swept[PROBE_FLOATS + CONTROLS_X] ?? 0, y: swept[PROBE_FLOATS + CONTROLS_Y] ?? 0 })),
+  );
+  let foreseen: Probe = probeOf(0, 0, 0, 0);
+  const unlike: number[] = [];
+  for (const [index, controls] of held.entries()) {
+    door.input(player, inputsBytes([{ sequence: index + 1, seen: 0n, ...controls }]));
+    door.tick();
+    foreseen = rules.step(foreseen, controls);
+    const read = readFromRoom(door.snapshotFor(player));
+    const snapshot = 'snapshot' in read && read.snapshot.acknowledged === index + 1 ? read.snapshot : null;
+    const own = snapshot?.bodies.find((body) => body.player === player);
+    if (!own || !sameBits(probeOf(own.x, own.y, own.vx, own.vy), foreseen)) unlike.push(index + 1);
+  }
+  assert.deepEqual(unlike, [], 'inputs after which the room stood elsewhere');
 });
 
 test('a step leaves the probe it was handed as it was, and gives the same answer each time', () => {

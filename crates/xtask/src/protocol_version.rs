@@ -1,6 +1,7 @@
 //! The protocol's version: the first four bytes, big-endian, of a SHA-256 over the compiled schemas and the rules'
-//! agreement fingerprint. It moves when what crosses the wire changes, or what the rules do, and only then: a comment
-//! or a schema laid out afresh leaves it as it was, so no page reloads for nothing, and none predicts with old rules.
+//! agreement fingerprint. Any change to the compiled schemas moves it, a field renamed too, and so does one to the
+//! fingerprint; a comment or a schema laid out afresh leaves it as it was, so no page reloads for nothing. The limits
+//! on what a message may hold are in neither, so a change to them leaves it as it was too.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -72,6 +73,12 @@ mod tests {
     fn a_field_added_moves_the_version() {
         let wider = SCHEMA.replace("y: double;", "y: double;\n  z: double;");
         assert_ne!(version(&[compiled(SCHEMA)], 7).unwrap(), version(&[compiled(&wider)], 7).unwrap());
+    }
+
+    #[test]
+    fn a_field_renamed_moves_the_version_though_the_bytes_that_cross_stay_the_same() {
+        let renamed = SCHEMA.replace("y: double;", "z: double;");
+        assert_ne!(version(&[compiled(SCHEMA)], 7).unwrap(), version(&[compiled(&renamed)], 7).unwrap());
     }
 
     #[test]

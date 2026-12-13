@@ -18,6 +18,6 @@ bytes differ from one machine to the next.
 ## How it is checked
 
 `cargo xtask wasm`, the second step of `cargo xtask check`, after the messages' code, reads each module's imports and
-its size ([[Running the Checks]]). It builds with the crates' downloads (`CARGO_HOME`), the toolchain (`RUSTUP_HOME`)
-and the checkout remapped to neutral names (`--remap-path-prefix`), and refuses a module that still holds one of
-those folders or the home folder.
+its size ([[Running the Checks]]). It builds with the crates' downloads (`CARGO_HOME`), the toolchain (`RUSTUP_HOME`),
+the toolchain's library source and the checkout remapped to neutral names (`--remap-path-prefix`), so a module is the
+same bytes on every machine, and refuses a module that still holds one of those folders or the home folder.

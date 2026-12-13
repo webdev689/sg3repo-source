@@ -31,6 +31,10 @@ pub(crate) struct Player {
     stalled: bool,
     /// How many ticks in a row inputs have stood waiting past the slack.
     standing: u64,
+    /// The ticks the host let go since their last input came. The inputs their page made in them come once the host
+    /// is free again, often after its late timer has run ticks, so until one comes these ticks count toward no stall
+    /// and are not taken as spent.
+    pub(crate) let_go: u64,
     /// The number of the last input received, and how many inputs have been taken (stepped, or let go as taken).
     pub(crate) received: u32,
     pub(crate) acknowledged: u32,
@@ -47,6 +51,7 @@ impl Player {
             stepped: 0,
             stalled: true,
             standing: 0,
+            let_go: 0,
             received: 0,
             acknowledged: 0,
             waiting: VecDeque::new(),
@@ -63,11 +68,12 @@ impl Player {
             self.probe = rules::step(&self.probe, &input.controls);
             taken += 1;
         }
+        let judged = clock.saturating_sub(self.joined).saturating_sub(self.let_go);
         if taken == 0 {
-            self.stand_stalled(clock);
+            self.stand_stalled(judged);
         } else if self.waiting.is_empty() {
             // Caught up: time they left unspent is not kept past the slack ahead, so it is never spent later as speed.
-            self.stepped = self.stepped.max(clock.saturating_sub(self.joined));
+            self.stepped = self.stepped.max(judged);
         }
         self.let_go_standing();
     }
@@ -102,8 +108,8 @@ impl Player {
 
     /// A player `STALL_TICKS` behind with no input to take is stepped a tick holding no control, so nothing they were
     /// doing outlasts its time, and time away is never banked to spend as speed.
-    fn stand_stalled(&mut self, clock: u64) {
-        if self.stepped + STALL_TICKS >= clock.saturating_sub(self.joined) {
+    fn stand_stalled(&mut self, ticks: u64) {
+        if self.stepped + STALL_TICKS >= ticks {
             return;
         }
         self.stepped += 1;
