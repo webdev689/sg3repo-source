@@ -56,7 +56,10 @@ the same inputs ([[The Rules Agree to the Bit]]).
   checks the module's exports by name and kind, and `rules_layout` against the layout it was built with.
 - A test runs the agreement's scripted run and sweep, as `cargo xtask schema` writes them out, through the page's
   door and reaches the fingerprint pinned in `agreed.txt`, so the page's side agrees to the bit with the room's
-  ([[Prediction]]).
+  ([[Prediction]]). Another holds the room's WebAssembly to it: a player sends the script's controls and then the
+  sweep's, from rest, and after each input the room's snapshot puts their body where the page's door steps it, to the
+  bit. No player's body goes where the sweep's far probes and huge speeds are, so no test steps those in the room's
+  module.
 - `cargo xtask wasm` builds this module and the room's for release into `generated/wasm/`
   ([[The Doors Import Nothing]]). The toolchain's library source, where rust-src is installed, is written as
   `/rustc/` and the compiler's commit, as a toolchain without it writes it, so the bytes are the same either way.

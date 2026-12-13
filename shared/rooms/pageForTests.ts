@@ -26,7 +26,13 @@ export interface WelcomeRead {
 export interface SnapshotRead {
   readonly tick: bigint;
   readonly acknowledged: number;
-  readonly bodies: readonly { readonly player: number; readonly x: number; readonly y: number }[];
+  readonly bodies: readonly {
+    readonly player: number;
+    readonly x: number;
+    readonly y: number;
+    readonly vx: number;
+    readonly vy: number;
+  }[];
   readonly gone: readonly number[];
 }
 
@@ -62,7 +68,7 @@ export function readFromRoom(bytes: Uint8Array): { welcome: WelcomeRead } | { sn
   message.body(snapshot);
   const bodies = Array.from({ length: snapshot.bodiesLength() }, (_body, index) => {
     const body = snapshot.bodies(index, new Body()) ?? new Body();
-    return { player: body.player(), x: body.x(), y: body.y() };
+    return { player: body.player(), x: body.x(), y: body.y(), vx: body.vx(), vy: body.vy() };
   });
   const gone = Array.from(snapshot.goneArray() ?? []);
   return { snapshot: { tick: snapshot.tick(), acknowledged: snapshot.acknowledged(), bodies, gone } };
