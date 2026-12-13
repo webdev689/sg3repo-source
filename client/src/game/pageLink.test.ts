@@ -14,12 +14,10 @@ test('what the page says before the game has loaded is kept for it: the view, th
   link.heard({ kind: 'view', view: { width: 300, height: 200, ratio: 1 } });
   link.heard({ kind: 'input', events: [{ kind: 'blur' }], pad: { standard: true, buttons: [1], axes: [] } });
   link.heard({ kind: 'input', events: [{ kind: 'wheel', dx: 0, dy: 3 }] });
-  link.heard({ kind: 'hidden', hidden: true });
   assert.deepEqual(link.view, { width: 300, height: 200, ratio: 1 });
   assert.deepEqual(link.takeInput(), [{ kind: 'blur' }, { kind: 'wheel', dx: 0, dy: 3 }]);
   assert.deepEqual(link.takeInput(), [], 'taken once');
   assert.deepEqual(link.pad, { standard: true, buttons: [1], axes: [] }, 'a message without the pad leaves it');
-  assert.equal(link.hidden, true);
   link.heard({ kind: 'input', events: [], pad: null });
   assert.equal(link.pad, null, 'gone with the last pad');
 });

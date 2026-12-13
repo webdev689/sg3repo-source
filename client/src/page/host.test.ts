@@ -51,7 +51,7 @@ test("the first view starts the game, handing it the canvas and the address's qu
     kind: 'ask',
     id: 1,
     name: 'start',
-    ask: { canvas: {}, view, hidden: false, perf: false, search: '?rooms=ws://127.0.0.1:8787' },
+    ask: { canvas: {}, view, perf: false, search: '?rooms=ws://127.0.0.1:8787' },
   });
   host.resized(view);
   host.resized({ ...view });

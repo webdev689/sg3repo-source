@@ -28,8 +28,6 @@ export interface Store {
 export interface Platform {
   /** The canvas's size as the page last laid it out. */
   readonly view: View;
-  /** Whether the page is hidden. The game's frames stop while it is. */
-  readonly hidden: boolean;
   /** The pad as last read, or null with none connected. */
   readonly pad: Pad | null;
   /** What the player did since the last call, oldest first. */

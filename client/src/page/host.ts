@@ -71,9 +71,7 @@ export class PageHost {
 
   /** The page was shown or hidden; a device lost while it was hidden reloads it as it shows. */
   shown(hidden: boolean): void {
-    if (hidden === this.hidden) return;
     this.hidden = hidden;
-    this.post({ kind: 'hidden', hidden });
     if (!hidden && this.reloadOnShow) this.reloadIfAllowed();
   }
 
@@ -142,7 +140,7 @@ export class PageHost {
   private start(view: View): void {
     this.state = 'starting';
     const { canvas, perf, search } = this.parts;
-    this.calls.call('start', { canvas, view, hidden: this.hidden, perf: perf !== null, search }, [canvas]).then(
+    this.calls.call('start', { canvas, view, perf: perf !== null, search }, [canvas]).then(
       (started) => {
         if (started.kind === 'refused') this.stop(started.why);
         else if (this.state === 'starting') this.state = 'playing';

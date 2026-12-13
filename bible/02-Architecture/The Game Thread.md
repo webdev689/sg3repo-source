@@ -41,8 +41,8 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
   that misses one does not compile. A message that wants an answer goes through `Caller` (`platform/call.ts`): each
   is numbered, and every one still waiting fails once the game thread stops or faults.
 - **The game's view of the page.** The game reads the page only through `Platform` (`platform/platform.ts`): the
-  canvas's size, whether the page is hidden, the input of a frame, the pad, the pointer's lock, sound, saving and
-  faults. `PageLink` (`game/pageLink.ts`) is the one place the game thread hears the page.
+  canvas's size, the input of a frame, the pad, the pointer's lock, sound, saving and faults. `PageLink`
+  (`game/pageLink.ts`) is the one place the game thread hears the page.
 - **Input.** The page hears keys, buttons, moves and the wheel, keeps from the browser only what the game uses, and
   queues each as a plain event (`platform/input.ts`). Moves and wheel turns between two page frames add up to one. The
   queue goes to the game once a page frame, with the pad read once a frame; any other message sends it first, so the
@@ -62,7 +62,6 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
 - **Frames.** The game thread runs its frames on its own `requestAnimationFrame` (`game/frames.ts`). Each frame steps
   the game, sends what goes before the drawing, then draws. The next frame is asked for only once the GPU has done the
   one before, so at most one waits on it. A part that throws is reported, and the frames go on.
-- **Hidden.** The page tells the game when it is hidden, shown, or put away.
 - **Faults.** An error nothing caught in either thread (the page hears its own on its window), a message that cannot
   be read, and a WebGPU error no one caught each reach the page; the game thread sends each different one once, up to
   32. The page logs the fault and counts it in the readout; a fault before the game has started stops it, and one
