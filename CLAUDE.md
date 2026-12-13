@@ -27,13 +27,15 @@ steps 1 and 3; read and rewrite the hand-off all the same.
 
 1. From the repo root: `KIT_DIR=$PWD/tools/claude-toolkit REPO_DIR=$PWD bash tools/claude-toolkit/install-all.sh`.
    Read any FAIL line it prints.
-2. Read `bible/Home.md`, `bible/Hand-off.md` and `bible/05-Procedures/Using the Toolkit.md`.
+2. Read `bible/Home.md`, `bible/Hand-off.md` and `bible/05-Procedures/Using the Toolkit.md`, and run
+   `bash tools/claude-toolkit/pr-state.sh` for the open pull requests, which the hand-off does not list.
 3. Run `graphify update .`, then task-observer's scan:
    `bash ~/.claude/skills/task-observer/scripts/session-start-scan.sh ${SHARED_DIR:-$HOME/toolkit-data}/task-observer`.
 4. At the end: `bash tools/claude-toolkit/claude-mem-save.sh`, then `headroom learn --project .` (it only suggests:
    keep a lesson only once checked against this file), then `bash tools/claude-toolkit/held-branches.sh` (push each
-   branch it lists, or say it will be lost) and `bash tools/claude-toolkit/pr-state.sh`, and rewrite
-   `bible/Hand-off.md`.
+   branch it lists, or say it will be lost) and `bash tools/claude-toolkit/pr-state.sh`. If the session's work has a
+   pull request, rewrite `bible/Hand-off.md` in it, as things will stand once it merges; a session with no pull
+   request of its own leaves the hand-off as it is.
 
 ## Commands
 

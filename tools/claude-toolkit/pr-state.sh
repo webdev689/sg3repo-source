@@ -6,13 +6,15 @@
 #   ANOTHER SESSION  a branch's newest commit, here or on origin, carries another session's Claude-Session: trailer and
 #                    is under PR_STATE_HOURS (6) old: ask before working on it;
 #   TOO BIG          a branch whose diff against origin/main passes 100 files (the owner's limit);
-#   BASE NOT MAIN    an open pull request that merges into another branch than main;
-#   HAND-OFF         bible/Hand-off.md's line count, each "Open pull requests" entry whose pull request has merged
-#                    ("Merge pull request #N" on origin/main), and each open pull request missing from that list.
+#   BASE NOT MAIN    an open pull request that merges into another branch than main.
+# Then it lists each open pull request as OPEN, read from GitHub: the hand-off lists none, so a merge never leaves it
+# wrong, and bible/Hand-off.md's line count.
 # Git, plus one `gh api` REST read of the open pull requests (never `gh pr`, which a cloud session refuses). The pull
 # requests' CI state comes from the GitHub tools, as the last line says.
 set -u
-git fetch -q origin main || echo "pr-state: could not fetch origin/main; comparing with the copy already here"
+# Named in full: a clone with no fetch setting would leave origin/main where it was.
+git fetch -q origin +refs/heads/main:refs/remotes/origin/main ||
+  echo "pr-state: could not fetch origin/main; comparing with the copy already here"
 git rev-parse -q --verify origin/main >/dev/null || { echo "pr-state: FAILED, no origin/main to compare with"; exit 1; }
 bad=0
 me=${CLAUDE_CODE_REMOTE_SESSION_ID:-}; me=${me#cse_}; hours=${PR_STATE_HOURS:-6}; now=$(date +%s)
@@ -54,21 +56,12 @@ for branch in $(git for-each-ref --format='%(refname:short)' refs/heads); do
     git fetch -q origin "refs/heads/$branch" 2>/dev/null && another_session "origin's $branch" FETCH_HEAD
   fi
 done
-while IFS=$'\t' read -r number _ base title; do
-  [ -n "$number" ] && [ "$base" != main ] && echo "BASE NOT MAIN: #$number merges into $base, not main: $title"
+while IFS=$'\t' read -r number ref base title; do
+  [ -n "$number" ] || continue
+  echo "OPEN: #$number $title ($ref)"
+  [ "$base" != main ] && echo "BASE NOT MAIN: #$number merges into $base, not main: $title"
 done <<<"$pulls"
 handoff=$(git rev-parse --show-toplevel)/bible/Hand-off.md
-if [ -f "$handoff" ]; then
-  echo "HAND-OFF: $(wc -l <"$handoff") lines"
-  listed=$(awk '/^## /{open = ($0 == "## Open pull requests")} open' "$handoff")
-  merged=" $(git log --format=%s origin/main | sed -nE 's/^Merge pull request #([0-9]+)([ :].*)?$/\1/p' | tr '\n' ' ') "
-  for n in $(grep -oE '^- (Draft )?#[0-9]+' <<<"$listed" | grep -oE '[0-9]+'); do
-    [[ $merged == *" $n "* ]] && echo "HAND-OFF STALE: #$n has merged; take its entry out of Open pull requests"
-  done
-  while IFS=$'\t' read -r number _ _ title; do
-    [ -n "$number" ] && ! grep -qE "^- (Draft )?#$number\b" <<<"$listed" &&
-      echo "HAND-OFF MISSING: #$number $title is open and not under Open pull requests"
-  done <<<"$pulls"
-fi
+[ -f "$handoff" ] && echo "HAND-OFF: $(wc -l <"$handoff") lines"
 echo "pr-state: now read each pull request's CI state on that head with the GitHub tools; this script cannot see it"
 exit $bad
