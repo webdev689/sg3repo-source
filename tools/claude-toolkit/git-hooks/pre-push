@@ -3,9 +3,9 @@
 of that clone shares it. It refuses a push when
 1. the commit pushed is not the worktree's HEAD: the checks read the worktree.
 2. one of the quick checks fails on the worktree being pushed: `cargo xtask repo` always; `cargo fmt --all -- --check`
-   and CI's clippy (`-D warnings`) when Rust changed; Prettier when a file it reads changed, and ESLint and the type
-   check when TypeScript or its config changed. These are what CI's full check most often fails on; the tests and
-   the build stay CI's.
+   and CI's clippy (`-D warnings`) when Rust, its config or a schema changed; Prettier when a file it reads changed,
+   and ESLint and the type check when TypeScript (client/, server/ or shared/) or its config changed. These are what
+   CI's full check most often fails on; the tests and the build stay CI's.
 Branch deletes are not checked."""
 import os, subprocess, sys
 
@@ -31,7 +31,16 @@ TS_CONFIG = ('package.json', 'package-lock.json', 'eslint.config.js', 'vite.conf
 
 
 def typescript(f):
-    return f.startswith(('client/', 'server/')) or f in TS_CONFIG or (f.startswith('tsconfig') and f.endswith('.json'))
+    return (f.startswith(('client/', 'server/', 'shared/')) or f in TS_CONFIG
+            or (f.startswith('tsconfig') and f.endswith('.json')))
+
+
+# Rust's own config, whose change can fail fmt or clippy with no .rs changed; the schemas make the protocol's code.
+RUST_CONFIG = ('clippy.toml', 'rustfmt.toml', 'rust-toolchain.toml')
+
+
+def rust(f):
+    return f.endswith(('.rs', 'Cargo.toml', 'Cargo.lock', '.fbs')) or f in RUST_CONFIG or f.startswith('.cargo/')
 
 
 def pretty(f):
@@ -41,11 +50,11 @@ def pretty(f):
 
 def gate(files):
     """The quick checks, cheapest first; the first that fails refuses the push, naming the command that fixes it."""
-    rust = [f for f in files if f.endswith(('.rs', 'Cargo.toml', 'Cargo.lock'))]
+    rust_changed = any(rust(f) for f in files)
     ts = [f for f in files if typescript(f)]
     rerun = 'Fix it, rerun that command, then push again.'
     steps = [(['cargo', 'xtask', 'repo'], rerun)]
-    if rust:
+    if rust_changed:
         steps.append((['cargo', 'fmt', '--all', '--', '--check'], 'Run `cargo fmt --all`, commit, then push again.'))
         steps.append((['cargo', 'clippy', '-q', '--workspace', '--all-targets', '--locked', '--', '-D', 'warnings'],
                       'Fix each warning above, rerun that command, then push again.'))
