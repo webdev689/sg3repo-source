@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GpuRefused, requestDevice, watchDevice } from './start.ts';
+import { configureCanvas, GpuRefused, requestDevice, watchDevice } from './start.ts';
 
 test('a browser without WebGPU is refused with the line that says so', async () => {
   await assert.rejects(requestDevice({}), (error) => error instanceof GpuRefused && error.line === 'noWebGpu');
@@ -61,4 +61,35 @@ test('each WebGPU error no one caught is told once, up to a limit', () => {
   for (let kind = 0; kind < 40; kind++) fail(`error ${kind}`);
   assert.equal(faults[0], 'WebGPU: a bind group does not match its layout');
   assert.equal(faults.length, 20);
+});
+
+/** A WebGPU canvas context as the thread's globals know it, keeping what it was configured with. */
+class ContextForTests {
+  readonly configured: GPUCanvasConfiguration[] = [];
+  configure(configuration: GPUCanvasConfiguration): void {
+    this.configured.push(configuration);
+  }
+}
+Object.assign(globalThis, { GPUCanvasContext: ContextForTests });
+Object.defineProperty(navigator, 'gpu', {
+  value: { getPreferredCanvasFormat: () => 'rgba8unorm' },
+  configurable: true,
+});
+
+/** A canvas whose WebGPU context is `context`. */
+const canvasWith = (context: ContextForTests | null) =>
+  ({ getContext: (kind: string) => (kind === 'webgpu' ? context : null) }) as unknown as OffscreenCanvas;
+
+test("the canvas is set to draw with the device in the screen's own format, opaque", () => {
+  const context = new ContextForTests();
+  const device = {} as GPUDevice;
+  assert.equal(configureCanvas(device, canvasWith(context)), context);
+  assert.deepEqual(context.configured, [{ device, format: 'rgba8unorm', alphaMode: 'opaque' }]);
+});
+
+test('a canvas without a WebGPU context is refused with the line that says the browser cannot draw', () => {
+  assert.throws(
+    () => configureCanvas({} as GPUDevice, canvasWith(null)),
+    (error) => error instanceof GpuRefused && error.line === 'noWebGpu',
+  );
 });
