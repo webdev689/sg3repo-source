@@ -18,8 +18,9 @@
   // share one share their counts.
   "ratelimits": [{ "name": "JOINS", "namespace_id": "4502", "simple": { "limit": 20, "period": 60 } }],
   "vars": {
-    // The page origins allowed to join, apart by spaces. Empty allows only pages on the loopback address, so a deploy
-    // that sets none admits no page.
+    // The page origins allowed to join, apart by spaces. Empty allows only origins on the loopback address, so a
+    // deploy that sets none still admits a page served from the player's own machine (http://localhost), and any
+    // client that names such an origin; a page's ticket, not its origin, is what lets a player in.
     "PAGES": "",
     // The commit a deploy came from, which /health names; empty here, set by the deploy.
     "COMMIT": "",
