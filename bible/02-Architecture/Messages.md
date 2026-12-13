@@ -43,8 +43,12 @@ A page built on another version is told at once, and reloads.
   `target/flatc/<version>/` on its first use. The flatbuffers crate and the page's npm package are pinned to the same
   version, and the command refuses a mismatch.
 - **The protocol's version** is the first four bytes, big-endian, of a SHA-256 over the schemas as flatc compiles
-  them, followed by the rules' agreement fingerprint. The compiled form holds no comment and no layout, so the version
-  moves when what crosses the wire changes or what the rules do, and only then.
+  them, followed by the rules' agreement fingerprint. The compiled form holds no comment and no layout, so a comment or
+  a schema laid out afresh leaves the version as it was. Any other change to the compiled schemas moves it, a field
+  renamed too, though the bytes that cross stay the same; so does a change to what the rules do that the agreement
+  meets ([[The Rules]]). The limits on what a message may hold (`MESSAGE_MOST`, the verifier's, and the 8 inputs a
+  page sends at most) are not in it: after a change to them, an older page whose message no longer fits is closed as
+  sending too much or what the room cannot read, not as built on another version.
 - **Reading a browser's message.** A message over `MESSAGE_MOST` (1 KiB) is refused before anything reads it: the host
   has already taken in every byte it was handed, and an honest message is about 300. The identifier is checked by
   hand; then the verifier holds the message to two tables, two deep, and to the size of an honest message of 8
