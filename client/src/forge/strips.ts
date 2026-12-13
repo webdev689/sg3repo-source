@@ -89,9 +89,11 @@ export class StripStore {
       depth.width,
       depth.height,
     ]);
+    // A closed picture's size reads 0, so the height is taken first.
+    const height = colour.height;
     colour.close();
     depth.close();
-    return { texture, height: colour.height };
+    return { texture, height };
   }
 
   /** Lets go of the strips drawn longest ago while more are kept than the budget allows; never one drawn this frame,

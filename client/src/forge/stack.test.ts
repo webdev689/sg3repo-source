@@ -4,8 +4,8 @@ import type { Cell } from './looks.ts';
 import type { Rgb } from './palette.ts';
 import { DRAPE_PART, emptyBest, FAR, PART, type Stacked, stackPicture, type Strips, swapped, weigh } from './stack.ts';
 
-/** A strip of `frames` cells of `size` square in `views` rows, every texel `rgb` at `lies` on `part`; `holes` are
- *  the cell pixels (x, y) left empty in every cell. */
+/** A strip of `frames` cells of `size` square in `views` rows, every texel `rgb` at `lies` on `part` (with any
+ *  recolour mark in its high four bits); `holes` are the cell pixels (x, y) left empty in every cell. */
 function strips(size: number, frames: number, views: number, rgb: Rgb, lies: number, part: number, holes = [[-1, -1]]) {
   const [width, height] = [size * frames, size * views];
   const colour = new Uint8Array(width * height * 4);
@@ -31,7 +31,7 @@ const layer = (given: Strips, size: number, frames: number, weights: Partial<Sta
   order: 0,
   cover: 0,
   under: 0,
-  skin: false,
+  skin: 0,
   ...weights,
 });
 const RED: Rgb = [200, 0, 0];
@@ -89,15 +89,25 @@ test("each layer is laid by its root on the box's", () => {
   assert.equal(picture.pixels.filter((byte) => byte === 255).length, 1);
 });
 
-test('skin is swapped step for step on skin layers alone, other colours kept', () => {
+test('skin is swapped step for step on the texels the forge marked skin alone, other colours kept', () => {
   const skin = { from: [RED, [10, 10, 10]] as Rgb[], to: [BLUE, [20, 20, 20]] as Rgb[] };
   assert.deepEqual(swapped(RED, skin), BLUE);
   assert.deepEqual(swapped([1, 2, 3], skin), [1, 2, 3]);
   assert.deepEqual(swapped(RED, null), RED);
-  const bare = layer(strips(1, 1, 1, RED, 0, PART.head), 1, 1, { skin: true });
-  assert.deepEqual([...stackPicture([bare], cell(1, 1), 0, 0, skin).pixels], [...BLUE, 255]);
-  const worn = layer(strips(1, 1, 1, RED, 0, PART.head), 1, 1);
-  assert.deepEqual([...stackPicture([worn], cell(1, 1), 0, 0, skin).pixels], [...RED, 255]);
+  const SKIN_MARK = 1;
+  const picture = (part: number, mark: number) => [
+    ...stackPicture([layer(strips(1, 1, 1, RED, 0, part), 1, 1, { skin: mark })], cell(1, 1), 0, 0, skin).pixels,
+  ];
+  assert.deepEqual(picture(PART.head | (SKIN_MARK << 4), SKIN_MARK), [...BLUE, 255]);
+  assert.deepEqual(picture(PART.head, SKIN_MARK), [...RED, 255], 'a texel left unmarked keeps its colour');
+  assert.deepEqual(picture(PART.head | (2 << 4), SKIN_MARK), [...RED, 255], 'hair is not skin');
+  assert.deepEqual(picture(PART.head | (SKIN_MARK << 4), 0), [...RED, 255], 'no swap where the index marks none');
+});
+
+test("a texel's mark leaves its part as it is, so its order still weighs where it meets another", () => {
+  const marked = layer(strips(1, 1, 1, RED, 100, PART.torso | (1 << 4)), 1, 1);
+  const over = layer(strips(1, 1, 1, BLUE, 100, PART.torso), 1, 1, { order: 5 });
+  assert.deepEqual([...stackPicture([marked, over], cell(1, 1), 0, 0, null).pixels], [...BLUE, 255]);
 });
 
 test('a worn layer that keeps a drape under it holds it under on the body; from behind a drape over it shows', () => {

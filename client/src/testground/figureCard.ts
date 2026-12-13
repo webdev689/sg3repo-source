@@ -1,14 +1,11 @@
 // A figure's card for one frame: the forge's layers it stacks in its move, each with its strips' texture, its cell,
-// its weights and whether its skin is swapped. A card whose strips are still loading keeps the last one drawn, so a
+// its weights and the mark of its skin's texels. A card whose strips are still loading keeps the last one drawn, so a
 // figure first asked for a move holds its last frame until the move's strips arrive, rather than vanish.
 import type { CardJob, CardLayer } from '../forge/cardDraw.ts';
 import { boxOf, type ForgeIndex, layerCell } from '../forge/looks.ts';
 import type { SkinSwap } from '../forge/stack.ts';
 import { MOST_LAYERS } from '../forge/stackShader.ts';
 import type { StripStore } from '../forge/strips.ts';
-
-/** The layers that bear skin, which a skin tone recolours: the bare body and its head. */
-const SKINNED = /^(body|head)(_|$)/;
 
 /** What a card shows: the body, its layers bottom first, the move, its frame, the view and whether mirrored. */
 export interface CardAsk {
@@ -50,7 +47,7 @@ export function cardJob(
       order: weight(index.order, layer, scale),
       cover: weight(index.cover, layer, scale),
       under: weight(index.under, layer, scale),
-      skin: SKINNED.test(layer),
+      skin: index.tones.skin ?? 0,
     });
   }
   if (loading) return undefined;

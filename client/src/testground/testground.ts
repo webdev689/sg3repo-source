@@ -4,7 +4,16 @@
 // first person's hands over the view. Without the forge's renders it says so, and draws the course alone.
 import { CardDraw, CardSlot } from '../forge/cardDraw.ts';
 import { layersOf, mirroredLayers, OUTFIT } from '../forge/figure.ts';
-import { draws, type ForgeIndex, framesOf, layerCell, movesOf, readIndex } from '../forge/looks.ts';
+import {
+  type Cell,
+  draws,
+  FIRST_PERSON,
+  type ForgeIndex,
+  framesOf,
+  layerCell,
+  movesOf,
+  readIndex,
+} from '../forge/looks.ts';
 import { type Palette, rampOf, readPalette } from '../forge/palette.ts';
 import { StripStore } from '../forge/strips.ts';
 import { viewOf } from '../forge/views.ts';
@@ -26,9 +35,8 @@ import type { TestLink } from './link.ts';
 import { Player } from './player.ts';
 import { packScene, SceneDraw } from './scene.ts';
 
-/** Where the dev server serves the forge's renders, and its first person's. */
+/** Where the dev server serves the forge's renders, first person's in their own folder. */
 const FORGE = '/forge/';
-const FIRST_PERSON = '/forge/fp/';
 
 /** The forge's index under `root`, or null where there is none to read: not rendered yet, or broken. */
 async function indexAt(root: string): Promise<ForgeIndex | null> {
@@ -58,11 +66,15 @@ export async function runTestground(
   watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
   const context = configureCanvas(device, canvas);
   const format = navigator.gpu.getPreferredCanvasFormat();
-  const [palette, index, firstIndex] = await Promise.all([paletteOf(), indexAt(FORGE), indexAt(FIRST_PERSON)]);
+  const [palette, index, firstIndex] = await Promise.all([
+    paletteOf(),
+    indexAt(FORGE),
+    indexAt(`${FORGE}${FIRST_PERSON}/`),
+  ]);
   const scene = await SceneDraw.create(device, format, COURSE, FIELD);
   const cards = await CardDraw.create(device, format, 'depth32float', scene.buffer);
   if (!index) platform.say('noRenders');
-  const [strips, firstStrips] = [new StripStore(device, FORGE), new StripStore(device, FIRST_PERSON)];
+  const strips = new StripStore(device, FORGE);
   const frames = (body: string, move: string) => (index ? framesOf(index, body, move) : 0);
   walker.setCourse(COURSE);
   const player = new Player(walker, standingAt(...START, START_FACING), frames);
@@ -103,7 +115,7 @@ export async function runTestground(
   /** The first person's pictures over the view. */
   const drawHands = (pass: GPURenderPassEncoder) => {
     if (!firstIndex) return;
-    const body = player.dress.body;
+    const body = FIRST_PERSON;
     const drawn = (layer: string, move: string) => draws(firstIndex, body, layer, move);
     const state = player.firstPersonState(motion.carry.dip - motion.rise, motion.carry.carried, drawn);
     fpPictures(state).forEach((picture, slot) => {
@@ -111,22 +123,24 @@ export async function runTestground(
       if (!screen) return;
       const layers = handLayers(picture).filter((layer) => drawn(layer, picture.move));
       const { move, frame, flip } = picture;
-      const job = screen.kept.now(
-        firstIndex,
-        firstStrips,
-        { body, layers, move, frame, view: 0, mirrored: flip },
-        skinOf(),
-      );
+      const job = screen.kept.now(firstIndex, strips, { body, layers, move, frame, view: 0, mirrored: flip }, skinOf());
       if (!job) return;
-      const own = layerCell(firstIndex, body, layers[0] ?? 'body', picture.move);
-      const [width, height] = own?.cell ?? [0, 0];
-      const corner = own ? [-own.root[0], -own.root[1]] : [0, 0];
-      const quadX = picture.flip ? DESIGN_WIDTH - (corner[0] ?? 0) - width : (corner[0] ?? 0);
-      const quad = { x: quadX + picture.across, y: (corner[1] ?? 0) + picture.down + motion.drop, width, height };
-      const [swayX, swayY] = picture.sways ? swayed(quad, motion.swayed) : [0, 0];
-      const left = picture.flip ? DESIGN_WIDTH - job.box.cell[0] : 0;
-      const place = [left + picture.across + swayX, picture.down + motion.drop + swayY] as const;
-      screen.slot.drawn(pass, job, { kind: 'screen', at: place, design: [DESIGN_WIDTH, DESIGN_HEIGHT] });
+      // A cell's root lies on the screen's top left corner, mirrored across the screen for the left hand. The box
+      // reaches to that corner, so the sway keeps the move's own cell's edges out of sight.
+      const placed = ({ cell, root }: Cell) => ({
+        x: (flip ? DESIGN_WIDTH + root[0] - cell[0] : -root[0]) + picture.across,
+        y: picture.down + motion.drop - root[1],
+        width: cell[0],
+        height: cell[1],
+      });
+      const own = layerCell(firstIndex, body, layers[0] ?? 'body', move) ?? job.box;
+      const [swayX, swayY] = picture.sways ? swayed(placed(own), motion.swayed) : [0, 0];
+      const box = placed(job.box);
+      screen.slot.drawn(pass, job, {
+        kind: 'screen',
+        at: [box.x + swayX, box.y + swayY],
+        design: [DESIGN_WIDTH, DESIGN_HEIGHT],
+      });
     });
   };
 
@@ -172,7 +186,6 @@ export async function runTestground(
         pass.end();
         device.queue.submit([encoder.finish()]);
         strips.nextFrame();
-        firstStrips.nextFrame();
       },
     },
     device.queue,

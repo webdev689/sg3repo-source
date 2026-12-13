@@ -31,7 +31,8 @@ export interface Shown {
 
 /** What the panel asks of the figure. */
 export type Ask =
-  | { readonly kind: 'dress'; readonly dress: Dress }
+  /** Change these parts of the dress, keeping the rest: two asks sent before the thread answers both hold. */
+  | { readonly kind: 'dress'; readonly dress: Partial<Dress> }
   /** Draw this weapon, holstering the one in hand first; `none` holsters it. */
   | { readonly kind: 'arm'; readonly weapon: Weapon }
   | { readonly kind: 'person'; readonly first: boolean }

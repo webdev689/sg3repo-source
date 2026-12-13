@@ -60,7 +60,7 @@ export class Player {
 
   /** The panel's ask. */
   asked(ask: Ask): void {
-    if (ask.kind === 'dress') this.dress = ask.dress;
+    if (ask.kind === 'dress') this.dress = { ...this.dress, ...ask.dress };
     else if (ask.kind === 'arm') this.arms.wanted = ask.weapon;
     else if (ask.kind === 'person') this.firstPerson = ask.first;
     else this.play(ask.move);

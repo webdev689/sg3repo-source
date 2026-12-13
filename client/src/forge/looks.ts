@@ -19,13 +19,15 @@ export interface BodyIndex {
 }
 
 /** The forge's index: its bodies, the weights of its layers (metres: a layer's order and cover bring it nearer where
- *  it meets another, `under` keeps a worn layer under what hangs over it), and how a depth texel counts metres. */
+ *  it meets another, `under` keeps a worn layer under what hangs over it), how a depth texel counts metres, and the
+ *  marks of the texels the page may recolour (`skin`, `hair`), in the high four bits of a depth texel's blue. */
 export interface ForgeIndex {
   readonly bodies: Readonly<Record<string, BodyIndex>>;
   readonly order: Readonly<Record<string, number>>;
   readonly cover: Readonly<Record<string, number>>;
   readonly under: Readonly<Record<string, number>>;
   readonly depth: { readonly base: number; readonly scale: number };
+  readonly tones: Readonly<Record<string, number>>;
 }
 
 /** A depth strip's units when the index gives none: tenths of a millimetre from 3 m before the root. */
@@ -46,17 +48,13 @@ const pair = (value: unknown, what: string): readonly [number, number] => {
   return [value[0] as number, value[1] as number];
 };
 
-/** A cell as the index gives it. First person places a cell by its top left on the design screen (`at`), which is
- *  read as the root a third person cell has: the cell pixel on the screen's corner. */
 function cellOf(value: unknown, what: string): Cell {
   const given = record(value, what);
   const frames = given.frames;
   if (!Number.isInteger(frames) || (frames as number) < 1) throw new Unreadable(`${what} has no frames`);
   const cell = pair(given.cell, `${what}'s cell`);
   if (cell[0] < 1 || cell[1] < 1) throw new Unreadable(`${what}'s cell is empty`);
-  const corner = given.at === undefined ? null : pair(given.at, `${what}'s place`);
-  const root = corner ? ([-corner[0], -corner[1]] as const) : pair(given.root, `${what}'s root`);
-  return { cell, frames: frames as number, root };
+  return { cell, frames: frames as number, root: pair(given.root, `${what}'s root`) };
 }
 
 const cells = (value: unknown, what: string): Record<string, Cell> =>
@@ -71,11 +69,16 @@ const weights = (value: unknown, what: string): Record<string, number> => {
   return Object.fromEntries(given) as Record<string, number>;
 };
 
+/** The body first person's one figure is read as: its index holds its moves at the top, and its strips lie in the
+ *  folder of that name beside the bodies'. */
+export const FIRST_PERSON = 'fp';
+
 /** The index from its JSON; throws, saying what is wrong, where it is not one. A body's moves are read under
  *  `moves`, or `anims` as No Shores names them. */
 export function readIndex(json: unknown): ForgeIndex {
   const index = record(json, 'the index');
-  const bodies = Object.entries(record(index.bodies, 'its bodies')).map(([name, value]): [string, BodyIndex] => {
+  const given = index.bodies ?? (index.moves === undefined ? undefined : { [FIRST_PERSON]: index });
+  const bodies = Object.entries(record(given, 'its bodies')).map(([name, value]): [string, BodyIndex] => {
     const body = record(value, name);
     const moves = cells(body.moves ?? body.anims, `${name}'s moves`);
     const own = Object.entries(record(body.cells ?? {}, `${name}'s cells`));
@@ -97,6 +100,7 @@ export function readIndex(json: unknown): ForgeIndex {
     cover: weights(index.cover, 'its cover'),
     under: weights(index.under, 'its under'),
     depth: { base: base as number, scale: scale as number },
+    tones: weights(index.tones, 'its tones'),
   };
 }
 

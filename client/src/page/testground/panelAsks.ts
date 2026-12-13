@@ -63,20 +63,19 @@ export function valuesOf(shown: Shown): Readonly<Record<Choice['name'], string>>
   };
 }
 
-/** The ask choosing `value` in `name` makes of the figure as `shown`; null for a value the choice does not offer. */
-export function askOf(name: Choice['name'], value: string, shown: Shown): Ask | null {
+/** The ask choosing `value` in `name` makes; null for a value the choice does not offer. */
+export function askOf(name: Choice['name'], value: string): Ask | null {
   const offered = CHOICES.find((choice) => choice.name === name)?.options.some((option) => option.value === value);
   if (!offered) return null;
-  const { dress } = shown;
   switch (name) {
     case 'body':
-      return { kind: 'dress', dress: { ...dress, body: value as Shown['dress']['body'] } };
+      return { kind: 'dress', dress: { body: value as Shown['dress']['body'] } };
     case 'skin':
-      return { kind: 'dress', dress: { ...dress, skin: value as Shown['dress']['skin'] } };
+      return { kind: 'dress', dress: { skin: value as Shown['dress']['skin'] } };
     case 'outfit':
-      return { kind: 'dress', dress: { ...dress, outfit: value === 'on' } };
+      return { kind: 'dress', dress: { outfit: value === 'on' } };
     case 'helmet':
-      return { kind: 'dress', dress: { ...dress, helmet: value === 'on' } };
+      return { kind: 'dress', dress: { helmet: value === 'on' } };
     case 'weapon':
       return { kind: 'arm', weapon: value as Shown['weapon'] };
     case 'view':

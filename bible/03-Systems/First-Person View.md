@@ -18,10 +18,11 @@ forge draws the pictures ([[First Person]]).
 
 - **Where it is seen from**: the eye over the feet the walker gives, crouched or standing, looking along the look, 65
   degrees tall. V or the back side button switches to it from third person ([[Testground]]).
-- **The pictures** come from the forge's first-person index (`/forge/fp/looks.json`), one picture a move, each placed
-  on a design screen 320 by 200 that is scaled to the canvas. Each stacks the bare arm, the outfit's sleeve and glove
-  where the outfit is worn, and the weapon, by the same card shader as the figure's, its skin swapped to the figure's
-  tone.
+- **The pictures** come from the forge's first-person index (`/forge/fp/looks.json`), which holds one figure's
+  moves, read as a body named `fp` whose strips lie in `/forge/fp/`. A move's cell lies with its root on the top left
+  corner of a design screen 320 by 200, which is scaled to the canvas. Each picture stacks the bare arms, the outfit's
+  sleeve and glove where the outfit is worn, and the weapon, by the same card shader as the figure's, its skin swapped
+  to the figure's tone.
 - **What shows**:
   - Empty hands show only at a run: both arms swinging with the stride, the left the right's mirror, half a stride
     behind.
@@ -37,6 +38,8 @@ forge draws the pictures ([[First Person]]).
 
 ## Limits
 
-- The forge's first-person moves are read by the names the page asks for: `run`, `blade_idle`, a strike for each way
-  (`blade_down`, `blade_up`, `blade_left`, `blade_right`, `blade_down_left`, `blade_down_right`), `rifle_shot`,
-  `rifle_reload` and `rifle_run`. A move the index lacks shows nothing.
+- The forge's first-person moves are read by name: `blade_idle`; a strike for each way, No Shores' six strike
+  pictures in their order (down `blade_over`, down-left `blade_over_left`, left `blade_side`, right
+  `blade_side_back`, down-right `blade_over_right`, up `blade_thrust`); `rifle_shot`, whose first frame is the rifle
+  at rest; `rifle_reload`; `rifle_run`; and `run` for the empty hands. A move or a layer the index lacks shows
+  nothing: the forge draws no empty-handed run.

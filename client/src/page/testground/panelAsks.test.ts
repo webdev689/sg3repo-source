@@ -23,16 +23,15 @@ test('the panel offers the body, skin tone, outfit, helmet, weapon and view in p
   );
 });
 
-test('each choice asks for the figure as it is with that one thing changed', () => {
-  const dress = SHOWN.dress;
-  assert.deepEqual(askOf('body', 'woman', SHOWN), { kind: 'dress', dress: { ...dress, body: 'woman' } });
-  assert.deepEqual(askOf('skin', 'skin_deep', SHOWN), { kind: 'dress', dress: { ...dress, skin: 'skin_deep' } });
-  assert.deepEqual(askOf('outfit', 'off', SHOWN), { kind: 'dress', dress: { ...dress, outfit: false } });
-  assert.deepEqual(askOf('helmet', 'off', SHOWN), { kind: 'dress', dress: { ...dress, helmet: false } });
-  assert.deepEqual(askOf('weapon', 'rifle', SHOWN), { kind: 'arm', weapon: 'rifle' });
-  assert.deepEqual(askOf('view', 'first', SHOWN), { kind: 'person', first: true });
-  assert.equal(askOf('weapon', 'cannon', SHOWN), null);
-  assert.equal(askOf('body', 'helmet', SHOWN), null);
+test('each choice asks for that one thing changed, the rest kept as it is', () => {
+  assert.deepEqual(askOf('body', 'woman'), { kind: 'dress', dress: { body: 'woman' } });
+  assert.deepEqual(askOf('skin', 'skin_deep'), { kind: 'dress', dress: { skin: 'skin_deep' } });
+  assert.deepEqual(askOf('outfit', 'off'), { kind: 'dress', dress: { outfit: false } });
+  assert.deepEqual(askOf('helmet', 'off'), { kind: 'dress', dress: { helmet: false } });
+  assert.deepEqual(askOf('weapon', 'rifle'), { kind: 'arm', weapon: 'rifle' });
+  assert.deepEqual(askOf('view', 'first'), { kind: 'person', first: true });
+  assert.equal(askOf('weapon', 'cannon'), null);
+  assert.equal(askOf('body', 'helmet'), null);
 });
 
 test('the panel shows the figure as the thread says it is, a key’s change included', () => {

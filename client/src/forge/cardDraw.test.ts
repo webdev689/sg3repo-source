@@ -11,7 +11,7 @@ const layer = (frames: number, root: readonly [number, number], weights = [0, 0,
   order: weights[0] ?? 0,
   cover: weights[1] ?? 0,
   under: weights[2] ?? 0,
-  skin: frames > 2,
+  skin: frames > 2 ? 1 : 0,
 });
 const job: CardJob = {
   box: { cell: [50, 70], frames: 4, root: [25, 66] },

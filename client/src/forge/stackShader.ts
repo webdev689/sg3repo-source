@@ -15,7 +15,8 @@ struct Scene { view_projection: mat4x4f }
 @group(0) @binding(0) var<uniform> scene: Scene;
 
 // A layer: its cell's size and its shift from the card's box (cell.zw); where its frame's cell starts on the strip,
-// how far down the strip its depth lies, and whether its skin is swapped (place); its order, cover and under (weigh).
+// how far down the strip its depth lies, and the mark of its texels whose skin is swapped (place); its order, cover
+// and under (weigh).
 struct Layer { cell: vec4f, place: vec4f, weigh: vec4f }
 // The card: its feet in the world and whether it is mirrored; its right in the world and the metres a pixel spans;
 // the level way from the eye to it; its box and the box's root; the depth's base and scale, its layers and whether
@@ -90,7 +91,7 @@ fn stack(pixel: vec2i) -> Stacked {
     if (own.a == 0.0) { continue; }
     let bytes = vec3i(round(strip_texel(index, texel_at + vec2i(0, i32(layer.place.z))).rgb * 255.0));
     let lies = bytes.x * 256 + bytes.y;
-    let part = bytes.z;
+    let part = bytes.z & 15;
     let order = i32(layer.weigh.x);
     let cover = i32(layer.weigh.y);
     let under = i32(layer.weigh.z);
@@ -123,7 +124,9 @@ fn stack(pixel: vec2i) -> Stacked {
     best_cover = cover;
     best_under = under;
     best_part = part;
-    colour = vec4f(select(own.rgb, skinned(own.rgb), layer.place.w > 0.5), 1.0);
+    // A texel's skin is swapped where the forge marked it skin, in its blue's high four bits.
+    let marked = layer.place.w > 0.5 && (bytes.z >> 4u) == i32(round(layer.place.w));
+    colour = vec4f(select(own.rgb, skinned(own.rgb), marked), 1.0);
   }
   return Stacked(colour, best);
 }

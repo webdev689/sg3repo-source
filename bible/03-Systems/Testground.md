@@ -42,10 +42,11 @@ in the palette's colours only.
 - Its page and its worker are those of [[The Game Thread]], with the testground in place of the game: the page hears
   the player and hands the canvas over; the worker asks for the device, loads the walker, and draws. The panel's asks
   and what the figure is go between them as the testground's own messages, beside the game's.
-- The panel, at the top right, chooses the body (man, woman), the skin tone (fair, medium, deep), the outfit (USC
+- The panel, at the top left, chooses the body (man, woman), the skin tone (fair, medium, deep), the outfit (USC
   patrol, none), the helmet (on, off), the weapon (none, blade, rifle) and the view (first, third), and plays any move
   the forge drew for the body once, where the figure stands, a fifth of a second a frame. It shows the figure as it is,
-  a key's change included, and lists the controls, read from the bindings.
+  a key's change included, and lists the controls, read from the bindings, under a heading that folds them away.
+  A choice asks for that one thing changed, so two made before the figure answers both hold.
 
 ### The course
 
@@ -93,12 +94,13 @@ the view. The up and down arrows, V, C, R and H are the testground's own.
 - **The blade** swings as No Shores' sword does: three quarters of a second, a way chosen at random of six, the frames
   fast before the blow and slower after. The way picks the blow: down the overhead, up the thrust, the rest the side
   cut. A press swings once; held, it swings again.
-- **The rifle** fires as No Shores' chainbell does, one shot a click: its shot's frames, its kick, and its reload.
+- **The rifle** fires as No Shores' chain gun does, one shot a click: its shot's frames, its kick, and its reload.
 - **Drawn**: a card stands upright on the figure's feet, facing the eye. Its shader reads every layer's texel from its
   strip and keeps the one the forge's law shows: nearest first, a layer's order and cover where two meet on one part
   of the body, a worn layer under what hangs over it. Each texel sits at its own depth, so a block hides what is
-  behind it. The skin is drawn in the middle tone, and swapped step for step for the tone chosen. Up to eight layers
-  stack at once; strips load as a move first needs them, and the card holds its last frame meanwhile.
+  behind it. The forge draws the skin in the middle tone and marks its texels; a marked texel is swapped step for
+  step to the tone chosen. Up to eight layers stack at once; strips load as a move first needs them, and the card
+  holds its last frame meanwhile.
 - **Third person**: the camera stands 2 m behind the head and half a metre up, eases there, and comes in short of a
   block or the ground behind; the wheel sets it from 0.8 m to 10 m, a fifth of a metre a notch.
 - **First person**: [[First-Person View]].

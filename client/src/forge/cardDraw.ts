@@ -8,7 +8,7 @@ import { CARD_FLOATS, MOST_LAYERS, STACK_SHADER } from './stackShader.ts';
 import { PIXELS_PER_METRE } from './views.ts';
 
 /** A layer as a card stacks it: its strips' texture (the colour, then the depth below it, `stripHeight` down), its
- *  cell in the move, its weights in depth units, and whether its skin is swapped. */
+ *  cell in the move, its weights in depth units, and the mark of the texels whose skin is swapped (0 for none). */
 export interface CardLayer {
   readonly texture: GPUTexture;
   readonly stripHeight: number;
@@ -16,7 +16,7 @@ export interface CardLayer {
   readonly order: number;
   readonly cover: number;
   readonly under: number;
-  readonly skin: boolean;
+  readonly skin: number;
 }
 
 /** One card: the box its layers fill about the root, the view and frame shown, whether mirrored, its layers bottom
@@ -71,7 +71,7 @@ export function packCard(job: CardJob, place: CardPlace): Float32Array {
     const column = Math.min(job.frame, layer.cell.frames - 1) * width;
     const row = 38 + index * 3;
     put(row, width, height, shift[0] ?? 0, shift[1] ?? 0);
-    put(row + 1, column, job.view * height, layer.stripHeight, layer.skin ? 1 : 0);
+    put(row + 1, column, job.view * height, layer.stripHeight, layer.skin);
     put(row + 2, layer.order, layer.cover, layer.under, 0);
   });
   return values;

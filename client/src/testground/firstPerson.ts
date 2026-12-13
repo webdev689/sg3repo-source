@@ -16,9 +16,17 @@ export const FP_MOVES = {
   rifleRun: 'rifle_run',
   rifleReload: 'rifle_reload',
 } as const;
+/** The forge's first-person strike for each way a blow comes: No Shores' six strike pictures, in their order. */
+const STRIKES: Readonly<Record<Direction, string>> = {
+  down: 'blade_over',
+  downLeft: 'blade_over_left',
+  left: 'blade_side',
+  right: 'blade_side_back',
+  downRight: 'blade_over_right',
+  up: 'blade_thrust',
+};
 /** The blade's strike in each way. */
-export const strikeMove = (way: Direction): string =>
-  `blade_${way.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}`;
+export const strikeMove = (way: Direction): string => STRIKES[way];
 
 /** How far below and right of its own place the blade rests, design pixels, clear of the crosshair (No Shores'). */
 export const BLADE_REST = { down: 60, right: 40 } as const;

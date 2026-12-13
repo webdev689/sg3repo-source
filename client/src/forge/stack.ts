@@ -97,8 +97,9 @@ export function swapped(rgb: Rgb, skin: SkinSwap | null): Rgb {
   return step < 0 ? rgb : (skin.to[step] ?? rgb);
 }
 
-/** A layer's strips decoded: its colour and its depth (red and green the depth, blue the part), RGBA, top row first,
- *  each `width` by `height`: a row of cells a view, a cell a frame. */
+/** A layer's strips decoded: its colour and its depth (red and green the depth; blue the part in its low four bits,
+ *  the recolour mark in its high four), RGBA, top row first, each `width` by `height`: a row of cells a view, a cell
+ *  a frame. */
 export interface Strips {
   readonly width: number;
   readonly height: number;
@@ -106,15 +107,15 @@ export interface Strips {
   readonly depth: Uint8Array;
 }
 
-/** A layer as it is stacked: its strips, its cell in the move, its weights in depth units, and whether its skin is
- *  swapped. */
+/** A layer as it is stacked: its strips, its cell in the move, its weights in depth units, and the mark of the
+ *  texels whose skin is swapped (0 for none). */
 export interface Stacked {
   readonly strips: Strips;
   readonly cell: Cell;
   readonly order: number;
   readonly cover: number;
   readonly under: number;
-  readonly skin: boolean;
+  readonly skin: number;
 }
 
 /** One stacked picture: RGBA top row first, and each pixel's depth in depth units (FAR where nothing is drawn). */
@@ -152,12 +153,14 @@ export function stackPicture(
         const source = ((view * cellHeight + cellY) * strips.width + column + cellX) * 4;
         if (!strips.colour[source + 3]) continue;
         const lies = (strips.depth[source] ?? 0) * 256 + (strips.depth[source + 1] ?? 0);
-        const texel = { lies, part: strips.depth[source + 2] ?? 0, ...layer };
+        const blue = strips.depth[source + 2] ?? 0;
+        const texel = { lies, part: blue & 15, ...layer };
         const spot = row * width + across;
         const best = bests[spot] ?? emptyBest();
         if (!weigh(best, texel, view >= 2)) continue;
         const own: Rgb = [strips.colour[source] ?? 0, strips.colour[source + 1] ?? 0, strips.colour[source + 2] ?? 0];
-        pixels.set([...(layer.skin ? swapped(own, skin) : own), 255], spot * 4);
+        const skinned = layer.skin > 0 && blue >> 4 === layer.skin;
+        pixels.set([...(skinned ? swapped(own, skin) : own), 255], spot * 4);
         depth[spot] = lies;
       }
     }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { DIRECTIONS } from './blade.ts';
 import { BLADE_REST, type FpState, FP_MOVES, fpPictures, FpMotion, strikeMove } from './firstPerson.ts';
 import {
   Bob,
@@ -53,10 +54,16 @@ test('the blade rests low and right of the crosshair, and strikes from its own p
   const [strike] = pictures({ weapon: 'blade', carry: 'held', blade: { striking: 'downLeft', frame: 3 } });
   assert.deepEqual(
     { move: strike?.move, frame: strike?.frame, across: strike?.across, down: strike?.down },
-    { move: 'blade_down_left', frame: 3, across: 0, down: 0 },
+    { move: 'blade_over_left', frame: 3, across: 0, down: 0 },
   );
-  assert.equal(strikeMove('up'), 'blade_up');
-  assert.equal(strikeMove('downRight'), 'blade_down_right');
+  assert.deepEqual(DIRECTIONS.map(strikeMove), [
+    'blade_over',
+    'blade_over_left',
+    'blade_side',
+    'blade_side_back',
+    'blade_over_right',
+    'blade_thrust',
+  ]);
 });
 
 test('a weapon drawn rises into sight in the first layer the first person draws for its draw, sinking as it goes', () => {

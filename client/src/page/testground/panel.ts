@@ -1,8 +1,9 @@
-// The testground's panel, on the page beside its canvas: a list for each of the figure's choices, a list of every move
-// the forge draws for its body with a button that plays the one chosen, and the controls' list. A choice asks the
-// figure's thread; what the thread says the figure is sets the lists back, so a key that changed it shows here too.
-// Focus goes back to the canvas after each choice, so the keys move the figure again at once.
-import type { Ask, Said, Shown } from '../../platform/testground.ts';
+// The testground's panel, over the view's top left, clear of the first person's right hand: a list for each of the
+// figure's choices, a list of every move the forge draws for its body with a button that plays the one chosen, and the
+// controls' list, which folds away. A choice asks the figure's thread; what the thread says the figure is sets the
+// lists back, so a key that changed it shows here too. Focus goes back to the canvas after each choice, so the keys
+// move the figure again at once.
+import type { Ask, Said } from '../../platform/testground.ts';
 import { askOf, CHOICES, controlLines, moveWords, valuesOf } from './panelAsks.ts';
 
 /** The panel as the page talks to it: told what the figure's thread said. */
@@ -18,7 +19,7 @@ export function buildPanel(page: Document, canvas: HTMLCanvasElement, ask: (ask:
   Object.assign(panel.style, {
     position: 'fixed',
     top: '8px',
-    right: '8px',
+    left: '8px',
     width: '240px',
     maxHeight: 'calc(100% - 16px)',
     overflowY: 'auto',
@@ -28,7 +29,6 @@ export function buildPanel(page: Document, canvas: HTMLCanvasElement, ask: (ask:
     font: '13px system-ui, sans-serif',
     lineHeight: '1.4',
   });
-  let shown: Shown | null = null;
   const labelled = (text: string, control: HTMLElement) => {
     const label = page.createElement('label');
     Object.assign(label.style, { display: 'block', margin: '0 0 6px' });
@@ -40,7 +40,7 @@ export function buildPanel(page: Document, canvas: HTMLCanvasElement, ask: (ask:
     const select = page.createElement('select');
     for (const option of choice.options) select.append(new Option(option.label, option.value));
     select.addEventListener('change', () => {
-      const asked = shown && askOf(choice.name, select.value, shown);
+      const asked = askOf(choice.name, select.value);
       if (asked) ask(asked);
       canvas.focus();
     });
@@ -57,14 +57,20 @@ export function buildPanel(page: Document, canvas: HTMLCanvasElement, ask: (ask:
   });
   labelled('Play a move', moves);
   panel.append(played);
+  const controls = page.createElement('details');
+  controls.open = true;
+  const summary = page.createElement('summary');
+  Object.assign(summary.style, { margin: '10px 0 0', cursor: 'pointer' });
+  summary.append('Controls');
   const list = page.createElement('ul');
-  Object.assign(list.style, { margin: '10px 0 0', padding: '0 0 0 16px' });
+  Object.assign(list.style, { margin: '4px 0 0', padding: '0 0 0 16px' });
   for (const line of controlLines()) {
     const item = page.createElement('li');
     item.append(line);
     list.append(item);
   }
-  panel.append(list);
+  controls.append(summary, list);
+  panel.append(controls);
   page.body.append(panel);
   return {
     heard: (said) => {
@@ -72,7 +78,6 @@ export function buildPanel(page: Document, canvas: HTMLCanvasElement, ask: (ask:
         moves.replaceChildren(...said.moves.map((move) => new Option(moveWords(move), move)));
         return;
       }
-      shown = said.shown;
       const values = valuesOf(said.shown);
       for (const [name, select] of selects) select.value = values[name as keyof typeof values];
     },

@@ -16,6 +16,7 @@ const INDEX = readIndex({
   cover: { outfit_usc_patrol: 0.001 },
   under: { blade: 0.05 },
   depth: { base: -3, scale: 10000 },
+  tones: { skin: 1, hair: 2 },
 });
 const SKIN = { from: [], to: [] };
 const ASK: CardAsk = {
@@ -39,15 +40,15 @@ function strips(loading: readonly string[] = [], missing: readonly string[] = []
   return { strip } as unknown as StripStore;
 }
 
-test("a card stacks each layer the forge draws in the move, with its cell and weights, skin on the body's own", () => {
+test('a card stacks each layer the forge draws in the move, with its cell, its weights and the skin’s mark', () => {
   const job = cardJob(INDEX, strips(), ASK, SKIN);
   assert.ok(job);
   assert.deepEqual(
     job.layers.map(({ texture, cell, order, cover, skin }) => [texture, cell.cell, order, cover, skin]),
     [
-      ['body', [40, 80], 0, 0, true],
-      ['head', [40, 80], 0, 0, true],
-      ['outfit_usc_patrol', [44, 82], 20, 10, false],
+      ['body', [40, 80], 0, 0, 1],
+      ['head', [40, 80], 0, 0, 1],
+      ['outfit_usc_patrol', [44, 82], 20, 10, 1],
     ],
   );
   assert.deepEqual(job.box.cell, [44, 82]);
