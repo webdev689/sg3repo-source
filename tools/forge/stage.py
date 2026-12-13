@@ -4,6 +4,7 @@ The lights ride the camera, so every view is lit alike: from the front and a lit
 middle and as bright on its left as on its right. The camera is orthographic at a fixed pixels-per-metre, so a body
 is one size in every view and move. A move's frames are drawn on a work frame (`resize`) and cut to their box."""
 import math
+import os
 import sys
 
 import bpy
@@ -121,7 +122,15 @@ def render_rgba(tmp_path):
 def _render_rgba(tmp_path):
     sc = bpy.context.scene
     sc.render.filepath = tmp_path
-    bpy.ops.render.render(write_still=True)
+    sys.stdout.flush()
+    kept, null = os.dup(1), os.open(os.devnull, os.O_WRONLY)
+    os.dup2(null, 1)   # Blender's line for each frame it writes kept off the run's output
+    try:
+        bpy.ops.render.render(write_still=True)
+    finally:
+        os.dup2(kept, 1)
+        os.close(kept)
+        os.close(null)
     img = bpy.data.images.load(tmp_path, check_existing=False)
     w, h = img.size
     px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)[::-1]

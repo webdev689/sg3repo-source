@@ -36,6 +36,7 @@ def close(a, b, tol=TOL):
     return all(abs(x - y) <= tol for x, y in zip(a, b))
 
 
+@unittest.skipIf(mathx.BLENDER, "the plain-Python twin is tried where Blender's own is not")
 class Maths(unittest.TestCase):
     def test_plain_python_when_no_blender(self):
         self.assertFalse(mathx.BLENDER)

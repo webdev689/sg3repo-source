@@ -84,9 +84,10 @@ def part_byte(part, tone):
 def merge(now, run, body, order):
     """The index `now` with what a run of body `body` drew laid over it: each move it drew (its frames, cell, root),
     each (layer, move) strip and a layer's own cell, and the layers' order, cover and under. `run` is
-    {'moves': {move: {...}}, 'strips': [(layer, move, own cell or None)], 'order': .., 'cover': .., 'under': ..};
-    `order` lists every move in the order the index lists them."""
-    mine = now.setdefault('bodies', {}).setdefault(body, {})
+    {'moves': {move: {...}}, 'strips': [(layer, move, own cell or None)], 'order': .., 'cover': .., 'under': ..,
+    'set': {key: value set as it is}};
+    `order` lists every move in the order the index lists them. With no `body` (first person) all lies at the top."""
+    mine = now.setdefault('bodies', {}).setdefault(body, {}) if body else now
     mine.setdefault('moves', {}).update(run['moves'])
     layers, cells = mine.setdefault('layers', {}), mine.setdefault('cells', {})
     for layer, move, own in run['strips']:
@@ -103,6 +104,7 @@ def merge(now, run, body, order):
     for key in ('order', 'cover', 'under'):
         if run.get(key):
             now.setdefault(key, {}).update(run[key])
+    now.update(run.get('set', {}))
     now['depth'] = {'base': DEPTH_BASE, 'scale': DEPTH_SCALE}
     now['tones'] = dict(TONES)
     return now

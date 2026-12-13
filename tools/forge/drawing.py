@@ -68,18 +68,21 @@ def _material(ob, k):
     return name
 
 
-def measure_light(tmp):
-    """The stage's light on the grade's terms: a camera-facing matte surface's brightness over its colour's."""
+def measure_light(tmp, corners=None):
+    """The stage's light on the grade's terms: a camera-facing matte surface's brightness over its colour's. The
+    surface is a square before the body turned to the camera, or the four `corners` given."""
     grey = 0.18
     shown = [ob for ob in bpy.data.objects if ob.type == 'MESH' and not ob.hide_render]
     for ob in shown:
         ob.hide_render = True
     me = bpy.data.meshes.new('light_probe')
     s = 0.6
-    me.from_pydata([(-s, 0, 0.3), (s, 0, 0.3), (s, 0, 0.3 + 2 * s), (-s, 0, 0.3 + 2 * s)], [], [(0, 1, 2, 3)])
+    square = [(-s, 0, 0.3), (s, 0, 0.3), (s, 0, 0.3 + 2 * s), (-s, 0, 0.3 + 2 * s)]
+    me.from_pydata(corners or square, [], [(0, 1, 2, 3)])
     ob = bpy.data.objects.new('light_probe', me)
     bpy.context.scene.collection.objects.link(ob)
-    ob.rotation_euler = (-np.radians(stage.ELEVATION), 0, 0)   # square to the camera's look
+    if corners is None:
+        ob.rotation_euler = (-np.radians(stage.ELEVATION), 0, 0)   # square to the camera's look
     m = bpy.data.materials.new('light_probe')
     m.use_nodes = True
     b = m.node_tree.nodes['Principled BSDF']

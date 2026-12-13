@@ -45,6 +45,11 @@ def strip_key(code, settings, body, layer, move):
     return digest(VERSION, code, settings, body, layer, move)
 
 
+def files_of(out, layer, move):
+    """A strip's two images: its colour, and its depth and part."""
+    return [os.path.join(out, f'{layer}_{move}{z}.png') for z in ('', '_z')]
+
+
 class Manifest:
     """The keys of a body's strips in folder `out`: which are fresh, and the new keys of those drawn."""
 
@@ -66,6 +71,15 @@ class Manifest:
         """Strip `name` drawn with `key`: `move` its move's (cell, root), `own` its own (cell, root) where it reaches
         past the move's."""
         self.keys[name] = {'key': key, 'move': [list(v) for v in move], 'own': own and [list(v) for v in own]}
+
+    def standing(self, out, move, drawn, names):
+        """The (cell, root) of `move` as a strip of a layer among `names` not drawn now still lays it, or None: a
+        layer drawn beside it keeps it."""
+        for layer in names:
+            e = self.keys.get(f'{layer}_{move}')
+            if layer not in drawn and e and all(os.path.exists(f) for f in files_of(out, layer, move)):
+                return e['move']
+        return None
 
     def write(self):
         """Write the keys whole or not at all."""

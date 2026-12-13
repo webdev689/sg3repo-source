@@ -38,10 +38,6 @@ def wanted(args):
     return bodies, names, move_names
 
 
-def files_of(out, layer, move):
-    return [os.path.join(out, f'{layer}_{move}{z}.png') for z in ('', '_z')]
-
-
 def split(body, names, move_names, out, code, settings, force):
     """Each strip's key, and which are kept: ({move: {layer: key}}, {move: {layer: kept entry}})."""
     manifest = cache.Manifest(out, body)
@@ -51,21 +47,12 @@ def split(body, names, move_names, out, code, settings, force):
             if not layers.draws(layer, move):
                 continue
             key = cache.strip_key(code, settings, body, layer, move)
-            got = None if force else manifest.fresh(f'{layer}_{move}', key, files_of(out, layer, move))
+            got = None if force else manifest.fresh(f'{layer}_{move}', key, cache.files_of(out, layer, move))
             if got:
                 kept.setdefault(move, {})[layer] = got
             else:
                 keys.setdefault(move, {})[layer] = key
     return keys, kept
-
-
-def standing_cell(manifest, out, move, drawn):
-    """The cell and root of `move` as strips not drawn now still lay it, or None: a layer drawn beside them keeps it."""
-    for layer in layers.LAYERS:
-        e = manifest.keys.get(f'{layer}_{move}')
-        if layer not in drawn and e and all(os.path.exists(f) for f in files_of(out, layer, move)):
-            return e['move']
-    return None
 
 
 def index_run(move, entries):
@@ -92,8 +79,7 @@ def draw_body(body, args, stale, kept, code, settings, out):
     t0 = time.time()
     need = sorted({n for by in stale.values() for n in by}, key=list(layers.LAYERS).index)
     built = layers.build(body, need)
-    tmp = os.path.join(tempfile.mkdtemp(), 'frame.png')
-    drawer = drawing.Drawer(built, drawing.measure_light(tmp), tmp)
+    drawer = drawing.Drawer(built, drawing.measure_light(args.frame), args.frame)
     print(f'{body}: built {", ".join(need)} in {time.time() - t0:.0f} s; light {drawer.light:.4f}', flush=True)
     manifest = cache.Manifest(out, body)
     frames = 0
@@ -104,7 +90,7 @@ def draw_body(body, args, stale, kept, code, settings, out):
         works = {layer: [[drawer.frame(layer, move, f, v) for f in range(mv.frames)] for v in range(VIEWS)]
                  for layer in stale[move]}
         frames += len(works) * VIEWS * mv.frames
-        standing = standing_cell(manifest, out, move, works)
+        standing = manifest.standing(out, move, works, layers.LAYERS)
         if standing:
             cell, root = standing
         else:
@@ -115,7 +101,7 @@ def draw_body(body, args, stale, kept, code, settings, out):
         for layer, rows in works.items():
             own = strips.grown(rows, cell, root, stage.ROOT_PX)
             rgba, zimg = strips.strip(rows, *(own or (cell, root)), stage.ROOT_PX)
-            colour, depth = files_of(out, layer, move)
+            colour, depth = cache.files_of(out, layer, move)
             strips.write_png(colour, rgba)
             strips.write_png(depth, zimg)
             manifest.put(f'{layer}_{move}', stale[move][layer], (cell, root), own)
@@ -143,13 +129,21 @@ def main(argv=None):
     ap.add_argument('--force', action='store_true', help='draw every strip asked for, kept or not')
     args = ap.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
-    started, frames = time.time(), 0
+    started = time.time()
+    with tempfile.TemporaryDirectory(prefix='forge-') as work:
+        args.frame = os.path.join(work, 'frame.png')   # where Blender writes a frame before it is read back
+        frames = draw(args)
+    print(f'done: {frames} frames drawn in {time.time() - started:.0f} s', flush=True)
+
+
+def draw(args):
+    """Draw what `args` asks for that is not kept; gives the frames drawn."""
+    frames = 0
     if args.fp or args.all:
         import fprender
         frames += fprender.run(args)
     if args.fp:
-        print(f'done: {frames} frames drawn in {time.time() - started:.0f} s', flush=True)
-        return
+        return frames
     code = cache.code_key()
     settings = {'samples': args.samples}
     bodies, names, move_names = wanted(args)
@@ -165,7 +159,7 @@ def main(argv=None):
               f'{sum(len(k) for k in stale.values())} to draw', flush=True)
         if stale:
             frames += draw_body(body, args, stale, kept, code, settings, out)
-    print(f'done: {frames} frames drawn in {time.time() - started:.0f} s', flush=True)
+    return frames
 
 
 if __name__ == '__main__':
