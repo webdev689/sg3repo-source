@@ -57,6 +57,11 @@ Asked whether the forge should refuse to draw a weapon whose hands fail the hand
 
 > "Yes do that. Also this might be out of scope, but for the sword I plan on wanting to utilize different colors."
 
+Seeing the rifle in first person:
+
+> "Yeah, its a decent model, but it looks too low poly. Like something from Minecraft. The guns from no shores had
+> much more fidelity"
+
 ## What it settles
 
 - Stargrim's testground comes next.
@@ -79,6 +84,7 @@ Asked whether the forge should refuse to draw a weapon whose hands fail the hand
   a grip has its finger on the trigger.
 - The forge draws a weapon only once its hands pass the hand check.
 - The sword's element is to come in different colours.
+- Stargrim's guns are built with at least the fidelity of No Shores' guns.
 
 Links: [[The Forge]], [[First Person]], [[The Test Ground]], [[Movement]],
 [[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]],
