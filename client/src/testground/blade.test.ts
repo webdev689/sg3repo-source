@@ -61,3 +61,14 @@ test('the swings chain side cut, overhead and thrust, and start over after a sec
   blade.swing();
   assert.equal(blade.striking, 'left');
 });
+
+test('each swing begun is counted, and its time kept until it ends', () => {
+  const blade = new Blade();
+  assert.deepEqual([blade.swings, blade.elapsed], [0, null]);
+  blade.update(0, true, false);
+  blade.update(0.1, false, false);
+  assert.equal(blade.swings, 1);
+  assert.ok(Math.abs((blade.elapsed ?? 0) - 0.1) < 1e-9);
+  blade.update(SWING_SECONDS, false, true);
+  assert.equal(blade.swings, 2, 'held, the next swing begins as this one ends');
+});

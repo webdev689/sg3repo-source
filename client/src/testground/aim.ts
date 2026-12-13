@@ -11,8 +11,8 @@ import { FEEL } from './rifle.ts';
 export const AIM = { shoulder: 0.8, back: 3, up: 0.25, thirdZoom: 1.3, ease: 12 } as const;
 /** How much each sight zooms the first-person view at the sights. The lead's calls, not the owner's. */
 export const SIGHT_ZOOM: Readonly<Record<Sight, number>> = { iron: 1.3, reddot: 1.5, optic: 3 };
-/** How much of its sway and bob the first-person rifle keeps at the sights: a quarter, steadied as Starfield's is.
- *  A call, not the owner's. */
+/** How much of its sway and bob the first-person rifle keeps at the sights: a quarter, so the sight sits nearly still
+ *  on what it looks at. A call, not the owner's. */
 export const STEADY_AIMED = 0.25;
 /** The forge's first-person raise and aimed shot, in frames, the raise played at the rifle's own frames a second. */
 export const AIM_FRAMES = { raise: 4, shot: 3 } as const;

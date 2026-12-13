@@ -102,3 +102,14 @@ test('at the sights in first person the view zooms by the sight', () => {
   const seen = camera.seen([0, 0, 1.7], 0, 0, 1.6, [], 1, { third: 0, firstZoom: 3 });
   near(seen.fov, fovOf(3 * widened(0)));
 });
+
+test('a kick turns the view about its eye and moves it ahead along the level look', () => {
+  const camera = new Camera();
+  camera.firstPerson = true;
+  const still = camera.seen([0, 0, 1.7], 0, 0, 1.6, [], 1);
+  const seen = camera.seen([0, 0, 1.7], 0, 0, 1.6, [], 1, undefined, { yaw: 0.1, pitch: 0.05, ahead: 0.02 });
+  const kicked = ways(0.1, 0.05);
+  seen.forward.forEach((part, axis) => near(part, kicked.forward[axis]!));
+  near(seen.eye[1], still.eye[1] - 0.02);
+  near(seen.eye[2], still.eye[2]);
+});

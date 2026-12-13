@@ -1,9 +1,10 @@
 // The testground, once its thread has a device: the forge's index and the palette loaded, the course and the figure
 // set up, and the frames begun. Each frame hears the keys and the panel, steps the walker at the rules' tick, and
 // draws the sky, the field and the blocks, then the figure: a card standing in the world in third person, or the
-// first person's hands over the view. Without the forge's renders it says so, and draws the course alone.
+// first person's hands over the view; the swings' arcs and the shots over the world under the hands, and the
+// crosshair and the sights' marks over all. Without the forge's renders it says so, and draws the course alone.
 import { CardDraw, CardSlot } from '../forge/cardDraw.ts';
-import { layersOf, mirroredLayers, OUTFIT } from '../forge/figure.ts';
+import { layersOf, mirroredLayers, OUTFIT, RIFLE } from '../forge/figure.ts';
 import {
   type Cell,
   draws,
@@ -12,6 +13,7 @@ import {
   framesOf,
   layerCell,
   movesOf,
+  muzzleOf,
   readIndex,
 } from '../forge/looks.ts';
 import { type Palette, rampOf, readPalette } from '../forge/palette.ts';
@@ -25,13 +27,18 @@ import { configureCanvas, watchDevice } from '../gpu/start.ts';
 import type { View } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { standingAt, type Walker } from '../rules/walker.ts';
-import { Camera, type Seen } from './camera.ts';
+import { Camera, type Seen, type Vec3 } from './camera.ts';
 import { Controls } from './controls.ts';
 import { COURSE, FIELD, START, START_FACING } from './course.ts';
+import { crosshairMarks, crosshairOf, type Drawn, sightMarks } from './crosshair.ts';
+import { Effects, inksOf } from './effects.ts';
+import { EffectsDraw } from './effectsDraw.ts';
 import { KeptCard } from './figureCard.ts';
 import { type FpPicture, fpPictures, FpMotion } from './firstPerson.ts';
 import { DESIGN_HEIGHT, DESIGN_WIDTH, swayed } from './fpMotion.ts';
 import type { TestLink } from './link.ts';
+import { figureMuzzle, screenMuzzle } from './muzzles.ts';
+import { OverlayDraw } from './overlayDraw.ts';
 import { Player } from './player.ts';
 import { packScene, SceneDraw } from './scene.ts';
 
@@ -73,6 +80,12 @@ export async function runTestground(
   ]);
   const scene = await SceneDraw.create(device, format, COURSE, FIELD);
   const cards = await CardDraw.create(device, format, 'depth32float', scene.buffer);
+  const inks = inksOf(palette);
+  const [marks, overlay] = await Promise.all([
+    EffectsDraw.create(device, format, 'depth32float', scene.buffer, inks.arc),
+    OverlayDraw.create(device, format, 'depth32float'),
+  ]);
+  const effects = new Effects();
   if (!index) platform.say('noRenders');
   const strips = new StripStore(device, FORGE);
   const frames = (body: string, move: string) => (index ? framesOf(index, body, move) : 0);
@@ -99,32 +112,45 @@ export async function runTestground(
 
   const skinOf = () => ({ from: rampOf(palette, 'skin_mid'), to: rampOf(palette, player.dress.skin) });
 
-  /** The figure standing in the world, seen from `seen`'s eye. */
+  /** The figure standing in the world, seen from `seen`'s eye, driven into its blow by the lunge; answers where its
+   *  feet are drawn, which way it faces and whether it is drawn mirrored, and where its muzzle is this frame. */
   const drawFigure = (pass: GPURenderPassEncoder, seen: Seen) => {
-    if (!index) return;
     const { x, y, z } = player.walked;
+    const facing = player.facing(controls.yaw);
+    const lunge = effects.lunge(player);
+    const feet: Vec3 = [x + Math.sin(facing) * lunge.ahead, y - Math.cos(facing) * lunge.ahead, z - lunge.down];
+    const { view, mirrored } = viewOf(facing, feet[0], feet[1], seen.eye[0], seen.eye[1]);
+    const drawn = { feet, facing, mirrored, muzzle: null as Vec3 | null };
+    if (!index) return drawn;
     const { move, frame } = player.move;
-    const { view, mirrored } = viewOf(player.facing(controls.yaw), x, y, seen.eye[0], seen.eye[1]);
     const body = player.dress.body;
     const stacked = layersOf(player.figure, move, index);
     const layers = mirrored ? mirroredLayers(stacked, move, index, body) : stacked;
     const job = worldCard.now(index, strips, { body, layers, move, frame, view, mirrored }, skinOf());
-    if (job) worldSlot.drawn(pass, job, { kind: 'world', feet: [x, y, z], eye: [seen.eye[0], seen.eye[1]] });
+    const eye = [seen.eye[0], seen.eye[1]] as const;
+    if (job) worldSlot.drawn(pass, job, { kind: 'world', feet, eye });
+    const point = muzzleOf(index, body, move, view, frame);
+    const root = index.bodies[body]?.moves[move]?.root;
+    if (point && root) drawn.muzzle = figureMuzzle(feet, eye, root, point, mirrored);
+    return drawn;
   };
 
-  /** The first person's pictures over the view. */
-  const drawHands = (pass: GPURenderPassEncoder) => {
-    if (!firstIndex) return;
+  /** The first person's pictures as they stand over the view this frame, to draw once the world's effects are, and
+   *  the rifle's picture among them: its move, frame and where its design screen stands (design pixels). */
+  const laidHands = () => {
+    const laid: { readonly draw: (pass: GPURenderPassEncoder) => void }[] = [];
+    let rifle: { readonly move: string; readonly frame: number; readonly at: readonly [number, number] } | null = null;
+    if (!firstIndex) return { laid, rifle };
     const body = FIRST_PERSON;
     const drawn = (layer: string, move: string) => draws(firstIndex, body, layer, move);
     const state = player.firstPersonState(motion.carry.dip - motion.rise, motion.carry.carried, drawn);
-    fpPictures(state).forEach((picture, slot) => {
+    for (const [slot, picture] of fpPictures(state).entries()) {
       const screen = screens[slot];
-      if (!screen) return;
+      if (!screen) continue;
       const layers = handLayers(picture).filter((layer) => drawn(layer, picture.move));
       const { move, frame, flip } = picture;
       const job = screen.kept.now(firstIndex, strips, { body, layers, move, frame, view: 0, mirrored: flip }, skinOf());
-      if (!job) return;
+      if (!job) continue;
       // A cell's root lies on the screen's top left corner, mirrored across the screen for the left hand. The box
       // reaches to that corner, so the sway keeps the move's own cell's edges out of sight.
       const placed = ({ cell, root }: Cell) => ({
@@ -136,20 +162,47 @@ export async function runTestground(
       const own = layerCell(firstIndex, body, layers[0] ?? 'body', move) ?? job.box;
       const [swayX, swayY] = picture.sways ? swayed(placed(own), motion.swayed) : [0, 0];
       const box = placed(job.box);
-      screen.slot.drawn(pass, job, {
-        kind: 'screen',
-        at: [box.x + swayX, box.y + swayY],
-        design: [DESIGN_WIDTH, DESIGN_HEIGHT],
-      });
-    });
+      if (picture.weapon === RIFLE.held && !flip)
+        rifle = { move, frame, at: [picture.across + swayX, picture.down + motion.drop + swayY] };
+      const corner = [box.x + swayX, box.y + swayY] as const;
+      const design = [DESIGN_WIDTH, DESIGN_HEIGHT] as const;
+      laid.push({ draw: (pass) => screen.slot.drawn(pass, job, { kind: 'screen', at: corner, design }) });
+    }
+    return { laid, rifle };
   };
 
-  /** The layers a first-person picture stacks: the bare arm, the outfit's sleeve and glove where worn, the weapon. */
+  /** The layers a first-person picture stacks: the bare arm, the outfit's sleeve and glove where worn, the weapon
+   *  and, on the rifle, the sight fitted to it. */
   const handLayers = (picture: FpPicture) => [
     'body',
     ...(player.dress.outfit ? [OUTFIT] : []),
     ...(picture.weapon ? [picture.weapon] : []),
+    ...(picture.weapon === RIFLE.held ? [`sight_${player.sight}`] : []),
   ];
+
+  /** The crosshair, and at the sights the fitted sight's marks where the rifle's picture `rifle` holds them, on a
+   *  canvas `width` by `height`, `unit` canvas pixels a CSS pixel. */
+  const overlayMarks = (rifle: ReturnType<typeof laidHands>['rifle'], sights: boolean, unit: number): Drawn[] => {
+    const { width, height } = size;
+    const raised = player.firstPerson && player.aim.raised > 0;
+    const look = crosshairOf(player.arms.ready, sights, raised, player.rifle.reloading);
+    const shown = look ? crosshairMarks(look, [width / 2, height / 2], inks.overlay, unit) : [];
+    const marked = rifle && firstIndex?.bodies[FIRST_PERSON]?.moves[rifle.move];
+    const aim = marked && marked.aim?.[rifle.frame];
+    if (!rifle || !marked || !aim) return shown;
+    const [across, down] = [width / DESIGN_WIDTH, height / DESIGN_HEIGHT];
+    const onCanvas = (point: readonly number[]) =>
+      [((point[0] ?? 0) + rifle.at[0]) * across, ((point[1] ?? 0) + rifle.at[1]) * down] as const;
+    const window = marked.window?.[rifle.frame];
+    const lens = marked.lens?.[rifle.frame];
+    const sight = {
+      sight: player.sight,
+      aim: onCanvas(aim),
+      ...(window && { window: [...onCanvas(window), window[2] * across, window[3] * down] as const }),
+      ...(lens && { lens: [...onCanvas(lens), lens[2] * across, lens[2] * down] as const }),
+    };
+    return [...shown, ...sightMarks(sight, inks.overlay, unit)];
+  };
 
   startFrames(
     {
@@ -162,15 +215,20 @@ export async function runTestground(
         seconds = last === null ? 0 : Math.min(0.25, (now - last) / 1000);
         last = now;
         if (controls.heard(platform.takeInput(), seconds)) platform.lock(true);
-        for (const ask of link.take()) player.asked(ask);
+        for (const ask of link.take()) {
+          if (ask.kind === 'feel') effects.feel = ask.feel;
+          else player.asked(ask);
+        }
         player.keyed(controls);
         camera.firstPerson = player.firstPerson;
         camera.scrolled(controls.wheelNotches);
         player.step(seconds, steps.advance(seconds), controls.held(), controls);
-        if (player.shotLeft) motion.kicked();
+        if (player.pulledTrigger) motion.kicked();
+        effects.stepped(seconds, player);
         const { pose, speed } = player.walked;
         const walk = { stride: player.stride, moving: speed > 0.05, running: pose === 'run' };
-        motion.step(seconds, { yaw: controls.yaw, pitch: controls.pitch }, walk, player.rifle.reloading === null);
+        const look = { yaw: controls.yaw, pitch: controls.pitch };
+        motion.step(seconds, look, walk, player.rifle.reloading === null, player.aim.steadiness);
         tell();
       },
       beforeDraw: () => platform.sound.flush(),
@@ -178,11 +236,36 @@ export async function runTestground(
         const target = context.getCurrentTexture();
         const aspect = size.width / Math.max(1, size.height);
         const { x, y, z, eye } = player.walked;
-        const seen = camera.seen([x, y, z + eye], controls.yaw, controls.pitch, aspect, COURSE, seconds);
+        const rifleOut = player.arms.ready === 'rifle';
+        // A crosshair shows the rifle's shape: out in first person, aimed in third.
+        const sights = rifleOut && (player.firstPerson || player.aim.holding);
+        const aimed = { third: player.aim.third, firstZoom: player.aim.firstZoom(player.sight) };
+        const kick = effects.viewKick(player, sights);
+        const head: Vec3 = [x, y, z + eye];
+        const seen = camera.seen(head, controls.yaw, controls.pitch, aspect, COURSE, seconds, aimed, kick);
         const encoder = device.createCommandEncoder();
         const pass = scene.begin(encoder, target, packScene(seen, aspect, palette));
-        if (player.firstPerson) drawHands(pass);
-        else drawFigure(pass, seen);
+        const hands = player.firstPerson ? laidHands() : null;
+        const figure = player.firstPerson ? null : drawFigure(pass, seen);
+        const screenPoint = hands?.rifle && muzzleOf(firstIndex!, FIRST_PERSON, hands.rifle.move, 0, hands.rifle.frame);
+        const muzzle =
+          hands?.rifle && screenPoint
+            ? screenMuzzle(seen, aspect, [screenPoint[0] + hands.rifle.at[0], screenPoint[1] + hands.rifle.at[1]])
+            : (figure?.muzzle ?? null);
+        effects.fire(rifleOut ? muzzle : null, seen, COURSE);
+        const feet = figure?.feet ?? [x, y, z];
+        const meshes = effects.meshes(
+          seconds,
+          seen,
+          player,
+          feet,
+          figure?.mirrored ?? false,
+          figure?.facing ?? 0,
+          inks.shots,
+        );
+        marks.draw(pass, meshes.arcs, meshes.marks);
+        for (const hand of hands?.laid ?? []) hand.draw(pass);
+        overlay.draw(pass, overlayMarks(hands?.rifle ?? null, sights, size.ratio), size.width, size.height);
         pass.end();
         device.queue.submit([encoder.finish()]);
         strips.nextFrame();

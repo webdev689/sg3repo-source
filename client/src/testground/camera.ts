@@ -31,6 +31,14 @@ export interface Aimed {
   readonly firstZoom: number;
 }
 const UNAIMED: Aimed = { third: 0, firstZoom: 1 };
+/** A kick on the view: turned right (`yaw`) and down (`pitch`) about its eye, radians, and moved ahead along its level
+ *  look, metres; so the view moves and nothing it looks at. */
+export interface Kick {
+  readonly yaw: number;
+  readonly pitch: number;
+  readonly ahead: number;
+}
+export const STILL: Kick = { yaw: 0, pitch: 0, ahead: 0 };
 /** The nearest and farthest the view draws, metres. */
 const NEAR = 0.05;
 const FAR = 600;
@@ -112,7 +120,7 @@ export class Camera {
   }
 
   /** The view `seconds` after the last, the figure's head at `head`, looking along `yaw` and `pitch`, on a canvas
-   *  `aspect` wide, the boom kept clear of `blocks` and the ground, `aimed` as far as the aim has it. */
+   *  `aspect` wide, the boom kept clear of `blocks` and the ground, `aimed` as far as the aim has it, and `kick`ed. */
   seen(
     head: Vec3,
     yaw: number,
@@ -121,6 +129,7 @@ export class Camera {
     blocks: readonly Block[],
     seconds: number,
     aimed: Aimed = UNAIMED,
+    kick: Kick = STILL,
   ): Seen {
     const target = this.firstPerson ? 0 : this.distance;
     this.shown += (target - this.shown) * Math.min(1, Math.max(0, seconds) * CAMERA.ease);
@@ -139,6 +148,8 @@ export class Camera {
     }
     const zoom = third ? 1 + (AIM.thirdZoom - 1) * aimed.third : aimed.firstZoom;
     const fov = fovOf(zoom * widened(this.shown));
-    return { eye, ...look, fov, matrix: viewMatrix(eye, look, fov, aspect) };
+    const kicked = ways(yaw + kick.yaw, pitch + kick.pitch);
+    const moved: Vec3 = [eye[0] + Math.sin(yaw) * kick.ahead, eye[1] - Math.cos(yaw) * kick.ahead, eye[2]];
+    return { eye: moved, ...kicked, fov, matrix: viewMatrix(moved, kicked, fov, aspect) };
   }
 }

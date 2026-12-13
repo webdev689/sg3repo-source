@@ -6,12 +6,12 @@ test('a kept feel is read back, each number held to its slider, and anything els
   assert.deepEqual(feelOf(null), FEEL);
   assert.deepEqual(feelOf('not json'), FEEL);
   const kept = feelOf(JSON.stringify({ arc: false, arcTrail: 9, kickStrength: -1, lunge: 'no', light: false }));
-  assert.deepEqual(kept, { ...FEEL, arc: false, arcTrail: 2.5, kickStrength: 0, light: false });
+  assert.deepEqual(kept, { ...FEEL, arc: false, arcTrail: 2.5, kickStrength: 0 });
 });
 
 test('the feel reads as a line to copy', () => {
   assert.equal(
     feelLine({ ...FEEL, kick: false, arcTrail: 1.5 }),
-    'Swing arc: brightness 1, trail 1.5; Camera kick: off; Lunge: distance 1; Light: on',
+    'Swing arc: brightness 1, trail 1.5; Camera kick: off; Lunge: distance 1',
   );
 });

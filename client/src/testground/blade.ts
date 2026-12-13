@@ -44,10 +44,17 @@ export class Blade {
   /** The last swing's way, and the seconds since a swing was under way. */
   private last: Direction | null = null;
   private rested: number = CHAIN_RESTS;
+  /** How many swings have begun: each begins its own arc. */
+  swings = 0;
 
   /** The swing under way, its way, or null at rest. */
   get striking(): Direction | null {
     return this.time === null ? null : this.direction;
+  }
+
+  /** The seconds into the swing under way, or null at rest. */
+  get elapsed(): number | null {
+    return this.time;
   }
 
   /** How far through the swing under way, 0 to 1, or null at rest. */
@@ -92,6 +99,7 @@ export class Blade {
     if ((followingThrough && pressed) || (this.time === null && (pressed || held))) {
       this.direction = chained(this.rested < CHAIN_RESTS ? this.last : null);
       [this.last, this.time, this.rested] = [this.direction, 0, 0];
+      this.swings += 1;
     }
     return landed;
   }

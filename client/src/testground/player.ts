@@ -52,6 +52,7 @@ export class Player {
   private shownMove = { move: 'idle', frame: 0 };
   private shot = false;
   private pulled = false;
+  private landed = false;
   /** A click heard while a weapon came to hand, kept until it arrives. */
   private kept: 'swing' | 'fire' | null = null;
 
@@ -106,7 +107,7 @@ export class Player {
     const ready = this.arms.ready;
     this.clicked(controls);
     if (ready !== 'blade') this.blade.cancel();
-    this.blade.update(
+    this.landed = this.blade.update(
       seconds,
       ready === 'blade' && controls.wasPressed('swing'),
       ready === 'blade' && controls.isHeld('swing'),
@@ -167,6 +168,11 @@ export class Player {
   /** Whether a round's shot showed this frame. */
   get shotLeft(): boolean {
     return this.shot;
+  }
+
+  /** Whether the blade's blow landed this frame: the view leans into it. */
+  get bladeLanded(): boolean {
+    return this.landed;
   }
 
   /** Whether the trigger let a round go this frame: the view kicks as it is pulled. */

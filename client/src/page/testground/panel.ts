@@ -1,9 +1,11 @@
 // The testground's panel, over the view's top left, clear of the first person's right hand: a list for each of the
-// figure's choices, a list of every move the forge draws for its body with a button that plays the one chosen, and the
-// controls' list, which folds away. A choice asks the figure's thread; what the thread says the figure is sets the
-// lists back, so a key that changed it shows here too. Focus goes back to the canvas after each choice, so the keys
-// move the figure again at once.
+// figure's choices, a list of every move the forge draws for its body with a button that plays the one chosen, the
+// attack feel, and the controls' list, each folding away. A choice asks the figure's thread; what the thread says
+// the figure is sets the lists back, so a key that changed it shows here too. Focus goes back to the canvas after
+// each choice, so the keys move the figure again at once.
 import type { Ask, Said } from '../../platform/testground.ts';
+import { EFFECTS, FEEL, type Feel, feelLine } from '../../platform/testgroundFeel.ts';
+import { keep, kept } from './feelKept.ts';
 import { askOf, CHOICES, controlLines, moveWords, valuesOf } from './panelAsks.ts';
 
 /** The panel as the page talks to it: told what the figure's thread said. */
@@ -57,6 +59,7 @@ export function buildPanel(page: Document, canvas: HTMLCanvasElement, ask: (ask:
   });
   labelled('Play a move', moves);
   panel.append(played);
+  buildFeel(page, panel, ask);
   const controls = page.createElement('details');
   controls.open = true;
   const summary = page.createElement('summary');
@@ -82,4 +85,67 @@ export function buildPanel(page: Document, canvas: HTMLCanvasElement, ask: (ask:
       for (const [name, select] of selects) select.value = values[name as keyof typeof values];
     },
   };
+}
+
+/** A slider's number as shown beside it. */
+const times = (value: number) => `×${value.toFixed(2)}`;
+
+/** The attack feel's controls into `panel` on `page`, as No Shores' test ground has them: each effect a switch over
+ *  its sliders, with its numbers shown to copy and a press back to the feel as made. Each change is kept and asked
+ *  with `ask` at once, and the feel kept is asked for as the page opens. */
+function buildFeel(page: Document, panel: HTMLElement, ask: (ask: Ask) => void): void {
+  let feel = kept();
+  const section = page.createElement('details');
+  const summary = page.createElement('summary');
+  Object.assign(summary.style, { margin: '10px 0 4px', cursor: 'pointer' });
+  summary.append('Attack feel');
+  section.append(summary);
+  const line = page.createElement('input');
+  Object.assign(line, { readOnly: true });
+  line.setAttribute('aria-label', 'The attack feel’s numbers to copy');
+  Object.assign(line.style, { width: '100%', boxSizing: 'border-box', margin: '6px 0' });
+  const shows: (() => void)[] = [];
+  const changed = (next: Feel) => {
+    feel = next;
+    keep(feel);
+    ask({ kind: 'feel', feel });
+    for (const show of shows) show();
+  };
+  for (const [name, label, sliders] of EFFECTS) {
+    const card = page.createElement('div');
+    Object.assign(card.style, { border: '1px solid rgba(255,255,255,0.25)', padding: '4px 6px', margin: '0 0 4px' });
+    const toggle = page.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.addEventListener('change', () => changed({ ...feel, [name]: toggle.checked }));
+    const head = page.createElement('label');
+    head.append(toggle, ` ${label}`);
+    card.append(head);
+    shows.push(() => (toggle.checked = feel[name]));
+    for (const [key, text, least, most] of sliders) {
+      const slider = page.createElement('input');
+      Object.assign(slider, { type: 'range', min: String(least), max: String(most), step: '0.05' });
+      slider.setAttribute('aria-label', text);
+      const number = page.createElement('span');
+      slider.addEventListener('input', () => changed({ ...feel, [key]: Number(slider.value) }));
+      const row = page.createElement('label');
+      Object.assign(row.style, { display: 'flex', gap: '6px', alignItems: 'center' });
+      row.append(text, slider, number);
+      card.append(row);
+      shows.push(() => {
+        [slider.value, slider.disabled] = [String(feel[key]), !feel[name]];
+        number.textContent = times(feel[key]);
+        row.style.opacity = feel[name] ? '1' : '0.4';
+      });
+    }
+    section.append(card);
+  }
+  shows.push(() => (line.value = feelLine(feel)));
+  const reset = page.createElement('button');
+  reset.type = 'button';
+  reset.append('Back to as made');
+  reset.addEventListener('click', () => changed(FEEL));
+  section.append(line, reset);
+  panel.append(section);
+  for (const show of shows) show();
+  ask({ kind: 'feel', feel });
 }

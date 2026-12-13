@@ -1,6 +1,7 @@
 // The testground's attack feel, as No Shores' test ground tries it: each effect laid over the swings and shots
 // switched on or off and set stronger or weaker from the panel, kept in the browser, with its numbers shown to copy.
-// The effects a blow must meet a foe to show (the hit-stop, the weapon's glow surging) wait for the fight.
+// The effects a blow must meet a foe to show (the hit-stop, the weapon's glow surging) wait for the fight, and the
+// light the brightest effects cast round them waits for a light layer of the testground's own.
 
 /** Each effect on or off, and its sliders: 1 each as made. */
 export interface Feel {
@@ -11,7 +12,6 @@ export interface Feel {
   readonly kickStrength: number;
   readonly lunge: boolean;
   readonly lungeDistance: number;
-  readonly light: boolean;
 }
 
 /** The feel as made: what the testground starts from. */
@@ -23,10 +23,9 @@ export const FEEL: Feel = {
   kickStrength: 1,
   lunge: true,
   lungeDistance: 1,
-  light: true,
 };
 
-type Switch = 'arc' | 'kick' | 'lunge' | 'light';
+type Switch = 'arc' | 'kick' | 'lunge';
 export type Slider = Exclude<keyof Feel, Switch>;
 
 /** Each effect: its switch and name, and its sliders' names, labels, least and most (No Shores' panel's). */
@@ -41,7 +40,6 @@ export const EFFECTS: readonly (readonly [Switch, string, readonly (readonly [Sl
   ],
   ['kick', 'Camera kick', [['kickStrength', 'Strength', 0, 2.5]]],
   ['lunge', 'Lunge', [['lungeDistance', 'Distance', 0, 2.5]]],
-  ['light', 'Light', []],
 ];
 
 /** The feel kept as `text`, each number held to its slider's range; as made where anything is missing. */
@@ -69,7 +67,5 @@ export const feelLine = (feel: Feel): string =>
   EFFECTS.map(([name, label, sliders]) =>
     !feel[name]
       ? `${label}: off`
-      : sliders.length === 0
-        ? `${label}: on`
-        : `${label}: ${sliders.map(([key, slider]) => `${slider.toLowerCase()} ${feel[key]}`).join(', ')}`,
+      : `${label}: ${sliders.map(([key, slider]) => `${slider.toLowerCase()} ${feel[key]}`).join(', ')}`,
   ).join('; ');
