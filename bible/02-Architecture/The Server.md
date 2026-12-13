@@ -64,9 +64,9 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     are caught up rather than left waiting. Snapshots go out once after a fire's ticks, when due. With no one playing
     it stops ticking.
   - An input the room does not take closes its socket with the reason.
-  - A playing socket that sends nothing for 30 seconds, a placeholder, is let go as away, so a page that stopped (a
-    hidden tab, a closed lid) or a socket left open keeps no place ([[How Long a Player Can Be Away]]). It is checked
-    as snapshots go out. Alone, the same holds: the room a player comes back to is a new one.
+  - Online, a playing socket that sends nothing for 30 seconds, a placeholder, is let go as away, so a page that
+    stopped (a hidden tab, a closed lid) or a socket left open keeps no place ([[How Long a Player Can Be Away]]). It
+    is checked as snapshots go out. Alone no place is shared, and the player is never let go.
   - A call into the room that throws, a WebAssembly trap, closes every socket as failed and tells whoever hosts it to
     start over: online the object resets itself (`ctx.abort`); alone the worker closes.
 - **The room's door** (`shared/rooms/roomDoor.ts`) checks the module's exports, names and kinds, against the room's
@@ -91,7 +91,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | 4002 | Built on another protocol | The game was updated: reload the page. |
 | 4003 | No hello in 5 seconds, or a ticket that signs in no one | The room could not check your sign-in: join again. |
 | 4004 | No such room | There is no such room: reload the page. |
-| 4005 | A playing socket sent nothing for 30 seconds | You were away too long: play to join again. |
+| 4005 | Online, a playing socket sent nothing for 30 seconds | You were away too long: play to join again. |
 
 - **Alone** (`client/src/room/`): the game's thread starts `roomWorker.ts` for each join and hands it one end of a
   channel ([[The Connection]]). The

@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import room from '../../generated/wasm/room.wasm';
 import { realClock } from '../../shared/rooms/clock.ts';
 import { openRoomDoor } from '../../shared/rooms/roomDoor.ts';
-import { RoomHost, type Socket } from '../../shared/rooms/roomHost.ts';
+import { PLACEHOLDER_AWAY_MS, RoomHost, type Socket } from '../../shared/rooms/roomHost.ts';
 import { addressKey, addressOf } from '../accounts/address.ts';
 import { roomOf } from './front.ts';
 import type { Env } from './worker.ts';
@@ -26,6 +26,7 @@ export class RoomObject extends DurableObject<Env> {
       clock: realClock,
       signIn: (ticket) => this.env.ACCOUNTS.redeem(ticket, name),
       failed: () => this.ctx.abort('the room failed'),
+      awayMs: PLACEHOLDER_AWAY_MS,
     });
     const host = this.host;
     const socket: Socket = { send: (bytes) => server.send(bytes), close: (code, reason) => server.close(code, reason) };

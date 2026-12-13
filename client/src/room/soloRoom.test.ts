@@ -55,3 +55,18 @@ test('a room alone that cannot read the game closes the port, saying why', async
   assert.ok(isClose(frame));
   assert.deepEqual(frame, CLOSES.notAMessage);
 });
+
+test('a player alone who sends nothing for minutes keeps their room, as no place is shared', async (t) => {
+  const { port1: game, port2: room } = new MessageChannel();
+  t.after(() => game.close());
+  const clock = new HandClock();
+  hostAlone(ROOM_WASM, asRoomPort(room), clock, () => assert.fail('the room failed'));
+  const frames: unknown[] = [];
+  game.on('message', (frame: unknown) => frames.push(frame));
+  game.postMessage(helloBytes('').slice().buffer);
+  while (frames.length === 0) await new Promise((resolve) => setImmediate(resolve));
+  for (let second = 0; second < 180; second++) clock.advance(1000);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.deepEqual(frames.filter(isClose), [], 'never let go');
+  assert.ok(frames.length > 1, 'and its snapshots still come');
+});
