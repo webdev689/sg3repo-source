@@ -17,15 +17,10 @@ Shown No Shores' core in five parts, each a port of its own:
 
 The owner answered:
 
-> "I need to go to bed.
->
-> 1. I want you to do all of this. Take your time, be as detailed as possible, and make this even better than what we
-> are porting.
-> 2. When finished do a deep comprehensive audit
-> 3. When finished with that do a 2nd deep comprehensive audit
->
-> This is your baby. Nail the foundational archetecture, be as detailed as possible and come back when this is
-> finished in full."
+> "1. I want you to do all of this. Take your time, be as detailed as possible, and make this even better than what
+> we are porting. 2. When finished do a deep comprehensive audit 3. When finished with that do a 2nd deep
+> comprehensive audit. This is your baby. Nail the foundational archetecture, be as detailed as possible and come
+> back when this is finished in full."
 
 ## What it settles
 
@@ -33,6 +28,23 @@ The owner answered:
   server, prediction and accounts.
 - Each is built better than No Shores has it, not copied.
 - The work is checked by two deep audits, one after the other, before it goes to the owner.
-- The engineering calls within the five parts are Claude's. The game's design stays the owner's.
+- The engineering calls within the five parts are Claude's, each listed below.
+- The game's design stays the owner's: that is the standing rule (`CLAUDE.md`), not something this answer says.
+
+## Claude's calls
+
+Each is the owner's to change.
+
+| Call | Where |
+|---|---|
+| One room host, the same code online (a Durable Object for each room) and alone (a worker beside the game) | [[The Server]] |
+| A room learns who joins from a one-time join ticket, never from the player's session token | [[Accounts]] |
+| Every player is a guest account from their first visit | [[Accounts]] |
+| A room holds at most 16 players (`PLAYERS_MOST`), a placeholder | [[The Room]] |
+| The rules step 60 times a second; a room sends its snapshots 30 times a second | [[The Room]] |
+| The accounts' limits on each route, and a named session that lapses after 30 days unseen | [[Accounts]] |
+| Messages in FlatBuffers, one schema for each direction | [[Messages]] |
+| Each Worker served at its `workers.dev` address (`workers_dev: true`), as Stargrim has no route of its own | `server/*/wrangler.jsonc` |
+| D1's numbered migration names (`0001_accounts.sql`) | [[The Repo Checks]] |
 
 Links: [[Architecture]], [[Porting from No Shores]], [[Stargrim Is a Shared Space Action RPG, Built Architecture First]]

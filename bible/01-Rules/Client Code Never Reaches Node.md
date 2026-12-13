@@ -14,4 +14,5 @@ breaks where it runs. The client's TypeScript projects hold no Node types for th
 
 ## How it is checked
 
-The layers check ([[Running the Checks]]).
+The layers check ([[Running the Checks]]), against Node's whole list of its modules. ESLint refuses a
+`/// <reference>`, by which a file could bring Node's types into a project that holds none.

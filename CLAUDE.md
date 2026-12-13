@@ -40,7 +40,8 @@ steps 1 and 3; read and rewrite the hand-off all the same.
 - `cargo xtask check`: the check CI runs, both languages. `cargo xtask repo`: only the repo checks.
 - `cargo xtask schema`: the messages' code into `generated/`, which the protocol crate needs before any other cargo
   build; after a clone, and whenever a schema or the rules change. `cargo xtask wasm`: the WebAssembly.
-- `npm run dev`: the client in a browser with WebGPU (after `npm ci` once).
+- `npm run dev`: the client in a browser with WebGPU, after `npm ci` once and the generated code (`cargo xtask schema`
+  and `cargo xtask wasm`, or one `cargo xtask check`), which the client, the rooms and their tests import.
 - `npm run accounts`: the accounts on the loopback address, with a local D1.
 - `npm run rooms`: the rooms on the loopback address, beside `npm run accounts`, whose tickets they redeem.
 - The game in `npm run dev` plays alone; with the accounts and the rooms up, its address with

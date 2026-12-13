@@ -1,3 +1,4 @@
+use super::html::normalized;
 use super::{Problem, SCRIPT_EXTENSIONS, is_script};
 
 /// A part of the client and the parts it may import. Every folder directly under `client/src` is one, and every
@@ -42,36 +43,71 @@ fn is_entry_point(target: &str) -> bool {
 }
 
 /// Node's modules, by the name before any subpath (`fs/promises` is `fs`'s): the game runs in the browser, so only
-/// tests may reach them. Names npm's browser stand-ins share (`buffer`, `events`) are left to `node:`.
-const NODE_MODULES: [&str; 23] = [
-    "fs",
-    "path",
-    "os",
+/// tests may reach them. The list is Node's own (`builtinModules`) whole, a test holds it to Node's; those only
+/// `node:` reaches (`node:test`) are caught by the prefix.
+const NODE_MODULES: [&str; 56] = [
+    "_http_agent",
+    "_http_client",
+    "_http_common",
+    "_http_incoming",
+    "_http_outgoing",
+    "_http_server",
+    "_stream_duplex",
+    "_stream_passthrough",
+    "_stream_readable",
+    "_stream_transform",
+    "_stream_wrap",
+    "_stream_writable",
+    "_tls_common",
+    "_tls_wrap",
+    "assert",
+    "async_hooks",
+    "buffer",
     "child_process",
+    "cluster",
+    "console",
+    "constants",
     "crypto",
+    "dgram",
+    "diagnostics_channel",
+    "dns",
+    "domain",
+    "events",
+    "fs",
+    "http",
+    "http2",
+    "https",
+    "inspector",
+    "module",
+    "net",
+    "os",
+    "path",
+    "perf_hooks",
+    "process",
+    "punycode",
+    "querystring",
+    "readline",
+    "repl",
+    "stream",
+    "string_decoder",
+    "sys",
+    "timers",
+    "tls",
+    "trace_events",
+    "tty",
     "url",
     "util",
-    "stream",
-    "http",
-    "https",
-    "http2",
-    "net",
+    "v8",
+    "vm",
+    "wasi",
     "worker_threads",
     "zlib",
-    "dns",
-    "tls",
-    "dgram",
-    "cluster",
-    "readline",
-    "vm",
-    "v8",
-    "perf_hooks",
-    "async_hooks",
 ];
 
-/// What a client file may not use, whatever its layer: the game draws with WebGPU only. Any lowercase `webgl` on a
-/// line catches every context name, `experimental-webgl` included, in any quote.
-const WEBGL_MARKERS: [&str; 3] = ["webgl", "WebGLRenderingContext", "WebGL2RenderingContext"];
+/// What a client file may not name, whatever its layer: the game draws with WebGPU only. Read in a line's plainest
+/// spelling (strings joined where `+` joins them) and in any case, `webgl` catches every context name, the
+/// `WebGL...RenderingContext` types and any mention in a comment.
+const WEBGL: &str = "webgl";
 
 /// Where a module is named: `import … from '…'`, `export … from '…'`, `import '…'`, `import('…')`, a worker's
 /// `new URL('…', import.meta.url)` and Vite's `import.meta.glob('…')`, in any quote.
@@ -224,7 +260,7 @@ pub fn check(sources: &[(String, String)]) -> Vec<Problem> {
             }
         }
         for (offset, line_text) in text.lines().enumerate() {
-            if WEBGL_MARKERS.iter().any(|marker| line_text.contains(marker)) {
+            if normalized(line_text).to_ascii_lowercase().contains(WEBGL) {
                 let message = "the game draws with WebGPU only: no WebGL";
                 problems.push(Problem::new("layers", path, Some(offset + 1), message));
             }

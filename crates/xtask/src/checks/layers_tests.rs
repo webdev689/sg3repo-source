@@ -136,6 +136,20 @@ fn node_modules_belong_to_tests_only() {
 }
 
 #[test]
+fn every_module_node_builds_in_is_refused_by_its_bare_name() {
+    let listed = std::process::Command::new("node")
+        .args(["-p", "require('node:module').builtinModules.join(' ')"])
+        .output()
+        .expect("node runs");
+    let names = String::from_utf8_lossy(&listed.stdout).into_owned();
+    assert!(names.contains("assert"), "{names}");
+    for name in names.split_whitespace() {
+        let text = format!("import x from '{name}';\n");
+        assert_eq!(run("client/src/page/main.ts", &text).len(), 1, "{name}");
+    }
+}
+
+#[test]
 fn webgl_is_refused() {
     let said = messages("client/src/gpu/start.ts", "const context = canvas.getContext('webgl2');\n");
     assert_eq!(said, ["the game draws with WebGPU only: no WebGL"]);
@@ -150,6 +164,9 @@ fn webgl_is_refused_in_any_quote_or_name() {
         "const kind = 'webgl';\n",
         "let held: WebGL2RenderingContext | null = null;\n",
         "let held: WebGLRenderingContext | null = null;\n",
+        "// WebGL is never used here\n",
+        "const context = canvas.getContext(('web' + 'gl2') as 'webgpu');\n",
+        "const context = canvas.getContext('WEBGL');\n",
     ] {
         assert_eq!(run("client/src/gpu/start.ts", case).len(), 1, "{case}");
     }

@@ -8,6 +8,7 @@ code:
   - crates/xtask/src/toolchain.rs
   - crates/xtask/src/schema.rs
   - crates/xtask/src/wasm.rs
+  - .cargo/config.toml
   - clippy.toml
   - .github/workflows/check.yml
 ---
@@ -19,21 +20,24 @@ and on `main`, and a merge waits for it to be green.
 - `cargo xtask check`: the repo checks, then the messages' code (`cargo xtask schema`), the WebAssembly
   (`cargo xtask wasm`), and the toolchain's steps below. Its last line says passed or failed, and the commit it
   covered. Clippy also refuses platform float maths, clocks, `HashMap` and `HashSet` ([[The Rules Agree to the Bit]]).
+  `cargo xtask` runs with `--locked`, so a `Cargo.lock` behind its manifests fails every command, never rewritten.
 - `cargo xtask repo`: the repo checks alone, in about a second, with no npm. Run it before every push; the toolkit's
   commit and push guards run it too ([[Using the Toolkit]]).
 - `cargo xtask schema`: the messages' code from `crates/protocol`'s schemas, with the protocol's version, into
   `generated/messages`, its TypeScript rewritten into what Node runs, beside the rules' layout and their scripted run
   for the page ([[Messages]]). The protocol crate does not build
-  without it. Its first run on a machine installs the pinned flatc into `target/flatc/`.
+  without it, nor on code made from other schemas than its own. Its first run on a machine installs the pinned flatc
+  into `target/flatc/`.
 - `cargo xtask wasm`: the rules' and the room's WebAssembly, built for release into `generated/wasm`, each refused if
-  it imports anything or outgrows its budget ([[The Doors Import Nothing]]).
+  it imports anything, outgrows its budget or holds a path of the machine that built it ([[The Doors Import Nothing]]).
 - `cargo xtask decisions`: the owner's decisions over the files a change touches, read before making it. A changed
   file leads to each note whose `code:` names it, and that note to the decisions it links.
 
 ## The toolchain's steps
 
 They run in the order a failure is cheapest to read, and stop at the first that fails, naming the command that runs
-it alone ([[Building and Testing]]).
+it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and its fetches from Cloudflare off
+(`WRANGLER_SEND_METRICS`, `CLOUDFLARE_CF_FETCH_ENABLED`), so the Workers' bundle needs no key and no network.
 
 | Step | Command |
 |---|---|
@@ -45,9 +49,11 @@ it alone ([[Building and Testing]]).
 | types (TypeScript) | `npm run -s check:types` |
 | tests (Rust) | `cargo test --workspace --locked --no-fail-fast` |
 | tests (TypeScript) | `npm run -s test` |
+| build (Workers) | `npm run -s bundle`: each Worker bundled by Wrangler as a deploy bundles it (`--dry-run`), uploaded nowhere |
 | build (client) | `npm run -s build` |
 
-CI installs Node 22 and runs `npm ci` before the check.
+CI checks out the pull request's head, not the merge GitHub makes of it, so the verdict names the commit pushed. It
+installs Node 22.23.5 and runs `npm ci` before the check, and keeps the Rust builds and the pinned flatc in caches.
 
 ## The repo checks
 
@@ -55,12 +61,12 @@ CI installs Node 22 and runs `npm ci` before the check.
 |---|---|
 | layout | A top-level entry not on its list; a folder under `crates/` that is no crate, or a crate not named after its folder. |
 | size | A source file over 600 lines, or a test file over 800 ([[Small Files]]); a page counts as source. |
-| comments | A comment over 8 lines, one that carries history or points into the bible ([[Comments Say Why]]), and a comment line past 120 characters; a page's comments too. |
+| comments | A comment over 8 lines, one that carries history or points into the bible ([[Comments Say Why]]), and a comment line past 120 characters; in the code, a page, and the `.fbs`, `.sql`, `.sh`, `.toml`, `.yml`, `.jsonc` and `tsconfig*.json` files. |
 | layers | A client script outside a declared layer, an import its layer may not make, an entry point imported by anything but an entry point ([[The Client Has One-Way Layers]]), Node's modules outside tests ([[Client Code Never Reaches Node]]), any import between `server/` and `client/` ([[The Server and the Client Never Import Each Other]]), an import of either from `shared/`, Node's modules in `shared/` outside its tests and their aids ([[Shared Code Imports Neither Side]]), and any mention of WebGL ([[No WebGL]]). |
 | html | A page that is more than one canvas and one module script, a stylesheet in the client, and a script that builds, styles or writes into the page's elements outside the bridge files the check lists ([[The Page Builds Its Few Elements in Known Places]]). |
 | assets | A file over 1 MB, and media or builds outside `bible/Attachments/` ([[Generated Files Stay Out of Git]]). |
-| crates | A crate not declared in `CRATES`, a dependency its entry does not allow, a crate without the workspace's lints, and unsafe code in a crate `CRATES` gives no reason for. |
-| vault | A link that resolves to no note, a `code:` path that does not exist or does not define its symbol, and a note's line past 120 characters ([[Notes Say How It Works Now]]). |
+| crates | A crate not declared in `CRATES`, a dependency its entry does not allow, a crate without the workspace's lints, an attribute anywhere in a Rust file's code that allows unsafe code in a crate `CRATES` gives no reason for or outside every crate, and a `#[path]` that takes a module's file from outside its crate. |
+| vault | A link that resolves to no note, or names a heading its note lacks; a `code:` path outside the repository, one that does not exist or does not define its symbol, and a folder given a symbol; and a note's line past 120 characters ([[Notes Say How It Works Now]]). |
 | note history | A note's line that tells history: an old value, an earlier plan ([[Writing Notes]]). |
 
 The toolkit in `tools/claude-toolkit/` is kept as its author ships it: the size, comments and assets checks skip it.

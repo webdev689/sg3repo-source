@@ -1,5 +1,6 @@
 //! `cargo xtask schema`: the messages' code, made from the schemas in `crates/protocol` by the pinned flatc, into
-//! `generated/messages/{rust,ts}`, with the protocol's version, the rules' layout and their scripted run beside it.
+//! `generated/messages/{rust,ts}`, with the protocol's version, the rules' layout and their scripted run beside it,
+//! and a copy of each schema the Rust was made from.
 //! The folder is made whole under another name and swapped in by rename, so a build never reads it half-made.
 
 use crate::{flatc, protocol_version};
@@ -47,6 +48,10 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     )?;
     std::fs::remove_dir_all(&compiled).map_err(|error| format!("{}: {error}", compiled.display()))?;
     write(&rust.join("version.rs"), &format!("{version}\n"))?;
+    // The protocol crate's build refuses code made from schemas other than its own: these copies say which.
+    for schema in SCHEMAS {
+        std::fs::copy(folder.join(schema), rust.join(schema)).map_err(|error| format!("{schema}: {error}"))?;
+    }
     write(&ts.join("version.ts"), &format!("export const PROTOCOL = {version};\n"))?;
     write(&ts.join("layout.ts"), &layout_ts())?;
     write(&ts.join("agreement.ts"), &agreement_ts())?;
@@ -160,12 +165,11 @@ fn write(path: &Path, text: &str) -> Result<(), String> {
 }
 
 /// flatc writes the code that the flatbuffers crate and the npm package read, so all three are the one version: the
-/// crate's pin in Cargo.toml, and the package's in package.json once the page depends on it.
+/// crate's pin in Cargo.toml, and the package's in package.json.
 fn pins_agree(root: &Path, flatc: &str) -> Result<(), String> {
-    let crate_pin = pin_in(root, "Cargo.toml", "flatbuffers = \"=")?;
-    let npm_pin = pin_in(root, "package.json", "\"flatbuffers\": \"").ok();
-    for (file, pin) in [("Cargo.toml", Some(crate_pin)), ("package.json", npm_pin)] {
-        if let Some(pin) = pin.filter(|pin| pin != flatc) {
+    for (file, prefix) in [("Cargo.toml", "flatbuffers = \"="), ("package.json", "\"flatbuffers\": \"")] {
+        let pin = pin_in(root, file, prefix)?;
+        if pin != flatc {
             return Err(format!("{file} pins flatbuffers {pin}, but tools/install-flatc.sh pins flatc {flatc}"));
         }
     }
@@ -221,9 +225,19 @@ mod tests {
     }
 
     #[test]
-    fn pins_that_agree_pass_while_the_page_has_no_flatbuffers_yet() {
-        let folder = folder_with("agree", &[("Cargo.toml", "flatbuffers = \"=25.9.23\"\n")]);
+    fn pins_that_agree_pass() {
+        let files =
+            [("Cargo.toml", "flatbuffers = \"=25.9.23\"\n"), ("package.json", "  \"flatbuffers\": \"25.9.23\",\n")];
+        let folder = folder_with("agree", &files);
         assert_eq!(pins_agree(&folder, "25.9.23"), Ok(()));
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_page_without_the_flatbuffers_package_is_refused() {
+        let files = [("Cargo.toml", "flatbuffers = \"=25.9.23\"\n"), ("package.json", "{}\n")];
+        let folder = folder_with("no-npm", &files);
+        assert_eq!(pins_agree(&folder, "25.9.23"), Err("package.json pins no flatbuffers".to_owned()));
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

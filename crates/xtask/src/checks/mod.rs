@@ -6,6 +6,7 @@ mod crates;
 mod html;
 mod layers;
 mod layout;
+mod marked_comments;
 mod note_history;
 mod script_comments;
 mod size;
@@ -57,6 +58,15 @@ fn is_code(path: &str) -> bool {
     !kept_as_shipped(path) && (path.ends_with(".rs") || path.ends_with(".py") || is_script(path) || html::is_page(path))
 }
 
+/// Files beside the code whose comments the comments check reads: the schemas, SQL, the shell's scripts and config
+/// that takes comments.
+fn is_commented(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    let config = name.starts_with("tsconfig") && name.ends_with(".json");
+    let endings = [".fbs", ".sql", ".jsonc", ".sh", ".toml", ".yml", ".yaml"];
+    !kept_as_shipped(path) && (config || endings.iter().any(|ending| path.ends_with(ending)))
+}
+
 /// The files a check would read but cannot, since they are not UTF-8: each is a problem, never skipped.
 fn unreadable(paths: &[String]) -> impl Iterator<Item = Problem> {
     paths.iter().map(|path| Problem::new("text", path, None, "not UTF-8, so no check can read it: save it as UTF-8"))
@@ -68,6 +78,9 @@ pub fn run_all(repo: &Repo) -> Vec<Problem> {
     problems.extend(unreadable(&skipped));
     problems.extend(size::check(&code));
     problems.extend(comments::check(&code));
+    let (commented, skipped) = repo.sources(is_commented);
+    problems.extend(unreadable(&skipped));
+    problems.extend(comments::check(&commented));
     problems.extend(layers::check(&code));
     problems.extend(html::check_scripts(&code));
     problems.extend(html::check_pages(&code, &repo.files));
@@ -88,7 +101,7 @@ pub fn run_all(repo: &Repo) -> Vec<Problem> {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_code, is_script, kept_as_shipped};
+    use super::{is_code, is_commented, is_script, kept_as_shipped};
 
     #[test]
     fn our_source_files_are_code() {
@@ -104,6 +117,17 @@ mod tests {
             assert!(is_script(path) && is_code(&format!("client/src/{path}")), "{path}");
         }
         assert!(!is_script("client/index.html"));
+    }
+
+    #[test]
+    fn the_comments_of_schemas_sql_config_and_shell_scripts_are_read() {
+        for path in ["a.fbs", "a.sql", "a.jsonc", "tsconfig.page.json", "a.sh", "Cargo.toml", ".github/a.yml", "a.yaml"]
+        {
+            assert!(is_commented(path), "{path}");
+        }
+        for path in ["package.json", "tools/claude-toolkit/a.sh", "Cargo.lock"] {
+            assert!(!is_commented(path), "{path}");
+        }
     }
 
     #[test]

@@ -1,4 +1,6 @@
 use super::Problem;
+use super::comments::rust_code;
+use super::layers::resolve;
 
 /// What a crate may depend on: other crates of this workspace, and outside crates. `*` allows any. A crate may hold
 /// unsafe code only with the reason it needs it; no other may. A new crate is declared here in the same change that
@@ -167,15 +169,36 @@ fn attribute(from: &str) -> &str {
     from
 }
 
+/// Every attribute of a Rust file's code, from its `#` to its closing `]`: wherever it stands in a line, as in a
+/// macro's body that formatting skips, with any space between its marks. Comments and strings are not read.
+fn attributes(text: &str) -> Vec<&str> {
+    let code = rust_code(text);
+    let opens = |at: usize| {
+        let rest = code[at + 1..].trim_start();
+        rest.strip_prefix('!').unwrap_or(rest).trim_start().starts_with('[')
+    };
+    code.match_indices('#').filter(|(at, _)| opens(*at)).map(|(at, _)| attribute(&text[at..])).collect()
+}
+
 /// Whether a source file has an attribute that names unsafe code in any form: `allow`, `expect`, a list, inside
-/// `cfg_attr`, or spread over lines. Formatting puts every attribute at the start of a line.
+/// `cfg_attr`, or spread over lines.
 fn allows_unsafe(text: &str) -> bool {
-    let mut line_start = 0;
-    text.split_inclusive('\n').any(|line| {
-        let from = &text[line_start + line.len() - line.trim_start().len()..];
-        line_start += line.len();
-        (from.starts_with("#[") || from.starts_with("#![")) && attribute(from).contains("unsafe_code")
-    })
+    attributes(text).iter().any(|attribute| attribute.contains("unsafe_code"))
+}
+
+/// The file of each `#[path = "..."]` in a source file that is not in `crate_root`: a module's file brought in
+/// from another crate or from outside every crate takes none of its own crate's rules. An absolute path is never in
+/// it.
+fn paths_outside(path: &str, text: &str, crate_root: &str) -> Vec<String> {
+    let named = |attribute: &str| {
+        let inside = attribute.trim_start_matches(['#', '!']).trim_start().strip_prefix('[')?.trim_start();
+        let value = inside.strip_prefix("path")?.trim_start().strip_prefix('=')?.trim_start().strip_prefix('"')?;
+        value.split_once('"').map(|(file, _)| file.to_owned())
+    };
+    let outside = |file: &String| {
+        file.starts_with(['/', '\\']) || file.contains(':') || !resolve(path, file).starts_with(crate_root)
+    };
+    attributes(text).into_iter().filter_map(named).filter(outside).collect()
 }
 
 /// Whether a manifest takes the workspace's lints, without which the workspace's `unsafe_code = "deny"` does not
@@ -191,22 +214,30 @@ fn takes_workspace_lints(manifest: &str) -> bool {
     })
 }
 
-/// Only a crate given a reason for it may allow unsafe code.
+/// Only a crate given a reason for it may allow unsafe code, no Rust file outside every crate may, and no crate
+/// takes a module's file from outside itself.
 pub fn check_unsafe(sources: &[(String, String)]) -> Vec<Problem> {
     unsafe_against(CRATES, sources)
 }
 
 fn unsafe_against(rules: &[CrateRule], sources: &[(String, String)]) -> Vec<Problem> {
-    sources
-        .iter()
-        .filter(|(path, text)| path.starts_with("crates/") && path.ends_with(".rs") && allows_unsafe(text))
-        .filter_map(|(path, _)| {
-            let name = path.strip_prefix("crates/")?.split('/').next()?;
-            let allowed = rules.iter().any(|rule| rule.name == name && rule.unsafe_code.is_some());
-            let message = format!("{name} may hold no unsafe code: CRATES gives it no reason to");
-            (!allowed).then(|| Problem::new("crates", path, None, message))
-        })
-        .collect()
+    let mut problems = Vec::new();
+    for (path, text) in sources.iter().filter(|(path, _)| path.ends_with(".rs")) {
+        let name = path.strip_prefix("crates/").and_then(|rest| rest.split_once('/')).map(|(name, _)| name);
+        if allows_unsafe(text) && !rules.iter().any(|rule| Some(rule.name) == name && rule.unsafe_code.is_some()) {
+            let message = match name {
+                Some(name) => format!("{name} may hold no unsafe code: CRATES gives it no reason to"),
+                None => "outside every crate, so no crate's reason covers it: no unsafe code here".to_owned(),
+            };
+            problems.push(Problem::new("crates", path, None, message));
+        }
+        let Some(name) = name else { continue };
+        for file in paths_outside(path, text, &format!("crates/{name}/")) {
+            let message = format!("#[path] brings in {file}, outside {name}: a module's file stays in its crate");
+            problems.push(Problem::new("crates", path, None, message));
+        }
+    }
+    problems
 }
 
 /// Every crate takes the workspace's lints, is declared, and depends only on what its rule allows. The workspace's
@@ -396,9 +427,46 @@ mod tests {
     }
 
     #[test]
+    fn unsafe_code_is_caught_anywhere_in_a_line_and_with_space_in_its_marks() {
+        let cases = [
+            "#[rustfmt::skip]\nmacro_rules! fast { () => { #[allow(unsafe_code)] fn go() {} }; }\n",
+            "# [allow(unsafe_code)]\nfn go() {}\n",
+            "#!\n[allow(unsafe_code)]\n",
+        ];
+        for case in cases {
+            let found = check_unsafe(&manifests(&[("crates/world/src/lib.rs", case)]));
+            assert_eq!(found.len(), 1, "{case}");
+        }
+    }
+
+    #[test]
+    fn unsafe_code_outside_every_crate_is_refused() {
+        let found = check_unsafe(&manifests(&[("tools/fast.rs", "#![allow(unsafe_code)]\n")]));
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].file, "tools/fast.rs");
+    }
+
+    #[test]
+    fn a_module_file_outside_its_crate_is_refused() {
+        for (line, leaves) in [
+            ("#[path = \"../../../tools/fast.rs\"]", true),
+            ("#[path = \"/tmp/fast.rs\"]", true),
+            ("#[path=\"../../world-wasm/src/door.rs\"]", true),
+            ("#[path = \"world_tests.rs\"]", false),
+            ("#[path = \"../tests/sail.rs\"]", false),
+        ] {
+            let text = format!("{line}\nmod fast;\n");
+            let found = check_unsafe(&manifests(&[("crates/world/src/lib.rs", &text)]));
+            assert_eq!(found.len(), usize::from(leaves), "{line}");
+        }
+    }
+
+    #[test]
     fn other_attributes_and_mentions_of_unsafe_code_pass() {
         let text = "#![allow(unused)]\n#[derive(Debug)]\nstruct Hull;\n// unsafe_code is denied\nconst NAME: &str = \"unsafe_code\";\n";
         assert!(check_unsafe(&manifests(&[("crates/world/src/lib.rs", text)])).is_empty());
+        let quoted = "const SAID: &str = \"#[allow(unsafe_code)]\";\n/* #[allow(unsafe_code)] */\nlet raw = r#\"#![allow(unsafe_code)]\"#;\n";
+        assert!(check_unsafe(&manifests(&[("crates/world/src/lib.rs", quoted)])).is_empty());
     }
 
     #[test]

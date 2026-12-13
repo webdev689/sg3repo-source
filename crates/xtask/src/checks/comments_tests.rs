@@ -1,4 +1,5 @@
 use super::*;
+use crate::checks::marked_comments::marked_comments;
 
 fn problems_in(path: &str, text: &str) -> Vec<Problem> {
     check(&[(path.to_owned(), text.to_owned())])
@@ -236,4 +237,40 @@ fn a_page_s_comments_are_read_in_its_markup_and_its_style() {
     let long = format!("<!--\n{}-->\n<canvas></canvas>\n", "why\n".repeat(MAX_COMMENT_LINES + 1));
     assert_eq!(problems_in("client/index.html", &long).len(), 1);
     assert_eq!(problems_in("client/index.html", "<style>/* see #1674 */</style>\n").len(), 1);
+}
+
+#[test]
+fn comments_beside_the_code_are_read_in_each_one_s_syntax() {
+    for (path, text) in [
+        ("crates/protocol/to_room.fbs", "// see #1674\ntable Hello {}\n"),
+        ("server/accounts/migrations/0002_ships.sql", "CREATE TABLE ships (id TEXT); -- see #1674\n"),
+        ("server/rooms/wrangler.jsonc", "{\n  // see #1674\n  \"name\": \"rooms\"\n}\n"),
+        ("tsconfig.page.json", "{ /* see #1674 */ \"files\": [] }\n"),
+        ("tools/install-flatc.sh", "#!/usr/bin/env bash\n# see #1674\nset -eu\n"),
+        ("clippy.toml", "too-many-lines-threshold = 80 # see #1674\n"),
+        (".github/workflows/check.yml", "jobs:\n  check: # see #1674\n"),
+    ] {
+        assert_eq!(problems_in(path, text).len(), 1, "{path}");
+    }
+}
+
+#[test]
+fn a_mark_inside_quotes_or_a_word_is_no_comment() {
+    for (path, text) in [
+        ("server/accounts/migrations/0002_ships.sql", "INSERT INTO ships VALUES ('a -- see #1674');\n"),
+        ("tools/install-flatc.sh", "[ $# -eq 1 ] || echo \"see # 1674\" && echo ${#1674}\n"),
+        ("clippy.toml", "colour = \"#1674\"\nlabel = 'see #1674'\n"),
+        (".github/workflows/check.yml", "key: a#1674\n"),
+    ] {
+        assert!(problems_in(path, text).is_empty(), "{path}");
+    }
+}
+
+#[test]
+fn consecutive_marked_lines_form_one_comment() {
+    let text = "# one\n# two\nset -eu # three\n# four\n";
+    let comments = marked_comments(text, "#", true);
+    let lines: Vec<Vec<usize>> =
+        comments.iter().map(|comment| comment.lines.iter().map(|(at, _)| *at).collect()).collect();
+    assert_eq!(lines, [vec![1, 2], vec![3], vec![4]]);
 }

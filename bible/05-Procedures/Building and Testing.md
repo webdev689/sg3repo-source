@@ -22,9 +22,13 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
 
 ## Install
 
-- Node 22.18 or newer, as `package.json` asks: from that version Node runs a test's TypeScript with no build step.
+- Node 22.19 or newer, as `package.json` asks: from 22.18 Node runs a test's TypeScript with no build step, and
+  Wrangler's tools ask for 22.19.
 - `npm ci` once, and again whenever `package-lock.json` changes. `cargo xtask check` runs it itself when
   `node_modules/` is missing or older than the lock.
+- The generated code before any `npm run`, `npm test` included: `cargo xtask schema` and `cargo xtask wasm`, or one
+  `cargo xtask check`, which makes both. The client, the rooms and the shared code import `generated/`, which git
+  does not hold; make it again whenever a schema or the rules change.
 
 ## Run, build, test
 
@@ -32,11 +36,12 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
 |---|---|
 | `npm run dev` | Serves `client/` with Vite on a local address; open it in a browser with WebGPU. |
 | `npm run build` | Builds the client into `dist/`, which git ignores. |
+| `npm run bundle` | Bundles each Worker as a deploy would, into `target/workers/`, and uploads nothing. |
 | `npm run accounts` | Applies the accounts' migrations to a local D1 and serves the accounts with Wrangler on `http://127.0.0.1:8788`. |
 | `npm run rooms` | Serves the rooms with Wrangler on `http://127.0.0.1:8787`; beside `npm run accounts`, they redeem its tickets. |
 | `npm test` | Runs every `*.test.ts` in `client/`, `server/` and `shared/` with Node's own test runner. |
 | `npm run check:types` | `tsc -b`: each TypeScript project, checked with the globals of the place its code runs. |
-| `npm run lint` | ESLint, with the types: floating promises, missed switch cases, short names. |
+| `npm run lint` | ESLint, with the types: floating promises, missed switch cases, short names, no `/// <reference>`. |
 | `npm run format` | Prettier lays out every file it reads; `npm run format:check` only checks. |
 
 Vite and Node strip the types without checking them, so a build or a test run proves nothing about types:
@@ -102,7 +107,7 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 | Wrangler | 4.173.1 |
 | `@cloudflare/workers-types` | 5.20261210.1 |
 | `flatbuffers` (the page's runtime) | 25.9.23, the version of flatc and the Rust crate |
-| Node in CI | 22, through `actions/setup-node` pinned by its commit |
+| Node in CI | 22.23.5, through `actions/setup-node` pinned by its commit |
 
 - Every tool is pinned to one exact version, and the lock pins what each brings, so every machine and CI run the
   same tools. A bump is a change of its own, made after reading what changed.

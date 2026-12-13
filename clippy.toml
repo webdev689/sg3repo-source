@@ -13,6 +13,8 @@ disallowed-methods = [
   "f32::exp", "f32::exp2", "f32::exp_m1", "f32::ln", "f32::ln_1p", "f32::log", "f32::log2", "f32::log10",
   "f32::powf", "f32::powi", "f32::hypot", "f32::cbrt", "f32::sinh", "f32::cosh", "f32::tanh", "f32::asinh",
   "f32::acosh", "f32::atanh", "f32::mul_add",
+  # Which zero these give for -0.0 and 0.0 is the platform's; `clamp` compares, and is the same everywhere.
+  "f64::min", "f64::max", "f32::min", "f32::max",
   "std::time::Instant::now", "std::time::SystemTime::now", "std::time::Instant::elapsed",
   "std::time::SystemTime::elapsed",
 ]

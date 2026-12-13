@@ -4,17 +4,20 @@ use super::{Problem, is_script};
 /// Where the Obsidian vault lives in the repository.
 pub const VAULT_ROOT: &str = "bible/";
 
-/// A link inside a note: what it names, and its 1-based line; `split` for one left open at its line's end, broken
-/// across lines, which Obsidian resolves to nothing.
+/// A link inside a note: what it names, the heading it names in it, and its 1-based line; `split` for one left open
+/// at its line's end, broken across lines, which Obsidian resolves to nothing. A link to a heading of its own note
+/// names no target.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Link {
     pub target: String,
+    pub heading: Option<String>,
     pub line: usize,
     pub split: bool,
 }
 
-/// The wikilinks of a note, outside code blocks and inline code. `[[Note]]`, `[[Note|shown]]`, `[[Note#Heading]]`
-/// and embeds `![[Picture.png]]` all name their target before any `|`, `#` or `^`.
+/// The wikilinks of a note, outside code blocks and inline code. `[[Note]]`, `[[Note|shown]]`, `[[Note\|shown]]` (as
+/// a table escapes it), `[[Note#Heading]]`, `[[#Heading]]` and embeds `![[Picture.png]]` all name their target
+/// before any `|`, `#` or `^`; a heading is what follows `#`, but a block's `#^id`.
 pub fn wikilinks_of(text: &str) -> Vec<Link> {
     let mut links = Vec::new();
     let mut in_fence = false;
@@ -32,13 +35,17 @@ pub fn wikilinks_of(text: &str) -> Vec<Link> {
         while let Some(open) = rest.find("[[") {
             let after = &rest[open + 2..];
             let Some(close) = after.find("]]") else {
-                links.push(Link { target: after.trim().to_owned(), line: offset + 1, split: true });
+                links.push(Link { target: after.trim().to_owned(), heading: None, line: offset + 1, split: true });
                 break;
             };
-            let inner = &after[..close];
-            let target = inner.split(['|', '#', '^']).next().unwrap_or_default().trim();
-            if !target.is_empty() {
-                links.push(Link { target: target.to_owned(), line: offset + 1, split: false });
+            let named = after[..close].split('|').next().unwrap_or_default();
+            let named = named.strip_suffix('\\').unwrap_or(named);
+            let (target, heading) =
+                named.split_once('#').map_or((named, None), |(target, heading)| (target, Some(heading)));
+            let target = target.split('^').next().unwrap_or_default().trim().to_owned();
+            let heading = heading.map(str::trim).filter(|heading| !heading.is_empty() && !heading.starts_with('^'));
+            if !target.is_empty() || heading.is_some() {
+                links.push(Link { target, heading: heading.map(str::to_owned), line: offset + 1, split: false });
             }
             rest = &after[close + 2..];
         }
@@ -63,13 +70,35 @@ pub fn code_refs_of(text: &str) -> Vec<Link> {
             in_code = key.trim() == "code";
             let value = value.trim();
             if in_code && !value.is_empty() && value != "[]" {
-                refs.push(Link { target: unquote(value), line: offset + 1, split: false });
+                refs.push(Link { target: unquote(value), heading: None, line: offset + 1, split: false });
             }
         } else if let Some(item) = raw.trim_start().strip_prefix("- ").filter(|_| in_code) {
-            refs.push(Link { target: unquote(item), line: offset + 1, split: false });
+            refs.push(Link { target: unquote(item), heading: None, line: offset + 1, split: false });
         }
     }
     refs
+}
+
+/// The headings of a note, outside fenced code: each one's words.
+fn headings_of(text: &str) -> Vec<String> {
+    let mut in_fence = false;
+    let mut headings = Vec::new();
+    for line in text.lines().map(str::trim_start) {
+        if line.starts_with("```") || line.starts_with("~~~") {
+            in_fence = !in_fence;
+        } else if !in_fence && line.starts_with('#') {
+            let words = line.trim_start_matches('#');
+            if words.starts_with(' ') && line.len() - words.len() <= 6 {
+                headings.push(words.trim().to_owned());
+            }
+        }
+    }
+    headings
+}
+
+/// Whether a code path stays in the repository: from its root, with no `..` and no drive.
+fn in_repository(path: &str) -> bool {
+    !path.starts_with('/') && !path.contains(['\\', ':']) && !path.split('/').any(|part| part == "..")
 }
 
 fn is_name_char(ch: char) -> bool {
@@ -475,10 +504,11 @@ fn wide_lines(text: &str) -> Vec<(usize, usize)> {
     wide
 }
 
-/// Every wikilink resolves, and every `code:` reference names a file that exists (and, with `#symbol`, defines it:
-/// an import, a `use` or a comment that names it is not where it lives).
+/// Every wikilink resolves, to a heading its note has where it names one, and every `code:` reference names a file
+/// in the repository that exists (and, with `#symbol`, defines it: an import, a `use` or a comment that names it is
+/// not where it lives), or a folder that holds files.
 /// Obsidian resolves `[[Name]]` by file name anywhere in the vault, `[[folder/Name]]` by path, a picture by its
-/// full file name. No line that could wrap runs past `MAX_LINE_WIDTH`.
+/// full file name, and a heading in any case. No line that could wrap runs past `MAX_LINE_WIDTH`.
 pub fn check(notes: &[(String, String)], repo_files: &[String], read: impl Fn(&str) -> Option<String>) -> Vec<Problem> {
     let mut targets = std::collections::BTreeSet::new();
     for file in repo_files.iter().filter_map(|path| path.strip_prefix(VAULT_ROOT)) {
@@ -488,8 +518,17 @@ pub fn check(notes: &[(String, String)], repo_files: &[String], read: impl Fn(&s
             targets.insert(form.strip_suffix(".md").unwrap_or(form).to_owned());
         }
     }
+    let mut headings = std::collections::BTreeMap::new();
+    for (path, text) in notes {
+        let file = path.strip_prefix(VAULT_ROOT).unwrap_or(path);
+        let name = file.rsplit('/').next().unwrap_or(file);
+        for form in [file, name] {
+            headings.insert(form.strip_suffix(".md").unwrap_or(form).to_owned(), headings_of(text));
+        }
+    }
     let mut problems = Vec::new();
     for (path, text) in notes {
+        let own = headings_of(text);
         for (line, width) in wide_lines(text) {
             problems.push(Problem::new("vault", path, Some(line), too_wide(width)));
         }
@@ -497,23 +536,37 @@ pub fn check(notes: &[(String, String)], repo_files: &[String], read: impl Fn(&s
             if link.split {
                 let words = format!("[[{}... breaks across lines: Obsidian resolves no such link", link.target);
                 problems.push(Problem::new("vault", path, Some(link.line), words));
-            } else if !targets.contains(&link.target) {
+            } else if !link.target.is_empty() && !targets.contains(&link.target) {
                 problems.push(Problem::new(
                     "vault",
                     path,
                     Some(link.line),
                     format!("[[{}]] links to no note", link.target),
                 ));
+            } else if let Some(heading) = &link.heading {
+                let held = if link.target.is_empty() { Some(&own) } else { headings.get(&link.target) };
+                let has = |part: &str| held.is_none_or(|held| held.iter().any(|each| each.eq_ignore_ascii_case(part)));
+                if !heading.split('#').all(|part| has(part.trim())) {
+                    let message = format!("[[{}#{heading}]] links to no such heading", link.target);
+                    problems.push(Problem::new("vault", path, Some(link.line), message));
+                }
             }
         }
         for reference in code_refs_of(text) {
             let (file, symbol) = reference.target.split_once('#').unwrap_or((&reference.target, ""));
-            let message = match read(file) {
-                None => Some(format!("code: {file} does not exist")),
-                Some(source) if !symbol.is_empty() && !holds_symbol(file, &source, symbol) => {
+            let folder = format!("{}/", file.trim_end_matches('/'));
+            // Checked before any read: a path outside the repository reads whatever the machine holds there.
+            let found = if in_repository(file) { Ok(read(file)) } else { Err(()) };
+            let message = match found {
+                Err(()) => Some(format!("code: {file} is outside the repository: name it from its root")),
+                Ok(None) if repo_files.iter().any(|path| path.starts_with(&folder)) => {
+                    (!symbol.is_empty()).then(|| format!("code: {file} is a folder: a symbol is named in its file"))
+                }
+                Ok(None) => Some(format!("code: {file} does not exist")),
+                Ok(Some(source)) if !symbol.is_empty() && !holds_symbol(file, &source, symbol) => {
                     Some(format!("code: {file} defines no \"{symbol}\""))
                 }
-                Some(_) => None,
+                Ok(Some(_)) => None,
             };
             if let Some(message) = message {
                 problems.push(Problem::new("vault", path, Some(reference.line), message));

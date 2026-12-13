@@ -32,8 +32,9 @@ A page built on another version is told at once, and reloads.
   `version.rs` and `version.ts`, and for the page the rules' `layout.ts` (their tick rate, each type's floats and the
   layout `rules_layout` must match) and `agreement.ts` (the scripted run, every number written to read back to its
   bits) ([[The Rules]]). Git does not hold them ([[Generated Files Stay Out of Git]]). The folder
-  is made whole under another name and swapped in by rename. Without it, the protocol crate's build stops and says to
-  run the command.
+  is made whole under another name and swapped in by rename, with a copy of each schema the Rust was made from.
+  Without it, or when a schema no longer matches its copy, the protocol crate's build stops and says to run the
+  command.
 - flatc's TypeScript is rewritten into what Node runs and the type check passes: each `enum` becomes the object
   TypeScript would make of it, with a type of its numbers, and each file starts `// @ts-nocheck`, as flatc's code
   leaves names unused. Its types still reach the code that imports it.

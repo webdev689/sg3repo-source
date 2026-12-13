@@ -19,8 +19,9 @@ const BRIDGE: &[&str] = &[
 
 /// What builds, styles or writes into a page's elements, and what each is called in a problem. A line is read
 /// `normalized`, so `document['createElement'] ('div')` is read as `document.createElement('div')`, and a word that
-/// ends in a letter is read whole, so `new Image` is refused but `new ImageData` is not.
-const REFUSED: [(&str, &str); 58] = [
+/// ends in a letter is read whole, so `new Image` is refused but `new ImageData` is not, and `.style` is refused
+/// wherever it is read, as a style taken into a name is set through it.
+const REFUSED: [(&str, &str); 65] = [
     ("createElement", "makes an element"),
     ("createElementNS", "makes an element"),
     ("createTextNode", "makes an element"),
@@ -36,6 +37,7 @@ const REFUSED: [(&str, &str); 58] = [
     ("customElements", "makes an element"),
     ("appendChild", "puts an element into the page"),
     ("insertBefore", "puts an element into the page"),
+    ("moveBefore", "puts an element into the page"),
     ("insertAdjacentElement", "puts an element into the page"),
     ("insertNode", "puts an element into the page"),
     ("insertAdjacentHTML", "writes HTML"),
@@ -59,10 +61,16 @@ const REFUSED: [(&str, &str); 58] = [
     ("innerText", "writes words into the page"),
     ("outerText", "writes words into the page"),
     ("nodeValue", "writes words into the page"),
+    ("ariaLabel", "writes words into the page"),
+    ("alert(", "writes words into the page"),
+    ("confirm(", "writes words into the page"),
+    ("prompt(", "writes words into the page"),
     ("setAttribute", "styles an element"),
     ("setAttributeNS", "styles an element"),
     ("setAttributeNode", "styles an element"),
     ("setAttributeNodeNS", "styles an element"),
+    ("toggleAttribute", "styles an element"),
+    ("removeAttribute", "styles an element"),
     ("createAttribute", "styles an element"),
     ("createAttributeNS", "styles an element"),
     (".classList", "styles an element"),
@@ -70,8 +78,8 @@ const REFUSED: [(&str, &str); 58] = [
     ("'className'", "styles an element"),
     ("\"className\"", "styles an element"),
     ("'classList'", "styles an element"),
-    (".style.", "styles an element"),
-    (".style[", "styles an element"),
+    (".style", "styles an element"),
+    (".animate(", "styles an element"),
     ("cssText", "styles an element"),
     ("setProperty", "styles an element"),
     ("attributeStyleMap", "styles an element"),
@@ -155,7 +163,7 @@ fn for_tests(scripts: &[&(String, String)]) -> BTreeSet<String> {
 
 /// A line as the refused words are looked for in it: whitespace run together, none before a bracket or round a dot,
 /// strings joined where `+` joins them, and a member named in a string (`['x']`) read as `.x`.
-fn normalized(line: &str) -> String {
+pub fn normalized(line: &str) -> String {
     let mut text = line.split_whitespace().collect::<Vec<_>>().join(" ");
     for (spaced, joined) in [(" (", "("), (" [", "["), ("[ ", "["), (" ]", "]"), (" .", "."), (". ", "."), (" + ", "+")]
     {
@@ -211,16 +219,13 @@ fn holds(line: &str, word: &str) -> bool {
     line.match_indices(word).any(|(at, _)| !whole || !line[at + word.len()..].starts_with(is_name))
 }
 
-/// Whether `line` assigns to an element's style: `x.style = ...` or `Object.assign(x.style, ...)`.
-fn assigns_style(line: &str) -> bool {
-    let assigned = line.match_indices(".style").any(|(at, word)| {
-        let after = line[at + word.len()..].trim_start();
+/// Whether `line` sets an element's title, the words a pointer held over it shows: `x.title = ...`, or `+=` and the
+/// like.
+fn sets_title(line: &str) -> bool {
+    line.match_indices(".title").any(|(at, word)| {
+        let after = line[at + word.len()..].trim_start().trim_start_matches(['+', '?', '|', '&']);
         after.starts_with('=') && !after.starts_with("==")
-    });
-    let merged = line.match_indices("Object.assign(").any(|(at, call)| {
-        line[at + call.len()..].split(',').next().is_some_and(|target| target.trim().ends_with(".style"))
-    });
-    assigned || merged
+    })
 }
 
 /// Whether `text` gives the name `receiver` only what `new` makes: it is assigned, each time as a whole name, and
@@ -240,14 +245,28 @@ fn made_only_with_new(receiver: &str, text: &str) -> bool {
     made
 }
 
-/// Whether `line` calls `.append(` or `.prepend(` on what may be an element: anything but a name `text` gives only
-/// what `new` makes, a URL's `searchParams` or a request's `headers`.
+/// The game's own types whose methods share a name with an element's (the clock's `after`).
+const OWN_TYPES: [&str; 1] = ["Clock"];
+
+/// Whether `text` declares the name `receiver` with one of `OWN_TYPES`, each a whole name: `clock: Clock`.
+fn declared_own(receiver: &str, text: &str) -> bool {
+    OWN_TYPES.iter().any(|own| {
+        let declared = format!("{receiver}: {own}");
+        text.match_indices(&declared)
+            .any(|(at, _)| !text[..at].ends_with(is_name) && !text[at + declared.len()..].starts_with(is_name))
+    })
+}
+
+/// Whether `line` calls `.append(`, `.prepend(`, `.after(` or `.before(` on what may be an element: anything but a
+/// name `text` gives only what `new` makes or declares with one of the game's own types, a URL's `searchParams` or a
+/// request's `headers`.
 fn appends_to_page(line: &str, text: &str) -> bool {
-    [".append(", ".prepend("].iter().any(|call| {
+    [".append(", ".prepend(", ".after(", ".before("].iter().any(|call| {
         line.match_indices(call).any(|(at, _)| {
             let before = &line[..at];
             let receiver = &before[before.trim_end_matches(is_name).len()..];
-            let made = !receiver.is_empty() && receiver != "this" && made_only_with_new(receiver, text);
+            let named = !receiver.is_empty() && receiver != "this";
+            let made = named && (made_only_with_new(receiver, text) || declared_own(receiver, text));
             !made && !["searchParams", "headers"].contains(&receiver)
         })
     })
@@ -280,8 +299,8 @@ fn scripts_against(bridge: &[&str], sources: &[(String, String)]) -> Vec<Problem
             let line = normalized(raw);
             if let Some((_, what)) = REFUSED.iter().find(|(word, _)| holds(&line, word)) {
                 problems.push(said(index + 1, what));
-            } else if assigns_style(&line) {
-                problems.push(said(index + 1, "styles an element"));
+            } else if sets_title(&line) {
+                problems.push(said(index + 1, "writes words into the page"));
             } else if appends_to_page(&line, text) {
                 problems.push(said(index + 1, "puts an element into the page"));
             } else if let Some(name) = element_type(&line) {

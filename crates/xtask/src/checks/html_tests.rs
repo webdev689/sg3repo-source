@@ -71,6 +71,15 @@ fn a_script_that_puts_an_element_or_words_into_the_page_is_refused() {
         "node.innerText = 'x';",
         "node.outerText = 'x';",
         "node.firstChild.nodeValue = 'x';",
+        "canvas.after('Paused');",
+        "canvas.before(node);",
+        "document.body.moveBefore(node, null);",
+        "canvas.title = 'Paused';",
+        "document.title += ' (paused)';",
+        "canvas.ariaLabel = 'Paused';",
+        "alert('Paused');",
+        "if (window.confirm('Leave?')) leave();",
+        "const name = prompt('Name');",
     ] {
         assert_eq!(script("client/src/page/panel.ts", line).len(), 1, "{line}");
     }
@@ -87,6 +96,10 @@ fn a_script_that_styles_an_element_or_wears_a_sheet_is_refused() {
         "node.style['left'] = '4px';",
         "node.style[side] = '4px';",
         "node.style = 'left:4px';",
+        "const look = canvas.style;",
+        "canvas.toggleAttribute('hidden', true);",
+        "canvas.removeAttribute('tabindex');",
+        "canvas.animate([{ opacity: 0 }], 200);",
         "Object.assign(node.style, { left: '4px' });",
         "const shape = node.style; shape.cssText = 'left:4px';",
         "shape.setProperty('left', '4px');",
@@ -122,7 +135,8 @@ fn what_only_looks_like_the_page_passes() {
         "url.searchParams.append('room', name);",
         "private readonly ground = new Laid();\nfunction lay() { ground.append(standing); }",
         "const pixels = new ImageData(1, 1);\nconst bitmap = new ImageBitmap();\nconst audio = new AudioContext();",
-        "if (line.style === 'dashed' && LINE_STYLES.includes(line.style)) return pen.style;",
+        "if (line.title === 'dashed') return pen.title;",
+        "private readonly clock: Clock;\nthis.stopQuiet = this.clock.after(QUIET_DROP_MS, () => this.lost());",
         "paintBox(pen, box, look.css);",
         "export function start(canvas: HTMLCanvasElement) {}",
         "// a drawn HUD, an HTML page no more",
@@ -138,6 +152,9 @@ fn a_name_given_an_element_anywhere_is_not_excused_by_a_new_one() {
     for text in [
         "let held = new Laid();\nheld = document.body;\nheld.append(words);",
         "const mylist = new Laid();\nfunction lay(list) { list.append(words); }",
+        "const clock = canvas;\nclock.after(words);",
+        "const held: Clocks = canvas;\nheld.after(words);",
+        "const myclock: Clock = clock;\nclock.before(words);",
     ] {
         let problems = script("client/src/page/panel.ts", text);
         assert_eq!(problems.len(), 1, "{text}");

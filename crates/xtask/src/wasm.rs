@@ -1,8 +1,9 @@
 //! `cargo xtask wasm`: the rules' and the room's WebAssembly, built for release into `generated/wasm`. A module is
 //! refused when it imports anything, as the page and the room host hand it nothing, or when it outgrows its budget,
-//! so a change that drags in formatting or panics' messages shows at once.
+//! so a change that drags in formatting or panics' messages shows at once. The modules ship in the public page, so
+//! the build writes no path of the machine that made them into them, and a module that still holds one is refused.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Each module: its crate, the name it is copied to, and the most bytes it may have, about twice its size when the
@@ -18,6 +19,10 @@ pub fn run(root: &Path) -> Result<Vec<(&'static str, u64)>, String> {
     build.args(["build", "--release", "--locked", "--target", TARGET]).current_dir(root);
     // The checkout's own build folder, whatever CARGO_TARGET_DIR says, so the modules are found where they are built.
     build.arg("--target-dir").arg(root.join("target"));
+    let remapped = machine_folders(root);
+    let flags: Vec<String> =
+        remapped.iter().map(|(folder, name)| format!("--remap-path-prefix={}={name}", folder.display())).collect();
+    build.env("CARGO_ENCODED_RUSTFLAGS", flags.join("\u{1f}"));
     for (package, ..) in MODULES {
         build.args(["-p", package]);
     }
@@ -38,11 +43,42 @@ pub fn run(root: &Path) -> Result<Vec<(&'static str, u64)>, String> {
         if imports(&bytes)? > 0 {
             return Err(format!("{name}.wasm imports from its host, which hands it nothing"));
         }
+        let held: Vec<PathBuf> = remapped.iter().map(|(folder, _)| folder.clone()).chain(home()).collect();
+        if let Some(path) = machine_path_in(&bytes, &held) {
+            return Err(format!("{name}.wasm holds {}, a path of the machine that built it", path.display()));
+        }
         let copy = made.join(format!("{name}.wasm"));
         std::fs::write(&copy, &bytes).map_err(|error| format!("{}: {error}", copy.display()))?;
         sizes.push((name, size));
     }
     Ok(sizes)
+}
+
+fn home() -> Option<PathBuf> {
+    std::env::var_os("HOME").map(PathBuf::from)
+}
+
+/// The folders whose paths a build writes into a module's panic locations, each with the name it is written as
+/// instead: the crates' downloads and the toolchain, which sit in the builder's home by default, and the checkout.
+fn machine_folders(root: &Path) -> Vec<(PathBuf, &'static str)> {
+    let set_or_home = |variable: &str, folder: &str| {
+        std::env::var_os(variable).map(PathBuf::from).or_else(|| home().map(|home| home.join(folder)))
+    };
+    let folders = [(set_or_home("CARGO_HOME", ".cargo"), "/cargo"), (set_or_home("RUSTUP_HOME", ".rustup"), "/rustup")];
+    folders
+        .into_iter()
+        .filter_map(|(folder, name)| Some((folder?, name)))
+        .chain([(root.to_path_buf(), "/stargrim")])
+        .collect()
+}
+
+/// The first of `paths` a module holds, but a root too short to tell from any other slash.
+fn machine_path_in<'a>(module: &[u8], paths: &'a [PathBuf]) -> Option<&'a Path> {
+    let holds = |path: &&PathBuf| {
+        let bytes = path.as_os_str().as_encoded_bytes();
+        bytes.len() > 1 && module.windows(bytes.len()).any(|window| window == bytes)
+    };
+    paths.iter().find(holds).map(PathBuf::as_path)
 }
 
 /// How many imports a module declares: the count that opens its import section (id 2), or 0 without one.
@@ -96,6 +132,15 @@ mod tests {
     fn a_section_longer_than_the_module_is_refused() {
         let module = [HEADER, &[2, 9, 1]].concat();
         assert!(imports(&module).is_err());
+    }
+
+    #[test]
+    fn a_module_that_holds_a_path_of_the_machine_is_found_out() {
+        let paths = [PathBuf::from("/home/sailor/.cargo"), PathBuf::from("/home/sailor")];
+        let module = b"\0asm/cargo/registry/src/a.rs\0/home/sailor/.cargo/registry/src/b.rs";
+        assert_eq!(machine_path_in(module, &paths), Some(paths[0].as_path()));
+        assert_eq!(machine_path_in(b"\0asm/cargo/registry/src/a.rs", &paths), None);
+        assert_eq!(machine_path_in(b"\0asm/", &[PathBuf::from("/")]), None);
     }
 
     #[test]

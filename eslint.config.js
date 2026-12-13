@@ -1,6 +1,6 @@
 // TypeScript checks shapes and Prettier owns layout; ESLint holds what neither does: promises left floating or
-// handed where none is awaited, switches that miss a case, readable names and a few traps. The promise rules come
-// with the type-checked preset.
+// handed where none is awaited, switches that miss a case, readable names, no types brought in by a reference, and a
+// few traps. The promise rules come with the type-checked preset.
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
@@ -38,6 +38,8 @@ export default defineConfig(
       'id-length': ['error', { min: 3, exceptions: SHORT_NAMES, properties: 'never' }],
       'eqeqeq': ['error', 'always'],
       'no-self-compare': 'error',
+      // A reference would bring a project types it does not hold, Node's into the client among them.
+      '@typescript-eslint/triple-slash-reference': ['error', { path: 'never', types: 'never', lib: 'never' }],
     },
   },
 );

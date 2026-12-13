@@ -19,8 +19,8 @@ at a time ([[Porting from No Shores]]).
 
 ## How it works
 
-The client is two threads, and its code sits in layers that import only downward
-([[The Client Has One-Way Layers]]):
+The client is two threads, the page's and the game's, and a third when a player plays alone: the room's own worker.
+Its code sits in layers that import only downward ([[The Client Has One-Way Layers]]):
 
 | Layer | Runs in | Does |
 |---|---|---|
