@@ -11,6 +11,7 @@ mod flatc;
 mod protocol_version;
 mod schema;
 mod toolchain;
+mod walker_ts;
 mod wasm;
 
 use std::process::ExitCode;
@@ -23,7 +24,7 @@ commands:
   repo    only the repo checks: layout, file size, comments, layers, html, assets, crates, vault links and note
           history
   schema  the messages' code from crates/protocol's schemas, with the protocol's version, into generated/messages
-  wasm    the rules' and the room's WebAssembly, for release, into generated/wasm
+  wasm    the rules', the room's and the walker's WebAssembly, for release, into generated/wasm
   decisions [base]
           the owner's decisions over the files changed against base (origin/main): read them before the change";
 

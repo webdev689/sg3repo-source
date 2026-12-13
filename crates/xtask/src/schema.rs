@@ -1,9 +1,9 @@
 //! `cargo xtask schema`: the messages' code, made from the schemas in `crates/protocol` by the pinned flatc, into
-//! `generated/messages/{rust,ts}`, with the protocol's version, the rules' layout and their scripted run beside it,
-//! and a copy of each schema the Rust was made from and of the rules' agreed.txt as it stood.
+//! `generated/messages/{rust,ts}`, with the protocol's version, the rules' and the walker's layouts and their scripted
+//! runs beside it, and a copy of each schema the Rust was made from and of the rules' agreed.txt as it stood.
 //! The folder is made whole under another name and swapped in by rename, so a build never reads it half-made.
 
-use crate::{flatc, protocol_version};
+use crate::{flatc, protocol_version, walker_ts};
 use std::path::Path;
 use std::process::Command;
 
@@ -37,7 +37,7 @@ pub fn run(root: &Path) -> Result<u32, String> {
     Ok(version)
 }
 
-/// Writes the code, the version, the layout and the scripted run into `out`.
+/// Writes the code, the version, the layouts and the scripted runs into `out`.
 fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     let folder = root.join(SCHEMA_FOLDER);
     let (rust, ts, compiled) = (out.join("rust"), out.join("ts"), out.join("compiled"));
@@ -59,6 +59,8 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     write(&ts.join("version.ts"), &format!("export const PROTOCOL = {version};\n"))?;
     write(&ts.join("layout.ts"), &layout_ts())?;
     write(&ts.join("agreement.ts"), &agreement_ts())?;
+    write(&ts.join("walkerLayout.ts"), &walker_ts::layout_ts())?;
+    write(&ts.join("walkerAgreement.ts"), &walker_ts::agreement_ts())?;
     Ok(version)
 }
 
@@ -101,7 +103,7 @@ fn agreement_ts() -> String {
 
 /// A number as TypeScript reads it back to the same bits: Rust writes the shortest decimal that rounds back to its
 /// value, as JavaScript reads one, and the numbers that are not finite by name.
-fn ts_number(number: f64) -> String {
+pub(crate) fn ts_number(number: f64) -> String {
     if number.is_nan() {
         "Number.NaN".to_owned()
     } else if number.is_infinite() {
