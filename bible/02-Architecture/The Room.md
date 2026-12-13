@@ -27,17 +27,22 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
   slack for `STANDING_TICKS` (two seconds) are let go down to it the same way, so a page whose clock runs fast, or
   whose inputs a host's stall left standing, never lags the room by more than that for good.
 - **A host that falls behind** runs a few ticks at once and tells the room the rest it lets go (`let_go`): the clock
-  moves on without stepping anyone, so the inputs pages made meanwhile are caught up, not left waiting.
+  moves on without stepping anyone, so the inputs pages made meanwhile are caught up, not left waiting. Those inputs
+  often come only after the host's late timer has run its ticks, so until a player's next input comes, the ticks let
+  go count toward no stall of theirs and are not taken as spent. Whichever comes first, the late ticks or the inputs,
+  a page that played on through the stall is stepped without control for none of it and has no input left standing.
 - **Time away is not banked.** Ticks a player leaves unspent while no input comes are theirs to catch up with only
-  while inputs wait: once none is left waiting, those ticks count as spent, so a player who stopped a while and then
-  sends a burst is taken as one who never stopped. A player `STALL_TICKS` (24) behind with no input to take is
-  stepped each tick with no control held, so nothing they were doing outlasts its time. When their inputs come again,
-  `resumed` gives back at most twice the slack, room for the 18 a page plays at once after a stall, and no more.
+  while inputs wait: once none is left waiting, those ticks count as spent. A burst right after a pause is caught up,
+  as many as the ticks left unspent and the slack; once the player has played on until none waited, a burst is taken
+  as from one who never stopped. A player `STALL_TICKS` (24) behind with no input to take is stepped each tick with
+  no control held, so nothing they were doing outlasts its time. When their inputs come again, `resumed` gives back
+  at most twice the slack, room for the 18 a page plays at once after a stall, and no more.
 - **Right after a stall** a body moves up to `CATCH_UP` (3) times as far in a tick as one input moves it, for a moment,
   as the inputs its page made meanwhile are taken 3 a tick: after its page's stall of up to `STALL_TICKS`, until the
   stall's inputs are taken; after a longer one, until at most 18 more than one a tick are; after the host's stall,
-  until the inputs waiting are taken, `WAITING_LIMIT` (30) at most. It never runs more than `SLACK_TICKS` ahead of
-  the clock.
+  until as many more than one a tick are as the ticks it let go and the slack. A page that played on through the
+  host's stall has at most `WAITING_LIMIT` (30) waiting; one that held inputs back may send the rest later. It never
+  runs more than `SLACK_TICKS` ahead of the clock.
 - **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the newest their
   page holds, named by the input: the bodies that changed since then, to the bit, their own always, and the players
   gone since.

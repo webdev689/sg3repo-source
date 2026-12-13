@@ -48,6 +48,7 @@ impl Room {
             found.acknowledged = found.acknowledged.wrapping_add(1);
         }
         found.received = input.sequence;
+        found.let_go = 0;
         found.holds = found.holds.max(input.seen.min(clock));
         found.waiting.push_back(input);
         Ok(())

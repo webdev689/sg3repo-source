@@ -208,31 +208,64 @@ fn a_screen_that_fell_behind_once_is_not_stepped_without_control_again_at_each_l
     }
 }
 
+/// The most ticks the room's host runs in one late timer's fire.
+const CATCH_UP_MOST: u64 = 6;
+
 /// A stall of the room's host after ten seconds of play: the page goes on making an input a tick while the host runs
-/// none, then the host runs `CATCH_UP_MOST` ticks and lets the rest of the time go, as it tells the room. How many
-/// inputs wait after each further second of play.
-fn waiting_after_a_host_stall(lost: u64) -> Vec<usize> {
-    const CATCH_UP_MOST: u64 = 6;
+/// none. `early` of them reach the host before its late timer, which runs `CATCH_UP_MOST` ticks and lets the rest of
+/// the time go, as it tells the room; the rest come after it. The player once all of them have come.
+fn after_a_host_stall(lost: u64, early: u32) -> Sender {
     let mut sender = Sender::new();
     sender.play(600, 1);
-    for _ in 0..lost + CATCH_UP_MOST {
-        sender.send(1);
-    }
+    let made = u32::try_from(lost + CATCH_UP_MOST).unwrap();
+    let early = early.min(made);
+    sender.send(early);
     sender.room.let_go(lost);
     sender.play(CATCH_UP_MOST, 0);
-    (0..5)
-        .map(|_| {
-            sender.play(60, 1);
-            sender.room.players[&sender.player].waiting.len()
-        })
-        .collect()
+    sender.send(made - early);
+    sender
+}
+
+/// The host's stalls tried: the ticks let go, and how many of the stall's inputs reach the host before its late timer
+/// (none, the one due just before it, or all).
+fn host_stalls() -> impl Iterator<Item = (u64, u32)> {
+    [10, 24, 30, 60].into_iter().flat_map(|lost| [0, 1, u32::MAX].map(|early| (lost, early)))
 }
 
 #[test]
 fn inputs_made_while_the_host_let_ticks_go_are_caught_up_and_none_stand_waiting() {
-    for lost in [10, 30, 60] {
-        assert!(waiting_after_a_host_stall(lost).iter().all(|waiting| *waiting <= 1), "{lost} ticks let go");
+    for (lost, early) in host_stalls() {
+        let mut sender = after_a_host_stall(lost, early);
+        let waiting: Vec<_> = (0..5)
+            .map(|_| {
+                sender.play(60, 1);
+                waiting(&sender)
+            })
+            .collect();
+        assert!(waiting.iter().all(|each| *each <= 1), "{lost} let go, {early} before the timer: {waiting:?}");
     }
+}
+
+#[test]
+fn ticks_let_go_count_toward_no_stall_so_no_one_is_stepped_without_control_for_them() {
+    for (lost, early) in host_stalls() {
+        let mut sender = after_a_host_stall(lost, early);
+        sender.play(60, 1);
+        // Only a probe every step of which was a push is found.
+        let pushes = pushes_to(&sender.room.players[&sender.player].probe);
+        assert!(pushes > 600, "{lost} let go, {early} before the timer");
+    }
+}
+
+#[test]
+fn a_player_whose_inputs_stop_after_a_host_stall_is_stepped_without_control_once_a_stall_behind() {
+    let mut sender = after_a_host_stall(60, 0);
+    sender.play(60, 1);
+    let stopped_sending = sender.room.players[&sender.player].probe;
+    sender.play(STALL_TICKS, 0);
+    assert_eq!(sender.room.players[&sender.player].probe, stopped_sending, "a stall's ticks to send again");
+    sender.play(1, 0);
+    assert_ne!(sender.room.players[&sender.player].probe, stopped_sending, "then stepped holding no control");
 }
 
 #[test]
