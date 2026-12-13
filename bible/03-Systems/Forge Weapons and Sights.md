@@ -86,10 +86,14 @@ in Blender from shapes made of real parts (`weaponkit.py`), to its own design, a
   kicks the rifle back and turns its muzzle up about the eye. The aim moves are the rifle's hold, lit as the hip is,
   the hands where the hip holds them: on the grip and round the guard, under the receiver, only what really shows past
   it drawn.
-- **Shape and shading**, every weapon and sight in every picture: each piece's hard edges are rounded in its mesh
-  itself (`weaponkit.mesh`'s `bevel`, at most 1.5 mm on a solid a hand holds), and each piece is shaded smooth with
-  its edges split where its faces meet at more than 40 degrees (`weaponkit.SHARP`; in first person `_hard` splits a
-  piece's vertices there), so its faces stay flat, its edges crisp and lit along their rounds, and its curves round.
+- **Shape and shading**, every weapon and sight in every picture: a plate's edges where its faces meet at more than
+  30 degrees are rounded in its mesh itself (`weaponkit.mesh`'s `bevel`, `BEVEL`; at most 1.5 mm on a solid a hand
+  holds), and it is shaded smooth with its edges split where its faces meet at more than 40 degrees
+  (`weaponkit.SHARP`; in first person `_hard` splits a piece's vertices there), so its faces stay flat, its edges crisp
+  and lit along their rounds. A turned or swept body (`smooth`: the barrel, a collar, a coil, the sling) shades
+  smooth whole, its ends rounding into its sides. A gun's look takes a finish (`materials.FINISH`): its metal the
+  steel's, its matte parts the stock's, its vent a bore's; a finish rounds its edges in the shading, darkens its
+  crevices and gives the eye alone a sky to see in it (`materials.dress`). A light and the counter's glass take none.
   The render, the depth and parts, first person and the hand check all read the same mesh. Detail is cut into the
   parts at their own size: seams as gaps between pieces, bolts, ribs, knurls, louvres, fins. Each hold keeps the light
   its kind of weapon is lit with ([[Sprite Forge]]).

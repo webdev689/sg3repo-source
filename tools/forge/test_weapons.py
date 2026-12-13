@@ -191,6 +191,28 @@ class Hard(unittest.TestCase):
         self.assertEqual(len(fp_weapons._hard(tube, t)[0]), 2 * n)   # its sides still shared: round
 
 
+class Finish(unittest.TestCase):
+    def test_a_gun_s_metal_takes_the_steel_its_matte_parts_the_stock_its_lights_and_glass_none(self):
+        for name, look in materials.LOOKS.items():
+            if name.startswith(('rifle_', 'sight_')) and not look.hole:
+                want = (None if look.glow or name in ('rifle_screen', sights.LENS) else 'bore' if name == 'rifle_vent'
+                        else 'steel' if look.metal > 0.2 else 'stock')
+                self.assertEqual(look.finish, want, name)
+                self.assertTrue(look.finish is None or look.finish in materials.FINISH, name)
+
+
+class Unseen(unittest.TestCase):
+    def test_a_held_part_is_shaded_by_the_arms_a_sight_by_the_rifle_too_the_arms_by_what_they_hold(self):
+        import fprender
+        import patrol
+        arms = ['body', patrol.ATTIRE]
+        self.assertEqual(fprender.unseen('rifle', 'rifle_ready'), arms)
+        self.assertEqual(fprender.unseen('sight_iron', 'rifle_aim_iron'), arms + ['rifle'])
+        self.assertEqual(fprender.unseen('body', 'rifle_ready'), ['rifle'])   # three sights drawn: the page shows one
+        self.assertEqual(fprender.unseen(patrol.ATTIRE, 'rifle_aim_iron'), ['rifle', 'sight_iron'])
+        self.assertEqual(fprender.unseen('body', 'blade_idle'), ['blade'])
+
+
 class Near(unittest.TestCase):
     def test_a_mesh_is_cut_where_it_passes_the_eye(self):
         v = np.array([[0.0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]])
@@ -242,6 +264,13 @@ class Models(unittest.TestCase):
         xs = [(ob.matrix_world @ p.co).x for ob in dot for p in ob.data.vertices]
         self.assertAlmostEqual((min(xs) + max(xs)) / 2, -sights.SIGHTS['iron']['line'], places=4)   # the post's dot
 
+    def test_first_person_splits_a_plate_at_its_edges_and_leaves_a_turned_body_whole(self):
+        import weaponkit as wk
+        plate = wk.box('t.plate', (0, 0, 0), (0.01, 0.01, 0.01), 'rifle_receiver')
+        turned = wk.ring('t.turned', 0.0, 0.05, 0.01, 0.0, 'rifle_receiver', n=12, smooth=True)
+        self.assertEqual(len(fp_weapons._arrays(plate)[0][0]), 24)   # a corner to each of its three faces
+        self.assertEqual(len(fp_weapons._arrays(turned)[0][0]), 24)   # its ends shared with its sides: round
+
     def test_the_hold_s_cell_is_the_rifle_s(self):
         import weaponkit as wk
         cell = fpheld.holds()['rifle']['cell']
@@ -285,6 +314,30 @@ class Models(unittest.TestCase):
                         self.assertTrue(k >= 0 and glass[which[k]], (move, f, round(x), round(y)))
                 seen += 1
         self.assertGreater(seen, 0)
+
+
+@unittest.skipUnless(mathx.BLENDER, 'drawing needs Blender')
+class Unshown(unittest.TestCase):
+    def test_what_shades_a_layer_unseen_changes_its_light_alone(self):
+        import os
+        import tempfile
+
+        import bpy
+        import fprender
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        fpstage.setup(1, 2)
+        changed = False
+        with tempfile.TemporaryDirectory() as tmp:
+            eye = fprender.Eye(os.path.join(tmp, 'frame.png'))
+            eye.use('rifle')
+            for layer in ('body', 'rifle'):
+                lit, alone = (eye.frame(layer, 'rifle_ready', 0, shaded) for shaded in (True, False))
+                self.assertEqual((lit[0].shape, lit[2:4]), (alone[0].shape, alone[2:4]), layer)   # its box
+                np.testing.assert_array_equal(lit[0][..., 3], alone[0][..., 3], layer)
+                np.testing.assert_array_equal(lit[1], alone[1], layer)
+                np.testing.assert_array_equal(lit[4], alone[4], layer)
+                changed |= bool((lit[0] != alone[0]).any())
+        self.assertTrue(changed)   # a shadow cast or a reflection seen
 
 
 if __name__ == '__main__':

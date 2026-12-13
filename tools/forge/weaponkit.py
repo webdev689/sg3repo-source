@@ -5,21 +5,27 @@ A weapon's material is a forge material (materials.py): `look` registers it with
 gives the Blender material for it. Shapes are built in a weapon's own working space and are plain closed meshes, every
 face turned outward; a mesh names one material, so each piece of a weapon is its own object.
 
-Every piece shades smooth with its hard edges split (`SHARP`), so flats stay flat and curves round; a piece made with
-`bevel` has its hard edges rounded that far first, in the mesh itself, so the render, the raster, first person and the
-hand check all see the same rounded part and its edges catch the light."""
+A plate shades smooth with its hard edges split (`SHARP`), its flats flat; a turned or swept body made `smooth` shades
+smooth whole. A `bevel` rounds a piece's hard edges (past `BEVEL`) in the mesh itself, so every picture and the hand
+check see the same rounded part. A look's `finish` dresses it as a gun's metal or stock is (materials.py `FINISH`)."""
 import math
 
 import materials
 
 SHARP = 40.0   # degrees: faces meeting more sharply keep a hard edge; a bevel's steps (30 at most) shade as one curve
+BEVEL = 30.0   # degrees: a `bevel` rounds the edges whose faces meet more sharply than this
 
 
-def look(name, ramp, step, rough=0.55, metal=0.0, glow=False, hole=False, tone=None):
+def look(name, ramp, step, rough=0.55, metal=0.0, glow=False, hole=False, tone=None, finish=None):
     """Register material `name` on `ramp` at base `step` (a glow is light of its own; a hole is see-through; `tone`
-    what the page may recolour it as, strips.py `TONES`)."""
+    what the page may recolour it as, strips.py `TONES`; `finish` a gun's, which sets how it takes the light)."""
     materials.add(name, materials.Look(ramp, step, rough=rough, metal=metal, spec=0.5, tone=tone, glow=glow,
-                                       hole=hole))
+                                       hole=hole, finish=finish))
+
+
+def finish_of(metal, glow=False):
+    """A gun part's finish by its look: a light none, a metal the steel's, the rest the stock's."""
+    return None if glow else 'steel' if metal > 0.2 else 'stock'
 
 
 def material(name):
@@ -28,9 +34,10 @@ def material(name):
     return bpy.data.materials.get(name) or materials.principled(name)
 
 
-def mesh(name, verts, faces, mat, bevel=0.0, chamfer=()):
+def mesh(name, verts, faces, mat, bevel=0.0, chamfer=(), smooth=False):
     """A closed mesh object of material `mat` (a look's name) from points and faces, every face turned outward, its hard
-    edges rounded `bevel` metres (two steps), shading smooth but for its hard edges. Each of `chamfer`, (width, pick),
+    edges rounded `bevel` metres (two steps), shading smooth but for its hard edges, or `smooth` whole. Each of
+    `chamfer`, (width, pick),
     first cuts the edges `pick(edge)` holds flat that wide (a bmesh edge: a machined chamfer along a receiver's top)."""
     import bmesh
     import bpy
@@ -44,19 +51,20 @@ def mesh(name, verts, faces, mat, bevel=0.0, chamfer=()):
         bmesh.ops.bevel(bm, geom=cut, offset=width, segments=1, affect='EDGES', clamp_overlap=True)
         bm.normal_update()
     if bevel > 0.0:
-        hard = [e for e in bm.edges if e.is_manifold and e.calc_face_angle(0.0) > math.radians(SHARP)]
+        hard = [e for e in bm.edges if e.is_manifold and e.calc_face_angle(0.0) > math.radians(BEVEL)]
         bmesh.ops.bevel(bm, geom=hard, offset=bevel, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)
     bm.to_mesh(me)
     bm.free()
     me.shade_smooth()
-    me.set_sharp_from_angle(angle=math.radians(SHARP))
+    if not smooth:
+        me.set_sharp_from_angle(angle=math.radians(SHARP))
     me.materials.append(material(mat))
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     return ob
 
 
-def loft(name, rings, mat, caps=(True, True), bevel=0.0, chamfer=()):
+def loft(name, rings, mat, caps=(True, True), bevel=0.0, chamfer=(), smooth=False):
     """A solid through closed rings of points, each ring the same count, in order; capped at either end."""
     n = len(rings[0])
     verts = [tuple(p) for ring in rings for p in ring]
@@ -66,10 +74,10 @@ def loft(name, rings, mat, caps=(True, True), bevel=0.0, chamfer=()):
         faces.append(tuple(range(n))[::-1])
     if caps[1]:
         faces.append(tuple((len(rings) - 1) * n + i for i in range(n)))
-    return mesh(name, verts, faces, mat, bevel, chamfer)
+    return mesh(name, verts, faces, mat, bevel, chamfer, smooth)
 
 
-def prism(name, outline, a, b, mat, axis=1, bevel=0.0, chamfer=()):
+def prism(name, outline, a, b, mat, axis=1, bevel=0.0, chamfer=(), smooth=False):
     """A 2D `outline` (its points across the axis, in order) run from `a` to `b` along `axis` (0 x, 1 y, 2 z)."""
     others = [k for k in range(3) if k != axis]
     rings = []
@@ -80,10 +88,10 @@ def prism(name, outline, a, b, mat, axis=1, bevel=0.0, chamfer=()):
             p[axis], p[others[0]], p[others[1]] = t, u, v
             ring.append(p)
         rings.append(ring)
-    return loft(name, rings, mat, bevel=bevel, chamfer=chamfer)
+    return loft(name, rings, mat, bevel=bevel, chamfer=chamfer, smooth=smooth)
 
 
-def sweep(name, path, section, mat, up=(0.0, 0.0, 1.0), bevel=0.0):
+def sweep(name, path, section, mat, up=(0.0, 0.0, 1.0), bevel=0.0, smooth=False):
     """A `section` (its points (across, up) about the path, in order) swept along `path` (points in order), turned
     with the path as it bends: a bent bar, a loop, a wire wound in a coil."""
     import numpy as np
@@ -96,7 +104,7 @@ def sweep(name, path, section, mat, up=(0.0, 0.0, 1.0), bevel=0.0):
         u /= np.linalg.norm(u)
         a = np.cross(u, t)
         rings.append([c + a * x + u * y for x, y in section])
-    return loft(name, rings, mat, bevel=bevel)
+    return loft(name, rings, mat, bevel=bevel, smooth=smooth)
 
 
 def box(name, lo, hi, mat, bevel=0.0):
@@ -116,11 +124,11 @@ def circle(r, n, at=(0.0, 0.0)):
     return [(at[0] + r * math.cos(2 * math.pi * i / n), at[1] + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
-def ring(name, y0, y1, r_out, r_in, mat, at=(0.0, 0.0), n=20, bevel=0.0):
+def ring(name, y0, y1, r_out, r_in, mat, at=(0.0, 0.0), n=20, bevel=0.0, smooth=False):
     """A ring about the y axis through `at` (x, z) from `y0` to `y1`: a washer `r_in` to `r_out`, or a disc if
     `r_in` is 0."""
     if r_in <= 0.0:
-        return prism(name, circle(r_out, n, at), y0, y1, mat, bevel=bevel)
+        return prism(name, circle(r_out, n, at), y0, y1, mat, bevel=bevel, smooth=smooth)
     verts, faces = [], []
     for y in (y0, y1):
         for r in (r_out, r_in):
@@ -130,7 +138,7 @@ def ring(name, y0, y1, r_out, r_in, mat, at=(0.0, 0.0), n=20, bevel=0.0):
         j = (i + 1) % n
         faces += [(o0 + i, o0 + j, o1 + j, o1 + i), (i0 + j, i0 + i, i1 + i, i1 + j),
                   (o0 + j, o0 + i, i0 + i, i0 + j), (o1 + i, o1 + j, i1 + j, i1 + i)]
-    return mesh(name, verts, faces, mat, bevel)
+    return mesh(name, verts, faces, mat, bevel, smooth=smooth)
 
 
 def transform(obs, m):

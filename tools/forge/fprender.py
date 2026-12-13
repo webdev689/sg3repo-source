@@ -1,10 +1,11 @@
 """First person: every first-person layer drawn in its moves, a strip a layer and move, into `<out>/fp/` with an index
 of its own (`<out>/fp/looks.json`).
 
-A frame is drawn as the figure's are (drawing.py): the layer's meshes alone rendered, its depth (metres before the
-eye), material and part rastered from the same meshes, its colour laid on the palette under the hold's light, cut to
-its box. A strip is one row, a cell a frame. A move's cell fits every frame; its root is where the screen's top left
-corner lies in it, so the page lays a cell with its root on that corner. Strips whose inputs did not change are kept."""
+A frame is drawn as the figure's are (drawing.py): the layer's meshes rendered, the hold's other layers by them
+unseen but shading them (`unseen`), its depth (metres before the eye), material and part rastered from its own
+meshes, its colour laid on the palette under the hold's light, cut to its box. A strip is one row, a cell a frame.
+A move's cell fits every frame; its root is where the screen's top left corner lies in it, so the page lays a cell
+with its root on that corner. Strips whose inputs did not change are kept."""
 import os
 import time
 
@@ -18,6 +19,7 @@ import strips
 
 BODY = 'fp'   # the cache's name for first person's strips
 ROOT_PX = (fpstage.OX, fpstage.OY)   # the screen's top left on the canvas
+RIFLE, SIGHT = 'rifle', 'sight_'   # the rifle's layer, and the start of each of its sights' (fp_weapons.py)
 
 
 def wanted(args):
@@ -57,6 +59,18 @@ def placed(layer, move, frame):
         if len(t):
             got.append((i, part, v, t, mat, fpstage.project(v @ M[:3, :3].T + M[:3, 3], h['shape'])))
     return M, got
+
+
+def unseen(layer, move):
+    """The layers that shade layer `layer` in `move` unseen, as they lie by it: a held part the arms (the bare arm and
+    what it wears), a sight the rifle too, the arms the held parts; a sight only where the move draws it alone, as the
+    page shows one sight at a time."""
+    drawn = [n for n in fplayers.LAYERS if n != layer and fplayers.draws(n, move)]
+    sights = [n for n in drawn if n.startswith(SIGHT)]
+    if not fplayers.LAYERS[layer].make:
+        return [n for n in drawn if fplayers.LAYERS[n].make and (n not in sights or len(sights) == 1)]
+    arms = [n for n in drawn if not fplayers.LAYERS[n].make]
+    return arms + [n for n in drawn if layer.startswith(SIGHT) and n == RIFLE]
 
 
 def rastered(got):
@@ -127,22 +141,24 @@ class Eye:
             ob.data.update()
         return ob
 
-    def frame(self, layer, move, frame):
+    def frame(self, layer, move, frame, shaded=True):
         """Layer `layer`'s frame `frame` of `move`: (colour, depth, x0, y0, part byte) cut to the box it fills, the
-        box's corner on the canvas; None where it draws nothing."""
+        box's corner on the canvas; None where it draws nothing. `shaded`: with the layers `unseen` by it."""
         import drawing
         import palette
         import stage
         from mathutils import Matrix
         M, got = placed(layer, move, frame)
-        shown = set()
-        for i, _, v, t, mat, _ in got:
-            ob = self._object(f'{layer}.{self.hold}.{i}', v, t, mat)
-            ob.matrix_world = Matrix(M.tolist())
-            shown.add(ob.name)
+        shown, hidden = set(), set()
+        for name in [layer, *(unseen(layer, move) if shaded else ())]:
+            for i, _, v, t, mat, _ in got if name == layer else placed(name, move, frame)[1]:
+                ob = self._object(f'{name}.{self.hold}.{i}', v, t, mat)
+                ob.matrix_world = Matrix(M.tolist())
+                (shown if name == layer else hidden).add(ob.name)
         for ob in self.bpy.data.objects:
             if ob.type == 'MESH':
-                ob.hide_render = ob.name not in shown
+                ob.hide_render = ob.name not in shown | hidden
+                ob.visible_camera = ob.name not in hidden
         work = stage.render_rgba(self.tmp)
         on = work[..., 3] > 0
         if not on.any():

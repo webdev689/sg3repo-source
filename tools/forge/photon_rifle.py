@@ -104,7 +104,9 @@ VENT_SLATS = (0.0759, 0.0814, 0.0869, 0.0924)   # the louvres in each of the shr
 # lip where the left middle finger rests
 
 
-# the rifle's looks: receiver gunmetal, panels ceramic, grip and stock slate, its light photon
+# the rifle's looks: receiver gunmetal, panels ceramic, grip and stock slate, its light photon; each takes the light
+# as a gun's metal or its stock does (wk.finish_of), but the counter's glass, kept as it is, and the vents, dark bores
+FINISH = {'rifle_screen': None, 'rifle_vent': 'bore'}
 M = {'receiver': 'rifle_receiver', 'fitting': 'rifle_fitting', 'rail': 'rifle_rail', 'panel': 'rifle_panel',
      'stock': 'rifle_stock', 'grip': 'rifle_grip', 'accent': 'rifle_accent', 'cell': 'rifle_cell',
      'glow': 'rifle_glow', 'lit': 'rifle_lit', 'screen': 'rifle_screen', 'plate': 'rifle_plate',
@@ -118,7 +120,7 @@ for _name, (_ramp, _step, _rough, _metal, _glow) in {
         'rifle_screen': ('void', 2, 0.3, 0.0, False), 'rifle_plate': ('gunmetal', 8, 0.45, 0.6, False),
         'rifle_vent': ('void', 3, 0.6, 0.3, False), 'rifle_grip_band': ('slate', 3, 0.85, 0.0, False),
         'rifle_flash_core': ('photon', 14, 0.5, 0.0, True), 'rifle_flash_ray': ('photon', 11, 0.5, 0.0, True)}.items():
-    wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow)
+    wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow, finish=FINISH.get(_name, wk.finish_of(_metal, _glow)))
 
 
 def _long(side, width):
@@ -197,7 +199,7 @@ def _stock():
     loop = [(ya, -0.040), (ya, foot + 0.008), (ya + 0.0015, foot + 0.0042), (ya + 0.006, foot + 0.0025),
             (yb - 0.006, foot + 0.0025), (yb - 0.0015, foot + 0.0042), (yb, foot + 0.008), (yb, -0.040)]
     obs.append(wk.sweep('rifle.sling', [(0.0, y, z) for y, z in loop], wk.circle(0.0022, 10), M['fitting'],
-                        up=(1.0, 0.0, 0.0)))
+                        up=(1.0, 0.0, 0.0), smooth=True))
     return obs
 
 
@@ -344,19 +346,21 @@ def _emitter():
     round the barrel between them, a crown at the muzzle with lugs round its lip, and its lens lit within."""
     at = (0.0, BORE)
     y0 = EMITTER_RINGS[0] - 0.008
-    obs = [wk.ring('rifle.barrel', y0, MUZZLE_Y - 0.012, 0.011, 0.0, M['receiver'], at, 24)]
+    obs = [wk.ring('rifle.barrel', y0, MUZZLE_Y - 0.012, 0.011, 0.0, M['receiver'], at, 24, smooth=True)]
     for k, y in enumerate(EMITTER_RINGS):
         obs.append(wk.ring(f'rifle.emitter{k}', y - 0.009, y + 0.009, 0.021, 0.010, M['glow'], at, 24))
         obs.append(wk.ring(f'rifle.emitcap{k}a', y - 0.013, y - 0.009, 0.019, 0.010, M['fitting'], at, 24,
-                           bevel=0.0005))
+                           bevel=0.0005, smooth=True))
         obs.append(wk.ring(f'rifle.emitcap{k}b', y + 0.009, y + 0.013, 0.019, 0.010, M['fitting'], at, 24,
-                           bevel=0.0005))
+                           bevel=0.0005, smooth=True))
     for k, (a, b) in enumerate(zip(EMITTER_RINGS, EMITTER_RINGS[1:])):
         th = np.linspace(0.0, 2 * math.pi * 3, 73)
         ys = np.linspace(a + 0.0138, b - 0.0138, len(th))
         path = np.stack([0.0119 * np.cos(th), ys, BORE + 0.0119 * np.sin(th)], 1)
-        obs.append(wk.sweep(f'rifle.coil{k}', path, wk.circle(0.0007, 8), M['rail'], up=(1.0, 0.0, 0.0)))
-    obs.append(wk.ring('rifle.crown', MUZZLE_Y - 0.016, MUZZLE_Y, 0.0155, 0.007, M['rail'], at, 24, bevel=0.0005))
+        obs.append(wk.sweep(f'rifle.coil{k}', path, wk.circle(0.0007, 8), M['rail'], up=(1.0, 0.0, 0.0),
+                            smooth=True))
+    obs.append(wk.ring('rifle.crown', MUZZLE_Y - 0.016, MUZZLE_Y, 0.0155, 0.007, M['rail'], at, 24, bevel=0.0005,
+                       smooth=True))
     for k in range(6):
         c, s = math.cos(math.pi * k / 3), math.sin(math.pi * k / 3)
         lug = [(c * r - s * w, BORE + s * r + c * w) for r, w in ((0.0145, -0.0022), (0.0172, -0.0018),

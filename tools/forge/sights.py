@@ -45,7 +45,8 @@ for _name, (_ramp, _step, _rough, _metal, _glow) in {
         'sight_body': ('gunmetal', 5, 0.5, 0.6, False), 'sight_fitting': ('gunmetal', 7, 0.45, 0.6, False),
         'sight_block': ('slate', 6, 0.75, 0.0, False), 'sight_lit': ('photon', 12, 0.5, 0.0, True),
         'sight_accent': ('hazard', 6, 0.6, 0.0, False), 'sight_lens': ('indigo', 6, 0.15, 0.3, False)}.items():
-    wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow)
+    wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow,
+            finish=None if _name == LENS else wk.finish_of(_metal, _glow))   # the optic's glass kept as it is
 wk.look(HOLE_LOOK, 'void', 0, hole=True)
 
 
@@ -158,11 +159,11 @@ def optic(glass=LENS):
     profile = [(back, r_eye), (back + 0.026, r_eye), (back + 0.032, TUBE_R), (front - 0.044, TUBE_R),
                (front - 0.032, r_obj), (front, r_obj)]
     rings = [[(x, y, z) for x, z in wk.circle(r, 24, (0.0, LINE))] for y, r in profile]
-    obs = [wk.loft('sight.tube', rings, M['body'], bevel=0.0006)]
+    obs = [wk.loft('sight.tube', rings, M['body'], bevel=0.0006, smooth=True)]
     for k, (y, r) in enumerate([(back + 0.004 + 0.006 * i, r_eye) for i in range(3)]
                                + [(front - 0.025 + 0.006 * i, r_obj) for i in range(3)]):
         obs.append(wk.ring(f'sight.rib{k}', y, y + 0.0028, r + 0.0007, r - 0.001, M['fitting'], (0.0, LINE), 24,
-                           bevel=EDGE))
+                           bevel=EDGE, smooth=True))
     # one mount under it all from the rail's back, clamped down the teeth's sides, so aimed the eye reads a mount
     # below the scope, not the teeth
     y0, y1, w = RAIL[0], RINGS[1] + 0.014, 0.0145
@@ -173,7 +174,7 @@ def optic(glass=LENS):
                    (max(s * 0.013, s * w), y1, RAIL_TOP), M['body'], bevel=EDGE) for s in (-1, 1)]
     for k, y in enumerate(RINGS):
         obs.append(wk.ring(f'sight.ring{k}', y - 0.006, y + 0.006, TUBE_R + 0.003, TUBE_R - 0.002, M['fitting'],
-                           (0.0, LINE), 24, bevel=0.0004))
+                           (0.0, LINE), 24, bevel=0.0004, smooth=True))
         obs.append(wk.box(f'sight.ring_base{k}', (-0.009, y - 0.006, RAIL_TOP),
                           (0.009, y + 0.006, LINE - TUBE_R + 0.002), M['fitting'], bevel=0.0004))
     mid = (RINGS[0] + RINGS[1]) / 2

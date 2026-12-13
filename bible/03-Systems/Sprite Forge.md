@@ -88,6 +88,8 @@ run it.
   its grip by a search (a reload's left hand on the cell's pieces, finger by finger, so none catches on a corner), then
   lays the arms in the held part's space (`fpheld.py`); each frame places the part before the eye by its root's spot on
   the screen, its depth, where its far end points and its roll (`specs/fp-holds.json`). Each hold has its own light.
+  A layer is rendered with the hold's other layers beside it unseen, so they shade it: a held part the arms, a sight
+  the rifle too, the arms what they hold (one sight only where a move draws it alone) (`fprender.unseen`).
 - **Item pictures.** Each held weapon is drawn once more for the inventory's slots, one picture for a slot's icon and
   an item's large drawing (`items.py`): the man's layer alone, made as his hand holds it, at four times his pixels a
   metre, laid level with its business end to the right and its edge or belly down, seen square from the front, lit by
@@ -152,7 +154,8 @@ imported from one of them, and its first-person half from `fplayers.py`.
 - **A weapon**: a held layer, its moves named in `moves=`, registered with `item=True` so it is also drawn as an item
   picture; the same weapon hung on the body (holstered, slung) is a layer of its own without it. Its first-person
   half is a held layer of `fplayers.py` with the same name. It is built of `weaponkit.py`'s shapes, their hard
-  edges rounded in the mesh and shaded smooth, split where faces meet sharply. [[Forge Weapons and Sights]] says how
+  edges rounded in the mesh and shaded smooth, split where faces meet sharply, a turned body smooth whole; a gun's
+  looks take its finish, steel or stock (`materials.FINISH`). [[Forge Weapons and Sights]] says how
   a weapon and a sight are shaped and added.
 - **A weapon's contacts**: its module names the solids a hand holds (`SOLIDS`: the objects whose names begin so),
   and each hold declares which part of which hand touches which of them (`contacts`: the palm, each finger, the
@@ -171,7 +174,7 @@ imported from one of them, and its first-person half from `fplayers.py`.
 - **First person, held**: `fplayers.hold(name, holds, make, moves)`, where `make(hold, move, frame, pose)` gives the
   part's meshes as `(vertices, triangles, material)` in the part's space for that frame, and `moves`, if given, the
   only moves of its holds it draws in. First person shades every mesh smooth: a hard part splits its vertices at its
-  edges, as the weapons do (`fp_weapons._hard`).
+  edges, as the weapons' plates do (`fp_weapons._hard`).
 
 ### Hooks
 

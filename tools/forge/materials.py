@@ -12,7 +12,15 @@ from collections import namedtuple
 import palette
 from strips import TONES
 
-Look = namedtuple('Look', 'ramp step rough metal spec tone glow hole', defaults=(0.5, 0.0, 0.5, None, False, False))
+Look = namedtuple('Look', 'ramp step rough metal spec tone glow hole finish',
+                  defaults=(0.5, 0.0, 0.5, None, False, False, None))
+# a gun's finishes: (metallic, roughness, specular, sky tint, sky strength, edge radius in metres, how dark a crevice
+# goes). Its metal and its stock are dressed for the eye (`dress`); a bore is dark and plain. A mirror of a dark room
+# is black, so the metal reflects a sky over the eye: a top reads bright, a flank mid, a belly dark. The stock is
+# matte, so a lamp by the eye never glares off it
+FINISH = {'steel': (0.55, 0.28, 0.5, (0.46, 0.58, 0.92), 0.36, 0.0010, 0.40),
+          'stock': (0.0, 1.0, 0.0, (1.0, 0.70, 0.45), 0.08, 0.0012, 0.55),
+          'bore': (0.0, 0.9, 0.1, None, 0.0, 0.0, 1.0)}
 PLACEHOLDER_HAIR_RAMP = 'umber'   # the hair's colour until the owner names one; the page may recolour it
 LOOKS = {
     'skin': Look('skin_mid', 9, rough=0.9, spec=0.08, tone='skin'),
@@ -52,15 +60,82 @@ def principled(name, colour=None, look=None):
     b = nt.nodes['Principled BSDF']
     c = (*(colour or palette.base_colour(look.ramp, look.step)), 1)
     b.inputs['Base Color'].default_value = (0, 0, 0, 1) if look.glow else c
-    b.inputs['Metallic'].default_value = look.metal
-    b.inputs['Roughness'].default_value = look.rough
-    b.inputs['Specular IOR Level'].default_value = 0.0 if look.glow else look.spec
+    metal, rough, spec, *dressed = FINISH[look.finish] if look.finish else (look.metal, look.rough, look.spec, None)
+    b.inputs['Metallic'].default_value = metal
+    b.inputs['Roughness'].default_value = rough
+    b.inputs['Specular IOR Level'].default_value = 0.0 if look.glow else spec
+    if dressed[0]:
+        dress(m, *dressed)
     if look.glow:
         b.inputs['Emission Color'].default_value = c
         b.inputs['Emission Strength'].default_value = GLOW[0]
     if look.hole:
         out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
         nt.links.new(nt.nodes.new('ShaderNodeHoldout').outputs[0], out.inputs['Surface'])
+    return m
+
+
+def _socket(node, name, kind):
+    return next(s for s in node.inputs if s.name == name and s.type == kind)
+
+
+def _multiply(nt, a, b):
+    """A colour mix node multiplying `a` by `b`, each a socket or a colour; gives its colour output."""
+    mix = nt.nodes.new('ShaderNodeMix')
+    mix.data_type, mix.blend_type = 'RGBA', 'MULTIPLY'
+    mix.inputs['Factor'].default_value = 1.0
+    for k, v in (('A', a), ('B', b)):
+        if isinstance(v, tuple):
+            _socket(mix, k, 'RGBA').default_value = v
+        else:
+            nt.links.new(v, _socket(mix, k, 'RGBA'))
+    return next(s for s in mix.outputs if s.type == 'RGBA')
+
+
+# the sky the metal reflects, by how far up the reflected ray looks ((z + 1) / 2): dark below, a glint at the horizon
+SKY = ((0.0, 0.02), (0.48, 0.05), (0.5, 0.62), (0.53, 0.24), (0.75, 0.42), (1.0, 0.78))
+
+
+def dress(m, tint, sky, edge, cavity):
+    """Material `m` dressed for the eye: its edges rounded in the shader (`edge` metres), so they catch the lamps;
+    its colour darkened toward `cavity` in its crevices (a coil's grooves, a fin's roots); and a sky in `tint`
+    reflected at `sky`'s strength that only the eye sees, which lights nothing round it."""
+    nt = m.node_tree
+    L = nt.links
+    b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+    bevel = nt.nodes.new('ShaderNodeBevel')
+    bevel.samples = 6
+    bevel.inputs['Radius'].default_value = edge
+    L.new(bevel.outputs['Normal'], b.inputs['Normal'])
+    ao = nt.nodes.new('ShaderNodeAmbientOcclusion')
+    ao.samples = 8
+    ao.inputs['Distance'].default_value = 0.006
+    occ = nt.nodes.new('ShaderNodeMapRange')
+    occ.inputs['To Min'].default_value = cavity
+    L.new(ao.outputs['AO'], occ.inputs['Value'])
+    base = b.inputs['Base Color']
+    L.new(_multiply(nt, base.links[0].from_socket if base.is_linked else tuple(base.default_value),
+                    occ.outputs['Result']), base)
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    L.new(nt.nodes.new('ShaderNodeTexCoord').outputs['Reflection'], sep.inputs['Vector'])
+    up = nt.nodes.new('ShaderNodeMapRange')
+    up.inputs['From Min'].default_value = -1.0
+    L.new(sep.outputs['Z'], up.inputs['Value'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    els = ramp.color_ramp.elements
+    for at, val in SKY:
+        e = els.new(at) if at not in (0.0, 1.0) else (els[0] if at == 0.0 else els[-1])
+        e.position, e.color = at, (val, val, val, 1.0)
+    L.new(up.outputs['Result'], ramp.inputs['Fac'])
+    em = nt.nodes.new('ShaderNodeEmission')
+    L.new(_multiply(nt, _multiply(nt, ramp.outputs['Color'], occ.outputs['Result']), (*tint, 1.0)), em.inputs['Color'])
+    eye = math_op(nt, 'MULTIPLY', nt.nodes.new('ShaderNodeLightPath').outputs['Is Camera Ray'], float(sky))
+    L.new(eye, em.inputs['Strength'])
+    add = nt.nodes.new('ShaderNodeAddShader')
+    L.new(b.outputs['BSDF'], add.inputs[0])
+    L.new(em.outputs['Emission'], add.inputs[1])
+    L.new(add.outputs['Shader'], out.inputs['Surface'])
     return m
 
 

@@ -64,9 +64,12 @@ def _hard(v, t, crease=wk.SHARP):
 
 
 def _arrays(ob):
-    """An object's mesh as it stands in its frame: [(vertices, triangles, material)], a piece a material."""
+    """An object's mesh as it stands in its frame: [(vertices, triangles, material)], a piece a material; a plate split
+    at its hard edges, a turned or swept body (no hard edge marked, weaponkit `smooth`) left whole to shade round."""
     me = ob.data
     me.calc_loop_triangles()
+    sharp = me.attributes.get('sharp_edge')
+    crisp = sharp is not None and any(e.value for e in sharp.data)
     v = np.array([tuple(x.co) for x in me.vertices], dtype=np.float64)
     M = np.array(ob.matrix_world)
     v = v @ M[:3, :3].T + M[:3, 3]
@@ -78,7 +81,8 @@ def _arrays(ob):
         used = np.unique(t)
         remap = np.full(len(v), -1, np.int64)
         remap[used] = np.arange(len(used))
-        out.append((*_hard(v[used], remap[t]), me.materials[int(k)].name.split('.')[0]))
+        piece = _hard(v[used], remap[t]) if crisp else (v[used], remap[t])
+        out.append((*piece, me.materials[int(k)].name.split('.')[0]))
     return out
 
 
