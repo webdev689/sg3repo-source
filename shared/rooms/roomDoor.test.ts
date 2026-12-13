@@ -19,9 +19,11 @@ test('a module whose exports are not exactly the ones the door names is refused 
 test("each answer the door names is the number the room's module gives it", () => {
   const door = openRoomDoor(ROOM_WASM);
   const player = door.join();
-  assert.equal(door.input(player, helloBytes('')), ANSWER.taken);
+  assert.equal(door.input(player, helloBytes('')), ANSWER.nothingNew);
   assert.equal(door.input(player, new Uint8Array([1, 2, 3])), ANSWER.notAMessage);
   assert.equal(door.input(player, inputsBytes([input(1)])), ANSWER.taken);
+  assert.equal(door.input(player, inputsBytes([input(1)])), ANSWER.nothingNew);
+  assert.equal(door.input(player, inputsBytes([])), ANSWER.nothingNew);
   assert.equal(door.input(player, inputsBytes([input(3)])), ANSWER.outOfOrder);
   assert.equal(door.input(player + 1, inputsBytes([input(1)])), ANSWER.noSuchPlayer);
   assert.equal(door.input(player, new Uint8Array(door.messageMost + 1)), ANSWER.tooBig);

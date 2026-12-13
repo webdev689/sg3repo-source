@@ -27,8 +27,8 @@ export interface Hosting {
   readonly signIn: SignIn;
   /** The room's WebAssembly failed and every socket is closed: start over with a new host. */
   readonly failed: () => void;
-  /** How long a playing socket may send nothing before its player is let go as away, milliseconds. None where no
-   *  place is shared, as alone: the player is never let go. */
+  /** How long a playing socket may send no input the room had not had before its player is let go as away,
+   *  milliseconds. None where no place is shared, as alone: the player is never let go. */
   readonly awayMs?: number;
 }
 
@@ -38,10 +38,10 @@ export const HELLO_WAIT_MS = 5000;
  *  room's places, and its sockets waiting cost the accounts few sign-ins. A placeholder until the owner says how many
  *  players who share one connection may play in one room. */
 export const PLACEHOLDER_PLACES_PER_NETWORK = 4;
-/** How long a playing socket in a room online may send nothing before its player is let go, milliseconds: a page
- *  sends an input every tick while it plays, so only one that stopped (a hidden tab, a closed lid) or a socket left
- *  open goes this long, and none keeps a place others could play in. A placeholder until the owner sets how long a
- *  player may be away. */
+/** How long a playing socket in a room online may send no new input before its player is let go, milliseconds: a
+ *  page sends a new input every tick while it plays, so only one that stopped (a hidden tab, a closed lid) or a socket
+ *  kept open without playing goes this long, and none keeps a place others could play in. A placeholder until the
+ *  owner sets how long a player may be away. */
 export const PLACEHOLDER_AWAY_MS = 30_000;
 /** The most ticks one timer's fire runs to catch up, a tenth of a second at 60 a second: a late fire catches up
  *  whole, while a long stall is not run in one burst that would make the next fire late too. Past it, the time is let
@@ -54,7 +54,7 @@ interface Held {
   readonly network: string;
   readonly bucket: TokenBucket;
   state: 'waiting' | 'signing' | 'playing';
-  /** When it last sent a message. */
+  /** When it joined the room, or last sent an input the room had not had. */
   heard: number;
   player: number;
   account: string;
@@ -105,15 +105,14 @@ export class RoomHost {
     const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data instanceof Uint8Array ? data : null;
     if (bytes === null) return this.dismiss(socket, CLOSES.notAMessage);
     if (bytes.length > this.door.messageMost) return this.dismiss(socket, CLOSES.tooBig);
-    held.heard = this.hosting.clock.now();
-    if (!held.bucket.take(held.heard)) return this.dismiss(socket, CLOSES.flood);
+    if (!held.bucket.take(this.hosting.clock.now())) return this.dismiss(socket, CLOSES.flood);
     switch (held.state) {
       case 'waiting':
         return void this.hello(socket, held, bytes);
       case 'signing':
         return this.dismiss(socket, CLOSES.outOfOrder);
       case 'playing':
-        return this.input(socket, held.player, bytes);
+        return this.input(socket, held, bytes);
     }
   }
 
@@ -143,6 +142,7 @@ export class RoomHost {
     if (player === 0) return this.dismiss(socket, CLOSES.full);
     held.stopWaiting();
     held.state = 'playing';
+    held.heard = this.hosting.clock.now();
     held.player = player;
     held.account = signed.account;
     const welcome = this.call(() => this.door.welcome(player));
@@ -151,12 +151,17 @@ export class RoomHost {
     this.startTicking();
   }
 
-  /** Hands a player's message to the room; any answer but taken means the page is not keeping to the messages. */
-  private input(socket: Socket, player: number, bytes: Uint8Array): void {
-    const answer = this.call(() => this.door.input(player, bytes));
+  /** Hands a player's message to the room. Only an input it had not had shows that the player plays: a socket kept
+   *  open sending the same input again, or none, keeps no place. Any other answer means the page is not keeping to the
+   *  messages. */
+  private input(socket: Socket, held: Held, bytes: Uint8Array): void {
+    const answer = this.call(() => this.door.input(held.player, bytes));
     switch (answer) {
-      case undefined:
       case ANSWER.taken:
+        held.heard = this.hosting.clock.now();
+        return;
+      case undefined:
+      case ANSWER.nothingNew:
         return;
       case ANSWER.notAMessage:
         return this.dismiss(socket, CLOSES.notAMessage);

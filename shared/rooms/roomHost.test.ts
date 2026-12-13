@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES } from './closes.ts';
 import { hosted, joined } from './hostForTests.ts';
-import { type PageInput, PageSocket, inputsBytes } from './pageForTests.ts';
+import { type PageInput, PageSocket, helloBytes, inputsBytes } from './pageForTests.ts';
 import { PLACEHOLDER_AWAY_MS, type RoomHost } from './roomHost.ts';
 import { openRoomDoor } from './roomDoor.ts';
 import { ROOM_WASM } from './roomWasmForTests.ts';
@@ -188,4 +188,36 @@ test('a player whose game sends nothing for a while is let go as away, and one t
   play(200);
   assert.deepEqual(away.closed, CLOSES.away);
   assert.equal(playing.closed, null);
+});
+
+test('a player whose game sends only inputs the room has already, none, or a hello is let go as away', async () => {
+  const { host, clock } = hosted();
+  const [repeats, empties, hellos, playing] = [
+    await joined(host, '203.0.113.1'),
+    await joined(host, '203.0.113.2'),
+    await joined(host, '203.0.113.3'),
+    await joined(host, '203.0.113.4'),
+  ];
+  const first = inputsBytes([{ sequence: 1, seen: 0n, x: 0, y: 0 }]);
+  host.message(repeats, first);
+  const inputs = pushing(host, playing);
+  const play = (millis: number) => {
+    for (let fire = 0; fire < millis / STEP_MS; fire++) {
+      inputs.send();
+      // Once a second each: the same input again, an empty one, and a hello.
+      if (fire % 60 === 0) {
+        host.message(repeats, first);
+        host.message(empties, inputsBytes([]));
+        host.message(hellos, helloBytes(''));
+      }
+      clock.advance(STEP_MS);
+    }
+  };
+  play(PLACEHOLDER_AWAY_MS - 100);
+  assert.deepEqual([repeats.closed, empties.closed, hellos.closed], [null, null, null], 'not before the time');
+  play(200);
+  assert.deepEqual(
+    [repeats.closed, empties.closed, hellos.closed, playing.closed],
+    [CLOSES.away, CLOSES.away, CLOSES.away, null],
+  );
 });

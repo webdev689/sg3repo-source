@@ -53,4 +53,11 @@ impl Room {
         found.waiting.push_back(input);
         Ok(())
     }
+
+    /// The number of a player's last input received, which moves only as an input the room had not had comes; `None`
+    /// for a player not in the room.
+    #[must_use]
+    pub fn received(&self, player: PlayerId) -> Option<u32> {
+        self.players.get(&player).map(|found| found.received)
+    }
 }

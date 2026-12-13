@@ -17,7 +17,7 @@ thread_local! {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Answer {
-    /// Taken: a hello in the room's protocol, or inputs that wait for the next tick.
+    /// Taken: inputs the room had not had, which wait for the next tick.
     Taken = 0,
     /// Not a message to a room, or not one this room reads.
     NotAMessage = 1,
@@ -29,6 +29,9 @@ pub enum Answer {
     TooBig = 4,
     /// A hello in another protocol: the page must reload.
     Refused = 5,
+    /// Nothing the room had not had: a hello in its protocol, or inputs it has already, or none. Passed over, it is no
+    /// sign the player plays.
+    NothingNew = 6,
 }
 
 /// Acts on the open room; `None` when none is, or when it is in use already, as a door never panics.
@@ -49,7 +52,7 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
             let known = with_room(|room| room.contains(player)).unwrap_or(false);
             return match (known, protocol == PROTOCOL) {
                 (false, _) => Answer::NoSuchPlayer,
-                (true, true) => Answer::Taken,
+                (true, true) => Answer::NothingNew,
                 (true, false) => Answer::Refused,
             };
         }
@@ -58,6 +61,7 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
         Err(Unread::NotToARoom | Unread::Refused(_) | Unread::Unknown) => return Answer::NotAMessage,
     };
     let taken = with_room(|room| {
+        let Some(before) = room.received(player) else { return Answer::NoSuchPlayer };
         for input in inputs {
             match room.input(player, input) {
                 Ok(()) => {}
@@ -65,7 +69,7 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
                 Err(Refused::OutOfOrder { .. }) => return Answer::OutOfOrder,
             }
         }
-        Answer::Taken
+        if room.received(player) == Some(before) { Answer::NothingNew } else { Answer::Taken }
     });
     taken.unwrap_or(Answer::NoSuchPlayer)
 }

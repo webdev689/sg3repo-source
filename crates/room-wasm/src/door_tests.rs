@@ -37,7 +37,7 @@ fn a_page_s_prediction_is_the_room_s_own_body_to_the_bit_through_the_door() {
         .map(|_| Browser { player: room_join(), sent: Vec::new(), foreseen: vec![Probe::default()], seen: 0 })
         .collect();
     for browser in &browsers {
-        assert_eq!(send(browser.player, &hello_bytes(PROTOCOL, "")), Answer::Taken as u32);
+        assert_eq!(send(browser.player, &hello_bytes(PROTOCOL, "")), Answer::NothingNew as u32);
     }
     // Pushes, a slant, axes past their range and one that is no number, and letting go.
     let held = [(1.0, 0.0), (0.3, -0.7), (7.0, f64::NAN), (0.0, -0.0)];
@@ -74,12 +74,15 @@ fn each_answer_comes_back_as_the_number_the_host_reads() {
     room_open();
     let player = room_join();
     let input = |sequence| Input { sequence, ..Input::default() };
-    assert_eq!(send(player, &hello_bytes(PROTOCOL, "")), 0, "taken");
+    assert_eq!(send(player, &hello_bytes(PROTOCOL, "")), 6, "nothing new");
     assert_eq!(send(player, &[1, 2, 3]), 1, "not a message");
     assert_eq!(send(player, &inputs_bytes(&[input(1)])), 0, "taken");
+    assert_eq!(send(player, &inputs_bytes(&[input(1)])), 6, "nothing new");
+    assert_eq!(send(player, &inputs_bytes(&[])), 6, "nothing new");
     assert_eq!(send(player, &inputs_bytes(&[input(3)])), 2, "out of order");
     assert_eq!(send(player + 1, &inputs_bytes(&[input(1)])), 3, "no such player");
     assert_eq!(send(player + 1, &hello_bytes(PROTOCOL, "")), 3, "no such player");
+    assert_eq!(send(player + 1, &inputs_bytes(&[])), 3, "no such player");
     assert_eq!(send(player, &vec![0; MESSAGE_MOST + 1]), 4, "too big");
     assert_eq!(send(player, &hello_bytes(PROTOCOL ^ 1, "")), 5, "refused");
 }

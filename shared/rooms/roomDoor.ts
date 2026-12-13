@@ -6,7 +6,15 @@ import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { exportsUnlike, takeOut } from '../doors.ts';
 
 /** What `room_input` answers, by the number the module gives it. */
-export const ANSWER = { taken: 0, notAMessage: 1, outOfOrder: 2, noSuchPlayer: 3, tooBig: 4, refused: 5 } as const;
+export const ANSWER = {
+  taken: 0,
+  notAMessage: 1,
+  outOfOrder: 2,
+  noSuchPlayer: 3,
+  tooBig: 4,
+  refused: 5,
+  nothingNew: 6,
+} as const;
 export type Answer = (typeof ANSWER)[keyof typeof ANSWER];
 
 const ANSWERS: ReadonlySet<number> = new Set(Object.values(ANSWER));

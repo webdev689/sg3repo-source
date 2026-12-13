@@ -61,12 +61,13 @@ times a second the host ticks it).
 
 | Number | Answer |
 |---|---|
-| 0 | Taken |
+| 0 | Taken: inputs the room had not had |
 | 1 | Not a message to a room |
 | 2 | Out of order: an input skipped one |
 | 3 | No such player, or no room open |
 | 4 | Too big: over the most bytes a message may have |
 | 5 | Refused: a hello in another protocol |
+| 6 | Nothing new: a hello in its protocol, or inputs the room has already, or none |
 
 Its tests drive two players through the door and check that each page's prediction equals its body in the room's
 snapshots, to the bit.
