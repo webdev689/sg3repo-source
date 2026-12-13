@@ -52,14 +52,13 @@ export type Drawn = OverlayMark & {
 };
 
 /** The overlay's colours, palette steps: the ink (the palette's nearest to No Shores' #f2f2f2), the dark edge, the
- *  red dot's ember and its ring's, the optic's lines, and the red dot's glass's tint. */
+ *  red dot's ember and its ring's, and the optic's lines. */
 export interface OverlayInks {
   readonly ink: readonly [number, number, number];
   readonly edge: readonly [number, number, number];
   readonly dot: readonly [number, number, number];
   readonly glow: readonly [number, number, number];
   readonly lines: readonly [number, number, number];
-  readonly tint: readonly [number, number, number];
 }
 
 /** No Shores' crosshair, in CSS pixels: the dot's radius, the circle's radius and line, the reload ring's radius and
@@ -76,9 +75,9 @@ export const CROSSHAIR = {
   edgeCover: 0.6,
 } as const;
 /** The red dot in design pixels, as the forge cannot draw it (its pixels opaque or empty): the dot this wide, a softer
- *  ring a pixel wide round it at this cover, and the glass's faint tint at this; and the optic's reticle in CSS pixels
- *  (its lines' width and the centre mark's radius). Calls, the dot's size and its tint the lead's. */
-export const RED_DOT = { across: 2.5, ring: 1, ringCover: 0.45, tintCover: 0.12 } as const;
+ *  ring a pixel wide round it at this cover; and the optic's reticle in CSS pixels (its lines' width and the centre
+ *  mark's radius). Calls, the dot's size the lead's. */
+export const RED_DOT = { across: 2.5, ring: 1, ringCover: 0.45 } as const;
 export const OPTIC = { line: 1, centre: 1.5 } as const;
 
 const NO_CLIP = [0, 0, 0, 0] as const;
@@ -136,24 +135,15 @@ export interface SightMarks {
   readonly lens?: readonly [number, number, number, number];
 }
 
-/** The red dot on its glass, the glass tinted, or the optic's reticle across its lens (a line each way through the
- *  point it looks at, and a centre mark): none for the iron sights. `unit` canvas pixels a CSS pixel, `pixel` a design
- *  pixel. */
+/** The red dot in its open frame, or the optic's reticle across its lens (a line each way through the point it looks
+ *  at, and a centre mark): none for the iron sights, which the forge draws whole. `unit` canvas pixels a CSS pixel,
+ *  `pixel` a design pixel. */
 export function sightMarks(marks: SightMarks, inks: OverlayInks, unit: number, pixel = unit): Drawn[] {
   const { aim } = marks;
   if (marks.sight === 'reddot' && marks.window) {
     const clip = marks.window;
     const dot = (RED_DOT.across / 2) * pixel;
-    const glass = Math.max(clip[2], clip[3]);
     return [
-      {
-        kind: 'disc',
-        at: [clip[0], clip[1]],
-        radius: glass,
-        colour: [...inks.tint, RED_DOT.tintCover],
-        soft: 0.5,
-        clip,
-      },
       {
         kind: 'ring',
         at: aim,

@@ -21,8 +21,8 @@ const NONE = { ahead: 0, down: 0 } as const;
 
 /** The palette's steps each effect is drawn in, dark to white-hot: the arc in the blade's ember, the shot in the
  *  photon rifle's own ramp, dust off the slate field, chips off the gunmetal blocks and the scorch in the darkest
- *  greys; and the overlay's inks, the crosshair's white and its dark edge, the red dot's ember and its ring's, the
- *  optic's lines and the red dot's glass's tint. Calls, not the owner's; the tint's indigo is the lead's. */
+ *  greys; and the overlay's inks, the crosshair's white and its dark edge, the red dot's ember and its ring's lower
+ *  step, and the optic's lines. Calls, not the owner's; the dot's vivid ember the lead's. */
 export const STOPS = {
   arc: ['ember', [6, 9, 12, 15]],
   shot: ['photon', [6, 10, 13, 15]],
@@ -33,10 +33,9 @@ export const STOPS = {
 export const INKS = {
   ink: ['void', 15],
   edge: ['void', 0],
-  dot: ['ember', 10],
+  dot: ['ember', 11],
   glow: ['ember', 8],
   lines: ['void', 1],
-  tint: ['indigo', 8],
 } as const;
 
 /** Every colour the effects take from `palette`. */
@@ -52,7 +51,6 @@ export function inksOf(palette: Palette) {
     dot: ink(INKS.dot),
     glow: ink(INKS.glow),
     lines: ink(INKS.lines),
-    tint: ink(INKS.tint),
   };
   const shots: ShotRamps = {
     shot: units(STOPS.shot),
