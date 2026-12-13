@@ -86,3 +86,9 @@ test('the pad is read only as it changes, the standard one first, and said once 
   assert.equal(reader.read([null, null]), null, 'gone');
   assert.equal(reader.read([null, null]), undefined, 'and said once');
 });
+
+test("a wheel with Ctrl or Meta held is the browser's zoom, and a trackpad's pinch, so it is left to the browser", () => {
+  assert.equal(keptFromBrowser({ type: 'wheel', ctrlKey: true }, false), false);
+  assert.equal(keptFromBrowser({ type: 'wheel', metaKey: true }, true), false, 'even while the pointer is locked');
+  assert.equal(keptFromBrowser({ type: 'wheel', altKey: true }, false), true);
+});
