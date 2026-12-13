@@ -221,3 +221,10 @@ test("what fails in the page's own code that nothing caught is a fault, as the g
     console.error = errors;
   }
 });
+
+test('a game stopped keeps none of the input the page hears after', () => {
+  const { host } = hostWith();
+  host.faulted('its script did not load', 'notLoaded');
+  host.input.add({ kind: 'key', code: 'KeyW', key: 'w', down: true, repeat: false });
+  assert.deepEqual(host.input.take(), []);
+});

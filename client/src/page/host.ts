@@ -165,12 +165,14 @@ export class PageHost {
     if (this.parts.reloadAllowed()) this.parts.reload();
   }
 
-  /** The game stops, and says why: its thread ends and its sound is shut, and nothing more is sent to it. */
+  /** The game stops, and says why: its thread ends and its sound is shut, and nothing more is sent to it or kept for
+   *  it. */
   private stop(line: Line): void {
     if (this.state === 'stopped') return;
     this.state = 'stopped';
     this.parts.game.terminate();
     this.parts.sound.close();
+    this.input.stop();
     this.calls.stop(new Error(`the game stopped: ${line}`));
     this.parts.notice.show(line);
   }
