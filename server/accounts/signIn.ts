@@ -51,7 +51,8 @@ export async function register({ request, deps }: Asked, session: Session): Prom
 export async function login({ request, deps, now, countName }: Asked): Promise<Response> {
   const given = await stringsOf(request, ['username', 'password']);
   if (!given) return refused(400, GIVE);
-  // No account holds a name of another shape or a longer password, so either is refused before it is counted or hashed.
+  // No account holds a name of another shape or a longer password, so either is refused before it is counted by name
+  // or hashed.
   if (!USERNAME.test(given.username) || given.password.length > PASSWORD_MOST) return refused(401, WRONG);
   const slowed = await countName(given.username);
   if (slowed) return slowed;

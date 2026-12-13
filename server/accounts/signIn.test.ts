@@ -140,7 +140,7 @@ test('a password longer than any account can hold signs in no one, though it beg
   assert.equal((await signIn('Mariner', password)).status, 200);
 });
 
-test('a name no account can hold is refused before it is counted or hashed', async () => {
+test('a name no account can hold is refused before it is counted by name or hashed', async () => {
   const { rows, signIn } = accounts();
   const refused = await signIn('no such name!');
   assert.deepEqual([refused.status, refused.body['error']], [401, 'Wrong username or password: try again.']);

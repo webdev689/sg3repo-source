@@ -204,7 +204,7 @@ test('a write a constraint refuses is answered 409, and any other failure 500, b
   );
   Object.assign(deps, { database: failing('the database is not answering') });
   const failed = await ask('POST', '/v1/guest', { headers: { Origin: PAGE } });
-  assert.deepEqual([failed.status, failed.body], [500, { error: 'Something went wrong: try again.' }]);
+  assert.deepEqual([failed.status, failed.body], [500, { error: 'Sign-in failed on our side: try again soon.' }]);
   assert.equal(failed.response.headers.get('Access-Control-Allow-Origin'), PAGE, 'which the page may read');
   assert.equal(logged.mock.callCount(), 2, 'each is logged');
 });

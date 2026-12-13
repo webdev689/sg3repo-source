@@ -78,7 +78,7 @@ async function answered(request: Request, deps: Deps): Promise<Response> {
     console.error('accounts:', error);
     return /constraint failed/i.test(String(error))
       ? refused(409, 'Someone else changed that at the same moment: try again.')
-      : refused(500, 'Something went wrong: try again.');
+      : refused(500, 'Sign-in failed on our side: try again soon.');
   }
 }
 
