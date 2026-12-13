@@ -11,6 +11,9 @@ Stargrim, the owner's game. Everything about it is in the Obsidian vault `bible/
 - **Nothing comes from No Shores unless the owner picks it** (`bible/05-Procedures/Porting from No Shores.md`). Each
   pick comes over smaller and better organised than it was.
 - **No bloat.** Every file has one job and sits where the vault's layout says. Delete what nothing uses.
+- **Done means `cargo xtask check` passes in CI on the pull request's head** (`bible/05-Procedures/Running the
+  Checks.md`). Before a push, run `cargo xtask repo` and the tests of what changed; the toolkit's push guard refuses a
+  push whose quick checks fail.
 - **Ask before merging.** A pull request for each change; merge into `main` only after the owner says yes, every time.
 - **Verify before claiming.** Say "tested offline" or "tested live"; reproduce a cause before stating it, else call it
   unchecked.
@@ -19,4 +22,15 @@ Stargrim, the owner's game. Everything about it is in the Obsidian vault `bible/
 
 ## Every session
 
-Read `bible/Home.md` and `bible/Hand-off.md` first. At the end, rewrite `bible/Hand-off.md`.
+The toolkit runs only in a cloud session, where `CLAUDE_CODE_REMOTE` is `true`. On the owner's own computer, skip
+steps 1 and 3; read and rewrite the hand-off all the same.
+
+1. From the repo root: `KIT_DIR=$PWD/tools/claude-toolkit REPO_DIR=$PWD bash tools/claude-toolkit/install-all.sh`.
+   Read any FAIL line it prints.
+2. Read `bible/Home.md`, `bible/Hand-off.md` and `bible/05-Procedures/Using the Toolkit.md`.
+3. Run `graphify update .`, then task-observer's scan:
+   `bash ~/.claude/skills/task-observer/scripts/session-start-scan.sh ${SHARED_DIR:-$HOME/toolkit-data}/task-observer`.
+4. At the end: `bash tools/claude-toolkit/claude-mem-save.sh`, then `headroom learn --project .` (it only suggests:
+   keep a lesson only once checked against this file), then `bash tools/claude-toolkit/held-branches.sh` (push each
+   branch it lists, or say it will be lost) and `bash tools/claude-toolkit/pr-state.sh`, and rewrite
+   `bible/Hand-off.md`.

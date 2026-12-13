@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# commit-guard: refuse archives and C2PA-stamped PNGs before they reach a commit (the shared mount stamps PNGs on disk),
+# plus files whose line endings flipped (CRLF <-> LF) and symbolic links (a worktree's link to the main checkout's build
+# folder, once merged, replaced that folder), then runs `cargo xtask repo`. Every refusal says the files stay staged.
+# install-all.sh copies this to the local clone's .git/hooks/pre-commit; every worktree of that clone shares it.
+bad=0; staged=()
+cd "$(git rev-parse --show-toplevel)" || exit 1
+while IFS= read -r -d '' f; do
+  case "$f" in
+    *.zip) echo "pre-commit: refusing $f (archive: never commit build outputs)" >&2; bad=1; continue ;;
+  esac
+  if [ "$(git ls-files -s -- "$f" | cut -d' ' -f1)" = 120000 ]; then
+    echo "pre-commit: refusing $f (a symbolic link: stage files by path, never \`git add -A\`, in a worktree with linked folders)" >&2; bad=1; continue
+  fi
+  # A scripted rewrite (Python open().read()/write()) silently turns CRLF into LF and the whole file into a diff.
+  if [ "${EOL_CHANGE:-}" != 1 ] && git cat-file -e "HEAD:$f" 2>/dev/null && ! git diff --cached --numstat -- "$f" | grep -q $'^-\t-'; then
+    h=$(git cat-file -p "HEAD:$f" | grep -c $'\r$'); n=$(git cat-file -p ":$f" | grep -c $'\r$')
+    if { [ "$h" -gt 0 ] && [ "$n" = 0 ]; } || { [ "$h" = 0 ] && [ "$n" -gt 0 ]; }; then
+      echo "pre-commit: refusing $f (line endings changed: $h CRLF lines before, $n now; rewrite with open(f, newline='') both ways, or EOL_CHANGE=1 git commit ... if intended)" >&2; bad=1; continue
+    fi
+  fi
+  case "$f" in
+    *.png|*.PNG) if git cat-file -p ":$f" | grep -aq -e 'caBX' -e 'c2pa'; then
+        echo "pre-commit: refusing $f (C2PA/JUMBF metadata stamped by the shared mount; take the PNG from a clean clone)" >&2; bad=1
+      fi ;;
+  esac
+  staged+=("$f")
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+# CI's repo checks (comment width, vault links, layout ...), about 5 s once xtask is built: a problem caught here costs
+# no push round. They read the work tree, as the push guard's do. A tree without xtask is skipped.
+if [ $bad = 0 ] && [ ${#staged[@]} -gt 0 ] && [ -f crates/xtask/Cargo.toml ]; then
+  cargo xtask repo >&2 ||
+    { echo "pre-commit: refusing: \`cargo xtask repo\` found the problems above" >&2; bad=1; }
+fi
+[ $bad = 0 ] || echo "pre-commit: its files stay staged: \`git reset -q\` before another commit" >&2
+exit $bad

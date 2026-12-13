@@ -13,4 +13,5 @@ organised than it was.
 4. **Bring over only what the pick needs.** No dead code, and nothing No Shores alone uses. No Shores' names
    for its places and people stay behind.
 5. **Carry its tests over** as Stargrim's own, for the behaviour that comes.
-6. **Write its note** (`02-Architecture` or `03-Systems`) and mark the Pick note `ported`, in the same pull request.
+6. **Write its note** (`02-Architecture`, `03-Systems`, or `05-Procedures` for a tool) and mark the Pick note
+   `ported`, in the same pull request.

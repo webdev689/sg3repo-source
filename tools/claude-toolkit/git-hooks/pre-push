@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""push-guard: git's pre-push hook. install-all.sh copies it to the local clone's .git/hooks/pre-push; every worktree
+of that clone shares it. It refuses a push when
+1. the commit pushed is not the worktree's HEAD: the checks read the worktree.
+2. one of the quick checks fails on the worktree being pushed: `cargo xtask repo` always; `cargo fmt --all -- --check`
+   and CI's clippy (`-D warnings`) when Rust changed. These are what CI's full check most often fails on; the tests
+   stay CI's.
+Branch deletes are not checked."""
+import os, subprocess, sys
+
+ZERO = '0' * 40
+
+
+def git(*a):
+    return subprocess.run(['git', *a], capture_output=True, text=True).stdout
+
+
+def changed(local, remote):
+    """Files the pushed commits change: against what the remote branch held, or for a new branch every commit no
+    remote has yet, a merge read against its first parent, so main's files a merge brings in count."""
+    if remote != ZERO and git('cat-file', '-t', remote).strip() == 'commit':
+        return set(git('diff', '--name-only', remote, local).split('\n')) - {''}
+    listed = git('log', '--format=', '--name-only', '--diff-merges=first-parent', local, '--not', '--remotes')
+    return set(listed.split('\n')) - {''}
+
+
+def gate(files):
+    """The quick checks, cheapest first; the first that fails refuses the push, naming the command that fixes it."""
+    rust = [f for f in files if f.endswith(('.rs', 'Cargo.toml', 'Cargo.lock'))]
+    rerun = 'Fix it, rerun that command, then push again.'
+    steps = [(['cargo', 'xtask', 'repo'], rerun)]
+    if rust:
+        steps.append((['cargo', 'fmt', '--all', '--', '--check'], 'Run `cargo fmt --all`, commit, then push again.'))
+        steps.append((['cargo', 'clippy', '-q', '--workspace', '--all-targets', '--locked', '--', '-D', 'warnings'],
+                      'Fix each warning above, rerun that command, then push again.'))
+    for s, fix in steps:
+        print('pre-push: ' + ' '.join(s[:6]) + (' ...' if len(s) > 6 else ''), file=sys.stderr, flush=True)
+        r = subprocess.run(s, stdout=sys.stderr)
+        if r.returncode:
+            return f'`{" ".join(s)}` failed (exit {r.returncode}). {fix}'
+    return None
+
+
+def main():
+    os.chdir(git('rev-parse', '--show-toplevel').strip() or '.')
+    # From a worktree git hands a hook an absolute GIT_DIR; a check that makes its own scratch repository would write
+    # into this one. From here git finds it by the folder.
+    for name in git('rev-parse', '--local-env-vars').split():
+        os.environ.pop(name, None)
+    head = git('rev-parse', 'HEAD').strip()
+    refused, gate_files = [], set()
+    for line in sys.stdin.read().splitlines():
+        try:
+            _, local, rref, remote = line.split()
+        except ValueError:
+            continue
+        if local == ZERO:
+            continue
+        if local != head:
+            refused.append(f'{rref}: the quick checks run on the worktree, but {local[:9]} is not its HEAD '
+                           f'({head[:9]}). Push from the worktree that has it checked out.')
+        gate_files |= changed(local, remote)
+    if not refused and gate_files:
+        why = gate(gate_files)
+        if why:
+            refused.append(why)
+    for r in refused:
+        print('pre-push: refusing the push: ' + r, file=sys.stderr)
+    return 1 if refused else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

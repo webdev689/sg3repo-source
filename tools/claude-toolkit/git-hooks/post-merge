@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# post-merge, and post-checkout through it: lays the kit's hooks again from origin/main where they differ, so a session
+# that merges or checks out main runs main's guards, not the copies install-all.sh laid at its start. Read from
+# origin/main, never the working tree: checking out an old branch never brings back an older guard. Only what the
+# install laid is refreshed, and a failure here never fails the merge or the checkout.
+kit=tools/claude-toolkit
+refresh() { # $1 the kit's path in origin/main, $2 where the install laid it
+  [ -f "$2" ] || return 0
+  tmp=$(mktemp "$2.XXXXXX") || return 0
+  if git show "origin/main:$kit/$1" >"$tmp" 2>/dev/null && ! cmp -s "$tmp" "$2"; then
+    # mv, not cp: a hook being replaced while it runs keeps reading its old file
+    chmod --reference="$2" "$tmp" && mv "$tmp" "$2" && echo "kit: $1 laid again from origin/main"
+  fi
+  rm -f "$tmp"
+}
+for f in syntax-check.py rtk-guard.py serena-guard.py ask-guard.py; do refresh "hooks/$f" "$HOME/.claude/hooks/$f"; done
+hooks=$(git rev-parse --git-common-dir)/hooks
+for h in pre-commit commit-msg pre-push post-merge post-checkout; do refresh "git-hooks/$h" "$hooks/$h"; done
+exit 0
