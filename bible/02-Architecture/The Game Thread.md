@@ -64,8 +64,9 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
   one before, so at most one waits on it. A part that throws is reported, and the frames go on.
 - **Hidden.** The page tells the game when it is hidden, shown, or put away.
 - **Faults.** An error nothing caught in either thread, a message that cannot be read, and a WebGPU error no one
-  caught each reach the page. It logs the fault and counts it in the readout; a fault before the game has started
-  stops it, and one after shows the player a plain line, once.
+  caught each reach the page; the game thread sends each different one once, up to 32. The page logs the fault and
+  counts it in the readout; a fault before the game has started stops it, and one after shows the player a plain line,
+  once.
 - **Words.** Every line the player reads is in `platform/words.ts`, shown in the one `role="status"` region
   `page/notice.ts` builds. The game says a line about its room with `say`, and takes it back once there is nothing to
   say, leaving any other line shown. Once a fault's line is shown, the room's lines are not. `outdated` asks the page

@@ -47,3 +47,13 @@ test('a fault reaches the page with its name, message and stack, whatever the br
   assert.equal(described(firefox), 'Error: no device\nstart@gameWorker.ts:1:1');
   assert.equal(described('a reason that is no error'), 'a reason that is no error');
 });
+
+test('a fault that recurs reaches the page once, and different faults up to a limit', () => {
+  const { sent, link } = linkSending();
+  for (let time = 0; time < 3; time++) link.fault(new TypeError('a handler fails at every message'));
+  link.fault('a rejection that is no error');
+  link.fault('a rejection that is no error');
+  assert.equal(sent.length, 2);
+  for (let kind = 0; kind < 100; kind++) link.fault(new Error(`failure ${kind}`));
+  assert.equal(sent.length, 32);
+});

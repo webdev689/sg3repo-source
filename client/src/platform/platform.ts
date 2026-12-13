@@ -41,7 +41,7 @@ export interface Platform {
   /** Whether the page's address asks for the performance readout, and how the readout is told. */
   readonly perfShown: boolean;
   showPerf(perf: PerfSaid): void;
-  /** Reports what failed in a part of the game that goes on. */
+  /** Reports what failed in a part of the game that goes on: each different failure once. */
   fault(error: unknown): void;
   /** Says the graphics device was lost, with the browser's reason: nothing is left to draw with. */
   deviceLost(why: string): void;

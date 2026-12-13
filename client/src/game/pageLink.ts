@@ -14,6 +14,10 @@ export type PageSaid = Exclude<ToGame, { readonly kind: 'ask' }>;
 
 const NONE: readonly InputEvent[] = [];
 
+/** How many different faults reach the page; one that recurs (a part that fails each frame, a handler that fails at
+ *  each message) reaches it the first time only. */
+const MOST_FAULTS = 32;
+
 /** An error as the console shows it, its stack included: Chromium's stack starts with its message, Firefox's not. */
 export function described(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
@@ -30,6 +34,7 @@ export class PageLink implements Platform {
   readonly sound: SoundOut;
   readonly store: Store;
   private input: InputEvent[] = [];
+  private readonly faults = new Set<string>();
   private readonly send: (message: ToPage) => void;
 
   constructor(send: (message: ToPage) => void, storage: IDBFactory | undefined) {
@@ -79,6 +84,9 @@ export class PageLink implements Platform {
   }
 
   fault(error: unknown): void {
+    const said = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    if (this.faults.has(said) || this.faults.size >= MOST_FAULTS) return;
+    this.faults.add(said);
     this.send({ kind: 'fault', what: described(error) });
   }
 
