@@ -12,6 +12,8 @@
     "client/src/gpu/**/*.test.ts",
     "client/src/net/**/*.test.ts",
     "client/src/rules/**/*.test.ts",
-    "client/src/room/**/*.test.ts"
+    "client/src/room/**/*.test.ts",
+    "client/src/forge/**/*.test.ts",
+    "client/src/testground/**/*.test.ts"
   ]
 }

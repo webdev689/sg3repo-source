@@ -1,0 +1,137 @@
+// The forge's index of what it rendered (`looks.json`): each body's moves, the cell each layer's frames are laid in,
+// which layers each move draws, and the weights that settle which layer shows where two meet. Read as it is served,
+// so a broken or partial index says what is wrong rather than drawing nonsense.
+
+/** One move's cell in a layer's strip: its size in pixels, its frames, and the root on it: the cell pixel the body's
+ *  feet stand on, or, in first person, the one on the design screen's top left corner. */
+export interface Cell {
+  readonly cell: readonly [number, number];
+  readonly frames: number;
+  readonly root: readonly [number, number];
+}
+
+/** A body the forge renders: its moves, a layer's own cells where they differ from the move's, and each layer's
+ *  moves. */
+export interface BodyIndex {
+  readonly moves: Readonly<Record<string, Cell>>;
+  readonly cells: Readonly<Record<string, Readonly<Record<string, Cell>>>>;
+  readonly layers: Readonly<Record<string, readonly string[]>>;
+}
+
+/** The forge's index: its bodies, the weights of its layers (metres: a layer's order and cover bring it nearer where
+ *  it meets another, `under` keeps a worn layer under what hangs over it), and how a depth texel counts metres. */
+export interface ForgeIndex {
+  readonly bodies: Readonly<Record<string, BodyIndex>>;
+  readonly order: Readonly<Record<string, number>>;
+  readonly cover: Readonly<Record<string, number>>;
+  readonly under: Readonly<Record<string, number>>;
+  readonly depth: { readonly base: number; readonly scale: number };
+}
+
+/** A depth strip's units when the index gives none: tenths of a millimetre from 3 m before the root. */
+const DEPTH = { base: -3, scale: 10000 } as const;
+
+class Unreadable extends Error {
+  override readonly name = 'Unreadable';
+}
+
+const record = (value: unknown, what: string): Readonly<Record<string, unknown>> => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Unreadable(`${what} is no object`);
+  return value as Readonly<Record<string, unknown>>;
+};
+
+const pair = (value: unknown, what: string): readonly [number, number] => {
+  if (!Array.isArray(value) || value.length !== 2 || !value.every((each) => Number.isFinite(each)))
+    throw new Unreadable(`${what} is no pair of numbers`);
+  return [value[0] as number, value[1] as number];
+};
+
+/** A cell as the index gives it. First person places a cell by its top left on the design screen (`at`), which is
+ *  read as the root a third person cell has: the cell pixel on the screen's corner. */
+function cellOf(value: unknown, what: string): Cell {
+  const given = record(value, what);
+  const frames = given.frames;
+  if (!Number.isInteger(frames) || (frames as number) < 1) throw new Unreadable(`${what} has no frames`);
+  const cell = pair(given.cell, `${what}'s cell`);
+  if (cell[0] < 1 || cell[1] < 1) throw new Unreadable(`${what}'s cell is empty`);
+  const corner = given.at === undefined ? null : pair(given.at, `${what}'s place`);
+  const root = corner ? ([-corner[0], -corner[1]] as const) : pair(given.root, `${what}'s root`);
+  return { cell, frames: frames as number, root };
+}
+
+const cells = (value: unknown, what: string): Record<string, Cell> =>
+  Object.fromEntries(
+    Object.entries(record(value, what)).map(([name, each]) => [name, cellOf(each, `${what} ${name}`)]),
+  );
+
+const weights = (value: unknown, what: string): Record<string, number> => {
+  if (value === undefined) return {};
+  const given = Object.entries(record(value, what));
+  if (!given.every(([, weight]) => Number.isFinite(weight))) throw new Unreadable(`${what} holds no number`);
+  return Object.fromEntries(given) as Record<string, number>;
+};
+
+/** The index from its JSON; throws, saying what is wrong, where it is not one. A body's moves are read under
+ *  `moves`, or `anims` as No Shores names them. */
+export function readIndex(json: unknown): ForgeIndex {
+  const index = record(json, 'the index');
+  const bodies = Object.entries(record(index.bodies, 'its bodies')).map(([name, value]): [string, BodyIndex] => {
+    const body = record(value, name);
+    const moves = cells(body.moves ?? body.anims, `${name}'s moves`);
+    const own = Object.entries(record(body.cells ?? {}, `${name}'s cells`));
+    const layers = Object.entries(record(body.layers, `${name}'s layers`)).map(([layer, list]) => {
+      if (!Array.isArray(list) || !list.every((move) => typeof move === 'string'))
+        throw new Unreadable(`${name}'s layer ${layer} lists no moves`);
+      return [layer, list] as const;
+    });
+    const layerCells = own.map(([layer, list]) => [layer, cells(list, `${name}'s ${layer}`)] as const);
+    return [name, { moves, cells: Object.fromEntries(layerCells), layers: Object.fromEntries(layers) }];
+  });
+  const depth = index.depth === undefined ? DEPTH : record(index.depth, 'its depth');
+  const [base, scale] = [depth.base, depth.scale];
+  if (!Number.isFinite(base) || !Number.isFinite(scale) || (scale as number) <= 0)
+    throw new Unreadable('its depth has no base and scale');
+  return {
+    bodies: Object.fromEntries(bodies),
+    order: weights(index.order, 'its order'),
+    cover: weights(index.cover, 'its cover'),
+    under: weights(index.under, 'its under'),
+    depth: { base: base as number, scale: scale as number },
+  };
+}
+
+/** Whether the forge draws `layer` in `move` on `body`. */
+export const draws = (index: ForgeIndex, body: string, layer: string, move: string): boolean =>
+  index.bodies[body]?.layers[layer]?.includes(move) ?? false;
+
+/** A layer's cell in `move`: its own where the index gives one, else the move's. */
+export function layerCell(index: ForgeIndex, body: string, layer: string, move: string): Cell | null {
+  const own = index.bodies[body];
+  return own?.cells[layer]?.[move] ?? own?.moves[move] ?? null;
+}
+
+/** The box every one of `layers` fills about the root in `move`, the root's place on it, and the move's frames. */
+export function boxOf(index: ForgeIndex, body: string, layers: readonly string[], move: string): Cell | null {
+  const base = index.bodies[body]?.moves[move];
+  if (!base) return null;
+  let [left, top, right, low] = [0, 0, 0, 0];
+  for (const layer of layers.length > 0 ? layers : ['body']) {
+    const own = layerCell(index, body, layer, move);
+    if (!own) continue;
+    [left, top] = [Math.max(left, own.root[0]), Math.max(top, own.root[1])];
+    [right, low] = [Math.max(right, own.cell[0] - own.root[0]), Math.max(low, own.cell[1] - own.root[1])];
+  }
+  return { cell: [left + right, top + low], frames: base.frames, root: [left, top] };
+}
+
+/** How many frames `move` has on `body`; none where the index lacks it. */
+export const framesOf = (index: ForgeIndex, body: string, move: string): number =>
+  index.bodies[body]?.moves[move]?.frames ?? 0;
+
+/** Every move the index holds for `body`, by name. */
+export const movesOf = (index: ForgeIndex, body: string): string[] =>
+  Object.keys(index.bodies[body]?.moves ?? {}).sort();
+
+/** A layer's strip in a move, its colour or its depth, as the forge names it under its folder. */
+export const stripPath = (body: string, layer: string, move: string, depth = false): string =>
+  `${body}/${layer}_${move}${depth ? '_z' : ''}.png`;

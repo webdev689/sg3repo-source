@@ -12,3 +12,12 @@ export const BUFFER_USAGE = {
 
 /** `GPUMapMode.READ`. */
 export const MAP_READ = 0x1;
+
+export const TEXTURE_USAGE = {
+  copySource: 0x01,
+  copyDestination: 0x02,
+  textureBinding: 0x04,
+  renderAttachment: 0x10,
+} as const;
+
+export const SHADER_STAGE = { vertex: 0x1, fragment: 0x2 } as const;

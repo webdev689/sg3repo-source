@@ -1,0 +1,83 @@
+// The testground's own messages between its page and its game thread, beside the game's (`messages.ts`): the panel's
+// asks one way, what the figure is and can play the other. A test page's own, not the game's.
+import type { ToGame, ToPage } from './messages.ts';
+
+/** The forge's two bodies, as the testground names them. */
+export const BODIES = ['man', 'woman'] as const;
+export type Body = (typeof BODIES)[number];
+
+/** The palette's skin ramps a figure's skin can take: the forge renders skin on the middle one. */
+export const SKINS = ['skin_fair', 'skin_mid', 'skin_deep'] as const;
+export type Skin = (typeof SKINS)[number];
+
+/** What a figure can hold in hand: nothing, the blade or the rifle. Both are always carried, stowed when not held. */
+export const WEAPONS = ['none', 'blade', 'rifle'] as const;
+export type Weapon = (typeof WEAPONS)[number];
+
+/** How the figure is dressed: its body, its skin, whether it wears the patrol outfit and its helmet. */
+export interface Dress {
+  readonly body: Body;
+  readonly skin: Skin;
+  readonly outfit: boolean;
+  readonly helmet: boolean;
+}
+
+/** The figure as the panel shows it: its dress, the weapon in hand or being drawn, and whose eyes the view is. */
+export interface Shown {
+  readonly dress: Dress;
+  readonly weapon: Weapon;
+  readonly firstPerson: boolean;
+}
+
+/** What the panel asks of the figure. */
+export type Ask =
+  | { readonly kind: 'dress'; readonly dress: Dress }
+  /** Draw this weapon, holstering the one in hand first; `none` holsters it. */
+  | { readonly kind: 'arm'; readonly weapon: Weapon }
+  | { readonly kind: 'person'; readonly first: boolean }
+  /** Play this move of the forge's index once, where the figure stands. */
+  | { readonly kind: 'play'; readonly move: string };
+
+/** What the testground's game thread tells its page. */
+export type Said =
+  /** Every move the forge's index holds for the figure's body, to play from the panel. */
+  | { readonly kind: 'moves'; readonly moves: readonly string[] }
+  /** The figure as it is now, after a key changed it. */
+  | { readonly kind: 'shown'; readonly shown: Shown };
+
+/** Every message the testground's page sends its game thread. */
+export type ToTestground = ToGame | { readonly kind: 'testground'; readonly ask: Ask };
+/** Every message the testground's game thread sends its page. */
+export type ToTestPage = ToPage | { readonly kind: 'testground'; readonly said: Said };
+
+/** A message of the testground's own, not one of the game's: an ask one way, what is said the other. */
+export type Own =
+  { readonly kind: 'testground'; readonly ask: Ask } | { readonly kind: 'testground'; readonly said: Said };
+export const isTestground = (message: { readonly kind: string }): message is Own => message.kind === 'testground';
+
+/** What the testground's keys and buttons do: a test page's own, not game design, taken from No Shores' testground
+ *  where it has them. Keys by where they sit on the keyboard (`code`); a button as `button<n>`, 0 the main one, 2 the
+ *  second, 3 the back side button. */
+export const BINDINGS = {
+  forward: ['KeyW'],
+  back: ['KeyS'],
+  left: ['KeyA'],
+  right: ['KeyD'],
+  turnLeft: ['ArrowLeft'],
+  turnRight: ['ArrowRight'],
+  lookUp: ['ArrowUp', 'Insert'],
+  lookDown: ['ArrowDown', 'Delete'],
+  run: ['ShiftLeft', 'ShiftRight'],
+  crouch: ['KeyC'],
+  jump: ['Space'],
+  person: ['KeyV', 'button3'],
+  blade: ['Digit1'],
+  rifle: ['Digit2'],
+  ready: ['KeyZ'],
+  swing: ['button2'],
+  fire: ['button0'],
+  reload: ['KeyR'],
+  helmet: ['KeyH'],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
+export type Action = keyof typeof BINDINGS;

@@ -24,6 +24,7 @@ export const WORDS = {
   flood: 'The game sent too much too fast: reload the page.',
   tooBig: 'The game sent too much at once: reload the page.',
   away: 'You were away too long: play to join again.',
+  noRenders: 'No figure renders yet: run python -I tools/forge/render.py --all.',
 } as const;
 
 /** A line the game may show, by its name. */

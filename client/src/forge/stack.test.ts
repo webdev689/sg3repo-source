@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Cell } from './looks.ts';
+import type { Rgb } from './palette.ts';
+import { DRAPE_PART, emptyBest, FAR, PART, type Stacked, stackPicture, type Strips, swapped, weigh } from './stack.ts';
+
+/** A strip of `frames` cells of `size` square in `views` rows, every texel `rgb` at `lies` on `part`; `holes` are
+ *  the cell pixels (x, y) left empty in every cell. */
+function strips(size: number, frames: number, views: number, rgb: Rgb, lies: number, part: number, holes = [[-1, -1]]) {
+  const [width, height] = [size * frames, size * views];
+  const colour = new Uint8Array(width * height * 4);
+  const depth = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      if (holes.some(([holeX, holeY]) => holeX === x % size && holeY === y % size)) continue;
+      const spot = (y * width + x) * 4;
+      colour.set([...rgb, 255], spot);
+      depth.set([lies >> 8, lies & 255, part, 255], spot);
+    }
+  return { width, height, colour, depth } satisfies Strips;
+}
+
+const cell = (size: number, frames: number, root: readonly [number, number] = [0, 0]): Cell => ({
+  cell: [size, size],
+  frames,
+  root,
+});
+const layer = (given: Strips, size: number, frames: number, weights: Partial<Stacked> = {}): Stacked => ({
+  strips: given,
+  cell: cell(size, frames),
+  order: 0,
+  cover: 0,
+  under: 0,
+  skin: false,
+  ...weights,
+});
+const RED: Rgb = [200, 0, 0];
+const BLUE: Rgb = [0, 0, 200];
+
+test('the nearer texel shows, whichever layer is stacked first', () => {
+  const near = layer(strips(2, 1, 1, RED, 100, PART.torso), 2, 1);
+  const far = layer(strips(2, 1, 1, BLUE, 200, PART.torso), 2, 1);
+  for (const order of [
+    [near, far],
+    [far, near],
+  ]) {
+    const picture = stackPicture(order, cell(2, 1), 0, 0, null);
+    assert.deepEqual([...picture.pixels.slice(0, 4)], [...RED, 255]);
+    assert.equal(picture.depth[0], 100);
+  }
+});
+
+test("a layer's order brings it nearer where it meets another on one part, never over a weapon", () => {
+  const body = layer(strips(1, 1, 1, RED, 100, PART.torso), 1, 1);
+  const shirt = layer(strips(1, 1, 1, BLUE, 105, PART.torso), 1, 1, { order: 10 });
+  assert.deepEqual([...stackPicture([body, shirt], cell(1, 1), 0, 0, null).pixels], [...BLUE, 255]);
+  const blade = layer(strips(1, 1, 1, RED, 100, 9), 1, 1);
+  const sleeve = layer(strips(1, 1, 1, BLUE, 105, PART.armRight), 1, 1, { order: 10 });
+  assert.deepEqual([...stackPicture([blade, sleeve], cell(1, 1), 0, 0, null).pixels], [...RED, 255]);
+});
+
+test('an empty texel draws nothing, and a hole shows the layer under it', () => {
+  const top = layer(strips(2, 1, 1, RED, 50, PART.torso, [[1, 0]]), 2, 1);
+  const under = layer(strips(2, 1, 1, BLUE, 90, PART.torso, [[0, 1]]), 2, 1);
+  const picture = stackPicture([under, top], cell(2, 1), 0, 0, null);
+  assert.deepEqual([...picture.pixels.slice(4, 8)], [...BLUE, 255]);
+  assert.equal(picture.depth[1], 90);
+  const lone = stackPicture([layer(strips(2, 1, 1, RED, 50, PART.torso, [[1, 1]]), 2, 1)], cell(2, 1), 0, 0, null);
+  assert.equal(lone.pixels[15], 0);
+  assert.equal(lone.depth[3], FAR);
+});
+
+test("the view picks the row and the frame the column; a frame past a layer's last holds its last", () => {
+  const given = strips(1, 2, 2, RED, 0, PART.torso);
+  // The texel in view 1, frame 1, marked apart.
+  given.colour.set([...BLUE, 255], (1 * given.width + 1) * 4);
+  const shown = (view: number, frame: number) => [
+    ...stackPicture([layer(given, 1, 2)], cell(1, 2), view, frame, null).pixels,
+  ];
+  assert.deepEqual(shown(1, 1), [...BLUE, 255]);
+  assert.deepEqual(shown(1, 5), [...BLUE, 255]);
+  assert.deepEqual(shown(0, 1), [...RED, 255]);
+});
+
+test("each layer is laid by its root on the box's", () => {
+  const small = { ...layer(strips(1, 1, 1, RED, 0, PART.torso), 1, 1), cell: cell(1, 1, [0, 0]) };
+  const picture = stackPicture([small], { cell: [3, 3], frames: 1, root: [1, 2] }, 0, 0, null);
+  assert.deepEqual([...picture.pixels.slice((2 * 3 + 1) * 4, (2 * 3 + 2) * 4)], [...RED, 255]);
+  assert.equal(picture.pixels.filter((byte) => byte === 255).length, 1);
+});
+
+test('skin is swapped step for step on skin layers alone, other colours kept', () => {
+  const skin = { from: [RED, [10, 10, 10]] as Rgb[], to: [BLUE, [20, 20, 20]] as Rgb[] };
+  assert.deepEqual(swapped(RED, skin), BLUE);
+  assert.deepEqual(swapped([1, 2, 3], skin), [1, 2, 3]);
+  assert.deepEqual(swapped(RED, null), RED);
+  const bare = layer(strips(1, 1, 1, RED, 0, PART.head), 1, 1, { skin: true });
+  assert.deepEqual([...stackPicture([bare], cell(1, 1), 0, 0, skin).pixels], [...BLUE, 255]);
+  const worn = layer(strips(1, 1, 1, RED, 0, PART.head), 1, 1);
+  assert.deepEqual([...stackPicture([worn], cell(1, 1), 0, 0, skin).pixels], [...RED, 255]);
+});
+
+test('a worn layer that keeps a drape under it holds it under on the body; from behind a drape over it shows', () => {
+  const weighed = (outside: boolean, drapeOrder: number) => {
+    const best = emptyBest();
+    weigh(best, { lies: 110, part: PART.torso, order: 0, cover: 0, under: 0 }, outside);
+    weigh(best, { lies: 100, part: PART.torso, order: 0, cover: 0, under: 50 }, outside);
+    return weigh(best, { lies: 95, part: DRAPE_PART, order: drapeOrder, cover: 0, under: 0 }, outside);
+  };
+  assert.equal(weighed(false, 0), false);
+  assert.equal(weighed(true, 1), true);
+});

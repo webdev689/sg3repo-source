@@ -8,11 +8,15 @@ import type { runGame } from './game.ts';
 import { serveThread, type Thread } from './thread.ts';
 
 /** A thread whose events the test fires, its messages to the page kept in `sent`, its game's `code` as given. */
-function threadServed(device: Promise<GPUDevice>, code: Promise<{ runGame: typeof runGame }> = new Promise(() => {})) {
+function threadServed(
+  device: Promise<GPUDevice>,
+  code: Promise<{ runGame: typeof runGame }> = new Promise(() => {}),
+  own?: (message: { readonly kind: string }) => boolean,
+) {
   const events = new EventTarget();
   const sent: ToPage[] = [];
   const thread = Object.assign(events, { postMessage: (message: ToPage) => sent.push(message), indexedDB: undefined });
-  serveThread(thread as unknown as Thread, device, code, () => ({}) as RoomThread);
+  serveThread(thread as unknown as Thread, device, code, () => ({}) as RoomThread, own);
   const fire = (type: string, fields: object = {}) => {
     const event = Object.assign(new Event(type, { cancelable: true }), fields);
     events.dispatchEvent(event);
@@ -65,4 +69,14 @@ test('what fails on the thread that nothing caught reaches the page as a fault, 
     sent.map((message) => (message.kind === 'fault' ? message.what.split('\n')[0] : message.kind)),
     ['TypeError: a handler failed', 'RangeError: a promise failed'],
   );
+});
+
+test("a page's own messages are heard by its own hearer first, and only the rest by the game's link", () => {
+  const taken: string[] = [];
+  const own = (message: { readonly kind: string }) => message.kind === 'testground' && taken.push(message.kind) > 0;
+  const { sent, fire } = threadServed(new Promise<never>(() => undefined), undefined, own);
+  fire('message', { data: { kind: 'testground', ask: { kind: 'person', first: true } } });
+  fire('message', { data: { kind: 'view', view: { width: 2, height: 2, ratio: 1 } } });
+  assert.deepEqual(taken, ['testground']);
+  assert.deepEqual(sent, []);
 });
