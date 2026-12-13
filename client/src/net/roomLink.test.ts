@@ -7,6 +7,7 @@ import { RULES_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
 import type { Line } from '../platform/words.ts';
 import { type Controls, NO_CONTROLS, type Place, rulesFrom } from '../rules/rules.ts';
 import type { Dial, Heard } from './channels.ts';
+import { SENT_MOST, WAITING_MOST } from './prediction.ts';
 import { type RoomLink, openRoomLink } from './roomLink.ts';
 import { helloBytes } from './wire.ts';
 
@@ -102,4 +103,31 @@ test('while no tick is played the own probe is drawn standing still, whatever sh
     return link.drawn(0, share).own?.x;
   });
   assert.equal(new Set(drawn).size, 1, `drawn at ${drawn.join(', ')}`);
+});
+
+test('what a network held back for seconds while the room was still heard goes through at once, and is taken', async () => {
+  const { host, clock } = hosted();
+  let holding = false;
+  const held: Uint8Array<ArrayBuffer>[] = [];
+  let through = (_bytes: Uint8Array<ArrayBuffer>): void => assert.fail('not dialled');
+  const dial: Dial = (hearing) => {
+    const channel = channelInto(host, hearing, helloBytes('mover'));
+    through = (bytes) => channel.send(bytes);
+    const send = (bytes: Uint8Array<ArrayBuffer>) => (holding ? held.push(bytes) : channel.send(bytes));
+    return Promise.resolve({ send, close: () => channel.close() });
+  };
+  const said: (Line | null)[] = [];
+  const link = openRoomLink(dial, RULES, { line: (line) => said.push(line), outdated: () => undefined }, clock);
+  await play(clock, 30, [[link, RIGHT]]);
+  holding = true;
+  await play(clock, 240, [[link, RIGHT]]);
+  holding = false;
+  for (const bytes of held) through(bytes);
+  await play(clock, 60, [[link, RIGHT]]);
+  const caughtUp = link.drawn(0, 0).own;
+  await play(clock, 60, [[link, RIGHT]]);
+  const after = link.drawn(0, 0).own;
+  assert.ok(held.length > WAITING_MOST - SENT_MOST, `${held.length} messages held back, as many as the page keeps`);
+  assert.deepEqual(said, [null], 'none turned away as a flood');
+  assert.ok(caughtUp && after && after.x > caughtUp.x, 'and play goes on');
 });

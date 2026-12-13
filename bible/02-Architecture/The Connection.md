@@ -59,8 +59,10 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   minute. The line goes once the room welcomes the player again.
 - **A quiet room.** A room that says nothing for 5 seconds, when it sends snapshots thirty times a second, is let go
   and joined again, as a network gone silent can leave a socket open long after.
-- **Sending.** Past 60 inputs sent with no word from the room, a second's worth, the game sends nothing more until it
-  hears from the room, as the room closes a socket that sends more than 120 at once.
+- **Sending.** Past 60 inputs sent with no word from the room, a second's worth, the game sends and plays nothing more
+  until it hears from the room. The room closes a socket that sends more than 120 messages at once, and a network that
+  holds back what is sent lets it through at once; the game keeps at most as many inputs the room has not taken as
+  that, so even a bunch held back while the room is still heard is taken whole ([[Prediction]]).
 - **Reloading** for a new build happens once for each build, kept in the tab's session storage, so two builds that
   disagree never reload the page round and round; past that the player reads the line.
 

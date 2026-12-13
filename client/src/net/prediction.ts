@@ -3,13 +3,16 @@
 // not taken are stepped on it again, unless its word is, to the bit, what was predicted at that input, as it is while
 // the room agrees: the prediction from there on is then already right, and nothing is stepped again.
 
+import { MESSAGES_BURST } from '../../../shared/rooms/tokenBucket.ts';
 import { type Controls, type Probe, type Rules, sameBits } from '../rules/rules.ts';
 import type { Sent } from './wire.ts';
 
-/** The most inputs kept for the room to take: two seconds of ticks. A tick past it is not played, no input made and
- *  nothing predicted, until the room takes some: an input let go unsent would leave a gap the room refuses, and one
- *  let go unanswered would leave the prediction short of what the room still plays. */
-export const WAITING_MOST = 120;
+/** The most inputs kept for the room to take: as many messages as the room takes from a socket at once, two seconds
+ *  of ticks. A network that holds back what the page sends, while the room's word still comes, lets it through at
+ *  once, a message for each input the room has not taken: no more than this, so the room never closes it as a flood.
+ *  A tick past it is not played, no input made and nothing predicted, until the room takes some: an input let go
+ *  unsent would leave a gap the room refuses, and one let go unanswered would leave the prediction short. */
+export const WAITING_MOST = MESSAGES_BURST;
 /** The most inputs one message carries: the newest, and those before it the room has not taken, so a message lost on
  *  a link that loses them costs nothing. The room passes over those it already has. */
 export const SENT_MOST = 8;

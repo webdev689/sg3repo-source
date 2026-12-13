@@ -41,6 +41,8 @@ room.
 - **Each tick** (`net/prediction.ts`): the input is numbered, from 1 for each join; stepped at once; kept until the room
   takes it; and sent with up to 7 kept before it, so a message lost costs nothing ([[Messages]]). No input is made,
   and nothing predicted, while 120 wait, two seconds of them, as an input let go would leave a gap the room refuses.
+  That is as many messages as the room takes from a socket at once (`WAITING_MOST` is `MESSAGES_BURST`), so all a
+  network held back goes through when it lets them go at once; a test holds back four seconds of them.
 - **The room's word.** Each snapshot says where the player's probe stands after the last input the room took. Where
   that is, to the bit, what was predicted at that input, the prediction from there on is already right and nothing is
   stepped again, as it is while the room agrees; a word at the input it took last time is checked against its last
@@ -58,8 +60,8 @@ room.
   on a late one stands, never guessed ahead. Within a join it never goes back.
 - **Drawing** (`game/game.ts`). Each frame draws the player's own probe between its last two predicted ticks, by the
   share of a tick the frame is past, with the correction's offset, and everyone else as above. A tick that plays no
-  input, unheard or with 120 waiting, leaves it standing where it is. The view follows the
-  player's probe by the placeholder framing ([[GPU Drawing]]).
+  input, unheard or with 120 waiting, leaves it standing where it is. The view follows the player's probe by the
+  placeholder framing ([[GPU Drawing]]).
 - **The link's measure** (`net/linkMeasure.ts`). With `?perf`, the readout shows the lag, from an input sent to the
   first snapshot that took it, smoothed as TCP smooths its round trip, with how far it strays; and the share of
   snapshots passed over.

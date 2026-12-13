@@ -16,9 +16,10 @@ export const QUIET_DROP_MS = 5000;
 /** How long a join must hold before the waits between tries start over, milliseconds: a room that welcomes the player
  *  and soon closes again is tried ever more slowly, not every second. */
 export const HELD_MS = 60_000;
-/** The most messages sent since the room was last heard: past it the game sends nothing until the room speaks. A
- *  stalled network holds back what is sent meanwhile and lets it through at once, and the room closes a socket that
- *  sends more than 120 at once; one second's inputs stay well within that. */
+/** The most messages sent since the room was last heard, a second's: past it the game sends nothing, and plays
+ *  nothing, until the room speaks, so a network gone silent both ways leaves the player's probe no further ahead.
+ *  What keeps a held-back bunch within what the room takes at once is `WAITING_MOST`, as a network that holds back
+ *  only what is sent still brings the room's word. */
 export const UNHEARD_MOST = 60;
 
 /** Seconds before the next try to join, after `tries` tries since a join last held: 1, 2, 4, 8, then 15 at most. */
