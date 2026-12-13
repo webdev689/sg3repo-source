@@ -56,7 +56,8 @@ room.
   frames' pace, eased onto the snapshots', and jumps after a pause. It never passes the newest snapshot: a body waiting
   on a late one stands, never guessed ahead.
 - **Drawing** (`game/game.ts`). Each frame draws the player's own probe between its last two predicted ticks, by the
-  share of a tick the frame is past, with the correction's offset, and everyone else as above. The view follows the
+  share of a tick the frame is past, with the correction's offset, and everyone else as above. A tick that plays no
+  input, unheard or with 120 waiting, leaves it standing where it is. The view follows the
   player's probe by the placeholder framing ([[GPU Drawing]]).
 - **The link's measure** (`net/linkMeasure.ts`). With `?perf`, the readout shows the lag, from an input sent to the
   first snapshot that took it, smoothed as TCP smooths its round trip, with how far it strays; and the share of

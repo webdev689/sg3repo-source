@@ -81,10 +81,14 @@ class Link implements RoomLink {
 
   tick(controls: Controls): void {
     const joined = this.joined;
-    if (!joined || !this.connection.canSend) return;
-    const inputs = joined.prediction.next(controls, joined.keeper.newest?.tick ?? 0);
-    const newest = inputs?.at(-1);
-    if (!inputs || !newest) return;
+    if (!joined) return;
+    const inputs = this.connection.canSend && joined.prediction.next(controls, joined.keeper.newest?.tick ?? 0);
+    if (!inputs) {
+      joined.prediction.stand();
+      return;
+    }
+    const newest = inputs.at(-1);
+    if (!newest) return;
     this.connection.send(inputsBytes(inputs));
     this.measure.sent(newest.sequence, this.clock.now());
   }

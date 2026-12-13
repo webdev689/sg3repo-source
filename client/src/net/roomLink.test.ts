@@ -79,3 +79,27 @@ test('a join after a lost one starts afresh, numbering its inputs from 1, which 
   assert.ok(before && after && after.x > before.x, 'the room takes the inputs of the new join');
   assert.deepEqual(mover.said, [null, 'rejoining', null], 'and turns none of them away');
 });
+
+test('while no tick is played the own probe is drawn standing still, whatever share of a tick has passed', async () => {
+  const { host, clock } = hosted();
+  let deaf = false;
+  const dial: Dial = (hearing) => {
+    const muffled: Heard = {
+      message: (bytes) => {
+        if (!deaf) hearing.message(bytes);
+      },
+      closed: (code, reason) => hearing.closed(code, reason),
+    };
+    return Promise.resolve(channelInto(host, muffled, helloBytes('mover')));
+  };
+  const link = openRoomLink(dial, RULES, { line: () => undefined, outdated: () => undefined }, clock);
+  await play(clock, 40, [[link, RIGHT]]);
+  // The room's word stops reaching the page: long enough unheard, its ticks play nothing.
+  deaf = true;
+  await play(clock, 70, [[link, RIGHT]]);
+  const drawn = [0, 0.5, 0.99].map((share) => {
+    link.tick(RIGHT);
+    return link.drawn(0, share).own?.x;
+  });
+  assert.equal(new Set(drawn).size, 1, `drawn at ${drawn.join(', ')}`);
+});

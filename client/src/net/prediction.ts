@@ -42,6 +42,11 @@ export class Prediction {
     return this.waiting.slice(-SENT_MOST);
   }
 
+  /** A tick that plays no input: the probe stands where it is, and is not drawn moving from where it was before. */
+  stand(): void {
+    this.previous = this.probe;
+  }
+
   /** The room's word: the player's own probe as it stands after their input `acknowledged`. */
   heard(probe: Probe, acknowledged: number): void {
     const taken = this.waiting.findLast((input) => input.sequence <= acknowledged);
