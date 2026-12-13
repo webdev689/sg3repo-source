@@ -26,6 +26,9 @@ export class TooManyTries extends SignInDown {
   }
 }
 
+/** The accounts made no guest, as too many new players came this hour, and are asked nothing more for `waitMs`. */
+export class TooManyNewPlayers extends TooManyTries {}
+
 /** What an ask came to: its status (0 for no answer), its body, read as JSON where it is, and the wait a refusal for
  *  too many tries names (its `Retry-After`, in seconds), 0 where none. */
 interface Answered {
@@ -64,7 +67,7 @@ export class AccountLink {
 
   /** A one-time ticket to join `room`. A token the accounts no longer know (their database made afresh) is let go
    *  and a new guest made, once. Throws `SignInDown` when the accounts give none, `TooManyTries` when they refuse for
-   *  too many, and `NotReached` when they are not reached. */
+   *  too many (`TooManyNewPlayers` for a guest), and `NotReached` when they are not reached. */
   async ticket(room: string): Promise<string> {
     for (let tries = 0; tries < 2; tries++) {
       const asked = this.token();
@@ -93,7 +96,7 @@ export class AccountLink {
     const kept = await this.store.read(this.key);
     if (typeof kept === 'string' && TOKEN.test(kept)) return kept;
     const answer = await this.post('/v1/guest', undefined, null);
-    heldToLimit(answer);
+    if (answer.status === 429) throw new TooManyNewPlayers(answer.waitMs);
     const token = answer.body['token'];
     if (answer.status !== 200 || typeof token !== 'string' || !TOKEN.test(token))
       throw new SignInDown('the accounts made no guest');

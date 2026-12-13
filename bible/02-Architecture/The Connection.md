@@ -35,8 +35,8 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   the rooms, never in an address. Before each join the game asks the accounts for a one-time ticket to that room
   ([[Accounts]]). Two asks at once make one guest. A token the accounts no longer know is let go and a new guest made,
   once. An ask unanswered after 10 seconds is given up, and the player reads that sign-in is not answering. An ask
-  that reaches no one, as when the player's own network is down, reads as a lost room. A refusal for too many tries
-  is not asked again before the wait it names in `Retry-After`.
+  that reaches no one, as when the player's own network is down, reads as a lost room. A refusal for too many tries,
+  or for too many new players, is not asked again before the wait it names in `Retry-After`.
 - **The two channels** (`net/channels.ts`) carry the same bytes ([[Messages]]):
   - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, which says hello with the ticket once open.
   - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts`) and hands
@@ -52,6 +52,7 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 | Too many joins wait from the player's network | Joins again | Too many joins from your network: joining again soon. |
 | The accounts did not answer, or gave no ticket | Joins again | Sign-in is not answering: joining again soon. |
 | The accounts refused too many tries | Joins again, once their wait is over | Too many sign-in tries: joining again when sign-in allows. |
+| The accounts made no guest, for too many new players this hour | Joins again, once their wait is over | Too many new players right now: joining again when sign-in allows. |
 | The player is in the room in another tab | Stops | The room's own words |
 | No such room | Stops | The room's own words |
 | The game broke the messages' rules | Stops | The room's own words, which say to reload |
