@@ -25,9 +25,6 @@ export interface Controls {
   readonly y: number;
 }
 
-/** No control held. */
-export const NO_CONTROLS: Controls = { x: 0, y: 0 };
-
 export interface Rules {
   /** The probe one tick on under `controls`: a new probe, `probe` left as it was. */
   step(probe: Probe, controls: Controls): Probe;

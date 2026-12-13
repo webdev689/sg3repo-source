@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { hosted, joined } from '../../../shared/rooms/hostForTests.ts';
 import { RULES_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
-import { type Controls, NO_CONTROLS, type Probe, type Rules, probeOf, rulesFrom, sameBits } from '../rules/rules.ts';
+import { type Controls, type Probe, type Rules, probeOf, rulesFrom, sameBits } from '../rules/rules.ts';
 import { Prediction, SENT_MOST, WAITING_MOST } from './prediction.ts';
 import { inputsBytes, readFromRoom } from './wire.ts';
 
@@ -23,7 +23,7 @@ function counting(rules: Rules = RULES) {
 const SCRIPT: Controls[] = [
   ...Array<Controls>(30).fill(RIGHT),
   ...Array<Controls>(30).fill({ x: -0.5, y: 0.75 }),
-  ...Array<Controls>(30).fill(NO_CONTROLS),
+  ...Array<Controls>(30).fill({ x: 0, y: 0 }),
   ...Array<Controls>(30).fill({ x: -1, y: -1 }),
 ];
 

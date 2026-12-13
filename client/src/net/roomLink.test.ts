@@ -5,7 +5,7 @@ import { channelInto, hosted, settled } from '../../../shared/rooms/hostForTests
 import type { RoomHost } from '../../../shared/rooms/roomHost.ts';
 import { RULES_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
 import type { Line } from '../platform/words.ts';
-import { type Controls, NO_CONTROLS, type Place, rulesFrom } from '../rules/rules.ts';
+import { type Controls, type Place, rulesFrom } from '../rules/rules.ts';
 import type { Dial, Heard } from './channels.ts';
 import { SENT_MOST, WAITING_MOST } from './prediction.ts';
 import { type RoomLink, openRoomLink } from './roomLink.ts';
@@ -55,7 +55,7 @@ test('two players in one room each see their own probe at once and the other mov
   await play(clock, 10, []);
   const held: [RoomLink, Controls][] = [
     [mover.link, RIGHT],
-    [watcher.link, NO_CONTROLS],
+    [watcher.link, { x: 0, y: 0 }],
   ];
   await play(clock, 10, held);
   const [ownBefore, seenBefore] = [mover.link.drawn(0, 0).own, only(watcher.link.drawn(0, 0).others)];
