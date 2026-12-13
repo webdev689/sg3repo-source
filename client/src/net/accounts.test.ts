@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Store } from '../platform/platform.ts';
-import { AccountLink, SignInDown, TooManyTries } from './accounts.ts';
+import { AccountLink, type Locks, PATIENCE_MS, SignInDown, TooManyTries } from './accounts.ts';
 
 const ORIGIN = 'http://127.0.0.1:8788';
 const token = (digit: string) => digit.repeat(64);
@@ -46,6 +46,27 @@ test('a player with no session is made a guest once, even asked for two tickets 
   assert.deepEqual(await Promise.all([link.ticket('probe'), link.ticket('probe')]), ['ticket-for-a', 'ticket-for-a']);
   assert.equal(asked.filter((each) => each.url.endsWith('/v1/guest')).length, 1);
   assert.equal(store.kept.get(link.key), token('a'));
+});
+
+test('two tabs on a first visit make one guest between them, where the browser lends them one lock', async () => {
+  const store = memoryStore();
+  const { asked, ask } = accounts();
+  // The browser's locks: one holder of a name at a time, across tabs.
+  const turns = new Map<string, Promise<unknown>>();
+  const locks: Locks = (name, held) => {
+    const turn = (turns.get(name) ?? Promise.resolve()).then(held);
+    turns.set(
+      name,
+      turn.catch(() => undefined),
+    );
+    return turn;
+  };
+  const tabs = [
+    new AccountLink(ORIGIN, store, ask, PATIENCE_MS, locks),
+    new AccountLink(ORIGIN, store, ask, PATIENCE_MS, locks),
+  ];
+  assert.deepEqual(await Promise.all(tabs.map((tab) => tab.ticket('probe'))), ['ticket-for-a', 'ticket-for-a']);
+  assert.equal(asked.filter((each) => each.url.endsWith('/v1/guest')).length, 1);
 });
 
 test('a kept session is used again, by a new page too, and sent only to the accounts it came from, as a bearer', async () => {

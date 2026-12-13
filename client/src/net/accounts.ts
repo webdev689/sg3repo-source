@@ -10,6 +10,13 @@ export const PATIENCE_MS = 10_000;
 /** A session token as the accounts make one. */
 const TOKEN = /^[0-9a-f]{64}$/;
 
+/** Runs `held` while this tab alone, of all the browser's, holds the lock `name`, and answers what it comes to. */
+export type Locks = <T>(name: string, held: () => Promise<T>) => Promise<T>;
+
+/** The browser's Web Locks, where it lends them; else none, and two tabs at once may each make a guest. */
+const BROWSER_LOCKS: Locks = (name, held) =>
+  typeof navigator === 'object' && 'locks' in navigator ? navigator.locks.request(name, held) : held();
+
 /** The accounts gave no ticket: no answer in time, or a refusal. */
 export class SignInDown extends Error {}
 
@@ -47,17 +54,19 @@ export class AccountLink {
   private readonly store: Store;
   private readonly ask: typeof fetch;
   private readonly patienceMs: number;
+  private readonly locks: Locks;
   /** The session as it is being asked for, or as it was found: one at a time, so two asks make one guest. */
   private session: Promise<string> | null = null;
 
-  /** The accounts at `origin`, the token kept in `store`. */
+  /** The accounts at `origin`, the token kept in `store`, which the browser's tabs share under `locks`. */
   constructor(
     origin: string,
     store: Store,
     ask: typeof fetch = (...given) => fetch(...given),
     patienceMs = PATIENCE_MS,
+    locks = BROWSER_LOCKS,
   ) {
-    [this.origin, this.store, this.ask, this.patienceMs] = [origin, store, ask, patienceMs];
+    [this.origin, this.store, this.ask, this.patienceMs, this.locks] = [origin, store, ask, patienceMs, locks];
   }
 
   /** The store's key for these accounts' token: a token from one accounts is never sent to another. */
@@ -91,17 +100,20 @@ export class AccountLink {
     return asked;
   }
 
-  /** The token kept, or a new guest's. */
-  private async kept(): Promise<string> {
-    const kept = await this.store.read(this.key);
-    if (typeof kept === 'string' && TOKEN.test(kept)) return kept;
-    const answer = await this.post('/v1/guest', undefined, null);
-    if (answer.status === 429) throw new TooManyNewPlayers(answer.waitMs);
-    const token = answer.body['token'];
-    if (answer.status !== 200 || typeof token !== 'string' || !TOKEN.test(token))
-      throw new SignInDown('the accounts made no guest');
-    await this.store.keep(this.key, token);
-    return token;
+  /** The token kept, or a new guest's: read, made and kept by one tab at a time, so of two tabs on a first visit the
+   *  second reads the guest the first made. */
+  private kept(): Promise<string> {
+    return this.locks(this.key, async () => {
+      const kept = await this.store.read(this.key);
+      if (typeof kept === 'string' && TOKEN.test(kept)) return kept;
+      const answer = await this.post('/v1/guest', undefined, null);
+      if (answer.status === 429) throw new TooManyNewPlayers(answer.waitMs);
+      const token = answer.body['token'];
+      if (answer.status !== 200 || typeof token !== 'string' || !TOKEN.test(token))
+        throw new SignInDown('the accounts made no guest');
+      await this.store.keep(this.key, token);
+      return token;
+    });
   }
 
   /** Lets the session `asked` go, unless another has taken its place meanwhile. */
