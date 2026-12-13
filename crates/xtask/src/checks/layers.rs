@@ -1,0 +1,189 @@
+use super::{Problem, SCRIPT_EXTENSIONS, is_script};
+
+/// A part of the client and the parts it may import. Every folder directly under `client/src` is one, and every
+/// client script sits in one: nothing stands beside the layers, free of them.
+#[derive(Debug)]
+pub struct Layer {
+    pub name: &'static str,
+    pub may_import: &'static [&'static str],
+}
+
+/// The client's layers, by folder name under `client/src`, each importing only those below it. `platform` is the one
+/// both threads share; `page` runs on the page's thread, the rest on the game's.
+pub const LAYERS: [Layer; 6] = [
+    Layer { name: "platform", may_import: &[] },
+    Layer { name: "rules", may_import: &[] },
+    Layer { name: "page", may_import: &["platform"] },
+    Layer { name: "gpu", may_import: &["platform"] },
+    Layer { name: "net", may_import: &["platform", "rules"] },
+    Layer { name: "game", may_import: &["platform", "gpu", "net", "rules"] },
+];
+
+/// The files a thread starts from: the page's, and the game's worker the page starts. An entry point sits above
+/// every layer, so nothing imports it but another entry point, as the page names the game's worker.
+const ENTRY_POINTS: [&str; 2] = ["client/src/page/main.ts", "client/src/game/gameWorker.ts"];
+
+/// A script's path without its extension, the TypeScript one or the JavaScript one an import may spell it with
+/// (`./main.js` is `./main.ts`).
+pub fn script_stem(path: &str) -> &str {
+    let ending = SCRIPT_EXTENSIONS.iter().find(|ending| path.ends_with(*ending));
+    ending.map_or(path, |ending| &path[..path.len() - ending.len()])
+}
+
+/// Whether `target`, resolved from an import, is an entry point: named with or without its extension, in either
+/// language's spelling, or with a query (`?worker`).
+fn is_entry_point(target: &str) -> bool {
+    let named = target.split(['?', '#']).next().unwrap_or(target);
+    ENTRY_POINTS.iter().any(|entry| script_stem(named) == script_stem(entry))
+}
+
+/// Node's modules, by the name before any subpath (`fs/promises` is `fs`'s): the game runs in the browser, so only
+/// tests may reach them. Names npm's browser stand-ins share (`buffer`, `events`) are left to `node:`.
+const NODE_MODULES: [&str; 23] = [
+    "fs",
+    "path",
+    "os",
+    "child_process",
+    "crypto",
+    "url",
+    "util",
+    "stream",
+    "http",
+    "https",
+    "http2",
+    "net",
+    "worker_threads",
+    "zlib",
+    "dns",
+    "tls",
+    "dgram",
+    "cluster",
+    "readline",
+    "vm",
+    "v8",
+    "perf_hooks",
+    "async_hooks",
+];
+
+/// What a client file may not use, whatever its layer: the game draws with WebGPU only. Any lowercase `webgl` on a
+/// line catches every context name, `experimental-webgl` included, in any quote.
+const WEBGL_MARKERS: [&str; 3] = ["webgl", "WebGLRenderingContext", "WebGL2RenderingContext"];
+
+/// Where a module is named: `import … from '…'`, `export … from '…'`, `import '…'`, `import('…')`, a worker's
+/// `new URL('…', import.meta.url)` and Vite's `import.meta.glob('…')`, in any quote.
+const IMPORT_MARKERS: [&str; 5] = ["from ", "import ", "import(", "new URL(", "import.meta.glob("];
+
+/// Every module a script file imports, with its line. A glob's list of patterns yields each pattern, and a call
+/// whose argument starts on the lines below (as Prettier wraps a long list) is read on them to its close.
+pub fn imports_of(text: &str) -> Vec<(String, usize)> {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut found = Vec::new();
+    for (offset, line) in lines.iter().enumerate() {
+        for marker in IMPORT_MARKERS {
+            let mut rest = *line;
+            while let Some(at) = rest.find(marker) {
+                let after = rest[at + marker.len()..].trim_start().trim_start_matches('[').trim_start();
+                if after.is_empty() && marker.ends_with('(') {
+                    for (below, next) in lines.iter().enumerate().skip(offset + 1) {
+                        let quoted = quoted_of(next.trim_start().trim_start_matches('[').trim_start());
+                        found.extend(quoted.into_iter().map(|name| (name, below + 1)));
+                        if next.contains(')') || next.contains(']') {
+                            break;
+                        }
+                    }
+                }
+                found.extend(quoted_of(after).into_iter().map(|name| (name, offset + 1)));
+                rest = &rest[at + marker.len()..];
+            }
+        }
+    }
+    found
+}
+
+/// The quoted names a line starts with, one after another, apart by commas.
+fn quoted_of(mut after: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    while let Some(quote) = after.chars().next().filter(|ch| matches!(ch, '\'' | '"' | '`'))
+        && let Some(close) = after[1..].find(quote)
+    {
+        names.push(after[1..=close].to_owned());
+        after = after[close + 2..].trim_start().trim_start_matches(',').trim_start();
+    }
+    names
+}
+
+/// The layer folder a client path sits in, if it is below `client/src/<folder>/`.
+fn layer_folder(path: &str) -> Option<&str> {
+    path.strip_prefix("client/src/")?.split_once('/').map(|(folder, _)| folder)
+}
+
+/// Resolves `./x.ts` or `../y/z.ts` against the importing file's folder.
+pub fn resolve(from_file: &str, specifier: &str) -> String {
+    let mut parts: Vec<&str> = from_file.split('/').collect();
+    parts.pop();
+    for piece in specifier.split('/') {
+        match piece {
+            "." | "" => {}
+            ".." => {
+                parts.pop();
+            }
+            other => parts.push(other),
+        }
+    }
+    parts.join("/")
+}
+
+/// What is wrong with one import of a client script: Node's module outside a test, an entry point reached from
+/// another file, or a layer its own may not import.
+fn import_problem(path: &str, own_layer: &str, specifier: &str) -> Option<String> {
+    let bare = specifier.strip_prefix("node:").unwrap_or(specifier);
+    let module = bare.split('/').next().unwrap_or(bare);
+    let is_test = path.rsplit_once('.').is_some_and(|(stem, _)| stem.ends_with(".test"));
+    if (specifier.starts_with("node:") || NODE_MODULES.contains(&module)) && !is_test {
+        return Some(format!("client code runs in the browser: \"{specifier}\" is Node's"));
+    }
+    if !specifier.starts_with('.') {
+        return None;
+    }
+    let target = resolve(path, specifier);
+    if is_entry_point(&target) {
+        return (!ENTRY_POINTS.contains(&path)).then(|| format!("{own_layer} may not import an entry point"));
+    }
+    let to = layer_folder(&target)?;
+    let allowed = LAYERS.iter().any(|layer| layer.name == own_layer && layer.may_import.contains(&to));
+    (own_layer != to && !allowed).then(|| format!("{own_layer} may not import {to}"))
+}
+
+/// Client code sits in a declared layer, imports only what its layer allows, never Node's modules, and never draws
+/// with WebGL.
+pub fn check(sources: &[(String, String)]) -> Vec<Problem> {
+    let mut problems = Vec::new();
+    for (path, text) in sources.iter().filter(|(path, _)| path.starts_with("client/src/") && is_script(path)) {
+        let Some(own_layer) = layer_folder(path) else {
+            let message = "a script beside the layers: put it in the layer it belongs to (LAYERS)";
+            problems.push(Problem::new("layers", path, None, message));
+            continue;
+        };
+        if !LAYERS.iter().any(|layer| layer.name == own_layer) {
+            let message = format!("client/src/{own_layer}/ is not a declared layer: add it to LAYERS with a reason");
+            problems.push(Problem::new("layers", path, None, message));
+            continue;
+        }
+        for (specifier, line) in imports_of(text) {
+            if let Some(message) = import_problem(path, own_layer, &specifier) {
+                problems.push(Problem::new("layers", path, Some(line), message));
+            }
+        }
+        for (offset, line_text) in text.lines().enumerate() {
+            if WEBGL_MARKERS.iter().any(|marker| line_text.contains(marker)) {
+                let message = "the game draws with WebGPU only: no WebGL";
+                problems.push(Problem::new("layers", path, Some(offset + 1), message));
+            }
+        }
+    }
+    problems
+}
+
+#[cfg(test)]
+#[path = "layers_tests.rs"]
+mod tests;

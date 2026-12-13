@@ -28,8 +28,10 @@ No Shores' own checks, run as `cargo xtask check` before anything merges
 
 ## What stays behind
 
-- The checks for code Stargrim does not have yet: the page's layers and HTML, shaders, the messages' schema,
-  fingerprints, fighter offsets, test seeds, client tests, database migrations and the Python tools.
+- The checks for code Stargrim does not have yet: shaders, the messages' schema, fingerprints, fighter offsets, test
+  seeds, client tests, database migrations and the Python tools. The layers and html checks come with
+  [[The TypeScript Toolchain]].
 - The plain text and dialogue checks, which read the game's words through the words editor: they come with it.
-- The TypeScript steps, the split of the tests over several runners, and the deploy and render workflows.
+- The split of the tests over several runners, and the deploy and render workflows. The TypeScript steps come with
+  [[The TypeScript Toolchain]].
 - No Shores' crate rules and its maths lints, which belong to its game crates.

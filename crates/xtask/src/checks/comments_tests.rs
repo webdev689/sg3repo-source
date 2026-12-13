@@ -227,3 +227,13 @@ fn a_comment_after_a_string_continued_past_a_backslash_keeps_its_line() {
     assert_eq!(problems.len(), 1, "the wide comment is judged on its own line");
     assert_eq!(problems[0].line, Some(3));
 }
+
+#[test]
+fn a_page_s_comments_are_read_in_its_markup_and_its_style() {
+    let text = "<!doctype html>\n<!-- one\n two -->\n<style>\n  /* three */\n</style>\n";
+    let bodies: Vec<Vec<(usize, String)>> = page_comments(text).into_iter().map(|comment| comment.lines).collect();
+    assert_eq!(bodies, [vec![(2, " one".to_owned()), (3, " two ".to_owned())], vec![(5, " three ".to_owned())]]);
+    let long = format!("<!--\n{}-->\n<canvas></canvas>\n", "why\n".repeat(MAX_COMMENT_LINES + 1));
+    assert_eq!(problems_in("client/index.html", &long).len(), 1);
+    assert_eq!(problems_in("client/index.html", "<style>/* see #1674 */</style>\n").len(), 1);
+}

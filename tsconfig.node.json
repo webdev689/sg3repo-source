@@ -1,0 +1,12 @@
+{
+  // What Node runs: the tests and the build's own config, with Node's types and no browser's.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/node.tsbuildinfo"
+  },
+  "include": ["client/**/*.test.ts", "vite.config.ts", "eslint.config.js"]
+}

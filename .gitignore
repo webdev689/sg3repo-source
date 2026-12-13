@@ -6,3 +6,8 @@ bible/.obsidian/workspace*.json
 /target/
 graphify-out/
 .serena/
+
+# What the TypeScript tools install and make.
+node_modules/
+/dist/
+/generated/

@@ -3,8 +3,9 @@
 of that clone shares it. It refuses a push when
 1. the commit pushed is not the worktree's HEAD: the checks read the worktree.
 2. one of the quick checks fails on the worktree being pushed: `cargo xtask repo` always; `cargo fmt --all -- --check`
-   and CI's clippy (`-D warnings`) when Rust changed. These are what CI's full check most often fails on; the tests
-   stay CI's.
+   and CI's clippy (`-D warnings`) when Rust changed; Prettier when a file it reads changed, and ESLint and the type
+   check when TypeScript or its config changed. These are what CI's full check most often fails on; the tests and
+   the build stay CI's.
 Branch deletes are not checked."""
 import os, subprocess, sys
 
@@ -24,15 +25,38 @@ def changed(local, remote):
     return set(listed.split('\n')) - {''}
 
 
+# The TypeScript tools' own config, at the repository's top.
+TS_CONFIG = ('package.json', 'package-lock.json', 'eslint.config.js', 'vite.config.ts', '.prettierrc.json',
+             '.prettierignore')
+
+
+def typescript(f):
+    return f.startswith(('client/', 'server/')) or f in TS_CONFIG or (f.startswith('tsconfig') and f.endswith('.json'))
+
+
+def pretty(f):
+    """A file Prettier reads: its .prettierignore leaves out the vault and the toolkit."""
+    return f.endswith(('.md', '.json', '.yml', '.yaml')) and not f.startswith(('bible/', 'tools/claude-toolkit/'))
+
+
 def gate(files):
     """The quick checks, cheapest first; the first that fails refuses the push, naming the command that fixes it."""
     rust = [f for f in files if f.endswith(('.rs', 'Cargo.toml', 'Cargo.lock'))]
+    ts = [f for f in files if typescript(f)]
     rerun = 'Fix it, rerun that command, then push again.'
     steps = [(['cargo', 'xtask', 'repo'], rerun)]
     if rust:
         steps.append((['cargo', 'fmt', '--all', '--', '--check'], 'Run `cargo fmt --all`, commit, then push again.'))
         steps.append((['cargo', 'clippy', '-q', '--workspace', '--all-targets', '--locked', '--', '-D', 'warnings'],
                       'Fix each warning above, rerun that command, then push again.'))
+    formatted = ts or any(pretty(f) for f in files)
+    if formatted and not os.path.isdir('node_modules'):
+        return 'the TypeScript tools are not installed. Run `npm ci`, then push again.'
+    if formatted:
+        steps.append((['npm', 'run', '-s', 'format:check'], 'Run `npm run format`, commit, then push again.'))
+    if ts:
+        steps.append((['npm', 'run', '-s', 'lint'], rerun))
+        steps.append((['npm', 'run', '-s', 'check:types'], rerun))
     for s, fix in steps:
         print('pre-push: ' + ' '.join(s[:6]) + (' ...' if len(s) > 6 else ''), file=sys.stderr, flush=True)
         r = subprocess.run(s, stdout=sys.stderr)

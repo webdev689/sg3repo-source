@@ -1,5 +1,6 @@
 //! The repository's own checks, run as `cargo xtask <command>`.
-//! `check` is the one command every change passes: the repo's structure first, then format, lints and tests.
+//! `check` is the one command every change passes: the repo's structure first, then format, lints, types, tests and
+//! the client's build.
 //! `repo` runs only the structure checks, which take about a second.
 #![allow(clippy::print_stdout, reason = "a command-line tool reports to the terminal")]
 
@@ -13,8 +14,10 @@ use std::process::ExitCode;
 const USAGE: &str = "usage: cargo xtask <command>
 
 commands:
-  check   everything CI runs: the repo checks first, then format, lints, tests; its last line the verdict
-  repo    only the repo checks: layout, file size, comments, assets, crates, vault links and note history
+  check   everything CI runs: the repo checks first, then format, lints, types, tests and the client's build; its
+          last line the verdict
+  repo    only the repo checks: layout, file size, comments, layers, html, assets, crates, vault links and note
+          history
   decisions [base]
           the owner's decisions over the files changed against base (origin/main): read them before the change";
 
