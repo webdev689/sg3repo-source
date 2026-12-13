@@ -1,0 +1,49 @@
+---
+type: system
+status: live
+code:
+  - crates/protocol/to_room.fbs
+  - crates/protocol/from_room.fbs
+  - crates/protocol/build.rs
+  - crates/protocol/src/lib.rs
+  - crates/protocol/src/to_room.rs
+  - crates/protocol/src/from_room.rs
+  - crates/protocol/src/browser.rs
+  - crates/xtask/src/schema.rs
+  - crates/xtask/src/flatc.rs
+  - crates/xtask/src/protocol_version.rs
+  - tools/install-flatc.sh
+---
+# Messages
+
+Every message between a browser and its room, made from one definition both sides read, so they cannot drift apart.
+A page built on another version is told at once, and reloads.
+
+## How it works
+
+- Two FlatBuffers schemas in `crates/protocol`, each with its own root and file identifier. `to_room.fbs` holds
+  `ToRoom`: a `Hello` with the page's protocol, or `Inputs`, at most 8, the newest last. `from_room.fbs` holds
+  `FromRoom`: a `Welcome` with the room's protocol, the player's number, the room's clock and its rates, or a
+  `Snapshot` ([[The Room]]).
+- The handshake comes first in each union, and its protocol field first in its table, so a page of any version can
+  still read it.
+- `cargo xtask schema` makes the code with flatc into `generated/messages/rust` and `generated/messages/ts`, beside
+  `version.rs`, `version.ts` and `layout.ts`. Git does not hold them ([[Generated Files Stay Out of Git]]). The folder
+  is made whole under another name and swapped in by rename. Without it, the protocol crate's build stops and says to
+  run the command.
+- flatc is pinned to one version, with its download's SHA-256, in `tools/install-flatc.sh`, and installed into
+  `target/flatc/<version>/` on its first use. The flatbuffers crate and the page's npm package are pinned to the same
+  version, and the command refuses a mismatch.
+- **The protocol's version** is the first four bytes, big-endian, of a SHA-256 over the schemas as flatc compiles
+  them, followed by the rules' agreement fingerprint. The compiled form holds no comment and no layout, so the version
+  moves when what crosses the wire changes or what the rules do, and only then.
+- **Reading a browser's message.** A message over `MESSAGE_MOST` (1 KiB) is refused before anything reads it: the host
+  has already taken in every byte it was handed, and an honest message is about 300. The identifier is checked by
+  hand; then the verifier holds the message to two tables, two deep, and to the size of an honest message of 8
+  inputs, so a ninth input is refused before a field is read.
+- `browser.rs` is the page's side in Rust, so tests speak to a room as a page does.
+
+## Limits
+
+- The flatc installer is for Linux x86-64 only.
+- The version's SHA-256 is taken by coreutils' `sha256sum`.
