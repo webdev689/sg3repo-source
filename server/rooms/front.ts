@@ -4,6 +4,12 @@
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES, type Close } from '../../shared/rooms/closes.ts';
 import { ROOM_NAMES } from '../../shared/rooms/roomNames.ts';
+import { addressKey, addressOf } from '../accounts/address.ts';
+
+/** A count Cloudflare keeps by key, as its rate limit binding does: whether one more ask is allowed. */
+export interface Counter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
 
 /** The Worker's settings this reads. */
 export interface FrontSettings {
@@ -11,6 +17,8 @@ export interface FrontSettings {
   readonly PAGES: string;
   /** The commit a deploy came from; empty here. */
   readonly COMMIT: string;
+  /** Cloudflare's count of joins by address, kept before any room's object is reached. */
+  readonly JOINS: Counter;
 }
 
 /** An answer of its own, a join turned away with a close the page reads, or the room a join goes to. */
@@ -41,8 +49,9 @@ function health(settings: FrontSettings): Response {
 }
 
 /** What becomes of a request. A page never reads a refused upgrade's status, so a join turned away for a reason the
- *  page acts on is taken and closed with that reason; a page this is not gets a plain refusal. */
-export function front(request: Request, settings: FrontSettings): Front {
+ *  page acts on is taken and closed with that reason; a page this is not gets a plain refusal. A join that would
+ *  reach a room is counted by its address last, so only those spend the count. */
+export async function front(request: Request, settings: FrontSettings): Promise<Front> {
   const url = new URL(request.url);
   if (url.pathname === '/health') return { answer: health(settings) };
   if (!ROOM_PATH.test(url.pathname)) return { answer: new Response('Not found', { status: 404 }) };
@@ -52,5 +61,7 @@ export function front(request: Request, settings: FrontSettings): Front {
     return { answer: new Response('Not a page of the game', { status: 403 }) };
   if (url.searchParams.get('v') !== String(PROTOCOL)) return { refuse: CLOSES.updated };
   const room = roomOf(request.url);
-  return room === null ? { refuse: CLOSES.unknownRoom } : { room };
+  if (room === null) return { refuse: CLOSES.unknownRoom };
+  const counted = await settings.JOINS.limit({ key: addressKey(addressOf(request)) });
+  return counted.success ? { room } : { refuse: CLOSES.crowded };
 }

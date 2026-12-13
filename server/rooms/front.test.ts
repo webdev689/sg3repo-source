@@ -3,10 +3,12 @@ import { test } from 'node:test';
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES } from '../../shared/rooms/closes.ts';
 import { ROOM_NAMES } from '../../shared/rooms/roomNames.ts';
-import { front } from './front.ts';
+import { type Counter, front } from './front.ts';
 
 const ROOM = ROOM_NAMES[0] ?? '';
-const LOCAL = { PAGES: '', COMMIT: '' };
+/** Cloudflare's count of joins, letting every one through. */
+const UNCOUNTED: Counter = { limit: () => Promise.resolve({ success: true }) };
+const LOCAL = { PAGES: '', COMMIT: '', JOINS: UNCOUNTED };
 
 /** A join as a page on the loopback address asks it, with what a test changes. */
 function join(path = `/room/${ROOM}?v=${PROTOCOL}`, headers: Record<string, string> = {}): Request {
@@ -15,47 +17,66 @@ function join(path = `/room/${ROOM}?v=${PROTOCOL}`, headers: Record<string, stri
   });
 }
 
-test('a join of a room that exists, from an allowed page on this build, goes to its room', () => {
-  assert.deepEqual(front(join(), LOCAL), { room: ROOM });
+test('a join of a room that exists, from an allowed page on this build, goes to its room', async () => {
+  assert.deepEqual(await front(join(), LOCAL), { room: ROOM });
 });
 
 test('the health answer names the commit and the protocol, for any page, never kept', async () => {
-  const decided = front(new Request('https://rooms.test/health'), { PAGES: '', COMMIT: 'abc123' });
+  const decided = await front(new Request('https://rooms.test/health'), { ...LOCAL, COMMIT: 'abc123' });
   assert.ok('answer' in decided);
   assert.deepEqual(await decided.answer.json(), { ok: true, commit: 'abc123', protocol: PROTOCOL });
   assert.equal(decided.answer.headers.get('cache-control'), 'no-store');
   assert.equal(decided.answer.headers.get('access-control-allow-origin'), '*');
 });
 
-test('a room that does not exist is refused with words the page reads, before any room is made', () => {
-  assert.deepEqual(front(join(`/room/nowhere?v=${PROTOCOL}`), LOCAL), { refuse: CLOSES.unknownRoom });
+test('a room that does not exist is refused with words the page reads, before any room is made', async () => {
+  assert.deepEqual(await front(join(`/room/nowhere?v=${PROTOCOL}`), LOCAL), { refuse: CLOSES.unknownRoom });
 });
 
-test('a page built on another protocol is told to reload, before any room is made', () => {
+test('a page built on another protocol is told to reload, before any room is made', async () => {
   for (const asked of [`?v=${PROTOCOL ^ 1}`, '']) {
-    assert.deepEqual(front(join(`/room/${ROOM}${asked}`), LOCAL), { refuse: CLOSES.updated }, asked);
+    assert.deepEqual(await front(join(`/room/${ROOM}${asked}`), LOCAL), { refuse: CLOSES.updated }, asked);
   }
 });
 
-test('a page the rooms do not list is refused, and with none listed only the loopback address is allowed', () => {
-  const status = (request: Request, pages = '') => {
-    const decided = front(request, { PAGES: pages, COMMIT: '' });
+test('a page the rooms do not list is refused, and with none listed only the loopback address is allowed', async () => {
+  const status = async (request: Request, pages = '') => {
+    const decided = await front(request, { ...LOCAL, PAGES: pages });
     return 'answer' in decided ? decided.answer.status : 0;
   };
-  assert.equal(status(join(undefined, { Origin: 'https://elsewhere.test' })), 403);
-  assert.equal(status(join(undefined, { Origin: 'http://localhost:8080' })), 0);
-  assert.equal(status(join(undefined, { Origin: 'http://localhost:8080' }), 'https://game.test'), 403);
-  assert.equal(status(join(undefined, { Origin: 'https://game.test' }), 'https://other.test https://game.test'), 0);
+  assert.equal(await status(join(undefined, { Origin: 'https://elsewhere.test' })), 403);
+  assert.equal(await status(join(undefined, { Origin: 'http://localhost:8080' })), 0);
+  assert.equal(await status(join(undefined, { Origin: 'http://localhost:8080' }), 'https://game.test'), 403);
+  assert.equal(
+    await status(join(undefined, { Origin: 'https://game.test' }), 'https://other.test https://game.test'),
+    0,
+  );
   const unsaid = new Request(`https://rooms.test/room/${ROOM}?v=${PROTOCOL}`, { headers: { Upgrade: 'websocket' } });
-  assert.equal(status(unsaid), 403, 'no origin at all');
+  assert.equal(await status(unsaid), 403, 'no origin at all');
 });
 
-test('a room asked for without a WebSocket is refused, and any other address is not found', () => {
-  const answered = (request: Request) => {
-    const decided = front(request, LOCAL);
+test('a room asked for without a WebSocket is refused, and any other address is not found', async () => {
+  const answered = async (request: Request) => {
+    const decided = await front(request, LOCAL);
     return 'answer' in decided ? decided.answer.status : 0;
   };
-  assert.equal(answered(new Request(`https://rooms.test/room/${ROOM}?v=${PROTOCOL}`)), 426);
-  assert.equal(answered(join('/rooms')), 404);
-  assert.equal(answered(join(`/room/${ROOM}/more`)), 404);
+  assert.equal(await answered(new Request(`https://rooms.test/room/${ROOM}?v=${PROTOCOL}`)), 426);
+  assert.equal(await answered(join('/rooms')), 404);
+  assert.equal(await answered(join(`/room/${ROOM}/more`)), 404);
+});
+
+test('joins from one address past what Cloudflare counts are refused as crowded, before any room is made', async () => {
+  const counts = new Map<string, number>();
+  const JOINS: Counter = {
+    limit: ({ key }) => {
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+      return Promise.resolve({ success: (counts.get(key) ?? 0) <= 2 });
+    },
+  };
+  const from = (address: string) => front(join(undefined, { 'CF-Connecting-IP': address }), { ...LOCAL, JOINS });
+  assert.deepEqual(await from('2001:db8:4c:1::1'), { room: ROOM });
+  assert.deepEqual(await from('2001:db8:4c:1::2'), { room: ROOM }, 'the same /64');
+  assert.deepEqual(await from('2001:db8:4c:1::3'), { refuse: CLOSES.crowded });
+  assert.deepEqual(await from('2001:db8:4c:2::1'), { room: ROOM }, 'another network');
+  assert.deepEqual([...counts.keys()], ['2001:db8:4c:1::/64', '2001:db8:4c:2::/64']);
 });

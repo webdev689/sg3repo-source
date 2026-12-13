@@ -13,6 +13,10 @@
   // Declared, not migrated step by step; on SQLite, as Cloudflare makes every new class. A room keeps nothing in it.
   "exports": { "RoomObject": { "type": "durable-object", "storage": "sqlite" } },
   "services": [{ "binding": "ACCOUNTS", "service": "stargrim-accounts", "entrypoint": "Tickets" }],
+  // Joins counted by address at Cloudflare, before any room's object is reached: twenty a minute in each Cloudflare
+  // location. The namespace is a number of our own, unique among the Cloudflare account's limits, since limits that
+  // share one share their counts.
+  "ratelimits": [{ "name": "JOINS", "namespace_id": "4502", "simple": { "limit": 20, "period": 60 } }],
   "vars": {
     // The page origins allowed to join, apart by spaces. Empty allows only pages on the loopback address, so a deploy
     // that sets none admits no page.

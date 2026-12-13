@@ -52,6 +52,8 @@ export class RoomHost {
   private readonly door: RoomDoor;
   private readonly hosting: Hosting;
   private readonly sockets = new Map<Socket, Held>();
+  /** How many sockets from each address wait to be signed in, kept as they come and go so an open scans nothing. */
+  private readonly waitingFrom = new Map<string, number>();
   private stopTicking: (() => void) | null = null;
   private broken = false;
 
@@ -63,8 +65,9 @@ export class RoomHost {
   /** A socket opened from `address` (as its limits key it): it has `HELLO_WAIT_MS` to say hello and be signed in. */
   open(socket: Socket, address: string): void {
     if (this.broken) return close(socket, CLOSES.failed);
-    const waiting = [...this.sockets.values()].filter((held) => held.state !== 'playing' && held.address === address);
-    if (waiting.length >= WAITING_FROM_ONE) return close(socket, CLOSES.crowded);
+    const waiting = this.waitingFrom.get(address) ?? 0;
+    if (waiting >= WAITING_FROM_ONE) return close(socket, CLOSES.crowded);
+    this.waitingFrom.set(address, waiting + 1);
     const { clock } = this.hosting;
     const held: Held = {
       address,
@@ -118,7 +121,7 @@ export class RoomHost {
     const player = this.call(() => this.door.join());
     if (player === undefined) return;
     if (player === 0) return this.dismiss(socket, CLOSES.full);
-    held.stopWaiting();
+    this.doneWaiting(held);
     held.state = 'playing';
     held.player = player;
     held.account = signed.account;
@@ -192,12 +195,20 @@ export class RoomHost {
     const held = this.sockets.get(socket);
     if (!held) return;
     this.sockets.delete(socket);
-    held.stopWaiting();
     if (held.state === 'playing') this.call(() => this.door.leave(held.player));
+    else this.doneWaiting(held);
     if (![...this.sockets.values()].some((other) => other.state === 'playing')) {
       this.stopTicking?.();
       this.stopTicking = null;
     }
+  }
+
+  /** A socket stops waiting to be signed in: its deadline stops, and its address has its place back. */
+  private doneWaiting(held: Held): void {
+    held.stopWaiting();
+    const left = (this.waitingFrom.get(held.address) ?? 0) - 1;
+    if (left > 0) this.waitingFrom.set(held.address, left);
+    else this.waitingFrom.delete(held.address);
   }
 
   /** A call into the room. One that throws (a WebAssembly trap) leaves the room's memory past trusting: every socket

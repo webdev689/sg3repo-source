@@ -179,3 +179,30 @@ test('one address holds at most eight sockets waiting to sign in', async () => {
   await settled();
   assert.equal((await joined(host, 'one')).closed, null, 'one signed in leaves a place');
 });
+
+test('a socket gives its waiting place back however it stops waiting', async () => {
+  const { host, clock } = hosted((ticket) => Promise.resolve(ticket === 'nobody' ? null : { account: ticket }));
+  const opened = (count: number) =>
+    Array.from({ length: count }, () => {
+      const page = new PageSocket();
+      host.open(page, 'one');
+      return page;
+    });
+  const [plays, closes, garbles, nobody] = opened(WAITING_FROM_ONE);
+  host.message(plays ?? new PageSocket(), helloBytes('plays'));
+  host.closed(closes ?? new PageSocket());
+  host.message(garbles ?? new PageSocket(), new Uint8Array([1, 2, 3]));
+  host.message(nobody ?? new PageSocket(), helloBytes('nobody'));
+  await settled();
+  const more = opened(5);
+  assert.deepEqual(
+    more.map(({ closed }) => closed),
+    [null, null, null, null, CLOSES.crowded],
+    'four places back',
+  );
+  clock.advance(HELLO_WAIT_MS);
+  assert.ok(
+    opened(WAITING_FROM_ONE).every(({ closed }) => closed === null),
+    'every place back after the deadline',
+  );
+});

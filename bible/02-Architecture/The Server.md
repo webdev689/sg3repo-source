@@ -40,6 +40,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | From a page not allowed | 403: only the origins in `PAGES`, apart by spaces, or with none, the loopback address's |
 | Built on another protocol | Taken and closed: the game was updated |
 | To a room that does not exist | Taken and closed: no such room |
+| Past 20 a minute from one address (an IPv6 address by its /64), counted by Cloudflare's rate limit binding `JOINS` | Taken and closed: too many joins from the network |
 | Any other | Sent to the room's object, one for each name |
 
 - A page never reads a refused upgrade's status, so a refusal the page acts on is taken and closed with its reason.
@@ -55,7 +56,8 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     redeems the ticket through the accounts' `Tickets.redeem` for the account ([[Accounts]]); only then does the
     player join the room and get the welcome.
   - One account plays once in a room: a join from another tab closes the older socket.
-  - At most 8 sockets from one address (an IPv6 address by its /64) wait to be signed in at once.
+  - At most 8 sockets from one address (an IPv6 address by its /64) wait to be signed in at once, counted in a map
+    as they come and go, so an open scans no other socket.
   - Every message is held to the room's most bytes (1 KiB) before anything reads it, and to a token bucket for each
     socket: 120 a second, 120 at once, so no second takes more than 240. A page sends 60.
   - While anyone plays, the room ticks at its rules' rate. A late timer catches up whole, up to 6 ticks a fire, a tenth
@@ -81,7 +83,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | 1009 | A message over the most bytes | The game sent too much at once: reload the page. |
 | 1011 | The room failed | The room stopped working: join again. |
 | 1013 | The room is full | The room is full: try again soon. |
-| 1013 | 8 sockets from one address wait already | Too many joins from your network: try again soon. |
+| 1013 | 8 sockets from one address wait already, or 20 joined from it in a minute | Too many joins from your network: try again soon. |
 | 1013 | The accounts did not answer | Sign-in is not answering: try again soon. |
 | 4001 | The account joined from another tab | You are in this room in another tab: play there. |
 | 4002 | Built on another protocol | The game was updated: reload the page. |
@@ -103,4 +105,6 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 
 - One placeholder room, and the most players a room holds is a placeholder ([[The Room]]).
 - A room keeps nothing: a deploy or a reset empties it, and its players join again.
+- Cloudflare counts joins in each of its locations apart, so the 20 a minute is near, not exact; the 8 waiting in
+  each room hold whatever the location.
 - Nothing deploys the rooms yet. A deploy needs the owner's yes, and `PAGES` set to the game's page.
