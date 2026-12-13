@@ -22,7 +22,8 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
 
 ## Install
 
-- Node 22.18 or newer, as `package.json` asks: from that version Node runs a test's TypeScript with no build step.
+- Node 22.19 or newer, as `package.json` asks: from 22.18 Node runs a test's TypeScript with no build step, and
+  Wrangler's tools ask for 22.19.
 - `npm ci` once, and again whenever `package-lock.json` changes. `cargo xtask check` runs it itself when
   `node_modules/` is missing or older than the lock.
 
@@ -103,7 +104,7 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 | Wrangler | 4.173.1 |
 | `@cloudflare/workers-types` | 5.20261210.1 |
 | `flatbuffers` (the page's runtime) | 25.9.23, the version of flatc and the Rust crate |
-| Node in CI | 22, through `actions/setup-node` pinned by its commit |
+| Node in CI | 22.23.5, through `actions/setup-node` pinned by its commit |
 
 - Every tool is pinned to one exact version, and the lock pins what each brings, so every machine and CI run the
   same tools. A bump is a change of its own, made after reading what changed.

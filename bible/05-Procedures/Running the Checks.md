@@ -52,7 +52,8 @@ it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and i
 | build (Workers) | `npm run -s bundle`: each Worker bundled by Wrangler as a deploy bundles it (`--dry-run`), uploaded nowhere |
 | build (client) | `npm run -s build` |
 
-CI installs Node 22 and runs `npm ci` before the check.
+CI checks out the pull request's head, not the merge GitHub makes of it, so the verdict names the commit pushed. It
+installs Node 22.23.5 and runs `npm ci` before the check, and keeps the Rust builds and the pinned flatc in caches.
 
 ## The repo checks
 
