@@ -113,3 +113,41 @@ fn a_message_with_no_body_is_unknown() {
     finish_to_room_buffer(&mut builder, message);
     assert_eq!(read_to_room(builder.finished_data()), Err(Unread::Unknown));
 }
+
+/// A hello as this build's pages write it, kept as bytes: protocol 0x1234_5678 and the ticket "t". The handshake never
+/// moves, so a room of any later build still reads which protocol a page of this one speaks, and has it reload.
+const HELLO_OF_AN_OLDER_PAGE: [u8; 56] = [
+    16, 0, 0, 0, 83, 71, 84, 82, 8, 0, 12, 0, 7, 0, 8, 0, 8, 0, 0, 0, 0, 0, 0, 1, 12, 0, 0, 0, 8, 0, 12, 0, 4, 0, 8, 0,
+    8, 0, 0, 0, 120, 86, 52, 18, 4, 0, 0, 0, 1, 0, 0, 0, 116, 0, 0, 0,
+];
+
+#[test]
+fn a_hello_from_a_page_of_an_older_build_is_still_read() {
+    assert_eq!(read_to_room(&HELLO_OF_AN_OLDER_PAGE), Ok(ToRoom::Hello { protocol: 0x1234_5678 }));
+}
+
+fn u32_at(bytes: &[u8], at: usize) -> u32 {
+    u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap())
+}
+
+/// Where field `index` of the table at `table` stands, found by hand as FlatBuffers lays a table out, with no code
+/// flatc made: the table starts with how far back its vtable is, and the vtable lists each field's offset after two
+/// sizes.
+fn field_at(bytes: &[u8], table: usize, index: usize) -> usize {
+    let back = i64::from(i32::from_le_bytes(bytes[table..table + 4].try_into().unwrap()));
+    let vtable = usize::try_from(i64::try_from(table).unwrap() - back).unwrap();
+    let slot = vtable + 4 + 2 * index;
+    let offset = u16::from_le_bytes(bytes[slot..slot + 2].try_into().unwrap());
+    assert_ne!(offset, 0, "field {index} is left out");
+    table + usize::from(offset)
+}
+
+#[test]
+fn a_welcome_s_protocol_stands_where_a_page_of_any_build_reads_it() {
+    let bytes = welcome_bytes(7);
+    let root = usize::try_from(u32_at(&bytes, 0)).unwrap();
+    assert_eq!(bytes[field_at(&bytes, root, 0)], 1, "the welcome is the union's first member");
+    let body = field_at(&bytes, root, 1);
+    let welcome = body + usize::try_from(u32_at(&bytes, body)).unwrap();
+    assert_eq!(u32_at(&bytes, field_at(&bytes, welcome, 0)), PROTOCOL, "and its protocol its first field");
+}

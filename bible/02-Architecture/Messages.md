@@ -27,7 +27,8 @@ A page built on another version is told at once, and reloads.
   `from_room.fbs` holds `FromRoom`: a `Welcome` with the room's protocol, the player's number and its rates, or a
   `Snapshot` ([[The Room]]).
 - The handshake comes first in each union, and its protocol field first in its table, so a page of any version can
-  still read it.
+  still read it. Tests hold them there with no code flatc made: the room reads a hello kept as bytes, and a welcome's
+  protocol is found by walking its tables by hand.
 - `cargo xtask schema` makes the code with flatc into `generated/messages/rust` and `generated/messages/ts`, beside
   `version.rs` and `version.ts`, and for the page the rules' `layout.ts` (their tick rate, each type's floats and the
   layout `rules_layout` must match) and `agreement.ts` (the scripted run, every number written to read back to its
