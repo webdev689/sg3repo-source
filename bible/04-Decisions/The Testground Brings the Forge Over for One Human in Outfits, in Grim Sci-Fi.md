@@ -48,6 +48,11 @@ Later, while it was being built:
 > "Also make sure we implement all the weapon sway and feel from how no shores handles it. I want this to be perfect
 > outta the gate"
 
+Seeing the rifle's hands:
+
+> "The hand holding the grip os holding it too far up and clipping into the gun, while also the finger isnt on
+> the trigger. Its imperative we get the positioning of everything exact"
+
 ## What it settles
 
 - Stargrim's testground comes next.
@@ -66,6 +71,8 @@ Later, while it was being built:
   to test whether that fits the workflow.
 - Climbing does not come back. Mantling and vaulting do.
 - All of No Shores' weapon sway and feel comes over with the weapons, done fully from the start.
+- Everything is placed exactly: every hand sits on what it holds, nothing passes into a weapon, and the hand on
+  a grip has its finger on the trigger.
 
 Links: [[The Forge]], [[First Person]], [[The Test Ground]], [[Movement]],
 [[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]],
