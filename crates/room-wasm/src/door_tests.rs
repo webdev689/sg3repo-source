@@ -102,6 +102,16 @@ fn a_full_room_joins_no_one_and_leaving_answers_for_players_in_it() {
 }
 
 #[test]
+fn ticks_let_go_move_the_room_s_clock_on() {
+    room_open();
+    let player = room_join();
+    room_let_go(41);
+    assert_eq!(room_tick(), 1);
+    let Some(FromRoom::Snapshot(snapshot)) = read_from_room(&snapshot_for(player).unwrap()) else { panic!("none") };
+    assert_eq!(snapshot.tick, 42);
+}
+
+#[test]
 fn opening_a_room_again_starts_it_empty() {
     room_open();
     let player = room_join();
@@ -117,6 +127,7 @@ fn a_room_never_opened_answers_for_no_one() {
     std::thread::spawn(|| {
         assert_eq!(room_join(), 0);
         assert_eq!(room_tick(), 0);
+        room_let_go(5);
         assert_eq!(send(1, &inputs_bytes(&[Input::default()])), Answer::NoSuchPlayer as u32);
         assert_eq!(room_leave(1), 0);
         assert_eq!((snapshot_for(1), super::welcome(1)), (None, None));

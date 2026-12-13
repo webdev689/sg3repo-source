@@ -4,11 +4,13 @@ import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES } from './closes.ts';
 import { hosted, joined } from './hostForTests.ts';
 import { type PageInput, PageSocket, inputsBytes } from './pageForTests.ts';
+import type { RoomHost } from './roomHost.ts';
 import { openRoomDoor } from './roomDoor.ts';
 import { ROOM_WASM } from './roomWasmForTests.ts';
 
 /** A timer's step a little past one tick, so each fire runs one. */
 const STEP_MS = 17;
+const TICK_MS = 1000 / 60;
 
 test('a room welcomes a player, takes the inputs a browser writes in order, and its snapshots read back', async () => {
   const { host, clock } = hosted();
@@ -48,14 +50,51 @@ test("snapshots go out every other tick, at the room's rate", async () => {
   );
 });
 
-test('a timer that fires late catches up six ticks at most, and the time past them is let go', async () => {
+/** A page's inputs pushing right, each message the newest eight. */
+function pushing(host: RoomHost, page: PageSocket) {
+  const sent: PageInput[] = [];
+  return {
+    sent,
+    send: () => {
+      sent.push({ sequence: sent.length + 1, seen: 0n, x: 1, y: 0 });
+      host.message(page, inputsBytes(sent.slice(-8)));
+    },
+  };
+}
+
+test('a timer that fires late runs six ticks at most, and the room lets the time past them go', async () => {
   const { host, clock } = hosted();
   const page = await joined(host);
-  clock.advance(1000);
-  assert.equal(page.snapshots().at(-1)?.tick, 6n);
+  const inputs = pushing(host, page);
+  for (let input = 0; input < 20; input++) inputs.send();
+  clock.advance(1005);
+  const late = page.snapshots().at(-1);
+  assert.deepEqual([late?.tick, late?.acknowledged], [60n, 18], 'six ticks run, a second on the clock');
   clock.advance(STEP_MS);
   clock.advance(STEP_MS);
-  assert.equal(page.snapshots().at(-1)?.tick, 8n, 'not the 60 a second would hold');
+  assert.equal(page.snapshots().at(-1)?.tick, 62n);
+});
+
+test('inputs a page made while its room stalled are caught up, and none are left waiting', async () => {
+  const { host, clock } = hosted();
+  const page = await joined(host);
+  const inputs = pushing(host, page);
+  const play = (ticks: number) => {
+    for (let tick = 0; tick < ticks; tick++) {
+      inputs.send();
+      clock.advance(TICK_MS);
+    }
+  };
+  for (let stall = 0; stall < 8; stall++) {
+    play(60);
+    // The host's loop is blocked a fifth of a second while the page sends on; then its timer fires once.
+    for (let tick = 0; tick < 12; tick++) inputs.send();
+    clock.advance(200);
+  }
+  play(60);
+  const behind = inputs.sent.length - (page.snapshots().at(-1)?.acknowledged ?? 0);
+  assert.ok(behind <= 2, `${behind} inputs still waiting`);
+  assert.equal(page.closed, null);
 });
 
 test('the room stops ticking when its last player leaves, and its clock waits for the next', async () => {

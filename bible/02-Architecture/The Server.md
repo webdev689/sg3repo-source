@@ -60,7 +60,9 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     socket: 120 a second, 120 at once, so no second takes more than 240. A page sends 60.
   - While anyone plays, the room ticks at its rules' rate. A late timer catches up whole, up to 6 ticks a fire, a tenth
     of a second; past that the time is let go, so a long stall is not run in one burst that makes the next fire late
-    too. Snapshots go out once after a fire's ticks, when due. With no one playing it stops ticking.
+    too. The room's clock moves on over the time let go unstepped (`room_let_go`), so the inputs pages made meanwhile
+    are caught up rather than left waiting. Snapshots go out once after a fire's ticks, when due. With no one playing
+    it stops ticking.
   - An input the room does not take closes its socket with the reason.
   - A call into the room that throws, a WebAssembly trap, closes every socket as failed and tells whoever hosts it to
     start over: online the object resets itself (`ctx.abort`); alone the worker closes.

@@ -92,13 +92,18 @@ impl Sender {
 
     /// Sends `inputs` new inputs, then ticks: how many the room took in that tick.
     fn tick(&mut self, inputs: u32) -> u32 {
+        self.send(inputs);
+        let before = self.room.players[&self.player].acknowledged;
+        self.room.tick();
+        self.room.players[&self.player].acknowledged - before
+    }
+
+    /// Sends `inputs` new inputs.
+    fn send(&mut self, inputs: u32) {
         for _ in 0..inputs {
             self.sent += 1;
             self.room.input(self.player, pushing(self.sent, self.room.clock())).unwrap();
         }
-        let before = self.room.players[&self.player].acknowledged;
-        self.room.tick();
-        self.room.players[&self.player].acknowledged - before
     }
 
     /// Ticks `ticks` times, sending `inputs` each time.
@@ -201,4 +206,41 @@ fn a_screen_that_fell_behind_once_is_not_stepped_without_control_again_at_each_l
         let taken = found.acknowledged as usize;
         assert_eq!(found.probe, foreseen[taken], "after input {taken}, as the page foresaw it");
     }
+}
+
+/// A stall of the room's host after ten seconds of play: the page goes on making an input a tick while the host runs
+/// none, then the host runs `CATCH_UP_MOST` ticks and lets the rest of the time go, as it tells the room. How many
+/// inputs wait after each further second of play.
+fn waiting_after_a_host_stall(lost: u64) -> Vec<usize> {
+    const CATCH_UP_MOST: u64 = 6;
+    let mut sender = Sender::new();
+    sender.play(600, 1);
+    for _ in 0..lost + CATCH_UP_MOST {
+        sender.send(1);
+    }
+    sender.room.let_go(lost);
+    sender.play(CATCH_UP_MOST, 0);
+    (0..5)
+        .map(|_| {
+            sender.play(60, 1);
+            sender.room.players[&sender.player].waiting.len()
+        })
+        .collect()
+}
+
+#[test]
+fn inputs_made_while_the_host_let_ticks_go_are_caught_up_and_none_stand_waiting() {
+    for lost in [10, 30, 60] {
+        assert!(waiting_after_a_host_stall(lost).iter().all(|waiting| *waiting <= 1), "{lost} ticks let go");
+    }
+}
+
+#[test]
+fn ticks_let_go_move_the_clock_on_and_step_no_one() {
+    let mut sender = Sender::new();
+    sender.play(10, 1);
+    let probe = sender.room.players[&sender.player].probe;
+    sender.room.let_go(50);
+    assert_eq!(sender.room.clock(), 60);
+    assert_eq!(sender.room.players[&sender.player].probe, probe);
 }

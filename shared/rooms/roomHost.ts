@@ -34,8 +34,9 @@ export const HELLO_WAIT_MS = 5000;
  *  one address to fill a room's places. */
 export const WAITING_FROM_ONE = 8;
 /** The most ticks one timer's fire runs to catch up, a tenth of a second at 60 a second: a late fire catches up
- *  whole, while a long stall is not run in one burst that would make the next fire late too. Past it, the room's
- *  clock lets the time go. */
+ *  whole, while a long stall is not run in one burst that would make the next fire late too. Past it, the time is let
+ *  go: the room's clock moves on over it unstepped, so the inputs pages made meanwhile are caught up, not left waiting
+ *  behind the clock for good. */
 export const CATCH_UP_MOST = 6;
 
 /** A socket the host holds: waiting to say hello, signing in, or playing as a player. */
@@ -160,6 +161,8 @@ export class RoomHost {
       const late = Math.floor((clock.now() - started) / tickMs) - ticked;
       const ticks = Math.min(late, CATCH_UP_MOST);
       started += (late - ticks) * tickMs;
+      if (late > ticks) this.call(() => this.door.letGo(late - ticks));
+      if (this.broken) return;
       let due = false;
       for (let tick = 0; tick < ticks; tick++) {
         const after = this.call(() => this.door.tick());

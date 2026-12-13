@@ -125,6 +125,12 @@ pub extern "C" fn room_leave(player: u32) -> u32 {
     with_room(|room| room.leave(player)).unwrap_or(false).into()
 }
 
+/// Lets `ticks` of the room's clock go by unstepped (`Room::let_go`), when its host could not run them.
+#[unsafe(no_mangle)]
+pub extern "C" fn room_let_go(ticks: u32) {
+    with_room(|room| room.let_go(ticks.into()));
+}
+
 /// A player's message, in the `length` bytes at `address`: an `Answer` as its number.
 ///
 /// # Safety

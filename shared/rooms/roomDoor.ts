@@ -25,6 +25,7 @@ interface Exports {
   room_open(): void;
   room_join(): number;
   room_leave(player: number): number;
+  room_let_go(ticks: number): void;
   room_input(player: number, address: number, length: number): number;
   room_tick(): number;
   room_snapshot_for(player: number): bigint;
@@ -40,6 +41,7 @@ const KINDS: Record<keyof Exports, 'function' | 'memory'> = {
   room_open: 'function',
   room_join: 'function',
   room_leave: 'function',
+  room_let_go: 'function',
   room_input: 'function',
   room_tick: 'function',
   room_snapshot_for: 'function',
@@ -60,6 +62,8 @@ export interface RoomDoor {
   input(player: number, message: Uint8Array): Answer;
   /** One tick: whether snapshots are due after it. */
   tick(): boolean;
+  /** Lets `ticks` of the room's clock go by unstepped, when the host could not run them. */
+  letGo(ticks: number): void;
   /** The snapshot built for a player after the last tick; empty for a player not in the room. */
   snapshotFor(player: number): Uint8Array;
   /** A player's welcome; empty for a player not in the room. */
@@ -95,6 +99,7 @@ export function openRoomDoor(module: WebAssembly.Module): RoomDoor {
     input: (player, message) =>
       answerOf(lend(message, (address) => exports.room_input(player, address, message.length))),
     tick: () => exports.room_tick() === 1,
+    letGo: (ticks) => exports.room_let_go(ticks),
     snapshotFor: (player) => takeOut(exports, exports.room_snapshot_for(player)),
     welcome: (player) => takeOut(exports, exports.room_welcome(player)),
   };
