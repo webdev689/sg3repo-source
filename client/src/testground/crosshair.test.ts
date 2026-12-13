@@ -9,6 +9,7 @@ const INKS = {
   dot: [0.97, 0.29, 0.29],
   glow: [0.77, 0.15, 0.2],
   lines: [0.01, 0.01, 0.01],
+  counter: [0.4, 0.9, 1],
 } as const;
 const MIDDLE = [480, 300] as const;
 

@@ -52,13 +52,14 @@ export type Drawn = OverlayMark & {
 };
 
 /** The overlay's colours, palette steps: the ink (the palette's nearest to No Shores' #f2f2f2), the dark edge, the
- *  red dot's ember and its ring's, and the optic's lines. */
+ *  red dot's ember and its ring's, the optic's lines, and the rifle counter's lit bars. */
 export interface OverlayInks {
   readonly ink: readonly [number, number, number];
   readonly edge: readonly [number, number, number];
   readonly dot: readonly [number, number, number];
   readonly glow: readonly [number, number, number];
   readonly lines: readonly [number, number, number];
+  readonly counter: readonly [number, number, number];
 }
 
 /** No Shores' crosshair, in CSS pixels: the dot's radius, the circle's radius and line, the reload ring's radius and

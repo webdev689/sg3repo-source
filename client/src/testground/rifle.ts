@@ -27,10 +27,12 @@ export class Rifle {
   frame = 0;
   private state: State = 'idle';
   private clock = 0;
-  /** Rounds fired in this run of shots, of them seen leaving, and gone from the magazine. */
+  /** Rounds fired in this run of shots, of them seen leaving, and gone from the magazine; and whether the reload key
+   *  asked for a change as the shot under way settles. */
   private fed = 0;
   private left = 0;
   private spent = 0;
+  private asked = false;
 
   /** Its shot's frames are playing. */
   get firing(): boolean {
@@ -58,7 +60,7 @@ export class Rifle {
     return share === null ? null : Math.min(FEEL.change - 1, Math.floor(share * FEEL.change));
   }
 
-  /** The rounds left in the magazine. */
+  /** The rounds left in the magazine, as its counter shows them: a new magazine's once its change is done. */
   get rounds(): number {
     return PLACEHOLDER_ROUNDS - this.spent;
   }
@@ -67,7 +69,8 @@ export class Rifle {
   fire(): boolean {
     if (this.state === 'firing') {
       const shows = (FEEL.hitFrame + this.fed * FEEL.pellet) / FEEL.fps;
-      if (this.spent >= PLACEHOLDER_ROUNDS || this.clock + SLACK < shows - FEEL.hitFrame / FEEL.fps) return false;
+      if (this.asked || this.spent >= PLACEHOLDER_ROUNDS || this.clock + SLACK < shows - FEEL.hitFrame / FEEL.fps)
+        return false;
       this.clock = Math.min(this.clock, shows);
       [this.fed, this.spent] = [this.fed + 1, this.spent + 1];
       return true;
@@ -81,15 +84,15 @@ export class Rifle {
   /** The reload key: a magazine with a round gone changes, now or as the shot under way settles. */
   reload(): void {
     if (this.spent === 0) return;
-    if (this.state === 'firing') this.spent = PLACEHOLDER_ROUNDS;
-    else if (this.state === 'idle') [this.state, this.clock, this.spent] = ['reloading', 0, 0];
+    if (this.state === 'firing') this.asked = true;
+    else if (this.state === 'idle') [this.state, this.clock] = ['reloading', 0];
   }
 
   /** Moves the rifle on by `seconds`. Answers whether a round's shot showed. */
   step(seconds: number): boolean {
     this.clock += Math.max(0, seconds);
     if (this.state === 'reloading') {
-      if (this.clock >= FEEL.reload) [this.state, this.clock] = ['idle', 0];
+      if (this.clock >= FEEL.reload) [this.state, this.clock, this.spent] = ['idle', 0, 0];
       return false;
     }
     if (this.state !== 'firing') return false;
@@ -102,9 +105,8 @@ export class Rifle {
     const frame = past < 0 ? reached : past < fired ? hitFrame + (past % round) : hitFrame + round + past - fired;
     if (frame < frames) this.frame = frame;
     else {
-      const empty = this.spent >= PLACEHOLDER_ROUNDS;
-      [this.state, this.clock, this.frame] = [empty ? 'reloading' : 'idle', 0, 0];
-      if (empty) this.spent = 0;
+      const change = this.asked || this.spent >= PLACEHOLDER_ROUNDS;
+      [this.state, this.clock, this.frame, this.asked] = [change ? 'reloading' : 'idle', 0, 0, false];
     }
     return shot;
   }

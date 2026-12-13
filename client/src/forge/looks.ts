@@ -10,15 +10,20 @@ export interface Cell extends Marks {
   readonly root: readonly [number, number];
 }
 
+/** A four-sided face as seen: its corners' x and y in turn, top left, top right, bottom right, bottom left. */
+export type Quad = readonly [number, number, number, number, number, number, number, number];
+
 /** What a move marks on its pictures for the page to draw by, a value a frame: where a shot leaves the muzzle, in
  *  each view (first person's one view in design pixels, a figure's five in cell pixels from the cell's top left); and
- *  aimed in first person, where the sight looks, the optic's lens (its middle and radius) and the red dot's glass (its
- *  middle and its radii across and down), all in design pixels. */
+ *  in first person, all in design pixels: aimed, where the sight looks, the optic's lens (its middle and radius) and
+ *  the red dot's window (its middle and its radii across and down); and on the rifle, its counter's glass, which the
+ *  forge leaves dark (its top the edge away from the stock), or null where the glass is hidden or off the screen. */
 export interface Marks {
   readonly muzzle?: readonly (readonly (readonly [number, number])[])[];
   readonly aim?: readonly (readonly [number, number])[];
   readonly lens?: readonly (readonly [number, number, number])[];
   readonly window?: readonly (readonly [number, number, number, number])[];
+  readonly counter?: readonly (Quad | null)[];
 }
 
 /** A body the forge renders: its moves, a layer's own cells where they differ from the move's, and each layer's
@@ -66,9 +71,21 @@ const pair = (value: unknown, what: string): readonly [number, number] => {
 
 /** A value a frame, each `size` numbers, where `value` gives one; it must give one for every frame. */
 function perFrame<Tuple extends readonly number[]>(value: unknown, size: number, frames: number, what: string) {
+  return framed<Tuple>(value, size, frames, what, false) as Tuple[] | undefined;
+}
+
+/** As `perFrame`, but where `hidden` a frame may give null for none. */
+function framed<Tuple extends readonly number[]>(
+  value: unknown,
+  size: number,
+  frames: number,
+  what: string,
+  hidden: boolean,
+): (Tuple | null)[] | undefined {
   if (value === undefined) return undefined;
   if (!Array.isArray(value) || value.length !== frames) throw new Unreadable(`${what} has not one a frame`);
   return value.map((each: unknown, frame) => {
+    if (hidden && each === null) return null;
     if (!Array.isArray(each) || each.length !== size || !each.every((part) => Number.isFinite(part)))
       throw new Unreadable(`${what} in frame ${frame} is not ${size} numbers`);
     return each as unknown as Tuple;
@@ -94,6 +111,7 @@ function cellOf(value: unknown, what: string): Cell {
     aim: perFrame<[number, number]>(given.aim, 2, count, `${what}'s aim`),
     lens: perFrame<[number, number, number]>(given.lens, 3, count, `${what}'s lens`),
     window: perFrame<[number, number, number, number]>(given.window, 4, count, `${what}'s window`),
+    counter: framed<Quad>(given.counter, 8, count, `${what}'s counter`, true),
   };
   // Only the marks the move gives: a mark it lacks is no key at all.
   const kept: Marks = Object.fromEntries(Object.entries(marks).filter(([, each]) => each !== undefined));

@@ -45,6 +45,8 @@ forge draws the pictures ([[First Person]]).
   comes back up after them.
 - **Through the sights**: inside the optic's lens only the view shows, never the rail or a hand, with the reticle
   across it; the red dot shows in its frame's window ([[Weapon Feel]]).
+- **The counter**: the rifle's glass shows the shots left, drawn by the page where the forge marks the glass in each
+  frame ([[Weapon Feel]]).
 - **How it moves**: each picture bobs with each step, deeper at a run; sways behind the look as it turns and aside
   with the stride, never so far that an edge cut at the screen's side or foot comes into sight. At the sights the
   rifle keeps a quarter of its sway and bob. Each shot lifts the rifle 4 design pixels on a spring and punches it 3

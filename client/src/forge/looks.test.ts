@@ -146,3 +146,21 @@ test('a move’s muzzle is read a frame in each view, and first person’s aim, 
   const bent = { moves: { rifle_shot: { cell: [9, 9], frames: 1, root: [0, 0], lens: [[1, 2]] } }, layers: {} };
   assert.throws(() => readIndex(bent), /lens in frame 0 is not 3 numbers/);
 });
+
+test('the rifle’s counter is read as its glass’s corners or null a frame, and a move without one has none', () => {
+  // A fragment of the first-person index in the shape the forge writes: one value a frame, null where it is hidden.
+  const glass = [150, 160, 162, 161, 162, 167, 150, 166];
+  const first = readIndex({
+    moves: {
+      rifle_shot: { cell: [251, 127], frames: 3, root: [-165, -73], counter: [glass, null, glass] },
+      rifle_ready: { cell: [239, 113], frames: 1, root: [-177, -87] },
+    },
+    layers: { rifle: ['rifle_shot', 'rifle_ready'] },
+  });
+  assert.deepEqual(first.bodies.fp?.moves.rifle_shot?.counter, [glass, null, glass]);
+  assert.equal(first.bodies.fp?.moves.rifle_ready?.counter, undefined);
+  const bent = { moves: { rifle_shot: { cell: [9, 9], frames: 1, root: [0, 0], counter: [[1, 2, 3]] } }, layers: {} };
+  assert.throws(() => readIndex(bent), /counter in frame 0 is not 8 numbers/);
+  const hidden = { moves: { rifle_shot: { cell: [9, 9], frames: 1, root: [0, 0], lens: [null] } }, layers: {} };
+  assert.throws(() => readIndex(hidden), /lens in frame 0 is not 3 numbers/);
+});

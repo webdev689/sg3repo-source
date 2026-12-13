@@ -30,6 +30,7 @@ import { standingAt, type Walker } from '../rules/walker.ts';
 import { Camera, type Seen, type Vec3 } from './camera.ts';
 import { Controls } from './controls.ts';
 import { COURSE, FIELD, START, START_FACING } from './course.ts';
+import { counterOn } from './counter.ts';
 import { crosshairMarks, crosshairOf, type Drawn, sightMarks } from './crosshair.ts';
 import { Effects, inksOf, STOPS } from './effects.ts';
 import { EffectsDraw } from './effectsDraw.ts';
@@ -183,10 +184,11 @@ export async function runTestground(
       const box = placed(job.box);
       // The marks are read from the picture drawn, which keeps the last while a new move's strips load.
       const shown = screen.kept.shown;
+      // The frame the card shows, held to the move's own, which the marks are read from.
       if (picture.weapon === RIFLE.held && !flip && shown)
         rifle = {
           move: shown.move,
-          frame: shown.frame,
+          frame: job.frame,
           at: [picture.across + swayX, picture.down + motion.drop + swayY],
         };
       const corner = [box.x + swayX, box.y + swayY] as const;
@@ -224,19 +226,21 @@ export async function runTestground(
     ...(picture.weapon === RIFLE.held ? [`sight_${player.sight}`] : []),
   ];
 
-  /** The crosshair, and at the sights the fitted sight's marks where the rifle's picture `rifle` holds them, on a
-   *  canvas `width` by `height`, `unit` canvas pixels a CSS pixel. */
+  /** The crosshair, the rifle's counter on its glass, and at the sights the fitted sight's marks, where the rifle's
+   *  picture `rifle` holds them, on a canvas `width` by `height`, `unit` canvas pixels a CSS pixel. */
   const overlayMarks = (rifle: ReturnType<typeof laidHands>['rifle'], sights: boolean, unit: number): Drawn[] => {
     const { width, height } = size;
     const raised = player.firstPerson && player.aim.raised > 0;
     const look = crosshairOf(player.arms.ready, sights, raised, player.rifle.reloading);
     const shown = look ? crosshairMarks(look, [width / 2, height / 2], inks.overlay, unit, effects.bloom) : [];
     const marked = rifle && firstIndex?.bodies[FIRST_PERSON]?.moves[rifle.move];
-    const aim = marked && marked.aim?.[rifle.frame];
-    if (!rifle || !marked || !aim) return shown;
+    if (!rifle || !marked) return shown;
     const [across, down] = [width / DESIGN_WIDTH, height / DESIGN_HEIGHT];
     const onCanvas = (point: readonly number[]) =>
       [((point[0] ?? 0) + rifle.at[0]) * across, ((point[1] ?? 0) + rifle.at[1]) * down] as const;
+    const counter = counterOn(marked, rifle.frame, onCanvas, player.rifle.rounds, inks.overlay.counter);
+    const aim = marked.aim?.[rifle.frame];
+    if (!aim) return [...shown, ...counter];
     const window = marked.window?.[rifle.frame];
     const lens = marked.lens?.[rifle.frame];
     const sight = {
@@ -245,7 +249,7 @@ export async function runTestground(
       ...(window && { window: [...onCanvas(window), window[2] * across, window[3] * down] as const }),
       ...(lens && { lens: [...onCanvas(lens), lens[2] * across, lens[2] * down] as const }),
     };
-    return [...shown, ...sightMarks(sight, inks.overlay, unit, Math.min(across, down))];
+    return [...shown, ...counter, ...sightMarks(sight, inks.overlay, unit, Math.min(across, down))];
   };
 
   startFrames(

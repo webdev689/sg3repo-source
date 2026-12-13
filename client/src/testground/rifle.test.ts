@@ -40,6 +40,7 @@ test('the last round changes the magazine over the reload, and nothing fires thr
   assert.equal(rifle.changeFrame, 0);
   rifle.step(FEEL.reload / 2);
   assert.equal(rifle.changeFrame, FEEL.change / 2);
+  assert.equal(rifle.rounds, 0, 'the counter shows the empty magazine until the new one is in');
   rifle.step(FEEL.reload);
   assert.equal(rifle.reloading, null);
   assert.equal(rifle.rounds, PLACEHOLDER_ROUNDS);
@@ -54,6 +55,23 @@ test('the reload key changes a magazine with a round gone, and not a full one', 
   for (let frame = 0; frame <= FEEL.frames; frame++) rifle.step(FRAME);
   rifle.reload();
   assert.equal(rifle.reloading, 0);
+  assert.equal(rifle.rounds, PLACEHOLDER_ROUNDS - 1);
+  rifle.step(FEEL.reload);
+  assert.equal(rifle.rounds, PLACEHOLDER_ROUNDS);
+});
+
+test('the reload key during a shot holds the rounds left and stops the run, changing as the shot settles', () => {
+  const rifle = new Rifle();
+  rifle.fire();
+  rifle.step(FEEL.pellet * FRAME + 0.001);
+  rifle.reload();
+  assert.equal(rifle.fire(), false);
+  assert.equal(rifle.rounds, PLACEHOLDER_ROUNDS - 1);
+  for (let frame = 0; frame < FEEL.frames && rifle.reloading === null; frame++) rifle.step(FRAME);
+  assert.equal(rifle.reloading, 0);
+  assert.equal(rifle.rounds, PLACEHOLDER_ROUNDS - 1);
+  rifle.step(FEEL.reload);
+  assert.equal(rifle.rounds, PLACEHOLDER_ROUNDS);
 });
 
 test("a shot's kick rises at once and rides back down", () => {
