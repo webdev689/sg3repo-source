@@ -26,6 +26,9 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
   Wrangler's tools ask for 22.19.
 - `npm ci` once, and again whenever `package-lock.json` changes. `cargo xtask check` runs it itself when
   `node_modules/` is missing or older than the lock.
+- The generated code before any `npm run`, `npm test` included: `cargo xtask schema` and `cargo xtask wasm`, or one
+  `cargo xtask check`, which makes both. The client, the rooms and the shared code import `generated/`, which git
+  does not hold; make it again whenever a schema or the rules change.
 
 ## Run, build, test
 
