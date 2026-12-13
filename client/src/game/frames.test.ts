@@ -23,16 +23,16 @@ function partsRecording(said: string[], failing: Partial<Record<keyof FrameParts
     said.push(name);
     if (failing[name]) throw new Error(`${name} failed`);
   };
-  return { step: part('step'), beforeDraw: part('beforeDraw'), draw: part('draw') };
+  return { resize: part('resize'), step: part('step'), beforeDraw: part('beforeDraw'), draw: part('draw') };
 }
 
-test("each frame steps, then sends what goes before the drawing, then draws, at the browser's time", () => {
+test("each frame sizes the canvas, steps, sends what goes before the drawing, then draws, at the browser's time", () => {
   const { offer, queue, ask } = frameSource();
   const said: string[] = [];
   const parts = partsRecording(said);
   startFrames({ ...parts, step: (now) => said.push(`step ${now}`) }, queue, new FrameGuard(() => undefined), null, ask);
   offer(16);
-  assert.deepEqual(said, ['step 16', 'beforeDraw', 'draw']);
+  assert.deepEqual(said, ['resize', 'step 16', 'beforeDraw', 'draw']);
 });
 
 test('at most one frame waits on the GPU: the next is asked for only once the frame before it is done', async () => {
@@ -59,7 +59,7 @@ test('a part that throws leaves the other parts, and the frames, running', async
   offer(16);
   working.shift()?.();
   await settled();
-  assert.deepEqual(said, ['step', 'beforeDraw', 'draw', 'step', 'beforeDraw', 'draw']);
+  assert.deepEqual(said, ['resize', 'step', 'beforeDraw', 'draw', 'resize', 'step', 'beforeDraw', 'draw']);
   assert.equal(reported.length, 1, 'reported once');
   assert.equal(asked.length, 1, 'the next frame is asked for');
 });
@@ -89,5 +89,5 @@ test('the meter is told as each frame begins, at its time, and as it ends', () =
   const meter = { start: (now: number) => said.push(`start ${now}`), end: () => said.push('end') };
   startFrames(partsRecording(said), queue, new FrameGuard(() => undefined), meter, ask);
   offer(5);
-  assert.deepEqual(said, ['start 5', 'step', 'beforeDraw', 'draw', 'end']);
+  assert.deepEqual(said, ['start 5', 'resize', 'step', 'beforeDraw', 'draw', 'end']);
 });

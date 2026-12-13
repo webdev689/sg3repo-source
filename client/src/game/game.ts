@@ -4,7 +4,7 @@
 // device is asked for, so the two come at once.
 import { realClock } from '../../../shared/rooms/clock.ts';
 import { ROOM_NAMES } from '../../../shared/rooms/roomNames.ts';
-import { fitted } from '../gpu/canvasSize.ts';
+import { fitted, sizeCanvas } from '../gpu/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { GpuTimer } from '../gpu/gpuTimer.ts';
 import { type Body, Renderer } from '../gpu/renderer.ts';
@@ -59,6 +59,11 @@ export async function runGame(
   let bodies: Body[] = [];
   startFrames(
     {
+      resize: () => {
+        if (platform.view === laidOut) return;
+        laidOut = platform.view;
+        size = sizeCanvas(canvas, laidOut, device.limits.maxTextureDimension2D);
+      },
       step: (now) => {
         controls.heard(platform.takeInput());
         const seconds = last === null ? 0 : (now - last) / 1000;
@@ -67,11 +72,6 @@ export async function runGame(
         const { own, others } = room.drawn(seconds, steps.share);
         const centre = camera.follow(own, seconds);
         bodies = [...others, ...(own ? [own] : [])].map(({ x, y }) => ({ x: x - centre.x, y: y - centre.y }));
-        if (platform.view === laidOut) return;
-        laidOut = platform.view;
-        size = fitted(laidOut, device.limits.maxTextureDimension2D);
-        if (canvas.width !== size.width || canvas.height !== size.height)
-          [canvas.width, canvas.height] = [size.width, size.height];
       },
       beforeDraw: () => platform.sound.flush(),
       draw: () => renderer.draw(context.getCurrentTexture(), bodies, size, timer?.writes()),

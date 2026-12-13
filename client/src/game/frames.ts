@@ -1,8 +1,10 @@
 import type { FrameGuard } from '../gpu/frameGuard.ts';
 
-/** A frame's parts, run in order: the game's step at the frame's time, milliseconds; what must go before the drawing
- *  (the frame's sound sent, so a slow draw does not hold it); and the drawing. */
+/** A frame's parts, run in order: the canvas sized to the page's latest view, first, so a step that fails each frame
+ *  still leaves it drawn at the size it is shown; the game's step at the frame's time, milliseconds; what must go
+ *  before the drawing (the frame's sound sent, so a slow draw does not hold it); and the drawing. */
 export interface FrameParts {
+  resize(): void;
   step(now: number): void;
   beforeDraw(): void;
   draw(): void;
@@ -34,6 +36,7 @@ export function startFrames(
   let inFlight: Promise<unknown> = Promise.resolve();
   const frame = (now: number): void => {
     meter?.start(now);
+    guard.run(() => parts.resize());
     guard.run(() => parts.step(now));
     guard.run(() => parts.beforeDraw());
     guard.run(() => parts.draw());

@@ -61,9 +61,10 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
   page: for now, the player's session ([[The Connection]]). Where the browser refuses storage, or a tab of an older
   build holds the database open, saves last the visit only, and the console says so once. A tab lets the database go
   as a newer build asks to change it.
-- **Frames.** The game thread runs its frames on its own `requestAnimationFrame` (`game/frames.ts`). Each frame steps
-  the game, sends what goes before the drawing, then draws. The next frame is asked for only once the GPU has done the
-  one before, so at most one waits on it. A part that throws is reported, and the frames go on.
+- **Frames.** The game thread runs its frames on its own `requestAnimationFrame` (`game/frames.ts`). Each frame sizes
+  the canvas to the page's latest view, steps the game, sends what goes before the drawing, then draws. The next frame
+  is asked for only once the GPU has done the one before, so at most one waits on it. A part that throws is reported,
+  and the other parts and the frames go on.
 - **Faults.** An error nothing caught in either thread (the page hears its own on its window), a message that cannot
   be read, and a WebGPU error no one caught each reach the page; the game thread sends each different one once, up to
   32. The page logs the fault and counts it in the readout; a fault before the game has started stops it, and one

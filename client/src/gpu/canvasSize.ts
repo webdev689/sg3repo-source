@@ -15,3 +15,11 @@ export function fitted(view: View, most: number): View {
     ratio: ratio * shrink,
   };
 }
+
+/** Sizes `canvas` for `view`, fitted to `most`, and answers the size; the canvas is set only where its size changed. */
+export function sizeCanvas(canvas: { width: number; height: number }, view: View, most: number): View {
+  const size = fitted(view, most);
+  if (canvas.width !== size.width || canvas.height !== size.height)
+    [canvas.width, canvas.height] = [size.width, size.height];
+  return size;
+}
