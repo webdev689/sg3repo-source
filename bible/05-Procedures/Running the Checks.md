@@ -29,7 +29,7 @@ and on `main`, and a merge waits for it to be green.
   without it, nor on code made from other schemas than its own. Its first run on a machine installs the pinned flatc
   into `target/flatc/`.
 - `cargo xtask wasm`: the rules' and the room's WebAssembly, built for release into `generated/wasm`, each refused if
-  it imports anything or outgrows its budget ([[The Doors Import Nothing]]).
+  it imports anything, outgrows its budget or holds a path of the machine that built it ([[The Doors Import Nothing]]).
 - `cargo xtask decisions`: the owner's decisions over the files a change touches, read before making it. A changed
   file leads to each note whose `code:` names it, and that note to the decisions it links.
 
