@@ -1,0 +1,79 @@
+---
+type: procedure
+code:
+  - package.json
+  - tsconfig.json
+  - tsconfig.base.json
+  - tsconfig.page.json
+  - tsconfig.worker.json
+  - tsconfig.node.json
+  - vite.config.ts
+  - eslint.config.js
+  - .prettierrc.json
+  - crates/xtask/src/toolchain.rs
+---
+# Building and Testing
+
+How to install the client's tools, run the game in a browser, build it and test it ([[The TypeScript Toolchain]]).
+The Rust side is cargo's own. [[Running the Checks]] says what a change must pass.
+
+## Install
+
+- Node 22.18 or newer, as `package.json` asks: from that version Node runs a test's TypeScript with no build step.
+- `npm ci` once, and again whenever `package-lock.json` changes. `cargo xtask check` runs it itself when
+  `node_modules/` is missing or older than the lock.
+
+## Run, build, test
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Serves `client/` with Vite on a local address; open it in a browser with WebGPU. |
+| `npm run build` | Builds the client into `dist/`, which git ignores. |
+| `npm test` | Runs every `client/**/*.test.ts` with Node's own test runner. |
+| `npm run check:types` | `tsc -b`: each TypeScript project, checked with the globals of the place its code runs. |
+| `npm run lint` | ESLint, with the types: floating promises, missed switch cases, short names. |
+| `npm run format` | Prettier lays out every file it reads; `npm run format:check` only checks. |
+
+Vite and Node strip the types without checking them, so a build or a test run proves nothing about types:
+`npm run check:types` does.
+
+## The TypeScript projects
+
+| Project | Holds | Globals |
+|---|---|---|
+| `tsconfig.page.json` | `client/src/page`, `client/src/platform` | The DOM |
+| `tsconfig.worker.json` | `client/src/game`, `gpu`, `net`, `rules`, `platform` | A worker's |
+| `tsconfig.node.json` | The tests, `vite.config.ts`, `eslint.config.js` | Node's |
+
+- `tsconfig.json` lists the three, and `tsconfig.base.json` holds what they share: `strict`,
+  `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noUnusedLocals`,
+  `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, `noUncheckedSideEffectImports`, and only
+  erasable syntax, so Node can strip it.
+- `platform` is in both threads' projects, so it compiles only while it uses neither the DOM nor a worker's globals.
+- WebGPU's types come with TypeScript's own DOM and worker libraries.
+- Imports name a file with its `.ts` ending, as Node needs to run it.
+
+## Tests
+
+- A test sits beside its code as `<name>.test.ts`, written with `node:test` and `node:assert/strict`: one behaviour
+  per test, named for it.
+- No browser is faked wholesale: a test gives the code the little it reads, by hand.
+- GPU code is checked in a browser with WebGPU; the pure parts around it are tested here.
+
+## Versions
+
+| Tool | Version |
+|---|---|
+| TypeScript | 6.0.3 |
+| typescript-eslint | 8.75.0 |
+| ESLint | 10.17.0 |
+| Vite | 8.4.2 |
+| Prettier | 3.10.2 |
+| `@types/node` | 22.20.8 |
+| Node in CI | 22, through `actions/setup-node` pinned by its commit |
+
+- Every tool is pinned to one exact version, and the lock pins what each brings, so every machine and CI run the
+  same tools. A bump is a change of its own, made after reading what changed.
+- TypeScript stays on 6.0 while typescript-eslint takes TypeScript only below 6.1; it moves to 7 once
+  typescript-eslint supports it.
+- `@types/node` follows Node 22, the Node CI runs, so a test cannot lean on what Node 22 lacks.

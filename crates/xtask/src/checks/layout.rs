@@ -2,21 +2,35 @@ use super::Problem;
 
 /// Everything allowed at the top of the repository. A new top-level folder is a decision: add it here in the same
 /// change.
-pub const TOP_LEVEL: [&str; 14] = [
+pub const TOP_LEVEL: [&str; 28] = [
     ".cargo",
     ".claude",
+    ".editorconfig",
+    ".gitattributes",
     ".github",
     ".gitignore",
+    ".prettierignore",
+    ".prettierrc.json",
     "CLAUDE.md",
     "Cargo.lock",
     "Cargo.toml",
     "README.md",
     "bible",
+    "client",
     "clippy.toml",
     "crates",
+    "eslint.config.js",
+    "package-lock.json",
+    "package.json",
     "rust-toolchain.toml",
     "rustfmt.toml",
     "tools",
+    "tsconfig.base.json",
+    "tsconfig.json",
+    "tsconfig.node.json",
+    "tsconfig.page.json",
+    "tsconfig.worker.json",
+    "vite.config.ts",
 ];
 
 /// Where files may live, and that every folder under `crates/` is a crate named after its folder.

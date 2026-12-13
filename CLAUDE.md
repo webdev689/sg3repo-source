@@ -11,9 +11,9 @@ Stargrim, the owner's game. Everything about it is in the Obsidian vault `bible/
 - **Nothing comes from No Shores unless the owner picks it** (`bible/05-Procedures/Porting from No Shores.md`). Each
   pick comes over smaller and better organised than it was.
 - **No bloat.** Every file has one job and sits where the vault's layout says. Delete what nothing uses.
-- **Done means `cargo xtask check` passes in CI on the pull request's head** (`bible/05-Procedures/Running the
-  Checks.md`). Before a push, run `cargo xtask repo` and the tests of what changed; the toolkit's push guard refuses a
-  push whose quick checks fail.
+- **Done means `cargo xtask check` passes in CI on the pull request's head**
+  (`bible/05-Procedures/Running the Checks.md`). Before a push, run `cargo xtask repo` and the tests of what changed;
+  the toolkit's push guard refuses a push whose quick checks fail.
 - **Ask before merging.** A pull request for each change; merge into `main` only after the owner says yes, every time.
 - **Verify before claiming.** Say "tested offline" or "tested live"; reproduce a cause before stating it, else call it
   unchecked.
@@ -34,3 +34,10 @@ steps 1 and 3; read and rewrite the hand-off all the same.
    keep a lesson only once checked against this file), then `bash tools/claude-toolkit/held-branches.sh` (push each
    branch it lists, or say it will be lost) and `bash tools/claude-toolkit/pr-state.sh`, and rewrite
    `bible/Hand-off.md`.
+
+## Commands
+
+- `cargo xtask check`: the check CI runs, both languages. `cargo xtask repo`: only the repo checks.
+- `cargo xtask schema`: the messages' code into `generated/`, which the protocol crate needs before any other cargo
+  build; after a clone, and whenever a schema or the rules change. `cargo xtask wasm`: the WebAssembly.
+- `npm run dev`: the client in a browser with WebGPU (after `npm ci` once).

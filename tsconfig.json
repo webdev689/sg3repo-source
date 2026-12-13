@@ -1,0 +1,9 @@
+{
+  // The solution: `tsc -b` checks each project it lists, each with the globals of the place its code runs.
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.page.json" },
+    { "path": "./tsconfig.worker.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}

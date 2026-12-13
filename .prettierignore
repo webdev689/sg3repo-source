@@ -1,0 +1,9 @@
+node_modules/
+dist/
+generated/
+target/
+bible/
+tools/claude-toolkit/
+package-lock.json
+graphify-out/
+.serena/

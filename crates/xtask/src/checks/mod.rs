@@ -3,6 +3,8 @@
 mod assets;
 mod comments;
 mod crates;
+mod html;
+mod layers;
 mod layout;
 mod note_history;
 mod script_comments;
@@ -50,9 +52,9 @@ fn is_script(path: &str) -> bool {
     SCRIPT_EXTENSIONS.iter().any(|extension| path.ends_with(extension))
 }
 
-/// Source files the size and comment checks read.
+/// Source files the size and comment checks read: a page among them.
 fn is_code(path: &str) -> bool {
-    !kept_as_shipped(path) && (path.ends_with(".rs") || path.ends_with(".py") || is_script(path))
+    !kept_as_shipped(path) && (path.ends_with(".rs") || path.ends_with(".py") || is_script(path) || html::is_page(path))
 }
 
 /// The files a check would read but cannot, since they are not UTF-8: each is a problem, never skipped.
@@ -66,6 +68,9 @@ pub fn run_all(repo: &Repo) -> Vec<Problem> {
     problems.extend(unreadable(&skipped));
     problems.extend(size::check(&code));
     problems.extend(comments::check(&code));
+    problems.extend(layers::check(&code));
+    problems.extend(html::check_scripts(&code));
+    problems.extend(html::check_pages(&code, &repo.files));
     let sized: Vec<(String, u64)> =
         repo.files.iter().filter(|path| !kept_as_shipped(path)).map(|path| (path.clone(), repo.size(path))).collect();
     problems.extend(assets::check(&sized));
@@ -90,6 +95,7 @@ mod tests {
         assert!(is_code("client/src/main.ts"));
         assert!(is_code("crates/xtask/src/main.rs"));
         assert!(is_code("tools/bake.py"));
+        assert!(is_code("client/index.html"));
     }
 
     #[test]

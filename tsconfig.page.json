@@ -1,0 +1,10 @@
+{
+  // The page's thread: the DOM, and no worker globals.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "tsBuildInfoFile": "./node_modules/.tmp/page.tsbuildinfo"
+  },
+  "include": ["client/src/page", "client/src/platform"],
+  "exclude": ["client/**/*.test.ts"]
+}

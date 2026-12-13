@@ -1,6 +1,7 @@
 //! The repository's own checks, run as `cargo xtask <command>`.
-//! `check` is the one command every change passes: the repo's structure first, then the messages' code, format,
-//! lints, tests and the WebAssembly. `repo` runs only the structure checks, which take about a second.
+//! `check` is the one command every change passes: the repo's structure first, then the messages' code, the
+//! WebAssembly, format, lints, types, tests and the client's build.
+//! `repo` runs only the structure checks, which take about a second.
 #![allow(clippy::print_stdout, reason = "a command-line tool reports to the terminal")]
 
 mod checks;
@@ -17,9 +18,10 @@ use std::process::ExitCode;
 const USAGE: &str = "usage: cargo xtask <command>
 
 commands:
-  check   everything CI runs: the repo checks, the messages' code, format, lints, tests, the WebAssembly;
-          its last line the verdict
-  repo    only the repo checks: layout, file size, comments, assets, crates, vault links and note history
+  check   everything CI runs: the repo checks first, then the messages' code, the WebAssembly, format, lints,
+          types, tests and the client's build; its last line the verdict
+  repo    only the repo checks: layout, file size, comments, layers, html, assets, crates, vault links and note
+          history
   schema  the messages' code from crates/protocol's schemas, with the protocol's version, into generated/messages
   wasm    the rules' and the room's WebAssembly, for release, into generated/wasm
   decisions [base]
@@ -66,12 +68,13 @@ fn check() -> ExitCode {
     if !repo_checks_pass() {
         failed.push("repo checks".to_owned());
     }
-    // The toolchain builds the protocol crate from the messages' code, so without it there is nothing to run.
+    // The toolchain builds the protocol crate from the messages' code, so without it there is nothing to run; the
+    // WebAssembly comes before the toolchain because the client's tests load it.
     if schema_step(&root) {
-        failed.extend(toolchain::run_all().err());
         if !wasm_step(&root) {
             failed.push("WebAssembly".to_owned());
         }
+        failed.extend(toolchain::run_all().err());
     } else {
         failed.push("messages' code".to_owned());
     }

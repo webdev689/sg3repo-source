@@ -18,4 +18,11 @@ at a time ([[Porting from No Shores]]).
 
 ## How it works
 
-Nothing is built yet. Each part gets its own note here as it is.
+Each part has its own note:
+
+- [[The Rules]]: the game's rules, the same to the bit in the room and in every browser, and the WebAssembly doors
+  they are called through.
+- [[The Room]]: the one authority over a shared space, which takes each player's inputs in order and sends each the
+  snapshot built for them.
+- [[Messages]]: every message between a browser and its room, one schema for each direction, with the protocol's
+  version that turns away a page built on another.

@@ -1,3 +1,4 @@
+use super::html::is_page;
 use super::script_comments::script_comments;
 use super::{Problem, is_script};
 
@@ -106,6 +107,24 @@ pub fn python_comments(text: &str) -> Vec<Comment> {
         last_line = if standalone { line } else { 0 };
     }
     comments.extend(docstring.map(|(_, open)| open));
+    comments
+}
+
+/// The comments of a page: HTML's `<!-- -->` and its style's `/* */`, each one comment with its lines.
+pub fn page_comments(text: &str) -> Vec<Comment> {
+    let mut comments = Vec::new();
+    for (open, close) in [("<!--", "-->"), ("/*", "*/")] {
+        let mut from = 0;
+        while let Some(at) = text[from..].find(open).map(|offset| from + offset) {
+            let start = at + open.len();
+            let end = text[start..].find(close).map_or(text.len(), |offset| start + offset);
+            let first = text[..at].matches('\n').count() + 1;
+            let lines =
+                text[start..end].split('\n').enumerate().map(|(offset, body)| (first + offset, body.to_owned()));
+            comments.push(Comment { lines: lines.collect() });
+            from = (end + close.len()).min(text.len());
+        }
+    }
     comments
 }
 
@@ -299,10 +318,7 @@ pub fn overlong(line: &str) -> Option<usize> {
 
 /// The message for a line past `MAX_LINE_WIDTH`: the comments and vault checks say it the same way.
 pub fn too_wide(width: usize) -> String {
-    format!(
-        "a {width}-character line: wrap it at {MAX_LINE_WIDTH} (`cargo xtask repo | python3 -I tools/rewrap/rewrap.py` \
-         rewraps it without changing a word)"
-    )
+    format!("a {width}-character line: wrap it at {MAX_LINE_WIDTH}")
 }
 
 /// History belongs in git and pull requests. These mark it in a comment.
@@ -462,6 +478,8 @@ pub fn check(sources: &[(String, String)]) -> Vec<Problem> {
             python_comments(text)
         } else if is_script(path) {
             script_comments(text)
+        } else if is_page(path) {
+            page_comments(text)
         } else {
             rust_comments(text)
         };
