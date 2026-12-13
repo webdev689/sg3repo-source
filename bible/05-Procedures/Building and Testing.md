@@ -7,6 +7,7 @@ code:
   - tsconfig.page.json
   - tsconfig.worker.json
   - tsconfig.node.json
+  - tsconfig.server.json
   - vite.config.ts
   - eslint.config.js
   - .prettierrc.json
@@ -29,7 +30,8 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
 |---|---|
 | `npm run dev` | Serves `client/` with Vite on a local address; open it in a browser with WebGPU. |
 | `npm run build` | Builds the client into `dist/`, which git ignores. |
-| `npm test` | Runs every `client/**/*.test.ts` with Node's own test runner. |
+| `npm run accounts` | Applies the accounts' migrations to a local D1 and serves the accounts with Wrangler on `http://127.0.0.1:8788`. |
+| `npm test` | Runs every `client/**/*.test.ts` and `server/**/*.test.ts` with Node's own test runner. |
 | `npm run check:types` | `tsc -b`: each TypeScript project, checked with the globals of the place its code runs. |
 | `npm run lint` | ESLint, with the types: floating promises, missed switch cases, short names. |
 | `npm run format` | Prettier lays out every file it reads; `npm run format:check` only checks. |
@@ -43,14 +45,17 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 |---|---|---|
 | `tsconfig.page.json` | `client/src/page`, `client/src/platform` | The DOM |
 | `tsconfig.worker.json` | `client/src/game`, `gpu`, `net`, `rules`, `platform` | A worker's |
-| `tsconfig.node.json` | The tests, `vite.config.ts`, `eslint.config.js` | Node's |
+| `tsconfig.server.json` | `server/`, but its tests and the aids only tests reach | Cloudflare's Workers' (`@cloudflare/workers-types`) |
+| `tsconfig.node.json` | The tests, the aids only tests reach (`*ForTests.ts`), `vite.config.ts`, `eslint.config.js` | Node's |
 
-- `tsconfig.json` lists the three, and `tsconfig.base.json` holds what they share: `strict`,
+- `tsconfig.json` lists the four, and `tsconfig.base.json` holds what they share: `strict`,
   `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noUnusedLocals`,
   `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, `noUncheckedSideEffectImports`, and only
   erasable syntax, so Node can strip it.
 - `platform` is in both threads' projects, so it compiles only while it uses neither the DOM nor a worker's globals.
 - WebGPU's types come with TypeScript's own DOM and worker libraries.
+- The Workers are typed with `@cloudflare/workers-types`, not `wrangler types`, whose output is a generated file of
+  some 17,000 lines ([[Generated Files Stay Out of Git]], [[Small Files]]).
 - Imports name a file with its `.ts` ending, as Node needs to run it.
 
 ## Tests
@@ -59,6 +64,8 @@ Vite and Node strip the types without checking them, so a build or a test run pr
   per test, named for it.
 - No browser is faked wholesale: a test gives the code the little it reads, by hand.
 - GPU code is checked in a browser with WebGPU; the pure parts around it are tested here.
+- Server tests run on `node:sqlite` in memory, made by the real migrations; Node 22 runs it with no flag, with an
+  experimental warning.
 
 ## Versions
 
@@ -70,6 +77,9 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 | Vite | 8.4.2 |
 | Prettier | 3.10.2 |
 | `@types/node` | 22.20.8 |
+| Wrangler | 4.173.1 |
+| `@cloudflare/workers-types` | 5.20261210.1 |
+| `flatbuffers` (the page's runtime) | 25.9.23, the version of flatc and the Rust crate |
 | Node in CI | 22, through `actions/setup-node` pinned by its commit |
 
 - Every tool is pinned to one exact version, and the lock pins what each brings, so every machine and CI run the

@@ -112,6 +112,24 @@ fn quoted_of(mut after: &str) -> Vec<String> {
     names
 }
 
+/// The two sides that never import each other: the game in the browser, and the Workers that serve it. Code both
+/// need goes in a folder of its own, beside them.
+const SIDES: [&str; 2] = ["client", "server"];
+
+/// The side a path sits on, by its top folder.
+fn side_of(path: &str) -> Option<&'static str> {
+    let top = path.split('/').next()?;
+    SIDES.into_iter().find(|side| *side == top)
+}
+
+/// An import from one side into the other: the server's code bundled into the page, or the page's into a Worker.
+fn crossing(path: &str, specifier: &str) -> Option<String> {
+    let own = side_of(path)?;
+    let other = side_of(&resolve(path, specifier))?;
+    (specifier.starts_with('.') && other != own)
+        .then(|| format!("{own} code may not import {other} code: what both need goes in a folder of its own"))
+}
+
 /// The layer folder a client path sits in, if it is below `client/src/<folder>/`.
 fn layer_folder(path: &str) -> Option<&str> {
     path.strip_prefix("client/src/")?.split_once('/').map(|(folder, _)| folder)
@@ -155,9 +173,16 @@ fn import_problem(path: &str, own_layer: &str, specifier: &str) -> Option<String
 }
 
 /// Client code sits in a declared layer, imports only what its layer allows, never Node's modules, and never draws
-/// with WebGL.
+/// with WebGL; and no script of the client or the server imports the other's.
 pub fn check(sources: &[(String, String)]) -> Vec<Problem> {
     let mut problems = Vec::new();
+    for (path, text) in sources.iter().filter(|(path, _)| is_script(path)) {
+        for (specifier, line) in imports_of(text) {
+            if let Some(message) = crossing(path, &specifier) {
+                problems.push(Problem::new("layers", path, Some(line), message));
+            }
+        }
+    }
     for (path, text) in sources.iter().filter(|(path, _)| path.starts_with("client/src/") && is_script(path)) {
         let Some(own_layer) = layer_folder(path) else {
             let message = "a script beside the layers: put it in the layer it belongs to (LAYERS)";

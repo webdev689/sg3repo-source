@@ -41,3 +41,4 @@ steps 1 and 3; read and rewrite the hand-off all the same.
 - `cargo xtask schema`: the messages' code into `generated/`, which the protocol crate needs before any other cargo
   build; after a clone, and whenever a schema or the rules change. `cargo xtask wasm`: the WebAssembly.
 - `npm run dev`: the client in a browser with WebGPU (after `npm ci` once).
+- `npm run accounts`: the accounts on the loopback address, with a local D1.

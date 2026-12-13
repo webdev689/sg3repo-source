@@ -1,0 +1,120 @@
+/**
+ * The web API's routes as one table: each declares its method, its path, who may ask (`auth`), whether Cloudflare
+ * counts it by address first, its limits in the order they count, and the one answer it runs. `api.ts` holds every
+ * route to what its entry declares, so no answer repeats a check.
+ */
+
+import type { Db } from './database.ts';
+import { HEADERS, json, refused, shown, stringsOf } from './http.ts';
+import { HOUR, type Limit, MINUTE } from './limits.ts';
+import { hashOf } from './secrets.ts';
+import { type Session, endSession, newSession } from './sessions.ts';
+import { login, register } from './signIn.ts';
+import { ROOM, newTicket } from './tickets.ts';
+
+/** What the API runs on: the database, the clock, Cloudflare's count of sign-ins by address, and the commit the
+ *  deploy came from, which the health answer names so the deploy can tell its own code answers. */
+export interface Deps {
+  readonly database: Db;
+  readonly now: () => number;
+  readonly signIns: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  readonly commit: string;
+}
+
+/** What every answer is given. `countName` counts the route's limits by username for a name once the answer has read
+ *  one: a refusal when one is past its most, else null. */
+export interface Asked {
+  readonly request: Request;
+  readonly deps: Deps;
+  readonly now: number;
+  readonly countName: (name: string) => Promise<Response | null>;
+}
+
+interface Common {
+  readonly method: 'GET' | 'POST';
+  readonly path: string;
+  readonly signIns: boolean;
+  readonly limits: readonly Limit[];
+}
+
+type Answer<Given extends unknown[]> = (asked: Asked, ...given: Given) => Response | Promise<Response>;
+
+/** Who may ask: anyone; whoever shows a session token, live or not; a live session; or a live guest's session. The
+ *  answer is given what its `auth` found. */
+export type Route = Common &
+  (
+    | { readonly auth: 'none'; readonly answer: Answer<[]> }
+    | { readonly auth: 'token'; readonly answer: Answer<[token: string]> }
+    | { readonly auth: 'live' | 'guest'; readonly answer: Answer<[session: Session]> }
+  );
+
+const health = ({ deps }: Asked) => json({ ok: true, commit: deps.commit });
+
+/** A new guest, as every player starts: an account with no username, and a session for it. */
+async function newGuest({ deps, now }: Asked): Promise<Response> {
+  const id = crypto.randomUUID();
+  await deps.database.prepare('INSERT INTO accounts (id, created_at) VALUES (?1, ?2)').bind(id, now).run();
+  return json({ token: await newSession(deps.database, id, now), account: shown(id, null) });
+}
+
+const whoSignedIn = (_asked: Asked, session: Session) => json({ account: shown(session.account, session.username) });
+
+/** Ends the session the token is, if it is one: a browser signing out ends its own session, and no other. */
+async function logout({ deps }: Asked, token: string): Promise<Response> {
+  await endSession(deps.database, await hashOf(token));
+  return new Response(null, { status: 204, headers: HEADERS });
+}
+
+async function ticket({ request, deps, now }: Asked, session: Session): Promise<Response> {
+  const asked = await stringsOf(request, ['room']);
+  if (!asked || !ROOM.test(asked.room)) return refused(400, 'Name the room to join.');
+  return json({ ticket: await newTicket(deps.database, session.hash, asked.room, now) });
+}
+
+export const ROUTES: readonly Route[] = [
+  { method: 'GET', path: '/v1/health', auth: 'none', signIns: false, limits: [], answer: health },
+  {
+    method: 'POST',
+    path: '/v1/guest',
+    auth: 'none',
+    signIns: false,
+    // One network past its ten spends none of everywhere's count.
+    limits: [
+      { kind: 'guest', by: 'network', most: 10, window: HOUR },
+      { kind: 'guests', by: 'everywhere', most: 500, window: HOUR },
+    ],
+    answer: newGuest,
+  },
+  { method: 'GET', path: '/v1/me', auth: 'live', signIns: false, limits: [], answer: whoSignedIn },
+  {
+    method: 'POST',
+    path: '/v1/register',
+    auth: 'guest',
+    signIns: false,
+    limits: [{ kind: 'register', by: 'address', most: 10, window: HOUR }],
+    answer: register,
+  },
+  {
+    method: 'POST',
+    path: '/v1/login',
+    auth: 'none',
+    signIns: true,
+    // A name is counted from one address, so one address cannot lock it alone, and from everywhere, so many meet a
+    // ceiling.
+    limits: [
+      { kind: 'login', by: 'address', most: 20, window: 10 * MINUTE },
+      { kind: 'name', by: 'name at address', most: 10, window: 10 * MINUTE },
+      { kind: 'name', by: 'name', most: 100, window: 10 * MINUTE },
+    ],
+    answer: login,
+  },
+  { method: 'POST', path: '/v1/logout', auth: 'token', signIns: false, limits: [], answer: logout },
+  {
+    method: 'POST',
+    path: '/v1/ticket',
+    auth: 'live',
+    signIns: false,
+    limits: [{ kind: 'ticket', by: 'account', most: 120, window: HOUR }],
+    answer: ticket,
+  },
+];

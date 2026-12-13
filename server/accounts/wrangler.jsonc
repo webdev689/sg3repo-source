@@ -1,0 +1,30 @@
+// The accounts' Worker: sign-in for every player, over D1, apart from the rooms, so a rooms deploy signs no one out.
+// The rooms reach its Tickets entrypoint through their service binding; the page reaches its web API.
+{
+  "name": "stargrim-accounts",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // The page needs an address for the web API, and Stargrim has no route of its own yet. No preview addresses: each
+  // would serve the same database at an address of its own.
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "stargrim-accounts",
+      // Not a real database's id. Locally, Wrangler keeps the database under .wrangler/ by this id, so any fixed
+      // value serves; a deploy needs the real id in its place.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // Sign-ins counted by address at Cloudflare, before the database or a password's hash is reached: ten a minute in
+  // each Cloudflare location. The namespace is a number of our own, unique among the Cloudflare account's limits,
+  // since limits that share one share their counts.
+  "ratelimits": [{ "name": "SIGN_INS", "namespace_id": "4501", "simple": { "limit": 10, "period": 60 } }],
+  // Housekeeping on the hour (housekeeping.ts), never on a player's request.
+  "triggers": { "crons": ["0 * * * *"] },
+  // The commit a deploy came from, which /v1/health names; empty here, set by the deploy.
+  "vars": { "COMMIT": "" },
+}

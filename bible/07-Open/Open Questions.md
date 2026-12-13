@@ -25,3 +25,15 @@ planets:
 > "Spelljammee"
 
 Spelljammer is D&D's setting of sailing ships in space: Stargrim may take the idea, never its names, lore or look.
+
+## Accounts
+
+Sign-in is built as No Shores has it, less what waits here ([[Accounts]]):
+
+- [[Sign In With Discord]]
+- [[Change a Password]]
+- [[Sign Out Everywhere]]
+- [[Delete My Account]]
+- [[Get an Account Back]]
+- [[A Check Before a New Guest]]
+- [[Sign-In Goes Live]]

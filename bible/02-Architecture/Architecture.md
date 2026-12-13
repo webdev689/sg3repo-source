@@ -26,3 +26,5 @@ Each part has its own note:
   snapshot built for them.
 - [[Messages]]: every message between a browser and its room, one schema for each direction, with the protocol's
   version that turns away a page built on another.
+- [[Accounts]]: sign-in on its own Worker over D1. Every player starts as a guest; a room learns who joins through a
+  one-time ticket, never the player's token.
