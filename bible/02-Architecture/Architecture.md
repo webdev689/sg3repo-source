@@ -41,5 +41,6 @@ Each part has its own note:
   version that turns away a page built on another.
 - [[Accounts]]: sign-in on its own Worker over D1. Every player starts as a guest; a room learns who joins through a
   one-time ticket, never the player's token.
-- The rooms' server, and the browser's connection to it with prediction, are the `net` and `rules` layers; they come
-  next.
+- [[The Server]]: the rooms online, a Durable Object for each, behind a Worker that turns away each join no room
+  would take; the same host runs the room a player plays alone.
+- The browser's connection to its room, with prediction, is the `net` and `rules` layers; it comes next.

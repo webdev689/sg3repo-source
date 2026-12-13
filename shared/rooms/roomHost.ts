@@ -1,0 +1,243 @@
+// One room, hosted: the same for the rooms online and the room a player plays alone, so both speak the same bytes.
+// Each socket says hello first; its ticket is redeemed for an account, and only then does the room hear of the player.
+// While anyone plays, the room ticks at its rules' rate and each player is sent the snapshot built for them. The host
+// trusts nothing a socket sends: every message is held to a size and a rate before the room reads it.
+
+import { PROTOCOL } from '../../generated/messages/ts/version.ts';
+import type { Clock } from './clock.ts';
+import { CLOSES, type Close } from './closes.ts';
+import { readHello } from './hello.ts';
+import { ANSWER, type RoomDoor } from './roomDoor.ts';
+import { TokenBucket } from './tokenBucket.ts';
+
+/** A player's connection, as the host uses it: a WebSocket online, a MessagePort alone. */
+export interface Socket {
+  send(bytes: Uint8Array): void;
+  close(code: number, reason: string): void;
+}
+
+/** The account a hello's ticket signs in as, or null for a ticket that signs in no one. It may throw when whoever
+ *  answers cannot be reached. */
+export type SignIn = (ticket: string) => Promise<{ readonly account: string } | null>;
+
+/** What the host is given: its clock, how a ticket signs in, and what to do once its room has failed. */
+export interface Hosting {
+  readonly clock: Clock;
+  readonly signIn: SignIn;
+  /** The room's WebAssembly failed and every socket is closed: start over with a new host. */
+  readonly failed: () => void;
+}
+
+/** How long a socket has to say hello and be signed in. */
+export const HELLO_WAIT_MS = 5000;
+/** The most sockets one address holds while they wait to be signed in: enough for a household's tabs, too few for
+ *  one address to fill a room's places. */
+export const WAITING_FROM_ONE = 8;
+/** The most ticks one timer's fire runs to catch up, a tenth of a second at 60 a second: a late fire catches up
+ *  whole, while a long stall is not run in one burst that would make the next fire late too. Past it, the room's
+ *  clock lets the time go. */
+export const CATCH_UP_MOST = 6;
+
+/** A socket the host holds: waiting to say hello, signing in, or playing as a player. */
+interface Held {
+  readonly address: string;
+  readonly bucket: TokenBucket;
+  state: 'waiting' | 'signing' | 'playing';
+  player: number;
+  account: string;
+  stopWaiting: () => void;
+}
+
+export class RoomHost {
+  private readonly door: RoomDoor;
+  private readonly hosting: Hosting;
+  private readonly sockets = new Map<Socket, Held>();
+  private stopTicking: (() => void) | null = null;
+  private broken = false;
+
+  constructor(door: RoomDoor, hosting: Hosting) {
+    this.door = door;
+    this.hosting = hosting;
+  }
+
+  /** A socket opened from `address` (as its limits key it): it has `HELLO_WAIT_MS` to say hello and be signed in. */
+  open(socket: Socket, address: string): void {
+    if (this.broken) return close(socket, CLOSES.failed);
+    const waiting = [...this.sockets.values()].filter((held) => held.state !== 'playing' && held.address === address);
+    if (waiting.length >= WAITING_FROM_ONE) return close(socket, CLOSES.crowded);
+    const { clock } = this.hosting;
+    const held: Held = {
+      address,
+      bucket: new TokenBucket(clock.now()),
+      state: 'waiting',
+      player: 0,
+      account: '',
+      stopWaiting: () => undefined,
+    };
+    held.stopWaiting = clock.after(HELLO_WAIT_MS, () => this.dismiss(socket, CLOSES.notSignedIn));
+    this.sockets.set(socket, held);
+  }
+
+  /** A message on a socket: bytes as an `ArrayBuffer` or a `Uint8Array`; anything else is not a message. */
+  message(socket: Socket, data: unknown): void {
+    const held = this.sockets.get(socket);
+    // A socket let go of costs nothing more, whatever it still sends.
+    if (!held) return;
+    const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data instanceof Uint8Array ? data : null;
+    if (bytes === null) return this.dismiss(socket, CLOSES.notAMessage);
+    if (bytes.length > this.door.messageMost) return this.dismiss(socket, CLOSES.tooBig);
+    if (!held.bucket.take(this.hosting.clock.now())) return this.dismiss(socket, CLOSES.flood);
+    switch (held.state) {
+      case 'waiting':
+        return void this.hello(socket, held, bytes);
+      case 'signing':
+        return this.dismiss(socket, CLOSES.outOfOrder);
+      case 'playing':
+        return this.input(socket, held.player, bytes);
+    }
+  }
+
+  /** A socket closed, or failed, by itself: its player leaves. */
+  closed(socket: Socket): void {
+    this.leave(socket);
+  }
+
+  /** Reads a hello, signs its ticket in, and joins the player: one account plays once in a room, so its older socket
+   *  goes. */
+  private async hello(socket: Socket, held: Held, bytes: Uint8Array): Promise<void> {
+    const hello = readHello(bytes);
+    if (hello === null) return this.dismiss(socket, CLOSES.notAMessage);
+    if (hello.protocol !== PROTOCOL) return this.dismiss(socket, CLOSES.updated);
+    held.state = 'signing';
+    const signed = await this.hosting.signIn(hello.ticket).catch(() => undefined);
+    if (this.sockets.get(socket) !== held) return;
+    if (signed === undefined) return this.dismiss(socket, CLOSES.signInDown);
+    if (signed === null) return this.dismiss(socket, CLOSES.notSignedIn);
+    for (const [other, before] of this.sockets)
+      if (before.state === 'playing' && before.account === signed.account) this.dismiss(other, CLOSES.elsewhere);
+    const player = this.call(() => this.door.join());
+    if (player === undefined) return;
+    if (player === 0) return this.dismiss(socket, CLOSES.full);
+    held.stopWaiting();
+    held.state = 'playing';
+    held.player = player;
+    held.account = signed.account;
+    const welcome = this.call(() => this.door.welcome(player));
+    if (welcome === undefined) return;
+    send(socket, welcome);
+    this.startTicking();
+  }
+
+  /** Hands a player's message to the room; any answer but taken means the page is not keeping to the messages. */
+  private input(socket: Socket, player: number, bytes: Uint8Array): void {
+    const answer = this.call(() => this.door.input(player, bytes));
+    switch (answer) {
+      case undefined:
+      case ANSWER.taken:
+        return;
+      case ANSWER.notAMessage:
+        return this.dismiss(socket, CLOSES.notAMessage);
+      case ANSWER.outOfOrder:
+        return this.dismiss(socket, CLOSES.outOfOrder);
+      case ANSWER.tooBig:
+        return this.dismiss(socket, CLOSES.tooBig);
+      case ANSWER.refused:
+        return this.dismiss(socket, CLOSES.updated);
+      // The host and its room disagree on who plays, which a room working as it should never does.
+      case ANSWER.noSuchPlayer:
+        return this.dismiss(socket, CLOSES.failed);
+    }
+  }
+
+  /** Ticks the room as its clock says, at most `CATCH_UP_MOST` ticks a fire, and sends snapshots when they are due. */
+  private startTicking(): void {
+    if (this.stopTicking) return;
+    const { clock } = this.hosting;
+    const tickMs = 1000 / this.door.tickHz;
+    let started = clock.now();
+    let ticked = 0;
+    this.stopTicking = clock.every(tickMs, () => {
+      const late = Math.floor((clock.now() - started) / tickMs) - ticked;
+      const ticks = Math.min(late, CATCH_UP_MOST);
+      started += (late - ticks) * tickMs;
+      let due = false;
+      for (let tick = 0; tick < ticks; tick++) {
+        const after = this.call(() => this.door.tick());
+        if (after === undefined) return;
+        due ||= after;
+      }
+      ticked += ticks;
+      // Once after the fire's ticks, not after each: a snapshot older than the room is never worth sending.
+      if (due) this.sendSnapshots();
+    });
+  }
+
+  private sendSnapshots(): void {
+    for (const [socket, held] of this.sockets) {
+      if (held.state !== 'playing') continue;
+      const snapshot = this.call(() => this.door.snapshotFor(held.player));
+      if (snapshot === undefined) return;
+      if (snapshot.length > 0) send(socket, snapshot);
+    }
+  }
+
+  /** Lets a socket go and closes it, so nothing more is sent to it while it closes. */
+  private dismiss(socket: Socket, why: Close): void {
+    this.leave(socket);
+    close(socket, why);
+  }
+
+  /** A socket's player leaves the room, if it had one; with no one left playing the room stops ticking. */
+  private leave(socket: Socket): void {
+    const held = this.sockets.get(socket);
+    if (!held) return;
+    this.sockets.delete(socket);
+    held.stopWaiting();
+    if (held.state === 'playing') this.call(() => this.door.leave(held.player));
+    if (![...this.sockets.values()].some((other) => other.state === 'playing')) {
+      this.stopTicking?.();
+      this.stopTicking = null;
+    }
+  }
+
+  /** A call into the room. One that throws (a WebAssembly trap) leaves the room's memory past trusting: every socket
+   *  is closed, and whoever hosts it starts over. */
+  private call<T>(into: () => T): T | undefined {
+    try {
+      return into();
+    } catch {
+      this.fail();
+      return undefined;
+    }
+  }
+
+  private fail(): void {
+    if (this.broken) return;
+    this.broken = true;
+    this.stopTicking?.();
+    this.stopTicking = null;
+    for (const [socket, held] of this.sockets) {
+      held.stopWaiting();
+      close(socket, CLOSES.failed);
+    }
+    this.sockets.clear();
+    this.hosting.failed();
+  }
+}
+
+/** Sends, unless the socket is closing: its own close then lets its player go. */
+function send(socket: Socket, bytes: Uint8Array): void {
+  try {
+    socket.send(bytes);
+  } catch {
+    // Closing as it was sent to: nothing more is owed to it.
+  }
+}
+
+function close(socket: Socket, why: Close): void {
+  try {
+    socket.close(why.code, why.reason);
+  } catch {
+    // Already closed.
+  }
+}

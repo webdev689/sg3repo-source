@@ -5,7 +5,7 @@ status: in force
 # The Server and the Client Never Import Each Other
 
 No script in `server/` imports one in `client/`, and none in `client/` imports one in `server/`: not code, not a type,
-and not from a test. Code both need goes in a folder of its own, beside them.
+and not from a test. Code both need goes in `shared/`, beside them ([[Shared Code Imports Neither Side]]).
 
 ## Why
 

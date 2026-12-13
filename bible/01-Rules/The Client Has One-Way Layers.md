@@ -11,13 +11,15 @@ above it.
 |---|---|---|
 | `platform` | Both threads | Nothing |
 | `rules` | The game's thread | Nothing |
+| `room` | Its own thread, for the room played alone | Nothing |
 | `page` | The page's thread | `platform` |
 | `gpu` | The game's thread | `platform` |
 | `net` | The game's thread | `platform`, `rules` |
 | `game` | The game's thread | `platform`, `gpu`, `net`, `rules` |
 
-The two entry points, `page/main.ts` and `game/gameWorker.ts`, stand above every layer: nothing imports them but each
-other, as the page starts the game's worker.
+The three entry points, `page/main.ts`, `game/gameWorker.ts` and `room/roomWorker.ts`, stand above every layer:
+nothing imports them but each other, as the page starts the game's worker and the game the room's. Any layer may
+import `shared/` ([[Shared Code Imports Neither Side]]).
 
 ## Why
 

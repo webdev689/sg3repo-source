@@ -9,7 +9,8 @@ use rules::Controls;
 /// A message to a room, as read.
 #[derive(Debug, PartialEq)]
 pub enum ToRoom {
-    /// The protocol the page was built with.
+    /// The protocol the page was built with. Its ticket is the host's, redeemed before the player joins, so the room
+    /// reads only the protocol.
     Hello { protocol: u32 },
     /// The newest inputs, oldest first.
     Inputs(Vec<room::Input>),

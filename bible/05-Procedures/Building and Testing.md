@@ -33,7 +33,8 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
 | `npm run dev` | Serves `client/` with Vite on a local address; open it in a browser with WebGPU. |
 | `npm run build` | Builds the client into `dist/`, which git ignores. |
 | `npm run accounts` | Applies the accounts' migrations to a local D1 and serves the accounts with Wrangler on `http://127.0.0.1:8788`. |
-| `npm test` | Runs every `client/**/*.test.ts` and `server/**/*.test.ts` with Node's own test runner. |
+| `npm run rooms` | Serves the rooms with Wrangler on `http://127.0.0.1:8787`; beside `npm run accounts`, they redeem its tickets. |
+| `npm test` | Runs every `*.test.ts` in `client/`, `server/` and `shared/` with Node's own test runner. |
 | `npm run check:types` | `tsc -b`: each TypeScript project, checked with the globals of the place its code runs. |
 | `npm run lint` | ESLint, with the types: floating promises, missed switch cases, short names. |
 | `npm run format` | Prettier lays out every file it reads; `npm run format:check` only checks. |
@@ -46,17 +47,20 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 | Project | Holds | Globals |
 |---|---|---|
 | `tsconfig.page.json` | `client/src/page`, `client/src/platform` | The DOM |
-| `tsconfig.worker.json` | `client/src/game`, `gpu`, `net`, `rules`, `platform` | A worker's |
+| `tsconfig.worker.json` | `client/src/game`, `gpu`, `net`, `rules`, `room`, `platform` | A worker's |
 | `tsconfig.page-tests.json` | The tests of `page` and `platform` | The DOM and Node's |
-| `tsconfig.worker-tests.json` | The tests of `game`, `gpu`, `net` and `rules` | A worker's and Node's |
+| `tsconfig.worker-tests.json` | The tests of `game`, `gpu`, `net`, `rules` and `room` | A worker's and Node's |
 | `tsconfig.server.json` | `server/`, but its tests and the aids only tests reach | Cloudflare's Workers' (`@cloudflare/workers-types`) |
-| `tsconfig.node.json` | The server's tests, the aids only they reach (`*ForTests.ts`), `vite.config.ts`, `eslint.config.js` | Node's |
+| `tsconfig.node.json` | The server's tests, the aids only they reach (`*ForTests.ts`), `shared/`, `vite.config.ts`, `eslint.config.js` | Node's, with WebAssembly's from `shared/nodeWebAssembly.d.ts` |
 
 - `tsconfig.json` lists the six, and `tsconfig.base.json` holds what they share: `strict`,
   `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noUnusedLocals`,
   `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, `noUncheckedSideEffectImports`, and only
   erasable syntax, so Node can strip it.
 - `platform` is in both threads' projects, so it compiles only while it uses neither the DOM nor a worker's globals.
+- `shared/` is compiled in each project that imports it: the Workers', a worker's and Node's. Node's types hold no
+  `WebAssembly`, so `shared/nodeWebAssembly.d.ts` names the little of it the shared code uses, for that project alone.
+- A Worker imports a `.wasm` file as its compiled module (`server/rooms/wasm.d.ts`).
 - WebGPU's types come with TypeScript's own DOM and worker libraries.
 - The Workers are typed with `@cloudflare/workers-types`, not `wrangler types`, whose output is a generated file of
   some 17,000 lines ([[Generated Files Stay Out of Git]], [[Small Files]]).
