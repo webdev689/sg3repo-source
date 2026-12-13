@@ -90,3 +90,32 @@ test('a trap in the room closes every socket with 1011 and asks to start over', 
   const late = await joined(host);
   assert.deepEqual(late.closed, CLOSES.failed, 'a failed room takes no one');
 });
+
+test('a socket that throws as it is sent to costs the other players no snapshot', async () => {
+  const { host, clock } = hosted();
+  const closing = await joined(host);
+  const other = await joined(host, '198.51.100.7');
+  closing.send = () => {
+    throw new Error('closing');
+  };
+  for (let fire = 0; fire < 4; fire++) clock.advance(STEP_MS);
+  assert.equal(other.snapshots().length, 2);
+});
+
+test('a socket that throws as it is closed stops no other closing when the room fails', async () => {
+  const door = openRoomDoor(ROOM_WASM);
+  const trapping = {
+    ...door,
+    tick: () => {
+      throw new WebAssembly.RuntimeError('unreachable');
+    },
+  };
+  const { host, clock, restarts } = hosted(undefined, trapping);
+  const closing = await joined(host);
+  const other = await joined(host, '198.51.100.7');
+  closing.close = () => {
+    throw new Error('already closed');
+  };
+  clock.advance(STEP_MS);
+  assert.deepEqual([other.closed, restarts.count], [CLOSES.failed, 1]);
+});

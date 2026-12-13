@@ -61,6 +61,34 @@ test('a socket that has not said hello in five seconds is closed', () => {
   assert.deepEqual(page.closed, CLOSES.notSignedIn);
 });
 
+test('a player who joined is not closed when the five seconds to say hello pass', async () => {
+  const { host, clock } = hosted();
+  const page = await joined(host);
+  clock.advance(HELLO_WAIT_MS);
+  assert.equal(page.closed, null);
+});
+
+test('a sign-in that never answers is closed when the five seconds to say hello pass', () => {
+  const { host, clock } = hosted(() => new Promise(() => undefined));
+  const page = new PageSocket();
+  host.open(page, '203.0.113.9');
+  host.message(page, helloBytes('ticket'));
+  clock.advance(HELLO_WAIT_MS);
+  assert.deepEqual(page.closed, CLOSES.notSignedIn);
+});
+
+test('a socket that closes while its sign-in is answered never joins the room', async () => {
+  let answer: (signed: { account: string }) => void = () => undefined;
+  const { host, clock } = hosted(() => new Promise((resolve) => (answer = resolve)));
+  const page = new PageSocket();
+  host.open(page, '203.0.113.9');
+  host.message(page, helloBytes('ticket'));
+  host.closed(page);
+  answer({ account: 'gone' });
+  await settled();
+  assert.deepEqual([page.received.length, clock.waiting], [0, 0], 'no welcome, and no room ticking for it');
+});
+
 test('a first message that is not a hello closes the socket', async () => {
   const { host } = hosted();
   for (const first of [inputsBytes([input(1)]), new Uint8Array([1, 2, 3]), 'hello']) {

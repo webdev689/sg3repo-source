@@ -37,6 +37,17 @@ test('a username is one however it is typed', async () => {
   assert.deepEqual([taken.status, taken.body['error']], [409, 'That username is taken: choose another.']);
 });
 
+test('a guest taking two usernames at once keeps one', async () => {
+  const { ask, guest } = accounts();
+  const token = await guest();
+  const both = await Promise.all(
+    ['Mariner', 'Sailor'].map((username) =>
+      ask('POST', '/v1/register', { body: { username, password: PASSWORD }, token }),
+    ),
+  );
+  assert.deepEqual(both.map(({ status }) => status).sort(), [200, 409]);
+});
+
 test("a name that only looks like another's is refused in words apart from a taken one", async () => {
   const { ask, guest, named } = accounts();
   await named('Mariner');
@@ -131,6 +142,14 @@ test('guesses at one name from one address are slowed, but its owner elsewhere s
     assert.equal((await signIn('Mariner', `guess ${guess}`, '198.51.100.1')).status, 401);
   assert.equal((await signIn('Mariner', PASSWORD, '198.51.100.1')).status, 429, 'the guessing address waits');
   assert.equal((await signIn('Mariner', PASSWORD, '198.51.100.2')).status, 200, 'the owner, elsewhere, signs in');
+});
+
+test('guesses at one name are counted as one however its letters are typed', async () => {
+  const { named, signIn } = accounts();
+  await named('Mariner');
+  for (let guess = 0; guess < 10; guess++)
+    await signIn(guess % 2 === 0 ? 'mariner' : 'MARINER', `guess ${guess}`, '198.51.100.1');
+  assert.equal((await signIn('Mariner', PASSWORD, '198.51.100.1')).status, 429);
 });
 
 test('guesses at one name from many addresses meet a ceiling', async () => {
