@@ -15,16 +15,19 @@ const RULES = rulesFrom(RULES_WASM);
 const TICK_SECONDS = 1 / 60;
 const RIGHT: Controls = { x: 1, y: 0 };
 
-/** A player's link into `host`, as `account`: what it was told, and the channels it heard on. */
+/** A player's link into `host`, online, as `account`: what it was told, and the channels it heard on. */
 function player(host: RoomHost, clock: HandClock, account: string) {
   const said: (Line | null)[] = [];
   const heard: Heard[] = [];
   const channels: { close(): void }[] = [];
-  const dial: Dial = (hearing) => {
-    heard.push(hearing);
-    channels.push(channelInto(host, hearing, helloBytes(account)));
-    return Promise.resolve(channels.at(-1) as ReturnType<typeof channelInto>);
-  };
+  const dial: Dial = Object.assign(
+    (hearing: Heard) => {
+      heard.push(hearing);
+      channels.push(channelInto(host, hearing, helloBytes(account)));
+      return Promise.resolve(channels.at(-1) as ReturnType<typeof channelInto>);
+    },
+    { online: true },
+  );
   const link = openRoomLink(dial, RULES, { line: (line) => said.push(line), outdated: () => undefined }, clock);
   return { link, said, heard, channels };
 }
@@ -146,4 +149,38 @@ test('a game hidden past the time away is let go, and joins again when it plays 
   await play(clock, 30, [[mover.link, RIGHT]]);
   assert.equal(mover.channels.length, 2);
   assert.deepEqual(mover.said, [null, 'away', 'rejoining', null]);
+});
+
+/** Moves the clock on by `seconds` while the game is hidden: no frames, so no ticks played. */
+async function hidden(clock: HandClock, seconds: number): Promise<void> {
+  for (let second = 0; second < seconds; second++) {
+    clock.advance(1000);
+    await settled();
+  }
+}
+
+test('online, a game hidden when its room is lost joins again once it plays, not by itself', async () => {
+  const { host, clock } = hosted();
+  const mover = player(host, clock, 'mover');
+  await play(clock, 30, [[mover.link, RIGHT]]);
+  mover.channels[0]?.close();
+  mover.heard[0]?.closed(1006, '');
+  await hidden(clock, 60);
+  assert.equal(mover.channels.length, 1, 'no ticket spent, and no join, while hidden');
+  await play(clock, 30, [[mover.link, RIGHT]]);
+  assert.equal(mover.channels.length, 2);
+  assert.equal(mover.said.at(-1), null, 'welcomed again');
+});
+
+test('a hidden tab whose room was lost does not take the room from the tab the player plays in', async () => {
+  const { host, clock } = hosted();
+  const left = player(host, clock, 'mover');
+  await play(clock, 30, [[left.link, RIGHT]]);
+  left.channels[0]?.close();
+  left.heard[0]?.closed(1006, '');
+  // The player opens the game in a new tab and plays there; the first stays hidden.
+  const playedIn = player(host, clock, 'mover');
+  await play(clock, 60 * 20, [[playedIn.link, RIGHT]]);
+  assert.deepEqual(playedIn.said, [null], 'never closed as in another tab');
+  assert.equal(left.channels.length, 1);
 });

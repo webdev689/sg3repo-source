@@ -1,8 +1,9 @@
 // The game's hold on its room, online or alone: it joins, checks the room's welcome, hands on its snapshots, and sends
 // the player's inputs once welcomed. When the room closes the channel it reads why, from the rooms' own table of
-// closes, and tells the player in a line: it joins again by itself after a wait that grows with each try, or once the
-// player plays again after being let go as away, unless joining again would only be turned away again, or the page
-// must reload to take a new build.
+// closes, and tells the player in a line: it joins again by itself after a wait that grows with each try (online, at
+// the tab's next tick once the wait is over, so a hidden tab waits to be shown), or once the player plays again after
+// being let go as away, unless joining again would only be turned away again, or the page must reload to take a new
+// build.
 
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
@@ -23,6 +24,9 @@ export const HELD_MS = 60_000;
  *  What keeps a held-back bunch within what the room takes at once is `WAITING_MOST`, as a network that holds back
  *  only what is sent still brings the room's word. */
 export const UNHEARD_MOST = 60;
+/** How long since its last tick a tab still counts as played in, milliseconds: a tab shown plays one a frame, so a
+ *  quarter second without one is a hidden tab, and a shown tab that skipped frames waits only for its next. */
+export const PLAYING_MS = 250;
 
 /** Seconds before the next try to join, after `tries` tries since a join last held: 1, 2, 4, 8, then 15 at most. */
 export const rejoinWait = (tries: number): number => Math.min(15, 2 ** tries);
@@ -85,8 +89,9 @@ export class Connection {
   private channel: Channel | null = null;
   private welcomed = false;
   private stopped = false;
-  /** Let go as away: joined again once the player plays. */
+  /** Let go as away, or a wait to join again over while the tab played nothing: joined again once the player plays. */
   private away = false;
+  private playedAt = -Infinity;
   private tries = 0;
   private welcomedAt: number | null = null;
   private unheard = 0;
@@ -111,8 +116,9 @@ export class Connection {
     this.unheard += 1;
   }
 
-  /** The player plays a tick: a room that let them go as away is joined again. */
+  /** The player plays a tick: a room that let them go as away, or that waits for them to play, is joined again. */
   played(): void {
+    this.playedAt = this.clock.now();
     if (!this.away || this.stopped) return;
     this.away = false;
     this.told.said('rejoining');
@@ -184,7 +190,14 @@ export class Connection {
     // Only a join that held starts the waits over; a try that failed keeps them growing.
     if (this.welcomedAt !== null && this.clock.now() - this.welcomedAt >= HELD_MS) this.tries = 0;
     this.welcomedAt = null;
-    this.stopWaiting = this.clock.after(Math.max(rejoinWait(this.tries++) * 1000, waitMs), () => this.join());
+    this.stopWaiting = this.clock.after(Math.max(rejoinWait(this.tries++) * 1000, waitMs), () => this.rejoin());
+  }
+
+  /** The wait to join again is over. Online, a tab that plays nothing (hidden) joins at its next tick instead: a join
+   *  spends a ticket, and takes the room from the tab the player plays in. */
+  private rejoin(): void {
+    if (this.dial.online && this.clock.now() - this.playedAt > PLAYING_MS) this.away = true;
+    else this.join();
   }
 
   /** Nothing more is tried: the page reloads, or the player is told why. */

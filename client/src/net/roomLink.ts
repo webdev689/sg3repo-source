@@ -22,7 +22,8 @@ export interface Drawn {
 
 export interface RoomLink {
   /** Plays one room tick with `controls` held: an input numbered, predicted and sent. Nothing is played while the
-   *  room is not joined, or has gone unheard too long; a room that let the player go as away is joined again. */
+   *  room is not joined, or has gone unheard too long; a room that let the player go as away, or that waits for the
+   *  hidden tab to play, is joined again. */
   tick(controls: Controls): void;
   /** What to draw `seconds` after the last frame, `share` of a tick past the last tick played. */
   drawn(seconds: number, share: number): Drawn;

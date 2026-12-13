@@ -21,7 +21,11 @@ export interface Channel {
 }
 
 /** Opens a channel to the room and says hello on it. Fails with `Unreached` when it cannot. */
-export type Dial = (heard: Heard) => Promise<Channel>;
+export interface Dial {
+  (heard: Heard): Promise<Channel>;
+  /** The room is online, where a join spends a ticket and takes the room from the player's other tabs. */
+  readonly online?: boolean;
+}
 
 /** A dial that failed, with the line that says why, and how long to wait at least before the next (0: no more than
  *  the connection's own wait). */
@@ -43,7 +47,7 @@ export function dialOnline(
   accounts: AccountLink,
   open: (url: string) => WebSocket = (url) => new WebSocket(url),
 ): Dial {
-  return async (heard) => {
+  const dial: Dial = async (heard) => {
     const ticket = await accounts.ticket(room).catch((error: unknown) => {
       if (error instanceof TooManyNewPlayers) throw new Unreached('tooManyNewPlayers', error.waitMs);
       if (error instanceof TooManyTries) throw new Unreached('tooManyTries', error.waitMs);
@@ -68,6 +72,7 @@ export function dialOnline(
       },
     };
   };
+  return Object.assign(dial, { online: true });
 }
 
 /** The room's thread, as the game starts it. */
