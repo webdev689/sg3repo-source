@@ -70,6 +70,17 @@ class Palette(unittest.TestCase):
         self.assertLess(skin[0], matte[0])
         self.assertGreaterEqual(skin[2] - matte[2], 3)
 
+    def test_a_face_loses_its_noise_and_keeps_its_seams(self):
+        work = np.full((5, 7, 4), 255, np.uint8)
+        work[..., :3] = 120
+        work[1, 1, :3] = 126   # a texel the render's noise lifted
+        work[:, 4, :3] = 40    # a seam, a texel wide
+        ids = np.ones((5, 7), np.int16)
+        for kind in ('gun', 'cloth'):
+            out = palette.grade(work, ids, {1: ('gunmetal', 8, kind)}, 1.0)
+            self.assertEqual(tuple(out[1, 1, :3]), tuple(out[2, 2, :3]), kind)
+            self.assertLess(int(out[2, 4, 0]), int(out[2, 2, 0]), kind)
+
     def test_grade_lays_every_drawn_pixel_on_the_palette(self):
         rng = np.random.default_rng(3)
         work = rng.integers(0, 256, (12, 10, 4)).astype(np.uint8)

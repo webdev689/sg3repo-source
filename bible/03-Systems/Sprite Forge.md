@@ -80,7 +80,9 @@ run it.
   with Cycles, and the same meshes rastered without Blender for each pixel's depth, material and part (`raster.py`).
   The grade lays each pixel on its material's palette ramp by its light (`palette.py`), through its class's curve set
   by hand, darker in the middle and brighter at the top than a matte light gives (`CURVES`: the skin, the hair, what
-  the figure wears, a gun's finishes); a glow or a glass keeps its light as rendered. Pixels are opaque or empty.
+  the figure wears, a gun's finishes); a glow or a glass keeps its light as rendered. A texel is graded by its face's
+  tone, its texture laid back over that at its own contrast less the render's noise (`NOISE`), so no noise turns to
+  speckle. Pixels are opaque or empty.
 - **First person.** A perspective eye on a 320x200 screen, with room past its left, top and right where a raised hand
   goes off it, and below where the page's kick lifts the picture (`fpstage.py`); a mesh nearer the eye than 3 cm is cut
   there before it is drawn, so the render and the raster agree on what is left. The hand is a distance field of a palm,
