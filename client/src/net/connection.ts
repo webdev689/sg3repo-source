@@ -152,6 +152,7 @@ export class Connection {
       },
       (error: unknown) => {
         if (!now()) return;
+        if (!(error instanceof Unreached)) console.error('The game could not join its room:', error);
         const unreached = error instanceof Unreached ? error : new Unreached('rejoining');
         this.lost(unreached.line, unreached.waitMs);
       },

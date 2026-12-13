@@ -62,7 +62,8 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 | The game was updated | Reloads the page, once for each new build | The game was updated: reload the page. |
 | The player was away too long | Joins again once the player plays | You were away too long: play to join again. |
 
-- A close is read by its code and words, else by its code alone; one the table does not name is a dropped network.
+- A close is read by its code and words, else by its code alone; one the table does not name is a dropped network. A
+  join that fails for a reason none of these name is logged to the console, and joined again as a lost room.
 - **Away.** A hidden tab plays no ticks, so it sends nothing and a room online lets it go. The game joins again at the
   next tick it plays, when the tab is shown again, not after a wait: a hidden tab would spend a ticket and a join each
   time.

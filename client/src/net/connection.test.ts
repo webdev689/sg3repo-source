@@ -220,6 +220,29 @@ test('a player whose own network is down reads that the room was lost, not that 
   assert.deepEqual(said, ['rejoining']);
 });
 
+test('a join that fails for a reason no one foresaw is logged, and joined again', async () => {
+  const broken: Store = { read: () => Promise.reject(new RangeError('a fault')), keep: () => Promise.resolve() };
+  const accounts = new AccountLink('http://127.0.0.1:8788', broken, () => assert.fail('no ask'));
+  const dial = dialOnline('ws://127.0.0.1:8787', 'probe', accounts, () => assert.fail('no socket before a ticket'));
+  const said: (Line | null)[] = [];
+  const logged: unknown[][] = [];
+  const before = console.error;
+  console.error = (...error: unknown[]) => void logged.push(error);
+  try {
+    const told = { welcomed: () => undefined, snapshot: () => undefined, outdated: () => undefined };
+    new Connection(dial, { ...told, said: (line) => said.push(line) }, new HandClock());
+    await settled();
+  } finally {
+    console.error = before;
+  }
+  assert.deepEqual(said, ['rejoining']);
+  assert.equal(logged.length, 1);
+  assert.ok(
+    logged[0]?.some((part) => part instanceof RangeError),
+    'the error itself is logged',
+  );
+});
+
 test('past a second of inputs sent with no word from the room, the game waits for it before sending more', async () => {
   const { connection, last } = connected();
   await settled();
