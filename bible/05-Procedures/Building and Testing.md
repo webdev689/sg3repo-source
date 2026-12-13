@@ -28,7 +28,7 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
   `node_modules/` is missing or older than the lock.
 - The generated code before any `npm run`, `npm test` included: `cargo xtask schema` and `cargo xtask wasm`, or one
   `cargo xtask check`, which makes both. The client, the rooms and the shared code import `generated/`, which git
-  does not hold; make it again whenever a schema or the rules change.
+  does not hold; make it again whenever a schema, the rules or the walker change.
 
 ## Run, build, test
 
