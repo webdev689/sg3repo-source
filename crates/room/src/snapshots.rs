@@ -1,5 +1,5 @@
 //! What each player is sent after a tick. The room keeps two seconds of ticks, and builds a player's snapshot on the
-//! tick their screen last showed: only the bodies that changed since, their own always, and the players gone since.
+//! newest their page holds: only the bodies that changed since, their own always, and the players gone since.
 //! A snapshot lost on the way costs nothing, as the next is built on what the browser surely holds.
 
 use crate::{PlayerId, Room};
@@ -59,13 +59,13 @@ impl Room {
         }
     }
 
-    /// `viewer`'s snapshot of the room as it stands, built on the tick their screen last showed while the room still
-    /// keeps it, else whole; `None` for a player not in the room.
+    /// `viewer`'s snapshot of the room as it stands, built on the newest snapshot their page holds while the room still
+    /// keeps its tick, else whole; `None` for a player not in the room.
     #[must_use]
     pub fn snapshot_for(&self, viewer: PlayerId) -> Option<Snapshot> {
         let found = self.players.get(&viewer)?;
         let now = self.view();
-        let base = self.kept.0.iter().find(|(tick, _)| *tick == found.shown);
+        let base = self.kept.0.iter().find(|(tick, _)| *tick == found.holds);
         let changed = |player: &PlayerId, probe: &Probe| {
             base.is_none_or(|(_, was)| was.get(player).is_none_or(|was| moved(was, probe)))
         };

@@ -37,8 +37,9 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
   as the inputs its page made meanwhile are taken 3 a tick: after a stall of up to `STALL_TICKS`, until the stall's
   inputs are taken; after a longer one, until at most 18 more than one a tick are. It never runs more than
   `SLACK_TICKS` ahead of the clock.
-- **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the tick their
-  screen last showed: the bodies that changed since then, to the bit, their own always, and the players gone since.
+- **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the newest their
+  page holds, named by the input: the bodies that changed since then, to the bit, their own always, and the players
+  gone since.
   When that tick is not kept, the snapshot holds every body. Snapshots go out every `SNAPSHOT_EVERY` (2) ticks, 30 a
   second, while the rules step 60.
 - Who sees whom is decided in one place, `view`; for now everyone sees everyone.

@@ -20,9 +20,9 @@ table Welcome {
   snapshot_every: uint;
 }
 
-// The room after a tick, built on `base`, the tick the player's screen last showed (0: built on nothing, the whole
-// room): the bodies that moved since, the player's own always; the number of their last input the room took; and the
-// players gone since the base.
+// The room after a tick, built on `base`, the tick of the newest snapshot the player's page held (0: built on nothing,
+// the whole room): the bodies that moved since, the player's own always; the number of their last input the room took;
+// and the players gone since the base.
 table Snapshot {
   tick: ulong;
   base: ulong;

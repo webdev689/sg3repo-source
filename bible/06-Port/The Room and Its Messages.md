@@ -31,7 +31,7 @@ No Shores' room, the server's one authority over a shared space, and the message
 
 - The room as logic its host ticks: join, leave, numbered inputs taken in order, and the fair-play limits with
   their tests ([[The Room]]). The room here does not depend on the messages, so it is tested alone.
-- Snapshots built for each player on the tick their screen showed, with only what changed.
+- Snapshots built for each player on the newest their page holds, with only what changed.
 - The schema and the code flatc makes from it, with one schema, root and identifier for each direction, so neither
   side reads the other's message as its own ([[Messages]]).
 - The protocol's version, taken over the schemas as flatc compiles them, so a comment never moves it, and over the

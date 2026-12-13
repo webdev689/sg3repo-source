@@ -20,8 +20,9 @@ fn bits(probe: &Probe) -> [u64; PROBE_FLOATS] {
     probe.to_floats().map(f64::to_bits)
 }
 
-/// One browser: its player, the inputs it sent, the probe it foresaw after each (from none), and the last tick its
-/// screen showed. It foresees with the rules crate's step, which the rules' own door matches to the bit (its tests).
+/// One browser: its player, the inputs it sent, the probe it foresaw after each (from none), and the tick of the
+/// newest snapshot it holds. It foresees with the rules crate's step, which the rules' own door matches to the bit
+/// (its tests).
 struct Browser {
     player: u32,
     sent: Vec<Input>,

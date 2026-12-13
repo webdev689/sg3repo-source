@@ -35,8 +35,8 @@ pub(crate) struct Player {
     pub(crate) received: u32,
     pub(crate) acknowledged: u32,
     pub(crate) waiting: VecDeque<Input>,
-    /// The latest tick their screen said it showed, no later than the clock: the snapshot their browser surely holds.
-    pub(crate) shown: u64,
+    /// The tick of the newest snapshot their page said it holds, no later than the clock: the base theirs are built on.
+    pub(crate) holds: u64,
 }
 
 impl Player {
@@ -50,7 +50,7 @@ impl Player {
             received: 0,
             acknowledged: 0,
             waiting: VecDeque::new(),
-            shown: 0,
+            holds: 0,
         }
     }
 

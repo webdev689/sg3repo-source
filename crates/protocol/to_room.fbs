@@ -9,8 +9,8 @@ struct Controls {
   y: double;
 }
 
-// One tick's input: its number (1, 2, 3 and so on), the room tick of the last snapshot the screen showed, and the
-// controls held.
+// One tick's input: its number (1, 2, 3 and so on), the tick of the newest snapshot the page held when it made the
+// input, and the controls held.
 struct Input {
   sequence: uint;
   seen: ulong;
