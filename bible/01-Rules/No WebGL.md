@@ -14,5 +14,5 @@ One way to draw, not two: WebGPU computes on the GPU as well as drawing, so the 
 
 ## How it is checked
 
-The layers check reads every line for `webgl`, `WebGLRenderingContext` and `WebGL2RenderingContext`
-([[Running the Checks]]).
+The layers check reads every line for `webgl` in any case, in the line's plainest spelling, so `'web' + 'gl'` is
+`'webgl'` ([[Running the Checks]]).

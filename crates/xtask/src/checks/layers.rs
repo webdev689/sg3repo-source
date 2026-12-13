@@ -1,3 +1,4 @@
+use super::html::normalized;
 use super::{Problem, SCRIPT_EXTENSIONS, is_script};
 
 /// A part of the client and the parts it may import. Every folder directly under `client/src` is one, and every
@@ -103,9 +104,10 @@ const NODE_MODULES: [&str; 56] = [
     "zlib",
 ];
 
-/// What a client file may not use, whatever its layer: the game draws with WebGPU only. Any lowercase `webgl` on a
-/// line catches every context name, `experimental-webgl` included, in any quote.
-const WEBGL_MARKERS: [&str; 3] = ["webgl", "WebGLRenderingContext", "WebGL2RenderingContext"];
+/// What a client file may not name, whatever its layer: the game draws with WebGPU only. Read in a line's plainest
+/// spelling (strings joined where `+` joins them) and in any case, `webgl` catches every context name, the
+/// `WebGL...RenderingContext` types and any mention in a comment.
+const WEBGL: &str = "webgl";
 
 /// Where a module is named: `import … from '…'`, `export … from '…'`, `import '…'`, `import('…')`, a worker's
 /// `new URL('…', import.meta.url)` and Vite's `import.meta.glob('…')`, in any quote.
@@ -258,7 +260,7 @@ pub fn check(sources: &[(String, String)]) -> Vec<Problem> {
             }
         }
         for (offset, line_text) in text.lines().enumerate() {
-            if WEBGL_MARKERS.iter().any(|marker| line_text.contains(marker)) {
+            if normalized(line_text).to_ascii_lowercase().contains(WEBGL) {
                 let message = "the game draws with WebGPU only: no WebGL";
                 problems.push(Problem::new("layers", path, Some(offset + 1), message));
             }

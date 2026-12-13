@@ -163,7 +163,7 @@ fn for_tests(scripts: &[&(String, String)]) -> BTreeSet<String> {
 
 /// A line as the refused words are looked for in it: whitespace run together, none before a bracket or round a dot,
 /// strings joined where `+` joins them, and a member named in a string (`['x']`) read as `.x`.
-fn normalized(line: &str) -> String {
+pub fn normalized(line: &str) -> String {
     let mut text = line.split_whitespace().collect::<Vec<_>>().join(" ");
     for (spaced, joined) in [(" (", "("), (" [", "["), ("[ ", "["), (" ]", "]"), (" .", "."), (". ", "."), (" + ", "+")]
     {

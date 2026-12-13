@@ -164,6 +164,9 @@ fn webgl_is_refused_in_any_quote_or_name() {
         "const kind = 'webgl';\n",
         "let held: WebGL2RenderingContext | null = null;\n",
         "let held: WebGLRenderingContext | null = null;\n",
+        "// WebGL is never used here\n",
+        "const context = canvas.getContext(('web' + 'gl2') as 'webgpu');\n",
+        "const context = canvas.getContext('WEBGL');\n",
     ] {
         assert_eq!(run("client/src/gpu/start.ts", case).len(), 1, "{case}");
     }
