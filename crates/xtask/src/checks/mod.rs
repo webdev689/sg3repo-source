@@ -90,7 +90,10 @@ pub fn run_all(repo: &Repo) -> Vec<Problem> {
     let (manifests, skipped) =
         repo.sources(|path| path == "Cargo.toml" || (path.starts_with("crates/") && path.ends_with("/Cargo.toml")));
     problems.extend(unreadable(&skipped));
-    problems.extend(crates::check(&manifests));
+    match crates::metadata(&repo.root) {
+        Ok(metadata) => problems.extend(crates::check(&manifests, &metadata)),
+        Err(error) => problems.push(Problem::new("crates", "Cargo.toml", None, error)),
+    }
     problems.extend(crates::check_unsafe(&code));
     problems.extend(crates::check_no_std(&code));
     let (notes, skipped) = repo.sources(|path| path.starts_with(vault::VAULT_ROOT) && path.ends_with(".md"));
