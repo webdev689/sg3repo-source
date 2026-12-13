@@ -7,6 +7,7 @@ import { RULES_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
 import type { Line } from '../platform/words.ts';
 import { type Controls, NO_CONTROLS, type Place, rulesFrom } from '../rules/rules.ts';
 import type { Dial, Heard } from './channels.ts';
+import { SENT_MOST, WAITING_MOST } from './prediction.ts';
 import { type RoomLink, openRoomLink } from './roomLink.ts';
 import { helloBytes } from './wire.ts';
 
@@ -78,4 +79,71 @@ test('a join after a lost one starts afresh, numbering its inputs from 1, which 
   const after = mover.link.drawn(0, 0).own;
   assert.ok(before && after && after.x > before.x, 'the room takes the inputs of the new join');
   assert.deepEqual(mover.said, [null, 'rejoining', null], 'and turns none of them away');
+});
+
+test('while no tick is played the own probe is drawn standing still, whatever share of a tick has passed', async () => {
+  const { host, clock } = hosted();
+  let deaf = false;
+  const dial: Dial = (hearing) => {
+    const muffled: Heard = {
+      message: (bytes) => {
+        if (!deaf) hearing.message(bytes);
+      },
+      closed: (code, reason) => hearing.closed(code, reason),
+    };
+    return Promise.resolve(channelInto(host, muffled, helloBytes('mover')));
+  };
+  const link = openRoomLink(dial, RULES, { line: () => undefined, outdated: () => undefined }, clock);
+  await play(clock, 40, [[link, RIGHT]]);
+  // The room's word stops reaching the page: long enough unheard, its ticks play nothing.
+  deaf = true;
+  await play(clock, 70, [[link, RIGHT]]);
+  const drawn = [0, 0.5, 0.99].map((share) => {
+    link.tick(RIGHT);
+    return link.drawn(0, share).own?.x;
+  });
+  assert.equal(new Set(drawn).size, 1, `drawn at ${drawn.join(', ')}`);
+});
+
+test('what a network held back for seconds while the room was still heard goes through at once, and is taken', async () => {
+  const { host, clock } = hosted();
+  let holding = false;
+  const held: Uint8Array<ArrayBuffer>[] = [];
+  let through = (_bytes: Uint8Array<ArrayBuffer>): void => assert.fail('not dialled');
+  const dial: Dial = (hearing) => {
+    const channel = channelInto(host, hearing, helloBytes('mover'));
+    through = (bytes) => channel.send(bytes);
+    const send = (bytes: Uint8Array<ArrayBuffer>) => (holding ? held.push(bytes) : channel.send(bytes));
+    return Promise.resolve({ send, close: () => channel.close() });
+  };
+  const said: (Line | null)[] = [];
+  const link = openRoomLink(dial, RULES, { line: (line) => said.push(line), outdated: () => undefined }, clock);
+  await play(clock, 30, [[link, RIGHT]]);
+  holding = true;
+  await play(clock, 240, [[link, RIGHT]]);
+  holding = false;
+  for (const bytes of held) through(bytes);
+  await play(clock, 60, [[link, RIGHT]]);
+  const caughtUp = link.drawn(0, 0).own;
+  await play(clock, 60, [[link, RIGHT]]);
+  const after = link.drawn(0, 0).own;
+  assert.ok(held.length > WAITING_MOST - SENT_MOST, `${held.length} messages held back, as many as the page keeps`);
+  assert.deepEqual(said, [null], 'none turned away as a flood');
+  assert.ok(caughtUp && after && after.x > caughtUp.x, 'and play goes on');
+});
+
+test('a game hidden past the time away is let go, and joins again when it plays again', async () => {
+  const { host, clock } = hosted();
+  const mover = player(host, clock, 'mover');
+  await play(clock, 30, [[mover.link, RIGHT]]);
+  // Hidden: no frames, so no ticks played, while the room's clock runs on.
+  for (let second = 0; second < 90; second++) {
+    clock.advance(1000);
+    await settled();
+  }
+  assert.equal(mover.channels.length, 1, 'not joined again while hidden');
+  assert.deepEqual(mover.said, [null, 'away']);
+  await play(clock, 30, [[mover.link, RIGHT]]);
+  assert.equal(mover.channels.length, 2);
+  assert.deepEqual(mover.said, [null, 'away', 'rejoining', null]);
 });

@@ -24,16 +24,17 @@ A page built on another version is told at once, and reloads.
 - Two FlatBuffers schemas in `crates/protocol`, each with its own root and file identifier. `to_room.fbs` holds
   `ToRoom`: a `Hello` with the page's protocol and the one-time ticket the accounts gave the page to join that room
   (empty alone), or `Inputs`, at most 8, the newest last; the room's host redeems the ticket ([[The Server]]).
-  `from_room.fbs` holds `FromRoom`: a `Welcome` with the room's protocol, the player's number, the room's clock and
-  its rates, or a `Snapshot` ([[The Room]]).
+  `from_room.fbs` holds `FromRoom`: a `Welcome` with the room's protocol, the player's number and its rates, or a
+  `Snapshot` ([[The Room]]).
 - The handshake comes first in each union, and its protocol field first in its table, so a page of any version can
-  still read it.
+  still read it. Tests hold them there with no code flatc made: the room reads a hello kept as bytes, and a welcome's
+  protocol is found by walking its tables by hand.
 - `cargo xtask schema` makes the code with flatc into `generated/messages/rust` and `generated/messages/ts`, beside
   `version.rs` and `version.ts`, and for the page the rules' `layout.ts` (their tick rate, each type's floats and the
-  layout `rules_layout` must match) and `agreement.ts` (the scripted run, every number written to read back to its
-  bits) ([[The Rules]]). Git does not hold them ([[Generated Files Stay Out of Git]]). The folder
-  is made whole under another name and swapped in by rename, with a copy of each schema the Rust was made from.
-  Without it, or when a schema no longer matches its copy, the protocol crate's build stops and says to run the
+  layout `rules_layout` must match) and `agreement.ts` (the scripted run and the sweep, every number written to read
+  back to its bits) ([[The Rules]]). Git does not hold them ([[Generated Files Stay Out of Git]]). The folder is made
+  whole under another name and swapped in by rename, with a copy of each schema the Rust was made from. Without it,
+  or when a schema no longer matches its copy, the protocol crate's build stops and says to run the
   command.
 - flatc's TypeScript is rewritten into what Node runs and the type check passes: each `enum` becomes the object
   TypeScript would make of it, with a type of its numbers, and each file starts `// @ts-nocheck`, as flatc's code

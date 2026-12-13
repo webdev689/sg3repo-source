@@ -7,7 +7,7 @@ import type { Snapshot } from './wire.ts';
 /** A snapshot at `tick` built on `base`, with each player's probe standing at x = their number times `x`. */
 function snapshot(tick: number, base: number, players: number[], gone: number[] = [], x = 1): Snapshot {
   const bodies = new Map(players.map((player) => [player, probeOf(player * x, 0, 0, 0)]));
-  return { kind: 'snapshot', tick, base, acknowledged: 0, held: false, bodies, gone };
+  return { kind: 'snapshot', tick, base, acknowledged: 0, bodies, gone };
 }
 
 const acrossOf = (keeper: SnapshotKeeper) =>

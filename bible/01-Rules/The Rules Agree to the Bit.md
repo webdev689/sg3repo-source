@@ -24,6 +24,7 @@ same inputs is never corrected, and a correction always means something real, su
 - Clippy refuses, across the workspace, the float methods a platform may round its own way, the float `min` and
   `max` (which zero they give for `-0.0` and `0.0` is the platform's; `clamp` is not), the clocks, and `HashMap` and
   `HashSet` (`clippy.toml`).
-- The agreement test steps a scripted run that drives every way the rules act, and checks its fingerprint against
-  `crates/rules/agreed.txt`. The rules door's test checks the same run through the door. The fingerprint is part of
+- The agreement test steps a scripted run that drives every way the rules act and a seeded sweep of probes far from
+  it, and checks their fingerprint against `crates/rules/agreed.txt`. The rules door's test checks the same through
+  the door. The fingerprint is part of
   the protocol's version, so a page that predicts with other rules is turned away ([[The Rules]], [[Messages]]).

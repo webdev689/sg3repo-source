@@ -1,5 +1,5 @@
 //! What each player is sent after a tick. The room keeps two seconds of ticks, and builds a player's snapshot on the
-//! tick their screen last showed: only the bodies that changed since, their own always, and the players gone since.
+//! newest their page holds: only the bodies that changed since, their own always, and the players gone since.
 //! A snapshot lost on the way costs nothing, as the next is built on what the browser surely holds.
 
 use crate::{PlayerId, Room};
@@ -22,14 +22,12 @@ type View = BTreeMap<PlayerId, Probe>;
 pub(crate) struct Kept(VecDeque<(u64, View)>);
 
 /// One player's snapshot after a tick: the bodies that changed since the base tick (every body when the base is 0),
-/// the number of their own last input the room took, whether the room holds their inputs, and the players gone since
-/// the base.
+/// the number of their own last input the room took, and the players gone since the base.
 #[derive(Debug, PartialEq)]
 pub struct Snapshot {
     pub tick: u64,
     pub base: u64,
     pub acknowledged: u32,
-    pub held: bool,
     pub bodies: Vec<(PlayerId, Probe)>,
     pub gone: Vec<PlayerId>,
 }
@@ -61,13 +59,13 @@ impl Room {
         }
     }
 
-    /// `viewer`'s snapshot of the room as it stands, built on the tick their screen last showed while the room still
-    /// keeps it, else whole; `None` for a player not in the room.
+    /// `viewer`'s snapshot of the room as it stands, built on the newest snapshot their page holds while the room still
+    /// keeps its tick, else whole; `None` for a player not in the room.
     #[must_use]
     pub fn snapshot_for(&self, viewer: PlayerId) -> Option<Snapshot> {
         let found = self.players.get(&viewer)?;
         let now = self.view();
-        let base = self.kept.0.iter().find(|(tick, _)| *tick == found.shown && *tick < self.clock);
+        let base = self.kept.0.iter().find(|(tick, _)| *tick == found.holds);
         let changed = |player: &PlayerId, probe: &Probe| {
             base.is_none_or(|(_, was)| was.get(player).is_none_or(|was| moved(was, probe)))
         };
@@ -77,7 +75,6 @@ impl Room {
             tick: self.clock,
             base: base.map_or(0, |(tick, _)| *tick),
             acknowledged: found.acknowledged,
-            held: found.held,
             bodies: bodies.map(|(&player, &probe)| (player, probe)).collect(),
             gone: gone.unwrap_or_default(),
         })

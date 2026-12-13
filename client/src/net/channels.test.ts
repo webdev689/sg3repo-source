@@ -10,9 +10,11 @@ import { type Heard, type RoomThread, Unreached, dialAlone, dialOnline } from '.
 const store: Store = { read: () => Promise.resolve(undefined), keep: () => Promise.resolve() };
 
 /** Accounts on this machine that make a guest and hand it `ticket-1`, or that do not answer. */
-function accounts(answering = true): AccountLink {
+function accounts(answering: boolean | 'tooMany' = true): AccountLink {
   const ask = ((url: string) => {
     if (!answering) return Promise.reject(new TypeError('no answer'));
+    if (answering === 'tooMany')
+      return Promise.resolve(new Response(null, { status: 429, headers: { 'Retry-After': '90' } }));
     const body = url.endsWith('/v1/guest') ? { token: 'a'.repeat(64) } : { ticket: 'ticket-1' };
     return Promise.resolve(Response.json(body));
   }) as typeof fetch;
@@ -97,6 +99,13 @@ test('online, accounts that give no ticket fail the dial, saying sign-in is down
   });
   await assert.rejects(dial(hearing().into), (error) => error instanceof Unreached && error.line === 'signInDown');
   assert.equal(opened, 0);
+});
+
+test('online, accounts that refuse too many tries fail the dial, saying so, and how long to wait', async () => {
+  const dial = dialOnline('ws://127.0.0.1:8787', 'probe', accounts('tooMany'), () => assert.fail('no socket'));
+  const refused = (error: unknown) =>
+    error instanceof Unreached && error.line === 'tooManyTries' && error.waitMs === 90_000;
+  await assert.rejects(dial(hearing().into), refused);
 });
 
 /** A room's thread run here, which hears on the port it is handed and answers what the test has it answer. */

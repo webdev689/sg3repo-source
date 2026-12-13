@@ -1,4 +1,4 @@
-//! What each player is sent: the whole room at first, then what changed since the snapshot their screen showed.
+//! What each player is sent: the whole room at first, then what changed since the newest snapshot their page holds.
 
 use super::*;
 use crate::snapshots::KEPT_TICKS;
@@ -21,13 +21,13 @@ fn shown_by(snapshot: &Snapshot) -> Vec<PlayerId> {
     snapshot.bodies.iter().map(|(player, _)| *player).collect()
 }
 
-/// Tells the room `player`'s screen showed `tick`, by an input that holds no control.
-fn showed(room: &mut Room, player: PlayerId, sequence: u32, tick: u64) {
+/// Tells the room `player`'s page holds the snapshot of `tick`, by an input that holds no control.
+fn holding(room: &mut Room, player: PlayerId, sequence: u32, tick: u64) {
     room.input(player, Input { sequence, seen: tick, controls: Controls::default() }).unwrap();
 }
 
 #[test]
-fn a_screen_that_showed_nothing_yet_is_sent_the_whole_room() {
+fn a_page_that_holds_no_snapshot_yet_is_sent_the_whole_room() {
     let (room, players) = room_of_three(10);
     let snapshot = room.snapshot_for(players[1]).unwrap();
     assert_eq!((snapshot.tick, snapshot.base, shown_by(&snapshot)), (10, 0, players.to_vec()));
@@ -35,27 +35,25 @@ fn a_screen_that_showed_nothing_yet_is_sent_the_whole_room() {
 }
 
 #[test]
-fn a_snapshot_on_the_tick_a_screen_showed_holds_the_bodies_that_moved_and_the_viewers_own() {
+fn a_snapshot_built_on_the_newest_a_page_holds_has_the_bodies_that_moved_and_the_viewers_own() {
     let (mut room, players) = room_of_three(10);
-    showed(&mut room, players[2], 1, 8);
+    holding(&mut room, players[2], 1, 8);
     let snapshot = room.snapshot_for(players[2]).unwrap();
     assert_eq!((snapshot.base, shown_by(&snapshot)), (8, vec![players[0], players[2]]), "the other at rest left out");
     assert_eq!(snapshot.bodies[0].1, room.players[&players[0]].probe);
 }
 
 #[test]
-fn a_snapshot_says_which_input_the_room_took_last_and_whether_it_holds_the_viewer() {
-    let (mut room, players) = room_of_three(10);
-    room.hold(players[0], true);
-    let snapshot = room.snapshot_for(players[0]).unwrap();
-    assert_eq!((snapshot.acknowledged, snapshot.held), (10, true));
+fn a_snapshot_says_which_input_the_room_took_last() {
+    let (room, players) = room_of_three(10);
+    assert_eq!(room.snapshot_for(players[0]).unwrap().acknowledged, 10);
     assert_eq!(room.snapshot_for(99), None, "no such player");
 }
 
 #[test]
 fn a_tick_no_longer_kept_is_no_base_and_the_whole_room_is_sent() {
     let (mut room, players) = room_of_three(10);
-    showed(&mut room, players[1], 1, 5);
+    holding(&mut room, players[1], 1, 5);
     for _ in 0..KEPT_TICKS {
         room.tick();
     }
@@ -64,9 +62,21 @@ fn a_tick_no_longer_kept_is_no_base_and_the_whole_room_is_sent() {
 }
 
 #[test]
+fn a_page_that_claims_a_snapshot_past_the_clock_is_held_to_the_clock_and_later_claims_still_count() {
+    let (mut room, players) = room_of_three(10);
+    holding(&mut room, players[1], 1, u64::MAX);
+    for _ in 0..4 {
+        room.tick();
+    }
+    holding(&mut room, players[1], 2, 12);
+    room.tick();
+    assert_eq!(room.snapshot_for(players[1]).unwrap().base, 12);
+}
+
+#[test]
 fn players_gone_since_the_base_are_listed_and_those_come_since_are_sent() {
     let (mut room, players) = room_of_three(10);
-    showed(&mut room, players[1], 1, 10);
+    holding(&mut room, players[1], 1, 10);
     room.leave(players[2]);
     let newcomer = room.join().unwrap();
     room.tick();
@@ -78,7 +88,7 @@ fn players_gone_since_the_base_are_listed_and_those_come_since_are_sent() {
 #[test]
 fn a_body_that_changed_only_in_the_sign_of_a_zero_is_sent() {
     let (mut room, players) = room_of_three(10);
-    showed(&mut room, players[1], 1, 9);
+    holding(&mut room, players[1], 1, 9);
     room.players.get_mut(&players[2]).unwrap().probe = Probe { vx: -0.0, ..Probe::default() };
     let snapshot = room.snapshot_for(players[1]).unwrap();
     assert!(shown_by(&snapshot).contains(&players[2]), "to the bit, as the browser predicts");

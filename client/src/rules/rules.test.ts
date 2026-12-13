@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { SCRIPT, START } from '../../../generated/messages/ts/agreement.ts';
-import { LAYOUT } from '../../../generated/messages/ts/layout.ts';
+import { SCRIPT, START, SWEEP } from '../../../generated/messages/ts/agreement.ts';
+import { CONTROLS_X, CONTROLS_Y, LAYOUT, PROBE_FLOATS } from '../../../generated/messages/ts/layout.ts';
 import { ROOM_WASM, RULES_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
 import { type Probe, probeOf, rulesFrom, sameBits } from './rules.ts';
 
@@ -26,7 +26,7 @@ function fingerprint(numbers: readonly number[]): string {
   return hash.toString(16).padStart(16, '0');
 }
 
-test('the scripted run through the WebAssembly moves to the fingerprint the crate run natively is pinned to', () => {
+test('the scripted run and the sweep through the WebAssembly move to the fingerprint the crate pinned natively', () => {
   const rules = rulesFrom(RULES_WASM);
   let probe: Probe = Float64Array.from(START);
   const run: number[] = [];
@@ -36,7 +36,12 @@ test('the scripted run through the WebAssembly moves to the fingerprint the crat
       run.push(...probe);
     }
   }
-  assert.equal(fingerprint(run), pinned('probe.run'));
+  for (const swept of SWEEP) {
+    const controls = swept.slice(PROBE_FLOATS);
+    const [x, y] = [controls[CONTROLS_X] ?? Number.NaN, controls[CONTROLS_Y] ?? Number.NaN];
+    run.push(...rules.step(Float64Array.from(swept.slice(0, PROBE_FLOATS)), { x, y }));
+  }
+  assert.equal(fingerprint(run), pinned('probe.agreement'));
 });
 
 test('a step leaves the probe it was handed as it was, and gives the same answer each time', () => {

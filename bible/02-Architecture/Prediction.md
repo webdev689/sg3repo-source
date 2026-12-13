@@ -36,15 +36,17 @@ room.
   ([[How the Probe Is Moved]]).
 - **The rules in the browser** (`rules/rules.ts`) are the same `rules.wasm` the room's rules are built from, loaded
   through their door: its exports are checked by name and kind, and its layout against the one this build was made
-  with, before a step is taken. A test drives the agreement's scripted run through it and reaches the fingerprint
-  pinned in `crates/rules/agreed.txt`.
+  with, before a step is taken. A test drives the agreement's scripted run and sweep through it and reaches the
+  fingerprint pinned in `crates/rules/agreed.txt`.
 - **Each tick** (`net/prediction.ts`): the input is numbered, from 1 for each join; stepped at once; kept until the room
   takes it; and sent with up to 7 kept before it, so a message lost costs nothing ([[Messages]]). No input is made,
   and nothing predicted, while 120 wait, two seconds of them, as an input let go would leave a gap the room refuses.
+  That is as many messages as the room takes from a socket at once (`WAITING_MOST` is `MESSAGES_BURST`), so all a
+  network held back goes through when it lets them go at once; a test holds back four seconds of them.
 - **The room's word.** Each snapshot says where the player's probe stands after the last input the room took. Where
   that is, to the bit, what was predicted at that input, the prediction from there on is already right and nothing is
-  stepped again, as it is while the room agrees. Else the inputs not yet taken are stepped again on the room's word.
-  While the room holds the player's inputs, playing each as no control, the game predicts no push.
+  stepped again, as it is while the room agrees; a word at the input it took last time is checked against its last
+  word. Else the inputs not yet taken are stepped again on the room's word.
 - **A correction eased** (`net/smoothing.ts`). The rules' probe stands at the room's place at once; only the drawing
   glides there, closing all but about a third of the gap in 0.07 seconds. A correction farther than 2 units is drawn
   at once.
@@ -55,10 +57,11 @@ room.
 - **Others** (`net/interpolation.ts`) are drawn two snapshots behind the newest, about 67 milliseconds, between the two
   snapshots either side of that moment, so the one after it has nearly always come. The moment drawn runs on at the
   frames' pace, eased onto the snapshots', and jumps after a pause. It never passes the newest snapshot: a body waiting
-  on a late one stands, never guessed ahead.
+  on a late one stands, never guessed ahead. Within a join it never goes back.
 - **Drawing** (`game/game.ts`). Each frame draws the player's own probe between its last two predicted ticks, by the
-  share of a tick the frame is past, with the correction's offset, and everyone else as above. The view follows the
-  player's probe by the placeholder framing ([[GPU Drawing]]).
+  share of a tick the frame is past, with the correction's offset, and everyone else as above. A tick that plays no
+  input, unheard or with 120 waiting, leaves it standing where it is. The view follows the player's probe by the
+  placeholder framing ([[GPU Drawing]]).
 - **The link's measure** (`net/linkMeasure.ts`). With `?perf`, the readout shows the lag, from an input sent to the
   first snapshot that took it, smoothed as TCP smooths its round trip, with how far it strays; and the share of
   snapshots passed over.

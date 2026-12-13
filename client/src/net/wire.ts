@@ -14,24 +14,22 @@ import { Hello, Input, Inputs, ToRoom, ToRoomBody } from '../../../generated/mes
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { type Controls, type Probe, probeOf } from '../rules/rules.ts';
 
-/** A player's first message from the room: its protocol, their number, its clock, and its rates. */
+/** A player's first message from the room: its protocol, their number, and its rates. */
 export interface Welcome {
   readonly kind: 'welcome';
   readonly protocol: number;
   readonly player: number;
-  readonly tick: number;
   readonly tickHz: number;
   readonly snapshotEvery: number;
 }
 
 /** The room after a tick, built on `base` (0: on nothing): the bodies changed since, the player's own always; the
- *  number of their last input it took; whether it holds their inputs; and the players gone since the base. */
+ *  number of their last input it took; and the players gone since the base. */
 export interface Snapshot {
   readonly kind: 'snapshot';
   readonly tick: number;
   readonly base: number;
   readonly acknowledged: number;
-  readonly held: boolean;
   readonly bodies: ReadonlyMap<number, Probe>;
   readonly gone: readonly number[];
 }
@@ -66,8 +64,8 @@ export function inputsBytes(inputs: readonly Sent[]): Uint8Array<ArrayBuffer> {
 function welcomeOf(message: FromRoom): Welcome | null {
   const read = message.body(new Greeting()) as Greeting | null;
   if (read === null) return null;
-  const [protocol, player, tick] = [read.protocol(), read.player(), Number(read.tick())];
-  return { kind: 'welcome', protocol, player, tick, tickHz: read.tickHz(), snapshotEvery: read.snapshotEvery() };
+  const [protocol, player] = [read.protocol(), read.player()];
+  return { kind: 'welcome', protocol, player, tickHz: read.tickHz(), snapshotEvery: read.snapshotEvery() };
 }
 
 function snapshotOf(message: FromRoom): Snapshot | null {
@@ -80,7 +78,7 @@ function snapshotOf(message: FromRoom): Snapshot | null {
     bodies.set(body.player(), probeOf(body.x(), body.y(), body.vx(), body.vy()));
   }
   const [tick, base, gone] = [Number(read.tick()), Number(read.base()), Array.from(read.goneArray() ?? [])];
-  return { kind: 'snapshot', tick, base, acknowledged: read.acknowledged(), held: read.held(), bodies, gone };
+  return { kind: 'snapshot', tick, base, acknowledged: read.acknowledged(), bodies, gone };
 }
 
 /** A room's message, or null for bytes that are none: flatc's TypeScript reads without a verifier, so whatever it

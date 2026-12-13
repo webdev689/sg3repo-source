@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Store } from '../platform/platform.ts';
-import { AccountLink, SignInDown } from './accounts.ts';
+import { AccountLink, SignInDown, TooManyTries } from './accounts.ts';
 
 const ORIGIN = 'http://127.0.0.1:8788';
 const token = (digit: string) => digit.repeat(64);
@@ -92,4 +92,21 @@ test('accounts that do not answer in time, or answer nonsense, give no ticket, a
   await assert.rejects(link.ticket('probe'), SignInDown);
   await assert.rejects(link.ticket('probe'), SignInDown);
   assert.equal(answers, 3, 'the guest was asked for again after the first failed');
+});
+
+test('accounts that refuse too many tries give no ticket, and say how long to wait before the next', async () => {
+  const refusing = (refused: string) =>
+    ((url: string) =>
+      Promise.resolve(
+        url.endsWith(refused)
+          ? Response.json(
+              { error: 'Too many tries: wait a minute.' },
+              { status: 429, headers: { 'Retry-After': '60' } },
+            )
+          : Response.json(url.endsWith('/v1/guest') ? { token: token('e') } : { ticket: 'ticket' }),
+      )) as typeof fetch;
+  for (const refused of ['/v1/guest', '/v1/ticket']) {
+    const asking = new AccountLink(ORIGIN, memoryStore(), refusing(refused)).ticket('probe');
+    await assert.rejects(asking, (error) => error instanceof TooManyTries && error.waitMs === 60_000, refused);
+  }
 });

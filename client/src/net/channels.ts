@@ -5,7 +5,7 @@ import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
 import { isClose, portSocket } from '../../../shared/rooms/portSocket.ts';
 import type { Line } from '../platform/words.ts';
-import type { AccountLink } from './accounts.ts';
+import { type AccountLink, TooManyTries } from './accounts.ts';
 import { helloBytes } from './wire.ts';
 
 /** What a channel hears: a message's bytes, and its close, once. */
@@ -23,13 +23,15 @@ export interface Channel {
 /** Opens a channel to the room and says hello on it. Fails with `Unreached` when it cannot. */
 export type Dial = (heard: Heard) => Promise<Channel>;
 
-/** A dial that failed, with the line that says why. */
+/** A dial that failed, with the line that says why, and how long to wait at least before the next (0: no more than
+ *  the connection's own wait). */
 export class Unreached extends Error {
   readonly line: Line;
+  readonly waitMs: number;
 
-  constructor(line: Line) {
+  constructor(line: Line, waitMs = 0) {
     super(`the room was not reached: ${line}`);
-    this.line = line;
+    [this.line, this.waitMs] = [line, waitMs];
   }
 }
 
@@ -42,8 +44,8 @@ export function dialOnline(
   open: (url: string) => WebSocket = (url) => new WebSocket(url),
 ): Dial {
   return async (heard) => {
-    const ticket = await accounts.ticket(room).catch(() => {
-      throw new Unreached('signInDown');
+    const ticket = await accounts.ticket(room).catch((error: unknown) => {
+      throw error instanceof TooManyTries ? new Unreached('tooManyTries', error.waitMs) : new Unreached('signInDown');
     });
     const socket = open(`${rooms}/room/${encodeURIComponent(room)}?v=${PROTOCOL}`);
     socket.binaryType = 'arraybuffer';

@@ -24,7 +24,7 @@ and on `main`, and a merge waits for it to be green.
 - `cargo xtask repo`: the repo checks alone, in about a second, with no npm. Run it before every push; the toolkit's
   commit and push guards run it too ([[Using the Toolkit]]).
 - `cargo xtask schema`: the messages' code from `crates/protocol`'s schemas, with the protocol's version, into
-  `generated/messages`, its TypeScript rewritten into what Node runs, beside the rules' layout and their scripted run
+  `generated/messages`, its TypeScript rewritten into what Node runs, beside the rules' layout and their agreement
   for the page ([[Messages]]). The protocol crate does not build
   without it, nor on code made from other schemas than its own. Its first run on a machine installs the pinned flatc
   into `target/flatc/`.

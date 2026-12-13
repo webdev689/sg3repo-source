@@ -73,7 +73,7 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
 /// A player's welcome; `None` for a player not in the room.
 #[must_use]
 pub fn welcome(player: PlayerId) -> Option<Vec<u8>> {
-    with_room(|room| room.contains(player).then(|| welcome_bytes(player, room.clock()))).flatten()
+    with_room(|room| room.contains(player).then(|| welcome_bytes(player))).flatten()
 }
 
 /// The snapshot built for a player after the last tick; `None` for a player not in the room.
@@ -125,10 +125,10 @@ pub extern "C" fn room_leave(player: u32) -> u32 {
     with_room(|room| room.leave(player)).unwrap_or(false).into()
 }
 
-/// Holds a player's inputs (`held` 1) or lets them play (0): 1 when they are in the room, else 0.
+/// Lets `ticks` of the room's clock go by unstepped (`Room::let_go`), when its host could not run them.
 #[unsafe(no_mangle)]
-pub extern "C" fn room_hold(player: u32, held: u32) -> u32 {
-    with_room(|room| room.hold(player, held != 0)).unwrap_or(false).into()
+pub extern "C" fn room_let_go(ticks: u32) {
+    with_room(|room| room.let_go(ticks.into()));
 }
 
 /// A player's message, in the `length` bytes at `address`: an `Answer` as its number.

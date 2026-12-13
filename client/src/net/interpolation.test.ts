@@ -35,3 +35,15 @@ test('the moment drawn keeps the frames pace, eases onto the snapshots, and jump
   assert.equal(clock.tickAt(500, 1), 496, 'far behind, it jumps');
   assert.equal(clock.tickAt(500, 10), 500, 'and never runs past the newest snapshot');
 });
+
+test('the moment drawn never goes back, however long a frame after the snapshots stop', () => {
+  for (const ticks of [16, 17, 18, 20, 24, 31]) {
+    const clock = new DrawClock(4);
+    // Two frames to each snapshot; then the snapshots stop, and the moment drawn reaches the newest and stands.
+    for (let frame = 2; frame <= 200; frame++) clock.tickAt(frame - (frame % 2), 1);
+    let standing = 0;
+    for (let frame = 0; frame < 60; frame++) standing = clock.tickAt(100, 1);
+    const after = clock.tickAt(100, ticks);
+    assert.ok(after >= standing, `a frame of ${ticks} ticks drew ${after} after ${standing}`);
+  }
+});

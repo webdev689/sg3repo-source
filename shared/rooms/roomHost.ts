@@ -20,12 +20,16 @@ export interface Socket {
  *  answers cannot be reached. */
 export type SignIn = (ticket: string) => Promise<{ readonly account: string } | null>;
 
-/** What the host is given: its clock, how a ticket signs in, and what to do once its room has failed. */
+/** What the host is given: its clock, how a ticket signs in, what to do once its room has failed, and how long a
+ *  player may be away. */
 export interface Hosting {
   readonly clock: Clock;
   readonly signIn: SignIn;
   /** The room's WebAssembly failed and every socket is closed: start over with a new host. */
   readonly failed: () => void;
+  /** How long a playing socket may send nothing before its player is let go as away, milliseconds. None where no
+   *  place is shared, as alone: the player is never let go. */
+  readonly awayMs?: number;
 }
 
 /** How long a socket has to say hello and be signed in. */
@@ -33,9 +37,15 @@ export const HELLO_WAIT_MS = 5000;
 /** The most sockets one address holds while they wait to be signed in: enough for a household's tabs, too few for
  *  one address to fill a room's places. */
 export const WAITING_FROM_ONE = 8;
+/** How long a playing socket in a room online may send nothing before its player is let go, milliseconds: a page
+ *  sends an input every tick while it plays, so only one that stopped (a hidden tab, a closed lid) or a socket left
+ *  open goes this long, and none keeps a place others could play in. A placeholder until the owner sets how long a
+ *  player may be away. */
+export const PLACEHOLDER_AWAY_MS = 30_000;
 /** The most ticks one timer's fire runs to catch up, a tenth of a second at 60 a second: a late fire catches up
- *  whole, while a long stall is not run in one burst that would make the next fire late too. Past it, the room's
- *  clock lets the time go. */
+ *  whole, while a long stall is not run in one burst that would make the next fire late too. Past it, the time is let
+ *  go: the room's clock moves on over it unstepped, so the inputs pages made meanwhile are caught up, not left waiting
+ *  behind the clock for good. */
 export const CATCH_UP_MOST = 6;
 
 /** A socket the host holds: waiting to say hello, signing in, or playing as a player. */
@@ -43,6 +53,8 @@ interface Held {
   readonly address: string;
   readonly bucket: TokenBucket;
   state: 'waiting' | 'signing' | 'playing';
+  /** When it last sent a message. */
+  heard: number;
   player: number;
   account: string;
   stopWaiting: () => void;
@@ -73,6 +85,7 @@ export class RoomHost {
       address,
       bucket: new TokenBucket(clock.now()),
       state: 'waiting',
+      heard: clock.now(),
       player: 0,
       account: '',
       stopWaiting: () => undefined,
@@ -89,7 +102,8 @@ export class RoomHost {
     const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data instanceof Uint8Array ? data : null;
     if (bytes === null) return this.dismiss(socket, CLOSES.notAMessage);
     if (bytes.length > this.door.messageMost) return this.dismiss(socket, CLOSES.tooBig);
-    if (!held.bucket.take(this.hosting.clock.now())) return this.dismiss(socket, CLOSES.flood);
+    held.heard = this.hosting.clock.now();
+    if (!held.bucket.take(held.heard)) return this.dismiss(socket, CLOSES.flood);
     switch (held.state) {
       case 'waiting':
         return void this.hello(socket, held, bytes);
@@ -163,6 +177,8 @@ export class RoomHost {
       const late = Math.floor((clock.now() - started) / tickMs) - ticked;
       const ticks = Math.min(late, CATCH_UP_MOST);
       started += (late - ticks) * tickMs;
+      if (late > ticks) this.call(() => this.door.letGo(late - ticks));
+      if (this.broken) return;
       let due = false;
       for (let tick = 0; tick < ticks; tick++) {
         const after = this.call(() => this.door.tick());
@@ -176,8 +192,14 @@ export class RoomHost {
   }
 
   private sendSnapshots(): void {
+    const now = this.hosting.clock.now();
     for (const [socket, held] of this.sockets) {
       if (held.state !== 'playing') continue;
+      // Checked as snapshots go, thirty times a second, rather than by a timer reset at each of sixty inputs.
+      if (now - held.heard >= (this.hosting.awayMs ?? Infinity)) {
+        this.dismiss(socket, CLOSES.away);
+        continue;
+      }
       const snapshot = this.call(() => this.door.snapshotFor(held.player));
       if (snapshot === undefined) return;
       if (snapshot.length > 0) send(socket, snapshot);

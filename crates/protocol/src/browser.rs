@@ -13,7 +13,6 @@ use room::PlayerId;
 pub struct Welcome {
     pub protocol: u32,
     pub player: PlayerId,
-    pub tick: u64,
     pub tick_hz: u32,
     pub snapshot_every: u32,
 }
@@ -67,7 +66,6 @@ pub fn read_from_room(bytes: &[u8]) -> Option<FromRoom> {
         return Some(FromRoom::Welcome(Welcome {
             protocol: welcome.protocol(),
             player: welcome.player(),
-            tick: welcome.tick(),
             tick_hz: welcome.tick_hz(),
             snapshot_every: welcome.snapshot_every(),
         }));
@@ -82,7 +80,6 @@ pub fn read_from_room(bytes: &[u8]) -> Option<FromRoom> {
         tick: snapshot.tick(),
         base: snapshot.base(),
         acknowledged: snapshot.acknowledged(),
-        held: snapshot.held(),
         bodies: bodies.collect(),
         gone: snapshot.gone().into_iter().flatten().collect(),
     }))

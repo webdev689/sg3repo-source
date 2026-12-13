@@ -22,14 +22,12 @@ export interface Drawn {
 
 export interface RoomLink {
   /** Plays one room tick with `controls` held: an input numbered, predicted and sent. Nothing is played while the
-   *  room is not joined, or has gone unheard too long. */
+   *  room is not joined, or has gone unheard too long; a room that let the player go as away is joined again. */
   tick(controls: Controls): void;
   /** What to draw `seconds` after the last frame, `share` of a tick past the last tick played. */
   drawn(seconds: number, share: number): Drawn;
   /** The link's lag and loss, for the readout. */
   readonly measured: Measured;
-  /** Leaves the room. */
-  close(): void;
 }
 
 /** What the room says to the page: a line for the player, or that the page must reload for a new build. */
@@ -82,11 +80,16 @@ class Link implements RoomLink {
   }
 
   tick(controls: Controls): void {
+    this.connection.played();
     const joined = this.joined;
-    if (!joined || !this.connection.canSend) return;
-    const inputs = joined.prediction.next(controls, joined.keeper.newest?.tick ?? 0);
-    const newest = inputs?.at(-1);
-    if (!inputs || !newest) return;
+    if (!joined) return;
+    const inputs = this.connection.canSend && joined.prediction.next(controls, joined.keeper.newest?.tick ?? 0);
+    if (!inputs) {
+      joined.prediction.stand();
+      return;
+    }
+    const newest = inputs.at(-1);
+    if (!newest) return;
     this.connection.send(inputsBytes(inputs));
     this.measure.sent(newest.sequence, this.clock.now());
   }
@@ -105,10 +108,6 @@ class Link implements RoomLink {
     return { own, others: placesAt(joined.keeper.held, tick, joined.player) };
   }
 
-  close(): void {
-    this.connection.close();
-  }
-
   private welcomed(welcome: Welcome): void {
     this.joined = new Joined(welcome, this.rules);
     this.measure.clear();
@@ -122,7 +121,7 @@ class Link implements RoomLink {
     const own = whole?.bodies.get(joined.player);
     if (!own) return;
     const was = joined.prediction.probe;
-    joined.prediction.heard(own, snapshot.acknowledged, snapshot.held);
+    joined.prediction.heard(own, snapshot.acknowledged);
     this.smoothing.moved(was, joined.prediction.probe);
   }
 }

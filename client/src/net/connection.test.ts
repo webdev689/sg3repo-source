@@ -6,22 +6,28 @@ import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
 import { WORDS, type Line } from '../platform/words.ts';
-import type { Dial, Heard } from './channels.ts';
+import type { Store } from '../platform/platform.ts';
+import { AccountLink } from './accounts.ts';
+import { type Dial, type Heard, Unreached, dialOnline } from './channels.ts';
 import { Connection, HELD_MS, QUIET_DROP_MS, UNHEARD_MOST, outcomeOf } from './connection.ts';
 
 /** A room's welcome, in `protocol`. */
 function welcomeBytes(protocol = PROTOCOL): Uint8Array {
   const builder = new Builder(64);
-  const welcome = Welcome.createWelcome(builder, protocol, 1, 0n, 60, 2);
+  const welcome = Welcome.createWelcome(builder, protocol, 1, 60, 2);
   FromRoom.finishFromRoomBuffer(builder, FromRoom.createFromRoom(builder, FromRoomBody.Welcome, welcome));
   return builder.asUint8Array().slice();
 }
 
-/** A connection over channels the test opens and closes by hand, on a clock it moves by hand. */
-function connected() {
+/** A connection over channels the test opens and closes by hand, on a clock it moves by hand. A dial, counted from 0,
+ *  for which `instead` gives a promise answers with that instead. */
+function connected(instead: (dial: number) => Promise<never> | null = () => null) {
   const clock = new HandClock();
   const channels: { heard: Heard; sent: number; closed: boolean; at: number }[] = [];
+  let dials = 0;
   const dial: Dial = (heard) => {
+    const answer = instead(dials++);
+    if (answer) return answer;
     const channel = { heard, sent: 0, closed: false, at: clock.now() };
     channels.push(channel);
     return Promise.resolve({ send: () => void channel.sent++, close: () => void (channel.closed = true) });
@@ -138,6 +144,67 @@ test('a room that says nothing for five seconds is let go and joined again', asy
   assert.deepEqual(said, [null, 'rejoining']);
   await wait(clock, 1);
   assert.equal(channels.length, 2);
+});
+
+test('a room that let the player go as away is joined again once they play, and not before', async () => {
+  const { clock, channels, connection, said, last } = connected();
+  await settled();
+  last().heard.message(welcomeBytes());
+  last().heard.closed(CLOSES.away.code, CLOSES.away.reason);
+  await wait(clock, 120);
+  assert.equal(channels.length, 1, 'no join, and no ticket spent, while the game plays nothing');
+  assert.deepEqual(said, [null, 'away']);
+  connection.played();
+  connection.played();
+  await settled();
+  assert.equal(channels.length, 2, 'joined again once');
+  assert.deepEqual(said, [null, 'away', 'rejoining']);
+});
+
+test('accounts that refuse too many tries are not asked again before the wait they name', async () => {
+  const refused = () => Promise.reject(new Unreached('tooManyTries', 60_000));
+  const { clock, channels, said } = connected((dial) => (dial === 0 ? refused() : null));
+  await settled();
+  assert.deepEqual(said, ['tooManyTries']);
+  await wait(clock, 59);
+  assert.equal(channels.length, 0, 'not before the wait');
+  await wait(clock, 1);
+  assert.equal(channels.length, 1);
+});
+
+test('a socket opened that never answers is let go after five seconds and tried again', async () => {
+  const { clock, channels, said } = connected();
+  await settled();
+  clock.advance(QUIET_DROP_MS - 1);
+  assert.deepEqual(said, []);
+  clock.advance(1);
+  assert.deepEqual(said, ['rejoining']);
+  await wait(clock, 1);
+  assert.equal(channels.length, 2);
+});
+
+test('a sign-in that hangs is given its own time, and the player reads that sign-in is not answering', async () => {
+  // An ask that never answers: Node lets the abort's timer go unwaited for, so a timer holds the test open.
+  const silent = ((_url: string, init?: RequestInit) =>
+    new Promise((_resolve, reject) => {
+      const holding = setTimeout(() => undefined, 1000);
+      init?.signal?.addEventListener('abort', () => {
+        clearTimeout(holding);
+        reject(new DOMException('late', 'TimeoutError'));
+      });
+    })) as typeof fetch;
+  const store: Store = { read: () => Promise.resolve(undefined), keep: () => Promise.resolve() };
+  const accounts = new AccountLink('http://127.0.0.1:8788', store, silent, 50);
+  const dial = dialOnline('ws://127.0.0.1:8787', 'probe', accounts, () => assert.fail('no socket before a ticket'));
+  const clock = new HandClock();
+  const said: (Line | null)[] = [];
+  const told = { welcomed: () => undefined, snapshot: () => undefined, outdated: () => undefined };
+  new Connection(dial, { ...told, said: (line) => said.push(line) }, clock);
+  clock.advance(QUIET_DROP_MS + 1);
+  await settled();
+  assert.deepEqual(said, [], 'the room is not taken for lost while the ticket is asked for');
+  while (said.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(said, ['signInDown']);
 });
 
 test('past a second of inputs sent with no word from the room, the game waits for it before sending more', async () => {

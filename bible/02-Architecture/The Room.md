@@ -22,14 +22,25 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
 - **Inputs** are numbered for each player and taken in order. One the room already has is passed over, so a page may
   send its recent inputs again on a lossy link; one that skips a number is refused. The numbers wrap past the largest.
 - **Fair play.** Each tick steps a player's waiting inputs: at most `CATCH_UP` (3), and never more than the ticks
-  since they joined plus `SLACK_TICKS` (6), so no one moves faster than the clock. At most `WAITING_LIMIT` (30) wait;
-  past that the oldest are let go and counted as taken. A player whose inputs stop stands still with no control held,
-  and time away is not banked: `resumed` starts their allowance again from the clock. The tick a player says their
-  screen showed, `seen`, moves at most `SEEN_STEP` (4) a tick and is never older than `VIEW_LAG` (24) ticks.
-- **Holding.** The host can hold a player's inputs: each is still taken in order, but played as no control held. The
-  snapshot says so, so the page predicts the same.
-- **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the tick their
-  screen last showed: the bodies that changed since then, to the bit, their own always, and the players gone since.
+  since they joined plus `SLACK_TICKS` (6), so no one runs more than 6 ticks ahead of the clock. At most
+  `WAITING_LIMIT` (30) wait; past that the oldest are let go and counted as taken. Inputs that stand waiting past the
+  slack for `STANDING_TICKS` (two seconds) are let go down to it the same way, so a page whose clock runs fast, or
+  whose inputs a host's stall left standing, never lags the room by more than that for good.
+- **A host that falls behind** runs a few ticks at once and tells the room the rest it lets go (`let_go`): the clock
+  moves on without stepping anyone, so the inputs pages made meanwhile are caught up, not left waiting.
+- **Time away is not banked.** Ticks a player leaves unspent while no input comes are theirs to catch up with only
+  while inputs wait: once none is left waiting, those ticks count as spent, so a player who stopped a while and then
+  sends a burst is taken as one who never stopped. A player `STALL_TICKS` (24) behind with no input to take is
+  stepped each tick with no control held, so nothing they were doing outlasts its time. When their inputs come again,
+  `resumed` gives back at most twice the slack, room for the 18 a page plays at once after a stall, and no more.
+- **Right after a stall** a body moves up to `CATCH_UP` (3) times as far in a tick as one input moves it, for a moment,
+  as the inputs its page made meanwhile are taken 3 a tick: after its page's stall of up to `STALL_TICKS`, until the
+  stall's inputs are taken; after a longer one, until at most 18 more than one a tick are; after the host's stall,
+  until the inputs waiting are taken, `WAITING_LIMIT` (30) at most. It never runs more than `SLACK_TICKS` ahead of
+  the clock.
+- **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the newest their
+  page holds, named by the input: the bodies that changed since then, to the bit, their own always, and the players
+  gone since.
   When that tick is not kept, the snapshot holds every body. Snapshots go out every `SNAPSHOT_EVERY` (2) ticks, 30 a
   second, while the rules step 60.
 - Who sees whom is decided in one place, `view`; for now everyone sees everyone.
@@ -38,7 +49,7 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
 ## Through WebAssembly
 
 `room-wasm` holds one room for each instance and imports nothing. It exports `reserve`, `release`, `room_open`,
-`room_join` (0 when full), `room_leave`, `room_hold`, `room_input`, `room_tick` (1 when snapshots are due),
+`room_join` (0 when full), `room_leave`, `room_input`, `room_tick` (1 when snapshots are due), `room_let_go`,
 `room_snapshot_for`, `room_welcome` and `room_layout` (the protocol, the most bytes a message may have, and how many
 times a second the host ticks it).
 `room_input` answers with a number:
@@ -57,6 +68,6 @@ snapshots, to the bit.
 
 ## Limits
 
-- No lag compensation: the room does not wind time back to judge what a player saw. `seen` is kept, held to range,
-  for when it does.
+- No lag compensation: the room does not wind time back to judge what a player saw, and keeps nothing for it. Holding
+  a player's inputs is not built either. Each is built when a system needs it.
 - `PLAYERS_MOST` and the probe are placeholders.

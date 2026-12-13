@@ -4,8 +4,8 @@ use crate::players::WAITING_LIMIT;
 use crate::{PlayerId, Room};
 use rules::Controls;
 
-/// One tick's input: its number (1, 2, 3 and so on for each player, wrapping past the largest), the room tick of the
-/// last snapshot their screen showed, and the controls held.
+/// One tick's input: its number (1, 2, 3 and so on for each player, wrapping past the largest), the tick of the newest
+/// snapshot their page held when it made the input, and the controls held.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Input {
     pub sequence: u32,
@@ -48,9 +48,8 @@ impl Room {
             found.acknowledged = found.acknowledged.wrapping_add(1);
         }
         found.received = input.sequence;
-        found.shown = found.shown.max(input.seen.min(clock));
-        let controls = if found.held { Controls::default() } else { input.controls };
-        found.waiting.push_back(Input { controls, ..input });
+        found.holds = found.holds.max(input.seen.min(clock));
+        found.waiting.push_back(input);
         Ok(())
     }
 }

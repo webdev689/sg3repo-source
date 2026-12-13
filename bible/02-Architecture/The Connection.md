@@ -34,7 +34,8 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   is kept in the game thread's own store, under the accounts' origin, and sent only there, as a bearer token: never to
   the rooms, never in an address. Before each join the game asks the accounts for a one-time ticket to that room
   ([[Accounts]]). Two asks at once make one guest. A token the accounts no longer know is let go and a new guest made,
-  once. An ask unanswered after 10 seconds is given up.
+  once. An ask unanswered after 10 seconds is given up, and the player reads that sign-in is not answering. A
+  refusal for too many tries is not asked again before the wait it names in `Retry-After`.
 - **The two channels** (`net/channels.ts`) carry the same bytes ([[Messages]]):
   - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, which says hello with the ticket once open.
   - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts`) and hands
@@ -49,18 +50,26 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 | The room is full | Joins again | The room is full: joining again soon. |
 | Too many joins wait from the player's network | Joins again | Too many joins from your network: joining again soon. |
 | The accounts did not answer, or gave no ticket | Joins again | Sign-in is not answering: joining again soon. |
+| The accounts refused too many tries | Joins again, once their wait is over | Too many sign-in tries: joining again when sign-in allows. |
 | The player is in the room in another tab | Stops | The room's own words |
 | No such room | Stops | The room's own words |
 | The game broke the messages' rules | Stops | The room's own words, which say to reload |
 | The game was updated | Reloads the page, once for each new build | The game was updated: reload the page. |
+| The player was away too long | Joins again once the player plays | You were away too long: play to join again. |
 
 - A close is read by its code and words, else by its code alone; one the table does not name is a dropped network.
+- **Away.** A hidden tab plays no ticks, so it sends nothing and a room online lets it go. The game joins again at the
+  next tick it plays, when the tab is shown again, not after a wait: a hidden tab would spend a ticket and a join each
+  time.
 - **Joining again** waits 1, 2, 4 and 8 seconds, then 15 between tries; the waits start over once a join has held a
   minute. The line goes once the room welcomes the player again.
 - **A quiet room.** A room that says nothing for 5 seconds, when it sends snapshots thirty times a second, is let go
-  and joined again, as a network gone silent can leave a socket open long after.
-- **Sending.** Past 60 inputs sent with no word from the room, a second's worth, the game sends nothing more until it
-  hears from the room, as the room closes a socket that sends more than 120 at once.
+  and joined again, as a network gone silent can leave a socket open long after. The 5 seconds start when the socket
+  is opened, with the ticket in hand, so a socket that never answers is let go and tried again the same way.
+- **Sending.** Past 60 inputs sent with no word from the room, a second's worth, the game sends and plays nothing more
+  until it hears from the room. The room closes a socket that sends more than 120 messages at once, and a network that
+  holds back what is sent lets it through at once; the game keeps at most as many inputs the room has not taken as
+  that, so even a bunch held back while the room is still heard is taken whole ([[Prediction]]).
 - **Reloading** for a new build happens once for each build, kept in the tab's session storage, so two builds that
   disagree never reload the page round and round; past that the player reads the line.
 

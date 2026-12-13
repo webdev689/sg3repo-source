@@ -20,8 +20,9 @@ fn bits(probe: &Probe) -> [u64; PROBE_FLOATS] {
     probe.to_floats().map(f64::to_bits)
 }
 
-/// One browser: its player, the inputs it sent, the probe it foresaw after each (from none), and the last tick its
-/// screen showed. It foresees with the rules crate's step, which the rules' own door matches to the bit (its tests).
+/// One browser: its player, the inputs it sent, the probe it foresaw after each (from none), and the tick of the
+/// newest snapshot it holds. It foresees with the rules crate's step, which the rules' own door matches to the bit
+/// (its tests).
 struct Browser {
     player: u32,
     sent: Vec<Input>,
@@ -84,26 +85,31 @@ fn each_answer_comes_back_as_the_number_the_host_reads() {
 }
 
 #[test]
-fn a_welcome_names_the_player_the_protocol_and_the_room_s_clock() {
+fn a_welcome_names_the_player_the_protocol_and_the_room_s_rates() {
     room_open();
     let player = room_join();
-    for _ in 0..3 {
-        room_tick();
-    }
-    let welcome = Welcome { protocol: PROTOCOL, player, tick: 3, tick_hz: TICK_HZ, snapshot_every: SNAPSHOT_EVERY };
+    let welcome = Welcome { protocol: PROTOCOL, player, tick_hz: TICK_HZ, snapshot_every: SNAPSHOT_EVERY };
     assert_eq!(read_from_room(&super::welcome(player).unwrap()), Some(FromRoom::Welcome(welcome)));
     assert_eq!(super::welcome(player + 1), None);
 }
 
 #[test]
-fn a_full_room_joins_no_one_and_leaving_and_holding_answer_for_players_in_it() {
+fn a_full_room_joins_no_one_and_leaving_answers_for_players_in_it() {
     room_open();
     let players: Vec<u32> = (0..PLAYERS_MOST).map(|_| room_join()).collect();
     assert!(players.iter().all(|&player| player != 0));
     assert_eq!(room_join(), 0, "full");
-    assert_eq!((room_hold(players[0], 1), room_hold(players[0], 0)), (1, 1));
     assert_eq!((room_leave(players[0]), room_leave(players[0])), (1, 0));
-    assert_eq!(room_hold(players[0], 1), 0, "gone");
+}
+
+#[test]
+fn ticks_let_go_move_the_room_s_clock_on() {
+    room_open();
+    let player = room_join();
+    room_let_go(41);
+    assert_eq!(room_tick(), 1);
+    let Some(FromRoom::Snapshot(snapshot)) = read_from_room(&snapshot_for(player).unwrap()) else { panic!("none") };
+    assert_eq!(snapshot.tick, 42);
 }
 
 #[test]
@@ -122,8 +128,9 @@ fn a_room_never_opened_answers_for_no_one() {
     std::thread::spawn(|| {
         assert_eq!(room_join(), 0);
         assert_eq!(room_tick(), 0);
+        room_let_go(5);
         assert_eq!(send(1, &inputs_bytes(&[Input::default()])), Answer::NoSuchPlayer as u32);
-        assert_eq!((room_leave(1), room_hold(1, 1)), (0, 0));
+        assert_eq!(room_leave(1), 0);
         assert_eq!((snapshot_for(1), super::welcome(1)), (None, None));
     })
     .join()

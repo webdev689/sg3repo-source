@@ -1,9 +1,9 @@
 //! What keeps a room fair whatever a browser sends or however its line stalls: no input taken faster than the clock,
-//! no burst refused, no time away banked and spent as speed, no body frozen mid-move by inputs that stop, a screen
-//! once behind not stepped without control at each late input after, and a seen tick that cannot leap.
+//! no burst refused, no time away banked and spent as speed, no body frozen mid-move by inputs that stop, and a screen
+//! once behind not stepped without control at each late input after.
 
 use super::*;
-use crate::players::{CATCH_UP, SEEN_STEP, SLACK_TICKS, VIEW_LAG, WAITING_LIMIT};
+use crate::players::{CATCH_UP, SLACK_TICKS, STALL_TICKS, STANDING_TICKS, WAITING_LIMIT};
 use rules::{Controls, Probe, step};
 
 const PUSH: Controls = Controls { x: 1.0, y: 0.25 };
@@ -76,8 +76,89 @@ fn time_spent_away_is_not_banked_and_spent_as_speed() {
     assert!((120..=most).contains(&pushes), "about one input a tick, not two: {pushes} in 120 ticks");
 }
 
+/// One player in a room, sending pushes numbered in order.
+struct Sender {
+    room: Room,
+    player: PlayerId,
+    sent: u32,
+}
+
+impl Sender {
+    fn new() -> Self {
+        let mut room = Room::default();
+        let player = room.join().unwrap();
+        Sender { room, player, sent: 0 }
+    }
+
+    /// Sends `inputs` new inputs, then ticks: how many the room took in that tick.
+    fn tick(&mut self, inputs: u32) -> u32 {
+        self.send(inputs);
+        let before = self.room.players[&self.player].acknowledged;
+        self.room.tick();
+        self.room.players[&self.player].acknowledged - before
+    }
+
+    /// Sends `inputs` new inputs.
+    fn send(&mut self, inputs: u32) {
+        for _ in 0..inputs {
+            self.sent += 1;
+            self.room.input(self.player, pushing(self.sent, self.room.clock())).unwrap();
+        }
+    }
+
+    /// Ticks `ticks` times, sending `inputs` each time.
+    fn play(&mut self, ticks: u64, inputs: u32) {
+        for _ in 0..ticks {
+            self.tick(inputs);
+        }
+    }
+}
+
+/// How many inputs a room takes in each of the 20 ticks after a dash (8 new inputs a tick for 4 ticks, as a cheat
+/// sends), from a player who sent nothing for `silent` ticks, too few to be stepped without control, then played one
+/// input a tick for ten seconds.
+fn dash_after(silent: u64) -> Vec<u32> {
+    let mut sender = Sender::new();
+    sender.play(120, 1);
+    sender.play(silent, 0);
+    sender.play(600, 1);
+    (0..20).map(|tick| sender.tick(if tick < 4 { 8 } else { 1 })).collect()
+}
+
 #[test]
-fn a_player_whose_inputs_stop_is_stepped_holding_no_control_once_a_views_lag_behind() {
+fn time_left_unspent_while_no_inputs_came_is_not_kept_to_spend_as_speed_later() {
+    for silent in [12, 18, STALL_TICKS] {
+        assert_eq!(dash_after(silent), dash_after(0), "as one who never stopped, after {silent} ticks away");
+    }
+}
+
+#[test]
+fn after_a_stall_the_inputs_a_page_made_meanwhile_are_taken_as_it_catches_up_and_no_more() {
+    // A second's stall, a burst, then `then` inputs a tick: what each tick took, and what was left waiting.
+    let burst_after_a_stall = |burst: u32, then: u32| {
+        let mut sender = Sender::new();
+        sender.play(120, 1);
+        sender.play(60, 0);
+        let first = sender.tick(burst);
+        let mut taken = vec![first];
+        taken.extend((0..30).map(|_| sender.tick(then)));
+        (taken, sender.room.players[&sender.player].waiting.len())
+    };
+    let ahead_of_one_a_tick = |taken: &[u32]| taken.iter().map(|each| each.saturating_sub(1)).sum::<u32>();
+    // The most a page plays in one frame after a stall, the stall's ticks less the slack, then one a tick: all of it
+    // caught up, a few a tick, until none is left waiting.
+    let most = u32::try_from(STALL_TICKS - SLACK_TICKS).unwrap();
+    let (taken, left) = burst_after_a_stall(most, 1);
+    assert_eq!((ahead_of_one_a_tick(&taken), left), (most - 1, 0), "{taken:?}");
+    assert!(taken.iter().all(|each| *each <= CATCH_UP as u32));
+    // A longer one, held back to send at once, is taken no faster.
+    let (taken, _) = burst_after_a_stall(30, 0);
+    let ahead = ahead_of_one_a_tick(&taken);
+    assert!(u64::from(ahead) <= 3 * SLACK_TICKS, "{ahead} inputs taken beyond one a tick: {taken:?}");
+}
+
+#[test]
+fn a_player_whose_inputs_stop_is_stepped_holding_no_control_once_a_stall_behind() {
     let mut room = Room::default();
     let player = room.join().unwrap();
     for sequence in 1..=60 {
@@ -85,10 +166,10 @@ fn a_player_whose_inputs_stop_is_stepped_holding_no_control_once_a_views_lag_beh
         room.tick();
     }
     let stopped_sending = room.players[&player].probe;
-    for _ in 0..VIEW_LAG {
+    for _ in 0..STALL_TICKS {
         room.tick();
     }
-    assert_eq!(room.players[&player].probe, stopped_sending, "a view's lag to send again");
+    assert_eq!(room.players[&player].probe, stopped_sending, "a stall's ticks to send again");
     for _ in 0..600 {
         room.tick();
     }
@@ -127,22 +208,84 @@ fn a_screen_that_fell_behind_once_is_not_stepped_without_control_again_at_each_l
     }
 }
 
+/// A stall of the room's host after ten seconds of play: the page goes on making an input a tick while the host runs
+/// none, then the host runs `CATCH_UP_MOST` ticks and lets the rest of the time go, as it tells the room. How many
+/// inputs wait after each further second of play.
+fn waiting_after_a_host_stall(lost: u64) -> Vec<usize> {
+    const CATCH_UP_MOST: u64 = 6;
+    let mut sender = Sender::new();
+    sender.play(600, 1);
+    for _ in 0..lost + CATCH_UP_MOST {
+        sender.send(1);
+    }
+    sender.room.let_go(lost);
+    sender.play(CATCH_UP_MOST, 0);
+    (0..5)
+        .map(|_| {
+            sender.play(60, 1);
+            sender.room.players[&sender.player].waiting.len()
+        })
+        .collect()
+}
+
 #[test]
-fn the_tick_a_player_says_they_saw_moves_on_a_few_at_a_time_and_never_back() {
-    let mut room = Room::default();
-    let player = room.join().unwrap();
-    for _ in 0..30 {
-        room.tick();
+fn inputs_made_while_the_host_let_ticks_go_are_caught_up_and_none_stand_waiting() {
+    for lost in [10, 30, 60] {
+        assert!(waiting_after_a_host_stall(lost).iter().all(|waiting| *waiting <= 1), "{lost} ticks let go");
     }
-    // Claimed at tick 30: twenty ticks back, now, far ahead, then the room's first tick.
-    let claims = [10, 30, 130, 0];
-    let mut seen = Vec::new();
-    for (sequence, claim) in (1..).zip(claims) {
-        room.input(player, pushing(sequence, claim)).unwrap();
-        room.tick();
-        seen.push(room.players[&player].seen);
+}
+
+#[test]
+fn ticks_let_go_move_the_clock_on_and_step_no_one() {
+    let mut sender = Sender::new();
+    sender.play(10, 1);
+    let probe = sender.room.players[&sender.player].probe;
+    sender.room.let_go(50);
+    assert_eq!(sender.room.clock(), 60);
+    assert_eq!(sender.room.players[&sender.player].probe, probe);
+}
+
+fn waiting(sender: &Sender) -> usize {
+    sender.room.players[&sender.player].waiting.len()
+}
+
+#[test]
+fn inputs_left_standing_by_host_stalls_the_room_was_never_told_of_are_let_go_down_to_the_slack() {
+    // Three stalls of 15 ticks the host lost without letting the time go, each after ten seconds of play.
+    let mut sender = Sender::new();
+    for _ in 0..3 {
+        sender.play(600, 1);
+        sender.send(15 + 6);
+        sender.play(6, 0);
     }
-    // The first, taken at tick 31, is held to no further back than a view's lag.
-    let first = 31 - VIEW_LAG;
-    assert_eq!(seen, [first, first + SEEN_STEP, first + 2 * SEEN_STEP, first + 2 * SEEN_STEP]);
+    sender.play(600, 1);
+    assert!(waiting(&sender) <= SLACK_TICKS as usize, "{} inputs stand waiting", waiting(&sender));
+}
+
+#[test]
+fn inputs_stand_waiting_past_the_slack_two_seconds_before_the_oldest_are_let_go_as_taken() {
+    let mut sender = Sender::new();
+    sender.play(600, 1);
+    sender.send(20);
+    let standing = (1..=10 * STANDING_TICKS).find(|_| {
+        sender.tick(1);
+        waiting(&sender) <= SLACK_TICKS as usize
+    });
+    assert_eq!(standing, Some(STANDING_TICKS));
+    assert_eq!(waiting(&sender), SLACK_TICKS as usize, "down to the slack");
+    let pushes = pushes_to(&sender.room.players[&sender.player].probe) as u64;
+    assert!(pushes <= sender.room.clock() + SLACK_TICKS, "none let go stepped the probe: {pushes} pushes");
+}
+
+#[test]
+fn a_page_whose_clock_runs_fast_falls_behind_by_no_more_than_two_seconds_of_its_gain() {
+    // One input more than the clock's each second, for twenty seconds.
+    let mut sender = Sender::new();
+    let most = (0..20 * 60)
+        .map(|tick| {
+            sender.tick(if tick % 60 == 0 { 2 } else { 1 });
+            waiting(&sender)
+        })
+        .max();
+    assert_eq!(most, Some(SLACK_TICKS as usize + 2), "the slack, and two seconds of one input more a second");
 }

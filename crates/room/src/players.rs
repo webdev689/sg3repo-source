@@ -3,7 +3,7 @@
 
 use crate::inputs::Input;
 use alloc::collections::VecDeque;
-use rules::{Controls, Probe};
+use rules::{Controls, Probe, TICK_HZ};
 
 /// How many ticks of inputs a player may run ahead of the room's clock, to ride out a network's jitter.
 pub const SLACK_TICKS: u64 = 6;
@@ -12,31 +12,31 @@ pub const SLACK_TICKS: u64 = 6;
 pub const WAITING_LIMIT: usize = 30;
 /// How many of a player's inputs one tick may take: one is due, the rest catch up after a stall, no faster than this.
 pub const CATCH_UP: usize = 3;
-/// How far the tick a player says their screen showed may move on from one input to the next.
-pub const SEEN_STEP: u64 = 4;
-/// How far behind the room's clock a player's view may be taken, and how long a player may send nothing before the
-/// room steps them as holding no control.
-pub const VIEW_LAG: u64 = 24;
+/// How far behind the room's clock a player may fall for want of inputs before the room steps them as holding no
+/// control.
+pub const STALL_TICKS: u64 = 24;
+/// How long inputs may stand waiting past the slack, two seconds, before the oldest past it are let go as taken: a page
+/// whose clock runs fast, or whose inputs a host's stall left standing, then lags the room no more than this for good.
+pub const STANDING_TICKS: u64 = 2 * TICK_HZ as u64;
 
 #[derive(Debug)]
 pub(crate) struct Player {
     pub(crate) probe: Probe,
     /// The room's clock when they joined, and how many of its ticks have been theirs since: each input that stepped
-    /// their probe, each tick stepped for want of one, and the ticks let pass as their inputs came again (`resumed`).
+    /// their probe, each tick stepped for want of one, the ticks let pass as their inputs came again (`resumed`), and
+    /// those left unspent when no input was left waiting.
     joined: u64,
     stepped: u64,
     /// Whether the room has stepped them for want of an input since it last took one, or has taken none yet.
     stalled: bool,
-    pub(crate) held: bool,
+    /// How many ticks in a row inputs have stood waiting past the slack.
+    standing: u64,
     /// The number of the last input received, and how many inputs have been taken (stepped, or let go as taken).
     pub(crate) received: u32,
     pub(crate) acknowledged: u32,
     pub(crate) waiting: VecDeque<Input>,
-    /// The tick the last taken input was seeing, held to what a view may claim: the tick a system that judges what a
-    /// player did sees it from.
-    pub(crate) seen: u64,
-    /// The latest tick their screen said it showed, no later than the clock: the snapshot their browser surely holds.
-    pub(crate) shown: u64,
+    /// The tick of the newest snapshot their page said it holds, no later than the clock: the base theirs are built on.
+    pub(crate) holds: u64,
 }
 
 impl Player {
@@ -46,17 +46,16 @@ impl Player {
             joined: clock,
             stepped: 0,
             stalled: true,
-            held: false,
+            standing: 0,
             received: 0,
             acknowledged: 0,
             waiting: VecDeque::new(),
-            seen: clock,
-            shown: 0,
+            holds: 0,
         }
     }
 
     /// The player's turn in a tick: their waiting inputs step their probe in order, as many as the clock allows and
-    /// `CATCH_UP` at most; with none, they are stepped holding no control once a view's lag behind.
+    /// `CATCH_UP` at most; with none, they are stepped holding no control once `STALL_TICKS` behind.
     pub(crate) fn step(&mut self, clock: u64) {
         let mut taken = 0;
         while taken < CATCH_UP {
@@ -66,11 +65,27 @@ impl Player {
         }
         if taken == 0 {
             self.stand_stalled(clock);
+        } else if self.waiting.is_empty() {
+            // Caught up: time they left unspent is not kept past the slack ahead, so it is never spent later as speed.
+            self.stepped = self.stepped.max(clock.saturating_sub(self.joined));
         }
+        self.let_go_standing();
     }
 
-    /// The next input the clock allows, with its seen tick held to what a view may claim: never past the clock, never
-    /// behind the last nor more than `SEEN_STEP` past it, never further back than `VIEW_LAG`.
+    /// Inputs that have stood waiting past the slack for `STANDING_TICKS` are let go as taken, the oldest first, down
+    /// to the slack.
+    fn let_go_standing(&mut self) {
+        let past = self.waiting.len().saturating_sub(SLACK_TICKS as usize);
+        self.standing = if past == 0 { 0 } else { self.standing + 1 };
+        if self.standing < STANDING_TICKS {
+            return;
+        }
+        self.waiting.drain(..past);
+        self.acknowledged = self.acknowledged.wrapping_add(past as u32);
+        self.standing = 0;
+    }
+
+    /// The next input the clock allows.
     fn next_input(&mut self, clock: u64) -> Option<Input> {
         let ticks = clock.saturating_sub(self.joined);
         if self.stepped >= ticks + SLACK_TICKS {
@@ -82,15 +97,13 @@ impl Player {
             self.stepped = resumed(self.stepped, ticks, self.waiting.len());
         }
         self.acknowledged = self.acknowledged.wrapping_add(1);
-        let most = self.seen.saturating_add(SEEN_STEP);
-        self.seen = input.seen.min(clock).min(most).max(self.seen).max(clock.saturating_sub(VIEW_LAG));
         Some(input)
     }
 
-    /// A player a view's lag behind with no input to take is stepped a tick holding no control, so nothing they were
+    /// A player `STALL_TICKS` behind with no input to take is stepped a tick holding no control, so nothing they were
     /// doing outlasts its time, and time away is never banked to spend as speed.
     fn stand_stalled(&mut self, clock: u64) {
-        if self.stepped + VIEW_LAG >= clock.saturating_sub(self.joined) {
+        if self.stepped + STALL_TICKS >= clock.saturating_sub(self.joined) {
             return;
         }
         self.stepped += 1;
@@ -100,9 +113,12 @@ impl Player {
 }
 
 /// The ticks counted as a player's once their inputs come again after the room stepped them for want of one, or come
-/// first: as many as leave no more of the clock's `ticks` unspent than their inputs `waiting` and the slack need. A
-/// player whose screen fell behind once (a slow frame, a load) is then not stepped without control again at each late
-/// input after, which their prediction never foresees; time is only ever taken from them this way, never banked.
+/// first: as many as leave no more of the clock's `ticks` unspent than their inputs `waiting` and the slack need, and
+/// never more than twice the slack: room for the most a page plays at once after a stall, `STALL_TICKS` less the
+/// slack, and no more. A player whose screen fell behind once (a slow frame, a load) is then not stepped without
+/// control again at each late input after, which their prediction never foresees; time is only ever taken from them
+/// this way, never banked.
 fn resumed(stepped: u64, ticks: u64, waiting: usize) -> u64 {
-    stepped.max(ticks.saturating_sub(waiting as u64 + SLACK_TICKS))
+    let catching_up = (waiting as u64).min(SLACK_TICKS);
+    stepped.max(ticks.saturating_sub(catching_up + SLACK_TICKS))
 }

@@ -98,25 +98,6 @@ fn input_numbers_wrap_past_the_largest_and_keep_their_order() {
 }
 
 #[test]
-fn a_held_players_inputs_are_taken_in_order_and_hold_no_control_until_they_are_let_play() {
-    let mut room = Room::default();
-    let player = room.join().unwrap();
-    assert!(room.hold(player, true));
-    for sequence in 1..=30 {
-        assert_eq!(room.input(player, input(sequence)), Ok(()), "every input taken in its order while held");
-        room.tick();
-    }
-    assert_eq!(probe(&room, player), Probe::default(), "held, the probe stays at rest");
-    assert!(room.hold(player, false));
-    for sequence in 31..=60 {
-        room.input(player, input(sequence)).unwrap();
-        room.tick();
-    }
-    assert_ne!(probe(&room, player), Probe::default(), "let play, it moves");
-    assert!(!room.hold(99, true), "no such player");
-}
-
-#[test]
 fn a_player_who_sends_nothing_stays_where_they_were_while_the_clock_runs() {
     let mut room = Room::default();
     let (idle, pushing) = (room.join().unwrap(), room.join().unwrap());

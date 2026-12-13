@@ -13,10 +13,27 @@ const TOKEN = /^[0-9a-f]{64}$/;
 /** The accounts gave no ticket: no answer in time, or a refusal. */
 export class SignInDown extends Error {}
 
-/** What an ask came to: its status (0 for no answer) and its body, read as JSON where it is. */
+/** The accounts refused for too many tries, and are asked nothing more for `waitMs`. */
+export class TooManyTries extends SignInDown {
+  readonly waitMs: number;
+
+  constructor(waitMs: number) {
+    super('the accounts refused too many tries');
+    this.waitMs = waitMs;
+  }
+}
+
+/** What an ask came to: its status (0 for no answer), its body, read as JSON where it is, and the wait a refusal for
+ *  too many tries names (its `Retry-After`, in seconds), 0 where none. */
 interface Answered {
   readonly status: number;
   readonly body: Readonly<Record<string, unknown>>;
+  readonly waitMs: number;
+}
+
+/** Throws `TooManyTries` for an answer that refused too many tries. */
+function heldToLimit(answer: Answered): void {
+  if (answer.status === 429) throw new TooManyTries(answer.waitMs);
 }
 
 export class AccountLink {
@@ -43,11 +60,13 @@ export class AccountLink {
   }
 
   /** A one-time ticket to join `room`. A token the accounts no longer know (their database made afresh) is let go
-   *  and a new guest made, once. Throws `SignInDown` when the accounts give none. */
+   *  and a new guest made, once. Throws `SignInDown` when the accounts give none, `TooManyTries` when they refuse for
+   *  too many. */
   async ticket(room: string): Promise<string> {
     for (let tries = 0; tries < 2; tries++) {
       const asked = this.token();
       const answer = await this.post('/v1/ticket', { room }, await asked);
+      heldToLimit(answer);
       if (answer.status === 401) {
         this.forget(asked);
         continue;
@@ -71,6 +90,7 @@ export class AccountLink {
     const kept = await this.store.read(this.key);
     if (typeof kept === 'string' && TOKEN.test(kept)) return kept;
     const answer = await this.post('/v1/guest', undefined, null);
+    heldToLimit(answer);
     const token = answer.body['token'];
     if (answer.status !== 200 || typeof token !== 'string' || !TOKEN.test(token))
       throw new SignInDown('the accounts made no guest');
@@ -97,12 +117,14 @@ export class AccountLink {
         signal: AbortSignal.timeout(this.patienceMs),
       });
       const read: unknown = await answer.json().catch(() => ({}));
+      const seconds = Number(answer.headers.get('Retry-After'));
       return {
         status: answer.status,
         body: typeof read === 'object' && read !== null ? (read as Record<string, unknown>) : {},
+        waitMs: seconds > 0 ? seconds * 1000 : 0,
       };
     } catch {
-      return { status: 0, body: {} };
+      return { status: 0, body: {}, waitMs: 0 };
     }
   }
 }

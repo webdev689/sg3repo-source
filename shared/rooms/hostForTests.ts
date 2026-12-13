@@ -4,17 +4,18 @@ import { setImmediate } from 'node:timers/promises';
 import { HandClock } from './clockForTests.ts';
 import { PageSocket, helloBytes } from './pageForTests.ts';
 import { type RoomDoor, openRoomDoor } from './roomDoor.ts';
-import { RoomHost, type SignIn } from './roomHost.ts';
+import { PLACEHOLDER_AWAY_MS, RoomHost, type SignIn } from './roomHost.ts';
 import { ROOM_WASM } from './roomWasmForTests.ts';
 
 /** Each ticket signs in as the account it spells. */
 const asSpelled: SignIn = (ticket) => Promise.resolve({ account: ticket });
 
-/** A host over a room of its own, the times it asked to start over, and its clock. */
+/** A host over a room of its own, as online, the times it asked to start over, and its clock. */
 export function hosted(signIn: SignIn = asSpelled, door: RoomDoor = openRoomDoor(ROOM_WASM)) {
   const clock = new HandClock();
   const restarts = { count: 0 };
-  const host = new RoomHost(door, { clock, signIn, failed: () => (restarts.count += 1) });
+  const failed = () => (restarts.count += 1);
+  const host = new RoomHost(door, { clock, signIn, failed, awayMs: PLACEHOLDER_AWAY_MS });
   return { host, clock, restarts };
 }
 

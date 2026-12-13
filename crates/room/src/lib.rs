@@ -60,10 +60,11 @@ impl Room {
         self.players.remove(&player).is_some()
     }
 
-    /// Holds a player's inputs, or lets them play: held, each is taken in its order and played as no control held,
-    /// as a room holds a player it is not ready for. False for a player not in the room.
-    pub fn hold(&mut self, player: PlayerId, held: bool) -> bool {
-        self.players.get_mut(&player).map(|found| found.held = held).is_some()
+    /// Lets `ticks` of the room's clock go by unstepped, as its host does when it falls too far behind to run them:
+    /// each player's allowance moves on with the clock, so the inputs their page made meanwhile are caught up,
+    /// `CATCH_UP` a tick, rather than wait behind the clock for good.
+    pub fn let_go(&mut self, ticks: u64) {
+        self.clock = self.clock.saturating_add(ticks);
     }
 
     /// One tick of the room's clock. It runs in this order, and each content system takes its own place in the list

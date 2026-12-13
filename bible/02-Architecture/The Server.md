@@ -62,8 +62,13 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     socket: 120 a second, 120 at once, so no second takes more than 240. A page sends 60.
   - While anyone plays, the room ticks at its rules' rate. A late timer catches up whole, up to 6 ticks a fire, a tenth
     of a second; past that the time is let go, so a long stall is not run in one burst that makes the next fire late
-    too. Snapshots go out once after a fire's ticks, when due. With no one playing it stops ticking.
+    too. The room's clock moves on over the time let go unstepped (`room_let_go`), so the inputs pages made meanwhile
+    are caught up rather than left waiting. Snapshots go out once after a fire's ticks, when due. With no one playing
+    it stops ticking.
   - An input the room does not take closes its socket with the reason.
+  - Online, a playing socket that sends nothing for 30 seconds, a placeholder, is let go as away, so a page that
+    stopped (a hidden tab, a closed lid) or a socket left open keeps no place ([[How Long a Player Can Be Away]]). It
+    is checked as snapshots go out. Alone no place is shared, and the player is never let go.
   - A call into the room that throws, a WebAssembly trap, closes every socket as failed and tells whoever hosts it to
     start over: online the object resets itself (`ctx.abort`); alone the worker closes. The host calls into it no
     more, so a join under way when it failed stops there.
@@ -89,6 +94,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | 4002 | Built on another protocol | The game was updated: reload the page. |
 | 4003 | No hello in 5 seconds, or a ticket that signs in no one | The room could not check your sign-in: join again. |
 | 4004 | No such room | There is no such room: reload the page. |
+| 4005 | Online, a playing socket sent nothing for 30 seconds | You were away too long: play to join again. |
 
 - **Alone** (`client/src/room/`): the game's thread starts `roomWorker.ts` for each join and hands it one end of a
   channel ([[The Connection]]). The
