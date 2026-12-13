@@ -15,4 +15,5 @@ over from No Shores ([[No Shores' Laws on Text Come Over to Stargrim]]).
 
 ## How it is checked
 
-The comments check ([[Running the Checks]]).
+The comments check ([[Running the Checks]]), in the code and in the files beside it that take comments: the schemas,
+the SQL, the shell's scripts, TOML, YAML and the JSON config that allows them.

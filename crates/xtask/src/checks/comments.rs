@@ -1,4 +1,5 @@
 use super::html::is_page;
+use super::marked_comments::marked_comments;
 use super::script_comments::script_comments;
 use super::{Problem, is_script};
 
@@ -507,10 +508,14 @@ pub fn check(sources: &[(String, String)]) -> Vec<Problem> {
     for (path, text) in sources {
         let comments = if path.ends_with(".py") {
             python_comments(text)
-        } else if is_script(path) {
+        } else if is_script(path) || path.ends_with(".json") || path.ends_with(".jsonc") {
             script_comments(text)
         } else if is_page(path) {
             page_comments(text)
+        } else if path.ends_with(".sql") {
+            marked_comments(text, "--", false)
+        } else if [".sh", ".toml", ".yml", ".yaml"].iter().any(|ending| path.ends_with(ending)) {
+            marked_comments(text, "#", true)
         } else {
             rust_comments(text)
         };

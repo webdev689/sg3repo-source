@@ -57,7 +57,7 @@ CI installs Node 22 and runs `npm ci` before the check.
 |---|---|
 | layout | A top-level entry not on its list; a folder under `crates/` that is no crate, or a crate not named after its folder. |
 | size | A source file over 600 lines, or a test file over 800 ([[Small Files]]); a page counts as source. |
-| comments | A comment over 8 lines, one that carries history or points into the bible ([[Comments Say Why]]), and a comment line past 120 characters; a page's comments too. |
+| comments | A comment over 8 lines, one that carries history or points into the bible ([[Comments Say Why]]), and a comment line past 120 characters; in the code, a page, and the `.fbs`, `.sql`, `.sh`, `.toml`, `.yml`, `.jsonc` and `tsconfig*.json` files. |
 | layers | A client script outside a declared layer, an import its layer may not make, an entry point imported by anything but an entry point ([[The Client Has One-Way Layers]]), Node's modules outside tests ([[Client Code Never Reaches Node]]), any import between `server/` and `client/` ([[The Server and the Client Never Import Each Other]]), an import of either from `shared/`, Node's modules in `shared/` outside its tests and their aids ([[Shared Code Imports Neither Side]]), and any mention of WebGL ([[No WebGL]]). |
 | html | A page that is more than one canvas and one module script, a stylesheet in the client, and a script that builds, styles or writes into the page's elements outside the bridge files the check lists ([[The Page Builds Its Few Elements in Known Places]]). |
 | assets | A file over 1 MB, and media or builds outside `bible/Attachments/` ([[Generated Files Stay Out of Git]]). |

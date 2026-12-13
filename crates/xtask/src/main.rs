@@ -65,7 +65,9 @@ fn check() -> ExitCode {
     let tree = || (git(&["status", "--porcelain"]), git(&["diff", "HEAD"]));
     let before = tree();
     let mut failed = Vec::new();
+    println!("== repo checks: cargo xtask repo");
     if !repo_checks_pass() {
+        println!("== repo checks failed: `cargo xtask repo` runs them alone");
         failed.push("repo checks".to_owned());
     }
     // The toolchain builds the protocol crate from the messages' code, so without it there is nothing to run; the
