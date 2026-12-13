@@ -281,9 +281,10 @@ mod tests {
         assert!(text.contains("export const START: readonly number[] = [0.25, -0.5, 0.0, 0.0];\n"), "{text}");
         assert!(text.contains("  [90, 1.0, 0.0],\n"), "{text}");
         assert!(text.contains("  [10, Number.NaN, Number.POSITIVE_INFINITY],\n"), "{text}");
-        let rows = rules::agreement::SCRIPT.len() + rules::agreement::SWEEP_CASES;
+        let rows = rules::agreement::SCRIPT.len() + rules::agreement::sweep().len();
         assert_eq!(text.matches("\n  [").count(), rows);
         assert!(text.contains("export const SWEEP: readonly (readonly number[])[] = [\n"), "{text}");
+        assert!(text.contains(", 2.2250738585072014e-308, -2.2250738585072014e-308],\n"), "{text}");
     }
 
     #[test]

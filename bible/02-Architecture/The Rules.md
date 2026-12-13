@@ -35,10 +35,15 @@ the same inputs ([[The Rules Agree to the Bit]]).
 - `layout.rs` lays each type out as 64-bit floats in a fixed order. That is how a state crosses a WebAssembly door,
   what a fingerprint is taken over (FNV-1a over each float's little-endian bits), and what `cargo xtask schema` writes
   out for TypeScript as `generated/messages/ts/layout.ts`.
-- `agreement.rs` holds a scripted run that drives the probe every way the rules act, and a sweep of 256 probes and
-  controls drawn from a fixed seed (SplitMix64) where the script never goes: small axes, far positions, and speeds
-  whose square overflows, each stepped once. Their fingerprint is pinned in `crates/rules/agreed.txt`, and it is part
-  of the protocol's version ([[Messages]]), so a change to the rules that only such a probe meets still moves it.
+- `agreement.rs` holds a scripted run that drives the probe every way the rules act, and a sweep where the script
+  never goes, each case stepped once. The sweep starts with rows at the edges where the rules compare: a probe one
+  step leaves at exactly the stopping speed, one it leaves at exactly the top speed, and the axes 0 and -0, 1 and -1,
+  a float either side of 1, and the smallest normal number. Then come 256 probes and controls drawn from a fixed seed
+  (SplitMix64) at scales spread over the orders of magnitude a float holds, down below the smallest normal number:
+  axes that small, far positions, and speeds whose square overflows. Their fingerprint is pinned in
+  `crates/rules/agreed.txt`, and it is part of the protocol's version ([[Messages]]), so a change to what the rules do
+  to any of these moves it. A change that none of them meets, such as one only at numbers between those drawn, does
+  not.
 
 ## Through WebAssembly
 
