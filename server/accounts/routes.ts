@@ -81,10 +81,10 @@ export const ROUTES: readonly Route[] = [
     path: '/v1/guest',
     auth: 'none',
     atCloudflare: null,
-    // One network past its ten spends none of everywhere's count.
+    // One network past its ten spends none of everywhere's count. Each refusal may meet a player's first try.
     limits: [
-      { kind: 'guest', by: 'network', most: 10, window: HOUR },
-      { kind: 'guests', by: 'everywhere', most: 500, window: HOUR },
+      { kind: 'guest', by: 'network', most: 10, window: HOUR, words: 'Too many new players from your network' },
+      { kind: 'guests', by: 'everywhere', most: 500, window: HOUR, words: 'Too many new players this hour' },
     ],
     answer: newGuest,
   },

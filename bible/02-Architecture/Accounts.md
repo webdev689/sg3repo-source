@@ -85,6 +85,8 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
 
 - Signing in with a password takes a session for that account; a guest's progress in the browser stays with the
   guest.
+- About 50 networks can take the 500 new guests of an hour in a few seconds, and every new player then waits for the
+  next hour ([[A Check Before a New Guest]]).
 - Anyone with 10 IPv4 addresses, or 10 IPv6 /48s, can stop a username's password working for everyone for 10
   minutes at a time: 10 wrong guesses from each reach the name's ceiling of 100, which counts guesses from everywhere.
   A browser already signed in stays signed in. Whether such a sign-in should ask for a check instead waits on the

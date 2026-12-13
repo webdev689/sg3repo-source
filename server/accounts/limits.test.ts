@@ -25,7 +25,11 @@ test('new guests from IPv6 are counted by the /48, the block one holder is given
 test('new guests are ten an hour from one network', async () => {
   const world = accounts();
   for (let each = 0; each < 10; each++) assert.equal((await newGuest(world, '198.51.100.1')).status, 200);
-  assert.equal((await newGuest(world, '198.51.100.1')).status, 429);
+  const eleventh = await newGuest(world, '198.51.100.1');
+  assert.deepEqual(
+    [eleventh.status, eleventh.body['error']],
+    [429, 'Too many new players from your network: wait 44 minutes.'],
+  );
   assert.equal((await newGuest(world, '198.51.100.2')).status, 200, 'another network');
   world.clock.now += HOUR;
   assert.equal((await newGuest(world, '198.51.100.1')).status, 200, 'the next hour');
@@ -47,7 +51,11 @@ test('new guests are 500 an hour from everywhere, and a network past its ten spe
     assert.equal((await newGuest(world, `198.51.${network}.1`)).status, 429, 'past its ten');
   }
   const everywhere = await newGuest(world, '192.0.2.7');
-  assert.deepEqual([everywhere.status, everywhere.body['error']], [429, 'Too many tries: wait 44 minutes.']);
+  assert.deepEqual(
+    [everywhere.status, everywhere.body['error']],
+    [429, 'Too many new players this hour: wait 44 minutes.'],
+    'a first try, so no word of tries',
+  );
   world.clock.now += HOUR;
   assert.equal((await newGuest(world, '192.0.2.7')).status, 200, 'the next hour');
 });

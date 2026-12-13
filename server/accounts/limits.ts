@@ -17,12 +17,14 @@ export interface Counter {
  *  account, a username tried from everywhere, or a username tried from one network. */
 export type By = 'address' | 'network' | 'everywhere' | 'account' | 'name' | 'name at network';
 
-/** At most `most` asks of a `kind` by each `by` within each `window` of milliseconds. */
+/** At most `most` asks of a `kind` by each `by` within each `window` of milliseconds. Its refusal says `words`, or
+ *  that there were too many tries. */
 export interface Limit {
   readonly kind: string;
   readonly by: By;
   readonly most: number;
   readonly window: number;
+  readonly words?: string;
 }
 
 /** Who is asking, as far as the limits counted so far need: a username only once the body is read. */
@@ -82,7 +84,7 @@ export async function counted(
       )
       .bind(`${keyOf(limit, asker)}@${start}`, ends)
       .first<{ count: number }>();
-    if ((row?.count ?? 0) > limit.most) return tooMany(ends - now);
+    if ((row?.count ?? 0) > limit.most) return tooMany(ends - now, limit.words);
   }
   return null;
 }
