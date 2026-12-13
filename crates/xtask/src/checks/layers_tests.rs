@@ -169,11 +169,7 @@ fn the_server_never_imports_the_client_by_any_form() {
         "const part = await import(`../../client/src/game/frame.ts`);\n",
     ] {
         let said = messages("server/accounts/routes.ts", case);
-        assert_eq!(
-            said,
-            ["server code may not import client code: what both need goes in a folder of its own"],
-            "{case}"
-        );
+        assert_eq!(said, ["server code may not import client code: what both need goes in shared/"], "{case}");
     }
     assert_eq!(
         run("server/accounts/routes.test.ts", "import '../../client/src/page/main.ts';\n").len(),
@@ -191,7 +187,7 @@ fn the_client_never_imports_the_server() {
     ] {
         assert_eq!(
             messages(path, text),
-            ["client code may not import server code: what both need goes in a folder of its own"],
+            ["client code may not import server code: what both need goes in shared/"],
             "{path}"
         );
     }
@@ -209,4 +205,55 @@ fn each_side_imports_its_own_code_and_packages() {
         run("vite.config.ts", "import x from './server/accounts/api.ts';\n").is_empty(),
         "the root is neither side"
     );
+}
+
+#[test]
+fn shared_code_imports_neither_side() {
+    for (text, side) in [
+        ("import { frame } from '../../client/src/game/frame.ts';\n", "client"),
+        ("import type { Tickets } from '../../server/accounts/worker.ts';\n", "server"),
+    ] {
+        let said = messages("shared/rooms/roomHost.ts", text);
+        assert_eq!(said, [format!("shared code may not import {side} code: the client and the server both import it")]);
+    }
+    for text in [
+        "import { CLOSES } from './closes.ts';\n",
+        "import { PROTOCOL } from '../../generated/messages/ts/version.ts';\n",
+        "import * as flatbuffers from 'flatbuffers';\n",
+    ] {
+        assert!(run("shared/rooms/roomHost.ts", text).is_empty(), "{text}");
+    }
+}
+
+#[test]
+fn both_sides_import_the_shared_code() {
+    assert!(
+        run("server/rooms/roomObject.ts", "import { RoomHost } from '../../shared/rooms/roomHost.ts';\n").is_empty()
+    );
+    assert!(
+        run("client/src/room/soloRoom.ts", "import { RoomHost } from '../../../shared/rooms/roomHost.ts';\n")
+            .is_empty()
+    );
+    assert!(run("client/src/page/main.ts", "import { CLOSES } from '../../../shared/rooms/closes.ts';\n").is_empty());
+}
+
+#[test]
+fn shared_code_reaches_node_only_from_its_tests_and_their_aids() {
+    let text = "import { readFileSync } from 'node:fs';\n";
+    let said = messages("shared/rooms/roomDoor.ts", text);
+    assert_eq!(said, ["shared code runs in the browser and the Workers: \"node:fs\" is Node's"]);
+    assert!(run("shared/rooms/roomDoor.test.ts", text).is_empty());
+    assert!(run("shared/rooms/roomWasmForTests.ts", text).is_empty());
+    assert_eq!(run("client/src/room/roomWasmForTests.ts", text).len(), 1, "the client's aids are not tests");
+}
+
+#[test]
+fn the_solo_room_imports_no_other_layer_and_only_the_game_starts_it() {
+    assert_eq!(
+        messages("client/src/room/soloRoom.ts", "import { join } from '../net/room.ts';\n"),
+        ["room may not import net"]
+    );
+    let started = "const room = new Worker(new URL('../room/roomWorker.ts', import.meta.url), { type: 'module' });\n";
+    assert!(run("client/src/game/gameWorker.ts", started).is_empty());
+    assert_eq!(run("client/src/net/solo.ts", started).len(), 1);
 }

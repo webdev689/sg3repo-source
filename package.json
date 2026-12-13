@@ -13,8 +13,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test \"client/**/*.test.ts\" \"server/**/*.test.ts\"",
-    "accounts": "wrangler d1 migrations apply DB --local --config server/accounts/wrangler.jsonc && wrangler dev --config server/accounts/wrangler.jsonc --ip 127.0.0.1 --port 8788"
+    "test": "node --test \"client/**/*.test.ts\" \"server/**/*.test.ts\" \"shared/**/*.test.ts\"",
+    "accounts": "wrangler d1 migrations apply DB --local --config server/accounts/wrangler.jsonc && wrangler dev --config server/accounts/wrangler.jsonc --ip 127.0.0.1 --port 8788",
+    "rooms": "wrangler dev --config server/rooms/wrangler.jsonc --ip 127.0.0.1 --port 8787"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261210.1",

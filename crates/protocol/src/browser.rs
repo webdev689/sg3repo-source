@@ -25,11 +25,12 @@ pub enum FromRoom {
     Snapshot(room::Snapshot),
 }
 
-/// The handshake: the protocol the page was built with.
+/// The handshake: the protocol the page was built with, and its ticket to join the room.
 #[must_use]
-pub fn hello_bytes(protocol: u32) -> Vec<u8> {
+pub fn hello_bytes(protocol: u32, ticket: &str) -> Vec<u8> {
     let mut builder = FlatBufferBuilder::new();
-    let hello = Hello::create(&mut builder, &HelloArgs { protocol }).as_union_value();
+    let ticket = Some(builder.create_string(ticket));
+    let hello = Hello::create(&mut builder, &HelloArgs { protocol, ticket }).as_union_value();
     finished(builder, ToRoomBody::Hello, hello)
 }
 

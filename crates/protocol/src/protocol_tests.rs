@@ -18,9 +18,19 @@ fn bits(inputs: &[Input]) -> Vec<(u32, u64, u64, u64)> {
     inputs.iter().map(|i| (i.sequence, i.seen, i.controls.x.to_bits(), i.controls.y.to_bits())).collect()
 }
 
+/// A ticket as the accounts write one: 64 hexadecimal digits.
+const TICKET: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
 #[test]
 fn a_hello_is_read_as_the_page_wrote_it() {
-    assert_eq!(read_to_room(&hello_bytes(PROTOCOL)), Ok(ToRoom::Hello { protocol: PROTOCOL }));
+    assert_eq!(read_to_room(&hello_bytes(PROTOCOL, TICKET)), Ok(ToRoom::Hello { protocol: PROTOCOL }));
+    assert_eq!(read_to_room(&hello_bytes(PROTOCOL, "")), Ok(ToRoom::Hello { protocol: PROTOCOL }), "alone");
+}
+
+#[test]
+fn a_hello_with_its_ticket_is_well_within_an_honest_message_s_size() {
+    let hello = hello_bytes(PROTOCOL, TICKET);
+    assert!(hello.len() * 2 < FROM_A_BROWSER.max_apparent_size, "{} bytes", hello.len());
 }
 
 #[test]
@@ -86,7 +96,7 @@ fn a_message_over_the_most_bytes_is_refused_before_it_is_read() {
 
 #[test]
 fn fewer_bytes_than_an_identifier_are_refused_without_a_panic() {
-    let hello = hello_bytes(PROTOCOL);
+    let hello = hello_bytes(PROTOCOL, TICKET);
     for length in 0..8 {
         assert_eq!(read_to_room(&hello[..length]), Err(Unread::NotToARoom), "{length} bytes");
     }

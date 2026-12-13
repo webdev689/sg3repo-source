@@ -17,9 +17,11 @@ struct Input {
   controls: Controls;
 }
 
-// The protocol the page was built with: a room speaking another refuses it.
+// The protocol the page was built with, which a room speaking another refuses, and the one-time ticket the accounts
+// gave the page to join this room (empty when playing alone, where no one signs in).
 table Hello {
   protocol: uint;
+  ticket: string;
 }
 
 // The newest inputs, oldest first, at most 8: the ones the room may not have heard yet are sent again with each, so a

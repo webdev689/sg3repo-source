@@ -82,12 +82,13 @@ pub fn snapshot_for(player: PlayerId) -> Option<Vec<u8>> {
     with_room(|room| room.snapshot_for(player).map(|snapshot| snapshot_bytes(&snapshot))).flatten()
 }
 
-/// What the host and the page check the module by, as little-endian 32-bit numbers: the protocol it speaks, and the
-/// most bytes a message to it may have, which the host refuses before handing a message in.
+/// What the host checks the module by and runs it at, as little-endian 32-bit numbers: the protocol it speaks, the
+/// most bytes a message to it may have, which the host refuses before handing a message in, and how many times a
+/// second the host ticks it.
 #[must_use]
 pub fn layout() -> Vec<u8> {
     let most = u32::try_from(MESSAGE_MOST).unwrap_or(u32::MAX);
-    [PROTOCOL, most].iter().flat_map(|number| number.to_le_bytes()).collect()
+    [PROTOCOL, most, rules::TICK_HZ].iter().flat_map(|number| number.to_le_bytes()).collect()
 }
 
 /// `length` zeroed bytes for the host to write a message into, kept until it releases them.

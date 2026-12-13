@@ -1,0 +1,105 @@
+---
+type: system
+status: live
+code:
+  - server/rooms/wrangler.jsonc
+  - server/rooms/worker.ts
+  - server/rooms/front.ts#front
+  - server/rooms/roomObject.ts#RoomObject
+  - server/rooms/wasm.d.ts
+  - shared/rooms/roomHost.ts#RoomHost
+  - shared/rooms/roomDoor.ts#openRoomDoor
+  - shared/rooms/closes.ts#CLOSES
+  - shared/rooms/hello.ts#readHello
+  - shared/rooms/tokenBucket.ts#TokenBucket
+  - shared/rooms/clock.ts#realClock
+  - shared/rooms/portSocket.ts#portSocket
+  - shared/rooms/roomNames.ts#ROOM_NAMES
+  - shared/rooms/clockForTests.ts#HandClock
+  - shared/rooms/pageForTests.ts
+  - shared/rooms/hostForTests.ts
+  - shared/rooms/roomWasmForTests.ts
+  - shared/nodeWebAssembly.d.ts
+  - client/src/room/roomWorker.ts
+  - client/src/room/soloRoom.ts#hostAlone
+---
+# The Server
+
+The rooms online. A Cloudflare Worker turns away each join no room would take, and a Durable Object for each room
+hosts [[The Room]] for whoever joins it. The room a player plays alone is hosted by the same code on a thread of its
+own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
+
+## How it works
+
+- **The Worker** (`server/rooms/worker.ts`, `front.ts`) answers `/health` with `{ ok, commit, protocol }`, and decides
+  each join of `/room/<name>?v=<protocol>` before any room's object is made:
+
+| A join | Its answer |
+|---|---|
+| Not a WebSocket | 426 |
+| From a page not allowed | 403: only the origins in `PAGES`, apart by spaces, or with none, the loopback address's |
+| Built on another protocol | Taken and closed: the game was updated |
+| To a room that does not exist | Taken and closed: no such room |
+| Any other | Sent to the room's object, one for each name |
+
+- A page never reads a refused upgrade's status, so a refusal the page acts on is taken and closed with its reason.
+- **Which rooms exist** is one list, `ROOM_NAMES`, which holds one placeholder until the owner says
+  ([[Which Rooms a Player Can Join]]).
+- **A room's object** (`roomObject.ts`) is a Durable Object on SQLite, declared by `exports` in `wrangler.jsonc`. It
+  holds the room in its memory alone and keeps nothing in storage. Its WebAssembly is made at the first join. Sockets
+  are accepted the standard way, not to hibernate: a room ticks 60 times a second while anyone plays, which keeps it
+  awake, and with no one in it there is no socket to keep.
+- **The host** (`shared/rooms/roomHost.ts`) is the same online and alone. It is handed each socket (to send to and to
+  close), a clock, and how a ticket signs in:
+  - A socket says hello first, within 5 seconds: the page's protocol and a one-time ticket ([[Messages]]). The host
+    redeems the ticket through the accounts' `Tickets.redeem` for the account ([[Accounts]]); only then does the
+    player join the room and get the welcome.
+  - One account plays once in a room: a join from another tab closes the older socket.
+  - At most 8 sockets from one address (an IPv6 address by its /64) wait to be signed in at once.
+  - Every message is held to the room's most bytes (1 KiB) before anything reads it, and to a token bucket for each
+    socket: 120 a second, 120 at once, so no second takes more than 240. A page sends 60.
+  - While anyone plays, the room ticks at its rules' rate. A late timer catches up whole, up to 6 ticks a fire, a tenth
+    of a second; past that the time is let go, so a long stall is not run in one burst that makes the next fire late
+    too. Snapshots go out once after a fire's ticks, when due. With no one playing it stops ticking.
+  - An input the room does not take closes its socket with the reason.
+  - A call into the room that throws, a WebAssembly trap, closes every socket as failed and tells whoever hosts it to
+    start over: online the object resets itself (`ctx.abort`); alone the worker closes.
+- **The room's door** (`shared/rooms/roomDoor.ts`) checks the module's exports, names and kinds, against the room's
+  as it loads, and reads the protocol, the most bytes and the tick rate from `room_layout`. It lends the room bytes
+  through `reserve` and gives them back in `finally`, and reads the memory afresh for each call, as it may grow. The
+  room's answers are numbered once there, and a test holds each to the room's own.
+- **The closes** are one table, `CLOSES` in `shared/rooms/closes.ts`; each reason is what the player reads
+  ([[Plain Text]]):
+
+| Code | When | The player reads |
+|---|---|---|
+| 1000 | They left | You left the room. |
+| 1008 | A message that is not one | The room could not read the game: reload the page. |
+| 1008 | Inputs out of order, or a message while signing in | The game's moves came out of order: reload the page. |
+| 1008 | Over its token bucket | The game sent too much too fast: reload the page. |
+| 1009 | A message over the most bytes | The game sent too much at once: reload the page. |
+| 1011 | The room failed | The room stopped working: join again. |
+| 1013 | The room is full | The room is full: try again soon. |
+| 1013 | 8 sockets from one address wait already | Too many joins from your network: try again soon. |
+| 1013 | The accounts did not answer | Sign-in is not answering: try again soon. |
+| 4001 | The account joined from another tab | You are in this room in another tab: play there. |
+| 4002 | Built on another protocol | The game was updated: reload the page. |
+| 4003 | No hello in 5 seconds, or a ticket that signs in no one | The room could not check your sign-in: join again. |
+| 4004 | No such room | There is no such room: reload the page. |
+
+- **Alone** (`client/src/room/`): the game's thread starts `roomWorker.ts` and hands it one end of a channel. The
+  worker hosts one room over it through the same host, with no sign-in, and ticks itself, off the game's frames. Bytes
+  on the channel are a socket's messages; a `{ code, reason }` is a close.
+- **The shared code** sits in `shared/`, which both sides import and which imports neither
+  ([[Shared Code Imports Neither Side]]).
+- **Tests** run the real `room.wasm` on a clock moved by hand: joins, inputs and snapshots, the catch-up, each
+  refusal and a trap; the Worker's decisions; joins with the accounts' real tickets; and the room alone over a channel.
+- `npm run rooms` serves the rooms on `http://127.0.0.1:8787`, beside `npm run accounts`, whose tickets they redeem
+  ([[Building and Testing]]).
+
+## Limits
+
+- One placeholder room, and the most players a room holds is a placeholder ([[The Room]]).
+- A room keeps nothing: a deploy or a reset empties it, and its players join again.
+- No page joins the rooms yet, and the game's thread does not yet start the room alone.
+- Nothing deploys the rooms yet. A deploy needs the owner's yes, and `PAGES` set to the game's page.

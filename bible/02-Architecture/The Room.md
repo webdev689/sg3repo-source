@@ -16,7 +16,7 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
 ## How it works
 
 - `room` is logic alone: no network, no clock, no messages. Its host lets players join and leave, hands it inputs,
-  ticks it at the rules' rate and sends each player the snapshot built for them.
+  ticks it at the rules' rate and sends each player the snapshot built for them ([[The Server]]).
 - A player's number starts at 1 and is never given twice while the room lives. A room holds at most `PLAYERS_MOST`
   players, a placeholder until the owner sets it.
 - **Inputs** are numbered for each player and taken in order. One the room already has is passed over, so a page may
@@ -39,7 +39,8 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
 
 `room-wasm` holds one room for each instance and imports nothing. It exports `reserve`, `release`, `room_open`,
 `room_join` (0 when full), `room_leave`, `room_hold`, `room_input`, `room_tick` (1 when snapshots are due),
-`room_snapshot_for`, `room_welcome` and `room_layout` (the protocol, and the most bytes a message may have).
+`room_snapshot_for`, `room_welcome` and `room_layout` (the protocol, the most bytes a message may have, and how many
+times a second the host ticks it).
 `room_input` answers with a number:
 
 | Number | Answer |

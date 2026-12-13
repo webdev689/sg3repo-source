@@ -22,15 +22,19 @@ A page built on another version is told at once, and reloads.
 ## How it works
 
 - Two FlatBuffers schemas in `crates/protocol`, each with its own root and file identifier. `to_room.fbs` holds
-  `ToRoom`: a `Hello` with the page's protocol, or `Inputs`, at most 8, the newest last. `from_room.fbs` holds
-  `FromRoom`: a `Welcome` with the room's protocol, the player's number, the room's clock and its rates, or a
-  `Snapshot` ([[The Room]]).
+  `ToRoom`: a `Hello` with the page's protocol and the one-time ticket the accounts gave the page to join that room
+  (empty alone), or `Inputs`, at most 8, the newest last; the room's host redeems the ticket ([[The Server]]).
+  `from_room.fbs` holds `FromRoom`: a `Welcome` with the room's protocol, the player's number, the room's clock and
+  its rates, or a `Snapshot` ([[The Room]]).
 - The handshake comes first in each union, and its protocol field first in its table, so a page of any version can
   still read it.
 - `cargo xtask schema` makes the code with flatc into `generated/messages/rust` and `generated/messages/ts`, beside
   `version.rs`, `version.ts` and `layout.ts`. Git does not hold them ([[Generated Files Stay Out of Git]]). The folder
   is made whole under another name and swapped in by rename. Without it, the protocol crate's build stops and says to
   run the command.
+- flatc's TypeScript is rewritten into what Node runs and the type check passes: each `enum` becomes the object
+  TypeScript would make of it, with a type of its numbers, and each file starts `// @ts-nocheck`, as flatc's code
+  leaves names unused. Its types still reach the code that imports it.
 - flatc is pinned to one version, with its download's SHA-256, in `tools/install-flatc.sh`, and installed into
   `target/flatc/<version>/` on its first use. The flatbuffers crate and the page's npm package are pinned to the same
   version, and the command refuses a mismatch.

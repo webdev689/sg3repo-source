@@ -40,7 +40,7 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     let (rust, ts, compiled) = (out.join("rust"), out.join("ts"), out.join("compiled"));
     flatc::run(Command::new(flatc).arg("--rust").arg("-o").arg(&rust).args(SCHEMAS).current_dir(&folder))?;
     flatc::run(Command::new(flatc).arg("--ts").arg("-o").arg(&ts).args(SCHEMAS).current_dir(&folder))?;
-    imports_as_ts(&ts)?;
+    as_repo_typescript(&ts)?;
     let version = protocol_version::version(
         &flatc::compiled(flatc, &folder, &SCHEMAS, &compiled)?,
         rules::agreement::fingerprint(),
@@ -61,20 +61,54 @@ fn layout_ts() -> String {
     text
 }
 
-/// flatc's TypeScript imports its own files as `.js`; the page's toolchain runs TypeScript as it is, so each
-/// relative import names the `.ts` file that is there.
-fn imports_as_ts(folder: &Path) -> Result<(), String> {
+/// flatc's TypeScript, made fit for the toolchain, which runs TypeScript as it is: each relative import names the
+/// `.ts` file that is there, each enum is the object TypeScript would make of it (Node strips types, and an enum is
+/// more than a type), and each file is left unchecked: flatc's own tests check its code, which leaves imports and a
+/// type parameter unused that this repository's strict options refuse.
+fn as_repo_typescript(folder: &Path) -> Result<(), String> {
     let entries = std::fs::read_dir(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
     for entry in entries {
         let path = entry.map_err(|error| error.to_string())?.path();
         if path.is_dir() {
-            imports_as_ts(&path)?;
+            as_repo_typescript(&path)?;
         } else if path.extension().is_some_and(|extension| extension == "ts") {
             let text = std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
-            write(&path, &relative_imports_as_ts(&text))?;
+            let enums = enums_as_objects(&relative_imports_as_ts(&text))
+                .map_err(|error| format!("{error} in {}", path.display()))?;
+            write(&path, &format!("// @ts-nocheck\n{enums}"))?;
         }
     }
     Ok(())
+}
+
+/// Each `export enum Name { A = 0, ... }` flatc writes, as the object TypeScript makes of an enum (each name to its
+/// number and each number back to its name) and a type of its numbers.
+fn enums_as_objects(text: &str) -> Result<String, String> {
+    let mut out = String::new();
+    let mut lines = text.lines();
+    while let Some(line) = lines.next() {
+        let Some(name) = line.strip_prefix("export enum ").and_then(|rest| rest.strip_suffix(" {")) else {
+            out.push_str(line);
+            out.push('\n');
+            continue;
+        };
+        let mut members = Vec::new();
+        for member in lines.by_ref().map(str::trim).take_while(|member| *member != "}") {
+            let (key, value) =
+                member.trim_end_matches(',').split_once(" = ").ok_or(format!("enum {name}: {member}"))?;
+            members.push((key.to_owned(), value.parse::<i64>().map_err(|_| format!("enum {name}: {member}"))?));
+        }
+        out.push_str(&format!("export const {name} = {{\n"));
+        for (key, value) in &members {
+            out.push_str(&format!("  {key}: {value},\n"));
+        }
+        for (key, value) in &members {
+            out.push_str(&format!("  '{value}': '{key}',\n"));
+        }
+        let numbers: Vec<String> = members.iter().map(|(_, value)| value.to_string()).collect();
+        out.push_str(&format!("}} as const;\nexport type {name} = {};\n", numbers.join(" | ")));
+    }
+    Ok(out)
 }
 
 fn relative_imports_as_ts(text: &str) -> String {
@@ -121,6 +155,20 @@ mod tests {
         let text = "import * as flatbuffers from 'flatbuffers';\nimport { Input } from './input.js';\n";
         let rewritten = "import * as flatbuffers from 'flatbuffers';\nimport { Input } from './input.ts';\n";
         assert_eq!(relative_imports_as_ts(text), rewritten);
+    }
+
+    #[test]
+    fn an_enum_is_written_as_the_object_typescript_makes_of_it() {
+        let text = "import { Hello } from './hello.ts';\n\n\nexport enum ToRoomBody {\n  NONE = 0,\n  Hello = 1,\n  Inputs = 2\n}\n\nexport function f() {}\n";
+        let object = "export const ToRoomBody = {\n  NONE: 0,\n  Hello: 1,\n  Inputs: 2,\n  '0': 'NONE',\n  '1': 'Hello',\n  '2': 'Inputs',\n} as const;\nexport type ToRoomBody = 0 | 1 | 2;\n";
+        let written = format!("import {{ Hello }} from './hello.ts';\n\n\n{object}\nexport function f() {{}}\n");
+        assert_eq!(enums_as_objects(text), Ok(written));
+    }
+
+    #[test]
+    fn an_enum_member_without_its_number_is_refused() {
+        let refused = enums_as_objects("export enum Kind {\n  A,\n}\n");
+        assert_eq!(refused, Err("enum Kind: A,".to_owned()));
     }
 
     #[test]

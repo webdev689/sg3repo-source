@@ -9,19 +9,23 @@ pub struct Layer {
 }
 
 /// The client's layers, by folder name under `client/src`, each importing only those below it. `platform` is the one
-/// both threads share; `page` runs on the page's thread, the rest on the game's.
-pub const LAYERS: [Layer; 6] = [
+/// both threads share; `page` runs on the page's thread, `room` on the solo room's, the rest on the game's. Any layer
+/// may import `shared/`, the code the client and the server both run.
+pub const LAYERS: [Layer; 7] = [
     Layer { name: "platform", may_import: &[] },
     Layer { name: "rules", may_import: &[] },
+    Layer { name: "room", may_import: &[] },
     Layer { name: "page", may_import: &["platform"] },
     Layer { name: "gpu", may_import: &["platform"] },
     Layer { name: "net", may_import: &["platform", "rules"] },
     Layer { name: "game", may_import: &["platform", "gpu", "net", "rules"] },
 ];
 
-/// The files a thread starts from: the page's, and the game's worker the page starts. An entry point sits above
-/// every layer, so nothing imports it but another entry point, as the page names the game's worker.
-const ENTRY_POINTS: [&str; 2] = ["client/src/page/main.ts", "client/src/game/gameWorker.ts"];
+/// The files a thread starts from: the page's, the game's worker the page starts, and the solo room's worker the game
+/// starts. An entry point sits above every layer, so nothing imports it but another entry point, as the page names
+/// the game's worker.
+const ENTRY_POINTS: [&str; 3] =
+    ["client/src/page/main.ts", "client/src/game/gameWorker.ts", "client/src/room/roomWorker.ts"];
 
 /// A script's path without its extension, the TypeScript one or the JavaScript one an import may spell it with
 /// (`./main.js` is `./main.ts`).
@@ -113,8 +117,11 @@ fn quoted_of(mut after: &str) -> Vec<String> {
 }
 
 /// The two sides that never import each other: the game in the browser, and the Workers that serve it. Code both
-/// need goes in a folder of its own, beside them.
+/// need goes in `SHARED`, beside them.
 const SIDES: [&str; 2] = ["client", "server"];
+
+/// The code both sides run, which each may import and which imports neither.
+const SHARED: &str = "shared/";
 
 /// The side a path sits on, by its top folder.
 fn side_of(path: &str) -> Option<&'static str> {
@@ -122,12 +129,27 @@ fn side_of(path: &str) -> Option<&'static str> {
     SIDES.into_iter().find(|side| *side == top)
 }
 
-/// An import from one side into the other: the server's code bundled into the page, or the page's into a Worker.
+/// An import from one side into the other, the server's code bundled into the page or the page's into a Worker, or
+/// from the shared code into either.
 fn crossing(path: &str, specifier: &str) -> Option<String> {
+    let other = side_of(&resolve(path, specifier)).filter(|_| specifier.starts_with('.'))?;
+    if path.starts_with(SHARED) {
+        return Some(format!("shared code may not import {other} code: the client and the server both import it"));
+    }
     let own = side_of(path)?;
-    let other = side_of(&resolve(path, specifier))?;
-    (specifier.starts_with('.') && other != own)
-        .then(|| format!("{own} code may not import {other} code: what both need goes in a folder of its own"))
+    (other != own).then(|| format!("{own} code may not import {other} code: what both need goes in shared/"))
+}
+
+/// Whether an import names one of Node's modules, with `node:` or by its bare name.
+fn names_node_module(specifier: &str) -> bool {
+    let bare = specifier.strip_prefix("node:").unwrap_or(specifier);
+    specifier.starts_with("node:") || NODE_MODULES.contains(&bare.split('/').next().unwrap_or(bare))
+}
+
+/// Whether a script is a test (`*.test.ts`), or, in the shared code, an aid only tests reach (`*ForTests.ts`).
+fn is_test(path: &str) -> bool {
+    let stem = path.rsplit_once('.').map_or(path, |(stem, _)| stem);
+    stem.ends_with(".test") || (path.starts_with(SHARED) && stem.ends_with("ForTests"))
 }
 
 /// The layer folder a client path sits in, if it is below `client/src/<folder>/`.
@@ -154,10 +176,7 @@ pub fn resolve(from_file: &str, specifier: &str) -> String {
 /// What is wrong with one import of a client script: Node's module outside a test, an entry point reached from
 /// another file, or a layer its own may not import.
 fn import_problem(path: &str, own_layer: &str, specifier: &str) -> Option<String> {
-    let bare = specifier.strip_prefix("node:").unwrap_or(specifier);
-    let module = bare.split('/').next().unwrap_or(bare);
-    let is_test = path.rsplit_once('.').is_some_and(|(stem, _)| stem.ends_with(".test"));
-    if (specifier.starts_with("node:") || NODE_MODULES.contains(&module)) && !is_test {
+    if names_node_module(specifier) && !is_test(path) {
         return Some(format!("client code runs in the browser: \"{specifier}\" is Node's"));
     }
     if !specifier.starts_with('.') {
@@ -173,12 +192,17 @@ fn import_problem(path: &str, own_layer: &str, specifier: &str) -> Option<String
 }
 
 /// Client code sits in a declared layer, imports only what its layer allows, never Node's modules, and never draws
-/// with WebGL; and no script of the client or the server imports the other's.
+/// with WebGL; no script of the client or the server imports the other's; and the shared code imports neither, nor
+/// Node's modules outside its tests.
 pub fn check(sources: &[(String, String)]) -> Vec<Problem> {
     let mut problems = Vec::new();
     for (path, text) in sources.iter().filter(|(path, _)| is_script(path)) {
         for (specifier, line) in imports_of(text) {
             if let Some(message) = crossing(path, &specifier) {
+                problems.push(Problem::new("layers", path, Some(line), message));
+            }
+            if path.starts_with(SHARED) && names_node_module(&specifier) && !is_test(path) {
+                let message = format!("shared code runs in the browser and the Workers: \"{specifier}\" is Node's");
                 problems.push(Problem::new("layers", path, Some(line), message));
             }
         }

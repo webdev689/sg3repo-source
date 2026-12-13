@@ -1,0 +1,23 @@
+// The rooms' Worker: one Durable Object for each room's name, which hosts that room. `npm run rooms` serves it here,
+// beside `npm run accounts`, whose Tickets it reaches through its service binding.
+{
+  "name": "stargrim-rooms",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // The page needs an address for the rooms, and Stargrim has no route of its own yet. No preview addresses: each
+  // would host rooms of its own beside the live ones.
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomObject" }] },
+  // Declared, not migrated step by step; on SQLite, as Cloudflare makes every new class. A room keeps nothing in it.
+  "exports": { "RoomObject": { "type": "durable-object", "storage": "sqlite" } },
+  "services": [{ "binding": "ACCOUNTS", "service": "stargrim-accounts", "entrypoint": "Tickets" }],
+  "vars": {
+    // The page origins allowed to join, apart by spaces. Empty allows only pages on the loopback address, so a deploy
+    // that sets none admits no page.
+    "PAGES": "",
+    // The commit a deploy came from, which /health names; empty here, set by the deploy.
+    "COMMIT": "",
+  },
+}

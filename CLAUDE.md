@@ -42,3 +42,4 @@ steps 1 and 3; read and rewrite the hand-off all the same.
   build; after a clone, and whenever a schema or the rules change. `cargo xtask wasm`: the WebAssembly.
 - `npm run dev`: the client in a browser with WebGPU (after `npm ci` once).
 - `npm run accounts`: the accounts on the loopback address, with a local D1.
+- `npm run rooms`: the rooms on the loopback address, beside `npm run accounts`, whose tickets they redeem.

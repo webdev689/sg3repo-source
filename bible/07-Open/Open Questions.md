@@ -37,3 +37,9 @@ Sign-in is built as No Shores has it, less what waits here ([[Accounts]]):
 - [[Get an Account Back]]
 - [[A Check Before a New Guest]]
 - [[Sign-In Goes Live]]
+
+## The rooms
+
+The rooms online are built, with one placeholder room ([[The Server]]):
+
+- [[Which Rooms a Player Can Join]]
