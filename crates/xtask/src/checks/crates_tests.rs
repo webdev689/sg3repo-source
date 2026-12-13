@@ -287,3 +287,25 @@ fn an_undeclared_crate_is_a_problem() {
     assert_eq!(found.len(), 1);
     assert!(found[0].message.contains("not declared"));
 }
+
+#[test]
+fn a_cargo_config_that_sets_compiler_flags_or_caps_lints_is_refused() {
+    for (path, text) in [
+        (".cargo/config.toml", "[alias]\nxtask = \"run\"\n\n[build]\nrustflags = [\"-A\", \"unsafe_code\"]\n"),
+        ("crates/xtask/.cargo/config", "[target.'cfg(unix)']\nRustFlags = \"-Aunsafe_code\"\n"),
+        (".cargo/config.toml", "[alias]\nlint = \"clippy --config build.rustflags=['-Aunsafe_code']\"\n"),
+        (".cargo/config.toml", "[alias]\nquiet = \"rustc -- --cap-lints allow\"\n"),
+    ] {
+        let found = check_config(&manifests(&[(path, text)]));
+        assert_eq!(found.len(), 1, "{path}: {text}");
+        assert_eq!(found[0].line, Some(text.lines().count()), "{text}");
+    }
+}
+
+#[test]
+fn a_cargo_config_without_flags_and_other_files_pass() {
+    let alias = "[alias]\nxtask = \"run --quiet --locked --package xtask --\"\n";
+    assert!(check_config(&manifests(&[(".cargo/config.toml", alias)])).is_empty());
+    let elsewhere = "rustflags = [\"-A\", \"unsafe_code\"]\n";
+    assert!(check_config(&manifests(&[("tools/config.toml", elsewhere), ("cargo/config", elsewhere)])).is_empty());
+}

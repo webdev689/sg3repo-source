@@ -219,6 +219,31 @@ fn no_std_against(rules: &[CrateRule], sources: &[(String, String)]) -> Vec<Prob
         .collect()
 }
 
+/// What a cargo configuration may not set: compiler flags, which can silence the workspace's lints for every crate
+/// (`-A unsafe_code`), and a cap on lints. A crate's lints are the workspace's manifest's alone.
+const LINT_OVERRIDES: [&str; 2] = ["rustflags", "cap-lints"];
+
+/// Whether a file is a cargo configuration, which cargo reads in the folder it runs in and in each one above it.
+pub fn is_cargo_config(path: &str) -> bool {
+    let mut parts = path.rsplit('/');
+    matches!(parts.next(), Some("config" | "config.toml")) && parts.next() == Some(".cargo")
+}
+
+/// No cargo configuration in the repository holds one of `LINT_OVERRIDES`, in any case, wherever it stands: in a
+/// table, a key, an alias's arguments or a comment.
+pub fn check_config(configs: &[(String, String)]) -> Vec<Problem> {
+    let mut problems = Vec::new();
+    for (path, text) in configs.iter().filter(|(path, _)| is_cargo_config(path)) {
+        for (index, line) in text.lines().enumerate() {
+            if let Some(word) = LINT_OVERRIDES.iter().find(|word| line.to_ascii_lowercase().contains(*word)) {
+                let message = format!("cargo's config may not set {word}: lints are set in Cargo.toml alone");
+                problems.push(Problem::new("crates", path, Some(index + 1), message));
+            }
+        }
+    }
+    problems
+}
+
 /// Every crate takes the workspace's lints, is declared, is a member of the workspace, and depends only on what its
 /// rule allows, as `cargo metadata` reads its manifest.
 pub fn check(manifests: &[(String, String)], metadata: &str) -> Vec<Problem> {
