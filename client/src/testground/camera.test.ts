@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Block } from '../rules/walker.ts';
-import { Camera, CAMERA, clearShare, type Vec3, viewMatrix, ways } from './camera.ts';
+import { AIM } from './aim.ts';
+import { Camera, CAMERA, clearShare, fovOf, THIRD_FOV, type Vec3, viewMatrix, ways, widened } from './camera.ts';
 
 /** Where `matrix` puts `point` on the screen: x and y from -1 to 1, and its depth from 0 to 1. */
 function onScreen(matrix: Float32Array, point: Vec3): [number, number, number] {
@@ -75,4 +76,29 @@ test('first person sees from the eye, wider, and the wheel leaves it be', () => 
   const seen = camera.seen([1, 2, 1.7], 0, 0, 1.6, [], 1);
   assert.deepEqual(seen.eye, [1, 2, 1.7]);
   near(seen.fov, (65 * Math.PI) / 180);
+});
+
+test('the view widens from the lens to first person’s 65° only as the camera comes in from 0.6 m to the head', () => {
+  near(fovOf(widened(CAMERA.nearest - CAMERA.notch)), THIRD_FOV);
+  near(fovOf(widened(2)), THIRD_FOV);
+  near(fovOf(widened(0)), (65 * Math.PI) / 180);
+  const halfway = fovOf(widened(0.3));
+  assert.ok(halfway > THIRD_FOV && halfway < (65 * Math.PI) / 180);
+});
+
+test('aiming in third person stands over the right shoulder, 3 m back and 0.25 m up, zoomed 1.3 times', () => {
+  const camera = new Camera();
+  const head: Vec3 = [0, 0, 1.7];
+  const seen = camera.seen(head, 0, 0, 1.6, [], 1, { third: 1, firstZoom: 1 });
+  near(seen.eye[0], AIM.shoulder);
+  near(seen.eye[1], AIM.back);
+  near(seen.eye[2], 1.7 + AIM.up);
+  near(seen.fov, fovOf(AIM.thirdZoom));
+});
+
+test('at the sights in first person the view zooms by the sight', () => {
+  const camera = new Camera();
+  camera.firstPerson = true;
+  const seen = camera.seen([0, 0, 1.7], 0, 0, 1.6, [], 1, { third: 0, firstZoom: 3 });
+  near(seen.fov, fovOf(3 * widened(0)));
 });

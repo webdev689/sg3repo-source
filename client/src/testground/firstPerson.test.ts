@@ -23,6 +23,7 @@ const AT_REST: FpState = {
   stride: 0,
   blade: { striking: null, frame: 0 },
   rifle: { frame: 0, change: null, carried: false, down: 0 },
+  aim: { sight: 'iron', frame: null, atSights: false },
   draws: () => true,
 };
 const pictures = (state: Partial<FpState>) => fpPictures({ ...AT_REST, ...state });
@@ -144,4 +145,30 @@ test('a rifle loaded at a run is carried past halfway, and dips most at the swap
   motion.kicked();
   motion.step(0.02, { yaw: 0, pitch: 0 }, { stride: 0, moving: false, running: false }, true);
   assert.ok(motion.rise !== 0, 'a shot kicks');
+});
+
+test('aimed, the rifle rises through its raise to the fitted sight, holds there, and fires its aimed shot', () => {
+  const aimed = (aim: Partial<FpState['aim']>, frame = 0) => {
+    const state = { weapon: 'rifle', carry: 'held', rifle: { ...AT_REST.rifle, frame } } as const;
+    const [picture] = pictures({ ...state, aim: { ...AT_REST.aim, ...aim } });
+    return [picture?.move, picture?.frame];
+  };
+  assert.deepEqual(aimed({ sight: 'reddot', frame: 2 }), ['rifle_aim_in_reddot', 2]);
+  assert.deepEqual(aimed({ sight: 'optic', atSights: true }), ['rifle_aim_optic', 0]);
+  assert.deepEqual(aimed({ sight: 'optic', atSights: true }, 1), ['rifle_aim_shot_optic', 1]);
+  assert.deepEqual(aimed({ sight: 'iron', atSights: true }, 5), ['rifle_aim_shot_iron', 2]);
+  assert.deepEqual(aimed({ sight: 'iron', atSights: true }, 7), ['rifle_aim_shot_iron', 0]);
+});
+
+test('at the sights the bob and the sway keep only their steady share', () => {
+  const walking = { stride: 0.6, moving: true, running: false };
+  const [loose, steady] = [1, 0.25].map((share) => {
+    const motion = new FpMotion();
+    for (let frame = 0; frame < 20; frame++)
+      motion.step(1 / 60, { yaw: frame * 0.02, pitch: 0 }, { ...walking, stride: frame * 0.05 }, false, share);
+    return motion;
+  });
+  assert.ok(loose && steady && Math.abs(loose.drop) > 0 && Math.abs(loose.swayed[0]) > 0);
+  assert.ok(Math.abs(steady.drop - loose.drop * 0.25) < 1e-9);
+  assert.ok(Math.abs(steady.swayed[0] - loose.swayed[0] * 0.25) < 1e-9);
 });

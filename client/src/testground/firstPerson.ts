@@ -1,9 +1,11 @@
 // What the first person shows over the view: the forge's first-person pictures of the hands and what they hold, as
 // No Shores' first person chooses them. Empty hands show only running, the arms swinging; the blade rests low and
-// right of the crosshair and strikes from its own place; the rifle shows its shot, its reload, and its carry at a run.
-// A weapon drawn or put away rises into sight or sinks out of it. Every picture bobs with the steps and sways.
+// right of the crosshair and strikes from its own place; the rifle shows its shot, its reload, its carry at a run, and
+// aimed its raise to the fitted sight, its hold there and its aimed shot. A weapon drawn or put away rises into sight
+// or sinks out of it. Every picture bobs with the steps and sways.
 import { BLADE, type Carry as WeaponCarry, RIFLE, type WeaponLayers } from '../forge/figure.ts';
-import type { Weapon } from '../platform/testground.ts';
+import type { Sight, Weapon } from '../platform/testground.ts';
+import { AIMED_SHOT, aimMoves } from './aim.ts';
 import type { Direction } from './blade.ts';
 import { Bob, Carry, carryFrameAt, lowerDrop, runFrameAt, Sway } from './fpMotion.ts';
 import { FEEL, Recoil } from './rifle.ts';
@@ -61,8 +63,20 @@ export interface FpState {
     readonly carried: boolean;
     readonly down: number;
   };
+  /** The sight fitted, the raise's frame while the rifle rises or lowers, and whether it is at the sights. */
+  readonly aim: { readonly sight: Sight; readonly frame: number | null; readonly atSights: boolean };
   /** Whether the first person draws a layer in a move. */
   readonly draws: (layer: string, move: string) => boolean;
+}
+
+/** The rifle's aimed picture, the move and frame, while it rises, lowers or stands at the sights; null at the hip. */
+function aimedPicture(state: FpState): readonly [string, number] | null {
+  const { sight, frame, atSights } = state.aim;
+  const moves = aimMoves(sight);
+  if (frame !== null) return [moves.raise, frame];
+  if (!atSights) return null;
+  const shot = state.rifle.frame;
+  return shot > 0 ? [moves.shot, AIMED_SHOT[Math.min(AIMED_SHOT.length - 1, shot)] ?? 0] : [moves.hold, 0];
 }
 
 /** The weapon's layer as the first person draws it in `move`: through a draw or a holster the first of its moving
@@ -90,7 +104,7 @@ export function fpPictures(state: FpState): FpPicture[] {
       ? [FP_MOVES.rifleRun, carryFrameAt(state.stride)]
       : change !== null
         ? [FP_MOVES.rifleReload, change]
-        : [FP_MOVES.rifleShot, frame];
+        : (aimedPicture(state) ?? [FP_MOVES.rifleShot, frame]);
     const weapon = weaponLayer(RIFLE, state.carry, move, state);
     return [{ move, frame: shown, weapon, flip: false, across: 0, down: lowered + state.rifle.down, sways: true }];
   }
@@ -123,15 +137,17 @@ export class FpMotion {
   }
 
   /** Moves the motion on by `seconds`: walking or running at `stride`, the look as it is, the rifle carried where it
-   *  is loaded at a run. */
+   *  is loaded at a run, the bob and the sway kept to `steady` of themselves (less at the sights). */
   step(
     seconds: number,
     look: { readonly yaw: number; readonly pitch: number },
     walk: { readonly stride: number; readonly moving: boolean; readonly running: boolean },
     carries: boolean,
+    steady = 1,
   ): void {
-    this.drop = this.bob.step(seconds, walk.stride, walk.moving, walk.running);
-    this.swayed = this.sway.step(seconds, look, walk.stride, walk.moving, walk.running);
+    this.drop = this.bob.step(seconds, walk.stride, walk.moving, walk.running) * steady;
+    const [across, down] = this.sway.step(seconds, look, walk.stride, walk.moving, walk.running);
+    this.swayed = [across * steady, down * steady];
     this.carry.step(seconds, carries && walk.moving && walk.running);
     this.rise = this.recoil.step(seconds);
   }

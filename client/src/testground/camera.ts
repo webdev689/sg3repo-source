@@ -1,14 +1,36 @@
 // Where the testground's view stands and what it sees: in first person at the figure's eye; in third person behind
 // and above the head, as far back as the wheel set and no farther than the blocks behind leave room, easing there as
-// No Shores' third-person camera does. The view's matrix takes the world (x east, y south, z up) to WebGPU's clip.
+// No Shores' third-person camera does, and aiming over the right shoulder, zoomed. The view widens from third
+// person's lens to first person's as the camera comes into the head, and zooms with the sights in first person. The
+// view's matrix takes the world (x east, y south, z up) to WebGPU's clip.
 import type { Block } from '../rules/walker.ts';
+import { AIM } from './aim.ts';
 
 /** No Shores' third-person camera: 2 m behind the head and 0.5 m up, 0.2 m a wheel notch, never nearer than 0.8 m or
  *  farther than 10 m, easing about a tenth of a second; and how near a block the camera may come. */
 export const CAMERA = { back: 2, up: 0.5, notch: 0.2, nearest: 0.8, farthest: 10, ease: 10, clearance: 0.25 } as const;
 /** How tall each view sees: the lens's 50 degrees in third person, 65 in first. */
-const THIRD_FOV = (50 * Math.PI) / 180;
+export const THIRD_FOV = (50 * Math.PI) / 180;
 const FIRST_FOV = (65 * Math.PI) / 180;
+
+/** How far the view is widened, a zoom under 1, as the camera comes into the head (`shown` metres behind it) from the
+ *  nearest third person stands, 0.6 m, to first person's 65° at the head: third person keeps the lens's 50° (No
+ *  Shores' `widened`). */
+export function widened(shown: number): number {
+  const first = Math.tan(THIRD_FOV / 2) / Math.tan(FIRST_FOV / 2);
+  return first + (1 - first) * Math.min(1, Math.max(0, shown) / (CAMERA.nearest - CAMERA.notch));
+}
+
+/** How tall the view sees zoomed `zoom` times from the lens's 50°. */
+export const fovOf = (zoom: number): number => 2 * Math.atan(Math.tan(THIRD_FOV / 2) / zoom);
+
+/** How far into each aim the view is: third person's over the shoulder (0 to 1), and first person's zoom at the
+ *  sights. */
+export interface Aimed {
+  readonly third: number;
+  readonly firstZoom: number;
+}
+const UNAIMED: Aimed = { third: 0, firstZoom: 1 };
 /** The nearest and farthest the view draws, metres. */
 const NEAR = 0.05;
 const FAR = 600;
@@ -90,20 +112,33 @@ export class Camera {
   }
 
   /** The view `seconds` after the last, the figure's head at `head`, looking along `yaw` and `pitch`, on a canvas
-   *  `aspect` wide, the boom kept clear of `blocks` and the ground. */
-  seen(head: Vec3, yaw: number, pitch: number, aspect: number, blocks: readonly Block[], seconds: number): Seen {
+   *  `aspect` wide, the boom kept clear of `blocks` and the ground, `aimed` as far as the aim has it. */
+  seen(
+    head: Vec3,
+    yaw: number,
+    pitch: number,
+    aspect: number,
+    blocks: readonly Block[],
+    seconds: number,
+    aimed: Aimed = UNAIMED,
+  ): Seen {
     const target = this.firstPerson ? 0 : this.distance;
     this.shown += (target - this.shown) * Math.min(1, Math.max(0, seconds) * CAMERA.ease);
     const look = ways(yaw, pitch);
     let eye = head;
-    if (this.shown > 0.01) {
+    const third = this.shown > 0.01;
+    if (third) {
       const rise = CAMERA.up * Math.min(1, this.shown / CAMERA.back);
-      const end = [0, 1, 2].map((axis) => head[axis]! - look.forward[axis]! * this.shown + look.up[axis]! * rise);
+      const behind = (axis: number) => head[axis]! - look.forward[axis]! * this.shown + look.up[axis]! * rise;
+      const shoulder = (axis: number) =>
+        head[axis]! + look.right[axis]! * AIM.shoulder - look.forward[axis]! * AIM.back + look.up[axis]! * AIM.up;
+      const end = [0, 1, 2].map((axis) => behind(axis) + (shoulder(axis) - behind(axis)) * aimed.third);
       const share = clearShare(head, end as unknown as Vec3, blocks, CAMERA.clearance);
       const clear = [0, 1, 2].map((axis) => head[axis]! + (end[axis]! - head[axis]!) * share);
       eye = [clear[0]!, clear[1]!, Math.max(CAMERA.clearance, clear[2]!)];
     }
-    const fov = this.firstPerson ? FIRST_FOV : THIRD_FOV;
+    const zoom = third ? 1 + (AIM.thirdZoom - 1) * aimed.third : aimed.firstZoom;
+    const fov = fovOf(zoom * widened(this.shown));
     return { eye, ...look, fov, matrix: viewMatrix(eye, look, fov, aspect) };
   }
 }

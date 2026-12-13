@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { boxOf, draws, FIRST_PERSON, framesOf, layerCell, movesOf, readIndex, stripPath } from './looks.ts';
+import { boxOf, draws, FIRST_PERSON, framesOf, layerCell, movesOf, muzzleOf, readIndex, stripPath } from './looks.ts';
 
 const INDEX = {
   bodies: {
@@ -76,4 +76,49 @@ test('the box holds every layer about the root', () => {
 test("a strip's path names its body, layer and move, and its depth", () => {
   assert.equal(stripPath('man', 'body', 'idle'), 'man/body_idle.png');
   assert.equal(stripPath('woman', 'blade_hip', 'walk', true), 'woman/blade_hip_walk_z.png');
+});
+
+test('a move’s muzzle is read a frame in each view, and first person’s aim, lens and window a frame each', () => {
+  const figure = readIndex({
+    bodies: {
+      man: {
+        moves: {
+          rifle_shot: {
+            cell: [90, 90],
+            frames: 2,
+            root: [45, 88],
+            muzzle: [0, 1, 2, 3, 4].map((view) => [
+              [60 + view, 30],
+              [61 + view, 29],
+            ]),
+          },
+        },
+        layers: { rifle: ['rifle_shot'] },
+      },
+    },
+  });
+  assert.deepEqual(muzzleOf(figure, 'man', 'rifle_shot', 3, 1), [64, 29]);
+  assert.equal(muzzleOf(figure, 'man', 'rifle_shot', 0, 2), null);
+  const first = readIndex({
+    moves: {
+      rifle_aim_optic: {
+        cell: [200, 120],
+        frames: 1,
+        root: [-120, -80],
+        muzzle: [[170, 96]],
+        aim: [[160, 100]],
+        lens: [[160, 100, 30]],
+      },
+      rifle_aim_reddot: { cell: [200, 120], frames: 1, root: [-120, -80], window: [[160, 101, 9, 7]] },
+    },
+    layers: {},
+  });
+  assert.deepEqual(muzzleOf(first, FIRST_PERSON, 'rifle_aim_optic', 0, 0), [170, 96]);
+  assert.deepEqual(first.bodies.fp?.moves.rifle_aim_optic?.lens, [[160, 100, 30]]);
+  assert.deepEqual(first.bodies.fp?.moves.rifle_aim_reddot?.window, [[160, 101, 9, 7]]);
+  assert.equal(first.bodies.fp?.moves.rifle_aim_reddot?.aim, undefined);
+  const short = { moves: { rifle_shot: { cell: [9, 9], frames: 2, root: [0, 0], muzzle: [[1, 2]] } }, layers: {} };
+  assert.throws(() => readIndex(short), /muzzle has not one a frame/);
+  const bent = { moves: { rifle_shot: { cell: [9, 9], frames: 1, root: [0, 0], lens: [[1, 2]] } }, layers: {} };
+  assert.throws(() => readIndex(bent), /lens in frame 0 is not 3 numbers/);
 });

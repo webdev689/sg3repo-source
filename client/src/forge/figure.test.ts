@@ -104,3 +104,15 @@ test("mirrored, each side's pieces wear their twins together where every one has
     'rifle_back',
   ]);
 });
+
+test('the fitted sight rides on the rifle, in hand and slung, and only the fitted one is drawn', () => {
+  const sights = ['iron', 'reddot', 'optic'].flatMap((sight) => [`sight_${sight}`, `sight_${sight}_back`]);
+  const index = indexOf([...ALL, ...sights]);
+  const armed = (carry: Figure['carried'][number]['carry'], sight?: string) =>
+    layersOf({ ...bare, carried: [{ weapon: RIFLE, carry }], ...(sight ? { sight } : {}) }, 'idle', index);
+  assert.deepEqual(armed('held', 'reddot').slice(-2), ['rifle', 'sight_reddot']);
+  assert.deepEqual(armed('stowed', 'optic').slice(-2), ['rifle_back', 'sight_optic_back']);
+  assert.deepEqual(armed('held').slice(-1), ['rifle']);
+  const undrawn = layersOf({ ...bare, carried: [{ weapon: RIFLE, carry: 'held' }], sight: 'iron' }, 'idle', indexOf(ALL));
+  assert.deepEqual(undrawn.slice(-1), ['rifle']);
+});

@@ -1,9 +1,9 @@
 // The move the figure plays and its frame, by No Shores' law for the player's figure, from how the walker holds the
 // body and what the hands do: a move the panel plays first; over a lip, the mantle or the vault by how far through;
 // in the air the jump by how fast it rises, or the fall; landing, the land; a draw or a holster; the blade's blow for
-// its way, or the rifle's reload or shot; then the walker's pose, with the weapon in hand's own rest, walk and run
-// where the forge draws them. The rest and the walk loop at the pace the feet keep; every other move is played by
-// progress.
+// its way, or the rifle's reload or shot, or its aimed frame held; then the walker's pose, with the weapon in hand's
+// own rest, walk and run where the forge draws them. The rest and the walk loop at the pace the feet keep; every
+// other move is played by progress.
 import { runFrameSeconds, WALK_FRAME_SECONDS, walkFrameSeconds } from '../forge/views.ts';
 import type { Weapon } from '../platform/testground.ts';
 import type { Pose } from '../rules/walker.ts';
@@ -30,6 +30,8 @@ export interface Doing {
   /** The rifle's shot as the first person shows it (its frame of eight), and its reload's progress. */
   readonly shot: number | null;
   readonly reload: number | null;
+  /** Whether the rifle is aimed: the figure holds its shot's aimed frame. */
+  readonly aimed?: boolean;
 }
 
 /** A move to show: its name, and a fixed frame or how long each frame lasts as it loops. */
@@ -54,6 +56,8 @@ const BLOWS: Readonly<Record<Direction, string>> = {
   right: 'blade_side',
   downRight: 'blade_side',
 };
+/** The rifle's shot's frame held while it is aimed: the one before its first round leaves (No Shores' `loose - 1`). */
+export const AIMED_FRAME = 1;
 /** The forge's blows: nine frames, the blade landing on the fifth. */
 const BLOW = { frames: 9, lands: 4 } as const;
 /** How long the landing lasts, seconds: the walker's settle. */
@@ -125,6 +129,10 @@ export function shownMove(doing: Doing, frames: (move: string) => number): Shown
   if (doing.ready === 'rifle' && doing.shot !== null && has('rifle_shot')) {
     const frame = SHOT_FRAMES[Math.min(SHOT_FRAMES.length - 1, doing.shot)] ?? 0;
     return { move: moved('rifle_shot'), frame: Math.min(frames(moved('rifle_shot')) - 1, frame), frameSeconds: 0 };
+  }
+  if (doing.ready === 'rifle' && doing.aimed && has('rifle_shot')) {
+    const move = moved('rifle_shot');
+    return { move, frame: Math.min(frames(move) - 1, AIMED_FRAME), frameSeconds: 0 };
   }
   if (doing.pose === 'crouch' && has('crouch')) return loop('crouch', WALK_FRAME_SECONDS);
   if (doing.pose === 'crouch_walk' && has('crouch_walk')) return loop('crouch_walk', walkFrameSeconds(doing.speed));

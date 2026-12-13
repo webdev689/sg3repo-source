@@ -4,10 +4,21 @@
 
 /** One move's cell in a layer's strip: its size in pixels, its frames, and the root on it: the cell pixel the body's
  *  feet stand on, or, in first person, the one on the design screen's top left corner. */
-export interface Cell {
+export interface Cell extends Marks {
   readonly cell: readonly [number, number];
   readonly frames: number;
   readonly root: readonly [number, number];
+}
+
+/** What a move marks on its pictures for the page to draw by, a value a frame: where a shot leaves the muzzle, in
+ *  each view (first person's one view in design pixels, a figure's five in cell pixels from the cell's top left); and
+ *  aimed in first person, where the sight looks, the optic's lens (its middle and radius) and the red dot's glass (its
+ *  middle and its radii across and down), all in design pixels. */
+export interface Marks {
+  readonly muzzle?: readonly (readonly (readonly [number, number])[])[];
+  readonly aim?: readonly (readonly [number, number])[];
+  readonly lens?: readonly (readonly [number, number, number])[];
+  readonly window?: readonly (readonly [number, number, number, number])[];
 }
 
 /** A body the forge renders: its moves, a layer's own cells where they differ from the move's, and each layer's
@@ -48,13 +59,40 @@ const pair = (value: unknown, what: string): readonly [number, number] => {
   return [value[0] as number, value[1] as number];
 };
 
+/** A value a frame, each `size` numbers, where `value` gives one; it must give one for every frame. */
+function perFrame<Tuple extends readonly number[]>(value: unknown, size: number, frames: number, what: string) {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length !== frames) throw new Unreadable(`${what} has not one a frame`);
+  return value.map((each: unknown, frame) => {
+    if (!Array.isArray(each) || each.length !== size || !each.every((part) => Number.isFinite(part)))
+      throw new Unreadable(`${what} in frame ${frame} is not ${size} numbers`);
+    return each as unknown as Tuple;
+  });
+}
+
+/** A muzzle's points: first person's frames alone, or a figure's frames in each of its views. */
+function muzzles(value: unknown, frames: number, what: string) {
+  if (value === undefined) return undefined;
+  const views = Array.isArray(value) && Array.isArray(value[0]) && Array.isArray(value[0][0]) ? value : [value];
+  return views.map((view: unknown) => perFrame<[number, number]>(view, 2, frames, what) ?? []);
+}
+
 function cellOf(value: unknown, what: string): Cell {
   const given = record(value, what);
   const frames = given.frames;
   if (!Number.isInteger(frames) || (frames as number) < 1) throw new Unreadable(`${what} has no frames`);
   const cell = pair(given.cell, `${what}'s cell`);
   if (cell[0] < 1 || cell[1] < 1) throw new Unreadable(`${what}'s cell is empty`);
-  return { cell, frames: frames as number, root: pair(given.root, `${what}'s root`) };
+  const count = frames as number;
+  const marks = {
+    muzzle: muzzles(given.muzzle, count, `${what}'s muzzle`),
+    aim: perFrame<[number, number]>(given.aim, 2, count, `${what}'s aim`),
+    lens: perFrame<[number, number, number]>(given.lens, 3, count, `${what}'s lens`),
+    window: perFrame<[number, number, number, number]>(given.window, 4, count, `${what}'s window`),
+  };
+  // Only the marks the move gives: a mark it lacks is no key at all.
+  const kept: Marks = Object.fromEntries(Object.entries(marks).filter(([, each]) => each !== undefined));
+  return { cell, frames: count, root: pair(given.root, `${what}'s root`), ...kept };
 }
 
 const cells = (value: unknown, what: string): Record<string, Cell> =>
@@ -127,6 +165,11 @@ export function boxOf(index: ForgeIndex, body: string, layers: readonly string[]
   }
   return { cell: [left + right, top + low], frames: base.frames, root: [left, top] };
 }
+
+/** Where a shot leaves the muzzle in `move`'s `frame` seen from `view` (first person's is view 0), as the index
+ *  marks it; null where it marks none. */
+export const muzzleOf = (index: ForgeIndex, body: string, move: string, view: number, frame: number) =>
+  index.bodies[body]?.moves[move]?.muzzle?.[view]?.[frame] ?? null;
 
 /** How many frames `move` has on `body`; none where the index lacks it. */
 export const framesOf = (index: ForgeIndex, body: string, move: string): number =>

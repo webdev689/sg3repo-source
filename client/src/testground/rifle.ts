@@ -37,6 +37,11 @@ export class Rifle {
     return this.state === 'firing';
   }
 
+  /** At rest and loaded: a held button fires again now, as No Shores' held fire does for a gun of one shot. */
+  get ready(): boolean {
+    return this.state === 'idle';
+  }
+
   /** How far through its shot's frames, 0 to 1, or null outside them. */
   get progress(): number | null {
     return this.state === 'firing' ? (this.frame + 0.5) / FEEL.frames : null;
