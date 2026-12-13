@@ -1,6 +1,7 @@
 use super::*;
 use rules::agreement::{SCRIPT, START};
 use rules::layout::fingerprint;
+use rules::probe::TOP_SPEED;
 
 /// A probe and its controls laid out as the page writes them.
 fn exchange(probe: &Probe, controls: &Controls) -> Vec<u8> {
@@ -34,6 +35,17 @@ fn the_scripted_run_through_the_door_moves_to_the_rules_fingerprint() {
         }
     }
     assert_eq!(fingerprint(&floats), rules::agreement::fingerprint());
+}
+
+#[test]
+fn a_finite_probe_at_the_largest_speeds_steps_to_a_finite_one_at_the_top_speed() {
+    for (vx, vy) in [(1e308, 0.0), (-f64::MAX, f64::MAX), (1e200, -1e200), (0.0, 2e154)] {
+        let mut bytes = exchange(&Probe { vx, vy, ..START }, &Controls { x: 1.0, y: 0.0 });
+        assert_eq!(step(&mut bytes), Stepped::Stepped);
+        let next = Probe::from_floats(&probe_in(&bytes).map(f64::from_bits)).expect("finite");
+        let speed = (next.vx * next.vx + next.vy * next.vy).sqrt();
+        assert!((speed - TOP_SPEED).abs() < 1e-12, "{vx}, {vy}: {next:?}");
+    }
 }
 
 #[test]

@@ -46,6 +46,15 @@ fn held(axis: f64) -> f64 {
     if axis.is_finite() { axis.clamp(-1.0, 1.0) } else { 0.0 }
 }
 
+/// A finite velocity whose square overflows, held to the top speed: scaled by its larger part first, so no number on
+/// the way is infinite. Only a speed past 1e154 comes here, and every other keeps the plain sum's result to the bit.
+fn top_speed_from_far(vx: f64, vy: f64) -> (f64, f64) {
+    let larger = if vx.abs() > vy.abs() { vx.abs() } else { vy.abs() };
+    let (x, y) = (vx / larger, vy / larger);
+    let length = libm::sqrt(x * x + y * y);
+    (x / length * TOP_SPEED, y / length * TOP_SPEED)
+}
+
 /// The probe one tick on, under `controls`.
 #[must_use]
 pub fn step(probe: &Probe, controls: &Controls) -> Probe {
@@ -53,7 +62,9 @@ pub fn step(probe: &Probe, controls: &Controls) -> Probe {
     let mut vx = probe.vx + (push_x * ACCELERATION - probe.vx * DRAG) * TICK_SECONDS;
     let mut vy = probe.vy + (push_y * ACCELERATION - probe.vy * DRAG) * TICK_SECONDS;
     let speed = libm::sqrt(vx * vx + vy * vy);
-    if speed > TOP_SPEED {
+    if speed.is_infinite() {
+        (vx, vy) = top_speed_from_far(vx, vy);
+    } else if speed > TOP_SPEED {
         (vx, vy) = (vx * TOP_SPEED / speed, vy * TOP_SPEED / speed);
     } else if speed < STOP_SPEED && push_x == 0.0 && push_y == 0.0 {
         (vx, vy) = (0.0, 0.0);

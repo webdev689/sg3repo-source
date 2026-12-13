@@ -30,7 +30,8 @@ the same inputs ([[The Rules Agree to the Bit]]).
 - For now the rules move one thing, the probe: a point with a velocity, pushed by two control axes. Its numbers in
   `probe.rs` are placeholders, not game design, and go when the owner sets how things move.
 - Controls are held to range where they enter: an axis that is no number counts as 0, and one past 1 or -1 as that
-  end. In a debug build, every state a step returns is checked to be finite.
+  end. A speed whose square would overflow is scaled down before it is held to the top speed, so a finite state
+  always steps to a finite one. In a debug build, every state a step returns is checked to be finite.
 - `layout.rs` lays each type out as 64-bit floats in a fixed order. That is how a state crosses a WebAssembly door,
   what a fingerprint is taken over (FNV-1a over each float's little-endian bits), and what `cargo xtask schema` writes
   out for TypeScript as `generated/messages/ts/layout.ts`.
