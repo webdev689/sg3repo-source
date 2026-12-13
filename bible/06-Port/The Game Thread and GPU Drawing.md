@@ -48,7 +48,7 @@ No Shores' split of the game into a worker that draws with WebGPU and a page tha
 - Every switch over the messages covers each kind, or does not compile.
 - Saving lives in the game thread, in IndexedDB: the page's storage is not copied into the start, nor each write sent
   back to it.
-- Every fault reaches the page and the player: an error or a refused promise in the game thread, a message that
+- Every fault reaches the page and the player: an error or a refused promise in either thread, a message that
   cannot be read either way, and an uncaught WebGPU error. A refused wait on the GPU ends quietly; the device's loss
   says why.
 - Every loss of the device is told, whatever reason the browser gives, as the game never ends its own device.
