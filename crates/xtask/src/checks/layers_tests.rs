@@ -173,6 +173,37 @@ fn webgl_is_refused_in_any_quote_or_name() {
 }
 
 #[test]
+fn a_context_named_any_way_but_the_webgpu_literal_is_refused() {
+    let wrapped = "const name =\n  'a long string' +\n  'web' +\n  'gl2';\n\
+                   return canvas.getContext(name.slice(-6) as OffscreenRenderingContextId);\n";
+    let said = run("client/src/gpu/fallback.ts", wrapped);
+    assert_eq!(said.len(), 1, "a concatenation wrapped across lines");
+    assert_eq!(said[0].line, Some(5));
+    for case in [
+        "const kind = 'web';\nreturn canvas.getContext(`${kind}gl2`);\n",
+        "return canvas.getContext(kind);\n",
+        "return canvas['getContext'](kind);\n",
+        "return canvas.getContext (\n  kind,\n);\n",
+        "return canvas.getContext('webgpu' + suffix);\n",
+    ] {
+        assert_eq!(run("client/src/gpu/fallback.ts", case).len(), 1, "{case}");
+    }
+}
+
+#[test]
+fn the_webgpu_context_named_plainly_passes() {
+    for case in [
+        "const context = canvas.getContext('webgpu');\n",
+        "const context = canvas.getContext(\"webgpu\");\n",
+        "const context = canvas.getContext(\n  'webgpu',\n);\n",
+        "const context = canvas.getContext('web' + 'gpu');\n",
+        "const fake = { getContext: (kind: string) => kind };\nforgetContext(kind);\n",
+    ] {
+        assert!(run("client/src/gpu/start.ts", case).is_empty(), "{case}");
+    }
+}
+
+#[test]
 fn relative_paths_resolve_against_the_importer() {
     assert_eq!(resolve("client/src/page/input.ts", "../platform/messages.ts"), "client/src/platform/messages.ts");
     assert_eq!(resolve("client/src/game/frame.ts", "./gpu/start.ts"), "client/src/game/gpu/start.ts");

@@ -53,17 +53,19 @@ fn is_script(path: &str) -> bool {
     SCRIPT_EXTENSIONS.iter().any(|extension| path.ends_with(extension))
 }
 
-/// Source files the size and comment checks read: a page among them.
+/// Source files the size and comment checks read: a page, a shader and SQL among them.
 fn is_code(path: &str) -> bool {
-    !kept_as_shipped(path) && (path.ends_with(".rs") || path.ends_with(".py") || is_script(path) || html::is_page(path))
+    let endings = [".rs", ".py", ".wgsl", ".sql"];
+    !kept_as_shipped(path)
+        && (endings.iter().any(|ending| path.ends_with(ending)) || is_script(path) || html::is_page(path))
 }
 
-/// Files beside the code whose comments the comments check reads: the schemas, SQL, the shell's scripts and config
-/// that takes comments.
+/// Files beside the code whose comments the comments check reads: the schemas, the shell's scripts and config that
+/// takes comments.
 fn is_commented(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     let config = name.starts_with("tsconfig") && name.ends_with(".json");
-    let endings = [".fbs", ".sql", ".jsonc", ".sh", ".toml", ".yml", ".yaml"];
+    let endings = [".fbs", ".jsonc", ".sh", ".toml", ".yml", ".yaml"];
     !kept_as_shipped(path) && (config || endings.iter().any(|ending| path.ends_with(ending)))
 }
 
@@ -77,10 +79,11 @@ pub fn run_all(repo: &Repo) -> Vec<Problem> {
     let (code, skipped) = repo.sources(is_code);
     problems.extend(unreadable(&skipped));
     problems.extend(size::check(&code));
-    problems.extend(comments::check(&code));
+    let vault = comments::vault_names(&repo.files);
+    problems.extend(comments::check(&code, &vault));
     let (commented, skipped) = repo.sources(is_commented);
     problems.extend(unreadable(&skipped));
-    problems.extend(comments::check(&commented));
+    problems.extend(comments::check(&commented, &vault));
     problems.extend(layers::check(&code));
     problems.extend(html::check_scripts(&code));
     problems.extend(html::check_pages(&code, &repo.files));
@@ -90,8 +93,15 @@ pub fn run_all(repo: &Repo) -> Vec<Problem> {
     let (manifests, skipped) =
         repo.sources(|path| path == "Cargo.toml" || (path.starts_with("crates/") && path.ends_with("/Cargo.toml")));
     problems.extend(unreadable(&skipped));
-    problems.extend(crates::check(&manifests));
+    match crates::metadata(&repo.root) {
+        Ok(metadata) => problems.extend(crates::check(&manifests, &metadata)),
+        Err(error) => problems.push(Problem::new("crates", "Cargo.toml", None, error)),
+    }
     problems.extend(crates::check_unsafe(&code));
+    problems.extend(crates::check_no_std(&code));
+    let (configs, skipped) = repo.sources(crates::is_cargo_config);
+    problems.extend(unreadable(&skipped));
+    problems.extend(crates::check_config(&configs));
     let (notes, skipped) = repo.sources(|path| path.starts_with(vault::VAULT_ROOT) && path.ends_with(".md"));
     problems.extend(unreadable(&skipped));
     problems.extend(vault::check(&notes, &repo.files, |path| repo.read(path)));
@@ -120,9 +130,13 @@ mod tests {
     }
 
     #[test]
-    fn the_comments_of_schemas_sql_config_and_shell_scripts_are_read() {
-        for path in ["a.fbs", "a.sql", "a.jsonc", "tsconfig.page.json", "a.sh", "Cargo.toml", ".github/a.yml", "a.yaml"]
-        {
+    fn shaders_and_sql_are_code() {
+        assert!(is_code("client/src/gpu/sea.wgsl") && is_code("server/accounts/migrations/0002_more.sql"));
+    }
+
+    #[test]
+    fn the_comments_of_schemas_config_and_shell_scripts_are_read() {
+        for path in ["a.fbs", "a.jsonc", "tsconfig.page.json", "a.sh", "Cargo.toml", ".github/a.yml", "a.yaml"] {
             assert!(is_commented(path), "{path}");
         }
         for path in ["package.json", "tools/claude-toolkit/a.sh", "Cargo.lock"] {

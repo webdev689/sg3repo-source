@@ -15,7 +15,7 @@ code:
 # Running the Checks
 
 A change is done when `cargo xtask check` passes in CI on its pull request's head. CI runs it on every pull request
-and on `main`, and a merge waits for it to be green.
+and on `main`, and the owner merges only once it is green on the head: GitHub itself does not hold a merge back.
 
 - `cargo xtask check`: the repo checks, then the messages' code (`cargo xtask schema`), the WebAssembly
   (`cargo xtask wasm`), and the toolchain's steps below. Its last line says passed or failed, and the commit it
@@ -60,12 +60,12 @@ installs Node 22.23.5 and runs `npm ci` before the check, and keeps the Rust bui
 | Check | What it refuses |
 |---|---|
 | layout | A top-level entry not on its list; a folder under `crates/` that is no crate, or a crate not named after its folder. |
-| size | A source file over 600 lines, or a test file over 800 ([[Small Files]]); a page counts as source. |
-| comments | A comment over 8 lines, one that carries history or points into the bible ([[Comments Say Why]]), and a comment line past 120 characters; in the code, a page, and the `.fbs`, `.sql`, `.sh`, `.toml`, `.yml`, `.jsonc` and `tsconfig*.json` files. |
-| layers | A client script outside a declared layer, an import its layer may not make, an entry point imported by anything but an entry point ([[The Client Has One-Way Layers]]), Node's modules outside tests ([[Client Code Never Reaches Node]]), any import between `server/` and `client/` ([[The Server and the Client Never Import Each Other]]), an import of either from `shared/`, Node's modules in `shared/` outside its tests and their aids ([[Shared Code Imports Neither Side]]), and any mention of WebGL ([[No WebGL]]). |
+| size | A source file over 600 lines, or a test file over 800 ([[Small Files]]); a page, a shader and SQL count as source, and a file is a test by its name. |
+| comments | A comment over 8 lines, one that carries history or points into the bible ([[Comments Say Why]]), and a comment line past 120 characters; in the code, a page, the `.wgsl` shaders, and the `.fbs`, `.sql`, `.sh`, `.toml`, `.yml`, `.jsonc` and `tsconfig*.json` files. |
+| layers | A client script outside a declared layer, an import its layer may not make, an entry point imported by anything but an entry point ([[The Client Has One-Way Layers]]), Node's modules outside tests ([[Client Code Never Reaches Node]]), any import between `server/` and `client/` ([[The Server and the Client Never Import Each Other]]), an import of either from `shared/`, Node's modules in `shared/` outside its tests and their aids ([[Shared Code Imports Neither Side]]), and any mention of WebGL or a `getContext(` that does not name `'webgpu'` itself ([[No WebGL]]). |
 | html | A page that is more than one canvas and one module script, a stylesheet in the client, and a script that builds, styles or writes into the page's elements outside the bridge files the check lists ([[The Page Builds Its Few Elements in Known Places]]). |
 | assets | A file over 1 MB, and media or builds outside `bible/Attachments/` ([[Generated Files Stay Out of Git]]). |
-| crates | A crate not declared in `CRATES`, a dependency its entry does not allow, a crate without the workspace's lints, an attribute anywhere in a Rust file's code that allows unsafe code in a crate `CRATES` gives no reason for or outside every crate, and a `#[path]` that takes a module's file from outside its crate. |
+| crates | A crate not declared in `CRATES` or not a member of the workspace, a run-time dependency its entry does not allow, read as cargo reads the manifests (`cargo metadata`), a crate without the workspace's lints, a crate `CRATES` keeps off the standard library whose `lib.rs` does not say so or brings `std` back ([[The Rules Agree to the Bit]]), an attribute anywhere in a Rust file's code that allows unsafe code in a crate `CRATES` gives no reason for or outside every crate, a `#[path]` that takes a module's file from outside its crate, and a cargo configuration (`.cargo/config*`) that names `rustflags` or `cap-lints`, which could silence the workspace's lints. |
 | vault | A link that resolves to no note, or names a heading its note lacks; a `code:` path outside the repository, one that does not exist or does not define its symbol, and a folder given a symbol; and a note's line past 120 characters ([[Notes Say How It Works Now]]). |
 | note history | A note's line that tells history: an old value, an earlier plan ([[Writing Notes]]). |
 
