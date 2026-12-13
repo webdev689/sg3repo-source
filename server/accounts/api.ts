@@ -8,6 +8,8 @@ import { type Asked, type Deps, ROUTES } from './routes.ts';
 import { LAPSED, bearerOf, sessionOf } from './sessions.ts';
 
 const NOT_SIGNED_IN = 'You are not signed in: sign in first.';
+/** What a refusal by each of Cloudflare's counts says. */
+const FROM_HERE = { signIns: 'Too many sign-ins from here', tokens: 'Too many tries from here' } as const;
 
 async function respond(request: Request, deps: Deps): Promise<Response> {
   const path = new URL(request.url).pathname;
@@ -21,8 +23,9 @@ async function respond(request: Request, deps: Deps): Promise<Response> {
   }
   const now = deps.now();
   const address = addressOf(request);
-  if (route.signIns && !(await deps.signIns.limit({ key: addressKey(address) })).success)
-    return tooMany(MINUTE, 'Too many sign-ins from here');
+  const first = route.atCloudflare;
+  if (first !== null && !(await deps[first].limit({ key: addressKey(address) })).success)
+    return tooMany(MINUTE, FROM_HERE[first]);
   const limited = (account: string | null) =>
     counted(
       deps.database,

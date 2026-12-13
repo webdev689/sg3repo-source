@@ -11,22 +11,22 @@ test('every route declares its method, path, who may ask, and its limits, as thi
   const shown = ROUTES.map((route) => [
     `${route.method} ${route.path}`,
     route.auth,
-    route.signIns ? 'Cloudflare by address' : '',
+    route.atCloudflare === null ? '' : `Cloudflare's ${route.atCloudflare} by address`,
     route.limits.map((limit) => `${limit.kind} by ${limit.by}: ${limit.most} in ${limit.window / 60_000} min`),
   ]);
   assert.deepEqual(shown, [
     ['GET /v1/health', 'none', '', []],
     ['POST /v1/guest', 'none', '', ['guest by network: 10 in 60 min', 'guests by everywhere: 500 in 60 min']],
-    ['GET /v1/me', 'live', '', []],
-    ['POST /v1/register', 'guest', '', ['register by address: 10 in 60 min']],
+    ['GET /v1/me', 'live', "Cloudflare's tokens by address", []],
+    ['POST /v1/register', 'guest', "Cloudflare's tokens by address", ['register by address: 10 in 60 min']],
     [
       'POST /v1/login',
       'none',
-      'Cloudflare by address',
+      "Cloudflare's signIns by address",
       ['login by address: 20 in 10 min', 'name by name at address: 10 in 10 min', 'name by name: 100 in 10 min'],
     ],
-    ['POST /v1/logout', 'token', '', []],
-    ['POST /v1/ticket', 'live', '', ['ticket by account: 120 in 60 min']],
+    ['POST /v1/logout', 'token', "Cloudflare's tokens by address", []],
+    ['POST /v1/ticket', 'live', "Cloudflare's tokens by address", ['ticket by account: 120 in 60 min']],
   ]);
 });
 
@@ -144,4 +144,25 @@ test('a body past its cap is refused, whether its length is declared or only cou
   assert.equal(await bodyOf(post(streamed(over))), null, 'no length declared: counted as it comes');
   assert.equal(await bodyOf(post('[1, 2]')), null, 'no object');
   assert.equal(await bodyOf(post('not json')), null);
+});
+
+test('every route that reads a token is counted at Cloudflare by address first, before the database is reached', async () => {
+  const { ask, deps } = accounts();
+  const keys = new Set<string>();
+  let statements = 0;
+  const { database } = deps;
+  Object.assign(deps, {
+    tokens: { limit: ({ key }: { key: string }) => (keys.add(key), Promise.resolve({ success: false })) },
+    database: { ...database, prepare: (sql: string) => ((statements += 1), database.prepare(sql)) },
+  });
+  for (const route of ROUTES.filter((each) => each.auth !== 'none')) {
+    const slowed = await ask(route.method, route.path, { token: 'f'.repeat(64), from: '2001:db8:4c:1::1' });
+    assert.deepEqual(
+      [slowed.status, slowed.body['error']],
+      [429, 'Too many tries from here: wait a minute.'],
+      route.path,
+    );
+  }
+  assert.equal(statements, 0, 'refused before the database is asked');
+  assert.deepEqual([...keys], ['2001:db8:4c:1::/64']);
 });

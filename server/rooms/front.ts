@@ -5,11 +5,7 @@ import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES, type Close } from '../../shared/rooms/closes.ts';
 import { ROOM_NAMES } from '../../shared/rooms/roomNames.ts';
 import { addressKey, addressOf } from '../accounts/address.ts';
-
-/** A count Cloudflare keeps by key, as its rate limit binding does: whether one more ask is allowed. */
-export interface Counter {
-  limit(options: { key: string }): Promise<{ success: boolean }>;
-}
+import type { Counter } from '../accounts/limits.ts';
 
 /** The Worker's settings this reads. */
 export interface FrontSettings {

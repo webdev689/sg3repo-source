@@ -19,10 +19,13 @@
       "migrations_dir": "migrations",
     },
   ],
-  // Sign-ins counted by address at Cloudflare, before the database or a password's hash is reached: ten a minute in
-  // each Cloudflare location. The namespace is a number of our own, unique among the Cloudflare account's limits,
-  // since limits that share one share their counts.
-  "ratelimits": [{ "name": "SIGN_INS", "namespace_id": "4501", "simple": { "limit": 10, "period": 60 } }],
+  // Counted by address at Cloudflare, before the database or a password's hash is reached, in each Cloudflare
+  // location: sign-ins ten a minute, and asks that show a session token sixty. Each namespace is a number of our own,
+  // unique among the Cloudflare account's limits, since limits that share one share their counts.
+  "ratelimits": [
+    { "name": "SIGN_INS", "namespace_id": "4501", "simple": { "limit": 10, "period": 60 } },
+    { "name": "TOKENS", "namespace_id": "4503", "simple": { "limit": 60, "period": 60 } },
+  ],
   // Housekeeping on the hour (housekeeping.ts), never on a player's request.
   "triggers": { "crons": ["0 * * * *"] },
   // The commit a deploy came from, which /v1/health names; empty here, set by the deploy.

@@ -53,8 +53,9 @@ sockets that join it, and a worker of the page's that runs a room for playing al
 - **Nothing joins before sign-in.** A page says hello with a one-time ticket, which the accounts redeem; only then
   does the player join the room. No Shores joined first and named the player by a token sent later, the bearer token
   itself.
-- **The Worker refuses more before any object is made**: a request that is no WebSocket, a page not allowed, and a page
-  built on another protocol. No Shores checked no page's origin.
+- **The Worker refuses more before any object is made**: a request that is no WebSocket, a page not allowed, a page
+  built on another protocol, and joins past Cloudflare's count for one address. No Shores checked no page's origin,
+  and counted no joins.
 - **Catch-up has a cap**: 6 ticks a fire, so a long stall is not run in one burst. No Shores caught up all of it.
 - **A token bucket** for each socket, 120 a second with 120 at once, so no second takes more than 240. No Shores
   counted 240 in each second of the clock, so 480 could come across a second's edge.

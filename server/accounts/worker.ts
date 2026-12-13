@@ -7,6 +7,7 @@ import { type Redeemed, redeem } from './tickets.ts';
 interface Env {
   readonly DB: D1Database;
   readonly SIGN_INS: RateLimit;
+  readonly TOKENS: RateLimit;
   readonly COMMIT: string;
 }
 
@@ -22,7 +23,8 @@ export class Tickets extends WorkerEntrypoint<Env> {
 
 export default {
   fetch(request, env) {
-    return handle(request, { database: env.DB, now: Date.now, signIns: env.SIGN_INS, commit: env.COMMIT });
+    const deps = { database: env.DB, now: Date.now, signIns: env.SIGN_INS, tokens: env.TOKENS, commit: env.COMMIT };
+    return handle(request, deps);
   },
   async scheduled(_controller, env) {
     await sweep(env.DB, Date.now());

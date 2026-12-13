@@ -32,19 +32,19 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
 
 - **Its own Worker over D1** (`server/accounts/`), apart from the rooms, so a rooms deploy signs no one out. The page
   reaches its web API; the rooms reach its `Tickets` entrypoint through their service binding.
-- **The routes are one table** (`routes.ts`): each declares its method, path, who may ask, whether Cloudflare counts
-  it first, its limits in the order they count, and its answer. `api.ts` holds each route to its entry, so no answer
-  repeats a check, and a test walks the table.
+- **The routes are one table** (`routes.ts`): each declares its method, path, who may ask, which of Cloudflare's
+  counts it meets first, its limits in the order they count, and its answer. `api.ts` holds each route to its entry,
+  so no answer repeats a check, and a test walks the table.
 
 | Route | Who may ask | Limits | What it does |
 |---|---|---|---|
 | `GET /v1/health` | anyone | none | `{ ok, commit }`, the commit a deploy stamped (empty locally) |
 | `POST /v1/guest` | anyone | 10 an hour per network, 500 an hour everywhere | A new guest and its session |
-| `GET /v1/me` | a live session | none | The account: its id, and its username (null for a guest) |
-| `POST /v1/register` | a live guest | 10 an hour per address | The guest takes a username and password, converted in place |
+| `GET /v1/me` | a live session | Cloudflare's 60 a minute per address | The account: its id, and its username (null for a guest) |
+| `POST /v1/register` | a live guest | Cloudflare's 60 a minute per address first; then 10 an hour per address | The guest takes a username and password, converted in place |
 | `POST /v1/login` | anyone | Cloudflare's 10 a minute per address first; then 20 per address, 10 per name per address, 100 per name, each in 10 minutes | A new session |
-| `POST /v1/logout` | a session token | none | Ends that session |
-| `POST /v1/ticket` | a live session | 120 an hour per account | A one-time ticket to join one room |
+| `POST /v1/logout` | a session token | Cloudflare's 60 a minute per address | Ends that session |
+| `POST /v1/ticket` | a live session | Cloudflare's 60 a minute per address first; then 120 an hour per account | A one-time ticket to join one room |
 
 - **Sessions.** A token is 256 random bits, sent only as `Authorization: Bearer <64 hex>`, never a cookie or in the
   address, and kept only as its SHA-256, so a copy of the database signs no one in. A named account's session lapses
@@ -65,8 +65,10 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
   the minute has not passed. The rooms trust that answer, and the accounts trust the rooms: the service binding is the
   only way in.
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),
-  account, name, or everywhere. Sign-in is counted first by Cloudflare's rate limit binding, before the database or a
-  hash is reached. A refusal says how long to wait, in words and in `Retry-After`. The numbers are tunables.
+  account, name, or everywhere. Sign-in, and every route that reads a session token, is counted first by address by
+  one of Cloudflare's rate limit bindings (`SIGN_INS`, `TOKENS`), before the database or a hash is reached, so made-up
+  tokens cost the database nothing past that count. A refusal says how long to wait, in words and in `Retry-After`.
+  The numbers are tunables.
 - **Every body** is read up to 2,048 bytes however it is sent, by its declared length and by counting the bytes, then
   parsed. Anything that throws is answered as JSON: 409 for a write a constraint refused, else 500.
 - **Housekeeping** runs on the hour, by a Cron Trigger, never on a request: counts whose window ended (so an address in
@@ -82,7 +84,7 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
 
 - Signing in with a password takes a session for that account; a guest's progress in the browser stays with the
   guest.
-- Cloudflare counts sign-ins in each of its locations apart, so its limit is near, not exact; the database's limits
+- Cloudflare counts in each of its locations apart, so its limits are near, not exact; the database's limits
   hold across them.
 - Discord, changing a password, signing out everywhere, deleting an account and getting one back wait on the owner
   ([[Open Questions]]).

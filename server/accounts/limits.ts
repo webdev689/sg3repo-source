@@ -7,6 +7,12 @@ import { refused } from './http.ts';
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 
+/** A count Cloudflare keeps by key, as its rate limit binding does, before the database is reached: whether one more
+ *  ask is allowed. */
+export interface Counter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 /** What a limit counts asks by: an address (IPv6 by its /64), a network (IPv6 by its /48), everyone at once, an
  *  account, a username tried from everywhere, or a username tried from one address. */
 export type By = 'address' | 'network' | 'everywhere' | 'account' | 'name' | 'name at address';

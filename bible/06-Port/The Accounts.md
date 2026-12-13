@@ -53,6 +53,8 @@ No Shores' accounts: a Worker over D1 where every player starts as a guest and m
 - **Counts go when their window ends**, swept on the hour, so an address in a key lives about two hours at most, not
   a day or more.
 - **A password kept at fewer iterations is kept again** at today's on sign-in.
+- **Asks that show a token are counted at Cloudflare by address** before the database is reached, so made-up tokens
+  cost it nothing past that count. No Shores looked each one up.
 - **A refusal says how long to wait**, in words and in `Retry-After`.
 - **No answer is cached**, and a ticket goes with its session.
 - **Typed as the Worker runs**: the Workers' own types, neither the DOM's nor Node's, and the server and the client

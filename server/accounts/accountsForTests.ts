@@ -1,5 +1,5 @@
 // A world of accounts for the tests: the web API on a fresh database, its clock where a test sets it, and Cloudflare's
-// count of sign-ins standing aside unless a test stubs it.
+// counts standing aside unless a test stubs them.
 
 import { handle } from './api.ts';
 import type { Deps } from './routes.ts';
@@ -22,6 +22,7 @@ export function accounts() {
     database: sqliteForTests(),
     now: () => clock.now,
     signIns: { limit: () => Promise.resolve({ success: true }) },
+    tokens: { limit: () => Promise.resolve({ success: true }) },
     commit: '',
   };
   const ask = async (method: string, path: string, asking: Asking = {}) => {

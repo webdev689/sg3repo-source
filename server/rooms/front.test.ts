@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES } from '../../shared/rooms/closes.ts';
 import { ROOM_NAMES } from '../../shared/rooms/roomNames.ts';
-import { type Counter, front } from './front.ts';
+import type { Counter } from '../accounts/limits.ts';
+import { front } from './front.ts';
 
 const ROOM = ROOM_NAMES[0] ?? '';
 /** Cloudflare's count of joins, letting every one through. */

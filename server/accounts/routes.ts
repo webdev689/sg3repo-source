@@ -1,23 +1,25 @@
 /**
- * The web API's routes as one table: each declares its method, its path, who may ask (`auth`), whether Cloudflare
- * counts it by address first, its limits in the order they count, and the one answer it runs. `api.ts` holds every
- * route to what its entry declares, so no answer repeats a check.
+ * The web API's routes as one table: each declares its method, its path, who may ask (`auth`), which of Cloudflare's
+ * counts by address it meets first, its limits in the order they count, and the one answer it runs. `api.ts` holds
+ * every route to what its entry declares, so no answer repeats a check.
  */
 
 import type { Db } from './database.ts';
 import { HEADERS, json, refused, shown, stringsOf } from './http.ts';
-import { HOUR, type Limit, MINUTE } from './limits.ts';
+import { type Counter, HOUR, type Limit, MINUTE } from './limits.ts';
 import { hashOf } from './secrets.ts';
 import { type Session, endSession, newSession } from './sessions.ts';
 import { login, register } from './signIn.ts';
 import { ROOM, newTicket } from './tickets.ts';
 
-/** What the API runs on: the database, the clock, Cloudflare's count of sign-ins by address, and the commit the
- *  deploy came from, which the health answer names so the deploy can tell its own code answers. */
+/** What the API runs on: the database, the clock, Cloudflare's counts by address (of sign-ins, and of asks that
+ *  show a token), and the commit the deploy came from, which the health answer names so the deploy can tell its own
+ *  code answers. */
 export interface Deps {
   readonly database: Db;
   readonly now: () => number;
-  readonly signIns: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  readonly signIns: Counter;
+  readonly tokens: Counter;
   readonly commit: string;
 }
 
@@ -33,7 +35,8 @@ export interface Asked {
 interface Common {
   readonly method: 'GET' | 'POST';
   readonly path: string;
-  readonly signIns: boolean;
+  /** The count of Cloudflare's it meets first, by address, or none. */
+  readonly atCloudflare: 'signIns' | 'tokens' | null;
   readonly limits: readonly Limit[];
 }
 
@@ -72,12 +75,12 @@ async function ticket({ request, deps, now }: Asked, session: Session): Promise<
 }
 
 export const ROUTES: readonly Route[] = [
-  { method: 'GET', path: '/v1/health', auth: 'none', signIns: false, limits: [], answer: health },
+  { method: 'GET', path: '/v1/health', auth: 'none', atCloudflare: null, limits: [], answer: health },
   {
     method: 'POST',
     path: '/v1/guest',
     auth: 'none',
-    signIns: false,
+    atCloudflare: null,
     // One network past its ten spends none of everywhere's count.
     limits: [
       { kind: 'guest', by: 'network', most: 10, window: HOUR },
@@ -85,12 +88,12 @@ export const ROUTES: readonly Route[] = [
     ],
     answer: newGuest,
   },
-  { method: 'GET', path: '/v1/me', auth: 'live', signIns: false, limits: [], answer: whoSignedIn },
+  { method: 'GET', path: '/v1/me', auth: 'live', atCloudflare: 'tokens', limits: [], answer: whoSignedIn },
   {
     method: 'POST',
     path: '/v1/register',
     auth: 'guest',
-    signIns: false,
+    atCloudflare: 'tokens',
     limits: [{ kind: 'register', by: 'address', most: 10, window: HOUR }],
     answer: register,
   },
@@ -98,7 +101,7 @@ export const ROUTES: readonly Route[] = [
     method: 'POST',
     path: '/v1/login',
     auth: 'none',
-    signIns: true,
+    atCloudflare: 'signIns',
     // A name is counted from one address, so one address cannot lock it alone, and from everywhere, so many meet a
     // ceiling.
     limits: [
@@ -108,12 +111,12 @@ export const ROUTES: readonly Route[] = [
     ],
     answer: login,
   },
-  { method: 'POST', path: '/v1/logout', auth: 'token', signIns: false, limits: [], answer: logout },
+  { method: 'POST', path: '/v1/logout', auth: 'token', atCloudflare: 'tokens', limits: [], answer: logout },
   {
     method: 'POST',
     path: '/v1/ticket',
     auth: 'live',
-    signIns: false,
+    atCloudflare: 'tokens',
     limits: [{ kind: 'ticket', by: 'account', most: 120, window: HOUR }],
     answer: ticket,
   },
