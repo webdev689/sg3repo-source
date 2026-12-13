@@ -6,15 +6,7 @@ import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { exportsUnlike, takeOut } from '../doors.ts';
 
 /** What `room_input` answers, by the number the module gives it. */
-export const ANSWER = {
-  taken: 0,
-  notAMessage: 1,
-  outOfOrder: 2,
-  noSuchPlayer: 3,
-  tooBig: 4,
-  refused: 5,
-  nothingNew: 6,
-} as const;
+export const ANSWER = { taken: 0, notAMessage: 1, outOfOrder: 2, noSuchPlayer: 3, tooBig: 4, refused: 5 } as const;
 export type Answer = (typeof ANSWER)[keyof typeof ANSWER];
 
 const ANSWERS: ReadonlySet<number> = new Set(Object.values(ANSWER));
@@ -35,6 +27,7 @@ interface Exports {
   room_leave(player: number): number;
   room_let_go(ticks: number): void;
   room_input(player: number, address: number, length: number): number;
+  room_received(player: number): number;
   room_tick(): number;
   room_snapshot_for(player: number): bigint;
   room_welcome(player: number): bigint;
@@ -51,6 +44,7 @@ const KINDS: Record<keyof Exports, 'function' | 'memory'> = {
   room_leave: 'function',
   room_let_go: 'function',
   room_input: 'function',
+  room_received: 'function',
   room_tick: 'function',
   room_snapshot_for: 'function',
   room_welcome: 'function',
@@ -68,6 +62,9 @@ export interface RoomDoor {
   /** Takes a player out: whether they were in. */
   leave(player: number): boolean;
   input(player: number, message: Uint8Array): Answer;
+  /** The number of a player's last input received, which moves only as an input the room had not had comes; 0 for a
+   *  player not in the room. */
+  received(player: number): number;
   /** One tick: whether snapshots are due after it. */
   tick(): boolean;
   /** Lets `ticks` of the room's clock go by unstepped, when the host could not run them. */
@@ -106,6 +103,8 @@ export function openRoomDoor(module: WebAssembly.Module): RoomDoor {
     leave: (player) => exports.room_leave(player) === 1,
     input: (player, message) =>
       answerOf(lend(message, (address) => exports.room_input(player, address, message.length))),
+    // WebAssembly hands a 32-bit number to JavaScript signed.
+    received: (player) => exports.room_received(player) >>> 0,
     tick: () => exports.room_tick() === 1,
     letGo: (ticks) => exports.room_let_go(ticks),
     snapshotFor: (player) => takeOut(exports, exports.room_snapshot_for(player)),

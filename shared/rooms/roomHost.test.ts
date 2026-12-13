@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES } from './closes.ts';
+import type { HandClock } from './clockForTests.ts';
 import { hosted, joined } from './hostForTests.ts';
 import { type PageInput, PageSocket, helloBytes, inputsBytes } from './pageForTests.ts';
 import { PLACEHOLDER_AWAY_MS, type RoomHost } from './roomHost.ts';
@@ -188,6 +189,50 @@ test('a player whose game sends nothing for a while is let go as away, and one t
   play(200);
   assert.deepEqual(away.closed, CLOSES.away);
   assert.equal(playing.closed, null);
+});
+
+/** A page playing on the hand clock a tick at a time, sending its next new input on the ticks `sends` picks, counted
+ *  from its join. */
+function playing(host: RoomHost, clock: HandClock, page: PageSocket, sends: (tick: number) => boolean) {
+  const inputs = pushing(host, page);
+  let tick = 0;
+  return (ticks: number) => {
+    for (const end = tick + ticks; tick < end; tick++) {
+      if (sends(tick)) inputs.send();
+      clock.advance(TICK_MS);
+    }
+  };
+}
+
+/** The ticks in one away span. */
+const AWAY_TICKS = (PLACEHOLDER_AWAY_MS / 1000) * 60;
+
+test('a socket kept open with a new input every 25 seconds is let go as away when the span is up', async () => {
+  const { host, clock } = hosted();
+  const page = await joined(host);
+  const play = playing(host, clock, page, (tick) => tick % (25 * 60) === 0);
+  play(AWAY_TICKS - 6);
+  assert.equal(page.closed, null, 'not before the span');
+  play(12);
+  assert.deepEqual(page.closed, CLOSES.away);
+});
+
+test('a page that loses every other frame, sending a new input every other tick, is kept', async () => {
+  const { host, clock } = hosted();
+  const page = await joined(host);
+  playing(host, clock, page, (tick) => tick % 2 === 0)(3 * AWAY_TICKS);
+  assert.equal(page.closed, null);
+});
+
+test('a page that stops sending is let go as away a span after its last input, as one hidden', async () => {
+  const { host, clock } = hosted();
+  const page = await joined(host);
+  const tenSeconds = 10 * 60;
+  const play = playing(host, clock, page, (tick) => tick < tenSeconds);
+  play(tenSeconds + AWAY_TICKS - 6);
+  assert.equal(page.closed, null, 'not before the span');
+  play(12);
+  assert.deepEqual(page.closed, CLOSES.away);
 });
 
 test('a player whose game sends only inputs the room has already, none, or a hello is let go as away', async () => {

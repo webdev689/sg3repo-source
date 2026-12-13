@@ -17,7 +17,7 @@ thread_local! {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Answer {
-    /// Taken: inputs the room had not had, which wait for the next tick.
+    /// Taken: a hello in the room's protocol, or inputs that wait for the next tick.
     Taken = 0,
     /// Not a message to a room, or not one this room reads.
     NotAMessage = 1,
@@ -29,9 +29,6 @@ pub enum Answer {
     TooBig = 4,
     /// A hello in another protocol: the page must reload.
     Refused = 5,
-    /// Nothing the room had not had: a hello in its protocol, or inputs it has already, or none. Passed over, it is no
-    /// sign the player plays.
-    NothingNew = 6,
 }
 
 /// Acts on the open room; `None` when none is, or when it is in use already, as a door never panics.
@@ -52,7 +49,7 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
             let known = with_room(|room| room.contains(player)).unwrap_or(false);
             return match (known, protocol == PROTOCOL) {
                 (false, _) => Answer::NoSuchPlayer,
-                (true, true) => Answer::NothingNew,
+                (true, true) => Answer::Taken,
                 (true, false) => Answer::Refused,
             };
         }
@@ -61,7 +58,9 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
         Err(Unread::NotToARoom | Unread::Refused(_) | Unread::Unknown) => return Answer::NotAMessage,
     };
     let taken = with_room(|room| {
-        let Some(before) = room.received(player) else { return Answer::NoSuchPlayer };
+        if !room.contains(player) {
+            return Answer::NoSuchPlayer;
+        }
         for input in inputs {
             match room.input(player, input) {
                 Ok(()) => {}
@@ -69,7 +68,7 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
                 Err(Refused::OutOfOrder { .. }) => return Answer::OutOfOrder,
             }
         }
-        if room.received(player) == Some(before) { Answer::NothingNew } else { Answer::Taken }
+        Answer::Taken
     });
     taken.unwrap_or(Answer::NoSuchPlayer)
 }
@@ -143,6 +142,13 @@ pub extern "C" fn room_let_go(ticks: u32) {
 pub unsafe extern "C" fn room_input(player: u32, address: *const u8, length: usize) -> u32 {
     // SAFETY: the caller's promise is `door::bytes_at`'s.
     input(player, unsafe { door::bytes_at(address, length) }) as u32
+}
+
+/// The number of a player's last input received (`Room::received`), which moves only as an input the room had not had
+/// comes: its host counts a player's new inputs by it. 0 for a player not in the room.
+#[unsafe(no_mangle)]
+pub extern "C" fn room_received(player: u32) -> u32 {
+    with_room(|room| room.received(player)).flatten().unwrap_or(0)
 }
 
 /// One tick of the room: 1 when snapshots are due after it, else 0.

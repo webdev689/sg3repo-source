@@ -67,9 +67,9 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 
 - A close is read by its code and words, else by its code alone; one the table does not name is a dropped network. A
   join that fails for a reason none of these name is logged to the console, and joined again as a lost room.
-- **Away.** A hidden tab plays no ticks, so it sends nothing and a room online lets it go. The game joins again at the
-  next tick it plays, when the tab is shown again, not after a wait: a hidden tab would spend a ticket and a join each
-  time.
+- **Away.** A hidden tab plays no ticks, so it sends no new input, and a room online lets it go once it falls behind
+  ([[The Server]]). The game joins again at the next tick it plays, when the tab is shown again, not after a wait: a
+  hidden tab would spend a ticket and a join each time.
 - **Joining again** waits 1, 2, 4 and 8 seconds, then 15 between tries; the waits start over once a join has held a
   minute. Online, a wait that ends in a tab that has played no tick for a quarter of a second, a hidden tab, joins at
   the next tick it plays instead: joining by itself, it would spend a ticket, and take the room from the tab the

@@ -54,20 +54,20 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
 ## Through WebAssembly
 
 `room-wasm` holds one room for each instance and imports nothing. It exports `reserve`, `release`, `room_open`,
-`room_join` (0 when full), `room_leave`, `room_input`, `room_tick` (1 when snapshots are due), `room_let_go`,
+`room_join` (0 when full), `room_leave`, `room_input`, `room_received` (the number of a player's last input
+received, which moves only as one the room had not had comes), `room_tick` (1 when snapshots are due), `room_let_go`,
 `room_snapshot_for`, `room_welcome` and `room_layout` (the protocol, the most bytes a message may have, and how many
 times a second the host ticks it).
 `room_input` answers with a number:
 
 | Number | Answer |
 |---|---|
-| 0 | Taken: inputs the room had not had |
+| 0 | Taken |
 | 1 | Not a message to a room |
 | 2 | Out of order: an input skipped one |
 | 3 | No such player, or no room open |
 | 4 | Too big: over the most bytes a message may have |
 | 5 | Refused: a hello in another protocol |
-| 6 | Nothing new: a hello in its protocol, or inputs the room has already, or none |
 
 Its tests drive two players through the door and check that each page's prediction equals its body in the room's
 snapshots, to the bit.

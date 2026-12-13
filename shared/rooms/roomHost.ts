@@ -27,7 +27,7 @@ export interface Hosting {
   readonly signIn: SignIn;
   /** The room's WebAssembly failed and every socket is closed: start over with a new host. */
   readonly failed: () => void;
-  /** How long a playing socket may send no input the room had not had before its player is let go as away,
+  /** How far a player may fall behind in new inputs, one every two ticks, before they are let go as away,
    *  milliseconds. None where no place is shared, as alone: the player is never let go. */
   readonly awayMs?: number;
 }
@@ -42,10 +42,10 @@ export const PLACEHOLDER_PLACES_PER_NETWORK = 4;
  *  sockets a dropped link left, which go within `HELLO_WAIT_MS`; and one network asks the accounts few sign-ins at
  *  once. */
 export const JOINING_PER_NETWORK = 2 * PLACEHOLDER_PLACES_PER_NETWORK;
-/** How long a playing socket in a room online may send no new input before its player is let go, milliseconds: a
- *  page sends a new input every tick while it plays, so only one that stopped (a hidden tab, a closed lid) or a socket
- *  kept open without playing goes this long, and none keeps a place others could play in. A placeholder until the
- *  owner sets how long a player may be away. */
+/** How far a player in a room online may fall behind in new inputs, one every two ticks, before they are let go,
+ *  milliseconds: a page sends a new input every tick while it plays, so only one that stopped (a hidden tab, a closed
+ *  lid) or a socket kept open without playing falls this far behind, and none keeps a place others could play in. A
+ *  placeholder until the owner sets how long a player may be away. */
 export const PLACEHOLDER_AWAY_MS = 30_000;
 /** The most ticks one timer's fire runs to catch up, a tenth of a second at 60 a second: a late fire catches up
  *  whole, while a long stall is not run in one burst that would make the next fire late too. Past it, the time is let
@@ -58,8 +58,10 @@ interface Held {
   readonly network: string;
   readonly bucket: TokenBucket;
   state: 'waiting' | 'signing' | 'playing';
-  /** When it joined the room, or last sent an input the room had not had. */
-  heard: number;
+  /** When the player is let go as away, unless new inputs buy them more time. */
+  until: number;
+  /** The number of their last input the room had received when last asked. */
+  received: number;
   player: number;
   account: string;
   stopWaiting: () => void;
@@ -91,7 +93,8 @@ export class RoomHost {
       network,
       bucket: new TokenBucket(clock.now()),
       state: 'waiting',
-      heard: clock.now(),
+      until: 0,
+      received: 0,
       player: 0,
       account: '',
       stopWaiting: () => undefined,
@@ -117,7 +120,7 @@ export class RoomHost {
       case 'signing':
         return this.dismiss(socket, CLOSES.outOfOrder);
       case 'playing':
-        return this.input(socket, held, bytes);
+        return this.input(socket, held.player, bytes);
     }
   }
 
@@ -158,7 +161,8 @@ export class RoomHost {
     held.stopWaiting();
     this.doneJoining(held.network);
     held.state = 'playing';
-    held.heard = this.hosting.clock.now();
+    // A player who just joined has a whole away time before their inputs are judged.
+    held.until = this.hosting.clock.now() + (this.hosting.awayMs ?? Infinity);
     held.player = player;
     held.account = signed.account;
     const welcome = this.call(() => this.door.welcome(player));
@@ -167,17 +171,12 @@ export class RoomHost {
     this.startTicking();
   }
 
-  /** Hands a player's message to the room. Only an input it had not had shows that the player plays: a socket kept
-   *  open sending the same input again, or none, keeps no place. Any other answer means the page is not keeping to the
-   *  messages. */
-  private input(socket: Socket, held: Held, bytes: Uint8Array): void {
-    const answer = this.call(() => this.door.input(held.player, bytes));
+  /** Hands a player's message to the room; any answer but taken means the page is not keeping to the messages. */
+  private input(socket: Socket, player: number, bytes: Uint8Array): void {
+    const answer = this.call(() => this.door.input(player, bytes));
     switch (answer) {
-      case ANSWER.taken:
-        held.heard = this.hosting.clock.now();
-        return;
       case undefined:
-      case ANSWER.nothingNew:
+      case ANSWER.taken:
         return;
       case ANSWER.notAMessage:
         return this.dismiss(socket, CLOSES.notAMessage);
@@ -223,7 +222,7 @@ export class RoomHost {
     for (const [socket, held] of this.sockets) {
       if (held.state !== 'playing') continue;
       // Checked as snapshots go, thirty times a second, rather than by a timer reset at each of sixty inputs.
-      if (now - held.heard >= (this.hosting.awayMs ?? Infinity)) {
+      if (this.away(held, now)) {
         this.dismiss(socket, CLOSES.away);
         continue;
       }
@@ -231,6 +230,22 @@ export class RoomHost {
       if (snapshot === undefined) return;
       if (snapshot.length > 0) send(socket, snapshot);
     }
+  }
+
+  /** Whether a player is away. Each new input the room received from them buys them two ticks, up to the away time
+   *  ahead, and one whose time runs out is away. A page sends a new input each tick it plays, at any frame rate, and
+   *  fewer only in a stall or while the room is unheard, and its link may bunch them: half leaves room for that, while
+   *  a page that stopped is let go the away time after its last input, and a socket kept open with a new input now and
+   *  then, to hold a place, within one. */
+  private away(held: Held, now: number): boolean {
+    const { awayMs } = this.hosting;
+    if (awayMs === undefined) return false;
+    const received = this.call(() => this.door.received(held.player));
+    if (received === undefined) return false;
+    const fresh = (received - held.received) >>> 0;
+    held.received = received;
+    held.until = Math.min(now + awayMs, held.until + (fresh * 2000) / this.door.tickHz);
+    return now >= held.until;
   }
 
   /** Lets a socket go and closes it, so nothing more is sent to it while it closes. */
