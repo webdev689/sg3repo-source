@@ -14,4 +14,6 @@ DFO Online's files grew until they had to be split by force. The owner brought t
 
 ## How it is checked
 
-The size check ([[Running the Checks]]).
+The size check ([[Running the Checks]]), on the scripts, Rust, Python, the pages, the shaders (`.wgsl`) and the SQL. A
+file is a test by its name, never by its folder's: a script's `.test.` or an aid's `ForTests`, Rust's `_tests.rs`, a
+crate's `tests/`, and Python's `test_*.py` or `*_test.py`.

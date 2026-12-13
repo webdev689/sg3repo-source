@@ -5,14 +5,16 @@ pub const MAX_LINES: usize = 600;
 /// Test files read top to bottom as a list of cases, so they get a little more room.
 pub const MAX_TEST_LINES: usize = 800;
 
-/// A test file as the repo names them: Rust's `tests/` and `_tests.rs`, Python's `test_*.py` (pytest's other name,
-/// `*_test.py`, too), and a script's `.test.` before any of the extensions the checks read.
+/// A test file by its name, never by a folder's: a crate's `tests/`, Rust's `_tests.rs`, Python's `test_*.py`
+/// (pytest's other name, `*_test.py`, too), and a script's `.test.`, or an aid's `ForTests`, before any of the
+/// extensions the checks read.
 fn is_test_file(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
-    let script = SCRIPT_EXTENSIONS
-        .iter()
-        .any(|extension| name.strip_suffix(extension).is_some_and(|stem| stem.ends_with(".test")));
-    path.contains("/tests/")
+    let script = SCRIPT_EXTENSIONS.iter().any(|extension| {
+        name.strip_suffix(extension).is_some_and(|stem| stem.ends_with(".test") || stem.ends_with("ForTests"))
+    });
+    let in_a_crate = path.strip_prefix("crates/").and_then(|inside| inside.split_once('/'));
+    in_a_crate.is_some_and(|(_, inside)| inside.starts_with("tests/"))
         || path.ends_with("_tests.rs")
         || (name.starts_with("test_") && name.ends_with(".py"))
         || name.ends_with("_test.py")
@@ -61,6 +63,18 @@ mod tests {
     fn test_files_get_the_test_limit() {
         assert!(check(&[source("crates/core/tests/sailing.rs", MAX_TEST_LINES)]).is_empty());
         assert_eq!(check(&[source("crates/core/src/wind_tests.rs", MAX_TEST_LINES + 1)]).len(), 1);
+    }
+
+    #[test]
+    fn a_file_is_a_test_by_its_name_not_by_a_tests_folder_but_a_crates() {
+        for path in ["crates/core/tests/sailing.rs", "shared/rooms/hostForTests.ts", "client/src/game/pageForTests.mts"]
+        {
+            assert!(check(&[source(path, MAX_TEST_LINES)]).is_empty(), "{path}");
+        }
+        for path in ["shared/tests/helper.ts", "tools/tests/report.py", "client/src/tests/menu.ts", "crates/tests/a.rs"]
+        {
+            assert_eq!(check(&[source(path, MAX_LINES + 1)]).len(), 1, "{path}");
+        }
     }
 
     #[test]
