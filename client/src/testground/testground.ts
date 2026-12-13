@@ -100,6 +100,8 @@ export async function runTestground(
   let laidOut: View | null = null;
   let last: number | null = null;
   let seconds = 0;
+  // Third person's aiming view held while the panel places it, as No Shores' test ground holds it.
+  let aimHeld = false;
   let told = { moves: '', shown: '' };
 
   /** Tells the panel what the figure is, and every move its body has, where either changed. */
@@ -247,6 +249,7 @@ export async function runTestground(
         if (controls.heard(platform.takeInput(), seconds)) platform.lock(true);
         for (const ask of link.take()) {
           if (ask.kind === 'feel') effects.feel = ask.feel;
+          else if (ask.kind === 'aim') [camera.place, aimHeld] = [ask.place, ask.held];
           else player.asked(ask);
         }
         player.keyed(controls);
@@ -267,9 +270,9 @@ export async function runTestground(
         const aspect = size.width / Math.max(1, size.height);
         const { x, y, z, eye } = player.walked;
         const rifleOut = player.arms.ready === 'rifle';
-        // A crosshair shows the rifle's shape: out in first person, aimed in third.
-        const sights = rifleOut && (player.firstPerson || player.aim.holding);
-        const aimed = { third: player.aim.third, firstZoom: player.aim.firstZoom(player.sight) };
+        // A crosshair shows the rifle's shape: out in first person, aimed in third, or the aim's view held to place it.
+        const sights = (rifleOut && (player.firstPerson || player.aim.holding)) || aimHeld;
+        const aimed = { third: aimHeld ? 1 : player.aim.third, firstZoom: player.aim.firstZoom(player.sight) };
         const kick = effects.viewKick(player, sights);
         const head: Vec3 = [x, y, z + eye];
         const seen = camera.seen(head, controls.yaw, controls.pitch, aspect, COURSE, seconds, aimed, kick);

@@ -1,6 +1,7 @@
 // The testground's own messages between its page and its game thread, beside the game's (`messages.ts`): the panel's
 // asks one way, what the figure is and can play the other. A test page's own, not the game's.
 import type { ToGame, ToPage } from './messages.ts';
+import type { AimPlace } from './testgroundAim.ts';
 import type { Feel } from './testgroundFeel.ts';
 
 /** The forge's two bodies, as the testground names them. */
@@ -48,7 +49,9 @@ export type Ask =
   /** Fit this sight on the rifle's rail. */
   | { readonly kind: 'sight'; readonly sight: Sight }
   /** Lay the attack feel over the swings and shots as the panel sets it. */
-  | { readonly kind: 'feel'; readonly feel: Feel };
+  | { readonly kind: 'feel'; readonly feel: Feel }
+  /** Stand third person's aiming view at `place`; `held` keeps the camera in it while the place is set by eye. */
+  | { readonly kind: 'aim'; readonly place: AimPlace; readonly held: boolean };
 
 /** What the testground's game thread tells its page. */
 export type Said =

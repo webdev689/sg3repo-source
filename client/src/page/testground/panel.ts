@@ -1,11 +1,12 @@
 // The testground's panel, over the view's top left, clear of the first person's right hand: a list for each of the
 // figure's choices, a list of every move the forge draws for its body with a button that plays the one chosen, the
-// attack feel, and the controls' list, each folding away. A choice asks the figure's thread; what the thread says
-// the figure is sets the lists back, so a key that changed it shows here too. Focus goes back to the canvas after
-// each choice, so the keys move the figure again at once.
+// attack feel, third person's aim place, and the controls' list, each folding away. A choice asks the figure's
+// thread; what the thread says the figure is sets the lists back, so a key that changed it shows here too. Focus goes
+// back to the canvas after each choice, so the keys move the figure again at once.
 import type { Ask, Said } from '../../platform/testground.ts';
+import { AIM_PLACE, AIM_SLIDERS, type AimPlace, aimLine } from '../../platform/testgroundAim.ts';
 import { type Effect, FEEL, type Feel, feelLine, GROUPS } from '../../platform/testgroundFeel.ts';
-import { keep, kept } from './feelKept.ts';
+import { keep, keepAim, kept, keptAim } from './feelKept.ts';
 import { askOf, CHOICES, controlLines, moveWords, valuesOf } from './panelAsks.ts';
 
 /** The panel as the page talks to it: told what the figure's thread said. */
@@ -60,6 +61,7 @@ export function buildPanel(page: Document, canvas: HTMLCanvasElement, ask: (ask:
   labelled('Play a move', moves);
   panel.append(played);
   buildFeel(page, panel, ask);
+  buildAim(page, panel, ask);
   const controls = page.createElement('details');
   controls.open = true;
   const summary = page.createElement('summary');
@@ -155,4 +157,57 @@ function buildFeel(page: Document, panel: HTMLElement, ask: (ask: Ask) => void):
   panel.append(section);
   for (const show of shows) show();
   ask({ kind: 'feel', feel });
+}
+
+/** Third person's aim place into `panel` on `page`, as No Shores' test ground has it: a box that holds the camera in
+ *  the aiming view while the place is set, a slider for each number, the numbers to copy and a press back to the
+ *  place as made. Each change is kept and asked with `ask` at once, and the place kept is asked for as the page
+ *  opens. */
+function buildAim(page: Document, panel: HTMLElement, ask: (ask: Ask) => void): void {
+  let [place, held] = [keptAim(), false];
+  const section = page.createElement('details');
+  const summary = page.createElement('summary');
+  Object.assign(summary.style, { margin: '10px 0 4px', cursor: 'pointer' });
+  summary.append('Third-person aim');
+  const line = page.createElement('input');
+  Object.assign(line, { readOnly: true });
+  line.setAttribute('aria-label', 'The aim’s numbers to copy');
+  Object.assign(line.style, { width: '100%', boxSizing: 'border-box', margin: '6px 0' });
+  const hold = page.createElement('input');
+  hold.type = 'checkbox';
+  const holding = page.createElement('label');
+  holding.append(hold, ' Hold the aiming view');
+  section.append(summary, holding);
+  const shows: (() => void)[] = [];
+  const changed = (next: AimPlace) => {
+    place = next;
+    keepAim(place);
+    ask({ kind: 'aim', place, held });
+    for (const show of shows) show();
+  };
+  hold.addEventListener('change', () => {
+    held = hold.checked;
+    changed(place);
+  });
+  for (const [key, text, least, most] of AIM_SLIDERS) {
+    const slider = page.createElement('input');
+    Object.assign(slider, { type: 'range', min: String(least), max: String(most), step: '0.05' });
+    slider.setAttribute('aria-label', text);
+    const number = page.createElement('span');
+    slider.addEventListener('input', () => changed({ ...place, [key]: Number(slider.value) }));
+    const row = page.createElement('label');
+    Object.assign(row.style, { display: 'flex', gap: '6px', alignItems: 'center' });
+    row.append(text, slider, number);
+    section.append(row);
+    shows.push(() => ([slider.value, number.textContent] = [String(place[key]), String(place[key])]));
+  }
+  shows.push(() => (line.value = aimLine(place)));
+  const reset = page.createElement('button');
+  reset.type = 'button';
+  reset.append('Back to as made');
+  reset.addEventListener('click', () => changed(AIM_PLACE));
+  section.append(line, reset);
+  panel.append(section);
+  for (const show of shows) show();
+  ask({ kind: 'aim', place, held });
 }

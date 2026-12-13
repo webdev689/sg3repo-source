@@ -3,8 +3,8 @@
 // No Shores' third-person camera does, and aiming over the right shoulder, zoomed. The view widens from third
 // person's lens to first person's as the camera comes into the head, and zooms with the sights in first person. The
 // view's matrix takes the world (x east, y south, z up) to WebGPU's clip.
+import { AIM_PLACE, type AimPlace } from '../platform/testgroundAim.ts';
 import type { Block } from '../rules/walker.ts';
-import { AIM } from './aim.ts';
 
 /** No Shores' third-person camera: 2 m behind the head and 0.5 m up, 0.2 m a wheel notch, never nearer than 0.8 m or
  *  farther than 10 m, easing about a tenth of a second; and how near a block the camera may come. */
@@ -106,10 +106,12 @@ export function clearShare(from: Vec3, to: Vec3, blocks: readonly Block[], clear
   return nearest;
 }
 
-/** The testground's camera: first person or third, how far back the wheel set it and how far back it is now. */
+/** The testground's camera: first person or third, how far back the wheel set it and how far back it is now, and
+ *  where third person's aim stands about the head. */
 export class Camera {
   firstPerson = false;
   distance: number = CAMERA.back;
+  place: AimPlace = AIM_PLACE;
   private shown: number = CAMERA.back;
 
   /** The wheel's notches: toward the player pulls back, away comes in, never past the nearest or farthest. */
@@ -140,13 +142,16 @@ export class Camera {
       const rise = CAMERA.up * Math.min(1, this.shown / CAMERA.back);
       const behind = (axis: number) => head[axis]! - look.forward[axis]! * this.shown + look.up[axis]! * rise;
       const shoulder = (axis: number) =>
-        head[axis]! + look.right[axis]! * AIM.shoulder - look.forward[axis]! * AIM.back + look.up[axis]! * AIM.up;
+        head[axis]! +
+        look.right[axis]! * this.place.shoulder -
+        look.forward[axis]! * this.place.back +
+        look.up[axis]! * this.place.up;
       const end = [0, 1, 2].map((axis) => behind(axis) + (shoulder(axis) - behind(axis)) * aimed.third);
       const share = clearShare(head, end as unknown as Vec3, blocks, CAMERA.clearance);
       const clear = [0, 1, 2].map((axis) => head[axis]! + (end[axis]! - head[axis]!) * share);
       eye = [clear[0]!, clear[1]!, Math.max(CAMERA.clearance, clear[2]!)];
     }
-    const zoom = third ? 1 + (AIM.thirdZoom - 1) * aimed.third : aimed.firstZoom;
+    const zoom = third ? 1 + (this.place.thirdZoom - 1) * aimed.third : aimed.firstZoom;
     const fov = fovOf(zoom * widened(this.shown));
     const kicked = ways(yaw + kick.yaw, pitch + kick.pitch);
     const moved: Vec3 = [eye[0] + Math.sin(yaw) * kick.ahead, eye[1] - Math.cos(yaw) * kick.ahead, eye[2]];

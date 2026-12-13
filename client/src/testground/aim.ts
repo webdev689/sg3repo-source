@@ -4,11 +4,12 @@
 // it lowers through the same frames backwards. A reload, a run or a weapon swap leaves the sights at once, and the
 // rifle comes back up after them while the button is held.
 import type { Sight } from '../platform/testground.ts';
+import { AIM_PLACE } from '../platform/testgroundAim.ts';
 import { FEEL } from './rifle.ts';
 
 /** No Shores' third-person aim: the camera this far right of the head, back and up (metres), the view zoomed this
  *  much, easing there and back at this rate a second (`AIM` in its player camera). */
-export const AIM = { shoulder: 0.8, back: 3, up: 0.25, thirdZoom: 1.3, ease: 12 } as const;
+export const AIM = { ...AIM_PLACE, ease: 12 } as const;
 /** How much each sight zooms the first-person view at the sights. The lead's calls, not the owner's. */
 export const SIGHT_ZOOM: Readonly<Record<Sight, number>> = { iron: 1.3, reddot: 1.5, optic: 3 };
 /** How much of its sway and bob the first-person rifle keeps at the sights: a quarter, so the sight sits nearly still

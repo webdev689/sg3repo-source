@@ -94,6 +94,12 @@ test('aiming in third person stands over the right shoulder, 3 m back and 0.25 m
   near(seen.eye[1], AIM.back);
   near(seen.eye[2], 1.7 + AIM.up);
   near(seen.fov, fovOf(AIM.thirdZoom));
+  camera.place = { shoulder: -0.5, back: 2, up: 0.5, thirdZoom: 2 };
+  const placed = camera.seen(head, 0, 0, 1.6, [], 1, { third: 1, firstZoom: 1 });
+  near(placed.eye[0], -0.5, 1e-3);
+  near(placed.eye[1], 2, 1e-3);
+  near(placed.eye[2], 2.2, 1e-3);
+  near(placed.fov, fovOf(2));
 });
 
 test('at the sights in first person the view zooms by the sight', () => {
