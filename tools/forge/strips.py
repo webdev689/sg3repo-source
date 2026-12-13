@@ -83,9 +83,9 @@ def part_byte(part, tone):
 
 def merge(now, run, body, order):
     """The index `now` with what a run of body `body` drew laid over it: each move it drew (its frames, cell, root),
-    each (layer, move) strip and a layer's own cell, and the layers' order, cover and under. `run` is
-    {'moves': {move: {...}}, 'strips': [(layer, move, own cell or None)], 'order': .., 'cover': .., 'under': ..,
-    'set': {key: value set as it is}};
+    each (layer, move) strip and a layer's own cell, and the layers' order, cover, under and the parts each hides. `run`
+    is {'moves': {move: {...}}, 'strips': [(layer, move, own cell or None)], 'order': .., 'cover': .., 'under': ..,
+    'hides': {layer: [part, ...]}, 'set': {key: value set as it is}};
     `order` lists every move in the order the index lists them. With no `body` (first person) all lies at the top."""
     mine = now.setdefault('bodies', {}).setdefault(body, {}) if body else now
     mine.setdefault('moves', {}).update(run['moves'])
@@ -94,14 +94,15 @@ def merge(now, run, body, order):
         got = set(layers.get(layer, ())) | {move}
         layers[layer] = [m for m in order if m in got]
         if own:
-            cells.setdefault(layer, {})[move] = {'cell': own[0], 'root': own[1]}
+            frames = mine['moves'][move]['frames']
+            cells.setdefault(layer, {})[move] = {'frames': frames, 'cell': own[0], 'root': own[1]}
         elif move in cells.get(layer, {}):
             del cells[layer][move]
             if not cells[layer]:
                 del cells[layer]
     if not cells:
         mine.pop('cells')
-    for key in ('order', 'cover', 'under'):
+    for key in ('order', 'cover', 'under', 'hides'):
         if run.get(key):
             now.setdefault(key, {}).update(run[key])
     now.update(run.get('set', {}))

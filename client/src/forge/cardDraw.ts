@@ -20,7 +20,8 @@ export interface CardLayer {
 }
 
 /** One card: the box its layers fill about the root, the view and frame shown, whether mirrored, its layers bottom
- *  first, how a depth texel counts metres, and the skin's swap. */
+ *  first, how a depth texel counts metres, the skin's swap, and the parts whose skin a worn layer hides (looks.ts
+ *  `hiddenParts`; none where not given). */
 export interface CardJob {
   readonly box: Cell;
   readonly view: number;
@@ -29,6 +30,7 @@ export interface CardJob {
   readonly layers: readonly CardLayer[];
   readonly depth: { readonly base: number; readonly scale: number };
   readonly skin: SkinSwap;
+  readonly hides?: number;
 }
 
 /** Where a card is drawn: standing on its feet in the world, turned to the eye; or on the design screen, the box's
@@ -53,9 +55,10 @@ export function packCard(job: CardJob, place: CardPlace): Float32Array {
     const [towardX, towardY] = length > 1e-6 ? [awayX / length, awayY / length] : [0, -1];
     put(0, x, y, z, mirrored);
     put(1, -towardY, towardX, 0, 1 / PIXELS_PER_METRE);
-    put(2, towardX, towardY, 0, 0);
+    put(2, towardX, towardY, 0, job.hides ?? 0);
   } else {
     put(0, 0, 0, 0, mirrored);
+    put(2, 0, 0, 0, job.hides ?? 0);
     put(5, place.at[0], place.at[1], place.design[0], place.design[1]);
   }
   const layers = job.layers.slice(0, MOST_LAYERS);

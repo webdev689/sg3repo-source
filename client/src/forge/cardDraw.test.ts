@@ -65,3 +65,11 @@ test('an eye standing on the feet still gives the card a way to face', () => {
   const values = packCard(job, { kind: 'world', feet: [1, 1, 0], eye: [1, 1] });
   assert.deepEqual(row(values, 2), [0, -1, 0, 0]);
 });
+
+test('the parts whose skin a worn layer hides are packed beside the way to the eye, in the world and on the screen', () => {
+  const hiding = { ...job, hides: (1 << 1) | (1 << 3) };
+  assert.equal(row(packCard(hiding, { kind: 'world', feet: [0, 0, 0], eye: [0, 5] }), 2)[3], 10);
+  const screen = packCard(hiding, { kind: 'screen', at: [0, 0], design: [320, 200] });
+  assert.deepEqual(row(screen, 2), [0, 0, 0, 10]);
+  assert.equal(row(packCard(job, { kind: 'screen', at: [0, 0], design: [320, 200] }), 2)[3], 0);
+});
