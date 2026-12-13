@@ -151,8 +151,9 @@ imported from one of them, and its first-person half from `fplayers.py`.
   joint)` for a weapon worn on the body. `moves=` limits a layer to the moves it is drawn in.
 - **A weapon**: a held layer, its moves named in `moves=`, registered with `item=True` so it is also drawn as an item
   picture; the same weapon hung on the body (holstered, slung) is a layer of its own without it. Its first-person
-  half is a held layer of `fplayers.py` with the same name. [[Forge Weapons and Sights]] says how a weapon and a
-  sight are added.
+  half is a held layer of `fplayers.py` with the same name. It is built of `weaponkit.py`'s shapes, their hard
+  edges rounded in the mesh and shaded smooth, split where faces meet sharply. [[Forge Weapons and Sights]] says how
+  a weapon and a sight are shaped and added.
 - **A weapon's contacts**: its module names the solids a hand holds (`SOLIDS`: the objects whose names begin so),
   and each hold declares which part of which hand touches which of them (`contacts`: the palm, each finger, the
   thumb, or the thumb over the fingers; `held` as held, `load` in a reload), a first-person hold in

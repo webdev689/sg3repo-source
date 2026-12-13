@@ -108,8 +108,8 @@ class Shot(unittest.TestCase):
 
 
 class Aim(unittest.TestCase):
-    hold = fpheld.holds()[fp_weapons.AIM_HOLD]
-    rifle_moves = {**fpheld.holds()['rifle']['moves'], **hold['moves']}
+    hold = fpheld.holds()['rifle']
+    rifle_moves = hold['moves']
 
     def test_each_sight_has_its_aim_moves(self):
         for name in sights.NAMES:
@@ -160,13 +160,12 @@ class Aim(unittest.TestCase):
                 self.assertEqual(fplayers.draws(f'sight_{name}', move), own in (None, name), move)
                 self.assertTrue(fplayers.draws('rifle', move))
 
-    def test_the_aim_has_its_own_hold_and_the_hip_moves_keep_theirs(self):
-        h = fpheld.holds()
-        self.assertTrue(all(aim.sight_of(m) for m in self.hold['moves']))
-        self.assertFalse(any(aim.sight_of(m) for m in h['rifle']['moves']))
-        self.assertEqual({k: v for k, v in self.hold.items() if k not in ('moves', 'light')},
-                         {k: v for k, v in h['rifle'].items() if k not in ('moves', 'light')})   # the hands too
-        self.assertTrue(all(fplayers.draws('body', m) for m in self.hold['moves']))
+    def test_the_aim_is_the_rifle_s_hold_lit_as_the_hip_is(self):
+        aimed = [m for m in self.rifle_moves if aim.sight_of(m)]
+        self.assertEqual(len(aimed), len(sights.NAMES) * len(aim.FRAMES))
+        self.assertEqual({fpheld.hold_of(m) for m in aimed}, {'rifle'})
+        self.assertEqual(set(fpheld.holds()), {'blade', 'rifle'})
+        self.assertTrue(all(fplayers.draws('body', m) for m in aimed))
 
     def test_the_weapons_draws_end_where_they_are_held(self):
         h = fpheld.holds()

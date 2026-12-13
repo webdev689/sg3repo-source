@@ -5,7 +5,8 @@ Each looks along its own sight line (`SIGHTS` `line`), square over the rail's mi
 page aims by (`aim`); `aimed` is where the eye stands, the sight's own distance (`relief`) behind its rear. A sight
 is built in the rifle's working space and laid in its frame, so it is held and slung as the rifle is. The red
 dot's window is open; the optic's glass is tinted on the figure and the items and a hole in first person, so the
-page shows its own drawing through it."""
+page shows its own drawing through it. Each part is made as the rifle's are: its hard edges rounded a little, so they
+catch the light, its turned parts smooth, and its knobs and the optic's bells knurled or ribbed."""
 import math
 
 import weaponkit as wk
@@ -35,6 +36,7 @@ SIGHTS = {'iron': {'line': HIGH, 'aim': (FRONT[0] + FRONT[1]) / 2, 'rear': REAR[
           'optic': {'line': LOW, 'aim': EYEPIECE[0] - 0.001, 'rear': EYEPIECE[0] - 0.001, 'relief': 0.075,
                     'lens': LENS_R}}
 
+EDGE = 0.0003   # how far the sights' hard edges are rounded: their plates are slim, so a little goes far
 M = {'body': 'sight_body', 'fitting': 'sight_fitting', 'block': 'sight_block', 'lit': 'sight_lit',
      'accent': 'sight_accent'}
 LENS = 'sight_lens'   # the optic's glass on the figure and the item
@@ -65,14 +67,14 @@ def _strut(name, a, b, width, y0, y1, mat):
     d = math.hypot(bx - ax, bz - az)
     nx, nz = (az - bz) / d * width / 2, (bx - ax) / d * width / 2
     return wk.prism(name, [(ax - nx, az - nz), (bx - nx, bz - nz), (bx + nx, bz + nz), (ax + nx, az + nz)], y0, y1,
-                    mat)
+                    mat, bevel=EDGE)
 
 
 def _block(name, half, y0, y1, top, mat):
     """A squared block on the rail's teeth, `half` wide each side, to `top`, its top edges cut."""
     c = 0.0015
     return wk.prism(name, [(-half, RAIL_TOP), (half, RAIL_TOP), (half, top - c), (half - c, top), (-half + c, top),
-                           (-half, top - c)], y0, y1, mat)
+                           (-half, top - c)], y0, y1, mat, bevel=0.0004)
 
 
 def _knurl(name, x0, x1, at, r, n=16):
@@ -81,7 +83,7 @@ def _knurl(name, x0, x1, at, r, n=16):
              for i, q in enumerate([r, r - 0.0007] * n)]
     out = x1 + math.copysign(0.0005, x1)
     cap = wk.prism(f'{name}_cap', wk.circle(r * 0.45, 12, at), min(x1, out), max(x1, out), M['accent'], axis=0)
-    return [wk.prism(name, teeth, min(x0, x1), max(x0, x1), M['fitting'], axis=0), cap]
+    return [wk.prism(name, teeth, min(x0, x1), max(x0, x1), M['fitting'], axis=0, bevel=0.0002), cap]
 
 
 def iron(glass=None):
@@ -95,8 +97,9 @@ def iron(glass=None):
     base = RAIL_TOP + 0.008
     obs = [_block('sight.rear_block', 0.011, y0, y1, base, M['block'])]
     t = 0.0025   # half the depth along the rail of the post, the diamond and the insert: plates, slim seen aimed
-    obs.append(wk.box('sight.rear_post', (-0.0016, at - t, base), (0.0016, at + t, LINE - out + 0.0005), M['fitting']))
-    obs.append(wk.ring('sight.diamond', at - t, at + t, out, inner, M['fitting'], (0.0, LINE), 4))
+    obs.append(wk.box('sight.rear_post', (-0.0016, at - t, base), (0.0016, at + t, LINE - out + 0.0005), M['fitting'],
+                      bevel=EDGE))
+    obs.append(wk.ring('sight.diamond', at - t, at + t, out, inner, M['fitting'], (0.0, LINE), 4, bevel=EDGE))
     obs.append(_strut('sight.insert', (0.0, LINE - inner - 0.0003), (0.0, LINE - 0.0058), 0.0012, at - t, at + t,
                       M['fitting']))
     for s in (-1, 1):
@@ -104,7 +107,7 @@ def iron(glass=None):
         obs.append(_strut(f'sight.prong_{k}', (0.0, LINE - 0.0062), (s * 0.0038, LINE - 0.001), 0.0011, at - t, at + t,
                           M['fitting']))
         obs.append(wk.box(f'sight.wing_{k}', (min(s * 0.0087, s * 0.0103), y0 + 0.002, base),
-                          (max(s * 0.0087, s * 0.0103), y1 - 0.002, LINE - 0.004), M['body']))
+                          (max(s * 0.0087, s * 0.0103), y1 - 0.002, LINE - 0.004), M['body'], bevel=EDGE))
         obs.append(_strut(f'sight.wing_tip_{k}', (s * 0.0095, LINE - 0.005), (s * 0.0135, LINE + 0.011), 0.0016,
                           y0 + 0.002, y1 - 0.002, M['body']))
     obs += _knurl('sight.knob', 0.011, 0.0145, ((y0 + y1) / 2, RAIL_TOP + 0.0065), 0.0045)
@@ -112,7 +115,8 @@ def iron(glass=None):
     post = SIGHTS['iron']['aim']
     obs.append(_block('sight.front_block', 0.0065, y0, y1, RAIL_TOP + 0.007, M['block']))
     obs.append(wk.box('sight.post', (-POST / 2, post - 0.003, RAIL_TOP + 0.007), (POST / 2, post + 0.003,
-                                                                                 LINE - DOT / 2), M['fitting']))
+                                                                                 LINE - DOT / 2), M['fitting'],
+                      bevel=EDGE))
     obs.append(wk.box('sight.post_dot', (-DOT / 2, post - 0.003, LINE - DOT / 2), (DOT / 2, post + 0.003,
                                                                                 LINE + DOT / 2), M['lit']))
     return obs
@@ -130,7 +134,7 @@ def reddot(glass=None):
     floor, tip = LINE - half, LINE + half
     obs = [_block('sight.dot_mount', 0.009, y0, y1, rise, M['block'])]
     obs.append(wk.box('sight.dot_sill', (-foot - 0.0016, at - t, floor - 0.0016), (foot + 0.0016, at + t, floor),
-                      M['body']))
+                      M['body'], bevel=EDGE))
     obs.append(wk.box('sight.dot_emitter', (-0.0015, at - t, floor), (0.0015, at, floor + 0.0012),
                       M['lit']))
     for s in (-1, 1):
@@ -139,7 +143,7 @@ def reddot(glass=None):
         ends = ((foot, 2 * t, floor - 0.0016), (top, t / 2, tip))
         obs.append(wk.loft(f'sight.dot_upright_{k}', [[(s * x, y, z) for x, y in ((u, at - d), (u + 0.0016, at - d),
                                                                                (u + 0.0016, at + d), (u, at + d))]
-                                                       for u, d, z in ends], M['body']))
+                                                       for u, d, z in ends], M['body'], bevel=EDGE))
         obs.append(_strut(f'sight.dot_arm_{k}', (s * 0.004, rise - 0.001), (s * (foot + 0.0006), floor - 0.0012),
                           0.0018, at - t, at + t, M['body']))
         obs += _knurl(f'sight.dot_wheel_{k}', s * 0.009, s * 0.0125, (0.126, RAIL_TOP + 0.0055), 0.0048)
@@ -147,31 +151,40 @@ def reddot(glass=None):
 
 
 def optic(glass=LENS):
-    """The optic: its tube, flared bells and lenses, its two turrets, on two ring mounts."""
+    """The optic: its tube, flared bells ribbed for the grip and lenses, its two knurled turrets, on two ring
+    mounts."""
     LINE = SIGHTS['optic']['line']
     (back, r_eye), (front, r_obj) = EYEPIECE, OBJECTIVE
     profile = [(back, r_eye), (back + 0.026, r_eye), (back + 0.032, TUBE_R), (front - 0.044, TUBE_R),
                (front - 0.032, r_obj), (front, r_obj)]
     rings = [[(x, y, z) for x, z in wk.circle(r, 24, (0.0, LINE))] for y, r in profile]
-    obs = [wk.loft('sight.tube', rings, M['body'])]
+    obs = [wk.loft('sight.tube', rings, M['body'], bevel=0.0006)]
+    for k, (y, r) in enumerate([(back + 0.004 + 0.006 * i, r_eye) for i in range(3)]
+                               + [(front - 0.025 + 0.006 * i, r_obj) for i in range(3)]):
+        obs.append(wk.ring(f'sight.rib{k}', y, y + 0.0028, r + 0.0007, r - 0.001, M['fitting'], (0.0, LINE), 24,
+                           bevel=EDGE))
     # one mount under it all from the rail's back, clamped down the teeth's sides, so aimed the eye reads a mount
     # below the scope, not the teeth
     y0, y1, w = RAIL[0], RINGS[1] + 0.014, 0.0145
     obs.append(wk.prism('sight.mount', [(-w, RAIL_TOP), (w, RAIL_TOP), (w, RAIL_TOP + 0.005),
                                         (w - 0.003, RAIL_TOP + 0.008), (-w + 0.003, RAIL_TOP + 0.008),
-                                        (-w, RAIL_TOP + 0.005)], y0, y1, M['body']))
+                                        (-w, RAIL_TOP + 0.005)], y0, y1, M['body'], bevel=0.0006))
     obs += [wk.box(f'sight.clamp_{"lr"[s > 0]}', (min(s * 0.013, s * w), y0, CLAMP_FOOT),
-                   (max(s * 0.013, s * w), y1, RAIL_TOP), M['body']) for s in (-1, 1)]
+                   (max(s * 0.013, s * w), y1, RAIL_TOP), M['body'], bevel=EDGE) for s in (-1, 1)]
     for k, y in enumerate(RINGS):
         obs.append(wk.ring(f'sight.ring{k}', y - 0.006, y + 0.006, TUBE_R + 0.003, TUBE_R - 0.002, M['fitting'],
-                           (0.0, LINE), 24))
+                           (0.0, LINE), 24, bevel=0.0004))
         obs.append(wk.box(f'sight.ring_base{k}', (-0.009, y - 0.006, RAIL_TOP),
-                          (0.009, y + 0.006, LINE - TUBE_R + 0.002), M['fitting']))
+                          (0.009, y + 0.006, LINE - TUBE_R + 0.002), M['fitting'], bevel=0.0004))
     mid = (RINGS[0] + RINGS[1]) / 2
-    obs.append(wk.prism('sight.turret_top', wk.circle(0.008, 16, (0.0, mid)), LINE + TUBE_R - 0.002,
-                        LINE + TUBE_R + 0.009, M['fitting'], axis=2))
-    obs.append(wk.prism('sight.turret_side', wk.circle(0.008, 16, (mid, LINE)), TUBE_R - 0.002, TUBE_R + 0.009,
-                        M['fitting'], axis=0))
+
+    def knurled(at):   # a turret's outline, its edge knurled
+        return [(at[0] + q * math.cos(math.pi * i / 16), at[1] + q * math.sin(math.pi * i / 16))
+                for i, q in enumerate([0.008, 0.0074] * 16)]
+    obs.append(wk.prism('sight.turret_top', knurled((0.0, mid)), LINE + TUBE_R - 0.002, LINE + TUBE_R + 0.009,
+                        M['fitting'], axis=2, bevel=EDGE))
+    obs.append(wk.prism('sight.turret_side', knurled((mid, LINE)), TUBE_R - 0.002, TUBE_R + 0.009, M['fitting'],
+                        axis=0, bevel=EDGE))
     obs.append(wk.ring('sight.eyepiece', back - 0.0012, back, LENS_R, 0.0, glass, (0.0, LINE), 24))
     obs.append(wk.ring('sight.objective', front, front + 0.0012, r_obj - 0.0025, 0.0, glass, (0.0, LINE), 24))
     return obs

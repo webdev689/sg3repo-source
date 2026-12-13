@@ -4,7 +4,7 @@ in its hold's part space (fpheld.py), the weapons' own moves, and what the index
 Each weapon is built once in Blender and read into arrays, a piece a material (`_made`), so a frame only moves
 pieces: the blade's `fold`, the cell carried by the reload's `load`, the flash as large as `flash`. The rifle's part
 space has the bore at the forestock as its origin, so its own frame (photon_rifle.py) lies there moved by `grip`.
-The moves added: the draws and holsters, and the aim with each sight (aim.py)."""
+The moves added: the draws and holsters, and the aim with each sight (aim.py), in the rifle's hold and lit as it is."""
 import numpy as np
 
 import aim
@@ -13,6 +13,7 @@ import fpheld
 import fplayers
 import photon_rifle
 import sights
+import weaponkit as wk
 
 FLASH_AHEAD = 0.035   # the flash's middle ahead of the muzzle
 FLASH_SIZE = 2.0      # the flash drawn larger than the figure's: the muzzle is a metre off, and the shot must read
@@ -33,10 +34,6 @@ DRAW_FOLD = ((0.0, 0.0), (0.3, 0.0), (0.7, 0.0), (1.0, 0.0), (1.0, 0.15), (1.0, 
 # the rifle's: brought up from below the screen's right, its muzzle first, into the ready
 RIFLE_FROM = {'base': [262.0, 262.0], 'depth': 0.72, 'tip': [236.0, 214.0], 'roll': -55.0, 'flash': 0.0}
 RIFLE_EASE = (0.0, 0.3, 0.6, 0.85, 1.0)
-# the aim's own hold: the rifle's, its hands where the hip holds them, lit from above and to the left of the eye
-# with the lamp well off its line, so the faces toward the eye keep their dark base and only tops and edges catch it
-AIM_HOLD = 'rifle_aim'
-AIM_LIGHT = {'lamp': [-0.6, -0.1, 0.6, 0.5], 'sun': [0.6, 0.45, -0.65, 45.0], 'world': 0.3, 'exposure': -0.15}
 
 
 def weapon_moves(holds):
@@ -48,9 +45,10 @@ def weapon_moves(holds):
             'rifle': {'rifle_draw': up, 'rifle_holster': up[::-1]}}
 
 
-def _hard(v, t, crease=30.0):
+def _hard(v, t, crease=wk.SHARP):
     """Piece (v, t) with each vertex split between faces meeting it more than `crease` degrees apart: first person
-    shades smooth, so a weapon's hard surfaces keep their faces flat and their edges crisp while a curve stays round."""
+    shades smooth, so a weapon's hard surfaces keep their faces flat and their edges crisp while a curve and a bevel
+    stay round, as the figure's render shades them."""
     n = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
     near, verts, groups, out = np.cos(np.radians(crease)), [], {}, np.empty_like(t)
@@ -147,7 +145,7 @@ def make_sight(name):
 
 def marks(move):
     """The index's marks of a rifle move: its muzzle; an aim move's sight too (aim.py)."""
-    if fpheld.hold_of(move) not in ('rifle', AIM_HOLD):
+    if fpheld.hold_of(move) != 'rifle':
         return {}
     return aim.marks(move)
 
@@ -158,13 +156,12 @@ def register():
     for name, added in weapon_moves(holds).items():
         holds[name]['moves'].update(added)
     rifle = holds['rifle']
-    holds[AIM_HOLD] = {**rifle, 'light': AIM_LIGHT, 'moves': aim.moves(rifle)}
-    rifle_moves = list(rifle['moves']) + list(holds[AIM_HOLD]['moves'])
+    rifle['moves'].update(aim.moves(rifle))
     fplayers.hold('blade', ('blade',), make_blade)
-    fplayers.hold('rifle', ('rifle', AIM_HOLD), make_rifle)
+    fplayers.hold('rifle', ('rifle',), make_rifle)
     for name in sights.NAMES:
-        fplayers.hold(f'sight_{name}', ('rifle', AIM_HOLD), make_sight(name),
-                      moves=[m for m in rifle_moves if aim.sight_of(m) in (None, name)])
+        fplayers.hold(f'sight_{name}', ('rifle',), make_sight(name),
+                      moves=[m for m in rifle['moves'] if aim.sight_of(m) in (None, name)])
     fplayers.MARKS.append(marks)
 
 
