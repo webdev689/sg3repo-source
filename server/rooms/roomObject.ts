@@ -3,7 +3,7 @@ import room from '../../generated/wasm/room.wasm';
 import { realClock } from '../../shared/rooms/clock.ts';
 import { openRoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { PLACEHOLDER_AWAY_MS, RoomHost, type Socket } from '../../shared/rooms/roomHost.ts';
-import { addressKey, addressOf } from '../accounts/address.ts';
+import { addressOf, networkKey } from '../accounts/address.ts';
 import { roomOf } from './front.ts';
 import type { Env } from './worker.ts';
 
@@ -33,7 +33,7 @@ export class RoomObject extends DurableObject<Env> {
     server.addEventListener('message', (event) => host.message(socket, event.data));
     server.addEventListener('close', () => host.closed(socket));
     server.addEventListener('error', () => host.closed(socket));
-    host.open(socket, addressKey(addressOf(request)));
+    host.open(socket, networkKey(addressOf(request)));
     return new Response(null, { status: 101, webSocket: client });
   }
 }

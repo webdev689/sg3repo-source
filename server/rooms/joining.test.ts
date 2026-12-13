@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import { CLOSES } from '../../shared/rooms/closes.ts';
 import { hosted, joined } from '../../shared/rooms/hostForTests.ts';
 import { PageSocket } from '../../shared/rooms/pageForTests.ts';
-import { WAITING_FROM_ONE } from '../../shared/rooms/roomHost.ts';
+import { PLACEHOLDER_PLACES_PER_NETWORK } from '../../shared/rooms/roomHost.ts';
 import { accounts } from '../accounts/accountsForTests.ts';
-import { addressKey } from '../accounts/address.ts';
+import { networkKey } from '../accounts/address.ts';
 import { redeem } from '../accounts/tickets.ts';
 
 /** A room online named `room`, whose tickets the accounts redeem as its object asks them to. */
@@ -29,14 +29,14 @@ test('a ticket for another room does not join this one', async () => {
   assert.deepEqual((await joined(host, '203.0.113.9', await ticketFor('elsewhere'))).closed, CLOSES.notSignedIn);
 });
 
-test('sockets from one IPv6 /64 share one cap while they wait to sign in', () => {
+test("sockets from the /64s of one IPv6 /48 share one network's places", () => {
   const { host } = online();
-  for (let socket = 0; socket < WAITING_FROM_ONE; socket++)
-    host.open(new PageSocket(), addressKey(`2001:db8::${socket}`));
-  const ninth = new PageSocket();
-  host.open(ninth, addressKey('2001:db8:0:0:ffff::1'));
-  assert.deepEqual(ninth.closed, CLOSES.crowded);
+  for (let socket = 0; socket < PLACEHOLDER_PLACES_PER_NETWORK; socket++)
+    host.open(new PageSocket(), networkKey(`2001:db8:0:${socket}::1`));
+  const next = new PageSocket();
+  host.open(next, networkKey('2001:db8:0:ffff::1'));
+  assert.deepEqual(next.closed, CLOSES.crowded);
   const elsewhere = new PageSocket();
-  host.open(elsewhere, addressKey('2001:db8:0:1::1'));
-  assert.equal(elsewhere.closed, null, 'the next /64 is another network');
+  host.open(elsewhere, networkKey('2001:db8:1::1'));
+  assert.equal(elsewhere.closed, null, 'the next /48 is another network');
 });

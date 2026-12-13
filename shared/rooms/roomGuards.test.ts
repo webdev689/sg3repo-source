@@ -5,7 +5,7 @@ import { CLOSES } from './closes.ts';
 import { hosted, joined, settled } from './hostForTests.ts';
 import { PageSocket, helloBytes, inputsBytes } from './pageForTests.ts';
 import { openRoomDoor } from './roomDoor.ts';
-import { HELLO_WAIT_MS, WAITING_FROM_ONE } from './roomHost.ts';
+import { HELLO_WAIT_MS, PLACEHOLDER_PLACES_PER_NETWORK } from './roomHost.ts';
 import { ROOM_WASM } from './roomWasmForTests.ts';
 
 const input = (sequence: number) => ({ sequence, seen: 0n, x: 0, y: 0 });
@@ -169,18 +169,24 @@ test('a full room refuses plainly', async () => {
   );
 });
 
-test('one address holds at most eight sockets waiting to sign in', async () => {
+test('one network cannot fill a room: past its places, its next socket is told it has too many', async () => {
   const { host } = hosted();
-  const waiting = Array.from({ length: WAITING_FROM_ONE + 1 }, () => new PageSocket());
-  for (const page of waiting) host.open(page, 'one');
-  assert.deepEqual(waiting.at(-1)?.closed, CLOSES.crowded);
-  assert.equal((await joined(host, 'another')).closed, null, 'another address is taken');
-  host.message(waiting[0] ?? new PageSocket(), helloBytes('plays'));
-  await settled();
-  assert.equal((await joined(host, 'one')).closed, null, 'one signed in leaves a place');
+  const mine = [];
+  for (let each = 0; each < PLACEHOLDER_PLACES_PER_NETWORK; each++) mine.push(await joined(host, 'one'));
+  assert.ok(
+    mine.every(({ closed, received }) => closed === null && received.length > 0),
+    'each plays',
+  );
+  assert.deepEqual((await joined(host, 'one')).closed, CLOSES.crowded);
+  const waiting = new PageSocket();
+  host.open(waiting, 'one');
+  assert.deepEqual(waiting.closed, CLOSES.crowded, 'refused as it opens, before any sign-in');
+  assert.equal((await joined(host, 'another')).closed, null, 'another network plays');
+  host.closed(mine[0] ?? new PageSocket());
+  assert.equal((await joined(host, 'one')).closed, null, 'one that left gives its place back');
 });
 
-test('a socket gives its waiting place back however it stops waiting', async () => {
+test("a socket gives its network's place back however it goes, and a player keeps theirs", async () => {
   const { host, clock } = hosted((ticket) => Promise.resolve(ticket === 'nobody' ? null : { account: ticket }));
   const opened = (count: number) =>
     Array.from({ length: count }, () => {
@@ -188,21 +194,22 @@ test('a socket gives its waiting place back however it stops waiting', async () 
       host.open(page, 'one');
       return page;
     });
-  const [plays, closes, garbles, nobody] = opened(WAITING_FROM_ONE);
+  const [plays, closes, garbles, nobody] = opened(PLACEHOLDER_PLACES_PER_NETWORK);
   host.message(plays ?? new PageSocket(), helloBytes('plays'));
   host.closed(closes ?? new PageSocket());
   host.message(garbles ?? new PageSocket(), new Uint8Array([1, 2, 3]));
   host.message(nobody ?? new PageSocket(), helloBytes('nobody'));
   await settled();
-  const more = opened(5);
+  const more = opened(4);
   assert.deepEqual(
     more.map(({ closed }) => closed),
-    [null, null, null, null, CLOSES.crowded],
-    'four places back',
+    [null, null, null, CLOSES.crowded],
+    'three places back; the player keeps one',
   );
   clock.advance(HELLO_WAIT_MS);
-  assert.ok(
-    opened(WAITING_FROM_ONE).every(({ closed }) => closed === null),
-    'every place back after the deadline',
+  assert.deepEqual(
+    opened(4).map(({ closed }) => closed),
+    [null, null, null, CLOSES.crowded],
+    'those that never said hello give theirs back at the deadline',
   );
 });

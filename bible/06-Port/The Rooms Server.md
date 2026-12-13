@@ -39,8 +39,7 @@ sockets that join it, and a worker of the page's that runs a room for playing al
   is made, answers `/health` for anyone, and takes a join it refuses to close it with a reason the page reads.
 - A Durable Object on SQLite for each room, its sockets accepted the standard way, its room in memory.
 - The room's ticks catching up a late timer whole, and snapshots sent after a fire's ticks.
-- A cap on sockets from one address waiting to sign in, an IPv6 address counted by its /64; one account playing once
-  in a room, the older socket closed; a full room refused plainly.
+- One account playing once in a room, the older socket closed; a full room refused plainly.
 - A trap closing every socket and resetting the object; a message's size checked before the room reads it; a check
   of the module's exports as it loads; the door lending bytes through `reserve` and `release`.
 - A room alone on a thread of its own, off the game's frames.
@@ -56,6 +55,9 @@ sockets that join it, and a worker of the page's that runs a room for playing al
 - **The Worker refuses more before any object is made**: a request that is no WebSocket, a page not allowed, a page
   built on another protocol, and joins past Cloudflare's counts for one address and one network. No Shores checked no
   page's origin, and counted no joins.
+- **One network holds at most a few sockets in a room**, waiting to sign in or playing, an IPv6 address counted by
+  its /48, so no one network fills a room. No Shores capped only one address's sockets waiting to sign in, which let
+  one address play in every place.
 - **Catch-up has a cap**: 6 ticks a fire, so a long stall is not run in one burst. No Shores caught up all of it.
 - **A token bucket** for each socket, 120 a second with 120 at once, so no second takes more than 240. No Shores
   counted 240 in each second of the clock, so 480 could come across a second's edge.

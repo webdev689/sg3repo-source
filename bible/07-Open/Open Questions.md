@@ -45,6 +45,7 @@ The rooms online are built, with one placeholder room ([[The Server]]):
 
 - [[Which Rooms a Player Can Join]]
 - [[How Long a Player Can Be Away]]
+- [[Players Who Share a Connection]]
 
 ## Playing
 

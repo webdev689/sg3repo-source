@@ -34,9 +34,10 @@ export interface Hosting {
 
 /** How long a socket has to say hello and be signed in. */
 export const HELLO_WAIT_MS = 5000;
-/** The most sockets one address holds while they wait to be signed in: enough for a household's tabs, too few for
- *  one address to fill a room's places. */
-export const WAITING_FROM_ONE = 8;
+/** The most sockets one network holds in a room at once, waiting to sign in or playing, so no one network fills a
+ *  room's places, and its sockets waiting cost the accounts few sign-ins. A placeholder until the owner says how many
+ *  players who share one connection may play in one room. */
+export const PLACEHOLDER_PLACES_PER_NETWORK = 4;
 /** How long a playing socket in a room online may send nothing before its player is let go, milliseconds: a page
  *  sends an input every tick while it plays, so only one that stopped (a hidden tab, a closed lid) or a socket left
  *  open goes this long, and none keeps a place others could play in. A placeholder until the owner sets how long a
@@ -50,7 +51,7 @@ export const CATCH_UP_MOST = 6;
 
 /** A socket the host holds: waiting to say hello, signing in, or playing as a player. */
 interface Held {
-  readonly address: string;
+  readonly network: string;
   readonly bucket: TokenBucket;
   state: 'waiting' | 'signing' | 'playing';
   /** When it last sent a message. */
@@ -64,8 +65,8 @@ export class RoomHost {
   private readonly door: RoomDoor;
   private readonly hosting: Hosting;
   private readonly sockets = new Map<Socket, Held>();
-  /** How many sockets from each address wait to be signed in, kept as they come and go so an open scans nothing. */
-  private readonly waitingFrom = new Map<string, number>();
+  /** How many sockets each network holds, kept as they come and go so an open scans nothing. */
+  private readonly heldFrom = new Map<string, number>();
   private stopTicking: (() => void) | null = null;
   private broken = false;
 
@@ -74,15 +75,15 @@ export class RoomHost {
     this.hosting = hosting;
   }
 
-  /** A socket opened from `address` (as its limits key it): it has `HELLO_WAIT_MS` to say hello and be signed in. */
-  open(socket: Socket, address: string): void {
+  /** A socket opened from `network` (as its limits key it): it has `HELLO_WAIT_MS` to say hello and be signed in. */
+  open(socket: Socket, network: string): void {
     if (this.broken) return close(socket, CLOSES.failed);
-    const waiting = this.waitingFrom.get(address) ?? 0;
-    if (waiting >= WAITING_FROM_ONE) return close(socket, CLOSES.crowded);
-    this.waitingFrom.set(address, waiting + 1);
+    const holding = this.heldFrom.get(network) ?? 0;
+    if (holding >= PLACEHOLDER_PLACES_PER_NETWORK) return close(socket, CLOSES.crowded);
+    this.heldFrom.set(network, holding + 1);
     const { clock } = this.hosting;
     const held: Held = {
-      address,
+      network,
       bucket: new TokenBucket(clock.now()),
       state: 'waiting',
       heard: clock.now(),
@@ -135,7 +136,7 @@ export class RoomHost {
     const player = this.call(() => this.door.join());
     if (player === undefined) return;
     if (player === 0) return this.dismiss(socket, CLOSES.full);
-    this.doneWaiting(held);
+    held.stopWaiting();
     held.state = 'playing';
     held.player = player;
     held.account = signed.account;
@@ -212,25 +213,21 @@ export class RoomHost {
     close(socket, why);
   }
 
-  /** A socket's player leaves the room, if it had one; with no one left playing the room stops ticking. */
+  /** A socket is let go: its network has its place back, and its player leaves the room, if it had one; with no one
+   *  left playing the room stops ticking. */
   private leave(socket: Socket): void {
     const held = this.sockets.get(socket);
     if (!held) return;
     this.sockets.delete(socket);
+    held.stopWaiting();
+    const left = (this.heldFrom.get(held.network) ?? 0) - 1;
+    if (left > 0) this.heldFrom.set(held.network, left);
+    else this.heldFrom.delete(held.network);
     if (held.state === 'playing') this.call(() => this.door.leave(held.player));
-    else this.doneWaiting(held);
     if (![...this.sockets.values()].some((other) => other.state === 'playing')) {
       this.stopTicking?.();
       this.stopTicking = null;
     }
-  }
-
-  /** A socket stops waiting to be signed in: its deadline stops, and its address has its place back. */
-  private doneWaiting(held: Held): void {
-    held.stopWaiting();
-    const left = (this.waitingFrom.get(held.address) ?? 0) - 1;
-    if (left > 0) this.waitingFrom.set(held.address, left);
-    else this.waitingFrom.delete(held.address);
   }
 
   /** A call into the room. One that throws (a WebAssembly trap) leaves the room's memory past trusting: every socket
