@@ -3,7 +3,7 @@
 
 use crate::inputs::Input;
 use alloc::collections::VecDeque;
-use rules::{Controls, Probe};
+use rules::{Controls, Probe, TICK_HZ};
 
 /// How many ticks of inputs a player may run ahead of the room's clock, to ride out a network's jitter.
 pub const SLACK_TICKS: u64 = 6;
@@ -15,6 +15,9 @@ pub const CATCH_UP: usize = 3;
 /// How far behind the room's clock a player may fall for want of inputs before the room steps them as holding no
 /// control.
 pub const STALL_TICKS: u64 = 24;
+/// How long inputs may stand waiting past the slack, two seconds, before the oldest past it are let go as taken: a page
+/// whose clock runs fast, or whose inputs a host's stall left standing, then lags the room no more than this for good.
+pub const STANDING_TICKS: u64 = 2 * TICK_HZ as u64;
 
 #[derive(Debug)]
 pub(crate) struct Player {
@@ -26,6 +29,8 @@ pub(crate) struct Player {
     stepped: u64,
     /// Whether the room has stepped them for want of an input since it last took one, or has taken none yet.
     stalled: bool,
+    /// How many ticks in a row inputs have stood waiting past the slack.
+    standing: u64,
     /// The number of the last input received, and how many inputs have been taken (stepped, or let go as taken).
     pub(crate) received: u32,
     pub(crate) acknowledged: u32,
@@ -41,6 +46,7 @@ impl Player {
             joined: clock,
             stepped: 0,
             stalled: true,
+            standing: 0,
             received: 0,
             acknowledged: 0,
             waiting: VecDeque::new(),
@@ -63,6 +69,20 @@ impl Player {
             // Caught up: time they left unspent is not kept past the slack ahead, so it is never spent later as speed.
             self.stepped = self.stepped.max(clock.saturating_sub(self.joined));
         }
+        self.let_go_standing();
+    }
+
+    /// Inputs that have stood waiting past the slack for `STANDING_TICKS` are let go as taken, the oldest first, down
+    /// to the slack.
+    fn let_go_standing(&mut self) {
+        let past = self.waiting.len().saturating_sub(SLACK_TICKS as usize);
+        self.standing = if past == 0 { 0 } else { self.standing + 1 };
+        if self.standing < STANDING_TICKS {
+            return;
+        }
+        self.waiting.drain(..past);
+        self.acknowledged = self.acknowledged.wrapping_add(past as u32);
+        self.standing = 0;
     }
 
     /// The next input the clock allows.

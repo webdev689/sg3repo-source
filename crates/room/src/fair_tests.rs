@@ -3,7 +3,7 @@
 //! once behind not stepped without control at each late input after.
 
 use super::*;
-use crate::players::{CATCH_UP, SLACK_TICKS, STALL_TICKS, WAITING_LIMIT};
+use crate::players::{CATCH_UP, SLACK_TICKS, STALL_TICKS, STANDING_TICKS, WAITING_LIMIT};
 use rules::{Controls, Probe, step};
 
 const PUSH: Controls = Controls { x: 1.0, y: 0.25 };
@@ -243,4 +243,49 @@ fn ticks_let_go_move_the_clock_on_and_step_no_one() {
     sender.room.let_go(50);
     assert_eq!(sender.room.clock(), 60);
     assert_eq!(sender.room.players[&sender.player].probe, probe);
+}
+
+fn waiting(sender: &Sender) -> usize {
+    sender.room.players[&sender.player].waiting.len()
+}
+
+#[test]
+fn inputs_left_standing_by_host_stalls_the_room_was_never_told_of_are_let_go_down_to_the_slack() {
+    // Three stalls of 15 ticks the host lost without letting the time go, each after ten seconds of play.
+    let mut sender = Sender::new();
+    for _ in 0..3 {
+        sender.play(600, 1);
+        sender.send(15 + 6);
+        sender.play(6, 0);
+    }
+    sender.play(600, 1);
+    assert!(waiting(&sender) <= SLACK_TICKS as usize, "{} inputs stand waiting", waiting(&sender));
+}
+
+#[test]
+fn inputs_stand_waiting_past_the_slack_two_seconds_before_the_oldest_are_let_go_as_taken() {
+    let mut sender = Sender::new();
+    sender.play(600, 1);
+    sender.send(20);
+    let standing = (1..=10 * STANDING_TICKS).find(|_| {
+        sender.tick(1);
+        waiting(&sender) <= SLACK_TICKS as usize
+    });
+    assert_eq!(standing, Some(STANDING_TICKS));
+    assert_eq!(waiting(&sender), SLACK_TICKS as usize, "down to the slack");
+    let pushes = pushes_to(&sender.room.players[&sender.player].probe) as u64;
+    assert!(pushes <= sender.room.clock() + SLACK_TICKS, "none let go stepped the probe: {pushes} pushes");
+}
+
+#[test]
+fn a_page_whose_clock_runs_fast_falls_behind_by_no_more_than_two_seconds_of_its_gain() {
+    // One input more than the clock's each second, for twenty seconds.
+    let mut sender = Sender::new();
+    let most = (0..20 * 60)
+        .map(|tick| {
+            sender.tick(if tick % 60 == 0 { 2 } else { 1 });
+            waiting(&sender)
+        })
+        .max();
+    assert_eq!(most, Some(SLACK_TICKS as usize + 2), "the slack, and two seconds of one input more a second");
 }

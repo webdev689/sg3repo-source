@@ -23,7 +23,11 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
   send its recent inputs again on a lossy link; one that skips a number is refused. The numbers wrap past the largest.
 - **Fair play.** Each tick steps a player's waiting inputs: at most `CATCH_UP` (3), and never more than the ticks
   since they joined plus `SLACK_TICKS` (6), so no one runs more than 6 ticks ahead of the clock. At most
-  `WAITING_LIMIT` (30) wait; past that the oldest are let go and counted as taken.
+  `WAITING_LIMIT` (30) wait; past that the oldest are let go and counted as taken. Inputs that stand waiting past the
+  slack for `STANDING_TICKS` (two seconds) are let go down to it the same way, so a page whose clock runs fast, or
+  whose inputs a host's stall left standing, never lags the room by more than that for good.
+- **A host that falls behind** runs a few ticks at once and tells the room the rest it lets go (`let_go`): the clock
+  moves on without stepping anyone, so the inputs pages made meanwhile are caught up, not left waiting.
 - **Time away is not banked.** Ticks a player leaves unspent while no input comes are theirs to catch up with only
   while inputs wait: once none is left waiting, those ticks count as spent, so a player who stopped a while and then
   sends a burst is taken as one who never stopped. A player `STALL_TICKS` (24) behind with no input to take is
