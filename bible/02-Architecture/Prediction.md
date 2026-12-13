@@ -36,8 +36,8 @@ room.
   ([[How the Probe Is Moved]]).
 - **The rules in the browser** (`rules/rules.ts`) are the same `rules.wasm` the room's rules are built from, loaded
   through their door: its exports are checked by name and kind, and its layout against the one this build was made
-  with, before a step is taken. A test drives the agreement's scripted run through it and reaches the fingerprint
-  pinned in `crates/rules/agreed.txt`.
+  with, before a step is taken. A test drives the agreement's scripted run and sweep through it and reaches the
+  fingerprint pinned in `crates/rules/agreed.txt`.
 - **Each tick** (`net/prediction.ts`): the input is numbered, from 1 for each join; stepped at once; kept until the room
   takes it; and sent with up to 7 kept before it, so a message lost costs nothing ([[Messages]]). No input is made,
   and nothing predicted, while 120 wait, two seconds of them, as an input let go would leave a gap the room refuses.

@@ -67,16 +67,24 @@ fn layout_ts() -> String {
     text
 }
 
-/// The rules' scripted run for the page's test, which drives it through the rules' WebAssembly to the fingerprint
-/// pinned in `crates/rules/agreed.txt`: written from the script itself, so the two languages cannot drift apart.
+/// The rules' scripted run and sweep for the page's test, which drives them through the rules' WebAssembly to the
+/// fingerprint pinned in `crates/rules/agreed.txt`: written from the agreement itself, so the two languages cannot
+/// drift apart. Each of the sweep's cases is a probe's numbers, then its controls', in the layout's order.
 fn agreement_ts() -> String {
-    use rules::agreement::{SCRIPT, START};
+    use rules::agreement::{SCRIPT, START, sweep};
     let start: Vec<String> = START.to_floats().iter().map(|number| ts_number(*number)).collect();
-    let mut text = String::from("// Made by `cargo xtask schema` from the rules' scripted run.\n");
+    let mut text = String::from("// Made by `cargo xtask schema` from the rules' agreement.\n");
     text.push_str(&format!("export const START: readonly number[] = [{}];\n", start.join(", ")));
     text.push_str("export const SCRIPT: readonly (readonly [number, number, number])[] = [\n");
     for (ticks, x, y) in SCRIPT {
         text.push_str(&format!("  [{ticks}, {}, {}],\n", ts_number(x), ts_number(y)));
+    }
+    text.push_str("];\n");
+    text.push_str("export const SWEEP: readonly (readonly number[])[] = [\n");
+    for (probe, controls) in sweep() {
+        let numbers: Vec<String> =
+            probe.to_floats().iter().chain(&controls.to_floats()).map(|n| ts_number(*n)).collect();
+        text.push_str(&format!("  [{}],\n", numbers.join(", ")));
     }
     text.push_str("];\n");
     text
@@ -254,12 +262,14 @@ mod tests {
     }
 
     #[test]
-    fn the_scripted_run_is_written_with_every_number_as_typescript_reads_it() {
+    fn the_scripted_run_and_the_sweep_are_written_with_every_number_as_typescript_reads_it() {
         let text = agreement_ts();
         assert!(text.contains("export const START: readonly number[] = [0.25, -0.5, 0.0, 0.0];\n"), "{text}");
         assert!(text.contains("  [90, 1.0, 0.0],\n"), "{text}");
         assert!(text.contains("  [10, Number.NaN, Number.POSITIVE_INFINITY],\n"), "{text}");
-        assert_eq!(text.matches("\n  [").count(), rules::agreement::SCRIPT.len());
+        let rows = rules::agreement::SCRIPT.len() + rules::agreement::SWEEP_CASES;
+        assert_eq!(text.matches("\n  [").count(), rows);
+        assert!(text.contains("export const SWEEP: readonly (readonly number[])[] = [\n"), "{text}");
     }
 
     #[test]

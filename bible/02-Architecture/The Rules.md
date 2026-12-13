@@ -35,8 +35,10 @@ the same inputs ([[The Rules Agree to the Bit]]).
 - `layout.rs` lays each type out as 64-bit floats in a fixed order. That is how a state crosses a WebAssembly door,
   what a fingerprint is taken over (FNV-1a over each float's little-endian bits), and what `cargo xtask schema` writes
   out for TypeScript as `generated/messages/ts/layout.ts`.
-- `agreement.rs` holds a scripted run that drives the probe every way the rules act. Its fingerprint is pinned in
-  `crates/rules/agreed.txt`, and it is part of the protocol's version ([[Messages]]).
+- `agreement.rs` holds a scripted run that drives the probe every way the rules act, and a sweep of 256 probes and
+  controls drawn from a fixed seed (SplitMix64) where the script never goes: small axes, far positions, and speeds
+  whose square overflows, each stepped once. Their fingerprint is pinned in `crates/rules/agreed.txt`, and it is part
+  of the protocol's version ([[Messages]]), so a change to the rules that only such a probe meets still moves it.
 
 ## Through WebAssembly
 
@@ -47,8 +49,9 @@ the same inputs ([[The Rules Agree to the Bit]]).
   reserves one exchange buffer for good, writes a probe and its controls into it, steps them, and reads the next probe
   from the same bytes, through a fresh view each time, as the memory may grow (`client/src/rules/rules.ts`). At load it
   checks the module's exports by name and kind, and `rules_layout` against the layout it was built with.
-- A test runs the agreement's scripted run, as `cargo xtask schema` writes it out, through the page's door and reaches
-  the fingerprint pinned in `agreed.txt`, so the page's side agrees to the bit with the room's ([[Prediction]]).
+- A test runs the agreement's scripted run and sweep, as `cargo xtask schema` writes them out, through the page's
+  door and reaches the fingerprint pinned in `agreed.txt`, so the page's side agrees to the bit with the room's
+  ([[Prediction]]).
 - `cargo xtask wasm` builds this module and the room's for release into `generated/wasm/`
   ([[The Doors Import Nothing]]).
 
