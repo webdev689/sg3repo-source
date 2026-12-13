@@ -160,12 +160,11 @@ fn write(path: &Path, text: &str) -> Result<(), String> {
 }
 
 /// flatc writes the code that the flatbuffers crate and the npm package read, so all three are the one version: the
-/// crate's pin in Cargo.toml, and the package's in package.json once the page depends on it.
+/// crate's pin in Cargo.toml, and the package's in package.json.
 fn pins_agree(root: &Path, flatc: &str) -> Result<(), String> {
-    let crate_pin = pin_in(root, "Cargo.toml", "flatbuffers = \"=")?;
-    let npm_pin = pin_in(root, "package.json", "\"flatbuffers\": \"").ok();
-    for (file, pin) in [("Cargo.toml", Some(crate_pin)), ("package.json", npm_pin)] {
-        if let Some(pin) = pin.filter(|pin| pin != flatc) {
+    for (file, prefix) in [("Cargo.toml", "flatbuffers = \"="), ("package.json", "\"flatbuffers\": \"")] {
+        let pin = pin_in(root, file, prefix)?;
+        if pin != flatc {
             return Err(format!("{file} pins flatbuffers {pin}, but tools/install-flatc.sh pins flatc {flatc}"));
         }
     }
@@ -221,9 +220,19 @@ mod tests {
     }
 
     #[test]
-    fn pins_that_agree_pass_while_the_page_has_no_flatbuffers_yet() {
-        let folder = folder_with("agree", &[("Cargo.toml", "flatbuffers = \"=25.9.23\"\n")]);
+    fn pins_that_agree_pass() {
+        let files =
+            [("Cargo.toml", "flatbuffers = \"=25.9.23\"\n"), ("package.json", "  \"flatbuffers\": \"25.9.23\",\n")];
+        let folder = folder_with("agree", &files);
         assert_eq!(pins_agree(&folder, "25.9.23"), Ok(()));
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_page_without_the_flatbuffers_package_is_refused() {
+        let files = [("Cargo.toml", "flatbuffers = \"=25.9.23\"\n"), ("package.json", "{}\n")];
+        let folder = folder_with("no-npm", &files);
+        assert_eq!(pins_agree(&folder, "25.9.23"), Err("package.json pins no flatbuffers".to_owned()));
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
