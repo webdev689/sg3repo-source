@@ -10,16 +10,36 @@ fn note(path: &str, text: &str) -> Vec<(String, String)> {
 
 #[test]
 fn links_name_their_target_before_alias_heading_or_block() {
-    let text = "See [[Sailing]], [[Sailing|the sails]], [[Sailing#Wind]] and ![[hull.png]].";
+    let text =
+        "See [[Sailing]], [[Sailing|the sails]], [[Sailing#Wind]], | [[Sailing\\|in a table]] | and ![[hull.png]].";
     let targets: Vec<String> = wikilinks_of(text).into_iter().map(|link| link.target).collect();
-    assert_eq!(targets, ["Sailing", "Sailing", "Sailing", "hull.png"]);
+    assert_eq!(targets, ["Sailing", "Sailing", "Sailing", "Sailing", "hull.png"]);
+}
+
+#[test]
+fn a_link_to_a_heading_the_note_lacks_is_a_problem() {
+    let vault = files(&["bible/Sailing.md", "bible/Home.md"]);
+    let sailing = "# Sailing\n\n## The Wind\n\n```\n## Not a heading\n```\n";
+    let home = "# Home\n\n## Here\n\n[[Sailing#The Wind]] [[Sailing#the wind|wind]] [[Sailing#The Wind\\|in a table]] [[#Here]]\n[[Sailing#Gone]] [[Sailing#Not a heading]] [[#Nowhere]]\n";
+    let notes = [note("bible/Sailing.md", sailing), note("bible/Home.md", home)].concat();
+    let problems = check(&notes, &vault, |_| None);
+    let messages: Vec<&str> = problems.iter().map(|problem| problem.message.as_str()).collect();
+    assert_eq!(
+        messages,
+        [
+            "[[Sailing#Gone]] links to no such heading",
+            "[[Sailing#Not a heading]] links to no such heading",
+            "[[#Nowhere]] links to no such heading"
+        ]
+    );
+    assert!(problems.iter().all(|problem| problem.line == Some(6)));
 }
 
 #[test]
 fn links_in_code_are_not_links() {
     let text = "`[[Not a link]]`\n```\n[[Also not]]\n```\n[[Real]]\n";
     let links = wikilinks_of(text);
-    assert_eq!(links, vec![Link { target: "Real".to_owned(), line: 5, split: false }]);
+    assert_eq!(links, vec![Link { target: "Real".to_owned(), heading: None, line: 5, split: false }]);
 }
 
 #[test]
@@ -56,6 +76,27 @@ fn code_refs_must_exist_and_hold_their_symbol() {
     assert_eq!(
         messages,
         ["code: crates/core/src/wind.rs defines no \"calm\"", "code: crates/core/src/gone.rs does not exist"]
+    );
+}
+
+#[test]
+fn a_code_path_outside_the_repository_is_refused_though_it_reads() {
+    let text = "---\ncode:\n  - /etc/hostname\n  - ../outside/lib.rs\n  - crates/core/../../outside/lib.rs\n---\n";
+    let problems = check(&note("bible/Home.md", text), &files(&["bible/Home.md"]), |_| Some(String::new()));
+    let lines: Vec<Option<usize>> = problems.iter().map(|problem| problem.line).collect();
+    assert_eq!(lines, [Some(3), Some(4), Some(5)]);
+    assert!(problems.iter().all(|problem| problem.message.contains("outside the repository")), "{problems:?}");
+}
+
+#[test]
+fn a_code_folder_holds_files_and_no_symbol() {
+    let text = "---\ncode:\n  - crates/core/src/\n  - crates/core\n  - crates/core/src/#gust\n  - crates/gone/\n---\n";
+    let vault = files(&["bible/Home.md", "crates/core/src/wind.rs"]);
+    let problems = check(&note("bible/Home.md", text), &vault, |_| None);
+    let messages: Vec<&str> = problems.iter().map(|problem| problem.message.as_str()).collect();
+    assert_eq!(
+        messages,
+        ["code: crates/core/src/ is a folder: a symbol is named in its file", "code: crates/gone/ does not exist"]
     );
 }
 

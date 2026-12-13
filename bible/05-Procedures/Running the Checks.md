@@ -62,7 +62,7 @@ CI installs Node 22 and runs `npm ci` before the check.
 | html | A page that is more than one canvas and one module script, a stylesheet in the client, and a script that builds, styles or writes into the page's elements outside the bridge files the check lists ([[The Page Builds Its Few Elements in Known Places]]). |
 | assets | A file over 1 MB, and media or builds outside `bible/Attachments/` ([[Generated Files Stay Out of Git]]). |
 | crates | A crate not declared in `CRATES`, a dependency its entry does not allow, a crate without the workspace's lints, an attribute anywhere in a Rust file's code that allows unsafe code in a crate `CRATES` gives no reason for or outside every crate, and a `#[path]` that takes a module's file from outside its crate. |
-| vault | A link that resolves to no note, a `code:` path that does not exist or does not define its symbol, and a note's line past 120 characters ([[Notes Say How It Works Now]]). |
+| vault | A link that resolves to no note, or names a heading its note lacks; a `code:` path outside the repository, one that does not exist or does not define its symbol, and a folder given a symbol; and a note's line past 120 characters ([[Notes Say How It Works Now]]). |
 | note history | A note's line that tells history: an old value, an earlier plan ([[Writing Notes]]). |
 
 The toolkit in `tools/claude-toolkit/` is kept as its author ships it: the size, comments and assets checks skip it.
