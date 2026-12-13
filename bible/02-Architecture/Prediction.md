@@ -36,13 +36,16 @@ room.
   ([[How the Probe Is Moved]]).
 - **The rules in the browser** (`rules/rules.ts`) are the same `rules.wasm` the room's rules are built from, loaded
   through their door: its exports are checked by name and kind, and its layout against the one this build was made
-  with, before a step is taken. A test drives the agreement's scripted run and sweep through it and reaches the
+  with, before a step is taken. A module that does not download or compile stops the start with "The game failed to
+  load: check your connection, then reload."; one that fails those checks, with "The game failed to start: reload the
+  page to try again." A test drives the agreement's scripted run and sweep through it and reaches the
   fingerprint pinned in `crates/rules/agreed.txt`.
-- **Each tick** (`net/prediction.ts`): the input is numbered, from 1 for each join; stepped at once; kept until the room
-  takes it; and sent with up to 7 kept before it, so a message lost costs nothing ([[Messages]]). No input is made,
-  and nothing predicted, while 120 wait, two seconds of them, as an input let go would leave a gap the room refuses.
-  That is as many messages as the room takes from a socket at once (`WAITING_MOST` is `MESSAGES_BURST`), so all a
-  network held back goes through when it lets them go at once; a test holds back four seconds of them.
+- **Each tick** (`net/prediction.ts`): the input is stepped at once, then numbered, from 1 for each join, so a step
+  that throws makes no input and leaves no gap the room refuses; kept until the room takes it; and sent with up to 7
+  kept before it, so a message lost costs nothing ([[Messages]]). No input is made, and nothing predicted, while 120
+  wait, two seconds of them, as an input let go would leave a gap the room refuses. That is as many messages as the
+  room takes from a socket at once (`WAITING_MOST` is `MESSAGES_BURST`), so all a network held back goes through when
+  it lets them go at once; a test holds back four seconds of them.
 - **The room's word.** Each snapshot says where the player's probe stands after the last input the room took. Where
   that is, to the bit, what was predicted at that input, the prediction from there on is already right and nothing is
   stepped again, as it is while the room agrees; a word at the input it took last time is checked against its last

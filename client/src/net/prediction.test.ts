@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { hosted, joined } from '../../../shared/rooms/hostForTests.ts';
 import { RULES_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
-import { type Controls, NO_CONTROLS, type Probe, type Rules, probeOf, rulesFrom, sameBits } from '../rules/rules.ts';
+import { type Controls, type Probe, type Rules, probeOf, rulesFrom, sameBits } from '../rules/rules.ts';
 import { Prediction, SENT_MOST, WAITING_MOST } from './prediction.ts';
 import { inputsBytes, readFromRoom } from './wire.ts';
 
@@ -23,7 +23,7 @@ function counting(rules: Rules = RULES) {
 const SCRIPT: Controls[] = [
   ...Array<Controls>(30).fill(RIGHT),
   ...Array<Controls>(30).fill({ x: -0.5, y: 0.75 }),
-  ...Array<Controls>(30).fill(NO_CONTROLS),
+  ...Array<Controls>(30).fill({ x: 0, y: 0 }),
   ...Array<Controls>(30).fill({ x: -1, y: -1 }),
 ];
 
@@ -142,4 +142,21 @@ test('each message carries the newest input and up to seven before it, and the r
   for (let tick = 0; tick < 8; tick++) clock.advance(TICK_MS);
   assert.equal(page.closed, null, 'nothing out of order');
   assert.equal(page.snapshots().at(-1)?.acknowledged, 12, 'every input taken once');
+});
+
+test('a step of the rules that throws makes no input, so the next one leaves no gap in the numbers', () => {
+  let throwing = true;
+  const prediction = new Prediction({
+    step: (probe, controls) => {
+      if (throwing) throw new WebAssembly.RuntimeError('unreachable');
+      return RULES.step(probe, controls);
+    },
+  });
+  prediction.heard(probeOf(0, 0, 0, 0), 0);
+  assert.throws(() => prediction.next(RIGHT, 0), WebAssembly.RuntimeError);
+  throwing = false;
+  assert.deepEqual(
+    prediction.next(RIGHT, 0)?.map((input) => input.sequence),
+    [1],
+  );
 });

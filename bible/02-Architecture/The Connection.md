@@ -33,36 +33,47 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 - **Signing in** (`net/accounts.ts`). The player is made a guest the first time a join needs it. The session's token
   is kept in the game thread's own store, under the accounts' origin, and sent only there, as a bearer token: never to
   the rooms, never in an address. Before each join the game asks the accounts for a one-time ticket to that room
-  ([[Accounts]]). Two asks at once make one guest. A token the accounts no longer know is let go and a new guest made,
-  once. An ask unanswered after 10 seconds is given up, and the player reads that sign-in is not answering. A
-  refusal for too many tries is not asked again before the wait it names in `Retry-After`.
+  ([[Accounts]]). A token the store does not read within its 3 seconds is played without: the visit's guest is held in
+  memory, and the one kept is left for the next visit ([[The Game Thread]]). Two asks at once make one guest, and so
+  do two tabs on a first visit where the browser has Web Locks: one tab at a time reads, makes and keeps the token. A
+  token the accounts no longer know is let go and a new guest made, once. An ask unanswered after 10 seconds is given
+  up, and the player reads that sign-in is not answering. An ask that reaches no one, as when the player's own network
+  is down, reads as a lost room. A refusal for too many tries, or for too many new players, is not asked again before
+  the wait it names in `Retry-After`.
 - **The two channels** (`net/channels.ts`) carry the same bytes ([[Messages]]):
   - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, which says hello with the ticket once open.
   - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts`) and hands
-    it one end of a `MessageChannel`, which says hello with no ticket. Leaving ends the worker; a worker that fails to
-    load is a room that failed ([[The Server]]).
+    it one end of a `MessageChannel`, which says hello with no ticket. Leaving ends the worker. A worker whose script
+    or WebAssembly does not load (a cache gone stale, a build no longer served) is a room that did not load, which a
+    new worker would not mend; an error uncaught on its thread is a room that failed ([[The Server]]). Either is
+    logged, and kept from the game's thread, which would show it as a fault.
 - **Holding on** (`net/connection.ts`). No input goes before the room's welcome, and a welcome in another protocol
   sends the page to reload. Each of the rooms' closes ([[The Server]]) has what follows it, in one table:
 
 | The room closed because | The game | The player reads |
 |---|---|---|
-| The network dropped, the room failed, the sign-in was not checked | Joins again | Lost the room: joining again. |
+| The network dropped, the accounts were not reached, the room failed, the sign-in was not checked | Joins again | Lost the room: joining again. |
 | The room is full | Joins again | The room is full: joining again soon. |
 | Too many joins wait from the player's network | Joins again | Too many joins from your network: joining again soon. |
 | The accounts did not answer, or gave no ticket | Joins again | Sign-in is not answering: joining again soon. |
 | The accounts refused too many tries | Joins again, once their wait is over | Too many sign-in tries: joining again when sign-in allows. |
-| The player is in the room in another tab | Stops | The room's own words |
+| The accounts made no guest, for too many new players this hour | Joins again, once their wait is over | Too many new players right now: joining again when sign-in allows. |
+| The player joined from another tab | Stops | The room's own words, which say to reload this page to play here |
 | No such room | Stops | The room's own words |
+| Alone, the room's thread or its WebAssembly did not load | Stops | The room's own words, which say to reload |
 | The game broke the messages' rules | Stops | The room's own words, which say to reload |
 | The game was updated | Reloads the page, once for each new build | The game was updated: reload the page. |
 | The player was away too long | Joins again once the player plays | You were away too long: play to join again. |
 
-- A close is read by its code and words, else by its code alone; one the table does not name is a dropped network.
+- A close is read by its code and words, else by its code alone; one the table does not name is a dropped network. A
+  join that fails for a reason none of these name is logged to the console, and joined again as a lost room.
 - **Away.** A hidden tab plays no ticks, so it sends nothing and a room online lets it go. The game joins again at the
   next tick it plays, when the tab is shown again, not after a wait: a hidden tab would spend a ticket and a join each
   time.
 - **Joining again** waits 1, 2, 4 and 8 seconds, then 15 between tries; the waits start over once a join has held a
-  minute. The line goes once the room welcomes the player again.
+  minute. Online, a wait that ends in a tab that has played no tick for a quarter of a second, a hidden tab, joins at
+  the next tick it plays instead: joining by itself, it would spend a ticket, and take the room from the tab the
+  player plays in. Alone, the wait alone decides. The line goes once the room welcomes the player again.
 - **A quiet room.** A room that says nothing for 5 seconds, when it sends snapshots thirty times a second, is let go
   and joined again, as a network gone silent can leave a socket open long after. The 5 seconds start when the socket
   is opened, with the ticket in hand, so a socket that never answers is let go and tried again the same way.

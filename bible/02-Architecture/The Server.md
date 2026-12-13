@@ -91,11 +91,12 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | 1013 | The room is full | The room is full: try again soon. |
 | 1013 | Its network holds 4 sockets in the room already, or 20 joined from its address in a minute, or 60 from its network | Too many joins from your network: try again soon. |
 | 1013 | The accounts did not answer, or not within the 5 seconds to say hello; logged | Sign-in is not answering: try again soon. |
-| 4001 | The account joined from another tab | You are in this room in another tab: play there. |
+| 4001 | The account joined from another tab | You joined from another tab: reload this page to play here. |
 | 4002 | Built on another protocol | The game was updated: reload the page. |
 | 4003 | No hello in 5 seconds, or a ticket that signs in no one | The room could not check your sign-in: join again. |
 | 4004 | No such room | There is no such room: reload the page. |
 | 4005 | Online, a playing socket sent nothing for 30 seconds | You were away too long: play to join again. |
+| 4006 | Alone, the room's thread or its WebAssembly did not load | The game failed to load: check your connection, then reload. |
 
 - **Alone** (`client/src/room/`): the game's thread starts `roomWorker.ts` for each join and hands it one end of a
   channel ([[The Connection]]). The

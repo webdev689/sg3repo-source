@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { SCRIPT, START, SWEEP } from '../../../generated/messages/ts/agreement.ts';
 import { CONTROLS_X, CONTROLS_Y, LAYOUT, PROBE_FLOATS } from '../../../generated/messages/ts/layout.ts';
 import { ROOM_WASM, RULES_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
-import { type Probe, probeOf, rulesFrom, sameBits } from './rules.ts';
+import { type Probe, RulesNotLoaded, loadRules, probeOf, rulesFrom, sameBits } from './rules.ts';
 
 /** The value pinned under `name` in the file both languages' tests read: lines of a name, a space, then the value. */
 function pinned(name: string): string {
@@ -64,4 +64,9 @@ test('rules that lay their numbers out otherwise than this build are refused at 
 test('two probes are the same only to the bit: a zero and a zero below it differ', () => {
   assert.ok(sameBits(probeOf(0, 1, 2, 3), probeOf(0, 1, 2, 3)));
   assert.ok(!sameBits(probeOf(0, 1, 2, 3), probeOf(-0, 1, 2, 3)));
+});
+
+test('rules that do not download are refused as not loaded, apart from rules refused at load', async (t) => {
+  t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response('not found', { status: 404 })));
+  await assert.rejects(loadRules(), RulesNotLoaded);
 });

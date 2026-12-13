@@ -25,9 +25,6 @@ export interface Controls {
   readonly y: number;
 }
 
-/** No control held. */
-export const NO_CONTROLS: Controls = { x: 0, y: 0 };
-
 export interface Rules {
   /** The probe one tick on under `controls`: a new probe, `probe` left as it was. */
   step(probe: Probe, controls: Controls): Probe;
@@ -104,11 +101,17 @@ export function rulesFrom(module: WebAssembly.Module, layout: readonly number[] 
   };
 }
 
+/** The rules' module did not download or compile: the connection's doing, or a cache's, not the module's. */
+export class RulesNotLoaded extends Error {}
+
 /** The rules, fetched and compiled as the game starts. Vite names the built module by its content, and serves it
- *  in development revalidated each time, so a cache never hands a new page an old module. */
+ *  in development revalidated each time, so a cache never hands a new page an old module. Throws `RulesNotLoaded`
+ *  where the module does not download or compile. */
 export async function loadRules(): Promise<Rules> {
   const module = await WebAssembly.compileStreaming(
     fetch(new URL('../../../generated/wasm/rules.wasm', import.meta.url)),
-  );
+  ).catch((error: unknown) => {
+    throw new RulesNotLoaded(`rules.wasm did not load: ${String(error)}`);
+  });
   return rulesFrom(module);
 }

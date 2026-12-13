@@ -17,6 +17,7 @@ export class InputQueue {
   private events: InputEvent[] = [];
   private lockedAt = Number.NEGATIVE_INFINITY;
   private readonly clock: () => number;
+  private stopped = false;
 
   /** A queue whose time is `clock`, milliseconds. */
   constructor(clock: () => number = () => performance.now()) {
@@ -24,6 +25,7 @@ export class InputQueue {
   }
 
   add(event: InputEvent): void {
+    if (this.stopped) return;
     const last = this.events.at(-1);
     if (event.kind === 'lock') this.lockedAt = this.clock();
     if (event.kind === 'move') {
@@ -46,6 +48,11 @@ export class InputQueue {
     const taken = this.events;
     this.events = [];
     return taken;
+  }
+
+  /** Lets go of what it holds, and keeps nothing more: no one takes it once the game has stopped. */
+  stop(): void {
+    [this.stopped, this.events] = [true, []];
   }
 }
 

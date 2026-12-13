@@ -27,7 +27,7 @@ export const CLOSES = {
   /** The accounts did not answer whose a ticket is. */
   signInDown: { code: 1013, reason: 'Sign-in is not answering: try again soon.' },
   /** The same account joined the room on another socket, which plays on. */
-  elsewhere: { code: 4001, reason: 'You are in this room in another tab: play there.' },
+  elsewhere: { code: 4001, reason: 'You joined from another tab: reload this page to play here.' },
   /** A page built on another protocol: it reloads once to take the new one. */
   updated: { code: 4002, reason: 'The game was updated: reload the page.' },
   /** No hello in time, or a ticket the accounts did not take. */
@@ -35,4 +35,6 @@ export const CLOSES = {
   unknownRoom: { code: 4004, reason: 'There is no such room: reload the page.' },
   /** A playing socket that sent nothing for a while: the page joins again once its player plays. */
   away: { code: 4005, reason: 'You were away too long: play to join again.' },
+  /** Alone, the room's thread or its WebAssembly did not load: a cache gone stale, or a build no longer served. */
+  notLoaded: { code: 4006, reason: 'The game failed to load: check your connection, then reload.' },
 } as const satisfies Record<string, Close>;
