@@ -143,3 +143,20 @@ test('each message carries the newest input and up to seven before it, and the r
   assert.equal(page.closed, null, 'nothing out of order');
   assert.equal(page.snapshots().at(-1)?.acknowledged, 12, 'every input taken once');
 });
+
+test('a step of the rules that throws makes no input, so the next one leaves no gap in the numbers', () => {
+  let throwing = true;
+  const prediction = new Prediction({
+    step: (probe, controls) => {
+      if (throwing) throw new WebAssembly.RuntimeError('unreachable');
+      return RULES.step(probe, controls);
+    },
+  });
+  prediction.heard(probeOf(0, 0, 0, 0), 0);
+  assert.throws(() => prediction.next(RIGHT, 0), WebAssembly.RuntimeError);
+  throwing = false;
+  assert.deepEqual(
+    prediction.next(RIGHT, 0)?.map((input) => input.sequence),
+    [1],
+  );
+});

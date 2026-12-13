@@ -1,4 +1,4 @@
-// The player's own probe, predicted: each tick's input is numbered, stepped at once by the same rules the room runs,
+// The player's own probe, predicted: each tick's input is stepped at once by the same rules the room runs, numbered,
 // sent, and kept until the room takes it. The room's word is the truth at the input it last took; the inputs it has
 // not taken are stepped on it again, unless its word is, to the bit, what was predicted at that input, as it is while
 // the room agrees: the prediction from there on is then already right, and nothing is stepped again.
@@ -41,8 +41,9 @@ export class Prediction {
    *  inputs to send, oldest first: the newest and up to `SENT_MOST - 1` before it. Null while `WAITING_MOST` wait. */
   next(controls: Controls, seen: number): readonly Sent[] | null {
     if (this.waiting.length >= WAITING_MOST) return null;
-    this.sequence += 1;
+    // Stepped before it is numbered: rules that throw make no input, and leave no gap the room would refuse.
     const after = this.probe && this.rules.step(this.probe, controls);
+    this.sequence += 1;
     [this.previous, this.probe] = [this.probe, after];
     this.waiting.push({ sequence: this.sequence, seen, controls, after });
     return this.waiting.slice(-SENT_MOST);
