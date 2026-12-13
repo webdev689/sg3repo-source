@@ -69,4 +69,20 @@ Later, while it was being built:
 
 Links: [[The Forge]], [[First Person]], [[The Test Ground]], [[Movement]],
 [[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]],
-[[First Person Aims Down the Sights, as Starfield Does, With Optics on an Integrated Rail]]
+[[First Person Aims Down the Sights, as Starfield Does, With Optics on an Integrated Rail]],
+[[Shooting Kicks, Slick and Crunchy, and Stargrim Leans on Ranged Combat]]
+
+## Claude's calls
+
+Each is the owner's to change.
+
+| Call | Where |
+|---|---|
+| The palette: sixteen ramps of sixteen steps, from void and gunmetal through olive, ember and photon to three skins | `shared/palette.json`, [[Sprite Forge]] |
+| The hair takes the umber ramp until the owner names one | [[Sprite Forge]] |
+| The rifle, the blade and the patrol attire are Claude's own designs, made in the forge's code, not free models | [[Sprite Forge]], [[Outfits]] |
+| The attire's colours: an olive belt, an indigo visor with a photon line, a hazard status light | [[Outfits]] |
+| Both weapons are always carried: the blade folded on the hip, the rifle slung on the back | [[Testground]] |
+| A draw's or a holster's frame shows a tenth of a second, a placeholder | [[Testground]] |
+| Crouched, a body is 1 m tall and moves at half a walk, the pace a placeholder | [[The Walker]] |
+| Third person aims over the shoulder, as No Shores does | [[Weapon Feel]] |
