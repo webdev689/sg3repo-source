@@ -63,6 +63,18 @@ class Shown(unittest.TestCase):
         self.assertTrue(all(layers.draws('blade_hip', m) for m in moves.MOVES if not layers.draws('blade', m)
                             or m in wm.MOVES))
 
+    def test_each_layer_shows_its_weapon_in_the_moves_it_is_drawn_in(self):
+        gear = {m: [moves.pose(m, f, 0, 0.0)[1] for f in range(moves.MOVES[m].frames)] for m in moves.MOVES}
+        for layer in weapons.PLACE:
+            for move in [m for m in moves.MOVES if layers.draws(layer, m)]:
+                self.assertTrue(any(weapons.shows(layer, g) for g in gear[move]), (layer, move))
+        for move in ('blade_draw', 'blade_holster'):
+            for g in gear[move]:
+                self.assertEqual(sum(weapons.shows(n, g) for n in ('blade', 'blade_folded', 'blade_hip')), 1, move)
+        for move in ('rifle_draw', 'rifle_holster'):
+            for g in gear[move]:
+                self.assertEqual(sum(weapons.shows(n, g) for n in ('rifle', 'rifle_back')), 1, move)
+
     def test_the_element_encompasses_the_blade(self):
         for s in np.linspace(0.0, folding_blade.length() - 0.01, 9):
             blade = folding_blade._section(s, folding_blade._scale_at(s))

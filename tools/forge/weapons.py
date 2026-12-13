@@ -40,14 +40,16 @@ MOVES = {'blade': BLADE + HELD, 'blade_folded': DRAWS_BLADE, 'blade_hip': GENERA
          'rifle': RIFLE, 'rifle_back': GENERAL + BLADE + DRAWS_RIFLE}
 
 
-def blade_state(gear):
-    """Where the blade is in a frame: 'drawn', 'folded' (in the hand, unfolding or folding) or 'hip'."""
-    return gear.get('blade', 'drawn')
+# each layer's weapon and the place it shows it in (weapon_moves.py's gear)
+PLACE = {'blade': ('blade', 'drawn'), 'blade_folded': ('blade', 'folded'), 'blade_hip': ('blade', 'hip'),
+         'rifle': ('rifle', 'hand'), 'rifle_back': ('rifle', 'back')}
 
 
-def rifle_state(gear):
-    """Where the rifle is in a frame: 'hand' or 'back'."""
-    return gear.get('rifle', 'hand')
+def shows(layer, gear):
+    """Whether layer `layer` shows its weapon in a frame of `gear`: where the frame puts the weapon in the layer's
+    place, or says nothing of it (a move the layer is drawn in, not a draw or a holster)."""
+    key, place = PLACE[layer]
+    return gear.get(key, place) == place
 
 
 def _hide(obs, hidden):
@@ -67,7 +69,7 @@ def _blade(figure):
     made = folding_blade.build()
     folding_blade.set_state(made, 1.0, 1.0)
     figure.hold('right', made['all'])
-    figure.on_place(lambda f, pose, gear: _hide(made['all'], blade_state(gear) != 'drawn'))
+    figure.on_place(lambda f, pose, gear: _hide(made['all'], not shows('blade', gear)))
     return made['all']
 
 
@@ -76,7 +78,7 @@ def _blade_folded(figure):
     figure.hold('right', made['all'])
 
     def lay(f, pose, gear):
-        if blade_state(gear) == 'folded' and gear.get('right') is not None:
+        if shows('blade_folded', gear) and gear.get('right') is not None:
             folding_blade.set_state(made, *gear.get('fold', (1.0, 1.0)), frame=gear['right'])
         else:
             _hide(made['all'], True)
@@ -86,7 +88,7 @@ def _blade_folded(figure):
 
 def _blade_hip(figure):
     obs = _hung(figure, folding_blade.hilt(), weapon_moves.hip(figure.body))
-    figure.on_place(lambda f, pose, gear: _hide(obs, blade_state(gear) != 'hip'))
+    figure.on_place(lambda f, pose, gear: _hide(obs, not shows('blade_hip', gear)))
     return obs
 
 
@@ -97,7 +99,7 @@ def _rifle(figure):
     figure.hold('flash', flash)
 
     def lay(f, pose, gear):
-        if rifle_state(gear) == 'back':
+        if not shows('rifle', gear):
             _hide(made['body'] + made['cell'] + flash, True)
             return
         if gear.get('left') is not None:   # the cell where the left hand has it, or seated as the rifle's own
@@ -113,7 +115,7 @@ def _rifle(figure):
 def _rifle_back(figure):
     made = photon_rifle.build()
     obs = _hung(figure, made['body'] + made['cell'], weapon_moves.BACK)
-    figure.on_place(lambda f, pose, gear: _hide(obs, rifle_state(gear) != 'back'))
+    figure.on_place(lambda f, pose, gear: _hide(obs, not shows('rifle_back', gear)))
     return obs
 
 
@@ -121,7 +123,7 @@ def _sight(name):
     def make(figure):
         obs = sights.build(name)
         figure.hold('right', obs)
-        figure.on_place(lambda f, pose, gear: _hide(obs, rifle_state(gear) == 'back'))
+        figure.on_place(lambda f, pose, gear: _hide(obs, not shows('rifle', gear)))
         return obs
     return make
 
@@ -129,7 +131,7 @@ def _sight(name):
 def _sight_back(name):
     def make(figure):
         obs = _hung(figure, sights.build(name), weapon_moves.BACK)
-        figure.on_place(lambda f, pose, gear: _hide(obs, rifle_state(gear) != 'back'))
+        figure.on_place(lambda f, pose, gear: _hide(obs, not shows('rifle_back', gear)))
         return obs
     return make
 
@@ -153,7 +155,7 @@ def body_scale(body):
 def muzzle_at(move, frame, view):
     """The muzzle's middle in the world at `frame` of `move` in `view`: in the hands, or slung on the back."""
     pose, gear = moves.pose(move, frame, view, moves.VIEW_YAW[view])
-    M = weapon_moves.worn(pose, weapon_moves.BACK) if rifle_state(gear) == 'back' else gear['right']
+    M = gear['right'] if shows('rifle', gear) else weapon_moves.worn(pose, weapon_moves.BACK)
     return M @ Vector(rifle.MUZZLE)
 
 

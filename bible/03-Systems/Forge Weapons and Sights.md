@@ -78,8 +78,10 @@ in Blender from plain shapes (`weaponkit.py`), to its own design, and lit and gr
 - **Third person**, in each body's moves that draw `rifle`: `muzzle`, `[[[x, y], ...frames], ...five views]`, the
   muzzle's middle in the move's cell's pixels from its top left, slung or in hand.
 - **First person**, in every rifle move, a list a frame: `muzzle`, `[x, y]` on the 320x200 design screen. In an aim
-  move: `aim`, `[x, y]`, exactly `[160, 100]` at the sights and in the shot's first frame; the red dot's `window`,
-  `[cx, cy, rx, ry]` (its middle, half its width, half its height); the optic's `lens`, `[cx, cy, r]`.
+  move: `aim`, `[x, y]`, exactly `[160, 100]` at the sights and in the shot's first frame; the red dot's `window`, `[cx,
+  cy, rx, ry]` (its middle, half its width, half its height); the optic's `lens`, `[cx, cy, r]`. The lens is the nearest
+  thing to the eye: the page draws none of the forge's layers inside it, only its scene and the reticle, where the rifle
+  and the hands behind it would otherwise show. Through the red dot's open window the rifle ahead shows as it would.
 
 ### Adding a weapon or a sight
 
