@@ -251,6 +251,17 @@ fn destructures(line: &str) -> bool {
     })
 }
 
+/// The client's layers that run off the page's thread, on the game's or a room's, where there is no page: an object
+/// their scripts write into is none of its elements.
+const OFF_THE_PAGE: [&str; 5] = ["game", "gpu", "net", "rules", "room"];
+
+/// Whether a script runs on the page's thread, where the elements are: the page's layer, the shared `platform`, and
+/// any client script outside the layers.
+fn on_the_page(path: &str) -> bool {
+    let layer = path.strip_prefix("client/src/").and_then(|inside| inside.split_once('/')).map(|(layer, _)| layer);
+    !layer.is_some_and(|layer| OFF_THE_PAGE.contains(&layer))
+}
+
 /// Whether `line` writes with `Object.assign` into anything but an object it makes there: `{}`, `[]` or `new`.
 fn assigns_into_another(line: &str) -> bool {
     line.match_indices("Object.assign(").any(|(at, call)| {
@@ -304,7 +315,8 @@ fn appends_to_page(line: &str, text: &str) -> bool {
 }
 
 /// The writes into the page that no refused word names, by what each does: these refuse their plain spellings.
-fn other_write(line: &str, text: &str) -> Option<&'static str> {
+/// `Object.assign`, which can write into any object, is read only on the page's thread.
+fn other_write(line: &str, text: &str, on_page: bool) -> Option<&'static str> {
     if sets(line, ".title") {
         Some("writes words into the page")
     } else if names_aria(line) {
@@ -313,7 +325,7 @@ fn other_write(line: &str, text: &str) -> Option<&'static str> {
         Some("styles an element")
     } else if line.contains(".prototype.") && [".call(", ".apply(", ".bind("].iter().any(|call| line.contains(call)) {
         Some("calls a prototype's method on another object")
-    } else if assigns_into_another(line) {
+    } else if on_page && assigns_into_another(line) {
         Some("writes into what may be an element")
     } else if appends_to_page(line, text) {
         Some("puts an element into the page")
@@ -348,7 +360,7 @@ fn scripts_against(bridge: &[&str], sources: &[(String, String)]) -> Vec<Problem
         for (index, raw) in text.lines().enumerate() {
             let line = normalized(raw);
             let refused = REFUSED.iter().find(|(word, _)| holds(&line, word)).map(|(_, what)| *what);
-            if let Some(what) = refused.or_else(|| other_write(&line, text)) {
+            if let Some(what) = refused.or_else(|| other_write(&line, text, on_the_page(path))) {
                 problems.push(said(index + 1, what));
             } else if let Some(name) = element_type(&line) {
                 problems.push(said(index + 1, &format!("names {name}, a page's element")));

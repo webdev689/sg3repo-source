@@ -180,10 +180,14 @@ fn the_games_own_fields_and_objects_it_makes_pass() {
         "const merged = Object.assign({}, defaults, given);",
         "const laid = Object.assign(new Laid(), parts);",
         "attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x2' }],",
+        "return Object.assign(dial, { online: true });",
         "const song = 'aria';\nconst risk = malariaRisk;",
     ] {
         assert!(script("client/src/gpu/layout.ts", text).is_empty(), "{text}");
     }
+    let page = script("client/src/page/dial.ts", "return Object.assign(dial, { online: true });");
+    assert_eq!(page.len(), 1, "the page's thread holds the elements");
+    assert_eq!(script("client/boot.ts", "Object.assign(document.body, made);").len(), 1, "a script outside src");
 }
 
 #[test]

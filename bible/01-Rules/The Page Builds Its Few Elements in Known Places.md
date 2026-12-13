@@ -22,6 +22,7 @@ The html check ([[Running the Checks]]) reads every page, every stylesheet's nam
 line in its plainest spelling (`document['createElement']` is `document.createElement`). In a script it refuses the
 plain spellings of a write into the page: the methods and properties that build, style or write into an element; an
 element's `style`, `classList`, `dataset` or `attributes`, read or taken out of it by destructuring; a title or
-`hidden` set; any `aria…` property; a prototype's method called on another object; and `Object.assign` into anything
-but an object it makes there. It reads spellings, not types: a guard against drift, not against disguise. Tests, and
-the aids only tests reach, may build what they need. A bridge file listed that is no longer there is refused too.
+`hidden` set; any `aria…` property; a prototype's method called on another object; and, on the page's thread,
+`Object.assign` into anything but an object it makes there. It reads spellings, not types: a guard against drift, not
+against disguise. Tests, and the aids only tests reach, may build what they need. A bridge file listed that is no
+longer there is refused too.
