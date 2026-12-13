@@ -1,0 +1,106 @@
+use crate::browser::{FromRoom, Welcome, hello_bytes, inputs_bytes, read_from_room};
+use crate::to_room::FROM_A_BROWSER;
+use crate::wire::to_room::{
+    ToRoom as WireToRoom, ToRoomArgs, ToRoomBody, finish_to_room_buffer, root_as_to_room_with_opts,
+};
+use crate::{MESSAGE_MOST, PROTOCOL, ToRoom, Unread, read_to_room, snapshot_bytes, welcome_bytes};
+use flatbuffers::{FlatBufferBuilder, InvalidFlatbuffer};
+use room::{Input, SNAPSHOT_EVERY};
+use rules::{Controls, Probe, TICK_HZ};
+
+/// Inputs numbered from `first`, each with its own controls, a zero of either sign among them.
+fn inputs(first: u32, count: u32) -> Vec<Input> {
+    let controls = |n: u32| Controls { x: -0.0, y: f64::from(n) / 8.0 };
+    (first..first + count).map(|n| Input { sequence: n, seen: u64::from(n) * 3, controls: controls(n) }).collect()
+}
+
+fn bits(inputs: &[Input]) -> Vec<(u32, u64, u64, u64)> {
+    inputs.iter().map(|i| (i.sequence, i.seen, i.controls.x.to_bits(), i.controls.y.to_bits())).collect()
+}
+
+#[test]
+fn a_hello_is_read_as_the_page_wrote_it() {
+    assert_eq!(read_to_room(&hello_bytes(PROTOCOL)), Ok(ToRoom::Hello { protocol: PROTOCOL }));
+}
+
+#[test]
+fn inputs_are_read_as_the_page_wrote_them_to_the_bit() {
+    let sent = inputs(41, 8);
+    let Ok(ToRoom::Inputs(read)) = read_to_room(&inputs_bytes(&sent)) else { panic!("the inputs were not read") };
+    assert_eq!(bits(&read), bits(&sent));
+}
+
+#[test]
+fn a_welcome_is_read_as_the_room_wrote_it() {
+    let welcome = Welcome { protocol: PROTOCOL, player: 3, tick: 99, tick_hz: TICK_HZ, snapshot_every: SNAPSHOT_EVERY };
+    assert_eq!(read_from_room(&welcome_bytes(3, 99)), Some(FromRoom::Welcome(welcome)));
+}
+
+#[test]
+fn a_snapshot_is_read_as_the_room_wrote_it() {
+    let snapshot = room::Snapshot {
+        tick: 12,
+        base: 8,
+        acknowledged: 7,
+        held: true,
+        bodies: vec![(2, Probe { x: -0.0, y: 1.5, vx: 0.25, vy: -3.0 }), (5, Probe::default())],
+        gone: vec![4, 9],
+    };
+    let Some(FromRoom::Snapshot(read)) = read_from_room(&snapshot_bytes(&snapshot)) else { panic!("not read") };
+    assert_eq!(read, snapshot);
+    assert!(read.bodies[0].1.x.is_sign_negative(), "a negative zero came back positive");
+}
+
+#[test]
+fn the_size_limit_is_an_honest_message_of_eight_inputs_exactly() {
+    let eight = inputs_bytes(&inputs(1, 8));
+    assert!(root_as_to_room_with_opts(&FROM_A_BROWSER, &eight).is_ok());
+    let tighter =
+        flatbuffers::VerifierOptions { max_apparent_size: FROM_A_BROWSER.max_apparent_size - 1, ..FROM_A_BROWSER };
+    let refused = root_as_to_room_with_opts(&tighter, &eight).err();
+    assert!(matches!(refused, Some(InvalidFlatbuffer::ApparentSizeTooLarge)), "{refused:?}");
+    assert!(eight.len() < MESSAGE_MOST / 2, "8 inputs take {} bytes", eight.len());
+}
+
+#[test]
+fn a_ninth_input_is_refused_before_any_is_read() {
+    let refused = read_to_room(&inputs_bytes(&inputs(1, 9)));
+    assert_eq!(refused, Err(Unread::Refused(InvalidFlatbuffer::ApparentSizeTooLarge)));
+}
+
+#[test]
+fn a_vector_longer_than_its_message_is_refused() {
+    let mut bytes = inputs_bytes(&inputs(0x5aa5_5aa5, 1));
+    let sequence = bytes.windows(4).position(|window| window == 0x5aa5_5aa5_u32.to_le_bytes()).unwrap();
+    // The vector's length stands just before its first input.
+    bytes[sequence - 4..sequence].copy_from_slice(&0x00ff_ffff_u32.to_le_bytes());
+    assert!(matches!(read_to_room(&bytes), Err(Unread::Refused(_))), "{:?}", read_to_room(&bytes));
+}
+
+#[test]
+fn a_message_over_the_most_bytes_is_refused_before_it_is_read() {
+    let mut bytes = inputs_bytes(&inputs(1, 1));
+    bytes.resize(MESSAGE_MOST + 1, 0);
+    assert_eq!(read_to_room(&bytes), Err(Unread::TooBig(MESSAGE_MOST + 1)));
+}
+
+#[test]
+fn fewer_bytes_than_an_identifier_are_refused_without_a_panic() {
+    let hello = hello_bytes(PROTOCOL);
+    for length in 0..8 {
+        assert_eq!(read_to_room(&hello[..length]), Err(Unread::NotToARoom), "{length} bytes");
+    }
+}
+
+#[test]
+fn a_room_s_own_message_is_not_read_as_one_to_a_room() {
+    assert_eq!(read_to_room(&welcome_bytes(1, 0)), Err(Unread::NotToARoom));
+}
+
+#[test]
+fn a_message_with_no_body_is_unknown() {
+    let mut builder = FlatBufferBuilder::new();
+    let message = WireToRoom::create(&mut builder, &ToRoomArgs { body_type: ToRoomBody::NONE, body: None });
+    finish_to_room_buffer(&mut builder, message);
+    assert_eq!(read_to_room(builder.finished_data()), Err(Unread::Unknown));
+}

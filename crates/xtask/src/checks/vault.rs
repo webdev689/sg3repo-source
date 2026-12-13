@@ -480,7 +480,7 @@ fn wide_lines(text: &str) -> Vec<(usize, usize)> {
 /// Obsidian resolves `[[Name]]` by file name anywhere in the vault, `[[folder/Name]]` by path, a picture by its
 /// full file name. No line that could wrap runs past `MAX_LINE_WIDTH`.
 pub fn check(notes: &[(String, String)], repo_files: &[String], read: impl Fn(&str) -> Option<String>) -> Vec<Problem> {
-    let mut targets = std::collections::HashSet::new();
+    let mut targets = std::collections::BTreeSet::new();
     for file in repo_files.iter().filter_map(|path| path.strip_prefix(VAULT_ROOT)) {
         let name = file.rsplit('/').next().unwrap_or(file);
         for form in [file, name] {

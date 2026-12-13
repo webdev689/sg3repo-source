@@ -1,18 +1,40 @@
 use super::Problem;
 
-/// What a crate may depend on: other crates of this workspace, and outside crates. `*` allows any. A door crate may
-/// hold unsafe code, to hand memory across a boundary; no other may. A new crate is declared here in the same change
-/// that adds it.
+/// What a crate may depend on: other crates of this workspace, and outside crates. `*` allows any. A crate may hold
+/// unsafe code only with the reason it needs it; no other may. A new crate is declared here in the same change that
+/// adds it.
 #[derive(Debug)]
 pub struct CrateRule {
     pub name: &'static str,
     pub workspace: &'static [&'static str],
     pub outside: &'static [&'static str],
-    pub door: bool,
+    pub unsafe_code: Option<&'static str>,
 }
 
-/// Every crate of the workspace.
-pub const CRATES: &[CrateRule] = &[CrateRule { name: "xtask", workspace: &["*"], outside: &["*"], door: false }];
+/// Why a door crate holds unsafe code.
+const DOOR: &str = "a WebAssembly door hands raw memory between JavaScript and Rust";
+
+/// Every crate of the workspace. The rules reach nothing but software maths, and the room nothing but the rules, so
+/// both run the same anywhere; only xtask, the tools, runs commands, and it never reaches the protocol.
+pub const CRATES: &[CrateRule] = &[
+    CrateRule { name: "rules", workspace: &[], outside: &["libm"], unsafe_code: None },
+    CrateRule { name: "room", workspace: &["rules"], outside: &[], unsafe_code: None },
+    CrateRule {
+        name: "protocol",
+        workspace: &["room", "rules"],
+        outside: &["flatbuffers"],
+        unsafe_code: Some("the code flatc writes reads a verified message with unchecked loads"),
+    },
+    CrateRule { name: "door", workspace: &[], outside: &[], unsafe_code: Some(DOOR) },
+    CrateRule { name: "rules-wasm", workspace: &["door", "rules"], outside: &[], unsafe_code: Some(DOOR) },
+    CrateRule {
+        name: "room-wasm",
+        workspace: &["door", "protocol", "room", "rules"],
+        outside: &[],
+        unsafe_code: Some(DOOR),
+    },
+    CrateRule { name: "xtask", workspace: &["rules"], outside: &["*"], unsafe_code: None },
+];
 
 /// One run-time dependency as a manifest names it: the key the code uses, the package it renames
 /// (`package = "…"`), and whether it takes its settings from the workspace's own table.
@@ -169,7 +191,7 @@ fn takes_workspace_lints(manifest: &str) -> bool {
     })
 }
 
-/// Only a door crate may allow unsafe code.
+/// Only a crate given a reason for it may allow unsafe code.
 pub fn check_unsafe(sources: &[(String, String)]) -> Vec<Problem> {
     unsafe_against(CRATES, sources)
 }
@@ -180,8 +202,9 @@ fn unsafe_against(rules: &[CrateRule], sources: &[(String, String)]) -> Vec<Prob
         .filter(|(path, text)| path.starts_with("crates/") && path.ends_with(".rs") && allows_unsafe(text))
         .filter_map(|(path, _)| {
             let name = path.strip_prefix("crates/")?.split('/').next()?;
-            let door = rules.iter().any(|rule| rule.name == name && rule.door);
-            (!door).then(|| Problem::new("crates", path, None, format!("{name} is not a door crate: no unsafe code")))
+            let allowed = rules.iter().any(|rule| rule.name == name && rule.unsafe_code.is_some());
+            let message = format!("{name} may hold no unsafe code: CRATES gives it no reason to");
+            (!allowed).then(|| Problem::new("crates", path, None, message))
         })
         .collect()
 }
@@ -233,9 +256,9 @@ mod tests {
 
     /// Made-up rules: a crate that touches no platform, a door crate over it, and the tools' crate.
     const RULES: &[CrateRule] = &[
-        CrateRule { name: "world", workspace: &[], outside: &["serde", "serde_json"], door: false },
-        CrateRule { name: "world-wasm", workspace: &["world"], outside: &["serde_json"], door: true },
-        CrateRule { name: "xtask", workspace: &["*"], outside: &["*"], door: false },
+        CrateRule { name: "world", workspace: &[], outside: &["serde", "serde_json"], unsafe_code: None },
+        CrateRule { name: "world-wasm", workspace: &["world"], outside: &["serde_json"], unsafe_code: Some("a door") },
+        CrateRule { name: "xtask", workspace: &["*"], outside: &["*"], unsafe_code: None },
     ];
 
     fn check(manifests: &[(String, String)]) -> Vec<Problem> {
@@ -347,7 +370,7 @@ mod tests {
     }
 
     #[test]
-    fn only_a_door_crate_may_allow_unsafe_code() {
+    fn only_a_crate_given_a_reason_may_allow_unsafe_code() {
         let sources = manifests(&[
             ("crates/world-wasm/src/lib.rs", "#![allow(unsafe_code, reason = \"door\")]"),
             ("crates/world/src/lib.rs", "#![allow(unsafe_code)]"),
@@ -381,6 +404,34 @@ mod tests {
     #[test]
     fn every_crate_of_the_workspace_is_declared() {
         assert!(super::check(&manifests(&[("crates/xtask/Cargo.toml", LINTS)])).is_empty());
+    }
+
+    #[test]
+    fn the_rules_reach_only_software_maths_and_the_room_only_the_rules() {
+        let rules = format!("[dependencies]\nlibm.workspace = true\nrand = \"0.9\"\n{LINTS}");
+        let room = format!("[dependencies]\nrules.path = \"../rules\"\nprotocol.path = \"../protocol\"\n{LINTS}");
+        let found = super::check(&manifests(&[
+            ("crates/rules/Cargo.toml", rules.as_str()),
+            ("crates/room/Cargo.toml", room.as_str()),
+            ("crates/protocol/Cargo.toml", LINTS),
+        ]));
+        let messages: Vec<&str> = found.iter().map(|problem| problem.message.as_str()).collect();
+        assert_eq!(
+            messages,
+            ["rules may not depend on the outside crate \"rand\"", "room may not depend on the crate \"protocol\""]
+        );
+    }
+
+    #[test]
+    fn the_tools_may_reach_the_rules_but_not_the_protocol() {
+        let xtask = format!("[dependencies]\nrules.path = \"../rules\"\nprotocol.path = \"../protocol\"\n{LINTS}");
+        let found = super::check(&manifests(&[
+            ("crates/xtask/Cargo.toml", xtask.as_str()),
+            ("crates/rules/Cargo.toml", LINTS),
+            ("crates/protocol/Cargo.toml", LINTS),
+        ]));
+        let messages: Vec<&str> = found.iter().map(|problem| problem.message.as_str()).collect();
+        assert_eq!(messages, ["xtask may not depend on the crate \"protocol\""]);
     }
 
     #[test]

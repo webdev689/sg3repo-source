@@ -1,0 +1,172 @@
+//! `cargo xtask schema`: the messages' code, made from the schemas in `crates/protocol` by the pinned flatc, into
+//! `generated/messages/{rust,ts}`, with the protocol's version and the rules' layout beside it. The folder is made
+//! whole under another name and swapped in by rename, so a build never reads it half-made.
+
+use crate::{flatc, protocol_version};
+use std::path::Path;
+use std::process::Command;
+
+/// The schemas, in the order the protocol's version reads them.
+const SCHEMAS: [&str; 2] = ["to_room.fbs", "from_room.fbs"];
+const SCHEMA_FOLDER: &str = "crates/protocol";
+const MADE: &str = "generated/messages";
+
+/// Makes the messages' code and swaps it in; the protocol's version it wrote.
+pub fn run(root: &Path) -> Result<u32, String> {
+    let flatc = flatc::installed(root)?;
+    pins_agree(root, &flatc::pinned(root)?)?;
+    let made = root.join(MADE);
+    let fresh = root.join(format!("{MADE}.new-{}", std::process::id()));
+    let made_fresh = make(&flatc, root, &fresh);
+    if made_fresh.is_err() {
+        // Best effort: a leftover folder is ignored by git and replaced by the next run.
+        let _ = std::fs::remove_dir_all(&fresh);
+    }
+    let version = made_fresh?;
+    let old = root.join(format!("{MADE}.old-{}", std::process::id()));
+    if made.exists() {
+        std::fs::rename(&made, &old).map_err(|error| format!("{}: {error}", made.display()))?;
+    }
+    std::fs::rename(&fresh, &made).map_err(|error| format!("{}: {error}", fresh.display()))?;
+    if old.exists() {
+        std::fs::remove_dir_all(&old).map_err(|error| format!("{}: {error}", old.display()))?;
+    }
+    Ok(version)
+}
+
+/// Writes the code, the version and the layout into `out`.
+fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
+    let folder = root.join(SCHEMA_FOLDER);
+    let (rust, ts, compiled) = (out.join("rust"), out.join("ts"), out.join("compiled"));
+    flatc::run(Command::new(flatc).arg("--rust").arg("-o").arg(&rust).args(SCHEMAS).current_dir(&folder))?;
+    flatc::run(Command::new(flatc).arg("--ts").arg("-o").arg(&ts).args(SCHEMAS).current_dir(&folder))?;
+    imports_as_ts(&ts)?;
+    let version = protocol_version::version(
+        &flatc::compiled(flatc, &folder, &SCHEMAS, &compiled)?,
+        rules::agreement::fingerprint(),
+    )?;
+    std::fs::remove_dir_all(&compiled).map_err(|error| format!("{}: {error}", compiled.display()))?;
+    write(&rust.join("version.rs"), &format!("{version}\n"))?;
+    write(&ts.join("version.ts"), &format!("export const PROTOCOL = {version};\n"))?;
+    write(&ts.join("layout.ts"), &layout_ts())?;
+    Ok(version)
+}
+
+/// The rules' layout as TypeScript constants, so the page never restates it by hand.
+fn layout_ts() -> String {
+    let mut text = String::from("// Made by `cargo xtask schema` from the rules' layout.\n");
+    for (name, value) in rules::layout::EXPORTED {
+        text.push_str(&format!("export const {name} = {value};\n"));
+    }
+    text
+}
+
+/// flatc's TypeScript imports its own files as `.js`; the page's toolchain runs TypeScript as it is, so each
+/// relative import names the `.ts` file that is there.
+fn imports_as_ts(folder: &Path) -> Result<(), String> {
+    let entries = std::fs::read_dir(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
+    for entry in entries {
+        let path = entry.map_err(|error| error.to_string())?.path();
+        if path.is_dir() {
+            imports_as_ts(&path)?;
+        } else if path.extension().is_some_and(|extension| extension == "ts") {
+            let text = std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+            write(&path, &relative_imports_as_ts(&text))?;
+        }
+    }
+    Ok(())
+}
+
+fn relative_imports_as_ts(text: &str) -> String {
+    let lines = text.lines().map(|line| {
+        let relative = line.contains("from './") || line.contains("from '../");
+        match line.strip_suffix(".js';") {
+            Some(start) if relative => format!("{start}.ts';\n"),
+            _ => format!("{line}\n"),
+        }
+    });
+    lines.collect()
+}
+
+fn write(path: &Path, text: &str) -> Result<(), String> {
+    std::fs::write(path, text).map_err(|error| format!("{}: {error}", path.display()))
+}
+
+/// flatc writes the code that the flatbuffers crate and the npm package read, so all three are the one version: the
+/// crate's pin in Cargo.toml, and the package's in package.json once the page depends on it.
+fn pins_agree(root: &Path, flatc: &str) -> Result<(), String> {
+    let crate_pin = pin_in(root, "Cargo.toml", "flatbuffers = \"=")?;
+    let npm_pin = pin_in(root, "package.json", "\"flatbuffers\": \"").ok();
+    for (file, pin) in [("Cargo.toml", Some(crate_pin)), ("package.json", npm_pin)] {
+        if let Some(pin) = pin.filter(|pin| pin != flatc) {
+            return Err(format!("{file} pins flatbuffers {pin}, but tools/install-flatc.sh pins flatc {flatc}"));
+        }
+    }
+    Ok(())
+}
+
+/// The version after `prefix` on a line of `file`, up to its closing quote.
+fn pin_in(root: &Path, file: &str, prefix: &str) -> Result<String, String> {
+    let text = std::fs::read_to_string(root.join(file)).map_err(|error| format!("{file}: {error}"))?;
+    let pin = text.lines().find_map(|line| line.trim().strip_prefix(prefix)?.split('"').next());
+    pin.map(str::to_owned).ok_or_else(|| format!("{file} pins no flatbuffers"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_relative_import_names_the_typescript_file() {
+        let text = "import * as flatbuffers from 'flatbuffers';\nimport { Input } from './input.js';\n";
+        let rewritten = "import * as flatbuffers from 'flatbuffers';\nimport { Input } from './input.ts';\n";
+        assert_eq!(relative_imports_as_ts(text), rewritten);
+    }
+
+    #[test]
+    fn an_import_from_a_package_is_left_as_it_is() {
+        let text = "import { thing } from 'package/thing.js';\n";
+        assert_eq!(relative_imports_as_ts(text), text);
+    }
+
+    /// A folder holding the given files, for one test.
+    fn folder_with(name: &str, files: &[(&str, &str)]) -> std::path::PathBuf {
+        let folder = std::env::temp_dir().join(format!("xtask-schema-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        for (file, text) in files {
+            std::fs::write(folder.join(file), text).unwrap();
+        }
+        folder
+    }
+
+    #[test]
+    fn pins_that_agree_pass_while_the_page_has_no_flatbuffers_yet() {
+        let folder = folder_with("agree", &[("Cargo.toml", "flatbuffers = \"=25.9.23\"\n")]);
+        assert_eq!(pins_agree(&folder, "25.9.23"), Ok(()));
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_package_pinned_to_another_version_than_flatc_is_refused() {
+        let files =
+            [("Cargo.toml", "flatbuffers = \"=25.9.23\"\n"), ("package.json", "  \"flatbuffers\": \"^25.9.23\",\n")];
+        let folder = folder_with("npm", &files);
+        assert!(pins_agree(&folder, "25.9.23").unwrap_err().starts_with("package.json pins flatbuffers ^25.9.23"));
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_crate_pinned_to_another_version_than_flatc_is_refused() {
+        let folder = folder_with("crate", &[("Cargo.toml", "flatbuffers = \"=26.12.11\"\n")]);
+        assert!(pins_agree(&folder, "25.9.23").unwrap_err().starts_with("Cargo.toml pins flatbuffers 26.12.11"));
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn the_layout_names_every_number_the_rules_export() {
+        let layout = layout_ts();
+        for (name, value) in rules::layout::EXPORTED {
+            assert!(layout.contains(&format!("export const {name} = {value};\n")), "{name} is missing");
+        }
+    }
+}

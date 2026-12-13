@@ -1,0 +1,57 @@
+//! What a room reads from a browser: never trusted, so held to the size and shape of an honest message before any of
+//! it is read.
+
+use crate::MESSAGE_MOST;
+use crate::wire::to_room::{TO_ROOM_IDENTIFIER, root_as_to_room_with_opts};
+use flatbuffers::{InvalidFlatbuffer, VerifierOptions};
+use rules::Controls;
+
+/// A message to a room, as read.
+#[derive(Debug, PartialEq)]
+pub enum ToRoom {
+    /// The protocol the page was built with.
+    Hello { protocol: u32 },
+    /// The newest inputs, oldest first.
+    Inputs(Vec<room::Input>),
+}
+
+/// Why a message to a room was not read.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Unread {
+    /// Over `MESSAGE_MOST` bytes: how many it had.
+    TooBig(usize),
+    /// Not a message to a room: too short to hold the identifier, or another one there.
+    NotToARoom,
+    /// Not the shape of an honest message, as the verifier found.
+    Refused(InvalidFlatbuffer),
+    /// A body this room does not know.
+    Unknown,
+}
+
+/// What the verifier lets a browser's message be: two tables deep and two in all (the message and its body), and no
+/// bigger than an honest message of 8 inputs, so a ninth is refused before a field is read. `cargo test -p protocol`
+/// measures that size anew and fails when the schema has moved it.
+pub(crate) const FROM_A_BROWSER: VerifierOptions =
+    VerifierOptions { max_depth: 2, max_tables: 2, max_apparent_size: 305, ignore_missing_null_terminator: false };
+
+/// Reads a browser's message.
+pub fn read_to_room(bytes: &[u8]) -> Result<ToRoom, Unread> {
+    if bytes.len() > MESSAGE_MOST {
+        return Err(Unread::TooBig(bytes.len()));
+    }
+    // By hand: flatbuffers' own identifier check panics on fewer than 8 bytes.
+    if bytes.get(4..8) != Some(TO_ROOM_IDENTIFIER.as_bytes()) {
+        return Err(Unread::NotToARoom);
+    }
+    let message = root_as_to_room_with_opts(&FROM_A_BROWSER, bytes).map_err(Unread::Refused)?;
+    if let Some(hello) = message.body_as_hello() {
+        return Ok(ToRoom::Hello { protocol: hello.protocol() });
+    }
+    let inputs = message.body_as_inputs().ok_or(Unread::Unknown)?;
+    let read = inputs.inputs().into_iter().flatten().map(|input| room::Input {
+        sequence: input.sequence(),
+        seen: input.seen(),
+        controls: Controls { x: input.controls().x(), y: input.controls().y() },
+    });
+    Ok(ToRoom::Inputs(read.collect()))
+}
