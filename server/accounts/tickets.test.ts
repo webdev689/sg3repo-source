@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { accounts } from './accountsForTests.ts';
+import { HOUR } from './limits.ts';
 import { TICKET_MS, redeem } from './tickets.ts';
 
 /** A world, and a ticket its token's session asks to join a room. */
@@ -75,4 +76,17 @@ test('a room showing something that is no ticket learns nothing, and spends noth
   assert.equal(await redeemed(ticket.toUpperCase()), null);
   assert.equal(await redeemed(''), null);
   assert.ok(await redeemed(ticket));
+});
+
+test('an account waiting at a full room from two tabs, each trying every 15 seconds, gets a ticket each try', async () => {
+  const { clock, guest, ask } = world();
+  const token = await guest();
+  clock.now = HOUR * 1000;
+  const refused = [];
+  for (let tried = 0; tried < (2 * HOUR) / 15_000; tried++) {
+    const asked = await ask('POST', '/v1/ticket', { token, body: { room: 'test-a' } });
+    if (asked.status !== 200) refused.push(asked.status);
+    clock.now += 15_000 / 2;
+  }
+  assert.deepEqual(refused, []);
 });

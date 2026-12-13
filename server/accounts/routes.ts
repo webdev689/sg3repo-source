@@ -119,7 +119,9 @@ export const ROUTES: readonly Route[] = [
     path: '/v1/ticket',
     auth: 'live',
     atCloudflare: 'tokens',
-    limits: [{ kind: 'ticket', by: 'account', most: 120, window: HOUR }],
+    // A page waiting at a full room spends a ticket on each try, one every 15 seconds at its slowest: 240 an hour. Two
+    // tabs waiting take 480, which this stays above.
+    limits: [{ kind: 'ticket', by: 'account', most: 600, window: HOUR }],
     answer: ticket,
   },
 ];

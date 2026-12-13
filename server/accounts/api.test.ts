@@ -31,7 +31,7 @@ test('every route declares its method, path, who may ask, and its limits, as thi
       ],
     ],
     ['POST /v1/logout', 'token', "Cloudflare's tokens by address", []],
-    ['POST /v1/ticket', 'live', "Cloudflare's tokens by address", ['ticket by account: 120 in 60 min']],
+    ['POST /v1/ticket', 'live', "Cloudflare's tokens by address", ['ticket by account: 600 in 60 min']],
   ]);
 });
 

@@ -44,7 +44,7 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
 | `POST /v1/register` | a live guest | Cloudflare's 60 a minute per address first; then 10 an hour per address | The guest takes a username and password, converted in place |
 | `POST /v1/login` | anyone | Cloudflare's 10 a minute per address first; then 20 per address, 40 per network, 10 per name per network, 100 per name, each in 10 minutes | A new session |
 | `POST /v1/logout` | a session token | Cloudflare's 60 a minute per address | Ends that session |
-| `POST /v1/ticket` | a live session | Cloudflare's 60 a minute per address first; then 120 an hour per account | A one-time ticket to join one room |
+| `POST /v1/ticket` | a live session | Cloudflare's 60 a minute per address first; then 600 an hour per account, above two tabs' tries at a full room (one each 15 seconds) | A one-time ticket to join one room |
 
 - **Sessions.** A token is 256 random bits, sent only as `Authorization: Bearer <64 hex>`, never a cookie or in the
   address, and kept only as its SHA-256, so a copy of the database signs no one in. A named account's session lapses
