@@ -70,9 +70,9 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
   - Online, a playing socket that sends nothing for 30 seconds, a placeholder, is let go as away, so a page that
     stopped (a hidden tab, a closed lid) or a socket left open keeps no place ([[How Long a Player Can Be Away]]). It
     is checked as snapshots go out. Alone no place is shared, and the player is never let go.
-  - A call into the room that throws, a WebAssembly trap, closes every socket as failed and tells whoever hosts it to
-    start over: online the object resets itself (`ctx.abort`); alone the worker closes. The host calls into it no
-    more, so a join under way when it failed stops there.
+  - A call into the room that throws, a WebAssembly trap, is logged once, closes every socket as failed and tells
+    whoever hosts it to start over: online the object resets itself (`ctx.abort`); alone the worker closes. The host
+    calls into it no more, so a join under way when it failed stops there.
 - **The room's door** (`shared/rooms/roomDoor.ts`) checks the module's exports, names and kinds, against the room's
   as it loads, and reads the protocol, the most bytes and the tick rate from `room_layout`. It lends the room bytes
   through `reserve` and gives them back in `finally`, and reads the memory afresh for each call, as it may grow. The
@@ -90,7 +90,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | 1011 | The room failed | The room stopped working: join again. |
 | 1013 | The room is full | The room is full: try again soon. |
 | 1013 | Its network holds 4 sockets in the room already, or 20 joined from its address in a minute, or 60 from its network | Too many joins from your network: try again soon. |
-| 1013 | The accounts did not answer | Sign-in is not answering: try again soon. |
+| 1013 | The accounts did not answer, or not within the 5 seconds to say hello; logged | Sign-in is not answering: try again soon. |
 | 4001 | The account joined from another tab | You are in this room in another tab: play there. |
 | 4002 | Built on another protocol | The game was updated: reload the page. |
 | 4003 | No hello in 5 seconds, or a ticket that signs in no one | The room could not check your sign-in: join again. |

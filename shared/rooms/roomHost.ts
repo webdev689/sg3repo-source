@@ -91,7 +91,9 @@ export class RoomHost {
       account: '',
       stopWaiting: () => undefined,
     };
-    held.stopWaiting = clock.after(HELLO_WAIT_MS, () => this.dismiss(socket, CLOSES.notSignedIn));
+    // Once the hello is read, the wait runs out only on the accounts, which have not answered.
+    const waitedOut = () => (held.state === 'signing' ? CLOSES.signInDown : CLOSES.notSignedIn);
+    held.stopWaiting = clock.after(HELLO_WAIT_MS, () => this.dismiss(socket, waitedOut()));
     this.sockets.set(socket, held);
   }
 
@@ -127,7 +129,10 @@ export class RoomHost {
     if (hello === null) return this.dismiss(socket, CLOSES.notAMessage);
     if (hello.protocol !== PROTOCOL) return this.dismiss(socket, CLOSES.updated);
     held.state = 'signing';
-    const signed = await this.hosting.signIn(hello.ticket).catch(() => undefined);
+    const signed = await this.hosting.signIn(hello.ticket).catch((error: unknown) => {
+      console.error('The room could not reach sign-in:', error);
+      return undefined;
+    });
     if (this.sockets.get(socket) !== held) return;
     if (signed === undefined) return this.dismiss(socket, CLOSES.signInDown);
     if (signed === null) return this.dismiss(socket, CLOSES.notSignedIn);
@@ -236,14 +241,15 @@ export class RoomHost {
     if (this.broken) return undefined;
     try {
       return into();
-    } catch {
-      this.fail();
+    } catch (error) {
+      this.fail(error);
       return undefined;
     }
   }
 
-  private fail(): void {
+  private fail(error: unknown): void {
     if (this.broken) return;
+    console.error('The room failed:', error);
     this.broken = true;
     this.stopTicking?.();
     this.stopTicking = null;

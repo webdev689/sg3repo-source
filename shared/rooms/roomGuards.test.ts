@@ -68,13 +68,13 @@ test('a player who joined is not closed when the five seconds to say hello pass'
   assert.equal(page.closed, null);
 });
 
-test('a sign-in that never answers is closed when the five seconds to say hello pass', () => {
+test('a sign-in that never answers asks the page to try again soon when the five seconds to say hello pass', () => {
   const { host, clock } = hosted(() => new Promise(() => undefined));
   const page = new PageSocket();
   host.open(page, '203.0.113.9');
   host.message(page, helloBytes('ticket'));
   clock.advance(HELLO_WAIT_MS);
-  assert.deepEqual(page.closed, CLOSES.notSignedIn);
+  assert.deepEqual(page.closed, CLOSES.signInDown);
 });
 
 test('a socket that closes while its sign-in is answered never joins the room', async () => {
@@ -123,9 +123,13 @@ test('a ticket that signs in no one closes the socket', async () => {
   assert.deepEqual((await joined(host)).closed, CLOSES.notSignedIn);
 });
 
-test('a sign-in that cannot be reached asks the page to try again soon', async () => {
-  const { host } = hosted(() => Promise.reject(new Error('the accounts did not answer')));
+test('a sign-in that cannot be reached asks the page to try again soon, and is logged', async (t) => {
+  const logged = t.mock.method(console, 'error', () => undefined);
+  const why = new Error('the accounts did not answer');
+  const { host } = hosted(() => Promise.reject(why));
   assert.deepEqual((await joined(host)).closed, CLOSES.signInDown);
+  assert.equal(logged.mock.callCount(), 1);
+  assert.equal(logged.mock.calls[0]?.arguments.at(-1), why, 'with what threw');
 });
 
 test('one account plays once in a room: joining again closes its older socket', async () => {
@@ -143,12 +147,14 @@ test('one account plays once in a room: joining again closes its older socket', 
   );
 });
 
-test("a trap as the older tab's player leaves fails the room, and the newer tab joins nothing", async () => {
+test("a trap as the older tab's player leaves fails the room, logged once, and the newer tab joins nothing", async (t) => {
+  const logged = t.mock.method(console, 'error', () => undefined);
   const door = openRoomDoor(ROOM_WASM);
+  const trap = new WebAssembly.RuntimeError('unreachable');
   const trapping = {
     ...door,
     leave: () => {
-      throw new WebAssembly.RuntimeError('unreachable');
+      throw trap;
     },
   };
   const { host, clock, restarts } = hosted(undefined, trapping);
@@ -157,6 +163,8 @@ test("a trap as the older tab's player leaves fails the room, and the newer tab 
   assert.deepEqual([older.closed, newer.closed, newer.received.length], [CLOSES.elsewhere, CLOSES.failed, 0]);
   assert.equal(restarts.count, 1);
   assert.equal(clock.waiting, 0, 'no timer left');
+  assert.equal(logged.mock.callCount(), 1);
+  assert.equal(logged.mock.calls[0]?.arguments.at(-1), trap, 'with what threw');
 });
 
 test('a full room refuses plainly', async () => {
