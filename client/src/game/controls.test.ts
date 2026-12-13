@@ -22,3 +22,10 @@ test('the left stick pushes up when pushed away, past a dead zone, on a standard
   assert.deepEqual(controls.now(stick(0.1, 0.05)), { x: 0, y: 0 });
   assert.deepEqual(controls.now({ ...stick(1, 1), standard: false }), { x: 0, y: 0 });
 });
+
+test('Meta coming up lets go of every key, as macOS sends no keyup for a key let go while it is down', () => {
+  const controls = new HeldControls();
+  const meta = (down: boolean): InputEvent => ({ kind: 'key', code: 'MetaLeft', key: 'Meta', down, repeat: false });
+  controls.heard([meta(true), key('KeyW', true), meta(false)]);
+  assert.deepEqual(controls.now(null), { x: 0, y: 0 });
+});
