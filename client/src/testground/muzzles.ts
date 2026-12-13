@@ -7,7 +7,7 @@ import { PIXELS_PER_METRE } from '../forge/views.ts';
 import type { Block } from '../rules/walker.ts';
 import { clearShare, type Seen, type Vec3 } from './camera.ts';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from './fpMotion.ts';
-import { type Surface, TOUCH_M } from './shots.ts';
+import { type Landing, TOUCH_M } from './shots.ts';
 
 /** How far out from the eye a first-person muzzle stands, metres; and the farthest the crosshair is laid. */
 export const MUZZLE_OUT = 0.55;
@@ -62,13 +62,31 @@ export function groundUnder(point: Vec3, blocks: readonly Block[]): number {
   return ground;
 }
 
-/** The point under the crosshair seen as `seen` sees, among `blocks` over level ground, and what it lies on. */
-export function crosshairPoint(seen: Seen, blocks: readonly Block[]): { readonly at: Vec3; readonly surface: Surface } {
+/** The way the face of `blocks` nearest `point` looks: out of the block's side or top the point lies nearest. */
+export function faceAt(point: Vec3, blocks: readonly Block[]): Vec3 {
+  let [best, facing] = [Infinity, [0, 0, 1] as Vec3];
+  for (const block of blocks) {
+    const faces: [number, Vec3][] = [
+      [point[0] - block.minX, [-1, 0, 0]],
+      [block.maxX - point[0], [1, 0, 0]],
+      [point[1] - block.minY, [0, -1, 0]],
+      [block.maxY - point[1], [0, 1, 0]],
+      [block.top - point[2], [0, 0, 1]],
+    ];
+    const inside = faces.every(([apart]) => apart > -TOUCH_M);
+    for (const [apart, way] of inside ? faces : []) if (Math.abs(apart) < best) [best, facing] = [Math.abs(apart), way];
+  }
+  return facing;
+}
+
+/** Where a shot leaving under the crosshair as `seen` sees lands, among `blocks` over level ground: the first block
+ *  or the ground the view's middle meets, or that far out along the look, and the face it lies on. */
+export function crosshairPoint(seen: Seen, blocks: readonly Block[]): Landing {
   const far = along(seen.eye, seen.forward, CROSSHAIR_REACH);
   const block = clearShare(seen.eye, far, blocks, 0);
   const down = seen.forward[2] < -1e-9 ? seen.eye[2] / -seen.forward[2] / CROSSHAIR_REACH : Infinity;
   const share = Math.min(1, block, down);
   const point = along(seen.eye, seen.forward, share * CROSSHAIR_REACH);
   const surface = share >= 1 ? null : down <= block ? 'ground' : 'stone';
-  return { at: point, surface };
+  return { at: point, surface, facing: surface === 'stone' ? faceAt(point, blocks) : [0, 0, 1] };
 }

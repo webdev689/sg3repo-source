@@ -59,11 +59,13 @@ export function cardJob(
 /** A card kept from frame to frame: the one asked for once its strips are in, else the last drawn. */
 export class KeptCard {
   private last: CardJob | null = null;
+  /** The ask the card drawn answers: what the marks on it (a muzzle, a sight) are read from. */
+  shown: CardAsk | null = null;
 
   /** The card to draw for `ask` now, or null with none to draw. */
   now(index: ForgeIndex, strips: StripStore, ask: CardAsk, skin: SkinSwap): CardJob | null {
     const job = cardJob(index, strips, ask, skin);
-    if (job !== undefined) this.last = job;
+    if (job !== undefined) [this.last, this.shown] = [job, job && ask];
     return this.last;
   }
 }

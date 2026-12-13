@@ -113,6 +113,10 @@ test('the fitted sight rides on the rifle, in hand and slung, and only the fitte
   assert.deepEqual(armed('held', 'reddot').slice(-2), ['rifle', 'sight_reddot']);
   assert.deepEqual(armed('stowed', 'optic').slice(-2), ['rifle_back', 'sight_optic_back']);
   assert.deepEqual(armed('held').slice(-1), ['rifle']);
-  const undrawn = layersOf({ ...bare, carried: [{ weapon: RIFLE, carry: 'held' }], sight: 'iron' }, 'idle', indexOf(ALL));
+  const undrawn = layersOf(
+    { ...bare, carried: [{ weapon: RIFLE, carry: 'held' }], sight: 'iron' },
+    'idle',
+    indexOf(ALL),
+  );
   assert.deepEqual(undrawn.slice(-1), ['rifle']);
 });

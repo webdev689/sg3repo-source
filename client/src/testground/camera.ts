@@ -11,7 +11,7 @@ import { AIM } from './aim.ts';
 export const CAMERA = { back: 2, up: 0.5, notch: 0.2, nearest: 0.8, farthest: 10, ease: 10, clearance: 0.25 } as const;
 /** How tall each view sees: the lens's 50 degrees in third person, 65 in first. */
 export const THIRD_FOV = (50 * Math.PI) / 180;
-const FIRST_FOV = (65 * Math.PI) / 180;
+export const FIRST_FOV = (65 * Math.PI) / 180;
 
 /** How far the view is widened, a zoom under 1, as the camera comes into the head (`shown` metres behind it) from the
  *  nearest third person stands, 0.6 m, to first person's 65° at the head: third person keeps the lens's 50° (No

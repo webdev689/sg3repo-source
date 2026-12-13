@@ -1,8 +1,10 @@
 // A figure's card drawn on the GPU: the layers' strip textures bound beside one uniform that says where the card
-// stands and which cell of each strip shows, and the stack shader does the rest. A card stands in the world, or lies
-// on the design screen, as first person's hands do.
+// stands, which cell of each strip shows and what light a shot casts on it, and the stack shader does the rest, the
+// palette bound beside the scene. A card stands in the world, or lies on the design screen, as first person's hands do.
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../gpu/usage.ts';
+import { type CardLit, packPalette, PALETTE_FLOATS, UNLIT } from './cardLight.ts';
 import type { Cell } from './looks.ts';
+import type { Palette } from './palette.ts';
 import type { SkinSwap } from './stack.ts';
 import { CARD_FLOATS, MOST_LAYERS, STACK_SHADER } from './stackShader.ts';
 import { PIXELS_PER_METRE } from './views.ts';
@@ -32,17 +34,24 @@ export interface CardJob {
 }
 
 /** Where a card is drawn: standing on its feet in the world, turned to the eye; or on the design screen, the box's
- *  top left at `at` (design pixels) on a screen `design` big. */
+ *  top left at `at` (design pixels) on a screen `design` big, nothing drawn inside the ellipse `cut` (its middle and
+ *  half sizes, design pixels) where one is given. */
 export type CardPlace =
   | {
       readonly kind: 'world';
       readonly feet: readonly [number, number, number];
       readonly eye: readonly [number, number];
     }
-  | { readonly kind: 'screen'; readonly at: readonly [number, number]; readonly design: readonly [number, number] };
+  | {
+      readonly kind: 'screen';
+      readonly at: readonly [number, number];
+      readonly design: readonly [number, number];
+      readonly cut?: readonly [number, number, number, number];
+    };
 
-/** The card's uniform for `job` drawn at `place`, as the stack shader reads it. */
-export function packCard(job: CardJob, place: CardPlace): Float32Array {
+/** The card's uniform for `job` drawn at `place`, lit by `lit` in the palette's `shot`th ramp, as the stack shader
+ *  reads it. */
+export function packCard(job: CardJob, place: CardPlace, lit: CardLit = UNLIT, shot = 0): Float32Array {
   const values = new Float32Array(CARD_FLOATS);
   const put = (row: number, ...four: number[]) => values.set(four, row * 4);
   const mirrored = job.mirrored ? 1 : 0;
@@ -57,6 +66,7 @@ export function packCard(job: CardJob, place: CardPlace): Float32Array {
   } else {
     put(0, 0, 0, 0, mirrored);
     put(5, place.at[0], place.at[1], place.design[0], place.design[1]);
+    put(39 + MOST_LAYERS * 3, ...(place.cut ?? [0, 0, 0, 0]));
   }
   const layers = job.layers.slice(0, MOST_LAYERS);
   put(3, job.box.cell[0], job.box.cell[1], job.box.root[0], job.box.root[1]);
@@ -74,11 +84,13 @@ export function packCard(job: CardJob, place: CardPlace): Float32Array {
     put(row + 1, column, job.view * height, layer.stripHeight, layer.skin);
     put(row + 2, layer.order, layer.cover, layer.under, 0);
   });
+  put(38 + MOST_LAYERS * 3, lit.lift, lit.tint, lit.flare, shot);
   return values;
 }
 
 /** Draws cards: one pipeline for the world, tested against the scene's depth, and one for the design screen, over
- *  everything. Both read the scene's view from the buffer the scene keeps (its first 64 bytes). */
+ *  everything. Both read the scene's view from the buffer the scene keeps (its first 64 bytes), and `palette`, its
+ *  ramp `shot` the one a shot's light tints in. */
 export class CardDraw {
   readonly device: GPUDevice;
   readonly cardLayout: GPUBindGroupLayout;
@@ -87,16 +99,28 @@ export class CardDraw {
   readonly screen: GPURenderPipeline;
   /** What stands in for a layer a card does not stack. */
   readonly blank: GPUTexture;
+  /** The palette's ramp a shot's light tints in, by its place among the ramps. */
+  readonly shot: number;
 
   static async create(
     device: GPUDevice,
     format: GPUTextureFormat,
     depthFormat: GPUTextureFormat,
     scene: GPUBuffer,
+    palette: Palette,
+    shot: string,
   ): Promise<CardDraw> {
     const sceneLayout = device.createBindGroupLayout({
-      entries: [{ binding: 0, visibility: SHADER_STAGE.vertex | SHADER_STAGE.fragment, buffer: {} }],
+      entries: [
+        { binding: 0, visibility: SHADER_STAGE.vertex | SHADER_STAGE.fragment, buffer: {} },
+        { binding: 1, visibility: SHADER_STAGE.fragment, buffer: {} },
+      ],
     });
+    const colours = device.createBuffer({
+      size: PALETTE_FLOATS * 4,
+      usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination,
+    });
+    device.queue.writeBuffer(colours, 0, packPalette(palette));
     const texture = { visibility: SHADER_STAGE.fragment, texture: { sampleType: 'unfilterable-float' as const } };
     const cardLayout = device.createBindGroupLayout({
       entries: [
@@ -123,9 +147,13 @@ export class CardDraw {
     ]);
     const sceneGroup = device.createBindGroup({
       layout: sceneLayout,
-      entries: [{ binding: 0, resource: { buffer: scene } }],
+      entries: [
+        { binding: 0, resource: { buffer: scene } },
+        { binding: 1, resource: { buffer: colours } },
+      ],
     });
-    return new CardDraw(device, cardLayout, sceneGroup, world, screen);
+    const ramp = Math.max(0, [...palette.keys()].indexOf(shot));
+    return new CardDraw(device, cardLayout, sceneGroup, world, screen, ramp);
   }
 
   private constructor(
@@ -134,13 +162,15 @@ export class CardDraw {
     sceneGroup: GPUBindGroup,
     world: GPURenderPipeline,
     screen: GPURenderPipeline,
+    shot: number,
   ) {
-    [this.device, this.cardLayout, this.sceneGroup, this.world, this.screen] = [
+    [this.device, this.cardLayout, this.sceneGroup, this.world, this.screen, this.shot] = [
       device,
       cardLayout,
       sceneGroup,
       world,
       screen,
+      shot,
     ];
     this.blank = device.createTexture({
       size: [1, 1],
@@ -174,10 +204,10 @@ export class CardSlot {
     });
   }
 
-  /** Draws `job` at `place` into `pass`. */
-  drawn(pass: GPURenderPassEncoder, job: CardJob, place: CardPlace): void {
+  /** Draws `job` at `place` into `pass`, lit by `lit`. */
+  drawn(pass: GPURenderPassEncoder, job: CardJob, place: CardPlace, lit: CardLit = UNLIT): void {
     const { device, blank, cardLayout, sceneGroup } = this.draw;
-    device.queue.writeBuffer(this.uniform, 0, packCard(job, place));
+    device.queue.writeBuffer(this.uniform, 0, packCard(job, place, lit, this.draw.shot));
     const textures = Array.from({ length: MOST_LAYERS }, (_unused, index) => job.layers[index]?.texture ?? blank);
     const key = textures.map(idOf).join();
     if (!this.group || key !== this.key) {

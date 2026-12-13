@@ -12,12 +12,13 @@ const RAMP = [
   [0.6, 0.6, 0.6],
   [1, 1, 1],
 ] as const;
-const RAMPS = { shot: RAMP, dust: RAMP, chips: RAMP };
+const RAMPS = { shot: RAMP, dust: RAMP, chips: RAMP, scorch: RAMP };
 
 /** A figure as the effects read it. */
 function playerOf(over: Partial<Record<string, unknown>> = {}, blade: Partial<Record<string, unknown>> = {}) {
   const struck = { striking: null, elapsed: null, swings: 0, ...blade };
-  return { shotLeft: false, bladeLanded: false, firstPerson: false, ...over, blade: struck } as unknown as Player;
+  const aim = { raised: 0 };
+  return { shotLeft: false, bladeLanded: false, firstPerson: false, aim, ...over, blade: struck } as unknown as Player;
 }
 
 test('a landed blow leans the view, which never turns while a crosshair shows, and none with the kick off', () => {
@@ -56,4 +57,33 @@ test('a round that left fires once, from the muzzle as drawn, and none without a
   effects.stepped(1 / 60, playerOf({ shotLeft: true }));
   effects.fire([0.3, -0.5, 1.4], seen, []);
   assert.ok(meshed() > 0);
+});
+
+test('a shot kicks the view up from the next frame, less at the sights, a third in third person, even unseen', () => {
+  const seen = new Camera().seen([0, 0, 1.7], 0, 0, 1.6, [], 1);
+  const kickAfter = (player: Player) => {
+    const effects = new Effects();
+    effects.feel = { ...FEEL, shake: false };
+    effects.stepped(1 / 60, playerOf({ shotLeft: true }));
+    effects.fire(null, seen, []);
+    assert.equal(effects.viewKick(player, true).pitch, 0, 'not before the next frame');
+    effects.stepped(0.04, playerOf());
+    return effects.viewKick(player, true);
+  };
+  const hip = kickAfter(playerOf({ firstPerson: true }));
+  const sights = kickAfter(playerOf({ firstPerson: true, aim: { raised: 1 } }));
+  const third = kickAfter(playerOf());
+  assert.ok(hip.pitch < 0 && hip.yaw > 0, 'up, and a little to the right');
+  assert.ok(Math.abs(sights.pitch - hip.pitch * 0.6) < 1e-12);
+  assert.ok(Math.abs(third.pitch - hip.pitch / 3) < 1e-12);
+});
+
+test('a shot blooms the crosshair and lights the hands, each only with its switch on', () => {
+  const effects = new Effects();
+  const seen = new Camera().seen([0, 0, 1.7], 0, 0, 1.6, [], 1);
+  effects.stepped(1 / 60, playerOf({ shotLeft: true }));
+  effects.fire([0.3, -0.5, 1.4], seen, []);
+  assert.ok(effects.bloom > 0 && effects.lit.lift > 0);
+  effects.feel = { ...FEEL, bloom: false, lit: false };
+  assert.ok(effects.bloom === 0 && effects.lit.lift === 0);
 });

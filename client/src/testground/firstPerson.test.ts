@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { FEEL } from '../platform/testgroundFeel.ts';
 import { DIRECTIONS } from './blade.ts';
 import { BLADE_REST, type FpState, FP_MOVES, fpPictures, FpMotion, strikeMove } from './firstPerson.ts';
 import {
@@ -14,6 +15,7 @@ import {
   Sway,
   swayed,
 } from './fpMotion.ts';
+import { RIFLE_KICK } from './shotKick.ts';
 
 const AT_REST: FpState = {
   weapon: 'none',
@@ -141,10 +143,23 @@ test('a rifle loaded at a run is carried past halfway, and dips most at the swap
   assert.equal(carry.dip, 70);
   carry.step(0.1, true);
   assert.equal(carry.dip, 0);
+});
+
+test('a shot lifts the rifle and punches it back in whole design pixels, and both spring home', () => {
   const motion = new FpMotion();
-  motion.kicked();
-  motion.step(0.02, { yaw: 0, pitch: 0 }, { stride: 0, moving: false, running: false }, true);
-  assert.ok(motion.rise !== 0, 'a shot kicks');
+  const still = { stride: 0, moving: false, running: false };
+  motion.kicked(FEEL);
+  motion.step(0, { yaw: 0, pitch: 0 }, still, true);
+  assert.equal(motion.rise, RIFLE_KICK.rise);
+  assert.deepEqual(motion.punched([0.6, 0.8]), [2, 2]);
+  motion.step(0.05, { yaw: 0, pitch: 0 }, still, true);
+  assert.ok(Number.isInteger(motion.rise) && motion.rise > 0 && motion.rise < RIFLE_KICK.rise);
+  motion.step(1, { yaw: 0, pitch: 0 }, still, true);
+  assert.deepEqual([motion.rise, ...motion.punched([0, 1])], [0, 0, 0]);
+  const off = new FpMotion();
+  off.kicked({ ...FEEL, rise: false, punch: false });
+  off.step(0, { yaw: 0, pitch: 0 }, still, true);
+  assert.deepEqual([off.rise, ...off.punched([0, 1])], [0, 0, 0]);
 });
 
 test('aimed, the rifle rises through its raise to the fitted sight, holds there, and fires its aimed shot', () => {

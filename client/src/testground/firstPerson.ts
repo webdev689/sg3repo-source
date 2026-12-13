@@ -8,7 +8,9 @@ import type { Sight, Weapon } from '../platform/testground.ts';
 import { AIMED_SHOT, aimMoves } from './aim.ts';
 import type { Direction } from './blade.ts';
 import { Bob, Carry, carryFrameAt, lowerDrop, runFrameAt, Sway } from './fpMotion.ts';
-import { FEEL, Recoil } from './rifle.ts';
+import type { Feel } from '../platform/testgroundFeel.ts';
+import { Recoil } from './rifle.ts';
+import { Punch, RIFLE_KICK } from './shotKick.ts';
 
 /** The forge's first-person moves this page shows, by what each is. */
 export const FP_MOVES = {
@@ -120,20 +122,29 @@ export function fpPictures(state: FpState): FpPicture[] {
   }));
 }
 
-/** The first person's motion kept from frame to frame: the bob, the sway, the rifle's carry and its kick. */
+/** The first person's motion kept from frame to frame: the bob, the sway, the rifle's carry and its kick, its rise
+ *  on No Shores' spring and its punch back, each in whole design pixels so the picture's pixels never swim. */
 export class FpMotion {
   private readonly bob = new Bob();
   private readonly sway = new Sway();
   readonly carry = new Carry();
   private readonly recoil = new Recoil();
-  /** The drop and the sway this frame, design pixels. */
+  private readonly punch = new Punch();
+  /** The drop and the sway this frame, design pixels; the rifle's rise and how far back it is punched. */
   drop = 0;
   swayed: readonly [number, number] = [0, 0];
   rise = 0;
+  back = 0;
 
-  /** A shot left the rifle: it kicks. */
-  kicked(): void {
-    this.recoil.punch(FEEL.kick);
+  /** A shot left the rifle: it kicks, as `feel` has it. */
+  kicked(feel: Feel): void {
+    if (feel.rise) this.recoil.punch(RIFLE_KICK.rise * feel.riseStrength);
+    if (feel.punch) this.punch.punched(RIFLE_KICK.punch * feel.punchStrength);
+  }
+
+  /** The punch's whole design pixels along `way` (across, down). */
+  punched(way: readonly [number, number]): readonly [number, number] {
+    return [Math.round(way[0] * this.back), Math.round(way[1] * this.back)];
   }
 
   /** Moves the motion on by `seconds`: walking or running at `stride`, the look as it is, the rifle carried where it
@@ -149,6 +160,7 @@ export class FpMotion {
     const [across, down] = this.sway.step(seconds, look, walk.stride, walk.moving, walk.running);
     this.swayed = [across * steady, down * steady];
     this.carry.step(seconds, carries && walk.moving && walk.running);
-    this.rise = this.recoil.step(seconds);
+    this.rise = Math.round(this.recoil.step(seconds));
+    this.back = this.punch.step(seconds);
   }
 }

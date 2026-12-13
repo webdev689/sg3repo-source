@@ -4,7 +4,7 @@
 // the figure is sets the lists back, so a key that changed it shows here too. Focus goes back to the canvas after
 // each choice, so the keys move the figure again at once.
 import type { Ask, Said } from '../../platform/testground.ts';
-import { EFFECTS, FEEL, type Feel, feelLine } from '../../platform/testgroundFeel.ts';
+import { type Effect, FEEL, type Feel, feelLine, GROUPS } from '../../platform/testgroundFeel.ts';
 import { keep, kept } from './feelKept.ts';
 import { askOf, CHOICES, controlLines, moveWords, valuesOf } from './panelAsks.ts';
 
@@ -111,7 +111,7 @@ function buildFeel(page: Document, panel: HTMLElement, ask: (ask: Ask) => void):
     ask({ kind: 'feel', feel });
     for (const show of shows) show();
   };
-  for (const [name, label, sliders] of EFFECTS) {
+  const buildEffect = ([name, label, sliders]: Effect) => {
     const card = page.createElement('div');
     Object.assign(card.style, { border: '1px solid rgba(255,255,255,0.25)', padding: '4px 6px', margin: '0 0 4px' });
     const toggle = page.createElement('input');
@@ -124,7 +124,7 @@ function buildFeel(page: Document, panel: HTMLElement, ask: (ask: Ask) => void):
     for (const [key, text, least, most] of sliders) {
       const slider = page.createElement('input');
       Object.assign(slider, { type: 'range', min: String(least), max: String(most), step: '0.05' });
-      slider.setAttribute('aria-label', text);
+      slider.setAttribute('aria-label', `${label}: ${text}`);
       const number = page.createElement('span');
       slider.addEventListener('input', () => changed({ ...feel, [key]: Number(slider.value) }));
       const row = page.createElement('label');
@@ -138,6 +138,13 @@ function buildFeel(page: Document, panel: HTMLElement, ask: (ask: Ask) => void):
       });
     }
     section.append(card);
+  };
+  for (const [group, effects] of GROUPS) {
+    const heading = page.createElement('div');
+    Object.assign(heading.style, { margin: '6px 0 2px', fontWeight: 'bold' });
+    heading.append(group);
+    section.append(heading);
+    for (const effect of effects) buildEffect(effect);
   }
   shows.push(() => (line.value = feelLine(feel)));
   const reset = page.createElement('button');

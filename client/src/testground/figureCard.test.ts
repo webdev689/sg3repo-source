@@ -61,8 +61,11 @@ test('a card waits for its strips, holding the last one drawn meanwhile, and one
   assert.equal(cardJob(INDEX, strips(), { ...ASK, move: 'walk' }, SKIN), null);
   const kept = new KeptCard();
   assert.equal(kept.now(INDEX, strips(['head']), ASK, SKIN), null);
+  assert.equal(kept.shown, null);
   const drawn = kept.now(INDEX, strips(), ASK, SKIN);
   assert.ok(drawn);
   assert.equal(kept.now(INDEX, strips(['head']), { ...ASK, frame: 1 }, SKIN), drawn);
+  assert.equal(kept.shown, ASK, 'the marks are read from the picture drawn, not the one loading');
   assert.equal(kept.now(INDEX, strips([], ['blade']), { ...ASK, layers: ['blade'] }, SKIN), null);
+  assert.equal(kept.shown, null);
 });

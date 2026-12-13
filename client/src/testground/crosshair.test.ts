@@ -9,6 +9,7 @@ const INKS = {
   dot: [0.97, 0.29, 0.29],
   glow: [0.77, 0.15, 0.2],
   lines: [0.01, 0.01, 0.01],
+  tint: [0.2, 0.2, 0.5],
 } as const;
 const MIDDLE = [480, 300] as const;
 
@@ -22,7 +23,7 @@ test('the rifle shows its circle while it can shoot what the crosshair is on, ne
 });
 
 /** The marks drawn over their dark edges, each mark after its edge. */
-const own = (marks: readonly Drawn[]) => marks.filter((_, place) => place % 2 === 1);
+const own = (marks: readonly Drawn[]) => marks.filter((mark, place) => mark.colour.length === 4 && place % 2 === 1);
 
 test('the melee dot is the dot alone; the rifle adds its circle, each over a dark edge a CSS pixel deep', () => {
   const melee = crosshairMarks({ reticle: 'melee', reload: null }, MIDDLE, INKS, 2);
@@ -41,6 +42,8 @@ test('the melee dot is the dot alone; the rifle adds its circle, each over a dar
   const circle = rifle[1];
   assert.ok(circle?.kind === 'ring');
   assert.deepEqual([circle.radius, circle.width, circle.arc], [14, 4, [0, 1]]);
+  const bloomed = own(crosshairMarks({ reticle: 'circle', reload: null }, MIDDLE, INKS, 2, 3))[1];
+  assert.ok(bloomed?.kind === 'ring' && bloomed.radius === 20, 'the shots bloom the circle, not the dot');
 });
 
 test('a reload dims the ink by half and rings it from the top, its empty part faint', () => {
@@ -54,16 +57,18 @@ test('a reload dims the ink by half and rings it from the top, its empty part fa
   assert.equal(done.filter((mark) => mark.kind === 'ring').length, 2, 'a full ring and the circle');
 });
 
-test('the red dot sits on its glass, clipped to it; the optic draws a line each way through its lens and a mark', () => {
+test('the red dot sits on its tinted glass, ringed, clipped to it; the optic draws a line each way through its lens and a mark', () => {
   const window = [470, 290, 30, 20] as const;
-  const red = sightMarks({ sight: 'reddot', aim: MIDDLE, window }, INKS, 2);
+  const red = sightMarks({ sight: 'reddot', aim: MIDDLE, window }, INKS, 2, 3);
   assert.deepEqual(
-    red.map((mark) => [mark.kind === 'disc' && mark.radius, mark.clip]),
+    red.map((mark) => [mark.kind, mark.kind !== 'bar' && mark.radius, mark.colour[3], mark.clip]),
     [
-      [RED_DOT.glow * 2, window],
-      [RED_DOT.radius * 2, window],
+      ['disc', 30, RED_DOT.tintCover, window],
+      ['ring', (RED_DOT.across / 2 + RED_DOT.ring / 2) * 3, RED_DOT.ringCover, window],
+      ['disc', (RED_DOT.across / 2) * 3, 1, window],
     ],
   );
+  assert.deepEqual(red[0]?.colour.slice(0, 3), INKS.tint, 'the glass tinted');
   const lens = [480, 300, 60, 50] as const;
   const optic = sightMarks({ sight: 'optic', aim: [482, 301], lens }, INKS, 1);
   assert.deepEqual(
