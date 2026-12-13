@@ -17,11 +17,14 @@ function welcomeBytes(protocol = PROTOCOL): Uint8Array {
   return builder.asUint8Array().slice();
 }
 
-/** A connection over channels the test opens and closes by hand, on a clock it moves by hand. */
-function connected() {
+/** A connection over channels the test opens and closes by hand, on a clock it moves by hand. The dials `unanswered`
+ *  names, counted from 0, never answer. */
+function connected(unanswered: (dial: number) => boolean = () => false) {
   const clock = new HandClock();
   const channels: { heard: Heard; sent: number; closed: boolean; at: number }[] = [];
+  let dials = 0;
   const dial: Dial = (heard) => {
+    if (unanswered(dials++)) return new Promise(() => undefined);
     const channel = { heard, sent: 0, closed: false, at: clock.now() };
     channels.push(channel);
     return Promise.resolve({ send: () => void channel.sent++, close: () => void (channel.closed = true) });
@@ -138,6 +141,17 @@ test('a room that says nothing for five seconds is let go and joined again', asy
   assert.deepEqual(said, [null, 'rejoining']);
   await wait(clock, 1);
   assert.equal(channels.length, 2);
+});
+
+test('a join whose dial has not answered in five seconds is let go and tried again', async () => {
+  const { clock, channels, said } = connected((dial) => dial === 0);
+  await settled();
+  clock.advance(QUIET_DROP_MS - 1);
+  assert.deepEqual(said, []);
+  clock.advance(1);
+  assert.deepEqual(said, ['rejoining']);
+  await wait(clock, 1);
+  assert.equal(channels.length, 1, 'the next dial answers');
 });
 
 test('past a second of inputs sent with no word from the room, the game waits for it before sending more', async () => {
