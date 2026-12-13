@@ -1,7 +1,7 @@
 // The crosshair at the view's middle and the fitted sight's marks, as No Shores draws its crosshair: the rifle's shape
 // while it can shoot what the crosshair is on (out in first person, aimed in third), dimmed and ringed in white as a
 // reload fills; else, with the blade drawn, a small dot, the melee reticle, in either view. At the sights in first
-// person no crosshair shows: the red dot is drawn on its glass and the optic's reticle in its lens instead. Every
+// person no crosshair shows: the red dot is drawn in its open frame and the optic's reticle in its lens instead. Every
 // shape is shaded under a dark edge a pixel deep, so it reads on any ground. Pure: laid as overlay marks in canvas
 // pixels.
 import type { Sight } from '../platform/testground.ts';
@@ -125,7 +125,7 @@ export function crosshairMarks(
   return marks;
 }
 
-/** Where a sight's marks stand this frame, in canvas pixels: the point it looks at, and the red dot's glass or the
+/** Where a sight's marks stand this frame, in canvas pixels: the point it looks at, and the red dot's window or the
  *  optic's lens, each an ellipse (its middle, then its half width and half height: the design screen is stretched
  *  over the canvas, so the forge's round lens stands as an ellipse on it). */
 export interface SightMarks {

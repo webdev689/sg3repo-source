@@ -4,8 +4,12 @@ status: live
 code:
   - client/src/testground/firstPerson.ts
   - client/src/testground/fpMotion.ts
+  - client/src/testground/aim.ts
+  - client/src/testground/shotKick.ts
   - client/src/testground/testground.ts
   - client/src/forge/cardDraw.ts
+  - client/src/forge/cardLight.ts
+  - client/src/forge/stackShader.ts
 ---
 # First-Person View
 
@@ -32,14 +36,28 @@ forge draws the pictures ([[First Person]]).
     which dips out of sight and back as the hold changes.
   - A weapon drawn rises into sight as its draw plays, in the first layer the first person draws for it (the folded
     blade), and sinks out of sight as it is put away: a smooth step over the screen's height.
+- **Aiming down the sights**, as the owner asked
+  ([[First Person Aims Down the Sights, as Starfield Does, With Optics on an Integrated Rail]]): with the rifle out,
+  the right button held raises it through the forge's raise for the sight fitted, four frames at the rifle's 12 a
+  second, and the view zooms with it: 1.3 times with the iron sights, 1.5 with the red dot, 3 with the optic. At the
+  sights it holds there, and a shot plays the aimed shot's three frames. Let go, it lowers through the raise
+  backwards. A reload, a run or a change of weapon leaves the sights at once, and while the button is held the rifle
+  comes back up after them.
+- **Through the sights**: inside the optic's lens only the view shows, never the rail or a hand, with the reticle
+  across it; the red dot shows in its frame's window ([[Weapon Feel]]).
 - **How it moves**: each picture bobs with each step, deeper at a run; sways behind the look as it turns and aside
-  with the stride, never so far that an edge cut at the screen's side or foot comes into sight; and the rifle kicks
-  with each shot, on a spring. The running arms bob but do not sway.
+  with the stride, never so far that an edge cut at the screen's side or foot comes into sight. At the sights the
+  rifle keeps a quarter of its sway and bob. Each shot lifts the rifle 4 design pixels on a spring and punches it 3
+  back along the line from the view's middle through its muzzle, and its flash lights the hands and the rifle for two
+  frames ([[Weapon Feel]]). The running arms bob but do not sway.
 
 ## Limits
 
 - The forge's first-person moves are read by name: `blade_idle`; a strike for each way, No Shores' six strike
   pictures in their order (down `blade_over`, down-left `blade_over_left`, left `blade_side`, right
   `blade_side_back`, down-right `blade_over_right`, up `blade_thrust`); `rifle_shot`, whose first frame is the rifle
-  at rest; `rifle_reload`; `rifle_run`; and `run` for the empty hands. A move or a layer the index lacks shows
+  at rest; `rifle_reload`; `rifle_run`; for each sight its raise `rifle_aim_in_<sight>`, its hold `rifle_aim_<sight>`
+  and its shot `rifle_aim_shot_<sight>`; and `run` for the empty hands. A move or a layer the index lacks shows
   nothing: the forge draws no empty-handed run.
+- The forge draws the shot at the hip in 6 frames; the page runs No Shores' 8, holding the last.
+- The forge draws nothing below the screen's foot, so a shot's lift shows the rifle picture's cut edge there.

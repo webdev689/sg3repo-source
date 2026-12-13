@@ -23,7 +23,7 @@ export const SHAKE = { most: 0.3 * DEGREE, lasts: 0.08 } as const;
  *  from the view's middle to its muzzle, home again on a spring of this rate (back within 70 ms). */
 export const RIFLE_KICK = { rise: 4, punch: 3, rate: 60 } as const;
 /** The crosshair's bloom from the hip: how far a shot spreads it (CSS pixels), the most it spreads, and how long it
- *  takes to settle a third of the way back (seconds). */
+ *  takes to fall back to about a third (seconds: the spread falls as e to the minus time over this). */
 export const BLOOM = { spread: 3, most: 9, settle: 0.12 } as const;
 /** The flash's light on the hands and the rifle, in each frame it lasts: the steps each texel climbs its own ramp,
  *  the share of texels shown in the shot's ramp at that step instead, and the steps the rifle's own glowing texels

@@ -22,6 +22,8 @@ code:
   - client/src/testground/blade.ts
   - client/src/testground/rifle.ts
   - client/src/testground/figureCard.ts
+  - client/src/testground/aim.ts
+  - client/src/testground/crosshair.ts
   - client/src/forge/
   - vite.config.ts#forgeRenders
 ---
@@ -47,6 +49,8 @@ in the palette's colours only.
   the forge drew for the body once, where the figure stands, a fifth of a second a frame. It shows the figure as it is,
   a key's change included, and lists the controls, read from the bindings, under a heading that folds them away.
   A choice asks for that one thing changed, so two made before the figure answers both hold.
+- The panel also chooses the rifle's sight (iron sights, red dot, optic), and holds the feel's sliders and the
+  third-person aim's under headings of their own ([[Weapon Feel]]).
 
 ### The course
 
@@ -69,7 +73,7 @@ overhead.
 | V or the back side button | First or third person |
 | 1, 2 | Draw or put away the blade, the rifle |
 | Z | Put away what is in hand, or draw the last one again |
-| Right button | Swing the blade; held, swing again |
+| Right button | Swing the blade; held, swing again. With the rifle, aim while held |
 | Left button | Fire the rifle, one shot a click |
 | R | Reload |
 | H | Helmet on or off |
@@ -95,6 +99,8 @@ the view. The up and down arrows, V, C, R and H are the testground's own.
   fast before the blow and slower after. The way picks the blow: down the overhead, up the thrust, the rest the side
   cut. A press swings once; held, it swings again.
 - **The rifle** fires as No Shores' chain gun does, one shot a click: its shot's frames, its kick, and its reload.
+  Aimed, the figure faces ahead holding its shot's aimed frame, and the camera stands over its right shoulder.
+- **What a swing and a shot lay over the view** (arcs, shots, kicks, the crosshair): [[Weapon Feel]].
 - **Drawn**: a card stands upright on the figure's feet, facing the eye. Its shader reads every layer's texel from its
   strip and keeps the one the forge's law shows: nearest first, a layer's order and cover where two meet on one part
   of the body, a worn layer under what hangs over it. Each texel sits at its own depth, so a block hides what is
