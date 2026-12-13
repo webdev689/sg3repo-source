@@ -131,11 +131,12 @@ export class PageHost {
     }
   }
 
-  /** The room's line for the player, in place of its last; none takes its last away. */
+  /** The room's line for the player, in place of its last; none takes its last away. A fault's line outranks it: the
+   *  room's lines say what passes, and a part that failed stays failed. */
   private said(line: Line | null): void {
     if (this.roomLine) this.parts.notice.clear(this.roomLine);
     this.roomLine = line;
-    if (line) this.parts.notice.show(line);
+    if (line && !this.toldFault) this.parts.notice.show(line);
   }
 
   private start(view: View): void {

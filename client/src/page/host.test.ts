@@ -187,3 +187,19 @@ test('a room on a new build reloads the page once for this build; past that the 
   assert.deepEqual(once.shown, ['updated']);
   assert.deepEqual(builds, [7, 7], 'asked for this build each time');
 });
+
+test("a fault's line outranks the room's: shown over it, and never replaced by a line the room says after", async () => {
+  const errors = console.error;
+  console.error = () => undefined;
+  try {
+    const { host, shown } = hostWith();
+    await started(host);
+    host.heard({ kind: 'say', line: 'elsewhere' });
+    host.heard({ kind: 'fault', what: 'TypeError: a part failed' });
+    host.heard({ kind: 'say', line: 'rejoining' });
+    host.heard({ kind: 'say', line: null });
+    assert.deepEqual(shown, ['elsewhere', 'faulted']);
+  } finally {
+    console.error = errors;
+  }
+});

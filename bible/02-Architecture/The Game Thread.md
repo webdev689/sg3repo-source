@@ -68,7 +68,8 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
   stops it, and one after shows the player a plain line, once.
 - **Words.** Every line the player reads is in `platform/words.ts`, shown in the one `role="status"` region
   `page/notice.ts` builds. The game says a line about its room with `say`, and takes it back once there is nothing to
-  say, leaving any other line shown; `outdated` asks the page to reload for a new build ([[The Connection]]).
+  say, leaving any other line shown. Once a fault's line is shown, the room's lines are not. `outdated` asks the page
+  to reload for a new build ([[The Connection]]).
 - **The readout.** `?perf` in the address shows each frame's time, its worst, the processor's and the GPU's share,
   the room's lag and loss ([[Prediction]]), and the faults, top left (`page/perfReadout.ts`, `game/perfMeter.ts`).
 
