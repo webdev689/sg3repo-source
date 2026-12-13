@@ -2,12 +2,11 @@
 the grade (palette.py) lays it back on its ramp with the light the render gave it. Patterns read each mesh's rest
 position (`rest`), so a painted line rides its part and never swims.
 
-A module that brings a garment or a weapon adds its own looks with `add` before the figure is built; the layers that
-show them are graded by the same table. `tone` marks what the page may recolour: the skin, whose ramp it swaps for
+A module that brings a garment or a weapon adds its own looks with `add` before the figure is built (this module needs
+no Blender until a material is made, so a look may be added when its module is imported); the layers that show them
+are graded by the same table. `tone` marks what the page may recolour: the skin, whose ramp it swaps for
 another skin's, and the hair."""
 from collections import namedtuple
-
-import bpy
 
 import palette
 from strips import TONES
@@ -44,6 +43,7 @@ def tone_of():
 def principled(name, colour=None, look=None):
     """A material of `look` (by default the registered one of `name`), rendered in its base step's colour or in
     `colour` (linear)."""
+    import bpy
     look = look or LOOKS[name.split('.')[0]]
     m = bpy.data.materials.new(name)
     m.use_nodes = True

@@ -62,6 +62,7 @@ def index_run(move, entries):
            'strips': [(layer, move, own) for layer, (_, own) in entries.items()]}
     for key in ('order', 'cover', 'under'):
         run[key] = {n: getattr(layers.LAYERS[n], key) for n in entries if getattr(layers.LAYERS[n], key)}
+    run['hides'] = {n: list(layers.LAYERS[n].hides) for n in entries if layers.LAYERS[n].hides}
     return run
 
 

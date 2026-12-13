@@ -30,16 +30,21 @@ export interface BodyIndex {
 }
 
 /** The forge's index: its bodies, the weights of its layers (metres: a layer's order and cover bring it nearer where
- *  it meets another, `under` keeps a worn layer under what hangs over it), how a depth texel counts metres, and the
- *  marks of the texels the page may recolour (`skin`, `hair`), in the high four bits of a depth texel's blue. */
+ *  it meets another, `under` keeps a worn layer under what hangs over it), the body's parts each worn layer hides
+ *  (one bit a part, by its number in a depth texel's blue), how a depth texel counts metres, and the marks of the
+ *  texels the page may recolour (`skin`, `hair`), in the high four bits of a depth texel's blue. */
 export interface ForgeIndex {
   readonly bodies: Readonly<Record<string, BodyIndex>>;
   readonly order: Readonly<Record<string, number>>;
   readonly cover: Readonly<Record<string, number>>;
   readonly under: Readonly<Record<string, number>>;
+  readonly hides: Readonly<Record<string, number>>;
   readonly depth: { readonly base: number; readonly scale: number };
   readonly tones: Readonly<Record<string, number>>;
 }
+
+/** The body's parts by the forge's names, in the order of their numbers in a depth texel's blue, from 1. */
+export const PARTS = ['torso', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'skull', 'barefoot_L', 'barefoot_R'] as const;
 
 /** A depth strip's units when the index gives none: tenths of a millimetre from 3 m before the root. */
 const DEPTH = { base: -3, scale: 10000 } as const;
@@ -100,6 +105,20 @@ const cells = (value: unknown, what: string): Record<string, Cell> =>
     Object.entries(record(value, what)).map(([name, each]) => [name, cellOf(each, `${what} ${name}`)]),
   );
 
+/** Each worn layer's hidden parts as bits, from the names the index lists for it. */
+const hides = (value: unknown): Record<string, number> =>
+  Object.fromEntries(
+    Object.entries(record(value ?? {}, 'its hides')).map(([layer, parts]) => {
+      if (!Array.isArray(parts)) throw new Unreadable(`its hides list no parts for ${layer}`);
+      const bits = parts.map((part) => {
+        const number = PARTS.indexOf(part as (typeof PARTS)[number]) + 1;
+        if (number === 0) throw new Unreadable(`its hides name no part ${String(part)} for ${layer}`);
+        return 1 << number;
+      });
+      return [layer, bits.reduce((all, bit) => all | bit, 0)];
+    }),
+  );
+
 const weights = (value: unknown, what: string): Record<string, number> => {
   if (value === undefined) return {};
   const given = Object.entries(record(value, what));
@@ -137,10 +156,15 @@ export function readIndex(json: unknown): ForgeIndex {
     order: weights(index.order, 'its order'),
     cover: weights(index.cover, 'its cover'),
     under: weights(index.under, 'its under'),
+    hides: hides(index.hides),
     depth: { base: base as number, scale: scale as number },
     tones: weights(index.tones, 'its tones'),
   };
 }
+
+/** The parts whose skin `layers` hide between them, one bit a part: a worn layer leaves out the skin it covers. */
+export const hiddenParts = (index: ForgeIndex, layers: readonly string[]): number =>
+  layers.reduce((all, layer) => all | (index.hides[layer] ?? 0), 0);
 
 /** Whether the forge draws `layer` in `move` on `body`. */
 export const draws = (index: ForgeIndex, body: string, layer: string, move: string): boolean =>

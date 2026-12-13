@@ -37,7 +37,8 @@ def index_run(move, entries):
     run = {'moves': {move: {'frames': len(fpheld.holds()[name]['moves'][move]), 'cell': list(cell),
                             'root': list(root), 'hold': name}},
            'strips': [(layer, move, own) for layer, (_, own) in entries.items()],
-           'set': {'screen': list(fpstage.SCREEN)}}
+           'set': {'screen': list(fpstage.SCREEN)},
+           'hides': {n: list(fplayers.LAYERS[n].hides) for n in entries if fplayers.LAYERS[n].hides}}
     return run
 
 

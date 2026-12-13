@@ -3,22 +3,26 @@
 `body` draws the bare arms. A worn layer dresses the arms in garments (fparm.py `GARMENTS`, each in a material of the
 layer's) and draws those alone; a held layer draws a part's own meshes, made in the part's space for each frame (a
 weapon, its moving pieces moved). A layer draws in the moves of the holds it names (fpheld.py). Layers are drawn
-apart, each with its depth, so the page lays them together by depth as it does the figure's."""
+apart, each with its depth, so the page lays them together by depth as it does the figure's, and leaves out the bare
+arm's skin where a worn layer `hides` its part, as it does the figure's (layers.py)."""
 from collections import namedtuple
 
 import fpheld
+import patrol
+import patrolfp
 import raster
 
 ARM_PART = {fpheld.RIGHT: raster.PIECE_OF['farm_R'], fpheld.LEFT: raster.PIECE_OF['farm_L']}
 # `garments`: (garment, material) pairs for a worn layer; `make(hold, move, frame, pose)`: a held layer's meshes,
-# [(vertices, triangles, material)] in the part's space
-Layer = namedtuple('Layer', 'name holds garments make')
+# [(vertices, triangles, material)] in the part's space; `hides`: the body's parts a worn layer hides (raster.PIECES)
+Layer = namedtuple('Layer', 'name holds garments make hides', defaults=((),))
 LAYERS = {}
 
 
-def wear(name, garments, holds=('blade', 'rifle')):
-    """A worn layer: the arms in `garments`, in every move of `holds`."""
-    LAYERS[name] = Layer(name, tuple(holds), tuple(garments), None)
+def wear(name, garments, holds=('blade', 'rifle'), hides=()):
+    """A worn layer: the arms in `garments`, in every move of `holds`, the bare arm's skin left out under `hides`."""
+    assert set(hides) <= set(raster.PIECES), f'layer {name} hides a part the body has not'
+    LAYERS[name] = Layer(name, tuple(holds), tuple(garments), None, tuple(hides))
 
 
 def hold(name, holds, make):
@@ -47,3 +51,4 @@ def meshes(layer, move, frame):
 
 
 wear('body', ())
+wear(patrol.ATTIRE, patrolfp.GARMENTS, LAYERS['body'].holds, patrol.HIDES[patrol.ATTIRE])

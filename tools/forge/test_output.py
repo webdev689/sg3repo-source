@@ -151,7 +151,8 @@ class Strips(unittest.TestCase):
         man = index['bodies']['man']
         self.assertEqual(man['layers']['body'], ['idle', 'walk'])
         self.assertNotIn('cells', man)
-        self.assertEqual(index['bodies']['woman']['cells']['hair_short']['walk']['cell'], [11, 11])
+        self.assertEqual(index['bodies']['woman']['cells']['hair_short']['walk'],
+                         {'frames': 4, 'cell': [11, 11], 'root': [5, 10]})
         self.assertEqual(index['order'], {'hair_short': 0.07})
         self.assertEqual(index['depth'], {'base': strips.DEPTH_BASE, 'scale': strips.DEPTH_SCALE})
 

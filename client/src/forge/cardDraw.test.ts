@@ -97,3 +97,11 @@ test('a card on the design screen packs the ellipse cut out of it, none unless g
   assert.deepEqual(row(packCard(job, place), 63), [0, 0, 0, 0]);
   assert.deepEqual(row(packCard(job, { ...place, cut: [160, 100, 42.5, 42.5] }), 63), [160, 100, 42.5, 42.5]);
 });
+
+test('the parts whose skin a worn layer hides are packed beside the way to the eye, in the world and on the screen', () => {
+  const hiding = { ...job, hides: (1 << 1) | (1 << 3) };
+  assert.equal(row(packCard(hiding, { kind: 'world', feet: [0, 0, 0], eye: [0, 5] }), 2)[3], 10);
+  const screen = packCard(hiding, { kind: 'screen', at: [0, 0], design: [320, 200] });
+  assert.deepEqual(row(screen, 2), [0, 0, 0, 10]);
+  assert.equal(row(packCard(job, { kind: 'screen', at: [0, 0], design: [320, 200] }), 2)[3], 0);
+});

@@ -17,6 +17,7 @@ const INDEX = readIndex({
   under: { blade: 0.05 },
   depth: { base: -3, scale: 10000 },
   tones: { skin: 1, hair: 2 },
+  hides: { outfit_usc_patrol: ['torso', 'arm_L'] },
 });
 const SKIN = { from: [], to: [] };
 const ASK: CardAsk = {
@@ -54,6 +55,12 @@ test('a card stacks each layer the forge draws in the move, with its cell, its w
   assert.deepEqual(job.box.cell, [44, 82]);
   assert.equal(job.frame, 3, 'a frame past the move’s last shows its last');
   assert.equal(job.view, 2);
+});
+
+test('a card hides the skin of the parts its worn layers cover, and only of those stacked in the move', () => {
+  assert.equal(cardJob(INDEX, strips(), ASK, SKIN)?.hides, (1 << 1) | (1 << 2));
+  assert.equal(cardJob(INDEX, strips(), { ...ASK, layers: ['body', 'head'] }, SKIN)?.hides, 0);
+  assert.equal(cardJob(INDEX, strips([], ['outfit_usc_patrol']), ASK, SKIN)?.hides, 0);
 });
 
 test('a card waits for its strips, holding the last one drawn meanwhile, and one with no strip found draws none', () => {
