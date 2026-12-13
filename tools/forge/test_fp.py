@@ -80,6 +80,7 @@ class Holds(unittest.TestCase):
         self.assertEqual(len(run), 8)
         self.assertEqual([n for n in fplayers.LAYERS if fplayers.draws(n, 'run')], ['body', patrol.ATTIRE])
         self.assertEqual(fprender.index_run('run', {'body': (([9, 9], [0, 0]), None)})['moves']['run']['frames'], 8)
+        self.assertEqual(fpheld.lit_at(fpheld.FISTS), fpheld.lit_at('blade'))   # lit as the arm round the blade
         np.testing.assert_allclose(run[2]['tip'], fpheld.STROKE['tip'])   # the stroke's top, the fist forward
         np.testing.assert_allclose(run[6]['tip'], np.add(fpheld.STROKE['tip'], fpheld.STROKE['travel']))
         np.testing.assert_allclose(run[1]['base'], run[3]['base'])   # rising and falling through the same place,

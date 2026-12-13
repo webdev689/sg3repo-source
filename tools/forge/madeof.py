@@ -249,7 +249,7 @@ class Eye:
         import fprender
         import fpstage
         h = fpheld.holds()[fpheld.hold_of(move)]
-        depth = float(np.median([p['depth'] for frames in h['moves'].values() for p in frames]))
+        depth = fpheld.lit_at(fpheld.hold_of(move))
         frames = []
         for f in range(len(h['moves'][move])):
             M, got = fprender.placed(layer, move, f)

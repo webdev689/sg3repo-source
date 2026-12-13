@@ -83,6 +83,13 @@ def holds():
     return _HOLDS
 
 
+def lit_at(name):
+    """How far before the eye hold `name`'s light is measured (fprender.py `Eye.use`): its poses' median depth; the
+    empty hands' at the blade's, whose light they wear, so the arm is lit as it is round the blade."""
+    h = holds()['blade' if name == FISTS else name]
+    return float(np.median([p['depth'] for frames in h['moves'].values() for p in frames]))
+
+
 def hold_of(move):
     """The hold whose moves `move` is one of."""
     return next(name for name, h in holds().items() if move in h['moves'])

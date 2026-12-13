@@ -110,14 +110,14 @@ class Eye:
 
     def use(self, name):
         """Aim the eye and light the scene for hold `name`, its light measured the first time: on a square facing the
-        eye in the middle of the screen, as far off as the hold's poses are at their median."""
+        eye in the middle of the screen, as far off as `fpheld.lit_at` says."""
         h = fpheld.holds()[name]
         fpstage.aim(h['shape']['focal'])
         fpstage.set_lights(h['light'])
         self.hold = name
         if name not in self.light:
             import drawing
-            depth = float(np.median([p['depth'] for frames in h['moves'].values() for p in frames]))
+            depth = fpheld.lit_at(name)
             c = fpstage.unproject(fpstage.CX, fpstage.CY, depth, h['shape'])
             s = 0.05 * depth
             corners = [tuple(c + np.array(d)) for d in ((-s, 0, -s), (s, 0, -s), (s, 0, s), (-s, 0, s))]
