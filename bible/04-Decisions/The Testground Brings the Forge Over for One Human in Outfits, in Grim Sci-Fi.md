@@ -53,6 +53,10 @@ Seeing the rifle's hands:
 > "The hand holding the grip os holding it too far up and clipping into the gun, while also the finger isnt on
 > the trigger. Its imperative we get the positioning of everything exact"
 
+Asked whether the forge should refuse to draw a weapon whose hands fail the hand check:
+
+> "Yes do that. Also this might be out of scope, but for the sword I plan on wanting to utilize different colors."
+
 ## What it settles
 
 - Stargrim's testground comes next.
@@ -73,6 +77,8 @@ Seeing the rifle's hands:
 - All of No Shores' weapon sway and feel comes over with the weapons, done fully from the start.
 - Everything is placed exactly: every hand sits on what it holds, nothing passes into a weapon, and the hand on
   a grip has its finger on the trigger.
+- The forge draws a weapon only once its hands pass the hand check.
+- The sword's element is to come in different colours.
 
 Links: [[The Forge]], [[First Person]], [[The Test Ground]], [[Movement]],
 [[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]],
@@ -93,3 +99,4 @@ Each is the owner's to change.
 | A draw's or a holster's frame shows a tenth of a second, a placeholder | [[Testground]] |
 | Crouched, a body is 1 m tall and moves at half a walk, the pace a placeholder | [[The Walker]] |
 | Third person aims over the shoulder, as No Shores does | [[Weapon Feel]] |
+| The forge marks the sword's element so the page can recolour it without drawing it again | [[Sprite Forge]] |
