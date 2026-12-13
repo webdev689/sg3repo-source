@@ -16,7 +16,12 @@ test('every route declares its method, path, who may ask, and its limits, as thi
   ]);
   assert.deepEqual(shown, [
     ['GET /v1/health', 'none', '', []],
-    ['POST /v1/guest', 'none', '', ['guest by network: 10 in 60 min', 'guests by everywhere: 500 in 60 min']],
+    [
+      'POST /v1/guest',
+      'none',
+      "Cloudflare's signIns by address",
+      ['guest by network: 10 in 60 min', 'guests by everywhere: 500 in 60 min'],
+    ],
     ['GET /v1/me', 'live', "Cloudflare's tokens by address", []],
     ['POST /v1/register', 'guest', "Cloudflare's tokens by address", ['register by address: 10 in 60 min']],
     [

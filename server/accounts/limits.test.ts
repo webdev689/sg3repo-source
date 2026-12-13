@@ -68,6 +68,29 @@ test('new guests are 500 an hour from everywhere, and a network past its ten spe
   assert.equal((await newGuest(world, '192.0.2.7')).status, 200, 'the next hour');
 });
 
+test('new guests are counted at Cloudflare by address with sign-ins, before the database is reached', async () => {
+  const world = accounts();
+  const counts = new Map<string, number>();
+  let statements = 0;
+  const { database } = world.deps;
+  Object.assign(world.deps, {
+    signIns: {
+      limit: ({ key }: { key: string }) => {
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+        return Promise.resolve({ success: (counts.get(key) ?? 0) <= 2 });
+      },
+    },
+    database: { ...database, prepare: (sql: string) => ((statements += 1), database.prepare(sql)) },
+  });
+  assert.equal((await newGuest(world, '2001:db8:4c:1::1')).status, 200);
+  assert.equal((await world.signIn('Mariner', 'long enough', '2001:db8:4c:1::2')).status, 401, 'the same /64');
+  const before = statements;
+  const slowed = await newGuest(world, '2001:db8:4c:1::3');
+  assert.deepEqual([slowed.status, slowed.body['error']], [429, 'Too many sign-ins from here: wait a minute.']);
+  assert.equal(statements, before, 'refused before the database is asked');
+  assert.equal((await newGuest(world, '2001:db8:4c:2::1')).status, 200, 'another network');
+});
+
 test('a request without an address from Cloudflare is counted as one from nowhere', () => {
   assert.equal(addressOf(new Request(API)), 'nowhere');
   assert.equal(addressOf(new Request(API, { headers: { 'CF-Connecting-IP': '203.0.113.9' } })), '203.0.113.9');

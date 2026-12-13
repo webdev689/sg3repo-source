@@ -12,9 +12,9 @@ import { type Session, endSession, newSession } from './sessions.ts';
 import { login, register } from './signIn.ts';
 import { ROOM, newTicket } from './tickets.ts';
 
-/** What the API runs on: the database, the clock, Cloudflare's counts by address (of sign-ins, and of asks that
- *  show a token), the pages it lets in (`pageAllowed`), and the commit the deploy came from, which the health answer
- *  names so the deploy can tell its own code answers. */
+/** What the API runs on: the database, the clock, Cloudflare's counts by address (of sign-ins and new guests, and of
+ *  asks that show a token), the pages it lets in (`pageAllowed`), and the commit the deploy came from, which the
+ *  health answer names so the deploy can tell its own code answers. */
 export interface Deps {
   readonly database: Db;
   readonly now: () => number;
@@ -81,7 +81,8 @@ export const ROUTES: readonly Route[] = [
     method: 'POST',
     path: '/v1/guest',
     auth: 'none',
-    atCloudflare: null,
+    // A new guest is a sign-in, and every ask writes a count, so Cloudflare's count keeps floods off the database.
+    atCloudflare: 'signIns',
     // One network past its ten spends none of everywhere's count. Each refusal may meet a player's first try.
     limits: [
       { kind: 'guest', by: 'network', most: 10, window: HOUR, words: 'Too many new players from your network' },
