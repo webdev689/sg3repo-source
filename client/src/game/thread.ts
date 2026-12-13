@@ -5,6 +5,7 @@ import type { RoomThread } from '../net/channels.ts';
 import { answer } from '../platform/call.ts';
 import type { Start, Started, ToGame, ToPage } from '../platform/messages.ts';
 import type { Line } from '../platform/words.ts';
+import { RulesNotLoaded } from '../rules/rules.ts';
 import type { runGame } from './game.ts';
 import { described, PageLink } from './pageLink.ts';
 
@@ -47,7 +48,8 @@ export function serveThread(
   /** Starts the game on the page's canvas; refused with the line that says why where it cannot. */
   const start = async (ask: Start): Promise<Started> => {
     link.begin(ask);
-    const lineOf = (error: unknown): Line => (error instanceof GpuRefused ? error.line : 'notStarted');
+    const lineOf = (error: unknown): Line =>
+      error instanceof GpuRefused ? error.line : error instanceof RulesNotLoaded ? 'notLoaded' : 'notStarted';
     let gpu: GPUDevice;
     try {
       gpu = await device;

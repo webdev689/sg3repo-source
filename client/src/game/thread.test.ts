@@ -3,15 +3,16 @@ import { test } from 'node:test';
 import { GpuRefused } from '../gpu/start.ts';
 import type { RoomThread } from '../net/channels.ts';
 import type { ToPage } from '../platform/messages.ts';
+import { RulesNotLoaded } from '../rules/rules.ts';
+import type { runGame } from './game.ts';
 import { serveThread, type Thread } from './thread.ts';
 
-/** A thread whose events the test fires, its messages to the page kept in `sent`. */
-function threadServed(device: Promise<GPUDevice>) {
+/** A thread whose events the test fires, its messages to the page kept in `sent`, its game's `code` as given. */
+function threadServed(device: Promise<GPUDevice>, code: Promise<{ runGame: typeof runGame }> = new Promise(() => {})) {
   const events = new EventTarget();
   const sent: ToPage[] = [];
   const thread = Object.assign(events, { postMessage: (message: ToPage) => sent.push(message), indexedDB: undefined });
-  const neverLoads = new Promise<never>(() => undefined);
-  serveThread(thread as unknown as Thread, device, neverLoads, () => ({}) as RoomThread);
+  serveThread(thread as unknown as Thread, device, code, () => ({}) as RoomThread);
   const fire = (type: string, fields: object = {}) => {
     const event = Object.assign(new Event(type, { cancelable: true }), fields);
     events.dispatchEvent(event);
@@ -37,6 +38,20 @@ test('a device refused before the page asks for the start is no fault: the start
     assert.deepEqual(sent, [{ kind: 'answer', id: 1, answer: { kind: 'refused', why: 'noAdapter' } }]);
   } finally {
     process.off('unhandledRejection', heard);
+    console.error = errors;
+  }
+});
+
+test('a game whose rules did not download is refused as not loaded', async () => {
+  const errors = console.error;
+  console.error = () => undefined;
+  try {
+    const code = Promise.resolve({ runGame: () => Promise.reject(new RulesNotLoaded('rules.wasm: 404')) });
+    const { sent, fire } = threadServed(Promise.resolve({} as GPUDevice), code);
+    fire('message', { data: { kind: 'ask', id: 1, name: 'start', ask: { view: { width: 1, height: 1, ratio: 1 } } } });
+    await settled();
+    assert.deepEqual(sent, [{ kind: 'answer', id: 1, answer: { kind: 'refused', why: 'notLoaded' } }]);
+  } finally {
     console.error = errors;
   }
 });

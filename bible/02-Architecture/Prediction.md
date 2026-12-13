@@ -36,7 +36,9 @@ room.
   ([[How the Probe Is Moved]]).
 - **The rules in the browser** (`rules/rules.ts`) are the same `rules.wasm` the room's rules are built from, loaded
   through their door: its exports are checked by name and kind, and its layout against the one this build was made
-  with, before a step is taken. A test drives the agreement's scripted run and sweep through it and reaches the
+  with, before a step is taken. A module that does not download or compile stops the start with "The game failed to
+  load: check your connection, then reload."; one that fails those checks, with "The game failed to start: reload the
+  page to try again." A test drives the agreement's scripted run and sweep through it and reaches the
   fingerprint pinned in `crates/rules/agreed.txt`.
 - **Each tick** (`net/prediction.ts`): the input is stepped at once, then numbered, from 1 for each join, so a step
   that throws makes no input and leaves no gap the room refuses; kept until the room takes it; and sent with up to 7
