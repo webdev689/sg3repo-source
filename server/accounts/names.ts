@@ -9,15 +9,15 @@ import { BLOCKED } from './blockedWords.ts';
 export const USERNAME = /^[A-Za-z][A-Za-z0-9_]{2,19}$/;
 
 /** How a name looks, so names told apart only by look-alike letters are one: lower case, 0 as o, 1, l and | as i, 5 as
- *  s, rn as m and vv as w, with no separators. */
+ *  s, with no separators, and then rn as m and vv as w, so a separator between their letters hides neither. */
 export function skeleton(name: string): string {
   const looks: Readonly<Record<string, string>> = { '0': 'o', '1': 'i', 'l': 'i', '|': 'i', '5': 's' };
   return name
     .toLowerCase()
     .replace(/[01l|5]/g, (letter) => looks[letter] ?? letter)
+    .replace(/[\s_'.-]/g, '')
     .replaceAll('rn', 'm')
-    .replaceAll('vv', 'w')
-    .replace(/[\s_'.-]/g, '');
+    .replaceAll('vv', 'w');
 }
 
 /** Words that would claim to speak for the game, by how they look. */

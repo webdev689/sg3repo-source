@@ -89,6 +89,8 @@ test('names told apart only by look-alike letters share a skeleton', () => {
     assert.equal(skeleton(name), skeleton('Mariner'), name);
   assert.equal(skeleton('VVade'), skeleton('Wade'));
   assert.equal(skeleton('Barn'), skeleton('Bam'));
+  assert.equal(skeleton('Bar_ney'), skeleton('Barney'), 'a separator inside rn');
+  assert.equal(skeleton('V_Vade'), skeleton('Wade'), 'a separator inside vv');
   assert.notEqual(skeleton('Mariner'), skeleton('Marina'));
 });
 
