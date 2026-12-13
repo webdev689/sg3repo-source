@@ -46,5 +46,14 @@ Each is the owner's to change.
 | Messages in FlatBuffers, one schema for each direction | [[Messages]] |
 | Each Worker served at its `workers.dev` address (`workers_dev: true`), as Stargrim has no route of its own | `server/*/wrangler.jsonc` |
 | D1's numbered migration names (`0001_accounts.sql`) | [[The Repo Checks]] |
+| The rooms' limits: joins a minute, each socket's token bucket, the most ticks a late timer catches up, and the wait for a hello | [[The Server]] |
+| How many places one network holds in a room, a placeholder (an open question) | [[The Server]] |
+| A join ticket lasts a minute | [[Accounts]] |
+| Housekeeping on the hour by a Cron Trigger, and a guest unused for 30 days deleted | [[Accounts]] |
+| An account keeps the 20 sessions it used last | [[Accounts]] |
+| The accounts answer only the game's pages, the origins in `PAGES` | [[Accounts]] |
+| The game thread saves in IndexedDB itself | [[The Game Thread]] |
+| Online only with rooms and accounts on this machine's loopback address, for now | [[The Connection]] |
+| Joining again waits 1, 2, 4 and 8 seconds, then 15 | [[The Connection]] |
 
 Links: [[Architecture]], [[Porting from No Shores]], [[Stargrim Is a Shared Space Action RPG, Built Architecture First]]
