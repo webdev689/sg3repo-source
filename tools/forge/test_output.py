@@ -1,0 +1,209 @@
+"""The palette's grade, the raster, the strips, the index and the cache keys, without Blender:
+python3 -I -m unittest discover -s tools/forge"""
+import json
+import os
+import tempfile
+import unittest
+import zlib
+
+import numpy as np
+
+import cache
+import layers
+import palette
+import raster
+import strips
+
+
+def read_png(path):
+    """An 8-bit RGBA PNG as written by strips.write_png: (h, w, 4) uint8."""
+    with open(path, 'rb') as f:
+        data = f.read()
+    w, h = int.from_bytes(data[16:20], 'big'), int.from_bytes(data[20:24], 'big')
+    at, idat = 8, b''
+    while at < len(data):
+        n = int.from_bytes(data[at:at + 4], 'big')
+        if data[at + 4:at + 8] == b'IDAT':
+            idat += data[at + 8:at + 8 + n]
+        at += 12 + n
+    raw = zlib.decompress(idat)
+    rows = [raw[y * (w * 4 + 1) + 1:(y + 1) * (w * 4 + 1)] for y in range(h)]
+    return np.frombuffer(b''.join(rows), np.uint8).reshape(h, w, 4)
+
+
+class Palette(unittest.TestCase):
+    def test_sixteen_ramps_of_sixteen(self):
+        r = palette.ramps()
+        self.assertEqual(len(r), 16)
+        for name in ('void', 'skin_fair', 'skin_mid', 'skin_deep', 'photon'):
+            self.assertEqual(r[name].shape, (16, 3))
+        self.assertEqual(len(palette.colours()), len({tuple(c) for v in r.values() for c in v}))
+
+    def test_ramps_run_dark_to_light(self):
+        for name, ramp in palette.ramps().items():
+            y = palette.luminance(palette.to_linear(ramp))
+            self.assertTrue(np.all(np.diff(y) >= 0), name)
+
+    def test_a_surface_facing_the_camera_keeps_its_base_step(self):
+        light = 1.6
+        for ramp, step in (('skin_mid', 9), ('umber', 6), ('gunmetal', 8)):
+            lit = np.array(palette.base_colour(ramp, step)) * light
+            rgb8 = np.round(255 * np.where(lit <= 0.0031308, lit * 12.92, 1.055 * lit ** (1 / 2.4) - 0.055))
+            self.assertEqual(int(palette.steps(rgb8[None], ramp, step, light)[0]), step, ramp)
+
+    def test_more_light_climbs_the_ramp(self):
+        grey = np.array([[40, 40, 40], [90, 90, 90], [160, 160, 160], [230, 230, 230]])
+        s = palette.steps(grey, 'skin_mid', 9, 1.6)
+        self.assertTrue(np.all(np.diff(s) >= 0))
+
+    def test_grade_lays_every_drawn_pixel_on_the_palette(self):
+        rng = np.random.default_rng(3)
+        work = rng.integers(0, 256, (12, 10, 4)).astype(np.uint8)
+        work[..., 3] = np.where(rng.random((12, 10)) > 0.3, 255, 0)
+        ids = np.where(np.arange(10)[None, :] < 5, 1, 2).repeat(12, 0).astype(np.int16)
+        out = palette.grade(work, ids, {1: ('skin_mid', 9), 2: ('umber', 6)}, 1.6)
+        self.assertEqual(palette.off_palette(out), 0)
+        self.assertGreater(palette.off_palette(work), 0)
+
+    def test_a_drawn_material_with_no_ramp_is_refused(self):
+        work = np.full((2, 2, 4), 255, np.uint8)
+        with self.assertRaises(ValueError):
+            palette.grade(work, np.full((2, 2), 7, np.int16), {1: ('skin_mid', 9)}, 1.6)
+
+
+class Raster(unittest.TestCase):
+    def test_split_triangles_are_short(self):
+        co = np.array([[0, 0, 0], [0.2, 0, 0], [0, 0, 0.2]], float)
+        splits = []
+        v, t, c, _ = raster.triangles(co, np.array([[0, 1, 2]]), np.array([5]), None, splits)
+        edges = np.linalg.norm(v[t[:, 1]] - v[t[:, 0]], axis=1)
+        self.assertLessEqual(edges.max(), raster.MAX_EDGE + 1e-12)
+        self.assertTrue(np.all(c == 5))
+        self.assertTrue(np.allclose(raster.replay(co, splits), v))
+
+    def test_nearest_surface_wins(self):
+        px, py = np.array([0.0, 10, 0, 0, 10, 0]), np.array([0.0, 0, 10, 0, 0, 10])
+        depth = np.array([2.0, 2, 2, 1, 1, 1])
+        tris, cls = np.array([[0, 1, 2], [3, 4, 5]]), np.array([1, 2])
+        img, z = raster.rasterize(px, py, depth, tris, cls, 12, 12, with_depth=True)
+        self.assertEqual(img[1, 1], 2)
+        self.assertEqual(z[1, 1], 1.0)
+        self.assertEqual(img[11, 11], 0)
+        self.assertTrue(np.isinf(z[11, 11]))
+
+
+def frame(w, h, x0, y0, colour=200, depth=0.5, part=3):
+    work = np.zeros((h, w, 4), np.uint8)
+    work[...] = (colour, colour, colour, 255)
+    return work, np.full((h, w), depth), x0, y0, np.full((h, w), part, np.uint8)
+
+
+class Strips(unittest.TestCase):
+    ROOT = (50, 80)
+
+    def test_cell_fits_every_box_about_the_root(self):
+        cell, root = strips.cell_of([(45, 20, 52, 81), (40, 30, 51, 80)], self.ROOT)
+        self.assertEqual(cell, [23, 61])
+        self.assertEqual(root, [11, 60])
+
+    def test_a_layer_past_the_cell_grows_its_own(self):
+        cell, root = [21, 61], [10, 60]
+        self.assertIsNone(strips.grown([[frame(5, 5, 48, 40)]], cell, root, self.ROOT))
+        own = strips.grown([[frame(5, 5, 30, 10)]], cell, root, self.ROOT)
+        self.assertEqual(own, ([31, 71], [20, 70]))
+
+    def test_strip_lays_views_in_rows_and_frames_in_cells(self):
+        rows = [[frame(3, 2, 49, 78), None], [None, frame(3, 2, 49, 78, depth=-1.0, part=12)]]
+        rgba, z = strips.strip(rows, [5, 4], [2, 3], self.ROOT)
+        self.assertEqual(rgba.shape, (8, 10, 4))
+        self.assertEqual(rgba[1, 1, 3], 255)
+        self.assertEqual(rgba[1, 6, 3], 0)
+        d = int(z[5, 6, 0]) << 8 | int(z[5, 6, 1])
+        self.assertEqual(d, int(round((-1.0 - strips.DEPTH_BASE) * strips.DEPTH_SCALE)))
+        self.assertEqual(z[5, 6, 2], 12)
+
+    def test_part_byte_keeps_the_part_and_the_tone(self):
+        b = strips.part_byte(np.array([3, 12, 0]), np.array([1, 2, 0]))
+        self.assertEqual(list(b & 15), [3, 12, 0])
+        self.assertEqual(list(b >> 4), [1, 2, 0])
+
+    def test_png_round_trip(self):
+        img = np.random.default_rng(1).integers(0, 256, (7, 9, 4)).astype(np.uint8)
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'a.png')
+            strips.write_png(path, img)
+            self.assertTrue(np.array_equal(read_png(path), img))
+            self.assertFalse(os.path.exists(path + '.tmp'))
+
+    def test_index_keeps_the_other_bodys_strips(self):
+        order = ['idle', 'walk']
+        run = {'moves': {'walk': {'frames': 4, 'cell': [9, 9], 'root': [4, 8]}},
+               'strips': [('body', 'walk', None), ('hair_short', 'walk', ([11, 11], [5, 10]))],
+               'order': {'hair_short': 0.07}}
+        with tempfile.TemporaryDirectory() as d:
+            strips.write_index(d, 'man', run, order)
+            strips.write_index(d, 'woman', run, order)
+            run2 = {'moves': {'idle': {'frames': 1, 'cell': [9, 9], 'root': [4, 8]}},
+                    'strips': [('body', 'idle', None), ('hair_short', 'walk', None)]}
+            index = strips.write_index(d, 'man', run2, order)
+            with open(os.path.join(d, 'looks.json')) as f:
+                self.assertEqual(index, json.load(f))
+        man = index['bodies']['man']
+        self.assertEqual(man['layers']['body'], ['idle', 'walk'])
+        self.assertNotIn('cells', man)
+        self.assertEqual(index['bodies']['woman']['cells']['hair_short']['walk']['cell'], [11, 11])
+        self.assertEqual(index['order'], {'hair_short': 0.07})
+        self.assertEqual(index['depth'], {'base': strips.DEPTH_BASE, 'scale': strips.DEPTH_SCALE})
+
+
+class Cache(unittest.TestCase):
+    def test_sources_are_the_code_specs_and_palette_not_the_tests(self):
+        names = [os.path.basename(p) for p in cache.sources()]
+        self.assertIn('render.py', names)
+        self.assertIn('moves.json', names)
+        self.assertIn('palette.json', names)
+        self.assertFalse(any(n.startswith('test_') for n in names))
+
+    def test_a_key_changes_with_what_the_strip_is_made_of(self):
+        base = cache.strip_key('c', {'samples': 64}, 'man', 'body', 'idle')
+        self.assertEqual(base, cache.strip_key('c', {'samples': 64}, 'man', 'body', 'idle'))
+        for other in (('d', {'samples': 64}, 'man', 'body', 'idle'), ('c', {'samples': 32}, 'man', 'body', 'idle'),
+                      ('c', {'samples': 64}, 'woman', 'body', 'idle'), ('c', {'samples': 64}, 'man', 'brows', 'idle'),
+                      ('c', {'samples': 64}, 'man', 'body', 'walk')):
+            self.assertNotEqual(base, cache.strip_key(*other))
+
+    def test_code_key_reads_the_bytes(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'a.py')
+            keys = []
+            for text in ('x = 1\n', 'x = 2\n'):
+                with open(p, 'w') as f:
+                    f.write(text)
+                keys.append(cache.code_key([p]))
+            self.assertNotEqual(*keys)
+
+    def test_a_strip_is_fresh_only_with_its_key_and_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            files = [os.path.join(d, n) for n in ('body_idle.png', 'body_idle_z.png')]
+            m = cache.Manifest(d, 'man')
+            m.put('body_idle', 'k1', ([9, 9], [4, 8]))
+            m.write()
+            m = cache.Manifest(d, 'man')
+            self.assertIsNone(m.fresh('body_idle', 'k1', files))
+            for f in files:
+                open(f, 'w').close()
+            self.assertEqual(m.fresh('body_idle', 'k1', files)['move'], [[9, 9], [4, 8]])
+            self.assertIsNone(m.fresh('body_idle', 'k2', files))
+
+
+class Layers(unittest.TestCase):
+    def test_the_forges_own_layers(self):
+        for name in ('body', 'hair_short', 'brows'):
+            self.assertIn(name, layers.LAYERS)
+            self.assertTrue(layers.draws(name, 'idle'))
+        self.assertEqual(layers.LAYERS['hair_short'].part, raster.HAIR_PART)
+        self.assertTrue(layers.LAYERS['brows'].shaped)
+
+
+if __name__ == '__main__':
+    unittest.main()
