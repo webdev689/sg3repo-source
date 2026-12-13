@@ -66,10 +66,11 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
   the minute has not passed. The rooms trust that answer, and the accounts trust the rooms: the service binding is the
   only way in.
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),
-  account, name, or everywhere. Sign-in, and every route that reads a session token, is counted first by address by
-  one of Cloudflare's rate limit bindings (`SIGN_INS`, `TOKENS`), before the database or a hash is reached, so made-up
-  tokens cost the database nothing past that count. A refusal says how long to wait, in words and in `Retry-After`,
-  which every answer lets a page on another origin read (`Access-Control-Expose-Headers`). The numbers are tunables.
+  account, name, or everywhere. An IPv6 address that maps an IPv4 address (`::ffff:a.b.c.d`) counts as that address.
+  Sign-in, and every route that reads a session token, is counted first by address by one of Cloudflare's rate limit
+  bindings (`SIGN_INS`, `TOKENS`), before the database or a hash is reached, so made-up tokens cost the database
+  nothing past that count. A refusal says how long to wait, in words and in `Retry-After`, which every answer lets a
+  page on another origin read (`Access-Control-Expose-Headers`). The numbers are tunables.
 - **Every body** is read up to 2,048 bytes however it is sent, by its declared length and by counting the bytes, then
   parsed. Anything that throws is answered as JSON: 409 for a write a constraint refused, else 500.
 - **Housekeeping** runs on the hour, by a Cron Trigger, never on a request: counts whose window ended (so an address in

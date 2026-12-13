@@ -17,6 +17,14 @@ test('an IPv6 address is counted by its /64, however it is written', () => {
   assert.equal(addressKey('::1'), '0:0:0:0::/64');
 });
 
+test('an IPv6 address that maps an IPv4 address is counted as that address, however it is written', () => {
+  for (const mapped of ['::ffff:203.0.113.9', '0:0:0:0:0:FFFF:203.0.113.9', '::ffff:cb00:7109']) {
+    assert.equal(addressKey(mapped), '203.0.113.9', mapped);
+    assert.equal(networkKey(mapped), '203.0.113.9', mapped);
+  }
+  assert.equal(addressKey('::ffff:198.51.100.1'), '198.51.100.1', 'not a count shared by every one');
+});
+
 test('new guests from IPv6 are counted by the /48, the block one holder is given', () => {
   assert.equal(networkKey('2001:db8:4c:ff::1'), '2001:db8:4c::/48');
   assert.equal(networkKey('2001:db8:4c::1'), networkKey('2001:db8:4c:ffff:1::1'));
