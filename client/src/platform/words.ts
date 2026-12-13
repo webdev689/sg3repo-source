@@ -5,7 +5,7 @@
  */
 export const WORDS = {
   noWebGpu: 'This browser cannot draw the game: use the newest Chrome or Safari.',
-  noAdapter: 'The graphics card cannot draw the game: update its drivers.',
+  noAdapter: 'This browser cannot use the graphics card: update drivers or switch browsers.',
   notLoaded: 'The game failed to load: check your connection, then reload.',
   notStarted: 'The game failed to start: reload the page to try again.',
   lost: 'The graphics card stopped drawing: reload the page.',
