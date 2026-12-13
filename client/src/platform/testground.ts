@@ -51,7 +51,9 @@ export type Ask =
   /** Lay the attack feel over the swings and shots as the panel sets it. */
   | { readonly kind: 'feel'; readonly feel: Feel }
   /** Stand third person's aiming view at `place`; `held` keeps the camera in it while the place is set by eye. */
-  | { readonly kind: 'aim'; readonly place: AimPlace; readonly held: boolean };
+  | { readonly kind: 'aim'; readonly place: AimPlace; readonly held: boolean }
+  /** The player asked for reduced motion, or no longer does: the view stays still. */
+  | { readonly kind: 'motion'; readonly reduced: boolean };
 
 /** What the testground's game thread tells its page. */
 export type Said =

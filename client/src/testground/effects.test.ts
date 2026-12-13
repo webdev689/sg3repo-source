@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FEEL } from '../platform/testgroundFeel.ts';
-import { Camera } from './camera.ts';
+import { Camera, STILL } from './camera.ts';
 import { Effects } from './effects.ts';
 import type { Player } from './player.ts';
 import { STRIKE_S } from './swingFeel.ts';
@@ -40,6 +40,9 @@ test('the lunge drives the figure, carries the eye half as far in first person, 
   assert.ok(Math.abs(effects.lunge(playerOf({}, thrust)).ahead - 0.32) < 1e-9);
   assert.ok(Math.abs(effects.viewKick(playerOf({ firstPerson: true }, thrust), false).ahead - 0.16) < 1e-9);
   assert.equal(effects.viewKick(playerOf({}, thrust), false).ahead, 0, 'the third-person eye stays');
+  effects.still = true;
+  assert.deepEqual(effects.viewKick(playerOf({ firstPerson: true }, thrust), false), STILL, 'reduced motion');
+  effects.still = false;
   effects.feel = { ...FEEL, lunge: false };
   assert.deepEqual(effects.lunge(playerOf({}, thrust)), { ahead: 0, down: 0 });
 });

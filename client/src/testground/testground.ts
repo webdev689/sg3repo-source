@@ -250,6 +250,7 @@ export async function runTestground(
         for (const ask of link.take()) {
           if (ask.kind === 'feel') effects.feel = ask.feel;
           else if (ask.kind === 'aim') [camera.place, aimHeld] = [ask.place, ask.held];
+          else if (ask.kind === 'motion') effects.still = ask.reduced;
           else player.asked(ask);
         }
         player.keyed(controls);

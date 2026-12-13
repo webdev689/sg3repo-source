@@ -65,6 +65,8 @@ export function inksOf(palette: Palette) {
 
 export class Effects {
   feel: Feel = FEEL;
+  /** The player asked for reduced motion: the view stays still, no kick, no shake and no lunge carrying the eye. */
+  still = false;
   private readonly arcs = new SwingArcs();
   private readonly shots = new Shots();
   private readonly kick = new ViewKick();
@@ -93,6 +95,7 @@ export class Effects {
    *  player's own lunge carrying the eye in first person, and the shots' kick and shake, less as the rifle is raised
    *  to the sights and a third as much in third person. */
   viewKick(player: Player, sights: boolean): Kick {
+    if (this.still) return STILL;
     const push = this.feel.kick ? this.kick.now : STILL;
     const carried = player.firstPerson ? this.lunge(player).ahead * OWN_LUNGE_EYE : 0;
     const share = player.firstPerson ? 1 + (AIMED_SHARE - 1) * player.aim.raised : THIRD_SHARE;
