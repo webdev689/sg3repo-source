@@ -18,6 +18,21 @@ const STROKES: Readonly<Record<'left' | 'down' | 'up', { readonly reach: number;
   up: { reach: 0.5, halfArc: 20 * DEGREE },
 };
 
+/** A smear on the figure's card for the first frames of its strike (seconds), this many figure pixels behind, for a
+ *  blade crossing the eye's view at least this much (No Shores' numbers). */
+const SMEAR = { lasts: 2 / 60, pixels: 4, across: 0.35 } as const;
+
+/** The smear behind the figure's card `time` into a blow along `course`, for an eye whose right is `right` (east and
+ *  south): figure pixels across the view, back against the way its blade travels, as its strike is first drawn;
+ *  null at any other time. */
+export function smearOf(course: Course, time: number, right: readonly [number, number]): number | null {
+  const since = time - course.strike;
+  if (since < 0 || since >= SMEAR.lasts) return null;
+  // Only a blade crossing the eye's view smears: one coming down or driving away would trail over the head.
+  const across = course.travel[0] * right[0] + course.travel[1] * right[1];
+  return Math.abs(across) < SMEAR.across ? null : -Math.sign(across) * SMEAR.pixels;
+}
+
 /** The way the figure is drawn swinging a blow: the overhead, the thrust, and the side cut for any other. */
 export const drawnWay = (direction: Direction): 'left' | 'down' | 'up' =>
   direction === 'down' || direction === 'up' ? direction : 'left';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bladeCourse, drawnWay, SwingArcs } from './swingArcs.ts';
+import { bladeCourse, drawnWay, smearOf, SwingArcs } from './swingArcs.ts';
 import { faded, layStreak } from './swingArc.ts';
 
 const FEET = [0, 0, 0] as const;
@@ -49,4 +49,17 @@ test('an arc keeps the mirror it began with, and nothing is laid at no brightnes
   assert.deepEqual(Array.from(arcs.mesh(EYE, LOOK)), mirrored);
   assert.equal(arcs.mesh(EYE, { brightness: 0, trail: 1 }).length, 0);
   assert.equal(arcs.count, 1);
+});
+
+test('a blade crossing the view smears its figure back against its way for the strike’s first two frames', () => {
+  const cut = bladeCourse('left', false, 0);
+  // Seen from behind, the eye's right is east; the side cut's blade travels across it.
+  const across = cut.travel[0];
+  assert.ok(Math.abs(across) >= 0.35, String(across));
+  assert.equal(smearOf(cut, cut.strike, [1, 0]), -Math.sign(across) * 4);
+  assert.equal(smearOf(cut, cut.strike + 1 / 60, [1, 0]), -Math.sign(across) * 4);
+  assert.equal(smearOf(cut, cut.strike + 0.04, [1, 0]), null, 'two frames only');
+  assert.equal(smearOf(cut, cut.strike - 0.01, [1, 0]), null, 'not before the strike');
+  // Seen from the side, the same blade comes at or goes from the eye: no smear over the head.
+  assert.equal(smearOf(cut, cut.strike, [0, 1]), null);
 });

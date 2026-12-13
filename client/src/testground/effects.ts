@@ -13,7 +13,7 @@ import type { OverlayInks } from './crosshair.ts';
 import { crosshairPoint, groundUnder } from './muzzles.ts';
 import type { Player } from './player.ts';
 import { Shots, type ShotRamps } from './shots.ts';
-import { SwingArcs } from './swingArcs.ts';
+import { bladeCourse, drawnWay, smearOf, SwingArcs } from './swingArcs.ts';
 import { AIMED_SHARE, type Lit, ShotKick, THIRD_SHARE } from './shotKick.ts';
 import { leanOf, lungeOf, OWN_LUNGE_EYE, ViewKick } from './swingFeel.ts';
 
@@ -60,7 +60,9 @@ export function inksOf(palette: Palette) {
     chips: units(STOPS.chips),
     scorch: units(STOPS.scorch),
   };
-  return { arc: stops(STOPS.arc), shots, overlay };
+  // A swing's smear in its arc's body colour, as No Shores' is.
+  const [, body] = units(STOPS.arc);
+  return { arc: stops(STOPS.arc), shots, overlay, smear: body ?? ([1, 1, 1] as const) };
 }
 
 export class Effects {
@@ -102,6 +104,14 @@ export class Effects {
     const shot = this.shot.kick(this.feel, share);
     const [yaw, pitch] = sights ? [0, 0] : [push.yaw, push.pitch];
     return { yaw: yaw + shot.yaw, pitch: pitch + shot.pitch, ahead: push.ahead + carried };
+  }
+
+  /** The smear behind the figure's card this frame, figure pixels across an eye's right `right`, as its blow's
+   *  strike is first drawn, its card `mirrored` and facing `aim`; none in first person, or with the arcs off. */
+  smear(player: Player, mirrored: boolean, aim: number, right: readonly [number, number]): number | null {
+    const { striking, elapsed } = player.blade;
+    if (player.firstPerson || !this.feel.arc || !striking || elapsed === null) return null;
+    return smearOf(bladeCourse(drawnWay(striking), mirrored, aim), elapsed, right);
   }
 
   /** How far the crosshair is bloomed, CSS pixels. */

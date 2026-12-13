@@ -18,7 +18,7 @@ import {
 } from '../forge/looks.ts';
 import { type Palette, rampOf, readPalette } from '../forge/palette.ts';
 import { StripStore } from '../forge/strips.ts';
-import { viewOf } from '../forge/views.ts';
+import { PIXELS_PER_METRE, viewOf } from '../forge/views.ts';
 import { FixedStep } from '../game/fixedStep.ts';
 import { startFrames } from '../game/frames.ts';
 import { sizeCanvas } from '../gpu/canvasSize.ts';
@@ -94,7 +94,7 @@ export async function runTestground(
   const player = new Player(walker, standingAt(...START, START_FACING), frames);
   const controls = new Controls(START_FACING);
   const [camera, steps, motion] = [new Camera(), new FixedStep(), new FpMotion()];
-  const [worldSlot, worldCard] = [new CardSlot(cards), new KeptCard()];
+  const [worldSlot, smearSlot, worldCard] = [new CardSlot(cards), new CardSlot(cards), new KeptCard()];
   const screens = [0, 1].map(() => ({ slot: new CardSlot(cards), kept: new KeptCard() }));
   let size: View = platform.view;
   let laidOut: View | null = null;
@@ -115,8 +115,9 @@ export async function runTestground(
 
   const skinOf = () => ({ from: rampOf(palette, 'skin_mid'), to: rampOf(palette, player.dress.skin) });
 
-  /** The figure standing in the world, seen from `seen`'s eye, driven into its blow by the lunge; answers where its
-   *  feet are drawn, which way it faces and whether it is drawn mirrored, and where its muzzle is this frame. */
+  /** The figure standing in the world, seen from `seen`'s eye, driven into its blow by the lunge, over the smear its
+   *  own swing leaves; answers where its feet are drawn, which way it faces and whether it is drawn mirrored, and
+   *  where its muzzle is this frame. */
   const drawFigure = (pass: GPURenderPassEncoder, seen: Seen) => {
     const { x, y, z } = player.walked;
     const facing = player.facing(controls.yaw);
@@ -131,6 +132,17 @@ export async function runTestground(
     const layers = mirrored ? mirroredLayers(stacked, move, index, body) : stacked;
     const job = worldCard.now(index, strips, { body, layers, move, frame, view, mirrored }, skinOf());
     const eye = [seen.eye[0], seen.eye[1]] as const;
+    const away = Math.hypot(feet[0] - eye[0], feet[1] - eye[1]) || 1;
+    const right = [-(feet[1] - eye[1]) / away, (feet[0] - eye[0]) / away] as const;
+    const smear = job && effects.smear(player, mirrored, facing, right);
+    if (job && smear) {
+      const behind: Vec3 = [
+        feet[0] + (right[0] * smear) / PIXELS_PER_METRE,
+        feet[1] + (right[1] * smear) / PIXELS_PER_METRE,
+        feet[2],
+      ];
+      smearSlot.drawn(pass, job, { kind: 'world', feet: behind, eye, smear: inks.smear });
+    }
     if (job) worldSlot.drawn(pass, job, { kind: 'world', feet, eye }, effects.lit);
     // The muzzle is read from the card drawn, which keeps the last while a new move's strips load.
     const shown = worldCard.shown;

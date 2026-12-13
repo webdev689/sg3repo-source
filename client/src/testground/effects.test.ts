@@ -90,3 +90,13 @@ test('a shot blooms the crosshair and lights the hands, each only with its switc
   effects.feel = { ...FEEL, bloom: false, lit: false };
   assert.ok(effects.bloom === 0 && effects.lit.lift === 0);
 });
+
+test('the figure’s own swing smears its card in third person with the arcs on, never in first person', () => {
+  const effects = new Effects();
+  const cut = { striking: 'left', elapsed: STRIKE_S, swings: 1 };
+  assert.equal(Math.abs(effects.smear(playerOf({}, cut), false, 0, [1, 0]) ?? 0), 4);
+  assert.equal(effects.smear(playerOf({ firstPerson: true }, cut), false, 0, [1, 0]), null);
+  assert.equal(effects.smear(playerOf(), false, 0, [1, 0]), null, 'no blow');
+  effects.feel = { ...FEEL, arc: false };
+  assert.equal(effects.smear(playerOf({}, cut), false, 0, [1, 0]), null);
+});

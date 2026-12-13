@@ -71,7 +71,7 @@ test("a shot's light is packed in the card's last row, none unless given", () =>
   const lit = { lift: 3, tint: 0.25, flare: 8 };
   assert.deepEqual(row(packCard(job, { kind: 'world', feet: [0, 0, 0], eye: [0, 5] }), 62), [0, 0, 0, 0]);
   assert.deepEqual(row(packCard(job, { kind: 'world', feet: [0, 0, 0], eye: [0, 5] }, lit, 11), 62), [3, 0.25, 8, 11]);
-  assert.equal(CARD_FLOATS, 64 * 4);
+  assert.equal(CARD_FLOATS, 65 * 4);
 });
 
 test("a shot's light climbs each texel's own ramp, tints one in four in the shot's ramp, and flares the weapon's glow", () => {
@@ -104,4 +104,10 @@ test('the parts whose skin a worn layer hides are packed beside the way to the e
   const screen = packCard(hiding, { kind: 'screen', at: [0, 0], design: [320, 200] });
   assert.deepEqual(row(screen, 2), [0, 0, 0, 10]);
   assert.equal(row(packCard(job, { kind: 'screen', at: [0, 0], design: [320, 200] }), 2)[3], 0);
+});
+
+test('a smear packs its colour in the card’s own row, and only a smear does', () => {
+  const place = { kind: 'world', feet: [0, 0, 0], eye: [0, 5] } as const;
+  assert.deepEqual(row(packCard(job, place), 64), [0, 0, 0, 0]);
+  assert.deepEqual(row(packCard(job, { ...place, smear: [0.5, 0.25, 0] }), 64), [0.5, 0.25, 0, 1]);
 });

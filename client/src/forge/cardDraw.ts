@@ -35,14 +35,16 @@ export interface CardJob {
   readonly hides?: number;
 }
 
-/** Where a card is drawn: standing on its feet in the world, turned to the eye; or on the design screen, the box's
- *  top left at `at` (design pixels) on a screen `design` big, nothing drawn inside the ellipse `cut` (its middle and
- *  half sizes, design pixels) where one is given. */
+/** Where a card is drawn: standing on its feet in the world, turned to the eye, or as a smear behind it (its shape
+ *  above the hips in `smear`, red, green and blue from 0 to 1); or on the design screen, the box's top left at `at`
+ *  (design pixels) on a screen `design` big, nothing drawn inside the ellipse `cut` (its middle and half sizes,
+ *  design pixels) where one is given. */
 export type CardPlace =
   | {
       readonly kind: 'world';
       readonly feet: readonly [number, number, number];
       readonly eye: readonly [number, number];
+      readonly smear?: readonly [number, number, number];
     }
   | {
       readonly kind: 'screen';
@@ -65,6 +67,7 @@ export function packCard(job: CardJob, place: CardPlace, lit: CardLit = UNLIT, s
     put(0, x, y, z, mirrored);
     put(1, -towardY, towardX, 0, 1 / PIXELS_PER_METRE);
     put(2, towardX, towardY, 0, job.hides ?? 0);
+    if (place.smear) put(40 + MOST_LAYERS * 3, ...place.smear, 1);
   } else {
     put(0, 0, 0, 0, mirrored);
     put(2, 0, 0, 0, job.hides ?? 0);
@@ -99,6 +102,7 @@ export class CardDraw {
   readonly cardLayout: GPUBindGroupLayout;
   readonly sceneGroup: GPUBindGroup;
   readonly world: GPURenderPipeline;
+  readonly smear: GPURenderPipeline;
   readonly screen: GPURenderPipeline;
   /** What stands in for a layer a card does not stack. */
   readonly blank: GPUTexture;
@@ -133,20 +137,18 @@ export class CardDraw {
     });
     const layout = device.createPipelineLayout({ bindGroupLayouts: [sceneLayout, cardLayout] });
     const module = device.createShaderModule({ code: STACK_SHADER });
-    const pipeline = (vertex: string, fragment: string, depthWrite: boolean) =>
+    const pipeline = (vertex: string, fragment: string, depthWrite: boolean, depthCompare: GPUCompareFunction) =>
       device.createRenderPipelineAsync({
         layout,
         vertex: { module, entryPoint: vertex },
         fragment: { module, entryPoint: fragment, targets: [{ format }] },
-        depthStencil: {
-          format: depthFormat,
-          depthWriteEnabled: depthWrite,
-          depthCompare: depthWrite ? 'less' : 'always',
-        },
+        depthStencil: { format: depthFormat, depthWriteEnabled: depthWrite, depthCompare },
       });
-    const [world, screen] = await Promise.all([
-      pipeline('card_in_world', 'card_in_world_texel', true),
-      pipeline('card_on_screen', 'card_on_screen_texel', false),
+    // A smear is hidden by what stands before it but leaves the depth alone, so its figure is drawn over it.
+    const [world, smear, screen] = await Promise.all([
+      pipeline('card_in_world', 'card_in_world_texel', true, 'less'),
+      pipeline('card_in_world', 'card_in_world_texel', false, 'less'),
+      pipeline('card_on_screen', 'card_on_screen_texel', false, 'always'),
     ]);
     const sceneGroup = device.createBindGroup({
       layout: sceneLayout,
@@ -156,25 +158,22 @@ export class CardDraw {
       ],
     });
     const ramp = Math.max(0, [...palette.keys()].indexOf(shot));
-    return new CardDraw(device, cardLayout, sceneGroup, world, screen, ramp);
+    return new CardDraw(device, cardLayout, sceneGroup, { world, smear, screen }, ramp);
   }
 
   private constructor(
     device: GPUDevice,
     cardLayout: GPUBindGroupLayout,
     sceneGroup: GPUBindGroup,
-    world: GPURenderPipeline,
-    screen: GPURenderPipeline,
+    pipelines: {
+      readonly world: GPURenderPipeline;
+      readonly smear: GPURenderPipeline;
+      readonly screen: GPURenderPipeline;
+    },
     shot: number,
   ) {
-    [this.device, this.cardLayout, this.sceneGroup, this.world, this.screen, this.shot] = [
-      device,
-      cardLayout,
-      sceneGroup,
-      world,
-      screen,
-      shot,
-    ];
+    [this.device, this.cardLayout, this.sceneGroup, this.shot] = [device, cardLayout, sceneGroup, shot];
+    [this.world, this.smear, this.screen] = [pipelines.world, pipelines.smear, pipelines.screen];
     this.blank = device.createTexture({
       size: [1, 1],
       format: 'rgba8unorm',
@@ -221,7 +220,8 @@ export class CardSlot {
       });
       this.key = key;
     }
-    pass.setPipeline(place.kind === 'world' ? this.draw.world : this.draw.screen);
+    const { world, smear, screen } = this.draw;
+    pass.setPipeline(place.kind === 'screen' ? screen : place.smear ? smear : world);
     pass.setBindGroup(0, sceneGroup);
     pass.setBindGroup(1, this.group);
     pass.draw(6);
