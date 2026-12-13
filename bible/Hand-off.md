@@ -8,10 +8,11 @@ request.
 
 ## Open pull requests
 
-- #1 The bible: Stargrim's vault, its first decisions and its procedures
+- #2 The laws on text: No Shores' writing rules come over
 
 ## Next
 
 - The core architecture ([[Architecture]]): what comes over from No Shores first is the owner's pick
   ([[Porting from No Shores]]).
+- The checks behind the laws on text ([[The Laws on Text]]) are picks of their own.
 - The owner's floated ideas wait in [[Open Questions]].
