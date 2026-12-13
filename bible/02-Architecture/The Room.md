@@ -34,9 +34,10 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
   stepped each tick with no control held, so nothing they were doing outlasts its time. When their inputs come again,
   `resumed` gives back at most twice the slack, room for the 18 a page plays at once after a stall, and no more.
 - **Right after a stall** a body moves up to `CATCH_UP` (3) times as far in a tick as one input moves it, for a moment,
-  as the inputs its page made meanwhile are taken 3 a tick: after a stall of up to `STALL_TICKS`, until the stall's
-  inputs are taken; after a longer one, until at most 18 more than one a tick are. It never runs more than
-  `SLACK_TICKS` ahead of the clock.
+  as the inputs its page made meanwhile are taken 3 a tick: after its page's stall of up to `STALL_TICKS`, until the
+  stall's inputs are taken; after a longer one, until at most 18 more than one a tick are; after the host's stall,
+  until the inputs waiting are taken, `WAITING_LIMIT` (30) at most. It never runs more than `SLACK_TICKS` ahead of
+  the clock.
 - **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the newest their
   page holds, named by the input: the bodies that changed since then, to the bit, their own always, and the players
   gone since.
