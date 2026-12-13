@@ -1,5 +1,7 @@
 """The folding blade: a long two-hand hilt, a squared guard and an emitter collar, and a slightly curved single-edged
 blade of five segments that telescope into the hilt; drawn, an element of crimson light round the whole blade.
+Each part is made at the size a maker would make it: its edges rounded so they catch the light, a finned pommel over the
+cell and a hex bolt closing it, the guard's bolts and vents, heat-sink fins round the emitter, a fuller down each flat.
 
 The blade's frame is the held blade's (the forge's): the right fist's middle at the origin, the blade along +Z, its
 edge along +X. The blade runs on one arc (`ARC`), so a fold is each segment slid along it into the one behind.
@@ -28,6 +30,9 @@ ARC = 15.0           # the blade's bend: the radius of its arc, metres (about 2 
 WIDTH = (0.034, 0.027)   # edge to spine at the guard and before the point
 THICK = (0.0076, 0.0052)
 NEST = 0.045         # each segment this share narrower than the one behind, so it slides inside it
+FULLER = (0.14, 0.40, 0.16)   # the groove down each flat: from and to this share of the width from the spine, and
+# its depth as a share of the thickness
+B_HILT = 0.0012      # the hilt's edges rounded this much (the thin pieces less): under a fist, within its hold's fit
 POINT = 0.075        # the point's run, where the edge rises to meet the spine
 # the element: how far its sheath reaches past the blade on the edge's side, the spine's, over each flat, and past the
 # point; wide enough to read as a glowing blade at game size and in the inventory's smallest slot
@@ -43,16 +48,19 @@ SOLIDS = {'hilt': ('blade.grip', 'blade.wrap', 'blade.ferrule')}
 M = {'fitting': 'blade_fitting', 'guard': 'blade_guard', 'grip': 'blade_grip', 'wrap': 'blade_wrap',
      'mouth': 'blade_mouth', 'blade': 'blade_steel', 'emitter': 'blade_emitter', 'sheath': 'element',
      'band': 'element_band', 'rim': 'element_rim', 'tip': 'element_tip'}
+# each takes the light as a gun's metal or its stock does (wk.finish_of), but the mouth, a dark bore
+FINISH = {'blade_mouth': 'bore'}
 # the element's light, which the page may colour as it likes (strips.py `TONES`): its emitter, sheath, band, rim, tip
 ELEMENT = tuple(M[k] for k in ('emitter', 'sheath', 'band', 'rim', 'tip'))
 for _name, (_ramp, _step, _rough, _metal, _glow) in {
         'blade_fitting': ('gunmetal', 7, 0.4, 0.7, False), 'blade_guard': ('gunmetal', 5, 0.4, 0.7, False),
-        'blade_grip': ('slate', 4, 0.85, 0.0, False), 'blade_wrap': ('slate', 6, 0.8, 0.0, False),
+        'blade_grip': ('slate', 3, 0.85, 0.0, False), 'blade_wrap': ('slate', 6, 0.8, 0.0, False),
         'blade_mouth': ('void', 2, 0.5, 0.0, False), 'blade_steel': ('void', 4, 0.35, 0.6, False),
         'blade_emitter': ('ember', 9, 0.5, 0.0, True), 'element': ('ember', 9, 0.5, 0.0, True),
         'element_band': ('ember', 11, 0.5, 0.0, True), 'element_rim': ('ember', 13, 0.5, 0.0, True),
         'element_tip': ('ember', 13, 0.5, 0.0, True)}.items():
-    wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow, tone='element' if _name in ELEMENT else None)
+    wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow, tone='element' if _name in ELEMENT else None,
+            finish=FINISH.get(_name, wk.finish_of(_metal, _glow)))
 
 
 def length():
@@ -91,11 +99,17 @@ def _thick(s):
 
 
 def _section(s, scale):
-    """The blade's cross-section at `s`: its spine flat, a ridge a little toward the edge, the edge keen; (across to
-    the edge, through the flat) about the arc, the spine kept on its line so the edge alone sweeps up at the point."""
+    """The blade's cross-section at `s`: its spine flat, a fuller down each flat, a ridge a little toward the edge,
+    the edge keen; (across to the edge, through the flat) about the arc, the spine kept on its line so the edge alone
+    sweeps up at the point, where the fuller runs out."""
     w, t = _width(s) * scale, _thick(s) * scale
     spine = -WIDTH[0] / 2 * scale
-    return [(spine, -t / 2), (spine + 0.6 * w, -t / 2), (spine + w, 0.0), (spine + 0.6 * w, t / 2), (spine, t / 2)]
+    a, b, d = FULLER
+    d *= min(max((length() - POINT - s) / POINT, 0.0), 1.0)
+    side = [(spine + a * w, 1.0), (spine + (a + 0.06) * w, 1.0 - 2 * d), (spine + (b - 0.06) * w, 1.0 - 2 * d),
+            (spine + b * w, 1.0), (spine + 0.6 * w, 1.0)]
+    return ([(spine, -t / 2)] + [(x, -k * t / 2) for x, k in side] + [(spine + w, 0.0)] +
+            [(x, k * t / 2) for x, k in side[::-1]] + [(spine, t / 2)])
 
 
 def _ring(s, outline):
@@ -173,7 +187,7 @@ def _element():
 def _hilt_pieces():
     """The hilt's pieces, each a prism along the blade's line: (name, its section, its bottom and top, its look)."""
     grip = wk.chamfered(0.031, 0.025, 0.007)
-    out = [('blade.pommel', wk.chamfered(0.036, 0.030, 0.009), *POMMEL, M['fitting']),
+    out = [('blade.pommel', wk.chamfered(0.032, 0.026, 0.008), *POMMEL, M['fitting']),
            ('blade.pommel_cap', wk.chamfered(0.026, 0.020, 0.006), POMMEL[0] - 0.006, POMMEL[0], M['fitting']),
            ('blade.grip', grip, *GRIP, M['grip'])]
     wrap = wk.chamfered(0.0335, 0.0275, 0.008)
@@ -193,10 +207,37 @@ def _hilt_pieces():
                   ('blade.mouth', wk.chamfered(0.038, 0.016, 0.005), z1 - 0.004, z1, M['mouth'])]
 
 
+def _details():
+    """What the hilt carries beyond its pieces, clear of the fists: fins round the pommel over the cell and a hex bolt
+    closing its cap, bolts through the guard and a vent in each of its ends, heat-sink fins round the emitter's
+    collar; each (name, section, bottom, top, look, axis, its edges' rounding)."""
+    fin = wk.chamfered(0.038, 0.032, 0.010)
+    out = [(f'blade.pommel_fin{k}', fin, z, z + 0.0016, M['fitting'], 2, 0.0005)
+           for k, z in enumerate(np.arange(POMMEL[0] + 0.0025, POMMEL[1] - 0.002, 0.004))]
+    cap = POMMEL[0] - 0.006
+    out.append(('blade.pommel_bolt', wk.circle(0.0042, 6), cap - 0.0016, cap, M['guard'], 2, 0.0004))
+    for s in (-1, 1):
+        y = s * 0.023
+        for x in (-0.026, 0.026):
+            out.append((f'blade.guard_bolt{"lr"[x > 0]}{"ab"[s > 0]}', wk.circle(0.0021, 8, (x, sum(GUARD) / 2)),
+                        min(y, y + s * 0.0007), max(y, y + s * 0.0007), M['fitting'], 1, 0.0003))
+        out.append((f'blade.guard_vent{"lr"[s > 0]}', [(-0.010, GUARD[0] + 0.0025), (0.010, GUARD[0] + 0.0025),
+                                                     (0.010, GUARD[1] - 0.0025), (-0.010, GUARD[1] - 0.0025)],
+                    min(s * 0.0365, s * 0.0375), max(s * 0.0365, s * 0.0375), M['mouth'], 0, 0.0))
+    sink = wk.chamfered(0.050, 0.036, 0.011)
+    out += [(f'blade.collar_fin{k}', sink, z, z + 0.0014, M['fitting'], 2, 0.0004)
+            for k, z in enumerate((COLLAR[0] + 0.0015, COLLAR[0] + 0.0045, COLLAR[0] + 0.0075))]
+    return out
+
+
 def hilt():
-    """The hilt alone, as it is worn: a squared pommel cap, the grip wrapped (raised bands for its wrap), gunmetal
-    ferrules, a squared guard, and the emitter collar with its lit ring, the blade's mouth at its top."""
-    return [wk.prism(name, outline, z0, z1, mat, axis=2) for name, outline, z0, z1, mat in _hilt_pieces()]
+    """The hilt alone, as it is worn: a finned pommel and its bolted cap, the grip wrapped (raised bands for its wrap),
+    gunmetal ferrules, a squared guard, bolted and vented, and the emitter collar, finned, with its lit ring, the
+    blade's mouth at its top; every edge rounded, so it catches the light."""
+    pieces = [wk.prism(name, outline, z0, z1, mat, axis=2, bevel=min(B_HILT, (z1 - z0) / 5))
+              for name, outline, z0, z1, mat in _hilt_pieces()]
+    return pieces + [wk.prism(name, outline, a, b, mat, axis=axis, bevel=bevel)
+                     for name, outline, a, b, mat, axis, bevel in _details()]
 
 
 def hilt_solids():

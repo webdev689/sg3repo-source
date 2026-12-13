@@ -23,10 +23,12 @@ gun's curve (`palette.py` `CURVES`).
 
 ## How it works
 
-- **The folding blade** (`folding_blade.py`): a long two-hand hilt wrapped in slate with gunmetal fittings, a squared
-  guard and an emitter collar lit ember, and a slightly curved single-edged blade of five segments that telescope
-  into the hilt. Drawn, a crimson element of light wraps the whole blade, brightest on the edge and at the tip. Its
-  state is how far it is unfolded and how far the element is lit from the guard; a draw unfolds it, then lights it.
+- **The folding blade** (`folding_blade.py`): a long two-hand hilt wrapped in slate with gunmetal fittings, a finned
+  pommel closed by a hex bolt, a squared guard bolted through and vented at its ends, an emitter collar lit ember with
+  heat-sink fins, and a slightly curved single-edged blade of five segments that telescope into the hilt, a fuller down
+  each flat; its edges rounded, its metal and its grip finished as the rifle's are. Drawn, a crimson element of light
+  wraps the whole blade, brightest on the edge and at the tip. Its state is how far it is unfolded and how far the
+  element is lit from the guard; a draw unfolds it, then lights it.
 - **The photon rifle** (`photon_rifle.py`): a chunky semi-automatic carbine, one shot a pull. A deep gunmetal receiver
   chamfered along its top and belly, with ceramic panels cut by seams and bolted at their corners, a wide hazard band
   low on each side, a raised side plate over the grip with a selector lever, its pins and a charging handle in a slot
