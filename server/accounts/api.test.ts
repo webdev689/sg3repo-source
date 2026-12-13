@@ -74,7 +74,7 @@ test('a route for guests refuses an account that has a username', async () => {
     });
     assert.deepEqual(
       [refused.status, refused.body['error']],
-      [409, 'This account already has a username.'],
+      [409, 'This account already has a username: reload the page to see it.'],
       route.path,
     );
   }

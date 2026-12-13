@@ -6,6 +6,7 @@ import { HEADERS, refused } from './http.ts';
 import { MINUTE, byName, counted, tooMany } from './limits.ts';
 import { type Asked, type Deps, ROUTES } from './routes.ts';
 import { LAPSED, bearerOf, sessionOf } from './sessions.ts';
+import { NAMED } from './signIn.ts';
 
 const NOT_SIGNED_IN = 'You are not signed in: sign in first.';
 /** What a refusal by each of Cloudflare's counts says. */
@@ -53,8 +54,7 @@ async function respond(request: Request, deps: Deps): Promise<Response> {
       const session = token === null ? null : await sessionOf(deps.database, token, now);
       if (session === 'lapsed') return refused(401, LAPSED);
       if (session === null) return refused(401, NOT_SIGNED_IN);
-      if (route.auth === 'guest' && session.username !== null)
-        return refused(409, 'This account already has a username.');
+      if (route.auth === 'guest' && session.username !== null) return refused(409, NAMED);
       return (await limited(session.account)) ?? route.answer(asked(session.account), session);
     }
   }

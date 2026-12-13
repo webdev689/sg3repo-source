@@ -11,6 +11,8 @@ const PASSWORD_LEAST = 8;
 const PASSWORD_MOST = 200;
 const GIVE = 'Give a username and a password.';
 const WRONG = 'Wrong username or password: try again.';
+/** A guest's ask for an account that has a username already: the page that asked has not seen it yet. */
+export const NAMED = 'This account already has a username: reload the page to see it.';
 
 /** A guest takes a username and a password, in one conditional write: it lands only while the account has no
  *  username and no account holds the name or one that looks like it. */
@@ -35,7 +37,9 @@ export async function register({ request, deps }: Asked, session: Session): Prom
       .prepare('SELECT username_key = ?2 AS same FROM accounts WHERE name_skeleton = ?1')
       .bind(look, key)
       .first<{ same: number }>();
-    const why = like?.same === 0 ? "That name is too like another player's" : 'That username is taken';
+    // No account holds the name or one like it, so the write found this account named already, by an ask beside it.
+    if (like === null) return refused(409, NAMED);
+    const why = like.same === 0 ? "That name is too like another player's" : 'That username is taken';
     return refused(409, `${why}: choose another.`);
   }
   return json({ account: shown(session.account, given.username) });

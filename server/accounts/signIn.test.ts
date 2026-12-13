@@ -45,7 +45,10 @@ test('a guest taking two usernames at once keeps one', async () => {
       ask('POST', '/v1/register', { body: { username, password: PASSWORD }, token }),
     ),
   );
-  assert.deepEqual(both.map(({ status }) => status).sort(), [200, 409]);
+  assert.deepEqual(both.map(({ status, body }) => [status, body['error']]).sort(), [
+    [200, undefined],
+    [409, 'This account already has a username: reload the page to see it.'],
+  ]);
 });
 
 test("a name that only looks like another's is refused in words apart from a taken one", async () => {
