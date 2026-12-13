@@ -15,7 +15,7 @@ code:
 # Running the Checks
 
 A change is done when `cargo xtask check` passes in CI on its pull request's head. CI runs it on every pull request
-and on `main`, and a merge waits for it to be green.
+and on `main`, and the owner merges only once it is green on the head: GitHub itself does not hold a merge back.
 
 - `cargo xtask check`: the repo checks, then the messages' code (`cargo xtask schema`), the WebAssembly
   (`cargo xtask wasm`), and the toolchain's steps below. Its last line says passed or failed, and the commit it
