@@ -27,7 +27,7 @@ export const CLOSES = {
   /** The accounts did not answer whose a ticket is. */
   signInDown: { code: 1013, reason: 'Sign-in is not answering: try again soon.' },
   /** The same account joined the room on another socket, which plays on. */
-  elsewhere: { code: 4001, reason: 'You are in this room in another tab: play there.' },
+  elsewhere: { code: 4001, reason: 'You joined from another tab: reload this page to play here.' },
   /** A page built on another protocol: it reloads once to take the new one. */
   updated: { code: 4002, reason: 'The game was updated: reload the page.' },
   /** No hello in time, or a ticket the accounts did not take. */

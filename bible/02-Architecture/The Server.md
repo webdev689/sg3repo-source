@@ -90,7 +90,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | 1013 | The room is full | The room is full: try again soon. |
 | 1013 | 8 sockets from one address wait already, or 20 joined from it in a minute | Too many joins from your network: try again soon. |
 | 1013 | The accounts did not answer | Sign-in is not answering: try again soon. |
-| 4001 | The account joined from another tab | You are in this room in another tab: play there. |
+| 4001 | The account joined from another tab | You joined from another tab: reload this page to play here. |
 | 4002 | Built on another protocol | The game was updated: reload the page. |
 | 4003 | No hello in 5 seconds, or a ticket that signs in no one | The room could not check your sign-in: join again. |
 | 4004 | No such room | There is no such room: reload the page. |

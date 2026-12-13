@@ -58,7 +58,7 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 | The accounts did not answer, or gave no ticket | Joins again | Sign-in is not answering: joining again soon. |
 | The accounts refused too many tries | Joins again, once their wait is over | Too many sign-in tries: joining again when sign-in allows. |
 | The accounts made no guest, for too many new players this hour | Joins again, once their wait is over | Too many new players right now: joining again when sign-in allows. |
-| The player is in the room in another tab | Stops | The room's own words |
+| The player joined from another tab | Stops | The room's own words, which say to reload this page to play here |
 | No such room | Stops | The room's own words |
 | Alone, the room's thread or its WebAssembly did not load | Stops | The room's own words, which say to reload |
 | The game broke the messages' rules | Stops | The room's own words, which say to reload |
