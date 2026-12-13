@@ -25,7 +25,8 @@ its author ships it: the size, comments and assets checks skip it ([[Running the
   holds the owner's keys, so what it runs is what was read when it was pinned. Bump a pin on purpose, after reading
   what changed.
 - At a session's start, after each push, and before rewriting the hand-off, run `bash tools/claude-toolkit/pr-state.sh`.
-  It prints each local branch's state against `origin/main` and fails on one that conflicts.
+  It prints each local branch's state against `origin/main`, fails on one that conflicts, and lists the open pull
+  requests from GitHub. The hand-off lists none, and a session rewrites it only in its own pull request.
 - Call its scripts as `bash x.sh` or `python3 x.py`.
 - The repository is public: the task-observer's log stays in the session's `~/toolkit-data`, and is not saved to the
   repository.

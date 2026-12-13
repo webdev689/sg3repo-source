@@ -3,12 +3,8 @@ type: index
 ---
 # Hand-off
 
-Where the work stands. One screen at most: each open pull request is one line, and its detail stays in the pull
-request.
-
-## Open pull requests
-
-- #4 The core architecture: the game thread, GPU drawing, the server, prediction and accounts
+Where the work stands. One screen at most. It names no open pull request, so a merge never leaves it wrong: a
+session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
