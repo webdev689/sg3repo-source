@@ -11,9 +11,10 @@ cannot.
 
 ## Why
 
-The game's thread has no page: what it shows, it draws. Page code spread through the client would split the
-interface in two, and only half of it could run on the game's thread. The bridge list keeps every element the page
-must make in a known place.
+The page itself only handles keys, mouse, sound and saving
+([[Claude Builds the Core Architecture From No Shores, Better Than It Was]]). The game's thread has no page: what it
+shows, it draws. Page code spread through the client would split the interface in two, and only half of it could run
+on the game's thread. The bridge list keeps every element the page must make in a known place.
 
 ## How it is checked
 

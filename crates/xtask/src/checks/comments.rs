@@ -318,10 +318,7 @@ pub fn overlong(line: &str) -> Option<usize> {
 
 /// The message for a line past `MAX_LINE_WIDTH`: the comments and vault checks say it the same way.
 pub fn too_wide(width: usize) -> String {
-    format!(
-        "a {width}-character line: wrap it at {MAX_LINE_WIDTH} (`cargo xtask repo | python3 -I tools/rewrap/rewrap.py` \
-         rewraps it without changing a word)"
-    )
+    format!("a {width}-character line: wrap it at {MAX_LINE_WIDTH}")
 }
 
 /// History belongs in git and pull requests. These mark it in a comment.
