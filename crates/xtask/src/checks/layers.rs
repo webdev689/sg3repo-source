@@ -109,6 +109,29 @@ const NODE_MODULES: [&str; 56] = [
 /// `WebGL...RenderingContext` types and any mention in a comment.
 const WEBGL: &str = "webgl";
 
+/// The one context a client script may ask a canvas for, in either quote. Any other argument could name WebGL's,
+/// built where the line's search cannot see it: across lines, in a template, in a name.
+const WEBGPU_CONTEXT: [&str; 2] = ["'webgpu'", "\"webgpu\""];
+
+/// Whether a line calls `getContext(` with anything but `WEBGPU_CONTEXT`. The call's argument is read from the
+/// lines below it too, in their plainest spelling, as a formatter may wrap it onto them.
+fn asks_another_context(line: &str, below: &[&str]) -> bool {
+    let call = "getContext(";
+    let calls = normalized(line).match_indices(call).count();
+    if calls == 0 {
+        return false;
+    }
+    let text = normalized(&below.join("\n"));
+    text.match_indices(call).take(calls).any(|(at, _)| {
+        let whole = !text[..at].ends_with(|ch: char| ch.is_ascii_alphanumeric() || ch == '_' || ch == '$');
+        let argument = text[at + call.len()..].trim_start();
+        let plain = WEBGPU_CONTEXT.iter().any(|literal| {
+            argument.strip_prefix(literal).is_some_and(|after| after.trim_start().starts_with([')', ',']))
+        });
+        whole && !plain
+    })
+}
+
 /// Where a module is named: `import … from '…'`, `export … from '…'`, `import '…'`, `import('…')`, a worker's
 /// `new URL('…', import.meta.url)` and Vite's `import.meta.glob('…')`, in any quote.
 const IMPORT_MARKERS: [&str; 5] = ["from ", "import ", "import(", "new URL(", "import.meta.glob("];
@@ -259,11 +282,16 @@ pub fn check(sources: &[(String, String)]) -> Vec<Problem> {
                 problems.push(Problem::new("layers", path, Some(line), message));
             }
         }
-        for (offset, line_text) in text.lines().enumerate() {
-            if normalized(line_text).to_ascii_lowercase().contains(WEBGL) {
-                let message = "the game draws with WebGPU only: no WebGL";
-                problems.push(Problem::new("layers", path, Some(offset + 1), message));
-            }
+        let lines: Vec<&str> = text.lines().collect();
+        for (offset, line_text) in lines.iter().enumerate() {
+            let message = if normalized(line_text).to_ascii_lowercase().contains(WEBGL) {
+                "the game draws with WebGPU only: no WebGL"
+            } else if asks_another_context(line_text, &lines[offset..]) {
+                "the game draws with WebGPU only: ask for the context as getContext('webgpu')"
+            } else {
+                continue;
+            };
+            problems.push(Problem::new("layers", path, Some(offset + 1), message));
         }
     }
     problems

@@ -14,5 +14,12 @@ One way to draw, not two: WebGPU computes on the GPU as well as drawing, so the 
 
 ## How it is checked
 
-The layers check reads every line for `webgl` in any case, in the line's plainest spelling, so `'web' + 'gl'` is
-`'webgl'` ([[Running the Checks]]).
+The layers check ([[Running the Checks]]), in every script in `client/src/`:
+
+- It reads each line for `webgl` in any case, in the line's plainest spelling, so `'web' + 'gl'` on one line is
+  `'webgl'`.
+- It refuses each `getContext(` whose argument is not the literal `'webgpu'` (in either quote), read on the lines
+  below as well where a formatter wraps it. A context name built any other way, across lines, in a template or in
+  a name, is refused there, whatever it spells.
+
+It reads spellings, not meaning: a guard against drift, not against disguise.
