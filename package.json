@@ -13,14 +13,17 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test \"client/**/*.test.ts\""
+    "test": "node --test \"client/**/*.test.ts\" \"server/**/*.test.ts\"",
+    "accounts": "wrangler d1 migrations apply DB --local --config server/accounts/wrangler.jsonc && wrangler dev --config server/accounts/wrangler.jsonc --ip 127.0.0.1 --port 8788"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261210.1",
     "@types/node": "22.20.8",
     "eslint": "10.17.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0",
-    "vite": "8.4.2"
+    "vite": "8.4.2",
+    "wrangler": "4.173.1"
   }
 }

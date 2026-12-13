@@ -160,3 +160,53 @@ fn relative_paths_resolve_against_the_importer() {
     assert_eq!(resolve("client/src/page/input.ts", "../platform/messages.ts"), "client/src/platform/messages.ts");
     assert_eq!(resolve("client/src/game/frame.ts", "./gpu/start.ts"), "client/src/game/gpu/start.ts");
 }
+
+#[test]
+fn the_server_never_imports_the_client_by_any_form() {
+    for case in [
+        "import { messages } from '../../client/src/platform/messages.ts';\n",
+        "export type { Messages } from '../../client/src/platform/messages.ts';\n",
+        "const part = await import(`../../client/src/game/frame.ts`);\n",
+    ] {
+        let said = messages("server/accounts/routes.ts", case);
+        assert_eq!(
+            said,
+            ["server code may not import client code: what both need goes in a folder of its own"],
+            "{case}"
+        );
+    }
+    assert_eq!(
+        run("server/accounts/routes.test.ts", "import '../../client/src/page/main.ts';\n").len(),
+        1,
+        "tests too"
+    );
+}
+
+#[test]
+fn the_client_never_imports_the_server() {
+    for (path, text) in [
+        ("client/src/net/room.ts", "import { ROOM } from '../../../server/accounts/tickets.ts';\n"),
+        ("client/src/platform/messages.test.ts", "import { handle } from '../../../server/accounts/api.ts';\n"),
+        ("client/vite.helper.ts", "import '../server/worker.ts';\n"),
+    ] {
+        assert_eq!(
+            messages(path, text),
+            ["client code may not import server code: what both need goes in a folder of its own"],
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn each_side_imports_its_own_code_and_packages() {
+    assert!(
+        run("server/accounts/routes.ts", "import { json } from './http.ts';\nimport x from 'wrangler';\n").is_empty()
+    );
+    assert!(run("server/rooms/host.ts", "import { redeem } from '../accounts/tickets.ts';\n").is_empty());
+    assert!(run("server/accounts/api.test.ts", "import { test } from 'node:test';\n").is_empty());
+    assert!(run("client/src/net/room.ts", "import { call } from '../platform/call.ts';\n").is_empty());
+    assert!(
+        run("vite.config.ts", "import x from './server/accounts/api.ts';\n").is_empty(),
+        "the root is neither side"
+    );
+}

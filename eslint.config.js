@@ -13,6 +13,7 @@ export default defineConfig(
     'node_modules/',
     'dist/',
     'generated/',
+    '**/.wrangler/',
     'target/',
     'bible/',
     'tools/claude-toolkit/',
