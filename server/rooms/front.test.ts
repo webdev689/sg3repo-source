@@ -9,7 +9,7 @@ import { front } from './front.ts';
 const ROOM = ROOM_NAMES[0] ?? '';
 /** Cloudflare's count of joins, letting every one through. */
 const UNCOUNTED: Counter = { limit: () => Promise.resolve({ success: true }) };
-const LOCAL = { PAGES: '', COMMIT: '', JOINS: UNCOUNTED };
+const LOCAL = { PAGES: '', COMMIT: '', JOINS: UNCOUNTED, NETWORK_JOINS: UNCOUNTED };
 
 /** A join as a page on the loopback address asks it, with what a test changes. */
 function join(path = `/room/${ROOM}?v=${PROTOCOL}`, headers: Record<string, string> = {}): Request {
@@ -80,4 +80,29 @@ test('joins from one address past what Cloudflare counts are refused as crowded,
   assert.deepEqual(await from('2001:db8:4c:1::3'), { refuse: CLOSES.crowded });
   assert.deepEqual(await from('2001:db8:4c:2::1'), { room: ROOM }, 'another network');
   assert.deepEqual([...counts.keys()], ['2001:db8:4c:1::/64', '2001:db8:4c:2::/64']);
+});
+
+test('joins from the /64s of one IPv6 /48 past what Cloudflare counts by network are refused as crowded', async () => {
+  const counts = new Map<string, number>();
+  const NETWORK_JOINS: Counter = {
+    limit: ({ key }) => {
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+      return Promise.resolve({ success: (counts.get(key) ?? 0) <= 2 });
+    },
+  };
+  const from = (address: string) =>
+    front(join(undefined, { 'CF-Connecting-IP': address }), { ...LOCAL, NETWORK_JOINS });
+  assert.deepEqual(await from('2001:db8:4c:1::1'), { room: ROOM });
+  assert.deepEqual(await from('2001:db8:4c:2::1'), { room: ROOM }, 'another /64 of the same /48');
+  assert.deepEqual(await from('2001:db8:4c:3::1'), { refuse: CLOSES.crowded });
+  assert.deepEqual(await from('2001:db8:4d::1'), { room: ROOM }, 'another /48');
+  assert.deepEqual([...counts.keys()], ['2001:db8:4c::/48', '2001:db8:4d::/48']);
+});
+
+test("a join Cloudflare's count by address refuses spends none of its network's", async () => {
+  let counted = 0;
+  const NETWORK_JOINS: Counter = { limit: () => ((counted += 1), Promise.resolve({ success: true })) };
+  const JOINS: Counter = { limit: () => Promise.resolve({ success: false }) };
+  assert.deepEqual(await front(join(), { ...LOCAL, JOINS, NETWORK_JOINS }), { refuse: CLOSES.crowded });
+  assert.equal(counted, 0);
 });

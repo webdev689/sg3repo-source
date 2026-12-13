@@ -42,7 +42,7 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
 | `GET /v1/health` | anyone | none | `{ ok, commit }`, the commit a deploy stamped (empty locally) |
 | `POST /v1/guest` | anyone | Cloudflare's 10 a minute per address first, shared with sign-ins; then 10 an hour per network, 500 an hour everywhere | A new guest and its session |
 | `GET /v1/me` | a live session | Cloudflare's 60 a minute per address | The account: its id, and its username (null for a guest) |
-| `POST /v1/register` | a live guest | Cloudflare's 60 a minute per address first; then 10 an hour per address | The guest takes a username and password, converted in place |
+| `POST /v1/register` | a live guest | Cloudflare's 60 a minute per address first; then 10 an hour per address, 20 per network, 10 per account | The guest takes a username and password, converted in place |
 | `POST /v1/login` | anyone | Cloudflare's 10 a minute per address first; then 20 per address, 40 per network, 10 per name per network, 100 per name, each in 10 minutes | A new session |
 | `POST /v1/logout` | a session token | Cloudflare's 60 a minute per address | Ends that session |
 | `POST /v1/ticket` | a live session | Cloudflare's 60 a minute per address first; then 600 an hour per account, above two tabs' tries at a full room (one each 15 seconds) | A one-time ticket to join one room |
@@ -74,8 +74,9 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),
   account, name, or everywhere. An IPv6 address that maps an IPv4 address (`::ffff:a.b.c.d`) counts as that address.
   Sign-in and a new guest, and every route that reads a session token, are counted first by address by one of
-  Cloudflare's rate limit bindings (`SIGN_INS`, `TOKENS`), before the database or a hash is reached, so floods and
-  made-up tokens cost the database nothing past that count. A refusal says how long to wait, in words and in
+  Cloudflare's rate limit bindings (`SIGN_INS`, `TOKENS`), then all of them by network by a third (`NETWORKS`, 120 a
+  minute), before the database or a hash is reached, so floods and made-up tokens cost the database nothing past those
+  counts, from one address or from the many /64s of one /48. A refusal says how long to wait, in words and in
   `Retry-After`, which the game's page may read (`Access-Control-Expose-Headers`). The numbers are tunables.
 - **Every body** is read up to 2,048 bytes however it is sent, by its declared length and by counting the bytes, then
   parsed. Anything that throws is answered as JSON: 409 for a write a constraint refused, else 500.

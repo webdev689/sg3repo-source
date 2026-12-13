@@ -11,6 +11,8 @@ export interface Env {
   readonly ACCOUNTS: Service<Tickets>;
   /** Joins counted by address at Cloudflare. */
   readonly JOINS: RateLimit;
+  /** Joins counted by network at Cloudflare. */
+  readonly NETWORK_JOINS: RateLimit;
   readonly PAGES: string;
   readonly COMMIT: string;
 }

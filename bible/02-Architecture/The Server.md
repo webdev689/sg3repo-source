@@ -40,7 +40,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | From a page not allowed | 403: only the origins in `PAGES`, apart by spaces, or with none, the loopback address's, as the accounts allow ([[Accounts]]) |
 | Built on another protocol | Taken and closed: the game was updated |
 | To a room that does not exist | Taken and closed: no such room |
-| Past 20 a minute from one address (an IPv6 address by its /64), counted by Cloudflare's rate limit binding `JOINS` | Taken and closed: too many joins from the network |
+| Past 20 a minute from one address (an IPv6 address by its /64), counted by Cloudflare's rate limit binding `JOINS`, or then past 60 from one network (an IPv6 address by its /48), counted by `NETWORK_JOINS` | Taken and closed: too many joins from the network |
 | Any other | Sent to the room's object, one for each name |
 
 - A page never reads a refused upgrade's status, so a refusal the page acts on is taken and closed with its reason.
@@ -88,7 +88,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | 1009 | A message over the most bytes | The game sent too much at once: reload the page. |
 | 1011 | The room failed | The room stopped working: join again. |
 | 1013 | The room is full | The room is full: try again soon. |
-| 1013 | 8 sockets from one address wait already, or 20 joined from it in a minute | Too many joins from your network: try again soon. |
+| 1013 | 8 sockets from one address wait already, or 20 joined from it in a minute, or 60 from its network | Too many joins from your network: try again soon. |
 | 1013 | The accounts did not answer | Sign-in is not answering: try again soon. |
 | 4001 | The account joined from another tab | You are in this room in another tab: play there. |
 | 4002 | Built on another protocol | The game was updated: reload the page. |
@@ -111,6 +111,6 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 
 - One placeholder room, and the most players a room holds is a placeholder ([[The Room]]).
 - A room keeps nothing: a deploy or a reset empties it, and its players join again.
-- Cloudflare counts joins in each of its locations apart, so the 20 a minute is near, not exact; the 8 waiting in
-  each room hold whatever the location.
+- Cloudflare counts joins in each of its locations apart, so the 20 and the 60 a minute are near, not exact; the 8
+  waiting in each room hold whatever the location.
 - Nothing deploys the rooms yet. A deploy needs the owner's yes, and `PAGES` set to the game's page.

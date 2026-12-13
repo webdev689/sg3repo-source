@@ -23,7 +23,12 @@ test('every route declares its method, path, who may ask, and its limits, as thi
       ['guest by network: 10 in 60 min', 'guests by everywhere: 500 in 60 min'],
     ],
     ['GET /v1/me', 'live', "Cloudflare's tokens by address", []],
-    ['POST /v1/register', 'guest', "Cloudflare's tokens by address", ['register by address: 10 in 60 min']],
+    [
+      'POST /v1/register',
+      'guest',
+      "Cloudflare's tokens by address",
+      ['register by address: 10 in 60 min', 'registers by network: 20 in 60 min', 'register by account: 10 in 60 min'],
+    ],
     [
       'POST /v1/login',
       'none',
@@ -247,4 +252,43 @@ test('every route that reads a token is counted at Cloudflare by address first, 
   }
   assert.equal(statements, 0, 'refused before the database is asked');
   assert.deepEqual([...keys], ['2001:db8:4c:1::/64']);
+});
+
+test('every route Cloudflare counts is counted by network too, once its address count allows it', async () => {
+  const { ask, deps } = accounts();
+  const counts = new Map<string, number>();
+  let statements = 0;
+  const { database } = deps;
+  Object.assign(deps, {
+    networks: {
+      limit: ({ key }: { key: string }) => {
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+        return Promise.resolve({ success: (counts.get(key) ?? 0) <= 2 });
+      },
+    },
+    database: { ...database, prepare: (sql: string) => ((statements += 1), database.prepare(sql)) },
+  });
+  for (const route of ROUTES.filter((each) => each.atCloudflare !== null)) {
+    counts.clear();
+    const from = (address: string) => ask(route.method, route.path, { token: 'f'.repeat(64), from: address });
+    for (const address of ['2001:db8:4c:1::1', '2001:db8:4c:2::1'])
+      assert.notEqual((await from(address)).status, 429, `${route.path} from ${address}`);
+    const before = statements;
+    const slowed = await from('2001:db8:4c:3::1');
+    assert.equal(slowed.status, 429, `${route.path}: a third /64 of the same /48`);
+    assert.equal(statements, before, 'refused before the database is asked');
+    assert.notEqual((await from('2001:db8:4d::1')).status, 429, 'another /48');
+    assert.deepEqual([...counts.keys()], ['2001:db8:4c::/48', '2001:db8:4d::/48']);
+  }
+});
+
+test("an ask Cloudflare's count by address refuses spends none of its network's", async () => {
+  const { ask, deps } = accounts();
+  let counted = 0;
+  Object.assign(deps, {
+    signIns: { limit: () => Promise.resolve({ success: false }) },
+    networks: { limit: () => ((counted += 1), Promise.resolve({ success: true })) },
+  });
+  assert.equal((await ask('POST', '/v1/guest')).status, 429);
+  assert.equal(counted, 0);
 });

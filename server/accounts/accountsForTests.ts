@@ -23,6 +23,7 @@ export function accounts() {
     now: () => clock.now,
     signIns: { limit: () => Promise.resolve({ success: true }) },
     tokens: { limit: () => Promise.resolve({ success: true }) },
+    networks: { limit: () => Promise.resolve({ success: true }) },
     pages: '',
     commit: '',
   };

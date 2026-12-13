@@ -247,3 +247,27 @@ test('a guest tries a username at most ten times an hour from one address', asyn
     tried.push((await ask('POST', '/v1/register', { body: { username: 'x', password: PASSWORD }, token })).status);
   assert.deepEqual(tried, [...Array<number>(10).fill(400), 429]);
 });
+
+test('guests try usernames at most twenty times an hour from the /64s of one IPv6 /48', async () => {
+  const { ask } = accounts();
+  let guests = 0;
+  // Each a guest of its own, made where new guests are not yet counted out.
+  const guest = async () => (await ask('POST', '/v1/guest', { from: `192.0.2.${++guests}` })).body['token'] as string;
+  const tryName = async (from: string) =>
+    (await ask('POST', '/v1/register', { body: { username: 'x', password: PASSWORD }, token: await guest(), from }))
+      .status;
+  for (let each = 0; each < 20; each++) assert.equal(await tryName(`2001:db8:4c:${each.toString(16)}::1`), 400);
+  assert.equal(await tryName('2001:db8:4c:ff::1'), 429, 'another /64 of the same /48');
+  assert.equal(await tryName('2001:db8:4d::1'), 400, 'another /48');
+});
+
+test('one guest tries usernames at most ten times an hour, however many networks it asks from', async () => {
+  const { ask, guest } = accounts();
+  const token = await guest();
+  const tryName = async (from: string, guestToken = token) =>
+    (await ask('POST', '/v1/register', { body: { username: 'x', password: PASSWORD }, token: guestToken, from }))
+      .status;
+  for (let each = 0; each < 10; each++) assert.equal(await tryName(`198.51.100.${each}`), 400);
+  assert.equal(await tryName('192.0.2.1'), 429, 'a new network');
+  assert.equal(await tryName('192.0.2.1', await guest()), 400, 'another guest');
+});

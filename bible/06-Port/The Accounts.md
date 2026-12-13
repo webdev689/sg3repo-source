@@ -53,8 +53,8 @@ No Shores' accounts: a Worker over D1 where every player starts as a guest and m
 - **Counts go when their window ends**, swept on the hour, so an address in a key lives about two hours at most, not
   a day or more.
 - **A password kept at fewer iterations is kept again** at today's on sign-in.
-- **Asks that show a token are counted at Cloudflare by address** before the database is reached, so made-up tokens
-  cost it nothing past that count. No Shores looked each one up.
+- **Asks that show a token are counted at Cloudflare by address and by network** before the database is reached, so
+  made-up tokens cost it nothing past those counts. No Shores looked each one up.
 - **Only the game's pages may ask**, as the rooms let in, so a page elsewhere cannot spend its visitors' addresses on
   the limits or read a guest's token. No Shores let any page ask.
 - **A refusal says how long to wait**, in words and in `Retry-After`.

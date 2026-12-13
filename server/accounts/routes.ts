@@ -13,13 +13,14 @@ import { login, register } from './signIn.ts';
 import { ROOM, newTicket } from './tickets.ts';
 
 /** What the API runs on: the database, the clock, Cloudflare's counts by address (of sign-ins and new guests, and of
- *  asks that show a token), the pages it lets in (`pageAllowed`), and the commit the deploy came from, which the
- *  health answer names so the deploy can tell its own code answers. */
+ *  asks that show a token) and by network (of every ask either counts), the pages it lets in (`pageAllowed`), and
+ *  the commit the deploy came from, which the health answer names so the deploy can tell its own code answers. */
 export interface Deps {
   readonly database: Db;
   readonly now: () => number;
   readonly signIns: Counter;
   readonly tokens: Counter;
+  readonly networks: Counter;
   readonly pages: string;
   readonly commit: string;
 }
@@ -36,7 +37,7 @@ export interface Asked {
 interface Common {
   readonly method: 'GET' | 'POST';
   readonly path: string;
-  /** The count of Cloudflare's it meets first, by address, or none. */
+  /** The count of Cloudflare's it meets first, by address, or none. Every one is followed by the count by network. */
   readonly atCloudflare: 'signIns' | 'tokens' | null;
   readonly limits: readonly Limit[];
 }
@@ -96,7 +97,13 @@ export const ROUTES: readonly Route[] = [
     path: '/v1/register',
     auth: 'guest',
     atCloudflare: 'tokens',
-    limits: [{ kind: 'register', by: 'address', most: 10, window: HOUR }],
+    // Its answer tells whether a name, or one like it, is taken, so it is counted by network as well, as the /64s of
+    // one IPv6 /48 are many, and by account, as one guest may ask from many networks.
+    limits: [
+      { kind: 'register', by: 'address', most: 10, window: HOUR },
+      { kind: 'registers', by: 'network', most: 20, window: HOUR },
+      { kind: 'register', by: 'account', most: 10, window: HOUR },
+    ],
     answer: register,
   },
   {

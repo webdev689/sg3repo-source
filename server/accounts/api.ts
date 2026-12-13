@@ -2,9 +2,9 @@
  *  the game's is refused first; then a token where one is needed, and Cloudflare's count, before the database is
  *  reached; then who asks; then the limits; then the answer. */
 
-import { addressKey, addressOf } from './address.ts';
+import { addressKey, addressOf, networkKey } from './address.ts';
 import { HEADERS, refused } from './http.ts';
-import { MINUTE, byName, counted, tooMany } from './limits.ts';
+import { type Counter, MINUTE, byName, counted, tooMany } from './limits.ts';
 import { pageAllowed } from './pages.ts';
 import { type Asked, type Deps, ROUTES } from './routes.ts';
 import { LAPSED, bearerOf, sessionOf } from './sessions.ts';
@@ -32,7 +32,12 @@ async function respond(request: Request, deps: Deps): Promise<Response> {
   const token = route.auth === 'none' ? '' : bearerOf(request);
   if (token === null) return refused(401, NOT_SIGNED_IN);
   const first = route.atCloudflare;
-  if (first !== null && !(await deps[first].limit({ key: addressKey(address) })).success)
+  // By network after the address allows it, so one address past its count spends none of its neighbours'.
+  const allowed = async (counter: Counter, key: string) => (await counter.limit({ key })).success;
+  if (
+    first !== null &&
+    !((await allowed(deps[first], addressKey(address))) && (await allowed(deps.networks, networkKey(address))))
+  )
     return tooMany(MINUTE, FROM_HERE[first]);
   const limited = (account: string | null) =>
     counted(
