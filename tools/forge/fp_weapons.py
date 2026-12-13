@@ -33,6 +33,12 @@ DRAW_FOLD = ((0.0, 0.0), (0.3, 0.0), (0.7, 0.0), (1.0, 0.0), (1.0, 0.15), (1.0, 
 # the rifle's: brought up from below the screen's right, its muzzle first, into the ready
 RIFLE_FROM = {'base': [262.0, 262.0], 'depth': 0.72, 'tip': [236.0, 214.0], 'roll': -55.0, 'flash': 0.0}
 RIFLE_EASE = (0.0, 0.3, 0.6, 0.85, 1.0)
+# the aim's own hold: the rifle's, lit from above and to the left of the eye with the lamp well off its line, so
+# the faces toward the eye keep their dark base and only tops and edges catch the light; the left hand round the
+# guard from its left side, where the eye sees past the shroud
+AIM_HOLD = 'rifle_aim'
+AIM_LIGHT = {'lamp': [-0.6, -0.1, 0.6, 0.5], 'sun': [0.6, 0.45, -0.65, 45.0], 'world': 0.3, 'exposure': -0.15}
+AIM_LEFT = {'fore_roll': -60.0, 'forestock': [0.042, 0.038, 0.0]}
 
 
 def weapon_moves(holds):
@@ -42,6 +48,23 @@ def weapon_moves(holds):
     up = [aim.blend(RIFLE_FROM, ready, k) for k in RIFLE_EASE]
     return {'blade': {'blade_draw': draw, 'blade_holster': draw[::-1]},
             'rifle': {'rifle_draw': up, 'rifle_holster': up[::-1]}}
+
+
+def _hard(v, t, crease=30.0):
+    """Piece (v, t) with each vertex split between faces meeting it more than `crease` degrees apart: first person
+    shades smooth, so a weapon's hard surfaces keep their faces flat and their edges crisp while a curve stays round."""
+    n = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    near, verts, groups, out = np.cos(np.radians(crease)), [], {}, np.empty_like(t)
+    for i, tri in enumerate(t):
+        for c, k in enumerate(tri):
+            j = next((j for m, j in groups.setdefault(k, []) if m @ n[i] > near), None)
+            if j is None:
+                j = len(verts)
+                verts.append(v[k])
+                groups[k].append((n[i], j))
+            out[i, c] = j
+    return np.array(verts), out
 
 
 def _arrays(ob):
@@ -59,7 +82,7 @@ def _arrays(ob):
         used = np.unique(t)
         remap = np.full(len(v), -1, np.int64)
         remap[used] = np.arange(len(used))
-        out.append((v[used], remap[t], me.materials[int(k)].name.split('.')[0]))
+        out.append((*_hard(v[used], remap[t]), me.materials[int(k)].name.split('.')[0]))
     return out
 
 
@@ -119,13 +142,14 @@ def make_rifle(hold, move, frame, pose):
 
 def make_sight(name):
     def make(hold, move, frame, pose):
-        return _moved(_made(f'sight_{name}', lambda: {'sight': sights.build(name, hole=True)})['sight'], at=aim.grip())
+        made = _made(f'sight_{name}', lambda: {'sight': sights.build(name, hole=True)})
+        return _moved(made['sight'], at=aim.grip())
     return make
 
 
 def marks(move):
     """The index's marks of a rifle move: its muzzle; an aim move's sight too (aim.py)."""
-    if fpheld.hold_of(move) != 'rifle':
+    if fpheld.hold_of(move) not in ('rifle', AIM_HOLD):
         return {}
     return aim.marks(move)
 
@@ -135,12 +159,15 @@ def register():
     holds = fpheld.holds()
     for name, added in weapon_moves(holds).items():
         holds[name]['moves'].update(added)
-    holds['rifle']['moves'].update(aim.moves(holds['rifle']))
-    rifle_moves = list(holds['rifle']['moves'])
+    rifle = holds['rifle']
+    holds[AIM_HOLD] = {**rifle, 'shape': {**rifle['shape'], 'fore_roll': AIM_LEFT['fore_roll']},
+                       'points': {**rifle['points'], 'forestock': AIM_LEFT['forestock']}, 'light': AIM_LIGHT,
+                       'moves': aim.moves(rifle)}
+    rifle_moves = list(rifle['moves']) + list(holds[AIM_HOLD]['moves'])
     fplayers.hold('blade', ('blade',), make_blade)
-    fplayers.hold('rifle', ('rifle',), make_rifle)
+    fplayers.hold('rifle', ('rifle', AIM_HOLD), make_rifle)
     for name in sights.NAMES:
-        fplayers.hold(f'sight_{name}', ('rifle',), make_sight(name),
+        fplayers.hold(f'sight_{name}', ('rifle', AIM_HOLD), make_sight(name),
                       moves=[m for m in rifle_moves if aim.sight_of(m) in (None, name)])
     fplayers.MARKS.append(marks)
 

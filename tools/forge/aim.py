@@ -126,7 +126,7 @@ def sight_marks(sight, pose, hold):
 
 def marks(move):
     """The index's marks of rifle move `move`, a list a frame each: `muzzle`, and an aim move's sight marks."""
-    hold = fpheld.holds()['rifle']
+    hold = fpheld.holds()[fpheld.hold_of(move)]
     poses = hold['moves'][move]
     out = {'muzzle': [[_r(x), _r(y)] for x, y in (on_screen(p, hold, [muzzle()])[0] for p in poses)]}
     sight = sight_of(move)

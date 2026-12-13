@@ -77,7 +77,8 @@ run it.
   by its joints (`fphand.py`); the bare arm is the hand's skin running on to the elbow, and an outfit's sleeve and glove
   are meshes of their own over it (`fparm.py`). A hold closes the fist on its grip by a search, then lays the arms in
   the held part's space (`fpheld.py`); each frame places the part before the eye by its root's spot on the screen, its
-  depth, where its far end points and its roll (`specs/fp-holds.json`). Each hold has its own light.
+  depth, where its far end points and its roll (`specs/fp-holds.json`). Each hold has its own light, and its shape
+  may turn the left hand about its forearm (`fore_roll`, degrees).
 - **Item pictures.** Each held weapon is drawn once more for the inventory's slots, one picture for a slot's icon and
   an item's large drawing (`items.py`): the man's layer alone, made as his hand holds it, at four times his pixels a
   metre, laid level with its business end to the right and its edge or belly down, seen square from the front, lit by
@@ -134,10 +135,12 @@ imported from one of them, and its first-person half from `fplayers.py`.
   sight are added.
 - **A move**: `moves.add(name, play, frames)`.
 - **First person, worn**: `fparm.add(name, cover, make, upper)` for a garment of its own, and
-  `fplayers.wear(name, garments)` with `(garment, material)` pairs: `'sleeve'` and `'glove'` are made already.
+  `fplayers.wear(name, garments, holds)` with `(garment, material)` pairs: `'sleeve'` and `'glove'` are made already;
+  without `holds`, it is worn in every hold.
 - **First person, held**: `fplayers.hold(name, holds, make, moves)`, where `make(hold, move, frame, pose)` gives the
   part's meshes as `(vertices, triangles, material)` in the part's space for that frame, and `moves`, if given, the
-  only moves of its holds it draws in.
+  only moves of its holds it draws in. First person shades every mesh smooth: a hard part splits its vertices at its
+  edges, as the weapons do (`fp_weapons._hard`).
 
 ### Hooks
 
@@ -159,7 +162,8 @@ imported from one of them, and its first-person half from `fplayers.py`.
   the left fist holds it at (-0.053, 0, 0.43), the butt plate's middle at (-0.019, 0, -0.33), and the cell's middle
   at (0.012, 0, 0.176), 0.055 round (`rifle.py`). First person's space is the same moved so the bore
   over the forestock is the origin: the grip at (0.088, 0, -0.43), the muzzle at (0, 0, 0.26), the left palm on the
-  forestock at (0.06, 0.014, 0), and under the cell in a reload at (0.1835, 0, -0.254). A reload frame's `load`
+  forestock at (0.06, 0.014, 0) (aimed, round the guard's left side at (0.042, 0.038, 0)), and under the cell in a
+  reload at (0.1835, 0, -0.254). A reload frame's `load`
   moves the left hand, and the cell with it, by that much.
 
 ### Strips and the index

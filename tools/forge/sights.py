@@ -3,40 +3,46 @@
 
 Each looks along its own sight line (`SIGHTS` `line`), square over the rail's middle, and names the point on it the
 page aims by (`aim`); `aimed` is where the eye stands, the sight's own distance (`relief`) behind its rear. A sight
-is built in the rifle's working space and laid in its frame, so it is held and slung as the rifle is. Its glass is a
-look the caller names: tinted on the figure and the items, a hole in first person, so the page shows its own drawing
-through it."""
+is built in the rifle's working space and laid in its frame, so it is held and slung as the rifle is. The red
+dot's window is open; the optic's glass is tinted on the figure and the items and a hole in first person, so the
+page shows its own drawing through it."""
+import math
+
 import weaponkit as wk
-from photon_rifle import FRAME, RAIL, RAIL_TOP
+from photon_rifle import FRAME, RAIL, RAIL_TOP, TOP
 
 NAMES = ('iron', 'reddot', 'optic')
 # the sight lines' heights: the optic's and the red dot's clear of the rifle's screen behind the rail; the iron
 # sights' higher, so aimed the eye looks over the screen at the post
 LOW, HIGH = RAIL_TOP + 0.034, RAIL_TOP + 0.046
-# the iron sights along the rail: the rear sight's base and the aperture's ring on it; the front sight's base and
-# its post; the aperture's hole and the post's width, wide enough to read on the screen when aimed
-REAR, APERTURE, HOLE = (RAIL[0] + 0.016, RAIL[0] + 0.040), 0.009, 0.004
-FRONT, POST = (RAIL[1] - 0.030, RAIL[1] - 0.004), 0.005
-# the red dot's housing along the rail, its window's width and height and its walls; the optic's tube, bells and
-# lenses (its eyepiece's back and its objective's front along the rail), and its rings along the rail
-HOUSING, WINDOW, WALL = (0.112, 0.152), (0.026, 0.020), 0.004
+# the iron sights along the rail: the rear sight's block, its diamond's outer and inner half-diagonals; the front
+# sight's block, its post's width and its lit dot's, wide enough to read aimed
+REAR, DIAMOND = (RAIL[0] + 0.016, RAIL[0] + 0.034), (0.009, 0.0072)
+FRONT, POST, DOT = (RAIL[1] - 0.022, RAIL[1] - 0.006), 0.0032, 0.005
+# the red dot: its mount along the rail, its frame's place on it, and the open window the frame's two uprights
+# stand round: its inside half-width at the foot and at the top, and its half-height about the sight line
+MOUNT, FRAME_AT, WINDOW = (0.114, 0.150), 0.140, (0.011, 0.008, 0.015)
+# the optic's tube, bells and lenses (its eyepiece's back and its objective's front along the rail), its rings
 TUBE_R, EYEPIECE, OBJECTIVE, RINGS = 0.0165, (0.058, 0.0195), (0.272, 0.0205), (0.110, 0.200)
 LENS_R = 0.016
+CLAMP_FOOT = TOP + 0.006   # the teeth's foot: the optic's mount clamps down their sides to it
 # where each aims (the aim point's place along the rail) and how far behind its rear glass or aperture the eye stands
-# when aimed: near enough that the window and the lens read large, as a sight does held to the eye
-SIGHTS = {'iron': {'line': HIGH, 'aim': (FRONT[0] + FRONT[1]) / 2, 'rear': REAR[0] + 0.010, 'relief': 0.16},
-          'reddot': {'line': LOW, 'aim': HOUSING[1] - 0.012, 'rear': HOUSING[1] - 0.012, 'relief': 0.13,
-                     'window': (WINDOW[0] / 2, WINDOW[1] / 2)},
+# when aimed: near enough that the window and the lens read large, as a sight does held to the eye; the red dot's
+# window marks the frame's inside, as wide as its top so the page's drawing stays within the uprights
+SIGHTS = {'iron': {'line': HIGH, 'aim': (FRONT[0] + FRONT[1]) / 2, 'rear': REAR[0] + 0.009, 'relief': 0.16},
+          'reddot': {'line': LOW, 'aim': FRAME_AT, 'rear': FRAME_AT, 'relief': 0.13,
+                     'window': (WINDOW[1], WINDOW[2])},
           'optic': {'line': LOW, 'aim': EYEPIECE[0] - 0.001, 'rear': EYEPIECE[0] - 0.001, 'relief': 0.075,
                     'lens': LENS_R}}
 
-M = {'body': 'sight_body', 'fitting': 'sight_fitting', 'lit': 'sight_lit'}
-GLASS = {'window': 'sight_glass', 'lens': 'sight_lens'}   # the figure's and the item's glass
+M = {'body': 'sight_body', 'fitting': 'sight_fitting', 'block': 'sight_block', 'lit': 'sight_lit',
+     'accent': 'sight_accent'}
+LENS = 'sight_lens'   # the optic's glass on the figure and the item
 HOLE_LOOK = 'sight_hole'   # first person's: see-through
 for _name, (_ramp, _step, _rough, _metal, _glow) in {
         'sight_body': ('gunmetal', 5, 0.5, 0.6, False), 'sight_fitting': ('gunmetal', 7, 0.45, 0.6, False),
-        'sight_lit': ('photon', 12, 0.5, 0.0, True), 'sight_glass': ('indigo', 4, 0.15, 0.3, False),
-        'sight_lens': ('indigo', 6, 0.15, 0.3, False)}.items():
+        'sight_block': ('slate', 6, 0.75, 0.0, False), 'sight_lit': ('photon', 12, 0.5, 0.0, True),
+        'sight_accent': ('hazard', 6, 0.6, 0.0, False), 'sight_lens': ('indigo', 6, 0.15, 0.3, False)}.items():
     wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow)
 wk.look(HOLE_LOOK, 'void', 0, hole=True)
 
@@ -53,54 +59,99 @@ def aimed(sight):
     return (0.0, s['rear'] - s['relief'], s['line'])
 
 
-def _pair(name, x0, x1, y0, y1, z0, z1, mat):
-    """Two boxes, mirrored across the sight line: `x0` to `x1` out on each side."""
-    return [wk.box(f'{name}_{"lr"[s > 0]}', (min(s * x0, s * x1), y0, z0), (max(s * x0, s * x1), y1, z1), mat)
-            for s in (-1, 1)]
+def _strut(name, a, b, width, y0, y1, mat):
+    """A flat bar across the rail from point `a` to `b` (x, z), `width` thick, from `y0` to `y1` along it."""
+    (ax, az), (bx, bz) = a, b
+    d = math.hypot(bx - ax, bz - az)
+    nx, nz = (az - bz) / d * width / 2, (bx - ax) / d * width / 2
+    return wk.prism(name, [(ax - nx, az - nz), (bx - nx, bz - nz), (bx + nx, bz + nz), (ax + nx, az + nz)], y0, y1,
+                    mat)
+
+
+def _block(name, half, y0, y1, top, mat):
+    """A squared block on the rail's teeth, `half` wide each side, to `top`, its top edges cut."""
+    c = 0.0015
+    return wk.prism(name, [(-half, RAIL_TOP), (half, RAIL_TOP), (half, top - c), (half - c, top), (-half + c, top),
+                           (-half, top - c)], y0, y1, mat)
+
+
+def _knurl(name, x0, x1, at, r, n=16):
+    """A knurled wheel across the rail from `x0` to `x1` about `at` (y, z), with a hazard cap on its outer face."""
+    teeth = [(at[0] + q * math.cos(math.pi * i / n), at[1] + q * math.sin(math.pi * i / n))
+             for i, q in enumerate([r, r - 0.0007] * n)]
+    out = x1 + math.copysign(0.0005, x1)
+    cap = wk.prism(f'{name}_cap', wk.circle(r * 0.45, 12, at), min(x1, out), max(x1, out), M['accent'], axis=0)
+    return [wk.prism(name, teeth, min(x0, x1), max(x0, x1), M['fitting'], axis=0), cap]
 
 
 def iron(glass=None):
-    """The iron sights: the rear aperture and the front post, each on its base on the rail."""
+    """The iron sights. The rear: a slim post on a squared block holding a diamond aperture, a pronged insert
+    pointing up inside it, two thin guard wings flaring out at their tops, a knurled knob on the right. The front:
+    a slim post on its block, its lit dot on the tip; aimed, the dot stands between the insert's prongs."""
     LINE = SIGHTS['iron']['line']
-    base = RAIL_TOP + 0.008
+    out, inner = DIAMOND
     y0, y1 = REAR
-    ring = SIGHTS['iron']['rear']
-    obs = [wk.box('sight.rear_base', (-0.013, y0, RAIL_TOP), (0.013, y1, base), M['body'])]
-    obs += _pair('sight.rear_ear', 0.0095, 0.0135, y0 + 0.004, y1 - 0.006, base, LINE + 0.010, M['body'])
-    obs.append(wk.box('sight.rear_stem', (-0.004, ring - 0.002, base), (0.004, ring + 0.002, LINE - APERTURE + 0.002),
+    at = SIGHTS['iron']['rear']
+    base = RAIL_TOP + 0.008
+    obs = [_block('sight.rear_block', 0.011, y0, y1, base, M['block'])]
+    t = 0.0025   # half the depth along the rail of the post, the diamond and the insert: plates, slim seen aimed
+    obs.append(wk.box('sight.rear_post', (-0.0016, at - t, base), (0.0016, at + t, LINE - out + 0.0005), M['fitting']))
+    obs.append(wk.ring('sight.diamond', at - t, at + t, out, inner, M['fitting'], (0.0, LINE), 4))
+    obs.append(_strut('sight.insert', (0.0, LINE - inner - 0.0003), (0.0, LINE - 0.0058), 0.0012, at - t, at + t,
                       M['fitting']))
-    obs.append(wk.ring('sight.aperture', ring - 0.002, ring + 0.002, APERTURE, HOLE, M['fitting'], (0.0, LINE), 20))
+    for s in (-1, 1):
+        k = 'lr'[s > 0]
+        obs.append(_strut(f'sight.prong_{k}', (0.0, LINE - 0.0062), (s * 0.0038, LINE - 0.001), 0.0011, at - t, at + t,
+                          M['fitting']))
+        obs.append(wk.box(f'sight.wing_{k}', (min(s * 0.0087, s * 0.0103), y0 + 0.002, base),
+                          (max(s * 0.0087, s * 0.0103), y1 - 0.002, LINE - 0.004), M['body']))
+        obs.append(_strut(f'sight.wing_tip_{k}', (s * 0.0095, LINE - 0.005), (s * 0.0135, LINE + 0.011), 0.0016,
+                          y0 + 0.002, y1 - 0.002, M['body']))
+    obs += _knurl('sight.knob', 0.011, 0.0145, ((y0 + y1) / 2, RAIL_TOP + 0.0065), 0.0045)
     y0, y1 = FRONT
     post = SIGHTS['iron']['aim']
-    obs.append(wk.box('sight.front_base', (-0.012, y0, RAIL_TOP), (0.012, y1, base), M['body']))
-    obs += _pair('sight.front_ear', 0.008, 0.012, y0 + 0.003, y1 - 0.003, base, LINE + 0.004, M['body'])
-    obs.append(wk.box('sight.post', (-POST / 2, post - 0.003, base), (POST / 2, post + 0.003, LINE), M['fitting']))
-    obs.append(wk.box('sight.post_lit', (-POST / 2 + 0.001, post - 0.0036, LINE - 0.005),
-                      (POST / 2 - 0.001, post - 0.003, LINE - 0.0015), M['lit']))
+    obs.append(_block('sight.front_block', 0.0065, y0, y1, RAIL_TOP + 0.007, M['block']))
+    obs.append(wk.box('sight.post', (-POST / 2, post - 0.003, RAIL_TOP + 0.007), (POST / 2, post + 0.003,
+                                                                                 LINE - DOT / 2), M['fitting']))
+    obs.append(wk.box('sight.post_dot', (-DOT / 2, post - 0.003, LINE - DOT / 2), (DOT / 2, post + 0.003,
+                                                                                LINE + DOT / 2), M['lit']))
     return obs
 
 
-def reddot(glass=GLASS['window']):
-    """The red dot: a squared housing on a low mount, its window's glass across it."""
+def reddot(glass=None):
+    """The red dot, open: no box and no glass round its window (the page draws the dot). Two slim uprights rise from
+    a sill, leaning in toward their open tops, on a V of arms from a low slate mount with knurled wheels on both
+    sides; the dot's lit emitter sits on the sill, and a small eye ring on a short stem stands nearer the eye."""
     LINE = SIGHTS['reddot']['line']
-    y0, y1 = HOUSING
-    w, h = WINDOW
-    floor, roof, side = LINE - h / 2, LINE + h / 2, w / 2 + WALL
-    obs = [wk.box('sight.dot_mount', (-0.014, y0 - 0.004, RAIL_TOP), (0.014, y1 + 0.004, RAIL_TOP + 0.006),
-                  M['fitting'])]
-    obs.append(wk.box('sight.dot_floor', (-side, y0, RAIL_TOP + 0.006), (side, y1, floor), M['body']))
-    obs += _pair('sight.dot_wall', w / 2, side, y0, y1, floor, roof, M['body'])
-    top = [(-side, roof), (side, roof), (side, roof + WALL - 0.002), (side - 0.003, roof + WALL),
-           (-side + 0.003, roof + WALL), (-side, roof + WALL - 0.002)]
-    obs.append(wk.prism('sight.dot_roof', top, y0, y1, M['body']))
-    obs.append(wk.box('sight.dot_knob', (side, y0 + 0.012, LINE - 0.006), (side + 0.005, y0 + 0.024, LINE + 0.004),
+    foot, top, half = WINDOW
+    y0, y1 = MOUNT
+    at, t = FRAME_AT, 0.004   # the frame's place and half its depth along the rail: plates, slim seen aimed
+    rise = RAIL_TOP + 0.007
+    floor, tip = LINE - half, LINE + half
+    obs = [_block('sight.dot_mount', 0.009, y0, y1, rise, M['block'])]
+    obs.append(wk.box('sight.dot_sill', (-foot - 0.0016, at - t, floor - 0.0016), (foot + 0.0016, at + t, floor),
+                      M['body']))
+    obs.append(wk.box('sight.dot_emitter', (-0.0015, at - t, floor), (0.0015, at, floor + 0.0012),
+                      M['lit']))
+    for s in (-1, 1):
+        k = 'lr'[s > 0]
+        # each upright a fin, deep along the rail at its foot and narrowing to its tip, so it reads side on too
+        ends = ((foot, 2 * t, floor - 0.0016), (top, t / 2, tip))
+        obs.append(wk.loft(f'sight.dot_upright_{k}', [[(s * x, y, z) for x, y in ((u, at - d), (u + 0.0016, at - d),
+                                                                               (u + 0.0016, at + d), (u, at + d))]
+                                                       for u, d, z in ends], M['body']))
+        obs.append(_strut(f'sight.dot_arm_{k}', (s * 0.004, rise - 0.001), (s * (foot + 0.0006), floor - 0.0012),
+                          0.0018, at - t, at + t, M['body']))
+        obs += _knurl(f'sight.dot_wheel_{k}', s * 0.009, s * 0.0125, (0.126, RAIL_TOP + 0.0055), 0.0048)
+    ring_at, ring_z, r = 0.118, LINE - 0.010, 0.0058
+    obs.append(wk.box('sight.eye_stem', (-0.001, ring_at - 0.001, rise), (0.001, ring_at + 0.001, ring_z - r + 0.0005),
                       M['fitting']))
-    at = SIGHTS['reddot']['aim']
-    obs.append(wk.box('sight.window', (-w / 2, at - 0.00075, floor), (w / 2, at + 0.00075, roof), glass))
+    obs.append(wk.ring('sight.eye_ring', ring_at - 0.001, ring_at + 0.001, r, r - 0.0013, M['fitting'],
+                       (0.0, ring_z), 20))
     return obs
 
 
-def optic(glass=GLASS['lens']):
+def optic(glass=LENS):
     """The optic: its tube, flared bells and lenses, its two turrets, on two ring mounts."""
     LINE = SIGHTS['optic']['line']
     (back, r_eye), (front, r_obj) = EYEPIECE, OBJECTIVE
@@ -108,6 +159,14 @@ def optic(glass=GLASS['lens']):
                (front - 0.032, r_obj), (front, r_obj)]
     rings = [[(x, y, z) for x, z in wk.circle(r, 24, (0.0, LINE))] for y, r in profile]
     obs = [wk.loft('sight.tube', rings, M['body'])]
+    # one mount under it all from the rail's back, clamped down the teeth's sides, so aimed the eye reads a mount
+    # below the scope, not the teeth
+    y0, y1, w = RAIL[0], RINGS[1] + 0.014, 0.0145
+    obs.append(wk.prism('sight.mount', [(-w, RAIL_TOP), (w, RAIL_TOP), (w, RAIL_TOP + 0.005),
+                                        (w - 0.003, RAIL_TOP + 0.008), (-w + 0.003, RAIL_TOP + 0.008),
+                                        (-w, RAIL_TOP + 0.005)], y0, y1, M['body']))
+    obs += [wk.box(f'sight.clamp_{"lr"[s > 0]}', (min(s * 0.013, s * w), y0, CLAMP_FOOT),
+                   (max(s * 0.013, s * w), y1, RAIL_TOP), M['body']) for s in (-1, 1)]
     for k, y in enumerate(RINGS):
         obs.append(wk.ring(f'sight.ring{k}', y - 0.006, y + 0.006, TUBE_R + 0.003, TUBE_R - 0.002, M['fitting'],
                            (0.0, LINE), 24))
@@ -128,7 +187,7 @@ BUILD = {'iron': iron, 'reddot': reddot, 'optic': optic}
 
 def build(sight, hole=False):
     """Sight `sight` in the rifle's frame: its objects, its glass a hole if `hole` (first person's)."""
-    glass = {'iron': None, 'reddot': GLASS['window'], 'optic': GLASS['lens']}[sight]
+    glass = LENS if sight == 'optic' else None
     return wk.transform(BUILD[sight](HOLE_LOOK if hole and glass else glass), FRAME)
 
 

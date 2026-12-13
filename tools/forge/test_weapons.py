@@ -105,7 +105,8 @@ class Shot(unittest.TestCase):
 
 
 class Aim(unittest.TestCase):
-    hold = fpheld.holds()['rifle']
+    hold = fpheld.holds()[fp_weapons.AIM_HOLD]
+    rifle_moves = {**fpheld.holds()['rifle']['moves'], **hold['moves']}
 
     def test_each_sight_has_its_aim_moves(self):
         for name in sights.NAMES:
@@ -142,16 +143,24 @@ class Aim(unittest.TestCase):
         self.assertNotIn('aim', aim.marks('rifle_ready'))
 
     def test_every_rifle_move_has_its_muzzle(self):
-        for move, frames in self.hold['moves'].items():
+        for move, frames in self.rifle_moves.items():
             self.assertEqual(len(fplayers.marks(move)['muzzle']), len(frames), move)
         self.assertEqual(fplayers.marks('blade_idle'), {})
 
     def test_a_sight_draws_in_its_own_aim_moves_and_every_other_rifle_move(self):
         for name in sights.NAMES:
-            for move in self.hold['moves']:
+            for move in self.rifle_moves:
                 own = aim.sight_of(move)
                 self.assertEqual(fplayers.draws(f'sight_{name}', move), own in (None, name), move)
                 self.assertTrue(fplayers.draws('rifle', move))
+
+    def test_the_aim_has_its_own_hold_and_the_hip_moves_keep_theirs(self):
+        h = fpheld.holds()
+        self.assertTrue(all(aim.sight_of(m) for m in self.hold['moves']))
+        self.assertFalse(any(aim.sight_of(m) for m in h['rifle']['moves']))
+        self.assertEqual({k: v for k, v in self.hold.items() if k not in ('moves', 'light', 'shape', 'points')},
+                         {k: v for k, v in h['rifle'].items() if k not in ('moves', 'light', 'shape', 'points')})
+        self.assertTrue(all(fplayers.draws('body', m) for m in self.hold['moves']))
 
     def test_the_weapons_draws_end_where_they_are_held(self):
         h = fpheld.holds()
@@ -160,6 +169,21 @@ class Aim(unittest.TestCase):
         draw = h['blade']['moves']['blade_draw']
         self.assertEqual(fp_weapons._base(draw[-1]), h['blade']['moves']['blade_idle'][0])
         self.assertEqual((draw[0]['fold'], draw[-1]['fold']), ([0.0, 0.0], [1.0, 1.0]))
+
+
+class Hard(unittest.TestCase):
+    def test_a_box_keeps_its_faces_flat_and_a_round_its_curve(self):
+        box = np.array([(x, y, z) for x in (0, 1) for y in (0, 1) for z in (0, 1)], float)
+        quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        t = np.array([(a, b, c) for a, b, c, _ in quads] + [(a, c, d) for a, _, c, d in quads])
+        v, split = fp_weapons._hard(box, t)
+        self.assertEqual(len(v), 24)   # a corner to each of its three faces
+        np.testing.assert_allclose(v[split], box[t])
+        n = 24
+        tube = np.array([(math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n), z) for z in (0, 1)
+                         for i in range(n)])
+        t = np.array([f for i in range(n) for f in ((i, (i + 1) % n, n + i), ((i + 1) % n, n + (i + 1) % n, n + i))])
+        self.assertEqual(len(fp_weapons._hard(tube, t)[0]), 2 * n)   # its sides still shared: round
 
 
 class Near(unittest.TestCase):
@@ -187,13 +211,18 @@ class Models(unittest.TestCase):
 
     def test_each_sight_stands_on_the_rail_and_aims_along_its_line(self):
         for name in sights.NAMES:
-            v = np.array([tuple(ob.matrix_world @ p.co) for ob in sights.build(name) for p in ob.data.vertices])
+            obs = sights.build(name)
+            v = np.array([tuple(ob.matrix_world @ p.co) for ob in obs if 'clamp' not in ob.name
+                          for p in ob.data.vertices])
             self.assertAlmostEqual(v[:, 0].max(), -photon_rifle.RAIL_TOP, places=4)   # its foot on the teeth
+            v = np.array([tuple(ob.matrix_world @ p.co) for ob in obs for p in ob.data.vertices])
+            self.assertAlmostEqual(v[:, 0].max(), -sights.CLAMP_FOOT if name == 'optic' else -photon_rifle.RAIL_TOP,
+                                   places=4)   # the optic's clamp down the teeth's sides
             x, y, z = sights.aim_point(name)
             self.assertTrue(math.isclose(-z, sights.in_frame((x, y, z))[0]))
-        post = [ob for ob in sights.build('iron') if ob.name.startswith('sight.post')]
-        tip = min((ob.matrix_world @ p.co).x for ob in post for p in ob.data.vertices)
-        self.assertAlmostEqual(tip, -sights.SIGHTS['iron']['line'], places=4)   # the front post's tip on the sight line
+        dot = [ob for ob in sights.build('iron') if ob.name.startswith('sight.post_dot')]
+        xs = [(ob.matrix_world @ p.co).x for ob in dot for p in ob.data.vertices]
+        self.assertAlmostEqual((min(xs) + max(xs)) / 2, -sights.SIGHTS['iron']['line'], places=4)   # the post's dot
 
 
 if __name__ == '__main__':

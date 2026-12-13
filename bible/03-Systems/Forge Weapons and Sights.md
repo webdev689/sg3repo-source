@@ -36,15 +36,20 @@ in Blender from plain shapes (`weaponkit.py`), to its own design, and lit and gr
   so the hands land on it by construction.
 - **The rail and the sights** (`sights.py`): a toothed rail runs along the rifle's top from the screen over the shroud.
   One sight fits its back half at a time, each square over the rail's middle and looking along its own sight line:
-  - `iron`: a rear aperture ring between two guarding ears and a front post between two more, a lit insert under
-    the post's tip, standing taller than the others so the receiver stays under the view;
-  - `reddot`: a compact squared housing on a low mount, open at both ends, a glass window across it;
+  - `iron`: at the rear, a slim post on a squared slate block holds a diamond aperture with a small pronged insert
+    pointing up inside it, two thin guard wings flare out at their tops, and a knurled knob with a hazard cap sits
+    on the right; at the front, a slim post on its block with a lit photon dot on its tip. Aimed, the dot stands in
+    the diamond between the prongs. It stands taller than the others, so the eye looks over the rifle's screen;
+  - `reddot`: open, with no glass and no box: two slim uprights rise from a sill and lean in toward their open tips,
+    on a V of arms from a low slate mount with a knurled wheel on each side. A small lit emitter sits on the sill,
+    and a small eye ring on a short stem stands nearer the eye, low, so the eye looks over it into the window;
   - `optic`: a short scope of about three times on two rings, its bells flared, a turret on its top and its right,
-    a lens in each bell.
+    a lens in each bell, on one mount clamped over the rail from its back to the front ring.
 
-  Each names the point the page aims by: the front post's tip, the dot's place in its window, the eyepiece lens's
-  middle. The glass is tinted on the figure and the item pictures and a hole in first person, so the page draws the
-  dot and the reticle and shows its scene through it.
+  The sights are slim seen aimed and deep along the rail, plates and fins, so they read side on too. Each names the
+  point the page aims by: the front post's dot, the middle of the red dot's window, the eyepiece lens's middle. The
+  optic's glass is tinted on the figure and the item pictures and a hole in first person, so the page draws the
+  reticle and shows its scene through it. The page draws the red dot's dot, and no tint.
 - **Where each is carried** (`weapon_moves.py`): the blade folded in a clamp on the left hip, the rifle slung across
   the back. The blade's draw: the right hand crosses to the hip, pulls the hilt from the
   clamp and brings it up, the segments unfolding one after another as it rises, then the element lighting to the
@@ -64,14 +69,20 @@ in Blender from plain shapes (`weaponkit.py`), to its own design, and lit and gr
   The page draws one sight's layers, the one fitted. The item pictures are `blade` and the rifle with each sight
   fitted (`rifle_iron`, `rifle_reddot`, `rifle_optic`).
 - **First person** (`fp_weapons.py`): the layers `blade`, `rifle` and `sight_<s>`, each built once and read into
-  arrays, a frame moving only its pieces (the blade's fold, the reload's cell, the flash). The blade's draw rises
+  arrays, a frame moving only its pieces (the blade's fold, the reload's cell, the flash). First person shades every
+  mesh smooth, so each piece's vertices are split where its faces meet at more than 30 degrees (`_hard`): the
+  weapons' faces stay flat and their edges crisp, and their curves stay round. The blade's draw rises
   from below the screen's left, the rifle's from below its right; each holster is its draw backward. Every rifle move
   draws all three sight layers but the aim moves, which draw their own sight alone.
 - **Aiming down the sights** (`aim.py`): for each sight, `rifle_aim_in_<s>` (4 frames up from the ready, eased in
   and out), `rifle_aim_<s>` (1) and `rifle_aim_shot_<s>` (3: at the sights, the shot with its flash, settled). Aimed,
   the eye stands on the sight's line, the sight's own distance behind its rear, the rifle straight ahead, belly down,
-  the hands and the receiver filling the screen's lower middle under the sight, and the aim point exactly at the
-  screen's middle. The shot kicks the rifle back and turns its muzzle up about the eye.
+  the receiver filling the screen's lower middle under the sight, and the aim point exactly at the screen's middle.
+  The shot kicks the rifle back and turns its muzzle up about the eye. The aim moves are a hold of their own,
+  `rifle_aim`, the rifle's in all else: lit from above and to the left of the eye, so the faces toward it keep the
+  dark gunmetal and only tops and edges catch the light (`AIM_LIGHT`); the left hand round the guard's left side,
+  turned about its forearm (`AIM_LEFT`, the hold shape's `fore_roll`), where the eye sees it past the shroud. The
+  right hand stays on the grip, under the receiver: only its edges show past it.
 
 ### What the page reads
 
@@ -79,7 +90,8 @@ in Blender from plain shapes (`weaponkit.py`), to its own design, and lit and gr
   muzzle's middle in the move's cell's pixels from its top left, slung or in hand.
 - **First person**, in every rifle move, a list a frame: `muzzle`, `[x, y]` on the 320x200 design screen. In an aim
   move: `aim`, `[x, y]`, exactly `[160, 100]` at the sights and in the shot's first frame; the red dot's `window`, `[cx,
-  cy, rx, ry]` (its middle, half its width, half its height); the optic's `lens`, `[cx, cy, r]`. The lens is the nearest
+  cy, rx, ry]` (its middle, half the frame's inside at its narrow top, half its height); the optic's `lens`, `[cx, cy,
+  r]`. The lens is the nearest
   thing to the eye: the page draws none of the forge's layers inside it, only its scene and the reticle, where the rifle
   and the hands behind it would otherwise show. Through the red dot's open window the rifle ahead shows as it would.
 
@@ -97,13 +109,14 @@ in Blender from plain shapes (`weaponkit.py`), to its own design, and lit and gr
 
 `test_weapons.py`, without Blender: where the blade is worn and how it leans; which layers each move draws and the
 item flags; one shot a pull in both views; the aim moves' frames and flashes, the aim at the screen's middle, the
-window and the lens; every first-person rifle move's muzzle; the near clip. Under Blender's Python it also builds the
-rifle (butt to muzzle) and each sight on the rail, the iron sight's post tip on its line.
+window and the lens; the aim's own hold; every first-person rifle move's muzzle; the near clip; the split at hard
+edges (a box's faces flat, a tube's sides round). Under Blender's Python it also builds the rifle (butt to muzzle) and
+each sight on the rail (the optic's clamp down the teeth's sides), the iron sight's post dot on its line.
 
 ## Limits
 
 - `PLACEHOLDER_SHOTS`: the rifle's screen shows 30 shots, not the owner's number, until they set one.
 - Which weapons take which sights is the owner's, weapon by weapon; the rifle is drawn with all three.
 - The blade at the hip is rigid on its clamp: it does not swing with the stride.
-- In first person the red dot's window and the optic's lenses are holes: the page draws any tint itself.
+- In first person the optic's lenses are holes: the page draws the reticle and any tint itself.
 - First person has one aim for both bodies, as it has one arm shape.

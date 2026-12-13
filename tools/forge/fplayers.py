@@ -17,9 +17,9 @@ LAYERS = {}
 MARKS = []   # each `mark(move)`: what a move's index entry carries beside its frames (a muzzle, a sight's aim)
 
 
-def wear(name, garments, holds=('blade', 'rifle')):
-    """A worn layer: the arms in `garments`, in every move of `holds`."""
-    LAYERS[name] = Layer(name, tuple(holds), tuple(garments), None)
+def wear(name, garments, holds=None):
+    """A worn layer: the arms in `garments`, in every move of `holds`, or of every hold."""
+    LAYERS[name] = Layer(name, holds and tuple(holds), tuple(garments), None)
 
 
 def hold(name, holds, make, moves=None):
@@ -42,7 +42,7 @@ def moves():
 
 def draws(layer, move):
     L = LAYERS[layer]
-    return fpheld.hold_of(move) in L.holds and (L.moves is None or move in L.moves)
+    return (L.holds is None or fpheld.hold_of(move) in L.holds) and (L.moves is None or move in L.moves)
 
 
 def meshes(layer, move, frame):
