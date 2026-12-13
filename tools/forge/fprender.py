@@ -105,6 +105,7 @@ class Eye:
         box's corner on the canvas; None where it draws nothing."""
         import drawing
         import palette
+        import stage
         from mathutils import Matrix
         h = fpheld.holds()[self.hold]
         S = h['shape']
@@ -121,7 +122,6 @@ class Eye:
         for ob in self.bpy.data.objects:
             if ob.type == 'MESH':
                 ob.hide_render = ob.name not in shown
-        import stage
         work = stage.render_rgba(self.tmp)
         on = work[..., 3] > 0
         if not on.any():
@@ -173,7 +173,7 @@ def run(args):
         boxes = [(x0, y0, x0 + w.shape[1], y0 + w.shape[0]) for rows in works.values() for got in rows[0] if got
                  for w, _, x0, y0, _ in [got]]
         cell, root = standing or cell_of(boxes or [(ROOT_PX[0], ROOT_PX[1], ROOT_PX[0] + 1, ROOT_PX[1] + 1)])
-        entries = {n_: (e['move'], e['own']) for n_, e in kept.get(move, {}).items()}
+        entries = {name: (e['move'], e['own']) for name, e in kept.get(move, {}).items()}
         for layer, rows in works.items():
             own = strips.grown(rows, cell, root, ROOT_PX)
             rgba, zimg = strips.strip(rows, *(own or (cell, root)), ROOT_PX)
