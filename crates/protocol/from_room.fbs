@@ -11,12 +11,11 @@ struct Body {
   vy: double;
 }
 
-// A player's first message: the room's protocol, their number, the room's clock, how many times a second it ticks,
-// and how many ticks pass between two snapshots.
+// A player's first message: the room's protocol, their number, how many times a second it ticks, and how many ticks
+// pass between two snapshots.
 table Welcome {
   protocol: uint;
   player: uint;
-  tick: ulong;
   tick_hz: uint;
   snapshot_every: uint;
 }

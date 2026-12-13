@@ -42,8 +42,8 @@ fn inputs_are_read_as_the_page_wrote_them_to_the_bit() {
 
 #[test]
 fn a_welcome_is_read_as_the_room_wrote_it() {
-    let welcome = Welcome { protocol: PROTOCOL, player: 3, tick: 99, tick_hz: TICK_HZ, snapshot_every: SNAPSHOT_EVERY };
-    assert_eq!(read_from_room(&welcome_bytes(3, 99)), Some(FromRoom::Welcome(welcome)));
+    let welcome = Welcome { protocol: PROTOCOL, player: 3, tick_hz: TICK_HZ, snapshot_every: SNAPSHOT_EVERY };
+    assert_eq!(read_from_room(&welcome_bytes(3)), Some(FromRoom::Welcome(welcome)));
 }
 
 #[test]
@@ -103,7 +103,7 @@ fn fewer_bytes_than_an_identifier_are_refused_without_a_panic() {
 
 #[test]
 fn a_room_s_own_message_is_not_read_as_one_to_a_room() {
-    assert_eq!(read_to_room(&welcome_bytes(1, 0)), Err(Unread::NotToARoom));
+    assert_eq!(read_to_room(&welcome_bytes(1)), Err(Unread::NotToARoom));
 }
 
 #[test]

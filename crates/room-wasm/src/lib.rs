@@ -73,7 +73,7 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
 /// A player's welcome; `None` for a player not in the room.
 #[must_use]
 pub fn welcome(player: PlayerId) -> Option<Vec<u8>> {
-    with_room(|room| room.contains(player).then(|| welcome_bytes(player, room.clock()))).flatten()
+    with_room(|room| room.contains(player).then(|| welcome_bytes(player))).flatten()
 }
 
 /// The snapshot built for a player after the last tick; `None` for a player not in the room.

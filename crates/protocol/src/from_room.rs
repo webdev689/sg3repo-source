@@ -7,12 +7,11 @@ use crate::wire::from_room::{
 use flatbuffers::{FlatBufferBuilder, UnionWIPOffset, WIPOffset};
 use room::{PlayerId, SNAPSHOT_EVERY};
 
-/// A player's welcome: the room's protocol, their number, the room's clock, and its rates.
+/// A player's welcome: the room's protocol, their number, and its rates.
 #[must_use]
-pub fn welcome_bytes(player: PlayerId, tick: u64) -> Vec<u8> {
+pub fn welcome_bytes(player: PlayerId) -> Vec<u8> {
     let mut builder = FlatBufferBuilder::new();
-    let args =
-        WelcomeArgs { protocol: PROTOCOL, player, tick, tick_hz: rules::TICK_HZ, snapshot_every: SNAPSHOT_EVERY };
+    let args = WelcomeArgs { protocol: PROTOCOL, player, tick_hz: rules::TICK_HZ, snapshot_every: SNAPSHOT_EVERY };
     let welcome = Welcome::create(&mut builder, &args).as_union_value();
     finished(builder, FromRoomBody::Welcome, welcome)
 }

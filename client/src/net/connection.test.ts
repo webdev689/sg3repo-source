@@ -12,7 +12,7 @@ import { Connection, HELD_MS, QUIET_DROP_MS, UNHEARD_MOST, outcomeOf } from './c
 /** A room's welcome, in `protocol`. */
 function welcomeBytes(protocol = PROTOCOL): Uint8Array {
   const builder = new Builder(64);
-  const welcome = Welcome.createWelcome(builder, protocol, 1, 0n, 60, 2);
+  const welcome = Welcome.createWelcome(builder, protocol, 1, 60, 2);
   FromRoom.finishFromRoomBuffer(builder, FromRoom.createFromRoom(builder, FromRoomBody.Welcome, welcome));
   return builder.asUint8Array().slice();
 }

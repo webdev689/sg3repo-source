@@ -30,7 +30,7 @@ test('a room played alone speaks over a port as a room online does, and lets the
   hostAlone(ROOM_WASM, asRoomPort(room), clock, () => assert.fail('the room failed'));
   game.postMessage(helloBytes('').slice().buffer);
   assert.deepEqual(readFromRoom(bytes(await next(game))), {
-    welcome: { protocol: PROTOCOL, player: 1, tick: 0n, tickHz: 60, snapshotEvery: 2 },
+    welcome: { protocol: PROTOCOL, player: 1, tickHz: 60, snapshotEvery: 2 },
   });
   game.postMessage(inputsBytes([{ sequence: 1, seen: 0n, x: 1, y: 0 }]).slice().buffer);
   const snapshot = next(game);

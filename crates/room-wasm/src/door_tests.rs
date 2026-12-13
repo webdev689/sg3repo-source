@@ -84,13 +84,10 @@ fn each_answer_comes_back_as_the_number_the_host_reads() {
 }
 
 #[test]
-fn a_welcome_names_the_player_the_protocol_and_the_room_s_clock() {
+fn a_welcome_names_the_player_the_protocol_and_the_room_s_rates() {
     room_open();
     let player = room_join();
-    for _ in 0..3 {
-        room_tick();
-    }
-    let welcome = Welcome { protocol: PROTOCOL, player, tick: 3, tick_hz: TICK_HZ, snapshot_every: SNAPSHOT_EVERY };
+    let welcome = Welcome { protocol: PROTOCOL, player, tick_hz: TICK_HZ, snapshot_every: SNAPSHOT_EVERY };
     assert_eq!(read_from_room(&super::welcome(player).unwrap()), Some(FromRoom::Welcome(welcome)));
     assert_eq!(super::welcome(player + 1), None);
 }

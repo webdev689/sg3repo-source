@@ -14,12 +14,11 @@ import { Hello, Input, Inputs, ToRoom, ToRoomBody } from '../../../generated/mes
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { type Controls, type Probe, probeOf } from '../rules/rules.ts';
 
-/** A player's first message from the room: its protocol, their number, its clock, and its rates. */
+/** A player's first message from the room: its protocol, their number, and its rates. */
 export interface Welcome {
   readonly kind: 'welcome';
   readonly protocol: number;
   readonly player: number;
-  readonly tick: number;
   readonly tickHz: number;
   readonly snapshotEvery: number;
 }
@@ -65,8 +64,8 @@ export function inputsBytes(inputs: readonly Sent[]): Uint8Array<ArrayBuffer> {
 function welcomeOf(message: FromRoom): Welcome | null {
   const read = message.body(new Greeting()) as Greeting | null;
   if (read === null) return null;
-  const [protocol, player, tick] = [read.protocol(), read.player(), Number(read.tick())];
-  return { kind: 'welcome', protocol, player, tick, tickHz: read.tickHz(), snapshotEvery: read.snapshotEvery() };
+  const [protocol, player] = [read.protocol(), read.player()];
+  return { kind: 'welcome', protocol, player, tickHz: read.tickHz(), snapshotEvery: read.snapshotEvery() };
 }
 
 function snapshotOf(message: FromRoom): Snapshot | null {

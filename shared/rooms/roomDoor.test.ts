@@ -33,7 +33,7 @@ test('a welcome and a snapshot copied out of the module read back with the page 
   const player = door.join();
   assert.equal(door.tick() || door.tick(), true);
   assert.deepEqual(readFromRoom(door.welcome(player)), {
-    welcome: { protocol: PROTOCOL, player, tick: 2n, tickHz: 60, snapshotEvery: 2 },
+    welcome: { protocol: PROTOCOL, player, tickHz: 60, snapshotEvery: 2 },
   });
   const read = readFromRoom(door.snapshotFor(player));
   assert.ok('snapshot' in read && read.snapshot.bodies.some((body) => body.player === player));

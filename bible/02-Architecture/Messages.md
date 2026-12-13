@@ -24,8 +24,8 @@ A page built on another version is told at once, and reloads.
 - Two FlatBuffers schemas in `crates/protocol`, each with its own root and file identifier. `to_room.fbs` holds
   `ToRoom`: a `Hello` with the page's protocol and the one-time ticket the accounts gave the page to join that room
   (empty alone), or `Inputs`, at most 8, the newest last; the room's host redeems the ticket ([[The Server]]).
-  `from_room.fbs` holds `FromRoom`: a `Welcome` with the room's protocol, the player's number, the room's clock and
-  its rates, or a `Snapshot` ([[The Room]]).
+  `from_room.fbs` holds `FromRoom`: a `Welcome` with the room's protocol, the player's number and its rates, or a
+  `Snapshot` ([[The Room]]).
 - The handshake comes first in each union, and its protocol field first in its table, so a page of any version can
   still read it.
 - `cargo xtask schema` makes the code with flatc into `generated/messages/rust` and `generated/messages/ts`, beside

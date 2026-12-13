@@ -14,7 +14,7 @@ test('a room welcomes a player, takes the inputs a browser writes in order, and 
   const { host, clock } = hosted();
   const page = await joined(host);
   assert.deepEqual(page.read(), [
-    { welcome: { protocol: PROTOCOL, player: 1, tick: 0n, tickHz: 60, snapshotEvery: 2 } },
+    { welcome: { protocol: PROTOCOL, player: 1, tickHz: 60, snapshotEvery: 2 } },
   ]);
   const sent: PageInput[] = [];
   for (let sequence = 1; sequence <= 30; sequence++) {
@@ -67,8 +67,11 @@ test('the room stops ticking when its last player leaves, and its clock waits fo
   clock.advance(10_000);
   const next = await joined(host);
   assert.deepEqual(next.read()[0], {
-    welcome: { protocol: PROTOCOL, player: 2, tick: 4n, tickHz: 60, snapshotEvery: 2 },
+    welcome: { protocol: PROTOCOL, player: 2, tickHz: 60, snapshotEvery: 2 },
   });
+  clock.advance(STEP_MS);
+  clock.advance(STEP_MS);
+  assert.equal(next.snapshots().at(-1)?.tick, 6n, 'the clock went on from where it stood');
 });
 
 test('a trap in the room closes every socket with 1011 and asks to start over', async () => {

@@ -19,7 +19,6 @@ export interface PageInput {
 export interface WelcomeRead {
   readonly protocol: number;
   readonly player: number;
-  readonly tick: bigint;
   readonly tickHz: number;
   readonly snapshotEvery: number;
 }
@@ -56,8 +55,8 @@ export function readFromRoom(bytes: Uint8Array): { welcome: WelcomeRead } | { sn
   if (message.bodyType() === FromRoomBody.Welcome) {
     const welcome = new Welcome();
     message.body(welcome);
-    const [protocol, player, tick] = [welcome.protocol(), welcome.player(), welcome.tick()];
-    return { welcome: { protocol, player, tick, tickHz: welcome.tickHz(), snapshotEvery: welcome.snapshotEvery() } };
+    const [protocol, player] = [welcome.protocol(), welcome.player()];
+    return { welcome: { protocol, player, tickHz: welcome.tickHz(), snapshotEvery: welcome.snapshotEvery() } };
   }
   const snapshot = new Snapshot();
   message.body(snapshot);

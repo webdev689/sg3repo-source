@@ -28,8 +28,6 @@ export interface RoomLink {
   drawn(seconds: number, share: number): Drawn;
   /** The link's lag and loss, for the readout. */
   readonly measured: Measured;
-  /** Leaves the room. */
-  close(): void;
 }
 
 /** What the room says to the page: a line for the player, or that the page must reload for a new build. */
@@ -103,10 +101,6 @@ class Link implements RoomLink {
     if (!newest) return { own, others: [] };
     const tick = joined.others.tickAt(newest.tick, seconds * joined.tickHz);
     return { own, others: placesAt(joined.keeper.held, tick, joined.player) };
-  }
-
-  close(): void {
-    this.connection.close();
   }
 
   private welcomed(welcome: Welcome): void {
