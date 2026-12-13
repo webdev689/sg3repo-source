@@ -69,7 +69,7 @@ class Registry(unittest.TestCase):
 
     def test_the_items_run_alone_draws_no_strip(self):
         with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()) as said:
-            render.main(['--items', '--out', out])
+            render.main(['--items', '--layers', 'body', '--out', out])   # no item asked for: none drawn
             self.assertEqual(sorted(os.listdir(out)), ['items'])
         self.assertIn('items: 0 kept, 0 to draw', said.getvalue())
 

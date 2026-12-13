@@ -4,9 +4,9 @@
     python -I tools/forge/render.py --all --out forge-out
 
 Needs Blender as a Python module (bpy 5.2.3 on Python 3.13). `--all` draws every registered layer in every move it is
-drawn in, for both bodies, first person and the weapons' item pictures (`--fp` alone draws only first person,
-`--items` only the item pictures, items.py). Strips go to `<out>/<body>/`, the index to `<out>/looks.json`; a strip
-whose inputs did not change is kept (cache.py), and a run whose every strip is kept builds nothing."""
+drawn in, for both bodies, first person and the weapons' item pictures (`--fp` alone draws only first person, `--items`
+only the item pictures, items.py). Strips go to `<out>/<body>/`, the index to `<out>/looks.json`; a strip whose inputs
+did not change is kept (cache.py). Nothing is drawn while a hand fails its check (handaudit.py `gate`)."""
 import argparse
 import os
 import sys
@@ -55,10 +55,12 @@ def split(body, names, move_names, out, code, settings, force):
     return keys, kept
 
 
-def index_run(move, entries):
-    """The index's part of one move's strips: `entries`, {layer: (move's (cell, root), own (cell, root) or None)}."""
+def index_run(move, entries, body=None):
+    """The index's part of one move's strips: `entries`, {layer: (move's (cell, root), own (cell, root) or None)};
+    with `body`, the marks its move carries (moves.py `marks`)."""
     (cell, root), _ = next(iter(entries.values()))
-    run = {'moves': {move: {'frames': moves.MOVES[move].frames, 'cell': list(cell), 'root': list(root)}},
+    marks = moves.marks(body, move, cell, root) if body else {}
+    run = {'moves': {move: {'frames': moves.MOVES[move].frames, 'cell': list(cell), 'root': list(root), **marks}},
            'strips': [(layer, move, own) for layer, (_, own) in entries.items()]}
     for key in ('order', 'cover', 'under'):
         run[key] = {n: getattr(layers.LAYERS[n], key) for n in entries if getattr(layers.LAYERS[n], key)}
@@ -108,7 +110,7 @@ def draw_body(body, args, stale, kept, code, settings, out):
             manifest.put(f'{layer}_{move}', stale[move][layer], (cell, root), own)
             entries[layer] = ((cell, root), own and [list(v) for v in own])
         manifest.write()
-        strips.write_index(args.out, body, index_run(move, entries), list(moves.MOVES))
+        strips.write_index(args.out, body, index_run(move, entries, body), list(moves.MOVES))
         print(f'{body} {move}: {len(works)} layers drawn, {len(kept.get(move, {}))} kept, cell {cell}, '
               f'{time.time() - t1:.0f} s', flush=True)
     return frames
@@ -137,7 +139,10 @@ def main(argv=None):
 
 
 def draw(args):
-    """Draw what `args` asks for that is not kept; gives the frames drawn."""
+    """Draw what `args` asks for that is not kept, once the hands pass their check on every weapon of what is asked
+    (handaudit.py `gate`); gives the frames drawn."""
+    import handaudit
+    handaudit.gate(args.out, args.fp or args.all)
     frames = 0
     if args.fp or args.all:
         import fprender
@@ -163,7 +168,7 @@ def draw_bodies(args):
         for move, got in kept.items():   # the kept strips listed from their keys, whatever became of the index
             if move not in stale:
                 entries = {n: (e['move'], e['own']) for n, e in got.items()}
-                strips.write_index(args.out, body, index_run(move, entries), list(moves.MOVES))
+                strips.write_index(args.out, body, index_run(move, entries, body), list(moves.MOVES))
         print(f'{body}: {sum(len(k) for k in kept.values())} strips kept, '
               f'{sum(len(k) for k in stale.values())} to draw', flush=True)
         if stale:

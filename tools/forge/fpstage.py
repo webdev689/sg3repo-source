@@ -3,7 +3,8 @@ and the raster that reads each pixel's triangle and depth from the same meshes.
 
 Camera space: +X right, +Y forward (away from the eye), +Z up. A point at depth y lands on the screen at
 u = CX + focal * x / y, v = CY - focal * z / y (pixels, v down, square). The eye renders a canvas: the screen with
-ROOM past its left, top and right (none below), so a picture the page sways or lifts runs on past the screen's edge."""
+ROOM past its left, top, right and bottom, so a picture the page sways, lifts or kicks runs on past the screen's
+edge."""
 import math
 
 import numpy as np
@@ -11,10 +12,11 @@ import numpy as np
 SCREEN = (320, 200)   # Stargrim's design screen: the first-person pictures are drawn for it, a texel to a pixel
 W, H = SCREEN
 CX, CY = W / 2, H / 2
-ROOM = (96, 112, 96)   # pixels of the canvas past the screen's left, top and right
+ROOM = (96, 112, 96, 16)   # pixels of the canvas past the screen's left, top, right and bottom
 OX, OY = ROOM[0], ROOM[1]   # the screen's top left on the canvas
-RW, RH = W + ROOM[0] + ROOM[2], H + ROOM[1]
+RW, RH = W + ROOM[0] + ROOM[2], H + ROOM[1] + ROOM[3]
 NEAR = 0.02   # metres: nearer than this nothing is drawn
+CLIP = 1.5 * NEAR   # a mesh is cut this near the eye before it is drawn, so the render and the raster agree
 
 
 def ray(u, v, S):
@@ -59,6 +61,38 @@ def project(P, S):
     """Camera-space points to canvas (u, v) and depth."""
     y = np.maximum(P[:, 1], 1e-6)
     return OX + CX + S['focal'] * P[:, 0] / y, OY + CY - S['focal'] * P[:, 2] / y, P[:, 1]
+
+
+def clip(v, tris, depth, near=CLIP):
+    """Mesh `v`, `tris` cut where it comes nearer the eye than `near` (`depth`: each vertex's), as the camera cuts it:
+    a triangle wholly nearer is dropped, one across the cut is cut along it, each kept piece wound as it was. Gives
+    the vertices (the cut's own after the mesh's) and triangles."""
+    v, tris, depth = np.asarray(v, dtype=np.float64), np.asarray(tris), np.asarray(depth, dtype=np.float64)
+    far = depth[tris] >= near
+    count = far.sum(axis=1)
+    if count.min() == 3:
+        return v, tris
+    keep, pieces, extra = [tris[count == 3]], [], [v]
+    at = len(v)
+
+    def cut(a, b):   # where each edge a-b crosses the cut, as new vertices
+        nonlocal at
+        k = ((near - depth[a]) / (depth[b] - depth[a]))[:, None]
+        extra.append(v[a] + (v[b] - v[a]) * k)
+        at += len(a)
+        return np.arange(at - len(a), at)
+    for n in (1, 2):
+        t = tris[count == n]
+        if not len(t):
+            continue
+        odd = far[count == n] if n == 1 else ~far[count == n]   # the one vertex on its own side
+        roll = np.argmax(odd, axis=1)
+        t = np.stack([t[np.arange(len(t)), (roll + i) % 3] for i in range(3)], axis=1)   # it first, winding kept
+        a, b, c = t[:, 0], t[:, 1], t[:, 2]
+        ab, ac = cut(a, b), cut(a, c)
+        pieces += [np.stack([a, ab, ac], axis=1)] if n == 1 else [np.stack([ab, b, c], axis=1),
+                                                                  np.stack([ab, c, ac], axis=1)]
+    return np.concatenate(extra), np.concatenate(keep + pieces).astype(tris.dtype)
 
 
 def raster(u, v, depth, tris):

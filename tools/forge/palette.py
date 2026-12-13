@@ -47,26 +47,60 @@ def base_colour(ramp, step):
     return tuple(float(c) for c in to_linear(ramps()[ramp][step]))
 
 
-def steps(rgb8, ramp, step, light):
-    """The ramp step each rendered pixel (N, 3 sRGB) of a material on `ramp` at base `step` takes, under the stage's
-    `light` (a camera-facing surface's brightness over its colour's)."""
+# Each class of material's light (`Look.curve`), the shading the owner chose: darker in the middle and brighter at the
+# top than a matte light gives, each on its own ramp so it keeps its hue. Set by hand, by eye: (a face's light as a
+# share of its base step's, the share it is drawn at)
+CURVES = {'skin': ((0.0, 0.15, 0.45, 0.75, 0.95, 1.1, 1.25, 9.0), (0.0, 0.05, 0.28, 0.72, 1.75, 3.1, 4.0, 30.0)),
+          'hair': ((0.0, 0.15, 0.45, 0.75, 0.95, 1.1, 1.25, 9.0), (0.0, 0.05, 0.28, 0.72, 1.75, 3.1, 4.0, 30.0)),
+          'cloth': ((0.0, 0.2, 0.5, 0.8, 1.0, 1.2, 9.0), (0.0, 0.1, 0.33, 0.68, 1.0, 1.35, 10.0)),
+          'gun': ((0.0, 0.3, 0.6, 0.9, 1.1, 1.4, 9.0), (0.0, 0.16, 0.42, 0.8, 1.2, 2.0, 13.0))}
+NOISE = 4.0   # lightness: how far a texel strays from its face's tone by the render's noise alone, never laid back
+
+
+def steps(y, ramp, step, light, curve=None, texture=0.0):
+    """The ramp step each rendered pixel of linear luminance `y` (N) of a material on `ramp` at base `step` takes,
+    under the stage's `light` (a camera-facing surface's brightness over its colour's), through `curve` if given, with
+    `texture` (N, lightness) laid over it after."""
     ramp_y = luminance(to_linear(ramps()[ramp]))
-    want = luminance(to_linear(rgb8)) / light
-    return np.abs(lightness(ramp_y)[None, :] - lightness(want)[:, None]).argmin(axis=1)
+    want = np.asarray(y, np.float64) / light
+    if curve is not None:
+        base = max(float(ramp_y[step]), 1e-9)
+        want = np.interp(want / base, *curve) * base
+    return np.abs(lightness(ramp_y)[None, :] - (lightness(want) + texture)[:, None]).argmin(axis=1)
 
 
-def grade(work, ids, table, light):
+def tone(y, m):
+    """The light `y` (h, w) of mask `m`'s texels with their texture taken out: each one's the median of its 3x3 within
+    `m`, so a face keeps its edges and its tone and loses its mottle."""
+    pad = np.pad(np.where(m, y, np.nan), 1, constant_values=np.nan)
+    ys, xs = np.nonzero(m)
+    return np.maximum(np.nanmedian([pad[ys + a, xs + b] for a in range(3) for b in range(3)], axis=0), 1e-9)
+
+
+def grade(work, ids, table, light, figure=1.0):
     """The frame `work` (h, w, 4) with every drawn pixel laid on its material's ramp. `ids` gives each pixel's material
-    id, `table` each id's (ramp, base step). A drawn pixel with no ramp is a mistake: every colour a figure shows is the
-    palette's."""
+    id, `table` each id's (ramp, base step, class). A class's light goes through its curve (`CURVES`) by each face's
+    tone, and its texture (a seam, a bolt's head) is laid back over that at its own contrast, less the render's noise
+    (`NOISE`): graded texel by texel, that noise would turn to speckle. A figure's light is taken over `figure` first
+    (how much harder the light falls on it than on the square it was measured on); a material of no class (a light of
+    its own, a glass) is graded as rendered. A drawn pixel with no ramp is a mistake: every colour a figure shows is
+    the palette's."""
     out = work.copy()
     drawn = work[..., 3] > 0
+    y = luminance(to_linear(work[..., :3]))
     for mid in np.unique(ids[drawn]):
         if int(mid) not in table:
             raise ValueError(f'material id {int(mid)} is drawn but names no palette ramp')
-        ramp, step = table[int(mid)]
+        ramp, step, kind = table[int(mid)]
         m = drawn & (ids == mid)
-        out[m, :3] = ramps()[ramp][steps(work[m, :3], ramp, step, light)]
+        if kind is None:
+            out[m, :3] = ramps()[ramp][steps(y[m], ramp, step, light)]
+            continue
+        at = light * (1.0 if kind == 'gun' else figure)
+        face = tone(y, m)
+        texture = lightness(y[m] / at) - lightness(face / at)
+        texture = np.sign(texture) * np.maximum(np.abs(texture) - NOISE, 0.0)
+        out[m, :3] = ramps()[ramp][steps(face, ramp, step, at, CURVES[kind], texture)]
     return out
 
 

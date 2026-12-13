@@ -138,6 +138,21 @@ class Hand(unittest.TestCase):
         self.assertAlmostEqual(joints['middle_curl'], 87.63755977153778, places=6)
         np.testing.assert_allclose(mid, [-0.008878010282748197, -0.04087775999999999, 0.3841852514824296], atol=1e-9)
 
+    def test_the_reload_s_left_hand_closes_round_the_cell(self):
+        import fparm
+        h = fpheld.holds()['rifle']
+        fingers, thumb = fpheld.links(fparm.bare(h['shape']['hand']).rig)
+        for f, pose in enumerate(h['moves']['rifle_reload']):
+            load = np.asarray(pose.get('load', (0.0, 0.0, 0.0)))   # the cell carried with the hand
+            arm = next(v for side, v, _, _ in fpheld.arms('rifle', 'rifle_reload', pose) if side == fpheld.LEFT) - load
+            gap = fpheld.cell_gap(h['cell'], arm) - fparm.GLOVE * h['shape']['hand']   # at the glove's surface
+            self.assertGreater(gap.min(), -0.0005, f)   # nothing of it in the cell
+            for i, bones in enumerate(fingers[:3]):   # the fingertips on it, the little finger's curled past its foot
+                self.assertLess(gap[bones[2]].min(), 0.0005, (f, i))
+            self.assertLess(gap[thumb[2]].min(), 0.0005, f)
+            under = arm[np.abs(arm[:, 1]) < 0.03]
+            self.assertGreater(under[:, 0].min(), 0.075, f)   # below the well's mouth, so the cell's top seats
+
     def test_the_arms_are_meshes_in_the_parts_space(self):
         for move in ('blade_idle', 'rifle_reload'):
             got = fplayers.meshes('body', move, 0)
