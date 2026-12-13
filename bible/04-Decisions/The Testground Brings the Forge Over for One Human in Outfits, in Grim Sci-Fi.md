@@ -62,6 +62,10 @@ Seeing the rifle in first person:
 > "Yeah, its a decent model, but it looks too low poly. Like something from Minecraft. The guns from no shores had
 > much more fidelity"
 
+Shown the sword, built the same way:
+
+> "Yeah do a detail pass"
+
 ## What it settles
 
 - Stargrim's testground comes next.
@@ -85,6 +89,7 @@ Seeing the rifle in first person:
 - The forge draws a weapon only once its hands pass the hand check.
 - The sword's element is to come in different colours.
 - Stargrim's guns are built with at least the fidelity of No Shores' guns.
+- The sword gets the same detail pass.
 
 Links: [[The Forge]], [[First Person]], [[The Test Ground]], [[Movement]],
 [[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]],
