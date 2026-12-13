@@ -1,0 +1,60 @@
+// The canvas's size in the device's own pixels, told to the game as it changes. The browser says it exactly where it
+// can (`devicePixelContentBoxSize`, which Safari lacks); elsewhere it is the CSS size times the pixel ratio, and a
+// change of ratio alone (a window moved to another screen, a zoom) is heard through a media query, since the CSS size
+// did not change.
+import type { View } from '../platform/messages.ts';
+
+/** A box's size as a ResizeObserver gives it: across (inline) and down (block). */
+interface BoxSize {
+  readonly inlineSize: number;
+  readonly blockSize: number;
+}
+
+/** What the canvas's observer says of it. */
+export interface Observed {
+  readonly contentBoxSize: readonly BoxSize[];
+  readonly devicePixelContentBoxSize?: readonly BoxSize[] | undefined;
+}
+
+/** The view of a canvas `observed` on a screen of `pixelRatio` device pixels to a CSS pixel; a broken ratio counts
+ *  as one. Where the browser gives the device pixels, the ratio is theirs to the CSS size, which the screen's own may
+ *  miss by the rounding of the canvas's edges. */
+export function viewOf(observed: Observed, pixelRatio: number): View {
+  const ratio = Number.isFinite(pixelRatio) && pixelRatio > 0 ? pixelRatio : 1;
+  const css = observed.contentBoxSize[0] ?? { inlineSize: 0, blockSize: 0 };
+  const exact = observed.devicePixelContentBoxSize?.[0];
+  if (!exact) return { width: Math.round(css.inlineSize * ratio), height: Math.round(css.blockSize * ratio), ratio };
+  return {
+    width: exact.inlineSize,
+    height: exact.blockSize,
+    ratio: css.inlineSize > 0 ? exact.inlineSize / css.inlineSize : ratio,
+  };
+}
+
+/** Tells `said` the canvas's view at once, and again each time it changes. */
+export function watchCanvas(canvas: HTMLCanvasElement, said: (view: View) => void): void {
+  let last: Observed | null = null;
+  const tell = () => {
+    if (last) said(viewOf(last, devicePixelRatio));
+  };
+  const observer = new ResizeObserver((entries) => {
+    last = entries[0] ?? last;
+    tell();
+  });
+  try {
+    observer.observe(canvas, { box: 'device-pixel-content-box' });
+  } catch {
+    // A browser without that box refuses the option: the content box, times the ratio, is the next best.
+    observer.observe(canvas);
+  }
+  const ratioChanges = () =>
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener(
+      'change',
+      () => {
+        tell();
+        ratioChanges();
+      },
+      { once: true },
+    );
+  ratioChanges();
+}

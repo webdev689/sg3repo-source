@@ -1,0 +1,19 @@
+[package]
+name = "room-wasm"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "One room behind a small WebAssembly door that imports nothing: its host hands it messages and ticks it."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+door = { path = "../door" }
+protocol = { path = "../protocol" }
+room = { path = "../room" }
+rules = { path = "../rules" }
+
+[lints]
+workspace = true

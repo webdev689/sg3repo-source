@@ -1,0 +1,76 @@
+---
+type: system
+status: live
+code:
+  - client/src/rules/rules.ts#rulesFrom
+  - client/src/rules/rules.ts#loadRules
+  - client/src/game/fixedStep.ts#FixedStep
+  - client/src/game/controls.ts#PLACEHOLDER_BINDINGS
+  - client/src/game/controls.ts#HeldControls
+  - client/src/game/camera.ts#Camera
+  - client/src/game/game.ts#runGame
+  - client/src/net/roomLink.ts#openRoomLink
+  - client/src/net/prediction.ts#Prediction
+  - client/src/net/snapshots.ts#SnapshotKeeper
+  - client/src/net/smoothing.ts#PLACEHOLDER_SMOOTHING
+  - client/src/net/interpolation.ts#DrawClock
+  - client/src/net/interpolation.ts#placesAt
+  - client/src/net/linkMeasure.ts#LinkMeasure
+---
+# Prediction
+
+The player's own probe moves the moment they press, though the room ([[The Room]]) is the only authority: the game
+runs the same rules the room does ([[The Rules]]), and the room's word corrects it only where they part. Everyone
+else is drawn a little behind, between places the room truly showed. [[The Connection]] says how the game reaches the
+room.
+
+## How it works
+
+- **Ticks.** The game plays the rules' ticks, 60 a second, whatever the frame rate (`game/fixedStep.ts`): a frame plays
+  the whole ticks its time adds up to and carries the rest to the next. A long frame (a stall, a tab come back) plays
+  at most 18 ticks, the 24 a room waits on late inputs less the 6 it lets them run ahead, and lets the rest of its
+  time go.
+- **Controls.** Each tick reads the controls held (`game/controls.ts`): keys by where they sit on the keyboard, so any
+  layout moves the same way, and the standard pad's left stick past a dead zone. Losing the keyboard lets every key
+  go. The bindings are placeholders, `PLACEHOLDER_BINDINGS`, until the owner sets how the probe is moved
+  ([[How the Probe Is Moved]]).
+- **The rules in the browser** (`rules/rules.ts`) are the same `rules.wasm` the room's rules are built from, loaded
+  through their door: its exports are checked by name and kind, and its layout against the one this build was made
+  with, before a step is taken. A module that does not download or compile stops the start with "The game failed to
+  load: check your connection, then reload."; one that fails those checks, with "The game failed to start: reload the
+  page to try again." A test drives the agreement's scripted run and sweep through it and reaches the
+  fingerprint pinned in `crates/rules/agreed.txt`.
+- **Each tick** (`net/prediction.ts`): the input is stepped at once, then numbered, from 1 for each join, so a step
+  that throws makes no input and leaves no gap the room refuses; kept until the room takes it; and sent with up to 7
+  kept before it, so a message lost costs nothing ([[Messages]]). No input is made, and nothing predicted, while 120
+  wait, two seconds of them, as an input let go would leave a gap the room refuses. That is as many messages as the
+  room takes from a socket at once (`WAITING_MOST` is `MESSAGES_BURST`), so all a network held back goes through when
+  it lets them go at once; a test holds back four seconds of them.
+- **The room's word.** Each snapshot says how many of the player's inputs the room has taken, stepped or let go as
+  taken, and where their probe stands: after the last input it stepped, and after any tick since that stepped them
+  holding no control. Where that is, to the bit, what was predicted at the last input taken, the prediction from there
+  on is already right and nothing is stepped again, as it is while the room agrees; a word at the input it took last
+  time is checked against its last word. Else the inputs not yet taken are stepped again on the room's word.
+- **A correction eased** (`net/smoothing.ts`). The rules' probe stands at the room's place at once; only the drawing
+  glides there, closing all but about a third of the gap in 0.07 seconds. A correction farther than 2 units is drawn
+  at once.
+  Both numbers are placeholders, `PLACEHOLDER_SMOOTHING`.
+- **Snapshots made whole** (`net/snapshots.ts`). Each snapshot holds only what changed since one it names; it is laid
+  over that one, and two seconds of them are held. A snapshot older than the newest, or built on one not held, is
+  passed over, and the next is built on one the page surely holds.
+- **Others** (`net/interpolation.ts`) are drawn two snapshots behind the newest, about 67 milliseconds, between the two
+  snapshots either side of that moment, so the one after it has nearly always come. The moment drawn runs on at the
+  frames' pace, eased onto the snapshots', and jumps after a pause. It never passes the newest snapshot: a body waiting
+  on a late one stands, never guessed ahead. Within a join it never goes back.
+- **Drawing** (`game/game.ts`). Each frame draws the player's own probe between its last two predicted ticks, by the
+  share of a tick the frame is past, with the correction's offset, and everyone else as above. A tick that plays no
+  input, unheard or with 120 waiting, leaves it standing where it is. The view follows the player's probe by the
+  placeholder framing ([[GPU Drawing]]).
+- **The link's measure** (`net/linkMeasure.ts`). With `?perf`, the readout shows the lag, from an input sent to the
+  first snapshot that took it, smoothed as TCP smooths its round trip, with how far it strays; and the share of
+  snapshots passed over.
+
+## Limits
+
+- The probe, its controls, its smoothing and the view's framing are placeholders until the owner sets them.
+- The game predicts only its own probe; nothing that others do touches it, as the rules have no contact yet.

@@ -81,9 +81,10 @@ hand; and no AI gateway or proxy is ever put in the API path (`ANTHROPIC_BASE_UR
 - `hooks/`: `syntax-check.py` (PostToolUse), `rtk-guard.py` (PreToolUse on Bash), `serena-guard.py` (around Serena's
   symbol edits), `ask-guard.py` (PreToolUse on questions to the owner) and `kit-check.sh` (SessionStart, from the
   repo's settings: says when the kit is missing).
-- `git-hooks/`: the commit, message and push guards (`pre-push` runs `cargo xtask repo`, and rustfmt and clippy when
-  Rust changed), and `post-merge` / `post-checkout`, which lay them again from origin/main; copied into the pinned
-  clone.
+- `git-hooks/`: the commit, message and push guards (`pre-push` runs `cargo xtask repo`, rustfmt and clippy when
+  Rust, its config or a schema changed, Prettier when a file it reads changed, and ESLint and the type check when
+  TypeScript changed, `shared/` included), and
+  `post-merge` / `post-checkout`, which lay them again from origin/main; copied into the pinned clone.
 - `task-observer/`: installer, SessionStart hook, pinned copy of the skill.
 - `workers/run-worker.sh`: start a headless worker in a worktree; `stop-worker.sh` stops one by pid; `audit.py`
   reads a worker's transcript and lists which tools it really called; `brief-common-template.md` is the worker brief

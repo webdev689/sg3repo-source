@@ -21,15 +21,22 @@ No Shores' own checks, run as `cargo xtask check` before anything merges
 
 - `cargo xtask check`, `cargo xtask repo` and `cargo xtask decisions`.
 - The checks with something to read here: layout, size, comments, assets, crates, vault and note history, each with
-  its tests.
-- Format, lints and tests for Rust, the workspace's lint settings, and one CI job that runs the whole check.
+  its tests. The layers and html checks come with [[The TypeScript Toolchain]].
+- Format, lints and tests for Rust, the workspace's lint settings, No Shores' maths lints in `clippy.toml` (the float
+  methods a platform may round its own way, the clocks, the hash maps), and one CI job that runs the whole check.
 - The rules those checks hold: [[Small Files]], [[Generated Files Stay Out of Git]] and
   [[Notes Say How It Works Now]].
 
 ## What stays behind
 
-- The checks for code Stargrim does not have yet: the page's layers and HTML, shaders, the messages' schema,
-  fingerprints, fighter offsets, test seeds, client tests, database migrations and the Python tools.
+- The shader, fighter offset, test seed and Python checks, for code Stargrim does not have.
+- The migrations check, which names a migration by its timestamp: Stargrim keeps D1's numbered names
+  (`0001_accounts.sql`), as `wrangler d1 migrations create` writes them.
 - The plain text and dialogue checks, which read the game's words through the words editor: they come with it.
-- The TypeScript steps, the split of the tests over several runners, and the deploy and render workflows.
-- No Shores' crate rules and its maths lints, which belong to its game crates.
+- The split of the tests over several runners, and the deploy and render workflows. The TypeScript steps come with
+  [[The TypeScript Toolchain]].
+- No Shores' crate rules, which belong to its game crates.
+- The schema, pins and client tests checks, though Stargrim has the code they read: the first holds each table's
+  fields to their order on `main`, the second refuses a fingerprint copied out of its one file (Stargrim's one, the
+  rules', is in `crates/rules/agreed.txt`, which the Rust test and the page's test both read), and the third refuses
+  a page test that reads the rules' source.

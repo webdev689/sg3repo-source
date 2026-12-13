@@ -25,3 +25,31 @@ planets:
 > "Spelljammee"
 
 Spelljammer is D&D's setting of sailing ships in space: Stargrim may take the idea, never its names, lore or look.
+
+## Accounts
+
+Sign-in is built in the accounts as No Shores has it, less what waits here; the game signs every player in as a
+guest, and shows no other sign-in yet ([[Accounts]]):
+
+- [[Sign In With Discord]]
+- [[Change a Password]]
+- [[Sign Out Everywhere]]
+- [[Delete My Account]]
+- [[Get an Account Back]]
+- [[A Check Before a New Guest]]
+- [[A Check Before Signing In]]
+- [[Sign-In Goes Live]]
+
+## The rooms
+
+The rooms online are built, with one placeholder room ([[The Server]]):
+
+- [[Which Rooms a Player Can Join]]
+- [[How Long a Player Can Be Away]]
+- [[Players Who Share a Connection]]
+
+## Playing
+
+The probe moves, online and alone, by placeholder controls ([[Prediction]]):
+
+- [[How the Probe Is Moved]]

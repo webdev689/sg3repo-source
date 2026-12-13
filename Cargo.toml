@@ -7,6 +7,13 @@ edition = "2024"
 rust-version = "1.97"
 publish = false
 
+[workspace.dependencies]
+# Default features off: `arch` swaps in each target's own instructions, which round exactly too; off, every target
+# takes the same software path, so the rules' agreement never rests on that.
+libm = { version = "=0.2.16", default-features = false }
+# The same version as the flatc that writes the code (tools/install-flatc.sh) and as the page's npm runtime.
+flatbuffers = "=25.9.23"
+
 [workspace.lints.rust]
 unsafe_code = "deny"
 missing_debug_implementations = "warn"
@@ -19,3 +26,11 @@ todo = "warn"
 unwrap_used = "warn"
 print_stdout = "warn"
 min_ident_chars = "warn"
+
+# The WebAssembly the page and the rooms load: small, and a panic traps its instance at once, with no unwinding.
+# Stripped, as the names of its functions are most of an unstripped module's bytes.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

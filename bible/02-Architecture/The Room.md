@@ -1,0 +1,79 @@
+---
+type: system
+status: live
+code:
+  - crates/room/src/lib.rs
+  - crates/room/src/players.rs
+  - crates/room/src/inputs.rs
+  - crates/room/src/snapshots.rs
+  - crates/room-wasm/src/lib.rs
+---
+# The Room
+
+The one authority over a shared space: players join a room, send it their inputs, and are sent what it holds after
+each tick. It runs [[The Rules]], and trusts nothing a player sends.
+
+## How it works
+
+- `room` is logic alone: no network, no clock, no messages. Its host lets players join and leave, hands it inputs,
+  ticks it at the rules' rate and sends each player the snapshot built for them ([[The Server]]).
+- A player's number starts at 1 and is never given twice while the room lives. A room holds at most `PLAYERS_MOST`
+  players, a placeholder until the owner sets it.
+- **Inputs** are numbered for each player and taken in order. One the room already has is passed over, so a page may
+  send its recent inputs again on a lossy link; one that skips a number is refused. The numbers wrap past the largest.
+- **Fair play.** Each tick steps a player's waiting inputs: at most `CATCH_UP` (3), and never more than the ticks
+  since they joined plus `SLACK_TICKS` (6), so no one runs more than 6 ticks ahead of the clock. At most
+  `WAITING_LIMIT` (30) wait; past that the oldest are let go and counted as taken. Inputs that stand waiting past the
+  slack for `STANDING_TICKS` (two seconds) are let go down to it the same way, so a page whose clock runs fast, or
+  whose inputs a host's stall left standing, never lags the room by more than that for good.
+- **A host that falls behind** runs a few ticks at once and tells the room the rest it lets go (`let_go`): the clock
+  moves on without stepping anyone, so the inputs pages made meanwhile are caught up, not left waiting. Those inputs
+  often come only after the host's late timer has run its ticks, so until a player's next input comes, the ticks let
+  go count toward no stall of theirs and are not taken as spent. Whichever comes first, the late ticks or the inputs,
+  a page that played on through the stall is stepped without control for none of it and has no input left standing.
+- **Time away is not banked.** Ticks a player leaves unspent while no input comes are theirs to catch up with only
+  while inputs wait: once none is left waiting, those ticks count as spent. A burst right after a pause is caught up,
+  as many as the ticks left unspent and the slack; once the player has played on until none waited, a burst is taken
+  as from one who never stopped. A player `STALL_TICKS` (24) behind with no input to take is stepped each tick with
+  no control held, so nothing they were doing outlasts its time. When their inputs come again, `resumed` gives back
+  at most twice the slack, room for the 18 a page plays at once after a stall, and no more.
+- **Right after a stall** a body moves up to `CATCH_UP` (3) times as far in a tick as one input moves it, for a moment,
+  as the inputs its page made meanwhile are taken 3 a tick: after its page's stall of up to `STALL_TICKS`, until the
+  stall's inputs are taken; after a longer one, until at most 18 more than one a tick are; after the host's stall,
+  until as many more than one a tick are as the ticks it let go and the slack. A page that played on through the
+  host's stall has at most `WAITING_LIMIT` (30) waiting; one that held inputs back may send the rest later. It never
+  runs more than `SLACK_TICKS` ahead of the clock.
+- **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the newest their
+  page holds, named by the input: the bodies that changed since then, to the bit, their own always, and the players
+  gone since.
+  When that tick is not kept, the snapshot holds every body. Snapshots go out every `SNAPSHOT_EVERY` (2) ticks, 30 a
+  second, while the rules step 60.
+- Who sees whom is decided in one place, `view`; for now everyone sees everyone.
+- A tick runs in a fixed order, listed on `Room::tick`, and each content system takes its own place in that list.
+
+## Through WebAssembly
+
+`room-wasm` holds one room for each instance and imports nothing. It exports `reserve`, `release`, `room_open`,
+`room_join` (0 when full), `room_leave`, `room_input`, `room_received` (the number of a player's last input
+received, which moves only as one the room had not had comes), `room_tick` (1 when snapshots are due), `room_let_go`,
+`room_snapshot_for`, `room_welcome` and `room_layout` (the protocol, the most bytes a message may have, and how many
+times a second the host ticks it).
+`room_input` answers with a number:
+
+| Number | Answer |
+|---|---|
+| 0 | Taken |
+| 1 | Not a message to a room |
+| 2 | Out of order: an input skipped one |
+| 3 | No such player, or no room open |
+| 4 | Too big: over the most bytes a message may have |
+| 5 | Refused: a hello in another protocol |
+
+Its tests drive two players through the door and check that each page's prediction equals its body in the room's
+snapshots, to the bit.
+
+## Limits
+
+- No lag compensation: the room does not wind time back to judge what a player saw, and keeps nothing for it. Holding
+  a player's inputs is not built either. Each is built when a system needs it.
+- `PLAYERS_MOST` and the probe are placeholders.

@@ -1,7 +1,11 @@
 use super::*;
+use crate::checks::marked_comments::marked_comments;
+
+/// A made-up vault's names: notes' titles and folders.
+const VAULT: [&str; 5] = ["02-Architecture", "Messages", "Templates", "The Room", "Sign-In Goes Live"];
 
 fn problems_in(path: &str, text: &str) -> Vec<Problem> {
-    check(&[(path.to_owned(), text.to_owned())])
+    check(&[(path.to_owned(), text.to_owned())], &VAULT.map(str::to_owned))
 }
 
 #[test]
@@ -145,12 +149,62 @@ fn history_in_a_comment_is_a_problem() {
 }
 
 #[test]
+fn history_told_by_a_word_or_a_month_and_year_is_a_problem() {
+    let cases = [
+        "// Previously 240 a second, counted in each second of the clock; changed in December 2026 after the audit.\n",
+        "// previously 240 a second\n",
+        "// changed in December 2026\n",
+        "// the swell of May 2026's storms\n",
+        "// as asked in Dec 2026\n",
+    ];
+    for case in cases {
+        assert_eq!(problems_in("shared/rooms/tokenBucket.ts", case).len(), 1, "{case}");
+    }
+}
+
+#[test]
+fn a_comment_that_names_the_vaults_own_notes_or_folders_is_a_problem() {
+    let cases = [
+        "// How the bucket fits the room is in The Room's note, under 02-Architecture/The Room, and in the Server page.\n",
+        "// see The Room\n",
+        "// kept under 02-Architecture\n",
+        "// copied from Templates/ as it stands\n",
+        "// as Sign-In Goes Live asks\n",
+        "// in The Messages note\n",
+        "// what The Sailing note says\n",
+    ];
+    for case in cases {
+        assert_eq!(problems_in("shared/rooms/tokenBucket.ts", case).len(), 1, "{case}");
+    }
+}
+
+#[test]
+fn a_word_a_note_is_named_by_passes_in_its_ordinary_sense() {
+    let cases = [
+        "/** Messages a second a socket earns: twice an honest page's. */\n",
+        "// the room holds its players; the templates are made at start\n",
+        "// This note is a sound's, and Each note wraps\n",
+        "// `The Room` is quoted code\n",
+        "// may 2026 ships sail\n",
+    ];
+    for case in cases {
+        assert!(problems_in("shared/rooms/tokenBucket.ts", case).is_empty(), "{case}");
+    }
+}
+
+#[test]
+fn the_vaults_names_are_its_notes_titles_and_its_folders() {
+    let files = ["bible/02-Architecture/The Room.md", "bible/Home.md", "bible/07-Open/Rules.base", "client/src/a.ts"];
+    assert_eq!(vault_names(&files.map(str::to_owned)), ["02-Architecture", "07-Open", "Home", "The Room"]);
+}
+
+#[test]
 fn ordinary_words_are_not_history() {
     let cases = [
         "// UTF-8 text, SHA-256 prints, a 2D grid, item #1 of a list\n",
         "// The hull rolls at 0.5 rad and 20 Hz, at sea.\n",
         "// x-axis and y-axis meet at the keel.\n",
-        "// ISO-8601 times, RFC-3339 stamps, May 2026's swell, 3 maybe 2026 ships\n",
+        "// ISO-8601 times, RFC-3339 stamps, 3 maybe 2026 ships\n",
         "// the GPU may issue 64 draws a frame, and the queue will issue 12 more; a sprite/pull/2 frame\n",
         "// CRC-32 sums, AES-256 keys, HTTP-2 frames and TLS-13\n",
         "// the ink #303030, the sea #30a0ff, a glint #fe9 and #fe9a, a shade #30303080\n",
@@ -226,4 +280,50 @@ fn a_comment_after_a_string_continued_past_a_backslash_keeps_its_line() {
     let problems = problems_in("crates/core/src/sail.rs", &wide);
     assert_eq!(problems.len(), 1, "the wide comment is judged on its own line");
     assert_eq!(problems[0].line, Some(3));
+}
+
+#[test]
+fn a_page_s_comments_are_read_in_its_markup_and_its_style() {
+    let text = "<!doctype html>\n<!-- one\n two -->\n<style>\n  /* three */\n</style>\n";
+    let bodies: Vec<Vec<(usize, String)>> = page_comments(text).into_iter().map(|comment| comment.lines).collect();
+    assert_eq!(bodies, [vec![(2, " one".to_owned()), (3, " two ".to_owned())], vec![(5, " three ".to_owned())]]);
+    let long = format!("<!--\n{}-->\n<canvas></canvas>\n", "why\n".repeat(MAX_COMMENT_LINES + 1));
+    assert_eq!(problems_in("client/index.html", &long).len(), 1);
+    assert_eq!(problems_in("client/index.html", "<style>/* see #1674 */</style>\n").len(), 1);
+}
+
+#[test]
+fn comments_beside_the_code_are_read_in_each_one_s_syntax() {
+    for (path, text) in [
+        ("crates/protocol/to_room.fbs", "// see #1674\ntable Hello {}\n"),
+        ("server/accounts/migrations/0002_ships.sql", "CREATE TABLE ships (id TEXT); -- see #1674\n"),
+        ("server/rooms/wrangler.jsonc", "{\n  // see #1674\n  \"name\": \"rooms\"\n}\n"),
+        ("tsconfig.page.json", "{ /* see #1674 */ \"files\": [] }\n"),
+        ("tools/install-flatc.sh", "#!/usr/bin/env bash\n# see #1674\nset -eu\n"),
+        ("clippy.toml", "too-many-lines-threshold = 80 # see #1674\n"),
+        (".github/workflows/check.yml", "jobs:\n  check: # see #1674\n"),
+    ] {
+        assert_eq!(problems_in(path, text).len(), 1, "{path}");
+    }
+}
+
+#[test]
+fn a_mark_inside_quotes_or_a_word_is_no_comment() {
+    for (path, text) in [
+        ("server/accounts/migrations/0002_ships.sql", "INSERT INTO ships VALUES ('a -- see #1674');\n"),
+        ("tools/install-flatc.sh", "[ $# -eq 1 ] || echo \"see # 1674\" && echo ${#1674}\n"),
+        ("clippy.toml", "colour = \"#1674\"\nlabel = 'see #1674'\n"),
+        (".github/workflows/check.yml", "key: a#1674\n"),
+    ] {
+        assert!(problems_in(path, text).is_empty(), "{path}");
+    }
+}
+
+#[test]
+fn consecutive_marked_lines_form_one_comment() {
+    let text = "# one\n# two\nset -eu # three\n# four\n";
+    let comments = marked_comments(text, "#", true);
+    let lines: Vec<Vec<usize>> =
+        comments.iter().map(|comment| comment.lines.iter().map(|(at, _)| *at).collect()).collect();
+    assert_eq!(lines, [vec![1, 2], vec![3], vec![4]]);
 }

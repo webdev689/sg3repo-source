@@ -2,3 +2,5 @@
 channel = "1.97.0"
 components = ["rustfmt", "clippy"]
 profile = "minimal"
+# The rules and the room are built for the page and the room host as WebAssembly too.
+targets = ["wasm32-unknown-unknown"]

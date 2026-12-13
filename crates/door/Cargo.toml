@@ -1,0 +1,10 @@
+[package]
+name = "door"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Memory handed across a WebAssembly door: the one place, with the generated messages, that holds unsafe code."
+
+[lints]
+workspace = true

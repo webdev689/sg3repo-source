@@ -1,0 +1,15 @@
+[package]
+name = "protocol"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Every message between a browser and its room: the Rust flatc makes from the schema, and the reading and writing of it."
+
+[dependencies]
+flatbuffers.workspace = true
+room = { path = "../room" }
+rules = { path = "../rules" }
+
+[lints]
+workspace = true

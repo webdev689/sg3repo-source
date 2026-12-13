@@ -1,0 +1,10 @@
+node_modules/
+dist/
+generated/
+.wrangler/
+target/
+bible/
+tools/claude-toolkit/
+package-lock.json
+graphify-out/
+.serena/

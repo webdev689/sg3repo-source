@@ -6,5 +6,11 @@ rust-version.workspace = true
 publish.workspace = true
 description = "The repository's own checks, run as `cargo xtask <command>`."
 
+[dependencies]
+# The rules' layout and agreement fingerprint, which the generated code and the protocol's version are made from.
+rules = { path = "../rules" }
+# Reads `cargo metadata`, the workspace as cargo itself reads it, for the crates check.
+serde_json = "=1.0.157"
+
 [lints]
 workspace = true

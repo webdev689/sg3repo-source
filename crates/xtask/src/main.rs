@@ -1,20 +1,29 @@
 //! The repository's own checks, run as `cargo xtask <command>`.
-//! `check` is the one command every change passes: the repo's structure first, then format, lints and tests.
+//! `check` is the one command every change passes: the repo's structure first, then the messages' code, the
+//! WebAssembly, format, lints, types, tests and the client's build.
 //! `repo` runs only the structure checks, which take about a second.
 #![allow(clippy::print_stdout, reason = "a command-line tool reports to the terminal")]
 
 mod checks;
 mod decisions;
 mod files;
+mod flatc;
+mod protocol_version;
+mod schema;
 mod toolchain;
+mod wasm;
 
 use std::process::ExitCode;
 
 const USAGE: &str = "usage: cargo xtask <command>
 
 commands:
-  check   everything CI runs: the repo checks first, then format, lints, tests; its last line the verdict
-  repo    only the repo checks: layout, file size, comments, assets, crates, vault links and note history
+  check   everything CI runs: the repo checks first, then the messages' code, the WebAssembly, format, lints,
+          types, tests and the client's build; its last line the verdict
+  repo    only the repo checks: layout, file size, comments, layers, html, assets, crates, vault links and note
+          history
+  schema  the messages' code from crates/protocol's schemas, with the protocol's version, into generated/messages
+  wasm    the rules' and the room's WebAssembly, for release, into generated/wasm
   decisions [base]
           the owner's decisions over the files changed against base (origin/main): read them before the change";
 
@@ -22,13 +31,9 @@ fn main() -> ExitCode {
     let command = std::env::args().nth(1);
     match command.as_deref() {
         Some("check") => check(),
-        Some("repo") => {
-            if repo_checks_pass() {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::FAILURE
-            }
-        }
+        Some("repo") => verdict(repo_checks_pass()),
+        Some("schema") => verdict(schema_step(&files::repo_root())),
+        Some("wasm") => verdict(wasm_step(&files::repo_root())),
         Some("decisions") => {
             let base = std::env::args().nth(2).unwrap_or_else(|| "origin/main".to_owned());
             if decisions::report(&base) { ExitCode::SUCCESS } else { ExitCode::FAILURE }
@@ -60,10 +65,21 @@ fn check() -> ExitCode {
     let tree = || (git(&["status", "--porcelain"]), git(&["diff", "HEAD"]));
     let before = tree();
     let mut failed = Vec::new();
+    println!("== repo checks: cargo xtask repo");
     if !repo_checks_pass() {
+        println!("== repo checks failed: `cargo xtask repo` runs them alone");
         failed.push("repo checks".to_owned());
     }
-    failed.extend(toolchain::run_all().err());
+    // The toolchain builds the protocol crate from the messages' code, so without it there is nothing to run; the
+    // WebAssembly comes before the toolchain because the client's tests load it.
+    if schema_step(&root) {
+        if !wasm_step(&root) {
+            failed.push("WebAssembly".to_owned());
+        }
+        failed.extend(toolchain::run_all().err());
+    } else {
+        failed.push("messages' code".to_owned());
+    }
     let changed = if tree() == before { "" } else { "; the tree changed during the check" };
     if failed.is_empty() {
         println!("passed: {checked}{changed}");
@@ -93,6 +109,30 @@ fn checked_commit() -> String {
         (Some(head), Some(_)) => format!("checked {head} with uncommitted changes"),
         _ => "checked: no commit could be read".to_owned(),
     }
+}
+
+fn verdict(passed: bool) -> ExitCode {
+    if passed { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+}
+
+fn schema_step(root: &std::path::Path) -> bool {
+    println!("== messages' code: cargo xtask schema");
+    let made = schema::run(root);
+    match &made {
+        Ok(version) => println!("messages' code made: protocol {version}"),
+        Err(error) => println!("== messages' code failed: {error}"),
+    }
+    made.is_ok()
+}
+
+fn wasm_step(root: &std::path::Path) -> bool {
+    println!("== WebAssembly: cargo xtask wasm");
+    let built = wasm::run(root);
+    match &built {
+        Ok(sizes) => sizes.iter().for_each(|(name, size)| println!("{name}.wasm: {size} bytes")),
+        Err(error) => println!("== WebAssembly failed: {error}"),
+    }
+    built.is_ok()
 }
 
 fn repo_checks_pass() -> bool {

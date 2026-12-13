@@ -1,0 +1,116 @@
+---
+type: procedure
+code:
+  - package.json
+  - tsconfig.json
+  - tsconfig.base.json
+  - tsconfig.page.json
+  - tsconfig.worker.json
+  - tsconfig.node.json
+  - tsconfig.page-tests.json
+  - tsconfig.worker-tests.json
+  - tsconfig.server.json
+  - vite.config.ts
+  - eslint.config.js
+  - .prettierrc.json
+  - crates/xtask/src/toolchain.rs
+---
+# Building and Testing
+
+How to install the client's tools, run the game in a browser, build it and test it ([[The TypeScript Toolchain]]).
+The Rust side is cargo's own. [[Running the Checks]] says what a change must pass.
+
+## Install
+
+- Node 22.19 or newer, as `package.json` asks: from 22.18 Node runs a test's TypeScript with no build step, and
+  Wrangler's tools ask for 22.19.
+- `npm ci` once, and again whenever `package-lock.json` changes. `cargo xtask check` runs it itself when
+  `node_modules/` is missing or older than the lock.
+- The generated code before any `npm run`, `npm test` included: `cargo xtask schema` and `cargo xtask wasm`, or one
+  `cargo xtask check`, which makes both. The client, the rooms and the shared code import `generated/`, which git
+  does not hold; make it again whenever a schema or the rules change.
+
+## Run, build, test
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Serves `client/` with Vite on a local address; open it in a browser with WebGPU. |
+| `npm run build` | Builds the client into `dist/`, which git ignores. |
+| `npm run bundle` | Bundles each Worker as a deploy would, into `target/workers/`, and uploads nothing. |
+| `npm run accounts` | Applies the accounts' migrations to a local D1 and serves the accounts with Wrangler on `http://127.0.0.1:8788`. |
+| `npm run rooms` | Serves the rooms with Wrangler on `http://127.0.0.1:8787`; beside `npm run accounts`, they redeem its tickets. |
+| `npm test` | Runs every `*.test.ts` in `client/`, `server/` and `shared/` with Node's own test runner. |
+| `npm run check:types` | `tsc -b`: each TypeScript project, checked with the globals of the place its code runs. |
+| `npm run lint` | ESLint, with the types: floating promises, missed switch cases, short names, no `/// <reference>`. |
+| `npm run format` | Prettier lays out every file it reads; `npm run format:check` only checks. |
+
+Vite and Node strip the types without checking them, so a build or a test run proves nothing about types:
+`npm run check:types` does.
+
+## Play
+
+- **Alone**: `npm run dev`, and open the address it prints. The game starts its own room on a thread of its own; W,
+  A, S, D, the arrows or a pad's left stick move the probe. `?perf` shows the readout, with the room's lag and loss.
+- **Online, on this machine**: `npm run accounts` and `npm run rooms`, each in a terminal of its own, then `npm run dev`
+  and open its address with `?rooms=ws://127.0.0.1:8787&accounts=http://127.0.0.1:8788`. Each browser profile is a
+  guest of its own. Two tabs of one profile, once it keeps a session, are one player: the room keeps the newer and
+  closes the older ([[The Connection]]).
+- A browser that runs WebGPU only behind a flag needs it on. Headless Chromium draws with SwiftShader given
+  `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=vulkan
+  --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader`.
+
+## The TypeScript projects
+
+| Project | Holds | Globals |
+|---|---|---|
+| `tsconfig.page.json` | `client/src/page`, `client/src/platform` | The DOM |
+| `tsconfig.worker.json` | `client/src/game`, `gpu`, `net`, `rules`, `room`, `platform` | A worker's |
+| `tsconfig.page-tests.json` | The tests of `page` and `platform` | The DOM and Node's |
+| `tsconfig.worker-tests.json` | The tests of `game`, `gpu`, `net`, `rules` and `room` | A worker's and Node's |
+| `tsconfig.server.json` | `server/`, but its tests and the aids only tests reach | Cloudflare's Workers' (`@cloudflare/workers-types`) |
+| `tsconfig.node.json` | The server's tests, the aids only they reach (`*ForTests.ts`), `shared/`, `vite.config.ts`, `eslint.config.js` | Node's, with WebAssembly's from `shared/nodeWebAssembly.d.ts` |
+
+- `tsconfig.json` lists the six, and `tsconfig.base.json` holds what they share: `strict`,
+  `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noUnusedLocals`,
+  `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, `noUncheckedSideEffectImports`, and only
+  erasable syntax, so Node can strip it.
+- `platform` is in both threads' projects, so it compiles only while it uses neither the DOM nor a worker's globals.
+- `shared/` is compiled in each project that imports it: the Workers', a worker's and Node's. Node's types hold no
+  `WebAssembly`, so `shared/nodeWebAssembly.d.ts` names the little of it the shared code uses, for that project alone.
+- A Worker imports a `.wasm` file as its compiled module (`server/rooms/wasm.d.ts`).
+- WebGPU's types come with TypeScript's own DOM and worker libraries.
+- The Workers are typed with `@cloudflare/workers-types`, not `wrangler types`, whose output is a generated file of
+  some 17,000 lines ([[Generated Files Stay Out of Git]], [[Small Files]]).
+- Imports name a file with its `.ts` ending, as Node needs to run it.
+
+## Tests
+
+- A test sits beside its code as `<name>.test.ts`, written with `node:test` and `node:assert/strict`: one behaviour
+  per test, named for it.
+- A test is typed with the globals of the thread its code runs in, and Node's, so it cannot lean on the other
+  thread's.
+- No browser is faked wholesale: a test gives the code the little it reads, by hand.
+- GPU code is checked in a browser with WebGPU; the pure parts around it are tested here.
+- Server tests run on `node:sqlite` in memory, made by the real migrations; Node 22 runs it with no flag, with an
+  experimental warning.
+
+## Versions
+
+| Tool | Version |
+|---|---|
+| TypeScript | 6.0.3 |
+| typescript-eslint | 8.75.0 |
+| ESLint | 10.17.0 |
+| Vite | 8.4.2 |
+| Prettier | 3.10.2 |
+| `@types/node` | 22.20.8 |
+| Wrangler | 4.173.1 |
+| `@cloudflare/workers-types` | 5.20261210.1 |
+| `flatbuffers` (the page's runtime) | 25.9.23, the version of flatc and the Rust crate |
+| Node in CI | 22.23.5, through `actions/setup-node` pinned by its commit |
+
+- Every tool is pinned to one exact version, and the lock pins what each brings, so every machine and CI run the
+  same tools. A bump is a change of its own, made after reading what changed.
+- TypeScript stays on 6.0 while typescript-eslint takes TypeScript only below 6.1; it moves to 7 once
+  typescript-eslint supports it.
+- `@types/node` follows Node 22, the Node CI runs, so a test cannot lean on what Node 22 lacks.

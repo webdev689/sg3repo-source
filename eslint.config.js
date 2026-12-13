@@ -1,0 +1,45 @@
+// TypeScript checks shapes and Prettier owns layout; ESLint holds what neither does: promises left floating or
+// handed where none is awaited, switches that miss a case, readable names, no types brought in by a reference, and a
+// few traps. The promise rules come with the type-checked preset.
+import { defineConfig, globalIgnores } from 'eslint/config';
+import tseslint from 'typescript-eslint';
+
+/** Short names everyone reads at a glance: loop counters, axes, and a few universal terms. */
+const SHORT_NAMES = ['i', 'j', 'k', 'x', 'y', 'z', 'w', 'h', 'a', 'b', 't', 'n', 'dt', 'id', 'ok', 'ui', 'up', 'to'];
+
+export default defineConfig(
+  // ESLint does not read .gitignore, so what git ignores, and the toolkit kept as its author ships it, are named here.
+  globalIgnores([
+    'node_modules/',
+    'dist/',
+    'generated/',
+    '**/.wrangler/',
+    'target/',
+    'bible/',
+    'tools/claude-toolkit/',
+    '.claude/',
+    'graphify-out/',
+    '.serena/',
+  ]),
+  {
+    files: ['**/*.{ts,mts,cts,tsx,js,mjs,cjs}'],
+    extends: [tseslint.configs.recommendedTypeChecked],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
+    rules: {
+      // node:test's calls return promises the runner itself awaits.
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        { allowForKnownSafeCalls: [{ from: 'package', package: 'node:test', name: ['test', 'describe', 'it'] }] },
+      ],
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      'id-length': ['error', { min: 3, exceptions: SHORT_NAMES, properties: 'never' }],
+      'eqeqeq': ['error', 'always'],
+      'no-self-compare': 'error',
+      // A reference would bring a project types it does not hold, Node's into the client among them.
+      '@typescript-eslint/triple-slash-reference': ['error', { path: 'never', types: 'never', lib: 'never' }],
+    },
+  },
+);

@@ -1,0 +1,32 @@
+// The rooms' Worker: one Durable Object for each room's name, which hosts that room. `npm run rooms` serves it here,
+// beside `npm run accounts`, whose Tickets it reaches through its service binding.
+{
+  "name": "stargrim-rooms",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // The page needs an address for the rooms, and Stargrim has no route of its own yet. No preview addresses: each
+  // would host rooms of its own beside the live ones.
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomObject" }] },
+  // Declared, not migrated step by step; on SQLite, as Cloudflare makes every new class. A room keeps nothing in it.
+  "exports": { "RoomObject": { "type": "durable-object", "storage": "sqlite" } },
+  "services": [{ "binding": "ACCOUNTS", "service": "stargrim-accounts", "entrypoint": "Tickets" }],
+  // Joins counted at Cloudflare, before any room's object is reached, in each Cloudflare location: twenty a minute by
+  // address, then sixty by network, so the many /64s of one IPv6 /48 join no faster than three addresses would. Each
+  // namespace is a number of our own, unique among the Cloudflare account's limits, since limits that share one share
+  // their counts.
+  "ratelimits": [
+    { "name": "JOINS", "namespace_id": "4502", "simple": { "limit": 20, "period": 60 } },
+    { "name": "NETWORK_JOINS", "namespace_id": "4505", "simple": { "limit": 60, "period": 60 } },
+  ],
+  "vars": {
+    // The page origins allowed to join, apart by spaces. Empty allows only origins on the loopback address, so a
+    // deploy that sets none still admits a page served from the player's own machine (http://localhost), and any
+    // client that names such an origin; a page's ticket, not its origin, is what lets a player in.
+    "PAGES": "",
+    // The commit a deploy came from, which /health names; empty here, set by the deploy.
+    "COMMIT": "",
+  },
+}

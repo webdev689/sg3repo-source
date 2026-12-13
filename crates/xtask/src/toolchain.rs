@@ -1,34 +1,163 @@
 use crate::files::repo_root;
+use std::path::Path;
 use std::process::Command;
 
-/// One toolchain step: a name for the report, and cargo's arguments.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Program {
+    Cargo,
+    Npm,
+}
+
+/// One toolchain step: a name for the report, the program and its arguments.
 #[derive(Debug)]
 struct Step {
     name: &'static str,
+    program: Program,
     args: &'static [&'static str],
 }
 
-/// The toolchain's own checks, in the order a failure is cheapest to read.
-const STEPS: [Step; 3] = [
-    Step { name: "format (Rust)", args: &["fmt", "--all", "--check"] },
+impl Step {
+    /// The command as it is typed to run the step alone.
+    fn command(&self) -> String {
+        let program = match self.program {
+            Program::Cargo => "cargo",
+            Program::Npm => "npm",
+        };
+        format!("{program} {}", self.args.join(" "))
+    }
+}
+
+/// The toolchains' own checks, Rust and TypeScript side by side, in the order a failure is cheapest to read: layout,
+/// then lints, types and tests, and the builds last: the Workers bundled as a deploy would bundle them, uploaded
+/// nowhere, and the client.
+const STEPS: [Step; 9] = [
+    Step { name: "format (Rust)", program: Program::Cargo, args: &["fmt", "--all", "--check"] },
+    Step { name: "format (TypeScript)", program: Program::Npm, args: &["run", "-s", "format:check"] },
     Step {
         name: "lints (Rust)",
+        program: Program::Cargo,
         args: &["clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"],
     },
-    Step { name: "tests (Rust)", args: &["test", "--workspace", "--locked", "--no-fail-fast"] },
+    Step { name: "lints (TypeScript)", program: Program::Npm, args: &["run", "-s", "lint"] },
+    Step { name: "types (TypeScript)", program: Program::Npm, args: &["run", "-s", "check:types"] },
+    Step {
+        name: "tests (Rust)",
+        program: Program::Cargo,
+        args: &["test", "--workspace", "--locked", "--no-fail-fast"],
+    },
+    Step { name: "tests (TypeScript)", program: Program::Npm, args: &["run", "-s", "test"] },
+    Step { name: "build (Workers)", program: Program::Npm, args: &["run", "-s", "bundle"] },
+    Step { name: "build (client)", program: Program::Npm, args: &["run", "-s", "build"] },
 ];
 
-/// Runs each step and stops at the first that fails, naming it.
+/// What every step runs with: Wrangler, which bundles the Workers, sends no metrics and asks Cloudflare for nothing,
+/// so the check needs no key and no network to reach them.
+const OFFLINE: [(&str, &str); 2] = [("CLOUDFLARE_CF_FETCH_ENABLED", "false"), ("WRANGLER_SEND_METRICS", "false")];
+
+/// The install the TypeScript steps need, run only when `needs_install` says so.
+const INSTALL: Step = Step { name: "install (TypeScript)", program: Program::Npm, args: &["ci"] };
+
+/// Whether the TypeScript tools must be laid first: none are, or the lock changed since they were. `npm ci` writes
+/// `node_modules/.package-lock.json` as it ends; it deletes and lays every package anew, which takes a while, so a
+/// check runs it only when the tools are missing or behind the lock.
+fn needs_install(root: &Path) -> bool {
+    let modified = |path: &Path| std::fs::metadata(path).and_then(|meta| meta.modified()).ok();
+    match (modified(&root.join("node_modules/.package-lock.json")), modified(&root.join("package-lock.json"))) {
+        (Some(installed), Some(locked)) => installed < locked,
+        _ => true,
+    }
+}
+
+/// Runs the install if it is needed, then each step, and stops at the first that fails, naming it and the command
+/// that runs it alone.
 pub fn run_all() -> Result<(), String> {
     let root = repo_root();
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
-    for step in &STEPS {
-        println!("== {}: {cargo} {}", step.name, step.args.join(" "));
-        let ran = Command::new(&cargo).args(step.args).current_dir(&root).status();
+    let install = needs_install(&root).then_some(&INSTALL);
+    for step in install.into_iter().chain(&STEPS) {
+        println!("== {}: {}", step.name, step.command());
+        let program = match step.program {
+            Program::Cargo => cargo.as_str(),
+            Program::Npm => "npm",
+        };
+        let ran = Command::new(program).args(step.args).envs(OFFLINE).current_dir(&root).status();
         if !ran.is_ok_and(|status| status.success()) {
-            println!("== {} failed", step.name);
+            println!("== {} failed: `{}` runs it alone", step.name, step.command());
             return Err(step.name.to_owned());
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{INSTALL, OFFLINE, Program, STEPS, needs_install};
+    use std::time::{Duration, SystemTime};
+
+    fn at(name: &str) -> usize {
+        STEPS.iter().position(|step| step.name.starts_with(name)).expect(name)
+    }
+
+    #[test]
+    fn each_language_is_formatted_then_linted_then_tested_and_the_build_comes_last() {
+        for language in ["(Rust)", "(TypeScript)"] {
+            let order = ["format", "lints", "tests"].map(|kind| at(&format!("{kind} {language}")));
+            assert!(order.is_sorted(), "{language}: {order:?}");
+        }
+        assert!(at("lints (TypeScript)") < at("types (TypeScript)") && at("types") < at("tests (TypeScript)"));
+        assert!(at("tests (TypeScript)") < at("build (Workers)"));
+        assert_eq!(STEPS.last().map(|step| step.name), Some("build (client)"));
+    }
+
+    #[test]
+    fn the_workers_are_bundled_offline() {
+        let manifest = std::fs::read_to_string(crate::files::repo_root().join("package.json")).expect("package.json");
+        let bundle = manifest.lines().find(|line| line.contains("\"bundle\":")).expect("a bundle script");
+        for worker in ["accounts", "rooms"] {
+            let deploy = format!("deploy --dry-run --outdir ../../target/workers/{worker}");
+            assert!(bundle.contains(&format!("{worker} && wrangler {deploy}")), "{worker}: {bundle}");
+        }
+        assert_eq!(OFFLINE, [("CLOUDFLARE_CF_FETCH_ENABLED", "false"), ("WRANGLER_SEND_METRICS", "false")]);
+    }
+
+    #[test]
+    fn every_npm_step_runs_a_script_package_json_has() {
+        let manifest = std::fs::read_to_string(crate::files::repo_root().join("package.json")).expect("package.json");
+        for step in STEPS.iter().filter(|step| step.program == Program::Npm) {
+            let script = step.args.last().expect(step.name);
+            assert!(manifest.contains(&format!("\"{script}\":")), "{}: no script \"{script}\"", step.name);
+        }
+    }
+
+    #[test]
+    fn a_failing_step_names_the_command_that_runs_it_alone() {
+        assert_eq!(STEPS[0].command(), "cargo fmt --all --check");
+        assert_eq!(STEPS[at("lints (TypeScript)")].command(), "npm run -s lint");
+        assert_eq!(INSTALL.command(), "npm ci");
+    }
+
+    #[test]
+    fn the_xtask_command_never_rewrites_the_lock() {
+        let config = std::fs::read_to_string(crate::files::repo_root().join(".cargo/config.toml")).expect("config");
+        let alias = config.lines().find(|line| line.starts_with("xtask =")).expect("the xtask alias");
+        assert!(alias.contains(" --locked "), "{alias}");
+    }
+
+    #[test]
+    fn the_tools_are_laid_when_missing_or_behind_the_lock_and_not_otherwise() {
+        let root = std::env::temp_dir().join(format!("xtask-install-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("node_modules")).unwrap();
+        let stamp = |path: &str, age: u64| {
+            let file = std::fs::File::create(root.join(path)).unwrap();
+            file.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000 - age)).unwrap();
+        };
+        stamp("package-lock.json", 60);
+        let missing = needs_install(&root);
+        stamp("node_modules/.package-lock.json", 30);
+        let fresh = needs_install(&root);
+        stamp("node_modules/.package-lock.json", 90);
+        let behind = needs_install(&root);
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!((missing, fresh, behind), (true, false, true));
+    }
 }

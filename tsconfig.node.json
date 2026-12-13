@@ -1,0 +1,15 @@
+{
+  // What Node runs beside the client's tests: the server's tests, the aids only they reach, the shared code and the
+  // build's own config, with Node's types and no browser's or Worker's. The shared code is all here, as its tests run
+  // it on Node; the projects of the places it runs check it again through their imports. Node's types lack
+  // WebAssembly, so shared/nodeWebAssembly.d.ts adds it.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/node.tsbuildinfo"
+  },
+  "include": ["server/**/*.test.ts", "server/**/*ForTests.ts", "shared", "vite.config.ts", "eslint.config.js"]
+}

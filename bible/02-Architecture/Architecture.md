@@ -1,7 +1,8 @@
 ---
 type: system
-status: planned
-code: []
+status: live
+code:
+  - crates/xtask/src/checks/layers.rs#LAYERS
 ---
 # Architecture
 
@@ -18,4 +19,33 @@ at a time ([[Porting from No Shores]]).
 
 ## How it works
 
-Nothing is built yet. Each part gets its own note here as it is.
+The client is two threads, the page's and the game's, and a third when a player plays alone: the room's own worker.
+Its code sits in layers that import only downward ([[The Client Has One-Way Layers]]):
+
+| Layer | Runs in | Does |
+|---|---|---|
+| `page` | The page | Hears the player, plays sound, shows the canvas and the lines the player reads |
+| `platform` | Both | The messages between the threads, and what the game may ask of the page |
+| `rules` | The game thread | The game's rules, through their WebAssembly door |
+| `net` | The game thread | Reaches the room, signs in, predicts the player's moves |
+| `gpu` | The game thread | Draws with WebGPU |
+| `game` | The game thread | Runs the frames and holds the world |
+| `room` | Its own worker | The room a player plays alone |
+
+Each part has its own note:
+
+- [[The Game Thread]]: the game in a worker, and what the page does for it.
+- [[GPU Drawing]]: how the game thread draws.
+- [[The Rules]]: the game's rules, the same to the bit in the room and in every browser, and the WebAssembly doors
+  they are called through.
+- [[The Room]]: the one authority over a shared space, which takes each player's inputs in order and sends each the
+  snapshot built for them.
+- [[Messages]]: every message between a browser and its room, one schema for each direction, with the protocol's
+  version that turns away a page built on another.
+- [[Accounts]]: sign-in on its own Worker over D1. Every player starts as a guest; a room learns who joins through a
+  one-time ticket, never the player's token.
+- [[The Server]]: the rooms online, a Durable Object for each, behind a Worker that turns away each join no room
+  would take; the same host runs the room a player plays alone.
+- [[The Connection]]: how the game reaches its room, online or alone, signs in, and holds on to it.
+- [[Prediction]]: the player's own moves shown at once, corrected by the room's word, and everyone else drawn between
+  the room's snapshots.
