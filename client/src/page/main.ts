@@ -2,7 +2,7 @@
 // keys, mouse, sound and the pointer's lock, as only a page may. A browser that cannot run the game is told so plainly.
 import type { ToPage } from '../platform/messages.ts';
 import { watchCanvas } from './canvasView.ts';
-import { PageHost } from './host.ts';
+import { hearPageFaults, PageHost } from './host.ts';
 import { hearInput, PadReader, padsNow } from './input.ts';
 import { Notice } from './notice.ts';
 import { perfAsked, PerfReadout } from './perfReadout.ts';
@@ -37,9 +37,14 @@ function play(canvas: HTMLCanvasElement): void {
     search: location.search,
   });
   game.addEventListener('message', (event: MessageEvent<ToPage>) => host.heard(event.data));
-  // An error that reaches the page is one the game's thread could not catch: its script did not load or run.
-  game.addEventListener('error', (event) => host.faulted(event.message || 'its script did not load', 'notLoaded'));
+  // An error that reaches the page is one the game's thread could not catch: its script did not load or run. Handled
+  // here, it is not passed on to the page's window as one of the page's own.
+  game.addEventListener('error', (event) => {
+    event.preventDefault();
+    host.faulted(event.message || 'its script did not load', 'notLoaded');
+  });
   game.addEventListener('messageerror', () => host.faulted('a message from the game could not be read'));
+  hearPageFaults(window, host);
   hearInput(canvas, host.input, lock, (event) => sound.heard(event));
   const shown = () => host.shown(document.hidden);
   document.addEventListener('visibilitychange', shown);

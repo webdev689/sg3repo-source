@@ -191,3 +191,10 @@ export class PageHost {
     this.parts.game.postMessage({ kind: 'input', events, ...(pad !== undefined && { pad }) }, []);
   }
 }
+
+/** Hears what fails in the page's own code that nothing caught (an input's handler, a message the host cannot read)
+ *  on `page`, its window, as a fault, as the game thread's are. The browser logs each with its stack as well. */
+export function hearPageFaults(page: Pick<Window, 'addEventListener'>, host: Pick<PageHost, 'faulted'>): void {
+  page.addEventListener('error', (event) => host.faulted(event.message));
+  page.addEventListener('unhandledrejection', (event) => host.faulted(String(event.reason)));
+}
