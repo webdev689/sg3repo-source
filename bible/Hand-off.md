@@ -8,11 +8,11 @@ request.
 
 ## Open pull requests
 
-- #2 The laws on text: No Shores' writing rules come over
+- #3 The toolsets: No Shores' Claude toolkit and repo checks come over
 
 ## Next
 
 - The core architecture ([[Architecture]]): what comes over from No Shores first is the owner's pick
   ([[Porting from No Shores]]).
-- The checks behind the laws on text ([[The Laws on Text]]) are picks of their own.
+- The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).
 - The owner's floated ideas wait in [[Open Questions]].

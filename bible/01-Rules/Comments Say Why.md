@@ -15,4 +15,4 @@ over from No Shores ([[No Shores' Laws on Text Come Over to Stargrim]]).
 
 ## How it is checked
 
-Review, at each pull request.
+The comments check ([[Running the Checks]]).

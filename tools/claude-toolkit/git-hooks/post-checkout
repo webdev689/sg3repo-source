@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# post-checkout: as post-merge, lays the kit's hooks again from origin/main.
+exec bash "$(dirname "$0")/post-merge"
