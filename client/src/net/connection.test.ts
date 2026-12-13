@@ -207,6 +207,19 @@ test('a sign-in that hangs is given its own time, and the player reads that sign
   assert.deepEqual(said, ['signInDown']);
 });
 
+test('a player whose own network is down reads that the room was lost, not that sign-in is not answering', async () => {
+  // A fetch that reaches no one fails at once, as the browser's does with the network down.
+  const unreached = (() => Promise.reject(new TypeError('Failed to fetch'))) as typeof fetch;
+  const store: Store = { read: () => Promise.resolve(undefined), keep: () => Promise.resolve() };
+  const accounts = new AccountLink('http://127.0.0.1:8788', store, unreached);
+  const dial = dialOnline('ws://127.0.0.1:8787', 'probe', accounts, () => assert.fail('no socket before a ticket'));
+  const said: (Line | null)[] = [];
+  const told = { welcomed: () => undefined, snapshot: () => undefined, outdated: () => undefined };
+  new Connection(dial, { ...told, said: (line) => said.push(line) }, new HandClock());
+  await settled();
+  assert.deepEqual(said, ['rejoining']);
+});
+
 test('past a second of inputs sent with no word from the room, the game waits for it before sending more', async () => {
   const { connection, last } = connected();
   await settled();

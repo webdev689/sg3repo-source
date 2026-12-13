@@ -9,10 +9,10 @@ import { type Heard, type RoomThread, Unreached, dialAlone, dialOnline } from '.
 
 const store: Store = { read: () => Promise.resolve(undefined), keep: () => Promise.resolve() };
 
-/** Accounts on this machine that make a guest and hand it `ticket-1`, or that do not answer. */
+/** Accounts on this machine that make a guest and hand it `ticket-1`, or that answer with no ticket. */
 function accounts(answering: boolean | 'tooMany' = true): AccountLink {
   const ask = ((url: string) => {
-    if (!answering) return Promise.reject(new TypeError('no answer'));
+    if (!answering) return Promise.resolve(new Response(null, { status: 503 }));
     if (answering === 'tooMany')
       return Promise.resolve(new Response(null, { status: 429, headers: { 'Retry-After': '90' } }));
     const body = url.endsWith('/v1/guest') ? { token: 'a'.repeat(64) } : { ticket: 'ticket-1' };

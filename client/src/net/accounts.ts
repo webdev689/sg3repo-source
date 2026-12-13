@@ -13,6 +13,9 @@ const TOKEN = /^[0-9a-f]{64}$/;
 /** The accounts gave no ticket: no answer in time, or a refusal. */
 export class SignInDown extends Error {}
 
+/** The accounts were not reached at all: most likely the player's own network is down, not the accounts. */
+export class NotReached extends Error {}
+
 /** The accounts refused for too many tries, and are asked nothing more for `waitMs`. */
 export class TooManyTries extends SignInDown {
   readonly waitMs: number;
@@ -61,7 +64,7 @@ export class AccountLink {
 
   /** A one-time ticket to join `room`. A token the accounts no longer know (their database made afresh) is let go
    *  and a new guest made, once. Throws `SignInDown` when the accounts give none, `TooManyTries` when they refuse for
-   *  too many. */
+   *  too many, and `NotReached` when they are not reached. */
   async ticket(room: string): Promise<string> {
     for (let tries = 0; tries < 2; tries++) {
       const asked = this.token();
@@ -123,7 +126,9 @@ export class AccountLink {
         body: typeof read === 'object' && read !== null ? (read as Record<string, unknown>) : {},
         waitMs: seconds > 0 ? seconds * 1000 : 0,
       };
-    } catch {
+    } catch (error) {
+      // A fetch refused at once, not for want of time, reached no one: the player's network, not the accounts.
+      if (error instanceof TypeError) throw new NotReached('the accounts were not reached');
       return { status: 0, body: {}, waitMs: 0 };
     }
   }

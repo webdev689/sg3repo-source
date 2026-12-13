@@ -5,7 +5,7 @@ import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
 import { isClose, portSocket } from '../../../shared/rooms/portSocket.ts';
 import type { Line } from '../platform/words.ts';
-import { type AccountLink, TooManyTries } from './accounts.ts';
+import { type AccountLink, NotReached, TooManyTries } from './accounts.ts';
 import { helloBytes } from './wire.ts';
 
 /** What a channel hears: a message's bytes, and its close, once. */
@@ -45,7 +45,8 @@ export function dialOnline(
 ): Dial {
   return async (heard) => {
     const ticket = await accounts.ticket(room).catch((error: unknown) => {
-      throw error instanceof TooManyTries ? new Unreached('tooManyTries', error.waitMs) : new Unreached('signInDown');
+      if (error instanceof TooManyTries) throw new Unreached('tooManyTries', error.waitMs);
+      throw new Unreached(error instanceof NotReached ? 'rejoining' : 'signInDown');
     });
     const socket = open(`${rooms}/room/${encodeURIComponent(room)}?v=${PROTOCOL}`);
     socket.binaryType = 'arraybuffer';

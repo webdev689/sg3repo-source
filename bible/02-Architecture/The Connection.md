@@ -34,8 +34,9 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   is kept in the game thread's own store, under the accounts' origin, and sent only there, as a bearer token: never to
   the rooms, never in an address. Before each join the game asks the accounts for a one-time ticket to that room
   ([[Accounts]]). Two asks at once make one guest. A token the accounts no longer know is let go and a new guest made,
-  once. An ask unanswered after 10 seconds is given up, and the player reads that sign-in is not answering. A
-  refusal for too many tries is not asked again before the wait it names in `Retry-After`.
+  once. An ask unanswered after 10 seconds is given up, and the player reads that sign-in is not answering. An ask
+  that reaches no one, as when the player's own network is down, reads as a lost room. A refusal for too many tries
+  is not asked again before the wait it names in `Retry-After`.
 - **The two channels** (`net/channels.ts`) carry the same bytes ([[Messages]]):
   - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, which says hello with the ticket once open.
   - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts`) and hands
@@ -46,7 +47,7 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 
 | The room closed because | The game | The player reads |
 |---|---|---|
-| The network dropped, the room failed, the sign-in was not checked | Joins again | Lost the room: joining again. |
+| The network dropped, the accounts were not reached, the room failed, the sign-in was not checked | Joins again | Lost the room: joining again. |
 | The room is full | Joins again | The room is full: joining again soon. |
 | Too many joins wait from the player's network | Joins again | Too many joins from your network: joining again soon. |
 | The accounts did not answer, or gave no ticket | Joins again | Sign-in is not answering: joining again soon. |
