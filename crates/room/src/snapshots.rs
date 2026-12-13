@@ -22,14 +22,12 @@ type View = BTreeMap<PlayerId, Probe>;
 pub(crate) struct Kept(VecDeque<(u64, View)>);
 
 /// One player's snapshot after a tick: the bodies that changed since the base tick (every body when the base is 0),
-/// the number of their own last input the room took, whether the room holds their inputs, and the players gone since
-/// the base.
+/// the number of their own last input the room took, and the players gone since the base.
 #[derive(Debug, PartialEq)]
 pub struct Snapshot {
     pub tick: u64,
     pub base: u64,
     pub acknowledged: u32,
-    pub held: bool,
     pub bodies: Vec<(PlayerId, Probe)>,
     pub gone: Vec<PlayerId>,
 }
@@ -77,7 +75,6 @@ impl Room {
             tick: self.clock,
             base: base.map_or(0, |(tick, _)| *tick),
             acknowledged: found.acknowledged,
-            held: found.held,
             bodies: bodies.map(|(&player, &probe)| (player, probe)).collect(),
             gone: gone.unwrap_or_default(),
         })

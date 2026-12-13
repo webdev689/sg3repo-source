@@ -25,7 +25,6 @@ interface Exports {
   room_open(): void;
   room_join(): number;
   room_leave(player: number): number;
-  room_hold(player: number, held: number): number;
   room_input(player: number, address: number, length: number): number;
   room_tick(): number;
   room_snapshot_for(player: number): bigint;
@@ -41,7 +40,6 @@ const KINDS: Record<keyof Exports, 'function' | 'memory'> = {
   room_open: 'function',
   room_join: 'function',
   room_leave: 'function',
-  room_hold: 'function',
   room_input: 'function',
   room_tick: 'function',
   room_snapshot_for: 'function',

@@ -24,10 +24,7 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
 - **Fair play.** Each tick steps a player's waiting inputs: at most `CATCH_UP` (3), and never more than the ticks
   since they joined plus `SLACK_TICKS` (6), so no one moves faster than the clock. At most `WAITING_LIMIT` (30) wait;
   past that the oldest are let go and counted as taken. A player whose inputs stop stands still with no control held,
-  and time away is not banked: `resumed` starts their allowance again from the clock. The tick a player says their
-  screen showed, `seen`, moves at most `SEEN_STEP` (4) a tick and is never older than `VIEW_LAG` (24) ticks.
-- **Holding.** The host can hold a player's inputs: each is still taken in order, but played as no control held. The
-  snapshot says so, so the page predicts the same.
+  and time away is not banked: `resumed` starts their allowance again from the clock.
 - **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the tick their
   screen last showed: the bodies that changed since then, to the bit, their own always, and the players gone since.
   When that tick is not kept, the snapshot holds every body. Snapshots go out every `SNAPSHOT_EVERY` (2) ticks, 30 a
@@ -38,7 +35,7 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
 ## Through WebAssembly
 
 `room-wasm` holds one room for each instance and imports nothing. It exports `reserve`, `release`, `room_open`,
-`room_join` (0 when full), `room_leave`, `room_hold`, `room_input`, `room_tick` (1 when snapshots are due),
+`room_join` (0 when full), `room_leave`, `room_input`, `room_tick` (1 when snapshots are due),
 `room_snapshot_for`, `room_welcome` and `room_layout` (the protocol, the most bytes a message may have, and how many
 times a second the host ticks it).
 `room_input` answers with a number:
@@ -57,6 +54,6 @@ snapshots, to the bit.
 
 ## Limits
 
-- No lag compensation: the room does not wind time back to judge what a player saw. `seen` is kept, held to range,
-  for when it does.
+- No lag compensation: the room does not wind time back to judge what a player saw, and keeps nothing for it. Holding
+  a player's inputs is not built either. Each is built when a system needs it.
 - `PLAYERS_MOST` and the probe are placeholders.

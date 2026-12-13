@@ -45,7 +45,7 @@ test('while the room agrees, its word is the probe predicted at the input it too
       assert.ok(own);
       const predicted = expected[snapshot.acknowledged - 1];
       if (predicted) agreed += Number(sameBits(own, predicted));
-      prediction.heard(own, snapshot.acknowledged, snapshot.held);
+      prediction.heard(own, snapshot.acknowledged);
       seen = snapshot.tick;
     }
     heard = page.received.length;
@@ -74,7 +74,7 @@ test('while the room agrees, its word is the probe predicted at the input it too
 /** A prediction that has heard the probe at rest at the origin, and predicted `inputs` inputs pushing right. */
 function predicted(inputs: number, rules: Rules = RULES) {
   const prediction = new Prediction(rules);
-  prediction.heard(probeOf(0, 0, 0, 0), 0, false);
+  prediction.heard(probeOf(0, 0, 0, 0), 0);
   for (let input = 0; input < inputs; input++) prediction.next(RIGHT, 0);
   return prediction;
 }
@@ -82,7 +82,7 @@ function predicted(inputs: number, rules: Rules = RULES) {
 test('where the room knows better, its word is taken at the input it took, and those it has not are stepped on it', () => {
   const prediction = predicted(5);
   const room = probeOf(-2, 3, 0.5, 0);
-  prediction.heard(room, 2, false);
+  prediction.heard(room, 2);
   const replayed = [RIGHT, RIGHT, RIGHT].reduce((probe, controls) => RULES.step(probe, controls), room);
   assert.ok(prediction.probe && sameBits(prediction.probe, replayed));
 });
@@ -93,19 +93,9 @@ test('a word that is, to the bit, what was predicted at that input steps nothing
   const atTwo = RULES.step(RULES.step(probeOf(0, 0, 0, 0), RIGHT), RIGHT);
   const before = prediction.probe;
   counted.steps = 0;
-  prediction.heard(atTwo, 2, false);
+  prediction.heard(atTwo, 2);
   assert.equal(counted.steps, 0);
   assert.equal(prediction.probe, before, 'the prediction stands as it was');
-});
-
-test('while the room holds the player, their inputs are predicted as no push, as the room plays them', () => {
-  const prediction = predicted(3);
-  const room = probeOf(1, 1, 0, 0);
-  prediction.heard(room, 1, true);
-  assert.ok(prediction.probe && sameBits(prediction.probe, RULES.step(RULES.step(room, NO_CONTROLS), NO_CONTROLS)));
-  prediction.next(RIGHT, 0);
-  const still = [0, 1, 2].reduce((probe) => RULES.step(probe, NO_CONTROLS), room);
-  assert.ok(prediction.probe && sameBits(prediction.probe, still), 'nor a new one');
 });
 
 test('past the most inputs kept, a tick makes no input and predicts nothing until the room takes some', () => {
@@ -113,7 +103,7 @@ test('past the most inputs kept, a tick makes no input and predicts nothing unti
   const before = prediction.probe;
   assert.equal(prediction.next(RIGHT, 0), null);
   assert.equal(prediction.probe, before);
-  prediction.heard(before ?? probeOf(0, 0, 0, 0), WAITING_MOST, false);
+  prediction.heard(before ?? probeOf(0, 0, 0, 0), WAITING_MOST);
   assert.ok(prediction.next(RIGHT, 0), 'once taken, the next is made');
 });
 

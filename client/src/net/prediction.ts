@@ -3,7 +3,7 @@
 // not taken are stepped on it again, unless its word is, to the bit, what was predicted at that input, as it is while
 // the room agrees: the prediction from there on is then already right, and nothing is stepped again.
 
-import { type Controls, NO_CONTROLS, type Probe, type Rules, sameBits } from '../rules/rules.ts';
+import { type Controls, type Probe, type Rules, sameBits } from '../rules/rules.ts';
 import type { Sent } from './wire.ts';
 
 /** The most inputs kept for the room to take: two seconds of ticks. A tick past it is not played, no input made and
@@ -23,8 +23,6 @@ export class Prediction {
   private readonly rules: Rules;
   private sequence = 0;
   private waiting: Waiting[] = [];
-  /** Whether the room holds the player's inputs, playing each as no control, as its last word said. */
-  private held = false;
   /** The probe after the newest input, and after the one before it; null before the room first says where it is. */
   probe: Probe | null = null;
   previous: Probe | null = null;
@@ -38,24 +36,22 @@ export class Prediction {
   next(controls: Controls, seen: number): readonly Sent[] | null {
     if (this.waiting.length >= WAITING_MOST) return null;
     this.sequence += 1;
-    const after = this.probe && this.rules.step(this.probe, this.held ? NO_CONTROLS : controls);
+    const after = this.probe && this.rules.step(this.probe, controls);
     [this.previous, this.probe] = [this.probe, after];
     this.waiting.push({ sequence: this.sequence, seen, controls, after });
     return this.waiting.slice(-SENT_MOST);
   }
 
-  /** The room's word: the player's own probe as it stands after their input `acknowledged`, and whether it holds
-   *  their inputs. A change of hold steps the inputs not taken again too, as the room plays them otherwise. */
-  heard(probe: Probe, acknowledged: number, held: boolean): void {
+  /** The room's word: the player's own probe as it stands after their input `acknowledged`. */
+  heard(probe: Probe, acknowledged: number): void {
     const taken = this.waiting.findLast((input) => input.sequence <= acknowledged);
-    const agreed = taken?.after && sameBits(taken.after, probe) && held === this.held;
+    const agreed = taken?.after && sameBits(taken.after, probe);
     this.waiting = this.waiting.filter((input) => input.sequence > acknowledged);
-    this.held = held;
     if (agreed) return;
     let [now, before] = [probe, probe];
     for (const input of this.waiting) {
       before = now;
-      now = this.rules.step(now, held ? NO_CONTROLS : input.controls);
+      now = this.rules.step(now, input.controls);
       input.after = now;
     }
     [this.previous, this.probe] = [before, now];

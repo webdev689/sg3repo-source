@@ -49,8 +49,7 @@ impl Room {
         }
         found.received = input.sequence;
         found.shown = found.shown.max(input.seen.min(clock));
-        let controls = if found.held { Controls::default() } else { input.controls };
-        found.waiting.push_back(Input { controls, ..input });
+        found.waiting.push_back(input);
         Ok(())
     }
 }

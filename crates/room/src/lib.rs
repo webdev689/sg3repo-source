@@ -60,12 +60,6 @@ impl Room {
         self.players.remove(&player).is_some()
     }
 
-    /// Holds a player's inputs, or lets them play: held, each is taken in its order and played as no control held,
-    /// as a room holds a player it is not ready for. False for a player not in the room.
-    pub fn hold(&mut self, player: PlayerId, held: bool) -> bool {
-        self.players.get_mut(&player).map(|found| found.held = held).is_some()
-    }
-
     /// One tick of the room's clock. It runs in this order, and each content system takes its own place in the list
     /// once there is one:
     /// 1. each player's waiting inputs step their probe, as many as the clock allows;

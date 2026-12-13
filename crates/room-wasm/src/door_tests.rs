@@ -96,14 +96,12 @@ fn a_welcome_names_the_player_the_protocol_and_the_room_s_clock() {
 }
 
 #[test]
-fn a_full_room_joins_no_one_and_leaving_and_holding_answer_for_players_in_it() {
+fn a_full_room_joins_no_one_and_leaving_answers_for_players_in_it() {
     room_open();
     let players: Vec<u32> = (0..PLAYERS_MOST).map(|_| room_join()).collect();
     assert!(players.iter().all(|&player| player != 0));
     assert_eq!(room_join(), 0, "full");
-    assert_eq!((room_hold(players[0], 1), room_hold(players[0], 0)), (1, 1));
     assert_eq!((room_leave(players[0]), room_leave(players[0])), (1, 0));
-    assert_eq!(room_hold(players[0], 1), 0, "gone");
 }
 
 #[test]
@@ -123,7 +121,7 @@ fn a_room_never_opened_answers_for_no_one() {
         assert_eq!(room_join(), 0);
         assert_eq!(room_tick(), 0);
         assert_eq!(send(1, &inputs_bytes(&[Input::default()])), Answer::NoSuchPlayer as u32);
-        assert_eq!((room_leave(1), room_hold(1, 1)), (0, 0));
+        assert_eq!(room_leave(1), 0);
         assert_eq!((snapshot_for(1), super::welcome(1)), (None, None));
     })
     .join()

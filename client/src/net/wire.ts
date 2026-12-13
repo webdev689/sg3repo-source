@@ -25,13 +25,12 @@ export interface Welcome {
 }
 
 /** The room after a tick, built on `base` (0: on nothing): the bodies changed since, the player's own always; the
- *  number of their last input it took; whether it holds their inputs; and the players gone since the base. */
+ *  number of their last input it took; and the players gone since the base. */
 export interface Snapshot {
   readonly kind: 'snapshot';
   readonly tick: number;
   readonly base: number;
   readonly acknowledged: number;
-  readonly held: boolean;
   readonly bodies: ReadonlyMap<number, Probe>;
   readonly gone: readonly number[];
 }
@@ -80,7 +79,7 @@ function snapshotOf(message: FromRoom): Snapshot | null {
     bodies.set(body.player(), probeOf(body.x(), body.y(), body.vx(), body.vy()));
   }
   const [tick, base, gone] = [Number(read.tick()), Number(read.base()), Array.from(read.goneArray() ?? [])];
-  return { kind: 'snapshot', tick, base, acknowledged: read.acknowledged(), held: read.held(), bodies, gone };
+  return { kind: 'snapshot', tick, base, acknowledged: read.acknowledged(), bodies, gone };
 }
 
 /** A room's message, or null for bytes that are none: flatc's TypeScript reads without a verifier, so whatever it

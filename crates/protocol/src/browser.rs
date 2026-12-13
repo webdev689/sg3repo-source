@@ -82,7 +82,6 @@ pub fn read_from_room(bytes: &[u8]) -> Option<FromRoom> {
         tick: snapshot.tick(),
         base: snapshot.base(),
         acknowledged: snapshot.acknowledged(),
-        held: snapshot.held(),
         bodies: bodies.collect(),
         gone: snapshot.gone().into_iter().flatten().collect(),
     }))

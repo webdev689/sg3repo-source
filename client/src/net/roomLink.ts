@@ -122,7 +122,7 @@ class Link implements RoomLink {
     const own = whole?.bodies.get(joined.player);
     if (!own) return;
     const was = joined.prediction.probe;
-    joined.prediction.heard(own, snapshot.acknowledged, snapshot.held);
+    joined.prediction.heard(own, snapshot.acknowledged);
     this.smoothing.moved(was, joined.prediction.probe);
   }
 }

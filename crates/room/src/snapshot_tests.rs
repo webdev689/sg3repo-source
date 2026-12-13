@@ -44,11 +44,9 @@ fn a_snapshot_on_the_tick_a_screen_showed_holds_the_bodies_that_moved_and_the_vi
 }
 
 #[test]
-fn a_snapshot_says_which_input_the_room_took_last_and_whether_it_holds_the_viewer() {
-    let (mut room, players) = room_of_three(10);
-    room.hold(players[0], true);
-    let snapshot = room.snapshot_for(players[0]).unwrap();
-    assert_eq!((snapshot.acknowledged, snapshot.held), (10, true));
+fn a_snapshot_says_which_input_the_room_took_last() {
+    let (room, players) = room_of_three(10);
+    assert_eq!(room.snapshot_for(players[0]).unwrap().acknowledged, 10);
     assert_eq!(room.snapshot_for(99), None, "no such player");
 }
 

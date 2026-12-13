@@ -52,7 +52,6 @@ fn a_snapshot_is_read_as_the_room_wrote_it() {
         tick: 12,
         base: 8,
         acknowledged: 7,
-        held: true,
         bodies: vec![(2, Probe { x: -0.0, y: 1.5, vx: 0.25, vy: -3.0 }), (5, Probe::default())],
         gone: vec![4, 9],
     };

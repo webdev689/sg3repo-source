@@ -125,12 +125,6 @@ pub extern "C" fn room_leave(player: u32) -> u32 {
     with_room(|room| room.leave(player)).unwrap_or(false).into()
 }
 
-/// Holds a player's inputs (`held` 1) or lets them play (0): 1 when they are in the room, else 0.
-#[unsafe(no_mangle)]
-pub extern "C" fn room_hold(player: u32, held: u32) -> u32 {
-    with_room(|room| room.hold(player, held != 0)).unwrap_or(false).into()
-}
-
 /// A player's message, in the `length` bytes at `address`: an `Answer` as its number.
 ///
 /// # Safety

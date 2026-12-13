@@ -1,9 +1,9 @@
 //! What keeps a room fair whatever a browser sends or however its line stalls: no input taken faster than the clock,
-//! no burst refused, no time away banked and spent as speed, no body frozen mid-move by inputs that stop, a screen
-//! once behind not stepped without control at each late input after, and a seen tick that cannot leap.
+//! no burst refused, no time away banked and spent as speed, no body frozen mid-move by inputs that stop, and a screen
+//! once behind not stepped without control at each late input after.
 
 use super::*;
-use crate::players::{CATCH_UP, SEEN_STEP, SLACK_TICKS, VIEW_LAG, WAITING_LIMIT};
+use crate::players::{CATCH_UP, SLACK_TICKS, STALL_TICKS, WAITING_LIMIT};
 use rules::{Controls, Probe, step};
 
 const PUSH: Controls = Controls { x: 1.0, y: 0.25 };
@@ -77,7 +77,7 @@ fn time_spent_away_is_not_banked_and_spent_as_speed() {
 }
 
 #[test]
-fn a_player_whose_inputs_stop_is_stepped_holding_no_control_once_a_views_lag_behind() {
+fn a_player_whose_inputs_stop_is_stepped_holding_no_control_once_a_stall_behind() {
     let mut room = Room::default();
     let player = room.join().unwrap();
     for sequence in 1..=60 {
@@ -85,10 +85,10 @@ fn a_player_whose_inputs_stop_is_stepped_holding_no_control_once_a_views_lag_beh
         room.tick();
     }
     let stopped_sending = room.players[&player].probe;
-    for _ in 0..VIEW_LAG {
+    for _ in 0..STALL_TICKS {
         room.tick();
     }
-    assert_eq!(room.players[&player].probe, stopped_sending, "a view's lag to send again");
+    assert_eq!(room.players[&player].probe, stopped_sending, "a stall's ticks to send again");
     for _ in 0..600 {
         room.tick();
     }
@@ -125,24 +125,4 @@ fn a_screen_that_fell_behind_once_is_not_stepped_without_control_again_at_each_l
         let taken = found.acknowledged as usize;
         assert_eq!(found.probe, foreseen[taken], "after input {taken}, as the page foresaw it");
     }
-}
-
-#[test]
-fn the_tick_a_player_says_they_saw_moves_on_a_few_at_a_time_and_never_back() {
-    let mut room = Room::default();
-    let player = room.join().unwrap();
-    for _ in 0..30 {
-        room.tick();
-    }
-    // Claimed at tick 30: twenty ticks back, now, far ahead, then the room's first tick.
-    let claims = [10, 30, 130, 0];
-    let mut seen = Vec::new();
-    for (sequence, claim) in (1..).zip(claims) {
-        room.input(player, pushing(sequence, claim)).unwrap();
-        room.tick();
-        seen.push(room.players[&player].seen);
-    }
-    // The first, taken at tick 31, is held to no further back than a view's lag.
-    let first = 31 - VIEW_LAG;
-    assert_eq!(seen, [first, first + SEEN_STEP, first + 2 * SEEN_STEP, first + 2 * SEEN_STEP]);
 }

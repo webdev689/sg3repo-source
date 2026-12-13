@@ -30,7 +30,6 @@ pub fn snapshot_bytes(snapshot: &room::Snapshot) -> Vec<u8> {
         tick: snapshot.tick,
         base: snapshot.base,
         acknowledged: snapshot.acknowledged,
-        held: snapshot.held,
         bodies: Some(builder.create_vector(&bodies)),
         gone: Some(builder.create_vector(&snapshot.gone)),
     };
