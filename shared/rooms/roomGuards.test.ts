@@ -143,6 +143,22 @@ test('one account plays once in a room: joining again closes its older socket', 
   );
 });
 
+test("a trap as the older tab's player leaves fails the room, and the newer tab joins nothing", async () => {
+  const door = openRoomDoor(ROOM_WASM);
+  const trapping = {
+    ...door,
+    leave: () => {
+      throw new WebAssembly.RuntimeError('unreachable');
+    },
+  };
+  const { host, clock, restarts } = hosted(undefined, trapping);
+  const older = await joined(host, '203.0.113.9', 'same');
+  const newer = await joined(host, '198.51.100.7', 'same');
+  assert.deepEqual([older.closed, newer.closed, newer.received.length], [CLOSES.elsewhere, CLOSES.failed, 0]);
+  assert.equal(restarts.count, 1);
+  assert.equal(clock.waiting, 0, 'no timer left');
+});
+
 test('a full room refuses plainly', async () => {
   const { host } = hosted();
   const pages = [];

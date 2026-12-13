@@ -63,7 +63,8 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     too. Snapshots go out once after a fire's ticks, when due. With no one playing it stops ticking.
   - An input the room does not take closes its socket with the reason.
   - A call into the room that throws, a WebAssembly trap, closes every socket as failed and tells whoever hosts it to
-    start over: online the object resets itself (`ctx.abort`); alone the worker closes.
+    start over: online the object resets itself (`ctx.abort`); alone the worker closes. The host calls into it no
+    more, so a join under way when it failed stops there.
 - **The room's door** (`shared/rooms/roomDoor.ts`) checks the module's exports, names and kinds, against the room's
   as it loads, and reads the protocol, the most bytes and the tick rate from `room_layout`. It lends the room bytes
   through `reserve` and gives them back in `finally`, and reads the memory afresh for each call, as it may grow. The

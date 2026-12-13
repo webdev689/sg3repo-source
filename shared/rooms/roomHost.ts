@@ -201,8 +201,9 @@ export class RoomHost {
   }
 
   /** A call into the room. One that throws (a WebAssembly trap) leaves the room's memory past trusting: every socket
-   *  is closed, and whoever hosts it starts over. */
+   *  is closed, and whoever hosts it starts over. Once it has, nothing calls into it again. */
   private call<T>(into: () => T): T | undefined {
+    if (this.broken) return undefined;
     try {
       return into();
     } catch {
