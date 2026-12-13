@@ -14,8 +14,8 @@ export interface Counter {
 }
 
 /** What a limit counts asks by: an address (IPv6 by its /64), a network (IPv6 by its /48), everyone at once, an
- *  account, a username tried from everywhere, or a username tried from one address. */
-export type By = 'address' | 'network' | 'everywhere' | 'account' | 'name' | 'name at address';
+ *  account, a username tried from everywhere, or a username tried from one network. */
+export type By = 'address' | 'network' | 'everywhere' | 'account' | 'name' | 'name at network';
 
 /** At most `most` asks of a `kind` by each `by` within each `window` of milliseconds. */
 export interface Limit {
@@ -33,7 +33,7 @@ export interface Asker {
 }
 
 /** Whether a limit counts by a username, so it can be counted only once the name is read. */
-export const byName = (limit: Limit): boolean => limit.by === 'name' || limit.by === 'name at address';
+export const byName = (limit: Limit): boolean => limit.by === 'name' || limit.by === 'name at network';
 
 function keyOf(limit: Limit, asker: Asker): string {
   const needed = (subject: string | null) => {
@@ -52,8 +52,8 @@ function keyOf(limit: Limit, asker: Asker): string {
       return `${limit.kind}:${needed(asker.account)}`;
     case 'name':
       return `${limit.kind}:${name()}`;
-    case 'name at address':
-      return `${limit.kind}:${name()}:${addressKey(asker.address)}`;
+    case 'name at network':
+      return `${limit.kind}:${name()}:${networkKey(asker.address)}`;
   }
 }
 

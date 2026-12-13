@@ -144,6 +144,25 @@ test('guesses at one name from one address are slowed, but its owner elsewhere s
   assert.equal((await signIn('Mariner', PASSWORD, '198.51.100.2')).status, 200, 'the owner, elsewhere, signs in');
 });
 
+test('guesses at one name from the /64s of one IPv6 /48 share its ten', async () => {
+  const { named, signIn } = accounts();
+  await named('Mariner');
+  for (let net = 0; net < 10; net++)
+    assert.equal((await signIn('Mariner', 'wrong password', `2001:db8:4c:${net.toString(16)}::1`)).status, 401);
+  assert.equal((await signIn('Mariner', PASSWORD, '2001:db8:4c:ff::1')).status, 429, 'another /64 of the same /48');
+  assert.equal((await signIn('Mariner', PASSWORD, '2001:db8:4d::1')).status, 200, 'the owner, in another /48');
+});
+
+test('sign-ins from the /64s of one IPv6 /48 meet a ceiling of their own', async () => {
+  const { signIn } = accounts();
+  const tries = Array.from({ length: 40 }, (_slot, each) =>
+    signIn(`Name${each}`, PASSWORD, `2001:db8:4c:${(each % 4).toString(16)}::1`),
+  );
+  for (const tried of await Promise.all(tries)) assert.equal(tried.status, 401);
+  assert.equal((await signIn('Mariner', PASSWORD, '2001:db8:4c:ff::1')).status, 429, 'another /64 of the same /48');
+  assert.equal((await signIn('Mariner', PASSWORD, '2001:db8:4d::1')).status, 401, 'another /48 is not slowed');
+});
+
 test('guesses at one name are counted as one however its letters are typed', async () => {
   const { named, signIn } = accounts();
   await named('Mariner');

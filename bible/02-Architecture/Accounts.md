@@ -42,7 +42,7 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
 | `POST /v1/guest` | anyone | 10 an hour per network, 500 an hour everywhere | A new guest and its session |
 | `GET /v1/me` | a live session | Cloudflare's 60 a minute per address | The account: its id, and its username (null for a guest) |
 | `POST /v1/register` | a live guest | Cloudflare's 60 a minute per address first; then 10 an hour per address | The guest takes a username and password, converted in place |
-| `POST /v1/login` | anyone | Cloudflare's 10 a minute per address first; then 20 per address, 10 per name per address, 100 per name, each in 10 minutes | A new session |
+| `POST /v1/login` | anyone | Cloudflare's 10 a minute per address first; then 20 per address, 40 per network, 10 per name per network, 100 per name, each in 10 minutes | A new session |
 | `POST /v1/logout` | a session token | Cloudflare's 60 a minute per address | Ends that session |
 | `POST /v1/ticket` | a live session | Cloudflare's 60 a minute per address first; then 120 an hour per account | A one-time ticket to join one room |
 
@@ -84,6 +84,10 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
 
 - Signing in with a password takes a session for that account; a guest's progress in the browser stays with the
   guest.
+- Anyone with 10 IPv4 addresses, or 10 IPv6 /48s, can stop a username's password working for everyone for 10
+  minutes at a time: 10 wrong guesses from each reach the name's ceiling of 100, which counts guesses from everywhere.
+  A browser already signed in stays signed in. Whether such a sign-in should ask for a check instead waits on the
+  owner ([[A Check Before Signing In]]).
 - Cloudflare counts in each of its locations apart, so its limits are near, not exact; the database's limits
   hold across them.
 - Discord, changing a password, signing out everywhere, deleting an account and getting one back wait on the owner

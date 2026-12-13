@@ -102,11 +102,13 @@ export const ROUTES: readonly Route[] = [
     path: '/v1/login',
     auth: 'none',
     atCloudflare: 'signIns',
-    // A name is counted from one address, so one address cannot lock it alone, and from everywhere, so many meet a
-    // ceiling.
+    // Counted by address and by network, so the many /64s of one IPv6 /48 reach a password's hash no more than two
+    // would. A name is counted from one network, so one network cannot lock it alone, and from everywhere, so many
+    // meet a ceiling.
     limits: [
       { kind: 'login', by: 'address', most: 20, window: 10 * MINUTE },
-      { kind: 'name', by: 'name at address', most: 10, window: 10 * MINUTE },
+      { kind: 'logins', by: 'network', most: 40, window: 10 * MINUTE },
+      { kind: 'name', by: 'name at network', most: 10, window: 10 * MINUTE },
       { kind: 'name', by: 'name', most: 100, window: 10 * MINUTE },
     ],
     answer: login,

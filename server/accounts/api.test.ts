@@ -23,7 +23,12 @@ test('every route declares its method, path, who may ask, and its limits, as thi
       'POST /v1/login',
       'none',
       "Cloudflare's signIns by address",
-      ['login by address: 20 in 10 min', 'name by name at address: 10 in 10 min', 'name by name: 100 in 10 min'],
+      [
+        'login by address: 20 in 10 min',
+        'logins by network: 40 in 10 min',
+        'name by name at network: 10 in 10 min',
+        'name by name: 100 in 10 min',
+      ],
     ],
     ['POST /v1/logout', 'token', "Cloudflare's tokens by address", []],
     ['POST /v1/ticket', 'live', "Cloudflare's tokens by address", ['ticket by account: 120 in 60 min']],

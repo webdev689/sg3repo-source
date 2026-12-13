@@ -36,6 +36,7 @@ Sign-in is built as No Shores has it, less what waits here ([[Accounts]]):
 - [[Delete My Account]]
 - [[Get an Account Back]]
 - [[A Check Before a New Guest]]
+- [[A Check Before Signing In]]
 - [[Sign-In Goes Live]]
 
 ## The rooms
