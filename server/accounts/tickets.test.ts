@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { accounts } from './accountsForTests.ts';
+import { TICKET_MS, redeem } from './tickets.ts';
+
+/** A world, and a ticket its token's session asks to join a room. */
+function world() {
+  const made = accounts();
+  const ticketFor = async (token: string, room = 'test-a') =>
+    (await made.ask('POST', '/v1/ticket', { token, body: { room } })).body['ticket'] as string;
+  const redeemed = (ticket: string, room = 'test-a') => redeem(made.deps.database, ticket, room, made.clock.now);
+  return { ...made, ticketFor, redeemed };
+}
+
+test('a ticket tells the room it names whose it is, once', async () => {
+  const { ask, guest, ticketFor, redeemed } = world();
+  const token = await guest();
+  const account = ((await ask('GET', '/v1/me', { token })).body['account'] as { id: string }).id;
+  const ticket = await ticketFor(token);
+  assert.match(ticket, /^[0-9a-f]{64}$/);
+  assert.deepEqual(await redeemed(ticket), { account, name: null }, "a guest's ticket names no one");
+  assert.equal(await redeemed(ticket), null, 'spent');
+});
+
+test("a named account's ticket names its username", async () => {
+  const { named, ticketFor, redeemed } = world();
+  const ticket = await ticketFor(await named('Mariner'));
+  assert.equal((await redeemed(ticket))?.name, 'Mariner');
+});
+
+test('a ticket shown at another room is refused, and spent all the same', async () => {
+  const { guest, ticketFor, redeemed } = world();
+  const ticket = await ticketFor(await guest(), 'test-a');
+  assert.equal(await redeemed(ticket, 'test-b'), null);
+  assert.equal(await redeemed(ticket, 'test-a'), null);
+});
+
+test('a ticket past its minute is refused', async () => {
+  const { clock, guest, ticketFor, redeemed } = world();
+  const ticket = await ticketFor(await guest());
+  clock.now += TICKET_MS;
+  assert.equal(await redeemed(ticket), null);
+});
+
+test("a ticket is never the session's token, the token joins no room, and the database keeps neither", async () => {
+  const { deps, guest, ticketFor, redeemed } = world();
+  const token = await guest();
+  const ticket = await ticketFor(token);
+  assert.notEqual(ticket, token);
+  assert.equal(await redeemed(token), null);
+  const kept = JSON.stringify((await deps.database.prepare('SELECT * FROM tickets JOIN sessions').all()).results);
+  assert.ok(!kept.includes(ticket) && !kept.includes(token), kept);
+});
+
+test('a ticket goes with its session', async () => {
+  const { ask, guest, ticketFor, redeemed } = world();
+  const token = await guest();
+  const ticket = await ticketFor(token);
+  await ask('POST', '/v1/logout', { token });
+  assert.equal(await redeemed(ticket), null);
+});
+
+test("a ticket is asked for by a room's name", async () => {
+  const { ask, guest } = world();
+  const token = await guest();
+  for (const body of [{}, { room: '' }, { room: 'Test A' }, { room: 'x'.repeat(129) }, { room: 7 }]) {
+    const refused = await ask('POST', '/v1/ticket', { token, body });
+    assert.deepEqual([refused.status, refused.body['error']], [400, 'Name the room to join.'], JSON.stringify(body));
+  }
+});
+
+test('a room showing something that is no ticket learns nothing, and spends nothing', async () => {
+  const { guest, ticketFor, redeemed } = world();
+  const ticket = await ticketFor(await guest());
+  assert.equal(await redeemed(ticket.toUpperCase()), null);
+  assert.equal(await redeemed(''), null);
+  assert.ok(await redeemed(ticket));
+});

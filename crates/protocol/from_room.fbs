@@ -1,0 +1,46 @@
+// What a room sends a browser. flatc makes the Rust and the TypeScript from this file (`cargo xtask schema`).
+// The welcome comes first in the union, and its protocol field never moves: a page of any version can still read
+// which protocol the room speaks, and reload when it is not its own.
+
+// A player's probe: their number, then its numbers as the rules hold them, exact, so the page predicts to the bit.
+struct Body {
+  player: uint;
+  x: double;
+  y: double;
+  vx: double;
+  vy: double;
+}
+
+// A player's first message: the room's protocol, their number, the room's clock, how many times a second it ticks,
+// and how many ticks pass between two snapshots.
+table Welcome {
+  protocol: uint;
+  player: uint;
+  tick: ulong;
+  tick_hz: uint;
+  snapshot_every: uint;
+}
+
+// The room after a tick, built on `base`, the tick the player's screen last showed (0: built on nothing, the whole
+// room): the bodies that moved since, the player's own always; the number of their last input the room took; whether
+// the room holds their inputs; and the players gone since the base.
+table Snapshot {
+  tick: ulong;
+  base: ulong;
+  acknowledged: uint;
+  held: bool;
+  bodies: [Body];
+  gone: [uint];
+}
+
+union FromRoomBody {
+  Welcome,
+  Snapshot,
+}
+
+table FromRoom {
+  body: FromRoomBody;
+}
+
+root_type FromRoom;
+file_identifier "SGFR";

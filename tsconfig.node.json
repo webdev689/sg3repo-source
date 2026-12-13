@@ -1,5 +1,6 @@
 {
-  // What Node runs beside the tests: the build's own config, with Node's types and no browser's.
+  // What Node runs beside the client's tests: the server's tests, the aids only they reach and the build's own
+  // config, with Node's types and no browser's or Worker's.
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023"],
@@ -8,5 +9,5 @@
     "checkJs": true,
     "tsBuildInfoFile": "./node_modules/.tmp/node.tsbuildinfo"
   },
-  "include": ["vite.config.ts", "eslint.config.js"]
+  "include": ["server/**/*.test.ts", "server/**/*ForTests.ts", "vite.config.ts", "eslint.config.js"]
 }

@@ -29,7 +29,17 @@ The client is two threads, and its code sits in layers that import only downward
 | `gpu` | The game thread | Draws with WebGPU |
 | `game` | The game thread | Runs the frames and holds the world |
 
+Each part has its own note:
+
 - [[The Game Thread]]: the game in a worker, and what the page does for it.
 - [[GPU Drawing]]: how the game thread draws.
-- The server, as the only authority, and prediction, with the game's rules in Rust run in the browser too, are the
-  `net` and `rules` layers; they come next. Accounts come with them.
+- [[The Rules]]: the game's rules, the same to the bit in the room and in every browser, and the WebAssembly doors
+  they are called through.
+- [[The Room]]: the one authority over a shared space, which takes each player's inputs in order and sends each the
+  snapshot built for them.
+- [[Messages]]: every message between a browser and its room, one schema for each direction, with the protocol's
+  version that turns away a page built on another.
+- [[Accounts]]: sign-in on its own Worker over D1. Every player starts as a guest; a room learns who joins through a
+  one-time ticket, never the player's token.
+- The rooms' server, and the browser's connection to it with prediction, are the `net` and `rules` layers; they come
+  next.

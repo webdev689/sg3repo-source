@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { accounts } from './accountsForTests.ts';
+import { GUESTS_SWEPT_MOST, sweep } from './housekeeping.ts';
+import { HOUR } from './limits.ts';
+import { SESSION_IDLE_MS } from './sessions.ts';
+import { TICKET_MS } from './tickets.ts';
+
+test('a count is swept once its window ends, so no address it names outlives the window by more than an hour', async () => {
+  const { clock, deps, guest, rows } = accounts();
+  clock.now = 5 * HOUR;
+  await guest();
+  assert.equal(await rows('limits'), 2, "one network's count, and everywhere's");
+  clock.now = 6 * HOUR - 1;
+  await sweep(deps.database, clock.now);
+  assert.equal(await rows('limits'), 2, 'within its hour');
+  clock.now = 6 * HOUR;
+  await sweep(deps.database, clock.now);
+  assert.equal(await rows('limits'), 0);
+});
+
+test('a ticket past its minute is swept', async () => {
+  const { ask, clock, deps, guest, rows } = accounts();
+  await ask('POST', '/v1/ticket', { token: await guest(), body: { room: 'test-a' } });
+  await sweep(deps.database, clock.now + TICKET_MS - 1);
+  assert.equal(await rows('tickets'), 1);
+  await sweep(deps.database, clock.now + TICKET_MS);
+  assert.equal(await rows('tickets'), 0);
+});
+
+test("a named account's lapsed session is swept, and the account kept", async () => {
+  const { clock, deps, named, rows } = accounts();
+  await named('Mariner');
+  await sweep(deps.database, clock.now + SESSION_IDLE_MS);
+  assert.equal(await rows('sessions'), 1, 'not yet lapsed');
+  await sweep(deps.database, clock.now + SESSION_IDLE_MS + 1);
+  assert.deepEqual([await rows('sessions'), await rows('accounts')], [0, 1]);
+});
+
+test('a guest unused for 30 days is swept with all that hangs off it; one in use, and a named one, are kept', async () => {
+  const { ask, clock, deps, guest, named, rows } = accounts();
+  const away = await guest();
+  await ask('POST', '/v1/ticket', { token: away, body: { room: 'test-a' } });
+  const playing = await guest();
+  await named('Mariner');
+  clock.now += SESSION_IDLE_MS - HOUR;
+  assert.equal((await ask('GET', '/v1/me', { token: playing })).status, 200);
+  clock.now += HOUR + 1;
+  await sweep(deps.database, clock.now);
+  assert.equal((await ask('GET', '/v1/me', { token: away })).status, 401, '30 days away');
+  assert.equal((await ask('GET', '/v1/me', { token: playing })).status, 200, 'seen within the 30 days');
+  // The named account stays; its session, unseen as long, lapsed.
+  assert.deepEqual([await rows('accounts'), await rows('sessions'), await rows('tickets')], [2, 1, 0]);
+});
+
+test('one sweep deletes a bounded number of unused guests, and the next takes the rest', async () => {
+  const { clock, deps, rows } = accounts();
+  const made = deps.database.prepare('INSERT INTO accounts (id, created_at) VALUES (?1, ?2)');
+  await deps.database.batch(
+    Array.from({ length: GUESTS_SWEPT_MOST + 1 }, (_slot, each) => made.bind(`guest-${each}`, 0)),
+  );
+  await sweep(deps.database, clock.now + SESSION_IDLE_MS);
+  assert.equal(await rows('accounts'), 1);
+  await sweep(deps.database, clock.now + SESSION_IDLE_MS);
+  assert.equal(await rows('accounts'), 0);
+});

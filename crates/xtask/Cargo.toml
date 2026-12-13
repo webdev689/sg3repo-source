@@ -6,5 +6,9 @@ rust-version.workspace = true
 publish.workspace = true
 description = "The repository's own checks, run as `cargo xtask <command>`."
 
+[dependencies]
+# The rules' layout and agreement fingerprint, which the generated code and the protocol's version are made from.
+rules = { path = "../rules" }
+
 [lints]
 workspace = true

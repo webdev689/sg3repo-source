@@ -1,0 +1,50 @@
+// A world of accounts for the tests: the web API on a fresh database, its clock where a test sets it, and Cloudflare's
+// count of sign-ins standing aside unless a test stubs it.
+
+import { handle } from './api.ts';
+import type { Deps } from './routes.ts';
+import { sqliteForTests } from './sqliteForTests.ts';
+
+export const API = 'https://accounts.test';
+export const PASSWORD = 'long enough';
+
+/** How a test asks: a body to send as JSON, a session token, the address it comes from, and any other headers. */
+interface Asking {
+  readonly body?: unknown;
+  readonly token?: string;
+  readonly from?: string;
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
+export function accounts() {
+  const clock = { now: 1_000_000 };
+  const deps: Deps = {
+    database: sqliteForTests(),
+    now: () => clock.now,
+    signIns: { limit: () => Promise.resolve({ success: true }) },
+    commit: '',
+  };
+  const ask = async (method: string, path: string, asking: Asking = {}) => {
+    const headers: Record<string, string> = { 'CF-Connecting-IP': asking.from ?? '203.0.113.9', ...asking.headers };
+    if (asking.token !== undefined) headers['Authorization'] = `Bearer ${asking.token}`;
+    const body = asking.body === undefined ? null : JSON.stringify(asking.body);
+    const response = await handle(new Request(`${API}${path}`, { method, headers, body }), deps);
+    const text = await response.text();
+    return { status: response.status, body: (text ? JSON.parse(text) : {}) as Record<string, unknown>, response };
+  };
+  /** A new guest's session token. */
+  const guest = async () => (await ask('POST', '/v1/guest')).body['token'] as string;
+  /** A new account with this username, and its session token. */
+  const named = async (username: string) => {
+    const token = await guest();
+    const answer = await ask('POST', '/v1/register', { body: { username, password: PASSWORD }, token });
+    if (answer.status !== 200) throw new Error(`${username} not named: ${JSON.stringify(answer.body)}`);
+    return token;
+  };
+  const signIn = (username: string, password = PASSWORD, from?: string) =>
+    ask('POST', '/v1/login', { body: { username, password }, ...(from === undefined ? {} : { from }) });
+  /** How many rows a table holds. */
+  const rows = async (table: string) =>
+    (await deps.database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).first<{ count: number }>())?.count;
+  return { deps, clock, ask, guest, named, signIn, rows };
+}

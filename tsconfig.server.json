@@ -1,0 +1,12 @@
+{
+  // The Workers: Cloudflare's runtime types, with neither the DOM nor Node's, so code that leans on either is refused
+  // here. Their tests and the aids only tests reach run on Node, typed in tsconfig.node.json.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types"],
+    "tsBuildInfoFile": "./node_modules/.tmp/server.tsbuildinfo"
+  },
+  "include": ["server"],
+  "exclude": ["server/**/*.test.ts", "server/**/*ForTests.ts"]
+}

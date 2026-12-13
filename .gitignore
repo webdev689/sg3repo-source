@@ -2,12 +2,13 @@
 bible/.obsidian/workspace*.json
 .DS_Store
 
-# Builds and the toolkit's working folders.
+# Builds, the code `cargo xtask schema` and `cargo xtask wasm` make, and the toolkit's working folders.
 /target/
+/generated/
 graphify-out/
 .serena/
 
-# What the TypeScript tools install and make.
+# What the TypeScript tools install and make, and Wrangler's local databases and builds.
 node_modules/
 /dist/
-/generated/
+.wrangler/
