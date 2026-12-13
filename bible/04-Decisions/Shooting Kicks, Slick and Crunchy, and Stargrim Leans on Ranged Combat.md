@@ -15,12 +15,17 @@ Asked which game's shooting feel they picture:
 
 > "Destiny has the best gun feel"
 
+Told that sound is a large part of that feel and Stargrim has none yet:
+
+> "Yeah sound will be something we tackle seperately but we are definitely going to go deep with it"
+
 ## What it settles
 
 - Shooting has kick, above all in first person.
 - The shooting feel aimed for is Destiny's.
 - Most ranged weapons are energy weapons, and they still feel slick and crunchy to fire.
 - Stargrim puts more weight on ranged combat than No Shores does.
+- Sound is its own piece of work, done separately and in depth.
 
 Links: [[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]],
 [[First Person Aims Down the Sights, as Starfield Does, With Optics on an Integrated Rail]]
