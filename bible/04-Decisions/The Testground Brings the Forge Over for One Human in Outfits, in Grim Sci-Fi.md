@@ -1,0 +1,64 @@
+---
+type: decision
+date: 2026-12-13
+status: in force
+---
+# The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi
+
+> "Alright next for Stargrim is setting up its testground.
+>
+> Stargrim is going to utilize a refined forge system. The mannaquin, animations, and everything carry over for 3rd
+> and first person, including the shading.
+>
+> 1. We will need to select a new color pallate
+> 2. Piece gear is gone in favor of outfits which also still reflect on the first person hands. The head gear can
+> still be toggled on and off
+> 3. One race, human. Felid and anole do not carry over.
+> 4. New ranged weapons will utilize the animations for the current as reference. Melee weapons will do the same."
+
+The owner then sent three pictures for the style: a white-and-grey armoured patrol suit worn over a dark under-suit;
+a chunky rifle seen in first person, with the shots left on a small screen at its back; and two katana-like blades,
+one white and one black with a red glowing edge. With them:
+
+> "Grim sci fi is what im thinking.
+>
+> For the ranged weapon. Melee weapon, and outfit. I want to utilize free models online or if you feel like you can
+> do it better, design it yourself,  to test and see if this will be a good fit to our workflow for this.
+>
+> 1. Our first melee weapon will utilize the sword stance/attack
+> 2. Our ranged weapon will utilize the chainbell for stance/attack
+>
+> I will provide references for the style im hoping to achieve
+>
+> 1. Outfit: The standard USC (United Sol Colonies) patrol attire.
+> 2. Ranged: The standard USC semi automatic photon rifle
+> 3. Melee: A new type of melee weapon. This is akin to the lightsaber from star wars. The weapon itself is blade
+> based but folds and retracts in out itself when being holstered and comes back out when holstered, activating its
+> element which encompasses the blade itself.
+>
+> Note: Climbing will not be making a return in stargrim.
+>
+> I want you to develop everything in full, be as detailed as possible and really go above and beyond to get this
+> right. Please take your time, ill let you decide on the color pallate and take some autonomy."
+
+> "Note: mantling and vaulting will return, just not climbing"
+
+## What it settles
+
+- Stargrim's testground comes next.
+- Stargrim uses a refined forge: the mannequin, its animations and the rest come over, in third and first person,
+  shading included.
+- The colours are a new palette, grim sci-fi, and the owner leaves the palette to Claude.
+- There are no pieces of gear: a figure wears an outfit, and the outfit shows on the hands in first person. Head gear
+  can still be turned on and off.
+- There is one race, human. Felid and anole do not come over.
+- New ranged and melee weapons take the current weapons' animations as their reference. The first melee weapon uses
+  the sword's stance and attack; the first ranged weapon uses the chainbell's.
+- The first outfit is the standard USC (United Sol Colonies) patrol attire; the first ranged weapon is the standard USC
+  semi-automatic photon rifle; the first melee weapon is a blade that folds and retracts into itself when holstered,
+  comes back out when drawn, and lights an element around the whole blade.
+- The outfit and the two weapons come from free models online, or are designed by Claude where Claude can do better,
+  to test whether that fits the workflow.
+- Climbing does not come back. Mantling and vaulting do.
+
+Links: [[The Forge]], [[First Person]], [[The Test Ground]], [[Movement]]
