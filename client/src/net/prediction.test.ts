@@ -98,6 +98,21 @@ test('a word that is, to the bit, what was predicted at that input steps nothing
   assert.equal(prediction.probe, before, 'the prediction stands as it was');
 });
 
+test('a second word at the input already heard steps nothing again when it agrees', () => {
+  const counted = counting();
+  const prediction = predicted(5, counted.rules);
+  const atTwo = RULES.step(RULES.step(probeOf(0, 0, 0, 0), RIGHT), RIGHT);
+  prediction.heard(atTwo, 2);
+  counted.steps = 0;
+  prediction.heard(atTwo, 2);
+  assert.equal(counted.steps, 0, 'the room took nothing new, and agrees as before');
+  prediction.heard(probeOf(-2, 3, 0.5, 0), 2);
+  assert.equal(counted.steps, 3, 'one that disagrees steps those not taken on it');
+  counted.steps = 0;
+  prediction.heard(probeOf(-2, 3, 0.5, 0), 2);
+  assert.equal(counted.steps, 0, 'and once heard, it is agreed with');
+});
+
 test('past the most inputs kept, a tick makes no input and predicts nothing until the room takes some', () => {
   const prediction = predicted(WAITING_MOST);
   const before = prediction.probe;

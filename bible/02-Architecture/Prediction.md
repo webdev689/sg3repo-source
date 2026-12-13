@@ -43,7 +43,8 @@ room.
   and nothing predicted, while 120 wait, two seconds of them, as an input let go would leave a gap the room refuses.
 - **The room's word.** Each snapshot says where the player's probe stands after the last input the room took. Where
   that is, to the bit, what was predicted at that input, the prediction from there on is already right and nothing is
-  stepped again, as it is while the room agrees. Else the inputs not yet taken are stepped again on the room's word.
+  stepped again, as it is while the room agrees; a word at the input it took last time is checked against its last
+  word. Else the inputs not yet taken are stepped again on the room's word.
 - **A correction eased** (`net/smoothing.ts`). The rules' probe stands at the room's place at once; only the drawing
   glides there, closing all but about a third of the gap in 0.07 seconds. A correction farther than 2 units is drawn
   at once.

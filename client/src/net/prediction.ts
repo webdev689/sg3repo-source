@@ -23,6 +23,9 @@ export class Prediction {
   private readonly rules: Rules;
   private sequence = 0;
   private waiting: Waiting[] = [];
+  /** The room's last word, at the input it took last: a second at that input, as the room took nothing new, is checked
+   *  against it, as those inputs are no longer kept. */
+  private taken: Pick<Waiting, 'sequence' | 'after'> | null = null;
   /** The probe after the newest input, and after the one before it; null before the room first says where it is. */
   probe: Probe | null = null;
   previous: Probe | null = null;
@@ -49,8 +52,9 @@ export class Prediction {
 
   /** The room's word: the player's own probe as it stands after their input `acknowledged`. */
   heard(probe: Probe, acknowledged: number): void {
-    const taken = this.waiting.findLast((input) => input.sequence <= acknowledged);
-    const agreed = taken?.after && sameBits(taken.after, probe);
+    const taken = this.waiting.findLast((input) => input.sequence <= acknowledged) ?? this.taken;
+    const agreed = taken?.sequence === acknowledged && taken.after && sameBits(taken.after, probe);
+    this.taken = { sequence: acknowledged, after: probe };
     this.waiting = this.waiting.filter((input) => input.sequence > acknowledged);
     if (agreed) return;
     let [now, before] = [probe, probe];
