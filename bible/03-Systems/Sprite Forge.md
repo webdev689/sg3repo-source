@@ -72,12 +72,13 @@ run it.
   The grade lays each pixel on its material's palette ramp: a surface facing the camera keeps the material's base
   step, one turned to the light rises along the ramp, one turned away falls (`palette.py`). Pixels are opaque or empty.
 - **First person.** A perspective eye on a 320x200 screen, with room past its left, top and right where a raised hand
-  goes off it (`fpstage.py`); a mesh nearer the eye than 3 cm is cut there before it is drawn, so the render and the
-  raster agree on what is left. The hand is a distance field of a palm, a thumb and four fingers, meshed once and bent
-  by its joints (`fphand.py`); the bare arm is the hand's skin running on to the elbow, and an outfit's sleeve and glove
-  are meshes of their own over it (`fparm.py`). A hold closes the fist on its grip by a search, then lays the arms in
-  the held part's space (`fpheld.py`); each frame places the part before the eye by its root's spot on the screen, its
-  depth, where its far end points and its roll (`specs/fp-holds.json`). Each hold has its own light.
+  goes off it, and below where the page's kick lifts the picture (`fpstage.py`); a mesh nearer the eye than 3 cm is cut
+  there before it is drawn, so the render and the raster agree on what is left. The hand is a distance field of a palm,
+  a thumb and four fingers, meshed once and bent by its joints (`fphand.py`); the bare arm is the hand's skin running on
+  to the elbow, and an outfit's sleeve and glove are meshes of their own over it (`fparm.py`). A hold closes the fist on
+  its grip by a search (a reload's left hand on the cell's pieces, finger by finger, so none catches on a corner), then
+  lays the arms in the held part's space (`fpheld.py`); each frame places the part before the eye by its root's spot on
+  the screen, its depth, where its far end points and its roll (`specs/fp-holds.json`). Each hold has its own light.
 - **Item pictures.** Each held weapon is drawn once more for the inventory's slots, one picture for a slot's icon and
   an item's large drawing (`items.py`): the man's layer alone, made as his hand holds it, at four times his pixels a
   metre, laid level with its business end to the right and its edge or belly down, seen square from the front, lit by
@@ -161,8 +162,9 @@ imported from one of them, and its first-person half from `fplayers.py`.
   the left fist holds it at (-0.053, 0, 0.43), the butt plate's middle at (-0.019, 0, -0.33), and the cell's middle
   at (0.012, 0, 0.176), 0.055 round (`rifle.py`). First person's space is the same moved so the bore
   over the forestock is the origin: the grip at (0.088, 0, -0.43), the muzzle at (0, 0, 0.26), the left palm on the
-  forestock at (0.06, 0.014, 0), and under the cell in a reload at (0.1835, 0, -0.254). A reload frame's `load`
-  moves the left hand, and the cell with it, by that much.
+  forestock at (0.06, 0.014, 0), and in a reload its knuckles by the cell at (0.16, 0, -0.27), moved out to the cell's
+  side and closed on it, the cell's pieces in the hold's `cell` (`fpheld.py`). A reload frame's `load` moves the left
+  hand, and the cell with it, by that much.
 
 ### Strips and the index
 
@@ -191,9 +193,10 @@ imported from one of them, and its first-person half from `fplayers.py`.
 `python3 -I -m unittest discover -s tools/forge` runs without Blender: the skeleton and the moves' poses, the palette
 grade, the raster, the strips and their index, the cache, the layers, the first-person eye, holds and output, the
 item pictures' layout and keys, and the weapons ([[Forge Weapons and Sights]]). Run under Blender's Python, it
-also checks the hand and the fist's grip against known joint angles, and draws a stand-in rod as an item: its size,
-its tip on the right, every pixel the palette's. The captured motion is CC0 1.0: Quaternius's Universal Animation
-Library and Universal Animation Library 2, each clip naming its source in `specs/moves.json`.
+also checks the hand and the fist's grip against known joint angles, the reload's hand on the cell, and draws a
+stand-in rod as an item: its size, its tip on the right, every pixel the palette's. The captured motion is CC0 1.0:
+Quaternius's Universal Animation Library and Universal Animation Library 2, each clip naming its source in
+`specs/moves.json`.
 
 ## Limits
 

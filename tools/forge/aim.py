@@ -11,6 +11,7 @@ import numpy as np
 
 import fpheld
 import fpstage
+import photon_rifle
 import sights
 
 FRAMES = {'aim_in': 4, 'aim': 1, 'aim_shot': 3}
@@ -124,11 +125,48 @@ def sight_marks(sight, pose, hold):
     return out
 
 
+def _crosses(a, b, solid):
+    """Whether the segment from `a` to `b` passes through the convex `solid` (half-spaces (n, d), n . p <= d)."""
+    t0, t1 = 0.0, 1.0
+    for n, d in solid:
+        num, den = d - np.dot(n, a), np.dot(n, b - a)
+        if abs(den) < 1e-12:
+            if num < 0:
+                return False
+        elif den > 0:
+            t1 = min(t1, num / den)
+        else:
+            t0 = max(t0, num / den)
+    return t0 < t1 - 1e-9
+
+
+def counter_marks(pose, hold):
+    """The rifle's counter at `pose`: its glass's corners in design-screen pixels, [x0, y0, ..., x3, y3] (top left,
+    top right, bottom right, bottom left), or None where the glass is behind the eye, turned from it, a corner hidden
+    by the receiver's sides, or the glass off the screen."""
+    corners, normal = photon_rifle.counter_glass()
+    M, _ = fpstage.pose_matrix(pose, hold['shape'], hold['length'])
+    P = np.array([part_of(c) for c in corners]) @ M[:3, :3].T + M[:3, 3]
+    if P[:, 1].min() <= fpstage.CLIP or (M[:3, :3] @ np.asarray(sights.in_frame(normal))) @ P.mean(axis=0) >= 0:
+        return None
+    a, b, c = -M[:3, :3].T @ M[:3, 3] - grip()   # the eye in the frame, then back in the working space
+    eye = np.array([-b, c, -a])
+    if any(_crosses(np.asarray(p), eye, side) for p in corners for side in photon_rifle.counter_sides()):
+        return None
+    xy = on_screen(pose, hold, [part_of(c) for c in corners])
+    (W, H), xs, ys = fpstage.SCREEN, [x for x, _ in xy], [y for _, y in xy]
+    if max(xs) < 0 or min(xs) > W or max(ys) < 0 or min(ys) > H:
+        return None
+    return [_r(c) for p in xy for c in p]
+
+
 def marks(move):
-    """The index's marks of rifle move `move`, a list a frame each: `muzzle`, and an aim move's sight marks."""
+    """The index's marks of rifle move `move`, a list a frame each: `muzzle`, `counter`, and an aim move's sight
+    marks."""
     hold = fpheld.holds()[fpheld.hold_of(move)]
     poses = hold['moves'][move]
-    out = {'muzzle': [[_r(x), _r(y)] for x, y in (on_screen(p, hold, [muzzle()])[0] for p in poses)]}
+    out = {'muzzle': [[_r(x), _r(y)] for x, y in (on_screen(p, hold, [muzzle()])[0] for p in poses)],
+           'counter': [counter_marks(p, hold) for p in poses]}
     sight = sight_of(move)
     if sight:
         got = [sight_marks(sight, p, hold) for p in poses]

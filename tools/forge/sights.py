@@ -12,8 +12,8 @@ import weaponkit as wk
 from photon_rifle import FRAME, RAIL, RAIL_TOP, TOP
 
 NAMES = ('iron', 'reddot', 'optic')
-# the sight lines' heights: the optic's and the red dot's clear of the rifle's screen behind the rail; the iron
-# sights' higher, so aimed the eye looks over the screen at the post
+# the sight lines' heights: the optic's and the red dot's low over the rail; the iron sights' higher, so aimed
+# the receiver stays under the view
 LOW, HIGH = RAIL_TOP + 0.034, RAIL_TOP + 0.046
 # the iron sights along the rail: the rear sight's block, its diamond's outer and inner half-diagonals; the front
 # sight's block, its post's width and its lit dot's, wide enough to read aimed

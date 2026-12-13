@@ -1,6 +1,6 @@
 """The USC semi-automatic photon rifle, of its own design and drawn in code: a deep receiver with a stepped stock,
-a squared, vented barrel shroud, a raked grip, an integrated toothed top rail the sights fit (sights.py), a screen over
-the grip showing the shots left, a photon emitter at the muzzle and a charge cell under the receiver.
+a squared, vented barrel shroud, a raked grip, an integrated toothed top rail the sights fit (sights.py), a counter
+set into its top over the grip (the page draws the count), a photon emitter at the muzzle and a charge cell under it.
 
 It is fitted to the rifle's moves (rifle.py) by construction: the grip at the origin, the bore `BORE` over it, the
 shroud the left fist holds at `FORESTOCK_Y`, the butt at `BUTT_Y`, the cell at `CELL_AT`, the muzzle at `MUZZLE_Y`.
@@ -19,7 +19,7 @@ MUZZLE_Y, FORESTOCK_Y, BUTT_Y = MUZZLE[2], FORESTOCK[2], BUTT[2]
 FORE_BOTTOM = 0.052   # the shroud's underside below the bore, where the left fist closes round it
 
 # the receiver
-TOP = 0.108       # its flat top, butt to shroud: the rail and the screen stand on it
+TOP = 0.108       # its flat top, the counter to the shroud: the rail stands on it
 UNDER = 0.044     # its underside ahead of the grip, over the fist
 HALF = 0.028      # half its width
 FRONT_Y = 0.36    # its front, where the shroud starts
@@ -29,20 +29,24 @@ GRIP_ENDS = (0.046, -0.074)   # the grip's top (in the receiver) and its foot
 # the parts the owner asked for, metres in the working space
 SHROUD = (FRONT_Y, 0.54)   # the barrel's shroud, from the receiver's front to the heat sink
 EMITTER_RINGS = (0.585, 0.62, 0.655)
-SCREEN_Y = (-0.065, -0.02)   # over the grip: further back, first person's frame cuts the number off at its right
-RAIL = (-0.012, FRONT_Y - 0.01)   # where the sights fit: from the screen's front to the shroud
+RAIL = (-0.012, FRONT_Y - 0.01)   # where the sights fit: from the counter's front to the shroud
 RAIL_END = SHROUD[1] - 0.014   # the rail runs on over the shroud to here
 RAIL_TOP = TOP + 0.011   # the rail's teeth's tops: a sight's foot stands on them
 CELL_SIZE = (0.040, 0.058)   # across, along
-PLACEHOLDER_SHOTS = 30   # the shots a full cell holds: not the owner's number, shown on the screen until they set it
 
 FRAME = ((0.0, 0.0, -1.0, 0.0), (-1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0))
 
 # the receiver's side (ahead, up): a deep stock behind the grip, its belly angled up to the grip, flat over the cell;
-# its top runs back over the screen, then steps down to the stock, where the cheek pad lies
+# its top runs back to the rail's back, where the counter's face is cut down into it, tilted back toward the eye to
+# the step down to the stock, where the cheek pad lies
 STEP = (-0.075, -0.092, 0.016)   # the step's top and foot along the receiver, and how far down it steps
+COUNTER_Y, COUNTER_Z = (STEP[0], RAIL[0]), (-0.014, 0.007)   # its face's back and front, their heights over the top
+CHANNEL = 0.021   # half the width between the receiver's sides where they stand proud of the counter's face
+COUNTER_GLASS = (0.0165, 0.0065, 0.0055, 0.0012)   # the glass's half-width, its margins at back and front, its lift
+COUNTER_WALL = 0.003   # how far the receiver's sides stand proud of the counter's face
 BODY = [(BUTT_Y + 0.018, -0.046), (-0.19, -0.036), (-0.115, -0.006), (-0.07, 0.030), (-0.035, UNDER),
-        (FRONT_Y, UNDER), (FRONT_Y, 0.098), (FRONT_Y - 0.026, TOP), (STEP[0], TOP), (STEP[1], TOP - STEP[2]),
+        (FRONT_Y, UNDER), (FRONT_Y, 0.098), (FRONT_Y - 0.026, TOP), (RAIL[0], TOP), (RAIL[0], TOP + COUNTER_Z[1]),
+        (STEP[0], TOP + COUNTER_Z[0]), (STEP[1], TOP - STEP[2]),
         (BUTT_Y + 0.030, TOP - STEP[2]), (BUTT_Y + 0.018, TOP - STEP[2] - 0.012)]
 CHEEK = [(-0.285, TOP - STEP[2]), (STEP[1] - 0.012, TOP - STEP[2]), (STEP[1] - 0.020, TOP - STEP[2] + 0.011),
          (-0.276, TOP - STEP[2] + 0.011)]
@@ -70,7 +74,7 @@ SHROUD_HAZARD = [(FRONT_Y - 0.008, UNDER + 0.003), (0.518, UNDER + 0.003), (0.53
 # the rifle's looks: receiver gunmetal, panels ceramic, grip and stock slate, its light photon
 M = {'receiver': 'rifle_receiver', 'fitting': 'rifle_fitting', 'rail': 'rifle_rail', 'panel': 'rifle_panel',
      'stock': 'rifle_stock', 'grip': 'rifle_grip', 'accent': 'rifle_accent', 'cell': 'rifle_cell',
-     'glow': 'rifle_glow', 'lit': 'rifle_lit', 'screen': 'rifle_screen', 'digit': 'rifle_digit',
+     'glow': 'rifle_glow', 'lit': 'rifle_lit', 'screen': 'rifle_screen',
      'seam': 'rifle_seam', 'vent': 'rifle_vent', 'band': 'rifle_grip_band'}
 for _name, (_ramp, _step, _rough, _metal, _glow) in {
         'rifle_receiver': ('gunmetal', 6, 0.45, 0.6, False), 'rifle_fitting': ('gunmetal', 4, 0.5, 0.6, False),
@@ -78,7 +82,7 @@ for _name, (_ramp, _step, _rough, _metal, _glow) in {
         'rifle_stock': ('slate', 7, 0.7, 0.0, False), 'rifle_grip': ('slate', 5, 0.8, 0.0, False),
         'rifle_accent': ('hazard', 6, 0.6, 0.0, False), 'rifle_cell': ('gunmetal', 8, 0.5, 0.5, False),
         'rifle_glow': ('photon', 10, 0.5, 0.0, True), 'rifle_lit': ('photon', 13, 0.5, 0.0, True),
-        'rifle_screen': ('void', 2, 0.3, 0.0, False), 'rifle_digit': ('photon', 11, 0.5, 0.0, True),
+        'rifle_screen': ('void', 2, 0.3, 0.0, False),
         'rifle_seam': ('ceramic', 6, 0.6, 0.0, False), 'rifle_vent': ('void', 3, 0.6, 0.3, False),
         'rifle_grip_band': ('slate', 3, 0.85, 0.0, False),
         'rifle_flash_core': ('photon', 14, 0.5, 0.0, True), 'rifle_flash_ray': ('photon', 11, 0.5, 0.0, True)}.items():
@@ -198,50 +202,71 @@ def _rail():
     return obs
 
 
-# each digit's lit bars on a seven-bar face: top, top left, top right, middle, bottom left, bottom right, bottom
-SEVEN = {'0': 'abcefg', '1': 'cf', '2': 'acdeg', '3': 'acdfg', '4': 'bcdf', '5': 'abdfg', '6': 'abdefg', '7': 'acf',
-         '8': 'abcdefg', '9': 'abcdfg'}
-BARS = {'a': (0, 1, 1, 1), 'b': (0, 0.5, 0, 1), 'c': (1, 0.5, 1, 1), 'd': (0, 0.5, 1, 0.5), 'e': (0, 0, 0, 0.5),
-        'f': (1, 0, 1, 0.5), 'g': (0, 0, 1, 0)}
+def _face(y):
+    """The counter's face's height at `y` along the receiver: up from the stock's step to the rail's back."""
+    (y0, y1), (z0, z1) = COUNTER_Y, COUNTER_Z
+    return TOP + z0 + (y - y0) * (z1 - z0) / (y1 - y0)
 
 
-def screen(shots=PLACEHOLDER_SHOTS):
-    """The small screen at the back of the receiver, tilted up toward the eye: dark glass in a fitting, the shots
-    left in lit bars. At game size it reads as a lit spot; in first person, as the number."""
-    top = TOP
-    y0, y1 = SCREEN_Y
-    tilt = math.radians(35.0)   # its face turned up and back toward the eye along the sights
-    h = (y1 - y0) / math.cos(tilt)
-    hood = 0.034   # the box's height at its front: its slope stays above the receiver's top all the way back
-    obs = [wk.prism('rifle.screen_box', [(y0, top), (y1, top), (y1, top + hood), (y0, top + hood - (y1 - y0) *
-                                           math.tan(tilt))], -0.02, 0.02, M['fitting'], axis=0)]
-    # the face: a plane on the box's slope, the glass and its digits just proud of it
-    base = np.array([0.0, y0, top + hood - (y1 - y0) * math.tan(tilt)])
-    up = np.array([0.0, math.cos(tilt), math.sin(tilt)])
-    out = np.array([0.0, -math.sin(tilt), math.cos(tilt)])
+def _on_face(x, v, lift):
+    """The point `x` across the counter's face, `v` up it from its back edge, `lift` off it."""
+    (y0, y1), (z0, z1) = COUNTER_Y, COUNTER_Z
+    t = math.atan2(z1 - z0, y1 - y0)
+    return np.array([x, y0, _face(y0)]) + v * np.array([0.0, math.cos(t), math.sin(t)]) + \
+        lift * np.array([0.0, -math.sin(t), math.cos(t)])
 
-    def quad(name, x0, x1, v0, v1, lift, mat):
-        pts = [base + np.array([x, 0, 0]) + up * v + out * lift for x, v in ((x0, v0), (x1, v0), (x1, v1), (x0, v1))]
-        pts += [p - out * 0.001 for p in pts]
+
+def _length():
+    """The counter's face's length up its slope."""
+    return math.hypot(COUNTER_Y[1] - COUNTER_Y[0], COUNTER_Z[1] - COUNTER_Z[0])
+
+
+def counter_glass():
+    """The counter's glass in the working space: its face's corners as the eye sees it (top left, top right, bottom
+    right, bottom left; its top the edge away from the stock) and the face's outward normal."""
+    w, back, front, lift = COUNTER_GLASS
+    h = _length()
+    corners = [_on_face(x, v, lift) for x, v in ((-w, h - front), (w, h - front), (w, back), (-w, back))]
+    return corners, _on_face(0.0, 0.0, 1.0) - _on_face(0.0, 0.0, 0.0)
+
+
+def counter_sides():
+    """The receiver's sides standing proud of the counter's face, each a solid of half-spaces (n, d), n . p <= d, in
+    the working space: what hides the glass from an eye looking across the face."""
+    (y0, y1), (z0, z1) = COUNTER_Y, COUNTER_Z
+    s = (z1 - z0) / (y1 - y0)
+    base = TOP + z0 - s * y0   # the face's height where y is 0
+    return [[((-k, 0, 0), -CHANNEL), ((k, 0, 0), HALF), ((0, -1, 0), -y0), ((0, 1, 0), y1), ((0, s, -1), -base),
+             ((0, -s, 1), base + COUNTER_WALL)] for k in (-1, 1)]
+
+
+def counter():
+    """The counter, built in: its face is the receiver's top cut down and tilted back toward the eye, between the
+    receiver's sides standing just proud of it; dark glass in a thin bezel, the page drawing the count on it. Its
+    sides carry a lit strip under their top edge, so seen from the side (the figure's side views, the item) the
+    counter reads as a lit spot."""
+    (y0, y1), wall = COUNTER_Y, COUNTER_WALL
+    w, back, front, lift = COUNTER_GLASS
+    h = _length()
+    obs = []
+    for s in (-1, 1):
+        k = 'lr'[s > 0]
+        cheek = [(y0, _face(y0)), (y1, _face(y1)), (y1, _face(y1) + wall), (y0, _face(y0) + wall)]
+        obs.append(wk.prism(f'rifle.counter_side_{k}', cheek, min(s * CHANNEL, s * HALF), max(s * CHANNEL, s * HALF),
+                            M['receiver'], axis=0))
+        ya, yb = y0 + 0.010, y1 - 0.008
+        lit = [(ya, _face(ya) - 0.003), (yb, _face(yb) - 0.003), (yb, _face(yb) + 0.0015), (ya, _face(ya) + 0.0015)]
+        obs.append(wk.prism(f'rifle.counter_lit_{k}', lit, min(s * HALF, s * (HALF + 0.0008)),
+                            max(s * HALF, s * (HALF + 0.0008)), M['glow'], axis=0))
+
+    def plate(name, x, v0, v1, up, mat):   # a plate on the face, `up` its top off it, a millimetre deep
+        pts = [_on_face(a, v, up) for a, v in ((-x, v0), (x, v0), (x, v1), (-x, v1))]
+        pts += [p - (_on_face(0.0, 0.0, 0.001) - _on_face(0.0, 0.0, 0.0)) for p in pts]
         return wk.mesh(name, pts, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3),
-                                     (3, 7, 4, 0)], mat)
-    obs.append(quad('rifle.glass', -0.016, 0.016, 0.004, h - 0.004, 0.0012, M['screen']))
-    text = f'{shots:02d}'[-2:]
-    dw, dh, t = 0.009, 0.016, 0.0018
-    for k, ch in enumerate(text):
-        x0 = -0.011 + k * 0.013
-        for bar in SEVEN[ch]:
-            u0, v0, u1, v1 = BARS[bar]
-            xa, xb = x0 + min(u0, u1) * dw - t / 2, x0 + max(u0, u1) * dw + t / 2
-            va, vb = 0.007 + min(v0, v1) * dh - t / 2, 0.007 + max(v0, v1) * dh + t / 2
-            obs.append(quad(f'rifle.digit{k}{bar}', xa, xb, va, vb, 0.0022, M['digit']))
-    # the glass wraps round the box's sides under its slope, lit, so seen from the side (the figure's side views,
-    # the inventory's picture) the screen still reads as a lit spot
-    ya, yb = y0 + 0.008, y1 - 0.003
-    slope = [top + hood - (y1 - y) * math.tan(tilt) - 0.003 for y in (ya, yb)]
-    side = [(ya, top + 0.003), (yb, top + 0.003), (yb, slope[1]), (ya, slope[0])]
-    for x0, x1 in ((-0.0212, -0.0199), (0.0199, 0.0212)):
-        obs.append(wk.prism('rifle.screen_side', side, x0, x1, M['glow'], axis=0))
+                                   (3, 7, 4, 0)], mat)
+    obs.append(plate('rifle.counter_bezel', w + 0.0025, back - 0.0025, h - front + 0.0025, lift - 0.0006,
+                     M['fitting']))
+    obs.append(plate('rifle.counter_glass', w, back, h - front, lift, M['screen']))
     return obs
 
 
@@ -301,9 +326,9 @@ def flash(name='rifle.flash'):
     return obs
 
 
-def build(shots=PLACEHOLDER_SHOTS):
+def build():
     """The photon rifle in its frame: {'body': [objects], 'cell': [objects]}, the cell apart so a reload carries it."""
-    body = _receiver() + _shroud() + _emitter() + _rail() + screen(shots) + _well()
+    body = _receiver() + _shroud() + _emitter() + _rail() + counter() + _well()
     seated = cell()
     wk.transform(body + seated, FRAME)
     return {'body': body, 'cell': seated}

@@ -142,9 +142,12 @@ class Aim(unittest.TestCase):
         self.assertNotIn('window', aim.marks('rifle_aim_iron'))
         self.assertNotIn('aim', aim.marks('rifle_ready'))
 
-    def test_every_rifle_move_has_its_muzzle(self):
+    def test_every_rifle_move_has_its_muzzle_and_counter(self):
         for move, frames in self.rifle_moves.items():
             self.assertEqual(len(fplayers.marks(move)['muzzle']), len(frames), move)
+            self.assertEqual(len(fplayers.marks(move)['counter']), len(frames), move)
+        self.assertTrue(all(fplayers.marks('rifle_ready')['counter']))
+        self.assertEqual(fplayers.marks('rifle_aim_reddot')['counter'], [None])   # behind the eye, aimed
         self.assertEqual(fplayers.marks('blade_idle'), {})
 
     def test_a_sight_draws_in_its_own_aim_moves_and_every_other_rifle_move(self):
@@ -223,6 +226,50 @@ class Models(unittest.TestCase):
         dot = [ob for ob in sights.build('iron') if ob.name.startswith('sight.post_dot')]
         xs = [(ob.matrix_world @ p.co).x for ob in dot for p in ob.data.vertices]
         self.assertAlmostEqual((min(xs) + max(xs)) / 2, -sights.SIGHTS['iron']['line'], places=4)   # the post's dot
+
+    def test_the_hold_s_cell_is_the_rifle_s(self):
+        import weaponkit as wk
+        cell = fpheld.holds()['rifle']['cell']
+        obs = photon_rifle.cell()
+        wk.transform(obs, photon_rifle.FRAME)
+        boxes = []
+        for ob in obs:
+            v = np.array([tuple(ob.matrix_world @ p.co) for p in ob.data.vertices]) + aim.grip()
+            self.assertLess(fpheld.cell_gap(cell, v).max(), 1e-4, ob.name)   # every corner on or in the hold's cell
+            boxes.append(np.concatenate([v.min(axis=0), v.max(axis=0)]))
+        for x0, x1, y, z, hy, hz, _ in cell:   # and each of its pieces one of the model's
+            self.assertTrue(any(np.allclose(b, [x0, y - hy, z - hz, x1, y + hy, z + hz], atol=1e-4) for b in boxes))
+
+    def test_the_hip_hold_runs_on_into_the_room_below_the_screen(self):
+        import fprender
+        below = slice(fpstage.OY + fpstage.H, fpstage.RH)
+        self.assertGreater(fpstage.RH, below.start)
+        index = [fprender.rastered(fprender.placed(layer, 'rifle_ready', 0)[1])[0] for layer in ('rifle', 'body')]
+        self.assertTrue(any((k[below] >= 0).any() for k in index))
+
+    def test_the_counter_s_corners_land_on_its_glass(self):
+        import fprender
+        seen = 0
+        for move in [m for m in fplayers.moves() if fplayers.draws('rifle', m)]:
+            for f, quad in enumerate(aim.marks(move)['counter']):
+                if quad is None:
+                    continue
+                got = fprender.placed('rifle', move, f)[1]
+                index, _, which = fprender.rastered(got)
+                glass = np.array([g[4] == photon_rifle.M['screen'] for g in got])
+                xy = np.array(quad).reshape(4, 2)
+                a = np.roll(xy, 1, axis=0) - xy
+                b = np.roll(xy, -1, axis=0) - xy
+                a /= np.linalg.norm(a, axis=1)[:, None]
+                b /= np.linalg.norm(b, axis=1)[:, None]
+                sin = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
+                for x, y in xy + (a + b) / sin[:, None]:   # a pixel in from both of the corner's edges
+                    x, y = fpstage.OX + x, fpstage.OY + y
+                    if 0 <= x < fpstage.RW and 0 <= y < fpstage.RH:
+                        k = index[int(y), int(x)]
+                        self.assertTrue(k >= 0 and glass[which[k]], (move, f, round(x), round(y)))
+                seen += 1
+        self.assertGreater(seen, 0)
 
 
 if __name__ == '__main__':

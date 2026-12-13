@@ -3,7 +3,8 @@ and the raster that reads each pixel's triangle and depth from the same meshes.
 
 Camera space: +X right, +Y forward (away from the eye), +Z up. A point at depth y lands on the screen at
 u = CX + focal * x / y, v = CY - focal * z / y (pixels, v down, square). The eye renders a canvas: the screen with
-ROOM past its left, top and right (none below), so a picture the page sways or lifts runs on past the screen's edge."""
+ROOM past its left, top, right and bottom, so a picture the page sways, lifts or kicks runs on past the screen's
+edge."""
 import math
 
 import numpy as np
@@ -11,9 +12,9 @@ import numpy as np
 SCREEN = (320, 200)   # Stargrim's design screen: the first-person pictures are drawn for it, a texel to a pixel
 W, H = SCREEN
 CX, CY = W / 2, H / 2
-ROOM = (96, 112, 96)   # pixels of the canvas past the screen's left, top and right
+ROOM = (96, 112, 96, 16)   # pixels of the canvas past the screen's left, top, right and bottom
 OX, OY = ROOM[0], ROOM[1]   # the screen's top left on the canvas
-RW, RH = W + ROOM[0] + ROOM[2], H + ROOM[1]
+RW, RH = W + ROOM[0] + ROOM[2], H + ROOM[1] + ROOM[3]
 NEAR = 0.02   # metres: nearer than this nothing is drawn
 CLIP = 1.5 * NEAR   # a mesh is cut this near the eye before it is drawn, so the render and the raster agree
 

@@ -31,15 +31,17 @@ in Blender from plain shapes (`weaponkit.py`), to its own design, and lit and gr
   cheek pad and a butt plate with a sling loop under it, and a raked grip with finger bands. The barrel's shroud, which
   the left hand holds, carries on the receiver's lines in squared gunmetal: a ceramic panel cut by a seam, short
   horizontal vents, the hazard band run on to its front, a slate guard under the hand and a finned slate heat sink
-  before the photon emitter's three lit rings at the muzzle. A screen over the grip shows the shots left, and a charge
-  cell sits under the receiver. Its places (grip, forestock, butt, cell, muzzle) are the rifle moves' own (`rifle.py`),
-  so the hands land on it by construction.
-- **The rail and the sights** (`sights.py`): a toothed rail runs along the rifle's top from the screen over the shroud.
+  before the photon emitter's three lit rings at the muzzle. A counter is built into the receiver's top over the grip:
+  its face cut down into the body and tilted back toward the eye, dark glass in a thin bezel between the receiver's
+  sides standing just proud of it, no higher than the rail's teeth, and a lit strip down each side, so side on it reads
+  as a lit spot. The glass stays dark: the page draws the count on it. A charge cell sits under the receiver. Its places
+  (grip, forestock, butt, cell, muzzle) are the rifle moves' own (`rifle.py`), so the hands land on it by construction.
+- **The rail and the sights** (`sights.py`): a toothed rail runs along the rifle's top from the counter over the shroud.
   One sight fits its back half at a time, each square over the rail's middle and looking along its own sight line:
   - `iron`: at the rear, a slim post on a squared slate block holds a diamond aperture with a small pronged insert
     pointing up inside it, two thin guard wings flare out at their tops, and a knurled knob with a hazard cap sits
     on the right; at the front, a slim post on its block with a lit photon dot on its tip. Aimed, the dot stands in
-    the diamond between the prongs. It stands taller than the others, so the eye looks over the rifle's screen;
+    the diamond between the prongs. It stands taller than the others, so aimed the receiver stays under the view;
   - `reddot`: open, with no glass and no box: two slim uprights rise from a sill and lean in toward their open tips,
     on a V of arms from a low slate mount with a knurled wheel on each side, and a small lit emitter on the sill;
   - `optic`: a short scope of about three times on two rings, its bells flared, a turret on its top and its right,
@@ -73,20 +75,26 @@ in Blender from plain shapes (`weaponkit.py`), to its own design, and lit and gr
   weapons' faces stay flat and their edges crisp, and their curves stay round. The blade's draw rises
   from below the screen's left, the rifle's from below its right; each holster is its draw backward. Every rifle move
   draws all three sight layers but the aim moves, which draw their own sight alone.
-- **Aiming down the sights** (`aim.py`): for each sight, `rifle_aim_in_<s>` (4 frames up from the ready, eased in
-  and out), `rifle_aim_<s>` (1) and `rifle_aim_shot_<s>` (3: at the sights, the shot with its flash, settled). Aimed,
-  the eye stands on the sight's line, the sight's own distance behind its rear, the rifle straight ahead, belly down,
-  the receiver filling the screen's lower middle under the sight, and the aim point exactly at the screen's middle.
-  The shot kicks the rifle back and turns its muzzle up about the eye. The aim moves are a hold of their own,
-  `rifle_aim`, the rifle's in all else, its hands where the hip holds them: lit from above and to the left of the
-  eye, so the faces toward it keep the dark gunmetal and only tops and edges catch the light (`AIM_LIGHT`). The hands
-  stay on the grip and round the guard, under the receiver: only what really shows past it is drawn.
+- **The reload's grip** (`fpheld.py`): the left hand closes round the cell, the palm on its side, the fingers round
+  its front, the thumb round its back to the far side, the hand on its lower half below the well's mouth, from the
+  frame the cell is taken until it is seated again; the right hand and the rifle stay as they are.
+- **Aiming down the sights** (`aim.py`): for each sight, `rifle_aim_in_<s>` (4 frames up from the ready, eased in and
+  out), `rifle_aim_<s>` (1) and `rifle_aim_shot_<s>` (3: at the sights, the shot with its flash, settled). Aimed, the
+  eye stands on the sight's line, the sight's own distance behind its rear, the rifle straight ahead, belly down, the
+  receiver filling the screen's lower middle under the sight, and the aim point exactly at the screen's middle. The shot
+  kicks the rifle back and turns its muzzle up about the eye. The aim moves are a hold of their own, `rifle_aim`, the
+  rifle's in all else, its hands where the hip holds them: lit from above and to the left of the eye, so the faces
+  toward it keep the dark gunmetal and only tops and edges catch the light (`AIM_LIGHT`). The hands stay on the grip and
+  round the guard, under the receiver: only what really shows past it is drawn.
 
 ### What the page reads
 
 - **Third person**, in each body's moves that draw `rifle`: `muzzle`, `[[[x, y], ...frames], ...five views]`, the
   muzzle's middle in the move's cell's pixels from its top left, slung or in hand.
-- **First person**, in every rifle move, a list a frame: `muzzle`, `[x, y]` on the 320x200 design screen. In an aim
+- **First person**, in every rifle move, a list a frame: `muzzle`, `[x, y]` on the 320x200 design screen; and
+  `counter`, `[x0, y0, x1, y1, x2, y2, x3, y3]`, the counter glass's corners (top left, top right, bottom right,
+  bottom left, its top the edge away from the stock), or null where it is behind the eye, turned from it, a corner
+  hidden by the receiver's sides, or off the screen. In an aim
   move: `aim`, `[x, y]`, exactly `[160, 100]` at the sights and in the shot's first frame; the red dot's `window`, `[cx,
   cy, rx, ry]` (its middle, half the frame's inside at its narrow top, half its height); the optic's `lens`, `[cx, cy,
   r]`. The lens is the nearest
@@ -107,13 +115,18 @@ in Blender from plain shapes (`weaponkit.py`), to its own design, and lit and gr
 
 `test_weapons.py`, without Blender: where the blade is worn and how it leans; which layers each move draws and the
 item flags; one shot a pull in both views; the aim moves' frames and flashes, the aim at the screen's middle, the
-window and the lens; the aim's own hold; every first-person rifle move's muzzle; the near clip; the split at hard
-edges (a box's faces flat, a tube's sides round). Under Blender's Python it also builds the rifle (butt to muzzle) and
-each sight on the rail (the optic's clamp down the teeth's sides), the iron sight's post dot on its line.
+window and the lens; the aim's own hold; every first-person rifle move's muzzle and counter; the near clip; the split
+at hard edges (a box's faces flat, a tube's sides round). Under Blender's Python it also builds the rifle (butt to
+muzzle) and each sight on the rail (the optic's clamp down the teeth's sides), the iron sight's post dot on its line;
+the hold's cell is the model's; the hip hold runs on into the room below the screen; and in every frame that names
+the counter, its corners a pixel in lie on the glass. `test_fp.py` checks the reload's left hand: nothing of it in the
+cell, the index, middle and ring fingertips and the thumb's on it, the little finger within 5 mm under its foot,
+and all of it below the well's mouth.
 
 ## Limits
 
-- `PLACEHOLDER_SHOTS`: the rifle's screen shows 30 shots, not the owner's number, until they set one.
+- The counter's null marks only what the rifle hides: a hand over the glass is not checked.
+- In a reload the hand is broader than the cell below the well, so its little finger curls under the cell's foot.
 - Which weapons take which sights is the owner's, weapon by weapon; the rifle is drawn with all three.
 - The blade at the hip is rigid on its clamp: it does not swing with the stride.
 - In first person the optic's lenses are holes: the page draws the reticle and any tint itself.

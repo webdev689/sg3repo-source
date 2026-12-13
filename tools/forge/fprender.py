@@ -45,6 +45,30 @@ def write_index(out, move, entries):
     strips.write_index(out, None, index_run(move, entries), fplayers.moves())
 
 
+def placed(layer, move, frame):
+    """Layer `layer`'s meshes in frame `frame` of `move` before the eye: the part-to-camera matrix, and for each mesh
+    with anything left once cut at the eye, (its number, part, v, t, material, its vertices' canvas u, v, depth)."""
+    h = fpheld.holds()[fpheld.hold_of(move)]
+    M, _ = fpstage.pose_matrix(h['moves'][move][frame], h['shape'], h['length'])
+    got = []
+    for i, (part, v, t, mat) in enumerate(fplayers.meshes(layer, move, frame)):
+        v, t = fpstage.clip(v, t, v @ M[1, :3] + M[1, 3])   # what reaches behind the eye cut off at it
+        if len(t):
+            got.append((i, part, v, t, mat, fpstage.project(v @ M[:3, :3].T + M[:3, 3], h['shape'])))
+    return M, got
+
+
+def rastered(got):
+    """`placed`'s meshes rastered on the canvas: each pixel's triangle (-1 where none), its depth, and each
+    triangle's mesh in `got`."""
+    tris, at = [], 0
+    for g in got:
+        tris.append(g[3] + at)
+        at += len(g[2])
+    index, depth = fpstage.raster(*(np.concatenate([g[5][k] for g in got]) for k in range(3)), np.concatenate(tris))
+    return index, depth, np.concatenate([np.full(len(g[3]), k) for k, g in enumerate(got)])
+
+
 def cell_of(boxes):
     """The cell fitting `boxes` (x0, y0, x1, y1 on the canvas, exclusive ends) and the screen corner's place in it."""
     x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
@@ -109,21 +133,12 @@ class Eye:
         import palette
         import stage
         from mathutils import Matrix
-        h = fpheld.holds()[self.hold]
-        S = h['shape']
-        M, _ = fpstage.pose_matrix(h['moves'][move][frame], S, h['length'])
-        shown, us, vs, zs, tris, cls, parts, at = set(), [], [], [], [], [], [], 0
-        for i, (part, v, t, mat) in enumerate(fplayers.meshes(layer, move, frame)):
-            v, t = fpstage.clip(v, t, v @ M[1, :3] + M[1, 3])   # what reaches behind the eye cut off at it
-            if not len(t):
-                continue
+        M, got = placed(layer, move, frame)
+        shown = set()
+        for i, _, v, t, mat, _ in got:
             ob = self._object(f'{layer}.{self.hold}.{i}', v, t, mat)
             ob.matrix_world = Matrix(M.tolist())
             shown.add(ob.name)
-            u, vv, z = fpstage.project(v @ M[:3, :3].T + M[:3, 3], S)
-            us.append(u), vs.append(vv), zs.append(z), tris.append(t + at)
-            cls.append(np.full(len(t), self.ids[mat])), parts.append(np.full(len(t), part))
-            at += len(v)
         for ob in self.bpy.data.objects:
             if ob.type == 'MESH':
                 ob.hide_render = ob.name not in shown
@@ -131,10 +146,11 @@ class Eye:
         on = work[..., 3] > 0
         if not on.any():
             return None
-        index, depth = fpstage.raster(np.concatenate(us), np.concatenate(vs), np.concatenate(zs), np.concatenate(tris))
+        index, depth, which = rastered(got)
         hit = index >= 0
-        ids = np.where(hit, np.concatenate(cls)[np.maximum(index, 0)], 0)
-        part = np.where(hit, np.concatenate(parts)[np.maximum(index, 0)], 0)
+        mesh = np.where(hit, which[np.maximum(index, 0)], 0)
+        ids = np.where(hit, np.array([self.ids[g[4]] for g in got])[mesh], 0)
+        part = np.where(hit, np.array([g[1] for g in got])[mesh], 0)
         ids, depth, part = drawing.fill(on, ids, depth, part, f'fp {layer} {move} frame {frame}')
         work = palette.grade(work, ids, self.table, self.light[self.hold])
         ys, xs = np.nonzero(on)
