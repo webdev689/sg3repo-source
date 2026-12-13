@@ -1,5 +1,5 @@
 """The rifle's moves, keyed in body space, the same in every view: carried at port arms (`ready`, `walk`, `run`), fired
-from the shoulder again and again while the trigger is held (`shot`: frames 2 to 5 go round), and reloaded, the left
+from the shoulder once a pull (`shot`: semi-automatic, one shot leaving on frame 2), and reloaded, the left
 hand drawing the spent cell off and seating a full one from the left hip (`reload`); the shot and the reload walking.
 
 A key is the rifle's grip, the way its muzzle points and the way its top faces; the right fist is solved onto the grip
@@ -39,11 +39,11 @@ WALK_LIFT = (0.0, 0.015, 0.0, 0.015)   # and its rise on each passing step
 AIM_WAY = (0.08, -1.0, 0.0)   # the aim, a little across the body so the barrel is never quite end on
 POCKET = (0.05, -0.07, -0.02)   # the butt's place in the chest's frame from the right shoulder: in, ahead, down
 # the fire: brought down toward the aim, then held in the shoulder: (None, the muzzle's rise in degrees, how far it is
-# thrust back in metres), its grip following from the pocket. Frames 2 to 5 fire twice and go round
+# thrust back in metres), its grip following from the pocket. One shot a pull: aimed, the shot, its kick, settled
 SHOT = [((-0.16, -0.37, 1.22), (0.22, -0.90, 0.38), (0.0, -0.4, 1.0)), (None, 0.5, 0.0), (None, 1.5, 0.012),
-        (None, 3.5, 0.028), (None, 1.0, 0.010), (None, 3.0, 0.024)]
-SHOT_LEAN = [2, 6, 5, 3, 5, 3]   # the chest leant into the fire, degrees, rocked a little by each kick
-FIRES = (2, 4)   # the frames a shot leaves on
+        (None, 3.5, 0.028), (None, 1.0, 0.010)]
+SHOT_LEAN = [2, 6, 5, 3, 5]   # the chest leant into the fire, degrees, rocked a little by the kick
+FIRES = (2,)   # the frame the shot leaves on
 # the reload: across the body on the right fist, the muzzle up toward the left shoulder and well out ahead, the belly
 # down so the cell hangs where the left hand finds it; where the cell is, frame by frame: seated (None), its middle
 # moved off its seat (body space, metres: to the left, ahead, up), or at the left hip where a full one is taken
@@ -202,7 +202,7 @@ def aimed(p, raise_deg, back):
 
 
 def shot(frame, view, yaw):
-    """Firing from the shoulder, held there while the trigger is held."""
+    """Firing from the shoulder: one shot a pull."""
     p = stance(AIM, yaw, lean=SHOT_LEAN[frame])
     key = SHOT[frame]
     if key[0] is None:

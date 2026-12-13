@@ -35,7 +35,7 @@ def index_run(move, entries):
     (cell, root), _ = next(iter(entries.values()))
     name = fpheld.hold_of(move)
     run = {'moves': {move: {'frames': len(fpheld.holds()[name]['moves'][move]), 'cell': list(cell),
-                            'root': list(root), 'hold': name}},
+                            'root': list(root), 'hold': name, **fplayers.marks(move)}},
            'strips': [(layer, move, own) for layer, (_, own) in entries.items()],
            'set': {'screen': list(fpstage.SCREEN)}}
     return run
@@ -81,6 +81,8 @@ class Eye:
             s = 0.05 * depth
             corners = [tuple(c + np.array(d)) for d in ((-s, 0, -s), (s, 0, -s), (s, 0, s), (-s, 0, s))]
             self.light[name] = drawing.measure_light(self.tmp, corners)
+        import materials
+        materials.glow(self.light[name])
 
     def _object(self, key, v, t, mat):
         """The object for mesh `key`, made or remade with `t`'s triangles, its vertices `v`."""
@@ -112,6 +114,9 @@ class Eye:
         M, _ = fpstage.pose_matrix(h['moves'][move][frame], S, h['length'])
         shown, us, vs, zs, tris, cls, parts, at = set(), [], [], [], [], [], [], 0
         for i, (part, v, t, mat) in enumerate(fplayers.meshes(layer, move, frame)):
+            v, t = fpstage.clip(v, t, v @ M[1, :3] + M[1, 3])   # what reaches behind the eye cut off at it
+            if not len(t):
+                continue
             ob = self._object(f'{layer}.{self.hold}.{i}', v, t, mat)
             ob.matrix_world = Matrix(M.tolist())
             shown.add(ob.name)

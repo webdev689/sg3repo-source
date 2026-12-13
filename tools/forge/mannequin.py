@@ -122,6 +122,7 @@ class Figure:
         skin, self.parts, self.hands = anatomy.build(self.M, hand_blobs, _rigid, hang, cuts)
         self.skins = [skin]
         self.held = {'right': [], 'left': [], 'flash': []}   # each laid on the gear's frame of that name
+        self.placing = []   # what lays a frame's own state on its pieces once the frame is placed (`on_place`)
         self.is_shaped = False
 
     @property
@@ -149,6 +150,11 @@ class Figure:
         """Lay objects `obs` (made in a held thing's frame: posing.py) on the gear's `key` frame each frame: 'right',
         'left', or 'flash'."""
         self.held[key] += list(obs)
+
+    def on_place(self, lay):
+        """Call `lay(figure, pose, gear)` each time a frame is placed, after everything else: a weapon whose pieces
+        move within it (a blade unfolding, a cell carried off) or show by the frame's state lays them there."""
+        self.placing.append(lay)
 
     def shaped(self):
         """Lay the body's proportions (shape.py) on every skinned and hung mesh. What a hand holds keeps its size."""
@@ -181,3 +187,5 @@ class Figure:
                 if m is not None:
                     ob.matrix_world = Matrix(m) if not isinstance(m, Matrix) else m
         self.W = W
+        for lay in self.placing:
+            lay(self, pose, gear)

@@ -1,0 +1,188 @@
+"""The weapons without rendering: where they are worn and which layer shows in each move, the blade's state through
+its draw, one shot a pull, the muzzle's place in the index, the aim's sight exactly at the screen's middle, and the
+near cut first person's meshes take. Under Blender's Python, the models too: the rifle from its butt plate to its
+muzzle, and each sight's aim point on its sight line: python3 -I -m unittest discover -s tools/forge"""
+import math
+import unittest
+
+import numpy as np
+
+import aim
+import folding_blade
+import fp_weapons
+import fpheld
+import fplayers
+import fpstage
+import layers
+import mathx
+import moves
+import photon_rifle
+import rifle
+import rig
+import sights
+import weapon_moves as wm
+import weapons
+from mathx import Vector
+
+AIMED = 'rifle_aim_{}', 'rifle_aim_shot_{}'
+
+
+class Worn(unittest.TestCase):
+    def test_the_hilt_s_jaw_is_the_outfit_s_clamp_on_each_body(self):
+        for body in ('man', 'woman'):
+            joint, at, way, flat = wm.hip(body)
+            jaw = Vector(at) + Vector(way) * wm.CLAMP_AT
+            np.testing.assert_allclose(tuple(jaw - rig.rest(joint)), wm.CLAMP[body], atol=2e-4)
+            self.assertAlmostEqual(Vector(way).length, 1.0, places=3)
+            self.assertAlmostEqual(Vector(way).dot(Vector(flat)), 0.0, places=3)
+
+    def test_the_rifle_leans_about_its_muzzle(self):
+        def muzzle(hold):
+            return Vector(hold[1]) + Vector(hold[2]) * wm.MUZZLE_RUN
+        np.testing.assert_allclose(tuple(muzzle(wm.back())), tuple(muzzle(wm.SLING)), atol=2e-4)
+        self.assertGreater(wm.back()[1][1], wm.SLING[1][1])   # the grip off the back
+
+
+class Shown(unittest.TestCase):
+    def test_the_draws_go_from_where_the_weapon_is_worn_to_the_hand(self):
+        for move, states in (('blade_draw', ('hip', 'drawn')), ('blade_holster', ('drawn', 'hip')),
+                             ('rifle_draw', ('back', 'hand')), ('rifle_holster', ('hand', 'back'))):
+            key = move.split('_')[0]
+            got = [moves.pose(move, f, 0, 0.0)[1][key] for f in range(moves.MOVES[move].frames)]
+            self.assertEqual((got[0], got[-1]), states, move)
+        unfold = [moves.pose('blade_draw', f, 0, 0.0)[1]['fold'][0] for f in range(wm.DRAW_FRAMES)]
+        self.assertEqual(unfold, sorted(unfold))
+
+    def test_each_sight_is_drawn_where_the_rifle_is(self):
+        for name in sights.NAMES:
+            for move in moves.MOVES:
+                self.assertEqual(layers.draws(f'sight_{name}', move), layers.draws('rifle', move), move)
+                self.assertEqual(layers.draws(f'sight_{name}_back', move), layers.draws('rifle_back', move), move)
+            self.assertTrue(layers.LAYERS[f'rifle_{name}'].item)
+        self.assertTrue(layers.LAYERS['blade'].item)
+        self.assertTrue(all(layers.draws('blade_hip', m) for m in moves.MOVES if not layers.draws('blade', m)
+                            or m in wm.MOVES))
+
+    def test_the_element_encompasses_the_blade(self):
+        for s in np.linspace(0.0, folding_blade.length() - 0.01, 9):
+            blade = folding_blade._section(s, folding_blade._scale_at(s))
+            sheath = folding_blade._sheath_section(s, 'sheath')
+            self.assertLess(min(x for x, _ in sheath), min(x for x, _ in blade) - 0.009)
+            self.assertGreater(max(x for x, _ in sheath), max(x for x, _ in blade) + 0.015)
+            self.assertGreater(max(y for _, y in sheath), max(y for _, y in blade) + 0.011)
+
+
+class Shot(unittest.TestCase):
+    def test_a_pull_fires_once_in_third_person(self):
+        for move in ('rifle_shot', 'rifle_shot_walk'):
+            flashes = [f for f in range(moves.MOVES[move].frames) if 'flash' in moves.pose(move, f, 0, 0.0)[1]]
+            self.assertEqual(flashes, list(rifle.FIRES), move)
+        self.assertEqual(rifle.FIRES, (2,))
+
+    def test_a_pull_fires_once_in_first_person(self):
+        flashes = [p['flash'] for p in fpheld.holds()['rifle']['moves']['rifle_shot']]
+        self.assertEqual(flashes.count(1.0), 1)
+
+    def test_the_muzzle_in_the_index_is_where_the_flash_leaves(self):
+        k, root = 62.0, (100.0, 150.0)
+        got = weapons.muzzle_cells('rifle_shot', root, k, 0.0)
+        self.assertEqual((len(got), len(got[0])), (len(moves.VIEW_YAW), moves.MOVES['rifle_shot'].frames))
+        _, gear = moves.pose('rifle_shot', 2, 0, 0.0)
+        at = gear['flash'].translation - mathx.Matrix(gear['right']).to_3x3() @ Vector((0.0, 0.0, 0.06))
+        np.testing.assert_allclose(got[0][2], (root[0] + at.x * k, root[1] - at.z * k), atol=0.01)
+
+
+class Aim(unittest.TestCase):
+    hold = fpheld.holds()['rifle']
+
+    def test_each_sight_has_its_aim_moves(self):
+        for name in sights.NAMES:
+            n = aim.names(name)
+            for kind, frames in aim.FRAMES.items():
+                self.assertEqual(len(self.hold['moves'][n[kind]]), frames)
+            flashes = [p['flash'] for p in self.hold['moves'][n['aim_shot']]]
+            self.assertEqual(flashes, [0.0, 1.0, 0.0])
+
+    def test_aimed_the_sight_stands_at_the_screen_s_middle(self):
+        for name in sights.NAMES:
+            for move in (m.format(name) for m in AIMED):
+                self.assertEqual(aim.marks(move)['aim'][0], [fpstage.CX, fpstage.CY], move)
+            self.assertNotEqual(aim.marks(f'rifle_aim_in_{name}')['aim'][0], [fpstage.CX, fpstage.CY])
+
+    def test_aimed_the_rifle_points_ahead_its_belly_down(self):
+        for name in sights.NAMES:
+            p = self.hold['moves'][f'rifle_aim_{name}'][0]
+            M, short = fpstage.pose_matrix(p, self.hold['shape'], self.hold['length'])
+            self.assertAlmostEqual(short, 0.0)
+            np.testing.assert_allclose(M[:3, 2], (0.0, 1.0, 0.0), atol=1e-9)
+            np.testing.assert_allclose(M[:3, 0], (0.0, 0.0, -1.0), atol=1e-9)
+
+    def test_the_red_dot_has_its_window_and_the_optic_its_lens(self):
+        f = self.hold['shape']['focal']
+        dot, optic = aim.marks('rifle_aim_reddot'), aim.marks('rifle_aim_optic')
+        depth = sights.SIGHTS['reddot']['relief']
+        rx, ry = sights.SIGHTS['reddot']['window']
+        np.testing.assert_allclose(dot['window'][0], (160, 100, f * rx / depth, f * ry / depth), atol=0.01)
+        lens = f * sights.LENS_R / sights.SIGHTS['optic']['relief']
+        np.testing.assert_allclose(optic['lens'][0], (160, 100, lens), atol=0.01)
+        self.assertNotIn('lens', dot)
+        self.assertNotIn('window', aim.marks('rifle_aim_iron'))
+        self.assertNotIn('aim', aim.marks('rifle_ready'))
+
+    def test_every_rifle_move_has_its_muzzle(self):
+        for move, frames in self.hold['moves'].items():
+            self.assertEqual(len(fplayers.marks(move)['muzzle']), len(frames), move)
+        self.assertEqual(fplayers.marks('blade_idle'), {})
+
+    def test_a_sight_draws_in_its_own_aim_moves_and_every_other_rifle_move(self):
+        for name in sights.NAMES:
+            for move in self.hold['moves']:
+                own = aim.sight_of(move)
+                self.assertEqual(fplayers.draws(f'sight_{name}', move), own in (None, name), move)
+                self.assertTrue(fplayers.draws('rifle', move))
+
+    def test_the_weapons_draws_end_where_they_are_held(self):
+        h = fpheld.holds()
+        self.assertEqual(h['rifle']['moves']['rifle_draw'][-1], h['rifle']['moves']['rifle_ready'][0])
+        self.assertEqual(h['rifle']['moves']['rifle_holster'], h['rifle']['moves']['rifle_draw'][::-1])
+        draw = h['blade']['moves']['blade_draw']
+        self.assertEqual(fp_weapons._base(draw[-1]), h['blade']['moves']['blade_idle'][0])
+        self.assertEqual((draw[0]['fold'], draw[-1]['fold']), ([0.0, 0.0], [1.0, 1.0]))
+
+
+class Near(unittest.TestCase):
+    def test_a_mesh_is_cut_where_it_passes_the_eye(self):
+        v = np.array([[0.0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]])
+        t = np.array([[0, 1, 2], [1, 3, 2]])
+        V, T = fpstage.clip(v, t, 0.5 - v[:, 0], 0.0)   # nearer than the cut past x = 0.5
+
+        def turned(V, T):
+            return np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])[:, 2]
+        self.assertAlmostEqual(turned(V, T).sum() / 2, 0.5)
+        self.assertTrue((turned(V, T) > 0).all())
+        self.assertLessEqual(V[np.unique(T)][:, 0].max(), 0.5 + 1e-12)
+        same = fpstage.clip(v, t, np.ones(4), 0.0)
+        self.assertIs(same[1], t)
+
+
+@unittest.skipUnless(mathx.BLENDER, 'the models are built in Blender')
+class Models(unittest.TestCase):
+    def test_the_rifle_runs_from_its_butt_plate_to_its_muzzle(self):
+        parts = photon_rifle.build()
+        z = [(ob.matrix_world @ v.co).z for ob in parts['body'] for v in ob.data.vertices]
+        self.assertAlmostEqual(min(z), photon_rifle.BUTT_Y, places=3)
+        self.assertAlmostEqual(max(z), photon_rifle.MUZZLE_Y, places=3)
+
+    def test_each_sight_stands_on_the_rail_and_aims_along_its_line(self):
+        for name in sights.NAMES:
+            v = np.array([tuple(ob.matrix_world @ p.co) for ob in sights.build(name) for p in ob.data.vertices])
+            self.assertAlmostEqual(v[:, 0].max(), -photon_rifle.RAIL_TOP, places=4)   # its foot on the teeth
+            x, y, z = sights.aim_point(name)
+            self.assertTrue(math.isclose(-z, sights.in_frame((x, y, z))[0]))
+        post = [ob for ob in sights.build('iron') if ob.name.startswith('sight.post')]
+        tip = min((ob.matrix_world @ p.co).x for ob in post for p in ob.data.vertices)
+        self.assertAlmostEqual(tip, -sights.SIGHTS['iron']['line'], places=4)   # the front post's tip on the sight line
+
+
+if __name__ == '__main__':
+    unittest.main()

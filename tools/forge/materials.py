@@ -2,17 +2,16 @@
 the grade (palette.py) lays it back on its ramp with the light the render gave it. Patterns read each mesh's rest
 position (`rest`), so a painted line rides its part and never swims.
 
-A module that brings a garment or a weapon adds its own looks with `add` before the figure is built; the layers that
-show them are graded by the same table. `tone` marks what the page may recolour: the skin, whose ramp it swaps for
-another skin's, and the hair."""
+A garment's or a weapon's module adds its own looks with `add` before the figure is built. `tone` marks what the page
+may recolour (the skin, the hair). A `glow` look is light of its own, kept at its base step whichever way it faces; a
+`hole` look draws nothing, and nothing behind it, so the page shows what it draws there. The registry is read
+without Blender; a material is made only under it."""
 from collections import namedtuple
-
-import bpy
 
 import palette
 from strips import TONES
 
-Look = namedtuple('Look', 'ramp step rough metal spec tone', defaults=(0.5, 0.0, 0.5, None))
+Look = namedtuple('Look', 'ramp step rough metal spec tone glow hole', defaults=(0.5, 0.0, 0.5, None, False, False))
 PLACEHOLDER_HAIR_RAMP = 'umber'   # the hair's colour until the owner names one; the page may recolour it
 LOOKS = {
     'skin': Look('skin_mid', 9, rough=0.9, spec=0.08, tone='skin'),
@@ -43,16 +42,39 @@ def tone_of():
 
 def principled(name, colour=None, look=None):
     """A material of `look` (by default the registered one of `name`), rendered in its base step's colour or in
-    `colour` (linear)."""
+    `colour` (linear); a glow as that colour's light, a hole as nothing."""
     look = look or LOOKS[name.split('.')[0]]
+    import bpy
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    b = m.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (*(colour or palette.base_colour(look.ramp, look.step)), 1)
+    nt = m.node_tree
+    b = nt.nodes['Principled BSDF']
+    c = (*(colour or palette.base_colour(look.ramp, look.step)), 1)
+    b.inputs['Base Color'].default_value = (0, 0, 0, 1) if look.glow else c
     b.inputs['Metallic'].default_value = look.metal
     b.inputs['Roughness'].default_value = look.rough
-    b.inputs['Specular IOR Level'].default_value = look.spec
+    b.inputs['Specular IOR Level'].default_value = 0.0 if look.glow else look.spec
+    if look.glow:
+        b.inputs['Emission Color'].default_value = c
+        b.inputs['Emission Strength'].default_value = GLOW[0]
+    if look.hole:
+        out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+        nt.links.new(nt.nodes.new('ShaderNodeHoldout').outputs[0], out.inputs['Surface'])
     return m
+
+
+GLOW = [1.0]   # the glows' strength: the stage's light, as `drawing.measure_light` gives it
+
+
+def glow(light):
+    """Every glowing material's strength set to the stage's `light`, so a glow renders as its base step does facing
+    the camera, and the grade lays it there."""
+    import bpy
+    GLOW[0] = light
+    for m in bpy.data.materials:
+        look = LOOKS.get(m.name.split('.')[0])
+        if look is not None and look.glow and m.node_tree:
+            m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = light
 
 
 def rest_coords(nt):

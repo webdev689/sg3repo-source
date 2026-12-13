@@ -90,6 +90,7 @@ def _draw(stale, args, manifest, out):
     corners = [(x * PROBE, 0, z * PROBE) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
     light = drawing.measure_light(args.frame, corners)
     built = layers.build(BODY, list(stale))
+    materials.glow(light)
     table = materials.table()
     turn = Matrix([list(row) + [0.0] for row in LEVEL] + [[0.0, 0.0, 0.0, 1.0]])
     for layer, key in stale.items():

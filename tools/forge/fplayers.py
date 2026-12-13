@@ -11,9 +11,10 @@ import raster
 
 ARM_PART = {fpheld.RIGHT: raster.PIECE_OF['farm_R'], fpheld.LEFT: raster.PIECE_OF['farm_L']}
 # `garments`: (garment, material) pairs for a worn layer; `make(hold, move, frame, pose)`: a held layer's meshes,
-# [(vertices, triangles, material)] in the part's space
-Layer = namedtuple('Layer', 'name holds garments make')
+# [(vertices, triangles, material)] in the part's space; `moves`: the only moves of its holds it draws in, if not all
+Layer = namedtuple('Layer', 'name holds garments make moves', defaults=(None,))
 LAYERS = {}
+MARKS = []   # each `mark(move)`: what a move's index entry carries beside its frames (a muzzle, a sight's aim)
 
 
 def wear(name, garments, holds=('blade', 'rifle')):
@@ -21,9 +22,17 @@ def wear(name, garments, holds=('blade', 'rifle')):
     LAYERS[name] = Layer(name, tuple(holds), tuple(garments), None)
 
 
-def hold(name, holds, make):
-    """A held layer: `make`'s meshes in every move of `holds`."""
-    LAYERS[name] = Layer(name, tuple(holds), (), make)
+def hold(name, holds, make, moves=None):
+    """A held layer: `make`'s meshes in every move of `holds`, or in `moves` alone."""
+    LAYERS[name] = Layer(name, tuple(holds), (), make, moves and tuple(moves))
+
+
+def marks(move):
+    """Everything the registered marks (`MARKS`) give move `move`'s index entry."""
+    out = {}
+    for mark in MARKS:
+        out.update(mark(move))
+    return out
 
 
 def moves():
@@ -32,7 +41,8 @@ def moves():
 
 
 def draws(layer, move):
-    return fpheld.hold_of(move) in LAYERS[layer].holds
+    L = LAYERS[layer]
+    return fpheld.hold_of(move) in L.holds and (L.moves is None or move in L.moves)
 
 
 def meshes(layer, move, frame):
@@ -47,3 +57,4 @@ def meshes(layer, move, frame):
 
 
 wear('body', ())
+import fp_weapons  # noqa: E402,F401  the weapons' first-person layers and moves register themselves

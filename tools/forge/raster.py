@@ -55,12 +55,16 @@ def replay(co, splits):
 def project(pts, scale=1.0):
     """World points onto the work frame: (x, y, depth), depth along the camera's forward, nearer smaller."""
     import stage
-    e = math.radians(stage.ELEVATION)
+    return lay_out(pts, stage.ROOT_PX, stage.PX_PER_M * scale, stage.ELEVATION)
+
+
+def lay_out(pts, root, k, elevation):
+    """World points onto a frame where the ground under the body lies at `root`, `k` pixels a metre, seen from
+    `elevation` degrees above: (x, y, depth)."""
+    e = math.radians(elevation)
     up = np.array([0, math.sin(e), math.cos(e)])
     fwd = np.array([0, math.cos(e), -math.sin(e)])
-    rx, ry = stage.ROOT_PX
-    k = stage.PX_PER_M * scale
-    return rx + pts[:, 0] * k, ry - (pts @ up) * k, pts @ fwd
+    return root[0] + pts[:, 0] * k, root[1] - (pts @ up) * k, pts @ fwd
 
 
 def rasterize(px, py, depth, tris, cls, w, h, with_depth=False):

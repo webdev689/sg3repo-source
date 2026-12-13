@@ -44,7 +44,8 @@ code:
 The forge draws the testground's human figure ahead of time: Blender builds a man's or a woman's body, what it wears and
 what it holds, poses it in each move, and renders each as strips of pictures from five sides with the light baked in and
 every pixel one of the palette's colours. It also draws the first-person arms and what they hold, for the 320x200
-screen, and each weapon large for the inventory's slots. The page stacks a figure's strips into one by their depth
+screen, and each weapon large for the inventory's slots; the weapons themselves are
+[[Forge Weapons and Sights]]. The page stacks a figure's strips into one by their depth
 ([[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]). [[Rendering the Forge]] says how to
 run it.
 
@@ -70,21 +71,24 @@ run it.
   with Cycles, and the same meshes rastered without Blender for each pixel's depth, material and part (`raster.py`).
   The grade lays each pixel on its material's palette ramp: a surface facing the camera keeps the material's base
   step, one turned to the light rises along the ramp, one turned away falls (`palette.py`). Pixels are opaque or empty.
-- **First person.** A perspective eye on a 320x200 screen, with room past its left, top and right where a raised
-  hand goes off it (`fpstage.py`). The hand is a distance field of a palm, a thumb and four fingers, meshed once and
-  bent by its joints (`fphand.py`); the bare arm is the hand's skin running on to the elbow, and an outfit's sleeve
-  and glove are meshes of their own over it (`fparm.py`). A hold closes the fist on its grip by a search, then lays
-  the arms in the held part's space (`fpheld.py`); each frame places the part before the eye by its root's spot on
-  the screen, its depth, where its far end points and its roll (`specs/fp-holds.json`). Each hold has its own light.
+- **First person.** A perspective eye on a 320x200 screen, with room past its left, top and right where a raised hand
+  goes off it (`fpstage.py`); a mesh nearer the eye than 3 cm is cut there before it is drawn, so the render and the
+  raster agree on what is left. The hand is a distance field of a palm, a thumb and four fingers, meshed once and bent
+  by its joints (`fphand.py`); the bare arm is the hand's skin running on to the elbow, and an outfit's sleeve and glove
+  are meshes of their own over it (`fparm.py`). A hold closes the fist on its grip by a search, then lays the arms in
+  the held part's space (`fpheld.py`); each frame places the part before the eye by its root's spot on the screen, its
+  depth, where its far end points and its roll (`specs/fp-holds.json`). Each hold has its own light.
 - **Item pictures.** Each held weapon is drawn once more for the inventory's slots, one picture for a slot's icon and
   an item's large drawing (`items.py`): the man's layer alone, made as his hand holds it, at four times his pixels a
   metre, laid level with its business end to the right and its edge or belly down, seen square from the front, lit by
-  the stage's lights and laid on the palette as a frame is, cut to what it draws. A muzzle flash is left out.
+  the stage's lights and laid on the palette as a frame is, cut to what it draws. A muzzle flash is left out. A
+  weapon drawn with each of its fittings is a picture a fitting (`rifle_iron`, `rifle_reddot`, `rifle_optic`).
 
 ### Layers and moves
 
 A strip shows one layer in one move. The layers now drawn are `body` (the bare skin, hands included), `hair_short`
-and `brows` for the figure, and `body` (the bare arms) for first person. The hair's ramp is
+and `brows` for the figure, and `body` (the bare arms) for first person, and the weapons' layers
+([[Forge Weapons and Sights]]). The hair's ramp is
 `PLACEHOLDER_HAIR_RAMP` until the owner names one; the page may recolour the skin and the hair.
 
 | Moves | Frames a view | What plays them |
@@ -101,13 +105,15 @@ and `brows` for the figure, and `body` (the bare arms) for first person. The hai
 | `blade_over_walk`, `blade_side_walk`, `blade_thrust_walk` | 9 each | The blow over the walk's legs |
 | `blade_attack`, `blade_parry` | 6, 3 | Keyed; captured `parry` |
 | `rifle_ready`, `rifle_walk`, `rifle_run` | 1, 4, 4 | Keyed at port arms (`rifle.py`) |
-| `rifle_shot`, `rifle_reload` | 6, 6 | Keyed from the shoulder; frames 2 to 5 of the shot go round |
-| `rifle_shot_walk`, `rifle_reload_walk` | 6, 6 | The same over the walk's legs |
+| `rifle_shot`, `rifle_reload` | 5, 6 | Keyed from the shoulder; one shot a pull, leaving on frame 2 |
+| `rifle_shot_walk`, `rifle_reload_walk` | 5, 6 | The same over the walk's legs |
+| `blade_draw`, `blade_holster` | 8, 8 | Keyed from the clamp on the left hip (`weapon_moves.py`) |
+| `rifle_draw`, `rifle_holster` | 5, 5 | Keyed from the sling on the back |
 
 First person has its own moves, each a row of frames: `blade_idle`, `blade_over`, `blade_over_left`,
 `blade_over_right`, `blade_side`, `blade_side_back` and `blade_thrust` (1 and 5 frames), and `rifle_ready`,
-`rifle_shot`, `rifle_run` and `rifle_reload` (1, 8, 6 and 10 frames). The weapons' draw and holster moves are added
-by the weapons' own modules.
+`rifle_shot`, `rifle_run` and `rifle_reload` (1, 6, 6 and 10 frames). The weapons' module adds `blade_draw` and
+`blade_holster` (7 each), `rifle_draw` and `rifle_holster` (5 each), and the aim down each sight.
 
 ### Adding a layer
 
@@ -124,12 +130,26 @@ imported from one of them, and its first-person half from `fplayers.py`.
   joint)` for a weapon worn on the body. `moves=` limits a layer to the moves it is drawn in.
 - **A weapon**: a held layer, its moves named in `moves=`, registered with `item=True` so it is also drawn as an item
   picture; the same weapon hung on the body (holstered, slung) is a layer of its own without it. Its first-person
-  half is a held layer of `fplayers.py` with the same name.
+  half is a held layer of `fplayers.py` with the same name. [[Forge Weapons and Sights]] says how a weapon and a
+  sight are added.
 - **A move**: `moves.add(name, play, frames)`.
 - **First person, worn**: `fparm.add(name, cover, make, upper)` for a garment of its own, and
   `fplayers.wear(name, garments)` with `(garment, material)` pairs: `'sleeve'` and `'glove'` are made already.
-- **First person, held**: `fplayers.hold(name, holds, make)`, where `make(hold, move, frame, pose)` gives the part's
-  meshes as `(vertices, triangles, material)` in the part's space for that frame.
+- **First person, held**: `fplayers.hold(name, holds, make, moves)`, where `make(hold, move, frame, pose)` gives the
+  part's meshes as `(vertices, triangles, material)` in the part's space for that frame, and `moves`, if given, the
+  only moves of its holds it draws in.
+
+### Hooks
+
+- **After a frame is placed**: `figure.on_place(lay)`, `lay(figure, pose, gear)` called once the figure is posed and
+  its held things laid, so a layer can show, hide or move its pieces by the frame's gear (a weapon drawn, folded or
+  slung, a cell carried in the other hand).
+- **Marks**: `moves.MARKS`, each `mark(body, move, cell, root)`, and `fplayers.MARKS`, each `mark(move)`, give what
+  a move's index entry carries beside its frames (a muzzle, a sight's aim). `raster.lay_out` lays world points into
+  a cell's pixels as the raster does.
+- **Looks of light and of nothing**: `Look(..., glow=True)` is light of its own, kept at its base step whichever way
+  it faces (an emitter, the blade's element); `Look(..., hole=True)` draws nothing, and nothing behind it (a sight's
+  glass in first person).
 
 ### What a weapon meets
 
@@ -157,7 +177,8 @@ imported from one of them, and its first-person half from `fplayers.py`.
   `order`, `cover` and `under` for composing; the depth's `base` and `scale`; the `tones`. The figure's root is where
   the ground under the body lies in a cell. First person's index lies at its top level with the `screen`, and its root
   is where the screen's top-left corner lies in a cell: a cell is laid with its root on that corner. A move nothing is
-  drawn in has a cell of one pixel.
+  drawn in has a cell of one pixel. A move's marks lie in its entry beside its frames: the muzzle, a sight's aim, its
+  window and its lens ([[Forge Weapons and Sights]]).
 - **The cache.** A strip's key is a digest of the forge's code, its specs, the palette, the render settings and the
   body, layer and move (`cache.py`), kept beside the strips (`keys-<body>.json`; the items' `keys-items.json`). A
   strip or item whose key is unchanged and whose images are there is kept; a run whose strips are all kept builds
@@ -166,11 +187,11 @@ imported from one of them, and its first-person half from `fplayers.py`.
 ## Tests
 
 `python3 -I -m unittest discover -s tools/forge` runs without Blender: the skeleton and the moves' poses, the palette
-grade, the raster, the strips and their index, the cache, the layers, the first-person eye, holds and output, and the
-item pictures' layout and keys. Run under Blender's Python, it also checks the hand and the fist's grip against known
-joint angles, and draws a stand-in rod as an item: its size, its tip on the right, every pixel the palette's. The
-captured motion is CC0 1.0: Quaternius's Universal Animation Library and Universal Animation Library 2, each clip naming
-its source in `specs/moves.json`.
+grade, the raster, the strips and their index, the cache, the layers, the first-person eye, holds and output, the
+item pictures' layout and keys, and the weapons ([[Forge Weapons and Sights]]). Run under Blender's Python, it
+also checks the hand and the fist's grip against known joint angles, and draws a stand-in rod as an item: its size,
+its tip on the right, every pixel the palette's. The captured motion is CC0 1.0: Quaternius's Universal Animation
+Library and Universal Animation Library 2, each clip naming its source in `specs/moves.json`.
 
 ## Limits
 
@@ -179,4 +200,5 @@ its source in `specs/moves.json`.
 - First person has one arm shape for each hold, the same for both bodies.
 - An item picture is the weapon as the man's hand holds it: one picture a weapon, for both bodies.
 - The grade keeps a surface's light, not its fitted contrast: the figure reads softer than a hand-graded sprite.
-- Only the short hair, the brows and the bare skin are drawn here; the outfit and the weapons are their own layers.
+- Only the short hair, the brows and the bare skin are drawn here; the outfit is its own layers, and the weapons'
+  are [[Forge Weapons and Sights]].

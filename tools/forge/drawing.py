@@ -111,6 +111,7 @@ class Drawer:
         """`built`: {layer: (figure, objects)} (layers.build); `light`: `measure_light`'s."""
         import layers
         self.built, self.light, self.tmp = built, light, tmp
+        materials.glow(light)
         self.clouds = {name: [Cloud(ob, fig, layers.LAYERS[name].part) for ob in obs]
                        for name, (fig, obs) in built.items()}
         self.table = materials.table()

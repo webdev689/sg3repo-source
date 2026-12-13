@@ -79,3 +79,4 @@ add_figure('bare', _bare)
 add('body', _body)
 add('hair_short', _hair_short, part=raster.HAIR_PART, order=HAIR_ORDER, under=HAIR_UNDER)
 add('brows', _brows, shaped=True, part=raster.HAIR_PART, order=HAIR_ORDER, under=HAIR_UNDER)
+import weapons  # noqa: E402,F401  the weapons' layers register themselves, once the figure's are

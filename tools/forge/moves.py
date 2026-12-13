@@ -2,22 +2,32 @@
 the ground its work frame reaches.
 
 A move is a function (frame, view, yaw) -> (pose, gear) (posing.py). A module that brings new moves adds them to
-`MOVES` with `add`; the blade's draw and holster and the rifle's are added by the weapons' own modules."""
+`MOVES` with `add`; the blade's draw and holster and the rifle's are the weapons' own (weapon_moves.py)."""
 from collections import namedtuple
 
 import agility
 import blade
 import keyed
 import rifle
+import weapon_moves
 
 Move = namedtuple('Move', 'play frames below', defaults=(12,))
 MOVES = {}
+MARKS = []   # each `mark(body, move, cell, root)`: what a move's index entry carries beside its frames (a muzzle)
 
 
 def add(name, play, frames, below=12):
     """Register move `name`; a name taken twice is a mistake."""
     assert name not in MOVES, f'move {name} is already registered'
     MOVES[name] = Move(play, frames, below)
+
+
+def marks(body, move, cell, root):
+    """Everything the registered marks (`MARKS`) give body `body`'s move `move`, drawn in `cell` about `root`."""
+    out = {}
+    for mark in MARKS:
+        out.update(mark(body, move, cell, root))
+    return out
 
 
 def frame_of(play, frame):
@@ -61,6 +71,8 @@ add('rifle_shot', rifle.shot, len(rifle.SHOT))
 add('rifle_reload', rifle.reload, len(rifle.CELL))
 add('rifle_shot_walk', rifle.shot_walk, len(rifle.SHOT))
 add('rifle_reload_walk', rifle.reload_walk, len(rifle.CELL))
+for _name, (_play, _frames) in weapon_moves.MOVES.items():
+    add(_name, _play, _frames)
 
 
 def pose(name, frame, view, yaw):
