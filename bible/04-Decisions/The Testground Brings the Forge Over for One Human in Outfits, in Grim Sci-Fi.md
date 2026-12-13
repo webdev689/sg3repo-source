@@ -66,6 +66,8 @@ Shown the sword, built the same way:
 
 > "Yeah do a detail pass"
 
+> "Yeah the shading from dfo is something I definitely dont want to go away from"
+
 ## What it settles
 
 - Stargrim's testground comes next.
@@ -90,6 +92,7 @@ Shown the sword, built the same way:
 - The sword's element is to come in different colours.
 - Stargrim's guns are built with at least the fidelity of No Shores' guns.
 - The sword gets the same detail pass.
+- The forge's shading stays No Shores' own, for the weapons as for everything else: no new way of shading.
 
 Links: [[The Forge]], [[First Person]], [[The Test Ground]], [[Movement]],
 [[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]],
