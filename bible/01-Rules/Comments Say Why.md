@@ -16,4 +16,8 @@ over from No Shores ([[No Shores' Laws on Text Come Over to Stargrim]]).
 ## How it is checked
 
 The comments check ([[Running the Checks]]), in the code and in the files beside it that take comments: the schemas,
-the SQL, the shell's scripts, TOML, YAML and the JSON config that allows them.
+the SQL, the shell's scripts, TOML, YAML and the JSON config that allows them. History is a date (a month and year
+too), `previously`, a pull request's or an issue's number, or a ticket tag. A pointer into the bible is a wiki link, a
+note's file, a note named as one (`the Sailing note`), or the vault's own names: a note's title or a folder's name of
+several words or with a hyphen (`The Room`, `02-Architecture`), and any of them before a `/`. Like the other checks,
+it reads spellings: a guard against drift, not against disguise.

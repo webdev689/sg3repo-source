@@ -77,10 +77,11 @@ pub fn run_all(repo: &Repo) -> Vec<Problem> {
     let (code, skipped) = repo.sources(is_code);
     problems.extend(unreadable(&skipped));
     problems.extend(size::check(&code));
-    problems.extend(comments::check(&code));
+    let vault = comments::vault_names(&repo.files);
+    problems.extend(comments::check(&code, &vault));
     let (commented, skipped) = repo.sources(is_commented);
     problems.extend(unreadable(&skipped));
-    problems.extend(comments::check(&commented));
+    problems.extend(comments::check(&commented, &vault));
     problems.extend(layers::check(&code));
     problems.extend(html::check_scripts(&code));
     problems.extend(html::check_pages(&code, &repo.files));

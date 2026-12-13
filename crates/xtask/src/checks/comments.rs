@@ -354,14 +354,16 @@ pub fn too_wide(width: usize) -> String {
 }
 
 /// History belongs in git and pull requests. These mark it in a comment.
-fn history_marker(words: &str) -> Option<&'static str> {
+fn history_marker(words: &str, vault: &[String]) -> Option<&'static str> {
     if has_date(words) {
         Some("a date")
+    } else if words.to_ascii_lowercase().split(|ch: char| !ch.is_ascii_alphabetic()).any(|word| word == "previously") {
+        Some("what was before (`previously`)")
     } else if has_issue_number(words) {
         Some("a pull request or issue number")
     } else if has_ticket_tag(words) {
         Some("a ticket tag")
-    } else if words.contains("bible/") || names_a_note(words) {
+    } else if words.contains("bible/") || names_a_note(words, vault) {
         Some("a pointer into the bible (pages move; the note links to the code, not the other way)")
     } else {
         None
@@ -373,10 +375,36 @@ const SHOUTED: [&str; 4] = ["README", "CLAUDE", "AGENTS", "LICENSE"];
 /// Words that begin a sentence about a note of music or a written one, never a note of the bible's name.
 const NOT_NAMES: [&str; 8] = ["A", "An", "The", "One", "Each", "Every", "This", "Its"];
 
+/// The vault's own names, which a comment may not point at: each note's title and each folder's name.
+pub fn vault_names(files: &[String]) -> Vec<String> {
+    let mut names = std::collections::BTreeSet::new();
+    for inside in files.iter().filter_map(|path| path.strip_prefix(super::vault::VAULT_ROOT)) {
+        let mut parts: Vec<&str> = inside.split('/').collect();
+        let file = parts.pop().unwrap_or_default();
+        names.extend(parts.into_iter().map(str::to_owned));
+        names.extend(file.strip_suffix(".md").map(str::to_owned));
+    }
+    names.into_iter().collect()
+}
+
+/// Whether `prose` holds one of the vault's names, as a whole word in its own case: one of several words or a
+/// hyphen (`The Room`, `02-Architecture`) anywhere, any as a folder (`Templates/`). A one-word title alone is an
+/// ordinary word (`Messages`), caught only as a note's name (`the Messages note`).
+fn names_the_vault(prose: &str, vault: &[String]) -> bool {
+    vault.iter().any(|name| {
+        prose.match_indices(name.as_str()).any(|(at, _)| {
+            let after = &prose[at + name.len()..];
+            let whole = !prose[..at].ends_with(|ch: char| ch.is_alphanumeric() || ch == '-')
+                && !after.starts_with(char::is_alphanumeric);
+            whole && (name.contains([' ', '-']) || after.starts_with('/'))
+        })
+    })
+}
+
 /// A wiki link to a note outside inline code (a note's name starts with a capital, unlike a nested list's numbers),
-/// a note's file by its name (a markdown file whose name starts with a capital, but the readme's kin), or a note
-/// named in words outside inline code (`the Sailing note`, `the Code Map note`).
-fn names_a_note(words: &str) -> bool {
+/// a note's file by its name (a markdown file whose name starts with a capital, but the readme's kin), one of the
+/// vault's own names, or a note named in words outside inline code (`the Sailing note`, `The Code Map note`).
+fn names_a_note(words: &str, vault: &[String]) -> bool {
     let linked = words.split('`').step_by(2).any(|outside| {
         outside
             .match_indices("[[")
@@ -394,10 +422,10 @@ fn names_a_note(words: &str) -> bool {
         prose.split_whitespace().map(|token| token.trim_matches(|ch: char| !ch.is_alphanumeric())).collect();
     let said = tokens.iter().enumerate().any(|(at, token)| {
         let capital = |word: &&&str| word.starts_with(|ch: char| ch.is_ascii_uppercase());
-        let first = tokens[..at].iter().rev().take_while(capital).last();
-        *token == "note" && first.is_some_and(|first| !NOT_NAMES.contains(first))
+        let mut named = tokens[..at].iter().rev().take_while(capital);
+        *token == "note" && named.any(|word| !NOT_NAMES.contains(word))
     });
-    linked || filed || said
+    linked || filed || said || names_the_vault(&prose, vault)
 }
 
 const MONTHS: [&str; 12] = [
@@ -415,8 +443,8 @@ const MONTHS: [&str; 12] = [
     "december",
 ];
 
-/// A year, month and day joined by hyphens or slashes, a day and month before a year by slashes, or a day, a month's
-/// name and a year in either order.
+/// A year, month and day joined by hyphens or slashes, a day and month before a year by slashes, a day, a month's
+/// name and a year in either order, or a month's name in capitals and a year.
 fn has_date(words: &str) -> bool {
     let bytes = words.as_bytes();
     let shapes: [&[u8]; 6] = [b"20dd-dd-dd", b"20dd/dd/dd", b"dd/dd/20dd", b"d/dd/20dd", b"dd/d/20dd", b"d/d/20dd"];
@@ -438,11 +466,15 @@ fn has_date(words: &str) -> bool {
         let named = token.to_ascii_lowercase();
         MONTHS.iter().any(|full| named == *full || named == full[..3])
     };
+    let is_year =
+        |token: &str| token.len() == 4 && token.starts_with("20") && token.chars().all(|ch| ch.is_ascii_digit());
     let named = tokens.windows(3).any(|three| {
-        let year = three[2].len() == 4 && three[2].starts_with("20") && three[2].chars().all(|ch| ch.is_ascii_digit());
-        year && ((is_day(three[0]) && is_month(three[1])) || (is_month(three[0]) && is_day(three[1])))
+        is_year(three[2]) && ((is_day(three[0]) && is_month(three[1])) || (is_month(three[0]) && is_day(three[1])))
     });
-    numbered || named
+    let month_year = tokens
+        .windows(2)
+        .any(|two| two[0].starts_with(|ch: char| ch.is_ascii_uppercase()) && is_month(two[0]) && is_year(two[1]));
+    numbered || named || month_year
 }
 
 /// Words before "issue" that make it a verb (`may issue 64 draws`), never a numbered issue.
@@ -503,7 +535,8 @@ fn has_ticket_tag(words: &str) -> bool {
     })
 }
 
-pub fn check(sources: &[(String, String)]) -> Vec<Problem> {
+/// Each comment's lines, width and history, `vault` holding the vault's own names (`vault_names`).
+pub fn check(sources: &[(String, String)], vault: &[String]) -> Vec<Problem> {
     let mut problems = Vec::new();
     for (path, text) in sources {
         let comments = if path.ends_with(".py") {
@@ -526,7 +559,7 @@ pub fn check(sources: &[(String, String)]) -> Vec<Problem> {
             let mut example_lines = 0;
             for (line, body) in &comment.lines {
                 let words = words_of(body);
-                if let Some(marker) = history_marker(words) {
+                if let Some(marker) = history_marker(words, vault) {
                     let message = format!("this comment holds {marker}: history lives in git and the pull request");
                     problems.push(Problem::new("comments", path, Some(*line), message));
                 }
