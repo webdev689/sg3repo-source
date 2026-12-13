@@ -11,9 +11,14 @@ The owner, while the testground's weapon feel was being ported from No Shores:
 > Most ranged weapons will be energy based, but still want it to have that slick crunchy feel. Stargrim will have more
 > of a focus on ranged combat compared to No Shores"
 
+Asked which game's shooting feel they picture:
+
+> "Destiny has the best gun feel"
+
 ## What it settles
 
 - Shooting has kick, above all in first person.
+- The shooting feel aimed for is Destiny's.
 - Most ranged weapons are energy weapons, and they still feel slick and crunchy to fire.
 - Stargrim puts more weight on ranged combat than No Shores does.
 
