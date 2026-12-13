@@ -33,10 +33,12 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 - **Signing in** (`net/accounts.ts`). The player is made a guest the first time a join needs it. The session's token
   is kept in the game thread's own store, under the accounts' origin, and sent only there, as a bearer token: never to
   the rooms, never in an address. Before each join the game asks the accounts for a one-time ticket to that room
-  ([[Accounts]]). Two asks at once make one guest. A token the accounts no longer know is let go and a new guest made,
-  once. An ask unanswered after 10 seconds is given up, and the player reads that sign-in is not answering. An ask
-  that reaches no one, as when the player's own network is down, reads as a lost room. A refusal for too many tries,
-  or for too many new players, is not asked again before the wait it names in `Retry-After`.
+  ([[Accounts]]). A token the store does not read within its 3 seconds is played without: the visit's guest is held in
+  memory, and the one kept is left for the next visit ([[The Game Thread]]). Two asks at once make one guest. A token
+  the accounts no longer know is let go and a new guest made, once. An ask unanswered after 10 seconds is given up,
+  and the player reads that sign-in is not answering. An ask that reaches no one, as when the player's own network is
+  down, reads as a lost room. A refusal for too many tries, or for too many new players, is not asked again before the
+  wait it names in `Retry-After`.
 - **The two channels** (`net/channels.ts`) carry the same bytes ([[Messages]]):
   - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, which says hello with the ticket once open.
   - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts`) and hands

@@ -19,16 +19,19 @@ function requestOf<T>(result: () => T, error: DOMException | null = null) {
   return request;
 }
 
-/** Just enough of IndexedDB for the store, its tables kept in `disk` across opens; writes fail with `full`. */
-function fakeIndexedDb(disk = new Map<string, unknown>(), full = false): IDBFactory {
+/** Just enough of IndexedDB for the store, its tables kept in `disk` across opens; writes fail with `full`, reads
+ *  with `unreadable`. */
+function fakeIndexedDb(disk = new Map<string, unknown>(), full = false, unreadable = false): IDBFactory {
   const database = {
+    close: () => undefined,
     transaction: () => {
       const transaction = {
         error: full ? new DOMException('the disk is full', 'QuotaExceededError') : null,
         oncomplete: null as (() => void) | null,
         onabort: null as (() => void) | null,
         objectStore: () => ({
-          get: (key: string) => requestOf(() => disk.get(key)),
+          get: (key: string) =>
+            requestOf(() => disk.get(key), unreadable ? new DOMException('Internal error', 'UnknownError') : null),
           put: (value: unknown, key: string) => {
             setTimeout(() => (full ? transaction.onabort?.() : (disk.set(key, value), transaction.oncomplete?.())), 0);
           },
@@ -87,6 +90,35 @@ test('a full disk refuses a write, and the game goes on, the value held until it
   assert.equal(warned.length, 1);
 });
 
+test('a database that does not open, or answer a read, in time leaves the game playing, its values held', async () => {
+  const neverOpens = { open: () => ({}) } as unknown as IDBFactory;
+  const neverReads = {
+    open: () =>
+      requestOf(() => ({ close: () => undefined, transaction: () => ({ objectStore: () => ({ get: () => ({}) }) }) })),
+  } as unknown as IDBFactory;
+  for (const factory of [neverOpens, neverReads]) {
+    const warned = await warnings(async () => {
+      const store = openStore(factory, 5);
+      assert.equal(await store.read('volume'), undefined);
+      await store.keep('volume', 0.5);
+      assert.equal(await store.read('volume'), 0.5);
+    });
+    assert.equal(warned.length, 1, 'the console says why, once');
+  }
+});
+
+test('a read that fails writes nothing over what was kept: the game plays on with what it holds', async () => {
+  const disk = new Map<string, unknown>([['session', 'kept']]);
+  const warned = await warnings(async () => {
+    const store = openStore(fakeIndexedDb(disk, false, true));
+    assert.equal(await store.read('session'), undefined);
+    await store.keep('session', 'new');
+    assert.equal(await store.read('session'), 'new');
+  });
+  assert.equal(disk.get('session'), 'kept', 'kept for the next visit, whose read may not fail');
+  assert.equal(warned.length, 1);
+});
+
 /** An open request the test settles: blocked, upgraded with the tables `existing`, or opened, on `database`. */
 function openRequest(database: object, existing: string[] = []) {
   const made: string[] = [];
@@ -139,11 +171,16 @@ test('a newer build that asks to change the database is let: the store closes it
   assert.equal(opens, 2);
 });
 
-test('the table is made only where the database lacks it', () => {
+test('the table is made only where the database lacks it', async () => {
   for (const existing of [[], ['kept']]) {
     const { request, made, factory } = openRequest({}, existing);
-    void openStore(factory).read('volume');
-    request.onupgradeneeded?.();
+    await warnings(async () => {
+      const read = openStore(factory).read('volume');
+      request.onupgradeneeded?.();
+      // Ends the open, so its wait ends too.
+      request.onblocked?.();
+      await read;
+    });
     assert.deepEqual(made, existing.length ? [] : ['kept'], `with ${existing.join() || 'no table'}`);
   }
 });
