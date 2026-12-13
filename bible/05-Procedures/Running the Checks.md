@@ -26,7 +26,8 @@ and on `main`, and a merge waits for it to be green.
 - `cargo xtask schema`: the messages' code from `crates/protocol`'s schemas, with the protocol's version, into
   `generated/messages`, its TypeScript rewritten into what Node runs, beside the rules' layout and their scripted run
   for the page ([[Messages]]). The protocol crate does not build
-  without it. Its first run on a machine installs the pinned flatc into `target/flatc/`.
+  without it, nor on code made from other schemas than its own. Its first run on a machine installs the pinned flatc
+  into `target/flatc/`.
 - `cargo xtask wasm`: the rules' and the room's WebAssembly, built for release into `generated/wasm`, each refused if
   it imports anything or outgrows its budget ([[The Doors Import Nothing]]).
 - `cargo xtask decisions`: the owner's decisions over the files a change touches, read before making it. A changed

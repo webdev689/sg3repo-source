@@ -1,5 +1,6 @@
 //! `cargo xtask schema`: the messages' code, made from the schemas in `crates/protocol` by the pinned flatc, into
-//! `generated/messages/{rust,ts}`, with the protocol's version, the rules' layout and their scripted run beside it.
+//! `generated/messages/{rust,ts}`, with the protocol's version, the rules' layout and their scripted run beside it,
+//! and a copy of each schema the Rust was made from.
 //! The folder is made whole under another name and swapped in by rename, so a build never reads it half-made.
 
 use crate::{flatc, protocol_version};
@@ -47,6 +48,10 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     )?;
     std::fs::remove_dir_all(&compiled).map_err(|error| format!("{}: {error}", compiled.display()))?;
     write(&rust.join("version.rs"), &format!("{version}\n"))?;
+    // The protocol crate's build refuses code made from schemas other than its own: these copies say which.
+    for schema in SCHEMAS {
+        std::fs::copy(folder.join(schema), rust.join(schema)).map_err(|error| format!("{schema}: {error}"))?;
+    }
     write(&ts.join("version.ts"), &format!("export const PROTOCOL = {version};\n"))?;
     write(&ts.join("layout.ts"), &layout_ts())?;
     write(&ts.join("agreement.ts"), &agreement_ts())?;
