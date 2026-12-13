@@ -21,6 +21,8 @@ if (!('gpu' in navigator) || typeof canvas.transferControlToOffscreen !== 'funct
 else play(canvas);
 
 function play(canvas: HTMLCanvasElement): void {
+  // Focus in the canvas, the page's application, has a screen reader pass the player's keys to the game.
+  canvas.focus();
   const game = new Worker(new URL('../game/gameWorker.ts', import.meta.url), { type: 'module' });
   const lock = new PointerLock(canvas, document, window);
   const pads = new PadReader();

@@ -48,7 +48,8 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
   queues each as a plain event (`platform/input.ts`). Moves and wheel turns between two page frames add up to one. The
   queue goes to the game once a page frame, with the pad read once a frame; any other message sends it first, so the
   order holds. A key is held until it comes up, the page loses the keyboard, or Meta comes up: macOS sends no keyup
-  for a key let go while Cmd is down.
+  for a key let go while Cmd is down. The canvas, marked as an application, takes the focus as the game starts, so a
+  screen reader passes the player's keys to the game.
 - **The pointer's lock.** It asks for the mouse's own moves where the browser gives them, else the plain lock. It is
   never taken while Escape is down, so the Escape that shuts a screen does not let the lock go at once. A lock the
   player lets go of is not asked for again until the game asks.
