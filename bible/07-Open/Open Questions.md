@@ -28,7 +28,8 @@ Spelljammer is D&D's setting of sailing ships in space: Stargrim may take the id
 
 ## Accounts
 
-Sign-in is built as No Shores has it, less what waits here ([[Accounts]]):
+Sign-in is built in the accounts as No Shores has it, less what waits here; the game signs every player in as a
+guest, and shows no other sign-in yet ([[Accounts]]):
 
 - [[Sign In With Discord]]
 - [[Change a Password]]

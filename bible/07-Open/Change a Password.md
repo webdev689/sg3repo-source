@@ -6,4 +6,4 @@ status: open
 
 **Should a signed-in player be able to change their password?**
 
-Today a password, once taken, stays as it is ([[Accounts]]).
+The game shows no sign-in yet. In the accounts, a password, once taken, stays as it is ([[Accounts]]).

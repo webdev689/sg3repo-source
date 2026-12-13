@@ -25,8 +25,9 @@ code:
 # Accounts
 
 Sign-in. Every player is an account from their first visit: a guest, kept by a token their browser holds. A guest
-may take a username and a password, and then sign in with them from any browser. The rooms learn who joins them
-through a one-time ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
+may take a username and a password, and then sign in with them from any browser: the accounts offer it, and the
+game does not show it yet. The rooms learn who joins them through a one-time ticket, never the player's token.
+Ported from No Shores ([[The Accounts]]).
 
 ## How it works
 
