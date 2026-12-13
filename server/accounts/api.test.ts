@@ -99,6 +99,14 @@ test('any page may ask, and no answer is kept in a cache', async () => {
   }
 });
 
+test('a page on any origin may read how long a refusal asks it to wait', async () => {
+  const { ask } = accounts();
+  for (let each = 0; each < 10; each++) await ask('POST', '/v1/guest');
+  const slowed = await ask('POST', '/v1/guest');
+  assert.equal(slowed.status, 429);
+  assert.equal(slowed.response.headers.get('Access-Control-Expose-Headers'), 'Retry-After');
+});
+
 test('health names the commit the deploy stamped, so the deploy can tell its own code answers', async () => {
   const { deps } = accounts();
   const answer = await handle(new Request(`${API}/v1/health`), { ...deps, commit: 'abc123' });
