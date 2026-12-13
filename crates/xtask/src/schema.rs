@@ -1,6 +1,6 @@
 //! `cargo xtask schema`: the messages' code, made from the schemas in `crates/protocol` by the pinned flatc, into
 //! `generated/messages/{rust,ts}`, with the protocol's version, the rules' layout and their scripted run beside it,
-//! and a copy of each schema the Rust was made from.
+//! and a copy of each schema the Rust was made from and of the rules' agreed.txt as it stood.
 //! The folder is made whole under another name and swapped in by rename, so a build never reads it half-made.
 
 use crate::{flatc, protocol_version};
@@ -10,6 +10,8 @@ use std::process::Command;
 /// The schemas, in the order the protocol's version reads them.
 const SCHEMAS: [&str; 2] = ["to_room.fbs", "from_room.fbs"];
 const SCHEMA_FOLDER: &str = "crates/protocol";
+/// The rules' pinned fingerprint, which the version is made with.
+const AGREED: &str = "crates/rules/agreed.txt";
 const MADE: &str = "generated/messages";
 
 /// Makes the messages' code and swaps it in; the protocol's version it wrote.
@@ -48,10 +50,12 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     )?;
     std::fs::remove_dir_all(&compiled).map_err(|error| format!("{}: {error}", compiled.display()))?;
     write(&rust.join("version.rs"), &format!("{version}\n"))?;
-    // The protocol crate's build refuses code made from schemas other than its own: these copies say which.
+    // The protocol crate's build refuses code made from other schemas than the repository's, and a version made before
+    // the rules' pinned fingerprint last changed: these copies say which.
     for schema in SCHEMAS {
         std::fs::copy(folder.join(schema), rust.join(schema)).map_err(|error| format!("{schema}: {error}"))?;
     }
+    std::fs::copy(root.join(AGREED), rust.join("agreed.txt")).map_err(|error| format!("{AGREED}: {error}"))?;
     write(&ts.join("version.ts"), &format!("export const PROTOCOL = {version};\n"))?;
     write(&ts.join("layout.ts"), &layout_ts())?;
     write(&ts.join("agreement.ts"), &agreement_ts())?;
