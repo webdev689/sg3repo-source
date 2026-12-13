@@ -1,0 +1,16 @@
+{
+  // The game's thread's tests, run by Node: a worker's globals their code is written against, and Node's own types
+  // for the runner.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"],
+    "types": ["node"],
+    "tsBuildInfoFile": "./node_modules/.tmp/worker-tests.tsbuildinfo"
+  },
+  "include": [
+    "client/src/game/**/*.test.ts",
+    "client/src/gpu/**/*.test.ts",
+    "client/src/net/**/*.test.ts",
+    "client/src/rules/**/*.test.ts"
+  ]
+}

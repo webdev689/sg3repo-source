@@ -1,0 +1,85 @@
+// The game's side of the page: what the page last said (the canvas's size, whether it is hidden, the input since the
+// last frame, the pad) kept as it arrives, and every ask of the page sent to it. It is the Platform the game is
+// handed, made as the thread starts, so nothing the page says before the game's code has loaded is lost.
+import type { InputEvent, Pad } from '../platform/input.ts';
+import { type PerfSaid, type Start, type ToGame, type ToPage, unhandled, type View } from '../platform/messages.ts';
+import type { Platform, Store } from '../platform/platform.ts';
+import { openStore } from './store.ts';
+import { SoundOut } from './soundOut.ts';
+
+/** Every message but a question: what the page says of itself. */
+export type PageSaid = Exclude<ToGame, { readonly kind: 'ask' }>;
+
+const NONE: readonly InputEvent[] = [];
+
+/** An error as the console shows it, its stack included: Chromium's stack starts with its message, Firefox's not. */
+export function described(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  const named = `${error.name}: ${error.message}`;
+  return error.stack?.includes(error.message) ? error.stack : `${named}\n${error.stack ?? ''}`;
+}
+
+export class PageLink implements Platform {
+  view: View = { width: 1, height: 1, ratio: 1 };
+  hidden = false;
+  pad: Pad | null = null;
+  perfShown = false;
+  readonly sound: SoundOut;
+  readonly store: Store;
+  private input: InputEvent[] = [];
+  private readonly send: (message: ToPage) => void;
+
+  constructor(send: (message: ToPage) => void, storage: IDBFactory | undefined) {
+    this.send = send;
+    this.sound = new SoundOut((commands) => send({ kind: 'sound', commands }));
+    this.store = openStore(storage);
+  }
+
+  /** The page as it stood when it started the game. */
+  begin(start: Start): void {
+    [this.view, this.hidden, this.perfShown] = [start.view, start.hidden, start.perf];
+  }
+
+  heard(message: PageSaid): void {
+    switch (message.kind) {
+      case 'view':
+        this.view = message.view;
+        return;
+      case 'input':
+        this.input.push(...message.events);
+        if (message.pad !== undefined) this.pad = message.pad;
+        return;
+      case 'hidden':
+        this.hidden = message.hidden;
+        return;
+      case 'clock':
+        this.sound.heardClock(message.clock);
+        return;
+      default:
+        unhandled(message);
+    }
+  }
+
+  takeInput(): readonly InputEvent[] {
+    if (this.input.length === 0) return NONE;
+    const taken = this.input;
+    this.input = [];
+    return taken;
+  }
+
+  lock(want: boolean): void {
+    this.send({ kind: 'lock', want });
+  }
+
+  showPerf(perf: PerfSaid): void {
+    this.send({ kind: 'perf', perf });
+  }
+
+  fault(error: unknown): void {
+    this.send({ kind: 'fault', what: described(error) });
+  }
+
+  deviceLost(why: string): void {
+    this.send({ kind: 'lost', why });
+  }
+}

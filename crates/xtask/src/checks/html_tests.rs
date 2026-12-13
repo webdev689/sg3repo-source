@@ -1,13 +1,14 @@
 use super::*;
 
+// The rules are tried on made-up scripts with no bridge, so the real bridge's files are not missed among them.
 fn script(path: &str, text: &str) -> Vec<Problem> {
-    check_scripts(&[(path.to_owned(), text.to_owned())])
+    scripts_against(&[], &[(path.to_owned(), text.to_owned())])
 }
 
 fn scripts(sources: &[(&str, &str)]) -> Vec<Problem> {
     let owned: Vec<(String, String)> =
         sources.iter().map(|(path, text)| ((*path).to_owned(), (*text).to_owned())).collect();
-    check_scripts(&owned)
+    scripts_against(&[], &owned)
 }
 
 #[test]

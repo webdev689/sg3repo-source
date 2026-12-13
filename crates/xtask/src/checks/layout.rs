@@ -2,7 +2,7 @@ use super::Problem;
 
 /// Everything allowed at the top of the repository. A new top-level folder is a decision: add it here in the same
 /// change.
-pub const TOP_LEVEL: [&str; 28] = [
+pub const TOP_LEVEL: [&str; 30] = [
     ".cargo",
     ".claude",
     ".editorconfig",
@@ -28,7 +28,9 @@ pub const TOP_LEVEL: [&str; 28] = [
     "tsconfig.base.json",
     "tsconfig.json",
     "tsconfig.node.json",
+    "tsconfig.page-tests.json",
     "tsconfig.page.json",
+    "tsconfig.worker-tests.json",
     "tsconfig.worker.json",
     "vite.config.ts",
 ];

@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { ToPage } from '../platform/messages.ts';
+import { described, PageLink } from './pageLink.ts';
+
+/** A link whose messages to the page are kept in `sent`. */
+function linkSending() {
+  const sent: ToPage[] = [];
+  return { sent, link: new PageLink((message) => sent.push(message), undefined) };
+}
+
+test('what the page says before the game has loaded is kept for it: the view, the input, the pad', () => {
+  const { link } = linkSending();
+  link.heard({ kind: 'view', view: { width: 300, height: 200, ratio: 1 } });
+  link.heard({ kind: 'input', events: [{ kind: 'blur' }], pad: { standard: true, buttons: [1], axes: [] } });
+  link.heard({ kind: 'input', events: [{ kind: 'wheel', dx: 0, dy: 3 }] });
+  link.heard({ kind: 'hidden', hidden: true });
+  assert.deepEqual(link.view, { width: 300, height: 200, ratio: 1 });
+  assert.deepEqual(link.takeInput(), [{ kind: 'blur' }, { kind: 'wheel', dx: 0, dy: 3 }]);
+  assert.deepEqual(link.takeInput(), [], 'taken once');
+  assert.deepEqual(link.pad, { standard: true, buttons: [1], axes: [] }, 'a message without the pad leaves it');
+  assert.equal(link.hidden, true);
+  link.heard({ kind: 'input', events: [], pad: null });
+  assert.equal(link.pad, null, 'gone with the last pad');
+});
+
+test("the game's asks reach the page as their messages", () => {
+  const { sent, link } = linkSending();
+  link.lock(true);
+  link.deviceLost('the driver reset');
+  link.showPerf({ frameMs: 16, worstMs: 17, cpuMs: 1, gpuMs: null });
+  link.sound.play('none yet', 1);
+  link.sound.flush();
+  assert.deepEqual(
+    sent.map((message) => message.kind),
+    ['lock', 'lost', 'perf', 'sound'],
+  );
+});
+
+test('a fault reaches the page with its name, message and stack, whatever the browser puts in the stack', () => {
+  const { sent, link } = linkSending();
+  link.fault(new TypeError('a part failed'));
+  const said = sent[0];
+  assert.ok(said?.kind === 'fault');
+  assert.match(said.what, /^TypeError: a part failed\n/);
+  const firefox = Object.assign(new Error('no device'), { stack: 'start@gameWorker.ts:1:1' });
+  assert.equal(described(firefox), 'Error: no device\nstart@gameWorker.ts:1:1');
+  assert.equal(described('a reason that is no error'), 'a reason that is no error');
+});

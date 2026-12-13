@@ -1,0 +1,10 @@
+{
+  // The page's tests, run by Node: the DOM their code is written against, and Node's own types for the runner.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "tsBuildInfoFile": "./node_modules/.tmp/page-tests.tsbuildinfo"
+  },
+  "include": ["client/src/page/**/*.test.ts", "client/src/platform/**/*.test.ts"]
+}

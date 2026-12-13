@@ -7,6 +7,8 @@ code:
   - tsconfig.page.json
   - tsconfig.worker.json
   - tsconfig.node.json
+  - tsconfig.page-tests.json
+  - tsconfig.worker-tests.json
   - vite.config.ts
   - eslint.config.js
   - .prettierrc.json
@@ -43,9 +45,11 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 |---|---|---|
 | `tsconfig.page.json` | `client/src/page`, `client/src/platform` | The DOM |
 | `tsconfig.worker.json` | `client/src/game`, `gpu`, `net`, `rules`, `platform` | A worker's |
-| `tsconfig.node.json` | The tests, `vite.config.ts`, `eslint.config.js` | Node's |
+| `tsconfig.page-tests.json` | The tests of `page` and `platform` | The DOM and Node's |
+| `tsconfig.worker-tests.json` | The tests of `game`, `gpu`, `net` and `rules` | A worker's and Node's |
+| `tsconfig.node.json` | `vite.config.ts`, `eslint.config.js` | Node's |
 
-- `tsconfig.json` lists the three, and `tsconfig.base.json` holds what they share: `strict`,
+- `tsconfig.json` lists the five, and `tsconfig.base.json` holds what they share: `strict`,
   `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noUnusedLocals`,
   `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, `noUncheckedSideEffectImports`, and only
   erasable syntax, so Node can strip it.
@@ -57,6 +61,8 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 
 - A test sits beside its code as `<name>.test.ts`, written with `node:test` and `node:assert/strict`: one behaviour
   per test, named for it.
+- A test is typed with the globals of the thread its code runs in, and Node's, so it cannot lean on the other
+  thread's.
 - No browser is faked wholesale: a test gives the code the little it reads, by hand.
 - GPU code is checked in a browser with WebGPU; the pure parts around it are tested here.
 

@@ -8,8 +8,14 @@ use super::{Problem, SCRIPT_EXTENSIONS, is_script};
 use std::collections::HashSet;
 
 /// The page's files that may use what other scripts are refused, each listed with what it must do on the page that
-/// the canvas cannot: none yet.
-const BRIDGE: &[&str] = &[];
+/// the canvas cannot.
+const BRIDGE: &[&str] = &[
+    // The line of words that says why the game stopped, which no canvas shows once nothing draws on it, and the one
+    // region a screen reader hears.
+    "client/src/page/notice.ts",
+    // The performance readout `?perf` asks for, written on the page so it costs the game's drawing nothing.
+    "client/src/page/perfReadout.ts",
+];
 
 /// What builds, styles or writes into a page's elements, and what each is called in a problem. A line is read
 /// `normalized`, so `document['createElement'] ('div')` is read as `document.createElement('div')`, and a word that

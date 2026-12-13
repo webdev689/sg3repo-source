@@ -1,0 +1,171 @@
+// The page's side of the game's thread: it starts the game, sends it what the page hears, and does what the game asks
+// of the page. When the game stops, its thread goes with it, so nothing plays or listens behind the words that say why.
+import { Caller } from '../platform/call.ts';
+import type { Pad } from '../platform/input.ts';
+import {
+  type GameCalls,
+  type PerfSaid,
+  type SoundCommand,
+  type ToGame,
+  type ToPage,
+  unhandled,
+  type View,
+} from '../platform/messages.ts';
+import type { Line } from '../platform/words.ts';
+import { InputQueue } from './input.ts';
+
+/** The game's thread, as the page talks to it. */
+export interface GameThread {
+  postMessage(message: ToGame, transfer: Transferable[]): void;
+  terminate(): void;
+}
+
+/** What the host works with on the page. */
+export interface HostParts {
+  readonly game: GameThread;
+  /** The canvas, handed to the game as it starts. */
+  readonly canvas: OffscreenCanvas;
+  readonly notice: { show(line: Line): void };
+  readonly sound: { run(commands: readonly SoundCommand[]): void; frame(): void; close(): void };
+  readonly lock: { want(want: boolean): void };
+  /** The performance readout, where the address asks for one. */
+  readonly perf: { measured(perf: PerfSaid): void; faulted(): void } | null;
+  /** The pad as read now, if it changed (`PadReader.read`). */
+  readonly pad: () => Pad | null | undefined;
+  readonly reload: () => void;
+  /** Whether the page may reload itself now, so a device lost at every start does not reload it for good. */
+  readonly reloadAllowed: () => boolean;
+}
+
+export class PageHost {
+  readonly input = new InputQueue();
+  private readonly parts: HostParts;
+  private readonly calls: Caller<GameCalls>;
+  private state: 'waiting' | 'starting' | 'playing' | 'stopped' = 'waiting';
+  private hidden = false;
+  private view: View | null = null;
+  private toldFault = false;
+  /** Whether the page reloads as it shows again: the device was lost while it was hidden. */
+  private reloadOnShow = false;
+
+  constructor(parts: HostParts) {
+    this.parts = parts;
+    this.calls = new Caller((asked, transfer) => this.post(asked, transfer));
+  }
+
+  /** The canvas's view, as it changes: the first starts the game, which needs it. */
+  resized(view: View): void {
+    const was = this.view;
+    this.view = view;
+    if (this.state === 'waiting') return this.start(view);
+    if (!was || was.width !== view.width || was.height !== view.height || was.ratio !== view.ratio)
+      this.post({ kind: 'view', view });
+  }
+
+  /** The page was shown or hidden; a device lost while it was hidden reloads it as it shows. */
+  shown(hidden: boolean): void {
+    if (hidden === this.hidden) return;
+    this.hidden = hidden;
+    this.post({ kind: 'hidden', hidden });
+    if (!hidden && this.reloadOnShow) this.reloadIfAllowed();
+  }
+
+  /** Each page frame: the input heard since the last sent, the pad read, the sound's clock told now and then.
+   *  Whether there will be another. */
+  frame(): boolean {
+    if (this.state === 'stopped') return false;
+    this.sendInput(this.parts.pad());
+    this.parts.sound.frame();
+    return true;
+  }
+
+  /** What the game's thread said. */
+  heard(message: ToPage): void {
+    switch (message.kind) {
+      case 'answer':
+        this.calls.answered(message);
+        return;
+      case 'lock':
+        this.parts.lock.want(message.want);
+        return;
+      case 'sound':
+        this.parts.sound.run(message.commands);
+        return;
+      case 'perf':
+        this.parts.perf?.measured(message.perf);
+        return;
+      case 'lost':
+        this.lost(message.why);
+        return;
+      case 'fault':
+        this.faulted(message.what);
+        return;
+      default:
+        unhandled(message);
+    }
+  }
+
+  /** Something failed that nothing caught, said by the game's thread or heard about it: before the game has started
+   *  it is why the game could not (`line`); after, one part of it failed and the game goes on. */
+  faulted(what: string, line: Line = 'notStarted'): void {
+    console.error('The game failed:', what);
+    this.parts.perf?.faulted();
+    if (this.state === 'waiting' || this.state === 'starting') this.stop(line);
+    else if (this.state === 'playing' && !this.toldFault) {
+      this.toldFault = true;
+      this.parts.notice.show('faulted');
+    }
+  }
+
+  private start(view: View): void {
+    this.state = 'starting';
+    const { canvas, perf } = this.parts;
+    this.calls.call('start', { canvas, view, hidden: this.hidden, perf: perf !== null }, [canvas]).then(
+      (started) => {
+        if (started.kind === 'refused') this.stop(started.why);
+        else if (this.state === 'starting') this.state = 'playing';
+      },
+      (error: unknown) => {
+        console.error('The game did not start:', error);
+        this.stop('notStarted');
+      },
+    );
+  }
+
+  /** The graphics device was lost: the game stops, and the page reloads to start it again, while the limit allows. */
+  private lost(why: string): void {
+    console.error('The graphics device was lost:', why);
+    this.stop('lost');
+    if (this.hidden) this.reloadOnShow = true;
+    else this.reloadIfAllowed();
+  }
+
+  private reloadIfAllowed(): void {
+    this.reloadOnShow = false;
+    if (this.parts.reloadAllowed()) this.parts.reload();
+  }
+
+  /** The game stops, and says why: its thread ends and its sound is shut, and nothing more is sent to it. */
+  private stop(line: Line): void {
+    if (this.state === 'stopped') return;
+    this.state = 'stopped';
+    this.parts.game.terminate();
+    this.parts.sound.close();
+    this.calls.stop(new Error(`the game stopped: ${line}`));
+    this.parts.notice.show(line);
+  }
+
+  /** Sends `message`, after the input heard before it, so the game hears everything in the order it happened. */
+  post(message: ToGame, transfer: Transferable[] = []): void {
+    if (this.state === 'stopped') return;
+    this.sendInput();
+    this.parts.game.postMessage(message, transfer);
+  }
+
+  /** Sends the input heard since the last sent, and the pad where it changed. */
+  private sendInput(pad: Pad | null | undefined = undefined): void {
+    const events = this.input.take();
+    if (events.length === 0 && pad === undefined) return;
+    this.parts.game.postMessage({ kind: 'input', events, ...(pad !== undefined && { pad }) }, []);
+  }
+}

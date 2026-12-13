@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Pad } from '../platform/input.ts';
+import type { ToGame } from '../platform/messages.ts';
+import type { Line } from '../platform/words.ts';
+import { type HostParts, PageHost } from './host.ts';
+
+const view = { width: 800, height: 600, ratio: 1 };
+
+/** A host over parts that record what is asked of them. */
+function hostWith(overrides: Partial<HostParts> = {}) {
+  const posted: ToGame[] = [];
+  const shown: Line[] = [];
+  const done: string[] = [];
+  let pad: Pad | null | undefined;
+  const parts: HostParts = {
+    game: { postMessage: (message) => posted.push(message), terminate: () => done.push('terminate') },
+    canvas: {} as OffscreenCanvas,
+    notice: { show: (line) => shown.push(line) },
+    sound: { run: () => undefined, frame: () => undefined, close: () => done.push('close sound') },
+    lock: { want: (want) => done.push(`lock ${want}`) },
+    perf: null,
+    pad: () => pad,
+    reload: () => done.push('reload'),
+    reloadAllowed: () => true,
+    ...overrides,
+  };
+  const host = new PageHost(parts);
+  const kinds = () => posted.map((message) => message.kind);
+  const setPad = (now: Pad | null | undefined) => (pad = now);
+  return { host, posted, shown, done, kinds, setPad };
+}
+
+/** Lets the promises settle. */
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** The host's game started: its first view sent the start, and the game answered it. */
+async function started(host: PageHost): Promise<void> {
+  host.resized(view);
+  host.heard({ kind: 'answer', id: 1, answer: { kind: 'started' } });
+  await settled();
+}
+
+test('the first view starts the game, handing it the canvas; a view after is sent only as it changes', () => {
+  const { host, posted, kinds } = hostWith();
+  host.resized(view);
+  assert.deepEqual(posted[0], {
+    kind: 'ask',
+    id: 1,
+    name: 'start',
+    ask: { canvas: {}, view, hidden: false, perf: false },
+  });
+  host.resized(view);
+  host.resized({ ...view });
+  host.resized({ ...view, ratio: 2 });
+  assert.deepEqual(kinds(), ['ask', 'view']);
+});
+
+test('input heard before another message reaches the game before it, so nothing is reordered', async () => {
+  const { host, posted, kinds } = hostWith();
+  await started(host);
+  host.input.add({ kind: 'key', code: 'KeyW', key: 'w', down: true, repeat: false });
+  host.resized({ ...view, width: 400 });
+  assert.deepEqual(kinds(), ['ask', 'input', 'view']);
+  assert.deepEqual(posted[1], {
+    kind: 'input',
+    events: [{ kind: 'key', code: 'KeyW', key: 'w', down: true, repeat: false }],
+  });
+});
+
+test('each page frame sends the input and the pad where either changed, and nothing where neither did', async () => {
+  const { host, posted, kinds, setPad } = hostWith();
+  await started(host);
+  host.frame();
+  assert.deepEqual(kinds(), ['ask'], 'nothing heard, nothing sent');
+  setPad({ standard: true, buttons: [1], axes: [] });
+  host.frame();
+  setPad(undefined);
+  host.frame();
+  setPad(null);
+  host.frame();
+  assert.deepEqual(posted.slice(1), [
+    { kind: 'input', events: [], pad: { standard: true, buttons: [1], axes: [] } },
+    { kind: 'input', events: [], pad: null },
+  ]);
+});
+
+test('a start the game refuses shows its line, and its thread ends', async () => {
+  const { host, shown, done } = hostWith();
+  host.resized(view);
+  host.heard({ kind: 'answer', id: 1, answer: { kind: 'refused', why: 'noAdapter' } });
+  await settled();
+  assert.deepEqual(shown, ['noAdapter']);
+  assert.deepEqual(done, ['terminate', 'close sound']);
+});
+
+test('a fault before the game has started stops it; after, it is shown once and the game goes on', async () => {
+  const errors = console.error;
+  console.error = () => undefined;
+  try {
+    const early = hostWith();
+    early.host.resized(view);
+    early.host.faulted('its script did not load', 'notLoaded');
+    await settled();
+    assert.deepEqual(early.shown, ['notLoaded'], 'the start the fault refused says nothing more');
+    let faults = 0;
+    const late = hostWith({ perf: { measured: () => undefined, faulted: () => faults++ } });
+    await started(late.host);
+    late.host.heard({ kind: 'fault', what: 'TypeError: a part failed' });
+    late.host.heard({ kind: 'fault', what: 'TypeError: another part failed' });
+    assert.deepEqual(late.shown, ['faulted'], 'shown once');
+    assert.deepEqual(late.done, [], 'the game goes on');
+    assert.equal(faults, 2, 'the readout counts each');
+  } finally {
+    console.error = errors;
+  }
+});
+
+test('once the game has stopped its sound is shut and the page sends its thread nothing more', async () => {
+  const errors = console.error;
+  console.error = () => undefined;
+  try {
+    const { host, posted, done } = hostWith();
+    await started(host);
+    host.heard({ kind: 'lost', why: 'the driver reset' });
+    const sent = posted.length;
+    host.input.add({ kind: 'blur' });
+    host.resized({ ...view, width: 1 });
+    host.shown(true);
+    assert.equal(host.frame(), false, 'the page asks for no more frames');
+    assert.equal(posted.length, sent);
+    assert.deepEqual(done, ['terminate', 'close sound', 'reload']);
+  } finally {
+    console.error = errors;
+  }
+});
+
+test('a lost device reloads the page while the limit allows; lost while hidden, it reloads as the page shows', async () => {
+  const errors = console.error;
+  console.error = () => undefined;
+  try {
+    const refused = hostWith({ reloadAllowed: () => false });
+    await started(refused.host);
+    refused.host.heard({ kind: 'lost', why: 'lost again' });
+    assert.deepEqual(refused.shown, ['lost'], 'the line says to reload');
+    assert.ok(!refused.done.includes('reload'), 'not past the limit');
+    const hidden = hostWith();
+    await started(hidden.host);
+    hidden.host.shown(true);
+    hidden.host.heard({ kind: 'lost', why: 'the browser took the GPU back' });
+    assert.ok(!hidden.done.includes('reload'), 'not while hidden');
+    hidden.host.shown(false);
+    assert.equal(hidden.done.filter((did) => did === 'reload').length, 1, 'but as it shows again');
+  } finally {
+    console.error = errors;
+  }
+});
+
+test("the game's ask for the pointer's lock goes to the page's lock", async () => {
+  const { host, done } = hostWith();
+  await started(host);
+  host.heard({ kind: 'lock', want: true });
+  assert.deepEqual(done, ['lock true']);
+});
