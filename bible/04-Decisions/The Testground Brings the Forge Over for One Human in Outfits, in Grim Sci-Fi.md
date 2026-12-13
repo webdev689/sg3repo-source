@@ -81,6 +81,15 @@ on the figure's contrast and on drawing again only what changed:
 
 > "Yes"
 
+Shown the bare man standing beside No Shores':
+
+> "In the prior images you showed me, why was the character standing with its arm out unlike no shores? How did you
+> regress?"
+
+Shown the stand, the walk and the flinch with the right arm as No Shores draws them, and asked whether to keep them:
+
+> "yes"
+
 ## What it settles
 
 - Stargrim's testground comes next.
@@ -103,6 +112,7 @@ on the figure's contrast and on drawing again only what changed:
   a grip has its finger on the trigger.
 - In first person, the forge draws a weapon only once its hands pass the hand check.
 - Third person's holds stand as they are: the hand check does not stop them.
+- The figure stands, walks and flinches as No Shores' figure does, the right arm as No Shores draws it.
 - The sword's element is to come in different colours.
 - Stargrim's guns are built with at least the fidelity of No Shores' guns.
 - The sword gets the same detail pass.
