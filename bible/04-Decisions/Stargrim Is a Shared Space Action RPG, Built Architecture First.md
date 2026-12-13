@@ -3,7 +3,7 @@ type: decision
 date: 2026-12-13
 status: in force
 ---
-# Stargrim Is a Shared Space Action RPG, Its Architecture First
+# Stargrim Is a Shared Space Action RPG, Built Architecture First
 
 > "First is establishing the Obsidion Bible. More organized and better than No Shore in every way.
 >
@@ -25,12 +25,13 @@ status: in force
 ## What it settles
 
 - The game is called Stargrim: a shared space action RPG, in one solar system of the Andromeda galaxy.
-- Other solar systems wait until much later; whether they come at all is not decided.
-- Its progression is No Shores' model, refined, with more to be announced.
+- Other solar systems wait until much later in development; their scope is not decided.
+- It uses a refined progression model adapted from No Shores, alongside other elements still to be announced.
 - No Shores' toolsets, rules and performance work come over, refined.
 - The server is the only authority; the game is multi-threaded and leans on the GPU, not the CPU.
 - The core architecture comes first, before anything else.
 - The bible comes first of all, better organised than No Shores'.
-- The repository and its files stay organised, with no bloat.
+- The repository and its files stay organised, with no bloat, and decisions are made properly, to keep the project
+  organised and as free of bugs as possible.
 
 Links: [[Stargrim]], [[Architecture]], [[Porting from No Shores]]

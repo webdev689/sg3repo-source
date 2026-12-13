@@ -6,7 +6,7 @@ code: []
 # Architecture
 
 The core Stargrim is built on, which comes first before anything else
-([[Stargrim Is a Shared Space Action RPG, Its Architecture First]]). It comes over from No Shores, refined, one pick
+([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]). It comes over from No Shores, refined, one pick
 at a time ([[Porting from No Shores]]).
 
 ## What the owner requires of it
@@ -15,7 +15,6 @@ at a time ([[Porting from No Shores]]).
 - **Multi-threaded.**
 - **The GPU does the heavy work**, not the CPU.
 - **All of No Shores' performance work** comes over, refined.
-- **No Shores' toolsets and rules** come over, refined.
 
 ## How it works
 

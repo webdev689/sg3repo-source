@@ -1,4 +1,3 @@
-# Obsidian's own state: which notes are open, and its cache. The vault's settings in bible/.obsidian are kept.
+# Obsidian's own state: which notes are open. The vault's settings in bible/.obsidian are kept.
 bible/.obsidian/workspace*.json
-bible/.obsidian/cache
 .DS_Store
