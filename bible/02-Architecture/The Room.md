@@ -22,9 +22,17 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
 - **Inputs** are numbered for each player and taken in order. One the room already has is passed over, so a page may
   send its recent inputs again on a lossy link; one that skips a number is refused. The numbers wrap past the largest.
 - **Fair play.** Each tick steps a player's waiting inputs: at most `CATCH_UP` (3), and never more than the ticks
-  since they joined plus `SLACK_TICKS` (6), so no one moves faster than the clock. At most `WAITING_LIMIT` (30) wait;
-  past that the oldest are let go and counted as taken. A player whose inputs stop stands still with no control held,
-  and time away is not banked: `resumed` starts their allowance again from the clock.
+  since they joined plus `SLACK_TICKS` (6), so no one runs more than 6 ticks ahead of the clock. At most
+  `WAITING_LIMIT` (30) wait; past that the oldest are let go and counted as taken.
+- **Time away is not banked.** Ticks a player leaves unspent while no input comes are theirs to catch up with only
+  while inputs wait: once none is left waiting, those ticks count as spent, so a player who stopped a while and then
+  sends a burst is taken as one who never stopped. A player `STALL_TICKS` (24) behind with no input to take is
+  stepped each tick with no control held, so nothing they were doing outlasts its time. When their inputs come again,
+  `resumed` gives back at most twice the slack, room for the 18 a page plays at once after a stall, and no more.
+- **Right after a stall** a body moves up to `CATCH_UP` (3) times as far in a tick as one input moves it, for a moment,
+  as the inputs its page made meanwhile are taken 3 a tick: after a stall of up to `STALL_TICKS`, until the stall's
+  inputs are taken; after a longer one, until at most 18 more than one a tick are. It never runs more than
+  `SLACK_TICKS` ahead of the clock.
 - **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the tick their
   screen last showed: the bodies that changed since then, to the bit, their own always, and the players gone since.
   When that tick is not kept, the snapshot holds every body. Snapshots go out every `SNAPSHOT_EVERY` (2) ticks, 30 a

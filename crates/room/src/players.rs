@@ -20,7 +20,8 @@ pub const STALL_TICKS: u64 = 24;
 pub(crate) struct Player {
     pub(crate) probe: Probe,
     /// The room's clock when they joined, and how many of its ticks have been theirs since: each input that stepped
-    /// their probe, each tick stepped for want of one, and the ticks let pass as their inputs came again (`resumed`).
+    /// their probe, each tick stepped for want of one, the ticks let pass as their inputs came again (`resumed`), and
+    /// those left unspent when no input was left waiting.
     joined: u64,
     stepped: u64,
     /// Whether the room has stepped them for want of an input since it last took one, or has taken none yet.
@@ -58,6 +59,9 @@ impl Player {
         }
         if taken == 0 {
             self.stand_stalled(clock);
+        } else if self.waiting.is_empty() {
+            // Caught up: time they left unspent is not kept past the slack ahead, so it is never spent later as speed.
+            self.stepped = self.stepped.max(clock.saturating_sub(self.joined));
         }
     }
 
@@ -89,9 +93,12 @@ impl Player {
 }
 
 /// The ticks counted as a player's once their inputs come again after the room stepped them for want of one, or come
-/// first: as many as leave no more of the clock's `ticks` unspent than their inputs `waiting` and the slack need. A
-/// player whose screen fell behind once (a slow frame, a load) is then not stepped without control again at each late
-/// input after, which their prediction never foresees; time is only ever taken from them this way, never banked.
+/// first: as many as leave no more of the clock's `ticks` unspent than their inputs `waiting` and the slack need, and
+/// never more than twice the slack: room for the most a page plays at once after a stall, `STALL_TICKS` less the
+/// slack, and no more. A player whose screen fell behind once (a slow frame, a load) is then not stepped without
+/// control again at each late input after, which their prediction never foresees; time is only ever taken from them
+/// this way, never banked.
 fn resumed(stepped: u64, ticks: u64, waiting: usize) -> u64 {
-    stepped.max(ticks.saturating_sub(waiting as u64 + SLACK_TICKS))
+    let catching_up = (waiting as u64).min(SLACK_TICKS);
+    stepped.max(ticks.saturating_sub(catching_up + SLACK_TICKS))
 }
