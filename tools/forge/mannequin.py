@@ -5,7 +5,8 @@ on the gear's frame for that hand.
 
 A worn layer (an outfit, hair, brows) is a shell of the body's own skin (`Skinned.shell`), cut on the body as built,
 before the proportions are laid on, so it bends as the skin under it does. A held or hung thing is a rigid part: held,
-it is laid each frame on the frame the move gives that hand (`right`, `left`); hung, it rides a joint (`hang`)."""
+it is laid each frame on the frame the move gives that hand (`right`, `left`); hung, it rides a joint (`hang`); a
+plate may bend as the skin nearest it does (`follow`), and a glove is shown as the hand under it is (`cover`)."""
 import math
 
 import bpy
@@ -14,7 +15,7 @@ import numpy as np
 import anatomy
 import materials
 import shape
-from body import blob, bone, coords, rest_attr
+from body import Skinned, blob, bone, coords, rest_attr
 from mathx import Matrix, Vector
 from rig import rest
 
@@ -122,6 +123,7 @@ class Figure:
         skin, self.parts, self.hands = anatomy.build(self.M, hand_blobs, _rigid, hang, cuts)
         self.skins = [skin]
         self.held = {'right': [], 'left': [], 'flash': []}   # each laid on the gear's frame of that name
+        self.covers = []   # (hand mesh, what is worn over it), shown as the hand is
         self.is_shaped = False
 
     @property
@@ -144,6 +146,27 @@ class Figure:
     def hang(self, ob, joint):
         """Hang rigid part `ob`, made about the body at rest, on `joint`."""
         hang(self.parts, ob, joint)
+
+    def follow(self, name, me, mats, pieces=None, near=6):
+        """A piece made over the body as it stands (Blender mesh `me`, its faces' slots `mats`), bent as the skin
+        nearest it bends: each vertex takes the joints' weights and the pieces' shares of its `near` nearest skin
+        vertices, of the body's `pieces` alone where named. Hung rigid on one joint, a plate stays still while the
+        skin under it moves with the next and juts through it. Gives its Skinned."""
+        from scipy.spatial import cKDTree
+        b = self.skin
+        pick = np.flatnonzero(np.isin(self.piece(), pieces)) if pieces else np.arange(len(b.rest))
+        idx = pick[cKDTree(b.rest[pick]).query(coords(me), k=near)[1]]
+        sk = Skinned(name, me, list(mats), b.joints, b.w[idx].mean(axis=1))
+        sk.alpha, sk.axes = b.alpha[idx].mean(axis=1), b.axes
+        self.skins.append(sk)
+        return sk
+
+    def cover(self, hand, ob):
+        """Wear rigid `ob`, made in the space of hand mesh `hand` (one of `hands`' open or closed: its joint's), over
+        it: hung on that joint and shown as the hand is."""
+        rest_attr(ob.data)
+        self.parts.append((ob, next(j for o, j in self.parts if o is hand)))
+        self.covers.append((hand, ob))
 
     def hold(self, key, obs):
         """Lay objects `obs` (made in a held thing's frame: posing.py) on the gear's `key` frame each frame: 'right',
@@ -174,6 +197,8 @@ class Figure:
             closed = bool(fists.get(side, False))
             kinds['fist'].hide_render = not closed
             kinds['open'].hide_render = closed
+        for hand, ob in self.covers:
+            ob.hide_render = hand.hide_render
         for key, obs in self.held.items():
             m = gear.get(key)
             for ob in obs:

@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { boxOf, draws, FIRST_PERSON, framesOf, layerCell, movesOf, readIndex, stripPath } from './looks.ts';
+import {
+  boxOf,
+  draws,
+  FIRST_PERSON,
+  framesOf,
+  hiddenParts,
+  layerCell,
+  movesOf,
+  readIndex,
+  stripPath,
+} from './looks.ts';
 
 const INDEX = {
   bodies: {
@@ -64,6 +74,19 @@ test('an index that is not one says what is wrong', () => {
   );
   assert.throws(() => readIndex({ bodies: { man: { moves: {}, layers: { body: [1] } } } }), /lists no moves/);
   assert.throws(() => readIndex({ bodies: {}, depth: { base: 0, scale: 0 } }), /no base and scale/);
+});
+
+test('a worn layer’s hidden parts are read as bits by their numbers, and the stack’s hide them all between them', () => {
+  const index = readIndex({
+    ...INDEX,
+    hides: { suit: ['torso', 'arm_L', 'barefoot_R'], helmet: ['skull'] },
+  });
+  assert.equal(index.hides.suit, (1 << 1) | (1 << 2) | (1 << 8));
+  assert.equal(hiddenParts(index, ['body', 'suit', 'helmet']), (1 << 1) | (1 << 2) | (1 << 6) | (1 << 8));
+  assert.equal(hiddenParts(index, ['body', 'blade']), 0);
+  assert.deepEqual(readIndex(INDEX).hides, {});
+  assert.throws(() => readIndex({ ...INDEX, hides: { suit: ['tail'] } }), /name no part tail for suit/);
+  assert.throws(() => readIndex({ ...INDEX, hides: { suit: 'torso' } }), /list no parts for suit/);
 });
 
 test('the box holds every layer about the root', () => {

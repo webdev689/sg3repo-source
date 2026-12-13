@@ -1,7 +1,8 @@
 // How a figure's layers stack into one picture, texel by texel, as No Shores' figures stack them: the nearest texel
 // shows, a layer's order bringing it nearer where it meets another on one part of the body, armour over the cloth
-// under it by its cover, and a worn layer kept under what hangs over it. The card's shader does this on the GPU
-// (`stackShader.ts`, line for line); this is the same law on the processor, where the tests hold it.
+// under it by its cover, and a worn layer kept under what hangs over it. Skin on a part a worn layer hides is left
+// out before it is weighed, so it never shows through what is worn however the body bends. The card's shader does
+// this on the GPU (`stackShader.ts`, line for line); this is the same law on the processor, where the tests hold it.
 import type { Cell } from './looks.ts';
 import type { Rgb } from './palette.ts';
 
@@ -126,14 +127,21 @@ export interface Picture {
   readonly depth: Int32Array;
 }
 
+/** Whether a texel marked `mark` on `part` is skin a worn layer hides: `hides` the hidden parts, a bit each (looks.ts
+ *  `hiddenParts`), `skin` the mark of the layer's skin texels (0 for none). */
+export const hidden = (hides: number, skin: number, mark: number, part: number): boolean =>
+  skin > 0 && mark === skin && ((hides >> part) & 1) === 1;
+
 /** The picture `layers` stack into, bottom first, in a box (`box`, its root where each layer's root is laid), seen
- *  in `view` at `frame` (a move shorter in a layer holds its last), each skin texel swapped by `skin`. */
+ *  in `view` at `frame` (a move shorter in a layer holds its last), each skin texel swapped by `skin`, and the skin
+ *  of the parts `hides` names (a bit each) left out. */
 export function stackPicture(
   layers: readonly Stacked[],
   box: Cell,
   view: number,
   frame: number,
   skin: SkinSwap | null,
+  hides = 0,
 ): Picture {
   const [width, height] = box.cell;
   const pixels = new Uint8Array(width * height * 4);
@@ -154,6 +162,7 @@ export function stackPicture(
         if (!strips.colour[source + 3]) continue;
         const lies = (strips.depth[source] ?? 0) * 256 + (strips.depth[source + 1] ?? 0);
         const blue = strips.depth[source + 2] ?? 0;
+        if (hidden(hides, layer.skin, blue >> 4, blue & 15)) continue;
         const texel = { lies, part: blue & 15, ...layer };
         const spot = row * width + across;
         const best = bests[spot] ?? emptyBest();

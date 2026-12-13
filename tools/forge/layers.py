@@ -5,14 +5,15 @@ is drawn in (`moves`, every move by default). `make(figure)` adds the layer's me
 a worn shell with `figure.wear` (before the proportions are laid on, unless `shaped`), a held thing with
 `figure.hold`, a hung one with `figure.hang`. A garment that cuts the skin away under it is built on a figure of its
 own (`add_figure`), so the bare body keeps its whole skin. `part` sets every pixel's part where the layer's is not the
-body's (hair's own, so against the head depth alone decides); `order`, `cover` and `under` go to the index for the
-page's composing. A held weapon registered with `item` is also drawn large for the inventory's slots (items.py)."""
+body's (hair's own); `order`, `cover`, `under` and `hides` (the parts whose skin the page leaves out under the layer)
+go to the index. A held weapon registered with `item` is also drawn large for the inventory's slots (items.py)."""
 from collections import namedtuple
 
+import patrol
 import raster
 
-Layer = namedtuple('Layer', 'name make figure shaped part order cover under moves item',
-                   defaults=('bare', False, None, 0.0, 0.0, 0.0, None, False))
+Layer = namedtuple('Layer', 'name make figure shaped part order cover under moves item hides',
+                   defaults=('bare', False, None, 0.0, 0.0, 0.0, None, False, ()))
 LAYERS = {}
 FIGURES = {}
 
@@ -20,6 +21,7 @@ FIGURES = {}
 def add(name, make, **kw):
     """Register layer `name` (see `Layer` for the keywords); a name taken twice is a mistake."""
     assert name not in LAYERS, f'layer {name} is already registered'
+    assert set(kw.get('hides', ())) <= set(raster.PIECES), f'layer {name} hides a part the body has not'
     LAYERS[name] = Layer(name, make, **kw)
 
 
@@ -79,3 +81,5 @@ add_figure('bare', _bare)
 add('body', _body)
 add('hair_short', _hair_short, part=raster.HAIR_PART, order=HAIR_ORDER, under=HAIR_UNDER)
 add('brows', _brows, shaped=True, part=raster.HAIR_PART, order=HAIR_ORDER, under=HAIR_UNDER)
+add(patrol.ATTIRE, patrol.attire, shaped=True, order=patrol.ORDER, hides=patrol.HIDES[patrol.ATTIRE])
+add(patrol.HELMET, patrol.helmet, shaped=True, order=patrol.ORDER, hides=patrol.HIDES[patrol.HELMET])

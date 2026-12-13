@@ -2,7 +2,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Cell } from './looks.ts';
 import type { Rgb } from './palette.ts';
-import { DRAPE_PART, emptyBest, FAR, PART, type Stacked, stackPicture, type Strips, swapped, weigh } from './stack.ts';
+import {
+  DRAPE_PART,
+  emptyBest,
+  FAR,
+  hidden,
+  PART,
+  type Stacked,
+  stackPicture,
+  type Strips,
+  swapped,
+  weigh,
+} from './stack.ts';
 
 /** A strip of `frames` cells of `size` square in `views` rows, every texel `rgb` at `lies` on `part` (with any
  *  recolour mark in its high four bits); `holes` are the cell pixels (x, y) left empty in every cell. */
@@ -119,4 +130,23 @@ test('a worn layer that keeps a drape under it holds it under on the body; from 
   };
   assert.equal(weighed(false, 0), false);
   assert.equal(weighed(true, 1), true);
+});
+
+test('skin on a part a worn layer hides is left out, however near it lies; other texels on that part are kept', () => {
+  const SKIN = 1;
+  const torso = 1 << PART.torso;
+  // The skin juts through the suit by a hundred units, as a bent body's fold does.
+  const skin = layer(strips(1, 1, 1, RED, 100, PART.torso | (SKIN << 4)), 1, 1, { skin: SKIN });
+  const suit = layer(strips(1, 1, 1, BLUE, 200, PART.torso), 1, 1, { skin: SKIN });
+  assert.deepEqual([...stackPicture([skin, suit], cell(1, 1), 0, 0, null).pixels], [...RED, 255]);
+  const covered = stackPicture([skin, suit], cell(1, 1), 0, 0, null, torso);
+  assert.deepEqual([...covered.pixels], [...BLUE, 255]);
+  assert.equal(covered.depth[0], 200);
+  // Alone, hidden skin leaves nothing; skin on a part not hidden still shows.
+  assert.deepEqual([...stackPicture([skin], cell(1, 1), 0, 0, null, torso).pixels], [0, 0, 0, 0]);
+  assert.deepEqual([...stackPicture([skin], cell(1, 1), 0, 0, null, 1 << PART.head).pixels], [...RED, 255]);
+  assert.ok(hidden(torso, SKIN, SKIN, PART.torso));
+  assert.ok(!hidden(torso, SKIN, 0, PART.torso), 'a texel not marked skin is no skin');
+  assert.ok(!hidden(torso, 0, SKIN, PART.torso), 'a layer with no skin mark hides none of its own');
+  assert.ok(!hidden(torso, SKIN, SKIN, PART.armLeft));
 });

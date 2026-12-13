@@ -12,6 +12,7 @@ import math
 import numpy as np
 from mathx import Matrix, Vector
 
+import raster
 from body import Skinned, blob, blob_mesh, bone, chain_centre, coords, ramp, vloft
 from rig import arm_z, rest
 
@@ -168,7 +169,7 @@ def limb_axis(x):
 # the fused body's joints, and the pieces it is fused from (shape.py shapes each piece by its name)
 JOINTS = ['pelvis', 'spine', 'chest', 'neck', 'head'] + [f'{j}_{s}' for s in 'LR'
                                                         for j in ('clav', 'uarm', 'farm', 'thigh', 'shin', 'foot')]
-PIECES = ['torso', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'skull', 'barefoot_L', 'barefoot_R']
+PIECES = raster.PIECES
 VOXEL = 0.006    # the remesh's cell: under half a pixel at the sprites' scale
 DECIMATE = 0.3   # the share of the remesh's faces kept: where the surface is flat they are many more than it needs
 FILLET = 0.035   # how far from where two pieces meet the crease is rounded
