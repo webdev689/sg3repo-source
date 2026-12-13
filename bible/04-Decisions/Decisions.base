@@ -1,0 +1,12 @@
+filters:
+  and:
+    # A template carries the type its notes will, but is not one of them.
+    - '!file.inFolder("Templates")'
+    - note.type == "decision"
+views:
+  - type: table
+    name: Decisions
+    order:
+      - file.name
+      - note.date
+      - note.status
