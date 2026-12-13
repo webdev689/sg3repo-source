@@ -3,9 +3,9 @@ the body lying dead, played from the captured fall. The stand, the flinch and th
 adjustment of their keys (specs/view-adjustments.json), so each view draws its own pose; the walk is one pose turned
 to every view, so it never wobbles as a walker is circled.
 
-Each stand and walk comes two ways: empty-handed, both arms keyed and the hands open (`idle`, `walk`), and with the
-blade carried in the right fist, forward and level at the hip, its point ahead and its edge down (`carry_idle`,
-`carry_walk`)."""
+Each stand and walk is one pose, with the blade carried in the right fist, forward and level at the hip, its point
+ahead and its edge down (`carry_idle`, `carry_walk`), and empty-handed, the same with the fist closed on nothing
+(`idle`, `walk`)."""
 import json
 import os
 
@@ -28,26 +28,27 @@ def adjustment(move, view, frame, keep=None):
     return {k: v for k, v in adj.items() if keep is None or k in keep}
 
 
-def _idle_pose(view, yaw, empty):
+def _idle_pose(view, yaw):
     # the weight on one leg, its hip a little out and the spine set back over it, the carrying shoulder a little
     # lower, the head tilted and turned a few degrees: no two sides alike, as no one stands
-    right = {'clav_R': (0, 3, 0), 'uarm_R': (4, 12, 0), 'farm_R': (-12, 0, -8)} if empty else {'clav_R': (0, 3, 0)}
     with posing.adjusted(adjustment('idle', view, 0, ('rot', 'turn'))):
         return stance({
             'pelvis': (0, 3, 10), 'spine': (4, -2, -4), 'chest': (2, 0, -4), 'neck': (6, 0, 2), 'head': (-8, 4, 3),
             'thigh_R': (-15, 14, 14), 'shin_R': (8, 0, 0), 'foot_R': (8, 0, -8),
             'thigh_L': (25, -2, -10), 'shin_L': (16, 0, 0), 'foot_L': (4, 0, 8),
-            'clav_L': (0, -6, 0), 'uarm_L': (4, -12, 0), 'farm_L': (-12, 0, 8), **right}, yaw)
+            'clav_L': (0, -6, 0), 'uarm_L': (4, -12, 0), 'farm_L': (-12, 0, 8), 'clav_R': (0, 3, 0)}, yaw)
 
 
 def idle(frame, view, yaw):
-    """Standing empty-handed, the hands open at the sides."""
-    return _idle_pose(view, yaw, True), {'fist': {'L': False, 'R': False}}
+    """Standing empty-handed: the right fist closed where the carry holds the blade, so the figure stands alike with
+    its blade drawn or folded on the hip."""
+    p, gear = carry_idle(frame, view, yaw)
+    return p, {'fist': gear['fist']}
 
 
 def carry_idle(frame, view, yaw):
     """Standing, the blade carried in the right fist."""
-    p = _idle_pose(view, yaw, False)
+    p = _idle_pose(view, yaw)
     fist, line, edge, pole = IDLE_CARRY
     return p, {'right': hold(p, fist, line, edge, pole_r=pole), 'fist': {'L': False, 'R': True}}
 
@@ -83,25 +84,23 @@ def swing_left(frame):
     return {'clav_L': (0, -6, 0), 'uarm_L': (swing, -15, 0), 'farm_L': (-16, 0, 8)}
 
 
-def _walk_pose(frame, yaw, empty):
+def _walk_pose(frame, yaw):
+    # the free left arm as near the side as the right's carry: its fist as far out as the right fist
     arm = swing_left(frame)
-    if empty:   # the right arm swinging against the left leg as the left arm swings against the right
-        back = (-14 if frame == 0 else 11 if frame == 2 else 0)
-        arm.update({'clav_R': (0, 6, 0), 'uarm_R': (back, 15, 0), 'farm_R': (-16, 0, -8)})
-    else:   # the free left arm as near the side as the right's carry: its fist as far out as the right fist
-        arm.update({'uarm_L': (arm['uarm_L'][0], -4, 0), 'farm_L': (-16, 0, 0), 'clav_R': (0, 6, 0)})
+    arm.update({'uarm_L': (arm['uarm_L'][0], -4, 0), 'farm_L': (-16, 0, 0), 'clav_R': (0, 6, 0)})
     with posing.adjusted({}):
         return stance({**walk_legs(frame), **arm}, yaw)
 
 
 def walk(frame, view, yaw):
-    """Walking empty-handed, both arms swinging, the hands open."""
-    return _walk_pose(frame, yaw, True), {'fist': {'L': False, 'R': False}}
+    """Walking empty-handed: the right fist closed where the carry holds the blade, bobbing with the stride."""
+    p, gear = carry_walk(frame, view, yaw)
+    return p, {'fist': gear['fist']}
 
 
 def carry_walk(frame, view, yaw):
     """Walking, the blade carried in the right fist, bobbing with the stride."""
-    p = _walk_pose(frame, yaw, False)
+    p = _walk_pose(frame, yaw)
     (x, y, z), line, edge, pole = WALK_CARRY
     bob = (0.0, 0.015, 0.0, 0.015)[frame]
     with posing.adjusted({}):
@@ -109,15 +108,16 @@ def carry_walk(frame, view, yaw):
 
 
 def hurt(frame, view, yaw):
-    """Knocked back: thrown onto the left leg, the right knee kicked up, both arms flung out to the sides."""
-    with posing.adjusted(adjustment('hurt', view, 0, ('rot', 'turn'))):
+    """Knocked back: thrown onto the left leg, the right knee kicked up, the free arm flung straight out to the side,
+    the right fist raised high and back over the right shoulder, as it is with a weapon in it."""
+    with posing.adjusted(adjustment('hurt', view, 0)):
         p = stance({
             'pelvis': (-12, 0, 0), 'spine': (-16, 0, 4), 'chest': (-14, 0, 4), 'neck': (-8, 0, 0), 'head': (-20, 0, 0),
             'thigh_R': (-62, 12, 12), 'shin_R': (72, 0, 0), 'foot_R': (-10, 0, -6),
             'thigh_L': (12, -6, -8), 'shin_L': (10, 0, 0), 'foot_L': (2, 0, 6),
-            'clav_L': (0, -14, 0), 'uarm_L': (-12, -82, 0), 'farm_L': (-6, 0, 0),
-            'clav_R': (0, 12, 0), 'uarm_R': (-20, 70, 0), 'farm_R': (-10, 0, 0)}, yaw)
-    return p, {'fist': {'L': False, 'R': False}}
+            'clav_L': (0, -14, 0), 'uarm_L': (-12, -82, 0), 'farm_L': (-6, 0, 0), 'clav_R': (0, 16, 0)}, yaw)
+        hold(p, (-0.36, 0.04, 1.44), (-0.8, 0.22, 0.8), (1, 0, 0.8), pole_r=(-1, 0.3, -0.5))
+    return p, {'fist': {'L': True, 'R': True}}
 
 
 # The blade's attack, keyed per view: (turn, fist, the blade's point, depth, crouch, lean, edge). The turn in degrees

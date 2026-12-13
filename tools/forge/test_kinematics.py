@@ -9,10 +9,11 @@ import rig
 from mathx import Euler, Matrix, Quaternion, Vector
 
 TOL = 2e-3   # Blender's own maths is single precision: a pose differs from this module's by about 5e-4
-# a few joints of a few frames, as the moves gave them when they were carried over (hand_R, head, the held frame)
+# a few joints of a few frames, as the moves give them (hand_R, head, the held frame); the empty-handed stand and walk
+# hold the right fist where the carry holds the blade
 GOLDEN = {
-    ('idle', 0, 0): ((-0.459, -0.1203, 0.9531), (-0.0357, -0.0769, 1.5537), None),
-    ('walk', 2, 1): ((-0.3041, 0.3643, 0.9438), (-0.087, -0.0982, 1.4984), None),
+    ('idle', 0, 0): ((-0.2963, -0.2618, 0.9425), (-0.0357, -0.0769, 1.5537), None),
+    ('walk', 2, 1): ((-0.3496, 0.1232, 0.8807), (-0.087, -0.0982, 1.4984), None),
     ('run', 1, 2): ((-0.1808, 0.3719, 0.9964), (-0.4417, 0.0497, 1.2702), (-0.2248, 0.3882, 0.9379)),
     ('jump', 1, 3): ((0.3348, 0.5634, 1.1446), (-0.1426, 0.1066, 1.4642), (0.3661, 0.5556, 1.0769)),
     ('mantle', 2, 0): ((-0.4942, -0.2344, 1.071), (0.1607, -0.5212, 0.898), None),
@@ -98,6 +99,16 @@ class Moves(unittest.TestCase):
             self.assertEqual(r is None, held is None, name)
             if held:
                 self.assertTrue(close((r[0][3], r[1][3], r[2][3]), held), (name, frame, view, 'held'))
+
+    def test_empty_handed_stand_and_walk_are_the_carry_s_pose(self):
+        for empty, carried, frames in (('idle', 'blade_idle', 1), ('walk', 'blade_walk', 4)):
+            for frame in range(frames):
+                for view in range(5):
+                    a, gear = moves.pose(empty, frame, view, moves.VIEW_YAW[view])
+                    b, _ = moves.pose(carried, frame, view, moves.VIEW_YAW[view])
+                    A, B = a.world(), b.world()
+                    self.assertTrue(all(close(A[j].translation, B[j].translation) for j in A), (empty, frame, view))
+                    self.assertEqual(gear, {'fist': {'L': False, 'R': True}}, empty)
 
     def test_standing_moves_touch_the_ground(self):
         for name in ('idle', 'walk', 'blade_idle', 'blade_walk', 'rifle_ready', 'rifle_walk', 'crouch'):
