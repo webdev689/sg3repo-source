@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   boxOf,
@@ -163,4 +164,27 @@ test('the rifle’s counter is read as its glass’s corners or null a frame, an
   assert.throws(() => readIndex(bent), /counter in frame 0 is not 8 numbers/);
   const hidden = { moves: { rifle_shot: { cell: [9, 9], frames: 1, root: [0, 0], lens: [null] } }, layers: {} };
   assert.throws(() => readIndex(hidden), /lens in frame 0 is not 3 numbers/);
+});
+
+// The index as the forge writes it for a figure's run and for first person's; tools/forge/test_output.py keeps the
+// sample equal to what the forge writes, so the page and the forge cannot drift apart unseen.
+const SAMPLE = JSON.parse(readFileSync(new URL('./forge-index.sample.json', import.meta.url), 'utf8')) as {
+  figure: unknown;
+  firstPerson: unknown;
+};
+
+test('the page reads the index the forge writes, for a figure and for first person', () => {
+  const figure = readIndex(SAMPLE.figure);
+  assert.equal(framesOf(figure, 'man', 'rifle_shot'), 2);
+  assert.deepEqual(movesOf(figure, 'man'), ['idle', 'rifle_shot']);
+  assert.deepEqual(layerCell(figure, 'man', 'rifle', 'rifle_shot'), { cell: [96, 112], frames: 2, root: [47, 100] });
+  assert.equal(figure.bodies.man?.moves.rifle_shot?.muzzle?.length, 5);
+  assert.deepEqual(figure.order, { rifle: 0.5 });
+  assert.equal(hiddenParts(figure, ['attire']), (1 << 1) | (1 << 2));
+  assert.deepEqual(figure.tones, { skin: 1, hair: 2, element: 3 });
+  const firstPerson = readIndex(SAMPLE.firstPerson).bodies[FIRST_PERSON];
+  assert.deepEqual(firstPerson?.moves.rifle_aim_reddot?.aim, [[160, 100]]);
+  assert.deepEqual(firstPerson?.moves.rifle_aim_reddot?.window, [[160, 100, 9, 7]]);
+  assert.deepEqual(firstPerson?.moves.rifle_ready?.counter, [[200, 150, 214, 148, 215, 156, 201, 158], null]);
+  assert.deepEqual(firstPerson?.layers.rifle, ['rifle_ready', 'rifle_aim_reddot']);
 });

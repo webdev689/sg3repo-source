@@ -184,6 +184,32 @@ class Strips(unittest.TestCase):
         self.assertEqual(index['depth'], {'base': strips.DEPTH_BASE, 'scale': strips.DEPTH_SCALE})
 
 
+# the index a figure's run and first person's write, as the page reads it (client/src/forge/looks.test.ts)
+SAMPLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'client', 'src', 'forge',
+                      'forge-index.sample.json')
+SAMPLE_FIGURE = {
+    'moves': {'idle': {'frames': 1, 'cell': [81, 111], 'root': [40, 99]},
+              'rifle_shot': {'frames': 2, 'cell': [90, 112], 'root': [44, 100],
+                             'muzzle': [[[70, 40], [72, 41]]] * 5}},
+    'strips': [('body', 'idle', None), ('body', 'rifle_shot', None), ('rifle', 'rifle_shot', ([96, 112], [47, 100]))],
+    'order': {'rifle': 0.5}, 'cover': {'attire': 2}, 'under': {'body': 1}, 'hides': {'attire': ['torso', 'arm_L']}}
+SAMPLE_FIRST_PERSON = {
+    'moves': {'rifle_aim_reddot': {'frames': 1, 'cell': [320, 216], 'root': [0, 0], 'muzzle': [[160, 92]],
+                                   'aim': [[160, 100]], 'window': [[160, 100, 9, 7]],
+                                   'counter': [None]},
+              'rifle_ready': {'frames': 2, 'cell': [320, 216], 'root': [0, 0],
+                              'counter': [[200, 150, 214, 148, 215, 156, 201, 158], None]}},
+    'strips': [('body', 'rifle_ready', None), ('rifle', 'rifle_ready', None), ('rifle', 'rifle_aim_reddot', None)]}
+
+
+class PageIndex(unittest.TestCase):
+    def test_the_page_s_sample_is_the_index_the_forge_writes(self):
+        written = {'figure': strips.merge({}, SAMPLE_FIGURE, 'man', ['idle', 'rifle_shot']),
+                   'firstPerson': strips.merge({}, SAMPLE_FIRST_PERSON, None, ['rifle_ready', 'rifle_aim_reddot'])}
+        with open(SAMPLE) as f:
+            self.assertEqual(json.load(f), json.loads(json.dumps(written)), 'the index changed: write the sample anew')
+
+
 class Cache(unittest.TestCase):
     def test_sources_are_the_code_specs_and_palette_not_the_tests(self):
         names = [os.path.basename(p) for p in cache.sources()]
