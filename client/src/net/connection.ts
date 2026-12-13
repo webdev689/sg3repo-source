@@ -11,9 +11,9 @@ import type { Line } from '../platform/words.ts';
 import { type Channel, type Dial, Unreached } from './channels.ts';
 import { type Snapshot, type Welcome, readFromRoom } from './wire.ts';
 
-/** How long the room may say nothing before its channel is taken for dead and let go, milliseconds, and how long a
- *  join may take to open one: snapshots come thirty times a second, and a network gone silent (a tunnel, a lift) can
- *  leave a socket open long after. */
+/** How long the room may say nothing before its channel is taken for dead and let go, milliseconds, from the moment
+ *  it is opened: snapshots come thirty times a second, and a network gone silent (a tunnel, a lift) can leave a
+ *  socket open long after, or one never answer. */
 export const QUIET_DROP_MS = 5000;
 /** How long a join must hold before the waits between tries start over, milliseconds: a room that welcomes the player
  *  and soon closes again is tried ever more slowly, not every second. */
@@ -137,12 +137,11 @@ export class Connection {
         if (now()) this.closed(code, reason);
       },
     };
-    // From the dial on, not from its answer: a dial that never answers (a sign-in or a socket that hangs) is let go.
-    this.watchQuiet();
     this.dial(heard).then(
       (channel) => {
         if (!now()) return channel.close();
         this.channel = channel;
+        // From the socket's opening, with the ticket in hand: a sign-in that hangs has its own time, and says so.
         this.watchQuiet();
       },
       (error: unknown) => {

@@ -34,7 +34,7 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   is kept in the game thread's own store, under the accounts' origin, and sent only there, as a bearer token: never to
   the rooms, never in an address. Before each join the game asks the accounts for a one-time ticket to that room
   ([[Accounts]]). Two asks at once make one guest. A token the accounts no longer know is let go and a new guest made,
-  once. An ask unanswered after 10 seconds is given up; a join stops waiting on it after 5 (a quiet room, below). A
+  once. An ask unanswered after 10 seconds is given up, and the player reads that sign-in is not answering. A
   refusal for too many tries is not asked again before the wait it names in `Retry-After`.
 - **The two channels** (`net/channels.ts`) carry the same bytes ([[Messages]]):
   - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, which says hello with the ticket once open.
@@ -64,8 +64,8 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 - **Joining again** waits 1, 2, 4 and 8 seconds, then 15 between tries; the waits start over once a join has held a
   minute. The line goes once the room welcomes the player again.
 - **A quiet room.** A room that says nothing for 5 seconds, when it sends snapshots thirty times a second, is let go
-  and joined again, as a network gone silent can leave a socket open long after. The 5 seconds start when a join
-  starts, so a join whose sign-in or socket hangs is let go and tried again the same way.
+  and joined again, as a network gone silent can leave a socket open long after. The 5 seconds start when the socket
+  is opened, with the ticket in hand, so a socket that never answers is let go and tried again the same way.
 - **Sending.** Past 60 inputs sent with no word from the room, a second's worth, the game sends and plays nothing more
   until it hears from the room. The room closes a socket that sends more than 120 messages at once, and a network that
   holds back what is sent lets it through at once; the game keeps at most as many inputs the room has not taken as
