@@ -5,7 +5,7 @@
 
 use super::layers::{imports_of, resolve, script_stem};
 use super::{Problem, SCRIPT_EXTENSIONS, is_script};
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 /// The page's files that may use what other scripts are refused, each listed with what it must do on the page that
 /// the canvas cannot: none yet.
@@ -120,7 +120,7 @@ fn test_side(path: &str) -> bool {
 
 /// The source `specifier` names from `from`, if it is one of `paths`, with or without its extension, in either
 /// language's spelling (`./aid.js` is `./aid.ts`).
-fn imported<'a>(from: &str, specifier: &str, paths: &HashSet<&'a str>) -> Option<&'a str> {
+fn imported<'a>(from: &str, specifier: &str, paths: &BTreeSet<&'a str>) -> Option<&'a str> {
     let target = resolve(from, specifier.split(['?', '#']).next().unwrap_or(specifier));
     let found = paths.get(target.as_str());
     let stem = script_stem(&target);
@@ -131,15 +131,15 @@ fn imported<'a>(from: &str, specifier: &str, paths: &HashSet<&'a str>) -> Option
 }
 
 /// The tests and the aids for them that the game never runs: those that nothing but tests and their aids reach.
-fn for_tests(scripts: &[&(String, String)]) -> HashSet<String> {
-    let paths: HashSet<&str> = scripts.iter().map(|(path, _)| path.as_str()).collect();
+fn for_tests(scripts: &[&(String, String)]) -> BTreeSet<String> {
+    let paths: BTreeSet<&str> = scripts.iter().map(|(path, _)| path.as_str()).collect();
     let mut edges = Vec::new();
     for (path, text) in scripts {
         for (specifier, _) in imports_of(text).into_iter().filter(|(specifier, _)| specifier.starts_with('.')) {
             edges.extend(imported(path, &specifier, &paths).map(|target| (path.as_str(), target)));
         }
     }
-    let mut run: HashSet<&str> = paths.iter().copied().filter(|path| !test_side(path)).collect();
+    let mut run: BTreeSet<&str> = paths.iter().copied().filter(|path| !test_side(path)).collect();
     while let Some(reached) = edges.iter().find(|(from, to)| run.contains(from) && !run.contains(to)).map(|(_, to)| *to)
     {
         run.insert(reached);

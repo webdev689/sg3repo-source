@@ -124,7 +124,7 @@ mod tests {
         std::fs::create_dir_all(root.join("node_modules")).unwrap();
         let stamp = |path: &str, age: u64| {
             let file = std::fs::File::create(root.join(path)).unwrap();
-            file.set_modified(SystemTime::now() - Duration::from_secs(age)).unwrap();
+            file.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000 - age)).unwrap();
         };
         stamp("package-lock.json", 60);
         let missing = needs_install(&root);
