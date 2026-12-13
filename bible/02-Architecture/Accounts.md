@@ -50,7 +50,8 @@ through a one-time ticket, never the player's token. Ported from No Shores ([[Th
 - **Sessions.** A token is 256 random bits, sent only as `Authorization: Bearer <64 hex>`, never a cookie or in the
   address, and kept only as its SHA-256, so a copy of the database signs no one in. A named account's session lapses
   after 30 days unseen; a guest's never does, as its token is its only way back. `seen_at` moves at most once an hour,
-  so a request is not a write.
+  so a request is not a write. An account keeps at most 20 sessions, those it used last: in the same write that
+  makes one more, the one seen longest ago ends, so no account's sign-ins fill the database.
 - **Only the game's pages may ask**: the origins in `PAGES`, apart by spaces, or with none listed, a page on the
   loopback address, the rule the rooms hold joins to ([[The Server]]). Any other page is refused (403) before anything
   is counted or read, and is not let read why, so it can neither spend its visitors' addresses on the limits nor read

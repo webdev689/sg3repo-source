@@ -10,6 +10,9 @@ export const SESSION_IDLE_MS = 30 * 24 * HOUR;
 /** How long a session's `seen_at` stands before a request moves it: an hour is fine enough for a 30-day lapse, and
  *  spares the database a write on every request. */
 export const SEEN_EVERY_MS = HOUR;
+/** The most sessions an account keeps, those it used last, so its sign-ins cannot fill the database: enough for every
+ *  browser a player uses. */
+export const SESSIONS_KEPT = 20;
 
 /** Said of a named account's session unseen for `SESSION_IDLE_MS`. */
 export const LAPSED = 'Your sign-in lapsed after 30 days away: sign in again.';
@@ -26,13 +29,21 @@ export function bearerOf(request: Request): string | null {
   return /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('Authorization') ?? '')?.[1] ?? null;
 }
 
-/** A new session for an account: its token, which only the browser keeps. */
+/** A new session for an account: its token, which only the browser keeps. In the same write, the account's sessions
+ *  past the `SESSIONS_KEPT` it used last, this one counted, end. */
 export async function newSession(database: Db, account: string, now: number): Promise<string> {
   const token = randomToken();
-  await database
-    .prepare('INSERT INTO sessions (token_hash, account_id, seen_at) VALUES (?1, ?2, ?3)')
-    .bind(await hashOf(token), account, now)
-    .run();
+  await database.batch([
+    database
+      .prepare(
+        `DELETE FROM sessions WHERE account_id = ?1 AND token_hash NOT IN
+         (SELECT token_hash FROM sessions WHERE account_id = ?1 ORDER BY seen_at DESC LIMIT ?2)`,
+      )
+      .bind(account, SESSIONS_KEPT - 1),
+    database
+      .prepare('INSERT INTO sessions (token_hash, account_id, seen_at) VALUES (?1, ?2, ?3)')
+      .bind(await hashOf(token), account, now),
+  ]);
   return token;
 }
 

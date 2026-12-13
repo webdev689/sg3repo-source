@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accounts } from './accountsForTests.ts';
+import { PASSWORD, accounts } from './accountsForTests.ts';
 import { HOUR } from './limits.ts';
-import { SESSION_IDLE_MS } from './sessions.ts';
+import { SESSIONS_KEPT, SESSION_IDLE_MS } from './sessions.ts';
 
 test("a named account's session lapses after 30 days unseen, says so once, and is then gone", async () => {
   const { ask, clock, named } = accounts();
@@ -71,4 +71,22 @@ test('a session is read only from a bearer token of 64 lowercase hex, never a co
   assert.equal((await ask('GET', '/v1/me', { headers: { Authorization: token } })).status, 401, 'no Bearer');
   assert.equal((await ask('GET', '/v1/me', { headers: { Cookie: `session=${token}` } })).status, 401);
   assert.equal((await ask('GET', `/v1/me?token=${token}`)).status, 401);
+});
+
+test('an account keeps the sessions it used last: one sign-in more ends the one seen longest ago', async () => {
+  const { ask, clock, named, rows, signIn } = accounts();
+  const first = await named('Mariner');
+  const later: string[] = [];
+  for (let each = 1; each < SESSIONS_KEPT; each++) {
+    clock.now += HOUR;
+    later.push((await signIn('Mariner', PASSWORD, `198.51.100.${each}`)).body['token'] as string);
+  }
+  const [second = '', ...rest] = later;
+  clock.now += HOUR;
+  assert.equal((await ask('GET', '/v1/me', { token: first })).status, 200, 'the first, seen again');
+  clock.now += HOUR;
+  const newest = (await signIn('Mariner', PASSWORD, '192.0.2.1')).body['token'] as string;
+  assert.equal(await rows('sessions'), SESSIONS_KEPT);
+  assert.equal((await ask('GET', '/v1/me', { token: second })).status, 401, 'the one seen longest ago');
+  for (const token of [first, ...rest, newest]) assert.equal((await ask('GET', '/v1/me', { token })).status, 200);
 });
