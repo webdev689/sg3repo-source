@@ -250,13 +250,16 @@ fn a_crate_kept_off_the_standard_library_that_takes_it_back_is_refused() {
 }
 
 #[test]
-fn the_rules_and_the_walker_are_kept_off_the_standard_library() {
-    let kept = "#![cfg_attr(not(test), no_std)]\n".to_owned();
-    let source = |name: &str, text: &str| (format!("crates/{name}/src/lib.rs"), text.to_owned());
-    assert!(check_no_std(&[source("rules", &kept), source("walker", &kept)]).is_empty());
-    for name in ["rules", "walker"] {
-        let other = if name == "rules" { "walker" } else { "rules" };
-        let found = check_no_std(&[source(name, "pub fn step() {}\n"), source(other, &kept)]);
+fn the_rules_the_walker_and_the_flight_are_kept_off_the_standard_library() {
+    let kept = "#![cfg_attr(not(test), no_std)]\n";
+    let names = ["rules", "walker", "flight"];
+    let sources = |bare: &str| {
+        names.map(|name| (format!("crates/{name}/src/lib.rs"), if name == bare { "pub fn step() {}\n" } else { kept }))
+    };
+    let sources = |bare: &str| sources(bare).map(|(path, text)| (path, text.to_owned()));
+    assert!(check_no_std(&sources("")).is_empty());
+    for name in names {
+        let found = check_no_std(&sources(name));
         assert_eq!(found.len(), 1, "{name}");
         assert_eq!(found[0].file, format!("crates/{name}/src/lib.rs"));
     }

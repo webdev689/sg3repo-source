@@ -1,0 +1,258 @@
+//! The craft's weapons and what they send flying: twin blasters firing bolts by turns, a rack of missiles that home
+//! on what they locked at launch, and a phaser whose beam burns until it overheats. Bolts and missiles live in fixed
+//! pools of slots, so a tick allocates nothing and walks them in one order; a new one takes the first free slot, else
+//! the one with least life left.
+
+use crate::craft::{Controls, Craft, Gun};
+use crate::frame::{NOSE, Vector, add, dot, larger, length, less, rotated, scaled, smaller, toward};
+use crate::targets::{HITS, Hit, HitKind, TARGET_RADIUS, TARGETS, Target, at, damage, first_met, record};
+use core::f64::consts::PI;
+use rules::TICK_SECONDS;
+
+/// The guns' muzzles, the missile tubes and the phaser's lens, in the craft's body axes, metres: where the ship's art
+/// has them.
+pub const MUZZLE_LEFT: Vector = [-3.45, 1.7, 0.35];
+pub const MUZZLE_RIGHT: Vector = [3.45, 1.7, 0.35];
+pub const TUBE_LEFT: Vector = [-1.2, -1.0, 1.12];
+pub const TUBE_RIGHT: Vector = [1.2, -1.0, 1.12];
+pub const LENS: Vector = [0.0, 6.6, -0.62];
+/// The ticks between two bolts while the blaster is held: 0.11 s, to the nearest tick.
+pub const GUN_TICKS: u32 = 7;
+/// A bolt's speed along the nose over the craft's own, the ticks it flies (1.4 s), and the damage it does.
+pub const BOLT_SPEED: f64 = 190.0;
+pub const BOLT_TICKS: u32 = 84;
+pub const BOLT_DAMAGE: f64 = 1.0;
+/// How many bolts can fly at once.
+pub const BOLTS: usize = 48;
+/// The missiles a full rack holds, the ticks between two launches (0.35 s), and the ticks to reload one while the
+/// trigger is let go (1.6 s).
+pub const RACK: u32 = 4;
+pub const LAUNCH_TICKS: u32 = 21;
+pub const RELOAD_TICKS: u32 = 96;
+/// The missile doors' travel, seconds, open or shut, and the ticks they stay open after a launch (0.6 s).
+pub const DOORS_SECONDS: f64 = 0.35;
+pub const OPEN_TICKS: u32 = 36;
+/// A missile's speed along the nose over the craft's at launch, its push, its top speed, and its fastest turn toward
+/// its lock, radians a second.
+pub const MISSILE_KICK: f64 = 10.0;
+pub const MISSILE_ACCEL: f64 = 70.0;
+pub const MISSILE_SPEED: f64 = 120.0;
+pub const MISSILE_TURN: f64 = 2.6;
+/// How far from the craft and how wide of its nose a drone can be for a missile to lock onto it at launch.
+pub const LOCK_RANGE: f64 = 400.0;
+pub const LOCK_ANGLE: f64 = 25.0 * PI / 180.0;
+/// The ticks a missile flies (5 s), how near a drone's middle it bursts, how far its blast reaches, and the damage
+/// the blast does to each drone whose middle it reaches.
+pub const MISSILE_TICKS: u32 = 300;
+pub const PROXIMITY: f64 = 3.5;
+pub const BLAST_RADIUS: f64 = 8.0;
+pub const BLAST_DAMAGE: f64 = 6.0;
+/// How many missiles can fly at once.
+pub const MISSILES: usize = 8;
+/// The phaser's reach, and the damage a second it does to the drone it is on.
+pub const PHASER_RANGE: f64 = 220.0;
+pub const PHASER_DAMAGE: f64 = 4.0;
+/// The phaser's heat gained a second while it fires and shed while it does not; at full heat it locks until it has
+/// cooled to `UNLOCK_AT`.
+pub const HEAT_UP: f64 = 0.5;
+pub const COOL: f64 = 0.35;
+pub const UNLOCK_AT: f64 = 0.25;
+/// The ticks between two burns shown while the beam is on a drone (0.1 s).
+pub const BURN_TICKS: u32 = 6;
+
+/// A bolt: where it is, its velocity, and the ticks it has left to fly; a slot with none left is free.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Bolt {
+    pub place: Vector,
+    pub velocity: Vector,
+    pub life: u32,
+}
+
+/// A missile: where it is, its velocity, the ticks it has left to fly (a slot with none left is free), and the slot of
+/// the drone it locked onto at launch while that drone is up.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Missile {
+    pub place: Vector,
+    pub velocity: Vector,
+    pub life: u32,
+    pub lock: Option<usize>,
+}
+
+/// Each flying bolt a tick on, or stopped where its way first meets a live drone, which sparks and takes its damage.
+pub(crate) fn move_bolts(bolts: &mut [Bolt; BOLTS], targets: &mut [Target; TARGETS], hits: &mut [Hit; HITS]) {
+    for bolt in bolts.iter_mut().filter(|bolt| bolt.life > 0) {
+        let way = scaled(bolt.velocity, TICK_SECONDS);
+        let struck = first_met(targets, TARGET_RADIUS, bolt.place, way);
+        (bolt.place, bolt.life) = match struck {
+            Some((_, along)) => (at(bolt.place, way, along), 0),
+            None => (add(bolt.place, way), bolt.life - 1),
+        };
+        if let Some((slot, _)) = struck {
+            record(hits, bolt.place, HitKind::Spark);
+            damage(targets, hits, slot, BOLT_DAMAGE);
+        }
+    }
+}
+
+/// `heading` (a unit vector, or none) turned toward `wanted` by at most `most` radians; straight at it once within
+/// reach. A heading straight away from it has no side to turn by, and is kept.
+fn turned(heading: Vector, wanted: Vector, most: f64) -> Vector {
+    let distance = length(wanted);
+    if distance == 0.0 {
+        return heading;
+    }
+    let wanted = scaled(wanted, 1.0 / distance);
+    let along = dot(heading, wanted);
+    if heading == [0.0; 3] || along >= libm::cos(most) {
+        return wanted;
+    }
+    let side = less(wanted, scaled(heading, along));
+    let wide = length(side);
+    if wide == 0.0 {
+        return heading;
+    }
+    add(scaled(heading, libm::cos(most)), scaled(side, libm::sin(most) / wide))
+}
+
+/// Each flying missile a tick on: turned toward its lock while that drone is up (else straight on, the lock let go),
+/// pushed up to its top speed, and moved; bursting where its way comes within `PROXIMITY` of a live drone, or where
+/// its life ends.
+pub(crate) fn move_missiles(
+    missiles: &mut [Missile; MISSILES],
+    targets: &mut [Target; TARGETS],
+    hits: &mut [Hit; HITS],
+) {
+    for missile in missiles.iter_mut().filter(|missile| missile.life > 0) {
+        let lock = missile.lock.filter(|slot| targets.get(*slot).is_some_and(Target::is_live));
+        let speed = length(missile.velocity);
+        let heading = if speed > 0.0 { scaled(missile.velocity, 1.0 / speed) } else { [0.0; 3] };
+        let heading = match lock.and_then(|slot| targets.get(slot)) {
+            Some(target) => turned(heading, less(target.place, missile.place), MISSILE_TURN * TICK_SECONDS),
+            None => heading,
+        };
+        let speed =
+            if speed < MISSILE_SPEED { smaller(speed + MISSILE_ACCEL * TICK_SECONDS, MISSILE_SPEED) } else { speed };
+        let velocity = scaled(heading, speed);
+        let way = scaled(velocity, TICK_SECONDS);
+        let near = first_met(targets, PROXIMITY, missile.place, way);
+        let place = near.map_or(add(missile.place, way), |(_, along)| at(missile.place, way, along));
+        let life = if near.is_some() { 0 } else { missile.life - 1 };
+        *missile = Missile { place, velocity, life, lock };
+        if life == 0 {
+            burst(targets, hits, place);
+        }
+    }
+}
+
+/// A missile's blast at `place`: it shows, and every live drone whose middle is in its reach takes its damage.
+fn burst(targets: &mut [Target; TARGETS], hits: &mut [Hit; HITS], place: Vector) {
+    record(hits, place, HitKind::Blast);
+    for slot in 0..TARGETS {
+        let reached = targets.get(slot).is_some_and(|target| length(less(target.place, place)) <= BLAST_RADIUS);
+        if reached {
+            damage(targets, hits, slot, BLAST_DAMAGE);
+        }
+    }
+}
+
+/// The craft's nose in the world.
+fn nose(craft: &Craft) -> Vector {
+    rotated(craft.turn, NOSE)
+}
+
+/// The craft's guns this tick: while the blaster is held, a bolt from the gun whose turn it is each `GUN_TICKS`,
+/// leaving its muzzle at the craft's velocity and `BOLT_SPEED` more along the nose.
+pub(crate) fn fire_blasters(craft: &Craft, controls: &Controls, bolts: &mut [Bolt; BOLTS]) -> Craft {
+    let gun_wait = craft.gun_wait.saturating_sub(1);
+    if !controls.blaster || gun_wait > 0 {
+        return Craft { gun_wait, ..*craft };
+    }
+    let muzzle = if craft.next_gun == Gun::Left { MUZZLE_LEFT } else { MUZZLE_RIGHT };
+    let velocity = add(craft.velocity, scaled(nose(craft), BOLT_SPEED));
+    if let Some(slot) = bolts.iter_mut().min_by_key(|bolt| bolt.life) {
+        *slot = Bolt { place: craft.point(muzzle), velocity, life: BOLT_TICKS };
+    }
+    Craft { gun_wait: GUN_TICKS, next_gun: craft.next_gun.other(), ..*craft }
+}
+
+/// The craft's launcher this tick: its doors open while the trigger is held with a missile in the rack, and for
+/// `OPEN_TICKS` after a launch; a missile launched each `LAUNCH_TICKS` while held with the doors full open, by turns
+/// from the tubes, at the craft's velocity and `MISSILE_KICK` more along the nose; and one reloaded each
+/// `RELOAD_TICKS` while the trigger is let go.
+pub(crate) fn fire_missiles(
+    craft: &Craft,
+    controls: &Controls,
+    missiles: &mut [Missile; MISSILES],
+    targets: &[Target; TARGETS],
+) -> Craft {
+    let (missile_wait, open_wait) = (craft.missile_wait.saturating_sub(1), craft.open_wait.saturating_sub(1));
+    let opening = (controls.missile && craft.rack > 0) || open_wait > 0;
+    let doors = toward(craft.doors, if opening { 1.0 } else { 0.0 }, TICK_SECONDS / DOORS_SECONDS);
+    let (rack, reload) = if controls.missile || craft.rack >= RACK {
+        (craft.rack, RELOAD_TICKS)
+    } else if craft.reload <= 1 {
+        (craft.rack + 1, RELOAD_TICKS)
+    } else {
+        (craft.rack, craft.reload - 1)
+    };
+    let readied = Craft { missile_wait, open_wait, doors, rack, reload, ..*craft };
+    if !controls.missile || rack == 0 || doors < 1.0 || missile_wait > 0 {
+        return readied;
+    }
+    // The tubes take turns by the rack's count, so a full rack starts from the left.
+    let tube = if rack % 2 == 0 { TUBE_LEFT } else { TUBE_RIGHT };
+    let velocity = add(craft.velocity, scaled(nose(craft), MISSILE_KICK));
+    let lock = lock_on(craft, targets);
+    if let Some(slot) = missiles.iter_mut().min_by_key(|missile| missile.life) {
+        *slot = Missile { place: craft.point(tube), velocity, life: MISSILE_TICKS, lock };
+    }
+    Craft { missile_wait: LAUNCH_TICKS, open_wait: OPEN_TICKS, rack: rack - 1, ..readied }
+}
+
+/// The nearest live drone within `LOCK_RANGE` of the craft and `LOCK_ANGLE` of its nose, the lower slot where two
+/// tie.
+fn lock_on(craft: &Craft, targets: &[Target; TARGETS]) -> Option<usize> {
+    let (nose, widest) = (nose(craft), libm::cos(LOCK_ANGLE));
+    let mut nearest: Option<(usize, f64)> = None;
+    for (slot, target) in targets.iter().enumerate().filter(|(_, target)| target.is_live()) {
+        let off = less(target.place, craft.place);
+        let distance = length(off);
+        let ahead = dot(off, nose) >= widest * distance;
+        if distance <= LOCK_RANGE && ahead && nearest.is_none_or(|(_, near)| distance < near) {
+            nearest = Some((slot, distance));
+        }
+    }
+    nearest.map(|(slot, _)| slot)
+}
+
+/// The craft's phaser this tick: while held and not locked, its beam reaches along the nose from the lens to the
+/// first live drone in its way, or its full reach, burning that drone and heating up, locking at full heat; else it
+/// is off and cools, unlocking once cool enough.
+pub(crate) fn fire_phaser(
+    craft: &Craft,
+    controls: &Controls,
+    targets: &mut [Target; TARGETS],
+    hits: &mut [Hit; HITS],
+) -> Craft {
+    let burn_wait = craft.burn_wait.saturating_sub(1);
+    if !controls.phaser || craft.locked {
+        let heat = larger(craft.heat - COOL * TICK_SECONDS, 0.0);
+        return Craft { heat, locked: craft.locked && heat > UNLOCK_AT, beam: 0.0, burn_wait, ..*craft };
+    }
+    let (from, way) = (craft.point(LENS), scaled(nose(craft), PHASER_RANGE));
+    let on = first_met(targets, TARGET_RADIUS, from, way);
+    let burn_wait = match on {
+        Some((slot, along)) => {
+            let burns = burn_wait == 0;
+            if burns {
+                record(hits, at(from, way, along), HitKind::Burn);
+            }
+            damage(targets, hits, slot, PHASER_DAMAGE * TICK_SECONDS);
+            if burns { BURN_TICKS } else { burn_wait }
+        }
+        None => burn_wait,
+    };
+    let heat = smaller(craft.heat + HEAT_UP * TICK_SECONDS, 1.0);
+    let beam = on.map_or(PHASER_RANGE, |(_, along)| along * PHASER_RANGE);
+    Craft { heat, locked: heat >= 1.0, beam, burn_wait, ..*craft }
+}

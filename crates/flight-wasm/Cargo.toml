@@ -1,0 +1,17 @@
+[package]
+name = "flight-wasm"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "The flight for the page: the flight crate behind a small WebAssembly door that imports nothing."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+door = { path = "../door" }
+flight = { path = "../flight" }
+
+[lints]
+workspace = true

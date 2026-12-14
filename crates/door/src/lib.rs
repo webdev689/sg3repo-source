@@ -1,7 +1,7 @@
-//! Memory handed across a WebAssembly door, shared by every door: the rules', the room's and the walker's. JavaScript
-//! reserves bytes here, writes into them and hands their address in; an answer of any length goes back out as one
-//! number it reads, then releases. With the code flatc writes for the messages, this is the only code in the workspace
-//! that makes or reads raw memory: the doors' own exports hand their addresses straight here.
+//! Memory handed across a WebAssembly door, shared by every door: the rules', the room's, the walker's and the
+//! flight's. JavaScript reserves bytes here, writes into them and hands their address in; an answer of any length goes
+//! back out as one number it reads, then releases. With the code flatc writes for the messages, this is the only code
+//! in the workspace that makes or reads raw memory: the doors' own exports hand their addresses straight here.
 //!
 //! Nothing here panics. Only running out of memory stops a door: reserving bytes the module cannot grow to hold
 //! aborts, which traps the instance, as any allocation does.

@@ -23,6 +23,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "flight"
+version = "0.0.0"
+dependencies = [
+ "libm",
+ "rules",
+]
+
+[[package]]
+name = "flight-wasm"
+version = "0.0.0"
+dependencies = [
+ "door",
+ "flight",
+]
+
+[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -193,6 +209,7 @@ dependencies = [
 name = "xtask"
 version = "0.0.0"
 dependencies = [
+ "flight",
  "rules",
  "serde_json",
  "walker",

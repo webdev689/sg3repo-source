@@ -20,9 +20,9 @@ pub struct CrateRule {
 /// Why a door crate holds unsafe code.
 const DOOR: &str = "a WebAssembly door hands raw memory between JavaScript and Rust";
 
-/// Every crate of the workspace. The rules and the walker reach nothing but software maths and the rules' tick, and the
-/// room nothing but the rules, so each runs the same anywhere; only xtask, the tools, runs commands, and it never
-/// reaches the protocol.
+/// Every crate of the workspace. The rules, the walker and the flight reach nothing but software maths and the rules'
+/// tick, and the room nothing but the rules, so each runs the same anywhere; only xtask, the tools, runs commands, and
+/// it never reaches the protocol.
 pub const CRATES: &[CrateRule] = &[
     CrateRule { name: "rules", workspace: &[], outside: &["libm"], unsafe_code: None, no_std: true },
     CrateRule { name: "room", workspace: &["rules"], outside: &[], unsafe_code: None, no_std: false },
@@ -56,7 +56,21 @@ pub const CRATES: &[CrateRule] = &[
         unsafe_code: Some(DOOR),
         no_std: false,
     },
-    CrateRule { name: "xtask", workspace: &["rules", "walker"], outside: &["*"], unsafe_code: None, no_std: false },
+    CrateRule { name: "flight", workspace: &["rules"], outside: &["libm"], unsafe_code: None, no_std: true },
+    CrateRule {
+        name: "flight-wasm",
+        workspace: &["door", "flight"],
+        outside: &[],
+        unsafe_code: Some(DOOR),
+        no_std: false,
+    },
+    CrateRule {
+        name: "xtask",
+        workspace: &["rules", "walker", "flight"],
+        outside: &["*"],
+        unsafe_code: None,
+        no_std: false,
+    },
 ];
 
 /// The workspace as cargo reads its manifests (`cargo metadata` without the dependencies' own), so a dependency
