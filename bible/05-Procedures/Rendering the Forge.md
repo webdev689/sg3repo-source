@@ -38,7 +38,8 @@ From the repository's root, with the venv's Python, `python -I tools/forge/rende
   is asked for even where it is kept.
 - Each move prints its layers drawn and kept, its cell and its time as it ends; its strips and the index are written
   then, so a run stopped part way keeps what it finished, and the next run carries on from there.
-- `forge-out/` is generated, and git does not hold it.
+- `forge-out/` is generated, and git does not hold it. `--all` drops from it, and from the index, a body the forge no
+  longer draws, left by a run before the change.
 - First person draws a weapon only once its hands pass. Before it draws anything, a run of first person checks the
   hands on every first-person hold in every frame they are drawn in (`handaudit.py`); with any finding it prints them
   and stops, nothing drawn, and no flag skips it. A body's holds are not checked by a run. A pass is kept in
@@ -73,10 +74,9 @@ differently, which draws every strip again.
 
 ## How long it takes
 
-A full render draws 17,930 frames of the bodies (8,965 each: 380 strips, each its move's frames in five views) and
-first person's. On four threads 500 of them took 283 seconds, so all of them take about two and a half to three
-hours, an estimate not yet timed whole; a run of it again keeps them all in a second. The site's workflow draws it so
-([[Testspace]]).
+A full render draws 9,414 frames: the body's 8,965 (380 strips, each its move's frames in five views) and first
+person's 449. On the site's workflow, four threads, it took 6,842 seconds, under two hours ([[Testspace]]); a run of it
+again keeps them all in a second.
 Building a body takes under ten seconds; a frame of one layer in one view about a second, first person's about two
 and a half. An item picture takes seconds once the body is built. After a change to the forge's code, a run reads
 every key before it draws: about fifteen seconds a body, 45 for first person's strips and eight for the hand check's

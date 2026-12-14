@@ -183,6 +183,17 @@ class Strips(unittest.TestCase):
         self.assertEqual(index['order'], {'hair_short': 0.07})
         self.assertEqual(index['depth'], {'base': strips.DEPTH_BASE, 'scale': strips.DEPTH_SCALE})
 
+    def test_a_body_no_longer_drawn_leaves_the_index_and_its_folder_with_it(self):
+        run = {'moves': {'idle': {'frames': 1, 'cell': [9, 9], 'root': [4, 8]}}, 'strips': [('body', 'idle', None)]}
+        with tempfile.TemporaryDirectory() as d:
+            for body in ('man', 'unisex'):
+                os.makedirs(os.path.join(d, body))
+                strips.write_index(d, body, run, ['idle'])
+            os.makedirs(os.path.join(d, 'fp'))
+            index = strips.keep_bodies(d, ('unisex',))
+            self.assertEqual(sorted(index['bodies']), ['unisex'])
+            self.assertEqual(sorted(os.listdir(d)), ['fp', 'looks.json', 'looks.json.lock', 'unisex'])
+
 
 # the index a figure's run and first person's write, as the page reads it (client/src/forge/looks.test.ts)
 SAMPLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'client', 'src', 'forge',
