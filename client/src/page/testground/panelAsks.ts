@@ -22,8 +22,9 @@ export const CHOICES: readonly Choice[] = [
     name: 'outfit',
     label: 'Outfit',
     options: words([
-      ['on', 'USC patrol'],
-      ['off', 'None'],
+      ['usc_patrol', 'USC patrol'],
+      ['meridian', 'Meridian'],
+      ['none', 'None'],
     ]),
   },
   {
@@ -59,7 +60,7 @@ export function valuesOf(shown: Shown): Readonly<Record<Choice['name'], string>>
   const { dress } = shown;
   return {
     skin: dress.skin,
-    outfit: dress.outfit ? 'on' : 'off',
+    outfit: dress.outfit,
     helmet: dress.helmet ? 'on' : 'off',
     weapon: shown.weapon,
     view: shown.firstPerson ? 'first' : 'third',
@@ -75,7 +76,7 @@ export function askOf(name: Choice['name'], value: string): Ask | null {
     case 'skin':
       return { kind: 'dress', dress: { skin: value as Shown['dress']['skin'] } };
     case 'outfit':
-      return { kind: 'dress', dress: { outfit: value === 'on' } };
+      return { kind: 'dress', dress: { outfit: value as Shown['dress']['outfit'] } };
     case 'helmet':
       return { kind: 'dress', dress: { helmet: value === 'on' } };
     case 'weapon':

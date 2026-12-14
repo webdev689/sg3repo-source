@@ -11,15 +11,20 @@ import fplayers
 import fprender
 import layers
 import materials
+import meridian
+import modelcut
 import outfitkit
+import paint
 import palette
 import patrol
 import patrolgear
 import raster
 import render
 import strips
+import suitmodel
 
 HAS_SKIMAGE = importlib.util.find_spec('skimage') is not None
+SUITS = (patrol, meridian)
 
 
 class Looks(unittest.TestCase):
@@ -35,13 +40,20 @@ class Looks(unittest.TestCase):
 
 
 class Hides(unittest.TestCase):
-    def test_the_attire_hides_all_but_the_head_and_the_helmet_the_head(self):
+    def test_the_attire_hides_all_but_the_head_and_the_open_helmet_nothing(self):
         attire, helmet = layers.LAYERS[patrol.ATTIRE], layers.LAYERS[patrol.HELMET]
         self.assertEqual(set(attire.hides) | {'skull'}, set(raster.PIECES))
         self.assertNotIn('skull', attire.hides)
-        self.assertEqual(helmet.hides, ('skull',))
+        self.assertEqual(helmet.hides, ())
         self.assertEqual(layers.LAYERS['body'].hides, ())
         self.assertEqual(fplayers.LAYERS[patrol.ATTIRE].hides, attire.hides)
+
+    def test_the_meridian_hides_all_but_the_head_and_its_closed_helmet_the_head(self):
+        attire, helmet = layers.LAYERS[meridian.ATTIRE], layers.LAYERS[meridian.HELMET]
+        self.assertEqual(set(attire.hides) | {'skull'}, set(raster.PIECES))
+        self.assertNotIn('skull', attire.hides)
+        self.assertEqual(helmet.hides, ('skull',))
+        self.assertEqual(fplayers.LAYERS[meridian.ATTIRE].hides, attire.hides)
 
     def test_a_layer_hiding_a_part_the_body_has_not_is_refused(self):
         with self.assertRaises(AssertionError):
@@ -53,9 +65,9 @@ class Hides(unittest.TestCase):
     def test_the_index_lists_what_each_layer_drawn_hides(self):
         own = ([3, 4], [1, 2])
         run = render.index_run('idle', {'body': (own, None), patrol.ATTIRE: (own, None), patrol.HELMET: (own, None)})
-        self.assertEqual(run['hides'], {patrol.ATTIRE: list(patrol.HIDES[patrol.ATTIRE]), patrol.HELMET: ['skull']})
+        self.assertEqual(run['hides'], {patrol.ATTIRE: list(patrol.HIDES[patrol.ATTIRE])})
         index = strips.merge({}, run, 'man', ['idle'])
-        self.assertEqual(index['hides'][patrol.HELMET], ['skull'])
+        self.assertNotIn(patrol.HELMET, index['hides'])
         self.assertEqual(index['order'][patrol.ATTIRE], patrol.ORDER)
         bare = strips.merge({}, render.index_run('idle', {'body': (own, None)}), 'man', ['idle'])
         self.assertNotIn('hides', bare)
@@ -64,6 +76,46 @@ class Hides(unittest.TestCase):
         move = fplayers.moves()[0]
         run = fprender.index_run(move, {'body': (([3, 4], [1, 2]), None), patrol.ATTIRE: (([3, 4], [1, 2]), None)})
         self.assertEqual(run['hides'], {patrol.ATTIRE: list(patrol.HIDES[patrol.ATTIRE])})
+
+
+class Suits(unittest.TestCase):
+    def test_every_piece_loads_painted_in_its_suits_looks(self):
+        for suit in SUITS:
+            for file in sorted({f for _, f, _, _ in suit.PIECES} | {suit.HELMET_FILE}):
+                p, tris, mats, w, bones, colour = suitmodel.load(suit.SUIT, file)
+                self.assertTrue(set(mats) <= set(paint.PAINT[suit.SUIT]), file)
+                self.assertTrue({f'{suit.SUIT}_{m}' for m in mats} <= set(materials.LOOKS), file)
+                self.assertEqual(colour.shape, p.shape, file)
+                self.assertTrue(((colour >= 0) & (colour <= 1)).all(), file)
+                self.assertTrue((tris >= 0).all() and (tris < len(p)).all(), file)
+
+    def test_a_models_mesh_names_its_file(self):
+        self.assertEqual(modelcut.file_of('Knee.L'), 'knee-l')
+        self.assertEqual(modelcut.file_of('Tunic Tails.R.001'), 'tunic-tails-r')
+        self.assertEqual(modelcut.file_of('Helmet • Open Face'), 'helmet-open-face')
+
+    def test_a_face_painted_across_is_cut_with_no_edge_left_half_cut(self):
+        classes = paint.PAINT['usc']
+        tex = np.zeros((16, 16, 3))
+        tex[:, :8], tex[:, 8:] = paint.colour(classes['white'][0]), paint.colour(classes['navy'][0])
+        p = np.array([[0, 0, 0], [0.1, 0, 0], [0.1, 0.1, 0], [0, 0.1, 0]], float)
+        wts = np.eye(4, dtype=np.float32)
+        tris = np.array([[0, 1, 2], [0, 2, 3]])
+        p, uv, wts, tris = modelcut.refine(p, p[:, :2] / 0.1, wts, tris, tex, modelcut.refs_of(classes))
+        self.assertGreater(len(tris), 2)
+        np.testing.assert_allclose(uv * 0.1, p[:, :2], atol=1e-12)   # each new point at its edge's middle
+        np.testing.assert_allclose(wts.sum(1), 1.0, atol=1e-6)
+        area = 0.5 * np.linalg.norm(np.cross(p[tris[:, 1]] - p[tris[:, 0]], p[tris[:, 2]] - p[tris[:, 0]]), axis=1)
+        self.assertAlmostEqual(float(area.sum()), 0.01, places=12)
+        edges = {}
+        for t in tris.tolist():
+            for a, b in zip(t, t[1:] + t[:1]):
+                edges[(min(a, b), max(a, b))] = edges.get((min(a, b), max(a, b)), 0) + 1
+        self.assertLessEqual(max(edges.values()), 2)
+        rim = sum(np.linalg.norm(p[a] - p[b]) for (a, b), n in edges.items() if n == 1)
+        self.assertAlmostEqual(float(rim), 0.4, places=9, msg='an edge cut on one side only would lengthen the rim')
+        mixed = [t for t in tris if p[t, 0].min() < 0.05 < p[t, 0].max()]
+        self.assertTrue(all(np.linalg.norm(p[t] - p[np.roll(t, 1)], axis=1).max() <= modelcut.SPLIT for t in mixed))
 
 
 class Clamp(unittest.TestCase):
@@ -114,15 +166,17 @@ class Kit(unittest.TestCase):
 
 class FirstPerson(unittest.TestCase):
     def test_the_attire_is_worn_wherever_the_bare_arms_are_drawn(self):
-        for move in fplayers.moves():
-            self.assertEqual(fplayers.draws(patrol.ATTIRE, move), fplayers.draws('body', move), move)
+        for suit in SUITS:
+            for move in fplayers.moves():
+                self.assertEqual(fplayers.draws(suit.ATTIRE, move), fplayers.draws('body', move), move)
 
     def test_every_garment_it_wears_is_made_in_a_look_of_its_own(self):
-        garments = fplayers.LAYERS[patrol.ATTIRE].garments
-        self.assertEqual(garments[0], ('usc_sleeve', 'usc_suit'), 'the sleeve first: it gives the upper arm')
-        for name, mat in garments:
-            self.assertIn(name, fparm.GARMENTS)
-            self.assertIn(mat, patrol.SLOTS)
+        for suit in SUITS:
+            garments = fplayers.LAYERS[suit.ATTIRE].garments
+            self.assertEqual(garments[0][0], 'usc_sleeve', 'the sleeve first: it gives the upper arm')
+            for name, mat in garments:
+                self.assertIn(name, fparm.GARMENTS)
+                self.assertIn(mat, patrol.SLOTS)
 
     def test_its_pieces_ride_the_forearm_or_the_palm(self):
         for name, _ in fplayers.LAYERS[patrol.ATTIRE].garments:
@@ -139,9 +193,10 @@ class FirstPerson(unittest.TestCase):
         import fpheld
         for name, h in fpheld.holds().items():
             move = next(iter(h['moves']))
-            dressed = fpheld.arms(name, move, h['moves'][move][0], fplayers.LAYERS[patrol.ATTIRE].garments)
-            mats = {m for _, _, _, m in dressed}
-            self.assertTrue({'usc_suit', 'usc_glove', 'usc_plate'} <= mats, name)
+            for suit, want in ((patrol, {'usc_suit', 'usc_glove', 'usc_plate'}),
+                               (meridian, {'meridian_black', 'meridian_plum', 'meridian_gold'})):
+                dressed = fpheld.arms(name, move, h['moves'][move][0], fplayers.LAYERS[suit.ATTIRE].garments)
+                self.assertTrue(want <= {m for _, _, _, m in dressed}, name)
 
 
 if __name__ == '__main__':

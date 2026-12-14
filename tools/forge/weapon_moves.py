@@ -20,7 +20,7 @@ import rig
 # its guard resting on the jaw's upper ring, the grip hanging down the hip, the edge to the front; the rifle lies
 # across the back, its grip at the small of the back, its muzzle up past the right shoulder, its belly toward the
 # right hip
-CLAMP = {'unisex': (0.1914, -0.062, 0.050)}   # the jaw's middle from the pelvis joint
+CLAMP = {'unisex': (0.2103, -0.0646, 0.050)}   # the jaw's middle from the pelvis joint (patrolgear `clamp`)
 CLAMP_AT = 0.014   # the jaw's middle up the hilt from the grip's middle: the guard's foot 4 mm over the upper ring
 # the hilt's foot out from the body and back, degrees, turned about the jaw's middle from upright: hung straight the
 # grip lies in the hip. From 14 out and 5 back it lies 1 cm clear of the bare body in every standing move it is worn

@@ -20,33 +20,42 @@ const ALL = [
   'brows',
   'outfit_usc_patrol',
   'helmet_usc_patrol',
+  'outfit_meridian',
+  'helmet_meridian',
   'blade',
   'blade_folded',
   'blade_hip',
   'rifle',
   'rifle_back',
 ];
-const bare: Figure = { body: 'man', outfit: false, helmet: false, carried: [] };
+const bare: Figure = { body: 'man', outfit: 'none', helmet: false, carried: [] };
 
 test('a bare figure stacks its body, its head parts, its hair and brows', () => {
   assert.deepEqual(layersOf(bare, 'idle', indexOf(ALL)), ['body', 'head_ears', 'hair_short', 'brows']);
 });
 
-test('the outfit is worn over the body, and the helmet hides the hair and brows', () => {
+test('the outfit chosen is worn over the body, and its own helmet hides the hair and brows', () => {
   const index = indexOf(ALL);
-  assert.deepEqual(layersOf({ ...bare, outfit: true }, 'idle', index), [
+  assert.deepEqual(layersOf({ ...bare, outfit: 'usc_patrol' }, 'idle', index), [
     'body',
     'head_ears',
     'hair_short',
     'brows',
     'outfit_usc_patrol',
   ]);
-  assert.deepEqual(layersOf({ ...bare, outfit: true, helmet: true }, 'idle', index), [
+  assert.deepEqual(layersOf({ ...bare, outfit: 'usc_patrol', helmet: true }, 'idle', index), [
     'body',
     'head_ears',
     'outfit_usc_patrol',
     'helmet_usc_patrol',
   ]);
+  assert.deepEqual(layersOf({ ...bare, outfit: 'meridian', helmet: true }, 'idle', index), [
+    'body',
+    'head_ears',
+    'outfit_meridian',
+    'helmet_meridian',
+  ]);
+  assert.deepEqual(layersOf({ ...bare, helmet: true }, 'idle', index), ['body', 'head_ears', 'hair_short', 'brows']);
 });
 
 test('each weapon shows where it is: stowed where it hangs, in hand, or the layer a draw shows', () => {
