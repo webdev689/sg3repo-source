@@ -18,7 +18,7 @@ pub const ANGULAR_ACCEL: f64 = 40.0;
 pub const GEAR_TURN: f64 = 0.6;
 /// The main engines' push along the nose, low and boosted, metres a second each second, at full forward.
 pub const LOW: f64 = 36.0;
-pub const HIGH: f64 = 66.0;
+pub const HIGH: f64 = 110.0;
 /// The retro's push back, and the jets' push sideways and up or down, at full stick.
 pub const RETRO: f64 = 30.0;
 pub const STRAFE: f64 = 30.0;
@@ -30,7 +30,7 @@ pub const ASSIST: f64 = 5.2;
 pub const DRAG: f64 = 0.5;
 /// The speed caps, metres a second: cruising, boosting with the engines on, and with the gear more than half down.
 pub const CRUISE: f64 = 45.0;
-pub const BOOST: f64 = 80.0;
+pub const BOOST: f64 = 130.0;
 pub const GEAR_CAP: f64 = 15.0;
 /// How fast speed over the cap bleeds away, a share of the excess each second.
 pub const BLEED: f64 = 1.8;

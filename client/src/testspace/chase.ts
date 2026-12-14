@@ -3,7 +3,10 @@
 // panel stands it nearer or farther, higher or lower. Its turn follows the craft's every way, easing after it, so a
 // turn shows the ship turned off the camera's way at one of the forge's views; its place keeps the distance but trails
 // the craft's moves across the view a little, so a strafe or a lift shows, but never its moves along the nose, so a
-// boost holds the ship still on the view. The world is the flight's: x east, y north, z up.
+// boost holds the ship still on the view. A boost widens the view, the camera nearing the ship as much, so the ship
+// keeps its size while the space ahead deepens, and as it kicks in the camera falls back a little, then catches up.
+// The world is the flight's: x east, y north, z up.
+import { BOOST, CRUISE } from '../../../generated/messages/ts/flightLayout.ts';
 import { type Camera, CAMERA_REACH } from '../platform/testspace.ts';
 
 export type Vec3 = readonly [number, number, number];
@@ -22,6 +25,15 @@ const PLACE_EASE = 4;
 const MOST_TRAIL = 3;
 /** How far down the view the craft's middle shows, a share of its height: the space ahead it flies into above it. */
 const SHIP_DOWN = 0.62;
+/** At the boost's cap the lens's focal and the camera's distance both shrink by this share. */
+const WIDEN = 0.3;
+/** The camera's sense of the craft's speed over the cruise's cap: a quick one, smoothing the ticks' steps, and a slow
+ *  one, each closing on it a share each second. The quick one sets how far the view widens; while it runs ahead of
+ *  the slow one, as a boost kicks in, the camera falls back this many seconds of the gap, metres, at most the most. */
+const QUICK = 20;
+const SLOW = 2.5;
+const FALL_BACK = 0.12;
+const MOST_FALL = 8;
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const along = (from: Vec3, share: number, way: Vec3): Vec3 => [
@@ -101,6 +113,11 @@ export class Chase {
   private eye: Vec3 = [0, 0, 0];
   private ways: { right: Vec3; up: Vec3; look: Vec3 } = { right: [1, 0, 0], up: [0, 0, 1], look: [0, 1, 0] };
   private readonly focal: number;
+  /** The focal as the boost has widened the view, and how far it has, 0 to 1. */
+  private lens: number;
+  widened = 0;
+  private quick = CRUISE;
+  private slow = CRUISE;
   /** How far the forge looked down at the ship, and how far the camera does, radians; and how far behind it stands. */
   private readonly baked: number;
   private down: number;
@@ -111,7 +128,7 @@ export class Chase {
    *  square behind a craft turned `turn`. */
   constructor(elevation: number, pxPerM: number, turn: Quat) {
     this.baked = this.down = (elevation * Math.PI) / 180;
-    this.focal = pxPerM * DISTANCE;
+    this.focal = this.lens = pxPerM * DISTANCE;
     this.turn = turn;
   }
 
@@ -130,9 +147,17 @@ export class Chase {
     return spun(this.turn, [this.baked - this.down, 0, 0], 1);
   }
 
-  /** Eases after the craft at `place` turned `turn` for `seconds`, for a view `width` by `height` pixels. */
-  follow(place: Vec3, turn: Quat, seconds: number, width: number, height: number): void {
+  /** Eases after the craft at `place` turned `turn` for `seconds`, for a view `width` by `height` pixels, widening
+   *  and falling back by its `speed`, metres a second, past the cruise's cap. */
+  follow(place: Vec3, turn: Quat, seconds: number, width: number, height: number, speed = 0): void {
     this.turn = eased(this.turn, turn, 1 - Math.exp(-TURN_EASE * Math.max(0, seconds)));
+    const over = Math.max(CRUISE, speed);
+    this.quick = over + (this.quick - over) * Math.exp(-QUICK * Math.max(0, seconds));
+    this.slow = over + (this.slow - over) * Math.exp(-SLOW * Math.max(0, seconds));
+    this.widened = Math.min(1, (this.quick - CRUISE) / (BOOST - CRUISE));
+    const narrow = 1 - WIDEN * this.widened;
+    this.lens = this.focal * narrow;
+    const fall = Math.min(MOST_FALL, Math.max(0, (this.quick - this.slow) * FALL_BACK));
     const [right, top, level] = [
       rotate(this.turn, [1, 0, 0]),
       rotate(this.turn, [0, 0, 1]),
@@ -150,7 +175,7 @@ export class Chase {
     const off = along(moved, -dot(moved, look) / dot(nose, look), nose);
     const across = (way: Vec3) => Math.max(-MOST_TRAIL, Math.min(MOST_TRAIL, dot(off, way) * keep));
     this.focus = along(along(place, across(right), right), across(up), up);
-    this.eye = along(this.focus, -this.distance, look);
+    this.eye = along(this.focus, -(this.distance * narrow + fall), look);
     this.ways = { right, up, look };
     this.middle = [width / 2, height * SHIP_DOWN];
   }
@@ -167,12 +192,12 @@ export class Chase {
 
   /** The pixels a metre spans at `depth` metres. */
   scaleAt(depth: number): number {
-    return this.focal / Math.max(depth, 1e-3);
+    return this.lens / Math.max(depth, 1e-3);
   }
 
   private onView(from: Vec3): OnView {
     const depth = dot(from, this.ways.look);
-    const k = this.focal / Math.max(Math.abs(depth), 1e-6);
+    const k = this.lens / Math.max(Math.abs(depth), 1e-6);
     return {
       x: this.middle[0] + dot(from, this.ways.right) * k,
       y: this.middle[1] - dot(from, this.ways.up) * k,
