@@ -105,10 +105,10 @@ the view. The up and down arrows, V, C, R and H are the testground's own.
   where one is worn and the style hangs), its brows unless the helmet closes over the face, the outfit, the outfit's
   own helmet, then both weapons, each where it is: the blade folded on the hip, the rifle slung on the
   back, or in hand; through a draw or a holster the layer the move draws (the folded blade, then the lit one). Only
-  the layers the forge drew in the move are stacked. A view drawn mirrored wears each side's twin where the forge drew
-  one.
-- **Seen**: the view is the turn between where the figure faces and where the eye stands, in eighths: five drawn, the
-  other three their mirrors. It faces where it last moved, or the look's way while it swings or fires.
+  the layers the forge drew in the move are stacked.
+- **Seen**: the view is the turn between where the figure faces and where the eye stands, in eighths, each drawn. On
+  the other side (views 5 to 7) the blade's swing is drawn the other way round, and its trail with it. It faces
+  where it last moved, or the look's way while it swings or fires.
 - **Its move**: a move the panel plays; over a lip the mantle or the vault by how far through; in the air the jump by
   how fast it rises, or the fall; the land; a draw or a holster; the blade's blow, or the rifle's reload or shot; then
   the walker's pose, in the weapon's own rest, walk and run where the forge drew them. On the move, a blow, a shot or a

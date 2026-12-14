@@ -10,15 +10,15 @@ test('bearings run clockwise from north, y growing south', () => {
   assert.ok(Math.abs(Math.abs(bearing(0, 0, 0, 1)) - Math.PI) < 1e-9);
 });
 
-test('a figure facing the eye shows its front, turned away its back, and one side mirrored', () => {
+test('a figure facing the eye shows its front, turned away its back, and each side its own view', () => {
   // The eye stands south of the figure.
   const seen = (facing: number) => viewOf(facing, 0, 0, 0, 10);
-  assert.deepEqual(seen(Math.PI), { view: 0, mirrored: false });
-  assert.deepEqual(seen(0), { view: 4, mirrored: false });
-  assert.deepEqual(seen(Math.PI + Math.PI / 4), { view: 1, mirrored: false });
-  assert.deepEqual(seen(-QUARTER), { view: 2, mirrored: false });
-  assert.deepEqual(seen(QUARTER), { view: 2, mirrored: true });
-  assert.deepEqual(seen(Math.PI - Math.PI / 4), { view: 1, mirrored: true });
+  assert.equal(seen(Math.PI), 0);
+  assert.equal(seen(0), 4);
+  assert.equal(seen(Math.PI + Math.PI / 4), 1);
+  assert.equal(seen(-QUARTER), 2);
+  assert.equal(seen(QUARTER), 6);
+  assert.equal(seen(Math.PI - Math.PI / 4), 7);
 });
 
 test('a walk and a run step slower below their full pace, never faster above it', () => {

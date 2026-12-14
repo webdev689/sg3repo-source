@@ -1,10 +1,6 @@
 // Which of the forge's pictures of a figure shows: the view by the turn between where the figure faces and where the
 // eye stands, and the frame of a looping move by the time it has played, at the pace its feet keep to the ground.
 
-/** The forge's five views of a figure, 0 the front round to 4 the back, for each of the 8 turns between the figure's
- *  facing and the eye: the turns past the back are the views of the other side, drawn mirrored. */
-const VIEW_OF_TURN = [0, 1, 2, 3, 4, 3, 2, 1] as const;
-
 /** The forge draws every figure at 62 pixels a metre. */
 export const PIXELS_PER_METRE = 62;
 
@@ -12,12 +8,12 @@ export const PIXELS_PER_METRE = 62;
 export const bearing = (fromX: number, fromY: number, toX: number, toY: number): number =>
   Math.atan2(toX - fromX, fromY - toY);
 
-/** The view a figure facing `facing` at (`x`, `y`) shows an eye at (`eyeX`, `eyeY`), and whether it is drawn
- *  mirrored: facing the eye it shows its front; turned to the eye's left, the views count up to its back. */
-export function viewOf(facing: number, x: number, y: number, eyeX: number, eyeY: number) {
+/** Which of the forge's eight views of a figure facing `facing` at (`x`, `y`) an eye at (`eyeX`, `eyeY`) sees:
+ *  facing the eye, 0, its front; turned to the eye's left, the views count up to 4, its back, and on round its other
+ *  side to 7. Each side is drawn as it is, so what hangs on one side stays there. */
+export function viewOf(facing: number, x: number, y: number, eyeX: number, eyeY: number): number {
   const turned = facing - bearing(x, y, eyeX, eyeY);
-  const turn = ((Math.round(turned / (Math.PI / 4)) % 8) + 8) % 8;
-  return { view: VIEW_OF_TURN[turn] ?? 0, mirrored: turn > 4 };
+  return ((Math.round(turned / (Math.PI / 4)) % 8) + 8) % 8;
 }
 
 /** The walk and the run the forge's walking and running frames are drawn for, metres a second (the walker's full

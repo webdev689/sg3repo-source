@@ -1,8 +1,7 @@
 // The layers a figure stacks in a move: its bare body, the head, hair and brows the forge draws, the outfit and helmet
 // it wears, and each weapon it carries, stowed where it hangs, in hand, or between the two through a draw or a
 // holster.
-// Only the layers the forge draws in that move are stacked; a view drawn mirrored wears each side's twin where the
-// forge draws one, so the mirror lays it back on its own side.
+// Only the layers the forge draws in that move are stacked.
 import type { Hair, Outfit } from '../platform/testground.ts';
 import { draws, type ForgeIndex, movesOf, PARTS, stripPair } from './looks.ts';
 
@@ -56,13 +55,6 @@ export function sightOver(layer: string, sight: string | undefined): string[] {
   return layer === RIFLE.stowed ? [`sight_${sight}_back`] : [];
 }
 
-/** Pieces that hang at one hip, whose twin (`<layer>_l`) hangs at the other; what a fist holds; and pieces off the
- *  body's middle that have no twin, slung across the back. */
-const HIP = new Set([BLADE.stowed]);
-const HELD = new Set([BLADE.held, ...BLADE.moving, RIFLE.held]);
-const ONE_SIDE = new Set([RIFLE.stowed]);
-const twin = (layer: string): string => `${layer}_l`;
-
 /** The layers a weapon shows in `move` where it is. */
 function weaponLayers(index: ForgeIndex, body: string, weapon: WeaponLayers, carry: Carry, move: string): string[] {
   if (carry === 'stowed') return [weapon.stowed];
@@ -94,25 +86,8 @@ export function layersOf(figure: Figure, move: string, index: ForgeIndex): strin
   return stacked.filter((layer) => draws(index, body, layer, move));
 }
 
-/**
- * The layers of a view drawn mirrored. The forge draws a right-handed body, so a mirror hangs each hip piece at the
- * other hip and puts what the fist holds in the other fist. Each side's pieces are swapped together for their twins,
- * where every one of them has its twin drawn in `move`, so the mirror lays them back where they were; with a piece
- * slung across the back, which has no twin, the hips keep the plain mirror. A layer with a twin of its own beside these
- * (a style shaved on one side) is swapped alone.
- */
-export function mirroredLayers(layers: readonly string[], move: string, index: ForgeIndex, body: string): string[] {
-  const drawn = (layer: string) => draws(index, body, layer, move);
-  const lopsided = layers.some((layer) => ONE_SIDE.has(layer));
-  const sides = [lopsided ? [] : layers.filter((layer) => HIP.has(layer)), layers.filter((layer) => HELD.has(layer))];
-  const swapped = new Set<string>();
-  for (const side of sides) if (side.every((layer) => drawn(twin(layer)))) for (const layer of side) swapped.add(layer);
-  const own = (layer: string) => !HIP.has(layer) && !HELD.has(layer) && drawn(twin(layer));
-  return layers.map((layer) => (swapped.has(layer) || own(layer) ? twin(layer) : layer));
-}
-
-/** Every strip `figure` may show, colour and depth: each move's layers with each weapon stowed, on its way or in hand,
- *  and their mirrored twins; the moves named from `first` (`blade_`) first. What a dress fetches ahead of need. */
+/** Every strip `figure` may show, colour and depth: each move's layers with each weapon stowed, on its way or in
+ *  hand; the moves named from `first` (`blade_`) first. What a dress fetches ahead of need. */
 export function stripsOf(figure: Figure, index: ForgeIndex, first: string): string[] {
   const { body } = figure;
   const carries: readonly Carry[] = ['stowed', 'moving', 'held'];
@@ -123,7 +98,6 @@ export function stripsOf(figure: Figure, index: ForgeIndex, first: string): stri
         layersOf({ ...figure, carried: figure.carried.map((held) => ({ ...held, carry })) }, move, index),
       ),
     );
-    for (const layer of [...layers]) if (draws(index, body, twin(layer), move)) layers.add(twin(layer));
     return [...layers].flatMap((layer) => stripPair(body, layer, move));
   });
 }

@@ -95,21 +95,27 @@ plates' edges rounded and chipped, cloth worn in patches, scuffs on the hard fin
 ## The Meridian set
 
 `outfit_meridian` and its helmet `helmet_meridian`, closed over the face, so worn it hides the head: fitted black
-trousers under a cream tunic crossed by red straps, its tails hanging front and back to the knee, a layered off-white
-cuirass, a neck ring, a red and gilt girdle, sleeves under mantles over the shoulders, white vambraces, knee guards,
-white greaves with gilt blades down them, and boots, gilt trim throughout; the helmet white with a red stripe from brow
-to nape and a teal visor. The under-suit is black under it, the gloves its darkest leather with a gilt knuckle plate,
-and the clamp sits on the girdle, its face 33 mm off the skin. In first person: the set's own left sleeve and
-vambrace, its darkest leather glove and the gilt knuckle plate.
+trousers under a red tunic crossed by darker red straps, its tails hanging front and back to the knee, a layered white
+cuirass, a neck ring, a red and steel girdle, sleeves under mantles over the shoulders, white vambraces, knee guards,
+white greaves with steel blades down them, and boots, steel trim throughout; the helmet white with a red stripe from
+brow to nape and a teal visor. The under-suit is black under it, the gloves its darkest leather with a steel knuckle
+plate, and the clamp sits on the girdle, its face 33 mm off the skin. In first person: the set's own left sleeve and
+vambrace, its darkest leather glove and the steel knuckle plate.
+
+Its armour is white, its cloth red and its trim steel ([[The Meridian's Armour Is White and Its Cloth Red]]): the
+plates are graded on the watch suit's white and the gilt on steel, each at the lightness it was painted, and the cream
+of the tunic and its tails is a class of its own, `cloth`, whose paint is taken to red before it is graded (paint.py
+`DYED`, `SPLIT`).
 
 | Class | Paint | Ramp | Finish | What |
 |---|---|---|---|---|
-| white | `#cec5b0` | sand | satin | The plates |
-| cream | `#ac9b82` | sand | cloth | The tunic |
+| white | `#cec5b0` | ceramic | satin | The plates |
+| cream | `#ac9b82` | ceramic | cloth | The plates' cream, and on the tunic and its tails the cloth |
+| cloth | `#ac9b82` dyed `#a6272f` | ember | cloth | The tunic and its tails |
 | red | `#60242a` | ember | cloth | The red cloth and its trim |
 | maroon | `#3f211f` | umber | leather | The girdle, the boots and the neck ring's leather |
 | plum | `#25181c` | umber | leather | The darkest leather and the gaps between plates |
-| gold | `#937248` | hazard | metal | The gilt trim |
+| gold | `#937248` | gunmetal | metal | The trim, painted gilt, drawn steel |
 | black | `#121519` | slate | cloth | The under-layer and the trousers |
 | teal | `#275d66` | photon | satin | The visor |
 

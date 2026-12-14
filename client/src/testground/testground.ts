@@ -7,7 +7,7 @@
 // course alone.
 import { realClock } from '../../../shared/rooms/clock.ts';
 import { CardDraw, CardSlot } from '../forge/cardDraw.ts';
-import { layersOf, mirroredLayers, OUTFIT_LAYERS, RIFLE, stripsOf } from '../forge/figure.ts';
+import { layersOf, OUTFIT_LAYERS, RIFLE, stripsOf } from '../forge/figure.ts';
 import {
   type Cell,
   draws,
@@ -146,15 +146,15 @@ export async function runTestground(
   const skinOf = () => ({ from: rampOf(palette, 'skin_mid'), to: rampOf(palette, player.dress.skin) });
 
   /** The figure standing in the world, seen from `seen`'s eye, driven into its blow by the lunge, over the smear its
-   *  own swing leaves; answers where its feet are drawn, which way it faces and whether it is drawn mirrored, and
-   *  where its muzzle is this frame. */
+   *  own swing leaves; answers where its feet are drawn, which way it faces, whether it is seen from its other side
+   *  (whose pictures swing the blade the other way round), and where its muzzle is this frame. */
   const drawFigure = (pass: GPURenderPassEncoder, seen: Seen) => {
     const { x, y, z } = player.walked;
     const facing = player.facing(controls.yaw);
     const lunge = effects.lunge(player);
     const feet: Vec3 = [x + Math.sin(facing) * lunge.ahead, y - Math.cos(facing) * lunge.ahead, z - lunge.down];
-    const { view, mirrored } = viewOf(facing, feet[0], feet[1], seen.eye[0], seen.eye[1]);
-    const drawn = { feet, facing, mirrored, muzzle: null as Vec3 | null };
+    const view = viewOf(facing, feet[0], feet[1], seen.eye[0], seen.eye[1]);
+    const drawn = { feet, facing, mirrored: view > 4, muzzle: null as Vec3 | null };
     if (!index) return drawn;
     const ready = player.arms.ready;
     const dress = JSON.stringify({ ...player.figure, carried: null, ready });
@@ -164,13 +164,12 @@ export async function runTestground(
     }
     const { move, frame } = player.move;
     const body = player.dress.body;
-    const stacked = layersOf(player.figure, move, index);
-    const layers = mirrored ? mirroredLayers(stacked, move, index, body) : stacked;
-    const job = worldCard.now(index, strips, { body, layers, move, frame, view, mirrored }, skinOf());
+    const layers = layersOf(player.figure, move, index);
+    const job = worldCard.now(index, strips, { body, layers, move, frame, view, mirrored: false }, skinOf());
     const eye = [seen.eye[0], seen.eye[1]] as const;
     const away = Math.hypot(feet[0] - eye[0], feet[1] - eye[1]) || 1;
     const right = [-(feet[1] - eye[1]) / away, (feet[0] - eye[0]) / away] as const;
-    const smear = job && effects.smear(player, mirrored, facing, right);
+    const smear = job && effects.smear(player, drawn.mirrored, facing, right);
     if (job && smear) {
       const behind: Vec3 = [
         feet[0] + (right[0] * smear) / PIXELS_PER_METRE,
@@ -184,7 +183,7 @@ export async function runTestground(
     const shown = worldCard.shown;
     const point = shown && muzzleOf(index, body, shown.move, shown.view, shown.frame);
     const root = shown && index.bodies[body]?.moves[shown.move]?.root;
-    if (point && root) drawn.muzzle = figureMuzzle(feet, eye, root, point, shown.mirrored);
+    if (point && root) drawn.muzzle = figureMuzzle(feet, eye, root, point);
     return drawn;
   };
 

@@ -127,7 +127,7 @@ gun's curve (`palette.py` `CURVES`).
 
 ### What the page reads
 
-- **Third person**, in each body's moves that draw `rifle`: `muzzle`, `[[[x, y], ...frames], ...five views]`, the
+- **Third person**, in each body's moves that draw `rifle`: `muzzle`, `[[[x, y], ...frames], ...eight views]`, the
   muzzle's middle in the move's cell's pixels from its top left, slung or in hand.
 - **First person**, in every rifle move, a list a frame: `muzzle`, `[x, y]` on the 320x200 design screen. In an aim
   move: `aim`, `[x, y]`, exactly `[160, 100]` at the sights and in the shot's first frame; the red dot's `window`, `[cx,

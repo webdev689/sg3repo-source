@@ -20,7 +20,8 @@ On the shoulders:
 
 ## What it settles
 
-- ChatGPT paints the suits, and the forge draws each in its paint.
+- ChatGPT paints the suits, and the forge draws each in its paint (the Meridian's armour and cloth since dyed by the
+  owner: [[The Meridian's Armour Is White and Its Cloth Red]]).
 - The watch suit's armour on the legs is white.
 - The watch suit's armour is all white: the left shoulder piece is white, as the right one.
 - The Meridian set is a second outfit beside the watch suit, with its own helmet.

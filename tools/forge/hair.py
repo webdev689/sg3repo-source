@@ -3,7 +3,7 @@
 - the cap: the head's surface above the hairline, pushed out, shaved and raised as the style is, cut on the body as
   built so it moves with the head and the nape with the neck
 - what hangs (hairhang.py): laid afresh each frame from the head as it stands, clear of the bare body or of every
-  outfit at once (`<layer>_suited`); a style shaved on one side is twinned shaved on the other (`<layer>_l`)
+  outfit at once (`<layer>_suited`)
 - the brows: a band across the face off the nose's tip, which the shader cuts to its outline
 - the material: the hair's ramp streaked along its strands; the page may swap the ramp (the part pass marks it)"""
 import math
@@ -49,12 +49,10 @@ STYLE = {
                                                    'braid': 0.0, 'kick': 0.05, 'lie': 0.08}]},
 }
 STYLES = tuple(STYLE)
-TWINNED = ('sidebraid',)   # shaved on one side: drawn again shaved on the other (`<layer>_l`)
 HANGING = tuple(s for s, v in STYLE.items() if 'fall' in v or 'tails' in v)
-# each layer: (its name, its style, whether it hangs clear of the attire, whether it is the twin)
-LAYERS = tuple((f'hair_{s}{"_suited" if suited else ""}{"_l" if twin else ""}', s, suited, twin) for s in STYLES
-               for suited in ((False, True) if s in HANGING else (False,))
-               for twin in ((False, True) if s in TWINNED else (False,)))
+# each layer: (its name, its style, whether it hangs clear of the attire)
+LAYERS = tuple((f'hair_{s}{"_suited" if suited else ""}', s, suited) for s in STYLES
+               for suited in ((False, True) if s in HANGING else (False,)))
 EYE = 0.034   # the eyes over the nose's tip
 # the brows' band: its sides' reach from the middle, its lower and upper edges (height over the nose's tip, its rise
 # across, its rise past a kink, where the kink is), and how far out it stands
@@ -94,10 +92,10 @@ def cap_push(p, crown, edge):
     return edge + (crown - edge) * t * t * (3 - 2 * t)
 
 
-def cap_of(p, style, twin=False):
+def cap_of(p, style):
     """Which points at rest (as built) the cap of `style` covers, and how far out each is pushed: above the hairline
     less what is shaved, pushed to its crown and raised in its knots and its ring. One side is shaved on the body's
-    right, on its left in the twin."""
+    right."""
     s = STYLE[style]
     on, push = p[:, 2] > np.interp(round_head(p, CRANIUM), *HAIRLINE), cap_push(p, *s['cap'])
     x = p[:, 0] - CRANIUM[0]
@@ -108,7 +106,7 @@ def cap_of(p, style, twin=False):
     elif kind == 'crown':
         on &= p[:, 2] > at[0]
     elif kind == 'side':
-        on &= ~(((x > at[0]) if twin else (x < -at[0])) & (p[:, 2] < at[1]))
+        on &= ~((x < -at[0]) & (p[:, 2] < at[1]))
     for centre, r, h in s.get('knots', ()):
         d = np.linalg.norm(p - np.array(centre), axis=1) / r
         push = push + h * np.sqrt(np.clip(1.0 - d * d, 0.0, 1.0))
@@ -189,11 +187,11 @@ def envelope(figure):
     return figure.envelope
 
 
-def make(name, style, suited, twin):
-    """Layer `name`'s maker: the cap of `style` (its `twin` shaved on the other side) cut on the figure as built, and
-    what of it hangs, laid each frame clear of the bare body or of every outfit (`suited`)."""
+def make(name, style, suited):
+    """Layer `name`'s maker: the cap of `style` cut on the figure as built, and what of it hangs, laid each frame clear
+    of the bare body or of every outfit (`suited`)."""
     def made(figure):
-        on, push = cap_of(figure.skin.rest, style, twin)
+        on, push = cap_of(figure.skin.rest, style)
         mat = hair_material()
         cap = figure.wear(name, mat, on, push)
         s = STYLE[style]

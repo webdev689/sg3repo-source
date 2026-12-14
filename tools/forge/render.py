@@ -23,7 +23,7 @@ import moves  # noqa: E402
 import strips  # noqa: E402
 
 BODIES = ('unisex',)
-VIEWS = 5
+VIEWS = len(moves.VIEW_YAW)
 
 
 def wanted(args):

@@ -57,7 +57,7 @@ code:
 # Sprite Forge
 
 The forge draws the testground's human figure ahead of time: Blender builds the body, what it wears and what
-it holds, poses it in each move, and renders each as strips of pictures from five sides with the light baked in and
+it holds, poses it in each move, and renders each as strips of pictures from eight sides with the light baked in and
 every pixel one of the palette's colours. It also draws the first-person arms and what they hold, for the 320x200
 screen, and each weapon large for the inventory's slots; the weapons themselves are
 [[Forge Weapons and Sights]]. The page stacks a figure's strips into one by their depth
@@ -79,9 +79,12 @@ run it.
 - **The moves.** A move is a function of the frame, the view and the body's turn that gives a pose and the gear: which
   fists are closed and where what each hand holds lies (`posing.py`). The moves are keyed joint by joint (`keyed.py`,
   `rifle.py`) or played from captured motion (`agility.py`, `blade.py`), the clips in `specs/moves.json` baked to the
-  skeleton's joints. Each view of a keyed stand takes its own adjustment (`specs/view-adjustments.json`).
-- **The stage.** An orthographic camera at 62 pixels a metre, 8 degrees down, five views from the front round to the
-  back, the body turned 45 degrees a view. The lights ride the camera, so every view is lit alike (`stage.py`).
+  skeleton's joints. The stand and the walk are each one pose turned to every view; each view of the flinch and the
+  blade's attack takes its own adjustment (`specs/view-adjustments.json`).
+- **The stage.** An orthographic camera at 62 pixels a metre, 8 degrees down, eight views from the front round to the
+  back and on round the other side, the body turned 45 degrees a view, so each side is drawn as it is: the weapon in
+  hand stays in the right fist, the blade on its own hip. The lights ride the camera, so every view is lit alike
+  (`stage.py`).
 - **A frame.** For each layer in each frame (`drawing.py`): the figure is posed, the layer's objects alone rendered
   with Cycles, and the same meshes rastered without Blender for each pixel's depth, material and part (`raster.py`).
   The grade lays each pixel on its material's palette ramp by its light (`palette.py`), through its class's curve set
@@ -123,7 +126,7 @@ colourway's ramps are the owner's to name; none is chosen yet, so the page draws
 | Painted parts | `main` | `second` | `accent` | `light` |
 | --- | --- | --- | --- | --- |
 | The watch suit | its white and grey plates | its navy | its orange | its screens |
-| The Meridian set | its white | its cream | its red | its teal |
+| The Meridian set | its white and cream plates | its red cloth | its red straps and trim | its teal |
 | The photon rifle | its navy | its white panels | its orange | its glow |
 | The sights | their body | | their hazard marks | their lit dots |
 
@@ -137,8 +140,6 @@ The hair is No Shores' fourteen styles, each a layer `hair_<style>` drawn in eve
   stands (`hairhang.py`): down the world, clear of the body at each height, never drawn in under the row above faster
   than hair falls. It is carried through the move's keys, so its tip trails the head's way and blows back on a walk.
   Each such style is drawn again hung clear of both outfits at once (`hair_<style>_suited`).
-- **The twin.** The side braid, shaved on one side, is drawn again shaved on the other (`_l`), for the views drawn
-  mirrored.
 - **Its key.** What is laid afresh each frame is drawn from its vertices as they stand and keyed by every joint, by
   the code that lays it and by what it clears, so the cache redraws it whenever the body under it moves.
 

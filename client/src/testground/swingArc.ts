@@ -8,9 +8,10 @@ import type { Direction } from './blade.ts';
 
 export type Vector = readonly [number, number, number];
 
-/** A blow as the arc reads it: its way as the figure is drawn swinging it, whether that figure is mirrored (which
- *  swings it left-handed, the other way), its time from its start to its blow landing and to its end (seconds), how far
- *  it reaches from the feet and how wide it sweeps either side (radians), and its aim, clockwise from north. */
+/** A blow as the arc reads it: its way as the figure is drawn swinging it, whether that figure is seen from its
+ *  other side, whose pictures swing it the other way round, as a left hand would, its time from its start to its blow
+ *  landing and to its end (seconds), how far it reaches from the feet and how wide it sweeps either side (radians),
+ *  and its aim, clockwise from north. */
 export interface Swing {
   readonly way: Direction;
   readonly mirrored: boolean;

@@ -12,7 +12,7 @@ export interface Cell extends Marks {
 
 /** A four-sided face as seen: its corners' x and y in turn, top left, top right, bottom right, bottom left. */
 /** What a move marks on its pictures for the page to draw by, a value a frame: where a shot leaves the muzzle, in
- *  each view (first person's one view in design pixels, a figure's five in cell pixels from the cell's top left); and
+ *  each view (first person's one view in design pixels, a figure's eight in cell pixels from the cell's top left); and
  *  in first person, all in design pixels: aimed, where the sight looks, the optic's lens (its middle and radius) and
  *  the red dot's window (its middle and its radii across and down). */
 export interface Marks {

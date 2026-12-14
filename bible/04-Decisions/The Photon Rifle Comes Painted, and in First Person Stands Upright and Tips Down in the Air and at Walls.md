@@ -65,6 +65,6 @@ Each is the owner's to change.
 | "Side panels" read as the rifle's white side panels: the stock's, the receiver's front and the shroud's | [[Forge Weapons and Sights]] |
 | Each run of side panels parted by raked seams into plates, each a raised field with cut corners and two hex bolts; the stock's with an orange slash, the receiver's with a navy label of three lit charge bars, the shroud's with two hazard stripes | [[Forge Weapons and Sights]] |
 | The first-person arms are each suit's own left sleeve and bracer (the watch suit's) or vambrace (the Meridian's), carried onto the first-person forearm; the hands its gloves with knuckle plates | [[Outfits]] |
-| The colour channels: on the watch suit white and grey are `main`, navy `second`, orange `accent`, the screens `light`; on the Meridian white, cream, red and teal; on the rifle navy, white, orange and the glow; on the sights their body, their hazard and their lit dots | [[Sprite Forge]] |
+| The colour channels: on the watch suit white and grey are `main`, navy `second`, orange `accent`, the screens `light`; on the Meridian white, cream, red and teal (since moved: [[The Meridian's Armour Is White and Its Cloth Red]]); on the rifle navy, white, orange and the glow; on the sights their body, their hazard and their lit dots | [[Sprite Forge]] |
 | The optic's glass a coated edge round a deep middle with a glint at its upper left, in a lit metal rim | [[Forge Weapons and Sights]] |
 | With the counter gone, the receiver keeps the painted model's slope behind the rail, bare | [[Forge Weapons and Sights]] |

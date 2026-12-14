@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BLADE, type Figure, layersOf, mirroredLayers, RIFLE } from './figure.ts';
+import { BLADE, type Figure, layersOf, RIFLE } from './figure.ts';
 import { readIndex } from './looks.ts';
 
 /** An index where each layer named draws in every move named, and the closed helmet hides the face. */
@@ -106,24 +106,6 @@ test('only what the forge draws in the move is stacked', () => {
   const figure: Figure = { ...bare, carried: [{ weapon: BLADE, carry: 'stowed' }] };
   assert.deepEqual(layersOf(figure, 'idle', index), ['body', 'blade_hip']);
   assert.deepEqual(layersOf(figure, 'roll', index), ['body']);
-});
-
-test("mirrored, each side's pieces wear their twins together where every one has its twin", () => {
-  const index = indexOf([...ALL, 'blade_hip_l', 'blade_l', 'hair_sidebraid', 'hair_sidebraid_l']);
-  assert.deepEqual(mirroredLayers(['body', 'hair_sidebraid', 'blade_hip'], 'idle', index, 'man'), [
-    'body',
-    'hair_sidebraid_l',
-    'blade_hip_l',
-  ]);
-  assert.deepEqual(mirroredLayers(['body', 'blade'], 'idle', index, 'man'), ['body', 'blade_l']);
-  // The rifle has no twin drawn, so a held group with it keeps the plain mirror.
-  assert.deepEqual(mirroredLayers(['body', 'blade', 'rifle'], 'idle', index, 'man'), ['body', 'blade', 'rifle']);
-  // A piece slung across the back keeps the hips' plain mirror.
-  assert.deepEqual(mirroredLayers(['body', 'blade_hip', 'rifle_back'], 'idle', index, 'man'), [
-    'body',
-    'blade_hip',
-    'rifle_back',
-  ]);
 });
 
 test('the fitted sight rides on the rifle, in hand and slung, and only the fitted one is drawn', () => {

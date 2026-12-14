@@ -36,18 +36,17 @@ export const screenMuzzle = (seen: Seen, aspect: number, design: readonly [numbe
   along(seen.eye, rayThrough(seen, aspect, design), MUZZLE_OUT);
 
 /** A figure's muzzle in the world: `point` in its move's cell (pixels from its top left), the cell's `root` on the
- *  feet at `feet`, the card turned to an eye at `eye` and mirrored where it is. */
+ *  feet at `feet`, the card turned to an eye at `eye`. */
 export function figureMuzzle(
   feet: Vec3,
   eye: readonly [number, number],
   root: readonly [number, number],
   point: readonly [number, number],
-  mirrored: boolean,
 ): Vec3 {
   const [awayX, awayY] = [feet[0] - eye[0], feet[1] - eye[1]];
   const length = Math.hypot(awayX, awayY);
   const [towardX, towardY] = length > 1e-6 ? [awayX / length, awayY / length] : [0, -1];
-  const across = ((mirrored ? -1 : 1) * (point[0] - root[0])) / PIXELS_PER_METRE;
+  const across = (point[0] - root[0]) / PIXELS_PER_METRE;
   const up = (root[1] - point[1]) / PIXELS_PER_METRE;
   return [feet[0] - towardY * across, feet[1] + towardX * across, feet[2] + up];
 }

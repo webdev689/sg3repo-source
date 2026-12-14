@@ -38,7 +38,7 @@ def frame_of(play, frame):
 
 
 DOWN = 60   # a body lying its length on the ground reaches this far below the root on screen
-VIEW_YAW = [0.0, -45.0, -90.0, -135.0, -180.0]   # view k: the body turned to the viewer's left
+VIEW_YAW = [-45.0 * k for k in range(8)]   # view k: the body turned k eighths of a turn to the viewer's left
 
 add('idle', keyed.idle, 1)
 add('walk', keyed.walk, 4)

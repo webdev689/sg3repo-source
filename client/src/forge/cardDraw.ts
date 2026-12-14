@@ -79,7 +79,7 @@ export function packCard(job: CardJob, place: CardPlace, lit: CardLit = UNLIT, s
   }
   const layers = job.layers.slice(0, MOST_LAYERS);
   put(3, job.box.cell[0], job.box.cell[1], job.box.root[0], job.box.root[1]);
-  put(4, job.depth.base, job.depth.scale, layers.length, job.view >= 2 ? 1 : 0);
+  put(4, job.depth.base, job.depth.scale, layers.length, Math.abs(job.view - 4) <= 2 ? 1 : 0);
   for (let rung = 0; rung < 16; rung++) {
     put(6 + rung, ...(job.skin.from[rung] ?? [0, 0, 0]), 0);
     put(22 + rung, ...(job.skin.to[rung] ?? [0, 0, 0]), 0);

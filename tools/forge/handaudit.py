@@ -376,12 +376,13 @@ def weapon_layers(built):
     return [n for n, (_, obs) in built.items() if any(_base(ob.name) in held for ob in obs)]
 
 
-def tp_audit(body, views=range(5)):
+def tp_audit(body, views=None):
     """Every frame's findings on body `body` in `views`, its hands bare and in the attire's gloves, and the frames
     measured ({(move, frame, view)}): every registered layer built, its weapons found by what the figure holds."""
     import bpy
     import layers
     import moves
+    views = range(len(moves.VIEW_YAW)) if views is None else views
     import patrol
     import shape
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -428,10 +429,11 @@ def tp_audit(body, views=range(5)):
     return found, seen, names
 
 
-def tp_drawn(names, views=range(5)):
+def tp_drawn(names, views=None):
     """Every frame a body draws one of weapon layers `names` in, by the registry ({(move, frame, view)})."""
     import layers
     import moves
+    views = range(len(moves.VIEW_YAW)) if views is None else views
     return {(m, f, v) for n in names for m in moves.MOVES if layers.draws(n, m)
             for f in range(moves.MOVES[m].frames) for v in views}
 
@@ -502,7 +504,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--fp', action='store_true')
     ap.add_argument('--body', default='')
-    ap.add_argument('--views', default='0,1,2,3,4')
+    ap.add_argument('--views', default='0,1,2,3,4,5,6,7')
     args = ap.parse_args(argv)
     found = fp_audit()[0] if args.fp else []
     for b in [b for b in args.body.split(',') if b]:

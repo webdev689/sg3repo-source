@@ -18,14 +18,13 @@ def head(n=4000, seed=1):
 
 
 class Cap(unittest.TestCase):
-    def test_a_style_shaved_on_one_side_is_twinned_shaved_on_the_other(self):
+    def test_a_style_shaved_on_one_side_is_shaved_on_the_right_alone(self):
         p = head()
-        mirror = p * np.array([-1.0, 1.0, 1.0])
-        on, push = hair.cap_of(p, 'sidebraid')
-        twin, twin_push = hair.cap_of(mirror, 'sidebraid', twin=True)
-        np.testing.assert_array_equal(on, twin)
-        np.testing.assert_allclose(push, twin_push)
-        self.assertFalse(np.array_equal(on, hair.cap_of(mirror, 'sidebraid')[0]), 'the shave is on one side')
+        on, _ = hair.cap_of(p, 'sidebraid')
+        low = p[:, 2] < hair.STYLE['sidebraid']['shave'][2]
+        right, left = low & (p[:, 0] < hair.CRANIUM[0] - 0.03), low & (p[:, 0] > hair.CRANIUM[0] + 0.03)
+        self.assertFalse(on[right].any())
+        self.assertTrue(on[left].any())
 
     def test_a_crest_covers_its_strip_alone_and_stands_highest_down_its_middle(self):
         p = head()

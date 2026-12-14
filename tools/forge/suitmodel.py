@@ -9,6 +9,7 @@ import os
 
 import numpy as np
 
+import paint
 import palette
 from patrol import slot
 from rig import rest
@@ -25,9 +26,9 @@ TENTH_MM = 1e4   # the pieces' points and the bones' heads are kept in tenths of
 
 
 def load(suit, file):
-    """Piece `file` of suit `suit` as the model makes it: its points at rest; its triangles and each one's paint class;
-    each point's weights on the rig's bones; the bones, parents first, each (name, its parent's index or -1, its
-    head); and each point's paint (linear)."""
+    """Piece `file` of suit `suit` as the model makes it: its points at rest; its triangles and each one's paint class
+    (as paint.py `SPLIT` splits it); each point's weights on the rig's bones; the bones, parents first, each (name, its
+    parent's index or -1, its head); and each point's paint (linear)."""
     base = os.path.join(DIR, suit, file)
     with open(base + '.points.json') as f:
         pts = json.load(f)
@@ -43,6 +44,8 @@ def load(suit, file):
         w[:, 0] = 1.0
     tris = np.array(faces['triangles'], np.int64).reshape(-1, 3)
     mats = np.array(faces['classes'])[np.array(faces['class'], np.int64)]
+    split = paint.SPLIT.get((suit, file), {})
+    mats = np.array([split.get(m, m) for m in mats]) if split else mats
     return p, tris, mats, w, bones, palette.to_linear(np.array(pts['paint'], float).reshape(-1, 3))
 
 

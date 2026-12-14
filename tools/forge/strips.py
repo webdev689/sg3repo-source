@@ -1,6 +1,6 @@
 """A move's frames laid into strips, and the index of every strip drawn (`looks.json`).
 
-A strip is a move's frames for one layer: a row a view (0 to 4), a cell a frame, the body's root on the same pixel of
+A strip is a move's frames for one layer: a row a view (0 to 7), a cell a frame, the body's root on the same pixel of
 every cell. Two images a strip: `<layer>_<move>.png`, the colour (RGBA, palette colours, alpha 0 or 255), and
 `<layer>_<move>_z.png`, the depth and part: the depth along the camera's forward in R and G (16 bits, `(depth -
 DEPTH_BASE) * DEPTH_SCALE`, nearer smaller), the part in B's low four bits (raster.py `PIECE_OF`, HELD_PART, HAIR_PART)

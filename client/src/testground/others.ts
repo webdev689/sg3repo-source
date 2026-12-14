@@ -4,7 +4,7 @@
 import { BODY_VZ } from '../../../generated/messages/ts/walkerLayout.ts';
 import { type CardDraw, CardSlot } from '../forge/cardDraw.ts';
 import type { CardLit } from '../forge/cardLight.ts';
-import { type Figure, layersOf, mirroredLayers } from '../forge/figure.ts';
+import { type Figure, layersOf } from '../forge/figure.ts';
 import { type ForgeIndex, framesOf } from '../forge/looks.ts';
 import type { SkinSwap } from '../forge/stack.ts';
 import type { StripStore } from '../forge/strips.ts';
@@ -70,10 +70,14 @@ export class Others {
       const { x, y, z, facing, pose } = readBody(body);
       other.landing = pose === 'land' ? other.landing + seconds : 0;
       const { move, frame } = otherMove(body, other.landing, frames, other.loop, seconds);
-      const { view, mirrored } = viewOf(facing, x, y, eye[0], eye[1]);
-      const stacked = layersOf(stowed, move, index);
-      const layers = mirrored ? mirroredLayers(stacked, move, index, figure.body) : stacked;
-      const job = other.card.now(index, strips, { body: figure.body, layers, move, frame, view, mirrored }, skin);
+      const view = viewOf(facing, x, y, eye[0], eye[1]);
+      const layers = layersOf(stowed, move, index);
+      const job = other.card.now(
+        index,
+        strips,
+        { body: figure.body, layers, move, frame, view, mirrored: false },
+        skin,
+      );
       if (job) other.slot.drawn(pass, job, { kind: 'world', feet: [x, y, z], eye }, look.lit);
     }
   }

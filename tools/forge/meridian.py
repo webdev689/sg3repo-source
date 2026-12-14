@@ -1,7 +1,7 @@
 """The Meridian set (`outfit_meridian`), the owner's second suit, and its helmet (`helmet_meridian`), closed over the
 face: their pieces as the owner's painted model makes them (suitmodel.py, models/meridian/, its paint paint.py), over
 the under-suit in the set's black, with the blade's clamp on the girdle and the gloves made as the watch suit's are
-(patrolsuit.py, patrolgear.py) in the set's darkest leather with a gilt plate over the knuckles, its own sleeve and
+(patrolsuit.py, patrolgear.py) in the set's darkest leather with a steel plate over the knuckles, its own sleeve and
 vambrace on the first-person arm (fplayers.py); and the body's parts each hides: every part but the head, and the
 head under the helmet."""
 import raster

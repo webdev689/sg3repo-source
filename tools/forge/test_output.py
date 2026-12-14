@@ -218,7 +218,7 @@ SAMPLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'c
 SAMPLE_FIGURE = {
     'moves': {'idle': {'frames': 1, 'cell': [81, 111], 'root': [40, 99]},
               'rifle_shot': {'frames': 2, 'cell': [90, 112], 'root': [44, 100],
-                             'muzzle': [[[70, 40], [72, 41]]] * 5}},
+                             'muzzle': [[[70, 40], [72, 41]]] * 8}},
     'strips': [('body', 'idle', None), ('body', 'rifle_shot', None), ('rifle', 'rifle_shot', ([96, 112], [47, 100]))],
     'order': {'rifle': 0.5}, 'cover': {'attire': 2}, 'under': {'body': 1}, 'hides': {'attire': ['torso', 'arm_L']}}
 SAMPLE_FIRST_PERSON = {
@@ -338,12 +338,11 @@ class Layers(unittest.TestCase):
             self.assertTrue(layers.draws(name, 'idle'))
         self.assertTrue(layers.LAYERS['brows'].shaped)
 
-    def test_every_hair_style_is_a_layer_hung_clear_of_the_outfits_where_it_hangs_and_twinned_where_shaved(self):
+    def test_every_hair_style_is_a_layer_hung_clear_of_the_outfits_where_it_hangs(self):
         import hair
         hairs = {n for n in layers.LAYERS if n.startswith('hair_')}
         self.assertEqual(len(hair.STYLES), 14)
         want = {f'hair_{s}' for s in hair.STYLES} | {f'hair_{s}_suited' for s in hair.HANGING}
-        want |= {f'{n}_l' for n in want if n.startswith('hair_sidebraid')}
         self.assertEqual(hairs, want)
         self.assertEqual({layers.LAYERS[n].part for n in hairs}, {raster.HAIR_PART})
 

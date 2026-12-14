@@ -189,8 +189,7 @@ test('the first person’s muzzle stands out along the ray through its point; a 
   const right = screenMuzzle(seen, 1.6, [240, 150]);
   assert.ok(right[0] > 0 && right[2] < 1.7, 'right of and below the middle');
   // Seen from the south, a card's right is east: a point 62 pixels right of the root and 62 up is a metre each way.
-  const muzzle = figureMuzzle([0, 0, 0], [0, 5], [40, 100], [102, 38], false);
+  const muzzle = figureMuzzle([0, 0, 0], [0, 5], [40, 100], [102, 38]);
   near(muzzle[0], 1);
   near(muzzle[2], 1);
-  near(figureMuzzle([0, 0, 0], [0, 5], [40, 100], [102, 38], true)[0], -1);
 });

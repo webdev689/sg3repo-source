@@ -18,10 +18,9 @@ export interface CardAsk {
   readonly mirrored: boolean;
 }
 
-/** A layer's weight in the index, metres, in depth units: a mirrored twin's own, else its plain layer's. */
-function weight(table: Readonly<Record<string, number>>, layer: string, scale: number): number {
-  return Math.round((table[layer] ?? table[layer.replace(/_l$/, '')] ?? 0) * scale);
-}
+/** A layer's weight in the index, metres, in depth units. */
+const weight = (table: Readonly<Record<string, number>>, layer: string, scale: number): number =>
+  Math.round((table[layer] ?? 0) * scale);
 
 /** The card `ask` stacks from `index`'s strips in `strips`: undefined while one of its strips loads; null where the
  *  forge draws none of its layers in the move. */

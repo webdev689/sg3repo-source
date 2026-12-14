@@ -87,9 +87,9 @@ differently, which draws every strip again.
 
 ## How long it takes
 
-A full render draws 9,414 frames: the body's 8,965 (380 strips, each its move's frames in five views) and first
-person's 449. On the site's workflow, four threads, it took 6,842 seconds, under two hours ([[Testspace]]); a run of it
-again keeps them all in a second.
+A full render draws each of the body's strips, its move's frames in eight views, and first person's 449 frames. On the
+site's workflow, four threads, that is about three hours, reckoned from the frames ([[Testspace]]); a run of it again
+keeps them all in a second.
 Building a body takes under ten seconds; a frame of one layer in one view about a second, first person's about two
 and a half. An item picture takes seconds once the body is built. After a change to the forge's code, a run reads
 every key before it draws: about fifteen seconds a body, 45 for first person's strips and eight for the hand check's

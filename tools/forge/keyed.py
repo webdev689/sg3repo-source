@@ -1,11 +1,12 @@
 """The keyed moves: the stand, the walk, the flinch and the blade's attack, each keyed joint by joint, and the fall and
-the body lying dead, played from the captured fall. The stand, the flinch and the attack take each view's own
-adjustment of their keys (specs/view-adjustments.json), so each view draws its own pose; the walk is one pose turned
-to every view, so it never wobbles as a walker is circled.
+the body lying dead, played from the captured fall. The flinch and the attack take each view's own adjustment of
+their keys (specs/view-adjustments.json), so each view draws its own pose, the attack's other side (views 5 to 7) its
+twin's mirrored (`OTHER`); the stand and the walk are each one pose turned to every view, so neither wobbles as a
+walker is circled.
 
 Each stand and walk is one pose, with the blade carried in the right fist, forward and level at the hip, its point
-ahead and its edge down (`carry_idle`, `carry_walk`), and empty-handed, the same with the fist closed on nothing
-(`idle`, `walk`)."""
+ahead and its edge down (`carry_idle`, `carry_walk`), and empty-handed, the same with the right arm as free as the
+left, hanging at rest or swinging against its leg (`idle`, `walk`)."""
 import json
 import os
 
@@ -22,33 +23,53 @@ IDLE_CARRY = ((-0.30, -0.28, 0.86), (-0.18, -1.0, 0.13), (0.5, -0.1, -0.86), (-1
 CARRIED = ('grip', 'haft', 'roll', 'slide', 'elbow_R')   # the adjustments that move a held weapon and its arm
 
 
-def adjustment(move, view, frame, keep=None):
-    """A frame's adjustment of its keys, only those named in `keep` if given."""
-    adj = ADJUSTMENTS.get(f'{move}:{view}:{frame}', {})
-    return {k: v for k, v in adj.items() if keep is None or k in keep}
+OTHER = 5   # the first view of the other side: view k's twin on this side is 8 - k
 
 
-def _idle_pose(view, yaw):
-    # the weight on one leg, its hip a little out and the spine set back over it, the carrying shoulder a little
-    # lower, the head tilted and turned a few degrees: no two sides alike, as no one stands
-    with posing.adjusted(adjustment('idle', view, 0, ('rot', 'turn'))):
-        return stance({
-            'pelvis': (0, 3, 10), 'spine': (4, -2, -4), 'chest': (2, 0, -4), 'neck': (6, 0, 2), 'head': (-8, 4, 3),
-            'thigh_R': (-15, 14, 14), 'shin_R': (8, 0, 0), 'foot_R': (8, 0, -8),
-            'thigh_L': (25, -2, -10), 'shin_L': (16, 0, 0), 'foot_L': (4, 0, 8),
-            'clav_L': (0, -6, 0), 'uarm_L': (4, -12, 0), 'farm_L': (-12, 0, 8), 'clav_R': (0, 3, 0)}, yaw)
+def adjustment(move, view, frame):
+    """A frame's adjustment of its keys; on the other side, its twin's mirrored."""
+    if view < OTHER:
+        return ADJUSTMENTS.get(f'{move}:{view}:{frame}', {})
+    return _mirrored(ADJUSTMENTS.get(f'{move}:{8 - view}:{frame}', {}))
+
+
+def _mirrored(adj):
+    """Adjustment `adj` seen from the other side: each joint's turn on its twin, mirrored (`mirror_legs`); the body's
+    turn, the blade's roll and each elbow's swivel the other way round; the fist and the point across."""
+    out = {}
+    for key, value in adj.items():
+        if key == 'rot':
+            out[key] = mirror_legs(value)
+        elif key.startswith('elbow_'):
+            out[_twin(key)] = -value
+        elif key in ('turn', 'roll'):
+            out[key] = -value
+        elif key in ('fist', 'head'):
+            out[key] = (-value[0], value[1])
+        else:   # the slide along the haft
+            out[key] = value
+    return out
+
+
+def _idle_pose(yaw):
+    # at rest: the feet under the hips, the weight a little more on one, the knees soft, the trunk upright and the
+    # head level; one pose turned to every view, as the walk is, so the figure stands still as it is circled
+    return stance({
+        'pelvis': (0, 0, 3), 'spine': (2, 0, -1), 'chest': (1, 0, -1), 'neck': (4, 0, 0), 'head': (-4, 0, 1),
+        'thigh_R': (-2, 2, 4), 'shin_R': (3, 0, 0), 'foot_R': (0, 0, -6),
+        'thigh_L': (1, -2, -3), 'shin_L': (5, 0, 0), 'foot_L': (2, 0, 6),
+        'clav_L': (0, -2, 0), 'uarm_L': (4, -4, 0), 'farm_L': (-12, 0, 6),
+        'clav_R': (0, 3, 0), 'uarm_R': (4, 4, 0), 'farm_R': (-12, 0, -6)}, yaw)
 
 
 def idle(frame, view, yaw):
-    """Standing empty-handed: the right fist closed where the carry holds the blade, so the figure stands alike with
-    its blade drawn or folded on the hip."""
-    p, gear = carry_idle(frame, view, yaw)
-    return p, {'fist': gear['fist']}
+    """Standing empty-handed, both arms hanging at rest, the hands open."""
+    return _idle_pose(yaw), {'fist': {'L': False, 'R': False}}
 
 
 def carry_idle(frame, view, yaw):
     """Standing, the blade carried in the right fist."""
-    p = _idle_pose(view, yaw)
+    p = _idle_pose(yaw)
     fist, line, edge, pole = IDLE_CARRY
     return p, {'right': hold(p, fist, line, edge, pole_r=pole), 'fist': {'L': False, 'R': True}}
 
@@ -62,12 +83,14 @@ WALK_LEGS = [
 ]
 
 
+def _twin(name):
+    """The other side's joint of `name`: `_L` for `_R` and back; one on the middle is its own."""
+    return name.replace('_L', '_X').replace('_R', '_L').replace('_X', '_R')
+
+
 def mirror_legs(legs):
-    """The other foot's step: the legs mirrored."""
-    out = {}
-    for j, (x, y, z) in legs.items():
-        out[j.replace('_L', '_X').replace('_R', '_L').replace('_X', '_R')] = (x, -y, -z)
-    return out
+    """The other foot's step: the legs mirrored, as any joints' turns are."""
+    return {_twin(j): (x, -y, -z) for j, (x, y, z) in legs.items()}
 
 
 def walk_legs(frame):
@@ -87,15 +110,15 @@ def swing_left(frame):
 def _walk_pose(frame, yaw):
     # the free left arm as near the side as the right's carry: its fist as far out as the right fist
     arm = swing_left(frame)
-    arm.update({'uarm_L': (arm['uarm_L'][0], -4, 0), 'farm_L': (-16, 0, 0), 'clav_R': (0, 6, 0)})
+    arm.update({'uarm_L': (arm['uarm_L'][0], -4, 0), 'farm_L': (-16, 0, 0), 'clav_R': (0, 6, 0),
+                'uarm_R': (-arm['uarm_L'][0], 4, 0), 'farm_R': (-16, 0, 0)})   # the right's, free: against the left
     with posing.adjusted({}):
         return stance({**walk_legs(frame), **arm}, yaw)
 
 
 def walk(frame, view, yaw):
-    """Walking empty-handed: the right fist closed where the carry holds the blade, bobbing with the stride."""
-    p, gear = carry_walk(frame, view, yaw)
-    return p, {'fist': gear['fist']}
+    """Walking empty-handed, both arms swinging, each against its own leg, the hands open."""
+    return _walk_pose(frame, yaw), {'fist': {'L': False, 'R': False}}
 
 
 def carry_walk(frame, view, yaw):
@@ -110,7 +133,7 @@ def carry_walk(frame, view, yaw):
 def hurt(frame, view, yaw):
     """Knocked back: thrown onto the left leg, the right knee kicked up, the free arm flung straight out to the side,
     the right fist raised high and back over the right shoulder, as it is with a weapon in it."""
-    with posing.adjusted(adjustment('hurt', view, 0)):
+    with posing.adjusted(adjustment('hurt', view, 0) if view < OTHER else {}):   # keyed in body space: it turns
         p = stance({
             'pelvis': (-12, 0, 0), 'spine': (-16, 0, 4), 'chest': (-14, 0, 4), 'neck': (-8, 0, 0), 'head': (-20, 0, 0),
             'thigh_R': (-62, 12, 12), 'shin_R': (72, 0, 0), 'foot_R': (-10, 0, -6),
@@ -160,17 +183,20 @@ LEFT_UNDER = -0.09   # the left fist under the right on the hilt, toward the pom
 
 
 def attack(frame, view, yaw):
-    """The blade's two-handed attack as each view keys it."""
+    """The blade's two-handed attack as each view keys it; the other side's views as their twin's, mirrored, the blade
+    still in the right fist."""
+    other = view >= OTHER
     with posing.adjusted(adjustment('blade_attack', view, frame)):
-        turn, fist, point, depth, crouch, lean, edge = ATTACK[view][frame]
+        turn, fist, point, depth, crouch, lean, edge = ATTACK[8 - view if other else view][frame]
+        if other:
+            turn, fist, point = -turn, (-fist[0], fist[1]), (-point[0], point[1])
         fist, point = tuple(posing.plus(fist, 'fist')), tuple(posing.plus(point, 'head'))
         bend = crouch * 220
+        legs = {'thigh_L': (-14 - bend * 0.5, -14, -14), 'shin_L': (10 + bend, 0, 0), 'foot_L': (4 - bend * 0.5, 0, 10),
+                'thigh_R': (16 - bend * 0.5, 14, 12), 'shin_R': (12 + bend, 0, 0), 'foot_R': (2 - bend * 0.5, 0, -8)}
         p = stance({
             'pelvis': (0, 0, 0), 'spine': (lean * 0.5, 0, 0), 'chest': (lean * 0.5, 0, 0), 'neck': (4, 0, 0),
-            'head': (-6 - lean * 0.4, 0, 0),
-            'thigh_L': (-14 - bend * 0.5, -14, -14), 'shin_L': (10 + bend, 0, 0), 'foot_L': (4 - bend * 0.5, 0, 10),
-            'thigh_R': (16 - bend * 0.5, 14, 12), 'shin_R': (12 + bend, 0, 0), 'foot_R': (2 - bend * 0.5, 0, -8),
-        }, yaw + turn)
+            'head': (-6 - lean * 0.4, 0, 0), **(mirror_legs(legs) if other else legs)}, yaw + turn)
         # screen to body space: the root turned by the yaw; the fist sits a little in front of the trunk
         R = root_matrix(p)
         to_body = R.inverted().to_3x3()

@@ -9,11 +9,10 @@ import rig
 from mathx import Euler, Matrix, Quaternion, Vector
 
 TOL = 2e-3   # Blender's own maths is single precision: a pose differs from this module's by about 5e-4
-# a few joints of a few frames, as the moves give them (hand_R, head, the held frame); the empty-handed stand and walk
-# hold the right fist where the carry holds the blade
+# a few joints of a few frames, as the moves give them (hand_R, head, the held frame)
 GOLDEN = {
-    ('idle', 0, 0): ((-0.2963, -0.2618, 0.9425), (-0.0357, -0.0769, 1.5537), None),
-    ('walk', 2, 1): ((-0.3496, 0.1232, 0.8807), (-0.087, -0.0982, 1.4984), None),
+    ('idle', 0, 0): ((-0.3406, -0.0143, 0.928), (0.0015, -0.0712, 1.5705), None),
+    ('walk', 2, 1): ((-0.1895, 0.3266, 0.9139), (-0.087, -0.0982, 1.4984), None),
     ('run', 1, 2): ((-0.1808, 0.3719, 0.9964), (-0.4417, 0.0497, 1.2702), (-0.2248, 0.3882, 0.9379)),
     ('jump', 1, 3): ((0.3348, 0.5634, 1.1446), (-0.1426, 0.1066, 1.4642), (0.3661, 0.5556, 1.0769)),
     ('mantle', 2, 0): ((-0.4942, -0.2344, 1.071), (0.1607, -0.5212, 0.898), None),
@@ -100,16 +99,30 @@ class Moves(unittest.TestCase):
             if held:
                 self.assertTrue(close((r[0][3], r[1][3], r[2][3]), held), (name, frame, view, 'held'))
 
-    def test_empty_handed_stand_and_walk_are_the_carry_s_pose(self):
+    def test_empty_handed_stand_and_walk_are_the_carry_s_pose_but_the_free_right_arm(self):
+        right = {'clav_R'}
+        for j in rig.ORDER:   # the right arm: its collarbone and all below it
+            if rig.JOINTS[j][0] in right:
+                right.add(j)
         for empty, carried, frames in (('idle', 'blade_idle', 1), ('walk', 'blade_walk', 4)):
             for frame in range(frames):
-                for view in range(5):
+                for view in range(len(moves.VIEW_YAW)):
                     a, gear = moves.pose(empty, frame, view, moves.VIEW_YAW[view])
                     b, _ = moves.pose(carried, frame, view, moves.VIEW_YAW[view])
                     A, B = a.world(), b.world()
-                    self.assertTrue(all(close(A[j].translation, B[j].translation) for j in A), (empty, frame, view))
-                    self.assertEqual(gear, {'fist': {'L': False, 'R': True},
+                    self.assertTrue(all(close(A[j].translation, B[j].translation) for j in A if j not in right),
+                                    (empty, frame, view))
+                    self.assertEqual(gear, {'fist': {'L': False, 'R': False},
                                             'key': (empty, frame, view, moves.VIEW_YAW[view])}, empty)
+
+    def test_the_stand_is_one_pose_turned_to_every_view(self):
+        def body(view):
+            p, _ = moves.pose('idle', 0, view, moves.VIEW_YAW[view])
+            R = posing.root_matrix(p).inverted()
+            return {j: R @ M.translation for j, M in p.world().items()}
+        front = body(0)
+        for view in range(1, len(moves.VIEW_YAW)):
+            self.assertTrue(all(close(at, front[j]) for j, at in body(view).items()), view)
 
     def test_standing_moves_touch_the_ground(self):
         for name in ('idle', 'walk', 'blade_idle', 'blade_walk', 'rifle_ready', 'rifle_walk', 'crouch'):

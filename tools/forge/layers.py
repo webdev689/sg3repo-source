@@ -75,8 +75,8 @@ def _brows(figure):
 HAIR_ORDER, HAIR_UNDER = 0.07, 0.03   # hair drawn this much nearer than it lies on the head; a drape this far behind
 add_figure('bare', _bare)
 add('body', _body)
-for _name, _style, _suited, _twin in hair.LAYERS:
-    add(_name, hair.make(_name, _style, _suited, _twin), part=raster.HAIR_PART, order=HAIR_ORDER, under=HAIR_UNDER)
+for _name, _style, _suited in hair.LAYERS:
+    add(_name, hair.make(_name, _style, _suited), part=raster.HAIR_PART, order=HAIR_ORDER, under=HAIR_UNDER)
 add('brows', _brows, shaped=True, part=raster.HAIR_PART, order=HAIR_ORDER, under=HAIR_UNDER)
 add(patrol.ATTIRE, patrol.attire, shaped=True, order=patrol.ORDER, hides=patrol.HIDES[patrol.ATTIRE])
 add(patrol.HELMET, patrol.helmet, shaped=True, order=patrol.ORDER, hides=patrol.HIDES[patrol.HELMET])

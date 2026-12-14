@@ -256,7 +256,7 @@ class Run(unittest.TestCase):
         import render
         with stand_in(), tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()):
             args = _args(out, moves='idle', layers=f'{SKIN},{HUNG}')
-            self.assertEqual(render.draw_bodies(args), 2 * 5)   # a frame in each of five views, of each layer
+            self.assertEqual(render.draw_bodies(args), 2 * 8)   # a frame in each of eight views, of each layer
             with mock.patch('madeof.Figure._build', side_effect=AssertionError('built under the same code')):
                 self.assertEqual(render.draw_bodies(args), 0)
             with mock.patch.object(cache, 'code_key', lambda files=None: 'other code'):

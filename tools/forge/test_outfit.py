@@ -83,11 +83,19 @@ class Suits(unittest.TestCase):
         for suit in SUITS:
             for file in sorted({f for _, f, _, _ in suit.PIECES} | {suit.HELMET_FILE}):
                 p, tris, mats, w, bones, colour = suitmodel.load(suit.SUIT, file)
-                self.assertTrue(set(mats) <= set(paint.PAINT[suit.SUIT]), file)
+                self.assertTrue(set(mats) <= {*paint.PAINT[suit.SUIT], *paint.DYED.get(suit.SUIT, ())}, file)
                 self.assertTrue({f'{suit.SUIT}_{m}' for m in mats} <= set(materials.LOOKS), file)
                 self.assertEqual(colour.shape, p.shape, file)
                 self.assertTrue(((colour >= 0) & (colour <= 1)).all(), file)
                 self.assertTrue((tris >= 0).all() and (tris < len(p)).all(), file)
+
+    def test_the_meridians_tunic_and_tails_wear_its_dyed_cloth_and_its_plates_their_cream(self):
+        for file, cloth in (('crossed-tunic', True), ('tunic-tails-l', True), ('layered-cuirass', False),
+                            ('meridian-helmet', False)):
+            mats = set(suitmodel.load('meridian', file)[2])
+            self.assertEqual(('cloth' in mats, 'cream' in mats), (cloth, not cloth), file)
+        self.assertIsNone(paint._gain('meridian', 'cream'))
+        self.assertLess(paint._gain('meridian', 'cloth')[1], 0.2)   # the cream's green taken down: red
 
     def test_a_models_mesh_names_its_file(self):
         self.assertEqual(modelcut.file_of('Knee.L'), 'knee-l')
