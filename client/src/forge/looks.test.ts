@@ -170,7 +170,7 @@ test('the page reads the index the forge writes, for a figure and for first pers
   assert.equal(framesOf(figure, 'man', 'rifle_shot'), 2);
   assert.deepEqual(movesOf(figure, 'man'), ['idle', 'rifle_shot']);
   assert.deepEqual(layerCell(figure, 'man', 'rifle', 'rifle_shot'), { cell: [96, 112], frames: 2, root: [47, 100] });
-  assert.equal(figure.bodies.man?.moves.rifle_shot?.muzzle?.length, 5);
+  assert.equal(figure.bodies.man?.moves.rifle_shot?.muzzle?.length, 8);
   assert.deepEqual(figure.order, { rifle: 0.5 });
   assert.equal(hiddenParts(figure, ['attire']), (1 << 1) | (1 << 2));
   assert.deepEqual(figure.tones, { skin: 1, hair: 2, element: 3, main: 4, second: 5, accent: 6, light: 7 });
