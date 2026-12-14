@@ -10,6 +10,7 @@ code:
   - tools/forge/patrolsuit.py
   - tools/forge/patrolgear.py
   - tools/forge/patrolfp.py
+  - tools/forge/suitfp.py
   - tools/forge/outfitkit.py
   - tools/forge/layers.py
   - tools/forge/fplayers.py
@@ -38,7 +39,8 @@ painted on one texture, which the repository does not hold. `modelcut.py`, run u
 glb, cuts it into the forge's pieces, kept as text, two files for each piece the suit's module lists in
 `tools/forge/models/<suit>/`: `<piece>.points.json`, the rig's bones, the points in tenths of a millimetre welded
 where they meet, each point's paint and its weights on four bones (none for a helmet), and `<piece>.faces.json`, its
-triangles and each one's paint class ([[Rendering the Forge]] says how to cut a suit again):
+triangles and each one's paint class ([[Rendering the Forge]] says how to cut a suit again). These are a suit's
+sizes, for the sprites; a model seen nearer names its own (`CUT`: the rifle's, [[Forge Weapons and Sights]]):
 
 - A face whose paint changes across a fifth of it to a clearly different colour (further than 15 apart in L\*a\*b\*,
   lightness counted at half) is cut in four, its neighbours in two or three so no edge is left half cut, until each
@@ -65,8 +67,8 @@ The USC (United Sol Colonies) patrol's watch suit, `outfit_usc_patrol`, and its 
 light chest plate crossed by an orange stripe, a gorget, a front carrier with pouches and a teal screen, white
 pauldrons, bracers, a belt with pouches, rigs on the thighs, white knee caps and white shin plates with
 navy marks and a navy rib down each, their orange kept, and heavy boots. Its belt's face is 34 mm off the skin under
-the clamp. In first person: a charcoal sleeve with two ribs by the elbow, the dark glove, an off-white bracer with its
-band by the wrist, and the knuckle plate with a pad behind it.
+the clamp. In first person: the suit's own left sleeve and bracers, the dark glove and the knuckle plate with a pad
+behind it.
 
 | Class | Paint | Ramp | Finish | What |
 |---|---|---|---|---|
@@ -85,7 +87,7 @@ plates' edges rounded and chipped, cloth worn in patches, scuffs on the hard fin
 
 | Look | Ramp, step | What |
 |---|---|---|
-| `usc_plate`, `usc_seam` | ceramic 12, 8 | The knuckle plate and the first-person bracer, and its band |
+| `usc_plate` | ceramic 12 | The knuckle plate |
 | `usc_suit`, `usc_pad` | slate 6, 7 | The under-suit and the padding behind the knuckle plate |
 | `usc_glove` | slate 5 | The gloves |
 | `usc_metal` | gunmetal 8 | The clamp |
@@ -97,8 +99,8 @@ trousers under a cream tunic crossed by red straps, its tails hanging front and 
 cuirass, a neck ring, a red and gilt girdle, sleeves under mantles over the shoulders, white vambraces, knee guards,
 white greaves with gilt blades down them, and boots, gilt trim throughout; the helmet white with a red stripe from brow
 to nape and a teal visor. The under-suit is black under it, the gloves its darkest leather with a gilt knuckle plate,
-and the clamp sits on the girdle, its face 33 mm off the skin. In first person: the watch suit's sleeve, glove and
-bracer in the set's black, darkest leather, white and gilt (`GARMENTS`).
+and the clamp sits on the girdle, its face 33 mm off the skin. In first person: the set's own left sleeve and
+vambrace, its darkest leather glove and the gilt knuckle plate.
 
 | Class | Paint | Ramp | Finish | What |
 |---|---|---|---|---|

@@ -202,7 +202,9 @@ def _fp_made():
         import folding_blade
         import photon_rifle
         import sights
-        r = photon_rifle.build()
+        # unpainted: the paint's cut only adds points on the same surfaces, and leaves flat faces along bevels that
+        # do not close
+        r = photon_rifle.build(painted=False)
         _FP['body'], _FP['cell'] = solids(r['body']), solids(r['cell'])
         _FP['sights'] = {n: solids(sights.build(n, hole=True)) for n in sights.NAMES}
         b = folding_blade.build()

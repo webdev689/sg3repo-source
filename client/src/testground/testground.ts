@@ -28,10 +28,9 @@ import type { View } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { standingAt, type Walker } from '../rules/walker.ts';
 import { elementPulse } from './blade.ts';
-import { Camera, type Seen, type Vec3 } from './camera.ts';
+import { Camera, clearShare, type Seen, type Vec3, ways } from './camera.ts';
 import { Controls } from './controls.ts';
 import { COURSE, FIELD, START, START_FACING } from './course.ts';
-import { counterOn } from './counter.ts';
 import { crosshairMarks, crosshairOf, type Drawn, sightMarks } from './crosshair.ts';
 import { Effects, inksOf, STOPS } from './effects.ts';
 import { EffectsDraw } from './effectsDraw.ts';
@@ -47,6 +46,8 @@ import { punchWay } from './shotKick.ts';
 
 /** Where the dev server serves the forge's renders, first person's in their own folder. */
 const FORGE = '/forge/';
+/** How far ahead of the eyes a wall lowers the first person's rifle, metres: about the rifle's length. */
+const RIFLE_REACH_M = 0.8;
 
 /** The forge's index under `root`, or null where there is none to read: not rendered yet, or broken. */
 async function indexAt(root: string): Promise<ForgeIndex | null> {
@@ -157,6 +158,14 @@ export async function runTestground(
     return drawn;
   };
 
+  /** Whether a wall or block stands within the rifle's reach along the look, from the eyes. */
+  const walled = () => {
+    const { x, y, z, eye } = player.walked;
+    const { forward } = ways(controls.yaw, controls.pitch);
+    const reach = (axis: number, from: number) => from + (forward[axis] ?? 0) * RIFLE_REACH_M;
+    return clearShare([x, y, z + eye], [reach(0, x), reach(1, y), reach(2, z + eye)], COURSE, 0) < 1;
+  };
+
   /** The first person's pictures as they stand over the view this frame, to draw once the world's effects are, and
    *  the rifle's picture among them: its move, frame and where its design screen stands (design pixels). */
   const laidHands = () => {
@@ -234,7 +243,7 @@ export async function runTestground(
     ];
   };
 
-  /** The crosshair, the rifle's counter on its glass, and at the sights the fitted sight's marks, where the rifle's
+  /** The crosshair, and at the sights the fitted sight's marks, where the rifle's
    *  picture `rifle` holds them, on a canvas `width` by `height`, `unit` canvas pixels a CSS pixel. */
   const overlayMarks = (rifle: ReturnType<typeof laidHands>['rifle'], sights: boolean, unit: number): Drawn[] => {
     const { width, height } = size;
@@ -246,9 +255,8 @@ export async function runTestground(
     const [across, down] = [width / DESIGN_WIDTH, height / DESIGN_HEIGHT];
     const onCanvas = (point: readonly number[]) =>
       [((point[0] ?? 0) + rifle.at[0]) * across, ((point[1] ?? 0) + rifle.at[1]) * down] as const;
-    const counter = counterOn(marked, rifle.frame, onCanvas, player.rifle.rounds, inks.overlay.counter);
     const aim = marked.aim?.[rifle.frame];
-    if (!aim) return [...shown, ...counter];
+    if (!aim) return shown;
     const window = marked.window?.[rifle.frame];
     const lens = marked.lens?.[rifle.frame];
     const sight = {
@@ -257,7 +265,7 @@ export async function runTestground(
       ...(window && { window: [...onCanvas(window), window[2] * across, window[3] * down] as const }),
       ...(lens && { lens: [...onCanvas(lens), lens[2] * across, lens[2] * down] as const }),
     };
-    return [...shown, ...counter, ...sightMarks(sight, inks.overlay, unit, Math.min(across, down))];
+    return [...shown, ...sightMarks(sight, inks.overlay, unit, Math.min(across, down))];
   };
 
   startFrames(
@@ -280,7 +288,7 @@ export async function runTestground(
         player.keyed(controls);
         camera.firstPerson = player.firstPerson;
         camera.scrolled(controls.wheelNotches);
-        player.step(seconds, steps.advance(seconds), controls.held(), controls);
+        player.step(seconds, steps.advance(seconds), controls.held(), controls, walled());
         if (player.pulledTrigger) motion.kicked(effects.feel);
         effects.stepped(seconds, player);
         clock += seconds;

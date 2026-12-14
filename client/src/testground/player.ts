@@ -12,6 +12,7 @@ import { Arms } from './arms.ts';
 import { Blade } from './blade.ts';
 import type { Controls } from './controls.ts';
 import type { FpState } from './firstPerson.ts';
+import { Carry, lowerFrameAt } from './fpMotion.ts';
 import { shownMove } from './moves.ts';
 import { type Body, type Held, type Reading, readBody, type Walker } from '../rules/walker.ts';
 import { Rifle } from './rifle.ts';
@@ -49,6 +50,8 @@ export class Player {
   readonly blade = new Blade();
   readonly rifle = new Rifle();
   readonly aim = new Aim();
+  /** How far the first person's rifle is lowered, 0 up to 1 down, eased as its carry at a run is. */
+  readonly lowered = new Carry();
   private readonly walker: Walker;
   private body: Body;
   private readonly framesOf: (body: string, move: string) => number;
@@ -100,8 +103,9 @@ export class Player {
     if (controls.wasPressed('reload') && this.arms.ready === 'rifle') this.rifle.reload();
   }
 
-  /** Moves the figure on: `ticks` of the walker with `held` held, then everything else `seconds` on. */
-  step(seconds: number, ticks: number, held: Held, controls: Controls): void {
+  /** Moves the figure on: `ticks` of the walker with `held` held, then everything else `seconds` on, `walled` with a
+   *  wall or block just ahead of the eyes. */
+  step(seconds: number, ticks: number, held: Held, controls: Controls, walled = false): void {
     for (let tick = 0; tick < ticks; tick++) {
       this.body = this.walker.step(this.body, held);
       const read = readBody(this.body);
@@ -121,11 +125,15 @@ export class Player {
     const fired = controls.wasPressed('fire') || (controls.isHeld('fire') && this.rifle.ready);
     if (ready === 'rifle' && fired && this.rifle.fire()) this.pulled = true;
     this.shot = this.rifle.step(seconds);
+    // In first person the rifle tips down in the air or against a wall, off the sights; a shot brings it back up.
+    const aloft = this.walked.pose === 'jump' || this.walked.pose === 'fall';
+    const lowers = this.firstPerson && ready === 'rifle' && (aloft || walled) && !this.rifle.firing;
+    this.lowered.step(seconds, lowers);
     this.aim.step(seconds, {
       held: controls.isHeld('aim'),
       rifle: ready === 'rifle',
       reloading: this.rifle.reloading !== null,
-      running: this.walked.pose === 'run',
+      running: this.walked.pose === 'run' || lowers,
     });
     if (this.act) {
       this.act.elapsed += seconds;
@@ -221,7 +229,13 @@ export class Player {
       running: pose === 'run',
       stride: this.stride,
       blade: { striking: this.blade.striking, frame: this.blade.frame },
-      rifle: { frame: this.rifle.frame, change: this.rifle.changeFrame, carried, down: rifleDown },
+      rifle: {
+        frame: this.rifle.frame,
+        change: this.rifle.changeFrame,
+        carried,
+        lowered: lowerFrameAt(this.lowered.weight),
+        down: rifleDown,
+      },
       aim: { sight: this.sight, frame: this.aim.raiseFrame, atSights: this.aim.atSights },
       draws,
     };

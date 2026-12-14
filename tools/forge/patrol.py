@@ -18,16 +18,16 @@ ORDER = 0.035   # metres: the attire and helmet drawn this much nearer where the
 # name: (ramp, base step, finish)
 PARTS = {
     'usc_plate': ('ceramic', 12, 'satin'),     # the off-white plates
-    'usc_seam': ('ceramic', 8, 'satin'),       # a plate's edge
     'usc_suit': ('slate', 6, 'cloth'),         # the charcoal under-suit, ribbed
     'usc_pad': ('slate', 7, 'cloth'),          # the padding
     'usc_glove': ('slate', 5, 'leather'),      # the gloves
     'usc_metal': ('gunmetal', 8, 'metal'),     # the fittings: buckles, snaps, the blade's clamp
 }
+DYES = {'usc_plate': 'main', 'usc_suit': 'second'}   # its colour channels (paint.py `DYES`)
 SLOTS = tuple(PARTS) + paint.NAMES   # every object's material slots: a face picks its material by name (`slot`)
 for _name, (_ramp, _step, _finish) in PARTS.items():
     _rough, _metal, _spec = FINISH[_finish]
-    materials.add(_name, Look(_ramp, _step, rough=_rough, metal=_metal, spec=_spec))
+    materials.add(_name, Look(_ramp, _step, rough=_rough, metal=_metal, spec=_spec, tone=DYES.get(_name)))
 SUIT = 'usc'   # its paint (paint.py) and its model's folder (models/usc/)
 ARMS, LEGS = ['arm_L', 'arm_R'], ['leg_L', 'leg_R']
 # the model's pieces: (object, file, the body's pieces it lies on, whether it keeps its height: a boot's sole)

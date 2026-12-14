@@ -195,10 +195,8 @@ SAMPLE_FIGURE = {
     'order': {'rifle': 0.5}, 'cover': {'attire': 2}, 'under': {'body': 1}, 'hides': {'attire': ['torso', 'arm_L']}}
 SAMPLE_FIRST_PERSON = {
     'moves': {'rifle_aim_reddot': {'frames': 1, 'cell': [320, 216], 'root': [0, 0], 'muzzle': [[160, 92]],
-                                   'aim': [[160, 100]], 'window': [[160, 100, 9, 7]],
-                                   'counter': [None]},
-              'rifle_ready': {'frames': 2, 'cell': [320, 216], 'root': [0, 0],
-                              'counter': [[200, 150, 214, 148, 215, 156, 201, 158], None]}},
+                                   'aim': [[160, 100]], 'window': [[160, 100, 9, 7]]},
+              'rifle_ready': {'frames': 2, 'cell': [320, 216], 'root': [0, 0]}},
     'strips': [('body', 'rifle_ready', None), ('rifle', 'rifle_ready', None), ('rifle', 'rifle_aim_reddot', None)]}
 
 

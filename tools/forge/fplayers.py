@@ -11,7 +11,9 @@ import fpheld
 import meridian
 import patrol
 import patrolfp
+import patrolgear
 import raster
+import suitfp
 
 ARM_PART = {fpheld.RIGHT: raster.PIECE_OF['farm_R'], fpheld.LEFT: raster.PIECE_OF['farm_L']}
 # `garments`: (garment, material) pairs for a worn layer; `make(hold, move, frame, pose)`: a held layer's meshes,
@@ -64,6 +66,9 @@ def meshes(layer, move, frame):
 
 
 wear('body', ())
-wear(patrol.ATTIRE, patrolfp.GARMENTS, LAYERS['body'].holds, patrol.HIDES[patrol.ATTIRE])
-wear(meridian.ATTIRE, meridian.GARMENTS, LAYERS['body'].holds, meridian.HIDES[meridian.ATTIRE])
+# a painted suit's arm: its own sleeve and what it wears over it (suitfp.py), then its gloves (patrolfp.py)
+wear(patrol.ATTIRE, suitfp.garments(patrol.SUIT, 'sleeve-l', ('bracers-l',)) + patrolfp.hands(patrolgear.KIT),
+     LAYERS['body'].holds, patrol.HIDES[patrol.ATTIRE])
+wear(meridian.ATTIRE, suitfp.garments(meridian.SUIT, 'sleeve-l', ('vambrace-l',)) + patrolfp.hands(meridian.KIT),
+     LAYERS['body'].holds, meridian.HIDES[meridian.ATTIRE])
 import fp_weapons  # noqa: E402,F401  the weapons' first-person layers and moves register themselves

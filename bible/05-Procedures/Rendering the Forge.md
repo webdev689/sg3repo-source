@@ -52,6 +52,8 @@ From the repository's root, with the venv's Python, `python -I tools/forge/rende
 The suits' pieces are in the repository; the owner's `.glb` is not. A new export of a suit is cut into them with
 `python -I tools/forge/modelcut.py <the suit's module: patrol or meridian> <model.glb>`, then
 `npx prettier --write tools/forge/models` ([[Outfits]]). It prints each piece's share of each paint class.
+The photon rifle's paint is cut the same way from the owner's painted rifle, with `riflepaint` as the module: only
+its faces' paint classes are kept, the rifle's shapes staying the forge's ([[Forge Weapons and Sights]]).
 
 ## The ship
 

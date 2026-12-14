@@ -4,8 +4,8 @@
 Each looks along its own sight line (`SIGHTS` `line`), square over the rail's middle, and names the point on it the
 page aims by (`aim`); `aimed` is where the eye stands, the sight's own distance (`relief`) behind its rear. A sight
 is built in the rifle's working space and laid in its frame, so it is held and slung as the rifle is. The red
-dot's window is open; the optic's glass is tinted on the figure and the items and a hole in first person, so the
-page shows its own drawing through it. Each part is made as the rifle's are: its hard edges rounded a little, so they
+dot's window is open; the optic's glass is tinted, but a hole in first person at the sights, where the page draws
+its own view through it. Each part is made as the rifle's are: its hard edges rounded a little, so they
 catch the light, its turned parts smooth, and its knobs and the optic's bells knurled or ribbed."""
 import math
 
@@ -13,16 +13,16 @@ import weaponkit as wk
 from photon_rifle import FRAME, RAIL, RAIL_TOP, TOP
 
 NAMES = ('iron', 'reddot', 'optic')
-# the sight lines' heights: the optic's and the red dot's low over the rail; the iron sights' higher, so aimed
-# the receiver stays under the view
-LOW, HIGH = RAIL_TOP + 0.034, RAIL_TOP + 0.046
+# the sight lines' heights: the optic's and the red dot's over the rail; the iron sights' lower, low over the teeth
+LOW, IRON = RAIL_TOP + 0.034, RAIL_TOP + 0.026
 # the iron sights along the rail: the rear sight's block, its diamond's outer and inner half-diagonals; the front
 # sight's block, its post's width and its lit dot's, wide enough to read aimed
 REAR, DIAMOND = (RAIL[0] + 0.016, RAIL[0] + 0.034), (0.009, 0.0072)
 FRONT, POST, DOT = (RAIL[1] - 0.022, RAIL[1] - 0.006), 0.0032, 0.005
 # the red dot: its mount along the rail, its frame's place on it, and the open window the frame's two uprights
-# stand round: its inside half-width at the foot and at the top, and its half-height about the sight line
-MOUNT, FRAME_AT, WINDOW = (0.114, 0.150), 0.140, (0.011, 0.008, 0.015)
+# stand round: its inside half-width at the foot and at the top, and its half-height about the sight line, wide
+# and tall enough that aimed the window reads large
+MOUNT, FRAME_AT, WINDOW = (0.114, 0.150), 0.140, (0.0145, 0.0105, 0.0195)
 # the optic's tube, bells and lenses (its eyepiece's back and its objective's front along the rail), its rings
 TUBE_R, EYEPIECE, OBJECTIVE, RINGS = 0.0165, (0.058, 0.0195), (0.272, 0.0205), (0.110, 0.200)
 LENS_R = 0.016
@@ -30,7 +30,7 @@ CLAMP_FOOT = TOP + 0.006   # the teeth's foot: the optic's mount clamps down the
 # where each aims (the aim point's place along the rail) and how far behind its rear glass or aperture the eye stands
 # when aimed: near enough that the window and the lens read large, as a sight does held to the eye; the red dot's
 # window marks the frame's inside, as wide as its top so the page's drawing stays within the uprights
-SIGHTS = {'iron': {'line': HIGH, 'aim': (FRONT[0] + FRONT[1]) / 2, 'rear': REAR[0] + 0.009, 'relief': 0.16},
+SIGHTS = {'iron': {'line': IRON, 'aim': (FRONT[0] + FRONT[1]) / 2, 'rear': REAR[0] + 0.009, 'relief': 0.09},
           'reddot': {'line': LOW, 'aim': FRAME_AT, 'rear': FRAME_AT, 'relief': 0.13,
                      'window': (WINDOW[1], WINDOW[2])},
           'optic': {'line': LOW, 'aim': EYEPIECE[0] - 0.001, 'rear': EYEPIECE[0] - 0.001, 'relief': 0.075,
@@ -39,14 +39,17 @@ SIGHTS = {'iron': {'line': HIGH, 'aim': (FRONT[0] + FRONT[1]) / 2, 'rear': REAR[
 EDGE = 0.0003   # how far the sights' hard edges are rounded: their plates are slim, so a little goes far
 M = {'body': 'sight_body', 'fitting': 'sight_fitting', 'block': 'sight_block', 'lit': 'sight_lit',
      'accent': 'sight_accent'}
-LENS = 'sight_lens'   # the optic's glass on the figure and the item
-HOLE_LOOK = 'sight_hole'   # first person's: see-through
+LENS = 'sight_lens'   # the optic's glass: its coated edge, its deep middle and the glint across it
+GLASS = (LENS, 'sight_deep', 'sight_glint')
+HOLE_LOOK = 'sight_hole'   # first person's at the sights: see-through
+DYES = {'sight_body': 'main', 'sight_accent': 'accent', 'sight_lit': 'light'}   # its colour channels (strips.py)
 for _name, (_ramp, _step, _rough, _metal, _glow) in {
         'sight_body': ('gunmetal', 5, 0.5, 0.6, False), 'sight_fitting': ('gunmetal', 7, 0.45, 0.6, False),
         'sight_block': ('slate', 6, 0.75, 0.0, False), 'sight_lit': ('photon', 12, 0.5, 0.0, True),
-        'sight_accent': ('hazard', 6, 0.6, 0.0, False), 'sight_lens': ('indigo', 6, 0.15, 0.3, False)}.items():
-    wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow,
-            finish=None if _name == LENS else wk.finish_of(_metal, _glow))   # the optic's glass kept as it is
+        'sight_accent': ('hazard', 6, 0.6, 0.0, False), 'sight_lens': ('indigo', 6, 0.15, 0.3, False),
+        'sight_deep': ('indigo', 3, 0.1, 0.3, False), 'sight_glint': ('indigo', 14, 0.1, 0.0, False)}.items():
+    wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow, tone=DYES.get(_name),
+            finish=None if _name in GLASS else wk.finish_of(_metal, _glow))   # the optic's glass kept as it is
 wk.look(HOLE_LOOK, 'void', 0, hole=True)
 
 
@@ -186,8 +189,29 @@ def optic(glass=LENS):
                         M['fitting'], axis=2, bevel=EDGE))
     obs.append(wk.prism('sight.turret_side', knurled((mid, LINE)), TUBE_R - 0.002, TUBE_R + 0.009, M['fitting'],
                         axis=0, bevel=EDGE))
-    obs.append(wk.ring('sight.eyepiece', back - 0.0012, back, LENS_R, 0.0, glass, (0.0, LINE), 24))
-    obs.append(wk.ring('sight.objective', front, front + 0.0012, r_obj - 0.0025, 0.0, glass, (0.0, LINE), 24))
+    return obs + _glass('sight.eyepiece', back - 0.0012, back, LENS_R, glass, -1) + _glass(
+        'sight.objective', front, front + 0.0012, r_obj - 0.0025, glass, 1)
+
+
+def _glass(name, y0, y1, r, glass, out):
+    """A lens from `y0` to `y1` along the rail, `r` round, facing `out` (-1 the eye, 1 the muzzle): a coated edge
+    round a deep middle, a bright glint crescent and fleck across them, and a lit metal rim proud of it; all glass a
+    hole if `glass` is one, but for the rim."""
+    LINE, face = SIGHTS['optic']['line'], y0 if out < 0 else y1
+    edge, deep = (glass, glass) if glass == HOLE_LOOK else (LENS, 'sight_deep')
+    obs = [wk.ring(name, y0, y1, r, 0.6 * r, edge, (0.0, LINE), 24), wk.ring(f'{name}_deep', y0, y1, 0.6 * r, 0.0,
+                                                                            deep, (0.0, LINE), 24)]
+    rim = (y0 - 0.0008, y1) if out < 0 else (y0, y1 + 0.0008)
+    obs.append(wk.ring(f'{name}_rim', *rim, r + 0.0022, r, M['fitting'], (0.0, LINE), 24, bevel=0.0002))
+    if glass == HOLE_LOOK:
+        return obs
+    arc = [math.radians(a) for a in range(105, 171, 11)]   # the upper left, where the light falls
+    crescent = [(0.82 * r * math.cos(a), LINE + 0.82 * r * math.sin(a)) for a in arc] + [
+        (0.58 * r * math.cos(a), LINE + 0.58 * r * math.sin(a)) for a in reversed(arc)]
+    near = (face + out * 0.0001, face + out * 0.0003)
+    obs.append(wk.prism(f'{name}_glint', crescent, min(near), max(near), 'sight_glint'))
+    obs.append(wk.prism(f'{name}_fleck', wk.circle(0.12 * r, 8, (0.4 * r, LINE - 0.38 * r)), min(near), max(near),
+                        'sight_glint'))
     return obs
 
 
@@ -195,9 +219,9 @@ BUILD = {'iron': iron, 'reddot': reddot, 'optic': optic}
 
 
 def build(sight, hole=False):
-    """Sight `sight` in the rifle's frame: its objects, its glass a hole if `hole` (first person's)."""
-    glass = LENS if sight == 'optic' else None
-    return wk.transform(BUILD[sight](HOLE_LOOK if hole and glass else glass), FRAME)
+    """Sight `sight` in the rifle's frame: its objects, the optic's glass a hole if `hole` (first person's at the
+    sights, where the page draws its view through it)."""
+    return wk.transform(BUILD[sight](HOLE_LOOK if hole else LENS), FRAME)
 
 
 def in_frame(p):

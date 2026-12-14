@@ -71,13 +71,21 @@ test("a shot's light is packed in the card's last row, none unless given", () =>
   const lit = { lift: 3, tint: 0.25, flare: 8 };
   assert.deepEqual(row(packCard(job, { kind: 'world', feet: [0, 0, 0], eye: [0, 5] }), 62), [0, 0, 0, 0]);
   assert.deepEqual(row(packCard(job, { kind: 'world', feet: [0, 0, 0], eye: [0, 5] }, lit, 11), 62), [3, 0.25, 8, 11]);
-  assert.equal(CARD_FLOATS, 66 * 4);
+  assert.equal(CARD_FLOATS, 67 * 4);
 });
 
 test("a blade's element's mark and its pulse are packed in the card's own row, none unless given", () => {
   const place = { kind: 'world', feet: [0, 0, 0], eye: [0, 5] } as const;
   assert.deepEqual(row(packCard(job, place), 65), [0, 0, 0, 0]);
   assert.deepEqual(row(packCard({ ...job, element: 3 }, place, UNLIT, 11, 1.5), 65), [3, 1.5, 0, 0]);
+});
+
+test("the colour channels' first mark and each one's ramp are packed in their own rows, none unless given", () => {
+  const place = { kind: 'world', feet: [0, 0, 0], eye: [0, 5] } as const;
+  assert.deepEqual(row(packCard(job, place), 66), [-1, -1, -1, -1]);
+  const dyed = packCard({ ...job, dyes: { mark: 4, ramps: [3, -1, 7, 2] } }, place);
+  assert.deepEqual(row(dyed, 65), [0, 0, 4, 0]);
+  assert.deepEqual(row(dyed, 66), [3, -1, 7, 2]);
 });
 
 test("the pulse lifts the element up its own ramp, the dither's share of texels a step more, kept on the ramp", () => {

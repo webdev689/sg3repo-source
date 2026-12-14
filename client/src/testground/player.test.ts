@@ -150,3 +150,24 @@ test('held, the rifle fires again only as it is ready; the trigger kicks as a ro
   assert.ok(player.aim.holding);
   assert.equal(player.facing(1.2), 1.2);
 });
+
+test('in first person the rifle tips down in the air and at a wall, off the sights, and a shot brings it back up', () => {
+  const player = playerAt(30, 8);
+  player.firstPerson = true;
+  player.asked({ kind: 'arm', weapon: 'rifle' });
+  run(player, 4 * PLACEHOLDER_DRAW_FRAME_SECONDS + TICK);
+  const lowered = () => player.firstPersonState(0, false, () => true).rifle.lowered;
+  assert.equal(lowered(), null);
+  for (let frame = 0; frame < 6; frame++) player.step(TICK, 1, { ...STILL, jump: true }, controls);
+  assert.ok(player.walked.pose === 'jump' && player.lowered.weight > 0, player.walked.pose);
+  run(player, 2);
+  assert.equal(lowered(), null);
+  const held = clicking([button(2)]);
+  for (let frame = 0; frame < 30; frame++) player.step(TICK, 1, STILL, held, true);
+  assert.equal(lowered(), 3);
+  assert.equal(player.aim.raised, 0);
+  held.heard([button(0)], TICK);
+  for (let frame = 0; frame < 12; frame++) player.step(TICK, 1, STILL, held, true);
+  assert.ok(player.rifle.firing);
+  assert.equal(lowered(), null);
+});

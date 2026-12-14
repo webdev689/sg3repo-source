@@ -4,6 +4,8 @@ import type { Cell } from './looks.ts';
 import type { Rgb } from './palette.ts';
 import {
   DRAPE_PART,
+  dyed,
+  dyesOf,
   emptyBest,
   FAR,
   hidden,
@@ -149,4 +151,24 @@ test('skin on a part a worn layer hides is left out, however near it lies; other
   assert.ok(!hidden(torso, SKIN, 0, PART.torso), 'a texel not marked skin is no skin');
   assert.ok(!hidden(torso, 0, SKIN, PART.torso), 'a layer with no skin mark hides none of its own');
   assert.ok(!hidden(torso, SKIN, SKIN, PART.armLeft));
+});
+
+test("a colour channel's texel keeps its step on the ramp its channel takes; others, and unnamed channels, keep theirs", () => {
+  const ramp = (base: number): Rgb[] => Array.from({ length: 16 }, (_unused, step) => [base, step, 0] as const);
+  const palette = new Map([
+    ['ceramic', ramp(10)],
+    ['slate', ramp(20)],
+    ['ember', ramp(30)],
+  ]);
+  const tones = { skin: 1, hair: 2, element: 3, main: 4, second: 5, accent: 6, light: 7 };
+  const dyes = dyesOf({ main: 'ember', accent: 'slate' }, tones, palette);
+  assert.deepEqual(dyes, { mark: 4, ramps: [2, -1, 1, -1] });
+  assert.deepEqual(dyed([10, 9, 0], 4, dyes, palette), [30, 9, 0]); // the main, ceramic's step 9 to ember's
+  assert.deepEqual(dyed([10, 9, 0], 6, dyes, palette), [20, 9, 0]); // the accent to slate's
+  assert.deepEqual(dyed([10, 9, 0], 5, dyes, palette), [10, 9, 0]); // the second, not named
+  assert.deepEqual(dyed([10, 9, 0], 1, dyes, palette), [10, 9, 0]); // the skin
+  assert.deepEqual(dyed([99, 9, 0], 4, dyes, palette), [99, 9, 0]); // off the palette
+  assert.equal(dyesOf({}, tones, palette), null);
+  assert.equal(dyesOf({ main: 'ember' }, { skin: 1 }, palette), null);
+  assert.throws(() => dyesOf({ main: 'gold' }, tones, palette), /no ramp gold/);
 });

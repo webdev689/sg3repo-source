@@ -1,8 +1,8 @@
 """The Meridian set (`outfit_meridian`), the owner's second suit, and its helmet (`helmet_meridian`), closed over the
 face: their pieces as the owner's painted model makes them (suitmodel.py, models/meridian/, its paint paint.py), over
 the under-suit in the set's black, with the blade's clamp on the girdle and the gloves made as the watch suit's are
-(patrolsuit.py, patrolgear.py) in the set's darkest leather with a gilt plate over the knuckles, and on the
-first-person arm as the watch suit's (`GARMENTS`); and the body's parts each hides: every part but the head, and the
+(patrolsuit.py, patrolgear.py) in the set's darkest leather with a gilt plate over the knuckles, its own sleeve and
+vambrace on the first-person arm (fplayers.py); and the body's parts each hides: every part but the head, and the
 head under the helmet."""
 import raster
 
@@ -26,10 +26,6 @@ for _s in 'LR':
                (f'meridian_boot_{_s}', f'boots-{_f}', [f'leg_{_s}', f'barefoot_{_s}'], True)]
 HELMET_FILE = 'meridian-helmet'
 GIRDLE = 0.033   # metres: the girdle's face off the skin over the clamp's footprint, slimmed
-# its first-person arm: the watch suit's garments (patrolfp.py) in the set's own looks
-GARMENTS = (('usc_sleeve', 'meridian_black'), ('glove', 'meridian_plum'), ('usc_ribs', 'meridian_plum'),
-            ('usc_bracer', 'meridian_white'), ('usc_bracer_line', 'meridian_gold'), ('usc_knuckles', 'meridian_gold'),
-            ('usc_knuckle_pad', 'meridian_plum'))
 KIT = {'prefix': 'meridian', 'leather': 'meridian_plum', 'plate': 'meridian_gold', 'pad': 'meridian_plum',
        'metal': 'meridian_gold', 'belt': GIRDLE}
 

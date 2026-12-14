@@ -52,14 +52,13 @@ export type Drawn = OverlayMark & {
 };
 
 /** The overlay's colours, palette steps: the ink (the palette's nearest to No Shores' #f2f2f2), the dark edge, the
- *  red dot's ember and its ring's, the optic's lines, and the rifle counter's lit bars. */
+ *  red dot's ember and its ring's, and the optic's lines. */
 export interface OverlayInks {
   readonly ink: readonly [number, number, number];
   readonly edge: readonly [number, number, number];
   readonly dot: readonly [number, number, number];
   readonly glow: readonly [number, number, number];
   readonly lines: readonly [number, number, number];
-  readonly counter: readonly [number, number, number];
 }
 
 /** No Shores' crosshair, in CSS pixels: the dot's radius, the circle's radius and line, the reload ring's radius and
@@ -76,9 +75,9 @@ export const CROSSHAIR = {
   edgeCover: 0.6,
 } as const;
 /** The red dot in design pixels, as the forge cannot draw it (its pixels opaque or empty): the dot this wide, a softer
- *  ring a pixel wide round it at this cover; and the optic's reticle in CSS pixels (its lines' width and the centre
+ *  ring this wide round it at this cover; and the optic's reticle in CSS pixels (its lines' width and the centre
  *  mark's radius). Calls, the dot's size the lead's. */
-export const RED_DOT = { across: 2.5, ring: 1, ringCover: 0.45 } as const;
+export const RED_DOT = { across: 4, ring: 1.5, ringCover: 0.45 } as const;
 export const OPTIC = { line: 1, centre: 1.5 } as const;
 
 const NO_CLIP = [0, 0, 0, 0] as const;

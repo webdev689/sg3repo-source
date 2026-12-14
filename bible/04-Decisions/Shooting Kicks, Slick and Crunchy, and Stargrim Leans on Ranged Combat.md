@@ -40,5 +40,5 @@ Each is the owner's to change; the feel panel tunes each one.
 | Each shot lifts the rifle 4 pixels and punches it 3, with a short shake | [[Weapon Feel]] |
 | The crosshair blooms 3 pixels a shot, 9 at most | [[Weapon Feel]] |
 | A shot's flash lights the scene on the palette; its bolt flies at 1500 m/s; where it stops, sparks and a scorch for 3 s | [[Weapon Feel]] |
-| The rifle's counter is built into the receiver, and the page draws the shots left on its glass | [[Weapon Feel]] |
+| The rifle's counter is built into the receiver, and the page draws the shots left on its glass (since removed by the owner: [[The Photon Rifle Comes Painted, and in First Person Stands Upright and Tips Down in the Air and at Walls]]) | [[Weapon Feel]] |
 | A cell holds twelve shots, a placeholder, and refills when the reload ends | [[Weapon Feel]] |

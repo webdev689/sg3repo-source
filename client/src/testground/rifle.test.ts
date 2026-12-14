@@ -40,7 +40,7 @@ test('the last round changes the magazine over the reload, and nothing fires thr
   assert.equal(rifle.changeFrame, 0);
   rifle.step(FEEL.reload / 2);
   assert.equal(rifle.changeFrame, FEEL.change / 2);
-  assert.equal(rifle.rounds, 0, 'the counter shows the empty magazine until the new one is in');
+  assert.equal(rifle.rounds, 0, 'the magazine stays empty until the new one is in');
   rifle.step(FEEL.reload);
   assert.equal(rifle.reloading, null);
   assert.equal(rifle.rounds, PLACEHOLDER_ROUNDS);

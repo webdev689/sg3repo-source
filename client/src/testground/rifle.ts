@@ -51,7 +51,7 @@ export class Rifle {
     return share === null ? null : Math.min(FEEL.change - 1, Math.floor(share * FEEL.change));
   }
 
-  /** The rounds left in the magazine, as its counter shows them: a new magazine's once its change is done. */
+  /** The rounds left in the magazine: a new magazine's once its change is done. */
   get rounds(): number {
     return PLACEHOLDER_ROUNDS - this.spent;
   }

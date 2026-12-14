@@ -10,13 +10,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - The testground is built ([[Testground]]): one figure in the patrol outfit, the folding blade and the rifle with its
   three sights, third person and first person, empty hands' run included, and the weapons' feel. It waits on the owner
-  playing it and on [[What the Rifle's Counter Counts]].
-- Its known gaps: aimed down the sights, the rifle's counter sits below the screen or behind the sight, so it reads at
-  the hip; in third person the blade's thrust crouches low in its wind-up (No Shores' own pose) and the camera, kept
-  at head height, frames the figure from the chest up, so the crouch dips out of sight; the hand check reads a thumb
-  resting on the fingers by the nearest point, so it can pass a thumb sunk into them (the blade's and the running
-  fists' thumbs were checked by counting the points inside, and are clear), and a check that counts them waits on
-  the owner's yes, as a new check does.
+  playing it.
+- Its known gaps: in third person the blade's thrust crouches low in its wind-up (No Shores' own pose) and the camera,
+  kept at head height, frames the figure from the chest up, so the crouch dips out of sight; the hand check reads a
+  thumb resting on the fingers by the nearest point, so it can pass a thumb sunk into them (the blade's and the running
+  fists' thumbs were checked by counting the points inside, and are clear), and a check that counts them waits on the
+  owner's yes, as a new check does.
 - Next by the owner's word: the interface comes over one to one with augment slots
   ([[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]]), and sound is its own
   piece of work ([[Shooting Kicks, Slick and Crunchy, and Stargrim Leans on Ranged Combat]]).

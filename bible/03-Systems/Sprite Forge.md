@@ -114,7 +114,18 @@ glove and plates for first person, under the outfit's name; the outfits are draw
 weapons' layers are [[Forge Weapons and Sights]]. The hair's ramp is `PLACEHOLDER_HAIR_RAMP` until the owner names
 one; the page may recolour the skin, the hair and the blade's element (its emitter and the line on its edge, in the
 figure's strips and first person's, not its item picture), whose colour the owner means to change: "for the sword I
-plan on wanting to utilize different colors".
+plan on wanting to utilize different colors". The owner asked that weapons and armour be ready for colour swapping:
+"Ensure weapons and armor are future proofed in mind for color swapping". So each painted part is marked with one of
+four colour channels, `main`, `second`, `accent` and `light`, and a colourway names a ramp for any channel: the page
+redraws a marked texel in the same step of the colourway's ramp, so its shading stays and only its colour changes. A
+colourway's ramps are the owner's to name; none is chosen yet, so the page draws every part as painted.
+
+| Painted parts | `main` | `second` | `accent` | `light` |
+| --- | --- | --- | --- | --- |
+| The watch suit | its white and grey plates | its navy | its orange | its screens |
+| The Meridian set | its white | its cream | its red | its teal |
+| The photon rifle | its navy | its white panels | its orange | its glow |
+| The sights | their body | | their hazard marks | their lit dots |
 
 The hair is No Shores' fourteen styles, each a layer `hair_<style>` drawn in every move: `crop`, `shoulder`, `tied`,
 `topknot`, `warrior`, `crest`, `long`, `short`, `braid`, `tails`, `crown`, `bun`, `sidebraid` and `ponytail`.
@@ -238,7 +249,8 @@ imported from one of them, and its first-person half from `fplayers.py`.
 - **Depth and part** (`_z`): the depth along the camera's forward in red and green, 16 bits as
   `(depth + 3) * 10000`, nearer smaller (first person's: metres before the eye); the part in blue's low four bits
   (`raster.PIECE_OF`: 9 what a hand holds, 12 the hair; first person's right arm 3, left arm 2); what the page may
-  recolour in blue's high four (1 the skin, 2 the hair, 3 the blade's element); alpha 255 where the layer draws.
+  recolour in blue's high four (1 the skin, 2 the hair, 3 the blade's element, 4 to 7 the colour channels `main`,
+  `second`, `accent` and `light`, `strips.TONES`); alpha 255 where the layer draws.
 - **The index**, `looks.json` (first person's in `fp/`), written whole under a lock: for each body each move's frames,
   cell and root, and each layer's moves; a layer reaching past its move's cell has its own (`cells`: frames, cell
   and root); each layer's `order`, `cover` and `under` for composing, and the parts each worn layer `hides` (by

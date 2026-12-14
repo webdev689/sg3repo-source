@@ -3,7 +3,9 @@ the colour its paint shows for one of its materials, the palette ramp that colou
 takes the light (`PAINT`). A face is drawn in its class's ramp: rendered in its own paint (each point's, `paint`) and
 laid back on the ramp by the light it shows (palette.py `grade`), so the paint's wear and marks come through as steps
 along the ramp. A class's base step is its ramp's step nearest its colour's lightness; its look is named
-`<suit>_<class>`, and a part made here may wear it in its base colour."""
+`<suit>_<class>`, and a part made here may wear it in its base colour. A class may be in one of the colour channels
+the page may recolour (`DYES`, strips.py `CHANNELS`): the plates the main, the cloth the second, the marks and trim
+the accent, the lit glass the light; leather, webbing, gilt and the gaps keep their own."""
 import numpy as np
 
 import materials
@@ -36,6 +38,8 @@ PAINT = {
         'teal': ('#275d66', 'photon', 'satin'),       # the visor
     },
 }
+DYES = {'usc': {'white': 'main', 'grey': 'main', 'navy': 'second', 'orange': 'accent', 'screen': 'light'},
+        'meridian': {'white': 'main', 'cream': 'second', 'red': 'accent', 'teal': 'light'}}
 NAMES = tuple(f'{suit}_{c}' for suit, classes in PAINT.items() for c in classes)
 
 
@@ -53,7 +57,8 @@ def base_step(hex_, ramp):
 for _suit, _classes in PAINT.items():
     for _c, (_hex, _ramp, _finish) in _classes.items():
         _rough, _metal, _spec = FINISH[_finish]
-        materials.add(f'{_suit}_{_c}', Look(_ramp, base_step(_hex, _ramp), rough=_rough, metal=_metal, spec=_spec))
+        materials.add(f'{_suit}_{_c}', Look(_ramp, base_step(_hex, _ramp), rough=_rough, metal=_metal, spec=_spec,
+                                            tone=DYES[_suit].get(_c)))
 
 
 def material(name):

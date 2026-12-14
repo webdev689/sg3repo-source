@@ -34,15 +34,22 @@ DRAW_FOLD = ((0.0, 0.0), (0.3, 0.0), (0.7, 0.0), (1.0, 0.0), (1.0, 0.15), (1.0, 
 # the rifle's: brought up from below the screen's right, its muzzle first, into the ready
 RIFLE_FROM = {'base': [262.0, 262.0], 'depth': 0.72, 'tip': [236.0, 214.0], 'roll': -55.0, 'flash': 0.0}
 RIFLE_EASE = (0.0, 0.3, 0.6, 0.85, 1.0)
+# the rifle lowered in the air or against a wall: from the ready, turned 25 degrees muzzle-down and 12 left about the
+# grip and dropped 9 cm, so it lies along the screen's foot, its muzzle lowest and its underside past the edge; eased
+# there over its frames
+RIFLE_LOWERED = {'base': [187.2, 191.8], 'depth': 0.738, 'tip': [168.6, 191.6], 'roll': -0.664, 'flash': 0.0}
+LOWER_EASE = (0.3, 0.6, 0.85, 1.0)
 
 
 def weapon_moves(holds):
-    """The weapons' draws and holsters ({hold: {move: [pose]}}), from the holds' idle and ready poses."""
+    """The weapons' draws, holsters and the rifle's lowering ({hold: {move: [pose]}}), from the holds' idle and ready
+    poses."""
     idle, ready = holds['blade']['moves']['blade_idle'][0], holds['rifle']['moves']['rifle_ready'][0]
     draw = [{**aim.blend(DRAW_FROM, _base(idle), k), 'fold': list(f)} for k, f in zip(DRAW_EASE, DRAW_FOLD)]
     up = [aim.blend(RIFLE_FROM, ready, k) for k in RIFLE_EASE]
+    lower = [aim.blend(ready, RIFLE_LOWERED, k) for k in LOWER_EASE]
     return {'blade': {'blade_draw': draw, 'blade_holster': draw[::-1]},
-            'rifle': {'rifle_draw': up, 'rifle_holster': up[::-1]}}
+            'rifle': {'rifle_draw': up, 'rifle_holster': up[::-1], 'rifle_lower': lower}}
 
 
 def _hard(v, t, crease=wk.SHARP):
@@ -141,8 +148,11 @@ def make_rifle(hold, move, frame, pose):
 
 
 def make_sight(name):
+    """Sight `name`'s meshes at a frame: the optic's lens tinted glass, but a hole in its own aim moves, where the page
+    draws the view through it."""
     def make(hold, move, frame, pose):
-        made = _made(f'sight_{name}', lambda: {'sight': sights.build(name, hole=True)})
+        hole = aim.sight_of(move) == name
+        made = _made(f'sight_{name}{"_hole" * hole}', lambda: {'sight': sights.build(name, hole)})
         return _moved(made['sight'], at=aim.grip())
     return make
 

@@ -4,8 +4,9 @@ A strip is a move's frames for one layer: a row a view (0 to 4), a cell a frame,
 every cell. Two images a strip: `<layer>_<move>.png`, the colour (RGBA, palette colours, alpha 0 or 255), and
 `<layer>_<move>_z.png`, the depth and part: the depth along the camera's forward in R and G (16 bits, `(depth -
 DEPTH_BASE) * DEPTH_SCALE`, nearer smaller), the part in B's low four bits (raster.py `PIECE_OF`, HELD_PART, HAIR_PART)
-and what the page may recolour in its high four (`TONES`: 1 skin, 2 hair, 3 a blade's element), alpha where the layer
-draws. A move's cell fits every frame of every layer drawn in it; a layer reaching past it has a cell of its own."""
+and what the page may recolour in its high four (`TONES`: 1 skin, 2 hair, 3 a blade's element, 4 to 7 an outfit's or
+a weapon's colour channels, `CHANNELS`), alpha where the layer draws. A move's cell fits every frame of every layer
+drawn in it; a layer reaching past it has a cell of its own."""
 import json
 import os
 import struct
@@ -15,7 +16,11 @@ import numpy as np
 
 DEPTH_BASE, DEPTH_SCALE = -3.0, 10000.0   # a depth from -3 m to 3.5 m in tenths of a millimetre
 INDEX = 'looks.json'
-TONES = {'skin': 1, 'hair': 2, 'element': 3}   # what the page may recolour, the mark in the part's high four bits
+# an outfit's or a weapon's colour channels: its main colour, its second, its accent (marks, stripes, trim) and its
+# light. A texel keeps its step and takes the ramp the page picks for its channel; what is in none keeps its own
+CHANNELS = ('main', 'second', 'accent', 'light')
+# what the page may recolour, the mark in the part's high four bits
+TONES = {'skin': 1, 'hair': 2, 'element': 3, **{c: 4 + k for k, c in enumerate(CHANNELS)}}
 
 
 def cell_of(boxes, root_px):

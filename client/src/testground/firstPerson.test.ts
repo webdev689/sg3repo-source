@@ -27,7 +27,7 @@ const AT_REST: FpState = {
   running: false,
   stride: 0,
   blade: { striking: null, frame: 0 },
-  rifle: { frame: 0, change: null, carried: false, down: 0 },
+  rifle: { frame: 0, change: null, carried: false, lowered: null, down: 0 },
   aim: { sight: 'iron', frame: null, atSights: false },
   draws: () => true,
 };
@@ -215,4 +215,17 @@ test('at the sights the bob and the sway keep only their steady share', () => {
   assert.ok(loose && steady && Math.abs(loose.drop) > 0 && Math.abs(loose.swayed[0]) > 0);
   assert.ok(Math.abs(steady.drop - loose.drop * 0.25) < 1e-9);
   assert.ok(Math.abs(steady.swayed[0] - loose.swayed[0] * 0.25) < 1e-9);
+});
+
+test('lowered, the rifle shows its lowering over the aim and the shot; a reload and a carry at a run come first', () => {
+  const rifle = (shown: Partial<FpState['rifle']>, atSights = false) => {
+    const aim = { sight: 'iron', frame: null, atSights } as const;
+    const picture = pictures({ weapon: 'rifle', carry: 'held', rifle: { ...AT_REST.rifle, ...shown }, aim })[0];
+    return [picture?.move, picture?.frame];
+  };
+  assert.deepEqual(rifle({ lowered: 2 }), ['rifle_lower', 2]);
+  assert.deepEqual(rifle({ lowered: 0, frame: 2 }, true), ['rifle_lower', 0]);
+  assert.deepEqual(rifle({ lowered: null }, true), ['rifle_aim_iron', 0]);
+  assert.equal(rifle({ lowered: 3, change: 4 })[0], 'rifle_reload');
+  assert.equal(rifle({ lowered: 3, carried: true })[0], 'rifle_run');
 });

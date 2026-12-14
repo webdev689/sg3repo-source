@@ -7,8 +7,8 @@ import { CARD_LIGHT_WGSL } from './cardLight.ts';
 /** The most layers a card stacks: one strip texture each. */
 export const MOST_LAYERS = 8;
 /** Floats in the card's uniform: six rows of four, sixteen skin steps each way, three rows a layer, the light, the
- *  cut, the smear and the element's pulse. */
-export const CARD_FLOATS = 6 * 4 + 2 * 16 * 4 + MOST_LAYERS * 3 * 4 + 4 * 4;
+ *  cut, the smear, the element's pulse and the colour channels' ramps. */
+export const CARD_FLOATS = 6 * 4 + 2 * 16 * 4 + MOST_LAYERS * 3 * 4 + 5 * 4;
 
 const strips = Array.from({ length: MOST_LAYERS }, (_unused, index) => index);
 
@@ -24,8 +24,9 @@ struct Layer { cell: vec4f, place: vec4f, weigh: vec4f }
 // the level way from the eye to it and the parts whose skin a worn layer hides (a bit each); its box and the box's
 // root; the depth's base and scale, its layers and whether the view shows a drape's outside; on the design screen,
 // the box's corner and the screen's size; a shot's light; on the design screen, the ellipse cut out of it (its
-// middle and half sizes; none at 0); in the world, a smear's colour (w 1 for a smear); and the mark of a blade's
-// element and the steps its pulse lifts it this frame (cardLight.ts).
+// middle and half sizes; none at 0); in the world, a smear's colour (w 1 for a smear); the mark of a blade's
+// element and the steps its pulse lifts it this frame (cardLight.ts), and the mark of the first colour channel; and
+// the ramp each colour channel takes (dyed; none below 0).
 struct Card {
   feet: vec4f,
   right: vec4f,
@@ -40,6 +41,7 @@ struct Card {
   cut: vec4f,
   smear: vec4f,
   glow: vec4f,
+  dye: vec4f,
 }
 @group(1) @binding(0) var<uniform> card: Card;
 ${CARD_LIGHT_WGSL}
@@ -79,6 +81,17 @@ fn skinned(rgb: vec3f) -> vec3f {
     if (all(bytes == card.skin_from[rung].rgb)) { return card.skin_to[rung].rgb / 255.0; }
   }
   return rgb;
+}
+
+// A texel in a colour channel (an outfit's or a weapon's main, second, accent or light, marked from glow.z on) keeps
+// its step and takes the ramp the card picks for its channel, as dyed in stack.ts does.
+fn dyed(rgb: vec3f, tone: i32) -> vec3f {
+  let channel = tone - i32(card.glow.z);
+  if (card.glow.z <= 0.0 || channel < 0 || channel > 3) { return rgb; }
+  let ramp = i32(card.dye[channel]);
+  let found = palette_index(vec4f(rgb, 1.0));
+  if (ramp < 0 || found < 0) { return rgb; }
+  return palette[ramp * 16 + found % 16].rgb / 255.0;
 }
 
 struct Stacked { colour: vec4f, lies: i32, part: i32, tone: i32 }
@@ -143,7 +156,7 @@ fn stack(pixel: vec2i) -> Stacked {
     best_tone = bytes.z >> 4u;
     // A texel's skin is swapped where the forge marked it skin, in its blue's high four bits.
     let marked = skin > 0 && (bytes.z >> 4u) == skin;
-    colour = vec4f(select(own.rgb, skinned(own.rgb), marked), 1.0);
+    colour = vec4f(dyed(select(own.rgb, skinned(own.rgb), marked), i32(bytes.z >> 4u)), 1.0);
   }
   return Stacked(colour, best, best_part, best_tone);
 }

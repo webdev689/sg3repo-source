@@ -5,7 +5,7 @@ import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../gpu/usage.ts';
 import { type CardLit, packPalette, PALETTE_FLOATS, UNLIT } from './cardLight.ts';
 import type { Cell } from './looks.ts';
 import type { Palette } from './palette.ts';
-import type { SkinSwap } from './stack.ts';
+import { CHANNELS, type Dyes, type SkinSwap } from './stack.ts';
 import { CARD_FLOATS, MOST_LAYERS, STACK_SHADER } from './stackShader.ts';
 import { PIXELS_PER_METRE } from './views.ts';
 
@@ -23,8 +23,8 @@ export interface CardLayer {
 
 /** One card: the box its layers fill about the root, the view and frame shown, whether mirrored, its layers bottom
  *  first, how a depth texel counts metres, the skin's swap, the parts whose skin a worn layer hides (looks.ts
- *  `hiddenParts`; none where not given), and the mark of a blade's element's texels, which pulse (none where not
- *  given). */
+ *  `hiddenParts`; none where not given), the mark of a blade's element's texels, which pulse, and the colour
+ *  channels' ramps (stack.ts `Dyes`; none where not given). */
 export interface CardJob {
   readonly box: Cell;
   readonly view: number;
@@ -35,6 +35,7 @@ export interface CardJob {
   readonly skin: SkinSwap;
   readonly hides?: number;
   readonly element?: number;
+  readonly dyes?: Dyes;
 }
 
 /** Where a card is drawn: standing on its feet in the world, turned to the eye, or as a smear behind it (its shape
@@ -93,7 +94,8 @@ export function packCard(job: CardJob, place: CardPlace, lit: CardLit = UNLIT, s
     put(row + 2, layer.order, layer.cover, layer.under, 0);
   });
   put(38 + MOST_LAYERS * 3, lit.lift, lit.tint, lit.flare, shot);
-  put(41 + MOST_LAYERS * 3, job.element ?? 0, pulse, 0, 0);
+  put(41 + MOST_LAYERS * 3, job.element ?? 0, pulse, job.dyes?.mark ?? 0, 0);
+  put(42 + MOST_LAYERS * 3, ...CHANNELS.map((_unused, index) => job.dyes?.ramps[index] ?? -1));
   return values;
 }
 

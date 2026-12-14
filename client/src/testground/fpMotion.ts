@@ -24,6 +24,13 @@ export function carryFrameAt(stride: number): number {
   return Math.min(CARRY_FRAMES - 1, Math.floor((((turn % 1) + 1) % 1) * CARRY_FRAMES));
 }
 
+/** The rifle's lowering's frames, the forge's, from just off the ready to tipped down. */
+export const LOWER_FRAMES = 4;
+
+/** The lowering's frame for a rifle `weight` of the way down (0 up, 1 down), or null while it is all the way up. */
+export const lowerFrameAt = (weight: number): number | null =>
+  weight <= 0 ? null : Math.min(LOWER_FRAMES - 1, Math.floor(weight * LOWER_FRAMES));
+
 /** The bob's depth in design pixels at a walk and at a run, and how quickly it comes and goes. */
 const BOB = { walk: 2, run: 4, ease: 0.15 } as const;
 

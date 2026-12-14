@@ -148,22 +148,14 @@ test('a move’s muzzle is read a frame in each view, and first person’s aim, 
   assert.throws(() => readIndex(bent), /lens in frame 0 is not 3 numbers/);
 });
 
-test('the rifle’s counter is read as its glass’s corners or null a frame, and a move without one has none', () => {
-  // A fragment of the first-person index in the shape the forge writes: one value a frame, null where it is hidden.
-  const glass = [150, 160, 162, 161, 162, 167, 150, 166];
-  const first = readIndex({
-    moves: {
-      rifle_shot: { cell: [251, 127], frames: 3, root: [-165, -73], counter: [glass, null, glass] },
-      rifle_ready: { cell: [239, 113], frames: 1, root: [-177, -87] },
-    },
-    layers: { rifle: ['rifle_shot', 'rifle_ready'] },
-  });
-  assert.deepEqual(first.bodies.fp?.moves.rifle_shot?.counter, [glass, null, glass]);
-  assert.equal(first.bodies.fp?.moves.rifle_ready?.counter, undefined);
-  const bent = { moves: { rifle_shot: { cell: [9, 9], frames: 1, root: [0, 0], counter: [[1, 2, 3]] } }, layers: {} };
-  assert.throws(() => readIndex(bent), /counter in frame 0 is not 8 numbers/);
+test('a mark gives a value in every frame, and a counter an older forge wrote is left unread', () => {
   const hidden = { moves: { rifle_shot: { cell: [9, 9], frames: 1, root: [0, 0], lens: [null] } }, layers: {} };
   assert.throws(() => readIndex(hidden), /lens in frame 0 is not 3 numbers/);
+  const old = readIndex({
+    moves: { rifle_shot: { cell: [9, 9], frames: 1, root: [0, 0], counter: [[1, 2, 3, 4, 5, 6, 7, 8]] } },
+    layers: { rifle: ['rifle_shot'] },
+  });
+  assert.equal('counter' in (old.bodies.fp?.moves.rifle_shot ?? {}), false);
 });
 
 // The index as the forge writes it for a figure's run and for first person's; tools/forge/test_output.py keeps the
@@ -181,11 +173,10 @@ test('the page reads the index the forge writes, for a figure and for first pers
   assert.equal(figure.bodies.man?.moves.rifle_shot?.muzzle?.length, 5);
   assert.deepEqual(figure.order, { rifle: 0.5 });
   assert.equal(hiddenParts(figure, ['attire']), (1 << 1) | (1 << 2));
-  assert.deepEqual(figure.tones, { skin: 1, hair: 2, element: 3 });
+  assert.deepEqual(figure.tones, { skin: 1, hair: 2, element: 3, main: 4, second: 5, accent: 6, light: 7 });
   const firstPerson = readIndex(SAMPLE.firstPerson).bodies[FIRST_PERSON];
   assert.deepEqual(firstPerson?.moves.rifle_aim_reddot?.aim, [[160, 100]]);
   assert.deepEqual(firstPerson?.moves.rifle_aim_reddot?.window, [[160, 100, 9, 7]]);
-  assert.deepEqual(firstPerson?.moves.rifle_ready?.counter, [[200, 150, 214, 148, 215, 156, 201, 158], null]);
   assert.deepEqual(firstPerson?.layers.rifle, ['rifle_ready', 'rifle_aim_reddot']);
   assert.equal(framesOf(readIndex(SAMPLE.firstPerson), FIRST_PERSON, 'run'), 8);
   assert.deepEqual(firstPerson?.layers.body, ['rifle_ready', 'run']);

@@ -1,8 +1,8 @@
 // What the first person shows over the view: the forge's first-person pictures of the hands and what they hold, as
 // No Shores' first person chooses them. Empty hands show only running, the arms swinging; the blade rests low and
-// right of the crosshair and strikes from its own place; the rifle shows its shot, its reload, its carry at a run, and
-// aimed its raise to the fitted sight, its hold there and its aimed shot. A weapon drawn or put away rises into sight
-// or sinks out of it. Every picture bobs with the steps and sways.
+// right of the crosshair and strikes from its own place; the rifle shows its shot, its reload, its carry at a run, its
+// muzzle tipped down in the air or at a wall, and aimed its raise to the fitted sight, its hold there and its aimed
+// shot. A weapon drawn or put away rises into sight or sinks out of it. Every picture bobs with the steps and sways.
 import { BLADE, type Carry as WeaponCarry, RIFLE, type WeaponLayers } from '../forge/figure.ts';
 import type { Sight, Weapon } from '../platform/testground.ts';
 import { AIMED_SHOT, aimMoves } from './aim.ts';
@@ -19,6 +19,7 @@ export const FP_MOVES = {
   rifleShot: 'rifle_shot',
   rifleRun: 'rifle_run',
   rifleReload: 'rifle_reload',
+  rifleLower: 'rifle_lower',
 } as const;
 /** The forge's first-person strike for each way a blow comes: No Shores' six strike pictures, in their order. */
 const STRIKES: Readonly<Record<Direction, string>> = {
@@ -57,12 +58,13 @@ export interface FpState {
   readonly running: boolean;
   readonly stride: number;
   readonly blade: { readonly striking: Direction | null; readonly frame: number };
-  /** The rifle's shot frame, its reload's frame, whether it is carried at a run, and how far its carry's dip and its
-   *  kick move it down, design pixels. */
+  /** The rifle's shot frame, its reload's frame, whether it is carried at a run, its lowering's frame (null: up), and
+   *  how far its carry's dip and its kick move it down, design pixels. */
   readonly rifle: {
     readonly frame: number;
     readonly change: number | null;
     readonly carried: boolean;
+    readonly lowered: number | null;
     readonly down: number;
   };
   /** The sight fitted, the raise's frame while the rifle rises or lowers, and whether it is at the sights. */
@@ -101,12 +103,14 @@ export function fpPictures(state: FpState): FpPicture[] {
     ];
   }
   if (state.weapon === 'rifle') {
-    const { frame, change, carried } = state.rifle;
+    const { frame, change, carried, lowered: tipped } = state.rifle;
     const [move, shown] = carried
       ? [FP_MOVES.rifleRun, carryFrameAt(state.stride)]
       : change !== null
         ? [FP_MOVES.rifleReload, change]
-        : (aimedPicture(state) ?? [FP_MOVES.rifleShot, frame]);
+        : tipped !== null
+          ? [FP_MOVES.rifleLower, tipped]
+          : (aimedPicture(state) ?? [FP_MOVES.rifleShot, frame]);
     const weapon = weaponLayer(RIFLE, state.carry, move, state);
     return [{ move, frame: shown, weapon, flip: false, across: 0, down: lowered + state.rifle.down, sways: true }];
   }

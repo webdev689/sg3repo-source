@@ -1,6 +1,6 @@
 """The USC semi-automatic photon rifle, of its own design and drawn in code: a deep receiver with a stepped stock,
-a squared, vented barrel shroud, a raked grip, an integrated toothed top rail the sights fit (sights.py), a counter
-set into its top over the grip (the page draws the count), a photon emitter at the muzzle and a charge cell under it.
+a squared, vented barrel shroud, a raked grip, an integrated toothed top rail the sights fit (sights.py), a photon
+emitter at the muzzle and a charge cell under it.
 
 It is fitted to the rifle's moves (rifle.py) by construction: the grip at the origin, the bore `BORE` over it, the
 shroud the left fist holds at `FORESTOCK_Y`, the butt at `BUTT_Y`, the cell at `CELL_AT`, the muzzle at `MUZZLE_Y`.
@@ -11,6 +11,8 @@ import math
 import numpy as np
 
 from rifle import BORE, BUTT, CELL_AT, CELL_R, FORESTOCK, MUZZLE, RAKE
+import riflepaint
+import riflepanels
 import weaponkit as wk
 
 # the hold (the forge's rifle.py), metres in the rifle's working space: the muzzle, the forestock and the butt plate
@@ -19,7 +21,7 @@ MUZZLE_Y, FORESTOCK_Y, BUTT_Y = MUZZLE[2], FORESTOCK[2], BUTT[2]
 FORE_BOTTOM = 0.052   # the shroud's underside below the bore, where the left fist closes round it
 
 # the receiver
-TOP = 0.108       # its flat top, the counter to the shroud: the rail stands on it
+TOP = 0.108       # its flat top, over the grip to the shroud: the rail stands on it
 UNDER = 0.044     # its underside ahead of the grip, over the fist
 HALF = 0.028      # half its width
 FRONT_Y = 0.36    # its front, where the shroud starts
@@ -39,47 +41,39 @@ GUARD_POST = ((-0.005, TRIGGER_FRONT - 0.009, -0.007), (0.005, TRIGGER_FRONT, UN
 # the parts the owner asked for, metres in the working space
 SHROUD = (FRONT_Y, 0.54)   # the barrel's shroud, from the receiver's front to the heat sink
 EMITTER_RINGS = (0.585, 0.62, 0.655)
-RAIL = (-0.012, FRONT_Y - 0.01)   # where the sights fit: from the counter's front to the shroud
+RAIL = (-0.012, FRONT_Y - 0.01)   # where the sights fit: from over the grip to the shroud
 RAIL_END = SHROUD[1] - 0.014   # the rail runs on over the shroud to here
 RAIL_TOP = TOP + 0.011   # the rail's teeth's tops: a sight's foot stands on them
 CELL_SIZE = (0.040, 0.058)   # across, along
 
 # the solids a hand holds by name (what a hold's contacts name): the objects whose names begin so
 SOLIDS = {'grip': ('rifle.grip',), 'trigger': ('rifle.trigger',), 'guard': ('rifle.guard',),
-          'forestock': ('rifle.shroud', 'rifle.vent'), 'cell': ('rifle.cell',)}
+          'forestock': ('rifle.shroud', 'rifle.vent', f'{riflepanels.PREFIX}_shroud'), 'cell': ('rifle.cell',)}
 FRAME = ((0.0, 0.0, -1.0, 0.0), (-1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0))
 
 # the receiver's side (ahead, up): a deep stock behind the grip, its belly angled up to the grip, flat over the cell;
-# its top runs back to the rail's back, where the counter's face is cut down into it, tilted back toward the eye to
-# the step down to the stock, where the cheek pad lies
+# its top runs back to the rail's back, then slopes down toward the eye to the step down to the stock, where the
+# cheek pad lies
 STEP = (-0.075, -0.092, 0.016)   # the step's top and foot along the receiver, and how far down it steps
-COUNTER_Y, COUNTER_Z = (STEP[0], RAIL[0]), (-0.014, 0.007)   # its face's back and front, their heights over the top
-CHANNEL = 0.021   # half the width between the receiver's sides where they stand proud of the counter's face
-COUNTER_GLASS = (0.0165, 0.0065, 0.0055, 0.0012)   # the glass's half-width, its margins at back and front, its lift
-COUNTER_WALL = 0.003   # how far the receiver's sides stand proud of the counter's face
+SLOPE_Y, SLOPE_Z = (STEP[0], RAIL[0]), (-0.014, 0.007)   # the slope's back and front, their heights over the top
 BODY = [(BUTT_Y + 0.018, -0.046), (-0.19, -0.036), (-0.115, -0.006), (-0.07, 0.030), (-0.035, UNDER),
-        (FRONT_Y, UNDER), (FRONT_Y, 0.098), (FRONT_Y - 0.026, TOP), (RAIL[0], TOP), (RAIL[0], TOP + COUNTER_Z[1]),
-        (STEP[0], TOP + COUNTER_Z[0]), (STEP[1], TOP - STEP[2]),
+        (FRONT_Y, UNDER), (FRONT_Y, 0.098), (FRONT_Y - 0.026, TOP), (RAIL[0], TOP), (RAIL[0], TOP + SLOPE_Z[1]),
+        (STEP[0], TOP + SLOPE_Z[0]), (STEP[1], TOP - STEP[2]),
         (BUTT_Y + 0.030, TOP - STEP[2]), (BUTT_Y + 0.018, TOP - STEP[2] - 0.012)]
 CHEEK = [(-0.285, TOP - STEP[2]), (STEP[1] - 0.012, TOP - STEP[2]), (STEP[1] - 0.020, TOP - STEP[2] + 0.011),
          (-0.276, TOP - STEP[2] + 0.011)]
-# the stock's sides: a ceramic panel over a slate one, the receiver showing between them as a seam
-STOCK_PANEL = [(-0.294, 0.035), (-0.104, 0.035), (-0.104, 0.080), (-0.286, 0.080), (-0.294, 0.072)]
+# the stock's slate lower side, under its side panel (riflepanels.py)
 STOCK_LOWER = [(-0.294, -0.020), (-0.19, -0.020), (-0.13, 0.012), (-0.112, 0.029), (-0.294, 0.029)]
-FRONT_PANEL = [(0.104, 0.065), (0.33, 0.065), (0.346, 0.077), (0.346, 0.092), (0.104, 0.092)]
-SEAMS = (-0.238, -0.168, 0.18, 0.262)   # the seams cut across the ceramic panels, along the receiver
 # the hazard band low on each side, ahead of the trigger guard (wide enough to read in the smallest slot), and its
 # mark at the butt
 HAZARD = [(TRIGGER_FRONT + 0.010, UNDER + 0.003), (FRONT_Y - 0.008, UNDER + 0.003), (FRONT_Y - 0.008, UNDER + 0.018),
           (TRIGGER_FRONT + 0.026, UNDER + 0.018)]
 HAZARD_MARK = [(BUTT_Y + 0.026, 0.036), (BUTT_Y + 0.046, 0.036), (BUTT_Y + 0.046, 0.076), (BUTT_Y + 0.026, 0.068)]
 SLING = (-0.292, -0.262, -0.058)   # the sling loop under the stock: its ends along it and its foot
-# the shroud's side (ahead, up): the receiver's top and bottom lines carried on, its front corners cut; its ceramic
-# panel level with the receiver's front panel, cut by a seam; the hazard band carried on to its front
+# the shroud's side (ahead, up): the receiver's top and bottom lines carried on, its front corners cut; the hazard
+# band carried on to its front
 SHROUD_SIDE = [(FRONT_Y, UNDER), (SHROUD[1] - 0.024, UNDER), (SHROUD[1], UNDER + 0.016), (SHROUD[1], TOP - 0.008),
                (SHROUD[1] - 0.008, TOP), (FRONT_Y, TOP)]
-SHROUD_PANEL = [(0.368, 0.065), (0.456, 0.065), (0.47, 0.077), (0.47, 0.092), (0.368, 0.092)]
-SHROUD_SEAM = 0.419
 # the slate guard under the shroud (ahead, up) where the left fist holds, down to its foot
 _SHROUD_GUARD = [(SHROUD[0] + 0.012, UNDER + 0.002), (SHROUD[0] + 0.018, BORE - FORE_BOTTOM),
                  (SHROUD[1] - 0.034, BORE - FORE_BOTTOM), (SHROUD[1] - 0.028, UNDER + 0.002)]
@@ -105,8 +99,12 @@ VENT_SLATS = (0.0759, 0.0814, 0.0869, 0.0924)   # the louvres in each of the shr
 
 
 # the rifle's looks: receiver gunmetal, panels ceramic, grip and stock slate, its light photon; each takes the light
-# as a gun's metal or its stock does (wk.finish_of), but the counter's glass, kept as it is, and the vents, dark bores
+# as a gun's metal or its stock does (wk.finish_of), but the panels' screen-dark labels, kept as they are, and the
+# vents, dark bores
 FINISH = {'rifle_screen': None, 'rifle_vent': 'bore'}
+# its colour channels (strips.py `CHANNELS`), as its paint's (riflepaint.py `DYES`)
+DYES = {'rifle_receiver': 'main', 'rifle_panel': 'second', 'rifle_accent': 'accent', 'rifle_glow': 'light',
+        'rifle_lit': 'light', 'rifle_flash_core': 'light', 'rifle_flash_ray': 'light'}
 M = {'receiver': 'rifle_receiver', 'fitting': 'rifle_fitting', 'rail': 'rifle_rail', 'panel': 'rifle_panel',
      'stock': 'rifle_stock', 'grip': 'rifle_grip', 'accent': 'rifle_accent', 'cell': 'rifle_cell',
      'glow': 'rifle_glow', 'lit': 'rifle_lit', 'screen': 'rifle_screen', 'plate': 'rifle_plate',
@@ -120,17 +118,18 @@ for _name, (_ramp, _step, _rough, _metal, _glow) in {
         'rifle_screen': ('void', 2, 0.3, 0.0, False), 'rifle_plate': ('gunmetal', 8, 0.45, 0.6, False),
         'rifle_vent': ('void', 3, 0.6, 0.3, False), 'rifle_grip_band': ('slate', 3, 0.85, 0.0, False),
         'rifle_flash_core': ('photon', 14, 0.5, 0.0, True), 'rifle_flash_ray': ('photon', 11, 0.5, 0.0, True)}.items():
-    wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow, finish=FINISH.get(_name, wk.finish_of(_metal, _glow)))
+    wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow, tone=DYES.get(_name),
+            finish=FINISH.get(_name, wk.finish_of(_metal, _glow)))
 
 
 def _long(side, width):
     """A chamfer `width` wide along the receiver where its sides meet the faces turned up (`side` 1) or down (-1),
-    but for the counter's block, which stands square on its top."""
+    but along the slope, kept square as the painted model has it."""
     def pick(e):
         a, b = (f.normal for f in e.link_faces)
         y = (e.verts[0].co.y + e.verts[1].co.y) / 2
         return (any(abs(p.x) > 0.9 and side * q.z > 0.6 for p, q in ((a, b), (b, a)))
-                and not COUNTER_Y[0] - 0.003 <= y <= COUNTER_Y[1] + 0.003)
+                and not SLOPE_Y[0] - 0.003 <= y <= SLOPE_Y[1] + 0.003)
     return width, pick
 
 
@@ -168,16 +167,6 @@ def _bolts(name, points, at, out=0.0008, r=0.0019):
     """Hex bolt heads at each (ahead, up) of `points` on both sides, standing `out` proud of the faces `at`."""
     return [ob for k, (y, z) in enumerate(points)
             for ob in _sides(f'{name}{k}', wk.circle(r, 6, (y, z)), M['rail'], out, at, B_FINE)]
-
-
-def _panel(name, outline, cuts, mat, out=0.002):
-    """A panel on both sides cut by seams at `cuts` along the receiver, a bolt at two corners of each piece."""
-    obs, corners = [], []
-    for k, piece in enumerate(_pieces(outline, cuts)):
-        obs += _sides(f'{name}{k}', piece, mat, out)
-        (y0, z0), (y1, z1) = np.min(piece, axis=0), np.max(piece, axis=0)
-        corners += [(y0 + 0.0065, z0 + 0.0065), (y1 - 0.0065, z1 - 0.0065)]
-    return obs + _bolts(f'{name}_bolt', corners, HALF + out)
 
 
 def _stock():
@@ -291,14 +280,12 @@ def _trigger():
 
 
 def _receiver():
-    """The receiver: its body and stock, ceramic and slate panels cut by seams and bolted, the hazard band down each
-    side and its mark at the butt, the controls, the raked grip with its finger bands and ribs, the trigger and its
+    """The receiver: its body and stock, the stock's slate lower sides, the hazard band down each side and its mark at
+    the butt, the controls, the raked grip with its finger bands and ribs, the trigger and its
     guard."""
     obs = [wk.prism('rifle.body', BODY, -HALF, HALF, M['receiver'], axis=0, bevel=B_BODY,
                     chamfer=(_long(1, 0.005), _long(-1, 0.003)))] + _stock()
-    obs += _panel('rifle.stock_panel', STOCK_PANEL, SEAMS[:2], M['panel'])
     obs += _sides('rifle.stock_lower', STOCK_LOWER, M['stock'])
-    obs += _panel('rifle.front_panel', FRONT_PANEL, SEAMS[2:], M['panel'])
     obs += _sides('rifle.hazard', HAZARD, M['accent'], 0.0015, bevel=0.0004)
     obs += _sides('rifle.hazard_mark', HAZARD_MARK, M['accent'], 0.003)   # over the stock's panel
     obs += _controls()
@@ -312,15 +299,14 @@ def _receiver():
 
 
 def _shroud():
-    """The barrel's shroud, squared gunmetal on the receiver's lines, which the left fist closes round: a ceramic
-    panel cut by its seam, two louvred vents, the hazard band, a slate guard under it where the fist holds, and a
-    slate heat sink of fins between it and the emitter."""
+    """The barrel's shroud, squared gunmetal on the receiver's lines, which the left fist closes round: its side
+    panels' place (riflepanels.py), two louvred vents, the hazard band, a slate guard under it where the fist holds,
+    and a slate heat sink of fins between it and the emitter."""
     y0, y1 = SHROUD
     obs = [wk.prism('rifle.shroud', SHROUD_SIDE, -HALF, HALF, M['receiver'], axis=0, bevel=B_HOLD)]
     # the joint: a dark seat set in where the receiver's front corner is cut, so the cut reads as a seam
     obs.append(wk.prism('rifle.shroud_seat', [(FRONT_Y - 0.026, TOP), (FRONT_Y, 0.098), (FRONT_Y, TOP)],
                         -HALF + 0.003, HALF - 0.003, M['fitting'], axis=0))
-    obs += _panel('rifle.shroud_panel', SHROUD_PANEL, (SHROUD_SEAM,), M['panel'])
     obs += _sides('rifle.shroud_hazard', SHROUD_HAZARD, M['accent'], 0.0015, bevel=0.0004)
     for k, (ya, yb) in enumerate(((0.478, 0.498), (0.505, 0.525))):   # two vents down each side, louvred
         obs += _sides(f'rifle.vent{k}', [(ya - 0.001, 0.0705), (yb + 0.001, 0.0705), (yb + 0.001, 0.0945),
@@ -383,74 +369,6 @@ def _rail():
              (0.0118, RAIL_TOP), (-0.0118, RAIL_TOP), (-0.013, RAIL_TOP - 0.0012), (-0.013, top + 0.0085)]
     for k, y in enumerate(np.arange(y0 + 0.006, y1 - 0.006, 0.016)):
         obs.append(wk.prism(f'rifle.tooth{k}', tooth, y, y + 0.008, M['rail'], bevel=B_FINE))
-    return obs
-
-
-def _face(y):
-    """The counter's face's height at `y` along the receiver: up from the stock's step to the rail's back."""
-    (y0, y1), (z0, z1) = COUNTER_Y, COUNTER_Z
-    return TOP + z0 + (y - y0) * (z1 - z0) / (y1 - y0)
-
-
-def _on_face(x, v, lift):
-    """The point `x` across the counter's face, `v` up it from its back edge, `lift` off it."""
-    (y0, y1), (z0, z1) = COUNTER_Y, COUNTER_Z
-    t = math.atan2(z1 - z0, y1 - y0)
-    return np.array([x, y0, _face(y0)]) + v * np.array([0.0, math.cos(t), math.sin(t)]) + \
-        lift * np.array([0.0, -math.sin(t), math.cos(t)])
-
-
-def _length():
-    """The counter's face's length up its slope."""
-    return math.hypot(COUNTER_Y[1] - COUNTER_Y[0], COUNTER_Z[1] - COUNTER_Z[0])
-
-
-def counter_glass():
-    """The counter's glass in the working space: its face's corners as the eye sees it (top left, top right, bottom
-    right, bottom left; its top the edge away from the stock) and the face's outward normal."""
-    w, back, front, lift = COUNTER_GLASS
-    h = _length()
-    corners = [_on_face(x, v, lift) for x, v in ((-w, h - front), (w, h - front), (w, back), (-w, back))]
-    return corners, _on_face(0.0, 0.0, 1.0) - _on_face(0.0, 0.0, 0.0)
-
-
-def counter_sides():
-    """The receiver's sides standing proud of the counter's face, each a solid of half-spaces (n, d), n . p <= d, in
-    the working space: what hides the glass from an eye looking across the face."""
-    (y0, y1), (z0, z1) = COUNTER_Y, COUNTER_Z
-    s = (z1 - z0) / (y1 - y0)
-    base = TOP + z0 - s * y0   # the face's height where y is 0
-    return [[((-k, 0, 0), -CHANNEL), ((k, 0, 0), HALF), ((0, -1, 0), -y0), ((0, 1, 0), y1), ((0, s, -1), -base),
-             ((0, -s, 1), base + COUNTER_WALL)] for k in (-1, 1)]
-
-
-def counter():
-    """The counter, built in: its face is the receiver's top cut down and tilted back toward the eye, between the
-    receiver's sides standing just proud of it; dark glass in a thin bezel, the page drawing the count on it. Its
-    sides carry a lit strip under their top edge, so seen from the side (the figure's side views, the item) the
-    counter reads as a lit spot."""
-    (y0, y1), wall = COUNTER_Y, COUNTER_WALL
-    w, back, front, lift = COUNTER_GLASS
-    h = _length()
-    obs = []
-    for s in (-1, 1):
-        k = 'lr'[s > 0]
-        cheek = [(y0, _face(y0)), (y1, _face(y1)), (y1, _face(y1) + wall), (y0, _face(y0) + wall)]
-        obs.append(wk.prism(f'rifle.counter_side_{k}', cheek, min(s * CHANNEL, s * HALF), max(s * CHANNEL, s * HALF),
-                            M['receiver'], axis=0, bevel=0.0006))
-        ya, yb = y0 + 0.010, y1 - 0.008
-        lit = [(ya, _face(ya) - 0.003), (yb, _face(yb) - 0.003), (yb, _face(yb) + 0.0015), (ya, _face(ya) + 0.0015)]
-        obs.append(wk.prism(f'rifle.counter_lit_{k}', lit, min(s * HALF, s * (HALF + 0.0008)),
-                            max(s * HALF, s * (HALF + 0.0008)), M['glow'], axis=0))
-
-    def plate(name, x, v0, v1, up, mat, bevel=0.0):   # a plate on the face, `up` its top off it, a millimetre deep
-        pts = [_on_face(a, v, up) for a, v in ((-x, v0), (x, v0), (x, v1), (-x, v1))]
-        pts += [p - (_on_face(0.0, 0.0, 0.001) - _on_face(0.0, 0.0, 0.0)) for p in pts]
-        return wk.mesh(name, pts, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3),
-                                   (3, 7, 4, 0)], mat, bevel)
-    obs.append(plate('rifle.counter_bezel', w + 0.0025, back - 0.0025, h - front + 0.0025, lift - 0.0006,
-                     M['fitting'], B_FINE))
-    obs.append(plate('rifle.counter_glass', w, back, h - front, lift, M['screen']))
     return obs
 
 
@@ -518,10 +436,13 @@ def flash(name='rifle.flash'):
     return obs
 
 
-def build():
-    """The photon rifle in its frame: {'body': [objects], 'cell': [objects]}, the cell apart so a reload carries it."""
-    body = _receiver() + _shroud() + _emitter() + _rail() + counter() + _well()
+def build(painted=True):
+    """The photon rifle in its frame, in the owner's paint (riflepaint.py) if `painted`: {'body': [objects], 'cell':
+    [objects]}, the cell apart so a reload carries it."""
+    body = _receiver() + _shroud() + riflepanels.build(HALF, painted) + _emitter() + _rail() + _well()
     seated = cell()
+    if painted:
+        riflepaint.dress(body + seated)
     wk.transform(body + seated, FRAME)
     return {'body': body, 'cell': seated}
 

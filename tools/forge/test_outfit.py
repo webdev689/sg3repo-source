@@ -34,7 +34,7 @@ class Looks(unittest.TestCase):
             look = materials.LOOKS[name]
             self.assertIn(look.ramp, ramps, name)
             self.assertTrue(0 <= look.step < 16, name)
-            self.assertIsNone(look.tone, f'{name} is no skin and no hair: the page never recolours it')
+            self.assertIn(look.tone, (None, *strips.CHANNELS), f'{name}: the page recolours it by a channel alone')
         self.assertEqual(patrol.slot('usc_plate'), 0)
         self.assertEqual(len(set(patrol.SLOTS)), len(patrol.SLOTS))
 
@@ -173,13 +173,14 @@ class FirstPerson(unittest.TestCase):
     def test_every_garment_it_wears_is_made_in_a_look_of_its_own(self):
         for suit in SUITS:
             garments = fplayers.LAYERS[suit.ATTIRE].garments
-            self.assertEqual(garments[0][0], 'usc_sleeve', 'the sleeve first: it gives the upper arm')
+            self.assertIsNotNone(fparm.GARMENTS[garments[0][0]].upper, 'the sleeve first: it gives the upper arm')
+            self.assertEqual(garments[0][1], f'{suit.SUIT}_black' if suit is meridian else 'usc_navy')
             for name, mat in garments:
                 self.assertIn(name, fparm.GARMENTS)
                 self.assertIn(mat, patrol.SLOTS)
 
     def test_its_pieces_ride_the_forearm_or_the_palm(self):
-        for name, _ in fplayers.LAYERS[patrol.ATTIRE].garments:
+        for name, _ in {g for suit in SUITS for g in fplayers.LAYERS[suit.ATTIRE].garments}:
             if name == 'glove':
                 continue
             g = fparm.GARMENTS[name]
@@ -188,13 +189,26 @@ class FirstPerson(unittest.TestCase):
             self.assertEqual(len(piece), len(v))
             self.assertEqual(set(piece.tolist()), {-1} if g.cover == 'arm' else {0}, name)
 
+    def test_a_suit_s_own_forearm_lies_along_the_first_person_forearm(self):
+        import suitfp
+        r = 1.293
+        for suit in SUITS:
+            for name, _ in fplayers.LAYERS[suit.ATTIRE].garments:
+                if '_fp_' not in name:
+                    continue
+                v, t, _ = fparm.GARMENTS[name].make(1.29, r, fparm.WRIST - 0.04)
+                share = v[:, 2] / fparm.WRIST
+                self.assertTrue((share > suitfp.KEEP[0] - 1e-9).all() and (share < suitfp.KEEP[1] + 1e-9).all(), name)
+                off = np.hypot(v[:, 0], v[:, 1]) / fparm.sleeve_r(np.clip(share, 0.0, 1.0), r)
+                self.assertTrue(0.5 < np.median(off) < 1.6, (name, np.median(off)))
+
     @unittest.skipUnless(HAS_SKIMAGE, 'the hand is meshed by skimage')
     def test_the_dressed_arms_are_made_for_every_hold(self):
         import fpheld
         for name, h in fpheld.holds().items():
             move = next(iter(h['moves']))
-            for suit, want in ((patrol, {'usc_suit', 'usc_glove', 'usc_plate'}),
-                               (meridian, {'meridian_black', 'meridian_plum', 'meridian_gold'})):
+            for suit, want in ((patrol, {'usc_navy', 'usc_orange', 'usc_glove', 'usc_plate'}),
+                               (meridian, {'meridian_black', 'meridian_white', 'meridian_plum', 'meridian_gold'})):
                 dressed = fpheld.arms(name, move, h['moves'][move][0], fplayers.LAYERS[suit.ATTIRE].garments)
                 self.assertTrue(want <= {m for _, _, _, m in dressed}, name)
 

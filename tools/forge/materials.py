@@ -4,9 +4,9 @@ position (`rest`), so a painted line rides its part and never swims.
 
 A module that brings a garment or a weapon adds its own looks with `add` before the figure is built (this module needs
 no Blender until a material is made, so a look may be added when its module is imported); the layers that show them are
-graded by the same table. `tone` marks what the page may recolour: the skin, whose ramp it swaps for another skin's, the
-hair, and a blade's element, whose colour may change later. A `glow` look is light of its own, kept at its base step
-whichever way it faces; a `hole` look draws nothing, and nothing behind it, so the page shows what it draws there."""
+graded by the same table. `tone` marks what the page may recolour: the skin, the hair, a blade's element, and an
+outfit's or a weapon's colour channels (strips.py `CHANNELS`). A `glow` look is light of its own, kept at its base
+step whichever way it faces; a `hole` look draws nothing, nor anything behind it, so the page shows its own there."""
 from collections import namedtuple
 
 import palette

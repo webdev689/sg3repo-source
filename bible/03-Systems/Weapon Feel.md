@@ -16,7 +16,6 @@ code:
   - client/src/testground/shotKick.ts
   - client/src/testground/muzzles.ts
   - client/src/testground/crosshair.ts
-  - client/src/testground/counter.ts
   - client/src/testground/overlayDraw.ts
   - client/src/testground/aim.ts
   - client/src/forge/cardLight.ts
@@ -87,17 +86,9 @@ eyes as [[First-Person View]] says.
 - The rifle's is a circle, No Shores' gun's. It shows while the rifle can shoot what the crosshair is on: out in first
   person, aimed in third. As a reload fills, a white ring fills round it and the circle dims. With the blade drawn, a
   small dot shows in either view. Each shape sits on a dark edge a pixel deep, so it reads on any ground.
-- At the sights in first person none shows. The red dot is drawn in its frame's window, 2.5 design pixels across in
-  the ember ramp's step 11, with a softer ring a pixel wide at step 8, and nothing over the window. The optic's
-  reticle crosses its lens.
-
-### The rifle's counter
-
-In first person the glass at the back of the rifle's receiver shows the shots left in its cell, live: two seven-bar
-digits in the photon ramp's step 11, a leading zero kept. The forge leaves the glass dark and marks its four corners
-in each frame, as seen (`counter` in its first-person index); the page lays the digits on it, so they lean and narrow
-with the glass and ride every kick and sway of the picture. A frame that hides the glass, or an index that marks
-none, shows no digits. The count drops with each shot and fills again as a reload is done.
+- At the sights in first person none shows. The red dot is drawn in its frame's window, 4 design pixels across in
+  the ember ramp's step 11, with a softer ring a pixel and a half wide at step 8, and nothing over the window. The
+  optic's reticle crosses its lens.
 
 ### Aiming
 
@@ -108,7 +99,7 @@ it is down the sights ([[First-Person View]]).
 ### Drawing
 
 The arcs and the shots are drawn after the figure and before the first person's hands, so a gun's fire comes out
-from behind the gun. The crosshair, the counter's digits and the sights' marks go over everything. Every colour is
+from behind the gun. The crosshair and the sights' marks go over everything. Every colour is
 one of the palette's.
 
 ## Limits
@@ -121,5 +112,4 @@ one of the palette's.
 - The rifle's rise shows only within the room the forge draws below the screen's foot (No Shores' gun lies 5 pixels
   sunk below it); where it draws none, the rise is held back so the picture's cut edge never shows.
 - The owner's shooting feel's numbers are calls made to read strongly, to be tuned in the panel.
-- What the counter counts is the owner's question; until they answer, it counts the shots left. How many shots a
-  cell holds is a placeholder (twelve).
+- How many shots a cell holds is a placeholder (twelve). The rifle shows no count of them.

@@ -4,7 +4,7 @@
 // out before it is weighed, so it never shows through what is worn however the body bends. The card's shader does
 // this on the GPU (`stackShader.ts`, line for line); this is the same law on the processor, where the tests hold it.
 import type { Cell } from './looks.ts';
-import type { Rgb } from './palette.ts';
+import type { Palette, Rgb } from './palette.ts';
 
 /** The parts of the body a depth strip's blue names. */
 export const PART = { none: 0, torso: 1, armLeft: 2, armRight: 3, head: 6, footLeft: 7, footRight: 8 } as const;
@@ -98,6 +98,54 @@ export function swapped(rgb: Rgb, skin: SkinSwap | null): Rgb {
   return step < 0 ? rgb : (skin.to[step] ?? rgb);
 }
 
+/** An outfit's or a weapon's colour channels, as the forge marks them (strips.py `CHANNELS`): main, second, accent and
+ *  light. */
+export const CHANNELS = ['main', 'second', 'accent', 'light'] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+/** The colour channels' swap: the mark of the first (the index's `tones`, the rest after it in `CHANNELS`' order) and
+ *  the palette's ramp each takes, by its place among the ramps (none below 0). */
+export interface Dyes {
+  readonly mark: number;
+  readonly ramps: readonly number[];
+}
+
+/** The swap putting each channel `colours` names on that ramp of `palette`, its marks as `tones` gives them; null for
+ *  none named, or where the forge marks no channels. A ramp the palette lacks is a mistake. */
+export function dyesOf(
+  colours: Partial<Readonly<Record<Channel, string>>>,
+  tones: Readonly<Record<string, number>>,
+  palette: Palette,
+): Dyes | null {
+  const mark = tones[CHANNELS[0]] ?? 0;
+  if (mark <= 0 || CHANNELS.every((channel) => colours[channel] === undefined)) return null;
+  const ramps = [...palette.keys()];
+  return {
+    mark,
+    ramps: CHANNELS.map((channel, index) => {
+      if (tones[channel] !== mark + index) {
+        throw new Error(`the colour channel ${channel} is not marked ${mark + index}`);
+      }
+      const ramp = colours[channel];
+      if (ramp === undefined) return -1;
+      if (!palette.has(ramp)) throw new Error(`no ramp ${ramp} in the palette`);
+      return ramps.indexOf(ramp);
+    }),
+  };
+}
+
+/** `rgb` marked `mark`, on the ramp `dyes` picks for its colour channel at the step it is on, where it is a step of
+ *  `palette`'s; as it is otherwise. */
+export function dyed(rgb: Rgb, mark: number, dyes: Dyes | null, palette: Palette): Rgb {
+  const ramp = dyes ? (dyes.ramps[mark - dyes.mark] ?? -1) : -1;
+  if (!dyes || ramp < 0) return rgb;
+  for (const steps of palette.values()) {
+    const step = steps.findIndex((each) => each[0] === rgb[0] && each[1] === rgb[1] && each[2] === rgb[2]);
+    if (step >= 0) return [...palette.values()][ramp]?.[step] ?? rgb;
+  }
+  return rgb;
+}
+
 /** A layer's strips decoded: its colour and its depth (red and green the depth; blue the part in its low four bits,
  *  the recolour mark in its high four), RGBA, top row first, each `width` by `height`: a row of cells a view, a cell
  *  a frame. */
@@ -133,8 +181,8 @@ export const hidden = (hides: number, skin: number, mark: number, part: number):
   skin > 0 && mark === skin && ((hides >> part) & 1) === 1;
 
 /** The picture `layers` stack into, bottom first, in a box (`box`, its root where each layer's root is laid), seen
- *  in `view` at `frame` (a move shorter in a layer holds its last), each skin texel swapped by `skin`, and the skin
- *  of the parts `hides` names (a bit each) left out. */
+ *  in `view` at `frame` (a move shorter in a layer holds its last), each skin texel swapped by `skin`, the skin of
+ *  the parts `hides` names (a bit each) left out, and each colour channel's texels on the ramp `dye` picks. */
 export function stackPicture(
   layers: readonly Stacked[],
   box: Cell,
@@ -142,6 +190,7 @@ export function stackPicture(
   frame: number,
   skin: SkinSwap | null,
   hides = 0,
+  dye: { readonly dyes: Dyes; readonly palette: Palette } | null = null,
 ): Picture {
   const [width, height] = box.cell;
   const pixels = new Uint8Array(width * height * 4);
@@ -169,7 +218,8 @@ export function stackPicture(
         if (!weigh(best, texel, view >= 2)) continue;
         const own: Rgb = [strips.colour[source] ?? 0, strips.colour[source + 1] ?? 0, strips.colour[source + 2] ?? 0];
         const skinned = layer.skin > 0 && blue >> 4 === layer.skin;
-        pixels.set([...(skinned ? swapped(own, skin) : own), 255], spot * 4);
+        const shown = skinned ? swapped(own, skin) : own;
+        pixels.set([...(dye ? dyed(shown, blue >> 4, dye.dyes, dye.palette) : shown), 255], spot * 4);
         depth[spot] = lies;
       }
     }

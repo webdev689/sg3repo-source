@@ -149,12 +149,10 @@ class Aim(unittest.TestCase):
         self.assertNotIn('window', aim.marks('rifle_aim_iron'))
         self.assertNotIn('aim', aim.marks('rifle_ready'))
 
-    def test_every_rifle_move_has_its_muzzle_and_counter(self):
+    def test_every_rifle_move_has_its_muzzle_and_no_counter(self):
         for move, frames in self.rifle_moves.items():
             self.assertEqual(len(fplayers.marks(move)['muzzle']), len(frames), move)
-            self.assertEqual(len(fplayers.marks(move)['counter']), len(frames), move)
-        self.assertTrue(all(fplayers.marks('rifle_ready')['counter']))
-        self.assertEqual(fplayers.marks('rifle_aim_reddot')['counter'], [None])   # behind the eye, aimed
+            self.assertNotIn('counter', fplayers.marks(move), move)
         self.assertEqual(fplayers.marks('blade_idle'), {})
 
     def test_a_sight_draws_in_its_own_aim_moves_and_every_other_rifle_move(self):
@@ -199,7 +197,7 @@ class Finish(unittest.TestCase):
     def test_a_gun_s_metal_takes_the_steel_its_matte_parts_the_stock_its_lights_and_glass_none(self):
         for name, look in materials.LOOKS.items():
             if name.startswith(('rifle_', 'sight_')) and not look.hole:
-                want = (None if look.glow or name in ('rifle_screen', sights.LENS) else 'bore' if name == 'rifle_vent'
+                want = (None if look.glow or name in ('rifle_screen', *sights.GLASS) else 'bore' if name == 'rifle_vent'
                         else 'steel' if look.metal > 0.2 else 'stock')
                 self.assertEqual(look.finish, want, name)
                 self.assertTrue(look.finish is None or look.finish in materials.FINISH, name)
@@ -295,30 +293,6 @@ class Models(unittest.TestCase):
         index = [fprender.rastered(fprender.placed(layer, 'rifle_ready', 0)[1])[0] for layer in ('rifle', 'body')]
         self.assertTrue(any((k[below] >= 0).any() for k in index))
 
-    def test_the_counter_s_corners_land_on_its_glass(self):
-        import fprender
-        seen = 0
-        for move in [m for m in fplayers.moves() if fplayers.draws('rifle', m)]:
-            for f, quad in enumerate(aim.marks(move)['counter']):
-                if quad is None:
-                    continue
-                got = fprender.placed('rifle', move, f)[1]
-                index, _, which = fprender.rastered(got)
-                glass = np.array([g[4] == photon_rifle.M['screen'] for g in got])
-                xy = np.array(quad).reshape(4, 2)
-                a = np.roll(xy, 1, axis=0) - xy
-                b = np.roll(xy, -1, axis=0) - xy
-                a /= np.linalg.norm(a, axis=1)[:, None]
-                b /= np.linalg.norm(b, axis=1)[:, None]
-                sin = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
-                for x, y in xy + (a + b) / sin[:, None]:   # a pixel in from both of the corner's edges
-                    x, y = fpstage.OX + x, fpstage.OY + y
-                    if 0 <= x < fpstage.RW and 0 <= y < fpstage.RH:
-                        k = index[int(y), int(x)]
-                        self.assertTrue(k >= 0 and glass[which[k]], (move, f, round(x), round(y)))
-                seen += 1
-        self.assertGreater(seen, 0)
-
 
 @unittest.skipUnless(mathx.BLENDER, 'drawing needs Blender')
 class Unshown(unittest.TestCase):
@@ -343,6 +317,29 @@ class Unshown(unittest.TestCase):
                 changed |= bool((lit[0] != alone[0]).any())
         self.assertTrue(changed)   # a shadow cast or a reflection seen
 
+
+
+class Panels(unittest.TestCase):
+    def test_each_run_of_side_panels_is_parted_by_raked_seams_into_stepped_plates(self):
+        import riflepanels as rp
+
+        def area(poly):
+            p = np.asarray(poly, float)
+            return abs(np.sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1])) / 2
+
+        for kind, outline in (('stock', rp.STOCK), ('front', rp.FRONT), ('shroud', rp.SHROUD)):
+            got = rp.plates(outline, rp.SEAMS[kind])
+            self.assertEqual(len(got), len(rp.SEAMS[kind]) + 1)
+            self.assertEqual(len(rp.MARKS[kind]), len(got))
+            height = max(z for _, z in outline) - min(z for _, z in outline)
+            self.assertAlmostEqual(sum(map(area, got)) + rp.GAP * height * len(rp.SEAMS[kind]), area(outline), 6)
+            for a, b in zip(got, got[1:]):   # each seam leans ahead at its top, by RAKE of its height
+                foot, top = min(b, key=lambda p: (p[1], p[0])), min(b, key=lambda p: (-p[1], p[0]))
+                self.assertAlmostEqual(top[0] - foot[0], rp.RAKE * height, 6)
+            for plate in got:
+                field = rp.inset(plate, rp.RIM)
+                self.assertLess(area(field), area(plate))
+                self.assertTrue(all(min(p[0] for p in plate) < y < max(p[0] for p in plate) for y, _ in field))
 
 if __name__ == '__main__':
     unittest.main()
