@@ -28,13 +28,14 @@ code:
 ---
 # Testspace
 
-A page of its own where the starship the forge drew is flown in open space and fights practice drones, seen from
-behind and a little above, and painted and its camera moved from a panel
+A page of its own where the starship the forge drew is flown in open space and fights practice drones, seen from behind
+and a little above, and painted and its camera moved from a panel
 ([[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]],
 [[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]],
-[[The Testspace Camera Moves on Sliders]]). It is to starships what
-the [[Testground]] is to the figure. It draws with WebGPU only, in the palette's colours only. It is live on
-Cloudflare Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
+[[The Testspace Camera Moves on Sliders]],
+[[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]]). It is to starships what the
+[[Testground]] is to the figure. It draws with WebGPU only, in the palette's colours only. It is live on Cloudflare
+Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
 
 ## How it works
 
@@ -55,12 +56,14 @@ Cloudflare Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
 
 ### The site
 
-- `npm run build:testspace` builds the page alone into `target/testspace/`, with the ship's renders under
-  `/forge/ships/` and a `_redirects` that sends the site's root to `/testspace/`. Without the renders it refuses to
-  build, so a site never flies an empty sky.
+- `npm run build:site` builds the page and the [[Testground]] into `target/site/`, with the forge's renders under
+  `/forge/` and a `_redirects` that sends the site's root to `/testspace/`. Without the ship's renders or the figure's
+  it refuses to build, so a site never flies an empty sky or walks an empty field.
 - `.github/workflows/testspace.yml` builds it on each pull request and, on each push to main, publishes it to the
-  Cloudflare Pages project `stargrim`, making the project on the first publish. It draws the ship's renders itself
-  with Blender and keeps them until the forge or the palette changes.
+  Cloudflare Pages project `stargrim`, making the project on the first publish. It draws the forge's renders itself
+  with Blender: the ship's, kept until the forge or the palette changes, and the figure's, each run starting from the
+  last one's, drawing only what changed and keeping what it drew even when it is stopped or runs out of time
+  ([[The Testground Goes Live Beside the Testspace]]).
 - Publishing needs two of the repository's secrets: `CLOUDFLARE_API_TOKEN`, a token allowed to edit Cloudflare
   Pages, and `CLOUDFLARE_ACCOUNT_ID`. Without them a push to main fails at the publish, saying so.
 
@@ -77,6 +80,12 @@ Cloudflare Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
   lags 8°), and lets a strafe or a lift carry the craft up to 3 m across the view before it catches up. A move along the
   craft's nose never shows, even in a turn, so at any speed the ship holds still on the view. The ship's middle sits 62%
   down the view. Under reduced motion the camera stays square behind the craft.
+- **A boost**, as the speed climbs past the cruise's cap, widens the view, up to a third at the boost's cap, while the
+  camera nears the ship as much, so the ship keeps its size and its place while the space ahead deepens. As a boost
+  kicks in the camera falls back by how fast the speed climbs, about 4.5 m on a full boost, so the ship pulls away
+  smaller, then it catches up in about half a second. Speed lines, 32 grey streaks, rush out over the view's edges
+  from the point the ship flies toward, more and longer the nearer the speed is to the cap (`speedLines.ts`). Under
+  reduced motion none of the three show.
 - **The ship** is the forge's view nearest the craft's turn off the camera's, held until another is nearer by 1.5°,
   so a turn near the middle of two views never flickers between them. Its layers are stacked: the hull; the gear by
   how far it is down; the missile doors by how far they are open; the engines' low or high plume, flickering 12 times
@@ -91,7 +100,7 @@ Cloudflare Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
   the one aimed at starting three times as wide and closing in as the lock comes, the locked one and any a missile
   homes on in the lock's colour with a cross at its middle, and under a damaged drone a bar of its strength; and at
   the bottom left a mark for each missile in the rack, a mark for the gear lit while it is down, the phaser's heat
-  (in the lock's colour while it is overheated) and the craft's speed.
+  (in the lock's colour while it is overheated) and the craft's speed, full at the boost's cap.
 
 ### The controls
 

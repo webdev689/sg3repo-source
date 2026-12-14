@@ -6,7 +6,7 @@
 
 use crate::schema::ts_number;
 use flight::agreement::{SCRIPT, sweep};
-use flight::craft::JETS;
+use flight::craft::{BOOST, CRUISE, JETS};
 use flight::layout::EXPORTED;
 use flight::lock::LOCK_TICKS;
 use flight::targets::{FULL_HP, TARGET_RADIUS};
@@ -51,6 +51,8 @@ pub fn layout_ts() -> String {
     text.push_str(&format!("export const RACK = {RACK};\n"));
     text.push_str(&format!("export const LOCK_TICKS = {LOCK_TICKS};\n"));
     text.push_str(&format!("export const CONVERGE = {};\n", ts_number(CONVERGE)));
+    text.push_str(&format!("export const CRUISE = {};\n", ts_number(CRUISE)));
+    text.push_str(&format!("export const BOOST = {};\n", ts_number(BOOST)));
     text.push_str(&format!("export const START_WORLD: readonly number[] = [{}];\n", numbers(&start().to_floats())));
     text
 }
@@ -104,6 +106,7 @@ mod tests {
         assert!(layout.contains("export const MUZZLE_LEFT: readonly number[] = [-3.45, 1.7, 0.35];\n"));
         assert!(layout.contains("export const LENS: readonly number[] = [0.0, 6.6, -0.62];\n"));
         assert!(layout.contains(&format!("export const LOCK_TICKS = {LOCK_TICKS};\nexport const CONVERGE = 200.0;\n")));
+        assert!(layout.contains("export const CRUISE = 45.0;\nexport const BOOST = 130.0;\n"));
         let line = layout.lines().find_map(|line| line.strip_prefix("export const START_WORLD: readonly number[] = "));
         let written: Vec<u64> =
             row(line.expect("the start's world").trim_end_matches("];")).into_iter().map(f64::to_bits).collect();

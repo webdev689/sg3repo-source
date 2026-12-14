@@ -1,8 +1,8 @@
 """Vesper 07, the first starship: the owner's model (made in Astra, kept as `specs/vesper-mesh.json`), its nose along
 +Y, +Z up, +X its right, 13.1 m long and 14.9 m across the wings, with what the forge adds to fly and fight it: a
 blaster on each nacelle's flank, a missile launcher on each shoulder behind the canopy under a door, a phaser under
-the chin, jets at the nose and the tail for strafing and lifting, and one large leg that drops from a bay in the middle
-of the belly.
+the chin, jets at the nose and the tail for strafing and lifting, and three small legs that drop from bays under the
+front and under each wing's root.
 
 Its moving parts hang on hinges (`build`), posed by `pose_gear` and `pose_doors`. Where each effect starts is in
 `MOUNTS`, in the ship's frame, so each effect is built on its part; the flight rules fire from the same
@@ -91,16 +91,22 @@ JETS = {
     'tail_left_up': [_jet(TAIL_JET, -1, (0, 0, 1))], 'tail_left_down': [_jet(TAIL_JET, -1, (0, 0, -1))],
     'tail_right_up': [_jet(TAIL_JET, 1, (0, 0, 1))], 'tail_right_down': [_jet(TAIL_JET, 1, (0, 0, -1))],
 }
-# The gear: one leg under the middle of the belly, in a bay shut by two doors hinged at its outer edges. The doors
-# swing down and out first, then the leg drops out of the bay, its sleeve half as far as its foot, telescoping.
-# Stowed, all of it sits just inside the hull, so nothing shows until the doors open (test_ships.py checks it).
-BAY = (0.92, -0.5, -0.68)     # the right door's hinge: half the bay's width, the bay's middle along the ship, height
-BAY_LENGTH = 2.5
+# The gear: three small legs, one under the front and one under each wing's root, each in a bay shut by two doors
+# hinged at their outer edges. The doors swing down and out first, then each leg drops out of its bay, its sleeve half
+# as far as its foot, telescoping, all three feet to the one ground. Stowed, all of it sits just inside the hull, so
+# nothing shows until the doors open (test_ships.py checks it).
+GEARS = {   # each bay's middle across and along the ship, its doors' hinges' height, and its stowed foot's underside
+    'nose': (0.0, 2.5, -0.59, -0.595),
+    'left': (-2.2, -1.5, -0.675, -0.68),
+    'right': (2.2, -1.5, -0.675, -0.68),
+}
+BAY_HALF, BAY_LENGTH = 0.5, 1.4   # a bay's half width, its middle to each door's hinge, and its length
 BAY_SHUT, BAY_OPEN = 12.0, 98.0   # degrees each door hangs, its inner edge down: shut, along the belly's slope; open
-DOOR_THICK = 0.065            # metres a door and its stripe stand below its hinge
-SOLE = -0.69                  # the stowed foot's underside, just above the shut doors
-FOOT = (0.78, 1.2)            # the foot's half width and half length
-DROP = 2.5                    # metres the foot drops
+DOOR_THICK = 0.04             # metres a door and its stripe stand below its hinge
+FOOT = (0.43, 0.66)           # a foot's half width and half length
+PISTON_TOP = 1.01             # the piston's top above the foot's underside, the highest of a leg
+SLEEVE = (0.19, 0.85)         # the sleeve's bottom and top above the foot's underside
+GROUND = -2.2                 # where every foot stands, down
 OPENS, DROPS = (0.0, 0.4), (0.3, 1.0)   # the shares of the gear's travel over which the doors open and the leg drops
 DOOR_SWING = 112.0   # degrees each launcher door swings up and out
 EDGE = 0.03          # metres: the added parts' hard edges rounded, a fifth of a pixel at the ship's scale
@@ -188,36 +194,40 @@ def doors():
 
 
 def gear():
-    """The bay's doors, each hinged at its outer edge, and the leg's sleeve and the leg itself, each hung on what moves
-    it: {'bay_left', 'bay_right', 'sleeve', 'leg'}."""
-    x, y, roof = BAY
+    """Each gear's bay doors, hinged at their outer edges, and its leg's sleeve and the leg itself, each hung on what
+    moves it: {'bay_<gear>_left', 'bay_<gear>_right', 'sleeve_<gear>', 'leg_<gear>'} for the nose's and each wing's."""
     half = BAY_LENGTH / 2
     hinges = {}
-    for name in ('left', 'right'):
-        s = side_of(name)
-        hinge = pivot(f'vesper_bay_hinge_{name}', (s * x, y, roof))
-        inner, keel = -s * x, -s * (x - 0.4)
-        parts = [kit.box(f'vesper_bay_door_{name}', (min(inner, 0.0), -half, -0.05), (max(inner, 0.0), half, 0.0),
-                         'vesper_gunmetal', bevel=0.012),
-                 kit.box(f'vesper_bay_stripe_{name}', (min(inner, keel), 0.1 - half, -DOOR_THICK),
-                         (max(inner, keel), half - 0.1, -0.05), 'vesper_cinnabar')]
-        for ob in parts:
-            ob.parent = hinge
-        hinges[f'bay_{name}'] = hinge
-    sleeve = pivot('vesper_gear_sleeve', (0.0, y, SOLE))
-    for ob in (kit.prism('vesper_gear_sleeve_body', kit.circle(0.36, 12), 0.34, 1.54, 'vesper_gunmetal', axis=2),
-               kit.prism('vesper_gear_collar', kit.circle(0.43, 12), 0.3, 0.44, 'vesper_brass', axis=2, bevel=EDGE)):
-        ob.parent = sleeve
-    leg = pivot('vesper_gear_leg', (0.0, y, SOLE))
-    foot_x, foot_y = FOOT
-    for ob in (kit.prism('vesper_gear_piston', kit.circle(0.24, 10), 0.28, 1.84, 'vesper_titanium', axis=2),
-               kit.box('vesper_gear_ankle', (-0.36, -0.42, 0.17), (0.36, 0.42, 0.32), 'vesper_gunmetal', bevel=EDGE),
-               kit.box('vesper_gear_foot', (-foot_x, -foot_y, 0.03), (foot_x, foot_y, 0.17), 'vesper_porcelain',
-                       bevel=0.04),
-               kit.box('vesper_gear_foot_stripe', (-0.12, -1.05, 0.17), (0.12, 1.05, 0.19), 'vesper_cinnabar'),
-               kit.box('vesper_gear_sole', (-0.7, -1.12, 0.0), (0.7, 1.12, 0.03), 'vesper_carbon')):
-        ob.parent = leg
-    hinges.update(sleeve=sleeve, leg=leg)
+    for name, (x, y, roof, sole) in GEARS.items():
+        for side in ('left', 'right'):
+            s = side_of(side)
+            hinge = pivot(f'vesper_bay_hinge_{name}_{side}', (x + s * BAY_HALF, y, roof))
+            inner, keel = -s * BAY_HALF, -s * (BAY_HALF - 0.22)
+            for ob in (kit.box(f'vesper_bay_door_{name}_{side}', (min(inner, 0.0), -half, -0.028),
+                               (max(inner, 0.0), half, 0.0), 'vesper_gunmetal', bevel=0.008),
+                       kit.box(f'vesper_bay_stripe_{name}_{side}', (min(inner, keel), 0.06 - half, -DOOR_THICK),
+                               (max(inner, keel), half - 0.06, -0.028), 'vesper_cinnabar')):
+                ob.parent = hinge
+            hinges[f'bay_{name}_{side}'] = hinge
+        sleeve = pivot(f'vesper_gear_sleeve_{name}', (x, y, sole))
+        for ob in (kit.prism(f'vesper_gear_sleeve_body_{name}', kit.circle(0.2, 12), *SLEEVE, 'vesper_gunmetal',
+                             axis=2),
+                   kit.prism(f'vesper_gear_collar_{name}', kit.circle(0.24, 12), 0.165, 0.24, 'vesper_brass', axis=2,
+                             bevel=EDGE)):
+            ob.parent = sleeve
+        leg = pivot(f'vesper_gear_leg_{name}', (x, y, sole))
+        foot_x, foot_y = FOOT
+        for ob in (kit.prism(f'vesper_gear_piston_{name}', kit.circle(0.13, 10), 0.15, PISTON_TOP, 'vesper_titanium',
+                             axis=2),
+                   kit.box(f'vesper_gear_ankle_{name}', (-0.2, -0.23, 0.094), (0.2, 0.23, 0.176), 'vesper_gunmetal',
+                           bevel=EDGE),
+                   kit.box(f'vesper_gear_foot_{name}', (-foot_x, -foot_y, 0.017), (foot_x, foot_y, 0.094),
+                           'vesper_porcelain', bevel=0.022),
+                   kit.box(f'vesper_gear_foot_stripe_{name}', (-0.066, -0.58, 0.094), (0.066, 0.58, 0.105),
+                           'vesper_cinnabar'),
+                   kit.box(f'vesper_gear_sole_{name}', (-0.385, -0.616, 0.0), (0.385, 0.616, 0.017), 'vesper_carbon')):
+            ob.parent = leg
+        hinges.update({f'sleeve_{name}': sleeve, f'leg_{name}': leg})
     return hinges
 
 
@@ -246,14 +256,16 @@ def eased(share):
 
 
 def pose_gear(hinges, down):
-    """The gear from stowed (0), its bay shut just inside the belly, to down (1): the doors open, then the leg drops."""
+    """The gear from stowed (0), its bays shut just inside the hull, to down (1): the doors open, then the legs drop,
+    each foot to the ground."""
     doors = eased((down - OPENS[0]) / (OPENS[1] - OPENS[0]))
     drop = eased((down - DROPS[0]) / (DROPS[1] - DROPS[0]))
-    for name in ('left', 'right'):
-        angle = BAY_SHUT + (BAY_OPEN - BAY_SHUT) * doors
-        hinges[f'bay_{name}'].rotation_euler = (0.0, math.radians(-side_of(name) * angle), 0.0)
-    hinges['sleeve'].location.z = SOLE - DROP / 2 * drop
-    hinges['leg'].location.z = SOLE - DROP * drop
+    angle = BAY_SHUT + (BAY_OPEN - BAY_SHUT) * doors
+    for name, (_, _, _, sole) in GEARS.items():
+        for side in ('left', 'right'):
+            hinges[f'bay_{name}_{side}'].rotation_euler = (0.0, math.radians(-side_of(side) * angle), 0.0)
+        hinges[f'sleeve_{name}'].location.z = sole - (sole - GROUND) / 2 * drop
+        hinges[f'leg_{name}'].location.z = sole - (sole - GROUND) * drop
 
 
 def pose_doors(hinges, open_share):

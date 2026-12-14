@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { BOOST, CRUISE } from '../../../generated/messages/ts/flightLayout.ts';
 import { Chase, DISTANCE, eased, type Quat, relative, rotate, spun, viewTurn } from './chase.ts';
 
 const LEVEL: Quat = [1, 0, 0, 0];
@@ -149,4 +150,29 @@ test("at any turn and height, the forge's camera on the forge turn looks and sta
     for (const [way, axis] of [0, 1].flatMap((way) => [0, 1, 2].map((axis) => [way, axis] as const)))
       near(forge[way]?.[axis] ?? Number.NaN, seen[way]?.[axis] ?? Number.NaN, `${height}° way ${way} axis ${axis}`);
   }
+});
+
+test('a boost widens the view about the ship, which keeps its size, and the camera falls back as it kicks in', () => {
+  const chase = new Chase(12, 10, LEVEL);
+  const follow = (speed: number) => chase.follow([0, 0, 0], LEVEL, 1 / 60, 480, 270, speed);
+  const drawn = () => chase.scaleAt(chase.seen([0, 0, 0]).depth) / 10;
+  follow(CRUISE);
+  near(drawn(), 1, 'cruising');
+  const ahead = chase.toward([0, 1, 0]).y;
+  // The boost kicks in, the speed climbing to its cap in about three quarters of a second.
+  let smallest = 1;
+  for (let tick = 0; tick < 60; tick++) {
+    follow(Math.min(BOOST, CRUISE + (110 * tick) / 60));
+    smallest = Math.min(smallest, drawn());
+  }
+  assert.ok(smallest < 0.9, `the camera falls back: the ship drew at ${smallest}`);
+  for (let tick = 0; tick < 300; tick++) follow(BOOST);
+  near(drawn(), 1, 'caught up, the ship at its size');
+  near(chase.widened, 1, 'widened');
+  near(chase.seen([0, 0, 0]).y, 270 * 0.62, 'the ship where it was on the view');
+  assert.ok(chase.toward([0, 1, 0]).y > ahead, 'the far way ahead nearer the middle');
+  // Reduced motion hands the camera no speed: no widening, no falling back.
+  chase.follow([0, 0, 0], LEVEL, Infinity, 480, 270, 0);
+  near(chase.widened, 0, 'unwidened');
+  near(drawn(), 1, 'reduced motion');
 });

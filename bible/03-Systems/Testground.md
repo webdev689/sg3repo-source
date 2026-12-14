@@ -26,6 +26,7 @@ code:
   - client/src/testground/crosshair.ts
   - client/src/forge/
   - vite.config.ts#forgeRenders
+  - .github/workflows/testspace.yml
 ---
 # Testground
 
@@ -41,6 +42,9 @@ in the palette's colours only.
 - `npm run dev` serves it at `/testground/`. The dev server serves the forge's renders at `/forge/`: the repository's
   `forge-out/`, or the folder `FORGE_OUT` names; only `.png` and `.json` files inside it. Without the forge's index
   (`/forge/looks.json`) the page says so in one line, with the command that renders it, and draws the course alone.
+- On the web it is at `/testground/`, on the testspace's site, published with it on each push to main
+  ([[The Testground Goes Live Beside the Testspace]]). The workflow draws the figure itself, as `render.py --all`
+  does, starting from what its last run drew and keeping what it draws even when it is stopped ([[Testspace]]).
 - Its page and its worker are those of [[The Game Thread]], with the testground in place of the game: the page hears
   the player and hands the canvas over; the worker asks for the device, loads the walker, and draws. The panel's asks
   and what the figure is go between them as the testground's own messages, beside the game's.

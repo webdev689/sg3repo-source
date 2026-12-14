@@ -1,5 +1,5 @@
-# The testspace's own site on Cloudflare Pages: built with the ship's renders on each pull request, so a change that
-# breaks it shows before it merges, and published on each push to main.
+# The site of the testspace and the testground on Cloudflare Pages: built with the forge's renders on each pull
+# request, so a change that breaks it shows before it merges, and published on each push to main.
 name: testspace
 
 on:
@@ -17,7 +17,8 @@ concurrency:
 jobs:
   testspace:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The figure, drawn from nothing, takes hours; what a run draws is kept even when it is stopped.
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,9 +46,9 @@ jobs:
           path: forge-out/ships
           key: ships-${{ hashFiles('tools/forge/**', 'shared/palette.json') }}
       - name: Blender as a Python module
-        if: steps.renders.outputs.cache-hit != 'true'
         run: |
-          sudo apt-get update
+          # A source the runner adds beside Ubuntu's can refuse the update; the install still fails without Ubuntu's.
+          sudo apt-get update || true
           sudo apt-get install -y --no-install-recommends \
             libxrender1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libvulkan1
           pipx install uv==0.13.15
@@ -56,8 +57,27 @@ jobs:
       - name: The ship's renders
         if: steps.renders.outputs.cache-hit != 'true'
         run: '"$RUNNER_TEMP/bpy/bin/python" -I tools/forge/shiprender.py --out forge-out --threads 4'
+      # The figure's strips each keep themselves until what they show changes (tools/forge/cache.py), so each run
+      # starts from the last one's, draws only what changed, and keeps what it drew even when it is stopped.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            forge-out
+            !forge-out/ships
+          key: figure-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: figure-
+      - name: The figure's renders
+        id: figure
+        run: '"$RUNNER_TEMP/bpy/bin/python" -I tools/forge/render.py --all --out forge-out --threads 4'
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && steps.figure.outcome != 'skipped'
+        with:
+          path: |
+            forge-out
+            !forge-out/ships
+          key: figure-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Build
-        run: npm run -s build:testspace
+        run: npm run -s build:site
       - name: Publish
         if: github.event_name == 'push'
         env:
@@ -73,4 +93,4 @@ jobs:
           if ! npx wrangler pages project list --json | grep -q '"stargrim"'; then
             npx wrangler pages project create stargrim --production-branch main
           fi
-          npx wrangler pages deploy target/testspace --project-name stargrim --branch main
+          npx wrangler pages deploy target/site --project-name stargrim --branch main
