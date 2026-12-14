@@ -9,6 +9,7 @@ so the bare body keeps its whole skin. `part` sets every pixel's part where the 
 weapon registered with `item` is also drawn as an item (items.py); its `contacts` are its hands' (handaudit.py)."""
 from collections import namedtuple
 
+import hair
 import meridian
 import patrol
 import raster
@@ -67,20 +68,15 @@ def _body(figure):
     return [figure.skin.ob] + [ob for kinds in figure.hands.values() for ob in kinds.values()]
 
 
-def _hair_short(figure):
-    import hair
-    return [hair.cap(figure).ob]
-
-
 def _brows(figure):
-    import hair
     return [hair.brows(figure).ob]
 
 
 HAIR_ORDER, HAIR_UNDER = 0.07, 0.03   # hair drawn this much nearer than it lies on the head; a drape this far behind
 add_figure('bare', _bare)
 add('body', _body)
-add('hair_short', _hair_short, part=raster.HAIR_PART, order=HAIR_ORDER, under=HAIR_UNDER)
+for _name, _style, _suited, _twin in hair.LAYERS:
+    add(_name, hair.make(_name, _style, _suited, _twin), part=raster.HAIR_PART, order=HAIR_ORDER, under=HAIR_UNDER)
 add('brows', _brows, shaped=True, part=raster.HAIR_PART, order=HAIR_ORDER, under=HAIR_UNDER)
 add(patrol.ATTIRE, patrol.attire, shaped=True, order=patrol.ORDER, hides=patrol.HIDES[patrol.ATTIRE])
 add(patrol.HELMET, patrol.helmet, shaped=True, order=patrol.ORDER, hides=patrol.HIDES[patrol.HELMET])

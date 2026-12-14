@@ -24,10 +24,31 @@ export type Sight = (typeof SIGHTS)[number];
 export const OUTFITS = ['none', 'usc_patrol', 'meridian'] as const;
 export type Outfit = (typeof OUTFITS)[number];
 
-/** How the figure is dressed: its body, its skin, the outfit it wears and whether it wears that outfit's helmet. */
+/** The hair styles the forge draws on the body, any of which a figure may wear. */
+export const HAIRS = [
+  'crop',
+  'shoulder',
+  'tied',
+  'topknot',
+  'warrior',
+  'crest',
+  'long',
+  'short',
+  'braid',
+  'tails',
+  'crown',
+  'bun',
+  'sidebraid',
+  'ponytail',
+] as const;
+export type Hair = (typeof HAIRS)[number];
+
+/** How the figure is dressed: its body, its skin, its hair, the outfit it wears and whether it wears that outfit's
+ *  helmet. */
 export interface Dress {
   readonly body: Body;
   readonly skin: Skin;
+  readonly hair: Hair;
   readonly outfit: Outfit;
   readonly helmet: boolean;
 }

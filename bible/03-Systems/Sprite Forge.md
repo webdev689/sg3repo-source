@@ -18,6 +18,7 @@ code:
   - tools/forge/blade.py
   - tools/forge/rifle.py
   - tools/forge/hair.py
+  - tools/forge/hairhang.py
   - tools/forge/patrol.py
   - tools/forge/patrolsuit.py
   - tools/forge/patrolgear.py
@@ -106,14 +107,29 @@ run it.
 
 ### Layers and moves
 
-A strip shows one layer in one move. The layers now drawn are `body` (the bare skin, hands included), `hair_short`,
-`brows`, the two outfits, the watch suit `outfit_usc_patrol` and the Meridian set `outfit_meridian`, and their helmets
-`helmet_usc_patrol` and `helmet_meridian` for the figure, and `body` (the bare arms) and each outfit's sleeve, glove
-and plates for first person, under the outfit's name; the outfits are drawn in every move ([[Outfits]]). The weapons'
-layers are [[Forge Weapons and Sights]]. The hair's ramp is `PLACEHOLDER_HAIR_RAMP` until the owner names one; the
-page may recolour the skin, the hair and the blade's element (its emitter and the line on its edge, in the figure's
-strips and first person's, not its item picture), whose colour the owner means to change: "for the sword I plan on
-wanting to utilize different colors".
+A strip shows one layer in one move. The layers now drawn are `body` (the bare skin, hands included), the hair
+(below), `brows`, the two outfits, the watch suit `outfit_usc_patrol` and the Meridian set `outfit_meridian`, and their
+helmets `helmet_usc_patrol` and `helmet_meridian` for the figure, and `body` (the bare arms) and each outfit's sleeve,
+glove and plates for first person, under the outfit's name; the outfits are drawn in every move ([[Outfits]]). The
+weapons' layers are [[Forge Weapons and Sights]]. The hair's ramp is `PLACEHOLDER_HAIR_RAMP` until the owner names
+one; the page may recolour the skin, the hair and the blade's element (its emitter and the line on its edge, in the
+figure's strips and first person's, not its item picture), whose colour the owner means to change: "for the sword I
+plan on wanting to utilize different colors".
+
+The hair is No Shores' fourteen styles, each a layer `hair_<style>` drawn in every move: `crop`, `shoulder`, `tied`,
+`topknot`, `warrior`, `crest`, `long`, `short`, `braid`, `tails`, `crown`, `bun`, `sidebraid` and `ponytail`.
+
+- **The cap.** The head's own surface above the hairline, pushed out, fuller at the crown, shaved where the style
+  shaves it and raised in its knots or its braided ring; cut on the body as built, so it moves with the head and the
+  nape with the neck.
+- **What hangs.** A style that falls loose or is gathered in tails is laid afresh each frame from the head as it
+  stands (`hairhang.py`): down the world, clear of the body at each height, never drawn in under the row above faster
+  than hair falls. It is carried through the move's keys, so its tip trails the head's way and blows back on a walk.
+  Each such style is drawn again hung clear of both outfits at once (`hair_<style>_suited`).
+- **The twin.** The side braid, shaved on one side, is drawn again shaved on the other (`_l`), for the views drawn
+  mirrored.
+- **Its key.** What is laid afresh each frame is drawn from its vertices as they stand and keyed by every joint, by
+  the code that lays it and by what it clears, so the cache redraws it whenever the body under it moves.
 
 | Moves | Frames a view | What plays them |
 |---|---|---|
@@ -264,7 +280,8 @@ naming its source in `specs/moves.json`.
 - The contrast is a curve a class set by hand to the owner's chosen shading, the skin's tuned by eye to the bare
   body's spread, not fitted to any picture. First person's arms take it over their hold's `figure`
   (`specs/fp-holds.json`): its light falls on them harder than on the square it is measured on.
-- The bare skin, the short hair, the brows and the two outfits are drawn here; the weapons are their own layers,
+- The bare skin, the hair, the brows and the two outfits are drawn here; the weapons are their own layers,
   [[Forge Weapons and Sights]].
+- Hair hung over an outfit clears both outfits at once, so over the slimmer one it lies a little off the collar.
 - A shaped layer's pieces are fitted to each body's own outline, so the attire fits whatever the body's shape, but
   a plate bent with the skin under it stretches as that skin does in a deep bend.

@@ -116,9 +116,11 @@ class Figure:
             self._mats, self._at = {}, {}
             self.made = {n: cache.digest([self._object(ob, fig) for ob in obs])
                          for n, (fig, obs) in self._built.items()}
-            # the joints each layer's skins are weighted to: a skin moves with them alone
+            # the joints each layer's skins are weighted to: a skin moves with them alone; what is laid afresh each
+            # frame (hair that hangs) is laid off the whole body as it stands, so moves with every joint (`laid`)
             self.joints = {n: sorted({j for sk in fig.skins if sk.ob in obs for j, w in zip(sk.joints, sk.w.max(axis=0))
                                       if w > 0}) for n, (fig, obs) in self._built.items()}
+            self.laid = {n: any(o in fig.remade for o in obs) for n, (fig, obs) in self._built.items()}
         return self._built
 
     def _material(self, m):
@@ -130,14 +132,17 @@ class Figure:
 
     def _object(self, ob, fig):
         """An object as its layer draws it: its mesh, modifiers and materials, its place, a skin's joints, weights and
-        pieces, the joint a hung part rides and the hand that holds a held one."""
+        pieces, the joint a hung part rides and the hand that holds a held one; what is laid afresh each frame, the
+        code that lays it and what it is laid clear of."""
         skin = next((sk for sk in fig.skins if sk.ob == ob), None)
+        files, over = fig.remade.get(ob, (None, None))
+        laid = [[cache.code_key(files), over and [self._object(o, over) for o in over.worn]]] if files else []
         return cache.digest(plain(ob.name), mesh_digest(ob.data) if ob.type == 'MESH' else ob.type,
                             [(m.type, _props(m)) for m in ob.modifiers],
                             [self._material(s.material) for s in ob.material_slots], ob.matrix_world,
                             next((j for o, j in fig.parts if o == ob), None),
                             next((k for k, obs in fig.held.items() if ob in obs), None),
-                            skin and [skin.joints, skin.w, skin.heads, skin.alpha])
+                            skin and [skin.joints, skin.w, skin.heads, skin.alpha], *laid)
 
     def _placed(self, fig, move, f, v):
         """Figure `fig` placed at frame `f` of `move` in view `v` as a strip is drawn (drawing.py `Drawer.frame`): the
@@ -161,10 +166,11 @@ class Figure:
 
     def frame(self, layer, move, f, v):
         """Layer `layer`'s frame `f` of `move` in view `v`: each of its objects' place and whether it shows, and the
-        world matrices of the joints its skins are weighted to."""
+        world matrices of the joints its skins are weighted to, or of every joint where it lays something afresh."""
         fig, obs = self._build()[layer]
         _, W, at = self._placed(fig, move, f, v)
-        return cache.digest([at[ob.as_pointer()] for ob in obs], [W[j] for j in self.joints[layer]])
+        joints = sorted(W) if self.laid[layer] else self.joints[layer]
+        return cache.digest([at[ob.as_pointer()] for ob in obs], [W[j] for j in joints])
 
     def strip(self, layer, move):
         """Strip `layer`_`move`'s key: the stage, the layer's make and grade, and each frame of each view."""

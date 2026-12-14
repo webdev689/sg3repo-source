@@ -3,20 +3,22 @@ import { test } from 'node:test';
 import { BLADE, type Figure, layersOf, mirroredLayers, RIFLE } from './figure.ts';
 import { readIndex } from './looks.ts';
 
-/** An index where each layer named draws in every move named. */
+/** An index where each layer named draws in every move named, and the closed helmet hides the face. */
 function indexOf(layers: readonly string[], moves = ['idle', 'blade_draw', 'blade_idle']) {
   const cell = { cell: [10, 10], frames: 1, root: [5, 9] };
   const man = {
     moves: Object.fromEntries(moves.map((move) => [move, cell])),
     layers: Object.fromEntries(layers.map((layer) => [layer, moves])),
   };
-  return readIndex({ bodies: { man } });
+  return readIndex({ bodies: { man }, hides: { helmet_meridian: ['skull'] } });
 }
 
 const ALL = [
   'body',
   'head_ears',
-  'hair_short',
+  'hair_crop',
+  'hair_long',
+  'hair_long_suited',
   'brows',
   'outfit_usc_patrol',
   'helmet_usc_patrol',
@@ -28,24 +30,25 @@ const ALL = [
   'rifle',
   'rifle_back',
 ];
-const bare: Figure = { body: 'man', outfit: 'none', helmet: false, carried: [] };
+const bare: Figure = { body: 'man', hair: 'crop', outfit: 'none', helmet: false, carried: [] };
 
 test('a bare figure stacks its body, its head parts, its hair and brows', () => {
-  assert.deepEqual(layersOf(bare, 'idle', indexOf(ALL)), ['body', 'head_ears', 'hair_short', 'brows']);
+  assert.deepEqual(layersOf(bare, 'idle', indexOf(ALL)), ['body', 'head_ears', 'hair_crop', 'brows']);
 });
 
-test('the outfit chosen is worn over the body, and its own helmet hides the hair and brows', () => {
+test('the outfit chosen is worn over the body, its helmet hides the hair, and a closed one the brows', () => {
   const index = indexOf(ALL);
   assert.deepEqual(layersOf({ ...bare, outfit: 'usc_patrol' }, 'idle', index), [
     'body',
     'head_ears',
-    'hair_short',
+    'hair_crop',
     'brows',
     'outfit_usc_patrol',
   ]);
   assert.deepEqual(layersOf({ ...bare, outfit: 'usc_patrol', helmet: true }, 'idle', index), [
     'body',
     'head_ears',
+    'brows',
     'outfit_usc_patrol',
     'helmet_usc_patrol',
   ]);
@@ -55,7 +58,16 @@ test('the outfit chosen is worn over the body, and its own helmet hides the hair
     'outfit_meridian',
     'helmet_meridian',
   ]);
-  assert.deepEqual(layersOf({ ...bare, helmet: true }, 'idle', index), ['body', 'head_ears', 'hair_short', 'brows']);
+  assert.deepEqual(layersOf({ ...bare, helmet: true }, 'idle', index), ['body', 'head_ears', 'hair_crop', 'brows']);
+});
+
+test('hair that hangs is hung clear of an outfit where one is worn', () => {
+  const index = indexOf(ALL);
+  const long: Figure = { ...bare, hair: 'long' };
+  assert.deepEqual(layersOf(long, 'idle', index).slice(2, 3), ['hair_long']);
+  assert.deepEqual(layersOf({ ...long, outfit: 'meridian' }, 'idle', index).slice(2, 3), ['hair_long_suited']);
+  // A style the forge draws no way over an outfit (it hangs nothing) keeps its own.
+  assert.deepEqual(layersOf({ ...bare, outfit: 'meridian' }, 'idle', index).slice(2, 3), ['hair_crop']);
 });
 
 test('each weapon shows where it is: stowed where it hangs, in hand, or the layer a draw shows', () => {
@@ -97,10 +109,10 @@ test('only what the forge draws in the move is stacked', () => {
 });
 
 test("mirrored, each side's pieces wear their twins together where every one has its twin", () => {
-  const index = indexOf([...ALL, 'blade_hip_l', 'blade_l', 'hair_short_l']);
-  assert.deepEqual(mirroredLayers(['body', 'hair_short', 'blade_hip'], 'idle', index, 'man'), [
+  const index = indexOf([...ALL, 'blade_hip_l', 'blade_l', 'hair_sidebraid', 'hair_sidebraid_l']);
+  assert.deepEqual(mirroredLayers(['body', 'hair_sidebraid', 'blade_hip'], 'idle', index, 'man'), [
     'body',
-    'hair_short_l',
+    'hair_sidebraid_l',
     'blade_hip_l',
   ]);
   assert.deepEqual(mirroredLayers(['body', 'blade'], 'idle', index, 'man'), ['body', 'blade_l']);

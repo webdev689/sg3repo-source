@@ -4,17 +4,18 @@ import { BINDINGS, type Shown } from '../../platform/testground.ts';
 import { askOf, CHOICES, controlLines, keyWords, moveWords, valuesOf } from './panelAsks.ts';
 
 const SHOWN: Shown = {
-  dress: { body: 'unisex', skin: 'skin_mid', outfit: 'usc_patrol', helmet: true },
+  dress: { body: 'unisex', skin: 'skin_mid', hair: 'crop', outfit: 'usc_patrol', helmet: true },
   weapon: 'none',
   firstPerson: false,
   sight: 'iron',
 };
 
-test('the panel offers the skin tone, outfit, helmet, weapon, view and rifle sight in plain words', () => {
+test('the panel offers the skin tone, hair, outfit, helmet, weapon, view and rifle sight in plain words', () => {
   assert.deepEqual(
     CHOICES.map(({ label, options }) => `${label}: ${options.map((option) => option.label).join(', ')}`),
     [
       'Skin tone: Fair, Medium, Deep',
+      'Hair: Crop, Shoulder, Tied, Topknot, Warrior, Crest, Long, Short, Braid, Tails, Crown, Bun, Sidebraid, Ponytail',
       'Outfit: USC patrol, Meridian, None',
       'Helmet: On, Off',
       'Weapon: None, Blade, Rifle',
@@ -26,6 +27,7 @@ test('the panel offers the skin tone, outfit, helmet, weapon, view and rifle sig
 
 test('each choice asks for that one thing changed, the rest kept as it is', () => {
   assert.deepEqual(askOf('skin', 'skin_deep'), { kind: 'dress', dress: { skin: 'skin_deep' } });
+  assert.deepEqual(askOf('hair', 'sidebraid'), { kind: 'dress', dress: { hair: 'sidebraid' } });
   assert.deepEqual(askOf('outfit', 'meridian'), { kind: 'dress', dress: { outfit: 'meridian' } });
   assert.deepEqual(askOf('outfit', 'none'), { kind: 'dress', dress: { outfit: 'none' } });
   assert.deepEqual(askOf('helmet', 'off'), { kind: 'dress', dress: { helmet: false } });
@@ -39,6 +41,7 @@ test('each choice asks for that one thing changed, the rest kept as it is', () =
 test('the panel shows the figure as the thread says it is, a key’s change included', () => {
   assert.deepEqual(valuesOf(SHOWN), {
     skin: 'skin_mid',
+    hair: 'crop',
     outfit: 'usc_patrol',
     helmet: 'on',
     weapon: 'none',

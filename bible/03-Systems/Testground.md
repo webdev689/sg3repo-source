@@ -44,9 +44,10 @@ in the palette's colours only.
 - Its page and its worker are those of [[The Game Thread]], with the testground in place of the game: the page hears
   the player and hands the canvas over; the worker asks for the device, loads the walker, and draws. The panel's asks
   and what the figure is go between them as the testground's own messages, beside the game's.
-- The panel, at the top left, chooses the skin tone (fair, medium, deep), the outfit (USC patrol, Meridian, none),
-  the helmet (on, off), the weapon (none, blade, rifle) and the view (first, third), and plays any move the forge drew
-  for the body once, where the figure stands, a fifth of a second a frame. It shows the figure as it is,
+- The panel, at the top left, chooses the skin tone (fair, medium, deep), the hair (any of the forge's fourteen
+  styles; cropped at first), the outfit (USC patrol, Meridian, none), the helmet (on, off), the weapon (none, blade,
+  rifle) and the view (first, third), and plays any move the forge drew for the body once, where the figure stands, a
+  fifth of a second a frame. It shows the figure as it is,
   a key's change included, and lists the controls, read from the bindings, under a heading that folds them away.
   A choice asks for that one thing changed, so two made before the figure answers both hold.
 - The panel also chooses the rifle's sight (iron sights, red dot, optic), and holds the feel's sliders and the
@@ -85,8 +86,9 @@ the view. The up and down arrows, V, C, R and H are the testground's own.
 
 ### The figure
 
-- **Composed**: its body, the head parts the forge draws, its short hair and brows unless a helmet is on, the outfit,
-  the outfit's own helmet, then both weapons, each where it is: the blade folded on the hip, the rifle slung on the
+- **Composed**: its body, the head parts the forge draws, its hair unless a helmet is on (hung clear of the outfit
+  where one is worn and the style hangs), its brows unless the helmet closes over the face, the outfit, the outfit's
+  own helmet, then both weapons, each where it is: the blade folded on the hip, the rifle slung on the
   back, or in hand; through a draw or a holster the layer the move draws (the folded blade, then the lit one). Only
   the layers the forge drew in the move are stacked. A view drawn mirrored wears each side's twin where the forge drew
   one.

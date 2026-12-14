@@ -27,5 +27,9 @@ Each is the owner's to change.
 | The muscles' swells and the painted muscle shading at 0.6 of the man's; the arms 4% slimmer | [[Sprite Forge]] (`anatomy.py`) |
 | The blade's clamp on the belt moved with the hip, 30% of the way to where the woman's sat | [[Outfits]] |
 | The testground's panel drops its choice of body | [[Testground]] |
+| Every style is No Shores' own, its shapes unchanged: the man's six and the woman's eight | [[Sprite Forge]] (`hair.py`) |
+| Hair that hangs is drawn once more over the outfits, clearing both suits at once | [[Sprite Forge]] (`hairhang.py`) |
+| The testground's panel chooses the hair, cropped at first | [[Testground]] |
+| The brows show under the open watch helmet and hide under the Meridian's closed one | [[Testground]] |
 
 Links: [[Sprite Forge]], [[Outfits]], [[The Forge]]

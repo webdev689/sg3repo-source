@@ -1,11 +1,11 @@
 // What the testground's panel offers and asks, apart from the elements that show it: each choice's words and values,
 // the ask each choice makes of the figure, the value each shows for the figure as it is, a move's name in plain words,
 // and the controls' list, read from the bindings so the list never says other than the keys do.
-import { type Ask, BINDINGS, type Shown, SIGHTS, SKINS, WEAPONS } from '../../platform/testground.ts';
+import { type Ask, BINDINGS, HAIRS, type Shown, SIGHTS, SKINS, WEAPONS } from '../../platform/testground.ts';
 
 /** A choice in the panel: its name, its label, and its options' values and words. */
 export interface Choice {
-  readonly name: 'skin' | 'outfit' | 'helmet' | 'weapon' | 'view' | 'sight';
+  readonly name: 'skin' | 'hair' | 'outfit' | 'helmet' | 'weapon' | 'view' | 'sight';
   readonly label: string;
   readonly options: readonly { readonly value: string; readonly label: string }[];
 }
@@ -17,6 +17,11 @@ export const CHOICES: readonly Choice[] = [
     name: 'skin',
     label: 'Skin tone',
     options: words(SKINS.map((skin) => [skin, { skin_fair: 'Fair', skin_mid: 'Medium', skin_deep: 'Deep' }[skin]])),
+  },
+  {
+    name: 'hair',
+    label: 'Hair',
+    options: words(HAIRS.map((hair) => [hair, hair.charAt(0).toUpperCase() + hair.slice(1)])),
   },
   {
     name: 'outfit',
@@ -60,6 +65,7 @@ export function valuesOf(shown: Shown): Readonly<Record<Choice['name'], string>>
   const { dress } = shown;
   return {
     skin: dress.skin,
+    hair: dress.hair,
     outfit: dress.outfit,
     helmet: dress.helmet ? 'on' : 'off',
     weapon: shown.weapon,
@@ -75,6 +81,8 @@ export function askOf(name: Choice['name'], value: string): Ask | null {
   switch (name) {
     case 'skin':
       return { kind: 'dress', dress: { skin: value as Shown['dress']['skin'] } };
+    case 'hair':
+      return { kind: 'dress', dress: { hair: value as Shown['dress']['hair'] } };
     case 'outfit':
       return { kind: 'dress', dress: { outfit: value as Shown['dress']['outfit'] } };
     case 'helmet':

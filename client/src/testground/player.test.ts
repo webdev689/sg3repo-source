@@ -101,14 +101,16 @@ test('the panel dresses the figure, each ask changing its own part, and its view
   const player = playerAt(30, 8);
   player.asked({ kind: 'dress', dress: { helmet: false } });
   player.asked({ kind: 'dress', dress: { skin: 'skin_deep' } });
+  player.asked({ kind: 'dress', dress: { hair: 'long' } });
   player.asked({ kind: 'person', first: true });
   assert.deepEqual(player.shown, {
-    dress: { body: 'unisex', skin: 'skin_deep', outfit: 'usc_patrol', helmet: false },
+    dress: { body: 'unisex', skin: 'skin_deep', hair: 'long', outfit: 'usc_patrol', helmet: false },
     weapon: 'none',
     firstPerson: true,
     sight: 'iron',
   });
   assert.equal(player.figure.helmet, false);
+  assert.equal(player.figure.hair, 'long');
 });
 
 const button = (number: number, down = true): InputEvent => ({ kind: 'button', button: number, down });

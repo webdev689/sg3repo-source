@@ -306,11 +306,19 @@ class Cache(unittest.TestCase):
 
 class Layers(unittest.TestCase):
     def test_the_forges_own_layers(self):
-        for name in ('body', 'hair_short', 'brows'):
+        for name in ('body', 'hair_crop', 'brows'):
             self.assertIn(name, layers.LAYERS)
             self.assertTrue(layers.draws(name, 'idle'))
-        self.assertEqual(layers.LAYERS['hair_short'].part, raster.HAIR_PART)
         self.assertTrue(layers.LAYERS['brows'].shaped)
+
+    def test_every_hair_style_is_a_layer_hung_clear_of_the_outfits_where_it_hangs_and_twinned_where_shaved(self):
+        import hair
+        hairs = {n for n in layers.LAYERS if n.startswith('hair_')}
+        self.assertEqual(len(hair.STYLES), 14)
+        want = {f'hair_{s}' for s in hair.STYLES} | {f'hair_{s}_suited' for s in hair.HANGING}
+        want |= {f'{n}_l' for n in want if n.startswith('hair_sidebraid')}
+        self.assertEqual(hairs, want)
+        self.assertEqual({layers.LAYERS[n].part for n in hairs}, {raster.HAIR_PART})
 
 
 if __name__ == '__main__':

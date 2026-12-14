@@ -22,7 +22,13 @@ const TICK_SECONDS = 1 / TICK_HZ;
 export const ACT_FRAME_SECONDS = 0.2;
 
 /** What the figure stands as before the panel says otherwise: mid skin, in the patrol's watch suit and its helmet. */
-export const FIRST_DRESS: Dress = { body: 'unisex', skin: 'skin_mid', outfit: 'usc_patrol', helmet: true };
+export const FIRST_DRESS: Dress = {
+  body: 'unisex',
+  skin: 'skin_mid',
+  hair: 'crop',
+  outfit: 'usc_patrol',
+  helmet: true,
+};
 
 /** The body as the walker reads it, and how fast it rises, metres a second: falling below 0. */
 export interface Walked extends Reading {
@@ -193,12 +199,12 @@ export class Player {
 
   /** The figure as the forge stacks it: its body, what it wears, and both weapons where each is. */
   get figure(): Figure {
-    const { body, outfit, helmet } = this.dress;
+    const { body, hair, outfit, helmet } = this.dress;
     const carried = [
       { weapon: BLADE, carry: this.arms.carryOf('blade') },
       { weapon: RIFLE, carry: this.arms.carryOf('rifle') },
     ];
-    return { body, outfit, helmet, carried, sight: this.sight };
+    return { body, hair, outfit, helmet, carried, sight: this.sight };
   }
 
   /** What the first person's pictures are chosen from, `rifleDown` the rifle's carry dip and kick, `draws` whether

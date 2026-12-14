@@ -76,7 +76,8 @@ for _name, (_play, _frames) in weapon_moves.MOVES.items():
 
 
 def pose(name, frame, view, yaw):
-    """Frame `frame` of move `name` in `view`, the body turned `yaw` degrees: its pose and its gear."""
+    """Frame `frame` of move `name` in `view`, the body turned `yaw` degrees: its pose and its gear, which names the
+    frame (`key`) for what is laid afresh each frame through the move's keys (hair that hangs)."""
     p, gear = MOVES[name].play(frame, view, yaw)
     gear.setdefault('fist', {'L': False, 'R': False})
-    return p, gear
+    return p, {**gear, 'key': (name, frame, view, yaw)}

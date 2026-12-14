@@ -125,6 +125,9 @@ class Figure:
         self.held = {'right': [], 'left': [], 'flash': []}   # each laid on the gear's frame of that name
         self.placing = []   # what lays a frame's own state on its pieces once the frame is placed (`on_place`)
         self.covers = []   # (hand mesh, what is worn over it), shown as the hand is
+        # what an `on_place` lays afresh each frame (hair that hangs): drawn as it stands, keyed by every joint and by
+        # what it is laid by: {object: (its code's files, the figure it is laid clear of or None)} (madeof.py)
+        self.remade = {}
         self.is_shaped = False
 
     @property

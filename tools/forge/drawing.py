@@ -22,14 +22,16 @@ HOLE = 3
 
 class Cloud:
     """An object's triangles split small once (raster.py), with each triangle's material id and part; `mesh` gives
-    them as the object stands. A skin is read from its posed vertices, a rigid object from its frame."""
+    them as the object stands. A skin, and what is laid afresh each frame, is read from its vertices as they stand, a
+    rigid object from its frame."""
 
     def __init__(self, ob, figure, part=None):
         skins = {sk.ob.name: sk for sk in figure.skins}
         self.skin = skins.get(ob.name)
+        self.live = self.skin is not None or ob in figure.remade
         joint = {o.name: j for o, j in figure.parts}.get(ob.name)
         held = any(ob in obs for obs in figure.held.values())
-        me = ob.data if self.skin else ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+        me = ob.data if self.live else ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
         me.calc_loop_triangles()
         tris = np.zeros(len(me.loop_triangles) * 3, np.int64)
         me.loop_triangles.foreach_get('vertices', tris)
@@ -48,11 +50,11 @@ class Cloud:
         else:
             p = raster.HELD_PART if held else raster.PIECE_OF.get(joint, raster.FREE_PART)
             self.part = np.full(len(self.tris), p, np.int16)
-        self.rest = None if self.skin else co
+        self.rest = None if self.live else co
 
     def mesh(self, ob):
         """The world vertices, triangles, material ids and parts of `ob` as it stands."""
-        co = raster.replay(coords(ob.data), self.splits) if self.skin else self.rest
+        co = raster.replay(coords(ob.data), self.splits) if self.live else self.rest
         M = np.array(ob.matrix_world)
         return co @ M[:3, :3].T + M[:3, 3], self.tris, self.cls, self.part
 

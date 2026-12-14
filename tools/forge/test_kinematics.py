@@ -108,7 +108,8 @@ class Moves(unittest.TestCase):
                     b, _ = moves.pose(carried, frame, view, moves.VIEW_YAW[view])
                     A, B = a.world(), b.world()
                     self.assertTrue(all(close(A[j].translation, B[j].translation) for j in A), (empty, frame, view))
-                    self.assertEqual(gear, {'fist': {'L': False, 'R': True}}, empty)
+                    self.assertEqual(gear, {'fist': {'L': False, 'R': True},
+                                            'key': (empty, frame, view, moves.VIEW_YAW[view])}, empty)
 
     def test_standing_moves_touch_the_ground(self):
         for name in ('idle', 'walk', 'blade_idle', 'blade_walk', 'rifle_ready', 'rifle_walk', 'crouch'):
