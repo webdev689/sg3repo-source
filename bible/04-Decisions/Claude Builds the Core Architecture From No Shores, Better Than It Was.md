@@ -63,8 +63,8 @@ Each is the owner's to change.
 | The input carries the look's tilt, an ask and the weapons' buttons as bits | [[Messages]] |
 | A fighter's arms that combat cannot hold are refused where they enter, in the room and the page | [[Combat]] |
 | One room holds players on foot and in ships, as No Shores' holds them ashore and at sea; the hello says which a player joins as | [[The Room]] |
-| A pilot's own world is sent whole each snapshot, but for its hits; others' crafts as they change | [[Messages]] |
+| A pilot's own world, but for its hits, and others' crafts send only the numbers that changed since the snapshot the page holds, exact; worlds are kept only with the ticks a snapshot goes out on | [[Messages]] |
 | A ship's input carries its six axes and its buttons as bits, in a vector of its own; a message holds at most 8 inputs of either kind | [[Messages]] |
-| The testspace draws its own ship carried on from the predicted world, as before; a ship's correction is not eased | [[Prediction]] |
+| The testspace draws its own ship carried on from the predicted world, as before, off it by what is left of the room's correction, eased as a walker's | [[Prediction]] |
 
 Links: [[Architecture]], [[Porting from No Shores]], [[Stargrim Is a Shared Space Action RPG, Built Architecture First]]

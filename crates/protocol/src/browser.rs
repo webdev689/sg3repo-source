@@ -11,8 +11,8 @@ use combat::layout::{
     ARMS_SWINGING, ARMS_SWINGS, ARMS_SWUNG, ARMS_WANTED, ARMS_WAY, ARMS_YAW,
 };
 use flatbuffers::{FlatBufferBuilder, UnionWIPOffset, WIPOffset};
-use flight::layout::{HITS_AT, WORLD_FLOATS};
-use room::PlayerId;
+use flight::layout::{CRAFT_FLOATS, HITS_AT, WORLD_FLOATS};
+use room::{Changes, PlayerId, Sent};
 use to_room::{Buttons, ShipButtons};
 use walker::{Mode, Over};
 
@@ -173,6 +173,17 @@ fn body_of(body: &from_room::Body) -> Option<walker::Body> {
     read.is_finite().then_some(read)
 }
 
+/// The numbers that changed in `count` of them, as many as the bits set and none past the last, each finite.
+fn changes(changed: &[u8], numbers: Vec<f64>, count: usize) -> Option<Changes> {
+    if changed.len() != count.div_ceil(8) {
+        return None;
+    }
+    let set: u32 = changed.iter().map(|byte| byte.count_ones()).sum();
+    let past = changed.last().is_some_and(|last| u32::from(*last) >> (count - 8 * (changed.len() - 1)) != 0);
+    let fits = usize::try_from(set).ok() == Some(numbers.len()) && !past;
+    (fits && numbers.iter().all(|number| number.is_finite())).then(|| Changes { changed: changed.to_vec(), numbers })
+}
+
 /// Reads a room's message; `None` when it is not one this page reads, or holds a fighter that is none.
 #[must_use]
 pub fn read_from_room(bytes: &[u8]) -> Option<FromRoom> {
@@ -193,15 +204,22 @@ pub fn read_from_room(bytes: &[u8]) -> Option<FromRoom> {
         snapshot.fighters().into_iter().flatten().map(|fighter| Some((fighter.player(), fighter_of(fighter)?)));
     let crafts = snapshot.flying().into_iter().flatten().map(|flying| {
         let floats: Vec<f64> = flying.craft()?.iter().collect();
-        Some((flying.player(), flight::Craft::from_floats(floats.as_slice().try_into().ok()?)?))
+        let sent = match flying.changed() {
+            None => Sent::Whole(flight::Craft::from_floats(floats.as_slice().try_into().ok()?)?),
+            Some(changed) => Sent::Changed(changes(changed.bytes(), floats, CRAFT_FLOATS)?),
+        };
+        Some((flying.player(), sent))
     });
-    let world = match snapshot.world() {
-        None => None,
-        Some(numbers) => {
+    let world = match (snapshot.world(), snapshot.world_changed()) {
+        (None, _) => None,
+        (Some(numbers), None) => {
             let mut floats = [0.0; WORLD_FLOATS];
             let sent = floats.get_mut(..HITS_AT).filter(|_| numbers.len() == HITS_AT)?;
             sent.iter_mut().zip(numbers.iter()).for_each(|(float, number)| *float = number);
-            Some(Box::new(flight::World::from_floats(&floats)?))
+            Some(Sent::Whole(Box::new(flight::World::from_floats(&floats)?)))
+        }
+        (Some(numbers), Some(changed)) => {
+            Some(Sent::Changed(changes(changed.bytes(), numbers.iter().collect(), HITS_AT)?))
         }
     };
     Some(FromRoom::Snapshot(room::Snapshot {

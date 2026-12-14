@@ -33,10 +33,15 @@ export class SnapshotKeeper {
     return this.kept.at(-1) ?? null;
   }
 
+  /** The whole snapshot the tick `base` names: null for 0, built on nothing; undefined for one not held. */
+  builtOn(base: number): Held | null | undefined {
+    return base === 0 ? null : this.kept.find((held) => held.tick === base);
+  }
+
   /** `snapshot` laid over its base and held, or null when it is passed over. */
   take(snapshot: Change): Held | null {
     if (snapshot.tick <= (this.newest?.tick ?? -1)) return null;
-    const base = snapshot.base === 0 ? null : this.kept.find((held) => held.tick === snapshot.base);
+    const base = this.builtOn(snapshot.base);
     if (base === undefined) return null;
     const bodies = new Map(base?.bodies);
     for (const gone of snapshot.gone) bodies.delete(gone);

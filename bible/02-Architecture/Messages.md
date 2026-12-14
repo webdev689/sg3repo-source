@@ -34,9 +34,11 @@ A page built on another version is told at once, and reloads.
   its rates, or a `Snapshot`, which carries everyone else's dress shown since its base as `Dressed`, each as their
   page wrote it, the others' crafts as `Flying`, and a pilot's own world ([[The Room]]).
 - A ship crosses as the flight holds it, exact: another's craft as its 31 numbers, and the player's own world as its
-  numbers up to its hits, what each step draws anew. A craft or a world of another length, or with a number that is
-  not finite, makes the snapshot one a browser does not read; the flight refuses the rest of what no step makes as the
-  page steps it ([[Flight]]).
+  numbers up to its hits, what each step draws anew. Built on a snapshot that held it, a craft or a world sends only
+  the numbers that changed since, with a bit set for each in `changed` (`world_changed`), the first number's the
+  lowest bit of the first byte, as No Shores packs a `Seen`. A craft or a world of another length, bits that are not
+  as many as its numbers or reach past its end, or a number that is not finite, makes the snapshot one a browser does
+  not read; the flight refuses the rest of what no step makes as the page steps it ([[Flight]]).
 - A snapshot's fighter is the walker's body and combat's arms, exact: where the body stands, its speed, the way it
   faces, its mode, whether it is crouched, the ticks it has settled and its way over a lip; the look's bearing and
   tilt, the hands, the swing, the rifle and the aim. What a fighter reads as (its pose, progress, speed along the
@@ -73,8 +75,9 @@ A page built on another version is told at once, and reloads.
   and to the size of an honest message of 8 ship inputs, so a ninth is refused before a field is read; a walker's
   are smaller, so their count refuses a ninth of theirs, before any is read. The longest dress the room takes fits
   well within it.
-- **A snapshot's size.** A pilot's snapshot carries their world, about 4.2 KB; with 15 others' crafts beside it, the
-  most a room holds, about 8.2 KB, 30 a second.
+- **A snapshot's size.** A pilot's first snapshot carries their world whole, about 4.2 KB; with 15 others' crafts
+  beside it, the most a room holds, about 8.2 KB. Built on one their page holds, it carries what changed: flying
+  steadily, about 6 KB a second alone and 26 KB beside 15 others; firing and turning, 23 and 68 KB, at 30 a second.
 - `browser.rs` is the page's side in Rust, so tests speak to a room as a page does; the page's own is
   `client/src/net/wire.ts` ([[The Connection]]).
 

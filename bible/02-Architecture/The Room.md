@@ -67,9 +67,11 @@ nothing a player sends. One room holds both, as No Shores' room holds players as
   shown.
 - **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the newest their
   page holds, named by the input: the fighters that changed since then, each number's bits compared up to what they
-  read as, their own always; the others' crafts that changed since, every number's bits compared; the players gone
-  since; everyone else's dress shown since; and, for a player who flies, their own world whole, but for its hits,
-  every snapshot, as it is theirs alone and the page checks its prediction against all of it.
+  read as, their own always; the others' crafts that changed since, every number's bits compared, each only its
+  numbers that changed; the players gone since; everyone else's dress shown since; and, for a player who flies, their
+  own world but for its hits, every snapshot, as the page checks its prediction against all of it: whole, or only its
+  numbers that changed since the world kept with that tick. Worlds are kept only with the ticks a snapshot goes out
+  on, as only those can be a page's.
   When that tick is not kept, the snapshot holds every fighter and every dress, so a player who joins hears every dress
   in their first snapshot, and the welcome carries none. Snapshots go out every `SNAPSHOT_EVERY` (2) ticks, 30 a
   second, while the rules step 60.
@@ -97,8 +99,9 @@ message may have, and how many times a second the host ticks it).
 Its tests drive two players through the door and check that each page's prediction equals its fighter in the room's
 snapshots, to the bit, and a pilot's that its world does, striking its drones. A page's test drives combat's agreement
 through the door, as the page's own messages, from the course's start, and holds each snapshot to the page's combat
-stepping the same controls ([[Combat]]); another flies a ship through every weapon and holds each snapshot's world
-to the page's flight stepping the same controls ([[Flight]]).
+stepping the same controls ([[Combat]]); another flies a ship and a wing beside it through every weapon, each
+snapshot built on the one before, and holds the world and the wing's craft, laid over those held, to the page's
+flight stepping the same controls, to the bit ([[Flight]]).
 
 ## Limits
 

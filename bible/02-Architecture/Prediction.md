@@ -56,15 +56,17 @@ room.
   stepped again, as it is while the room agrees; a word at the input it took last time is checked against its last
   word. Else the inputs not yet taken are stepped again on the room's word.
 - **A ship** is predicted the same way (`openShipLink`), its whole world stepped by the page's flight ([[Flight]]):
-  the craft, its bolts and missiles, and its own drones. The room sends that world whole each snapshot, but for its
-  hits, and it agrees where every number it sends is, to the bit, what was predicted. A world depends only on its own
+  the craft, its bolts and missiles, and its own drones. The room sends that world each snapshot, but for its hits,
+  whole or as the numbers that changed laid over the one the page holds, and it agrees where every number is, to the
+  bit, what was predicted; others' crafts are laid over theirs alike. A world depends only on its own
   player's inputs, so the room parts from it only when it stepped them holding nothing through a stall. Others' ships
   are drawn between snapshots as others' bodies are, a craft's place standing where a body's does.
 - **A correction eased** (`net/smoothing.ts`, as No Shores' `settle`). The walker's body stands at the room's place at
   once; only the drawing glides there, closing all but about a third of the gap in 0.07 seconds, the camera with it.
   A correction that moves the last tick otherwise than the one before moves the one before with it until the next
   tick, so the body drawn between them never jumps at any share of a tick. A correction farther than 2 metres is
-  drawn at once. Both numbers are placeholders, `PLACEHOLDER_SMOOTHING`.
+  drawn at once. A ship's eases alike: the [[Testspace]] draws its craft carried on from the last tick and off it by
+  what is left of the correction (`settle`). Both numbers are placeholders, `PLACEHOLDER_SMOOTHING`.
 - **Snapshots made whole** (`net/snapshots.ts`). Each snapshot holds only what changed since one it names; it is laid
   over that one, and two seconds of them are held. A snapshot older than the newest, or built on one not held, is
   passed over, and the next is built on one the page surely holds.
@@ -87,5 +89,3 @@ room.
 
 - The game page's controls, the smoothing and the view's framing are placeholders until the owner sets them.
 - The game predicts only its own fighter, or ship; nothing that others do touches it, as no one meets yet.
-- The [[Testspace]] draws its own ship from the predicted world carried on a share of a tick, as it did before it had a
-  room, not eased: a ship's correction, after a stall, is drawn at once.

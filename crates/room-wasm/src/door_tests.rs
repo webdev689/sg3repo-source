@@ -138,7 +138,7 @@ fn a_page_s_ship_is_the_room_s_own_world_to_the_bit_through_the_door_and_a_walke
         if room_tick() == 1 {
             let Some(FromRoom::Snapshot(snapshot)) = read_from_room(&snapshot_for(pilot).unwrap()) else { panic!() };
             let acknowledged = usize::try_from(snapshot.acknowledged).unwrap();
-            let own = crossing(snapshot.world.as_deref().unwrap());
+            let own = crossing(snapshot.world.as_ref().and_then(room::OwnWorld::whole).unwrap());
             assert_eq!(own, crossing(&foreseen[acknowledged]), "tick {}", snapshot.tick);
             checked += 1;
         }

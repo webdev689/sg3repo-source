@@ -12,6 +12,8 @@ from:
   - crates/room/src/hostiles.rs
   - crates/naval/src/fight_step.rs
   - crates/protocol/messages.fbs
+  - crates/protocol/src/pack.rs
+  - crates/room/src/seeing.rs
   - client/src/network/prediction.ts
   - client/src/network/snapshots.ts
   - client/src/network/shipMessages.ts
@@ -36,6 +38,9 @@ stepped from its inputs by the same crate its page predicts it with, and the roo
   on the room's word, as it does a fighter ([[Prediction]]); a tick's shots and hits show once, as it plays.
 - **Others' ships are drawn from snapshots**, a little behind, gliding between the room's places, as others' bodies
   are ([[Testspace]]).
+- **Only what changed crosses**: built on a snapshot the page holds, a pilot's world and each other's craft send only
+  the numbers that changed since, with a bit set for each, as No Shores sends a `Seen` (`pack.rs`'s `masked`).
+- **A ship's correction is eased** as a walker's is ([[Prediction]]).
 - **The flight's fingerprint** is part of the protocol's version, as combat's is ([[Messages]]).
 - **Alone, a room on a thread of its own**; online, the rooms and accounts, as the [[Testground]] has them.
 
@@ -46,8 +51,8 @@ stepped from its inputs by the same crate its page predicts it with, and the roo
   boarding, hostiles' crews or fleets.
 - Each pilot's drones are their own, stepped inside their world: a ship hits only its own practice drones
   ([[What a Blow or a Shot Can Hit]]).
-- A pilot's own world is sent whole each snapshot, but for its hits, as it is theirs alone; others' crafts go as they
-  change.
+- The numbers that changed go exact, as eight bytes each, not packed small as No Shores' are: the page predicts a
+  world to the bit.
 - A ship's inputs ride in a vector of their own beside a walker's; a message holds at most 8 of either kind.
 
 ## What stays behind

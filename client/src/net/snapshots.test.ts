@@ -16,7 +16,9 @@ function snapshot(tick: number, base: number, players: number[], gone: number[] 
     gone,
     dressed: new Map(),
     crafts: new Map(),
+    craftChanges: new Map(),
     world: null,
+    changes: null,
   };
 }
 

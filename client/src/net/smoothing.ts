@@ -44,6 +44,12 @@ export class Smoothing {
     }
   }
 
+  /** What is left of the room's corrections, as last drawn: where the drawing stands off the rules' place, as No
+   *  Shores' `settle` is. */
+  get settle(): Place {
+    return this.offset;
+  }
+
   /** A tick played: the body is drawn from the last tick's on, so the tick before moves no more. */
   ticked(): void {
     this.before = NONE;

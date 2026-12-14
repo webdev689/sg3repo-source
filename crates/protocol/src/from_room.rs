@@ -12,7 +12,7 @@ use combat::layout::{
 };
 use flatbuffers::{FlatBufferBuilder, UnionWIPOffset, WIPOffset};
 use flight::layout::HITS_AT;
-use room::{PlayerId, SNAPSHOT_EVERY};
+use room::{PlayerId, SNAPSHOT_EVERY, Sent};
 
 /// A player's welcome: the room's protocol, their number, and its rates.
 #[must_use]
@@ -41,12 +41,22 @@ pub fn snapshot_bytes(snapshot: &room::Snapshot) -> Vec<u8> {
         .crafts
         .iter()
         .map(|(player, craft)| {
-            let craft = Some(builder.create_vector(&craft.to_floats()));
-            Flying::create(&mut builder, &FlyingArgs { player: *player, craft })
+            let (craft, changed) = match craft {
+                Sent::Whole(craft) => (builder.create_vector(&craft.to_floats()), None),
+                Sent::Changed(changes) => {
+                    (builder.create_vector(&changes.numbers), Some(builder.create_vector(&changes.changed)))
+                }
+            };
+            Flying::create(&mut builder, &FlyingArgs { player: *player, craft: Some(craft), changed })
         })
         .collect();
-    // A world's hits are a step's alone, as what a fighter's arms did is: they never cross.
-    let world = snapshot.world.as_ref().map(|world| builder.create_vector(&world.to_floats()[..HITS_AT]));
+    let (world, world_changed) = match &snapshot.world {
+        None => (None, None),
+        Some(Sent::Whole(world)) => (Some(builder.create_vector(&world.to_floats()[..HITS_AT])), None),
+        Some(Sent::Changed(changes)) => {
+            (Some(builder.create_vector(&changes.numbers)), Some(builder.create_vector(&changes.changed)))
+        }
+    };
     let args = SnapshotArgs {
         tick: snapshot.tick,
         base: snapshot.base,
@@ -56,6 +66,7 @@ pub fn snapshot_bytes(snapshot: &room::Snapshot) -> Vec<u8> {
         dressed: Some(builder.create_vector(&dressed)),
         flying: Some(builder.create_vector(&flying)),
         world,
+        world_changed,
     };
     let built = Snapshot::create(&mut builder, &args).as_union_value();
     finished(builder, FromRoomBody::Snapshot, built)

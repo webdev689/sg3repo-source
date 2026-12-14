@@ -94,8 +94,8 @@ export interface Welcome {
 /** The room after a tick, built on `base` (0: on nothing): the fighters changed since, by player, the player's own
  *  always, each with nothing yet of what its body reads as or its arms did; the number of their last input it took;
  *  the players gone since the base; everyone else's dress shown since it, by player, as their page wrote it; the
- *  others' crafts changed since, by player, for those who fly; and the player's own world when they fly, whole, with
- *  no hits. */
+ *  others' crafts changed since, by player, for those who fly, whole or `craftChanges` since the base; and the player's
+ *  own world when they fly, with no hits: `world` whole, or `changes` since the base. */
 export interface Snapshot {
   readonly kind: 'snapshot';
   readonly tick: number;
@@ -105,7 +105,28 @@ export interface Snapshot {
   readonly gone: readonly number[];
   readonly dressed: ReadonlyMap<number, string>;
   readonly crafts: ReadonlyMap<number, Float64Array>;
+  readonly craftChanges: ReadonlyMap<number, Changes>;
   readonly world: World | null;
+  readonly changes: Changes | null;
+}
+
+/** A world's numbers that changed since a snapshot's base: a bit set in `changed` for each, the first number's the
+ *  lowest bit of the first byte, and the numbers, in order. */
+export interface Changes {
+  readonly changed: Uint8Array;
+  readonly numbers: Float64Array;
+}
+
+/** `base`, the numbers a page held of a world, or a craft, with `changes` laid over its first `count` and none past
+ *  them: a world's hits. */
+export function laidOver(base: Float64Array, changes: Changes, count = HITS_AT): Float64Array {
+  const laid = Float64Array.from(base);
+  laid.fill(0, count);
+  let next = 0;
+  for (let number = 0; number < count; number++) {
+    if ((changes.changed[number >> 3] ?? 0) & (1 << (number & 7))) laid[number] = changes.numbers[next++] ?? Number.NaN;
+  }
+  return laid;
 }
 
 /** One tick's input as it is sent: its number, the room tick of the newest snapshot the page held, and the controls:
@@ -261,25 +282,51 @@ function snapshotOf(message: FromRoom): Snapshot | null {
   }
   const crafts = new Map<number, Float64Array>();
   const flying = new Flying();
+  const craftChanges = new Map<number, Changes>();
   for (let index = 0; index < read.flyingLength(); index++) {
     if (read.flying(index, flying) === null) return null;
-    const craft = numbersOf(flying.craftArray(), CRAFT_FLOATS);
+    const changed = flying.changedArray();
+    const craft = changed
+      ? changesOf(changed, flying.craftArray(), CRAFT_FLOATS)
+      : numbersOf(flying.craftArray(), CRAFT_FLOATS);
     if (craft === null) return null;
-    crafts.set(flying.player(), craft);
+    if (craft instanceof Float64Array) crafts.set(flying.player(), craft);
+    else craftChanges.set(flying.player(), craft);
   }
-  let world: World | null = null;
-  if (read.worldLength() > 0) {
+  let [world, changes]: [World | null, Changes | null] = [null, null];
+  const changed = read.worldChangedArray();
+  if (changed) {
+    changes = changesOf(changed, read.worldArray(), HITS_AT);
+    if (changes === null) return null;
+  } else if (read.worldLength() > 0) {
     world = new Float64Array(WORLD_FLOATS);
     const sent = numbersOf(read.worldArray(), HITS_AT);
     if (sent === null) return null;
     world.set(sent);
   }
   const [tick, base, gone] = [Number(read.tick()), Number(read.base()), Array.from(read.goneArray() ?? [])];
-  return { kind: 'snapshot', tick, base, acknowledged: read.acknowledged(), bodies, gone, dressed, crafts, world };
+  const acknowledged = read.acknowledged();
+  return { kind: 'snapshot', tick, base, acknowledged, bodies, gone, dressed, crafts, craftChanges, world, changes };
 }
 
 /** `count` numbers as sent, copied off the message; null for any other count or a number that is not finite, which no
  *  step of the room's makes. The flight refuses the rest of what no step makes as it steps them. */
+/** The numbers that changed in `count` of them: as many as the bits set, none past the last, each finite. */
+function changesOf(changed: Uint8Array, sent: Float64Array | null, count: number): Changes | null {
+  const set = Array.from(changed, (byte) => bitsIn(byte)).reduce((sum, bits) => sum + bits, 0);
+  const numbers = numbersOf(sent ?? new Float64Array(), set);
+  if (changed.length !== Math.ceil(count / 8) || numbers === null) return null;
+  if ((changed.at(-1) ?? 0) >> (count - 8 * (changed.length - 1))) return null;
+  return { changed: Uint8Array.from(changed), numbers };
+}
+
+/** How many bits are set in `byte`. */
+function bitsIn(byte: number): number {
+  let bits = 0;
+  for (let rest = byte; rest > 0; rest >>= 1) bits += rest & 1;
+  return bits;
+}
+
 function numbersOf(sent: Float64Array | null, count: number): Float64Array | null {
   return sent?.length === count && sent.every(Number.isFinite) ? Float64Array.from(sent) : null;
 }

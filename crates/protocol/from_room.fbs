@@ -77,10 +77,12 @@ table Welcome {
 }
 
 // Another player's ship as the room steps it: their number and its craft in the flight's numbers, exact, with what it
-// shows (`CRAFT_FLOATS` of them).
+// shows (`CRAFT_FLOATS` of them): whole, or with `changed`, only the numbers that changed since the snapshot's base, a
+// bit set in it for each, as the own world's.
 table Flying {
   player: uint;
   craft: [double];
+  changed: [ubyte];
 }
 
 // Another player's dress, passed on as their page wrote it.
@@ -92,8 +94,9 @@ table Dressed {
 // The room after a tick, built on `base`, the tick of the newest snapshot the player's page held (0: built on nothing,
 // the whole room): the fighters that changed since, the player's own always; the number of their last input the room
 // took; the players gone since the base; everyone else's dress shown since it; the others' ships that changed since;
-// and, while the player flies, their own ship's whole world in the flight's numbers, exact, up to its hits, which a
-// step's alone (`HITS_AT` of them).
+// and, while the player flies, their own ship's world in the flight's numbers, exact, up to its hits, which are a
+// step's alone (`HITS_AT` of them): whole, or with `world_changed`, as No Shores sends a fighter, only the numbers
+// that changed since the base, a bit set in it for each (the first number's the lowest bit of the first byte).
 table Snapshot {
   tick: ulong;
   base: ulong;
@@ -103,6 +106,7 @@ table Snapshot {
   dressed: [Dressed];
   flying: [Flying];
   world: [double];
+  world_changed: [ubyte];
 }
 
 union FromRoomBody {

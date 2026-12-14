@@ -7,7 +7,7 @@ use crate::{MESSAGE_MOST, PROTOCOL, ToRoom, Unread, read_to_room, snapshot_bytes
 use combat::layout::{ARMS_FLOATS, FIGHTER_ARMS};
 use combat::{ArmsControls, Ask, Button, Controls, Fighter, Weapon};
 use flatbuffers::{FlatBufferBuilder, InvalidFlatbuffer};
-use room::{DRESS_MOST, Held, Input, SNAPSHOT_EVERY};
+use room::{Changes, DRESS_MOST, Held, Input, OwnWorld, SNAPSHOT_EVERY, Sent};
 use rules::TICK_HZ;
 use walker::course::START;
 use walker::{Body, Mode, Over};
@@ -169,18 +169,44 @@ fn a_snapshot_with_ships_is_read_as_the_room_wrote_it_and_what_a_craft_shows_doe
         fighters: vec![(2, Fighter::standing(START))],
         gone: vec![],
         dressed: vec![],
-        crafts: vec![(3, world.craft), (6, flight::start().craft)],
-        world: Some(Box::new(world)),
+        crafts: vec![(3, Sent::Whole(world.craft)), (6, Sent::Whole(flight::start().craft))],
+        world: Some(Sent::Whole(Box::new(world))),
     };
     let Some(FromRoom::Snapshot(read)) = read_from_room(&snapshot_bytes(&snapshot)) else { panic!("not read") };
-    assert_eq!(crossing(read.world.as_deref().unwrap()), crossing(&world), "the own world, to the bit");
+    let whole = read.world.as_ref().and_then(OwnWorld::whole).unwrap();
+    assert_eq!(crossing(whole), crossing(&world), "the own world, to the bit");
     assert_eq!(read.crafts.len(), 2);
-    assert_eq!(read.crafts[0].1.place, world.craft.place);
+    assert_eq!(read.crafts[0].1.whole().unwrap().place, world.craft.place);
     let mut bytes = snapshot_bytes(&snapshot);
     let nan = f64::NAN.to_le_bytes();
     let at = bytes.windows(8).position(|w| w == world.craft.place[0].to_le_bytes()).unwrap();
     bytes[at..at + 8].copy_from_slice(&nan);
     assert_eq!(read_from_room(&bytes), None, "nor one holding a craft that is not finite");
+}
+
+#[test]
+fn a_world_s_changes_are_read_as_the_room_wrote_them_and_none_whose_bits_and_numbers_disagree() {
+    use flight::layout::HITS_AT;
+    let mut changed = vec![0_u8; HITS_AT.div_ceil(8)];
+    changed[0] = 0b101;
+    let with = |changed: Vec<u8>, numbers: Vec<f64>| room::Snapshot {
+        tick: 12,
+        base: 10,
+        acknowledged: 7,
+        fighters: vec![],
+        gone: vec![],
+        dressed: vec![],
+        crafts: vec![],
+        world: Some(Sent::Changed(Changes { changed, numbers })),
+    };
+    let snapshot = with(changed.clone(), vec![-0.0, 2.5]);
+    let Some(FromRoom::Snapshot(read)) = read_from_room(&snapshot_bytes(&snapshot)) else { panic!("not read") };
+    assert_eq!(read, snapshot);
+    let Some(Sent::Changed(Changes { numbers, .. })) = read.world else { panic!() };
+    assert!(numbers[0].is_sign_negative(), "a zero below zero");
+    assert_eq!(read_from_room(&snapshot_bytes(&with(changed.clone(), vec![1.0]))), None, "a number short");
+    assert_eq!(read_from_room(&snapshot_bytes(&with(changed[1..].to_vec(), vec![1.0, 2.0]))), None, "bits short");
+    assert_eq!(read_from_room(&snapshot_bytes(&with(changed, vec![1.0, f64::NAN]))), None, "not finite");
 }
 
 #[test]

@@ -12,7 +12,7 @@ mod snapshots;
 
 pub use dresses::{DRESS_EVERY, DRESS_MOST};
 pub use inputs::{Held, Input, Refused};
-pub use snapshots::{SNAPSHOT_EVERY, Snapshot};
+pub use snapshots::{Changes, OwnWorld, SNAPSHOT_EVERY, Sent, Snapshot};
 
 use alloc::collections::BTreeMap;
 use players::Player;

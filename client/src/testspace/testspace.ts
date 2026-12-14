@@ -187,8 +187,12 @@ export async function runTestspace(
         }
         world = room.predicted ?? world;
         craft = readCraft(world);
-        drawn = craftAhead(craft, steps.share * TICK_SECONDS);
-        others = room.drawn(seconds, steps.share).others;
+        const seen = room.drawn(seconds, steps.share);
+        others = seen.others;
+        // Carried on from the last tick, and off it by what is left of the room's corrections, eased: none snaps.
+        const ahead = craftAhead(craft, steps.share * TICK_SECONDS);
+        const { x, y, z } = seen.settle;
+        drawn = { ...ahead, place: [ahead.place[0] + x, ahead.place[1] + y, ahead.place[2] + z] };
         for (const player of othersShown.keys()) if (!others.has(player)) othersShown.delete(player);
         const small = smallFor(canvas.width, canvas.height, SMALL_TALL);
         // Reduced motion keeps the camera square behind the craft: it never lags a turn or trails a move, and a boost

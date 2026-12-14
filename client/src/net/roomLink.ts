@@ -3,12 +3,13 @@
 // prediction, and is held so that others are drawn between snapshots. Every join starts afresh: a new number, inputs
 // from 1 again.
 
+import { CRAFT_FLOATS } from '../../../generated/messages/ts/flightLayout.ts';
 import { COURSE } from '../../../generated/messages/ts/walkerCourse.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import type { Line } from '../platform/words.ts';
 import { type Combat, type Held, sameBits } from '../rules/combat.ts';
 import { type Flight, type Held as ShipHeld, sameWorld } from '../rules/flight.ts';
-import { placedAt } from '../rules/walker.ts';
+import { type Place, placedAt } from '../rules/walker.ts';
 import type { Dial } from './channels.ts';
 import { Connection } from './connection.ts';
 import { DrawClock, bodiesAt } from './interpolation.ts';
@@ -16,15 +17,16 @@ import { LinkMeasure, type Measured } from './linkMeasure.ts';
 import { Prediction } from './prediction.ts';
 import { Smoothing } from './smoothing.ts';
 import { type Held as Whole, SnapshotKeeper } from './snapshots.ts';
-import { type Sent, type Snapshot, type Welcome, dressBytes, inputsBytes, shipInputsBytes } from './wire.ts';
+import { type Sent, type Snapshot, type Welcome, dressBytes, inputsBytes, laidOver, shipInputsBytes } from './wire.ts';
 
 /** A fighter, with what its body reads as; or, in a ship, its world, or another's craft. */
 type State = Float64Array;
 
-/** What to draw: the player's own fighter, or world (null until the room first says where it is), and everyone else's
- *  fighter, or craft, by player. */
+/** What to draw: the player's own fighter, or world (null until the room first says where it is), drawn `settle` off
+ *  its rules' place by what is left of the room's corrections; and everyone else's fighter, or craft, by player. */
 export interface Drawn {
   readonly own: State | null;
+  readonly settle: Place;
   readonly others: ReadonlyMap<number, State>;
 }
 
@@ -34,10 +36,9 @@ interface Ride<Controls> {
   /** Whether the room's word is, to the bit, what was predicted. */
   same(one: State, other: State): boolean;
   inputsBytes(inputs: readonly Sent<Controls>[]): Uint8Array<ArrayBuffer>;
-  /** Everyone a snapshot shows riding this way, by player, made whole as the page draws them. */
-  shown(snapshot: Snapshot): ReadonlyMap<number, State>;
-  /** The player's own, as the room's word: in the snapshot `whole` made whole, or the snapshot itself. */
-  own(snapshot: Snapshot, whole: Whole, player: number): State | null;
+  /** Everyone a snapshot shows riding this way, by player, made whole as the page draws them, `player` among them as
+   *  the room's word on their own, laid over `base`, the snapshot it is built on: null when it cannot be. */
+  shown(snapshot: Snapshot, base: Whole | null, player: number): ReadonlyMap<number, State> | null;
 }
 
 export interface RoomLink<Controls = Held> {
@@ -87,7 +88,7 @@ class Joined<Controls> {
   }
 }
 
-const NOTHING: Drawn = { own: null, others: new Map() };
+const NOTHING: Drawn = { own: null, settle: { x: 0, y: 0, z: 0 }, others: new Map() };
 const NO_DRESSES: ReadonlyMap<number, string> = new Map();
 
 class Link<Controls> implements RoomLink<Controls> {
@@ -156,10 +157,11 @@ class Link<Controls> implements RoomLink<Controls> {
     const { body } = joined.prediction;
     const place = this.smoothing.drawnAt(joined.prediction, share, seconds);
     const own = body && place && placedAt(body, place);
+    const { settle } = this.smoothing;
     const newest = joined.keeper.newest;
-    if (!newest) return { own, others: new Map() };
+    if (!newest) return { own, settle, others: new Map() };
     const tick = joined.others.tickAt(newest.tick, seconds * joined.tickHz);
-    return { own, others: bodiesAt(joined.keeper.held, tick, joined.player) };
+    return { own, settle, others: bodiesAt(joined.keeper.held, tick, joined.player) };
   }
 
   private welcomed(welcome: Welcome): void {
@@ -170,14 +172,16 @@ class Link<Controls> implements RoomLink<Controls> {
   private heard(snapshot: Snapshot): void {
     const joined = this.joined;
     if (!joined) return;
-    const whole = joined.keeper.take({ ...snapshot, bodies: this.ride.shown(snapshot) });
+    const base = joined.keeper.builtOn(snapshot.base);
+    const bodies = base === undefined ? null : this.ride.shown(snapshot, base, joined.player);
+    const whole = bodies && joined.keeper.take({ ...snapshot, bodies });
     this.measure.snapshot(snapshot.acknowledged, whole !== null, this.clock.now());
     if (!whole) return;
     // Built on nothing, it holds every dress; else what changed since a snapshot taken already.
     if (snapshot.base === 0) joined.dresses.clear();
     for (const gone of snapshot.gone) joined.dresses.delete(gone);
     for (const [player, dress] of snapshot.dressed) joined.dresses.set(player, dress);
-    const own = this.ride.own(snapshot, whole, joined.player);
+    const own = whole.bodies.get(joined.player);
     if (!own) return;
     const { body, previous } = joined.prediction;
     joined.prediction.heard(own, snapshot.acknowledged);
@@ -195,20 +199,30 @@ export function openRoomLink(dial: Dial, combat: Combat, said: Said, clock: Cloc
     inputsBytes,
     // What each body reads as is combat's to fill in: the room sends a fighter's state alone.
     shown: (snapshot) => new Map([...snapshot.bodies].map(([player, fighter]) => [player, combat.fill(fighter)])),
-    own: (_snapshot, whole, player) => whole.bodies.get(player) ?? null,
   };
   return new Link(dial, walking, said, clock);
 }
 
 /** Joins the room `dial` reaches in a ship, predicting its world with `flight`: the room steps it, its drones and its
- *  shots as the page does, and sends it whole each time, and others' crafts as they change. */
+ *  shots as the page does, and sends what changed in it since the snapshot it is built on, and others' crafts as they
+ *  change. */
 export function openShipLink(dial: Dial, flight: Flight, said: Said, clock: Clock): RoomLink<ShipHeld> {
   const flying: Ride<ShipHeld> = {
     step: (world, held) => flight.step(world, held),
     same: sameWorld,
     inputsBytes: shipInputsBytes,
-    shown: (snapshot) => snapshot.crafts,
-    own: (snapshot) => snapshot.world,
+    shown: (snapshot, base, player) => {
+      const held = base?.bodies.get(player);
+      const own = snapshot.world ?? (held && snapshot.changes && laidOver(held, snapshot.changes));
+      if (!own) return null;
+      const shown = new Map([...snapshot.crafts, [player, own]]);
+      for (const [other, changes] of snapshot.craftChanges) {
+        const was = base?.bodies.get(other);
+        if (!was) return null;
+        shown.set(other, laidOver(was, changes, CRAFT_FLOATS));
+      }
+      return shown;
+    },
   };
   return new Link(dial, flying, said, clock);
 }

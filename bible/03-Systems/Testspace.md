@@ -81,7 +81,8 @@ the ship, its drones and its shots ([[The Room]]), and the page predicts them.
 - Drawn small, about 270 pixels tall, and laid on the canvas in whole pixels, so the ship's pixels stay the forge's.
 - **Between ticks** each frame draws the craft predicted, the bolts and the missiles as far on as they are flying, their
   speed and their turn carried a share of a tick past the last (`between.ts`). So the ship moves smoothly at any frame
-  rate, and the frame never waits a tick to show where it is.
+  rate, and the frame never waits a tick to show where it is. A correction from the room is eased, as a walker's is:
+  the craft is drawn off its place by what is left of it ([[Prediction]]).
 - **The chase camera** stands 30 m behind the craft and looks down at it at the forge's 12°, so the ship shows at the
   forge's scale, until the panel's sliders move it. Nearer or farther, the ship is drawn bigger or smaller, smoothly, as
   the world around it shows; higher or lower, it shows the view the forge's camera would have drawn from there. It eases
