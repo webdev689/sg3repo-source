@@ -54,6 +54,5 @@ the strips into a figure, comes over with the testground's page.
 ## What stays behind
 
 - Felid and anole, the children, horses and riding, and every piece of gear: helms, cuirasses, gauntlets and the rest.
-- Everything that matches Daggerfall: its palette, its records and the tools that fit poses and colours to them.
 - Climbing, hanging and shimmying.
 - The pictures of armour, clothes and every other item.
