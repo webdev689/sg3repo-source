@@ -10,6 +10,7 @@ description = "Every message between a browser and its room: the Rust flatc make
 flatbuffers.workspace = true
 room = { path = "../room" }
 rules = { path = "../rules" }
+walker = { path = "../walker" }
 
 [lints]
 workspace = true

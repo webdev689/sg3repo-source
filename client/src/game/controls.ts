@@ -1,9 +1,10 @@
-// The probe's two control axes from what the player does, by placeholder bindings: not game design, until the owner
-// sets how the game is played. Keys are read by where they sit on the keyboard (`code`), not by what they type, so
-// the same four keys move the probe whatever the player's layout.
+// The walker's controls from what the player does on the game page, by placeholder bindings: not game design, until
+// the owner sets how the game is played. The page is seen from above, north up, so a push up walks north and one to
+// the right east, the look held north. Keys are read by where they sit on the keyboard (`code`), not by what they
+// type, so the same four keys move the body whatever the player's layout.
 
 import type { InputEvent, Pad } from '../platform/input.ts';
-import type { Controls } from '../rules/rules.ts';
+import type { Held } from '../rules/walker.ts';
 
 /** Placeholder bindings, not game design: each key's push on the two axes, x to the right and y up; the standard
  *  pad's left stick (its axes 0 and 1, y down); and the dead zone a worn stick needs before its rest reads as none. */
@@ -39,8 +40,8 @@ export class HeldControls {
   }
 
   /** The controls held now, with `pad` as last read: the keys' pushes and the stick's added, each axis held to its
-   *  range. */
-  now(pad: Pad | null): Controls {
+   *  range, up forward and right sideways, looking north; nothing run, crouched or jumped. */
+  now(pad: Pad | null): Held {
     const { keys, stick, deadZone } = PLACEHOLDER_BINDINGS;
     let [x, y] = [0, 0];
     for (const code of this.down) {
@@ -49,6 +50,6 @@ export class HeldControls {
     }
     const [across, down] = pad?.standard ? [pad.axes[stick.x] ?? 0, pad.axes[stick.y] ?? 0] : [0, 0];
     if (Math.hypot(across, down) > deadZone) [x, y] = [x + across, y - down];
-    return { x: held(x), y: held(y) };
+    return { forward: held(y), sideways: held(x), yaw: 0, run: false, crouch: false, jump: false };
   }
 }

@@ -20,11 +20,7 @@ pub fn welcome_bytes(player: PlayerId) -> Vec<u8> {
 #[must_use]
 pub fn snapshot_bytes(snapshot: &room::Snapshot) -> Vec<u8> {
     let mut builder = FlatBufferBuilder::new();
-    let bodies: Vec<Body> = snapshot
-        .bodies
-        .iter()
-        .map(|(player, probe)| Body::new(*player, probe.x, probe.y, probe.vx, probe.vy))
-        .collect();
+    let bodies: Vec<Body> = snapshot.bodies.iter().map(|(player, body)| wire_body(*player, body)).collect();
     let args = SnapshotArgs {
         tick: snapshot.tick,
         base: snapshot.base,
@@ -34,6 +30,33 @@ pub fn snapshot_bytes(snapshot: &room::Snapshot) -> Vec<u8> {
     };
     let built = Snapshot::create(&mut builder, &args).as_union_value();
     finished(builder, FromRoomBody::Snapshot, built)
+}
+
+/// A player's body as it crosses: its state, exact, and nothing it reads as.
+fn wire_body(player: PlayerId, body: &walker::Body) -> Body {
+    let (over, [from_x, from_y, from_z], [to_x, to_y, to_z]) = (&body.over, body.over.from, body.over.to);
+    Body::new(
+        player,
+        body.settled,
+        body.x,
+        body.y,
+        body.z,
+        body.vx,
+        body.vy,
+        body.vz,
+        body.facing,
+        from_x,
+        from_y,
+        from_z,
+        to_x,
+        to_y,
+        to_z,
+        over.lip,
+        over.elapsed,
+        over.ticks,
+        body.mode as u8,
+        body.crouched,
+    )
 }
 
 fn finished(mut builder: FlatBufferBuilder, body_type: FromRoomBody, body: WIPOffset<UnionWIPOffset>) -> Vec<u8> {

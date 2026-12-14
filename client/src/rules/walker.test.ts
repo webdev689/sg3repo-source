@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { COURSE, SCRIPT, START, SWEEP } from '../../../generated/messages/ts/walkerAgreement.ts';
+import * as testground from '../../../generated/messages/ts/walkerCourse.ts';
 import {
   BODY_FLOATS,
   BODY_MODE,
+  BODY_POSE,
+  BODY_X,
   CONTROLS_CROUCH,
   CONTROLS_FORWARD,
   CONTROLS_JUMP,
@@ -14,20 +17,21 @@ import {
   POSES,
   WALKER_LAYOUT,
 } from '../../../generated/messages/ts/walkerLayout.ts';
+import { inputsBytes, readFromRoom } from '../../../shared/rooms/pageForTests.ts';
+import { openRoomDoor } from '../../../shared/rooms/roomDoor.ts';
+import { ROOM_WASM, WALKER_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
 import {
   type Block,
   type Body,
   type Held,
+  type Walker,
   WalkerNotLoaded,
   loadWalker,
   readBody,
+  sameBits,
   standingAt,
   walkerFrom,
 } from './walker.ts';
-
-const built = (name: string): WebAssembly.Module =>
-  new WebAssembly.Module(readFileSync(new URL(`../../../generated/wasm/${name}`, import.meta.url)));
-const WALKER_WASM = built('walker.wasm');
 
 /** The value pinned under `name` in the file both languages' tests read: lines of a name, a space, then the value. */
 function pinned(name: string): string {
@@ -86,6 +90,44 @@ test('the scripted run and the sweep through the WebAssembly move to the fingerp
   for (const swept of SWEEP)
     run.push(...walker.step(Float64Array.from(swept.slice(0, BODY_FLOATS)), heldFrom(swept, BODY_FLOATS)));
   assert.equal(fingerprint(run), pinned('walker.agreement'));
+});
+
+/** Controls that walk a body from the course's start west, then north onto the chest-high block, the jump held as it
+ *  nears; and the poses it shows on the way, stepped by `walker`. */
+function ontoTheBlock(walker: Walker): { held: Held[]; poses: Set<string> } {
+  let body = standingAt(...testground.START, testground.START_FACING);
+  const [held, poses] = [[] as Held[], new Set<string>()];
+  const stepped = (controls: Held) => {
+    held.push(controls);
+    body = walker.step(body, controls);
+    poses.add(readBody(body).pose);
+  };
+  while (readBody(body).x > -1) stepped({ ...STILL, sideways: -1 });
+  for (let tick = 0; tick < 240; tick++) stepped({ ...STILL, forward: 1, jump: readBody(body).y < -0.4 });
+  return { held, poses };
+}
+
+test("the room's WebAssembly steps a player over the course through the agreement's controls as the page's walker does, to the bit", () => {
+  const walker = walkerFrom(WALKER_WASM);
+  walker.setCourse(testground.COURSE);
+  const door = openRoomDoor(ROOM_WASM);
+  const player = door.join();
+  const { held, poses } = ontoTheBlock(walker);
+  assert.ok(poses.has('mantle'), `the way onto the block mantles: ${[...poses].join()}`);
+  held.push(...SCRIPT.flatMap((phase) => Array<Held>(phase[0] ?? 0).fill(heldFrom(phase, 1))));
+  held.push(...SWEEP.map((swept) => heldFrom(swept, BODY_FLOATS)));
+  let foreseen = standingAt(...testground.START, testground.START_FACING);
+  const unlike: number[] = [];
+  for (const [index, controls] of held.entries()) {
+    door.input(player, inputsBytes([{ sequence: index + 1, seen: 0n, ...controls }]));
+    door.tick();
+    foreseen = walker.step(foreseen, controls);
+    const read = readFromRoom(door.snapshotFor(player));
+    const snapshot = 'snapshot' in read && read.snapshot.acknowledged === index + 1 ? read.snapshot : null;
+    const own = snapshot?.bodies.find((body) => body.player === player);
+    if (!own || !sameBits(own.body, foreseen)) unlike.push(index + 1);
+  }
+  assert.deepEqual(unlike, [], 'inputs after which the room stood the body elsewhere');
 });
 
 test('a walker stepped into a crate with the jump held mantles it, its progress rising, and lands on its top', () => {
@@ -151,16 +193,47 @@ test('a course with a block turned inside out or not a number is refused, and th
   assert.equal(readBody(body).pose, 'mantle', 'the crate is kept');
 });
 
-test('a body that is no body is refused, not stepped', () => {
+test('a body that is no body is refused, not stepped or filled', () => {
   const walker = walkerFrom(WALKER_WASM);
   const broken = standingAt(0, 0, 0, 0);
   broken[BODY_MODE] = 7;
   assert.throws(() => walker.step(broken, STILL), /refused a step, answering 2/);
   assert.throws(() => walker.step(standingAt(Number.NaN, 0, 0, 0), STILL), /refused a step, answering 2/);
+  assert.throws(() => walker.fill(broken), /refused to fill a body, answering 2/);
+});
+
+test('a body with nothing of what it reads as is filled as a step writes it, and left as it was', () => {
+  const walker = walkerFrom(WALKER_WASM);
+  walker.setCourse([CRATE]);
+  let stepped = standingAt(0, -0.6, 0, 0);
+  for (let tick = 0; tick < 10; tick++) stepped = walker.step(stepped, { ...STILL, forward: 1, jump: true });
+  assert.equal(readBody(stepped).pose, 'mantle');
+  const bare = stepped.map((number, index) => (index < BODY_POSE ? number : 0));
+  const filled = walker.fill(bare);
+  assert.deepEqual([...filled], [...stepped]);
+  assert.ok(
+    bare.slice(BODY_POSE).every((number) => number === 0),
+    'the body handed in is left as it was',
+  );
+});
+
+test('two bodies are the same to the bit in their state alone: a zero below zero differs, what they read as does not', () => {
+  const body = standingAt(0, 1, 0, 0);
+  assert.ok(sameBits(body, standingAt(0, 1, 0, 0)));
+  assert.ok(!sameBits(body, standingAt(-0, 1, 0, 0)));
+  assert.ok(
+    sameBits(
+      body,
+      body.map((number, index) => (index < BODY_POSE ? number : 9)),
+    ),
+  );
+  const moved = Float64Array.from(body);
+  moved[BODY_X] = Number.MIN_VALUE;
+  assert.ok(!sameBits(body, moved));
 });
 
 test('a module whose exports are not exactly the walker door is refused at load', () => {
-  assert.throws(() => walkerFrom(built('rules.wasm')), /exports function rules_step.*lacks function walker_step/);
+  assert.throws(() => walkerFrom(ROOM_WASM), /exports function room_.*lacks function walker_step/);
 });
 
 test('a walker that lays its numbers out otherwise than this build is refused at load', () => {

@@ -15,7 +15,10 @@ function forgeRenders(site: boolean): Plugin {
         const path = decodeURIComponent((request.url ?? '/').split('?')[0] ?? '/');
         const file = resolve(root, `.${path}`);
         const type = types[file.slice(file.lastIndexOf('.'))];
-        const found = file.startsWith(root + sep) && type && statSync(file, { throwIfNoEntry: false })?.isFile();
+        // Here the renders are read as drawn, never through a manifest a publish left naming older ones.
+        const published = path === '/renders.json';
+        const found =
+          !published && file.startsWith(root + sep) && type && statSync(file, { throwIfNoEntry: false })?.isFile();
         if (!found) {
           response.statusCode = 404;
           response.end();

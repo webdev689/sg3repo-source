@@ -1,7 +1,8 @@
 // How a body walks, runs, crouches, jumps, mantles and vaults, in the page: the walker's own WebAssembly
-// (`crates/walker-wasm`), the same to the bit as the crate natively. The module is held to the exports and the layout
-// this build was made with before anything runs it; one exchange buffer is reserved for good, and read through a fresh
-// view each time, as the module's memory may grow and move between two calls.
+// (`crates/walker-wasm`), the same to the bit as the crate natively and as the room steps it, so the page predicts
+// what the room will decide. The module is held to the exports and the layout this build was made with before
+// anything runs it; one exchange buffer is reserved for good, and read through a fresh view each time, as the
+// module's memory may grow and move between two calls.
 
 import {
   BLOCK_BOTTOM,
@@ -83,6 +84,36 @@ export interface Walker {
   setCourse(blocks: readonly Block[]): void;
   /** The body one tick on under `held`: a new body, `body` left as it was. */
   step(body: Body, held: Held): Body;
+  /** `body` with what it reads as (its pose, progress, speed and eye) written as a step writes them, for one the
+   *  walker did not step here, as the room's word: a new body, `body` left as it was. Throws if it is no body. */
+  fill(body: Body): Body;
+}
+
+/** Where a body's feet are: x east, y south, z up, metres. */
+export interface Place {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** Where `body`'s feet are. */
+export const placeOf = (body: Body): Place => ({ x: body[BODY_X] ?? 0, y: body[BODY_Y] ?? 0, z: body[BODY_Z] ?? 0 });
+
+/** `body` with its feet at `place`, all else as it is: a new body. */
+export function placedAt(body: Body, place: Place): Body {
+  const placed = Float64Array.from(body);
+  [placed[BODY_X], placed[BODY_Y], placed[BODY_Z]] = [place.x, place.y, place.z];
+  return placed;
+}
+
+/** Whether two bodies are in the same state to the bit, every number before what they read as: a zero's sign and
+ *  every last digit count. */
+export function sameBits(one: Body, other: Body): boolean {
+  const [left, right] = [
+    new Uint32Array(one.buffer, one.byteOffset, 2 * BODY_POSE),
+    new Uint32Array(other.buffer, other.byteOffset, 2 * BODY_POSE),
+  ];
+  return left.every((word, index) => word === right[index]);
 }
 
 /** A body standing settled with its feet at (x, y, z), facing `facing`, so a jump lifts it at once. */
@@ -114,6 +145,7 @@ interface Exports {
   reserve(length: number): number;
   release(address: number, length: number): void;
   walker_step(address: number, length: number): number;
+  walker_fill(address: number, length: number): number;
   walker_course(address: number, length: number): number;
   walker_layout(): bigint;
 }
@@ -124,11 +156,13 @@ const KINDS: Record<keyof Exports, 'function' | 'memory'> = {
   reserve: 'function',
   release: 'function',
   walker_step: 'function',
+  walker_fill: 'function',
   walker_course: 'function',
   walker_layout: 'function',
 };
 
 const STEP_BYTES = STEP_FLOATS * 8;
+const BODY_BYTES = BODY_FLOATS * 8;
 
 /** A block's numbers, in the layout's order. */
 function blockFloats(block: Block): number[] {
@@ -150,6 +184,14 @@ export function walkerFrom(module: WebAssembly.Module, layout: readonly number[]
   if (numbers.join() !== layout.join())
     throw new Error(`walker.wasm lays its numbers out as ${numbers.join()}, this build as ${layout.join()}`);
   const exchange = exports.reserve(STEP_BYTES);
+  /** Writes `body` into the exchange buffer, through `view`. */
+  const written = (view: DataView, body: Body): void =>
+    body.forEach((number, index) => view.setFloat64(index * 8, number, true));
+  /** The body the exchange buffer holds now. */
+  const bodyBack = (): Body => {
+    const after = new DataView(exports.memory.buffer, exchange, BODY_BYTES);
+    return Float64Array.from({ length: BODY_FLOATS }, (_number, index) => after.getFloat64(index * 8, true));
+  };
   return {
     setCourse(blocks) {
       const floats = blocks.flatMap(blockFloats);
@@ -167,7 +209,7 @@ export function walkerFrom(module: WebAssembly.Module, layout: readonly number[]
     step(body, held) {
       // The module's bytes need not sit on an 8-byte boundary, and are little-endian: a DataView reads both right.
       const view = new DataView(exports.memory.buffer, exchange, STEP_BYTES);
-      body.forEach((number, index) => view.setFloat64(index * 8, number, true));
+      written(view, body);
       const controls = (index: number, number: number): void =>
         view.setFloat64((BODY_FLOATS + index) * 8, number, true);
       controls(CONTROLS_FORWARD, held.forward);
@@ -178,8 +220,13 @@ export function walkerFrom(module: WebAssembly.Module, layout: readonly number[]
       controls(CONTROLS_JUMP, held.jump ? 1 : 0);
       const stepped = exports.walker_step(exchange, STEP_BYTES);
       if (stepped !== 0) throw new Error(`walker.wasm refused a step, answering ${stepped}`);
-      const after = new DataView(exports.memory.buffer, exchange, STEP_BYTES);
-      return Float64Array.from({ length: BODY_FLOATS }, (_number, index) => after.getFloat64(index * 8, true));
+      return bodyBack();
+    },
+    fill(body) {
+      written(new DataView(exports.memory.buffer, exchange, BODY_BYTES), body);
+      const filled = exports.walker_fill(exchange, BODY_BYTES);
+      if (filled !== 0) throw new Error(`walker.wasm refused to fill a body, answering ${filled}`);
+      return bodyBack();
     },
   };
 }

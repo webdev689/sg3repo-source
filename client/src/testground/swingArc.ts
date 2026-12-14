@@ -179,13 +179,6 @@ export function headAt(course: Course, time: number): { readonly along: number; 
 const outward = (course: Course, turn: number): Vector =>
   add(scaled(course.land, Math.cos(turn)), course.travel, Math.sin(turn));
 
-/** Where a blow's tip is `time` seconds into it, struck from feet at `feet`. */
-export function tipAt(course: Course, feet: Vector, time: number): Vector {
-  const pivot = add(feet, course.offset);
-  const { along } = headAt(course, time);
-  return course.thrust ? add(pivot, course.land, along) : add(pivot, outward(course, along), course.tip);
-}
-
 type Corner = { readonly point: Vector; readonly age: number; readonly across: number; readonly speed: number };
 
 /** Two triangles from four corners in order round, as `part` across `cells` figure pixels, at `strength`. */

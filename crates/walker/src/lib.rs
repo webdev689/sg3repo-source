@@ -9,6 +9,7 @@ extern crate alloc;
 pub mod agreement;
 pub mod blocks;
 pub mod body;
+pub mod course;
 pub mod layout;
 mod over;
 pub mod step;

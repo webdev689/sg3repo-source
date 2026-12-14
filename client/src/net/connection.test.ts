@@ -172,6 +172,30 @@ test('accounts that refuse too many tries are not asked again before the wait th
   assert.equal(channels.length, 1);
 });
 
+test('the network back joins a lost room at once, but not before a wait the accounts named', async () => {
+  const { clock, channels, connection, last } = connected();
+  await settled();
+  for (let tries = 0; tries < 4; tries++) {
+    last().heard.closed(1006, '');
+    await wait(clock, 8);
+  }
+  const opened = channels.length;
+  last().heard.closed(1006, '');
+  connection.networkBack();
+  await settled();
+  assert.equal(channels.length, opened + 1, 'joined at once, not after 15 seconds');
+  connection.networkBack();
+  await settled();
+  assert.equal(channels.length, opened + 1, 'a room still held is not joined again');
+
+  const refused = () => Promise.reject(new Unreached('tooManyTries', 60_000));
+  const named = connected((dial) => (dial === 0 ? refused() : null));
+  await settled();
+  named.connection.networkBack();
+  await settled();
+  assert.equal(named.channels.length, 0, 'the named wait holds');
+});
+
 test('a socket opened that never answers is let go after five seconds and tried again', async () => {
   const { clock, channels, said } = connected();
   await settled();

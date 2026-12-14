@@ -119,6 +119,27 @@ fn a_step_whose_next_body_would_not_be_finite_is_refused_and_left_as_it_was() {
 }
 
 #[test]
+fn a_body_with_nothing_of_what_it_reads_as_is_filled_as_a_step_writes_it() {
+    let over =
+        Body { mode: Mode::Mantle, settled: 2, over: walker::Over { elapsed: 3, ticks: 12, ..START.over }, ..START };
+    for body in [START, Body { vx: 3.0, vy: -4.0, crouched: true, ..START }, over] {
+        let mut floats = body.to_floats();
+        floats[walker::layout::BODY_POSE..].fill(0.0);
+        let mut bytes: Vec<u8> = floats.iter().flat_map(|number| number.to_le_bytes()).collect();
+        assert_eq!(fill(&mut bytes), Stepped::Stepped);
+        assert_eq!(body_in(&bytes).map(f64::to_bits), body.to_floats().map(f64::to_bits), "{body:?}");
+    }
+    let mut short = vec![0; BODY_FLOATS * 8 - 1];
+    assert_eq!(fill(&mut short), Stepped::TooShort);
+    let mut floats = START.to_floats();
+    floats[walker::layout::BODY_MODE] = 7.0;
+    let mut bytes: Vec<u8> = floats.iter().flat_map(|number| number.to_le_bytes()).collect();
+    let before = bytes.clone();
+    assert_eq!(fill(&mut bytes), Stepped::NotABody);
+    assert_eq!(bytes, before);
+}
+
+#[test]
 fn the_layout_handed_over_is_the_walkers_layout_in_order() {
     let numbers: Vec<u32> = layout().as_chunks::<4>().0.iter().map(|chunk| u32::from_le_bytes(*chunk)).collect();
     let expected: Vec<u32> = EXPORTED.iter().map(|(_, value)| u32::try_from(*value).unwrap()).collect();

@@ -3,17 +3,17 @@
 // longer held, or older than the last, is passed over: the next is built on what the page surely holds, so a snapshot
 // lost on the way costs nothing.
 
-import type { Probe } from '../rules/rules.ts';
+import type { Body } from '../rules/walker.ts';
 import type { Snapshot } from './wire.ts';
 
-/** How many ticks of snapshots are held to build on: two seconds of the rules' sixty a second, as long as the room
+/** How many ticks of snapshots are held to build on: two seconds of the room's sixty a second, as long as the room
  *  keeps its ticks to build on, so every base the room may name is here. */
 export const HELD_TICKS = 120;
 
 /** The room as a whole snapshot showed it: every body, by player, after one tick. */
 export interface Held {
   readonly tick: number;
-  readonly bodies: ReadonlyMap<number, Probe>;
+  readonly bodies: ReadonlyMap<number, Body>;
 }
 
 export class SnapshotKeeper {
@@ -37,7 +37,7 @@ export class SnapshotKeeper {
     if (base === undefined) return null;
     const bodies = new Map(base?.bodies);
     for (const gone of snapshot.gone) bodies.delete(gone);
-    for (const [player, probe] of snapshot.bodies) bodies.set(player, probe);
+    for (const [player, body] of snapshot.bodies) bodies.set(player, body);
     const whole = { tick: snapshot.tick, bodies };
     this.kept.push(whole);
     while ((this.kept[0]?.tick ?? whole.tick) + HELD_TICKS < whole.tick) this.kept.shift();
