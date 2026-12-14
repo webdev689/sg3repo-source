@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Chase, DISTANCE, eased, type Quat, relative, rotate, viewTurn } from './chase.ts';
+
+const LEVEL: Quat = [1, 0, 0, 0];
+/** A turn of `degrees` about the unit `axis`. */
+const about = (axis: readonly [number, number, number], degrees: number): Quat => {
+  const half = (degrees * Math.PI) / 360;
+  return [Math.cos(half), ...axis.map((part) => part * Math.sin(half))] as unknown as Quat;
+};
+const near = (actual: number, expected: number, what: string) =>
+  assert.ok(Math.abs(actual - expected) < 1e-6, `${what}: ${actual} is not ${expected}`);
+
+test('a turn about the top takes the nose west of north, and its undoing brings it back', () => {
+  const left = about([0, 0, 1], 90);
+  const nose = rotate(left, [0, 1, 0]);
+  near(nose[0], -1, 'x');
+  near(nose[1], 0, 'y');
+  const back = rotate([left[0], -left[1], -left[2], -left[3]], nose);
+  near(back[1], 1, 'back');
+});
+
+test("a turn reads as the forge's grid names it: nose right, nose up, right wing down", () => {
+  const right = viewTurn(LEVEL, about([0, 0, 1], -20));
+  near(right.yaw, 20, 'yaw');
+  near(right.pitch, 0, 'yaw pitch');
+  const up = viewTurn(LEVEL, about([1, 0, 0], 10));
+  near(up.pitch, 10, 'pitch');
+  near(up.yaw, 0, 'pitch yaw');
+  const banked = viewTurn(LEVEL, about([0, 1, 0], 30));
+  near(banked.roll, 30, 'roll');
+  // Seen from a camera turned with the craft, the craft is square ahead.
+  const turned = about([0.6, 0, 0.8], 50);
+  const square = viewTurn(turned, turned);
+  for (const [name, angle] of Object.entries(square)) near(angle, 0, name);
+});
+
+test('a turn eases the short way round and stays a unit turn', () => {
+  const to = about([0, 0, 1], 90);
+  const half = eased(LEVEL, to, 0.5);
+  near(Math.hypot(...half), 1, 'unit');
+  near(viewTurn(LEVEL, half).yaw, -45, 'half way');
+  const flipped: Quat = [-to[0], -to[1], -to[2], -to[3]];
+  near(viewTurn(LEVEL, eased(LEVEL, flipped, 0.5)).yaw, -45, 'short way');
+});
+
+test('the camera shows the craft at the forge scale where the view sets it, and trails a strafe', () => {
+  const chase = new Chase(12, 10, LEVEL);
+  chase.follow([0, 0, 0], LEVEL, 1 / 60, 480, 270);
+  const middle = chase.seen([0, 0, 0]);
+  near(middle.x, 240, 'x');
+  near(middle.depth, DISTANCE, 'depth');
+  near(chase.scaleAt(middle.depth), 10, 'scale');
+  // The far way ahead shows above the craft, as the camera looks down at it.
+  assert.ok(chase.toward([0, 1, 0]).y < middle.y);
+  chase.follow([2, 0, 0], LEVEL, 1 / 60, 480, 270);
+  const strafed = chase.seen([2, 0, 0]);
+  assert.ok(strafed.x > 240 && strafed.x < 260, `the strafe shows ${strafed.x}`);
+  for (let tick = 0; tick < 300; tick++) chase.follow([2, 0, 0], LEVEL, 1 / 60, 480, 270);
+  near(chase.seen([2, 0, 0]).x, 240, 'caught up');
+});
+
+test('a steady turn lags inside the grid', () => {
+  const chase = new Chase(12, 10, LEVEL);
+  let turn = LEVEL;
+  // 1.7 radians a second, the fastest pitch, for two seconds.
+  for (let tick = 0; tick < 120; tick++) {
+    turn = relative([turn[0], -turn[1], -turn[2], -turn[3]], about([1, 0, 0], ((1.7 / 60) * 180) / Math.PI));
+    chase.follow([0, 0, 0], turn, 1 / 60, 480, 270);
+  }
+  const { pitch } = viewTurn(chase.turn, turn);
+  assert.ok(pitch > 10 && pitch < 20, `the lag is ${pitch}`);
+});

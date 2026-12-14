@@ -2,8 +2,8 @@ import { createReadStream, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
-/** The forge's renders, served at `/forge/` to the testground: the folder `FORGE_OUT` names, else the repository's
- *  `forge-out/`. Only a file inside it is served, and only pictures and the index. */
+/** The forge's renders, served at `/forge/` to the testground and the testspace: the folder `FORGE_OUT` names, else
+ *  the repository's `forge-out/`. Only a file inside it is served, and only pictures and the index. */
 function forgeRenders(): Plugin {
   const root = resolve(process.env.FORGE_OUT ?? resolve(import.meta.dirname, 'forge-out'));
   const types: Readonly<Record<string, string>> = { '.png': 'image/png', '.json': 'application/json' };

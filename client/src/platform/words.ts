@@ -25,6 +25,7 @@ export const WORDS = {
   tooBig: 'The game sent too much at once: reload the page.',
   away: 'You were away too long: play to join again.',
   noRenders: 'No figure renders yet: run python -I tools/forge/render.py --all.',
+  noShipRenders: 'No ship renders yet: run python -I tools/forge/shiprender.py.',
 } as const;
 
 /** A line the game may show, by its name. */

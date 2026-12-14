@@ -10,9 +10,10 @@ pub struct Layer {
 }
 
 /// The client's layers, by folder name under `client/src`, each importing only those below it. `platform` is the one
-/// both threads share; `page` runs on the page's thread, `room` on the solo room's, `forge` and `testground` on the
-/// testground's, the rest on the game's. Any layer may import `shared/`, the code the client and the server both run.
-pub const LAYERS: [Layer; 9] = [
+/// both threads share; `page` runs on the page's thread, `room` on the solo room's, `forge` on the test pages',
+/// `testground` and `testspace` each on its own, the rest on the game's. Any layer may import `shared/`, the code the
+/// client and the server both run.
+pub const LAYERS: [Layer; 10] = [
     Layer { name: "platform", may_import: &[] },
     Layer { name: "rules", may_import: &[] },
     Layer { name: "room", may_import: &[] },
@@ -22,17 +23,20 @@ pub const LAYERS: [Layer; 9] = [
     Layer { name: "game", may_import: &["platform", "gpu", "net", "rules"] },
     Layer { name: "forge", may_import: &["platform", "gpu"] },
     Layer { name: "testground", may_import: &["platform", "gpu", "rules", "game", "forge"] },
+    Layer { name: "testspace", may_import: &["platform", "gpu", "rules", "game", "forge"] },
 ];
 
 /// The files a thread starts from: the page's, the game's worker the page starts, and the solo room's worker the game
-/// starts; and the testground's page and the worker it starts. An entry point sits above every layer, so nothing
-/// imports it but another entry point, as the page names the game's worker.
-const ENTRY_POINTS: [&str; 5] = [
+/// starts; and each test page and the worker it starts. An entry point sits above every layer, so nothing imports it
+/// but another entry point, as the page names the game's worker.
+const ENTRY_POINTS: [&str; 7] = [
     "client/src/page/main.ts",
     "client/src/game/gameWorker.ts",
     "client/src/room/roomWorker.ts",
     "client/src/page/testground/main.ts",
     "client/src/testground/testgroundWorker.ts",
+    "client/src/page/testspace/main.ts",
+    "client/src/testspace/testspaceWorker.ts",
 ];
 
 /// A script's path without its extension, the TypeScript one or the JavaScript one an import may spell it with

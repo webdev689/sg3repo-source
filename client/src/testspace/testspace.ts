@@ -1,0 +1,173 @@
+// The testspace, once its thread has a device: the palette, the ships' index and sheets loaded, the flight started
+// with the craft parked short of the drones, and the frames begun. Each frame hears the keys, the mouse and the paint
+// panel, steps the flight at the rules' tick, eases the camera after the craft, and draws: the stars and the dust;
+// the ship's layers at the forge's view nearest its turn off the camera's; the drones, the shots and the effects; and
+// the readout over all. Without the forge's renders it says so, and draws the rest.
+import { TICK_HZ } from '../../../generated/messages/ts/layout.ts';
+import { type Palette, rampOf, readPalette, type Rgb } from '../forge/palette.ts';
+import { cellAt, framesOf, readShips, type ShipsIndex, viewAt } from '../forge/ships.ts';
+import { loadSheets } from '../forge/shipSheets.ts';
+import { FixedStep } from '../game/fixedStep.ts';
+import { startFrames } from '../game/frames.ts';
+import { sizeCanvas } from '../gpu/canvasSize.ts';
+import { FrameGuard } from '../gpu/frameGuard.ts';
+import { configureCanvas, watchDevice } from '../gpu/start.ts';
+import type { Paint } from '../platform/testspace.ts';
+import type { Platform } from '../platform/platform.ts';
+import { type Flight, readBolts, readCraft, readDrones, readHits, readMissiles, start } from '../rules/flight.ts';
+import { Chase, viewTurn } from './chase.ts';
+import { Controls } from './controls.ts';
+import { Flat } from './flat.ts';
+import type { SpaceLink } from './link.ts';
+import { addSprite, asDrawn, packPaint } from './paint.ts';
+import { drawReadout } from './readout.ts';
+import { shipLayers } from './shipLayers.ts';
+import { Shots } from './shots.ts';
+import { drawSky, motesOf, starsOf } from './sky.ts';
+import { SpaceDraw, smallFor } from './spaceDraw.ts';
+
+/** Where the dev server serves the forge's ship renders, and the ship the testspace flies. */
+const FORGE = '/forge/ships/';
+const SHIP = 'vesper';
+/** How many of the view's pixels run down it, about: the forge's pixels a metre then fill a screen as a chase
+ *  camera's ship does. */
+const SMALL_TALL = 270;
+const TICK_SECONDS = 1 / TICK_HZ;
+
+/** The ships' index under `FORGE`, or null where there is none to read: not rendered yet, or broken. */
+async function shipsIndex(): Promise<ShipsIndex | null> {
+  try {
+    const response = await fetch(`${FORGE}ships.json`);
+    return response.ok ? readShips(await response.json()) : null;
+  } catch (error) {
+    console.warn("The ships' index could not be read:", error);
+    return null;
+  }
+}
+
+async function paletteOf(): Promise<Palette> {
+  const response = await fetch(new URL('../../../shared/palette.json', import.meta.url));
+  return readPalette(await response.json());
+}
+
+/** Starts the testspace on `device`, drawing into `canvas`, with the page in `platform`, the paint panel in `link`
+ *  and the craft flown by `flight`. Done once the first frame is asked for. */
+export async function runTestspace(
+  device: GPUDevice,
+  canvas: OffscreenCanvas,
+  platform: Platform,
+  link: SpaceLink,
+  flight: Flight,
+): Promise<void> {
+  watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
+  const context = configureCanvas(device, canvas);
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  const [palette, index] = await Promise.all([paletteOf(), shipsIndex()]);
+  const ship = index?.ships[SHIP] ?? null;
+  const sheets =
+    index && ship
+      ? await loadSheets(device, FORGE, index).catch((error: unknown) => {
+          console.warn("The ships' sheets did not load:", error);
+          return null;
+        })
+      : null;
+  if (!sheets) platform.say('noShipRenders');
+  const draw = await SpaceDraw.create(device, format, sheets);
+  const channels = ship?.channels ?? [];
+  const patterns = ship?.patterns ?? [];
+  let paint: Paint = asDrawn(channels);
+  const paintable = {
+    channels: channels.map(({ name, ramp }) => ({ name, ramp })),
+    patterns,
+    ramps: [...palette.keys()],
+  };
+  link.said({ kind: 'paintable', paintable });
+  const ink = (ramp: string, step: number): Rgb => rampOf(palette, ramp)[step] ?? [0, 0, 0];
+  const fading = (ramp: string, steps: readonly number[]) => steps.map((step) => ink(ramp, step));
+  const inks = {
+    bolt: [ink('ember', 14), ink('ember', 9)] as const,
+    beam: [ink('photon', 15), ink('photon', 11)] as const,
+    smoke: fading('void', [9, 8, 7, 6, 5, 4]),
+  };
+  const readoutInks = {
+    aim: ink('photon', 12),
+    drone: ink('hazard', 11),
+    locked: ink('ember', 11),
+    lit: ink('photon', 11),
+    dim: ink('gunmetal', 4),
+  };
+  const dust = fading('gunmetal', [10, 9, 8, 7, 6, 5]);
+  const [stars, motes] = [starsOf(palette), motesOf()];
+  let world = start();
+  let craft = readCraft(world);
+  const chase = new Chase(index?.elevation ?? 12, index?.pxPerM ?? 10, craft.turn);
+  const [controls, steps, shots, flat] = [new Controls(), new FixedStep(), new Shots(), new Flat()];
+  let laidOut: Platform['view'] | null = null;
+  let last: number | null = null;
+  let still = false;
+
+  /** The ship's layers as sprites, laid where the camera sees the craft, at the view of its turn off the camera's. */
+  const drawShip = (sprites: number[]) => {
+    if (!index || !ship) return;
+    const turn = viewTurn(chase.turn, craft.turn);
+    const view = viewAt(index.views, turn.yaw, turn.pitch, turn.roll);
+    const middle = chase.seen(craft.place);
+    const showing = shots.showing(steps.share * TICK_SECONDS);
+    for (const [layer, frame] of shipLayers(craft, showing, (name) => framesOf(ship, name))) {
+      const cell = cellAt(ship, layer, frame, view);
+      if (cell) addSprite(sprites, cell, middle.x, middle.y, middle.depth, 1, true);
+    }
+  };
+
+  startFrames(
+    {
+      resize: () => {
+        if (platform.view === laidOut) return;
+        laidOut = platform.view;
+        sizeCanvas(canvas, laidOut, device.limits.maxTextureDimension2D);
+      },
+      step: (now) => {
+        const seconds = last === null ? 0 : Math.min(0.25, (now - last) / 1000);
+        last = now;
+        if (controls.heard(platform.takeInput(), seconds)) platform.lock(true);
+        for (const ask of link.take()) {
+          if (ask.kind === 'paint') paint = ask.paint;
+          else still = ask.reduced;
+        }
+        const held = controls.held();
+        for (let tick = steps.advance(seconds); tick > 0; tick--) {
+          world = flight.step(world, held);
+          craft = readCraft(world);
+          shots.ticked(craft, readMissiles(world), readHits(world), TICK_SECONDS);
+        }
+        const small = smallFor(canvas.width, canvas.height, SMALL_TALL);
+        // Reduced motion keeps the camera square behind the craft: it never lags a turn or trails a move.
+        chase.follow(craft.place, craft.turn, still ? Infinity : seconds, small.width, small.height);
+      },
+      beforeDraw: () => platform.sound.flush(),
+      draw: () => {
+        const target = context.getCurrentTexture();
+        const small = smallFor(target.width, target.height, SMALL_TALL);
+        const sprites: number[] = [];
+        const [missiles, drones] = [readMissiles(world), readDrones(world)];
+        drawSky(flat, chase, stars, motes, craft.place, craft.velocity, dust);
+        drawShip(sprites);
+        shots.draw(flat, sprites, chase, index, { craft, bolts: readBolts(world), missiles, drones }, inks);
+        drawReadout(flat, chase, small, craft, drones, missiles, readoutInks);
+        const depth = index?.depth ?? { base: 0, scale: 1 };
+        const encoder = device.createCommandEncoder();
+        draw.draw(encoder, target, {
+          small,
+          paint: packPaint(palette, channels, patterns, paint, small, depth),
+          flat,
+          sprites: new Float32Array(sprites),
+        });
+        device.queue.submit([encoder.finish()]);
+      },
+    },
+    device.queue,
+    new FrameGuard((error) => platform.fault(error)),
+    null,
+    requestAnimationFrame,
+  );
+}

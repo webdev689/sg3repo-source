@@ -1,9 +1,10 @@
 //! `cargo xtask schema`: the messages' code, made from the schemas in `crates/protocol` by the pinned flatc, into
-//! `generated/messages/{rust,ts}`, with the protocol's version, the rules' and the walker's layouts and their scripted
-//! runs beside it, and a copy of each schema the Rust was made from and of the rules' agreed.txt as it stood.
+//! `generated/messages/{rust,ts}`, with the protocol's version, the rules', the walker's and the flight's layouts and
+//! their scripted runs beside it, and a copy of each schema the Rust was made from and of the rules' agreed.txt as it
+//! stood.
 //! The folder is made whole under another name and swapped in by rename, so a build never reads it half-made.
 
-use crate::{flatc, protocol_version, walker_ts};
+use crate::{flatc, flight_ts, protocol_version, walker_ts};
 use std::path::Path;
 use std::process::Command;
 
@@ -61,6 +62,8 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     write(&ts.join("agreement.ts"), &agreement_ts())?;
     write(&ts.join("walkerLayout.ts"), &walker_ts::layout_ts())?;
     write(&ts.join("walkerAgreement.ts"), &walker_ts::agreement_ts())?;
+    write(&ts.join("flightLayout.ts"), &flight_ts::layout_ts())?;
+    write(&ts.join("flightAgreement.ts"), &flight_ts::agreement_ts())?;
     Ok(version)
 }
 
