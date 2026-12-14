@@ -4,7 +4,7 @@
 // the camera after the craft, and draws: the stars and the dust; the ship's layers at the forge's view nearest its
 // turn off the camera's, held a little past the middle of two; the drones, the shots and the effects; and the readout
 // over all. Without the forge's renders it says so, and draws the rest.
-import { TICK_HZ } from '../../../generated/messages/ts/layout.ts';
+import { TICK_HZ } from '../../../generated/messages/ts/rules.ts';
 import { loadPalette, rampOf, type Rgb } from '../forge/palette.ts';
 import { cellAt, framesOf, readShips, type ShipsIndex, viewAt } from '../forge/ships.ts';
 import { loadSheets } from '../forge/shipSheets.ts';

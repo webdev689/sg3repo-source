@@ -8,7 +8,7 @@ import { openRoomDoor } from './roomDoor.ts';
 import { HELLO_WAIT_MS, JOINING_PER_NETWORK, PLACEHOLDER_PLACES_PER_NETWORK, SOCKETS_MOST } from './roomHost.ts';
 import { ROOM_WASM } from './roomWasmForTests.ts';
 
-const input = (sequence: number) => ({ sequence, seen: 0n, x: 0, y: 0 });
+const input = (sequence: number) => ({ sequence, seen: 0n });
 
 /** The room's door, counting the messages handed to it. */
 function counted() {

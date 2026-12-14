@@ -32,7 +32,7 @@ test('a room played alone speaks over a port as a room online does, and lets the
   assert.deepEqual(readFromRoom(bytes(await next(game))), {
     welcome: { protocol: PROTOCOL, player: 1, tickHz: 60, snapshotEvery: 2 },
   });
-  game.postMessage(inputsBytes([{ sequence: 1, seen: 0n, x: 1, y: 0 }]).slice().buffer);
+  game.postMessage(inputsBytes([{ sequence: 1, seen: 0n, sideways: 1 }]).slice().buffer);
   const snapshot = next(game);
   // The input crosses the port before the room's clock moves on.
   await new Promise((resolve) => setImmediate(resolve));

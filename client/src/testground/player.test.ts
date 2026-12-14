@@ -32,33 +32,55 @@ const FRAMES: Readonly<Record<string, number>> = {
 const TICK = 1 / 60;
 const STILL: Held = { forward: 0, sideways: 0, yaw: 0, run: false, crouch: false, jump: false };
 const controls = new Controls(0);
-const playerAt = (x: number, y: number) =>
-  new Player(walker, standingAt(x, y, 0, 0), (_body, move) => FRAMES[move] ?? 0);
 
-/** Runs `player` on for `seconds` with `held`, a tick a frame, answering every move it showed, in turn. */
-function run(player: Player, seconds: number, held: Held = STILL): string[] {
+/** A figure standing at (x, y), and a frame of it: a tick of the walker with `held` held, the figure moved to the body
+ *  it steps to as the room's link predicts it, then everything else a tick on with `keys`. */
+function playerAt(x: number, y: number) {
+  let body = standingAt(x, y, 0, 0);
+  const player = new Player(body, (_body, move) => FRAMES[move] ?? 0);
+  const frame = (held: Held, keys: Controls = controls): void => {
+    body = walker.step(body, held);
+    player.moved(body);
+    player.step(TICK, keys);
+  };
+  return { player, frame };
+}
+
+/** Runs a figure on for `seconds` with `held`, a tick a frame, answering every move it showed, in turn. */
+function run({ player, frame }: ReturnType<typeof playerAt>, seconds: number, held: Held = STILL): string[] {
   const shown: string[] = [];
-  for (let frame = 0; frame < Math.round(seconds / TICK); frame++) {
-    player.step(TICK, 1, held, controls);
+  for (let tick = 0; tick < Math.round(seconds / TICK); tick++) {
+    frame(held);
     if (shown.at(-1) !== player.move.move) shown.push(player.move.move);
   }
   return shown;
 }
 
 test('held forward, the figure walks north at the walker’s pace, and its stride keeps count', () => {
-  const player = playerAt(30, 8);
-  assert.deepEqual(run(player, 1, { ...STILL, forward: 1 }), ['walk']);
+  const figure = playerAt(30, 8);
+  const { player } = figure;
+  assert.deepEqual(run(figure, 1, { ...STILL, forward: 1 }), ['walk']);
   assert.ok(Math.abs(player.walked.y - (8 - 4.43)) < 0.1, `at ${player.walked.y}`);
   assert.ok(Math.abs(player.stride - 4.43) < 0.1);
-  assert.deepEqual(run(player, 0.5), ['idle']);
+  assert.deepEqual(run(figure, 0.5), ['idle']);
+});
+
+test('a tick that moved nothing, the same body handed again or none, leaves the figure where it stood', () => {
+  const body = walker.step(walker.step(standingAt(30, 8, 0, 0), { ...STILL, forward: 1 }), { ...STILL, forward: 1 });
+  const player = new Player(standingAt(30, 8, 0, 0), () => 1);
+  player.moved(body);
+  const [stride, walked] = [player.stride, player.walked];
+  player.moved(body);
+  player.moved(null);
+  assert.deepEqual([player.stride, player.walked], [stride, walked]);
 });
 
 test('at the chest-high block a held jump mantles onto its top, and the land follows', () => {
-  const player = playerAt(-1, 0.5);
+  const { player, frame } = playerAt(-1, 0.5);
   const shown: string[] = [];
   let landed: number | null = null;
-  for (let frame = 0; frame < 90; frame++) {
-    player.step(TICK, 1, { ...STILL, forward: 1, jump: true }, controls);
+  for (let tick = 0; tick < 90; tick++) {
+    frame({ ...STILL, forward: 1, jump: true });
     if (shown.at(-1) !== player.move.move) shown.push(player.move.move);
     if (player.move.move === 'land' && shown.includes('mantle')) landed ??= player.walked.z;
   }
@@ -68,10 +90,11 @@ test('at the chest-high block a held jump mantles onto its top, and the land fol
 });
 
 test('a weapon asked for is drawn over its draw’s frames, and the next one waits for the holster', () => {
-  const player = playerAt(30, 8);
+  const figure = playerAt(30, 8);
+  const { player } = figure;
   player.asked({ kind: 'arm', weapon: 'blade' });
   const draw = 4 * PLACEHOLDER_DRAW_FRAME_SECONDS;
-  assert.deepEqual(run(player, draw + 0.1), ['blade_draw', 'blade_idle']);
+  assert.deepEqual(run(figure, draw + 0.1), ['blade_draw', 'blade_idle']);
   assert.deepEqual(
     player.figure.carried.map(({ weapon, carry }) => [weapon.held, carry]),
     [
@@ -81,15 +104,15 @@ test('a weapon asked for is drawn over its draw’s frames, and the next one wai
   );
   player.asked({ kind: 'arm', weapon: 'rifle' });
   assert.equal(player.shown.weapon, 'rifle');
-  assert.deepEqual(run(player, 2 * draw + 0.1), ['blade_holster', 'rifle_draw', 'rifle_ready']);
+  assert.deepEqual(run(figure, 2 * draw + 0.1), ['blade_holster', 'rifle_draw', 'rifle_ready']);
 });
 
 test('a move the panel plays shows once where the figure stands, at its own pace, then the figure rests', () => {
-  const player = playerAt(30, 8);
+  const { player, frame } = playerAt(30, 8);
   player.asked({ kind: 'play', move: 'mantle' });
   const frames: number[] = [];
-  for (let frame = 0; frame < Math.round((4 * ACT_FRAME_SECONDS + 0.1) / TICK); frame++) {
-    player.step(TICK, 1, STILL, controls);
+  for (let tick = 0; tick < Math.round((4 * ACT_FRAME_SECONDS + 0.1) / TICK); tick++) {
+    frame(STILL);
     if (player.move.move === 'mantle' && frames.at(-1) !== player.move.frame) frames.push(player.move.frame);
   }
   assert.deepEqual(frames, [0, 1, 2, 3]);
@@ -98,7 +121,7 @@ test('a move the panel plays shows once where the figure stands, at its own pace
 });
 
 test('the panel dresses the figure, each ask changing its own part, and its view', () => {
-  const player = playerAt(30, 8);
+  const { player } = playerAt(30, 8);
   player.asked({ kind: 'dress', dress: { helmet: false } });
   player.asked({ kind: 'dress', dress: { skin: 'skin_deep' } });
   player.asked({ kind: 'person', first: true });
@@ -120,31 +143,33 @@ function clicking(events: readonly InputEvent[], held: Controls = new Controls(0
 }
 
 test('a click with the hands empty draws the last weapon, and a click kept through the draw swings as it arrives', () => {
-  const player = playerAt(30, 8);
-  player.step(TICK, 1, STILL, clicking([button(2), button(2, false)]));
+  const figure = playerAt(30, 8);
+  const { player, frame } = figure;
+  frame(STILL, clicking([button(2), button(2, false)]));
   assert.equal(player.shown.weapon, 'blade');
   assert.equal(player.blade.striking, null);
-  run(player, 4 * PLACEHOLDER_DRAW_FRAME_SECONDS + TICK);
+  run(figure, 4 * PLACEHOLDER_DRAW_FRAME_SECONDS + TICK);
   assert.equal(player.blade.striking, 'left');
 });
 
 test('held, the rifle fires again only as it is ready; the trigger kicks as a round goes, and aimed it faces ahead', () => {
-  const player = playerAt(30, 8);
+  const figure = playerAt(30, 8);
+  const { player, frame } = figure;
   player.asked({ kind: 'arm', weapon: 'rifle' });
-  run(player, 4 * PLACEHOLDER_DRAW_FRAME_SECONDS + TICK);
+  run(figure, 4 * PLACEHOLDER_DRAW_FRAME_SECONDS + TICK);
   const held = clicking([button(0)]);
-  player.step(TICK, 1, STILL, held);
+  frame(STILL, held);
   assert.ok(player.pulledTrigger);
   held.heard([], TICK);
   const pulls: number[] = [];
-  for (let frame = 1; frame <= 60; frame++) {
-    player.step(TICK, 1, STILL, held);
-    if (player.pulledTrigger) pulls.push(frame);
+  for (let tick = 1; tick <= 60; tick++) {
+    frame(STILL, held);
+    if (player.pulledTrigger) pulls.push(tick);
   }
   // A round's frames settle five twelfths of a second after it leaves, and the held button fires the next.
   assert.deepEqual(pulls, [25, 50]);
   held.heard([button(0, false), button(2)], TICK);
-  for (let frame = 0; frame < 30; frame++) player.step(TICK, 1, STILL, held);
+  for (let tick = 0; tick < 30; tick++) frame(STILL, held);
   assert.ok(player.aim.holding);
   assert.equal(player.facing(1.2), 1.2);
 });

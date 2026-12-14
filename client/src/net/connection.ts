@@ -20,7 +20,7 @@ export const QUIET_DROP_MS = 5000;
  *  and soon closes again is tried ever more slowly, not every second. */
 export const HELD_MS = 60_000;
 /** The most messages sent since the room was last heard, a second's: past it the game sends nothing, and plays
- *  nothing, until the room speaks, so a network gone silent both ways leaves the player's probe no further ahead.
+ *  nothing, until the room speaks, so a network gone silent both ways leaves the player's body no further ahead.
  *  What keeps a held-back bunch within what the room takes at once is `WAITING_MOST`, as a network that holds back
  *  only what is sent still brings the room's word. */
 export const UNHEARD_MOST = 60;
