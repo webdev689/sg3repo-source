@@ -81,6 +81,9 @@ gun's curve (`palette.py` `CURVES`).
   arrays, a frame moving only its pieces (the blade's fold, the reload's cell, the flash). The blade's draw rises
   from below the screen's left, the rifle's from below its right; each holster is its draw backward. Every rifle move
   draws all three sight layers but the aim moves, which draw their own sight alone.
+- **The blade's blows** (`specs/fp-holds.json`): No Shores' sword's poses, each frame where No Shores has it; the
+  blows down, down-left and left are turned half a turn about the blade, so the single edge leads into the blow,
+  as a test holds (`test_fp.py`). The thrust stabs, so it is No Shores' unturned.
 - **The reload's grip** (`fpheld.py`): the left hand closes round the cell, the palm on its side, the fingers round
   its front, the thumb round its back to the far side, the hand on its lower half below the well's mouth, from the
   frame the cell is taken until it is seated again; the right hand and the rifle stay as they are.

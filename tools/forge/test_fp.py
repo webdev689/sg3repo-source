@@ -86,6 +86,18 @@ class Holds(unittest.TestCase):
         np.testing.assert_allclose(run[1]['base'], run[3]['base'])   # rising and falling through the same place,
         self.assertAlmostEqual(run[1]['wrist'], -run[3]['wrist'])     # the wrist leading, then trailing
 
+    def test_the_blade_s_edge_leads_each_blow(self):
+        h = fpheld.holds()['blade']
+        for move in ('blade_over', 'blade_over_left', 'blade_side', 'blade_side_back', 'blade_over_right'):
+            frames = [fpstage.pose_matrix(p, h['shape'], h['length'])[0] for p in h['moves'][move]]
+            mid = lambda M: M[:3, 3] + M[:3, 2] * h['length'] * 0.7   # noqa: E731
+            lead = [float(a[:3, 0] @ (mid(b) - mid(a))) / np.linalg.norm(mid(b) - mid(a))
+                    for a, b in zip(frames, frames[1:])]
+            # the edge leads into the blow, which lands on the third frame; after it, the follow-through may slide
+            # a little along the flat
+            self.assertTrue(all(x > 0.0 for x in lead[:2]), (move, lead))
+            self.assertTrue(all(x > -0.2 for x in lead), (move, lead))
+
     def test_the_body_layer_draws_every_move(self):
         self.assertIn('body', fplayers.LAYERS)
         for move in fplayers.moves():
