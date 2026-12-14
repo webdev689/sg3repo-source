@@ -14,10 +14,15 @@ Handing back the painted watch suit with a second suit:
 > "Here you go. I also added a brand new armor set into this also. Feel free to make changes, fix any issues (for
 > example, our armor set needs the white armor on the legs, where it's currently not textured white"
 
+On the shoulders:
+
+> "Can you also adjust the watch armor to all be the white. Currently one of the shoulder pieces are the orange color"
+
 ## What it settles
 
 - ChatGPT paints the suits, and the forge draws each in its paint.
 - The watch suit's armour on the legs is white.
+- The watch suit's armour is all white: the left shoulder piece is white, as the right one.
 - The Meridian set is a second outfit beside the watch suit, with its own helmet.
 
 ## Claude's calls
@@ -28,6 +33,7 @@ Each is the owner's to change.
 |---|---|
 | Each suit's paint sorted into a few classes, each graded on a palette ramp | [[Outfits]] |
 | The knee caps and the fronts of the shin plates white, the light marks on them and the shin plates' rib navy, their orange kept | [[Outfits]] |
+| The left pauldron's orange painted white with its shading kept; the chest's stripe and the helmet's marks kept | [[Outfits]] |
 | A face whose paint changes colour across it cut down to a sprite pixel; a mark under 3 cm², or under 4.5 mm wide, taken into what it lies in | [[Outfits]] |
 | The forge's own gloves and cuffs worn over each suit, not the model's gloves; the Meridian's in its darkest leather with a gilt knuckle plate | [[Outfits]] |
 | The under-suit under the Meridian black, as the set's under-layer | [[Outfits]] |

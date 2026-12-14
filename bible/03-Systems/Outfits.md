@@ -62,8 +62,8 @@ worn.
 
 The USC (United Sol Colonies) patrol's watch suit, `outfit_usc_patrol`, and its open-faced helmet,
 `helmet_usc_patrol`, which shows the face and hides nothing: a navy suit under a pressure layer, a carapace with a
-light chest plate crossed by an orange stripe, a gorget, a front carrier with pouches and a teal screen, pauldrons (the
-left marked orange), bracers, a belt with pouches, rigs on the thighs, white knee caps and white shin plates with
+light chest plate crossed by an orange stripe, a gorget, a front carrier with pouches and a teal screen, white
+pauldrons, bracers, a belt with pouches, rigs on the thighs, white knee caps and white shin plates with
 navy marks and a navy rib down each, their orange kept, and heavy boots. Its belt's face is 34 mm off the skin under
 the clamp. In first person: a charcoal sleeve with two ribs by the elbow, the dark glove, an off-white bracer with its
 band by the wrist, and the knuckle plate with a pad behind it.
