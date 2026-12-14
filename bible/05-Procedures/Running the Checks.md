@@ -5,7 +5,9 @@ code:
   - crates/xtask/src/checks/mod.rs
   - crates/xtask/src/checks/layers.rs
   - crates/xtask/src/checks/html.rs
+  - crates/xtask/src/checks/python.rs
   - crates/xtask/src/toolchain.rs
+  - crates/xtask/src/shaders.rs
   - crates/xtask/src/schema.rs
   - crates/xtask/src/wasm.rs
   - .cargo/config.toml
@@ -31,6 +33,12 @@ and on `main`, and the owner merges only once it is green on the head: GitHub it
 - `cargo xtask wasm`: the rules', the room's, the walker's and the flight's WebAssembly, built for release into
   `generated/wasm`, each refused if it imports anything, outgrows its budget or holds a path of the machine that built
   it ([[The Doors Import Nothing]]).
+- `cargo xtask shaders`: every shader the client compiles, validated as WGSL with WebGPU's capabilities alone, as
+  WebGPU itself reports a broken one only as a warning. A shader's code is the constant named by `code` in its
+  `createShaderModule` call, exported by the file that makes it or imported from there by name; Node runs the
+  client's code for its value, and naga, the WGSL front end wgpu builds on, validates it. A call it cannot read is a
+  failure, never passed over, and so is a bitwise operator beside another unparenthesised, which naga accepts and
+  Chrome's Tint refuses.
 - `cargo xtask decisions`: the owner's decisions over the files a change touches, read before making it. A changed
   file leads to each note whose `code:` names it, and that note to the decisions it links.
 
@@ -48,6 +56,7 @@ it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and i
 | lints (Rust) | `cargo clippy --workspace --all-targets --locked -- -D warnings` |
 | lints (TypeScript) | `npm run -s lint` |
 | types (TypeScript) | `npm run -s check:types` |
+| shaders (valid WGSL) | `cargo xtask shaders`, run within the check |
 | tests (Rust) | `cargo test --workspace --locked --no-fail-fast` |
 | tests (TypeScript) | `npm run -s test` |
 | build (Workers) | `npm run -s bundle`: each Worker bundled by Wrangler as a deploy bundles it (`--dry-run`), uploaded nowhere |
@@ -65,12 +74,14 @@ installs Node 22.23.5 and runs `npm ci` before the check, and keeps the Rust bui
 | comments | A comment over 8 lines, one that carries history or points into the bible ([[Comments Say Why]]), and a comment line past 120 characters; in the code, a page, the `.wgsl` shaders, and the `.fbs`, `.sql`, `.sh`, `.toml`, `.yml`, `.jsonc` and `tsconfig*.json` files. |
 | layers | A client script outside a declared layer, an import its layer may not make, an entry point imported by anything but an entry point ([[The Client Has One-Way Layers]]), Node's modules outside tests ([[Client Code Never Reaches Node]]), any import between `server/` and `client/` ([[The Server and the Client Never Import Each Other]]), an import of either from `shared/`, Node's modules in `shared/` outside its tests and their aids ([[Shared Code Imports Neither Side]]), and any mention of WebGL or a `getContext(` that does not name `'webgpu'` itself ([[No WebGL]]). |
 | html | A page that is more than one canvas and one module script, a stylesheet in the client, and a script that builds, styles or writes into the page's elements outside the bridge files the check lists ([[The Page Builds Its Few Elements in Known Places]]). |
+| python | A `.py` under `tools/` that does not compile, or reads a name nothing defines, as `python3` reads it with its standard library alone (`ast` and `symtable`); a script with a star import is only compiled. CI runs the runner's own `python3`. |
 | assets | A file over 1 MB, and media or builds outside `bible/Attachments/` ([[Generated Files Stay Out of Git]]). |
 | crates | A crate not declared in `CRATES` or not a member of the workspace, a run-time dependency its entry does not allow, read as cargo reads the manifests (`cargo metadata`), a crate without the workspace's lints, a crate `CRATES` keeps off the standard library whose `lib.rs` does not say so or brings `std` back ([[The Rules Agree to the Bit]]), an attribute anywhere in a Rust file's code that allows unsafe code in a crate `CRATES` gives no reason for or outside every crate, a `#[path]` that takes a module's file from outside its crate, and a cargo configuration (`.cargo/config*`) that names `rustflags` or `cap-lints`, which could silence the workspace's lints. |
 | vault | A link that resolves to no note, or names a heading its note lacks; a `code:` path outside the repository, one that does not exist or does not define its symbol, and a folder given a symbol; and a note's line past 120 characters ([[Notes Say How It Works Now]]). |
 | note history | A note's line that tells history: an old value, an earlier plan ([[Writing Notes]]). |
 
-The toolkit in `tools/claude-toolkit/` is kept as its author ships it: the size, comments and assets checks skip it.
+The toolkit in `tools/claude-toolkit/` is kept as its author ships it: the size, comments, python and assets checks
+skip it.
 
 ## Adding to them
 

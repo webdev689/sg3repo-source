@@ -42,8 +42,9 @@ now: [[The Connection]], [[Prediction]].
 
 ## What is better
 
-- The page runs the room's own rules, the same WebAssembly, checked at load (its exports and its layout), and a test
-  drives the rules' pinned run through it to the room's fingerprint ([[The Rules Agree to the Bit]]).
+- The page runs the room's own walker, the same crate built as WebAssembly, checked at load (its exports and its
+  layout); a test drives the walker's pinned run through it to its fingerprint, and another holds the room's
+  snapshots to it, to the bit ([[The Rules Agree to the Bit]]).
 - A prediction the room's word agrees with, to the bit, is not stepped again: while the room agrees, a snapshot costs
   no step at all.
 - Past the inputs a room can still take, a tick makes no input, rather than letting the oldest kept go, which would
@@ -58,10 +59,10 @@ now: [[The Connection]], [[Prediction]].
 
 ## What stays behind
 
-- Everything of No Shores' game the rooms carry beside the probe: fights, gear, ships, the sea, characters, guilds,
-  quests and the rest, with their messages. They come with the parts that need them.
+- Everything of No Shores' game the rooms carry beside a walking body: fights, gear, ships, the sea, characters,
+  guilds, quests and the rest, with their messages. They come with the parts that need them.
 - Rooms chosen by name or difficulty in the address, test rooms, and the room's opening work alone (a navmesh baked,
   a sea laid): Stargrim has one placeholder room ([[Which Rooms a Player Can Join]]).
 - Sign-in on the page, and the accounts' other asks: they come with [[Accounts]]' open questions.
-- The extra ticks a slow frame makes up on foot: the probe has no footing.
+- The extra ticks a slow frame makes up on foot.
 - Prediction of anything but the player's own body.

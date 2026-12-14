@@ -1,4 +1,5 @@
 use crate::files::repo_root;
+use crate::shaders;
 use std::path::Path;
 use std::process::Command;
 
@@ -6,6 +7,8 @@ use std::process::Command;
 enum Program {
     Cargo,
     Npm,
+    /// The shaders check, run here: `cargo xtask shaders`.
+    Shaders,
 }
 
 /// One toolchain step: a name for the report, the program and its arguments.
@@ -19,18 +22,18 @@ struct Step {
 impl Step {
     /// The command as it is typed to run the step alone.
     fn command(&self) -> String {
-        let program = match self.program {
-            Program::Cargo => "cargo",
-            Program::Npm => "npm",
-        };
-        format!("{program} {}", self.args.join(" "))
+        match self.program {
+            Program::Cargo => format!("cargo {}", self.args.join(" ")),
+            Program::Npm => format!("npm {}", self.args.join(" ")),
+            Program::Shaders => "cargo xtask shaders".to_owned(),
+        }
     }
 }
 
 /// The toolchains' own checks, Rust and TypeScript side by side, in the order a failure is cheapest to read: layout,
-/// then lints, types and tests, and the builds last: the Workers bundled as a deploy would bundle them, uploaded
-/// nowhere, and the client.
-const STEPS: [Step; 9] = [
+/// then lints, types, the shaders and tests, and the builds last: the Workers bundled as a deploy would bundle them,
+/// uploaded nowhere, and the client.
+const STEPS: [Step; 10] = [
     Step { name: "format (Rust)", program: Program::Cargo, args: &["fmt", "--all", "--check"] },
     Step { name: "format (TypeScript)", program: Program::Npm, args: &["run", "-s", "format:check"] },
     Step {
@@ -40,6 +43,7 @@ const STEPS: [Step; 9] = [
     },
     Step { name: "lints (TypeScript)", program: Program::Npm, args: &["run", "-s", "lint"] },
     Step { name: "types (TypeScript)", program: Program::Npm, args: &["run", "-s", "check:types"] },
+    Step { name: "shaders (valid WGSL)", program: Program::Shaders, args: &[] },
     Step {
         name: "tests (Rust)",
         program: Program::Cargo,
@@ -76,12 +80,15 @@ pub fn run_all() -> Result<(), String> {
     let install = needs_install(&root).then_some(&INSTALL);
     for step in install.into_iter().chain(&STEPS) {
         println!("== {}: {}", step.name, step.command());
-        let program = match step.program {
-            Program::Cargo => cargo.as_str(),
-            Program::Npm => "npm",
+        let passed = match step.program {
+            Program::Shaders => shaders::pass(),
+            Program::Cargo | Program::Npm => {
+                let program = if step.program == Program::Npm { "npm" } else { cargo.as_str() };
+                let ran = Command::new(program).args(step.args).envs(OFFLINE).current_dir(&root).status();
+                ran.is_ok_and(|status| status.success())
+            }
         };
-        let ran = Command::new(program).args(step.args).envs(OFFLINE).current_dir(&root).status();
-        if !ran.is_ok_and(|status| status.success()) {
+        if !passed {
             println!("== {} failed: `{}` runs it alone", step.name, step.command());
             return Err(step.name.to_owned());
         }
@@ -105,6 +112,7 @@ mod tests {
             assert!(order.is_sorted(), "{language}: {order:?}");
         }
         assert!(at("lints (TypeScript)") < at("types (TypeScript)") && at("types") < at("tests (TypeScript)"));
+        assert!(at("types (TypeScript)") < at("shaders") && at("shaders") < at("tests (Rust)"));
         assert!(at("tests (TypeScript)") < at("build (Workers)"));
         assert_eq!(STEPS.last().map(|step| step.name), Some("build (client)"));
     }
@@ -134,6 +142,7 @@ mod tests {
         assert_eq!(STEPS[0].command(), "cargo fmt --all --check");
         assert_eq!(STEPS[at("lints (TypeScript)")].command(), "npm run -s lint");
         assert_eq!(INSTALL.command(), "npm ci");
+        assert_eq!(STEPS[at("shaders")].command(), "cargo xtask shaders");
     }
 
     #[test]

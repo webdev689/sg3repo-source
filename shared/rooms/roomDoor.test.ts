@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { helloBytes, inputsBytes, readFromRoom } from './pageForTests.ts';
 import { ANSWER, openRoomDoor } from './roomDoor.ts';
-import { ROOM_WASM, RULES_WASM } from './roomWasmForTests.ts';
+import { ROOM_WASM, WALKER_WASM } from './roomWasmForTests.ts';
 
-const input = (sequence: number) => ({ sequence, seen: 0n, x: 0, y: 0 });
+const input = (sequence: number) => ({ sequence, seen: 0n });
 
 test("the door opens the room's module and reads its most bytes and its tick rate", () => {
   const door = openRoomDoor(ROOM_WASM);
@@ -13,7 +13,7 @@ test("the door opens the room's module and reads its most bytes and its tick rat
 });
 
 test('a module whose exports are not exactly the ones the door names is refused at load', () => {
-  assert.throws(() => openRoomDoor(RULES_WASM), /exports function rules_step.*lacks function room_open/);
+  assert.throws(() => openRoomDoor(WALKER_WASM), /exports function walker_course.*lacks function room_open/);
 });
 
 test("each answer the door names is the number the room's module gives it", () => {

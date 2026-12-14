@@ -48,10 +48,14 @@ The rooms online are built, with one placeholder room ([[The Server]]):
 - [[How Long a Player Can Be Away]]
 - [[Players Who Share a Connection]]
 
-## The testground
+## Fighting
+
+Blows and shots are each page's own until what they can hit is settled ([[The Room]]):
+
+- [[What a Blow or a Shot Can Hit]]
 
 ## Playing
 
-The probe moves, online and alone, by placeholder controls ([[Prediction]]):
+The game page's bodies move, online and alone, by placeholder controls ([[Prediction]]):
 
 - [[How the Probe Is Moved]]

@@ -9,15 +9,14 @@ import { SWING_FLOATS } from './swingArc.ts';
 /** A mark's numbers: x, y, z, then red, green, blue and its cover (below 0: light added, that much). */
 export const MARK_FLOATS = 7;
 
-const wgslRgb = (rgb: Rgb) => `vec3f(${rgb.map((part) => (part / 255).toFixed(4)).join(', ')})`;
-
-/** The shader, the arc's four stops `ramp` from dark to white-hot. */
-const shaderOf = (ramp: readonly Rgb[]) => /* wgsl */ `
+/** The shader, the arc's four stops from dark to white-hot in its second uniform. */
+export const EFFECTS_SHADER = /* wgsl */ `
 struct Scene { view_projection: mat4x4f }
 @group(0) @binding(0) var<uniform> scene: Scene;
+// The arc's four stops, dark to white-hot: red, green and blue, and a w nothing reads.
+@group(0) @binding(1) var<uniform> swing_ramp: array<vec4f, 4>;
 
 const SWING_ORDER = array<f32, 16>(0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
-const SWING_RAMP = array<vec3f, 4>(${ramp.map(wgslRgb).join(', ')});
 // How much of a band's lane each of its stops covers, dark to light.
 const SWING_COVER = array<f32, 3>(0.4, 0.75, 1.0);
 
@@ -102,7 +101,7 @@ fn swing_flare(corner: vec2f, cells: f32, strength: f32) -> f32 {
   var stop = shown.x;
   if (stop >= 0.0) { stop = min(3.0, stop + clamp(round((strength - 1.0) * 2.0), -3.0, 2.0)); }
   if (stop < 0.0 || swing_dither(in.position.xy, per) >= shown.y) { discard; }
-  return vec4f(SWING_RAMP[u32(stop)], 1.0);
+  return vec4f(swing_ramp[u32(stop)].rgb, 1.0);
 }
 
 struct MarkOut { @builtin(position) position: vec4f, @location(0) colour: vec4f }
@@ -160,9 +159,12 @@ export class EffectsDraw {
     ramp: readonly Rgb[],
   ): Promise<EffectsDraw> {
     const layout = device.createBindGroupLayout({
-      entries: [{ binding: 0, visibility: SHADER_STAGE.vertex, buffer: {} }],
+      entries: [
+        { binding: 0, visibility: SHADER_STAGE.vertex, buffer: {} },
+        { binding: 1, visibility: SHADER_STAGE.fragment, buffer: {} },
+      ],
     });
-    const module = device.createShaderModule({ code: shaderOf(ramp) });
+    const module = device.createShaderModule({ code: EFFECTS_SHADER });
     const blend = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' } as const;
     const pipeline = (vertex: string, fragment: string, buffers: GPUVertexBufferLayout[]) =>
       device.createRenderPipelineAsync({
@@ -192,7 +194,11 @@ export class EffectsDraw {
         },
       ]),
     ]);
-    const group = device.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer: scene } }] });
+    // Four stops of four floats.
+    const inks = device.createBuffer({ size: 64, usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination });
+    device.queue.writeBuffer(inks, 0, new Float32Array(ramp.flatMap((rgb) => [...rgb.map((part) => part / 255), 1])));
+    const entries = [scene, inks].map((buffer, binding) => ({ binding, resource: { buffer } }));
+    const group = device.createBindGroup({ layout, entries });
     return new EffectsDraw(device, group, swing, mark);
   }
 

@@ -2,9 +2,11 @@
 
 use super::*;
 use crate::snapshots::KEPT_TICKS;
-use rules::{Controls, Probe};
+use walker::Controls;
+use walker::course::START;
 
-const PUSH: Controls = Controls { x: -1.0, y: 0.5 };
+/// Walking east, clear of the course.
+const PUSH: Controls = Controls { forward: 1.0, sideways: 0.5, yaw: 1.5, run: false, crouch: false, jump: false };
 
 /// A room of three players, the first pushing from its first input on, ticked `ticks` times.
 fn room_of_three(ticks: u32) -> (Room, [PlayerId; 3]) {
@@ -40,7 +42,7 @@ fn a_snapshot_built_on_the_newest_a_page_holds_has_the_bodies_that_moved_and_the
     holding(&mut room, players[2], 1, 8);
     let snapshot = room.snapshot_for(players[2]).unwrap();
     assert_eq!((snapshot.base, shown_by(&snapshot)), (8, vec![players[0], players[2]]), "the other at rest left out");
-    assert_eq!(snapshot.bodies[0].1, room.players[&players[0]].probe);
+    assert_eq!(snapshot.bodies[0].1, room.players[&players[0]].body);
 }
 
 #[test]
@@ -89,7 +91,7 @@ fn players_gone_since_the_base_are_listed_and_those_come_since_are_sent() {
 fn a_body_that_changed_only_in_the_sign_of_a_zero_is_sent() {
     let (mut room, players) = room_of_three(10);
     holding(&mut room, players[1], 1, 9);
-    room.players.get_mut(&players[2]).unwrap().probe = Probe { vx: -0.0, ..Probe::default() };
+    room.players.get_mut(&players[2]).unwrap().body = walker::Body { vx: -0.0, ..START };
     let snapshot = room.snapshot_for(players[1]).unwrap();
     assert!(shown_by(&snapshot).contains(&players[2]), "to the bit, as the browser predicts");
 }

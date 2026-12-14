@@ -7,6 +7,9 @@ code:
   - tools/forge/fprender.py
   - tools/forge/shiprender.py
   - tools/forge/meshspec.py
+  - tools/forge/pack.py
+  - tools/forge/publish.py
+  - tools/forge/r2.py
 ---
 # Rendering the Forge
 
@@ -16,10 +19,12 @@ How to draw the figure's and first person's strips with the [[Sprite Forge]], an
 ## Install
 
 - Python 3.13 and Blender as a Python module, in a virtual environment of its own:
-  `python3.13 -m venv ~/.bpy-venv`, then `~/.bpy-venv/bin/pip install bpy==5.2.3 scipy scikit-image`. bpy brings
-  numpy. The forge needs no Blender install beside it.
-- The tests need only numpy, on any Python 3: `python3 -I -m unittest discover -s tools/forge`. Under the venv's
-  Python they also mesh and close the hand.
+  `python3.13 -m venv ~/.bpy-venv`, then `~/.bpy-venv/bin/pip install` the packages the site's workflow pins
+  (`.github/workflows/testspace.yml`). The forge needs no Blender install beside it. A new pin may draw strips
+  differently: raise the drawing version with it.
+- The tests need only numpy and Pillow, on any Python 3: `python3 -I -m unittest discover -s tools/forge`. The check
+  on every pull request runs them. Under the venv's Python they also mesh and close the hand. `cargo xtask repo`
+  compiles every script, Blender's too, and refuses a name none defines ([[Running the Checks]]).
 
 ## Draw
 
@@ -38,7 +43,8 @@ From the repository's root, with the venv's Python, `python -I tools/forge/rende
   is asked for even where it is kept.
 - Each move prints its layers drawn and kept, its cell and its time as it ends; its strips and the index are written
   then, so a run stopped part way keeps what it finished, and the next run carries on from there.
-- `forge-out/` is generated, and git does not hold it.
+- `forge-out/` is generated, and git does not hold it. `--all` drops from it, and from the index, a body the forge no
+  longer draws, left by a run before the change.
 - First person draws a weapon only once its hands pass. Before it draws anything, a run of first person checks the
   hands on every first-person hold in every frame they are drawn in (`handaudit.py`); with any finding it prints them
   and stops, nothing drawn, and no flag skips it. A body's holds are not checked by a run. A pass is kept in
@@ -81,16 +87,26 @@ differently, which draws every strip again.
 
 ## How long it takes
 
-A full render draws 17,930 frames of the bodies (8,965 each: 380 strips, each its move's frames in five views) and
-first person's. On four threads 500 of them took 283 seconds, so all of them take about two and a half to three
-hours, an estimate not yet timed whole; a run of it again keeps them all in a second. The site's workflow draws it so
-([[Testspace]]).
+A full render draws 9,414 frames: the body's 8,965 (380 strips, each its move's frames in five views) and first
+person's 449. On the site's workflow, four threads, it took 6,842 seconds, under two hours ([[Testspace]]); a run of it
+again keeps them all in a second.
 Building a body takes under ten seconds; a frame of one layer in one view about a second, first person's about two
 and a half. An item picture takes seconds once the body is built. After a change to the forge's code, a run reads
 every key before it draws: about fifteen seconds a body, 45 for first person's strips and eight for the hand check's
 holds; a hold the change moved is measured again, the rifle's two in over a minute. A change to the rifle's shape then
 draws only what shows it: 900 frames of each body (the rifle in hand and on the back), first person's 57 and three
 items.
+
+## Publishing
+
+`python3 -I tools/forge/publish.py --forge forge-out`, with Pillow, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`,
+publishes the figure and first person to R2 ([[Publishing and Fetching the Renders]]). `pack.py` re-encodes every
+strip the indexes list as lossless WebP, its texels exact, laid end to end in packs of at most 19 MiB, a strip
+beside its depth and a move's strips together, and indexes each picture's pack, offset and length. The packs, their
+index and the two indexes go to R2 named by the hash of their bytes, so what is there already is not sent again, and
+each is checked served. It writes `forge-out/renders.json`, the manifest the site carries. The site's workflow
+publishes on each push to main, and a publish that fails leaves the site reading its own copies, as before R2;
+`test_publish.py` checks a pack round trip offline.
 
 ## Check
 

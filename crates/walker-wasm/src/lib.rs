@@ -1,7 +1,8 @@
 //! The walker for the page. The page hands it the course's blocks once, then reserves one exchange buffer for good,
 //! `STEP_FLOATS` numbers long, writes a body and its controls into it, steps them, and reads the next body back from
-//! the same bytes: little-endian 64-bit floats in the walker's layout. The module imports nothing, so an empty import
-//! object loads it, which proves the walker reaches nothing of the host's.
+//! the same bytes: little-endian 64-bit floats in the walker's layout. A body the room sent, which carries no reading,
+//! is filled in the same buffer. The module imports nothing, so an empty import object loads it, which proves the
+//! walker reaches nothing of the host's.
 #![allow(unsafe_code, reason = "the WebAssembly door hands raw memory between JavaScript and Rust")]
 
 use std::cell::RefCell;
@@ -13,13 +14,13 @@ thread_local! {
     static COURSE: RefCell<Vec<Block>> = const { RefCell::new(Vec::new()) };
 }
 
-/// What became of a step, as `walker_step` answers it.
+/// What became of a step, as `walker_step` answers it, or of a fill, as `walker_fill` does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Stepped {
-    /// The next body is written over the one handed in.
+    /// The next body is written over the one handed in; for a fill, the body with what it reads as.
     Stepped = 0,
-    /// The buffer holds fewer bytes than a step's numbers; it is left as it was.
+    /// The buffer holds fewer bytes than a step's numbers, or a fill's; it is left as it was.
     TooShort = 1,
     /// The body handed in is no body: a number not finite, or a mode or a count it cannot hold. Left as it was.
     NotABody = 2,
@@ -44,10 +45,7 @@ pub enum Coursed {
 /// body over it.
 pub fn step(bytes: &mut [u8]) -> Stepped {
     let Some(exchange) = bytes.first_chunk_mut::<{ STEP_FLOATS * 8 }>() else { return Stepped::TooShort };
-    let mut floats = [0.0; STEP_FLOATS];
-    for (number, chunk) in floats.iter_mut().zip(exchange.as_chunks::<8>().0) {
-        *number = f64::from_le_bytes(*chunk);
-    }
+    let floats: [f64; STEP_FLOATS] = floats_in(exchange);
     let Some((body, rest)) = floats.split_first_chunk::<BODY_FLOATS>() else { return Stepped::TooShort };
     let Some(controls) = rest.first_chunk::<CONTROLS_FLOATS>() else { return Stepped::TooShort };
     let Some(body) = Body::from_floats(body) else { return Stepped::NotABody };
@@ -55,10 +53,33 @@ pub fn step(bytes: &mut [u8]) -> Stepped {
     // Calls come one at a time, so the course is never in use here; were it, the body would be left as it was.
     let next = COURSE.try_with(|course| course.try_borrow().ok().map(|blocks| walker::step(&body, &controls, &blocks)));
     let Some(next) = next.ok().flatten().filter(Body::is_finite) else { return Stepped::Overflowed };
-    for (chunk, number) in exchange.as_chunks_mut::<8>().0.iter_mut().zip(next.to_floats()) {
+    write_body(exchange, &next);
+    Stepped::Stepped
+}
+
+/// Writes what the body at the start of `bytes` reads as (its pose, its progress over a lip, its speed and its eye)
+/// over those of its numbers, as a step writes them: for a body this module did not step, as one the room sent.
+pub fn fill(bytes: &mut [u8]) -> Stepped {
+    let Some(exchange) = bytes.first_chunk_mut::<{ BODY_FLOATS * 8 }>() else { return Stepped::TooShort };
+    let Some(body) = Body::from_floats(&floats_in(exchange)) else { return Stepped::NotABody };
+    write_body(exchange, &body);
+    Stepped::Stepped
+}
+
+/// The little-endian floats `bytes` hold, as many as fill the array.
+fn floats_in<const FLOATS: usize>(bytes: &[u8]) -> [f64; FLOATS] {
+    let mut floats = [0.0; FLOATS];
+    for (number, chunk) in floats.iter_mut().zip(bytes.as_chunks::<8>().0) {
+        *number = f64::from_le_bytes(*chunk);
+    }
+    floats
+}
+
+/// Writes `body`'s numbers over the start of `bytes`.
+fn write_body(bytes: &mut [u8], body: &Body) {
+    for (chunk, number) in bytes.as_chunks_mut::<8>().0.iter_mut().zip(body.to_floats()) {
         *chunk = number.to_le_bytes();
     }
-    Stepped::Stepped
 }
 
 /// Sets the course to the blocks `bytes` hold, each `BLOCK_FLOATS` numbers in the layout's order, in place of any
@@ -112,6 +133,17 @@ pub unsafe extern "C" fn release(address: *mut u8, length: usize) {
 pub unsafe extern "C" fn walker_step(address: *mut u8, length: usize) -> u32 {
     // SAFETY: the caller's promise is `door::bytes_at_mut`'s.
     step(unsafe { door::bytes_at_mut(address, length) }) as u32
+}
+
+/// Fills the body in the exchange buffer at `address`, `length` bytes long, with what it reads as (`fill`): a `Stepped`
+/// as its number.
+///
+/// # Safety
+/// `address` must point at `length` bytes `reserve` handed out, which nothing else touches during the call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn walker_fill(address: *mut u8, length: usize) -> u32 {
+    // SAFETY: the caller's promise is `door::bytes_at_mut`'s.
+    fill(unsafe { door::bytes_at_mut(address, length) }) as u32
 }
 
 /// Sets the course to the blocks at `address`, `length` bytes long: a `Coursed` as its number.

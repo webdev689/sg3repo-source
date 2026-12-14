@@ -4,7 +4,6 @@
 /** The forge's five views of a figure, 0 the front round to 4 the back, for each of the 8 turns between the figure's
  *  facing and the eye: the turns past the back are the views of the other side, drawn mirrored. */
 const VIEW_OF_TURN = [0, 1, 2, 3, 4, 3, 2, 1] as const;
-export const VIEWS = 5;
 
 /** The forge draws every figure at 62 pixels a metre. */
 export const PIXELS_PER_METRE = 62;

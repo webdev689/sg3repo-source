@@ -88,6 +88,13 @@ export function keptFromBrowser(event: Heard, locked: boolean): boolean {
   }
 }
 
+/** Whether a key pressed with focus on `target` is a panel control's own: an arrow on a slider or a list, the space
+ *  on a box or a button, Tab between them. Such a key goes to the control, neither kept from the browser nor heard by
+ *  the game; its keyup is still heard, so a key held as the focus moved is let go. */
+export const controlsKey = (target: EventTarget | null): boolean =>
+  typeof (target as Partial<Element> | null)?.closest === 'function' &&
+  (target as Element).closest('input, select, textarea, button, summary') !== null;
+
 /** A wheel's turn in CSS pixels, whatever unit the browser counted it in: pixels, lines or pages. */
 export function wheelPixels(delta: number, mode: number, pageHeight: number): number {
   if (mode === 1) return delta * LINE_PX;
@@ -143,6 +150,7 @@ export function hearInput(
     if (keptFromBrowser(event, lock.held)) event.preventDefault();
   };
   const key = (event: KeyboardEvent) => {
+    if (event.type === 'keydown' && controlsKey(event.target)) return gesture(event);
     kept(event);
     queue.add({ kind: 'key', code: event.code, key: event.key, down: event.type === 'keydown', repeat: event.repeat });
   };

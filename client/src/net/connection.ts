@@ -20,7 +20,7 @@ export const QUIET_DROP_MS = 5000;
  *  and soon closes again is tried ever more slowly, not every second. */
 export const HELD_MS = 60_000;
 /** The most messages sent since the room was last heard, a second's: past it the game sends nothing, and plays
- *  nothing, until the room speaks, so a network gone silent both ways leaves the player's probe no further ahead.
+ *  nothing, until the room speaks, so a network gone silent both ways leaves the player's body no further ahead.
  *  What keeps a held-back bunch within what the room takes at once is `WAITING_MOST`, as a network that holds back
  *  only what is sent still brings the room's word. */
 export const UNHEARD_MOST = 60;
@@ -98,6 +98,8 @@ export class Connection {
   private unheard = 0;
   private stopQuiet: () => void = () => undefined;
   private stopWaiting: () => void = () => undefined;
+  /** A wait to join again is under way that the room did not ask for, which the network's return may cut short. */
+  private waitingFree = false;
 
   constructor(dial: Dial, told: Told, clock: Clock) {
     [this.dial, this.told, this.clock] = [dial, told, clock];
@@ -124,6 +126,14 @@ export class Connection {
     this.away = false;
     this.told.said('rejoining');
     this.join();
+  }
+
+  /** The browser says the network is back: a wait to join again ends at once, unless the room asked for it. */
+  networkBack(): void {
+    if (!this.waitingFree || this.stopped) return;
+    this.stopWaiting();
+    this.waitingFree = false;
+    this.rejoin();
   }
 
   /** Leaves the room for good. */
@@ -192,7 +202,11 @@ export class Connection {
     // Only a join that held starts the waits over; a try that failed keeps them growing.
     if (this.welcomedAt !== null && this.clock.now() - this.welcomedAt >= HELD_MS) this.tries = 0;
     this.welcomedAt = null;
-    this.stopWaiting = this.clock.after(Math.max(rejoinWait(this.tries++) * 1000, waitMs), () => this.rejoin());
+    this.waitingFree = waitMs === 0;
+    this.stopWaiting = this.clock.after(Math.max(rejoinWait(this.tries++) * 1000, waitMs), () => {
+      this.waitingFree = false;
+      this.rejoin();
+    });
   }
 
   /** The wait to join again is over. Online, a tab that plays nothing (hidden) joins at its next tick instead: a join

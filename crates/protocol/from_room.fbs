@@ -2,13 +2,31 @@
 // The welcome comes first in the union, and its protocol field never moves: a page of any version can still read
 // which protocol the room speaks, and reload when it is not its own.
 
-// A player's probe: their number, then its numbers as the rules hold them, exact, so the page predicts to the bit.
+// A player's body: their number, then its state as the walker holds it, exact, so the page predicts to the bit: the
+// ticks its feet have stood, its feet, its velocity and its facing, its way over a lip (from, to, the lip, the ticks
+// run and the ticks it takes), its mode (0 on the ground, 1 in the air, 2 a mantle, 3 a vault) and whether it is
+// crouched. What it reads as (its pose, progress, speed and eye) is never sent: the page reads it from these.
 struct Body {
   player: uint;
+  settled: uint;
   x: double;
   y: double;
+  z: double;
   vx: double;
   vy: double;
+  vz: double;
+  facing: double;
+  from_x: double;
+  from_y: double;
+  from_z: double;
+  to_x: double;
+  to_y: double;
+  to_z: double;
+  lip: double;
+  elapsed: uint;
+  ticks: uint;
+  mode: ubyte;
+  crouched: bool;
 }
 
 // A player's first message: the room's protocol, their number, how many times a second it ticks, and how many ticks

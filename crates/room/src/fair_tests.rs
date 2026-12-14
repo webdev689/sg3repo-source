@@ -4,24 +4,31 @@
 
 use super::*;
 use crate::players::{CATCH_UP, SLACK_TICKS, STALL_TICKS, STANDING_TICKS, WAITING_LIMIT};
-use rules::{Controls, Probe, step};
+use core::f64::consts::PI;
+use walker::course::{COURSE, START};
+use walker::{Body, Controls, Mode, step};
 
-const PUSH: Controls = Controls { x: 1.0, y: 0.25 };
+/// Walking south from the start, away from the course, so every push leaves the body somewhere new.
+const PUSH: Controls = Controls { forward: 1.0, sideways: 0.0, yaw: PI, run: false, crouch: false, jump: false };
 
 fn pushing(sequence: u32, seen: u64) -> Input {
     Input { sequence, seen, controls: PUSH }
 }
 
-/// How many pushes from rest the probe stands at: the inputs the room stepped it by.
-fn pushes_to(probe: &Probe) -> usize {
-    let mut foreseen = Probe::default();
+/// How many pushes from the start the body stands at: the inputs the room stepped it by.
+fn pushes_to(body: &Body) -> usize {
+    let mut foreseen = START;
     for pushes in 0..10_000 {
-        if foreseen == *probe {
+        if foreseen == *body {
             return pushes;
         }
-        foreseen = step(&foreseen, &PUSH);
+        foreseen = step(&foreseen, &PUSH, &COURSE);
     }
-    panic!("not a probe pushed from rest: {probe:?}");
+    panic!("not a body pushed from the start: {body:?}");
+}
+
+fn body(room: &Room, player: PlayerId) -> Body {
+    room.players[&player].body
 }
 
 #[test]
@@ -71,7 +78,7 @@ fn time_spent_away_is_not_banked_and_spent_as_speed() {
         }
         room.tick();
     }
-    let pushes = pushes_to(&room.players[&player].probe);
+    let pushes = pushes_to(&body(&room, player));
     let most = 120 + 2 * usize::try_from(SLACK_TICKS).unwrap() + 1;
     assert!((120..=most).contains(&pushes), "about one input a tick, not two: {pushes} in 120 ticks");
 }
@@ -162,27 +169,29 @@ fn a_player_whose_inputs_stop_is_stepped_holding_no_control_once_a_stall_behind(
     let mut room = Room::default();
     let player = room.join().unwrap();
     for sequence in 1..=60 {
-        room.input(player, pushing(sequence, room.clock())).unwrap();
+        let leap = Controls { jump: sequence == 60, ..PUSH };
+        room.input(player, Input { sequence, seen: room.clock(), controls: leap }).unwrap();
         room.tick();
     }
-    let stopped_sending = room.players[&player].probe;
+    let stopped_sending = body(&room, player);
+    assert_eq!(stopped_sending.mode, Mode::Air, "the last input leapt");
     for _ in 0..STALL_TICKS {
         room.tick();
     }
-    assert_eq!(room.players[&player].probe, stopped_sending, "a stall's ticks to send again");
+    assert_eq!(body(&room, player), stopped_sending, "a stall's ticks to send again");
     for _ in 0..600 {
         room.tick();
     }
-    let coasted = room.players[&player].probe;
-    assert!(coasted.x > stopped_sending.x, "it coasts on, never frozen mid-move");
-    assert_eq!((coasted.vx, coasted.vy), (0.0, 0.0), "and comes to a stop");
+    let landed = body(&room, player);
+    assert!(landed.y > stopped_sending.y, "it flies on, never frozen mid-leap");
+    assert_eq!((landed.mode, landed.z, landed.vy), (Mode::Ground, 0.0, 0.0), "and lands, and stands");
 }
 
 #[test]
 fn a_screen_that_fell_behind_once_is_not_stepped_without_control_again_at_each_late_input_after() {
-    let mut foreseen = vec![Probe::default()];
+    let mut foreseen = vec![START];
     for _ in 0..600 {
-        foreseen.push(step(foreseen.last().unwrap(), &PUSH));
+        foreseen.push(step(foreseen.last().unwrap(), &PUSH, &COURSE));
     }
     // A second's load before the first input, then one a tick, every seventh a tick late and the next with it.
     let mut room = Room::default();
@@ -204,7 +213,7 @@ fn a_screen_that_fell_behind_once_is_not_stepped_without_control_again_at_each_l
         room.tick();
         let found = &room.players[&player];
         let taken = found.acknowledged as usize;
-        assert_eq!(found.probe, foreseen[taken], "after input {taken}, as the page foresaw it");
+        assert_eq!(found.body, foreseen[taken], "after input {taken}, as the page foresaw it");
     }
 }
 
@@ -251,8 +260,8 @@ fn ticks_let_go_count_toward_no_stall_so_no_one_is_stepped_without_control_for_t
     for (lost, early) in host_stalls() {
         let mut sender = after_a_host_stall(lost, early);
         sender.play(60, 1);
-        // Only a probe every step of which was a push is found.
-        let pushes = pushes_to(&sender.room.players[&sender.player].probe);
+        // Only a body every step of which was a push is found.
+        let pushes = pushes_to(&body(&sender.room, sender.player));
         assert!(pushes > 600, "{lost} let go, {early} before the timer");
     }
 }
@@ -261,21 +270,21 @@ fn ticks_let_go_count_toward_no_stall_so_no_one_is_stepped_without_control_for_t
 fn a_player_whose_inputs_stop_after_a_host_stall_is_stepped_without_control_once_a_stall_behind() {
     let mut sender = after_a_host_stall(60, 0);
     sender.play(60, 1);
-    let stopped_sending = sender.room.players[&sender.player].probe;
+    let stopped_sending = body(&sender.room, sender.player);
     sender.play(STALL_TICKS, 0);
-    assert_eq!(sender.room.players[&sender.player].probe, stopped_sending, "a stall's ticks to send again");
+    assert_eq!(body(&sender.room, sender.player), stopped_sending, "a stall's ticks to send again");
     sender.play(1, 0);
-    assert_ne!(sender.room.players[&sender.player].probe, stopped_sending, "then stepped holding no control");
+    assert_ne!(body(&sender.room, sender.player), stopped_sending, "then stepped holding no control");
 }
 
 #[test]
 fn ticks_let_go_move_the_clock_on_and_step_no_one() {
     let mut sender = Sender::new();
     sender.play(10, 1);
-    let probe = sender.room.players[&sender.player].probe;
+    let walked = body(&sender.room, sender.player);
     sender.room.let_go(50);
     assert_eq!(sender.room.clock(), 60);
-    assert_eq!(sender.room.players[&sender.player].probe, probe);
+    assert_eq!(body(&sender.room, sender.player), walked);
 }
 
 fn waiting(sender: &Sender) -> usize {
@@ -306,8 +315,8 @@ fn inputs_stand_waiting_past_the_slack_two_seconds_before_the_oldest_are_let_go_
     });
     assert_eq!(standing, Some(STANDING_TICKS));
     assert_eq!(waiting(&sender), SLACK_TICKS as usize, "down to the slack");
-    let pushes = pushes_to(&sender.room.players[&sender.player].probe) as u64;
-    assert!(pushes <= sender.room.clock() + SLACK_TICKS, "none let go stepped the probe: {pushes} pushes");
+    let pushes = pushes_to(&body(&sender.room, sender.player)) as u64;
+    assert!(pushes <= sender.room.clock() + SLACK_TICKS, "none let go stepped the body: {pushes} pushes");
 }
 
 #[test]

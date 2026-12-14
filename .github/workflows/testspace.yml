@@ -39,12 +39,15 @@ jobs:
         run: npm ci
       - name: The generated code
         run: cargo xtask schema && cargo xtask wasm
-      # The ship takes minutes to draw, so its renders are kept until the forge or the palette changes.
+      # The ship takes minutes to draw, so its renders are kept until the forge's drawing or the palette changes: its
+      # tests and the files that publish the figure draw nothing.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: renders
         with:
           path: forge-out/ships
-          key: ships-${{ hashFiles('tools/forge/**', 'shared/palette.json') }}
+          key: >-
+            ships-${{ hashFiles('tools/forge/**', '!tools/forge/test_*.py', '!tools/forge/pack.py',
+            '!tools/forge/publish.py', '!tools/forge/r2.py', 'shared/palette.json') }}
       - name: Blender as a Python module
         run: |
           # A source the runner adds beside Ubuntu's can refuse the update; the install still fails without Ubuntu's.
@@ -53,7 +56,10 @@ jobs:
             libxrender1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libvulkan1
           pipx install uv==0.13.15
           uv venv --python 3.13 "$RUNNER_TEMP/bpy"
-          uv pip install --python "$RUNNER_TEMP/bpy" bpy==5.2.3 scipy scikit-image
+          # Every package pinned, so a run draws as the last did; a new pin may draw strips differently
+          # (tools/forge/cache.py).
+          uv pip install --python "$RUNNER_TEMP/bpy" bpy==5.2.3 numpy==2.5.5 scipy==1.18.1 \
+            scikit-image==0.26.0 pillow==13.0.0
       - name: The ship's renders
         if: steps.renders.outputs.cache-hit != 'true'
         run: '"$RUNNER_TEMP/bpy/bin/python" -I tools/forge/shiprender.py --out forge-out --threads 4'
@@ -76,6 +82,15 @@ jobs:
             forge-out
             !forge-out/ships
           key: figure-${{ github.run_id }}-${{ github.run_attempt }}
+      # Published, the figure's strips are packed into R2, and the site carries the manifest naming them beside its own
+      # copies. A publish that fails writes no manifest, and the site is read from its own copies as before.
+      - name: The figure to R2
+        if: github.event_name == 'push'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: '"$RUNNER_TEMP/bpy/bin/python" -I tools/forge/publish.py --forge forge-out'
       - name: Build
         run: npm run -s build:site
       - name: Publish

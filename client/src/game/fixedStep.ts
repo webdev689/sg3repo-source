@@ -1,7 +1,7 @@
 // The game's ticks, at the rules' fixed rate whatever the frames' rate: a frame plays the whole ticks its time adds up
 // to, and the share of a tick left over carries to the next, so the room hears one input a tick at any frame rate.
 
-import { TICK_HZ } from '../../../generated/messages/ts/layout.ts';
+import { TICK_HZ } from '../../../generated/messages/ts/rules.ts';
 
 /** The most ticks one frame plays: the 24 ticks a room waits on a player's late inputs before standing them still,
  *  less the 6 it lets their inputs run ahead of its clock. A slow frame's inputs then reach the room in time to be

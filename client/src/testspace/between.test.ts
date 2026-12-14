@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { TICK_HZ } from '../../../generated/messages/ts/layout.ts';
+import { TICK_HZ } from '../../../generated/messages/ts/rules.ts';
 import { type Craft, flightFrom, readCraft, start } from '../rules/flight.ts';
 import { craftAhead, flown } from './between.ts';
 import { rotate } from './chase.ts';

@@ -38,7 +38,7 @@ impl Room {
         self.clock
     }
 
-    /// A new player's number, at rest at the origin; `None` when the room is full or has given every number.
+    /// A new player's number, standing at the course's start; `None` when the room is full or has given every number.
     pub fn join(&mut self) -> Option<PlayerId> {
         let player = self.joins.checked_add(1)?;
         if self.players.len() >= PLAYERS_MOST {
@@ -73,7 +73,7 @@ impl Room {
 
     /// One tick of the room's clock. It runs in this order, and each content system takes its own place in the list
     /// once there is one:
-    /// 1. each player's waiting inputs step their probe, as many as the clock allows;
+    /// 1. each player's waiting inputs step their body on the course, as many as the clock allows;
     /// 2. (content systems, in their order);
     /// 3. the tick is kept, for the snapshots built on it.
     pub fn tick(&mut self) {

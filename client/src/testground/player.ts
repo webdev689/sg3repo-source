@@ -1,9 +1,10 @@
-// The testground's figure as it plays, apart from its drawing: dressed and armed by the panel and the keys, moved by
-// the walker a tick at a time, its weapon drawn, swung, fired, aimed and reloaded, and the move and frame it shows
-// chosen from all of it. The look turns it to face where it strikes, shoots or aims, as No Shores' figure does; else it
-// faces where it last moved. A click with the hands empty draws the last weapon held, and a click while a weapon comes
-// to hand is kept and swings or fires as it arrives, as No Shores' drawing click and swap click do.
-import { TICK_HZ } from '../../../generated/messages/ts/layout.ts';
+// The testground's figure as it plays, apart from its drawing: dressed and armed by the panel and the keys, moved a
+// tick at a time to the walker's body the room's link predicts, its weapon drawn, swung, fired, aimed and reloaded,
+// and the move and frame it shows chosen from all of it. The look turns it to face where it strikes, shoots or aims,
+// as No Shores' figure does; else it faces where it last moved. A click with the hands empty draws the last weapon
+// held, and a click while a weapon comes to hand is kept and swings or fires as it arrives, as No Shores' drawing
+// click and swap click do.
+import { TICK_HZ } from '../../../generated/messages/ts/rules.ts';
 import { BLADE, type Figure, RIFLE } from '../forge/figure.ts';
 import { Loop } from '../forge/views.ts';
 import type { Ask, Dress, Shown, Sight } from '../platform/testground.ts';
@@ -14,7 +15,7 @@ import type { Controls } from './controls.ts';
 import type { FpState } from './firstPerson.ts';
 import { Carry, lowerFrameAt } from './fpMotion.ts';
 import { shownMove } from './moves.ts';
-import { type Body, type Held, type Reading, readBody, type Walker } from '../rules/walker.ts';
+import { type Body, type Reading, readBody } from '../rules/walker.ts';
 import { Rifle } from './rifle.ts';
 
 const TICK_SECONDS = 1 / TICK_HZ;
@@ -52,7 +53,6 @@ export class Player {
   readonly aim = new Aim();
   /** How far the first person's rifle is lowered, 0 up to 1 down, eased as its carry at a run is. */
   readonly lowered = new Carry();
-  private readonly walker: Walker;
   private body: Body;
   private readonly framesOf: (body: string, move: string) => number;
   private act: { readonly move: string; elapsed: number; readonly seconds: number } | null = null;
@@ -65,10 +65,9 @@ export class Player {
   /** A click heard while a weapon came to hand, kept until it arrives. */
   private kept: 'swing' | 'fire' | null = null;
 
-  /** A figure moved by `walker`, its body `body` where it starts, whose moves have as many frames as `framesOf`
-   *  says. */
-  constructor(walker: Walker, body: Body, framesOf: (body: string, move: string) => number) {
-    [this.walker, this.body, this.framesOf] = [walker, body, framesOf];
+  /** A figure standing as `body` where it starts, whose moves have as many frames as `framesOf` says. */
+  constructor(body: Body, framesOf: (body: string, move: string) => number) {
+    [this.body, this.framesOf] = [body, framesOf];
     this.walked = { ...readBody(body), rising: 0 };
     this.arms = new Arms((move) => this.framesOf(this.dress.body, move));
   }
@@ -103,15 +102,19 @@ export class Player {
     if (controls.wasPressed('reload') && this.arms.ready === 'rifle') this.rifle.reload();
   }
 
-  /** Moves the figure on: `ticks` of the walker with `held` held, then everything else `seconds` on, `walled` with a
-   *  wall or block just ahead of the eyes. */
-  step(seconds: number, ticks: number, held: Held, controls: Controls, walled = false): void {
-    for (let tick = 0; tick < ticks; tick++) {
-      this.body = this.walker.step(this.body, held);
-      const read = readBody(this.body);
-      this.walked = { ...read, rising: (read.z - this.walked.z) / TICK_SECONDS };
-      this.stride += this.walked.speed * TICK_SECONDS;
-    }
+  /** Moves the figure a tick on, to `body`, the walker's body after it: none, or the body it stands as already, while
+   *  no tick moved it. */
+  moved(body: Body | null): void {
+    if (!body || body === this.body) return;
+    this.body = body;
+    const read = readBody(body);
+    this.walked = { ...read, rising: (read.z - this.walked.z) / TICK_SECONDS };
+    this.stride += this.walked.speed * TICK_SECONDS;
+  }
+
+  /** Moves everything but the body `seconds` on, with `controls` as the keys stand, `walled` with a wall or block
+   *  just ahead of the eyes. */
+  step(seconds: number, controls: Controls, walled = false): void {
     this.landing = this.walked.pose === 'land' ? this.landing + seconds : 0;
     this.arms.step(seconds);
     const ready = this.arms.ready;

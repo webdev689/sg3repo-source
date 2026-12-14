@@ -29,16 +29,17 @@ const ASK: CardAsk = {
   mirrored: false,
 };
 
-/** Strips as the store answers them: each a stand-in texture named for its layer, those in `loading` not in yet and
- *  those in `missing` not found. */
-function strips(loading: readonly string[] = [], missing: readonly string[] = []): StripStore {
+/** Strips as the store answers them: each a stand-in texture named for its layer, those in `loading` not in yet,
+ *  those in `missing` not found, and those in `letGo` no longer held. */
+function strips(loading: readonly string[] = [], missing: readonly string[] = [], letGo: readonly string[] = []) {
   const strip = (_body: string, layer: string) =>
     loading.includes(layer)
       ? undefined
       : missing.includes(layer)
         ? null
         : { texture: layer as unknown as GPUTexture, height: 80 };
-  return { strip } as unknown as StripStore;
+  const keep = (texture: GPUTexture) => !letGo.includes(texture as unknown as string);
+  return { strip, keep } as unknown as StripStore;
 }
 
 test('a card stacks each layer the forge draws in the move, with its cell, its weights and the skin’s mark', () => {
@@ -74,5 +75,13 @@ test('a card waits for its strips, holding the last one drawn meanwhile, and one
   assert.equal(kept.now(INDEX, strips(['head']), { ...ASK, frame: 1 }, SKIN), drawn);
   assert.equal(kept.shown, ASK, 'the marks are read from the picture drawn, not the one loading');
   assert.equal(kept.now(INDEX, strips([], ['blade']), { ...ASK, layers: ['blade'] }, SKIN), null);
+  assert.equal(kept.shown, null);
+});
+
+test('a card kept from an earlier frame is not drawn once the store has let one of its strips go', () => {
+  const kept = new KeptCard();
+  assert.ok(kept.now(INDEX, strips(), ASK, SKIN));
+  assert.ok(kept.now(INDEX, strips(['outfit_usc_patrol']), { ...ASK, move: 'idle', frame: 1 }, SKIN));
+  assert.equal(kept.now(INDEX, strips(['outfit_usc_patrol'], [], ['head']), ASK, SKIN), null);
   assert.equal(kept.shown, null);
 });

@@ -1,8 +1,10 @@
-// The forge's strips as textures, fetched as a figure first needs them: a layer's colour strip with its depth strip
-// laid under it in one texture, so a card binds one texture a layer. The browser decodes each picture as it is, its
-// colours and its alpha untouched, because the depth's bytes are numbers, not colours.
+// The forge's strips as textures, made as a figure first needs them from the bytes the fetcher holds, most fetched
+// ahead of need (stripFetcher.ts): a layer's colour strip with its depth strip laid under it in one texture, so a
+// card binds one texture a layer. The browser decodes each picture as it is, its colours and its alpha untouched,
+// because the depth's bytes are numbers, not colours.
 import { TEXTURE_USAGE } from '../gpu/usage.ts';
 import { stripPath } from './looks.ts';
+import { RETRY_AFTER_MS } from './stripCache.ts';
 
 /** A layer's strips on the GPU: the texture, and the colour strip's height, under which its depth strip starts. */
 export interface StripTexture {
@@ -22,18 +24,18 @@ interface Kept {
   used: number;
 }
 
-/** The strips of one folder of the forge's renders, served under `root` (ending in a slash). */
+/** The forge's strips as textures, from the pictures `picture` gives by the forge's path. */
 export class StripStore {
   private readonly device: GPUDevice;
-  private readonly root: string;
-  private readonly fetched: (path: string) => Promise<Response>;
+  private readonly picture: (path: string) => Promise<Blob | null>;
   private readonly kept = new Map<string, Kept>();
+  private readonly byTexture = new Map<GPUTexture, Kept>();
   private readonly loading = new Set<string>();
   private frame = 0;
   private bytes = 0;
 
-  constructor(device: GPUDevice, root: string, fetched: (path: string) => Promise<Response> = (path) => fetch(path)) {
-    [this.device, this.root, this.fetched] = [device, root, fetched];
+  constructor(device: GPUDevice, picture: (path: string) => Promise<Blob | null>) {
+    [this.device, this.picture] = [device, picture];
   }
 
   /** A new frame: what is drawn from now on counts as drawn lately. */
@@ -56,13 +58,25 @@ export class StripStore {
     return undefined;
   }
 
+  /** Marks a strip `texture` drawn this frame, as a card kept from an earlier frame draws it again; false where it
+   *  was let go, and so may no longer be drawn. */
+  keep(texture: GPUTexture): boolean {
+    const kept = this.byTexture.get(texture);
+    if (kept) kept.used = this.frame;
+    return kept !== undefined;
+  }
+
   private async load(key: string, body: string, layer: string, move: string): Promise<void> {
     const strip = await this.fetchStrip(body, layer, move).catch((error: unknown) => {
       console.warn(`The strips of ${key} did not load:`, error);
+      // Held as none a while, so a frame does not ask again each time, then asked for afresh.
+      setTimeout(() => this.kept.get(key)?.strip === null && this.kept.delete(key), RETRY_AFTER_MS);
       return null;
     });
     const bytes = strip ? strip.texture.width * strip.texture.height * 4 : 0;
-    this.kept.set(key, { strip, bytes, used: this.frame });
+    const kept = { strip, bytes, used: this.frame };
+    this.kept.set(key, kept);
+    if (strip) this.byTexture.set(strip.texture, kept);
     this.bytes += bytes;
     this.letGo();
   }
@@ -70,8 +84,8 @@ export class StripStore {
   private async fetchStrip(body: string, layer: string, move: string): Promise<StripTexture | null> {
     const pictures = await Promise.all(
       [false, true].map(async (depth) => {
-        const response = await this.fetched(`${this.root}${stripPath(body, layer, move, depth)}`);
-        return response.ok ? createImageBitmap(await response.blob(), AS_IS) : null;
+        const picture = await this.picture(stripPath(body, layer, move, depth));
+        return picture ? createImageBitmap(picture, AS_IS) : null;
       }),
     );
     const [colour, depth] = pictures;
@@ -104,6 +118,7 @@ export class StripStore {
     oldest.sort(([, first], [, second]) => first.used - second.used);
     for (const [key, kept] of oldest) {
       if (this.bytes <= MOST_BYTES) return;
+      if (kept.strip) this.byTexture.delete(kept.strip.texture);
       kept.strip?.texture.destroy();
       this.bytes -= kept.bytes;
       this.kept.delete(key);

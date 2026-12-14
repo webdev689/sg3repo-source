@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hearInput, InputQueue, keptFromBrowser, PadReader, type PadSource, wheelPixels } from './input.ts';
+import {
+  controlsKey,
+  hearInput,
+  InputQueue,
+  keptFromBrowser,
+  PadReader,
+  type PadSource,
+  wheelPixels,
+} from './input.ts';
 import type { PointerLock } from './pointerLock.ts';
 
 const move = (right: number, down: number, x = 0, y = 0) => ({ kind: 'move', x, y, dx: right, dy: down }) as const;
@@ -135,4 +143,19 @@ test('a button let go off the canvas is heard on the window, so it is not held f
   const { page, queue, event } = heardPage();
   page.dispatchEvent(event('mouseup', { button: 0 }));
   assert.deepEqual(queue.take(), [{ kind: 'button', button: 0, down: false }]);
+});
+
+test('a key pressed on a panel’s control is the control’s: not kept from the browser, not heard by the game', () => {
+  const { page, queue, event } = heardPage();
+  const slider = { closest: (selector: string) => (selector.includes('input') ? {} : null) };
+  const down = event('keydown', { key: 'ArrowDown', code: 'ArrowDown', repeat: false });
+  Object.defineProperty(down, 'target', { value: slider });
+  page.dispatchEvent(down);
+  assert.equal(down.defaultPrevented, false);
+  const up = event('keyup', { key: 'ArrowDown', code: 'ArrowDown', repeat: false });
+  Object.defineProperty(up, 'target', { value: slider });
+  page.dispatchEvent(up);
+  assert.deepEqual(queue.take(), [{ kind: 'key', code: 'ArrowDown', key: 'ArrowDown', down: false, repeat: false }]);
+  assert.equal(controlsKey(null), false);
+  assert.equal(controlsKey({ closest: () => null } as unknown as EventTarget), false);
 });

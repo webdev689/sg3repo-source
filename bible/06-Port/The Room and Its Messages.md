@@ -39,7 +39,7 @@ No Shores' room, the server's one authority over a shared space, and the message
 - A pinned flatc with its checksum, held to the same version as the flatbuffers crate and the npm package. The code
   is made by `cargo xtask schema`, in Rust, and swapped in whole.
 - The verifier held to two tables and the size of an honest message, and a message over 1 KiB refused unread.
-- A door of eleven exports that answers with a short list of numbers.
+- A door of twelve exports that answers with a short list of numbers.
 
 ## What stays behind
 

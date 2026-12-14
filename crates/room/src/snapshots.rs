@@ -5,7 +5,8 @@
 use crate::{PlayerId, Room};
 use alloc::collections::{BTreeMap, VecDeque};
 use alloc::vec::Vec;
-use rules::{Probe, TICK_HZ};
+use rules::TICK_HZ;
+use walker::Body;
 
 /// How many ticks the room keeps to build snapshots on: two seconds. A screen further behind is sent everything.
 pub const KEPT_TICKS: usize = 2 * TICK_HZ as usize;
@@ -15,7 +16,7 @@ pub const KEPT_TICKS: usize = 2 * TICK_HZ as usize;
 pub const SNAPSHOT_EVERY: u32 = 2;
 
 /// Every body a snapshot may show, by player, as they stood after one tick.
-type View = BTreeMap<PlayerId, Probe>;
+type View = BTreeMap<PlayerId, Body>;
 
 /// The ticks kept, oldest first.
 #[derive(Debug, Default)]
@@ -28,12 +29,12 @@ pub struct Snapshot {
     pub tick: u64,
     pub base: u64,
     pub acknowledged: u32,
-    pub bodies: Vec<(PlayerId, Probe)>,
+    pub bodies: Vec<(PlayerId, Body)>,
     pub gone: Vec<PlayerId>,
 }
 
 /// Whether a body moved since the base, to the bit: a zero that turned negative is a change the browser must hear.
-fn moved(was: &Probe, is: &Probe) -> bool {
+fn moved(was: &Body, is: &Body) -> bool {
     was.to_floats().map(f64::to_bits) != is.to_floats().map(f64::to_bits)
 }
 
@@ -47,7 +48,7 @@ impl Room {
     /// Who a snapshot shows: every player in the room. Only here does the room decide who sees what, so a cut by what
     /// each viewer can see joins here and changes nothing else.
     fn view(&self) -> View {
-        self.players.iter().map(|(&player, found)| (player, found.probe)).collect()
+        self.players.iter().map(|(&player, found)| (player, found.body)).collect()
     }
 
     pub(crate) fn keep_tick(&mut self) {
@@ -66,16 +67,16 @@ impl Room {
         let found = self.players.get(&viewer)?;
         let now = self.view();
         let base = self.kept.0.iter().find(|(tick, _)| *tick == found.holds);
-        let changed = |player: &PlayerId, probe: &Probe| {
-            base.is_none_or(|(_, was)| was.get(player).is_none_or(|was| moved(was, probe)))
+        let changed = |player: &PlayerId, body: &Body| {
+            base.is_none_or(|(_, was)| was.get(player).is_none_or(|was| moved(was, body)))
         };
-        let bodies = now.iter().filter(|&(player, probe)| *player == viewer || changed(player, probe));
+        let bodies = now.iter().filter(|&(player, body)| *player == viewer || changed(player, body));
         let gone = base.map(|(_, was)| was.keys().filter(|player| !now.contains_key(player)).copied().collect());
         Some(Snapshot {
             tick: self.clock,
             base: base.map_or(0, |(tick, _)| *tick),
             acknowledged: found.acknowledged,
-            bodies: bodies.map(|(&player, &probe)| (player, probe)).collect(),
+            bodies: bodies.map(|(&player, &body)| (player, body)).collect(),
             gone: gone.unwrap_or_default(),
         })
     }

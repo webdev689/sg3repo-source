@@ -4,7 +4,7 @@
 // Only the layers the forge draws in that move are stacked; a view drawn mirrored wears each side's twin where the
 // forge draws one, so the mirror lays it back on its own side.
 import type { Hair, Outfit } from '../platform/testground.ts';
-import { draws, type ForgeIndex, PARTS } from './looks.ts';
+import { draws, type ForgeIndex, movesOf, PARTS, stripPair } from './looks.ts';
 
 /** Each outfit's layer and its helmet's (none for none), and the head parts the forge may draw apart from the body. */
 export const OUTFIT_LAYERS: Readonly<Record<Outfit, { readonly outfit: string; readonly helmet: string } | null>> = {
@@ -109,4 +109,21 @@ export function mirroredLayers(layers: readonly string[], move: string, index: F
   for (const side of sides) if (side.every((layer) => drawn(twin(layer)))) for (const layer of side) swapped.add(layer);
   const own = (layer: string) => !HIP.has(layer) && !HELD.has(layer) && drawn(twin(layer));
   return layers.map((layer) => (swapped.has(layer) || own(layer) ? twin(layer) : layer));
+}
+
+/** Every strip `figure` may show, colour and depth: each move's layers with each weapon stowed, on its way or in hand,
+ *  and their mirrored twins; the moves named from `first` (`blade_`) first. What a dress fetches ahead of need. */
+export function stripsOf(figure: Figure, index: ForgeIndex, first: string): string[] {
+  const { body } = figure;
+  const carries: readonly Carry[] = ['stowed', 'moving', 'held'];
+  const moves = movesOf(index, body).sort((one, other) => +other.startsWith(first) - +one.startsWith(first));
+  return moves.flatMap((move) => {
+    const layers = new Set(
+      carries.flatMap((carry) =>
+        layersOf({ ...figure, carried: figure.carried.map((held) => ({ ...held, carry })) }, move, index),
+      ),
+    );
+    for (const layer of [...layers]) if (draws(index, body, twin(layer), move)) layers.add(twin(layer));
+    return [...layers].flatMap((layer) => stripPair(body, layer, move));
+  });
 }

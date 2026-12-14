@@ -3,7 +3,7 @@
 // it was truly seen at rather than guessing ahead. The moment drawn runs on a clock at the frames' pace, eased onto
 // the snapshots', so a frame that takes no new snapshot, or two, still moves everyone on smoothly.
 
-import { type Place, placeOf } from '../rules/rules.ts';
+import { type Body, placedAt, placeOf } from '../rules/walker.ts';
 import type { Held } from './snapshots.ts';
 
 /** Past this many ticks between the draw clock and where it should be (a pause, a join), the clock jumps there. */
@@ -33,19 +33,23 @@ export class DrawClock {
   }
 }
 
-/** Where every player but `except` stands at room tick `tick`, between the snapshots held either side of it; at the
- *  nearest held where none is on one side. A player only in the later is drawn there; one gone from it is not. */
-export function placesAt(held: readonly Held[], tick: number, except: number): Place[] {
+/** Every player but `except` at room tick `tick`, by player: as the later of the snapshots held either side of it
+ *  shows them, their feet between where the two put them; at the nearest held where none is on one side. A player only
+ *  in the later is drawn there; one gone from it is not. */
+export function bodiesAt(held: readonly Held[], tick: number, except: number): Map<number, Body> {
   const after = held.findIndex((each) => each.tick >= tick);
   const later = held[after === -1 ? held.length - 1 : after];
   const earlier = after > 0 ? held[after - 1] : undefined;
-  if (!later) return [];
+  if (!later) return new Map();
   const share = earlier ? Math.min(1, (tick - earlier.tick) / (later.tick - earlier.tick)) : 1;
+  const between = (from: number, to: number): number => from + (to - from) * share;
   const others = [...later.bodies].filter(([player]) => player !== except);
-  return others.map(([player, probe]) => {
-    const [from, to] = [earlier?.bodies.get(player), placeOf(probe)];
-    if (!from) return to;
-    const was = placeOf(from);
-    return { x: was.x + (to.x - was.x) * share, y: was.y + (to.y - was.y) * share };
-  });
+  return new Map(
+    others.map(([player, body]) => {
+      const from = earlier?.bodies.get(player);
+      if (!from) return [player, body];
+      const [was, now] = [placeOf(from), placeOf(body)];
+      return [player, placedAt(body, { x: between(was.x, now.x), y: between(was.y, now.y), z: between(was.z, now.z) })];
+    }),
+  );
 }

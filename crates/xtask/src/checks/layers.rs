@@ -22,7 +22,7 @@ pub const LAYERS: [Layer; 10] = [
     Layer { name: "net", may_import: &["platform", "rules"] },
     Layer { name: "game", may_import: &["platform", "gpu", "net", "rules"] },
     Layer { name: "forge", may_import: &["platform", "gpu"] },
-    Layer { name: "testground", may_import: &["platform", "gpu", "rules", "game", "forge"] },
+    Layer { name: "testground", may_import: &["platform", "gpu", "net", "rules", "game", "forge"] },
     Layer { name: "testspace", may_import: &["platform", "gpu", "rules", "game", "forge"] },
 ];
 

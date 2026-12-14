@@ -65,7 +65,9 @@ Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
   last one's, drawing only what changed and keeping what it drew even when it is stopped or runs out of time
   ([[The Testground Goes Live Beside the Testspace]]).
 - Publishing needs two of the repository's secrets: `CLOUDFLARE_API_TOKEN`, a token allowed to edit Cloudflare
-  Pages, and `CLOUDFLARE_ACCOUNT_ID`. Without them a push to main fails at the publish, saying so.
+  Pages and to write the R2 bucket `overlook-forge`, and `CLOUDFLARE_ACCOUNT_ID`. Without them a push to main fails at
+  the publish, saying so. Without the bucket's rights only the figure's publish to R2 fails, and the site reads the
+  figure from its own copies.
 
 ### The view
 

@@ -4,7 +4,7 @@
 use crate::MESSAGE_MOST;
 use crate::wire::to_room::{TO_ROOM_IDENTIFIER, root_as_to_room_with_opts};
 use flatbuffers::{InvalidFlatbuffer, VerifierOptions};
-use rules::Controls;
+use walker::Controls;
 
 /// A message to a room, as read.
 #[derive(Debug, PartialEq)]
@@ -33,7 +33,7 @@ pub enum Unread {
 /// bigger than an honest message of 8 inputs, so a ninth is refused before a field is read. `cargo test -p protocol`
 /// measures that size anew and fails when the schema has moved it.
 pub(crate) const FROM_A_BROWSER: VerifierOptions =
-    VerifierOptions { max_depth: 2, max_tables: 2, max_apparent_size: 305, ignore_missing_null_terminator: false };
+    VerifierOptions { max_depth: 2, max_tables: 2, max_apparent_size: 433, ignore_missing_null_terminator: false };
 
 /// Reads a browser's message.
 pub fn read_to_room(bytes: &[u8]) -> Result<ToRoom, Unread> {
@@ -49,10 +49,11 @@ pub fn read_to_room(bytes: &[u8]) -> Result<ToRoom, Unread> {
         return Ok(ToRoom::Hello { protocol: hello.protocol() });
     }
     let inputs = message.body_as_inputs().ok_or(Unread::Unknown)?;
-    let read = inputs.inputs().into_iter().flatten().map(|input| room::Input {
-        sequence: input.sequence(),
-        seen: input.seen(),
-        controls: Controls { x: input.controls().x(), y: input.controls().y() },
+    let read = inputs.inputs().into_iter().flatten().map(|input| {
+        let held = input.controls();
+        let (forward, sideways, yaw) = (held.forward(), held.sideways(), held.yaw());
+        let controls = Controls { forward, sideways, yaw, run: held.run(), crouch: held.crouch(), jump: held.jump() };
+        room::Input { sequence: input.sequence(), seen: input.seen(), controls }
     });
     Ok(ToRoom::Inputs(read.collect()))
 }
