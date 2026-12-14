@@ -1,0 +1,76 @@
+# The testspace's own site on Cloudflare Pages: built with the ship's renders on each pull request, so a change that
+# breaks it shows before it merges, and published on each push to main.
+name: testspace
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testspace-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/flatc
+          key: flatc-${{ runner.os }}-${{ hashFiles('tools/install-flatc.sh') }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          cache: npm
+      - name: npm ci
+        run: npm ci
+      - name: The generated code
+        run: cargo xtask schema && cargo xtask wasm
+      # The ship takes minutes to draw, so its renders are kept until the forge or the palette changes.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: renders
+        with:
+          path: forge-out/ships
+          key: ships-${{ hashFiles('tools/forge/**', 'shared/palette.json') }}
+      - name: Blender as a Python module
+        if: steps.renders.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxrender1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libvulkan1
+          pipx install uv==0.13.15
+          uv venv --python 3.13 "$RUNNER_TEMP/bpy"
+          uv pip install --python "$RUNNER_TEMP/bpy" bpy==5.2.3 scipy scikit-image
+      - name: The ship's renders
+        if: steps.renders.outputs.cache-hit != 'true'
+        run: '"$RUNNER_TEMP/bpy/bin/python" -I tools/forge/shiprender.py --out forge-out --threads 4'
+      - name: Build
+        run: npm run -s build:testspace
+      - name: Publish
+        if: github.event_name == 'push'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the repository's secrets to publish."
+            exit 1
+          fi
+          # The first publish makes the project.
+          if ! npx wrangler pages project list --json | grep -q '"stargrim"'; then
+            npx wrangler pages project create stargrim --production-branch main
+          fi
+          npx wrangler pages deploy target/testspace --project-name stargrim --branch main
