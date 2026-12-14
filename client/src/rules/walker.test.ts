@@ -97,13 +97,13 @@ test('the scripted run and the sweep through the WebAssembly move to the fingerp
 function ontoTheBlock(walker: Walker): { held: Held[]; poses: Set<string> } {
   let body = standingAt(...testground.START, testground.START_FACING);
   const [held, poses] = [[] as Held[], new Set<string>()];
-  const go = (controls: Held) => {
+  const stepped = (controls: Held) => {
     held.push(controls);
     body = walker.step(body, controls);
     poses.add(readBody(body).pose);
   };
-  while (readBody(body).x > -1) go({ ...STILL, sideways: -1 });
-  for (let tick = 0; tick < 240; tick++) go({ ...STILL, forward: 1, jump: readBody(body).y < -0.4 });
+  while (readBody(body).x > -1) stepped({ ...STILL, sideways: -1 });
+  for (let tick = 0; tick < 240; tick++) stepped({ ...STILL, forward: 1, jump: readBody(body).y < -0.4 });
   return { held, poses };
 }
 

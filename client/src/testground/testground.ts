@@ -342,14 +342,15 @@ export async function runTestground(
         const encoder = device.createCommandEncoder();
         const pass = scene.begin(encoder, target, packScene(seen, aspect, palette));
         if (index) {
-          const look = {
+          const eye = [seen.eye[0], seen.eye[1]] as const;
+          others.draw(pass, othersAt, seconds, {
             index,
             strips,
             figure: player.figure,
             skin: skinOf(),
-            eye: [seen.eye[0], seen.eye[1]] as const,
-          };
-          others.draw(pass, othersAt, seconds, { ...look, lit: effects.lit });
+            eye,
+            lit: effects.lit,
+          });
         }
         const hands = player.firstPerson ? laidHands() : null;
         const figure = player.firstPerson ? null : drawFigure(pass, seen);
