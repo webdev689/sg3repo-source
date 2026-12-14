@@ -1,17 +1,19 @@
-// The testspace's readout, drawn on the view as everything the game shows is: a ring where the guns point far
-// ahead; a bracket about each drone up, in the lock's colour about one a missile homes on; and at the bottom left,
-// the craft's speed, its phaser's heat (in the lock's colour while it is locked), a mark for each missile in the rack,
-// and the gear's three legs, lit while they are down.
-import { RACK, TARGET_RADIUS } from '../../../generated/messages/ts/flightLayout.ts';
+// The testspace's readout, drawn on the view as everything the game shows is: a ring where the guns' bolts meet
+// ahead; a bracket about each drone up, the one aimed at closing in as the lock comes, the locked one and any a
+// missile homes on in the lock's colour with a cross, and under a damaged one its strength; and at the bottom left,
+// the craft's speed, its phaser's heat (in the lock's colour while it is overheated), a mark for each missile in the
+// rack, and the gear's, lit while it is down.
+import { CONVERGE, FULL_HP, LOCK_TICKS, RACK, TARGET_RADIUS } from '../../../generated/messages/ts/flightLayout.ts';
 import type { Rgb } from '../forge/palette.ts';
 import type { Craft, Drone, Missile } from '../rules/flight.ts';
 import { type Chase, rotate } from './chase.ts';
 import type { Flat } from './flat.ts';
 import type { Small } from './spaceDraw.ts';
 
-/** How far ahead the ring sits, metres; the speed the speed's bar fills at, metres a second (the boost's cap). */
-const AIM_AHEAD = 400;
+/** The speed the speed's bar fills at, metres a second (the boost's cap); how far out an aimed drone's bracket
+ *  starts, in its own sizes, as the lock begins. */
 const FULL_SPEED = 80;
+const AIM_OUT = 2;
 const RING_PIXELS = 6;
 const BAR = { left: 8, width: 64, height: 3, gap: 4 } as const;
 
@@ -33,7 +35,7 @@ export function drawReadout(
   missiles: readonly Missile[],
   inks: ReadoutInks,
 ): void {
-  const nose = rotate(craft.turn, [0, AIM_AHEAD, 0]);
+  const nose = rotate(craft.turn, [0, CONVERGE, 0]);
   const aim = chase.seen([craft.place[0] + nose[0], craft.place[1] + nose[1], craft.place[2] + nose[2]]);
   if (aim.depth > 0) {
     const [x, y] = [Math.round(aim.x) + 0.5, Math.round(aim.y) + 0.5];
@@ -49,16 +51,27 @@ export function drawReadout(
     const seen = chase.seen(drone.place);
     if (!drone.live || seen.depth < 1) return;
     const half = Math.max(4, Math.round(TARGET_RADIUS * chase.scaleAt(seen.depth)) + 2);
-    const ink = homed.has(slot) ? inks.locked : inks.drone;
+    const locked = slot === craft.lock || homed.has(slot);
+    const ink = locked ? inks.locked : inks.drone;
     const [x, y] = [Math.round(seen.x) + 0.5, Math.round(seen.y) + 0.5];
     const arm = Math.max(2, Math.round(half / 2));
+    if (drone.hp < FULL_HP) {
+      flat.box(x - 0.5 - half, y + 1.5 + half, 2 * half, 1, inks.dim);
+      flat.box(x - 0.5 - half, y + 1.5 + half, Math.round((2 * half * Math.max(0, drone.hp)) / FULL_HP), 1, ink);
+    }
+    if (locked) {
+      flat.line([x - 2, y, 0], [x + 2, y, 0], ink);
+      flat.line([x, y - 2, 0], [x, y + 2, 0], ink);
+    }
+    const closing = slot === craft.aim && !locked ? 1 - Math.min(1, craft.aimTicks / LOCK_TICKS) : 0;
+    const reach = half + Math.round(closing * AIM_OUT * half);
     for (const [sideX, sideY] of [
       [-1, -1],
       [1, -1],
       [1, 1],
       [-1, 1],
     ] as const) {
-      const corner: [number, number, number] = [x + sideX * half, y + sideY * half, 0];
+      const corner: [number, number, number] = [x + sideX * reach, y + sideY * reach, 0];
       flat.line(corner, [corner[0] - sideX * arm, corner[1], 0], ink);
       flat.line(corner, [corner[0], corner[1] - sideY * arm, 0], ink);
     }
@@ -70,10 +83,9 @@ export function drawReadout(
     return top;
   };
   bar(0, craft.speed / FULL_SPEED, inks.lit);
-  bar(1, craft.heat, craft.locked ? inks.locked : inks.lit);
+  bar(1, craft.heat, craft.overheated ? inks.locked : inks.lit);
   const marks = small.height - BAR.left - 3 * (BAR.height + BAR.gap);
   for (let missile = 0; missile < RACK; missile++)
     flat.box(BAR.left + missile * 6, marks, 4, BAR.height, missile < craft.rack ? inks.lit : inks.dim);
-  for (let leg = 0; leg < 3; leg++)
-    flat.box(BAR.left + BAR.width - 16 + leg * 6, marks, 4, BAR.height, craft.gear > 0.99 ? inks.lit : inks.dim);
+  flat.box(BAR.left + BAR.width - 4, marks, 4, BAR.height, craft.gear > 0.99 ? inks.lit : inks.dim);
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Chase, DISTANCE, eased, type Quat, relative, rotate, viewTurn } from './chase.ts';
+import { Chase, DISTANCE, eased, type Quat, relative, rotate, spun, viewTurn } from './chase.ts';
 
 const LEVEL: Quat = [1, 0, 0, 0];
 /** A turn of `degrees` about the unit `axis`. */
@@ -60,7 +60,32 @@ test('the camera shows the craft at the forge scale where the view sets it, and 
   near(chase.seen([2, 0, 0]).x, 240, 'caught up');
 });
 
-test('a steady turn lags inside the grid', () => {
+test('flying along the nose, however fast, the craft holds still at the middle of the view', () => {
+  const chase = new Chase(12, 10, LEVEL);
+  for (let frame = 0; frame < 120; frame++) {
+    // Uneven frames, the speed climbing to the boost's.
+    const place: [number, number, number] = [0, frame * (frame % 3 === 0 ? 1.4 : 1.2), 0];
+    chase.follow(place, LEVEL, frame % 2 ? 1 / 50 : 1 / 70, 480, 270);
+    const seen = chase.seen(place);
+    near(seen.x, 240, 'x');
+    near(seen.y, 270 * 0.62, 'y');
+  }
+});
+
+test('a spin turns the craft about its own axes as the flight does', () => {
+  // Nose up, a quarter of a turn about the right wing: the nose points up.
+  const up = spun(LEVEL, [Math.PI, 0, 0], 0.5);
+  near(rotate(up, [0, 1, 0])[2], 1, 'nose up');
+  // Turned, then rolled about its own nose: the nose holds.
+  const turned = about([0, 0, 1], 40);
+  const rolled = spun(turned, [0, 2, 0], 0.3);
+  const [before, after] = [rotate(turned, [0, 1, 0]), rotate(rolled, [0, 1, 0])];
+  for (const axis of [0, 1, 2]) near(after[axis] ?? 0, before[axis] ?? 0, `nose ${axis}`);
+  near(Math.hypot(...rolled), 1, 'unit');
+  assert.deepEqual(spun(turned, [0, 0, 0], 1), turned);
+});
+
+test('a steady turn lags well inside the grid', () => {
   const chase = new Chase(12, 10, LEVEL);
   let turn = LEVEL;
   // 1.7 radians a second, the fastest pitch, for two seconds.
@@ -69,5 +94,5 @@ test('a steady turn lags inside the grid', () => {
     chase.follow([0, 0, 0], turn, 1 / 60, 480, 270);
   }
   const { pitch } = viewTurn(chase.turn, turn);
-  assert.ok(pitch > 10 && pitch < 20, `the lag is ${pitch}`);
+  assert.ok(pitch > 6 && pitch < 10, `the lag is ${pitch}`);
 });

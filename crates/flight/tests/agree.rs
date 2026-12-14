@@ -3,7 +3,7 @@
 
 use flight::agreement::{SCRIPT, SWEEP_CASES, edges, fingerprint, run, sweep};
 use flight::craft::{BOOST, CRUISE, GEAR_CAP, JETS};
-use flight::weapons::RACK;
+use flight::weapons::{BOLT_TICKS, RACK};
 use flight::{Controls, HitKind, Thrust, World, start, step};
 
 /// The value pinned under `name` in the one file both languages read: lines of a name, a space, then the value.
@@ -61,7 +61,7 @@ fn the_script_turns_and_pushes_every_way_and_fires_every_jet() {
 }
 
 #[test]
-fn the_script_shoots_a_drone_down_with_bolts_empties_and_refills_the_rack_and_overheats_the_phaser() {
+fn the_script_locks_on_shoots_drones_down_with_bolts_empties_and_refills_the_rack_and_overheats_the_phaser() {
     let ticks = ticks();
     let hits = |kind: HitKind| ticks.iter().flat_map(|(_, is, _)| is.hits).filter(|hit| hit.kind == kind).count();
     assert!(hits(HitKind::Spark) >= 10 && hits(HitKind::Blast) >= 2 && hits(HitKind::Burn) > 10, "every hit");
@@ -77,8 +77,14 @@ fn the_script_shoots_a_drone_down_with_bolts_empties_and_refills_the_rack_and_ov
         was.missiles.iter().zip(&is.missiles).any(|(was, is)| was.lock.is_some() && is.lock.is_none() && is.life > 0)
     });
     assert!(lost_lock, "no missile flew on after its lock went down");
-    let locked = ticks.iter().position(|(_, is, _)| is.craft.locked).expect("the phaser never locked");
-    assert!(ticks[locked..].iter().any(|(_, is, controls)| controls.phaser && !is.craft.locked), "never cooled");
+    let hot = ticks.iter().position(|(_, is, _)| is.craft.overheated).expect("the phaser never overheated");
+    assert!(ticks[hot..].iter().any(|(_, is, controls)| controls.phaser && !is.craft.overheated), "never cooled");
+    let locks: Vec<usize> = ticks.iter().filter_map(|(_, is, _)| is.craft.lock).collect();
+    assert!(locks.contains(&0) && locks.contains(&5), "the lock never passed from one drone to another");
+    let homing = |slot: usize| ticks.iter().any(|(_, is, _)| is.bolts.iter().any(|bolt| bolt.lock == Some(slot)));
+    assert!(homing(0) && homing(5), "no bolts went after each lock");
+    let launched = ticks.iter().flat_map(|(_, is, _)| is.missiles).filter(|missile| missile.life > 0);
+    assert!(launched.clone().any(|missile| missile.lock == Some(0)), "no missile went after the lock");
 }
 
 #[test]
@@ -110,11 +116,15 @@ fn the_sweeps_rows_at_the_edges_fall_either_side_of_each() {
     let bolts = |row: usize| stepped[row].bolts.iter().filter(|bolt| bolt.life > 0).count();
     let missiles = |row: usize| stepped[row].missiles.iter().filter(|missile| missile.life > 0).count();
     assert_eq!((bolts(6), bolts(7), missiles(8), missiles(9)), (1, 0, 1, 0), "a tick from ready, and two");
-    assert_eq!((craft(10).locked, craft(11).locked, craft(12).locked, craft(13).locked), (true, false, false, true));
+    let overheated = |row: usize| craft(row).overheated;
+    assert_eq!((overheated(10), overheated(11), overheated(12), overheated(13)), (true, false, false, true));
     assert_eq!((stepped[14].targets[0].hp, stepped[15].targets[0].hp), (10.0, 0.0), "back on its wait's last tick");
     assert_eq!((bolts(16), bolts(17)), (0, 1), "a graze strikes; a hair wide passes");
-    assert_eq!((stepped[18].missiles[0].lock, stepped[19].missiles[0].lock), (Some(0), None), "the lock's reach");
+    assert_eq!((craft(18).lock, craft(19).lock), (Some(0), None), "the lock's reach");
     assert_eq!((missiles(20), missiles(21)), (0, 1), "the burst's reach");
     assert_eq!((craft(22).rack, craft(23).rack), (4, 3), "a reload's last tick");
-    assert_eq!(stepped[25].bolts.iter().filter(|bolt| bolt.life == 84).count(), 1);
+    assert_eq!(stepped[25].bolts.iter().filter(|bolt| bolt.life == BOLT_TICKS).count(), 1);
+    assert_eq!((craft(26).lock, craft(27).lock), (Some(0), None), "a tick from the lock, and two");
+    assert_eq!((craft(28).lock, craft(29).lock), (Some(0), None), "the aim's angle");
+    assert_eq!((craft(30).lock, craft(31).lock), (Some(0), None), "the angle a lock is kept in");
 }

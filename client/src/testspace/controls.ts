@@ -6,9 +6,10 @@ import type { InputEvent } from '../platform/input.ts';
 import { type Action, BINDINGS } from '../platform/testspace.ts';
 import type { Held } from '../rules/flight.ts';
 
-/** The CSS pixels of mouse moved that push the stick full over, and how fast it drifts back, a share each second. */
-const STICK_PIXELS = 90;
-const RECENTRE = 6;
+/** The CSS pixels of mouse moved that push the stick full over, and how fast it drifts back, a share each second:
+ *  a turn as fast for the mouse's speed as ever, but taken up and let go twice as soon. */
+const STICK_PIXELS = 45;
+const RECENTRE = 12;
 
 /** Each key's or button's actions, by its name in the bindings. */
 const ACTIONS_OF = new Map<string, Action[]>();

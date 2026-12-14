@@ -13,7 +13,10 @@ const CRAFT: Craft = {
   gear: 0,
   doors: 0,
   heat: 0,
-  locked: false,
+  overheated: false,
+  aim: null,
+  aimTicks: 0,
+  lock: null,
   gunWait: 0,
   nextGun: 'left',
   rack: 4,
@@ -67,13 +70,14 @@ test("a missile's trail follows it tick to tick, and a missile far from any trai
   const missile = (y: number): Missile => ({ place: [0, y, 0], velocity: [0, 120, 0], lock: null });
   for (const y of [10, 12, 14]) shots.ticked(CRAFT, [missile(y)], [], TICK);
   const flat = new Flat();
-  const world = { craft: CRAFT, bolts: [], missiles: [missile(14)], drones: [] };
+  // Drawn a share of a tick on, as the testspace draws it between ticks: the trail runs on to it.
+  const world = { craft: CRAFT, bolts: [], missiles: [missile(15)], drones: [] };
   shots.draw(flat, [], chase, null, world, INKS);
-  assert.equal(flat.lines.count, 4, 'two segments of trail');
+  assert.equal(flat.lines.count, 6, 'two segments of trail, and on to the missile');
   shots.ticked(CRAFT, [missile(16), missile(100)], [], TICK);
   const again = new Flat();
-  shots.draw(again, [], chase, null, { ...world, missiles: [missile(16), missile(100)] }, INKS);
-  assert.equal(again.lines.count, 6, 'the old trail one longer, the new one a point');
+  shots.draw(again, [], chase, null, { ...world, missiles: [missile(17), missile(101)] }, INKS);
+  assert.equal(again.lines.count, 10, 'the old trail one longer, the new one a point; each on to its missile');
 });
 
 test('a bolt draws as two lines, bright at its head, and the beam as a band from the lens', () => {

@@ -5,10 +5,11 @@
 use crate::craft::{BOOST, CRUISE, Controls, DEADZONE, Gun};
 use crate::frame::{LEVEL, normalised};
 use crate::layout::fingerprint as fingerprint_of;
+use crate::lock::{AIM_ANGLE, KEEP_ANGLE, LOCK_RANGE, LOCK_TICKS};
 use crate::targets::{FULL_HP, RESPAWN_TICKS, TARGET_RADIUS, TARGETS, Target};
 use crate::weapons::{
-    BOLT_TICKS, BOLTS, BURN_TICKS, Bolt, COOL, GUN_TICKS, HEAT_UP, LAUNCH_TICKS, LOCK_RANGE, MISSILE_TICKS, Missile,
-    OPEN_TICKS, PROXIMITY, RACK, RELOAD_TICKS, UNLOCK_AT,
+    BOLT_TICKS, BOLTS, BURN_TICKS, Bolt, COOL, COOLED_AT, GUN_TICKS, HEAT_UP, LAUNCH_TICKS, MISSILE_TICKS, Missile,
+    OPEN_TICKS, PROXIMITY, RACK, RELOAD_TICKS,
 };
 use crate::{World, start, step};
 use alloc::vec::Vec;
@@ -32,20 +33,18 @@ const UP: Controls = Controls {
     phaser: false,
 };
 
-/// From the start: the gear lifted; a strafe left that lines the right gun up on the drone ahead, and the blasters
-/// into it until it goes down; the rack fired empty at the drones beyond and reloaded; a strafe back that lines the
-/// lens up on the first drone, back by then, and the phaser on it until it overheats and locks, held on while it
-/// cools and fires again. Then a cruise and a boost, let go; yaw, pitch and roll each way; strafe and lift each way;
-/// the retro; the gear lowered, slowing the craft; controls past their range, and controls that are no number.
-pub const SCRIPT: [Phase; 31] = [
+/// From the start: the gear lifted while the nose, on the drone ahead, locks onto it; the blasters into it until it
+/// goes down and the lock passes to the farthest drone, near the nose's line, and on into that one, and the first,
+/// back by then; a wait while the nose locks on again; the rack fired empty at the lock and reloaded; the phaser on
+/// the first drone, back again, until it overheats, held on while it cools and fires again. Then a cruise and a
+/// boost, let go; yaw, pitch and roll each way; strafe and lift each way; the retro; the gear lowered, slowing the
+/// craft; controls past their range, and controls that are no number.
+pub const SCRIPT: [Phase; 28] = [
     (90, UP),
-    (20, Controls { strafe: -1.0, ..UP }),
-    (60, UP),
-    (220, Controls { blaster: true, ..UP }),
+    (260, Controls { blaster: true, ..UP }),
+    (250, UP),
     (130, Controls { missile: true, ..UP }),
     (400, UP),
-    (20, Controls { strafe: 1.0, ..UP }),
-    (60, UP),
     (300, Controls { phaser: true, ..UP }),
     (60, UP),
     (150, Controls { forward: 1.0, ..UP }),
@@ -162,6 +161,11 @@ impl Draw {
         [0.0, 0.5, 0.5_f64.next_up(), 1.0, self.unit()][self.pick(5)]
     }
 
+    /// A drone's slot, or none, as often as one.
+    fn slot(&mut self) -> Option<usize> {
+        [None, Some(self.pick(TARGETS))][self.pick(2)]
+    }
+
     /// One world and its controls, drawn: the craft anywhere, at any speed, turned any way, mid-turn; drones near it
     /// or at home, some down; and bolts and missiles near the drones.
     fn case(&mut self) -> (World, Controls) {
@@ -170,7 +174,9 @@ impl Draw {
         (craft.place, craft.velocity, craft.rates) = (self.vector(&PLACES), self.vector(&SPEEDS), self.vector(&RATES));
         let turn = [self.scaled(&[1.0]), self.scaled(&[1.0]), self.scaled(&[1.0]), self.scaled(&[1.0])];
         craft.turn = if turn == [0.0; 4] { LEVEL } else { normalised(turn) };
-        (craft.gear, craft.doors, craft.heat, craft.locked) = (self.share(), self.share(), self.share(), self.flag());
+        (craft.gear, craft.doors, craft.heat, craft.overheated) =
+            (self.share(), self.share(), self.share(), self.flag());
+        (craft.aim, craft.aim_ticks, craft.lock) = (self.slot(), self.count(LOCK_TICKS + 2), self.slot());
         (craft.gun_wait, craft.next_gun) = (self.count(GUN_TICKS + 2), Gun::ALL[self.pick(2)]);
         (craft.missile_wait, craft.open_wait) = (self.count(LAUNCH_TICKS + 2), self.count(OPEN_TICKS + 2));
         (craft.reload, craft.burn_wait, craft.rack) =
@@ -189,7 +195,8 @@ impl Draw {
             if self.pick(4) == 0 {
                 let drone = drones[self.pick(TARGETS)].place;
                 let place = self.around(drone, &[2.0, 5.0, 30.0]);
-                *bolt = Bolt { place, velocity: self.vector(&SPEEDS), life: self.count(BOLT_TICKS + 1) };
+                let (velocity, life, lock) = (self.vector(&SPEEDS), self.count(BOLT_TICKS + 1), self.slot());
+                *bolt = Bolt { place, velocity, life, lock };
             }
         }
         for missile in &mut world.missiles {
@@ -197,8 +204,7 @@ impl Draw {
                 let drone = drones[self.pick(TARGETS)].place;
                 let place = self.around(drone, &[2.0, 5.0, 30.0]);
                 let (velocity, life) = (self.vector(&SPEEDS), self.count(MISSILE_TICKS + 1));
-                let lock = [None, Some(self.pick(TARGETS))][self.pick(2)];
-                *missile = Missile { place, velocity, life, lock };
+                *missile = Missile { place, velocity, life, lock: self.slot() };
             }
         }
         let (forward, strafe, lift) = (self.scaled(&AXES), self.scaled(&AXES), self.scaled(&AXES));
@@ -221,10 +227,12 @@ fn only(kept: &[usize]) -> World {
 
 /// The rows at the edges, each a world stepped once: the gear at half down and a hair past, at a speed over its cap;
 /// forward at the deadzone and a hair past; thrust at the cruise's cap, and over it after a boost; a gun and a launch
-/// a tick from ready and two; the phaser a tick from full heat and a hair short, and locked a tick from cool and a
-/// hair short; a drone a tick from coming back and two; a bolt grazing a drone and passing a hair wide; a lock at its
-/// reach and a hair past; a missile at its burst's reach and a hair past; a reload a tick from done and two; a turn a
-/// hair off unit length; every bolt's slot taken; and the axes at the edges of how they are held.
+/// a tick from ready and two; the phaser a tick from full heat and a hair short, and overheated a tick from cool and
+/// a hair short; a drone a tick from coming back and two; a bolt grazing a drone and passing a hair wide; a drone
+/// aimed at a tick from its lock at the lock's reach, and a hair past; a missile at its burst's reach and a hair past;
+/// a reload a tick from done and two; a turn a hair off unit length; every bolt's slot taken; a drone a tick from its
+/// lock and two; a drone a hair inside the aim's angle and a hair past; a lock a hair inside the angle it is kept in
+/// and a hair past; and the axes at the edges of how they are held.
 #[must_use]
 pub fn edges() -> Vec<(World, Controls)> {
     let with = |change: &dyn Fn(&mut World)| {
@@ -237,15 +245,17 @@ pub fn edges() -> Vec<(World, Controls)> {
     let missile = Controls { missile: true, ..UP };
     let phaser = Controls { phaser: true, ..UP };
     let full_heat = 1.0 - HEAT_UP * TICK_SECONDS;
-    let cool = UNLOCK_AT + COOL * TICK_SECONDS;
+    let cool = COOLED_AT + COOL * TICK_SECONDS;
     let geared = |world: &mut World, gear: f64| (world.craft.gear, world.craft.velocity) = (gear, [0.0, 30.0, 0.0]);
     let flying = |world: &mut World, speed: f64| (world.craft.gear, world.craft.velocity) = (0.0, [0.0, speed, 0.0]);
-    let bolt = |x: f64| Bolt { place: [x, 139.0, 0.0], velocity: [0.0, 190.0, 0.0], life: BOLT_TICKS };
-    let launch = |world: &mut World, far: f64| {
+    let bolt = |x: f64| Bolt { place: [x, 139.0, 0.0], velocity: [0.0, 190.0, 0.0], life: BOLT_TICKS, lock: None };
+    // The one drone up, `far` away and `angle` off the nose to the right, aimed at for `ticks` and locked or not.
+    let aimed = |world: &mut World, far: f64, angle: f64, ticks: u32, lock: Option<usize>| {
         *world = only(&[0]);
-        world.targets[0].place = [0.0, far, 0.0];
-        world.craft.doors = 1.0;
+        world.targets[0].place = [far * libm::sin(angle), far * libm::cos(angle), 0.0];
+        (world.craft.aim, world.craft.aim_ticks, world.craft.lock) = (Some(0), ticks, lock);
     };
+    let (just_in, just_out) = (1.0 - 1e-9, 1.0 + 1e-9);
     let burst = |world: &mut World, reach: f64| {
         world.targets[0].place = [0.0; 3];
         world.missiles[0] = Missile { place: [0.0, reach, 0.0], velocity: [0.0; 3], life: 9, lock: None };
@@ -253,7 +263,7 @@ pub fn edges() -> Vec<(World, Controls)> {
     let full = |world: &mut World| {
         for (slot, bolt) in world.bolts.iter_mut().enumerate() {
             let life = u32::try_from(BOLTS - slot).unwrap_or(1) + 10;
-            *bolt = Bolt { place: [0.0, -500.0, 0.0], velocity: [0.0; 3], life };
+            *bolt = Bolt { place: [0.0, -500.0, 0.0], velocity: [0.0; 3], life, lock: None };
         }
     };
     let mut edges = Vec::from([
@@ -269,20 +279,26 @@ pub fn edges() -> Vec<(World, Controls)> {
         (with(&|world| (world.craft.doors, world.craft.missile_wait) = (1.0, 2)), missile),
         (with(&|world| world.craft.heat = full_heat), phaser),
         (with(&|world| world.craft.heat = full_heat.next_down()), phaser),
-        (with(&|world| (world.craft.heat, world.craft.locked) = (cool, true)), phaser),
-        (with(&|world| (world.craft.heat, world.craft.locked) = (cool.next_up(), true)), phaser),
+        (with(&|world| (world.craft.heat, world.craft.overheated) = (cool, true)), phaser),
+        (with(&|world| (world.craft.heat, world.craft.overheated) = (cool.next_up(), true)), phaser),
         (with(&|world| world.targets[0] = Target { hp: 0.0, wait: 1, ..world.targets[0] }), UP),
         (with(&|world| world.targets[0] = Target { hp: 0.0, wait: 2, ..world.targets[0] }), UP),
         (with(&|world| world.bolts[0] = bolt(TARGET_RADIUS)), UP),
         (with(&|world| world.bolts[0] = bolt(TARGET_RADIUS.next_up())), UP),
-        (with(&|world| launch(world, LOCK_RANGE)), missile),
-        (with(&|world| launch(world, LOCK_RANGE.next_up())), missile),
+        (with(&|world| aimed(world, LOCK_RANGE, 0.0, LOCK_TICKS - 1, None)), UP),
+        (with(&|world| aimed(world, LOCK_RANGE.next_up(), 0.0, LOCK_TICKS - 1, None)), UP),
         (with(&|world| burst(world, PROXIMITY)), UP),
         (with(&|world| burst(world, PROXIMITY.next_up())), UP),
         (with(&|world| (world.craft.rack, world.craft.reload) = (3, 1)), UP),
         (with(&|world| (world.craft.rack, world.craft.reload) = (3, 2)), UP),
         (with(&|world| world.craft.turn = [1.0 + 4e-7, 0.0, 0.0, 0.0]), Controls { yaw: 1.0, ..UP }),
         (with(&full), blaster),
+        (with(&|world| aimed(world, 100.0, 0.0, LOCK_TICKS - 1, None)), UP),
+        (with(&|world| aimed(world, 100.0, 0.0, LOCK_TICKS - 2, None)), UP),
+        (with(&|world| aimed(world, 100.0, AIM_ANGLE * just_in, LOCK_TICKS - 1, None)), UP),
+        (with(&|world| aimed(world, 100.0, AIM_ANGLE * just_out, LOCK_TICKS - 1, None)), UP),
+        (with(&|world| aimed(world, 100.0, KEEP_ANGLE * just_in, 0, Some(0))), UP),
+        (with(&|world| aimed(world, 100.0, KEEP_ANGLE * just_out, 0, Some(0))), UP),
     ]);
     for axis in [0.0, 1.0, 1.0 + f64::EPSILON, 1.0 - f64::EPSILON / 2.0, f64::MIN_POSITIVE] {
         let held = Controls { forward: axis, strafe: -axis, lift: axis, yaw: -axis, pitch: axis, roll: -axis, ..UP };

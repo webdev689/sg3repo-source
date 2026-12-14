@@ -2,19 +2,17 @@
 // panel's asks one way, what the ship can be painted with the other. A test page's own, not the game's.
 import type { ToGame, ToPage } from './messages.ts';
 
-/** The ship's paint: a palette ramp for each of its channels, by the forge's channel names, and the pattern that
- *  trades its primary and secondary paint where it holds, or none. */
+/** The ship's paint: a colour's name for each of its channels, by the forge's channel names; one with none stays as
+ *  drawn. */
 export interface Paint {
-  readonly ramps: Readonly<Record<string, string>>;
-  readonly pattern: string | null;
+  readonly colours: Readonly<Record<string, string>>;
 }
 
-/** What the paint panel can choose from: the ship's channels with the ramps they were drawn on, its patterns, and
- *  every ramp of the palette. */
+/** What the paint panel can choose from: the ship's channels with the colours they were drawn, where any, and every
+ *  colour's name. */
 export interface Paintable {
-  readonly channels: readonly { readonly name: string; readonly ramp: string }[];
-  readonly patterns: readonly string[];
-  readonly ramps: readonly string[];
+  readonly channels: readonly { readonly name: string; readonly colour: string | null }[];
+  readonly colours: readonly string[];
 }
 
 /** What the panel asks of the ship. */

@@ -2,18 +2,17 @@ use super::*;
 use crate::agreement::run;
 use crate::frame::normalised;
 
-/// A world well into the scripted flight: turned, moving, missiles and bolts in flight, a drone down.
+/// A world well into the scripted flight, with missiles in flight at their lock, then turned and given a bolt in
+/// flight at its lock and a drone down.
 fn busy() -> World {
     let run = run();
-    let busy = run.iter().find(|world| {
-        let flying = |life: u32| life > 0;
-        world.bolts.iter().any(|bolt| flying(bolt.life))
-            && world.missiles.iter().any(|missile| flying(missile.life) && missile.lock.is_some())
-            && world.targets.iter().any(|target| !target.is_live())
-    });
+    let busy = run.iter().find(|world| world.missiles.iter().any(|missile| missile.life > 0 && missile.lock.is_some()));
     let mut busy = *busy.expect("a busy world");
+    busy.bolts[3] = crate::Bolt { place: [1.0, 2.0, 3.0], velocity: [0.5, 240.0, -1.0], life: 9, lock: Some(4) };
+    busy.targets[1] = crate::Target { hp: 0.0, wait: 17, ..busy.targets[1] };
     busy.craft.turn = normalised([0.9, 0.1, -0.3, 0.2]);
-    (busy.craft.rates, busy.craft.locked, busy.craft.next_gun) = ([0.5, -1.0, 2.0], true, Gun::Right);
+    (busy.craft.rates, busy.craft.overheated, busy.craft.next_gun) = ([0.5, -1.0, 2.0], true, Gun::Right);
+    (busy.craft.aim, busy.craft.aim_ticks, busy.craft.lock) = (Some(2), 7, Some(5));
     busy
 }
 
@@ -77,6 +76,10 @@ fn a_world_not_finite_or_with_a_turn_off_unit_length_or_a_count_it_cannot_hold_i
         (CRAFT_GEAR, 1.5),
         (CRAFT_DOORS, -0.1),
         (CRAFT_HEAT, f64::NAN),
+        (CRAFT_AIM, 6.0),
+        (CRAFT_AIM_TICKS, 0.5),
+        (CRAFT_LOCK, -2.0),
+        (CRAFT_LOCK, f64::NAN),
         (CRAFT_GUN_WAIT, -1.0),
         (CRAFT_NEXT_GUN, 2.0),
         (CRAFT_MISSILE_WAIT, 0.5),
@@ -84,6 +87,7 @@ fn a_world_not_finite_or_with_a_turn_off_unit_length_or_a_count_it_cannot_hold_i
         (CRAFT_RACK, 5.0),
         (bolt + BOLT_VY, f64::NAN),
         (bolt + BOLT_LIFE, 1.5),
+        (bolt + BOLT_LOCK, 6.0),
         (missile + MISSILE_Z, f64::INFINITY),
         (missile + MISSILE_LOCK, 6.0),
         (missile + MISSILE_LOCK, -2.0),
@@ -113,8 +117,8 @@ fn a_flag_is_held_over_a_half_and_let_go_at_it_or_as_no_number() {
         floats[CONTROLS_PHASER] = number;
         assert_eq!(Controls::from_floats(&floats).phaser, held, "{number}");
         let mut world = start().to_floats();
-        world[CRAFT_LOCKED] = number;
-        assert_eq!(World::from_floats(&world).map(|world| world.craft.locked), Some(held), "{number}");
+        world[CRAFT_OVERHEATED] = number;
+        assert_eq!(World::from_floats(&world).map(|world| world.craft.overheated), Some(held), "{number}");
     }
 }
 

@@ -6,6 +6,7 @@ code:
   - crates/flight/src/frame.rs
   - crates/flight/src/craft.rs
   - crates/flight/src/weapons.rs
+  - crates/flight/src/lock.rs
   - crates/flight/src/targets.rs
   - crates/flight/src/step.rs
   - crates/flight/src/layout.rs
@@ -19,8 +20,9 @@ code:
 # Flight
 
 How a starship flies and fights: freely in every direction, arcade style, not a simulation
-([[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]]). It goes where it points,
-and it gives the same result to the bit natively and in the page ([[The Rules Agree to the Bit]]).
+([[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]], since tuned by
+[[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]]). It goes where it
+points, and it gives the same result to the bit natively and in the page ([[The Rules Agree to the Bit]]).
 
 ## How it works
 
@@ -31,21 +33,26 @@ and it gives the same result to the bit natively and in the page ([[The Rules Ag
   top. It starts level, facing north, gear down.
 - **The controls** are forward and back, strafe, lift, yaw, pitch and roll, each -1 to 1, and boost, gear, blaster,
   missile and phaser held. An axis past its range counts as its end, one that is no number as none.
-- **Turning**: each turn's rate eases toward the stick's. With the gear more than half down, turns go at 0.6 of their
-  rate.
+- **Turning**: each turn's rate eases toward the stick's, reaching it in about a twentieth of a second. With the gear
+  more than half down, turns go at 0.6 of their rate.
 - **Thrust**: forward pushes along the nose, low or, boosted, high; back fires the retro; strafe and lift fire the
   jets. The flight assist damps the drift on each axis let go of, so the craft goes where it points. Speed has a soft
   cap: thrust never pushes past it, and speed over it bleeds away.
 - **What it shows**, written each tick for the page and never read back: its engines' thrust (none, low, high), its
-  twelve jets as bits (the jets of each push and turn; a turn whose rate changes fires its own), the gear's and the
-  missile doors' shares down and open, and the beam's length.
-- **Blasters**: held, the two guns fire by turns from their muzzles. A bolt flies straight along the nose.
-- **Missiles**: held, the doors open; each launch, with the doors full open, takes one from the rack and locks onto
-  the nearest drone within its reach and angle of the nose, if any. A locked missile turns toward its drone and
-  bursts near it; its blast hurts each drone it reaches. Let go, the doors shut after a while and the rack reloads
-  one by one.
+  ten jets as bits (only a strafe or a lift fires jets: the nose's and the tail's on that side; the retro and the
+  turns fire none), the gear's and the missile doors' shares down and open, and the beam's length.
+- **The lock** (`lock.rs`): each tick the craft aims at the live drone nearest its nose, within its reach and a narrow
+  angle. Held there for the lock's time, the drone is locked. The lock holds while the drone is up, within reach and
+  within a wider angle of the nose; aiming at another as long locks that one instead.
+- **Blasters**: held, the two guns fire by turns from their muzzles. A bolt leaves aimed at the locked drone and turns
+  after it, at most at its turning rate; without a lock the two guns' bolts meet a set way ahead of the nose. A bolt
+  whose drone goes down flies on straight.
+- **Missiles**: held, the doors open; each launch, with the doors full open, takes one from the rack and takes the
+  craft's lock, if any. A locked missile flies straight at its drone and bursts near it; one without a lock flies
+  straight along the nose. Its blast hurts each drone it reaches. Let go, the doors shut after a while and the rack
+  reloads one by one.
 - **Phaser**: held, a beam from the lens along the nose, stopped by the first drone in reach, which it burns. It heats
-  while it fires and cools when it does not; at full heat it locks until it has cooled.
+  while it fires and cools when it does not; at full heat it is overheated until it has cooled.
 - **Drones**: six, holding still at homes ahead of where a flight starts. Shot down, one waits three seconds, then
   comes back whole. Each hit is kept for the page: a spark, a blast, a drone down, or a burn.
 - The muzzles, the tubes and the lens sit where the ship's art has them ([[Ship Forge]]); a test holds the jets' names
@@ -57,13 +64,14 @@ Claude's calls until the owner sets them.
 
 | Number | Value |
 |---|---|
-| Turn rates, at full stick | yaw 1.9, pitch 1.7, roll 2.6 rad/s; eased at 9 rad/s² |
-| Engines | low 24, high 46 m/s²; retro, strafe, lift 18 m/s² |
+| Turn rates, at full stick | yaw 1.9, pitch 1.7, roll 2.6 rad/s; eased at 40 rad/s² |
+| Engines | low 36, high 66 m/s²; retro, strafe, lift 30 m/s²; the assist damps at 5.2 a second |
 | Speed caps | cruise 45, boost 80, gear down 15 m/s; over the cap bleeds at 1.8 a second |
 | Gear | 1.4 s down or up |
-| Blasters | a bolt each 7 ticks; 190 m/s over the craft's; 1.4 s; 1 damage |
-| Missiles | a rack of 4, a launch each 0.35 s, 1.6 s to reload each; 120 m/s; lock in 400 m, 25°; blast 8 m, 6 |
-| Phaser | 220 m; 4 damage a second; full heat in 2 s of firing; cools to unlock at a quarter |
+| Lock | aimed within 6° and 400 m, held 0.75 s; kept within 30° and 400 m |
+| Blasters | a bolt each 7 ticks; 240 m/s over the craft's; 1.8 s; 2.5 damage; turns at 3 rad/s; meet 200 m ahead |
+| Missiles | a rack of 4, a launch each 0.35 s, 1.6 s to reload each; up to 150 m/s; blast 8 m, 6 |
+| Phaser | 220 m; 10 damage a second; full heat in 2 s of firing; cools out of overheating at a quarter |
 | Drones | 6; struck within 3 m of the middle; 10 strength; back in 3 s |
 
 ### Its API

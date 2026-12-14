@@ -2,7 +2,8 @@
 // the forge's elevation at the craft's middle from a fixed distance, so the ship always shows at the forge's pixels a
 // metre and is drawn as baked. Its turn follows the craft's every way, easing after it, so a turn shows the ship
 // turned off the camera's way at one of the forge's views; its place keeps the distance but trails the craft's moves
-// across the view a little, so a strafe or a lift shows. The world is the flight's: x east, y north, z up.
+// across the view a little, so a strafe or a lift shows, but never its moves along the nose, so a boost holds the
+// ship still on the view. The world is the flight's: x east, y north, z up.
 
 export type Vec3 = readonly [number, number, number];
 /** A turn as a unit quaternion (w, x, y, z), carrying a body's axes onto the world's: +X right, +Y nose, +Z top. */
@@ -10,9 +11,9 @@ export type Quat = readonly [number, number, number, number];
 
 /** How far behind the craft's middle the camera stands, metres, along its look. */
 export const DISTANCE = 30;
-/** How fast the camera's turn closes on the craft's, a share each second: the lag a steady turn shows stays inside
- *  the forge's views (the fastest pitch, 1.7 radians a second, lags 16°). */
-const TURN_EASE = 6;
+/** How fast the camera's turn closes on the craft's, a share each second: the lag a steady turn shows stays well
+ *  inside the forge's views (the fastest pitch, 1.7 radians a second, lags 8°). */
+const TURN_EASE = 12;
 /** How fast the camera's place closes on the craft's across the view, a share each second, and the most it trails,
  *  metres. */
 const PLACE_EASE = 4;
@@ -47,6 +48,16 @@ function product(first: Quat, then: Quat): Quat {
     w * then[2] - x * then[3] + y * then[0] + z * then[1],
     w * then[3] + x * then[2] - y * then[1] + z * then[0],
   ];
+}
+
+/** The turn after spinning at `rates` about its own axes (radians a second, right-handed) for `seconds`, as the
+ *  flight turns a craft (crates/flight/src/frame.rs `spun`). */
+export function spun(turn: Quat, rates: Vec3, seconds: number): Quat {
+  const speed = Math.hypot(...rates);
+  const along = speed > 0 ? Math.sin((speed * seconds) / 2) / speed : 0;
+  const step = product(turn, [Math.cos((speed * seconds) / 2), rates[0] * along, rates[1] * along, rates[2] * along]);
+  const size = Math.hypot(...step);
+  return step.map((part) => part / size) as unknown as Quat;
 }
 
 /** The turn `from` undone, then `turn`: `turn` as seen from `from`'s axes. */
@@ -111,9 +122,10 @@ export class Chase {
     const look = along([level[0] * cos, level[1] * cos, level[2] * cos], -sin, top);
     const up = along([top[0] * cos, top[1] * cos, top[2] * cos], sin, level);
     const keep = Math.exp(-PLACE_EASE * Math.max(0, seconds));
-    const off: Vec3 = this.focus
+    const moved: Vec3 = this.focus
       ? [this.focus[0] - place[0], this.focus[1] - place[1], this.focus[2] - place[2]]
       : [0, 0, 0];
+    const off = along(moved, -dot(moved, level), level);
     const across = (way: Vec3) => Math.max(-MOST_TRAIL, Math.min(MOST_TRAIL, dot(off, way) * keep));
     this.focus = along(along(place, across(right), right), across(up), up);
     this.eye = along(this.focus, -DISTANCE, look);

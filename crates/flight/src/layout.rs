@@ -4,9 +4,8 @@
 //! is a whole number; a share is 0 to 1.
 
 use crate::craft::{
-    Controls, Craft, Gun, JET_NOSE_DOWN, JET_NOSE_FRONT_LEFT, JET_NOSE_FRONT_RIGHT, JET_NOSE_LEFT, JET_NOSE_RIGHT,
-    JET_NOSE_UP, JET_TAIL_LEFT, JET_TAIL_LEFT_DOWN, JET_TAIL_LEFT_UP, JET_TAIL_RIGHT, JET_TAIL_RIGHT_DOWN,
-    JET_TAIL_RIGHT_UP, Thrust,
+    Controls, Craft, Gun, JET_NOSE_DOWN, JET_NOSE_LEFT, JET_NOSE_RIGHT, JET_NOSE_UP, JET_TAIL_LEFT, JET_TAIL_LEFT_DOWN,
+    JET_TAIL_LEFT_UP, JET_TAIL_RIGHT, JET_TAIL_RIGHT_DOWN, JET_TAIL_RIGHT_UP, Thrust,
 };
 use crate::frame::length_squared;
 use crate::step::{World, start};
@@ -15,7 +14,8 @@ use crate::weapons::{BOLTS, Bolt, MISSILES, Missile, RACK};
 pub use rules::layout::fingerprint;
 
 /// A craft's numbers: its place, velocity, turn (w, x, y, z) and rates; its gear's and doors' shares, its phaser's
-/// heat and lock; the ticks until a gun fires and which fires next; the ticks until a missile launches, the doors may
+/// heat and whether it has overheated; the drone it aims at (its slot, or -1), the ticks it has, and the drone it has
+/// locked (or -1); the ticks until a gun fires and which fires next; the ticks until a missile launches, the doors may
 /// shut, a missile is reloaded and a burn shows; the missiles in the rack. Then what it shows, written and never read
 /// back: its engines' thrust, its jets as bits, its beam's length and its speed.
 pub const CRAFT_X: usize = 0;
@@ -34,20 +34,24 @@ pub const CRAFT_YAW_RATE: usize = 12;
 pub const CRAFT_GEAR: usize = 13;
 pub const CRAFT_DOORS: usize = 14;
 pub const CRAFT_HEAT: usize = 15;
-pub const CRAFT_LOCKED: usize = 16;
-pub const CRAFT_GUN_WAIT: usize = 17;
-pub const CRAFT_NEXT_GUN: usize = 18;
-pub const CRAFT_MISSILE_WAIT: usize = 19;
-pub const CRAFT_OPEN_WAIT: usize = 20;
-pub const CRAFT_RELOAD: usize = 21;
-pub const CRAFT_BURN_WAIT: usize = 22;
-pub const CRAFT_RACK: usize = 23;
-pub const CRAFT_THRUST: usize = 24;
-pub const CRAFT_JETS: usize = 25;
-pub const CRAFT_BEAM: usize = 26;
-pub const CRAFT_SPEED: usize = 27;
-pub const CRAFT_FLOATS: usize = 28;
-/// A bolt's numbers, from `BOLTS_AT` on, `BOLT_FLOATS` for each of its `BOLTS` slots: place, velocity, ticks left.
+pub const CRAFT_OVERHEATED: usize = 16;
+pub const CRAFT_AIM: usize = 17;
+pub const CRAFT_AIM_TICKS: usize = 18;
+pub const CRAFT_LOCK: usize = 19;
+pub const CRAFT_GUN_WAIT: usize = 20;
+pub const CRAFT_NEXT_GUN: usize = 21;
+pub const CRAFT_MISSILE_WAIT: usize = 22;
+pub const CRAFT_OPEN_WAIT: usize = 23;
+pub const CRAFT_RELOAD: usize = 24;
+pub const CRAFT_BURN_WAIT: usize = 25;
+pub const CRAFT_RACK: usize = 26;
+pub const CRAFT_THRUST: usize = 27;
+pub const CRAFT_JETS: usize = 28;
+pub const CRAFT_BEAM: usize = 29;
+pub const CRAFT_SPEED: usize = 30;
+pub const CRAFT_FLOATS: usize = 31;
+/// A bolt's numbers, from `BOLTS_AT` on, `BOLT_FLOATS` for each of its `BOLTS` slots: place, velocity, ticks left,
+/// and its lock's slot or -1.
 pub const BOLTS_AT: usize = CRAFT_FLOATS;
 pub const BOLT_X: usize = 0;
 pub const BOLT_Y: usize = 1;
@@ -56,7 +60,8 @@ pub const BOLT_VX: usize = 3;
 pub const BOLT_VY: usize = 4;
 pub const BOLT_VZ: usize = 5;
 pub const BOLT_LIFE: usize = 6;
-pub const BOLT_FLOATS: usize = 7;
+pub const BOLT_LOCK: usize = 7;
+pub const BOLT_FLOATS: usize = 8;
 /// A missile's numbers, from `MISSILES_AT` on: place, velocity, ticks left, and its lock's slot or -1.
 pub const MISSILES_AT: usize = BOLTS_AT + BOLTS * BOLT_FLOATS;
 pub const MISSILE_X: usize = 0;
@@ -105,7 +110,7 @@ pub const UNIT_TOLERANCE: f64 = 1e-6;
 
 /// Every number above, then each kind of hit's, each thrust's and each jet's bit, by the name TypeScript reads it
 /// by, in the order the flight's door hands them over.
-pub const EXPORTED: [(&str, usize); 99] = [
+pub const EXPORTED: [(&str, usize); 101] = [
     ("CRAFT_X", CRAFT_X),
     ("CRAFT_Y", CRAFT_Y),
     ("CRAFT_Z", CRAFT_Z),
@@ -122,7 +127,10 @@ pub const EXPORTED: [(&str, usize); 99] = [
     ("CRAFT_GEAR", CRAFT_GEAR),
     ("CRAFT_DOORS", CRAFT_DOORS),
     ("CRAFT_HEAT", CRAFT_HEAT),
-    ("CRAFT_LOCKED", CRAFT_LOCKED),
+    ("CRAFT_OVERHEATED", CRAFT_OVERHEATED),
+    ("CRAFT_AIM", CRAFT_AIM),
+    ("CRAFT_AIM_TICKS", CRAFT_AIM_TICKS),
+    ("CRAFT_LOCK", CRAFT_LOCK),
     ("CRAFT_GUN_WAIT", CRAFT_GUN_WAIT),
     ("CRAFT_NEXT_GUN", CRAFT_NEXT_GUN),
     ("CRAFT_MISSILE_WAIT", CRAFT_MISSILE_WAIT),
@@ -143,6 +151,7 @@ pub const EXPORTED: [(&str, usize); 99] = [
     ("BOLT_VY", BOLT_VY),
     ("BOLT_VZ", BOLT_VZ),
     ("BOLT_LIFE", BOLT_LIFE),
+    ("BOLT_LOCK", BOLT_LOCK),
     ("BOLT_FLOATS", BOLT_FLOATS),
     ("BOLTS", BOLTS),
     ("MISSILES_AT", MISSILES_AT),
@@ -197,8 +206,6 @@ pub const EXPORTED: [(&str, usize); 99] = [
     ("JET_NOSE_RIGHT", JET_NOSE_RIGHT as usize),
     ("JET_NOSE_UP", JET_NOSE_UP as usize),
     ("JET_NOSE_DOWN", JET_NOSE_DOWN as usize),
-    ("JET_NOSE_FRONT_LEFT", JET_NOSE_FRONT_LEFT as usize),
-    ("JET_NOSE_FRONT_RIGHT", JET_NOSE_FRONT_RIGHT as usize),
     ("JET_TAIL_LEFT", JET_TAIL_LEFT as usize),
     ("JET_TAIL_RIGHT", JET_TAIL_RIGHT as usize),
     ("JET_TAIL_LEFT_UP", JET_TAIL_LEFT_UP as usize),
@@ -215,6 +222,19 @@ const fn flag(held: bool) -> f64 {
 fn count(number: f64) -> Option<u32> {
     let whole = number as u32;
     (f64::from(whole) == number).then_some(whole)
+}
+
+/// A drone's slot or none (-1) as a number.
+fn slot_number(slot: Option<usize>) -> f64 {
+    slot.map_or(-1.0, |slot| slot as f64)
+}
+
+/// A number as a drone's slot or none, when it is -1 or a slot: `None` when it is neither.
+fn slot(number: f64) -> Option<Option<usize>> {
+    if number == -1.0 {
+        return Some(None);
+    }
+    count(number).map(|slot| slot as usize).filter(|slot| *slot < TARGETS).map(Some)
 }
 
 /// A number as a share, when it is one: 0 to 1.
@@ -236,7 +256,9 @@ impl Craft {
         [floats[CRAFT_QW], floats[CRAFT_QX], floats[CRAFT_QY], floats[CRAFT_QZ]] = self.turn;
         [floats[CRAFT_PITCH_RATE], floats[CRAFT_ROLL_RATE], floats[CRAFT_YAW_RATE]] = self.rates;
         (floats[CRAFT_GEAR], floats[CRAFT_DOORS], floats[CRAFT_HEAT]) = (self.gear, self.doors, self.heat);
-        (floats[CRAFT_LOCKED], floats[CRAFT_GUN_WAIT]) = (flag(self.locked), f64::from(self.gun_wait));
+        (floats[CRAFT_OVERHEATED], floats[CRAFT_GUN_WAIT]) = (flag(self.overheated), f64::from(self.gun_wait));
+        (floats[CRAFT_AIM], floats[CRAFT_AIM_TICKS]) = (slot_number(self.aim), f64::from(self.aim_ticks));
+        floats[CRAFT_LOCK] = slot_number(self.lock);
         (floats[CRAFT_NEXT_GUN], floats[CRAFT_MISSILE_WAIT]) =
             (f64::from(self.next_gun as u8), f64::from(self.missile_wait));
         (floats[CRAFT_OPEN_WAIT], floats[CRAFT_RELOAD]) = (f64::from(self.open_wait), f64::from(self.reload));
@@ -247,8 +269,8 @@ impl Craft {
     }
 
     /// The craft the numbers hold, or `None` when one is not finite, its turn is not about unit length, a share is
-    /// outside 0 to 1, or a count, its rack or its next gun is no number it can be: a craft never takes a NaN or an
-    /// infinity. What it shows is left unread.
+    /// outside 0 to 1, or a count, a drone's slot, its rack or its next gun is no number it can be: a craft never takes
+    /// a NaN or an infinity. What it shows is left unread.
     #[must_use]
     pub fn from_floats(floats: &[f64; CRAFT_FLOATS]) -> Option<Self> {
         let next_gun = Gun::ALL.into_iter().find(|gun| f64::from(*gun as u8) == floats[CRAFT_NEXT_GUN])?;
@@ -260,7 +282,10 @@ impl Craft {
             gear: share(floats[CRAFT_GEAR])?,
             doors: share(floats[CRAFT_DOORS])?,
             heat: share(floats[CRAFT_HEAT])?,
-            locked: floats[CRAFT_LOCKED] > 0.5,
+            overheated: floats[CRAFT_OVERHEATED] > 0.5,
+            aim: slot(floats[CRAFT_AIM])?,
+            aim_ticks: count(floats[CRAFT_AIM_TICKS])?,
+            lock: slot(floats[CRAFT_LOCK])?,
             gun_wait: count(floats[CRAFT_GUN_WAIT])?,
             next_gun,
             missile_wait: count(floats[CRAFT_MISSILE_WAIT])?,
@@ -284,16 +309,17 @@ impl Bolt {
         let mut floats = [0.0; BOLT_FLOATS];
         [floats[BOLT_X], floats[BOLT_Y], floats[BOLT_Z]] = self.place;
         [floats[BOLT_VX], floats[BOLT_VY], floats[BOLT_VZ]] = self.velocity;
-        floats[BOLT_LIFE] = f64::from(self.life);
+        (floats[BOLT_LIFE], floats[BOLT_LOCK]) = (f64::from(self.life), slot_number(self.lock));
         floats
     }
 
-    /// The bolt the numbers hold, or `None` when one is not finite or its life is no count.
+    /// The bolt the numbers hold, or `None` when one is not finite, its life is no count, or its lock is neither -1
+    /// nor a drone's slot.
     #[must_use]
     pub fn from_floats(floats: &[f64; BOLT_FLOATS]) -> Option<Self> {
         let place = [floats[BOLT_X], floats[BOLT_Y], floats[BOLT_Z]];
         let velocity = [floats[BOLT_VX], floats[BOLT_VY], floats[BOLT_VZ]];
-        let bolt = Self { place, velocity, life: count(floats[BOLT_LIFE])? };
+        let bolt = Self { place, velocity, life: count(floats[BOLT_LIFE])?, lock: slot(floats[BOLT_LOCK])? };
         (finite(&place) && finite(&velocity)).then_some(bolt)
     }
 }
@@ -304,8 +330,7 @@ impl Missile {
         let mut floats = [0.0; MISSILE_FLOATS];
         [floats[MISSILE_X], floats[MISSILE_Y], floats[MISSILE_Z]] = self.place;
         [floats[MISSILE_VX], floats[MISSILE_VY], floats[MISSILE_VZ]] = self.velocity;
-        floats[MISSILE_LIFE] = f64::from(self.life);
-        floats[MISSILE_LOCK] = self.lock.map_or(-1.0, |slot| slot as f64);
+        (floats[MISSILE_LIFE], floats[MISSILE_LOCK]) = (f64::from(self.life), slot_number(self.lock));
         floats
     }
 
@@ -313,11 +338,7 @@ impl Missile {
     /// -1 nor a drone's slot.
     #[must_use]
     pub fn from_floats(floats: &[f64; MISSILE_FLOATS]) -> Option<Self> {
-        let lock = if floats[MISSILE_LOCK] == -1.0 {
-            None
-        } else {
-            Some(count(floats[MISSILE_LOCK]).map(|slot| slot as usize).filter(|slot| *slot < TARGETS)?)
-        };
+        let lock = slot(floats[MISSILE_LOCK])?;
         let place = [floats[MISSILE_X], floats[MISSILE_Y], floats[MISSILE_Z]];
         let velocity = [floats[MISSILE_VX], floats[MISSILE_VY], floats[MISSILE_VZ]];
         let missile = Self { place, velocity, life: count(floats[MISSILE_LIFE])?, lock };

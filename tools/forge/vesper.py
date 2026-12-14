@@ -1,16 +1,14 @@
 """Vesper 07, the first starship: the owner's model (made in Astra, kept as `specs/vesper-mesh.json`), its nose along
 +Y, +Z up, +X its right, 13.1 m long and 14.9 m across the wings, with what the forge adds to fly and fight it: a
 blaster on each nacelle's flank, a missile launcher on each shoulder behind the canopy under a door, a phaser under
-the chin, jets at the nose and the tail for strafing and turning, and three legs that fold away: one under the chin
-and a strut under each wingtip.
+the chin, jets at the nose and the tail for strafing and lifting, and one large leg that drops from a bay in the middle
+of the belly.
 
 Its moving parts hang on hinges (`build`), posed by `pose_gear` and `pose_doors`. Where each effect starts is in
 `MOUNTS`, in the ship's frame, so each effect is built on its part; the flight rules fire from the same
 places (crates/flight)."""
 import math
 import os
-
-import numpy as np
 
 import materials
 import meshspec
@@ -53,26 +51,10 @@ MODEL_LOOKS = {
 }
 
 # The paint the page may change, a channel a look: the primary paint, the secondary, the trim and the engines' light,
-# each as built (ramp, base step). The page swaps a channel's ramp for another, step for step.
+# each as built (ramp, base step). The page paints a channel another colour, step for step.
 CHANNELS = (('primary', 'sand', 13), ('secondary', 'ember', 8), ('trim', 'hazard', 11), ('engine', 'photon', 11))
 PAINT = {'vesper_porcelain': 1, 'vesper_cinnabar': 2, 'vesper_oxblood': 2, 'vesper_brass': 3, 'vesper_plasma': 4}
 
-
-def _waves(p):
-    """A smooth rolling field over the ship's frame, the same every run: camouflage's blotches where it is high."""
-    x, y, z = p[..., 0], p[..., 1], p[..., 2]
-    return np.sin(1.3 * np.abs(x) + 1.7) + np.sin(0.9 * y + 0.4) + np.sin(0.7 * (np.abs(x) + y) + 2.9 + z)
-
-
-# The patterns the page may choose, each a mask over the ship's frame (metres): where it holds, the primary paint and
-# the secondary trade places, so a pattern reads in whatever colours the page picks.
-PATTERNS = {
-    'stripes': lambda p: (np.abs(np.abs(p[..., 0]) - 0.5) < 0.16) | (np.abs(np.abs(p[..., 0]) - 2.12) < 0.2),
-    'chevrons': lambda p: (np.abs(p[..., 0]) > 3.3) & (((p[..., 1] + 0.7 * np.abs(p[..., 0])) % 2.2) < 0.8),
-    'split': lambda p: p[..., 0] < 0,
-    'bands': lambda p: (p[..., 1] % 3.0) < 1.0,
-    'camo': lambda p: _waves(p) > 0.6,
-}
 
 ENGINE_X, EXHAUST_Y = 2.12, -5.06
 GUN_X, GUN_Z, MUZZLE_Y = 3.45, 0.35, 1.7
@@ -105,19 +87,17 @@ JETS = {
     'nose_left': [_jet(NOSE_JET, -1, (1, 0, 0))], 'nose_right': [_jet(NOSE_JET, 1, (1, 0, 0))],
     'nose_up': [_jet(NOSE_JET, s, (0, 0, 1)) for s in (-1, 1)],
     'nose_down': [_jet(NOSE_JET, s, (0, 0, -1)) for s in (-1, 1)],
-    'nose_front_left': [_jet(NOSE_JET, -1, (0, 1, 0))], 'nose_front_right': [_jet(NOSE_JET, 1, (0, 1, 0))],
     'tail_left': [_jet(TAIL_JET, -1, (1, 0, 0))], 'tail_right': [_jet(TAIL_JET, 1, (1, 0, 0))],
     'tail_left_up': [_jet(TAIL_JET, -1, (0, 0, 1))], 'tail_left_down': [_jet(TAIL_JET, -1, (0, 0, -1))],
     'tail_right_up': [_jet(TAIL_JET, 1, (0, 0, 1))], 'tail_right_down': [_jet(TAIL_JET, 1, (0, 0, -1))],
 }
-# The legs, each on a hinge under the hull: its length, and its turn (about +X, then +Y, degrees) stowed and down.
-# The nose's folds back under the chin; the struts under the wingtips fold in under the wings, and stand out past
-# them, so the chasing camera sees them come down at the wings' ends.
-GEAR = {
-    'nose': {'hinge': (0.0, 4.3, -0.6), 'length': 1.85, 'stowed': (-92.0, 0.0), 'down': (0.0, 0.0)},
-    'left': {'hinge': (-7.0, -4.4, -0.45), 'length': 2.0, 'stowed': (0.0, -90.0), 'down': (0.0, 10.0)},
-    'right': {'hinge': (7.0, -4.4, -0.45), 'length': 2.0, 'stowed': (0.0, 90.0), 'down': (0.0, -10.0)},
-}
+# The gear: one leg under the middle of the belly, in a bay shut by two doors hinged at its outer edges. The doors
+# swing down and out first, then the leg drops out of the bay, its sleeve half as far as its foot, telescoping.
+BAY = (0.92, -0.5, -0.88)     # the right door's hinge: half the bay's width, the bay's middle along the ship, its roof
+BAY_LENGTH = 2.5
+BAY_SHUT, BAY_OPEN = 12.0, 98.0   # degrees each door hangs, its inner edge down: shut, along the belly's slope; open
+DROP = 2.5                    # metres the foot drops
+OPENS, DROPS = (0.0, 0.4), (0.3, 1.0)   # the shares of the gear's travel over which the doors open and the leg drops
 DOOR_SWING = 112.0   # degrees each launcher door swings up and out
 EDGE = 0.03          # metres: the added parts' hard edges rounded, a fifth of a pixel at the ship's scale
 
@@ -203,24 +183,36 @@ def doors():
     return hinges
 
 
-def legs():
-    """The three legs, each a strut, its sleeve and a pad, hung on its hinge: {leg: hinge}."""
+def gear():
+    """The bay's doors, each hinged at its outer edge, and the leg's sleeve and the leg itself, each hung on what moves
+    it: {'bay_left', 'bay_right', 'sleeve', 'leg'}."""
+    x, y, roof = BAY
+    half = BAY_LENGTH / 2
     hinges = {}
-    for name, spec in GEAR.items():
-        hinge = pivot(f'vesper_gear_hinge_{name}', spec['hinge'])
-        length = spec['length']
-        parts = [
-            kit.prism(f'vesper_gear_strut_{name}', kit.circle(0.11, 8), -length, 0.0, 'vesper_titanium', axis=2),
-            kit.prism(f'vesper_gear_sleeve_{name}', kit.circle(0.18, 8), -length * 0.7, -0.15, 'vesper_ceramic',
-                      axis=2),
-            kit.box(f'vesper_gear_pad_{name}', (-0.28, -0.42, -length - 0.14), (0.28, 0.42, -length),
-                    'vesper_porcelain', bevel=0.03),
-            kit.box(f'vesper_gear_pad_stripe_{name}', (-0.08, -0.36, -length + 0.0), (0.08, 0.36, -length + 0.03),
-                    'vesper_cinnabar'),
-        ]
+    for name in ('left', 'right'):
+        s = side_of(name)
+        hinge = pivot(f'vesper_bay_hinge_{name}', (s * x, y, roof))
+        inner, keel = -s * x, -s * (x - 0.4)
+        parts = [kit.box(f'vesper_bay_door_{name}', (min(inner, 0.0), -half, -0.05), (max(inner, 0.0), half, 0.0),
+                         'vesper_gunmetal', bevel=0.012),
+                 kit.box(f'vesper_bay_stripe_{name}', (min(inner, keel), 0.1 - half, -0.065),
+                         (max(inner, keel), half - 0.1, -0.05), 'vesper_cinnabar')]
         for ob in parts:
             ob.parent = hinge
-        hinges[name] = hinge
+        hinges[f'bay_{name}'] = hinge
+    sleeve = pivot('vesper_gear_sleeve', (0.0, y, 0.0))
+    for ob in (kit.prism('vesper_gear_sleeve_body', kit.circle(0.36, 12), -0.52, 0.68, 'vesper_gunmetal', axis=2),
+               kit.prism('vesper_gear_collar', kit.circle(0.43, 12), -0.56, -0.42, 'vesper_brass', axis=2,
+                         bevel=EDGE)):
+        ob.parent = sleeve
+    leg = pivot('vesper_gear_leg', (0.0, y, 0.0))
+    for ob in (kit.prism('vesper_gear_piston', kit.circle(0.24, 10), -0.58, 0.98, 'vesper_titanium', axis=2),
+               kit.box('vesper_gear_ankle', (-0.36, -0.42, -0.69), (0.36, 0.42, -0.54), 'vesper_gunmetal', bevel=EDGE),
+               kit.box('vesper_gear_foot', (-0.78, -1.2, -0.83), (0.78, 1.2, -0.69), 'vesper_porcelain', bevel=0.04),
+               kit.box('vesper_gear_foot_stripe', (-0.12, -1.05, -0.69), (0.12, 1.05, -0.67), 'vesper_cinnabar'),
+               kit.box('vesper_gear_sole', (-0.7, -1.12, -0.86), (0.7, 1.12, -0.83), 'vesper_carbon')):
+        ob.parent = leg
+    hinges.update(sleeve=sleeve, leg=leg)
     return hinges
 
 
@@ -235,9 +227,9 @@ def pivot(name, at):
 
 def build():
     """The ship, its parts by the layer that draws them, and its hinges: ({'hull': [...], 'gear': [...],
-    'doors': [...]}, {'gear': {leg: hinge}, 'doors': {door: hinge}})."""
+    'doors': [...]}, {'gear': {part: hinge}, 'doors': {door: hinge}})."""
     hull = [meshspec.build(SPEC, MODEL_LOOKS, 'vesper_hull')] + guns() + pods() + phaser() + jets()
-    hinges = {'gear': legs(), 'doors': doors()}
+    hinges = {'gear': gear(), 'doors': doors()}
     every = lambda named: [ob for h in named.values() for ob in h.children]   # noqa: E731
     return {'hull': hull, 'gear': every(hinges['gear']), 'doors': every(hinges['doors'])}, hinges
 
@@ -249,11 +241,14 @@ def eased(share):
 
 
 def pose_gear(hinges, down):
-    """The legs from stowed (0), folded flat under the hull and the wings, to down (1)."""
-    t = eased(down)
-    for name, hinge in hinges.items():
-        (sx, sy), (dx, dy) = GEAR[name]['stowed'], GEAR[name]['down']
-        hinge.rotation_euler = (math.radians(sx + (dx - sx) * t), math.radians(sy + (dy - sy) * t), 0.0)
+    """The gear from stowed (0), its bay shut flush with the belly, to down (1): the doors open, then the leg drops."""
+    doors = eased((down - OPENS[0]) / (OPENS[1] - OPENS[0]))
+    drop = eased((down - DROPS[0]) / (DROPS[1] - DROPS[0]))
+    for name in ('left', 'right'):
+        angle = BAY_SHUT + (BAY_OPEN - BAY_SHUT) * doors
+        hinges[f'bay_{name}'].rotation_euler = (0.0, math.radians(-side_of(name) * angle), 0.0)
+    hinges['sleeve'].location.z = -DROP / 2 * drop
+    hinges['leg'].location.z = -DROP * drop
 
 
 def pose_doors(hinges, open_share):
