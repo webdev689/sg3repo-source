@@ -55,5 +55,6 @@ Each is the owner's to change.
 | The game thread saves in IndexedDB itself | [[The Game Thread]] |
 | Online only with rooms and accounts on this machine's loopback address, for now | [[The Connection]] |
 | Joining again waits 1, 2, 4 and 8 seconds, then 15 | [[The Connection]] |
+| The room steps the walker on the testground's course in place of the probe | [[The Room]] |
 
 Links: [[Architecture]], [[Porting from No Shores]], [[Stargrim Is a Shared Space Action RPG, Built Architecture First]]

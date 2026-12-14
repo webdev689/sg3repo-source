@@ -9,6 +9,7 @@ code:
   - crates/walker/src/blocks.rs
   - crates/walker/src/layout.rs
   - crates/walker/src/agreement.rs
+  - crates/walker/src/course.rs
   - crates/walker/tests/agree.rs
   - crates/walker/agreed.txt
   - crates/walker-wasm/src/lib.rs
@@ -19,8 +20,9 @@ code:
 
 How a body moves: it walks, runs and crouches, steps up and down, jumps and falls, and mantles or vaults a block in
 reach. It never climbs a wall or hangs from a lip
-([[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]). It gives the same result to the
-bit natively and in the page ([[The Rules Agree to the Bit]]).
+([[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]). The room steps every player's body
+with it, and each page steps its own again to predict it ([[The Room]], [[Prediction]]). It gives the same result to
+the bit natively and in the page ([[The Rules Agree to the Bit]]).
 
 ## How it works
 
@@ -68,14 +70,22 @@ bit natively and in the page ([[The Rules Agree to the Bit]]).
 | Vault | a lip up to 1.2 m, a block up to 0.8 m deep; lands 0.2 m clear, arcs 0.2 m over the lip |
 | Time over a lip | 0.2625 s and 0.231 s a metre of rise, in whole ticks |
 
+### The course
+
+`course.rs` holds the testground's course, which the room steps every body on: steps to walk up, a waist-high wall to
+vault, a chest-high block to mantle onto, one too high to mantle, and a row of crates, north of an open field; and
+`START`, where a body stands as it joins, facing north. `cargo xtask schema` writes both for the page as
+`walkerCourse.ts`, which the testground draws and the room's link predicts on ([[Testground]]).
+
 ### Its API
 
 - Natively: `standing(x, y, z, facing)` makes a body; `step(&body, &controls, &blocks)` steps it; `body.pose()`,
   `body.progress()`, `body.speed()` and `body.eye()` read it.
 - In the page (`client/src/rules/walker.ts`): `loadWalker()` fetches and checks `walker.wasm`;
   `walker.setCourse(blocks)` hands it the course; `standingAt(x, y, z, facing)` makes a body; `walker.step(body,
-  held)` steps it, leaving the body handed in as it was; `readBody(body)` reads its place, facing, speed, pose,
-  progress, eye and crouch.
+  held)` steps it, leaving the body handed in as it was; `walker.fill(body)` writes what a body the walker did not
+  step reads as, as the room's are; `readBody(body)` reads its place, facing, speed, pose, progress, eye and crouch;
+  `sameBits(one, other)` compares two bodies' state to the bit, what they read as aside.
 
 ```ts
 const walker = await loadWalker();
@@ -93,14 +103,17 @@ readBody(body).pose; // 'mantle' at progress 0; 40 more steps carry it over, the
 - `agreement.rs` holds its own course, a scripted run over it that shows every pose and goes over lips every way,
   and a sweep: rows at each edge where the walker compares, then 512 bodies and controls drawn from a fixed seed, in
   every mode, at far places and speeds. Their fingerprint is pinned in `crates/walker/agreed.txt`.
-- `walker-wasm` exports `reserve`, `release`, `walker_step`, `walker_course` and `walker_layout`, and imports nothing
-  ([[The Doors Import Nothing]]). It refuses a step whose next body would not be finite, so a body read back is always
-  one. `cargo xtask wasm` builds it as `generated/wasm/walker.wasm`, and `cargo xtask schema` writes its layout and
-  agreement for TypeScript (`walkerLayout.ts`, `walkerAgreement.ts`). The page's test drives the run and the sweep
-  through the module to the pinned fingerprint.
+- `walker-wasm` exports `reserve`, `release`, `walker_step`, `walker_fill`, `walker_course` and `walker_layout`, and
+  imports nothing ([[The Doors Import Nothing]]). It refuses a step whose next body would not be finite, so a body read
+  back is always one. `cargo xtask wasm` builds it as `generated/wasm/walker.wasm`, and `cargo xtask schema` writes
+  its layout and agreement for TypeScript (`walkerLayout.ts`, `walkerAgreement.ts`). The page's test drives the run
+  and the sweep through the module to the pinned fingerprint. Another walks a body from the course's start onto the
+  chest-high block, then drives the agreement's controls, through the room's WebAssembly and through the page's
+  walker on the course, and holds each snapshot's body to the page's, to the bit.
+- The pinned fingerprint and a fingerprint of the course are part of the protocol's version ([[Messages]]).
 
 ## Limits
 
 - Flat ground only: no slopes or terrain. No climbing, hanging or shimmying.
-- The room does not run the walker yet, so its fingerprint is not part of the protocol's version.
+- One course for every room.
 - The crouch's pace is a placeholder.

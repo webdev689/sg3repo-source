@@ -51,7 +51,8 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 ## Play
 
 - **Alone**: `npm run dev`, and open the address it prints. The game starts its own room on a thread of its own; W,
-  A, S, D, the arrows or a pad's left stick move the probe. `?perf` shows the readout, with the room's lag and loss.
+  A, S, D, the arrows or a pad's left stick walk the player's body. `?perf` shows the readout, with the room's lag and
+  loss.
 - **Online, on this machine**: `npm run accounts` and `npm run rooms`, each in a terminal of its own, then `npm run dev`
   and open its address with `?rooms=ws://127.0.0.1:8787&accounts=http://127.0.0.1:8788`. Each browser profile is a
   guest of its own. Two tabs of one profile, once it keeps a session, are one player: the room keeps the newer and

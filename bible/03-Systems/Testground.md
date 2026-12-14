@@ -17,6 +17,7 @@ code:
   - client/src/testground/scene.ts
   - client/src/testground/sceneShader.ts
   - client/src/testground/player.ts
+  - client/src/testground/others.ts
   - client/src/testground/moves.ts
   - client/src/testground/arms.ts
   - client/src/testground/blade.ts
@@ -31,9 +32,9 @@ code:
 # Testground
 
 A page of its own where a figure the forge drew is played on an open field beside a course of blocks: walked, run,
-crouched, jumped, mantled and vaulted by [[The Walker]], dressed and armed from a panel, and seen in third person or
-first ([[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]). It draws with WebGPU only,
-in the palette's colours only.
+crouched, jumped, mantled and vaulted by [[The Walker]] in a room, dressed and armed from a panel, and seen in third
+person or first ([[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]). It draws with
+WebGPU only, in the palette's colours only.
 
 ## How it works
 
@@ -51,6 +52,13 @@ in the palette's colours only.
 - Its page and its worker are those of [[The Game Thread]], with the testground in place of the game: the page hears
   the player and hands the canvas over; the worker asks for the device, loads the walker, and draws. The panel's asks
   and what the figure is go between them as the testground's own messages, beside the game's.
+- **The room.** The testground plays in a room as the game does ([[The Connection]]): alone, in a room on a thread
+  of its own, by default; online with `?rooms=…&accounts=…`. Each tick the room's link predicts the figure's body
+  with the walker and sends the input; the figure is moved to the body predicted, so alone it moves the moment a key
+  is pressed, as the room will step it ([[Prediction]]). The room's lines show as the game's do, in place of the
+  testground's own while there is one, and `?perf` shows the room's lag and loss.
+- **Others** in the room are drawn as the room's link gives them, a little behind: each in the figure's own dress,
+  its weapons stowed, posed by what its body reads as.
 - The panel, at the top left, chooses the skin tone (fair, medium, deep), the outfit (USC patrol, Meridian, none),
   the helmet (on, off), the weapon (none, blade, rifle) and the view (first, third), and plays any move the forge drew
   for the body once, where the figure stands, a fifth of a second a frame. It shows the figure as it is,
@@ -62,10 +70,10 @@ in the palette's colours only.
 ### The course
 
 North of where the figure starts: three steps up, a quarter of a metre each; a thin wall waist high to vault; a block
-chest high to mantle onto; one too high to mantle; and a row of four crates a metre apart. Its heights are set by the
-walker's reach, and a test walks the walker over each. The field is slate with a line every metre and a stronger
-one every five; the blocks gunmetal, each face lit by one light from in front and above; the sky indigo, darker
-overhead.
+chest high to mantle onto; one too high to mantle; and a row of four crates a metre apart. It is the walker's own
+course, the one the room steps every body on ([[The Walker]]). Its heights are set by the walker's reach, and a test
+walks the walker over each. The field is slate with a line every metre and a stronger one every five; the blocks
+gunmetal, each face lit by one light from in front and above; the sky indigo, darker overhead.
 
 ### The controls
 
@@ -126,4 +134,7 @@ the view. The up and down arrows, V, C, R and H are the testground's own.
 - Placeholders until the owner says: how long a draw's or a holster's frame shows (a tenth of a second), and how many
   shots the rifle holds before it reloads (twelve).
 - No foes and nothing to hit: a blow and a shot only play.
+- Only the walk crosses the room: the weapons, the look and the dress are the page's own, so others are drawn in
+  this page's dress, their weapons stowed, facing where they move.
+- An online correction moves the figure at once: it is drawn as the body predicted stands, not eased.
 - Both weapons are always carried.

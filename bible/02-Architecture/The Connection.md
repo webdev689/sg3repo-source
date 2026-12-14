@@ -7,17 +7,18 @@ code:
   - client/src/net/accounts.ts#AccountLink
   - client/src/net/channels.ts#dialOnline
   - client/src/net/channels.ts#dialAlone
+  - client/src/net/channels.ts#dialFor
   - client/src/net/connection.ts#Connection
   - client/src/net/connection.ts#outcomeOf
   - client/src/net/wire.ts
-  - client/src/game/game.ts#dialFor
   - client/src/game/gameWorker.ts
   - client/src/page/reload.ts#reloadAllowedFor
 ---
 # The Connection
 
 How the game reaches its room and holds on to it, online or alone alike: one way in, the same bytes, and a line for
-the player whenever the room is lost. [[Prediction]] says what the game does with the room once it is in.
+the player whenever the room is lost. The testground reaches its room the same way ([[Testground]]). [[Prediction]]
+says what the game does with the room once it is in.
 
 ## How it works
 
@@ -42,11 +43,11 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   the wait it names in `Retry-After`.
 - **The two channels** (`net/channels.ts`) carry the same bytes ([[Messages]]):
   - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, which says hello with the ticket once open.
-  - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts`) and hands
-    it one end of a `MessageChannel`, which says hello with no ticket. Leaving ends the worker. A worker whose script
-    or WebAssembly does not load (a cache gone stale, a build no longer served) is a room that did not load, which a
-    new worker would not mend; an error uncaught on its thread is a room that failed ([[The Server]]). Either is
-    logged, and kept from the game's thread, which would show it as a fault.
+  - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts` or
+    `testground/testgroundWorker.ts`) and hands it one end of a `MessageChannel`, which says hello with no ticket.
+    Leaving ends the worker. A worker whose script or WebAssembly does not load (a cache gone stale, a build no longer
+    served) is a room that did not load, which a new worker would not mend; an error uncaught on its thread is a room
+    that failed ([[The Server]]). Either is logged, and kept from the game's thread, which would show it as a fault.
 - **Holding on** (`net/connection.ts`). No input goes before the room's welcome, and a welcome in another protocol
   sends the page to reload. Each of the rooms' closes ([[The Server]]) has what follows it, in one table:
 

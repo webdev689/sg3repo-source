@@ -14,13 +14,14 @@ code:
   - client/src/net/snapshots.ts#SnapshotKeeper
   - client/src/net/smoothing.ts#PLACEHOLDER_SMOOTHING
   - client/src/net/interpolation.ts#DrawClock
-  - client/src/net/interpolation.ts#placesAt
+  - client/src/net/interpolation.ts#bodiesAt
   - client/src/net/linkMeasure.ts#LinkMeasure
 ---
 # Prediction
 
-The player's own probe moves the moment they press, though the room ([[The Room]]) is the only authority: the game
-runs the same rules the room does ([[The Rules]]), and the room's word corrects it only where they part. Everyone
+The player's own body moves the moment they press, though the room ([[The Room]]) is the only authority: the game
+runs the same walker the room does, on the same course ([[The Walker]]), and the room's word corrects it only where
+they part. Everyone
 else is drawn a little behind, between places the room truly showed. [[The Connection]] says how the game reaches the
 room.
 
@@ -32,14 +33,14 @@ room.
   time go.
 - **Controls.** Each tick reads the controls held (`game/controls.ts`): keys by where they sit on the keyboard, so any
   layout moves the same way, and the standard pad's left stick past a dead zone. Losing the keyboard lets every key
-  go. The bindings are placeholders, `PLACEHOLDER_BINDINGS`, until the owner sets how the probe is moved
-  ([[How the Probe Is Moved]]).
-- **The rules in the browser** (`rules/rules.ts`) are the same `rules.wasm` the room's rules are built from, loaded
-  through their door: its exports are checked by name and kind, and its layout against the one this build was made
-  with, before a step is taken. A module that does not download or compile stops the start with "The game failed to
-  load: check your connection, then reload."; one that fails those checks, with "The game failed to start: reload the
-  page to try again." A test drives the agreement's scripted run and sweep through it and reaches the
-  fingerprint pinned in `crates/rules/agreed.txt`.
+  go. The game page is seen from above, north up, so a push up walks the body forward with the look held north, and a
+  push right sideways. The bindings are placeholders, `PLACEHOLDER_BINDINGS`, until the owner sets how a body is moved
+  ([[How the Probe Is Moved]]). The testground's own controls move it there ([[Testground]]).
+- **The walker in the browser** (`rules/walker.ts`) is the same walker the room steps bodies with, built as
+  `walker.wasm` and loaded through its door: its exports are checked by name and kind, and its layout against the one
+  this build was made with, before a step is taken. The room's link sets its course to the room's. A module that does
+  not download or compile stops the start with "The game failed to load: check your connection, then reload."; one
+  that fails those checks, with "The game failed to start: reload the page to try again."
 - **Each tick** (`net/prediction.ts`): the input is stepped at once, then numbered, from 1 for each join, so a step
   that throws makes no input and leaves no gap the room refuses; kept until the room takes it; and sent with up to 7
   kept before it, so a message lost costs nothing ([[Messages]]). No input is made, and nothing predicted, while 120
@@ -47,12 +48,13 @@ room.
   room takes from a socket at once (`WAITING_MOST` is `MESSAGES_BURST`), so all a network held back goes through when
   it lets them go at once; a test holds back four seconds of them.
 - **The room's word.** Each snapshot says how many of the player's inputs the room has taken, stepped or let go as
-  taken, and where their probe stands: after the last input it stepped, and after any tick since that stepped them
-  holding no control. Where that is, to the bit, what was predicted at the last input taken, the prediction from there
-  on is already right and nothing is stepped again, as it is while the room agrees; a word at the input it took last
-  time is checked against its last word. Else the inputs not yet taken are stepped again on the room's word.
-- **A correction eased** (`net/smoothing.ts`). The rules' probe stands at the room's place at once; only the drawing
-  glides there, closing all but about a third of the gap in 0.07 seconds. A correction farther than 2 units is drawn
+  taken, and where their body stands: after the last input it stepped, and after any tick since that stepped them
+  holding no control. The walker fills in what each body the room sends reads as. Where the body is, to the bit in
+  its state, what was predicted at the last input taken, the prediction from there on is already right and nothing is
+  stepped again, as it is while the room agrees; a word at the input it took last time is checked against its last
+  word. Else the inputs not yet taken are stepped again on the room's word.
+- **A correction eased** (`net/smoothing.ts`). The walker's body stands at the room's place at once; only the drawing
+  glides there, closing all but about a third of the gap in 0.07 seconds. A correction farther than 2 metres is drawn
   at once.
   Both numbers are placeholders, `PLACEHOLDER_SMOOTHING`.
 - **Snapshots made whole** (`net/snapshots.ts`). Each snapshot holds only what changed since one it names; it is laid
@@ -61,16 +63,19 @@ room.
 - **Others** (`net/interpolation.ts`) are drawn two snapshots behind the newest, about 67 milliseconds, between the two
   snapshots either side of that moment, so the one after it has nearly always come. The moment drawn runs on at the
   frames' pace, eased onto the snapshots', and jumps after a pause. It never passes the newest snapshot: a body waiting
-  on a late one stands, never guessed ahead. Within a join it never goes back.
-- **Drawing** (`game/game.ts`). Each frame draws the player's own probe between its last two predicted ticks, by the
-  share of a tick the frame is past, with the correction's offset, and everyone else as above. A tick that plays no
-  input, unheard or with 120 waiting, leaves it standing where it is. The view follows the player's probe by the
-  placeholder framing ([[GPU Drawing]]).
+  on a late one stands, never guessed ahead. Within a join it never goes back. Each is drawn as the later snapshot has
+  it, its feet between where the two put them.
+- **Drawing** (`net/roomLink.ts`). Each frame the room's link gives the player's own body between its last two
+  predicted ticks, by the share of a tick the frame is past, with the correction's offset, and everyone else's as
+  above. A tick that plays no input, unheard or with 120 waiting, leaves it standing where it is. The game page draws
+  each from above, the view following the player's own by the placeholder framing ([[GPU Drawing]]). The testground
+  moves its figure to the body predicted after each tick, as it stands, and draws everyone else as the link gives
+  them ([[Testground]]).
 - **The link's measure** (`net/linkMeasure.ts`). With `?perf`, the readout shows the lag, from an input sent to the
   first snapshot that took it, smoothed as TCP smooths its round trip, with how far it strays; and the share of
   snapshots passed over.
 
 ## Limits
 
-- The probe, its controls, its smoothing and the view's framing are placeholders until the owner sets them.
-- The game predicts only its own probe; nothing that others do touches it, as the rules have no contact yet.
+- The game page's controls, the smoothing and the view's framing are placeholders until the owner sets them.
+- The game predicts only its own body; nothing that others do touches it, as bodies do not meet yet.

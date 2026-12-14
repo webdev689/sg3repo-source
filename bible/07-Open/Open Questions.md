@@ -57,6 +57,6 @@ calls in the decisions ([[Testground]]):
 
 ## Playing
 
-The probe moves, online and alone, by placeholder controls ([[Prediction]]):
+The game page's bodies move, online and alone, by placeholder controls ([[Prediction]]):
 
 - [[How the Probe Is Moved]]
