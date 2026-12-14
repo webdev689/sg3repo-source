@@ -53,10 +53,11 @@ room.
   its state, what was predicted at the last input taken, the prediction from there on is already right and nothing is
   stepped again, as it is while the room agrees; a word at the input it took last time is checked against its last
   word. Else the inputs not yet taken are stepped again on the room's word.
-- **A correction eased** (`net/smoothing.ts`). The walker's body stands at the room's place at once; only the drawing
-  glides there, closing all but about a third of the gap in 0.07 seconds. A correction farther than 2 metres is drawn
-  at once.
-  Both numbers are placeholders, `PLACEHOLDER_SMOOTHING`.
+- **A correction eased** (`net/smoothing.ts`, as No Shores' `settle`). The walker's body stands at the room's place at
+  once; only the drawing glides there, closing all but about a third of the gap in 0.07 seconds, the camera with it.
+  A correction that moves the last tick otherwise than the one before moves the one before with it until the next
+  tick, so the body drawn between them never jumps at any share of a tick. A correction farther than 2 metres is
+  drawn at once. Both numbers are placeholders, `PLACEHOLDER_SMOOTHING`.
 - **Snapshots made whole** (`net/snapshots.ts`). Each snapshot holds only what changed since one it names; it is laid
   over that one, and two seconds of them are held. A snapshot older than the newest, or built on one not held, is
   passed over, and the next is built on one the page surely holds.
@@ -69,8 +70,8 @@ room.
   predicted ticks, by the share of a tick the frame is past, with the correction's offset, and everyone else's as
   above. A tick that plays no input, unheard or with 120 waiting, leaves it standing where it is. The game page draws
   each from above, the view following the player's own by the placeholder framing ([[GPU Drawing]]). The testground
-  moves its figure to the body predicted after each tick, as it stands, and draws everyone else as the link gives
-  them ([[Testground]]).
+  draws its figure, and stands its camera, where the link draws the player's own body, while its moves read the body
+  predicted after each tick; it draws everyone else as the link gives them, each in their dress ([[Testground]]).
 - **The link's measure** (`net/linkMeasure.ts`). With `?perf`, the readout shows the lag, from an input sent to the
   first snapshot that took it, smoothed as TCP smooths its round trip, with how far it strays; and the share of
   snapshots passed over.

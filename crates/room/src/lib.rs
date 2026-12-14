@@ -5,10 +5,12 @@
 
 extern crate alloc;
 
+mod dresses;
 mod inputs;
 mod players;
 mod snapshots;
 
+pub use dresses::{DRESS_EVERY, DRESS_MOST};
 pub use inputs::{Input, Refused};
 pub use snapshots::{SNAPSHOT_EVERY, Snapshot};
 
@@ -73,18 +75,22 @@ impl Room {
 
     /// One tick of the room's clock. It runs in this order, and each content system takes its own place in the list
     /// once there is one:
-    /// 1. each player's waiting inputs step their body on the course, as many as the clock allows;
+    /// 1. each player's waiting inputs step their body on the course, as many as the clock allows, and a dress waiting
+    ///    its turn is shown;
     /// 2. (content systems, in their order);
     /// 3. the tick is kept, for the snapshots built on it.
     pub fn tick(&mut self) {
         self.clock += 1;
         for player in self.players.values_mut() {
             player.step(self.clock);
+            player.worn.in_turn(self.clock);
         }
         self.keep_tick();
     }
 }
 
+#[cfg(test)]
+mod dress_tests;
 #[cfg(test)]
 mod fair_tests;
 #[cfg(test)]

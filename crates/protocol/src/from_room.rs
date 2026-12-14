@@ -2,7 +2,8 @@
 
 use crate::PROTOCOL;
 use crate::wire::from_room::{
-    Body, FromRoom, FromRoomArgs, FromRoomBody, Snapshot, SnapshotArgs, Welcome, WelcomeArgs, finish_from_room_buffer,
+    Body, Dressed, DressedArgs, FromRoom, FromRoomArgs, FromRoomBody, Snapshot, SnapshotArgs, Welcome, WelcomeArgs,
+    finish_from_room_buffer,
 };
 use flatbuffers::{FlatBufferBuilder, UnionWIPOffset, WIPOffset};
 use room::{PlayerId, SNAPSHOT_EVERY};
@@ -21,12 +22,21 @@ pub fn welcome_bytes(player: PlayerId) -> Vec<u8> {
 pub fn snapshot_bytes(snapshot: &room::Snapshot) -> Vec<u8> {
     let mut builder = FlatBufferBuilder::new();
     let bodies: Vec<Body> = snapshot.bodies.iter().map(|(player, body)| wire_body(*player, body)).collect();
+    let dressed: Vec<_> = snapshot
+        .dressed
+        .iter()
+        .map(|(player, dress)| {
+            let dress = Some(builder.create_string(dress));
+            Dressed::create(&mut builder, &DressedArgs { player: *player, dress })
+        })
+        .collect();
     let args = SnapshotArgs {
         tick: snapshot.tick,
         base: snapshot.base,
         acknowledged: snapshot.acknowledged,
         bodies: Some(builder.create_vector(&bodies)),
         gone: Some(builder.create_vector(&snapshot.gone)),
+        dressed: Some(builder.create_vector(&dressed)),
     };
     let built = Snapshot::create(&mut builder, &args).as_union_value();
     finished(builder, FromRoomBody::Snapshot, built)

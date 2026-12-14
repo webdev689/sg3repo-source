@@ -5,7 +5,7 @@
 import { COURSE } from '../../../generated/messages/ts/walkerCourse.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import type { Line } from '../platform/words.ts';
-import { type Body, type Held, type Walker, placedAt, placeOf } from '../rules/walker.ts';
+import { type Body, type Held, type Walker, placedAt } from '../rules/walker.ts';
 import type { Dial } from './channels.ts';
 import { Connection } from './connection.ts';
 import { DrawClock, bodiesAt } from './interpolation.ts';
@@ -13,7 +13,7 @@ import { LinkMeasure, type Measured } from './linkMeasure.ts';
 import { Prediction } from './prediction.ts';
 import { Smoothing } from './smoothing.ts';
 import { SnapshotKeeper } from './snapshots.ts';
-import { type Snapshot, type Welcome, inputsBytes } from './wire.ts';
+import { type Snapshot, type Welcome, dressBytes, inputsBytes } from './wire.ts';
 
 /** What to draw: the player's own body (null until the room first says where it is) and everyone else's, by player,
  *  each with what it reads as. */
@@ -35,6 +35,11 @@ export interface RoomLink {
   drawn(seconds: number, share: number): Drawn;
   /** The link's lag and loss, for the readout. */
   readonly measured: Measured;
+  /** What the player wears, as the page writes it: sent once the room is joined, each time it is joined again, and
+   *  whenever it changes. The room passes it on to everyone else; empty sends nothing. */
+  dress: string;
+  /** Everyone else's dress, by player, as their page wrote it: none for one whose page has sent none yet. */
+  readonly dresses: ReadonlyMap<number, string>;
   /** The browser says the network is back: a lost room is joined again at once, not after its wait. */
   networkBack(): void;
 }
@@ -45,13 +50,16 @@ export interface Said {
   outdated(): void;
 }
 
-/** One join's state: the player's number, the snapshots held, the prediction, and the clock others are drawn by. */
+/** One join's state: the player's number, the snapshots held, the prediction, the clock others are drawn by, the
+ *  dress this room has been sent, and everyone else's. */
 class Joined {
   readonly player: number;
   readonly tickHz: number;
   readonly keeper = new SnapshotKeeper();
   readonly prediction: Prediction;
   readonly others: DrawClock;
+  dressSent = '';
+  readonly dresses = new Map<number, string>();
 
   constructor(welcome: Welcome, walker: Walker) {
     [this.player, this.tickHz] = [welcome.player, welcome.tickHz];
@@ -61,6 +69,7 @@ class Joined {
 }
 
 const NOTHING: Drawn = { own: null, others: new Map() };
+const NO_DRESSES: ReadonlyMap<number, string> = new Map();
 
 class Link implements RoomLink {
   private readonly walker: Walker;
@@ -69,6 +78,7 @@ class Link implements RoomLink {
   private readonly measure = new LinkMeasure();
   private readonly smoothing = new Smoothing();
   private joined: Joined | null = null;
+  dress = '';
 
   constructor(dial: Dial, walker: Walker, said: Said, clock: Clock) {
     [this.walker, this.clock] = [walker, clock];
@@ -93,6 +103,10 @@ class Link implements RoomLink {
     return this.joined?.prediction.body ?? null;
   }
 
+  get dresses(): ReadonlyMap<number, string> {
+    return this.joined?.dresses ?? NO_DRESSES;
+  }
+
   networkBack(): void {
     this.connection.networkBack();
   }
@@ -101,6 +115,11 @@ class Link implements RoomLink {
     this.connection.played();
     const joined = this.joined;
     if (!joined) return;
+    if (this.dress !== joined.dressSent && this.connection.canSend) {
+      this.connection.send(dressBytes(this.dress));
+      joined.dressSent = this.dress;
+    }
+    this.smoothing.ticked();
     const inputs = this.connection.canSend && joined.prediction.next(controls, joined.keeper.newest?.tick ?? 0);
     if (!inputs) {
       joined.prediction.stand();
@@ -115,12 +134,9 @@ class Link implements RoomLink {
   drawn(seconds: number, share: number): Drawn {
     const joined = this.joined;
     if (!joined) return NOTHING;
-    const offset = this.smoothing.eased(seconds);
-    const { body, previous } = joined.prediction;
-    const [to, from] = [body && placeOf(body), placeOf(previous ?? body ?? new Float64Array())];
-    const between = (axis: 'x' | 'y' | 'z'): number => (to ? from[axis] + (to[axis] - from[axis]) * share : 0);
-    const own =
-      body && placedAt(body, { x: between('x') + offset.x, y: between('y') + offset.y, z: between('z') + offset.z });
+    const { body } = joined.prediction;
+    const place = this.smoothing.drawnAt(joined.prediction, share, seconds);
+    const own = body && place && placedAt(body, place);
     const newest = joined.keeper.newest;
     if (!newest) return { own, others: new Map() };
     const tick = joined.others.tickAt(newest.tick, seconds * joined.tickHz);
@@ -139,11 +155,16 @@ class Link implements RoomLink {
     const bodies = new Map([...snapshot.bodies].map(([player, body]) => [player, this.walker.fill(body)]));
     const whole = joined.keeper.take({ ...snapshot, bodies });
     this.measure.snapshot(snapshot.acknowledged, whole !== null, this.clock.now());
-    const own = whole?.bodies.get(joined.player);
+    if (!whole) return;
+    // Built on nothing, it holds every dress; else what changed since a snapshot taken already.
+    if (snapshot.base === 0) joined.dresses.clear();
+    for (const gone of snapshot.gone) joined.dresses.delete(gone);
+    for (const [player, dress] of snapshot.dressed) joined.dresses.set(player, dress);
+    const own = whole.bodies.get(joined.player);
     if (!own) return;
-    const was = joined.prediction.body;
+    const { body, previous } = joined.prediction;
     joined.prediction.heard(own, snapshot.acknowledged);
-    this.smoothing.moved(was, joined.prediction.body);
+    this.smoothing.moved({ body, previous }, joined.prediction);
   }
 }
 

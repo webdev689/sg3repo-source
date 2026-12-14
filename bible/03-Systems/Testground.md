@@ -18,6 +18,7 @@ code:
   - client/src/testground/sceneShader.ts
   - client/src/testground/player.ts
   - client/src/testground/others.ts
+  - client/src/testground/worn.ts
   - client/src/testground/moves.ts
   - client/src/testground/arms.ts
   - client/src/testground/blade.ts
@@ -54,11 +55,17 @@ WebGPU only, in the palette's colours only.
   and what the figure is go between them as the testground's own messages, beside the game's.
 - **The room.** The testground plays in a room as the game does ([[The Connection]]): alone, in a room on a thread
   of its own, by default; online with `?rooms=…&accounts=…`. Each tick the room's link predicts the figure's body
-  with the walker and sends the input; the figure is moved to the body predicted, so alone it moves the moment a key
-  is pressed, as the room will step it ([[Prediction]]). The room's lines show as the game's do, in place of the
-  testground's own while there is one, and `?perf` shows the room's lag and loss.
-- **Others** in the room are drawn as the room's link gives them, a little behind: each in the figure's own dress,
-  its weapons stowed, posed by what its body reads as.
+  with the walker and sends the input; the figure's moves read the body predicted, so alone it moves the moment a key
+  is pressed, as the room will step it ([[Prediction]]). The figure and the camera stand where the link draws the
+  body: between its last two ticks, at any frame rate, and gliding over a correction from the room rather than
+  jumping. The room's lines show as the game's do, in place of the testground's own while there is one, and `?perf`
+  shows the room's lag and loss.
+- **Dress** (`worn.ts`). The figure's dress and sight cross the room as text this page writes, sent once joined and
+  whenever either changes ([[The Room]]). Another page's is read part by part, and a part this page does not know is
+  the first figure's, so nothing another page sends draws what this page cannot.
+- **Others** in the room are drawn as the room's link gives them, a little behind: each in the dress, skin and sight
+  their page sent, the first figure's until it has sent one, its weapons stowed, posed by what its body reads as. A
+  dress this page has not fetched yet loads as the figure is drawn, its last frame held meanwhile.
 - The panel, at the top left, chooses the skin tone (fair, medium, deep), the outfit (USC patrol, Meridian, none),
   the helmet (on, off), the weapon (none, blade, rifle) and the view (first, third), and plays any move the forge drew
   for the body once, where the figure stands, a fifth of a second a frame. It shows the figure as it is,
@@ -134,7 +141,6 @@ the view. The up and down arrows, V, C, R and H are the testground's own.
 - Placeholders until the owner says: how long a draw's or a holster's frame shows (a tenth of a second), and how many
   shots the rifle holds before it reloads (twelve).
 - No foes and nothing to hit: a blow and a shot only play.
-- Only the walk crosses the room: the weapons, the look and the dress are the page's own, so others are drawn in
-  this page's dress, their weapons stowed, facing where they move.
-- An online correction moves the figure at once: it is drawn as the body predicted stands, not eased.
+- Only the walk and the dress cross the room: the weapons and the look are the page's own, so others are drawn with
+  their weapons stowed, facing where they move.
 - Both weapons are always carried.

@@ -1,6 +1,6 @@
 use super::*;
 use core::f64::consts::FRAC_PI_2;
-use protocol::browser::{FromRoom, Welcome, hello_bytes, inputs_bytes, read_from_room};
+use protocol::browser::{FromRoom, Welcome, dress_bytes, hello_bytes, inputs_bytes, read_from_room};
 use room::{Input, PLAYERS_MOST, SNAPSHOT_EVERY};
 use rules::TICK_HZ;
 use walker::course::{COURSE, START};
@@ -92,6 +92,19 @@ fn each_answer_comes_back_as_the_number_the_host_reads() {
     assert_eq!(send(player + 1, &inputs_bytes(&[])), 3, "no such player");
     assert_eq!(send(player, &vec![0; MESSAGE_MOST + 1]), 4, "too big");
     assert_eq!(send(player, &hello_bytes(PROTOCOL ^ 1, "")), 5, "refused");
+}
+
+#[test]
+fn a_dress_sent_through_the_door_reaches_the_others_snapshots_and_one_no_page_writes_is_not_a_message() {
+    room_open();
+    let (one, two) = (room_join(), room_join());
+    let dress = r#"{"outfit":"meridian"}"#;
+    assert_eq!(send(one, &dress_bytes(dress)), Answer::Taken as u32);
+    assert_eq!(send(one, &dress_bytes("")), Answer::NotAMessage as u32);
+    assert_eq!(send(one + 2, &dress_bytes(dress)), Answer::NoSuchPlayer as u32);
+    while room_tick() == 0 {}
+    let Some(FromRoom::Snapshot(snapshot)) = read_from_room(&snapshot_for(two).unwrap()) else { panic!("none") };
+    assert_eq!(snapshot.dressed, [(one, String::from(dress))]);
 }
 
 #[test]

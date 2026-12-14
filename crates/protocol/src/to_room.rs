@@ -14,6 +14,8 @@ pub enum ToRoom {
     Hello { protocol: u32 },
     /// The newest inputs, oldest first.
     Inputs(Vec<room::Input>),
+    /// What the player wears, as their page wrote it; the room judges it (`room::Room::dress`).
+    Dress(String),
 }
 
 /// Why a message to a room was not read.
@@ -47,6 +49,9 @@ pub fn read_to_room(bytes: &[u8]) -> Result<ToRoom, Unread> {
     let message = root_as_to_room_with_opts(&FROM_A_BROWSER, bytes).map_err(Unread::Refused)?;
     if let Some(hello) = message.body_as_hello() {
         return Ok(ToRoom::Hello { protocol: hello.protocol() });
+    }
+    if let Some(dress) = message.body_as_dress() {
+        return Ok(ToRoom::Dress(dress.dress().unwrap_or_default().into()));
     }
     let inputs = message.body_as_inputs().ok_or(Unread::Unknown)?;
     let read = inputs.inputs().into_iter().flatten().map(|input| {

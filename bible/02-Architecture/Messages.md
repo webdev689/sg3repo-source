@@ -25,9 +25,11 @@ A page built on another version is told at once, and reloads.
 - Two FlatBuffers schemas in `crates/protocol`, each with its own root and file identifier. `to_room.fbs` holds
   `ToRoom`: a `Hello` with the page's protocol and the one-time ticket the accounts gave the page to join that room
   (empty alone), or `Inputs`, at most 8, the newest last, each holding the walker's controls: forward, sideways and
-  the look's bearing, and whether the run, the crouch and the jump are held. The room's host redeems the ticket
+  the look's bearing, and whether the run, the crouch and the jump are held; or a `Dress`, what the player wears as
+  their page writes it, sent once welcomed and whenever it changes. The room's host redeems the ticket
   ([[The Server]]). `from_room.fbs` holds `FromRoom`: a `Welcome` with the room's protocol, the player's number and
-  its rates, or a `Snapshot` ([[The Room]]).
+  its rates, or a `Snapshot`, which carries everyone else's dress shown since its base as `Dressed`, each as their
+  page wrote it ([[The Room]]).
 - A snapshot's body is the walker's state, exact: where it stands, its speed, the way it faces, its mode, whether it
   is crouched, the ticks it has settled, and its way over a lip. What a body reads as (its pose, progress, speed along
   the ground and eye) is never sent: the page's walker works it out ([[The Walker]]). A body in no mode the walker
@@ -59,7 +61,7 @@ A page built on another version is told at once, and reloads.
 - **Reading a browser's message.** A message over `MESSAGE_MOST` (1 KiB) is refused before anything reads it: the host
   has already taken in every byte it was handed, and an honest message is about 430. The identifier is checked by
   hand; then the verifier holds the message to two tables, two deep, and to the size of an honest message of 8
-  inputs, so a ninth input is refused before a field is read.
+  inputs, so a ninth input is refused before a field is read. The longest dress the room takes fits well within it.
 - `browser.rs` is the page's side in Rust, so tests speak to a room as a page does; the page's own is
   `client/src/net/wire.ts` ([[The Connection]]).
 

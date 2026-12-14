@@ -36,7 +36,8 @@ import { openRoomLink } from '../net/roomLink.ts';
 import type { View } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Line } from '../platform/words.ts';
-import { type Body, standingAt, type Walker } from '../rules/walker.ts';
+import type { Skin } from '../platform/testground.ts';
+import { type Body, type Place, placeOf, standingAt, type Walker } from '../rules/walker.ts';
 import { elementPulse } from './blade.ts';
 import { Camera, type Seen, type Vec3 } from './camera.ts';
 import { Controls } from './controls.ts';
@@ -55,6 +56,7 @@ import { OverlayDraw } from './overlayDraw.ts';
 import { Player } from './player.ts';
 import { packScene, SceneDraw } from './scene.ts';
 import { punchWay } from './shotKick.ts';
+import { wornText } from './worn.ts';
 
 /** Where the dev server serves the forge's renders, first person's in their own folder. */
 const FORGE = '/forge/';
@@ -123,6 +125,8 @@ export async function runTestground(
   const [worldSlot, smearSlot, worldCard] = [new CardSlot(cards), new CardSlot(cards), new KeptCard()];
   const others = new Others(cards);
   let othersAt: ReadonlyMap<number, Body> = new Map();
+  // Where the figure is drawn: between the room's last two ticks, a correction eased, the camera with it.
+  let ownAt: Place | null = null;
   const screens = [0, 1].map(() => ({ slot: new CardSlot(cards), kept: new KeptCard() }));
   let size: View = platform.view;
   let laidOut: View | null = null;
@@ -142,13 +146,13 @@ export async function runTestground(
     told = said;
   };
 
-  const skinOf = () => ({ from: rampOf(palette, 'skin_mid'), to: rampOf(palette, player.dress.skin) });
+  const skinOf = (skin: Skin = player.dress.skin) => ({ from: rampOf(palette, 'skin_mid'), to: rampOf(palette, skin) });
 
   /** The figure standing in the world, seen from `seen`'s eye, driven into its blow by the lunge, over the smear its
    *  own swing leaves; answers where its feet are drawn, which way it faces and whether it is drawn mirrored, and
    *  where its muzzle is this frame. */
   const drawFigure = (pass: GPURenderPassEncoder, seen: Seen) => {
-    const { x, y, z } = player.walked;
+    const { x, y, z } = ownAt ?? player.walked;
     const facing = player.facing(controls.yaw);
     const lunge = effects.lunge(player);
     const feet: Vec3 = [x + Math.sin(facing) * lunge.ahead, y - Math.cos(facing) * lunge.ahead, z - lunge.down];
@@ -307,6 +311,7 @@ export async function runTestground(
           else if (ask.kind === 'motion') effects.still = ask.reduced;
           else player.asked(ask);
         }
+        room.dress = wornText(player);
         player.keyed(controls);
         camera.firstPerson = player.firstPerson;
         camera.scrolled(controls.wheelNotches);
@@ -314,7 +319,8 @@ export async function runTestground(
           room.tick(controls.held());
           player.moved(room.predicted);
         }
-        othersAt = room.drawn(seconds, steps.share).others;
+        const drawn = room.drawn(seconds, steps.share);
+        [othersAt, ownAt] = [drawn.others, drawn.own && placeOf(drawn.own)];
         player.step(seconds, controls);
         if (player.pulledTrigger) motion.kicked(effects.feel);
         effects.stepped(seconds, player);
@@ -331,7 +337,8 @@ export async function runTestground(
       draw: () => {
         const target = context.getCurrentTexture();
         const aspect = size.width / Math.max(1, size.height);
-        const { x, y, z, eye } = player.walked;
+        const { eye } = player.walked;
+        const { x, y, z } = ownAt ?? player.walked;
         const rifleOut = player.arms.ready === 'rifle';
         // A crosshair shows the rifle's shape: out in first person, aimed in third, or the aim's view held to place it.
         const sights = (rifleOut && (player.firstPerson || player.aim.holding)) || aimHeld;
@@ -343,11 +350,11 @@ export async function runTestground(
         const pass = scene.begin(encoder, target, packScene(seen, aspect, palette));
         if (index) {
           const eye = [seen.eye[0], seen.eye[1]] as const;
-          others.draw(pass, othersAt, seconds, {
+          others.draw(pass, othersAt, room.dresses, seconds, {
             index,
             strips,
-            figure: player.figure,
-            skin: skinOf(),
+            carried: player.figure.carried,
+            skinOf,
             eye,
             lit: effects.lit,
           });

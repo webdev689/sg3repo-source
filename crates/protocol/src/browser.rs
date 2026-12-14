@@ -3,7 +3,7 @@
 
 use crate::wire::from_room::{self, FROM_ROOM_IDENTIFIER, root_as_from_room};
 use crate::wire::to_room::{
-    self, Hello, HelloArgs, Inputs, InputsArgs, ToRoom, ToRoomArgs, ToRoomBody, finish_to_room_buffer,
+    self, Dress, DressArgs, Hello, HelloArgs, Inputs, InputsArgs, ToRoom, ToRoomArgs, ToRoomBody, finish_to_room_buffer,
 };
 use flatbuffers::{FlatBufferBuilder, UnionWIPOffset, WIPOffset};
 use room::PlayerId;
@@ -50,6 +50,15 @@ pub fn inputs_bytes(inputs: &[room::Input]) -> Vec<u8> {
     let args = InputsArgs { inputs: Some(builder.create_vector(&wire)) };
     let built = Inputs::create(&mut builder, &args).as_union_value();
     finished(builder, ToRoomBody::Inputs, built)
+}
+
+/// What the player wears, as the page writes it.
+#[must_use]
+pub fn dress_bytes(dress: &str) -> Vec<u8> {
+    let mut builder = FlatBufferBuilder::new();
+    let dress = Some(builder.create_string(dress));
+    let built = Dress::create(&mut builder, &DressArgs { dress }).as_union_value();
+    finished(builder, ToRoomBody::Dress, built)
 }
 
 fn finished(mut builder: FlatBufferBuilder, body_type: ToRoomBody, body: WIPOffset<UnionWIPOffset>) -> Vec<u8> {
@@ -107,5 +116,11 @@ pub fn read_from_room(bytes: &[u8]) -> Option<FromRoom> {
         acknowledged: snapshot.acknowledged(),
         bodies: bodies.collect::<Option<_>>()?,
         gone: snapshot.gone().into_iter().flatten().collect(),
+        dressed: snapshot
+            .dressed()
+            .into_iter()
+            .flatten()
+            .map(|dressed| (dressed.player(), dressed.dress().unwrap_or_default().into()))
+            .collect(),
     }))
 }
