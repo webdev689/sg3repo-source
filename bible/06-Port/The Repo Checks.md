@@ -28,8 +28,8 @@ No Shores' own checks, run as `cargo xtask check` before anything merges
 - The checks with something to read here: layout, size, comments, assets, crates, vault and note history, each with
   its tests. The layers and html checks come with [[The TypeScript Toolchain]].
 - The shader and Python checks, with their tests, read at `22d1dc5`: every shader the client compiles validated as
-  WGSL by naga, with the bitwise operators naga accepts unparenthesised and Chrome's Tint refuses; and every script
-  under `tools/` compiled, with no name it never defines.
+  WGSL by naga, with the bitwise operators naga accepts unparenthesised and Chrome's Tint refuses; and every Python
+  script under `tools/` compiled, with no name it never defines.
 - Format, lints and tests for Rust, the workspace's lint settings, No Shores' maths lints in `clippy.toml` (the float
   methods a platform may round its own way, the clocks, the hash maps), and one CI job that runs the whole check.
 - The rules those checks hold: [[Small Files]], [[Generated Files Stay Out of Git]] and
