@@ -1,6 +1,6 @@
 //! The repository's own checks, run as `cargo xtask <command>`.
 //! `check` is the one command every change passes: the repo's structure first, then the messages' code, the
-//! WebAssembly, format, lints, types, tests and the client's build.
+//! WebAssembly, format, lints, types, shaders, tests and the client's build.
 //! `repo` runs only the structure checks, which take about a second.
 #![allow(clippy::print_stdout, reason = "a command-line tool reports to the terminal")]
 
@@ -11,6 +11,7 @@ mod flatc;
 mod flight_ts;
 mod protocol_version;
 mod schema;
+mod shaders;
 mod toolchain;
 mod walker_ts;
 mod wasm;
@@ -21,11 +22,12 @@ const USAGE: &str = "usage: cargo xtask <command>
 
 commands:
   check   everything CI runs: the repo checks first, then the messages' code, the WebAssembly, format, lints,
-          types, tests and the client's build; its last line the verdict
-  repo    only the repo checks: layout, file size, comments, layers, html, assets, crates, vault links and note
-          history
+          types, shaders, tests and the client's build; its last line the verdict
+  repo    only the repo checks: layout, file size, comments, layers, html, python, assets, crates, vault links and
+          note history
   schema  the messages' code from crates/protocol's schemas, with the protocol's version, into generated/messages
   wasm    the room's, the walker's and the flight's WebAssembly, for release, into generated/wasm
+  shaders every shader the client compiles, read by Node and validated as WGSL
   decisions [base]
           the owner's decisions over the files changed against base (origin/main): read them before the change";
 
@@ -36,6 +38,7 @@ fn main() -> ExitCode {
         Some("repo") => verdict(repo_checks_pass()),
         Some("schema") => verdict(schema_step(&files::repo_root())),
         Some("wasm") => verdict(wasm_step(&files::repo_root())),
+        Some("shaders") => verdict(shaders::pass()),
         Some("decisions") => {
             let base = std::env::args().nth(2).unwrap_or_else(|| "origin/main".to_owned());
             if decisions::report(&base) { ExitCode::SUCCESS } else { ExitCode::FAILURE }

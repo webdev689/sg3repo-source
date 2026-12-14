@@ -18,7 +18,7 @@ export interface Look {
 }
 
 // Each body is one instance of a square of two triangles, its corners from the vertex's index, cut to a disc.
-const SHADER = /* wgsl */ `
+export const SHADER = /* wgsl */ `
 struct Drawn {
   half_view: vec2f,
   unit: f32,

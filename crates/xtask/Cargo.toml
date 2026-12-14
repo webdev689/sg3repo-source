@@ -14,8 +14,11 @@ rules = { path = "../rules" }
 walker = { path = "../walker" }
 # The flight's layout and agreement, which the page's flight code and its test are made from.
 flight = { path = "../flight" }
-# Reads `cargo metadata`, the workspace as cargo itself reads it, for the crates check.
+# Reads `cargo metadata`, the workspace as cargo itself reads it, for the crates check, and the shaders Node reads and
+# the Python the python check hands over.
 serde_json = "=1.0.157"
+# WGSL's front end and validator, the ones wgpu builds on, for the shaders check.
+naga = { version = "=30.0.2", features = ["wgsl-in"] }
 
 [lints]
 workspace = true
