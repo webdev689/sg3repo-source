@@ -6,8 +6,10 @@ every cell. Two images a strip: `<layer>_<move>.png`, the colour (RGBA, palette 
 DEPTH_BASE) * DEPTH_SCALE`, nearer smaller), the part in B's low four bits (raster.py `PIECE_OF`, HELD_PART, HAIR_PART)
 and what the page may recolour in its high four (`TONES`: 1 skin, 2 hair, 3 a blade's element), alpha where the layer
 draws. A move's cell fits every frame of every layer drawn in it; a layer reaching past it has a cell of its own."""
+import contextlib
 import json
 import os
+import shutil
 import struct
 import zlib
 
@@ -112,8 +114,39 @@ def merge(now, run, body, order):
 
 
 def write_index(out, body, run, order, name=INDEX):
-    """Lay a run's strips over the index in `out` under a lock, so a run beside it (the other body's) keeps its own,
-    and write it whole or not at all."""
+    """Lay a run's strips over the index in `out`; gives the index."""
+    return _rewrite(out, name, lambda now: merge(now, run, body, order))
+
+
+def keep_drawn(out, bodies, names, move_names, name=INDEX):
+    """Drop from the index in `out`, and their files from `out`, what the forge no longer draws, left by a run before
+    it changed: the bodies not in `bodies`, and in the rest the layers not in `names` and the moves not in
+    `move_names`; gives the index."""
+    def drop(now):
+        for body in [b for b in now.get('bodies', {}) if b not in bodies]:
+            del now['bodies'][body]
+            shutil.rmtree(os.path.join(out, body), ignore_errors=True)
+        for body, mine in now.get('bodies', {}).items():
+            for layer, listed in list(mine.get('layers', {}).items()):
+                for move in [m for m in listed if layer not in names or m not in move_names]:
+                    for file in (f'{layer}_{move}.png', f'{layer}_{move}_z.png'):
+                        with contextlib.suppress(FileNotFoundError):
+                            os.remove(os.path.join(out, body, file))
+                mine['layers'][layer] = [m for m in listed if layer in names and m in move_names]
+                if not mine['layers'][layer]:
+                    del mine['layers'][layer]
+            mine['moves'] = {m: v for m, v in mine.get('moves', {}).items() if m in move_names}
+            cells = {layer: {m: c for m, c in got.items() if m in move_names}
+                     for layer, got in mine.get('cells', {}).items() if layer in names}
+            mine.pop('cells', None)
+            if any(cells.values()):
+                mine['cells'] = {layer: got for layer, got in cells.items() if got}
+    return _rewrite(out, name, drop)
+
+
+def _rewrite(out, name, change):
+    """The index in `out` changed by `change` under a lock, so a run beside it keeps its own, and written whole or not
+    at all."""
     path = os.path.join(out, name)
     with open(path + '.lock', 'w') as lock:
         _exclusive(lock)
@@ -121,7 +154,7 @@ def write_index(out, body, run, order, name=INDEX):
         if os.path.exists(path):
             with open(path) as f:
                 now = json.load(f)
-        merge(now, run, body, order)
+        change(now)
         tmp = path + '.tmp'
         with open(tmp, 'w') as f:
             json.dump(now, f, indent=1, sort_keys=True)

@@ -17,6 +17,7 @@ code:
   - client/src/testground/scene.ts
   - client/src/testground/sceneShader.ts
   - client/src/testground/player.ts
+  - client/src/testground/others.ts
   - client/src/testground/moves.ts
   - client/src/testground/arms.ts
   - client/src/testground/blade.ts
@@ -31,9 +32,9 @@ code:
 # Testground
 
 A page of its own where a figure the forge drew is played on an open field beside a course of blocks: walked, run,
-crouched, jumped, mantled and vaulted by [[The Walker]], dressed and armed from a panel, and seen in third person or
-first ([[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]). It draws with WebGPU only,
-in the palette's colours only.
+crouched, jumped, mantled and vaulted by [[The Walker]] in a room, dressed and armed from a panel, and seen in third
+person or first ([[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]). It draws with
+WebGPU only, in the palette's colours only.
 
 ## How it works
 
@@ -45,9 +46,19 @@ in the palette's colours only.
 - On the web it is at `/testground/`, on the testspace's site, published with it on each push to main
   ([[The Testground Goes Live Beside the Testspace]]). The workflow draws the figure itself, as `render.py --all`
   does, starting from what its last run drew and keeping what it draws even when it is stopped ([[Testspace]]).
+  It publishes the strips to R2 and the site carries only their manifest, `/forge/renders.json`
+  ([[Publishing and Fetching the Renders]]): the page reads each strip out of its pack a block at a time, and the
+  browser keeps the blocks, so a second visit fetches only the manifest. Without a manifest each strip is its own file.
 - Its page and its worker are those of [[The Game Thread]], with the testground in place of the game: the page hears
   the player and hands the canvas over; the worker asks for the device, loads the walker, and draws. The panel's asks
   and what the figure is go between them as the testground's own messages, beside the game's.
+- **The room.** The testground plays in a room as the game does ([[The Connection]]): alone, in a room on a thread
+  of its own, by default; online with `?rooms=…&accounts=…`. Each tick the room's link predicts the figure's body
+  with the walker and sends the input; the figure is moved to the body predicted, so alone it moves the moment a key
+  is pressed, as the room will step it ([[Prediction]]). The room's lines show as the game's do, in place of the
+  testground's own while there is one, and `?perf` shows the room's lag and loss.
+- **Others** in the room are drawn as the room's link gives them, a little behind: each in the figure's own dress,
+  its weapons stowed, posed by what its body reads as.
 - The panel, at the top left, chooses the skin tone (fair, medium, deep), the outfit (USC patrol, Meridian, none),
   the helmet (on, off), the weapon (none, blade, rifle) and the view (first, third), and plays any move the forge drew
   for the body once, where the figure stands, a fifth of a second a frame. It shows the figure as it is,
@@ -59,10 +70,10 @@ in the palette's colours only.
 ### The course
 
 North of where the figure starts: three steps up, a quarter of a metre each; a thin wall waist high to vault; a block
-chest high to mantle onto; one too high to mantle; and a row of four crates a metre apart. Its heights are set by the
-walker's reach, and a test walks the walker over each. The field is slate with a line every metre and a stronger
-one every five; the blocks gunmetal, each face lit by one light from in front and above; the sky indigo, darker
-overhead.
+chest high to mantle onto; one too high to mantle; and a row of four crates a metre apart. It is the walker's own
+course, the one the room steps every body on ([[The Walker]]). Its heights are set by the walker's reach, and a test
+walks the walker over each. The field is slate with a line every metre and a stronger one every five; the blocks
+gunmetal, each face lit by one light from in front and above; the sky indigo, darker overhead.
 
 ### The controls
 
@@ -100,9 +111,9 @@ the view. The up and down arrows, V, C, R and H are the testground's own.
   how fast it rises, or the fall; the land; a draw or a holster; the blade's blow, or the rifle's reload or shot; then
   the walker's pose, in the weapon's own rest, walk and run where the forge drew them. On the move, a blow, a shot or a
   reload plays its walking twin. A rest and a walk loop at the pace the feet keep; the rest play by progress.
-- **The blade** swings as No Shores' sword does: three quarters of a second, a way chosen at random of six, the frames
-  fast before the blow and slower after. The way picks the blow: down the overhead, up the thrust, the rest the side
-  cut. A press swings once; held, it swings again.
+- **The blade** swings as No Shores' sword does: three quarters of a second, the frames fast before the blow and
+  slower after, its ways chaining left, down, up and round again, from left once a second passes without a swing. The
+  way picks the blow: down the overhead, up the thrust, left the side cut. A press swings once; held, it swings again.
 - **The rifle** fires one shot a click: its shot's frames, its kick, and its reload. While clicks keep coming, the
   shot's first frames run round, as No Shores' chain gun's do. Aimed, the figure faces ahead holding its shot's aimed
   frame, and the camera stands over its right shoulder.
@@ -111,8 +122,9 @@ the view. The up and down arrows, V, C, R and H are the testground's own.
   strip and keeps the one the forge's law shows: nearest first, a layer's order and cover where two meet on one part
   of the body, a worn layer under what hangs over it. Each texel sits at its own depth, so a block hides what is
   behind it. The forge draws the skin in the middle tone and marks its texels; a marked texel is swapped step for
-  step to the tone chosen. Up to eight layers stack at once; strips load as a move first needs them, and the card
-  holds its last frame meanwhile.
+  step to the tone chosen. Up to eight layers stack at once. Each dress, and each weapon made ready, fetches every
+  move's strips ahead of need, six at a time, the weapon's own moves first, and first person's at the start; a strip's
+  texture is made from its bytes as a move first needs it, and the card holds its last frame meanwhile.
 - **Third person**: the camera stands 2 m behind the head and half a metre up, eases there, and comes in short of a
   block or the ground behind; the wheel sets it from 0.8 m to 10 m, a fifth of a metre a notch.
 - **First person**: [[First-Person View]].
@@ -122,4 +134,7 @@ the view. The up and down arrows, V, C, R and H are the testground's own.
 - Placeholders until the owner says: how long a draw's or a holster's frame shows (a tenth of a second), and how many
   shots the rifle holds before it reloads (twelve).
 - No foes and nothing to hit: a blow and a shot only play.
+- Only the walk crosses the room: the weapons, the look and the dress are the page's own, so others are drawn in
+  this page's dress, their weapons stowed, facing where they move.
+- An online correction moves the figure at once: it is drawn as the body predicted stands, not eased.
 - Both weapons are always carried.

@@ -27,7 +27,7 @@ export function packOverlay(marks: readonly Drawn[]): Float32Array {
   return out;
 }
 
-const SHADER = /* wgsl */ `
+export const SHADER = /* wgsl */ `
 @group(0) @binding(0) var<uniform> canvas: vec4f;
 
 struct Mark {

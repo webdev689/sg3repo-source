@@ -1,41 +1,49 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { hosted, joined } from '../../../shared/rooms/hostForTests.ts';
-import { RULES_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
-import { type Controls, type Probe, type Rules, probeOf, rulesFrom, sameBits } from '../rules/rules.ts';
+import { COURSE, START, START_FACING } from '../../../generated/messages/ts/walkerCourse.ts';
+import { BODY_POSE } from '../../../generated/messages/ts/walkerLayout.ts';
+import { WALKER_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
+import { type Body, type Held, type Walker, sameBits, standingAt, walkerFrom } from '../rules/walker.ts';
 import { Prediction, SENT_MOST, WAITING_MOST } from './prediction.ts';
 import { inputsBytes, readFromRoom } from './wire.ts';
 
-const RULES = rulesFrom(RULES_WASM);
+const WALKER = walkerFrom(WALKER_WASM);
+WALKER.setCourse(COURSE);
 const TICK_MS = 1000 / 60;
-const RIGHT: Controls = { x: 1, y: 0 };
+const STILL: Held = { forward: 0, sideways: 0, yaw: 0, run: false, crouch: false, jump: false };
+/** Sideways to the right while looking north: east, along the field, clear of the course. */
+const RIGHT: Held = { ...STILL, sideways: 1 };
+/** Where a body starts. */
+const atStart = (): Body => standingAt(...START, START_FACING);
 
-/** The rules, counting every step they are asked for. */
-function counting(rules: Rules = RULES) {
+/** The walker, counting every step it is asked for. */
+function counting(walker: Pick<Walker, 'step'> = WALKER) {
   const counted = {
     steps: 0,
-    rules: { step: (probe: Probe, controls: Controls) => (counted.steps++, rules.step(probe, controls)) },
+    walker: { step: (body: Body, held: Held) => (counted.steps++, walker.step(body, held)) },
   };
   return counted;
 }
 
-/** A script of controls: a push, a slant, a let-go and a push back, each held a while. */
-const SCRIPT: Controls[] = [
-  ...Array<Controls>(30).fill(RIGHT),
-  ...Array<Controls>(30).fill({ x: -0.5, y: 0.75 }),
-  ...Array<Controls>(30).fill({ x: 0, y: 0 }),
-  ...Array<Controls>(30).fill({ x: -1, y: -1 }),
+/** A script of controls: a push, a slanting run, a let-go, a jump and a crouched push back, each held a while. */
+const SCRIPT: Held[] = [
+  ...Array<Held>(30).fill(RIGHT),
+  ...Array<Held>(30).fill({ ...STILL, forward: -0.5, sideways: 0.75, yaw: 0.4, run: true }),
+  ...Array<Held>(30).fill(STILL),
+  ...Array<Held>(30).fill({ ...STILL, sideways: -1, jump: true }),
+  ...Array<Held>(30).fill({ ...STILL, forward: -1, sideways: -1, crouch: true }),
 ];
 
-test('while the room agrees, its word is the probe predicted at the input it took, to the bit, and nothing is stepped again', async () => {
+test('while the room agrees, its word is the body predicted at the input it took, to the bit, and nothing is stepped again', async () => {
   const { host, clock } = hosted();
   const page = await joined(host);
   const welcome = readFromRoom(page.received[0] ?? new Uint8Array());
   assert.ok(welcome?.kind === 'welcome');
   const counted = counting();
-  const prediction = new Prediction(counted.rules);
-  /** The probe after each input, stepped here apart from the prediction. */
-  const expected: Probe[] = [];
+  const prediction = new Prediction(counted.walker);
+  /** The body after each input, stepped here apart from the prediction. */
+  const expected: Body[] = [];
   let [heard, seen, agreed] = [0, 0, 0];
   const hear = () => {
     for (const bytes of page.received.slice(heard)) {
@@ -50,17 +58,17 @@ test('while the room agrees, its word is the probe predicted at the input it too
     }
     heard = page.received.length;
   };
-  // The room's first word stands the probe where it starts, before any input.
+  // The room's first word stands the body where it starts, before any input.
   clock.advance(TICK_MS * 2.5);
   hear();
-  let probe = prediction.probe;
-  assert.ok(probe, 'the room said where the probe is');
+  let body = prediction.body;
+  assert.ok(body, 'the room said where the body is');
   for (const controls of SCRIPT) {
     const inputs = prediction.next(controls, seen);
     assert.ok(inputs);
     host.message(page, inputsBytes(inputs));
-    probe = RULES.step(probe, controls);
-    expected.push(probe);
+    body = WALKER.step(body, controls);
+    expected.push(body);
     clock.advance(TICK_MS);
     hear();
   }
@@ -68,64 +76,79 @@ test('while the room agrees, its word is the probe predicted at the input it too
   assert.ok(agreed > 50, `the room's word was heard at most inputs: ${agreed}`);
   assert.equal(agreed, page.snapshots().filter((shot) => shot.acknowledged > 0).length, 'and agreed each time');
   assert.equal(counted.steps, SCRIPT.length, 'one step an input: none stepped again');
-  assert.ok(prediction.probe && sameBits(prediction.probe, probe), 'the prediction is where the room will put it');
+  assert.ok(prediction.body && sameBits(prediction.body, body), 'the prediction is where the room will put it');
 });
 
-/** A prediction that has heard the probe at rest at the origin, and predicted `inputs` inputs pushing right. */
-function predicted(inputs: number, rules: Rules = RULES) {
-  const prediction = new Prediction(rules);
-  prediction.heard(probeOf(0, 0, 0, 0), 0);
+/** A prediction that has heard the body standing at the start, and predicted `inputs` inputs pushing right. */
+function predicted(inputs: number, walker: Pick<Walker, 'step'> = WALKER) {
+  const prediction = new Prediction(walker);
+  prediction.heard(atStart(), 0);
   for (let input = 0; input < inputs; input++) prediction.next(RIGHT, 0);
   return prediction;
 }
 
+/** A body the room stood elsewhere than predicted. */
+const elsewhere = (): Body => standingAt(-2, 3, 0, 1.5);
+
 test('where the room knows better, its word is taken at the input it took, and those it has not are stepped on it', () => {
   const prediction = predicted(5);
-  const room = probeOf(-2, 3, 0.5, 0);
+  const room = elsewhere();
   prediction.heard(room, 2);
-  const replayed = [RIGHT, RIGHT, RIGHT].reduce((probe, controls) => RULES.step(probe, controls), room);
-  assert.ok(prediction.probe && sameBits(prediction.probe, replayed));
+  const replayed = [RIGHT, RIGHT, RIGHT].reduce((body, controls) => WALKER.step(body, controls), room);
+  assert.ok(prediction.body && sameBits(prediction.body, replayed));
 });
 
 test('a word that is, to the bit, what was predicted at that input steps nothing again', () => {
   const counted = counting();
-  const prediction = predicted(5, counted.rules);
-  const atTwo = RULES.step(RULES.step(probeOf(0, 0, 0, 0), RIGHT), RIGHT);
-  const before = prediction.probe;
+  const prediction = predicted(5, counted.walker);
+  const atTwo = WALKER.step(WALKER.step(atStart(), RIGHT), RIGHT);
+  const before = prediction.body;
   counted.steps = 0;
   prediction.heard(atTwo, 2);
   assert.equal(counted.steps, 0);
-  assert.equal(prediction.probe, before, 'the prediction stands as it was');
+  assert.equal(prediction.body, before, 'the prediction stands as it was');
+});
+
+test("a word agrees by the body's state alone, whatever it reads as: the room sends none of that", () => {
+  const counted = counting();
+  const prediction = predicted(5, counted.walker);
+  const atTwo = WALKER.step(WALKER.step(atStart(), RIGHT), RIGHT);
+  counted.steps = 0;
+  prediction.heard(
+    atTwo.map((number, index) => (index < BODY_POSE ? number : 0)),
+    2,
+  );
+  assert.equal(counted.steps, 0);
 });
 
 test('a second word at the input already heard steps nothing again when it agrees', () => {
   const counted = counting();
-  const prediction = predicted(5, counted.rules);
-  const atTwo = RULES.step(RULES.step(probeOf(0, 0, 0, 0), RIGHT), RIGHT);
+  const prediction = predicted(5, counted.walker);
+  const atTwo = WALKER.step(WALKER.step(atStart(), RIGHT), RIGHT);
   prediction.heard(atTwo, 2);
   counted.steps = 0;
   prediction.heard(atTwo, 2);
   assert.equal(counted.steps, 0, 'the room took nothing new, and agrees as before');
-  prediction.heard(probeOf(-2, 3, 0.5, 0), 2);
+  prediction.heard(elsewhere(), 2);
   assert.equal(counted.steps, 3, 'one that disagrees steps those not taken on it');
   counted.steps = 0;
-  prediction.heard(probeOf(-2, 3, 0.5, 0), 2);
+  prediction.heard(elsewhere(), 2);
   assert.equal(counted.steps, 0, 'and once heard, it is agreed with');
 });
 
 test('past the most inputs kept, a tick makes no input and predicts nothing until the room takes some', () => {
   const prediction = predicted(WAITING_MOST);
-  const before = prediction.probe;
+  const before = prediction.body;
   assert.equal(prediction.next(RIGHT, 0), null);
-  assert.equal(prediction.probe, before);
-  prediction.heard(before ?? probeOf(0, 0, 0, 0), WAITING_MOST);
+  assert.equal(prediction.body, before);
+  prediction.heard(before ?? atStart(), WAITING_MOST);
   assert.ok(prediction.next(RIGHT, 0), 'once taken, the next is made');
 });
 
 test('each message carries the newest input and up to seven before it, and the room passes over those it has', async () => {
   const { host, clock } = hosted();
   const page = await joined(host);
-  const prediction = new Prediction(RULES);
+  const prediction = new Prediction(WALKER);
   const sizes: number[] = [];
   for (let input = 1; input <= 12; input++) {
     const inputs = prediction.next(RIGHT, 0);
@@ -144,15 +167,15 @@ test('each message carries the newest input and up to seven before it, and the r
   assert.equal(page.snapshots().at(-1)?.acknowledged, 12, 'every input taken once');
 });
 
-test('a step of the rules that throws makes no input, so the next one leaves no gap in the numbers', () => {
+test('a step of the walker that throws makes no input, so the next one leaves no gap in the numbers', () => {
   let throwing = true;
   const prediction = new Prediction({
-    step: (probe, controls) => {
+    step: (body, controls) => {
       if (throwing) throw new WebAssembly.RuntimeError('unreachable');
-      return RULES.step(probe, controls);
+      return WALKER.step(body, controls);
     },
   });
-  prediction.heard(probeOf(0, 0, 0, 0), 0);
+  prediction.heard(atStart(), 0);
   assert.throws(() => prediction.next(RIGHT, 0), WebAssembly.RuntimeError);
   throwing = false;
   assert.deepEqual(

@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { probeOf } from '../rules/rules.ts';
+import { placeOf, standingAt } from '../rules/walker.ts';
 import { HELD_TICKS, SnapshotKeeper } from './snapshots.ts';
 import type { Snapshot } from './wire.ts';
 
-/** A snapshot at `tick` built on `base`, with each player's probe standing at x = their number times `x`. */
+/** A snapshot at `tick` built on `base`, with each player's body standing at x = their number times `x`. */
 function snapshot(tick: number, base: number, players: number[], gone: number[] = [], x = 1): Snapshot {
-  const bodies = new Map(players.map((player) => [player, probeOf(player * x, 0, 0, 0)]));
+  const bodies = new Map(players.map((player) => [player, standingAt(player * x, 0, 0, 0)]));
   return { kind: 'snapshot', tick, base, acknowledged: 0, bodies, gone };
 }
 
 const acrossOf = (keeper: SnapshotKeeper) =>
-  [...(keeper.newest?.bodies ?? [])].map(([player, probe]) => [player, probe[0]] as const);
+  [...(keeper.newest?.bodies ?? [])].map(([player, body]) => [player, placeOf(body).x] as const);
 
 test('a snapshot is laid over the one it names, and the players gone since are taken out', () => {
   const keeper = new SnapshotKeeper();

@@ -21,12 +21,14 @@ PALETTE = os.path.join(HERE, '..', '..', 'shared', 'palette.json')
 CORE = ('stage.py', 'drawing.py', 'raster.py', 'strips.py', 'body.py', 'render.py', 'fpstage.py', 'fprender.py',
         'items.py')
 VERSION = os.path.join(SPECS, 'drawing.json')
+PUBLISHING = ('pack.py', 'publish.py', 'r2.py')
 
 
 def sources(here=HERE):
-    """The files every strip is drawn from: the package's code, its specs and the palette, by name."""
+    """The files every strip is drawn from: the package's code, its specs and the palette, by name. Not its tests, nor
+    the files that publish what is drawn."""
     code = [p for p in sorted(glob.glob(os.path.join(here, '*.py')))
-            if not os.path.basename(p).startswith('test_')]
+            if not os.path.basename(p).startswith('test_') and os.path.basename(p) not in PUBLISHING]
     specs = sorted(glob.glob(os.path.join(here, 'specs', '*.json')))
     return code + specs + [PALETTE]
 

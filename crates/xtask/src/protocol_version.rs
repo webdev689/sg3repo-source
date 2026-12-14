@@ -1,15 +1,17 @@
-//! The protocol's version: the first four bytes, big-endian, of a SHA-256 over the compiled schemas and the rules'
-//! agreement fingerprint. Any change to the compiled schemas moves it, a field renamed too, and so does one to the
-//! fingerprint; a comment or a schema laid out afresh leaves it as it was, so no page reloads for nothing. The limits
-//! on what a message may hold are in neither, so a change to them leaves it as it was too.
+//! The protocol's version: the first four bytes, big-endian, of a SHA-256 over the compiled schemas, the walker's
+//! agreement fingerprint and the fingerprint of the course the room steps it on. Any change to the compiled schemas
+//! moves it, a field renamed too, and so does one to either fingerprint; a comment or a schema laid out afresh leaves
+//! it as it was, so no page reloads for nothing. The limits on what a message may hold are in none of them, so a
+//! change to them leaves it as it was too.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-/// The version of the schemas as flatc compiled them (`flatc::compiled`), in order, and of the rules' fingerprint.
-pub fn version(compiled: &[Vec<u8>], fingerprint: u64) -> Result<u32, String> {
+/// The version of the schemas as flatc compiled them (`flatc::compiled`), in order, and of the fingerprints of what
+/// the room and the page must step alike, in order.
+pub fn version(compiled: &[Vec<u8>], fingerprints: &[u64]) -> Result<u32, String> {
     let mut hashed = compiled.concat();
-    hashed.extend(fingerprint.to_le_bytes());
+    hashed.extend(fingerprints.iter().flat_map(|fingerprint| fingerprint.to_le_bytes()));
     let digest = sha256(&hashed)?;
     digest.get(..8).and_then(|first| u32::from_str_radix(first, 16).ok()).ok_or_else(|| format!("no digest: {digest}"))
 }
@@ -58,35 +60,37 @@ mod tests {
     }
 
     #[test]
-    fn the_same_schemas_and_rules_give_the_same_version() {
+    fn the_same_schemas_and_fingerprints_give_the_same_version() {
         let schemas = [b"one".to_vec(), b"two".to_vec()];
-        assert_eq!(version(&schemas, 7).unwrap(), version(&schemas, 7).unwrap());
+        assert_eq!(version(&schemas, &[7, 9]).unwrap(), version(&schemas, &[7, 9]).unwrap());
     }
 
     #[test]
-    fn a_change_to_what_the_rules_do_moves_the_version() {
+    fn a_change_to_what_the_walker_does_or_to_the_course_moves_the_version() {
         let schemas = [b"one".to_vec()];
-        assert_ne!(version(&schemas, 7).unwrap(), version(&schemas, 8).unwrap());
+        let before = version(&schemas, &[7, 9]).unwrap();
+        assert_ne!(version(&schemas, &[8, 9]).unwrap(), before, "the walker");
+        assert_ne!(version(&schemas, &[7, 10]).unwrap(), before, "the course");
     }
 
     #[test]
     fn a_field_added_moves_the_version() {
         let wider = SCHEMA.replace("y: double;", "y: double;\n  z: double;");
-        assert_ne!(version(&[compiled(SCHEMA)], 7).unwrap(), version(&[compiled(&wider)], 7).unwrap());
+        assert_ne!(version(&[compiled(SCHEMA)], &[7]).unwrap(), version(&[compiled(&wider)], &[7]).unwrap());
     }
 
     #[test]
     fn a_field_renamed_moves_the_version_though_the_bytes_that_cross_stay_the_same() {
         let renamed = SCHEMA.replace("y: double;", "z: double;");
-        assert_ne!(version(&[compiled(SCHEMA)], 7).unwrap(), version(&[compiled(&renamed)], 7).unwrap());
+        assert_ne!(version(&[compiled(SCHEMA)], &[7]).unwrap(), version(&[compiled(&renamed)], &[7]).unwrap());
     }
 
     #[test]
     fn a_comment_or_a_schema_laid_out_afresh_leaves_the_version_as_it_was() {
         let commented = SCHEMA.replace("// The probe.", "// A probe, with a longer comment.\n/// And its doc.");
         let relaid = "table Probe { x: double; y: double; } root_type Probe;";
-        let before = version(&[compiled(SCHEMA)], 7).unwrap();
-        assert_eq!(version(&[compiled(&commented)], 7).unwrap(), before);
-        assert_eq!(version(&[compiled(relaid)], 7).unwrap(), before);
+        let before = version(&[compiled(SCHEMA)], &[7]).unwrap();
+        assert_eq!(version(&[compiled(&commented)], &[7]).unwrap(), before);
+        assert_eq!(version(&[compiled(relaid)], &[7]).unwrap(), before);
     }
 }

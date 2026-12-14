@@ -43,3 +43,11 @@ export function unit(palette: Palette, name: string, step: number): readonly [nu
   const colour = rampOf(palette, name)[Math.max(0, Math.min(STEPS - 1, Math.round(step)))] ?? [0, 0, 0];
   return [colour[0] / 255, colour[1] / 255, colour[2] / 255];
 }
+
+/** The palette the site carries (`shared/palette.json`), read. */
+export async function loadPalette(): Promise<Palette> {
+  const url = new URL('../../../shared/palette.json', import.meta.url);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`the palette at ${url.pathname} answered ${response.status}`);
+  return readPalette(await response.json());
+}

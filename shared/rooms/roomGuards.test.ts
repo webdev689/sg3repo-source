@@ -5,10 +5,10 @@ import { CLOSES } from './closes.ts';
 import { hosted, joined, settled } from './hostForTests.ts';
 import { PageSocket, helloBytes, inputsBytes } from './pageForTests.ts';
 import { openRoomDoor } from './roomDoor.ts';
-import { HELLO_WAIT_MS, JOINING_PER_NETWORK, PLACEHOLDER_PLACES_PER_NETWORK } from './roomHost.ts';
+import { HELLO_WAIT_MS, JOINING_PER_NETWORK, PLACEHOLDER_PLACES_PER_NETWORK, SOCKETS_MOST } from './roomHost.ts';
 import { ROOM_WASM } from './roomWasmForTests.ts';
 
-const input = (sequence: number) => ({ sequence, seen: 0n, x: 0, y: 0 });
+const input = (sequence: number) => ({ sequence, seen: 0n });
 
 /** The room's door, counting the messages handed to it. */
 function counted() {
@@ -269,4 +269,21 @@ test("a socket gives back its network's count of sockets not playing yet however
     [...Array<null>(JOINING_PER_NETWORK).fill(null), CLOSES.crowded],
     'those that never said hello give theirs back at the deadline, and the player holds none',
   );
+});
+
+test("sockets from many networks are refused as full past the room's most, and taken again once one goes", () => {
+  const { host } = hosted();
+  const pages = Array.from({ length: SOCKETS_MOST }, (_page, index) => {
+    const page = new PageSocket();
+    host.open(page, `network ${index}`);
+    return page;
+  });
+  assert.ok(pages.every(({ closed }) => closed === null));
+  const over = new PageSocket();
+  host.open(over, 'one more');
+  assert.deepEqual(over.closed, CLOSES.full);
+  host.closed(pages[0] ?? new PageSocket());
+  const again = new PageSocket();
+  host.open(again, 'one more');
+  assert.equal(again.closed, null);
 });

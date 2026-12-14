@@ -224,3 +224,15 @@ export const movesOf = (index: ForgeIndex, body: string): string[] =>
 /** A layer's strip in a move, its colour or its depth, as the forge names it under its folder. */
 export const stripPath = (body: string, layer: string, move: string, depth = false): string =>
   `${body}/${layer}_${move}${depth ? '_z' : ''}.png`;
+
+/** Both pictures of a layer's strip in a move, its colour then its depth. */
+export const stripPair = (body: string, layer: string, move: string): string[] => [
+  stripPath(body, layer, move),
+  stripPath(body, layer, move, true),
+];
+
+/** Every strip the index holds for `body`, each layer's in each move it is drawn in. */
+export const everyStrip = (index: ForgeIndex, body: string): string[] =>
+  Object.entries(index.bodies[body]?.layers ?? {}).flatMap(([layer, moves]) =>
+    moves.flatMap((move) => stripPair(body, layer, move)),
+  );

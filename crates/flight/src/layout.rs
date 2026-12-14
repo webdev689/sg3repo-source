@@ -12,7 +12,7 @@ use crate::lock::LOCK_TICKS;
 use crate::step::{World, start};
 use crate::targets::{FULL_HP, HITS, Hit, HitKind, TARGETS, Target};
 use crate::weapons::{BOLTS, Bolt, MISSILES, Missile, RACK};
-pub use rules::layout::fingerprint;
+pub use rules::fingerprint;
 
 /// A craft's numbers: its place, velocity, turn (w, x, y, z) and rates; its gear's and doors' shares, its phaser's
 /// heat and whether it has overheated; the drone it aims at (its slot, or -1), the ticks it has, and the drone it has

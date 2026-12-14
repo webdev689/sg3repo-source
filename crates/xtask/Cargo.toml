@@ -7,14 +7,18 @@ publish.workspace = true
 description = "The repository's own checks, run as `cargo xtask <command>`."
 
 [dependencies]
-# The rules' layout and agreement fingerprint, which the generated code and the protocol's version are made from.
+# The rules' tick, which the page plays at.
 rules = { path = "../rules" }
-# The walker's layout and agreement, which the page's walker code and its test are made from.
+# The walker's layout, agreement and course, which the page's walker code, its test and the protocol's version are
+# made from.
 walker = { path = "../walker" }
 # The flight's layout and agreement, which the page's flight code and its test are made from.
 flight = { path = "../flight" }
-# Reads `cargo metadata`, the workspace as cargo itself reads it, for the crates check.
+# Reads `cargo metadata`, the workspace as cargo itself reads it, for the crates check, and the shaders Node reads and
+# the Python the python check hands over.
 serde_json = "=1.0.157"
+# WGSL's front end and validator, the ones wgpu builds on, for the shaders check.
+naga = { version = "=30.0.2", features = ["wgsl-in"] }
 
 [lints]
 workspace = true

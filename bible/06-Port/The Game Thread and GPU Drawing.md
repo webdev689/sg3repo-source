@@ -67,4 +67,5 @@ No Shores' split of the game into a worker that draws with WebGPU and a page tha
   address and media queries sent to the game, and the splash: each comes with a part that needs it.
 - The sound engine's operations sent to the page, the render scale and its automatic setting, and frame pacing:
   they come with the game's sounds and its heavier drawing.
-- No Shores' game itself: what it draws is a placeholder probe until the owner sets what is in the world.
+- No Shores' game itself: the game page draws each body as a placeholder disc until the owner sets what is in the
+  world.

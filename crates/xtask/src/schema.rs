@@ -1,7 +1,7 @@
 //! `cargo xtask schema`: the messages' code, made from the schemas in `crates/protocol` by the pinned flatc, into
-//! `generated/messages/{rust,ts}`, with the protocol's version, the rules', the walker's and the flight's layouts and
-//! their scripted runs beside it, and a copy of each schema the Rust was made from and of the rules' agreed.txt as it
-//! stood.
+//! `generated/messages/{rust,ts}`, with the protocol's version, the rules' tick, the walker's and the flight's layouts
+//! and their scripted runs, and the course the room steps walkers on, beside it; and a copy of each schema the Rust
+//! was made from, and of the walker's agreed.txt and course as they stood.
 //! The folder is made whole under another name and swapped in by rename, so a build never reads it half-made.
 
 use crate::{flatc, flight_ts, protocol_version, walker_ts};
@@ -11,8 +11,8 @@ use std::process::Command;
 /// The schemas, in the order the protocol's version reads them.
 const SCHEMAS: [&str; 2] = ["to_room.fbs", "from_room.fbs"];
 const SCHEMA_FOLDER: &str = "crates/protocol";
-/// The rules' pinned fingerprint, which the version is made with.
-const AGREED: &str = "crates/rules/agreed.txt";
+/// The walker's pinned fingerprint and the course the room steps it on, which the version is made with.
+const WALKER: [&str; 2] = ["crates/walker/agreed.txt", "crates/walker/src/course.rs"];
 const MADE: &str = "generated/messages";
 
 /// Makes the messages' code and swaps it in; the protocol's version it wrote.
@@ -47,61 +47,32 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     as_repo_typescript(&ts)?;
     let version = protocol_version::version(
         &flatc::compiled(flatc, &folder, &SCHEMAS, &compiled)?,
-        rules::agreement::fingerprint(),
+        &[walker::agreement::fingerprint(), walker_ts::course_fingerprint()],
     )?;
     std::fs::remove_dir_all(&compiled).map_err(|error| format!("{}: {error}", compiled.display()))?;
     write(&rust.join("version.rs"), &format!("{version}\n"))?;
     // The protocol crate's build refuses code made from other schemas than the repository's, and a version made before
-    // the rules' pinned fingerprint last changed: these copies say which.
+    // the walker's pinned fingerprint or the course last changed: these copies say which.
     for schema in SCHEMAS {
         std::fs::copy(folder.join(schema), rust.join(schema)).map_err(|error| format!("{schema}: {error}"))?;
     }
-    std::fs::copy(root.join(AGREED), rust.join("agreed.txt")).map_err(|error| format!("{AGREED}: {error}"))?;
+    for source in WALKER {
+        let name = Path::new(source).file_name().ok_or(format!("{source} names no file"))?;
+        std::fs::copy(root.join(source), rust.join(name)).map_err(|error| format!("{source}: {error}"))?;
+    }
     write(&ts.join("version.ts"), &format!("export const PROTOCOL = {version};\n"))?;
-    write(&ts.join("layout.ts"), &layout_ts())?;
-    write(&ts.join("agreement.ts"), &agreement_ts())?;
+    write(&ts.join("rules.ts"), &rules_ts())?;
     write(&ts.join("walkerLayout.ts"), &walker_ts::layout_ts())?;
+    write(&ts.join("walkerCourse.ts"), &walker_ts::course_ts())?;
     write(&ts.join("walkerAgreement.ts"), &walker_ts::agreement_ts())?;
     write(&ts.join("flightLayout.ts"), &flight_ts::layout_ts())?;
     write(&ts.join("flightAgreement.ts"), &flight_ts::agreement_ts())?;
     Ok(version)
 }
 
-/// The rules' layout as TypeScript constants, so the page never restates it by hand; every number in the order the
-/// rules' door hands them over, which the page holds the module it loads to; and the rules' tick rate, which the
-/// page plays its ticks at.
-fn layout_ts() -> String {
-    let mut text = String::from("// Made by `cargo xtask schema` from the rules' layout.\n");
-    text.push_str(&format!("export const TICK_HZ = {};\n", rules::TICK_HZ));
-    for (name, value) in rules::layout::EXPORTED {
-        text.push_str(&format!("export const {name} = {value};\n"));
-    }
-    let order: Vec<String> = rules::layout::EXPORTED.iter().map(|(_, value)| value.to_string()).collect();
-    text.push_str(&format!("export const LAYOUT: readonly number[] = [{}];\n", order.join(", ")));
-    text
-}
-
-/// The rules' scripted run and sweep for the page's test, which drives them through the rules' WebAssembly to the
-/// fingerprint pinned in `crates/rules/agreed.txt`: written from the agreement itself, so the two languages cannot
-/// drift apart. Each of the sweep's cases is a probe's numbers, then its controls', in the layout's order.
-fn agreement_ts() -> String {
-    use rules::agreement::{SCRIPT, START, sweep};
-    let start: Vec<String> = START.to_floats().iter().map(|number| ts_number(*number)).collect();
-    let mut text = String::from("// Made by `cargo xtask schema` from the rules' agreement.\n");
-    text.push_str(&format!("export const START: readonly number[] = [{}];\n", start.join(", ")));
-    text.push_str("export const SCRIPT: readonly (readonly [number, number, number])[] = [\n");
-    for (ticks, x, y) in SCRIPT {
-        text.push_str(&format!("  [{ticks}, {}, {}],\n", ts_number(x), ts_number(y)));
-    }
-    text.push_str("];\n");
-    text.push_str("export const SWEEP: readonly (readonly number[])[] = [\n");
-    for (probe, controls) in sweep() {
-        let numbers: Vec<String> =
-            probe.to_floats().iter().chain(&controls.to_floats()).map(|n| ts_number(*n)).collect();
-        text.push_str(&format!("  [{}],\n", numbers.join(", ")));
-    }
-    text.push_str("];\n");
-    text
+/// The rules' tick rate, which the page plays its ticks at.
+fn rules_ts() -> String {
+    format!("// Made by `cargo xtask schema` from the rules.\nexport const TICK_HZ = {};\n", rules::TICK_HZ)
 }
 
 /// A number as TypeScript reads it back to the same bits: Rust writes the shortest decimal that rounds back to its
@@ -275,25 +246,8 @@ mod tests {
     }
 
     #[test]
-    fn the_layout_names_every_number_the_rules_export() {
-        let layout = layout_ts();
-        for (name, value) in rules::layout::EXPORTED {
-            assert!(layout.contains(&format!("export const {name} = {value};\n")), "{name} is missing");
-        }
-        assert!(layout.contains("export const LAYOUT: readonly number[] = [4, 0, 1, 2, 3, 2, 0, 1, 6];\n"));
-        assert!(layout.contains("export const TICK_HZ = 60;\n"));
-    }
-
-    #[test]
-    fn the_scripted_run_and_the_sweep_are_written_with_every_number_as_typescript_reads_it() {
-        let text = agreement_ts();
-        assert!(text.contains("export const START: readonly number[] = [0.25, -0.5, 0.0, 0.0];\n"), "{text}");
-        assert!(text.contains("  [90, 1.0, 0.0],\n"), "{text}");
-        assert!(text.contains("  [10, Number.NaN, Number.POSITIVE_INFINITY],\n"), "{text}");
-        let rows = rules::agreement::SCRIPT.len() + rules::agreement::sweep().len();
-        assert_eq!(text.matches("\n  [").count(), rows);
-        assert!(text.contains("export const SWEEP: readonly (readonly number[])[] = [\n"), "{text}");
-        assert!(text.contains(", 2.2250738585072014e-308, -2.2250738585072014e-308],\n"), "{text}");
+    fn the_rules_are_written_as_their_tick_rate() {
+        assert_eq!(rules_ts(), "// Made by `cargo xtask schema` from the rules.\nexport const TICK_HZ = 60;\n");
     }
 
     #[test]

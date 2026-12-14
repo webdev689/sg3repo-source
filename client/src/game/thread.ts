@@ -5,7 +5,7 @@ import type { RoomThread } from '../net/channels.ts';
 import { answer } from '../platform/call.ts';
 import type { Start, Started, ToGame, ToPage } from '../platform/messages.ts';
 import type { Line } from '../platform/words.ts';
-import { RulesNotLoaded } from '../rules/rules.ts';
+import { WalkerNotLoaded } from '../rules/walker.ts';
 import type { runGame } from './game.ts';
 import { described, PageLink } from './pageLink.ts';
 
@@ -51,7 +51,7 @@ export function serveThread(
   const start = async (ask: Start): Promise<Started> => {
     link.begin(ask);
     const lineOf = (error: unknown): Line =>
-      error instanceof GpuRefused ? error.line : error instanceof RulesNotLoaded ? 'notLoaded' : 'notStarted';
+      error instanceof GpuRefused ? error.line : error instanceof WalkerNotLoaded ? 'notLoaded' : 'notStarted';
     let gpu: GPUDevice;
     try {
       gpu = await device;

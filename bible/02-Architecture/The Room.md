@@ -7,11 +7,12 @@ code:
   - crates/room/src/inputs.rs
   - crates/room/src/snapshots.rs
   - crates/room-wasm/src/lib.rs
+  - crates/walker/src/course.rs
 ---
 # The Room
 
 The one authority over a shared space: players join a room, send it their inputs, and are sent what it holds after
-each tick. It runs [[The Rules]], and trusts nothing a player sends.
+each tick. It steps every player's body by [[The Walker]], at [[The Rules]]' tick, and trusts nothing a player sends.
 
 ## How it works
 
@@ -19,6 +20,10 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
   ticks it at the rules' rate and sends each player the snapshot built for them ([[The Server]]).
 - A player's number starts at 1 and is never given twice while the room lives. A room holds at most `PLAYERS_MOST`
   players, a placeholder until the owner sets it.
+- **Bodies.** Each player holds a walker's body, standing at the start of the testground's course
+  (`walker::course`) when they join. Each input steps it with `walker::step` on that course. A step whose next body
+  would not be finite leaves the body as it was, and the input is taken all the same: the controls come from a
+  player's machine.
 - **Inputs** are numbered for each player and taken in order. One the room already has is passed over, so a page may
   send its recent inputs again on a lossy link; one that skips a number is refused. The numbers wrap past the largest.
 - **Fair play.** Each tick steps a player's waiting inputs: at most `CATCH_UP` (3), and never more than the ticks
@@ -44,8 +49,8 @@ each tick. It runs [[The Rules]], and trusts nothing a player sends.
   host's stall has at most `WAITING_LIMIT` (30) waiting; one that held inputs back may send the rest later. It never
   runs more than `SLACK_TICKS` ahead of the clock.
 - **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the newest their
-  page holds, named by the input: the bodies that changed since then, to the bit, their own always, and the players
-  gone since.
+  page holds, named by the input: the bodies that changed since then, each number's bits compared, their own always,
+  and the players gone since.
   When that tick is not kept, the snapshot holds every body. Snapshots go out every `SNAPSHOT_EVERY` (2) ticks, 30 a
   second, while the rules step 60.
 - Who sees whom is decided in one place, `view`; for now everyone sees everyone.
@@ -70,10 +75,12 @@ times a second the host ticks it).
 | 5 | Refused: a hello in another protocol |
 
 Its tests drive two players through the door and check that each page's prediction equals its body in the room's
-snapshots, to the bit.
+snapshots, to the bit. A page's test drives the walker agreement's controls through the door from the course's start
+and holds each snapshot to the page's walker stepping the same controls ([[The Walker]]).
 
 ## Limits
 
 - No lag compensation: the room does not wind time back to judge what a player saw, and keeps nothing for it. Holding
   a player's inputs is not built either. Each is built when a system needs it.
-- `PLAYERS_MOST` and the probe are placeholders.
+- `PLAYERS_MOST` is a placeholder.
+- Every room steps bodies on the one course, the testground's.

@@ -55,8 +55,14 @@ calls in the decisions ([[Testground]]):
 
 - [[What the Rifle's Counter Counts]]
 
+## Fighting
+
+Blows and shots are each page's own until what they can hit is settled ([[The Room]]):
+
+- [[What a Blow or a Shot Can Hit]]
+
 ## Playing
 
-The probe moves, online and alone, by placeholder controls ([[Prediction]]):
+The game page's bodies move, online and alone, by placeholder controls ([[Prediction]]):
 
 - [[How the Probe Is Moved]]

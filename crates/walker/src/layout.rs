@@ -5,7 +5,7 @@
 
 use crate::blocks::Block;
 use crate::body::{Body, Controls, Mode, Over};
-pub use rules::layout::fingerprint;
+pub use rules::fingerprint;
 
 /// A body's numbers: its feet, its velocity, its facing, its mode, whether it is crouched, the ticks it has stood;
 /// its way over a lip (from, to, the lip, the ticks run and the ticks it takes); then what it reads as, written and

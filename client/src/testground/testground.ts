@@ -1,13 +1,17 @@
 // The testground, once its thread has a device: the forge's index and the palette loaded, the course and the figure
-// set up, and the frames begun. Each frame hears the keys and the panel, steps the walker at the rules' tick, and
-// draws the sky, the field and the blocks, then the figure: a card standing in the world in third person, or the
-// first person's hands over the view; the swings' arcs and the shots over the world under the hands, and the
-// crosshair and the sights' marks over all. Without the forge's renders it says so, and draws the course alone.
+// set up, the room joined (alone, or online as the page's address says), and the frames begun. Each frame hears the
+// keys and the panel, plays the room's ticks, the figure moved by the walker's body the room's link predicts, and
+// draws the sky, the field and the blocks, everyone else in the room, then the figure: a card standing in the world in
+// third person, or the first person's hands over the view; the swings' arcs and the shots over the world under the
+// hands, and the crosshair and the sights' marks over all. Without the forge's renders it says so, and draws the
+// course alone.
+import { realClock } from '../../../shared/rooms/clock.ts';
 import { CardDraw, CardSlot } from '../forge/cardDraw.ts';
-import { layersOf, mirroredLayers, OUTFIT_LAYERS, RIFLE } from '../forge/figure.ts';
+import { layersOf, mirroredLayers, OUTFIT_LAYERS, RIFLE, stripsOf } from '../forge/figure.ts';
 import {
   type Cell,
   draws,
+  everyStrip,
   FIRST_PERSON,
   type ForgeIndex,
   framesOf,
@@ -16,17 +20,23 @@ import {
   muzzleOf,
   readIndex,
 } from '../forge/looks.ts';
-import { type Palette, rampOf, readPalette } from '../forge/palette.ts';
+import { loadPalette, rampOf } from '../forge/palette.ts';
+import { ForgeStore, stripBytes } from '../forge/store.ts';
+import { type Places, StripFetcher, twinOf } from '../forge/stripFetcher.ts';
 import { StripStore } from '../forge/strips.ts';
 import { PIXELS_PER_METRE, viewOf } from '../forge/views.ts';
 import { FixedStep } from '../game/fixedStep.ts';
 import { startFrames } from '../game/frames.ts';
+import { PerfMeter } from '../game/perfMeter.ts';
 import { sizeCanvas } from '../gpu/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { configureCanvas, watchDevice } from '../gpu/start.ts';
+import { dialFor, type RoomThread } from '../net/channels.ts';
+import { openRoomLink } from '../net/roomLink.ts';
 import type { View } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
-import { standingAt, type Walker } from '../rules/walker.ts';
+import type { Line } from '../platform/words.ts';
+import { type Body, standingAt, type Walker } from '../rules/walker.ts';
 import { elementPulse } from './blade.ts';
 import { Camera, type Seen, type Vec3 } from './camera.ts';
 import { Controls } from './controls.ts';
@@ -40,6 +50,7 @@ import { FP_MOVES, type FpPicture, fpPictures, FpMotion } from './firstPerson.ts
 import { DESIGN_HEIGHT, DESIGN_WIDTH, swayed } from './fpMotion.ts';
 import type { TestLink } from './link.ts';
 import { figureMuzzle, screenMuzzle } from './muzzles.ts';
+import { Others } from './others.ts';
 import { OverlayDraw } from './overlayDraw.ts';
 import { Player } from './player.ts';
 import { packScene, SceneDraw } from './scene.ts';
@@ -49,37 +60,38 @@ import { punchWay } from './shotKick.ts';
 const FORGE = '/forge/';
 
 /** The forge's index under `root`, or null where there is none to read: not rendered yet, or broken. */
-async function indexAt(root: string): Promise<ForgeIndex | null> {
+async function indexOf(store: ForgeStore | null, name: string): Promise<ForgeIndex | null> {
   try {
-    const response = await fetch(`${root}looks.json`);
-    return response.ok ? readIndex(await response.json()) : null;
+    const json = await store?.table(name);
+    return json ? readIndex(json) : null;
   } catch (error) {
-    console.warn(`The forge's index at ${root} could not be read:`, error);
+    console.warn(`The forge's index ${name} could not be read:`, error);
     return null;
   }
 }
 
-async function paletteOf(): Promise<Palette> {
-  const response = await fetch(new URL('../../../shared/palette.json', import.meta.url));
-  return readPalette(await response.json());
-}
-
 /** Starts the testground on `device`, drawing into `canvas`, with the page in `platform` and the panel in `link`; the
- *  figure is moved by `walker` over the course. Done once the first frame is asked for. */
+ *  room's link predicts the figure's body with `walker`, and alone, the room runs on a thread `startRoom` starts. Done
+ *  once the first frame is asked for. */
 export async function runTestground(
   device: GPUDevice,
   canvas: OffscreenCanvas,
   platform: Platform,
+  startRoom: () => RoomThread,
   link: TestLink,
   walker: Walker,
 ): Promise<void> {
   watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
   const context = configureCanvas(device, canvas);
   const format = navigator.gpu.getPreferredCanvasFormat();
+  const store = await ForgeStore.open(FORGE).catch((error: unknown) => {
+    console.warn("The forge's renders could not be opened:", error);
+    return null;
+  });
   const [palette, index, firstIndex] = await Promise.all([
-    paletteOf(),
-    indexAt(FORGE),
-    indexAt(`${FORGE}${FIRST_PERSON}/`),
+    loadPalette(),
+    indexOf(store, 'looks'),
+    indexOf(store, FIRST_PERSON),
   ]);
   const scene = await SceneDraw.create(device, format, COURSE, FIELD);
   const cards = await CardDraw.create(device, format, 'depth32float', scene.buffer, palette, STOPS.shot[0]);
@@ -89,16 +101,28 @@ export async function runTestground(
     OverlayDraw.create(device, format, 'depth32float'),
   ]);
   const effects = new Effects();
-  if (!index) platform.say('noRenders');
-  const strips = new StripStore(device, FORGE);
+  // The room's own line, while it has one, in place of the testground's.
+  const ownLine: Line | null = index ? null : 'noRenders';
+  platform.say(ownLine);
+  const said = { line: (line: Line | null) => platform.say(line ?? ownLine), outdated: () => platform.outdated() };
+  const room = openRoomLink(dialFor(platform, startRoom), walker, said, realClock);
+  addEventListener('online', () => room.networkBack());
+  const fetcher = new StripFetcher(stripBytes, (bytes, type) => Promise.resolve(new Blob([bytes], { type })));
+  const placesOf = (paths: readonly string[]): Places =>
+    Object.fromEntries(paths.map((path) => [path, store?.where(path) ?? null]));
+  const strips = new StripStore(device, (path) => fetcher.strip(path, placesOf([path, twinOf(path)])));
+  if (firstIndex) fetcher.fetchAhead(placesOf(everyStrip(firstIndex, FIRST_PERSON)));
+  // The dress fetched ahead last: a new one, or another weapon in hand, fetches its moves ahead of need.
+  let fetchedFor = '';
   const frames = (body: string, move: string) => (index ? framesOf(index, body, move) : 0);
-  walker.setCourse(COURSE);
-  const player = new Player(walker, standingAt(...START, START_FACING), frames);
+  const player = new Player(standingAt(...START, START_FACING), frames);
   // The rifle's shot runs as many frames as the first person's picture of it has.
   player.rifle.frames = (firstIndex && framesOf(firstIndex, FIRST_PERSON, FP_MOVES.rifleShot)) || player.rifle.frames;
   const controls = new Controls(START_FACING);
   const [camera, steps, motion] = [new Camera(), new FixedStep(), new FpMotion()];
   const [worldSlot, smearSlot, worldCard] = [new CardSlot(cards), new CardSlot(cards), new KeptCard()];
+  const others = new Others(cards);
+  let othersAt: ReadonlyMap<number, Body> = new Map();
   const screens = [0, 1].map(() => ({ slot: new CardSlot(cards), kept: new KeptCard() }));
   let size: View = platform.view;
   let laidOut: View | null = null;
@@ -131,6 +155,12 @@ export async function runTestground(
     const { view, mirrored } = viewOf(facing, feet[0], feet[1], seen.eye[0], seen.eye[1]);
     const drawn = { feet, facing, mirrored, muzzle: null as Vec3 | null };
     if (!index) return drawn;
+    const ready = player.arms.ready;
+    const dress = JSON.stringify({ ...player.figure, carried: null, ready });
+    if (dress !== fetchedFor) {
+      fetchedFor = dress;
+      fetcher.fetchAhead(placesOf(stripsOf(player.figure, index, ready === 'none' ? '' : `${ready}_`)));
+    }
     const { move, frame } = player.move;
     const body = player.dress.body;
     const stacked = layersOf(player.figure, move, index);
@@ -280,7 +310,12 @@ export async function runTestground(
         player.keyed(controls);
         camera.firstPerson = player.firstPerson;
         camera.scrolled(controls.wheelNotches);
-        player.step(seconds, steps.advance(seconds), controls.held(), controls);
+        for (let ticks = steps.advance(seconds); ticks > 0; ticks--) {
+          room.tick(controls.held());
+          player.moved(room.predicted);
+        }
+        othersAt = room.drawn(seconds, steps.share).others;
+        player.step(seconds, controls);
         if (player.pulledTrigger) motion.kicked(effects.feel);
         effects.stepped(seconds, player);
         clock += seconds;
@@ -306,6 +341,17 @@ export async function runTestground(
         const seen = camera.seen(head, controls.yaw, controls.pitch, aspect, COURSE, seconds, aimed, kick);
         const encoder = device.createCommandEncoder();
         const pass = scene.begin(encoder, target, packScene(seen, aspect, palette));
+        if (index) {
+          const eye = [seen.eye[0], seen.eye[1]] as const;
+          others.draw(pass, othersAt, seconds, {
+            index,
+            strips,
+            figure: player.figure,
+            skin: skinOf(),
+            eye,
+            lit: effects.lit,
+          });
+        }
         const hands = player.firstPerson ? laidHands() : null;
         const figure = player.firstPerson ? null : drawFigure(pass, seen);
         const screenPoint = hands?.rifle && muzzleOf(firstIndex!, FIRST_PERSON, hands.rifle.move, 0, hands.rifle.frame);
@@ -334,7 +380,8 @@ export async function runTestground(
     },
     device.queue,
     new FrameGuard((error) => platform.fault(error)),
-    null,
+    // `?perf` times each frame's work on the processor; the GPU's own time is the game page's alone.
+    platform.perfShown ? new PerfMeter((perf) => platform.showPerf({ ...perf, link: room.measured })) : null,
     requestAnimationFrame,
   );
 }

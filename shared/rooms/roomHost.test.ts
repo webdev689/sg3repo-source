@@ -19,8 +19,8 @@ test('a room welcomes a player, takes the inputs a browser writes in order, and 
   assert.deepEqual(page.read(), [{ welcome: { protocol: PROTOCOL, player: 1, tickHz: 60, snapshotEvery: 2 } }]);
   const sent: PageInput[] = [];
   for (let sequence = 1; sequence <= 30; sequence++) {
-    // Pushed right, the newest eight sent each time, as a page on a lossy link sends them.
-    sent.push({ sequence, seen: 0n, x: 1, y: 0 });
+    // Pushed east, the newest eight sent each time, as a page on a lossy link sends them.
+    sent.push({ sequence, seen: 0n, sideways: 1 });
     host.message(page, inputsBytes(sent.slice(-8)));
     clock.advance(STEP_MS);
   }
@@ -33,7 +33,7 @@ test('a room welcomes a player, takes the inputs a browser writes in order, and 
   const across = snapshots.map(({ bodies }) => bodies.find((body) => body.player === 1)?.x ?? Number.NaN);
   assert.ok(
     across.every((x, index) => index === 0 || x > (across[index - 1] ?? 0)),
-    `moved right each time: ${across.join(', ')}`,
+    `moved east each time: ${across.join(', ')}`,
   );
   assert.equal(page.closed, null);
 });
@@ -49,13 +49,13 @@ test("snapshots go out every other tick, at the room's rate", async () => {
   );
 });
 
-/** A page's inputs pushing right, each message the newest eight. */
+/** A page's inputs pushing east, each message the newest eight. */
 function pushing(host: RoomHost, page: PageSocket) {
   const sent: PageInput[] = [];
   return {
     sent,
     send: () => {
-      sent.push({ sequence: sent.length + 1, seen: 0n, x: 1, y: 0 });
+      sent.push({ sequence: sent.length + 1, seen: 0n, sideways: 1 });
       host.message(page, inputsBytes(sent.slice(-8)));
     },
   };
@@ -243,7 +243,7 @@ test('a player whose game sends only inputs the room has already, none, or a hel
     await joined(host, '203.0.113.3'),
     await joined(host, '203.0.113.4'),
   ];
-  const first = inputsBytes([{ sequence: 1, seen: 0n, x: 0, y: 0 }]);
+  const first = inputsBytes([{ sequence: 1, seen: 0n }]);
   host.message(repeats, first);
   const inputs = pushing(host, playing);
   const play = (millis: number) => {
