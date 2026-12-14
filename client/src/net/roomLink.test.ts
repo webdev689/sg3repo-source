@@ -99,7 +99,7 @@ test('the body predicted is the one drawn on the last tick, and moves a tick at 
   const mover = player(host, clock, 'mover');
   await play(clock, 10, [[mover.link, RIGHT]]);
   const before = mover.link.predicted;
-  mover.link.tick(RIGHT);
+  assert.equal(mover.link.tick(RIGHT), true, 'a tick played says so');
   const after = mover.link.predicted;
   assert.ok(before && after && after !== before);
   assert.deepEqual([...(mover.link.drawn(0, 1).own ?? [])], [...after], 'the whole tick on, it is drawn as it is');
@@ -161,6 +161,9 @@ test('what a network held back for seconds while the room was still heard goes t
   await play(clock, 30, [[link, RIGHT]]);
   holding = true;
   await play(clock, 240, [[link, RIGHT]]);
+  const stood = link.predicted;
+  assert.equal(link.tick(RIGHT), false, 'past the inputs kept, a tick plays none and says so');
+  assert.equal(link.predicted, stood, 'and leaves the fighter as it was');
   holding = false;
   for (const bytes of held) through(bytes);
   await play(clock, 60, [[link, RIGHT]]);

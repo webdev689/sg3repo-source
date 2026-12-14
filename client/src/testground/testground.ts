@@ -316,8 +316,8 @@ export async function runTestground(
         camera.firstPerson = player.firstPerson;
         camera.scrolled(controls.wheelNotches);
         for (let ticks = steps.advance(seconds); ticks > 0; ticks--) {
-          room.tick(controls.held());
-          player.moved(room.predicted);
+          // A tick that played no input moves nothing: what the room corrected was shown as it was predicted.
+          if (room.tick(controls.held())) player.moved(room.predicted);
         }
         const drawn = room.drawn(seconds, steps.share);
         [othersAt, ownAt] = [drawn.others, drawn.own && placeOf(drawn.own)];

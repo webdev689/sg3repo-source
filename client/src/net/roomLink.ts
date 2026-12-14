@@ -26,8 +26,9 @@ export interface Drawn {
 export interface RoomLink {
   /** Plays one room tick with `controls` held: an input numbered, predicted and sent. Nothing is played while the
    *  room is not joined, or has gone unheard too long; a room that let the player go as away, or that waits for the
-   *  hidden tab to play, is joined again. */
-  tick(controls: Held): void;
+   *  hidden tab to play, is joined again. Whether an input played: a tick that played none leaves `predicted` as the
+   *  room's word last put it, whose arms' doings were shown when they were predicted. */
+  tick(controls: Held): boolean;
   /** The player's own fighter after the last tick played, as predicted, exact: null until the room first says where
    *  it is. A new fighter each tick played, or as the room's word moves it. */
   readonly predicted: Fighter | null;
@@ -112,10 +113,10 @@ class Link implements RoomLink {
     this.connection.networkBack();
   }
 
-  tick(controls: Held): void {
+  tick(controls: Held): boolean {
     this.connection.played();
     const joined = this.joined;
-    if (!joined) return;
+    if (!joined) return false;
     if (this.dress !== joined.dressSent && this.connection.canSend) {
       this.connection.send(dressBytes(this.dress));
       joined.dressSent = this.dress;
@@ -124,12 +125,13 @@ class Link implements RoomLink {
     const inputs = this.connection.canSend && joined.prediction.next(controls, joined.keeper.newest?.tick ?? 0);
     if (!inputs) {
       joined.prediction.stand();
-      return;
+      return false;
     }
     const newest = inputs.at(-1);
-    if (!newest) return;
+    if (!newest) return false;
     this.connection.send(inputsBytes(inputs));
     this.measure.sent(newest.sequence, this.clock.now());
+    return true;
   }
 
   drawn(seconds: number, share: number): Drawn {
