@@ -4,10 +4,11 @@
 // first person's hands over the view; the swings' arcs and the shots over the world under the hands, and the
 // crosshair and the sights' marks over all. Without the forge's renders it says so, and draws the course alone.
 import { CardDraw, CardSlot } from '../forge/cardDraw.ts';
-import { layersOf, mirroredLayers, OUTFIT, RIFLE } from '../forge/figure.ts';
+import { layersOf, mirroredLayers, OUTFIT, RIFLE, stripsOf } from '../forge/figure.ts';
 import {
   type Cell,
   draws,
+  everyStrip,
   FIRST_PERSON,
   type ForgeIndex,
   framesOf,
@@ -17,6 +18,8 @@ import {
   readIndex,
 } from '../forge/looks.ts';
 import { type Palette, rampOf, readPalette } from '../forge/palette.ts';
+import { ForgeStore, stripBytes } from '../forge/store.ts';
+import { type Places, StripFetcher, twinOf } from '../forge/stripFetcher.ts';
 import { StripStore } from '../forge/strips.ts';
 import { PIXELS_PER_METRE, viewOf } from '../forge/views.ts';
 import { FixedStep } from '../game/fixedStep.ts';
@@ -49,12 +52,12 @@ import { punchWay } from './shotKick.ts';
 const FORGE = '/forge/';
 
 /** The forge's index under `root`, or null where there is none to read: not rendered yet, or broken. */
-async function indexAt(root: string): Promise<ForgeIndex | null> {
+async function indexOf(store: ForgeStore | null, name: string): Promise<ForgeIndex | null> {
   try {
-    const response = await fetch(`${root}looks.json`);
-    return response.ok ? readIndex(await response.json()) : null;
+    const json = await store?.table(name);
+    return json ? readIndex(json) : null;
   } catch (error) {
-    console.warn(`The forge's index at ${root} could not be read:`, error);
+    console.warn(`The forge's index ${name} could not be read:`, error);
     return null;
   }
 }
@@ -76,10 +79,14 @@ export async function runTestground(
   watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
   const context = configureCanvas(device, canvas);
   const format = navigator.gpu.getPreferredCanvasFormat();
+  const store = await ForgeStore.open(FORGE).catch((error: unknown) => {
+    console.warn("The forge's renders could not be opened:", error);
+    return null;
+  });
   const [palette, index, firstIndex] = await Promise.all([
     paletteOf(),
-    indexAt(FORGE),
-    indexAt(`${FORGE}${FIRST_PERSON}/`),
+    indexOf(store, 'looks'),
+    indexOf(store, FIRST_PERSON),
   ]);
   const scene = await SceneDraw.create(device, format, COURSE, FIELD);
   const cards = await CardDraw.create(device, format, 'depth32float', scene.buffer, palette, STOPS.shot[0]);
@@ -90,7 +97,13 @@ export async function runTestground(
   ]);
   const effects = new Effects();
   if (!index) platform.say('noRenders');
-  const strips = new StripStore(device, FORGE);
+  const fetcher = new StripFetcher(stripBytes, (bytes, type) => Promise.resolve(new Blob([bytes], { type })));
+  const placesOf = (paths: readonly string[]): Places =>
+    Object.fromEntries(paths.map((path) => [path, store?.where(path) ?? null]));
+  const strips = new StripStore(device, (path) => fetcher.strip(path, placesOf([path, twinOf(path)])));
+  if (firstIndex) fetcher.fetchAhead(placesOf(everyStrip(firstIndex, FIRST_PERSON)));
+  // The dress fetched ahead last: a new one, or another weapon in hand, fetches its moves ahead of need.
+  let fetchedFor = '';
   const frames = (body: string, move: string) => (index ? framesOf(index, body, move) : 0);
   walker.setCourse(COURSE);
   const player = new Player(walker, standingAt(...START, START_FACING), frames);
@@ -131,6 +144,12 @@ export async function runTestground(
     const { view, mirrored } = viewOf(facing, feet[0], feet[1], seen.eye[0], seen.eye[1]);
     const drawn = { feet, facing, mirrored, muzzle: null as Vec3 | null };
     if (!index) return drawn;
+    const ready = player.arms.ready;
+    const dress = JSON.stringify({ ...player.figure, carried: null, ready });
+    if (dress !== fetchedFor) {
+      fetchedFor = dress;
+      fetcher.fetchAhead(placesOf(stripsOf(player.figure, index, ready === 'none' ? '' : `${ready}_`)));
+    }
     const { move, frame } = player.move;
     const body = player.dress.body;
     const stacked = layersOf(player.figure, move, index);

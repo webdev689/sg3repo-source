@@ -35,7 +35,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The testspace is live at stargrim.pages.dev and publishes on each push to main
   ([[The Testspace Goes Live on Cloudflare Pages]]). It flies alone. The testground publishes with it, at
   `/testground/` ([[The Testground Goes Live Beside the Testspace]]); the workflow keeps the figure it drew, under two
-  hours from nothing, and draws only what changed.
+  hours from nothing, and draws only what changed. Its strips go to R2 and are fetched ahead of need, as No Shores
+  does ([[The Forge's Renders Are Published and Fetched as No Shores Does]]); the first publish waits on the next push
+  to main, and whether a first swing now plays at once waits on the owner playing it.
 - Nothing else is deployed. A deploy needs the owner's yes, the Cloudflare account's D1 database and the pages'
   origins set ([[The Server]], [[Accounts]]); before the rooms go live, a test deploy measures what one very large
   message costs a room ([[The Server]]).

@@ -7,6 +7,9 @@ code:
   - tools/forge/fprender.py
   - tools/forge/shiprender.py
   - tools/forge/meshspec.py
+  - tools/forge/pack.py
+  - tools/forge/publish.py
+  - tools/forge/r2.py
 ---
 # Rendering the Forge
 
@@ -83,6 +86,16 @@ every key before it draws: about fifteen seconds a body, 45 for first person's s
 holds; a hold the change moved is measured again, the rifle's two in over a minute. A change to the rifle's shape then
 draws only what shows it: 900 frames of each body (the rifle in hand and on the back), first person's 57 and three
 items.
+
+## Publishing
+
+`python3 -I tools/forge/publish.py --forge forge-out`, with Pillow, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`,
+publishes the figure and first person to R2 ([[Publishing and Fetching the Renders]]). `pack.py` re-encodes every
+strip the indexes list as lossless WebP, its texels exact, laid end to end in packs of at most 19 MiB, a strip
+beside its depth and a move's strips together, and indexes each picture's pack, offset and length. The packs, their
+index and the two indexes go to R2 named by the hash of their bytes, so what is there already is not sent again, and
+each is checked served. It writes `forge-out/renders.json`, the manifest the site carries. The site's workflow
+publishes on each push to main; `test_publish.py` checks a pack round trip offline.
 
 ## Check
 

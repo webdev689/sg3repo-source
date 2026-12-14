@@ -22,7 +22,7 @@ test('a layer’s strips lie colour over depth in one texture, the depth startin
       copyExternalImageToTexture: (_from: unknown, to: { origin?: number[] }) => origins.push(to.origin ?? [0, 0]),
     },
   } as unknown as GPUDevice;
-  const store = new StripStore(device, '/forge/', () => Promise.resolve(new Response('picture')));
+  const store = new StripStore(device, () => Promise.resolve(new Blob(['picture'])));
   assert.equal(store.strip('man', 'body', 'idle'), undefined);
   await new Promise((done) => setTimeout(done, 0));
   const strip = store.strip('man', 'body', 'idle');

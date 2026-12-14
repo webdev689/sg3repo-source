@@ -45,6 +45,9 @@ in the palette's colours only.
 - On the web it is at `/testground/`, on the testspace's site, published with it on each push to main
   ([[The Testground Goes Live Beside the Testspace]]). The workflow draws the figure itself, as `render.py --all`
   does, starting from what its last run drew and keeping what it draws even when it is stopped ([[Testspace]]).
+  It publishes the strips to R2 and the site carries only their manifest, `/forge/renders.json`
+  ([[Publishing and Fetching the Renders]]): the page reads each strip out of its pack a block at a time, and the
+  browser keeps the blocks, so a second visit fetches nothing. Without a manifest each strip is its own file.
 - Its page and its worker are those of [[The Game Thread]], with the testground in place of the game: the page hears
   the player and hands the canvas over; the worker asks for the device, loads the walker, and draws. The panel's asks
   and what the figure is go between them as the testground's own messages, beside the game's.
@@ -110,8 +113,9 @@ the view. The up and down arrows, V, C, R and H are the testground's own.
   strip and keeps the one the forge's law shows: nearest first, a layer's order and cover where two meet on one part
   of the body, a worn layer under what hangs over it. Each texel sits at its own depth, so a block hides what is
   behind it. The forge draws the skin in the middle tone and marks its texels; a marked texel is swapped step for
-  step to the tone chosen. Up to eight layers stack at once; strips load as a move first needs them, and the card
-  holds its last frame meanwhile.
+  step to the tone chosen. Up to eight layers stack at once. Each dress, and each weapon made ready, fetches every
+  move's strips ahead of need, six at a time, the weapon's own moves first, and first person's at the start; a strip's
+  texture is made from its bytes as a move first needs it, and the card holds its last frame meanwhile.
 - **Third person**: the camera stands 2 m behind the head and half a metre up, eases there, and comes in short of a
   block or the ground behind; the wheel sets it from 0.8 m to 10 m, a fifth of a metre a notch.
 - **First person**: [[First-Person View]].

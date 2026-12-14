@@ -1,6 +1,7 @@
-// The forge's strips as textures, fetched as a figure first needs them: a layer's colour strip with its depth strip
-// laid under it in one texture, so a card binds one texture a layer. The browser decodes each picture as it is, its
-// colours and its alpha untouched, because the depth's bytes are numbers, not colours.
+// The forge's strips as textures, made as a figure first needs them from the bytes the fetcher holds, most fetched
+// ahead of need (stripFetcher.ts): a layer's colour strip with its depth strip laid under it in one texture, so a
+// card binds one texture a layer. The browser decodes each picture as it is, its colours and its alpha untouched,
+// because the depth's bytes are numbers, not colours.
 import { TEXTURE_USAGE } from '../gpu/usage.ts';
 import { stripPath } from './looks.ts';
 
@@ -22,18 +23,17 @@ interface Kept {
   used: number;
 }
 
-/** The strips of one folder of the forge's renders, served under `root` (ending in a slash). */
+/** The forge's strips as textures, from the pictures `picture` gives by the forge's path. */
 export class StripStore {
   private readonly device: GPUDevice;
-  private readonly root: string;
-  private readonly fetched: (path: string) => Promise<Response>;
+  private readonly picture: (path: string) => Promise<Blob | null>;
   private readonly kept = new Map<string, Kept>();
   private readonly loading = new Set<string>();
   private frame = 0;
   private bytes = 0;
 
-  constructor(device: GPUDevice, root: string, fetched: (path: string) => Promise<Response> = (path) => fetch(path)) {
-    [this.device, this.root, this.fetched] = [device, root, fetched];
+  constructor(device: GPUDevice, picture: (path: string) => Promise<Blob | null>) {
+    [this.device, this.picture] = [device, picture];
   }
 
   /** A new frame: what is drawn from now on counts as drawn lately. */
@@ -70,8 +70,8 @@ export class StripStore {
   private async fetchStrip(body: string, layer: string, move: string): Promise<StripTexture | null> {
     const pictures = await Promise.all(
       [false, true].map(async (depth) => {
-        const response = await this.fetched(`${this.root}${stripPath(body, layer, move, depth)}`);
-        return response.ok ? createImageBitmap(await response.blob(), AS_IS) : null;
+        const picture = await this.picture(stripPath(body, layer, move, depth));
+        return picture ? createImageBitmap(picture, AS_IS) : null;
       }),
     );
     const [colour, depth] = pictures;
