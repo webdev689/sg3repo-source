@@ -4,7 +4,9 @@ A part's space: its root at the origin, its axis up +Z to the far end its poses 
 +X. The blade is held in the right fist, the root the fist's middle on the grip; the rifle in both hands, the right fist
 on its grip and the left hand round its forestock, or round its cell in a reload. The holds' poses, lights and the
 rifle's points and cell are specs/fp-holds.json's: a model held so lays its grip, forestock and cell on those. A fist is
-closed on what it holds by a search (`grip`, `_close`); every mesh of an arm then bends by that one hand's joints."""
+closed on what it holds by a search (`grip`, `_close`); every mesh of an arm then bends by that one hand's joints.
+The empty hands (`FISTS`): the part is the right arm, elbow to middle knuckle, its fist closed so round a hilt not
+drawn (`_empty`), swung through a stride by `STROKE` (`stride`)."""
 import json
 import math
 import os
@@ -16,6 +18,7 @@ import fphand
 
 SPEC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'specs', 'fp-holds.json')
 RIGHT, LEFT = 'R', 'L'
+FISTS = 'fists'   # the empty hands' hold: the right arm alone is drawn, and the page mirrors it for the left
 # the fist's search: the grip's places tried, in hand lengths up the hand from the wrist and out before the knuckles;
 # its slant (the index's end higher); how much faster each middle joint closes than its knuckle, so the fingers wrap
 # the grip; the thumb's bend as it closes over it; and the knuckles' and middle joints' furthest
@@ -42,15 +45,50 @@ PAD = 0.55   # how far along the index's last bone its pad is, which presses the
 # how far toward the fingers the fist lies from where the round grip's fist holds its grip: low enough in the palm
 # for the fingers to wrap the hilt and the thumb to meet them (found by measuring every contact)
 HILT_SLIDE = 0.011
+# the hilt the empty fist closes round, not drawn: the thinnest the search closes the fingers round with none of them,
+# bare or gloved, in the palm, and the thumb on them as the hand check asks
+EMPTY_R = 0.003
+# the running arm's stroke on the design screen, set by hand: the knuckles at its top and their travel down and out to
+# its bottom; the elbow out from them and below the screen, further out and lower as the arm falls; its depth, nearer
+# at the top; the turn and the tilt held, the wrist leading the fist up and trailing it down
+STROKE = {'tip': (214.0, 118.0), 'travel': (42.0, 100.0), 'elbow': (45.0, 262.0), 'elbow_travel': (20.0, 20.0),
+          'depth': (0.5, 0.15), 'roll': 100.0, 'tilt': 10.0, 'wrist': 12.0}
+RUN_FRAMES = 8   # a stride's frames, as many as the page's run reads
 _HOLDS = {}
 
 
+def stride(k):
+    """Frame `k` of the run, k eighths of a stride: the stroke at sin(2 pi k / 8) from its top (0, the fist forward, the
+    left foot down, frame 2) to its bottom (1, the fist passing the hip below the screen, frame 6), the wrist
+    leading while it rises. The page draws the left arm as the right mirrored, half a stride behind."""
+    S, phi = STROKE, 2.0 * math.pi * k / RUN_FRAMES
+    t, rising = (1.0 - math.sin(phi)) / 2.0, math.cos(phi)
+    tip = [S['tip'][0] + S['travel'][0] * t, S['tip'][1] + S['travel'][1] * t]
+    base = [tip[0] + S['elbow'][0] + S['elbow_travel'][0] * t, S['elbow'][1] + S['elbow_travel'][1] * t]
+    return {'base': base, 'depth': S['depth'][0] + S['depth'][1] * t, 'tip': tip, 'roll': S['roll'],
+            'wrist': S['wrist'] * rising, 'tilt': S['tilt']}
+
+
 def holds():
-    """Every hold by name: its shape (sizes, focal), length, light, moves' poses and points."""
+    """Every hold by name: its shape (sizes, focal), length, light, moves' poses and points. The empty hands' hold
+    (`FISTS`) wears the blade's arm, eye and light, so the arm looks the same with nothing in it; it holds nothing, and
+    its thumb closes on its fingers as the blade's does."""
     if not _HOLDS:
         with open(SPEC) as f:
             _HOLDS.update(json.load(f)['holds'])
+        blade = _HOLDS['blade']
+        _HOLDS[FISTS] = {**{k: blade[k] for k in ('shape', 'light', 'figure')},
+                         'length': fphand.WRIST + fphand.KNUCKLES * blade['shape']['hand'],
+                         'contacts': {'held': {RIGHT: {'thumb': 'fingers'}}},
+                         'moves': {'run': [stride(k) for k in range(RUN_FRAMES)]}}
     return _HOLDS
+
+
+def lit_at(name):
+    """How far before the eye hold `name`'s light is measured (fprender.py `Eye.use`): its poses' median depth; the
+    empty hands' at the blade's, whose light they wear, so the arm is lit as it is round the blade."""
+    h = holds()['blade' if name == FISTS else name]
+    return float(np.median([p['depth'] for frames in h['moves'].values() for p in frames]))
 
 
 def hold_of(move):
@@ -307,6 +345,19 @@ def _hilt(S):
     return _GRIPS['hilt']
 
 
+def _empty(S):
+    """The empty fist's joints, in the hand's own space: the fingers closed round a hilt `EMPTY_R` round that is not
+    drawn (`grip`), the thumb over the index's and middle finger's bones until it touches them, clear of that hilt
+    (`_thumb_over`), as the blade's fist is closed."""
+    if 'empty' not in _GRIPS:
+        joints, a, d, _ = grip(S['hand'], EMPTY_R)
+        H = fparm.hand(S['hand'], fparm.GLOVE)
+        fingers, _ = links(H.rig)
+        under = np.any([fingers[i][b] for i in (0, 1) for b in (1, 2)], axis=0)
+        _GRIPS['empty'] = _thumb_over(H, joints, under, lambda P: _off(P, a, d) - EMPTY_R)
+    return _GRIPS['empty']
+
+
 def _blade(S, pieces, pose):
     """The right arm on the blade's hilt (`_hilt`): the fist still, the forearm turned at the wrist by `lean` (toward
     the palm) and `swing` (toward the little finger)."""
@@ -509,6 +560,9 @@ def arms(name, move, pose, garments=()):
     pieces = fparm.dressed(S, garments)
     if name == 'blade':
         out = _blade(S, pieces, pose)
+    elif name == FISTS:   # the arm is the part: the empty fist bent at the wrist as the stroke turns it, mirrored
+        joints = {**_empty(S), 'wrist': pose['wrist'], 'tilt': pose['tilt']}
+        out = [(RIGHT, fphand.pose(p.v, p.rig, joints) * fparm.MIRROR, p.t, p.mat) for p in pieces]
     else:
         sleeve = [(g, m) for g, m in garments if fparm.GARMENTS[g].cover == 'arm']
         upper = (fparm.upper_girth(S, sleeve), sleeve[0][1] if sleeve else 'skin') if sleeve or not garments else None

@@ -84,13 +84,21 @@ export function viewMatrix(eye: Vec3, look: { forward: Vec3; right: Vec3; up: Ve
 }
 
 /** How far along the line from `from` to `to` it first comes within `clearance` of a block, as a share of it; 1 where
- *  it meets none. A block `from` stands in is passed. */
+ *  it meets none. A block `from` stands in is passed; one it stands nearer than `clearance` stops it at its face. */
 export function clearShare(from: Vec3, to: Vec3, blocks: readonly Block[], clearance: number): number {
   let nearest = 1;
+  const within = (block: Block, pad: number) => {
+    const [low, high] = [
+      [block.minX, block.minY, block.bottom],
+      [block.maxX, block.maxY, block.top],
+    ];
+    return [0, 1, 2].every((axis) => from[axis]! > low[axis]! - pad && from[axis]! < high[axis]! + pad);
+  };
   for (const block of blocks) {
-    const low = [block.minX - clearance, block.minY - clearance, block.bottom - clearance];
-    const high = [block.maxX + clearance, block.maxY + clearance, block.top + clearance];
-    if ([0, 1, 2].every((axis) => from[axis]! > low[axis]! && from[axis]! < high[axis]!)) continue;
+    if (within(block, 0)) continue;
+    const pad = within(block, clearance) ? 0 : clearance;
+    const low = [block.minX - pad, block.minY - pad, block.bottom - pad];
+    const high = [block.maxX + pad, block.maxY + pad, block.top + pad];
     let [enter, leave] = [0, 1];
     for (const axis of [0, 1, 2]) {
       const delta = to[axis]! - from[axis]!;

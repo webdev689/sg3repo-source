@@ -2,8 +2,9 @@
 against the weapons. A finding is a hand vertex more than `CLIP` inside a weapon, a declared contact more than `GAP`
 off (a bare hand's past the glove's thickness there, read off the glove's mesh), or a weapon that declares none: a
 hold's `contacts` (specs/fp-holds.json) or a weapon layer's (layers.py) name each hand's parts on the weapon's `SOLIDS`
-or the thumb on its `fingers`. The render draws nothing while a first-person finding stands (`gate`); a body's
-findings are reported, never gated.
+or the thumb on its `fingers`; the empty hands (fpheld.py `FISTS`) hold no weapon, and declare their thumb on their
+fingers alone. The render draws nothing while a first-person finding stands (`gate`); a body's findings are
+reported, never gated.
 
     python -I tools/forge/handaudit.py [--fp] [--body man,woman] [--views 0,1,2,3,4]"""
 import argparse
@@ -224,7 +225,10 @@ def _moved(at):
 
 
 def fp_placed(hold, move, pose):
-    """The weapons' solids as first person shows them at a frame (the rifle's three sights all on it)."""
+    """The weapons' solids as first person shows them at a frame (the rifle's three sights all on it); none in the
+    empty hands."""
+    if hold == fpheld.FISTS:
+        return []
     import aim
     made = _fp_made()
     if hold == 'blade':
@@ -258,8 +262,9 @@ def fp_hands(hold, move, pose, garments, dress):
     S = fpheld.holds()[hold]['shape']
     pieces = fparm.dressed(S, garments)
     got = fpheld.arms(hold, move, pose, garments)
-    sides = (fpheld.RIGHT,) if hold == 'blade' else (fpheld.RIGHT, fpheld.LEFT)
-    upper = hold != 'blade' and (not garments or any(fparm.GARMENTS[g].cover == 'arm' for g, _ in garments))
+    one = hold in ('blade', fpheld.FISTS)   # the right arm alone
+    sides = (fpheld.RIGHT,) if one else (fpheld.RIGHT, fpheld.LEFT)
+    upper = not one and (not garments or any(fparm.GARMENTS[g].cover == 'arm' for g, _ in garments))
     want = [(s, p) for s in sides for p in list(pieces) + ([None] if upper else [])]
     assert len(want) == len(got), (hold, len(want), len(got))
     out = []
