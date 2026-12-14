@@ -1,6 +1,6 @@
 // The messages between the game and its room, written and read with flatc's code from the schemas both sides share,
-// so the page and the room cannot read them apart. Bodies cross as the rules hold them, exact, so a prediction can
-// match the room's word to the bit.
+// so the page and the room cannot read them apart. Bodies cross as the walker holds them, exact, so a prediction can
+// match the room's word to the bit; what a body reads as does not cross, and the page's walker fills it in.
 
 import { Builder, ByteBuffer } from 'flatbuffers';
 import {
@@ -12,7 +12,30 @@ import {
 } from '../../../generated/messages/ts/from_room.ts';
 import { Hello, Input, Inputs, ToRoom, ToRoomBody } from '../../../generated/messages/ts/to_room.ts';
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
-import { type Controls, type Probe, probeOf } from '../rules/rules.ts';
+import {
+  BODY_CROUCHED,
+  BODY_ELAPSED,
+  BODY_FACING,
+  BODY_FLOATS,
+  BODY_FROM_X,
+  BODY_FROM_Y,
+  BODY_FROM_Z,
+  BODY_LIP,
+  BODY_MODE,
+  BODY_SETTLED,
+  BODY_TICKS,
+  BODY_TO_X,
+  BODY_TO_Y,
+  BODY_TO_Z,
+  BODY_VX,
+  BODY_VY,
+  BODY_VZ,
+  BODY_X,
+  BODY_Y,
+  BODY_Z,
+  MODES,
+} from '../../../generated/messages/ts/walkerLayout.ts';
+import type { Body as WalkerBody, Held } from '../rules/walker.ts';
 
 /** A player's first message from the room: its protocol, their number, and its rates. */
 export interface Welcome {
@@ -23,14 +46,15 @@ export interface Welcome {
   readonly snapshotEvery: number;
 }
 
-/** The room after a tick, built on `base` (0: on nothing): the bodies changed since, the player's own always; the
- *  number of their last input it took; and the players gone since the base. */
+/** The room after a tick, built on `base` (0: on nothing): the bodies changed since, the player's own always, each
+ *  with nothing yet of what it reads as; the number of their last input it took; and the players gone since the
+ *  base. */
 export interface Snapshot {
   readonly kind: 'snapshot';
   readonly tick: number;
   readonly base: number;
   readonly acknowledged: number;
-  readonly bodies: ReadonlyMap<number, Probe>;
+  readonly bodies: ReadonlyMap<number, WalkerBody>;
   readonly gone: readonly number[];
 }
 
@@ -38,7 +62,7 @@ export interface Snapshot {
 export interface Sent {
   readonly sequence: number;
   readonly seen: number;
-  readonly controls: Controls;
+  readonly controls: Held;
 }
 
 /** The first message on a socket: this build's protocol and the ticket to join with, empty alone. */
@@ -51,11 +75,13 @@ export function helloBytes(ticket: string): Uint8Array<ArrayBuffer> {
 
 /** Inputs, oldest first. */
 export function inputsBytes(inputs: readonly Sent[]): Uint8Array<ArrayBuffer> {
-  const builder = new Builder(64 + inputs.length * 32);
+  const builder = new Builder(64 + inputs.length * 48);
   Inputs.startInputsVector(builder, inputs.length);
   // A vector of structs is written from its end.
-  for (const { sequence, seen, controls } of [...inputs].reverse())
-    Input.createInput(builder, sequence, BigInt(seen), controls.x, controls.y);
+  for (const { sequence, seen, controls } of [...inputs].reverse()) {
+    const { forward, sideways, yaw, run, crouch, jump } = controls;
+    Input.createInput(builder, sequence, BigInt(seen), forward, sideways, yaw, run, crouch, jump);
+  }
   const body = Inputs.createInputs(builder, builder.endVector());
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Inputs, body));
   return builder.asUint8Array().slice();
@@ -68,14 +94,34 @@ function welcomeOf(message: FromRoom): Welcome | null {
   return { kind: 'welcome', protocol, player, tickHz: read.tickHz(), snapshotEvery: read.snapshotEvery() };
 }
 
+/** The walker's body a message's body holds, or null for one in no mode the walker has or with a number that is not
+ *  finite, which no step of the room's makes. */
+function bodyOf(read: Body): WalkerBody | null {
+  const body = new Float64Array(BODY_FLOATS);
+  [body[BODY_X], body[BODY_Y], body[BODY_Z]] = [read.x(), read.y(), read.z()];
+  [body[BODY_VX], body[BODY_VY], body[BODY_VZ], body[BODY_FACING]] = [read.vx(), read.vy(), read.vz(), read.facing()];
+  [body[BODY_MODE], body[BODY_CROUCHED], body[BODY_SETTLED]] = [read.mode(), read.crouched() ? 1 : 0, read.settled()];
+  [body[BODY_FROM_X], body[BODY_FROM_Y], body[BODY_FROM_Z]] = [read.fromX(), read.fromY(), read.fromZ()];
+  [body[BODY_TO_X], body[BODY_TO_Y], body[BODY_TO_Z], body[BODY_LIP]] = [
+    read.toX(),
+    read.toY(),
+    read.toZ(),
+    read.lip(),
+  ];
+  [body[BODY_ELAPSED], body[BODY_TICKS]] = [read.elapsed(), read.ticks()];
+  return MODES.includes(read.mode()) && body.every(Number.isFinite) ? body : null;
+}
+
 function snapshotOf(message: FromRoom): Snapshot | null {
   const read = message.body(new Shot()) as Shot | null;
   if (read === null) return null;
-  const bodies = new Map<number, Probe>();
+  const bodies = new Map<number, WalkerBody>();
   const body = new Body();
   for (let index = 0; index < read.bodiesLength(); index++) {
     if (read.bodies(index, body) === null) return null;
-    bodies.set(body.player(), probeOf(body.x(), body.y(), body.vx(), body.vy()));
+    const walker = bodyOf(body);
+    if (walker === null) return null;
+    bodies.set(body.player(), walker);
   }
   const [tick, base, gone] = [Number(read.tick()), Number(read.base()), Array.from(read.goneArray() ?? [])];
   return { kind: 'snapshot', tick, base, acknowledged: read.acknowledged(), bodies, gone };

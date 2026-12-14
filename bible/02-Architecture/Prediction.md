@@ -2,8 +2,8 @@
 type: system
 status: live
 code:
-  - client/src/rules/rules.ts#rulesFrom
-  - client/src/rules/rules.ts#loadRules
+  - client/src/rules/walker.ts#walkerFrom
+  - client/src/rules/walker.ts#loadWalker
   - client/src/game/fixedStep.ts#FixedStep
   - client/src/game/controls.ts#PLACEHOLDER_BINDINGS
   - client/src/game/controls.ts#HeldControls
