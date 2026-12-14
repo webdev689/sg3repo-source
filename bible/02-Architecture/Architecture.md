@@ -26,13 +26,14 @@ Its code sits in layers that import only downward ([[The Client Has One-Way Laye
 |---|---|---|
 | `page` | The page | Hears the player, plays sound, shows the canvas and the lines the player reads |
 | `platform` | Both | The messages between the threads, and what the game may ask of the page |
-| `rules` | The game thread | The game's rules, through their WebAssembly door |
+| `rules` | The game's, the testground's and the testspace's threads | The game's rules, through their WebAssembly doors |
 | `net` | The game thread | Reaches the room, signs in, predicts the player's moves |
 | `gpu` | The game thread | Draws with WebGPU |
 | `game` | The game thread | Runs the frames and holds the world |
 | `room` | Its own worker | The room a player plays alone |
-| `forge` | The testground's thread | Stacks the forge's strips into a figure on the GPU |
+| `forge` | The testground's and the testspace's threads | Stacks the forge's strips into a figure, and reads the ship's sheets |
 | `testground` | The testground's thread | The testground: its course, its figure and both views ([[Testground]]) |
+| `testspace` | The testspace's thread | The testspace: the ship, the drones and the sky ([[Testspace]]) |
 
 Each part has its own note:
 
