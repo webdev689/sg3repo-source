@@ -1,5 +1,5 @@
-"""The ships' forge without Blender: the model's spec, the ship's turn and mounts, the effects' list, and the sheets
-and their index as the page reads them."""
+"""The ships' forge without Blender: the model's spec, the views' grid and turns, the mounts, jets, paint and
+patterns, the effects, and the sheets and their index as the page reads them."""
 import json
 import math
 import os
@@ -43,22 +43,57 @@ class TestMeshSpec(unittest.TestCase):
 
 
 class TestShip(unittest.TestCase):
-    def test_a_heading_turns_the_nose_clockwise_from_north(self):
-        def nose(heading):
-            a = shipstage.yaw_of(heading)
-            return round(-math.sin(a), 9), round(math.cos(a), 9)
-        self.assertEqual(nose(0), (0.0, 1.0))
-        self.assertEqual(nose(shipstage.HEADINGS // 4), (1.0, 0.0))
-        self.assertEqual(nose(shipstage.HEADINGS // 2), (0.0, -1.0))
+    def test_the_grid_numbers_its_views_rolls_fastest(self):
+        views = shipstage.views()
+        self.assertEqual(len(views), len(shipstage.YAWS) * len(shipstage.PITCHES) * len(shipstage.ROLLS))
+        iy, ip, ir = 2, 3, 4
+        self.assertEqual(views[(iy * len(shipstage.PITCHES) + ip) * len(shipstage.ROLLS) + ir],
+                         (shipstage.YAWS[iy], shipstage.PITCHES[ip], shipstage.ROLLS[ir]))
 
-    def test_every_mount_lies_on_the_ship_and_pairs_left_with_right(self):
+    def test_a_view_turns_the_nose_right_up_and_the_right_wing_down(self):
+        def at(view, v):
+            return np.round(shipstage.turned(view) @ v, 9).tolist()
+        self.assertEqual(at((0, 0, 0), (1, 2, 3)), [1, 2, 3])
+        self.assertEqual(at((90, 0, 0), (0, 1, 0)), [1, 0, 0])
+        self.assertEqual(at((0, 90, 0), (0, 1, 0)), [0, 0, 1])
+        self.assertEqual(at((0, 0, 90), (1, 0, 0)), [0, 0, -1])
+
+    def test_blender_s_turn_is_the_view_s(self):
+        def r(axis, a):
+            c, s = math.cos(a), math.sin(a)
+            i, j = [(1, 2), (2, 0), (0, 1)][axis]
+            m = np.eye(3)
+            m[i, i], m[i, j], m[j, i], m[j, j] = c, -s, s, c
+            return m
+        for view in shipstage.views((-30, 10), (-20, 10), (-45, 30)):
+            x, y, z = shipstage.euler(view)
+            np.testing.assert_allclose(r(2, z) @ r(0, x) @ r(1, y), shipstage.turned(view), atol=1e-12)
+
+    def test_a_pixel_and_its_depth_give_back_the_point(self):
+        pts = np.random.default_rng(5).uniform(-8, 8, (50, 3))
+        xs, ys, depth = shipstage.project(pts)
+        np.testing.assert_allclose(shipstage.unproject(xs, ys, depth), pts, atol=1e-9)
+
+    def test_every_mount_lies_on_the_ship_points_one_way_and_pairs_left_with_right(self):
         for name, ((x, y, z), way) in vesper.MOUNTS.items():
             self.assertLess(abs(x), 7.5, name)
             self.assertLess(abs(y), 8.0, name)
+            self.assertAlmostEqual(float(np.linalg.norm(way)), 1.0, msg=name)
             if name.endswith('left'):
                 (rx, ry, rz), rway = vesper.MOUNTS[name[:-4] + 'right']
                 self.assertEqual((rx, ry, rz), (-x, y, z), name)
-                self.assertAlmostEqual(math.sin(rway), -math.sin(way), msg=name)
+                self.assertEqual(tuple(rway), (-way[0], way[1], way[2]), name)
+
+    def test_every_jet_fires_square_off_its_block_and_mirrors_its_twin(self):
+        for name, nozzles in vesper.JETS.items():
+            for at, way in nozzles:
+                self.assertEqual(sorted(abs(c) for c in way), [0, 0, 1], name)
+                block = vesper.NOSE_JET if at[1] > 0 else vesper.TAIL_JET
+                off = np.subtract(at, (math.copysign(block[0], at[0]), block[1], block[2]))
+                self.assertGreater(float(np.dot(off, way)), 0.1, name)
+            twin = name.replace('left', '?').replace('right', 'left').replace('?', 'right')
+            mirrored = [((-x, y, z), (-dx, dy, dz)) for (x, y, z), (dx, dy, dz) in nozzles]
+            self.assertEqual(sorted(vesper.JETS[twin]), sorted(mirrored), name)
 
     def test_the_gear_and_the_doors_ease_from_their_ends(self):
         self.assertEqual((vesper.eased(-1), vesper.eased(0), vesper.eased(1), vesper.eased(2)), (0, 0, 1, 1))
@@ -66,28 +101,41 @@ class TestShip(unittest.TestCase):
         for leg in vesper.GEAR.values():
             self.assertEqual(len(leg['stowed']), 2)
 
-    def test_every_effect_has_a_way_or_faces_the_camera_and_registers_its_looks(self):
-        for name, (ways, frames, build) in shipfx.EFFECTS.items():
-            self.assertIn(ways, (1, shipstage.HEADINGS), name)
+    def test_every_painted_look_is_on_its_channel_s_ramp_and_the_paint_fits_its_byte(self):
+        self.assertLessEqual(len(vesper.CHANNELS), 7)
+        self.assertLessEqual(len(vesper.PATTERNS), 5)
+        looks = {**vesper.LOOKS, **vesper.GLOWS, **shipfx.GLOWS}
+        for look, channel in {**vesper.PAINT, **shipfx.PAINT}.items():
+            self.assertEqual(looks[look][0], vesper.CHANNELS[channel - 1][1], look)
+
+    def test_every_pattern_paints_some_of_the_ship_but_not_all(self):
+        p = np.random.default_rng(7).uniform(-7, 7, (4000, 3))
+        for name, mask in vesper.PATTERNS.items():
+            held = mask(p)
+            self.assertEqual(held.shape, (4000,), name)
+            self.assertTrue(0.05 < held.mean() < 0.95, name)
+
+    def test_every_effect_has_frames_and_a_builder_and_every_part_has_its_own(self):
+        names = {'thrust_low', 'thrust_high', 'muzzle_left', 'muzzle_right', 'phaser'}
+        self.assertEqual(set(shipfx.MOUNTED), names | {f'jet_{jet}' for jet in vesper.JETS})
+        for name, (frames, build) in {**shipfx.MOUNTED, **shipfx.WORLD}.items():
             self.assertGreater(frames, 0, name)
             self.assertTrue(callable(build), name)
 
-    def test_a_flame_runs_from_its_start_to_its_tip_and_is_mirrored(self):
-        outline = shipfx.taper(2.0, 0.6, start=0.5)
-        vs = [v for _, v in outline]
-        self.assertAlmostEqual(min(vs), 0.5)
-        self.assertAlmostEqual(max(vs), 2.5)
-        self.assertTrue(0.25 < max(u for u, _ in outline) <= 0.3)
-        self.assertAlmostEqual(sum(u for u, _ in outline), 0.0)
+    def test_a_flame_swells_to_its_width_then_narrows_to_its_tip(self):
+        profile = shipfx.flame(2.0, 0.6, head=0.25, n=8)
+        self.assertEqual((profile[0][0], profile[-1][0]), (0.0, 2.0))
+        self.assertAlmostEqual(max(r for _, r in profile), 0.3)
+        self.assertLess(profile[-1][1], 0.01)
 
 
-def fake(w, h, x0, y0, depth=0.5):
+def fake(w, h, x0, y0, depth=0.5, paint=9):
     rgba = np.zeros((h, w, 4), np.uint8)
     rgba[...] = (200, 10, 10, 255)
     rgba[0, 0, 3] = 0
     zs = np.full((h, w), depth)
     zs[0, 0] = np.inf
-    return rgba, zs, x0, y0
+    return rgba, zs, np.full((h, w), paint, np.uint8), x0, y0
 
 
 class TestSheets(unittest.TestCase):
@@ -105,34 +153,37 @@ class TestSheets(unittest.TestCase):
             grid[y:y + h, x:x + w] = True
         self.assertEqual(sheets.pack(sizes, page=1024), (places, pages))
 
-    def test_depth_round_trips_and_is_empty_where_nothing_is_drawn(self):
+    def test_depth_and_paint_round_trip_and_are_empty_where_nothing_is_drawn(self):
         zs = np.array([[shipstage.DEPTH_BASE, 0.0, 3.25, np.inf]])
-        px = sheets.depth_rgba(zs).astype(np.float64)
+        px = sheets.depth_rgba(zs, np.array([[1, 2, 0b10100011, 4]], np.uint8)).astype(np.float64)
         back = (px[..., 0] * 256 + px[..., 1]) / shipstage.DEPTH_SCALE + shipstage.DEPTH_BASE
         np.testing.assert_allclose(back[0, :3], zs[0, :3], atol=1 / shipstage.DEPTH_SCALE)
+        self.assertEqual(px[0, :, 2].tolist(), [1, 2, 0b10100011, 0])
         self.assertEqual(px[0, :, 3].tolist(), [255, 255, 255, 0])
 
     def test_the_index_gives_each_frame_its_cell_about_the_origin(self):
         drawn = [(('ship', 'vesper', 'hull', 0, 0), fake(10, 6, 80, 85)),
                  (('ship', 'vesper', 'hull', 0, 1), None),
-                 (('ship', 'vesper', 'gear', 1, 1), fake(4, 4, 90, 90)),
-                 (('effect', 'bolt', None, 0, 2), fake(3, 7, 87, 84))]
+                 (('ship', 'vesper', 'gear_nose', 1, 1), fake(4, 4, 90, 90)),
+                 (('effect', 'blast', None, 2, 0), fake(3, 7, 87, 84))]
+        grid = {'yaws': [0], 'pitches': [0], 'rolls': [0, 15]}
+        meta = {'channels': [], 'patterns': list(vesper.PATTERNS)}
         with tempfile.TemporaryDirectory() as out:
-            index = sheets.write(out, drawn, (88, 88), 4, {'vesper': vesper.MOUNTS})
+            index = sheets.write(out, drawn, (88, 88), grid, {'vesper': meta})
             with open(os.path.join(out, sheets.INDEX)) as f:
                 self.assertEqual(json.load(f), json.loads(json.dumps(index)))
             for page in index['pages']:
                 self.assertTrue(os.path.exists(os.path.join(out, page['colour'])))
                 self.assertTrue(os.path.exists(os.path.join(out, page['depth'])))
-        layers = index['ships']['vesper']['layers']
-        self.assertEqual(layers['hull'][0][0][3:], [10, 6, -8, -3])
-        self.assertIsNone(layers['hull'][0][1])
-        self.assertEqual(layers['gear'][0], [])
-        self.assertEqual(layers['gear'][1][1][3:], [4, 4, 2, 2])
-        self.assertEqual(index['effects']['bolt'][0][:2], [None, None])
-        self.assertEqual(index['effects']['bolt'][0][2][3:], [3, 7, -1, -4])
-        self.assertEqual(len(index['ships']['vesper']['mounts']['phaser']), 4)
-        self.assertEqual(index['headings'], 4)
+        vesper_ = index['ships']['vesper']
+        self.assertEqual(vesper_['layers']['hull'][0][0][3:], [10, 6, -8, -3])
+        self.assertIsNone(vesper_['layers']['hull'][0][1])
+        self.assertEqual(vesper_['layers']['gear_nose'][0], [])
+        self.assertEqual(vesper_['layers']['gear_nose'][1][1][3:], [4, 4, 2, 2])
+        self.assertEqual(index['effects']['blast'][:2], [None, None])
+        self.assertEqual(index['effects']['blast'][2][3:], [3, 7, -1, -4])
+        self.assertEqual(vesper_['patterns'], list(vesper.PATTERNS))
+        self.assertEqual(index['views'], grid)
 
 
 if __name__ == '__main__':

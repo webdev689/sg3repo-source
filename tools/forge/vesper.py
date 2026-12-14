@@ -5,10 +5,12 @@ the chin, jets at the nose and the tail for strafing and turning, and three legs
 and a strut under each wingtip.
 
 Its moving parts hang on hinges (`build`), posed by `pose_gear` and `pose_doors`. Where each effect starts is in
-`MOUNTS`, in the ship's frame, so the page lays each effect where its part is; the flight rules fire from the same
+`MOUNTS`, in the ship's frame, so each effect is built on its part; the flight rules fire from the same
 places (crates/flight)."""
 import math
 import os
+
+import numpy as np
 
 import materials
 import meshspec
@@ -50,30 +52,67 @@ MODEL_LOOKS = {
     'vesper_lamp',
 }
 
+# The paint the page may change, a channel a look: the primary paint, the secondary, the trim and the engines' light,
+# each as built (ramp, base step). The page swaps a channel's ramp for another, step for step.
+CHANNELS = (('primary', 'sand', 13), ('secondary', 'ember', 8), ('trim', 'hazard', 11), ('engine', 'photon', 11))
+PAINT = {'vesper_porcelain': 1, 'vesper_cinnabar': 2, 'vesper_oxblood': 2, 'vesper_brass': 3, 'vesper_plasma': 4}
+
+
+def _waves(p):
+    """A smooth rolling field over the ship's frame, the same every run: camouflage's blotches where it is high."""
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    return np.sin(1.3 * np.abs(x) + 1.7) + np.sin(0.9 * y + 0.4) + np.sin(0.7 * (np.abs(x) + y) + 2.9 + z)
+
+
+# The patterns the page may choose, each a mask over the ship's frame (metres): where it holds, the primary paint and
+# the secondary trade places, so a pattern reads in whatever colours the page picks.
+PATTERNS = {
+    'stripes': lambda p: (np.abs(np.abs(p[..., 0]) - 0.5) < 0.16) | (np.abs(np.abs(p[..., 0]) - 2.12) < 0.2),
+    'chevrons': lambda p: (np.abs(p[..., 0]) > 3.3) & (((p[..., 1] + 0.7 * np.abs(p[..., 0])) % 2.2) < 0.8),
+    'split': lambda p: p[..., 0] < 0,
+    'bands': lambda p: (p[..., 1] % 3.0) < 1.0,
+    'camo': lambda p: _waves(p) > 0.6,
+}
+
 ENGINE_X, EXHAUST_Y = 2.12, -5.06
 GUN_X, GUN_Z, MUZZLE_Y = 3.45, 0.35, 1.7
 POD_X, POD_Y, POD_Z = 1.2, (-2.0, -0.2), 1.12
 LENS = (0.0, 6.6, -0.62)
-# Where each effect starts, ship's frame, metres, and the way it points: a bearing from the nose, clockwise.
+# Where each effect starts, ship's frame, metres, and the way it points: the engines, the guns, the launchers' tubes
+# and the phaser's lens. The flight rules fire from the same places.
 MOUNTS = {
-    'thrust_left': ((-ENGINE_X, EXHAUST_Y, 0.02), math.pi),
-    'thrust_right': ((ENGINE_X, EXHAUST_Y, 0.02), math.pi),
-    'muzzle_left': ((-GUN_X, MUZZLE_Y, GUN_Z), 0.0),
-    'muzzle_right': ((GUN_X, MUZZLE_Y, GUN_Z), 0.0),
-    'missile_left': ((-POD_X, -1.0, POD_Z), 0.0),
-    'missile_right': ((POD_X, -1.0, POD_Z), 0.0),
-    'phaser': (LENS, 0.0),
-    # The jets: each pushes the ship the opposite way to the way it fires.
-    'nose_left': ((-0.92, 5.0, 0.08), -math.pi / 2),
-    'nose_right': ((0.92, 5.0, 0.08), math.pi / 2),
-    'nose_front_left': ((-0.7, 5.42, 0.08), 0.0),
-    'nose_front_right': ((0.7, 5.42, 0.08), 0.0),
-    'tail_left': ((-3.42, -4.0, 0.3), -math.pi / 2),
-    'tail_right': ((3.42, -4.0, 0.3), math.pi / 2),
+    'thrust_left': ((-ENGINE_X, EXHAUST_Y, 0.02), (0.0, -1.0, 0.0)),
+    'thrust_right': ((ENGINE_X, EXHAUST_Y, 0.02), (0.0, -1.0, 0.0)),
+    'muzzle_left': ((-GUN_X, MUZZLE_Y, GUN_Z), (0.0, 1.0, 0.0)),
+    'muzzle_right': ((GUN_X, MUZZLE_Y, GUN_Z), (0.0, 1.0, 0.0)),
+    'missile_left': ((-POD_X, -1.0, POD_Z), (0.0, 1.0, 0.0)),
+    'missile_right': ((POD_X, -1.0, POD_Z), (0.0, 1.0, 0.0)),
+    'phaser': (LENS, (0.0, 1.0, 0.0)),
+}
+NOSE_JET, TAIL_JET = (0.86, 5.05, 0.08), (3.42, -4.0, 0.3)   # the right side's jet blocks' middles; the left mirrors
+
+
+def _jet(block, side, way):
+    """A nozzle's mouth on the `side` (-1 left, 1 right) block like `block`, firing `way` (its x for the right)."""
+    (x, y, z), (dx, dy, dz) = block, way
+    half = (0.15, 0.36, 0.17) if block is NOSE_JET else (0.19, 0.36, 0.19)
+    return (side * x + dx * side * half[0], y + dy * half[1], z + dz * half[2]), (side * dx, dy, dz)
+
+
+# The jets, each as the flight rules name it: the nozzles that fire together, each a mouth and the way it fires.
+# Each pushes the ship the opposite way to the way it fires.
+JETS = {
+    'nose_left': [_jet(NOSE_JET, -1, (1, 0, 0))], 'nose_right': [_jet(NOSE_JET, 1, (1, 0, 0))],
+    'nose_up': [_jet(NOSE_JET, s, (0, 0, 1)) for s in (-1, 1)],
+    'nose_down': [_jet(NOSE_JET, s, (0, 0, -1)) for s in (-1, 1)],
+    'nose_front_left': [_jet(NOSE_JET, -1, (0, 1, 0))], 'nose_front_right': [_jet(NOSE_JET, 1, (0, 1, 0))],
+    'tail_left': [_jet(TAIL_JET, -1, (1, 0, 0))], 'tail_right': [_jet(TAIL_JET, 1, (1, 0, 0))],
+    'tail_left_up': [_jet(TAIL_JET, -1, (0, 0, 1))], 'tail_left_down': [_jet(TAIL_JET, -1, (0, 0, -1))],
+    'tail_right_up': [_jet(TAIL_JET, 1, (0, 0, 1))], 'tail_right_down': [_jet(TAIL_JET, 1, (0, 0, -1))],
 }
 # The legs, each on a hinge under the hull: its length, and its turn (about +X, then +Y, degrees) stowed and down.
 # The nose's folds back under the chin; the struts under the wingtips fold in under the wings, and stand out past
-# them, so the camera high over the ship sees them come down at most headings.
+# them, so the chasing camera sees them come down at the wings' ends.
 GEAR = {
     'nose': {'hinge': (0.0, 4.3, -0.6), 'length': 1.85, 'stowed': (-92.0, 0.0), 'down': (0.0, 0.0)},
     'left': {'hinge': (-7.0, -4.4, -0.45), 'length': 2.0, 'stowed': (0.0, -90.0), 'down': (0.0, 10.0)},
@@ -128,21 +167,22 @@ def phaser():
 
 
 def jets():
-    """The jets' blocks: one each side of the nose, firing out and forward, and one on each tail fin's root, firing
-    out; each nozzle a dark mouth on its block's face."""
+    """The jets' blocks, one each side of the nose and one on each tail fin's root, each nozzle a dark mouth on its
+    block's face."""
     obs = []
     for name in ('left', 'right'):
-        s = side_of(name)
-        (nx, ny, nz), _ = MOUNTS[f'nose_{name}']
-        obs.append(kit.box(f'vesper_jet_nose_{name}', (nx - s * 0.2 - 0.1, 4.7, nz - 0.12),
-                           (nx - s * 0.2 + 0.1, 5.4, nz + 0.12), 'vesper_titanium', bevel=0.015))
-        obs.append(kit.box(f'vesper_jet_nose_mouth_{name}', (nx - s * 0.1 - 0.02, 4.88, nz - 0.07),
-                           (nx - s * 0.1 + 0.02, 5.12, nz + 0.07), 'vesper_intake'))
-        (tx, ty, tz), _ = MOUNTS[f'tail_{name}']
-        obs.append(kit.box(f'vesper_jet_tail_{name}', (tx - s * 0.2 - 0.12, ty - 0.35, tz - 0.16),
-                           (tx - s * 0.2 + 0.12, ty + 0.35, tz + 0.16), 'vesper_titanium', bevel=0.015))
-        obs.append(kit.box(f'vesper_jet_tail_mouth_{name}', (tx - s * 0.1 - 0.02, ty - 0.14, tz - 0.08),
-                           (tx - s * 0.1 + 0.02, ty + 0.14, tz + 0.08), 'vesper_intake'))
+        side = side_of(name)
+        for block in (NOSE_JET, TAIL_JET):
+            (x, y, z), half = block, (0.15, 0.36, 0.17) if block is NOSE_JET else (0.19, 0.36, 0.19)
+            x *= side
+            where = 'nose' if block is NOSE_JET else 'tail'
+            obs.append(kit.box(f'vesper_jet_{where}_{name}', (x - half[0], y - half[1], z - half[2]),
+                               (x + half[0], y + half[1], z + half[2]), 'vesper_titanium', bevel=0.015))
+    for jet, nozzles in JETS.items():
+        for k, ((x, y, z), way) in enumerate(nozzles):
+            size = [0.035 if w else 0.08 for w in way]
+            obs.append(kit.box(f'vesper_jet_mouth_{jet}_{k}', tuple(c - h for c, h in zip((x, y, z), size)),
+                               tuple(c + h for c, h in zip((x, y, z), size)), 'vesper_intake'))
     return obs
 
 

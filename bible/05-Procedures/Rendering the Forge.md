@@ -5,10 +5,13 @@ code:
   - tools/forge/cache.py
   - tools/forge/madeof.py
   - tools/forge/fprender.py
+  - tools/forge/shiprender.py
+  - tools/forge/meshspec.py
 ---
 # Rendering the Forge
 
-How to draw the figure's and first person's strips with the [[Sprite Forge]] and check them.
+How to draw the figure's and first person's strips with the [[Sprite Forge]], and the starship's sheets with the
+[[Ship Forge]], and check them.
 
 ## Install
 
@@ -43,6 +46,17 @@ From the repository's root, with the venv's Python, `python -I tools/forge/rende
   the check's own code, so a hold is checked again only when one of those changes.
   `python -I tools/forge/handaudit.py --fp` runs it alone; `--body man,woman` measures the figure's holds and only
   reports.
+
+## The ship
+
+- `python -I tools/forge/shiprender.py --out forge-out` draws Vesper 07 in every view, and the effects once, into
+  `forge-out/ships/`: its sheets and their index, `ships.json`. `--quick` draws the grid's corners and middle alone;
+  `--threads` and `--samples` as for the figure, 2 and 32 by default. The ship is not in the cache: each run draws it
+  all.
+- On three threads it draws 245 views, 14,229 frames on two pages, in about eight and a half minutes.
+- The model's spec is in the repository; the owner's `.glb` is not. A new export of it is turned into the spec with
+  `python -I tools/forge/meshspec.py <model.glb> tools/forge/specs/vesper-mesh.json --name vesper --turn 180`, then
+  `npx prettier --write` on the spec.
 
 ## The cache
 
