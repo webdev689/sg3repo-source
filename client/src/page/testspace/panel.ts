@@ -1,6 +1,6 @@
-// The testspace's panel, over the view's top left: a list of the palette's ramps for each of the ship's paint
-// channels, a list of its patterns, and the controls' list, folding away. The lists come once the ship's thread says
-// what the ship can be painted with; a choice asks it at once. Focus goes back to the canvas after each choice, so
+// The testspace's panel, over the view's top left: a list of the colours for each of the ship's paint channels, and
+// the controls' list, folding away. The lists come once the ship's thread says what the ship can be painted with; a
+// choice asks it at once. Focus goes back to the canvas after each choice, so
 // the keys fly the ship again at once.
 import { type Ask, BINDINGS, type Paint, type Paintable, type Said } from '../../platform/testspace.ts';
 
@@ -79,8 +79,7 @@ export function buildPanel(page: Document, canvas: HTMLCanvasElement, ask: (ask:
   /** The lists for what the ship can be painted with, each starting as the forge drew it. */
   const build = (paintable: Paintable) => {
     let paint: Paint = {
-      ramps: Object.fromEntries(paintable.channels.map((channel) => [channel.name, channel.ramp])),
-      pattern: null,
+      colours: Object.fromEntries(paintable.channels.flatMap(({ name, colour }) => (colour ? [[name, colour]] : []))),
     };
     const chosen = (next: Paint) => {
       paint = next;
@@ -95,17 +94,12 @@ export function buildPanel(page: Document, canvas: HTMLCanvasElement, ask: (ask:
     };
     const rows = paintable.channels.map((channel) => {
       const select = page.createElement('select');
-      for (const ramp of paintable.ramps) select.append(new Option(ramp, ramp));
-      select.value = channel.ramp;
-      select.addEventListener('change', () =>
-        chosen({ ...paint, ramps: { ...paint.ramps, [channel.name]: select.value } }),
-      );
+      for (const colour of paintable.colours) select.append(new Option(colour, colour));
+      select.value = channel.colour ?? '';
+      select.addEventListener('change', () => chosen({ colours: { ...paint.colours, [channel.name]: select.value } }));
       return labelled(channel.name[0]?.toUpperCase() + channel.name.slice(1), select);
     });
-    const pattern = page.createElement('select');
-    pattern.append(new Option('none', ''), ...paintable.patterns.map((name) => new Option(name, name)));
-    pattern.addEventListener('change', () => chosen({ ...paint, pattern: pattern.value || null }));
-    choices.replaceChildren(...rows, ...(paintable.patterns.length ? [labelled('Pattern', pattern)] : []));
+    choices.replaceChildren(...rows);
   };
   return { heard: (said) => build(said.paintable) };
 }

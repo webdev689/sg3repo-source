@@ -1,8 +1,9 @@
 // The testspace, once its thread has a device: the palette, the ships' index and sheets loaded, the flight started
 // with the craft parked short of the drones, and the frames begun. Each frame hears the keys, the mouse and the paint
-// panel, steps the flight at the rules' tick, eases the camera after the craft, and draws: the stars and the dust;
-// the ship's layers at the forge's view nearest its turn off the camera's; the drones, the shots and the effects; and
-// the readout over all. Without the forge's renders it says so, and draws the rest.
+// panel, steps the flight at the rules' tick, takes the craft and the shots on to where they are between ticks, eases
+// the camera after the craft, and draws: the stars and the dust; the ship's layers at the forge's view nearest its
+// turn off the camera's, held a little past the middle of two; the drones, the shots and the effects; and the readout
+// over all. Without the forge's renders it says so, and draws the rest.
 import { TICK_HZ } from '../../../generated/messages/ts/layout.ts';
 import { type Palette, rampOf, readPalette, type Rgb } from '../forge/palette.ts';
 import { cellAt, framesOf, readShips, type ShipsIndex, viewAt } from '../forge/ships.ts';
@@ -15,11 +16,12 @@ import { configureCanvas, watchDevice } from '../gpu/start.ts';
 import type { Paint } from '../platform/testspace.ts';
 import type { Platform } from '../platform/platform.ts';
 import { type Flight, readBolts, readCraft, readDrones, readHits, readMissiles, start } from '../rules/flight.ts';
+import { craftAhead, flown } from './between.ts';
 import { Chase, viewTurn } from './chase.ts';
 import { Controls } from './controls.ts';
 import { Flat } from './flat.ts';
 import type { SpaceLink } from './link.ts';
-import { addSprite, asDrawn, packPaint } from './paint.ts';
+import { addSprite, asDrawn, COLOURS, packPaint } from './paint.ts';
 import { drawReadout } from './readout.ts';
 import { shipLayers } from './shipLayers.ts';
 import { Shots } from './shots.ts';
@@ -33,6 +35,9 @@ const SHIP = 'vesper';
  *  camera's ship does. */
 const SMALL_TALL = 270;
 const TICK_SECONDS = 1 / TICK_HZ;
+/** Degrees nearer another of the forge's views must be before the ship shows it, so past the middle of two by half
+ *  that: a turn held near the middle never flickers between them. */
+const VIEW_MARGIN = 1.5;
 
 /** The ships' index under `FORGE`, or null where there is none to read: not rendered yet, or broken. */
 async function shipsIndex(): Promise<ShipsIndex | null> {
@@ -74,12 +79,10 @@ export async function runTestspace(
   if (!sheets) platform.say('noShipRenders');
   const draw = await SpaceDraw.create(device, format, sheets);
   const channels = ship?.channels ?? [];
-  const patterns = ship?.patterns ?? [];
   let paint: Paint = asDrawn(channels);
   const paintable = {
-    channels: channels.map(({ name, ramp }) => ({ name, ramp })),
-    patterns,
-    ramps: [...palette.keys()],
+    channels: channels.map(({ name }) => ({ name, colour: paint.colours[name] ?? null })),
+    colours: Object.keys(COLOURS),
   };
   link.said({ kind: 'paintable', paintable });
   const ink = (ramp: string, step: number): Rgb => rampOf(palette, ramp)[step] ?? [0, 0, 0];
@@ -100,6 +103,8 @@ export async function runTestspace(
   const [stars, motes] = [starsOf(palette), motesOf()];
   let world = start();
   let craft = readCraft(world);
+  let drawn = craft;
+  let shown = -1;
   const chase = new Chase(index?.elevation ?? 12, index?.pxPerM ?? 10, craft.turn);
   const [controls, steps, shots, flat] = [new Controls(), new FixedStep(), new Shots(), new Flat()];
   let laidOut: Platform['view'] | null = null;
@@ -109,12 +114,12 @@ export async function runTestspace(
   /** The ship's layers as sprites, laid where the camera sees the craft, at the view of its turn off the camera's. */
   const drawShip = (sprites: number[]) => {
     if (!index || !ship) return;
-    const turn = viewTurn(chase.turn, craft.turn);
-    const view = viewAt(index.views, turn.yaw, turn.pitch, turn.roll);
-    const middle = chase.seen(craft.place);
+    const turn = viewTurn(chase.turn, drawn.turn);
+    shown = viewAt(index.views, turn.yaw, turn.pitch, turn.roll, shown, VIEW_MARGIN);
+    const middle = chase.seen(drawn.place);
     const showing = shots.showing(steps.share * TICK_SECONDS);
-    for (const [layer, frame] of shipLayers(craft, showing, (name) => framesOf(ship, name))) {
-      const cell = cellAt(ship, layer, frame, view);
+    for (const [layer, frame] of shipLayers(drawn, showing, (name) => framesOf(ship, name))) {
+      const cell = cellAt(ship, layer, frame, shown);
       if (cell) addSprite(sprites, cell, middle.x, middle.y, middle.depth, 1, true);
     }
   };
@@ -140,25 +145,28 @@ export async function runTestspace(
           craft = readCraft(world);
           shots.ticked(craft, readMissiles(world), readHits(world), TICK_SECONDS);
         }
+        drawn = craftAhead(craft, steps.share * TICK_SECONDS);
         const small = smallFor(canvas.width, canvas.height, SMALL_TALL);
         // Reduced motion keeps the camera square behind the craft: it never lags a turn or trails a move.
-        chase.follow(craft.place, craft.turn, still ? Infinity : seconds, small.width, small.height);
+        chase.follow(drawn.place, drawn.turn, still ? Infinity : seconds, small.width, small.height);
       },
       beforeDraw: () => platform.sound.flush(),
       draw: () => {
         const target = context.getCurrentTexture();
         const small = smallFor(target.width, target.height, SMALL_TALL);
         const sprites: number[] = [];
-        const [missiles, drones] = [readMissiles(world), readDrones(world)];
-        drawSky(flat, chase, stars, motes, craft.place, craft.velocity, dust);
+        const since = steps.share * TICK_SECONDS;
+        const [missiles, drones] = [readMissiles(world).map((one) => flown(one, since)), readDrones(world)];
+        const bolts = readBolts(world).map((bolt) => flown(bolt, since));
+        drawSky(flat, chase, stars, motes, drawn.place, drawn.velocity, dust);
         drawShip(sprites);
-        shots.draw(flat, sprites, chase, index, { craft, bolts: readBolts(world), missiles, drones }, inks);
-        drawReadout(flat, chase, small, craft, drones, missiles, readoutInks);
+        shots.draw(flat, sprites, chase, index, { craft: drawn, bolts, missiles, drones }, inks);
+        drawReadout(flat, chase, small, drawn, drones, missiles, readoutInks);
         const depth = index?.depth ?? { base: 0, scale: 1 };
         const encoder = device.createCommandEncoder();
         draw.draw(encoder, target, {
           small,
-          paint: packPaint(palette, channels, patterns, paint, small, depth),
+          paint: packPaint(palette, channels, paint, small, depth),
           flat,
           sprites: new Float32Array(sprites),
         });

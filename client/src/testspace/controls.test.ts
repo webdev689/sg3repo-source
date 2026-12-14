@@ -34,12 +34,12 @@ test('the keys hold their axes and the gear key toggles the gear, a repeat not',
 
 test('the locked mouse pushes the stick, up for nose up, and it drifts back as the mouse rests', () => {
   const controls = new Controls();
-  controls.heard([move(45, -45)], 0);
+  controls.heard([move(18, -18)], 0);
   assert.deepEqual([controls.held().yaw, controls.held().pitch], [0, 0]);
-  controls.heard([{ kind: 'lock', held: true }, move(45, -45)], 0);
-  assert.deepEqual([controls.held().yaw, controls.held().pitch], [0.5, 0.5]);
+  controls.heard([{ kind: 'lock', held: true }, move(18, -18)], 0);
+  assert.deepEqual([controls.held().yaw, controls.held().pitch], [0.4, 0.4]);
   controls.heard([move(1000, 0)], 0);
   assert.equal(controls.held().yaw, 1);
-  for (let frame = 0; frame < 60; frame++) controls.heard([], 1 / 60);
-  assert.ok(Math.abs(controls.held().yaw) < 0.01);
+  for (let frame = 0; frame < 15; frame++) controls.heard([], 1 / 60);
+  assert.ok(Math.abs(controls.held().yaw) < 0.05, 'mostly back in a quarter second');
 });

@@ -57,7 +57,7 @@ def slot(home, frame, view):
 def write(out, drawn, origin, views, ships):
     """Pack `drawn` [((kind, name, layer or None, frame, view), frame or None)] onto pages in `out`, and write the
     index: `origin` the origin's pixel on the work frame, `views` the grid {'yaws', 'pitches', 'rolls'}, `ships`
-    {name: {'channels', 'patterns'}}."""
+    {name: {'channels'}}."""
     os.makedirs(out, exist_ok=True)
     got = [(where, f) for where, f in drawn if f is not None]
     places, pages = pack([(f[0].shape[1], f[0].shape[0]) for _, f in got])

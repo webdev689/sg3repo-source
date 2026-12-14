@@ -25,14 +25,17 @@ import {
   CONTROLS_ROLL,
   CONTROLS_STRAFE,
   CONTROLS_YAW,
+  CRAFT_AIM,
+  CRAFT_AIM_TICKS,
   CRAFT_BEAM,
   CRAFT_DOORS,
   CRAFT_GEAR,
   CRAFT_GUN_WAIT,
   CRAFT_HEAT,
   CRAFT_JETS,
-  CRAFT_LOCKED,
+  CRAFT_LOCK,
   CRAFT_NEXT_GUN,
+  CRAFT_OVERHEATED,
   CRAFT_PITCH_RATE,
   CRAFT_QW,
   CRAFT_QX,
@@ -113,9 +116,10 @@ export type HitKind = (typeof HIT_KINDS)[number];
 
 /** What the craft reads as: where it is and its velocity; its turn, body to world, as a quaternion (w, x, y, z), the
  *  body's +X its right, +Y its nose and +Z its top; its rates about those axes (pitch, roll, yaw), radians a second;
- *  its gear's and missile doors' shares down and open; its phaser's heat and whether it is locked by it; the ticks
- *  until a gun may fire and which fires next, so a page sees a gun fire as its wait starts again; the missiles in its
- *  rack; its engines' thrust; the jets firing; its beam's length (0 when off); and its speed. */
+ *  its gear's and missile doors' shares down and open; its phaser's heat and whether it has overheated; the drone's
+ *  slot it aims at and for how many ticks, and the drone's slot it has locked (or none); the ticks until a gun may
+ *  fire and which fires next, so a page sees a gun fire as its wait starts again; the missiles in its rack; its
+ *  engines' thrust; the jets firing; its beam's length (0 when off); and its speed. */
 export interface Craft {
   readonly place: Vector;
   readonly velocity: Vector;
@@ -124,7 +128,10 @@ export interface Craft {
   readonly gear: number;
   readonly doors: number;
   readonly heat: number;
-  readonly locked: boolean;
+  readonly overheated: boolean;
+  readonly aim: number | null;
+  readonly aimTicks: number;
+  readonly lock: number | null;
   readonly gunWait: number;
   readonly nextGun: 'left' | 'right';
   readonly rack: number;
@@ -179,6 +186,7 @@ const vector = (world: World, base: number, x: number, y: number, z: number): Ve
 /** What the craft in `world` reads as. */
 export function readCraft(world: World): Craft {
   const number = (index: number): number => world[index] ?? 0;
+  const slot = (index: number): number | null => (number(index) < 0 ? null : number(index));
   const jets = number(CRAFT_JETS);
   return {
     place: vector(world, 0, CRAFT_X, CRAFT_Y, CRAFT_Z),
@@ -188,7 +196,10 @@ export function readCraft(world: World): Craft {
     gear: number(CRAFT_GEAR),
     doors: number(CRAFT_DOORS),
     heat: number(CRAFT_HEAT),
-    locked: number(CRAFT_LOCKED) > 0.5,
+    overheated: number(CRAFT_OVERHEATED) > 0.5,
+    aim: slot(CRAFT_AIM),
+    aimTicks: number(CRAFT_AIM_TICKS),
+    lock: slot(CRAFT_LOCK),
     gunWait: number(CRAFT_GUN_WAIT),
     nextGun: number(CRAFT_NEXT_GUN) > 0.5 ? 'right' : 'left',
     rack: number(CRAFT_RACK),

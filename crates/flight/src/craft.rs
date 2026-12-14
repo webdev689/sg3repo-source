@@ -11,21 +11,22 @@ use rules::TICK_SECONDS;
 pub const YAW_RATE: f64 = 1.9;
 pub const PITCH_RATE: f64 = 1.7;
 pub const ROLL_RATE: f64 = 2.6;
-/// How fast a turn's rate eases toward the stick's, radians a second each second.
-pub const ANGULAR_ACCEL: f64 = 9.0;
+/// How fast a turn's rate eases toward the stick's, radians a second each second: a full turn in about a twentieth
+/// of a second.
+pub const ANGULAR_ACCEL: f64 = 40.0;
 /// The share of each turn's rate left with the gear more than half down.
 pub const GEAR_TURN: f64 = 0.6;
 /// The main engines' push along the nose, low and boosted, metres a second each second, at full forward.
-pub const LOW: f64 = 24.0;
-pub const HIGH: f64 = 46.0;
+pub const LOW: f64 = 36.0;
+pub const HIGH: f64 = 66.0;
 /// The retro's push back, and the jets' push sideways and up or down, at full stick.
-pub const RETRO: f64 = 18.0;
-pub const STRAFE: f64 = 18.0;
-pub const LIFT: f64 = 18.0;
+pub const RETRO: f64 = 30.0;
+pub const STRAFE: f64 = 30.0;
+pub const LIFT: f64 = 30.0;
 /// An axis held less than this either way counts as let go: no push, and the assist damps that axis.
 pub const DEADZONE: f64 = 0.05;
 /// How fast the assist damps the drift sideways and up or down, and the drift along the nose, a share each second.
-pub const ASSIST: f64 = 2.6;
+pub const ASSIST: f64 = 5.2;
 pub const DRAG: f64 = 0.5;
 /// The speed caps, metres a second: cruising, boosting with the engines on, and with the gear more than half down.
 pub const CRUISE: f64 = 45.0;
@@ -35,30 +36,24 @@ pub const GEAR_CAP: f64 = 15.0;
 pub const BLEED: f64 = 1.8;
 /// The seconds the gear takes to go all the way down or up.
 pub const GEAR_SECONDS: f64 = 1.4;
-/// A turn whose rate changes by more than this in a tick, radians a second, fires its jets.
-pub const JET_THRESHOLD: f64 = 1e-3;
 
 /// Each jet's bit: a nozzle that fires one way and so pushes the craft the other.
 pub const JET_NOSE_LEFT: u32 = 0;
 pub const JET_NOSE_RIGHT: u32 = 1;
 pub const JET_NOSE_UP: u32 = 2;
 pub const JET_NOSE_DOWN: u32 = 3;
-pub const JET_NOSE_FRONT_LEFT: u32 = 4;
-pub const JET_NOSE_FRONT_RIGHT: u32 = 5;
-pub const JET_TAIL_LEFT: u32 = 6;
-pub const JET_TAIL_RIGHT: u32 = 7;
-pub const JET_TAIL_LEFT_UP: u32 = 8;
-pub const JET_TAIL_LEFT_DOWN: u32 = 9;
-pub const JET_TAIL_RIGHT_UP: u32 = 10;
-pub const JET_TAIL_RIGHT_DOWN: u32 = 11;
+pub const JET_TAIL_LEFT: u32 = 4;
+pub const JET_TAIL_RIGHT: u32 = 5;
+pub const JET_TAIL_LEFT_UP: u32 = 6;
+pub const JET_TAIL_LEFT_DOWN: u32 = 7;
+pub const JET_TAIL_RIGHT_UP: u32 = 8;
+pub const JET_TAIL_RIGHT_DOWN: u32 = 9;
 /// Every jet by name, in the order of its bit.
-pub const JETS: [&str; 12] = [
+pub const JETS: [&str; 10] = [
     "nose_left",
     "nose_right",
     "nose_up",
     "nose_down",
-    "nose_front_left",
-    "nose_front_right",
     "tail_left",
     "tail_right",
     "tail_left_up",
@@ -78,20 +73,12 @@ const fn bits(jets: &[u32]) -> u32 {
     bits
 }
 
-/// The jets of each push and turn, the positive way first: right, up, back; nose right, nose up, right wing down.
+/// The jets of each push, the positive way first: right, up. Only a strafe or a lift fires jets.
 pub const STRAFE_JETS: [u32; 2] = [bits(&[JET_NOSE_LEFT, JET_TAIL_LEFT]), bits(&[JET_NOSE_RIGHT, JET_TAIL_RIGHT])];
 pub const LIFT_JETS: [u32; 2] = [
     bits(&[JET_NOSE_DOWN, JET_TAIL_LEFT_DOWN, JET_TAIL_RIGHT_DOWN]),
     bits(&[JET_NOSE_UP, JET_TAIL_LEFT_UP, JET_TAIL_RIGHT_UP]),
 ];
-pub const RETRO_JETS: u32 = bits(&[JET_NOSE_FRONT_LEFT, JET_NOSE_FRONT_RIGHT]);
-pub const YAW_JETS: [u32; 2] = [bits(&[JET_NOSE_LEFT, JET_TAIL_RIGHT]), bits(&[JET_NOSE_RIGHT, JET_TAIL_LEFT])];
-pub const PITCH_JETS: [u32; 2] = [
-    bits(&[JET_NOSE_DOWN, JET_TAIL_LEFT_UP, JET_TAIL_RIGHT_UP]),
-    bits(&[JET_NOSE_UP, JET_TAIL_LEFT_DOWN, JET_TAIL_RIGHT_DOWN]),
-];
-pub const ROLL_JETS: [u32; 2] =
-    [bits(&[JET_TAIL_LEFT_DOWN, JET_TAIL_RIGHT_UP]), bits(&[JET_TAIL_LEFT_UP, JET_TAIL_RIGHT_DOWN])];
 
 /// Which gun fires next.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -163,9 +150,10 @@ impl Controls {
 /// A craft. Its place and velocity in the world; its turn, body to world; its rates about its body's axes, radians
 /// a second: pitch about +X, roll about +Y and yaw about -Z, so each is positive the way its stick's positive turns
 /// it (nose up, right wing down, nose right). Its gear's and its missile doors' shares down and open, its phaser's
-/// heat and whether it is locked by it; the ticks until a gun fires and which fires next; the ticks until a missile
-/// launches, the doors may shut, the next missile is reloaded and a burn shows; and the missiles in its rack. Then
-/// what it shows, written and never read back: its engines' thrust, its jets as bits and its beam's length.
+/// heat and whether it has overheated; the drone it aims at and for how many ticks, and the drone it has locked; the
+/// ticks until a gun fires and which fires next; the ticks until a missile launches, the doors may shut, the next
+/// missile is reloaded and a burn shows; and the missiles in its rack. Then what it shows, written and never read
+/// back: its engines' thrust, its jets as bits and its beam's length.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Craft {
     pub place: Vector,
@@ -175,7 +163,10 @@ pub struct Craft {
     pub gear: f64,
     pub doors: f64,
     pub heat: f64,
-    pub locked: bool,
+    pub overheated: bool,
+    pub aim: Option<usize>,
+    pub aim_ticks: u32,
+    pub lock: Option<usize>,
     pub gun_wait: u32,
     pub next_gun: Gun,
     pub missile_wait: u32,
@@ -199,7 +190,10 @@ pub const fn parked(x: f64, y: f64, z: f64) -> Craft {
         gear: 1.0,
         doors: 0.0,
         heat: 0.0,
-        locked: false,
+        overheated: false,
+        aim: None,
+        aim_ticks: 0,
+        lock: None,
         gun_wait: 0,
         next_gun: Gun::Left,
         missile_wait: 0,
@@ -233,11 +227,11 @@ impl Craft {
     }
 }
 
-/// The jets of a push or turn that went `by`, more than `past` either way.
-fn fired(by: f64, past: f64, jets: [u32; 2]) -> u32 {
-    if by > past {
+/// The jets of a push held past the deadzone either way.
+fn fired(axis: f64, jets: [u32; 2]) -> u32 {
+    if axis > DEADZONE {
         jets[0]
-    } else if by < -past {
+    } else if axis < -DEADZONE {
         jets[1]
     } else {
         0
@@ -255,8 +249,8 @@ fn assisted(velocity: f64, axis: f64, push: f64, rate: f64) -> f64 {
 }
 
 /// The craft one tick on under `controls`, already held to their range: the gear moves, the rates ease toward the
-/// stick and turn the craft, the engines and jets push along its new axes while the assist damps the axes let go,
-/// the speed is held to its cap, and the craft moves. The gear slows it as it stood when the tick began.
+/// stick and turn the craft, the engines, the retro and the jets push along its new axes while the assist damps the
+/// axes let go, the speed is held to its cap, and the craft moves. The gear slows it as it stood when the tick began.
 #[must_use]
 pub(crate) fn fly(craft: &Craft, controls: &Controls) -> Craft {
     let gear = toward(craft.gear, if controls.gear { 1.0 } else { 0.0 }, TICK_SECONDS / GEAR_SECONDS);
@@ -267,19 +261,13 @@ pub(crate) fn fly(craft: &Craft, controls: &Controls) -> Craft {
     let rates = core::array::from_fn(|axis| toward(craft.rates[axis], sticks[axis] * slowed, most));
     let [pitch, roll, yaw] = rates;
     let turn = spun(craft.turn, [pitch, roll, -yaw], TICK_SECONDS);
-    let mut jets = fired(pitch - craft.rates[0], JET_THRESHOLD, PITCH_JETS)
-        | fired(roll - craft.rates[1], JET_THRESHOLD, ROLL_JETS)
-        | fired(yaw - craft.rates[2], JET_THRESHOLD, YAW_JETS);
-    jets |= fired(controls.strafe, DEADZONE, STRAFE_JETS) | fired(controls.lift, DEADZONE, LIFT_JETS);
+    let jets = fired(controls.strafe, STRAFE_JETS) | fired(controls.lift, LIFT_JETS);
     let engines = controls.forward > DEADZONE;
     let thrust = match (engines, controls.boost) {
         (false, _) => Thrust::None,
         (true, false) => Thrust::Low,
         (true, true) => Thrust::High,
     };
-    if controls.forward < -DEADZONE {
-        jets |= RETRO_JETS;
-    }
     let along = match thrust {
         Thrust::None => RETRO,
         Thrust::Low => LOW,

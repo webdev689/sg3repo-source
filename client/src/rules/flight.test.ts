@@ -18,6 +18,7 @@ import {
   CRAFT_QX,
   FLIGHT_LAYOUT,
   FULL_HP,
+  LOCK_TICKS,
   MUZZLE_LEFT,
   MUZZLE_RIGHT,
   RACK,
@@ -146,7 +147,7 @@ test('the craft reads back its thrust, jets, turn and gear as it flies', () => {
   assert.ok(turned.rates[2] > 0 && turned.turn[3] < 0, 'a yaw right turns about -z');
   assert.ok(turned.gear < 1, 'the gear comes up');
   const retro = readCraft(flight.step(start(), { ...STILL, forward: -1 }));
-  assert.deepEqual([retro.thrust, retro.jets], ['none', ['nose_front_left', 'nose_front_right']]);
+  assert.deepEqual([retro.thrust, retro.jets], ['none', []], 'only a strafe or a lift fires jets');
 });
 
 test('the blasters fire bolts by turns from each muzzle, and a held missile opens the doors and launches', () => {
@@ -160,11 +161,16 @@ test('the blasters fire bolts by turns from each muzzle, and a held missile open
   assert.deepEqual([readCraft(first).gunWait > 0, readCraft(first).nextGun], [true, 'right']);
   const second = readBolts(steps(flight, first, firing, 7));
   assert.equal(second.length, 2);
-  assert.ok(second.some((bolt) => bolt.place[0] > (MUZZLE_RIGHT[0] ?? 0) - 1e-9 && bolt.velocity[1] === 190));
-  const launched = steps(flight, start(), { ...STILL, gear: false, missile: true }, 40);
+  const right = second.find((bolt) => bolt.place[0] > (MUZZLE_RIGHT[0] ?? 0) - 1e-9);
+  assert.ok(right && right.velocity[0] < 0, "the right gun's bolt aims in, to meet the left's ahead");
+  const aiming = readCraft(steps(flight, start(), { ...STILL, gear: false }, LOCK_TICKS - 1));
+  assert.deepEqual([aiming.aim, aiming.aimTicks, aiming.lock], [0, LOCK_TICKS - 1, null], 'aiming at the drone ahead');
+  const locked = steps(flight, start(), { ...STILL, gear: false }, LOCK_TICKS);
+  assert.equal(readCraft(locked).lock, 0, 'locked onto it');
+  const launched = steps(flight, locked, { ...STILL, gear: false, missile: true }, 25);
   const [missile] = readMissiles(launched);
   assert.ok(missile, 'a missile in flight');
-  assert.equal(missile.lock, 0, 'locked onto the drone ahead');
+  assert.equal(missile.lock, 0, 'going after the lock');
   assert.deepEqual([readCraft(launched).doors, readCraft(launched).rack], [1, RACK - 1]);
 });
 
@@ -209,7 +215,7 @@ test('a module whose exports are not exactly the flight door is refused at load'
 
 test('a flight that lays its numbers out otherwise than this build is refused at load', () => {
   const moved = [...FLIGHT_LAYOUT.slice(0, -1), 7];
-  assert.throws(() => flightFrom(FLIGHT_WASM, moved), /lays its numbers out as 0,1,2,.*11, this build as .*7/);
+  assert.throws(() => flightFrom(FLIGHT_WASM, moved), /lays its numbers out as 0,1,2,.*9, this build as .*7/);
 });
 
 test('a flight that does not download is refused as not loaded, apart from one refused at load', async (t) => {

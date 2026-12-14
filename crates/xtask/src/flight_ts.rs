@@ -8,8 +8,9 @@ use crate::schema::ts_number;
 use flight::agreement::{SCRIPT, sweep};
 use flight::craft::JETS;
 use flight::layout::EXPORTED;
+use flight::lock::LOCK_TICKS;
 use flight::targets::{FULL_HP, TARGET_RADIUS};
-use flight::weapons::{LENS, MUZZLE_LEFT, MUZZLE_RIGHT, RACK, TUBE_LEFT, TUBE_RIGHT};
+use flight::weapons::{CONVERGE, LENS, MUZZLE_LEFT, MUZZLE_RIGHT, RACK, TUBE_LEFT, TUBE_RIGHT};
 use flight::{HitKind, Thrust, start};
 
 /// A list of numbers as a TypeScript array's items.
@@ -24,7 +25,8 @@ fn names(names: &[&str]) -> String {
 
 /// The flight's layout as TypeScript constants; every number in the order its door hands them over, which the page
 /// holds the module it loads to; each hit's, thrust's and jet's name by its number; the muzzles, tubes and lens in
-/// the craft's body axes, a drone's reach and full strength, and a full rack; and the world a flight starts from.
+/// the craft's body axes, a drone's reach and full strength, a full rack, the ticks a lock takes and how far ahead
+/// the guns meet; and the world a flight starts from.
 pub fn layout_ts() -> String {
     let mut text = String::from("// Made by `cargo xtask schema` from the flight's layout.\n");
     for (name, value) in EXPORTED {
@@ -47,6 +49,8 @@ pub fn layout_ts() -> String {
     text.push_str(&format!("export const TARGET_RADIUS = {};\n", ts_number(TARGET_RADIUS)));
     text.push_str(&format!("export const FULL_HP = {};\n", ts_number(FULL_HP)));
     text.push_str(&format!("export const RACK = {RACK};\n"));
+    text.push_str(&format!("export const LOCK_TICKS = {LOCK_TICKS};\n"));
+    text.push_str(&format!("export const CONVERGE = {};\n", ts_number(CONVERGE)));
     text.push_str(&format!("export const START_WORLD: readonly number[] = [{}];\n", numbers(&start().to_floats())));
     text
 }
@@ -99,6 +103,7 @@ mod tests {
         assert!(layout.contains("export const JETS = ['nose_left', 'nose_right', 'nose_up', 'nose_down', "));
         assert!(layout.contains("export const MUZZLE_LEFT: readonly number[] = [-3.45, 1.7, 0.35];\n"));
         assert!(layout.contains("export const LENS: readonly number[] = [0.0, 6.6, -0.62];\n"));
+        assert!(layout.contains(&format!("export const LOCK_TICKS = {LOCK_TICKS};\nexport const CONVERGE = 200.0;\n")));
         let line = layout.lines().find_map(|line| line.strip_prefix("export const START_WORLD: readonly number[] = "));
         let written: Vec<u64> =
             row(line.expect("the start's world").trim_end_matches("];")).into_iter().map(f64::to_bits).collect();
