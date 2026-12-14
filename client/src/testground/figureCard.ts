@@ -68,10 +68,13 @@ export class KeptCard {
   /** The ask the card drawn answers: what the marks on it (a muzzle, a sight) are read from. */
   shown: CardAsk | null = null;
 
-  /** The card to draw for `ask` now, or null with none to draw. */
+  /** The card to draw for `ask` now, or null with none to draw. The last card is drawn again only while the store
+   *  still holds its strips, which it then keeps from being let go. */
   now(index: ForgeIndex, strips: StripStore, ask: CardAsk, skin: SkinSwap): CardJob | null {
     const job = cardJob(index, strips, ask, skin);
     if (job !== undefined) [this.last, this.shown] = [job, job && ask];
+    else if (this.last && !this.last.layers.every((layer) => strips.keep(layer.texture)))
+      [this.last, this.shown] = [null, null];
     return this.last;
   }
 }

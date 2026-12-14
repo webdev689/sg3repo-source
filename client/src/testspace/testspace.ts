@@ -5,11 +5,12 @@
 // turn off the camera's, held a little past the middle of two; the drones, the shots and the effects; and the readout
 // over all. Without the forge's renders it says so, and draws the rest.
 import { TICK_HZ } from '../../../generated/messages/ts/layout.ts';
-import { type Palette, rampOf, readPalette, type Rgb } from '../forge/palette.ts';
+import { loadPalette, rampOf, type Rgb } from '../forge/palette.ts';
 import { cellAt, framesOf, readShips, type ShipsIndex, viewAt } from '../forge/ships.ts';
 import { loadSheets } from '../forge/shipSheets.ts';
 import { FixedStep } from '../game/fixedStep.ts';
 import { startFrames } from '../game/frames.ts';
+import { PerfMeter } from '../game/perfMeter.ts';
 import { sizeCanvas } from '../gpu/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { configureCanvas, watchDevice } from '../gpu/start.ts';
@@ -51,11 +52,6 @@ async function shipsIndex(): Promise<ShipsIndex | null> {
   }
 }
 
-async function paletteOf(): Promise<Palette> {
-  const response = await fetch(new URL('../../../shared/palette.json', import.meta.url));
-  return readPalette(await response.json());
-}
-
 /** Starts the testspace on `device`, drawing into `canvas`, with the page in `platform`, the paint panel in `link`
  *  and the craft flown by `flight`. Done once the first frame is asked for. */
 export async function runTestspace(
@@ -68,7 +64,7 @@ export async function runTestspace(
   watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
   const context = configureCanvas(device, canvas);
   const format = navigator.gpu.getPreferredCanvasFormat();
-  const [palette, index] = await Promise.all([paletteOf(), shipsIndex()]);
+  const [palette, index] = await Promise.all([loadPalette(), shipsIndex()]);
   const ship = index?.ships[SHIP] ?? null;
   const sheets =
     index && ship
@@ -195,7 +191,8 @@ export async function runTestspace(
     },
     device.queue,
     new FrameGuard((error) => platform.fault(error)),
-    null,
+    // `?perf` times each frame's work on the processor; the GPU's own time is the game page's alone.
+    platform.perfShown ? new PerfMeter((perf) => platform.showPerf(perf)) : null,
     requestAnimationFrame,
   );
 }

@@ -17,13 +17,14 @@ import {
   muzzleOf,
   readIndex,
 } from '../forge/looks.ts';
-import { type Palette, rampOf, readPalette } from '../forge/palette.ts';
+import { loadPalette, rampOf } from '../forge/palette.ts';
 import { ForgeStore, stripBytes } from '../forge/store.ts';
 import { type Places, StripFetcher, twinOf } from '../forge/stripFetcher.ts';
 import { StripStore } from '../forge/strips.ts';
 import { PIXELS_PER_METRE, viewOf } from '../forge/views.ts';
 import { FixedStep } from '../game/fixedStep.ts';
 import { startFrames } from '../game/frames.ts';
+import { PerfMeter } from '../game/perfMeter.ts';
 import { sizeCanvas } from '../gpu/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { configureCanvas, watchDevice } from '../gpu/start.ts';
@@ -62,11 +63,6 @@ async function indexOf(store: ForgeStore | null, name: string): Promise<ForgeInd
   }
 }
 
-async function paletteOf(): Promise<Palette> {
-  const response = await fetch(new URL('../../../shared/palette.json', import.meta.url));
-  return readPalette(await response.json());
-}
-
 /** Starts the testground on `device`, drawing into `canvas`, with the page in `platform` and the panel in `link`; the
  *  figure is moved by `walker` over the course. Done once the first frame is asked for. */
 export async function runTestground(
@@ -84,7 +80,7 @@ export async function runTestground(
     return null;
   });
   const [palette, index, firstIndex] = await Promise.all([
-    paletteOf(),
+    loadPalette(),
     indexOf(store, 'looks'),
     indexOf(store, FIRST_PERSON),
   ]);
@@ -350,7 +346,8 @@ export async function runTestground(
     },
     device.queue,
     new FrameGuard((error) => platform.fault(error)),
-    null,
+    // `?perf` times each frame's work on the processor; the GPU's own time is the game page's alone.
+    platform.perfShown ? new PerfMeter((perf) => platform.showPerf(perf)) : null,
     requestAnimationFrame,
   );
 }

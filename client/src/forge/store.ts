@@ -1,7 +1,7 @@
 // The forge's published renders. The site carries a manifest (`renders.json`, tools/forge/publish.py) naming R2's
 // public address, the pack index and the figure's indexes, each by the hash of its bytes; a strip's bytes are read
 // out of its pack a block at a time, each block kept by the browser. Where the site carries no manifest (the dev
-// server, a pull request's build), every strip is its own file beside the indexes.
+// server, a pull request's build), or R2 does not answer, every strip is its own file beside the indexes.
 import { contentBytes, type Fetched } from './contentCache.ts';
 
 /** Where the forge's renders are published: the public base, the pack index and the indexes, each named by its hash. */
@@ -130,11 +130,17 @@ export class ForgeStore {
     [this.root, this.manifest, this.index] = [root, manifest, index];
   }
 
+  /** The renders under `root`: published where the site carries a manifest and R2 answers, else the files there,
+   *  which the site carries too, so a bucket that will not answer this page leaves it as it was. */
   static async open(root: string): Promise<ForgeStore> {
     const answer = await fetch(`${root}renders.json`).catch(() => null);
     if (!answer?.ok) return new ForgeStore(root, null, null);
     const manifest = (await answer.json()) as Manifest;
-    return new ForgeStore(root, manifest, await jsonAt<PackIndex>(manifest.base + manifest.index));
+    const index = await jsonAt<PackIndex>(manifest.base + manifest.index).catch((error: unknown) => {
+      console.warn("R2 did not answer for the forge's renders; reading the site's own files:", error);
+      return null;
+    });
+    return index ? new ForgeStore(root, manifest, index) : new ForgeStore(root, null, null);
   }
 
   /** One of the forge's indexes, `looks` (the figure's) or `fp` (first person's); null where there is none. */

@@ -2,12 +2,9 @@ import { cpSync, createReadStream, statSync, writeFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
-const MANIFEST = 'renders.json';
-
 /** The forge's renders, served at `/forge/` to the testground and the testspace: the folder `FORGE_OUT` names, else
  *  the repository's `forge-out/`. Only a file inside it is served, and only pictures and the index. Built for the
- *  site (`site`), the renders are copied beside the pages, and the site's root sends to the testspace; a figure
- *  published to R2 (tools/forge/publish.py) comes as its manifest alone. */
+ *  site (`site`), the renders are copied beside the pages, and the site's root sends to the testspace. */
 function forgeRenders(site: boolean): Plugin {
   const root = resolve(process.env.FORGE_OUT ?? resolve(import.meta.dirname, 'forge-out'));
   const types: Readonly<Record<string, string>> = { '.png': 'image/png', '.json': 'application/json' };
@@ -31,21 +28,16 @@ function forgeRenders(site: boolean): Plugin {
     },
     writeBundle(options) {
       if (!site || !options.dir) return;
-      const published = statSync(resolve(root, MANIFEST), { throwIfNoEntry: false })?.isFile() ?? false;
       // A site without the ship would fly an empty sky, and one without the figure walk an empty field: refuse either.
       for (const [index, draws] of [
         ['ships/ships.json', 'shiprender.py'],
-        published ? [MANIFEST, 'publish.py'] : ['looks.json', 'render.py --all'],
+        ['looks.json', 'render.py --all'],
       ] as const) {
         if (!statSync(resolve(root, index), { throwIfNoEntry: false })?.isFile())
           throw new Error(`No ${index} in ${root}: run python -I tools/forge/${draws}`);
       }
       const kept = (file: string) => statSync(file).isDirectory() || file.slice(file.lastIndexOf('.')) in types;
-      const into = resolve(options.dir, 'forge');
-      if (published) {
-        cpSync(resolve(root, 'ships'), resolve(into, 'ships'), { recursive: true, filter: kept });
-        cpSync(resolve(root, MANIFEST), resolve(into, MANIFEST));
-      } else cpSync(root, into, { recursive: true, filter: kept });
+      cpSync(root, resolve(options.dir, 'forge'), { recursive: true, filter: kept });
       writeFileSync(resolve(options.dir, '_redirects'), '/ /testspace/ 302\n');
     },
   };

@@ -136,7 +136,8 @@ export class Shots {
         flat.line([one.x, one.y, one.depth], [other.x, other.y, other.depth], ink);
       }
     });
-    if (!index) return;
+    // Without the sheets no effect is drawn, and none is kept to be.
+    if (!index) return void (this.playing = []);
     const free = (effect: string, frame: number, place: Vec3) => {
       const cell = index.effects[effect]?.[frame];
       const seen = chase.seen(place);

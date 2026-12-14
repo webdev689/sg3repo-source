@@ -91,3 +91,25 @@ test('without a manifest each strip is its own file beside the indexes, read who
     globalThis.fetch = realFetch;
   }
 });
+
+test('a manifest whose R2 will not answer leaves the store reading the site’s own files', async () => {
+  const realFetch = globalThis.fetch;
+  const realWarn = console.warn;
+  console.warn = () => undefined;
+  globalThis.fetch = ((url: string) =>
+    Promise.resolve(
+      url === '/forge/renders.json'
+        ? Response.json({ ...manifest, tables: { looks: 'tables/l.json' } })
+        : url === '/forge/looks.json'
+          ? Response.json({ bodies: {} })
+          : new Response('', { status: 404 }),
+    )) as typeof fetch;
+  try {
+    const store = await ForgeStore.open('/forge/');
+    assert.equal(store.where('unisex/body_idle.png')?.url, '/forge/unisex/body_idle.png');
+    assert.deepEqual(await store.table('looks'), { bodies: {} }, 'the index from the site, not R2');
+  } finally {
+    globalThis.fetch = realFetch;
+    console.warn = realWarn;
+  }
+});
