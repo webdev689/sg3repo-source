@@ -45,7 +45,8 @@ the strips into a figure, comes over with the testground's page.
 
 ## What comes over
 
-- The mannequin, a man and a woman on one skeleton, its moves and the stage that lights and renders it.
+- The mannequin, its skeleton, its moves and the stage that lights and renders it; of its man and woman, the man's
+  figure, made unisex ([[One Unisex Body Takes the Place of the Man and the Woman]]).
 - The strips and the way the page stacks them into a figure, snapped to the palette.
 - The weapons' pictures for the inventory slots, each weapon drawn large, as the owner decided
   ([[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]]).
@@ -53,6 +54,5 @@ the strips into a figure, comes over with the testground's page.
 ## What stays behind
 
 - Felid and anole, the children, horses and riding, and every piece of gear: helms, cuirasses, gauntlets and the rest.
-- Everything that matches Daggerfall: its palette, its records and the tools that fit poses and colours to them.
 - Climbing, hanging and shimmying.
 - The pictures of armour, clothes and every other item.

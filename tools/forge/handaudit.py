@@ -6,7 +6,7 @@ or the thumb on its `fingers`; the empty hands (fpheld.py `FISTS`) hold no weapo
 fingers alone. The render draws nothing while a first-person finding stands (`gate`); a body's findings are
 reported, never gated.
 
-    python -I tools/forge/handaudit.py [--fp] [--body man,woman] [--views 0,1,2,3,4]"""
+    python -I tools/forge/handaudit.py [--fp] [--body unisex] [--views 0,1,2,3,4]"""
 import argparse
 import json
 import os

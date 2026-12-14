@@ -17,6 +17,14 @@ export const STRIKE_PACE = { windup: 0.75, recover: 0.55 } as const;
  *  `CHAIN` and its sixty ticks of `CHAIN_RESTS`). */
 export const CHAIN: readonly Direction[] = ['left', 'down', 'up'];
 export const CHAIN_RESTS = 1;
+/** The element's pulse on the blade's edge: its light climbs this many palette steps and falls back, once this many
+ *  seconds. */
+export const PULSE = { steps: 2, seconds: 1.6 } as const;
+
+/** The steps the element is lifted `clock` seconds in: from none up to `PULSE.steps` and back, smoothly. */
+export const elementPulse = (clock: number): number =>
+  PULSE.steps * (0.5 - 0.5 * Math.cos((2 * Math.PI * clock) / PULSE.seconds));
+
 /** A blow or an end due within this many seconds of now comes now. */
 const DUE = 1e-6;
 

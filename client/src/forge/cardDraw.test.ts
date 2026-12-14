@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type CardJob, type CardLayer, packCard } from './cardDraw.ts';
-import { litIndex, packPalette, UNLIT } from './cardLight.ts';
+import { litIndex, packPalette, pulsedIndex, UNLIT } from './cardLight.ts';
 import { CARD_FLOATS, MOST_LAYERS } from './stackShader.ts';
 
 const texture = {} as GPUTexture;
@@ -71,7 +71,26 @@ test("a shot's light is packed in the card's last row, none unless given", () =>
   const lit = { lift: 3, tint: 0.25, flare: 8 };
   assert.deepEqual(row(packCard(job, { kind: 'world', feet: [0, 0, 0], eye: [0, 5] }), 62), [0, 0, 0, 0]);
   assert.deepEqual(row(packCard(job, { kind: 'world', feet: [0, 0, 0], eye: [0, 5] }, lit, 11), 62), [3, 0.25, 8, 11]);
-  assert.equal(CARD_FLOATS, 65 * 4);
+  assert.equal(CARD_FLOATS, 66 * 4);
+});
+
+test("a blade's element's mark and its pulse are packed in the card's own row, none unless given", () => {
+  const place = { kind: 'world', feet: [0, 0, 0], eye: [0, 5] } as const;
+  assert.deepEqual(row(packCard(job, place), 65), [0, 0, 0, 0]);
+  assert.deepEqual(row(packCard({ ...job, element: 3 }, place, UNLIT, 11, 1.5), 65), [3, 1.5, 0, 0]);
+});
+
+test("the pulse lifts the element up its own ramp, the dither's share of texels a step more, kept on the ramp", () => {
+  // Ember's step 10 in ramp 2: a whole step, then the half by the dither, two pixels of four.
+  const lifted = [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [1, 1],
+  ].map(([x, y]) => pulsedIndex(32 + 10, [x ?? 0, y ?? 0], 1.5));
+  assert.deepEqual(lifted.sort(), [32 + 11, 32 + 11, 32 + 12, 32 + 12]);
+  assert.equal(pulsedIndex(32 + 15, [0, 0], 2), 32 + 15);
+  assert.equal(pulsedIndex(32 + 10, [0, 0], 0), 32 + 10);
 });
 
 test("a shot's light climbs each texel's own ramp, tints one in four in the shot's ramp, and flares the weapon's glow", () => {

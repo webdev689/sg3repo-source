@@ -52,8 +52,8 @@ code:
 ---
 # Sprite Forge
 
-The forge draws the testground's human figure ahead of time: Blender builds a man's or a woman's body, what it wears and
-what it holds, poses it in each move, and renders each as strips of pictures from five sides with the light baked in and
+The forge draws the testground's human figure ahead of time: Blender builds the body, what it wears and what
+it holds, poses it in each move, and renders each as strips of pictures from five sides with the light baked in and
 every pixel one of the palette's colours. It also draws the first-person arms and what they hold, for the 320x200
 screen, and each weapon large for the inventory's slots; the weapons themselves are
 [[Forge Weapons and Sights]]. The page stacks a figure's strips into one by their depth
@@ -64,11 +64,11 @@ run it.
 
 ### The figure
 
-- **The body.** One skeleton (`rig.py`) carries both bodies: rigid segments on a joint tree, posed by forward
+- **The body.** One skeleton (`rig.py`) carries the body: rigid segments on a joint tree, posed by forward
   kinematics, the arms by two-bone reach. `anatomy.py` builds the bare skin from measured sections with the muscles
-  laid on as swells, the head, hands and feet as blended blobs (`body.py`), skinned to the joints. A man and a woman
-  stand on the same skeleton and differ in the flesh; `shape.py` lays each body's proportions
-  (`specs/<body>-shape.json`) on every mesh once built.
+  laid on as swells, the head, hands and feet as blended blobs (`body.py`), skinned to the joints. There is one
+  body, unisex, the man's figure softened toward the woman's; every hairstyle goes on it. `shape.py` lays its
+  proportions (`specs/unisex-shape.json`) on every mesh once built.
 - **The figure.** `mannequin.Figure` is a built body and what it wears and holds. A worn thing is a shell of the
   body's own skin, cut before the proportions are laid on, so it bends as the skin under it does. A held thing is laid
   each frame on the frame the move gives the hand. A hung thing rides one joint.
@@ -96,7 +96,7 @@ run it.
   A layer is rendered with the hold's other layers beside it unseen, so they shade it: a held part the arms, a sight
   the rifle too, the arms what they hold (one sight only where a move draws it alone) (`fprender.unseen`).
 - **Item pictures.** Each held weapon is drawn once more for the inventory's slots, one picture for a slot's icon and
-  an item's large drawing (`items.py`): the man's layer alone, made as his hand holds it, at four times his pixels a
+  an item's large drawing (`items.py`): the body's layer alone, made as its hand holds it, at four times its pixels a
   metre, laid level with its business end to the right and its edge or belly down, seen square from the front, lit by
   the stage's lights and laid on the palette as a frame is, cut to what it draws. A muzzle flash is left out. A
   weapon drawn with each of its fittings is a picture a fitting (`rifle_iron`, `rifle_reddot`, `rifle_optic`).
@@ -108,7 +108,7 @@ A strip shows one layer in one move. The layers now drawn are `body` (the bare s
 bare arms) and `outfit_usc_patrol` (the attire's sleeve, glove and plates) for first person; the attire is drawn in
 every move ([[Outfits]]). The weapons' layers are [[Forge Weapons and Sights]]. The hair's ramp is
 `PLACEHOLDER_HAIR_RAMP` until the owner names one; the page may recolour the skin, the hair and the blade's element
-(its emitter, sheath, band, rim and tip, in the figure's strips and first person's, not its item picture), whose
+(its emitter and the line on its edge, in the figure's strips and first person's, not its item picture), whose
 colour the owner means to change: "for the sword I plan on wanting to utilize different colors".
 
 | Moves | Frames a view | What plays them |
@@ -211,7 +211,7 @@ imported from one of them, and its first-person half from `fplayers.py`.
 
 ### Strips and the index
 
-- **Files.** `<out>/<body>/<layer>_<move>.png` and `_z.png`, the bodies `man` and `woman`; first person in
+- **Files.** `<out>/<body>/<layer>_<move>.png` and `_z.png`, the body `unisex`; first person in
   `<out>/fp/`. The figure's strip has a row a view (0 the front to 4 the back), first person's a single row; a cell is
   a frame. An item picture is `<out>/items/<layer>.png`, colour alone.
 - **Colour**: RGBA, every pixel a palette colour, alpha 0 or 255.
@@ -255,12 +255,12 @@ naming its source in `specs/moves.json`.
 
 - Blender is needed to draw; a full render of both bodies, every layer and first person takes over an hour on two
   threads.
-- First person has one arm shape for each hold, the same for both bodies.
-- An item picture is the weapon as the man's hand holds it: one picture a weapon, for both bodies.
+- First person has one arm shape for each hold.
+- An item picture is the weapon as the body's hand holds it: one picture a weapon.
 - The contrast is a curve a class set by hand to the owner's chosen shading, the skin's tuned by eye to the bare
-  man's spread, not fitted to any picture. First person's arms take it over their hold's `figure`
+  body's spread, not fitted to any picture. First person's arms take it over their hold's `figure`
   (`specs/fp-holds.json`): its light falls on them harder than on the square it is measured on.
 - The bare skin, the short hair, the brows and the USC patrol attire are drawn here; the weapons are
   their own layers, [[Forge Weapons and Sights]].
-- A shaped layer's pieces are fitted to each body's own outline, so the attire fits the man and the woman alike, but
+- A shaped layer's pieces are fitted to each body's own outline, so the attire fits whatever the body's shape, but
   a plate bent with the skin under it stretches as that skin does in a deep bend.

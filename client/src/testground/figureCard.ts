@@ -58,7 +58,8 @@ export function cardJob(
   const frame = Math.max(0, Math.min(box.frames - 1, ask.frame));
   // Only a layer stacked hides skin: one the forge leaves out of the move would bare nothing in its place.
   const hides = hiddenParts(index, stacked);
-  return { box, view: ask.view, frame, mirrored: ask.mirrored, layers, depth: index.depth, skin, hides };
+  const element = index.tones.element ?? 0;
+  return { box, view: ask.view, frame, mirrored: ask.mirrored, layers, depth: index.depth, skin, hides, element };
 }
 
 /** A card kept from frame to frame: the one asked for once its strips are in, else the last drawn. */

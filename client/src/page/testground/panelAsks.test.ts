@@ -4,17 +4,16 @@ import { BINDINGS, type Shown } from '../../platform/testground.ts';
 import { askOf, CHOICES, controlLines, keyWords, moveWords, valuesOf } from './panelAsks.ts';
 
 const SHOWN: Shown = {
-  dress: { body: 'man', skin: 'skin_mid', outfit: true, helmet: true },
+  dress: { body: 'unisex', skin: 'skin_mid', outfit: true, helmet: true },
   weapon: 'none',
   firstPerson: false,
   sight: 'iron',
 };
 
-test('the panel offers the body, skin tone, outfit, helmet, weapon, view and rifle sight in plain words', () => {
+test('the panel offers the skin tone, outfit, helmet, weapon, view and rifle sight in plain words', () => {
   assert.deepEqual(
     CHOICES.map(({ label, options }) => `${label}: ${options.map((option) => option.label).join(', ')}`),
     [
-      'Body: Man, Woman',
       'Skin tone: Fair, Medium, Deep',
       'Outfit: USC patrol, None',
       'Helmet: On, Off',
@@ -26,7 +25,6 @@ test('the panel offers the body, skin tone, outfit, helmet, weapon, view and rif
 });
 
 test('each choice asks for that one thing changed, the rest kept as it is', () => {
-  assert.deepEqual(askOf('body', 'woman'), { kind: 'dress', dress: { body: 'woman' } });
   assert.deepEqual(askOf('skin', 'skin_deep'), { kind: 'dress', dress: { skin: 'skin_deep' } });
   assert.deepEqual(askOf('outfit', 'off'), { kind: 'dress', dress: { outfit: false } });
   assert.deepEqual(askOf('helmet', 'off'), { kind: 'dress', dress: { helmet: false } });
@@ -34,12 +32,11 @@ test('each choice asks for that one thing changed, the rest kept as it is', () =
   assert.deepEqual(askOf('view', 'first'), { kind: 'person', first: true });
   assert.deepEqual(askOf('sight', 'reddot'), { kind: 'sight', sight: 'reddot' });
   assert.equal(askOf('weapon', 'cannon'), null);
-  assert.equal(askOf('body', 'helmet'), null);
+  assert.equal(askOf('skin', 'helmet'), null);
 });
 
 test('the panel shows the figure as the thread says it is, a key’s change included', () => {
   assert.deepEqual(valuesOf(SHOWN), {
-    body: 'man',
     skin: 'skin_mid',
     outfit: 'on',
     helmet: 'on',

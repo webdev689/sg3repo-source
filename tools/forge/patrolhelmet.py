@@ -5,7 +5,7 @@ nub on the left. All of it is rigid, hung on the head.
 
 Each part is laid on the skull's reach from a point inside it (`Radial`): its farthest vertex each way, widened and
 smoothed, so a shell laid at it plus a gap clears the head everywhere and runs smooth over the nose, the brow and the
-ears, on the man's head and the woman's alike. Heights are set off the nose's tip, as the face's paint is."""
+ears, whatever the head's shape. Heights are set off the nose's tip, as the face's paint is."""
 import math
 
 import numpy as np

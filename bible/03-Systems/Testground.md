@@ -48,7 +48,7 @@ in the palette's colours only.
 - Its page and its worker are those of [[The Game Thread]], with the testground in place of the game: the page hears
   the player and hands the canvas over; the worker asks for the device, loads the walker, and draws. The panel's asks
   and what the figure is go between them as the testground's own messages, beside the game's.
-- The panel, at the top left, chooses the body (man, woman), the skin tone (fair, medium, deep), the outfit (USC
+- The panel, at the top left, chooses the skin tone (fair, medium, deep), the outfit (USC
   patrol, none), the helmet (on, off), the weapon (none, blade, rifle) and the view (first, third), and plays any move
   the forge drew for the body once, where the figure stands, a fifth of a second a frame. It shows the figure as it is,
   a key's change included, and lists the controls, read from the bindings, under a heading that folds them away.

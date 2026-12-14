@@ -20,7 +20,7 @@ import palette
 import raster
 import strips
 
-BODY = 'man'   # the hand whose layer is drawn: the man's, whose size the weapon is made at
+BODY = 'unisex'   # the hand whose layer is drawn, whose size the weapon is made at
 SIZE = 4   # times the man's pixels a metre
 MARGIN = 2   # clear pixels round the weapon in the work render, so nothing it draws touches the frame's edge
 # the held thing's frame onto the world's (rows x, y, z; the eye looks along +Y, +X its right, +Z up): the business

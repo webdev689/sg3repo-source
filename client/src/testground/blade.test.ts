@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Blade, CHAIN_RESTS, HIT_FRAME, pacedStep, STRIKE_FRAMES, SWING_SECONDS } from './blade.ts';
+import {
+  Blade,
+  CHAIN_RESTS,
+  elementPulse,
+  HIT_FRAME,
+  pacedStep,
+  PULSE,
+  STRIKE_FRAMES,
+  SWING_SECONDS,
+} from './blade.ts';
 
 const TICK = SWING_SECONDS / STRIKE_FRAMES;
 const LANDS = HIT_FRAME * TICK;
@@ -71,4 +80,11 @@ test('each swing begun is counted, and its time kept until it ends', () => {
   assert.ok(Math.abs((blade.elapsed ?? 0) - 0.1) < 1e-9);
   blade.update(SWING_SECONDS, false, true);
   assert.equal(blade.swings, 2, 'held, the next swing begins as this one ends');
+});
+
+test("the element's pulse climbs from none to its height and back once a beat", () => {
+  assert.equal(elementPulse(0), 0);
+  assert.ok(Math.abs(elementPulse(PULSE.seconds / 2) - PULSE.steps) < 1e-9);
+  assert.ok(Math.abs(elementPulse(PULSE.seconds)) < 1e-9);
+  assert.ok(elementPulse(PULSE.seconds / 4) > 0 && elementPulse(PULSE.seconds / 4) < PULSE.steps);
 });

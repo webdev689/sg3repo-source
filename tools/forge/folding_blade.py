@@ -1,5 +1,5 @@
 """The folding blade: a long two-hand hilt, a squared guard and an emitter collar, and a slightly curved single-edged
-blade of five segments that telescope into the hilt; drawn, an element of crimson light round the whole blade.
+blade of five segments that telescope into the hilt; drawn, its edge lit by a thin line of the element's crimson.
 Each part is made at the size a maker would make it: its edges rounded so they catch the light, a finned pommel over the
 cell and a hex bolt closing it, the guard's bolts and vents, heat-sink fins round the emitter, a fuller down each flat.
 
@@ -34,11 +34,10 @@ FULLER = (0.14, 0.40, 0.16)   # the groove down each flat: from and to this shar
 # its depth as a share of the thickness
 B_HILT = 0.0012      # the hilt's edges rounded this much (the thin pieces less): under a fist, within its hold's fit
 POINT = 0.075        # the point's run, where the edge rises to meet the spine
-# the element: how far its sheath reaches past the blade on the edge's side, the spine's, over each flat, and past the
-# point; wide enough to read as a glowing blade at game size and in the inventory's smallest slot
-SHEATH = {'edge': 0.016, 'spine': 0.010, 'flat': 0.016, 'point': 0.035}
-BAND = 0.2   # the brighter band runs this share of the blade's width in from its edge, on to the sheath's edge
-RIM = 0.45   # the brightest rim: the sheath's outer edge from this share of its reach past the edge
+# the element lies on the blade's own edge, no light round it: a line down each flat from this share of the width in
+# from the edge (a pixel at game size, a thin line in first person), its keen edge brighter from `KEEN` in, a hair
+# proud of the steel and past the edge so it shows edge on (metres); the page pulses it (cardLight.ts)
+EDGE, KEEN, PROUD, LIP = 0.42, 0.12, 0.0004, 0.0015
 PIECE = 0.06         # the element is lit piece by piece along the blade, each this long
 
 
@@ -46,19 +45,18 @@ PIECE = 0.06         # the element is lit piece by piece along the blade, each t
 SOLIDS = {'hilt': ('blade.grip', 'blade.wrap', 'blade.ferrule')}
 # the blade's looks: a slate grip, gunmetal fittings, a void blade, its element ember light
 M = {'fitting': 'blade_fitting', 'guard': 'blade_guard', 'grip': 'blade_grip', 'wrap': 'blade_wrap',
-     'mouth': 'blade_mouth', 'blade': 'blade_steel', 'emitter': 'blade_emitter', 'sheath': 'element',
-     'band': 'element_band', 'rim': 'element_rim', 'tip': 'element_tip'}
+     'mouth': 'blade_mouth', 'blade': 'blade_steel', 'emitter': 'blade_emitter', 'edge': 'element',
+     'keen': 'element_keen'}
 # each takes the light as a gun's metal or its stock does (wk.finish_of), but the mouth, a dark bore
 FINISH = {'blade_mouth': 'bore'}
-# the element's light, which the page may colour as it likes (strips.py `TONES`): its emitter, sheath, band, rim, tip
-ELEMENT = tuple(M[k] for k in ('emitter', 'sheath', 'band', 'rim', 'tip'))
+# the element's light, which the page may colour as it likes (strips.py `TONES`): its emitter, its edge and keen edge
+ELEMENT = tuple(M[k] for k in ('emitter', 'edge', 'keen'))
 for _name, (_ramp, _step, _rough, _metal, _glow) in {
         'blade_fitting': ('gunmetal', 7, 0.4, 0.7, False), 'blade_guard': ('gunmetal', 5, 0.4, 0.7, False),
         'blade_grip': ('slate', 3, 0.85, 0.0, False), 'blade_wrap': ('slate', 6, 0.8, 0.0, False),
         'blade_mouth': ('void', 2, 0.5, 0.0, False), 'blade_steel': ('void', 4, 0.35, 0.6, False),
-        'blade_emitter': ('ember', 9, 0.5, 0.0, True), 'element': ('ember', 9, 0.5, 0.0, True),
-        'element_band': ('ember', 11, 0.5, 0.0, True), 'element_rim': ('ember', 13, 0.5, 0.0, True),
-        'element_tip': ('ember', 13, 0.5, 0.0, True)}.items():
+        'blade_emitter': ('ember', 9, 0.5, 0.0, True), 'element': ('ember', 10, 0.5, 0.0, True),
+        'element_keen': ('ember', 12, 0.5, 0.0, True)}.items():
     wk.look(_name, _ramp, _step, _rough, _metal, glow=_glow, tone='element' if _name in ELEMENT else None,
             finish=FINISH.get(_name, wk.finish_of(_metal, _glow)))
 
@@ -143,44 +141,30 @@ def _hexagon(x0, x1, h, b0, b1):
     return [(x0, 0.0), (x0 + b0, h), (x1 - b1, h), (x1, 0.0), (x1 - b1, -h), (x0 + b0, -h)]
 
 
-def _sheath_section(s, part):
-    """The element's cross-section at `s`: the sheath round the blade, the band along its edge, or the rim on its edge;
-    each a hair prouder than the one under it, so from the flat the brighter shows over the darker."""
+def _edge_section(s, part):
+    """The element's cross-section at `s`: the line on the edge's bevels (`edge`), or the keen edge's (`keen`), lying
+    on the steel (`_section`'s bevel runs from 0.6 of the width to the edge), a hair prouder than the steel and the
+    keen a hair prouder still, both reaching `LIP` past the edge."""
     sc = _scale_at(s)
     w, t = _width(s) * sc, _thick(s) * sc
-    spine = -WIDTH[0] / 2 * sc
-    edge = spine + w
-    h, e = t / 2 + SHEATH['flat'], SHEATH['edge']
-    if part == 'sheath':
-        return _hexagon(spine - SHEATH['spine'], edge + e, h, 0.6 * h, 0.6 * h)
-    if part == 'band':
-        return _hexagon(edge - BAND * w, edge + e + 0.0005, h + 0.0005, 0.0005, 0.6 * h)
-    return _hexagon(edge + RIM * e, edge + e + 0.001, h + 0.001, 0.0005, 0.6 * h)
+    edge = -WIDTH[0] / 2 * sc + w
+    share, up = (EDGE, PROUD) if part == 'edge' else (KEEN, 2 * PROUD)
+    h = t / 2 * min(share / 0.4, 1.0) + up
+    return [(edge - share * w, -h), (edge + LIP + up, -up), (edge + LIP + up, up), (edge - share * w, h)]
 
 
 def _element():
-    """The element in pieces along the blade, each its sheath, band and rim, lit one after another from the guard; and
-    its tip, a point of light closing the sheath past the blade's point."""
+    """The element in pieces along the blade, each its line and keen edge, lit one after another from the guard."""
     obs = []
     n = int(math.ceil(length() / PIECE))
     for i in range(n):
         a, b = i * length() / n, (i + 1) * length() / n
         ss = list(np.linspace(a, b, 4))
-        for part in ('sheath', 'band', 'rim'):
-            rings = [_ring(s, _sheath_section(s, part)) for s in ss]
+        for part in ('edge', 'keen'):
+            rings = [_ring(s, _edge_section(s, part)) for s in ss]
             ob = wk.loft(f'blade.element{i:02d}_{part}', rings, M[part])
             ob['arc'] = (a + b) / 2
             obs.append(ob)
-    end = _sheath_section(length(), 'sheath')
-    p, way, n_ = on_arc(length())
-    mid = (min(x for x, _ in end) + max(x for x, _ in end)) / 2
-    base = _ring(length(), end)
-    pts = base + [tuple(p + n_ * mid + way * SHEATH['point'])]
-    k = len(base)
-    ob = wk.mesh('blade.element_tip', pts, [tuple(range(k))[::-1]] + [(i, (i + 1) % k, k) for i in range(k)],
-                   M['tip'])
-    ob['arc'] = length()
-    obs.append(ob)
     return obs
 
 

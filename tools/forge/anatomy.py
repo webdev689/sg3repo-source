@@ -1,12 +1,11 @@
-"""The mannequin's bare body: a man's, or a woman's (`use`). Torso, arms and legs are smooth lofts of measured
+"""The mannequin's bare body, unisex (`use`). Torso, arms and legs are smooth lofts of measured
 cross-sections with the muscles laid on as swells (body.py `vloft`); the head, hands and feet are blended blobs. An
 outfit is grown over this body as a shell of its skin, never instead of it, so one body wears any outfit.
 
 Bearings are degrees round from +X: on the body's left side 0 is outward, 90 is the back, 180 inward, 270 the front;
 on the right side outward is 180. Heights are metres from the ground, the arm's after the rig's stretch (arm_z).
-Both bodies stand on the one skeleton (rig.py), so every key, grip and adjustment fits either: the woman is as tall
-as the man. They differ in the flesh: the woman's waist is narrower and her hips wider, she has a bust for
-pectorals, slimmer limbs with softer muscles, and a finer face."""
+The body stands on the skeleton (rig.py) every key, grip and adjustment is set on. It is neither a man's nor a
+woman's: the man's figure softened toward the woman's, its muscles soft and read more by the lines painted on them."""
 import math
 
 import numpy as np
@@ -16,46 +15,47 @@ import raster
 from body import Skinned, blob, blob_mesh, bone, chain_centre, coords, ramp, vloft
 from rig import arm_z, rest
 
-# The man's: a deep chest over a belly drawn in under it, broad at the lats and narrow at the waist. The shoulders
-# slope a little from the neck and the trapezius is low, so the shoulders are not a yoke that makes the man look squat.
+# A chest over a belly drawn in under it, the lats a little broad and the waist a little narrow, the hips a little
+# full. The shoulders slope a little from the neck and the trapezius is low, so the shoulders are not a yoke.
 TORSO = [
-    (0.82, 0.09, 0.048, 0.04), (0.86, 0.142, 0.074, 0.08), (0.92, 0.172, 0.09, 0.104), (0.99, 0.168, 0.094, 0.097),
-    (1.06, 0.146, 0.09, 0.09), (1.14, 0.15, 0.094, 0.088), (1.22, 0.172, 0.112, 0.098), (1.30, 0.196, 0.13, 0.108),
-    (1.38, 0.212, 0.128, 0.11), (1.42, 0.216, 0.112, 0.104), (1.455, 0.182, 0.084, 0.093), (1.49, 0.134, 0.068, 0.078),
-    (1.525, 0.081, 0.062, 0.07), (1.56, 0.064, 0.056, 0.06), (1.62, 0.058, 0.052, 0.054),
+    (0.82, 0.09, 0.0486, 0.04), (0.86, 0.1468, 0.0752, 0.0845), (0.92, 0.1804, 0.0912, 0.1118),
+    (0.99, 0.1761, 0.094, 0.1024), (1.06, 0.1424, 0.09, 0.0858), (1.14, 0.141, 0.0916, 0.0826),
+    (1.22, 0.1594, 0.106, 0.092), (1.30, 0.1846, 0.1234, 0.1032), (1.38, 0.2006, 0.1208, 0.1046),
+    (1.42, 0.2025, 0.1045, 0.0998), (1.455, 0.1742, 0.081, 0.0897), (1.49, 0.1298, 0.0656, 0.075),
+    (1.525, 0.0765, 0.0584, 0.0655), (1.56, 0.0598, 0.053, 0.057), (1.62, 0.0544, 0.049, 0.0513),
 ]
 TORSO_LEAN = ([1.40, 1.62], [0.0, -0.035])   # the neck's centre comes forward of the chest's
 TORSO_MUSCLES = [
-    (303, 30, 1.44, 1.27, 0.034), (237, 30, 1.44, 1.27, 0.034),                                   # pectorals
-    (333, 14, 1.44, 1.36, 0.010), (207, 14, 1.44, 1.36, 0.010),                                   # their insertions
-    (300, 24, 1.475, 1.445, 0.004), (240, 24, 1.475, 1.445, 0.004),                               # collarbones
-    (283, 8, 1.255, 1.18, 0.011), (257, 8, 1.255, 1.18, 0.011), (283, 8, 1.19, 1.115, 0.011),     # the abdomen's
-    (257, 8, 1.19, 1.115, 0.011), (283, 8, 1.125, 1.045, 0.011), (257, 8, 1.125, 1.045, 0.011),     # six blocks
-    (270, 26, 1.07, 0.93, 0.005),                                                                 # the low belly
-    (302, 24, 1.01, 0.84, 0.013), (238, 24, 1.01, 0.84, 0.013),                                 # over the hips' joints
-    (333, 22, 1.17, 0.99, 0.014), (207, 22, 1.17, 0.99, 0.014),                                   # obliques
-    (322, 10, 1.33, 1.22, 0.01), (218, 10, 1.33, 1.22, 0.01),                                     # serratus
-    (35, 28, 1.40, 1.16, 0.03), (145, 28, 1.40, 1.16, 0.03),                                      # lats
-    (90, 60, 1.56, 1.42, 0.0115), (90, 22, 1.45, 1.16, 0.005),                                     # trapezius
-    (58, 18, 1.45, 1.27, 0.007), (122, 18, 1.45, 1.27, 0.007),                                    # shoulder blades
-    (80, 11, 1.26, 0.98, 0.007), (100, 11, 1.26, 0.98, 0.007),                                    # spinal erectors
-    (60, 27, 1.0, 0.81, 0.03), (120, 27, 1.0, 0.81, 0.03), (90, 5, 0.97, 0.82, -0.01),           # glutes, cleft
-    (285, 9, 1.60, 1.49, 0.006), (255, 9, 1.60, 1.49, 0.006),                                     # the neck's cords
+    (303, 30, 1.44, 1.27, 0.0204), (237, 30, 1.44, 1.27, 0.0204),                                 # pectorals
+    (333, 14, 1.44, 1.36, 0.006), (207, 14, 1.44, 1.36, 0.006),                                   # their insertions
+    (300, 24, 1.475, 1.445, 0.0024), (240, 24, 1.475, 1.445, 0.0024),                             # collarbones
+    (283, 8, 1.255, 1.18, 0.0066), (257, 8, 1.255, 1.18, 0.0066), (283, 8, 1.19, 1.115, 0.0066),  # the abdomen's
+    (257, 8, 1.19, 1.115, 0.0066), (283, 8, 1.125, 1.045, 0.0066), (257, 8, 1.125, 1.045, 0.0066),  # six blocks
+    (270, 26, 1.07, 0.93, 0.003),                                                                 # the low belly
+    (302, 24, 1.01, 0.84, 0.0078), (238, 24, 1.01, 0.84, 0.0078),  # over the hips' joints
+    (333, 22, 1.17, 0.99, 0.0084), (207, 22, 1.17, 0.99, 0.0084),                                 # obliques
+    (322, 10, 1.33, 1.22, 0.006), (218, 10, 1.33, 1.22, 0.006),                                   # serratus
+    (35, 28, 1.40, 1.16, 0.018), (145, 28, 1.40, 1.16, 0.018),                                    # lats
+    (90, 60, 1.56, 1.42, 0.0069), (90, 22, 1.45, 1.16, 0.003),                                    # trapezius
+    (58, 18, 1.45, 1.27, 0.0042), (122, 18, 1.45, 1.27, 0.0042),                                  # shoulder blades
+    (80, 11, 1.26, 0.98, 0.0042), (100, 11, 1.26, 0.98, 0.0042),                                  # spinal erectors
+    (60, 27, 1.0, 0.81, 0.018), (120, 27, 1.0, 0.81, 0.018), (90, 5, 0.97, 0.82, -0.006),         # glutes, cleft
+    (285, 9, 1.60, 1.49, 0.0036), (255, 9, 1.60, 1.49, 0.0036),                                   # the neck's cords
 ]
 ARM_DESIGN = [
-    (1.485, 0.011, 0.011, 0.011), (1.475, 0.034, 0.034, 0.034), (1.458, 0.048, 0.047, 0.047),
-    (1.435, 0.052, 0.05, 0.05),
-    (1.40, 0.049, 0.048, 0.048), (1.34, 0.046, 0.046, 0.046), (1.28, 0.042, 0.042, 0.042), (1.205, 0.037, 0.035, 0.04),
-    (1.17, 0.043, 0.04, 0.04), (1.12, 0.042, 0.038, 0.038), (1.05, 0.035, 0.031, 0.031), (0.985, 0.029, 0.024, 0.025),
-    (0.962, 0.028, 0.023, 0.024),
+    (1.485, 0.0105, 0.0105, 0.0105), (1.475, 0.0326, 0.0326, 0.0326), (1.458, 0.046, 0.045, 0.045),
+    (1.435, 0.0498, 0.0479, 0.0479), (1.40, 0.0469, 0.046, 0.046), (1.34, 0.0441, 0.0441, 0.0441),
+    (1.28, 0.0402, 0.0402, 0.0402), (1.205, 0.0354, 0.0335, 0.0383), (1.17, 0.0412, 0.0383, 0.0383),
+    (1.12, 0.0402, 0.0364, 0.0364), (1.05, 0.0335, 0.0297, 0.0297), (0.985, 0.0278, 0.023, 0.0239),
+    (0.962, 0.0268, 0.022, 0.023),
 ]
 ARM = [(arm_z(z), a, f, b) for z, a, f, b in ARM_DESIGN]
 LEG = [
-    (1.00, 0.03, 0.03, 0.03), (0.98, 0.05, 0.044, 0.058), (0.94, 0.074, 0.062, 0.086), (0.90, 0.088, 0.08, 0.092),
-    (0.80, 0.085, 0.085, 0.085), (0.70, 0.075, 0.075, 0.074),
-    (0.62, 0.064, 0.064, 0.064), (0.56, 0.058, 0.062, 0.058), (0.50, 0.056, 0.055, 0.064), (0.42, 0.056, 0.05, 0.068),
-    (0.34, 0.05, 0.045, 0.058), (0.24, 0.042, 0.04, 0.045), (0.14, 0.035, 0.035, 0.038), (0.09, 0.034, 0.036, 0.036),
-    (0.05, 0.03, 0.03, 0.03),
+    (1.00, 0.0304, 0.0304, 0.0304), (0.98, 0.0506, 0.0445, 0.0587), (0.94, 0.0749, 0.0627, 0.087),
+    (0.90, 0.0891, 0.081, 0.0931), (0.80, 0.0855, 0.0855, 0.0855), (0.70, 0.075, 0.075, 0.074),
+    (0.62, 0.0627, 0.0627, 0.0627), (0.56, 0.0563, 0.0601, 0.0563), (0.50, 0.0543, 0.0534, 0.0621),
+    (0.42, 0.0542, 0.0484, 0.0658), (0.34, 0.0482, 0.0434, 0.0559), (0.24, 0.0405, 0.0386, 0.0434),
+    (0.14, 0.0337, 0.0337, 0.0366), (0.09, 0.0326, 0.0345, 0.0345), (0.05, 0.0286, 0.0286, 0.0286),
 ]
 
 
@@ -388,91 +388,38 @@ def build(M, hand_blobs, rigid, hang, cuts=()):
 
 # the bald head: the cranium, the face's mass and the jaw under it, chin, a modest nose and brow, the cheekbones
 HEAD = [
-    blob((0, -0.03, 1.69), (0.076, 0.094, 0.092)), blob((0, -0.062, 1.625), (0.064, 0.07, 0.07)),
-    blob((0, -0.072, 1.575), (0.05, 0.05, 0.035)), blob((0, -0.108, 1.556), (0.022, 0.018, 0.016)),
-    blob((0, -0.128, 1.63), (0.009, 0.014, 0.02)), blob((0, -0.112, 1.672), (0.05, 0.014, 0.01)),
-    blob((0.045, -0.098, 1.63), (0.018, 0.014, 0.012)), blob((-0.045, -0.098, 1.63), (0.018, 0.014, 0.012)),
+    blob((0, -0.03, 1.69), (0.0748, 0.0928, 0.0908)), blob((0, -0.0614, 1.6259), (0.0622, 0.0682, 0.0688)),
+    blob((0, -0.0714, 1.578), (0.0476, 0.0482, 0.0335)), blob((0, -0.1056, 1.5587), (0.0202, 0.0168, 0.0148)),
+    blob((0, -0.1262, 1.6306), (0.0084, 0.0131, 0.0188)), blob((0, -0.1102, 1.672), (0.0482, 0.0128, 0.0091)),
+    blob((0.0441, -0.0968, 1.6315), (0.0174, 0.0137, 0.0117)),
+    blob((-0.0441, -0.0968, 1.6315), (0.0174, 0.0137, 0.0117)),
 ]
 
 
-# The woman's body: each table row for row the man's, so the proportions (shape.py) lay on either. A narrow waist
-# over full hips, her seat out behind and her bust forward (an S seen from
-# the side), her shoulders round
-TORSO_F = [
-    (0.82, 0.09, 0.05, 0.04), (0.86, 0.158, 0.078, 0.095), (0.92, 0.2, 0.094, 0.13), (0.99, 0.195, 0.094, 0.115),
-    (1.06, 0.134, 0.09, 0.076), (1.14, 0.12, 0.086, 0.07), (1.22, 0.13, 0.092, 0.078), (1.30, 0.158, 0.108, 0.092),
-    (1.38, 0.174, 0.104, 0.092), (1.42, 0.171, 0.087, 0.09), (1.455, 0.156, 0.074, 0.082), (1.49, 0.12, 0.06, 0.068),
-    (1.525, 0.066, 0.05, 0.055), (1.56, 0.05, 0.046, 0.05), (1.62, 0.046, 0.042, 0.045),
-]
-TORSO_MUSCLES_F = [
-    (300, 24, 1.41, 1.24, 0.03), (240, 24, 1.41, 1.24, 0.03),                                     # the bust: its upper
-    (300, 19, 1.36, 1.205, 0.034), (240, 19, 1.36, 1.205, 0.034),                               # slope, its fuller foot
-    (302, 18, 1.475, 1.45, 0.002), (238, 18, 1.475, 1.45, 0.002),                                 # collarbones
-    (270, 14, 1.24, 1.02, 0.004),                                                                 # the belly's line
-    (302, 24, 1.01, 0.84, 0.012), (238, 24, 1.01, 0.84, 0.012),                                 # over the hips' joints
-    (335, 22, 1.15, 0.99, 0.006), (205, 22, 1.15, 0.99, 0.006),                                   # obliques
-    (35, 26, 1.38, 1.18, 0.008), (145, 26, 1.38, 1.18, 0.008),                                    # lats
-    (90, 50, 1.55, 1.42, 0.007), (58, 18, 1.44, 1.28, 0.004), (122, 18, 1.44, 1.28, 0.004),       # trapezius, blades
-    (80, 10, 1.24, 0.98, 0.005), (100, 10, 1.24, 0.98, 0.005),                                    # spinal erectors
-    # her glutes rise from the small of her back in one curve, round in profile and soft at their sides (sharper
-    # along than across): one starting under the waist on a full back stands off it in a step, a point at its foot
-    (62, 30, 1.02, 0.81, 0.035, 2.5, 4.0), (118, 30, 1.02, 0.81, 0.035, 2.5, 4.0), (90, 5, 0.97, 0.82, -0.012),
-    (285, 9, 1.60, 1.49, 0.004), (255, 9, 1.60, 1.49, 0.004),                                     # the neck's cords
-]
-ARM_F = [(z, a * 0.86, f * 0.86, b * 0.86) for z, a, f, b in ARM_DESIGN]
-DELTOID_F = 0.8   # her deltoid fuller than her arm's other muscles: as slight as they, her shoulder was a bare root
-
-
-def _leg_f(z, a, f, b):
-    k = float(np.interp(z, [0.05, 0.14, 0.34, 0.50, 0.58, 0.70, 0.90, 1.0],
-                        [0.85, 0.88, 0.88, 0.9, 0.9, 1.0, 1.04, 1.04]))
-    return z, a * k, f * k, b * k
-
-
-LEG_F = [_leg_f(*row) for row in LEG]
-# the face finer: a narrower jaw, a smaller chin, nose and brow
-HEAD_F = [
-    blob((0, -0.03, 1.69), (0.072, 0.09, 0.088)), blob((0, -0.06, 1.628), (0.058, 0.064, 0.066)),
-    blob((0, -0.07, 1.585), (0.042, 0.044, 0.03)), blob((0, -0.1, 1.565), (0.016, 0.014, 0.012)),
-    blob((0, -0.122, 1.632), (0.007, 0.011, 0.016)), blob((0, -0.106, 1.672), (0.044, 0.01, 0.007)),
-    blob((0.042, -0.094, 1.635), (0.016, 0.013, 0.011)), blob((-0.042, -0.094, 1.635), (0.016, 0.013, 0.011)),
-]
 # The lines painted on the skin (materials.py `paint`): (x, z, half-width, half-height, depth, side
 # -1 front or +1 back[, soft]). Its muscles read by them at a sprite's size, where no swell of the body's would: the
-# crease under the pecs, the belly in their shade, the abs' rows parted and their tops lit, the spine, the lats in shade
+# crease under the chest, the belly in its shade, the abs' rows parted and their tops lit, the spine, the lats in shade;
+# lightly, as the muscles under them are soft
 F, B = -1, 1
-PAINT = [(x, 1.282, 0.075, 0.014, 0.5, F) for x in (0.06, -0.06)] + [
-    (0.0, 1.35, 0.008, 0.06, 0.12, F), (0.0, 1.165, 0.007, 0.1, 0.12, F),
-    *[(x, z, 0.026, 0.009, 0.22, F) for x in (0.028, -0.028) for z in (1.214, 1.15)],
-    (0.0, 1.22, 0.009, 0.22, 0.3, B), (0.07, 1.31, 0.04, 0.012, 0.3, B), (-0.07, 1.31, 0.04, 0.012, 0.3, B),
-    (0.0, 1.15, 0.12, 0.16, 0.6, F, 1), (0.05, 0.84, 0.045, 0.13, 0.4, F, 1), (-0.05, 0.84, 0.045, 0.13, 0.4, F, 1),
-    *[(x, z, 0.024, 0.012, -0.35, F) for z in (1.245, 1.18) for x in (0.028, -0.028)],
-    (0.026, 1.115, 0.022, 0.011, -0.25, F), (-0.026, 1.115, 0.022, 0.011, -0.25, F),
-    (0.075, 1.37, 0.045, 0.045, -0.3, B, 1), (-0.075, 1.37, 0.045, 0.045, -0.3, B, 1),
-    (0.115, 1.24, 0.035, 0.12, 0.35, B, 1), (-0.115, 1.24, 0.035, 0.12, 0.35, B, 1),
-]
-# hers: the line between her breasts and the shade under them, their tops lit, the navel, her waist's sides, the inner
-# thighs, the cleft of her seat and its foot, the spine
-PAINT_F = [
-    (0.0, 1.33, 0.008, 0.05, 0.4, F), (0.055, 1.235, 0.06, 0.014, 0.45, F), (-0.055, 1.235, 0.06, 0.014, 0.45, F),
-    (0.05, 1.33, 0.035, 0.03, -0.2, F, 1), (-0.05, 1.33, 0.035, 0.03, -0.2, F, 1), (0.0, 1.06, 0.008, 0.008, 0.4, F),
-    (0.11, 1.12, 0.03, 0.09, 0.3, F, 1), (-0.11, 1.12, 0.03, 0.09, 0.3, F, 1),
-    (0.05, 0.84, 0.045, 0.13, 0.4, F, 1), (-0.05, 0.84, 0.045, 0.13, 0.4, F, 1),
-    (0.0, 0.9, 0.008, 0.08, 0.4, B), (0.0, 0.81, 0.13, 0.012, 0.4, B), (0.0, 1.22, 0.008, 0.18, 0.25, B),
+PAINT = [(x, 1.282, 0.075, 0.014, 0.3, F) for x in (0.06, -0.06)] + [
+    (0.0, 1.35, 0.008, 0.06, 0.072, F), (0.0, 1.165, 0.007, 0.1, 0.072, F),
+    *[(x, z, 0.026, 0.009, 0.132, F) for x in (0.028, -0.028) for z in (1.214, 1.15)],
+    (0.0, 1.22, 0.009, 0.22, 0.18, B), (0.07, 1.31, 0.04, 0.012, 0.18, B), (-0.07, 1.31, 0.04, 0.012, 0.18, B),
+    (0.0, 1.15, 0.12, 0.16, 0.36, F, 1), (0.05, 0.84, 0.045, 0.13, 0.24, F, 1), (-0.05, 0.84, 0.045, 0.13, 0.24, F, 1),
+    *[(x, z, 0.024, 0.012, -0.21, F) for z in (1.245, 1.18) for x in (0.028, -0.028)],
+    (0.026, 1.115, 0.022, 0.011, -0.15, F), (-0.026, 1.115, 0.022, 0.011, -0.15, F),
+    (0.075, 1.37, 0.045, 0.045, -0.18, B, 1), (-0.075, 1.37, 0.045, 0.045, -0.18, B, 1),
+    (0.115, 1.24, 0.035, 0.12, 0.21, B, 1), (-0.115, 1.24, 0.035, 0.12, 0.21, B, 1),
 ]
 BODIES = {
-    'man': {'torso': list(TORSO), 'muscles': list(TORSO_MUSCLES), 'arm': list(ARM), 'leg': list(LEG),
-             'head': list(HEAD), 'swell': {'arm': 1.8, 'leg': 1.4, 'deltoid': 1.8},
-             'sharp': {'torso': 4.0, 'arm': 2.5, 'leg': 3.0},
-             'paint': PAINT, 'ease': 3},
-    'woman': {'torso': TORSO_F, 'muscles': TORSO_MUSCLES_F, 'arm': [(arm_z(z), a, f, b) for z, a, f, b in ARM_F],
-               'leg': LEG_F, 'head': HEAD_F, 'swell': {'arm': 0.5, 'leg': 0.55, 'deltoid': DELTOID_F},
-               'sharp': {'torso': 3.0, 'arm': 2.0, 'leg': 2.5}, 'paint': PAINT_F, 'ease': 6},
+    'unisex': {'torso': list(TORSO), 'muscles': list(TORSO_MUSCLES), 'arm': list(ARM), 'leg': list(LEG),
+               'head': list(HEAD), 'swell': {'arm': 1.41, 'leg': 1.145, 'deltoid': 1.5},
+               'sharp': {'torso': 3.7, 'arm': 2.35, 'leg': 2.85}, 'paint': PAINT, 'ease': 4},
 }
 
 
 def use(body):
-    """Build the named body ('man', 'woman') from here on: its tables are laid into this module's in place, so the
+    """Build the named body ('unisex') from here on: its tables are laid into this module's in place, so the
     builders and shape.py, which hold them, read the body's."""
     global EASE
     b = BODIES[body]

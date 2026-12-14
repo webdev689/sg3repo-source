@@ -103,7 +103,7 @@ def stand_in():
 def keys():
     """Every stand-in strip's and item's key, built afresh."""
     import madeof
-    made = madeof.Figure('man', tuple(MOVES), 64)
+    made = madeof.Figure('unisex', tuple(MOVES), 64)
     got = {(layer, move): made.strip(layer, move) for layer, moves in MOVES.items() for move in moves}
     return {**got, **{(layer, 'item'): made.item(layer) for layer in (HELD, HUNG)}}
 
@@ -213,7 +213,7 @@ class FirstPersonKeys(unittest.TestCase):
 
 
 def _args(out, **kw):
-    return argparse.Namespace(**{'body': 'man', 'moves': '', 'layers': '', 'all': False, 'fp': False, 'items': False,
+    return argparse.Namespace(**{'body': 'unisex', 'moves': '', 'layers': '', 'all': False, 'fp': False, 'items': False,
                                  'out': out, 'samples': 1, 'threads': 1, 'force': False,
                                  'frame': os.path.join(out, 'frame.png'), **kw})
 

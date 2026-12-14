@@ -27,7 +27,6 @@ class Fit:
 
     def __init__(self, figure):
         self.figure, self.body = figure, figure.skin
-        self.woman = figure.body == 'woman'
         self.piece = figure.piece()
         self.O = Outline(self.body.rest, self.piece)
         mid = self.body.rest[(self.piece == 'skull') & (np.abs(self.body.rest[:, 0]) < 0.012)]
@@ -107,18 +106,16 @@ def _on(fit, region, z, th, gap):
 def chest(fit):
     """The chest plate, its badge and its light, the belly's two lames, the back plate, and the padded collar ring
     round the neck's foot. Gives their objects."""
-    w = fit.woman
     m = Mesh()
     th = arc(FRONT, 1.0, 29)
     top = _neckline(th, FRONT, 1.47, 0.035)
     foot = 1.185 - 0.03 * np.cos(np.clip((th - FRONT) / 1.0, -1, 1) * math.pi / 2)   # a shallow point at the middle
-    sternum = lambda i, t: ridge(t, 0.006, 0.16, FRONT) * (0.4 if w else 1.0)   # noqa: E731
+    sternum = lambda i, t: ridge(t, 0.006, 0.16, FRONT)   # noqa: E731
     g = solid(m, fit.O.rings(['torso'], _rows(top, foot, 9), PANEL_GAP, th, sternum), THICK, slot('usc_plate'))
     tube(m, out_of(g, len(g) - 1, 0.002)[0], 0.0035, slot('usc_plate'))
     tube(m, out_of(g, 0, 0.002)[0], 0.0035, slot('usc_plate'))
     # the badge on the left breast and the status light on the right, standing on the plate's face
-    z_badge = 1.385 if not w else 1.405
-    p, o = _on(fit, ['torso'], z_badge, FRONT + 0.5, PANEL_GAP)
+    p, o = _on(fit, ['torso'], 1.385, FRONT + 0.5, PANEL_GAP)
     box(m, p - o * 0.002, (0.052, 0.032, 0.006), o, (0, 0, 1), slot('usc_badge'), bevel=0.003)
     p, o = _on(fit, ['torso'], 1.425, FRONT - 0.52, PANEL_GAP)
     dome(m, p, 0.015, o, slot('usc_metal'), height=0.004)
