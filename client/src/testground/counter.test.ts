@@ -32,7 +32,8 @@ test('the count’s lit bars are laid inside the glass, the tens left of the one
     assert.equal(mark.kind, 'bar');
     if (mark.kind !== 'bar') continue;
     assert.deepEqual(mark.colour, [...PHOTON, 1]);
-    assert.ok(Math.abs(mark.width - 20 * COUNTER.thick) < 1e-9);
+    const digitWide = (40 * (1 - 2 * COUNTER.margin - COUNTER.gap)) / 2;
+    assert.ok(Math.abs(mark.width - digitWide * COUNTER.thick) < 1e-9);
     for (const [x, y] of [mark.from, mark.to]) assert.ok(x > 100 && x < 140 && y > 50 && y < 70, `${x}, ${y}`);
   }
   const ends = (mark: (typeof marks)[number]) => (mark.kind === 'bar' ? [mark.from[0], mark.to[0]] : []);
@@ -40,6 +41,17 @@ test('the count’s lit bars are laid inside the glass, the tens left of the one
   const twos = marks.slice(2).flatMap(ends);
   assert.ok(Math.max(...ones) < Math.min(...twos), 'the tens digit, a one, stands left of the two');
   assert.equal(counterMarks(SQUARE, 88, PHOTON).length, 14);
+});
+
+test('a glass seen narrow keeps its bars thin for its narrow digits, so a two does not close into a loop', () => {
+  // The rifle's glass at the hip, four canvas pixels a design pixel: long down the receiver, narrow across it.
+  const hip: Quad = [1056, 517, 1141, 502, 1256, 578, 1154, 597];
+  const across = (Math.hypot(85, -15) + Math.hypot(102, 19)) / 2;
+  const digitWide = (across * (1 - 2 * COUNTER.margin - COUNTER.gap)) / 2;
+  for (const mark of counterMarks(hip, 12, PHOTON)) {
+    if (mark.kind !== 'bar') return assert.fail('bars');
+    assert.ok(mark.width <= digitWide * COUNTER.thick + 1e-9, `${mark.width} of a digit ${digitWide} wide`);
+  }
 });
 
 test('a glass seen turned carries its digits with it', () => {

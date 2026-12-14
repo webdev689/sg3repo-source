@@ -5,9 +5,10 @@
 import type { Marks, Quad } from '../forge/looks.ts';
 import type { Drawn } from './crosshair.ts';
 
-/** The digits on the glass, in shares of it: the margin round them, the gap between them, a bar's thickness (of the
- *  glass's height) and how far each bar stops short of a joint (of its own length). Calls. */
-export const COUNTER = { margin: 0.18, gap: 0.12, thick: 0.11, short: 0.14 } as const;
+/** The digits on the glass, in shares of it: the margin round them, the gap between them, a bar's thickness (of a
+ *  digit's narrower side, as the glass seen narrow narrows its digits) and how far each bar stops short of a joint (of
+ *  its own length). Calls. */
+export const COUNTER = { margin: 0.18, gap: 0.12, thick: 0.24, short: 0.14 } as const;
 /** The most two digits show. */
 const MOST = 99;
 const NO_CLIP = [0, 0, 0, 0] as const;
@@ -54,9 +55,11 @@ export function digitBars(count: number): [string, string] {
 export function counterMarks(quad: Quad, count: number, colour: readonly [number, number, number]): Drawn[] {
   const tall =
     (Math.hypot(quad[6] - quad[0], quad[7] - quad[1]) + Math.hypot(quad[4] - quad[2], quad[5] - quad[3])) / 2;
-  const width = Math.max(1, tall * COUNTER.thick);
-  const { margin, gap, short } = COUNTER;
+  const across =
+    (Math.hypot(quad[2] - quad[0], quad[3] - quad[1]) + Math.hypot(quad[4] - quad[6], quad[5] - quad[7])) / 2;
+  const { margin, gap, short, thick } = COUNTER;
   const wide = (1 - 2 * margin - gap) / 2;
+  const width = Math.max(1, Math.min(across * wide, tall * (1 - 2 * margin)) * thick);
   const marks: Drawn[] = [];
   digitBars(count).forEach((lit, place) => {
     const left = margin + place * (wide + gap);
