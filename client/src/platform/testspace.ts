@@ -1,5 +1,6 @@
-// The testspace's own messages between its page and its game thread, beside the game's (`messages.ts`): the paint
-// panel's asks one way, what the ship can be painted with the other. A test page's own, not the game's.
+// The testspace's own messages between its page and its game thread, beside the game's (`messages.ts`): the panel's
+// asks one way, what the ship can be painted with and where the camera stands the other. A test page's own, not the
+// game's.
 import type { ToGame, ToPage } from './messages.ts';
 
 /** The ship's paint: a colour's name for each of its channels, by the forge's channel names; one with none stays as
@@ -15,15 +16,28 @@ export interface Paintable {
   readonly colours: readonly string[];
 }
 
+/** Where the camera stands: metres behind the craft's middle, and degrees it looks down at it. */
+export interface Camera {
+  readonly distance: number;
+  readonly height: number;
+}
+
+/** How far the panel moves the camera: metres behind, nearest and farthest; and degrees either way of the forge's
+ *  look down, as far as the forge's views of the ship pitched reach. */
+export const CAMERA_REACH = { distance: [10, 60], height: 12 } as const;
+
 /** What the panel asks of the ship. */
 export type Ask =
   /** Paint the ship. */
   | { readonly kind: 'paint'; readonly paint: Paint }
+  /** Stand the camera elsewhere. */
+  | { readonly kind: 'camera'; readonly camera: Camera }
   /** The player asked for reduced motion, or no longer does: the camera keeps square behind the craft. */
   | { readonly kind: 'motion'; readonly reduced: boolean };
 
-/** What the testspace's game thread tells its page. */
-export type Said = { readonly kind: 'paintable'; readonly paintable: Paintable };
+/** What the testspace's game thread tells its page: what the ship can be painted with, and where the camera starts. */
+export type Said =
+  { readonly kind: 'paintable'; readonly paintable: Paintable } | { readonly kind: 'camera'; readonly camera: Camera };
 
 export type ToTestspace = ToGame | { readonly kind: 'testspace'; readonly ask: Ask };
 export type ToSpacePage = ToPage | { readonly kind: 'testspace'; readonly said: Said };

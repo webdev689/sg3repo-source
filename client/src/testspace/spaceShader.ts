@@ -1,8 +1,9 @@
 // The testspace's shaders. The view is drawn small, a pixel of it a pixel of the forge's sheets, then laid on the
 // canvas whole pixels at a time. Flat things (points, lines, triangles) come as pixels with a depth; a sprite is a
-// frame of the sheets laid on the view at a whole or a whole share of its size, each texel at the depth its sheet gives
-// it, so the ship's layers and what flies past it hide each other as they stand. A painted sprite's texels on a paint
-// channel take that channel's colour, step for step (paint.ts `packPaint`).
+// frame of the sheets laid on the view at a scale (the ship's as the camera's distance shows it, the rest a whole or a
+// whole share of their size), each texel at the depth its sheet gives it, so the ship's layers and what flies past it
+// hide each other as they stand. A painted sprite's texels on a paint channel take that channel's colour, step for step
+// (paint.ts `packPaint`).
 
 /** Floats in the uniform: the view's size; the depth's units and the farthest; and sixteen colours a channel, as
  *  drawn and as painted. */

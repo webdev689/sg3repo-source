@@ -17,7 +17,7 @@ import type { Paint } from '../platform/testspace.ts';
 import type { Platform } from '../platform/platform.ts';
 import { type Flight, readBolts, readCraft, readDrones, readHits, readMissiles, start } from '../rules/flight.ts';
 import { craftAhead, flown } from './between.ts';
-import { Chase, viewTurn } from './chase.ts';
+import { Chase, DISTANCE, viewTurn } from './chase.ts';
 import { Controls } from './controls.ts';
 import { Flat } from './flat.ts';
 import type { SpaceLink } from './link.ts';
@@ -105,22 +105,26 @@ export async function runTestspace(
   let craft = readCraft(world);
   let drawn = craft;
   let shown = -1;
-  const chase = new Chase(index?.elevation ?? 12, index?.pxPerM ?? 10, craft.turn);
+  const [elevation, pxPerM] = [index?.elevation ?? 12, index?.pxPerM ?? 10];
+  const chase = new Chase(elevation, pxPerM, craft.turn);
+  link.said({ kind: 'camera', camera: { distance: DISTANCE, height: elevation } });
   const [controls, steps, shots, flat] = [new Controls(), new FixedStep(), new Shots(), new Flat()];
   let laidOut: Platform['view'] | null = null;
   let last: number | null = null;
   let still = false;
 
-  /** The ship's layers as sprites, laid where the camera sees the craft, at the view of its turn off the camera's. */
+  /** The ship's layers as sprites, laid where the camera sees the craft, at the forge's view of its turn off the
+   *  camera's, as big as the camera's distance shows it. */
   const drawShip = (sprites: number[]) => {
     if (!index || !ship) return;
-    const turn = viewTurn(chase.turn, drawn.turn);
+    const turn = viewTurn(chase.forgeTurn(), drawn.turn);
     shown = viewAt(index.views, turn.yaw, turn.pitch, turn.roll, shown, VIEW_MARGIN);
     const middle = chase.seen(drawn.place);
+    const scale = chase.scaleAt(middle.depth) / pxPerM;
     const showing = shots.showing(steps.share * TICK_SECONDS);
     for (const [layer, frame] of shipLayers(drawn, showing, (name) => framesOf(ship, name))) {
       const cell = cellAt(ship, layer, frame, shown);
-      if (cell) addSprite(sprites, cell, middle.x, middle.y, middle.depth, 1, true);
+      if (cell) addSprite(sprites, cell, middle.x, middle.y, middle.depth, scale, true);
     }
   };
 
@@ -137,6 +141,7 @@ export async function runTestspace(
         if (controls.heard(platform.takeInput(), seconds)) platform.lock(true);
         for (const ask of link.take()) {
           if (ask.kind === 'paint') paint = ask.paint;
+          else if (ask.kind === 'camera') chase.place(ask.camera);
           else still = ask.reduced;
         }
         const held = controls.held();
