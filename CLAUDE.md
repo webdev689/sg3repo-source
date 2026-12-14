@@ -8,8 +8,8 @@ Stargrim, the owner's game. Everything about it is in the Obsidian vault `bible/
 - **The owner sets the vision.** Never invent game design. Record a decision only once the owner makes it, in the
   owner's words (`bible/05-Procedures/Recording a Decision.md`). When a choice is the owner's, ask: one question at a
   time, in what the player sees or does.
-- **Nothing comes from No Shores unless the owner picks it** (`bible/05-Procedures/Porting from No Shores.md`). Each
-  pick comes over smaller and better organised than it was.
+- **What No Shores already has comes over whole, without asking**; only Stargrim's own game design goes to the owner
+  (`bible/05-Procedures/Porting from No Shores.md`). Each comes over smaller and better organised than it was.
 - **No bloat.** Every file has one job and sits where the vault's layout says. Delete what nothing uses.
 - **Done means `cargo xtask check` passes in CI on the pull request's head**
   (`bible/05-Procedures/Running the Checks.md`). Before a push, run `cargo xtask repo` and the tests of what changed;
