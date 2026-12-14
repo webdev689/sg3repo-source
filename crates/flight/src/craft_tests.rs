@@ -57,7 +57,7 @@ fn thrust_never_passes_a_cap_and_speed_over_one_bleeds_softly() {
     let bled = CRUISE + (BOOST - CRUISE) * libm::exp(-BLEED * TICK_SECONDS);
     assert_eq!(let_go, bled, "a tick's bleed, not a snap to the cap");
     let later = after(&flying([0.0, BOOST, 0.0]), &Controls { forward: 1.0, ..UP }, 180).craft.speed();
-    assert!(later > CRUISE && later < CRUISE + 0.2, "{later}");
+    assert!(later > CRUISE && later < CRUISE + (BOOST - CRUISE) / 100.0, "three seconds bleed nearly all: {later}");
     let boost_without_engines = after(&flying([0.0, 60.0, 0.0]), &Controls { boost: true, ..UP }, 1).craft.speed();
     assert!(boost_without_engines < 60.0, "a boost with the engines off caps at a cruise");
 }

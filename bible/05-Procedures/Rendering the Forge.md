@@ -61,7 +61,7 @@ its faces' paint classes are kept, the rifle's shapes staying the forge's ([[For
   `forge-out/ships/`: its sheets and their index, `ships.json`. `--quick` draws the grid's corners and middle alone;
   `--threads` and `--samples` as for the figure, 2 and 32 by default. The ship is not in the cache: each run draws it
   all.
-- On four threads it draws 441 views, 20,305 frames on four pages, in about sixteen minutes.
+- On four threads it draws 441 views, 20,305 frames on five pages, in sixteen to twenty minutes.
 - The model's spec is in the repository; the owner's `.glb` is not. A new export of it is turned into the spec with
   `python -I tools/forge/meshspec.py <model.glb> tools/forge/specs/vesper-mesh.json --name vesper --turn 180`, then
   `npx prettier --write` on the spec.
@@ -81,8 +81,10 @@ differently, which draws every strip again.
 
 ## How long it takes
 
-On two threads, with other renders sharing the machine, a full render draws 4,436 frames (146 frames a view, five views
-and three layers for each body, and first person's 56) in 72 minutes, and a run of it again keeps them all in a second.
+A full render draws 17,930 frames of the bodies (8,965 each: 380 strips, each its move's frames in five views) and
+first person's. On four threads 500 of them took 283 seconds, so all of them take about two and a half to three
+hours, an estimate not yet timed whole; a run of it again keeps them all in a second. The site's workflow draws it so
+([[Testspace]]).
 Building a body takes under ten seconds; a frame of one layer in one view about a second, first person's about two
 and a half. An item picture takes seconds once the body is built. After a change to the forge's code, a run reads
 every key before it draws: about fifteen seconds a body, 45 for first person's strips and eight for the hand check's
