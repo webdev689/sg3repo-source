@@ -30,7 +30,7 @@ From the repository's root, with the venv's Python, `python -I tools/forge/rende
 | `--all --out forge-out` | Both bodies, every layer in every move it is drawn in, first person and the items |
 | `--fp --out forge-out` | First person alone, into `forge-out/fp/` |
 | `--items --out forge-out` | The weapons' item pictures alone, into `forge-out/items/` |
-| `--body man --moves idle,walk --layers body` | What is named, comma-separated |
+| `--body unisex --moves idle,walk --layers body` | What is named, comma-separated |
 
 `--layers` with `--items` picks among the item layers.
 
@@ -44,7 +44,7 @@ From the repository's root, with the venv's Python, `python -I tools/forge/rende
   and stops, nothing drawn, and no flag skips it. A body's holds are not checked by a run. A pass is kept in
   `forge-out/hands.json` with each hold's key, what the check measures of it (its weapons and hands in each frame) and
   the check's own code, so a hold is checked again only when one of those changes.
-  `python -I tools/forge/handaudit.py --fp` runs it alone; `--body man,woman` measures the figure's holds and only
+  `python -I tools/forge/handaudit.py --fp` runs it alone; `--body unisex` measures the figure's holds and only
   reports.
 
 ## The ship
@@ -76,7 +76,7 @@ differently, which draws every strip again.
 On two threads, with other renders sharing the machine, a full render draws 4,436 frames (146 frames a view, five views
 and three layers for each body, and first person's 56) in 72 minutes, and a run of it again keeps them all in a second.
 Building a body takes under ten seconds; a frame of one layer in one view about a second, first person's about two
-and a half. An item picture takes seconds once the man is built. After a change to the forge's code, a run reads
+and a half. An item picture takes seconds once the body is built. After a change to the forge's code, a run reads
 every key before it draws: about fifteen seconds a body, 45 for first person's strips and eight for the hand check's
 holds; a hold the change moved is measured again, the rifle's two in over a minute. A change to the rifle's shape then
 draws only what shows it: 900 frames of each body (the rifle in hand and on the back), first person's 57 and three

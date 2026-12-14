@@ -1,6 +1,6 @@
 """The forge's one entry: draw the strips of the bodies' layers in their moves into a folder, with the index.
 
-    python -I tools/forge/render.py --body man --moves idle,walk --layers body,hair_short --out forge-out
+    python -I tools/forge/render.py --body unisex --moves idle,walk --layers body,hair_short --out forge-out
     python -I tools/forge/render.py --all --out forge-out
 
 Needs Blender as a Python module (bpy 5.2.3 on Python 3.13). `--all` draws every registered layer in every move it is
@@ -22,7 +22,7 @@ import madeof  # noqa: E402
 import moves  # noqa: E402
 import strips  # noqa: E402
 
-BODIES = ('man', 'woman')
+BODIES = ('unisex',)
 VIEWS = 5
 
 
@@ -123,7 +123,7 @@ def draw_body(body, args, stale, kept, code, settings, out):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--body', default='', help='man, woman or both (comma-separated); both by default')
+    ap.add_argument('--body', default='', help='the body (unisex, the one there is)')
     ap.add_argument('--moves', default='', help='moves, comma-separated; all by default')
     ap.add_argument('--layers', default='', help='layers, comma-separated; all by default')
     ap.add_argument('--all', action='store_true', help='every body, layer and move, and first person')

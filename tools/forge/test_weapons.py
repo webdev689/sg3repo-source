@@ -32,7 +32,7 @@ AIMED = 'rifle_aim_{}', 'rifle_aim_shot_{}'
 
 class Worn(unittest.TestCase):
     def test_the_hilt_s_jaw_is_the_outfit_s_clamp_on_each_body(self):
-        for body in ('man', 'woman'):
+        for body in wm.CLAMP:
             joint, at, way, flat = wm.hip(body)
             jaw = Vector(at) + Vector(way) * wm.CLAMP_AT
             np.testing.assert_allclose(tuple(jaw - rig.rest(joint)), wm.CLAMP[body], atol=2e-4)

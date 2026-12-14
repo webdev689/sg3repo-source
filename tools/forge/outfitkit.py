@@ -3,8 +3,8 @@
 Every function here is numpy, gathered into a `Mesh` made one Blender mesh at the end, in rest space; the outfit's
 modules hang it on its joint or bend it with the skin under it (mannequin.py `hang`, `follow`). A plate is a solid: an
 outer face, an inner one a thickness in, its rims closed, split sharp where it turns so the light breaks on its edges.
-A plate's outline at a height is the body's own there (`Outline`), pushed out by a gap, so one maker fits the man and
-the woman alike."""
+A plate's outline at a height is the body's own there (`Outline`), pushed out by a gap, so one maker fits whatever
+the body's shape."""
 import math
 
 import numpy as np

@@ -22,7 +22,7 @@ const TICK_SECONDS = 1 / TICK_HZ;
 export const ACT_FRAME_SECONDS = 0.2;
 
 /** What the figure stands as before the panel says otherwise: the man, mid skin, in the patrol outfit and helmet. */
-export const FIRST_DRESS: Dress = { body: 'man', skin: 'skin_mid', outfit: true, helmet: true };
+export const FIRST_DRESS: Dress = { body: 'unisex', skin: 'skin_mid', outfit: true, helmet: true };
 
 /** The body as the walker reads it, and how fast it rises, metres a second: falling below 0. */
 export interface Walked extends Reading {

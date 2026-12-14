@@ -22,8 +22,8 @@ code:
 
 A figure wears an outfit, not pieces of gear, and the outfit shows on the hands in first person; head gear can be
 turned on and off ([[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]). An outfit is
-two worn layers of the [[Sprite Forge]]: the outfit itself, drawn over the bare body in every move, for the man and
-the woman, and its head gear, drawn apart so the page can take it off. Its first-person half is a worn layer of the
+two worn layers of the [[Sprite Forge]]: the outfit itself, drawn over the bare body in every move, and its head
+gear, drawn apart so the page can take it off. Its first-person half is a worn layer of the
 same name: the outfit's sleeve, glove and plates on the bare arms, in every first-person move.
 
 ## The USC patrol attire
@@ -38,8 +38,8 @@ The standard USC (United Sol Colonies) patrol attire, `outfit_usc_patrol`, and i
   under an off-white cap, and shin plates. Each is fitted to the body's own outline where it sits and bent as the
   skin under it bends.
 - **The belt**: olive webbing with a buckle and three pouches; on the left hip a clamp the folded blade's hilt hangs
-  in, rigid on the pelvis: its jaw's middle at (0.189, -0.059, 0.050) m from the pelvis joint on the man and
-  (0.197, -0.069, 0.050) on the woman, its foot turned 16 degrees out from the hip and 10 back, as the hilt hangs.
+  in, rigid on the pelvis: its jaw's middle at (0.191, -0.062, 0.050) m from the pelvis joint, its foot turned 16
+  degrees out from the hip and 10 back, as the hilt hangs.
 - **The gloves and boots**: dark gloves over each hand, open and closed, with an off-white knuckle plate; heavy dark
   boots with off-white toe caps on thick soles and a strap at the ankle.
 - **The helmet**: an off-white shell with a crest from brow to nape, padded sides with a cup over each ear, a smoked

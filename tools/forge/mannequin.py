@@ -110,7 +110,7 @@ def hand_blobs(x, closed):
 
 
 class Figure:
-    """One body ('man' or 'woman') built bare in Blender, with what it wears and holds. Build it, add its worn shells
+    """One body ('unisex') built bare in Blender, with what it wears and holds. Build it, add its worn shells
     (`wear`, cut on the body as built), its hung parts (`hang`) and what its hands hold (`hold`), then `shaped` lays
     the body's proportions on every mesh once; from then on `place` lays a frame's pose and gear on them all."""
 

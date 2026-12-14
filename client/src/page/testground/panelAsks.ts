@@ -1,11 +1,11 @@
 // What the testground's panel offers and asks, apart from the elements that show it: each choice's words and values,
 // the ask each choice makes of the figure, the value each shows for the figure as it is, a move's name in plain words,
 // and the controls' list, read from the bindings so the list never says other than the keys do.
-import { type Ask, BINDINGS, BODIES, type Shown, SIGHTS, SKINS, WEAPONS } from '../../platform/testground.ts';
+import { type Ask, BINDINGS, type Shown, SIGHTS, SKINS, WEAPONS } from '../../platform/testground.ts';
 
 /** A choice in the panel: its name, its label, and its options' values and words. */
 export interface Choice {
-  readonly name: 'body' | 'skin' | 'outfit' | 'helmet' | 'weapon' | 'view' | 'sight';
+  readonly name: 'skin' | 'outfit' | 'helmet' | 'weapon' | 'view' | 'sight';
   readonly label: string;
   readonly options: readonly { readonly value: string; readonly label: string }[];
 }
@@ -13,7 +13,6 @@ export interface Choice {
 const words = (pairs: readonly (readonly [string, string])[]) => pairs.map(([value, label]) => ({ value, label }));
 
 export const CHOICES: readonly Choice[] = [
-  { name: 'body', label: 'Body', options: words(BODIES.map((body) => [body, body === 'man' ? 'Man' : 'Woman'])) },
   {
     name: 'skin',
     label: 'Skin tone',
@@ -59,7 +58,6 @@ export const CHOICES: readonly Choice[] = [
 export function valuesOf(shown: Shown): Readonly<Record<Choice['name'], string>> {
   const { dress } = shown;
   return {
-    body: dress.body,
     skin: dress.skin,
     outfit: dress.outfit ? 'on' : 'off',
     helmet: dress.helmet ? 'on' : 'off',
@@ -74,8 +72,6 @@ export function askOf(name: Choice['name'], value: string): Ask | null {
   const offered = CHOICES.find((choice) => choice.name === name)?.options.some((option) => option.value === value);
   if (!offered) return null;
   switch (name) {
-    case 'body':
-      return { kind: 'dress', dress: { body: value as Shown['dress']['body'] } };
     case 'skin':
       return { kind: 'dress', dress: { skin: value as Shown['dress']['skin'] } };
     case 'outfit':

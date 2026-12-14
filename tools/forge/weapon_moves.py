@@ -20,7 +20,7 @@ import rig
 # its guard resting on the jaw's upper ring, the grip hanging down the hip, the edge to the front; the rifle lies
 # across the back, its grip at the small of the back, its muzzle up past the right shoulder, its belly toward the
 # right hip
-CLAMP = {'man': (0.189, -0.059, 0.050), 'woman': (0.197, -0.069, 0.050)}   # the jaw's middle from the pelvis joint
+CLAMP = {'unisex': (0.1914, -0.062, 0.050)}   # the jaw's middle from the pelvis joint
 CLAMP_AT = 0.014   # the jaw's middle up the hilt from the grip's middle: the guard's foot 4 mm over the upper ring
 # the hilt's foot out from the body and back, degrees, turned about the jaw's middle from upright: hung straight the
 # grip lies in the hip. From 14 out and 5 back it lies 1 cm clear of the bare body in every standing move it is worn
@@ -28,8 +28,8 @@ CLAMP_AT = 0.014   # the jaw's middle up the hilt from the grip's middle: the gu
 HIP_LEAN = (16.0, 10.0)
 
 
-def hip(body='man'):
-    """The hilt's worn place on `body` ('man' or 'woman'): in the clamp the outfit hangs on its belt."""
+def hip(body='unisex'):
+    """The hilt's worn place on `body`: in the clamp the outfit hangs on its belt."""
     R = Matrix.Rotation(math.radians(HIP_LEAN[1]), 3, 'X') @ Matrix.Rotation(math.radians(-HIP_LEAN[0]), 3, 'Y')
     way, flat = R @ Vector((0.0, 0.0, 1.0)), R @ Vector((0.0, -1.0, 0.0))
     at = rig.rest('pelvis') + Vector(CLAMP[body]) - way * CLAMP_AT
@@ -37,7 +37,7 @@ def hip(body='man'):
             tuple(round(c, 4) for c in flat))
 
 
-HIP = hip('man')
+HIP = hip()
 # the rifle's sling place, upright, and how far its butt is leant out from the back about the muzzle (degrees): the
 # least lean that lies 1 cm clear of the outfit over the back in every standing move it is worn in
 SLING = ('chest', (0.0, 0.16, 1.00), (-0.5, 0.0, 0.866), (-0.866, 0.0, -0.5))
@@ -75,7 +75,7 @@ def worn(p, hold):
     return p.world()[j] @ Matrix.Translation(-Vector(rig.rest(j))) @ hold_frame(hold)
 
 
-def clamp(body='man'):
+def clamp(body='unisex'):
     """Where the belt's clamp holds the hilt, for the outfit: the joint, the jaw's middle from it and in body rest
     space, the hilt's way up through it, and its lean from upright (degrees: the foot out, the foot back)."""
     joint, at, way, _ = hip(body)

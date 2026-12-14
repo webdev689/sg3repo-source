@@ -4,8 +4,8 @@ import type { ToGame, ToPage } from './messages.ts';
 import type { AimPlace } from './testgroundAim.ts';
 import type { Feel } from './testgroundFeel.ts';
 
-/** The forge's two bodies, as the testground names them. */
-export const BODIES = ['man', 'woman'] as const;
+/** The forge's one body, unisex, as the testground names it. */
+export const BODIES = ['unisex'] as const;
 export type Body = (typeof BODIES)[number];
 
 /** The palette's skin ramps a figure's skin can take: the forge renders skin on the middle one. */

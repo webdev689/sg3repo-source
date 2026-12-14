@@ -100,10 +100,10 @@ test('a move the panel plays shows once where the figure stands, at its own pace
 test('the panel dresses the figure, each ask changing its own part, and its view', () => {
   const player = playerAt(30, 8);
   player.asked({ kind: 'dress', dress: { helmet: false } });
-  player.asked({ kind: 'dress', dress: { body: 'woman' } });
+  player.asked({ kind: 'dress', dress: { skin: 'skin_deep' } });
   player.asked({ kind: 'person', first: true });
   assert.deepEqual(player.shown, {
-    dress: { body: 'woman', skin: 'skin_mid', outfit: true, helmet: false },
+    dress: { body: 'unisex', skin: 'skin_deep', outfit: true, helmet: false },
     weapon: 'none',
     firstPerson: true,
     sight: 'iron',
