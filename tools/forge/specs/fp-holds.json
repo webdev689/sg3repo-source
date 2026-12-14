@@ -17,8 +17,16 @@
       },
       "figure": 1.6,
       "contacts": {
-        "held": {"R": {"palm": "hilt", "index": "hilt", "middle": "hilt", "ring": "hilt", "little": "hilt",
-                       "thumb": "fingers"}}
+        "held": {
+          "R": {
+            "palm": "hilt",
+            "index": "hilt",
+            "middle": "hilt",
+            "ring": "hilt",
+            "little": "hilt",
+            "thumb": "fingers"
+          }
+        }
       },
       "moves": {
         "blade_idle": [
@@ -323,11 +331,25 @@
       },
       "figure": 1.7,
       "contacts": {
-        "held": {"R": {"palm": "grip", "index": "trigger", "middle": "grip", "ring": "grip", "little": "grip",
-                       "thumb": "grip"},
-                 "L": {"palm": "forestock", "index": "forestock", "middle": "forestock", "ring": "forestock",
-                       "little": "forestock", "thumb": "forestock"}},
-        "load": {"L": {"index": "cell", "middle": "cell", "ring": "cell", "thumb": "cell"}}
+        "held": {
+          "R": {
+            "palm": "grip",
+            "index": "trigger",
+            "middle": "grip",
+            "ring": "grip",
+            "little": "grip",
+            "thumb": "grip"
+          },
+          "L": {
+            "palm": "forestock",
+            "index": "forestock",
+            "middle": "forestock",
+            "ring": "forestock",
+            "little": "forestock",
+            "thumb": "forestock"
+          }
+        },
+        "load": { "L": { "index": "cell", "middle": "cell", "ring": "cell", "thumb": "cell" } }
       },
       "moves": {
         "rifle_ready": [
