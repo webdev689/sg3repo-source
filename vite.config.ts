@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from 'vite';
 
 /** The forge's renders, served at `/forge/` to the testground and the testspace: the folder `FORGE_OUT` names, else
  *  the repository's `forge-out/`. Only a file inside it is served, and only pictures and the index. Built for the
- *  testspace's own site (`site`), the ship's renders are copied beside the page, and the site's root sends to it. */
+ *  site (`site`), the renders are copied beside the pages, and the site's root sends to the testspace. */
 function forgeRenders(site: boolean): Plugin {
   const root = resolve(process.env.FORGE_OUT ?? resolve(import.meta.dirname, 'forge-out'));
   const types: Readonly<Record<string, string>> = { '.png': 'image/png', '.json': 'application/json' };
@@ -28,30 +28,36 @@ function forgeRenders(site: boolean): Plugin {
     },
     writeBundle(options) {
       if (!site || !options.dir) return;
-      const ships = resolve(root, 'ships');
-      // A site without the ship would fly an empty sky: refuse it rather than publish it.
-      if (!statSync(resolve(ships, 'ships.json'), { throwIfNoEntry: false })?.isFile())
-        throw new Error(`No ship renders in ${ships}: run python -I tools/forge/shiprender.py`);
+      // A site without the ship would fly an empty sky, and one without the figure walk an empty field: refuse either.
+      for (const [index, draws] of [
+        ['ships/ships.json', 'shiprender.py'],
+        ['looks.json', 'render.py --all'],
+      ] as const) {
+        if (!statSync(resolve(root, index), { throwIfNoEntry: false })?.isFile())
+          throw new Error(`No ${index} in ${root}: run python -I tools/forge/${draws}`);
+      }
       const kept = (file: string) => statSync(file).isDirectory() || file.slice(file.lastIndexOf('.')) in types;
-      cpSync(ships, resolve(options.dir, 'forge/ships'), { recursive: true, filter: kept });
+      cpSync(root, resolve(options.dir, 'forge'), { recursive: true, filter: kept });
       writeFileSync(resolve(options.dir, '_redirects'), '/ /testspace/ 302\n');
     },
   };
 }
 
 // No cross-origin isolation headers: the threads talk by messages, not shared memory, so nothing needs them.
-// `--mode testspace` builds the testspace alone, with the ship's renders, into a site of its own.
+// `--mode site` builds the testspace and the testground, with the forge's renders, into a site of their own.
 export default defineConfig(({ mode }) => ({
   root: 'client',
-  plugins: [forgeRenders(mode === 'testspace')],
+  plugins: [forgeRenders(mode === 'site')],
   // The game's thread loads its parts as it needs them, so its workers are modules that can be split.
   worker: { format: 'es' },
   build:
-    mode === 'testspace'
+    mode === 'site'
       ? {
-          outDir: '../target/testspace',
+          outDir: '../target/site',
           emptyOutDir: true,
-          rollupOptions: { input: resolve(import.meta.dirname, 'client/testspace/index.html') },
+          rollupOptions: {
+            input: ['testspace', 'testground'].map((page) => resolve(import.meta.dirname, `client/${page}/index.html`)),
+          },
         }
       : { outDir: '../dist', emptyOutDir: true },
 }));

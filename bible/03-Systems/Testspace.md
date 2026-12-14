@@ -56,12 +56,14 @@ Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
 
 ### The site
 
-- `npm run build:testspace` builds the page alone into `target/testspace/`, with the ship's renders under
-  `/forge/ships/` and a `_redirects` that sends the site's root to `/testspace/`. Without the renders it refuses to
-  build, so a site never flies an empty sky.
+- `npm run build:site` builds the page and the [[Testground]] into `target/site/`, with the forge's renders under
+  `/forge/` and a `_redirects` that sends the site's root to `/testspace/`. Without the ship's renders or the figure's
+  it refuses to build, so a site never flies an empty sky or walks an empty field.
 - `.github/workflows/testspace.yml` builds it on each pull request and, on each push to main, publishes it to the
-  Cloudflare Pages project `stargrim`, making the project on the first publish. It draws the ship's renders itself
-  with Blender and keeps them until the forge or the palette changes.
+  Cloudflare Pages project `stargrim`, making the project on the first publish. It draws the forge's renders itself
+  with Blender: the ship's, kept until the forge or the palette changes, and the figure's, each run starting from the
+  last one's, drawing only what changed and keeping what it drew even when it is stopped or runs out of time
+  ([[The Testground Goes Live Beside the Testspace]]).
 - Publishing needs two of the repository's secrets: `CLOUDFLARE_API_TOKEN`, a token allowed to edit Cloudflare
   Pages, and `CLOUDFLARE_ACCOUNT_ID`. Without them a push to main fails at the publish, saying so.
 
