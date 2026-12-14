@@ -116,3 +116,37 @@ test('a steady turn lags well inside the grid', () => {
   const { pitch } = viewTurn(chase.turn, turn);
   assert.ok(pitch > 6 && pitch < 10, `the lag is ${pitch}`);
 });
+
+test('the panel stands the camera nearer or farther, higher or lower, within its reach', () => {
+  const chase = new Chase(12, 10, LEVEL);
+  chase.place({ distance: 60, height: 20 });
+  chase.follow([0, 0, 0], LEVEL, 1 / 60, 480, 270);
+  const middle = chase.seen([0, 0, 0]);
+  near(middle.x, 240, 'x');
+  near(middle.y, 270 * 0.62, 'y');
+  near(middle.depth, 60, 'depth');
+  near(chase.scaleAt(middle.depth), 5, 'half the forge scale');
+  // From 8° higher the level craft shows as the forge drew it pitched up 8°.
+  near(viewTurn(chase.forgeTurn(), LEVEL).pitch, 8, 'pitch');
+  // Past its reach it stops at the ends, and a number that is none changes nothing.
+  chase.place({ distance: 500, height: 90 });
+  chase.place({ distance: Number.NaN, height: Number.NaN });
+  chase.follow([0, 0, 0], LEVEL, 1 / 60, 480, 270);
+  near(chase.seen([0, 0, 0]).depth, 60, 'farthest');
+  near(viewTurn(chase.forgeTurn(), LEVEL).pitch, 12, 'highest');
+});
+
+test("at any turn and height, the forge's camera on the forge turn looks and stands up as the camera does", () => {
+  const turned = about([0.6, 0, 0.8], 50);
+  const ways = (turn: Quat, down: number) => {
+    const angle = (down * Math.PI) / 180;
+    return [rotate(turn, [0, Math.cos(angle), -Math.sin(angle)]), rotate(turn, [0, Math.sin(angle), Math.cos(angle)])];
+  };
+  for (const height of [0, 4, 12, 24]) {
+    const chase = new Chase(12, 10, turned);
+    chase.place({ distance: 30, height });
+    const [seen, forge] = [ways(turned, height), ways(chase.forgeTurn(), 12)];
+    for (const [way, axis] of [0, 1].flatMap((way) => [0, 1, 2].map((axis) => [way, axis] as const)))
+      near(forge[way]?.[axis] ?? Number.NaN, seen[way]?.[axis] ?? Number.NaN, `${height}° way ${way} axis ${axis}`);
+  }
+});

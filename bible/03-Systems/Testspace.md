@@ -29,9 +29,10 @@ code:
 # Testspace
 
 A page of its own where the starship the forge drew is flown in open space and fights practice drones, seen from
-behind and a little above, and painted from a panel
+behind and a little above, and painted and its camera moved from a panel
 ([[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]],
-[[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]]). It is to starships what
+[[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]],
+[[The Testspace Camera Moves on Sliders]]). It is to starships what
 the [[Testground]] is to the figure. It draws with WebGPU only, in the palette's colours only. It is live on
 Cloudflare Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
 
@@ -49,7 +50,8 @@ Cloudflare Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
 - The panel, at the top left, chooses a colour for each of the ship's paint channels (primary, secondary, trim,
   engine), each starting as the forge drew it, and lists the controls, read from the bindings, under a heading that
   folds them away. The colours are White, Cream, Grey, Black, Red, Orange, Gold, Green, Blue, Cyan, Tan and Brown:
-  each a step of one of the palette's ramps (`paint.ts`).
+  each a step of one of the palette's ramps (`paint.ts`). Under them two sliders move the camera: Distance, 10 to 60 m
+  behind, and Height, the degrees it looks down, 12° either way of the forge's; each asks the worker as it moves.
 
 ### The site
 
@@ -69,11 +71,12 @@ Cloudflare Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
   speed and their turn carried a share of a tick past the last (`between.ts`). So the ship moves smoothly at any frame
   rate, and the frame never waits a tick to show where it is.
 - **The chase camera** stands 30 m behind the craft and looks down at it at the forge's 12°, so the ship shows at the
-  forge's scale. It eases to the craft's turn quickly, so a turn shows the ship turned a little before the camera
-  follows (the fastest pitch lags 8°), and lets a strafe or a lift carry the craft up to 3 m across the view before it
-  catches up. A move along the craft's nose never shows, even in a turn, so at any speed the ship holds still on the
-  view. The ship's middle
-  sits 62% down the view. Under reduced motion the camera stays square behind the craft.
+  forge's scale, until the panel's sliders move it. Nearer or farther, the ship is drawn bigger or smaller, smoothly, as
+  the world around it shows; higher or lower, it shows the view the forge's camera would have drawn from there. It eases
+  to the craft's turn quickly, so a turn shows the ship turned a little before the camera follows (the fastest pitch
+  lags 8°), and lets a strafe or a lift carry the craft up to 3 m across the view before it catches up. A move along the
+  craft's nose never shows, even in a turn, so at any speed the ship holds still on the view. The ship's middle sits 62%
+  down the view. Under reduced motion the camera stays square behind the craft.
 - **The ship** is the forge's view nearest the craft's turn off the camera's, held until another is nearer by 1.5°,
   so a turn near the middle of two views never flickers between them. Its layers are stacked: the hull; the gear by
   how far it is down; the missile doors by how far they are open; the engines' low or high plume, flickering 12 times
