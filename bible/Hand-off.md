@@ -33,7 +33,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   it. Its numbers, controls, camera and colours are Claude's calls for the owner to change; linking it to the testground
   comes later. Its renders are not in git: [[Rendering the Forge]] draws them.
 - The testspace is live at stargrim.pages.dev and publishes on each push to main
-  ([[The Testspace Goes Live on Cloudflare Pages]]). It flies alone.
+  ([[The Testspace Goes Live on Cloudflare Pages]]). It flies alone. The testground publishes with it, at
+  `/testground/` ([[The Testground Goes Live Beside the Testspace]]); the workflow's first run draws the whole figure,
+  hours of it, and later runs draw only what changed.
 - Nothing else is deployed. A deploy needs the owner's yes, the Cloudflare account's D1 database and the pages'
   origins set ([[The Server]], [[Accounts]]); before the rooms go live, a test deploy measures what one very large
   message costs a room ([[The Server]]).
