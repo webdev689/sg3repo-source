@@ -1,0 +1,17 @@
+[package]
+name = "walker-wasm"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "The walker for the page: the walker crate behind a small WebAssembly door that imports nothing."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+door = { path = "../door" }
+walker = { path = "../walker" }
+
+[lints]
+workspace = true

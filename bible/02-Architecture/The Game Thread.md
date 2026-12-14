@@ -3,6 +3,7 @@ type: system
 status: live
 code:
   - client/src/page/main.ts
+  - client/src/page/play.ts#play
   - client/src/page/host.ts
   - client/src/page/input.ts
   - client/src/page/pointerLock.ts
@@ -33,12 +34,13 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
 
 ## How it works
 
-- **Start.** `page/main.ts` checks for WebGPU and `OffscreenCanvas`, starts the worker `game/gameWorker.ts`, and once
-  the canvas has a size hands it over in one `start` call, with the address's query, which says where the game plays
-  ([[The Connection]]). The worker asks for the graphics device and loads the game's code at the same moment, so
-  neither waits on the other; the game then loads the rules and joins its room. The call answers `started`, or
-  `refused` with the line that tells the player why. Without WebGPU, the line waits until the page has drawn its empty
-  region once, so a screen reader hears it.
+- **Start.** `page/main.ts` checks for WebGPU and `OffscreenCanvas` and starts the worker `game/gameWorker.ts`;
+  `page/play.ts`, once the canvas has a size, hands it over in one `start` call, with the address's query, which says
+  where the game plays ([[The Connection]]). The worker asks for the graphics device and loads the game's code at the
+  same moment, so neither waits on the other; the game then loads the rules and joins its room. The call answers
+  `started`, or `refused` with the line that tells the player why. Without WebGPU, the line waits until the page has
+  drawn its empty region once, so a screen reader hears it. The testground's page and worker start the same way
+  ([[Testground]]), each side hearing the testground's own messages before the game's.
 - **Messages.** `platform/messages.ts` holds every message each way, as two unions, `ToGame` and `ToPage`; a switch
   that misses one does not compile. A message that wants an answer goes through `Caller` (`platform/call.ts`): each
   is numbered, and every one still waiting fails once the game thread stops or faults.

@@ -8,6 +8,10 @@ bible/.obsidian/workspace*.json
 graphify-out/
 .serena/
 
+# The forge's renders, made from the sources in tools/forge and kept outside git, and Python's compiled modules.
+/forge-out/
+__pycache__/
+
 # What the TypeScript tools install and make, and Wrangler's local databases and builds.
 node_modules/
 /dist/

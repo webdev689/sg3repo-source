@@ -100,6 +100,27 @@ fn nothing_imports_an_entry_point_but_the_page_starting_its_worker() {
 }
 
 #[test]
+fn the_forge_and_the_testground_sit_over_the_layers_they_draw_with() {
+    let forge = "import { BUFFER_USAGE } from '../gpu/usage.ts';\n";
+    assert!(run("client/src/forge/cardDraw.ts", forge).is_empty());
+    assert_eq!(
+        messages("client/src/forge/strips.ts", "import { runGame } from '../game/game.ts';\n"),
+        ["forge may not import game"]
+    );
+    for text in ["import { draws } from '../forge/looks.ts';\n", "import { FixedStep } from '../game/fixedStep.ts';\n"]
+    {
+        assert!(run("client/src/testground/testground.ts", text).is_empty(), "{text}");
+    }
+    assert_eq!(
+        messages("client/src/game/game.ts", "import { COURSE } from '../testground/course.ts';\n"),
+        ["game may not import testground"]
+    );
+    let started = "new Worker(new URL('../../testground/testgroundWorker.ts', import.meta.url), { type: 'module' });\n";
+    assert!(run("client/src/page/testground/main.ts", started).is_empty());
+    assert_eq!(messages("client/src/page/testground/panel.ts", started).len(), 1);
+}
+
+#[test]
 fn every_script_extension_is_held_to_the_layers() {
     for path in ["client/src/rules/a.mts", "client/src/rules/a.tsx", "client/src/rules/a.mjs", "client/src/rules/a.cjs"]
     {
