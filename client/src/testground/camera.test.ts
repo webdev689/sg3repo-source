@@ -47,6 +47,11 @@ test('a line is clear until it comes within reach of a block, and a block it sta
   assert.equal(clearShare([0, 0, 4], [0, 4, 4], [WALL], 0.25), 1, 'over the top');
 });
 
+test('a line that starts nearer a block than its reach stops at the face of the block, not inside it', () => {
+  near(clearShare([0, 1.8, 1], [0, 4, 1], [WALL], 0.25), 0.2 / 2.2);
+  assert.equal(clearShare([0, 1.8, 1], [0, -4, 1], [WALL], 0.25), 1, 'away from it');
+});
+
 test('third person eases back behind and above the head, as far as the wheel sets, short of a block', () => {
   const camera = new Camera();
   const head: Vec3 = [0, 0, 1.7];
