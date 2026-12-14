@@ -92,7 +92,7 @@ def record(raised=False):
     """The core's digest as it stands written beside the drawing version, raised by one first if `raised`."""
     now = {'draw': version()['draw'] + int(raised), 'core': core_key()}
     with open(VERSION, 'w') as f:
-        json.dump(now, f, indent=1, sort_keys=True)
+        json.dump(now, f, indent=2, sort_keys=True)
         f.write('\n')
     return now
 

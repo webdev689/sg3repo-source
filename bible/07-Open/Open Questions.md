@@ -48,6 +48,13 @@ The rooms online are built, with one placeholder room ([[The Server]]):
 - [[How Long a Player Can Be Away]]
 - [[Players Who Share a Connection]]
 
+## The testground
+
+The rifle, the blade and the figure are built on the testground, with what the owner has not named left as Claude's
+calls in the decisions ([[Testground]]):
+
+- [[What the Rifle's Counter Counts]]
+
 ## Playing
 
 The probe moves, online and alone, by placeholder controls ([[Prediction]]):
