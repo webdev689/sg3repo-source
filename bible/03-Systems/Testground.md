@@ -47,7 +47,7 @@ in the palette's colours only.
   does, starting from what its last run drew and keeping what it draws even when it is stopped ([[Testspace]]).
   It publishes the strips to R2 and the site carries only their manifest, `/forge/renders.json`
   ([[Publishing and Fetching the Renders]]): the page reads each strip out of its pack a block at a time, and the
-  browser keeps the blocks, so a second visit fetches nothing. Without a manifest each strip is its own file.
+  browser keeps the blocks, so a second visit fetches only the manifest. Without a manifest each strip is its own file.
 - Its page and its worker are those of [[The Game Thread]], with the testground in place of the game: the page hears
   the player and hands the canvas over; the worker asks for the device, loads the walker, and draws. The panel's asks
   and what the figure is go between them as the testground's own messages, beside the game's.
