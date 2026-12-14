@@ -36,7 +36,8 @@ After flying the testspace once it was live:
 - Movement is more responsive, with less latency.
 - For now the ship has one pattern, and its colours are honed and go by simple names. This narrows, for now, the
   patterns [[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]] let be changed.
-- The landing gear is one large gear integrated into the ship, coming down from the middle of its belly.
+- The landing gear is one large gear integrated into the ship, coming down from the middle of its belly; since
+  changed by [[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]].
 
 Links: [[Flight]], [[Testspace]], [[Ship Forge]],
 [[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]]
@@ -58,5 +59,5 @@ Each is the owner's to change.
 | The ship is drawn with its nose up or down in steps of 5°, and keeps the picture it shows until another is nearer by more than 1.5° | [[Ship Forge]], [[Testspace]] |
 | The plumes, the phaser's lens and a missile's flare flicker twelve times a second | [[Testspace]] |
 | The paint keeps its four channels, primary, secondary, trim and engine, each painted one of twelve colours: White, Cream, Grey, Black, Red, Orange, Gold, Green, Blue, Cyan, Tan and Brown | [[Testspace]] |
-| The gear is a bay in the belly under two doors that swing down and out, then a leg that telescopes 2.5 m down onto a broad foot; stowed, all of it sits inside the hull | [[Ship Forge]] |
+| The gear is a bay in the belly under two doors that swing down and out, then a leg that telescopes 2.5 m down onto a broad foot; stowed, all of it sits inside the hull; since changed by [[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]] | [[Ship Forge]] |
 | The readout closes a bracket on the drone being locked, marks the lock, and shows a damaged drone's strength | [[Testspace]] |

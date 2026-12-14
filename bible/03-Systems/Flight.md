@@ -21,8 +21,9 @@ code:
 
 How a starship flies and fights: freely in every direction, arcade style, not a simulation
 ([[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]], since tuned by
-[[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]]). It goes where it
-points, and it gives the same result to the bit natively and in the page ([[The Rules Agree to the Bit]]).
+[[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]] and
+[[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]]). It goes where it points, and it
+gives the same result to the bit natively and in the page ([[The Rules Agree to the Bit]]).
 
 ## How it works
 
@@ -66,8 +67,8 @@ Claude's calls until the owner sets them.
 | Number | Value |
 |---|---|
 | Turn rates, at full stick | yaw 1.9, pitch 1.7, roll 2.6 rad/s; eased at 40 rad/s² |
-| Engines | low 36, high 66 m/s²; retro, strafe, lift 30 m/s²; the assist damps at 5.2 a second |
-| Speed caps | cruise 45, boost 80, gear down 15 m/s; over the cap bleeds at 1.8 a second |
+| Engines | low 36, high 110 m/s²; retro, strafe, lift 30 m/s²; the assist damps at 5.2 a second |
+| Speed caps | cruise 45, boost 130, gear down 15 m/s; over the cap bleeds at 1.8 a second |
 | Gear | 1.4 s down or up |
 | Lock | aimed within 6° and 400 m, held 0.75 s; kept within 30° and 400 m |
 | Blasters | a bolt each 7 ticks; 240 m/s over the craft's; 1.8 s; 2.5 damage; turns at 3 rad/s; meet 200 m ahead |

@@ -27,9 +27,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]]: the lock, homing
   bolts, straight missiles, harder hits, jets only on a strafe or a lift, a snappier feel, the ship drawn smoothly
   between ticks, one pattern in twelve named colours, and one belly gear. The panel's sliders move its camera
-  ([[The Testspace Camera Moves on Sliders]]). It waits on the owner flying it. Its numbers, controls, camera and
-  colours are Claude's calls for the owner to change; linking it to the testground comes later. Its renders are not in
-  git: [[Rendering the Forge]] draws them.
+  ([[The Testspace Camera Moves on Sliders]]). It now lands on three smaller gears, and its boost is faster, widening
+  the view with speed lines and a camera that falls back
+  ([[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]]). It waits on the owner flying
+  it. Its numbers, controls, camera and colours are Claude's calls for the owner to change; linking it to the testground
+  comes later. Its renders are not in git: [[Rendering the Forge]] draws them.
 - The testspace is live at stargrim.pages.dev and publishes on each push to main
   ([[The Testspace Goes Live on Cloudflare Pages]]). It flies alone.
 - Nothing else is deployed. A deploy needs the owner's yes, the Cloudflare account's D1 database and the pages'
