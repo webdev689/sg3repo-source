@@ -18,18 +18,21 @@ The forge draws the [[Testspace]]'s starship ahead of time, as it draws the figu
 model of Vesper 07 and what the forge adds to fly and fight it, with the light baked in and every pixel one of the
 palette's colours, at every turn the chasing camera sees it at
 ([[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]],
-[[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]]).
+[[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]],
+[[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]]).
 [[Rendering the Forge]] says how to draw it.
 
 ## How it works
 
-- **The model.** The owner's model comes as a `.glb`, which the repository does not hold: `meshspec.py` turns it into
-  a text spec, `specs/vesper-mesh.json` (its points welded to the millimetre, a material a triangle, its nose turned
-  along +Y), and builds it in Blender again from the spec. `vesper.py` puts each of the model's 14 materials on the
-  palette and adds what the model lacks: a blaster on each nacelle's flank, a missile launcher under a door on each
-  shoulder, a phaser under the chin, jet blocks with their nozzles at the nose and the tail, and the gear: one large
-  leg in a bay in the middle of the belly, behind two doors. The doors swing open first, then the leg telescopes
-  2.5 m down onto a broad foot; stowed, nothing of it shows outside the hull.
+- **The model.** The owner's model comes as a `.glb`, which the repository does not hold: `meshspec.py` turns it into a
+  text spec, `specs/vesper-mesh.json` (its points welded to the millimetre, a material a triangle, its nose turned along
+  +Y), and builds it in Blender again from the spec. `vesper.py` puts each of the model's 14 materials on the palette
+  and adds what the model lacks: a blaster on each nacelle's flank, a missile launcher under a door on each shoulder, a
+  phaser under the chin, jet blocks with their nozzles at the nose and the tail, and the gear: three small legs, one
+  under the front and one under each wing's root, each in a bay behind two doors
+  ([[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]]). The doors swing open first,
+  then each leg telescopes down onto its foot, all three to the one ground, standing the ship level; stowed, nothing of
+  them shows outside the hull.
 - **The views.** `shipstage.py` sets the figure's stage with its camera behind the ship and 12° above it, 10 pixels a
   metre, the figure's lights pitched with it. The ship is drawn at each view of a grid, turned off the camera's way:
   yaw -30° to 30° by 10° (nose right positive), pitch -20° to 20° by 5° (nose up positive), roll -45° to 45° by 15°

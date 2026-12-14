@@ -26,6 +26,7 @@ import { drawReadout } from './readout.ts';
 import { shipLayers } from './shipLayers.ts';
 import { Shots } from './shots.ts';
 import { drawSky, motesOf, starsOf } from './sky.ts';
+import { drawSpeedLines, streaksOf } from './speedLines.ts';
 import { SpaceDraw, smallFor } from './spaceDraw.ts';
 
 /** Where the dev server serves the forge's ship renders, and the ship the testspace flies. */
@@ -100,7 +101,8 @@ export async function runTestspace(
     dim: ink('gunmetal', 4),
   };
   const dust = fading('gunmetal', [10, 9, 8, 7, 6, 5]);
-  const [stars, motes] = [starsOf(palette), motesOf()];
+  const [stars, motes, streaks] = [starsOf(palette), motesOf(), streaksOf()];
+  const streak = ink('gunmetal', 12);
   let world = start();
   let craft = readCraft(world);
   let drawn = craft;
@@ -112,6 +114,7 @@ export async function runTestspace(
   let laidOut: Platform['view'] | null = null;
   let last: number | null = null;
   let still = false;
+  let flying = 0;
 
   /** The ship's layers as sprites, laid where the camera sees the craft, at the forge's view of its turn off the
    *  camera's, as big as the camera's distance shows it. */
@@ -138,6 +141,7 @@ export async function runTestspace(
       step: (now) => {
         const seconds = last === null ? 0 : Math.min(0.25, (now - last) / 1000);
         last = now;
+        flying += seconds;
         if (controls.heard(platform.takeInput(), seconds)) platform.lock(true);
         for (const ask of link.take()) {
           if (ask.kind === 'paint') paint = ask.paint;
@@ -152,8 +156,16 @@ export async function runTestspace(
         }
         drawn = craftAhead(craft, steps.share * TICK_SECONDS);
         const small = smallFor(canvas.width, canvas.height, SMALL_TALL);
-        // Reduced motion keeps the camera square behind the craft: it never lags a turn or trails a move.
-        chase.follow(drawn.place, drawn.turn, still ? Infinity : seconds, small.width, small.height);
+        // Reduced motion keeps the camera square behind the craft: it never lags a turn or trails a move, and a boost
+        // neither widens the view, nor drops the camera back, nor rushes streaks past.
+        chase.follow(
+          drawn.place,
+          drawn.turn,
+          still ? Infinity : seconds,
+          small.width,
+          small.height,
+          still ? 0 : drawn.speed,
+        );
       },
       beforeDraw: () => platform.sound.flush(),
       draw: () => {
@@ -164,6 +176,9 @@ export async function runTestspace(
         const [missiles, drones] = [readMissiles(world).map((one) => flown(one, since)), readDrones(world)];
         const bolts = readBolts(world).map((bolt) => flown(bolt, since));
         drawSky(flat, chase, stars, motes, drawn.place, drawn.velocity, dust);
+        const ahead = chase.toward(drawn.velocity);
+        const from = ahead.depth > 0 ? ahead : chase.seen(drawn.place);
+        drawSpeedLines(flat, streaks, small, from, chase.widened, flying, streak);
         drawShip(sprites);
         shots.draw(flat, sprites, chase, index, { craft: drawn, bolts, missiles, drones }, inks);
         drawReadout(flat, chase, small, drawn, drones, missiles, readoutInks);

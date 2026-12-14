@@ -3,16 +3,21 @@
 // missile homes on in the lock's colour with a cross, and under a damaged one its strength; and at the bottom left,
 // the craft's speed, its phaser's heat (in the lock's colour while it is overheated), a mark for each missile in the
 // rack, and the gear's, lit while it is down.
-import { CONVERGE, FULL_HP, LOCK_TICKS, RACK, TARGET_RADIUS } from '../../../generated/messages/ts/flightLayout.ts';
+import {
+  BOOST,
+  CONVERGE,
+  FULL_HP,
+  LOCK_TICKS,
+  RACK,
+  TARGET_RADIUS,
+} from '../../../generated/messages/ts/flightLayout.ts';
 import type { Rgb } from '../forge/palette.ts';
 import type { Craft, Drone, Missile } from '../rules/flight.ts';
 import { type Chase, rotate } from './chase.ts';
 import type { Flat } from './flat.ts';
 import type { Small } from './spaceDraw.ts';
 
-/** The speed the speed's bar fills at, metres a second (the boost's cap); how far out an aimed drone's bracket
- *  starts, in its own sizes, as the lock begins. */
-const FULL_SPEED = 80;
+/** How far out an aimed drone's bracket starts, in its own sizes, as the lock begins. */
 const AIM_OUT = 2;
 const RING_PIXELS = 6;
 const BAR = { left: 8, width: 64, height: 3, gap: 4 } as const;
@@ -82,7 +87,7 @@ export function drawReadout(
     flat.box(BAR.left, top, Math.round(BAR.width * Math.max(0, Math.min(1, share))), BAR.height, ink);
     return top;
   };
-  bar(0, craft.speed / FULL_SPEED, inks.lit);
+  bar(0, craft.speed / BOOST, inks.lit);
   bar(1, craft.heat, craft.overheated ? inks.locked : inks.lit);
   const marks = small.height - BAR.left - 3 * (BAR.height + BAR.gap);
   for (let missile = 0; missile < RACK; missile++)
