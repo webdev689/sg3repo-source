@@ -151,12 +151,17 @@ class Figure:
     def follow(self, name, me, mats, pieces=None, near=6):
         """A piece made over the body as it stands (Blender mesh `me`, its faces' slots `mats`), bent as the skin
         nearest it bends: each vertex takes the joints' weights and the pieces' shares of its `near` nearest skin
-        vertices, of the body's `pieces` alone where named. Hung rigid on one joint, a plate stays still while the
-        skin under it moves with the next and juts through it. Gives its Skinned."""
+        vertices, of the body's `pieces` alone where named (a list of names, or one such a vertex). Hung rigid on one
+        joint, a plate stays still while the skin under it moves with the next and juts through it. Gives its
+        Skinned."""
         from scipy.spatial import cKDTree
-        b = self.skin
-        pick = np.flatnonzero(np.isin(self.piece(), pieces)) if pieces else np.arange(len(b.rest))
-        idx = pick[cKDTree(b.rest[pick]).query(coords(me), k=near)[1]]
+        b, at, piece = self.skin, coords(me), self.piece()
+        each = [tuple(pieces or ())] * len(at) if not pieces or isinstance(pieces[0], str) else list(map(tuple, pieces))
+        idx = np.empty((len(at), near), dtype=int)
+        for on in set(each):
+            m = np.array([e == on for e in each])
+            pick = np.flatnonzero(np.isin(piece, on)) if on else np.arange(len(b.rest))
+            idx[m] = pick[cKDTree(b.rest[pick]).query(at[m], k=near)[1]]
         sk = Skinned(name, me, list(mats), b.joints, b.w[idx].mean(axis=1))
         sk.alpha, sk.axes = b.alpha[idx].mean(axis=1), b.axes
         self.skins.append(sk)

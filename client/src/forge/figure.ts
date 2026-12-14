@@ -2,12 +2,16 @@
 // wears, and each weapon it carries, stowed where it hangs, in hand, or between the two through a draw or a holster.
 // Only the layers the forge draws in that move are stacked; a view drawn mirrored wears each side's twin where the
 // forge draws one, so the mirror lays it back on its own side.
+import type { Outfit } from '../platform/testground.ts';
 import { draws, type ForgeIndex } from './looks.ts';
 
-/** The patrol outfit and its helmet, the hair a bare head shows, and the head parts the forge may draw apart from
- *  the body. */
-export const OUTFIT = 'outfit_usc_patrol';
-export const HELMET = 'helmet_usc_patrol';
+/** Each outfit's layer and its helmet's (none for none), the hair a bare head shows, and the head parts the forge may
+ *  draw apart from the body. */
+export const OUTFIT_LAYERS: Readonly<Record<Outfit, { readonly outfit: string; readonly helmet: string } | null>> = {
+  none: null,
+  usc_patrol: { outfit: 'outfit_usc_patrol', helmet: 'helmet_usc_patrol' },
+  meridian: { outfit: 'outfit_meridian', helmet: 'helmet_meridian' },
+};
 export const HAIR = ['hair_short', 'brows'] as const;
 const HEAD = /^head(_|$)/;
 
@@ -27,11 +31,11 @@ export const BLADE: WeaponLayers = { held: 'blade', moving: ['blade_folded', 'bl
 /** The rifle: in hand, carried by the hand through its draw and holster, and slung across the back. */
 export const RIFLE: WeaponLayers = { held: 'rifle', moving: ['rifle'], stowed: 'rifle_back' };
 
-/** A figure: its body, whether it wears the outfit and the helmet, each weapon it carries and where, and the sight
- *  fitted on the rifle's rail. */
+/** A figure: its body, the outfit it wears and whether it wears that outfit's helmet, each weapon it carries and
+ *  where, and the sight fitted on the rifle's rail. */
 export interface Figure {
   readonly body: string;
-  readonly outfit: boolean;
+  readonly outfit: Outfit;
   readonly helmet: boolean;
   readonly carried: readonly { readonly weapon: WeaponLayers; readonly carry: Carry }[];
   readonly sight?: string;
@@ -60,18 +64,20 @@ function weaponLayers(index: ForgeIndex, body: string, weapon: WeaponLayers, car
   return shown ? [shown] : [];
 }
 
-/** The layers `figure` stacks in `move`, bottom first: the body, its head parts, its hair and brows unless the helmet
- *  is on, the outfit, the helmet, and its weapons, the rifle's fitted sight over it; only those the forge draws in
- *  `move`. */
+/** The layers `figure` stacks in `move`, bottom first: the body, its head parts, its hair and brows unless its
+ *  outfit's helmet is on, the outfit, the helmet, and its weapons, the rifle's fitted sight over it; only those the
+ *  forge draws in `move`. */
 export function layersOf(figure: Figure, move: string, index: ForgeIndex): string[] {
   const { body } = figure;
   const head = Object.keys(index.bodies[body]?.layers ?? {}).filter((layer) => HEAD.test(layer));
+  const worn = OUTFIT_LAYERS[figure.outfit];
+  const helmet = worn && figure.helmet ? [worn.helmet] : [];
   const stacked = [
     'body',
     ...head.sort(),
-    ...(figure.helmet ? [] : HAIR),
-    ...(figure.outfit ? [OUTFIT] : []),
-    ...(figure.helmet ? [HELMET] : []),
+    ...(helmet.length ? [] : HAIR),
+    ...(worn ? [worn.outfit] : []),
+    ...helmet,
     ...figure.carried
       .flatMap(({ weapon, carry }) => weaponLayers(index, body, weapon, carry, move))
       .flatMap((layer) => [layer, ...sightOver(layer, figure.sight)]),

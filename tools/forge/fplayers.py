@@ -8,6 +8,7 @@ arm's skin where a worn layer `hides` its part, as it does the figure's (layers.
 from collections import namedtuple
 
 import fpheld
+import meridian
 import patrol
 import patrolfp
 import raster
@@ -64,4 +65,5 @@ def meshes(layer, move, frame):
 
 wear('body', ())
 wear(patrol.ATTIRE, patrolfp.GARMENTS, LAYERS['body'].holds, patrol.HIDES[patrol.ATTIRE])
+wear(meridian.ATTIRE, meridian.GARMENTS, LAYERS['body'].holds, meridian.HIDES[meridian.ATTIRE])
 import fp_weapons  # noqa: E402,F401  the weapons' first-person layers and moves register themselves
