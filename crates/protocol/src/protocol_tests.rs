@@ -6,17 +6,41 @@ use crate::wire::to_room::{
 use crate::{MESSAGE_MOST, PROTOCOL, ToRoom, Unread, read_to_room, snapshot_bytes, welcome_bytes};
 use flatbuffers::{FlatBufferBuilder, InvalidFlatbuffer};
 use room::{Input, SNAPSHOT_EVERY};
-use rules::{Controls, Probe, TICK_HZ};
+use rules::TICK_HZ;
+use walker::course::START;
+use walker::{Body, Controls, Mode, Over};
 
-/// Inputs numbered from `first`, each with its own controls, a zero of either sign among them.
+/// Inputs numbered from `first`, each with its own controls, a zero of either sign and each flag held among them.
 fn inputs(first: u32, count: u32) -> Vec<Input> {
-    let controls = |n: u32| Controls { x: -0.0, y: f64::from(n) / 8.0 };
+    let controls = |n: u32| Controls {
+        forward: -0.0,
+        sideways: f64::from(n) / 8.0,
+        yaw: f64::from(n) * 0.7,
+        run: n.is_multiple_of(2),
+        crouch: n.is_multiple_of(3),
+        jump: n.is_multiple_of(5),
+    };
     (first..first + count).map(|n| Input { sequence: n, seen: u64::from(n) * 3, controls: controls(n) }).collect()
 }
 
-fn bits(inputs: &[Input]) -> Vec<(u32, u64, u64, u64)> {
-    inputs.iter().map(|i| (i.sequence, i.seen, i.controls.x.to_bits(), i.controls.y.to_bits())).collect()
+fn bits(inputs: &[Input]) -> Vec<(u32, u64, [u64; 6])> {
+    inputs.iter().map(|input| (input.sequence, input.seen, input.controls.to_floats().map(f64::to_bits))).collect()
 }
+
+/// A body going over a lip, every number its own, a zero below zero among them.
+const OVER: Body = Body {
+    x: -0.0,
+    y: 1.5,
+    z: 0.25,
+    vx: 0.125,
+    vy: -3.0,
+    vz: 4.5,
+    facing: -2.75,
+    mode: Mode::Vault,
+    crouched: true,
+    settled: 3,
+    over: Over { from: [1.0, 2.0, 3.0], to: [-4.0, -5.0, 6.0], lip: 1.2, elapsed: 7, ticks: 11 },
+};
 
 /// A ticket as the accounts write one: 64 hexadecimal digits.
 const TICKET: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -48,16 +72,30 @@ fn a_welcome_is_read_as_the_room_wrote_it() {
 
 #[test]
 fn a_snapshot_is_read_as_the_room_wrote_it() {
-    let snapshot = room::Snapshot {
-        tick: 12,
-        base: 8,
-        acknowledged: 7,
-        bodies: vec![(2, Probe { x: -0.0, y: 1.5, vx: 0.25, vy: -3.0 }), (5, Probe::default())],
-        gone: vec![4, 9],
-    };
+    let snapshot =
+        room::Snapshot { tick: 12, base: 8, acknowledged: 7, bodies: vec![(2, OVER), (5, START)], gone: vec![4, 9] };
     let Some(FromRoom::Snapshot(read)) = read_from_room(&snapshot_bytes(&snapshot)) else { panic!("not read") };
     assert_eq!(read, snapshot);
     assert!(read.bodies[0].1.x.is_sign_negative(), "a negative zero came back positive");
+}
+
+#[test]
+fn every_mode_crosses_and_a_snapshot_holding_a_body_that_is_none_is_not_read() {
+    let holding =
+        |body: Body| room::Snapshot { tick: 2, base: 0, acknowledged: 0, bodies: vec![(1, body)], gone: vec![] };
+    for mode in Mode::ALL {
+        let read = read_from_room(&snapshot_bytes(&holding(Body { mode, ..OVER })));
+        let Some(FromRoom::Snapshot(read)) = read else { panic!("{mode:?} not read") };
+        assert_eq!(read.bodies[0].1.mode, mode);
+    }
+    let mut bytes = snapshot_bytes(&holding(OVER));
+    // The mode stands just before the crouch's flag, the last of the body's numbers before its padding.
+    let ticks = bytes.windows(8).position(|window| window == [7, 0, 0, 0, 11, 0, 0, 0]).unwrap();
+    assert_eq!(bytes[ticks + 8], Mode::Vault as u8);
+    bytes[ticks + 8] = 4;
+    assert_eq!(read_from_room(&bytes), None);
+    let not_finite = holding(Body { over: Over { lip: f64::NAN, ..OVER.over }, ..OVER });
+    assert_eq!(read_from_room(&snapshot_bytes(&not_finite)), None, "nor one holding a number that is not finite");
 }
 
 #[test]

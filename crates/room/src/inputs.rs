@@ -2,7 +2,7 @@
 
 use crate::players::WAITING_LIMIT;
 use crate::{PlayerId, Room};
-use rules::Controls;
+use walker::Controls;
 
 /// One tick's input: its number (1, 2, 3 and so on for each player, wrapping past the largest), the tick of the newest
 /// snapshot their page held when it made the input, and the controls held.

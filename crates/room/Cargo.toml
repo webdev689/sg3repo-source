@@ -8,6 +8,7 @@ description = "The authoritative room: players, their numbered inputs taken fair
 
 [dependencies]
 rules = { path = "../rules" }
+walker = { path = "../walker" }
 
 [lints]
 workspace = true

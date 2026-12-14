@@ -271,13 +271,21 @@ fn every_crate_of_the_workspace_is_declared() {
 }
 
 #[test]
-fn the_rules_reach_only_software_maths_and_the_room_only_the_rules() {
-    let crates: [(&str, &[&str]); 3] =
-        [("rules", &["libm", "rand"]), ("room", &["crates/rules", "crates/protocol"]), ("protocol", &[])];
+fn the_walker_reaches_only_software_maths_the_rules_nothing_and_the_room_only_the_rules_and_the_walker() {
+    let crates: [(&str, &[&str]); 4] = [
+        ("walker", &["libm", "rand"]),
+        ("rules", &["libm"]),
+        ("room", &["crates/rules", "crates/walker", "crates/protocol"]),
+        ("protocol", &[]),
+    ];
     let found = super::check(&linted(&crates), &read(&crates));
     assert_eq!(
         messages(&found),
-        ["rules may not depend on the outside crate \"rand\"", "room may not depend on the crate \"protocol\""]
+        [
+            "walker may not depend on the outside crate \"rand\"",
+            "rules may not depend on the outside crate \"libm\"",
+            "room may not depend on the crate \"protocol\""
+        ]
     );
 }
 

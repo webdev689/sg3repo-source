@@ -72,6 +72,7 @@ dependencies = [
  "flatbuffers",
  "room",
  "rules",
+ "walker",
 ]
 
 [[package]]
@@ -88,6 +89,7 @@ name = "room"
 version = "0.0.0"
 dependencies = [
  "rules",
+ "walker",
 ]
 
 [[package]]
@@ -98,22 +100,12 @@ dependencies = [
  "protocol",
  "room",
  "rules",
+ "walker",
 ]
 
 [[package]]
 name = "rules"
 version = "0.0.0"
-dependencies = [
- "libm",
-]
-
-[[package]]
-name = "rules-wasm"
-version = "0.0.0"
-dependencies = [
- "door",
- "rules",
-]
 
 [[package]]
 name = "rustc_version"

@@ -20,27 +20,20 @@ pub struct CrateRule {
 /// Why a door crate holds unsafe code.
 const DOOR: &str = "a WebAssembly door hands raw memory between JavaScript and Rust";
 
-/// Every crate of the workspace. The rules, the walker and the flight reach nothing but software maths and the rules'
-/// tick, and the room nothing but the rules, so each runs the same anywhere; only xtask, the tools, runs commands, and
-/// it never reaches the protocol.
+/// Every crate of the workspace. The rules reach nothing, the walker and the flight nothing but software maths and the
+/// rules, and the room nothing but the rules and the walker, so each runs the same anywhere; only xtask, the tools,
+/// runs commands, and it never reaches the protocol.
 pub const CRATES: &[CrateRule] = &[
-    CrateRule { name: "rules", workspace: &[], outside: &["libm"], unsafe_code: None, no_std: true },
-    CrateRule { name: "room", workspace: &["rules"], outside: &[], unsafe_code: None, no_std: false },
+    CrateRule { name: "rules", workspace: &[], outside: &[], unsafe_code: None, no_std: true },
+    CrateRule { name: "room", workspace: &["rules", "walker"], outside: &[], unsafe_code: None, no_std: false },
     CrateRule {
         name: "protocol",
-        workspace: &["room", "rules"],
+        workspace: &["room", "rules", "walker"],
         outside: &["flatbuffers"],
         unsafe_code: Some("the code flatc writes reads a verified message with unchecked loads"),
         no_std: false,
     },
     CrateRule { name: "door", workspace: &[], outside: &[], unsafe_code: Some(DOOR), no_std: false },
-    CrateRule {
-        name: "rules-wasm",
-        workspace: &["door", "rules"],
-        outside: &[],
-        unsafe_code: Some(DOOR),
-        no_std: false,
-    },
     CrateRule {
         name: "room-wasm",
         workspace: &["door", "protocol", "room", "rules"],

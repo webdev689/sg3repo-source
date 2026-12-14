@@ -1,24 +1,27 @@
 //! Who is in a room, and the order its inputs are taken in.
 
 use super::*;
-use rules::{Controls, Probe, step};
+use core::f64::consts::PI;
+use walker::course::{COURSE, START};
+use walker::{Body, Controls, Mode, step};
 
-const PUSH: Controls = Controls { x: 1.0, y: 0.25 };
+/// Walking south, away from the course, and a little to the side.
+const PUSH: Controls = Controls { forward: 1.0, sideways: 0.25, yaw: PI, run: false, crouch: false, jump: false };
 
 fn input(sequence: u32) -> Input {
     Input { sequence, seen: 0, controls: PUSH }
 }
 
-fn probe(room: &Room, player: PlayerId) -> Probe {
-    room.players[&player].probe
+fn body(room: &Room, player: PlayerId) -> Body {
+    room.players[&player].body
 }
 
 #[test]
-fn players_join_with_numbers_of_their_own_at_rest_at_the_origin_and_leave() {
+fn players_join_with_numbers_of_their_own_standing_at_the_courses_start_and_leave() {
     let mut room = Room::default();
     let (first, second) = (room.join().unwrap(), room.join().unwrap());
     assert_ne!(first, second);
-    assert_eq!(probe(&room, first), Probe::default());
+    assert_eq!(body(&room, first), START);
     assert!(room.leave(first));
     assert!(!room.leave(first), "gone already");
     assert!(!room.contains(first) && room.contains(second));
@@ -47,15 +50,15 @@ fn a_full_room_turns_others_away() {
 }
 
 #[test]
-fn each_input_steps_the_probe_once_as_the_rules_do_and_is_acknowledged() {
+fn each_input_steps_the_body_once_on_the_course_as_the_walker_does_and_is_acknowledged() {
     let mut room = Room::default();
     let player = room.join().unwrap();
-    let mut expected = Probe::default();
+    let mut expected = START;
     for sequence in 1..=40 {
         room.input(player, input(sequence)).unwrap();
         room.tick();
-        expected = step(&expected, &PUSH);
-        assert_eq!(probe(&room, player), expected);
+        expected = step(&expected, &PUSH, &COURSE);
+        assert_eq!(body(&room, player), expected);
         assert_eq!(room.players[&player].acknowledged, sequence);
     }
 }
@@ -77,7 +80,8 @@ fn an_input_the_room_already_has_is_passed_over_so_a_resend_is_harmless() {
         room.input(player, input(sequence)).unwrap();
     }
     for resent in 1..=3 {
-        assert_eq!(room.input(player, Input { controls: Controls { x: -1.0, y: -1.0 }, ..input(resent) }), Ok(()));
+        let other = Controls { forward: -1.0, ..PUSH };
+        assert_eq!(room.input(player, Input { controls: other, ..input(resent) }), Ok(()));
     }
     assert_eq!(room.players[&player].waiting.iter().map(|each| each.sequence).collect::<Vec<_>>(), [1, 2, 3]);
     assert!(room.players[&player].waiting.iter().all(|each| each.controls == PUSH), "the first of each kept");
@@ -106,6 +110,19 @@ fn a_player_who_sends_nothing_stays_where_they_were_while_the_clock_runs() {
         room.tick();
     }
     assert_eq!(room.clock(), 100);
-    assert_eq!(probe(&room, idle), Probe::default());
-    assert_ne!(probe(&room, pushing), Probe::default());
+    assert_eq!(body(&room, idle), START);
+    assert_ne!(body(&room, pushing), START);
+}
+
+#[test]
+fn a_step_whose_next_body_would_not_be_finite_leaves_the_body_as_it_was_and_takes_the_input() {
+    let mut room = Room::default();
+    let player = room.join().unwrap();
+    let edge = Body { x: f64::MAX, vx: f64::MAX, mode: Mode::Air, ..START };
+    room.players.get_mut(&player).unwrap().body = edge;
+    assert!(!step(&edge, &PUSH, &COURSE).is_finite(), "the walker's own step is not finite");
+    room.input(player, input(1)).unwrap();
+    room.tick();
+    assert_eq!(body(&room, player), edge);
+    assert_eq!(room.players[&player].acknowledged, 1);
 }

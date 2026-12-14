@@ -25,7 +25,7 @@ commands:
   repo    only the repo checks: layout, file size, comments, layers, html, assets, crates, vault links and note
           history
   schema  the messages' code from crates/protocol's schemas, with the protocol's version, into generated/messages
-  wasm    the rules', the room's, the walker's and the flight's WebAssembly, for release, into generated/wasm
+  wasm    the room's, the walker's and the flight's WebAssembly, for release, into generated/wasm
   decisions [base]
           the owner's decisions over the files changed against base (origin/main): read them before the change";
 

@@ -1,8 +1,11 @@
 use super::*;
+use core::f64::consts::FRAC_PI_2;
 use protocol::browser::{FromRoom, Welcome, hello_bytes, inputs_bytes, read_from_room};
 use room::{Input, PLAYERS_MOST, SNAPSHOT_EVERY};
-use rules::layout::PROBE_FLOATS;
-use rules::{Controls, Probe, TICK_HZ};
+use rules::TICK_HZ;
+use walker::course::{COURSE, START};
+use walker::layout::BODY_FLOATS;
+use walker::{Body, Controls};
 
 /// Hands a message in through the door as a host does: into reserved bytes, read by the room, released.
 fn send(player: u32, message: &[u8]) -> u32 {
@@ -16,38 +19,44 @@ fn send(player: u32, message: &[u8]) -> u32 {
     answer
 }
 
-fn bits(probe: &Probe) -> [u64; PROBE_FLOATS] {
-    probe.to_floats().map(f64::to_bits)
+fn bits(body: &Body) -> [u64; BODY_FLOATS] {
+    body.to_floats().map(f64::to_bits)
 }
 
-/// One browser: its player, the inputs it sent, the probe it foresaw after each (from none), and the tick of the
-/// newest snapshot it holds. It foresees with the rules crate's step, which the rules' own door matches to the bit
-/// (its tests).
+/// One browser: its player, the inputs it sent, the body it foresaw after each (from the course's start), and the tick
+/// of the newest snapshot it holds. It foresees with the walker crate's step on the course, which the walker's own
+/// door matches to the bit (its tests).
 struct Browser {
     player: u32,
     sent: Vec<Input>,
-    foreseen: Vec<Probe>,
+    foreseen: Vec<Body>,
     seen: u64,
 }
 
 #[test]
 fn a_page_s_prediction_is_the_room_s_own_body_to_the_bit_through_the_door() {
     room_open();
-    let mut browsers: Vec<Browser> = (0..2)
-        .map(|_| Browser { player: room_join(), sent: Vec::new(), foreseen: vec![Probe::default()], seen: 0 })
-        .collect();
+    let mut browsers: Vec<Browser> =
+        (0..2).map(|_| Browser { player: room_join(), sent: Vec::new(), foreseen: vec![START], seen: 0 }).collect();
     for browser in &browsers {
         assert_eq!(send(browser.player, &hello_bytes(PROTOCOL, "")), Answer::Taken as u32);
     }
-    // Pushes, a slant, axes past their range and one that is no number, and letting go.
-    let held = [(1.0, 0.0), (0.3, -0.7), (7.0, f64::NAN), (0.0, -0.0)];
+    // A walk, a slanting run, a crouch, axes past their range and one that is no number, a leap, and letting go.
+    let walk = Controls { forward: 1.0, yaw: -FRAC_PI_2, ..Controls::default() };
+    let held = [
+        walk,
+        Controls { sideways: -0.7, run: true, ..walk },
+        Controls { crouch: true, ..walk },
+        Controls { forward: 7.0, sideways: f64::NAN, ..walk },
+        Controls { jump: true, ..walk },
+        Controls { forward: -0.0, ..Controls::default() },
+    ];
     let mut checked = 0;
     for tick in 0..180 {
         for (index, browser) in browsers.iter_mut().enumerate() {
-            let (x, y) = held[(tick / 20 + index) % held.len()];
-            let controls = Controls { x, y };
+            let controls = held[(tick / 20 + index) % held.len()];
             let sequence = u32::try_from(browser.sent.len()).unwrap() + 1;
-            let next = rules::step(browser.foreseen.last().unwrap(), &controls);
+            let next = walker::step(browser.foreseen.last().unwrap(), &controls, &COURSE);
             browser.foreseen.push(next);
             browser.sent.push(Input { sequence, seen: browser.seen, controls });
             // The newest 8 again each time, as a page on a lossy link sends them.

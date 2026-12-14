@@ -15,5 +15,9 @@ protocol = { path = "../protocol" }
 room = { path = "../room" }
 rules = { path = "../rules" }
 
+[dev-dependencies]
+# The page's prediction in the door's tests: the walker stepped as the page's own door steps it.
+walker = { path = "../walker" }
+
 [lints]
 workspace = true
