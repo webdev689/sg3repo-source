@@ -1,8 +1,16 @@
-// The testspace's panel, over the view's top left: a list of the palette's ramps for each of the ship's paint
-// channels, a list of its patterns, and the controls' list, folding away. The lists come once the ship's thread says
-// what the ship can be painted with; a choice asks it at once. Focus goes back to the canvas after each choice, so
-// the keys fly the ship again at once.
-import { type Ask, BINDINGS, type Paint, type Paintable, type Said } from '../../platform/testspace.ts';
+// The testspace's panel, over the view's top left: a list of the colours for each of the ship's paint channels, the
+// camera's distance and height on sliders, and the controls' list, folding away. The lists come once the ship's thread
+// says what the ship can be painted with, the sliders once it says where the camera stands; a choice asks it at once,
+// a slider as it moves. Focus goes back to the canvas after each choice, so the keys fly the ship again at once.
+import {
+  type Ask,
+  BINDINGS,
+  type Camera,
+  CAMERA_REACH,
+  type Paint,
+  type Paintable,
+  type Said,
+} from '../../platform/testspace.ts';
 
 /** The panel as the page talks to it: told what the ship's thread said. */
 export interface Panel {
@@ -54,6 +62,7 @@ export function buildPanel(page: Document, canvas: HTMLCanvasElement, ask: (ask:
     lineHeight: '1.4',
   });
   const choices = page.createElement('div');
+  const sliders = page.createElement('div');
   const controls = page.createElement('details');
   const summary = page.createElement('summary');
   Object.assign(summary.style, { margin: '10px 0 0', cursor: 'pointer' });
@@ -73,39 +82,60 @@ export function buildPanel(page: Document, canvas: HTMLCanvasElement, ask: (ask:
     list.append(item);
   }
   controls.append(summary, list);
-  panel.append(choices, controls);
+  panel.append(choices, sliders, controls);
   page.body.append(panel);
+
+  const labelled = (text: string, ...parts: (HTMLElement | string)[]) => {
+    const label = page.createElement('label');
+    Object.assign(label.style, { display: 'block', margin: '0 0 6px' });
+    label.append(`${text} `, ...parts);
+    return label;
+  };
 
   /** The lists for what the ship can be painted with, each starting as the forge drew it. */
   const build = (paintable: Paintable) => {
     let paint: Paint = {
-      ramps: Object.fromEntries(paintable.channels.map((channel) => [channel.name, channel.ramp])),
-      pattern: null,
+      colours: Object.fromEntries(paintable.channels.flatMap(({ name, colour }) => (colour ? [[name, colour]] : []))),
     };
     const chosen = (next: Paint) => {
       paint = next;
       ask({ kind: 'paint', paint });
       canvas.focus();
     };
-    const labelled = (text: string, select: HTMLSelectElement) => {
-      const label = page.createElement('label');
-      Object.assign(label.style, { display: 'block', margin: '0 0 6px' });
-      label.append(`${text} `, select);
-      return label;
-    };
     const rows = paintable.channels.map((channel) => {
       const select = page.createElement('select');
-      for (const ramp of paintable.ramps) select.append(new Option(ramp, ramp));
-      select.value = channel.ramp;
-      select.addEventListener('change', () =>
-        chosen({ ...paint, ramps: { ...paint.ramps, [channel.name]: select.value } }),
-      );
+      for (const colour of paintable.colours) select.append(new Option(colour, colour));
+      select.value = channel.colour ?? '';
+      select.addEventListener('change', () => chosen({ colours: { ...paint.colours, [channel.name]: select.value } }));
       return labelled(channel.name[0]?.toUpperCase() + channel.name.slice(1), select);
     });
-    const pattern = page.createElement('select');
-    pattern.append(new Option('none', ''), ...paintable.patterns.map((name) => new Option(name, name)));
-    pattern.addEventListener('change', () => chosen({ ...paint, pattern: pattern.value || null }));
-    choices.replaceChildren(...rows, ...(paintable.patterns.length ? [labelled('Pattern', pattern)] : []));
+    choices.replaceChildren(...rows);
   };
-  return { heard: (said) => build(said.paintable) };
+
+  /** The camera's sliders, each starting where it stands: its distance anywhere in the panel's reach, its height as
+   *  far either way of where it starts as the forge's views reach. */
+  const slide = (start: Camera) => {
+    let camera = start;
+    const slider = (text: string, key: keyof Camera, [least, most]: readonly number[], unit: string) => {
+      const input = page.createElement('input');
+      Object.assign(input, { type: 'range', min: String(least), max: String(most), step: '1' });
+      input.value = String(camera[key]);
+      Object.assign(input.style, { width: '100px', verticalAlign: 'middle' });
+      const shown = page.createElement('span');
+      shown.append(`${input.value}${unit}`);
+      input.addEventListener('input', () => {
+        camera = { ...camera, [key]: Number(input.value) };
+        shown.replaceChildren(`${input.value}${unit}`);
+        ask({ kind: 'camera', camera });
+      });
+      input.addEventListener('change', () => canvas.focus());
+      return labelled(text, input, ' ', shown);
+    };
+    const { height } = CAMERA_REACH;
+    sliders.replaceChildren(
+      slider('Distance', 'distance', CAMERA_REACH.distance, ' m'),
+      slider('Height', 'height', [start.height - height, start.height + height], '°'),
+    );
+  };
+  return { heard: (said) => (said.kind === 'paintable' ? build(said.paintable) : slide(said.camera)) };
 }

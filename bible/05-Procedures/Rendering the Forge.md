@@ -53,7 +53,7 @@ From the repository's root, with the venv's Python, `python -I tools/forge/rende
   `forge-out/ships/`: its sheets and their index, `ships.json`. `--quick` draws the grid's corners and middle alone;
   `--threads` and `--samples` as for the figure, 2 and 32 by default. The ship is not in the cache: each run draws it
   all.
-- On three threads it draws 245 views, 14,229 frames on two pages, in about eight and a half minutes.
+- On four threads it draws 441 views, 20,305 frames on four pages, in about sixteen minutes.
 - The model's spec is in the repository; the owner's `.glb` is not. A new export of it is turned into the spec with
   `python -I tools/forge/meshspec.py <model.glb> tools/forge/specs/vesper-mesh.json --name vesper --turn 180`, then
   `npx prettier --write` on the spec.

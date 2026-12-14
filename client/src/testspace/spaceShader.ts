@@ -1,13 +1,13 @@
 // The testspace's shaders. The view is drawn small, a pixel of it a pixel of the forge's sheets, then laid on the
 // canvas whole pixels at a time. Flat things (points, lines, triangles) come as pixels with a depth; a sprite is a
-// frame of the sheets laid on the view at a whole or a whole share of its size, each texel at the depth its sheet gives
-// it, so the ship's layers and what flies past it hide each other as they stand. A painted sprite's texels on a paint
-// channel take that channel's chosen ramp, step for step, and trade the primary for the secondary where the chosen
-// pattern holds (tools/forge/shipdraw.py `paint_byte`).
+// frame of the sheets laid on the view at a scale (the ship's as the camera's distance shows it, the rest a whole or a
+// whole share of their size), each texel at the depth its sheet gives it, so the ship's layers and what flies past it
+// hide each other as they stand. A painted sprite's texels on a paint channel take that channel's colour, step for step
+// (paint.ts `packPaint`).
 
-/** Floats in the uniform: the view's size, the chosen pattern; the depth's units and the farthest; the channels'
- *  built steps; and sixteen colours a channel, as drawn and as painted. */
-export const PAINT_FLOATS = 3 * 4 + 2 * 64 * 4;
+/** Floats in the uniform: the view's size; the depth's units and the farthest; and sixteen colours a channel, as
+ *  drawn and as painted. */
+export const PAINT_FLOATS = 2 * 4 + 2 * 64 * 4;
 /** Floats a sprite: where its corner lands (x, y), its middle's depth (metres) and whether it is painted; where its
  *  cell starts on its page (x, y), its scale and its page; its cell's size. */
 export const SPRITE_FLOATS = 10;
@@ -18,7 +18,6 @@ export const SPACE_SHADER = /* wgsl */ `
 struct Paint {
   view: vec4f,
   depth: vec4f,
-  bases: vec4f,
   drawn: array<vec4f, 64>,
   painted: array<vec4f, 64>,
 }
@@ -58,10 +57,9 @@ struct SpriteOut {
   return SpriteOut(clip(place.xy + unit * cell * source.z, depth), place, source, cell);
 }
 
-// A texel on a paint channel as painted: found on its channel's ramp as drawn, and taken to the same step of the
-// ramp chosen, or the other channel's, offset by the two channels' built steps, where the pattern trades them.
+// A texel on a paint channel as painted: found on its channel's ramp as drawn, and given that step's paint.
 fn painted(rgb: vec3f, byte: u32) -> vec3f {
-  var channel = i32(byte & 7u);
+  let channel = i32(byte);
   if (channel == 0 || channel > ${CHANNELS}) { return rgb; }
   let bytes = round(rgb * 255.0);
   var step = -1;
@@ -69,12 +67,6 @@ fn painted(rgb: vec3f, byte: u32) -> vec3f {
     if (all(bytes == paint.drawn[(channel - 1) * 16 + rung].rgb)) { step = rung; break; }
   }
   if (step < 0) { return rgb; }
-  let pattern = i32(paint.view.z);
-  if (pattern >= 0 && channel <= 2 && ((byte >> u32(3 + pattern)) & 1u) == 1u) {
-    let other = 3 - channel;
-    step = clamp(step - i32(paint.bases[channel - 1]) + i32(paint.bases[other - 1]), 0, 15);
-    channel = other;
-  }
   return paint.painted[(channel - 1) * 16 + step].rgb / 255.0;
 }
 

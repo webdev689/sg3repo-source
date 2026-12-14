@@ -21,8 +21,9 @@ const TRAIL_REACH = 12;
 /** The beam's width, metres, outside and at its core. */
 const BEAM_OUTER = 0.36;
 const BEAM_CORE = 0.12;
-/** The drones' lamp blinks this often, a second. */
+/** The drones' lamp blinks this often, a second; a missile's flare flickers this often, as the plumes do. */
 const BLINK_HZ = 1.5;
+const FLARE_HZ = 12;
 
 /** The forge's free effect each kind of hit plays. */
 const EFFECT_OF = { spark: 'spark', blast: 'blast', down: 'blast', burn: 'burn' } as const;
@@ -123,7 +124,10 @@ export class Shots {
           );
       }
     }
-    for (const trail of this.trails) {
+    this.trails.forEach((kept, slot) => {
+      // The trail runs on to the missile as it is drawn, between ticks.
+      const head = world.missiles[slot];
+      const trail = head ? [...kept, head.place] : kept;
       for (let point = 1; point < trail.length; point++) {
         const [one, other] = [chase.seen(trail[point - 1] ?? [0, 0, 0]), chase.seen(trail[point] ?? [0, 0, 0])];
         if (one.depth < 1 || other.depth < 1) continue;
@@ -131,7 +135,7 @@ export class Shots {
         const ink = inks.smoke[Math.min(inks.smoke.length - 1, Math.floor(age * inks.smoke.length))] ?? [0, 0, 0];
         flat.line([one.x, one.y, one.depth], [other.x, other.y, other.depth], ink);
       }
-    }
+    });
     if (!index) return;
     const free = (effect: string, frame: number, place: Vec3) => {
       const cell = index.effects[effect]?.[frame];
@@ -139,7 +143,7 @@ export class Shots {
       if (!cell || seen.depth < 1) return;
       addSprite(sprites, cell, seen.x, seen.y, seen.depth, crispScale(chase.scaleAt(seen.depth), index.pxPerM), false);
     };
-    for (const missile of world.missiles) free('flare', Math.floor(this.seconds * 18) % 2, missile.place);
+    for (const missile of world.missiles) free('flare', Math.floor(this.seconds * FLARE_HZ) % 2, missile.place);
     const blink = Math.floor(this.seconds * BLINK_HZ * 2) % 2;
     for (const drone of world.drones) if (drone.live) free('drone', blink, drone.place);
     this.playing = this.playing.filter((play) => {

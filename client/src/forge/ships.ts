@@ -1,5 +1,5 @@
 // The forge's index of the ships it drew (`ships/ships.json`, tools/forge/sheets.py): the grid of turns a ship is drawn
-// at, each ship's layers as cells on the sheets, its paint's channels and patterns, and the effects that fly free.
+// at, each ship's layers as cells on the sheets, its paint's channels, and the effects that fly free.
 // Read as it is served, so a broken index says what is wrong rather than drawing nonsense.
 
 /** A frame on the sheets: its page, its box there (x, y, width, height), and its corner's offset in pixels from the
@@ -20,12 +20,11 @@ export interface Channel {
   readonly step: number;
 }
 
-/** A ship: each layer's cells, a list a frame of a list a view; its paint's channels, numbered from 1 in a depth
- *  texel's blue; and its patterns' names, a bit each above the channel's three. */
+/** A ship: each layer's cells, a list a frame of a list a view; and its paint's channels, numbered from 1 in a
+ *  depth texel's blue. */
 export interface ShipIndex {
   readonly layers: Readonly<Record<string, readonly (readonly (SheetCell | null)[])[]>>;
   readonly channels: readonly Channel[];
-  readonly patterns: readonly string[];
 }
 
 /** The index: pixels a metre at a ship's middle, the camera's look down (degrees), the grid, how a depth texel counts
@@ -109,24 +108,33 @@ export function readShips(json: unknown): ShipsIndex {
             step: number(parts.step, `channel ${n}'s step`),
           };
         }),
-        patterns: list(own.patterns, `${name}'s patterns`).map((pattern, n) => text(pattern, `pattern ${n}`)),
       };
     }),
     effects: entries(index.effects, 'its effects', (frames, name) => cells(frames, name)),
   };
 }
 
-/** Where in `values` the one nearest `value` is: past either end, the end. */
-const nearest = (values: readonly number[], value: number): number =>
-  values.reduce(
+/** Where in `values` the one nearest `value` is, past either end the end; but `kept`, a place in `values`, while
+ *  the nearest is no more than `margin` nearer. */
+function nearest(values: readonly number[], value: number, kept: number, margin: number): number {
+  const best = values.reduce(
     (best, each, index) => (Math.abs(each - value) < Math.abs((values[best] ?? 0) - value) ? index : best),
     0,
   );
+  const keptAt = values[kept];
+  const near = (index: number) => Math.abs((values[index] ?? 0) - value);
+  return keptAt !== undefined && near(kept) - near(best) <= margin ? kept : best;
+}
 
-/** The grid's view nearest a turn (degrees), numbered as the forge numbers them, the rolls fastest. */
-export function viewAt(grid: Grid, yaw: number, pitch: number, roll: number): number {
-  const turned = nearest(grid.yaws, yaw) * grid.pitches.length + nearest(grid.pitches, pitch);
-  return turned * grid.rolls.length + nearest(grid.rolls, roll);
+/** The grid's view nearest a turn (degrees), numbered as the forge numbers them, the rolls fastest. Given the view
+ *  shown `last`, each of its angles holds until another is nearer by more than `margin` degrees, so a turn held near
+ *  the middle of two views never flickers between them. */
+export function viewAt(grid: Grid, yaw: number, pitch: number, roll: number, last = -1, margin = 0): number {
+  const [pitches, rolls] = [grid.pitches.length, grid.rolls.length];
+  const was = last < 0 ? [-1, -1, -1] : [Math.floor(last / (pitches * rolls)), Math.floor(last / rolls) % pitches];
+  const turned = nearest(grid.yaws, yaw, was[0] ?? -1, margin) * pitches;
+  const pitched = (turned + nearest(grid.pitches, pitch, was[1] ?? -1, margin)) * rolls;
+  return pitched + nearest(grid.rolls, roll, last < 0 ? -1 : last % rolls, margin);
 }
 
 /** How many frames `layer` of `ship` has: 0 where the forge drew no such layer. */
