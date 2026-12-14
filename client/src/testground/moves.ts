@@ -6,8 +6,10 @@
 // other move is played by progress.
 import { runFrameSeconds, WALK_FRAME_SECONDS, walkFrameSeconds } from '../forge/views.ts';
 import type { Weapon } from '../platform/testground.ts';
+import type { ArmsReading } from '../rules/combat.ts';
 import type { Pose } from '../rules/walker.ts';
-import { type Direction, STRIKE_PACE } from './blade.ts';
+import { armsOf } from './arms.ts';
+import { bladeOf, type Direction, STRIKE_PACE } from './blade.ts';
 import { SHOT_FRAMES } from './rifle.ts';
 
 /** What the figure is doing, as its move is chosen. */
@@ -32,6 +34,22 @@ export interface Doing {
   readonly reload: number | null;
   /** Whether the rifle is aimed: the figure holds its shot's aimed frame. */
   readonly aimed?: boolean;
+}
+
+/** What the hands of `arms` are doing, as the move is chosen: the weapon ready, a draw or a holster, the blade's
+ *  blow, the rifle's shot and reload, and whether it is aimed. */
+export function handsDoing(arms: ArmsReading): Pick<Doing, 'ready' | 'arming' | 'blow' | 'shot' | 'reload' | 'aimed'> {
+  const { ready, rifle, aim } = arms;
+  const { striking, progress, lands } = bladeOf(arms);
+  const rifleReady = ready === 'rifle';
+  return {
+    ready,
+    arming: armsOf(arms).act,
+    blow: striking && { direction: striking, progress: progress ?? 0, lands },
+    shot: rifleReady && rifle.firing ? rifle.frame : null,
+    reload: rifleReady ? rifle.reloading : null,
+    aimed: rifleReady && aim.holding,
+  };
 }
 
 /** A move to show: its name, and a fixed frame or how long each frame lasts as it loops. */

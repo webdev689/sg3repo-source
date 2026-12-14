@@ -7,6 +7,7 @@ publish.workspace = true
 description = "Every message between a browser and its room: the Rust flatc makes from the schema, and the reading and writing of it."
 
 [dependencies]
+combat = { path = "../combat" }
 flatbuffers.workspace = true
 room = { path = "../room" }
 rules = { path = "../rules" }

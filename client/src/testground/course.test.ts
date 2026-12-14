@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { type Block, readBody, standingAt, walkerFrom } from '../rules/walker.ts';
+import { IDLE, armed, combatFrom } from '../rules/combat.ts';
+import { type Block, readBody, standingAt } from '../rules/walker.ts';
 import { COURSE } from './course.ts';
 
-const walker = walkerFrom(
-  new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/walker.wasm', import.meta.url))),
+const walker = combatFrom(
+  new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/combat.wasm', import.meta.url))),
 );
 walker.setCourse(COURSE);
 
@@ -19,12 +20,12 @@ const blockAt = (x: number): Block => {
 /** Walks north along x = `x` from the field for three seconds, the jump held from `jumpFrom` metres short of the first
  *  block on the way (never, if null): the poses shown, in turn, the highest the feet came, and where they ended. */
 function walkNorth(x: number, jumpFrom: number | null) {
-  let body = standingAt(x, 1.5, 0, 0);
+  let body = armed(standingAt(x, 1.5, 0, 0));
   const poses: string[] = [];
   let highest = 0;
   for (let tick = 0; tick < 180; tick++) {
     const near = jumpFrom !== null && readBody(body).y < -1 + jumpFrom;
-    body = walker.step(body, { forward: 1, sideways: 0, yaw: 0, run: false, crouch: false, jump: near });
+    body = walker.step(body, { forward: 1, sideways: 0, yaw: 0, run: false, crouch: false, jump: near, arms: IDLE });
     const read = readBody(body);
     if (poses.at(-1) !== read.pose) poses.push(read.pose);
     highest = Math.max(highest, read.z);

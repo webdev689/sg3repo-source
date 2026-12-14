@@ -3,16 +3,31 @@
 // protocol it speaks. Behind it the messages change freely, as the protocol's version turns away a page built on
 // others.
 
-// The walker's controls for one tick, exact as the page predicted with them: forward and sideways relative to where
-// the player looks, each -1 to 1, the look's bearing in radians clockwise from north, and whether the run, the crouch
-// and the jump are held.
+// The weapons' buttons in a tick: the swing and the fire pressed since the tick before and held, the aim held and the
+// reload pressed.
+enum Buttons : ubyte (bit_flags) {
+  SwingPressed,
+  SwingHeld,
+  FirePressed,
+  FireHeld,
+  Aim,
+  Reload,
+}
+
+// The controls for one tick, exact as the page predicted with them: the walker's (forward and sideways relative to
+// where the player looks, each -1 to 1, the look's bearing in radians clockwise from north, and whether the run, the
+// crouch and the jump are held), then the arms': how far down the look tilts (negative up), what is asked of the
+// weapons, by its number in combat's `Ask::ALL` (an unknown number asks nothing), and the weapons' buttons.
 struct Controls {
   forward: double;
   sideways: double;
   yaw: double;
+  pitch: double;
   run: bool;
   crouch: bool;
   jump: bool;
+  ask: ubyte;
+  buttons: Buttons;
 }
 
 // One tick's input: its number (1, 2, 3 and so on), the tick of the newest snapshot the page held when it made the

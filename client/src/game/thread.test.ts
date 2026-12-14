@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { GpuRefused } from '../gpu/start.ts';
 import type { RoomThread } from '../net/channels.ts';
 import type { ToPage } from '../platform/messages.ts';
-import { WalkerNotLoaded } from '../rules/walker.ts';
+import { CombatNotLoaded } from '../rules/combat.ts';
 import type { runGame } from './game.ts';
 import { serveThread, type Thread } from './thread.ts';
 
@@ -46,11 +46,11 @@ test('a device refused before the page asks for the start is no fault: the start
   }
 });
 
-test('a game whose walker did not download is refused as not loaded', async () => {
+test('a game whose combat did not download is refused as not loaded', async () => {
   const errors = console.error;
   console.error = () => undefined;
   try {
-    const code = Promise.resolve({ runGame: () => Promise.reject(new WalkerNotLoaded('walker.wasm: 404')) });
+    const code = Promise.resolve({ runGame: () => Promise.reject(new CombatNotLoaded('combat.wasm: 404')) });
     const { sent, fire } = threadServed(Promise.resolve({} as GPUDevice), code);
     fire('message', { data: { kind: 'ask', id: 1, name: 'start', ask: { view: { width: 1, height: 1, ratio: 1 } } } });
     await settled();

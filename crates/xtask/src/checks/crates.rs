@@ -21,14 +21,20 @@ pub struct CrateRule {
 const DOOR: &str = "a WebAssembly door hands raw memory between JavaScript and Rust";
 
 /// Every crate of the workspace. The rules reach nothing, the walker and the flight nothing but software maths and the
-/// rules, and the room nothing but the rules and the walker, so each runs the same anywhere; only xtask, the tools,
-/// runs commands, and it never reaches the protocol.
+/// rules, combat nothing but the rules and the walker, and the room nothing but those, so each runs the same anywhere;
+/// only xtask, the tools, runs commands, and it never reaches the protocol.
 pub const CRATES: &[CrateRule] = &[
     CrateRule { name: "rules", workspace: &[], outside: &[], unsafe_code: None, no_std: true },
-    CrateRule { name: "room", workspace: &["rules", "walker"], outside: &[], unsafe_code: None, no_std: false },
+    CrateRule {
+        name: "room",
+        workspace: &["combat", "rules", "walker"],
+        outside: &[],
+        unsafe_code: None,
+        no_std: false,
+    },
     CrateRule {
         name: "protocol",
-        workspace: &["room", "rules", "walker"],
+        workspace: &["combat", "room", "rules", "walker"],
         outside: &["flatbuffers"],
         unsafe_code: Some("the code flatc writes reads a verified message with unchecked loads"),
         no_std: false,
@@ -42,9 +48,10 @@ pub const CRATES: &[CrateRule] = &[
         no_std: false,
     },
     CrateRule { name: "walker", workspace: &["rules"], outside: &["libm"], unsafe_code: None, no_std: true },
+    CrateRule { name: "combat", workspace: &["rules", "walker"], outside: &[], unsafe_code: None, no_std: true },
     CrateRule {
-        name: "walker-wasm",
-        workspace: &["door", "walker"],
+        name: "combat-wasm",
+        workspace: &["combat", "door", "walker"],
         outside: &[],
         unsafe_code: Some(DOOR),
         no_std: false,
@@ -59,7 +66,7 @@ pub const CRATES: &[CrateRule] = &[
     },
     CrateRule {
         name: "xtask",
-        workspace: &["rules", "walker", "flight"],
+        workspace: &["rules", "walker", "combat", "flight"],
         outside: &["*"],
         unsafe_code: None,
         no_std: false,

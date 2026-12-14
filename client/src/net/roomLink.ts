@@ -5,7 +5,8 @@
 import { COURSE } from '../../../generated/messages/ts/walkerCourse.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import type { Line } from '../platform/words.ts';
-import { type Body, type Held, type Walker, placedAt } from '../rules/walker.ts';
+import type { Combat, Fighter, Held } from '../rules/combat.ts';
+import { placedAt } from '../rules/walker.ts';
 import type { Dial } from './channels.ts';
 import { Connection } from './connection.ts';
 import { DrawClock, bodiesAt } from './interpolation.ts';
@@ -15,11 +16,11 @@ import { Smoothing } from './smoothing.ts';
 import { SnapshotKeeper } from './snapshots.ts';
 import { type Snapshot, type Welcome, dressBytes, inputsBytes } from './wire.ts';
 
-/** What to draw: the player's own body (null until the room first says where it is) and everyone else's, by player,
- *  each with what it reads as. */
+/** What to draw: the player's own fighter (null until the room first says where it is) and everyone else's, by
+ *  player, each with what its body reads as. */
 export interface Drawn {
-  readonly own: Body | null;
-  readonly others: ReadonlyMap<number, Body>;
+  readonly own: Fighter | null;
+  readonly others: ReadonlyMap<number, Fighter>;
 }
 
 export interface RoomLink {
@@ -27,9 +28,9 @@ export interface RoomLink {
    *  room is not joined, or has gone unheard too long; a room that let the player go as away, or that waits for the
    *  hidden tab to play, is joined again. */
   tick(controls: Held): void;
-  /** The player's own body after the last tick played, as predicted, exact: null until the room first says where it
-   *  is. A new body each tick it moves, or the room's word moves it. */
-  readonly predicted: Body | null;
+  /** The player's own fighter after the last tick played, as predicted, exact: null until the room first says where
+   *  it is. A new fighter each tick played, or as the room's word moves it. */
+  readonly predicted: Fighter | null;
   /** What to draw `seconds` after the last frame, `share` of a tick past the last tick played: the player's own body
    *  between the last two ticks, a correction eased, and everyone else's between the room's snapshots. */
   drawn(seconds: number, share: number): Drawn;
@@ -61,9 +62,9 @@ class Joined {
   dressSent = '';
   readonly dresses = new Map<number, string>();
 
-  constructor(welcome: Welcome, walker: Walker) {
+  constructor(welcome: Welcome, combat: Combat) {
     [this.player, this.tickHz] = [welcome.player, welcome.tickHz];
-    this.prediction = new Prediction(walker);
+    this.prediction = new Prediction(combat);
     this.others = new DrawClock(2 * welcome.snapshotEvery);
   }
 }
@@ -72,7 +73,7 @@ const NOTHING: Drawn = { own: null, others: new Map() };
 const NO_DRESSES: ReadonlyMap<number, string> = new Map();
 
 class Link implements RoomLink {
-  private readonly walker: Walker;
+  private readonly combat: Combat;
   private readonly clock: Clock;
   private readonly connection: Connection;
   private readonly measure = new LinkMeasure();
@@ -80,9 +81,9 @@ class Link implements RoomLink {
   private joined: Joined | null = null;
   dress = '';
 
-  constructor(dial: Dial, walker: Walker, said: Said, clock: Clock) {
-    [this.walker, this.clock] = [walker, clock];
-    walker.setCourse(COURSE);
+  constructor(dial: Dial, combat: Combat, said: Said, clock: Clock) {
+    [this.combat, this.clock] = [combat, clock];
+    combat.setCourse(COURSE);
     this.connection = new Connection(
       dial,
       {
@@ -99,7 +100,7 @@ class Link implements RoomLink {
     return this.measure.measured;
   }
 
-  get predicted(): Body | null {
+  get predicted(): Fighter | null {
     return this.joined?.prediction.body ?? null;
   }
 
@@ -144,15 +145,15 @@ class Link implements RoomLink {
   }
 
   private welcomed(welcome: Welcome): void {
-    this.joined = new Joined(welcome, this.walker);
+    this.joined = new Joined(welcome, this.combat);
     this.measure.clear();
   }
 
   private heard(snapshot: Snapshot): void {
     const joined = this.joined;
     if (!joined) return;
-    // What each body reads as is the walker's to fill in: the room sends a body's state alone.
-    const bodies = new Map([...snapshot.bodies].map(([player, body]) => [player, this.walker.fill(body)]));
+    // What each body reads as is combat's to fill in: the room sends a fighter's state alone.
+    const bodies = new Map([...snapshot.bodies].map(([player, fighter]) => [player, this.combat.fill(fighter)]));
     const whole = joined.keeper.take({ ...snapshot, bodies });
     this.measure.snapshot(snapshot.acknowledged, whole !== null, this.clock.now());
     if (!whole) return;
@@ -168,8 +169,8 @@ class Link implements RoomLink {
   }
 }
 
-/** Joins the room `dial` reaches, predicting with `walker`, whose course it sets to the room's, and tells the page
+/** Joins the room `dial` reaches, predicting with `combat`, whose course it sets to the room's, and tells the page
  *  what it should say through `said`. */
-export function openRoomLink(dial: Dial, walker: Walker, said: Said, clock: Clock): RoomLink {
-  return new Link(dial, walker, said, clock);
+export function openRoomLink(dial: Dial, combat: Combat, said: Said, clock: Clock): RoomLink {
+  return new Link(dial, combat, said, clock);
 }

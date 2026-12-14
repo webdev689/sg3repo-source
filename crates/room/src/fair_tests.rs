@@ -4,12 +4,15 @@
 
 use super::*;
 use crate::players::{CATCH_UP, SLACK_TICKS, STALL_TICKS, STANDING_TICKS, WAITING_LIMIT};
+use combat::Controls;
 use core::f64::consts::PI;
 use walker::course::{COURSE, START};
-use walker::{Body, Controls, Mode, step};
+use walker::{Body, Mode, step};
 
 /// Walking south from the start, away from the course, so every push leaves the body somewhere new.
-const PUSH: Controls = Controls { forward: 1.0, sideways: 0.0, yaw: PI, run: false, crouch: false, jump: false };
+const WALK: walker::Controls =
+    walker::Controls { forward: 1.0, sideways: 0.0, yaw: PI, run: false, crouch: false, jump: false };
+const PUSH: Controls = Controls::walking(WALK);
 
 fn pushing(sequence: u32, seen: u64) -> Input {
     Input { sequence, seen, controls: PUSH }
@@ -22,13 +25,13 @@ fn pushes_to(body: &Body) -> usize {
         if foreseen == *body {
             return pushes;
         }
-        foreseen = step(&foreseen, &PUSH, &COURSE);
+        foreseen = step(&foreseen, &WALK, &COURSE);
     }
     panic!("not a body pushed from the start: {body:?}");
 }
 
 fn body(room: &Room, player: PlayerId) -> Body {
-    room.players[&player].body
+    room.players[&player].fighter.body
 }
 
 #[test]
@@ -169,7 +172,7 @@ fn a_player_whose_inputs_stop_is_stepped_holding_no_control_once_a_stall_behind(
     let mut room = Room::default();
     let player = room.join().unwrap();
     for sequence in 1..=60 {
-        let leap = Controls { jump: sequence == 60, ..PUSH };
+        let leap = Controls::walking(walker::Controls { jump: sequence == 60, ..WALK });
         room.input(player, Input { sequence, seen: room.clock(), controls: leap }).unwrap();
         room.tick();
     }
@@ -191,7 +194,7 @@ fn a_player_whose_inputs_stop_is_stepped_holding_no_control_once_a_stall_behind(
 fn a_screen_that_fell_behind_once_is_not_stepped_without_control_again_at_each_late_input_after() {
     let mut foreseen = vec![START];
     for _ in 0..600 {
-        foreseen.push(step(foreseen.last().unwrap(), &PUSH, &COURSE));
+        foreseen.push(step(foreseen.last().unwrap(), &WALK, &COURSE));
     }
     // A second's load before the first input, then one a tick, every seventh a tick late and the next with it.
     let mut room = Room::default();
@@ -213,7 +216,7 @@ fn a_screen_that_fell_behind_once_is_not_stepped_without_control_again_at_each_l
         room.tick();
         let found = &room.players[&player];
         let taken = found.acknowledged as usize;
-        assert_eq!(found.body, foreseen[taken], "after input {taken}, as the page foresaw it");
+        assert_eq!(found.fighter.body, foreseen[taken], "after input {taken}, as the page foresaw it");
     }
 }
 

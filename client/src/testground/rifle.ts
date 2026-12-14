@@ -1,106 +1,25 @@
-// The rifle, semi-automatic: one shot a click. As No Shores' chain gun runs its pellets' frames round, each shot's
-// first frames (the shot leaving, then its flicker) run round after the last's while clicks keep coming, and the rest
-// settle once they stop. Its magazine changes as the last round goes, or on the reload key, over the reload's frames.
-// The shot kicks the first person's view up on a spring.
+// The rifle as it shows: combat fires it (one shot a click, each shot's first frames running round after the last's
+// while clicks keep coming, the magazine changing as the last round goes or on the reload key), and the page shows its
+// shot's frame, its reload's frame and the rounds left. The shot kicks the first person's view up on a spring.
+import { PLACEHOLDER_ROUNDS, RELOAD_FRAMES } from '../../../generated/messages/ts/combatLayout.ts';
+import type { ArmsReading } from '../rules/combat.ts';
 
-/** How the rifle handles: frames a second, the reload's seconds, the frame the shot leaves on and the kick in design
- *  pixels (No Shores' chain gun's numbers); the frames from it that run round while clicks keep coming, one shot a
- *  round; and the reload's frames. */
-export const FEEL = { fps: 12, reload: 1.9, hitFrame: 1, kick: 2.5, round: 2, change: 10 } as const;
-/** The shot's frames until the first person's index gives its own: the forge draws six, at rest, the shot, its
- *  flicker and three settling. */
-export const DRAWN_FRAMES = 6;
-/** The rounds a magazine holds. A placeholder, not game design: the owner has not said; the chain gun's ball. */
-export const PLACEHOLDER_ROUNDS = 12;
-/** A click the frames are a tick behind is still the next round's. */
-const SLACK = 0.03;
+/** The rifle as the figure shows it: its shot's frames playing, and the frame the first person shows (0 at rest); how
+ *  far through its reload, 0 to 1, and the reload's frame, each null outside it; and the rounds left in the magazine,
+ *  as its counter shows them, a new magazine's once its change is done. */
+export interface RifleView {
+  readonly firing: boolean;
+  readonly frame: number;
+  readonly reloading: number | null;
+  readonly changeFrame: number | null;
+  readonly rounds: number;
+}
 
-type State = 'idle' | 'firing' | 'reloading';
-
-export class Rifle {
-  /** The shot's frame the first person shows, 0 at rest; and how many there are, as the forge draws them. */
-  frame = 0;
-  frames = DRAWN_FRAMES;
-  private state: State = 'idle';
-  private clock = 0;
-  /** Rounds fired in this run of shots, of them seen leaving, and gone from the magazine; and whether the reload key
-   *  asked for a change as the shot under way settles. */
-  private fed = 0;
-  private left = 0;
-  private spent = 0;
-  private asked = false;
-
-  /** Its shot's frames are playing. */
-  get firing(): boolean {
-    return this.state === 'firing';
-  }
-
-  /** At rest and loaded: a held button fires again now, as No Shores' held fire does for a gun of one shot. */
-  get ready(): boolean {
-    return this.state === 'idle';
-  }
-
-  /** How far through the reload, 0 to 1, or null outside it. */
-  get reloading(): number | null {
-    return this.state === 'reloading' ? Math.min(1, this.clock / FEEL.reload) : null;
-  }
-
-  /** The reload's frame, of `FEEL.change`, or null outside it. */
-  get changeFrame(): number | null {
-    const share = this.reloading;
-    return share === null ? null : Math.min(FEEL.change - 1, Math.floor(share * FEEL.change));
-  }
-
-  /** The rounds left in the magazine, as its counter shows them: a new magazine's once its change is done. */
-  get rounds(): number {
-    return PLACEHOLDER_ROUNDS - this.spent;
-  }
-
-  /** A click: true when it fires a round, false while the last round's frames or a reload hold it. */
-  fire(): boolean {
-    if (this.state === 'firing') {
-      const shows = (FEEL.hitFrame + this.fed * FEEL.round) / FEEL.fps;
-      if (this.asked || this.spent >= PLACEHOLDER_ROUNDS || this.clock + SLACK < shows - FEEL.hitFrame / FEEL.fps)
-        return false;
-      this.clock = Math.min(this.clock, shows);
-      [this.fed, this.spent] = [this.fed + 1, this.spent + 1];
-      return true;
-    }
-    if (this.state !== 'idle') return false;
-    [this.state, this.frame, this.clock] = ['firing', FEEL.hitFrame, FEEL.hitFrame / FEEL.fps];
-    [this.fed, this.left, this.spent] = [1, 0, this.spent + 1];
-    return true;
-  }
-
-  /** The reload key: a magazine with a round gone changes, now or as the shot under way settles. */
-  reload(): void {
-    if (this.spent === 0) return;
-    if (this.state === 'firing') this.asked = true;
-    else if (this.state === 'idle') [this.state, this.clock] = ['reloading', 0];
-  }
-
-  /** Moves the rifle on by `seconds`. Answers whether a round's shot showed. */
-  step(seconds: number): boolean {
-    this.clock += Math.max(0, seconds);
-    if (this.state === 'reloading') {
-      if (this.clock >= FEEL.reload) [this.state, this.clock, this.spent] = ['idle', 0, 0];
-      return false;
-    }
-    if (this.state !== 'firing') return false;
-    const { hitFrame, fps, round } = FEEL;
-    const reached = Math.floor(this.clock * fps + 1e-9);
-    const fired = this.fed * round;
-    let shot = false;
-    if (this.left < this.fed && reached >= hitFrame + this.left * round) [this.left, shot] = [this.left + 1, true];
-    const past = reached - hitFrame;
-    const frame = past < 0 ? reached : past < fired ? hitFrame + (past % round) : hitFrame + round + past - fired;
-    if (frame < this.frames) this.frame = frame;
-    else {
-      const change = this.asked || this.spent >= PLACEHOLDER_ROUNDS;
-      [this.state, this.clock, this.frame, this.asked] = [change ? 'reloading' : 'idle', 0, 0, false];
-    }
-    return shot;
-  }
+/** How the rifle of `arms` shows. */
+export function rifleOf({ rifle }: ArmsReading): RifleView {
+  const { firing, frame, reloading, spent } = rifle;
+  const changeFrame = reloading === null ? null : Math.min(RELOAD_FRAMES - 1, Math.floor(reloading * RELOAD_FRAMES));
+  return { firing, frame, reloading, changeFrame, rounds: PLACEHOLDER_ROUNDS - spent };
 }
 
 /** The spring of a shot's kick: how stiff and how damped, and the longest step it is moved over. */

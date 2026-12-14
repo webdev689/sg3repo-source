@@ -1,19 +1,22 @@
 //! Who is in a room, and the order its inputs are taken in.
 
 use super::*;
+use combat::{ArmsControls, Ask, Controls, Fighter, Weapon};
 use core::f64::consts::PI;
 use walker::course::{COURSE, START};
-use walker::{Body, Controls, Mode, step};
+use walker::{Body, Mode, step};
 
 /// Walking south, away from the course, and a little to the side.
-const PUSH: Controls = Controls { forward: 1.0, sideways: 0.25, yaw: PI, run: false, crouch: false, jump: false };
+const WALK: walker::Controls =
+    walker::Controls { forward: 1.0, sideways: 0.25, yaw: PI, run: false, crouch: false, jump: false };
+const PUSH: Controls = Controls::walking(WALK);
 
 fn input(sequence: u32) -> Input {
     Input { sequence, seen: 0, controls: PUSH }
 }
 
 fn body(room: &Room, player: PlayerId) -> Body {
-    room.players[&player].body
+    room.players[&player].fighter.body
 }
 
 #[test]
@@ -57,10 +60,37 @@ fn each_input_steps_the_body_once_on_the_course_as_the_walker_does_and_is_acknow
     for sequence in 1..=40 {
         room.input(player, input(sequence)).unwrap();
         room.tick();
-        expected = step(&expected, &PUSH, &COURSE);
+        expected = step(&expected, &WALK, &COURSE);
         assert_eq!(body(&room, player), expected);
         assert_eq!(room.players[&player].acknowledged, sequence);
     }
+}
+
+#[test]
+fn each_input_steps_the_players_arms_with_their_body_as_combat_does() {
+    let mut room = Room::default();
+    let player = room.join().unwrap();
+    let mut expected = Fighter::standing(START);
+    let rifle = ArmsControls { ask: Ask::Key(Weapon::Rifle), ..ArmsControls::IDLE };
+    for sequence in 1..=80 {
+        let fire = combat::Button { pressed: sequence == 40, held: true };
+        let arms = match sequence {
+            1 => rifle,
+            40.. => ArmsControls { fire, aim: true, ..ArmsControls::IDLE },
+            _ => ArmsControls::IDLE,
+        };
+        let controls = Controls { walker: WALK, arms };
+        room.input(player, Input { sequence, seen: 0, controls }).unwrap();
+        room.tick();
+        expected = combat::step(&expected, &controls, &COURSE);
+        assert_eq!(room.players[&player].fighter, expected);
+    }
+    let arms = room.players[&player].fighter.arms;
+    assert_eq!(
+        (arms.ready(), arms.rifle.spent),
+        (Some(Weapon::Rifle), 2),
+        "drawn, fired, and fired again held as the shot settles"
+    );
 }
 
 #[test]
@@ -80,7 +110,7 @@ fn an_input_the_room_already_has_is_passed_over_so_a_resend_is_harmless() {
         room.input(player, input(sequence)).unwrap();
     }
     for resent in 1..=3 {
-        let other = Controls { forward: -1.0, ..PUSH };
+        let other = Controls::walking(walker::Controls { forward: -1.0, ..WALK });
         assert_eq!(room.input(player, Input { controls: other, ..input(resent) }), Ok(()));
     }
     assert_eq!(room.players[&player].waiting.iter().map(|each| each.sequence).collect::<Vec<_>>(), [1, 2, 3]);
@@ -119,8 +149,8 @@ fn a_step_whose_next_body_would_not_be_finite_leaves_the_body_as_it_was_and_take
     let mut room = Room::default();
     let player = room.join().unwrap();
     let edge = Body { x: f64::MAX, vx: f64::MAX, mode: Mode::Air, ..START };
-    room.players.get_mut(&player).unwrap().body = edge;
-    assert!(!step(&edge, &PUSH, &COURSE).is_finite(), "the walker's own step is not finite");
+    room.players.get_mut(&player).unwrap().fighter.body = edge;
+    assert!(!step(&edge, &WALK, &COURSE).is_finite(), "the walker's own step is not finite");
     room.input(player, input(1)).unwrap();
     room.tick();
     assert_eq!(body(&room, player), edge);

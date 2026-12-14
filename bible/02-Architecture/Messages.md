@@ -24,16 +24,19 @@ A page built on another version is told at once, and reloads.
 
 - Two FlatBuffers schemas in `crates/protocol`, each with its own root and file identifier. `to_room.fbs` holds
   `ToRoom`: a `Hello` with the page's protocol and the one-time ticket the accounts gave the page to join that room
-  (empty alone), or `Inputs`, at most 8, the newest last, each holding the walker's controls: forward, sideways and
-  the look's bearing, and whether the run, the crouch and the jump are held; or a `Dress`, what the player wears as
+  (empty alone), or `Inputs`, at most 8, the newest last, each holding the walker's controls (forward, sideways and
+  the look's bearing, and whether the run, the crouch and the jump are held) and combat's: the look's tilt, what is
+  asked of the weapons, and the swing, fire, aim and reload buttons as bits; or a `Dress`, what the player wears as
   their page writes it, sent once welcomed and whenever it changes. The room's host redeems the ticket
   ([[The Server]]). `from_room.fbs` holds `FromRoom`: a `Welcome` with the room's protocol, the player's number and
   its rates, or a `Snapshot`, which carries everyone else's dress shown since its base as `Dressed`, each as their
   page wrote it ([[The Room]]).
-- A snapshot's body is the walker's state, exact: where it stands, its speed, the way it faces, its mode, whether it
-  is crouched, the ticks it has settled, and its way over a lip. What a body reads as (its pose, progress, speed along
-  the ground and eye) is never sent: the page's walker works it out ([[The Walker]]). A body in no mode the walker
-  has, or with a number that is not finite, makes the snapshot one a browser does not read.
+- A snapshot's fighter is the walker's body and combat's arms, exact: where the body stands, its speed, the way it
+  faces, its mode, whether it is crouched, the ticks it has settled and its way over a lip; the look's bearing and
+  tilt, the hands, the swing, the rifle and the aim. What a fighter reads as (its pose, progress, speed along the
+  ground and eye, and what its tick did) is never sent: the page's combat works it out ([[The Walker]], [[Combat]]).
+  A body in no mode the walker has, or with a number that is not finite, makes the snapshot one a browser does not
+  read; arms that are none combat can hold are refused as the page fills them.
 - The handshake comes first in each union, and its protocol field first in its table, so a page of any version can
   still read it. Tests hold them there with no code flatc made: the room reads a hello kept as bytes, and a welcome's
   protocol is found by walking its tables by hand.

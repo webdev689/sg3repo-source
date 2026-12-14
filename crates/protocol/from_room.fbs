@@ -2,12 +2,11 @@
 // The welcome comes first in the union, and its protocol field never moves: a page of any version can still read
 // which protocol the room speaks, and reload when it is not its own.
 
-// A player's body: their number, then its state as the walker holds it, exact, so the page predicts to the bit: the
-// ticks its feet have stood, its feet, its velocity and its facing, its way over a lip (from, to, the lip, the ticks
-// run and the ticks it takes), its mode (0 on the ground, 1 in the air, 2 a mantle, 3 a vault) and whether it is
-// crouched. What it reads as (its pose, progress, speed and eye) is never sent: the page reads it from these.
+// A player's body, its state as the walker holds it, exact, so the page predicts to the bit: the ticks its feet have
+// stood, its feet, its velocity and its facing, its way over a lip (from, to, the lip, the ticks run and the ticks it
+// takes), its mode (0 on the ground, 1 in the air, 2 a mantle, 3 a vault) and whether it is crouched. What it reads as
+// (its pose, progress, speed and eye) is never sent: the page reads it from these.
 struct Body {
-  player: uint;
   settled: uint;
   x: double;
   y: double;
@@ -29,6 +28,45 @@ struct Body {
   crouched: bool;
 }
 
+// A player's arms, as combat holds them, exact, in the numbers of combat's layout (a weapon 1 the blade, 2 the rifle,
+// 0 none): the look's bearing and tilt; the swings begun and the rifle's clock; the weapon wanted, last drawn and in
+// hand; the weapon of a draw or a holster under way, whether a draw, and its ticks in; the click kept; the blade's
+// way, whether it swings, its ticks into the swing and since one; the rifle's action, frame, rounds fed, left and
+// spent, and whether a change was asked; the aim held and its ticks raised. What a tick did is never sent: it is a
+// step's alone.
+struct Arms {
+  yaw: double;
+  pitch: double;
+  swings: uint;
+  clock: ushort;
+  wanted: ubyte;
+  last: ubyte;
+  hand: ubyte;
+  moving: ubyte;
+  drawing: bool;
+  moved: ubyte;
+  kept: ubyte;
+  way: ubyte;
+  swinging: bool;
+  swung: ubyte;
+  rested: ubyte;
+  rifle: ubyte;
+  frame: ubyte;
+  fed: ubyte;
+  left: ubyte;
+  spent: ubyte;
+  asked: bool;
+  holding: bool;
+  raised: ubyte;
+}
+
+// A player as the room steps them: their number, their arms and their body.
+struct Fighter {
+  player: uint;
+  arms: Arms;
+  body: Body;
+}
+
 // A player's first message: the room's protocol, their number, how many times a second it ticks, and how many ticks
 // pass between two snapshots.
 table Welcome {
@@ -45,13 +83,13 @@ table Dressed {
 }
 
 // The room after a tick, built on `base`, the tick of the newest snapshot the player's page held (0: built on nothing,
-// the whole room): the bodies that moved since, the player's own always; the number of their last input the room took;
-// the players gone since the base; and everyone else's dress shown since it.
+// the whole room): the fighters that changed since, the player's own always; the number of their last input the room
+// took; the players gone since the base; and everyone else's dress shown since it.
 table Snapshot {
   tick: ulong;
   base: ulong;
   acknowledged: uint;
-  bodies: [Body];
+  fighters: [Fighter];
   gone: [uint];
   dressed: [Dressed];
 }

@@ -5,7 +5,7 @@ status: in force
 # The Rules Agree to the Bit
 
 The rules give the same result to the bit wherever they run: in the room, and as WebAssembly in every browser. The
-rules are every crate that steps the game: [[The Walker]] and [[Flight]], at [[The Rules]]' tick.
+rules are every crate that steps the game: [[The Walker]], [[Combat]] and [[Flight]], at [[The Rules]]' tick.
 
 They use addition, subtraction, multiplication, division and square roots, which every machine rounds the same, and
 `libm` for any other maths, with its `arch` feature off. They read no clock, no random number and nothing of their
@@ -27,7 +27,8 @@ same inputs is never corrected, and a correction always means something real, su
   `HashSet` (`clippy.toml`).
 - Each crate's agreement test steps a scripted run that drives every way it acts and a seeded sweep of states far from
   it, and checks their fingerprint against its own `agreed.txt`. Its door's test checks the same through the door. The
-  walker's fingerprint is part of the protocol's version, with the course the room steps it on, so a page that
-  predicts with another walker is turned away ([[The Walker]], [[Messages]]).
-- A page's test drives the walker agreement's controls through the room's WebAssembly from the course's start, and
-  holds each snapshot's body to the page's walker stepping the same controls, to the bit ([[The Room]]).
+  walker's and combat's fingerprints are part of the protocol's version, with the course the room steps them on, so a
+  page that predicts with another walker or other combat is turned away ([[The Walker]], [[Combat]], [[Messages]]).
+- A page's test drives combat's agreement, as the page's own messages, through the room's WebAssembly from the
+  course's start, and holds each snapshot's fighter to the page's combat stepping the same controls, to the bit
+  ([[The Room]]).

@@ -1,11 +1,11 @@
 use super::*;
+use combat::layout::{ARMS_LANDED, FIGHTER_ARMS};
+use combat::{ArmsControls, Ask, Button, Controls, Fighter, Weapon};
 use core::f64::consts::FRAC_PI_2;
 use protocol::browser::{FromRoom, Welcome, dress_bytes, hello_bytes, inputs_bytes, read_from_room};
 use room::{Input, PLAYERS_MOST, SNAPSHOT_EVERY};
 use rules::TICK_HZ;
 use walker::course::{COURSE, START};
-use walker::layout::BODY_FLOATS;
-use walker::{Body, Controls};
 
 /// Hands a message in through the door as a host does: into reserved bytes, read by the room, released.
 fn send(player: u32, message: &[u8]) -> u32 {
@@ -19,44 +19,67 @@ fn send(player: u32, message: &[u8]) -> u32 {
     answer
 }
 
-fn bits(body: &Body) -> [u64; BODY_FLOATS] {
-    body.to_floats().map(f64::to_bits)
+/// A fighter's state as it crosses, to the bit: everything but what its arms did in a tick.
+fn bits(fighter: &Fighter) -> Vec<u64> {
+    fighter.to_floats()[..FIGHTER_ARMS + ARMS_LANDED].iter().map(|number| number.to_bits()).collect()
 }
 
-/// One browser: its player, the inputs it sent, the body it foresaw after each (from the course's start), and the tick
-/// of the newest snapshot it holds. It foresees with the walker crate's step on the course, which the walker's own
-/// door matches to the bit (its tests).
+/// One browser: its player, the inputs it sent, the fighter it foresaw after each (from the course's start), and the
+/// tick of the newest snapshot it holds. It foresees with combat's step on the course, which combat's own door
+/// matches to the bit (its tests).
 struct Browser {
     player: u32,
     sent: Vec<Input>,
-    foreseen: Vec<Body>,
+    foreseen: Vec<Fighter>,
     seen: u64,
 }
 
 #[test]
-fn a_page_s_prediction_is_the_room_s_own_body_to_the_bit_through_the_door() {
+fn a_page_s_prediction_is_the_room_s_own_fighter_to_the_bit_through_the_door() {
     room_open();
+    let start = Fighter::standing(START);
     let mut browsers: Vec<Browser> =
-        (0..2).map(|_| Browser { player: room_join(), sent: Vec::new(), foreseen: vec![START], seen: 0 }).collect();
+        (0..2).map(|_| Browser { player: room_join(), sent: Vec::new(), foreseen: vec![start], seen: 0 }).collect();
     for browser in &browsers {
         assert_eq!(send(browser.player, &hello_bytes(PROTOCOL, "")), Answer::Taken as u32);
     }
-    // A walk, a slanting run, a crouch, axes past their range and one that is no number, a leap, and letting go.
-    let walk = Controls { forward: 1.0, yaw: -FRAC_PI_2, ..Controls::default() };
+    // A walk, a slanting run, a crouch, axes past their range and one that is no number, a leap, and letting go; and
+    // each weapon drawn, swung, fired held, aimed, reloaded and put away.
+    let walk = walker::Controls { forward: 1.0, yaw: -FRAC_PI_2, ..walker::Controls::default() };
     let held = [
         walk,
-        Controls { sideways: -0.7, run: true, ..walk },
-        Controls { crouch: true, ..walk },
-        Controls { forward: 7.0, sideways: f64::NAN, ..walk },
-        Controls { jump: true, ..walk },
-        Controls { forward: -0.0, ..Controls::default() },
+        walker::Controls { sideways: -0.7, run: true, ..walk },
+        walker::Controls { crouch: true, ..walk },
+        walker::Controls { forward: 7.0, sideways: f64::NAN, ..walk },
+        walker::Controls { jump: true, ..walk },
+        walker::Controls { forward: -0.0, ..walker::Controls::default() },
+    ];
+    let press = Button { pressed: true, held: true };
+    let arms = [
+        ArmsControls { ask: Ask::Key(Weapon::Blade), ..ArmsControls::IDLE },
+        ArmsControls { swing: Button { pressed: false, held: true }, ..ArmsControls::IDLE },
+        ArmsControls { ask: Ask::Key(Weapon::Rifle), swing: press, ..ArmsControls::IDLE },
+        ArmsControls { fire: Button { pressed: false, held: true }, aim: true, ..ArmsControls::IDLE },
+        ArmsControls { fire: press, reload: true, ..ArmsControls::IDLE },
+        ArmsControls { ask: Ask::Ready, ..ArmsControls::IDLE },
     ];
     let mut checked = 0;
-    for tick in 0..180 {
+    for tick in 0..360 {
         for (index, browser) in browsers.iter_mut().enumerate() {
-            let controls = held[(tick / 20 + index) % held.len()];
+            let walker = held[(tick / 20 + index) % held.len()];
+            // An ask or a press once, as its key goes down; a button held for as long as the walker's controls are.
+            let arms = arms[(tick / 60 + index) % arms.len()];
+            let once = tick % 60 == 0;
+            let arms = ArmsControls {
+                ask: if once { arms.ask } else { Ask::Nothing },
+                swing: Button { pressed: once && arms.swing.pressed, ..arms.swing },
+                fire: Button { pressed: once && arms.fire.pressed, ..arms.fire },
+                reload: once && arms.reload,
+                ..arms
+            };
+            let controls = Controls { walker, arms };
             let sequence = u32::try_from(browser.sent.len()).unwrap() + 1;
-            let next = walker::step(browser.foreseen.last().unwrap(), &controls, &COURSE);
+            let next = combat::step(browser.foreseen.last().unwrap(), &controls, &COURSE);
             browser.foreseen.push(next);
             browser.sent.push(Input { sequence, seen: browser.seen, controls });
             // The newest 8 again each time, as a page on a lossy link sends them.
@@ -67,7 +90,7 @@ fn a_page_s_prediction_is_the_room_s_own_body_to_the_bit_through_the_door() {
             for browser in &mut browsers {
                 let message = snapshot_for(browser.player).unwrap();
                 let Some(FromRoom::Snapshot(snapshot)) = read_from_room(&message) else { panic!("no snapshot") };
-                let own = snapshot.bodies.iter().find(|(player, _)| *player == browser.player).unwrap();
+                let own = snapshot.fighters.iter().find(|(player, _)| *player == browser.player).unwrap();
                 let foreseen = &browser.foreseen[usize::try_from(snapshot.acknowledged).unwrap()];
                 assert_eq!(bits(&own.1), bits(foreseen), "tick {}", snapshot.tick);
                 browser.seen = snapshot.tick;
@@ -75,7 +98,14 @@ fn a_page_s_prediction_is_the_room_s_own_body_to_the_bit_through_the_door() {
             }
         }
     }
-    assert_eq!(checked, 2 * 180 / SNAPSHOT_EVERY);
+    assert_eq!(checked, 2 * 360 / SNAPSHOT_EVERY);
+    let foreseen = || browsers.iter().flat_map(|browser| &browser.foreseen);
+    for weapon in Weapon::ALL {
+        assert!(foreseen().any(|fighter| fighter.arms.ready() == Some(weapon)), "{weapon:?} never came to hand");
+    }
+    assert!(foreseen().any(|fighter| fighter.arms.did.landed), "no blow landed");
+    assert!(foreseen().any(|fighter| fighter.arms.did.shot), "no shot left");
+    assert!(foreseen().any(|fighter| fighter.arms.rifle.reloading()), "no magazine changed");
 }
 
 #[test]

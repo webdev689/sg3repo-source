@@ -17,7 +17,7 @@ import {
 } from './fpMotion.ts';
 import { FIRST_PERSON, readIndex } from '../forge/looks.ts';
 import { AIMED_SHOT } from './aim.ts';
-import { DRAWN_FRAMES } from './rifle.ts';
+import { SHOT_FRAMES as DRAWN_FRAMES } from '../../../generated/messages/ts/combatLayout.ts';
 import { RIFLE_KICK } from './shotKick.ts';
 
 const AT_REST: FpState = {

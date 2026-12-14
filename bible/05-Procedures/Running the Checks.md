@@ -26,11 +26,11 @@ and on `main`, and the owner merges only once it is green on the head: GitHub it
 - `cargo xtask repo`: the repo checks alone, in about a second, with no npm. Run it before every push; the toolkit's
   commit and push guards run it too ([[Using the Toolkit]]).
 - `cargo xtask schema`: the messages' code from `crates/protocol`'s schemas, with the protocol's version, into
-  `generated/messages`, its TypeScript rewritten into what Node runs, beside the rules', the walker's and the flight's
-  layouts and agreements for the page ([[Messages]], [[The Walker]], [[Flight]]). The protocol crate does not build
-  without it, nor on code made from other schemas than its own. Its first run on a machine installs the pinned flatc
-  into `target/flatc/`.
-- `cargo xtask wasm`: the rules', the room's, the walker's and the flight's WebAssembly, built for release into
+  `generated/messages`, its TypeScript rewritten into what Node runs, beside the rules', the walker's, combat's and the
+  flight's layouts and agreements for the page ([[Messages]], [[The Walker]], [[Combat]], [[Flight]]). The protocol
+  crate does not build without it, nor on code made from other schemas than its own. Its first run on a machine installs
+  the pinned flatc into `target/flatc/`.
+- `cargo xtask wasm`: the room's, combat's (with the walker) and the flight's WebAssembly, built for release into
   `generated/wasm`, each refused if it imports anything, outgrows its budget or holds a path of the machine that built
   it ([[The Doors Import Nothing]]).
 - `cargo xtask shaders`: every shader the client compiles, validated as WGSL with WebGPU's capabilities alone, as

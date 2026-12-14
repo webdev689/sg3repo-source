@@ -2,8 +2,8 @@
 type: system
 status: live
 code:
-  - client/src/rules/walker.ts#walkerFrom
-  - client/src/rules/walker.ts#loadWalker
+  - client/src/rules/combat.ts#combatFrom
+  - client/src/rules/combat.ts#loadCombat
   - client/src/game/fixedStep.ts#FixedStep
   - client/src/game/controls.ts#PLACEHOLDER_BINDINGS
   - client/src/game/controls.ts#HeldControls
@@ -36,11 +36,11 @@ room.
   go. The game page is seen from above, north up, so a push up walks the body forward with the look held north, and a
   push right sideways. The bindings are placeholders, `PLACEHOLDER_BINDINGS`, until the owner sets how a body is moved
   ([[How the Probe Is Moved]]). The testground's own controls move it there ([[Testground]]).
-- **The walker in the browser** (`rules/walker.ts`) is the same walker the room steps bodies with, built as
-  `walker.wasm` and loaded through its door: its exports are checked by name and kind, and its layout against the one
-  this build was made with, before a step is taken. The room's link sets its course to the room's. A module that does
-  not download or compile stops the start with "The game failed to load: check your connection, then reload."; one
-  that fails those checks, with "The game failed to start: reload the page to try again."
+- **Combat in the browser** (`rules/combat.ts`) is the same walker and combat the room steps fighters with, built as
+  `combat.wasm` and loaded through its door ([[Combat]]): its exports are checked by name and kind, and its layout
+  against the one this build was made with, before a step is taken. The room's link sets its course to the room's. A
+  module that does not download or compile stops the start with "The game failed to load: check your connection, then
+  reload."; one that fails those checks, with "The game failed to start: reload the page to try again."
 - **Each tick** (`net/prediction.ts`): the input is stepped at once, then numbered, from 1 for each join, so a step
   that throws makes no input and leaves no gap the room refuses; kept until the room takes it; and sent with up to 7
   kept before it, so a message lost costs nothing ([[Messages]]). No input is made, and nothing predicted, while 120
@@ -48,8 +48,9 @@ room.
   room takes from a socket at once (`WAITING_MOST` is `MESSAGES_BURST`), so all a network held back goes through when
   it lets them go at once; a test holds back four seconds of them.
 - **The room's word.** Each snapshot says how many of the player's inputs the room has taken, stepped or let go as
-  taken, and where their body stands: after the last input it stepped, and after any tick since that stepped them
-  holding no control. The walker fills in what each body the room sends reads as. Where the body is, to the bit in
+  taken, and where their fighter stands, its body and its arms: after the last input it stepped, and after any tick
+  since that stepped them holding no control. Combat fills in what each fighter the room sends reads as. Where the
+  fighter is, to the bit in
   its state, what was predicted at the last input taken, the prediction from there on is already right and nothing is
   stepped again, as it is while the room agrees; a word at the input it took last time is checked against its last
   word. Else the inputs not yet taken are stepped again on the room's word.
@@ -79,4 +80,4 @@ room.
 ## Limits
 
 - The game page's controls, the smoothing and the view's framing are placeholders until the owner sets them.
-- The game predicts only its own body; nothing that others do touches it, as bodies do not meet yet.
+- The game predicts only its own fighter; nothing that others do touches it, as fighters do not meet yet.

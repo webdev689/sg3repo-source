@@ -12,7 +12,6 @@ code:
   - crates/walker/src/course.rs
   - crates/walker/tests/agree.rs
   - crates/walker/agreed.txt
-  - crates/walker-wasm/src/lib.rs
   - crates/xtask/src/walker_ts.rs
   - client/src/rules/walker.ts
 ---
@@ -81,18 +80,17 @@ vault, a chest-high block to mantle onto, one too high to mantle, and a row of c
 
 - Natively: `standing(x, y, z, facing)` makes a body; `step(&body, &controls, &blocks)` steps it; `body.pose()`,
   `body.progress()`, `body.speed()` and `body.eye()` read it.
-- In the page (`client/src/rules/walker.ts`): `loadWalker()` fetches and checks `walker.wasm`;
-  `walker.setCourse(blocks)` hands it the course; `standingAt(x, y, z, facing)` makes a body; `walker.step(body,
-  held)` steps it, leaving the body handed in as it was; `walker.fill(body)` writes what a body the walker did not
-  step reads as, as the room's are; `readBody(body)` reads its place, facing, speed, pose, progress, eye and crouch;
-  `sameBits(one, other)` compares two bodies' state to the bit, what they read as aside.
+- In the page (`client/src/rules/walker.ts`): `standingAt(x, y, z, facing)` makes a body, and `readBody(body)` reads
+  its place, facing, speed, pose, progress, eye and crouch. The page steps a body as a fighter's, through
+  [[Combat]]'s door, which holds the walker too: `combat.setCourse(blocks)` hands it the course, `combat.step` steps
+  it and `combat.fill` writes what a body the page did not step reads as, as the room's are.
 
 ```ts
-const walker = await loadWalker();
-walker.setCourse([{ minX: -5, minY: -4, maxX: 5, maxY: -1, top: 1.7, bottom: 0 }]);
-const held = { forward: 1, sideways: 0, yaw: 0, run: false, crouch: false, jump: true };
-const body = walker.step(standingAt(0, -0.6, 0, 0), held);
-readBody(body).pose; // 'mantle' at progress 0; 40 more steps carry it over, then it reads 'land' on the top
+const combat = await loadCombat();
+combat.setCourse([{ minX: -5, minY: -4, maxX: 5, maxY: -1, top: 1.7, bottom: 0 }]);
+const held = { forward: 1, sideways: 0, yaw: 0, run: false, crouch: false, jump: true, arms: IDLE };
+const fighter = combat.step(armed(standingAt(0, -0.6, 0, 0)), held);
+readBody(fighter).pose; // 'mantle' at progress 0; 40 more steps carry it over, then it reads 'land' on the top
 ```
 
 ## Agreement and the door
@@ -103,13 +101,9 @@ readBody(body).pose; // 'mantle' at progress 0; 40 more steps carry it over, the
 - `agreement.rs` holds its own course, a scripted run over it that shows every pose and goes over lips every way,
   and a sweep: rows at each edge where the walker compares, then 512 bodies and controls drawn from a fixed seed, in
   every mode, at far places and speeds. Their fingerprint is pinned in `crates/walker/agreed.txt`.
-- `walker-wasm` exports `reserve`, `release`, `walker_step`, `walker_fill`, `walker_course` and `walker_layout`, and
-  imports nothing ([[The Doors Import Nothing]]). It refuses a step whose next body would not be finite, so a body read
-  back is always one. `cargo xtask wasm` builds it as `generated/wasm/walker.wasm`, and `cargo xtask schema` writes
-  its layout and agreement for TypeScript (`walkerLayout.ts`, `walkerAgreement.ts`). The page's test drives the run
-  and the sweep through the module to the pinned fingerprint. Another walks a body from the course's start onto the
-  chest-high block, then drives the agreement's controls, through the room's WebAssembly and through the page's
-  walker on the course, and holds each snapshot's body to the page's, to the bit.
+- The page reaches the walker through [[Combat]]'s door, `combat.wasm`, and `cargo xtask schema` writes its layout
+  and agreement for TypeScript (`walkerLayout.ts`, `walkerAgreement.ts`). The page's test drives the run and the
+  sweep through that module to the pinned fingerprint.
 - The pinned fingerprint and a fingerprint of the course are part of the protocol's version ([[Messages]]).
 
 ## Limits

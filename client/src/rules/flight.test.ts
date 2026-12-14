@@ -210,7 +210,7 @@ test('a world that is no world is refused, not stepped', () => {
 });
 
 test('a module whose exports are not exactly the flight door is refused at load', () => {
-  assert.throws(() => flightFrom(built('walker.wasm')), /exports function walker_step.*lacks function flight_step/);
+  assert.throws(() => flightFrom(built('combat.wasm')), /exports function combat_step.*lacks function flight_step/);
 });
 
 test('a flight that lays its numbers out otherwise than this build is refused at load', () => {

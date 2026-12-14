@@ -1,6 +1,6 @@
 // The testground, once its thread has a device: the forge's index and the palette loaded, the course and the figure
 // set up, the room joined (alone, or online as the page's address says), and the frames begun. Each frame hears the
-// keys and the panel, plays the room's ticks, the figure moved by the walker's body the room's link predicts, and
+// keys and the panel, plays the room's ticks, the figure moved by the fighter the room's link predicts, and
 // draws the sky, the field and the blocks, everyone else in the room, then the figure: a card standing in the world in
 // third person, or the first person's hands over the view; the swings' arcs and the shots over the world under the
 // hands, and the crosshair and the sights' marks over all. Without the forge's renders it says so, and draws the
@@ -37,7 +37,8 @@ import type { View } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Line } from '../platform/words.ts';
 import type { Skin } from '../platform/testground.ts';
-import { type Body, type Place, placeOf, standingAt, type Walker } from '../rules/walker.ts';
+import { type Combat, armed } from '../rules/combat.ts';
+import { type Body, type Place, placeOf, standingAt } from '../rules/walker.ts';
 import { elementPulse } from './blade.ts';
 import { Camera, type Seen, type Vec3 } from './camera.ts';
 import { Controls } from './controls.ts';
@@ -47,7 +48,7 @@ import { crosshairMarks, crosshairOf, type Drawn, sightMarks } from './crosshair
 import { Effects, inksOf, STOPS } from './effects.ts';
 import { EffectsDraw } from './effectsDraw.ts';
 import { KeptCard } from './figureCard.ts';
-import { FP_MOVES, type FpPicture, fpPictures, FpMotion } from './firstPerson.ts';
+import { type FpPicture, fpPictures, FpMotion } from './firstPerson.ts';
 import { DESIGN_HEIGHT, DESIGN_WIDTH, swayed } from './fpMotion.ts';
 import type { TestLink } from './link.ts';
 import { figureMuzzle, screenMuzzle } from './muzzles.ts';
@@ -73,15 +74,15 @@ async function indexOf(store: ForgeStore | null, name: string): Promise<ForgeInd
 }
 
 /** Starts the testground on `device`, drawing into `canvas`, with the page in `platform` and the panel in `link`; the
- *  room's link predicts the figure's body with `walker`, and alone, the room runs on a thread `startRoom` starts. Done
- *  once the first frame is asked for. */
+ *  room's link predicts the figure's fighter with `combat`, and alone, the room runs on a thread `startRoom` starts.
+ *  Done once the first frame is asked for. */
 export async function runTestground(
   device: GPUDevice,
   canvas: OffscreenCanvas,
   platform: Platform,
   startRoom: () => RoomThread,
   link: TestLink,
-  walker: Walker,
+  combat: Combat,
 ): Promise<void> {
   watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
   const context = configureCanvas(device, canvas);
@@ -107,7 +108,7 @@ export async function runTestground(
   const ownLine: Line | null = index ? null : 'noRenders';
   platform.say(ownLine);
   const said = { line: (line: Line | null) => platform.say(line ?? ownLine), outdated: () => platform.outdated() };
-  const room = openRoomLink(dialFor(platform, startRoom), walker, said, realClock);
+  const room = openRoomLink(dialFor(platform, startRoom), combat, said, realClock);
   addEventListener('online', () => room.networkBack());
   const fetcher = new StripFetcher(stripBytes, (bytes, type) => Promise.resolve(new Blob([bytes], { type })));
   const placesOf = (paths: readonly string[]): Places =>
@@ -117,9 +118,7 @@ export async function runTestground(
   // The dress fetched ahead last: a new one, or another weapon in hand, fetches its moves ahead of need.
   let fetchedFor = '';
   const frames = (body: string, move: string) => (index ? framesOf(index, body, move) : 0);
-  const player = new Player(standingAt(...START, START_FACING), frames);
-  // The rifle's shot runs as many frames as the first person's picture of it has.
-  player.rifle.frames = (firstIndex && framesOf(firstIndex, FIRST_PERSON, FP_MOVES.rifleShot)) || player.rifle.frames;
+  const player = new Player(armed(standingAt(...START, START_FACING)), frames);
   const controls = new Controls(START_FACING);
   const [camera, steps, motion] = [new Camera(), new FixedStep(), new FpMotion()];
   const [worldSlot, smearSlot, worldCard] = [new CardSlot(cards), new CardSlot(cards), new KeptCard()];
@@ -309,6 +308,7 @@ export async function runTestground(
           if (ask.kind === 'feel') effects.feel = ask.feel;
           else if (ask.kind === 'aim') [camera.place, aimHeld] = [ask.place, ask.held];
           else if (ask.kind === 'motion') effects.still = ask.reduced;
+          else if (ask.kind === 'arm') controls.want(ask.weapon);
           else player.asked(ask);
         }
         room.dress = wornText(player);
@@ -321,7 +321,7 @@ export async function runTestground(
         }
         const drawn = room.drawn(seconds, steps.share);
         [othersAt, ownAt] = [drawn.others, drawn.own && placeOf(drawn.own)];
-        player.step(seconds, controls);
+        player.step(seconds);
         if (player.pulledTrigger) motion.kicked(effects.feel);
         effects.stepped(seconds, player);
         clock += seconds;
@@ -353,7 +353,6 @@ export async function runTestground(
           others.draw(pass, othersAt, room.dresses, seconds, {
             index,
             strips,
-            carried: player.figure.carried,
             skinOf,
             eye,
             lit: effects.lit,

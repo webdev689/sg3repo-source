@@ -1,4 +1,4 @@
-//! `cargo xtask wasm`: the room's, the walker's and the flight's WebAssembly, built for release into
+//! `cargo xtask wasm`: the room's, combat's and the flight's WebAssembly, built for release into
 //! `generated/wasm`.
 //! A module is refused when it imports anything, as the page and the room host hand it nothing, or when it outgrows
 //! its budget, so a change that drags in formatting or panics' messages shows at once. The modules ship in the public
@@ -11,7 +11,7 @@ use std::process::Command;
 /// Each module: its crate, the name it is copied to, and the most bytes it may have, about twice its size when the
 /// budget was set.
 const MODULES: [(&str, &str, u64); 3] =
-    [("room-wasm", "room", 220_000), ("walker-wasm", "walker", 114_000), ("flight-wasm", "flight", 96_000)];
+    [("room-wasm", "room", 240_000), ("combat-wasm", "combat", 125_000), ("flight-wasm", "flight", 96_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

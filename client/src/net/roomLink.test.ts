@@ -3,17 +3,18 @@ import { test } from 'node:test';
 import type { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { channelInto, hosted, settled } from '../../../shared/rooms/hostForTests.ts';
 import type { RoomHost } from '../../../shared/rooms/roomHost.ts';
-import { WALKER_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
+import { COMBAT_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
 import type { Line } from '../platform/words.ts';
-import { type Body, type Held, placeOf, readBody, walkerFrom } from '../rules/walker.ts';
+import { type Fighter as Body, type Held, IDLE, combatFrom } from '../rules/combat.ts';
+import { placeOf, readBody } from '../rules/walker.ts';
 import type { Dial, Heard } from './channels.ts';
 import { SENT_MOST, WAITING_MOST } from './prediction.ts';
 import { type RoomLink, openRoomLink } from './roomLink.ts';
 import { helloBytes } from './wire.ts';
 
-const WALKER = walkerFrom(WALKER_WASM);
+const WALKER = combatFrom(COMBAT_WASM);
 const TICK_SECONDS = 1 / 60;
-const STILL: Held = { forward: 0, sideways: 0, yaw: 0, run: false, crouch: false, jump: false };
+const STILL: Held = { forward: 0, sideways: 0, yaw: 0, run: false, crouch: false, jump: false, arms: IDLE };
 /** Sideways to the right while looking north: east, along the field, clear of the course. */
 const RIGHT: Held = { ...STILL, sideways: 1 };
 /** How far east a body drawn stands; not a number for none. */

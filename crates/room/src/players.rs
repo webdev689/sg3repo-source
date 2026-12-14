@@ -4,9 +4,9 @@
 use crate::dresses::Worn;
 use crate::inputs::Input;
 use alloc::collections::VecDeque;
+use combat::{Controls, Fighter};
 use rules::TICK_HZ;
 use walker::course::{COURSE, START};
-use walker::{Body, Controls};
 
 /// How many ticks of inputs a player may run ahead of the room's clock, to ride out a network's jitter.
 pub const SLACK_TICKS: u64 = 6;
@@ -24,9 +24,9 @@ pub const STANDING_TICKS: u64 = 2 * TICK_HZ as u64;
 
 #[derive(Debug)]
 pub(crate) struct Player {
-    pub(crate) body: Body,
+    pub(crate) fighter: Fighter,
     /// The room's clock when they joined, and how many of its ticks have been theirs since: each input that stepped
-    /// their body, each tick stepped for want of one, the ticks let pass as their inputs came again (`resumed`), and
+    /// their fighter, each tick stepped for want of one, the ticks let pass as their inputs came again (`resumed`), and
     /// those left unspent when no input was left waiting.
     joined: u64,
     stepped: u64,
@@ -51,7 +51,7 @@ pub(crate) struct Player {
 impl Player {
     pub(crate) fn new(clock: u64) -> Self {
         Player {
-            body: START,
+            fighter: Fighter::standing(START),
             joined: clock,
             stepped: 0,
             stalled: true,
@@ -65,13 +65,13 @@ impl Player {
         }
     }
 
-    /// The player's turn in a tick: their waiting inputs step their body in order, as many as the clock allows and
+    /// The player's turn in a tick: their waiting inputs step their fighter in order, as many as the clock allows and
     /// `CATCH_UP` at most; with none, they are stepped holding no control once `STALL_TICKS` behind.
     pub(crate) fn step(&mut self, clock: u64) {
         let mut taken = 0;
         while taken < CATCH_UP {
             let Some(input) = self.next_input(clock) else { break };
-            self.body = stepped(&self.body, &input.controls);
+            self.stepped(&input.controls);
             taken += 1;
         }
         let judged = clock.saturating_sub(self.joined).saturating_sub(self.let_go);
@@ -120,15 +120,16 @@ impl Player {
         }
         self.stepped += 1;
         self.stalled = true;
-        self.body = stepped(&self.body, &Controls::default());
+        self.stepped(&Controls::default());
     }
-}
 
-/// The body one tick on the course under `controls`, or as it was where a number of the next would not be finite: the
-/// controls come from a player's machine, and a body never takes a NaN or an infinity from them.
-fn stepped(body: &Body, controls: &Controls) -> Body {
-    let next = walker::step(body, controls, &COURSE);
-    if next.is_finite() { next } else { *body }
+    /// Steps the fighter one tick on the course under `controls`, as their page predicts it; combat keeps a body whose
+    /// next numbers would not be finite, as the controls come from a player's machine.
+    fn stepped(&mut self, controls: &Controls) {
+        self.fighter = combat::step(&self.fighter, controls, &COURSE);
+        // Here the room will ask who a blow that landed or a shot that left (`self.fighter.arms.did`) reaches, and what
+        // it does to them, once the owner says what they can hit. Until then they reach no one.
+    }
 }
 
 /// The ticks counted as a player's once their inputs come again after the room stepped them for want of one, or come

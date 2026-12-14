@@ -8,12 +8,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
-- **The room is the authority over walking.** It steps every player's walker on the testground's course, and each
-  page predicts its own body and is corrected by the room ([[The Room]], [[Prediction]]). The testground plays through
-  a room, alone or, with the rooms and accounts up on this machine, online, where others show in the dress their
-  page sent, with their weapons stowed, and the figure glides over the room's corrections ([[Testground]]). Blows,
-  shots, the aim and flight are still each page's own, and move into the room next, as No Shores has them
-  ([[What No Shores Already Has Comes Over Whole, Without Asking]]).
+- **The room is the authority over walking and combat.** It steps every player's fighter, their walker's body and
+  their weapons and look, on the testground's course, and each page predicts its own and is corrected by the room
+  ([[The Room]], [[Combat]], [[Prediction]]). The testground plays through a room, alone or, with the rooms and
+  accounts up on this machine, online, where others show in the dress their page sent, with their real weapon, swing,
+  shot and aim, and the figure glides over the room's corrections ([[Testground]]). Blows and shots reach no one until
+  the owner answers [[What a Blow or a Shot Can Hit]]. Flight is still each page's own, and moves into the room next,
+  as No Shores has it ([[What No Shores Already Has Comes Over Whole, Without Asking]]).
 - The testground ([[Testground]]): one figure in the owner's painted suits (the patrol's watch suit or the Meridian),
   the folding blade and the rifle with its three sights, third and first person, and the weapons' feel. It waits on the
   owner playing it and on [[What the Rifle's Counter Counts]]. Its known gaps: aimed down the sights, the rifle's

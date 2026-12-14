@@ -1,18 +1,19 @@
 //! `cargo xtask schema`: the messages' code, made from the schemas in `crates/protocol` by the pinned flatc, into
-//! `generated/messages/{rust,ts}`, with the protocol's version, the rules' tick, the walker's and the flight's layouts
-//! and their scripted runs, and the course the room steps walkers on, beside it; and a copy of each schema the Rust
-//! was made from, and of the walker's agreed.txt and course as they stood.
+//! `generated/messages/{rust,ts}`, with the protocol's version, the rules' tick, the walker's, combat's and the
+//! flight's layouts and their scripted runs, and the course the room steps walkers on, beside it; and a copy of each
+//! schema the Rust was made from, and of the walker's and combat's agreed.txt and the course as they stood.
 //! The folder is made whole under another name and swapped in by rename, so a build never reads it half-made.
 
-use crate::{flatc, flight_ts, protocol_version, walker_ts};
-use std::path::Path;
+use crate::{combat_ts, flatc, flight_ts, protocol_version, walker_ts};
+use std::path::{Component, Path};
 use std::process::Command;
 
 /// The schemas, in the order the protocol's version reads them.
 const SCHEMAS: [&str; 2] = ["to_room.fbs", "from_room.fbs"];
 const SCHEMA_FOLDER: &str = "crates/protocol";
-/// The walker's pinned fingerprint and the course the room steps it on, which the version is made with.
-const WALKER: [&str; 2] = ["crates/walker/agreed.txt", "crates/walker/src/course.rs"];
+/// The walker's pinned fingerprint, the course the room steps it on and combat's pinned fingerprint, which the version
+/// is made with.
+const PINNED: [&str; 3] = ["crates/walker/agreed.txt", "crates/walker/src/course.rs", "crates/combat/agreed.txt"];
 const MADE: &str = "generated/messages";
 
 /// Makes the messages' code and swaps it in; the protocol's version it wrote.
@@ -47,17 +48,22 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     as_repo_typescript(&ts)?;
     let version = protocol_version::version(
         &flatc::compiled(flatc, &folder, &SCHEMAS, &compiled)?,
-        &[walker::agreement::fingerprint(), walker_ts::course_fingerprint()],
+        &[walker::agreement::fingerprint(), walker_ts::course_fingerprint(), combat::agreement::fingerprint()],
     )?;
     std::fs::remove_dir_all(&compiled).map_err(|error| format!("{}: {error}", compiled.display()))?;
     write(&rust.join("version.rs"), &format!("{version}\n"))?;
     // The protocol crate's build refuses code made from other schemas than the repository's, and a version made before
-    // the walker's pinned fingerprint or the course last changed: these copies say which.
+    // a pinned fingerprint or the course last changed: these copies say which, each named for its crate, as two crates
+    // pin an `agreed.txt`.
     for schema in SCHEMAS {
         std::fs::copy(folder.join(schema), rust.join(schema)).map_err(|error| format!("{schema}: {error}"))?;
     }
-    for source in WALKER {
-        let name = Path::new(source).file_name().ok_or(format!("{source} names no file"))?;
+    for source in PINNED {
+        let path = Path::new(source);
+        let (Some(Component::Normal(owner)), Some(file)) = (path.components().nth(1), path.file_name()) else {
+            return Err(format!("{source} names no crate's file"));
+        };
+        let name = format!("{}.{}", owner.to_string_lossy(), file.to_string_lossy());
         std::fs::copy(root.join(source), rust.join(name)).map_err(|error| format!("{source}: {error}"))?;
     }
     write(&ts.join("version.ts"), &format!("export const PROTOCOL = {version};\n"))?;
@@ -65,6 +71,8 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     write(&ts.join("walkerLayout.ts"), &walker_ts::layout_ts())?;
     write(&ts.join("walkerCourse.ts"), &walker_ts::course_ts())?;
     write(&ts.join("walkerAgreement.ts"), &walker_ts::agreement_ts())?;
+    write(&ts.join("combatLayout.ts"), &combat_ts::layout_ts())?;
+    write(&ts.join("combatAgreement.ts"), &combat_ts::agreement_ts())?;
     write(&ts.join("flightLayout.ts"), &flight_ts::layout_ts())?;
     write(&ts.join("flightAgreement.ts"), &flight_ts::agreement_ts())?;
     Ok(version)
@@ -137,9 +145,12 @@ fn enums_as_objects(text: &str) -> Result<String, String> {
     Ok(out)
 }
 
+/// The schemas name no namespace, so flatc writes every file into one folder and no import climbs out of it: flatc
+/// still names `../` for an enum reached through a struct inside a struct (`Input`'s `Controls`' `Buttons`).
 fn relative_imports_as_ts(text: &str) -> String {
     let lines = text.lines().map(|line| {
-        let relative = line.contains("from './") || line.contains("from '../");
+        let line = line.replace("from '../", "from './");
+        let relative = line.contains("from './");
         match line.strip_suffix(".js';") {
             Some(start) if relative => format!("{start}.ts';\n"),
             _ => format!("{line}\n"),
@@ -194,6 +205,12 @@ mod tests {
     fn an_enum_member_without_its_number_is_refused() {
         let refused = enums_as_objects("export enum Kind {\n  A,\n}\n");
         assert_eq!(refused, Err("enum Kind: A,".to_owned()));
+    }
+
+    #[test]
+    fn an_import_flatc_sends_up_a_folder_names_the_one_folder_there_is() {
+        let text = "import { Buttons } from '../buttons.js';\n";
+        assert_eq!(relative_imports_as_ts(text), "import { Buttons } from './buttons.ts';\n");
     }
 
     #[test]
