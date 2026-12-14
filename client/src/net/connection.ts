@@ -98,6 +98,8 @@ export class Connection {
   private unheard = 0;
   private stopQuiet: () => void = () => undefined;
   private stopWaiting: () => void = () => undefined;
+  /** A wait to join again is under way that the room did not ask for, which the network's return may cut short. */
+  private waitingFree = false;
 
   constructor(dial: Dial, told: Told, clock: Clock) {
     [this.dial, this.told, this.clock] = [dial, told, clock];
@@ -124,6 +126,14 @@ export class Connection {
     this.away = false;
     this.told.said('rejoining');
     this.join();
+  }
+
+  /** The browser says the network is back: a wait to join again ends at once, unless the room asked for it. */
+  networkBack(): void {
+    if (!this.waitingFree || this.stopped) return;
+    this.stopWaiting();
+    this.waitingFree = false;
+    this.rejoin();
   }
 
   /** Leaves the room for good. */
@@ -192,7 +202,11 @@ export class Connection {
     // Only a join that held starts the waits over; a try that failed keeps them growing.
     if (this.welcomedAt !== null && this.clock.now() - this.welcomedAt >= HELD_MS) this.tries = 0;
     this.welcomedAt = null;
-    this.stopWaiting = this.clock.after(Math.max(rejoinWait(this.tries++) * 1000, waitMs), () => this.rejoin());
+    this.waitingFree = waitMs === 0;
+    this.stopWaiting = this.clock.after(Math.max(rejoinWait(this.tries++) * 1000, waitMs), () => {
+      this.waitingFree = false;
+      this.rejoin();
+    });
   }
 
   /** The wait to join again is over. Online, a tab that plays nothing (hidden) joins at its next tick instead: a join

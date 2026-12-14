@@ -121,13 +121,18 @@ test("a password kept at fewer iterations is kept again at today's count when it
   assert.equal((await signIn('Mariner')).status, 200, 'and still signs in');
 });
 
-test('a wrong password and a name no one holds are refused in the same words', async () => {
+test('a wrong password and a name no one holds are refused in the same words, after the same hashing', async (context) => {
   const { named, signIn } = accounts();
   await named('Mariner');
+  const derived = context.mock.method(crypto.subtle, 'deriveBits');
+  const iterations = () => derived.mock.calls.map((call) => (call.arguments[0] as { iterations: number }).iterations);
   const wrong = await signIn('Mariner', 'wrong password');
+  const hashedWrong = iterations();
+  derived.mock.resetCalls();
   const unknown = await signIn('Nobody');
   assert.deepEqual([wrong.status, wrong.body], [401, { error: 'Wrong username or password: try again.' }]);
   assert.deepEqual([unknown.status, unknown.body], [wrong.status, wrong.body]);
+  assert.deepEqual([hashedWrong, iterations()], [[ITERATIONS], [ITERATIONS]], 'a name no one holds takes as long');
 });
 
 test('a password longer than any account can hold signs in no one, though it begins with the right one', async () => {

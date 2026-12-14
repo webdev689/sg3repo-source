@@ -190,9 +190,26 @@ class Strips(unittest.TestCase):
                 os.makedirs(os.path.join(d, body))
                 strips.write_index(d, body, run, ['idle'])
             os.makedirs(os.path.join(d, 'fp'))
-            index = strips.keep_bodies(d, ('unisex',))
+            index = strips.keep_drawn(d, ('unisex',), ('body',), ('idle',))
             self.assertEqual(sorted(index['bodies']), ['unisex'])
             self.assertEqual(sorted(os.listdir(d)), ['fp', 'looks.json', 'looks.json.lock', 'unisex'])
+
+    def test_a_layer_or_move_no_longer_drawn_leaves_the_index_and_its_files_with_it(self):
+        run = {'moves': {'idle': {'frames': 1, 'cell': [9, 9], 'root': [4, 8]},
+                         'walk': {'frames': 4, 'cell': [9, 9], 'root': [4, 8]}},
+               'strips': [('body', 'idle', None), ('body', 'walk', None), ('cape', 'idle', ([11, 11], [5, 10])),
+                          ('hair', 'walk', ([11, 11], [5, 10]))]}
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'unisex'))
+            for layer, move, _ in run['strips']:
+                for file in (f'{layer}_{move}.png', f'{layer}_{move}_z.png'):
+                    open(os.path.join(d, 'unisex', file), 'w').close()
+            strips.write_index(d, 'unisex', run, ['idle', 'walk'])
+            mine = strips.keep_drawn(d, ('unisex',), ('body', 'hair'), ('idle',))['bodies']['unisex']
+            self.assertEqual(mine['layers'], {'body': ['idle']})
+            self.assertEqual(sorted(mine['moves']), ['idle'])
+            self.assertNotIn('cells', mine)
+            self.assertEqual(sorted(os.listdir(os.path.join(d, 'unisex'))), ['body_idle.png', 'body_idle_z.png'])
 
 
 # the index a figure's run and first person's write, as the page reads it (client/src/forge/looks.test.ts)
@@ -226,12 +243,13 @@ class PageIndex(unittest.TestCase):
 
 
 class Cache(unittest.TestCase):
-    def test_sources_are_the_code_specs_and_palette_not_the_tests(self):
+    def test_sources_are_the_code_specs_and_palette_not_the_tests_nor_publishing(self):
         names = [os.path.basename(p) for p in cache.sources()]
         self.assertIn('render.py', names)
         self.assertIn('moves.json', names)
         self.assertIn('palette.json', names)
         self.assertFalse(any(n.startswith('test_') for n in names))
+        self.assertNotIn('publish.py', names)
 
     def test_a_digest_reads_every_number_in_order_and_a_mapping_whatever_its_order(self):
         base = cache.digest({'a': 1, 'b': np.arange(3.0)}, [1.5, 'x'], None)

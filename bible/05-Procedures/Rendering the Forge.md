@@ -19,10 +19,11 @@ How to draw the figure's and first person's strips with the [[Sprite Forge]], an
 ## Install
 
 - Python 3.13 and Blender as a Python module, in a virtual environment of its own:
-  `python3.13 -m venv ~/.bpy-venv`, then `~/.bpy-venv/bin/pip install bpy==5.2.3 scipy scikit-image`. bpy brings
-  numpy. The forge needs no Blender install beside it.
-- The tests need only numpy, on any Python 3: `python3 -I -m unittest discover -s tools/forge`. Under the venv's
-  Python they also mesh and close the hand.
+  `python3.13 -m venv ~/.bpy-venv`, then `~/.bpy-venv/bin/pip install` the packages the site's workflow pins
+  (`.github/workflows/testspace.yml`). The forge needs no Blender install beside it. A new pin may draw strips
+  differently: raise the drawing version with it.
+- The tests need only numpy and Pillow, on any Python 3: `python3 -I -m unittest discover -s tools/forge`. The check
+  on every pull request runs them. Under the venv's Python they also mesh and close the hand.
 
 ## Draw
 
@@ -95,7 +96,8 @@ strip the indexes list as lossless WebP, its texels exact, laid end to end in pa
 beside its depth and a move's strips together, and indexes each picture's pack, offset and length. The packs, their
 index and the two indexes go to R2 named by the hash of their bytes, so what is there already is not sent again, and
 each is checked served. It writes `forge-out/renders.json`, the manifest the site carries. The site's workflow
-publishes on each push to main; `test_publish.py` checks a pack round trip offline.
+publishes on each push to main, and a publish that fails leaves the site reading its own copies, as before R2;
+`test_publish.py` checks a pack round trip offline.
 
 ## Check
 

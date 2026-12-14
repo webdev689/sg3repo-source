@@ -166,7 +166,7 @@ def draw_bodies(args):
     settings = {'samples': args.samples}
     bodies, names, move_names = wanted(args)
     if args.all:
-        strips.keep_bodies(args.out, bodies)
+        strips.keep_drawn(args.out, bodies, names, move_names)
     for body in bodies:
         out = os.path.join(args.out, body)
         os.makedirs(out, exist_ok=True)

@@ -102,9 +102,9 @@ the view. The up and down arrows, V, C, R and H are the testground's own.
   how fast it rises, or the fall; the land; a draw or a holster; the blade's blow, or the rifle's reload or shot; then
   the walker's pose, in the weapon's own rest, walk and run where the forge drew them. On the move, a blow, a shot or a
   reload plays its walking twin. A rest and a walk loop at the pace the feet keep; the rest play by progress.
-- **The blade** swings as No Shores' sword does: three quarters of a second, a way chosen at random of six, the frames
-  fast before the blow and slower after. The way picks the blow: down the overhead, up the thrust, the rest the side
-  cut. A press swings once; held, it swings again.
+- **The blade** swings as No Shores' sword does: three quarters of a second, the frames fast before the blow and
+  slower after, its ways chaining left, down, up and round again, from left once a second passes without a swing. The
+  way picks the blow: down the overhead, up the thrust, left the side cut. A press swings once; held, it swings again.
 - **The rifle** fires one shot a click: its shot's frames, its kick, and its reload. While clicks keep coming, the
   shot's first frames run round, as No Shores' chain gun's do. Aimed, the figure faces ahead holding its shot's aimed
   frame, and the camera stands over its right shoulder.

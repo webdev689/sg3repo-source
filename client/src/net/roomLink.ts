@@ -29,6 +29,8 @@ export interface RoomLink {
   drawn(seconds: number, share: number): Drawn;
   /** The link's lag and loss, for the readout. */
   readonly measured: Measured;
+  /** The browser says the network is back: a lost room is joined again at once, not after its wait. */
+  networkBack(): void;
 }
 
 /** What the room says to the page: a line for the player, or that the page must reload for a new build. */
@@ -78,6 +80,10 @@ class Link implements RoomLink {
 
   get measured(): Measured {
     return this.measure.measured;
+  }
+
+  networkBack(): void {
+    this.connection.networkBack();
   }
 
   tick(controls: Controls): void {

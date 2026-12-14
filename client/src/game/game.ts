@@ -47,6 +47,7 @@ export async function runGame(
   ]);
   const said = { line: platform.say.bind(platform), outdated: platform.outdated.bind(platform) };
   const room = openRoomLink(dialFor(platform, startRoom), rules, said, realClock);
+  addEventListener('online', () => room.networkBack());
   const meter = platform.perfShown
     ? new PerfMeter((perf) => platform.showPerf({ ...perf, link: room.measured }))
     : null;
