@@ -5,7 +5,7 @@ sheets, with the index (sheets.py).
     python -I tools/forge/shiprender.py --out forge-out --quick      (a look at the grid's corners and middle)
 
 Needs Blender as a Python module (bpy 5.2.3 on Python 3.13). The sheets and `ships.json` go to `<out>/ships/`, all
-drawn anew each run. A ship's layers: its hull; each leg from stowed to down; each launcher's door from shut to open;
+drawn anew each run. A ship's layers: its hull; its gear from stowed to down; each launcher's door from shut to open;
 and what starts on it (shipfx.py `MOUNTED`): the plumes, the jets' puffs, the muzzles' flashes, the lens alight."""
 import argparse
 import os
@@ -24,7 +24,7 @@ import shipfx  # noqa: E402
 import shipstage  # noqa: E402
 import vesper  # noqa: E402
 
-GEAR_FRAMES = 5
+GEAR_FRAMES = 7
 DOOR_FRAMES = 3
 QUICK = ((-30.0, 0.0, 30.0), (-20.0, 0.0, 20.0), (-45.0, 0.0, 45.0))
 
@@ -38,16 +38,15 @@ def remove(obs):
 
 
 def ship(drawn, light, tmp, views, say):
-    """Vesper's layers in every view, into `drawn`; its paint's channels and patterns."""
+    """Vesper's layers in every view, into `drawn`; its paint's channels."""
     parts, hinges = vesper.build()
-    layers = {'hull': [parts['hull']]}
-    for moving in ('gear', 'doors'):
-        layers[moving] = [list(h.children) for h in hinges[moving].values()]
+    layers = {'hull': [parts['hull']], 'gear': [parts['gear']],
+              'doors': [list(h.children) for h in hinges['doors'].values()]}
     for name, (frames, build) in shipfx.MOUNTED.items():
         for f in range(frames):
             layers[f'{name}:{f}'] = [build(f)]
-    drawer = shipdraw.Drawer(layers, light, tmp, {**vesper.PAINT, **shipfx.PAINT}, list(vesper.PATTERNS.values()))
-    named = {'gear': [f'gear_{leg}' for leg in hinges['gear']], 'doors': [f'door_{side}' for side in hinges['doors']]}
+    drawer = shipdraw.Drawer(layers, light, tmp, {**vesper.PAINT, **shipfx.PAINT})
+    named = {'gear': ['gear'], 'doors': [f'door_{side}' for side in hinges['doors']]}
     for v, view in enumerate(views):
         drawer.view(view)
         for moving, frames, pose in (('gear', GEAR_FRAMES, vesper.pose_gear),
@@ -64,15 +63,14 @@ def ship(drawn, light, tmp, views, say):
         if v % 7 == 6 or v == len(views) - 1:
             say(f'vesper: {v + 1} of {len(views)} views')
     remove([drawer.root])
-    return {'channels': [{'name': n, 'ramp': r, 'step': s} for n, r, s in vesper.CHANNELS],
-            'patterns': list(vesper.PATTERNS)}
+    return {'channels': [{'name': n, 'ramp': r, 'step': s} for n, r, s in vesper.CHANNELS]}
 
 
 def effects(drawn, light, tmp, say):
     """Every free effect's frames, facing the camera, into `drawn`."""
     for name, (frames, build) in shipfx.WORLD.items():
         for f in range(frames):
-            drawer = shipdraw.Drawer({name: [build(f)]}, light, tmp, {}, [])
+            drawer = shipdraw.Drawer({name: [build(f)]}, light, tmp, {})
             drawer.view((0.0, 0.0, 0.0))
             drawn.append((('effect', name, None, f, 0), drawer.frame(name, f'{name} frame {f}')[0]))
             remove([drawer.root])

@@ -12,6 +12,7 @@ code:
   - client/src/testspace/link.ts
   - client/src/testspace/controls.ts
   - client/src/testspace/chase.ts
+  - client/src/testspace/between.ts
   - client/src/testspace/sky.ts
   - client/src/testspace/shipLayers.ts
   - client/src/testspace/shots.ts
@@ -23,13 +24,16 @@ code:
   - client/src/forge/ships.ts
   - client/src/forge/shipSheets.ts
   - vite.config.ts#forgeRenders
+  - .github/workflows/testspace.yml
 ---
 # Testspace
 
 A page of its own where the starship the forge drew is flown in open space and fights practice drones, seen from
 behind and a little above, and painted from a panel
-([[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]]). It is to starships what
-the [[Testground]] is to the figure. It draws with WebGPU only, in the palette's colours only.
+([[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]],
+[[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]]). It is to starships what
+the [[Testground]] is to the figure. It draws with WebGPU only, in the palette's colours only. It is live on
+Cloudflare Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
 
 ## How it works
 
@@ -42,36 +46,56 @@ the [[Testground]] is to the figure. It draws with WebGPU only, in the palette's
   the player and hands the canvas over; the worker asks for the device, loads [[Flight]], and draws. The panel's asks
   and the ship's paints go between them as the testspace's own messages. The page tells the worker whether the
   player asked for reduced motion.
-- The panel, at the top left, chooses a palette ramp for each of the ship's paint channels (primary, secondary, trim,
-  engine) and a pattern (none, stripes, chevrons, split, bands, camo), and lists the controls, read from the bindings,
-  under a heading that folds them away.
+- The panel, at the top left, chooses a colour for each of the ship's paint channels (primary, secondary, trim,
+  engine), each starting as the forge drew it, and lists the controls, read from the bindings, under a heading that
+  folds them away. The colours are White, Cream, Grey, Black, Red, Orange, Gold, Green, Blue, Cyan, Tan and Brown:
+  each a step of one of the palette's ramps (`paint.ts`).
+
+### The site
+
+- `npm run build:testspace` builds the page alone into `target/testspace/`, with the ship's renders under
+  `/forge/ships/` and a `_redirects` that sends the site's root to `/testspace/`. Without the renders it refuses to
+  build, so a site never flies an empty sky.
+- `.github/workflows/testspace.yml` builds it on each pull request and, on each push to main, publishes it to the
+  Cloudflare Pages project `stargrim`, making the project on the first publish. It draws the ship's renders itself
+  with Blender and keeps them until the forge or the palette changes.
+- Publishing needs two of the repository's secrets: `CLOUDFLARE_API_TOKEN`, a token allowed to edit Cloudflare
+  Pages, and `CLOUDFLARE_ACCOUNT_ID`. Without them a push to main fails at the publish, saying so.
 
 ### The view
 
 - Drawn small, about 270 pixels tall, and laid on the canvas in whole pixels, so the ship's pixels stay the forge's.
+- **Between ticks** each frame draws the craft, the bolts and the missiles as far on as they are flying, their
+  speed and their turn carried a share of a tick past the last (`between.ts`). So the ship moves smoothly at any frame
+  rate, and the frame never waits a tick to show where it is.
 - **The chase camera** stands 30 m behind the craft and looks down at it at the forge's 12°, so the ship shows at the
-  forge's scale. It eases to the craft's turn, so a turn shows the ship turned before the camera follows, and lets
-  the craft run ahead or fall behind by up to 3 m as it speeds up or slows. The ship's middle sits 62% down the view.
-  Under reduced motion the camera stays square behind the craft.
-- **The ship** is the forge's view nearest the craft's turn off the camera's, its layers stacked: the hull; the legs
-  by how far the gear is down; the missile doors by how far they are open; the engines' low or high plume, flickering;
-  each jet firing; a muzzle's flash as its gun fires; the phaser's lens while the beam burns. Each pixel sits at its
-  own depth, and its paint is swapped step for step to the ramp chosen, or to the other ramp where a pattern says.
+  forge's scale. It eases to the craft's turn quickly, so a turn shows the ship turned a little before the camera
+  follows (the fastest pitch lags 8°), and lets a strafe or a lift carry the craft up to 3 m across the view before it
+  catches up. A move along the craft's nose never shows, even in a turn, so at any speed the ship holds still on the
+  view. The ship's middle
+  sits 62% down the view. Under reduced motion the camera stays square behind the craft.
+- **The ship** is the forge's view nearest the craft's turn off the camera's, held until another is nearer by 1.5°,
+  so a turn near the middle of two views never flickers between them. Its layers are stacked: the hull; the gear by
+  how far it is down; the missile doors by how far they are open; the engines' low or high plume, flickering 12 times
+  a second; each jet firing; a muzzle's flash as its gun fires; the phaser's lens while the beam burns. Each pixel
+  sits at its own depth, and its paint is moved step for step to the colour chosen.
 - **The sky**: stars in the palette's colours, far beyond reach, and motes of dust about the craft that streak as it
   moves, so speed shows in empty space.
 - **What flies**: bolts as short lines of ember; the beam as a band of photon light from the lens; a missile as the
-  forge's flare with a trail of smoke behind it; the drones as the forge's, blinking; and each hit as the forge's
-  spark, blast or burn where it struck.
-- **The readout**, on the view: a ring 400 m ahead where the guns point; a bracket about each drone up, in the
-  lock's colour about one a missile homes on; and at the bottom left a mark for each missile in the rack, the gear's
-  three legs lit while down, the phaser's heat (in the lock's colour while it is locked) and the craft's speed.
+  forge's flare, flickering as the plumes do, with a trail of smoke behind it; the drones as the forge's, blinking;
+  and each hit as the forge's spark, blast or burn where it struck.
+- **The readout**, on the view: a ring 200 m ahead where the blasters' bolts meet; a bracket about each drone up,
+  the one aimed at starting three times as wide and closing in as the lock comes, the locked one and any a missile
+  homes on in the lock's colour with a cross at its middle, and under a damaged drone a bar of its strength; and at
+  the bottom left a mark for each missile in the rack, a mark for the gear lit while it is down, the phaser's heat
+  (in the lock's colour while it is overheated) and the craft's speed.
 
 ### The controls
 
 | Keys | Do |
 |---|---|
 | A click on the view | Locks the pointer, so the mouse steers |
-| The mouse | Nose left, right, up and down, as a stick that recentres when the mouse rests |
+| The mouse | Nose left, right, up and down, as a stick that recentres quickly when the mouse rests |
 | W, S | Thrust forward; the retro back |
 | A, D | Strafe left, right |
 | R, F | Up, down |
@@ -87,5 +111,7 @@ the [[Testground]] is to the figure. It draws with WebGPU only, in the palette's
 
 - One ship, flown alone; no collision, so the craft flies through a drone.
 - Nothing lands on anything yet: the gear only slows the craft and turns it slower.
+- The blasters and missiles need the pointer locked, so a headless browser cannot fire them; their tests are the
+  rules'.
 - The testspace is not linked to the testground.
 - Its controls, camera, readout and colours are Claude's calls until the owner sets them.

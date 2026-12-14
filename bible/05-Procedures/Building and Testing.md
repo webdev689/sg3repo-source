@@ -36,6 +36,7 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
 |---|---|
 | `npm run dev` | Serves `client/` with Vite on a local address; open it in a browser with WebGPU. |
 | `npm run build` | Builds the client into `dist/`, which git ignores. |
+| `npm run build:testspace` | Builds the testspace alone, with the ship's renders, into `target/testspace/`: its site ([[Testspace]]). |
 | `npm run bundle` | Bundles each Worker as a deploy would, into `target/workers/`, and uploads nothing. |
 | `npm run accounts` | Applies the accounts' migrations to a local D1 and serves the accounts with Wrangler on `http://127.0.0.1:8788`. |
 | `npm run rooms` | Serves the rooms with Wrangler on `http://127.0.0.1:8787`; beside `npm run accounts`, they redeem its tickets. |

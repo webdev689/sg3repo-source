@@ -4,9 +4,7 @@ leg, a door) cut to the box it fills. A layer that is all light of its own (a pl
 glow is drawn at its base step whichever way it faces, so the raster alone gives every pixel its colour, each object
 drawn over the ones before it, as a flame's core shows through it.
 
-Each pixel also carries its paint (`paint_byte`): the channel the page may recolour (vesper.py `CHANNELS`) in the low
-three bits, and in the five over them whether each pattern (vesper.py `PATTERNS`) swaps its paint, read from where on
-the ship the pixel lies."""
+Each pixel also carries its paint: the channel the page may recolour (vesper.py `CHANNELS`), or none."""
 import bpy
 import numpy as np
 
@@ -44,10 +42,9 @@ class Cloud:
 class Drawer:
     """Draws frames of named layers, each a list of groups of objects, all turned to a view by one root."""
 
-    def __init__(self, layers, light, tmp, paint, patterns):
-        """`layers`: {name: [[objects] a group]}; `light`: drawing.measure_light's; `paint`: {look: channel};
-        `patterns`: masks over the ship's frame, each a pattern's bit in its place."""
-        self.layers, self.light, self.tmp, self.patterns = layers, light, tmp, patterns
+    def __init__(self, layers, light, tmp, paint):
+        """`layers`: {name: [[objects] a group]}; `light`: drawing.measure_light's; `paint`: {look: channel}."""
+        self.layers, self.light, self.tmp = layers, light, tmp
         materials.glow(light)
         self.root = bpy.data.objects.new('ship_root', None)
         self.root.rotation_mode = 'YXZ'
@@ -66,13 +63,11 @@ class Drawer:
         self.channel = np.zeros(max(self.table) + 1, np.uint8)
         for name, k in materials.ids().items():
             self.channel[k] = paint.get(name, 0)
-        self.turn = np.eye(3)
 
     def view(self, view):
         """Turn the ship to `view` (yaw, pitch, roll in degrees)."""
         self.root.rotation_euler = shipstage.euler(view)
         bpy.context.view_layer.update()
-        self.turn = shipstage.turned(view)
 
     def frame(self, layer, what):
         """Layer `layer` as posed in the view: for each of its groups, (colour, depth, paint, x0, y0) cut to the box
@@ -102,7 +97,7 @@ class Drawer:
             if on.any():
                 ids, zs, part = drawing.fill(on, ids, zs, part, what)
                 work = palette.grade(work, ids, self.table, self.light)
-        painted = self.paint_byte(ids, zs, on)
+        painted = np.where(on, self.channel[ids], 0).astype(np.uint8)
         cuts = []
         for k in range(1, len(groups) + 1):
             mine = on & (part == k) if len(groups) > 1 else on
@@ -115,16 +110,3 @@ class Drawer:
             cuts.append((rgba, np.where(mine, zs, np.inf)[cut], np.where(mine, painted, 0)[cut], int(xs.min()),
                          int(ys.min())))
         return cuts
-
-    def paint_byte(self, ids, zs, on):
-        """Each drawn pixel's paint: its channel, and over it the bit of each pattern that swaps its paint there."""
-        channel = self.channel[ids]
-        out = np.where(on, channel, 0).astype(np.uint8)
-        swaps = on & ((channel == 1) | (channel == 2)) & np.isfinite(zs)
-        if swaps.any() and self.patterns:
-            ys, xs = np.nonzero(swaps)
-            at = shipstage.unproject(xs + 0.5, ys + 0.5, zs[ys, xs]) @ self.turn
-            for bit, mask in enumerate(self.patterns):
-                held = mask(at)
-                out[ys[held], xs[held]] |= np.uint8(1 << (3 + bit))
-        return out

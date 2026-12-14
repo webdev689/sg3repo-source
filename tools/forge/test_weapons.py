@@ -164,7 +164,7 @@ class Aim(unittest.TestCase):
         aimed = [m for m in self.rifle_moves if aim.sight_of(m)]
         self.assertEqual(len(aimed), len(sights.NAMES) * len(aim.FRAMES))
         self.assertEqual({fpheld.hold_of(m) for m in aimed}, {'rifle'})
-        self.assertEqual(set(fpheld.holds()), {'blade', 'rifle'})
+        self.assertEqual({n for n, h in fpheld.holds().items() if any(map(aim.sight_of, h['moves']))}, {'rifle'})
         self.assertTrue(all(fplayers.draws('body', m) for m in aimed))
 
     def test_the_weapons_draws_end_where_they_are_held(self):
