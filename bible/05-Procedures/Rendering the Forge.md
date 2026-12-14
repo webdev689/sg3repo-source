@@ -23,7 +23,8 @@ How to draw the figure's and first person's strips with the [[Sprite Forge]], an
   (`.github/workflows/testspace.yml`). The forge needs no Blender install beside it. A new pin may draw strips
   differently: raise the drawing version with it.
 - The tests need only numpy and Pillow, on any Python 3: `python3 -I -m unittest discover -s tools/forge`. The check
-  on every pull request runs them. Under the venv's Python they also mesh and close the hand.
+  on every pull request runs them. Under the venv's Python they also mesh and close the hand. `cargo xtask repo`
+  compiles every script, Blender's too, and refuses a name none defines ([[Running the Checks]]).
 
 ## Draw
 

@@ -97,6 +97,8 @@ Vite and Node strip the types without checking them, so a build or a test run pr
   thread's.
 - No browser is faked wholesale: a test gives the code the little it reads, by hand.
 - GPU code is checked in a browser with WebGPU; the pure parts around it are tested here.
+- A shader's code is a constant, exported by the file that makes it and named in its `createShaderModule` call, so
+  `cargo xtask shaders` can validate it ([[Running the Checks]]).
 - Server tests run on `node:sqlite` in memory, made by the real migrations; Node 22 runs it with no flag, with an
   experimental warning.
 
