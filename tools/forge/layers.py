@@ -9,6 +9,7 @@ so the bare body keeps its whole skin. `part` sets every pixel's part where the 
 weapon registered with `item` is also drawn as an item (items.py); its `contacts` are its hands' (handaudit.py)."""
 from collections import namedtuple
 
+import meridian
 import patrol
 import raster
 
@@ -83,4 +84,6 @@ add('hair_short', _hair_short, part=raster.HAIR_PART, order=HAIR_ORDER, under=HA
 add('brows', _brows, shaped=True, part=raster.HAIR_PART, order=HAIR_ORDER, under=HAIR_UNDER)
 add(patrol.ATTIRE, patrol.attire, shaped=True, order=patrol.ORDER, hides=patrol.HIDES[patrol.ATTIRE])
 add(patrol.HELMET, patrol.helmet, shaped=True, order=patrol.ORDER, hides=patrol.HIDES[patrol.HELMET])
+add(meridian.ATTIRE, meridian.attire, shaped=True, order=patrol.ORDER, hides=meridian.HIDES[meridian.ATTIRE])
+add(meridian.HELMET, meridian.helmet, shaped=True, order=patrol.ORDER, hides=meridian.HIDES[meridian.HELMET])
 import weapons  # noqa: E402,F401  the weapons' layers register themselves, once the figure's are

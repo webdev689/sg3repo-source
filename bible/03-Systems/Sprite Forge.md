@@ -21,7 +21,10 @@ code:
   - tools/forge/patrol.py
   - tools/forge/patrolsuit.py
   - tools/forge/patrolgear.py
-  - tools/forge/patrolhelmet.py
+  - tools/forge/meridian.py
+  - tools/forge/paint.py
+  - tools/forge/suitmodel.py
+  - tools/forge/modelcut.py
   - tools/forge/patrolfp.py
   - tools/forge/outfitkit.py
   - tools/forge/materials.py
@@ -104,12 +107,13 @@ run it.
 ### Layers and moves
 
 A strip shows one layer in one move. The layers now drawn are `body` (the bare skin, hands included), `hair_short`,
-`brows`, the USC patrol attire `outfit_usc_patrol` and its helmet `helmet_usc_patrol` for the figure, and `body` (the
-bare arms) and `outfit_usc_patrol` (the attire's sleeve, glove and plates) for first person; the attire is drawn in
-every move ([[Outfits]]). The weapons' layers are [[Forge Weapons and Sights]]. The hair's ramp is
-`PLACEHOLDER_HAIR_RAMP` until the owner names one; the page may recolour the skin, the hair and the blade's element
-(its emitter and the line on its edge, in the figure's strips and first person's, not its item picture), whose
-colour the owner means to change: "for the sword I plan on wanting to utilize different colors".
+`brows`, the two outfits, the watch suit `outfit_usc_patrol` and the Meridian set `outfit_meridian`, and their helmets
+`helmet_usc_patrol` and `helmet_meridian` for the figure, and `body` (the bare arms) and each outfit's sleeve, glove
+and plates for first person, under the outfit's name; the outfits are drawn in every move ([[Outfits]]). The weapons'
+layers are [[Forge Weapons and Sights]]. The hair's ramp is `PLACEHOLDER_HAIR_RAMP` until the owner names one; the
+page may recolour the skin, the hair and the blade's element (its emitter and the line on its edge, in the figure's
+strips and first person's, not its item picture), whose colour the owner means to change: "for the sword I plan on
+wanting to utilize different colors".
 
 | Moves | Frames a view | What plays them |
 |---|---|---|
@@ -260,7 +264,7 @@ naming its source in `specs/moves.json`.
 - The contrast is a curve a class set by hand to the owner's chosen shading, the skin's tuned by eye to the bare
   body's spread, not fitted to any picture. First person's arms take it over their hold's `figure`
   (`specs/fp-holds.json`): its light falls on them harder than on the square it is measured on.
-- The bare skin, the short hair, the brows and the USC patrol attire are drawn here; the weapons are
-  their own layers, [[Forge Weapons and Sights]].
+- The bare skin, the short hair, the brows and the two outfits are drawn here; the weapons are their own layers,
+  [[Forge Weapons and Sights]].
 - A shaped layer's pieces are fitted to each body's own outline, so the attire fits whatever the body's shape, but
   a plate bent with the skin under it stretches as that skin does in a deep bend.

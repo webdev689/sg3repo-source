@@ -20,11 +20,15 @@ export type Weapon = (typeof WEAPONS)[number];
 export const SIGHTS = ['iron', 'reddot', 'optic'] as const;
 export type Sight = (typeof SIGHTS)[number];
 
-/** How the figure is dressed: its body, its skin, whether it wears the patrol outfit and its helmet. */
+/** The outfits a figure may wear: none, the USC patrol's watch suit or the Meridian set. */
+export const OUTFITS = ['none', 'usc_patrol', 'meridian'] as const;
+export type Outfit = (typeof OUTFITS)[number];
+
+/** How the figure is dressed: its body, its skin, the outfit it wears and whether it wears that outfit's helmet. */
 export interface Dress {
   readonly body: Body;
   readonly skin: Skin;
-  readonly outfit: boolean;
+  readonly outfit: Outfit;
   readonly helmet: boolean;
 }
 

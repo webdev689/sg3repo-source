@@ -4,7 +4,7 @@
 // first person's hands over the view; the swings' arcs and the shots over the world under the hands, and the
 // crosshair and the sights' marks over all. Without the forge's renders it says so, and draws the course alone.
 import { CardDraw, CardSlot } from '../forge/cardDraw.ts';
-import { layersOf, mirroredLayers, OUTFIT, RIFLE, stripsOf } from '../forge/figure.ts';
+import { layersOf, mirroredLayers, OUTFIT_LAYERS, RIFLE, stripsOf } from '../forge/figure.ts';
 import {
   type Cell,
   draws,
@@ -239,12 +239,15 @@ export async function runTestground(
 
   /** The layers a first-person picture stacks: the bare arm, the outfit's sleeve and glove where worn, the weapon
    *  and, on the rifle, the sight fitted to it. */
-  const handLayers = (picture: FpPicture) => [
-    'body',
-    ...(player.dress.outfit ? [OUTFIT] : []),
-    ...(picture.weapon ? [picture.weapon] : []),
-    ...(picture.weapon === RIFLE.held ? [`sight_${player.sight}`] : []),
-  ];
+  const handLayers = (picture: FpPicture) => {
+    const worn = OUTFIT_LAYERS[player.dress.outfit];
+    return [
+      'body',
+      ...(worn ? [worn.outfit] : []),
+      ...(picture.weapon ? [picture.weapon] : []),
+      ...(picture.weapon === RIFLE.held ? [`sight_${player.sight}`] : []),
+    ];
+  };
 
   /** The crosshair, the rifle's counter on its glass, and at the sights the fitted sight's marks, where the rifle's
    *  picture `rifle` holds them, on a canvas `width` by `height`, `unit` canvas pixels a CSS pixel. */

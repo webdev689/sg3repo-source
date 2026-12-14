@@ -74,11 +74,13 @@ class Holds(unittest.TestCase):
 
     def test_the_empty_hands_run_a_stride_with_the_arms_alone(self):
         import fprender
+        import meridian
         import patrol
         run = fpheld.holds()[fpheld.FISTS]['moves']['run']
         self.assertEqual(fpheld.hold_of('run'), fpheld.FISTS)
         self.assertEqual(len(run), 8)
-        self.assertEqual([n for n in fplayers.LAYERS if fplayers.draws(n, 'run')], ['body', patrol.ATTIRE])
+        arms = ['body', patrol.ATTIRE, meridian.ATTIRE]
+        self.assertEqual([n for n in fplayers.LAYERS if fplayers.draws(n, 'run')], arms)
         self.assertEqual(fprender.index_run('run', {'body': (([9, 9], [0, 0]), None)})['moves']['run']['frames'], 8)
         self.assertEqual(fpheld.lit_at(fpheld.FISTS), fpheld.lit_at('blade'))   # lit as the arm round the blade
         np.testing.assert_allclose(run[2]['tip'], fpheld.STROKE['tip'])   # the stroke's top, the fist forward

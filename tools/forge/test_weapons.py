@@ -208,8 +208,9 @@ class Finish(unittest.TestCase):
 class Unseen(unittest.TestCase):
     def test_a_held_part_is_shaded_by_the_arms_a_sight_by_the_rifle_too_the_arms_by_what_they_hold(self):
         import fprender
+        import meridian
         import patrol
-        arms = ['body', patrol.ATTIRE]
+        arms = ['body', patrol.ATTIRE, meridian.ATTIRE]
         self.assertEqual(fprender.unseen('rifle', 'rifle_ready'), arms)
         self.assertEqual(fprender.unseen('sight_iron', 'rifle_aim_iron'), arms + ['rifle'])
         self.assertEqual(fprender.unseen('body', 'rifle_ready'), ['rifle'])   # three sights drawn: the page shows one

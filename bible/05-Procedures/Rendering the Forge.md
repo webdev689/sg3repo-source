@@ -52,6 +52,12 @@ From the repository's root, with the venv's Python, `python -I tools/forge/rende
   `python -I tools/forge/handaudit.py --fp` runs it alone; `--body unisex` measures the figure's holds and only
   reports.
 
+## The suits
+
+The suits' pieces are in the repository; the owner's `.glb` is not. A new export of a suit is cut into them with
+`python -I tools/forge/modelcut.py <the suit's module: patrol or meridian> <model.glb>`, then
+`npx prettier --write tools/forge/models` ([[Outfits]]). It prints each piece's share of each paint class.
+
 ## The ship
 
 - `python -I tools/forge/shiprender.py --out forge-out` draws Vesper 07 in every view, and the effects once, into

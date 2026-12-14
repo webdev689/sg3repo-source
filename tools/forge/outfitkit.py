@@ -86,14 +86,16 @@ def arc(mid, half, n):
 
 
 class Mesh:
-    """Vertices, faces and each face's material slot, gathered before they are made one Blender object."""
+    """Vertices, faces and each face's material slot, and each vertex's paint where a painted model gives it (linear;
+    none elsewhere: alpha 0), gathered before they are made one Blender object."""
 
     def __init__(self):
-        self.v, self.f, self.m = [], [], []
+        self.v, self.f, self.m, self.paint = [], [], [], []
 
-    def add(self, verts, faces, slot=0):
+    def add(self, verts, faces, slot=0, paint=None):
         base = sum(len(v) for v in self.v)
         self.v.append(np.asarray(verts, float))
+        self.paint.append(None if paint is None else np.asarray(paint, float))
         self.f += [tuple(i + base for i in face) for face in faces]
         self.m += [int(k) for k in slot] if np.ndim(slot) else [slot] * len(faces)
         return self
@@ -121,6 +123,11 @@ class Mesh:
         me.from_pydata(self.verts().tolist(), [], self.f)
         me.polygons.foreach_set('material_index', self.m)
         me.polygons.foreach_set('use_smooth', [True] * len(self.f))
+        if any(c is not None for c in self.paint):
+            c = np.concatenate([np.zeros((len(v), 4)) if c is None else np.hstack([c, np.ones((len(c), 1))])
+                                for v, c in zip(self.v, self.paint)])
+            layer = me.color_attributes.new('paint', 'FLOAT_COLOR', 'POINT')
+            layer.data.foreach_set('color', c.astype(np.float32).ravel())
         me.validate()
         me.update()
         return me

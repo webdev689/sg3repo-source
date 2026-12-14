@@ -103,7 +103,7 @@ test('the panel dresses the figure, each ask changing its own part, and its view
   player.asked({ kind: 'dress', dress: { skin: 'skin_deep' } });
   player.asked({ kind: 'person', first: true });
   assert.deepEqual(player.shown, {
-    dress: { body: 'unisex', skin: 'skin_deep', outfit: true, helmet: false },
+    dress: { body: 'unisex', skin: 'skin_deep', outfit: 'usc_patrol', helmet: false },
     weapon: 'none',
     firstPerson: true,
     sight: 'iron',
