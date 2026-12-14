@@ -108,7 +108,7 @@ A strip shows one layer in one move. The layers now drawn are `body` (the bare s
 bare arms) and `outfit_usc_patrol` (the attire's sleeve, glove and plates) for first person; the attire is drawn in
 every move ([[Outfits]]). The weapons' layers are [[Forge Weapons and Sights]]. The hair's ramp is
 `PLACEHOLDER_HAIR_RAMP` until the owner names one; the page may recolour the skin, the hair and the blade's element
-(its emitter, sheath, band, rim and tip, in the figure's strips and first person's, not its item picture), whose
+(its emitter and the line on its edge, in the figure's strips and first person's, not its item picture), whose
 colour the owner means to change: "for the sword I plan on wanting to utilize different colors".
 
 | Moves | Frames a view | What plays them |

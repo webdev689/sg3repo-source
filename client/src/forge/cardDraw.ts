@@ -22,8 +22,9 @@ export interface CardLayer {
 }
 
 /** One card: the box its layers fill about the root, the view and frame shown, whether mirrored, its layers bottom
- *  first, how a depth texel counts metres, the skin's swap, and the parts whose skin a worn layer hides (looks.ts
- *  `hiddenParts`; none where not given). */
+ *  first, how a depth texel counts metres, the skin's swap, the parts whose skin a worn layer hides (looks.ts
+ *  `hiddenParts`; none where not given), and the mark of a blade's element's texels, which pulse (none where not
+ *  given). */
 export interface CardJob {
   readonly box: Cell;
   readonly view: number;
@@ -33,6 +34,7 @@ export interface CardJob {
   readonly depth: { readonly base: number; readonly scale: number };
   readonly skin: SkinSwap;
   readonly hides?: number;
+  readonly element?: number;
 }
 
 /** Where a card is drawn: standing on its feet in the world, turned to the eye, or as a smear behind it (its shape
@@ -53,9 +55,9 @@ export type CardPlace =
       readonly cut?: readonly [number, number, number, number];
     };
 
-/** The card's uniform for `job` drawn at `place`, lit by `lit` in the palette's `shot`th ramp, as the stack shader
- *  reads it. */
-export function packCard(job: CardJob, place: CardPlace, lit: CardLit = UNLIT, shot = 0): Float32Array {
+/** The card's uniform for `job` drawn at `place`, lit by `lit` in the palette's `shot`th ramp, its element lifted
+ *  `pulse` steps, as the stack shader reads it. */
+export function packCard(job: CardJob, place: CardPlace, lit: CardLit = UNLIT, shot = 0, pulse = 0): Float32Array {
   const values = new Float32Array(CARD_FLOATS);
   const put = (row: number, ...four: number[]) => values.set(four, row * 4);
   const mirrored = job.mirrored ? 1 : 0;
@@ -91,6 +93,7 @@ export function packCard(job: CardJob, place: CardPlace, lit: CardLit = UNLIT, s
     put(row + 2, layer.order, layer.cover, layer.under, 0);
   });
   put(38 + MOST_LAYERS * 3, lit.lift, lit.tint, lit.flare, shot);
+  put(41 + MOST_LAYERS * 3, job.element ?? 0, pulse, 0, 0);
   return values;
 }
 
@@ -108,6 +111,8 @@ export class CardDraw {
   readonly blank: GPUTexture;
   /** The palette's ramp a shot's light tints in, by its place among the ramps. */
   readonly shot: number;
+  /** The steps a blade's element is lifted by its pulse this frame. */
+  pulse = 0;
 
   static async create(
     device: GPUDevice,
@@ -209,7 +214,7 @@ export class CardSlot {
   /** Draws `job` at `place` into `pass`, lit by `lit`. */
   drawn(pass: GPURenderPassEncoder, job: CardJob, place: CardPlace, lit: CardLit = UNLIT): void {
     const { device, blank, cardLayout, sceneGroup } = this.draw;
-    device.queue.writeBuffer(this.uniform, 0, packCard(job, place, lit, this.draw.shot));
+    device.queue.writeBuffer(this.uniform, 0, packCard(job, place, lit, this.draw.shot, this.draw.pulse));
     const textures = Array.from({ length: MOST_LAYERS }, (_unused, index) => job.layers[index]?.texture ?? blank);
     const key = textures.map(idOf).join();
     if (!this.group || key !== this.key) {

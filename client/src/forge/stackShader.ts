@@ -7,8 +7,8 @@ import { CARD_LIGHT_WGSL } from './cardLight.ts';
 /** The most layers a card stacks: one strip texture each. */
 export const MOST_LAYERS = 8;
 /** Floats in the card's uniform: six rows of four, sixteen skin steps each way, three rows a layer, the light, the
- *  cut and the smear. */
-export const CARD_FLOATS = 6 * 4 + 2 * 16 * 4 + MOST_LAYERS * 3 * 4 + 3 * 4;
+ *  cut, the smear and the element's pulse. */
+export const CARD_FLOATS = 6 * 4 + 2 * 16 * 4 + MOST_LAYERS * 3 * 4 + 4 * 4;
 
 const strips = Array.from({ length: MOST_LAYERS }, (_unused, index) => index);
 
@@ -24,7 +24,8 @@ struct Layer { cell: vec4f, place: vec4f, weigh: vec4f }
 // the level way from the eye to it and the parts whose skin a worn layer hides (a bit each); its box and the box's
 // root; the depth's base and scale, its layers and whether the view shows a drape's outside; on the design screen,
 // the box's corner and the screen's size; a shot's light; on the design screen, the ellipse cut out of it (its
-// middle and half sizes; none at 0); and in the world, a smear's colour (w 1 for a smear).
+// middle and half sizes; none at 0); in the world, a smear's colour (w 1 for a smear); and the mark of a blade's
+// element and the steps its pulse lifts it this frame (cardLight.ts).
 struct Card {
   feet: vec4f,
   right: vec4f,
@@ -38,6 +39,7 @@ struct Card {
   lit: vec4f,
   cut: vec4f,
   smear: vec4f,
+  glow: vec4f,
 }
 @group(1) @binding(0) var<uniform> card: Card;
 ${CARD_LIGHT_WGSL}
@@ -79,7 +81,7 @@ fn skinned(rgb: vec3f) -> vec3f {
   return rgb;
 }
 
-struct Stacked { colour: vec4f, lies: i32, part: i32 }
+struct Stacked { colour: vec4f, lies: i32, part: i32, tone: i32 }
 
 // The texel each layer draws at the box's pixel, weighed bottom first as stack.ts weighs them.
 fn stack(pixel: vec2i) -> Stacked {
@@ -89,6 +91,7 @@ fn stack(pixel: vec2i) -> Stacked {
   var best_cover = 0;
   var best_under = 0;
   var best_part = 0;
+  var best_tone = 0;
   var worn = FAR;
   var colour = vec4f(0.0);
   let count = min(u32(card.depth.z), ${MOST_LAYERS}u);
@@ -137,11 +140,12 @@ fn stack(pixel: vec2i) -> Stacked {
     best_cover = cover;
     best_under = under;
     best_part = part;
+    best_tone = bytes.z >> 4u;
     // A texel's skin is swapped where the forge marked it skin, in its blue's high four bits.
     let marked = skin > 0 && (bytes.z >> 4u) == skin;
     colour = vec4f(select(own.rgb, skinned(own.rgb), marked), 1.0);
   }
-  return Stacked(colour, best, best_part);
+  return Stacked(colour, best, best_part, best_tone);
 }
 
 var<private> CORNERS: array<vec2f, 6> = array(
@@ -189,7 +193,7 @@ struct Drawn { @location(0) colour: vec4f, @builtin(frag_depth) depth: f32 }
     if ((card.box.w - f32(pixel.y)) * card.right.w <= SMEAR_ABOVE_M) { discard; }
     return Drawn(vec4f(card.smear.rgb, 1.0), depth);
   }
-  return Drawn(shot_lit(stacked.colour, stacked.part, pixel), depth);
+  return Drawn(shot_lit(pulsed(stacked.colour, stacked.tone, pixel), stacked.part, pixel), depth);
 }
 
 @vertex fn card_on_screen(@builtin(vertex_index) index: u32) -> CardOut {
@@ -206,6 +210,6 @@ struct Drawn { @location(0) colour: vec4f, @builtin(frag_depth) depth: f32 }
   let pixel = box_pixel(in.corner);
   let stacked = stack(pixel);
   if (stacked.colour.a == 0.0) { discard; }
-  return shot_lit(stacked.colour, stacked.part, pixel);
+  return shot_lit(pulsed(stacked.colour, stacked.tone, pixel), stacked.part, pixel);
 }
 `;

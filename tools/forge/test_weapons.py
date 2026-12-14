@@ -78,13 +78,17 @@ class Shown(unittest.TestCase):
             for g in gear[move]:
                 self.assertEqual(sum(weapons.shows(n, g) for n in ('rifle', 'rifle_back')), 1, move)
 
-    def test_the_element_encompasses_the_blade(self):
-        for s in np.linspace(0.0, folding_blade.length() - 0.01, 9):
+    def test_the_element_lies_on_the_edge_alone(self):
+        for s in np.linspace(0.0, folding_blade.length() - 0.08, 9):
             blade = folding_blade._section(s, folding_blade._scale_at(s))
-            sheath = folding_blade._sheath_section(s, 'sheath')
-            self.assertLess(min(x for x, _ in sheath), min(x for x, _ in blade) - 0.009)
-            self.assertGreater(max(x for x, _ in sheath), max(x for x, _ in blade) + 0.015)
-            self.assertGreater(max(y for _, y in sheath), max(y for _, y in blade) + 0.011)
+            spine, edge = min(x for x, _ in blade), max(x for x, _ in blade)
+            for part in ('edge', 'keen'):
+                line = folding_blade._edge_section(s, part)
+                self.assertGreater(min(x for x, _ in line), (spine + edge) / 2, (s, part))   # the edge's half only
+                self.assertLess(max(x for x, _ in line), edge + 0.0025, (s, part))   # no light round the blade
+                self.assertLess(max(y for _, y in line), max(y for _, y in blade) + 0.001, (s, part))
+            # a pixel wide at game size (62 px a metre), down each flat
+            self.assertGreater(edge - min(x for x, _ in folding_blade._edge_section(s, 'edge')), 0.009)
 
 
 class Shot(unittest.TestCase):
@@ -164,7 +168,7 @@ class Aim(unittest.TestCase):
         aimed = [m for m in self.rifle_moves if aim.sight_of(m)]
         self.assertEqual(len(aimed), len(sights.NAMES) * len(aim.FRAMES))
         self.assertEqual({fpheld.hold_of(m) for m in aimed}, {'rifle'})
-        self.assertEqual(set(fpheld.holds()), {'blade', 'rifle'})
+        self.assertEqual(set(fpheld.holds()), {'blade', 'rifle', 'fists'})
         self.assertTrue(all(fplayers.draws('body', m) for m in aimed))
 
     def test_the_weapons_draws_end_where_they_are_held(self):
@@ -236,8 +240,7 @@ class Tone(unittest.TestCase):
         self.assertEqual({k for k, t in tone.items() if t == 3}, light)
         hilt = {name: mat for name, _, _, _, mat in folding_blade._hilt_pieces()}
         self.assertEqual({n for n, mat in hilt.items() if mat in folding_blade.ELEMENT}, {'blade.emitter'})
-        self.assertEqual({folding_blade.M[k] for k in ('sheath', 'band', 'rim', 'tip')} - set(folding_blade.ELEMENT),
-                         set())
+        self.assertEqual({folding_blade.M[k] for k in ('edge', 'keen')} - set(folding_blade.ELEMENT), set())
         self.assertEqual(strips.part_byte(raster.HELD_PART, 3) >> 4, 3)
 
 

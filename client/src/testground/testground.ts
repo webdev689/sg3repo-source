@@ -27,6 +27,7 @@ import { configureCanvas, watchDevice } from '../gpu/start.ts';
 import type { View } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { standingAt, type Walker } from '../rules/walker.ts';
+import { elementPulse } from './blade.ts';
 import { Camera, type Seen, type Vec3 } from './camera.ts';
 import { Controls } from './controls.ts';
 import { COURSE, FIELD, START, START_FACING } from './course.ts';
@@ -103,6 +104,7 @@ export async function runTestground(
   let laidOut: View | null = null;
   let last: number | null = null;
   let seconds = 0;
+  let clock = 0;
   // Third person's aiming view held while the panel places it, as No Shores' test ground holds it.
   let aimHeld = false;
   let told = { moves: '', shown: '' };
@@ -278,6 +280,9 @@ export async function runTestground(
         player.step(seconds, steps.advance(seconds), controls.held(), controls);
         if (player.pulledTrigger) motion.kicked(effects.feel);
         effects.stepped(seconds, player);
+        clock += seconds;
+        // The blade's edge pulses, but holds still where the player asked for less motion.
+        cards.pulse = effects.still ? 0 : elementPulse(clock);
         const { pose, speed } = player.walked;
         const walk = { stride: player.stride, moving: speed > 0.05, running: pose === 'run' };
         const look = { yaw: controls.yaw, pitch: controls.pitch };

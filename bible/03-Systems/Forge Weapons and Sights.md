@@ -26,9 +26,11 @@ gun's curve (`palette.py` `CURVES`).
 - **The folding blade** (`folding_blade.py`): a long two-hand hilt wrapped in slate with gunmetal fittings, a finned
   pommel closed by a hex bolt, a squared guard bolted through and vented at its ends, an emitter collar lit ember with
   heat-sink fins, and a slightly curved single-edged blade of five segments that telescope into the hilt, a fuller down
-  each flat; its edges rounded, its metal and its grip finished as the rifle's are. Drawn, a crimson element of light
-  wraps the whole blade, brightest on the edge and at the tip. Its state is how far it is unfolded and how far the
-  element is lit from the guard; a draw unfolds it, then lights it.
+  each flat; its edges rounded, its metal and its grip finished as the rifle's are. Drawn, its element is a thin line
+  of crimson on the blade's own edge, down each flat and brighter on the keen edge, with no light round the blade;
+  the page pulses it, two palette steps up and back each 1.6 seconds, and holds it still where the player asks for
+  less motion (`client/src/testground/blade.ts` `PULSE`). Its state is how far it is unfolded and how far the element
+  is lit from the guard; a draw unfolds it, then lights it.
 - **The photon rifle** (`photon_rifle.py`): a chunky semi-automatic carbine, one shot a pull. A deep gunmetal receiver
   chamfered along its top and belly, with ceramic panels cut by seams and bolted at their corners, a wide hazard band
   low on each side, a raised side plate over the grip with a selector lever, its pins and a charging handle in a slot
