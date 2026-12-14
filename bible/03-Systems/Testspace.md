@@ -23,13 +23,15 @@ code:
   - client/src/forge/ships.ts
   - client/src/forge/shipSheets.ts
   - vite.config.ts#forgeRenders
+  - .github/workflows/testspace.yml
 ---
 # Testspace
 
 A page of its own where the starship the forge drew is flown in open space and fights practice drones, seen from
 behind and a little above, and painted from a panel
 ([[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]]). It is to starships what
-the [[Testground]] is to the figure. It draws with WebGPU only, in the palette's colours only.
+the [[Testground]] is to the figure. It draws with WebGPU only, in the palette's colours only. It is live on
+Cloudflare Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
 
 ## How it works
 
@@ -45,6 +47,17 @@ the [[Testground]] is to the figure. It draws with WebGPU only, in the palette's
 - The panel, at the top left, chooses a palette ramp for each of the ship's paint channels (primary, secondary, trim,
   engine) and a pattern (none, stripes, chevrons, split, bands, camo), and lists the controls, read from the bindings,
   under a heading that folds them away.
+
+### The site
+
+- `npm run build:testspace` builds the page alone into `target/testspace/`, with the ship's renders under
+  `/forge/ships/` and a `_redirects` that sends the site's root to `/testspace/`. Without the renders it refuses to
+  build, so a site never flies an empty sky.
+- `.github/workflows/testspace.yml` builds it on each pull request and, on each push to main, publishes it to the
+  Cloudflare Pages project `stargrim`, making the project on the first publish. It draws the ship's renders itself
+  with Blender and keeps them until the forge or the palette changes.
+- Publishing needs two of the repository's secrets: `CLOUDFLARE_API_TOKEN`, a token allowed to edit Cloudflare
+  Pages, and `CLOUDFLARE_ACCOUNT_ID`. Without them a push to main fails at the publish, saying so.
 
 ### The view
 
