@@ -244,6 +244,7 @@ version = "0.0.0"
 dependencies = [
  "combat",
  "flatbuffers",
+ "flight",
  "room",
  "rules",
  "walker",
@@ -263,6 +264,7 @@ name = "room"
 version = "0.0.0"
 dependencies = [
  "combat",
+ "flight",
  "rules",
  "walker",
 ]
@@ -273,6 +275,7 @@ version = "0.0.0"
 dependencies = [
  "combat",
  "door",
+ "flight",
  "protocol",
  "room",
  "rules",

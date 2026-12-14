@@ -2,7 +2,9 @@
 //! it is read.
 
 use crate::MESSAGE_MOST;
-use crate::wire::to_room::{Buttons, Controls as Held, TO_ROOM_IDENTIFIER, root_as_to_room_with_opts};
+use crate::wire::to_room::{
+    Buttons, Controls as Held, ShipButtons, ShipControls, TO_ROOM_IDENTIFIER, root_as_to_room_with_opts,
+};
 use combat::{ArmsControls, Ask, Button, Controls};
 use flatbuffers::{InvalidFlatbuffer, VerifierOptions};
 
@@ -29,13 +31,19 @@ pub enum Unread {
     Refused(InvalidFlatbuffer),
     /// A body this room does not know.
     Unknown,
+    /// More inputs than a page sends at once: how many it held.
+    TooMany(usize),
 }
 
 /// What the verifier lets a browser's message be: two tables deep and two in all (the message and its body), and no
-/// bigger than an honest message of 8 inputs, so a ninth is refused before a field is read. `cargo test -p protocol`
-/// measures that size anew and fails when the schema has moved it.
+/// bigger than an honest message of 8 inputs of the larger kind, a ship's, so a ninth of those is refused before a
+/// field is read. `cargo test -p protocol` measures that size anew and fails when the schema has moved it.
 pub(crate) const FROM_A_BROWSER: VerifierOptions =
-    VerifierOptions { max_depth: 2, max_tables: 2, max_apparent_size: 497, ignore_missing_null_terminator: false };
+    VerifierOptions { max_depth: 2, max_tables: 2, max_apparent_size: 629, ignore_missing_null_terminator: false };
+
+/// The most inputs a message holds: the newest a page sends again each time (`SENT_MOST` in its prediction). A walker's
+/// are smaller than a ship's, so the verifier's size lets more of them by, and their count refuses them.
+pub(crate) const INPUTS_MOST: usize = 8;
 
 /// Reads a browser's message.
 pub fn read_to_room(bytes: &[u8]) -> Result<ToRoom, Unread> {
@@ -54,11 +62,39 @@ pub fn read_to_room(bytes: &[u8]) -> Result<ToRoom, Unread> {
         return Ok(ToRoom::Dress(dress.dress().unwrap_or_default().into()));
     }
     let inputs = message.body_as_inputs().ok_or(Unread::Unknown)?;
-    let read = inputs.inputs().into_iter().flatten().map(|input| {
-        let controls = controls_of(input.controls());
+    let held = inputs.inputs().map_or(0, |held| held.len()) + inputs.ships().map_or(0, |held| held.len());
+    if held > INPUTS_MOST {
+        return Err(Unread::TooMany(held));
+    }
+    let walking = inputs.inputs().into_iter().flatten().map(|input| {
+        let controls = controls_of(input.controls()).into();
         room::Input { sequence: input.sequence(), seen: input.seen(), controls }
     });
-    Ok(ToRoom::Inputs(read.collect()))
+    // A page sends one kind, as its player rides; the room refuses the other (`room::Refused::NotTheirs`).
+    let flying = inputs.ships().into_iter().flatten().map(|input| {
+        let controls = ship_controls_of(input.controls()).into();
+        room::Input { sequence: input.sequence(), seen: input.seen(), controls }
+    });
+    Ok(ToRoom::Inputs(walking.chain(flying).collect()))
+}
+
+/// A ship's controls as they are: the flight holds each axis to its range as it steps, and a switch's bit no page sets
+/// is let go.
+fn ship_controls_of(held: &ShipControls) -> flight::Controls {
+    let buttons = held.buttons();
+    flight::Controls {
+        forward: held.forward(),
+        strafe: held.strafe(),
+        lift: held.lift(),
+        yaw: held.yaw(),
+        pitch: held.pitch(),
+        roll: held.roll(),
+        boost: buttons.contains(ShipButtons::Boost),
+        gear: buttons.contains(ShipButtons::Gear),
+        blaster: buttons.contains(ShipButtons::Blaster),
+        missile: buttons.contains(ShipButtons::Missile),
+        phaser: buttons.contains(ShipButtons::Phaser),
+    }
 }
 
 /// The controls a tick's input holds, as they are: the walker holds each axis to its range as it steps, and the aim

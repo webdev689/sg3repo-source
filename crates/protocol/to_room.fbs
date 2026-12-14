@@ -38,17 +38,48 @@ struct Input {
   controls: Controls;
 }
 
-// The protocol the page was built with, which a room speaking another refuses, and the one-time ticket the accounts
-// gave the page to join this room (empty when playing alone, where no one signs in).
+// A ship's switches in a tick: the boost, the gear wanted down, and each weapon's trigger held.
+enum ShipButtons : ubyte (bit_flags) {
+  Boost,
+  Gear,
+  Blaster,
+  Missile,
+  Phaser,
+}
+
+// A ship's controls for one tick, exact as the page predicted with them: each axis -1 to 1 (forward, strafe right,
+// lift up, the nose's yaw right, pitch up and roll the right wing down), then its switches.
+struct ShipControls {
+  forward: double;
+  strafe: double;
+  lift: double;
+  yaw: double;
+  pitch: double;
+  roll: double;
+  buttons: ShipButtons;
+}
+
+// One tick's input in a ship, numbered and seen as an input on foot is.
+struct ShipInput {
+  sequence: uint;
+  seen: ulong;
+  controls: ShipControls;
+}
+
+// The protocol the page was built with, which a room speaking another refuses, the one-time ticket the accounts gave
+// the page to join this room (empty when playing alone, where no one signs in), and whether its player flies a ship
+// rather than walks.
 table Hello {
   protocol: uint;
   ticket: string;
+  flies: bool;
 }
 
-// The newest inputs, oldest first, at most 8: the ones the room may not have heard yet are sent again with each, so a
-// lost message costs nothing.
+// The newest inputs, oldest first, at most 8, on foot or in a ship as the player is: the ones the room may not have
+// heard yet are sent again with each, so a lost message costs nothing.
 table Inputs {
   inputs: [Input];
+  ships: [ShipInput];
 }
 
 // What the player wears, as their page writes it, for the room to pass on to everyone else: sent once welcomed, and

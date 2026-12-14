@@ -23,7 +23,7 @@ pub const LAYERS: [Layer; 10] = [
     Layer { name: "game", may_import: &["platform", "gpu", "net", "rules"] },
     Layer { name: "forge", may_import: &["platform", "gpu"] },
     Layer { name: "testground", may_import: &["platform", "gpu", "net", "rules", "game", "forge"] },
-    Layer { name: "testspace", may_import: &["platform", "gpu", "rules", "game", "forge"] },
+    Layer { name: "testspace", may_import: &["platform", "gpu", "net", "rules", "game", "forge"] },
 ];
 
 /// The files a thread starts from: the page's, the game's worker the page starts, and the solo room's worker the game

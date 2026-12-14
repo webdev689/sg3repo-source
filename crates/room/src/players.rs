@@ -2,9 +2,11 @@
 //! room's clock, whatever a browser sends or however its line stalls.
 
 use crate::dresses::Worn;
-use crate::inputs::Input;
+use crate::inputs::{Held, Input};
+use alloc::boxed::Box;
 use alloc::collections::VecDeque;
-use combat::{Controls, Fighter};
+use combat::Fighter;
+use flight::World;
 use rules::TICK_HZ;
 use walker::course::{COURSE, START};
 
@@ -25,6 +27,9 @@ pub const STANDING_TICKS: u64 = 2 * TICK_HZ as u64;
 #[derive(Debug)]
 pub(crate) struct Player {
     pub(crate) fighter: Fighter,
+    /// Their ship among their own practice drones, while they fly one: their inputs step it, and their fighter stands
+    /// as it was.
+    pub(crate) ship: Option<Box<World>>,
     /// The room's clock when they joined, and how many of its ticks have been theirs since: each input that stepped
     /// their fighter, each tick stepped for want of one, the ticks let pass as their inputs came again (`resumed`), and
     /// those left unspent when no input was left waiting.
@@ -49,9 +54,11 @@ pub(crate) struct Player {
 }
 
 impl Player {
-    pub(crate) fn new(clock: u64) -> Self {
+    /// A player at the course's start, or in a ship parked short of their drones when they `fly`.
+    pub(crate) fn new(clock: u64, fly: bool) -> Self {
         Player {
             fighter: Fighter::standing(START),
+            ship: fly.then(|| Box::new(flight::start())),
             joined: clock,
             stepped: 0,
             stalled: true,
@@ -120,15 +127,31 @@ impl Player {
         }
         self.stepped += 1;
         self.stalled = true;
-        self.stepped(&Controls::default());
+        let nothing = if self.ship.is_some() { Held::Fly(flight::Controls::default()) } else { Held::default() };
+        self.stepped(&nothing);
     }
 
-    /// Steps the fighter one tick on the course under `controls`, as their page predicts it; combat keeps a body whose
-    /// next numbers would not be finite, as the controls come from a player's machine.
-    fn stepped(&mut self, controls: &Controls) {
-        self.fighter = combat::step(&self.fighter, controls, &COURSE);
-        // Here the room will ask who a blow that landed or a shot that left (`self.fighter.arms.did`) reaches, and what
-        // it does to them, once the owner says what they can hit. Until then they reach no one.
+    /// Steps what they ride one tick under `controls`, as their page predicts it: the fighter on the course, where
+    /// combat keeps a body whose next numbers would not be finite, or the ship, kept as it was were the next world's
+    /// not all finite, as the controls come from a player's machine. Controls for what they do not ride never come
+    /// here: `Room::input` refuses them.
+    fn stepped(&mut self, controls: &Held) {
+        match (controls, &mut self.ship) {
+            (Held::Walk(controls), None) => {
+                self.fighter = combat::step(&self.fighter, controls, &COURSE);
+                // Here the room will ask who a blow that landed or a shot that left (`self.fighter.arms.did`) reaches,
+                // and what it does to them, once the owner says what they can hit. Until then they reach no one.
+            }
+            (Held::Fly(controls), Some(world)) => {
+                // The flight judges the bolts, missiles and beam on the player's own drones, the only ones they can hit
+                // until the owner says what else can be.
+                let next = flight::step(world, controls);
+                if next.is_finite() {
+                    **world = next;
+                }
+            }
+            _ => {}
+        }
     }
 }
 

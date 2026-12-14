@@ -11,7 +11,7 @@ mod players;
 mod snapshots;
 
 pub use dresses::{DRESS_EVERY, DRESS_MOST};
-pub use inputs::{Input, Refused};
+pub use inputs::{Held, Input, Refused};
 pub use snapshots::{SNAPSHOT_EVERY, Snapshot};
 
 use alloc::collections::BTreeMap;
@@ -42,12 +42,22 @@ impl Room {
 
     /// A new player's number, standing at the course's start; `None` when the room is full or has given every number.
     pub fn join(&mut self) -> Option<PlayerId> {
+        self.joined(false)
+    }
+
+    /// A new player's number, in their own ship parked short of their own practice drones; `None` as for `join`. One
+    /// room holds players on foot and in ships alike, as No Shores' holds players ashore and ships at sea.
+    pub fn join_flying(&mut self) -> Option<PlayerId> {
+        self.joined(true)
+    }
+
+    fn joined(&mut self, fly: bool) -> Option<PlayerId> {
         let player = self.joins.checked_add(1)?;
         if self.players.len() >= PLAYERS_MOST {
             return None;
         }
         self.joins = player;
-        self.players.insert(player, Player::new(self.clock));
+        self.players.insert(player, Player::new(self.clock, fly));
         Some(player)
     }
 
@@ -75,8 +85,8 @@ impl Room {
 
     /// One tick of the room's clock. It runs in this order, and each content system takes its own place in the list
     /// once there is one:
-    /// 1. each player's waiting inputs step their fighter on the course, as many as the clock allows, and a dress
-    ///    waiting its turn is shown;
+    /// 1. each player's waiting inputs step their fighter on the course or their ship among their drones, as many as
+    ///    the clock allows, and a dress waiting its turn is shown;
     /// 2. (content systems, in their order);
     /// 3. the tick is kept, for the snapshots built on it.
     pub fn tick(&mut self) {
@@ -93,6 +103,8 @@ impl Room {
 mod dress_tests;
 #[cfg(test)]
 mod fair_tests;
+#[cfg(test)]
+mod flying_tests;
 #[cfg(test)]
 mod room_tests;
 #[cfg(test)]

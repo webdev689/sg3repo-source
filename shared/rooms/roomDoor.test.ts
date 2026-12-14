@@ -18,7 +18,7 @@ test('a module whose exports are not exactly the ones the door names is refused 
 
 test("each answer the door names is the number the room's module gives it", () => {
   const door = openRoomDoor(ROOM_WASM);
-  const player = door.join();
+  const player = door.join(false);
   assert.equal(door.input(player, helloBytes('')), ANSWER.taken);
   assert.equal(door.input(player, new Uint8Array([1, 2, 3])), ANSWER.notAMessage);
   assert.equal(door.input(player, inputsBytes([input(1)])), ANSWER.taken);
@@ -30,14 +30,14 @@ test("each answer the door names is the number the room's module gives it", () =
 
 test("a player's last input received reads back through the door", () => {
   const door = openRoomDoor(ROOM_WASM);
-  const player = door.join();
+  const player = door.join(false);
   door.input(player, inputsBytes([input(1), input(2)]));
   assert.deepEqual([door.received(player), door.received(player + 1)], [2, 0]);
 });
 
 test('a welcome and a snapshot copied out of the module read back with the page reader', () => {
   const door = openRoomDoor(ROOM_WASM);
-  const player = door.join();
+  const player = door.join(false);
   assert.equal(door.tick() || door.tick(), true);
   assert.deepEqual(readFromRoom(door.welcome(player)), {
     welcome: { protocol: PROTOCOL, player, tickHz: 60, snapshotEvery: 2 },

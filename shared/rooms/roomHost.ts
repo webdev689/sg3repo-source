@@ -160,7 +160,7 @@ export class RoomHost {
     }
     if (playing >= PLACEHOLDER_PLACES_PER_NETWORK) return this.dismiss(socket, CLOSES.crowded);
     if (older) this.dismiss(older, CLOSES.elsewhere);
-    const player = this.call(() => this.door.join());
+    const player = this.call(() => this.door.join(hello.flies));
     if (player === undefined) return;
     if (player === 0) return this.dismiss(socket, CLOSES.full);
     held.stopWaiting();

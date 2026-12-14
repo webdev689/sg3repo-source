@@ -12,7 +12,7 @@ const WALK: walker::Controls =
 const PUSH: Controls = Controls::walking(WALK);
 
 fn input(sequence: u32) -> Input {
-    Input { sequence, seen: 0, controls: PUSH }
+    Input { sequence, seen: 0, controls: PUSH.into() }
 }
 
 fn body(room: &Room, player: PlayerId) -> Body {
@@ -80,7 +80,7 @@ fn each_input_steps_the_players_arms_with_their_body_as_combat_does() {
             _ => ArmsControls::IDLE,
         };
         let controls = Controls { walker: WALK, arms };
-        room.input(player, Input { sequence, seen: 0, controls }).unwrap();
+        room.input(player, Input { sequence, seen: 0, controls: controls.into() }).unwrap();
         room.tick();
         expected = combat::step(&expected, &controls, &COURSE);
         assert_eq!(room.players[&player].fighter, expected);
@@ -111,10 +111,10 @@ fn an_input_the_room_already_has_is_passed_over_so_a_resend_is_harmless() {
     }
     for resent in 1..=3 {
         let other = Controls::walking(walker::Controls { forward: -1.0, ..WALK });
-        assert_eq!(room.input(player, Input { controls: other, ..input(resent) }), Ok(()));
+        assert_eq!(room.input(player, Input { controls: other.into(), ..input(resent) }), Ok(()));
     }
     assert_eq!(room.players[&player].waiting.iter().map(|each| each.sequence).collect::<Vec<_>>(), [1, 2, 3]);
-    assert!(room.players[&player].waiting.iter().all(|each| each.controls == PUSH), "the first of each kept");
+    assert!(room.players[&player].waiting.iter().all(|each| each.controls == PUSH.into()), "the first of each kept");
     assert_eq!(room.input(player, input(4)), Ok(()), "and the next follows on");
 }
 

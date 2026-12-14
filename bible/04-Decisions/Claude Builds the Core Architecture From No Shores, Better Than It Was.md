@@ -62,5 +62,9 @@ Each is the owner's to change.
 | The page reaches the walker and combat through one WebAssembly door, `combat.wasm` | [[Combat]] |
 | The input carries the look's tilt, an ask and the weapons' buttons as bits | [[Messages]] |
 | A fighter's arms that combat cannot hold are refused where they enter, in the room and the page | [[Combat]] |
+| One room holds players on foot and in ships, as No Shores' holds them ashore and at sea; the hello says which a player joins as | [[The Room]] |
+| A pilot's own world is sent whole each snapshot, but for its hits; others' crafts as they change | [[Messages]] |
+| A ship's input carries its six axes and its buttons as bits, in a vector of its own; a message holds at most 8 inputs of either kind | [[Messages]] |
+| The testspace draws its own ship carried on from the predicted world, as before; a ship's correction is not eased | [[Prediction]] |
 
 Links: [[Architecture]], [[Porting from No Shores]], [[Stargrim Is a Shared Space Action RPG, Built Architecture First]]

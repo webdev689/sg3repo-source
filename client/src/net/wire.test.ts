@@ -2,11 +2,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Builder } from 'flatbuffers';
 import { FIGHTER_ARMS } from '../../../generated/messages/ts/combatLayout.ts';
-import { Dressed, Fighter, FromRoom, FromRoomBody, Snapshot } from '../../../generated/messages/ts/from_room.ts';
+import {
+  Dressed,
+  Fighter,
+  Flying,
+  FromRoom,
+  FromRoomBody,
+  Snapshot,
+} from '../../../generated/messages/ts/from_room.ts';
+import { CRAFT_FLOATS, FULL_HP, HITS_AT } from '../../../generated/messages/ts/flightLayout.ts';
 import { BODY_LIP, BODY_MODE, BODY_X } from '../../../generated/messages/ts/walkerLayout.ts';
 import * as testground from '../../../generated/messages/ts/walkerCourse.ts';
 import { openRoomDoor } from '../../../shared/rooms/roomDoor.ts';
-import { COMBAT_WASM, ROOM_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
+import { COMBAT_WASM, FLIGHT_WASM, ROOM_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
 import { agreedTicks } from '../rules/agreedForTests.ts';
 import {
   type Combat,
@@ -18,8 +26,9 @@ import {
   readArms,
   sameBits,
 } from '../rules/combat.ts';
+import { type Held as ShipHeld, flightFrom, readDrones, readHits, sameWorld, start } from '../rules/flight.ts';
 import { readBody, standingAt } from '../rules/walker.ts';
-import { inputsBytes, readFromRoom } from './wire.ts';
+import { inputsBytes, readFromRoom, shipInputsBytes } from './wire.ts';
 
 const STILL: Held = { forward: 0, sideways: 0, yaw: 0, run: false, crouch: false, jump: false, arms: IDLE };
 /** A fighter standing at the course's start, its arms stowed. */
@@ -43,6 +52,8 @@ function snapshotBytes(mode: number, lip = 0.75): Uint8Array {
     bodies,
     Snapshot.createGoneVector(builder, []),
     Snapshot.createDressedVector(builder, [dressed]),
+    0,
+    0,
   );
   FromRoom.finishFromRoomBuffer(builder, FromRoom.createFromRoom(builder, FromRoomBody.Snapshot, shot));
   return builder.asUint8Array();
@@ -86,7 +97,7 @@ test("the room's WebAssembly steps a player through the page's own messages as t
   const combat = combatFrom(COMBAT_WASM);
   combat.setCourse(testground.COURSE);
   const door = openRoomDoor(ROOM_WASM);
-  const player = door.join();
+  const player = door.join(false);
   const { held, poses } = ontoTheBlock(combat);
   assert.ok(poses.has('mantle'), `the way onto the block mantles: ${[...poses].join()}`);
   held.push(...agreedTicks());
@@ -104,4 +115,87 @@ test("the room's WebAssembly steps a player through the page's own messages as t
   }
   assert.deepEqual([...hands].sort(), ['blade', 'none', 'rifle'], 'each weapon came to hand');
   assert.deepEqual(unlike, [], 'inputs after which the room stood the fighter otherwise');
+});
+
+/** A snapshot holding player 4's craft, `craft`, and the viewer's own world up to its hits, `world`. */
+function shipSnapshotBytes(craft: readonly number[], world: readonly number[]): Uint8Array {
+  const builder = new Builder(8192);
+  const flying = Flying.createFlying(builder, 4, Flying.createCraftVector(builder, [...craft]));
+  Snapshot.startFightersVector(builder, 0);
+  const none = builder.endVector();
+  const [gone, dressed] = [Snapshot.createGoneVector(builder, []), Snapshot.createDressedVector(builder, [])];
+  const ships = Snapshot.createFlyingVector(builder, [flying]);
+  const own = Snapshot.createWorldVector(builder, [...world]);
+  const shot = Snapshot.createSnapshot(builder, 9n, 0n, 1, none, gone, dressed, ships, own);
+  FromRoom.finishFromRoomBuffer(builder, FromRoom.createFromRoom(builder, FromRoomBody.Snapshot, shot));
+  return builder.asUint8Array();
+}
+
+test("a ship's own world and another's craft are read exactly, a zero's sign kept, and none of another length or not finite", () => {
+  const craft = Array.from({ length: CRAFT_FLOATS }, (_number, index) => index / 4);
+  const world = Array.from({ length: HITS_AT }, (_number, index) => -index / 8);
+  const read = readFromRoom(shipSnapshotBytes(craft, world));
+  assert.ok(read?.kind === 'snapshot');
+  assert.deepEqual([...(read.crafts.get(4) ?? [])], craft);
+  assert.ok(read.world && Object.is(read.world[0], -0), 'a zero below zero');
+  assert.deepEqual([...read.world.slice(0, HITS_AT)], world);
+  assert.ok(
+    read.world.slice(HITS_AT).every((number) => number === 0),
+    'and no hits',
+  );
+  assert.equal(readFromRoom(shipSnapshotBytes(craft.slice(1), world)), null);
+  assert.equal(readFromRoom(shipSnapshotBytes(craft, world.slice(1))), null);
+  assert.equal(readFromRoom(shipSnapshotBytes([Number.NaN, ...craft.slice(1)], world)), null);
+  assert.equal(readFromRoom(shipSnapshotBytes(craft, [...world.slice(1), Number.POSITIVE_INFINITY])), null);
+});
+
+const COAST: ShipHeld = {
+  forward: 0,
+  strafe: 0,
+  lift: 0,
+  yaw: 0,
+  pitch: 0,
+  roll: 0,
+  boost: false,
+  gear: false,
+  blaster: false,
+  missile: false,
+  phaser: false,
+};
+
+/** Controls that fly a craft from where it parks at the drones with every weapon: a boost, the gear up and down, the
+ *  jets on every axis, the guns held, missiles let go and the phaser held; and a turn away and back. */
+function atTheDrones(): ShipHeld[] {
+  const ticks = (count: number, held: Partial<ShipHeld>) => Array<ShipHeld>(count).fill({ ...COAST, ...held });
+  return [
+    ...ticks(30, { forward: 1, boost: true, gear: true }),
+    ...ticks(60, { forward: 1, blaster: true }),
+    ...ticks(20, { strafe: 1, lift: -1, roll: 0.5, missile: true }),
+    ...ticks(60, { forward: 0.5, phaser: true, yaw: 0.2 }),
+    ...ticks(40, { forward: -1, pitch: -0.3, yaw: -0.2, blaster: true, missile: true }),
+    ...ticks(30, { forward: 7, yaw: Number.NaN, gear: true }),
+  ];
+}
+
+test("the room's WebAssembly flies a ship through the page's own messages as the page's flight does, to the bit", () => {
+  const flight = flightFrom(FLIGHT_WASM);
+  const door = openRoomDoor(ROOM_WASM);
+  const player = door.join(true);
+  let foreseen = start();
+  const [unlike, hits] = [[] as number[], new Set<string>()];
+  for (const [index, controls] of atTheDrones().entries()) {
+    door.input(player, shipInputsBytes([{ sequence: index + 1, seen: 0, controls }]));
+    door.tick();
+    foreseen = flight.step(foreseen, controls);
+    for (const hit of readHits(foreseen)) hits.add(hit.kind);
+    const read = readFromRoom(door.snapshotFor(player));
+    const snapshot = read?.kind === 'snapshot' && read.acknowledged === index + 1 ? read : null;
+    if (!snapshot?.world || !sameWorld(snapshot.world, foreseen)) unlike.push(index + 1);
+  }
+  assert.ok(hits.size >= 2, `the shots struck the drones: ${[...hits].join()}`);
+  assert.ok(
+    readDrones(foreseen).some((drone) => drone.hp < FULL_HP),
+    'a drone was worn down',
+  );
+  assert.deepEqual(unlike, [], 'inputs after which the room stood the ship otherwise');
 });

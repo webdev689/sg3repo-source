@@ -76,6 +76,13 @@ table Welcome {
   snapshot_every: uint;
 }
 
+// Another player's ship as the room steps it: their number and its craft in the flight's numbers, exact, with what it
+// shows (`CRAFT_FLOATS` of them).
+table Flying {
+  player: uint;
+  craft: [double];
+}
+
 // Another player's dress, passed on as their page wrote it.
 table Dressed {
   player: uint;
@@ -84,7 +91,9 @@ table Dressed {
 
 // The room after a tick, built on `base`, the tick of the newest snapshot the player's page held (0: built on nothing,
 // the whole room): the fighters that changed since, the player's own always; the number of their last input the room
-// took; the players gone since the base; and everyone else's dress shown since it.
+// took; the players gone since the base; everyone else's dress shown since it; the others' ships that changed since;
+// and, while the player flies, their own ship's whole world in the flight's numbers, exact, up to its hits, which a
+// step's alone (`HITS_AT` of them).
 table Snapshot {
   tick: ulong;
   base: ulong;
@@ -92,6 +101,8 @@ table Snapshot {
   fighters: [Fighter];
   gone: [uint];
   dressed: [Dressed];
+  flying: [Flying];
+  world: [double];
 }
 
 union FromRoomBody {
