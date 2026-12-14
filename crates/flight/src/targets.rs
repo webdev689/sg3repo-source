@@ -11,7 +11,7 @@ pub const FULL_HP: f64 = 10.0;
 /// The ticks a drone shot down waits before it comes back: 3 s.
 pub const RESPAWN_TICKS: u32 = 180;
 /// Where each slot's drone comes back to: 140 to 320 m north of where a flight starts, to either side, above and
-/// below, so a craft starting level sees them all ahead within a missile's lock.
+/// below, so a craft starting level sees them all ahead within the lock's reach and its hold about the nose.
 pub const HOMES: [Vector; TARGETS] = [
     [0.0, 140.0, 0.0],
     [-30.0, 170.0, 12.0],

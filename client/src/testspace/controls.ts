@@ -7,7 +7,8 @@ import { type Action, BINDINGS } from '../platform/testspace.ts';
 import type { Held } from '../rules/flight.ts';
 
 /** The CSS pixels of mouse moved that push the stick full over, and how fast it drifts back, a share each second:
- *  a turn as fast for the mouse's speed as ever, but taken up and let go twice as soon. */
+ *  a mouse moving steadily holds the stick at its speed over 540 pixels a second, and let rest, the stick is mostly
+ *  back in a quarter of a second. */
 const STICK_PIXELS = 45;
 const RECENTRE = 12;
 

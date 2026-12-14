@@ -15,6 +15,19 @@ import shipstage
 import vesper
 
 
+def heights(points, triangles, x, y):
+    """The lowest and the highest the model's surface is straight up through (`x`, `y`), metres."""
+    a, b, c = (points[triangles[:, k]] for k in range(3))
+    e1, e2, off = (b - a)[:, :2], (c - a)[:, :2], np.array([x, y]) - a[:, :2]
+    den = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]
+    with np.errstate(divide='ignore', invalid='ignore'):
+        u = (off[:, 0] * e2[:, 1] - off[:, 1] * e2[:, 0]) / den
+        v = (e1[:, 0] * off[:, 1] - e1[:, 1] * off[:, 0]) / den
+        z = a[:, 2] + u * (b - a)[:, 2] + v * (c - a)[:, 2]
+    z = z[(u >= 0) & (v >= 0) & (u + v <= 1)]
+    return z.min(), z.max()
+
+
 class TestMeshSpec(unittest.TestCase):
     def test_weld_keeps_one_point_a_millimetre_and_drops_the_triangles_it_closes(self):
         points = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0.0004, 0, 0), (1, 1, 0)]
@@ -94,13 +107,31 @@ class TestShip(unittest.TestCase):
         self.assertEqual((vesper.eased(-1), vesper.eased(0), vesper.eased(1), vesper.eased(2)), (0, 0, 1, 1))
         self.assertAlmostEqual(vesper.eased(0.5), 0.5)
 
-    def test_the_bay_opens_before_the_leg_drops_and_the_leg_stands_below_the_hull(self):
+    def test_stowed_the_gear_sits_inside_the_hull_and_its_shut_doors_inside_the_belly(self):
+        points, triangles = meshspec.read(vesper.SPEC)[:2]
+        x, y, hinge = vesper.BAY
+        shut = math.radians(vesper.BAY_SHUT)
+        for across in np.linspace(0.0, x, 24):
+            for along in np.linspace(y - vesper.BAY_LENGTH / 2, y + vesper.BAY_LENGTH / 2, 26):
+                lowest = hinge - (x - across) * math.sin(shut) - vesper.DOOR_THICK * math.cos(shut)
+                self.assertGreater(lowest, heights(points, triangles, across, along)[0], (across, along))
+        foot_x, foot_y = vesper.FOOT
+        for across in np.linspace(-foot_x, foot_x, 9):
+            for along in np.linspace(y - foot_y, y + foot_y, 13):
+                self.assertGreater(vesper.SOLE, heights(points, triangles, across, along)[0], (across, along))
+        # The piston's top, the highest of the gear, stays under the hull's top.
+        self.assertLess(vesper.SOLE + 1.84, heights(points, triangles, 0.0, y)[1])
+        self.assertGreater(vesper.SOLE, hinge - (x - foot_x) * math.sin(shut), "the doors shut under the foot")
+
+    def test_the_doors_open_clear_of_the_foot_before_it_drops_and_it_stands_below_the_hull(self):
         (opens, opened), (drops, dropped) = vesper.OPENS, vesper.DROPS
         self.assertEqual((opens, dropped), (0.0, 1.0))
-        self.assertLess(drops, opened)
-        self.assertGreater(drops, opens)
+        x = vesper.BAY[0]
+        share = vesper.eased((drops - opens) / (opened - opens))
+        angle = math.radians(vesper.BAY_SHUT + (vesper.BAY_OPEN - vesper.BAY_SHUT) * share)
+        self.assertGreater(x - x * math.cos(angle), vesper.FOOT[0], "the doors' edges are past the foot's sides")
         points = meshspec.read(vesper.SPEC)[0]
-        self.assertLess(vesper.BAY[2] - 0.01 - vesper.DROP, points[:, 2].min() - 1.5)
+        self.assertLess(vesper.SOLE - vesper.DROP, points[:, 2].min() - 1.5)
 
     def test_every_painted_look_is_on_its_channel_s_ramp_and_the_paint_fits_its_byte(self):
         self.assertLessEqual(len(vesper.CHANNELS), 7)

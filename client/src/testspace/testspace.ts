@@ -35,8 +35,8 @@ const SHIP = 'vesper';
  *  camera's ship does. */
 const SMALL_TALL = 270;
 const TICK_SECONDS = 1 / TICK_HZ;
-/** Degrees a turn must pass the middle of two of the forge's views before the ship shows the other: a turn held near
- *  the middle never flickers between them. */
+/** Degrees nearer another of the forge's views must be before the ship shows it, so past the middle of two by half
+ *  that: a turn held near the middle never flickers between them. */
 const VIEW_MARGIN = 1.5;
 
 /** The ships' index under `FORGE`, or null where there is none to read: not rendered yet, or broken. */

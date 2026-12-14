@@ -79,8 +79,9 @@ fn the_script_locks_on_shoots_drones_down_with_bolts_empties_and_refills_the_rac
     assert!(lost_lock, "no missile flew on after its lock went down");
     let hot = ticks.iter().position(|(_, is, _)| is.craft.overheated).expect("the phaser never overheated");
     assert!(ticks[hot..].iter().any(|(_, is, controls)| controls.phaser && !is.craft.overheated), "never cooled");
-    let locks: Vec<usize> = ticks.iter().filter_map(|(_, is, _)| is.craft.lock).collect();
-    assert!(locks.contains(&0) && locks.contains(&5), "the lock never passed from one drone to another");
+    let passed =
+        ticks.iter().any(|(was, is, _)| matches!((was.craft.lock, is.craft.lock), (Some(a), Some(b)) if a != b));
+    assert!(passed, "the lock never passed straight from one drone to another");
     let homing = |slot: usize| ticks.iter().any(|(_, is, _)| is.bolts.iter().any(|bolt| bolt.lock == Some(slot)));
     assert!(homing(0) && homing(5), "no bolts went after each lock");
     let launched = ticks.iter().flat_map(|(_, is, _)| is.missiles).filter(|missile| missile.life > 0);

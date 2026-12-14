@@ -93,9 +93,13 @@ JETS = {
 }
 # The gear: one leg under the middle of the belly, in a bay shut by two doors hinged at its outer edges. The doors
 # swing down and out first, then the leg drops out of the bay, its sleeve half as far as its foot, telescoping.
-BAY = (0.92, -0.5, -0.88)     # the right door's hinge: half the bay's width, the bay's middle along the ship, its roof
+# Stowed, all of it sits just inside the hull, so nothing shows until the doors open (test_ships.py checks it).
+BAY = (0.92, -0.5, -0.68)     # the right door's hinge: half the bay's width, the bay's middle along the ship, height
 BAY_LENGTH = 2.5
 BAY_SHUT, BAY_OPEN = 12.0, 98.0   # degrees each door hangs, its inner edge down: shut, along the belly's slope; open
+DOOR_THICK = 0.065            # metres a door and its stripe stand below its hinge
+SOLE = -0.69                  # the stowed foot's underside, just above the shut doors
+FOOT = (0.78, 1.2)            # the foot's half width and half length
 DROP = 2.5                    # metres the foot drops
 OPENS, DROPS = (0.0, 0.4), (0.3, 1.0)   # the shares of the gear's travel over which the doors open and the leg drops
 DOOR_SWING = 112.0   # degrees each launcher door swings up and out
@@ -195,22 +199,23 @@ def gear():
         inner, keel = -s * x, -s * (x - 0.4)
         parts = [kit.box(f'vesper_bay_door_{name}', (min(inner, 0.0), -half, -0.05), (max(inner, 0.0), half, 0.0),
                          'vesper_gunmetal', bevel=0.012),
-                 kit.box(f'vesper_bay_stripe_{name}', (min(inner, keel), 0.1 - half, -0.065),
+                 kit.box(f'vesper_bay_stripe_{name}', (min(inner, keel), 0.1 - half, -DOOR_THICK),
                          (max(inner, keel), half - 0.1, -0.05), 'vesper_cinnabar')]
         for ob in parts:
             ob.parent = hinge
         hinges[f'bay_{name}'] = hinge
-    sleeve = pivot('vesper_gear_sleeve', (0.0, y, 0.0))
-    for ob in (kit.prism('vesper_gear_sleeve_body', kit.circle(0.36, 12), -0.52, 0.68, 'vesper_gunmetal', axis=2),
-               kit.prism('vesper_gear_collar', kit.circle(0.43, 12), -0.56, -0.42, 'vesper_brass', axis=2,
-                         bevel=EDGE)):
+    sleeve = pivot('vesper_gear_sleeve', (0.0, y, SOLE))
+    for ob in (kit.prism('vesper_gear_sleeve_body', kit.circle(0.36, 12), 0.34, 1.54, 'vesper_gunmetal', axis=2),
+               kit.prism('vesper_gear_collar', kit.circle(0.43, 12), 0.3, 0.44, 'vesper_brass', axis=2, bevel=EDGE)):
         ob.parent = sleeve
-    leg = pivot('vesper_gear_leg', (0.0, y, 0.0))
-    for ob in (kit.prism('vesper_gear_piston', kit.circle(0.24, 10), -0.58, 0.98, 'vesper_titanium', axis=2),
-               kit.box('vesper_gear_ankle', (-0.36, -0.42, -0.69), (0.36, 0.42, -0.54), 'vesper_gunmetal', bevel=EDGE),
-               kit.box('vesper_gear_foot', (-0.78, -1.2, -0.83), (0.78, 1.2, -0.69), 'vesper_porcelain', bevel=0.04),
-               kit.box('vesper_gear_foot_stripe', (-0.12, -1.05, -0.69), (0.12, 1.05, -0.67), 'vesper_cinnabar'),
-               kit.box('vesper_gear_sole', (-0.7, -1.12, -0.86), (0.7, 1.12, -0.83), 'vesper_carbon')):
+    leg = pivot('vesper_gear_leg', (0.0, y, SOLE))
+    foot_x, foot_y = FOOT
+    for ob in (kit.prism('vesper_gear_piston', kit.circle(0.24, 10), 0.28, 1.84, 'vesper_titanium', axis=2),
+               kit.box('vesper_gear_ankle', (-0.36, -0.42, 0.17), (0.36, 0.42, 0.32), 'vesper_gunmetal', bevel=EDGE),
+               kit.box('vesper_gear_foot', (-foot_x, -foot_y, 0.03), (foot_x, foot_y, 0.17), 'vesper_porcelain',
+                       bevel=0.04),
+               kit.box('vesper_gear_foot_stripe', (-0.12, -1.05, 0.17), (0.12, 1.05, 0.19), 'vesper_cinnabar'),
+               kit.box('vesper_gear_sole', (-0.7, -1.12, 0.0), (0.7, 1.12, 0.03), 'vesper_carbon')):
         ob.parent = leg
     hinges.update(sleeve=sleeve, leg=leg)
     return hinges
@@ -241,14 +246,14 @@ def eased(share):
 
 
 def pose_gear(hinges, down):
-    """The gear from stowed (0), its bay shut flush with the belly, to down (1): the doors open, then the leg drops."""
+    """The gear from stowed (0), its bay shut just inside the belly, to down (1): the doors open, then the leg drops."""
     doors = eased((down - OPENS[0]) / (OPENS[1] - OPENS[0]))
     drop = eased((down - DROPS[0]) / (DROPS[1] - DROPS[0]))
     for name in ('left', 'right'):
         angle = BAY_SHUT + (BAY_OPEN - BAY_SHUT) * doors
         hinges[f'bay_{name}'].rotation_euler = (0.0, math.radians(-side_of(name) * angle), 0.0)
-    hinges['sleeve'].location.z = -DROP / 2 * drop
-    hinges['leg'].location.z = -DROP * drop
+    hinges['sleeve'].location.z = SOLE - DROP / 2 * drop
+    hinges['leg'].location.z = SOLE - DROP * drop
 
 
 def pose_doors(hinges, open_share):

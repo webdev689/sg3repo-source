@@ -296,6 +296,7 @@ fn a_drone_held_near_the_nose_is_locked_after_its_ticks_and_the_lock_holds_near_
     let kept = aimed(&[(2, off_nose(150.0, 25.0))], Some(2), 1).craft;
     assert_eq!((kept.aim, kept.lock), (None, Some(2)), "a lock holds near the nose");
     assert_eq!(aimed(&[(2, off_nose(150.0, 35.0))], Some(2), 1).craft.lock, None, "and lets go past it");
+    assert_eq!(aimed(&[(2, off_nose(LOCK_RANGE + 1.0, 20.0))], Some(2), 1).craft.lock, None, "and out of reach");
     assert_eq!(aimed(&[(2, off_nose(150.0, 180.0))], Some(2), 1).craft.lock, None, "and behind");
     assert_eq!(aimed(&[], Some(2), 1).craft.lock, None, "and once its drone is down");
 }

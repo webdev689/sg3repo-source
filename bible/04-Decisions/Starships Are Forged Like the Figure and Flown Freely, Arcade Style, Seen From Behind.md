@@ -80,7 +80,7 @@ Each is the owner's to change.
 | The blasters fire by turns, a bolt each 7 ticks; the missiles lock at launch onto the nearest drone ahead and home on it; the phaser overheats and locks until it cools; the lock and the damage since changed by [[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]] | [[Flight]] |
 | Six practice drones hold still ahead of where a flight starts and come back three seconds after they are shot down | [[Flight]] |
 | The controls: W and S thrust and the retro, A and D strafe, R and F up and down, Q and E roll, the mouse as a stick that steers the nose, Shift boost, G the gear, the left button the blasters, the right the missiles, Space the phaser | [[Testspace]] |
-| The camera stands 30 m behind the ship, eases after its turns, lets it run ahead or fall behind by up to 3 m, and shows its middle 62% down the view | [[Testspace]] |
+| The camera stands 30 m behind the ship, eases after its turns, lets it run ahead or fall behind by up to 3 m, and shows its middle 62% down the view; its easing and its trail since changed by [[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]] | [[Testspace]] |
 | The view is drawn about 270 pixels tall and laid on the screen in whole pixels | [[Testspace]] |
 | The readout: a ring where the guns point, a bracket about each drone, and the rack, the gear, the phaser's heat and the speed at the bottom left | [[Testspace]] |
 | The bolts are ember, the beam photon, a missile's smoke void, the readout photon with hazard for drones and ember for a lock | [[Testspace]] |

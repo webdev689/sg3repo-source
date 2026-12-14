@@ -103,6 +103,7 @@ mod tests {
         assert!(layout.contains("export const JETS = ['nose_left', 'nose_right', 'nose_up', 'nose_down', "));
         assert!(layout.contains("export const MUZZLE_LEFT: readonly number[] = [-3.45, 1.7, 0.35];\n"));
         assert!(layout.contains("export const LENS: readonly number[] = [0.0, 6.6, -0.62];\n"));
+        assert!(layout.contains(&format!("export const LOCK_TICKS = {LOCK_TICKS};\nexport const CONVERGE = 200.0;\n")));
         let line = layout.lines().find_map(|line| line.strip_prefix("export const START_WORLD: readonly number[] = "));
         let written: Vec<u64> =
             row(line.expect("the start's world").trim_end_matches("];")).into_iter().map(f64::to_bits).collect();

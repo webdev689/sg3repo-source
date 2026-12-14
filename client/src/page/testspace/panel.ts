@@ -1,6 +1,6 @@
 // The testspace's panel, over the view's top left: a list of the colours for each of the ship's paint channels, and
-// the controls' list, folding away. The lists come once the ship's thread says
-// what the ship can be painted with; a choice asks it at once. Focus goes back to the canvas after each choice, so
+// the controls' list, folding away. The lists come once the ship's thread says what the ship can be painted with; a
+// choice asks it at once. Focus goes back to the canvas after each choice, so
 // the keys fly the ship again at once.
 import { type Ask, BINDINGS, type Paint, type Paintable, type Said } from '../../platform/testspace.ts';
 

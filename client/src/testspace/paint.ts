@@ -50,7 +50,8 @@ export function packPaint(
   const values = new Float32Array(PAINT_FLOATS);
   values.set([small.width, small.height, 0, 0, depth.base, depth.scale, FARTHEST, 0], 0);
   channels.slice(0, CHANNELS).forEach((channel, index) => {
-    const colour = COLOURS[paint.colours[channel.name] ?? ''] ?? channel;
+    const named = paint.colours[channel.name] ?? '';
+    const colour = Object.hasOwn(COLOURS, named) ? (COLOURS[named] ?? channel) : channel;
     const [drawn, painted] = [rampOf(palette, channel.ramp), rampOf(palette, colour.ramp)];
     for (let step = 0; step < 16; step++) {
       const shifted = Math.max(0, Math.min(15, step - channel.step + colour.step));

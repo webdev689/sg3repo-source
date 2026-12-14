@@ -66,7 +66,7 @@ test('the readout rings the aim ahead, brackets the drones up in front, the home
   assert.equal(boxes.filter((ink) => ink === 4).length, (2 + 3 + 1) * 6, 'the bars filled, three missiles, the gear');
 });
 
-test("the aimed drone's bracket closes in as the lock comes, the locked one is crossed, a damaged one shows its strength", () => {
+test("the aimed drone's bracket closes as the lock comes; the lock is crossed; a hurt drone shows its strength", () => {
   const chase = chased();
   const drones: Drone[] = [{ place: [0, 140, 0], hp: 5, live: true }];
   const drawn = (craft: Craft) => {

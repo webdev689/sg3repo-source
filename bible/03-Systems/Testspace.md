@@ -71,7 +71,8 @@ Cloudflare Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
 - **The chase camera** stands 30 m behind the craft and looks down at it at the forge's 12°, so the ship shows at the
   forge's scale. It eases to the craft's turn quickly, so a turn shows the ship turned a little before the camera
   follows (the fastest pitch lags 8°), and lets a strafe or a lift carry the craft up to 3 m across the view before it
-  catches up. A move along the nose never shows, so at any speed the ship holds still on the view. The ship's middle
+  catches up. A move along the craft's nose never shows, even in a turn, so at any speed the ship holds still on the
+  view. The ship's middle
   sits 62% down the view. Under reduced motion the camera stays square behind the craft.
 - **The ship** is the forge's view nearest the craft's turn off the camera's, held until another is nearer by 1.5°,
   so a turn near the middle of two views never flickers between them. Its layers are stacked: the hull; the gear by

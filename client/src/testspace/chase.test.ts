@@ -72,7 +72,7 @@ test('flying along the nose, however fast, the craft holds still at the middle o
   }
 });
 
-test('a spin turns the craft about its own axes as the flight does', () => {
+test('a spin turns the craft about its own axes, and keeps it a unit turn', () => {
   // Nose up, a quarter of a turn about the right wing: the nose points up.
   const up = spun(LEVEL, [Math.PI, 0, 0], 0.5);
   near(rotate(up, [0, 1, 0])[2], 1, 'nose up');
@@ -83,6 +83,26 @@ test('a spin turns the craft about its own axes as the flight does', () => {
   for (const axis of [0, 1, 2]) near(after[axis] ?? 0, before[axis] ?? 0, `nose ${axis}`);
   near(Math.hypot(...rolled), 1, 'unit');
   assert.deepEqual(spun(turned, [0, 0, 0], 1), turned);
+});
+
+test('a lift trails the same at any frame rate, and a turn flying on along the nose never trails', () => {
+  const lifted = (rate: number) => {
+    const chase = new Chase(12, 10, LEVEL);
+    for (let frame = 0; frame <= rate * 2; frame++)
+      chase.follow([0, 0, (frame / rate) * 20], LEVEL, 1 / rate, 480, 270);
+    return chase.seen([0, 0, 40]).y;
+  };
+  assert.ok(Math.abs(lifted(60) - lifted(144)) < 0.5, `${lifted(60)} at 60 Hz, ${lifted(144)} at 144 Hz`);
+  assert.ok(lifted(60) < 270 * 0.62 - 10, 'and it shows: the craft runs ahead of the camera, above the middle');
+  const chase = new Chase(12, 10, LEVEL);
+  let [turn, place] = [LEVEL, [0, 0, 0] as [number, number, number]];
+  for (let frame = 0; frame < 120; frame++) {
+    turn = spun(turn, [0, 0, -1.9], 1 / 60);
+    const nose = rotate(turn, [0, 1, 0]);
+    place = [place[0] + nose[0] * 0.75, place[1] + nose[1] * 0.75, place[2] + nose[2] * 0.75];
+    chase.follow(place, turn, 1 / 60, 480, 270);
+  }
+  near(chase.seen(place).x, 240, 'centred in the turn');
 });
 
 test('a steady turn lags well inside the grid', () => {

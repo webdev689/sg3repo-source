@@ -78,6 +78,7 @@ fn a_world_not_finite_or_with_a_turn_off_unit_length_or_a_count_it_cannot_hold_i
         (CRAFT_HEAT, f64::NAN),
         (CRAFT_AIM, 6.0),
         (CRAFT_AIM_TICKS, 0.5),
+        (CRAFT_AIM_TICKS, f64::from(u32::MAX)),
         (CRAFT_LOCK, -2.0),
         (CRAFT_LOCK, f64::NAN),
         (CRAFT_GUN_WAIT, -1.0),

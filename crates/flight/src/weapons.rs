@@ -179,9 +179,9 @@ fn nose(craft: &Craft) -> Vector {
     rotated(craft.turn, NOSE)
 }
 
-/// A shot from `place` toward `aim` (along the nose where they meet): its velocity, the craft's own speed that way,
-/// if forward, and `kick` more, and the way it goes. Only the way counts: the craft's drift sideways is left behind,
-/// so a shot goes where it is aimed.
+/// A shot's velocity from `place` toward `aim` (along the nose where they meet): the craft's own speed that way, if
+/// forward, and `kick` more. Only that way counts: the craft's drift sideways is left behind, so a shot goes where it
+/// is aimed.
 fn shot(craft: &Craft, place: Vector, aim: Vector, kick: f64) -> Vector {
     let way = way_to(place, aim).unwrap_or_else(|| nose(craft));
     scaled(way, larger(dot(craft.velocity, way), 0.0) + kick)
@@ -200,10 +200,9 @@ pub(crate) fn fire_blasters(
         return Craft { gun_wait, ..*craft };
     }
     let place = craft.point(if craft.next_gun == Gun::Left { MUZZLE_LEFT } else { MUZZLE_RIGHT });
-    let lock = craft.lock.filter(|slot| live(targets, Some(*slot)).is_some());
-    let aim = live(targets, lock).map_or_else(|| craft.point([0.0, CONVERGE, 0.0]), |target| target.place);
+    let aim = live(targets, craft.lock).map_or_else(|| craft.point([0.0, CONVERGE, 0.0]), |target| target.place);
     if let Some(slot) = bolts.iter_mut().min_by_key(|bolt| bolt.life) {
-        *slot = Bolt { place, velocity: shot(craft, place, aim, BOLT_SPEED), life: BOLT_TICKS, lock };
+        *slot = Bolt { place, velocity: shot(craft, place, aim, BOLT_SPEED), life: BOLT_TICKS, lock: craft.lock };
     }
     Craft { gun_wait: GUN_TICKS, next_gun: craft.next_gun.other(), ..*craft }
 }
@@ -234,10 +233,10 @@ pub(crate) fn fire_missiles(
     }
     // The tubes take turns by the rack's count, so a full rack starts from the left.
     let place = craft.point(if rack % 2 == 0 { TUBE_LEFT } else { TUBE_RIGHT });
-    let lock = craft.lock.filter(|slot| live(targets, Some(*slot)).is_some());
-    let aim = live(targets, lock).map_or_else(|| add(place, nose(craft)), |target| target.place);
+    let aim = live(targets, craft.lock).map_or_else(|| add(place, nose(craft)), |target| target.place);
     if let Some(slot) = missiles.iter_mut().min_by_key(|missile| missile.life) {
-        *slot = Missile { place, velocity: shot(craft, place, aim, MISSILE_KICK), life: MISSILE_TICKS, lock };
+        let velocity = shot(craft, place, aim, MISSILE_KICK);
+        *slot = Missile { place, velocity, life: MISSILE_TICKS, lock: craft.lock };
     }
     Craft { missile_wait: LAUNCH_TICKS, open_wait: OPEN_TICKS, rack: rack - 1, ..readied }
 }

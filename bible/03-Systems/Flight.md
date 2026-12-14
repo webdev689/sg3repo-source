@@ -39,8 +39,9 @@ points, and it gives the same result to the bit natively and in the page ([[The 
   jets. The flight assist damps the drift on each axis let go of, so the craft goes where it points. Speed has a soft
   cap: thrust never pushes past it, and speed over it bleeds away.
 - **What it shows**, written each tick for the page and never read back: its engines' thrust (none, low, high), its
-  ten jets as bits (only a strafe or a lift fires jets: the nose's and the tail's on that side; the retro and the
-  turns fire none), the gear's and the missile doors' shares down and open, and the beam's length.
+  ten jets as bits (only a strafe or a lift fires jets: the nose's and the tail's that blow the other way, so a
+  strafe right fires the left ones; the retro and the turns fire none), the gear's and the missile doors' shares
+  down and open, and the beam's length.
 - **The lock** (`lock.rs`): each tick the craft aims at the live drone nearest its nose, within its reach and a narrow
   angle. Held there for the lock's time, the drone is locked. The lock holds while the drone is up, within reach and
   within a wider angle of the nose; aiming at another as long locks that one instead.

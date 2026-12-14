@@ -8,6 +8,7 @@ use crate::craft::{
     JET_TAIL_LEFT_UP, JET_TAIL_RIGHT, JET_TAIL_RIGHT_DOWN, JET_TAIL_RIGHT_UP, Thrust,
 };
 use crate::frame::length_squared;
+use crate::lock::LOCK_TICKS;
 use crate::step::{World, start};
 use crate::targets::{FULL_HP, HITS, Hit, HitKind, TARGETS, Target};
 use crate::weapons::{BOLTS, Bolt, MISSILES, Missile, RACK};
@@ -284,7 +285,7 @@ impl Craft {
             heat: share(floats[CRAFT_HEAT])?,
             overheated: floats[CRAFT_OVERHEATED] > 0.5,
             aim: slot(floats[CRAFT_AIM])?,
-            aim_ticks: count(floats[CRAFT_AIM_TICKS])?,
+            aim_ticks: count(floats[CRAFT_AIM_TICKS]).filter(|ticks| *ticks <= LOCK_TICKS)?,
             lock: slot(floats[CRAFT_LOCK])?,
             gun_wait: count(floats[CRAFT_GUN_WAIT])?,
             next_gun,

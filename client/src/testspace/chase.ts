@@ -125,7 +125,9 @@ export class Chase {
     const moved: Vec3 = this.focus
       ? [this.focus[0] - place[0], this.focus[1] - place[1], this.focus[2] - place[2]]
       : [0, 0, 0];
-    const off = along(moved, -dot(moved, level), level);
+    // The craft's move along its nose is taken out along the look, so what trails is only what crosses the view.
+    const nose = rotate(turn, [0, 1, 0]);
+    const off = along(moved, -dot(moved, look) / dot(nose, look), nose);
     const across = (way: Vec3) => Math.max(-MOST_TRAIL, Math.min(MOST_TRAIL, dot(off, way) * keep));
     this.focus = along(along(place, across(right), right), across(up), up);
     this.eye = along(this.focus, -DISTANCE, look);

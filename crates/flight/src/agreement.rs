@@ -176,7 +176,7 @@ impl Draw {
         craft.turn = if turn == [0.0; 4] { LEVEL } else { normalised(turn) };
         (craft.gear, craft.doors, craft.heat, craft.overheated) =
             (self.share(), self.share(), self.share(), self.flag());
-        (craft.aim, craft.aim_ticks, craft.lock) = (self.slot(), self.count(LOCK_TICKS + 2), self.slot());
+        (craft.aim, craft.aim_ticks, craft.lock) = (self.slot(), self.count(LOCK_TICKS + 1), self.slot());
         (craft.gun_wait, craft.next_gun) = (self.count(GUN_TICKS + 2), Gun::ALL[self.pick(2)]);
         (craft.missile_wait, craft.open_wait) = (self.count(LAUNCH_TICKS + 2), self.count(OPEN_TICKS + 2));
         (craft.reload, craft.burn_wait, craft.rack) =
