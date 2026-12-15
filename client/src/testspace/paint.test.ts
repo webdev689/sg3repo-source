@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { type Palette, type Rgb, readPalette } from '../forge/palette.ts';
 import { addSprite, asDrawn, COLOURS, crispScale, packPaint } from './paint.ts';
+import { SPRITE_FLOATS } from './spaceShader.ts';
 
 const ramp = (base: number): Rgb[] => Array.from({ length: 16 }, (_unused, step) => [base, step, 0] as const);
 const PALETTE: Palette = new Map([
@@ -47,10 +48,24 @@ test("every colour is a step of one of the palette's ramps", () => {
   }
 });
 
-test("a sprite's corner lands its middle where asked, at its scale", () => {
+test("a sprite lands its frame's middle on a whole pixel, its corner kept off it in texels", () => {
   const sprites: number[] = [];
-  addSprite(sprites, [1, 10, 20, 30, 40, -15, -8], 100, 50, 30, 2, true);
-  assert.deepEqual(sprites, [70, 34, 30, 1, 10, 20, 2, 1, 30, 40]);
+  addSprite(sprites, [1, 10, 20, 30, 40, -15, -8], 100.4, 49.6, 30, 2, true);
+  assert.deepEqual(sprites, [100, 50, 30, 1, 10, 20, 2, 1, 30, 40, -15, -8]);
+});
+
+test('the layers of one frame take their texels off one grid at a scale between whole pixels', () => {
+  // A boost's fall-back draws the ship at a share like this; a door rounded apart from the hull jitters against it.
+  const sprites: number[] = [];
+  for (const offset of [-60, -1, -14, 7])
+    addSprite(sprites, [0, 0, 0, 8, 8, offset, offset], 480.3, 135.7, 30, 0.9183, true);
+  for (let start = 0; start < sprites.length; start += SPRITE_FLOATS) {
+    assert.deepEqual(sprites.slice(start, start + 2), [480, 136], 'every layer is laid off the one middle');
+    assert.ok(
+      Number.isInteger(sprites[start + 10]) && Number.isInteger(sprites[start + 11]),
+      'its corner off it is whole texels',
+    );
+  }
 });
 
 test('a scale keeps texels square: whole numbers up close, whole shares far off', () => {

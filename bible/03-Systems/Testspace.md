@@ -99,8 +99,10 @@ the ship, its drones and its shots ([[The Room]]), and the page predicts them.
 - **The ship** is the forge's view nearest the craft's turn off the camera's, held until another is nearer by 1.5°,
   so a turn near the middle of two views never flickers between them. Its layers are stacked: the hull; the gear by
   how far it is down; the missile doors by how far they are open; the engines' low or high plume, flickering 12 times
-  a second; each jet firing; a muzzle's flash as its gun fires; the phaser's lens while the beam burns. Each pixel
-  sits at its own depth, and its paint is moved step for step to the colour chosen.
+  a second; each jet firing; a muzzle's flash as its gun fires; the phaser's lens while the beam burns. Every layer is
+  laid off the frame's middle, put on a whole pixel, and takes its texels off one grid at any scale, so as a boost's
+  fall-back draws the ship smaller no door, gear or plume slips a pixel against the hull. Each pixel sits at its own
+  depth, and its paint is moved step for step to the colour chosen.
 - **The others' ships** in its room are drawn as their snapshots show them, a little behind, gliding between the
   room's places ([[Prediction]]), each at the forge's view of its own turn, held as the player's own; their gear,
   doors, plumes, jets and beam as their craft has them, with no gun's flash. Their drones and their shots are not

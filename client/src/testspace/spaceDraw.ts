@@ -124,7 +124,7 @@ export class SpaceDraw {
               attributes: [
                 { shaderLocation: 0, offset: 0, format: 'float32x4' },
                 { shaderLocation: 1, offset: 16, format: 'float32x4' },
-                { shaderLocation: 2, offset: 32, format: 'float32x2' },
+                { shaderLocation: 2, offset: 32, format: 'float32x4' },
               ],
             },
           ],

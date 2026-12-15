@@ -62,8 +62,9 @@ export function packPaint(
   return values;
 }
 
-/** Adds a sprite of `cell` to `sprites`: the frame's middle lands on (`x`, `y`) of the view, `depth` metres along the
- *  look, drawn `scale` view pixels a texel; `painted` takes the ship's paint. */
+/** Adds a sprite of `cell` to `sprites`: the frame's middle lands on the whole pixel nearest (`x`, `y`) of the view,
+ *  `depth` metres along the look, drawn `scale` view pixels a texel; `painted` takes the ship's paint. Its corner stays
+ *  off the middle in texels, so the layers of one frame, laid on one middle, keep to one grid at any scale. */
 export function addSprite(
   sprites: number[],
   cell: SheetCell,
@@ -74,8 +75,8 @@ export function addSprite(
   painted: boolean,
 ): void {
   const [page, sourceX, sourceY, width, height, offsetX, offsetY] = cell;
-  const corner = [Math.round(x + offsetX * scale), Math.round(y + offsetY * scale)];
-  sprites.push(corner[0] ?? 0, corner[1] ?? 0, depth, painted ? 1 : 0, sourceX, sourceY, scale, page, width, height);
+  sprites.push(Math.round(x), Math.round(y), depth, painted ? 1 : 0, sourceX, sourceY, scale, page, width, height);
+  sprites.push(offsetX, offsetY);
 }
 
 /** The scale a thing drawn `pxPerM` pixels a metre shows at, where the view spans `spans` pixels a metre: a whole
