@@ -159,6 +159,12 @@ class TestShip(unittest.TestCase):
         for (_, cool), (_, hot) in zip(low, high):
             self.assertGreater(steps[hot], steps[cool], hot)
 
+    def test_the_jets_flares_are_the_engines_light_and_flicker_as_the_plumes_do(self):
+        for look in ('fx_gas_outer', 'fx_gas_core'):
+            self.assertEqual(shipfx.PAINT.get(look), shipfx.PAINT['fx_plume_core'], look)
+        for jet in vesper.JETS:
+            self.assertEqual(shipfx.MOUNTED[f'jet_{jet}'][0], 1 + shipfx.MOUNTED['thrust_low'][0], jet)
+
     def test_a_flame_swells_to_its_width_then_narrows_to_its_tip(self):
         profile = shipfx.flame(2.0, 0.6, head=0.25, n=8)
         self.assertEqual((profile[0][0], profile[-1][0]), (0.0, 2.0))

@@ -52,7 +52,7 @@ test("a gun's flash starts as its wait starts again, on the side that fired", ()
   assert.equal(shots.showing(0).fired.right, Infinity);
 });
 
-test('a jet counts the time it has fired, from its first tick, and forgets it when it stops', () => {
+test('a jet counts the time it has fired from its first tick, then the time since it stopped until it fires again', () => {
   const shots = new Shots();
   const firing: Craft = { ...CRAFT, jets: ['nose_left'] };
   shots.ticked(firing, [], [], TICK);
@@ -61,6 +61,11 @@ test('a jet counts the time it has fired, from its first tick, and forgets it wh
   assert.ok(Math.abs((shots.showing(0).jetSeconds.get('nose_left') ?? 0) - TICK) < 1e-12);
   shots.ticked(CRAFT, [], [], TICK);
   assert.equal(shots.showing(0).jetSeconds.has('nose_left'), false);
+  assert.equal(shots.showing(0).jetsOut.get('nose_left'), 0);
+  shots.ticked(CRAFT, [], [], TICK);
+  assert.ok(Math.abs((shots.showing(0).jetsOut.get('nose_left') ?? 0) - TICK) < 1e-12);
+  shots.ticked(firing, [], [], TICK);
+  assert.equal(shots.showing(0).jetsOut.has('nose_left'), false);
 });
 
 test("a missile's trail follows it tick to tick, and a missile far from any trail starts its own", () => {
