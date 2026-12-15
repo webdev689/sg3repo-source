@@ -152,6 +152,13 @@ class TestShip(unittest.TestCase):
             self.assertGreater(frames, 0, name)
             self.assertTrue(callable(build), name)
 
+    def test_a_boost_s_plume_is_over_three_times_the_low_s_and_a_step_hotter_throughout(self):
+        steps = {look: step for look, (_, step) in shipfx.GLOWS.items()}
+        low, high = shipfx.PLUMES[False], shipfx.PLUMES[True]
+        self.assertGreater(high[0][0][0], 3 * low[0][0][0])
+        for (_, cool), (_, hot) in zip(low, high):
+            self.assertGreater(steps[hot], steps[cool], hot)
+
     def test_a_flame_swells_to_its_width_then_narrows_to_its_tip(self):
         profile = shipfx.flame(2.0, 0.6, head=0.25, n=8)
         self.assertEqual((profile[0][0], profile[-1][0]), (0.0, 2.0))

@@ -92,17 +92,21 @@ def star(r_out, r_in, points, turn=0.0):
 
 
 FLICKER = (1.0, 0.84, 0.93)   # each frame's length, of the flame's full
+# Each power's plume, outermost first: each flame's length and width, metres, and its glow. The high's, a boost's, is
+# over three times the low's length and a step hotter throughout.
+PLUMES = {
+    False: (((2.6, 0.95), 'fx_plume_outer'), ((1.7, 0.72), 'fx_plume_mid'), ((0.9, 0.46), 'fx_plume_core')),
+    True: (((8.5, 1.5), 'fx_plume_mid'), ((5.6, 1.1), 'fx_plume_core'), ((3.0, 0.7), 'fx_plume_hot')),
+}
 
 
 def plumes(high):
-    """Both engines' plumes, low or `high` power, outermost first: an outer flame, a middle, a core, and the nozzle's
-    mouth alight; the high's longer and wider, its mouth white-hot."""
+    """Both engines' plumes, low or `high` power (`PLUMES`), outermost first: an outer flame, a middle, a core, and
+    the nozzle's mouth alight, the high's white-hot."""
     def frame(f):
         k = FLICKER[f]
-        sizes = ((6.0, 1.3), (4.0, 0.95), (2.2, 0.62)) if high else ((2.6, 0.95), (1.7, 0.72), (0.9, 0.46))
-        mats = ('fx_plume_outer', 'fx_plume_mid', 'fx_plume_core')
         obs = []
-        for n, ((length, width), mat) in enumerate(zip(sizes, mats)):
+        for n, ((length, width), mat) in enumerate(PLUMES[high]):
             for side in ('left', 'right'):
                 at, way = vesper.MOUNTS[f'thrust_{side}']
                 obs.append(cone(f'fx_plume_{n}_{side}', at, way,
