@@ -1,6 +1,7 @@
-// Everyone else in the room as the testground draws them: each in the figure's own dress, its weapons stowed, posed by
-// what their body reads as, and standing where the room's link draws them. Each keeps its own card, so one whose
-// strips are loading holds its last frame, and its own beat for the moves that loop; one gone from the room is let go.
+// Everyone else in the room as the testground draws them: each in the dress and sight their page sent, its weapons
+// stowed, posed by what their body reads as, and standing where the room's link draws them. Each keeps its own card,
+// so one whose strips are loading holds its last frame, and its own beat for the moves that loop; one gone from the
+// room is let go.
 import { BODY_VZ } from '../../../generated/messages/ts/walkerLayout.ts';
 import { type CardDraw, CardSlot } from '../forge/cardDraw.ts';
 import type { CardLit } from '../forge/cardLight.ts';
@@ -9,9 +10,11 @@ import { type ForgeIndex, framesOf } from '../forge/looks.ts';
 import type { SkinSwap } from '../forge/stack.ts';
 import type { StripStore } from '../forge/strips.ts';
 import { Loop, viewOf } from '../forge/views.ts';
+import type { Skin } from '../platform/testground.ts';
 import { type Body, readBody } from '../rules/walker.ts';
 import { KeptCard } from './figureCard.ts';
 import { shownMove } from './moves.ts';
+import { FIRST_WORN, type Worn, readWorn } from './worn.ts';
 
 /** Another player's figure as it is drawn from frame to frame. */
 interface Other {
@@ -20,15 +23,18 @@ interface Other {
   readonly loop: Loop;
   /** How long it has been landing, seconds. */
   landing: number;
+  /** What it wears, read from the text its page sent. */
+  text: string;
+  worn: Worn;
 }
 
-/** What the others are drawn with this frame: the forge's index and strips, the figure's dress, its skin, the eye
- *  they are seen from, and how they are lit. */
+/** What the others are drawn with this frame: the forge's index and strips, the weapons every figure carries, the
+ *  skin swap for each skin, the eye they are seen from, and how they are lit. */
 export interface OthersLook {
   readonly index: ForgeIndex;
   readonly strips: StripStore;
-  readonly figure: Figure;
-  readonly skin: SkinSwap;
+  readonly carried: Figure['carried'];
+  readonly skinOf: (skin: Skin) => SkinSwap;
   readonly eye: readonly [number, number];
   readonly lit: CardLit;
 }
@@ -53,27 +59,41 @@ export class Others {
     this.cards = cards;
   }
 
-  /** Draws each of `bodies`, by player, into `pass` as `look` has them, `seconds` after the last frame. */
-  draw(pass: GPURenderPassEncoder, bodies: ReadonlyMap<number, Body>, seconds: number, look: OthersLook): void {
+  /** Draws each of `bodies`, by player, into `pass` as `look` has them, each in what `dresses` says its page sent,
+   *  `seconds` after the last frame. */
+  draw(
+    pass: GPURenderPassEncoder,
+    bodies: ReadonlyMap<number, Body>,
+    dresses: ReadonlyMap<number, string>,
+    seconds: number,
+    look: OthersLook,
+  ): void {
     for (const player of this.drawn.keys()) if (!bodies.has(player)) this.drawn.delete(player);
-    const { index, strips, figure, skin, eye } = look;
-    const stowed = { ...figure, carried: figure.carried.map((held) => ({ ...held, carry: 'stowed' as const })) };
-    const frames = (move: string) => framesOf(index, figure.body, move);
+    const { index, strips, eye } = look;
+    const carried = look.carried.map((held) => ({ ...held, carry: 'stowed' as const }));
     for (const [player, body] of bodies) {
       const other = this.drawn.get(player) ?? {
         card: new KeptCard(),
         slot: new CardSlot(this.cards),
         loop: new Loop(),
         landing: 0,
+        text: '',
+        worn: FIRST_WORN,
       };
       this.drawn.set(player, other);
+      const text = dresses.get(player) ?? '';
+      if (text !== other.text) [other.text, other.worn] = [text, text ? readWorn(text) : FIRST_WORN];
+      const { dress, sight } = other.worn;
+      const frames = (move: string) => framesOf(index, dress.body, move);
       const { x, y, z, facing, pose } = readBody(body);
       other.landing = pose === 'land' ? other.landing + seconds : 0;
       const { move, frame } = otherMove(body, other.landing, frames, other.loop, seconds);
       const { view, mirrored } = viewOf(facing, x, y, eye[0], eye[1]);
-      const stacked = layersOf(stowed, move, index);
-      const layers = mirrored ? mirroredLayers(stacked, move, index, figure.body) : stacked;
-      const job = other.card.now(index, strips, { body: figure.body, layers, move, frame, view, mirrored }, skin);
+      const figure = { body: dress.body, outfit: dress.outfit, helmet: dress.helmet, carried, sight };
+      const stacked = layersOf(figure, move, index);
+      const layers = mirrored ? mirroredLayers(stacked, move, index, dress.body) : stacked;
+      const picture = { body: dress.body, layers, move, frame, view, mirrored };
+      const job = other.card.now(index, strips, picture, look.skinOf(dress.skin));
       if (job) other.slot.drawn(pass, job, { kind: 'world', feet: [x, y, z], eye }, look.lit);
     }
   }

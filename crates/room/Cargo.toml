@@ -4,7 +4,7 @@ version = "0.0.0"
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
-description = "The authoritative room: players, their numbered inputs taken fairly, the clock its host ticks, and each viewer's snapshot."
+description = "The authoritative room: players, their numbered inputs taken fairly, what each wears, the clock its host ticks, and each viewer's snapshot."
 
 [dependencies]
 rules = { path = "../rules" }

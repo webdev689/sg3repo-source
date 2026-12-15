@@ -74,6 +74,25 @@ test('two players in one room each see their own body at once and the other move
   assert.deepEqual([...mover.said, ...watcher.said], [null, null]);
 });
 
+test("each player's dress reaches the others, whole to one who joins later, a change too, and goes with them", async () => {
+  const { host, clock } = hosted();
+  const [dressed, watcher] = [player(host, clock, 'dressed'), player(host, clock, 'watcher')];
+  dressed.link.dress = '{"outfit":"meridian"}';
+  const held = (...links: RoomLink[]): [RoomLink, Held][] => links.map((link) => [link, STILL]);
+  await play(clock, 20, held(dressed.link, watcher.link));
+  const number = [...watcher.link.drawn(0, 0).others.keys()][0] ?? 0;
+  assert.deepEqual([...watcher.link.dresses], [[number, '{"outfit":"meridian"}']]);
+  assert.deepEqual([...dressed.link.dresses], [], 'none from a page that sent none, and never its own');
+  const late = player(host, clock, 'late');
+  dressed.link.dress = '{"outfit":"none"}';
+  await play(clock, 90, held(dressed.link, watcher.link, late.link));
+  assert.deepEqual([...late.link.dresses], [[number, '{"outfit":"none"}']]);
+  assert.deepEqual([...watcher.link.dresses], [[number, '{"outfit":"none"}']]);
+  dressed.channels[0]?.close();
+  await play(clock, 10, held(watcher.link));
+  assert.deepEqual([...watcher.link.dresses], [], 'gone with its player');
+});
+
 test('the body predicted is the one drawn on the last tick, and moves a tick at a time', async () => {
   const { host, clock } = hosted();
   const mover = player(host, clock, 'mover');

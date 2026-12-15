@@ -22,6 +22,8 @@ pub enum Refused {
         expected: u32,
         got: u32,
     },
+    /// A dress no page writes: empty, past `DRESS_MOST` bytes, or not of printable ASCII.
+    BadDress,
 }
 
 /// How far behind the last input received a number counts as before it, not after: half the numbers, so the order

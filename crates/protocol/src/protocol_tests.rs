@@ -1,11 +1,11 @@
-use crate::browser::{FromRoom, Welcome, hello_bytes, inputs_bytes, read_from_room};
+use crate::browser::{FromRoom, Welcome, dress_bytes, hello_bytes, inputs_bytes, read_from_room};
 use crate::to_room::FROM_A_BROWSER;
 use crate::wire::to_room::{
     ToRoom as WireToRoom, ToRoomArgs, ToRoomBody, finish_to_room_buffer, root_as_to_room_with_opts,
 };
 use crate::{MESSAGE_MOST, PROTOCOL, ToRoom, Unread, read_to_room, snapshot_bytes, welcome_bytes};
 use flatbuffers::{FlatBufferBuilder, InvalidFlatbuffer};
-use room::{Input, SNAPSHOT_EVERY};
+use room::{DRESS_MOST, Input, SNAPSHOT_EVERY};
 use rules::TICK_HZ;
 use walker::course::START;
 use walker::{Body, Controls, Mode, Over};
@@ -65,6 +65,15 @@ fn inputs_are_read_as_the_page_wrote_them_to_the_bit() {
 }
 
 #[test]
+fn a_dress_is_read_as_the_page_wrote_it_and_the_longest_is_well_within_an_honest_message_s_size() {
+    let dress = r#"{"body":"unisex","skin":"skin_mid","outfit":"usc_patrol","helmet":true,"sight":"optic"}"#;
+    assert_eq!(read_to_room(&dress_bytes(dress)), Ok(ToRoom::Dress(dress.into())));
+    let longest = dress_bytes(&"a".repeat(DRESS_MOST));
+    assert!(longest.len() < FROM_A_BROWSER.max_apparent_size, "{} bytes", longest.len());
+    assert!(matches!(read_to_room(&longest), Ok(ToRoom::Dress(read)) if read.len() == DRESS_MOST));
+}
+
+#[test]
 fn a_welcome_is_read_as_the_room_wrote_it() {
     let welcome = Welcome { protocol: PROTOCOL, player: 3, tick_hz: TICK_HZ, snapshot_every: SNAPSHOT_EVERY };
     assert_eq!(read_from_room(&welcome_bytes(3)), Some(FromRoom::Welcome(welcome)));
@@ -72,8 +81,14 @@ fn a_welcome_is_read_as_the_room_wrote_it() {
 
 #[test]
 fn a_snapshot_is_read_as_the_room_wrote_it() {
-    let snapshot =
-        room::Snapshot { tick: 12, base: 8, acknowledged: 7, bodies: vec![(2, OVER), (5, START)], gone: vec![4, 9] };
+    let snapshot = room::Snapshot {
+        tick: 12,
+        base: 8,
+        acknowledged: 7,
+        bodies: vec![(2, OVER), (5, START)],
+        gone: vec![4, 9],
+        dressed: vec![(2, r#"{"outfit":"meridian"}"#.into()), (5, String::new())],
+    };
     let Some(FromRoom::Snapshot(read)) = read_from_room(&snapshot_bytes(&snapshot)) else { panic!("not read") };
     assert_eq!(read, snapshot);
     assert!(read.bodies[0].1.x.is_sign_negative(), "a negative zero came back positive");
@@ -81,8 +96,14 @@ fn a_snapshot_is_read_as_the_room_wrote_it() {
 
 #[test]
 fn every_mode_crosses_and_a_snapshot_holding_a_body_that_is_none_is_not_read() {
-    let holding =
-        |body: Body| room::Snapshot { tick: 2, base: 0, acknowledged: 0, bodies: vec![(1, body)], gone: vec![] };
+    let holding = |body: Body| room::Snapshot {
+        tick: 2,
+        base: 0,
+        acknowledged: 0,
+        bodies: vec![(1, body)],
+        gone: vec![],
+        dressed: vec![],
+    };
     for mode in Mode::ALL {
         let read = read_from_room(&snapshot_bytes(&holding(Body { mode, ..OVER })));
         let Some(FromRoom::Snapshot(read)) = read else { panic!("{mode:?} not read") };

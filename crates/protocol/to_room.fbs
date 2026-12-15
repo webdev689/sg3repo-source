@@ -36,9 +36,16 @@ table Inputs {
   inputs: [Input];
 }
 
+// What the player wears, as their page writes it, for the room to pass on to everyone else: sent once welcomed, and
+// again whenever it changes. The room reads none of it, only its size and characters.
+table Dress {
+  dress: string;
+}
+
 union ToRoomBody {
   Hello,
   Inputs,
+  Dress,
 }
 
 table ToRoom {

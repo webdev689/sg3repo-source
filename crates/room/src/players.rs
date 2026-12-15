@@ -1,6 +1,7 @@
 //! A room's players, and the turn each of their inputs is taken in: in order, one a tick, never faster than the
 //! room's clock, whatever a browser sends or however its line stalls.
 
+use crate::dresses::Worn;
 use crate::inputs::Input;
 use alloc::collections::VecDeque;
 use rules::TICK_HZ;
@@ -43,6 +44,8 @@ pub(crate) struct Player {
     pub(crate) waiting: VecDeque<Input>,
     /// The tick of the newest snapshot their page said it holds, no later than the clock: the base theirs are built on.
     pub(crate) holds: u64,
+    /// What they wear, as others are shown it.
+    pub(crate) worn: Worn,
 }
 
 impl Player {
@@ -58,6 +61,7 @@ impl Player {
             acknowledged: 0,
             waiting: VecDeque::new(),
             holds: 0,
+            worn: Worn::default(),
         }
     }
 

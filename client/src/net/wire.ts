@@ -5,12 +5,13 @@
 import { Builder, ByteBuffer } from 'flatbuffers';
 import {
   Body,
+  Dressed,
   FromRoom,
   FromRoomBody,
   Snapshot as Shot,
   Welcome as Greeting,
 } from '../../../generated/messages/ts/from_room.ts';
-import { Hello, Input, Inputs, ToRoom, ToRoomBody } from '../../../generated/messages/ts/to_room.ts';
+import { Dress, Hello, Input, Inputs, ToRoom, ToRoomBody } from '../../../generated/messages/ts/to_room.ts';
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import {
   BODY_CROUCHED,
@@ -47,8 +48,8 @@ export interface Welcome {
 }
 
 /** The room after a tick, built on `base` (0: on nothing): the bodies changed since, the player's own always, each
- *  with nothing yet of what it reads as; the number of their last input it took; and the players gone since the
- *  base. */
+ *  with nothing yet of what it reads as; the number of their last input it took; the players gone since the base;
+ *  and everyone else's dress shown since it, by player, as their page wrote it. */
 export interface Snapshot {
   readonly kind: 'snapshot';
   readonly tick: number;
@@ -56,6 +57,7 @@ export interface Snapshot {
   readonly acknowledged: number;
   readonly bodies: ReadonlyMap<number, WalkerBody>;
   readonly gone: readonly number[];
+  readonly dressed: ReadonlyMap<number, string>;
 }
 
 /** One tick's input as it is sent: its number, the room tick of the newest snapshot the page held, and the controls. */
@@ -84,6 +86,14 @@ export function inputsBytes(inputs: readonly Sent[]): Uint8Array<ArrayBuffer> {
   }
   const body = Inputs.createInputs(builder, builder.endVector());
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Inputs, body));
+  return builder.asUint8Array().slice();
+}
+
+/** What the player wears, as this page writes it, for the room to pass on. */
+export function dressBytes(dress: string): Uint8Array<ArrayBuffer> {
+  const builder = new Builder(64 + dress.length);
+  const body = Dress.createDress(builder, builder.createString(dress));
+  ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Dress, body));
   return builder.asUint8Array().slice();
 }
 
@@ -123,8 +133,14 @@ function snapshotOf(message: FromRoom): Snapshot | null {
     if (walker === null) return null;
     bodies.set(body.player(), walker);
   }
+  const dressed = new Map<number, string>();
+  const one = new Dressed();
+  for (let index = 0; index < read.dressedLength(); index++) {
+    if (read.dressed(index, one) === null) return null;
+    dressed.set(one.player(), one.dress() ?? '');
+  }
   const [tick, base, gone] = [Number(read.tick()), Number(read.base()), Array.from(read.goneArray() ?? [])];
-  return { kind: 'snapshot', tick, base, acknowledged: read.acknowledged(), bodies, gone };
+  return { kind: 'snapshot', tick, base, acknowledged: read.acknowledged(), bodies, gone, dressed };
 }
 
 /** A room's message, or null for bytes that are none: flatc's TypeScript reads without a verifier, so whatever it

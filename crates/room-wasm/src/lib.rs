@@ -19,7 +19,7 @@ thread_local! {
 pub enum Answer {
     /// Taken: a hello in the room's protocol, or inputs that wait for the next tick.
     Taken = 0,
-    /// Not a message to a room, or not one this room reads.
+    /// Not a message to a room, or not one this room reads: a dress no page writes among them.
     NotAMessage = 1,
     /// An input skipped one; those before it are taken.
     OutOfOrder = 2,
@@ -54,6 +54,14 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
             };
         }
         Ok(ToRoom::Inputs(inputs)) => inputs,
+        Ok(ToRoom::Dress(dress)) => {
+            let worn = with_room(|room| match room.dress(player, &dress) {
+                Ok(()) => Answer::Taken,
+                Err(Refused::NoSuchPlayer) => Answer::NoSuchPlayer,
+                Err(Refused::BadDress | Refused::OutOfOrder { .. }) => Answer::NotAMessage,
+            });
+            return worn.unwrap_or(Answer::NoSuchPlayer);
+        }
         Err(Unread::TooBig(_)) => return Answer::TooBig,
         Err(Unread::NotToARoom | Unread::Refused(_) | Unread::Unknown) => return Answer::NotAMessage,
     };
@@ -66,6 +74,7 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
                 Ok(()) => {}
                 Err(Refused::NoSuchPlayer) => return Answer::NoSuchPlayer,
                 Err(Refused::OutOfOrder { .. }) => return Answer::OutOfOrder,
+                Err(Refused::BadDress) => return Answer::NotAMessage,
             }
         }
         Answer::Taken

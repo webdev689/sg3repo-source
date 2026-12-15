@@ -1,9 +1,10 @@
 //! What each player is sent after a tick. The room keeps two seconds of ticks, and builds a player's snapshot on the
-//! newest their page holds: only the bodies that changed since, their own always, and the players gone since.
-//! A snapshot lost on the way costs nothing, as the next is built on what the browser surely holds.
+//! newest their page holds: only the bodies that changed since, their own always, the dresses shown since, and the
+//! players gone since. A snapshot lost on the way costs nothing, as the next is built on what the browser surely holds.
 
 use crate::{PlayerId, Room};
 use alloc::collections::{BTreeMap, VecDeque};
+use alloc::string::String;
 use alloc::vec::Vec;
 use rules::TICK_HZ;
 use walker::Body;
@@ -23,7 +24,8 @@ type View = BTreeMap<PlayerId, Body>;
 pub(crate) struct Kept(VecDeque<(u64, View)>);
 
 /// One player's snapshot after a tick: the bodies that changed since the base tick (every body when the base is 0),
-/// the number of their own last input the room took, and the players gone since the base.
+/// the number of their own last input the room took, the players gone since the base, and everyone else's dress
+/// shown since it (every dress shown when the base is 0).
 #[derive(Debug, PartialEq)]
 pub struct Snapshot {
     pub tick: u64,
@@ -31,6 +33,7 @@ pub struct Snapshot {
     pub acknowledged: u32,
     pub bodies: Vec<(PlayerId, Body)>,
     pub gone: Vec<PlayerId>,
+    pub dressed: Vec<(PlayerId, String)>,
 }
 
 /// Whether a body moved since the base, to the bit: a zero that turned negative is a change the browser must hear.
@@ -72,12 +75,19 @@ impl Room {
         };
         let bodies = now.iter().filter(|&(player, body)| *player == viewer || changed(player, body));
         let gone = base.map(|(_, was)| was.keys().filter(|player| !now.contains_key(player)).copied().collect());
+        let since = base.map_or(0, |(tick, _)| *tick);
+        // A dress shown at the base's tick or before it went with a snapshot the page holds.
+        let dressed = self
+            .players
+            .iter()
+            .filter(|&(&player, other)| player != viewer && other.worn.at.is_some_and(|at| since == 0 || at > since));
         Some(Snapshot {
             tick: self.clock,
-            base: base.map_or(0, |(tick, _)| *tick),
+            base: since,
             acknowledged: found.acknowledged,
             bodies: bodies.map(|(&player, &body)| (player, body)).collect(),
             gone: gone.unwrap_or_default(),
+            dressed: dressed.map(|(&player, other)| (player, other.worn.shown.clone())).collect(),
         })
     }
 }

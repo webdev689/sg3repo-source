@@ -56,5 +56,7 @@ Each is the owner's to change.
 | Online only with rooms and accounts on this machine's loopback address, for now | [[The Connection]] |
 | Joining again waits 1, 2, 4 and 8 seconds, then 15 | [[The Connection]] |
 | The room steps the walker on the testground's course in place of the probe | [[The Room]] |
+| A dress crosses as text its page writes, at most 256 bytes of printable ASCII, shown at most once a second | [[The Room]] |
+| A page draws each part of another's dress it does not know as the first figure's | [[Testground]] |
 
 Links: [[Architecture]], [[Porting from No Shores]], [[Stargrim Is a Shared Space Action RPG, Built Architecture First]]

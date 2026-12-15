@@ -6,6 +6,7 @@ code:
   - crates/room/src/players.rs
   - crates/room/src/inputs.rs
   - crates/room/src/snapshots.rs
+  - crates/room/src/dresses.rs
   - crates/room-wasm/src/lib.rs
   - crates/walker/src/course.rs
 ---
@@ -48,10 +49,16 @@ each tick. It steps every player's body by [[The Walker]], at [[The Rules]]' tic
   until as many more than one a tick are as the ticks it let go and the slack. A page that played on through the
   host's stall has at most `WAITING_LIMIT` (30) waiting; one that held inputs back may send the rest later. It never
   runs more than `SLACK_TICKS` ahead of the clock.
+- **Dress** (`dresses.rs`). Each player's page sends what they wear as text it writes itself, and the room passes it
+  on to everyone else as written, reading none of it, so new pieces of dress need no new room. It refuses a dress
+  that is empty, past `DRESS_MOST` (256) bytes or not of printable ASCII. A dress is shown at the next tick, then at
+  most once every `DRESS_EVERY` (60) ticks, a second; a change sooner waits its turn, and the last sent is the one
+  shown.
 - **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the newest their
   page holds, named by the input: the bodies that changed since then, each number's bits compared, their own always,
-  and the players gone since.
-  When that tick is not kept, the snapshot holds every body. Snapshots go out every `SNAPSHOT_EVERY` (2) ticks, 30 a
+  the players gone since, and everyone else's dress shown since.
+  When that tick is not kept, the snapshot holds every body and every dress, so a player who joins hears every dress
+  in their first snapshot, and the welcome carries none. Snapshots go out every `SNAPSHOT_EVERY` (2) ticks, 30 a
   second, while the rules step 60.
 - Who sees whom is decided in one place, `view`; for now everyone sees everyone.
 - A tick runs in a fixed order, listed on `Room::tick`, and each content system takes its own place in that list.
@@ -68,7 +75,7 @@ times a second the host ticks it).
 | Number | Answer |
 |---|---|
 | 0 | Taken |
-| 1 | Not a message to a room |
+| 1 | Not a message to a room, or a dress the room refuses |
 | 2 | Out of order: an input skipped one |
 | 3 | No such player, or no room open |
 | 4 | Too big: over the most bytes a message may have |

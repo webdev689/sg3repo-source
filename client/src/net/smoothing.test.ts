@@ -1,21 +1,53 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { standingAt } from '../rules/walker.ts';
-import { PLACEHOLDER_SMOOTHING, Smoothing } from './smoothing.ts';
+import { type Place, standingAt } from '../rules/walker.ts';
+import { PLACEHOLDER_SMOOTHING, Smoothing, type Ticks } from './smoothing.ts';
 
-test('a correction is drawn from where the body was, and falls away over a moment', () => {
+const ticksAt = (x: number, z = 0): Ticks => ({ body: standingAt(x, 0, z, 0), previous: standingAt(x - 0.1, 0, z, 0) });
+const near = (got: Place | null, wanted: Place) =>
+  assert.ok(
+    got && Math.hypot(got.x - wanted.x, got.y - wanted.y, got.z - wanted.z) < 1e-12,
+    `${JSON.stringify(got)} is not ${JSON.stringify(wanted)}`,
+  );
+
+test('a body is drawn between the tick before and the last, and a correction from where it was, falling away', () => {
   const smoothing = new Smoothing();
-  smoothing.moved(standingAt(1, 0, 0.25, 0), standingAt(0.5, 0, 0, 0));
-  assert.deepEqual(smoothing.eased(0), { x: 0.5, y: 0, z: 0.25 });
+  near(smoothing.drawnAt(ticksAt(1, 0.25), 0.5, 0), { x: 0.95, y: 0, z: 0.25 });
+  smoothing.moved(ticksAt(1, 0.25), ticksAt(0.5));
+  near(smoothing.drawnAt(ticksAt(0.5), 1, 0), { x: 1, y: 0, z: 0.25 });
   const settle = PLACEHOLDER_SMOOTHING.settleSeconds;
-  assert.ok(Math.abs(smoothing.eased(settle).x - 0.5 / Math.E) < 1e-12);
-  assert.deepEqual(smoothing.eased(1), { x: 0, y: 0, z: 0 }, 'gone once too small to see');
+  near(smoothing.drawnAt(ticksAt(0.5), 1, settle), { x: 0.5 + 0.5 / Math.E, y: 0, z: 0.25 / Math.E });
+  near(smoothing.drawnAt(ticksAt(0.5), 1, 1), { x: 0.5, y: 0, z: 0 });
+  assert.equal(smoothing.drawnAt({ body: null, previous: null }, 0.5, 0), null, 'nothing to draw yet');
 });
 
-test('a correction too far to glide is drawn at once', () => {
+test('a correction that moves the last tick otherwise than the one before never jumps at any share of a tick', () => {
+  const was: Ticks = { body: standingAt(1, 0, 0, 0), previous: standingAt(0.9, 0, 0, 0) };
+  // The room had the body stand still: both ticks where the newest stood.
+  const now: Ticks = { body: standingAt(0.9, 0, 0, 0), previous: standingAt(0.9, 0, 0, 0) };
+  for (const share of [0, 0.25, 0.5, 1]) {
+    const smoothing = new Smoothing();
+    const before = smoothing.drawnAt(was, share, 0);
+    smoothing.moved(was, now);
+    near(smoothing.drawnAt(now, share, 0), before ?? { x: Number.NaN, y: 0, z: 0 });
+  }
   const smoothing = new Smoothing();
-  smoothing.moved(standingAt(0, 0, 0, 0), standingAt(0, 0, PLACEHOLDER_SMOOTHING.snapUnits + 1, 0));
-  assert.deepEqual(smoothing.eased(0), { x: 0, y: 0, z: 0 });
-  smoothing.moved(null, standingAt(0, 1, 0, 0));
-  assert.deepEqual(smoothing.eased(0), { x: 0, y: 0, z: 0 }, 'the first word from the room is no correction');
+  smoothing.moved(was, now);
+  smoothing.ticked();
+  const next: Ticks = { body: standingAt(0.9, 0, 0, 0), previous: now.body };
+  near(smoothing.drawnAt(next, 0, 1), { x: 0.9, y: 0, z: 0 });
+});
+
+test('a correction too far to glide is drawn at once, the tick before with it', () => {
+  const smoothing = new Smoothing();
+  const far = PLACEHOLDER_SMOOTHING.snapUnits + 1;
+  smoothing.moved(ticksAt(0), { body: standingAt(0, 0, far, 0), previous: standingAt(0, 0, far, 0) });
+  near(smoothing.drawnAt({ body: standingAt(0, 0, far, 0), previous: standingAt(0, 0, far, 0) }, 0.5, 0), {
+    x: 0,
+    y: 0,
+    z: far,
+  });
+  // The first word from the room is no correction.
+  smoothing.moved({ body: null, previous: null }, ticksAt(1));
+  near(smoothing.drawnAt(ticksAt(1), 1, 0), { x: 1, y: 0, z: 0 });
 });
