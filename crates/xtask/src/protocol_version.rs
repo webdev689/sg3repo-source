@@ -1,8 +1,8 @@
-//! The protocol's version: the first four bytes, big-endian, of a SHA-256 over the compiled schemas, the walker's and
-//! combat's agreement fingerprints and the fingerprint of the course the room steps them on. Any change to the compiled
-//! schemas moves it, a field renamed too, and so does one to any fingerprint; a comment or a schema laid out afresh
-//! leaves it as it was, so no page reloads for nothing. The limits on what a message may hold are in none of them, so a
-//! change to them leaves it as it was too.
+//! The protocol's version: the first four bytes, big-endian, of a SHA-256 over the compiled schemas, the walker's,
+//! combat's and the flight's agreement fingerprints and the fingerprint of the course the room steps them on. Any
+//! change to the compiled schemas moves it, a field renamed too, and so does one to any fingerprint; a comment or a
+//! schema laid out afresh leaves it as it was, so no page reloads for nothing. The limits on what a message may hold
+//! are in none of them, so a change to them leaves it as it was too.
 
 use std::io::Write;
 use std::process::{Command, Stdio};

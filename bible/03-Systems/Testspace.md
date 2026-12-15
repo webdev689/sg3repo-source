@@ -9,6 +9,7 @@ code:
   - client/src/platform/testspace.ts
   - client/src/testspace/testspaceWorker.ts
   - client/src/testspace/testspace.ts
+  - client/src/net/roomLink.ts#openShipLink
   - client/src/testspace/link.ts
   - client/src/testspace/controls.ts
   - client/src/testspace/chase.ts
@@ -35,7 +36,8 @@ and a little above, and painted and its camera moved from a panel
 [[The Testspace Camera Moves on Sliders]],
 [[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]]). It is to starships what the
 [[Testground]] is to the figure. It draws with WebGPU only, in the palette's colours only. It is live on Cloudflare
-Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
+Pages ([[The Testspace Goes Live on Cloudflare Pages]]). It plays through a room, as the testground does: the room flies
+the ship, its drones and its shots ([[The Room]]), and the page predicts them.
 
 ## How it works
 
@@ -48,6 +50,11 @@ Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
   the player and hands the canvas over; the worker asks for the device, loads [[Flight]], and draws. The panel's asks
   and the ship's paints go between them as the testspace's own messages. The page tells the worker whether the
   player asked for reduced motion.
+- **Its room.** Alone, the worker starts a room on a thread of its own, as the game's does; with
+  `?rooms=…&accounts=…` it joins the rooms online, signed in, as the [[Testground]] does, in the same room. Its hello
+  says it flies ([[Messages]]). Each tick it plays sends the controls held and predicts the world they step to
+  ([[Prediction]]); the shots, hits and sounds of a tick show once, as it plays, never again when the room's word steps
+  it anew. Until the room first says where the craft is, it stands parked where it starts.
 - The panel, at the top left, chooses a colour for each of the ship's paint channels (primary, secondary, trim,
   engine), each starting as the forge drew it, and lists the controls, read from the bindings, under a heading that
   folds them away. The colours are White, Cream, Grey, Black, Red, Orange, Gold, Green, Blue, Cyan, Tan and Brown:
@@ -72,9 +79,10 @@ Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
 ### The view
 
 - Drawn small, about 270 pixels tall, and laid on the canvas in whole pixels, so the ship's pixels stay the forge's.
-- **Between ticks** each frame draws the craft, the bolts and the missiles as far on as they are flying, their
+- **Between ticks** each frame draws the craft predicted, the bolts and the missiles as far on as they are flying, their
   speed and their turn carried a share of a tick past the last (`between.ts`). So the ship moves smoothly at any frame
-  rate, and the frame never waits a tick to show where it is.
+  rate, and the frame never waits a tick to show where it is. A correction from the room is eased, as a walker's is:
+  the craft is drawn off its place by what is left of it ([[Prediction]]).
 - **The chase camera** stands 30 m behind the craft and looks down at it at the forge's 12°, so the ship shows at the
   forge's scale, until the panel's sliders move it. Nearer or farther, the ship is drawn bigger or smaller, smoothly, as
   the world around it shows; higher or lower, it shows the view the forge's camera would have drawn from there. It eases
@@ -93,6 +101,10 @@ Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
   how far it is down; the missile doors by how far they are open; the engines' low or high plume, flickering 12 times
   a second; each jet firing; a muzzle's flash as its gun fires; the phaser's lens while the beam burns. Each pixel
   sits at its own depth, and its paint is moved step for step to the colour chosen.
+- **The others' ships** in its room are drawn as their snapshots show them, a little behind, gliding between the
+  room's places ([[Prediction]]), each at the forge's view of its own turn, held as the player's own; their gear,
+  doors, plumes, jets and beam as their craft has them, with no gun's flash. Their drones and their shots are not
+  drawn: each player fights their own.
 - **The sky**: stars in the palette's colours, far beyond reach, and motes of dust about the craft that streak as it
   moves, so speed shows in empty space.
 - **What flies**: bolts as short lines of ember; the beam as a band of photon light from the lens; a missile as the
@@ -123,9 +135,9 @@ Pages ([[The Testspace Goes Live on Cloudflare Pages]]).
 
 ## Limits
 
-- One ship, flown alone; no collision, so the craft flies through a drone.
+- One ship design, painted alike for everyone; no collision, so the craft flies through a drone or another ship.
 - Nothing lands on anything yet: the gear only slows the craft and turns it slower.
 - The blasters and missiles need the pointer locked, so a headless browser cannot fire them; their tests are the
   rules'.
-- The testspace is not linked to the testground.
+- The testspace is not linked to the testground, though online both play in the same room.
 - Its controls, camera, readout and colours are Claude's calls until the owner sets them.

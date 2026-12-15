@@ -80,9 +80,14 @@ Claude's calls until the owner sets them.
 
 - In the page (`client/src/rules/flight.ts`): `loadFlight()` fetches and checks `flight.wasm`; `start()` makes the
   world; `flight.step(world, held)` steps it; `readCraft`, `readBolts`, `readMissiles`, `readDrones` and `readHits`
-  read it. The world is one array of numbers whose layout `cargo xtask schema` writes from the crate's.
+  read it. The world is one array of numbers whose layout `cargo xtask schema` writes from the crate's. `sameWorld`
+  holds two worlds to the bit in all the room sends of one.
+- **In the room.** [[The Room]] steps each pilot's world with this step, from their inputs, so the room judges what
+  their bolts, missiles and beam strike among their own drones; the page predicts the same world with the same step
+  ([[Prediction]]). Its fingerprint is part of the protocol's version ([[Messages]]).
 
 ## Limits
 
-- One craft; no collision with anything; drones neither move nor shoot.
+- Each pilot flies among their own drones alone: no ship hits another, and none of another's shots show.
+- No collision with anything; drones neither move nor shoot.
 - Nothing lands: the gear only slows the craft.

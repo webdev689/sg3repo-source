@@ -3,6 +3,7 @@
 // it was truly seen at rather than guessing ahead. The moment drawn runs on a clock at the frames' pace, eased onto
 // the snapshots', so a frame that takes no new snapshot, or two, still moves everyone on smoothly.
 
+// A craft's place stands where a body's does, its first three numbers (`roomLink.test.ts`), so crafts glide the same.
 import { type Body, placedAt, placeOf } from '../rules/walker.ts';
 import type { Held } from './snapshots.ts';
 

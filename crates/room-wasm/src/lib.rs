@@ -58,12 +58,14 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
             let worn = with_room(|room| match room.dress(player, &dress) {
                 Ok(()) => Answer::Taken,
                 Err(Refused::NoSuchPlayer) => Answer::NoSuchPlayer,
-                Err(Refused::BadDress | Refused::OutOfOrder { .. }) => Answer::NotAMessage,
+                Err(Refused::BadDress | Refused::OutOfOrder { .. } | Refused::NotTheirs) => Answer::NotAMessage,
             });
             return worn.unwrap_or(Answer::NoSuchPlayer);
         }
         Err(Unread::TooBig(_)) => return Answer::TooBig,
-        Err(Unread::NotToARoom | Unread::Refused(_) | Unread::Unknown) => return Answer::NotAMessage,
+        Err(Unread::NotToARoom | Unread::Refused(_) | Unread::Unknown | Unread::TooMany(_)) => {
+            return Answer::NotAMessage;
+        }
     };
     let taken = with_room(|room| {
         if !room.contains(player) {
@@ -74,7 +76,7 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
                 Ok(()) => {}
                 Err(Refused::NoSuchPlayer) => return Answer::NoSuchPlayer,
                 Err(Refused::OutOfOrder { .. }) => return Answer::OutOfOrder,
-                Err(Refused::BadDress) => return Answer::NotAMessage,
+                Err(Refused::BadDress | Refused::NotTheirs) => return Answer::NotAMessage,
             }
         }
         Answer::Taken
@@ -125,10 +127,11 @@ pub extern "C" fn room_open() {
     open();
 }
 
-/// A new player's number, or 0 when the room is full or none is open.
+/// A new player's number, or 0 when the room is full or none is open: on foot, or in a ship when `flies` is 1, as the
+/// page's hello asked.
 #[unsafe(no_mangle)]
-pub extern "C" fn room_join() -> u32 {
-    with_room(Room::join).flatten().unwrap_or(0)
+pub extern "C" fn room_join(flies: u32) -> u32 {
+    with_room(|room| if flies == 1 { room.join_flying() } else { room.join() }).flatten().unwrap_or(0)
 }
 
 /// Takes a player out of the room: 1 when they were in it, else 0.

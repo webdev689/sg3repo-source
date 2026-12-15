@@ -1,13 +1,15 @@
 // The messages between the game and its room, written and read with flatc's code from the schemas both sides share,
 // so the page and the room cannot read them apart. Fighters cross as combat holds them, exact, so a prediction can
 // match the room's word to the bit; what a body reads as and what the arms did do not cross, and the page's combat
-// fills them in.
+// fills them in. A ship's own world crosses as the flight holds it, but for the hits a step drew; others' crafts as
+// the flight holds them.
 
 import { Builder, ByteBuffer } from 'flatbuffers';
 import {
   type Arms,
   Dressed,
   Fighter,
+  Flying,
   FromRoom,
   FromRoomBody,
   Snapshot as Shot,
@@ -42,7 +44,18 @@ import {
   FIGHTER_ARMS,
   FIGHTER_FLOATS,
 } from '../../../generated/messages/ts/combatLayout.ts';
-import { Buttons, Dress, Hello, Input, Inputs, ToRoom, ToRoomBody } from '../../../generated/messages/ts/to_room.ts';
+import { CRAFT_FLOATS, HITS_AT, WORLD_FLOATS } from '../../../generated/messages/ts/flightLayout.ts';
+import {
+  Buttons,
+  Dress,
+  Hello,
+  Input,
+  Inputs,
+  ShipButtons,
+  ShipInput,
+  ToRoom,
+  ToRoomBody,
+} from '../../../generated/messages/ts/to_room.ts';
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import {
   BODY_CROUCHED,
@@ -67,6 +80,7 @@ import {
   MODES,
 } from '../../../generated/messages/ts/walkerLayout.ts';
 import type { ArmsHeld, Fighter as Fought, Held } from '../rules/combat.ts';
+import type { Held as ShipHeld, World } from '../rules/flight.ts';
 
 /** A player's first message from the room: its protocol, their number, and its rates. */
 export interface Welcome {
@@ -79,7 +93,9 @@ export interface Welcome {
 
 /** The room after a tick, built on `base` (0: on nothing): the fighters changed since, by player, the player's own
  *  always, each with nothing yet of what its body reads as or its arms did; the number of their last input it took;
- *  the players gone since the base; and everyone else's dress shown since it, by player, as their page wrote it. */
+ *  the players gone since the base; everyone else's dress shown since it, by player, as their page wrote it; the
+ *  others' crafts changed since, by player, for those who fly, whole or `craftChanges` since the base; and the player's
+ *  own world when they fly, with no hits: `world` whole, or `changes` since the base. */
 export interface Snapshot {
   readonly kind: 'snapshot';
   readonly tick: number;
@@ -88,19 +104,44 @@ export interface Snapshot {
   readonly bodies: ReadonlyMap<number, Fought>;
   readonly gone: readonly number[];
   readonly dressed: ReadonlyMap<number, string>;
+  readonly crafts: ReadonlyMap<number, Float64Array>;
+  readonly craftChanges: ReadonlyMap<number, Changes>;
+  readonly world: World | null;
+  readonly changes: Changes | null;
 }
 
-/** One tick's input as it is sent: its number, the room tick of the newest snapshot the page held, and the controls. */
-export interface Sent {
+/** A world's numbers that changed since a snapshot's base: a bit set in `changed` for each, the first number's the
+ *  lowest bit of the first byte, and the numbers, in order. */
+export interface Changes {
+  readonly changed: Uint8Array;
+  readonly numbers: Float64Array;
+}
+
+/** `base`, the numbers a page held of a world, or a craft, with `changes` laid over its first `count` and none past
+ *  them: a world's hits. */
+export function laidOver(base: Float64Array, changes: Changes, count = HITS_AT): Float64Array {
+  const laid = Float64Array.from(base);
+  laid.fill(0, count);
+  let next = 0;
+  for (let number = 0; number < count; number++) {
+    if ((changes.changed[number >> 3] ?? 0) & (1 << (number & 7))) laid[number] = changes.numbers[next++] ?? Number.NaN;
+  }
+  return laid;
+}
+
+/** One tick's input as it is sent: its number, the room tick of the newest snapshot the page held, and the controls:
+ *  a fighter's, or a ship's. */
+export interface Sent<Controls = Held> {
   readonly sequence: number;
   readonly seen: number;
-  readonly controls: Held;
+  readonly controls: Controls;
 }
 
-/** The first message on a socket: this build's protocol and the ticket to join with, empty alone. */
-export function helloBytes(ticket: string): Uint8Array<ArrayBuffer> {
+/** The first message on a socket: this build's protocol, the ticket to join with, empty alone, and whether the player
+ *  joins in a ship. */
+export function helloBytes(ticket: string, flies: boolean): Uint8Array<ArrayBuffer> {
   const builder = new Builder(128);
-  const hello = Hello.createHello(builder, PROTOCOL, builder.createString(ticket));
+  const hello = Hello.createHello(builder, PROTOCOL, builder.createString(ticket), flies);
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Hello, hello));
   return builder.asUint8Array().slice();
 }
@@ -115,7 +156,27 @@ export function inputsBytes(inputs: readonly Sent[]): Uint8Array<ArrayBuffer> {
     const [ask, buttons, pitch] = [ASKS.indexOf(arms.ask), buttonsOf(arms), arms.pitch];
     Input.createInput(builder, sequence, BigInt(seen), forward, sideways, yaw, pitch, run, crouch, jump, ask, buttons);
   }
-  const body = Inputs.createInputs(builder, builder.endVector());
+  const body = Inputs.createInputs(builder, builder.endVector(), 0);
+  ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Inputs, body));
+  return builder.asUint8Array().slice();
+}
+
+/** A ship's inputs, oldest first: in their own vector, the walker's left out. */
+export function shipInputsBytes(inputs: readonly Sent<ShipHeld>[]): Uint8Array<ArrayBuffer> {
+  const builder = new Builder(64 + inputs.length * 72);
+  Inputs.startShipsVector(builder, inputs.length);
+  for (const { sequence, seen, controls: held } of [...inputs].reverse()) {
+    const { forward, strafe, lift, yaw, pitch, roll } = held;
+    const buttons = [
+      [held.boost, ShipButtons.Boost],
+      [held.gear, ShipButtons.Gear],
+      [held.blaster, ShipButtons.Blaster],
+      [held.missile, ShipButtons.Missile],
+      [held.phaser, ShipButtons.Phaser],
+    ].reduce<number>((all, [down, bit]) => (down ? all | Number(bit) : all), 0) as ShipButtons;
+    ShipInput.createShipInput(builder, sequence, BigInt(seen), forward, strafe, lift, yaw, pitch, roll, buttons);
+  }
+  const body = Inputs.createInputs(builder, 0, builder.endVector());
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Inputs, body));
   return builder.asUint8Array().slice();
 }
@@ -219,8 +280,55 @@ function snapshotOf(message: FromRoom): Snapshot | null {
     if (read.dressed(index, one) === null) return null;
     dressed.set(one.player(), one.dress() ?? '');
   }
+  const crafts = new Map<number, Float64Array>();
+  const flying = new Flying();
+  const craftChanges = new Map<number, Changes>();
+  for (let index = 0; index < read.flyingLength(); index++) {
+    if (read.flying(index, flying) === null) return null;
+    const changed = flying.changedArray();
+    const craft = changed
+      ? changesOf(changed, flying.craftArray(), CRAFT_FLOATS)
+      : numbersOf(flying.craftArray(), CRAFT_FLOATS);
+    if (craft === null) return null;
+    if (craft instanceof Float64Array) crafts.set(flying.player(), craft);
+    else craftChanges.set(flying.player(), craft);
+  }
+  let [world, changes]: [World | null, Changes | null] = [null, null];
+  const changed = read.worldChangedArray();
+  if (changed) {
+    changes = changesOf(changed, read.worldArray(), HITS_AT);
+    if (changes === null) return null;
+  } else if (read.worldLength() > 0) {
+    world = new Float64Array(WORLD_FLOATS);
+    const sent = numbersOf(read.worldArray(), HITS_AT);
+    if (sent === null) return null;
+    world.set(sent);
+  }
   const [tick, base, gone] = [Number(read.tick()), Number(read.base()), Array.from(read.goneArray() ?? [])];
-  return { kind: 'snapshot', tick, base, acknowledged: read.acknowledged(), bodies, gone, dressed };
+  const acknowledged = read.acknowledged();
+  return { kind: 'snapshot', tick, base, acknowledged, bodies, gone, dressed, crafts, craftChanges, world, changes };
+}
+
+/** `count` numbers as sent, copied off the message; null for any other count or a number that is not finite, which no
+ *  step of the room's makes. The flight refuses the rest of what no step makes as it steps them. */
+/** The numbers that changed in `count` of them: as many as the bits set, none past the last, each finite. */
+function changesOf(changed: Uint8Array, sent: Float64Array | null, count: number): Changes | null {
+  const set = Array.from(changed, (byte) => bitsIn(byte)).reduce((sum, bits) => sum + bits, 0);
+  const numbers = numbersOf(sent ?? new Float64Array(), set);
+  if (changed.length !== Math.ceil(count / 8) || numbers === null) return null;
+  if ((changed.at(-1) ?? 0) >> (count - 8 * (changed.length - 1))) return null;
+  return { changed: Uint8Array.from(changed), numbers };
+}
+
+/** How many bits are set in `byte`. */
+function bitsIn(byte: number): number {
+  let bits = 0;
+  for (let rest = byte; rest > 0; rest >>= 1) bits += rest & 1;
+  return bits;
+}
+
+function numbersOf(sent: Float64Array | null, count: number): Float64Array | null {
+  return sent?.length === count && sent.every(Number.isFinite) ? Float64Array.from(sent) : null;
 }
 
 /** A room's message, or null for bytes that are none: flatc's TypeScript reads without a verifier, so whatever it

@@ -13,7 +13,8 @@ const SCHEMAS: [&str; 2] = ["to_room.fbs", "from_room.fbs"];
 const SCHEMA_FOLDER: &str = "crates/protocol";
 /// The walker's pinned fingerprint, the course the room steps it on and combat's pinned fingerprint, which the version
 /// is made with.
-const PINNED: [&str; 3] = ["crates/walker/agreed.txt", "crates/walker/src/course.rs", "crates/combat/agreed.txt"];
+const PINNED: [&str; 4] =
+    ["crates/walker/agreed.txt", "crates/walker/src/course.rs", "crates/combat/agreed.txt", "crates/flight/agreed.txt"];
 const MADE: &str = "generated/messages";
 
 /// Makes the messages' code and swaps it in; the protocol's version it wrote.
@@ -48,13 +49,18 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     as_repo_typescript(&ts)?;
     let version = protocol_version::version(
         &flatc::compiled(flatc, &folder, &SCHEMAS, &compiled)?,
-        &[walker::agreement::fingerprint(), walker_ts::course_fingerprint(), combat::agreement::fingerprint()],
+        &[
+            walker::agreement::fingerprint(),
+            walker_ts::course_fingerprint(),
+            combat::agreement::fingerprint(),
+            flight::agreement::fingerprint(),
+        ],
     )?;
     std::fs::remove_dir_all(&compiled).map_err(|error| format!("{}: {error}", compiled.display()))?;
     write(&rust.join("version.rs"), &format!("{version}\n"))?;
     // The protocol crate's build refuses code made from other schemas than the repository's, and a version made before
-    // a pinned fingerprint or the course last changed: these copies say which, each named for its crate, as two crates
-    // pin an `agreed.txt`.
+    // a pinned fingerprint or the course last changed: these copies say which, each named for its crate, as three
+    // crates pin an `agreed.txt`.
     for schema in SCHEMAS {
         std::fs::copy(folder.join(schema), rust.join(schema)).map_err(|error| format!("{schema}: {error}"))?;
     }

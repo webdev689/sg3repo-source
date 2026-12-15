@@ -43,12 +43,14 @@ export class Unreached extends Error {
 }
 
 /** A dial to the room `room` at the rooms `rooms` (an origin), signed in by `accounts`: each join takes a new ticket,
- *  and the socket's address names this build's protocol, which the rooms turn away when it is not theirs. */
+ *  and the socket's address names this build's protocol, which the rooms turn away when it is not theirs. The player
+ *  joins in a ship when `flies`. */
 export function dialOnline(
   rooms: string,
   room: string,
   accounts: AccountLink,
   open: (url: string) => WebSocket = (url) => new WebSocket(url),
+  flies = false,
 ): Dial {
   const dial: Dial = async (heard) => {
     const ticket = await accounts.ticket(room).catch((error: unknown) => {
@@ -60,7 +62,7 @@ export function dialOnline(
     const socket = open(`${rooms}/room/${encodeURIComponent(room)}?v=${PROTOCOL}`);
     socket.binaryType = 'arraybuffer';
     let closed = false;
-    socket.addEventListener('open', () => socket.send(helloBytes(ticket)));
+    socket.addEventListener('open', () => socket.send(helloBytes(ticket, flies)));
     socket.addEventListener('message', (event: MessageEvent<unknown>) => {
       if (!closed && event.data instanceof ArrayBuffer) heard.message(new Uint8Array(event.data));
     });
@@ -89,7 +91,7 @@ export interface RoomThread {
 /** A dial to a room alone: each join starts a new room's thread (`startRoom`) and hands it one end of a channel, which
  *  is the room's socket. A thread whose script does not load is a room that did not load; one that fails while
  *  running, a room that failed. */
-export function dialAlone(startRoom: () => RoomThread): Dial {
+export function dialAlone(startRoom: () => RoomThread, flies = false): Dial {
   return (heard) => {
     const thread = startRoom();
     const { port1: port, port2: theirs } = new MessageChannel();
@@ -120,15 +122,20 @@ export function dialAlone(startRoom: () => RoomThread): Dial {
     port.start();
     thread.postMessage(theirs, [theirs]);
     const socket = portSocket(port);
-    socket.send(helloBytes(''));
+    socket.send(helloBytes('', flies));
     return Promise.resolve({ send: (bytes) => socket.send(bytes), close });
   };
 }
 
 /** How the game reaches its room, as the page's address chooses: online, signed in by the accounts there, or alone,
- *  in a room on a thread `startRoom` starts. The game joins the first room there is. */
-export function dialFor(platform: Pick<Platform, 'search' | 'store'>, startRoom: () => RoomThread): Dial {
+ *  in a room on a thread `startRoom` starts. The game joins the first room there is, in a ship when `flies`. */
+export function dialFor(
+  platform: Pick<Platform, 'search' | 'store'>,
+  startRoom: () => RoomThread,
+  flies = false,
+): Dial {
   const place = placeOf(platform.search);
-  if (place.kind === 'alone') return dialAlone(startRoom);
-  return dialOnline(place.rooms, ROOM_NAMES[0], new AccountLink(place.accounts, platform.store));
+  if (place.kind === 'alone') return dialAlone(startRoom, flies);
+  const accounts = new AccountLink(place.accounts, platform.store);
+  return dialOnline(place.rooms, ROOM_NAMES[0], accounts, undefined, flies);
 }

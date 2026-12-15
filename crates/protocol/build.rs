@@ -1,15 +1,16 @@
 //! The protocol's code is made by `cargo xtask schema` and is not kept in git: without it, or when it was made from
-//! schemas, a walker's or combat's fingerprint or a course other than these, say how to make it, rather than fail later
-//! on a missing file or build on old code.
+//! schemas, a walker's, combat's or the flight's fingerprint or a course other than these, say how to make it, rather
+//! than fail later on a missing file or build on old code.
 
 use std::path::{Component, Path};
 
 /// The schemas, each with the code flatc makes of it.
 const SCHEMAS: [(&str, &str); 2] =
     [("to_room.fbs", "to_room_generated.rs"), ("from_room.fbs", "from_room_generated.rs")];
-/// The walker's pinned fingerprint, the course the room steps it on and combat's pinned fingerprint, part of the
-/// protocol's version, from this crate's folder.
-const PINNED: [&str; 3] = ["../walker/agreed.txt", "../walker/src/course.rs", "../combat/agreed.txt"];
+/// The walker's pinned fingerprint, the course the room steps it on, and combat's and the flight's pinned fingerprints,
+/// part of the protocol's version, from this crate's folder.
+const PINNED: [&str; 4] =
+    ["../walker/agreed.txt", "../walker/src/course.rs", "../combat/agreed.txt", "../flight/agreed.txt"];
 
 fn main() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));

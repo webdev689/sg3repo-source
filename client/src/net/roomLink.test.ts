@@ -3,16 +3,20 @@ import { test } from 'node:test';
 import type { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { channelInto, hosted, settled } from '../../../shared/rooms/hostForTests.ts';
 import type { RoomHost } from '../../../shared/rooms/roomHost.ts';
-import { COMBAT_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
+import { CRAFT_X, CRAFT_Y, CRAFT_Z, FULL_HP } from '../../../generated/messages/ts/flightLayout.ts';
+import { BODY_X, BODY_Y, BODY_Z } from '../../../generated/messages/ts/walkerLayout.ts';
+import { COMBAT_WASM, FLIGHT_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
 import type { Line } from '../platform/words.ts';
 import { type Fighter as Body, type Held, IDLE, combatFrom } from '../rules/combat.ts';
+import { type Held as ShipHeld, flightFrom, readCraft, readDrones } from '../rules/flight.ts';
 import { placeOf, readBody } from '../rules/walker.ts';
 import type { Dial, Heard } from './channels.ts';
 import { SENT_MOST, WAITING_MOST } from './prediction.ts';
-import { type RoomLink, openRoomLink } from './roomLink.ts';
+import { type RoomLink, openRoomLink, openShipLink } from './roomLink.ts';
 import { helloBytes } from './wire.ts';
 
 const WALKER = combatFrom(COMBAT_WASM);
+const FLIGHT = flightFrom(FLIGHT_WASM);
 const TICK_SECONDS = 1 / 60;
 const STILL: Held = { forward: 0, sideways: 0, yaw: 0, run: false, crouch: false, jump: false, arms: IDLE };
 /** Sideways to the right while looking north: east, along the field, clear of the course. */
@@ -20,25 +24,36 @@ const RIGHT: Held = { ...STILL, sideways: 1 };
 /** How far east a body drawn stands; not a number for none. */
 const eastOf = (body: Body | null | undefined): number => (body ? placeOf(body).x : Number.NaN);
 
-/** A player's link into `host`, online, as `account`: what it was told, and the channels it heard on. */
-function player(host: RoomHost, clock: HandClock, account: string) {
+/** A dial into `host`, online, as `account`, on foot or in a ship: what it was told, and the channels it heard on. */
+function dialInto(host: RoomHost, account: string, flies: boolean) {
   const said: (Line | null)[] = [];
   const heard: Heard[] = [];
   const channels: { close(): void }[] = [];
   const dial: Dial = Object.assign(
     (hearing: Heard) => {
       heard.push(hearing);
-      channels.push(channelInto(host, hearing, helloBytes(account)));
+      channels.push(channelInto(host, hearing, helloBytes(account, flies)));
       return Promise.resolve(channels.at(-1) as ReturnType<typeof channelInto>);
     },
     { online: true },
   );
-  const link = openRoomLink(dial, WALKER, { line: (line) => said.push(line), outdated: () => undefined }, clock);
-  return { link, said, heard, channels };
+  return { dial, said, heard, channels, says: { line: (line: Line | null) => said.push(line), outdated: () => {} } };
+}
+
+/** A player's link into `host` on foot, online, as `account`. */
+function player(host: RoomHost, clock: HandClock, account: string) {
+  const { dial, says, ...rest } = dialInto(host, account, false);
+  return { link: openRoomLink(dial, WALKER, says, clock), ...rest };
+}
+
+/** A player's link into `host` in a ship, online, as `account`. */
+function pilot(host: RoomHost, clock: HandClock, account: string) {
+  const { dial, says, ...rest } = dialInto(host, account, true);
+  return { link: openShipLink(dial, FLIGHT, says, clock), ...rest };
 }
 
 /** Plays `ticks` room ticks, each player holding its controls, drawing a frame a tick. */
-async function play(clock: HandClock, ticks: number, held: [RoomLink, Held][]): Promise<void> {
+async function play<Controls>(clock: HandClock, ticks: number, held: [RoomLink<Controls>, Controls][]) {
   for (let tick = 0; tick < ticks; tick++) {
     for (const [link, controls] of held) {
       link.tick(controls);
@@ -131,7 +146,7 @@ test('while no tick is played the own body is drawn standing still, whatever sha
       },
       closed: (code, reason) => hearing.closed(code, reason),
     };
-    return Promise.resolve(channelInto(host, muffled, helloBytes('mover')));
+    return Promise.resolve(channelInto(host, muffled, helloBytes('mover', false)));
   };
   const link = openRoomLink(dial, WALKER, { line: () => undefined, outdated: () => undefined }, clock);
   await play(clock, 40, [[link, RIGHT]]);
@@ -151,7 +166,7 @@ test('what a network held back for seconds while the room was still heard goes t
   const held: Uint8Array<ArrayBuffer>[] = [];
   let through = (_bytes: Uint8Array<ArrayBuffer>): void => assert.fail('not dialled');
   const dial: Dial = (hearing) => {
-    const channel = channelInto(host, hearing, helloBytes('mover'));
+    const channel = channelInto(host, hearing, helloBytes('mover', false));
     through = (bytes) => channel.send(bytes);
     const send = (bytes: Uint8Array<ArrayBuffer>) => (holding ? held.push(bytes) : channel.send(bytes));
     return Promise.resolve({ send, close: () => channel.close() });
@@ -223,4 +238,45 @@ test('a hidden tab whose room was lost does not take the room from the tab the p
   await play(clock, 60 * 20, [[playedIn.link, RIGHT]]);
   assert.deepEqual(playedIn.said, [null], 'never closed as in another tab');
   assert.equal(left.channels.length, 1);
+});
+
+const COAST: ShipHeld = {
+  forward: 0,
+  strafe: 0,
+  lift: 0,
+  yaw: 0,
+  pitch: 0,
+  roll: 0,
+  boost: false,
+  gear: false,
+  blaster: false,
+  missile: false,
+  phaser: false,
+};
+
+test("a craft's place stands where a body's does, so others' crafts glide and a ship's corrections ease as bodies do", () => {
+  assert.deepEqual([CRAFT_X, CRAFT_Y, CRAFT_Z], [BODY_X, BODY_Y, BODY_Z]);
+});
+
+test("two pilots in one room each fly their own ship at once, strike only their own drones, and see the other's craft", async () => {
+  const { host, clock } = hosted();
+  const [flier, watcher] = [pilot(host, clock, 'flier'), pilot(host, clock, 'watcher')];
+  await play(clock, 10, []);
+  const held: [RoomLink<ShipHeld>, ShipHeld][] = [
+    [flier.link, { ...COAST, forward: 1, blaster: true }],
+    [watcher.link, COAST],
+  ];
+  await play(clock, 10, held);
+  const northOf = (state: Float64Array | null | undefined) => (state ? readCraft(state).place[1] : Number.NaN);
+  const seenBefore = northOf(only(watcher.link.drawn(0, 0).others));
+  const ownBefore = northOf(flier.link.predicted);
+  await play(clock, 240, held);
+  const [own, seen] = [flier.link.predicted, only(watcher.link.drawn(0, 0).others)];
+  assert.ok(northOf(own) > ownBefore, 'the flier sees its ship fly');
+  assert.ok(northOf(seen) > seenBefore, "the watcher sees the flier's craft fly");
+  assert.ok(northOf(seen) < northOf(own), 'others are drawn a little behind the room');
+  assert.ok(own && readDrones(own).some((drone) => drone.hp < FULL_HP), "the flier's bolts struck its drones");
+  const theirs = watcher.link.predicted;
+  assert.ok(theirs && readDrones(theirs).every((drone) => drone.hp === FULL_HP), "and none of the watcher's");
+  assert.deepEqual([...flier.said, ...watcher.said], [null, null]);
 });

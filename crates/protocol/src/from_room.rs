@@ -2,8 +2,8 @@
 
 use crate::PROTOCOL;
 use crate::wire::from_room::{
-    Arms, Body, Dressed, DressedArgs, Fighter, FromRoom, FromRoomArgs, FromRoomBody, Snapshot, SnapshotArgs, Welcome,
-    WelcomeArgs, finish_from_room_buffer,
+    Arms, Body, Dressed, DressedArgs, Fighter, Flying, FlyingArgs, FromRoom, FromRoomArgs, FromRoomBody, Snapshot,
+    SnapshotArgs, Welcome, WelcomeArgs, finish_from_room_buffer,
 };
 use combat::layout::{
     ARMS_ASKED, ARMS_CLOCK, ARMS_DRAWING, ARMS_FED, ARMS_FRAME, ARMS_HAND, ARMS_HOLDING, ARMS_KEPT, ARMS_LAST,
@@ -11,7 +11,8 @@ use combat::layout::{
     ARMS_SWINGS, ARMS_SWUNG, ARMS_WANTED, ARMS_WAY, ARMS_YAW,
 };
 use flatbuffers::{FlatBufferBuilder, UnionWIPOffset, WIPOffset};
-use room::{PlayerId, SNAPSHOT_EVERY};
+use flight::layout::HITS_AT;
+use room::{PlayerId, SNAPSHOT_EVERY, Sent};
 
 /// A player's welcome: the room's protocol, their number, and its rates.
 #[must_use]
@@ -36,6 +37,26 @@ pub fn snapshot_bytes(snapshot: &room::Snapshot) -> Vec<u8> {
             Dressed::create(&mut builder, &DressedArgs { player: *player, dress })
         })
         .collect();
+    let flying: Vec<_> = snapshot
+        .crafts
+        .iter()
+        .map(|(player, craft)| {
+            let (craft, changed) = match craft {
+                Sent::Whole(craft) => (builder.create_vector(&craft.to_floats()), None),
+                Sent::Changed(changes) => {
+                    (builder.create_vector(&changes.numbers), Some(builder.create_vector(&changes.changed)))
+                }
+            };
+            Flying::create(&mut builder, &FlyingArgs { player: *player, craft: Some(craft), changed })
+        })
+        .collect();
+    let (world, world_changed) = match &snapshot.world {
+        None => (None, None),
+        Some(Sent::Whole(world)) => (Some(builder.create_vector(&world.to_floats()[..HITS_AT])), None),
+        Some(Sent::Changed(changes)) => {
+            (Some(builder.create_vector(&changes.numbers)), Some(builder.create_vector(&changes.changed)))
+        }
+    };
     let args = SnapshotArgs {
         tick: snapshot.tick,
         base: snapshot.base,
@@ -43,6 +64,9 @@ pub fn snapshot_bytes(snapshot: &room::Snapshot) -> Vec<u8> {
         fighters: Some(builder.create_vector(&fighters)),
         gone: Some(builder.create_vector(&snapshot.gone)),
         dressed: Some(builder.create_vector(&dressed)),
+        flying: Some(builder.create_vector(&flying)),
+        world,
+        world_changed,
     };
     let built = Snapshot::create(&mut builder, &args).as_union_value();
     finished(builder, FromRoomBody::Snapshot, built)

@@ -1,6 +1,6 @@
-// A socket's first message, read by the host before the room hears of the player: which protocol the page speaks,
-// and the ticket it joins with. The host has already held it to the room's most bytes; flatc's TypeScript reads
-// without a verifier, so anything it throws on, or any shape but a hello, is no hello.
+// A socket's first message, read by the host before the room hears of the player: which protocol the page speaks, the
+// ticket it joins with and whether it joins in a ship. The host has already held it to the room's most bytes; flatc's
+// TypeScript reads without a verifier, so anything it throws on, or any shape but a hello, is no hello.
 
 import { ByteBuffer } from 'flatbuffers';
 import { Hello, ToRoom, ToRoomBody } from '../../generated/messages/ts/to_room.ts';
@@ -9,6 +9,8 @@ export interface HelloRead {
   readonly protocol: number;
   /** Empty when the page plays alone. */
   readonly ticket: string;
+  /** Whether the player joins in a ship rather than on foot. */
+  readonly flies: boolean;
 }
 
 /** A hello from its bytes; null for anything else. */
@@ -19,7 +21,7 @@ export function readHello(bytes: Uint8Array): HelloRead | null {
     const message = ToRoom.getRootAsToRoom(buffer);
     const hello = new Hello();
     if (message.bodyType() !== ToRoomBody.Hello || message.body(hello) === null) return null;
-    return { protocol: hello.protocol(), ticket: hello.ticket() ?? '' };
+    return { protocol: hello.protocol(), ticket: hello.ticket() ?? '', flies: hello.flies() };
   } catch {
     return null;
   }

@@ -27,14 +27,14 @@ pub const CRATES: &[CrateRule] = &[
     CrateRule { name: "rules", workspace: &[], outside: &[], unsafe_code: None, no_std: true },
     CrateRule {
         name: "room",
-        workspace: &["combat", "rules", "walker"],
+        workspace: &["combat", "flight", "rules", "walker"],
         outside: &[],
         unsafe_code: None,
         no_std: false,
     },
     CrateRule {
         name: "protocol",
-        workspace: &["combat", "room", "rules", "walker"],
+        workspace: &["combat", "flight", "room", "rules", "walker"],
         outside: &["flatbuffers"],
         unsafe_code: Some("the code flatc writes reads a verified message with unchecked loads"),
         no_std: false,

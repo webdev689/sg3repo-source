@@ -1,10 +1,12 @@
-// The testspace, once its thread has a device: the palette, the ships' index and sheets loaded, the flight started
-// with the craft parked short of the drones, and the frames begun. Each frame hears the keys, the mouse and the paint
-// panel, steps the flight at the rules' tick, takes the craft and the shots on to where they are between ticks, eases
-// the camera after the craft, and draws: the stars and the dust; the ship's layers at the forge's view nearest its
-// turn off the camera's, held a little past the middle of two; the drones, the shots and the effects; and the readout
-// over all. Without the forge's renders it says so, and draws the rest.
+// The testspace, once its thread has a device: the palette, the ships' index and sheets loaded, the room joined in a
+// ship, and the frames begun. Each frame hears the keys, the mouse and the paint panel, plays the room's ticks at the
+// rules' tick (the room steps the flight, the player's own drones and their shots, and the page predicts them as it
+// does), takes the craft and the shots on to where they are between ticks, eases the camera after the craft, and
+// draws: the stars and the dust; each ship's layers at the forge's view nearest its turn off the camera's, held a
+// little past the middle of two, the player's own and everyone else's as the room's snapshots show them; the drones,
+// the shots and the effects; and the readout over all. Without the forge's renders it says so, and draws the rest.
 import { TICK_HZ } from '../../../generated/messages/ts/rules.ts';
+import { realClock } from '../../../shared/rooms/clock.ts';
 import { loadPalette, rampOf, type Rgb } from '../forge/palette.ts';
 import { cellAt, framesOf, readShips, type ShipsIndex, viewAt } from '../forge/ships.ts';
 import { loadSheets } from '../forge/shipSheets.ts';
@@ -14,9 +16,21 @@ import { PerfMeter } from '../game/perfMeter.ts';
 import { sizeCanvas } from '../gpu/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { configureCanvas, watchDevice } from '../gpu/start.ts';
+import { dialFor, type RoomThread } from '../net/channels.ts';
+import { openShipLink } from '../net/roomLink.ts';
 import type { Paint } from '../platform/testspace.ts';
 import type { Platform } from '../platform/platform.ts';
-import { type Flight, readBolts, readCraft, readDrones, readHits, readMissiles, start } from '../rules/flight.ts';
+import type { Line } from '../platform/words.ts';
+import {
+  type Craft,
+  type Flight,
+  readBolts,
+  readCraft,
+  readDrones,
+  readHits,
+  readMissiles,
+  start,
+} from '../rules/flight.ts';
 import { craftAhead, flown } from './between.ts';
 import { Chase, DISTANCE, viewTurn } from './chase.ts';
 import { Controls } from './controls.ts';
@@ -24,7 +38,7 @@ import { Flat } from './flat.ts';
 import type { SpaceLink } from './link.ts';
 import { addSprite, asDrawn, COLOURS, packPaint } from './paint.ts';
 import { drawReadout } from './readout.ts';
-import { shipLayers } from './shipLayers.ts';
+import { type Showing, shipLayers } from './shipLayers.ts';
 import { Shots } from './shots.ts';
 import { drawSky, motesOf, starsOf } from './sky.ts';
 import { drawSpeedLines, streaksOf } from './speedLines.ts';
@@ -52,12 +66,21 @@ async function shipsIndex(): Promise<ShipsIndex | null> {
   }
 }
 
-/** Starts the testspace on `device`, drawing into `canvas`, with the page in `platform`, the paint panel in `link`
- *  and the craft flown by `flight`. Done once the first frame is asked for. */
+/** Another's ship as the room shows it: its craft alone, no gun's fire, no jet's first puff. */
+const fromAfar = (seconds: number): Showing => ({
+  seconds,
+  jetSeconds: new Map(),
+  fired: { left: Infinity, right: Infinity },
+});
+
+/** Starts the testspace on `device`, drawing into `canvas`, with the page in `platform` and the paint panel in
+ *  `link`; the room's link predicts the craft with `flight`, and alone, the room runs on a thread `startRoom` starts.
+ *  Done once the first frame is asked for. */
 export async function runTestspace(
   device: GPUDevice,
   canvas: OffscreenCanvas,
   platform: Platform,
+  startRoom: () => RoomThread,
   link: SpaceLink,
   flight: Flight,
 ): Promise<void> {
@@ -73,7 +96,12 @@ export async function runTestspace(
           return null;
         })
       : null;
-  if (!sheets) platform.say('noShipRenders');
+  // The room's own line, while it has one, in place of the testspace's.
+  const ownLine: Line | null = sheets ? null : 'noShipRenders';
+  platform.say(ownLine);
+  const said = { line: (line: Line | null) => platform.say(line ?? ownLine), outdated: () => platform.outdated() };
+  const room = openShipLink(dialFor(platform, startRoom, true), flight, said, realClock);
+  addEventListener('online', () => room.networkBack());
   const draw = await SpaceDraw.create(device, format, sheets);
   const channels = ship?.channels ?? [];
   let paint: Paint = asDrawn(channels);
@@ -99,10 +127,14 @@ export async function runTestspace(
   const dust = fading('gunmetal', [10, 9, 8, 7, 6, 5]);
   const [stars, motes, streaks] = [starsOf(palette), motesOf(), streaksOf()];
   const streak = ink('gunmetal', 12);
+  // The room's word in place of the start once it comes: until then the craft stands parked where it starts.
   let world = start();
   let craft = readCraft(world);
   let drawn = craft;
   let shown = -1;
+  let others: ReadonlyMap<number, Float64Array> = new Map();
+  /** The forge's view each other ship shows, by player, held as the player's own is. */
+  const othersShown = new Map<number, number>();
   const [elevation, pxPerM] = [index?.elevation ?? 12, index?.pxPerM ?? 10];
   const chase = new Chase(elevation, pxPerM, craft.turn);
   link.said({ kind: 'camera', camera: { distance: DISTANCE, height: elevation } });
@@ -112,19 +144,21 @@ export async function runTestspace(
   let still = false;
   let flying = 0;
 
-  /** The ship's layers as sprites, laid where the camera sees the craft, at the forge's view of its turn off the
-   *  camera's, as big as the camera's distance shows it. */
-  const drawShip = (sprites: number[]) => {
-    if (!index || !ship) return;
-    const turn = viewTurn(chase.forgeTurn(), drawn.turn);
-    shown = viewAt(index.views, turn.yaw, turn.pitch, turn.roll, shown, VIEW_MARGIN);
-    const middle = chase.seen(drawn.place);
+  /** A ship's layers as sprites, laid where the camera sees `seen`, at the forge's view of its turn off the camera's
+   *  (`before` the view it showed last), as big as the camera's distance shows it: the view it shows now. One behind
+   *  the camera is not drawn. */
+  const drawShip = (sprites: number[], seen: Craft, showing: Showing, before: number): number => {
+    if (!index || !ship) return before;
+    const turn = viewTurn(chase.forgeTurn(), seen.turn);
+    const view = viewAt(index.views, turn.yaw, turn.pitch, turn.roll, before, VIEW_MARGIN);
+    const middle = chase.seen(seen.place);
+    if (middle.depth <= 0) return view;
     const scale = chase.scaleAt(middle.depth) / pxPerM;
-    const showing = shots.showing(steps.share * TICK_SECONDS);
-    for (const [layer, frame] of shipLayers(drawn, showing, (name) => framesOf(ship, name))) {
-      const cell = cellAt(ship, layer, frame, shown);
+    for (const [layer, frame] of shipLayers(seen, showing, (name) => framesOf(ship, name))) {
+      const cell = cellAt(ship, layer, frame, view);
       if (cell) addSprite(sprites, cell, middle.x, middle.y, middle.depth, scale, true);
     }
+    return view;
   };
 
   startFrames(
@@ -146,11 +180,20 @@ export async function runTestspace(
         }
         const held = controls.held();
         for (let tick = steps.advance(seconds); tick > 0; tick--) {
-          world = flight.step(world, held);
-          craft = readCraft(world);
-          shots.ticked(craft, readMissiles(world), readHits(world), TICK_SECONDS);
+          // Only a tick that played an input shows its shots: one replayed on the room's word has shown them already.
+          if (!room.tick(held) || !room.predicted) continue;
+          world = room.predicted;
+          shots.ticked(readCraft(world), readMissiles(world), readHits(world), TICK_SECONDS);
         }
-        drawn = craftAhead(craft, steps.share * TICK_SECONDS);
+        world = room.predicted ?? world;
+        craft = readCraft(world);
+        const seen = room.drawn(seconds, steps.share);
+        others = seen.others;
+        // Carried on from the last tick, and off it by what is left of the room's corrections, eased: none snaps.
+        const ahead = craftAhead(craft, steps.share * TICK_SECONDS);
+        const { x, y, z } = seen.settle;
+        drawn = { ...ahead, place: [ahead.place[0] + x, ahead.place[1] + y, ahead.place[2] + z] };
+        for (const player of othersShown.keys()) if (!others.has(player)) othersShown.delete(player);
         const small = smallFor(canvas.width, canvas.height, SMALL_TALL);
         // Reduced motion keeps the camera square behind the craft: it never lags a turn or trails a move, and a boost
         // neither widens the view, nor drops the camera back, nor rushes streaks past.
@@ -175,7 +218,10 @@ export async function runTestspace(
         const ahead = chase.toward(drawn.velocity);
         const from = ahead.depth > 0 ? ahead : chase.seen(drawn.place);
         drawSpeedLines(flat, streaks, small, from, chase.widened, flying, streak);
-        drawShip(sprites);
+        shown = drawShip(sprites, drawn, shots.showing(since), shown);
+        for (const [player, other] of others) {
+          othersShown.set(player, drawShip(sprites, readCraft(other), fromAfar(flying), othersShown.get(player) ?? -1));
+        }
         shots.draw(flat, sprites, chase, index, { craft: drawn, bolts, missiles, drones }, inks);
         drawReadout(flat, chase, small, drawn, drones, missiles, readoutInks);
         const depth = index?.depth ?? { base: 0, scale: 1 };

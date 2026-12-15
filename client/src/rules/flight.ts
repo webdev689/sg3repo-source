@@ -245,6 +245,13 @@ export function readDrones(world: World): Drone[] {
   });
 }
 
+/** Whether two worlds are the same to the bit in all the room sends of one: everything but the hits a step drew. */
+export function sameWorld(one: World, other: World): boolean {
+  const words = (world: World): Uint32Array => new Uint32Array(world.buffer, world.byteOffset, 2 * HITS_AT);
+  const right = words(other);
+  return words(one).every((word, index) => word === right[index]);
+}
+
 /** What hit this tick in `world`, in the order it hit. */
 export function readHits(world: World): Hit[] {
   const slots = Array.from({ length: HITS }, (_slot, index) => HITS_AT + index * HIT_FLOATS);
