@@ -8,9 +8,10 @@
 /** Floats in the uniform: the view's size; the depth's units and the farthest; and sixteen colours a channel, as
  *  drawn and as painted. */
 export const PAINT_FLOATS = 2 * 4 + 2 * 64 * 4;
-/** Floats a sprite: where its corner lands (x, y), its middle's depth (metres) and whether it is painted; where its
- *  cell starts on its page (x, y), its scale and its page; its cell's size. */
-export const SPRITE_FLOATS = 10;
+/** Floats a sprite: where its frame's middle lands, a whole pixel (x, y), its middle's depth (metres) and whether it
+ *  is painted; where its cell starts on its page (x, y), its scale and its page; its cell's size, and its corner off
+ *  the frame's middle, texels. */
+export const SPRITE_FLOATS = 12;
 /** The channels a ship's paint has, at most. */
 export const CHANNELS = 4;
 
@@ -43,18 +44,18 @@ struct SpriteOut {
   @builtin(position) at: vec4f,
   @location(0) @interpolate(flat) place: vec4f,
   @location(1) @interpolate(flat) source: vec4f,
-  @location(2) @interpolate(flat) cell: vec2f,
+  @location(2) @interpolate(flat) cell: vec4f,
 }
 
 @vertex fn sprite_vertex(
   @builtin(vertex_index) corner: u32,
   @location(0) place: vec4f,
   @location(1) source: vec4f,
-  @location(2) cell: vec2f,
+  @location(2) cell: vec4f,
 ) -> SpriteOut {
   let unit = vec2f(f32(corner & 1u), f32(corner >> 1u));
   let depth = clamp(place.z / paint.depth.z, 0.0, 1.0);
-  return SpriteOut(clip(place.xy + unit * cell * source.z, depth), place, source, cell);
+  return SpriteOut(clip(place.xy + (cell.zw + unit * cell.xy) * source.z, depth), place, source, cell);
 }
 
 // A texel on a paint channel as painted: found on its channel's ramp as drawn, and given that step's paint.
@@ -73,8 +74,9 @@ fn painted(rgb: vec3f, byte: u32) -> vec3f {
 struct SpriteTexel { @location(0) colour: vec4f, @builtin(frag_depth) depth: f32 }
 
 @fragment fn sprite_texel(input: SpriteOut) -> SpriteTexel {
-  let texel = vec2i(floor((input.at.xy - input.place.xy) / input.source.z));
-  if (any(texel < vec2i(0)) || any(texel >= vec2i(input.cell))) { discard; }
+  // Counted from the frame's middle, so every layer of one frame takes its texels off one grid at any scale.
+  let texel = vec2i(floor((input.at.xy - input.place.xy) / input.source.z)) - vec2i(input.cell.zw);
+  if (any(texel < vec2i(0)) || any(texel >= vec2i(input.cell.xy))) { discard; }
   let at = vec2i(input.source.xy) + texel;
   let page = i32(input.source.w);
   let colour = textureLoad(colour_pages, at, page, 0);
