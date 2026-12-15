@@ -57,7 +57,7 @@ calls in the decisions ([[Testground]]):
 
 ## Fighting
 
-Blows and shots are each page's own until what they can hit is settled ([[The Room]]):
+Blows, shots and flight move into the room as they are; what else they can hit is the owner's ([[The Room]]):
 
 - [[What a Blow or a Shot Can Hit]]
 

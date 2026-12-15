@@ -7,8 +7,8 @@ code:
 # Architecture
 
 The core Stargrim is built on, which comes first before anything else
-([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]). It comes over from No Shores, refined, one pick
-at a time ([[Porting from No Shores]]).
+([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]). It comes over from No Shores whole and
+refined ([[Porting from No Shores]]).
 
 ## What the owner requires of it
 

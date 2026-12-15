@@ -28,4 +28,7 @@ Naming the repository:
 - The repository's name is temporary, and kept obscure.
 - The repository is public.
 
-Links: [[Porting from No Shores]]
+Its rule that only what the owner picks comes over is changed by
+[[What No Shores Already Has Comes Over Whole, Without Asking]].
+
+Links: [[Porting from No Shores]], [[What No Shores Already Has Comes Over Whole, Without Asking]]
