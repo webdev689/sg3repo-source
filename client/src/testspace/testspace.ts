@@ -70,6 +70,7 @@ async function shipsIndex(): Promise<ShipsIndex | null> {
 const fromAfar = (seconds: number): Showing => ({
   seconds,
   jetSeconds: new Map(),
+  jetsOut: new Map(),
   fired: { left: Infinity, right: Infinity },
 });
 

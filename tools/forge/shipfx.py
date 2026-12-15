@@ -17,7 +17,7 @@ import weaponkit as kit
 
 GLOWS = {
     'fx_plume_outer': ('photon', 8), 'fx_plume_mid': ('photon', 11), 'fx_plume_core': ('photon', 14),
-    'fx_plume_hot': ('photon', 15), 'fx_gas_outer': ('gunmetal', 11), 'fx_gas_core': ('gunmetal', 14),
+    'fx_plume_hot': ('photon', 15), 'fx_gas_outer': ('photon', 11), 'fx_gas_core': ('photon', 14),
     'fx_flash_outer': ('ember', 10), 'fx_flash_core': ('ember', 14), 'fx_fire_outer': ('hazard', 9),
     'fx_fire_core': ('hazard', 14), 'fx_blast_ember': ('ember', 7), 'fx_blast_fire': ('hazard', 10),
     'fx_blast_core': ('hazard', 14), 'fx_smoke': ('void', 4), 'fx_smoke_dark': ('void', 2),
@@ -29,8 +29,10 @@ for _name, (_ramp, _step) in GLOWS.items():
     materials.add(_name, materials.Look(_ramp, _step, glow=True))
 for _name, (_ramp, _step, _rough, _metal) in LIT.items():
     materials.add(_name, materials.Look(_ramp, _step, rough=_rough, metal=_metal, spec=0.5, curve='gun'))
-# The plumes are the engines' light, which the page recolours with the ship's (vesper.py `CHANNELS`).
-PAINT = {name: 4 for name in ('fx_plume_outer', 'fx_plume_mid', 'fx_plume_core', 'fx_plume_hot')}
+# The plumes and the jets' puffs are the engines' light, which the page recolours with the ship's (vesper.py
+# `CHANNELS`).
+PAINT = {name: 4 for name in ('fx_plume_outer', 'fx_plume_mid', 'fx_plume_core', 'fx_plume_hot', 'fx_gas_outer',
+                              'fx_gas_core')}
 
 STACK = 0.03   # metres each camera-facing leaf lies nearer than the one under it
 
@@ -120,9 +122,10 @@ def plumes(high):
 
 
 def puffs(jet):
-    """A jet's puff of gas from each of its nozzles: a short burst (frame 0), then at its fullest (frame 1)."""
+    """A jet's flare of the engines' light from each of its nozzles: a short burst as it lights and as it dies (frame
+    0), then at its fullest, flickering as the plumes do (a frame for each of `FLICKER`)."""
     def frame(f):
-        length, width = ((0.8, 0.45), (1.5, 0.8))[f]
+        length, width = (0.8, 0.45) if f == 0 else (1.5 * FLICKER[f - 1], 0.8)
         nozzles = vesper.JETS[jet]
         return ([cone(f'fx_gas_outer_{k}', at, way, flame(length, width, head=0.35, tail=0.8), 'fx_gas_outer')
                  for k, (at, way) in enumerate(nozzles)]
@@ -219,7 +222,7 @@ def drone(f):
 
 # What starts on the ship, by the layer it is drawn as: its frames and what builds a frame.
 MOUNTED = {'thrust_low': (3, plumes(False)), 'thrust_high': (3, plumes(True)),
-           **{f'jet_{jet}': (2, puffs(jet)) for jet in vesper.JETS},
+           **{f'jet_{jet}': (1 + len(FLICKER), puffs(jet)) for jet in vesper.JETS},
            'muzzle_left': (2, flash('left')), 'muzzle_right': (2, flash('right')), 'phaser': (2, lens)}
 # What flies free: its frames and what builds a frame.
 WORLD = {'blast': (len(BLAST), blast), 'spark': (4, spark), 'burn': (3, burn), 'flare': (2, flare),

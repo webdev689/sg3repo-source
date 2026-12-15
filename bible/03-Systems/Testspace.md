@@ -34,10 +34,11 @@ and a little above, and painted and its camera moved from a panel
 ([[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]],
 [[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]],
 [[The Testspace Camera Moves on Sliders]],
-[[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]], [[A Boost Has More Oomph]]).
-It is to starships what the [[Testground]] is to the figure. It draws with WebGPU only, in the palette's colours only.
-It is live on Cloudflare Pages ([[The Testspace Goes Live on Cloudflare Pages]]). It plays through a room, as the
-testground does: the room flies the ship, its drones and its shots ([[The Room]]), and the page predicts them.
+[[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]], [[A Boost Has More Oomph]],
+[[The Strafe Boosters Follow the Engine Colour, and Their Flares Are Animated]]). It is to starships what the
+[[Testground]] is to the figure. It draws with WebGPU only, in the palette's colours only. It is live on Cloudflare
+Pages ([[The Testspace Goes Live on Cloudflare Pages]]). It plays through a room, as the testground does: the room flies
+the ship, its drones and its shots ([[The Room]]), and the page predicts them.
 
 ## How it works
 
@@ -100,10 +101,11 @@ testground does: the room flies the ship, its drones and its shots ([[The Room]]
 - **The ship** is the forge's view nearest the craft's turn off the camera's, held until another is nearer by 1.5°,
   so a turn near the middle of two views never flickers between them. Its layers are stacked: the hull; the gear by
   how far it is down; the missile doors by how far they are open; the engines' low or high plume, flickering 12 times
-  a second; each jet firing; a muzzle's flash as its gun fires; the phaser's lens while the beam burns. Every layer is
-  laid off the frame's middle, put on a whole pixel, and takes its texels off one grid at any scale, so as a boost's
-  fall-back draws the ship smaller no door, gear or plume slips a pixel against the hull. Each pixel sits at its own
-  depth, and its paint is moved step for step to the colour chosen.
+  a second; each jet firing, a burst as it lights, then flickering as the plumes do, and the burst again as it stops;
+  a muzzle's flash as its gun fires; the phaser's lens while the beam burns. Every layer is laid off the frame's
+  middle, put on a whole pixel, and takes its texels off one grid at any scale, so as a boost's fall-back draws the
+  ship smaller no door, gear or plume slips a pixel against the hull. Each pixel sits at its own depth, and its paint
+  is moved step for step to the colour chosen: the jets' flares and the plumes take the engine colour.
 - **The others' ships** in its room are drawn as their snapshots show them, a little behind, gliding between the
   room's places ([[Prediction]]), each at the forge's view of its own turn, held as the player's own; their gear,
   doors, plumes, jets and beam as their craft has them, with no gun's flash. Their drones and their shots are not

@@ -1,8 +1,8 @@
-// What the testspace keeps of the fight between the flight's ticks, and how it draws it: when each gun last fired and
-// how long each jet has burned, for the ship's layers; each missile's trail; each hit's effect playing out where it
-// struck. The bolts are short lines of ember light, the phaser's beam a band of photon light from the lens, a
-// missile its motor's flare and a trail of smoke behind it; the effects and the drones the forge's free frames, faced
-// to the camera and laid at the size their distance gives.
+// What the testspace keeps of the fight between the flight's ticks, and how it draws it: when each gun last fired, how
+// long each jet has burned and how long since each stopped, for the ship's layers; each missile's trail; each hit's
+// effect playing out where it struck. The bolts are short lines of ember light, the phaser's beam a band of photon
+// light from the lens, a missile its motor's flare and a trail of smoke behind it; the effects and the drones the
+// forge's free frames, faced to the camera and laid at the size their distance gives.
 import type { Rgb } from '../forge/palette.ts';
 import type { ShipsIndex } from '../forge/ships.ts';
 import { LENS } from '../../../generated/messages/ts/flightLayout.ts';
@@ -46,6 +46,7 @@ export class Shots {
   private lastWait = 0;
   private fired = { left: Infinity, right: Infinity };
   private readonly jets = new Map<string, number>();
+  private readonly jetsOut = new Map<string, number>();
   private trails: Vec3[][] = [];
   private playing: Playing[] = [];
 
@@ -56,8 +57,16 @@ export class Shots {
     // A gun's wait starts again as it fires, and the next to fire is then the other.
     if (craft.gunWait > this.lastWait) this.fired[craft.nextGun === 'left' ? 'right' : 'left'] = 0;
     this.lastWait = craft.gunWait;
-    for (const jet of [...this.jets.keys()]) if (!craft.jets.includes(jet as never)) this.jets.delete(jet);
-    for (const jet of craft.jets) this.jets.set(jet, (this.jets.get(jet) ?? -seconds) + seconds);
+    for (const [jet, since] of this.jetsOut) this.jetsOut.set(jet, since + seconds);
+    for (const jet of [...this.jets.keys()]) {
+      if (craft.jets.includes(jet as never)) continue;
+      this.jets.delete(jet);
+      this.jetsOut.set(jet, 0);
+    }
+    for (const jet of craft.jets) {
+      this.jetsOut.delete(jet);
+      this.jets.set(jet, (this.jets.get(jet) ?? -seconds) + seconds);
+    }
     const kept = this.trails;
     this.trails = missiles.map((missile) => {
       const near = kept.findIndex((trail) => {
@@ -80,6 +89,7 @@ export class Shots {
     return {
       seconds: this.seconds + since,
       jetSeconds: this.jets,
+      jetsOut: this.jetsOut,
       fired: { left: this.fired.left + since, right: this.fired.right + since },
     };
   }

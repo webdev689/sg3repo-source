@@ -19,7 +19,8 @@ model of Vesper 07 and what the forge adds to fly and fight it, with the light b
 palette's colours, at every turn the chasing camera sees it at
 ([[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]],
 [[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]],
-[[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]], [[A Boost Has More Oomph]]).
+[[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]], [[A Boost Has More Oomph]],
+[[The Strafe Boosters Follow the Engine Colour, and Their Flares Are Animated]]).
 [[Rendering the Forge]] says how to draw it.
 
 ## How it works
@@ -39,15 +40,16 @@ palette's colours, at every turn the chasing camera sees it at
   (right wing down positive), 441 views numbered with the rolls fastest.
 - **The layers.** A view is drawn as layers the page stacks by depth: the hull; the gear at seven frames from stowed to
   down; each launcher's door at three from shut to open; the plumes at low and at high power, a boost's over three
-  times the low's length and a step hotter, three frames of flicker each; each of the ten jets' puffs, two frames;
-  each muzzle's flash, two; the phaser's lens alight, two. Light of its own (a plume, a puff, a flash, the lens) is
-  laid pixel by pixel, not rendered: each piece its palette step, the hottest over the rest.
+  times the low's length and a step hotter, three frames of flicker each; each of the ten jets' flares, a burst then
+  three frames of the plumes' flicker; each muzzle's flash, two; the phaser's lens alight, two. Light of its own (a
+  plume, a flare, a flash, the lens) is laid pixel by pixel, not rendered: each piece its palette step, the hottest
+  over the rest.
 - **The world's effects** face the camera and are drawn once, for the page to lay anywhere at any size: a missile's
   blast (eight frames), a spark (four), the phaser's burn where it strikes (three), a missile's motor (two) and the
   practice drone (two, its lamp blinking).
 - **The paint.** Each pixel's paint channel is in the depth image's blue (1 the primary, on sand 13; 2 the secondary,
-  ember 8; 3 the trim, hazard 11; 4 the engines' light, photon 11; 0 none). The ship has one pattern, the one it is
-  drawn with. The page paints a channel another colour, step for step.
+  ember 8; 3 the trim, hazard 11; 4 the engines' light, photon 11, the plumes and the jets' flares; 0 none). The ship
+  has one pattern, the one it is drawn with. The page paints a channel another colour, step for step.
 - **The sheets.** `sheets.py` packs every frame, cut to its box, onto pages 2048 pixels wide: `ships_<n>.png` the
   colour; `ships_<n>_z.png` the depth along the camera from the ship's middle in R and G (16 bits, half millimetres
   from 16 m before it) and the paint in B; and `ships.json`, the index of every frame's cell.
