@@ -26,7 +26,7 @@ Its code sits in layers that import only downward ([[The Client Has One-Way Laye
 |---|---|---|
 | `page` | The page | Hears the player, plays sound, shows the canvas and the lines the player reads |
 | `platform` | Both | The messages between the threads, and what the game may ask of the page |
-| `rules` | The game's, the testground's and the testspace's threads | The walker and the flight, through their WebAssembly doors |
+| `rules` | The game's, the testground's and the testspace's threads | The walker and combat, and the flight, through their WebAssembly doors |
 | `net` | The game's and the testground's threads | Reaches the room, signs in, predicts the player's moves |
 | `gpu` | The game thread | Draws with WebGPU |
 | `game` | The game thread | Runs the frames and holds the world |
@@ -40,7 +40,7 @@ Each part has its own note:
 - [[The Game Thread]]: the game in a worker, and what the page does for it.
 - [[GPU Drawing]]: how the game thread draws.
 - [[The Rules]]: the tick and the fingerprint every part that steps agrees on, the same to the bit in the room and
-  in every browser, and the WebAssembly doors the walker and the flight are called through.
+  in every browser, and the WebAssembly doors combat (with the walker) and the flight are called through.
 - [[The Room]]: the one authority over a shared space, which takes each player's inputs in order and sends each the
   snapshot built for them.
 - [[Messages]]: every message between a browser and its room, one schema for each direction, with the protocol's

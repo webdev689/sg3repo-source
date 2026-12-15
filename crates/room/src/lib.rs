@@ -75,8 +75,8 @@ impl Room {
 
     /// One tick of the room's clock. It runs in this order, and each content system takes its own place in the list
     /// once there is one:
-    /// 1. each player's waiting inputs step their body on the course, as many as the clock allows, and a dress waiting
-    ///    its turn is shown;
+    /// 1. each player's waiting inputs step their fighter on the course, as many as the clock allows, and a dress
+    ///    waiting its turn is shown;
     /// 2. (content systems, in their order);
     /// 3. the tick is kept, for the snapshots built on it.
     pub fn tick(&mut self) {

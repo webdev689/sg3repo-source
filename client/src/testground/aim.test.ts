@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AIM, Aim, AIM_FRAMES, aimEased, aimMoves, SIGHT_ZOOM, STEADY_AIMED } from './aim.ts';
-import { FEEL } from './rifle.ts';
+import { armed, readArms } from '../rules/combat.ts';
+import { standingAt } from '../rules/walker.ts';
+import { AIM, AIM_FRAMES, aimEased, aimMoves, aimOf, SIGHT_ZOOM, STEADY_AIMED } from './aim.ts';
 
-const HELD = { held: true, rifle: true, reloading: false, running: false } as const;
-const RAISE = AIM_FRAMES.raise / FEEL.fps;
+const STOWED = readArms(armed(standingAt(0, 0, 0, 0)));
+/** The aim held with the rifle `raised` of the way to its sights. */
+const raised = (share: number) => aimOf({ ...STOWED, aim: { ...STOWED.aim, holding: true, raised: share } }, 0.5);
 
 test('third person eases into its aim over the shoulder and back out', () => {
   assert.equal(aimEased(0, true, 1 / AIM.ease), 1);
@@ -12,35 +14,15 @@ test('third person eases into its aim over the shoulder and back out', () => {
   assert.equal(aimEased(1, false, 1), 0);
 });
 
-test('held, the rifle rises through its four raise frames to the sights, and lowers through them let go', () => {
-  const aim = new Aim();
-  aim.step(RAISE / 8, HELD);
-  assert.equal(aim.raiseFrame, 0);
-  aim.step(RAISE / 2, HELD);
-  assert.equal(aim.raiseFrame, 2);
-  aim.step(RAISE, HELD);
-  assert.ok(aim.atSights);
-  assert.equal(aim.raiseFrame, null);
-  assert.equal(aim.firstZoom('optic'), SIGHT_ZOOM.optic);
-  assert.equal(aim.steadiness, STEADY_AIMED);
-  aim.step(RAISE / 8, { ...HELD, held: false });
-  assert.equal(aim.raiseFrame, AIM_FRAMES.raise - 1);
-  aim.step(RAISE, { ...HELD, held: false });
-  assert.equal(aim.raised, 0);
-  assert.equal(aim.firstZoom('iron'), 1);
-});
-
-test('a reload or a run leaves the sights at once, and the rifle comes back up after a reload while held', () => {
-  const aim = new Aim();
-  aim.step(RAISE, HELD);
-  aim.step(0.01, { ...HELD, reloading: true });
-  assert.equal(aim.raised, 0);
-  assert.ok(aim.holding, 'third person holds its aim through the reload');
-  aim.step(RAISE, HELD);
-  assert.ok(aim.atSights);
-  aim.step(0.01, { ...HELD, running: true });
-  assert.equal(aim.raised, 0);
-  assert.ok(!aim.holding);
+test('the rifle shows its four raise frames as it rises to the sights, the view zooming and steadying with it', () => {
+  assert.deepEqual([raised(0).raiseFrame, raised(1 / 8).raiseFrame, raised(0.5).raiseFrame], [null, 0, 2]);
+  assert.equal(raised(0.95).raiseFrame, AIM_FRAMES.raise - 1);
+  const sighted = raised(1);
+  assert.deepEqual(
+    [sighted.atSights, sighted.raiseFrame, sighted.firstZoom('optic'), sighted.steadiness, sighted.third],
+    [true, null, SIGHT_ZOOM.optic, STEADY_AIMED, 0.5],
+  );
+  assert.deepEqual([raised(0).firstZoom('iron'), raised(0).steadiness, raised(0).atSights], [1, 1, false]);
 });
 
 test('each sight has its raise, its hold and its shot', () => {

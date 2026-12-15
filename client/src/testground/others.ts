@@ -1,19 +1,22 @@
-// Everyone else in the room as the testground draws them: each in the dress and sight their page sent, its weapons
-// stowed, posed by what their body reads as, and standing where the room's link draws them. Each keeps its own card,
+// Everyone else in the room as the testground draws them: each in the dress and sight their page sent, holding,
+// swinging, firing and aiming their weapons as their arms read, posed by what their body reads as, facing where they
+// look while they strike, shoot or aim, and standing where the room's link draws them. Each keeps its own card,
 // so one whose strips are loading holds its last frame, and its own beat for the moves that loop; one gone from the
 // room is let go.
 import { BODY_VZ } from '../../../generated/messages/ts/walkerLayout.ts';
 import { type CardDraw, CardSlot } from '../forge/cardDraw.ts';
 import type { CardLit } from '../forge/cardLight.ts';
-import { type Figure, layersOf, mirroredLayers } from '../forge/figure.ts';
+import { layersOf, mirroredLayers } from '../forge/figure.ts';
 import { type ForgeIndex, framesOf } from '../forge/looks.ts';
 import type { SkinSwap } from '../forge/stack.ts';
 import type { StripStore } from '../forge/strips.ts';
 import { Loop, viewOf } from '../forge/views.ts';
 import type { Skin } from '../platform/testground.ts';
-import { type Body, readBody } from '../rules/walker.ts';
+import { type Fighter, readArms } from '../rules/combat.ts';
+import { readBody } from '../rules/walker.ts';
+import { armsOf, carriedBy } from './arms.ts';
 import { KeptCard } from './figureCard.ts';
-import { shownMove } from './moves.ts';
+import { handsDoing, shownMove } from './moves.ts';
 import { FIRST_WORN, type Worn, readWorn } from './worn.ts';
 
 /** Another player's figure as it is drawn from frame to frame. */
@@ -28,24 +31,29 @@ interface Other {
   worn: Worn;
 }
 
-/** What the others are drawn with this frame: the forge's index and strips, the weapons every figure carries, the
- *  skin swap for each skin, the eye they are seen from, and how they are lit. */
+/** What the others are drawn with this frame: the forge's index and strips, the skin swap for each skin, the eye they
+ *  are seen from, and how they are lit. */
 export interface OthersLook {
   readonly index: ForgeIndex;
   readonly strips: StripStore;
-  readonly carried: Figure['carried'];
   readonly skinOf: (skin: Skin) => SkinSwap;
   readonly eye: readonly [number, number];
   readonly lit: CardLit;
 }
 
-/** The move and frame `body` shows `landing` seconds into a landing, the moves having as many frames as `frames` says,
- *  a looping move's frame kept by `loop` `seconds` on: its pose's own, with no weapon in hand. */
-export function otherMove(body: Body, landing: number, frames: (move: string) => number, loop: Loop, seconds: number) {
-  const { pose, progress, speed } = readBody(body);
-  const rising = body[BODY_VZ] ?? 0;
-  const doing = { pose, progress, rising, speed, landing, ready: 'none', arming: null, act: null } as const;
-  const shown = shownMove({ ...doing, blow: null, shot: null, reload: null }, frames);
+/** The move and frame `fighter` shows `landing` seconds into a landing, the moves having as many frames as `frames`
+ *  says, a looping move's frame kept by `loop` `seconds` on: its pose's own, with what its hands are doing. */
+export function otherMove(
+  fighter: Fighter,
+  landing: number,
+  frames: (move: string) => number,
+  loop: Loop,
+  seconds: number,
+) {
+  const { pose, progress, speed } = readBody(fighter);
+  const rising = fighter[BODY_VZ] ?? 0;
+  const doing = { pose, progress, rising, speed, landing, act: null, ...handsDoing(readArms(fighter)) };
+  const shown = shownMove(doing, frames);
   const count = frames(shown.move);
   const frame = shown.frame ?? loop.frame(count, seconds, shown.frameSeconds);
   return { move: shown.move, frame: Math.max(0, Math.min(count - 1, frame)) };
@@ -59,19 +67,18 @@ export class Others {
     this.cards = cards;
   }
 
-  /** Draws each of `bodies`, by player, into `pass` as `look` has them, each in what `dresses` says its page sent,
+  /** Draws each of `fighters`, by player, into `pass` as `look` has them, each in what `dresses` says its page sent,
    *  `seconds` after the last frame. */
   draw(
     pass: GPURenderPassEncoder,
-    bodies: ReadonlyMap<number, Body>,
+    fighters: ReadonlyMap<number, Fighter>,
     dresses: ReadonlyMap<number, string>,
     seconds: number,
     look: OthersLook,
   ): void {
-    for (const player of this.drawn.keys()) if (!bodies.has(player)) this.drawn.delete(player);
+    for (const player of this.drawn.keys()) if (!fighters.has(player)) this.drawn.delete(player);
     const { index, strips, eye } = look;
-    const carried = look.carried.map((held) => ({ ...held, carry: 'stowed' as const }));
-    for (const [player, body] of bodies) {
+    for (const [player, fighter] of fighters) {
       const other = this.drawn.get(player) ?? {
         card: new KeptCard(),
         slot: new CardSlot(this.cards),
@@ -85,10 +92,13 @@ export class Others {
       if (text !== other.text) [other.text, other.worn] = [text, text ? readWorn(text) : FIRST_WORN];
       const { dress, sight } = other.worn;
       const frames = (move: string) => framesOf(index, dress.body, move);
-      const { x, y, z, facing, pose } = readBody(body);
+      const { x, y, z, facing, pose } = readBody(fighter);
       other.landing = pose === 'land' ? other.landing + seconds : 0;
-      const { move, frame } = otherMove(body, other.landing, frames, other.loop, seconds);
-      const { view, mirrored } = viewOf(facing, x, y, eye[0], eye[1]);
+      const { move, frame } = otherMove(fighter, other.landing, frames, other.loop, seconds);
+      const arms = readArms(fighter);
+      const acting = arms.swing !== null || arms.rifle.firing || arms.aim.holding;
+      const { view, mirrored } = viewOf(acting ? arms.aim.yaw : facing, x, y, eye[0], eye[1]);
+      const carried = carriedBy(armsOf(arms));
       const figure = { body: dress.body, outfit: dress.outfit, helmet: dress.helmet, carried, sight };
       const stacked = layersOf(figure, move, index);
       const layers = mirrored ? mirroredLayers(stacked, move, index, dress.body) : stacked;

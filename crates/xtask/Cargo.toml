@@ -12,6 +12,8 @@ rules = { path = "../rules" }
 # The walker's layout, agreement and course, which the page's walker code, its test and the protocol's version are
 # made from.
 walker = { path = "../walker" }
+# Combat's layout and agreement, which the page's combat code, its test and the protocol's version are made from.
+combat = { path = "../combat" }
 # The flight's layout and agreement, which the page's flight code and its test are made from.
 flight = { path = "../flight" }
 # Reads `cargo metadata`, the workspace as cargo itself reads it, for the crates check, and the shaders Node reads and

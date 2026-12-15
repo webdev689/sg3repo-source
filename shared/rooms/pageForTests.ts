@@ -2,14 +2,13 @@
 // that keeps what the room sends it.
 
 import { Builder, ByteBuffer } from 'flatbuffers';
-import { Body, FromRoom, FromRoomBody, Snapshot, Welcome } from '../../generated/messages/ts/from_room.ts';
-import { Hello, Input, Inputs, ToRoom, ToRoomBody } from '../../generated/messages/ts/to_room.ts';
+import { Fighter, FromRoom, FromRoomBody, Snapshot, Welcome } from '../../generated/messages/ts/from_room.ts';
+import { type Buttons, Hello, Input, Inputs, ToRoom, ToRoomBody } from '../../generated/messages/ts/to_room.ts';
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
-import * as layout from '../../generated/messages/ts/walkerLayout.ts';
 import type { Close } from './closes.ts';
 import type { Socket } from './roomHost.ts';
 
-/** One tick's input as a page holds it: what is not held is let go, a bearing of north. */
+/** One tick's input as a page holds it: what is not held is let go, a bearing of north, nothing asked of the arms. */
 export interface PageInput {
   readonly sequence: number;
   readonly seen: bigint;
@@ -31,8 +30,8 @@ export interface WelcomeRead {
 export interface SnapshotRead {
   readonly tick: bigint;
   readonly acknowledged: number;
-  /** Each body's feet, and all its numbers in the walker's layout, what it reads as left at 0. */
-  readonly bodies: readonly { readonly player: number; readonly x: number; readonly y: number; body: Float64Array }[];
+  /** Each fighter's feet, by player. */
+  readonly bodies: readonly { readonly player: number; readonly x: number; readonly y: number }[];
   readonly gone: readonly number[];
 }
 
@@ -50,7 +49,7 @@ export function inputsBytes(inputs: readonly PageInput[]): Uint8Array {
   for (const { sequence, seen, forward = 0, sideways = 0, yaw = 0, run = false, crouch = false, jump = false } of [
     ...inputs,
   ].reverse())
-    Input.createInput(builder, sequence, seen, forward, sideways, yaw, run, crouch, jump);
+    Input.createInput(builder, sequence, seen, forward, sideways, yaw, 0, run, crouch, jump, 0, 0 as Buttons);
   const body = Inputs.createInputs(builder, builder.endVector());
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Inputs, body));
   return builder.asUint8Array().slice();
@@ -69,25 +68,10 @@ export function readFromRoom(bytes: Uint8Array): { welcome: WelcomeRead } | { sn
   }
   const snapshot = new Snapshot();
   message.body(snapshot);
-  const bodies = Array.from({ length: snapshot.bodiesLength() }, (_body, index) => {
-    const read = snapshot.bodies(index, new Body()) ?? new Body();
-    const body = new Float64Array(layout.BODY_FLOATS);
-    [body[layout.BODY_X], body[layout.BODY_Y], body[layout.BODY_Z]] = [read.x(), read.y(), read.z()];
-    [body[layout.BODY_VX], body[layout.BODY_VY], body[layout.BODY_VZ]] = [read.vx(), read.vy(), read.vz()];
-    [body[layout.BODY_FACING], body[layout.BODY_MODE]] = [read.facing(), read.mode()];
-    [body[layout.BODY_CROUCHED], body[layout.BODY_SETTLED]] = [Number(read.crouched()), read.settled()];
-    [body[layout.BODY_FROM_X], body[layout.BODY_FROM_Y], body[layout.BODY_FROM_Z]] = [
-      read.fromX(),
-      read.fromY(),
-      read.fromZ(),
-    ];
-    [body[layout.BODY_TO_X], body[layout.BODY_TO_Y], body[layout.BODY_TO_Z]] = [read.toX(), read.toY(), read.toZ()];
-    [body[layout.BODY_LIP], body[layout.BODY_ELAPSED], body[layout.BODY_TICKS]] = [
-      read.lip(),
-      read.elapsed(),
-      read.ticks(),
-    ];
-    return { player: read.player(), x: read.x(), y: read.y(), body };
+  const bodies = Array.from({ length: snapshot.fightersLength() }, (_fighter, index) => {
+    const read = snapshot.fighters(index, new Fighter()) ?? new Fighter();
+    const body = read.body();
+    return { player: read.player(), x: body?.x() ?? Number.NaN, y: body?.y() ?? Number.NaN };
   });
   const gone = Array.from(snapshot.goneArray() ?? []);
   return { snapshot: { tick: snapshot.tick(), acknowledged: snapshot.acknowledged(), bodies, gone } };

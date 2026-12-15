@@ -2,11 +2,18 @@
 
 use super::*;
 use crate::snapshots::KEPT_TICKS;
-use walker::Controls;
+use combat::{ArmsControls, Ask, Controls, Weapon};
 use walker::course::START;
 
 /// Walking east, clear of the course.
-const PUSH: Controls = Controls { forward: 1.0, sideways: 0.5, yaw: 1.5, run: false, crouch: false, jump: false };
+const PUSH: Controls = Controls::walking(walker::Controls {
+    forward: 1.0,
+    sideways: 0.5,
+    yaw: 1.5,
+    run: false,
+    crouch: false,
+    jump: false,
+});
 
 /// A room of three players, the first pushing from its first input on, ticked `ticks` times.
 fn room_of_three(ticks: u32) -> (Room, [PlayerId; 3]) {
@@ -20,7 +27,7 @@ fn room_of_three(ticks: u32) -> (Room, [PlayerId; 3]) {
 }
 
 fn shown_by(snapshot: &Snapshot) -> Vec<PlayerId> {
-    snapshot.bodies.iter().map(|(player, _)| *player).collect()
+    snapshot.fighters.iter().map(|(player, _)| *player).collect()
 }
 
 /// Tells the room `player`'s page holds the snapshot of `tick`, by an input that holds no control.
@@ -37,12 +44,12 @@ fn a_page_that_holds_no_snapshot_yet_is_sent_the_whole_room() {
 }
 
 #[test]
-fn a_snapshot_built_on_the_newest_a_page_holds_has_the_bodies_that_moved_and_the_viewers_own() {
+fn a_snapshot_built_on_the_newest_a_page_holds_has_the_fighters_that_moved_and_the_viewers_own() {
     let (mut room, players) = room_of_three(10);
     holding(&mut room, players[2], 1, 8);
     let snapshot = room.snapshot_for(players[2]).unwrap();
     assert_eq!((snapshot.base, shown_by(&snapshot)), (8, vec![players[0], players[2]]), "the other at rest left out");
-    assert_eq!(snapshot.bodies[0].1, room.players[&players[0]].body);
+    assert_eq!(snapshot.fighters[0].1, room.players[&players[0]].fighter);
 }
 
 #[test]
@@ -91,9 +98,25 @@ fn players_gone_since_the_base_are_listed_and_those_come_since_are_sent() {
 fn a_body_that_changed_only_in_the_sign_of_a_zero_is_sent() {
     let (mut room, players) = room_of_three(10);
     holding(&mut room, players[1], 1, 9);
-    room.players.get_mut(&players[2]).unwrap().body = walker::Body { vx: -0.0, ..START };
+    room.players.get_mut(&players[2]).unwrap().fighter.body = walker::Body { vx: -0.0, ..START };
     let snapshot = room.snapshot_for(players[1]).unwrap();
     assert!(shown_by(&snapshot).contains(&players[2]), "to the bit, as the browser predicts");
+}
+
+#[test]
+fn a_fighter_whose_arms_alone_changed_is_sent_and_one_whose_arms_only_did_something_is_not() {
+    let (mut room, players) = room_of_three(10);
+    holding(&mut room, players[1], 1, 10);
+    let drawn = Controls { arms: ArmsControls { ask: Ask::Key(Weapon::Blade), ..ArmsControls::IDLE }, ..PUSH };
+    let still = Controls { walker: walker::Controls::default(), ..drawn };
+    room.input(players[2], Input { sequence: 1, seen: 0, controls: still }).unwrap();
+    room.tick();
+    let snapshot = room.snapshot_for(players[1]).unwrap();
+    assert!(shown_by(&snapshot).contains(&players[2]), "a draw begun, standing still");
+    holding(&mut room, players[1], 2, 11);
+    room.players.get_mut(&players[2]).unwrap().fighter.arms.did.landed = true;
+    let snapshot = room.snapshot_for(players[1]).unwrap();
+    assert!(!shown_by(&snapshot).contains(&players[2]), "what a tick did does not cross");
 }
 
 #[test]

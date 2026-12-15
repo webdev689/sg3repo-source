@@ -1,10 +1,11 @@
-// The player's own body, predicted: each tick's input is stepped at once by the same walker the room runs, numbered,
-// sent, and kept until the room takes it. The room's word is the truth at the input it last took; the inputs it has
-// not taken are stepped on it again, unless its word is, to the bit, what was predicted at that input, as it is while
-// the room agrees: the prediction from there on is then already right, and nothing is stepped again.
+// The player's own fighter, predicted: each tick's input is stepped at once by the same combat the room runs, its body
+// and its arms, numbered, sent, and kept until the room takes it. The room's word is the truth at the input it last
+// took; the inputs it has not taken are stepped on it again, unless its word is, to the bit, what was predicted at that
+// input, as it is while the room agrees: the prediction from there on is then already right, and nothing is stepped
+// again.
 
 import { MESSAGES_BURST } from '../../../shared/rooms/tokenBucket.ts';
-import { type Body, type Held, type Walker, sameBits } from '../rules/walker.ts';
+import { type Combat, type Fighter as Body, type Held, sameBits } from '../rules/combat.ts';
 import type { Sent } from './wire.ts';
 
 /** The most inputs kept for the room to take: as many messages as the room takes from a socket at once, two seconds
@@ -17,33 +18,33 @@ export const WAITING_MOST = MESSAGES_BURST;
  *  a link that loses them costs nothing. The room passes over those it already has. */
 export const SENT_MOST = 8;
 
-/** An input kept, and the body predicted after it: null while the room has not yet said where the body is. */
+/** An input kept, and the fighter predicted after it: null while the room has not yet said where it is. */
 interface Waiting extends Sent {
   after: Body | null;
 }
 
 export class Prediction {
-  private readonly walker: Pick<Walker, 'step'>;
+  private readonly combat: Pick<Combat, 'step'>;
   private sequence = 0;
   private waiting: Waiting[] = [];
   /** The room's last word, at the input it took last: a second at that input, as the room took nothing new, is checked
    *  against it, as those inputs are no longer kept. */
   private taken: Pick<Waiting, 'sequence' | 'after'> | null = null;
-  /** The body after the newest input, and after the one before it; null before the room first says where it is. */
+  /** The fighter after the newest input, and after the one before it; null before the room first says where it is. */
   body: Body | null = null;
   previous: Body | null = null;
 
-  /** Predicts with `walker`, on the course the room steps bodies on. */
-  constructor(walker: Pick<Walker, 'step'>) {
-    this.walker = walker;
+  /** Predicts with `combat`, on the course the room steps fighters on. */
+  constructor(combat: Pick<Combat, 'step'>) {
+    this.combat = combat;
   }
 
   /** Numbers one tick's input, from 1, made while the newest snapshot held is `seen`; predicts it and keeps it. The
    *  inputs to send, oldest first: the newest and up to `SENT_MOST - 1` before it. Null while `WAITING_MOST` wait. */
   next(controls: Held, seen: number): readonly Sent[] | null {
     if (this.waiting.length >= WAITING_MOST) return null;
-    // Stepped before it is numbered: a walker that throws makes no input, and leaves no gap the room would refuse.
-    const after = this.body && this.walker.step(this.body, controls);
+    // Stepped before it is numbered: a step that throws makes no input, and leaves no gap the room would refuse.
+    const after = this.body && this.combat.step(this.body, controls);
     this.sequence += 1;
     [this.previous, this.body] = [this.body, after];
     this.waiting.push({ sequence: this.sequence, seen, controls, after });
@@ -55,8 +56,8 @@ export class Prediction {
     this.previous = this.body;
   }
 
-  /** The room's word: the player's own body as it stands after their input `acknowledged`. Whether it agrees goes by
-   *  the body's state alone: the room sends nothing of what a body reads as. */
+  /** The room's word: the player's own fighter as it stands after their input `acknowledged`. Whether it agrees goes
+   *  by its state alone: the room sends nothing of what a body reads as or what the arms did. */
   heard(body: Body, acknowledged: number): void {
     const taken = this.waiting.findLast((input) => input.sequence <= acknowledged) ?? this.taken;
     const agreed = taken?.sequence === acknowledged && taken.after && sameBits(taken.after, body);
@@ -66,7 +67,7 @@ export class Prediction {
     let [now, before] = [body, body];
     for (const input of this.waiting) {
       before = now;
-      now = this.walker.step(now, input.controls);
+      now = this.combat.step(now, input.controls);
       input.after = now;
     }
     [this.previous, this.body] = [before, now];

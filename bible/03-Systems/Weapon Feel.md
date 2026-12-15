@@ -26,8 +26,8 @@ code:
 What the testground lays over a swing and a shot so a held weapon feels right: No Shores' attack feel and its gun's
 shot, with the owner's shooting feel over them
 ([[Shooting Kicks, Slick and Crunchy, and Stargrim Leans on Ranged Combat]]). Only the drawing moves: where the
-figure stands, looks and aims stays the walker's and the mouse's. It is seen in the [[Testground]], and through the
-eyes as [[First-Person View]] says.
+figure stands, looks and aims stays the room's, as [[Combat]] steps it. It is seen in the [[Testground]], and through
+the eyes as [[First-Person View]] says.
 
 ## How it works
 

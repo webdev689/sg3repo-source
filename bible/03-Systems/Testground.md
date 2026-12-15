@@ -64,7 +64,8 @@ WebGPU only, in the palette's colours only.
   whenever either changes ([[The Room]]). Another page's is read part by part, and a part this page does not know is
   the first figure's, so nothing another page sends draws what this page cannot.
 - **Others** in the room are drawn as the room's link gives them, a little behind: each in the dress, skin and sight
-  their page sent, the first figure's until it has sent one, its weapons stowed, posed by what its body reads as. A
+  their page sent, the first figure's until it has sent one, with the weapon in its hands, its swing, shot and aim,
+  facing where it looks as it acts, posed by what its fighter reads as. A
   dress this page has not fetched yet loads as the figure is drawn, its last frame held meanwhile.
 - The panel, at the top left, chooses the skin tone (fair, medium, deep), the outfit (USC patrol, Meridian, none),
   the helmet (on, off), the weapon (none, blade, rifle) and the view (first, third), and plays any move the forge drew
@@ -141,6 +142,4 @@ the view. The up and down arrows, V, C, R and H are the testground's own.
 - Placeholders until the owner says: how long a draw's or a holster's frame shows (a tenth of a second), and how many
   shots the rifle holds before it reloads (twelve).
 - No foes and nothing to hit: a blow and a shot only play.
-- Only the walk and the dress cross the room: the weapons and the look are the page's own, so others are drawn with
-  their weapons stowed, facing where they move.
 - Both weapons are always carried.

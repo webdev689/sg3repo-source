@@ -1,21 +1,20 @@
-// The testground's figure as it plays, apart from its drawing: dressed and armed by the panel and the keys, moved a
-// tick at a time to the walker's body the room's link predicts, its weapon drawn, swung, fired, aimed and reloaded,
-// and the move and frame it shows chosen from all of it. The look turns it to face where it strikes, shoots or aims,
-// as No Shores' figure does; else it faces where it last moved. A click with the hands empty draws the last weapon
-// held, and a click while a weapon comes to hand is kept and swings or fires as it arrives, as No Shores' drawing
-// click and swap click do.
+// The testground's figure as it plays, apart from its drawing: dressed by the panel and the keys, and moved a tick at
+// a time to the fighter the room's link predicts, its body and its arms (the weapon drawn, swung, fired, aimed and
+// reloaded, as combat steps them), with the move and frame it shows chosen from all of it. The look turns it to face
+// where it strikes, shoots or aims, as No Shores' figure does; else it faces where it last moved.
 import { TICK_HZ } from '../../../generated/messages/ts/rules.ts';
-import { BLADE, type Figure, RIFLE } from '../forge/figure.ts';
+import type { Figure } from '../forge/figure.ts';
 import { Loop } from '../forge/views.ts';
 import type { Ask, Dress, Shown, Sight } from '../platform/testground.ts';
-import { Aim } from './aim.ts';
-import { Arms } from './arms.ts';
-import { Blade } from './blade.ts';
+import { type ArmsReading, type Fighter, readArms } from '../rules/combat.ts';
+import { type Reading, readBody } from '../rules/walker.ts';
+import { type AimView, aimEased, aimOf } from './aim.ts';
+import { type ArmsView, armsOf, carriedBy } from './arms.ts';
+import { type BladeView, bladeOf } from './blade.ts';
 import type { Controls } from './controls.ts';
 import type { FpState } from './firstPerson.ts';
-import { shownMove } from './moves.ts';
-import { type Body, type Reading, readBody } from '../rules/walker.ts';
-import { Rifle } from './rifle.ts';
+import { handsDoing, shownMove } from './moves.ts';
+import { type RifleView, rifleOf } from './rifle.ts';
 
 const TICK_SECONDS = 1 / TICK_HZ;
 
@@ -33,6 +32,15 @@ export interface Walked extends Reading {
 /** The sight on the rifle's rail before the panel fits another: a test switch's start, not game design. */
 export const FIRST_SIGHT: Sight = 'iron';
 
+/** What the arms did over a frame's ticks: a blow landed, a round's shot showed, the trigger let a round go. */
+interface Did {
+  landed: boolean;
+  shot: boolean;
+  pulled: boolean;
+}
+
+const NOTHING_DONE: Readonly<Did> = { landed: false, shot: false, pulled: false };
+
 export class Player {
   dress: Dress = FIRST_DRESS;
   firstPerson = false;
@@ -40,38 +48,51 @@ export class Player {
   walked: Walked;
   /** Metres walked, which the steps' bob and the running arms keep time by. */
   stride = 0;
-  readonly arms: Arms;
-  readonly blade = new Blade();
-  readonly rifle = new Rifle();
-  readonly aim = new Aim();
-  private body: Body;
+  private fighter: Fighter;
+  private read: ArmsReading;
   private readonly framesOf: (body: string, move: string) => number;
   private act: { readonly move: string; elapsed: number; readonly seconds: number } | null = null;
   private landing = 0;
+  /** How far into third person's aim the camera is, 0 to 1, eased on the page. */
+  private third = 0;
   private readonly loop = new Loop();
   private shownMove = { move: 'idle', frame: 0 };
-  private shot = false;
-  private pulled = false;
-  private landed = false;
-  /** A click heard while a weapon came to hand, kept until it arrives. */
-  private kept: 'swing' | 'fire' | null = null;
+  /** What the arms did over the ticks since the last frame, and over the last frame's. */
+  private doing: Did = { ...NOTHING_DONE };
+  private done: Readonly<Did> = NOTHING_DONE;
 
-  /** A figure standing as `body` where it starts, whose moves have as many frames as `framesOf` says. */
-  constructor(body: Body, framesOf: (body: string, move: string) => number) {
-    [this.body, this.framesOf] = [body, framesOf];
-    this.walked = { ...readBody(body), rising: 0 };
-    this.arms = new Arms((move) => this.framesOf(this.dress.body, move));
+  /** A figure standing as `fighter` where it starts, whose moves have as many frames as `framesOf` says. */
+  constructor(fighter: Fighter, framesOf: (body: string, move: string) => number) {
+    [this.fighter, this.framesOf] = [fighter, framesOf];
+    this.walked = { ...readBody(fighter), rising: 0 };
+    this.read = readArms(fighter);
+  }
+
+  /** The arms as the figure shows them. */
+  get arms(): ArmsView {
+    return armsOf(this.read);
+  }
+
+  get blade(): BladeView {
+    return bladeOf(this.read);
+  }
+
+  get rifle(): RifleView {
+    return rifleOf(this.read);
+  }
+
+  get aim(): AimView {
+    return aimOf(this.read, this.third);
   }
 
   /** The figure as the panel shows it. */
   get shown(): Shown {
-    return { dress: this.dress, weapon: this.arms.shown, firstPerson: this.firstPerson, sight: this.sight };
+    return { dress: this.dress, weapon: this.read.wanted, firstPerson: this.firstPerson, sight: this.sight };
   }
 
-  /** The panel's ask. */
-  asked(ask: Ask): void {
+  /** The panel's ask: all but the weapon wanted, which the controls ask of combat. */
+  asked(ask: Exclude<Ask, { kind: 'arm' }>): void {
     if (ask.kind === 'dress') this.dress = { ...this.dress, ...ask.dress };
-    else if (ask.kind === 'arm') this.arms.wanted = ask.weapon;
     else if (ask.kind === 'person') this.firstPerson = ask.first;
     else if (ask.kind === 'sight') this.sight = ask.sight;
     else if (ask.kind === 'play') this.play(ask.move);
@@ -83,47 +104,34 @@ export class Player {
     if (frames > 0) this.act = { move, elapsed: 0, seconds: frames * ACT_FRAME_SECONDS };
   }
 
-  /** The keys pressed this frame: whose eyes, the weapons, the helmet and the reload. */
+  /** The keys pressed this frame that are the page's alone: whose eyes, and the helmet. */
   keyed(controls: Controls): void {
     if (controls.wasPressed('person')) this.firstPerson = !this.firstPerson;
-    if (controls.wasPressed('blade')) this.arms.toggled('blade');
-    if (controls.wasPressed('rifle')) this.arms.toggled('rifle');
-    if (controls.wasPressed('ready')) this.arms.readied();
     if (controls.wasPressed('helmet')) this.dress = { ...this.dress, helmet: !this.dress.helmet };
-    if (controls.wasPressed('reload') && this.arms.ready === 'rifle') this.rifle.reload();
   }
 
-  /** Moves the figure a tick on, to `body`, the walker's body after it: none, or the body it stands as already, while
-   *  no tick moved it. */
-  moved(body: Body | null): void {
-    if (!body || body === this.body) return;
-    this.body = body;
-    const read = readBody(body);
+  /** Moves the figure a tick on, to `fighter`, the fighter after it: none, or the one it stands as already, while no
+   *  tick moved it. */
+  moved(fighter: Fighter | null): void {
+    if (!fighter || fighter === this.fighter) return;
+    this.fighter = fighter;
+    const read = readBody(fighter);
     this.walked = { ...read, rising: (read.z - this.walked.z) / TICK_SECONDS };
     this.stride += this.walked.speed * TICK_SECONDS;
+    this.read = readArms(fighter);
+    const { landed, shot, pulled } = this.read.did;
+    this.doing = {
+      landed: this.doing.landed || landed,
+      shot: this.doing.shot || shot,
+      pulled: this.doing.pulled || pulled,
+    };
   }
 
-  /** Moves everything but the body `seconds` on, with `controls` as the keys stand. */
-  step(seconds: number, controls: Controls): void {
+  /** Moves everything but the fighter `seconds` on: what its arms did over the ticks since the last frame shows. */
+  step(seconds: number): void {
+    [this.done, this.doing] = [this.doing, { ...NOTHING_DONE }];
     this.landing = this.walked.pose === 'land' ? this.landing + seconds : 0;
-    this.arms.step(seconds);
-    const ready = this.arms.ready;
-    this.clicked(controls);
-    if (ready !== 'blade') this.blade.cancel();
-    this.landed = this.blade.update(
-      seconds,
-      ready === 'blade' && controls.wasPressed('swing'),
-      ready === 'blade' && controls.isHeld('swing'),
-    );
-    const fired = controls.wasPressed('fire') || (controls.isHeld('fire') && this.rifle.ready);
-    if (ready === 'rifle' && fired && this.rifle.fire()) this.pulled = true;
-    this.shot = this.rifle.step(seconds);
-    this.aim.step(seconds, {
-      held: controls.isHeld('aim'),
-      rifle: ready === 'rifle',
-      reloading: this.rifle.reloading !== null,
-      running: this.walked.pose === 'run',
-    });
+    this.third = aimEased(this.third, this.read.aim.holding, seconds);
     if (this.act) {
       this.act.elapsed += seconds;
       if (this.act.elapsed >= this.act.seconds) this.act = null;
@@ -134,17 +142,8 @@ export class Player {
       rising: this.walked.rising,
       speed: this.walked.speed,
       landing: this.landing,
-      ready,
-      arming: this.arms.act,
       act: this.act && { move: this.act.move, progress: this.act.elapsed / this.act.seconds },
-      blow: this.blade.striking && {
-        direction: this.blade.striking,
-        progress: this.blade.progress ?? 0,
-        lands: this.blade.lands,
-      },
-      shot: ready === 'rifle' && this.rifle.firing ? this.rifle.frame : null,
-      reload: ready === 'rifle' ? this.rifle.reloading : null,
-      aimed: ready === 'rifle' && this.aim.holding,
+      ...handsDoing(this.read),
     };
     const shown = shownMove(doing, (move) => this.framesOf(this.dress.body, move));
     const frames = this.framesOf(this.dress.body, shown.move);
@@ -152,35 +151,19 @@ export class Player {
     this.shownMove = { move: shown.move, frame: Math.max(0, Math.min(frames - 1, frame)) };
   }
 
-  /** A click with the hands empty draws the last weapon held; a click while a weapon comes to hand is kept, and
-   *  swings the blade or fires the rifle as it arrives. */
-  private clicked(controls: Controls): void {
-    this.pulled = false;
-    const click = controls.wasPressed('swing') ? 'swing' : controls.wasPressed('fire') ? 'fire' : null;
-    const ready = this.arms.ready;
-    if (click && ready === 'none') {
-      if (this.arms.wanted === 'none') this.arms.wanted = this.arms.last;
-      this.kept = click;
-    }
-    if (ready === 'none' || !this.kept) return;
-    if (this.kept === 'swing' && ready === 'blade') this.blade.swing();
-    if (this.kept === 'fire' && ready === 'rifle') this.pulled = this.rifle.fire();
-    this.kept = null;
-  }
-
   /** Whether a round's shot showed this frame. */
   get shotLeft(): boolean {
-    return this.shot;
+    return this.done.shot;
   }
 
   /** Whether the blade's blow landed this frame: the view leans into it. */
   get bladeLanded(): boolean {
-    return this.landed;
+    return this.done.landed;
   }
 
   /** Whether the trigger let a round go this frame: the view kicks as it is pulled. */
   get pulledTrigger(): boolean {
-    return this.pulled;
+    return this.done.pulled;
   }
 
   /** The move and frame the figure shows. */
@@ -190,36 +173,33 @@ export class Player {
 
   /** The way the figure faces: the look's while it strikes, shoots or aims, else where it last moved. */
   facing(yaw: number): number {
-    const acting = this.blade.striking !== null || this.rifle.firing || this.aim.holding;
-    return acting ? yaw : this.walked.facing;
+    const { swing, rifle, aim } = this.read;
+    return swing !== null || rifle.firing || aim.holding ? yaw : this.walked.facing;
   }
 
   /** The figure as the forge stacks it: its body, what it wears, and both weapons where each is. */
   get figure(): Figure {
     const { body, outfit, helmet } = this.dress;
-    const carried = [
-      { weapon: BLADE, carry: this.arms.carryOf('blade') },
-      { weapon: RIFLE, carry: this.arms.carryOf('rifle') },
-    ];
-    return { body, outfit, helmet, carried, sight: this.sight };
+    return { body, outfit, helmet, carried: carriedBy(this.arms), sight: this.sight };
   }
 
   /** What the first person's pictures are chosen from, `rifleDown` the rifle's carry dip and kick, `draws` whether
    *  the first person draws a layer in a move. */
   firstPersonState(rifleDown: number, carried: boolean, draws: FpState['draws']): FpState {
-    const moving = this.arms.act;
-    const weapon = moving ? (moving.move.startsWith('blade') ? 'blade' : 'rifle') : this.arms.ready;
+    const [arms, blade, rifle, aim] = [this.arms, this.blade, this.rifle, this.aim];
+    const moving = arms.act;
+    const weapon = moving ? (moving.move.startsWith('blade') ? 'blade' : 'rifle') : arms.ready;
     const lower = !moving ? 0 : moving.move.endsWith('_draw') ? 1 - moving.progress : moving.progress;
     const pose = this.walked.pose;
     return {
       weapon,
       lower,
-      carry: weapon === 'none' ? 'stowed' : this.arms.carryOf(weapon),
+      carry: weapon === 'none' ? 'stowed' : arms.carryOf(weapon),
       running: pose === 'run',
       stride: this.stride,
-      blade: { striking: this.blade.striking, frame: this.blade.frame },
-      rifle: { frame: this.rifle.frame, change: this.rifle.changeFrame, carried, down: rifleDown },
-      aim: { sight: this.sight, frame: this.aim.raiseFrame, atSights: this.aim.atSights },
+      blade: { striking: blade.striking, frame: blade.frame },
+      rifle: { frame: rifle.frame, change: rifle.changeFrame, carried, down: rifleDown },
+      aim: { sight: this.sight, frame: aim.raiseFrame, atSights: aim.atSights },
       draws,
     };
   }

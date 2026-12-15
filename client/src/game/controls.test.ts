@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { InputEvent, Pad } from '../platform/input.ts';
+import { IDLE } from '../rules/combat.ts';
 import { HeldControls } from './controls.ts';
 
 /** The controls pushed `sideways` and `forward`, looking north, with nothing else held. */
@@ -11,6 +12,7 @@ const pushed = (sideways: number, forward: number) => ({
   run: false,
   crouch: false,
   jump: false,
+  arms: IDLE,
 });
 
 const key = (code: string, down: boolean): InputEvent => ({ kind: 'key', code, key: '', down, repeat: false });

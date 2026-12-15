@@ -9,11 +9,13 @@ code:
   - crates/room/src/dresses.rs
   - crates/room-wasm/src/lib.rs
   - crates/walker/src/course.rs
+  - crates/combat/src/lib.rs
 ---
 # The Room
 
 The one authority over a shared space: players join a room, send it their inputs, and are sent what it holds after
-each tick. It steps every player's body by [[The Walker]], at [[The Rules]]' tick, and trusts nothing a player sends.
+each tick. It steps every player's body by [[The Walker]] and their weapons and look by [[Combat]], at [[The Rules]]'
+tick, and trusts nothing a player sends.
 
 ## How it works
 
@@ -21,10 +23,11 @@ each tick. It steps every player's body by [[The Walker]], at [[The Rules]]' tic
   ticks it at the rules' rate and sends each player the snapshot built for them ([[The Server]]).
 - A player's number starts at 1 and is never given twice while the room lives. A room holds at most `PLAYERS_MOST`
   players, a placeholder until the owner sets it.
-- **Bodies.** Each player holds a walker's body, standing at the start of the testground's course
-  (`walker::course`) when they join. Each input steps it with `walker::step` on that course. A step whose next body
-  would not be finite leaves the body as it was, and the input is taken all the same: the controls come from a
-  player's machine.
+- **Fighters.** Each player holds a fighter: a walker's body, standing at the start of the testground's course
+  (`walker::course`) when they join, and its arms, empty-handed. Each input steps it with `combat::step` on that
+  course. A step whose next body would not be finite leaves the body as it was, and the input is taken all the same:
+  the controls come from a player's machine. Where the room steps a player is where it will ask who their blow or shot
+  reaches; until the owner answers [[What a Blow or a Shot Can Hit]], it reaches no one.
 - **Inputs** are numbered for each player and taken in order. One the room already has is passed over, so a page may
   send its recent inputs again on a lossy link; one that skips a number is refused. The numbers wrap past the largest.
 - **Fair play.** Each tick steps a player's waiting inputs: at most `CATCH_UP` (3), and never more than the ticks
@@ -55,9 +58,10 @@ each tick. It steps every player's body by [[The Walker]], at [[The Rules]]' tic
   most once every `DRESS_EVERY` (60) ticks, a second; a change sooner waits its turn, and the last sent is the one
   shown.
 - **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the newest their
-  page holds, named by the input: the bodies that changed since then, each number's bits compared, their own always,
+  page holds, named by the input: the fighters that changed since then, each number's bits compared up to what they
+  read as, their own always,
   the players gone since, and everyone else's dress shown since.
-  When that tick is not kept, the snapshot holds every body and every dress, so a player who joins hears every dress
+  When that tick is not kept, the snapshot holds every fighter and every dress, so a player who joins hears every dress
   in their first snapshot, and the welcome carries none. Snapshots go out every `SNAPSHOT_EVERY` (2) ticks, 30 a
   second, while the rules step 60.
 - Who sees whom is decided in one place, `view`; for now everyone sees everyone.
@@ -81,13 +85,13 @@ times a second the host ticks it).
 | 4 | Too big: over the most bytes a message may have |
 | 5 | Refused: a hello in another protocol |
 
-Its tests drive two players through the door and check that each page's prediction equals its body in the room's
-snapshots, to the bit. A page's test drives the walker agreement's controls through the door from the course's start
-and holds each snapshot to the page's walker stepping the same controls ([[The Walker]]).
+Its tests drive two players through the door and check that each page's prediction equals its fighter in the room's
+snapshots, to the bit. A page's test drives combat's agreement through the door, as the page's own messages, from the
+course's start, and holds each snapshot to the page's combat stepping the same controls ([[Combat]]).
 
 ## Limits
 
 - No lag compensation: the room does not wind time back to judge what a player saw, and keeps nothing for it. Holding
   a player's inputs is not built either. Each is built when a system needs it.
 - `PLAYERS_MOST` is a placeholder.
-- Every room steps bodies on the one course, the testground's.
+- Every room steps fighters on the one course, the testground's.

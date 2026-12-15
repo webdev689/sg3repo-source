@@ -4,27 +4,57 @@ use crate::wire::to_room::{
     ToRoom as WireToRoom, ToRoomArgs, ToRoomBody, finish_to_room_buffer, root_as_to_room_with_opts,
 };
 use crate::{MESSAGE_MOST, PROTOCOL, ToRoom, Unread, read_to_room, snapshot_bytes, welcome_bytes};
+use combat::layout::{ARMS_FLOATS, FIGHTER_ARMS};
+use combat::{ArmsControls, Ask, Button, Controls, Fighter, Weapon};
 use flatbuffers::{FlatBufferBuilder, InvalidFlatbuffer};
 use room::{DRESS_MOST, Input, SNAPSHOT_EVERY};
 use rules::TICK_HZ;
 use walker::course::START;
-use walker::{Body, Controls, Mode, Over};
+use walker::{Body, Mode, Over};
 
-/// Inputs numbered from `first`, each with its own controls, a zero of either sign and each flag held among them.
+/// Inputs numbered from `first`, each with its own controls, a zero of either sign, each flag and button held and each
+/// ask made among them.
 fn inputs(first: u32, count: u32) -> Vec<Input> {
     let controls = |n: u32| Controls {
-        forward: -0.0,
-        sideways: f64::from(n) / 8.0,
-        yaw: f64::from(n) * 0.7,
-        run: n.is_multiple_of(2),
-        crouch: n.is_multiple_of(3),
-        jump: n.is_multiple_of(5),
+        walker: walker::Controls {
+            forward: -0.0,
+            sideways: f64::from(n) / 8.0,
+            yaw: f64::from(n) * 0.7,
+            run: n.is_multiple_of(2),
+            crouch: n.is_multiple_of(3),
+            jump: n.is_multiple_of(5),
+        },
+        arms: ArmsControls {
+            ask: Ask::ALL[n as usize % Ask::ALL.len()],
+            swing: Button { pressed: n.is_multiple_of(2), held: n.is_multiple_of(3) },
+            fire: Button { pressed: n.is_multiple_of(5), held: !n.is_multiple_of(2) },
+            aim: n.is_multiple_of(4),
+            reload: n % 7 == 3,
+            pitch: f64::from(n) * -0.15,
+        },
     };
     (first..first + count).map(|n| Input { sequence: n, seen: u64::from(n) * 3, controls: controls(n) }).collect()
 }
 
-fn bits(inputs: &[Input]) -> Vec<(u32, u64, [u64; 6])> {
-    inputs.iter().map(|input| (input.sequence, input.seen, input.controls.to_floats().map(f64::to_bits))).collect()
+fn bits(inputs: &[Input]) -> Vec<(u32, u64, [u64; 6], ArmsControls)> {
+    let read = |input: &Input| input.controls.walker.to_floats().map(f64::to_bits);
+    inputs.iter().map(|input| (input.sequence, input.seen, read(input), input.controls.arms)).collect()
+}
+
+/// A fighter's arms busy every way at once: the rifle wanted, the blade swinging as it is put away, shots under way, a
+/// click kept and the aim raised.
+fn busy() -> combat::Arms {
+    let rifle = ArmsControls { ask: Ask::Key(Weapon::Rifle), ..ArmsControls::IDLE };
+    let mut fighter = Fighter::standing(START);
+    for controls in [rifle].into_iter().chain([ArmsControls::IDLE; 41]) {
+        fighter = combat::step(&fighter, &Controls { arms: controls, ..Controls::default() }, &[]);
+    }
+    let fire = ArmsControls { fire: Button { pressed: true, held: true }, aim: true, ..ArmsControls::IDLE };
+    for _ in 0..12 {
+        fighter = combat::step(&fighter, &Controls { arms: fire, ..Controls::default() }, &[]);
+    }
+    let swing = ArmsControls { ask: Ask::Key(Weapon::Blade), swing: Button { pressed: true, held: true }, ..fire };
+    combat::step(&fighter, &Controls { arms: swing, ..Controls::default() }, &[]).arms
 }
 
 /// A body going over a lip, every number its own, a zero below zero among them.
@@ -85,13 +115,39 @@ fn a_snapshot_is_read_as_the_room_wrote_it() {
         tick: 12,
         base: 8,
         acknowledged: 7,
-        bodies: vec![(2, OVER), (5, START)],
+        fighters: vec![(2, Fighter { body: OVER, arms: busy() }), (5, Fighter::standing(START))],
         gone: vec![4, 9],
         dressed: vec![(2, r#"{"outfit":"meridian"}"#.into()), (5, String::new())],
     };
     let Some(FromRoom::Snapshot(read)) = read_from_room(&snapshot_bytes(&snapshot)) else { panic!("not read") };
     assert_eq!(read, snapshot);
-    assert!(read.bodies[0].1.x.is_sign_negative(), "a negative zero came back positive");
+    assert!(read.fighters[0].1.body.x.is_sign_negative(), "a negative zero came back positive");
+    let arms = read.fighters[0].1.arms;
+    assert!(arms.rifle.spent > 0 && arms.moving.is_some() && arms.aim.raised == 0, "{arms:?}");
+}
+
+#[test]
+fn what_a_tick_did_does_not_cross_and_a_snapshot_holding_arms_that_are_none_is_not_read() {
+    let did = combat::Did { landed: true, shot: true, pulled: true };
+    let fighter = Fighter { body: START, arms: combat::Arms { did, ..busy() } };
+    let snapshot = |fighter| room::Snapshot {
+        tick: 2,
+        base: 0,
+        acknowledged: 0,
+        fighters: vec![(1, fighter)],
+        gone: vec![],
+        dressed: vec![],
+    };
+    let Some(FromRoom::Snapshot(read)) = read_from_room(&snapshot_bytes(&snapshot(fighter))) else { panic!() };
+    assert_eq!(read.fighters[0].1.arms, combat::Arms { did: combat::Did::default(), ..fighter.arms });
+    let mut floats = fighter.to_floats();
+    floats[FIGHTER_ARMS..FIGHTER_ARMS + ARMS_FLOATS].copy_from_slice(&combat::Arms::STOWED.to_floats());
+    let mut bytes = snapshot_bytes(&snapshot(Fighter::from_floats(&floats).unwrap()));
+    // The stowed arms' blade has rested a second: its rest is the message's one byte of 60.
+    assert_eq!(bytes.iter().filter(|byte| **byte == 60).count(), 1);
+    let rested = bytes.iter().position(|byte| *byte == 60).unwrap();
+    bytes[rested] = 61;
+    assert_eq!(read_from_room(&bytes), None);
 }
 
 #[test]
@@ -100,14 +156,14 @@ fn every_mode_crosses_and_a_snapshot_holding_a_body_that_is_none_is_not_read() {
         tick: 2,
         base: 0,
         acknowledged: 0,
-        bodies: vec![(1, body)],
+        fighters: vec![(1, Fighter::standing(body))],
         gone: vec![],
         dressed: vec![],
     };
     for mode in Mode::ALL {
         let read = read_from_room(&snapshot_bytes(&holding(Body { mode, ..OVER })));
         let Some(FromRoom::Snapshot(read)) = read else { panic!("{mode:?} not read") };
-        assert_eq!(read.bodies[0].1.mode, mode);
+        assert_eq!(read.fighters[0].1.body.mode, mode);
     }
     let mut bytes = snapshot_bytes(&holding(OVER));
     // The mode stands just before the crouch's flag, the last of the body's numbers before its padding.

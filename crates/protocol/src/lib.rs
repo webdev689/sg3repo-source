@@ -33,9 +33,9 @@ mod to_room;
 pub use from_room::{snapshot_bytes, welcome_bytes};
 pub use to_room::{ToRoom, Unread, read_to_room};
 
-/// The protocol's version: it moves when the compiled schemas change, or what the walker does, or the course the room
-/// steps it on, and a room and a page speak only when theirs agree. `cargo xtask schema` reckons it from the schemas,
-/// the walker's agreement and the course.
+/// The protocol's version: it moves when the compiled schemas change, or what the walker or combat does, or the course
+/// the room steps them on, and a room and a page speak only when theirs agree. `cargo xtask schema` reckons it from
+/// the schemas, the walker's and combat's agreements and the course.
 pub const PROTOCOL: u32 = include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../generated/messages/rust/version.rs"));
 
 /// The most bytes a message to a room may have; a longer one is refused before anything reads it. The longest honest

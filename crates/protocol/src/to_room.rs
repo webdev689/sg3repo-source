@@ -2,9 +2,9 @@
 //! it is read.
 
 use crate::MESSAGE_MOST;
-use crate::wire::to_room::{TO_ROOM_IDENTIFIER, root_as_to_room_with_opts};
+use crate::wire::to_room::{Buttons, Controls as Held, TO_ROOM_IDENTIFIER, root_as_to_room_with_opts};
+use combat::{ArmsControls, Ask, Button, Controls};
 use flatbuffers::{InvalidFlatbuffer, VerifierOptions};
-use walker::Controls;
 
 /// A message to a room, as read.
 #[derive(Debug, PartialEq)]
@@ -35,7 +35,7 @@ pub enum Unread {
 /// bigger than an honest message of 8 inputs, so a ninth is refused before a field is read. `cargo test -p protocol`
 /// measures that size anew and fails when the schema has moved it.
 pub(crate) const FROM_A_BROWSER: VerifierOptions =
-    VerifierOptions { max_depth: 2, max_tables: 2, max_apparent_size: 433, ignore_missing_null_terminator: false };
+    VerifierOptions { max_depth: 2, max_tables: 2, max_apparent_size: 497, ignore_missing_null_terminator: false };
 
 /// Reads a browser's message.
 pub fn read_to_room(bytes: &[u8]) -> Result<ToRoom, Unread> {
@@ -55,10 +55,26 @@ pub fn read_to_room(bytes: &[u8]) -> Result<ToRoom, Unread> {
     }
     let inputs = message.body_as_inputs().ok_or(Unread::Unknown)?;
     let read = inputs.inputs().into_iter().flatten().map(|input| {
-        let held = input.controls();
-        let (forward, sideways, yaw) = (held.forward(), held.sideways(), held.yaw());
-        let controls = Controls { forward, sideways, yaw, run: held.run(), crouch: held.crouch(), jump: held.jump() };
+        let controls = controls_of(input.controls());
         room::Input { sequence: input.sequence(), seen: input.seen(), controls }
     });
     Ok(ToRoom::Inputs(read.collect()))
+}
+
+/// The controls a tick's input holds, as they are: the walker holds each axis to its range as it steps, and the aim
+/// the look's tilt, an ask no page sends asks nothing, and a button's bit no page sets is let go.
+fn controls_of(held: &Held) -> Controls {
+    let (forward, sideways, yaw) = (held.forward(), held.sideways(), held.yaw());
+    let walker = walker::Controls { forward, sideways, yaw, run: held.run(), crouch: held.crouch(), jump: held.jump() };
+    let buttons = held.buttons();
+    let button = |pressed, held| Button { pressed: buttons.contains(pressed), held: buttons.contains(held) };
+    let arms = ArmsControls {
+        ask: Ask::of(held.ask()),
+        swing: button(Buttons::SwingPressed, Buttons::SwingHeld),
+        fire: button(Buttons::FirePressed, Buttons::FireHeld),
+        aim: buttons.contains(Buttons::Aim),
+        reload: buttons.contains(Buttons::Reload),
+        pitch: held.pitch(),
+    };
+    Controls { walker, arms }
 }

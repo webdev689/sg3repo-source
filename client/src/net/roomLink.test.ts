@@ -3,17 +3,18 @@ import { test } from 'node:test';
 import type { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { channelInto, hosted, settled } from '../../../shared/rooms/hostForTests.ts';
 import type { RoomHost } from '../../../shared/rooms/roomHost.ts';
-import { WALKER_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
+import { COMBAT_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
 import type { Line } from '../platform/words.ts';
-import { type Body, type Held, placeOf, readBody, walkerFrom } from '../rules/walker.ts';
+import { type Fighter as Body, type Held, IDLE, combatFrom } from '../rules/combat.ts';
+import { placeOf, readBody } from '../rules/walker.ts';
 import type { Dial, Heard } from './channels.ts';
 import { SENT_MOST, WAITING_MOST } from './prediction.ts';
 import { type RoomLink, openRoomLink } from './roomLink.ts';
 import { helloBytes } from './wire.ts';
 
-const WALKER = walkerFrom(WALKER_WASM);
+const WALKER = combatFrom(COMBAT_WASM);
 const TICK_SECONDS = 1 / 60;
-const STILL: Held = { forward: 0, sideways: 0, yaw: 0, run: false, crouch: false, jump: false };
+const STILL: Held = { forward: 0, sideways: 0, yaw: 0, run: false, crouch: false, jump: false, arms: IDLE };
 /** Sideways to the right while looking north: east, along the field, clear of the course. */
 const RIGHT: Held = { ...STILL, sideways: 1 };
 /** How far east a body drawn stands; not a number for none. */
@@ -98,7 +99,7 @@ test('the body predicted is the one drawn on the last tick, and moves a tick at 
   const mover = player(host, clock, 'mover');
   await play(clock, 10, [[mover.link, RIGHT]]);
   const before = mover.link.predicted;
-  mover.link.tick(RIGHT);
+  assert.equal(mover.link.tick(RIGHT), true, 'a tick played says so');
   const after = mover.link.predicted;
   assert.ok(before && after && after !== before);
   assert.deepEqual([...(mover.link.drawn(0, 1).own ?? [])], [...after], 'the whole tick on, it is drawn as it is');
@@ -160,6 +161,9 @@ test('what a network held back for seconds while the room was still heard goes t
   await play(clock, 30, [[link, RIGHT]]);
   holding = true;
   await play(clock, 240, [[link, RIGHT]]);
+  const stood = link.predicted;
+  assert.equal(link.tick(RIGHT), false, 'past the inputs kept, a tick plays none and says so');
+  assert.equal(link.predicted, stood, 'and leaves the fighter as it was');
   holding = false;
   for (const bytes of held) through(bytes);
   await play(clock, 60, [[link, RIGHT]]);

@@ -1,4 +1,4 @@
-// The game, once its thread has a device: the canvas configured, the renderer made and the walker loaded together,
+// The game, once its thread has a device: the canvas configured, the renderer made and combat loaded together,
 // the room joined, and the frames begun. Each frame plays the ticks its time adds up to, each with the controls held,
 // and draws every body the room's link reports from above, north up, the view on the player's own. Loaded by the
 // thread's entry while the device is asked for, so the two come at once.
@@ -12,7 +12,8 @@ import { type RoomThread, dialFor } from '../net/channels.ts';
 import { openRoomLink } from '../net/roomLink.ts';
 import type { View } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
-import { type Body, loadWalker, placeOf } from '../rules/walker.ts';
+import { loadCombat } from '../rules/combat.ts';
+import { type Body, placeOf } from '../rules/walker.ts';
 import { Camera, type Point } from './camera.ts';
 import { HeldControls } from './controls.ts';
 import { FixedStep } from './fixedStep.ts';
@@ -36,12 +37,12 @@ export async function runGame(
 ): Promise<void> {
   watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
   const context = configureCanvas(device, canvas);
-  const [renderer, walker] = await Promise.all([
+  const [renderer, combat] = await Promise.all([
     Renderer.create(device, navigator.gpu.getPreferredCanvasFormat(), PLACEHOLDER_LOOK),
-    loadWalker(),
+    loadCombat(),
   ]);
   const said = { line: platform.say.bind(platform), outdated: platform.outdated.bind(platform) };
-  const room = openRoomLink(dialFor(platform, startRoom), walker, said, realClock);
+  const room = openRoomLink(dialFor(platform, startRoom), combat, said, realClock);
   addEventListener('online', () => room.networkBack());
   const meter = platform.perfShown
     ? new PerfMeter((perf) => platform.showPerf({ ...perf, link: room.measured }))

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { InputEvent } from '../platform/input.ts';
+import { IDLE } from '../rules/combat.ts';
 import { Controls } from './controls.ts';
 
 const key = (code: string, down = true, repeat = false): InputEvent => ({ kind: 'key', code, key: code, down, repeat });
@@ -10,9 +11,25 @@ const LOCKED: InputEvent = { kind: 'lock', held: true };
 test('the moving keys steer about the look, and the run, crouch and jump are held', () => {
   const controls = new Controls(1);
   controls.heard([key('KeyW'), key('KeyD'), key('ShiftLeft'), key('Space')], 0);
-  assert.deepEqual(controls.held(), { forward: 1, sideways: 1, yaw: 1, run: true, crouch: false, jump: true });
+  assert.deepEqual(controls.held(), {
+    forward: 1,
+    sideways: 1,
+    yaw: 1,
+    run: true,
+    crouch: false,
+    jump: true,
+    arms: IDLE,
+  });
   controls.heard([key('KeyW', false), key('KeyS'), key('KeyC')], 0);
-  assert.deepEqual(controls.held(), { forward: -1, sideways: 1, yaw: 1, run: true, crouch: true, jump: true });
+  assert.deepEqual(controls.held(), {
+    forward: -1,
+    sideways: 1,
+    yaw: 1,
+    run: true,
+    crouch: true,
+    jump: true,
+    arms: IDLE,
+  });
 });
 
 test('a press counts for the frame it came in, a held key or a repeat never again', () => {

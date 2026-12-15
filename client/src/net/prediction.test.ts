@@ -2,23 +2,24 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { hosted, joined } from '../../../shared/rooms/hostForTests.ts';
 import { COURSE, START, START_FACING } from '../../../generated/messages/ts/walkerCourse.ts';
-import { BODY_POSE } from '../../../generated/messages/ts/walkerLayout.ts';
-import { WALKER_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
-import { type Body, type Held, type Walker, sameBits, standingAt, walkerFrom } from '../rules/walker.ts';
+import { BODY_FLOATS, BODY_POSE } from '../../../generated/messages/ts/walkerLayout.ts';
+import { COMBAT_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
+import { type Combat, type Fighter as Body, type Held, IDLE, armed, combatFrom, sameBits } from '../rules/combat.ts';
+import { standingAt } from '../rules/walker.ts';
 import { Prediction, SENT_MOST, WAITING_MOST } from './prediction.ts';
 import { inputsBytes, readFromRoom } from './wire.ts';
 
-const WALKER = walkerFrom(WALKER_WASM);
+const WALKER = combatFrom(COMBAT_WASM);
 WALKER.setCourse(COURSE);
 const TICK_MS = 1000 / 60;
-const STILL: Held = { forward: 0, sideways: 0, yaw: 0, run: false, crouch: false, jump: false };
+const STILL: Held = { forward: 0, sideways: 0, yaw: 0, run: false, crouch: false, jump: false, arms: IDLE };
 /** Sideways to the right while looking north: east, along the field, clear of the course. */
 const RIGHT: Held = { ...STILL, sideways: 1 };
 /** Where a body starts. */
-const atStart = (): Body => standingAt(...START, START_FACING);
+const atStart = (): Body => armed(standingAt(...START, START_FACING));
 
-/** The walker, counting every step it is asked for. */
-function counting(walker: Pick<Walker, 'step'> = WALKER) {
+/** Combat, counting every step it is asked for. */
+function counting(walker: Pick<Combat, 'step'> = WALKER) {
   const counted = {
     steps: 0,
     walker: { step: (body: Body, held: Held) => (counted.steps++, walker.step(body, held)) },
@@ -80,7 +81,7 @@ test('while the room agrees, its word is the body predicted at the input it took
 });
 
 /** A prediction that has heard the body standing at the start, and predicted `inputs` inputs pushing right. */
-function predicted(inputs: number, walker: Pick<Walker, 'step'> = WALKER) {
+function predicted(inputs: number, walker: Pick<Combat, 'step'> = WALKER) {
   const prediction = new Prediction(walker);
   prediction.heard(atStart(), 0);
   for (let input = 0; input < inputs; input++) prediction.next(RIGHT, 0);
@@ -88,7 +89,7 @@ function predicted(inputs: number, walker: Pick<Walker, 'step'> = WALKER) {
 }
 
 /** A body the room stood elsewhere than predicted. */
-const elsewhere = (): Body => standingAt(-2, 3, 0, 1.5);
+const elsewhere = (): Body => armed(standingAt(-2, 3, 0, 1.5));
 
 test('where the room knows better, its word is taken at the input it took, and those it has not are stepped on it', () => {
   const prediction = predicted(5);
@@ -115,7 +116,7 @@ test("a word agrees by the body's state alone, whatever it reads as: the room se
   const atTwo = WALKER.step(WALKER.step(atStart(), RIGHT), RIGHT);
   counted.steps = 0;
   prediction.heard(
-    atTwo.map((number, index) => (index < BODY_POSE ? number : 0)),
+    atTwo.map((number, index) => (index >= BODY_POSE && index < BODY_FLOATS ? 0 : number)),
     2,
   );
   assert.equal(counted.steps, 0);

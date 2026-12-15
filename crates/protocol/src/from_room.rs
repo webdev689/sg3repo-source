@@ -2,8 +2,13 @@
 
 use crate::PROTOCOL;
 use crate::wire::from_room::{
-    Body, Dressed, DressedArgs, FromRoom, FromRoomArgs, FromRoomBody, Snapshot, SnapshotArgs, Welcome, WelcomeArgs,
-    finish_from_room_buffer,
+    Arms, Body, Dressed, DressedArgs, Fighter, FromRoom, FromRoomArgs, FromRoomBody, Snapshot, SnapshotArgs, Welcome,
+    WelcomeArgs, finish_from_room_buffer,
+};
+use combat::layout::{
+    ARMS_ASKED, ARMS_CLOCK, ARMS_DRAWING, ARMS_FED, ARMS_FRAME, ARMS_HAND, ARMS_HOLDING, ARMS_KEPT, ARMS_LAST,
+    ARMS_LEFT, ARMS_MOVED, ARMS_MOVING, ARMS_PITCH, ARMS_RAISED, ARMS_RESTED, ARMS_RIFLE, ARMS_SPENT, ARMS_SWINGING,
+    ARMS_SWINGS, ARMS_SWUNG, ARMS_WANTED, ARMS_WAY, ARMS_YAW,
 };
 use flatbuffers::{FlatBufferBuilder, UnionWIPOffset, WIPOffset};
 use room::{PlayerId, SNAPSHOT_EVERY};
@@ -21,7 +26,8 @@ pub fn welcome_bytes(player: PlayerId) -> Vec<u8> {
 #[must_use]
 pub fn snapshot_bytes(snapshot: &room::Snapshot) -> Vec<u8> {
     let mut builder = FlatBufferBuilder::new();
-    let bodies: Vec<Body> = snapshot.bodies.iter().map(|(player, body)| wire_body(*player, body)).collect();
+    let fighters: Vec<Fighter> =
+        snapshot.fighters.iter().map(|(player, fighter)| wire_fighter(*player, fighter)).collect();
     let dressed: Vec<_> = snapshot
         .dressed
         .iter()
@@ -34,7 +40,7 @@ pub fn snapshot_bytes(snapshot: &room::Snapshot) -> Vec<u8> {
         tick: snapshot.tick,
         base: snapshot.base,
         acknowledged: snapshot.acknowledged,
-        bodies: Some(builder.create_vector(&bodies)),
+        fighters: Some(builder.create_vector(&fighters)),
         gone: Some(builder.create_vector(&snapshot.gone)),
         dressed: Some(builder.create_vector(&dressed)),
     };
@@ -42,11 +48,43 @@ pub fn snapshot_bytes(snapshot: &room::Snapshot) -> Vec<u8> {
     finished(builder, FromRoomBody::Snapshot, built)
 }
 
-/// A player's body as it crosses: its state, exact, and nothing it reads as.
-fn wire_body(player: PlayerId, body: &walker::Body) -> Body {
+/// A player's fighter as it crosses: its arms in combat's numbers and its body's state, exact, and nothing either reads
+/// as or did. Each count is one combat never takes past the size it crosses in.
+fn wire_fighter(player: PlayerId, fighter: &combat::Fighter) -> Fighter {
+    let arms = fighter.arms.to_floats();
+    let (small, flag) = (|at: usize| arms[at] as u8, |at: usize| arms[at] > 0.5);
+    let wire_arms = Arms::new(
+        arms[ARMS_YAW],
+        arms[ARMS_PITCH],
+        arms[ARMS_SWINGS] as u32,
+        arms[ARMS_CLOCK] as u16,
+        small(ARMS_WANTED),
+        small(ARMS_LAST),
+        small(ARMS_HAND),
+        small(ARMS_MOVING),
+        flag(ARMS_DRAWING),
+        small(ARMS_MOVED),
+        small(ARMS_KEPT),
+        small(ARMS_WAY),
+        flag(ARMS_SWINGING),
+        small(ARMS_SWUNG),
+        small(ARMS_RESTED),
+        small(ARMS_RIFLE),
+        small(ARMS_FRAME),
+        small(ARMS_FED),
+        small(ARMS_LEFT),
+        small(ARMS_SPENT),
+        flag(ARMS_ASKED),
+        flag(ARMS_HOLDING),
+        small(ARMS_RAISED),
+    );
+    Fighter::new(player, &wire_arms, &wire_body(&fighter.body))
+}
+
+/// A body as it crosses: its state, exact, and nothing it reads as.
+fn wire_body(body: &walker::Body) -> Body {
     let (over, [from_x, from_y, from_z], [to_x, to_y, to_z]) = (&body.over, body.over.from, body.over.to);
     Body::new(
-        player,
         body.settled,
         body.x,
         body.y,
