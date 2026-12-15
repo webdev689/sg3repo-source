@@ -19,7 +19,7 @@ model of Vesper 07 and what the forge adds to fly and fight it, with the light b
 palette's colours, at every turn the chasing camera sees it at
 ([[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]],
 [[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]],
-[[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]]).
+[[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]], [[A Boost Has More Oomph]]).
 [[Rendering the Forge]] says how to draw it.
 
 ## How it works
@@ -38,10 +38,10 @@ palette's colours, at every turn the chasing camera sees it at
   yaw -30° to 30° by 10° (nose right positive), pitch -20° to 20° by 5° (nose up positive), roll -45° to 45° by 15°
   (right wing down positive), 441 views numbered with the rolls fastest.
 - **The layers.** A view is drawn as layers the page stacks by depth: the hull; the gear at seven frames from stowed to
-  down; each launcher's door at three from shut to open; the plumes at low and at high power, three frames of flicker
-  each; each of the ten jets' puffs, two frames; each muzzle's flash, two; the phaser's lens alight, two. Light of
-  its own (a plume, a puff, a flash, the lens) is laid pixel by pixel, not rendered: each piece its palette step, the
-  hottest over the rest.
+  down; each launcher's door at three from shut to open; the plumes at low and at high power, a boost's over three
+  times the low's length and a step hotter, three frames of flicker each; each of the ten jets' puffs, two frames;
+  each muzzle's flash, two; the phaser's lens alight, two. Light of its own (a plume, a puff, a flash, the lens) is
+  laid pixel by pixel, not rendered: each piece its palette step, the hottest over the rest.
 - **The world's effects** face the camera and are drawn once, for the page to lay anywhere at any size: a missile's
   blast (eight frames), a spark (four), the phaser's burn where it strikes (three), a missile's motor (two) and the
   practice drone (two, its lamp blinking).

@@ -5,11 +5,11 @@ import type { Rgb } from '../forge/palette.ts';
 import type { Flat } from './flat.ts';
 import { seeded } from './sky.ts';
 
-const COUNT = 32;
+const COUNT = 48;
 /** Where a streak's run starts and ends, shares of the way from the point flown toward to the view's corner. */
 const RUN = [0.45, 1.1] as const;
 /** A streak's length at the boost's cap, a share of that way; and its runs a second, the slowest and the fastest. */
-const LENGTH = 0.3;
+const LENGTH = 0.4;
 const PACE = [0.9, 1.8] as const;
 /** How deep the streaks are drawn, metres: in front of the dust and the ship. */
 const DEPTH = 1;

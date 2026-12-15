@@ -160,13 +160,15 @@ test('a boost widens the view about the ship, which keeps its size, and the came
   near(drawn(), 1, 'cruising');
   const ahead = chase.toward([0, 1, 0]).y;
   // The boost kicks in, the speed climbing to its cap in about three quarters of a second.
-  let smallest = 1;
+  let [smallest, widest] = [1, Infinity];
   for (let tick = 0; tick < 60; tick++) {
     follow(Math.min(BOOST, CRUISE + (110 * tick) / 60));
     smallest = Math.min(smallest, drawn());
+    widest = Math.min(widest, chase.scaleAt(30));
   }
-  assert.ok(smallest < 0.9, `the camera falls back: the ship drew at ${smallest}`);
+  assert.ok(smallest < 0.85, `the camera falls back: the ship drew at ${smallest}`);
   for (let tick = 0; tick < 300; tick++) follow(BOOST);
+  assert.ok(widest < chase.scaleAt(30) * 0.95, 'the view widened past the cap as it kicked in, a punch');
   near(drawn(), 1, 'caught up, the ship at its size');
   near(chase.widened, 1, 'widened');
   near(chase.seen([0, 0, 0]).y, 270 * 0.62, 'the ship where it was on the view');

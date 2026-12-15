@@ -18,8 +18,14 @@ const drawn = (share: number, seconds: number) => {
 
 test('no streaks without a boost, more the stronger it is, every one at its cap', () => {
   assert.equal(drawn(0, 1).length, 0);
-  assert.equal(drawn(0.5, 1).length, 32);
-  assert.equal(drawn(1, 1).length, 64);
+  assert.equal(drawn(0.5, 1).length, 48);
+  assert.equal(drawn(1, 1).length, 96);
+});
+
+test("at its cap a streak runs four tenths of the way to the view's corner", () => {
+  const reach = Math.hypot(VIEW.width, VIEW.height) / 2;
+  const [[fromX = 0, fromY = 0] = [], [toX = 0, toY = 0] = []] = drawn(1, 1);
+  assert.ok(Math.abs(Math.hypot(toX - fromX, toY - fromY) - 0.4 * reach) < 1e-3);
 });
 
 test('the streaks rush out past the middle of the view, the same every run', () => {

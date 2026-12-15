@@ -4,7 +4,7 @@
 // turn shows the ship turned off the camera's way at one of the forge's views; its place keeps the distance but trails
 // the craft's moves across the view a little, so a strafe or a lift shows, but never its moves along the nose, so a
 // boost holds the ship still on the view. A boost widens the view, the camera nearing the ship as much, so the ship
-// keeps its size while the space ahead deepens, and as it kicks in the camera falls back a little, then catches up.
+// keeps its size while the space ahead deepens; as it kicks in, a punch: the camera falls back, the view widens more.
 // The world is the flight's: x east, y north, z up.
 import { BOOST, CRUISE } from '../../../generated/messages/ts/flightLayout.ts';
 import { type Camera, CAMERA_REACH } from '../platform/testspace.ts';
@@ -34,6 +34,10 @@ const QUICK = 20;
 const SLOW = 2.5;
 const FALL_BACK = 0.12;
 const MOST_FALL = 8;
+/** As the camera falls back the view widens past the boost's by this share of the lens for each metre a second of the
+ *  gap, at most the most: the punch of a boost kicking in. */
+const KICK = 0.0025;
+const MOST_KICK = 0.12;
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const along = (from: Vec3, share: number, way: Vec3): Vec3 => [
@@ -156,8 +160,9 @@ export class Chase {
     this.slow = over + (this.slow - over) * Math.exp(-SLOW * Math.max(0, seconds));
     this.widened = Math.min(1, (this.quick - CRUISE) / (BOOST - CRUISE));
     const narrow = 1 - WIDEN * this.widened;
-    this.lens = this.focal * narrow;
-    const fall = Math.min(MOST_FALL, Math.max(0, (this.quick - this.slow) * FALL_BACK));
+    const gap = Math.max(0, this.quick - this.slow);
+    this.lens = this.focal * narrow * (1 - Math.min(MOST_KICK, gap * KICK));
+    const fall = Math.min(MOST_FALL, gap * FALL_BACK);
     const [right, top, level] = [
       rotate(this.turn, [1, 0, 0]),
       rotate(this.turn, [0, 0, 1]),

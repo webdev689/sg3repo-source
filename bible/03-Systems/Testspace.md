@@ -34,10 +34,10 @@ and a little above, and painted and its camera moved from a panel
 ([[Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind]],
 [[The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear]],
 [[The Testspace Camera Moves on Sliders]],
-[[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]]). It is to starships what the
-[[Testground]] is to the figure. It draws with WebGPU only, in the palette's colours only. It is live on Cloudflare
-Pages ([[The Testspace Goes Live on Cloudflare Pages]]). It plays through a room, as the testground does: the room flies
-the ship, its drones and its shots ([[The Room]]), and the page predicts them.
+[[The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects]], [[A Boost Has More Oomph]]).
+It is to starships what the [[Testground]] is to the figure. It draws with WebGPU only, in the palette's colours only.
+It is live on Cloudflare Pages ([[The Testspace Goes Live on Cloudflare Pages]]). It plays through a room, as the
+testground does: the room flies the ship, its drones and its shots ([[The Room]]), and the page predicts them.
 
 ## How it works
 
@@ -92,10 +92,11 @@ the ship, its drones and its shots ([[The Room]]), and the page predicts them.
   down the view. Under reduced motion the camera stays square behind the craft.
 - **A boost**, as the speed climbs past the cruise's cap, widens the view, up to a third at the boost's cap, while the
   camera nears the ship as much, so the ship keeps its size and its place while the space ahead deepens. As a boost
-  kicks in the camera falls back by how fast the speed climbs, about 4.5 m on a full boost, so the ship pulls away
-  smaller, then it catches up in about half a second. Speed lines, 32 grey streaks, rush out over the view's edges
-  from the point the ship flies toward, more and longer the nearer the speed is to the cap (`speedLines.ts`). Under
-  reduced motion none of the three show.
+  kicks in the camera falls back by how fast the speed climbs, about 4.5 m on a full boost, and the view widens a
+  moment past the boost's, up to about a tenth more, so the ship pulls away smaller with a punch, then both settle in
+  about half a second. Speed lines, 48 grey streaks, rush out over the view's edges from the point the ship flies
+  toward, more and longer the nearer the speed is to the cap (`speedLines.ts`). Under reduced motion none of them
+  show.
 - **The ship** is the forge's view nearest the craft's turn off the camera's, held until another is nearer by 1.5°,
   so a turn near the middle of two views never flickers between them. Its layers are stacked: the hull; the gear by
   how far it is down; the missile doors by how far they are open; the engines' low or high plume, flickering 12 times
