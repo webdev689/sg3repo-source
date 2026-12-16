@@ -785,3 +785,27 @@ lost, the replacement would develop its own history under the mastery rule in se
 | 0.70 | 2026-12-16 | Resolved Q46. Each soldier starts with three randomly assigned traits in addition to their core personality. |
 | 0.71 | 2026-12-16 | Confirmed that each soldier keeps their core personality and all three traits for life. Experiences can produce separate short-term and long-term effects. |
 | 0.72 | 2026-12-16 | Commanders can see each candidate’s core personality and all three traits before recruitment. |
+
+
+## Author appendix · Internal spoilers
+
+**Keep this appendix out of all player-facing material.** The two entries have different limits on what characters and
+players know.
+
+### Mateo Raum and the destruction of Sol
+
+Mateo Raum assassinated Francis Hill when the Terra Foundry sought refuge on Mars. He later masterminded the creation of
+a black hole deep inside Mars. It consumed him and all of Sol.
+
+The settlers who named their new home after him did not know he had caused the catastrophe. Their tribute was sincere.
+Whether anyone later learns the truth, or knows who killed Hill, has yet to be established.
+
+### What the Axis preserves
+
+**Keep this truth hidden from players.** When the Axis takes a human, it transforms the body into one of the Lattice. It
+transfers the person’s consciousness to a peaceful world deep inside the Axis. There, that person experiences no harm
+and no war. The emotional reference is the profound peace some people describe in near-death experiences.
+
+The horror visible to the squad belongs to the transformed body. The person experiences peace. Preserve that distinction
+when writing the Axis. The truth here concerns humans taken by the Axis. A casualty report alone cannot establish that
+the Axis took a soldier. The fate of the missing Deep Reach crews remains unknown.
