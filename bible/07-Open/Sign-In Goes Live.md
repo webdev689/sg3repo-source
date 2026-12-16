@@ -6,5 +6,4 @@ status: open
 
 **Should sign-in go live for players each time a change to it is merged?**
 
-Nothing deploys the accounts yet. A deploy needs the owner's yes, and their Cloudflare keys in the repository's
-GitHub Secrets ([[Accounts]]).
+Today each push to main deploys the accounts, with the rooms and the page ([[Deploying]]).

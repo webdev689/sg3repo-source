@@ -26,7 +26,7 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 | The address | Where the game plays |
 |---|---|
 | `?rooms=<ws origin>&accounts=<http origin>`, both on the loopback address | Online, on this machine (`npm run rooms`, `npm run accounts`) |
-| Neither named | Online in the deployed rooms, named in `DEPLOYED`; alone while that is empty, as it is now |
+| Neither named | Online in the deployed rooms, named in `DEPLOYED`, which the deploy writes in ([[Deploying]]); alone while that is empty, as in every other build |
 | Anything else | Alone, and the console says why |
 
 - So a crafted link cannot send the player's session to anyone else's accounts or rooms.
@@ -86,5 +86,4 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 
 ## Limits
 
-- Nothing is deployed yet, so the game plays alone unless its address names rooms on this machine.
 - One room: every join goes to the first of `ROOM_NAMES` ([[Which Rooms a Player Can Join]]).

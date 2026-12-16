@@ -104,7 +104,7 @@ Ported from No Shores ([[The Accounts]]).
   A browser already signed in stays signed in. Whether such a sign-in should ask for a check instead waits on the
   owner ([[A Check Before Signing In]]).
 - A password's hashing, 100,000 rounds, takes more processor time than the Workers Free plan's 10 ms a request, so
-  sign-ins and new passwords need the paid plan's limits (unchecked live: the accounts are not deployed yet).
+  sign-ins and new passwords need the paid plan's limits (unchecked live). Guests hash no password.
 - Cloudflare counts in each of its locations apart, so its limits are near, not exact; the database's limits
   hold across them.
 - Discord, changing a password, signing out everywhere, deleting an account and getting one back wait on the owner
