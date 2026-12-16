@@ -17,8 +17,7 @@ code:
 # The Connection
 
 How the game reaches its room and holds on to it, online or alone alike: one way in, the same bytes, and a line for
-the player whenever the room is lost. The testground reaches its room the same way ([[Testground]]). [[Prediction]]
-says what the game does with the room once it is in.
+the player whenever the room is lost. [[Prediction]] says what the game does with the room once it is in.
 
 ## How it works
 
@@ -43,8 +42,8 @@ says what the game does with the room once it is in.
   the wait it names in `Retry-After`.
 - **The two channels** (`net/channels.ts`) carry the same bytes ([[Messages]]):
   - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, which says hello with the ticket once open.
-  - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts` or
-    `testground/testgroundWorker.ts`) and hands it one end of a `MessageChannel`, which says hello with no ticket.
+  - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts`) and
+    hands it one end of a `MessageChannel`, which says hello with no ticket.
     Leaving ends the worker. A worker whose script or WebAssembly does not load (a cache gone stale, a build no longer
     served) is a room that did not load, which a new worker would not mend; an error uncaught on its thread is a room
     that failed ([[The Server]]). Either is logged, and kept from the game's thread, which would show it as a fault.

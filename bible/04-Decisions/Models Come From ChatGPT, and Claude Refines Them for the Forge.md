@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-14
-status: in force
+status: replaced
 ---
 # Models Come From ChatGPT, and Claude Refines Them for the Forge
+
+Replaced by [[The Current Rendering Pipeline Goes Away]].
 
 The owner:
 
@@ -21,4 +23,4 @@ Handing over an outfit and its helmet, the owner added:
 - Claude refines each one and does whatever it needs to fit the forge, then the forge draws it again.
 - For a model handed over, the changes needed to make it work are Claude's to make.
 
-Links: [[Sprite Forge]], [[Forge Weapons and Sights]], [[Outfits]]
+Links: [[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]]

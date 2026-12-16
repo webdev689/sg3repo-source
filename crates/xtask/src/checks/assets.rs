@@ -3,8 +3,8 @@ use super::Problem;
 /// No file in git is bigger than this. Renders, bakes and builds are generated, and stored outside git.
 pub const MAX_BYTES: u64 = 1024 * 1024;
 
-/// Media, and builds that are not text (WebAssembly, the ship exporter's meshes, the module packs and any other
-/// binary bake), which the UTF-8 check skips.
+/// Media, and builds that are not text (WebAssembly, meshes, the module packs and any other binary bake), which the
+/// UTF-8 check skips.
 const MEDIA_EXTENSIONS: [&str; 40] = [
     "png", "jpg", "jpeg", "webp", "gif", "bmp", "tga", "dds", "ktx", "ktx2", "glb", "gltf", "fbx", "obj", "blend",
     "wav", "ogg", "mp3", "flac", "mp4", "webm", "ttf", "otf", "woff", "woff2", "exr", "wasm", "mesh", "modules", "bin",
@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn a_small_build_is_a_problem() {
-        let files = [("client/public/room.wasm".to_owned(), 900_000), ("tools/ships/sloop.mesh".to_owned(), 900_000)];
+        let files = [("client/public/room.wasm".to_owned(), 900_000), ("tools/meshes/sloop.mesh".to_owned(), 900_000)];
         assert_eq!(check(&files).len(), 2);
     }
 

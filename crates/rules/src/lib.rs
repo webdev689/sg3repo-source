@@ -1,5 +1,5 @@
 //! What every part of the game that steps agrees on: the tick, and how a run of numbers is fingerprinted. The walker
-//! and the flight step at this tick and are held to the bit by these fingerprints, natively in a test and as
+//! and combat step at this tick and are held to the bit by these fingerprints, natively in a test and as
 //! WebAssembly in a page or a room. Without the standard library it reaches no clock, no hash map and no platform
 //! maths.
 #![cfg_attr(not(test), no_std)]

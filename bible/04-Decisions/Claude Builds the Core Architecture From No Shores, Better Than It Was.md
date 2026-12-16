@@ -57,7 +57,7 @@ Each is the owner's to change.
 | Joining again waits 1, 2, 4 and 8 seconds, then 15 | [[The Connection]] |
 | The room steps the walker on the testground's course in place of the probe | [[The Room]] |
 | A dress crosses as text its page writes, at most 256 bytes of printable ASCII, shown at most once a second | [[The Room]] |
-| A page draws each part of another's dress it does not know as the first figure's | [[Testground]] |
+| A page draws each part of another's dress it does not know as the first figure's | Testground |
 | Combat's times are whole ticks: a draw's frame six, the blade's blow at tick 18 of 45, the reload 114, the sights 20 | [[Combat]] |
 | The page reaches the walker and combat through one WebAssembly door, `combat.wasm` | [[Combat]] |
 | The input carries the look's tilt, an ask and the weapons' buttons as bits | [[Messages]] |

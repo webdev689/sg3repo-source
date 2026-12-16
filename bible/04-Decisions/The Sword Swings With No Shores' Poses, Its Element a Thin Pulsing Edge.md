@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-14
-status: in force
+status: replaced
 ---
 # The Sword Swings With No Shores' Poses, Its Element a Thin Pulsing Edge
+
+Replaced by [[The Current Rendering Pipeline Goes Away]].
 
 The owner, on the blade in first person:
 
@@ -33,8 +35,6 @@ Each is the owner's to change.
 
 | Call | Where |
 |---|---|
-| The element's line runs down each flat and is brightest on the keen edge | [[Forge Weapons and Sights]] |
-| The pulse: two palette steps over 1.6 seconds, held still for players who ask for less motion | [[Forge Weapons and Sights]] |
-| The blows down, down-left and left turned half a turn about the blade; the thrust left as No Shores has it | [[Forge Weapons and Sights]] |
-
-Links: [[Forge Weapons and Sights]], [[First Person]], [[Testground]]
+| The element's line runs down each flat and is brightest on the keen edge | Forge Weapons and Sights |
+| The pulse: two palette steps over 1.6 seconds, held still for players who ask for less motion | Forge Weapons and Sights |
+| The blows down, down-left and left turned half a turn about the blade; the thrust left as No Shores has it | Forge Weapons and Sights |

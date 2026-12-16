@@ -7,11 +7,11 @@
 use core::f64::consts::PI;
 use walker::step::wrap;
 
-/// The ticks the first-person rifle takes to rise to its sights: the forge's four frames of its raise, at the rifle's
-/// twelve frames a second.
+/// The ticks the first-person rifle takes to rise to its sights: four frames of its raise, at the rifle's twelve
+/// frames a second.
 pub const RAISE_TICKS: u32 = 20;
 
-/// The most the look tilts up or down from level, radians (the testground's).
+/// The most the look tilts up or down from level, radians.
 pub const PITCH_LIMIT: f64 = 1.4;
 
 /// The aim: whether it is held now, the figure facing ahead; how many ticks the first-person rifle has risen, 0 at the

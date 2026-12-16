@@ -9,7 +9,6 @@ description = "Every message between a browser and its room: the Rust flatc make
 [dependencies]
 combat = { path = "../combat" }
 flatbuffers.workspace = true
-flight = { path = "../flight" }
 room = { path = "../room" }
 rules = { path = "../rules" }
 walker = { path = "../walker" }

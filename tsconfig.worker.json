@@ -11,10 +11,7 @@
     "client/src/net",
     "client/src/rules",
     "client/src/room",
-    "client/src/platform",
-    "client/src/forge",
-    "client/src/testground",
-    "client/src/testspace"
+    "client/src/platform"
   ],
   "exclude": ["client/**/*.test.ts"]
 }

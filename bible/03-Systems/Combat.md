@@ -19,8 +19,7 @@ code:
 
 Each player's weapons and look, stepped by whole ticks with [[The Walker]], so the room and a page step a fighter
 alike: the room judges every player's ([[The Room]]) and each page predicts its own ([[Prediction]]), as No Shores'
-`combat` crate does ([[What No Shores Already Has Comes Over Whole, Without Asking]]). What it does is the testground's
-own, as it played in the page, its numbers unchanged ([[Testground]], [[Weapon Feel]]).
+`combat` crate does ([[What No Shores Already Has Comes Over Whole, Without Asking]]).
 
 ## How it works
 
@@ -71,4 +70,4 @@ own, as it played in the page, its numbers unchanged ([[Testground]], [[Weapon F
 ## Limits
 
 - Blows and shots reach no one yet ([[What a Blow or a Shot Can Hit]]).
-- A draw's frame time and the magazine's twelve rounds are placeholders ([[Testground]]).
+- A draw's frame time and the magazine's twelve rounds are placeholders.

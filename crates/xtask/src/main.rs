@@ -9,7 +9,6 @@ mod combat_ts;
 mod decisions;
 mod files;
 mod flatc;
-mod flight_ts;
 mod protocol_version;
 mod schema;
 mod shaders;
@@ -24,10 +23,10 @@ const USAGE: &str = "usage: cargo xtask <command>
 commands:
   check   everything CI runs: the repo checks first, then the messages' code, the WebAssembly, format, lints,
           types, shaders, tests and the client's build; its last line the verdict
-  repo    only the repo checks: layout, file size, comments, layers, html, python, assets, crates, vault links and
-          note history
+  repo    only the repo checks: layout, file size, comments, layers, html, assets, crates, vault links and note
+          history
   schema  the messages' code from crates/protocol's schemas, with the protocol's version, into generated/messages
-  wasm    the room's, combat's and the flight's WebAssembly, for release, into generated/wasm
+  wasm    the room's and combat's WebAssembly, for release, into generated/wasm
   shaders every shader the client compiles, read by Node and validated as WGSL
   decisions [base]
           the owner's decisions over the files changed against base (origin/main): read them before the change";

@@ -21,15 +21,13 @@ function refused(why: Line, error: unknown): Started {
 /**
  * Serves the game's thread `thread`: as the page asks, starts the game on `device` with its loaded `code`; alone, its
  * room runs on a thread `startRoom` starts. The device and the code are each awaited by the start, and marked handled
- * at once, so a refusal that comes before the page asks is not taken for a fault. A page with messages of its own
- * (the testground's) has them heard by `own` first, which answers whether it took one.
+ * at once, so a refusal that comes before the page asks is not taken for a fault.
  */
 export function serveThread(
   thread: Thread,
   device: Promise<GPUDevice>,
   code: Promise<{ readonly runGame: typeof runGame }>,
   startRoom: () => RoomThread,
-  own: (message: { readonly kind: string }) => boolean = () => false,
 ): void {
   const send = (message: ToPage): void => thread.postMessage(message);
   const link = new PageLink(send, thread.indexedDB);
@@ -75,6 +73,6 @@ export function serveThread(
   thread.addEventListener('message', (event: MessageEvent<ToGame>) => {
     const message = event.data;
     if (message.kind === 'ask') answer(message.id, () => start(message.ask), send);
-    else if (!own(message)) link.heard(message);
+    else link.heard(message);
   });
 }

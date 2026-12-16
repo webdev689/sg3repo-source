@@ -115,9 +115,8 @@ fn a_stand_in_that_only_names_the_method_is_no_call() {
 fn a_shader_is_read_where_it_is_exported_or_imported_from() {
     let file = "client/src/gpu/sky.ts";
     assert_eq!(exporter(file, "export const SKY = `…`;", "SKY").as_deref(), Some(file));
-    let imported =
-        "import {\n  SEA_FLOATS,\n  SEA,\n} from '../forge/seaShader.ts';\nimport { SKYLINE } from './a.ts';";
-    assert_eq!(exporter(file, imported, "SEA").as_deref(), Some("client/src/forge/seaShader.ts"));
+    let imported = "import {\n  SEA_FLOATS,\n  SEA,\n} from './seaShader.ts';\nimport { SKYLINE } from './a.ts';";
+    assert_eq!(exporter(file, imported, "SEA").as_deref(), Some("client/src/gpu/seaShader.ts"));
     assert_eq!(exporter(file, imported, "SKY"), None);
     assert_eq!(exporter(file, "const SKY = `…`;\nexport const SKYLINE = 1;", "SKY"), None);
 }

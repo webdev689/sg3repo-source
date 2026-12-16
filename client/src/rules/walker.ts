@@ -30,7 +30,7 @@ export interface Block {
   readonly bottom: number;
 }
 
-/** How a body shows, by the move the forge draws for it. */
+/** How a body shows: the move a drawing of it plays. */
 export type Pose = (typeof POSES)[number];
 
 /** What a body reads as: its feet (x east, y south, z up), the way it faces, its speed along the ground, its pose,

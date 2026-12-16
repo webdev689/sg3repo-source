@@ -100,22 +100,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "flight"
-version = "0.0.0"
-dependencies = [
- "libm",
- "rules",
-]
-
-[[package]]
-name = "flight-wasm"
-version = "0.0.0"
-dependencies = [
- "door",
- "flight",
-]
-
-[[package]]
 name = "foldhash"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -244,7 +228,6 @@ version = "0.0.0"
 dependencies = [
  "combat",
  "flatbuffers",
- "flight",
  "room",
  "rules",
  "walker",
@@ -264,7 +247,6 @@ name = "room"
 version = "0.0.0"
 dependencies = [
  "combat",
- "flight",
  "rules",
  "walker",
 ]
@@ -275,7 +257,6 @@ version = "0.0.0"
 dependencies = [
  "combat",
  "door",
- "flight",
  "protocol",
  "room",
  "rules",
@@ -416,7 +397,6 @@ name = "xtask"
 version = "0.0.0"
 dependencies = [
  "combat",
- "flight",
  "naga",
  "rules",
  "serde_json",

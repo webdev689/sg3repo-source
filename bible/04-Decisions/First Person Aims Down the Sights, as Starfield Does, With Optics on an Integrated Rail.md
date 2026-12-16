@@ -43,7 +43,7 @@ Shown the new sights beside the old:
 - Both are slimmer than they were. The optic stays as it is.
 - The red dot has no ring sight: the small round ring nearer the eye, in the owner's picture, is left off.
 
-Links: [[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]], [[First Person]]
+Links: [[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]
 
 ## Claude's calls
 
@@ -51,7 +51,7 @@ Each is the owner's to change.
 
 | Call | Where |
 |---|---|
-| The view zooms 1.3 times at the iron sights, 1.5 at the red dot and 3 at the optic | [[First-Person View]] |
-| At the sights the rifle keeps a quarter of its sway and bob | [[First-Person View]] |
-| The red dot's dot is vivid ember with a softer ring, and nothing tints the frame | [[Weapon Feel]] |
-| Inside the optic's lens only the view shows, with the page's reticle across it | [[First-Person View]] |
+| The view zooms 1.3 times at the iron sights, 1.5 at the red dot and 3 at the optic | First-Person View |
+| At the sights the rifle keeps a quarter of its sway and bob | First-Person View |
+| The red dot's dot is vivid ember with a softer ring, and nothing tints the frame | Weapon Feel |
+| Inside the optic's lens only the view shows, with the page's reticle across it | First-Person View |

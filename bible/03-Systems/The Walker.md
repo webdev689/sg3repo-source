@@ -51,7 +51,7 @@ the bit natively and in the page ([[The Rules Agree to the Bit]]).
   where the body would not fit at its end, where a block over the body leaves its head no way up to the lip, or, for
   a vault, where a taller block stands on the way. The way takes whole ticks, longer for a higher lip; a mantle rises
   before it goes over, so it never cuts the lip, and a vault arcs over it.
-- **Pose**: each body reads as one of ten poses, each named by the move the forge draws for it: `idle`, `walk`,
+- **Pose**: each body reads as one of ten poses, each named by the move its drawing plays: `idle`, `walk`,
   `run` (faster than 5.5 m/s), `crouch`, `crouch_walk`, `jump` (rising), `fall`, `land` (on its feet the tenth of a
   second it settles, after a mantle or a vault too), `mantle` and `vault`, with how far through the way it is, 0 to 1.
 
@@ -71,10 +71,10 @@ the bit natively and in the page ([[The Rules Agree to the Bit]]).
 
 ### The course
 
-`course.rs` holds the testground's course, which the room steps every body on: steps to walk up, a waist-high wall to
+`course.rs` holds the practice course, which the room steps every body on: steps to walk up, a waist-high wall to
 vault, a chest-high block to mantle onto, one too high to mantle, and a row of crates, north of an open field; and
 `START`, where a body stands as it joins, facing north. `cargo xtask schema` writes both for the page as
-`walkerCourse.ts`, which the testground draws and the room's link predicts on ([[Testground]]).
+`walkerCourse.ts`, which the room's link predicts on.
 
 ### Its API
 

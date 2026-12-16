@@ -16,9 +16,8 @@ room = { path = "../room" }
 rules = { path = "../rules" }
 
 [dev-dependencies]
-# The page's prediction in the door's tests: a fighter or a ship stepped as the page's own doors step them.
+# The page's prediction in the door's tests: a fighter stepped as the page's own door steps it.
 combat = { path = "../combat" }
-flight = { path = "../flight" }
 walker = { path = "../walker" }
 
 [lints]

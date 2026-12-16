@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-13
-status: in force
+status: replaced
 ---
 # Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots
+
+Replaced by [[The Current Rendering Pipeline Goes Away]] and the [[Game Design]]'s five equipment slots.
 
 The owner, while the testground was being built:
 
@@ -16,4 +18,4 @@ The owner, while the testground was being built:
 - The interface comes over from No Shores one to one.
 - The biggest difference: the gear slots hold augments instead of pieces of gear, because figures wear outfits.
 
-Links: [[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]], [[The Forge]]
+Links: [[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]

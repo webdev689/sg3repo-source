@@ -1,4 +1,4 @@
-//! The testground's course, north of where a body starts on an open field: steps to walk up, a wall to vault, a block
+//! The practice course, north of where a body starts on an open field: steps to walk up, a wall to vault, a block
 //! to mantle onto, one too high to mantle, and a row of crates. Its heights are set by the walker's reach: a step
 //! under the walker's step, a vault under its vault's height and depth, a mantle within its reach from the ground, and
 //! the high block past what a jump's reach catches. The room steps every body on it, and `cargo xtask schema` writes

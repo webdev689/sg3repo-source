@@ -23,7 +23,7 @@ interface Exports {
   reserve(length: number): number;
   release(address: number, length: number): void;
   room_open(): void;
-  room_join(flies: number): number;
+  room_join(): number;
   room_leave(player: number): number;
   room_let_go(ticks: number): void;
   room_input(player: number, address: number, length: number): number;
@@ -57,8 +57,8 @@ export interface RoomDoor {
   readonly messageMost: number;
   /** How many times a second the room is ticked. */
   readonly tickHz: number;
-  /** A new player's number, or 0 when the room is full: on foot, or in a ship when `flies`. */
-  join(flies: boolean): number;
+  /** A new player's number, or 0 when the room is full. */
+  join(): number;
   /** Takes a player out: whether they were in. */
   leave(player: number): boolean;
   input(player: number, message: Uint8Array): Answer;
@@ -99,7 +99,7 @@ export function openRoomDoor(module: WebAssembly.Module): RoomDoor {
   return {
     messageMost: layout.getUint32(4, true),
     tickHz: layout.getUint32(8, true),
-    join: (flies) => exports.room_join(flies ? 1 : 0),
+    join: () => exports.room_join(),
     leave: (player) => exports.room_leave(player) === 1,
     input: (player, message) =>
       answerOf(lend(message, (address) => exports.room_input(player, address, message.length))),

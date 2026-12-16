@@ -4,7 +4,6 @@
 // one before moves the one before with it until the next tick, as No Shores' does: the drawn body never jumps, at any
 // share of a tick. A correction too far to glide (the room stood the body elsewhere) is drawn at once.
 
-// A ship's world has its craft's place where a body's stands (`roomLink.test.ts`), so its corrections ease the same.
 import { type Body, type Place, placeOf } from '../rules/walker.ts';
 
 /** Placeholders, not game design, until the owner sets how things move: how long a correction takes to fall to 1/e

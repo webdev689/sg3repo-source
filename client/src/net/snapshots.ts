@@ -1,7 +1,7 @@
-// The room's snapshots made whole. Each holds only the bodies (fighters, or crafts) that changed since the snapshot its
-// `base` names, one the page held when it said so, and the players gone since; the rest stand as they stood then. A
-// snapshot built on one no longer held, or older than the last, is passed over: the next is built on what the page
-// surely holds, so a snapshot lost on the way costs nothing.
+// The room's snapshots made whole. Each holds only the fighters that changed since the snapshot its `base` names, one
+// the page held when it said so, and the players gone since; the rest stand as they stood then. A snapshot built on
+// one no longer held, or older than the last, is passed over: the next is built on what the page surely holds, so a
+// snapshot lost on the way costs nothing.
 
 import type { Body } from '../rules/walker.ts';
 import type { Snapshot } from './wire.ts';
@@ -10,7 +10,7 @@ import type { Snapshot } from './wire.ts';
  *  keeps its ticks to build on, so every base the room may name is here. */
 export const HELD_TICKS = 120;
 
-/** The room as a whole snapshot showed it: every body, or craft, by player, after one tick. */
+/** The room as a whole snapshot showed it: every fighter, by player, after one tick. */
 export interface Held {
   readonly tick: number;
   readonly bodies: ReadonlyMap<number, Body>;

@@ -31,16 +31,15 @@ room and a page predicting its own player step it alike, and who a blow reaches 
 - **The room steps every player's fighter** from their inputs and sends it in their snapshots, their own always and
   others' as they change ([[The Room]], [[Messages]]).
 - **The page predicts its own fighter** and steps its inputs again on the room's word, as it did its body
-  ([[Prediction]]); others are drawn with their real weapon, swing, shot and aim ([[Testground]]).
+  ([[Prediction]]).
 - **A place for the room to ask** who a blow or a shot reaches, where it steps each player.
 
 ## What changes
 
-- What combat does is the testground's own, moved from the page into Rust with its numbers unchanged: its two
+- What combat does is Stargrim's own, moved from the page into Rust with its numbers unchanged: its two
   weapons, the blade's swing chain, the rifle's fire, magazine and sights, and the aim. None of No Shores' own combat
   comes: its six directions, guard and parry, Grace, statuses, stagger and foes.
-- Every time is a count of ticks, where the page counted seconds; the draw's frames are fixed in Rust, not read from
-  the forge's index.
+- Every time is a count of ticks, where the page counted seconds; the draw's frames are fixed in Rust.
 - The input carries the look's tilt, an ask and the buttons as bits; the snapshot's fighter carries everything the
   arms hold, exact, and nothing they read as.
 
@@ -49,4 +48,4 @@ room and a page predicting its own player step it alike, and who a blow reaches 
 - What a blow or a shot hits: nothing, until the owner answers [[What a Blow or a Shot Can Hit]].
 - No Shores' combat design, as above, and its judging of hits, which waits on that answer.
 - The pure presentation stays on the page, fed by the stepped state: the camera's kick, the effects, the arcs drawn and
-  the sounds to come ([[Weapon Feel]]).
+  the sounds to come.

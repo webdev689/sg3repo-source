@@ -34,4 +34,5 @@ status: in force
 - The repository and its files stay organised, with no bloat, and decisions are made properly, to keep the project
   organised and as free of bugs as possible.
 
-Links: [[Stargrim]], [[Architecture]], [[Porting from No Shores]]
+Links: [[Stargrim]], [[Architecture]], [[Porting from No Shores]],
+[[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]]

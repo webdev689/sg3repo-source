@@ -40,7 +40,7 @@ No Shores' movement rules: walking, running, crouching, jumping, mantling and va
 - The crouch comes back, which No Shores had taken out: 1 m tall, No Shores' crouched height before, with a
   placeholder pace. Under something too low to stand the body stays crouched, and a jump there is refused.
 - Every timer counts whole ticks at the rules' tick, so a mantle's or a vault's time is the same everywhere.
-- Each body reads as a pose named by the move the forge draws, and its progress over a lip, written by the walker,
+- Each body reads as a pose named by the move its drawing plays, and its progress over a lip, written by the walker,
   so the page has no movement logic of its own.
 - A mantle caught from as far back as the look ahead reaches sets the body down on the top, where No Shores' set
   it down short of the lip and let it fall.

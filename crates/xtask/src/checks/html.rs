@@ -15,12 +15,6 @@ const BRIDGE: &[&str] = &[
     "client/src/page/notice.ts",
     // The performance readout `?perf` asks for, written on the page so it costs the game's drawing nothing.
     "client/src/page/perfReadout.ts",
-    // The testground's panel, a test page's own: the figure's dress, weapon, view and moves chosen from lists, and
-    // its controls listed, beside the canvas the figure is drawn on.
-    "client/src/page/testground/panel.ts",
-    // The testspace's panel, a test page's own: the ship's paint, a ramp a channel and a pattern, chosen from lists,
-    // and its controls listed, beside the canvas the ship is drawn on.
-    "client/src/page/testspace/panel.ts",
 ];
 
 /// What builds, styles or writes into a page's elements, and what each is called in a problem. A line is read
@@ -259,7 +253,7 @@ fn destructures(line: &str) -> bool {
 
 /// The client's layers that run off the page's thread, on the game's or a room's, where there is no page: an object
 /// their scripts write into is none of its elements.
-const OFF_THE_PAGE: [&str; 8] = ["game", "gpu", "net", "rules", "room", "forge", "testground", "testspace"];
+const OFF_THE_PAGE: [&str; 5] = ["game", "gpu", "net", "rules", "room"];
 
 /// Whether a script runs on the page's thread, where the elements are: the page's layer, the shared `platform`, and
 /// any client script outside the layers.

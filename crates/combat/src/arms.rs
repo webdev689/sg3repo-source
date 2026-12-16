@@ -17,8 +17,7 @@ pub enum Weapon {
 /// How many ticks each frame of a draw or a holster shows: a tenth of a second. A placeholder, not game design: the
 /// owner has not said how fast a weapon comes to hand.
 pub const PLACEHOLDER_DRAW_FRAME_TICKS: u32 = 6;
-/// The frames the forge draws of each weapon's draw, and of its holster, the draw played backward
-/// (`tools/forge/weapon_moves.py`).
+/// The frames of each weapon's draw, and of its holster, the draw played backward.
 pub const BLADE_DRAW_FRAMES: u32 = 8;
 pub const RIFLE_DRAW_FRAMES: u32 = 5;
 
@@ -38,7 +37,7 @@ impl Weapon {
 
 /// What the player asks of their weapons in a tick: nothing; a weapon's own key, which draws it, or puts it away if it
 /// is the one wanted already; the ready key, which puts the weapon wanted away or draws the last one held; or a weapon,
-/// or empty hands, wanted outright, as the testground's panel asks.
+/// or empty hands, wanted outright.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Ask {
     #[default]
@@ -164,8 +163,7 @@ impl Arms {
     }
 
     /// The arms one tick on under `controls`, the body `running` or not, the look's bearing `yaw`: the ask and the
-    /// reload, the draw or the holster, the kept click, the blade, the rifle and then the aim, in the order the
-    /// testground played them.
+    /// reload, the draw or the holster, the kept click, the blade, the rifle and then the aim.
     #[must_use]
     pub fn step(&self, controls: &ArmsControls, running: bool, yaw: f64) -> Arms {
         let mut arms = *self;
