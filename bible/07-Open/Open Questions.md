@@ -4,6 +4,7 @@ type: index
 # Open Questions
 
 What waits on the owner. Nothing here is decided until a decision note says so ([[Recording a Decision]]).
+The game's own open questions are in section 7 of the [[Game Design]].
 
 ## Floated by the owner, not yet decided
 
