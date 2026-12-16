@@ -20,10 +20,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The sprites come next**: the owner makes them in ChatGPT and hands them over
   ([[The Current Rendering Pipeline Goes Away]]). Where they are kept waits on the owner
   ([[Where the Sprites Are Kept]]). The rules' frame counts are placeholders until the sprites' frames set them.
-- The site at stargrim.pages.dev still serves its last deploy, the testspace and the testground, and nothing
-  publishes to it; the forge's renders still sit in R2. Taking either down is the owner's to say.
-- Nothing else is deployed. A deploy needs the owner's yes, the Cloudflare account's D1 database and the pages'
-  origins set ([[The Server]], [[Accounts]]); the accounts need the Workers paid plan's processor time for a password's
-  hashing, and before the rooms go live, a test deploy measures what one very large message costs a room
-  ([[The Server]]).
+- **The game is live** ([[Everything Merges and Deploys]]): each push to main deploys the accounts, the rooms and the
+  page at stargrim.pages.dev, which plays online in them ([[Deploying]]). The forge's renders still sit in R2;
+  removing them is the owner's to say. The accounts on the Workers Free plan serve guests, but a password's hashing
+  needs the paid plan's processor time ([[Accounts]]), and what one very large message costs a room is not yet
+  measured live ([[The Server]]).
 - The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).

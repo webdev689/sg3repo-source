@@ -1,0 +1,103 @@
+# The game on Cloudflare: the accounts, the rooms and the game's page, deployed on each push to main and when run by
+# hand. The page is built to play online in the rooms and accounts this run deployed.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, and never stopped halfway: a page built for rooms half deployed would play nowhere.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+      # The game's page, the one origin the accounts and the rooms let ask.
+      PAGE: https://stargrim.pages.dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The keys
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the repository's secrets to deploy."
+            exit 1
+          fi
+      - name: Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/flatc
+          key: flatc-${{ runner.os }}-${{ hashFiles('tools/install-flatc.sh') }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          cache: npm
+      - name: npm ci
+        run: npm ci
+      - name: The generated code
+        run: cargo xtask schema && cargo xtask wasm
+      # The first deploy makes the database. Its id goes into this run's copy of the config alone: git keeps a stand-in.
+      - name: The accounts' database
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database"
+          held() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api?name=stargrim-accounts" |
+            jq -r '.result[] | select(.name == "stargrim-accounts") | .uuid'; }
+          if [ -z "$(held)" ]; then
+            curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' \
+              --data '{"name":"stargrim-accounts"}' "$api" > /dev/null
+          fi
+          uuid=$(held)
+          [ -n "$uuid" ] || { echo "::error::No database named stargrim-accounts after making it."; exit 1; }
+          sed -i "s/00000000-0000-0000-0000-000000000000/$uuid/" server/accounts/wrangler.jsonc
+          grep -q "$uuid" server/accounts/wrangler.jsonc
+          npx wrangler d1 migrations apply DB --remote --config server/accounts/wrangler.jsonc
+      # The accounts first: the rooms' service binding reaches theirs.
+      - name: The accounts
+        run: |
+          npx wrangler deploy --config server/accounts/wrangler.jsonc --var "PAGES:$PAGE" --var "COMMIT:$GITHUB_SHA" |
+            tee "$RUNNER_TEMP/accounts.log"
+          accounts=$(grep -oE 'https://stargrim-accounts\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/accounts.log" |
+            head -1)
+          [ -n "$accounts" ] || { echo "::error::The accounts' deploy named no address."; exit 1; }
+          echo "ACCOUNTS=$accounts" >> "$GITHUB_ENV"
+      - name: The rooms
+        run: |
+          npx wrangler deploy --config server/rooms/wrangler.jsonc --var "PAGES:$PAGE" --var "COMMIT:$GITHUB_SHA" |
+            tee "$RUNNER_TEMP/rooms.log"
+          rooms=$(grep -oE 'https://stargrim-rooms\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/rooms.log" | head -1)
+          [ -n "$rooms" ] || { echo "::error::The rooms' deploy named no address."; exit 1; }
+          echo "ROOMS=$rooms" >> "$GITHUB_ENV"
+      - name: The accounts and the rooms answer as this commit
+        run: |
+          for health in "$ACCOUNTS/v1/health" "$ROOMS/health"; do
+            curl -fsS --retry 5 --retry-all-errors "$health" | jq -e --arg commit "$GITHUB_SHA" '.commit == $commit'
+          done
+      # The page names the rooms and accounts it plays in, written into this run's copy of `address.ts` alone.
+      - name: The page
+        run: |
+          sed -i "s|{ rooms: '', accounts: '' }|{ rooms: '${ROOMS/https:/wss:}', accounts: '$ACCOUNTS' }|" \
+            client/src/net/address.ts
+          grep -qF "accounts: '$ACCOUNTS'" client/src/net/address.ts
+          npm run -s build
+          # The first deploy makes the project.
+          if ! npx wrangler pages project list --json | grep -q '"stargrim"'; then
+            npx wrangler pages project create stargrim --production-branch main
+          fi
+          npx wrangler pages deploy dist --project-name stargrim --branch main --commit-hash "$GITHUB_SHA"

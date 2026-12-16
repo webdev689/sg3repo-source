@@ -2,8 +2,9 @@
 // rooms with the accounts that sign the player in. The player's session token goes to the accounts chosen here and
 // nowhere else, so a crafted link cannot send it to another's rooms or accounts.
 
-/** Where the deployed game's rooms and accounts are, the one place they are named: empty until the game is deployed,
- *  so a page whose address names none plays alone. */
+/** Where the deployed game's rooms and accounts are, the one place they are named: empty here, and written in by the
+ *  deploy for the page it builds (`.github/workflows/deploy.yml`), so any other build whose address names none plays
+ *  alone. */
 export const DEPLOYED: Online = { rooms: '', accounts: '' };
 
 /** The rooms' origin (`ws:` or `wss:`) and the accounts' (`http:` or `https:`). */
