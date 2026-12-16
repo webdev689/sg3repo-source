@@ -5,7 +5,7 @@ status: in force
 # The Rules Agree to the Bit
 
 The rules give the same result to the bit wherever they run: in the room, and as WebAssembly in every browser. The
-rules are every crate that steps the game: [[The Walker]], [[Combat]] and [[Flight]], at [[The Rules]]' tick.
+rules are every crate that steps the game: [[The Walker]] and [[Combat]], at [[The Rules]]' tick.
 
 They use addition, subtraction, multiplication, division and square roots, which every machine rounds the same, and
 `libm` for any other maths, with its `arch` feature off. They read no clock, no random number and nothing of their

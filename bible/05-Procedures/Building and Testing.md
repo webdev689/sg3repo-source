@@ -28,7 +28,7 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
   `node_modules/` is missing or older than the lock.
 - The generated code before any `npm run`, `npm test` included: `cargo xtask schema` and `cargo xtask wasm`, or one
   `cargo xtask check`, which makes both. The client, the rooms and the shared code import `generated/`, which git
-  does not hold; make it again whenever a schema, the rules, the walker or the flight change.
+  does not hold; make it again whenever a schema, the rules, the walker or combat change.
 
 ## Run, build, test
 
@@ -36,7 +36,6 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
 |---|---|
 | `npm run dev` | Serves `client/` with Vite on a local address; open it in a browser with WebGPU. |
 | `npm run build` | Builds the client into `dist/`, which git ignores. |
-| `npm run build:site` | Builds the testspace and the testground, with the forge's renders, into `target/site/`: their site ([[Testspace]]). |
 | `npm run bundle` | Bundles each Worker as a deploy would, into `target/workers/`, and uploads nothing. |
 | `npm run accounts` | Applies the accounts' migrations to a local D1 and serves the accounts with Wrangler on `http://127.0.0.1:8788`. |
 | `npm run rooms` | Serves the rooms with Wrangler on `http://127.0.0.1:8787`; beside `npm run accounts`, they redeem its tickets. |
@@ -57,10 +56,6 @@ Vite and Node strip the types without checking them, so a build or a test run pr
   and open its address with `?rooms=ws://127.0.0.1:8787&accounts=http://127.0.0.1:8788`. Each browser profile is a
   guest of its own. Two tabs of one profile, once it keeps a session, are one player: the room keeps the newer and
   closes the older ([[The Connection]]).
-- **The testground**: `npm run dev`, and open `/testground/` at its address. It plays the forge's figures from the
-  repository's `forge-out/`, or the folder `FORGE_OUT` names ([[Testground]]).
-- **The testspace**: `npm run dev`, and open `/testspace/` at its address. It flies the forge's starship from the same
-  folder ([[Testspace]]).
 - A browser that runs WebGPU only behind a flag needs it on. Headless Chromium draws with SwiftShader given
   `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=vulkan
   --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader`.
@@ -70,9 +65,9 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 | Project | Holds | Globals |
 |---|---|---|
 | `tsconfig.page.json` | `client/src/page`, `client/src/platform` | The DOM |
-| `tsconfig.worker.json` | `client/src/game`, `gpu`, `net`, `rules`, `room`, `forge`, `testground`, `testspace`, `platform` | A worker's |
+| `tsconfig.worker.json` | `client/src/game`, `gpu`, `net`, `rules`, `room`, `platform` | A worker's |
 | `tsconfig.page-tests.json` | The tests of `page` and `platform` | The DOM and Node's |
-| `tsconfig.worker-tests.json` | The tests of `game`, `gpu`, `net`, `rules`, `room`, `forge`, `testground` and `testspace` | A worker's and Node's |
+| `tsconfig.worker-tests.json` | The tests of `game`, `gpu`, `net`, `rules` and `room` | A worker's and Node's |
 | `tsconfig.server.json` | `server/`, but its tests and the aids only tests reach | Cloudflare's Workers' (`@cloudflare/workers-types`) |
 | `tsconfig.node.json` | The server's tests, the aids only they reach (`*ForTests.ts`), `shared/`, `vite.config.ts`, `eslint.config.js` | Node's, with WebAssembly's from `shared/nodeWebAssembly.d.ts` |
 

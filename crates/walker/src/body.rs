@@ -63,7 +63,7 @@ impl Mode {
     pub const ALL: [Mode; 4] = [Mode::Ground, Mode::Air, Mode::Mantle, Mode::Vault];
 }
 
-/// How the body shows, for the figure drawn and the first person's hands, each by a move the forge draws.
+/// How the body shows, for the figure drawn and the first person's hands, each by a move its drawing plays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pose {
     Standing = 0,
@@ -92,7 +92,7 @@ impl Pose {
         Pose::Vaulting,
     ];
 
-    /// The move the forge draws for it, by which the page shows it.
+    /// The move its drawing plays, by which the page shows it.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {

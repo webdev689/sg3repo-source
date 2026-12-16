@@ -3,38 +3,13 @@
 use crate::players::WAITING_LIMIT;
 use crate::{PlayerId, Room};
 
-/// What a player holds for a tick: a fighter's controls on foot, or a ship's in one.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Held {
-    Walk(combat::Controls),
-    Fly(flight::Controls),
-}
-
-impl Default for Held {
-    fn default() -> Self {
-        Self::Walk(combat::Controls::default())
-    }
-}
-
-impl From<combat::Controls> for Held {
-    fn from(controls: combat::Controls) -> Self {
-        Self::Walk(controls)
-    }
-}
-
-impl From<flight::Controls> for Held {
-    fn from(controls: flight::Controls) -> Self {
-        Self::Fly(controls)
-    }
-}
-
 /// One tick's input: its number (1, 2, 3 and so on for each player, wrapping past the largest), the tick of the newest
 /// snapshot their page held when it made the input, and the controls held.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Input {
     pub sequence: u32,
     pub seen: u64,
-    pub controls: Held,
+    pub controls: combat::Controls,
 }
 
 /// Why an input was refused.
@@ -46,10 +21,6 @@ pub enum Refused {
         expected: u32,
         got: u32,
     },
-    /// A dress no page writes: empty, past `DRESS_MOST` bytes, or not of printable ASCII.
-    BadDress,
-    /// Controls for what the player does not ride: a ship's on foot, or a fighter's in a ship.
-    NotTheirs,
 }
 
 /// How far behind the last input received a number counts as before it, not after: half the numbers, so the order
@@ -62,9 +33,6 @@ impl Room {
     pub fn input(&mut self, player: PlayerId, input: Input) -> Result<(), Refused> {
         let clock = self.clock;
         let found = self.players.get_mut(&player).ok_or(Refused::NoSuchPlayer)?;
-        if matches!(input.controls, Held::Fly(_)) != found.ship.is_some() {
-            return Err(Refused::NotTheirs);
-        }
         let expected = found.received.wrapping_add(1);
         if input.sequence != expected {
             return if found.received.wrapping_sub(input.sequence) <= BEHIND_MOST {

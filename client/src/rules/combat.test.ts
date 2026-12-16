@@ -14,7 +14,7 @@ import {
   RELOAD_TICKS,
 } from '../../../generated/messages/ts/combatLayout.ts';
 import { COURSE, SCRIPT, START, SWEEP } from '../../../generated/messages/ts/walkerAgreement.ts';
-import * as testground from '../../../generated/messages/ts/walkerCourse.ts';
+import * as course from '../../../generated/messages/ts/walkerCourse.ts';
 import { BODY_FLOATS, BODY_MODE, BODY_POSE, BODY_X, POSES } from '../../../generated/messages/ts/walkerLayout.ts';
 import { COMBAT_WASM, ROOM_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
 import { heldFrom } from './agreedForTests.ts';
@@ -64,7 +64,7 @@ const CRATE: Block = { minX: -5, minY: -4, maxX: 5, maxY: -1, top: 1.7, bottom: 
 /** Arms that press `button` once. */
 const pressing = (button: 'swing' | 'fire'): ArmsHeld => ({ ...IDLE, [button]: { pressed: true, held: true } });
 /** A fighter standing at the course's start, its arms stowed. */
-const starting = (): Fighter => armed(standingAt(...testground.START, testground.START_FACING));
+const starting = (): Fighter => armed(standingAt(...course.START, course.START_FACING));
 
 /** `fighter` stepped `ticks` times under `held`. */
 function stepped(combat: Combat, fighter: Fighter, held: Held, ticks = 1): Fighter {

@@ -15,5 +15,3 @@ person should switch to live 3D, the owner answered:
 ## What it settles
 
 - First person stays as it is: the forge draws its pictures ahead of time and the page shows them.
-
-Links: [[Sprite Forge]], [[First-Person View]]

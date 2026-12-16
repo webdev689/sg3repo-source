@@ -9,7 +9,7 @@ code:
 
 How Claude uses the co-dev's toolkit in `tools/claude-toolkit/` ([[The Claude Toolkit]]). `CLAUDE.md` says when to
 install it and what each session does at its start and end; this note says how to use each tool. The kit is kept as
-its author ships it: the size, comments, python and assets checks skip it ([[Running the Checks]]).
+its author ships it: the size, comments and assets checks skip it ([[Running the Checks]]).
 
 ## Running the kit
 

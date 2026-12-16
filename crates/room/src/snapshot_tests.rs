@@ -20,7 +20,7 @@ fn room_of_three(ticks: u32) -> (Room, [PlayerId; 3]) {
     let mut room = Room::default();
     let players = [room.join().unwrap(), room.join().unwrap(), room.join().unwrap()];
     for sequence in 1..=ticks {
-        room.input(players[0], Input { sequence, seen: room.clock(), controls: PUSH.into() }).unwrap();
+        room.input(players[0], Input { sequence, seen: room.clock(), controls: PUSH }).unwrap();
         room.tick();
     }
     (room, players)
@@ -32,7 +32,7 @@ fn shown_by(snapshot: &Snapshot) -> Vec<PlayerId> {
 
 /// Tells the room `player`'s page holds the snapshot of `tick`, by an input that holds no control.
 fn holding(room: &mut Room, player: PlayerId, sequence: u32, tick: u64) {
-    room.input(player, Input { sequence, seen: tick, controls: Controls::default().into() }).unwrap();
+    room.input(player, Input { sequence, seen: tick, controls: Controls::default() }).unwrap();
 }
 
 #[test]
@@ -109,7 +109,7 @@ fn a_fighter_whose_arms_alone_changed_is_sent_and_one_whose_arms_only_did_someth
     holding(&mut room, players[1], 1, 10);
     let drawn = Controls { arms: ArmsControls { ask: Ask::Key(Weapon::Blade), ..ArmsControls::IDLE }, ..PUSH };
     let still = Controls { walker: walker::Controls::default(), ..drawn };
-    room.input(players[2], Input { sequence: 1, seen: 0, controls: still.into() }).unwrap();
+    room.input(players[2], Input { sequence: 1, seen: 0, controls: still }).unwrap();
     room.tick();
     let snapshot = room.snapshot_for(players[1]).unwrap();
     assert!(shown_by(&snapshot).contains(&players[2]), "a draw begun, standing still");

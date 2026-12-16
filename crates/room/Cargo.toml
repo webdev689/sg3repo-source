@@ -8,7 +8,6 @@ description = "The authoritative room: players on foot and in ships, their numbe
 
 [dependencies]
 combat = { path = "../combat" }
-flight = { path = "../flight" }
 rules = { path = "../rules" }
 walker = { path = "../walker" }
 

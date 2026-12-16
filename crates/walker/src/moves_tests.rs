@@ -226,7 +226,7 @@ fn the_body_faces_the_way_it_moves_and_keeps_its_facing_standing_still() {
 }
 
 #[test]
-fn a_body_shows_standing_walking_running_rising_and_falling_as_it_moves_each_by_a_move_the_forge_draws() {
+fn a_body_shows_standing_walking_running_rising_and_falling_as_it_moves_each_by_its_own_move() {
     assert_eq!(HERE.pose(), Pose::Standing);
     assert_eq!(step(&HERE, &FORWARD, &[]).pose(), Pose::Walking);
     assert_eq!(step(&HERE, &Controls { run: true, ..FORWARD }, &[]).pose(), Pose::Running);

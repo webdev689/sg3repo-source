@@ -8,7 +8,6 @@ pub mod layers;
 mod layout;
 mod marked_comments;
 mod note_history;
-mod python;
 mod script_comments;
 mod size;
 pub mod vault;
@@ -88,9 +87,6 @@ pub fn run_all(repo: &Repo) -> Vec<Problem> {
     problems.extend(layers::check(&code));
     problems.extend(html::check_scripts(&code));
     problems.extend(html::check_pages(&code, &repo.files));
-    let (tools, skipped) = repo.sources(python::is_tool);
-    problems.extend(unreadable(&skipped));
-    problems.extend(python::check(&tools));
     let sized: Vec<(String, u64)> =
         repo.files.iter().filter(|path| !kept_as_shipped(path)).map(|path| (path.clone(), repo.size(path))).collect();
     problems.extend(assets::check(&sized));

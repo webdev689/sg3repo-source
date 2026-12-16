@@ -19,5 +19,4 @@ Asked whether that means only the forge, or the game's drawing on screen as well
 - ChatGPT's models, refined for the forge, give way to those sprites
   ([[Models Come From ChatGPT, and Claude Refines Them for the Forge]]).
 
-Links: [[Sprite Forge]], [[Ship Forge]],
-[[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]]
+Links: [[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]]

@@ -1,9 +1,8 @@
-// The player's own fighter, or ship, predicted: each tick's input is stepped at once by the same rules the room runs
-// (combat, its body and its arms; or the flight, the ship's whole world), numbered, sent, and kept until the room
-// takes it. The room's word is the truth at the input it last
-// took; the inputs it has not taken are stepped on it again, unless its word is, to the bit, what was predicted at that
-// input, as it is while the room agrees: the prediction from there on is then already right, and nothing is stepped
-// again.
+// The player's own fighter predicted: each tick's input is stepped at once by the same rules the room runs (combat,
+// its body and its arms), numbered, sent, and kept until the room takes it. The room's word is the truth at the input
+// it last took; the inputs it has not taken are stepped on it again, unless its word is, to the bit, what was
+// predicted at that input, as it is while the room agrees: the prediction from there on is then already right, and
+// nothing is stepped again.
 
 import { MESSAGES_BURST } from '../../../shared/rooms/tokenBucket.ts';
 import { type Held, sameBits } from '../rules/combat.ts';
@@ -19,15 +18,15 @@ export const WAITING_MOST = MESSAGES_BURST;
  *  a link that loses them costs nothing. The room passes over those it already has. */
 export const SENT_MOST = 8;
 
-/** A fighter, or a ship's world: numbers in its rules' layout. */
+/** A fighter: numbers in combat's layout. */
 type State = Float64Array;
 
-/** An input kept, and the fighter or world predicted after it: null while the room has not yet said where it is. */
+/** An input kept, and the fighter predicted after it: null while the room has not yet said where it is. */
 interface Waiting<Controls> extends Sent<Controls> {
   after: State | null;
 }
 
-/** The rules a prediction steps by, as the room does: combat's, or the flight's. */
+/** The rules a prediction steps by, as the room does: combat's, or a test's own. */
 export interface Stepper<Controls> {
   step(state: State, held: Controls): State;
 }
@@ -40,13 +39,13 @@ export class Prediction<Controls = Held> {
   /** The room's last word, at the input it took last: a second at that input, as the room took nothing new, is checked
    *  against it, as those inputs are no longer kept. */
   private taken: Pick<Waiting<Controls>, 'sequence' | 'after'> | null = null;
-  /** The fighter or world after the newest input, and after the one before it; null before the room first says where
+  /** The fighter after the newest input, and after the one before it; null before the room first says where
    *  it is. */
   body: State | null = null;
   previous: State | null = null;
 
-  /** Predicts with `rules` (combat, on the course the room steps fighters on, or the flight), the room's word agreeing
-   *  when `same` finds it so: a fighter's state, or all of a world the room sends. */
+  /** Predicts with `rules` (combat, on the course the room steps fighters on), the room's word agreeing when `same`
+   *  finds it so: a fighter's state, as the room sends it. */
   constructor(rules: Stepper<Controls>, same: (one: State, other: State) => boolean = sameBits) {
     [this.rules, this.same] = [rules, same];
   }
@@ -68,7 +67,7 @@ export class Prediction<Controls = Held> {
     this.previous = this.body;
   }
 
-  /** The room's word: the player's own fighter, or world, as it stands after their input `acknowledged`. Whether it
+  /** The room's word: the player's own fighter, as it stands after their input `acknowledged`. Whether it
    *  agrees goes by what the room sends alone: nothing of what a body reads as, what the arms did or what hit. */
   heard(body: State, acknowledged: number): void {
     const taken = this.waiting.findLast((input) => input.sequence <= acknowledged) ?? this.taken;

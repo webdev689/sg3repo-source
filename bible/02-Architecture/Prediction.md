@@ -10,7 +10,6 @@ code:
   - client/src/game/camera.ts#Camera
   - client/src/game/game.ts#runGame
   - client/src/net/roomLink.ts#openRoomLink
-  - client/src/net/roomLink.ts#openShipLink
   - client/src/net/prediction.ts#Prediction
   - client/src/net/snapshots.ts#SnapshotKeeper
   - client/src/net/smoothing.ts#PLACEHOLDER_SMOOTHING
@@ -36,7 +35,7 @@ room.
   layout moves the same way, and the standard pad's left stick past a dead zone. Losing the keyboard lets every key
   go. The game page is seen from above, north up, so a push up walks the body forward with the look held north, and a
   push right sideways. The bindings are placeholders, `PLACEHOLDER_BINDINGS`, until the owner sets how a body is moved
-  ([[How the Probe Is Moved]]). The testground's own controls move it there ([[Testground]]).
+  ([[How the Probe Is Moved]]).
 - **Combat in the browser** (`rules/combat.ts`) is the same walker and combat the room steps fighters with, built as
   `combat.wasm` and loaded through its door ([[Combat]]): its exports are checked by name and kind, and its layout
   against the one this build was made with, before a step is taken. The room's link sets its course to the room's. A
@@ -55,18 +54,11 @@ room.
   its state, what was predicted at the last input taken, the prediction from there on is already right and nothing is
   stepped again, as it is while the room agrees; a word at the input it took last time is checked against its last
   word. Else the inputs not yet taken are stepped again on the room's word.
-- **A ship** is predicted the same way (`openShipLink`), its whole world stepped by the page's flight ([[Flight]]):
-  the craft, its bolts and missiles, and its own drones. The room sends that world each snapshot, but for its hits,
-  whole or as the numbers that changed laid over the one the page holds, and it agrees where every number is, to the
-  bit, what was predicted; others' crafts are laid over theirs alike. A world depends only on its own
-  player's inputs, so the room parts from it only when it stepped them holding nothing through a stall. Others' ships
-  are drawn between snapshots as others' bodies are, a craft's place standing where a body's does.
 - **A correction eased** (`net/smoothing.ts`, as No Shores' `settle`). The walker's body stands at the room's place at
   once; only the drawing glides there, closing all but about a third of the gap in 0.07 seconds, the camera with it.
   A correction that moves the last tick otherwise than the one before moves the one before with it until the next
   tick, so the body drawn between them never jumps at any share of a tick. A correction farther than 2 metres is
-  drawn at once. A ship's eases alike: the [[Testspace]] draws its craft carried on from the last tick and off it by
-  what is left of the correction (`settle`). Both numbers are placeholders, `PLACEHOLDER_SMOOTHING`.
+  drawn at once. Both numbers are placeholders, `PLACEHOLDER_SMOOTHING`.
 - **Snapshots made whole** (`net/snapshots.ts`). Each snapshot holds only what changed since one it names; it is laid
   over that one, and two seconds of them are held. A snapshot older than the newest, or built on one not held, is
   passed over, and the next is built on one the page surely holds.
@@ -78,9 +70,7 @@ room.
 - **Drawing** (`net/roomLink.ts`). Each frame the room's link gives the player's own body between its last two
   predicted ticks, by the share of a tick the frame is past, with the correction's offset, and everyone else's as
   above. A tick that plays no input, unheard or with 120 waiting, leaves it standing where it is. The game page draws
-  each from above, the view following the player's own by the placeholder framing ([[GPU Drawing]]). The testground
-  draws its figure, and stands its camera, where the link draws the player's own body, while its moves read the body
-  predicted after each tick; it draws everyone else as the link gives them, each in their dress ([[Testground]]).
+  each from above, the view following the player's own by the placeholder framing ([[GPU Drawing]]).
 - **The link's measure** (`net/linkMeasure.ts`). With `?perf`, the readout shows the lag, from an input sent to the
   first snapshot that took it, smoothed as TCP smooths its round trip, with how far it strays; and the share of
   snapshots passed over.
@@ -88,4 +78,4 @@ room.
 ## Limits
 
 - The game page's controls, the smoothing and the view's framing are placeholders until the owner sets them.
-- The game predicts only its own fighter, or ship; nothing that others do touches it, as no one meets yet.
+- The game predicts only its own fighter; nothing that others do touches it, as no one meets yet.

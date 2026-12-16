@@ -23,5 +23,4 @@ Handing over an outfit and its helmet, the owner added:
 - Claude refines each one and does whatever it needs to fit the forge, then the forge draws it again.
 - For a model handed over, the changes needed to make it work are Claude's to make.
 
-Links: [[Sprite Forge]], [[Forge Weapons and Sights]], [[Outfits]],
-[[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]]
+Links: [[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]]

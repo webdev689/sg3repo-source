@@ -13,5 +13,3 @@ The port's notes said that everything of No Shores' that matches Daggerfall stay
 
 - That line is deleted; there is no such rule.
 - A part of No Shores' that was fitted to Daggerfall comes over as any other pick does, once the owner picks it.
-
-Links: [[The Forge]]

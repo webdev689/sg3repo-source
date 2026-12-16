@@ -35,9 +35,9 @@ export interface SnapshotRead {
   readonly gone: readonly number[];
 }
 
-export function helloBytes(ticket: string, protocol = PROTOCOL, flies = false): Uint8Array {
+export function helloBytes(ticket: string, protocol = PROTOCOL): Uint8Array {
   const builder = new Builder(128);
-  const hello = Hello.createHello(builder, protocol, builder.createString(ticket), flies);
+  const hello = Hello.createHello(builder, protocol, builder.createString(ticket));
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Hello, hello));
   return builder.asUint8Array().slice();
 }
@@ -50,7 +50,7 @@ export function inputsBytes(inputs: readonly PageInput[]): Uint8Array {
     ...inputs,
   ].reverse())
     Input.createInput(builder, sequence, seen, forward, sideways, yaw, 0, run, crouch, jump, 0, 0 as Buttons);
-  const body = Inputs.createInputs(builder, builder.endVector(), 0);
+  const body = Inputs.createInputs(builder, builder.endVector());
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Inputs, body));
   return builder.asUint8Array().slice();
 }

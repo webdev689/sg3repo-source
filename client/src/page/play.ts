@@ -1,6 +1,5 @@
 // The page's side of a game's thread, as its page starts it: the canvas handed over, keys, mouse, pad, sound and the
-// pointer's lock sent to it, and what it says done on the page. A page with messages of its own (the testground's)
-// hears them first with `own`, which answers whether it took one.
+// pointer's lock sent to it, and what it says done on the page.
 import type { ToPage } from '../platform/messages.ts';
 import { watchCanvas } from './canvasView.ts';
 import { hearPageFaults, PageHost } from './host.ts';
@@ -12,12 +11,7 @@ import { reloadAllowed, reloadAllowedFor } from './reload.ts';
 import { SoundHost } from './sound.ts';
 
 /** Plays the game's thread `game` on `canvas`, saying what stops it with `notice`. */
-export function play(
-  canvas: HTMLCanvasElement,
-  notice: Notice,
-  game: Worker,
-  own: (message: { readonly kind: string }) => boolean = () => false,
-): PageHost {
+export function play(canvas: HTMLCanvasElement, notice: Notice, game: Worker): PageHost {
   // Focus in the canvas, the page's application, has a screen reader pass the player's keys to the game.
   canvas.focus();
   const lock = new PointerLock(canvas, document, window);
@@ -37,7 +31,7 @@ export function play(
     search: location.search,
   });
   game.addEventListener('message', (event: MessageEvent<ToPage>) => {
-    if (!own(event.data)) host.heard(event.data);
+    host.heard(event.data);
   });
   // An error that reaches the page is one the game's thread could not catch: its script did not load or run. Handled
   // here, it is not passed on to the page's window as one of the page's own.

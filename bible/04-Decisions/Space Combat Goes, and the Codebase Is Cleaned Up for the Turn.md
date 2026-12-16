@@ -29,6 +29,10 @@ Told that the forge would leave once the first sprites came in, and the open for
 | The walker and combat stay as the room's rules for every player. | The soldiers walk and fight on the ground, and the room stays the one authority. |
 | What a player wears, which their page sent the room to pass on, goes. | The commander assigns each soldier's armour and helm from the armory, so the room will judge it. |
 | The site's publishing goes with the testspace and the testground. | Nothing is left to publish until the owner says what goes live. |
+| The Python check goes with the forge's Python. | No Python of Stargrim's own is left for it to read. |
+| The question of what the rifle's counter counts closes. | The counter was drawn on the forge's rifle, which goes. |
+| The space change the owner floated leaves the open questions. | The turn settled where Stargrim goes. |
+| The rules' frame counts and the course stay as they are, placeholders. | The sprites' frames set them once they come. |
 
 Links: [[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]],
 [[The Current Rendering Pipeline Goes Away]], [[Game Design]]

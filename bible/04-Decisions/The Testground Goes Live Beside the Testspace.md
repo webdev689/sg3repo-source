@@ -15,7 +15,7 @@ With the testspace published on each push to main:
 
 - The testground is deployed, as the testspace is, by the same workflow.
 
-Links: [[Testground]], [[Testspace]], [[The Testspace Goes Live on Cloudflare Pages]]
+Links: [[The Testspace Goes Live on Cloudflare Pages]]
 
 ## Claude's calls
 
@@ -23,6 +23,6 @@ Each is the owner's to change.
 
 | Call | Where |
 |---|---|
-| The testground is on the same site as the testspace, at `/testground/`; the site's root still sends to `/testspace/` | [[Testground]] |
-| The deploy draws the figure itself, every body, move and layer, first person and the items, as `render.py --all` does | [[Testground]] |
-| Each run starts from the figure the last one drew and keeps what it draws even when it is stopped, so the first, which draws it all, can take hours | [[Testground]] |
+| The testground is on the same site as the testspace, at `/testground/`; the site's root still sends to `/testspace/` | Testground |
+| The deploy draws the figure itself, every body, move and layer, first person and the items, as `render.py --all` does | Testground |
+| Each run starts from the figure the last one drew and keeps what it draws even when it is stopped, so the first, which draws it all, can take hours | Testground |

@@ -3,7 +3,7 @@
 
 use crate::wire::from_room::{self, FROM_ROOM_IDENTIFIER, root_as_from_room};
 use crate::wire::to_room::{
-    self, Dress, DressArgs, Hello, HelloArgs, Inputs, InputsArgs, ToRoom, ToRoomArgs, ToRoomBody, finish_to_room_buffer,
+    self, Hello, HelloArgs, Inputs, InputsArgs, ToRoom, ToRoomArgs, ToRoomBody, finish_to_room_buffer,
 };
 use combat::layout::{
     ARMS_ASKED, ARMS_CLOCK, ARMS_DRAWING, ARMS_FED, ARMS_FLOATS, ARMS_FRAME, ARMS_HAND, ARMS_HOLDING, ARMS_KEPT,
@@ -11,9 +11,8 @@ use combat::layout::{
     ARMS_SWINGING, ARMS_SWINGS, ARMS_SWUNG, ARMS_WANTED, ARMS_WAY, ARMS_YAW,
 };
 use flatbuffers::{FlatBufferBuilder, UnionWIPOffset, WIPOffset};
-use flight::layout::{CRAFT_FLOATS, HITS_AT, WORLD_FLOATS};
-use room::{Changes, PlayerId, Sent};
-use to_room::{Buttons, ShipButtons};
+use room::PlayerId;
+use to_room::Buttons;
 use walker::{Mode, Over};
 
 /// A welcome, as read.
@@ -32,12 +31,12 @@ pub enum FromRoom {
     Snapshot(room::Snapshot),
 }
 
-/// The handshake: the protocol the page was built with, its ticket to join the room and whether it joins flying.
+/// The handshake: the protocol the page was built with and its ticket to join the room.
 #[must_use]
-pub fn hello_bytes(protocol: u32, ticket: &str, flies: bool) -> Vec<u8> {
+pub fn hello_bytes(protocol: u32, ticket: &str) -> Vec<u8> {
     let mut builder = FlatBufferBuilder::new();
     let ticket = Some(builder.create_string(ticket));
-    let hello = Hello::create(&mut builder, &HelloArgs { protocol, ticket, flies }).as_union_value();
+    let hello = Hello::create(&mut builder, &HelloArgs { protocol, ticket }).as_union_value();
     finished(builder, ToRoomBody::Hello, hello)
 }
 
@@ -45,34 +44,10 @@ pub fn hello_bytes(protocol: u32, ticket: &str, flies: bool) -> Vec<u8> {
 #[must_use]
 pub fn inputs_bytes(inputs: &[room::Input]) -> Vec<u8> {
     let mut builder = FlatBufferBuilder::new();
-    let walking = inputs.iter().filter_map(|input| match input.controls {
-        room::Held::Walk(controls) => Some((input, controls)),
-        room::Held::Fly(_) => None,
-    });
-    let flying = inputs.iter().filter_map(|input| match input.controls {
-        room::Held::Fly(controls) => Some((input, controls)),
-        room::Held::Walk(_) => None,
-    });
-    let ships: Vec<to_room::ShipInput> = flying
-        .map(|(input, held)| {
-            let buttons = [
-                (held.boost, ShipButtons::Boost),
-                (held.gear, ShipButtons::Gear),
-                (held.blaster, ShipButtons::Blaster),
-                (held.missile, ShipButtons::Missile),
-                (held.phaser, ShipButtons::Phaser),
-            ];
-            let buttons =
-                buttons.into_iter().filter(|(on, _)| *on).fold(ShipButtons::empty(), |all, (_, bit)| all | bit);
-            let (forward, strafe, lift, yaw, pitch, roll) =
-                (held.forward, held.strafe, held.lift, held.yaw, held.pitch, held.roll);
-            let controls = to_room::ShipControls::new(forward, strafe, lift, yaw, pitch, roll, buttons);
-            to_room::ShipInput::new(input.sequence, input.seen, &controls)
-        })
-        .collect();
-    let wire: Vec<to_room::Input> = walking
-        .map(|(input, controls)| {
-            let (held, arms) = (&controls.walker, &controls.arms);
+    let wire: Vec<to_room::Input> = inputs
+        .iter()
+        .map(|input| {
+            let (held, arms) = (&input.controls.walker, &input.controls.arms);
             let buttons = [
                 (arms.swing.pressed, Buttons::SwingPressed),
                 (arms.swing.held, Buttons::SwingHeld),
@@ -88,21 +63,9 @@ pub fn inputs_bytes(inputs: &[room::Input]) -> Vec<u8> {
             to_room::Input::new(input.sequence, input.seen, &controls)
         })
         .collect();
-    // A page sends one kind, so the other's vector is left out rather than sent empty.
-    let inputs = (!wire.is_empty() || ships.is_empty()).then(|| builder.create_vector(&wire));
-    let ships = (!ships.is_empty()).then(|| builder.create_vector(&ships));
-    let args = InputsArgs { inputs, ships };
+    let args = InputsArgs { inputs: Some(builder.create_vector(&wire)) };
     let built = Inputs::create(&mut builder, &args).as_union_value();
     finished(builder, ToRoomBody::Inputs, built)
-}
-
-/// What the player wears, as the page writes it.
-#[must_use]
-pub fn dress_bytes(dress: &str) -> Vec<u8> {
-    let mut builder = FlatBufferBuilder::new();
-    let dress = Some(builder.create_string(dress));
-    let built = Dress::create(&mut builder, &DressArgs { dress }).as_union_value();
-    finished(builder, ToRoomBody::Dress, built)
 }
 
 fn finished(mut builder: FlatBufferBuilder, body_type: ToRoomBody, body: WIPOffset<UnionWIPOffset>) -> Vec<u8> {
@@ -173,17 +136,6 @@ fn body_of(body: &from_room::Body) -> Option<walker::Body> {
     read.is_finite().then_some(read)
 }
 
-/// The numbers that changed in `count` of them, as many as the bits set and none past the last, each finite.
-fn changes(changed: &[u8], numbers: Vec<f64>, count: usize) -> Option<Changes> {
-    if changed.len() != count.div_ceil(8) {
-        return None;
-    }
-    let set: u32 = changed.iter().map(|byte| byte.count_ones()).sum();
-    let past = changed.last().is_some_and(|last| u32::from(*last) >> (count - 8 * (changed.len() - 1)) != 0);
-    let fits = usize::try_from(set).ok() == Some(numbers.len()) && !past;
-    (fits && numbers.iter().all(|number| number.is_finite())).then(|| Changes { changed: changed.to_vec(), numbers })
-}
-
 /// Reads a room's message; `None` when it is not one this page reads, or holds a fighter that is none.
 #[must_use]
 pub fn read_from_room(bytes: &[u8]) -> Option<FromRoom> {
@@ -202,39 +154,11 @@ pub fn read_from_room(bytes: &[u8]) -> Option<FromRoom> {
     let snapshot = message.body_as_snapshot()?;
     let fighters =
         snapshot.fighters().into_iter().flatten().map(|fighter| Some((fighter.player(), fighter_of(fighter)?)));
-    let crafts = snapshot.flying().into_iter().flatten().map(|flying| {
-        let floats: Vec<f64> = flying.craft()?.iter().collect();
-        let sent = match flying.changed() {
-            None => Sent::Whole(flight::Craft::from_floats(floats.as_slice().try_into().ok()?)?),
-            Some(changed) => Sent::Changed(changes(changed.bytes(), floats, CRAFT_FLOATS)?),
-        };
-        Some((flying.player(), sent))
-    });
-    let world = match (snapshot.world(), snapshot.world_changed()) {
-        (None, _) => None,
-        (Some(numbers), None) => {
-            let mut floats = [0.0; WORLD_FLOATS];
-            let sent = floats.get_mut(..HITS_AT).filter(|_| numbers.len() == HITS_AT)?;
-            sent.iter_mut().zip(numbers.iter()).for_each(|(float, number)| *float = number);
-            Some(Sent::Whole(Box::new(flight::World::from_floats(&floats)?)))
-        }
-        (Some(numbers), Some(changed)) => {
-            Some(Sent::Changed(changes(changed.bytes(), numbers.iter().collect(), HITS_AT)?))
-        }
-    };
     Some(FromRoom::Snapshot(room::Snapshot {
         tick: snapshot.tick(),
         base: snapshot.base(),
         acknowledged: snapshot.acknowledged(),
         fighters: fighters.collect::<Option<_>>()?,
-        crafts: crafts.collect::<Option<_>>()?,
-        world,
         gone: snapshot.gone().into_iter().flatten().collect(),
-        dressed: snapshot
-            .dressed()
-            .into_iter()
-            .flatten()
-            .map(|dressed| (dressed.player(), dressed.dress().unwrap_or_default().into()))
-            .collect(),
     }))
 }

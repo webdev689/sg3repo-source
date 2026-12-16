@@ -1,4 +1,4 @@
-use crate::browser::{FromRoom, Welcome, dress_bytes, hello_bytes, inputs_bytes, read_from_room};
+use crate::browser::{FromRoom, Welcome, hello_bytes, inputs_bytes, read_from_room};
 use crate::to_room::FROM_A_BROWSER;
 use crate::wire::to_room::{
     ToRoom as WireToRoom, ToRoomArgs, ToRoomBody, finish_to_room_buffer, root_as_to_room_with_opts,
@@ -7,7 +7,7 @@ use crate::{MESSAGE_MOST, PROTOCOL, ToRoom, Unread, read_to_room, snapshot_bytes
 use combat::layout::{ARMS_FLOATS, FIGHTER_ARMS};
 use combat::{ArmsControls, Ask, Button, Controls, Fighter, Weapon};
 use flatbuffers::{FlatBufferBuilder, InvalidFlatbuffer};
-use room::{Changes, DRESS_MOST, Held, Input, OwnWorld, SNAPSHOT_EVERY, Sent};
+use room::{Input, SNAPSHOT_EVERY};
 use rules::TICK_HZ;
 use walker::course::START;
 use walker::{Body, Mode, Over};
@@ -33,48 +33,11 @@ fn inputs(first: u32, count: u32) -> Vec<Input> {
             pitch: f64::from(n) * -0.15,
         },
     };
-    (first..first + count)
-        .map(|n| Input { sequence: n, seen: u64::from(n) * 3, controls: controls(n).into() })
-        .collect()
+    (first..first + count).map(|n| Input { sequence: n, seen: u64::from(n) * 3, controls: controls(n) }).collect()
 }
 
 fn bits(inputs: &[Input]) -> Vec<(u32, u64, [u64; 6], ArmsControls)> {
-    let read = |input: &Input| match input.controls {
-        Held::Walk(controls) => (controls.walker.to_floats().map(f64::to_bits), controls.arms),
-        Held::Fly(_) => panic!("a ship's input among a walker's"),
-    };
-    inputs.iter().map(|input| (input.sequence, input.seen, read(input).0, read(input).1)).collect()
-}
-
-/// Ship inputs numbered from `first`, each with its own controls, a zero of either sign and each button held among
-/// them.
-fn ship_inputs(first: u32, count: u32) -> Vec<Input> {
-    let controls = |n: u32| flight::Controls {
-        forward: -0.0,
-        strafe: f64::from(n) / 8.0,
-        lift: -f64::from(n) / 3.0,
-        yaw: f64::from(n) * 0.7,
-        pitch: f64::from(n) * -0.15,
-        roll: 0.0,
-        boost: n.is_multiple_of(2),
-        gear: n.is_multiple_of(3),
-        blaster: !n.is_multiple_of(2),
-        missile: n.is_multiple_of(5),
-        phaser: n % 7 == 3,
-    };
-    (first..first + count)
-        .map(|n| Input { sequence: n, seen: u64::from(n) * 3, controls: controls(n).into() })
-        .collect()
-}
-
-fn ship_bits(inputs: &[Input]) -> Vec<(u32, u64, [u64; 6], [bool; 5])> {
-    let read = |input: &Input| match input.controls {
-        Held::Fly(held) => (
-            [held.forward, held.strafe, held.lift, held.yaw, held.pitch, held.roll].map(f64::to_bits),
-            [held.boost, held.gear, held.blaster, held.missile, held.phaser],
-        ),
-        Held::Walk(_) => panic!("a walker's input among a ship's"),
-    };
+    let read = |input: &Input| (input.controls.walker.to_floats().map(f64::to_bits), input.controls.arms);
     inputs.iter().map(|input| (input.sequence, input.seen, read(input).0, read(input).1)).collect()
 }
 
@@ -114,13 +77,13 @@ const TICKET: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789
 
 #[test]
 fn a_hello_is_read_as_the_page_wrote_it() {
-    assert_eq!(read_to_room(&hello_bytes(PROTOCOL, TICKET, false)), Ok(ToRoom::Hello { protocol: PROTOCOL }));
-    assert_eq!(read_to_room(&hello_bytes(PROTOCOL, "", true)), Ok(ToRoom::Hello { protocol: PROTOCOL }), "alone");
+    assert_eq!(read_to_room(&hello_bytes(PROTOCOL, TICKET)), Ok(ToRoom::Hello { protocol: PROTOCOL }));
+    assert_eq!(read_to_room(&hello_bytes(PROTOCOL, "")), Ok(ToRoom::Hello { protocol: PROTOCOL }), "alone");
 }
 
 #[test]
 fn a_hello_with_its_ticket_is_well_within_an_honest_message_s_size() {
-    let hello = hello_bytes(PROTOCOL, TICKET, false);
+    let hello = hello_bytes(PROTOCOL, TICKET);
     assert!(hello.len() * 2 < FROM_A_BROWSER.max_apparent_size, "{} bytes", hello.len());
 }
 
@@ -129,93 +92,6 @@ fn inputs_are_read_as_the_page_wrote_them_to_the_bit() {
     let sent = inputs(41, 8);
     let Ok(ToRoom::Inputs(read)) = read_to_room(&inputs_bytes(&sent)) else { panic!("the inputs were not read") };
     assert_eq!(bits(&read), bits(&sent));
-}
-
-#[test]
-fn ship_inputs_are_read_as_the_page_wrote_them_to_the_bit_beside_a_walker_s() {
-    let sent = ship_inputs(41, 8);
-    let Ok(ToRoom::Inputs(read)) = read_to_room(&inputs_bytes(&sent)) else { panic!("the inputs were not read") };
-    assert_eq!(ship_bits(&read), ship_bits(&sent));
-    assert!(ship_bits(&read).iter().any(|(_, _, floats, _)| floats[0] == (-0.0_f64).to_bits()), "a zero below zero");
-}
-
-/// A world's numbers as they cross, to the bit: all but its hits and what its craft shows, which each step draws anew.
-pub(crate) fn crossing(world: &flight::World) -> Vec<u64> {
-    use flight::layout::{CRAFT_BEAM, CRAFT_THRUST, HITS_AT};
-    let shows = CRAFT_THRUST..=CRAFT_BEAM;
-    let floats = world.to_floats();
-    floats[..HITS_AT]
-        .iter()
-        .enumerate()
-        .filter(|(at, _)| !shows.contains(at))
-        .map(|(_, number)| number.to_bits())
-        .collect()
-}
-
-/// A world flown a while with every weapon: bolts and missiles in flight, drones struck and hits drawn.
-fn flown() -> flight::World {
-    let held =
-        flight::Controls { forward: 1.0, yaw: 0.2, blaster: true, missile: true, phaser: true, ..Default::default() };
-    (0..90).fold(flight::start(), |world, _| flight::step(&world, &held))
-}
-
-#[test]
-fn a_snapshot_with_ships_is_read_as_the_room_wrote_it_and_what_a_craft_shows_does_not_cross() {
-    let world = flown();
-    let snapshot = room::Snapshot {
-        tick: 12,
-        base: 8,
-        acknowledged: 7,
-        fighters: vec![(2, Fighter::standing(START))],
-        gone: vec![],
-        dressed: vec![],
-        crafts: vec![(3, Sent::Whole(world.craft)), (6, Sent::Whole(flight::start().craft))],
-        world: Some(Sent::Whole(Box::new(world))),
-    };
-    let Some(FromRoom::Snapshot(read)) = read_from_room(&snapshot_bytes(&snapshot)) else { panic!("not read") };
-    let whole = read.world.as_ref().and_then(OwnWorld::whole).unwrap();
-    assert_eq!(crossing(whole), crossing(&world), "the own world, to the bit");
-    assert_eq!(read.crafts.len(), 2);
-    assert_eq!(read.crafts[0].1.whole().unwrap().place, world.craft.place);
-    let mut bytes = snapshot_bytes(&snapshot);
-    let nan = f64::NAN.to_le_bytes();
-    let at = bytes.windows(8).position(|w| w == world.craft.place[0].to_le_bytes()).unwrap();
-    bytes[at..at + 8].copy_from_slice(&nan);
-    assert_eq!(read_from_room(&bytes), None, "nor one holding a craft that is not finite");
-}
-
-#[test]
-fn a_world_s_changes_are_read_as_the_room_wrote_them_and_none_whose_bits_and_numbers_disagree() {
-    use flight::layout::HITS_AT;
-    let mut changed = vec![0_u8; HITS_AT.div_ceil(8)];
-    changed[0] = 0b101;
-    let with = |changed: Vec<u8>, numbers: Vec<f64>| room::Snapshot {
-        tick: 12,
-        base: 10,
-        acknowledged: 7,
-        fighters: vec![],
-        gone: vec![],
-        dressed: vec![],
-        crafts: vec![],
-        world: Some(Sent::Changed(Changes { changed, numbers })),
-    };
-    let snapshot = with(changed.clone(), vec![-0.0, 2.5]);
-    let Some(FromRoom::Snapshot(read)) = read_from_room(&snapshot_bytes(&snapshot)) else { panic!("not read") };
-    assert_eq!(read, snapshot);
-    let Some(Sent::Changed(Changes { numbers, .. })) = read.world else { panic!() };
-    assert!(numbers[0].is_sign_negative(), "a zero below zero");
-    assert_eq!(read_from_room(&snapshot_bytes(&with(changed.clone(), vec![1.0]))), None, "a number short");
-    assert_eq!(read_from_room(&snapshot_bytes(&with(changed[1..].to_vec(), vec![1.0, 2.0]))), None, "bits short");
-    assert_eq!(read_from_room(&snapshot_bytes(&with(changed, vec![1.0, f64::NAN]))), None, "not finite");
-}
-
-#[test]
-fn a_dress_is_read_as_the_page_wrote_it_and_the_longest_is_well_within_an_honest_message_s_size() {
-    let dress = r#"{"body":"unisex","skin":"skin_mid","outfit":"usc_patrol","helmet":true,"sight":"optic"}"#;
-    assert_eq!(read_to_room(&dress_bytes(dress)), Ok(ToRoom::Dress(dress.into())));
-    let longest = dress_bytes(&"a".repeat(DRESS_MOST));
-    assert!(longest.len() < FROM_A_BROWSER.max_apparent_size, "{} bytes", longest.len());
-    assert!(matches!(read_to_room(&longest), Ok(ToRoom::Dress(read)) if read.len() == DRESS_MOST));
 }
 
 #[test]
@@ -232,9 +108,6 @@ fn a_snapshot_is_read_as_the_room_wrote_it() {
         acknowledged: 7,
         fighters: vec![(2, Fighter { body: OVER, arms: busy() }), (5, Fighter::standing(START))],
         gone: vec![4, 9],
-        dressed: vec![(2, r#"{"outfit":"meridian"}"#.into()), (5, String::new())],
-        crafts: vec![],
-        world: None,
     };
     let Some(FromRoom::Snapshot(read)) = read_from_room(&snapshot_bytes(&snapshot)) else { panic!("not read") };
     assert_eq!(read, snapshot);
@@ -247,16 +120,8 @@ fn a_snapshot_is_read_as_the_room_wrote_it() {
 fn what_a_tick_did_does_not_cross_and_a_snapshot_holding_arms_that_are_none_is_not_read() {
     let did = combat::Did { landed: true, shot: true, pulled: true };
     let fighter = Fighter { body: START, arms: combat::Arms { did, ..busy() } };
-    let snapshot = |fighter| room::Snapshot {
-        tick: 2,
-        base: 0,
-        acknowledged: 0,
-        fighters: vec![(1, fighter)],
-        gone: vec![],
-        dressed: vec![],
-        crafts: vec![],
-        world: None,
-    };
+    let snapshot =
+        |fighter| room::Snapshot { tick: 2, base: 0, acknowledged: 0, fighters: vec![(1, fighter)], gone: vec![] };
     let Some(FromRoom::Snapshot(read)) = read_from_room(&snapshot_bytes(&snapshot(fighter))) else { panic!() };
     assert_eq!(read.fighters[0].1.arms, combat::Arms { did: combat::Did::default(), ..fighter.arms });
     let mut floats = fighter.to_floats();
@@ -277,9 +142,6 @@ fn every_mode_crosses_and_a_snapshot_holding_a_body_that_is_none_is_not_read() {
         acknowledged: 0,
         fighters: vec![(1, Fighter::standing(body))],
         gone: vec![],
-        dressed: vec![],
-        crafts: vec![],
-        world: None,
     };
     for mode in Mode::ALL {
         let read = read_from_room(&snapshot_bytes(&holding(Body { mode, ..OVER })));
@@ -297,9 +159,8 @@ fn every_mode_crosses_and_a_snapshot_holding_a_body_that_is_none_is_not_read() {
 }
 
 #[test]
-fn the_size_limit_is_an_honest_message_of_eight_ship_inputs_exactly_the_larger_kind() {
-    let eight = inputs_bytes(&ship_inputs(1, 8));
-    assert!(inputs_bytes(&inputs(1, 8)).len() < eight.len(), "a walker's inputs are the smaller");
+fn the_size_limit_is_an_honest_message_of_eight_inputs_exactly() {
+    let eight = inputs_bytes(&inputs(1, 8));
     assert!(root_as_to_room_with_opts(&FROM_A_BROWSER, &eight).is_ok());
     let tighter =
         flatbuffers::VerifierOptions { max_apparent_size: FROM_A_BROWSER.max_apparent_size - 1, ..FROM_A_BROWSER };
@@ -309,12 +170,9 @@ fn the_size_limit_is_an_honest_message_of_eight_ship_inputs_exactly_the_larger_k
 }
 
 #[test]
-fn a_ninth_input_of_either_kind_is_refused_before_any_is_read() {
-    let refused = read_to_room(&inputs_bytes(&ship_inputs(1, 9)));
+fn a_ninth_input_is_refused_before_any_is_read() {
+    let refused = read_to_room(&inputs_bytes(&inputs(1, 9)));
     assert_eq!(refused, Err(Unread::Refused(InvalidFlatbuffer::ApparentSizeTooLarge)));
-    assert_eq!(read_to_room(&inputs_bytes(&inputs(1, 9))), Err(Unread::TooMany(9)));
-    let mixed: Vec<Input> = inputs(1, 5).into_iter().chain(ship_inputs(6, 4)).collect();
-    assert_eq!(read_to_room(&inputs_bytes(&mixed)), Err(Unread::TooMany(9)));
 }
 
 #[test]
@@ -335,7 +193,7 @@ fn a_message_over_the_most_bytes_is_refused_before_it_is_read() {
 
 #[test]
 fn fewer_bytes_than_an_identifier_are_refused_without_a_panic() {
-    let hello = hello_bytes(PROTOCOL, TICKET, false);
+    let hello = hello_bytes(PROTOCOL, TICKET);
     for length in 0..8 {
         assert_eq!(read_to_room(&hello[..length]), Err(Unread::NotToARoom), "{length} bytes");
     }

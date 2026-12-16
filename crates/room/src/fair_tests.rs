@@ -15,7 +15,7 @@ const WALK: walker::Controls =
 const PUSH: Controls = Controls::walking(WALK);
 
 fn pushing(sequence: u32, seen: u64) -> Input {
-    Input { sequence, seen, controls: PUSH.into() }
+    Input { sequence, seen, controls: PUSH }
 }
 
 /// How many pushes from the start the body stands at: the inputs the room stepped it by.
@@ -173,7 +173,7 @@ fn a_player_whose_inputs_stop_is_stepped_holding_no_control_once_a_stall_behind(
     let player = room.join().unwrap();
     for sequence in 1..=60 {
         let leap = Controls::walking(walker::Controls { jump: sequence == 60, ..WALK });
-        room.input(player, Input { sequence, seen: room.clock(), controls: leap.into() }).unwrap();
+        room.input(player, Input { sequence, seen: room.clock(), controls: leap }).unwrap();
         room.tick();
     }
     let stopped_sending = body(&room, player);

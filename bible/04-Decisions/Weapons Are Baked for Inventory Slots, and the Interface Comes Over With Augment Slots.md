@@ -18,4 +18,4 @@ The owner, while the testground was being built:
 - The interface comes over from No Shores one to one.
 - The biggest difference: the gear slots hold augments instead of pieces of gear, because figures wear outfits.
 
-Links: [[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]], [[The Forge]]
+Links: [[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]

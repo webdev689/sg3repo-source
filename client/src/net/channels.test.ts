@@ -68,11 +68,7 @@ test('online, each join takes a ticket, opens the room in this build, and says h
   assert.equal(socket.binaryType, 'arraybuffer');
   assert.equal(socket.sent.length, 0, 'nothing is sent before the socket opens');
   socket.hear('open');
-  assert.deepEqual(readHello(socket.sent[0] ?? new Uint8Array()), {
-    protocol: PROTOCOL,
-    ticket: 'ticket-1',
-    flies: false,
-  });
+  assert.deepEqual(readHello(socket.sent[0] ?? new Uint8Array()), { protocol: PROTOCOL, ticket: 'ticket-1' });
   socket.hear('message', { data: new Uint8Array([7]).buffer });
   socket.hear('close', { code: 1006, reason: '' });
   socket.hear('close', { code: 1006, reason: '' });
@@ -133,14 +129,14 @@ function roomThread() {
 const next = (port: MessagePort) =>
   new Promise<unknown>((resolve) => port.addEventListener('message', (event) => resolve(event.data), { once: true }));
 
-test('alone, each join starts a room on a thread of its own and says hello with no ticket, over a port, in a ship', async () => {
+test('alone, each join starts a room on a thread of its own and says hello with no ticket, over a port', async () => {
   const thread = roomThread();
   const { heard, into } = hearing();
-  await dialAlone(() => thread, true)(into);
+  await dialAlone(() => thread)(into);
   const room = await thread.port;
   room.start();
   const hello = readHello(new Uint8Array((await next(room)) as ArrayBuffer));
-  assert.deepEqual(hello, { protocol: PROTOCOL, ticket: '', flies: true });
+  assert.deepEqual(hello, { protocol: PROTOCOL, ticket: '' });
   room.postMessage(new Uint8Array([7]).buffer);
   room.postMessage(CLOSES.unknownRoom);
   while (heard.length < 2) await new Promise((resolve) => setImmediate(resolve));

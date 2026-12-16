@@ -10,7 +10,7 @@ pub const HIT_FRAME: u32 = 1;
 pub const ROUND_FRAMES: u32 = 2;
 pub const RELOAD_TICKS: u32 = 114;
 pub const RELOAD_FRAMES: u32 = 10;
-/// The shot's frames, as the forge draws them for the first person: at rest, the shot, its flicker and three settling.
+/// The shot's frames in the first person: at rest, the shot, its flicker and three settling.
 pub const SHOT_FRAMES: u32 = 6;
 /// The rounds a magazine holds. A placeholder, not game design: the owner has not said; the chain gun's ball.
 pub const PLACEHOLDER_ROUNDS: u32 = 12;
