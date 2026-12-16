@@ -12,8 +12,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]]), designed in the owner's
   [[Game Design]], which arrives a revision at a time and replaces the copy in `00-Game` whole, its author appendix
   of story spoilers included ([[The Game Design's Spoilers Go in the Repository]]).
-- The current rendering pipeline goes away entirely ([[The Current Rendering Pipeline Goes Away]]). The owner makes
-  the new sprites in ChatGPT and hands them over soon; how far "rendering pipeline" reaches waits on the owner.
+- The forge goes ([[The Current Rendering Pipeline Goes Away]]): the owner makes all the sprites in ChatGPT and hands
+  them over soon. The testground and testspace draw through the forge, so it leaves in the change that brings the
+  first sprites in, and the site never stands empty.
 - What of the build stays waits on the owner: the room, the testground's walker, blade and rifle, the testspace's ship
   and the forge ([[The Room]], [[Testground]], [[Testspace]], [[Sprite Forge]]). The core's architecture stands
   ([[Architecture]]).

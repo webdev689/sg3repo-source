@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-14
-status: in force
+status: replaced
 ---
 # Models Come From ChatGPT, and Claude Refines Them for the Forge
+
+Replaced by [[The Current Rendering Pipeline Goes Away]].
 
 The owner:
 
