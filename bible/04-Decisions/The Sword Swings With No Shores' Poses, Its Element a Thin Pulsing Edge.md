@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-14
-status: in force
+status: replaced
 ---
 # The Sword Swings With No Shores' Poses, Its Element a Thin Pulsing Edge
+
+Replaced by [[The Current Rendering Pipeline Goes Away]].
 
 The owner, on the blade in first person:
 

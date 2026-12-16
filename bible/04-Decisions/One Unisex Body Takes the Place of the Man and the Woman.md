@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-14
-status: in force
+status: replaced
 ---
 # One Unisex Body Takes the Place of the Man and the Woman
+
+Replaced by [[The Current Rendering Pipeline Goes Away]].
 
 The owner, after trying to make a unisex body elsewhere:
 

@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-14
-status: in force
+status: replaced
 ---
 # The Forge's Renders Are Published and Fetched as No Shores Does
+
+Replaced by [[The Current Rendering Pipeline Goes Away]].
 
 Asked about the testground's moves not playing at once:
 

@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-13
-status: in force
+status: replaced
 ---
 # Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots
+
+Replaced by [[The Current Rendering Pipeline Goes Away]] and the [[Game Design]]'s five equipment slots.
 
 The owner, while the testground was being built:
 

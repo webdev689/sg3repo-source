@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-14
-status: in force
+status: replaced
 ---
 # The Testground Goes Live Beside the Testspace
+
+Replaced by [[Space Combat Goes, and the Codebase Is Cleaned Up for the Turn]].
 
 With the testspace published on each push to main:
 

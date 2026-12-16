@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-13
-status: in force
+status: replaced
 ---
 # Starships Are Forged Like the Figure and Flown Freely, Arcade Style, Seen From Behind
+
+Replaced by [[Space Combat Goes, and the Codebase Is Cleaned Up for the Turn]].
 
 > "Here, I'd like to begin our first steps with starship and starship traversal.
 >

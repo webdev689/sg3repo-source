@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-14
-status: in force
+status: replaced
 ---
 # The Ship Locks On and Homes, Its Jets Only Strafe and Lift, and It Lands on One Belly Gear
+
+Replaced by [[Space Combat Goes, and the Codebase Is Cleaned Up for the Turn]].
 
 After flying the testspace once it was live:
 

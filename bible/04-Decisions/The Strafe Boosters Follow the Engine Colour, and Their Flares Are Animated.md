@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-15
-status: in force
+status: replaced
 ---
 # The Strafe Boosters Follow the Engine Colour, and Their Flares Are Animated
+
+Replaced by [[Space Combat Goes, and the Codebase Is Cleaned Up for the Turn]].
 
 After flying the testspace with the ports merged:
 

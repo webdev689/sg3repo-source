@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-14
-status: in force
+status: replaced
 ---
 # The Suits Come Painted, the Watch Suit's Leg Armour White, and the Meridian Set Joins It
+
+Replaced by [[The Current Rendering Pipeline Goes Away]].
 
 The owner, on texturing the watch suit:
 

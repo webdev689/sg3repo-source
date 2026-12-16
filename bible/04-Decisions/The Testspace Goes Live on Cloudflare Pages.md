@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-14
-status: in force
+status: replaced
 ---
 # The Testspace Goes Live on Cloudflare Pages
+
+Replaced by [[Space Combat Goes, and the Codebase Is Cleaned Up for the Turn]].
 
 Once the testspace was built:
 

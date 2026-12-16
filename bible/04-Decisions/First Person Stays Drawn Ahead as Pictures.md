@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-14
-status: in force
+status: replaced
 ---
 # First Person Stays Drawn Ahead as Pictures
+
+Replaced by [[The Current Rendering Pipeline Goes Away]].
 
 Shown the sword and a rifle drawn live in 3D beside the pictures the forge draws ahead, and asked whether first
 person should switch to live 3D, the owner answered:

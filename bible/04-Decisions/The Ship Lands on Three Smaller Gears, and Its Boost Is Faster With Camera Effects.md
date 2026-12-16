@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-14
-status: in force
+status: replaced
 ---
 # The Ship Lands on Three Smaller Gears, and Its Boost Is Faster With Camera Effects
+
+Replaced by [[Space Combat Goes, and the Codebase Is Cleaned Up for the Turn]].
 
 After the camera's sliders went live:
 

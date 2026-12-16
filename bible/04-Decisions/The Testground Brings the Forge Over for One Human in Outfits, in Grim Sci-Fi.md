@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-13
-status: in force
+status: replaced
 ---
 # The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi
+
+Replaced by [[The Current Rendering Pipeline Goes Away]].
 
 > "Alright next for Stargrim is setting up its testground.
 >
