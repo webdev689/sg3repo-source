@@ -1,0 +1,70 @@
+// The world's drawing calls, as The Hollow Orbit's renderer gives them to everything it draws: the wreck, Raum, the
+// hostiles, the arms and the mission's effects all build their geometry through these, the same calls in the same
+// order as ChatGPT's build makes them, and the WebGPU renderer draws what they built.
+
+/** A point in the world, metres: x east, y up, z south. */
+export type Point = readonly [number, number, number];
+
+/** A colour as the reference names one: `'#rrggbb'`, or the same as a number. */
+export type Colour = string | number;
+
+/** A picture a tile or a sprite shows: one texture each, drawn with nearest sampling, its top row at v=0. */
+export type Picture = OffscreenCanvas;
+
+/** The camera a frame is drawn from. `fov` is vertical, radians (1.04 when absent). `vault` is the vault's tint,
+ *  `[rise, emit, surge]`, absent outside the vault's reveal. */
+export interface Camera {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  fov?: number;
+  skyTime?: number;
+  vault?: readonly [number, number, number];
+}
+
+/** A world point on the 768×432 screen: its pixel, its depth along the view and its scale `k`, pixels a metre. */
+export interface Projected {
+  x: number;
+  y: number;
+  depth: number;
+  k: number;
+}
+
+/** The renderer's calls. Everything between `begin` and `end` is one frame; `cache` builds its batch once, by key,
+ *  and draws it on each frame that names it. */
+export interface G {
+  /** The camera of the frame being drawn. */
+  cam: Camera;
+  /** Starts a frame from `cam`, outdoors (Raum's sky and fog) or in. */
+  begin(cam: Camera, exterior: boolean): void;
+  /** Where a world point falls on the screen. */
+  project(x: number, y: number, z: number): Projected;
+  /** The frame's one point light: the last set in a frame lights all of it. */
+  light(x: number, y: number, z: number, color: Colour, energy: number, range: number): void;
+  /** Uploads `canvas` again before it is next drawn: its pixels changed. */
+  dirty(canvas: Picture): void;
+  /** Draws the batch `key`, built by `draw` the first time. */
+  cache(key: string, draw: () => void): void;
+  tri(p: Point, q: Point, r: Point, color: Colour): void;
+  quad(p: Point, q: Point, r: Point, s: Point, color: Colour): void;
+  box(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    color: Colour,
+    ry?: number,
+    rx?: number,
+    rz?: number,
+  ): void;
+  rod(p: Point, q: Point, r: number, color: Colour, sides?: number): void;
+  tile(canvas: Picture, p: Point, q: Point, r: Point, s: Point): void;
+  sprite(canvas: Picture, x: number, y: number, z: number, w: number, h: number): void;
+  glow(x: number, y: number, z: number, r: number, color: Colour, intensity?: number): void;
+  /** Draws the frame. */
+  end(): void;
+}
