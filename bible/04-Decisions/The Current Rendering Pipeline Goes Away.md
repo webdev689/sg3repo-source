@@ -13,10 +13,21 @@ Asked whether that means only the forge, or the game's drawing on screen as well
 
 > "The forge isnt needed I think. Im making all the sprites from chatgpr"
 
+Told that the forge's renders still sat in R2, to stay until the owner said to delete them:
+
+> "Delete them"
+
 ## What it settles
 
 - The forge goes: the owner makes all the sprites in ChatGPT and hands them over soon.
 - ChatGPT's models, refined for the forge, give way to those sprites
   ([[Models Come From ChatGPT, and Claude Refines Them for the Forge]]).
+- The forge's renders are deleted from R2.
+
+## Claude's calls
+
+| Call | Where |
+|---|---|
+| Only the 7 objects Stargrim uploaded are deleted, as its testspace runs' logs name them; the bucket, `overlook-forge`, is No Shores', and its own objects stay | R2, by one run on the session's branch |
 
 Links: [[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]]
