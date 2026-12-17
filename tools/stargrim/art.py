@@ -10,6 +10,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -55,15 +57,32 @@ def holds(path, sha, size):
     return value.hexdigest() == sha
 
 
+def packs_of(source):
+    """The packages a file of the staged builds comes from: its own, or those its deriver reads (`derive.py`)."""
+    parts = source.split("/")
+    if parts[0] != "derived":
+        return {parts[0]}
+    import derive  # pylint: disable=import-outside-toplevel
+
+    return set(derive.packs()[parts[1]])
+
+
 def check(files, stage):
-    """The files of `files` that the staged builds at `stage` do not hold as the table names them."""
+    """The files of `files` that the staged builds at `stage` do not hold as the table names them, derived first
+    where the table names a file drawn out of another (`derive.py`)."""
+    derived = {source.split("/")[1] for _, source, _, _ in files if source.startswith("derived/")}
+    if derived:
+        import derive  # pylint: disable=import-outside-toplevel
+
+        derive.derive(stage, derived)
     return [name for name, source, sha, size in files if not holds(stage / source, sha, size)]
 
 
 def served(url):
     """Whether the art's Worker serves `url`."""
     try:
-        with urlopen(Request(url, method="HEAD"), timeout=30) as answer:
+        # Cloudflare refuses Python's own User-Agent with 403.
+        with urlopen(Request(url, method="HEAD", headers={"User-Agent": "stargrim-art"}), timeout=30) as answer:
             return answer.status == 200
     except HTTPError as error:
         if error.code == 404:
@@ -77,7 +96,7 @@ def put(files, at, bucket, cache, stage):
     print(f"The art serves {len(files) - len(missing)} of {len(files)} files.", flush=True)
     if not missing:
         return
-    packs = sorted({source.split("/", 1)[0] for _, source, _, _ in missing})
+    packs = sorted(set().union(*(packs_of(source) for _, source, _, _ in missing)))
     if not stage.exists():
         intake = [sys.executable, "-B", str(ROOT / "tools/stargrim/intake.py"), str(cache), "--fetch"]
         subprocess.run([*intake, "--only", *packs, "--stage", str(stage)], check=True)

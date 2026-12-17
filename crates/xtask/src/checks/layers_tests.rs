@@ -191,12 +191,14 @@ fn a_context_named_any_way_but_the_webgpu_literal_is_refused() {
 }
 
 #[test]
-fn the_webgpu_context_named_plainly_passes() {
+fn the_webgpu_and_2d_contexts_named_plainly_pass() {
     for case in [
         "const context = canvas.getContext('webgpu');\n",
         "const context = canvas.getContext(\"webgpu\");\n",
         "const context = canvas.getContext(\n  'webgpu',\n);\n",
         "const context = canvas.getContext('web' + 'gpu');\n",
+        "const paint = canvas.getContext('2d');\n",
+        "const paint = canvas.getContext(\"2d\", { willReadFrequently: true });\n",
         "const fake = { getContext: (kind: string) => kind };\nforgetContext(kind);\n",
     ] {
         assert!(run("client/src/gpu/start.ts", case).is_empty(), "{case}");
