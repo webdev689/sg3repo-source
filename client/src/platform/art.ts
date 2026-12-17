@@ -17,6 +17,8 @@ export const ART = {
   'fonts/barlow-licence': ['opening/fonts/OFL-BarlowCondensed.txt', '186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f', 4377],
   'fonts/dm-mono': ['opening/fonts/DMMono-Regular.woff2', 'c98006161ebf591d13b4b398637282308bb8f59e8c593062cd964c240c8991f8', 20572],
   'fonts/dm-mono-licence': ['opening/fonts/OFL-DMMono.txt', '2bada5ea45c3c63b7f1ea1f88ce9672c9e4f0c42b2c3b7378949084fe55a3066', 4484],
+  'mission/field/herbarium': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/field/herbarium.png', '4929142b59a64269c5554e863241e8460644c3daebfb2b2d52a81ca4735fae5b', 185738],
+  'mission/field/convoy': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/field/convoy.png', 'bb46aa687fff70570dcc1709765aef4e6a17effc48684f5d294a17f280fc4029', 227210],
 } as const satisfies Readonly<Record<string, readonly [string, string, number]>>;
 
 /** The name of a file of the art. */
