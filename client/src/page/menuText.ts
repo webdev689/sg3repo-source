@@ -75,8 +75,8 @@ export const freshPrefs = (steady: boolean): Prefs => ({ steady, assist: true, s
 export const stampMask = (tags: number): number => (tags & 1) + ((tags >> 1) & 1) + ((tags >> 2) & 1);
 
 /** The username registration takes, and what it says of one it does not. */
-export const ALIAS = /^[A-Za-z0-9_-]{3,18}$/;
-export const ALIAS_REFUSED = 'Use 3–18 letters, digits, dashes or underscores.';
+export const ALIAS = /^[A-Za-z][A-Za-z0-9_]{2,17}$/;
+export const ALIAS_REFUSED = 'Use 3–18 letters, digits or underscores, starting with a letter.';
 export const PASSWORD_REFUSED = 'Enter at least eight characters.';
 
 /** Why registration's entry is refused, and the field it sends the player back to, or null where it is taken. A
@@ -170,31 +170,31 @@ export function row(key: string, label: string, options: readonly string[]): str
 /** Registration, the progress kept where `storable`. */
 export const accountCard = (storable: boolean): string =>
   card(
-    badge('Stargrim', 'Offline preview') +
+    badge('Stargrim', 'Online account') +
       title('Create account') +
-      '<p class="lead">Choose a callsign and a disposable password.</p>' +
+      '<p class="lead">Choose a callsign and a password.</p>' +
       '<form id="signup" autocomplete="off"><div class="fieldhead"><label for="alias">Username</label><span id="counter">0 / 18</span></div>' +
-      '<input id="alias" type="text" required minlength="3" maxlength="18" placeholder="3–18 letters, digits, - or _" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="next" aria-describedby="err">' +
-      '<div class="fieldhead"><label for="pass">Demo password</label><span>8+ characters</span></div>' +
-      '<input id="pass" required type="password" placeholder="Never use a real password" autocomplete="new-password" minlength="8">' +
+      '<input id="alias" type="text" required minlength="3" maxlength="18" placeholder="3–18 letters, digits or _" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="next" aria-describedby="err">' +
+      '<div class="fieldhead"><label for="pass">Password</label><span>8+ characters</span></div>' +
+      '<input id="pass" required type="password" placeholder="Choose a password" autocomplete="new-password" minlength="8">' +
       '<div class="legal"><div class="check"><input id="consent" type="checkbox" required aria-label="I accept the Terms of Service"><label for="consent">I accept the</label><button type="button" class="link" id="tos">Terms of Service</button></div>' +
       '<div class="check"><input id="read" type="checkbox" required aria-label="I have read the Privacy Policy"><label for="read">I’ve read the</label><button type="button" class="link" id="privacy">Privacy Policy</button></div></div>' +
       '<div id="err" role="alert"></div><p class="note">' +
-      (storable ? 'Your progress stays in this browser.' : 'Storage unavailable. Progress lasts this session.') +
-      ' Your password is discarded.</p><button id="submitLocal" type="submit" class="primary">Create local account</button></form>',
+      (storable ? 'Your progress is saved to your account.' : 'Progress lasts this session.') +
+      ' Your password is kept only as a salted hash.</p><button id="submitLocal" type="submit" class="primary">Create account</button></form>',
     bar('Raum  /  Orbit', 'Iron Vow'),
   );
 
 /** The terms, or the privacy policy, that registration links to. */
 export const policyContents = (tos: boolean): string =>
   '<div class="contents">' +
-  badge('Stargrim', 'Offline preview') +
+  badge('Stargrim', 'Online account') +
   '<h1>' +
   (tos ? 'Terms of Service' : 'Privacy Policy') +
   '</h1>' +
   (tos
-    ? '<p>This is a single-player preview. Use a fictional callsign and a disposable password. The pilot record belongs to this browser profile. Anyone using the same profile can continue this mission.</p><p>Registration creates a local record. There is no online account, purchase or live progression.</p>'
-    : '<p>The game saves your callsign, appearance, history, preferences, checkpoint and last orbit in this browser. It discards the password on submission. It sends no profile data over the network.</p><p>Use Settings in the pause menu to clear this local record. Private windows can limit or reset browser storage.</p>') +
+    ? '<p>Stargrim is in development. Registration creates an online account that holds your callsign and your progress, so you can continue where you left off. There are no purchases.</p><p>Callsigns that hold blocked words, or claim to speak for the game, are refused.</p>'
+    : '<p>Stargrim keeps your callsign, your password as a salted hash, and your progress (appearance, history, checkpoint, recovered tags and last orbit) on its servers. This browser keeps your sign-in and your settings.</p><p>To slow abuse, the servers count requests by network address for about an hour. Use Settings in the pause menu to clear what this browser keeps. Private windows can limit or reset browser storage.</p>') +
   button('backPolicy', 'Back to registration', true) +
   '</div>';
 

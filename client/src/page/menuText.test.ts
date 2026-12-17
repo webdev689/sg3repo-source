@@ -18,10 +18,10 @@ import {
 const always = () => true;
 
 test('registration refuses a username outside 3 to 18 letters, digits, dashes or underscores, in the words given', () => {
-  for (const alias of ['ab', 'a!b', 'x'.repeat(19), 'has space', ''])
+  for (const alias of ['ab', 'a!b', 'x'.repeat(19), 'has space', '', '1abc', 'Kes-trel'])
     assert.deepEqual(entryRefusal(alias, 'longenough', always), { why: ALIAS_REFUSED, field: 'alias' }, alias);
-  assert.equal(ALIAS_REFUSED, 'Use 3–18 letters, digits, dashes or underscores.');
-  for (const alias of ['abc', 'Kes-trel_04', 'x'.repeat(18), '  Kestrel  '])
+  assert.equal(ALIAS_REFUSED, 'Use 3–18 letters, digits or underscores, starting with a letter.');
+  for (const alias of ['abc', 'Kestrel_04', 'x'.repeat(18), '  Kestrel  '])
     assert.equal(entryRefusal(alias, 'longenough', always), null, alias);
 });
 
@@ -60,9 +60,11 @@ test('defeat names its checkpoint and offers the other damage than the settings 
   assert.match(defeatCard('nowhere', true), /<strong>Search team<\/strong>.*Retry with standard damage/);
 });
 
-test('registration says where the progress stays, as the browser can keep it', () => {
-  assert.match(accountCard(true), /Your progress stays in this browser\./);
-  assert.match(accountCard(false), /Storage unavailable\. Progress lasts this session\./);
+test('registration says the progress is kept on the account, and the password only as a hash', () => {
+  assert.match(accountCard(true), /Your progress is saved to your account\./);
+  assert.match(accountCard(false), /Progress lasts this session\./);
+  assert.match(accountCard(true), /Your password is kept only as a salted hash\./);
+  assert.doesNotMatch(accountCard(true), /discarded|Demo|preview|local account/i);
 });
 
 test('the settings are read from the browser as the reference reads them, fresh where there are none to read', () => {
