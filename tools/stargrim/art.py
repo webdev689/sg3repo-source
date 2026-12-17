@@ -63,7 +63,8 @@ def check(files, stage):
 def served(url):
     """Whether the art's Worker serves `url`."""
     try:
-        with urlopen(Request(url, method="HEAD"), timeout=30) as answer:
+        # Cloudflare refuses Python's own User-Agent with 403.
+        with urlopen(Request(url, method="HEAD", headers={"User-Agent": "stargrim-art"}), timeout=30) as answer:
             return answer.status == 200
     except HTTPError as error:
         if error.code == 404:
