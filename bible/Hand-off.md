@@ -23,13 +23,14 @@ session's start reads them from GitHub, and each one's detail stays in it.
   comes ([[Every Screen Size and Mobile From the Start]]). How touch plays and how much each screen shows wait on the
   owner ([[How the Probe Is Moved]], [[How Much of the World a Screen Shows]]).
 - **ChatGPT's first handoff is in** ([[Checking the Stargrim Builds]]): 25 packages, verified, staged and played
-  outside git, about 1.3 GiB of art, film and sound. They come into the game in the handoff's order, each stage in
-  pull requests of its own: (1) the opening film, title, brand, UI, HUD and pause, signing up through the accounts;
+  outside git, about 1.3 GiB of art, film and sound. They come into the game in the handoff's order, one pull request
+  a stage: (1) the opening film, title, brand, UI, HUD and pause, signing up through the accounts;
   (2) The Hollow Orbit, the opening mission, with the Bulwark's brood kept apart; (3) the art master's crew and
   weapons, the civilians, motion, wounds, Gatling and Lattice, then the Panther and its driving; (4) the vessel, the
   Keel Yard, Raum, Conquest and the planets. The audio stays as it came until the owner picks takes. Each is drawn
   anew with WebGPU and its rules move into Rust, decided by the room ([[Architecture]]); how it looks, sounds and
-  plays stays as it came ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]). The page's marker, the walker
+  plays comes out the same as ChatGPT built it, checked side by side against its build
+  ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]). The page's marker, the walker
   and the placeholder controls give way to them. The live game loads the art from Stargrim's own R2 bucket, filled
   by the deploy ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]). The proposals the builds mark for
   review wait on the owner ([[The Stargrim Builds' Proposals]]).
