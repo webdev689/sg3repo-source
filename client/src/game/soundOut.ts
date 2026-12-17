@@ -1,7 +1,7 @@
 // The game's sound as its thread makes it: commands gathered through the frame and sent to the page as the frame
 // begins to draw (`flush`), and the page's audio clock as the game reckons it here, run on from what the page last
 // said and led far enough that a sound begun at it has not passed by the time the page plays it.
-import type { ClockSaid, SoundCommand } from '../platform/messages.ts';
+import type { ClockSaid, ScoreCommand, SoundCommand } from '../platform/messages.ts';
 import type { Sound } from '../platform/platform.ts';
 
 /** How far the clock leads the page's last word. The page's clock moves a buffer of its output at once (its step,
@@ -53,6 +53,10 @@ export class SoundOut implements Sound {
     this.commands.push({ kind: 'play', sound, at: when });
   }
 
+  score(command: ScoreCommand): void {
+    this.commands.push(command);
+  }
+
   /** Sends the frame's commands, as its drawing begins rather than once it is done: held through a slow draw, every
    *  sound would have to be led that much further, and heard that much later. */
   flush(): void {
@@ -69,4 +73,11 @@ export class SoundOut implements Sound {
     this.commands = [];
     this.send(commands);
   }
+}
+
+/** The mission's sound event `fx(name, pan, voice)`, as The Hollow Orbit's shell plays it: the effect `voice`, the
+ *  event's `name` unless its rules voice it otherwise (a weak point's `weak` as `bwCrack`, `bwOpen` or `bwDeath`), at
+ *  `pan`; a null voice marks the event silent, and sends nothing. */
+export function effect(sound: Sound, name: string, pan = 0, voice: string | null = name): void {
+  if (voice) sound.score({ kind: 'fx', voice, pan });
 }

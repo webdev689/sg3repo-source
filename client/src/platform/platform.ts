@@ -1,5 +1,5 @@
 import type { InputEvent, Pad } from './input.ts';
-import type { PerfSaid, View } from './messages.ts';
+import type { PerfSaid, ScoreCommand, View } from './messages.ts';
 import type { Line } from './words.ts';
 
 /** The game's sound, made on the page: a sound begun at `now()` has not passed when it gets there. */
@@ -8,6 +8,8 @@ export interface Sound {
   now(): number;
   /** Plays the sound named `sound` at `when` on the page's audio clock. */
   play(sound: string, when: number): void;
+  /** Asks the mission's score for a cue, an effect, a pause or its volume, sent with the frame's sounds. */
+  score(command: ScoreCommand): void;
   /** Sends the frame's sounds to the page: once a frame, as its drawing begins. */
   flush(): void;
 }

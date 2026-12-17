@@ -18,7 +18,12 @@ function hostWith(overrides: Partial<HostParts> = {}) {
     game: { postMessage: (message) => posted.push(message), terminate: () => done.push('terminate') },
     canvas: {} as OffscreenCanvas,
     notice: { show: (line) => shown.push(line), clear: (line) => cleared.push(line) },
-    sound: { run: () => undefined, frame: () => undefined, close: () => done.push('close sound') },
+    sound: {
+      run: () => undefined,
+      frame: () => undefined,
+      hidden: () => undefined,
+      close: () => done.push('close sound'),
+    },
     lock: { want: (want) => done.push(`lock ${want}`) },
     perf: null,
     pad: () => pad,

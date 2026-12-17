@@ -26,7 +26,12 @@ export interface HostParts {
   /** The canvas, handed to the game as it starts. */
   readonly canvas: OffscreenCanvas;
   readonly notice: { show(line: Line): void; clear(line: Line): void };
-  readonly sound: { run(commands: readonly SoundCommand[]): void; frame(): void; close(): void };
+  readonly sound: {
+    run(commands: readonly SoundCommand[]): void;
+    frame(): void;
+    hidden(hidden: boolean): void;
+    close(): void;
+  };
   readonly lock: { want(want: boolean): void };
   /** The performance readout, where the address asks for one. */
   readonly perf: { measured(perf: PerfSaid): void; faulted(): void } | null;
@@ -69,9 +74,10 @@ export class PageHost {
       this.post({ kind: 'view', view });
   }
 
-  /** The page was shown or hidden; a device lost while it was hidden reloads it as it shows. */
+  /** The page was shown or hidden, which the sound hears; a device lost while it was hidden reloads it as it shows. */
   shown(hidden: boolean): void {
     this.hidden = hidden;
+    this.parts.sound.hidden(hidden);
     if (!hidden && this.reloadOnShow) this.reloadIfAllowed();
   }
 
