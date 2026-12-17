@@ -40,6 +40,8 @@ export const ART = {
   'mission/score/room-bridge': ['derived/score/room-bridge.mp3', '7bda124f951b25abb1601802e307a74853aefd3b0bb46ebe669c75afc73c50ed', 180620],
   'mission/score/effects': ['derived/score/effects.bin', '78a6412c06bb465eb63e7a3eeed662afc8c15db2a7da093ebd0a5a0bcb088af1', 4346064],
   'mission/score/effects-index': ['derived/score/effects.json', '961f754f7654ee18ef040fc188984b4eb81ee26e3746695c7e76d454999d16df', 2267],
+  'mission/crew/native': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/crew/native.png', '9996c4426a450715cfd0d1a83d24db0cecb5ad14a4b450a7cf17804f8499e2e9', 80926],
+  'mission/crew/skin': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/crew/skin.json', '2ff36e28beeec71bfb42a091d5e9f1fdd29f311430dd7314947c5dbec5d570cb', 433],
 } as const satisfies Readonly<Record<string, readonly [string, string, number]>>;
 
 /** The name of a file of the art. */
