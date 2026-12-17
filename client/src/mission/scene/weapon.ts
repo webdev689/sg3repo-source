@@ -1,0 +1,65 @@
+// What the first-person arms are drawn from each frame (`paint.js` `weaponState`), as ChatGPT's build gives it to
+// `Arms.draw` and `Arms.muzzle`.
+import type { Gun, Run } from '../run.ts';
+import { prefs, profile, run } from './frame.ts';
+import { pi } from './shared.ts';
+
+/** The arms' state: the gun in hand and its rounds, the hands' action, and the HUD panel's readings. */
+export interface WeaponState {
+  sprint: boolean;
+  stepPhase: number;
+  yaw: number;
+  ordnanceAge: number;
+  gun: Gun | null;
+  ammo: number;
+  hp: number;
+  time: number;
+  action: string;
+  age: number;
+  walk: number;
+  aim: number;
+  hit: number;
+  fatal: boolean;
+  steady: boolean;
+  tone: string | number;
+  ordnance: Run['ordnance'] | 'drill';
+  hud: boolean;
+  stamina: number;
+  lagHp: number;
+  secondary: Gun | '' | null;
+  secondaryAmmo: number;
+  hurt: number;
+  fromAngle: number;
+}
+
+/** The arms' state this frame. */
+export function weaponState(): WeaponState {
+  const { gun, p, ammo } = run;
+  const other = gun === 'Gatling' ? profile.starter : (ammo.Gatling ?? null) !== null ? 'Gatling' : null;
+  return {
+    sprint: run.sprint,
+    stepPhase: p.bob / (pi * 2),
+    yaw: p.yaw,
+    ordnanceAge: run.step === 'inbound' ? run.age : 0,
+    gun,
+    ammo: ammo[gun!] || 0,
+    hp: p.hp,
+    time: run.t,
+    action: run.action,
+    age: run.act,
+    walk: run.walk,
+    aim: run.aim,
+    hit: run.hit,
+    fatal: run.hitKind === 'kill',
+    steady: prefs.steady,
+    tone: profile.steel && profile.drill ? 'Bionic' : profile.look.skin,
+    ordnance: run.ordnance,
+    hud: true,
+    stamina: p.stam,
+    lagHp: p.lag,
+    secondary: other,
+    secondaryAmmo: ammo[other as Gun] || 0,
+    hurt: run.hurt,
+    fromAngle: run.from || 0,
+  };
+}
