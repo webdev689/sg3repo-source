@@ -15,6 +15,7 @@ export default defineConfig(
     'generated/',
     '**/.wrangler/',
     'target/',
+    '.claude/worktrees/',
     'bible/',
     'tools/claude-toolkit/',
     '.claude/',

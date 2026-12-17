@@ -7,4 +7,5 @@ bible/
 tools/claude-toolkit/
 package-lock.json
 graphify-out/
+.claude/worktrees/
 .serena/

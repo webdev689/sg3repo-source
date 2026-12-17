@@ -8,6 +8,8 @@ bible/.obsidian/workspace*.json
 graphify-out/
 .serena/
 .impeccable/
+# Claude Code's worktrees for the agents it starts.
+.claude/worktrees/
 
 # Python's compiled modules.
 __pycache__/
