@@ -1,0 +1,32 @@
+//! The Hollow Orbit's mission: the reference's `logic.js`, `createRun(profile, hooks)`, translated rule for rule. A
+//! [`Run`] steps at the game's fixed 60 Hz tick with what the player holds and looks at, applies the commands and the
+//! forms' entries a tick carries, and says what the reference's hooks heard as [`Event`]s. Its maths is JavaScript's
+//! where JavaScript's is exact and `libm`'s elsewhere, so it gives the same result to the bit wherever it runs,
+//! natively in a room or as WebAssembly in a page; its state reads as JSON under the reference's own names.
+#![cfg_attr(not(test), no_std)]
+
+extern crate alloc;
+
+pub mod agreement;
+mod commands;
+pub mod deck;
+mod deck_blocks;
+pub mod events;
+pub mod fire;
+pub mod foes;
+mod frag;
+pub mod json;
+pub mod maths;
+pub mod parts;
+pub mod profile;
+pub mod run;
+mod state;
+mod steps;
+pub mod tables;
+pub mod tick;
+
+pub use events::{Act, Command, Event, Held, Input};
+pub use parts::Options;
+pub use profile::Profile;
+pub use run::Run;
+pub use tables::Step;

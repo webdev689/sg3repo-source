@@ -20,9 +20,9 @@ pub struct CrateRule {
 /// Why a door crate holds unsafe code.
 const DOOR: &str = "a WebAssembly door hands raw memory between JavaScript and Rust";
 
-/// Every crate of the workspace. The rules reach nothing, the walker nothing but software maths and the rules, combat
-/// nothing but the rules and the walker, and the room nothing but those, so each runs the same anywhere; only xtask,
-/// the tools, runs commands, and it never reaches the protocol.
+/// Every crate of the workspace. The rules reach nothing, the walker and the mission nothing but software maths and
+/// the rules, combat nothing but the rules and the walker, and the room nothing but those, so each runs the same
+/// anywhere; only xtask, the tools, runs commands, and it never reaches the protocol.
 pub const CRATES: &[CrateRule] = &[
     CrateRule { name: "rules", workspace: &[], outside: &[], unsafe_code: None, no_std: true },
     CrateRule {
@@ -52,6 +52,14 @@ pub const CRATES: &[CrateRule] = &[
     CrateRule {
         name: "combat-wasm",
         workspace: &["combat", "door", "walker"],
+        outside: &[],
+        unsafe_code: Some(DOOR),
+        no_std: false,
+    },
+    CrateRule { name: "mission", workspace: &["rules"], outside: &["libm"], unsafe_code: None, no_std: true },
+    CrateRule {
+        name: "mission-wasm",
+        workspace: &["door", "mission"],
         outside: &[],
         unsafe_code: Some(DOOR),
         no_std: false,
