@@ -131,3 +131,49 @@ test('accounts that refuse too many tries give no ticket, and say how long to wa
     await assert.rejects(asking, (error) => error instanceof TooManyTries && error.waitMs === 60_000, refused);
   }
 });
+
+/** Accounts that make guest `a` and name its account `username` once, refusing a name taken as the service words it. */
+function namingAccounts() {
+  const asked: { url: string; authorization: string | undefined; body: unknown }[] = [];
+  const named = new Set<string>(['Taken']);
+  const ask = (url: string, init?: RequestInit): Promise<Response> => {
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    asked.push({ url, authorization: headers['Authorization'], body });
+    if (url.endsWith('/v1/guest')) return Promise.resolve(Response.json({ token: token('a') }));
+    if (headers['Authorization'] !== `Bearer ${token('a')}`)
+      return Promise.resolve(Response.json({ error: 'not signed in' }, { status: 401 }));
+    const { username } = body as { username: string };
+    if (named.has(username))
+      return Promise.resolve(Response.json({ error: 'That username is taken: choose another.' }, { status: 409 }));
+    named.add(username);
+    return Promise.resolve(Response.json({ account: { id: 'a', username } }));
+  };
+  return { asked, ask: ask as typeof fetch };
+}
+
+test('registration names the guest the player is, made first, sending the entry only to the accounts, as a bearer', async () => {
+  const store = memoryStore();
+  const { asked, ask } = namingAccounts();
+  assert.equal(await new AccountLink(ORIGIN, store, ask).register('Kestrel', 'a long password'), null);
+  assert.deepEqual(asked.at(-1), {
+    url: `${ORIGIN}/v1/register`,
+    authorization: `Bearer ${token('a')}`,
+    body: { username: 'Kestrel', password: 'a long password' },
+  });
+  assert.equal(asked[0]?.url, `${ORIGIN}/v1/guest`);
+  assert.equal(store.kept.get(`session@${ORIGIN}`), token('a'), 'the named account keeps the session');
+});
+
+test("a refused registration answers the accounts' words; a forgotten session is let go and a guest made, once", async () => {
+  const { ask } = namingAccounts();
+  const stale = memoryStore(new Map([[`session@${ORIGIN}`, token('9')]]));
+  assert.equal(
+    await new AccountLink(ORIGIN, stale, ask).register('Taken', 'a long password'),
+    'That username is taken: choose another.',
+  );
+  assert.equal(stale.kept.get(`session@${ORIGIN}`), token('a'));
+  const silent = (() => Promise.resolve(new Response('<html>', { status: 502 }))) as typeof fetch;
+  const kept = memoryStore(new Map([[`session@${ORIGIN}`, token('b')]]));
+  await assert.rejects(new AccountLink(ORIGIN, kept, silent).register('Kestrel', 'a long password'), SignInDown);
+});
