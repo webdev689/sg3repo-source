@@ -19,6 +19,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Architecture]]): the game page, walking the player's body seen from above as a marker ([[GPU Drawing]]), the
   room stepping every player's walker and combat ([[The Room]], [[The Walker]], [[Combat]]), the rooms online and the
   accounts ([[The Server]], [[Accounts]]).
+- **Every screen, from the start**: the game and its UI are built for every screen size and for mobile as each part
+  comes ([[Every Screen Size and Mobile From the Start]]). How touch plays and how much each screen shows wait on the
+  owner ([[How the Probe Is Moved]], [[How Much of the World a Screen Shows]]).
 - **The sprites come next**: the owner makes them in ChatGPT and sends them over
   ([[The Current Rendering Pipeline Goes Away]]). Where they are kept waits on the owner
   ([[Where the Sprites Are Kept]]). The rules' frame counts are placeholders until the sprites' frames set them.

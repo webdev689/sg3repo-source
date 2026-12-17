@@ -30,7 +30,12 @@ export class Notice {
   show(line: Line): void {
     this.shown = line;
     this.line.textContent = WORDS[line];
-    Object.assign(this.line.style, { padding: '12px', background: '#000' });
+    // Clear of a phone's home bar, which a page that fills the screen reaches.
+    Object.assign(this.line.style, {
+      padding: '12px',
+      paddingBottom: 'calc(12px + env(safe-area-inset-bottom))',
+      background: '#000',
+    });
   }
 
   /** Takes `line` away, if it is the one shown: a line shown after it stays. */

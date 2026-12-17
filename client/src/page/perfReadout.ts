@@ -37,8 +37,9 @@ export class PerfReadout {
     text.setAttribute('aria-hidden', 'true');
     Object.assign(text.style, {
       position: 'fixed',
-      left: '0',
-      top: '0',
+      // Clear of a phone's notch and rounded corners.
+      left: 'env(safe-area-inset-left)',
+      top: 'env(safe-area-inset-top)',
       margin: '0',
       padding: '6px',
       font: '12px ui-monospace, monospace',

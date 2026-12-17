@@ -22,6 +22,8 @@ The owner builds in ChatGPT, and Claude integrates what its pull requests bring
      where the work then stands. Game design it carries goes to the owner, as any other ([[Recording a Decision]]).
    - **The rules and checks**: the repo checks learn any new kind of file it brings ([[Running the Checks]]), and a
      picture loses the C2PA stamp the commit guard refuses.
+   - **Every screen**: the game opened in a headless browser as a phone held both ways, a tablet, a desktop and a
+     wide screen fills each without scrolling or errors ([[Every Screen Size and Mobile From the Start]]).
    - **Issues and bugs**: a review of the whole change, and tests of what it adds. A bug is fixed, or, where the fix
      is the owner's choice, asked.
 5. **One pull request** from the session's branch, done once `cargo xtask check` passes in CI on its head, and merged
