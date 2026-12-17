@@ -1,8 +1,75 @@
-import { defineConfig } from 'vite';
+import { createReadStream, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
+import { ART } from './client/src/platform/art.ts';
+import { KINDS } from './server/art/serve.ts';
+
+/** The staged builds `npm run dev` serves the art from (`tools/stargrim/intake.py --stage`): `../sg3-reference`
+ *  beside the checkout, unless `STARGRIM_REFERENCE` names another. */
+const STAGED = resolve(process.env['STARGRIM_REFERENCE'] ?? '../sg3-reference');
+
+/** The first and last byte a `Range` of `asked` names in a file of `size` bytes; all of it for none; null for a part
+ *  that is not in the file. */
+function span(asked: string | undefined, size: number): [number, number] | null {
+  const part = /^bytes=(\d*)-(\d*)$/.exec(asked ?? '');
+  if (!part) return [0, size - 1];
+  const [, from = '', to = ''] = part;
+  const [first, last] =
+    from === '' ? [size - Number(to), size - 1] : [Number(from), to === '' ? size - 1 : Math.min(Number(to), size - 1)];
+  return first >= 0 && first <= last && (from !== '' || to !== '') ? [first, last] : null;
+}
+
+/** Serves `/art/<hash>.<ending>` from the staged builds, as the art's Worker serves it from its bucket: a part where
+ *  a range asks one, as a video seeks by ranges. */
+function art(): Plugin {
+  const files = new Map<string, string>(
+    Object.values(ART).map(([from, hash]) => [`/${hash}${from.slice(from.lastIndexOf('.'))}`, from]),
+  );
+  return {
+    name: 'stargrim-art',
+    configureServer(server) {
+      server.middlewares.use('/art', (request, response) => {
+        const from = files.get((request.url ?? '').split('?')[0] ?? '');
+        if (from === undefined) {
+          response.statusCode = 404;
+          response.end('Not a file of the art (client/src/platform/art.ts)');
+          return;
+        }
+        const path = join(STAGED, from);
+        let size: number;
+        try {
+          size = statSync(path).size;
+        } catch {
+          response.statusCode = 404;
+          response.end(`${from} is not staged: run tools/stargrim/intake.py with --stage ${STAGED}`);
+          return;
+        }
+        const part = span(request.headers.range, size);
+        response.setHeader('accept-ranges', 'bytes');
+        response.setHeader('content-type', KINDS[from.slice(from.lastIndexOf('.') + 1)] ?? 'application/octet-stream');
+        if (part === null) {
+          response.statusCode = 416;
+          response.setHeader('content-range', `bytes */${size}`);
+          response.end();
+          return;
+        }
+        const [first, last] = part;
+        response.setHeader('content-length', String(last - first + 1));
+        if (request.headers.range !== undefined) {
+          response.statusCode = 206;
+          response.setHeader('content-range', `bytes ${first}-${last}/${size}`);
+        }
+        if (request.method === 'HEAD') response.end();
+        else createReadStream(path, { start: first, end: last }).pipe(response);
+      });
+    },
+  };
+}
 
 // No cross-origin isolation headers: the threads talk by messages, not shared memory, so nothing needs them.
 export default defineConfig({
   root: 'client',
+  plugins: [art()],
   // The game's thread loads its parts as it needs them, so its workers are modules that can be split.
   worker: { format: 'es' },
   build: { outDir: '../dist', emptyOutDir: true },

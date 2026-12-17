@@ -58,7 +58,7 @@ it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and i
 | shaders (valid WGSL) | `cargo xtask shaders`, run within the check |
 | tests (Rust) | `cargo test --workspace --locked --no-fail-fast` |
 | tests (TypeScript) | `npm run -s test` |
-| tests (Python) | `python3 -B tools/stargrim/test_intake.py`: the Stargrim builds' loader, offline ([[Checking the Stargrim Builds]]) |
+| tests (Python) | `python3 -B -m unittest discover -s tools/stargrim -p 'test_*.py'`: the Stargrim builds' loader and the art's table, offline ([[Checking the Stargrim Builds]]) |
 | build (Workers) | `npm run -s bundle`: each Worker bundled by Wrangler as a deploy bundles it (`--dry-run`), uploaded nowhere |
 | build (client) | `npm run -s build` |
 

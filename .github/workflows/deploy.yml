@@ -1,5 +1,5 @@
-# The game on Cloudflare: the accounts, the rooms and the game's page, deployed on each push to main and when run by
-# hand. The page is built to play online in the rooms and accounts this run deployed.
+# The game on Cloudflare: the accounts, the rooms, the art and the game's page, deployed on each push to main and when
+# run by hand. The page is built to play online in the rooms and accounts this run deployed, with the art it serves.
 name: deploy
 
 on:
@@ -68,6 +68,18 @@ jobs:
           sed -i "s/00000000-0000-0000-0000-000000000000/$uuid/" server/accounts/wrangler.jsonc
           grep -q "$uuid" server/accounts/wrangler.jsonc
           npx wrangler d1 migrations apply DB --remote --config server/accounts/wrangler.jsonc
+      # The first deploy makes the art's bucket, which its Worker serves.
+      - name: The art
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets"
+          if ! curl -fsS -o /dev/null -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/stargrim-art"; then
+            curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' \
+              --data '{"name":"stargrim-art"}' "$api" > /dev/null
+          fi
+          npx wrangler deploy --config server/art/wrangler.jsonc --var "COMMIT:$GITHUB_SHA" | tee "$RUNNER_TEMP/art.log"
+          art=$(grep -oE 'https://stargrim-art\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/art.log" | head -1)
+          [ -n "$art" ] || { echo "::error::The art's deploy named no address."; exit 1; }
+          echo "ART=$art" >> "$GITHUB_ENV"
       # The accounts first: the rooms' service binding reaches theirs.
       - name: The accounts
         run: |
@@ -86,9 +98,9 @@ jobs:
           echo "ROOMS=$rooms" >> "$GITHUB_ENV"
       # A new version reaches Cloudflare's every place within seconds, not at once, and until then the last answers:
       # each is asked again for up to a minute.
-      - name: The accounts and the rooms answer as this commit
+      - name: The accounts, the rooms and the art answer as this commit
         run: |
-          for health in "$ACCOUNTS/v1/health" "$ROOMS/health"; do
+          for health in "$ACCOUNTS/v1/health" "$ROOMS/health" "$ART/health"; do
             for try in $(seq 30); do
               curl -fsS --retry 5 --retry-all-errors "$health" | jq -e --arg commit "$GITHUB_SHA" '.commit == $commit' \
                 > /dev/null && continue 2
@@ -97,12 +109,22 @@ jobs:
             echo "::error::$health never answered as this commit."
             exit 1
           done
-      # The page names the rooms and accounts it plays in, written into this run's copy of `address.ts` alone.
+      # Each file of the art the bucket lacks, before any page names it. The handoff's downloads are fetched only for
+      # those, so a deploy that adds no art fetches nothing.
+      - name: The art's files
+        run: |
+          mkdir -p "$RUNNER_TEMP/downloads"
+          python3 -B tools/stargrim/art.py --to "$ART" --bucket stargrim-art --cache "$RUNNER_TEMP/downloads" \
+            --stage "$RUNNER_TEMP/staged"
+      # The page names the rooms, the accounts and the art it plays with, written into this run's copies of
+      # `address.ts` and `art.ts` alone.
       - name: The page
         run: |
           sed -i "s|{ rooms: '', accounts: '' }|{ rooms: '${ROOMS/https:/wss:}', accounts: '$ACCOUNTS' }|" \
             client/src/net/address.ts
           grep -qF "accounts: '$ACCOUNTS'" client/src/net/address.ts
+          sed -i "s|^export const ART_AT = '';|export const ART_AT = '$ART';|" client/src/platform/art.ts
+          grep -qF "ART_AT = '$ART';" client/src/platform/art.ts
           npm run -s build
           # The first deploy makes the project.
           if ! npx wrangler pages project list --json | grep -q '"stargrim"'; then
