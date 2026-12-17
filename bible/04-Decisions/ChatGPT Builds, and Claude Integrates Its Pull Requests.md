@@ -10,12 +10,19 @@ status: in force
 >
 > This will be our workflow from now on"
 
+As the first pull requests were readied:
+
+> "So I want to make sure you keep all the work coming over intact. Dont make any design changes yourself as a lot is
+> already established"
+
 ## What it settles
 
 - The owner builds in ChatGPT, and ChatGPT's pull requests come to this repository.
 - Claude integrates each one: organises it, settles the server infrastructure it needs, updates the documentation,
   the rules and the checks, and looks for issues and bugs.
 - This is the workflow from now on.
+- All the work that comes over is kept intact, and Claude makes no design changes to it: much of it is already
+  established.
 
 ## Claude's calls
 

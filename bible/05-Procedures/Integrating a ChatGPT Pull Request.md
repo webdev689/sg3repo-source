@@ -13,18 +13,21 @@ The owner builds in ChatGPT, and Claude integrates what its pull requests bring
 3. **Bring it into the session's branch**: `git fetch origin pull/<number>/head`, then `git merge FETCH_HEAD`, so its
    commits stay ChatGPT's. Its own branch is never pushed to. Once the integration merges, GitHub marks it merged as
    its commits reach main, or else Claude closes it with a link to the integration.
-4. **Integrate it**, all in the same branch:
-   - **Organise**: each file has one job, where the vault's layout and the code's layers put it; what nothing uses
-     goes.
+4. **Integrate it**, all in the same branch, keeping everything it brings intact: nothing of it is dropped, and none of
+   its design is changed, as much of it is already established
+   ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
+   - **Organise**: each file has one job, where the vault's layout and the code's layers put it; what it brings is
+     moved and split, never cut.
    - **The server**: the messages, the room, the accounts and the deploy follow what it adds ([[Messages]],
      [[The Server]], [[Accounts]], [[Deploying]]).
    - **The bible**: each note says what the code does once it merges ([[Writing Notes]]), and the [[Hand-off]] says
-     where the work then stands. Game design it carries goes to the owner, as any other ([[Recording a Decision]]).
+     where the work then stands. The game design it carries stands as it came; where two parts of it disagree, Claude
+     asks the owner which holds.
    - **The rules and checks**: the repo checks learn any new kind of file it brings ([[Running the Checks]]), and a
      picture loses the C2PA stamp the commit guard refuses.
    - **Every screen**: the game opened in a headless browser as a phone held both ways, a tablet, a desktop and a
      wide screen fills each without scrolling or errors ([[Every Screen Size and Mobile From the Start]]).
-   - **Issues and bugs**: a review of the whole change, and tests of what it adds. A bug is fixed, or, where the fix
-     is the owner's choice, asked.
+   - **Issues and bugs**: a review of the whole change, and tests of what it adds. A bug is fixed where the fix changes
+     no design; where it would, Claude asks the owner.
 5. **One pull request** from the session's branch, done once `cargo xtask check` passes in CI on its head, and merged
    only on the owner's yes.
