@@ -15,7 +15,8 @@ above it.
 | `page` | The page's thread | `platform` |
 | `gpu` | The game's thread | `platform` |
 | `net` | The game's thread | `platform`, `rules` |
-| `game` | The game's thread | `platform`, `gpu`, `net`, `rules` |
+| `mission` | The game's thread | `platform`, `gpu`, `rules` |
+| `game` | The game's thread | `platform`, `gpu`, `mission`, `net`, `rules` |
 
 The three entry points stand above every layer: `page/main.ts`, `game/gameWorker.ts` and `room/roomWorker.ts`.
 Nothing imports them but each other, as the page starts the game's worker and the game the room's. Any layer may

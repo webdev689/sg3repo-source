@@ -42,4 +42,9 @@ export default defineConfig(
       '@typescript-eslint/triple-slash-reference': ['error', { path: 'never', types: 'never', lib: 'never' }],
     },
   },
+  {
+    // ChatGPT's mission keeps its own short names, so each line can be held against the line it came from.
+    files: ['client/src/mission/**'],
+    rules: { 'id-length': 'off' },
+  },
 );

@@ -29,6 +29,7 @@ Its code sits in layers that import only downward ([[The Client Has One-Way Laye
 | `rules` | The game thread | The walker and combat, through their WebAssembly door |
 | `net` | The game thread | Reaches the room, signs in, predicts the player's moves |
 | `gpu` | The game thread | Draws with WebGPU |
+| `mission` | The game thread | Draws The Hollow Orbit and its HUD, as ChatGPT built them |
 | `game` | The game thread | Runs the frames and holds the world |
 | `room` | Its own worker | The room a player plays alone |
 
