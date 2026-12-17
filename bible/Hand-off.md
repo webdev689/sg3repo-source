@@ -8,6 +8,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
+- **The workflow from now on**: the owner builds in ChatGPT and sends its pull requests over, and Claude integrates
+  each ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[Integrating a ChatGPT Pull Request]]).
 - **Stargrim has turned.** It is now a competitive PvE shared experience, similar to Helldivers
   ([[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]]), designed in the owner's
   [[Game Design]], which arrives a revision at a time and replaces the copy in `00-Game` whole, its author appendix
@@ -17,7 +19,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Architecture]]): the game page, walking the player's body seen from above as a marker ([[GPU Drawing]]), the
   room stepping every player's walker and combat ([[The Room]], [[The Walker]], [[Combat]]), the rooms online and the
   accounts ([[The Server]], [[Accounts]]).
-- **The sprites come next**: the owner makes them in ChatGPT and hands them over
+- **Every screen, from the start**: the game and its UI are built for every screen size and for mobile as each part
+  comes ([[Every Screen Size and Mobile From the Start]]). How touch plays and how much each screen shows wait on the
+  owner ([[How the Probe Is Moved]], [[How Much of the World a Screen Shows]]).
+- **The sprites come next**: the owner makes them in ChatGPT and sends them over
   ([[The Current Rendering Pipeline Goes Away]]). Where they are kept waits on the owner
   ([[Where the Sprites Are Kept]]). The rules' frame counts are placeholders until the sprites' frames set them.
 - **The game is live** ([[Everything Merges and Deploys]]): each push to main deploys the accounts, the rooms and the

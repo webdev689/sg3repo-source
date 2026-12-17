@@ -45,3 +45,4 @@ The owner makes every sprite in ChatGPT ([[The Current Rendering Pipeline Goes A
 The game page's bodies move, online and alone, by placeholder controls ([[Prediction]]):
 
 - [[How the Probe Is Moved]]
+- [[How Much of the World a Screen Shows]]

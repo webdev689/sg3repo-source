@@ -59,6 +59,9 @@ sound and shows the canvas the game draws into. [[GPU Drawing]] says how the gam
 - **The canvas's size.** A `ResizeObserver` reads the canvas in device pixels where the browser tells them, else its
   CSS size times the pixel ratio; a change of the ratio alone is heard too. The game thread fits the size to the
   largest the device draws ([[GPU Drawing]]).
+- **The page on a phone.** A finger neither scrolls, zooms, refreshes nor selects the page, which follows a phone
+  browser's bars as they come and go; the words it shows stay clear of a notch and a home bar
+  ([[Every Screen Size and Mobile From the Start]]).
 - **Sound.** The page holds the `AudioContext`, woken by the player's first key or click, and tells the game thread
   its clock every 60 frames. The game thread sets each sound at a time on that clock, a little ahead so none comes
   late, and sends a frame's sounds in one message before it draws. No sound is loaded yet.
