@@ -9,6 +9,8 @@ code:
   - client/src/gpu/gpuTimer.ts#GpuTimer
   - client/src/gpu/canvasSize.ts#fitted
   - client/src/gpu/usage.ts
+  - client/src/gpu/spriteBatch.ts#SpriteBatch
+  - client/src/gpu/spriteBatch.test.ts
   - client/src/game/look.ts#PLACEHOLDER_LOOK
   - client/src/game/look.ts#PLACEHOLDER_FRAMING
   - client/src/game/camera.ts#Camera
@@ -43,6 +45,18 @@ work: the game thread hands it where the bodies are, and one draw.
   kept in the tab's session storage, and only while it is shown; past that it shows the player the line.
 - **GPU time.** With `?perf`, a ring of three query sets times each frame's pass on the GPU, read back without
   waiting on it, for the readout.
+
+## Sprite layers
+
+[[Playable ChatGPT Builds Target SG3 Directly]]. A feature can use `SpriteBatch` to draw a straight-alpha atlas
+over a submitted, single-sample colour target. The caller owns the sheet and target. Create a batch once for its
+sheet and output format. Submit the scene first, then call `draw` with that same target in the same frame.
+Release the instance buffer with `destroy` when the layer leaves.
+
+Each sprite gives a device-pixel anchor, a scale and an array of crops. Each crop gives its own pixel rectangle
+and pivot. Shared edges round to the same pixel, including between two strips of one character. One instanced
+draw per batch reads exact texels. Draw in back-to-front order. The layer has no world depth test.
+The live walker view uses the marker path. The atlas draw is available to features that supply their own art.
 
 ## Limits
 
