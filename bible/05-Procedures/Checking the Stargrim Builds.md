@@ -15,7 +15,8 @@ code:
 Follow [[Integrating a ChatGPT Pull Request]]. Run from the root of the integration checkout.
 The [five downloads](https://github.com/webdev689/sg3repo-source/releases/tag/sg3-handoff-1)
 hold the original packages. Keep both the cache and the extracted builds outside Git
-([[Generated Files Stay Out of Git]]). Permanent storage stays open in [[Where the Sprites Are Kept]].
+([[Generated Files Stay Out of Git]]). The live game loads what it plays from Stargrim's own R2 bucket
+([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
 
 ## Get a playable reference
 

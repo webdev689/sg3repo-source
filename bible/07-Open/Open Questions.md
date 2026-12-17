@@ -38,7 +38,6 @@ The room steps blows and shots; what they can hit is the owner's ([[The Room]]):
 
 The owner makes every sprite in ChatGPT ([[The Current Rendering Pipeline Goes Away]]):
 
-- [[Where the Sprites Are Kept]]
 - [[The Stargrim Builds' Proposals]]
 
 ## Playing

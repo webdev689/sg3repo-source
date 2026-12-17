@@ -29,5 +29,6 @@ As the first pull requests were readied:
 | Call | Where |
 |---|---|
 | A ChatGPT pull request is merged into the session's own branch, and integrated there in one pull request of its own; ChatGPT's branch is never pushed to | [[Integrating a ChatGPT Pull Request]] |
+| The art, film and sound the live game plays load from Stargrim's own Cloudflare R2 bucket, filled by the deploy from the pinned downloads, which stay in the GitHub release, outside git: the server's infrastructure, on Cloudflare as the owner asked of the forge's renders ([[The Forge's Renders Are Published and Fetched as No Shores Does]]), and Stargrim's own, as No Shores' bucket stays No Shores' | [[Checking the Stargrim Builds]] |
 
 Links: [[Integrating a ChatGPT Pull Request]], [[The Current Rendering Pipeline Goes Away]], [[Recording a Decision]]

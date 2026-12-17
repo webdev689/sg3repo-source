@@ -30,9 +30,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   Keel Yard, Raum, Conquest and the planets. The audio stays as it came until the owner picks takes. Each is drawn
   anew with WebGPU and its rules move into Rust, decided by the room ([[Architecture]]); how it looks, sounds and
   plays stays as it came ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]). The page's marker, the walker
-  and the placeholder controls give way to them. Where the live game loads the art from waits on the owner
-  ([[Where the Sprites Are Kept]]), and so do the proposals the builds mark for review
-  ([[The Stargrim Builds' Proposals]]).
+  and the placeholder controls give way to them. The live game loads the art from Stargrim's own R2 bucket, filled
+  by the deploy ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]). The proposals the builds mark for
+  review wait on the owner ([[The Stargrim Builds' Proposals]]).
 - **The game is live** ([[Everything Merges and Deploys]]): each push to main deploys the accounts, the rooms and the
   page at stargrim.pages.dev, which plays online in them ([[Deploying]]). The accounts on the Workers Free plan
   serve guests, but a password's hashing needs the paid plan's processor time ([[Accounts]]), and what one very large
