@@ -1,0 +1,17 @@
+// The art's Worker: the game's art, film and sound, out of Stargrim's own R2 bucket, each file named by the hash of
+// its bytes, so a name is never reused and every answer may be kept for good. The deploy fills the bucket.
+{
+  "name": "stargrim-art",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // The page needs an address for the art, and Stargrim has no route of its own yet. No preview addresses: there is
+  // one bucket, and each would serve it again.
+  "workers_dev": true,
+  "preview_urls": false,
+  "r2_buckets": [{ "binding": "ART", "bucket_name": "stargrim-art" }],
+  "vars": {
+    // The commit a deploy came from, which /health names; empty here, set by the deploy.
+    "COMMIT": "",
+  },
+}

@@ -1,0 +1,66 @@
+"""Offline checks for the art's table and the putting of what the bucket lacks."""
+
+import hashlib
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+if __package__:
+    from . import art
+else:
+    import art
+
+FILM = b"film bytes"
+SHA = hashlib.sha256(FILM).hexdigest()
+ROW = f"  'opening/film': ['opening/work/flight.webm', '{SHA}', {len(FILM)}],"
+
+
+class ArtTests(unittest.TestCase):
+    def test_the_table_reads_each_line_as_a_file(self):
+        self.assertEqual(art.table(f"export const ART = {{\n{ROW}\n}};"),
+                         [("opening/film", "opening/work/flight.webm", SHA, len(FILM))])
+
+    def test_the_real_table_reads(self):
+        self.assertTrue(art.table(art.TABLE.read_text(encoding="utf-8")))
+
+    def test_a_line_that_names_a_file_but_does_not_read_is_refused(self):
+        for line in (ROW.replace(SHA, SHA[:63]), ROW.replace(",", ", ", 1), ROW.replace("work/", "../")):
+            with self.assertRaises(ValueError, msg=line):
+                art.table(line)
+
+    def test_a_name_twice_is_refused(self):
+        with self.assertRaises(ValueError):
+            art.table(f"{ROW}\n{ROW}")
+
+    def test_the_bucket_name_is_the_hash_and_the_ending(self):
+        self.assertEqual(art.key("opening/work/flight.webm", SHA), SHA + ".webm")
+
+    def test_check_finds_a_file_missing_or_changed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp)
+            files = art.table(ROW)
+            self.assertEqual(art.check(files, stage), ["opening/film"])
+            (stage / "opening/work").mkdir(parents=True)
+            (stage / "opening/work/flight.webm").write_bytes(FILM)
+            self.assertEqual(art.check(files, stage), [])
+            (stage / "opening/work/flight.webm").write_bytes(FILM.upper())
+            self.assertEqual(art.check(files, stage), ["opening/film"])
+
+    def test_put_puts_only_what_is_not_served(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp)
+            (stage / "opening/work").mkdir(parents=True)
+            (stage / "opening/work/flight.webm").write_bytes(FILM)
+            files = art.table(ROW)
+            with patch.object(art, "served", return_value=True), patch.object(art.subprocess, "run") as run:
+                art.put(files, "https://art.test", "bucket", stage, stage)
+            run.assert_not_called()
+            with patch.object(art, "served", return_value=False), patch.object(art.subprocess, "run") as run:
+                art.put(files, "https://art.test", "bucket", stage, stage)
+            run.assert_called_once()
+            self.assertIn(f"bucket/{SHA}.webm", run.call_args.args[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

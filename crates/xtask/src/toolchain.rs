@@ -53,8 +53,12 @@ const STEPS: [Step; 11] = [
         args: &["test", "--workspace", "--locked", "--no-fail-fast"],
     },
     Step { name: "tests (TypeScript)", program: Program::Npm, args: &["run", "-s", "test"] },
-    // The Stargrim builds' loader, offline: no download and no media.
-    Step { name: "tests (Python)", program: Program::Python, args: &["-B", "tools/stargrim/test_intake.py"] },
+    // The Stargrim builds' loader and the art's table, offline: no download and no media.
+    Step {
+        name: "tests (Python)",
+        program: Program::Python,
+        args: &["-B", "-m", "unittest", "discover", "-s", "tools/stargrim", "-p", "test_*.py"],
+    },
     Step { name: "build (Workers)", program: Program::Npm, args: &["run", "-s", "bundle"] },
     Step { name: "build (client)", program: Program::Npm, args: &["run", "-s", "build"] },
 ];

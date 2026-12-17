@@ -49,3 +49,4 @@ Each part has its own note:
 - [[The Connection]]: how the game reaches its room, online or alone, signs in, and holds on to it.
 - [[Prediction]]: the player's own moves shown at once, corrected by the room's word, and everyone else drawn between
   the room's snapshots.
+- [[The Art]]: the art, film and sound, out of Stargrim's own R2 bucket by the hash of each file's bytes.
