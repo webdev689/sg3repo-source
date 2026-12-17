@@ -4,8 +4,10 @@
 
 /** The kinds of file the art holds, by the ending of its name. */
 export const KINDS: Readonly<Record<string, string>> = {
+  bin: 'application/octet-stream',
   flac: 'audio/flac',
   json: 'application/json',
+  mp3: 'audio/mpeg',
   ogg: 'audio/ogg',
   png: 'image/png',
   txt: 'text/plain; charset=utf-8',
