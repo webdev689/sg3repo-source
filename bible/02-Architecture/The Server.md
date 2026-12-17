@@ -53,7 +53,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 - **The host** (`shared/rooms/roomHost.ts`) is the same online and alone. It is handed each socket (to send to and to
   close), a clock, and how a ticket signs in:
   - A socket says hello first, within 5 seconds: the page's protocol and a one-time ticket ([[Messages]]). The host
-    redeems the ticket through the accounts' `Tickets.redeem` for the account ([[Accounts]]); only then does the
+    redeems the ticket through the accounts' `ForRooms.redeem` for the account ([[Accounts]]); only then does the
     player join the room and get the welcome.
   - One account plays once in a room: a join from another tab closes the older socket.
   - One network (an IPv6 address by its /48) plays in at most 4 places in a room, a placeholder, so no one network

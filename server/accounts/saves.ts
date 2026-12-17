@@ -1,0 +1,41 @@
+/**
+ * Each account's saves, one a game, for the rooms alone: a room loads a player's when they join and keeps it each
+ * time the game saves, so a commander resumes where they left off from any machine. The rooms are trusted (their
+ * service binding is the only way in), but a save is bounded all the same.
+ */
+
+import type { Db } from './database.ts';
+
+/** The most a save holds, bytes of its JSON: a profile is a few hundred. */
+export const SAVE_MOST = 8192;
+/** A game's name, as the rooms give it. */
+export const GAME = /^[a-z0-9.-]{1,64}$/;
+
+/** The save `account` keeps for `game`, or null when it has none. */
+export async function loadSave(database: Db, account: string, game: string): Promise<string | null> {
+  if (!GAME.test(game)) return null;
+  const row = await database
+    .prepare('SELECT body FROM saves WHERE account_id = ?1 AND game = ?2')
+    .bind(account, game)
+    .first<{ body: string }>();
+  return row?.body ?? null;
+}
+
+/** Keeps `body` as the save of `account` for `game`, in place of the one before; false when it is refused (a game
+ *  not named as one, a body past SAVE_MOST or not JSON) or the account is gone. */
+export async function keepSave(database: Db, account: string, game: string, body: string, now: number) {
+  if (!GAME.test(game) || new TextEncoder().encode(body).length > SAVE_MOST) return false;
+  try {
+    JSON.parse(body);
+  } catch {
+    return false;
+  }
+  const kept = await database
+    .prepare(
+      `INSERT INTO saves (account_id, game, body, saved_at) SELECT id, ?2, ?3, ?4 FROM accounts WHERE id = ?1
+       ON CONFLICT (account_id, game) DO UPDATE SET body = excluded.body, saved_at = excluded.saved_at`,
+    )
+    .bind(account, game, body, now)
+    .run();
+  return kept.meta.changes > 0;
+}

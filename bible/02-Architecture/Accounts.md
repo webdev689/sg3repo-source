@@ -3,7 +3,8 @@ type: system
 status: live
 code:
   - server/accounts/wrangler.jsonc
-  - server/accounts/worker.ts#Tickets
+  - server/accounts/worker.ts#ForRooms
+  - server/accounts/saves.ts
   - server/accounts/api.ts#handle
   - server/accounts/routes.ts#ROUTES
   - server/accounts/signIn.ts
@@ -33,7 +34,7 @@ Ported from No Shores ([[The Accounts]]).
 ## How it works
 
 - **Its own Worker over D1** (`server/accounts/`), apart from the rooms, so a rooms deploy signs no one out. The page
-  reaches its web API; the rooms reach its `Tickets` entrypoint through their service binding.
+  reaches its web API; the rooms reach its `ForRooms` entrypoint through their service binding.
 - **The routes are one table** (`routes.ts`): each declares its method, path, who may ask, which of Cloudflare's
   counts it meets first, its limits in the order they count, and its answer. `api.ts` holds each route to its entry,
   so no answer repeats a check, and a test walks the table.
@@ -70,10 +71,13 @@ Ported from No Shores ([[The Accounts]]).
   it is dressed, none claims to speak for the game, and no two differ only by look-alike letters (their skeleton):
   such a name is refused in words apart from one that is taken. Taking one is one conditional write.
 - **Join tickets.** A live session asks for a ticket naming a room. It is 32 random bytes, kept only as its SHA-256
-  with the room and a minute's expiry, and goes with its session. The room redeems it through `Tickets.redeem`, which
+  with the room and a minute's expiry, and goes with its session. The room redeems it through `ForRooms.redeem`, which
   spends it at once (`DELETE ... RETURNING`) and answers the account and its username only if the room matches and
   the minute has not passed. The rooms trust that answer, and the accounts trust the rooms: the service binding is the
   only way in.
+- **Saves.** Each account keeps one save a game (`saves.ts`): the room loads a player's when they join and keeps it
+  each time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. A save is JSON
+  of at most 8 KB under a game's name, and goes with its account.
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),
   account, name, or everywhere. An IPv6 address that maps an IPv4 address (`::ffff:a.b.c.d`) counts as that address.
   Sign-in and a new guest, and every route that reads a session token, are counted first by address by one of

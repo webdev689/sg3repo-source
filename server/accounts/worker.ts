@@ -1,6 +1,7 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { handle } from './api.ts';
 import { sweep } from './housekeeping.ts';
+import { keepSave, loadSave } from './saves.ts';
 import { type Redeemed, redeem } from './tickets.ts';
 
 /** The bindings `wrangler.jsonc` declares. */
@@ -14,12 +15,20 @@ interface Env {
 }
 
 /**
- * For the rooms alone, reached through their service binding and never from the web: whose a join ticket is. The
- * rooms trust its answer, and it trusts the rooms, as the binding is the only way in.
+ * For the rooms alone, reached through their service binding and never from the web: whose a join ticket is, and
+ * each account's saves. The rooms trust its answers, and it trusts the rooms, as the binding is the only way in.
  */
-export class Tickets extends WorkerEntrypoint<Env> {
+export class ForRooms extends WorkerEntrypoint<Env> {
   redeem(ticket: string, room: string): Promise<Redeemed | null> {
     return redeem(this.env.DB, ticket, room, Date.now());
+  }
+
+  loadSave(account: string, game: string): Promise<string | null> {
+    return loadSave(this.env.DB, account, game);
+  }
+
+  keepSave(account: string, game: string, body: string): Promise<boolean> {
+    return keepSave(this.env.DB, account, game, body, Date.now());
   }
 }
 

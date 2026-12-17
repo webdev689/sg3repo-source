@@ -1,4 +1,4 @@
-import type { Tickets } from '../accounts/worker.ts';
+import type { ForRooms } from '../accounts/worker.ts';
 import { front } from './front.ts';
 import { RoomObject } from './roomObject.ts';
 
@@ -7,8 +7,8 @@ export { RoomObject };
 /** The bindings `wrangler.jsonc` declares. */
 export interface Env {
   readonly ROOMS: DurableObjectNamespace<RoomObject>;
-  /** The accounts' `Tickets`, which say whose a join ticket is. */
-  readonly ACCOUNTS: Service<Tickets>;
+  /** The accounts' `ForRooms`, which say whose a join ticket is and keep each account's saves. */
+  readonly ACCOUNTS: Service<ForRooms>;
   /** Joins counted by address at Cloudflare. */
   readonly JOINS: RateLimit;
   /** Joins counted by network at Cloudflare. */

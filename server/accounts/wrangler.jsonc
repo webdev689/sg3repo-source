@@ -1,5 +1,5 @@
 // The accounts' Worker: sign-in for every player, over D1, apart from the rooms, so a rooms deploy signs no one out.
-// The rooms reach its Tickets entrypoint through their service binding; the page reaches its web API.
+// The rooms reach its ForRooms entrypoint through their service binding; the page reaches its web API.
 {
   "name": "stargrim-accounts",
   "main": "worker.ts",
