@@ -3,7 +3,17 @@
 // starts, so nothing the page says before the game's code has loaded is lost.
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
-import { type PerfSaid, type Start, type ToGame, type ToPage, unhandled, type View } from '../platform/messages.ts';
+import {
+  type Choice,
+  type MenuSaid,
+  type PerfSaid,
+  type Prefs,
+  type Start,
+  type ToGame,
+  type ToPage,
+  unhandled,
+  type View,
+} from '../platform/messages.ts';
 import type { Platform, Store } from '../platform/platform.ts';
 import type { Line } from '../platform/words.ts';
 import { openStore } from './store.ts';
@@ -30,9 +40,11 @@ export class PageLink implements Platform {
   pad: Pad | null = null;
   perfShown = false;
   search = '';
+  prefs: Prefs | null = null;
   readonly sound: SoundOut;
   readonly store: Store;
   private input: InputEvent[] = [];
+  private choices: Choice[] = [];
   private readonly faults = new Set<string>();
   private readonly send: (message: ToPage) => void;
 
@@ -59,6 +71,12 @@ export class PageLink implements Platform {
       case 'clock':
         this.sound.heardClock(message.clock);
         return;
+      case 'prefs':
+        this.prefs = message.prefs;
+        return;
+      case 'choice':
+        this.choices.push(message.choice);
+        return;
       default:
         unhandled(message);
     }
@@ -69,6 +87,16 @@ export class PageLink implements Platform {
     const taken = this.input;
     this.input = [];
     return taken;
+  }
+
+  takeChoices(): readonly Choice[] {
+    const taken = this.choices;
+    this.choices = [];
+    return taken;
+  }
+
+  menus(said: MenuSaid): void {
+    this.send(said);
   }
 
   lock(want: boolean): void {

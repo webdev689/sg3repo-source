@@ -42,6 +42,9 @@ export const ART = {
   'mission/score/effects-index': ['derived/score/effects.json', '961f754f7654ee18ef040fc188984b4eb81ee26e3746695c7e76d454999d16df', 2267],
   'mission/crew/native': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/crew/native.png', '9996c4426a450715cfd0d1a83d24db0cecb5ad14a4b450a7cf17804f8499e2e9', 80926],
   'mission/crew/skin': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/crew/skin.json', '2ff36e28beeec71bfb42a091d5e9f1fdd29f311430dd7314947c5dbec5d570cb', 433],
+  'fonts/space-grotesk': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/assets/SpaceGrotesk-Bold.woff2', '15f8c7a32470b60f7568c555a9d3e82e1445e345a1bd28ae539a1b1bd18ce98a', 30772],
+  'fonts/space-grotesk-licence': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/assets/OFL-SpaceGrotesk.txt', '564ce565c371c5e5bbf286006565a7c9aa55a9f56e7ca58d56e05d649dd61a72', 4495],
+  'mission/menus/weapons': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/export/FirstPerson/large.png', '658e20a916baffddab7bbe421aec63b11155a8cf3b6b2bc196c0f54fdceb5bbb', 22042],
 } as const satisfies Readonly<Record<string, readonly [string, string, number]>>;
 
 /** The name of a file of the art. */

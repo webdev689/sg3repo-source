@@ -25,6 +25,7 @@ function hostWith(overrides: Partial<HostParts> = {}) {
       close: () => done.push('close sound'),
     },
     lock: { want: (want) => done.push(`lock ${want}`) },
+    menus: { heard: (said) => done.push(`menus ${said.kind}`) },
     perf: null,
     pad: () => pad,
     reload: () => done.push('reload'),
@@ -169,6 +170,15 @@ test("the game's ask for the pointer's lock goes to the page's lock", async () =
   await started(host);
   host.heard({ kind: 'lock', want: true });
   assert.deepEqual(done, ['lock true']);
+});
+
+test("the game's word to the menus goes to the menus", async () => {
+  const { host, done } = hostWith();
+  await started(host);
+  host.heard({ kind: 'announce', text: 'Tag recovered' });
+  host.heard({ kind: 'menu', menu: null, prefs: { steady: false, assist: true, story: false, volume: 0.78, sens: 1 } });
+  host.heard({ kind: 'playing', where: 'raum' });
+  assert.deepEqual(done, ['menus announce', 'menus menu', 'menus playing']);
 });
 
 test("the room's line replaces its last, and a line for nothing takes it away", async () => {

@@ -19,6 +19,12 @@ const BRIDGE: &[&str] = &[
     // controls a keyboard and a screen reader reach, before the game's thread starts.
     "client/src/page/opening.ts",
     "client/src/page/openingLook.ts",
+    // The Hollow Orbit's menus, as ChatGPT built them: forms, sliders and tabs a keyboard, a pad and a screen reader
+    // work, over a stage that holds the canvas, kept in their own markup and style.
+    "client/src/page/menu.ts",
+    "client/src/page/menuForms.ts",
+    "client/src/page/menuKeys.ts",
+    "client/src/page/menuLook.ts",
 ];
 
 /// What builds, styles or writes into a page's elements, and what each is called in a problem. A line is read

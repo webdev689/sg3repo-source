@@ -4,6 +4,7 @@ import { Caller } from '../platform/call.ts';
 import type { Pad } from '../platform/input.ts';
 import {
   type GameCalls,
+  type MenuSaid,
   type PerfSaid,
   type SoundCommand,
   type ToGame,
@@ -33,6 +34,8 @@ export interface HostParts {
     close(): void;
   };
   readonly lock: { want(want: boolean): void };
+  /** The mission's menus, and the stage around them. */
+  readonly menus: { heard(said: MenuSaid): void };
   /** The performance readout, where the address asks for one. */
   readonly perf: { measured(perf: PerfSaid): void; faulted(): void } | null;
   /** The pad as read now, if it changed (`PadReader.read`). */
@@ -113,6 +116,16 @@ export class PageHost {
         return;
       case 'say':
         this.said(message.line);
+        return;
+      case 'menu':
+      case 'portrait':
+      case 'notRegistered':
+      case 'announce':
+      case 'skip':
+      case 'practice':
+      case 'loading':
+      case 'playing':
+        this.parts.menus.heard(message);
         return;
       case 'outdated':
         if (this.parts.reloadAllowedFor(message.protocol)) this.parts.reload();

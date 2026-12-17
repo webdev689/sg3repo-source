@@ -1,5 +1,5 @@
 import type { InputEvent, Pad } from './input.ts';
-import type { PerfSaid, ScoreCommand, View } from './messages.ts';
+import type { Choice, MenuSaid, PerfSaid, Prefs, ScoreCommand, View } from './messages.ts';
 import type { Line } from './words.ts';
 
 /** The game's sound, made on the page: a sound begun at `now()` has not passed when it gets there. */
@@ -51,4 +51,10 @@ export interface Platform {
   say(line: Line | null): void;
   /** Says the room speaks a protocol this build does not: the page reloads for the new build. */
   outdated(): void;
+  /** The settings the page read from its browser, or a menu changed since; null until the page says. */
+  readonly prefs: Prefs | null;
+  /** What the player chose in the page's menus since the last call, oldest first. */
+  takeChoices(): readonly Choice[];
+  /** Tells the page's menus, and the stage around them, what to show. */
+  menus(said: MenuSaid): void;
 }
