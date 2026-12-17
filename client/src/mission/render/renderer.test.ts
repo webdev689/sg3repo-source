@@ -1,0 +1,296 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Camera, G } from './g.ts';
+import { renderer } from './renderer.ts';
+import { AT, FRAME_FLOATS, WORLD_SHADER } from './shader.ts';
+
+/** A buffer, texture or pipeline the fake GPU made, and what was done with it. */
+interface Buffer {
+  readonly size: number;
+  readonly data: Float32Array;
+  destroyed: boolean;
+}
+interface Texture {
+  readonly width: number;
+  readonly height: number;
+  destroyed: boolean;
+}
+interface Pipeline {
+  readonly desc: GPURenderPipelineDescriptor;
+  readonly mode: number;
+}
+/** One thing a pass was asked to do. */
+type Step =
+  | { readonly pipeline: number }
+  | { readonly group: number; readonly picture: unknown }
+  | { readonly vertices: Buffer }
+  | { readonly draw: number; readonly first: number };
+
+/** A GPU that records what is asked of it: pipelines, buffers and their contents, textures, uploads, and each pass's
+ *  steps. A bind group keeps the picture its texture last showed. */
+function recordingDevice() {
+  const pipelines: Pipeline[] = [],
+    buffers: Buffer[] = [],
+    textures: Texture[] = [],
+    uploads: [unknown, Texture][] = [],
+    passes: Step[][] = [];
+  const shows = new Map<Texture, unknown>();
+  const device = {
+    createShaderModule: () => ({}),
+    createBindGroupLayout: () => ({}),
+    createPipelineLayout: () => ({}),
+    createRenderPipelineAsync: (desc: GPURenderPipelineDescriptor) => {
+      const pipeline = { desc, mode: Number(desc.fragment?.constants?.['mode']) };
+      pipelines.push(pipeline);
+      return Promise.resolve(pipeline);
+    },
+    createBuffer: ({ size }: { size: number }) => {
+      const buffer = { size, data: new Float32Array(size / 4), destroyed: false, destroy: () => undefined };
+      buffer.destroy = () => void (buffer.destroyed = true);
+      buffers.push(buffer);
+      return buffer;
+    },
+    createTexture: ({ size }: { size: [number, number] }) => {
+      const texture = { width: size[0], height: size[1], destroyed: false, destroy: () => undefined };
+      texture.destroy = () => void (texture.destroyed = true);
+      textures.push(texture);
+      return Object.assign(texture, { createView: () => ({ texture }) });
+    },
+    createSampler: () => ({}),
+    createBindGroup: ({ entries }: { entries: { resource: unknown }[] }) => ({ entries }),
+    queue: {
+      writeBuffer: (buffer: Buffer, offset: number, data: Float32Array, from = 0, count = data.length - from) =>
+        buffer.data.set(data.subarray(from, from + count), offset / 4),
+      copyExternalImageToTexture: (from: { source: unknown }, to: { texture: Texture }) => {
+        uploads.push([from.source, to.texture]);
+        shows.set(to.texture, from.source);
+      },
+      submit: () => undefined,
+    },
+    createCommandEncoder: () => ({
+      beginRenderPass: () => {
+        const steps: Step[] = [];
+        passes.push(steps);
+        return {
+          setPipeline: (pipeline: Pipeline) => steps.push({ pipeline: pipeline.mode }),
+          setBindGroup: (group: number, bound: { entries?: { resource: { texture?: Texture } }[] }) => {
+            const texture = bound.entries?.[0]?.resource.texture;
+            if (group === 1) steps.push({ group, picture: texture ? shows.get(texture) : undefined });
+          },
+          setVertexBuffer: (_slot: number, vertices: Buffer) => steps.push({ vertices }),
+          draw: (count: number, _instances = 1, first = 0) => steps.push({ draw: count, first }),
+          end: () => undefined,
+        };
+      },
+      finish: () => ({}),
+    }),
+  };
+  return { device: device as unknown as GPUDevice, pipelines, buffers, textures, uploads, passes };
+}
+
+/** A WebGPU canvas context as the thread's globals know it, handing out a texture of the canvas's size. */
+class ContextForTests {
+  configure(): void {}
+  getCurrentTexture() {
+    return { width: 768, height: 432, createView: () => ({}) };
+  }
+}
+Object.assign(globalThis, { GPUCanvasContext: ContextForTests });
+Object.defineProperty(navigator, 'gpu', {
+  value: { getPreferredCanvasFormat: () => 'bgra8unorm' },
+  configurable: true,
+});
+const canvas = { width: 768, height: 432, getContext: () => new ContextForTests() } as unknown as OffscreenCanvas;
+
+/** A picture of `width` by `height`. */
+const picture = (name: string, width = 4, height = 4) => ({ name, width, height }) as unknown as OffscreenCanvas;
+
+const CAM: Camera = { x: 0, y: 1.6, z: -5, yaw: 0, pitch: 0 };
+
+async function made() {
+  const gpu = recordingDevice();
+  const g: G = await renderer(gpu.device, canvas);
+  // The uniform buffer is the first buffer made.
+  const frame = () => gpu.buffers[0]?.data ?? new Float32Array(0);
+  return { ...gpu, g, frame };
+}
+
+test('five pipelines: the sky without a depth test, plain, tile and sprite with depth, glow added without writes', async () => {
+  const { pipelines } = await made();
+  const states = pipelines.map(({ mode, desc }) => [
+    mode,
+    desc.depthStencil?.depthCompare,
+    desc.depthStencil?.depthWriteEnabled,
+    [...(desc.fragment?.targets ?? [])].some((target) => target?.blend),
+    desc.primitive?.cullMode,
+  ]);
+  assert.deepEqual(states, [
+    [4, 'always', false, false, 'none'],
+    [0, 'less-equal', true, false, 'none'],
+    [1, 'less-equal', true, false, 'none'],
+    [2, 'less-equal', true, false, 'none'],
+    [5, 'less-equal', false, true, 'none'],
+  ]);
+  assert.equal(pipelines[0]?.desc.vertex.entryPoint, 'sky_corner');
+  assert.deepEqual(pipelines[4]?.desc.fragment?.targets, [
+    {
+      format: 'bgra8unorm',
+      blend: { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } },
+    },
+  ]);
+});
+
+test('a frame draws the sky, then every batch without its glow in the order named, the frame last, then the glows', async () => {
+  const { g, passes } = await made();
+  const [one, two] = [picture('one'), picture('two')];
+  g.begin(CAM, false);
+  g.glow(0, 1, -8, 1, '#ffffff');
+  g.cache('walls', () => {
+    g.glow(0, 2, -9, 1, '#ffffff');
+    g.sprite(one, 0, 0, -9, 1, 1);
+    g.tri([0, 0, -9], [1, 0, -9], [0, 1, -9], '#808080');
+  });
+  g.tile(two, [0, 0, -7], [1, 0, -7], [1, 1, -7], [0, 1, -7]);
+  g.box(0, 0, -6, 1, 1, 1, '#808080');
+  g.end();
+  const steps = passes[0] ?? [];
+  const [cached, dynamic] = steps.flatMap((step) => ('vertices' in step ? [step.vertices] : []));
+  assert.notEqual(cached, dynamic);
+  assert.deepEqual(steps, [
+    { group: 1, picture: undefined },
+    { pipeline: 4 },
+    { draw: 3, first: 0 },
+    { vertices: cached },
+    { pipeline: 0 },
+    { draw: 3, first: 0 },
+    { group: 1, picture: one },
+    { pipeline: 2 },
+    { draw: 6, first: 3 },
+    { vertices: dynamic },
+    { pipeline: 0 },
+    { draw: 36, first: 0 },
+    { group: 1, picture: two },
+    { pipeline: 1 },
+    { draw: 6, first: 36 },
+    { vertices: cached },
+    { pipeline: 5 },
+    { draw: 6, first: 9 },
+    { vertices: dynamic },
+    { pipeline: 5 },
+    { draw: 6, first: 42 },
+  ]);
+});
+
+test('a cached batch is built once, and drawn only on the frames that name it', async () => {
+  const { g, passes } = await made();
+  let built = 0;
+  const walls = () => {
+    built++;
+    g.box(0, 0, -6, 1, 1, 1, '#808080');
+  };
+  for (const named of [true, false, true]) {
+    g.begin(CAM, false);
+    if (named) g.cache('walls', walls);
+    g.end();
+  }
+  assert.equal(built, 1);
+  const draws = passes.map((steps) => steps.filter((step) => 'draw' in step).length);
+  assert.deepEqual(draws, [2, 1, 2], 'the sky, and the walls when named');
+});
+
+test('the last light of a frame lights all of it, the frame before any light has none', async () => {
+  const { g, frame } = await made();
+  g.begin(CAM, true);
+  g.light(1, 2, 3, '#ff0000', 2, 5);
+  g.light(4, 5, 6, '#00ff00', 0.5, 7);
+  g.end();
+  const at = (field: keyof typeof AT, count: number) => [...frame().subarray(AT[field], AT[field] + count)];
+  assert.deepEqual(at('flashPoint', 3), [4, 5, 6]);
+  assert.deepEqual(at('flashTint', 3), [0, 0.5, 0]);
+  assert.deepEqual(at('flashRange', 1), [7]);
+  g.begin(CAM, true);
+  g.end();
+  assert.deepEqual(at('flashRange', 1), [0], 'begin puts the light out');
+});
+
+test("the frame's uniforms: the camera, outdoors or in, the sky's time and the vault's tint, -1 without one", async () => {
+  const { g, frame } = await made();
+  const at = (field: keyof typeof AT, count: number) => [...frame().subarray(AT[field], AT[field] + count)];
+  g.begin({ ...CAM, skyTime: 3, vault: [0.5, 0.25, 0.125] }, true);
+  g.end();
+  assert.deepEqual(at('eye', 3), [0, Math.fround(1.6), -5]);
+  assert.deepEqual([...at('farZ', 1), ...at('day', 1), ...at('skyTime', 1), ...at('height', 1)], [240, 1, 3, 432]);
+  assert.deepEqual(
+    at('haze', 3),
+    [0xda, 0xc1, 0x9b].map((x) => Math.fround(x / 255)),
+  );
+  assert.deepEqual(at('vault', 3), [0.5, 0.25, 0.125]);
+  g.begin(CAM, false);
+  g.end();
+  assert.deepEqual([...at('farZ', 1), ...at('day', 1), ...at('skyTime', 1)], [36, 0, 0]);
+  assert.deepEqual(
+    at('zenith', 3),
+    [0x11, 0x18, 0x22].map((x) => Math.fround(x / 255)),
+  );
+  assert.deepEqual(at('vault', 3), [-1, 0, 0]);
+});
+
+test("the frame's vertices reuse one buffer until they outgrow it, when it is replaced", async () => {
+  const { g, buffers } = await made();
+  const frameOf = (boxes: number) => {
+    g.begin(CAM, false);
+    for (let i = 0; i < boxes; i++) g.box(0, 0, -6 - i, 1, 1, 1, '#808080');
+    g.end();
+  };
+  const before = buffers.length;
+  frameOf(1);
+  frameOf(1);
+  assert.equal(buffers.length, before + 1, 'one buffer for both frames');
+  frameOf(3);
+  assert.equal(buffers.length, before + 2);
+  assert.equal(buffers[before]?.destroyed, true);
+  assert.equal(buffers[before + 1]?.size, 3 * 36 * 32);
+  frameOf(2);
+  assert.equal(buffers.length, before + 2, 'a smaller frame keeps it');
+});
+
+test('a picture is uploaded the first time it is drawn and again only after dirty; resized, it gets a new texture', async () => {
+  const { g, uploads, textures } = await made();
+  const art = picture('art', 8, 8);
+  const frameWith = (before: () => void) => {
+    g.begin(CAM, false);
+    before();
+    g.sprite(art, 0, 0, -4, 1, 1);
+    g.sprite(art, 1, 0, -4, 1, 1);
+    g.end();
+  };
+  frameWith(() => undefined);
+  frameWith(() => undefined);
+  assert.equal(uploads.length, 1, 'uploaded once');
+  frameWith(() => g.dirty(art));
+  assert.equal(uploads.length, 2, 'uploaded again once dirty, once a frame');
+  const first = uploads[0]?.[1];
+  assert.equal(uploads[1]?.[1], first, 'into the same texture');
+  Object.assign(art, { width: 16 });
+  frameWith(() => g.dirty(art));
+  assert.equal(uploads.length, 3);
+  assert.notEqual(uploads[2]?.[1], first);
+  assert.equal(first?.destroyed, true);
+  assert.deepEqual(textures.at(-1) && [textures.at(-1)?.width, textures.at(-1)?.height], [16, 8]);
+});
+
+test("the shader's Frame is laid out as the renderer writes it", () => {
+  const sizes: Record<string, [number, number]> = { f32: [4, 4], vec3f: [12, 16] };
+  const fields = /struct Frame \{([^}]*)\}/.exec(WORLD_SHADER)?.[1] ?? '';
+  let [end, widest] = [0, 0];
+  const offsets: Record<string, number> = {};
+  for (const [, name, type] of fields.matchAll(/(\w+):\s*(\w+)/g)) {
+    const [size, align] = sizes[type ?? ''] ?? [Number.NaN, 1];
+    end = Math.ceil(end / align) * align;
+    offsets[name ?? ''] = end / 4;
+    end += size;
+    widest = Math.max(widest, align);
+  }
+  assert.deepEqual(offsets, AT);
+  assert.equal(Math.ceil(end / widest) * widest, FRAME_FLOATS * 4);
+});

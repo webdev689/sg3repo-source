@@ -1,0 +1,270 @@
+// The Hollow Orbit's world renderer over WebGPU, drawing what ChatGPT's `src/render.js` draws, the way it draws it:
+// shapes built on the CPU between `begin` and `end`, cached batches built once and drawn on each frame that names
+// them, then at `end` the sky, every batch's plain faces, tiles and sprites with depth, and last their glows added
+// without depth writes. Uniforms are written once, at `end`, so the last `light` of a frame lights all of it, as the
+// reference's do.
+import { configureCanvas } from '../../gpu/start.ts';
+import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
+import type { Camera, G, Picture, Point } from './g.ts';
+import {
+  type Basis,
+  type Bucket,
+  type Mode,
+  type Spec,
+  basis,
+  box,
+  bucket,
+  face,
+  glow,
+  group,
+  pack,
+  project,
+  rgb,
+  rod,
+  sheet,
+} from './geometry.ts';
+import { AT, FRAME_FLOATS, WORLD_SHADER } from './shader.ts';
+
+/** A batch on the GPU: its specs in drawing order, and the buffer of their vertices (none when it has none). */
+interface Batch {
+  readonly specs: readonly Spec[];
+  readonly buffer: GPUBuffer | null;
+}
+
+/** A picture's texture, and the bind group the shader reads it through. */
+interface Shown {
+  readonly texture: GPUTexture;
+  readonly group: GPUBindGroup;
+}
+
+/** The depth buffer's format: at least 24 bits, as the reference's default depth buffer has. */
+const DEPTH: GPUTextureFormat = 'depth24plus';
+
+/** The one vertex: position at 0, colour at 12, texture coordinate at 24. */
+const VERTEX: GPUVertexBufferLayout = {
+  arrayStride: 32,
+  attributes: [
+    { shaderLocation: 0, offset: 0, format: 'float32x3' },
+    { shaderLocation: 1, offset: 12, format: 'float32x3' },
+    { shaderLocation: 2, offset: 24, format: 'float32x2' },
+  ],
+};
+
+/** Glow adds its light to what is drawn: ONE, ONE. */
+const ADD: GPUBlendState = {
+  color: { srcFactor: 'one', dstFactor: 'one' },
+  alpha: { srcFactor: 'one', dstFactor: 'one' },
+};
+
+const WHITE = [1, 1, 1] as const;
+
+/**
+ * A world renderer drawing into `canvas`, which it configures for `device`; its pipelines made without stalling the
+ * thread. Each frame is `begin`, the shapes, then `end`, which draws it. Pictures are uploaded the first time they
+ * are drawn and again after `dirty`.
+ */
+export async function renderer(device: GPUDevice, canvas: OffscreenCanvas): Promise<G> {
+  const context = configureCanvas(device, canvas);
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  const module = device.createShaderModule({ code: WORLD_SHADER });
+  const both = SHADER_STAGE.vertex | SHADER_STAGE.fragment;
+  const frameLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: both, buffer: {} }] });
+  const pictureLayout = device.createBindGroupLayout({
+    entries: [
+      { binding: 0, visibility: SHADER_STAGE.fragment, texture: {} },
+      { binding: 1, visibility: SHADER_STAGE.fragment, sampler: {} },
+    ],
+  });
+  const layout = device.createPipelineLayout({ bindGroupLayouts: [frameLayout, pictureLayout] });
+  // The sky is drawn with no depth test, as the reference draws it; glow tests depth but never writes it.
+  const made = (mode: 4 | Mode, blend?: GPUBlendState) =>
+    device.createRenderPipelineAsync({
+      layout,
+      vertex:
+        mode === 4
+          ? { module, entryPoint: 'sky_corner' }
+          : { module, entryPoint: 'world_vertex', buffers: [VERTEX], constants: { mode } },
+      fragment: {
+        module,
+        entryPoint: 'world_fragment',
+        constants: { mode },
+        targets: [{ format, ...(blend && { blend }) }],
+      },
+      primitive: { topology: 'triangle-list', cullMode: 'none' },
+      depthStencil: {
+        format: DEPTH,
+        depthWriteEnabled: mode !== 4 && mode !== 5,
+        depthCompare: mode === 4 ? 'always' : 'less-equal',
+      },
+    });
+  const [sky, plain, tiled, sprited, glowing] = await Promise.all([made(4), made(0), made(1), made(2), made(5, ADD)]);
+  const pipelines: Record<Mode, GPURenderPipeline> = { 0: plain, 1: tiled, 2: sprited, 5: glowing };
+
+  const uniforms = new Float32Array(FRAME_FLOATS);
+  const frameBuffer = device.createBuffer({
+    size: uniforms.byteLength,
+    usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination,
+  });
+  const frameGroup = device.createBindGroup({
+    layout: frameLayout,
+    entries: [{ binding: 0, resource: { buffer: frameBuffer } }],
+  });
+  const sampler = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest' });
+  // A copy from a canvas is drawn into its texture, which WebGPU allows only into a render attachment.
+  const shown = (width: number, height: number): Shown => {
+    const texture = device.createTexture({
+      size: [width, height],
+      format: 'rgba8unorm',
+      usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.copyDestination | TEXTURE_USAGE.renderAttachment,
+    });
+    const entries = [
+      { binding: 0, resource: texture.createView() },
+      { binding: 1, resource: sampler },
+    ];
+    return { texture, group: device.createBindGroup({ layout: pictureLayout, entries }) };
+  };
+  // Draws with no picture still need one bound: they never read it.
+  const blank = shown(1, 1).group;
+
+  const textures = new WeakMap<Picture, Shown>(),
+    marked = new WeakSet<Picture>(),
+    statics = new Map<string, Batch>();
+  /** `c`'s bind group, its picture uploaded the first time and again once marked dirty. */
+  function useTex(c: Picture): GPUBindGroup {
+    let tx = textures.get(c);
+    if (!tx || marked.has(c)) {
+      // shortcut: a 0×0 picture gets a 1×1 texture left clear, where the reference samples black; give it the
+      // reference's black if a 0×0 picture is ever drawn.
+      const [width, height] = [Math.max(1, c.width), Math.max(1, c.height)];
+      if (!tx || tx.texture.width !== width || tx.texture.height !== height) {
+        tx?.texture.destroy();
+        tx = shown(width, height);
+        textures.set(c, tx);
+      }
+      device.queue.copyExternalImageToTexture({ source: c }, { texture: tx.texture }, [c.width, c.height]);
+      marked.delete(c);
+    }
+    return tx.group;
+  }
+
+  // The frame's vertices are packed into `spare` and copied into `dynamic`, both kept and grown as frames grow.
+  let spare: Float32Array | null = null,
+    dynamic: GPUBuffer | null = null;
+  const vertices = BUFFER_USAGE.vertex | BUFFER_USAGE.copyDestination;
+  function finish(o: Bucket, stable: boolean): Batch {
+    const { specs, data, count } = pack(o, stable ? null : spare);
+    if (!count) return { specs, buffer: null };
+    if (stable) {
+      const buffer = device.createBuffer({ size: data.byteLength, usage: vertices });
+      device.queue.writeBuffer(buffer, 0, data);
+      return { specs, buffer };
+    }
+    spare = data;
+    if (!dynamic || dynamic.size < data.byteLength) {
+      dynamic?.destroy();
+      dynamic = device.createBuffer({ size: data.byteLength, usage: vertices });
+    }
+    device.queue.writeBuffer(dynamic, 0, data, 0, count);
+    return { specs, buffer: dynamic };
+  }
+
+  let m: Basis = basis({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }),
+    b: Bucket = bucket(),
+    list: Batch[] = [],
+    depth: GPUTexture | null = null;
+  const g: G = {
+    cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
+    begin(c: Camera, out: boolean) {
+      g.cam = c;
+      list = [];
+      b = bucket();
+      uniforms[AT.flashRange] = 0;
+      uniforms[AT.skyTime] = c.skyTime || 0;
+      m = basis(c);
+      uniforms.set(m.R, AT.R);
+      uniforms.set(m.U, AT.U);
+      uniforms.set(m.F, AT.F);
+      uniforms.set([c.x, c.y, c.z], AT.eye);
+      uniforms[AT.scale] = m.scale;
+      uniforms[AT.farZ] = out ? 240 : 36;
+      uniforms[AT.day] = out ? 1 : 0;
+      uniforms.set(rgb(out ? '#dac19b' : '#1c2830'), AT.haze);
+      uniforms.set(rgb(out ? '#44555f' : '#111822'), AT.zenith);
+      uniforms[AT.height] = canvas.height;
+    },
+    project: (x, y, z) => project(g.cam, m, x, y, z),
+    light(x, y, z, color, energy, range) {
+      const [red, green, blue] = rgb(color);
+      uniforms.set([x, y, z], AT.flashPoint);
+      uniforms.set([red * energy, green * energy, blue * energy], AT.flashTint);
+      uniforms[AT.flashRange] = range;
+    },
+    dirty(c) {
+      marked.add(c);
+    },
+    cache(key, draw) {
+      let batch = statics.get(key);
+      if (!batch) {
+        const prev = b;
+        b = bucket();
+        draw();
+        batch = finish(b, true);
+        statics.set(key, batch);
+        b = prev;
+      }
+      list.push(batch);
+    },
+    tri: (p, q, r, c) => face(b.plain, p, q, r, null, c),
+    quad: (p, q, r, s, c) => face(b.plain, p, q, r, s, c),
+    box: (...shape) => box(b.plain, ...shape),
+    rod: (...shape) => rod(b.plain, ...shape),
+    tile: (c, p, q, r, s) => sheet(group(b.tile, c), p, q, r, s, WHITE),
+    sprite(c, x, y, z, w, h) {
+      const a: Point = [x, y, z];
+      sheet(group(b.sprite, c), a, a, a, a, [w, h, 1]);
+    },
+    glow: (...shape) => glow(b.glow, m, ...shape),
+    end() {
+      uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
+      list.push(finish(b, false));
+      device.queue.writeBuffer(frameBuffer, 0, uniforms);
+      const target = context.getCurrentTexture();
+      if (!depth || depth.width !== target.width || depth.height !== target.height) {
+        depth?.destroy();
+        depth = device.createTexture({
+          size: [target.width, target.height],
+          format: DEPTH,
+          usage: TEXTURE_USAGE.renderAttachment,
+        });
+      }
+      const encoder = device.createCommandEncoder();
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [{ view: target.createView(), loadOp: 'clear', clearValue: [0, 0, 0, 1], storeOp: 'store' }],
+        depthStencilAttachment: {
+          view: depth.createView(),
+          depthLoadOp: 'clear',
+          depthClearValue: 1,
+          depthStoreOp: 'discard',
+        },
+      });
+      pass.setBindGroup(0, frameGroup);
+      pass.setBindGroup(1, blank);
+      pass.setPipeline(sky);
+      pass.draw(3);
+      for (const glowPass of [false, true]) {
+        for (const { buffer, specs } of list) {
+          if (buffer) pass.setVertexBuffer(0, buffer);
+          for (const { mode, tex, off, len } of specs) {
+            if ((mode === 5) !== glowPass) continue;
+            if (tex) pass.setBindGroup(1, useTex(tex));
+            pass.setPipeline(pipelines[mode]);
+            pass.draw(len, 1, off);
+          }
+        }
+      }
+      pass.end();
+      device.queue.submit([encoder.finish()]);
+    },
+  };
+  return g;
+}
