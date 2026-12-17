@@ -1,0 +1,44 @@
+---
+type: system
+status: live
+code:
+  - client/src/page/opening.ts
+  - client/src/page/openingClock.ts
+  - client/src/page/openingLook.ts
+  - client/src/page/openingPicture.ts
+  - client/src/page/main.ts
+---
+# The Opening
+
+The Flight from Sol and its looping title, played on the page before the game, as ChatGPT built them (opening kit v8,
+[[Checking the Stargrim Builds]]). Begin starts it with sound; the title's start begins the game.
+
+## How it works
+
+- **ChatGPT's player, step for step.** `opening.ts` keeps the kit's player (`src/player.html`) one step for one: its
+  markup and style (`openingLook.ts`), Begin, Skip (Esc), pause with frame review (P, the arrows, Shift for a
+  second), sound (M) and full screen (F), and Enter, Space, a click or a tap on the title to start. Only the
+  standalone copy's Replay and Return to title are left out: the game always takes the title's start.
+- **One clock** (`openingClock.ts`). The film plays once; past 91.2 seconds only its last 14.4 repeat under the title,
+  while the score repeats its own bars from 91.2 to 168 seconds, never the title's strike again; the two meet again
+  every 230.4 seconds. The clock is the audio's, counted in samples. The score's loop end is blended into its
+  lead-in, as Vorbis may end it a little apart.
+- **Two decoders.** A second video readies the film's next pass out of sight, so the one in view never seeks as it
+  wraps.
+- **Drawn with WebGPU** (`openingPicture.ts`): each frame is copied whole into the player's 384 × 216 canvas, which
+  the page scales up by whole pixels inside 16∶9, with bars for the rest, on every screen. Its device is the
+  opening's alone, given back before the game's thread asks for its own.
+- **From the art** ([[The Art]]): the film (VP9 WebM), the score (Ogg Vorbis) and the player's two fonts, Barlow
+  Condensed and DM Mono, with their licences. The film streams by ranges.
+- **Reduced motion.** Where the player asks for it, Begin shows the title still, with its music.
+- **Hidden, then shown.** A hidden page pauses the film and the score, and shown again resumes both at the clock's
+  place.
+- **Into the game.** The title's start fades the picture and the score, lets go of the film, the score and the device,
+  takes the player off the page, and starts the game's thread. `?opening=off` in the address starts the game
+  without it.
+
+## Limits
+
+- A browser that cannot play the film or the score here starts the game without the opening, where the kit's player
+  would stop on a notice.
+- The kit plays in browsers with VP9 and Ogg Vorbis, such as Firefox and Chrome. Safari on a phone is not yet checked.

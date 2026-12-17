@@ -15,6 +15,10 @@ const BRIDGE: &[&str] = &[
     "client/src/page/notice.ts",
     // The performance readout `?perf` asks for, written on the page so it costs the game's drawing nothing.
     "client/src/page/perfReadout.ts",
+    // The opening, played as ChatGPT's player for it was built: a film only the page's video can decode, under
+    // controls a keyboard and a screen reader reach, before the game's thread starts.
+    "client/src/page/opening.ts",
+    "client/src/page/openingLook.ts",
 ];
 
 /// What builds, styles or writes into a page's elements, and what each is called in a problem. A line is read

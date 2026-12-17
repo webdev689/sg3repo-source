@@ -1,6 +1,8 @@
 // The game's page: one canvas, handed to the game's own thread to draw on, and the page's side of it, which handles
-// keys, mouse, sound and the pointer's lock, as only a page may. A browser that cannot run the game is told so plainly.
+// keys, mouse, sound and the pointer's lock, as only a page may. The opening plays first, unless the address says
+// `?opening=off`, and its title's start begins the game. A browser that cannot run the game is told so plainly.
 import { Notice } from './notice.ts';
+import { playOpening } from './opening.ts';
 import { play } from './play.ts';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
@@ -11,4 +13,9 @@ const notice = new Notice(document);
 // page has drawn its empty region: a screen reader hears only a change to a region it already knew.
 if (!('gpu' in navigator) || typeof canvas.transferControlToOffscreen !== 'function')
   requestAnimationFrame(() => setTimeout(() => notice.show('noWebGpu')));
-else play(canvas, notice, new Worker(new URL('../game/gameWorker.ts', import.meta.url), { type: 'module' }));
+else {
+  const start = () =>
+    play(canvas, notice, new Worker(new URL('../game/gameWorker.ts', import.meta.url), { type: 'module' }));
+  if (new URLSearchParams(location.search).get('opening') === 'off') start();
+  else void playOpening(document, start, matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
