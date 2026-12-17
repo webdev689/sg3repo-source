@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SoundCommand } from '../platform/messages.ts';
-import { SoundOut } from './soundOut.ts';
+import { effect, SoundOut } from './soundOut.ts';
 
 /** The game's sound over a clock the test moves, milliseconds, and the batches it sends. */
 function soundAt(start = 10_000) {
@@ -69,6 +69,39 @@ test("a frame's sounds go to the page in one batch as its drawing begins, and a 
     [
       { kind: 'play', sound: 'one', at: 1 },
       { kind: 'play', sound: 'two', at: 1.5 },
+    ],
+  ]);
+});
+
+test("the score's asks go with the frame's sounds, in the order the game made them", () => {
+  const { sound, sent } = soundAt();
+  sound.score({ kind: 'cue', name: 'hunt' });
+  sound.play('one', 1);
+  sound.score({ kind: 'volume', level: 0.78 });
+  sound.score({ kind: 'pause', paused: true });
+  sound.flush();
+  assert.deepEqual(sent, [
+    [
+      { kind: 'cue', name: 'hunt' },
+      { kind: 'play', sound: 'one', at: 1 },
+      { kind: 'volume', level: 0.78 },
+      { kind: 'pause', paused: true },
+    ],
+  ]);
+});
+
+test("a mission's sound event plays its voice, its own name unless voiced otherwise, and a null voice is silent", () => {
+  const { sound, sent } = soundAt();
+  effect(sound, 'gun');
+  effect(sound, 'weak', -0.4, 'bwOpen');
+  effect(sound, 'blast', 0.3, null);
+  effect(sound, 'awakeCut');
+  sound.flush();
+  assert.deepEqual(sent, [
+    [
+      { kind: 'fx', voice: 'gun', pan: 0 },
+      { kind: 'fx', voice: 'bwOpen', pan: -0.4 },
+      { kind: 'fx', voice: 'awakeCut', pan: 0 },
     ],
   ]);
 });

@@ -35,8 +35,17 @@ export interface ClockSaid {
   readonly step: number;
 }
 
-/** What the game asks of the page's sound: play the sound named `sound` at `at` on the page's audio clock. */
-export type SoundCommand = { readonly kind: 'play'; readonly sound: string; readonly at: number };
+/** What the game asks of the mission's score, The Hollow Orbit's `Score`: change to the cue `name`; play the effect
+ *  `voice` at `pan`, from -1, left, to 1; pause the score, or play on; set its volume, from 0 to 1. */
+export type ScoreCommand =
+  | { readonly kind: 'cue'; readonly name: string }
+  | { readonly kind: 'fx'; readonly voice: string; readonly pan: number }
+  | { readonly kind: 'pause'; readonly paused: boolean }
+  | { readonly kind: 'volume'; readonly level: number };
+
+/** What the game asks of the page's sound: play the sound named `sound` at `at` on the page's audio clock, or what
+ *  the mission's score is asked. */
+export type SoundCommand = { readonly kind: 'play'; readonly sound: string; readonly at: number } | ScoreCommand;
 
 /** The link to the room as the game measures it: its smoothed lag and how much that strays, milliseconds, and the
  *  share of snapshots lost, from 0 to 1. */
