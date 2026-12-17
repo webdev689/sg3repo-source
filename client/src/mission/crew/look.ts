@@ -59,7 +59,7 @@ export const hairs: readonly Hair[]=[
  ['#2e211b','#59412a','#946737','#c69c61','#ead4a3'],
  ['#16181a','#303034','#535158','#827f82','#bdb7ab'],
  ['#22232a','#575256','#8e8886','#beb8ae','#eee1ca']
-]
+];
 
 /** The uniform palettes, by `outfit`; the officer wears the fifth. */
 // prettier-ignore
@@ -69,14 +69,14 @@ export const suits: readonly Ramp[]=[
  ['#0e1514','#17211f','#22352b','#1b5134','#3e7b53','#dbc99f','#d8a756'],
  ['#0f121b','#202133','#332d47','#594974','#8672a1','#a4a4b5','#eadfcb'],
  ['#0e141a','#181e27','#28343e','#435663','#71828a','#ae8350','#edd5a5']
-]
+];
 
 /** The comms gear's palette. */
 export const machine: Ramp = ['#090d12', '#151a21', '#27303a', '#465261', '#7e8a90', '#deb27d', '#a2f4ee'];
 
 /** The colour `t` of the way from `a` to `b`, both `'#rrggbb'`. */
 // prettier-ignore
-export const mix=(a:string,b:string,t:number)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,'0')).join('')
+export const mix=(a:string,b:string,t:number)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,'0')).join('');
 
 /** The look `v` names: each field valid on its own, else its default. */
 // prettier-ignore
@@ -87,4 +87,4 @@ export function style(v:Config):Look{
   if(typeof a==='number'&&Number.isInteger(a)&&a>=0&&a<options[k].length)o[k]=a
  }
  return o
-}
+};

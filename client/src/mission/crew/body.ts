@@ -38,14 +38,14 @@ function wardrobe(o:Look){
 }
 const stride = 144;
 // prettier-ignore
-const frame=ctx.createImageData(stride,192),blank=canvas(stride,192)
+const frame=ctx.createImageData(stride,192),blank=canvas(stride,192);
 // prettier-ignore
 const pixel=(x:number,y:number,v:number)=>{
  x=Math.round(3*x);y=Math.round(3*y)
  if((x|y)<0||x>=stride||y>=192||v<0)return
  const i=(stride*y+x)*4,d=frame.data
  d[i]=v>>16;d[i+1]=(v>>8)&255;d[i+2]=v&255;d[i+3]=255
-}
+};
 /** A crew member's figure for the look `config`, `time` seconds into `action`: `'rise'`, the five-second wake-up,
  *  `'talk'`, the officer's gestures, or else standing idle. The feet stand on the bottom row, the pivot at 72,192. A
  *  blank canvas until the atlas is `ready`. */
@@ -134,4 +134,4 @@ export function body(config:Config,time=0,action='idle'){
  out.draw.putImageData(frame,0,0)
  finishBody(out.draw,o,t,rise,talk,legs,arms,chestX,chestY,hipX,hipY,headX,headY,tuck)
  return out.c
-}
+};

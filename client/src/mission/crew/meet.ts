@@ -11,7 +11,7 @@ import { keys, ramp, sat } from './timing.ts';
 // Venn at the transmat. This is a separate close lens. The head is
 // assembled with the radio call's exact face, headset and hair layers.
 // prettier-ignore
-const closeLens=canvas(112,112),closeContext=closeLens.getContext('2d')!
+const closeLens=canvas(112,112),closeContext=closeLens.getContext('2d')!;
 closeContext.imageSmoothingEnabled = false;
 let closeTime = -1,
   closeMask = -1;
@@ -370,4 +370,4 @@ export function meet(seconds=0,tagMask=0){
 
  g.putImageData(rgba,0,0)
  return closeLens
-}
+};

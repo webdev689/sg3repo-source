@@ -371,4 +371,4 @@ export function finishBody(g:Pen,o:Look,t:number,rise:boolean,talk:boolean,legs:
   d[k+2]=Math.round((d[k+2]!*grade+edge*73+bronze*13+warm*12+v*23+crest*48+(i>xMid+13&&!visor?6:0))*f+15*(1-f))
  }
  g.putImageData(pixels,0,0)
-}
+};

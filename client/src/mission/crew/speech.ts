@@ -28,12 +28,12 @@ const lines:readonly Beat[]=[
  [6.94,7.32,'4210'],                        // there.
  [7.86,8.22,'321'], [8.26,8.49,'11'],       // Where are
  [8.53,8.77,'41'], [8.82,9.53,'32421410']   // the others?
-]
+];
 // The field receiver presents the recovered identities in squad order. Keep
 // the first line identical across every route. Only the second line branches.
 /** How many of the three tags `mask` holds. */
 // prettier-ignore
-export function countTags(mask:number){return (mask&1)+((mask>>1)&1)+((mask>>2)&1)}
+export function countTags(mask:number){return (mask&1)+((mask>>1)&1)+((mask>>2)&1)};
 // prettier-ignore
 const responses:readonly (readonly Beat[])[]=[
  lines.slice(5),
@@ -53,7 +53,7 @@ const responses:readonly (readonly Beat[])[]=[
   [7.18,7.48,'211'],[7.48,7.83,'421'],[7.84,8.09,'411'],
   [8.11,8.84,'42041410'],[8.92,9.61,'02121410']
  ]
-]
+];
 /** The officer's mouth shape `t` seconds into the meeting, with the tags `mask` recovered. */
 // prettier-ignore
 export function delivery(t:number,mask=0){
@@ -64,7 +64,7 @@ export function delivery(t:number,mask=0){
   return Number(frames[Math.floor((t-start)*frames.length/(end-start))])
  }
  return 0
-}
+};
 // prettier-ignore
 function performance(t:number,mask:number):Expression{
  const count=countTags(mask)
@@ -109,4 +109,4 @@ export function expression(t:number,talk:boolean,act?:string,mask=0):Expression{
   down:talk&&key>2.24&&key<2.56,
   brow:talk?(key>.6&&key<1.1?2:key>2.18&&key<3?-1:key>3.5&&key<4.4?1:0):0
  }
-}
+};

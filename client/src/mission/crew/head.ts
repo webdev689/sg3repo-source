@@ -11,13 +11,13 @@ import { ramp, sat } from './timing.ts';
 
 /** The head's surface, 56×56, and its context: each picture paints its head here, then copies it out. */
 // prettier-ignore
-export const c=canvas(56,56),ctx=c.getContext('2d')!
+export const c=canvas(56,56),ctx=c.getContext('2d')!;
 const [r, l, p] = draw(ctx);
 // prettier-ignore
-const faceLayer=canvas(56,56),fg=faceLayer.getContext("2d")!,tools=draw(fg)
+const faceLayer=canvas(56,56),fg=faceLayer.getContext("2d")!,tools=draw(fg);
 ctx.imageSmoothingEnabled = false;
 // prettier-ignore
-const mirror=(fn:(i:number)=>void)=>{for(let i=0;i<2;i++){ctx.save();if(i){ctx.translate(56,0);ctx.scale(-1,1)}fn(i);ctx.restore()}}
+const mirror=(fn:(i:number)=>void)=>{for(let i=0;i<2;i++){ctx.save();if(i){ctx.translate(56,0);ctx.scale(-1,1)}fn(i);ctx.restore()}};
 // prettier-ignore
 function collar(o:Look,a:Ramp,s:Ramp,h:Hair){
  const [ink,dark,base,edge,light,badge,metal]=a
@@ -233,7 +233,7 @@ export function face(o:Look,s:Ramp,h:Hair,t:number,talk:boolean,act?:string,mask
    ctx.drawImage(faceLayer,33,y,13,1,33,y,13+n,1)
   }
  }
-}
+};
 /** Paints the hair of the look `o` onto the head's surface. */
 // prettier-ignore
 export function haircut(o:Look,h:Hair,s:Ramp){
@@ -287,7 +287,7 @@ export function haircut(o:Look,h:Hair,s:Ramp){
   l(base,33,10,36,7);l(bright,36,9,38,13);r(base,16,13,2,2)
  }
 
-}
+};
 /** Paints the headset of the look `o` onto the head's surface, its lamp lit while `talk`. */
 // prettier-ignore
 export function radio(o:Look,t:number,talk:boolean){
@@ -337,7 +337,7 @@ export function radio(o:Look,t:number,talk:boolean){
   r('#304054',31,19,10,5);r(ink,30,18,11);r(high,31,18,5);r(ink,31,24,9)
   r('#567782',31,19,5,1);r('#1f333e',34,21,6,2);r(signal,32,21,4);r('#3a9ead',32,22,2);r(lamp,38,20,1,3)
  }
-}
+};
 const faces = new Map<string, Slot>();
 /** The comms portrait of the look `config`, 56×56, `time` seconds in, speaking while `talking`: head and
  *  shoulders on transparency, blinking, glancing, with a transmit lamp. The canvas is kept per look and repainted
@@ -358,4 +358,4 @@ export function portrait(config:Config,time=0,talking=false){
  ctx.restore()
  out.draw.putImageData(ctx.getImageData(0,0,56,56),0,0)
  return out.c
-}
+};

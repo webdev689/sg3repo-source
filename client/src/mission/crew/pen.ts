@@ -34,7 +34,7 @@ export function draw(g:Pen):[Rect,Line,Poly]{
   }
  }
  return [r,l,p]
-}
+};
 
 /** An actor's picture: its canvas, the context that paints it, and the pose it holds. */
 export interface Slot {
@@ -63,4 +63,4 @@ export function slot(pool:Map<string,Slot>,o:object,w:number,h:number):Slot{
   pool.set(id,v)
  }
  return v
-}
+};
