@@ -22,9 +22,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Every screen, from the start**: the game and its UI are built for every screen size and for mobile as each part
   comes ([[Every Screen Size and Mobile From the Start]]). How touch plays and how much each screen shows wait on the
   owner ([[How the Probe Is Moved]], [[How Much of the World a Screen Shows]]).
-- **The sprites come next**: the owner makes them in ChatGPT and sends them over
-  ([[The Current Rendering Pipeline Goes Away]]). Where they are kept waits on the owner
-  ([[Where the Sprites Are Kept]]). The rules' frame counts are placeholders until the sprites' frames set them.
+- **Reference builds** are indexed in [[Checking the Stargrim Builds]]. Confirm the sprite clocks before replacing
+  placeholder frame counts ([[The Current Rendering Pipeline Goes Away]]). Permanent storage still waits on the
+  owner ([[Where the Sprites Are Kept]]).
 - **The game is live** ([[Everything Merges and Deploys]]): each push to main deploys the accounts, the rooms and the
   page at stargrim.pages.dev, which plays online in them ([[Deploying]]). The accounts on the Workers Free plan
   serve guests, but a password's hashing needs the paid plan's processor time ([[Accounts]]), and what one very large

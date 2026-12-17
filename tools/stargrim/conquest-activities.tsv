@@ -1,0 +1,553 @@
+authority	id	region	type	name	difficulty	objective
+local-fixture	tern/cold-harbor/open-zone	tern/cold-harbor	Open zone	Whiteout	Easy	Trace the emergency flares across the ice at Cold Harbor.
+local-fixture	tern/cold-harbor/objective	tern/cold-harbor	Objective	Thaw	Normal	Hold the drill while it melts a path to the shelter at Cold Harbor.
+local-fixture	tern/cold-harbor/dungeon	tern/cold-harbor	Dungeon	Thin ice	Hard	Collapse the Lattice tunnels under the shelf at Cold Harbor.
+local-fixture	tern/chain-ridge/open-zone	tern/chain-ridge	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at Chain Ridge.
+local-fixture	tern/chain-ridge/objective	tern/chain-ridge	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at Chain Ridge.
+local-fixture	tern/chain-ridge/dungeon	tern/chain-ridge	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at Chain Ridge.
+local-fixture	tern/south-cut/open-zone	tern/south-cut	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at South Cut.
+local-fixture	tern/south-cut/objective	tern/south-cut	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at South Cut.
+local-fixture	tern/south-cut/dungeon	tern/south-cut	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at South Cut.
+local-fixture	tern/long-sound/open-zone	tern/long-sound	Open zone	Whiteout	Hard	Trace the emergency flares across the ice at Long Sound.
+local-fixture	tern/long-sound/objective	tern/long-sound	Objective	Thaw	Brutal	Hold the drill while it melts a path to the shelter at Long Sound.
+local-fixture	tern/long-sound/dungeon	tern/long-sound	Dungeon	Thin ice	Grim	Collapse the Lattice tunnels under the shelf at Long Sound.
+local-fixture	tern/foxtail/open-zone	tern/foxtail	Open zone	Whiteout	Easy	Trace the emergency flares across the ice at Foxtail.
+local-fixture	tern/foxtail/objective	tern/foxtail	Objective	Thaw	Normal	Hold the drill while it melts a path to the shelter at Foxtail.
+local-fixture	tern/foxtail/dungeon	tern/foxtail	Dungeon	Thin ice	Hard	Collapse the Lattice tunnels under the shelf at Foxtail.
+local-fixture	juniper/sower-fen/open-zone	juniper/sower-fen	Open zone	Spore count	Normal	Collect samples along the contaminated perimeter at Sower Fen.
+local-fixture	juniper/sower-fen/objective	juniper/sower-fen	Objective	Clean air	Hard	Keep the scrubbers online through a spore surge at Sower Fen.
+local-fixture	juniper/sower-fen/dungeon	juniper/sower-fen	Dungeon	Rootbound	Brutal	Cut out the growth choking the filtration plant at Sower Fen.
+local-fixture	juniper/white-birch/open-zone	juniper/white-birch	Open zone	Spore count	Normal	Collect samples along the contaminated perimeter at White Birch.
+local-fixture	juniper/white-birch/objective	juniper/white-birch	Objective	Clean air	Hard	Keep the scrubbers online through a spore surge at White Birch.
+local-fixture	juniper/white-birch/dungeon	juniper/white-birch	Dungeon	Rootbound	Brutal	Cut out the growth choking the filtration plant at White Birch.
+local-fixture	juniper/north-silo/open-zone	juniper/north-silo	Open zone	Spore count	Easy	Collect samples along the contaminated perimeter at North Silo.
+local-fixture	juniper/north-silo/objective	juniper/north-silo	Objective	Clean air	Normal	Keep the scrubbers online through a spore surge at North Silo.
+local-fixture	juniper/north-silo/dungeon	juniper/north-silo	Dungeon	Rootbound	Hard	Cut out the growth choking the filtration plant at North Silo.
+local-fixture	juniper/root-cellar/open-zone	juniper/root-cellar	Open zone	Spore count	Hard	Collect samples along the contaminated perimeter at Root Cellar.
+local-fixture	juniper/root-cellar/objective	juniper/root-cellar	Objective	Clean air	Brutal	Keep the scrubbers online through a spore surge at Root Cellar.
+local-fixture	juniper/root-cellar/dungeon	juniper/root-cellar	Dungeon	Rootbound	Grim	Cut out the growth choking the filtration plant at Root Cellar.
+local-fixture	juniper/bankside/open-zone	juniper/bankside	Open zone	Spore count	Easy	Collect samples along the contaminated perimeter at Bankside.
+local-fixture	juniper/bankside/objective	juniper/bankside	Objective	Clean air	Normal	Keep the scrubbers online through a spore surge at Bankside.
+local-fixture	juniper/bankside/dungeon	juniper/bankside	Dungeon	Rootbound	Hard	Cut out the growth choking the filtration plant at Bankside.
+local-fixture	juniper/loom-valley/open-zone	juniper/loom-valley	Open zone	Spore count	Normal	Collect samples along the contaminated perimeter at Loom Valley.
+local-fixture	juniper/loom-valley/objective	juniper/loom-valley	Objective	Clean air	Hard	Keep the scrubbers online through a spore surge at Loom Valley.
+local-fixture	juniper/loom-valley/dungeon	juniper/loom-valley	Dungeon	Rootbound	Brutal	Cut out the growth choking the filtration plant at Loom Valley.
+local-fixture	aurum/crown-spar/open-zone	aurum/crown-spar	Open zone	Skyhook	Hard	Recover the flight recorders along the gantry at Crown Spar.
+local-fixture	aurum/crown-spar/objective	aurum/crown-spar	Objective	Free fall	Brutal	Secure the mooring cables before the platform drops at Crown Spar.
+local-fixture	aurum/crown-spar/dungeon	aurum/crown-spar	Dungeon	Deep draw	Grim	Purge the Lattice from the lower intake at Crown Spar.
+local-fixture	aurum/gantry-nine/open-zone	aurum/gantry-nine	Open zone	Skyhook	Easy	Recover the flight recorders along the gantry at Gantry Nine.
+local-fixture	aurum/gantry-nine/objective	aurum/gantry-nine	Objective	Free fall	Normal	Secure the mooring cables before the platform drops at Gantry Nine.
+local-fixture	aurum/gantry-nine/dungeon	aurum/gantry-nine	Dungeon	Deep draw	Hard	Purge the Lattice from the lower intake at Gantry Nine.
+local-fixture	aurum/low-anchor/open-zone	aurum/low-anchor	Open zone	Skyhook	Normal	Recover the flight recorders along the gantry at Low Anchor.
+local-fixture	aurum/low-anchor/objective	aurum/low-anchor	Objective	Free fall	Hard	Secure the mooring cables before the platform drops at Low Anchor.
+local-fixture	aurum/low-anchor/dungeon	aurum/low-anchor	Dungeon	Deep draw	Brutal	Purge the Lattice from the lower intake at Low Anchor.
+local-fixture	aurum/tether-end/open-zone	aurum/tether-end	Open zone	Skyhook	Easy	Recover the flight recorders along the gantry at Tether End.
+local-fixture	aurum/tether-end/objective	aurum/tether-end	Objective	Free fall	Normal	Secure the mooring cables before the platform drops at Tether End.
+local-fixture	aurum/tether-end/dungeon	aurum/tether-end	Dungeon	Deep draw	Hard	Purge the Lattice from the lower intake at Tether End.
+local-fixture	rusk/gunmetal-rise/open-zone	rusk/gunmetal-rise	Open zone	Ash fall	Easy	Lead the stranded survey team through the ash at Gunmetal Rise.
+local-fixture	rusk/gunmetal-rise/objective	rusk/gunmetal-rise	Objective	Cold start	Normal	Restore coolant flow to both blast doors at Gunmetal Rise.
+local-fixture	rusk/gunmetal-rise/dungeon	rusk/gunmetal-rise	Dungeon	Furnace heart	Hard	Burn the growth inside the smelter at Gunmetal Rise.
+local-fixture	rusk/last-bore/open-zone	rusk/last-bore	Open zone	Ash fall	Normal	Lead the stranded survey team through the ash at Last Bore.
+local-fixture	rusk/last-bore/objective	rusk/last-bore	Objective	Cold start	Hard	Restore coolant flow to both blast doors at Last Bore.
+local-fixture	rusk/last-bore/dungeon	rusk/last-bore	Dungeon	Furnace heart	Brutal	Burn the growth inside the smelter at Last Bore.
+local-fixture	rusk/cinder-cone/open-zone	rusk/cinder-cone	Open zone	Ash fall	Normal	Lead the stranded survey team through the ash at Cinder Cone.
+local-fixture	rusk/cinder-cone/objective	rusk/cinder-cone	Objective	Cold start	Hard	Restore coolant flow to both blast doors at Cinder Cone.
+local-fixture	rusk/cinder-cone/dungeon	rusk/cinder-cone	Dungeon	Furnace heart	Brutal	Burn the growth inside the smelter at Cinder Cone.
+local-fixture	rusk/brass-gate/open-zone	rusk/brass-gate	Open zone	Ash fall	Normal	Lead the stranded survey team through the ash at Brass Gate.
+local-fixture	rusk/brass-gate/objective	rusk/brass-gate	Objective	Cold start	Hard	Restore coolant flow to both blast doors at Brass Gate.
+local-fixture	rusk/brass-gate/dungeon	rusk/brass-gate	Dungeon	Furnace heart	Brutal	Burn the growth inside the smelter at Brass Gate.
+local-fixture	rusk/black-acre/open-zone	rusk/black-acre	Open zone	Ash fall	Normal	Lead the stranded survey team through the ash at Black Acre.
+local-fixture	rusk/black-acre/objective	rusk/black-acre	Objective	Cold start	Hard	Restore coolant flow to both blast doors at Black Acre.
+local-fixture	rusk/black-acre/dungeon	rusk/black-acre	Dungeon	Furnace heart	Brutal	Burn the growth inside the smelter at Black Acre.
+local-fixture	rusk/battery-hill/open-zone	rusk/battery-hill	Open zone	Ash fall	Normal	Lead the stranded survey team through the ash at Battery Hill.
+local-fixture	rusk/battery-hill/objective	rusk/battery-hill	Objective	Cold start	Hard	Restore coolant flow to both blast doors at Battery Hill.
+local-fixture	rusk/battery-hill/dungeon	rusk/battery-hill	Dungeon	Furnace heart	Brutal	Burn the growth inside the smelter at Battery Hill.
+local-fixture	nacre/breakwater/open-zone	nacre/breakwater	Open zone	Low tide	Normal	Recover the tide logs from two sunken buoys at Breakwater.
+local-fixture	nacre/breakwater/objective	nacre/breakwater	Objective	Hold the line	Hard	Keep the sea gates open until the last ferry clears at Breakwater.
+local-fixture	nacre/breakwater/dungeon	nacre/breakwater	Dungeon	Undertow	Brutal	Flood the Lattice nest below the pumping station at Breakwater.
+local-fixture	nacre/lantern-shoal/open-zone	nacre/lantern-shoal	Open zone	Low tide	Normal	Recover the tide logs from two sunken buoys at Lantern Shoal.
+local-fixture	nacre/lantern-shoal/objective	nacre/lantern-shoal	Objective	Hold the line	Hard	Keep the sea gates open until the last ferry clears at Lantern Shoal.
+local-fixture	nacre/lantern-shoal/dungeon	nacre/lantern-shoal	Dungeon	Undertow	Brutal	Flood the Lattice nest below the pumping station at Lantern Shoal.
+local-fixture	nacre/gannet-sound/open-zone	nacre/gannet-sound	Open zone	Low tide	Easy	Recover the tide logs from two sunken buoys at Gannet Sound.
+local-fixture	nacre/gannet-sound/objective	nacre/gannet-sound	Objective	Hold the line	Normal	Keep the sea gates open until the last ferry clears at Gannet Sound.
+local-fixture	nacre/gannet-sound/dungeon	nacre/gannet-sound	Dungeon	Undertow	Hard	Flood the Lattice nest below the pumping station at Gannet Sound.
+local-fixture	nacre/east-pier/open-zone	nacre/east-pier	Open zone	Low tide	Normal	Recover the tide logs from two sunken buoys at East Pier.
+local-fixture	nacre/east-pier/objective	nacre/east-pier	Objective	Hold the line	Hard	Keep the sea gates open until the last ferry clears at East Pier.
+local-fixture	nacre/east-pier/dungeon	nacre/east-pier	Dungeon	Undertow	Brutal	Flood the Lattice nest below the pumping station at East Pier.
+local-fixture	nacre/salt-orchard/open-zone	nacre/salt-orchard	Open zone	Low tide	Normal	Recover the tide logs from two sunken buoys at Salt Orchard.
+local-fixture	nacre/salt-orchard/objective	nacre/salt-orchard	Objective	Hold the line	Hard	Keep the sea gates open until the last ferry clears at Salt Orchard.
+local-fixture	nacre/salt-orchard/dungeon	nacre/salt-orchard	Dungeon	Undertow	Brutal	Flood the Lattice nest below the pumping station at Salt Orchard.
+local-fixture	thorn/needle-field/open-zone	thorn/needle-field	Open zone	Refraction	Normal	Mark the safe paths through the glass at Needle Field.
+local-fixture	thorn/needle-field/objective	thorn/needle-field	Objective	Shatter	Hard	Protect the sonic emitters while they charge at Needle Field.
+local-fixture	thorn/needle-field/dungeon	thorn/needle-field	Dungeon	Fault line	Brutal	Destroy the crystal mass beneath the quarry at Needle Field.
+local-fixture	thorn/spiral-yard/open-zone	thorn/spiral-yard	Open zone	Refraction	Hard	Mark the safe paths through the glass at Spiral Yard.
+local-fixture	thorn/spiral-yard/objective	thorn/spiral-yard	Objective	Shatter	Brutal	Protect the sonic emitters while they charge at Spiral Yard.
+local-fixture	thorn/spiral-yard/dungeon	thorn/spiral-yard	Dungeon	Fault line	Grim	Destroy the crystal mass beneath the quarry at Spiral Yard.
+local-fixture	thorn/hollow-mouth/open-zone	thorn/hollow-mouth	Open zone	Refraction	Easy	Mark the safe paths through the glass at Hollow Mouth.
+local-fixture	thorn/hollow-mouth/objective	thorn/hollow-mouth	Objective	Shatter	Normal	Protect the sonic emitters while they charge at Hollow Mouth.
+local-fixture	thorn/hollow-mouth/dungeon	thorn/hollow-mouth	Dungeon	Fault line	Hard	Destroy the crystal mass beneath the quarry at Hollow Mouth.
+local-fixture	thorn/glass-quarry/open-zone	thorn/glass-quarry	Open zone	Refraction	Normal	Mark the safe paths through the glass at Glass Quarry.
+local-fixture	thorn/glass-quarry/objective	thorn/glass-quarry	Objective	Shatter	Hard	Protect the sonic emitters while they charge at Glass Quarry.
+local-fixture	thorn/glass-quarry/dungeon	thorn/glass-quarry	Dungeon	Fault line	Brutal	Destroy the crystal mass beneath the quarry at Glass Quarry.
+local-fixture	thorn/shard-pass/open-zone	thorn/shard-pass	Open zone	Refraction	Easy	Mark the safe paths through the glass at Shard Pass.
+local-fixture	thorn/shard-pass/objective	thorn/shard-pass	Objective	Shatter	Normal	Protect the sonic emitters while they charge at Shard Pass.
+local-fixture	thorn/shard-pass/dungeon	thorn/shard-pass	Dungeon	Fault line	Hard	Destroy the crystal mass beneath the quarry at Shard Pass.
+local-fixture	thorn/split-mirror/open-zone	thorn/split-mirror	Open zone	Refraction	Hard	Mark the safe paths through the glass at Split Mirror.
+local-fixture	thorn/split-mirror/objective	thorn/split-mirror	Objective	Shatter	Brutal	Protect the sonic emitters while they charge at Split Mirror.
+local-fixture	thorn/split-mirror/dungeon	thorn/split-mirror	Dungeon	Fault line	Grim	Destroy the crystal mass beneath the quarry at Split Mirror.
+local-fixture	kestrel/high-kite/open-zone	kestrel/high-kite	Open zone	Aftershock	Hard	Find the missing crew in the storm debris at High Kite.
+local-fixture	kestrel/high-kite/objective	kestrel/high-kite	Objective	Live wire	Brutal	Ground both towers before the next surge at High Kite.
+local-fixture	kestrel/high-kite/dungeon	kestrel/high-kite	Dungeon	Blackout	Grim	Clear the Lattice from the generator vault at High Kite.
+local-fixture	kestrel/gale-post/open-zone	kestrel/gale-post	Open zone	Aftershock	Easy	Find the missing crew in the storm debris at Gale Post.
+local-fixture	kestrel/gale-post/objective	kestrel/gale-post	Objective	Live wire	Normal	Ground both towers before the next surge at Gale Post.
+local-fixture	kestrel/gale-post/dungeon	kestrel/gale-post	Dungeon	Blackout	Hard	Clear the Lattice from the generator vault at Gale Post.
+local-fixture	kestrel/dry-lightning/open-zone	kestrel/dry-lightning	Open zone	Aftershock	Normal	Find the missing crew in the storm debris at Dry Lightning.
+local-fixture	kestrel/dry-lightning/objective	kestrel/dry-lightning	Objective	Live wire	Hard	Ground both towers before the next surge at Dry Lightning.
+local-fixture	kestrel/dry-lightning/dungeon	kestrel/dry-lightning	Dungeon	Blackout	Brutal	Clear the Lattice from the generator vault at Dry Lightning.
+local-fixture	kestrel/cloud-mill/open-zone	kestrel/cloud-mill	Open zone	Aftershock	Easy	Find the missing crew in the storm debris at Cloud Mill.
+local-fixture	kestrel/cloud-mill/objective	kestrel/cloud-mill	Objective	Live wire	Normal	Ground both towers before the next surge at Cloud Mill.
+local-fixture	kestrel/cloud-mill/dungeon	kestrel/cloud-mill	Dungeon	Blackout	Hard	Clear the Lattice from the generator vault at Cloud Mill.
+local-fixture	kestrel/tempest-bay/open-zone	kestrel/tempest-bay	Open zone	Aftershock	Normal	Find the missing crew in the storm debris at Tempest Bay.
+local-fixture	kestrel/tempest-bay/objective	kestrel/tempest-bay	Objective	Live wire	Hard	Ground both towers before the next surge at Tempest Bay.
+local-fixture	kestrel/tempest-bay/dungeon	kestrel/tempest-bay	Dungeon	Blackout	Brutal	Clear the Lattice from the generator vault at Tempest Bay.
+local-fixture	parch/salt-ladder/open-zone	parch/salt-ladder	Open zone	Long shadow	Hard	Recover the lost convoy’s water filters at Salt Ladder.
+local-fixture	parch/salt-ladder/objective	parch/salt-ladder	Objective	Dust signal	Brutal	Raise the buried distress mast and guard the uplink at Salt Ladder.
+local-fixture	parch/salt-ladder/dungeon	parch/salt-ladder	Dungeon	Sand trap	Grim	Seal the infested vents in the old aquifer at Salt Ladder.
+local-fixture	parch/bronze-dune/open-zone	parch/bronze-dune	Open zone	Long shadow	Easy	Recover the lost convoy’s water filters at Bronze Dune.
+local-fixture	parch/bronze-dune/objective	parch/bronze-dune	Objective	Dust signal	Normal	Raise the buried distress mast and guard the uplink at Bronze Dune.
+local-fixture	parch/bronze-dune/dungeon	parch/bronze-dune	Dungeon	Sand trap	Hard	Seal the infested vents in the old aquifer at Bronze Dune.
+local-fixture	parch/well-seven/open-zone	parch/well-seven	Open zone	Long shadow	Hard	Recover the lost convoy’s water filters at Well Seven.
+local-fixture	parch/well-seven/objective	parch/well-seven	Objective	Dust signal	Brutal	Raise the buried distress mast and guard the uplink at Well Seven.
+local-fixture	parch/well-seven/dungeon	parch/well-seven	Dungeon	Sand trap	Grim	Seal the infested vents in the old aquifer at Well Seven.
+local-fixture	parch/clay-basin/open-zone	parch/clay-basin	Open zone	Long shadow	Easy	Recover the lost convoy’s water filters at Clay Basin.
+local-fixture	parch/clay-basin/objective	parch/clay-basin	Objective	Dust signal	Normal	Raise the buried distress mast and guard the uplink at Clay Basin.
+local-fixture	parch/clay-basin/dungeon	parch/clay-basin	Dungeon	Sand trap	Hard	Seal the infested vents in the old aquifer at Clay Basin.
+local-fixture	parch/silk-road/open-zone	parch/silk-road	Open zone	Long shadow	Normal	Recover the lost convoy’s water filters at Silk Road.
+local-fixture	parch/silk-road/objective	parch/silk-road	Objective	Dust signal	Hard	Raise the buried distress mast and guard the uplink at Silk Road.
+local-fixture	parch/silk-road/dungeon	parch/silk-road	Dungeon	Sand trap	Brutal	Seal the infested vents in the old aquifer at Silk Road.
+local-fixture	parch/rust-lantern/open-zone	parch/rust-lantern	Open zone	Long shadow	Easy	Recover the lost convoy’s water filters at Rust Lantern.
+local-fixture	parch/rust-lantern/objective	parch/rust-lantern	Objective	Dust signal	Normal	Raise the buried distress mast and guard the uplink at Rust Lantern.
+local-fixture	parch/rust-lantern/dungeon	parch/rust-lantern	Dungeon	Sand trap	Hard	Seal the infested vents in the old aquifer at Rust Lantern.
+local-fixture	parch/picket-line/open-zone	parch/picket-line	Open zone	Long shadow	Hard	Recover the lost convoy’s water filters at Picket Line.
+local-fixture	parch/picket-line/objective	parch/picket-line	Objective	Dust signal	Brutal	Raise the buried distress mast and guard the uplink at Picket Line.
+local-fixture	parch/picket-line/dungeon	parch/picket-line	Dungeon	Sand trap	Grim	Seal the infested vents in the old aquifer at Picket Line.
+local-fixture	sylva/barley-yard/open-zone	sylva/barley-yard	Open zone	Spore count	Easy	Collect samples along the contaminated perimeter at Barley Yard.
+local-fixture	sylva/barley-yard/objective	sylva/barley-yard	Objective	Clean air	Normal	Keep the scrubbers online through a spore surge at Barley Yard.
+local-fixture	sylva/barley-yard/dungeon	sylva/barley-yard	Dungeon	Rootbound	Hard	Cut out the growth choking the filtration plant at Barley Yard.
+local-fixture	sylva/clover-gate/open-zone	sylva/clover-gate	Open zone	Spore count	Hard	Collect samples along the contaminated perimeter at Clover Gate.
+local-fixture	sylva/clover-gate/objective	sylva/clover-gate	Objective	Clean air	Brutal	Keep the scrubbers online through a spore surge at Clover Gate.
+local-fixture	sylva/clover-gate/dungeon	sylva/clover-gate	Dungeon	Rootbound	Grim	Cut out the growth choking the filtration plant at Clover Gate.
+local-fixture	sylva/tin-river/open-zone	sylva/tin-river	Open zone	Spore count	Easy	Collect samples along the contaminated perimeter at Tin River.
+local-fixture	sylva/tin-river/objective	sylva/tin-river	Objective	Clean air	Normal	Keep the scrubbers online through a spore surge at Tin River.
+local-fixture	sylva/tin-river/dungeon	sylva/tin-river	Dungeon	Rootbound	Hard	Cut out the growth choking the filtration plant at Tin River.
+local-fixture	sylva/chaff-beds/open-zone	sylva/chaff-beds	Open zone	Spore count	Hard	Collect samples along the contaminated perimeter at Chaff Beds.
+local-fixture	sylva/chaff-beds/objective	sylva/chaff-beds	Objective	Clean air	Brutal	Keep the scrubbers online through a spore surge at Chaff Beds.
+local-fixture	sylva/chaff-beds/dungeon	sylva/chaff-beds	Dungeon	Rootbound	Grim	Cut out the growth choking the filtration plant at Chaff Beds.
+local-fixture	cress/floodplain/open-zone	cress/floodplain	Open zone	Low tide	Hard	Recover the tide logs from two sunken buoys at Floodplain.
+local-fixture	cress/floodplain/objective	cress/floodplain	Objective	Hold the line	Brutal	Keep the sea gates open until the last ferry clears at Floodplain.
+local-fixture	cress/floodplain/dungeon	cress/floodplain	Dungeon	Undertow	Grim	Flood the Lattice nest below the pumping station at Floodplain.
+local-fixture	cress/moss-key/open-zone	cress/moss-key	Open zone	Low tide	Easy	Recover the tide logs from two sunken buoys at Moss Key.
+local-fixture	cress/moss-key/objective	cress/moss-key	Objective	Hold the line	Normal	Keep the sea gates open until the last ferry clears at Moss Key.
+local-fixture	cress/moss-key/dungeon	cress/moss-key	Dungeon	Undertow	Hard	Flood the Lattice nest below the pumping station at Moss Key.
+local-fixture	cress/long-jetty/open-zone	cress/long-jetty	Open zone	Low tide	Normal	Recover the tide logs from two sunken buoys at Long Jetty.
+local-fixture	cress/long-jetty/objective	cress/long-jetty	Objective	Hold the line	Hard	Keep the sea gates open until the last ferry clears at Long Jetty.
+local-fixture	cress/long-jetty/dungeon	cress/long-jetty	Dungeon	Undertow	Brutal	Flood the Lattice nest below the pumping station at Long Jetty.
+local-fixture	cress/reed-hook/open-zone	cress/reed-hook	Open zone	Low tide	Easy	Recover the tide logs from two sunken buoys at Reed Hook.
+local-fixture	cress/reed-hook/objective	cress/reed-hook	Objective	Hold the line	Normal	Keep the sea gates open until the last ferry clears at Reed Hook.
+local-fixture	cress/reed-hook/dungeon	cress/reed-hook	Dungeon	Undertow	Hard	Flood the Lattice nest below the pumping station at Reed Hook.
+local-fixture	cress/half-moon/open-zone	cress/half-moon	Open zone	Low tide	Hard	Recover the tide logs from two sunken buoys at Half Moon.
+local-fixture	cress/half-moon/objective	cress/half-moon	Objective	Hold the line	Brutal	Keep the sea gates open until the last ferry clears at Half Moon.
+local-fixture	cress/half-moon/dungeon	cress/half-moon	Dungeon	Undertow	Grim	Flood the Lattice nest below the pumping station at Half Moon.
+local-fixture	flint/blue-scar/open-zone	flint/blue-scar	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at Blue Scar.
+local-fixture	flint/blue-scar/objective	flint/blue-scar	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at Blue Scar.
+local-fixture	flint/blue-scar/dungeon	flint/blue-scar	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at Blue Scar.
+local-fixture	flint/wind-shelf/open-zone	flint/wind-shelf	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at Wind Shelf.
+local-fixture	flint/wind-shelf/objective	flint/wind-shelf	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at Wind Shelf.
+local-fixture	flint/wind-shelf/dungeon	flint/wind-shelf	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at Wind Shelf.
+local-fixture	flint/south-pack/open-zone	flint/south-pack	Open zone	Whiteout	Easy	Trace the emergency flares across the ice at South Pack.
+local-fixture	flint/south-pack/objective	flint/south-pack	Objective	Thaw	Normal	Hold the drill while it melts a path to the shelter at South Pack.
+local-fixture	flint/south-pack/dungeon	flint/south-pack	Dungeon	Thin ice	Hard	Collapse the Lattice tunnels under the shelf at South Pack.
+local-fixture	flint/the-narrows/open-zone	flint/the-narrows	Open zone	Whiteout	Hard	Trace the emergency flares across the ice at The Narrows.
+local-fixture	flint/the-narrows/objective	flint/the-narrows	Objective	Thaw	Brutal	Hold the drill while it melts a path to the shelter at The Narrows.
+local-fixture	flint/the-narrows/dungeon	flint/the-narrows	Dungeon	Thin ice	Grim	Collapse the Lattice tunnels under the shelf at The Narrows.
+local-fixture	flint/frost-needle/open-zone	flint/frost-needle	Open zone	Whiteout	Easy	Trace the emergency flares across the ice at Frost Needle.
+local-fixture	flint/frost-needle/objective	flint/frost-needle	Objective	Thaw	Normal	Hold the drill while it melts a path to the shelter at Frost Needle.
+local-fixture	flint/frost-needle/dungeon	flint/frost-needle	Dungeon	Thin ice	Hard	Collapse the Lattice tunnels under the shelf at Frost Needle.
+local-fixture	flint/stillwater/open-zone	flint/stillwater	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at Stillwater.
+local-fixture	flint/stillwater/objective	flint/stillwater	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at Stillwater.
+local-fixture	flint/stillwater/dungeon	flint/stillwater	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at Stillwater.
+local-fixture	anvil/strike-basin/open-zone	anvil/strike-basin	Open zone	Ash fall	Hard	Lead the stranded survey team through the ash at Strike Basin.
+local-fixture	anvil/strike-basin/objective	anvil/strike-basin	Objective	Cold start	Brutal	Restore coolant flow to both blast doors at Strike Basin.
+local-fixture	anvil/strike-basin/dungeon	anvil/strike-basin	Dungeon	Furnace heart	Grim	Burn the growth inside the smelter at Strike Basin.
+local-fixture	anvil/firing-step/open-zone	anvil/firing-step	Open zone	Ash fall	Easy	Lead the stranded survey team through the ash at Firing Step.
+local-fixture	anvil/firing-step/objective	anvil/firing-step	Objective	Cold start	Normal	Restore coolant flow to both blast doors at Firing Step.
+local-fixture	anvil/firing-step/dungeon	anvil/firing-step	Dungeon	Furnace heart	Hard	Burn the growth inside the smelter at Firing Step.
+local-fixture	anvil/slag-pit/open-zone	anvil/slag-pit	Open zone	Ash fall	Normal	Lead the stranded survey team through the ash at Slag Pit.
+local-fixture	anvil/slag-pit/objective	anvil/slag-pit	Objective	Cold start	Hard	Restore coolant flow to both blast doors at Slag Pit.
+local-fixture	anvil/slag-pit/dungeon	anvil/slag-pit	Dungeon	Furnace heart	Brutal	Burn the growth inside the smelter at Slag Pit.
+local-fixture	anvil/tongs-reach/open-zone	anvil/tongs-reach	Open zone	Ash fall	Easy	Lead the stranded survey team through the ash at Tongs Reach.
+local-fixture	anvil/tongs-reach/objective	anvil/tongs-reach	Objective	Cold start	Normal	Restore coolant flow to both blast doors at Tongs Reach.
+local-fixture	anvil/tongs-reach/dungeon	anvil/tongs-reach	Dungeon	Furnace heart	Hard	Burn the growth inside the smelter at Tongs Reach.
+local-fixture	brindle/canvas-road/open-zone	brindle/canvas-road	Open zone	Long shadow	Hard	Recover the lost convoy’s water filters at Canvas Road.
+local-fixture	brindle/canvas-road/objective	brindle/canvas-road	Objective	Dust signal	Brutal	Raise the buried distress mast and guard the uplink at Canvas Road.
+local-fixture	brindle/canvas-road/dungeon	brindle/canvas-road	Dungeon	Sand trap	Grim	Seal the infested vents in the old aquifer at Canvas Road.
+local-fixture	brindle/west-muster/open-zone	brindle/west-muster	Open zone	Long shadow	Easy	Recover the lost convoy’s water filters at West Muster.
+local-fixture	brindle/west-muster/objective	brindle/west-muster	Objective	Dust signal	Normal	Raise the buried distress mast and guard the uplink at West Muster.
+local-fixture	brindle/west-muster/dungeon	brindle/west-muster	Dungeon	Sand trap	Hard	Seal the infested vents in the old aquifer at West Muster.
+local-fixture	brindle/coil-tower/open-zone	brindle/coil-tower	Open zone	Long shadow	Normal	Recover the lost convoy’s water filters at Coil Tower.
+local-fixture	brindle/coil-tower/objective	brindle/coil-tower	Objective	Dust signal	Hard	Raise the buried distress mast and guard the uplink at Coil Tower.
+local-fixture	brindle/coil-tower/dungeon	brindle/coil-tower	Dungeon	Sand trap	Brutal	Seal the infested vents in the old aquifer at Coil Tower.
+local-fixture	brindle/furnace-flats/open-zone	brindle/furnace-flats	Open zone	Long shadow	Easy	Recover the lost convoy’s water filters at Furnace Flats.
+local-fixture	brindle/furnace-flats/objective	brindle/furnace-flats	Objective	Dust signal	Normal	Raise the buried distress mast and guard the uplink at Furnace Flats.
+local-fixture	brindle/furnace-flats/dungeon	brindle/furnace-flats	Dungeon	Sand trap	Hard	Seal the infested vents in the old aquifer at Furnace Flats.
+local-fixture	brindle/dust-crown/open-zone	brindle/dust-crown	Open zone	Long shadow	Hard	Recover the lost convoy’s water filters at Dust Crown.
+local-fixture	brindle/dust-crown/objective	brindle/dust-crown	Objective	Dust signal	Brutal	Raise the buried distress mast and guard the uplink at Dust Crown.
+local-fixture	brindle/dust-crown/dungeon	brindle/dust-crown	Dungeon	Sand trap	Grim	Seal the infested vents in the old aquifer at Dust Crown.
+local-fixture	ferro/lead-balloon/open-zone	ferro/lead-balloon	Open zone	Skyhook	Normal	Recover the flight recorders along the gantry at Lead Balloon.
+local-fixture	ferro/lead-balloon/objective	ferro/lead-balloon	Objective	Free fall	Hard	Secure the mooring cables before the platform drops at Lead Balloon.
+local-fixture	ferro/lead-balloon/dungeon	ferro/lead-balloon	Dungeon	Deep draw	Brutal	Purge the Lattice from the lower intake at Lead Balloon.
+local-fixture	ferro/line-six/open-zone	ferro/line-six	Open zone	Skyhook	Normal	Recover the flight recorders along the gantry at Line Six.
+local-fixture	ferro/line-six/objective	ferro/line-six	Objective	Free fall	Hard	Secure the mooring cables before the platform drops at Line Six.
+local-fixture	ferro/line-six/dungeon	ferro/line-six	Dungeon	Deep draw	Brutal	Purge the Lattice from the lower intake at Line Six.
+local-fixture	ferro/mooring-ring/open-zone	ferro/mooring-ring	Open zone	Skyhook	Normal	Recover the flight recorders along the gantry at Mooring Ring.
+local-fixture	ferro/mooring-ring/objective	ferro/mooring-ring	Objective	Free fall	Hard	Secure the mooring cables before the platform drops at Mooring Ring.
+local-fixture	ferro/mooring-ring/dungeon	ferro/mooring-ring	Dungeon	Deep draw	Brutal	Purge the Lattice from the lower intake at Mooring Ring.
+local-fixture	ferro/spare-mast/open-zone	ferro/spare-mast	Open zone	Skyhook	Easy	Recover the flight recorders along the gantry at Spare Mast.
+local-fixture	ferro/spare-mast/objective	ferro/spare-mast	Objective	Free fall	Normal	Secure the mooring cables before the platform drops at Spare Mast.
+local-fixture	ferro/spare-mast/dungeon	ferro/spare-mast	Dungeon	Deep draw	Hard	Purge the Lattice from the lower intake at Spare Mast.
+local-fixture	ferro/lighter-deck/open-zone	ferro/lighter-deck	Open zone	Skyhook	Normal	Recover the flight recorders along the gantry at Lighter Deck.
+local-fixture	ferro/lighter-deck/objective	ferro/lighter-deck	Objective	Free fall	Hard	Secure the mooring cables before the platform drops at Lighter Deck.
+local-fixture	ferro/lighter-deck/dungeon	ferro/lighter-deck	Dungeon	Deep draw	Brutal	Purge the Lattice from the lower intake at Lighter Deck.
+local-fixture	ferro/galley-rail/open-zone	ferro/galley-rail	Open zone	Skyhook	Normal	Recover the flight recorders along the gantry at Galley Rail.
+local-fixture	ferro/galley-rail/objective	ferro/galley-rail	Objective	Free fall	Hard	Secure the mooring cables before the platform drops at Galley Rail.
+local-fixture	ferro/galley-rail/dungeon	ferro/galley-rail	Dungeon	Deep draw	Brutal	Purge the Lattice from the lower intake at Galley Rail.
+local-fixture	vitria/lens-gate/open-zone	vitria/lens-gate	Open zone	Refraction	Normal	Mark the safe paths through the glass at Lens Gate.
+local-fixture	vitria/lens-gate/objective	vitria/lens-gate	Objective	Shatter	Hard	Protect the sonic emitters while they charge at Lens Gate.
+local-fixture	vitria/lens-gate/dungeon	vitria/lens-gate	Dungeon	Fault line	Brutal	Destroy the crystal mass beneath the quarry at Lens Gate.
+local-fixture	vitria/crystal-fan/open-zone	vitria/crystal-fan	Open zone	Refraction	Hard	Mark the safe paths through the glass at Crystal Fan.
+local-fixture	vitria/crystal-fan/objective	vitria/crystal-fan	Objective	Shatter	Brutal	Protect the sonic emitters while they charge at Crystal Fan.
+local-fixture	vitria/crystal-fan/dungeon	vitria/crystal-fan	Dungeon	Fault line	Grim	Destroy the crystal mass beneath the quarry at Crystal Fan.
+local-fixture	vitria/black-lens/open-zone	vitria/black-lens	Open zone	Refraction	Easy	Mark the safe paths through the glass at Black Lens.
+local-fixture	vitria/black-lens/objective	vitria/black-lens	Objective	Shatter	Normal	Protect the sonic emitters while they charge at Black Lens.
+local-fixture	vitria/black-lens/dungeon	vitria/black-lens	Dungeon	Fault line	Hard	Destroy the crystal mass beneath the quarry at Black Lens.
+local-fixture	vitria/polished-cut/open-zone	vitria/polished-cut	Open zone	Refraction	Normal	Mark the safe paths through the glass at Polished Cut.
+local-fixture	vitria/polished-cut/objective	vitria/polished-cut	Objective	Shatter	Hard	Protect the sonic emitters while they charge at Polished Cut.
+local-fixture	vitria/polished-cut/dungeon	vitria/polished-cut	Dungeon	Fault line	Brutal	Destroy the crystal mass beneath the quarry at Polished Cut.
+local-fixture	vitria/prism-ford/open-zone	vitria/prism-ford	Open zone	Refraction	Easy	Mark the safe paths through the glass at Prism Ford.
+local-fixture	vitria/prism-ford/objective	vitria/prism-ford	Objective	Shatter	Normal	Protect the sonic emitters while they charge at Prism Ford.
+local-fixture	vitria/prism-ford/dungeon	vitria/prism-ford	Dungeon	Fault line	Hard	Destroy the crystal mass beneath the quarry at Prism Ford.
+local-fixture	vitria/pale-shards/open-zone	vitria/pale-shards	Open zone	Refraction	Hard	Mark the safe paths through the glass at Pale Shards.
+local-fixture	vitria/pale-shards/objective	vitria/pale-shards	Objective	Shatter	Brutal	Protect the sonic emitters while they charge at Pale Shards.
+local-fixture	vitria/pale-shards/dungeon	vitria/pale-shards	Dungeon	Fault line	Grim	Destroy the crystal mass beneath the quarry at Pale Shards.
+local-fixture	suture/split-arch/open-zone	suture/split-arch	Open zone	Refraction	Hard	Mark the safe paths through the glass at Split Arch.
+local-fixture	suture/split-arch/objective	suture/split-arch	Objective	Shatter	Brutal	Protect the sonic emitters while they charge at Split Arch.
+local-fixture	suture/split-arch/dungeon	suture/split-arch	Dungeon	Fault line	Grim	Destroy the crystal mass beneath the quarry at Split Arch.
+local-fixture	suture/needle-bridge/open-zone	suture/needle-bridge	Open zone	Refraction	Easy	Mark the safe paths through the glass at Needle Bridge.
+local-fixture	suture/needle-bridge/objective	suture/needle-bridge	Objective	Shatter	Normal	Protect the sonic emitters while they charge at Needle Bridge.
+local-fixture	suture/needle-bridge/dungeon	suture/needle-bridge	Dungeon	Fault line	Hard	Destroy the crystal mass beneath the quarry at Needle Bridge.
+local-fixture	suture/clear-vein/open-zone	suture/clear-vein	Open zone	Refraction	Normal	Mark the safe paths through the glass at Clear Vein.
+local-fixture	suture/clear-vein/objective	suture/clear-vein	Objective	Shatter	Hard	Protect the sonic emitters while they charge at Clear Vein.
+local-fixture	suture/clear-vein/dungeon	suture/clear-vein	Dungeon	Fault line	Brutal	Destroy the crystal mass beneath the quarry at Clear Vein.
+local-fixture	suture/cut-glass/open-zone	suture/cut-glass	Open zone	Refraction	Easy	Mark the safe paths through the glass at Cut Glass.
+local-fixture	suture/cut-glass/objective	suture/cut-glass	Objective	Shatter	Normal	Protect the sonic emitters while they charge at Cut Glass.
+local-fixture	suture/cut-glass/dungeon	suture/cut-glass	Dungeon	Fault line	Hard	Destroy the crystal mass beneath the quarry at Cut Glass.
+local-fixture	suture/quarry-neck/open-zone	suture/quarry-neck	Open zone	Refraction	Normal	Mark the safe paths through the glass at Quarry Neck.
+local-fixture	suture/quarry-neck/objective	suture/quarry-neck	Objective	Shatter	Hard	Protect the sonic emitters while they charge at Quarry Neck.
+local-fixture	suture/quarry-neck/dungeon	suture/quarry-neck	Dungeon	Fault line	Brutal	Destroy the crystal mass beneath the quarry at Quarry Neck.
+local-fixture	marl/amber-ward/open-zone	marl/amber-ward	Open zone	Spore count	Hard	Collect samples along the contaminated perimeter at Amber Ward.
+local-fixture	marl/amber-ward/objective	marl/amber-ward	Objective	Clean air	Brutal	Keep the scrubbers online through a spore surge at Amber Ward.
+local-fixture	marl/amber-ward/dungeon	marl/amber-ward	Dungeon	Rootbound	Grim	Cut out the growth choking the filtration plant at Amber Ward.
+local-fixture	marl/bitter-pond/open-zone	marl/bitter-pond	Open zone	Spore count	Normal	Collect samples along the contaminated perimeter at Bitter Pond.
+local-fixture	marl/bitter-pond/objective	marl/bitter-pond	Objective	Clean air	Hard	Keep the scrubbers online through a spore surge at Bitter Pond.
+local-fixture	marl/bitter-pond/dungeon	marl/bitter-pond	Dungeon	Rootbound	Brutal	Cut out the growth choking the filtration plant at Bitter Pond.
+local-fixture	marl/low-orchard/open-zone	marl/low-orchard	Open zone	Spore count	Normal	Collect samples along the contaminated perimeter at Low Orchard.
+local-fixture	marl/low-orchard/objective	marl/low-orchard	Objective	Clean air	Hard	Keep the scrubbers online through a spore surge at Low Orchard.
+local-fixture	marl/low-orchard/dungeon	marl/low-orchard	Dungeon	Rootbound	Brutal	Cut out the growth choking the filtration plant at Low Orchard.
+local-fixture	marl/sickbed/open-zone	marl/sickbed	Open zone	Spore count	Normal	Collect samples along the contaminated perimeter at Sickbed.
+local-fixture	marl/sickbed/objective	marl/sickbed	Objective	Clean air	Hard	Keep the scrubbers online through a spore surge at Sickbed.
+local-fixture	marl/sickbed/dungeon	marl/sickbed	Dungeon	Rootbound	Brutal	Cut out the growth choking the filtration plant at Sickbed.
+local-fixture	castor/rotor-beach/open-zone	castor/rotor-beach	Open zone	Aftershock	Normal	Find the missing crew in the storm debris at Rotor Beach.
+local-fixture	castor/rotor-beach/objective	castor/rotor-beach	Objective	Live wire	Hard	Ground both towers before the next surge at Rotor Beach.
+local-fixture	castor/rotor-beach/dungeon	castor/rotor-beach	Dungeon	Blackout	Brutal	Clear the Lattice from the generator vault at Rotor Beach.
+local-fixture	castor/low-gale/open-zone	castor/low-gale	Open zone	Aftershock	Easy	Find the missing crew in the storm debris at Low Gale.
+local-fixture	castor/low-gale/objective	castor/low-gale	Objective	Live wire	Normal	Ground both towers before the next surge at Low Gale.
+local-fixture	castor/low-gale/dungeon	castor/low-gale	Dungeon	Blackout	Hard	Clear the Lattice from the generator vault at Low Gale.
+local-fixture	castor/signal-hill/open-zone	castor/signal-hill	Open zone	Aftershock	Hard	Find the missing crew in the storm debris at Signal Hill.
+local-fixture	castor/signal-hill/objective	castor/signal-hill	Objective	Live wire	Brutal	Ground both towers before the next surge at Signal Hill.
+local-fixture	castor/signal-hill/dungeon	castor/signal-hill	Dungeon	Blackout	Grim	Clear the Lattice from the generator vault at Signal Hill.
+local-fixture	castor/blue-static/open-zone	castor/blue-static	Open zone	Aftershock	Normal	Find the missing crew in the storm debris at Blue Static.
+local-fixture	castor/blue-static/objective	castor/blue-static	Objective	Live wire	Hard	Ground both towers before the next surge at Blue Static.
+local-fixture	castor/blue-static/dungeon	castor/blue-static	Dungeon	Blackout	Brutal	Clear the Lattice from the generator vault at Blue Static.
+local-fixture	castor/wind-brace/open-zone	castor/wind-brace	Open zone	Aftershock	Normal	Find the missing crew in the storm debris at Wind Brace.
+local-fixture	castor/wind-brace/objective	castor/wind-brace	Objective	Live wire	Hard	Ground both towers before the next surge at Wind Brace.
+local-fixture	castor/wind-brace/dungeon	castor/wind-brace	Dungeon	Blackout	Brutal	Clear the Lattice from the generator vault at Wind Brace.
+local-fixture	castor/copper-fork/open-zone	castor/copper-fork	Open zone	Aftershock	Easy	Find the missing crew in the storm debris at Copper Fork.
+local-fixture	castor/copper-fork/objective	castor/copper-fork	Objective	Live wire	Normal	Ground both towers before the next surge at Copper Fork.
+local-fixture	castor/copper-fork/dungeon	castor/copper-fork	Dungeon	Blackout	Hard	Clear the Lattice from the generator vault at Copper Fork.
+local-fixture	calyx/plankton-bay/open-zone	calyx/plankton-bay	Open zone	Low tide	Normal	Recover the tide logs from two sunken buoys at Plankton Bay.
+local-fixture	calyx/plankton-bay/objective	calyx/plankton-bay	Objective	Hold the line	Hard	Keep the sea gates open until the last ferry clears at Plankton Bay.
+local-fixture	calyx/plankton-bay/dungeon	calyx/plankton-bay	Dungeon	Undertow	Brutal	Flood the Lattice nest below the pumping station at Plankton Bay.
+local-fixture	calyx/north-wake/open-zone	calyx/north-wake	Open zone	Low tide	Normal	Recover the tide logs from two sunken buoys at North Wake.
+local-fixture	calyx/north-wake/objective	calyx/north-wake	Objective	Hold the line	Hard	Keep the sea gates open until the last ferry clears at North Wake.
+local-fixture	calyx/north-wake/dungeon	calyx/north-wake	Dungeon	Undertow	Brutal	Flood the Lattice nest below the pumping station at North Wake.
+local-fixture	calyx/lost-harbor/open-zone	calyx/lost-harbor	Open zone	Low tide	Easy	Recover the tide logs from two sunken buoys at Lost Harbor.
+local-fixture	calyx/lost-harbor/objective	calyx/lost-harbor	Objective	Hold the line	Normal	Keep the sea gates open until the last ferry clears at Lost Harbor.
+local-fixture	calyx/lost-harbor/dungeon	calyx/lost-harbor	Dungeon	Undertow	Hard	Flood the Lattice nest below the pumping station at Lost Harbor.
+local-fixture	calyx/battle-reef/open-zone	calyx/battle-reef	Open zone	Low tide	Normal	Recover the tide logs from two sunken buoys at Battle Reef.
+local-fixture	calyx/battle-reef/objective	calyx/battle-reef	Objective	Hold the line	Hard	Keep the sea gates open until the last ferry clears at Battle Reef.
+local-fixture	calyx/battle-reef/dungeon	calyx/battle-reef	Dungeon	Undertow	Brutal	Flood the Lattice nest below the pumping station at Battle Reef.
+local-fixture	calyx/buoy-garden/open-zone	calyx/buoy-garden	Open zone	Low tide	Normal	Recover the tide logs from two sunken buoys at Buoy Garden.
+local-fixture	calyx/buoy-garden/objective	calyx/buoy-garden	Objective	Hold the line	Hard	Keep the sea gates open until the last ferry clears at Buoy Garden.
+local-fixture	calyx/buoy-garden/dungeon	calyx/buoy-garden	Dungeon	Undertow	Brutal	Flood the Lattice nest below the pumping station at Buoy Garden.
+local-fixture	bastion/rampart/open-zone	bastion/rampart	Open zone	Long shadow	Normal	Recover the lost convoy’s water filters at Rampart.
+local-fixture	bastion/rampart/objective	bastion/rampart	Objective	Dust signal	Hard	Raise the buried distress mast and guard the uplink at Rampart.
+local-fixture	bastion/rampart/dungeon	bastion/rampart	Dungeon	Sand trap	Brutal	Seal the infested vents in the old aquifer at Rampart.
+local-fixture	bastion/redoubt/open-zone	bastion/redoubt	Open zone	Long shadow	Easy	Recover the lost convoy’s water filters at Redoubt.
+local-fixture	bastion/redoubt/objective	bastion/redoubt	Objective	Dust signal	Normal	Raise the buried distress mast and guard the uplink at Redoubt.
+local-fixture	bastion/redoubt/dungeon	bastion/redoubt	Dungeon	Sand trap	Hard	Seal the infested vents in the old aquifer at Redoubt.
+local-fixture	bastion/gate-eleven/open-zone	bastion/gate-eleven	Open zone	Long shadow	Hard	Recover the lost convoy’s water filters at Gate Eleven.
+local-fixture	bastion/gate-eleven/objective	bastion/gate-eleven	Objective	Dust signal	Brutal	Raise the buried distress mast and guard the uplink at Gate Eleven.
+local-fixture	bastion/gate-eleven/dungeon	bastion/gate-eleven	Dungeon	Sand trap	Grim	Seal the infested vents in the old aquifer at Gate Eleven.
+local-fixture	bastion/salient/open-zone	bastion/salient	Open zone	Long shadow	Easy	Recover the lost convoy’s water filters at Salient.
+local-fixture	bastion/salient/objective	bastion/salient	Objective	Dust signal	Normal	Raise the buried distress mast and guard the uplink at Salient.
+local-fixture	bastion/salient/dungeon	bastion/salient	Dungeon	Sand trap	Hard	Seal the infested vents in the old aquifer at Salient.
+local-fixture	bastion/crown-battery/open-zone	bastion/crown-battery	Open zone	Long shadow	Normal	Recover the lost convoy’s water filters at Crown Battery.
+local-fixture	bastion/crown-battery/objective	bastion/crown-battery	Objective	Dust signal	Hard	Raise the buried distress mast and guard the uplink at Crown Battery.
+local-fixture	bastion/crown-battery/dungeon	bastion/crown-battery	Dungeon	Sand trap	Brutal	Seal the infested vents in the old aquifer at Crown Battery.
+local-fixture	bastion/powder-store/open-zone	bastion/powder-store	Open zone	Long shadow	Easy	Recover the lost convoy’s water filters at Powder Store.
+local-fixture	bastion/powder-store/objective	bastion/powder-store	Objective	Dust signal	Normal	Raise the buried distress mast and guard the uplink at Powder Store.
+local-fixture	bastion/powder-store/dungeon	bastion/powder-store	Dungeon	Sand trap	Hard	Seal the infested vents in the old aquifer at Powder Store.
+local-fixture	orra/dusk-shelf/open-zone	orra/dusk-shelf	Open zone	Whiteout	Hard	Trace the emergency flares across the ice at Dusk Shelf.
+local-fixture	orra/dusk-shelf/objective	orra/dusk-shelf	Objective	Thaw	Brutal	Hold the drill while it melts a path to the shelter at Dusk Shelf.
+local-fixture	orra/dusk-shelf/dungeon	orra/dusk-shelf	Dungeon	Thin ice	Grim	Collapse the Lattice tunnels under the shelf at Dusk Shelf.
+local-fixture	orra/watchglass/open-zone	orra/watchglass	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at Watchglass.
+local-fixture	orra/watchglass/objective	orra/watchglass	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at Watchglass.
+local-fixture	orra/watchglass/dungeon	orra/watchglass	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at Watchglass.
+local-fixture	orra/back-channel/open-zone	orra/back-channel	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at Back Channel.
+local-fixture	orra/back-channel/objective	orra/back-channel	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at Back Channel.
+local-fixture	orra/back-channel/dungeon	orra/back-channel	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at Back Channel.
+local-fixture	orra/pack-line/open-zone	orra/pack-line	Open zone	Whiteout	Easy	Trace the emergency flares across the ice at Pack Line.
+local-fixture	orra/pack-line/objective	orra/pack-line	Objective	Thaw	Normal	Hold the drill while it melts a path to the shelter at Pack Line.
+local-fixture	orra/pack-line/dungeon	orra/pack-line	Dungeon	Thin ice	Hard	Collapse the Lattice tunnels under the shelf at Pack Line.
+local-fixture	orra/headwall/open-zone	orra/headwall	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at Headwall.
+local-fixture	orra/headwall/objective	orra/headwall	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at Headwall.
+local-fixture	orra/headwall/dungeon	orra/headwall	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at Headwall.
+local-fixture	spar/steam-bell/open-zone	spar/steam-bell	Open zone	Ash fall	Hard	Lead the stranded survey team through the ash at Steam Bell.
+local-fixture	spar/steam-bell/objective	spar/steam-bell	Objective	Cold start	Brutal	Restore coolant flow to both blast doors at Steam Bell.
+local-fixture	spar/steam-bell/dungeon	spar/steam-bell	Dungeon	Furnace heart	Grim	Burn the growth inside the smelter at Steam Bell.
+local-fixture	spar/chain-fall/open-zone	spar/chain-fall	Open zone	Ash fall	Easy	Lead the stranded survey team through the ash at Chain Fall.
+local-fixture	spar/chain-fall/objective	spar/chain-fall	Objective	Cold start	Normal	Restore coolant flow to both blast doors at Chain Fall.
+local-fixture	spar/chain-fall/dungeon	spar/chain-fall	Dungeon	Furnace heart	Hard	Burn the growth inside the smelter at Chain Fall.
+local-fixture	spar/brimstone/open-zone	spar/brimstone	Open zone	Ash fall	Normal	Lead the stranded survey team through the ash at Brimstone.
+local-fixture	spar/brimstone/objective	spar/brimstone	Objective	Cold start	Hard	Restore coolant flow to both blast doors at Brimstone.
+local-fixture	spar/brimstone/dungeon	spar/brimstone	Dungeon	Furnace heart	Brutal	Burn the growth inside the smelter at Brimstone.
+local-fixture	spar/iron-walk/open-zone	spar/iron-walk	Open zone	Ash fall	Easy	Lead the stranded survey team through the ash at Iron Walk.
+local-fixture	spar/iron-walk/objective	spar/iron-walk	Objective	Cold start	Normal	Restore coolant flow to both blast doors at Iron Walk.
+local-fixture	spar/iron-walk/dungeon	spar/iron-walk	Dungeon	Furnace heart	Hard	Burn the growth inside the smelter at Iron Walk.
+local-fixture	oxbow/port-clamp/open-zone	oxbow/port-clamp	Open zone	Skyhook	Normal	Recover the flight recorders along the gantry at Port Clamp.
+local-fixture	oxbow/port-clamp/objective	oxbow/port-clamp	Objective	Free fall	Hard	Secure the mooring cables before the platform drops at Port Clamp.
+local-fixture	oxbow/port-clamp/dungeon	oxbow/port-clamp	Dungeon	Deep draw	Brutal	Purge the Lattice from the lower intake at Port Clamp.
+local-fixture	oxbow/spillway/open-zone	oxbow/spillway	Open zone	Skyhook	Hard	Recover the flight recorders along the gantry at Spillway.
+local-fixture	oxbow/spillway/objective	oxbow/spillway	Objective	Free fall	Brutal	Secure the mooring cables before the platform drops at Spillway.
+local-fixture	oxbow/spillway/dungeon	oxbow/spillway	Dungeon	Deep draw	Grim	Purge the Lattice from the lower intake at Spillway.
+local-fixture	oxbow/red-draft/open-zone	oxbow/red-draft	Open zone	Skyhook	Easy	Recover the flight recorders along the gantry at Red Draft.
+local-fixture	oxbow/red-draft/objective	oxbow/red-draft	Objective	Free fall	Normal	Secure the mooring cables before the platform drops at Red Draft.
+local-fixture	oxbow/red-draft/dungeon	oxbow/red-draft	Dungeon	Deep draw	Hard	Purge the Lattice from the lower intake at Red Draft.
+local-fixture	oxbow/pump-deck/open-zone	oxbow/pump-deck	Open zone	Skyhook	Normal	Recover the flight recorders along the gantry at Pump Deck.
+local-fixture	oxbow/pump-deck/objective	oxbow/pump-deck	Objective	Free fall	Hard	Secure the mooring cables before the platform drops at Pump Deck.
+local-fixture	oxbow/pump-deck/dungeon	oxbow/pump-deck	Dungeon	Deep draw	Brutal	Purge the Lattice from the lower intake at Pump Deck.
+local-fixture	oxbow/freight-arm/open-zone	oxbow/freight-arm	Open zone	Skyhook	Easy	Recover the flight recorders along the gantry at Freight Arm.
+local-fixture	oxbow/freight-arm/objective	oxbow/freight-arm	Objective	Free fall	Normal	Secure the mooring cables before the platform drops at Freight Arm.
+local-fixture	oxbow/freight-arm/dungeon	oxbow/freight-arm	Dungeon	Deep draw	Hard	Purge the Lattice from the lower intake at Freight Arm.
+local-fixture	oxbow/ladle-crane/open-zone	oxbow/ladle-crane	Open zone	Skyhook	Normal	Recover the flight recorders along the gantry at Ladle Crane.
+local-fixture	oxbow/ladle-crane/objective	oxbow/ladle-crane	Objective	Free fall	Hard	Secure the mooring cables before the platform drops at Ladle Crane.
+local-fixture	oxbow/ladle-crane/dungeon	oxbow/ladle-crane	Dungeon	Deep draw	Brutal	Purge the Lattice from the lower intake at Ladle Crane.
+local-fixture	cairn/stone-choir/open-zone	cairn/stone-choir	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at Stone Choir.
+local-fixture	cairn/stone-choir/objective	cairn/stone-choir	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at Stone Choir.
+local-fixture	cairn/stone-choir/dungeon	cairn/stone-choir	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at Stone Choir.
+local-fixture	cairn/hush-pass/open-zone	cairn/hush-pass	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at Hush Pass.
+local-fixture	cairn/hush-pass/objective	cairn/hush-pass	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at Hush Pass.
+local-fixture	cairn/hush-pass/dungeon	cairn/hush-pass	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at Hush Pass.
+local-fixture	cairn/white-field/open-zone	cairn/white-field	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at White Field.
+local-fixture	cairn/white-field/objective	cairn/white-field	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at White Field.
+local-fixture	cairn/white-field/dungeon	cairn/white-field	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at White Field.
+local-fixture	cairn/north-cairn/open-zone	cairn/north-cairn	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at North Cairn.
+local-fixture	cairn/north-cairn/objective	cairn/north-cairn	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at North Cairn.
+local-fixture	cairn/north-cairn/dungeon	cairn/north-cairn	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at North Cairn.
+local-fixture	cairn/old-grave/open-zone	cairn/old-grave	Open zone	Whiteout	Easy	Trace the emergency flares across the ice at Old Grave.
+local-fixture	cairn/old-grave/objective	cairn/old-grave	Objective	Thaw	Normal	Hold the drill while it melts a path to the shelter at Old Grave.
+local-fixture	cairn/old-grave/dungeon	cairn/old-grave	Dungeon	Thin ice	Hard	Collapse the Lattice tunnels under the shelf at Old Grave.
+local-fixture	vigil/night-post/open-zone	vigil/night-post	Open zone	Aftershock	Normal	Find the missing crew in the storm debris at Night Post.
+local-fixture	vigil/night-post/objective	vigil/night-post	Objective	Live wire	Hard	Ground both towers before the next surge at Night Post.
+local-fixture	vigil/night-post/dungeon	vigil/night-post	Dungeon	Blackout	Brutal	Clear the Lattice from the generator vault at Night Post.
+local-fixture	vigil/the-mast/open-zone	vigil/the-mast	Open zone	Aftershock	Normal	Find the missing crew in the storm debris at The Mast.
+local-fixture	vigil/the-mast/objective	vigil/the-mast	Objective	Live wire	Hard	Ground both towers before the next surge at The Mast.
+local-fixture	vigil/the-mast/dungeon	vigil/the-mast	Dungeon	Blackout	Brutal	Clear the Lattice from the generator vault at The Mast.
+local-fixture	vigil/drum-hill/open-zone	vigil/drum-hill	Open zone	Aftershock	Normal	Find the missing crew in the storm debris at Drum Hill.
+local-fixture	vigil/drum-hill/objective	vigil/drum-hill	Objective	Live wire	Hard	Ground both towers before the next surge at Drum Hill.
+local-fixture	vigil/drum-hill/dungeon	vigil/drum-hill	Dungeon	Blackout	Brutal	Clear the Lattice from the generator vault at Drum Hill.
+local-fixture	vigil/march-camp/open-zone	vigil/march-camp	Open zone	Aftershock	Normal	Find the missing crew in the storm debris at March Camp.
+local-fixture	vigil/march-camp/objective	vigil/march-camp	Objective	Live wire	Hard	Ground both towers before the next surge at March Camp.
+local-fixture	vigil/march-camp/dungeon	vigil/march-camp	Dungeon	Blackout	Brutal	Clear the Lattice from the generator vault at March Camp.
+local-fixture	vigil/old-receiver/open-zone	vigil/old-receiver	Open zone	Aftershock	Easy	Find the missing crew in the storm debris at Old Receiver.
+local-fixture	vigil/old-receiver/objective	vigil/old-receiver	Objective	Live wire	Normal	Ground both towers before the next surge at Old Receiver.
+local-fixture	vigil/old-receiver/dungeon	vigil/old-receiver	Dungeon	Blackout	Hard	Clear the Lattice from the generator vault at Old Receiver.
+local-fixture	vigil/hail-basin/open-zone	vigil/hail-basin	Open zone	Aftershock	Normal	Find the missing crew in the storm debris at Hail Basin.
+local-fixture	vigil/hail-basin/objective	vigil/hail-basin	Objective	Live wire	Hard	Ground both towers before the next surge at Hail Basin.
+local-fixture	vigil/hail-basin/dungeon	vigil/hail-basin	Dungeon	Blackout	Brutal	Clear the Lattice from the generator vault at Hail Basin.
+local-fixture	eidolon/resonant-hall/open-zone	eidolon/resonant-hall	Open zone	Refraction	Hard	Mark the safe paths through the glass at Resonant Hall.
+local-fixture	eidolon/resonant-hall/objective	eidolon/resonant-hall	Objective	Shatter	Brutal	Protect the sonic emitters while they charge at Resonant Hall.
+local-fixture	eidolon/resonant-hall/dungeon	eidolon/resonant-hall	Dungeon	Fault line	Grim	Destroy the crystal mass beneath the quarry at Resonant Hall.
+local-fixture	eidolon/choir-loft/open-zone	eidolon/choir-loft	Open zone	Refraction	Normal	Mark the safe paths through the glass at Choir Loft.
+local-fixture	eidolon/choir-loft/objective	eidolon/choir-loft	Objective	Shatter	Hard	Protect the sonic emitters while they charge at Choir Loft.
+local-fixture	eidolon/choir-loft/dungeon	eidolon/choir-loft	Dungeon	Fault line	Brutal	Destroy the crystal mass beneath the quarry at Choir Loft.
+local-fixture	eidolon/faint-echo/open-zone	eidolon/faint-echo	Open zone	Refraction	Normal	Mark the safe paths through the glass at Faint Echo.
+local-fixture	eidolon/faint-echo/objective	eidolon/faint-echo	Objective	Shatter	Hard	Protect the sonic emitters while they charge at Faint Echo.
+local-fixture	eidolon/faint-echo/dungeon	eidolon/faint-echo	Dungeon	Fault line	Brutal	Destroy the crystal mass beneath the quarry at Faint Echo.
+local-fixture	eidolon/rose-window/open-zone	eidolon/rose-window	Open zone	Refraction	Normal	Mark the safe paths through the glass at Rose Window.
+local-fixture	eidolon/rose-window/objective	eidolon/rose-window	Objective	Shatter	Hard	Protect the sonic emitters while they charge at Rose Window.
+local-fixture	eidolon/rose-window/dungeon	eidolon/rose-window	Dungeon	Fault line	Brutal	Destroy the crystal mass beneath the quarry at Rose Window.
+local-fixture	briar/weir-gate/open-zone	briar/weir-gate	Open zone	Spore count	Hard	Collect samples along the contaminated perimeter at Weir Gate.
+local-fixture	briar/weir-gate/objective	briar/weir-gate	Objective	Clean air	Brutal	Keep the scrubbers online through a spore surge at Weir Gate.
+local-fixture	briar/weir-gate/dungeon	briar/weir-gate	Dungeon	Rootbound	Grim	Cut out the growth choking the filtration plant at Weir Gate.
+local-fixture	briar/waterwheel/open-zone	briar/waterwheel	Open zone	Spore count	Easy	Collect samples along the contaminated perimeter at Waterwheel.
+local-fixture	briar/waterwheel/objective	briar/waterwheel	Objective	Clean air	Normal	Keep the scrubbers online through a spore surge at Waterwheel.
+local-fixture	briar/waterwheel/dungeon	briar/waterwheel	Dungeon	Rootbound	Hard	Cut out the growth choking the filtration plant at Waterwheel.
+local-fixture	briar/walled-garden/open-zone	briar/walled-garden	Open zone	Spore count	Normal	Collect samples along the contaminated perimeter at Walled Garden.
+local-fixture	briar/walled-garden/objective	briar/walled-garden	Objective	Clean air	Hard	Keep the scrubbers online through a spore surge at Walled Garden.
+local-fixture	briar/walled-garden/dungeon	briar/walled-garden	Dungeon	Rootbound	Brutal	Cut out the growth choking the filtration plant at Walled Garden.
+local-fixture	briar/tangled-bank/open-zone	briar/tangled-bank	Open zone	Spore count	Normal	Collect samples along the contaminated perimeter at Tangled Bank.
+local-fixture	briar/tangled-bank/objective	briar/tangled-bank	Objective	Clean air	Hard	Keep the scrubbers online through a spore surge at Tangled Bank.
+local-fixture	briar/tangled-bank/dungeon	briar/tangled-bank	Dungeon	Rootbound	Brutal	Cut out the growth choking the filtration plant at Tangled Bank.
+local-fixture	briar/green-tide/open-zone	briar/green-tide	Open zone	Spore count	Normal	Collect samples along the contaminated perimeter at Green Tide.
+local-fixture	briar/green-tide/objective	briar/green-tide	Objective	Clean air	Hard	Keep the scrubbers online through a spore surge at Green Tide.
+local-fixture	briar/green-tide/dungeon	briar/green-tide	Dungeon	Rootbound	Brutal	Cut out the growth choking the filtration plant at Green Tide.
+local-fixture	ember/lantern-row/open-zone	ember/lantern-row	Open zone	Ash fall	Easy	Lead the stranded survey team through the ash at Lantern Row.
+local-fixture	ember/lantern-row/objective	ember/lantern-row	Objective	Cold start	Normal	Restore coolant flow to both blast doors at Lantern Row.
+local-fixture	ember/lantern-row/dungeon	ember/lantern-row	Dungeon	Furnace heart	Hard	Burn the growth inside the smelter at Lantern Row.
+local-fixture	ember/ash-house/open-zone	ember/ash-house	Open zone	Ash fall	Hard	Lead the stranded survey team through the ash at Ash House.
+local-fixture	ember/ash-house/objective	ember/ash-house	Objective	Cold start	Brutal	Restore coolant flow to both blast doors at Ash House.
+local-fixture	ember/ash-house/dungeon	ember/ash-house	Dungeon	Furnace heart	Grim	Burn the growth inside the smelter at Ash House.
+local-fixture	ember/soot-mill/open-zone	ember/soot-mill	Open zone	Ash fall	Easy	Lead the stranded survey team through the ash at Soot Mill.
+local-fixture	ember/soot-mill/objective	ember/soot-mill	Objective	Cold start	Normal	Restore coolant flow to both blast doors at Soot Mill.
+local-fixture	ember/soot-mill/dungeon	ember/soot-mill	Dungeon	Furnace heart	Hard	Burn the growth inside the smelter at Soot Mill.
+local-fixture	ember/foreman-yard/open-zone	ember/foreman-yard	Open zone	Ash fall	Normal	Lead the stranded survey team through the ash at Foreman Yard.
+local-fixture	ember/foreman-yard/objective	ember/foreman-yard	Objective	Cold start	Hard	Restore coolant flow to both blast doors at Foreman Yard.
+local-fixture	ember/foreman-yard/dungeon	ember/foreman-yard	Dungeon	Furnace heart	Brutal	Burn the growth inside the smelter at Foreman Yard.
+local-fixture	ember/old-ladle/open-zone	ember/old-ladle	Open zone	Ash fall	Normal	Lead the stranded survey team through the ash at Old Ladle.
+local-fixture	ember/old-ladle/objective	ember/old-ladle	Objective	Cold start	Hard	Restore coolant flow to both blast doors at Old Ladle.
+local-fixture	ember/old-ladle/dungeon	ember/old-ladle	Dungeon	Furnace heart	Brutal	Burn the growth inside the smelter at Old Ladle.
+local-fixture	ember/stack-seven/open-zone	ember/stack-seven	Open zone	Ash fall	Normal	Lead the stranded survey team through the ash at Stack Seven.
+local-fixture	ember/stack-seven/objective	ember/stack-seven	Objective	Cold start	Hard	Restore coolant flow to both blast doors at Stack Seven.
+local-fixture	ember/stack-seven/dungeon	ember/stack-seven	Dungeon	Furnace heart	Brutal	Burn the growth inside the smelter at Stack Seven.
+local-fixture	mire/reed-line/open-zone	mire/reed-line	Open zone	Low tide	Normal	Recover the tide logs from two sunken buoys at Reed Line.
+local-fixture	mire/reed-line/objective	mire/reed-line	Objective	Hold the line	Hard	Keep the sea gates open until the last ferry clears at Reed Line.
+local-fixture	mire/reed-line/dungeon	mire/reed-line	Dungeon	Undertow	Brutal	Flood the Lattice nest below the pumping station at Reed Line.
+local-fixture	mire/driftwood/open-zone	mire/driftwood	Open zone	Low tide	Hard	Recover the tide logs from two sunken buoys at Driftwood.
+local-fixture	mire/driftwood/objective	mire/driftwood	Objective	Hold the line	Brutal	Keep the sea gates open until the last ferry clears at Driftwood.
+local-fixture	mire/driftwood/dungeon	mire/driftwood	Dungeon	Undertow	Grim	Flood the Lattice nest below the pumping station at Driftwood.
+local-fixture	mire/sand-gate/open-zone	mire/sand-gate	Open zone	Low tide	Easy	Recover the tide logs from two sunken buoys at Sand Gate.
+local-fixture	mire/sand-gate/objective	mire/sand-gate	Objective	Hold the line	Normal	Keep the sea gates open until the last ferry clears at Sand Gate.
+local-fixture	mire/sand-gate/dungeon	mire/sand-gate	Dungeon	Undertow	Hard	Flood the Lattice nest below the pumping station at Sand Gate.
+local-fixture	mire/brackish-cut/open-zone	mire/brackish-cut	Open zone	Low tide	Normal	Recover the tide logs from two sunken buoys at Brackish Cut.
+local-fixture	mire/brackish-cut/objective	mire/brackish-cut	Objective	Hold the line	Hard	Keep the sea gates open until the last ferry clears at Brackish Cut.
+local-fixture	mire/brackish-cut/dungeon	mire/brackish-cut	Dungeon	Undertow	Brutal	Flood the Lattice nest below the pumping station at Brackish Cut.
+local-fixture	mire/nine-islands/open-zone	mire/nine-islands	Open zone	Low tide	Easy	Recover the tide logs from two sunken buoys at Nine Islands.
+local-fixture	mire/nine-islands/objective	mire/nine-islands	Objective	Hold the line	Normal	Keep the sea gates open until the last ferry clears at Nine Islands.
+local-fixture	mire/nine-islands/dungeon	mire/nine-islands	Dungeon	Undertow	Hard	Flood the Lattice nest below the pumping station at Nine Islands.
+local-fixture	moth/dead-band/open-zone	moth/dead-band	Open zone	Long shadow	Hard	Recover the lost convoy’s water filters at Dead Band.
+local-fixture	moth/dead-band/objective	moth/dead-band	Objective	Dust signal	Brutal	Raise the buried distress mast and guard the uplink at Dead Band.
+local-fixture	moth/dead-band/dungeon	moth/dead-band	Dungeon	Sand trap	Grim	Seal the infested vents in the old aquifer at Dead Band.
+local-fixture	moth/dish-array/open-zone	moth/dish-array	Open zone	Long shadow	Easy	Recover the lost convoy’s water filters at Dish Array.
+local-fixture	moth/dish-array/objective	moth/dish-array	Objective	Dust signal	Normal	Raise the buried distress mast and guard the uplink at Dish Array.
+local-fixture	moth/dish-array/dungeon	moth/dish-array	Dungeon	Sand trap	Hard	Seal the infested vents in the old aquifer at Dish Array.
+local-fixture	moth/dune-wall/open-zone	moth/dune-wall	Open zone	Long shadow	Normal	Recover the lost convoy’s water filters at Dune Wall.
+local-fixture	moth/dune-wall/objective	moth/dune-wall	Objective	Dust signal	Hard	Raise the buried distress mast and guard the uplink at Dune Wall.
+local-fixture	moth/dune-wall/dungeon	moth/dune-wall	Dungeon	Sand trap	Brutal	Seal the infested vents in the old aquifer at Dune Wall.
+local-fixture	moth/last-echo/open-zone	moth/last-echo	Open zone	Long shadow	Normal	Recover the lost convoy’s water filters at Last Echo.
+local-fixture	moth/last-echo/objective	moth/last-echo	Objective	Dust signal	Hard	Raise the buried distress mast and guard the uplink at Last Echo.
+local-fixture	moth/last-echo/dungeon	moth/last-echo	Dungeon	Sand trap	Brutal	Seal the infested vents in the old aquifer at Last Echo.
+local-fixture	moth/east-horn/open-zone	moth/east-horn	Open zone	Long shadow	Normal	Recover the lost convoy’s water filters at East Horn.
+local-fixture	moth/east-horn/objective	moth/east-horn	Objective	Dust signal	Hard	Raise the buried distress mast and guard the uplink at East Horn.
+local-fixture	moth/east-horn/dungeon	moth/east-horn	Dungeon	Sand trap	Brutal	Seal the infested vents in the old aquifer at East Horn.
+local-fixture	moth/sunken-relay/open-zone	moth/sunken-relay	Open zone	Long shadow	Easy	Recover the lost convoy’s water filters at Sunken Relay.
+local-fixture	moth/sunken-relay/objective	moth/sunken-relay	Objective	Dust signal	Normal	Raise the buried distress mast and guard the uplink at Sunken Relay.
+local-fixture	moth/sunken-relay/dungeon	moth/sunken-relay	Dungeon	Sand trap	Hard	Seal the infested vents in the old aquifer at Sunken Relay.
+local-fixture	umbra/stone-ring/open-zone	umbra/stone-ring	Open zone	Skyhook	Normal	Recover the flight recorders along the gantry at Stone Ring.
+local-fixture	umbra/stone-ring/objective	umbra/stone-ring	Objective	Free fall	Hard	Secure the mooring cables before the platform drops at Stone Ring.
+local-fixture	umbra/stone-ring/dungeon	umbra/stone-ring	Dungeon	Deep draw	Brutal	Purge the Lattice from the lower intake at Stone Ring.
+local-fixture	umbra/tow-hook/open-zone	umbra/tow-hook	Open zone	Skyhook	Hard	Recover the flight recorders along the gantry at Tow Hook.
+local-fixture	umbra/tow-hook/objective	umbra/tow-hook	Objective	Free fall	Brutal	Secure the mooring cables before the platform drops at Tow Hook.
+local-fixture	umbra/tow-hook/dungeon	umbra/tow-hook	Dungeon	Deep draw	Grim	Purge the Lattice from the lower intake at Tow Hook.
+local-fixture	umbra/spindle/open-zone	umbra/spindle	Open zone	Skyhook	Easy	Recover the flight recorders along the gantry at Spindle.
+local-fixture	umbra/spindle/objective	umbra/spindle	Objective	Free fall	Normal	Secure the mooring cables before the platform drops at Spindle.
+local-fixture	umbra/spindle/dungeon	umbra/spindle	Dungeon	Deep draw	Hard	Purge the Lattice from the lower intake at Spindle.
+local-fixture	umbra/ballast-one/open-zone	umbra/ballast-one	Open zone	Skyhook	Normal	Recover the flight recorders along the gantry at Ballast One.
+local-fixture	umbra/ballast-one/objective	umbra/ballast-one	Objective	Free fall	Hard	Secure the mooring cables before the platform drops at Ballast One.
+local-fixture	umbra/ballast-one/dungeon	umbra/ballast-one	Dungeon	Deep draw	Brutal	Purge the Lattice from the lower intake at Ballast One.
+local-fixture	chime/bell-flats/open-zone	chime/bell-flats	Open zone	Refraction	Hard	Mark the safe paths through the glass at Bell Flats.
+local-fixture	chime/bell-flats/objective	chime/bell-flats	Objective	Shatter	Brutal	Protect the sonic emitters while they charge at Bell Flats.
+local-fixture	chime/bell-flats/dungeon	chime/bell-flats	Dungeon	Fault line	Grim	Destroy the crystal mass beneath the quarry at Bell Flats.
+local-fixture	chime/tuning-fork/open-zone	chime/tuning-fork	Open zone	Refraction	Easy	Mark the safe paths through the glass at Tuning Fork.
+local-fixture	chime/tuning-fork/objective	chime/tuning-fork	Objective	Shatter	Normal	Protect the sonic emitters while they charge at Tuning Fork.
+local-fixture	chime/tuning-fork/dungeon	chime/tuning-fork	Dungeon	Fault line	Hard	Destroy the crystal mass beneath the quarry at Tuning Fork.
+local-fixture	chime/facet-ridge/open-zone	chime/facet-ridge	Open zone	Refraction	Hard	Mark the safe paths through the glass at Facet Ridge.
+local-fixture	chime/facet-ridge/objective	chime/facet-ridge	Objective	Shatter	Brutal	Protect the sonic emitters while they charge at Facet Ridge.
+local-fixture	chime/facet-ridge/dungeon	chime/facet-ridge	Dungeon	Fault line	Grim	Destroy the crystal mass beneath the quarry at Facet Ridge.
+local-fixture	chime/still-glass/open-zone	chime/still-glass	Open zone	Refraction	Easy	Mark the safe paths through the glass at Still Glass.
+local-fixture	chime/still-glass/objective	chime/still-glass	Objective	Shatter	Normal	Protect the sonic emitters while they charge at Still Glass.
+local-fixture	chime/still-glass/dungeon	chime/still-glass	Dungeon	Fault line	Hard	Destroy the crystal mass beneath the quarry at Still Glass.
+local-fixture	chime/crystal-arch/open-zone	chime/crystal-arch	Open zone	Refraction	Hard	Mark the safe paths through the glass at Crystal Arch.
+local-fixture	chime/crystal-arch/objective	chime/crystal-arch	Objective	Shatter	Brutal	Protect the sonic emitters while they charge at Crystal Arch.
+local-fixture	chime/crystal-arch/dungeon	chime/crystal-arch	Dungeon	Fault line	Grim	Destroy the crystal mass beneath the quarry at Crystal Arch.
+local-fixture	chime/henge-line/open-zone	chime/henge-line	Open zone	Refraction	Easy	Mark the safe paths through the glass at Henge Line.
+local-fixture	chime/henge-line/objective	chime/henge-line	Objective	Shatter	Normal	Protect the sonic emitters while they charge at Henge Line.
+local-fixture	chime/henge-line/dungeon	chime/henge-line	Dungeon	Fault line	Hard	Destroy the crystal mass beneath the quarry at Henge Line.
+local-fixture	lark/lichen-walk/open-zone	lark/lichen-walk	Open zone	Spore count	Hard	Collect samples along the contaminated perimeter at Lichen Walk.
+local-fixture	lark/lichen-walk/objective	lark/lichen-walk	Objective	Clean air	Brutal	Keep the scrubbers online through a spore surge at Lichen Walk.
+local-fixture	lark/lichen-walk/dungeon	lark/lichen-walk	Dungeon	Rootbound	Grim	Cut out the growth choking the filtration plant at Lichen Walk.
+local-fixture	lark/the-cistern/open-zone	lark/the-cistern	Open zone	Spore count	Normal	Collect samples along the contaminated perimeter at The Cistern.
+local-fixture	lark/the-cistern/objective	lark/the-cistern	Objective	Clean air	Hard	Keep the scrubbers online through a spore surge at The Cistern.
+local-fixture	lark/the-cistern/dungeon	lark/the-cistern	Dungeon	Rootbound	Brutal	Cut out the growth choking the filtration plant at The Cistern.
+local-fixture	lark/wild-mint/open-zone	lark/wild-mint	Open zone	Spore count	Normal	Collect samples along the contaminated perimeter at Wild Mint.
+local-fixture	lark/wild-mint/objective	lark/wild-mint	Objective	Clean air	Hard	Keep the scrubbers online through a spore surge at Wild Mint.
+local-fixture	lark/wild-mint/dungeon	lark/wild-mint	Dungeon	Rootbound	Brutal	Cut out the growth choking the filtration plant at Wild Mint.
+local-fixture	lark/fern-hill/open-zone	lark/fern-hill	Open zone	Spore count	Easy	Collect samples along the contaminated perimeter at Fern Hill.
+local-fixture	lark/fern-hill/objective	lark/fern-hill	Objective	Clean air	Normal	Keep the scrubbers online through a spore surge at Fern Hill.
+local-fixture	lark/fern-hill/dungeon	lark/fern-hill	Dungeon	Rootbound	Hard	Cut out the growth choking the filtration plant at Fern Hill.
+local-fixture	lark/spore-bed/open-zone	lark/spore-bed	Open zone	Spore count	Normal	Collect samples along the contaminated perimeter at Spore Bed.
+local-fixture	lark/spore-bed/objective	lark/spore-bed	Objective	Clean air	Hard	Keep the scrubbers online through a spore surge at Spore Bed.
+local-fixture	lark/spore-bed/dungeon	lark/spore-bed	Dungeon	Rootbound	Brutal	Cut out the growth choking the filtration plant at Spore Bed.
+local-fixture	lark/overgrowth/open-zone	lark/overgrowth	Open zone	Spore count	Easy	Collect samples along the contaminated perimeter at Overgrowth.
+local-fixture	lark/overgrowth/objective	lark/overgrowth	Objective	Clean air	Normal	Keep the scrubbers online through a spore surge at Overgrowth.
+local-fixture	lark/overgrowth/dungeon	lark/overgrowth	Dungeon	Rootbound	Hard	Cut out the growth choking the filtration plant at Overgrowth.
+local-fixture	lark/bower-dam/open-zone	lark/bower-dam	Open zone	Spore count	Hard	Collect samples along the contaminated perimeter at Bower Dam.
+local-fixture	lark/bower-dam/objective	lark/bower-dam	Objective	Clean air	Brutal	Keep the scrubbers online through a spore surge at Bower Dam.
+local-fixture	lark/bower-dam/dungeon	lark/bower-dam	Dungeon	Rootbound	Grim	Cut out the growth choking the filtration plant at Bower Dam.
+local-fixture	fallow/crosswind/open-zone	fallow/crosswind	Open zone	Long shadow	Normal	Recover the lost convoy’s water filters at Crosswind.
+local-fixture	fallow/crosswind/objective	fallow/crosswind	Objective	Dust signal	Hard	Raise the buried distress mast and guard the uplink at Crosswind.
+local-fixture	fallow/crosswind/dungeon	fallow/crosswind	Dungeon	Sand trap	Brutal	Seal the infested vents in the old aquifer at Crosswind.
+local-fixture	fallow/prop-stand/open-zone	fallow/prop-stand	Open zone	Long shadow	Hard	Recover the lost convoy’s water filters at Prop Stand.
+local-fixture	fallow/prop-stand/objective	fallow/prop-stand	Objective	Dust signal	Brutal	Raise the buried distress mast and guard the uplink at Prop Stand.
+local-fixture	fallow/prop-stand/dungeon	fallow/prop-stand	Dungeon	Sand trap	Grim	Seal the infested vents in the old aquifer at Prop Stand.
+local-fixture	fallow/chalk-road/open-zone	fallow/chalk-road	Open zone	Long shadow	Easy	Recover the lost convoy’s water filters at Chalk Road.
+local-fixture	fallow/chalk-road/objective	fallow/chalk-road	Objective	Dust signal	Normal	Raise the buried distress mast and guard the uplink at Chalk Road.
+local-fixture	fallow/chalk-road/dungeon	fallow/chalk-road	Dungeon	Sand trap	Hard	Seal the infested vents in the old aquifer at Chalk Road.
+local-fixture	fallow/old-runway/open-zone	fallow/old-runway	Open zone	Long shadow	Normal	Recover the lost convoy’s water filters at Old Runway.
+local-fixture	fallow/old-runway/objective	fallow/old-runway	Objective	Dust signal	Hard	Raise the buried distress mast and guard the uplink at Old Runway.
+local-fixture	fallow/old-runway/dungeon	fallow/old-runway	Dungeon	Sand trap	Brutal	Seal the infested vents in the old aquifer at Old Runway.
+local-fixture	farwatch/outer-light/open-zone	farwatch/outer-light	Open zone	Whiteout	Hard	Trace the emergency flares across the ice at Outer Light.
+local-fixture	farwatch/outer-light/objective	farwatch/outer-light	Objective	Thaw	Brutal	Hold the drill while it melts a path to the shelter at Outer Light.
+local-fixture	farwatch/outer-light/dungeon	farwatch/outer-light	Dungeon	Thin ice	Grim	Collapse the Lattice tunnels under the shelf at Outer Light.
+local-fixture	farwatch/broken-compass/open-zone	farwatch/broken-compass	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at Broken Compass.
+local-fixture	farwatch/broken-compass/objective	farwatch/broken-compass	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at Broken Compass.
+local-fixture	farwatch/broken-compass/dungeon	farwatch/broken-compass	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at Broken Compass.
+local-fixture	farwatch/night-shelf/open-zone	farwatch/night-shelf	Open zone	Whiteout	Normal	Trace the emergency flares across the ice at Night Shelf.
+local-fixture	farwatch/night-shelf/objective	farwatch/night-shelf	Objective	Thaw	Hard	Hold the drill while it melts a path to the shelter at Night Shelf.
+local-fixture	farwatch/night-shelf/dungeon	farwatch/night-shelf	Dungeon	Thin ice	Brutal	Collapse the Lattice tunnels under the shelf at Night Shelf.
+local-fixture	farwatch/starboard-ice/open-zone	farwatch/starboard-ice	Open zone	Whiteout	Easy	Trace the emergency flares across the ice at Starboard Ice.
+local-fixture	farwatch/starboard-ice/objective	farwatch/starboard-ice	Objective	Thaw	Normal	Hold the drill while it melts a path to the shelter at Starboard Ice.
+local-fixture	farwatch/starboard-ice/dungeon	farwatch/starboard-ice	Dungeon	Thin ice	Hard	Collapse the Lattice tunnels under the shelf at Starboard Ice.
+local-fixture	farwatch/dark-sound/open-zone	farwatch/dark-sound	Open zone	Whiteout	Hard	Trace the emergency flares across the ice at Dark Sound.
+local-fixture	farwatch/dark-sound/objective	farwatch/dark-sound	Objective	Thaw	Brutal	Hold the drill while it melts a path to the shelter at Dark Sound.
+local-fixture	farwatch/dark-sound/dungeon	farwatch/dark-sound	Dungeon	Thin ice	Grim	Collapse the Lattice tunnels under the shelf at Dark Sound.

@@ -1,0 +1,29 @@
+state	next	other_routes	save_on_entry	reel_ms	music_cue	room_or_accounts	client
+title	crossing	throw,vault	-	-	title	Isolate practice from saved progress	Start once or enter the throw or vault drill
+crossing	account	survey,create,history,search,breach,vault,exit,pad,extract,orbit	-	-	title	Resolve current session and validated checkpoint or cleared orbit	Flyby for 2420 ms or 380 ms with reduced motion
+account	survey	-	-	-	title	Handle registration and consent in SG3 and save survey on confirmation	Discard preview credentials and use approved documents
+survey	descent	-	-	18000	survey	Keep survey checkpoint	Raum outskirts
+descent	wake	-	-	11000	wreck	Keep survey checkpoint	Enter the wreck
+wake	create	-	-	5000	wreck	Keep survey checkpoint	Reveal the recruit
+create	eyes	-	create	-	identity	Validate appearance and save history on confirmation	Commander and outfit preview
+eyes	history	-	-	1900	identity	Keep history checkpoint	Transition to unarmed first person
+history	radio	create	history	-	identity	Store origin and path separately from pledge	Choose background or edit appearance
+radio	search	-	search	13000	signal	Issue the starter once and preserve it on resume	Incoming call and hum
+search	throw	-	-	-	signal	Check starter pickup within 2.65 m of (0,-6)	Use prompt and equip animation
+throw	inbound	-	-	-	signal	Accept one ready beacon command	Display the support prompt
+inbound	heavy	-	-	-	signal	Freeze launch and confirm one delivery at 2390 ms	Animate the beacon and transmat
+heavy	breach	inbound	-	-	signal	Check pickup within 2.8 m of the drop and allow repeat calls only in the drill	Show the Gatling
+breach	survivors	-	breach	-	hunt	Issue two frags and require clear passage and z <= -23.4	Show stocks and tag prompts
+survivors	vault	-	-	-	hunt	Record each recovered tag once and require clear passage and z <= -45	Show fallen recruits and play recovered lines
+vault	awaken	boss	vault	-	hunt	Save remaining frags and wait at z <= -53.2 until no live frag remains	Bypass reveal when already seen
+awaken	boss	-	-	4100	bulwark	Pause attacks and remember the reveal on entering combat	Reveal the Bulwark and suppress held fire
+boss	exit	-	-	-	bulwark	Require both shoulders before chest damage and exclude splash	Show organ bars and attack warnings
+exit	emerge	-	exit	-	release	Open gate after collapse and advance at z < -85.1	Render collapse and breach light
+emerge	pad	-	-	6000	sky	Reset outdoor position	Raum exterior reveal
+pad	siege	-	pad	-	sky	Refill to two frags and validate activation within 3.45 m of (0,-101)	Show ring and play Venn
+siege	strafe	-	-	-	siege	Start waves at 0, 10 and 21 s and call Fletcher at 23 s	Show charge and waves
+strafe	extract	-	-	-	siege	Resolve remaining kills on the pass and clear at 6300 ms	Fletcher flyby and impacts
+extract	transit	-	extract	-	sky	Check return within 2.38 m of (0,-101)	Show active ring
+transit	meeting	-	-	-	arrival	Disarm on transfer and enter meeting after 2350 ms	Transmat transition
+meeting	title	-	orbit	10000	aftermath	Commit mission clear and orbit once on arrival	Show Venn and tag response then completion menu
+orbit	-	title	-	-	arrival	Restore cleared profile aboard vessel on next entry	Show command bay and pause menu
