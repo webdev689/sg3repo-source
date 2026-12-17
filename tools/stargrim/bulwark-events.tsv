@@ -1,0 +1,26 @@
+clock_or_unit	value	event
+hp	6,6,9	Screen-left shoulder, screen-right shoulder, chest
+broken bits	1,2,4	Shoulder L, shoulder R, chest. Ignore broken parts
+mask	3	Chest vulnerable only after both shoulders break
+pixels	13.6	Radius before assist. xy from top left of 208x172 cell
+multiplier	1.11,1.68	Unassisted and assisted radius
+pad index	5,8	Middle hooks. xywr = x,y,weight,radius in pixels
+warning ms	960	Stretch 800 ms of windup to the live warning
+attack ms	450	Slam at frame 9. Recover at 1220 ms
+call	1	First shoulder break or first slam
+first call ms	4500	Second call eligible with chest open
+calls	2	Maximum successful calls per fight
+capacity	3,2	Live plus pending. Standard, story. 2 per call
+pod age ms	180	Pod becomes shootable
+pod age ms	1250,1450	Hatch delay for first and second calls
+extra ms	380	Second pod within either call
+extra ms	480	All story pods
+appearance	0.42	Hatchling becomes targetable
+hatch age ms	320	Hatchling may start chase
+cooldown ms	890,1250	Initial cooldown, normal and story
+mask	7	Right first uses deathR. Left first uses death
+death ms	0	Cancel pods and linked enemies. Open exit immediately
+death ms	850	rupture
+death ms	1600	brace
+death ms	2200	shoulder
+death ms	2900	skull

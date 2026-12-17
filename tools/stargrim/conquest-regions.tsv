@@ -1,0 +1,185 @@
+authority	id	world	name	lon_rad	lat_south_rad	holder	lattice
+local-fixture	tern/cold-harbor	tern	Cold Harbor	0	0	crimson	false
+local-fixture	tern/chain-ridge	tern	Chain Ridge	-1.7295044088891316	-0.9992852487241912	crimson	false
+local-fixture	tern/south-cut	tern	South Cut	1.5175061053284697	0.17457099242306076	saturnian	true
+local-fixture	tern/long-sound	tern	Long Sound	-1.5524530165694848	0.651434365597324	crimson	true
+local-fixture	tern/foxtail	tern	Foxtail	3.0382218468122235	0.01822252290568334	dorset	false
+local-fixture	juniper/sower-fen	juniper	Sower Fen	0	0	saturnian	true
+local-fixture	juniper/white-birch	juniper	White Birch	-1.436205336959689	1.0763377254271858	saturnian	false
+local-fixture	juniper/north-silo	juniper	North Silo	-1.176898811996843	-1.0632379266668708	saturnian	false
+local-fixture	juniper/root-cellar	juniper	Root Cellar	1.354032470164239	0.45979132924203825	saturnian	true
+local-fixture	juniper/bankside	juniper	Bankside	-2.6668238373626534	0.054819560303862126	saturnian	false
+local-fixture	juniper/loom-valley	juniper	Loom Valley	2.174410536496824	-0.693164766069631	saturnian	false
+local-fixture	aurum/crown-spar	aurum	Crown Spar	0	0	jovian	true
+local-fixture	aurum/gantry-nine	aurum	Gantry Nine	1.9225768962803351	0.5981955055681226	jovian	false
+local-fixture	aurum/low-anchor	aurum	Low Anchor	-1.7027974054058932	-0.040610641910161456	jovian	false
+local-fixture	aurum/tether-end	aurum	Tether End	2.2553496466105987	-1.0830917854215014	dorset	false
+local-fixture	rusk/gunmetal-rise	rusk	Gunmetal Rise	0	0	dorset	false
+local-fixture	rusk/last-bore	rusk	Last Bore	1.5018453661857065	0.39170138033893886	dorset	false
+local-fixture	rusk/cinder-cone	rusk	Cinder Cone	-1.348624215210287	0.5613002897905711	crimson	true
+local-fixture	rusk/brass-gate	rusk	Brass Gate	1.0744495527148017	-1.1541238072430433	crimson	false
+local-fixture	rusk/black-acre	rusk	Black Acre	3.0302960254582643	0.4655137344353079	jovian	true
+local-fixture	rusk/battery-hill	rusk	Battery Hill	-2.129821199726673	-0.603645083984833	dorset	false
+local-fixture	nacre/breakwater	nacre	Breakwater	0	0	-	true
+local-fixture	nacre/lantern-shoal	nacre	Lantern Shoal	-1.6663433062033668	-0.45997776766704396	crimson	false
+local-fixture	nacre/gannet-sound	nacre	Gannet Sound	1.5145498880227235	-0.36787955927300503	jovian	false
+local-fixture	nacre/east-pier	nacre	East Pier	-1.5310965106647205	1.194471270844145	crimson	false
+local-fixture	nacre/salt-orchard	nacre	Salt Orchard	3.043629710335996	-0.03773885898876665	saturnian	true
+local-fixture	thorn/needle-field	thorn	Needle Field	0	0	saturnian	true
+local-fixture	thorn/spiral-yard	thorn	Spiral Yard	-1.444296191186499	1.0417278170365305	-	true
+local-fixture	thorn/hollow-mouth	thorn	Hollow Mouth	-1.1510965137724711	-1.095299039437736	crimson	false
+local-fixture	thorn/glass-quarry	thorn	Glass Quarry	1.3501194129087157	0.4938665244086371	jovian	false
+local-fixture	thorn/shard-pass	thorn	Shard Pass	-2.665369318560955	0.03883875274976675	dorset	false
+local-fixture	thorn/split-mirror	thorn	Split Mirror	2.1586117617800644	-0.6642690981784583	-	true
+local-fixture	kestrel/high-kite	kestrel	High Kite	0	0	jovian	true
+local-fixture	kestrel/gale-post	kestrel	Gale Post	1.763501835549785	-1.1080958432808794	jovian	false
+local-fixture	kestrel/dry-lightning	kestrel	Dry Lightning	1.4283309339209225	1.1923833335292144	jovian	false
+local-fixture	kestrel/cloud-mill	kestrel	Cloud Mill	-1.555153968637726	-0.36949537345695355	jovian	false
+local-fixture	kestrel/tempest-bay	kestrel	Tempest Bay	3.103033217252277	0.09764373536822087	jovian	false
+local-fixture	parch/salt-ladder	parch	Salt Ladder	0	0	jovian	true
+local-fixture	parch/bronze-dune	parch	Bronze Dune	-1.3875045647729896	-0.21399125109671205	jovian	false
+local-fixture	parch/well-seven	parch	Well Seven	1.1500385903351473	-0.7880515636668295	saturnian	true
+local-fixture	parch/clay-basin	parch	Clay Basin	-0.61358973327474	1.1774124355031392	jovian	false
+local-fixture	parch/silk-road	parch	Silk Road	-2.715493701985708	-0.6389259932643837	jovian	false
+local-fixture	parch/rust-lantern	parch	Rust Lantern	1.713119887257637	0.35212545858042554	saturnian	false
+local-fixture	parch/picket-line	parch	Picket Line	-2.9711044406607785	0.6173938245954386	dorset	true
+local-fixture	sylva/barley-yard	sylva	Barley Yard	0	0	saturnian	false
+local-fixture	sylva/clover-gate	sylva	Clover Gate	-1.9957678685710034	-0.8084592682197904	saturnian	true
+local-fixture	sylva/tin-river	sylva	Tin River	1.7075056775716049	0.26547654926119796	dorset	false
+local-fixture	sylva/chaff-beds	sylva	Chaff Beds	-2.06310549192112	0.8932389541109743	dorset	true
+local-fixture	cress/floodplain	cress	Floodplain	0	0	-	true
+local-fixture	cress/moss-key	cress	Moss Key	-1.6621664738242123	0.35713467600093257	saturnian	false
+local-fixture	cress/long-jetty	cress	Long Jetty	1.4308363978884555	-1.185304015494759	saturnian	false
+local-fixture	cress/reed-hook	cress	Reed Hook	1.5368673110565279	1.1263238513275111	-	false
+local-fixture	cress/half-moon	cress	Half Moon	3.1023343198471074	-0.0973655868662529	-	true
+local-fixture	flint/blue-scar	flint	Blue Scar	0	0	-	true
+local-fixture	flint/wind-shelf	flint	Wind Shelf	1.5046740342952678	-0.27012046837742576	crimson	false
+local-fixture	flint/south-pack	flint	South Pack	-1.0470637784700951	1.1885643727174966	-	false
+local-fixture	flint/the-narrows	flint	The Narrows	-0.9721641186855555	-1.221727795336896	-	true
+local-fixture	flint/frost-needle	flint	Frost Needle	2.76172397899483	0.29696595994495206	-	false
+local-fixture	flint/stillwater	flint	Stillwater	-2.0227213012353538	-0.01761357839250428	-	false
+local-fixture	anvil/strike-basin	anvil	Strike Basin	0	0	crimson	true
+local-fixture	anvil/firing-step	anvil	Firing Step	-1.9112466061421138	0.549606719131964	crimson	false
+local-fixture	anvil/slag-pit	anvil	Slag Pit	1.893772303531056	-1.1435713567248418	crimson	false
+local-fixture	anvil/tongs-reach	anvil	Tongs Reach	1.9740145970680232	0.7149063044137904	crimson	false
+local-fixture	brindle/canvas-road	brindle	Canvas Road	0	0	jovian	true
+local-fixture	brindle/west-muster	brindle	West Muster	-1.6722733871109048	-0.5663537587927955	jovian	false
+local-fixture	brindle/coil-tower	brindle	Coil Tower	1.5164731907344002	-0.26114970953336325	crimson	false
+local-fixture	brindle/furnace-flats	brindle	Furnace Flats	-1.5393944135558195	1.0876449638301255	dorset	false
+local-fixture	brindle/dust-crown	brindle	Dust Crown	3.040177524766739	-0.027090403115216263	-	true
+local-fixture	ferro/lead-balloon	ferro	Lead Balloon	0	0	jovian	false
+local-fixture	ferro/line-six	ferro	Line Six	1.4929507962273223	0.6114198936894162	jovian	true
+local-fixture	ferro/mooring-ring	ferro	Mooring Ring	-1.3711954438949738	0.34582451863134134	jovian	false
+local-fixture	ferro/spare-mast	ferro	Spare Mast	1.2320946517986335	-0.9519870655709416	saturnian	false
+local-fixture	ferro/lighter-deck	ferro	Lighter Deck	-3.140192870742024	0.47768137846885417	jovian	false
+local-fixture	ferro/galley-rail	ferro	Galley Rail	-2.2356122965498897	-0.7844669302189643	-	true
+local-fixture	vitria/lens-gate	vitria	Lens Gate	0	0	-	true
+local-fixture	vitria/crystal-fan	vitria	Crystal Fan	-1.436205336959689	1.0763377254271858	-	true
+local-fixture	vitria/black-lens	vitria	Black Lens	-1.176898811996843	-1.0632379266668708	dorset	false
+local-fixture	vitria/polished-cut	vitria	Polished Cut	1.354032470164239	0.45979132924203825	crimson	false
+local-fixture	vitria/prism-ford	vitria	Prism Ford	-2.6668238373626534	0.054819560303862126	dorset	false
+local-fixture	vitria/pale-shards	vitria	Pale Shards	2.174410536496824	-0.693164766069631	crimson	true
+local-fixture	suture/split-arch	suture	Split Arch	0	0	dorset	true
+local-fixture	suture/needle-bridge	suture	Needle Bridge	1.6613133182590878	-0.3310285982442997	crimson	false
+local-fixture	suture/clear-vein	suture	Clear Vein	-1.4392634560482132	1.1593305200147013	dorset	false
+local-fixture	suture/cut-glass	suture	Cut Glass	-1.5348786239649457	-1.152522276137191	dorset	false
+local-fixture	suture/quarry-neck	suture	Quarry Neck	-3.0997898438134954	0.096303331749277	jovian	false
+local-fixture	marl/amber-ward	marl	Amber Ward	0	0	-	true
+local-fixture	marl/bitter-pond	marl	Bitter Pond	1.8602016286559324	-0.06729223633273455	-	true
+local-fixture	marl/low-orchard	marl	Low Orchard	-1.7368139765613717	0.6504810677968393	-	false
+local-fixture	marl/sickbed	marl	Sickbed	-2.3673796306134545	-1.1434762871563342	-	true
+local-fixture	castor/rotor-beach	castor	Rotor Beach	0	0	dorset	false
+local-fixture	castor/low-gale	castor	Low Gale	1.4316960179669391	-1.093627903366784	dorset	false
+local-fixture	castor/signal-hill	castor	Signal Hill	1.188551607769126	1.0470821162196569	dorset	true
+local-fixture	castor/blue-static	castor	Blue Static	-1.355844140207579	-0.44274304882018917	-	true
+local-fixture	castor/wind-brace	castor	Wind Brace	2.667737959929639	-0.06279109878009778	jovian	false
+local-fixture	castor/copper-fork	castor	Copper Fork	-2.182811578905959	0.7074923827670025	jovian	false
+local-fixture	calyx/plankton-bay	calyx	Plankton Bay	0	0	saturnian	true
+local-fixture	calyx/north-wake	calyx	North Wake	-1.764340182090163	1.1102284927013775	saturnian	false
+local-fixture	calyx/lost-harbor	calyx	Lost Harbor	-1.4291024808332446	-1.190232182082465	saturnian	false
+local-fixture	calyx/battle-reef	calyx	Battle Reef	1.5551670845137935	0.3673225914431242	crimson	false
+local-fixture	calyx/buoy-garden	calyx	Buoy Garden	-3.1028206069289057	-0.09755973377103666	-	true
+local-fixture	bastion/rampart	bastion	Rampart	0	0	dorset	false
+local-fixture	bastion/redoubt	bastion	Redoubt	1.4173534764285385	-1.1410622010609253	dorset	false
+local-fixture	bastion/gate-eleven	bastion	Gate Eleven	1.2169429095616502	1.0023424470762323	dorset	true
+local-fixture	bastion/salient	bastion	Salient	-1.3603563886338996	-0.3958780800746158	dorset	false
+local-fixture	bastion/crown-battery	bastion	Crown Battery	2.6708909341757803	-0.08460534238770427	dorset	false
+local-fixture	bastion/powder-store	bastion	Powder Store	-2.2077497550346314	0.7463939356084315	dorset	false
+local-fixture	orra/dusk-shelf	orra	Dusk Shelf	0	0	-	true
+local-fixture	orra/watchglass	orra	Watchglass	1.6621664738242123	-0.3571346760009332	dorset	true
+local-fixture	orra/back-channel	orra	Back Channel	-1.4308363978884553	1.1853040154947598	saturnian	false
+local-fixture	orra/pack-line	orra	Pack Line	-1.5368673110565279	-1.1263238513275105	saturnian	false
+local-fixture	orra/headwall	orra	Headwall	-3.102334319847108	0.09736558686625295	dorset	false
+local-fixture	spar/steam-bell	spar	Steam Bell	0	0	crimson	true
+local-fixture	spar/chain-fall	spar	Chain Fall	1.8602016286559324	-0.06729223633273455	crimson	false
+local-fixture	spar/brimstone	spar	Brimstone	-1.7368139765613717	0.6504810677968393	jovian	false
+local-fixture	spar/iron-walk	spar	Iron Walk	-2.3673796306134545	-1.1434762871563342	dorset	false
+local-fixture	oxbow/port-clamp	oxbow	Port Clamp	0	0	-	true
+local-fixture	oxbow/spillway	oxbow	Spillway	-1.50261489796532	-0.3634493798732666	jovian	true
+local-fixture	oxbow/red-draft	oxbow	Red Draft	1.3445427010420028	-0.588910139928882	-	false
+local-fixture	oxbow/pump-deck	oxbow	Pump Deck	-1.041990161740725	1.178806596122691	jovian	false
+local-fixture	oxbow/freight-arm	oxbow	Freight Arm	-3.0162278842892714	-0.46217029449307	-	false
+local-fixture	oxbow/ladle-crane	oxbow	Ladle Crane	2.1198103756856477	0.5795617848458615	-	false
+local-fixture	cairn/stone-choir	cairn	Stone Choir	0	0	-	true
+local-fixture	cairn/hush-pass	cairn	Hush Pass	-1.7613133294812278	-1.102428492020337	-	false
+local-fixture	cairn/white-field	cairn	White Field	1.5162016332457113	0.27913872813979285	-	true
+local-fixture	cairn/north-cairn	cairn	North Cairn	-1.5537203775592223	0.5467309807552712	-	false
+local-fixture	cairn/old-grave	cairn	Old Grave	3.040679533425152	0.028909889879332358	-	false
+local-fixture	vigil/night-post	vigil	Night Post	0	0	dorset	true
+local-fixture	vigil/the-mast	vigil	The Mast	1.4352109242969575	1.0802636751160164	dorset	false
+local-fixture	vigil/drum-hill	vigil	Drum Hill	-1.3818535292284584	-0.11687176420246798	crimson	true
+local-fixture	vigil/march-camp	vigil	March Camp	1.3496540448706817	-0.4976980132333236	dorset	false
+local-fixture	vigil/old-receiver	vigil	Old Receiver	-2.9095836539836935	0.421413121844051	dorset	false
+local-fixture	vigil/hail-basin	vigil	Hail Basin	-2.7592184002113505	-1.080805610899607	jovian	false
+local-fixture	eidolon/resonant-hall	eidolon	Resonant Hall	0	0	-	true
+local-fixture	eidolon/choir-loft	eidolon	Choir Loft	-1.8610418340164954	0.10074328024316716	-	true
+local-fixture	eidolon/faint-echo	eidolon	Faint Echo	1.741425495276997	-0.6848945086853024	-	false
+local-fixture	eidolon/rose-window	eidolon	Rose Window	2.3156927973150427	1.1184248647237482	-	true
+local-fixture	briar/weir-gate	briar	Weir Gate	0	0	saturnian	true
+local-fixture	briar/waterwheel	briar	Waterwheel	-1.8233826831393323	-1.2216797856028445	saturnian	false
+local-fixture	briar/walled-garden	briar	Walled Garden	1.5137872844254543	0.40112217123694244	saturnian	false
+local-fixture	briar/tangled-bank	briar	Tangled Bank	-1.5547883659158153	0.4245745893075177	-	true
+local-fixture	briar/green-tide	briar	Green Tide	3.0449347173476817	0.040974090200357284	-	false
+local-fixture	ember/lantern-row	ember	Lantern Row	0	0	crimson	false
+local-fixture	ember/ash-house	ember	Ash House	1.414502905894216	1.1493390052273553	crimson	true
+local-fixture	ember/soot-mill	ember	Soot Mill	-1.379845047052955	-0.1854303180288235	crimson	false
+local-fixture	ember/foreman-yard	ember	Foreman Yard	1.357184721404584	-0.4295260195325662	jovian	false
+local-fixture	ember/old-ladle	ember	Old Ladle	-2.879915206514026	0.4043462909035578	jovian	true
+local-fixture	ember/stack-seven	ember	Stack Seven	-2.887013228377846	-1.102718261682385	crimson	false
+local-fixture	mire/reed-line	mire	Reed Line	0	0	-	true
+local-fixture	mire/driftwood	mire	Driftwood	1.6603550525876194	-0.2984276263393876	-	true
+local-fixture	mire/sand-gate	mire	Sand Gate	-1.4483585096285538	1.126860164664436	saturnian	false
+local-fixture	mire/brackish-cut	mire	Brackish Cut	-1.532002265716118	-1.1852330148872918	-	false
+local-fixture	mire/nine-islands	mire	Nine Islands	-3.096653829287726	0.09488396827792692	-	false
+local-fixture	moth/dead-band	moth	Dead Band	0	0	jovian	true
+local-fixture	moth/dish-array	moth	Dish Array	1.4545233029886722	-0.9897523663200332	crimson	false
+local-fixture	moth/dune-wall	moth	Dune Wall	1.1048531804678408	1.1426232413476853	-	false
+local-fixture	moth/last-echo	moth	Last Echo	-1.3434678376547469	-0.5449191070477231	dorset	true
+local-fixture	moth/east-horn	moth	East Horn	2.6641210728737024	-0.014802245590602031	dorset	false
+local-fixture	moth/sunken-relay	moth	Sunken Relay	-2.137232499219307	0.6203842329114485	crimson	false
+local-fixture	umbra/stone-ring	umbra	Stone Ring	0	0	-	true
+local-fixture	umbra/tow-hook	umbra	Tow Hook	1.9077594712475403	-0.5331449612720235	-	true
+local-fixture	umbra/spindle	umbra	Spindle	-1.8820753255937304	1.1269880464095512	-	false
+local-fixture	umbra/ballast-one	umbra	Ballast One	-1.9800997824895996	-0.7309391215628885	-	false
+local-fixture	chime/bell-flats	chime	Bell Flats	0	0	-	true
+local-fixture	chime/tuning-fork	chime	Tuning Fork	1.39369662828641	1.2009762020959394	-	false
+local-fixture	chime/facet-ridge	chime	Facet Ridge	-1.37770291140741	-0.23682829326094265	-	true
+local-fixture	chime/still-glass	chime	Still Glass	1.3618788536315756	-0.37832962868270076	-	false
+local-fixture	chime/crystal-arch	chime	Crystal Arch	-2.858748060580668	0.3902624300022261	-	true
+local-fixture	chime/henge-line	chime	Henge Line	-2.9898691241309057	-1.113298537349593	-	false
+local-fixture	lark/lichen-walk	lark	Lichen Walk	0	0	saturnian	true
+local-fixture	lark/the-cistern	lark	The Cistern	-1.3589020802451137	-0.5606994654723945	saturnian	true
+local-fixture	lark/wild-mint	lark	Wild Mint	1.2438121156612758	-0.45824214299796506	jovian	false
+local-fixture	lark/fern-hill	lark	Fern Hill	-1.0340840501019501	0.9110460384446858	saturnian	false
+local-fixture	lark/spore-bed	lark	Spore Bed	-2.999067383983035	-0.740031144123767	saturnian	false
+local-fixture	lark/overgrowth	lark	Overgrowth	1.745946737825222	0.7012305159596249	crimson	false
+local-fixture	lark/bower-dam	lark	Bower Dam	-2.7517595619383344	0.518126591758068	jovian	true
+local-fixture	fallow/crosswind	fallow	Crosswind	0	0	crimson	true
+local-fixture	fallow/prop-stand	fallow	Prop Stand	1.8599079131674985	-0.05056399457382621	-	true
+local-fixture	fallow/chalk-road	fallow	Chalk Road	-1.734671835753507	0.6332646449174788	crimson	false
+local-fixture	fallow/old-runway	fallow	Old Runway	-2.3956080966588047	-1.1555028425871086	-	false
+local-fixture	farwatch/outer-light	farwatch	Outer Light	0	0	-	true
+local-fixture	farwatch/broken-compass	farwatch	Broken Compass	1.699776275660165	0.8438042238353262	-	true
+local-fixture	farwatch/night-shelf	farwatch	Night Shelf	-1.5183085673089747	-0.01771009084149919	-	false
+local-fixture	farwatch/starboard-ice	farwatch	Starboard Ice	1.5496737845652089	-0.8084836933584407	-	false
+local-fixture	farwatch/dark-sound	farwatch	Dark Sound	-3.036649996090062	-0.0018578849886509033	-	true
