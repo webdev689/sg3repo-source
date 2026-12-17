@@ -1,0 +1,155 @@
+"""Offline checks for the reference pack intake."""
+
+import hashlib
+import io
+from contextlib import ExitStack, redirect_stdout
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile, ZipInfo
+
+if __package__:
+    from . import intake
+else:
+    import intake
+
+
+def archive(*members):
+    data = io.BytesIO()
+    with ZipFile(data, "w") as out:
+        for name, content in members:
+            out.writestr(name, content)
+    return data.getvalue()
+
+
+def record(name, data):
+    return {"file": name, "bytes": str(len(data)), "sha256": hashlib.sha256(data).hexdigest()}
+
+
+class IntakeTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.cache, self.scratch, self.output = root / "cache", root / "temp", root / "output"
+        self.cache.mkdir()
+        self.scratch.mkdir()
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        stack.enter_context(redirect_stdout(io.StringIO()))
+        blocked = patch.object(intake, "urlopen", side_effect=AssertionError("Unexpected fetch"))
+        self.request = stack.enter_context(blocked)
+        self.entry = "kit/Read me.md"
+        self.content = archive((self.entry, b"guide"))
+        self.item = record("example.zip", self.content)
+        self.item.update(volume="1", entry=self.entry, purpose="Example")
+        self.selection = {"sample": self.item}
+        self.wrapped = archive((self.item["file"], self.content))
+        self.delivery = record("Volume 1.zip", self.wrapped)
+        self.raw = self.cache / self.item["file"]
+        self.bundle = self.cache / self.delivery["file"]
+
+    def locate(self, download=False):
+        return intake.locate(self.cache, self.scratch, self.selection, {"1": self.delivery}, download)
+
+    def test_supplied_pack_bypasses_fetch_and_stages(self):
+        self.raw.write_bytes(self.content)
+        found = self.locate(True)
+        self.assertEqual(found, {"sample": self.raw})
+        intake.stage(self.output, self.selection, found, False)
+        self.assertEqual((self.output / "sample" / self.entry).read_bytes(), b"guide")
+        self.assertIn("(sample/kit/Read%20me.md)", (self.output / "START.md").read_text(encoding="utf-8"))
+        self.request.assert_not_called()
+
+    def test_bad_local_pack_stays_untouched(self):
+        for damage in [self.content[:-1], self.content + b"x", b"x" + self.content[1:]]:
+            with self.subTest(size=len(damage)):
+                self.raw.write_bytes(damage)
+                with self.assertRaises(ValueError):
+                    self.locate(True)
+                self.assertEqual(self.raw.read_bytes(), damage)
+        self.request.assert_not_called()
+
+    def test_cached_volume_checks_outer_hash_first(self):
+        self.bundle.write_bytes(b"x" + self.wrapped[1:])
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            self.locate(True)
+        self.assertEqual(list(self.scratch.iterdir()), [])
+        self.request.assert_not_called()
+
+    def test_valid_volume_still_checks_inner_hash(self):
+        bad = archive((self.raw.name, b"x" + self.content[1:]))
+        self.bundle.write_bytes(bad)
+        self.delivery = record(self.bundle.name, bad)
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            self.locate()
+
+    def test_fetch_uses_pinned_release_and_reuses_cached_volume(self):
+        self.request.side_effect = [io.BytesIO(self.wrapped)]
+        self.assertEqual(self.locate(True)["sample"].read_bytes(), self.content)
+        self.assertEqual(self.bundle.read_bytes(), self.wrapped)
+        with tempfile.TemporaryDirectory() as other:
+            self.scratch = Path(other)
+            self.assertEqual(self.locate(True)["sample"].read_bytes(), self.content)
+        self.request.assert_called_once_with(intake.RELEASE + "Volume%201.zip", timeout=120)
+
+    def test_failed_download_is_never_cached(self):
+        self.request.side_effect = [io.BytesIO(self.wrapped[:-1])]
+        with self.assertRaises(ValueError):
+            self.locate(True)
+        self.assertEqual(list(self.cache.iterdir()), [])
+
+    def test_missing_pack_requires_explicit_fetch(self):
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            self.locate()
+        self.request.assert_not_called()
+
+    def test_refuses_unsafe_entries_and_discards_partial_stage(self):
+        link = ZipInfo("kit/link")
+        link.create_system = 3
+        link.external_attr = 0o120777 << 16
+        for member in ["../escape", "/absolute", "kit/../../escape", "C:/root", r"kit\file", link]:
+            with self.subTest(member=member):
+                self.raw.write_bytes(archive((self.entry, b"guide"), (member, b"target")))
+                with self.assertRaises(ValueError):
+                    intake.stage(self.output, self.selection, {"sample": self.raw}, False)
+                self.assertFalse(self.output.exists())
+
+    def test_existing_stage_is_not_replaced(self):
+        self.raw.write_bytes(self.content)
+        self.output.mkdir()
+        sentinel = self.output / "START.md"
+        sentinel.write_bytes(b"my notes")
+        with self.assertRaises(ValueError):
+            intake.stage(self.output, self.selection, self.locate(), False)
+        self.assertEqual(sentinel.read_bytes(), b"my notes")
+
+    def test_no_publication_when_entry_is_missing(self):
+        self.raw.write_bytes(archive(("other", b"unexpected")))
+        with self.assertRaisesRegex(ValueError, "Missing entry"):
+            intake.stage(self.output, self.selection, {"sample": self.raw}, False)
+        self.assertFalse(self.output.exists())
+
+    def test_pack_and_delivery_tables_agree(self):
+        packs = intake.read_rows("packs.tsv", "key")
+        volumes = intake.read_rows("delivery.tsv", "volume")
+        self.assertEqual({p["volume"] for p in packs.values()}, set(volumes))
+        self.assertEqual(len({p["file"] for p in packs.values()}), len(packs))
+        self.assertEqual(len({v["file"] for v in volumes.values()}), len(volumes))
+        self.assertEqual(intake.safe_name(packs["mission"]["entry"]).parts[0], intake.MISSION)
+        for key, row in packs.items():
+            with self.subTest(pack=key):
+                self.assertEqual(intake.safe_name(key).name, key)
+                intake.safe_name(row["entry"])
+                volume = volumes[row["volume"]]
+                if volume["file"] == row["file"]:
+                    self.assertEqual(volume["sha256"], row["sha256"])
+                    self.assertEqual(volume["bytes"], row["bytes"])
+                else:
+                    self.assertEqual(Path(volume["file"]).suffix, ".zip")
+                self.assertTrue(row["purpose"].strip())
+
+
+if __name__ == "__main__":
+    unittest.main()

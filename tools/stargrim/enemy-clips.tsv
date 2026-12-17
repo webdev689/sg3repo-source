@@ -1,0 +1,33 @@
+enemy	clip	frames	duration_ms	loop	events_ms	notes
+Husk	screech	40	2000	1	-	-
+Husk	twitch	32	1600	1	-	-
+Husk	sniff	40	2000	1	-	-
+Husk	idle	24	1800	1	-	-
+Husk	walk	24	960	1	-	shambler
+Husk	run	16	576	1	-	runner
+Husk	swipe	22	1100	0	open=484 close=616	-
+Husk	maul	28	1400	0	open=770 close=924	-
+Husk	hurt	8	300	0	-	-
+Husk	death	48	2400	0	impact=1000 hold=2350	-
+Husk	reach	72	3600	0	impact=2400 hold=3550	-
+Husk	snap	48	2400	0	impact=900 hold=2350	-
+Husk	cleave	48	2400	0	impact=1050 hold=2350	-
+Husk	buckle	56	2800	0	impact=1400 hold=2750	-
+Husk	burst	48	2400	0	impact=800 hold=2350	-
+Skitterling	idle	28	1400	1	-	-
+Skitterling	crawl	8	400	1	-	-
+Skitterling	melee	18	900	0	windup=0 swing=324 contactOpen=414 contactClose=522	-
+Skitterling	lunge	30	1500	0	windup=0 launch=450 contactOpen=810 contactClose=1080 land=1080	-
+Skitterling	hurt	6	300	0	-	-
+Skitterling	death	17	850	0	hold=850	short death
+Skitterling	sever	56	2800	0	hold=2750	full death
+Skitterling	fracture	56	2800	0	hold=2750	full death
+Skitterling	rupture	56	2800	0	hold=2750	full death
+Bulwark	idle	44	2200	1	-	masks 0-3
+Bulwark	walk	32	1600	1	-	masks 0-3
+Bulwark	windup	16	800	0	stretch=960	masks 0-3
+Bulwark	attack	25	1220	0	slam=450	masks 0-3
+Bulwark	hit	7	280	0	-	masks 0-3
+Bulwark	rage	32	1600	0	-	masks 0-3
+Bulwark	death	84	4200	0	-	left-first
+Bulwark	deathR	84	4200	0	-	right-first

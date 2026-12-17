@@ -9,7 +9,8 @@ Stargrim, the owner's game. Everything about it is in the Obsidian vault `bible/
   owner's words (`bible/05-Procedures/Recording a Decision.md`). When a choice is the owner's, ask: one question at a
   time, in what the player sees or does.
 - **ChatGPT builds; Claude integrates.** The owner builds in ChatGPT and sends its pull requests over; Claude
-  integrates each (`bible/05-Procedures/Integrating a ChatGPT Pull Request.md`).
+  integrates each, keeping all of it intact and changing none of its design
+  (`bible/05-Procedures/Integrating a ChatGPT Pull Request.md`).
 - **What No Shores already has comes over whole, without asking**; only Stargrim's own game design goes to the owner
   (`bible/05-Procedures/Porting from No Shores.md`). Each comes over smaller and better organised than it was.
 - **No bloat.** Every file has one job and sits where the vault's layout says. Delete what nothing uses.

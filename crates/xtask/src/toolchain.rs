@@ -7,6 +7,8 @@ use std::process::Command;
 enum Program {
     Cargo,
     Npm,
+    /// Python's own test runner, for the tools written in Python.
+    Python,
     /// The shaders check, run here: `cargo xtask shaders`.
     Shaders,
 }
@@ -25,6 +27,7 @@ impl Step {
         match self.program {
             Program::Cargo => format!("cargo {}", self.args.join(" ")),
             Program::Npm => format!("npm {}", self.args.join(" ")),
+            Program::Python => format!("python3 {}", self.args.join(" ")),
             Program::Shaders => "cargo xtask shaders".to_owned(),
         }
     }
@@ -33,7 +36,7 @@ impl Step {
 /// The toolchains' own checks, Rust and TypeScript side by side, in the order a failure is cheapest to read: layout,
 /// then lints, types, the shaders and tests, and the builds last: the Workers bundled as a deploy would bundle them,
 /// uploaded nowhere, and the client.
-const STEPS: [Step; 10] = [
+const STEPS: [Step; 11] = [
     Step { name: "format (Rust)", program: Program::Cargo, args: &["fmt", "--all", "--check"] },
     Step { name: "format (TypeScript)", program: Program::Npm, args: &["run", "-s", "format:check"] },
     Step {
@@ -50,6 +53,8 @@ const STEPS: [Step; 10] = [
         args: &["test", "--workspace", "--locked", "--no-fail-fast"],
     },
     Step { name: "tests (TypeScript)", program: Program::Npm, args: &["run", "-s", "test"] },
+    // The Stargrim builds' loader, offline: no download and no media.
+    Step { name: "tests (Python)", program: Program::Python, args: &["-B", "tools/stargrim/test_intake.py"] },
     Step { name: "build (Workers)", program: Program::Npm, args: &["run", "-s", "bundle"] },
     Step { name: "build (client)", program: Program::Npm, args: &["run", "-s", "build"] },
 ];
@@ -82,8 +87,12 @@ pub fn run_all() -> Result<(), String> {
         println!("== {}: {}", step.name, step.command());
         let passed = match step.program {
             Program::Shaders => shaders::pass(),
-            Program::Cargo | Program::Npm => {
-                let program = if step.program == Program::Npm { "npm" } else { cargo.as_str() };
+            Program::Cargo | Program::Npm | Program::Python => {
+                let program = match step.program {
+                    Program::Npm => "npm",
+                    Program::Python => "python3",
+                    Program::Cargo | Program::Shaders => cargo.as_str(),
+                };
                 let ran = Command::new(program).args(step.args).envs(OFFLINE).current_dir(&root).status();
                 ran.is_ok_and(|status| status.success())
             }

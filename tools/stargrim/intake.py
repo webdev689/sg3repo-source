@@ -1,0 +1,234 @@
+"""Fetch, verify and stage the Stargrim art and gameplay references outside the game checkout."""
+
+import argparse
+import csv
+import hashlib
+from pathlib import Path, PurePosixPath
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+from urllib.parse import quote
+from urllib.request import urlopen
+from zipfile import BadZipFile, ZipFile
+
+HERE = Path(__file__).resolve().parent
+RELEASE = "https://github.com/webdev689/sg3repo-source/releases/download/sg3-handoff-1/"
+MISSION = "Stargrim-The-Hollow-Orbit-v3.3.1"
+PLAY_SHA = "6d180456c786e4b3ed3228d292e85ccf291ea657472fcf11a81084736ac97d6e"
+
+
+def safe_name(name):
+    parts = PurePosixPath(name).parts
+    if not parts or name.startswith("/") or "\\" in name or ":" in name or ".." in parts:
+        raise ValueError(f"Unsafe member {name!r}")
+    return Path(*parts)
+
+
+def read_rows(filename, key):
+    with (HERE / filename).open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream, delimiter="\t"))
+    result = {}
+    for row in rows:
+        filename = row["file"]
+        if safe_name(filename).name != filename or row[key] in result or not row[key]:
+            raise ValueError(f"Duplicate or invalid row for {filename}")
+        if len(bytes.fromhex(row["sha256"])) != 32 or int(row["bytes"]) < 1:
+            raise ValueError(f"Invalid digest or size for {filename}")
+        result[row[key]] = row
+    return result
+
+
+def digest(stream, row, destination=None):
+    total = 0
+    value = hashlib.sha256()
+    while block := stream.read(1024 * 1024):
+        total += len(block)
+        if total > int(row["bytes"]):
+            raise ValueError("Oversized " + row["file"])
+        value.update(block)
+        if destination is not None:
+            destination.write(block)
+    if total != int(row["bytes"]) or value.hexdigest() != row["sha256"]:
+        raise ValueError("Wrong size or SHA-256 for " + row["file"])
+
+
+def check_file(path, row):
+    with path.open("rb") as stream:
+        digest(stream, row)
+
+
+def fetch(folder, row):
+    path = folder / row["file"]
+    if path.exists():
+        check_file(path, row)
+        return path
+    print("Fetching", path.name, flush=True)
+    with tempfile.TemporaryDirectory(dir=folder) as tmp:
+        part = Path(tmp) / path.name
+        with urlopen(RELEASE + quote(path.name), timeout=120) as response, part.open("xb") as output:
+            digest(response, row, output)
+        if path.exists():
+            check_file(path, row)
+        else:
+            part.rename(path)
+    return path
+
+
+def locate(folder, temp, selected, volumes, download):
+    found = {}
+    missing = []
+    checked = set()
+    for key, row in selected.items():
+        path = folder / row["file"]
+        volume = volumes[row["volume"]]
+        if path.is_file():
+            check_file(path, row)
+        elif download or (folder / volume["file"]).is_file():
+            archive = folder / volume["file"]
+            if archive not in checked:
+                if download:
+                    fetch(folder, volume)
+                else:
+                    check_file(archive, volume)
+                checked.add(archive)
+            if archive != path:
+                path = temp / row["file"]
+                with ZipFile(archive) as bundle, bundle.open(path.name) as source, path.open("xb") as output:
+                    digest(source, row, output)
+        else:
+            missing.append(volume["file"])
+            continue
+        found[key] = path
+        print("Verified", key, path.name, flush=True)
+    if missing:
+        raise ValueError("Missing " + ", ".join(dict.fromkeys(missing)) + ". Supply the files or use --fetch.")
+    return found
+
+
+def extract(path, folder):
+    folder.mkdir()
+    if path.suffix == ".html":
+        shutil.copyfile(path, folder / path.name)
+    elif path.suffix == ".zip":
+        with ZipFile(path) as archive:
+            for member in archive.infolist():
+                file = folder / safe_name(member.filename)
+                if member.is_dir():
+                    continue
+                if (member.external_attr >> 16) & 0o170000 == 0o120000:
+                    raise ValueError("Symlink in " + member.filename)
+                file.parent.mkdir(parents=True, exist_ok=True)
+                with archive.open(member) as source, file.open("xb") as output:
+                    shutil.copyfileobj(source, output)
+    else:
+        if not shutil.which("zstd"):
+            raise ValueError("Install zstd to stage the art master or select other packs with --only.")
+        with subprocess.Popen(["zstd", "-qdc", str(path)], stdout=subprocess.PIPE) as process:
+            with tarfile.open(fileobj=process.stdout, mode="r|") as archive:
+                for member in archive:
+                    if member.isdir():
+                        continue
+                    if not member.isfile():
+                        raise ValueError("Unexpected member " + member.name)
+                    file = folder / safe_name(member.name)
+                    file.parent.mkdir(parents=True, exist_ok=True)
+                    with archive.extractfile(member) as source, file.open("xb") as output:
+                        shutil.copyfileobj(source, output)
+            process.stdout.read()
+            if process.wait():
+                raise ValueError("Could not decode art master")
+
+
+def check_sources(found):
+    checks = [
+        ("check_mission.py", ["mission"]),
+        ("check_rigs.py", ["weapons"]),
+        ("check_enemies.py", ["skitterling", "husk", "bulwark"]),
+        ("verify-world.py", ["conquest", "vessel"]),
+    ]
+    for script, keys in checks:
+        if set(keys).issubset(found):
+            subprocess.run([sys.executable, "-B", HERE / script, *(found[k] for k in keys)], check=True)
+
+
+def build_mission(folder):
+    root = folder / "mission" / MISSION
+    subprocess.run(["node", "build.cjs"], cwd=root, check=True)
+    build = root / "output/Mission.html"
+    if hashlib.sha256(build.read_bytes()).hexdigest() != PLAY_SHA:
+        raise ValueError("Unexpected offline build")
+    # The listening room and hostile viewer use the short return path.
+    with (root / "PLAY.html").open("x", encoding="utf-8") as link:
+        link.write('<meta http-equiv="refresh" content="0; url=output/Mission.html">'
+                   '<a href="output/Mission.html">Play The Hollow Orbit</a>')
+    for suite in ["play", "frag", "beacon", "drill", "vault", "bulwark", "survival"]:
+        subprocess.run(["node", f"tests/{suite}.cjs"], cwd=root, check=True)
+
+
+def stage(target, selected, found, play):
+    if target.exists():
+        raise ValueError(f"Choose a new output folder. {target} already exists.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        out = Path(tmp) / "stargrim"
+        out.mkdir()
+        nav = ["# Stargrim reference builds", ""]
+        for key, path in found.items():
+            extract(path, out / key)
+            row = selected[key]
+            start = Path(key) / safe_name(row["entry"])
+            if not (out / start).is_file():
+                raise ValueError("Missing entry " + str(start))
+            nav.append(f"- [{key}]({quote(start.as_posix())}) · " + row["purpose"])
+        if play:
+            build_mission(out)
+            nav.insert(2, f"[Play The Hollow Orbit](mission/{MISSION}/output/Mission.html)\n")
+        (out / "START.md").write_text("\n".join(nav) + "\n", encoding="utf-8")
+        if target.exists():
+            raise ValueError("Refusing to replace a folder created during staging")
+        out.rename(target)
+    print("Open", target / "START.md")
+
+
+def main():
+    packs = read_rows("packs.tsv", "key")
+    volumes = read_rows("delivery.tsv", "volume")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path, nargs="?", help="Cache of volumes or original archives")
+    parser.add_argument("--list", action="store_true", help="List all sources without downloading")
+    parser.add_argument("--fetch", action="store_true", help="Download missing volumes from the pinned GitHub tag")
+    parser.add_argument("--only", nargs="+", choices=list(packs), help="Select specific packs")
+    parser.add_argument("--stage", type=Path, help="Extract under a new, separate directory")
+    parser.add_argument("--play", action="store_true", help="Build and test the locked mission in the staged copy")
+    args = parser.parse_args()
+    selected = {key: row for key, row in packs.items() if not args.only or key in args.only}
+    if args.list:
+        for key, row in selected.items():
+            print(key, row["file"], row["purpose"], sep="\t")
+        return
+    if not args.folder or args.play and (not args.stage or "mission" not in selected):
+        parser.error("Provide a pack directory. --play requires --stage and the mission pack.")
+    folder = args.folder.resolve()
+    checkout = HERE.parents[1]
+    for path in [folder, args.stage.resolve() if args.stage else None]:
+        if path and (path == checkout or checkout in path.parents):
+            parser.error("Keep the media and staged files outside the checkout.")
+    if args.fetch:
+        folder.mkdir(parents=True, exist_ok=True)
+    workspace = args.stage.resolve().parent if args.stage else None
+    with tempfile.TemporaryDirectory(dir=workspace if workspace and workspace.is_dir() else None) as tmp:
+        found = locate(folder, Path(tmp), selected, volumes, args.fetch)
+        check_sources(found)
+        if args.stage:
+            stage(args.stage.resolve(), selected, found, args.play)
+    print("Verified", len(found), "packs.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, KeyError, BadZipFile, tarfile.TarError, subprocess.CalledProcessError) as error:
+        sys.exit(f"Stargrim intake failed. {error}")
+

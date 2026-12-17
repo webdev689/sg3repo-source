@@ -1,0 +1,3 @@
+action	manifest	start_ms	frame_ms	count	end_exclusive_ms	ring_separation_ms	release_ms	first_free_frame	x_768	y_432	x_192	y_108	depth_m	raise_ms	ready_ms	lock_ms	outcome_ms	outcome_cue
+frag	Frag/manifest.json	160	20	37	900	335	620	23	490	134	122.5	33.5	0.73	920	1120	-	2100	fragBurst
+beacon	Beacon/Throws/manifest.json	160	20	41	980	-	660	25	328	228	82	57	0.765	980	1180	1390	2390	beaconDrop

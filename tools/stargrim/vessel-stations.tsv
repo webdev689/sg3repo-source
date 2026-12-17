@@ -1,0 +1,10 @@
+authority	station	zone	group	socket	x_m	y_m	z_m	range_m	material	corners_xyz_m	uv	atlas_xywh_px
+local-fixture	pad1	command	Transmat 01	Socket / pad1	-4.47	1.41	-11.55	2.56	-	-	-	-
+local-fixture	pad2	command	Transmat 02	Socket / pad2	-3.71	1.41	-14.76	2.56	-	-	-	-
+local-fixture	pad3	command	Transmat 03	Socket / pad3	3.71	1.41	-14.76	2.56	-	-	-	-
+local-fixture	pad4	command	Transmat 04	Socket / pad4	4.47	1.41	-11.55	2.56	-	-	-	-
+local-fixture	map	command	Galaxy table	Socket / map	0	1.205	-9.728000000000002	2.92	screenMap	-0.9,0.9085887769461308,-9.56475965423328 0.9,0.9085887769461308,-9.56475965423328 0.9,1.5311496752531872,-10.067171763859543 -0.9,1.5311496752531872,-10.067171763859543	0,1 1,1 1,0 0,0	438,586,432,192
+local-fixture	airlock	passage	Airlock interlock	Socket / airlock	-1.281	1.523	0.16	3.24	-	-	-	-
+local-fixture	crew	passage	Crew display	Socket / crew	2.746	1.797	0	3.392	screenCrew	2.746,1.101,-1.566 2.746,1.101,1.566 2.746,2.493,1.566 2.746,2.493,-1.566	0,1 1,1 1,0 0,0	2,586,432,192
+local-fixture	ops	operations	Ops.Systems	Socket / ops	-5.515	1.36	12.7	3.7	screenShip	-7.114,1.0920000000000003,15.713999999999999 -7.114,1.0920000000000003,9.686 -7.114,4.106,9.686 -7.114,4.106,15.713999999999999	0,1 1,1 1,0 0,0	262,782,256,128
+local-fixture	-	command	Command glazing	-	-	-	-	-	screenShip	1.2535,1.0188718453241155,-16.059894048554575 1.9865000000000002,1.0188718453241155,-16.059894048554575 1.9865000000000002,1.1591281546758845,-16.334105951445423 1.2535,1.1591281546758845,-16.334105951445423	0,1 1,1 1,0 0,0	262,782,256,128

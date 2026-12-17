@@ -1,0 +1,88 @@
+authority	record	id	parent	name	short	color	crest	center_deg	palette	kind	seed	ring	band	anchor_deg_radius	boundary_deg_radius	brief
+local-fixture	faction	crimson	-	Crimson Foundry	Crimson	#ff7461	-	-	-	-	-	-	-	-	-	-
+local-fixture	faction	jovian	-	Jovian Syndicate	Jovian	#69baff	-	-	-	-	-	-	-	-	-	-
+local-fixture	faction	saturnian	-	Saturnian Collective	Saturnian	#7adb9b	-	-	-	-	-	-	-	-	-	-
+local-fixture	faction	dorset	-	Dorset Consortium	Dorset	#c3a2ff	-	-	-	-	-	-	-	-	-	-
+local-fixture	sector	haven-reach	-	Haven Reach	-	-	art/sector0.png	-150	-	-	-	-	-	-	-	The inner colonies still depend on the convoys out of Raum.
+local-fixture	sector	ash-march	-	Ash March	-	-	art/sector1.png	-30	-	-	-	-	-	-	-	Smelters and shipyards run on the last ore trains from the frontier.
+local-fixture	sector	pale-veil	-	Pale Veil	-	-	art/sector2.png	90	-	-	-	-	-	-	-	Past the survey line, very few stations answer a hail.
+local-fixture	system	keel	haven-reach	Keel	-	-	-	-	0	-	-	-	-	-	-	The last lights of home. Four fleets share one anchorage.
+local-fixture	system	vesper	haven-reach	Vesper	-	-	-	-	0	-	-	-	-	-	-	The evacuation corridor crosses three contested landing grounds.
+local-fixture	system	morrow	haven-reach	Morrow	-	-	-	-	1	-	-	-	-	-	-	An old trade lane through the farm worlds. Its beacons are going dark.
+local-fixture	system	calder	ash-march	Calder	-	-	-	-	2	-	-	-	-	-	-	Fuel lines trace the old mining claims. Several are running dry.
+local-fixture	system	lacuna	ash-march	Lacuna	-	-	-	-	1	-	-	-	-	-	-	Survey teams report missing landmarks between each pass.
+local-fixture	system	rook	ash-march	Rook	-	-	-	-	0	-	-	-	-	-	-	The dry docks repair ships under the guns of a crater fortress.
+local-fixture	system	orison	pale-veil	Orison	-	-	-	-	1	-	-	-	-	-	-	Distant receivers pick up a chorus of distress calls.
+local-fixture	system	sable	pale-veil	Sable	-	-	-	-	2	-	-	-	-	-	-	Prospectors abandoned their claims here. The landing lights still burn.
+local-fixture	system	meridian	pale-veil	Meridian	-	-	-	-	0	-	-	-	-	-	-	The last charted star before the long crossing into darkness.
+local-fixture	hub	raum	keel	Raum	-	-	-	-	-	raum	179433074	false	-	-	-	The safe city shelters all four factions. Crystal and flesh spread beyond its walls.
+local-fixture	world	tern	keel	Tern	-	-	-	-	-	frost	603614346	false	-	-	-	Icebreakers keep the southern coolant works supplied.
+local-fixture	territory	tern	keel	Tern	-	-	-	-	-	-	-	-	0	-28,0.26349999999999996	-56,0.178 0,0.178 0,0.349 -32,0.349 -32,0.38 -56,0.38	-
+local-fixture	world	juniper	keel	Juniper	-	-	-	-	-	spore	3317805424	false	-	-	-	Pollen has sealed the outer doors of the orbital seed banks.
+local-fixture	territory	juniper	keel	Juniper	-	-	-	-	-	-	-	-	0	27.5,0.274	0,0.178 55,0.178 55,0.34 41,0.34 41,0.37 19,0.37 19,0.349 0,0.349	-
+local-fixture	world	aurum	keel	Aurum	-	-	-	-	-	gas	1294865269	true	-	-	-	Refinery platforms drift above a sea of liquid gold.
+local-fixture	territory	aurum	keel	Aurum	-	-	-	-	-	-	-	-	1	-35,0.48	-52,0.38 -32,0.38 -32,0.349 -18,0.349 -18,0.58 -39,0.58 -39,0.537 -52,0.537	-
+local-fixture	world	rusk	vesper	Rusk	-	-	-	-	-	cinder	2188107654	false	-	-	-	Rail guns sit cold along the edge of a burning caldera.
+local-fixture	territory	rusk	vesper	Rusk	-	-	-	-	-	-	-	-	1	34.5,0.4785	17,0.349 19,0.349 19,0.37 41,0.37 41,0.34 52,0.34 52,0.587 28,0.587 28,0.55 17,0.55	-
+local-fixture	world	nacre	vesper	Nacre	-	-	-	-	-	ocean	499678348	false	-	-	-	Only the sea wall stands between the tide and the evacuation docks.
+local-fixture	territory	nacre	vesper	Nacre	-	-	-	-	-	-	-	-	1	-0.5,0.4495	-18,0.349 17,0.349 17,0.55 -6,0.55 -6,0.58 -18,0.58	-
+local-fixture	world	thorn	vesper	Thorn	-	-	-	-	-	crystal	3009669186	false	-	-	-	The glass beneath the trenches carries every footfall for miles.
+local-fixture	territory	thorn	vesper	Thorn	-	-	-	-	-	-	-	-	2	-29,0.6910000000000001	-46,0.537 -39,0.537 -39,0.58 -12,0.58 -12,0.768 -28,0.768 -28,0.802 -46,0.802	-
+local-fixture	world	kestrel	vesper	Kestrel	-	-	-	-	-	storm	3513575377	true	-	-	-	Pilots fly beneath the lightning to reach the weather towers.
+local-fixture	territory	kestrel	vesper	Kestrel	-	-	-	-	-	-	-	-	2	6,0.6715	-12,0.58 -6,0.58 -6,0.55 24,0.55 24,0.793 -2,0.793 -2,0.768 -12,0.768	-
+local-fixture	world	parch	morrow	Parch	-	-	-	-	-	desert	998753883	false	-	-	-	Dust rolls through the abandoned casings of cargo elevators.
+local-fixture	territory	parch	morrow	Parch	-	-	-	-	-	-	-	-	2	36.5,0.6705	24,0.55 28,0.55 28,0.587 49,0.587 49,0.754 30,0.754 30,0.793 24,0.793	-
+local-fixture	world	sylva	morrow	Sylva	-	-	-	-	-	spore	2745712982	true	-	-	-	The grain trains stopped. Green shoots now cover the tracks.
+local-fixture	territory	sylva	morrow	Sylva	-	-	-	-	-	-	-	-	3	-32,0.884	-49,0.802 -28,0.802 -28,0.768 -15,0.768 -15,1 -29,1 -29,0.966 -49,0.966	-
+local-fixture	world	cress	morrow	Cress	-	-	-	-	-	ocean	1813600181	false	-	-	-	Flooded hangars shelter a fleet of grounded rescue craft.
+local-fixture	territory	cress	morrow	Cress	-	-	-	-	-	-	-	-	3	-1,0.8965000000000001	-15,0.768 -2,0.768 -2,0.793 13,0.793 13,1 -15,1	-
+local-fixture	world	flint	morrow	Flint	-	-	-	-	-	frost	3567076096	false	-	-	-	A frozen ocean has swallowed the original landing field.
+local-fixture	territory	flint	morrow	Flint	-	-	-	-	-	-	-	-	3	29,0.8865000000000001	13,0.793 30,0.793 30,0.754 45,0.754 45,1.013 34,1.013 34,0.98 14,0.98 14,1 13,1	-
+local-fixture	world	anvil	calder	Anvil	-	-	-	-	-	cinder	3080890485	false	-	-	-	Molten ore spills across an unguarded freight line.
+local-fixture	territory	anvil	calder	Anvil	-	-	-	-	-	-	-	-	0	-26.5,0.26349999999999996	-55,0.178 2,0.178 2,0.349 -32,0.349 -32,0.38 -55,0.38	-
+local-fixture	world	brindle	calder	Brindle	-	-	-	-	-	desert	2767605641	true	-	-	-	A convoy of ore crawlers is stranded in the dust.
+local-fixture	territory	brindle	calder	Brindle	-	-	-	-	-	-	-	-	0	28.5,0.274	2,0.178 55,0.178 55,0.34 41,0.34 41,0.37 19,0.37 19,0.349 2,0.349	-
+local-fixture	world	ferro	calder	Ferro	-	-	-	-	-	gas	3322695581	false	-	-	-	The oldest harvest rigs still vent gas into the upper winds.
+local-fixture	territory	ferro	calder	Ferro	-	-	-	-	-	-	-	-	1	-32,0.46449999999999997	-51,0.38 -32,0.38 -32,0.349 -13,0.349 -13,0.58 -39,0.58 -39,0.537 -51,0.537	-
+local-fixture	world	vitria	calder	Vitria	-	-	-	-	-	crystal	188745544	false	-	-	-	Mirror towers throw false silhouettes across the landing zone.
+local-fixture	territory	vitria	calder	Vitria	-	-	-	-	-	-	-	-	1	3.5,0.4495	-13,0.349 19,0.349 19,0.37 20,0.37 20,0.55 -6,0.55 -6,0.58 -13,0.58	-
+local-fixture	world	suture	lacuna	Suture	-	-	-	-	-	crystal	2530340895	true	-	-	-	The two halves of the colony no longer share a road.
+local-fixture	territory	suture	lacuna	Suture	-	-	-	-	-	-	-	-	1	35.5,0.4785	20,0.37 41,0.37 41,0.34 51,0.34 51,0.587 28,0.587 28,0.55 20,0.55	-
+local-fixture	world	marl	lacuna	Marl	-	-	-	-	-	spore	895125189	false	-	-	-	Amber resin has filled every vent on the hospital roof.
+local-fixture	territory	marl	lacuna	Marl	-	-	-	-	-	-	-	-	2	-37,0.6910000000000001	-54,0.537 -39,0.537 -39,0.58 -20,0.58 -20,0.768 -28,0.768 -28,0.802 -54,0.802	-
+local-fixture	world	castor	lacuna	Castor	-	-	-	-	-	storm	3956535603	false	-	-	-	The turbine fields still turn above an empty barracks.
+local-fixture	territory	castor	lacuna	Castor	-	-	-	-	-	-	-	-	2	-3,0.659	-20,0.58 -6,0.58 -6,0.55 14,0.55 14,0.793 -2,0.793 -2,0.768 -20,0.768	-
+local-fixture	world	calyx	lacuna	Calyx	-	-	-	-	-	ocean	3184473630	false	-	-	-	A red bloom hides the wrecks of the first survey fleet.
+local-fixture	territory	calyx	lacuna	Calyx	-	-	-	-	-	-	-	-	2	30,0.6705	14,0.55 28,0.55 28,0.587 46,0.587 46,0.754 30,0.754 30,0.793 14,0.793	-
+local-fixture	world	bastion	rook	Bastion	-	-	-	-	-	desert	2907589519	false	-	-	-	A chain of bunkers commands every pass through the crater wall.
+local-fixture	territory	bastion	rook	Bastion	-	-	-	-	-	-	-	-	3	-34,0.884	-45,0.802 -28,0.802 -28,0.768 -23,0.768 -23,1 -29,1 -29,0.966 -45,0.966	-
+local-fixture	world	orra	rook	Orra	-	-	-	-	-	frost	1333562681	true	-	-	-	Ice tunnels link the two remaining pressure shelters.
+local-fixture	territory	orra	rook	Orra	-	-	-	-	-	-	-	-	3	-12,0.884	-23,0.768 -2,0.768 -2,0.793 -1,0.793 -1,1 -23,1	-
+local-fixture	world	spar	rook	Spar	-	-	-	-	-	cinder	2544375909	false	-	-	-	A furnace crew is still sending the same twelve-second call.
+local-fixture	territory	spar	rook	Spar	-	-	-	-	-	-	-	-	3	10,0.8965000000000001	-1,0.793 21,0.793 21,0.98 14,0.98 14,1 -1,1	-
+local-fixture	world	oxbow	rook	Oxbow	-	-	-	-	-	gas	2418370638	true	-	-	-	Cargo tugs carry fuel between storms that last for years.
+local-fixture	territory	oxbow	rook	Oxbow	-	-	-	-	-	-	-	-	3	34.5,0.8835	21,0.793 30,0.793 30,0.754 48,0.754 48,1.013 34,1.013 34,0.98 21,0.98	-
+local-fixture	world	cairn	orison	Cairn	-	-	-	-	-	frost	2968855752	false	-	-	-	One lit shelter stands among hundreds of stone markers.
+local-fixture	territory	cairn	orison	Cairn	-	-	-	-	-	-	-	-	0	-27.5,0.267	-54,0.178 -1,0.178 -1,0.356 -32,0.356 -32,0.38 -54,0.38	-
+local-fixture	world	vigil	orison	Vigil	-	-	-	-	-	storm	2691821528	false	-	-	-	The watch station transmits static at regular intervals.
+local-fixture	territory	vigil	orison	Vigil	-	-	-	-	-	-	-	-	0	27.5,0.27749999999999997	-1,0.178 56,0.178 56,0.34700000000000003 41,0.34700000000000003 41,0.377 19,0.377 19,0.356 -1,0.356	-
+local-fixture	world	eidolon	orison	Eidolon	-	-	-	-	-	crystal	2280997927	true	-	-	-	Quartz needles have pierced the roof of a listening post.
+local-fixture	territory	eidolon	orison	Eidolon	-	-	-	-	-	-	-	-	1	-32.5,0.4835	-48,0.38 -32,0.38 -32,0.356 -17,0.356 -17,0.587 -39,0.587 -39,0.537 -48,0.537	-
+local-fixture	world	briar	orison	Briar	-	-	-	-	-	spore	3620684359	false	-	-	-	A wall of thorns follows the course of the old flood channel.
+local-fixture	territory	briar	orison	Briar	-	-	-	-	-	-	-	-	1	0,0.4565	-17,0.356 17,0.356 17,0.557 -6,0.557 -6,0.587 -17,0.587	-
+local-fixture	world	ember	sable	Ember	-	-	-	-	-	cinder	3536412132	true	-	-	-	Soot buries the streets by a finger’s width every night.
+local-fixture	territory	ember	sable	Ember	-	-	-	-	-	-	-	-	1	34,0.4855	17,0.356 19,0.356 19,0.377 41,0.377 41,0.34700000000000003 51,0.34700000000000003 51,0.594 28,0.594 28,0.557 17,0.557	-
+local-fixture	world	mire	sable	Mire	-	-	-	-	-	ocean	3312705490	false	-	-	-	The tide leaves strips of exposed road between the marshes.
+local-fixture	territory	mire	sable	Mire	-	-	-	-	-	-	-	-	2	-37,0.6945	-51,0.537 -39,0.537 -39,0.587 -23,0.587 -23,0.775 -28,0.775 -28,0.802 -51,0.802	-
+local-fixture	world	moth	sable	Moth	-	-	-	-	-	desert	2015760129	false	-	-	-	Sand has piled against the great antenna dishes.
+local-fixture	territory	moth	sable	Moth	-	-	-	-	-	-	-	-	2	-4.5,0.666	-23,0.587 -6,0.587 -6,0.557 14,0.557 14,0.8 -2,0.8 -2,0.775 -23,0.775	-
+local-fixture	world	umbra	sable	Umbra	-	-	-	-	-	gas	3882437506	true	-	-	-	Rings of fine basalt turn daylight to dusk over the upper docks.
+local-fixture	territory	umbra	sable	Umbra	-	-	-	-	-	-	-	-	2	30,0.6775	14,0.557 28,0.557 28,0.594 46,0.594 46,0.761 30,0.761 30,0.8 14,0.8	-
+local-fixture	world	chime	meridian	Chime	-	-	-	-	-	crystal	2832459495	false	-	-	-	Pressure fractures ring like bells across the flats.
+local-fixture	territory	chime	meridian	Chime	-	-	-	-	-	-	-	-	3	-36,0.884	-47,0.802 -28,0.802 -28,0.775 -25,0.775 -25,1.007 -29,1.007 -29,0.966 -47,0.966	-
+local-fixture	world	lark	meridian	Lark	-	-	-	-	-	spore	3708541597	false	-	-	-	Moss covers the hulls of a dozen missing water carriers.
+local-fixture	territory	lark	meridian	Lark	-	-	-	-	-	-	-	-	3	-13,0.891	-25,0.775 -2,0.775 -2,0.8 -1,0.8 -1,1.007 -25,1.007	-
+local-fixture	world	fallow	meridian	Fallow	-	-	-	-	-	desert	3459610750	false	-	-	-	The wind uncovers fresh sections of a buried landing strip.
+local-fixture	territory	fallow	meridian	Fallow	-	-	-	-	-	-	-	-	3	11,0.9035	-1,0.8 23,0.8 23,0.987 14,0.987 14,1.007 -1,1.007	-
+local-fixture	world	farwatch	meridian	Farwatch	-	-	-	-	-	frost	32043597	true	-	-	-	The last navigational beacon burns under clear ice.
+local-fixture	territory	farwatch	meridian	Farwatch	-	-	-	-	-	-	-	-	3	36,0.8904999999999998	23,0.8 30,0.8 30,0.761 49,0.761 49,1.0199999999999998 34,1.0199999999999998 34,0.987 23,0.987	-
