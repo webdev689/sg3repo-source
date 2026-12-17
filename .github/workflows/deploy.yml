@@ -84,10 +84,18 @@ jobs:
           rooms=$(grep -oE 'https://stargrim-rooms\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/rooms.log" | head -1)
           [ -n "$rooms" ] || { echo "::error::The rooms' deploy named no address."; exit 1; }
           echo "ROOMS=$rooms" >> "$GITHUB_ENV"
+      # A new version reaches Cloudflare's every place within seconds, not at once, and until then the last answers:
+      # each is asked again for up to a minute.
       - name: The accounts and the rooms answer as this commit
         run: |
           for health in "$ACCOUNTS/v1/health" "$ROOMS/health"; do
-            curl -fsS --retry 5 --retry-all-errors "$health" | jq -e --arg commit "$GITHUB_SHA" '.commit == $commit'
+            for try in $(seq 30); do
+              curl -fsS --retry 5 --retry-all-errors "$health" | jq -e --arg commit "$GITHUB_SHA" '.commit == $commit' \
+                > /dev/null && continue 2
+              sleep 2
+            done
+            echo "::error::$health never answered as this commit."
+            exit 1
           done
       # The page names the rooms and accounts it plays in, written into this run's copy of `address.ts` alone.
       - name: The page
