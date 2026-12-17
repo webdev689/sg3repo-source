@@ -188,8 +188,10 @@ export type Loading =
 export type Choice =
   /** A menu's button was pressed: its click is heard, before what it chose. */
   | { readonly kind: 'click' }
-  /** Registration's entry, checked as the reference checks it; the accounts may still refuse it (`notRegistered`). */
+  /** Registration's entry, checked as the reference checks it; the accounts may still refuse it (`accountRefused`). */
   | { readonly kind: 'register'; readonly alias: string; readonly password: string }
+  /** A returning player's sign-in, checked as registration's entry is; the accounts may refuse it. */
+  | { readonly kind: 'signIn'; readonly alias: string; readonly password: string }
   /** The look as character creation changed it, each time it changes. */
   | { readonly kind: 'look'; readonly look: Look }
   | { readonly kind: 'confirmLook' }
@@ -229,8 +231,8 @@ export type MenuSaid =
   | { readonly kind: 'menu'; readonly menu: Menu | null; readonly prefs: Prefs }
   /** The recruit's portrait as the game last painted it, for the open menu's picture. */
   | { readonly kind: 'portrait'; readonly picture: ImageBitmap }
-  /** The accounts refused registration's entry, in words for the player. */
-  | { readonly kind: 'notRegistered'; readonly why: string }
+  /** The accounts refused the account screen's entry, in words for the player. */
+  | { readonly kind: 'accountRefused'; readonly why: string }
   /** What a screen reader is told. */
   | { readonly kind: 'announce'; readonly text: string }
   /** The skip button, or null where none is shown. */

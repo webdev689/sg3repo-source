@@ -119,7 +119,7 @@ export class PageHost {
         return;
       case 'menu':
       case 'portrait':
-      case 'notRegistered':
+      case 'accountRefused':
       case 'announce':
       case 'skip':
       case 'practice':

@@ -146,7 +146,7 @@ export class Menus implements Panel {
         this.picture = said.picture;
         this.drawPortrait();
         return;
-      case 'notRegistered': {
+      case 'accountRefused': {
         // Kept for the form while a policy covers it; the name field is focused once the form is shown.
         const words = this.page.getElementById('err');
         if (words) words.textContent = said.why;

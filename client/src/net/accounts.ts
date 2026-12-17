@@ -114,6 +114,22 @@ export class AccountLink {
     throw new SignInDown('the accounts named no account');
   }
 
+  /** Signs the player in to the account named `username`: its session takes the place of this browser's. Null once
+   *  signed in; else the accounts' refusal, in their words for the player (a wrong password, too many tries). Throws
+   *  `SignInDown` when the accounts give neither, and `NotReached` when they are not reached. */
+  async signIn(username: string, password: string): Promise<string | null> {
+    const answer = await this.post('/v1/login', { username, password }, null);
+    const token = answer.body['token'];
+    if (answer.status === 200 && typeof token === 'string' && TOKEN.test(token)) {
+      await this.locks(this.key, () => this.store.keep(this.key, token));
+      this.session = Promise.resolve(token);
+      return null;
+    }
+    const why = answer.body['error'];
+    if (answer.status !== 200 && typeof why === 'string') return why;
+    throw new SignInDown('the accounts signed no one in');
+  }
+
   private token(): Promise<string> {
     const asked = (this.session ??= this.kept());
     // A session that failed is asked for again next time, not kept failed.

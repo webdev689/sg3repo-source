@@ -49,10 +49,11 @@ function choose(
   return update;
 }
 
-/** Registration, progress kept in the browser where `storable`. Its entry goes to the game, which registers it with
- *  the accounts; their refusal comes back in their own words (`notRegistered`). */
-export function openAccount(menus: Menus, storable: boolean): void {
-  menus.panel.innerHTML = accountCard(storable);
+/** Registration, or a returning player's sign-in, progress kept in the browser where `storable`. Its entry goes to the
+ *  game, which registers or signs in with the accounts; their refusal comes back in their own words
+ *  (`accountRefused`). */
+export function openAccount(menus: Menus, storable: boolean, returning = false): void {
+  menus.panel.innerHTML = accountCard(storable, returning);
   const fields = menus.part<HTMLFormElement>('signup');
   const alias = menus.part<HTMLInputElement>('alias');
   const pass = menus.part<HTMLInputElement>('pass');
@@ -79,8 +80,14 @@ export function openAccount(menus: Menus, storable: boolean): void {
     });
     menus.part('backPolicy').focus();
   };
-  menus.click('tos', () => policy(true));
-  menus.click('privacy', () => policy(false));
+  menus.click('switchAccount', () => {
+    openAccount(menus, storable, !returning);
+    menus.part('alias').focus();
+  });
+  if (!returning) {
+    menus.click('tos', () => policy(true));
+    menus.click('privacy', () => policy(false));
+  }
   fields.onsubmit = (event) => {
     event.preventDefault();
     const name = alias.value.trim();
@@ -93,7 +100,7 @@ export function openAccount(menus: Menus, storable: boolean): void {
     }
     const password = pass.value;
     pass.value = '';
-    menus.choose({ kind: 'register', alias: name, password });
+    menus.choose({ kind: returning ? 'signIn' : 'register', alias: name, password });
   };
 }
 

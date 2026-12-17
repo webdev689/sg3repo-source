@@ -64,6 +64,12 @@ test('registration says the progress is kept on the account, and the password on
   assert.match(accountCard(true), /Your progress is saved to your account\./);
   assert.match(accountCard(false), /Progress lasts this session\./);
   assert.match(accountCard(true), /Your password is kept only as a salted hash\./);
+  const signIn = accountCard(true, true);
+  assert.match(signIn, /<h1 id="dialogTitle">Sign in<\/h1>/);
+  assert.match(signIn, /autocomplete="current-password"/);
+  assert.doesNotMatch(signIn, /consent|Terms of Service/, 'a returning player has already accepted the terms');
+  assert.match(accountCard(true), /id="switchAccount">Sign in</);
+  assert.match(signIn, /id="switchAccount">Create account</);
   assert.doesNotMatch(accountCard(true), /discarded|Demo|preview|local account/i);
 });
 

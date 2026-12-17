@@ -177,3 +177,26 @@ test("a refused registration answers the accounts' words; a forgotten session is
   const kept = memoryStore(new Map([[`session@${ORIGIN}`, token('b')]]));
   await assert.rejects(new AccountLink(ORIGIN, kept, silent).register('Kestrel', 'a long password'), SignInDown);
 });
+
+test("signing in takes the account's session in place of this browser's guest, and its tickets use it", async () => {
+  const store = memoryStore(new Map([[`session@${ORIGIN}`, token('a')]]));
+  const { asked, known, ask } = accounts(new Set([token('a')]));
+  const signIns = (url: string, init?: RequestInit): Promise<Response> => {
+    if (!url.endsWith('/v1/login')) return ask(url, init);
+    asked.push({ url, authorization: undefined });
+    const { password } = JSON.parse(init?.body as string) as { password: string };
+    if (password !== 'a long password')
+      return Promise.resolve(Response.json({ error: 'Wrong username or password: try again.' }, { status: 401 }));
+    known.add(token('7'));
+    return Promise.resolve(Response.json({ token: token('7'), account: { id: 'k', username: 'Kestrel' } }));
+  };
+  const link = new AccountLink(ORIGIN, store, signIns as typeof fetch);
+  assert.equal(await link.signIn('Kestrel', 'not it at all'), 'Wrong username or password: try again.');
+  assert.equal(store.kept.get(link.key), token('a'), 'a refused sign-in keeps the guest');
+  assert.equal(await link.signIn('Kestrel', 'a long password'), null);
+  assert.equal(store.kept.get(link.key), token('7'));
+  assert.equal(await link.ticket('probe'), 'ticket-for-7');
+  assert.equal(asked.at(-1)?.authorization, `Bearer ${token('7')}`);
+  const silent = (() => Promise.resolve(new Response('<html>', { status: 502 }))) as typeof fetch;
+  await assert.rejects(new AccountLink(ORIGIN, memoryStore(), silent).signIn('Kestrel', 'a long password'), SignInDown);
+});

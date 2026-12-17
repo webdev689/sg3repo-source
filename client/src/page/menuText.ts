@@ -168,22 +168,38 @@ export function row(key: string, label: string, options: readonly string[]): str
 }
 
 /** Registration, the progress kept where `storable`. */
-export const accountCard = (storable: boolean): string =>
+export const accountCard = (storable: boolean, returning = false): string =>
   card(
     badge('Stargrim', 'Online account') +
-      title('Create account') +
-      '<p class="lead">Choose a callsign and a password.</p>' +
+      title(returning ? 'Sign in' : 'Create account') +
+      (returning
+        ? '<p class="lead">Enter your callsign and password.</p>'
+        : '<p class="lead">Choose a callsign and a password.</p>') +
       '<form id="signup" autocomplete="off"><div class="fieldhead"><label for="alias">Username</label><span id="counter">0 / 18</span></div>' +
-      '<input id="alias" type="text" required minlength="3" maxlength="18" placeholder="3–18 letters, digits or _" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="next" aria-describedby="err">' +
+      '<input id="alias" type="text" required minlength="3" maxlength="18" placeholder="3–18 letters, digits or _" autocomplete="' +
+      (returning ? 'username' : 'off') +
+      '" spellcheck="false" autocapitalize="off" enterkeyhint="next" aria-describedby="err">' +
       '<div class="fieldhead"><label for="pass">Password</label><span>8+ characters</span></div>' +
-      '<input id="pass" required type="password" placeholder="Choose a password" autocomplete="new-password" minlength="8">' +
-      '<div class="legal"><div class="check"><input id="consent" type="checkbox" required aria-label="I accept the Terms of Service"><label for="consent">I accept the</label><button type="button" class="link" id="tos">Terms of Service</button></div>' +
-      '<div class="check"><input id="read" type="checkbox" required aria-label="I have read the Privacy Policy"><label for="read">I’ve read the</label><button type="button" class="link" id="privacy">Privacy Policy</button></div></div>' +
+      (returning
+        ? '<input id="pass" required type="password" placeholder="Your password" autocomplete="current-password" minlength="8">'
+        : '<input id="pass" required type="password" placeholder="Choose a password" autocomplete="new-password" minlength="8">') +
+      (returning ? '' : legal) +
       '<div id="err" role="alert"></div><p class="note">' +
       (storable ? 'Your progress is saved to your account.' : 'Progress lasts this session.') +
-      ' Your password is kept only as a salted hash.</p><button id="submitLocal" type="submit" class="primary">Create account</button></form>',
+      ' Your password is kept only as a salted hash.</p><button id="submitLocal" type="submit" class="primary">' +
+      (returning ? 'Sign in' : 'Create account') +
+      '</button><p class="note">' +
+      (returning ? 'New here? ' : 'Already have an account? ') +
+      '<button type="button" class="link" id="switchAccount">' +
+      (returning ? 'Create account' : 'Sign in') +
+      '</button></p></form>',
     bar('Raum  /  Orbit', 'Iron Vow'),
   );
+
+/** Registration's consent to the terms and the privacy policy. */
+const legal =
+  '<div class="legal"><div class="check"><input id="consent" type="checkbox" required aria-label="I accept the Terms of Service"><label for="consent">I accept the</label><button type="button" class="link" id="tos">Terms of Service</button></div>' +
+  '<div class="check"><input id="read" type="checkbox" required aria-label="I have read the Privacy Policy"><label for="read">I’ve read the</label><button type="button" class="link" id="privacy">Privacy Policy</button></div></div>';
 
 /** The terms, or the privacy policy, that registration links to. */
 export const policyContents = (tos: boolean): string =>
