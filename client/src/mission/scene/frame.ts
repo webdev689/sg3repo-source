@@ -1,0 +1,84 @@
+// What a frame of the mission's drawing reads that ChatGPT's build kept in `game.js`'s globals: the run, the player's
+// file and settings, the 2D layer and the world's renderer, and how the player is playing. `setFrame` binds them for
+// the frame, and every scene module reads them by the names the reference gives them, so each line still reads as
+// the line it came from. The run's own questions (`near`, `outside`, `readTag`) are asked here, of the bound run.
+import type { G } from '../render/g.ts';
+import type { Prefs, Profile, Run } from '../run.ts';
+import { hypot, lostTeam, manual } from './shared.ts';
+
+/** A finger on the touch screen, as `touch.js` keeps one: what it holds (`k`), where it went down and where it is. */
+export interface Finger {
+  k: string;
+  x: number;
+  y: number;
+  u: number;
+  v: number;
+}
+
+/** The title film where the 2D layer reads it: the video's state, and its current picture. */
+export interface Film {
+  readyState: number;
+  currentTime: number;
+  image: CanvasImageSource;
+}
+
+/** The 2D layer: the overlay, 1536×864, drawn at 768×432 through `setTransform(2,0,0,2,0,0)`, smoothing off. */
+export type Ctx = OffscreenCanvasRenderingContext2D;
+
+/** Everything a frame of drawing reads beyond the scene's own modules. */
+export interface Frame {
+  run: Run;
+  profile: Profile;
+  prefs: Prefs;
+  ctx: Ctx;
+  g: G;
+  /** The last input was a finger, or a controller. */
+  touchMode: boolean;
+  padMode: boolean;
+  /** The fingers down, by pointer id. */
+  touches: Map<number, Finger>;
+  /** The saved file the title offers to resume, if any. */
+  saved: Profile | null;
+  /** The display is lost: nothing plays. */
+  frozen: boolean;
+  /** The title's poster, and its film. */
+  poster: CanvasImageSource;
+  video: Film;
+}
+
+export let run: Run;
+export let profile: Profile;
+export let prefs: Prefs;
+export let ctx: Ctx;
+export let g: G;
+export let touchMode = false;
+export let padMode = false;
+export let touches = new Map<number, Finger>();
+export let saved: Profile | null = null;
+export let frozen = false;
+export let poster: CanvasImageSource;
+export let video: Film;
+
+/** Binds `frame` for what is drawn next. */
+export function setFrame(frame: Frame): void {
+  ({ run, profile, prefs, ctx, g, touchMode, padMode, touches, saved, frozen, poster, video } = frame);
+}
+
+/** Whether the player is in control: a step they move in, not paused, down or frozen. */
+export function playable() {
+  return !!run && manual.includes(run.step) && !run.paused && !run.dead && !frozen;
+}
+
+/** The player's distance to a point on the floor. */
+export const near = (x: number, z: number) => hypot(x - run.p.x, z - run.p.z);
+
+/** Whether the step is outside the wreck, on Raum. */
+export function outside() {
+  return ['emerge', 'pad', 'siege', 'strafe', 'extract', 'transit'].includes(run.step);
+}
+
+/** The lost team member whose tag is in reach, in the steps tags are found in. */
+export function readTag() {
+  if (!['survivors', 'vault', 'breach'].includes(run.step)) return null;
+  return lostTeam.find((m) => hypot(m.x - run.p.x, m.z - run.p.z) < 2.72) || null;
+}
