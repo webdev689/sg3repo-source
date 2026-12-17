@@ -22,6 +22,21 @@ test('what the page says before the game has loaded is kept for it: the view, th
   assert.equal(link.pad, null, 'gone with the last pad');
 });
 
+test("the page's settings are kept for the game, the last sent, and its menu choices are taken once each", () => {
+  const { sent, link } = linkSending();
+  const prefs = { steady: true, assist: true, story: false, volume: 0.5, sens: 1 };
+  assert.equal(link.prefs, null);
+  link.heard({ kind: 'prefs', prefs: { ...prefs, volume: 0 } });
+  link.heard({ kind: 'prefs', prefs });
+  link.heard({ kind: 'choice', choice: { kind: 'click' } });
+  link.heard({ kind: 'choice', choice: { kind: 'history', origin: 2, path: 3 } });
+  assert.deepEqual(link.prefs, prefs);
+  assert.deepEqual(link.takeChoices(), [{ kind: 'click' }, { kind: 'history', origin: 2, path: 3 }]);
+  assert.deepEqual(link.takeChoices(), [], 'taken once');
+  link.menus({ kind: 'skip', label: 'keys' });
+  assert.deepEqual(sent, [{ kind: 'skip', label: 'keys' }]);
+});
+
 test("the game's asks reach the page as their messages", () => {
   const { sent, link } = linkSending();
   link.lock(true);
