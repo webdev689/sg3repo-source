@@ -58,7 +58,7 @@ export function openAccount(menus: Menus, storable: boolean, returning = false):
   const alias = menus.part<HTMLInputElement>('alias');
   const pass = menus.part<HTMLInputElement>('pass');
   alias.oninput = () => {
-    menus.part('counter').textContent = alias.value.length + ' / 18';
+    menus.part('counter').textContent = alias.value.length + (returning ? ' / 20' : ' / 18');
     menus.part('err').textContent = '';
   };
   const policy = (tos: boolean) => {
@@ -91,7 +91,7 @@ export function openAccount(menus: Menus, storable: boolean, returning = false):
   fields.onsubmit = (event) => {
     event.preventDefault();
     const name = alias.value.trim();
-    const refused = entryRefusal(name, pass.value, () => fields.checkValidity());
+    const refused = entryRefusal(name, pass.value, () => fields.checkValidity(), returning);
     if (refused === 'invalid') return;
     if (refused) {
       menus.part('err').textContent = refused.why;

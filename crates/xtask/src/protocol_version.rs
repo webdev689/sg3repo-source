@@ -1,5 +1,5 @@
-//! The protocol's version: the first four bytes, big-endian, of a SHA-256 over the compiled schemas, the walker's and
-//! combat's agreement fingerprints and the fingerprint of the course the room steps them on. Any
+//! The protocol's version: the first four bytes, big-endian, of a SHA-256 over the compiled schemas and the mission's
+//! agreement fingerprint, as the room and the page step its runs alike. Any
 //! change to the compiled schemas moves it, a field renamed too, and so does one to any fingerprint; a comment or a
 //! schema laid out afresh leaves it as it was, so no page reloads for nothing. The limits on what a message may hold
 //! are in none of them, so a change to them leaves it as it was too.
@@ -66,11 +66,9 @@ mod tests {
     }
 
     #[test]
-    fn a_change_to_what_the_walker_does_or_to_the_course_moves_the_version() {
+    fn a_change_to_what_the_mission_does_moves_the_version() {
         let schemas = [b"one".to_vec()];
-        let before = version(&schemas, &[7, 9]).unwrap();
-        assert_ne!(version(&schemas, &[8, 9]).unwrap(), before, "the walker");
-        assert_ne!(version(&schemas, &[7, 10]).unwrap(), before, "the course");
+        assert_ne!(version(&schemas, &[8]).unwrap(), version(&schemas, &[7]).unwrap());
     }
 
     #[test]

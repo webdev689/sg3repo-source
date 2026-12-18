@@ -1,11 +1,13 @@
-//! One room behind a WebAssembly door, for whatever hosts it: the host opens the room, lets players join and leave,
-//! hands in each player's messages as they come, ticks it at the rules' rate, and sends each player the welcome and
-//! the snapshots built for them. The module imports nothing, so an empty import object loads it. Messages come in
-//! through bytes the host reserved and go out handed over (`door::hand_over`), as one number the host reads them by.
+//! One room behind a WebAssembly door, for whatever hosts it: the host opens the room, lets players join with the file
+//! their account saved last and leave, hands in each player's messages as they come, ticks it at the rules' rate,
+//! sends each player their welcome and how their run stands, lets go of any whose run their page disagreed with, and
+//! keeps the files their runs save. The module imports nothing, so an empty import object loads it. Messages and files
+//! come in through bytes the host reserved and go out handed over (`door::hand_over`), as one number the host reads
+//! them by.
 #![allow(unsafe_code, reason = "the WebAssembly door hands raw memory between JavaScript and Rust")]
 
-use protocol::{MESSAGE_MOST, PROTOCOL, ToRoom, Unread, read_to_room, snapshot_bytes, welcome_bytes};
-use room::{PlayerId, Refused, Room};
+use protocol::{MESSAGE_MOST, PROTOCOL, ToRoom, Unread, options_from_bits, read_to_room, stepped_bytes, welcome_bytes};
+use room::{Options, PlayerId, Refused, Room};
 use std::cell::RefCell;
 
 thread_local! {
@@ -36,16 +38,24 @@ fn with_room<T>(act: impl FnOnce(&mut Room) -> T) -> Option<T> {
     ROOM.try_with(|room| room.try_borrow_mut().ok()?.as_mut().map(act)).ok().flatten()
 }
 
-/// Opens a room, empty at tick 0, in place of any open before.
-pub fn open() {
+/// Opens a room, empty at tick 0, in place of any open before: its runs' seeds are drawn from `seed` on.
+pub fn open(seed: u32) {
     // Calls come one at a time, so the room is never in use here; were it, it would be left as it was.
-    let _ = ROOM.try_with(|room| room.try_borrow_mut().map(|mut room| *room = Some(Room::default())));
+    let _ = ROOM.try_with(|room| room.try_borrow_mut().map(|mut room| *room = Some(Room::new(seed))));
+}
+
+/// A new player, their run made with the settings of `options` (a hello's flags) from `saved`, the JSON of the file
+/// their account saved last, which is none when empty or not text; `None` when the room is full or none is open.
+pub fn join(options: u32, saved: &[u8]) -> Option<PlayerId> {
+    let options = u8::try_from(options).map_or_else(|_| Options::default(), options_from_bits);
+    let saved = core::str::from_utf8(saved).ok().filter(|saved| !saved.is_empty());
+    with_room(|room| room.join(saved, options)).flatten()
 }
 
 /// A player's message, taken or refused.
 pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
     let inputs = match read_to_room(bytes) {
-        Ok(ToRoom::Hello { protocol }) => {
+        Ok(ToRoom::Hello { protocol, .. }) => {
             let known = with_room(|room| room.contains(player)).unwrap_or(false);
             return match (known, protocol == PROTOCOL) {
                 (false, _) => Answer::NoSuchPlayer,
@@ -55,7 +65,7 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
         }
         Ok(ToRoom::Inputs(inputs)) => inputs,
         Err(Unread::TooBig(_)) => return Answer::TooBig,
-        Err(Unread::NotToARoom | Unread::Refused(_) | Unread::Unknown | Unread::TooMany(_)) => {
+        Err(Unread::NotToARoom | Unread::Refused(_) | Unread::Unknown | Unread::TooMany(_) | Unread::NotActs) => {
             return Answer::NotAMessage;
         }
     };
@@ -78,13 +88,19 @@ pub fn input(player: PlayerId, bytes: &[u8]) -> Answer {
 /// A player's welcome; `None` for a player not in the room.
 #[must_use]
 pub fn welcome(player: PlayerId) -> Option<Vec<u8>> {
-    with_room(|room| room.contains(player).then(|| welcome_bytes(player))).flatten()
+    with_room(|room| room.start(player).map(|(saved, seed)| welcome_bytes(player, saved, seed))).flatten()
 }
 
-/// The snapshot built for a player after the last tick; `None` for a player not in the room.
+/// How a player's run stands after the last tick; `None` for a player not in the room.
 #[must_use]
-pub fn snapshot_for(player: PlayerId) -> Option<Vec<u8>> {
-    with_room(|room| room.snapshot_for(player).map(|snapshot| snapshot_bytes(&snapshot))).flatten()
+pub fn stepped_for(player: PlayerId) -> Option<Vec<u8>> {
+    with_room(|room| room.stepped(player).map(stepped_bytes)).flatten()
+}
+
+/// The newest file a player's run saved since this was last asked (`Room::take_kept`), for their host to keep; `None`
+/// for none.
+pub fn kept(player: PlayerId) -> Option<String> {
+    with_room(|room| room.take_kept(player)).flatten()
 }
 
 /// What the host checks the module by and runs it at, as little-endian 32-bit numbers: the protocol it speaks, the
@@ -114,14 +130,19 @@ pub unsafe extern "C" fn release(address: *mut u8, length: usize) {
 
 /// Opens a room (`open`).
 #[unsafe(no_mangle)]
-pub extern "C" fn room_open() {
-    open();
+pub extern "C" fn room_open(seed: u32) {
+    open(seed);
 }
 
-/// A new player's number, or 0 when the room is full or none is open.
+/// A new player (`join`), their file the `length` bytes at `address`: their number, or 0 when the room is full or
+/// none is open.
+///
+/// # Safety
+/// `address` must point at `length` bytes `reserve` handed out, which nothing writes during the call.
 #[unsafe(no_mangle)]
-pub extern "C" fn room_join() -> u32 {
-    with_room(Room::join).flatten().unwrap_or(0)
+pub unsafe extern "C" fn room_join(options: u32, address: *const u8, length: usize) -> u32 {
+    // SAFETY: the caller's promise is `door::bytes_at`'s.
+    join(options, unsafe { door::bytes_at(address, length) }).unwrap_or(0)
 }
 
 /// Takes a player out of the room: 1 when they were in it, else 0.
@@ -153,21 +174,33 @@ pub extern "C" fn room_received(player: u32) -> u32 {
     with_room(|room| room.received(player)).flatten().unwrap_or(0)
 }
 
-/// One tick of the room: 1 when snapshots are due after it, else 0.
+/// One tick of the room: 1 when answers are due after it, else 0.
 #[unsafe(no_mangle)]
 pub extern "C" fn room_tick() -> u32 {
     with_room(|room| {
         room.tick();
-        room.snapshots_due()
+        room.answers_due()
     })
     .unwrap_or(false)
     .into()
 }
 
-/// A player's snapshot (`snapshot_for`), handed over; 0 for a player not in the room.
+/// How a player's run stands (`stepped_for`), handed over; 0 for a player not in the room.
 #[unsafe(no_mangle)]
-pub extern "C" fn room_snapshot_for(player: u32) -> u64 {
-    snapshot_for(player).map_or(0, door::hand_over)
+pub extern "C" fn room_stepped_for(player: u32) -> u64 {
+    stepped_for(player).map_or(0, door::hand_over)
+}
+
+/// 1 when a player's run came out otherwise than their page said (`Room::disagreed`), else 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn room_disagreed(player: u32) -> u32 {
+    with_room(|room| room.disagreed(player)).unwrap_or(false).into()
+}
+
+/// The newest file a player's run saved since this was last asked (`kept`), its JSON handed over; 0 for none.
+#[unsafe(no_mangle)]
+pub extern "C" fn room_kept(player: u32) -> u64 {
+    kept(player).map_or(0, |kept| door::hand_over(kept.into_bytes()))
 }
 
 /// A player's welcome (`welcome`), handed over; 0 for a player not in the room.

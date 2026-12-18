@@ -1,15 +1,21 @@
-// The seam between the game and its room for The Hollow Orbit: the room makes the player's run from the file their
-// account saved and a seed, and steps it with the inputs the page sends; the page makes its own the same way and
-// predicts with it.
-// shortcut: the game loop's stand-in until the room's own link lands. It joins no room: it plays the room's part
-// alone, with its own run made from the file the store keeps, stepped with each input, its saves kept in the store
-// and its fingerprint held to the page's. Replace it with the room's link.
+// The room, as the game plays the mission in it: the one way the game talks to its room, online or alone alike. The
+// page steps its own run and hands each tick's input here with its run's fingerprint after it; each is numbered and
+// sent, with those before it the room has not answered for yet. The room steps its own run with the same inputs,
+// answers with its fingerprint, and closes the player where the two came out apart, to join again from its file.
+// Every join starts afresh: the welcome says what the room made the player's run from, the page makes its own anew
+// from that, and inputs are numbered from 1 again.
+
 import type { Clock } from '../../../shared/rooms/clock.ts';
-import type { Store } from '../platform/platform.ts';
-import { loadMission, type Mission, type MissionInput, type MissionOptions } from '../rules/mission.ts';
+import type { Line } from '../platform/words.ts';
+import type { MissionInput, MissionOptions } from '../rules/mission.ts';
 import type { Dial } from './channels.ts';
-import type { Measured } from './linkMeasure.ts';
-import type { Said } from './roomLink.ts';
+import { Connection } from './connection.ts';
+import { LinkMeasure, type Measured } from './linkMeasure.ts';
+import { type Sent, type Stepped, type Welcome, inputsBytes } from './wire.ts';
+
+/** The most inputs a message carries: the newest and those before it not yet answered for, so a message lost costs
+ *  nothing (`INPUTS_MOST` in the room's protocol). */
+export const SENT_MOST = 8;
 
 /** What the room made the player's run from: the file it resumes (`null` for none) and the seed. */
 export interface MissionStart {
@@ -18,67 +24,97 @@ export interface MissionStart {
 }
 
 export interface MissionLink {
-  /** `started` hears each welcome: the first, and each after a rejoin. The page makes its run anew from it. */
+  /** `started` hears each welcome: the first, and each after a rejoin. The page makes its run anew from it, before it
+   *  hands in its next input. One that comes after the first welcome hears that at once. */
   onStart(started: (start: MissionStart) => void): void;
-  /** One tick's input, as the page stepped its own run with it, and that run's fingerprint after it. */
+  /** One tick's input, as the page stepped its own run with it, and that run's fingerprint after it. Each is sent
+   *  while the room is joined and heard; one the game cannot send once joined is a room lost, joined again after
+   *  its wait, as the two runs would part. A room that let the player go as away, or that waits for the hidden tab
+   *  to play, is joined again. */
   ticked(input: MissionInput, fingerprint: bigint): void;
-  /** The link's measures, for the perf readout. */
+  /** The link's lag and loss, for the readout. */
   readonly measured: Measured;
   /** The page's network came back: rejoin now rather than at the next wait's end. */
   networkBack(): void;
-  /** The player signed in to another account: leave the room and join again at once, so the room loads that
-   *  account's file (heard by `onStart`). */
+  /** The player signed in to another account (`AccountLink.signIn`): leave the room and join again at once, with a
+   *  ticket for the new account, so the room loads that account's file (heard by `onStart`). */
   rejoin(): void;
 }
 
-/** The game's key, under which the file is kept. */
-const GAME_KEY = 'hollow-orbit.3';
-const STILL: Measured = { lagMs: 0, strayMs: 0, lost: 0 };
+/** What the room says to the page: a line for the player, or that the page must reload for a new build. */
+export interface Said {
+  line(line: Line | null): void;
+  outdated(): void;
+}
 
-/** Joins the room `dial` reaches with `options`, saying its lines through `said`, timed by `clock`; the stand-in
- *  keeps the file in `store`. */
-export function openMissionLink(
-  _dial: Dial,
-  options: MissionOptions,
-  _said: Said,
-  _clock: Clock,
-  store?: Store,
-): MissionLink {
-  let heard: ((start: MissionStart) => void) | null = null;
-  let room: Mission | null = null;
-  let told = false;
-  const join = async (): Promise<void> => {
-    room ??= await loadMission();
-    const kept = await store?.read(GAME_KEY);
-    const saved = typeof kept === 'string' ? kept : null;
-    let file: unknown = null;
-    try {
-      file = JSON.parse(saved ?? 'null');
-    } catch {
-      // A file it cannot read is none.
-    }
-    room.make(file, options, 1);
-    room.events();
-    heard?.({ saved, seed: 1 });
-  };
-  return {
-    onStart(started) {
-      heard = started;
-      void join();
-    },
-    ticked(input, fingerprint) {
-      if (!room) return;
-      room.tick(input);
-      for (const event of room.events())
-        if (event.kind === 'save' && !(JSON.parse(event.profile) as { practice?: boolean }).practice)
-          void store?.keep(GAME_KEY, event.profile);
-      if (room.fingerprint() !== fingerprint && !told) {
-        told = true;
-        console.warn('The page and its room disagree; the room would close the page here.');
-      }
-    },
-    measured: STILL,
-    networkBack: () => undefined,
-    rejoin: () => void join(),
-  };
+class Link implements MissionLink {
+  private readonly clock: Clock;
+  private readonly connection: Connection;
+  private readonly measure = new LinkMeasure();
+  /** The settings the player's run has now: those it was opened with, then each an input's acts set. */
+  private options: MissionOptions;
+  private started: ((start: MissionStart) => void) | null = null;
+  private start: MissionStart | null = null;
+  /** The last number given since the welcome, and the inputs sent the room has not answered for, oldest first. */
+  private sequence = 0;
+  private unanswered: Sent[] = [];
+
+  constructor(dial: Dial, options: MissionOptions, said: Said, clock: Clock) {
+    [this.options, this.clock] = [options, clock];
+    this.connection = new Connection(
+      dial,
+      {
+        welcomed: (welcome) => this.welcomed(welcome),
+        stepped: (stepped) => this.answered(stepped),
+        options: () => this.options,
+        said: (line) => said.line(line),
+        outdated: () => said.outdated(),
+      },
+      clock,
+    );
+  }
+
+  get measured(): Measured {
+    return this.measure.measured;
+  }
+
+  onStart(started: (start: MissionStart) => void): void {
+    this.started = started;
+    if (this.start) started(this.start);
+  }
+
+  ticked(input: MissionInput, fingerprint: bigint): void {
+    this.connection.played();
+    for (const act of input.acts ?? []) if (typeof act === 'object' && 'options' in act) this.options = act.options;
+    if (!this.connection.canSend) return this.connection.lose();
+    const sent: Sent = { sequence: ++this.sequence, fingerprint, input };
+    this.unanswered = [...this.unanswered.slice(1 - SENT_MOST), sent];
+    this.connection.send(inputsBytes(this.unanswered));
+    this.measure.sent(sent.sequence, this.clock.now());
+  }
+
+  networkBack(): void {
+    this.connection.networkBack();
+  }
+
+  rejoin(): void {
+    this.connection.joinAgain();
+  }
+
+  private welcomed(welcome: Welcome): void {
+    [this.sequence, this.unanswered] = [0, []];
+    this.measure.clear();
+    this.start = { saved: welcome.saved, seed: welcome.seed };
+    this.started?.(this.start);
+  }
+
+  private answered(stepped: Stepped): void {
+    this.measure.answer(stepped.sequence, true, this.clock.now());
+    this.unanswered = this.unanswered.filter(({ sequence }) => sequence > stepped.sequence);
+  }
+}
+
+/** Joins the room `dial` reaches with `options`, saying its lines through `said`, timed by `clock`. */
+export function openMissionLink(dial: Dial, options: MissionOptions, said: Said, clock: Clock): MissionLink {
+  return new Link(dial, options, said, clock);
 }

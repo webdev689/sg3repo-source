@@ -6,7 +6,7 @@
 
 use crate::schema::ts_number;
 use walker::agreement::{COURSE, SCRIPT, START, controls_of, sweep};
-use walker::layout::{EXPORTED, fingerprint};
+use walker::layout::EXPORTED;
 use walker::{Mode, Pose, course, standing};
 
 /// A list of numbers as a TypeScript array's items.
@@ -51,13 +51,6 @@ pub fn course_ts() -> String {
     }
     text.push_str("] as const;\n");
     text
-}
-
-/// The fingerprint of the course the room steps every body on: each block's numbers, then the start's, in the
-/// layout's order. It is part of the protocol's version, so a page never plays a room on another course.
-pub fn course_fingerprint() -> u64 {
-    let blocks = course::COURSE.iter().flat_map(walker::Block::to_floats);
-    fingerprint(&blocks.chain(course::START.to_floats()).collect::<Vec<f64>>())
 }
 
 /// The walker's agreement for the page's test: its course's blocks, the body it starts from, each phase of its

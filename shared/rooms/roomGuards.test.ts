@@ -8,7 +8,7 @@ import { openRoomDoor } from './roomDoor.ts';
 import { HELLO_WAIT_MS, JOINING_PER_NETWORK, PLACEHOLDER_PLACES_PER_NETWORK, SOCKETS_MOST } from './roomHost.ts';
 import { ROOM_WASM } from './roomWasmForTests.ts';
 
-const input = (sequence: number) => ({ sequence, seen: 0n });
+const input = (sequence: number) => ({ sequence, fingerprint: 0n });
 
 /** The room's door, counting the messages handed to it. */
 function counted() {
@@ -138,13 +138,7 @@ test('one account plays once in a room: joining again closes its older socket', 
   const newer = await joined(host, '198.51.100.7', 'same');
   clock.advance(34);
   assert.deepEqual([older.closed, newer.closed], [CLOSES.elsewhere, null]);
-  assert.deepEqual(
-    newer
-      .snapshots()
-      .at(-1)
-      ?.bodies.map(({ player }) => player),
-    [2],
-  );
+  assert.deepEqual([newer.welcome().player, newer.answers().length], [2, 1]);
 });
 
 test("a trap as the older tab's player leaves fails the room, logged once, and the newer tab joins nothing", async (t) => {

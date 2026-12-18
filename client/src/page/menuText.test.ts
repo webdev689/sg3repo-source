@@ -9,6 +9,7 @@ import {
   completeCard,
   defeatCard,
   entryRefusal,
+  NAMED_REFUSED,
   freshPrefs,
   memoryOf,
   PASSWORD_REFUSED,
@@ -17,12 +18,19 @@ import {
 
 const always = () => true;
 
-test('registration refuses a username outside 3 to 18 letters, digits, dashes or underscores, in the words given', () => {
+test('registration refuses a username outside 3 to 18 letters, digits or underscores, in the words given', () => {
   for (const alias of ['ab', 'a!b', 'x'.repeat(19), 'has space', '', '1abc', 'Kes-trel'])
     assert.deepEqual(entryRefusal(alias, 'longenough', always), { why: ALIAS_REFUSED, field: 'alias' }, alias);
   assert.equal(ALIAS_REFUSED, 'Use 3–18 letters, digits or underscores, starting with a letter.');
   for (const alias of ['abc', 'Kestrel_04', 'x'.repeat(18), '  Kestrel  '])
     assert.equal(entryRefusal(alias, 'longenough', always), null, alias);
+});
+
+test("sign-in takes any username the accounts take, up to 20, which registration's 18 would refuse", () => {
+  assert.equal(entryRefusal('x'.repeat(20), 'longenough', always, true), null);
+  assert.deepEqual(entryRefusal('x'.repeat(21), 'longenough', always, true), { why: NAMED_REFUSED, field: 'alias' });
+  assert.deepEqual(entryRefusal('Kes-trel', 'longenough', always, true), { why: NAMED_REFUSED, field: 'alias' });
+  assert.match(accountCard(true, true), /maxlength="20"/);
 });
 
 test('registration asks the browser only once the username passes, then wants eight characters of password', () => {

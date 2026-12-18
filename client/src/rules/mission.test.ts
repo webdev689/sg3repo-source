@@ -44,6 +44,14 @@ test('a run is made at the title and steps with the input a tick carries', () =>
   assert.notEqual(mission.fingerprint(), 0n);
 });
 
+test('a number in the input that is not finite steps as 0, as the rules read it; a seed must be whole', () => {
+  const [odd, plain] = [fresh(), fresh()];
+  odd.tick({ x: Number.NaN, z: Number.POSITIVE_INFINITY, look: [Number.NaN, 0] });
+  plain.tick({ x: 0, z: 0, look: [0, 0] });
+  assert.equal(odd.fingerprint(), plain.fingerprint());
+  assert.throws(() => missionFrom(MODULE).make(null, PLAIN, 1.5), /refused the run/);
+});
+
 test('the forms make a file the run saves as the reference does', () => {
   const mission = fresh();
   mission.tick({ acts: ['begin', { options: { ...PLAIN, steady: true } }] });

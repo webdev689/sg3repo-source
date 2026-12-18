@@ -1,12 +1,14 @@
 // The two ways the game reaches its room, which carry the same bytes: a WebSocket to the rooms online, and a channel
-// to a room on a thread of its own when the game plays alone. Each is opened by a dial, which says hello on it.
+// to a room on a thread of its own when the game plays alone. Each is opened by a dial, which says hello on it. Alone,
+// the room's file comes from the game's own store and each file the room saves goes back there.
 
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
-import { isClose, portSocket } from '../../../shared/rooms/portSocket.ts';
-import { ROOM_NAMES } from '../../../shared/rooms/roomNames.ts';
-import type { Platform } from '../platform/platform.ts';
+import { isClose, isKept, portSocket } from '../../../shared/rooms/portSocket.ts';
+import { ROOM_NAMES, SAVED_GAME } from '../../../shared/rooms/roomNames.ts';
+import type { Platform, Store } from '../platform/platform.ts';
 import type { Line } from '../platform/words.ts';
+import type { MissionOptions } from '../rules/mission.ts';
 import { AccountLink, NotReached, SignInDown, TooManyNewPlayers, TooManyTries } from './accounts.ts';
 import { placeOf } from './address.ts';
 import { helloBytes } from './wire.ts';
@@ -23,9 +25,10 @@ export interface Channel {
   close(): void;
 }
 
-/** Opens a channel to the room and says hello on it. Fails with `Unreached` when it cannot. */
+/** Opens a channel to the room and says hello on it, with the settings the player's run is made with. Fails with
+ *  `Unreached` when it cannot. */
 export interface Dial {
-  (heard: Heard): Promise<Channel>;
+  (heard: Heard, options: MissionOptions): Promise<Channel>;
   /** The room is online, where a join spends a ticket and takes the room from the player's other tabs. */
   readonly online?: boolean;
 }
@@ -50,7 +53,7 @@ export function dialOnline(
   accounts: AccountLink,
   open: (url: string) => WebSocket = (url) => new WebSocket(url),
 ): Dial {
-  const dial: Dial = async (heard) => {
+  const dial: Dial = async (heard, options) => {
     const ticket = await accounts.ticket(room).catch((error: unknown) => {
       if (error instanceof TooManyNewPlayers) throw new Unreached('tooManyNewPlayers', error.waitMs);
       if (error instanceof TooManyTries) throw new Unreached('tooManyTries', error.waitMs);
@@ -60,7 +63,7 @@ export function dialOnline(
     const socket = open(`${rooms}/room/${encodeURIComponent(room)}?v=${PROTOCOL}`);
     socket.binaryType = 'arraybuffer';
     let closed = false;
-    socket.addEventListener('open', () => socket.send(helloBytes(ticket)));
+    socket.addEventListener('open', () => socket.send(helloBytes(ticket, options)));
     socket.addEventListener('message', (event: MessageEvent<unknown>) => {
       if (!closed && event.data instanceof ArrayBuffer) heard.message(new Uint8Array(event.data));
     });
@@ -87,10 +90,11 @@ export interface RoomThread {
 }
 
 /** A dial to a room alone: each join starts a new room's thread (`startRoom`) and hands it one end of a channel, which
- *  is the room's socket. A thread whose script does not load is a room that did not load; one that fails while
- *  running, a room that failed. */
-export function dialAlone(startRoom: () => RoomThread): Dial {
-  return (heard) => {
+ *  is the room's socket, and the file `store` kept last; each file the room saves is kept there in turn. A thread
+ *  whose script does not load is a room that did not load; one that fails while running, a room that failed. */
+export function dialAlone(startRoom: () => RoomThread, store: Store): Dial {
+  return async (heard, options) => {
+    const kept = await store.read(SAVED_GAME);
     const thread = startRoom();
     const { port1: port, port2: theirs } = new MessageChannel();
     let closed = false;
@@ -106,6 +110,8 @@ export function dialAlone(startRoom: () => RoomThread): Dial {
     };
     port.addEventListener('message', ({ data }: MessageEvent<unknown>) => {
       if (isClose(data)) lost(data.code, data.reason);
+      // Kept however the room is let go: it is the player's.
+      else if (isKept(data)) void store.keep(SAVED_GAME, data.kept);
       else if (!closed && data instanceof ArrayBuffer) heard.message(new Uint8Array(data));
     });
     // Marked handled, or it would reach the game's thread as well, as a fault. A script that did not load fires a
@@ -118,10 +124,10 @@ export function dialAlone(startRoom: () => RoomThread): Dial {
       lost(close.code, close.reason);
     });
     port.start();
-    thread.postMessage(theirs, [theirs]);
+    thread.postMessage({ port: theirs, saved: typeof kept === 'string' ? kept : null }, [theirs]);
     const socket = portSocket(port);
-    socket.send(helloBytes(''));
-    return Promise.resolve({ send: (bytes) => socket.send(bytes), close });
+    socket.send(helloBytes('', options));
+    return { send: (bytes) => socket.send(bytes), close };
   };
 }
 
@@ -129,7 +135,7 @@ export function dialAlone(startRoom: () => RoomThread): Dial {
  *  in a room on a thread `startRoom` starts. The game joins the first room there is. */
 export function dialFor(platform: Pick<Platform, 'search' | 'store'>, startRoom: () => RoomThread): Dial {
   const place = placeOf(platform.search);
-  if (place.kind === 'alone') return dialAlone(startRoom);
+  if (place.kind === 'alone') return dialAlone(startRoom, platform.store);
   const accounts = new AccountLink(place.accounts, platform.store);
   return dialOnline(place.rooms, ROOM_NAMES[0], accounts);
 }

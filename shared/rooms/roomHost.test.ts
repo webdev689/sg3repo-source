@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES } from './closes.ts';
 import type { HandClock } from './clockForTests.ts';
-import { hosted, joined } from './hostForTests.ts';
-import { type PageInput, PageSocket, helloBytes, inputsBytes } from './pageForTests.ts';
+import { hosted, joined, played } from './hostForTests.ts';
+import { PageSocket, helloBytes, inputsBytes } from './pageForTests.ts';
 import { PLACEHOLDER_AWAY_MS, type RoomHost } from './roomHost.ts';
 import { openRoomDoor } from './roomDoor.ts';
 import { ROOM_WASM } from './roomWasmForTests.ts';
@@ -13,65 +13,50 @@ import { ROOM_WASM } from './roomWasmForTests.ts';
 const STEP_MS = 17;
 const TICK_MS = 1000 / 60;
 
-test('a room welcomes a player, takes the inputs a browser writes in order, and its snapshots read back', async () => {
+test("a room welcomes a player with their run's start, steps it by a page's inputs in order, and answers", async () => {
   const { host, clock } = hosted();
   const page = await joined(host);
-  assert.deepEqual(page.read(), [{ welcome: { protocol: PROTOCOL, player: 1, tickHz: 60, snapshotEvery: 2 } }]);
-  const sent: PageInput[] = [];
-  for (let sequence = 1; sequence <= 30; sequence++) {
-    // Pushed east, the newest eight sent each time, as a page on a lossy link sends them.
-    sent.push({ sequence, seen: 0n, sideways: 1 });
-    host.message(page, inputsBytes(sent.slice(-8)));
+  const { seed } = page.welcome();
+  assert.deepEqual(page.read(), [{ welcome: { protocol: PROTOCOL, player: 1, tickHz: 60, saved: null, seed } }]);
+  const inputs = played(host, page);
+  for (let tick = 0; tick < 30; tick++) {
+    inputs.send();
     clock.advance(STEP_MS);
   }
-  const snapshots = page.snapshots();
+  const answers = page.answers();
   assert.deepEqual(
-    snapshots.map(({ acknowledged }) => acknowledged),
-    snapshots.map(({ tick }) => Number(tick)),
+    answers.map(({ sequence }) => sequence),
+    Array.from({ length: 15 }, (_answer, index) => 2 * index + 2),
     'each input taken on its own tick',
   );
-  const across = snapshots.map(({ bodies }) => bodies.find((body) => body.player === 1)?.x ?? Number.NaN);
-  assert.ok(
-    across.every((x, index) => index === 0 || x > (across[index - 1] ?? 0)),
-    `moved east each time: ${across.join(', ')}`,
-  );
+  for (const { sequence, fingerprint } of answers) assert.equal(fingerprint, inputs.sent[sequence - 1]?.fingerprint);
   assert.equal(page.closed, null);
 });
 
-test("snapshots go out every other tick, at the room's rate", async () => {
+test("answers go out every other tick, at the room's rate", async () => {
   const { host, clock } = hosted();
   const page = await joined(host);
   for (let fire = 0; fire < 30; fire++) clock.advance(STEP_MS);
-  const ticks = page.snapshots().map(({ tick }) => tick);
-  assert.deepEqual(
-    ticks,
-    Array.from({ length: 15 }, (_tick, index) => BigInt(2 * index + 2)),
+  assert.deepEqual(page.answers().length, 15);
+  assert.ok(
+    page.answers().every(({ sequence }) => sequence === 0),
+    'a run not stepped yet',
   );
 });
 
-/** A page's inputs pushing east, each message the newest eight. */
-function pushing(host: RoomHost, page: PageSocket) {
-  const sent: PageInput[] = [];
-  return {
-    sent,
-    send: () => {
-      sent.push({ sequence: sent.length + 1, seen: 0n, sideways: 1 });
-      host.message(page, inputsBytes(sent.slice(-8)));
-    },
-  };
-}
-
 test('a timer that fires late runs six ticks at most, and the room lets the time past them go', async () => {
-  const { host, clock } = hosted();
+  const door = openRoomDoor(ROOM_WASM);
+  const letGo: number[] = [];
+  const counting = { ...door, letGo: (ticks: number) => (letGo.push(ticks), door.letGo(ticks)) };
+  const { host, clock } = hosted(undefined, counting);
   const page = await joined(host);
-  const inputs = pushing(host, page);
+  const inputs = played(host, page);
   for (let input = 0; input < 20; input++) inputs.send();
   clock.advance(1005);
-  const late = page.snapshots().at(-1);
-  assert.deepEqual([late?.tick, late?.acknowledged], [60n, 18], 'six ticks run, a second on the clock');
+  assert.deepEqual([page.answers().at(-1)?.sequence, letGo], [18, [54]], 'six ticks run, a second on the clock');
   clock.advance(STEP_MS);
   clock.advance(STEP_MS);
-  assert.equal(page.snapshots().at(-1)?.tick, 62n);
+  assert.deepEqual([page.answers().at(-1)?.sequence, page.closed], [20, null]);
 });
 
 /** How many ticks the host's stall lasts: long enough that, counted as the page's, they would leave it a stall behind,
@@ -79,12 +64,12 @@ test('a timer that fires late runs six ticks at most, and the room lets the time
 const STALLED = 28;
 
 /** A page that plays a second, then `STALLED` ticks while its room's host is stalled, `early` of the inputs made in
- *  them reaching the host before its late timer fires and the rest after, then a second more: the last snapshot's
- *  input taken, the page's body in it, and how many inputs the page sent that it had not taken. */
+ *  them reaching the host before its late timer fires and the rest after, then a second more: the last answer, and
+ *  how many inputs the page sent that it had not taken. */
 async function afterAHostStall(early: number) {
   const { host, clock } = hosted();
   const page = await joined(host);
-  const inputs = pushing(host, page);
+  const inputs = played(host, page);
   const play = (ticks: number) => {
     for (let tick = 0; tick < ticks; tick++) {
       inputs.send();
@@ -96,11 +81,11 @@ async function afterAHostStall(early: number) {
   clock.advance(STALLED * TICK_MS);
   for (let tick = early; tick < STALLED; tick++) inputs.send();
   play(60);
-  const last = page.snapshots().at(-1);
-  assert.equal(page.closed, null);
-  const acknowledged = last?.acknowledged ?? 0;
-  const x = last?.bodies.find((body) => body.player === 1)?.x;
-  return { acknowledged, x, waiting: inputs.sent.length - acknowledged };
+  const last = page.answers().at(-1);
+  assert.equal(page.closed, null, 'each input stepped as its page stepped it');
+  const acknowledged = last?.sequence ?? 0;
+  assert.equal(last?.fingerprint, inputs.sent[acknowledged - 1]?.fingerprint);
+  return { acknowledged, waiting: inputs.sent.length - acknowledged };
 }
 
 test("inputs made in a host's stall are all taken alike, whether its late timer or they come first", async () => {
@@ -117,12 +102,11 @@ test('the room stops ticking when its last player leaves, and its clock waits fo
   assert.equal(clock.waiting, 0, 'no timer left');
   clock.advance(10_000);
   const next = await joined(host);
-  assert.deepEqual(next.read()[0], {
-    welcome: { protocol: PROTOCOL, player: 2, tickHz: 60, snapshotEvery: 2 },
-  });
+  assert.equal(next.welcome().player, 2);
   clock.advance(STEP_MS);
+  assert.equal(next.answers().length, 0, 'tick 5, not a catch-up past the time no one played');
   clock.advance(STEP_MS);
-  assert.equal(next.snapshots().at(-1)?.tick, 6n, 'the clock went on from where it stood');
+  assert.equal(next.answers().length, 1, 'tick 6');
 });
 
 test('a trap in the room closes every socket with 1011 and asks to start over', async () => {
@@ -145,7 +129,7 @@ test('a trap in the room closes every socket with 1011 and asks to start over', 
   assert.deepEqual(late.closed, CLOSES.failed, 'a failed room takes no one');
 });
 
-test('a socket that throws as it is sent to costs the other players no snapshot', async () => {
+test('a socket that throws as it is sent to costs the other players no answer', async () => {
   const { host, clock } = hosted();
   const closing = await joined(host);
   const other = await joined(host, '198.51.100.7');
@@ -153,7 +137,7 @@ test('a socket that throws as it is sent to costs the other players no snapshot'
     throw new Error('closing');
   };
   for (let fire = 0; fire < 4; fire++) clock.advance(STEP_MS);
-  assert.equal(other.snapshots().length, 2);
+  assert.equal(other.answers().length, 2);
 });
 
 test('a socket that throws as it is closed stops no other closing when the room fails', async () => {
@@ -177,7 +161,7 @@ test('a socket that throws as it is closed stops no other closing when the room 
 test('a player whose game sends nothing for a while is let go as away, and one that plays on is kept', async () => {
   const { host, clock } = hosted();
   const [away, playing] = [await joined(host), await joined(host)];
-  const inputs = pushing(host, playing);
+  const inputs = played(host, playing);
   const play = (millis: number) => {
     for (let fire = 0; fire < millis / STEP_MS; fire++) {
       inputs.send();
@@ -194,7 +178,7 @@ test('a player whose game sends nothing for a while is let go as away, and one t
 /** A page playing on the hand clock a tick at a time, sending its next new input on the ticks `sends` picks, counted
  *  from its join. */
 function playing(host: RoomHost, clock: HandClock, page: PageSocket, sends: (tick: number) => boolean) {
-  const inputs = pushing(host, page);
+  const inputs = played(host, page);
   let tick = 0;
   return (ticks: number) => {
     for (const end = tick + ticks; tick < end; tick++) {
@@ -243,9 +227,10 @@ test('a player whose game sends only inputs the room has already, none, or a hel
     await joined(host, '203.0.113.3'),
     await joined(host, '203.0.113.4'),
   ];
-  const first = inputsBytes([{ sequence: 1, seen: 0n }]);
-  host.message(repeats, first);
-  const inputs = pushing(host, playing);
+  const repeated = played(host, repeats);
+  repeated.send();
+  const first = inputsBytes(repeated.sent);
+  const inputs = played(host, playing);
   const play = (millis: number) => {
     for (let fire = 0; fire < millis / STEP_MS; fire++) {
       inputs.send();

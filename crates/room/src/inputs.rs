@@ -3,13 +3,13 @@
 use crate::players::WAITING_LIMIT;
 use crate::{PlayerId, Room};
 
-/// One tick's input: its number (1, 2, 3 and so on for each player, wrapping past the largest), the tick of the newest
-/// snapshot their page held when it made the input, and the controls held.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+/// One tick's input: its number (1, 2, 3 and so on for each player, wrapping past the largest), what the player held
+/// and did in the tick, and the fingerprint of their page's run after it.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Input {
     pub sequence: u32,
-    pub seen: u64,
-    pub controls: combat::Controls,
+    pub fingerprint: u64,
+    pub tick: mission::Input,
 }
 
 /// Why an input was refused.
@@ -31,7 +31,6 @@ impl Room {
     /// Takes a player's input, which waits for the room's next tick. One the room already has (numbered at or before
     /// the last received) is passed over, so a browser on a lossy link may send its recent inputs again.
     pub fn input(&mut self, player: PlayerId, input: Input) -> Result<(), Refused> {
-        let clock = self.clock;
         let found = self.players.get_mut(&player).ok_or(Refused::NoSuchPlayer)?;
         let expected = found.received.wrapping_add(1);
         if input.sequence != expected {
@@ -43,12 +42,12 @@ impl Room {
         }
         if found.waiting.len() >= WAITING_LIMIT {
             // Let go of the oldest as though taken: the order holds, and the player is never further behind than this.
+            // Their run then parts from their page's, which the next input's fingerprint shows.
             found.waiting.pop_front();
             found.acknowledged = found.acknowledged.wrapping_add(1);
         }
         found.received = input.sequence;
         found.let_go = 0;
-        found.holds = found.holds.max(input.seen.min(clock));
         found.waiting.push_back(input);
         Ok(())
     }

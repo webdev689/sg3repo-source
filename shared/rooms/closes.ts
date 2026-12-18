@@ -38,4 +38,7 @@ export const CLOSES = {
   away: { code: 4005, reason: 'You were away too long: play to join again.' },
   /** Alone, the room's thread or its WebAssembly did not load: a cache gone stale, or a build no longer served. */
   notLoaded: { code: 4006, reason: 'The game failed to load: check your connection, then reload.' },
+  /** The player's run in the room came out otherwise than their page said its own did: the room's is the one that
+   *  counts, so the page joins again at once and plays on from the file the room saved last. */
+  disagreed: { code: 4007, reason: 'Your game fell out of step with the room: joining again.' },
 } as const satisfies Record<string, Close>;

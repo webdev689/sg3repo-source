@@ -7,14 +7,18 @@ import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
 import { WORDS, type Line } from '../platform/words.ts';
 import type { Store } from '../platform/platform.ts';
+import type { MissionOptions } from '../rules/mission.ts';
 import { AccountLink } from './accounts.ts';
 import { type Dial, type Heard, Unreached, dialOnline } from './channels.ts';
 import { Connection, HELD_MS, QUIET_DROP_MS, UNHEARD_MOST, outcomeOf } from './connection.ts';
 
-/** A room's welcome, in `protocol`. */
+/** The settings the game's run is made with in these tests. */
+const OPTIONS = { assist: true, story: false, steady: false };
+
+/** A room's welcome, in `protocol`, with no file. */
 function welcomeBytes(protocol = PROTOCOL): Uint8Array {
   const builder = new Builder(64);
-  const welcome = Welcome.createWelcome(builder, protocol, 1, 60, 2);
+  const welcome = Welcome.createWelcome(builder, protocol, 1, 60, 0, 2);
   FromRoom.finishFromRoomBuffer(builder, FromRoom.createFromRoom(builder, FromRoomBody.Welcome, welcome));
   return builder.asUint8Array().slice();
 }
@@ -23,12 +27,13 @@ function welcomeBytes(protocol = PROTOCOL): Uint8Array {
  *  for which `instead` gives a promise answers with that instead. */
 function connected(instead: (dial: number) => Promise<never> | null = () => null) {
   const clock = new HandClock();
-  const channels: { heard: Heard; sent: number; closed: boolean; at: number }[] = [];
+  const channels: { heard: Heard; sent: number; closed: boolean; at: number; options: MissionOptions }[] = [];
   let dials = 0;
-  const dial: Dial = (heard) => {
+  let options = OPTIONS;
+  const dial: Dial = (heard, dialled) => {
     const answer = instead(dials++);
     if (answer) return answer;
-    const channel = { heard, sent: 0, closed: false, at: clock.now() };
+    const channel = { heard, sent: 0, closed: false, at: clock.now(), options: dialled };
     channels.push(channel);
     return Promise.resolve({ send: () => void channel.sent++, close: () => void (channel.closed = true) });
   };
@@ -38,7 +43,8 @@ function connected(instead: (dial: number) => Promise<never> | null = () => null
     dial,
     {
       welcomed: () => undefined,
-      snapshot: () => undefined,
+      stepped: () => undefined,
+      options: () => options,
       said: (line) => said.push(line),
       outdated: () => outdated++,
     },
@@ -49,7 +55,8 @@ function connected(instead: (dial: number) => Promise<never> | null = () => null
     assert.ok(channel, 'a channel was opened');
     return channel;
   };
-  return { clock, channels, connection, said, last, outdated: () => outdated };
+  const setOptions = (now: MissionOptions) => void (options = now);
+  return { clock, channels, connection, said, last, setOptions, outdated: () => outdated };
 }
 
 /** Lets the dial's promise answer. */
@@ -222,7 +229,12 @@ test('a sign-in that hangs is given its own time, and the player reads that sign
   const dial = dialOnline('ws://127.0.0.1:8787', 'probe', accounts, () => assert.fail('no socket before a ticket'));
   const clock = new HandClock();
   const said: (Line | null)[] = [];
-  const told = { welcomed: () => undefined, snapshot: () => undefined, outdated: () => undefined };
+  const told = {
+    welcomed: () => undefined,
+    stepped: () => undefined,
+    options: () => OPTIONS,
+    outdated: () => undefined,
+  };
   new Connection(dial, { ...told, said: (line) => said.push(line) }, clock);
   clock.advance(QUIET_DROP_MS + 1);
   await settled();
@@ -238,7 +250,12 @@ test('a player whose own network is down reads that the room was lost, not that 
   const accounts = new AccountLink('http://127.0.0.1:8788', store, unreached);
   const dial = dialOnline('ws://127.0.0.1:8787', 'probe', accounts, () => assert.fail('no socket before a ticket'));
   const said: (Line | null)[] = [];
-  const told = { welcomed: () => undefined, snapshot: () => undefined, outdated: () => undefined };
+  const told = {
+    welcomed: () => undefined,
+    stepped: () => undefined,
+    options: () => OPTIONS,
+    outdated: () => undefined,
+  };
   new Connection(dial, { ...told, said: (line) => said.push(line) }, new HandClock());
   await settled();
   assert.deepEqual(said, ['rejoining']);
@@ -253,7 +270,12 @@ test('a join that fails for a reason no one foresaw is logged, and joined again'
   const before = console.error;
   console.error = (...error: unknown[]) => void logged.push(error);
   try {
-    const told = { welcomed: () => undefined, snapshot: () => undefined, outdated: () => undefined };
+    const told = {
+      welcomed: () => undefined,
+      stepped: () => undefined,
+      options: () => OPTIONS,
+      outdated: () => undefined,
+    };
     new Connection(dial, { ...told, said: (line) => said.push(line) }, new HandClock());
     await settled();
   } finally {
@@ -293,4 +315,53 @@ test('a leave closes the channel and nothing is tried again', async () => {
   last().heard.closed(1000, '');
   await wait(clock, 30);
   assert.equal(channels.length, 1);
+});
+
+test('a room that disagreed with the page is joined again at once, and one that disagrees again soon after a wait', async () => {
+  const { clock, channels, said, last } = connected();
+  await settled();
+  last().heard.message(welcomeBytes());
+  last().heard.closed(CLOSES.disagreed.code, CLOSES.disagreed.reason);
+  clock.advance(0);
+  await settled();
+  assert.equal(channels.length, 2, 'joined again at once');
+  assert.equal(WORDS[said.at(-1) ?? 'faulted'], CLOSES.disagreed.reason, 'the player reads why, as the rooms say it');
+  last().heard.message(welcomeBytes());
+  last().heard.closed(CLOSES.disagreed.code, CLOSES.disagreed.reason);
+  await wait(clock, 1);
+  assert.equal(channels.length, 2, 'not at once again');
+  await wait(clock, 1);
+  assert.equal(channels.length, 3, 'but after the waits that grow');
+});
+
+test('joining again leaves the room and joins it at once, with the settings the run has now', async () => {
+  const { channels, connection, said, last, setOptions } = connected();
+  await settled();
+  last().heard.message(welcomeBytes());
+  const left = last();
+  setOptions({ assist: false, story: true, steady: true });
+  connection.joinAgain();
+  await settled();
+  assert.equal(left.closed, true);
+  assert.equal(channels.length, 2);
+  assert.deepEqual(
+    channels.map(({ options }) => options),
+    [OPTIONS, { assist: false, story: true, steady: true }],
+  );
+  assert.deepEqual(said, [null, 'rejoining']);
+  left.heard.closed(1000, '');
+  assert.equal(channels.length, 2, 'what the room left says is no news');
+});
+
+test('a room the game cannot reach once joined is lost and joined again; before the welcome, nothing is lost', async () => {
+  const { clock, channels, connection, said, last } = connected();
+  await settled();
+  connection.lose();
+  assert.deepEqual([last().closed, said], [false, []]);
+  last().heard.message(welcomeBytes());
+  connection.lose();
+  assert.equal(last().closed, true);
+  await wait(clock, 1);
+  assert.equal(channels.length, 2);
+  assert.deepEqual(said, [null, 'rejoining']);
 });

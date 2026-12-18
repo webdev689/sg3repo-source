@@ -271,11 +271,12 @@ fn every_crate_of_the_workspace_is_declared() {
 }
 
 #[test]
-fn the_walker_reaches_only_software_maths_the_rules_nothing_and_the_room_only_the_rules_and_the_walker() {
-    let crates: [(&str, &[&str]); 4] = [
+fn the_walker_reaches_only_software_maths_the_rules_nothing_and_the_room_only_the_mission_and_the_rules() {
+    let crates: [(&str, &[&str]); 5] = [
         ("walker", &["libm", "rand"]),
         ("rules", &["libm"]),
-        ("room", &["crates/rules", "crates/walker", "crates/protocol"]),
+        ("mission", &["libm", "crates/rules"]),
+        ("room", &["crates/rules", "crates/mission", "crates/protocol"]),
         ("protocol", &[]),
     ];
     let found = super::check(&linted(&crates), &read(&crates));

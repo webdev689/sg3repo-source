@@ -1,7 +1,9 @@
 // One room, hosted: the same for the rooms online and the room a player plays alone, so both speak the same bytes.
-// Each socket says hello first; its ticket is redeemed for an account, and only then does the room hear of the player.
-// While anyone plays, the room ticks at its rules' rate and each player is sent the snapshot built for them. The host
-// trusts nothing a socket sends: every message is held to a size and a rate before the room reads it.
+// Each socket says hello first; its ticket is redeemed for an account, the file that account saved last is loaded,
+// and only then does the room hear of the player, whose run it makes from that file. While anyone plays, the room
+// ticks at its rules' rate, each player is told how their run stands, one whose run their page disagreed with is let
+// go to join again, and each file a run saves is kept for its account, never holding the ticks up. The host trusts
+// nothing a socket sends: every message is held to a size and a rate before the room reads it.
 
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import type { Clock } from './clock.ts';
@@ -20,11 +22,21 @@ export interface Socket {
  *  answers cannot be reached. */
 export type SignIn = (ticket: string) => Promise<{ readonly account: string } | null>;
 
-/** What the host is given: its clock, how a ticket signs in, what to do once its room has failed, and how long a
- *  player may be away. */
+/** Where each account's file is kept: the accounts online, the game's own store alone. Either may throw when whoever
+ *  keeps them cannot be reached. */
+export interface Saves {
+  /** The file the account saved last, its JSON, or null for none. */
+  load(account: string): Promise<string | null>;
+  /** Keeps a file the account's run saved, its JSON. */
+  keep(account: string, file: string): Promise<void>;
+}
+
+/** What the host is given: its clock, how a ticket signs in, where files are kept, what to do once its room has
+ *  failed, and how long a player may be away. */
 export interface Hosting {
   readonly clock: Clock;
   readonly signIn: SignIn;
+  readonly saves: Saves;
   /** The room's WebAssembly failed and every socket is closed: start over with a new host. */
   readonly failed: () => void;
   /** How far a player may fall behind in new inputs, one every two ticks, before they are let go as away,
@@ -32,7 +44,7 @@ export interface Hosting {
   readonly awayMs?: number;
 }
 
-/** How long a socket has to say hello and be signed in. */
+/** How long a socket has to say hello, be signed in and have its file loaded. */
 export const HELLO_WAIT_MS = 5000;
 /** The most players from one network in a room at once, so no one network fills a room's places. A placeholder until
  *  the owner says how many players who share one connection may play in one room. */
@@ -42,7 +54,7 @@ export const PLACEHOLDER_PLACES_PER_NETWORK = 4;
  *  sockets a dropped link left, which go within `HELLO_WAIT_MS`; and one network asks the accounts few sign-ins at
  *  once. */
 export const JOINING_PER_NETWORK = 2 * PLACEHOLDER_PLACES_PER_NETWORK;
-/** The most sockets a room holds at once, however many networks open them: every snapshot goes to every socket that
+/** The most sockets a room holds at once, however many networks open them: every answer goes to every socket that
  *  plays, and the per-network limits alone let many networks open sockets without end. Four times the room's sixteen
  *  places, so each player's rejoin, beside the socket a dropped link left, still finds room. */
 export const SOCKETS_MOST = 64;
@@ -78,6 +90,8 @@ export class RoomHost {
   /** How many sockets each network holds that do not play yet, kept as they come, play and go, so an open scans
    *  nothing. */
   private readonly joiningFrom = new Map<string, number>();
+  /** Each account's files being kept, in the order their runs saved them: a join loads only once they are. */
+  private readonly keeping = new Map<string, Promise<void>>();
   private stopTicking: (() => void) | null = null;
   private broken = false;
 
@@ -134,8 +148,8 @@ export class RoomHost {
     this.leave(socket);
   }
 
-  /** Reads a hello, signs its ticket in, and joins the player if their network has a place for them: one account
-   *  plays once in a room, so its older socket goes. */
+  /** Reads a hello, signs its ticket in, loads the account's file, and joins the player if their network has a place
+   *  for them: one account plays once in a room, so its older socket goes. */
   private async hello(socket: Socket, held: Held, bytes: Uint8Array): Promise<void> {
     const hello = readHello(bytes);
     if (hello === null) return this.dismiss(socket, CLOSES.notAMessage);
@@ -148,6 +162,15 @@ export class RoomHost {
     if (this.sockets.get(socket) !== held) return;
     if (signed === undefined) return this.dismiss(socket, CLOSES.signInDown);
     if (signed === null) return this.dismiss(socket, CLOSES.notSignedIn);
+    // Once the account's files still being kept are, so a player who joins again plays on from the newest.
+    const saved = await (this.keeping.get(signed.account) ?? Promise.resolve())
+      .then(() => this.hosting.saves.load(signed.account))
+      .catch((error: unknown) => {
+        console.error("The room could not load the player's file:", error);
+        return undefined;
+      });
+    if (this.sockets.get(socket) !== held) return;
+    if (saved === undefined) return this.dismiss(socket, CLOSES.signInDown);
     // Judged once the account is known, on the network's players then: one taking back their own place, from another
     // tab or over a link that dropped unseen, holds no more places than before, and their older socket goes only once
     // the newer may play.
@@ -160,7 +183,7 @@ export class RoomHost {
     }
     if (playing >= PLACEHOLDER_PLACES_PER_NETWORK) return this.dismiss(socket, CLOSES.crowded);
     if (older) this.dismiss(older, CLOSES.elsewhere);
-    const player = this.call(() => this.door.join());
+    const player = this.call(() => this.door.join(hello.options, saved));
     if (player === undefined) return;
     if (player === 0) return this.dismiss(socket, CLOSES.full);
     held.stopWaiting();
@@ -197,7 +220,7 @@ export class RoomHost {
     }
   }
 
-  /** Ticks the room as its clock says, at most `CATCH_UP_MOST` ticks a fire, and sends snapshots when they are due. */
+  /** Ticks the room as its clock says, at most `CATCH_UP_MOST` ticks a fire, and answers when answers are due. */
   private startTicking(): void {
     if (this.stopTicking) return;
     const { clock } = this.hosting;
@@ -217,24 +240,44 @@ export class RoomHost {
         due ||= after;
       }
       ticked += ticks;
-      // Once after the fire's ticks, not after each: a snapshot older than the room is never worth sending.
-      if (due) this.sendSnapshots();
+      // Once after the fire's ticks, not after each: an answer older than the room is never worth sending.
+      if (due) this.answer();
     });
   }
 
-  private sendSnapshots(): void {
+  /** Tells each player how their run stands, after keeping what it saved; lets go one away, or whose page disagreed. */
+  private answer(): void {
     const now = this.hosting.clock.now();
     for (const [socket, held] of this.sockets) {
       if (held.state !== 'playing') continue;
-      // Checked as snapshots go, thirty times a second, rather than by a timer reset at each of sixty inputs.
+      // Checked as answers go, thirty times a second, rather than by a timer reset at each of sixty inputs.
       if (this.away(held, now)) {
         this.dismiss(socket, CLOSES.away);
         continue;
       }
-      const snapshot = this.call(() => this.door.snapshotFor(held.player));
-      if (snapshot === undefined) return;
-      if (snapshot.length > 0) send(socket, snapshot);
+      if (this.call(() => this.door.disagreed(held.player))) {
+        this.dismiss(socket, CLOSES.disagreed);
+        continue;
+      }
+      this.keepSaved(held);
+      const stepped = this.call(() => this.door.steppedFor(held.player));
+      if (stepped === undefined) return;
+      if (stepped.length > 0) send(socket, stepped);
     }
+  }
+
+  /** Keeps the file a player's run saved last, if it saved one since, after the account's files kept before it. */
+  private keepSaved(held: Held): void {
+    const file = this.call(() => this.door.kept(held.player));
+    if (file === undefined || file === null) return;
+    const { account } = held;
+    const kept = (this.keeping.get(account) ?? Promise.resolve())
+      .then(() => this.hosting.saves.keep(account, file))
+      .catch((error: unknown) => console.error("The room could not keep the player's file:", error));
+    this.keeping.set(account, kept);
+    void kept.then(() => {
+      if (this.keeping.get(account) === kept) this.keeping.delete(account);
+    });
   }
 
   /** Whether a player is away. Each new input the room received from them buys them two ticks, up to the away time
@@ -267,8 +310,10 @@ export class RoomHost {
     if (!held) return;
     this.sockets.delete(socket);
     held.stopWaiting();
-    if (held.state === 'playing') this.call(() => this.door.leave(held.player));
-    else this.doneJoining(held.network);
+    if (held.state === 'playing') {
+      this.keepSaved(held);
+      this.call(() => this.door.leave(held.player));
+    } else this.doneJoining(held.network);
     if (![...this.sockets.values()].some((other) => other.state === 'playing')) {
       this.stopTicking?.();
       this.stopTicking = null;

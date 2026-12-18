@@ -9,11 +9,12 @@ description = "The repository's own checks, run as `cargo xtask <command>`."
 [dependencies]
 # The rules' tick, which the page plays at.
 rules = { path = "../rules" }
-# The walker's layout, agreement and course, which the page's walker code, its test and the protocol's version are
-# made from.
+# The walker's layout, agreement and course, which the page's walker code and its test are made from.
 walker = { path = "../walker" }
-# Combat's layout and agreement, which the page's combat code, its test and the protocol's version are made from.
+# Combat's layout and agreement, which the page's combat code and its test are made from.
 combat = { path = "../combat" }
+# The mission's agreement, which the protocol's version is made from.
+mission = { path = "../mission" }
 # Reads `cargo metadata`, the workspace as cargo itself reads it, for the crates check, and the shaders Node reads and
 # the Python the python check hands over.
 serde_json = "=1.0.157"

@@ -91,11 +91,14 @@ export async function runGame(
   const place = placeOf(platform.search);
   const accounts = place.kind === 'online' ? new AccountLink(place.accounts, platform.store) : null;
   const dial =
-    place.kind === 'online' && accounts ? dialOnline(place.rooms, ROOM_NAMES[0], accounts) : dialAlone(startRoom);
+    place.kind === 'online' && accounts
+      ? dialOnline(place.rooms, ROOM_NAMES[0], accounts)
+      : dialAlone(startRoom, platform.store);
   const said = { line: platform.say.bind(platform), outdated: platform.outdated.bind(platform) };
   let heardPrefs = platform.prefs;
-  const joinedWith = optionsOf(heardPrefs ?? FIRST_PREFS);
-  const link = openMissionLink(dial, joinedWith, said, realClock, platform.store);
+  // The settings last handed the link, which it joins the room with: the page's run is made with the same.
+  let handed = optionsOf(heardPrefs ?? FIRST_PREFS);
+  const link = openMissionLink(dial, handed, said, realClock);
   addEventListener('online', () => link.networkBack());
 
   let portraitAt = '';
@@ -141,6 +144,7 @@ export async function runGame(
     const before = shell.run;
     const input: MissionInput = { ...held, ...shell.take() };
     mission.tick(input);
+    for (const act of input.acts ?? []) if (typeof act === 'object' && 'options' in act) handed = act.options;
     link.ticked(input, mission.fingerprint());
     const run = mission.state();
     if (!run) return;
@@ -159,13 +163,13 @@ export async function runGame(
     } catch {
       // A file that is no JSON is none.
     }
-    mission.make(file, joinedWith, seed);
+    mission.make(file, handed, seed);
     const run = mission.state();
     if (!run) return;
     sparks = [];
     shell.made(run, mission.events());
     const now = optionsOf(shell.prefs);
-    if (JSON.stringify(now) !== JSON.stringify(joinedWith)) shell.act({ options: now });
+    if (JSON.stringify(now) !== JSON.stringify(handed)) shell.act({ options: now });
     if (begin) shell.begin();
     if (started) return;
     started = shell.initialized = true;
