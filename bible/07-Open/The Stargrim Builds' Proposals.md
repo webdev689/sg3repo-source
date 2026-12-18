@@ -31,3 +31,8 @@ The packages also disagree with each other or with the mission, and wait on the 
   supply drop, Gatling, airstrike, vehicle and barrage.
 - **Sentry**: the mission issues Dorset's Sentry from master 1.82.0, which the master keeps apart until approved.
 - **The Gatling's sound**: Gatling Audio v9 replaces both its firing and its reload, for review.
+- **The Bulwark**, where v3.3's encounter meets v3.3.1's mission, which holds for now: v3.3.1's last awakening cel
+  gives way to v3.3's body, which looks otherwise, as v3.3 has no awakening; the gate opens 2.9 s after the death
+  (v3.3.1), not as the core fails (v3.3); the six sounds both have are v3.3.1's; the right-first death's sound is
+  mixed as v3.3 has it, below v3.3.1's retuned death; a frag breaks no pod, which v3.3, with no frags, does not
+  settle; the caption is v3.3.1's; and the awakening keeps v3.3.1's shadow, the fight v3.3's.
