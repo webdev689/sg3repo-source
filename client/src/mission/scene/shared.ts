@@ -64,20 +64,6 @@ export const reels: Partial<Record<Step, number>> = {
   meeting: 10,
 };
 
-/** The steps a save resumes at. */
-export const checkpoints: Step[] = [
-  'survey',
-  'create',
-  'history',
-  'search',
-  'breach',
-  'vault',
-  'exit',
-  'pad',
-  'extract',
-  'orbit',
-];
-
 /** Each kind's height, metres. */
 export const enemySize = { skitter: 1.2, husk: 2.35, bulwark: 4.6, fallen: 1.5 };
 

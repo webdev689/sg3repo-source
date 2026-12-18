@@ -37,16 +37,6 @@ export const VERTEX: GPUVertexBufferLayout = {
   ],
 };
 
-/** The vertex `i` of `data`, read as `VERTEX` lays it out. */
-export function vertexAt(data: DataView, i: number): { position: number[]; uv: number[]; lighting: number[] } {
-  const k = i * VERTEX_BYTES;
-  return {
-    position: [0, 4, 8].map((at) => data.getFloat32(k + at, true)),
-    uv: [12, 14].map((at) => data.getUint16(k + at, true) / 65535),
-    lighting: [16, 17, 18, 19].map((at) => data.getUint8(k + at) / 255),
-  };
-}
-
 /** The bytes of a gzipped stream. */
 export function inflate(stream: ReadableStream<BufferSource>): Promise<ArrayBuffer> {
   return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

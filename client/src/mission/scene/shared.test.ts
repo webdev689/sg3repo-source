@@ -84,7 +84,6 @@ test('the boss poses, echoes its parts and measures areas as logic.js does', () 
 test('the tables are the ones the drawing reads', () => {
   assert.equal(Object.keys(S.phases).length, 28);
   assert.ok(S.manual.every((s) => s in S.phases));
-  assert.ok(S.checkpoints.every((s) => s in S.phases));
   assert.equal(S.stores.length, 11);
   assert.deepEqual(S.stores[0], { x: -1.89, z: -20, id: 0, type: 'cell', out: false });
   assert.deepEqual(S.stores[10], { x: 4.32, z: -98.75, id: 10, type: 'aid', out: true });

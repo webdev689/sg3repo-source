@@ -10,7 +10,6 @@ import {
   shown,
   VERTEX,
   VERTEX_BYTES,
-  vertexAt,
   viewOf,
   widened,
 } from './frame.ts';
@@ -27,17 +26,7 @@ const group = (over: Partial<Group>): Group => ({
 const close = (got: ArrayLike<number>, want: readonly number[]) =>
   want.forEach((value, i) => assert.ok(Math.abs(got[i]! - value) < 1e-6, `${i}: ${got[i]} is not ${value}`));
 
-test('a vertex is 20 bytes: position f32×3, uv unorm16×2 and lighting unorm8×4, read as the GPU reads them', () => {
-  const data = new DataView(new ArrayBuffer(2 * VERTEX_BYTES));
-  const k = VERTEX_BYTES;
-  [1.5, -2.25, 11.3].forEach((v, i) => data.setFloat32(k + 4 * i, v, true));
-  data.setUint16(k + 12, 65535, true);
-  data.setUint16(k + 14, 16384, true);
-  [255, 0, 51, 128].forEach((v, i) => data.setUint8(k + 16 + i, v));
-  const vertex = vertexAt(data, 1);
-  close(vertex.position, [1.5, -2.25, 11.3]);
-  close(vertex.uv, [1, 16384 / 65535]);
-  close(vertex.lighting, [1, 0, 0.2, 128 / 255]);
+test('a vertex is 20 bytes: position f32×3, uv unorm16×2 and lighting unorm8×4', () => {
   assert.equal(VERTEX.arrayStride, VERTEX_BYTES);
   assert.deepEqual(
     [...VERTEX.attributes].map(({ offset, format }) => [offset, format]),
