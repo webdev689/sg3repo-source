@@ -1,6 +1,7 @@
 // How The Hollow Orbit's menus look, as ChatGPT built them (`src/style.css` and the menus' part of `src/shell.html`):
 // the stage's markup and its style, word for word. Its three faces and the weapon icons come from the art, in place
-// of the copies the reference wrote into its style; the canvas the stage holds is the game's one.
+// of the copies the reference wrote into its style; the canvas the stage holds is the game's one. On a screen wider
+// than tall the stage fills it in place of ChatGPT's 16∶9 box, its menus sized as that box sized them.
 import { artAt } from '../platform/art.ts';
 
 /** The stage's markup, beside the game's canvas in its `main#stage`. The covering line shows until the game is
@@ -14,8 +15,8 @@ export const MARKUP = `<div id="panel" hidden></div>
 <div id="announce" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="loading" role="status">ACQUIRING SIGNAL</div>`;
 
-/** The style, but for its faces, which `faces` brings. */
-export const STYLE = `:root{--ice:#95d8d7;--sand:#ecba75;--fg:#f2efdf;--dim:#b8c3ca;--line:#324453;--deep:#09111c;--gold:#ffd493;--rail:#162533;--dark:#070d16;color-scheme:dark}
+/** ChatGPT's style, but for its faces, which `faces` brings. */
+const CHATGPT = `:root{--ice:#95d8d7;--sand:#ecba75;--fg:#f2efdf;--dim:#b8c3ca;--line:#324453;--deep:#09111c;--gold:#ffd493;--rail:#162533;--dark:#070d16;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body,html{background:#030609;color:var(--fg);margin:0;overflow:hidden;height:100%;user-select:none;-webkit-user-select:none}
@@ -299,3 +300,26 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel.view-paused .badge em{letter-spacing:.03em}
  .pages>section{min-height:28cqw}
 }`;
+
+/** The stage filling a screen wider than tall with no bars, and what sits by its edges kept inside the safe area,
+ *  clear of a notch, rounded corners and a home bar. A screen taller than wide keeps ChatGPT's own 16∶9 stage. The
+ *  canvas carries the safe area to the game as its scroll margins, which nothing else uses: the page never scrolls. */
+const FILLED = `
+#stage{--u:min(1cqw,1.7777778cqh)}
+@media(min-aspect-ratio:1/1){
+#stage{width:100vw;height:100vh}
+#stage>canvas{scroll-margin:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@supports (height:100dvh){#stage{height:100dvh}}
+#panel{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#brief{bottom:calc(3.05*var(--u) + env(safe-area-inset-bottom));left:calc(3.3*var(--u) + env(safe-area-inset-left))}
+.view-account #brief,.view-create #brief{top:calc(2.7*var(--u) + env(safe-area-inset-top))}
+#practice{right:calc(2.5*var(--u) + env(safe-area-inset-right));bottom:calc(4.48*var(--u) + env(safe-area-inset-bottom))}
+#skip{right:calc(1.65*var(--u) + env(safe-area-inset-right));bottom:calc(1.15*var(--u) + env(safe-area-inset-bottom))}
+}`;
+
+/**
+ * The style: ChatGPT's, each length it measured by its stage's width (`cqw`) measured instead by `--u`, a hundredth
+ * of the 16∶9 picture that fits the stage, which was ChatGPT's stage. So where the stage fills the screen the menus
+ * keep ChatGPT's sizes, set by its height but never wider than the screen; on a 16∶9 stage `--u` is its `cqw`.
+ */
+export const STYLE = CHATGPT.replace(/(-?(?:\d+\.?\d*|\.\d+))cqw/g, 'calc($1*var(--u))') + FILLED;
