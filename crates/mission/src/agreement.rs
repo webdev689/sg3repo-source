@@ -1,15 +1,17 @@
 //! What the mission agrees on wherever it runs: the reference's own scripted pilot (`tests/play.cjs` at 60 Hz on path
-//! 3, aim assistance on) flies the campaign from the title to the debrief through the run's public doors alone. Its
-//! fingerprint, over the state after every tick and every event said, is pinned in `crates/mission/agreed.txt`,
-//! checked by the mission's own test and through its WebAssembly door by the page's.
+//! 3, aim assistance on) flies the campaign from the title to the debrief through the run's public doors alone, then
+//! the title's vault practice the other way round, the right shoulder first, its brood shot down. Its fingerprint,
+//! over the state after every tick and every event said, is pinned in `crates/mission/agreed.txt`, checked by the
+//! mission's own test and through its WebAssembly door by the page's.
 
 use crate::events::{Act, Command, Held, Input};
+use crate::foes::bulwark_sites;
 use crate::json::{Fingerprint, Writer};
 use crate::maths::{angle, clamp, hypot};
-use crate::parts::{Action, Options};
+use crate::parts::{Action, Enemy, Options, Pod, Status};
 use crate::profile::Profile;
 use crate::run::Run;
-use crate::tables::{BULWARK_ASPECT, BULWARK_FOOT, Gun, Kind, LOOK_OPTIONS, POINTS, Step};
+use crate::tables::{BULWARK_ASPECT, BULWARK_FOOT, Gun, Kind, LOCK, LOOK_OPTIONS, Step};
 
 /// The pilot's alias, as play.cjs names it at 60 Hz on path 3.
 pub const ALIAS: &str = "Test_6000_3";
@@ -21,6 +23,8 @@ pub const SEED: u32 = 1847;
 pub const OPTIONS: Options = Options { assist: true, story: false, steady: false };
 /// The most iterations the pilot gets, play.cjs's 210 seconds.
 pub const TURNS: u32 = 60 * 210;
+/// The most iterations the vault's practice gets after the campaign, ninety seconds.
+pub const PRACTICE: u32 = 60 * 90;
 
 /// `clip(v)`: between -1 and 1.
 fn clip(high: f64) -> f64 {
@@ -43,6 +47,8 @@ pub struct Pilot {
     pub guarded: u32,
     /// At the Bulwark, the organ last aimed at and whether it was the armour test.
     pub aimed: Option<(usize, bool)>,
+    /// The iteration the vault's practice began at, once the campaign is flown.
+    pub practice: Option<u32>,
 }
 
 impl Default for Pilot {
@@ -65,6 +71,7 @@ impl Pilot {
             swapped_back: false,
             guarded: 0,
             aimed: None,
+            practice: None,
         }
     }
 
@@ -100,9 +107,17 @@ impl Pilot {
     }
 
     /// One iteration: at a form, its entry and no tick; anywhere else the pilot's commands and then a tick with what
-    /// it holds. False once the debrief is up or the time is spent.
+    /// it holds. Once the debrief is up or the time is spent, back to the title for the vault's practice; false once
+    /// that has reached the surface or spent its own time.
     pub fn fly(&mut self) -> bool {
-        if self.run.debriefed() || self.turns >= TURNS {
+        if self.practice.is_none() && (self.run.debriefed() || self.turns >= TURNS) {
+            self.practice = Some(self.turns);
+            self.run.act(&Act::Title { save: false });
+            self.run.act(&Act::PracticeVault);
+        }
+        if let Some(began) = self.practice
+            && (self.run.step == Step::Emerge || self.turns - began >= PRACTICE)
+        {
             return false;
         }
         self.turns += 1;
@@ -164,6 +179,7 @@ impl Pilot {
                 }
                 held = self.drive(0.0, -57.0, true);
             }
+            Step::Boss if self.practice.is_some() => held = self.practice_duel(),
             Step::Boss => held = self.duel(),
             Step::Exit => held = self.drive(0.0, -86.0, true),
             Step::Pad => {
@@ -236,7 +252,6 @@ impl Pilot {
     /// The Bulwark: its armour twice, then each shoulder and the opened chest.
     fn duel(&mut self) -> Held {
         let Some(boss) = self.run.host.iter().find(|foe| foe.kind == Kind::Bulwark) else { return Held::default() };
-        let tall = Kind::Bulwark.size();
         let shield_test = self.guarded == 0 || self.guarded == 1 && boss.mask != 0;
         let part = if shield_test {
             2
@@ -247,16 +262,48 @@ impl Pilot {
         } else {
             2
         };
-        let [across, high, _] = POINTS[part];
-        let me = self.run.player;
-        let held = self.aim(
-            boss.x - me.x,
-            boss.z - me.z,
-            (high - BULWARK_FOOT) * tall,
-            (across - 0.5) * BULWARK_ASPECT * tall,
-        );
+        let held = self.organ(boss, part);
         if held.fire {
             self.aimed = Some((part, shield_test));
+        }
+        held
+    }
+
+    /// Aimed at the Bulwark's organ `j` where its sprite shows it now.
+    fn organ(&self, boss: &Enemy, j: usize) -> Held {
+        let tall = Kind::Bulwark.size();
+        let [across, high, _] = bulwark_sites(boss, self.run.t)[j];
+        let me = self.run.player;
+        self.aim(boss.x - me.x, boss.z - me.z, (high - BULWARK_FOOT) * tall, (across - 0.5) * BULWARK_ASPECT * tall)
+    }
+
+    /// The practice's Bulwark, the right shoulder first: the first pod of each pair once it can be shot, and a
+    /// hatchling of the second once it has risen, come before it, and the round that would open the chest waits for
+    /// an opening long enough for the roar.
+    fn practice_duel(&self) -> Held {
+        let run = &self.run;
+        let me = run.player;
+        let ready = |pod: &&Pod| pod.id % 2 == 1 && pod.cancelled.is_none() && pod.hatched.is_none();
+        let pod = run.brood.iter().filter(ready).find(|pod| run.t - pod.born >= 0.18);
+        if let Some(pod) = pod {
+            return self.aim(pod.x - me.x, pod.z - me.z, 0.4, 0.0);
+        }
+        let risen = run.host.iter().find(|foe| foe.brood_id.is_some() && foe.hp > 0.0 && foe.appearance >= 0.42);
+        if let Some(foe) = risen {
+            return self.aim(foe.x - me.x, foe.z - me.z, 0.40, 0.0);
+        }
+        let Some(boss) = run.host.iter().find(|foe| foe.kind == Kind::Bulwark) else { return Held::default() };
+        let part = if boss.mask & 2 == 0 {
+            1
+        } else if boss.mask & 1 == 0 {
+            0
+        } else {
+            2
+        };
+        let mut held = self.organ(boss, part);
+        let opening = !boss.wind && boss.status != Status::Attack && boss.cool - LOCK >= 0.8;
+        if part == 0 && boss.parts[0] <= 1.5 && !opening {
+            held.fire = false;
         }
         held
     }

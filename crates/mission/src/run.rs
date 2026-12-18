@@ -5,8 +5,8 @@
 use crate::events::Event;
 use crate::maths::{Random, angle, clamp, hypot, int32, max};
 use crate::parts::{
-    Action, Dash, Discharge, Enemy, Frag, HitKind, Look, Mark, Note, Options, Ordnance, Player, Shock, Stain, Status,
-    Thrown, Trace,
+    Action, Dash, Discharge, Enemy, Frag, HitKind, Look, Mark, Note, Options, Ordnance, Player, Pod, Shock, Stain,
+    Status, Thrown, Trace,
 };
 use crate::profile::Profile;
 use crate::tables::{Fallen, Gun, Kind, LOST_TEAM, Step};
@@ -68,6 +68,14 @@ pub struct Run {
     pub frag: Option<Frag>,
     pub frags: u32,
     pub entry: Option<Look>,
+    /// The Bulwark's pods, in the order they were called, kept once hatched, shot or cancelled.
+    pub brood: Vec<Pod>,
+    pub brood_calls: u32,
+    /// Hatchlings the player killed.
+    pub brood_kills: u32,
+    pub pods_broken: u32,
+    /// When the first pods were called.
+    pub seeded_at: Option<f64>,
     /// `Math.random` where the rules use it: the starter roll.
     pub random: Random,
     /// `Math.random` where only the picture uses it: each burst's seed and a scorch's size.
@@ -150,6 +158,11 @@ impl Run {
             frag: None,
             frags,
             entry: None,
+            brood: Vec::new(),
+            brood_calls: 0,
+            brood_kills: 0,
+            pods_broken: 0,
+            seeded_at: None,
             random: Random { state: seed },
             // A second stream, so the pictures never move the starter roll.
             scatter: Random { state: seed ^ 0x9e37_79b9 },
@@ -294,6 +307,13 @@ impl Run {
             last_break: None,
             down_at: None,
             kill_at: None,
+            brood_id: None,
+            severed: false,
+            first_break: None,
+            rage: None,
+            wounds: Vec::new(),
+            drops: Vec::new(),
+            down_yaw: None,
         });
         self.host.len() - 1
     }

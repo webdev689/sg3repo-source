@@ -151,6 +151,9 @@ impl Run {
         if self.dead {
             return;
         }
+        if self.step == Step::Boss {
+            self.tend_brood();
+        }
         let me = &mut self.player;
         me.regen -= dt;
         if me.regen < 0.0 {

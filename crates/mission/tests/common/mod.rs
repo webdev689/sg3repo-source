@@ -15,6 +15,8 @@ pub const SEED: u32 = 1847;
 pub struct Log {
     /// Each sound, its pan and the run's clock when it was said.
     pub fx: Vec<(&'static str, f64, f64)>,
+    /// Each sound's voice, none for a cue the mixer only marks.
+    pub voices: Vec<Option<&'static str>>,
     pub scenes: Vec<Step>,
     /// Each save, as the JSON it was written as.
     pub saves: Vec<String>,
@@ -27,7 +29,10 @@ impl Log {
     pub fn take(&mut self, run: &mut Run) {
         for event in run.drain() {
             match event {
-                Event::Fx { name, pan, .. } => self.fx.push((name, pan, run.t)),
+                Event::Fx { name, pan, voice } => {
+                    self.fx.push((name, pan, run.t));
+                    self.voices.push(voice);
+                }
                 Event::Scene { step, .. } => self.scenes.push(step),
                 Event::Save { profile } => self.saves.push(profile),
                 Event::Finish => self.finished += 1,
@@ -138,6 +143,13 @@ pub fn ticks(seconds: f64) -> usize {
 pub const IDLE: Held = Held { x: 0.0, z: 0.0, turn: 0.0, tilt: 0.0, sprint: false, aim: false, fire: false };
 
 pub const FIRE: Held = Held { fire: true, ..IDLE };
+
+/// The numbers `tools/stargrim/bulwark-events.tsv` gives the row whose event begins with `event`.
+pub fn event(event: &str) -> Vec<f64> {
+    let table = include_str!("../../../../tools/stargrim/bulwark-events.tsv");
+    let row = table.lines().map(|line| line.split('\t').collect::<Vec<_>>()).find(|row| row[2].starts_with(event));
+    row.expect(event)[1].split(',').map(|value| value.parse().expect("a number")).collect()
+}
 
 /// Settings with nothing on.
 pub const PLAIN: Options = Options { assist: false, story: false, steady: false };

@@ -8,6 +8,7 @@
 extern crate alloc;
 
 pub mod agreement;
+mod brood;
 mod commands;
 pub mod deck;
 mod deck_blocks;
@@ -18,6 +19,7 @@ mod frag;
 pub mod json;
 pub mod maths;
 pub mod parts;
+pub mod poses;
 pub mod profile;
 pub mod run;
 mod state;
