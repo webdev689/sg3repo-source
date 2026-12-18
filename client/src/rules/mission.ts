@@ -383,8 +383,11 @@ export function missionFrom(module: WebAssembly.Module): Mission {
       if (made !== 0) throw new Error(`mission.wasm refused the run: ${MADE[made] ?? String(made)}`);
     },
     tick(input = {}) {
-      // A number that is not finite reads as 0, as the rules read it; JSON would make it a null they refuse.
-      const ticked = handed(input, (address, length) => exports.mission_tick(address, length), finiteOr0);
+      // A number that is not finite reads as 0, as the rules read it; JSON would make it a null they refuse. A look
+      // with one is no look, as the room reads it.
+      const { look, ...rest } = input;
+      const taken = look?.every(Number.isFinite) === false ? rest : input;
+      const ticked = handed(taken, (address, length) => exports.mission_tick(address, length), finiteOr0);
       if (ticked !== 0) throw new Error(`mission.wasm refused a tick: ${TICKED[ticked] ?? String(ticked)}`);
     },
     events: () => read(exports.mission_events()) as MissionEvent[],

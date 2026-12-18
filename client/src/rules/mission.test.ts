@@ -46,8 +46,8 @@ test('a run is made at the title and steps with the input a tick carries', () =>
 
 test('a number in the input that is not finite steps as 0, as the rules read it; a seed must be whole', () => {
   const [odd, plain] = [fresh(), fresh()];
-  odd.tick({ x: Number.NaN, z: Number.POSITIVE_INFINITY, look: [Number.NaN, 0] });
-  plain.tick({ x: 0, z: 0, look: [0, 0] });
+  odd.tick({ x: Number.NaN, z: Number.POSITIVE_INFINITY });
+  plain.tick({ x: 0, z: 0 });
   assert.equal(odd.fingerprint(), plain.fingerprint());
   assert.throws(() => missionFrom(MODULE).make(null, PLAIN, 1.5), /refused the run/);
 });
@@ -88,14 +88,32 @@ test('a saved file is resumed by the crossing, and what is no input steps nothin
   assert.equal(mission.profile()?.alias, 'Returned');
 });
 
-test('the look the page sends turns the player where play is under way', () => {
+/** A run resumed through the crossing to the search, where the player looks about. */
+function searching(): Mission {
   const mission = fresh({ version: 3, alias: 'Looker', save: 'search', starter: 'Jovian' });
   mission.tick({ acts: ['begin'] });
   for (let tick = 0; tick < 180 && mission.state()?.step === 'crossing'; tick++) mission.tick();
   assert.equal(mission.state()?.step, 'search');
+  return mission;
+}
+
+test('the look the page sends turns the player where play is under way', () => {
+  const mission = searching();
   mission.tick({ look: [0.5, 9] });
   assert.equal(mission.state()?.p.yaw, 0.5);
   assert.equal(mission.state()?.p.pitch, 1.26);
+});
+
+test('a look that is not finite is no look, as the room reads it', () => {
+  for (const look of [
+    [Number.NaN, 0.3],
+    [0.3, Number.NEGATIVE_INFINITY],
+  ] as const) {
+    const [odd, none] = [searching(), searching()];
+    odd.tick({ look });
+    none.tick({});
+    assert.equal(odd.fingerprint(), none.fingerprint());
+  }
 });
 
 test('a module that is not the door is refused before it runs', () => {
