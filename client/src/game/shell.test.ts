@@ -365,3 +365,13 @@ test('a finger: the left steers, the right turns, a button presses its key, the 
   hear(shell, [pointer('down', 'touch', 733, 79, 0, 4)], VIEW);
   assert.equal(shell.paused, true, 'II');
 });
+
+test('a canvas with no size yet places no finger, so none turns the look by NaN', () => {
+  const { shell } = shellAt('search');
+  painted(shell);
+  const unsized = { width: 0, height: 0, ratio: 2 };
+  hear(shell, [pointer('down', 'touch', 600, 200, 0, 1), pointer('move', 'touch', 640, 180, 0, 1)], unsized);
+  assert.equal(shell.touches.size, 0);
+  assert.equal(shell.look, null);
+  assert.deepEqual(shell.take(), {});
+});

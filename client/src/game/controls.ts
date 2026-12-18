@@ -60,14 +60,17 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean): void {
 }
 
 function pointer(shell: Shell, event: Pointer, view: View): void {
-  const box = { left: 0, top: 0, width: view.width / view.ratio, height: view.height / view.ratio };
-  const [x, y] = coordinates({ clientX: event.x, clientY: event.y }, box);
   switch (event.phase) {
     case 'down':
-      return press(shell, event, x, y);
-    case 'move':
+    case 'move': {
+      // A canvas with no size yet has no place for a press: a finger placed by it would turn the look by NaN.
+      if (!(view.width > 0 && view.height > 0 && view.ratio > 0)) return;
+      const box = { left: 0, top: 0, width: view.width / view.ratio, height: view.height / view.ratio };
+      const [x, y] = coordinates({ clientX: event.x, clientY: event.y }, box);
+      if (event.phase === 'down') return press(shell, event, x, y);
       if (event.type === 'touch') fingerMove(shell, event.id, x, y);
       return;
+    }
     case 'up':
       shell.touches.delete(event.id);
       if (event.button === 0) shell.held = false;
