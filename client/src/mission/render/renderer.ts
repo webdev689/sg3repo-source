@@ -19,8 +19,10 @@ import {
   pack,
   project,
   rgb,
+  type Rgb,
   rod,
   sheet,
+  v,
 } from './geometry.ts';
 import { AT, FRAME_FLOATS, WORLD_SHADER } from './shader.ts';
 
@@ -217,9 +219,24 @@ export async function renderer(device: GPUDevice, target: GPUTexture): Promise<G
     box: (...shape) => box(b.plain, ...shape),
     rod: (...shape) => rod(b.plain, ...shape),
     tile: (c, p, q, r, s) => sheet(group(b.tile, c), p, q, r, s, WHITE),
-    sprite(c, x, y, z, w, h) {
-      const a: Point = [x, y, z];
-      sheet(group(b.sprite, c), a, a, a, a, [w, h, 1]);
+    sprite(c, x, y, z, w, h, deck) {
+      const a: Point = [x, y, z],
+        batch = group(b.sprite, c),
+        size: Rgb = [w, h, 1];
+      sheet(batch, a, a, a, a, size);
+      if (deck === undefined || !(deck > y && deck < y + h && g.cam.y > deck)) return;
+      // The native camera sees the foremost claws below the billboard origin.
+      // Keep the original triangles to preserve every UV above the floor.
+      // Give the thin contact strip the depth of the ray/deck intersection.
+      // 1/t=(eyeY-worldY)/(eyeY-deck) is affine along Y. Same texture and draw.
+      const split = 1 - (deck - y) / h,
+        low: Rgb = [w, h, (g.cam.y - y) / (g.cam.y - deck)];
+      v(batch, a, size, 0, split);
+      v(batch, a, size, 1, split);
+      v(batch, a, low, 1, 1);
+      v(batch, a, size, 0, split);
+      v(batch, a, low, 1, 1);
+      v(batch, a, low, 0, 1);
     },
     glow: (...shape) => glow(b.glow, m, ...shape),
     end() {

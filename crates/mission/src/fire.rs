@@ -1,19 +1,29 @@
-//! A shot: logic.js's `shoot()`, what it can strike (`target(e)`, the Bulwark's organs and armour, the pressure cells
-//! by `cellRay(m, p)`), and `rupture(m)`, a cell's blast.
+//! A shot: logic.js's `shoot()`, what it can strike (`target(e)`: the Bulwark's organs where its sprite shows them and
+//! its armour, its brood's pods, the pressure cells by `cellRay(m, p)`), and `rupture(m)`, a cell's blast.
 
 use crate::events::Command;
-use crate::maths::{angle, ease, hypot, max, min, mix, unit};
-use crate::parts::{Action, Echo, Enemy, HitKind, Player, Stain, Trace};
+use crate::foes::{bulwark_point, bulwark_sites};
+use crate::maths::{angle, clamp, ease, hypot, max, min, mix, unit};
+use crate::parts::{Action, Echo, Enemy, HitKind, Player, Pod, Rage, Stain, Status, Trace, Wound};
 use crate::run::Run;
-use crate::tables::{BULWARK_ASPECT, BULWARK_FOOT, Gun, Kind, POINTS, STORES, Store};
+use crate::tables::{BULWARK_ASPECT, Gun, Kind, LOCK, STORES, Store};
 use crate::tick::half;
 
-/// What a shot would strike of an enemy: how deep along the look, the Bulwark's organ, and whether armour turns it.
+/// What a shot would strike of an enemy or a pod: how deep along the look, the Bulwark's organ, whether armour turns
+/// it, and where it lands, where the target's pose fixes that.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Struck {
     pub dist: f64,
     pub part: Option<usize>,
     pub shield: bool,
+    pub point: Option<[f64; 3]>,
+}
+
+/// What a shot struck: an enemy of the host, or a pod of the brood, by its place in each.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Struck2 {
+    Foe(usize),
+    Pod(usize),
 }
 
 /// `vitalEcho(e, j, t)`: an organ's meter as it fades from its last hit to what is left.
@@ -44,34 +54,62 @@ pub fn cell_ray(store: Store, me: &Player) -> f64 {
 }
 
 impl Run {
-    /// `target(e)`: what a shot along the look would strike of `e`, if anything.
-    #[must_use]
-    pub fn target(&self, foe: &Enemy) -> Option<Struck> {
+    /// Where the look meets the ground under `(x, z)`: across it, how deep along it, and how high it is there; none
+    /// behind the player or too far to the side.
+    fn sight(&self, x: f64, z: f64) -> Option<(f64, f64, f64, f64)> {
         let me = &self.player;
-        let (dx, dz) = (foe.x - me.x, foe.z - me.z);
+        let (dx, dz) = (x - me.x, z - me.z);
         let dist = hypot(&[dx, dz]);
         let a = angle(libm::atan2(dx, -dz) - me.yaw);
-        let x = libm::sin(a) * dist;
         let depth = libm::cos(a) * dist;
         let h = me.y + libm::tan(me.pitch) * depth;
         if depth <= 0.0 || a.abs() > 1.32 {
+            return None;
+        }
+        Some((libm::sin(a) * dist, depth, h, dist))
+    }
+
+    /// `target(pod)`: a raised pod takes a round once it has filled its volume, until it hatches or is cancelled.
+    #[must_use]
+    pub fn target_pod(&self, pod: &Pod) -> Option<Struck> {
+        let (x, depth, h, _) = self.sight(pod.x, pod.z)?;
+        if pod.cancelled.is_some() || pod.hatched.is_some() || self.t - pod.born < 0.18 {
+            return None;
+        }
+        let extra = if self.options.assist { 0.11 } else { 0.0 };
+        let inside = x.abs() < 0.54 + extra && h >= -0.04 && h <= 0.87 + extra;
+        inside.then(|| Struck {
+            dist: depth,
+            part: None,
+            shield: false,
+            point: Some([pod.x, clamp(h, 0.12, 0.84), pod.z]),
+        })
+    }
+
+    /// `target(e)`: what a shot along the look would strike of `e`, if anything.
+    #[must_use]
+    pub fn target(&self, foe: &Enemy) -> Option<Struck> {
+        let (x, depth, h, dist) = self.sight(foe.x, foe.z)?;
+        if foe.brood_id.is_some() && foe.appearance < 0.42 {
             return None;
         }
         let assist = self.options.assist;
         if foe.kind == Kind::Bulwark {
             let tall = Kind::Bulwark.size();
             let wide = tall * BULWARK_ASPECT;
-            for (j, [across, high, radius]) in POINTS.into_iter().enumerate() {
+            for (j, site) in bulwark_sites(foe, self.t).into_iter().enumerate() {
                 if foe.mask & (1 << j) != 0 {
                     continue;
                 }
-                let z = hypot(&[x + (across - 0.5) * wide, h - (high - BULWARK_FOOT) * tall]);
-                if z < radius * tall * if assist { 1.68 } else { 1.11 } {
-                    return Some(Struck { dist: depth, part: Some(j), shield: j == 2 && foe.mask & 3 != 3 });
+                let point = bulwark_point(foe, site, self.player.yaw);
+                let z = hypot(&[x + (site[0] - 0.5) * wide, h - point[1]]);
+                if z < site[2] * tall * if assist { 1.68 } else { 1.11 } {
+                    let shield = j == 2 && foe.mask & 3 != 3;
+                    return Some(Struck { dist: depth, part: Some(j), shield, point: Some(point) });
                 }
             }
             if x.abs() < wide * 0.45 && h > 0.0 && h < tall * 0.94 {
-                return Some(Struck { dist: depth, part: None, shield: true });
+                return Some(Struck { dist: depth, part: None, shield: true, point: None });
             }
         } else {
             let bug = foe.kind == Kind::Skitter;
@@ -80,7 +118,7 @@ impl Run {
             let lift = if assist && bug { 0.5 } else { 0.0 };
             let inside = x.abs() < wide + extra && h >= -0.08 - extra && h < tall + extra + lift;
             if inside {
-                return Some(Struck { dist: depth, part: None, shield: false });
+                return Some(Struck { dist: depth, part: None, shield: false, point: None });
             }
         }
         None
@@ -108,7 +146,7 @@ impl Run {
             _ => 0.74,
         };
         self.shake = max(self.shake, if gun == Gun::Gatling { 0.073 } else { 0.05 });
-        let mut best: Option<(usize, Struck)> = None;
+        let mut best: Option<(Struck2, Struck)> = None;
         for (index, foe) in self.host.iter().enumerate() {
             if foe.hp <= 0.0 || foe.t < 0.0 {
                 continue;
@@ -116,7 +154,14 @@ impl Run {
             if let Some(struck) = self.target(foe)
                 && best.is_none_or(|(_, best)| struck.dist < best.dist)
             {
-                best = Some((index, struck));
+                best = Some((Struck2::Foe(index), struck));
+            }
+        }
+        for (index, pod) in self.brood.iter().enumerate() {
+            if let Some(struck) = self.target_pod(pod)
+                && best.is_none_or(|(_, best)| struck.dist < best.dist)
+            {
+                best = Some((Struck2::Pod(index), struck));
             }
         }
         let me = self.player;
@@ -168,18 +213,14 @@ impl Run {
             self.hit_kind = if self.kills > old { HitKind::Kill } else { HitKind::Hit };
             return;
         }
-        if let Some((index, Struck { part: Some(part), .. })) = best {
-            let [across, high, _] = POINTS[part];
-            let tall = Kind::Bulwark.size();
-            let foe = &self.host[index];
-            x = foe.x + cos * (across - 0.5) * BULWARK_ASPECT * tall;
-            y = tall * (high - BULWARK_FOOT);
-            z = foe.z + sin * (across - 0.5) * BULWARK_ASPECT * tall;
+        // The impact and its fragments keep the pose the round met.
+        if let Some((_, Struck { point: Some(point), .. })) = best {
+            [x, y, z] = point;
         }
         let impact = best.is_some() || dist < 59.99;
         let organic = best.is_some_and(|(_, struck)| !struck.shield);
         self.trace = Some(Trace { x, y, z, born: self.t, beam, kind: gun, impact, organic });
-        let Some((index, best)) = best else {
+        let Some((struck, best)) = best else {
             if impact {
                 if dist < 24.0 {
                     self.panned("ricochet", self.pan(x, z));
@@ -198,7 +239,7 @@ impl Run {
             self.sound("crack");
             self.burst([x, y, z], "#e3c49a", 8, 3.0);
             if self.note.as_ref().is_none_or(|note| note.end < self.t) {
-                let line = if self.host[index].mask & 3 == 3 {
+                let line = if matches!(struck, Struck2::Foe(index) if self.host[index].mask & 3 == 3) {
                     "Core exposed. Fire at its chest."
                 } else {
                     "Armor deflected the shot. Hit the amber shoulders."
@@ -207,6 +248,21 @@ impl Run {
             }
             return;
         }
+        let index = match struck {
+            Struck2::Foe(index) => index,
+            Struck2::Pod(index) => {
+                let t = self.t;
+                let pod = &mut self.brood[index];
+                pod.cancelled = Some(t);
+                pod.shot = true;
+                let (px, pz) = (pod.x, pod.z);
+                self.pods_broken += 1;
+                self.panned("crack", self.pan(px, pz));
+                self.burst([x, y, z], "#ba3540", 12, 2.87);
+                self.stain(px, pz, Stain::Ichor, 0.71);
+                return;
+            }
+        };
         let foe = &self.host[index];
         if foe.kind != Kind::Bulwark {
             self.panned("flesh", self.pan(foe.x, foe.z));
@@ -227,7 +283,7 @@ impl Run {
 
     /// A round into the Bulwark's organ `j` at `at`: its meter's trail carried on, and the organ broken at nothing.
     fn wound(&mut self, index: usize, j: usize, dmg: f64, at: [f64; 3]) {
-        let t = self.t;
+        let (t, yaw) = (self.t, self.player.yaw);
         let foe = &mut self.host[index];
         let damage = min(foe.parts[j], dmg);
         // Any fading damage from the last hit carries across: a burst of rounds leaves one continuous trail.
@@ -235,23 +291,39 @@ impl Run {
         foe.echo.get_or_insert([None; 3])[j] = Some(Echo { was, born: t });
         foe.parts[j] -= damage;
         foe.hp -= damage;
-        let [x, _, z] = at;
+        let [x, y, z] = at;
         if foe.parts[j] == 0.0 {
+            if j < 2 {
+                // `ruptureShoulder`: the first shoulder to break picks the death, and the ejected shell keeps its
+                // place in the world from now on.
+                foe.first_break.get_or_insert(j);
+                foe.wounds.push(Wound { j, x, y, z, yaw, born: t, next: t, n: 0 });
+            }
             foe.mask |= 1 << j;
             foe.shattered = Some(t);
             foe.last_break = Some(j as u32);
             let voice = if foe.hp <= 0.0 {
-                "bwDeath"
+                if foe.first_break == Some(1) { "bwDeathR" } else { "bwDeath" }
             } else if foe.mask == 3 {
                 "bwOpen"
             } else {
                 "bwCrack"
             };
             let open = foe.mask == 3;
+            // The roar fits the opening before the next lock, or is skipped.
+            let gap = foe.cool - LOCK;
+            let rage = open && !foe.wind && foe.status != Status::Attack && gap >= 0.8;
+            if rage {
+                foe.rage = Some(Rage { born: t, end: t + min(1.6, gap) });
+            }
+            let (bx, bz) = (foe.x, foe.z);
             self.fx("weak", self.pan(x, z), Some(voice));
             self.burst(at, "#ffbb42", 28, 5.0);
             self.shake = 0.25;
             if open {
+                if rage {
+                    self.panned("bwRage", self.pan(bx, bz));
+                }
                 self.venn("There! The chest is open.", 3.0);
             }
         } else {

@@ -6,7 +6,8 @@ mod common;
 
 use common::{FIRE, IDLE, PLAIN, Rig, file};
 use mission::fire::vital_echo;
-use mission::tables::{BULWARK_ASPECT, BULWARK_FOOT, Gun, POINTS, Step};
+use mission::foes::bulwark_sites;
+use mission::tables::{BULWARK_ASPECT, BULWARK_FOOT, Gun, Step};
 use mission::{Command, Held, Options, Profile};
 
 const DT: f64 = 1.0 / 60.0;
@@ -93,10 +94,10 @@ fn the_reveal_holds_still_whether_played_or_cut() {
     }
 }
 
-/// Aims at the Bulwark's point `j` through the sprite's own geometry and fires once.
+/// Aims at the Bulwark's point `j` where its sprite shows it now, through the sprite's own geometry, and fires once.
 fn fire(rig: &mut Rig, j: usize) {
     let boss = &rig.run.host[0];
-    let [across, high, _] = POINTS[j];
+    let [across, high, _] = bulwark_sites(boss, rig.run.t)[j];
     let me = &mut rig.run.player;
     let dist = libm::hypot(boss.x - me.x, boss.z - me.z);
     let offset = (across - 0.5) * 4.6 * BULWARK_ASPECT;

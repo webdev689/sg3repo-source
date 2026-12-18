@@ -87,7 +87,8 @@ export function group(map: Map<Picture, number[]>, c: Picture): number[] {
   return f;
 }
 
-function v(a: number[], p: Point, c: Rgb, u = 0, t = 0): void {
+/** One vertex into `a`: its position, its colour (a sprite's size) and its texture coordinates. */
+export function v(a: number[], p: Point, c: Rgb, u = 0, t = 0): void {
   a.push(p[0], p[1], p[2], c[0], c[1], c[2], u, t);
 }
 

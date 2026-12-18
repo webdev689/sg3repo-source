@@ -81,7 +81,7 @@ export function fragReadout() {
 export function hud() {
   const { step: s, age: t, p, host, gun, ammo, thrown: a } = run;
   const live = host.filter((e) => e.hp > 0),
-    e = live[0];
+    e = live.find((h) => h.kind === 'bulwark');
   if (s === 'orbit') {
     if (t < 10 || run.paused) {
       rect(14, 14, 250, 41, '#07131eec');

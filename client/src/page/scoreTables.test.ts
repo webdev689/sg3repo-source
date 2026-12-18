@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COMPANDED, floorPassed, MOST_VOICES, RoundRobin, uncompand, victim, Wobble } from './scoreTables.ts';
+import {
+  COMPANDED,
+  floorPassed,
+  interrupts,
+  MOST_VOICES,
+  RoundRobin,
+  uncompand,
+  victim,
+  Wobble,
+} from './scoreTables.ts';
 
 test('a byte stands for its sample by 8-bit log companding about 128, as the reference decodes it', () => {
   // Held to the reference's own table, run in Node: sign(i-128)*expm1(|i-128|/127*ln 256)/255, as 32-bit floats.
@@ -93,4 +102,13 @@ test('at the cap, a new effect takes the place of the oldest of the lowest rank,
     'a',
     'equals of the highest rank too',
   );
+});
+
+test("a lethal round or a new slam cuts the exposed core's cry short, and a death the brood's seeding", () => {
+  for (const name of ['bwDeath', 'bwDeathR', 'bwWindup', 'bwSlam']) assert.equal(interrupts(name, 'bwRage'), true);
+  assert.equal(interrupts('bwDeath', 'bwSeed'), true);
+  assert.equal(interrupts('bwDeathR', 'bwSeed'), true);
+  assert.equal(interrupts('bwSlam', 'bwSeed'), false, 'a slam leaves the seeding');
+  assert.equal(interrupts('bwHit', 'bwRage'), false);
+  assert.equal(interrupts('bwDeath', 'bwHatch'), false);
 });

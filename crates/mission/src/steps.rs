@@ -40,6 +40,7 @@ impl Run {
         self.last_kill = -5.0;
         self.repair = -5.0;
         self.marks.clear();
+        self.clear_brood();
         self.trace = None;
         self.shock = None;
         self.discharge = None;
@@ -165,6 +166,7 @@ impl Run {
         }
         if next == Step::Awaken {
             // The approach and the reveal are one room: the enemy clock waits until control returns.
+            self.clear_brood();
             self.host.clear();
             self.spawn(Kind::Bulwark, 0.0, -70.0, 0.0);
             self.note = None;
@@ -190,6 +192,7 @@ impl Run {
                 .push(Event::Announce { text: "The vault seals. A Bulwark stirs beyond the pressure ring.".into() });
         }
         if next == Step::Boss {
+            self.clear_brood();
             if prev == Step::Awaken {
                 self.profile.seen_vault = true;
                 self.entry = None;
@@ -216,6 +219,7 @@ impl Run {
             self.shock = None;
         }
         if next == Step::Emerge {
+            self.brood.clear();
             self.reset_player(-89.0, 0.0);
             self.marks.clear();
             self.note = None;

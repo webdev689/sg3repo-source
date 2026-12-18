@@ -103,13 +103,16 @@ export function vitalEcho(e: Host, j: number, t: number) {
 
 /** The Bulwark's sprite pose at `t`: its action and the seconds into it. */
 export function bulwarkPose(e: Host, t: number): [string, number] {
-  if (e.hp <= 0) return ['death', e.age];
+  if (e.hp <= 0) return [e.firstBreak === 1 ? 'deathR' : 'death', e.age];
   if (e.status === 'attack') return ['attack', e.age];
   if (e.wind && e.volley) {
     const lock = e.volley.finish - e.volley.start - bulwarkTime.contact;
     return ['windup', bulwarkTime.windup * clamp((t - e.volley.start) / max(0.001, lock))];
   }
-  if (e.hurt > 0) return ['hit', 0.16 - e.hurt];
+  // Spend only the available recovery time on rage. The lock, strike and
+  // lethal clip always take priority, including kills in mid-roar.
+  if (e.rage && t < e.rage.end) return ['rage', 1.6 * clamp((t - e.rage.born) / (e.rage.end - e.rage.born))];
+  if (e.hurt > 0) return ['hit', 0.28 * (1 - e.hurt / 0.16)];
   return [e.status, e.age];
 }
 

@@ -63,7 +63,10 @@ struct Varyings {
   if(mode==2||mode==3){world+=frame.R*(st.x-.5)*color.x+vec3f(0.,(1.-st.y)*color.y,0.);}
   let v=world-frame.eye;
   let z=dot(v,frame.F);
-  return Varyings(vec4f(dot(v,frame.R)*frame.scale*.5625,dot(v,frame.U)*frame.scale,(z*1.00012-.09+z)*.5,z),color,st,world);
+  // A grounded sprite may carry an eye-ray depth adjustment for its
+  // lowest row. Keep clip W intact for exact screen coordinates and UVs.
+  let nearTerm=.09*select(1.,color.z,mode==2);
+  return Varyings(vec4f(dot(v,frame.R)*frame.scale*.5625,dot(v,frame.U)*frame.scale,(z*1.00012-nearTerm+z)*.5,z),color,st,world);
 }
 
 fn hash(p: vec2f) -> f32 { var p3=fract(p.xyx*vec3f(.1031,.103,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}

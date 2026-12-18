@@ -1,11 +1,13 @@
-//! The enemies: logic.js's `enemy(e, dt)`, how each kind walks, strikes and keeps apart, the Bulwark's locked volleys,
-//! and `kill(e)` and `collapse(e, previous)`, a death and the Bulwark's fall on its sprite's clock.
+//! The enemies: logic.js's `enemy(e, dt)`, how each kind walks, strikes and keeps apart, the Bulwark's locked volleys
+//! and its claws on the deck, its wounds' bleeding (`bleed`), and `kill(e)` and `collapse(e, previous)`, a death and
+//! the Bulwark's fall on its sprite's clock.
 
-use crate::maths::{clamp, hypot, max, min, mix, unit};
-use crate::parts::{Discharge, Enemy, Shock, Spot, Stain, Status, Volley};
+use crate::maths::{clamp, ease, hypot, max, min, mix, unit};
+use crate::parts::{Discharge, Drop, Enemy, Shock, Spot, Stain, Status, Volley};
+use crate::poses::{CELL, hooks_at, points_at};
 use crate::run::Run;
 use crate::tables::{
-    BRACE, BULWARK_FOOT, CONTACT, Kind, LOCK, POINTS, RECOVER, RUPTURE, SHOULDER, SKULL, Step, WINDUP,
+    BRACE, BULWARK_ASPECT, BULWARK_FOOT, CONTACT, Kind, LOCK, RECOVER, RUPTURE, SHOULDER, SKULL, Step, WINDUP,
 };
 use crate::tick::half;
 use alloc::vec;
@@ -21,11 +23,11 @@ pub fn area_dist(x: f64, z: f64, a: Spot, b: Spot) -> f64 {
 }
 
 /// `bulwarkPose(e, t)`: the Bulwark's sprite and how far into it, at the run's clock `t`. A hit shows only between
-/// its strikes, which no hit interrupts.
+/// its strikes, which no hit interrupts; the roar spends only the opening left before the next lock.
 #[must_use]
 pub fn bulwark_pose(foe: &Enemy, t: f64) -> (&'static str, f64) {
     if foe.hp <= 0.0 {
-        return ("death", foe.age);
+        return (if foe.first_break == Some(1) { "deathR" } else { "death" }, foe.age);
     }
     if foe.status == Status::Attack {
         return ("attack", foe.age);
@@ -34,10 +36,30 @@ pub fn bulwark_pose(foe: &Enemy, t: f64) -> (&'static str, f64) {
         let lock = volley.finish - volley.start - CONTACT;
         return ("windup", WINDUP * unit((t - volley.start) / max(0.001, lock)));
     }
+    if let Some(rage) = foe.rage.filter(|rage| t < rage.end) {
+        return ("rage", 1.6 * unit((t - rage.born) / (rage.end - rage.born)));
+    }
     if foe.hurt > 0.0 {
-        return ("hit", 0.16 - foe.hurt);
+        return ("hit", 0.28 * (1.0 - foe.hurt / 0.16));
     }
     (foe.status.name(), foe.age)
+}
+
+/// `bulwarkSites(e, t)`: the organs where the sprite of `bulwarkPose(e, t)` shows them.
+#[must_use]
+pub fn bulwark_sites(foe: &Enemy, t: f64) -> [[f64; 3]; 3] {
+    let (action, age) = bulwark_pose(foe, t);
+    points_at(action, age, foe.mask)
+}
+
+/// `bulwarkPoint(e, [u, v], yaw)`: a point of the Bulwark's billboard in the world, turned to `yaw`, sunk as it
+/// rises from the deck.
+#[must_use]
+pub fn bulwark_point(foe: &Enemy, [across, high, _]: [f64; 3], yaw: f64) -> [f64; 3] {
+    let h = Kind::Bulwark.size();
+    let offset = (across - 0.5) * h * BULWARK_ASPECT;
+    let base = -(1.0 - ease(foe.appearance)) * h * 0.85;
+    [foe.x + libm::cos(yaw) * offset, base + h * (high - BULWARK_FOOT), foe.z + libm::sin(yaw) * offset]
 }
 
 impl Run {
@@ -51,6 +73,9 @@ impl Run {
     fn move_enemy(&mut self, index: usize, foe: &mut Enemy, dt: f64) {
         let me = self.player;
         let (boss, bug) = (foe.kind == Kind::Bulwark, foe.kind == Kind::Skitter);
+        if boss && !foe.wounds.is_empty() && (foe.hp > 0.0 || !foe.drops.is_empty()) {
+            self.bleed(foe);
+        }
         if boss && foe.hp <= 0.0 {
             let prev = foe.age;
             foe.age = self.t - foe.down_at.unwrap_or(f64::NAN);
@@ -72,6 +97,10 @@ impl Run {
         foe.cool -= dt;
         let dist = max(0.01, self.near(foe.x, foe.z));
         let (vx, vz) = ((me.x - foe.x) / dist, (me.z - foe.z) / dist);
+        // A hatchling is seen, and can be shot, before it starts its chase.
+        if foe.brood_id.is_some() && foe.t < 0.32 {
+            return;
+        }
         if foe.status == Status::Attack {
             if !foe.dealt && foe.age >= if boss { CONTACT } else { 0.45 } {
                 foe.dealt = true;
@@ -79,9 +108,25 @@ impl Run {
                     self.shake = 0.25;
                     self.panned("bwSlam", self.pan(foe.x, foe.z));
                     if let Some(volley) = foe.volley.clone() {
-                        self.shock = Some(Shock { volley: volley.clone(), born: self.t });
-                        self.alarm = 0.0;
+                        // The claws' ground contacts are fixed on the tick of the strike.
                         let me = self.player;
+                        let claw_hits = hooks_at("attack", CONTACT, foe.mask).map(|[cx, cy]| {
+                            let h = Kind::Bulwark.size() / CELL[1];
+                            let (along, py) = ((cx + 0.5 - 104.0) * h, (164.0 - cy - 0.5) * h);
+                            let reach = (me.y - 0.063) / (me.y - py);
+                            let (cos, sin) = (libm::cos(me.yaw), libm::sin(me.yaw));
+                            [me.x + (foe.x + cos * along - me.x) * reach, me.z + (foe.z + sin * along - me.z) * reach]
+                        });
+                        self.shock = Some(Shock {
+                            volley: volley.clone(),
+                            born: self.t,
+                            contact_x: foe.x,
+                            contact_z: foe.z,
+                            contact_yaw: me.yaw,
+                            contact_mask: foe.mask,
+                            claw_hits,
+                        });
+                        self.alarm = 0.0;
                         let caught = volley.tracks.iter().any(|[a, b]| area_dist(me.x, me.z, *a, *b) <= volley.radius);
                         if caught {
                             self.harm(foe.x, foe.z, volley.power);
@@ -157,6 +202,10 @@ impl Run {
                 foe.x = me.x - vx * floor;
                 foe.z = me.z - vz * floor;
             }
+            if foe.brood_id.is_some() {
+                foe.x = clamp(foe.x, -7.14, 7.14);
+                foe.z = clamp(foe.z, -79.01, -53.03);
+            }
         }
     }
 
@@ -226,12 +275,19 @@ impl Run {
         foe.age = 0.0;
         foe.hp = 0.0;
         let (kind, x, z) = (foe.kind, foe.x, foe.z);
+        if foe.brood_id.is_some() {
+            self.brood_kills += 1;
+        }
         if kind == Kind::Bulwark {
             // The lethal core has already burst: the player moves at once, and the last impact opens the gate on
             // the death's clock.
+            self.sever_brood();
+            let yaw = self.player.yaw;
+            let foe = &mut self.host[index];
             foe.wind = false;
             foe.volley = None;
             foe.down_at = Some(t);
+            foe.down_yaw = Some(yaw);
             self.shake = max(0.21, self.shake);
             self.enter(Step::Exit);
             return;
@@ -245,31 +301,87 @@ impl Run {
     fn collapse(&mut self, foe: &Enemy, previous: f64) {
         let crossed = |at: f64| previous < at && foe.age >= at;
         let size = Kind::Bulwark.size();
+        let yaw = foe.down_yaw.unwrap_or(f64::NAN);
         if crossed(RUPTURE) {
-            let y = (POINTS[2][1] - BULWARK_FOOT) * size;
+            // The exact rupture frame, even if this tick crossed several cels.
+            let (action, _) = bulwark_pose(foe, self.t);
+            let [x, y, z] = bulwark_point(foe, points_at(action, RUPTURE, foe.mask)[2], yaw);
             let down = foe.down_at.unwrap_or(f64::NAN);
-            self.discharge = Some(Discharge { x: foe.x, y, z: foe.z, born: down + RUPTURE });
+            self.discharge = Some(Discharge { x, y, z, born: down + RUPTURE });
             // The death sprite carries these contacts already; the markers stay for replays without doubling them.
-            self.fx("blast", self.pan(foe.x, foe.z), None);
+            self.fx("blast", self.pan(x, z), None);
             self.shake = max(0.31, self.shake);
-            self.burst([foe.x, y, foe.z], "#af3440", 19, 3.7);
-            self.stain(foe.x, foe.z, Stain::Ichor, 0.86);
+            self.burst([x, y, z], "#af3440", 19, 3.7);
+            self.stain(x, z, Stain::Ichor, 0.86);
         }
+        // The right-first death reaches forward with the right hand; its left wrist bears the weight until the right
+        // shoulder lands.
+        let alt = foe.first_break == Some(1);
         let contacts = [
-            (BRACE, -74.0, 0.54, "#9e7450", 8, 0.075, "crack"),
-            (SHOULDER, -47.0, 1.17, "#9c3331", 13, 0.22, "down"),
-            (SKULL, -14.0, 1.64, "#822130", 15, 0.15, "flesh"),
+            (BRACE, if alt { -71.0 } else { -69.0 }, 0.54, "#9e7450", 8, 0.075, "crack"),
+            (SHOULDER, if alt { 54.0 } else { -54.0 }, 1.17, "#9c3331", 13, 0.22, "down"),
+            (SKULL, if alt { 11.0 } else { -13.0 }, 1.64, "#822130", 15, 0.15, "flesh"),
         ];
         for (at, pixel, radius, color, count, impulse, sound) in contacts {
             if crossed(at) {
                 // From the sprite's pixels to the world once, so the camera turning later cannot move the stains.
-                let x = foe.x + libm::cos(self.player.yaw) * pixel * size / 172.0;
-                let z = foe.z + libm::sin(self.player.yaw) * pixel * size / 172.0;
+                let dx = pixel * size / 172.0;
+                let (x, z) = (foe.x + libm::cos(yaw) * dx, foe.z + libm::sin(yaw) * dx);
                 self.stain(x, z, Stain::Ichor, radius);
                 self.burst([x, 0.12, z], color, count, 1.87);
                 self.shake = max(self.shake, impulse);
                 self.fx(sound, self.pan(x, z), None);
             }
+        }
+    }
+
+    /// `bleed(e)`: each broken shoulder's drops, born on its socket where the sprite shows it and falling on their
+    /// own arcs, and those that have landed pooled into the seep beneath.
+    fn bleed(&mut self, foe: &mut Enemy) {
+        let yaw = self.player.yaw;
+        // Where each shoulder's socket is on the sprite now; nothing bleeding moves it.
+        let sites = bulwark_sites(foe, self.t);
+        let sources = [bulwark_point(foe, sites[0], yaw), bulwark_point(foe, sites[1], yaw)];
+        for wound in &mut foe.wounds {
+            while foe.hp > 0.0 && wound.next <= self.t {
+                let n = wound.n;
+                wound.n += 1;
+                let sign = if wound.j == 0 { -1.0 } else { 1.0 };
+                let angle = f64::from(n) * 2.39996 + sign * 0.81;
+                let [x, y, z] = sources[wound.j];
+                let across = 0.13 * libm::sin(angle);
+                let (dx, dz) = (libm::cos(yaw), libm::sin(yaw));
+                let side = sign * ((if n < 3 { 1.2 } else { 0.47 }) + 0.31 * libm::cos(angle));
+                let speed = 0.43 + 0.32 * libm::sin(angle * 2.0) + if n < 2 { 0.28 } else { 0.0 };
+                let (y, vy) = (y - 0.14, if n < 3 { 0.91 } else { 0.04 });
+                foe.drops.push(Drop {
+                    x: x + across * dx - 0.09 * dz,
+                    y,
+                    z: z + across * dz + 0.09 * dx,
+                    vx: side * dx - speed * dz,
+                    vy,
+                    vz: side * dz + speed * dx,
+                    born: wound.next,
+                    amber: n % 5 == 1,
+                    flight: (vy + libm::sqrt(vy * vy + 26.4 * (y - 0.04))) / 13.2,
+                });
+                wound.next += if n < 3 { 0.058 } else { 0.41 + 0.16 * libm::cos(angle * 4.1) };
+            }
+        }
+        for k in (0..foe.drops.len()).rev() {
+            let drop = foe.drops[k];
+            let flight = drop.flight;
+            if self.t - drop.born < flight {
+                continue;
+            }
+            let (x, z) = (drop.x + drop.vx * flight, drop.z + drop.vz * flight);
+            let near = |mark: &&mut crate::parts::Mark| hypot(&[x - mark.x, z - mark.z]) < 0.19;
+            let pool = self.marks.iter_mut().filter(|mark| mark.kind == Stain::Seep).find(near);
+            match pool {
+                Some(pool) => pool.radius = min(0.42, pool.radius + 0.041),
+                None => self.stain(x, z, Stain::Seep, if drop.amber { 0.145 } else { 0.22 }),
+            }
+            foe.drops.remove(k);
         }
     }
 }

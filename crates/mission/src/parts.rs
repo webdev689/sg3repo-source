@@ -1,5 +1,6 @@
 //! What the run is made of: the player, the enemies, the caption, the floor's marks, the shot, the Bulwark's strike,
-//! the beacon and the frag, each with logic.js's fields, and the names the reference gives their states.
+//! its wounds and its brood, the beacon and the frag, each with logic.js's fields, and the names the reference gives
+//! their states.
 
 use crate::tables::{Gun, Kind};
 use alloc::string::String;
@@ -144,6 +145,57 @@ pub struct Echo {
     pub born: f64,
 }
 
+/// The Bulwark's roar as its chest opens, from `born` until `end`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rage {
+    pub born: f64,
+    pub end: f64,
+}
+
+/// A broken shoulder, its shell thrown clear where it broke: the shoulder (`j`), where and facing which way, when, and
+/// when and how many times it next bleeds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Wound {
+    pub j: usize,
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub yaw: f64,
+    pub born: f64,
+    pub next: f64,
+    pub n: u32,
+}
+
+/// A drop from a wound in flight: where it left, how fast, when, whether it is amber, and how long it falls.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Drop {
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub vx: f64,
+    pub vy: f64,
+    pub vz: f64,
+    pub born: f64,
+    pub amber: bool,
+    pub flight: f64,
+}
+
+/// A brood pod: its number, where it rises and the root it grows from, when it was called and hatches, when it
+/// hatched or was cancelled, and whether a shot cancelled it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pod {
+    pub id: u32,
+    pub x: f64,
+    pub z: f64,
+    pub from_x: f64,
+    pub from_z: f64,
+    pub born: f64,
+    pub hatch: f64,
+    pub hatched: Option<f64>,
+    pub cancelled: Option<f64>,
+    pub shot: bool,
+}
+
 /// An enemy, as `spawn` makes it and the rules later add to it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Enemy {
@@ -170,6 +222,17 @@ pub struct Enemy {
     pub last_break: Option<u32>,
     pub down_at: Option<f64>,
     pub kill_at: Option<f64>,
+    /// The pod a hatchling came from.
+    pub brood_id: Option<u32>,
+    /// A hatchling the Bulwark's death took with it.
+    pub severed: bool,
+    /// The Bulwark's shoulder that broke first, which picks its death.
+    pub first_break: Option<usize>,
+    pub rage: Option<Rage>,
+    pub wounds: Vec<Wound>,
+    pub drops: Vec<Drop>,
+    /// The look the Bulwark fell under, which fixes its contacts on the deck.
+    pub down_yaw: Option<f64>,
 }
 
 /// A caption: who speaks, what, until when, since when, and the tag it reads, if it is one.
@@ -188,6 +251,7 @@ pub enum Stain {
     Ichor,
     Fracture,
     Scorch,
+    Seep,
 }
 
 impl Stain {
@@ -197,6 +261,7 @@ impl Stain {
             Self::Ichor => "ichor",
             Self::Fracture => "fracture",
             Self::Scorch => "scorch",
+            Self::Seep => "seep",
         }
     }
 }
@@ -226,11 +291,17 @@ pub struct Trace {
     pub organic: bool,
 }
 
-/// The Bulwark's strike landing: the volley it locked, and when it landed.
+/// The Bulwark's strike landing: the volley it locked, when it landed, where it stood, the look and its mask then,
+/// and where its two middle claws met the deck.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Shock {
     pub volley: Volley,
     pub born: f64,
+    pub contact_x: f64,
+    pub contact_z: f64,
+    pub contact_yaw: f64,
+    pub contact_mask: u32,
+    pub claw_hits: [[f64; 2]; 2],
 }
 
 /// The Bulwark's rupture flash.

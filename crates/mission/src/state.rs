@@ -3,7 +3,7 @@
 //! agree. One writer serves both.
 
 use crate::json::{Fingerprint, Text, Writer};
-use crate::parts::{Enemy, Frag, Volley};
+use crate::parts::{Enemy, Frag, Pod, Volley};
 use crate::run::Run;
 use alloc::string::String;
 
@@ -98,6 +98,73 @@ fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
     maybe(out, "lastBreak", foe.last_break.map(f64::from));
     maybe(out, "downAt", foe.down_at);
     maybe(out, "killAt", foe.kill_at);
+    maybe(out, "broodId", foe.brood_id.map(f64::from));
+    out.flag("severed", foe.severed);
+    #[allow(clippy::cast_precision_loss, reason = "a shoulder, 0 or 1")]
+    maybe(out, "firstBreak", foe.first_break.map(|j| j as f64));
+    match foe.rage {
+        Some(rage) => {
+            out.open("rage", "{");
+            out.number("born", rage.born);
+            out.number("end", rage.end);
+            out.close("}");
+        }
+        None => out.null("rage"),
+    }
+    out.open("wounds", "[");
+    for wound in &foe.wounds {
+        out.open("", "{");
+        #[allow(clippy::cast_precision_loss, reason = "a shoulder, 0 or 1")]
+        out.number("j", wound.j as f64);
+        for (key, value) in [
+            ("x", wound.x),
+            ("y", wound.y),
+            ("z", wound.z),
+            ("yaw", wound.yaw),
+            ("born", wound.born),
+            ("next", wound.next),
+        ] {
+            out.number(key, value);
+        }
+        out.whole("n", wound.n);
+        out.close("}");
+    }
+    out.close("]");
+    out.open("drops", "[");
+    for drop in &foe.drops {
+        out.open("", "{");
+        for (key, value) in [
+            ("x", drop.x),
+            ("y", drop.y),
+            ("z", drop.z),
+            ("vx", drop.vx),
+            ("vy", drop.vy),
+            ("vz", drop.vz),
+            ("born", drop.born),
+        ] {
+            out.number(key, value);
+        }
+        out.flag("amber", drop.amber);
+        out.number("flight", drop.flight);
+        out.close("}");
+    }
+    out.close("]");
+    maybe(out, "downYaw", foe.down_yaw);
+    out.close("}");
+}
+
+/// A brood pod, under the reference's names.
+fn pod(out: &mut Writer<'_>, pod: &Pod) {
+    out.open("", "{");
+    out.whole("id", pod.id);
+    out.text("kind", "pod");
+    for (key, value) in [("x", pod.x), ("z", pod.z), ("fromX", pod.from_x), ("fromZ", pod.from_z), ("born", pod.born)] {
+        out.number(key, value);
+    }
+    out.number("hatch", pod.hatch);
+    maybe(out, "hatched", pod.hatched);
+    maybe(out, "cancelled", pod.cancelled);
+    out.flag("shot", pod.shot);
     out.close("}");
 }
 
@@ -190,6 +257,15 @@ impl Run {
             enemy(out, foe);
         }
         out.close("]");
+        out.open("brood", "[");
+        for each in &self.brood {
+            pod(out, each);
+        }
+        out.close("]");
+        out.whole("broodCalls", self.brood_calls);
+        out.whole("broodKills", self.brood_kills);
+        out.whole("podsBroken", self.pods_broken);
+        maybe(out, "seededAt", self.seeded_at);
         match &self.note {
             Some(note) => {
                 out.open("note", "{");
@@ -238,6 +314,18 @@ impl Run {
                 out.open("shock", "{");
                 volley(out, &shock.volley);
                 out.number("born", shock.born);
+                out.number("contactX", shock.contact_x);
+                out.number("contactZ", shock.contact_z);
+                out.number("contactYaw", shock.contact_yaw);
+                out.whole("contactMask", shock.contact_mask);
+                out.open("clawHits", "[");
+                for hit in shock.claw_hits {
+                    out.open("", "[");
+                    out.number("", hit[0]);
+                    out.number("", hit[1]);
+                    out.close("]");
+                }
+                out.close("]");
                 out.close("}");
             }
             None => out.null("shock"),

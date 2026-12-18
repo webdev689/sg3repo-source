@@ -57,7 +57,10 @@ const poses: [object, number, [string, number]][] = [
     4.1,
     ['windup', 0.5028571428571427],
   ],
-  [{ hurt: 0.1 }, 1, ['hit', 0.06]],
+  [{ hurt: 0.1 }, 1, ['hit', 0.10500000000000001]],
+  [{ hp: 0, age: 0.4, firstBreak: 1 }, 1, ['deathR', 0.4]],
+  [{ hurt: 0.1, rage: { born: 3.9, end: 5.5 } }, 4.1, ['rage', 0.19999999999999973]],
+  [{ hurt: 0.1, rage: { born: 3.9, end: 5.5 } }, 5.5, ['hit', 0.10500000000000001]],
 ];
 const echoes: [number, number][] = [
   [2, 3],
