@@ -263,7 +263,7 @@ fn destructures(line: &str) -> bool {
 
 /// The client's layers that run off the page's thread, on the game's or a room's, where there is no page: an object
 /// their scripts write into is none of its elements.
-const OFF_THE_PAGE: [&str; 5] = ["game", "gpu", "net", "rules", "room"];
+const OFF_THE_PAGE: [&str; 6] = ["game", "gpu", "mission", "net", "rules", "room"];
 
 /// Whether a script runs on the page's thread, where the elements are: the page's layer, the shared `platform`, and
 /// any client script outside the layers.
