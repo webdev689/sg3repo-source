@@ -4,12 +4,11 @@ version = "0.0.0"
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
-description = "The authoritative room: players on foot and in ships, their numbered inputs taken fairly, what each wears, the clock its host ticks, and each viewer's snapshot."
+description = "The authoritative room: each player's run of the mission, stepped by their numbered inputs taken fairly on the clock its host ticks, held to their page's run by its fingerprint, and the files it saves."
 
 [dependencies]
-combat = { path = "../combat" }
+mission = { path = "../mission" }
 rules = { path = "../rules" }
-walker = { path = "../walker" }
 
 [lints]
 workspace = true

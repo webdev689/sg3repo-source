@@ -3,11 +3,25 @@ import { test } from 'node:test';
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
 import { readHello } from '../../../shared/rooms/hello.ts';
+import { SAVED_GAME } from '../../../shared/rooms/roomNames.ts';
 import type { Store } from '../platform/platform.ts';
+import type { MissionOptions } from '../rules/mission.ts';
 import { AccountLink } from './accounts.ts';
 import { type Heard, type RoomThread, Unreached, dialAlone, dialOnline } from './channels.ts';
 
 const store: Store = { read: () => Promise.resolve(undefined), keep: () => Promise.resolve() };
+/** The settings a join is dialled with: aim assistance and the steadier camera, as the hello's flags 1 and 4. */
+const OPTIONS: MissionOptions = { assist: true, story: false, steady: true };
+
+/** The game's store in memory, which keeps what the room alone saves. */
+function keeping(saved?: string) {
+  const kept = new Map<string, unknown>(saved === undefined ? [] : [[SAVED_GAME, saved]]);
+  const memory: Store = {
+    read: (key) => Promise.resolve(kept.get(key)),
+    keep: (key, value) => Promise.resolve(void kept.set(key, value)),
+  };
+  return { kept, memory };
+}
 
 /** Accounts on this machine that make a guest and hand it `ticket-1`, that answer with no ticket, or that refuse for
  *  90 seconds a ticket for too many tries (`tooMany`) or a guest for too many new players (`tooManyNew`). */
@@ -61,14 +75,18 @@ test('online, each join takes a ticket, opens the room in this build, and says h
     return sockets.at(-1) as unknown as WebSocket;
   });
   const { heard, into } = hearing();
-  const channel = await dial(into);
+  const channel = await dial(into, OPTIONS);
   const socket = sockets[0];
   assert.ok(socket);
   assert.equal(socket.url, `ws://127.0.0.1:8787/room/probe?v=${PROTOCOL}`);
   assert.equal(socket.binaryType, 'arraybuffer');
   assert.equal(socket.sent.length, 0, 'nothing is sent before the socket opens');
   socket.hear('open');
-  assert.deepEqual(readHello(socket.sent[0] ?? new Uint8Array()), { protocol: PROTOCOL, ticket: 'ticket-1' });
+  assert.deepEqual(readHello(socket.sent[0] ?? new Uint8Array()), {
+    protocol: PROTOCOL,
+    ticket: 'ticket-1',
+    options: 5,
+  });
   socket.hear('message', { data: new Uint8Array([7]).buffer });
   socket.hear('close', { code: 1006, reason: '' });
   socket.hear('close', { code: 1006, reason: '' });
@@ -85,7 +103,7 @@ test('a channel the game let go hears nothing more', async () => {
     'probe',
     accounts(),
     () => socket as unknown as WebSocket,
-  )(into);
+  )(into, OPTIONS);
   channel.close();
   socket.hear('message', { data: new Uint8Array([7]).buffer });
   socket.hear('close', { code: 1000, reason: '' });
@@ -98,7 +116,10 @@ test('online, accounts that give no ticket fail the dial, saying sign-in is down
     opened += 1;
     return new FakeSocket('') as unknown as WebSocket;
   });
-  await assert.rejects(dial(hearing().into), (error) => error instanceof Unreached && error.line === 'signInDown');
+  await assert.rejects(
+    dial(hearing().into, OPTIONS),
+    (error) => error instanceof Unreached && error.line === 'signInDown',
+  );
   assert.equal(opened, 0);
 });
 
@@ -106,21 +127,29 @@ test('online, accounts that refuse too many tries fail the dial, saying so, and 
   const dial = dialOnline('ws://127.0.0.1:8787', 'probe', accounts('tooMany'), () => assert.fail('no socket'));
   const refused = (error: unknown) =>
     error instanceof Unreached && error.line === 'tooManyTries' && error.waitMs === 90_000;
-  await assert.rejects(dial(hearing().into), refused);
+  await assert.rejects(dial(hearing().into, OPTIONS), refused);
 });
 
 test('online, accounts that make no guest for too many new players fail the dial, saying so, and how long to wait', async () => {
   const dial = dialOnline('ws://127.0.0.1:8787', 'probe', accounts('tooManyNew'), () => assert.fail('no socket'));
   const refused = (error: unknown) =>
     error instanceof Unreached && error.line === 'tooManyNewPlayers' && error.waitMs === 90_000;
-  await assert.rejects(dial(hearing().into), refused);
+  await assert.rejects(dial(hearing().into, OPTIONS), refused);
 });
+
+/** What the game's thread hands a room's thread as it starts it. */
+interface RoomStart {
+  readonly port: MessagePort;
+  readonly saved: string | null;
+}
 
 /** A room's thread run here, which hears on the port it is handed and answers what the test has it answer. */
 function roomThread() {
-  const thread = new EventTarget() as EventTarget & RoomThread & { ended: boolean; port: Promise<MessagePort> };
+  const thread = new EventTarget() as EventTarget &
+    RoomThread & { ended: boolean; started: Promise<RoomStart>; port: Promise<MessagePort> };
   thread.ended = false;
-  thread.port = new Promise((resolve) => (thread.postMessage = (port) => resolve(port as MessagePort)));
+  thread.started = new Promise((resolve) => (thread.postMessage = (start) => resolve(start as RoomStart)));
+  thread.port = thread.started.then(({ port }) => port);
   thread.terminate = () => (thread.ended = true);
   return thread;
 }
@@ -132,11 +161,12 @@ const next = (port: MessagePort) =>
 test('alone, each join starts a room on a thread of its own and says hello with no ticket, over a port', async () => {
   const thread = roomThread();
   const { heard, into } = hearing();
-  await dialAlone(() => thread)(into);
+  await dialAlone(() => thread, store)(into, OPTIONS);
   const room = await thread.port;
   room.start();
   const hello = readHello(new Uint8Array((await next(room)) as ArrayBuffer));
-  assert.deepEqual(hello, { protocol: PROTOCOL, ticket: '' });
+  assert.deepEqual(hello, { protocol: PROTOCOL, ticket: '', options: 5 });
+  assert.equal((await thread.started).saved, null, 'nothing kept yet');
   room.postMessage(new Uint8Array([7]).buffer);
   room.postMessage(CLOSES.unknownRoom);
   while (heard.length < 2) await new Promise((resolve) => setImmediate(resolve));
@@ -147,7 +177,7 @@ test('alone, each join starts a room on a thread of its own and says hello with 
 
 test('alone, leaving ends the room', async () => {
   const leaving = roomThread();
-  const channel = await dialAlone(() => leaving)(hearing().into);
+  const channel = await dialAlone(() => leaving, store)(hearing().into, OPTIONS);
   channel.close();
   assert.equal(leaving.ended, true);
 });
@@ -171,7 +201,7 @@ test("alone, a room thread that fails while running is a room that stopped worki
   // An ErrorEvent, as a thread's uncaught error is: Node has none, so an event with what one carries.
   const uncaught = Object.assign(new Event('error', { cancelable: true }), { error: new RangeError('a fault') });
   const logged = await errorsLogged(async () => {
-    await dialAlone(() => failing)(into);
+    await dialAlone(() => failing, store)(into, OPTIONS);
     failing.dispatchEvent(uncaught);
   });
   assert.deepEqual(heard, [CLOSES.failed]);
@@ -184,9 +214,22 @@ test('alone, a room thread whose script does not load stops the game, saying it 
   const unloaded = roomThread();
   const { heard, into } = hearing();
   const logged = await errorsLogged(async () => {
-    await dialAlone(() => unloaded)(into);
+    await dialAlone(() => unloaded, store)(into, OPTIONS);
     unloaded.dispatchEvent(new Event('error', { cancelable: true }));
   });
   assert.deepEqual(heard, [CLOSES.notLoaded]);
   assert.equal(logged.length, 1);
+});
+
+test("alone, the room's file is the one the game's store kept last, and each file the room saves is kept there", async () => {
+  const thread = roomThread();
+  const { kept, memory } = keeping('{"save":"vault"}');
+  const channel = await dialAlone(() => thread, memory)(hearing().into, OPTIONS);
+  assert.equal((await thread.started).saved, '{"save":"vault"}');
+  const room = await thread.port;
+  room.postMessage({ kept: '{"save":"boss"}' });
+  room.postMessage(CLOSES.disagreed);
+  while (kept.get(SAVED_GAME) !== '{"save":"boss"}') await new Promise((resolve) => setImmediate(resolve));
+  channel.close();
+  room.close();
 });

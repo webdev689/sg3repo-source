@@ -48,7 +48,7 @@ export type ScoreCommand =
 export type SoundCommand = { readonly kind: 'play'; readonly sound: string; readonly at: number } | ScoreCommand;
 
 /** The link to the room as the game measures it: its smoothed lag and how much that strays, milliseconds, and the
- *  share of snapshots lost, from 0 to 1. */
+ *  share of answers lost, from 0 to 1. */
 export interface LinkSaid {
   readonly lagMs: number;
   readonly strayMs: number;

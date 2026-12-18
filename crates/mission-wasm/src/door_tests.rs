@@ -44,8 +44,7 @@ fn a_saved_file_is_resumed_by_the_crossing() {
 fn the_door_fingerprints_the_run_as_the_crate_does() {
     assert_eq!((OPTIONS.assist, SEED), (true, 1847));
     assert_eq!(make(br#"{"saved":null,"options":{"assist":true},"seed":1847}"#), Made::Made);
-    let mut fresh = Run::new(Profile::new_file(), None, OPTIONS, SEED);
-    fresh.enter(Step::Title);
+    let fresh = Run::at_title(None, OPTIONS, SEED);
     assert_eq!(mission_fingerprint(), fresh.fingerprint());
     assert_eq!(mission_agreement(), mission::agreement::fingerprint());
 }

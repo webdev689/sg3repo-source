@@ -30,22 +30,24 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 | Anything else | Alone, and the console says why |
 
 - So a crafted link cannot send the player's session to anyone else's accounts or rooms.
-- **Signing in** (`net/accounts.ts`). The player is made a guest the first time a join needs it. The session's token
-  is kept in the game thread's own store, under the accounts' origin, and sent only there, as a bearer token: never to
-  the rooms, never in an address. Before each join the game asks the accounts for a one-time ticket to that room
+- **Signing in** (`net/accounts.ts`). The player is made a guest the first time a join needs it. The session's token is
+  kept in the game thread's own store, under the accounts' origin, and sent only there, as a bearer token: never to the
+  rooms, never in an address. Before each join the game asks the accounts for a one-time ticket to that room
   ([[Accounts]]). A token the store does not read within its 3 seconds is played without: the visit's guest is held in
-  memory, and the one kept is left for the next visit ([[The Game Thread]]). Two asks at once make one guest, and so
-  do two tabs on a first visit where the browser has Web Locks: one tab at a time reads, makes and keeps the token. A
-  token the accounts no longer know is let go and a new guest made, once. The account screen registers the guest
-  under a username and password, or signs a returning player in on any device, its session then kept in place of the
-  guest's ([[A Returning Player Signs In on Any Device]]). An ask unanswered after 10 seconds is given
-  up, and the player reads that sign-in is not answering. An ask that reaches no one, as when the player's own network
-  is down, reads as a lost room. A refusal for too many tries, or for too many new players, is not asked again before
-  the wait it names in `Retry-After`.
+  memory, and the one kept is left for the next visit ([[The Game Thread]]). Two asks at once make one guest, and so do
+  two tabs on a first visit where the browser has Web Locks: one tab at a time reads, makes and keeps the token. A token
+  the accounts no longer know is let go and a new guest made, once. The account screen registers the guest under a
+  username and password, or signs a returning player in on any device, its session then kept in place of the guest's
+  ([[A Returning Player Signs In on Any Device]]). After a sign-in to another account the link leaves the room and joins
+  again at once (`rejoin`), with a ticket for that account, so the room loads its file. An ask unanswered after 10
+  seconds is given up, and the player reads that sign-in is not answering. An ask that reaches no one, as when the
+  player's own network is down, reads as a lost room. A refusal for too many tries, or for too many new players, is not
+  asked again before the wait it names in `Retry-After`.
 - **The two channels** (`net/channels.ts`) carry the same bytes ([[Messages]]):
   - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, which says hello with the ticket once open.
   - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts`) and
-    hands it one end of a `MessageChannel`, which says hello with no ticket.
+    hands it one end of a `MessageChannel`, which says hello with no ticket. Each join hands the room's worker the
+    file the game's store keeps under `hollow-orbit.3`, and keeps each file the room posts back there.
     Leaving ends the worker. A worker whose script or WebAssembly does not load (a cache gone stale, a build no longer
     served) is a room that did not load, which a new worker would not mend; an error uncaught on its thread is a room
     that failed ([[The Server]]). Either is logged, and kept from the game's thread, which would show it as a fault.
@@ -76,13 +78,15 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   minute. Online, a wait that ends in a tab that has played no tick for a quarter of a second, a hidden tab, joins at
   the next tick it plays instead: joining by itself, it would spend a ticket, and take the room from the tab the
   player plays in. Alone, the wait alone decides. The line goes once the room welcomes the player again.
-- **A quiet room.** A room that says nothing for 5 seconds, when it sends snapshots thirty times a second, is let go
+- **A quiet room.** A room that says nothing for 5 seconds, when it answers thirty times a second, is let go
   and joined again, as a network gone silent can leave a socket open long after. The 5 seconds start when the socket
   is opened, with the ticket in hand, so a socket that never answers is let go and tried again the same way.
-- **Sending.** Past 60 inputs sent with no word from the room, a second's worth, the game sends and plays nothing more
-  until it hears from the room. The room closes a socket that sends more than 120 messages at once, and a network that
-  holds back what is sent lets it through at once; the game keeps at most as many inputs the room has not taken as
-  that, so even a bunch held back while the room is still heard is taken whole ([[Prediction]]).
+- **Sending.** Past 60 inputs sent with no word from the room, a second's worth, the room is taken as lost and joined
+  again: a run that cannot reach its room would part from it ([[Prediction]]). The hello carries the run's settings:
+  those the link was opened with, then each an options act set.
+- **Out of step.** Where the room's run came out otherwise than the page's, the room closes the player and the link
+  joins again at once (after the growing waits if it happens again soon); the page makes its run anew from the file
+  the room loads.
 - **Reloading** for a new build happens once for each build, kept in the tab's session storage, so two builds that
   disagree never reload the page round and round; past that the player reads the line.
 
