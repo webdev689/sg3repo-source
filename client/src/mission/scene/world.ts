@@ -1,6 +1,7 @@
 // The world of a frame (`paint.js` `paintWorld`), drawn through `g` in ChatGPT's order: Raum or the wreck, what
 // stands in it, the stores and stains, the hostiles, the particles, the shots and the frag.
-import type { Camera, Colour } from '../render/g.ts';
+import type { Contact } from '../hostiles/hostiles.ts';
+import type { Camera, Colour, Picture } from '../render/g.ts';
 import type { Kind } from '../run.ts';
 import { aperture, embers, fieldSupplies } from './stage.ts';
 import { Arms, Crew, Hostiles, Raum, Wreck } from './elsewhere.ts';
@@ -21,7 +22,17 @@ import {
   pi,
   sin,
 } from './shared.ts';
-import { damageAndLight, floorDamage, floorStamp, groundStamp, inductionPad, tags, warnVolley } from './effects.ts';
+import { brokenShell, broodNest } from './brood.ts';
+import {
+  damageAndLight,
+  floorDamage,
+  floorStamp,
+  groundStamp,
+  hashFloat,
+  inductionPad,
+  tags,
+  warnVolley,
+} from './effects.ts';
 import { transmatFX } from './transmat.ts';
 import { Vault } from './vault.ts';
 
@@ -36,12 +47,51 @@ export function creature(k: Kind, act: string, t: number, mask: number, x: numbe
     y,
     z,
     h,
-    act === 'death' && t > (k === 'bulwark' ? bulwarkTime.shoulder : 0.67),
+    (act === 'death' || act === 'deathR') && t > (k === 'bulwark' ? bulwarkTime.shoulder : 0.67),
     act,
     t,
     mask,
   );
-  g.sprite(a, x, y - h * (Hostiles.foot[k] || 0), z, h * Hostiles.aspect[k], h);
+  // Use the trimmed deck clearance only after emergence. The highest
+  // warning rod is 0.117 m above the floor. Walls still depth-test normally.
+  const grounded = k === 'bulwark' && act !== 'awaken' && y >= 0;
+  if (grounded) bulwarkPads(Hostiles.contactsAt(act, t, mask), a, x, y, z, h);
+  g.sprite(a, x, y - h * (Hostiles.foot[k] || 0), z, h * Hostiles.aspect[k], h, grounded ? y + 0.125 : undefined);
+}
+// Place each shadow on the deck along the camera ray through its native
+// contact. Rasterized rear toes sit higher than the foreclaws in the image.
+// Keep that parallax when the player circles the billboard or aims down.
+function bulwarkPads(contacts: readonly Contact[], a: Picture, x: number, y: number, z: number, h: number) {
+  const eye = g.cam,
+    plane = y + 0.059;
+  if (eye.y <= plane) return;
+  const scale = h / a.height,
+    rx = cos(eye.yaw),
+    rz = sin(eye.yaw);
+  const edge = a.height * (1 - Hostiles.foot.bulwark);
+  const ink = floorStamp('bulwarkPads', 28, 14, (b) => {
+    // The material uses an alpha cutout. A fixed dither avoids a stipple
+    // pattern changing each frame. Every pad shares this one GPU batch.
+    for (let j = 0; j < 14; j++)
+      for (let i = 0; i < 28; i++) {
+        const d = ((i - 13.5) / 14) ** 2 + ((j - 6.5) / 7) ** 2;
+        if (d > 0.39 + 0.61 * hashFloat(j * 28 + i + 93)) continue;
+        b.fillStyle = d < 0.24 ? '#05050b' : d < 0.52 ? '#090911' : '#10111a';
+        b.fillRect(i, j, 1, 1);
+      }
+  });
+  for (const [cx, cy, load, radius] of contacts) {
+    if (load < 0.04) continue;
+    const half = (radius + 1) * (0.45 + 0.55 * load),
+      rise = (1.16 + radius * 0.133) * (0.42 + 0.58 * load);
+    const corner = (u: number, v: number): [number, number, number] => {
+      const along = (cx + 0.5 - a.width * 0.5 + u * half) * scale;
+      const py = y + (edge - cy - 0.5 - v * rise) * scale;
+      const t = (eye.y - plane) / (eye.y - py);
+      return [eye.x + (x + rx * along - eye.x) * t, plane, eye.z + (z + rz * along - eye.z) * t];
+    };
+    g.tile(ink, corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1));
+  }
 }
 /** A ring of rods of radius `r` at height `y`, `n` segments of width `w`, the share `amt` of the way round. */
 export function ring(x: number, y: number, z: number, r: number, col: Colour, n = 30, w = 0.02, amt = 1) {
@@ -123,6 +173,7 @@ export function paintWorld(c: Camera) {
   if (s !== 'survey') fieldSupplies(t, c, exterior);
   floorDamage();
   if (['survivors', 'vault', 'awaken'].includes(s) && c.z < -35) Vault.reveal(s === 'awaken' ? u : 0, s !== 'awaken');
+  for (const pod of run.brood) broodNest(pod, t);
   for (const e of run.host) {
     if (e.t < 0) continue;
     const k = e.kind,
@@ -132,6 +183,7 @@ export function paintWorld(c: Camera) {
       if (s === 'awaken') continue;
       const [act, age] = bulwarkPose(e, t);
       creature(k, act, age, e.mask, e.x, e.z, y);
+      if (e.wounds) brokenShell(e, t);
       if (!dead && e.volley && (e.wind || (e.status === 'attack' && !e.dealt))) warnVolley(e, e.volley, t);
     } else {
       creature(

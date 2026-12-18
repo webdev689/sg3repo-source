@@ -1,6 +1,7 @@
 // The Lattice's bodies, as The Hollow Orbit's `hostiles/player.js` draws them: each cel of the atlases a picture of
 // its own, the Bulwark's organ cysts laid over its body by its armour mask, and the dithered contact shadows under
-// them. All atlases use straight alpha at native scale.
+// them. All atlases use straight alpha at native scale. The fight draws the Bulwark from the Lattice Bulwark's own
+// two pages instead, as its `player.js` does: their cels already show each organ, scar and ending.
 import type { ArtName } from '../../platform/art.ts';
 import { artPicture, artTable } from '../fetch.ts';
 import type { G, Picture, Point } from '../render/g.ts';
@@ -22,6 +23,27 @@ interface Data {
   awaken: [number, number][][];
   contacts: number[][];
 }
+
+/** A page of the Bulwark's fight: per cel, its three organ sites and its ten deck contacts. */
+interface FightPage extends Omit<Page, 'n'> {
+  sites: [number, number][][];
+  contacts: Contact[][];
+}
+
+/** A deck contact in native image pixels: `[x, y, load 0 to 1, horizontal radius]`. */
+export type Contact = readonly [number, number, number, number];
+
+/** The fight's table (`tools/stargrim/derive_bulwark.py`): its pages, the page of each mask and of each ending. */
+interface Fight {
+  pages: Record<string, FightPage>;
+  variants: string[];
+  endings: Record<string, string>;
+}
+
+const FIGHT = {
+  bulwark: 'mission/bulwark/bulwark',
+  'bulwark-open': 'mission/bulwark/bulwark-open',
+} as const satisfies Record<string, ArtName>;
 
 const PAGES = {
   bulwark: 'mission/hostiles/bulwark',
@@ -57,25 +79,43 @@ const aspect: Readonly<Record<string, number>> = {
 };
 
 let data: Data | undefined;
+let fight: Fight | undefined;
 let loading: Promise<void> | undefined;
 let awakening: Anim | undefined;
 let sockets: Point[][] = [];
+let tracks: Record<string, Point[][]> = {};
+// The game keeps a texture per picture. Bound the large boss cels to avoid retaining hundreds of them.
 const surfaces = new Map<string, Picture>(),
-  images: Record<string, ImageBitmap> = {};
+  bossCache = new Map<string, Picture>(),
+  images: Record<string, ImageBitmap> = {},
+  fightImages: Record<string, ImageBitmap> = {};
 
 async function load(): Promise<void> {
-  const decoded = Object.entries(PAGES).map(async ([key, name]) => {
-    try {
-      images[key] = await artPicture(name);
-    } catch {
-      throw Error('Unable to decode the ' + key + ' sprite atlas');
-    }
-  });
-  const [table] = await Promise.all([artTable<Data>('mission/hostiles/data'), ...decoded]);
+  const decode = (into: Record<string, ImageBitmap>, pages: Record<string, ArtName>) =>
+    Object.entries(pages).map(async ([key, name]) => {
+      try {
+        into[key] = await artPicture(name);
+      } catch {
+        throw Error('Unable to decode the ' + key + ' sprite atlas');
+      }
+    });
+  const [table, own] = await Promise.all([
+    artTable<Data>('mission/hostiles/data'),
+    artTable<Fight>('mission/bulwark/data'),
+    ...decode(images, PAGES),
+    ...decode(fightImages, FIGHT),
+  ]);
   const bulwark = table.pages['bulwark']!;
   awakening = bulwark.anims['0_awaken_0']!;
   sockets = table.awaken.map((row) => row.map(([x, y], k): Point => [x / bulwark.w, 1 - y / bulwark.h, points[k]![2]]));
+  tracks = Object.fromEntries(
+    Object.entries(own.pages).map(([id, { w, h, sites }]) => [
+      id,
+      sites.map((row) => row.map(([x, y], k): Point => [x / w, 1 - y / h, points[k]![2]])),
+    ]),
+  );
   data = table;
+  fight = own;
 }
 
 function loaded(): Data {
@@ -95,7 +135,50 @@ function stamp(ctx: OffscreenCanvasRenderingContext2D, id: string, frame: number
 
 const awakenPoints = (t: number): Point[] => sockets[indexAt(awakening!, t) - awakening!.base]!;
 
+// The awakening stays on the mission's own page; every other Bulwark clip is the fight's.
+const fought = (kind: string, action: string) => kind === 'bulwark' && action !== 'awaken';
+
+function locate(action: string, timeSeconds: number, mask: number): { page: string; index: number } {
+  if (!fight) throw Error('Hostiles.ready has not settled');
+  const { pages, variants, endings } = fight;
+  const ending = Object.hasOwn(endings, action);
+  const page = ending ? endings[action]! : variants[mask & 3]!;
+  const { anims } = pages[page]!;
+  const variant = ending ? 0 : mask & 3;
+  const active = anims[variant + '_' + action + '_0'] || anims[variant + '_idle_0'];
+  return { page, index: indexAt(active!, timeSeconds, 1e-9) };
+}
+/** The Bulwark's three organs in the fight's cel at `ageSeconds` into `action`, as `points` measures them. */
+function pointsAt(action = 'idle', ageSeconds = 0, mask = 0): readonly Point[] {
+  const { page, index } = locate(action, ageSeconds, mask);
+  return tracks[page]![index]!;
+}
+// Native image coordinates, pressure from 0 to 1, horizontal pixel radius.
+// A shared read-only row also drives the arena's dust and impact effects.
+function contactsAt(action = 'idle', ageSeconds = 0, mask = 0): readonly Contact[] {
+  const { page, index } = locate(action, ageSeconds, mask);
+  return fight!.pages[page]!.contacts[index]!;
+}
+function fightFrame(action: string, timeSeconds: number, mask: number): Picture {
+  const { page, index } = locate(action, timeSeconds, mask);
+  const id = page + '_' + index,
+    cached = bossCache.get(id);
+  if (cached) {
+    bossCache.delete(id);
+    bossCache.set(id, cached);
+    return cached;
+  }
+  const { w, h, cols } = fight!.pages[page]!;
+  const ctx = page2d(w, h);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(fightImages[page]!, (index % cols) * w, Math.floor(index / cols) * h, w, h, 0, 0, w, h);
+  if (bossCache.size >= 128) bossCache.delete(bossCache.keys().next().value!);
+  bossCache.set(id, ctx.canvas);
+  return ctx.canvas;
+}
+
 function frame(kind: string, action = 'idle', timeSeconds = 0, mask = 0, dir = 0): Picture {
+  if (fought(kind, action)) return fightFrame(action, timeSeconds, mask);
   const p = loaded().pages[kind];
   if (!p) throw Error('Unknown enemy ' + kind);
   const { anims, w, h, n } = p;
@@ -185,6 +268,13 @@ function shadow(
   age = 0,
   variant = 0,
 ): void {
+  if (fought(kind, pose ?? 'idle')) {
+    const w = h * 0.52,
+      d = w * 0.45,
+      q = y + 0.018;
+    g.tile(decal(dead ? 6 : 0), [x - w, q, z - d], [x + w, q, z - d], [x + w, q, z + d], [x - w, q, z + d]);
+    return;
+  }
   const falling = pose === 'death',
     ground = groundAt(kind, variant);
   const pool = kind === 'fallen' ? 1 : falling ? Math.max(0, Math.min(1, (age - ground) * 2.2)) : Number(dead);
@@ -222,14 +312,17 @@ function shadow(
 
 /** The Lattice's bodies: `await Hostiles.ready` (it fetches the atlases on first asking), then `frame(kind, action,
  *  seconds, mask, dir)` is the cel to draw as a sprite, `shadow` lays its contact patches through `g`, and
- *  `awakenPoints(seconds)` follows the organs through the Bulwark's awakening. `points`, `aspect` and `foot` are the
- *  rules' too. A returned picture is shared: treat it as immutable. */
+ *  `awakenPoints(seconds)` follows the organs through the Bulwark's awakening. In the fight, `pointsAt` and
+ *  `contactsAt` give each cel's organs and deck contacts. `points`, `aspect` and `foot` are the rules' too. A
+ *  returned picture or row is shared: treat it as immutable. */
 export const Hostiles = Object.freeze({
   get ready(): Promise<void> {
     return (loading ??= load());
   },
   frame,
   points,
+  pointsAt,
+  contactsAt,
   awakenPoints,
   aspect,
   foot,

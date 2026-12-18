@@ -9,8 +9,9 @@ export interface Anim {
   loop: boolean;
 }
 
-/** The cel of the page `anim` shows `timeSeconds` into it: a loop wraps, a one-shot holds its last cel. */
-export function indexAt({ base, count, duration, loop }: Anim, timeSeconds: number): number {
-  const sample = Math.floor((Math.max(0, timeSeconds || 0) * count) / duration + 1e-6);
+/** The cel of the page `anim` shows `timeSeconds` into it: a loop wraps, a one-shot holds its last cel. The Bulwark's
+ *  own pages sample with the smaller `epsilon` its build uses. */
+export function indexAt({ base, count, duration, loop }: Anim, timeSeconds: number, epsilon = 1e-6): number {
+  const sample = Math.floor((Math.max(0, timeSeconds || 0) * count) / duration + epsilon);
   return base + (loop ? sample % count : Math.min(sample, count - 1));
 }

@@ -4,7 +4,7 @@
 // All dimensions are in the 768 x 432 reference viewport.
 import type { Camera } from '../render/g.ts';
 import type { Host, Player } from '../run.ts';
-import { fade, gold, ice, rect, text } from './draw.ts';
+import { fade, gold, ice, rect, text, white } from './draw.ts';
 import { hashFloat } from './effects.ts';
 import { Arms, Hostiles } from './elsewhere.ts';
 import { ctx, g, padMode, prefs, run, touchMode } from './frame.ts';
@@ -467,7 +467,54 @@ function meter(e: Host, appear = 1, death = -1) {
   );
   header(15, 18, false);
   rail(e, 35, appear, death);
-  if (death < 0) objective(e);
+  if (death < 0) {
+    objective(e);
+    brood();
+  }
+  ctx.restore();
+}
+
+// Keep the pod countdown separate from the boss's dodge warning and out
+// of the pause target on touch screens. Time each pod independently.
+function brood() {
+  const pods = run.brood.filter((b) => b.hatched === null && b.cancelled === null && run.t >= b.born);
+  const live = run.host.reduce((n, b) => n + Number(!!b.broodId && b.hp > 0), 0);
+  if (!pods.length && !live) return;
+  ctx.save();
+  ctx.translate(624, live && pods.length ? 10 : 21);
+  const warn = pods.length > 0,
+    y = warn ? 22 : 0,
+    h = y + (live ? 21 : 0);
+  poly('#090b14e8', 0, 0, 131, 0, 131, h - 6, 125, h, 0, h, 5, h / 2);
+  rect(130, 0, 1, h - 6, '#d69962');
+  if (warn) {
+    ruby(15, 15, 3, -12, 3, false);
+    ruby(14, 15, -4, -8, 2.5, false);
+    ruby(17, 15, 6, -7, 2, false);
+    text(pods.length === 1 ? 'SHOOT THE POD' : 'SHOOT THE PODS', 75, 13.6, 10.6, goldLight, 'center', 'Space');
+    const w = 110 / pods.length;
+    pods.forEach((b, i) => {
+      const x = 10 + w * i,
+        d = clamp((run.t - b.born) / max(0.01, b.hatch - b.born));
+      rect(x, 17, w - 2, 2, '#572234');
+      rect(x, 17, (w - 2) * d, 2, '#ed7149');
+      rect(x + (w - 2) * d, 17, 1, 2, goldLight);
+    });
+  }
+  if (live) {
+    ctx.translate(0, y + 10);
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(17, 0);
+      ctx.scale(side, 1);
+      for (let j = -1; j < 2; j++) poly('#fa906c', 1, 1, 5, 4 * j - 2, 8, 5 * j + 2, 5, 4 * j, 1, 3);
+      ctx.restore();
+    }
+    diamond(17, 0, 4, 6, '#d04339');
+    diamond(17, 0, 2, 3, '#fca469');
+    text(live === 1 ? 'SKITTERLING' : 'SKITTERLINGS', 30, 3.7, 10.5, white, 'left', 'Space');
+    text(String(live), 119, 4.1, 12, gold, 'right', 'Space');
+  }
   ctx.restore();
 }
 function intro(t: number) {

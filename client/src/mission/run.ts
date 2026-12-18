@@ -111,6 +111,52 @@ export interface Host {
   lastBreak?: number;
   downAt?: number;
   killAt?: number;
+  /** The pod a hatchling rose from; null for every other hostile. */
+  broodId?: number | null;
+  /** The shoulder that broke first, 1 the right: it picks the death. */
+  firstBreak?: number | null;
+  /** The roar when the chest opens, while the recovery allows it. */
+  rage?: { born: number; end: number } | null;
+  /** Where each broken shoulder threw its shell. */
+  wounds?: Wound[];
+  /** The seep a broken shoulder bleeds, in flight. */
+  drops?: Drop[];
+}
+
+/** A broken shoulder: which, where and facing which way it broke, and when. */
+export interface Wound {
+  j: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  born: number;
+}
+
+/** A drop of seep thrown from a broken shoulder. */
+export interface Drop {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  born: number;
+  amber: boolean;
+}
+
+/** A brood pod: where it surfaces, where its root runs from, when it hatches, and how it ended. */
+export interface Pod {
+  id: number;
+  x: number;
+  z: number;
+  fromX: number;
+  fromZ: number;
+  born: number;
+  hatch: number;
+  hatched: number | null;
+  cancelled: number | null;
+  shot: boolean;
 }
 
 /** A particle: shot from a point at a velocity when `born`, falling, for `life` seconds. */
@@ -131,7 +177,7 @@ export interface Particle {
 export interface Mark {
   x: number;
   z: number;
-  type: 'ichor' | 'fracture' | 'scorch';
+  type: 'ichor' | 'fracture' | 'scorch' | 'seep';
   radius: number;
   level: number;
   seed: number;
@@ -159,9 +205,13 @@ export interface Trace {
   organic: boolean;
 }
 
-/** A Bulwark strike landing. */
+/** A Bulwark strike landing, and where its two middle claws struck the deck; `contactMask` skips a broken side. */
 export interface Shock extends Volley {
   born: number;
+  contactX: number;
+  contactZ: number;
+  contactMask: number;
+  clawHits: [[number, number], [number, number]];
 }
 
 /** The Bulwark's rupture flash. `y` is its height. */
@@ -234,6 +284,8 @@ export interface Run {
   gun: Gun | null;
   p: Player;
   host: Host[];
+  /** The Bulwark's brood pods. */
+  brood: Pod[];
   /** The particles, made by the page from the rules' bursts. */
   fx: Particle[];
   marks: Mark[];

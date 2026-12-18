@@ -52,11 +52,25 @@ class DeriveScoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             derive_score.files_of("const music={}")
 
+    def test_the_bulwarks_new_effects_follow_the_missions_in_its_order(self):
+        added = {name: [1, b64(bytes([index]))] for index, name in enumerate(derive_score.BULWARK_EFFECTS)}
+        bulwark = SCORE.replace(json.dumps(EFFECTS, separators=(",", ":")),
+                                json.dumps({"gun": [1, b64(b"other")], **added}, separators=(",", ":")))
+        files = derive_score.files_of(SCORE, bulwark)
+        self.assertEqual(files["effects.bin"], bytes([128, 0, 255, 1, 2, 3, 4, 0, 1, 2, 3]))
+        index = json.loads(files["effects.json"])
+        self.assertEqual(list(index), ["gun", "throw", *derive_score.BULWARK_EFFECTS])
+        self.assertEqual(index["gun"], [1, 0, 3], "the mission's own effect stays its own")
+        self.assertEqual(index["bwHatch"], [1, 10, 1])
+
     def test_reads_the_staged_score(self):
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / derive_score.SCORE
-            path.parent.mkdir(parents=True)
-            path.write_text(SCORE, encoding="utf-8")
+            added = {name: [1, b64(b"x")] for name in derive_score.BULWARK_EFFECTS}
+            for source, effects in [(derive_score.SCORE, EFFECTS), (derive_score.BULWARK, added)]:
+                path = Path(folder) / source
+                path.parent.mkdir(parents=True)
+                path.write_text(SCORE.replace(json.dumps(EFFECTS, separators=(",", ":")),
+                                              json.dumps(effects, separators=(",", ":"))), encoding="utf-8")
             self.assertEqual(derive_score.derive(Path(folder))["title.mp3"], b"ID3title")
 
 

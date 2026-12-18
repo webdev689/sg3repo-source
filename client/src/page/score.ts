@@ -21,6 +21,7 @@ import {
   WEIGHTS,
   Wobble,
   floorPassed,
+  interrupts,
   uncompand,
   victim,
 } from './scoreTables.ts';
@@ -217,6 +218,11 @@ export class Score {
     if (!audio || !buses || this.paused || !this.effects || !Object.hasOwn(this.effects.index, name)) return;
     const t = audio.currentTime + 0.004;
     if (!floorPassed(this.last, name, t)) return;
+    for (const [src, voice] of this.active)
+      if (interrupts(name, voice.effect)) {
+        release(new Set([voice]), t, 0.041);
+        this.active.delete(src);
+      }
     const [sample, offset] = this.roll.next(name, SPACE[this.target]);
     const y = this.decodeFX(sample);
     if (!y) return;

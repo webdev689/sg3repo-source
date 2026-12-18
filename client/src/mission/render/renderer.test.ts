@@ -268,6 +268,32 @@ test('a picture is uploaded the first time it is drawn and again only after dirt
   assert.deepEqual(textures.at(-1) && [textures.at(-1)?.width, textures.at(-1)?.height], [16, 8]);
 });
 
+test('a grounded sprite adds the strip below its deck, drawn at the depth where the eye meets the deck', async () => {
+  const { g, passes } = await made();
+  const art = picture('art');
+  const vertices = (deck?: number) => {
+    g.begin(CAM, false);
+    g.sprite(art, 0, -0.2, -4, 2, 4, deck);
+    g.end();
+    const steps = passes.at(-1) ?? [];
+    const buffer = steps.flatMap((step) => ('vertices' in step ? [step.vertices] : []))[0];
+    const count = steps.flatMap((step) => ('draw' in step && step.first === 0 && step.draw !== 3 ? [step.draw] : []));
+    return { data: [...(buffer?.data ?? [])], count };
+  };
+  assert.deepEqual(vertices().count, [6]);
+  assert.deepEqual(vertices(5).count, [6], 'a deck above the sprite');
+  const { data, count } = vertices(0.125);
+  assert.deepEqual(count, [12]);
+  const split = 1 - (0.125 + 0.2) / 4,
+    near = (1.6 + 0.2) / (1.6 - 0.125);
+  const strip = [0, split, 1, split, 1, 1, 0, split, 1, 1, 0, 1];
+  for (let k = 0; k < 6; k++) {
+    const t = strip[2 * k + 1]!;
+    const want = [0, -0.2, -4, 2, 4, t === 1 ? near : 1, strip[2 * k]!, t].map(Math.fround);
+    assert.deepEqual(data.slice((k + 6) * 8, (k + 7) * 8), want);
+  }
+});
+
 test("the shader's Frame is laid out as the renderer writes it", () => {
   const sizes: Record<string, [number, number]> = { f32: [4, 4], vec3f: [12, 16] };
   const fields = /struct Frame \{([^}]*)\}/.exec(WORLD_SHADER)?.[1] ?? '';

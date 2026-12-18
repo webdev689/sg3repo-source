@@ -5,9 +5,9 @@
 import type { Picture, Point } from '../render/g.ts';
 import type { Gun, Host, Shock, Volley } from '../run.ts';
 import { gold, ice, red } from './draw.ts';
-import { Arms } from './elsewhere.ts';
+import { Arms, Hostiles } from './elsewhere.ts';
 import { g, outside, prefs, profile, run } from './frame.ts';
-import { abs, atan2, clamp, cos, ease, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
+import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
 import { weaponState } from './weapon.ts';
 import { creature, ring } from './world.ts';
 
@@ -43,7 +43,7 @@ export function floorDamage() {
     if (hypot(m.x - g.cam.x, m.z - g.cam.z) > 30) continue;
     const k = m.type;
     const c = floorStamp('floor' + k + (m.seed & 3), 56, 56, (b) => {
-      const blood = k === 'ichor',
+      const blood = k === 'ichor' || k === 'seep',
         split = k === 'fracture';
       for (let i = 0; i < 950; i++) {
         const a = hashFloat(m.seed + i * 3) * 2 * pi,
@@ -54,6 +54,7 @@ export function floorDamage() {
         b.fillStyle = blood
           ? ['#280d17', '#3e141c', '#631d25', '#35131c'][i % 4]!
           : ['#1b1d21', '#12161b', '#32292a', '#504038'][i % 4]!;
+        if (k === 'seep' && i % 22 === 1) b.fillStyle = i % 5 === 3 ? '#ed7844' : '#942435';
         b.fillRect(x, y, i % 7 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
       }
       if (split)
@@ -257,8 +258,21 @@ export function warnVolley(e: Host, v: Volley, t: number) {
     }
     g.glow(a.x, 0.16, a.z, 2.9, color, 0.59);
   }
-  g.glow(e.x, 1.55, e.z + 0.12, 2.1, color, 0.55 + level * 0.48);
-  g.light(e.x, 1.45, e.z, red, level * 0.51, 5.7);
+  const core = bulwarkPoint(e, bulwarkSites(e, t)[2]!, g.cam.yaw);
+  g.glow(core.x - 0.12 * sin(g.cam.yaw), core.y, core.z + 0.12 * cos(g.cam.yaw), 2.1, color, 0.55 + level * 0.48);
+  g.light(core.x, core.y, core.z, red, level * 0.51, 5.7);
+}
+// Sample the same atlas frame used by paintWorld. Local X is along the
+// camera's right vector. Local Y starts at the padded base of the billboard.
+function bulwarkSites(e: Host, t: number) {
+  const [action, age] = bulwarkPose(e, t);
+  return Hostiles.pointsAt(action, age, e.mask);
+}
+function bulwarkPoint(e: Host, [u, v]: Point, yaw: number) {
+  const h = enemySize.bulwark,
+    offset = (u - 0.5) * h * Hostiles.aspect.bulwark;
+  const base = -(1 - ease(e.appearance)) * h * 0.85;
+  return { x: e.x + cos(yaw) * offset, y: base + h * (v - Hostiles.foot.bulwark), z: e.z + sin(yaw) * offset };
 }
 function crystal(x: number, z: number, h: number, dx: number, dz: number, r: number, hue: string[]) {
   const point: Point = [x + dx, h, z + dz],
@@ -274,7 +288,29 @@ function crystal(x: number, z: number, h: number, dx: number, dz: number, r: num
     g.tri(point, edge(k + 1), edge(k), hue[(k + 1) % hue.length]!);
   }
 }
+function clawContact(v: Shock, t: number) {
+  const age = t - v.born;
+  if (age > 0.48) return;
+  const h = 1 - ease(age / 0.48);
+  const mask = v.contactMask;
+  for (const s of [-1, 1]) {
+    if (mask === (s < 0 ? 1 : 2)) continue;
+    const [x, z] = v.clawHits[s < 0 ? 0 : 1];
+    g.glow(x, 0.11, z, 1.32, '#ff6c34', 0.8 * h);
+    if (age < 0.32) ring(x, 0.063, z, 0.23 + age * 3.21, age < 0.15 ? '#ffb366' : '#a53923', 14, 0.026 * h);
+    for (let j = 0; j < 11; j++) {
+      const angle = j * 2.4,
+        rad = 0.16 + age * (1 + hashFloat(j) * 2.5),
+        u = x + rad * cos(angle),
+        w = z + rad * sin(angle);
+      const y = 0.052 + age * (0.41 + hashFloat(j + 7) * 1.82) - 5.2 * age * age;
+      if (y > 0.05) g.box(u, y, w, 0.04, 0.048, 0.074, j % 3 ? '#ac7961' : '#f59b56', age * 17, age * 14);
+    }
+  }
+  if (!prefs.steady) g.light(v.contactX, 0.1, v.contactZ, '#ff6939', 0.6 * h, 4);
+}
 function blastWave(v: Shock, t: number) {
+  clawContact(v, t);
   const dt = t - v.born,
     inks = ['#751832', '#dc4352', '#ffbd63', '#9d2637', '#611531'];
   for (const [a, b] of v.tracks) {

@@ -11,7 +11,7 @@ export const FLOORS: Readonly<Record<string, number>> = {
   husk: 0.5, roar: 1.75, gate: 0.4, comm: 0.22, buzz: 0.6, alarm: 0.7, weak: 0.18, strafe: 5, convoy: 4,
   skitterDown: 0.14, flesh: 0.065, ricochet: 0.066, equip: 0.12, clear: 0.75, trauma: 3.8, rise: 3.9, lock: 1.1,
   tag1: 0.28, tag2: 0.28, tag3: 0.28, dash: 0.26, supply: 0.34, rupture: 0.055, bwHit: 0.064, bwSlam: 0.41,
-  bwCrack: 0.2, bwOpen: 0.2, bwDeath: 3.84, bwWindup: 0.51,
+  bwCrack: 0.2, bwOpen: 0.2, bwDeath: 3.84, bwWindup: 0.51, bwSeed: 0.82, bwHatch: 0.09,
 };
 export const DEFAULT_FLOOR = 0.042;
 /** How far each effect's playback rate strays either way, at random, as a share of its own. */
@@ -25,14 +25,14 @@ export const VARIATION: Readonly<Record<string, number>> = {
 // prettier-ignore
 export const LIFTS: readonly string[] = [
   'fragBurst', 'beaconDrop', 'rupture', 'dash', 'bwWindup', 'bwSlam', 'bwCrack', 'bwOpen', 'hit', 'roar', 'blast',
-  'deploy', 'weak', 'gun', 'gatling', 'plasma', 'auto', 'beam', 'husk', 'skitter',
+  'deploy', 'weak', 'gun', 'gatling', 'plasma', 'auto', 'beam', 'husk', 'skitter', 'bwSeed', 'bwHatch',
 ];
 /** The effects that lower the music, and for how long, seconds. */
 // prettier-ignore
 export const DUCK: Readonly<Record<string, number>> = {
   fragBurst: 0.43, beaconDrop: 0.38, awakening: 3.44, bwDeath: 3.85, bwWindup: 0.96, buzz: 0.67, comm: 0.67,
   roar: 1.11, strafe: 5.13, transmat: 0.67, trauma: 2.34, tag1: 1.13, tag2: 1.13, tag3: 1.13, supply: 0.47,
-  rupture: 0.42, bwSlam: 0.43,
+  rupture: 0.42, bwSlam: 0.43, bwDeathR: 3.34, bwRage: 0.97,
 };
 /** Each cue's level. */
 // prettier-ignore
@@ -146,6 +146,13 @@ export class RoundRobin {
       return [name + String(['', '1', '2', '1', '', '2'][n % 6]), 0];
     return [name, 0];
   }
+}
+
+/** Whether the effect `name` cuts short a playing `effect`: a lethal round or a new slam interrupts the exposed
+ *  core's cry, and a death the brood's seeding. */
+export function interrupts(name: string, effect: string): boolean {
+  if (!['bwDeath', 'bwDeathR', 'bwWindup', 'bwSlam'].includes(name)) return false;
+  return effect === 'bwRage' || (effect === 'bwSeed' && name.startsWith('bwDeath'));
 }
 
 /** Whether `name` may sound at `t`, its floor passed since it last did (`last`), which it then counts from. */
