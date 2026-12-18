@@ -271,9 +271,13 @@ export class RoomHost {
     const file = this.call(() => this.door.kept(held.player));
     if (file === undefined || file === null) return;
     const { account } = held;
-    const kept = (this.keeping.get(account) ?? Promise.resolve())
-      .then(() => this.hosting.saves.keep(account, file))
-      .catch((error: unknown) => console.error("The room could not keep the player's file:", error));
+    const keep = (): Promise<void> => this.hosting.saves.keep(account, file);
+    // Handed over now if nothing is still being kept: a player let go has their socket closed straight after, and a
+    // room alone keeps over that socket's port.
+    const before = this.keeping.get(account);
+    const kept = (before ? before.then(keep) : new Promise<void>((done) => done(keep()))).catch((error: unknown) =>
+      console.error("The room could not keep the player's file:", error),
+    );
     this.keeping.set(account, kept);
     void kept.then(() => {
       if (this.keeping.get(account) === kept) this.keeping.delete(account);
