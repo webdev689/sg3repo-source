@@ -15,7 +15,7 @@ code:
 # Checking the Stargrim Builds
 
 Follow [[Integrating a ChatGPT Pull Request]]. Run from the root of the integration checkout.
-The [six downloads](https://github.com/webdev689/sg3repo-source/releases/tag/sg3-handoff-1)
+The [seven downloads](https://github.com/webdev689/sg3repo-source/releases/tag/sg3-handoff-1)
 hold the original packages. Keep both the cache and the extracted builds outside Git
 ([[Generated Files Stay Out of Git]]). The live game loads what it plays from Stargrim's own R2 bucket
 ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
@@ -49,10 +49,32 @@ The Hollow Orbit. It checks the offline page byte for byte and runs the mission 
 Only `--play` runs code from the verified mission package.
 
 - For the mission alone, append `--only mission`. It needs just the opening volume and no zstd.
-- For an offline check, supply the six downloads or the original packages in one folder and omit `--fetch`.
+- For an offline check, supply the seven downloads or the original packages in one folder and omit `--fetch`.
   If a cached file fails verification, move that file out of the cache before fetching it again.
 - To inspect the inventory, run `python3 -B tools/stargrim/intake.py --list`.
   To test the loader without media or network access, run `python3 -B tools/stargrim/test_intake.py`.
+
+## Check the website
+
+The standalone site in [[ChatGPT Designs Stargrim's Website]] uses the website-v2 pack. Stage it separately.
+Choose a fresh output path. Use the same cache as the game and omit `--fetch` for a local archive.
+
+```sh
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only website-v2 --stage ../sg3-web
+cd ../sg3-web/website-v2
+sha256sum -c SHA256SUMS
+python3 -m http.server 8080 --bind 127.0.0.1 --directory site
+```
+
+Serve only `site/` at the root. The site uses its own fonts, sprite sheets and sound. Keep `master/` outside
+the served folder. It contains the 1080p trailer master and the audio credit table. The web film and the master
+each run 20 seconds. The English caption track belongs beside the web film. See the pack's README for the layout.
+
+- Play the soundtrack, start the trailer, jump to Homecoming, replay and close. The same track should resume.
+- Play the five clips. Change the enemy variant and soldier facing. Check the gallery, the 57-image press ZIP
+  and the individual downloads on a narrow portrait phone, a tablet and a desktop.
+- In the combined host, check that the root serves the page and the game remains under `/play/`
+  ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]], [[Deploying]]).
 
 ## Which build to use
 
@@ -88,7 +110,7 @@ node --test client/src/page/score.test.ts client/src/page/scoreTables.test.ts cl
 
 The archive includes the mix export, selections, Freesound credits and a listening page. The game uses
 52 Freesound and 14 generated selections. All 21 gain changes are in the bank. Keep the WAVs at source level.
-For the full game, stage all six downloads together. Run `python3 -B tools/stargrim/art.py --stage ../sg3-reference`
+For the full game, stage the six game downloads. Run `python3 -B tools/stargrim/art.py --stage ../sg3-reference`
 before `npm run dev`. This checks all art and builds the index and packed effects from the same archive.
 Check a canceled reload, a completed reload, a change of surface and a skipped awakening.
 
