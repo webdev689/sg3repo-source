@@ -2,12 +2,18 @@ import type { Answered, Asked } from './call.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { Line } from './words.ts';
 
-/** The canvas's size as the page lays it out: device pixels each way, and the device pixels a CSS pixel spans. */
+/** The canvas's size as the page lays it out: device pixels each way, and the device pixels a CSS pixel spans; and
+ *  the screen's safe area, where the page knows it. */
 export interface View {
   readonly width: number;
   readonly height: number;
   readonly ratio: number;
+  readonly safe?: Insets;
 }
+
+/** How far the safe area, clear of a notch, rounded corners and a home bar, lies in from each edge of the screen: top,
+ *  right, bottom and left, CSS pixels. */
+export type Insets = readonly [number, number, number, number];
 
 /** What the game starts from: the canvas to draw on, handed over, and the page as it stands. */
 export interface Start {

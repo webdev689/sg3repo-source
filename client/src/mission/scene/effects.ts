@@ -3,10 +3,11 @@
 // lost team's tags.
 // Spatial effects receive the same world coordinates used by combat and interaction tests.
 import type { Picture, Point } from '../render/g.ts';
+import { zoom } from '../render/geometry.ts';
 import type { Gun, Host, Shock, Volley } from '../run.ts';
 import { gold, ice, red } from './draw.ts';
 import { Arms, Hostiles } from './elsewhere.ts';
-import { g, outside, prefs, profile, run } from './frame.ts';
+import { edge, g, outside, prefs, profile, run } from './frame.ts';
 import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
 import { weaponState } from './weapon.ts';
 import { creature, ring } from './world.ts';
@@ -376,9 +377,12 @@ export function damageAndLight() {
   // the scene by projecting along the same depth ray as the visible muzzle.
   const m = Arms.muzzle?.(weaponState()) || (run.aim > 0.5 ? [384, 216] : [440, 251]);
   if (age > (a.beam ? 0.092 : 0.055) || !m || !Number.isFinite(m[0] + m[1])) return;
+  // The muzzle as the hands are drawn on this screen, by its middle and its foot, and the screen's projection.
+  const [x, y] = [m[0] + edge.x - edge.w / 2, edge.h / 2 - m[1] - (edge.h - 432)],
+    f = (zoom(edge.w, edge.h)[1] * edge.h) / 2;
   const c = g.cam,
-    dx = ((m[0] - 384) / 216) * Math.tan(c.fov! * 0.5),
-    dy = ((216 - m[1]) / 216) * Math.tan(c.fov! * 0.5);
+    dx = (x / f) * Math.tan(c.fov! * 0.5),
+    dy = (y / f) * Math.tan(c.fov! * 0.5);
   const h = cos(c.pitch) - dy * sin(c.pitch),
     n = 0.51;
   const b: Point = [

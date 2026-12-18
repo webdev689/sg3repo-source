@@ -1,9 +1,11 @@
-// The touch controls' drawing half (`touch.js`): which buttons show, where a finger lands on the 768×432 layer, and
-// the sticks and buttons drawn over the HUD.
+// The touch controls' drawing half (`touch.js`): which buttons show, where a finger lands on the layer, and the
+// sticks and buttons drawn over the HUD. On a screen of any shape each sits by the edge it sits by in the reference
+// (`spot`): the pause button by the top right, the others by the bottom right, the stick by the bottom left; and the
+// left thumb's share of the screen is the reference's.
 // Optional dual-zone touch controls. The left thumb steers, the right turns.
 // Action buttons keep their own pointer ids so looking and firing can overlap.
 import { text, white } from './draw.ts';
-import { ctx, playable, profile, readTag, run, touches } from './frame.ts';
+import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
 import { clamp, combatSteps, fragSteps, pi } from './shared.ts';
 
 /** A button: its label, centre, radius, and the key it presses. */
@@ -25,12 +27,16 @@ export const touchButtons = () => {
     arr.push(['USE', repeat ? 578 : 620, repeat ? 282 : 255, 26, 'e']);
   return arr;
 };
-/** Where a pointer event lands on the 768×432 layer, given the overlay's box on the page `b`. */
+/** Where the button `b` is drawn on this screen: its centre in the reference, moved by its edges. */
+export const spot = ([, x, y, , k]: Button) => [x + edge.r, y + (k === 'pause' ? edge.t : edge.b)] as const;
+/** Whether a finger down at `x` steers: the reference's left 300 of 768 pixels, in proportion across the safe area. */
+export const steers = (x: number) => x - edge.l < (300 * (768 + edge.r - edge.l)) / 768;
+/** Where a pointer event lands on the layer, given the overlay's box on the page `b`. */
 export function coordinates(
   e: { clientX: number; clientY: number },
   b: { left: number; top: number; width: number; height: number },
 ) {
-  return [((e.clientX - b.left) * 768) / b.width, ((e.clientY - b.top) * 432) / b.height] as const;
+  return [((e.clientX - b.left) * edge.w) / b.width, ((e.clientY - b.top) * edge.h) / b.height] as const;
 }
 /** The move stick and the buttons. */
 export function touchHud() {
@@ -45,9 +51,9 @@ export function touchHud() {
     if (t) text(t, x, y + 3.5, 10.5, white, 'center', 'Space');
   };
   const a = Array.from(touches.values()).find((t) => t.k === 'move'),
-    x = a ? a.x : 80,
-    y = a ? a.y : 287;
+    x = a ? a.x : 80 + edge.l,
+    y = a ? a.y : 287 + edge.b;
   disk(x, y, 34, '');
   disk(a ? x + clamp(a.u - x, -30, 30) : x, a ? y + clamp(a.v - y, -30, 30) : y, 13, '');
-  for (const [t, x, y, r] of touchButtons()) disk(x, y, r, t);
+  for (const b of touchButtons()) disk(...spot(b), b[3], b[0]);
 }

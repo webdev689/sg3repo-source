@@ -2,7 +2,9 @@
 // light spliced in where it splices theirs. `mode` is a pipeline's constant, one pipeline a mode. Two conversions keep
 // each pixel as the reference draws it: depth goes to WebGPU's [0, 1] by `(z_gl + w) / 2`, the same w and so the same
 // near (.045 m) and far (750 m) planes; and the sky's dither reads the pixel's row counted from the bottom, as
-// `gl_FragCoord` counts it, where WebGPU counts from the top.
+// `gl_FragCoord` counts it, where WebGPU counts from the top. On a screen of another shape than 16∶9 the projection
+// is narrowed by `zoomX` and `zoomY` (`zoom` in `geometry.ts`), and the sky's rays widened to match; both are 1 at
+// 16∶9.
 import { RAUM_LIGHTING, RAUM_SKY, WRECK_LIGHTING } from './lighting.ts';
 
 /** The floats of the shader's `Frame`, as WGSL lays it out for a uniform. */
@@ -23,7 +25,9 @@ export const AT = {
   zenith: 20,
   height: 23,
   flashPoint: 24,
+  zoomX: 27,
   flashTint: 28,
+  zoomY: 31,
   vault: 32,
 } as const;
 
@@ -37,8 +41,8 @@ struct Frame {
   F: vec3f, skyTime: f32,
   haze: vec3f, flashRange: f32,
   zenith: vec3f, height: f32,
-  flashPoint: vec3f,
-  flashTint: vec3f,
+  flashPoint: vec3f, zoomX: f32,
+  flashTint: vec3f, zoomY: f32,
   vault: vec3f,
 }
 @group(0) @binding(0) var<uniform> frame: Frame;
@@ -66,7 +70,7 @@ struct Varyings {
   // A grounded sprite may carry an eye-ray depth adjustment for its
   // lowest row. Keep clip W intact for exact screen coordinates and UVs.
   let nearTerm=.09*select(1.,color.z,mode==2);
-  return Varyings(vec4f(dot(v,frame.R)*frame.scale*.5625,dot(v,frame.U)*frame.scale,(z*1.00012-nearTerm+z)*.5,z),color,st,world);
+  return Varyings(vec4f(dot(v,frame.R)*frame.scale*.5625*frame.zoomX,dot(v,frame.U)*frame.scale*frame.zoomY,(z*1.00012-nearTerm+z)*.5,z),color,st,world);
 }
 
 fn hash(p: vec2f) -> f32 { var p3=fract(p.xyx*vec3f(.1031,.103,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
@@ -79,7 +83,7 @@ fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
  let skyTime=frame.skyTime; let farZ=frame.farZ; let scale=frame.scale; let day=frame.day; let vault=frame.vault;
  let pigment=at.pigment; let uv=at.uv; let world=at.world;
  if(mode==4){
-  let f=(uv*2.-1.)*vec2f(1.77778,1.)/scale;
+  let f=(uv*2.-1.)*vec2f(1.77778,1.)/scale/vec2f(frame.zoomX,frame.zoomY);
   let ray=normalize(F+R*f.x+U*f.y);
   var c=mix(haze,zenith,smoothstep(-.055,.78,ray.y));
   if(day>.5){

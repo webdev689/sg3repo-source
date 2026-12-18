@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Run } from '../mission/run.ts';
 import { setFrame, type Frame } from '../mission/scene/frame.ts';
+import { edges, REF_SCREEN, screenOf, type Screen } from '../mission/scene/screen.ts';
+import { spot, touchButtons } from '../mission/scene/touch.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
-import type { MenuSaid, Prefs, ScoreCommand } from '../platform/messages.ts';
+import type { MenuSaid, Prefs, ScoreCommand, View } from '../platform/messages.ts';
 import type { MissionEvent, MissionFile, MissionState, Step } from '../rules/mission.ts';
 import { controls, hear, stick } from './controls.ts';
 import { Shell } from './shell.ts';
@@ -122,10 +124,10 @@ const padOf = (pressed: number[] = [], axes: number[] = [0, 0, 0, 0]): Pad => {
   return { standard: true, buttons: all.map(Number), pressed: all, axes };
 };
 
-/** Binds the frame the touch controls read, as the last paint left it. */
-function painted(shell: Shell): void {
+/** Binds the frame the touch controls read, as the last paint left it on `screen`. */
+function painted(shell: Shell, screen: Screen = REF_SCREEN): void {
   const run = { ...shell.run, fx: [], dead: 0 } as unknown as Run;
-  setFrame({ run, profile: shell.profile, touches: shell.touches, frozen: false } as unknown as Frame);
+  setFrame({ run, profile: shell.profile, touches: shell.touches, frozen: false, screen } as unknown as Frame);
 }
 
 test('a scene cues the score, sets the skip button, the practice keys and the canvas, and opens its menu', () => {
@@ -374,4 +376,38 @@ test('a canvas with no size yet places no finger, so none turns the look by NaN'
   assert.equal(shell.touches.size, 0);
   assert.equal(shell.look, null);
   assert.deepEqual(shell.take(), {});
+});
+
+test('on every screen a finger where a control is drawn takes that control', () => {
+  const shapes: View[] = [
+    { width: 1280, height: 720, ratio: 1 },
+    { width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] },
+    { width: 2048, height: 1536, ratio: 2, safe: [24, 0, 20, 0] },
+    { width: 2560, height: 1080, ratio: 1 },
+  ];
+  for (const view of shapes) {
+    const shape = `${view.width}×${view.height}`;
+    const { shell } = shellAt('search');
+    const screen = screenOf(view);
+    painted(shell, screen);
+    const moved = edges(screen);
+    // A place on the layer where the page hears it, in CSS pixels.
+    const css = ([x, y]: readonly [number, number]): [number, number] => [
+      (x * view.width) / view.ratio / screen.width,
+      (y * view.height) / view.ratio / screen.height,
+    ];
+    const spotOf = (k: string) => css(spot(touchButtons().find((b) => b[4] === k)!));
+    const [x, y] = spotOf('fire');
+    hear(shell, [pointer('down', 'touch', x, y, 0, 2)], view);
+    assert.equal(controls(shell, null).fire, true, `FIRE on ${shape}`);
+    hear(shell, [pointer('down', 'touch', ...spotOf('r'), 0, 3)], view);
+    assert.deepEqual(shell.take().acts, ['reload'], `R on ${shape}`);
+    const stick = css([80 + moved.l, 287 + moved.b]);
+    hear(shell, [pointer('down', 'touch', ...stick, 0, 1)], view);
+    assert.equal(shell.touches.get(1)?.k, 'move', `the stick on ${shape}`);
+    hear(shell, [pointer('down', 'touch', ...css([screen.width * 0.6, screen.height * 0.4]), 0, 5)], view);
+    assert.equal(shell.touches.get(5)?.k, 'turn', `right of the middle turns on ${shape}`);
+    hear(shell, [pointer('down', 'touch', ...spotOf('pause'), 0, 4)], view);
+    assert.equal(shell.paused, true, `II on ${shape}`);
+  }
 });

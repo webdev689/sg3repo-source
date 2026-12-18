@@ -1,9 +1,10 @@
 // The HUD in play (`paint.js`): the arms and their panel, the frag's readout, the objective and its marker, the
-// Bulwark's meter, the siege's wave, the lost team's markers and the hint line.
+// Bulwark's meter, the siege's wave, the lost team's markers and the hint line. Each moves to its edge of the screen
+// (`edge`); a marker keeps to the screen's edges.
 import type { Gun, Step } from '../run.ts';
 import { gold, ice, ink, rect, red, text, white } from './draw.ts';
 import { Arms } from './elsewhere.ts';
-import { ctx, g, near, outside, padMode, profile, readTag, run, touchMode } from './frame.ts';
+import { ctx, edge, g, near, outside, padMode, profile, readTag, run, touchMode } from './frame.ts';
 import { abs, angle, atan2, clamp, fragClock, fragSteps, lostTeam, pi, stampMask } from './shared.ts';
 import { Vault } from './vault.ts';
 import { weaponState } from './weapon.ts';
@@ -14,9 +15,9 @@ export function mark(x: number, y: number, z: number) {
     p = run.p,
     d = Math.ceil(near(x, z)),
     dir = angle(atan2(x - p.x, p.z - z) - p.yaw);
-  const off = a.depth <= 0 || a.x < 30 || a.x > 738;
-  const X = off ? (dir < 0 ? 32 : 736) : a.x,
-    Y = off ? 216 : clamp(a.y, 78, 265);
+  const off = a.depth <= 0 || a.x < 30 + edge.l || a.x > 738 + edge.r;
+  const X = off ? (dir < 0 ? 32 + edge.l : 736 + edge.r) : a.x,
+    Y = off ? 216 + edge.y : clamp(a.y, 78 + edge.t, 265 + edge.b);
   ctx.save();
   ctx.translate(X, Y);
   if (off) {
@@ -40,8 +41,8 @@ export function fragReadout() {
   const live = f && f.age < fragClock.fuse,
     empty = !profile.drill && !run.frags;
   if (!fragSteps.includes(run.step) && !(profile.drill && ['throw', 'heavy'].includes(run.step)) && !busy) return;
-  const x = 14,
-    y = 343,
+  const x = 14 + edge.l,
+    y = 343 + edge.b,
     w = 150;
   const tint = busy ? gold : empty ? '#647283' : '#e1c393';
   const state = live ? 'FRAG  LIVE' : busy ? 'FRAG  DRAW' : empty ? 'FRAG  EMPTY' : 'FRAG';
@@ -84,9 +85,12 @@ export function hud() {
     e = live.find((h) => h.kind === 'bulwark');
   if (s === 'orbit') {
     if (t < 10 || run.paused) {
+      ctx.save();
+      ctx.translate(edge.l, edge.t);
       rect(14, 14, 250, 41, '#07131eec');
       text('IRON VOW   /   ' + profile.planet.toUpperCase() + ' ORBIT', 25, 30, 10, ice);
       text('Command bay   ·   ' + profile.alias, 25, 46, 12, white, 'left', 'Space');
+      ctx.restore();
     }
     if (t < 10 && !touchMode) hint('WASD   Move      Mouse   Look      P   Menu');
     return;
@@ -94,7 +98,7 @@ export function hud() {
   const activeFrag = run.action === 'frag' || (run.frag && run.frag.age < fragClock.fuse);
   const state = weaponState();
   if (profile.drill && s === 'throw') state.ordnance = 'drill';
-  Arms.draw(ctx, state);
+  Arms.draw(ctx, state, edge);
   fragReadout();
   const interact = padMode ? 'A' : 'E',
     dest: [number, number, number] | null =
@@ -142,6 +146,8 @@ export function hud() {
         : outside()
           ? 'RAUM   /   EXTRACTION'
           : 'DEEP REACH   /   SEARCH TEAM 04';
+    ctx.save();
+    ctx.translate(edge.l, edge.t);
     const grad = ctx.createLinearGradient(12, 0, 250, 0);
     grad.addColorStop(0, '#07121ee8');
     grad.addColorStop(0.74, '#07121eb7');
@@ -150,14 +156,17 @@ export function hud() {
     rect(12, 12, 2, 41, gold);
     text(top, 23, 27, 8.8, gold);
     text(label, 23, 45, 14, white, 'left', 'Space');
+    ctx.restore();
   }
   if (s === 'boss' && e) {
     Vault.meter(e);
     const m = g.project(e.x, 2, e.z);
-    if (m.x < 0 || m.x > 768 || m.depth < 0) mark(e.x, 2, e.z);
-    if (run.hitKind === 'guard' && run.hit > 0) text('ARMORED', 384, 244, 9, gold, 'center');
+    if (m.x < 0 || m.x > edge.w || m.depth < 0) mark(e.x, 2, e.z);
+    if (run.hitKind === 'guard' && run.hit > 0) text('ARMORED', 384 + edge.x, 244 + edge.y, 9, gold, 'center');
   }
   if (s === 'siege' || s === 'strafe') {
+    ctx.save();
+    ctx.translate(edge.r, edge.t);
     rect(554, 12, 198, 38, '#081320db');
     text(
       'WAVE  0' + run.wave + '    /    ' + (s === 'strafe' ? 'FLETCHER' : Math.ceil(23 - t) + ' S'),
@@ -168,13 +177,15 @@ export function hud() {
     );
     rect(566, 37, 174, 4, '#363f42');
     rect(566, 37, 174 * (s === 'strafe' ? 1 : t / 23), 4, ice);
+    ctx.restore();
   }
   const tag = readTag();
   if (['survivors', 'breach', 'vault'].includes(s)) {
     for (const m of lostTeam) {
       if (profile.tags & (1 << (m.id - 1)) || near(m.x, m.z) > 9.5) continue;
       const q = g.project(m.x, 0.56, m.z);
-      if (q.depth < 0.68 || q.x < 15 || q.x > 753 || q.y < 53 || q.y > 361) continue;
+      if (q.depth < 0.68 || q.x < 15 + edge.l || q.x > 753 + edge.r || q.y < 53 + edge.t || q.y > 361 + edge.b)
+        continue;
       ctx.save();
       ctx.translate(q.x, q.y);
       ctx.rotate(pi / 4);
@@ -240,7 +251,7 @@ export function hud() {
     const close = live.filter((e) => e.t > 0).sort((a, b) => near(a.x, a.z) - near(b.x, b.z))[0];
     if (close) {
       const a = g.project(close.x, 0.7, close.z);
-      if ((a.depth < 0 || a.x < 0 || a.x > 768 || a.y > 392) && near(close.x, close.z) > 7.2)
+      if ((a.depth < 0 || a.x < 0 || a.x > edge.w || a.y > 392 + edge.b) && near(close.x, close.z) > 7.2)
         mark(close.x, 0.45, close.z);
     }
   }
@@ -249,7 +260,10 @@ export function hud() {
 export function hint(s: string) {
   ctx.font = '10.5px DM';
   const w = ctx.measureText(s).width + 25;
+  ctx.save();
+  ctx.translate(edge.x, edge.b);
   rect(384 - w / 2, 367, w, 23, '#080f18eb');
   rect(384 - w / 2, 367, 2, 23, gold);
   text(s, 384, 382, 10.5, white, 'center');
+  ctx.restore();
 }

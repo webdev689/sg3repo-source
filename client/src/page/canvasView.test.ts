@@ -23,12 +23,13 @@ test('a broken ratio counts as one, and a hidden canvas is sized nothing, at the
 
 /** The page's globals the canvas is watched by, made up: a ResizeObserver that refuses the device-pixel box where
  *  `refuses`, reporting what the test says, and media queries whose changes the test fires. */
-function watchedPage(refuses: boolean) {
+function watchedPage(refuses: boolean, margins: Record<string, string> = {}) {
   const boxes: (string | undefined)[] = [];
   let report: (entries: Observed[]) => void = () => undefined;
   const queries: { query: string; once: boolean; change: () => void }[] = [];
   Object.assign(globalThis, {
     devicePixelRatio: 1,
+    getComputedStyle: () => margins,
     ResizeObserver: class {
       constructor(reported: (entries: Observed[]) => void) {
         report = reported;
@@ -52,7 +53,19 @@ test("a browser that refuses the device's own pixels is watched by the CSS box, 
   const { boxes, views, observed } = watchedPage(true);
   assert.deepEqual(boxes, [undefined]);
   observed({ contentBoxSize: box(100, 50) });
-  assert.deepEqual(views, [{ width: 100, height: 50, ratio: 1 }]);
+  assert.deepEqual(views, [{ width: 100, height: 50, ratio: 1, safe: [0, 0, 0, 0] }]);
+});
+
+test("the safe area is the canvas's scroll margins, as the page sets them; a margin that is no length is none", () => {
+  const margins = {
+    scrollMarginTop: '47px',
+    scrollMarginRight: '0px',
+    scrollMarginBottom: '34.5px',
+    scrollMarginLeft: '',
+  };
+  const { views, observed } = watchedPage(false, margins);
+  observed({ contentBoxSize: box(390, 844) });
+  assert.deepEqual(views, [{ width: 390, height: 844, ratio: 1, safe: [47, 0, 34.5, 0] }]);
 });
 
 test('a change of the ratio alone is told, and heard again at the new ratio', () => {
@@ -61,7 +74,7 @@ test('a change of the ratio alone is told, and heard again at the new ratio', ()
   observed({ contentBoxSize: box(100, 50) });
   Object.assign(globalThis, { devicePixelRatio: 2 });
   queries[0]?.change();
-  assert.deepEqual(views.at(-1), { width: 200, height: 100, ratio: 2 });
+  assert.deepEqual(views.at(-1), { width: 200, height: 100, ratio: 2, safe: [0, 0, 0, 0] });
   assert.deepEqual(
     queries.map(({ query, once }) => [query, once]),
     [

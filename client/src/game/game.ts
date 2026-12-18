@@ -14,6 +14,7 @@ import type { Particle, Run } from '../mission/run.ts';
 import { Arms, Crew, Hostiles, Raum, Wreck } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
 import { paint } from '../mission/scene/paint.ts';
+import { REF_SCREEN, screenOf } from '../mission/scene/screen.ts';
 import { AccountLink, TooManyTries } from '../net/accounts.ts';
 import { placeOf } from '../net/address.ts';
 import { dialAlone, dialOnline, type RoomThread } from '../net/channels.ts';
@@ -72,7 +73,7 @@ export async function runGame(
   platform.menus({ kind: 'loading', loading: { kind: 'signal' } });
   const layers = new Layers(device, canvas);
   const booted = Promise.all([
-    renderer(device, layers.world),
+    renderer(device, () => layers.world),
     loadMission(),
     loadPoster(),
     Keel.prepare(device, layers.bridge.format),
@@ -197,9 +198,16 @@ export async function runGame(
   let painting = false;
   let showing: Showing = { screenHidden: true, bridgeHidden: true };
   let cursor = '';
+  let screen = REF_SCREEN;
+  // A paused or fallen run is painted again once its layers are sized anew, which leaves them blank.
+  let resized = false;
   startFrames(
     {
-      resize: () => void sizeCanvas(canvas, platform.view, device.limits.maxTextureDimension2D),
+      resize: () => {
+        const size = sizeCanvas(canvas, platform.view, device.limits.maxTextureDimension2D);
+        screen = screenOf({ ...platform.view, ...size });
+        resized = layers.fit(screen) || resized;
+      },
       step: (now) => {
         const seconds = last === null ? 0 : Math.min(Math.max((now - last) / 1000, 0), FRAME_MOST_S);
         last = now;
@@ -227,7 +235,8 @@ export async function runGame(
       draw: () => {
         const run = shell.run;
         const profile = shell.profile;
-        if (painting && run && profile) {
+        if ((painting || resized) && run && profile) {
+          resized = false;
           const player = { ...run.p, ...shell.facing() };
           const shown = paint({
             run: { ...run, p: player, fx: sparks, dead: run.dead ? 1 : 0 } as unknown as Run,
@@ -243,6 +252,7 @@ export async function runGame(
             poster,
             video: filmOf(platform.film, poster),
             bridge: layers.bridge,
+            screen,
           });
           layers.painted();
           showing = shown;

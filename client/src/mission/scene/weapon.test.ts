@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Profile, Run } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
+import { REF_SCREEN } from './screen.ts';
 import { weaponState } from './weapon.ts';
 
 const newFile = (): Profile => ({
@@ -188,7 +189,12 @@ test('the arms are drawn from the run as ChatGPT built it', () => {
       ordnance: 'locked',
       ...fields,
     } as unknown as Run;
-    setFrame({ run, profile: { ...newFile(), ...file }, prefs: { steady: false } } as unknown as Frame);
+    setFrame({
+      run,
+      profile: { ...newFile(), ...file },
+      prefs: { steady: false },
+      screen: REF_SCREEN,
+    } as unknown as Frame);
     assert.deepEqual(weaponState(), want, JSON.stringify(fields));
   }
 });
