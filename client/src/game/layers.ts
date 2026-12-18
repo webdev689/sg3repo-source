@@ -37,6 +37,13 @@ export interface Showing {
   readonly bridgeHidden: boolean;
 }
 
+/** The world's size, and the Keel's, in pixels: the one place the picture is sized. */
+export const WORLD = { width: 768, height: 432 } as const;
+/** How many of the 2D layer's pixels make one of the world's: its one transform. */
+export const OVERLAY_SCALE = 2;
+const OVERLAY = [WORLD.width * OVERLAY_SCALE, WORLD.height * OVERLAY_SCALE] as const;
+
+/** The reference's canvases, stacked in the game's one canvas, which it configures. */
 export class Layers {
   /** The world's texture and the Keel's, which their renderers draw into. */
   readonly world: GPUTexture;
@@ -60,12 +67,12 @@ export class Layers {
         format: 'rgba8unorm',
         usage: TEXTURE_USAGE.textureBinding | usage,
       });
-    this.world = texture(768, 432, TEXTURE_USAGE.renderAttachment);
-    this.bridge = texture(768, 432, TEXTURE_USAGE.renderAttachment);
-    this.overlay = texture(1536, 864, TEXTURE_USAGE.copyDestination | TEXTURE_USAGE.renderAttachment);
-    const drawn = new OffscreenCanvas(1536, 864).getContext('2d');
+    this.world = texture(WORLD.width, WORLD.height, TEXTURE_USAGE.renderAttachment);
+    this.bridge = texture(WORLD.width, WORLD.height, TEXTURE_USAGE.renderAttachment);
+    this.overlay = texture(...OVERLAY, TEXTURE_USAGE.copyDestination | TEXTURE_USAGE.renderAttachment);
+    const drawn = new OffscreenCanvas(...OVERLAY).getContext('2d');
     if (!drawn) throw new Error('the 2D layer has no context');
-    drawn.setTransform(2, 0, 0, 2, 0, 0);
+    drawn.setTransform(OVERLAY_SCALE, 0, 0, OVERLAY_SCALE, 0, 0);
     drawn.imageSmoothingEnabled = false;
     [this.ctx, this.canvas] = [drawn, drawn.canvas];
     const module = device.createShaderModule({ code: LAYER_SHADER });
@@ -104,7 +111,7 @@ export class Layers {
     this.device.queue.copyExternalImageToTexture(
       { source: this.canvas },
       { texture: this.overlay, premultipliedAlpha: true },
-      [1536, 864],
+      OVERLAY,
     );
   }
 
