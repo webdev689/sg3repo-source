@@ -12,14 +12,55 @@ function linkSending() {
 test('what the page says before the game has loaded is kept for it: the view, the input, the pad', () => {
   const { link } = linkSending();
   link.heard({ kind: 'view', view: { width: 300, height: 200, ratio: 1 } });
-  link.heard({ kind: 'input', events: [{ kind: 'blur' }], pad: { standard: true, buttons: [1], axes: [] } });
+  link.heard({
+    kind: 'input',
+    events: [{ kind: 'blur' }],
+    pad: { standard: true, buttons: [1], pressed: [true], axes: [] },
+  });
   link.heard({ kind: 'input', events: [{ kind: 'wheel', dx: 0, dy: 3 }] });
   assert.deepEqual(link.view, { width: 300, height: 200, ratio: 1 });
   assert.deepEqual(link.takeInput(), [{ kind: 'blur' }, { kind: 'wheel', dx: 0, dy: 3 }]);
   assert.deepEqual(link.takeInput(), [], 'taken once');
-  assert.deepEqual(link.pad, { standard: true, buttons: [1], axes: [] }, 'a message without the pad leaves it');
+  assert.deepEqual(
+    link.pad,
+    { standard: true, buttons: [1], pressed: [true], axes: [] },
+    'a message without the pad leaves it',
+  );
   link.heard({ kind: 'input', events: [], pad: null });
   assert.equal(link.pad, null, 'gone with the last pad');
+});
+
+test("the page's settings are kept for the game, the last sent, and its menu choices are taken once each", () => {
+  const { sent, link } = linkSending();
+  const prefs = { steady: true, assist: true, story: false, volume: 0.5, sens: 1 };
+  assert.equal(link.prefs, null);
+  link.heard({ kind: 'prefs', prefs: { ...prefs, volume: 0 } });
+  link.heard({ kind: 'prefs', prefs });
+  link.heard({ kind: 'choice', choice: { kind: 'click' } });
+  link.heard({ kind: 'choice', choice: { kind: 'history', origin: 2, path: 3 } });
+  assert.deepEqual(link.prefs, prefs);
+  assert.deepEqual(link.takeChoices(), [{ kind: 'click' }, { kind: 'history', origin: 2, path: 3 }]);
+  assert.deepEqual(link.takeChoices(), [], 'taken once');
+  link.menus({ kind: 'skip', label: 'keys' });
+  assert.deepEqual(sent, [{ kind: 'skip', label: 'keys' }]);
+});
+
+test('the page hidden is heard at once, and each picture of the film replaces the last, which is let go', () => {
+  const { sent, link } = linkSending();
+  const hidden: boolean[] = [];
+  link.onShown((now) => hidden.push(now));
+  link.heard({ kind: 'shown', hidden: true });
+  assert.deepEqual(hidden, [true]);
+  const closed: string[] = [];
+  const picture = (name: string) => ({ close: () => closed.push(name) }) as unknown as ImageBitmap;
+  const first = picture('first');
+  link.heard({ kind: 'film', film: { readyState: 4, currentTime: 1, frame: first } });
+  link.heard({ kind: 'film', film: { readyState: 4, currentTime: 2, frame: null } });
+  assert.deepEqual(link.film, { readyState: 4, currentTime: 2, frame: first }, 'a word with no picture keeps the last');
+  link.heard({ kind: 'film', film: { readyState: 4, currentTime: 3, frame: picture('second') } });
+  assert.deepEqual(closed, ['first']);
+  link.playFilm(false);
+  assert.deepEqual(sent, [{ kind: 'film', play: false }]);
 });
 
 test("the game's asks reach the page as their messages", () => {

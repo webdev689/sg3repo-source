@@ -47,6 +47,12 @@ class ArtTests(unittest.TestCase):
             (stage / "opening/work/flight.webm").write_bytes(FILM.upper())
             self.assertEqual(art.check(files, stage), ["opening/film"])
 
+    def test_served_names_itself(self):
+        with patch.object(art, "urlopen") as urlopen:
+            urlopen.return_value.__enter__.return_value.status = 200
+            self.assertTrue(art.served("https://art.example/a.ogg"))
+        self.assertEqual(urlopen.call_args.args[0].get_header("User-agent"), "stargrim-art")
+
     def test_put_puts_only_what_is_not_served(self):
         with tempfile.TemporaryDirectory() as tmp:
             stage = Path(tmp)

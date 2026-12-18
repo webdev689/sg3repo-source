@@ -131,3 +131,72 @@ test('accounts that refuse too many tries give no ticket, and say how long to wa
     await assert.rejects(asking, (error) => error instanceof TooManyTries && error.waitMs === 60_000, refused);
   }
 });
+
+/** Accounts that make guest `a` and name its account `username` once, refusing a name taken as the service words it. */
+function namingAccounts() {
+  const asked: { url: string; authorization: string | undefined; body: unknown }[] = [];
+  const named = new Set<string>(['Taken']);
+  const ask = (url: string, init?: RequestInit): Promise<Response> => {
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    asked.push({ url, authorization: headers['Authorization'], body });
+    if (url.endsWith('/v1/guest')) return Promise.resolve(Response.json({ token: token('a') }));
+    if (headers['Authorization'] !== `Bearer ${token('a')}`)
+      return Promise.resolve(Response.json({ error: 'not signed in' }, { status: 401 }));
+    const { username } = body as { username: string };
+    if (named.has(username))
+      return Promise.resolve(Response.json({ error: 'That username is taken: choose another.' }, { status: 409 }));
+    named.add(username);
+    return Promise.resolve(Response.json({ account: { id: 'a', username } }));
+  };
+  return { asked, ask: ask as typeof fetch };
+}
+
+test('registration names the guest the player is, made first, sending the entry only to the accounts, as a bearer', async () => {
+  const store = memoryStore();
+  const { asked, ask } = namingAccounts();
+  assert.equal(await new AccountLink(ORIGIN, store, ask).register('Kestrel', 'a long password'), null);
+  assert.deepEqual(asked.at(-1), {
+    url: `${ORIGIN}/v1/register`,
+    authorization: `Bearer ${token('a')}`,
+    body: { username: 'Kestrel', password: 'a long password' },
+  });
+  assert.equal(asked[0]?.url, `${ORIGIN}/v1/guest`);
+  assert.equal(store.kept.get(`session@${ORIGIN}`), token('a'), 'the named account keeps the session');
+});
+
+test("a refused registration answers the accounts' words; a forgotten session is let go and a guest made, once", async () => {
+  const { ask } = namingAccounts();
+  const stale = memoryStore(new Map([[`session@${ORIGIN}`, token('9')]]));
+  assert.equal(
+    await new AccountLink(ORIGIN, stale, ask).register('Taken', 'a long password'),
+    'That username is taken: choose another.',
+  );
+  assert.equal(stale.kept.get(`session@${ORIGIN}`), token('a'));
+  const silent = (() => Promise.resolve(new Response('<html>', { status: 502 }))) as typeof fetch;
+  const kept = memoryStore(new Map([[`session@${ORIGIN}`, token('b')]]));
+  await assert.rejects(new AccountLink(ORIGIN, kept, silent).register('Kestrel', 'a long password'), SignInDown);
+});
+
+test("signing in takes the account's session in place of this browser's guest, and its tickets use it", async () => {
+  const store = memoryStore(new Map([[`session@${ORIGIN}`, token('a')]]));
+  const { asked, known, ask } = accounts(new Set([token('a')]));
+  const signIns = (url: string, init?: RequestInit): Promise<Response> => {
+    if (!url.endsWith('/v1/login')) return ask(url, init);
+    asked.push({ url, authorization: undefined });
+    const { password } = JSON.parse(init?.body as string) as { password: string };
+    if (password !== 'a long password')
+      return Promise.resolve(Response.json({ error: 'Wrong username or password: try again.' }, { status: 401 }));
+    known.add(token('7'));
+    return Promise.resolve(Response.json({ token: token('7'), account: { id: 'k', username: 'Kestrel' } }));
+  };
+  const link = new AccountLink(ORIGIN, store, signIns as typeof fetch);
+  assert.equal(await link.signIn('Kestrel', 'not it at all'), 'Wrong username or password: try again.');
+  assert.equal(store.kept.get(link.key), token('a'), 'a refused sign-in keeps the guest');
+  assert.equal(await link.signIn('Kestrel', 'a long password'), null);
+  assert.equal(store.kept.get(link.key), token('7'));
+  assert.equal(await link.ticket('probe'), 'ticket-for-7');
+  assert.equal(asked.at(-1)?.authorization, `Bearer ${token('7')}`);
+  const silent = (() => Promise.resolve(new Response('<html>', { status: 502 }))) as typeof fetch;
+  await assert.rejects(new AccountLink(ORIGIN, memoryStore(), silent).signIn('Kestrel', 'a long password'), SignInDown);
+});

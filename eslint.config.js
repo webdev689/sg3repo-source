@@ -15,6 +15,7 @@ export default defineConfig(
     'generated/',
     '**/.wrangler/',
     'target/',
+    '.claude/worktrees/',
     'bible/',
     'tools/claude-toolkit/',
     '.claude/',
@@ -41,5 +42,10 @@ export default defineConfig(
       // A reference would bring a project types it does not hold, Node's into the client among them.
       '@typescript-eslint/triple-slash-reference': ['error', { path: 'never', types: 'never', lib: 'never' }],
     },
+  },
+  {
+    // ChatGPT's mission keeps its own short names, so each line can be held against the line it came from.
+    files: ['client/src/mission/**'],
+    rules: { 'id-length': 'off' },
   },
 );

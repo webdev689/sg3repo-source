@@ -1,7 +1,8 @@
 // The page's side of the game's sound: its one audio context, made and woken by the player's first key or press, as a
 // browser lets sound start only then, and its clock told to the game's thread, which leads it (`SoundOut`). The game
-// sends what to play; the page plays it.
+// sends what to play; the page plays it, the mission's score among it.
 import { type ClockSaid, type SoundCommand, unhandled } from '../platform/messages.ts';
+import { Score, type ScoreAudio } from './score.ts';
 
 /** How much sound the page's audio makes ahead of what it plays, seconds. A browser's own choice (10 ms or less)
  *  leaves no room for a busy machine, and the sound stops or crackles: measured under a heavy load in headless
@@ -32,15 +33,16 @@ export function openAudio(make: (options?: AudioContextOptions) => AudioContext)
   }
 }
 
-/** Whether a browser lets sound start on `event`, as its gesture: a key or a mouse button going down. */
+/** Whether `event` wakes the sound: a key, or any press on the canvas, mouse or finger, as the reference wakes its
+ *  score; and a finger lifted, which is where a browser lets a touch start sound. */
 export const wakesSound = (event: { readonly type: string }): boolean =>
-  event.type === 'keydown' || event.type === 'mousedown';
+  ['keydown', 'mousedown', 'pointerdown', 'pointerup'].includes(event.type);
 
-/** The audio as the host uses it. */
-export type Audio = Pick<
-  AudioContext,
-  'currentTime' | 'state' | 'baseLatency' | 'resume' | 'close' | 'addEventListener'
->;
+/** The audio as the host uses it, and the score plays on it. */
+export type Audio = ScoreAudio & Pick<AudioContext, 'baseLatency' | 'close'>;
+
+/** The mission's score as the host plays it. */
+export type Scored = Pick<Score, 'unlock' | 'cue' | 'fx' | 'pause' | 'volume'>;
 
 export class SoundHost {
   private audio: Audio | null = null;
@@ -49,17 +51,23 @@ export class SoundHost {
   /** Whether the game has stopped: the sound is shut for good, and no press wakes it. */
   private closed = false;
   private frames = 0;
+  /** Whether the page is hidden, and whether the game has paused the score: either pauses it. */
+  private pageHidden = false;
+  private gamePaused = false;
   private readonly tell: (clock: ClockSaid) => void;
   private readonly make: () => Audio;
   private readonly epoch: () => number;
+  private readonly score: Scored;
 
-  /** A host telling the game its clock through `tell`, its audio made by `make`, its time `epoch` milliseconds. */
+  /** A host telling the game its clock through `tell`, its audio made by `make`, its time `epoch` milliseconds,
+   *  playing the mission's `score`. */
   constructor(
     tell: (clock: ClockSaid) => void,
     make: () => Audio = () => openAudio((options) => new AudioContext(options)),
     epoch: () => number = () => performance.timeOrigin + performance.now(),
+    score: Scored = new Score(),
   ) {
-    [this.tell, this.make, this.epoch] = [tell, make, epoch];
+    [this.tell, this.make, this.epoch, this.score] = [tell, make, epoch, score];
   }
 
   /** The player did something: the audio is made and woken where the browser lets it start on it. */
@@ -76,8 +84,15 @@ export class SoundHost {
       }
       this.audio.addEventListener('statechange', () => this.clock());
     }
-    if (this.audio.state !== 'running') void this.audio.resume().catch(() => undefined);
+    // The score plays on this audio, and wakes it unless it is paused.
+    this.score.unlock(this.audio);
     this.clock();
+  }
+
+  /** The page was hidden or shown: hidden, the score pauses, as The Hollow Orbit's does. */
+  hidden(hidden: boolean): void {
+    this.pageHidden = hidden;
+    this.score.pause(this.pageHidden || this.gamePaused);
   }
 
   /** Each page frame: the clock told now and then. */
@@ -92,8 +107,21 @@ export class SoundHost {
         case 'play':
           // No sound is loaded yet: the game's sounds are the owner's, and come with the part that brings them.
           break;
+        case 'cue':
+          this.score.cue(command.name);
+          break;
+        case 'fx':
+          this.score.fx(command.voice, command.pan);
+          break;
+        case 'pause':
+          this.gamePaused = command.paused;
+          this.score.pause(this.pageHidden || this.gamePaused);
+          break;
+        case 'volume':
+          this.score.volume(command.level);
+          break;
         default:
-          unhandled(command.kind);
+          unhandled(command);
       }
     }
   }

@@ -19,6 +19,14 @@ const BRIDGE: &[&str] = &[
     // controls a keyboard and a screen reader reach, before the game's thread starts.
     "client/src/page/opening.ts",
     "client/src/page/openingLook.ts",
+    // The Hollow Orbit's menus, as ChatGPT built them: forms, sliders and tabs a keyboard, a pad and a screen reader
+    // work, over a stage that holds the canvas, kept in their own markup and style.
+    "client/src/page/menu.ts",
+    "client/src/page/menuForms.ts",
+    "client/src/page/menuKeys.ts",
+    "client/src/page/menuLook.ts",
+    // The Hollow Orbit's title film, a video only the page can play, whose pictures the game draws.
+    "client/src/page/film.ts",
 ];
 
 /// What builds, styles or writes into a page's elements, and what each is called in a problem. A line is read
@@ -257,7 +265,7 @@ fn destructures(line: &str) -> bool {
 
 /// The client's layers that run off the page's thread, on the game's or a room's, where there is no page: an object
 /// their scripts write into is none of its elements.
-const OFF_THE_PAGE: [&str; 5] = ["game", "gpu", "net", "rules", "room"];
+const OFF_THE_PAGE: [&str; 6] = ["game", "gpu", "mission", "net", "rules", "room"];
 
 /// Whether a script runs on the page's thread, where the elements are: the page's layer, the shared `platform`, and
 /// any client script outside the layers.

@@ -1,0 +1,433 @@
+//! The run as the page reads it: its state as JSON under the reference's own names (`step`, `p.x`, `host[i].status`,
+//! `hitKind`, ...), and a fingerprint of the same, every number to the bit, so the room and the page can tell they
+//! agree. One writer serves both.
+
+use crate::json::{Fingerprint, Text, Writer};
+use crate::parts::{Enemy, Frag, Pod, Volley};
+use crate::run::Run;
+use alloc::string::String;
+
+/// A number that may not be there, as `null` when it is not.
+fn maybe(out: &mut Writer<'_>, key: &str, value: Option<f64>) {
+    match value {
+        Some(value) => out.number(key, value),
+        None => out.null(key),
+    }
+}
+
+/// `[x, y, z]`.
+fn point(out: &mut Writer<'_>, key: &str, at: [f64; 3]) {
+    out.open(key, "[");
+    for value in at {
+        out.number("", value);
+    }
+    out.close("]");
+}
+
+/// A volley's fields, inside an object already open.
+fn volley(out: &mut Writer<'_>, volley: &Volley) {
+    out.open("tracks", "[");
+    for track in &volley.tracks {
+        out.open("", "[");
+        for spot in track {
+            out.open("", "{");
+            out.number("x", spot.x);
+            out.number("z", spot.z);
+            out.close("}");
+        }
+        out.close("]");
+    }
+    out.close("]");
+    out.whole("phase", volley.phase);
+    out.number("radius", volley.radius);
+    out.number("power", volley.power);
+    out.number("start", volley.start);
+    out.number("finish", volley.finish);
+}
+
+fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
+    out.open("", "{");
+    out.text("kind", foe.kind.name());
+    out.number("x", foe.x);
+    out.number("z", foe.z);
+    out.whole("id", foe.id);
+    out.number("t", foe.t);
+    out.number("appearance", foe.appearance);
+    out.number("hp", foe.hp);
+    out.number("full", foe.full);
+    out.text("status", foe.status.name());
+    out.number("age", foe.age);
+    out.number("hurt", foe.hurt);
+    out.number("cool", foe.cool);
+    out.whole("mask", foe.mask);
+    out.open("parts", "[");
+    for part in foe.parts {
+        out.number("", part);
+    }
+    out.close("]");
+    out.whole("round", foe.round);
+    out.flag("wind", foe.wind);
+    out.flag("dealt", foe.dealt);
+    match &foe.volley {
+        Some(locked) => {
+            out.open("volley", "{");
+            volley(out, locked);
+            out.close("}");
+        }
+        None => out.null("volley"),
+    }
+    match &foe.echo {
+        Some(echo) => {
+            out.open("echo", "[");
+            for recent in echo {
+                match recent {
+                    Some(recent) => {
+                        out.open("", "{");
+                        out.number("was", recent.was);
+                        out.number("born", recent.born);
+                        out.close("}");
+                    }
+                    None => out.null(""),
+                }
+            }
+            out.close("]");
+        }
+        None => out.null("echo"),
+    }
+    maybe(out, "shattered", foe.shattered);
+    maybe(out, "lastBreak", foe.last_break.map(f64::from));
+    maybe(out, "downAt", foe.down_at);
+    maybe(out, "killAt", foe.kill_at);
+    maybe(out, "broodId", foe.brood_id.map(f64::from));
+    out.flag("severed", foe.severed);
+    #[allow(clippy::cast_precision_loss, reason = "a shoulder, 0 or 1")]
+    maybe(out, "firstBreak", foe.first_break.map(|j| j as f64));
+    match foe.rage {
+        Some(rage) => {
+            out.open("rage", "{");
+            out.number("born", rage.born);
+            out.number("end", rage.end);
+            out.close("}");
+        }
+        None => out.null("rage"),
+    }
+    out.open("wounds", "[");
+    for wound in &foe.wounds {
+        out.open("", "{");
+        #[allow(clippy::cast_precision_loss, reason = "a shoulder, 0 or 1")]
+        out.number("j", wound.j as f64);
+        for (key, value) in [
+            ("x", wound.x),
+            ("y", wound.y),
+            ("z", wound.z),
+            ("yaw", wound.yaw),
+            ("born", wound.born),
+            ("next", wound.next),
+        ] {
+            out.number(key, value);
+        }
+        out.whole("n", wound.n);
+        out.close("}");
+    }
+    out.close("]");
+    out.open("drops", "[");
+    for drop in &foe.drops {
+        out.open("", "{");
+        for (key, value) in [
+            ("x", drop.x),
+            ("y", drop.y),
+            ("z", drop.z),
+            ("vx", drop.vx),
+            ("vy", drop.vy),
+            ("vz", drop.vz),
+            ("born", drop.born),
+        ] {
+            out.number(key, value);
+        }
+        out.flag("amber", drop.amber);
+        out.number("flight", drop.flight);
+        out.close("}");
+    }
+    out.close("]");
+    maybe(out, "downYaw", foe.down_yaw);
+    out.close("}");
+}
+
+/// A brood pod, under the reference's names.
+fn pod(out: &mut Writer<'_>, pod: &Pod) {
+    out.open("", "{");
+    out.whole("id", pod.id);
+    out.text("kind", "pod");
+    for (key, value) in [("x", pod.x), ("z", pod.z), ("fromX", pod.from_x), ("fromZ", pod.from_z), ("born", pod.born)] {
+        out.number(key, value);
+    }
+    out.number("hatch", pod.hatch);
+    maybe(out, "hatched", pod.hatched);
+    maybe(out, "cancelled", pod.cancelled);
+    out.flag("shot", pod.shot);
+    out.close("}");
+}
+
+fn frag(out: &mut Writer<'_>, flying: &Frag) {
+    out.open("frag", "{");
+    for (key, value) in
+        [("x", flying.x), ("y", flying.y), ("z", flying.z), ("vx", flying.vx), ("vy", flying.vy), ("vz", flying.vz)]
+    {
+        out.number(key, value);
+    }
+    point(out, "origin", flying.origin);
+    out.number("yaw", flying.yaw);
+    out.number("pitch", flying.pitch);
+    out.number("age", flying.age);
+    out.number("born", flying.born);
+    out.open("hits", "[");
+    for hit in &flying.hits {
+        out.open("", "{");
+        for (key, value) in
+            [("x", hit.x), ("y", hit.y), ("z", hit.z), ("age", hit.age), ("born", hit.born), ("impulse", hit.impulse)]
+        {
+            out.number(key, value);
+        }
+        out.close("}");
+    }
+    out.close("]");
+    out.whole("ticks", flying.ticks);
+    out.flag("out", flying.out);
+    out.number("seed", flying.seed);
+    out.close("}");
+}
+
+impl Run {
+    /// The run's state as JSON, under logic.js's names.
+    #[must_use]
+    pub fn state_json(&self) -> String {
+        let mut text = Text::default();
+        self.write(&mut Writer::new(&mut text));
+        text.0
+    }
+
+    /// A fingerprint of everything `state_json` writes, every number by its bits.
+    #[must_use]
+    pub fn fingerprint(&self) -> u64 {
+        let mut print = Fingerprint::default();
+        self.write(&mut Writer::new(&mut print));
+        print.0
+    }
+
+    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+        out.open("", "{");
+        out.text("step", self.step.name());
+        out.number("t", self.t);
+        out.number("age", self.age);
+        out.number("act", self.act);
+        out.text("action", self.action.name());
+        out.flag("paused", self.paused);
+        out.flag("dead", self.dead);
+        out.open("ammo", "{");
+        for (gun, rounds) in &self.ammo {
+            out.whole(gun.name(), *rounds);
+        }
+        out.close("}");
+        match self.gun {
+            Some(gun) => out.text("gun", gun.name()),
+            None => out.null("gun"),
+        }
+        let me = &self.player;
+        out.open("p", "{");
+        for (key, value) in [
+            ("x", me.x),
+            ("z", me.z),
+            ("y", me.y),
+            ("yaw", me.yaw),
+            ("pitch", me.pitch),
+            ("hp", me.hp),
+            ("lag", me.lag),
+            ("regen", me.regen),
+            ("stam", me.stam),
+            ("vx", me.vx),
+            ("vz", me.vz),
+            ("bob", me.bob),
+        ] {
+            out.number(key, value);
+        }
+        out.flag("tired", me.tired);
+        out.close("}");
+        out.open("host", "[");
+        for foe in &self.host {
+            enemy(out, foe);
+        }
+        out.close("]");
+        out.open("brood", "[");
+        for each in &self.brood {
+            pod(out, each);
+        }
+        out.close("]");
+        out.whole("broodCalls", self.brood_calls);
+        out.whole("broodKills", self.brood_kills);
+        out.whole("podsBroken", self.pods_broken);
+        maybe(out, "seededAt", self.seeded_at);
+        match &self.note {
+            Some(note) => {
+                out.open("note", "{");
+                out.text("who", &note.who);
+                out.text("text", &note.text);
+                out.number("end", note.end);
+                out.number("born", note.born);
+                maybe(out, "tag", note.tag.map(f64::from));
+                out.close("}");
+            }
+            None => out.null("note"),
+        }
+        out.whole("wave", self.wave);
+        out.number("shake", self.shake);
+        out.number("hit", self.hit);
+        out.number("hurt", self.hurt);
+        out.text("hitKind", self.hit_kind.name());
+        maybe(out, "from", self.from);
+        out.whole("n", self.n);
+        out.open("marks", "[");
+        for mark in &self.marks {
+            out.open("", "{");
+            out.number("x", mark.x);
+            out.number("z", mark.z);
+            out.text("type", mark.kind.name());
+            out.number("radius", mark.radius);
+            out.number("level", mark.level);
+            out.number("seed", f64::from(mark.seed));
+            out.number("born", mark.born);
+            out.close("}");
+        }
+        out.close("]");
+        match self.discharge {
+            Some(at) => {
+                out.open("discharge", "{");
+                out.number("x", at.x);
+                out.number("y", at.y);
+                out.number("z", at.z);
+                out.number("born", at.born);
+                out.close("}");
+            }
+            None => out.null("discharge"),
+        }
+        match &self.shock {
+            Some(shock) => {
+                out.open("shock", "{");
+                volley(out, &shock.volley);
+                out.number("born", shock.born);
+                out.number("contactX", shock.contact_x);
+                out.number("contactZ", shock.contact_z);
+                out.number("contactYaw", shock.contact_yaw);
+                out.whole("contactMask", shock.contact_mask);
+                out.open("clawHits", "[");
+                for hit in shock.claw_hits {
+                    out.open("", "[");
+                    out.number("", hit[0]);
+                    out.number("", hit[1]);
+                    out.close("]");
+                }
+                out.close("]");
+                out.close("}");
+            }
+            None => out.null("shock"),
+        }
+        match self.trace {
+            Some(trace) => {
+                out.open("trace", "{");
+                out.number("x", trace.x);
+                out.number("y", trace.y);
+                out.number("z", trace.z);
+                out.number("born", trace.born);
+                out.flag("beam", trace.beam);
+                out.text("kind", trace.kind.name());
+                out.flag("impact", trace.impact);
+                out.flag("organic", trace.organic);
+                out.close("}");
+            }
+            None => out.null("trace"),
+        }
+        out.flag("sprint", self.sprint);
+        out.whole("lastTag", self.last_tag);
+        out.text("ordnance", self.ordnance.name());
+        match self.thrown {
+            Some(thrown) => {
+                out.open("thrown", "{");
+                point(out, "origin", thrown.origin);
+                for (key, value) in [
+                    ("fromX", thrown.from_x),
+                    ("fromZ", thrown.from_z),
+                    ("x", thrown.x),
+                    ("z", thrown.z),
+                    ("yaw", thrown.yaw),
+                    ("pitch", thrown.pitch),
+                    ("reach", thrown.reach),
+                ] {
+                    out.number(key, value);
+                }
+                out.close("}");
+            }
+            None => out.null("thrown"),
+        }
+        out.text("respawn", self.respawn.name());
+        for (key, value) in [
+            ("aim", self.aim),
+            ("recoil", self.recoil),
+            ("walk", self.walk),
+            ("stepTimer", self.step_timer),
+            ("door", self.door),
+        ] {
+            out.number(key, value);
+        }
+        out.whole("kills", self.kills);
+        out.number("alarm", self.alarm);
+        match self.dash {
+            Some(dash) => {
+                out.open("dash", "{");
+                out.number("x", dash.x);
+                out.number("z", dash.z);
+                out.number("side", dash.side);
+                out.close("}");
+            }
+            None => out.null("dash"),
+        }
+        out.number("evadeAt", self.evade_at);
+        out.flag("requestDash", self.request_dash);
+        out.open("used", "{");
+        for (id, at) in self.used.iter().enumerate() {
+            if let Some(at) = at {
+                out.number(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"][id], *at);
+            }
+        }
+        out.close("}");
+        out.number("repair", self.repair);
+        maybe(out, "amount", self.amount);
+        out.whole("chain", self.chain);
+        out.number("lastKill", self.last_kill);
+        match &self.frag {
+            Some(flying) => frag(out, flying),
+            None => out.null("frag"),
+        }
+        out.whole("frags", self.frags);
+        match self.entry {
+            Some(look) => {
+                out.open("entry", "{");
+                out.number("yaw", look.yaw);
+                out.number("pitch", look.pitch);
+                out.close("}");
+            }
+            None => out.null("entry"),
+        }
+        self.profile.write(out, "profile");
+        out.open("options", "{");
+        out.flag("assist", self.options.assist);
+        out.flag("story", self.options.story);
+        out.flag("steady", self.options.steady);
+        out.close("}");
+        match &self.saved {
+            Some(saved) => saved.write(out, "saved"),
+            None => out.null("saved"),
+        }
+        out.whole("random", self.random.state);
+        out.whole("scatter", self.scatter.state);
+        out.close("}");
+    }
+}

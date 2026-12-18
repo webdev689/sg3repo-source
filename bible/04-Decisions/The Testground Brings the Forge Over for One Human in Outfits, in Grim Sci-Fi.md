@@ -120,7 +120,7 @@ Shown the stand, the walk and the flinch with the right arm as No Shores draws t
 - The sword gets the same detail pass.
 - The forge's shading stays No Shores' own, for the weapons as for everything else: no new way of shading.
 
-Links: [[Movement]], [[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]],
+Links: [[Weapons Are Baked for Inventory Slots, and the Interface Comes Over With Augment Slots]],
 [[First Person Aims Down the Sights, as Starfield Does, With Optics on an Integrated Rail]],
 [[Shooting Kicks, Slick and Crunchy, and Stargrim Leans on Ranged Combat]]
 
@@ -136,7 +136,7 @@ Each is the owner's to change.
 | The attire's colours: an olive belt, an indigo visor with a photon line, a hazard status light | Outfits |
 | Both weapons are always carried: the blade folded on the hip, the rifle slung on the back | Testground |
 | A draw's or a holster's frame shows a tenth of a second, a placeholder | Testground |
-| Crouched, a body is 1 m tall and moves at half a walk, the pace a placeholder | [[The Walker]] |
+| Crouched, a body is 1 m tall and moves at half a walk, the pace a placeholder | The walker |
 | Third person aims over the shoulder, as No Shores does | Weapon Feel |
 | The forge marks the sword's element so the page can recolour it without drawing it again | Sprite Forge |
 | The figure's contrast comes back with a brightness curve set by hand to No Shores' look, since the curves No Shores fitted to another game's pictures stay behind | Sprite Forge |

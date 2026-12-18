@@ -16,6 +16,7 @@ export const WORDS = {
   signInDown: 'Sign-in is not answering: joining again soon.',
   tooManyTries: 'Too many sign-in tries: joining again when sign-in allows.',
   tooManyNewPlayers: 'Too many new players right now: joining again when sign-in allows.',
+  accountsDown: 'The accounts are not answering: try again in a moment.',
   elsewhere: 'You joined from another tab: reload this page to play here.',
   updated: 'The game was updated: reload the page.',
   unknownRoom: 'There is no such room: reload the page.',
@@ -24,6 +25,7 @@ export const WORDS = {
   flood: 'The game sent too much too fast: reload the page.',
   tooBig: 'The game sent too much at once: reload the page.',
   away: 'You were away too long: play to join again.',
+  disagreed: 'Your game fell out of step with the room: joining again.',
 } as const;
 
 /** A line the game may show, by its name. */

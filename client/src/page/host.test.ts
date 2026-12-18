@@ -18,14 +18,22 @@ function hostWith(overrides: Partial<HostParts> = {}) {
     game: { postMessage: (message) => posted.push(message), terminate: () => done.push('terminate') },
     canvas: {} as OffscreenCanvas,
     notice: { show: (line) => shown.push(line), clear: (line) => cleared.push(line) },
-    sound: { run: () => undefined, frame: () => undefined, close: () => done.push('close sound') },
+    sound: {
+      run: () => undefined,
+      frame: () => undefined,
+      hidden: () => undefined,
+      close: () => done.push('close sound'),
+    },
     lock: { want: (want) => done.push(`lock ${want}`) },
+    menus: { heard: (said) => done.push(`menus ${said.kind}`) },
+    film: { play: (play) => done.push(`film ${play}`) },
     perf: null,
     pad: () => pad,
     reload: () => done.push('reload'),
     reloadAllowed: () => true,
     reloadAllowedFor: () => true,
     search: '?rooms=ws://127.0.0.1:8787',
+    begun: true,
     ...overrides,
   };
   const host = new PageHost(parts);
@@ -51,7 +59,7 @@ test("the first view starts the game, handing it the canvas and the address's qu
     kind: 'ask',
     id: 1,
     name: 'start',
-    ask: { canvas: {}, view, perf: false, search: '?rooms=ws://127.0.0.1:8787' },
+    ask: { canvas: {}, view, perf: false, search: '?rooms=ws://127.0.0.1:8787', begun: true },
   });
   host.resized(view);
   host.resized({ ...view });
@@ -76,14 +84,14 @@ test('each page frame sends the input and the pad where either changed, and noth
   await started(host);
   host.frame();
   assert.deepEqual(kinds(), ['ask'], 'nothing heard, nothing sent');
-  setPad({ standard: true, buttons: [1], axes: [] });
+  setPad({ standard: true, buttons: [1], pressed: [true], axes: [] });
   host.frame();
   setPad(undefined);
   host.frame();
   setPad(null);
   host.frame();
   assert.deepEqual(posted.slice(1), [
-    { kind: 'input', events: [], pad: { standard: true, buttons: [1], axes: [] } },
+    { kind: 'input', events: [], pad: { standard: true, buttons: [1], pressed: [true], axes: [] } },
     { kind: 'input', events: [], pad: null },
   ]);
 });
@@ -164,6 +172,26 @@ test("the game's ask for the pointer's lock goes to the page's lock", async () =
   await started(host);
   host.heard({ kind: 'lock', want: true });
   assert.deepEqual(done, ['lock true']);
+});
+
+test("the game's word to the menus goes to the menus", async () => {
+  const { host, done } = hostWith();
+  await started(host);
+  host.heard({ kind: 'announce', text: 'Tag recovered' });
+  host.heard({ kind: 'menu', menu: null, prefs: { steady: false, assist: true, story: false, volume: 0.78, sens: 1 } });
+  host.heard({ kind: 'playing', where: 'raum' });
+  host.heard({ kind: 'cursor', cursor: 'crosshair' });
+  assert.deepEqual(done, ['menus announce', 'menus menu', 'menus playing', 'menus cursor']);
+});
+
+test("the game's word to the title film plays and pauses it, and the page's being hidden reaches the game", async () => {
+  const { host, done, posted } = hostWith();
+  await started(host);
+  host.heard({ kind: 'film', play: true });
+  host.heard({ kind: 'film', play: false });
+  host.shown(true);
+  assert.deepEqual(done, ['film true', 'film false']);
+  assert.deepEqual(posted.at(-1), { kind: 'shown', hidden: true });
 });
 
 test("the room's line replaces its last, and a line for nothing takes it away", async () => {

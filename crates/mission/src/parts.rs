@@ -1,0 +1,374 @@
+//! What the run is made of: the player, the enemies, the caption, the floor's marks, the shot, the Bulwark's strike,
+//! its wounds and its brood, the beacon and the frag, each with logic.js's fields, and the names the reference gives
+//! their states.
+
+use crate::tables::{Gun, Kind};
+use alloc::string::String;
+use alloc::vec::Vec;
+
+/// The player's settings the rules read: aim assistance, reduced damage, reduced motion.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Options {
+    pub assist: bool,
+    pub story: bool,
+    pub steady: bool,
+}
+
+/// What the player's hands are doing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    Idle,
+    Fire,
+    Reload,
+    Equip,
+    Throw,
+    Frag,
+}
+
+impl Action {
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Idle => "idle",
+            Self::Fire => "fire",
+            Self::Reload => "reload",
+            Self::Equip => "equip",
+            Self::Throw => "throw",
+            Self::Frag => "frag",
+        }
+    }
+}
+
+/// The beacon call: not yet offered, ready, on its way, or used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ordnance {
+    Locked,
+    Ready,
+    Inbound,
+    Spent,
+}
+
+impl Ordnance {
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Locked => "locked",
+            Self::Ready => "ready",
+            Self::Inbound => "inbound",
+            Self::Spent => "spent",
+        }
+    }
+}
+
+/// What the last shot that landed did: nothing yet, a hit, a kill, or armour.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HitKind {
+    None,
+    Hit,
+    Kill,
+    Guard,
+}
+
+impl HitKind {
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::None => "",
+            Self::Hit => "hit",
+            Self::Kill => "kill",
+            Self::Guard => "guard",
+        }
+    }
+}
+
+/// An enemy's state for its sprite.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Status {
+    Walk,
+    Idle,
+    Attack,
+    Death,
+}
+
+impl Status {
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Walk => "walk",
+            Self::Idle => "idle",
+            Self::Attack => "attack",
+            Self::Death => "death",
+        }
+    }
+}
+
+/// The player `p`: where they stand and look, their health and its trail, their stamina and their momentum.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Player {
+    pub x: f64,
+    pub z: f64,
+    pub y: f64,
+    pub yaw: f64,
+    pub pitch: f64,
+    pub hp: f64,
+    pub lag: f64,
+    pub regen: f64,
+    pub stam: f64,
+    pub vx: f64,
+    pub vz: f64,
+    pub bob: f64,
+    pub tired: bool,
+}
+
+/// A point on the ground.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Spot {
+    pub x: f64,
+    pub z: f64,
+}
+
+/// A Bulwark's locked strike: its lanes, its phase, how wide and hard it lands, and when it was locked and lands.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Volley {
+    pub tracks: Vec<[Spot; 2]>,
+    pub phase: u32,
+    pub radius: f64,
+    pub power: f64,
+    pub start: f64,
+    pub finish: f64,
+}
+
+/// What an organ's meter showed when it was last hit, and when.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Echo {
+    pub was: f64,
+    pub born: f64,
+}
+
+/// The Bulwark's roar as its chest opens, from `born` until `end`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rage {
+    pub born: f64,
+    pub end: f64,
+}
+
+/// A broken shoulder, its shell thrown clear where it broke: the shoulder (`j`), where and facing which way, when, and
+/// when and how many times it next bleeds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Wound {
+    pub j: usize,
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub yaw: f64,
+    pub born: f64,
+    pub next: f64,
+    pub n: u32,
+}
+
+/// A drop from a wound in flight: where it left, how fast, when, whether it is amber, and how long it falls.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Drop {
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub vx: f64,
+    pub vy: f64,
+    pub vz: f64,
+    pub born: f64,
+    pub amber: bool,
+    pub flight: f64,
+}
+
+/// A brood pod: its number, where it rises and the root it grows from, when it was called and hatches, when it
+/// hatched or was cancelled, and whether a shot cancelled it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pod {
+    pub id: u32,
+    pub x: f64,
+    pub z: f64,
+    pub from_x: f64,
+    pub from_z: f64,
+    pub born: f64,
+    pub hatch: f64,
+    pub hatched: Option<f64>,
+    pub cancelled: Option<f64>,
+    pub shot: bool,
+}
+
+/// An enemy, as `spawn` makes it and the rules later add to it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Enemy {
+    pub kind: Kind,
+    pub x: f64,
+    pub z: f64,
+    pub id: u32,
+    pub t: f64,
+    pub appearance: f64,
+    pub hp: f64,
+    pub full: f64,
+    pub status: Status,
+    pub age: f64,
+    pub hurt: f64,
+    pub cool: f64,
+    pub mask: u32,
+    pub parts: [f64; 3],
+    pub round: u32,
+    pub wind: bool,
+    pub dealt: bool,
+    pub volley: Option<Volley>,
+    pub echo: Option<[Option<Echo>; 3]>,
+    pub shattered: Option<f64>,
+    pub last_break: Option<u32>,
+    pub down_at: Option<f64>,
+    pub kill_at: Option<f64>,
+    /// The pod a hatchling came from.
+    pub brood_id: Option<u32>,
+    /// A hatchling the Bulwark's death took with it.
+    pub severed: bool,
+    /// The Bulwark's shoulder that broke first, which picks its death.
+    pub first_break: Option<usize>,
+    pub rage: Option<Rage>,
+    pub wounds: Vec<Wound>,
+    pub drops: Vec<Drop>,
+    /// The look the Bulwark fell under, which fixes its contacts on the deck.
+    pub down_yaw: Option<f64>,
+}
+
+/// A caption: who speaks, what, until when, since when, and the tag it reads, if it is one.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Note {
+    pub who: String,
+    pub text: String,
+    pub end: f64,
+    pub born: f64,
+    pub tag: Option<u32>,
+}
+
+/// A floor decal's kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stain {
+    Ichor,
+    Fracture,
+    Scorch,
+    Seep,
+}
+
+impl Stain {
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Ichor => "ichor",
+            Self::Fracture => "fracture",
+            Self::Scorch => "scorch",
+            Self::Seep => "seep",
+        }
+    }
+}
+
+/// A floor decal.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Mark {
+    pub x: f64,
+    pub z: f64,
+    pub kind: Stain,
+    pub radius: f64,
+    pub level: f64,
+    pub seed: i32,
+    pub born: f64,
+}
+
+/// The last shot: where it ended, when, whether it is the beam, which gun, whether it struck something, and flesh.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Trace {
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub born: f64,
+    pub beam: bool,
+    pub kind: Gun,
+    pub impact: bool,
+    pub organic: bool,
+}
+
+/// The Bulwark's strike landing: the volley it locked, when it landed, where it stood, the look and its mask then,
+/// and where its two middle claws met the deck.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shock {
+    pub volley: Volley,
+    pub born: f64,
+    pub contact_x: f64,
+    pub contact_z: f64,
+    pub contact_yaw: f64,
+    pub contact_mask: u32,
+    pub claw_hits: [[f64; 2]; 2],
+}
+
+/// The Bulwark's rupture flash.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Discharge {
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub born: f64,
+}
+
+/// The beacon's flight: where it left the hand, where the player stood, where it lands, the look it left by, and how
+/// far it reaches.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Thrown {
+    pub origin: [f64; 3],
+    pub from_x: f64,
+    pub from_z: f64,
+    pub x: f64,
+    pub z: f64,
+    pub yaw: f64,
+    pub pitch: f64,
+    pub reach: f64,
+}
+
+/// An evade under way: its direction on the ground, and its side.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Dash {
+    pub x: f64,
+    pub z: f64,
+    pub side: f64,
+}
+
+/// A look: its bearing and its tilt.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Look {
+    pub yaw: f64,
+    pub pitch: f64,
+}
+
+/// Where a frag struck something hard.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Hit {
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub age: f64,
+    pub born: f64,
+    pub impulse: f64,
+}
+
+/// A frag in flight.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Frag {
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub vx: f64,
+    pub vy: f64,
+    pub vz: f64,
+    pub origin: [f64; 3],
+    pub yaw: f64,
+    pub pitch: f64,
+    pub age: f64,
+    pub born: f64,
+    pub hits: Vec<Hit>,
+    pub ticks: u32,
+    pub out: bool,
+    pub seed: f64,
+}

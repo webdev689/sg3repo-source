@@ -1,0 +1,267 @@
+// The CPU half of The Hollow Orbit's world renderer, line for line as ChatGPT's `src/render.js` builds it: colours
+// parsed once, faces lit on the CPU as they are made, and every shape written as triangles of the one 32-byte vertex
+// (position, colour, texture coordinate), then packed in the order the GPU draws them.
+import type { Camera, Colour, Picture, Point, Projected } from './g.ts';
+
+/** A colour's red, green and blue, each from 0 to 1. */
+export type Rgb = readonly [number, number, number];
+
+/** The camera's right, up and forward, and the projection's scale, `1/tan(fov/2)`. */
+export interface Basis {
+  readonly R: Point;
+  readonly U: Point;
+  readonly F: Point;
+  readonly scale: number;
+}
+
+/** What a frame or a cached batch has made so far: plain faces, glows, and tiles and sprites by their picture, each
+ *  as the vertices' floats, 8 a vertex. */
+export interface Bucket {
+  readonly plain: number[];
+  readonly glow: number[];
+  readonly sprite: Map<Picture, number[]>;
+  readonly tile: Map<Picture, number[]>;
+}
+
+/** What the shader does with a run of vertices: 0 plain, 1 tile, 2 sprite, 5 glow (4, the sky, is never packed). */
+export type Mode = 0 | 1 | 2 | 5;
+
+/** One draw of a batch: its mode, its picture, and its first vertex and count. */
+export interface Spec {
+  readonly mode: Mode;
+  readonly tex: Picture | null;
+  readonly off: number;
+  readonly len: number;
+}
+
+/** The floats of one vertex. */
+export const FLOATS = 8;
+
+const colors = new Map<Colour, Rgb>();
+
+/** `s` as red, green and blue from 0 to 1; a number is read as `0xrrggbb`. Each colour is parsed once. */
+export function rgb(s: Colour): Rgb {
+  const known = colors.get(s);
+  if (known) return known;
+  const n = typeof s === 'number' ? s : parseInt(s.slice(1), 16);
+  const c: Rgb = [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  colors.set(s, c);
+  return c;
+}
+
+/** The camera's basis, as `begin` makes it. */
+export function basis(c: Camera): Basis {
+  const co = Math.cos(c.yaw),
+    si = Math.sin(c.yaw),
+    cs = Math.cos(c.pitch),
+    sn = Math.sin(c.pitch);
+  return {
+    R: [co, 0, si],
+    U: [-si * sn, cs, co * sn],
+    F: [si * cs, sn, -co * cs],
+    scale: 1 / Math.tan((c.fov || 1.04) / 2),
+  };
+}
+
+/** The reference's shape, 16∶9, whose view every picture shows at least all of. */
+export const WIDE = 16 / 9;
+
+/**
+ * How much a `width` by `height` picture narrows the reference's projection across and down, so it shows at least
+ * the reference's 16∶9 view: a wider picture keeps the vertical field of view and sees more at the sides, a narrower
+ * one keeps the horizontal and sees more above and below. Both 1 at 16∶9.
+ */
+export function zoom(width: number, height: number): readonly [number, number] {
+  const shape = width / height;
+  return shape >= WIDE ? [WIDE / shape, 1] : [1, shape / WIDE];
+}
+
+/** Where a world point falls on a `width` by `height` screen (the reference's 768×432 where not given) seen from
+ *  `cam` with basis `m`. */
+export function project(cam: Camera, m: Basis, x: number, y: number, z: number, width = 768, height = 432): Projected {
+  const a = [x - cam.x, y - cam.y, z - cam.z] as const;
+  const d = (v: Point) => v[0] * a[0] + v[1] * a[1] + v[2] * a[2];
+  const depth = d(m.F),
+    k = (m.scale * zoom(width, height)[1] * (height / 2)) / Math.max(depth, 0.04);
+  return { x: width / 2 + k * d(m.R), y: height / 2 - k * d(m.U), depth, k };
+}
+
+/** An empty bucket. */
+export function bucket(): Bucket {
+  return { plain: [], glow: [], sprite: new Map(), tile: new Map() };
+}
+
+/** The vertices of `c`'s pictures in `map`, made empty the first time. */
+export function group(map: Map<Picture, number[]>, c: Picture): number[] {
+  let f = map.get(c);
+  if (!f) {
+    f = [];
+    map.set(c, f);
+  }
+  return f;
+}
+
+/** One vertex into `a`: its position, its colour (a sprite's size) and its texture coordinates. */
+export function v(a: number[], p: Point, c: Rgb, u = 0, t = 0): void {
+  a.push(p[0], p[1], p[2], c[0], c[1], c[2], u, t);
+}
+
+/** Two triangles from four corners, the texture's corners at p (0,0), q (1,0), r (1,1) and s (0,1). */
+export function sheet(a: number[], p: Point, q: Point, r: Point, s: Point, c: Rgb): void {
+  v(a, p, c, 0, 0);
+  v(a, q, c, 1, 0);
+  v(a, r, c, 1, 1);
+  v(a, p, c, 0, 0);
+  v(a, r, c, 1, 1);
+  v(a, s, c, 0, 1);
+}
+
+const sub = (p: Point, q: Point): Point => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+const cross = (p: Point, q: Point): Point => [
+  p[1] * q[2] - p[2] * q[1],
+  p[2] * q[0] - p[0] * q[2],
+  p[0] * q[1] - p[1] * q[0],
+];
+function norm(p: Point): Point {
+  const l = Math.hypot(...p) || 1;
+  return [p[0] / l, p[1] / l, p[2] / l];
+}
+
+/** A flat triangle `pqr`, or with `s` the quad `pqrs`, lit once for its whole face: brighter as it faces up, south
+ *  and a fixed sky, and a colour's bright channels lifted more than its dark ones. */
+export function face(out: number[], p: Point, q: Point, r: Point, s: Point | null, color: Colour): void {
+  const n = norm(cross(sub(q, p), sub(r, p))),
+    k = 0.76 + Math.abs(n[1]) * 0.32 + Math.abs(n[2]) * 0.13 + Math.abs(n[0] * 0.14 + n[2] * 0.11 + n[1] * 0.05);
+  const lit = (x: number) => x * (k + (1 - k) * Math.max(0, x - 0.45));
+  const [red, green, blue] = rgb(color);
+  const c: Rgb = [lit(red), lit(green), lit(blue)];
+  v(out, p, c);
+  v(out, q, c);
+  v(out, r, c);
+  if (s) {
+    v(out, r, c);
+    v(out, s, c);
+    v(out, p, c);
+  }
+}
+
+/** The box's six faces, as corner indices: bit 0 is +x, bit 1 +y, bit 2 +z. */
+const SIDES = [
+  [0, 1, 3, 2],
+  [4, 5, 7, 6],
+  [0, 1, 5, 4],
+  [2, 3, 7, 6],
+  [0, 2, 6, 4],
+  [1, 3, 7, 5],
+] as const;
+
+/** A box centred on (x, y, z), `w` by `h` by `d`, turned by `rz`, then `rx`, then `ry` (radians). */
+export function box(
+  out: number[],
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  c: Colour,
+  ry = 0,
+  rx = 0,
+  rz = 0,
+): void {
+  const X = Math.cos(rx),
+    Y = Math.cos(ry),
+    Z = Math.cos(rz),
+    A = Math.sin(rx),
+    B = Math.sin(ry),
+    C = Math.sin(rz);
+  const a: Point[] = [];
+  for (let i = 0; i < 8; i++) {
+    const u = w * (i & 1 ? 0.5 : -0.5),
+      v = h * (i & 2 ? 0.5 : -0.5),
+      r = d * (i & 4 ? 0.5 : -0.5);
+    const t = u * Z - v * C,
+      k = u * C + v * Z,
+      m = k * A + r * X;
+    a.push([x + t * Y + m * B, y + k * X - r * A, z - t * B + m * Y]);
+  }
+  for (const [i, j, k, l] of SIDES) face(out, a[i] as Point, a[j] as Point, a[k] as Point, a[l] as Point, c);
+}
+
+/** A prism of `N` sides and radius `r` from `p` to `q`: its sides as quads, its ends as fans. */
+export function rod(out: number[], p: Point, q: Point, r: number, c: Colour, N = 6): void {
+  const n = norm(sub(q, p)),
+    e = norm(cross(n, Math.abs(n[1]) < 0.89 ? [0, 1, 0] : [1, 0, 0])),
+    f = cross(n, e);
+  let a: Point = p,
+    b: Point = q;
+  for (let i = 0; i <= N; i++) {
+    const ang = (i * 6.2831853) / N,
+      co = Math.cos(ang),
+      si = Math.sin(ang);
+    const delta: Point = [r * (e[0] * co + f[0] * si), r * (e[1] * co + f[1] * si), r * (e[2] * co + f[2] * si)];
+    const l: Point = [p[0] + delta[0], p[1] + delta[1], p[2] + delta[2]],
+      k: Point = [q[0] + delta[0], q[1] + delta[1], q[2] + delta[2]];
+    if (i) {
+      face(out, a, l, k, b, c);
+      face(out, p, a, l, null, c);
+      face(out, q, b, k, null, c);
+    }
+    a = l;
+    b = k;
+  }
+}
+
+/** A disc of radius `r` at (x, y, z) facing the camera of basis `m`, its colour scaled by `intensity`. */
+export function glow(
+  out: number[],
+  m: Basis,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  color: Colour,
+  intensity = 1,
+): void {
+  const f = (u: number, v: number): Point => [
+    x + r * (m.R[0] * u + m.U[0] * v),
+    y + r * (m.R[1] * u + m.U[1] * v),
+    z + r * (m.R[2] * u + m.U[2] * v),
+  ];
+  const [red, green, blue] = rgb(color);
+  sheet(out, f(-1, 1), f(1, 1), f(1, -1), f(-1, -1), [red * intensity, green * intensity, blue * intensity]);
+}
+
+/** A batch packed for the GPU: its specs in drawing order, and its `count` floats at the start of `data`. */
+export interface Packed {
+  readonly specs: readonly Spec[];
+  readonly data: Float32Array;
+  readonly count: number;
+}
+
+/** `o`'s specs, plain first, then tiles and sprites by picture in the order each was first drawn, then glow, and
+ *  their vertices packed into `spare` where it has room, else into new floats (twice `spare`'s, when given, so a
+ *  growing frame is not given new ones each time). */
+export function pack(o: Bucket, spare: Float32Array | null = null): Packed {
+  const specs: Spec[] = [],
+    arrays: number[][] = [];
+  let count = 0;
+  function add(mode: Mode, tex: Picture | null, arr: number[]): void {
+    if (!arr.length) return;
+    specs.push({ mode, tex, off: count / FLOATS, len: arr.length / FLOATS });
+    arrays.push(arr);
+    count += arr.length;
+  }
+  add(0, null, o.plain);
+  for (const [c, a] of o.tile) add(1, c, a);
+  for (const [c, a] of o.sprite) add(2, c, a);
+  add(5, null, o.glow);
+  const data =
+    spare && spare.length >= count ? spare : new Float32Array(spare ? Math.max(count, spare.length * 2) : count);
+  let at = 0;
+  for (const arr of arrays) {
+    data.set(arr, at);
+    at += arr.length;
+  }
+  return { specs, data, count };
+}

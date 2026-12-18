@@ -3,7 +3,18 @@
 // starts, so nothing the page says before the game's code has loaded is lost.
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
-import { type PerfSaid, type Start, type ToGame, type ToPage, unhandled, type View } from '../platform/messages.ts';
+import {
+  type Choice,
+  type FilmSaid,
+  type MenuSaid,
+  type PerfSaid,
+  type Prefs,
+  type Start,
+  type ToGame,
+  type ToPage,
+  unhandled,
+  type View,
+} from '../platform/messages.ts';
 import type { Platform, Store } from '../platform/platform.ts';
 import type { Line } from '../platform/words.ts';
 import { openStore } from './store.ts';
@@ -30,10 +41,15 @@ export class PageLink implements Platform {
   pad: Pad | null = null;
   perfShown = false;
   search = '';
+  prefs: Prefs | null = null;
+  begun = false;
+  film: FilmSaid | null = null;
   readonly sound: SoundOut;
   readonly store: Store;
   private input: InputEvent[] = [];
+  private choices: Choice[] = [];
   private readonly faults = new Set<string>();
+  private shownHeard: ((hidden: boolean) => void) | null = null;
   private readonly send: (message: ToPage) => void;
 
   constructor(send: (message: ToPage) => void, storage: IDBFactory | undefined) {
@@ -44,7 +60,7 @@ export class PageLink implements Platform {
 
   /** The page as it stood when it started the game. */
   begin(start: Start): void {
-    [this.view, this.perfShown, this.search] = [start.view, start.perf, start.search];
+    [this.view, this.perfShown, this.search, this.begun] = [start.view, start.perf, start.search, start.begun];
   }
 
   heard(message: PageSaid): void {
@@ -59,6 +75,22 @@ export class PageLink implements Platform {
       case 'clock':
         this.sound.heardClock(message.clock);
         return;
+      case 'prefs':
+        this.prefs = message.prefs;
+        return;
+      case 'choice':
+        this.choices.push(message.choice);
+        return;
+      case 'shown':
+        this.shownHeard?.(message.hidden);
+        return;
+      case 'film': {
+        // A new picture replaces the last, which is let go; a word with none keeps it.
+        const frame = message.film.frame ?? this.film?.frame ?? null;
+        if (message.film.frame && this.film?.frame && this.film.frame !== message.film.frame) this.film.frame.close();
+        this.film = { ...message.film, frame };
+        return;
+      }
       default:
         unhandled(message);
     }
@@ -71,8 +103,26 @@ export class PageLink implements Platform {
     return taken;
   }
 
+  takeChoices(): readonly Choice[] {
+    const taken = this.choices;
+    this.choices = [];
+    return taken;
+  }
+
+  menus(said: MenuSaid): void {
+    this.send(said);
+  }
+
   lock(want: boolean): void {
     this.send({ kind: 'lock', want });
+  }
+
+  onShown(heard: (hidden: boolean) => void): void {
+    this.shownHeard = heard;
+  }
+
+  playFilm(play: boolean): void {
+    this.send({ kind: 'film', play });
   }
 
   showPerf(perf: PerfSaid): void {

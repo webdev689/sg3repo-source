@@ -13,7 +13,7 @@ code:
 What every part of the game that steps agrees on: the tick, and the fingerprint its runs are held to. The room runs the
 game as the one authority, and each browser runs the same steps again to show its own moves at once. They come out the
 same to the bit wherever they run, so the room never has to correct a prediction made with the same inputs
-([[The Rules Agree to the Bit]]). How a body moves is [[The Walker]]'s, its weapons and look [[Combat]]'s.
+([[The Rules Agree to the Bit]]). What steps is the mission ([[The Hollow Orbit's Parts]]).
 
 ## How it works
 
@@ -30,9 +30,9 @@ same to the bit wherever they run, so the room never has to correct a prediction
 - The `door` crate holds the memory a door hands across: `reserve` and `release` for bytes JavaScript writes into,
   and `hand_over`, which hands bytes of any length out as one number, the address in its high 32 bits and the length
   in its low 32. With the code flatc writes, it is the only code that makes or reads raw memory.
-- The crates that step have one door for the page, `combat-wasm`, holding the walker too, and the room has
-  `room-wasm`. At load the page checks a module's exports by name and kind (`shared/doors.ts`), and its
-  layout against the layout it was built with.
+- The mission has its door for the page, `mission-wasm`, and the room has `room-wasm`, which holds the mission too. At
+  load the page checks a module's exports by name and kind (`shared/doors.ts`), and its layout against the layout it was
+  built with.
 - `cargo xtask wasm` builds them for release into `generated/wasm/` ([[The Doors Import Nothing]]). The toolchain's
   library source, where rust-src is installed, is written as `/rustc/` and the compiler's commit, as a toolchain
   without it writes it, so the bytes are the same either way.

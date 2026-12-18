@@ -26,20 +26,25 @@ Its code sits in layers that import only downward ([[The Client Has One-Way Laye
 |---|---|---|
 | `page` | The page | Hears the player, plays sound, shows the canvas and the lines the player reads |
 | `platform` | Both | The messages between the threads, and what the game may ask of the page |
-| `rules` | The game thread | The walker and combat, through their WebAssembly door |
-| `net` | The game thread | Reaches the room, signs in, predicts the player's moves |
+| `rules` | The game thread | The mission's rules, through their WebAssembly door |
+| `net` | The game thread | Reaches the room, signs in, and holds the player's run to the room's |
 | `gpu` | The game thread | Draws with WebGPU |
-| `game` | The game thread | Runs the frames and holds the world |
+| `mission` | The game thread | Draws The Hollow Orbit and its HUD, as ChatGPT built them |
+| `game` | The game thread | Plays the mission: its loop, its input, and the frames it draws |
 | `room` | Its own worker | The room a player plays alone |
+
+The page hosts the input, the menus, the sound, the pointer's lock and the title film. The game's thread runs the
+mission and draws everything into the one canvas, and the two speak in `ToGame` and `ToPage` messages. The worker
+starts as the page loads, so the mission loads while the opening plays, and the title's start hands the game `begun`.
 
 Each part has its own note:
 
 - [[The Game Thread]]: the game in a worker, and what the page does for it.
 - [[GPU Drawing]]: how the game thread draws.
 - [[The Rules]]: the tick and the fingerprint every part that steps agrees on, the same to the bit in the room and
-  in every browser, and the WebAssembly door combat (with the walker) is called through.
-- [[The Room]]: the one authority over a shared space, which takes each player's inputs in order and sends each the
-  snapshot built for them.
+  in every browser, and the WebAssembly door the mission is called through.
+- [[The Room]]: the one authority over a shared space, which steps each player's run of the mission with their inputs
+  in order and answers each with its run's fingerprint.
 - [[Messages]]: every message between a browser and its room, one schema for each direction, with the protocol's
   version that turns away a page built on another.
 - [[Accounts]]: sign-in on its own Worker over D1. Every player starts as a guest; a room learns who joins through a
@@ -47,6 +52,5 @@ Each part has its own note:
 - [[The Server]]: the rooms online, a Durable Object for each, behind a Worker that turns away each join no room
   would take; the same host runs the room a player plays alone.
 - [[The Connection]]: how the game reaches its room, online or alone, signs in, and holds on to it.
-- [[Prediction]]: the player's own moves shown at once, corrected by the room's word, and everyone else drawn between
-  the room's snapshots.
+- [[Prediction]]: the player's own run played at once in the page, and held to the room's by its fingerprint.
 - [[The Art]]: the art, film and sound, out of Stargrim's own R2 bucket by the hash of each file's bytes.

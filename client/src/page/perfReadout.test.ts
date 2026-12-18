@@ -16,7 +16,7 @@ test('the readout is asked for by perf among the address query names, and only s
   for (const search of ['', '?perfume', '?a=perf', '?xperf']) assert.equal(perfAsked(search), false, search);
 });
 
-test('with a room joined, the readout says its lag, how much that strays, and the share of snapshots lost', () => {
+test('with a room joined, the readout says its lag, how much that strays, and the share of answers lost', () => {
   const link = { lagMs: 41.26, strayMs: 3.04, lost: 0.0125 };
   const lines = perfLines({ frameMs: 16.66, worstMs: 21.04, cpuMs: 0.31, gpuMs: null, link }, 0).split('\n');
   assert.deepEqual(lines.slice(3, 5), ['lag 41.3 ms, ±3.0', 'lost 1.3%']);

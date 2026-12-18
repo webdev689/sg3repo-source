@@ -1,0 +1,401 @@
+//! The run: logic.js's object `r` from `createRun(profile, hooks)`, every field it reads, and the small helpers its
+//! rules share (`fx`, `pan`, `com`, `near`, `spawn`, `burst`, `stain`). The hooks are events the run keeps until the
+//! page or the room drains them, in the order the reference calls them.
+
+use crate::events::Event;
+use crate::maths::{Random, angle, clamp, hypot, int32, max};
+use crate::parts::{
+    Action, Dash, Discharge, Enemy, Frag, HitKind, Look, Mark, Note, Options, Ordnance, Player, Pod, Shock, Stain,
+    Status, Thrown, Trace,
+};
+use crate::profile::Profile;
+use crate::tables::{Fallen, Gun, Kind, LOST_TEAM, Step};
+use alloc::string::String;
+use alloc::vec::Vec;
+
+/// The run.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Run {
+    pub profile: Profile,
+    /// The shell's `saved`: the last file saved, normalized, which the crossing resumes. Practice never touches it.
+    pub saved: Option<Profile>,
+    pub options: Options,
+    pub step: Step,
+    pub t: f64,
+    pub age: f64,
+    pub act: f64,
+    pub action: Action,
+    /// Rounds in each gun held, in the order they were first held.
+    pub ammo: Vec<(Gun, u32)>,
+    pub gun: Option<Gun>,
+    pub player: Player,
+    pub host: Vec<Enemy>,
+    pub note: Option<Note>,
+    pub wave: u32,
+    pub shake: f64,
+    pub hit: f64,
+    pub hurt: f64,
+    pub hit_kind: HitKind,
+    pub from: Option<f64>,
+    pub n: u32,
+    pub dead: bool,
+    pub paused: bool,
+    pub marks: Vec<Mark>,
+    pub discharge: Option<Discharge>,
+    pub shock: Option<Shock>,
+    pub trace: Option<Trace>,
+    pub sprint: bool,
+    pub last_tag: u32,
+    pub ordnance: Ordnance,
+    pub thrown: Option<Thrown>,
+    pub respawn: Step,
+    pub aim: f64,
+    pub recoil: f64,
+    pub walk: f64,
+    pub step_timer: f64,
+    pub door: f64,
+    pub kills: u32,
+    pub alarm: f64,
+    pub dash: Option<Dash>,
+    pub evade_at: f64,
+    pub request_dash: bool,
+    /// When each store was used, by id.
+    pub used: [Option<f64>; 11],
+    pub repair: f64,
+    pub amount: Option<f64>,
+    pub chain: u32,
+    pub last_kill: f64,
+    pub frag: Option<Frag>,
+    pub frags: u32,
+    pub entry: Option<Look>,
+    /// The Bulwark's pods, in the order they were called, kept once hatched, shot or cancelled.
+    pub brood: Vec<Pod>,
+    pub brood_calls: u32,
+    /// Hatchlings the player killed.
+    pub brood_kills: u32,
+    pub pods_broken: u32,
+    /// When the first pods were called.
+    pub seeded_at: Option<f64>,
+    /// `Math.random` where the rules use it: the starter roll.
+    pub random: Random,
+    /// `Math.random` where only the picture uses it: each burst's seed and a scorch's size.
+    pub scatter: Random,
+    pub(crate) events: Vec<Event>,
+}
+
+/// The player a checkpoint or a scene sets down at `(x, z)`.
+const fn player_at(x: f64, z: f64) -> Player {
+    Player {
+        x,
+        z,
+        y: 1.61,
+        yaw: 0.0,
+        pitch: -0.045,
+        hp: 100.0,
+        lag: 100.0,
+        regen: 0.0,
+        stam: 100.0,
+        vx: 0.0,
+        vz: 0.0,
+        bob: 0.0,
+        tired: false,
+    }
+}
+
+impl Run {
+    /// `createRun(profile, hooks)` with the hooks' `options`, the shell's saved file, and the seed of the run's two
+    /// generators: at the title, nothing entered and nothing said.
+    #[must_use]
+    pub fn new(profile: Profile, saved: Option<Profile>, options: Options, seed: u32) -> Self {
+        let frags = if profile.drill { 2 } else { 0 };
+        let mut run = Self {
+            profile,
+            saved,
+            options,
+            step: Step::Title,
+            t: 0.0,
+            age: 0.0,
+            act: 0.0,
+            action: Action::Idle,
+            ammo: Vec::new(),
+            gun: None,
+            player: player_at(0.0, 0.0),
+            host: Vec::new(),
+            note: None,
+            wave: 0,
+            shake: 0.0,
+            hit: 0.0,
+            hurt: 0.0,
+            hit_kind: HitKind::None,
+            from: None,
+            n: 0,
+            dead: false,
+            paused: false,
+            marks: Vec::new(),
+            discharge: None,
+            shock: None,
+            trace: None,
+            sprint: false,
+            last_tag: 0,
+            ordnance: Ordnance::Locked,
+            thrown: None,
+            respawn: Step::Search,
+            aim: 0.0,
+            recoil: 0.0,
+            walk: 0.0,
+            step_timer: 0.0,
+            door: 0.0,
+            kills: 0,
+            alarm: 0.0,
+            dash: None,
+            evade_at: -2.0,
+            request_dash: false,
+            used: [None; 11],
+            repair: -5.0,
+            amount: None,
+            chain: 0,
+            last_kill: -5.0,
+            frag: None,
+            frags,
+            entry: None,
+            brood: Vec::new(),
+            brood_calls: 0,
+            brood_kills: 0,
+            pods_broken: 0,
+            seeded_at: None,
+            random: Random { state: seed },
+            // A second stream, so the pictures never move the starter roll.
+            scatter: Random { state: seed ^ 0x9e37_79b9 },
+            events: Vec::new(),
+        };
+        run.reset_player(0.0, 0.0);
+        run
+    }
+
+    /// A run as the page and the room begin one: a fresh file at the title, which the crossing leaves for `saved`
+    /// when there is one, as the reference's shell begins it.
+    #[must_use]
+    pub fn at_title(saved: Option<Profile>, options: Options, seed: u32) -> Self {
+        let mut run = Self::new(Profile::new_file(), saved, options, seed);
+        run.enter(Step::Title);
+        run
+    }
+
+    /// The events since the last drain, oldest first.
+    pub fn drain(&mut self) -> Vec<Event> {
+        core::mem::take(&mut self.events)
+    }
+
+    /// `resetPlayer(z, x)`.
+    pub(crate) fn reset_player(&mut self, z: f64, x: f64) {
+        self.dash = None;
+        self.evade_at = -2.0;
+        self.request_dash = false;
+        self.player = player_at(x, z);
+        self.shake = 0.0;
+        self.hurt = 0.0;
+        self.hit = 0.0;
+        self.aim = 0.0;
+        self.walk = 0.0;
+        self.recoil = 0.0;
+        self.act = 0.0;
+        self.dead = false;
+        self.action = Action::Idle;
+    }
+
+    /// `fx(name, pan, voice)`: a sound, panned between -1 and 1.
+    pub(crate) fn fx(&mut self, name: &'static str, pan: f64, voice: Option<&'static str>) {
+        self.events.push(Event::Fx { name, pan: clamp(pan, -1.0, 1.0), voice });
+    }
+
+    /// `fx(name)`: a sound in the middle, voiced as itself.
+    pub(crate) fn sound(&mut self, name: &'static str) {
+        self.fx(name, 0.0, Some(name));
+    }
+
+    /// `fx(name, pan)`, voiced as itself.
+    pub(crate) fn panned(&mut self, name: &'static str, pan: f64) {
+        self.fx(name, pan, Some(name));
+    }
+
+    /// `pan(e)`: how far left or right of the look a point on the ground is, for a sound.
+    #[must_use]
+    pub fn pan(&self, x: f64, z: f64) -> f64 {
+        libm::sin(libm::atan2(x - self.player.x, self.player.z - z) - self.player.yaw) * 0.8
+    }
+
+    /// `near(x, z)`: how far the player stands from a point.
+    #[must_use]
+    pub fn near(&self, x: f64, z: f64) -> f64 {
+        hypot(&[x - self.player.x, z - self.player.z])
+    }
+
+    /// `readTag()`: the fallen member whose tag is in reach, in the rooms they fell in.
+    #[must_use]
+    pub fn read_tag(&self) -> Option<&'static Fallen> {
+        if !matches!(self.step, Step::Survivors | Step::Vault | Step::Breach) {
+            return None;
+        }
+        LOST_TEAM.iter().find(|member| self.near(member.x, member.z) < 2.72)
+    }
+
+    /// `com(text, dur, who)`: a line of dialogue.
+    pub(crate) fn com(&mut self, text: String, dur: f64, who: &str) {
+        let said = [who, " · ", &text].concat();
+        self.note = Some(Note { who: who.into(), text, end: self.t + dur, born: self.t, tag: None });
+        if who == "Venn" && self.step != Step::Meeting {
+            self.sound("comm");
+        }
+        self.events.push(Event::Announce { text: said });
+    }
+
+    /// `com(text, dur)`, in Venn's voice.
+    pub(crate) fn venn(&mut self, text: &str, dur: f64) {
+        self.com(text.into(), dur, "Venn");
+    }
+
+    /// `hooks.save(profile)`, which the shell also keeps as its saved file unless it is practice.
+    pub(crate) fn save(&mut self) {
+        self.events.push(Event::Save { profile: self.profile.json() });
+        if !self.profile.practice {
+            self.saved = self.profile.normalized();
+        }
+    }
+
+    /// `checkpoint(step)`.
+    pub(crate) fn checkpoint(&mut self, step: Step) {
+        self.profile.save = step;
+        self.respawn = step;
+        self.save();
+    }
+
+    /// `pose(name)`.
+    pub(crate) fn pose(&mut self, action: Action) {
+        self.action = action;
+        self.act = 0.0;
+    }
+
+    /// `spawn(kind, x, z, delay)`: an enemy, hidden and inert for `delay` seconds.
+    pub fn spawn(&mut self, kind: Kind, x: f64, z: f64, delay: f64) -> usize {
+        let full = match kind {
+            Kind::Bulwark => 21.0,
+            Kind::Husk => 5.0,
+            Kind::Skitter => 2.0,
+        };
+        self.n += 1;
+        self.host.push(Enemy {
+            kind,
+            x,
+            z,
+            id: self.n,
+            t: -delay,
+            appearance: if delay > 0.0 { 0.0 } else { 1.0 },
+            hp: full,
+            full,
+            status: Status::Walk,
+            age: 0.0,
+            hurt: 0.0,
+            cool: if kind == Kind::Bulwark { 1.72 } else { 0.6 },
+            mask: 0,
+            parts: [6.0, 6.0, 9.0],
+            round: 0,
+            wind: false,
+            dealt: false,
+            volley: None,
+            echo: None,
+            shattered: None,
+            last_break: None,
+            down_at: None,
+            kill_at: None,
+            brood_id: None,
+            severed: false,
+            first_break: None,
+            rage: None,
+            wounds: Vec::new(),
+            drops: Vec::new(),
+            down_yaw: None,
+        });
+        self.host.len() - 1
+    }
+
+    /// `wave(n)`: the siege's waves of 5, 8 and 17.
+    pub(crate) fn wave(&mut self, n: u32) {
+        let total = [0, 5, 8, 17][n as usize];
+        for i in 0..total {
+            let flank = n == 2 && i % 3 == 1;
+            let x = if flank {
+                (if i % 2 == 1 { 1.0 } else { -1.0 }) * 13.6
+            } else {
+                (f64::from((i * 5 + 2 * n) % 13) - 6.0) * 1.46
+            };
+            let z = if flank { -110.0 } else { -115.0 - f64::from(i * 3 % 5) };
+            let husk = if n == 3 { i % 3 == 0 } else { i % 4 == 3 };
+            let delay = f64::from(i) * if n == 3 { 0.09 } else { 0.86 };
+            self.spawn(if husk { Kind::Husk } else { Kind::Skitter }, x, z, delay);
+        }
+    }
+
+    /// `burst(x, y, z, color, n, speed)`: sparks, which the page makes from the seed handed with them.
+    pub(crate) fn burst(&mut self, at: [f64; 3], color: &'static str, count: u32, speed: f64) {
+        self.scatter.draw();
+        let [x, y, z] = at;
+        self.events.push(Event::Burst { x, y, z, color, count, speed, born: self.t, seed: self.scatter.state });
+    }
+
+    /// `stain(x, z, type, radius, level)`: a floor decal, the oldest of 52 dropped.
+    pub(crate) fn stain(&mut self, x: f64, z: f64, kind: Stain, radius: f64) {
+        if self.marks.len() >= 52 {
+            self.marks.remove(0);
+        }
+        let seed = int32(f64::from(self.n) * 3323.0 + self.t * 16.0);
+        self.marks.push(Mark { x, z, kind, radius, level: 0.0, seed, born: self.t });
+    }
+
+    /// The rounds in `gun`, if it is held.
+    #[must_use]
+    pub fn rounds(&self, gun: Gun) -> Option<u32> {
+        self.ammo.iter().find(|(held, _)| *held == gun).map(|(_, rounds)| *rounds)
+    }
+
+    /// Sets the rounds in `gun`, holding it from now on if it was not.
+    pub(crate) fn load(&mut self, gun: Gun, rounds: u32) {
+        match self.ammo.iter_mut().find(|(held, _)| *held == gun) {
+            Some((_, held)) => *held = rounds,
+            None => self.ammo.push((gun, rounds)),
+        }
+    }
+
+    /// Whether the store with `id` has been used.
+    #[must_use]
+    pub fn is_used(&self, id: usize) -> bool {
+        self.used[id].is_some()
+    }
+
+    /// `outside()`.
+    #[must_use]
+    pub const fn outside(&self) -> bool {
+        self.step.outside()
+    }
+
+    /// `hurt(e, amt)`: damage from something at `(x, z)`, with the direction it came from.
+    pub(crate) fn harm(&mut self, x: f64, z: f64, amt: f64) {
+        if self.player.hp <= 0.0 {
+            return;
+        }
+        let me = self.player;
+        let before = me.hp;
+        self.player.hp = max(0.0, me.hp - amt * if self.options.story { 0.45 } else { 1.0 });
+        self.player.regen = 3.2;
+        self.hurt = 1.0;
+        self.shake = max(self.shake, 0.14);
+        self.from = Some(angle(libm::atan2(x - me.x, me.z - z) - me.yaw));
+        self.panned("hit", self.pan(x, z));
+        if before >= 35.0 && self.player.hp < 35.0 {
+            self.sound("trauma");
+        }
+        if self.player.hp == 0.0 {
+            self.dead = true;
+            self.events.push(Event::Defeat);
+        }
+    }
+}

@@ -2,16 +2,17 @@
 //! it is read.
 
 use crate::MESSAGE_MOST;
-use crate::wire::to_room::{Buttons, Controls as Held, TO_ROOM_IDENTIFIER, root_as_to_room_with_opts};
-use combat::{ArmsControls, Ask, Button, Controls};
+use crate::wire::to_room::{Flags, Held, Options as Wanted, TO_ROOM_IDENTIFIER, root_as_to_room_with_opts};
 use flatbuffers::{InvalidFlatbuffer, VerifierOptions};
+use mission::json::{Value, parse};
+use mission::{Act, Options};
 
 /// A message to a room, as read.
 #[derive(Debug, PartialEq)]
 pub enum ToRoom {
-    /// The protocol the page was built with. Its ticket is the host's, redeemed before the player joins, so the room
-    /// reads only the protocol.
-    Hello { protocol: u32 },
+    /// The protocol the page was built with, and the settings its player's run is made with. Its ticket is the
+    /// host's, redeemed before the player joins, so the room reads only these.
+    Hello { protocol: u32, options: Options },
     /// The newest inputs, oldest first.
     Inputs(Vec<room::Input>),
 }
@@ -29,16 +30,22 @@ pub enum Unread {
     Unknown,
     /// More inputs than a page sends at once: how many it held.
     TooMany(usize),
+    /// Acts no page's run took: over `ACTS_MOST` bytes, not JSON, an act the run does not know, a second for one
+    /// input, or for an input the message does not hold.
+    NotActs,
 }
 
-/// What the verifier lets a browser's message be: two tables deep and two in all (the message and its body), and no
-/// bigger than an honest message of 8 inputs, so a ninth is refused before a field is read. `cargo test -p protocol`
-/// measures that size anew and fails when the schema has moved it.
+/// What the verifier lets a browser's message be: three tables deep (the message, its body, an input's acts), ten in
+/// all, and no bigger than an honest message of 8 inputs each with the longest acts, so a ninth is refused before a
+/// field is read. `cargo test -p protocol` measures that size anew and fails when the schema has moved it.
 pub(crate) const FROM_A_BROWSER: VerifierOptions =
-    VerifierOptions { max_depth: 2, max_tables: 2, max_apparent_size: 497, ignore_missing_null_terminator: false };
+    VerifierOptions { max_depth: 3, max_tables: 10, max_apparent_size: 2989, ignore_missing_null_terminator: false };
 
-/// The most inputs a message holds: the newest a page sends again each time (`SENT_MOST` in its prediction).
+/// The most inputs a message holds: the newest a page sends again each time (`SENT_MOST` in its link).
 pub(crate) const INPUTS_MOST: usize = 8;
+
+/// The most bytes one input's acts may have as JSON: far past the most a tick takes (a look confirmed, about 90).
+pub const ACTS_MOST: usize = 256;
 
 /// Reads a browser's message.
 pub fn read_to_room(bytes: &[u8]) -> Result<ToRoom, Unread> {
@@ -51,35 +58,69 @@ pub fn read_to_room(bytes: &[u8]) -> Result<ToRoom, Unread> {
     }
     let message = root_as_to_room_with_opts(&FROM_A_BROWSER, bytes).map_err(Unread::Refused)?;
     if let Some(hello) = message.body_as_hello() {
-        return Ok(ToRoom::Hello { protocol: hello.protocol() });
+        return Ok(ToRoom::Hello { protocol: hello.protocol(), options: options_of(hello.options()) });
     }
     let inputs = message.body_as_inputs().ok_or(Unread::Unknown)?;
     let held = inputs.inputs().map_or(0, |held| held.len());
     if held > INPUTS_MOST {
         return Err(Unread::TooMany(held));
     }
-    let read = inputs.inputs().into_iter().flatten().map(|input| room::Input {
-        sequence: input.sequence(),
-        seen: input.seen(),
-        controls: controls_of(input.controls()),
-    });
-    Ok(ToRoom::Inputs(read.collect()))
+    let mut read: Vec<room::Input> = inputs
+        .inputs()
+        .into_iter()
+        .flatten()
+        .map(|input| room::Input {
+            sequence: input.sequence(),
+            fingerprint: input.fingerprint(),
+            tick: tick_of(input.held()),
+        })
+        .collect();
+    for acts in inputs.acts().into_iter().flatten() {
+        let input = read.iter_mut().find(|input| input.sequence == acts.sequence()).ok_or(Unread::NotActs)?;
+        if !input.tick.acts.is_empty() {
+            return Err(Unread::NotActs);
+        }
+        input.tick.acts = acts_of(acts.json())?;
+    }
+    Ok(ToRoom::Inputs(read))
 }
 
-/// The controls a tick's input holds, as they are: the walker holds each axis to its range as it steps, and the aim
-/// the look's tilt, an ask no page sends asks nothing, and a button's bit no page sets is let go.
-fn controls_of(held: &Held) -> Controls {
-    let (forward, sideways, yaw) = (held.forward(), held.sideways(), held.yaw());
-    let walker = walker::Controls { forward, sideways, yaw, run: held.run(), crouch: held.crouch(), jump: held.jump() };
-    let buttons = held.buttons();
-    let button = |pressed, held| Button { pressed: buttons.contains(pressed), held: buttons.contains(held) };
-    let arms = ArmsControls {
-        ask: Ask::of(held.ask()),
-        swing: button(Buttons::SwingPressed, Buttons::SwingHeld),
-        fire: button(Buttons::FirePressed, Buttons::FireHeld),
-        aim: buttons.contains(Buttons::Aim),
-        reload: buttons.contains(Buttons::Reload),
-        pitch: held.pitch(),
+/// The settings of a hello's flags, which the host reads too and hands the room as their number; a bit no page sets
+/// is let go.
+#[must_use]
+pub fn options_from_bits(bits: u8) -> Options {
+    options_of(Wanted::from_bits_truncate(bits))
+}
+
+fn options_of(wanted: Wanted) -> Options {
+    let (assist, story, steady) =
+        (wanted.contains(Wanted::Assist), wanted.contains(Wanted::Story), wanted.contains(Wanted::Steady));
+    Options { assist, story, steady }
+}
+
+/// What a tick's input holds, as the page's run took it: a number that is no number reads as 0, as the run reads it,
+/// and a look that is none as no look, which no page's run would have taken at all.
+fn tick_of(held: &Held) -> mission::Input {
+    let flags = held.flags();
+    let finite = |number: f64| if number.is_finite() { number } else { 0.0 };
+    let look = (flags.contains(Flags::Look) && held.yaw().is_finite() && held.pitch().is_finite())
+        .then(|| (held.yaw(), held.pitch()));
+    let moved = mission::Held {
+        x: finite(held.x()),
+        z: finite(held.z()),
+        turn: finite(held.turn()),
+        tilt: finite(held.tilt()),
+        sprint: flags.contains(Flags::Sprint),
+        aim: flags.contains(Flags::Aim),
+        fire: flags.contains(Flags::Fire),
     };
-    Controls { walker, arms }
+    mission::Input { held: moved, look, acts: Vec::new() }
+}
+
+/// An input's acts from their JSON, read as the page's run read them.
+fn acts_of(json: Option<&str>) -> Result<Vec<Act>, Unread> {
+    let json = json.filter(|json| json.len() <= ACTS_MOST).ok_or(Unread::NotActs)?;
+    let acts = parse(json).ok_or(Unread::NotActs)?;
+    let input = mission::Input::from_json(&Value::Object(vec![("acts".into(), acts)])).ok_or(Unread::NotActs)?;
+    Ok(input.acts)
 }

@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { accounts } from './accountsForTests.ts';
+import { SAVE_MOST, keepSave, loadSave } from './saves.ts';
+
+/** A world with one guest's account id. */
+async function world() {
+  const made = accounts();
+  const token = await made.guest();
+  const account = ((await made.ask('GET', '/v1/me', { token })).body['account'] as { id: string }).id;
+  return { ...made, account };
+}
+
+test('a save kept is the one loaded, and the next replaces it', async () => {
+  const { deps, account, clock } = await world();
+  assert.equal(await loadSave(deps.database, account, 'hollow-orbit.3'), null, 'none yet');
+  assert.equal(await keepSave(deps.database, account, 'hollow-orbit.3', '{"save":"search"}', clock.now), true);
+  assert.equal(await keepSave(deps.database, account, 'hollow-orbit.3', '{"save":"vault"}', clock.now), true);
+  assert.equal(await loadSave(deps.database, account, 'hollow-orbit.3'), '{"save":"vault"}');
+});
+
+test('each game keeps its own save', async () => {
+  const { deps, account, clock } = await world();
+  await keepSave(deps.database, account, 'one', '1', clock.now);
+  await keepSave(deps.database, account, 'two', '2', clock.now);
+  assert.equal(await loadSave(deps.database, account, 'one'), '1');
+  assert.equal(await loadSave(deps.database, account, 'two'), '2');
+});
+
+test('a save past its bound, not JSON, under a bad name or for no account is refused', async () => {
+  const { deps, account, clock } = await world();
+  const big = JSON.stringify('x'.repeat(SAVE_MOST));
+  assert.equal(await keepSave(deps.database, account, 'game', big, clock.now), false);
+  assert.equal(await keepSave(deps.database, account, 'game', '{not json', clock.now), false);
+  assert.equal(await keepSave(deps.database, account, 'Bad Name', '{}', clock.now), false);
+  assert.equal(await keepSave(deps.database, 'no-such-account', 'game', '{}', clock.now), false);
+  assert.equal(await loadSave(deps.database, account, 'game'), null);
+});

@@ -2,80 +2,42 @@
 type: system
 status: live
 code:
-  - client/src/rules/combat.ts#combatFrom
-  - client/src/rules/combat.ts#loadCombat
+  - client/src/net/missionLink.ts#openMissionLink
+  - client/src/rules/mission.ts#loadMission
   - client/src/game/fixedStep.ts#FixedStep
-  - client/src/game/controls.ts#PLACEHOLDER_BINDINGS
-  - client/src/game/controls.ts#HeldControls
-  - client/src/game/camera.ts#Camera
-  - client/src/game/game.ts#runGame
-  - client/src/net/roomLink.ts#openRoomLink
-  - client/src/net/prediction.ts#Prediction
-  - client/src/net/snapshots.ts#SnapshotKeeper
-  - client/src/net/smoothing.ts#PLACEHOLDER_SMOOTHING
-  - client/src/net/interpolation.ts#DrawClock
-  - client/src/net/interpolation.ts#bodiesAt
   - client/src/net/linkMeasure.ts#LinkMeasure
+  - client/src/net/pace.ts#Pace
 ---
 # Prediction
 
-The player's own body moves the moment they press, though the room ([[The Room]]) is the only authority: the game
-runs the same walker the room does, on the same course ([[The Walker]]), and the room's word corrects it only where
-they part. Everyone
-else is drawn a little behind, between places the room truly showed. [[The Connection]] says how the game reaches the
-room.
+The player's own run moves the moment they press, though the room ([[The Room]]) is the only authority: the page
+plays its own run of the mission with the same rules the room does, and never waits for it. [[The Connection]] says
+how the game reaches the room.
 
 ## How it works
 
 - **Ticks.** The game plays the rules' ticks, 60 a second, whatever the frame rate (`game/fixedStep.ts`): a frame plays
   the whole ticks its time adds up to and carries the rest to the next. A long frame (a stall, a tab come back) plays
-  at most 18 ticks, the 24 a room waits on late inputs less the 6 it lets them run ahead, and lets the rest of its
-  time go.
-- **Controls.** Each tick reads the controls held (`game/controls.ts`): keys by where they sit on the keyboard, so any
-  layout moves the same way, and the standard pad's left stick past a dead zone. Losing the keyboard lets every key
-  go. The game page is seen from above, north up, so a push up walks the body forward with the look held north, and a
-  push right sideways. The bindings are placeholders, `PLACEHOLDER_BINDINGS`, until the owner sets how a body is moved
-  ([[How the Probe Is Moved]]).
-- **Combat in the browser** (`rules/combat.ts`) is the same walker and combat the room steps fighters with, built as
-  `combat.wasm` and loaded through its door ([[Combat]]): its exports are checked by name and kind, and its layout
-  against the one this build was made with, before a step is taken. The room's link sets its course to the room's. A
-  module that does not download or compile stops the start with "The game failed to load: check your connection, then
-  reload."; one that fails those checks, with "The game failed to start: reload the page to try again."
-- **Each tick** (`net/prediction.ts`): the input is stepped at once, then numbered, from 1 for each join, so a step
-  that throws makes no input and leaves no gap the room refuses; kept until the room takes it; and sent with up to 7
-  kept before it, so a message lost costs nothing ([[Messages]]). No input is made, and nothing predicted, while 120
-  wait, two seconds of them, as an input let go would leave a gap the room refuses. That is as many messages as the
-  room takes from a socket at once (`WAITING_MOST` is `MESSAGES_BURST`), so all a network held back goes through when
-  it lets them go at once; a test holds back four seconds of them.
-- **The room's word.** Each snapshot says how many of the player's inputs the room has taken, stepped or let go as
-  taken, and where their fighter stands, its body and its arms: after the last input it stepped, and after any tick
-  since that stepped them holding no control. Combat fills in what each fighter the room sends reads as. Where the
-  fighter is, to the bit in
-  its state, what was predicted at the last input taken, the prediction from there on is already right and nothing is
-  stepped again, as it is while the room agrees; a word at the input it took last time is checked against its last
-  word. Else the inputs not yet taken are stepped again on the room's word.
-- **A correction eased** (`net/smoothing.ts`, as No Shores' `settle`). The walker's body stands at the room's place at
-  once; only the drawing glides there, closing all but about a third of the gap in 0.07 seconds, the camera with it.
-  A correction that moves the last tick otherwise than the one before moves the one before with it until the next
-  tick, so the body drawn between them never jumps at any share of a tick. A correction farther than 2 metres is
-  drawn at once. Both numbers are placeholders, `PLACEHOLDER_SMOOTHING`.
-- **Snapshots made whole** (`net/snapshots.ts`). Each snapshot holds only what changed since one it names; it is laid
-  over that one, and two seconds of them are held. A snapshot older than the newest, or built on one not held, is
-  passed over, and the next is built on one the page surely holds.
-- **Others** (`net/interpolation.ts`) are drawn two snapshots behind the newest, about 67 milliseconds, between the two
-  snapshots either side of that moment, so the one after it has nearly always come. The moment drawn runs on at the
-  frames' pace, eased onto the snapshots', and jumps after a pause. It never passes the newest snapshot: a body waiting
-  on a late one stands, never guessed ahead. Within a join it never goes back. Each is drawn as the later snapshot has
-  it, its feet between where the two put them.
-- **Drawing** (`net/roomLink.ts`). Each frame the room's link gives the player's own body between its last two
-  predicted ticks, by the share of a tick the frame is past, with the correction's offset, and everyone else's as
-  above. A tick that plays no input, unheard or with 120 waiting, leaves it standing where it is. The game page draws
-  each from above, the view following the player's own by the placeholder framing ([[GPU Drawing]]).
+  0.14 seconds of its time, at most nine ticks with the share carried, and lets the rest go (`game/game.ts`). A paused
+  or fallen run plays its ticks too, which the rules stand it still in, so the room hears from a player waiting on a
+  menu and never lets them go as away.
+- **Keeping to the room's clock** (`net/pace.ts`). Inputs that wait in the room lengthen the time from each sent to
+  the answer that shows it taken. When even the quickest of a second's answers comes later than the quickest since
+  the join by more than half the room's slack, the page plays one tick fewer, so a page whose clock runs fast never
+  has inputs let go ([[The Room]]).
+- **Each tick** the page steps its run with the player's input, then hands the link (`net/missionLink.ts`) that input
+  and the run's fingerprint. The link numbers it from 1 for each join and sends it with up to seven before it that the
+  room has not yet answered for.
+- **The room's word.** The room steps its own run with the same inputs and answers with its fingerprint; nothing is
+  corrected. Where the two came out otherwise, the room closes the player as disagreed and the page joins again at
+  once, making its run anew from the file the room loads and the seed it draws (`onStart`). Only the room's run saves.
+  A run that had left the title for the campaign goes on through the crossing to its file; one at practice, whose file
+  is never kept, stays at the title.
 - **The link's measure** (`net/linkMeasure.ts`). With `?perf`, the readout shows the lag, from an input sent to the
-  first snapshot that took it, smoothed as TCP smooths its round trip, with how far it strays; and the share of
-  snapshots passed over.
+  first answer that stepped it, smoothed as TCP smooths its round trip, with how far it strays.
 
 ## Limits
 
-- The game page's controls, the smoothing and the view's framing are placeholders until the owner sets them.
-- The game predicts only its own fighter; nothing that others do touches it, as no one meets yet.
+- The page predicts only its own run; nothing others do touches it, as no one meets yet.
+- A network whose answers come more than half the slack slower than at the join, for good, holds the page back a tick
+  a second, a sixtieth of its speed, until it joins again.

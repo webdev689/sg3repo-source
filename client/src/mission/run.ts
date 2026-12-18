@@ -1,0 +1,369 @@
+// The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
+// The rules write it as JSON with exactly these names; the scene draws from that object. The particles `fx` are the
+// one part the rules do not make: they send a burst, and the page makes its particles (`scene/burst.ts`).
+
+/** The mission's steps, in the order a campaign meets them. */
+export type Step =
+  | 'title'
+  | 'crossing'
+  | 'account'
+  | 'survey'
+  | 'descent'
+  | 'wake'
+  | 'create'
+  | 'eyes'
+  | 'history'
+  | 'radio'
+  | 'search'
+  | 'throw'
+  | 'inbound'
+  | 'heavy'
+  | 'breach'
+  | 'survivors'
+  | 'vault'
+  | 'awaken'
+  | 'boss'
+  | 'exit'
+  | 'emerge'
+  | 'pad'
+  | 'siege'
+  | 'strafe'
+  | 'extract'
+  | 'transit'
+  | 'meeting'
+  | 'orbit';
+
+/** A gun, by its key in the armoury. */
+export type Gun = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset' | 'Gatling';
+
+/** What the hands are doing. */
+export type Action = 'idle' | 'fire' | 'reload' | 'equip' | 'throw' | 'frag';
+
+/** A hostile's kind; `fallen` is a lost team member's body, drawn but never spawned. */
+export type Kind = 'skitter' | 'husk' | 'bulwark' | 'fallen';
+
+/** The player: where they stand and look, and their health and stamina. */
+export interface Player {
+  x: number;
+  z: number;
+  /** The eye's height. */
+  y: number;
+  yaw: number;
+  pitch: number;
+  hp: number;
+  /** The health bar's trail, easing toward `hp`. */
+  lag: number;
+  regen: number;
+  stam: number;
+  vx: number;
+  vz: number;
+  /** The walk cycle's phase, radians. */
+  bob: number;
+  tired?: boolean;
+}
+
+/** A point on the floor. */
+export interface Spot {
+  x: number;
+  z: number;
+}
+
+/** A Bulwark strike, locked where the player stood: its lanes, and when it was locked and lands. */
+export interface Volley {
+  tracks: [Spot, Spot][];
+  phase: number;
+  radius: number;
+  power: number;
+  start: number;
+  finish: number;
+}
+
+/** A part's health before its last hit, and when that hit came, for the meter's trail. */
+export interface Echo {
+  was: number;
+  born: number;
+}
+
+/** A hostile. `t` runs from minus its spawn delay: it is hidden while below zero. */
+export interface Host {
+  kind: Kind;
+  x: number;
+  z: number;
+  id: number;
+  t: number;
+  appearance: number;
+  hp: number;
+  full: number;
+  status: string;
+  age: number;
+  hurt: number;
+  cool: number;
+  /** The Bulwark's broken parts, a bit each. */
+  mask: number;
+  /** The Bulwark's three parts' health: two shoulders and the core. */
+  parts: number[];
+  round: number;
+  wind: number;
+  dealt: boolean;
+  volley?: Volley | null;
+  echo?: (Echo | null)[];
+  shattered?: number;
+  lastBreak?: number;
+  downAt?: number;
+  killAt?: number;
+  /** The pod a hatchling rose from; null for every other hostile. */
+  broodId?: number | null;
+  /** The shoulder that broke first, 1 the right: it picks the death. */
+  firstBreak?: number | null;
+  /** The roar when the chest opens, while the recovery allows it. */
+  rage?: { born: number; end: number } | null;
+  /** Where each broken shoulder threw its shell. */
+  wounds?: Wound[];
+  /** The seep a broken shoulder bleeds, in flight. */
+  drops?: Drop[];
+}
+
+/** A broken shoulder: which, where and facing which way it broke, and when. */
+export interface Wound {
+  j: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  born: number;
+}
+
+/** A drop of seep thrown from a broken shoulder. */
+export interface Drop {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  born: number;
+  amber: boolean;
+}
+
+/** A brood pod: where it surfaces, where its root runs from, when it hatches, and how it ended. */
+export interface Pod {
+  id: number;
+  x: number;
+  z: number;
+  fromX: number;
+  fromZ: number;
+  born: number;
+  hatch: number;
+  hatched: number | null;
+  cancelled: number | null;
+  shot: boolean;
+}
+
+/** A particle: shot from a point at a velocity when `born`, falling, for `life` seconds. */
+export interface Particle {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  born: number;
+  life: number;
+  color: string;
+  size: number;
+}
+
+/** A stain on the floor. */
+export interface Mark {
+  x: number;
+  z: number;
+  type: 'ichor' | 'fracture' | 'scorch' | 'seep';
+  radius: number;
+  level: number;
+  seed: number;
+  born: number;
+}
+
+/** A caption: who speaks, the line, and when it shows. `tag` is the lost team member whose tag plays it. */
+export interface Note {
+  who: string;
+  text: string;
+  end: number;
+  born: number;
+  tag?: number;
+}
+
+/** The last shot: where it struck and with what. */
+export interface Trace {
+  x: number;
+  y: number;
+  z: number;
+  born: number;
+  beam: boolean;
+  kind: Gun;
+  impact: boolean;
+  organic: boolean;
+}
+
+/** A Bulwark strike landing, and where its two middle claws struck the deck; `contactMask` skips a broken side. */
+export interface Shock extends Volley {
+  born: number;
+  contactX: number;
+  contactZ: number;
+  contactMask: number;
+  clawHits: [[number, number], [number, number]];
+}
+
+/** The Bulwark's rupture flash. `y` is its height. */
+export interface Discharge {
+  x: number;
+  y?: number;
+  z: number;
+  born: number;
+}
+
+/** A frag's contact with the floor or a wall. */
+export interface Impact {
+  x: number;
+  y: number;
+  z: number;
+  age: number;
+  born: number;
+  impulse: number;
+}
+
+/** A frag in flight, then bursting. */
+export interface Frag {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  origin: [number, number, number];
+  yaw: number;
+  pitch: number;
+  age: number;
+  born: number;
+  hits: Impact[];
+  ticks: number;
+  out: boolean;
+  seed: number;
+}
+
+/** The transmat beacon's flight: from the hand to where it lands. */
+export interface Thrown {
+  origin: [number, number, number];
+  fromX: number;
+  fromZ: number;
+  x: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  reach: number;
+}
+
+/** An evade under way: its direction, and its side for the sound. */
+export interface Dash {
+  x: number;
+  z: number;
+  side: number;
+}
+
+/** The run, as the drawing reads it. */
+export interface Run {
+  step: Step;
+  /** The mission's clock, seconds. */
+  t: number;
+  /** Seconds in this step. */
+  age: number;
+  /** Seconds in this action. */
+  act: number;
+  action: Action;
+  ammo: Partial<Record<Gun, number>>;
+  gun: Gun | null;
+  p: Player;
+  host: Host[];
+  /** The Bulwark's brood pods. */
+  brood: Pod[];
+  /** The particles, made by the page from the rules' bursts. */
+  fx: Particle[];
+  marks: Mark[];
+  note: Note | null;
+  trace?: Trace | null;
+  shock: Shock | null;
+  discharge: Discharge | null;
+  shake: number;
+  recoil: number;
+  hit: number;
+  hitKind: '' | 'hit' | 'kill' | 'guard';
+  hurt: number;
+  /** The bearing of the last hit taken. */
+  from?: number;
+  /** The vault gate's opening, 0 to 1. */
+  door: number;
+  /** When each store (by id) was used. */
+  used: Record<number, number>;
+  ordnance: 'locked' | 'ready' | 'inbound' | 'spent';
+  thrown: Thrown | null;
+  frags: number;
+  frag: Frag | null;
+  aim: number;
+  walk: number;
+  sprint: boolean;
+  dash?: Dash | null;
+  evadeAt: number;
+  /** When a trauma kit was last used, and what it gave. */
+  repair: number;
+  amount?: number;
+  /** When the Bulwark's locked strike lands, for the HUD. */
+  alarm: number;
+  /** Where the player looked as the awaken film began. */
+  entry?: { yaw: number; pitch: number } | null;
+  wave: number;
+  lastTag: number;
+  kills: number;
+  paused: boolean;
+  dead: number;
+}
+
+/** A face as Crew draws it: each an index into its options. */
+export interface Look {
+  face: number;
+  skin: number;
+  hair: number;
+  beard: number;
+  color: number;
+  headset: number;
+  outfit: number;
+}
+
+/** The player's file, as `newFile()` makes it. `practice`, `drill` and `steel` live only in memory. */
+export interface Profile {
+  version: 3;
+  seenVault: boolean;
+  /** The recovered tags, a bit each. */
+  tags: number;
+  alias: string;
+  look: Look;
+  origin: number;
+  path: number;
+  starter: Gun | '';
+  pledge: null;
+  planet: string;
+  save: Step;
+  cleared: boolean;
+  vaultFrags?: number;
+  practice?: boolean;
+  drill?: boolean;
+  steel?: boolean;
+}
+
+/** The player's settings: reduced motion, aim assist, reduced damage, the volume and the look speed. */
+export interface Prefs {
+  steady: boolean;
+  assist: boolean;
+  story: boolean;
+  volume: number;
+  sens: number;
+}

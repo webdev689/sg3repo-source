@@ -1,4 +1,4 @@
-//! `cargo xtask wasm`: the room's and combat's WebAssembly, built for release into `generated/wasm`.
+//! `cargo xtask wasm`: the room's and the mission's WebAssembly, built for release into `generated/wasm`.
 //! A module is refused when it imports anything, as the page and the room host hand it nothing, or when it outgrows
 //! its budget, so a change that drags in formatting or panics' messages shows at once. The modules ship in the public
 //! page, so the build writes no path of the machine that made them into them, and a module that still holds one is
@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Each module: its crate, the name it is copied to, and the most bytes it may have, about twice its size when the
-/// budget was set.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 240_000), ("combat-wasm", "combat", 125_000)];
+/// budget was set. The room's holds the mission's rules, as it steps each player's run.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 530_000), ("mission-wasm", "mission", 460_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

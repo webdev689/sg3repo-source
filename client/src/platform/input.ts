@@ -11,8 +11,18 @@ export type InputEvent =
       readonly down: boolean;
       readonly repeat: boolean;
     }
-  /** A mouse button went down or up: 0 is the main button, 1 the wheel, 2 the second. */
-  | { readonly kind: 'button'; readonly button: number; readonly down: boolean }
+  /** A pointer went down on the canvas, or up anywhere; a finger moved; a pointer was cancelled, or a finger's
+   *  capture lost. `type` is the browser's `pointerType` (`mouse`, `touch`, `pen`); `button` is 0 for the main one,
+   *  2 the second; `x` and `y` are CSS pixels from the canvas's top left, as a move's are. */
+  | {
+      readonly kind: 'pointer';
+      readonly phase: 'down' | 'move' | 'up' | 'cancel' | 'lost';
+      readonly id: number;
+      readonly type: string;
+      readonly button: number;
+      readonly x: number;
+      readonly y: number;
+    }
   /** The mouse moved: where it is now, and how far the mouse itself moved, which a locked pointer still reports. */
   | { readonly kind: 'move'; readonly x: number; readonly y: number; readonly dx: number; readonly dy: number }
   /** The wheel turned, in CSS pixels each way. */
@@ -22,10 +32,11 @@ export type InputEvent =
   /** The page lost the keyboard: every key and button held is up, though no event said so. */
   | { readonly kind: 'blur' };
 
-/** The pad as read this frame: each button's press from 0 to 1 and each stick's axis from -1 to 1, laid out as the
- *  browser's standard pad where `standard`. */
+/** The pad as read this frame: each button's press from 0 to 1, and whether the browser counts it pressed, and each
+ *  stick's axis from -1 to 1, laid out as the browser's standard pad where `standard`. */
 export interface Pad {
   readonly standard: boolean;
   readonly buttons: readonly number[];
+  readonly pressed: readonly boolean[];
   readonly axes: readonly number[];
 }

@@ -18,6 +18,7 @@ code:
   - shared/rooms/clockForTests.ts#HandClock
   - shared/rooms/pageForTests.ts
   - shared/rooms/hostForTests.ts
+  - shared/rooms/missionForTests.ts
   - shared/rooms/roomWasmForTests.ts
   - shared/nodeWebAssembly.d.ts
   - client/src/room/roomWorker.ts
@@ -52,9 +53,14 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
   awake, and with no one in it there is no socket to keep.
 - **The host** (`shared/rooms/roomHost.ts`) is the same online and alone. It is handed each socket (to send to and to
   close), a clock, and how a ticket signs in:
-  - A socket says hello first, within 5 seconds: the page's protocol and a one-time ticket ([[Messages]]). The host
-    redeems the ticket through the accounts' `Tickets.redeem` for the account ([[Accounts]]); only then does the
-    player join the room and get the welcome.
+  - A socket says hello first, within 5 seconds: the page's protocol, a one-time ticket and the run's settings
+    ([[Messages]]). The host redeems the ticket through the accounts' `ForRooms.redeem` for the account
+    ([[Accounts]]), waits for the account's pending keeps, and loads its newest file through
+    `ForRooms.loadSave(account, 'hollow-orbit.3')` (one that fails closes as sign-in not answering, logged); only
+    then does the player join the room with it and the hello's settings, and get the welcome. The 5 seconds cover the
+    sign-in and the load.
+  - Each file the room's run saves is kept with `ForRooms.keepSave`, one account's keeps in order and never in the
+    tick; a refused keep is logged and play goes on.
   - One account plays once in a room: a join from another tab closes the older socket.
   - One network (an IPv6 address by its /48) plays in at most 4 places in a room, a placeholder, so no one network
     fills a room's places ([[Players Who Share a Connection]]). The places are judged once a player is signed in, on
@@ -64,14 +70,14 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     twice its places, as each page joins on one socket at a time, so every player on it can join at once, and the
     accounts are asked few sign-ins at once by one network. They are counted in a map as they come, play and go, so
     an open scans no other socket.
-  - Every message is held to the room's most bytes (1 KiB) before anything reads it, and to a token bucket for each
+  - Every message is held to the room's most bytes (4 KiB) before anything reads it, and to a token bucket for each
     socket: 120 a second, 120 at once, so no second takes more than 240. A page sends 60. The runtime holds a whole
     message before the room reads its size (locally up to 32 MiB, past which it closes the socket itself); what a very
     large one costs a room on Cloudflare is to be measured before the rooms go live.
   - While anyone plays, the room ticks at its rules' rate. A late timer catches up whole, up to 6 ticks a fire, a tenth
     of a second; past that the time is let go, so a long stall is not run in one burst that makes the next fire late
     too. The room's clock moves on over the time let go unstepped (`room_let_go`), so the inputs pages made meanwhile
-    are caught up rather than left waiting. Snapshots go out once after a fire's ticks, when due. With no one playing
+    are caught up rather than left waiting. Answers go out once after a fire's ticks, when due. With no one playing
     it stops ticking.
   - An input the room does not take closes its socket with the reason.
   - Online, a player is let go as away once they fall 30 seconds behind in new inputs, a placeholder
@@ -80,7 +86,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     rate, so one that keeps up with half of them, losing frames or bunched by its link, is kept. A page that stopped
     (a hidden tab, a closed lid) is let go 30 seconds after its last input, and a socket kept open without playing
     (the same inputs again, empty ones, hellos, or a new one now and then) about 30 seconds after it last played, so
-    neither keeps a place. It is checked as snapshots go out, from the number of the player's last input the room
+    neither keeps a place. It is checked as answers go out, from the number of the player's last input the room
     received (`room_received`). Alone no place is shared, and the player is never let go.
   - A call into the room that throws, a WebAssembly trap, is logged once, closes every socket as failed and tells
     whoever hosts it to start over: online the object resets itself (`ctx.abort`); alone the worker closes. The host
@@ -109,15 +115,18 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | 4004 | No such room | There is no such room: reload the page. |
 | 4005 | Online, a player fell 30 seconds behind in new inputs, one every two ticks | You were away too long: play to join again. |
 | 4006 | Alone, the room's thread or its WebAssembly did not load | The game failed to load: check your connection, then reload. |
+| 4007 | The room's run came out otherwise than the page's ([[Prediction]]) | Your game fell out of step with the room: joining again. |
 
 - **Alone** (`client/src/room/`): the game's thread starts `roomWorker.ts` for each join and hands it one end of a
   channel ([[The Connection]]). The
   worker hosts one room over it through the same host, with no sign-in, and ticks itself, off the game's frames. Bytes
-  on the channel are a socket's messages; a `{ code, reason }` is a close.
+  on the channel are a socket's messages; a `{ code, reason }` is a close. The worker is handed the file the game's
+  store keeps under `hollow-orbit.3`, and posts each file the room keeps back as `{ kept }`.
 - **The shared code** sits in `shared/`, which both sides import and which imports neither
   ([[Shared Code Imports Neither Side]]).
-- **Tests** run the real `room.wasm` on a clock moved by hand: joins, inputs and snapshots, the catch-up, each
-  refusal and a trap; the Worker's decisions; joins with the accounts' real tickets; and the room alone over a channel.
+- **Tests** run the real `room.wasm` on a clock moved by hand: joins with files, inputs and answers, saves kept, the
+  catch-up, a disagreement, a slow keep before a rejoin, load and keep failures, each refusal and a trap; the Worker's
+  decisions; joins with the accounts' real tickets; and the room alone over a channel.
 - `npm run rooms` serves the rooms on `http://127.0.0.1:8787`, beside `npm run accounts`, whose tickets they redeem
   ([[Building and Testing]]).
 

@@ -21,7 +21,7 @@ doors its page calls them through ([[Claude Builds the Core Architecture From No
 
 - Software maths from `libm` with its `arch` feature off, a fixed 60 Hz tick, controls held to range where they
   enter, and the lint list that refuses the platform's maths and its clocks ([[The Rules Agree to the Bit]]).
-- A layout of plain floats for each type, and a scripted agreement run with a pinned fingerprint ([[The Walker]]).
+- A layout of plain floats for each type, and a scripted agreement run with a pinned fingerprint ([[The Rules]]).
   The run's test also checks that the script drives every way the rules act, and the fingerprint is part of the
   protocol's version.
 - WebAssembly doors that import nothing, with reserved bytes in and one number out for an answer of any length
@@ -30,5 +30,5 @@ doors its page calls them through ([[Claude Builds the Core Architecture From No
 
 ## What stays behind
 
-- No Shores' movement itself, which is its own game's: Stargrim's bodies move by [[The Walker]].
+- No Shores' movement itself, which is its own game's: Stargrim's move by the mission's rules ([[The Rules]]).
 - The land crate's pinned results, which are for No Shores' world.

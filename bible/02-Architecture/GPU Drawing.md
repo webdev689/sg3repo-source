@@ -4,19 +4,19 @@ status: live
 code:
   - client/src/gpu/start.ts#requestDevice
   - client/src/gpu/start.ts#watchDevice
-  - client/src/gpu/renderer.ts#Renderer
   - client/src/gpu/frameGuard.ts#FrameGuard
   - client/src/gpu/gpuTimer.ts#GpuTimer
   - client/src/gpu/canvasSize.ts#fitted
   - client/src/gpu/usage.ts
-  - client/src/game/look.ts#PLACEHOLDER_LOOK
-  - client/src/game/look.ts#PLACEHOLDER_FRAMING
-  - client/src/game/camera.ts#Camera
+  - client/src/game/layers.ts#Layers
+  - client/src/mission/render/renderer.ts#renderer
+  - client/src/gpu/spriteBatch.ts#SpriteBatch
+  - client/src/gpu/spriteBatch.test.ts
 ---
 # GPU Drawing
 
-The game draws with WebGPU only ([[No WebGL]]), from its own thread ([[The Game Thread]]). The GPU does the drawing's
-work: the game thread hands it where the bodies are, and one draw.
+The game draws with WebGPU only ([[No WebGL]]), from its own thread ([[The Game Thread]]). It draws The Hollow Orbit as
+ChatGPT built it ([[The Hollow Orbit's Parts]]).
 
 ## How it works
 
@@ -26,16 +26,14 @@ work: the game thread hands it where the bodies are, and one draw.
   by then is refused as no adapter, and the page shows that line rather than staying blank.
 - **The canvas.** The canvas the page hands over is set up once in the browser's preferred format, opaque. Its size is
   the page's in device pixels, shrunk in proportion where it is larger than the device's largest texture.
-- **The drawing.** `Renderer` draws every body the game holds as a marker: one instance each, a square cut to a disc,
-  all in one draw of one pass over a plain ground. The bodies' places go in a vertex buffer that grows with them; the
-  view's size and the look go in one small uniform buffer, written only when the view changes. Its pipeline is made
-  without blocking, before the first frame.
-- **The bodies.** Each player's walker body is drawn from above as a disc where its feet stand, north up: a
-  placeholder, so the drawing can be seen end to end. Every colour and size the drawing uses is in `PLACEHOLDER_LOOK`
-  (`game/look.ts`), a placeholder look, not art direction: one metre is 32 CSS pixels.
-- **The view** (`game/camera.ts`) follows the player's own body, falling behind it as it moves and catching it up, by
-  `PLACEHOLDER_FRAMING`, so a body that moves is seen to move on a ground with nothing on it. Every body is drawn
-  where it stands from the view's centre ([[Prediction]]).
+- **The layers.** The mission's three canvases are stacked in the one canvas as its page stacked them
+  (`game/layers.ts`): the stage's colour, then the world (its pixels kept square), the Keel's picture (the same size)
+  and the 2D layer (twice the size, smoothed as a browser scales a canvas). Each takes the shape of a screen wider
+  than tall and holds the reference's whole 768×432: 432 pixels high on a screen wider than 16∶9, 768 wide on a
+  narrower one, so 768×432 and 1536×864 at 16∶9. It is sized again as the screen changes
+  ([[The Mission Fills Every Screen]]); a screen taller than wide has the 16∶9 picture. The world and the Keel draw
+  into textures of their own; the 2D layer is copied in after each paint. Every frame redraws the stack, so a resized
+  canvas is filled, and a paused run is painted again once its layers are sized anew.
 - **One frame at a time.** A frame is drawn only once the GPU has done the frame before it ([[The Game Thread]]).
 - **Errors.** `FrameGuard` catches a frame's part that throws and reports each distinct error once. A WebGPU
   validation error no one caught is reported once for each message, up to 20.
@@ -44,7 +42,20 @@ work: the game thread hands it where the bodies are, and one draw.
 - **GPU time.** With `?perf`, a ring of three query sets times each frame's pass on the GPU, read back without
   waiting on it, for the readout.
 
+## Sprite layers
+
+[[Playable ChatGPT Builds Target SG3 Directly]]. A feature can use `SpriteBatch` to draw a straight-alpha atlas
+over a submitted, single-sample colour target. The caller owns the sheet and target. Create a batch once for its
+sheet and output format. Submit the scene first, then call `draw` with that same target in the same frame.
+Release the instance buffer with `destroy` when the layer leaves.
+
+Each sprite gives a device-pixel anchor, a scale and an array of crops. Each crop gives its own pixel rectangle
+and pivot. Shared edges round to the same pixel, including between two strips of one character. One instanced
+draw per batch reads exact texels. Draw in back-to-front order. The layer has no world depth test.
+The mission draws its own sprites. The atlas draw is available to features that supply their own art.
+
 ## Limits
 
-- One kind of body and one marker, on a flat view that only follows.
+- The screen-filling layout has been seen only on Chromium's software WebGPU, its safe area only as Chromium
+  emulates one.
 - A browser that times nothing on the GPU shows the readout without the GPU's share.

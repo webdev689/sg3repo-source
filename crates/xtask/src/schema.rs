@@ -1,19 +1,17 @@
 //! `cargo xtask schema`: the messages' code, made from the schemas in `crates/protocol` by the pinned flatc, into
-//! `generated/messages/{rust,ts}`, with the protocol's version, the rules' tick, the walker's and combat's layouts
-//! and their scripted runs, and the course the room steps walkers on, beside it; and a copy of each schema the Rust was
-//! made from, and of the walker's and combat's agreed.txt and the course as they stood.
-//! The folder is made whole under another name and swapped in by rename, so a build never reads it half-made.
+//! `generated/messages/{rust,ts}`, with the protocol's version and the rules' tick beside it; and a copy of each schema
+//! the Rust was made from, and of the mission's agreed.txt as it stood. The folder is made whole under another name and
+//! swapped in by rename, so a build never reads it half-made.
 
-use crate::{combat_ts, flatc, protocol_version, walker_ts};
+use crate::{flatc, protocol_version};
 use std::path::{Component, Path};
 use std::process::Command;
 
 /// The schemas, in the order the protocol's version reads them.
 const SCHEMAS: [&str; 2] = ["to_room.fbs", "from_room.fbs"];
 const SCHEMA_FOLDER: &str = "crates/protocol";
-/// The walker's pinned fingerprint, the course the room steps it on and combat's pinned fingerprint, which the version
-/// is made with.
-const PINNED: [&str; 3] = ["crates/walker/agreed.txt", "crates/walker/src/course.rs", "crates/combat/agreed.txt"];
+/// The mission's pinned fingerprint, which the version is made with: the room and the page step its runs alike.
+const PINNED: [&str; 1] = ["crates/mission/agreed.txt"];
 const MADE: &str = "generated/messages";
 
 /// Makes the messages' code and swaps it in; the protocol's version it wrote.
@@ -48,13 +46,13 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     as_repo_typescript(&ts)?;
     let version = protocol_version::version(
         &flatc::compiled(flatc, &folder, &SCHEMAS, &compiled)?,
-        &[walker::agreement::fingerprint(), walker_ts::course_fingerprint(), combat::agreement::fingerprint()],
+        &[mission::agreement::fingerprint()],
     )?;
     std::fs::remove_dir_all(&compiled).map_err(|error| format!("{}: {error}", compiled.display()))?;
     write(&rust.join("version.rs"), &format!("{version}\n"))?;
     // The protocol crate's build refuses code made from other schemas than the repository's, and a version made before
-    // a pinned fingerprint or the course last changed: these copies say which, each named for its crate, as two
-    // crates pin an `agreed.txt`.
+    // the pinned fingerprint last changed: these copies say which, each named for its crate, as several crates pin an
+    // `agreed.txt`.
     for schema in SCHEMAS {
         std::fs::copy(folder.join(schema), rust.join(schema)).map_err(|error| format!("{schema}: {error}"))?;
     }
@@ -68,29 +66,12 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     }
     write(&ts.join("version.ts"), &format!("export const PROTOCOL = {version};\n"))?;
     write(&ts.join("rules.ts"), &rules_ts())?;
-    write(&ts.join("walkerLayout.ts"), &walker_ts::layout_ts())?;
-    write(&ts.join("walkerCourse.ts"), &walker_ts::course_ts())?;
-    write(&ts.join("walkerAgreement.ts"), &walker_ts::agreement_ts())?;
-    write(&ts.join("combatLayout.ts"), &combat_ts::layout_ts())?;
-    write(&ts.join("combatAgreement.ts"), &combat_ts::agreement_ts())?;
     Ok(version)
 }
 
 /// The rules' tick rate, which the page plays its ticks at.
 fn rules_ts() -> String {
     format!("// Made by `cargo xtask schema` from the rules.\nexport const TICK_HZ = {};\n", rules::TICK_HZ)
-}
-
-/// A number as TypeScript reads it back to the same bits: Rust writes the shortest decimal that rounds back to its
-/// value, as JavaScript reads one, and the numbers that are not finite by name.
-pub(crate) fn ts_number(number: f64) -> String {
-    if number.is_nan() {
-        "Number.NaN".to_owned()
-    } else if number.is_infinite() {
-        if number > 0.0 { "Number.POSITIVE_INFINITY" } else { "Number.NEGATIVE_INFINITY" }.to_owned()
-    } else {
-        format!("{number:?}")
-    }
 }
 
 /// flatc's TypeScript, made fit for the toolchain, which runs TypeScript as it is: each relative import names the
@@ -263,13 +244,5 @@ mod tests {
     #[test]
     fn the_rules_are_written_as_their_tick_rate() {
         assert_eq!(rules_ts(), "// Made by `cargo xtask schema` from the rules.\nexport const TICK_HZ = 60;\n");
-    }
-
-    #[test]
-    fn a_number_is_written_so_that_it_reads_back_to_its_bits() {
-        assert_eq!(ts_number(-0.0), "-0.0");
-        assert_eq!(ts_number(0.1), "0.1");
-        assert_eq!(ts_number(f64::NEG_INFINITY), "Number.NEGATIVE_INFINITY");
-        assert_eq!(ts_number(1e-300), "1e-300");
     }
 }

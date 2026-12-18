@@ -12,14 +12,15 @@ pub struct Layer {
 /// The client's layers, by folder name under `client/src`, each importing only those below it. `platform` is the one
 /// both threads share; `page` runs on the page's thread, `room` on the solo room's, the rest on the game's. Any layer
 /// may import `shared/`, the code the client and the server both run.
-pub const LAYERS: [Layer; 7] = [
+pub const LAYERS: [Layer; 8] = [
     Layer { name: "platform", may_import: &[] },
     Layer { name: "rules", may_import: &[] },
     Layer { name: "room", may_import: &[] },
     Layer { name: "page", may_import: &["platform"] },
     Layer { name: "gpu", may_import: &["platform"] },
     Layer { name: "net", may_import: &["platform", "rules"] },
-    Layer { name: "game", may_import: &["platform", "gpu", "net", "rules"] },
+    Layer { name: "mission", may_import: &["platform", "gpu", "rules"] },
+    Layer { name: "game", may_import: &["platform", "gpu", "mission", "net", "rules"] },
 ];
 
 /// The files a thread starts from: the page's, the game's worker the page starts, and the solo room's worker the game
@@ -109,11 +110,13 @@ const NODE_MODULES: [&str; 56] = [
 /// `WebGL...RenderingContext` types and any mention in a comment.
 const WEBGL: &str = "webgl";
 
-/// The one context a client script may ask a canvas for, in either quote. Any other argument could name WebGL's,
-/// built where the line's search cannot see it: across lines, in a template, in a name.
-const WEBGPU_CONTEXT: [&str; 2] = ["'webgpu'", "\"webgpu\""];
+/// The contexts a client script may ask a canvas for, in either quote: WebGPU's, which draws, and the 2D context,
+/// which paints pictures (a texture, the HUD's layer, a menu's portrait) that WebGPU then draws or the page shows.
+/// Any other argument could name WebGL's, built where the line's search cannot see it: across lines, in a template,
+/// in a name.
+const CONTEXTS: [&str; 4] = ["'webgpu'", "\"webgpu\"", "'2d'", "\"2d\""];
 
-/// Whether a line calls `getContext(` with anything but `WEBGPU_CONTEXT`. The call's argument is read from the
+/// Whether a line calls `getContext(` with anything but one of `CONTEXTS`. The call's argument is read from the
 /// lines below it too, in their plainest spelling, as a formatter may wrap it onto them.
 fn asks_another_context(line: &str, below: &[&str]) -> bool {
     let call = "getContext(";
@@ -125,7 +128,7 @@ fn asks_another_context(line: &str, below: &[&str]) -> bool {
     text.match_indices(call).take(calls).any(|(at, _)| {
         let whole = !text[..at].ends_with(|ch: char| ch.is_ascii_alphanumeric() || ch == '_' || ch == '$');
         let argument = text[at + call.len()..].trim_start();
-        let plain = WEBGPU_CONTEXT.iter().any(|literal| {
+        let plain = CONTEXTS.iter().any(|literal| {
             argument.strip_prefix(literal).is_some_and(|after| after.trim_start().starts_with([')', ',']))
         });
         whole && !plain

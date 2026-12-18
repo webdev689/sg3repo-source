@@ -1,0 +1,120 @@
+// What the wind carries, drawn each frame from the clock: the plumes and low dust, the cinders across the route, the
+// high-altitude exchange, the corona at the rupture and the ring the fighter kicks up.
+import type { G } from '../render/g.ts';
+import { height } from './ground.ts';
+import { abs, cos, hypot, lerpPoint, PI, sin, sm, type V } from './kit.ts';
+import { wisp } from './paint.ts';
+
+/** The plumes, low dust and cinders at clock `t`, seconds, kept off the camera. */
+export function drift(g: G, t: number): void {
+  // A pair of burning positions beyond the aqueduct and a low-burning
+  // wreck behind the spine. Plumes shear to the east with altitude.
+  for (const [x, y, z, h] of [
+    [18, 0, -158, 18],
+    [-36, 0, -152, 12],
+    [55, 1, -168, 29],
+    [-6, 17, -27, 25],
+    [15, 11, -43, 9],
+    [4, 20, 6, 21],
+    [4, 1, -143, 7],
+  ] as const) {
+    for (let i = 0; i < 17; i++) {
+      const u = ((t * 2.26) / h + i / 17) % 1,
+        r = (0.91 + 2.74 * u) * sm((1 - u) * 3.1) * h * 0.133;
+      if (r < 0.14) continue;
+      const a = x + u * u * h * 0.38 + sin(8 * u + t * 1.5) * r * 0.11,
+        c = z + u * h * 0.087 + cos(i * 7.3) * r * 0.17;
+      g.sprite(wisp(u < 0.53 ? 1 : 2), a, y + (u - 0.041) * h - r * 0.54, c, r * 0.91, r * 1.06);
+    }
+    if (y < 6) g.glow(x, y + 1.73, z, h * 0.28, '#ff7435', 0.64 + 0.27 * cos(16 * t + x));
+  }
+  for (let i = 0; i < 23; i++) {
+    const u = (i * 0.4711 + t * 0.143) % 1,
+      x = ((i % 6) - 3) * 13 + u * 27,
+      z = -169 + ((i * 11.23) % 87);
+    if ((z > -122 && abs(x) < 16) || hypot(g.cam.x - x, g.cam.z - z) < 8) continue;
+    const y = height(x, z) + 0.13 + 0.36 * sin(i + t * 0.81);
+    g.sprite(wisp(0), x, y, z, 2 + 4 * sin(PI * u), 0.15 + sin(PI * u) * 1.5);
+  }
+  // Wind carries cinders across both parts of the route. Keep the centre
+  // of the reticle clear, with a sparse warm glint along the hull.
+  for (let i = 0; i < 166; i++) {
+    const a = (t * 0.075 + i * 0.47161) % 1,
+      z = -124 + ((i * 17.63) % 39);
+    const x = -30 + ((i * 6.34 + t * 1.58) % 60),
+      y = height(x, z) + 11 * (1 - a) + sin(12 * a + i) * 0.39;
+    if (x * x + (z + 102) ** 2 < 4 || hypot(g.cam.x - x, g.cam.z - z) < 1.35) continue;
+    const r = 0.016 + 0.024 * sin(a * PI),
+      v = r * cos(i + a * 26);
+    g.tri(
+      [x, y, z],
+      [x + r, y + v, z + r],
+      [x + 2.23 * r, y + v - r, z],
+      i % 9 === 0 ? '#ffb566' : i % 3 === 1 ? '#383336' : '#beab90',
+    );
+  }
+}
+
+// Ash trails, intermittent high-altitude exchange and a staggered ring
+// kicked up by the fighter. All samples can seek backwards with the film.
+/** The ash trails, the exchange overhead, the corona at the rupture, and the fighter's ring at `strafe`, seconds. */
+export function gust(g: G, t: number, strafe: number): void {
+  for (let j = 0; j < 4; j++) {
+    const phase = (t * 0.29 + j * 0.28) % 1;
+    const x = -52 + 31.4 * j,
+      y = height(x, -145);
+    const a: V = [x, y + 0.41, -145],
+      b: V = [x - 32 + 18 * sin(j * 3.5), 52 + sin(3 * j) * 11, -204];
+    if (phase < 0.54) {
+      const p = lerpPoint(a, b, phase * 1.73),
+        q = lerpPoint(a, b, phase * 1.73 + 0.054);
+      g.tri([p[0] - 0.035, p[1], p[2]], [p[0] + 0.035, p[1], p[2]], q, j % 2 ? '#ffc180' : '#adddd1');
+      g.glow(...q, 1.76, '#fdd0a5', 0.75);
+      if (phase < 0.053) g.glow(...a, 5.12, '#ffc062', 1.2);
+    } else if (phase < 0.61) g.glow(...b, 3.4, '#f99154', 1.33);
+  }
+  // Angle cut of the side collar catches corona at the rupture.
+  for (let j = 0; j < 3; j++) {
+    const x = 12.6 + j * 0.51,
+      z = -44.65 + j * 0.67,
+      y = 10.78 - 0.42 * j;
+    const k = (t * 1.83 + 4.7 * j) % 1;
+    if (k < 0.25) {
+      let a: V = [x, y, z];
+      const color = '#b5e6ef';
+      for (let i = 1; i < 7; i++) {
+        const b: V = [
+          x - 0.29 * i + 0.16 * cos(i * 3 + j + t * 44),
+          y - 0.25 * i + 0.25 * sin(i + j * 4 + t * 13),
+          z + 0.26 * cos(t * 23 + i * 12),
+        ];
+        g.tri([a[0], a[1] - 0.022, a[2]], [a[0] + 0.03, a[1] + 0.033, a[2]], b, color);
+        if (i % 3 === 0) g.glow(...b, 1.12, color, 0.78);
+        a = b;
+      }
+    }
+  }
+  if (strafe >= 3.42 && strafe < 5.53) {
+    const dx = 11 - 2.32 * strafe,
+      z = -101 + (strafe - 4.75) * 30;
+    const f = sm((strafe - 3.42) * 2) * sm((5.53 - strafe) * 2);
+    for (let i = 0; i < 19; i++) {
+      const a = i * 2.4,
+        w = 3.8 + sin(i * 5.4) + sin(i + strafe) * 1.15;
+      const x = dx + w * cos(a),
+        v = z - 2.71 + 4.3 * sin(a);
+      if (v < -121 || v > -88 || hypot(x, v + 101) < 3.05) continue;
+      g.sprite(wisp(0), x, 0.09 + 0.07 * sin(i * 4), v, 2.71 * f, 1.2 * f);
+      const h = 0.17 + 0.68 * abs(sin(i + strafe * 8));
+      g.tri([x, h, v], [x + 0.07, h + 0.04, v], [x + 0.1, h - 0.14, v - 0.41], '#322928');
+    }
+  }
+  if (strafe >= 1.5 && strafe <= 4.54) {
+    const z = -101 + (strafe - 4.75) * 30;
+    const x = 11 - 2.32 * strafe;
+    for (const s of [-1, 1]) {
+      const j = (strafe * 10.4 + s * 0.25) % 1;
+      g.glow(x + s * 1.73, 6.23, z, 4.78, '#ff8e5b', 0.43 * (1 - j));
+    }
+  }
+}

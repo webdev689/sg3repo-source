@@ -1,0 +1,358 @@
+//! A shot: logic.js's `shoot()`, what it can strike (`target(e)`: the Bulwark's organs where its sprite shows them and
+//! its armour, its brood's pods, the pressure cells by `cellRay(m, p)`), and `rupture(m)`, a cell's blast.
+
+use crate::events::Command;
+use crate::foes::{bulwark_point, bulwark_sites};
+use crate::maths::{angle, clamp, ease, hypot, max, min, mix, unit};
+use crate::parts::{Action, Echo, Enemy, HitKind, Player, Pod, Rage, Stain, Status, Trace, Wound};
+use crate::run::Run;
+use crate::tables::{BULWARK_ASPECT, Gun, Kind, LOCK, STORES, Store};
+use crate::tick::half;
+
+/// What a shot would strike of an enemy or a pod: how deep along the look, the Bulwark's organ, whether armour turns
+/// it, and where it lands, where the target's pose fixes that.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Struck {
+    pub dist: f64,
+    pub part: Option<usize>,
+    pub shield: bool,
+    pub point: Option<[f64; 3]>,
+}
+
+/// What a shot struck: an enemy of the host, or a pod of the brood, by its place in each.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Struck2 {
+    Foe(usize),
+    Pod(usize),
+}
+
+/// `vitalEcho(e, j, t)`: an organ's meter as it fades from its last hit to what is left.
+#[must_use]
+pub fn vital_echo(foe: &Enemy, j: usize, t: f64) -> f64 {
+    match foe.echo.and_then(|echo| echo[j]) {
+        Some(recent) => mix(recent.was, foe.parts[j], ease((t - recent.born - 0.09) / 0.36)),
+        None => foe.parts[j],
+    }
+}
+
+/// `cellRay(m, p)`: how far along the look the shot meets a cell's caps or side, exactly; infinity if it misses.
+#[must_use]
+pub fn cell_ray(store: Store, me: &Player) -> f64 {
+    let (dx, dz) = (store.x - me.x, store.z - me.z);
+    let (sin, cos) = (libm::sin(me.yaw), libm::cos(me.yaw));
+    let ahead = dx * sin - dz * cos;
+    let side = dx * cos + dz * sin;
+    if side.abs() > 0.343 {
+        return f64::INFINITY;
+    }
+    let reach = libm::sqrt(max(0.0, 0.343 * 0.343 - side * side));
+    let tan = libm::tan(me.pitch);
+    let slope = if tan == 0.0 || tan.is_nan() { 1e-12 } else { tan };
+    let (a, b) = ((0.09 - me.y) / slope, (1.39 - me.y) / slope);
+    let start = max(max(0.04, ahead - reach), min(a, b));
+    if start <= min(ahead + reach, max(a, b)) { start } else { f64::INFINITY }
+}
+
+impl Run {
+    /// Where the look meets the ground under `(x, z)`: across it, how deep along it, and how high it is there; none
+    /// behind the player or too far to the side.
+    fn sight(&self, x: f64, z: f64) -> Option<(f64, f64, f64, f64)> {
+        let me = &self.player;
+        let (dx, dz) = (x - me.x, z - me.z);
+        let dist = hypot(&[dx, dz]);
+        let a = angle(libm::atan2(dx, -dz) - me.yaw);
+        let depth = libm::cos(a) * dist;
+        let h = me.y + libm::tan(me.pitch) * depth;
+        if depth <= 0.0 || a.abs() > 1.32 {
+            return None;
+        }
+        Some((libm::sin(a) * dist, depth, h, dist))
+    }
+
+    /// `target(pod)`: a raised pod takes a round once it has filled its volume, until it hatches or is cancelled.
+    #[must_use]
+    pub fn target_pod(&self, pod: &Pod) -> Option<Struck> {
+        let (x, depth, h, _) = self.sight(pod.x, pod.z)?;
+        if pod.cancelled.is_some() || pod.hatched.is_some() || self.t - pod.born < 0.18 {
+            return None;
+        }
+        let extra = if self.options.assist { 0.11 } else { 0.0 };
+        let inside = x.abs() < 0.54 + extra && h >= -0.04 && h <= 0.87 + extra;
+        inside.then(|| Struck {
+            dist: depth,
+            part: None,
+            shield: false,
+            point: Some([pod.x, clamp(h, 0.12, 0.84), pod.z]),
+        })
+    }
+
+    /// `target(e)`: what a shot along the look would strike of `e`, if anything.
+    #[must_use]
+    pub fn target(&self, foe: &Enemy) -> Option<Struck> {
+        let (x, depth, h, dist) = self.sight(foe.x, foe.z)?;
+        if foe.brood_id.is_some() && foe.appearance < 0.42 {
+            return None;
+        }
+        let assist = self.options.assist;
+        if foe.kind == Kind::Bulwark {
+            let tall = Kind::Bulwark.size();
+            let wide = tall * BULWARK_ASPECT;
+            for (j, site) in bulwark_sites(foe, self.t).into_iter().enumerate() {
+                if foe.mask & (1 << j) != 0 {
+                    continue;
+                }
+                let point = bulwark_point(foe, site, self.player.yaw);
+                let z = hypot(&[x + (site[0] - 0.5) * wide, h - point[1]]);
+                if z < site[2] * tall * if assist { 1.68 } else { 1.11 } {
+                    let shield = j == 2 && foe.mask & 3 != 3;
+                    return Some(Struck { dist: depth, part: Some(j), shield, point: Some(point) });
+                }
+            }
+            if x.abs() < wide * 0.45 && h > 0.0 && h < tall * 0.94 {
+                return Some(Struck { dist: depth, part: None, shield: true, point: None });
+            }
+        } else {
+            let bug = foe.kind == Kind::Skitter;
+            let extra = if assist { 0.085 + min(16.0, dist) * 0.025 } else { 0.0 };
+            let (wide, tall) = if bug { (0.49, 0.86) } else { (0.41, 1.88) };
+            let lift = if assist && bug { 0.5 } else { 0.0 };
+            let inside = x.abs() < wide + extra && h >= -0.08 - extra && h < tall + extra + lift;
+            if inside {
+                return Some(Struck { dist: depth, part: None, shield: false, point: None });
+            }
+        }
+        None
+    }
+
+    /// `shoot()`.
+    pub(crate) fn shoot(&mut self) {
+        let Some(gun) = self.gun else { return };
+        let arms = gun.arms();
+        let busy = matches!(self.action, Action::Throw | Action::Frag | Action::Reload | Action::Equip);
+        if busy || self.action == Action::Fire && self.act < arms.interval || self.dead {
+            return;
+        }
+        if self.rounds(gun).unwrap_or(0) == 0 {
+            self.command(Command::Reload);
+            return;
+        }
+        self.pose(Action::Fire);
+        self.sprint = false;
+        self.load(gun, self.rounds(gun).unwrap_or(0) - 1);
+        self.sound(arms.fx);
+        self.recoil = match gun {
+            Gun::Gatling => 0.56,
+            Gun::Dorset => 1.0,
+            _ => 0.74,
+        };
+        self.shake = max(self.shake, if gun == Gun::Gatling { 0.073 } else { 0.05 });
+        let mut best: Option<(Struck2, Struck)> = None;
+        for (index, foe) in self.host.iter().enumerate() {
+            if foe.hp <= 0.0 || foe.t < 0.0 {
+                continue;
+            }
+            if let Some(struck) = self.target(foe)
+                && best.is_none_or(|(_, best)| struck.dist < best.dist)
+            {
+                best = Some((Struck2::Foe(index), struck));
+            }
+        }
+        for (index, pod) in self.brood.iter().enumerate() {
+            if let Some(struck) = self.target_pod(pod)
+                && best.is_none_or(|(_, best)| struck.dist < best.dist)
+            {
+                best = Some((Struck2::Pod(index), struck));
+            }
+        }
+        let me = self.player;
+        let (sin, cos, tan) = (libm::sin(me.yaw), libm::cos(me.yaw), libm::tan(me.pitch));
+        let ground = if me.pitch < -0.01 { me.y / -tan } else { f64::INFINITY };
+        let mut dist = match best {
+            Some((_, struck)) if struck.dist != 0.0 && !struck.dist.is_nan() => struck.dist,
+            _ => min(60.0, ground),
+        };
+        let mut x = me.x + dist * sin;
+        let mut y = me.y + dist * tan;
+        let mut z = me.z - dist * cos;
+        if best.is_none() && !self.outside() {
+            let mut i = 0.5;
+            while i < dist {
+                let (at_x, at_z) = (me.x + sin * i, me.z - cos * i);
+                if at_x.abs() > half(at_z) + 0.3
+                    || at_z > 4.9
+                    || at_z < -80.0 && self.door < 0.8
+                    || me.y + tan * i > 4.6
+                {
+                    dist = i;
+                    break;
+                }
+                i += 0.18;
+            }
+            x = me.x + dist * sin;
+            z = me.z - dist * cos;
+            y = me.y + dist * tan;
+        }
+        let mut cell = None;
+        for store in STORES {
+            if !store.cell || store.out != self.outside() || self.is_used(store.id) {
+                continue;
+            }
+            let at = cell_ray(store, &me);
+            if at < dist {
+                dist = at;
+                cell = Some(store);
+            }
+        }
+        let beam = gun == Gun::Saturnian;
+        if let Some(cell) = cell {
+            let (x, y, z) = (me.x + dist * sin, me.y + dist * tan, me.z - dist * cos);
+            self.trace = Some(Trace { x, y, z, born: self.t, beam, kind: gun, impact: true, organic: false });
+            let old = self.kills;
+            self.rupture(cell);
+            self.hit = 1.0;
+            self.hit_kind = if self.kills > old { HitKind::Kill } else { HitKind::Hit };
+            return;
+        }
+        // The impact and its fragments keep the pose the round met.
+        if let Some((_, Struck { point: Some(point), .. })) = best {
+            [x, y, z] = point;
+        }
+        let impact = best.is_some() || dist < 59.99;
+        let organic = best.is_some_and(|(_, struck)| !struck.shield);
+        self.trace = Some(Trace { x, y, z, born: self.t, beam, kind: gun, impact, organic });
+        let Some((struck, best)) = best else {
+            if impact {
+                if dist < 24.0 {
+                    self.panned("ricochet", self.pan(x, z));
+                }
+                if y < 0.045 {
+                    let radius = 0.155 + self.scatter.draw() * 0.07;
+                    self.stain(x, z, Stain::Scorch, radius);
+                }
+                self.burst([x, y, z], if self.outside() { "#c7a884" } else { "#ffc069" }, 8, 3.0);
+            }
+            return;
+        };
+        self.hit = 1.0;
+        self.hit_kind = if best.shield { HitKind::Guard } else { HitKind::Hit };
+        if best.shield {
+            self.sound("crack");
+            self.burst([x, y, z], "#e3c49a", 8, 3.0);
+            if self.note.as_ref().is_none_or(|note| note.end < self.t) {
+                let line = if matches!(struck, Struck2::Foe(index) if self.host[index].mask & 3 == 3) {
+                    "Core exposed. Fire at its chest."
+                } else {
+                    "Armor deflected the shot. Hit the amber shoulders."
+                };
+                self.com(line.into(), 2.3, "Visor");
+            }
+            return;
+        }
+        let index = match struck {
+            Struck2::Foe(index) => index,
+            Struck2::Pod(index) => {
+                let t = self.t;
+                let pod = &mut self.brood[index];
+                pod.cancelled = Some(t);
+                pod.shot = true;
+                let (px, pz) = (pod.x, pod.z);
+                self.pods_broken += 1;
+                self.panned("crack", self.pan(px, pz));
+                self.burst([x, y, z], "#ba3540", 12, 2.87);
+                self.stain(px, pz, Stain::Ichor, 0.71);
+                return;
+            }
+        };
+        let foe = &self.host[index];
+        if foe.kind != Kind::Bulwark {
+            self.panned("flesh", self.pan(foe.x, foe.z));
+        }
+        let dmg = if gun == Gun::Gatling { 1.5 } else { 2.0 };
+        if let Some(j) = best.part {
+            self.wound(index, j, dmg, [x, y, z]);
+        } else {
+            self.host[index].hp -= dmg;
+        }
+        self.host[index].hurt = 0.16;
+        self.burst([x, y, z], "#e7472b", 8, 3.0);
+        if self.host[index].hp <= 0.0 {
+            self.kill(index);
+            self.hit_kind = HitKind::Kill;
+        }
+    }
+
+    /// A round into the Bulwark's organ `j` at `at`: its meter's trail carried on, and the organ broken at nothing.
+    fn wound(&mut self, index: usize, j: usize, dmg: f64, at: [f64; 3]) {
+        let (t, yaw) = (self.t, self.player.yaw);
+        let foe = &mut self.host[index];
+        let damage = min(foe.parts[j], dmg);
+        // Any fading damage from the last hit carries across: a burst of rounds leaves one continuous trail.
+        let was = vital_echo(foe, j, t);
+        foe.echo.get_or_insert([None; 3])[j] = Some(Echo { was, born: t });
+        foe.parts[j] -= damage;
+        foe.hp -= damage;
+        let [x, y, z] = at;
+        if foe.parts[j] == 0.0 {
+            if j < 2 {
+                // `ruptureShoulder`: the first shoulder to break picks the death, and the ejected shell keeps its
+                // place in the world from now on.
+                foe.first_break.get_or_insert(j);
+                foe.wounds.push(Wound { j, x, y, z, yaw, born: t, next: t, n: 0 });
+            }
+            foe.mask |= 1 << j;
+            foe.shattered = Some(t);
+            foe.last_break = Some(j as u32);
+            let voice = if foe.hp <= 0.0 {
+                if foe.first_break == Some(1) { "bwDeathR" } else { "bwDeath" }
+            } else if foe.mask == 3 {
+                "bwOpen"
+            } else {
+                "bwCrack"
+            };
+            let open = foe.mask == 3;
+            // The roar fits the opening before the next lock, or is skipped.
+            let gap = foe.cool - LOCK;
+            let rage = open && !foe.wind && foe.status != Status::Attack && gap >= 0.8;
+            if rage {
+                foe.rage = Some(Rage { born: t, end: t + min(1.6, gap) });
+            }
+            let (bx, bz) = (foe.x, foe.z);
+            self.fx("weak", self.pan(x, z), Some(voice));
+            self.burst(at, "#ffbb42", 28, 5.0);
+            self.shake = 0.25;
+            if open {
+                if rage {
+                    self.panned("bwRage", self.pan(bx, bz));
+                }
+                self.venn("There! The chest is open.", 3.0);
+            }
+        } else {
+            self.panned("bwHit", self.pan(x, z));
+        }
+    }
+
+    /// `rupture(m)`: a pressure cell bursts, hurting every small enemy near it.
+    pub(crate) fn rupture(&mut self, store: Store) {
+        self.used[store.id] = Some(self.t);
+        self.panned("rupture", self.pan(store.x, store.z));
+        self.stain(store.x, store.z, Stain::Fracture, 1.5);
+        self.shake = max(self.shake, 0.4 * (1.0 - unit(self.near(store.x, store.z) / 30.0)));
+        self.burst([store.x, 0.78, store.z], "#ffe997", 21, 4.74);
+        self.burst([store.x, 0.36, store.z], "#f66927", 19, 4.28);
+        for index in 0..self.host.len() {
+            let foe = &mut self.host[index];
+            if foe.kind == Kind::Bulwark || foe.hp <= 0.0 || foe.t < 0.0 {
+                continue;
+            }
+            let dist = hypot(&[foe.x - store.x, foe.z - store.z]);
+            if dist > 4.8 {
+                continue;
+            }
+            foe.hp -= if dist < 3.45 { 7.0 } else { 2.0 };
+            foe.hurt = 0.16;
+            if foe.hp <= 0.0 {
+                self.kill(index);
+            }
+        }
+    }
+}

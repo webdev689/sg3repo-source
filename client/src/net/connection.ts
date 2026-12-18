@@ -1,28 +1,27 @@
-// The game's hold on its room, online or alone: it joins, checks the room's welcome, hands on its snapshots, and sends
+// The game's hold on its room, online or alone: it joins, checks the room's welcome, hands on its answers, and sends
 // the player's inputs once welcomed. When the room closes the channel it reads why, from the rooms' own table of
 // closes, and tells the player in a line: it joins again by itself after a wait that grows with each try (online, at
-// the tab's next tick once the wait is over, so a hidden tab waits to be shown), or once the player plays again after
-// being let go as away, unless joining again would only be turned away again, or the page must reload to take a new
-// build.
+// the tab's next tick once the wait is over, so a hidden tab waits to be shown), at once after the room disagreed
+// with the page, or once the player plays again after being let go as away, unless joining again would only be turned
+// away again, or the page must reload to take a new build.
 
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
 import type { Line } from '../platform/words.ts';
+import type { MissionOptions } from '../rules/mission.ts';
 import { type Channel, type Dial, Unreached } from './channels.ts';
-import { type Snapshot, type Welcome, readFromRoom } from './wire.ts';
+import { type Stepped, type Welcome, readFromRoom } from './wire.ts';
 
 /** How long the room may say nothing before its channel is taken for dead and let go, milliseconds, from the moment
- *  it is opened: snapshots come thirty times a second, and a network gone silent (a tunnel, a lift) can leave a
+ *  it is opened: answers come thirty times a second, and a network gone silent (a tunnel, a lift) can leave a
  *  socket open long after, or one never answer. */
 export const QUIET_DROP_MS = 5000;
 /** How long a join must hold before the waits between tries start over, milliseconds: a room that welcomes the player
  *  and soon closes again is tried ever more slowly, not every second. */
 export const HELD_MS = 60_000;
-/** The most messages sent since the room was last heard, a second's: past it the game sends nothing, and plays
- *  nothing, until the room speaks, so a network gone silent both ways leaves the player's body no further ahead.
- *  What keeps a held-back bunch within what the room takes at once is `WAITING_MOST`, as a network that holds back
- *  only what is sent still brings the room's word. */
+/** The most messages sent since the room was last heard, a second's: past it the game sends nothing, as a network
+ *  gone silent both ways would hand the room a bunch past what it takes at once, and the room is taken for lost. */
 export const UNHEARD_MOST = 60;
 /** How long since its last tick a tab still counts as played in, milliseconds: a tab shown plays one a frame, so a
  *  quarter second without one is a hidden tab, and a shown tab that skipped frames waits only for its next. */
@@ -31,10 +30,10 @@ export const PLAYING_MS = 250;
 /** Seconds before the next try to join, after `tries` tries since a join last held: 1, 2, 4, 8, then 15 at most. */
 export const rejoinWait = (tries: number): number => Math.min(15, 2 ** tries);
 
-/** What follows a close: joining again after a wait, or once the player plays again, the page reloading for a new
- *  build, or nothing more. */
+/** What follows a close: joining again after a wait, at once, or once the player plays again, the page reloading for
+ *  a new build, or nothing more. */
 export interface Outcome {
-  readonly next: 'rejoin' | 'rejoinOnPlay' | 'reload' | 'stop';
+  readonly next: 'rejoin' | 'rejoinAtOnce' | 'rejoinOnPlay' | 'reload' | 'stop';
   readonly line: Line;
 }
 
@@ -59,6 +58,9 @@ const OUTCOMES: Record<Closed, Outcome> = {
   notLoaded: { next: 'stop', line: 'notLoaded' },
   // Not before: a hidden tab plays nothing, and would spend a ticket and a join each time it is let go again.
   away: { next: 'rejoinOnPlay', line: 'away' },
+  // The room's file is the one to play on from, so there is nothing to wait for; a room that disagrees again soon is
+  // tried after the waits that grow.
+  disagreed: { next: 'rejoinAtOnce', line: 'disagreed' },
 };
 
 /** What follows a close with `code` and `reason`: by the close the table names with both, else by its code alone (the
@@ -71,10 +73,12 @@ export function outcomeOf(code: number, reason: string): Outcome {
   return close ? OUTCOMES[close] : OUTCOMES.failed;
 }
 
-/** What the connection tells the game. */
+/** What the connection tells the game, and asks of it. */
 export interface Told {
   welcomed(welcome: Welcome): void;
-  snapshot(snapshot: Snapshot): void;
+  stepped(stepped: Stepped): void;
+  /** The settings the player's run is made with now, for the hello of each join. */
+  options(): MissionOptions;
   /** The line the player reads about the room now, or null once there is nothing to say. */
   said(line: Line | null): void;
   /** The room speaks another protocol: the page reloads to take the new build. */
@@ -128,6 +132,21 @@ export class Connection {
     this.join();
   }
 
+  /** The game cannot reach the room while joined (`canSend` is false): the room is taken for lost. */
+  lose(): void {
+    if (this.welcomed) this.lost('rejoining');
+  }
+
+  /** Leaves the room and joins it again at once, as the player signed in to another account. */
+  joinAgain(): void {
+    if (this.stopped) return;
+    this.stopWaiting();
+    [this.away, this.waitingFree] = [false, false];
+    this.letGo();
+    this.told.said('rejoining');
+    this.join();
+  }
+
   /** The browser says the network is back: a wait to join again ends at once, unless the room asked for it. */
   networkBack(): void {
     if (!this.waitingFree || this.stopped) return;
@@ -154,7 +173,7 @@ export class Connection {
         if (now()) this.closed(code, reason);
       },
     };
-    this.dial(heard).then(
+    this.dial(heard, this.told.options()).then(
       (channel) => {
         if (!now()) return channel.close();
         this.channel = channel;
@@ -175,7 +194,7 @@ export class Connection {
     this.watchQuiet();
     const message = readFromRoom(bytes);
     if (message?.kind === 'welcome') return this.welcome(message);
-    if (message?.kind === 'snapshot' && this.welcomed) this.told.snapshot(message);
+    if (message?.kind === 'stepped' && this.welcomed) this.told.stepped(message);
   }
 
   private welcome(welcome: Welcome): void {
@@ -188,14 +207,16 @@ export class Connection {
   private closed(code: number, reason: string): void {
     const outcome = outcomeOf(code, reason);
     if (outcome.next === 'rejoin') return this.lost(outcome.line);
+    if (outcome.next === 'rejoinAtOnce') return this.lost(outcome.line, 0, true);
     if (outcome.next !== 'rejoinOnPlay') return this.end(outcome);
     this.letGo();
     this.away = true;
     this.told.said(outcome.line);
   }
 
-  /** The channel is lost: the player is told, and the room joined again after a wait, `waitMs` at least. */
-  private lost(line: Line, waitMs = 0): void {
+  /** The channel is lost: the player is told, and the room joined again after a wait, `waitMs` at least, or `atOnce`
+   *  when the waits have not begun to grow. */
+  private lost(line: Line, waitMs = 0, atOnce = false): void {
     this.letGo();
     if (this.stopped) return;
     this.told.said(line);
@@ -203,7 +224,9 @@ export class Connection {
     if (this.welcomedAt !== null && this.clock.now() - this.welcomedAt >= HELD_MS) this.tries = 0;
     this.welcomedAt = null;
     this.waitingFree = waitMs === 0;
-    this.stopWaiting = this.clock.after(Math.max(rejoinWait(this.tries++) * 1000, waitMs), () => {
+    const wait = atOnce && this.tries === 0 ? 0 : Math.max(rejoinWait(this.tries) * 1000, waitMs);
+    this.tries += 1;
+    this.stopWaiting = this.clock.after(wait, () => {
       this.waitingFree = false;
       this.rejoin();
     });

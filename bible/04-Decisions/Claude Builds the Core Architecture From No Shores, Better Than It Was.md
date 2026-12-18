@@ -58,10 +58,10 @@ Each is the owner's to change.
 | The room steps the walker on the testground's course in place of the probe | [[The Room]] |
 | A dress crosses as text its page writes, at most 256 bytes of printable ASCII, shown at most once a second | [[The Room]] |
 | A page draws each part of another's dress it does not know as the first figure's | Testground |
-| Combat's times are whole ticks: a draw's frame six, the blade's blow at tick 18 of 45, the reload 114, the sights 20 | [[Combat]] |
-| The page reaches the walker and combat through one WebAssembly door, `combat.wasm` | [[Combat]] |
+| Combat's times are whole ticks: a draw's frame six, the blade's blow at tick 18 of 45, the reload 114, the sights 20 | Combat |
+| The page reaches the walker and combat through one WebAssembly door, `combat.wasm` | Combat |
 | The input carries the look's tilt, an ask and the weapons' buttons as bits | [[Messages]] |
-| A fighter's arms that combat cannot hold are refused where they enter, in the room and the page | [[Combat]] |
+| A fighter's arms that combat cannot hold are refused where they enter, in the room and the page | Combat |
 | One room holds players on foot and in ships, as No Shores' holds them ashore and at sea; the hello says which a player joins as | [[The Room]] |
 | A pilot's own world, but for its hits, and others' crafts send only the numbers that changed since the snapshot the page holds, exact; worlds are kept only with the ticks a snapshot goes out on | [[Messages]] |
 | A ship's input carries its six axes and its buttons as bits, in a vector of its own; a message holds at most 8 inputs of either kind | [[Messages]] |

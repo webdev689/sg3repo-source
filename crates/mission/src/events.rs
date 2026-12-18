@@ -1,0 +1,279 @@
+//! What crosses between the run and whoever steps it: the events the run says (logic.js's hook calls, and the bursts
+//! it leaves the page to draw), and a tick's input, the held controls, the look, and the commands and forms' entries
+//! the tick applies first. Both as JSON for the page's door.
+
+use crate::json::{Value, Writer};
+use crate::parts::Options;
+use crate::tables::{LOOK_OPTIONS, Step};
+use alloc::string::String;
+use alloc::vec::Vec;
+
+/// Something the run says, in the order logic.js calls its hooks.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Event {
+    /// `hooks.fx(name, pan, voice)`: a sound. No voice plays nothing; the cue is kept for replays.
+    Fx { name: &'static str, pan: f64, voice: Option<&'static str> },
+    /// `hooks.scene(step, prev)`.
+    Scene { step: Step, prev: Step },
+    /// `hooks.save(profile)`: the file as it stood, as JSON. The shell stores it unless it is practice.
+    Save { profile: String },
+    /// `hooks.announce(text)`.
+    Announce { text: String },
+    /// `hooks.cross()`: the crossing is over. The run resumes the saved file, or asks for an account, itself.
+    Cross,
+    /// `hooks.finish()`: the mission is complete. The run pauses, as the shell pauses it.
+    Finish,
+    /// `hooks.defeat()`.
+    Defeat,
+    /// `burst(...)`: `count` sparks of `color` at `(x, y, z)`, born now, flying at up to `speed`. The page makes them
+    /// from `seed`, where the reference drew them from `Math.random`.
+    Burst { x: f64, y: f64, z: f64, color: &'static str, count: u32, speed: f64, born: f64, seed: u32 },
+    /// The reference emptied `r.fx`: every spark is gone.
+    Clear,
+}
+
+impl Event {
+    /// Writes the event as an object: its `kind`, then its fields.
+    pub fn write(&self, out: &mut Writer<'_>) {
+        out.open("", "{");
+        match self {
+            Self::Fx { name, pan, voice } => {
+                out.text("kind", "fx");
+                out.text("name", name);
+                out.number("pan", *pan);
+                match voice {
+                    Some(voice) => out.text("voice", voice),
+                    None => out.null("voice"),
+                }
+            }
+            Self::Scene { step, prev } => {
+                out.text("kind", "scene");
+                out.text("step", step.name());
+                out.text("prev", prev.name());
+            }
+            Self::Save { profile } => {
+                out.text("kind", "save");
+                out.text("profile", profile);
+            }
+            Self::Announce { text } => {
+                out.text("kind", "announce");
+                out.text("text", text);
+            }
+            Self::Cross => out.text("kind", "cross"),
+            Self::Finish => out.text("kind", "finish"),
+            Self::Defeat => out.text("kind", "defeat"),
+            Self::Burst { x, y, z, color, count, speed, born, seed } => {
+                out.text("kind", "burst");
+                for (key, value) in [("x", x), ("y", y), ("z", z)] {
+                    out.number(key, *value);
+                }
+                out.text("color", color);
+                out.whole("count", *count);
+                out.number("speed", *speed);
+                out.number("born", *born);
+                out.whole("seed", *seed);
+            }
+            Self::Clear => out.text("kind", "clear"),
+        }
+        out.close("}");
+    }
+}
+
+/// `command(k)`: what a key asks of the run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Command {
+    Skip,
+    Frag,
+    Ordnance,
+    Use,
+    Evade,
+    Reload,
+    Switch,
+    Primary,
+    Secondary,
+}
+
+impl Command {
+    pub const ALL: [Self; 9] = [
+        Self::Skip,
+        Self::Frag,
+        Self::Ordnance,
+        Self::Use,
+        Self::Evade,
+        Self::Reload,
+        Self::Switch,
+        Self::Primary,
+        Self::Secondary,
+    ];
+
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Skip => "skip",
+            Self::Frag => "frag",
+            Self::Ordnance => "ordnance",
+            Self::Use => "use",
+            Self::Evade => "evade",
+            Self::Reload => "reload",
+            Self::Switch => "switch",
+            Self::Primary => "primary",
+            Self::Secondary => "secondary",
+        }
+    }
+}
+
+/// What a tick applies before it steps, in order: a command, or what the shell's title, forms and menus write into
+/// the run. Each is refused where the shell would not offer it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Act {
+    Command(Command),
+    /// The title's start: the crossing.
+    Begin,
+    /// The account form, confirmed with a valid alias.
+    Account {
+        alias: String,
+    },
+    /// The look confirmed.
+    Look {
+        look: [u32; 7],
+    },
+    /// The history form's way back to the look, with the origin and path it shows, which it has already written.
+    EditLook {
+        origin: u32,
+        path: u32,
+    },
+    /// The history confirmed: family origin and shelter or faith.
+    History {
+        origin: u32,
+        path: u32,
+    },
+    /// The title's vault practice and throw drill.
+    PracticeVault,
+    ThrowDrill,
+    /// Defeat's retry, flipping reduced damage first when asked.
+    Retry {
+        flip_damage: bool,
+    },
+    /// The pause menu's settings.
+    Options(Options),
+    /// The drill's change of hand.
+    Steel,
+    /// Pause, or resume.
+    Pause,
+    /// Back to the title, saving first when asked, as the pause menu's way out does.
+    Title {
+        save: bool,
+    },
+}
+
+/// What the player holds through a tick: move sideways and forward, turn and tilt, each -1 to 1 from the keys and
+/// more with a stick; sprint, aim and fire.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Held {
+    pub x: f64,
+    pub z: f64,
+    pub turn: f64,
+    pub tilt: f64,
+    pub sprint: bool,
+    pub aim: bool,
+    pub fire: bool,
+}
+
+/// A tick's input: the controls held, the look the mouse or a finger left the player at, and what it applies first.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Input {
+    pub held: Held,
+    pub look: Option<(f64, f64)>,
+    pub acts: Vec<Act>,
+}
+
+impl Input {
+    /// The input `json` holds: `{x, z, turn, tilt, sprint, aim, fire, look: [yaw, pitch], acts: [...]}`, every
+    /// field optional. An act is a command's name, one of `begin`, `practiceVault`, `throwDrill`, `steel` and
+    /// `pause`, or an object of one key: `{"account": alias}`, `{"look": {face, ...}}`, `{"history": {origin,
+    /// path}}`, `{"editLook": {origin, path}}`, `{"retry": flip}`, `{"options": {assist, story, steady}}` or
+    /// `{"title": save}`. A number that is not finite reads as 0; anything else unknown is refused whole.
+    #[must_use]
+    pub fn from_json(json: &Value) -> Option<Self> {
+        let Value::Object(_) = json else { return None };
+        let number = |key| json.get(key).map_or(Some(0.0), Value::number).map(finite);
+        let flag = |key| match json.get(key) {
+            None | Some(Value::Null) => Some(false),
+            Some(Value::Bool(flag)) => Some(*flag),
+            Some(_) => None,
+        };
+        let held = Held {
+            x: number("x")?,
+            z: number("z")?,
+            turn: number("turn")?,
+            tilt: number("tilt")?,
+            sprint: flag("sprint")?,
+            aim: flag("aim")?,
+            fire: flag("fire")?,
+        };
+        let look = match json.get("look") {
+            None | Some(Value::Null) => None,
+            Some(Value::Array(pair)) => match pair.as_slice() {
+                [Value::Number(yaw), Value::Number(pitch)] => Some((*yaw, *pitch)),
+                _ => return None,
+            },
+            Some(_) => return None,
+        };
+        let acts = match json.get("acts") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Array(acts)) => acts.iter().map(act).collect::<Option<Vec<Act>>>()?,
+            Some(_) => return None,
+        };
+        Some(Self { held, look, acts })
+    }
+}
+
+fn finite(value: f64) -> f64 {
+    if value.is_finite() { value } else { 0.0 }
+}
+
+/// A whole number from a value, if it is one from 0 to `top`.
+fn whole(value: Option<&Value>, top: u32) -> Option<u32> {
+    let number = value?.number()?;
+    (0..=top).find(|whole| f64::from(*whole) == number)
+}
+
+fn flag(value: Option<&Value>) -> Option<bool> {
+    if let Some(Value::Bool(flag)) = value { Some(*flag) } else { None }
+}
+
+/// One act from its JSON.
+fn act(value: &Value) -> Option<Act> {
+    if let Some(name) = value.text() {
+        return Some(match name {
+            "begin" => Act::Begin,
+            "practiceVault" => Act::PracticeVault,
+            "throwDrill" => Act::ThrowDrill,
+            "steel" => Act::Steel,
+            "pause" => Act::Pause,
+            _ => Act::Command(Command::ALL.into_iter().find(|command| command.name() == name)?),
+        });
+    }
+    let Value::Object(pairs) = value else { return None };
+    let [(name, inner)] = pairs.as_slice() else { return None };
+    Some(match name.as_str() {
+        "account" => Act::Account { alias: inner.text()?.into() },
+        "look" => {
+            let mut look = [0; 7];
+            for ((key, count), part) in LOOK_OPTIONS.iter().zip(&mut look) {
+                *part = whole(inner.get(key), count - 1)?;
+            }
+            Act::Look { look }
+        }
+        "history" => Act::History { origin: whole(inner.get("origin"), 8)?, path: whole(inner.get("path"), 5)? },
+        "editLook" => Act::EditLook { origin: whole(inner.get("origin"), 8)?, path: whole(inner.get("path"), 5)? },
+        "retry" => Act::Retry { flip_damage: flag(Some(inner))? },
+        "options" => Act::Options(Options {
+            assist: flag(inner.get("assist"))?,
+            story: flag(inner.get("story"))?,
+            steady: flag(inner.get("steady"))?,
+        }),
+        "title" => Act::Title { save: flag(Some(inner))? },
+        _ => return None,
+    })
+}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ClockSaid } from '../platform/messages.ts';
-import { AUDIO_LATENCY_S, MOST_RATE, openAudio, SoundHost } from './sound.ts';
+import { type Audio, AUDIO_LATENCY_S, MOST_RATE, openAudio, type Scored, SoundHost } from './sound.ts';
 
 /** An audio context as the host uses it, resting until woken, which records what is asked of it in `calls`. */
 class FakeAudio extends EventTarget {
@@ -22,9 +22,23 @@ class FakeAudio extends EventTarget {
   }
 }
 
+/** A fake audio, and what is asked of it; the score's buses are not made on it, so the score plays nothing. */
 function fakeAudio() {
   const audio = new FakeAudio();
-  return { audio, calls: audio.calls };
+  return { audio: audio as unknown as Audio, calls: audio.calls };
+}
+
+/** A score that records what the host asks of it. */
+function fakeScore() {
+  const asked: unknown[][] = [];
+  const score: Scored = {
+    unlock: (audio) => asked.push(['unlock', audio]),
+    cue: (name) => asked.push(['cue', name]),
+    fx: (name, pan) => asked.push(['fx', name, pan]),
+    pause: (flag) => asked.push(['pause', flag]),
+    volume: (level) => asked.push(['volume', level]),
+  };
+  return { score, asked };
 }
 
 test('the audio is made at the first key or press, woken where it rests, and its clock told the game', () => {
@@ -38,7 +52,8 @@ test('the audio is made at the first key or press, woken where it rests, and its
   );
   host.heard({ type: 'mousemove' });
   host.heard({ type: 'keyup' });
-  assert.equal(made, 0, 'only a key or a button going down lets a browser start sound');
+  host.heard({ type: 'pointermove' });
+  assert.equal(made, 0, 'only a key or a press lets a browser start sound');
   host.heard({ type: 'keydown' });
   assert.equal(made, 1);
   assert.deepEqual(calls, ['resume']);
@@ -46,6 +61,19 @@ test('the audio is made at the first key or press, woken where it rests, and its
   host.heard({ type: 'mousedown' });
   assert.equal(made, 1, 'made once');
   assert.deepEqual(calls, ['resume'], 'one running is not woken again');
+});
+
+test('a finger wakes the sound as it touches, as the reference wakes its score, or as it lifts', () => {
+  for (const type of ['pointerdown', 'pointerup']) {
+    let made = 0;
+    const host = new SoundHost(
+      () => undefined,
+      () => (made++, fakeAudio().audio),
+      () => 0,
+    );
+    host.heard({ type });
+    assert.equal(made, 1, type);
+  }
 });
 
 test('the clock is told every sixty page frames, and only once there is audio', () => {
@@ -116,4 +144,51 @@ test("the page's audio makes 20 ms of sound ahead, at the device's rate up to 48
     return { sampleRate: 96_000 } as AudioContext;
   };
   assert.equal(openAudio(older).sampleRate, 96_000, 'a browser that takes no asks plays as it can');
+});
+
+test("the mission's score plays on the page's one audio, and is asked what the game asks", () => {
+  const { audio } = fakeAudio();
+  const { score, asked } = fakeScore();
+  const host = new SoundHost(
+    () => undefined,
+    () => audio,
+    () => 0,
+    score,
+  );
+  host.run([{ kind: 'cue', name: 'title' }]);
+  host.heard({ type: 'keydown' });
+  host.heard({ type: 'mousedown' });
+  host.run([
+    { kind: 'volume', level: 0.78 },
+    { kind: 'fx', voice: 'bwCrack', pan: -0.5 },
+    { kind: 'play', sound: 'none yet', at: 0 },
+  ]);
+  assert.deepEqual(asked, [
+    ['cue', 'title'],
+    ['unlock', audio],
+    ['unlock', audio],
+    ['volume', 0.78],
+    ['fx', 'bwCrack', -0.5],
+  ]);
+});
+
+test('the score pauses while the page is hidden or the game pauses it, and plays on once neither holds', () => {
+  const { score, asked } = fakeScore();
+  const host = new SoundHost(
+    () => undefined,
+    () => fakeAudio().audio,
+    () => 0,
+    score,
+  );
+  host.hidden(true);
+  host.run([{ kind: 'pause', paused: false }]);
+  host.hidden(false);
+  host.run([{ kind: 'pause', paused: true }]);
+  host.hidden(true);
+  host.hidden(false);
+  host.run([{ kind: 'pause', paused: false }]);
+  assert.deepEqual(
+    asked.map(([, flag]) => flag),
+    [true, true, false, true, true, true, false],
+  );
 });

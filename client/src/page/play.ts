@@ -1,20 +1,22 @@
-// The page's side of a game's thread, as its page starts it: the canvas handed over, keys, mouse, pad, sound and the
-// pointer's lock sent to it, and what it says done on the page.
+// The page's side of a game's thread, as its page starts it: the canvas handed over, keys, mouse, pad, sound, the
+// pointer's lock and the title film sent to it, and what it says done on the page.
 import type { ToPage } from '../platform/messages.ts';
 import { watchCanvas } from './canvasView.ts';
+import { Film } from './film.ts';
 import { hearPageFaults, PageHost } from './host.ts';
 import { hearInput, PadReader, padsNow } from './input.ts';
+import { Menus } from './menu.ts';
 import type { Notice } from './notice.ts';
 import { perfAsked, PerfReadout } from './perfReadout.ts';
 import { PointerLock } from './pointerLock.ts';
 import { reloadAllowed, reloadAllowedFor } from './reload.ts';
 import { SoundHost } from './sound.ts';
 
-/** Plays the game's thread `game` on `canvas`, saying what stops it with `notice`. */
-export function play(canvas: HTMLCanvasElement, notice: Notice, game: Worker): PageHost {
-  // Focus in the canvas, the page's application, has a screen reader pass the player's keys to the game.
-  canvas.focus();
+/** Plays the game's thread `game` on `canvas`, saying what stops it with `notice`; `begun` where the opening's title
+ *  start was given. */
+export function play(canvas: HTMLCanvasElement, notice: Notice, game: Worker, begun: boolean): PageHost {
   const lock = new PointerLock(canvas, document, window);
+  const film = new Film(document, (said, transfer) => host.post({ kind: 'film', film: said }, transfer));
   const pads = new PadReader();
   const sound = new SoundHost((clock) => host.post({ kind: 'clock', clock }));
   const host = new PageHost({
@@ -23,13 +25,25 @@ export function play(canvas: HTMLCanvasElement, notice: Notice, game: Worker): P
     notice,
     sound,
     lock,
+    menus: { heard: (said) => menus.heard(said) },
+    film,
     perf: perfAsked(location.search) ? new PerfReadout(document) : null,
     pad: () => pads.read(padsNow()),
     reload: () => location.reload(),
     reloadAllowed: () => reloadAllowed(() => sessionStorage, Date.now()),
     reloadAllowedFor: (protocol) => reloadAllowedFor(() => sessionStorage, protocol),
     search: location.search,
+    begun,
   });
+  // The stage takes the canvas into it, before the canvas is focused, and tells the game the settings it keeps.
+  const menus = new Menus(
+    document,
+    canvas,
+    (said) => host.post(said),
+    (event) => sound.heard(event),
+  );
+  // Focus in the canvas, the page's application, has a screen reader pass the player's keys to the game.
+  canvas.focus();
   game.addEventListener('message', (event: MessageEvent<ToPage>) => {
     host.heard(event.data);
   });
@@ -50,7 +64,10 @@ export function play(canvas: HTMLCanvasElement, notice: Notice, game: Worker): P
   shown();
   watchCanvas(canvas, (view) => host.resized(view));
   const frame = () => {
-    if (host.frame()) requestAnimationFrame(frame);
+    if (!host.frame()) return;
+    menus.frame(padsNow());
+    film.frame();
+    requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
   return host;

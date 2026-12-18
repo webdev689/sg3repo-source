@@ -4,6 +4,7 @@ import { Caller } from '../platform/call.ts';
 import type { Pad } from '../platform/input.ts';
 import {
   type GameCalls,
+  type MenuSaid,
   type PerfSaid,
   type SoundCommand,
   type ToGame,
@@ -26,8 +27,17 @@ export interface HostParts {
   /** The canvas, handed to the game as it starts. */
   readonly canvas: OffscreenCanvas;
   readonly notice: { show(line: Line): void; clear(line: Line): void };
-  readonly sound: { run(commands: readonly SoundCommand[]): void; frame(): void; close(): void };
+  readonly sound: {
+    run(commands: readonly SoundCommand[]): void;
+    frame(): void;
+    hidden(hidden: boolean): void;
+    close(): void;
+  };
   readonly lock: { want(want: boolean): void };
+  /** The mission's menus, and the stage around them. */
+  readonly menus: { heard(said: MenuSaid): void };
+  /** The title film, which the game plays and pauses. */
+  readonly film: { play(play: boolean): void };
   /** The performance readout, where the address asks for one. */
   readonly perf: { measured(perf: PerfSaid): void; faulted(): void } | null;
   /** The pad as read now, if it changed (`PadReader.read`). */
@@ -40,6 +50,8 @@ export interface HostParts {
   readonly reloadAllowedFor: (protocol: number) => boolean;
   /** The page's address's query, which says where the game plays. */
   readonly search: string;
+  /** Whether the opening's title start was given: the run begins its crossing at once. */
+  readonly begun: boolean;
 }
 
 export class PageHost {
@@ -69,9 +81,12 @@ export class PageHost {
       this.post({ kind: 'view', view });
   }
 
-  /** The page was shown or hidden; a device lost while it was hidden reloads it as it shows. */
+  /** The page was shown or hidden, which the sound and the game hear; a device lost while it was hidden reloads it as
+   *  it shows. */
   shown(hidden: boolean): void {
     this.hidden = hidden;
+    this.parts.sound.hidden(hidden);
+    this.post({ kind: 'shown', hidden });
     if (!hidden && this.reloadOnShow) this.reloadIfAllowed();
   }
 
@@ -108,6 +123,20 @@ export class PageHost {
       case 'say':
         this.said(message.line);
         return;
+      case 'menu':
+      case 'portrait':
+      case 'accountRefused':
+      case 'announce':
+      case 'skip':
+      case 'practice':
+      case 'loading':
+      case 'playing':
+      case 'cursor':
+        this.parts.menus.heard(message);
+        return;
+      case 'film':
+        this.parts.film.play(message.play);
+        return;
       case 'outdated':
         if (this.parts.reloadAllowedFor(message.protocol)) this.parts.reload();
         else this.said('updated');
@@ -139,8 +168,8 @@ export class PageHost {
 
   private start(view: View): void {
     this.state = 'starting';
-    const { canvas, perf, search } = this.parts;
-    this.calls.call('start', { canvas, view, perf: perf !== null, search }, [canvas]).then(
+    const { canvas, perf, search, begun } = this.parts;
+    this.calls.call('start', { canvas, view, perf: perf !== null, search, begun }, [canvas]).then(
       (started) => {
         if (started.kind === 'refused') this.stop(started.why);
         else if (this.state === 'starting') this.state = 'playing';

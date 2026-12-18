@@ -1,0 +1,421 @@
+//! The step machine: logic.js's `start(stage)`, `enter(next)` and `advance()`, every line of dialogue they speak,
+//! and what the shell writes into the run (`mount`, the forms, the title's practice, retry, pause), each where the
+//! shell offers it. The crossing resumes the saved file and the finish pauses the run here, as the shell's hooks do.
+
+use crate::events::{Act, Event};
+use crate::maths::max;
+use crate::parts::{Action, Look, Ordnance, Status};
+use crate::profile::{Profile, path_starter, valid_alias};
+use crate::run::Run;
+use crate::tables::{FACTION_KEYS, Gun, Kind, Step};
+use alloc::borrow::ToOwned;
+
+impl Run {
+    /// `mount(file, step)`: a fresh run of `profile` at `step`, as the shell makes one. The settings, the saved file,
+    /// the generators and the events not yet drained carry over.
+    pub fn mount(&mut self, profile: Profile, step: Step) {
+        let mut fresh = Self::new(profile, self.saved.take(), self.options, 0);
+        fresh.random = self.random;
+        fresh.scatter = self.scatter;
+        fresh.events = core::mem::take(&mut self.events);
+        *self = fresh;
+        if step == Step::Title {
+            self.events.push(Event::Clear);
+            self.enter(Step::Title);
+        } else {
+            self.start(step);
+        }
+    }
+
+    /// `start(stage)`: a checkpoint's room as it is first entered, with the kit it hands back.
+    pub fn start(&mut self, stage: Step) {
+        let resume = stage.checkpoint();
+        self.frag = None;
+        self.frags = if self.profile.drill { 2 } else { 0 };
+        if stage == Step::Vault {
+            self.frags = if self.profile.practice { 2 } else { self.profile.vault_frags.unwrap_or(2) };
+        }
+        self.used = [None; 11];
+        self.chain = 0;
+        self.last_kill = -5.0;
+        self.repair = -5.0;
+        self.marks.clear();
+        self.clear_brood();
+        self.trace = None;
+        self.shock = None;
+        self.discharge = None;
+        self.alarm = 0.0;
+        self.last_tag = 0;
+        self.sprint = false;
+        self.ammo.clear();
+        self.gun = None;
+        self.ordnance = Ordnance::Locked;
+        self.thrown = None;
+        self.host.clear();
+        self.events.push(Event::Clear);
+        self.door = 0.0;
+        self.note = None;
+        self.wave = 0;
+        self.n = 0;
+        self.kills = 0;
+        self.paused = false;
+        let z = match stage {
+            Step::Breach => -12.0,
+            Step::Vault => -49.0,
+            Step::Exit => -72.0,
+            Step::Pad => -89.0,
+            Step::Extract => -98.0,
+            Step::Orbit => -6.15,
+            _ => 0.0,
+        };
+        self.reset_player(z, 0.0);
+        if let Some(resume) = resume.filter(|resume| *resume >= 4 && stage != Step::Orbit) {
+            self.gun = self.profile.starter;
+            if let Some(starter) = self.profile.starter {
+                self.load(starter, starter.arms().mag);
+            }
+            self.load(Gun::Gatling, 72);
+            self.ordnance = Ordnance::Spent;
+            if stage == Step::Breach || self.profile.practice && stage == Step::Vault {
+                self.gun = Some(Gun::Gatling);
+            }
+            if resume >= 6 {
+                self.door = 1.0;
+            }
+        }
+        self.enter(stage);
+    }
+
+    /// Whether the line on screen is a tag being read (`r.note?.tag`).
+    fn reading_tag(&self) -> bool {
+        self.note.as_ref().is_some_and(|note| note.tag.is_some())
+    }
+
+    /// The look `awaken` and a returning `boss` turn the player to: the Bulwark's chest.
+    fn face_bulwark(&mut self) {
+        self.player.yaw = libm::atan2(-self.player.x, self.player.z + 70.0);
+        self.player.pitch = libm::atan2(0.5, self.near(0.0, -70.0));
+    }
+
+    /// `enter(next)`.
+    pub fn enter(&mut self, next: Step) {
+        let prev = self.step;
+        self.step = next;
+        self.age = 0.0;
+        if matches!(next, Step::Create | Step::History | Step::Account | Step::Title) {
+            self.note = None;
+        }
+        if next == Step::Wake {
+            self.sound("rise");
+        }
+        if next == Step::Radio {
+            self.note = None;
+            self.sound("buzz");
+            let random = &mut self.random;
+            self.profile.starter = path_starter(self.profile.path).or(self.profile.starter).or_else(|| {
+                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a draw under 1, times 4")]
+                let index = libm::floor(random.draw() * 4.0) as usize;
+                FACTION_KEYS.get(index).copied()
+            });
+            self.checkpoint(Step::Search);
+        }
+        if next == Step::Heavy {
+            self.ordnance = Ordnance::Spent;
+        }
+        if matches!(next, Step::Breach | Step::Pad) {
+            self.frags = 2;
+        }
+        if next == Step::Vault {
+            self.profile.vault_frags = Some(self.frags);
+        }
+        if matches!(next, Step::Emerge | Step::Transit | Step::Orbit) {
+            self.frag = None;
+        }
+        if next == Step::Search {
+            self.reset_player(0.0, 0.0);
+            self.venn("There’s a weapon ahead. Take it. I’ll stay on the line.", 4.8);
+        }
+        if next == Step::Throw {
+            self.ordnance = Ordnance::Ready;
+            if !self.profile.drill {
+                self.venn("Throw the beacon from your belt. I’ll send a Gatling down on your signal.", 6.5);
+            }
+        }
+        if next == Step::Breach {
+            self.note = None;
+            self.spawn(Kind::Skitter, -0.8, -21.0, 0.0);
+            self.spawn(Kind::Skitter, 1.8, -25.0, 1.9);
+            self.spawn(Kind::Skitter, -0.3, -28.0, 3.8);
+            self.sound("skitter");
+        }
+        if next == Step::Survivors {
+            if !self.reading_tag() {
+                self.venn("That’s Iles. Those are our people.", 3.35);
+            }
+            self.spawn(Kind::Husk, 0.25, -38.0, 0.0);
+            self.spawn(Kind::Skitter, -1.7, -41.0, 1.3);
+            self.spawn(Kind::Husk, 1.7, -46.0, 3.7);
+            self.spawn(Kind::Skitter, -0.9, -48.0, 5.1);
+        }
+        if next == Step::Vault {
+            self.player.hp = 100.0;
+            self.sound("heal");
+            if !self.reading_tag() {
+                self.venn("The outer lock is ahead. You’re almost clear.", 4.0);
+            }
+        }
+        if next == Step::Awaken {
+            // The approach and the reveal are one room: the enemy clock waits until control returns.
+            self.clear_brood();
+            self.host.clear();
+            self.spawn(Kind::Bulwark, 0.0, -70.0, 0.0);
+            self.note = None;
+            self.dash = None;
+            self.trace = None;
+            self.shock = None;
+            self.request_dash = false;
+            self.sprint = false;
+            self.events.push(Event::Clear);
+            self.shake = 0.0;
+            self.aim = 0.0;
+            self.hit = 0.0;
+            self.hurt = 0.0;
+            self.walk = 0.0;
+            self.recoil = 0.0;
+            self.entry = Some(Look { yaw: self.player.yaw, pitch: self.player.pitch });
+            self.player.y = 1.61;
+            self.player.vx = 0.0;
+            self.player.vz = 0.0;
+            self.face_bulwark();
+            self.sound("awakening");
+            self.events
+                .push(Event::Announce { text: "The vault seals. A Bulwark stirs beyond the pressure ring.".into() });
+        }
+        if next == Step::Boss {
+            self.clear_brood();
+            if prev == Step::Awaken {
+                self.profile.seen_vault = true;
+                self.entry = None;
+                self.save();
+                if let Some(bulwark) = self.host.first_mut() {
+                    bulwark.status = Status::Idle;
+                }
+            } else {
+                self.host.clear();
+                self.spawn(Kind::Bulwark, 0.0, -70.0, 0.0);
+                if prev == Step::Vault && self.profile.seen_vault {
+                    self.face_bulwark();
+                }
+                self.sound("roar");
+                self.shake = 0.18;
+            }
+            self.venn("Both shoulders. Hit the amber growths.", 3.12);
+        }
+        if next == Step::Exit {
+            self.player.hp = 100.0;
+            self.player.regen = 0.0;
+            self.note = None;
+            self.alarm = 0.0;
+            self.shock = None;
+        }
+        if next == Step::Emerge {
+            self.brood.clear();
+            self.reset_player(-89.0, 0.0);
+            self.marks.clear();
+            self.note = None;
+            self.host.clear();
+            self.events.push(Event::Clear);
+            self.shake = 0.14;
+            self.action = Action::Idle;
+        }
+        if next == Step::Pad {
+            self.player.pitch = -0.04;
+            self.venn("See the blue ring? Power it up. I’ll bring you aboard.", 6.0);
+        }
+        if next == Step::Siege {
+            self.sound("lock");
+            self.host.clear();
+            self.player.hp = 100.0;
+            self.load(Gun::Gatling, 72);
+            if let Some(starter) = self.profile.starter {
+                self.load(starter, starter.arms().mag);
+            }
+            self.action = Action::Idle;
+            self.player.regen = 0.0;
+            self.wave = 1;
+            self.wave(1);
+            self.venn("Transmat is charging. Hold the line.", 4.0);
+            self.sound("alarm");
+        }
+        if next == Step::Strafe {
+            self.sound("strafe");
+            self.venn("Fletcher inbound. Stay clear of the pass!", 4.0);
+        }
+        if next == Step::Extract {
+            self.sound("clear");
+            self.player.hp = 100.0;
+            self.venn("The ring is live. Step inside.", 5.0);
+            self.sound("deploy");
+        }
+        if next == Step::Transit {
+            self.sound("transmat");
+            self.note = None;
+            self.gun = None;
+        }
+        if next == Step::Meeting {
+            self.note = None;
+            self.reset_player(-10.2, -3.25);
+            self.venn("Easy. Let me get a look at you.", 4.0);
+            self.profile.cleared = true;
+            self.checkpoint(Step::Orbit);
+        }
+        if next == Step::Orbit {
+            self.note = None;
+            self.gun = None;
+            self.reset_player(-6.15, 0.0);
+            self.player.pitch = -0.13;
+        }
+        let saved_here = next.checkpoint().is_some() && next != Step::Orbit && next != Step::Survey;
+        if saved_here && !(prev == Step::Radio && next == Step::Search) {
+            self.checkpoint(next);
+        }
+        self.events.push(Event::Scene { step: next, prev });
+    }
+
+    /// `advance()`: a film on to what follows it.
+    pub fn advance(&mut self) {
+        let next = match self.step {
+            Step::Awaken => Step::Boss,
+            Step::Survey => Step::Descent,
+            Step::Descent => Step::Wake,
+            Step::Wake => Step::Create,
+            Step::Eyes => Step::History,
+            Step::Radio => Step::Search,
+            Step::Emerge => Step::Pad,
+            _ => return,
+        };
+        self.enter(next);
+    }
+
+    /// `hooks.cross()`, as the shell answers it: the saved file at its checkpoint, or orbit once cleared; without
+    /// one, the account form.
+    pub(crate) fn cross(&mut self) {
+        self.events.push(Event::Cross);
+        match self.saved.as_ref().and_then(Profile::normalized) {
+            Some(saved) => {
+                let step = if saved.cleared { Step::Orbit } else { saved.save };
+                self.mount(saved, step);
+            }
+            None => self.enter(Step::Account),
+        }
+    }
+
+    /// `hooks.finish()`, as the shell answers it: the run pauses, and the debrief ends the film and its line.
+    pub(crate) fn finish(&mut self) {
+        self.events.push(Event::Finish);
+        self.paused = true;
+        if self.step == Step::Meeting {
+            self.note = None;
+            self.age = max(self.age, 10.0);
+        }
+    }
+
+    /// Whether the debrief is up: the meeting has finished, which leaves its clock at its reel or past it, as nothing
+    /// else does. Its menu offers no pause.
+    #[must_use]
+    pub fn debriefed(&self) -> bool {
+        self.step == Step::Meeting && self.age >= 10.0
+    }
+
+    /// The shell's `playable()`: a step the player plays, neither paused nor down.
+    #[must_use]
+    pub const fn playable(&self) -> bool {
+        self.step.manual() && !self.paused && !self.dead
+    }
+
+    /// The practice file the title's vault practice and throw drill make.
+    fn practice_file(drill: bool, save: Step) -> Profile {
+        let mut temp = Profile::new_file();
+        "Kestrel".clone_into(&mut temp.alias);
+        temp.practice = true;
+        temp.drill = drill;
+        temp.steel = drill.then_some(false);
+        temp.path = 1;
+        temp.origin = 4;
+        temp.starter = Some(Gun::Crimson);
+        temp.save = save;
+        temp
+    }
+
+    /// Applies one act, where the shell would offer it.
+    pub fn act(&mut self, act: &Act) {
+        match act {
+            Act::Command(command) => self.command(*command),
+            Act::Begin if self.step == Step::Title => self.enter(Step::Crossing),
+            Act::Account { alias } if self.step == Step::Account && valid_alias(alias) => {
+                alias.clone_into(&mut self.profile.alias);
+                self.checkpoint(Step::Survey);
+                self.enter(Step::Survey);
+            }
+            Act::Look { look } if self.step == Step::Create => {
+                self.profile.look = *look;
+                self.checkpoint(Step::History);
+                self.enter(Step::Eyes);
+            }
+            Act::EditLook { origin, path } if self.step == Step::History => {
+                (self.profile.origin, self.profile.path) = (*origin, *path);
+                self.enter(Step::Create);
+            }
+            Act::History { origin, path } if self.step == Step::History => {
+                (self.profile.origin, self.profile.path) = (*origin, *path);
+                self.enter(Step::Radio);
+            }
+            Act::PracticeVault if self.step == Step::Title => {
+                self.mount(Self::practice_file(false, Step::Vault), Step::Vault);
+                self.gun = Some(Gun::Gatling);
+                self.note = None;
+            }
+            Act::ThrowDrill if self.step == Step::Title => {
+                let temp = Self::practice_file(true, Step::Search);
+                self.mount(temp, Step::Throw);
+                (self.player.z, self.player.yaw, self.player.pitch) = (-4.6, 0.0, -0.16);
+                self.gun = self.profile.starter;
+                if let Some(starter) = self.profile.starter {
+                    self.load(starter, starter.arms().mag);
+                }
+                self.note = None;
+            }
+            Act::Retry { flip_damage } if self.dead => {
+                if *flip_damage {
+                    self.options.story = !self.options.story;
+                }
+                self.mount(self.profile.clone(), self.respawn);
+            }
+            Act::Options(options) => self.options = *options,
+            Act::Steel
+                if self.playable()
+                    && self.profile.drill
+                    && self.step != Step::Inbound
+                    && self.action != Action::Frag =>
+            {
+                self.profile.steel = Some(!self.profile.steel.unwrap_or(false));
+            }
+            Act::Pause if !self.dead && !self.debriefed() => {
+                let refused = [Step::Title, Step::Crossing, Step::Transit, Step::Account, Step::Create, Step::History];
+                if !refused.contains(&self.step) {
+                    self.paused = !self.paused;
+                }
+            }
+            Act::Title { save } => {
+                if *save && !self.profile.alias.is_empty() {
+                    self.save();
+                }
+                if self.step == Step::Awaken {
+                    self.sound("awakeCut");
+                }
+                self.mount(Profile::new_file(), Step::Title);
+            }
+            _ => {}
+        }
+    }
+}

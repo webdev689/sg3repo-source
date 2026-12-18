@@ -1,20 +1,31 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CLOSES } from '../../shared/rooms/closes.ts';
-import { hosted, joined } from '../../shared/rooms/hostForTests.ts';
+import { SavesForTests, hosted, joined, playedToTheAccount, settled } from '../../shared/rooms/hostForTests.ts';
 import { PageSocket } from '../../shared/rooms/pageForTests.ts';
 import { JOINING_PER_NETWORK } from '../../shared/rooms/roomHost.ts';
+import { SAVED_GAME } from '../../shared/rooms/roomNames.ts';
 import { accounts } from '../accounts/accountsForTests.ts';
 import { networkKey } from '../accounts/address.ts';
+import { keepSave, loadSave } from '../accounts/saves.ts';
 import { redeem } from '../accounts/tickets.ts';
 
-/** A room online named `room`, whose tickets the accounts redeem as its object asks them to. */
+/** A room online named `room`, whose tickets the accounts redeem and whose files they keep, as its object asks them
+ *  to; tickets are for a new guest's account unless given its session's `token`. */
 function online(room = 'probe') {
   const made = accounts();
-  const { host } = hosted((ticket) => redeem(made.deps.database, ticket, room, made.clock.now));
-  const ticketFor = async (to = room) =>
-    (await made.ask('POST', '/v1/ticket', { token: await made.guest(), body: { room: to } })).body['ticket'] as string;
-  return { host, ticketFor };
+  const { database } = made.deps;
+  const saves = Object.assign(new SavesForTests(), {
+    load: (account: string) => loadSave(database, account, SAVED_GAME),
+    keep: async (account: string, file: string) =>
+      assert.ok(await keepSave(database, account, SAVED_GAME, file, made.clock.now)),
+  });
+  const { host, clock } = hosted((ticket) => redeem(database, ticket, room, made.clock.now), undefined, saves);
+  const ticketFor = async (to = room, token?: string) =>
+    (await made.ask('POST', '/v1/ticket', { token: token ?? (await made.guest()), body: { room: to } })).body[
+      'ticket'
+    ] as string;
+  return { host, clock, ticketFor, guest: made.guest };
 }
 
 test('a ticket the accounts gave for this room joins it once', async () => {
@@ -39,4 +50,16 @@ test("sockets from the /64s of one IPv6 /48 are counted as one network's", () =>
   const elsewhere = new PageSocket();
   host.open(elsewhere, networkKey('2001:db8:1::1'));
   assert.equal(elsewhere.closed, null, 'the next /48 is another network');
+});
+
+test("an account's file is loaded from the accounts as it joins, and the files its run saves are kept there", async () => {
+  const { host, clock, ticketFor, guest } = online();
+  const token = await guest();
+  const first = await joined(host, '203.0.113.9', await ticketFor('probe', token));
+  assert.equal(first.welcome().saved, null, 'none yet');
+  playedToTheAccount(host, clock, first);
+  await settled();
+  const again = await joined(host, '203.0.113.9', await ticketFor('probe', token));
+  assert.match(again.welcome().saved ?? '', /"alias":"Kestrel"/);
+  assert.equal((await joined(host, '198.51.100.7', await ticketFor())).welcome().saved, null, "another's is its own");
 });

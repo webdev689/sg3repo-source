@@ -2,12 +2,18 @@ import type { Answered, Asked } from './call.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { Line } from './words.ts';
 
-/** The canvas's size as the page lays it out: device pixels each way, and the device pixels a CSS pixel spans. */
+/** The canvas's size as the page lays it out: device pixels each way, and the device pixels a CSS pixel spans; and
+ *  the screen's safe area, where the page knows it. */
 export interface View {
   readonly width: number;
   readonly height: number;
   readonly ratio: number;
+  readonly safe?: Insets;
 }
+
+/** How far the safe area, clear of a notch, rounded corners and a home bar, lies in from each edge of the screen: top,
+ *  right, bottom and left, CSS pixels. */
+export type Insets = readonly [number, number, number, number];
 
 /** What the game starts from: the canvas to draw on, handed over, and the page as it stands. */
 export interface Start {
@@ -17,6 +23,8 @@ export interface Start {
   readonly perf: boolean;
   /** The page's address's query, which says where the game plays. */
   readonly search: string;
+  /** Whether the title's start was given already, at the opening's title: the run begins its crossing at once. */
+  readonly begun: boolean;
 }
 
 /** How the start went: the game runs, or it was refused with the line that says why. */
@@ -35,11 +43,20 @@ export interface ClockSaid {
   readonly step: number;
 }
 
-/** What the game asks of the page's sound: play the sound named `sound` at `at` on the page's audio clock. */
-export type SoundCommand = { readonly kind: 'play'; readonly sound: string; readonly at: number };
+/** What the game asks of the mission's score, The Hollow Orbit's `Score`: change to the cue `name`; play the effect
+ *  `voice` at `pan`, from -1, left, to 1; pause the score, or play on; set its volume, from 0 to 1. */
+export type ScoreCommand =
+  | { readonly kind: 'cue'; readonly name: string }
+  | { readonly kind: 'fx'; readonly voice: string; readonly pan: number }
+  | { readonly kind: 'pause'; readonly paused: boolean }
+  | { readonly kind: 'volume'; readonly level: number };
+
+/** What the game asks of the page's sound: play the sound named `sound` at `at` on the page's audio clock, or what
+ *  the mission's score is asked. */
+export type SoundCommand = { readonly kind: 'play'; readonly sound: string; readonly at: number } | ScoreCommand;
 
 /** The link to the room as the game measures it: its smoothed lag and how much that strays, milliseconds, and the
- *  share of snapshots lost, from 0 to 1. */
+ *  share of answers lost, from 0 to 1. */
 export interface LinkSaid {
   readonly lagMs: number;
   readonly strayMs: number;
@@ -57,19 +74,206 @@ export interface PerfSaid {
   readonly link?: LinkSaid;
 }
 
+/** The player's settings, as The Hollow Orbit's pause menu sets them and the page keeps them in its browser. */
+export interface Prefs {
+  /** Reduced motion. */
+  readonly steady: boolean;
+  /** Aim assistance. */
+  readonly assist: boolean;
+  /** Reduced damage. */
+  readonly story: boolean;
+  /** From 0 to 1. */
+  readonly volume: number;
+  /** The mouse's speed, from .25 to 2. */
+  readonly sens: number;
+}
+
+/** The recruit's look: for each of the crew's options, by its name (`face`, `skin`, ...), the index of the one worn. */
+export type Look = Readonly<Record<string, number>>;
+
+/** A gun as a menu names it: its name, its row in the weapon icons, its magazine and what it feeds on. */
+export interface Gun {
+  readonly name: string;
+  readonly icon: number;
+  readonly mag: number;
+  readonly feed: string;
+}
+
+/** A gun the recruit carries, as the pause menu's Loadout shows it: its rounds, whether it is in hand, and what the
+ *  hand does (`reload`, `equip`, ...). */
+export interface GunCarried extends Gun {
+  readonly ammo: number;
+  readonly active: boolean;
+  readonly action: string;
+}
+
+/** One of the search team, as the pause menu's Team tags show them. */
+export interface Fallen {
+  readonly id: number;
+  readonly name: string;
+  readonly role: string;
+  readonly line: string;
+}
+
+/** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */
+export interface Paused {
+  readonly kind: 'paused';
+  readonly step: string;
+  readonly alias: string;
+  /** The checkpoint the profile is saved at. */
+  readonly save: string;
+  readonly storable: boolean;
+  readonly practice: boolean;
+  readonly drill: boolean;
+  /** Whether the player last played by touch, or by pad. */
+  readonly touch: boolean;
+  readonly pad: boolean;
+  /** The team tags recovered, one bit each. */
+  readonly tags: number;
+  /** The starting gun's key, empty before one is issued. */
+  readonly starter: string;
+  readonly origin: number;
+  /** The outfit's name. */
+  readonly outfit: string;
+  /** How many hostiles live, and the Bulwark's broken growths, one bit each (0 without a Bulwark). */
+  readonly live: number;
+  readonly mask: number;
+  /** The fallen whose tag is in reach, or null. */
+  readonly recover: { readonly id: number; readonly name: string } | null;
+  readonly wave: number;
+  /** The caption last heard, or null. */
+  readonly note: { readonly who: string; readonly text: string } | null;
+  /** The starting gun and the Gatling, each null while not carried. */
+  readonly primary: GunCarried | null;
+  readonly support: GunCarried | null;
+  /** The beacon's state: `ready`, `inbound`, `spent` or another. */
+  readonly ordnance: string;
+  readonly frags: number;
+  /** The run's clocks: the step's age, the run's time and when it last evaded, seconds. */
+  readonly age: number;
+  readonly time: number;
+  readonly evadeAt: number;
+  readonly hp: number;
+  readonly stamina: number;
+  readonly tired: boolean;
+  /** Whether the step is one of combat, where the recruit may evade. */
+  readonly combat: boolean;
+  readonly team: readonly Fallen[];
+}
+
+/** A menu The Hollow Orbit shows, with the state it shows. */
+export type Menu =
+  /** Registration: whether progress can be kept in this browser. */
+  | { readonly kind: 'account'; readonly storable: boolean }
+  /** Character creation: each option of the crew's look, by its name, in the order its rows are shown. */
+  | {
+      readonly kind: 'create';
+      readonly alias: string;
+      readonly look: Look;
+      readonly options: Readonly<Record<string, readonly string[]>>;
+    }
+  /** History: the gun each shelter or faith issues, by its index, or null where the issue is random. */
+  | {
+      readonly kind: 'history';
+      readonly alias: string;
+      readonly origin: number;
+      readonly path: number;
+      readonly issue: readonly (Gun | null)[];
+    }
+  | Paused
+  /** The step a retry returns to. */
+  | { readonly kind: 'defeat'; readonly respawn: string }
+  | { readonly kind: 'complete'; readonly tags: number; readonly practice: boolean };
+
+/** What the skip button reads: `scene`, or, as the Bulwark wakes, the key that skips by how the player last played. */
+export type SkipLabel = 'scene' | 'keys' | 'pad' | 'touch';
+
+/** What covers the stage while the game cannot be played: its signal sought, a failure and why, the display lost. */
+export type Loading =
+  { readonly kind: 'signal' } | { readonly kind: 'failed'; readonly why: string } | { readonly kind: 'lost' };
+
+/** What the player chose in a menu, sent as the menu's control is used. */
+export type Choice =
+  /** A menu's button was pressed: its click is heard, before what it chose. */
+  | { readonly kind: 'click' }
+  /** Registration's entry, checked as the reference checks it; the accounts may still refuse it (`accountRefused`). */
+  | { readonly kind: 'register'; readonly alias: string; readonly password: string }
+  /** A returning player's sign-in, checked as registration's entry is; the accounts may refuse it. */
+  | { readonly kind: 'signIn'; readonly alias: string; readonly password: string }
+  /** The look as character creation changed it, each time it changes. */
+  | { readonly kind: 'look'; readonly look: Look }
+  | { readonly kind: 'confirmLook' }
+  /** The history as it changed, each time it changes. */
+  | { readonly kind: 'history'; readonly origin: number; readonly path: number }
+  | { readonly kind: 'editLook' }
+  | { readonly kind: 'resumeSearch' }
+  /** The pause menu closes: Resume, its Escape or P, or the pad's B or Start. */
+  | { readonly kind: 'resume' }
+  /** The pause menu's Save & title (Back to title in practice). */
+  | { readonly kind: 'saveTitle' }
+  /** The local record erased: the page has dropped the settings it keeps. */
+  | { readonly kind: 'erase' }
+  | { readonly kind: 'retry' }
+  /** The end's Return to title. */
+  | { readonly kind: 'finish' }
+  | { readonly kind: 'skip' }
+  /** A practice from the title: the throw drill, or the vault encounter. */
+  | { readonly kind: 'practice'; readonly drill: boolean }
+  /** A pointer went down on a practice button: a finger, or not. */
+  | { readonly kind: 'pointer'; readonly touch: boolean };
+
+/** The title film as the page plays it (The Hollow Orbit's `video#film`): how far it has loaded (the media element's
+ *  `readyState`), its time, seconds, and its picture now, when there is a new one. */
+export interface FilmSaid {
+  readonly readyState: number;
+  readonly currentTime: number;
+  readonly frame: ImageBitmap | null;
+}
+
 /** Every message the page sends the game's thread. */
 export type ToGame =
   | Asked<GameCalls>
   | { readonly kind: 'view'; readonly view: View }
   /** The input since the last, and the pad where it changed: null as the last pad goes. */
   | { readonly kind: 'input'; readonly events: readonly InputEvent[]; readonly pad?: Pad | null }
-  | { readonly kind: 'clock'; readonly clock: ClockSaid };
+  | { readonly kind: 'clock'; readonly clock: ClockSaid }
+  /** The settings as the page read them from its browser at its start, and as a menu changes them. */
+  | { readonly kind: 'prefs'; readonly prefs: Prefs }
+  | { readonly kind: 'choice'; readonly choice: Choice }
+  /** The page was hidden, or shown again. */
+  | { readonly kind: 'shown'; readonly hidden: boolean }
+  | { readonly kind: 'film'; readonly film: FilmSaid };
+
+/** What the game tells the page's menus and the stage around them. */
+export type MenuSaid =
+  /** Opens `menu`, in place of any open, with the settings as the game has them; null closes the menu. */
+  | { readonly kind: 'menu'; readonly menu: Menu | null; readonly prefs: Prefs }
+  /** The recruit's portrait as the game last painted it, for the open menu's picture. */
+  | { readonly kind: 'portrait'; readonly picture: ImageBitmap }
+  /** The accounts refused the account screen's entry, in words for the player. */
+  | { readonly kind: 'accountRefused'; readonly why: string }
+  /** What a screen reader is told. */
+  | { readonly kind: 'announce'; readonly text: string }
+  /** The skip button, or null where none is shown. */
+  | { readonly kind: 'skip'; readonly label: SkipLabel | null }
+  /** The title's practice buttons, shown or not, their keys a pad's where the player last played by pad. */
+  | { readonly kind: 'practice'; readonly shown: boolean; readonly pad: boolean }
+  /** What covers the stage, or null once the game is played. */
+  | { readonly kind: 'loading'; readonly loading: Loading | null }
+  /** The title, or the player takes the controls, in the throw drill, aboard the vessel or on Raum: the canvas is
+   *  named for it, and focused as the player takes the controls, as the reference does. */
+  | { readonly kind: 'playing'; readonly where: 'title' | 'drill' | 'orbit' | 'raum' }
+  /** The pointer over the canvas, as the step has it. */
+  | { readonly kind: 'cursor'; readonly cursor: 'pointer' | 'crosshair' | 'default' };
 
 /** Every message the game's thread sends the page. */
 export type ToPage =
   | Answered
+  | MenuSaid
   /** The game wants the pointer locked to the canvas, or let go. */
   | { readonly kind: 'lock'; readonly want: boolean }
+  /** The title film plays, or pauses. */
+  | { readonly kind: 'film'; readonly play: boolean }
   | { readonly kind: 'sound'; readonly commands: readonly SoundCommand[] }
   | { readonly kind: 'perf'; readonly perf: PerfSaid }
   /** The graphics device was lost after the game started: nothing is left to draw with. */

@@ -1,6 +1,6 @@
 // How the link to the room is doing, as the game measures it for the `?perf` readout: its lag, the time from an input
-// sent to the first snapshot that shows the room took it (a round trip, and the wait for the room's tick), smoothed as
-// TCP smooths its round trip, with how much it strays; and its loss, the share of snapshots passed over.
+// sent to the first answer that shows the room took it (a round trip, and the wait for the room's tick), smoothed as
+// TCP smooths its round trip, with how much it strays; and its loss, the share of answers passed over.
 
 /** How much of each new lag, and of its stray, is taken into the smoothed one (RFC 6298's alpha and beta). */
 const LAG_TAKEN = 1 / 8;
@@ -8,7 +8,7 @@ const STRAY_TAKEN = 1 / 4;
 /** The most inputs kept waiting to be timed: four seconds of ticks. */
 const KEPT = 240;
 
-/** The link's measure: the smoothed lag and its stray, milliseconds, and the share of snapshots lost, 0 to 1. */
+/** The link's measure: the smoothed lag and its stray, milliseconds, and the share of answers lost, 0 to 1. */
 export interface Measured {
   readonly lagMs: number;
   readonly strayMs: number;
@@ -28,12 +28,13 @@ export class LinkMeasure {
     if (this.sentAt.size > KEPT) this.sentAt.delete(this.sentAt.keys().next().value ?? 0);
   }
 
-  /** A snapshot heard at `now`, showing the room took input `acknowledged`; `kept` false when it was passed over. */
-  snapshot(acknowledged: number, kept: boolean, now: number): void {
+  /** An answer heard at `now`, showing the room took input `acknowledged`; `kept` false when it was passed over. The
+   *  input's lag, ms, or null for one timed already or never sent. */
+  answer(acknowledged: number, kept: boolean, now: number): number | null {
     this.heard += 1;
     if (!kept) this.passed += 1;
     const sent = this.sentAt.get(acknowledged);
-    if (sent === undefined) return;
+    if (sent === undefined) return null;
     for (const sequence of this.sentAt.keys()) if (sequence <= acknowledged) this.sentAt.delete(sequence);
     const lag = now - sent;
     if (this.lag === null) [this.lag, this.stray] = [lag, lag / 2];
@@ -41,6 +42,7 @@ export class LinkMeasure {
       this.stray += STRAY_TAKEN * (Math.abs(this.lag - lag) - this.stray);
       this.lag += LAG_TAKEN * (lag - this.lag);
     }
+    return lag;
   }
 
   /** Starts again, as a new join does. */

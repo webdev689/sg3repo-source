@@ -1,0 +1,35 @@
+// The mission's other modules, as the scene calls them: the wreck and Raum, the hostiles, the arms, the crew and the
+// Keel, each ported on its own. The Keel draws its pictures into the frame's bridge texture, where the reference
+// drew them on its own `#bridge` canvas.
+import { Arms as Armoury } from '../arms/arms.ts';
+import type { Gun as Armed } from '../arms/guns.ts';
+import { Crew } from '../crew/crew.ts';
+import { Raum } from '../field/raum.ts';
+import { Hostiles as Lattice } from '../hostiles/hostiles.ts';
+import { type Camera as KeelCamera, Keel as Yard } from '../keel/keel.ts';
+import type { Camera, Picture } from '../render/g.ts';
+import type { Gun, Kind } from '../run.ts';
+import { Wreck } from '../wreck/wreck.ts';
+import { bridge } from './frame.ts';
+
+export { Crew, Raum, Wreck };
+
+/** The hostiles, their bodies' measures by the kinds the run names. */
+export const Hostiles = Lattice as Omit<typeof Lattice, 'aspect' | 'foot'> & {
+  readonly aspect: Readonly<Record<Kind, number>>;
+  readonly foot: Readonly<Record<Kind, number>>;
+};
+
+/** The arms, their guns by the keys the run names. */
+export const Arms = Armoury as Omit<typeof Armoury, 'guns'> & { readonly guns: Readonly<Record<Gun, Armed>> };
+
+/** The Keel, the vessel the mission ends aboard (`src/deck.js`): its deck from the game's camera, the ship from
+ *  outside, and the crossing's silhouette. */
+export const Keel = {
+  show: (c: Camera, t: number) => Yard.show(c as KeelCamera, t, bridge),
+  ship: (t: number) => Yard.ship(t, bridge),
+  get mask(): Picture {
+    if (!Yard.mask) throw Error('The Keel is drawn only once it is prepared');
+    return Yard.mask;
+  },
+};

@@ -6,4 +6,5 @@ status: open
 
 **Should a signed-in player be able to change their password?**
 
-The game shows no sign-in yet. In the accounts, a password, once taken, stays as it is ([[Accounts]]).
+The account screen registers and signs in, and offers no change of password. In the accounts, a password, once taken,
+stays as it is ([[Accounts]]).

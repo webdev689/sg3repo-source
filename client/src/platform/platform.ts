@@ -1,5 +1,5 @@
 import type { InputEvent, Pad } from './input.ts';
-import type { PerfSaid, View } from './messages.ts';
+import type { Choice, FilmSaid, MenuSaid, PerfSaid, Prefs, ScoreCommand, View } from './messages.ts';
 import type { Line } from './words.ts';
 
 /** The game's sound, made on the page: a sound begun at `now()` has not passed when it gets there. */
@@ -8,6 +8,8 @@ export interface Sound {
   now(): number;
   /** Plays the sound named `sound` at `when` on the page's audio clock. */
   play(sound: string, when: number): void;
+  /** Asks the mission's score for a cue, an effect, a pause or its volume, sent with the frame's sounds. */
+  score(command: ScoreCommand): void;
   /** Sends the frame's sounds to the page: once a frame, as its drawing begins. */
   flush(): void;
 }
@@ -49,4 +51,18 @@ export interface Platform {
   say(line: Line | null): void;
   /** Says the room speaks a protocol this build does not: the page reloads for the new build. */
   outdated(): void;
+  /** The settings the page read from its browser, or a menu changed since; null until the page says. */
+  readonly prefs: Prefs | null;
+  /** What the player chose in the page's menus since the last call, oldest first. */
+  takeChoices(): readonly Choice[];
+  /** Tells the page's menus, and the stage around them, what to show. */
+  menus(said: MenuSaid): void;
+  /** Whether the title's start was given before the game started, at the opening's title. */
+  readonly begun: boolean;
+  /** `heard` hears the page hidden or shown, as it happens: a hidden page's frames stop, so it cannot wait for one. */
+  onShown(heard: (hidden: boolean) => void): void;
+  /** The title film as the page last said it, or null before it says. */
+  readonly film: FilmSaid | null;
+  /** Asks the page to play the title film, or to pause it. */
+  playFilm(play: boolean): void;
 }

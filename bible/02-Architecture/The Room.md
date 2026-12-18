@@ -5,66 +5,59 @@ code:
   - crates/room/src/lib.rs
   - crates/room/src/players.rs
   - crates/room/src/inputs.rs
-  - crates/room/src/snapshots.rs
+  - crates/room/src/answers.rs
   - crates/room-wasm/src/lib.rs
-  - crates/walker/src/course.rs
-  - crates/combat/src/lib.rs
+  - crates/mission/src/run.rs
 ---
 # The Room
 
-The one authority over a shared space: players join a room, send it their inputs, and are sent what it holds after
-each tick. It steps every player, their body by [[The Walker]] and their weapons and look by [[Combat]], at
-[[The Rules]]' tick, and trusts nothing a player sends.
+The one authority over its players' runs of the mission ([[The Hollow Orbit's Parts]]). Each player plays a run of
+their own, which their page steps too with the same inputs; the page tells the room its run's fingerprint after each
+input, and where the room's came out otherwise, the room's counts. It steps at [[The Rules]]' tick, and trusts nothing
+a player sends.
 
 ## How it works
 
 - `room` is logic alone: no network, no clock, no messages. Its host lets players join and leave, hands it inputs,
-  ticks it at the rules' rate and sends each player the snapshot built for them ([[The Server]]).
+  ticks it at the rules' rate and sends each player their answer ([[The Server]]).
 - A player's number starts at 1 and is never given twice while the room lives. A room holds at most `PLAYERS_MOST`
-  players, a placeholder until the owner sets it.
-- **Fighters.** Each player holds a fighter: a walker's body, standing at the start of the practice course
-  (`walker::course`) when they join, and its arms, empty-handed. Each input steps it with `combat::step` on that
-  course. A step whose next body would not be finite leaves the body as it was, and the input is taken all the same:
-  the controls come from a player's machine. Where the room steps a player is where it will ask who their blow or shot
-  reaches; until the owner answers [[What a Blow or a Shot Can Hit]], it reaches no one.
+  players, a placeholder until the owner sets it. Players in one room do not yet see each other: the mission is solo
+  as ChatGPT built it.
+- **Runs.** Each player holds a `mission::Run`, made at the title when they join from the file their account saved
+  last (its JSON; text that is no file is none), the settings of their hello, and a seed the room draws for each run
+  from its own seed (drawn from `crypto.getRandomValues` when it opens). Each input steps it a tick.
+- **Disagreement.** An input whose fingerprint is not the room's run's after it marks the player disagreed, and their
+  host lets them go to join again from the file ([[Prediction]]).
+- **Saves.** Each file the run saves, practice never, comes out once (`take_kept`) for the host to keep.
 - **Inputs** are numbered for each player and taken in order. One the room already has is passed over, so a page may
   send its recent inputs again on a lossy link; one that skips a number is refused. The numbers wrap past the largest.
 - **Fair play.** Each tick steps a player's waiting inputs: at most `CATCH_UP` (3), and never more than the ticks
   since they joined plus `SLACK_TICKS` (6), so no one runs more than 6 ticks ahead of the clock. At most
-  `WAITING_LIMIT` (30) wait; past that the oldest are let go and counted as taken. Inputs that stand waiting past the
-  slack for `STANDING_TICKS` (two seconds) are let go down to it the same way, so a page whose clock runs fast, or
-  whose inputs a host's stall left standing, never lags the room by more than that for good.
+  `WAITING_LIMIT` (120, two seconds) wait; past that the oldest are let go and counted as taken. Inputs that stand
+  waiting past the slack for `STANDING_TICKS` (two seconds) are let go down to it the same way, so a page whose clock
+  runs fast never lags the room by more than that for good. An input let go costs the player what they played since
+  their last save: the room's run never takes it, so it parts from the page's, the room closes the player as
+  disagreed, and the page joins again from the file. A page holds back a tick as the room's answers show its inputs
+  waiting ([[Prediction]]), so one whose clock runs fast keeps to the room's.
 - **A host that falls behind** runs a few ticks at once and tells the room the rest it lets go (`let_go`): the clock
-  moves on without stepping anyone, so the inputs pages made meanwhile are caught up, not left waiting. Those inputs
-  often come only after the host's late timer has run its ticks, so until a player's next input comes, the ticks let
-  go count toward no stall of theirs and are not taken as spent. Whichever comes first, the late ticks or the inputs,
-  a page that played on through the stall is stepped without control for none of it and has no input left standing.
-- **Time away is not banked.** Ticks a player leaves unspent while no input comes are theirs to catch up with only
-  while inputs wait: once none is left waiting, those ticks count as spent. A burst right after a pause is caught up,
-  as many as the ticks left unspent and the slack; once the player has played on until none waited, a burst is taken
-  as from one who never stopped. A player `STALL_TICKS` (24) behind with no input to take is stepped each tick with
-  no control held, so nothing they were doing outlasts its time. When their inputs come again, `resumed` gives back
-  at most twice the slack, room for the 18 a page plays at once after a stall, and no more.
-- **Right after a stall** a body moves up to `CATCH_UP` (3) times as far in a tick as one input moves it, for a moment,
-  as the inputs its page made meanwhile are taken 3 a tick: after its page's stall of up to `STALL_TICKS`, until the
-  stall's inputs are taken; after a longer one, until at most 18 more than one a tick are; after the host's stall,
-  until as many more than one a tick are as the ticks it let go and the slack. A page that played on through the
-  host's stall has at most `WAITING_LIMIT` (30) waiting; one that held inputs back may send the rest later. It never
-  runs more than `SLACK_TICKS` ahead of the clock.
-- **Snapshots.** The room keeps the last two seconds of ticks and builds each player's snapshot on the newest their
-  page holds, named by the input: the fighters that changed since then, each number's bits compared up to what they
-  read as, their own always; and the players gone since. When that tick is not kept, the snapshot holds every
-  fighter. Snapshots go out every `SNAPSHOT_EVERY` (2) ticks, 30 a second, while the rules step 60.
-- Who sees whom is decided in one place, `view`; for now everyone sees everyone.
+  moves on without stepping anyone, so the inputs pages made meanwhile are caught up, not left waiting. Until a
+  player's next input comes, the ticks let go count toward no stall of theirs.
+- **A network that holds inputs back** for up to two seconds lets them all through after, 3 a tick, and the runs stay
+  together. A player `STALL_TICKS` (120, two seconds) behind with no input to take has a tick of theirs spent each
+  tick, without stepping their run, as a step their page never made would part the two; so at most two seconds of
+  time away is ever spent as speed, once, in a run that is the player's alone. When their inputs come again after
+  that, `resumed` gives back at most twice the slack.
+- **Answers.** Every `ANSWER_EVERY` (2) ticks, 30 a second while the rules step 60, each player is told the newest
+  input their run was stepped with and its fingerprint after it.
 - A tick runs in a fixed order, listed on `Room::tick`, and each content system takes its own place in that list.
 
 ## Through WebAssembly
 
-`room-wasm` holds one room for each instance and imports nothing. It exports `reserve`, `release`, `room_open`,
-`room_join` (the player's number; 0 back when full), `room_leave`, `room_input`, `room_received` (the
-number of a player's last input received, which moves only as one the room had not had comes), `room_tick` (1 when
-snapshots are due), `room_let_go`, `room_snapshot_for`, `room_welcome` and `room_layout` (the protocol, the most bytes a
-message may have, and how many times a second the host ticks it).
+`room-wasm` holds one room for each instance and imports nothing. It exports `reserve`, `release`, `room_open` (with
+the room's seed), `room_join` (with the hello's settings and the account's file; the player's number, 0 back when
+full), `room_leave`, `room_let_go`, `room_input`, `room_received` (the number of a player's last input received),
+`room_tick` (1 when answers are due), `room_stepped_for`, `room_disagreed`, `room_kept`, `room_welcome` and
+`room_layout` (the protocol, the most bytes a message may have, and how many times a second the host ticks it).
 `room_input` answers with a number:
 
 | Number | Answer |
@@ -76,13 +69,13 @@ message may have, and how many times a second the host ticks it).
 | 4 | Too big: over the most bytes a message may have |
 | 5 | Refused: a hello in another protocol |
 
-Its tests drive two players through the door and check that each page's prediction equals its fighter in the room's
-snapshots, to the bit. A page's test drives combat's agreement through the door, as the page's own messages, from
-the course's start, and holds each snapshot to the page's combat stepping the same controls ([[Combat]]).
+Its tests drive two browsers through the door, each playing their own run through the forms and into play, and hold
+each answer's fingerprint to the native run's and the kept file to the page's last save. A page's test holds the
+page's `mission.wasm` to the room's run over the link's own messages ([[Prediction]]).
 
 ## Limits
 
-- No lag compensation: the room does not wind time back to judge what a player saw, and keeps nothing for it. Holding
-  a player's inputs is not built either. Each is built when a system needs it.
+- No lag compensation, and no shared world yet: each run is its player's alone.
 - `PLAYERS_MOST` is a placeholder.
-- Every room steps fighters on the one course, the practice course.
+- A network that holds a page's inputs back for more than two seconds while the page plays on parts the runs, and the
+  page joins again from its last save.
