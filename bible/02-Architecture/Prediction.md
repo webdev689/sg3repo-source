@@ -5,9 +5,6 @@ code:
   - client/src/rules/combat.ts#combatFrom
   - client/src/rules/combat.ts#loadCombat
   - client/src/game/fixedStep.ts#FixedStep
-  - client/src/game/controls.ts#PLACEHOLDER_BINDINGS
-  - client/src/game/controls.ts#HeldControls
-  - client/src/game/camera.ts#Camera
   - client/src/game/game.ts#runGame
   - client/src/net/roomLink.ts#openRoomLink
   - client/src/net/prediction.ts#Prediction
@@ -34,7 +31,7 @@ room.
 - **Controls.** Each tick reads the controls held (`game/controls.ts`): keys by where they sit on the keyboard, so any
   layout moves the same way, and the standard pad's left stick past a dead zone. Losing the keyboard lets every key
   go. The game page is seen from above, north up, so a push up walks the body forward with the look held north, and a
-  push right sideways. The bindings are placeholders, `PLACEHOLDER_BINDINGS`, until the owner sets how a body is moved
+  push right sideways. The bindings are placeholders until the owner sets how a body is moved
   ([[How the Probe Is Moved]]).
 - **Combat in the browser** (`rules/combat.ts`) is the same walker and combat the room steps fighters with, built as
   `combat.wasm` and loaded through its door ([[Combat]]): its exports are checked by name and kind, and its layout

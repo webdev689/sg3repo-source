@@ -4,14 +4,10 @@ status: live
 code:
   - client/src/gpu/start.ts#requestDevice
   - client/src/gpu/start.ts#watchDevice
-  - client/src/gpu/renderer.ts#Renderer
   - client/src/gpu/frameGuard.ts#FrameGuard
   - client/src/gpu/gpuTimer.ts#GpuTimer
   - client/src/gpu/canvasSize.ts#fitted
   - client/src/gpu/usage.ts
-  - client/src/game/look.ts#PLACEHOLDER_LOOK
-  - client/src/game/look.ts#PLACEHOLDER_FRAMING
-  - client/src/game/camera.ts#Camera
 ---
 # GPU Drawing
 
@@ -26,16 +22,6 @@ work: the game thread hands it where the bodies are, and one draw.
   by then is refused as no adapter, and the page shows that line rather than staying blank.
 - **The canvas.** The canvas the page hands over is set up once in the browser's preferred format, opaque. Its size is
   the page's in device pixels, shrunk in proportion where it is larger than the device's largest texture.
-- **The drawing.** `Renderer` draws every body the game holds as a marker: one instance each, a square cut to a disc,
-  all in one draw of one pass over a plain ground. The bodies' places go in a vertex buffer that grows with them; the
-  view's size and the look go in one small uniform buffer, written only when the view changes. Its pipeline is made
-  without blocking, before the first frame.
-- **The bodies.** Each player's walker body is drawn from above as a disc where its feet stand, north up: a
-  placeholder, so the drawing can be seen end to end. Every colour and size the drawing uses is in `PLACEHOLDER_LOOK`
-  (`game/look.ts`), a placeholder look, not art direction: one metre is 32 CSS pixels.
-- **The view** (`game/camera.ts`) follows the player's own body, falling behind it as it moves and catching it up, by
-  `PLACEHOLDER_FRAMING`, so a body that moves is seen to move on a ground with nothing on it. Every body is drawn
-  where it stands from the view's centre ([[Prediction]]).
 - **One frame at a time.** A frame is drawn only once the GPU has done the frame before it ([[The Game Thread]]).
 - **Errors.** `FrameGuard` catches a frame's part that throws and reports each distinct error once. A WebGPU
   validation error no one caught is reported once for each message, up to 20.
