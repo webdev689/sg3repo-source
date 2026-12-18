@@ -20,7 +20,9 @@ import {
 } from './openingClock.ts';
 import { faces, MARKUP, STYLE } from './openingLook.ts';
 import { openPicture, type Picture } from './openingPicture.ts';
+import { AUDIO_LATENCY_S, type SoundHost } from './sound.ts';
 
+type Start = (begun: boolean) => void;
 type Phase = 'gate' | 'loading' | 'film' | 'title' | 'leaving' | 'done';
 
 /** One of the film's two decoders, with what the player keeps on it. */
@@ -39,7 +41,7 @@ interface Deck {
  * given, or at once where the opening cannot play here, so the game is never kept behind it, its own title to start.
  * `reduced` is the player's ask for reduced motion: Begin then shows the title still, with its music.
  */
-export async function playOpening(page: Document, started: (begun: boolean) => void, reduced: boolean): Promise<void> {
+export async function playOpening(page: Document, started: Start, reduced: boolean, sound: SoundHost): Promise<void> {
   const shell = page.createElement('main');
   shell.id = 'shell';
   shell.innerHTML = MARKUP;
@@ -66,7 +68,7 @@ export async function playOpening(page: Document, started: (begun: boolean) => v
     console.warn('The opening has no picture:', error);
   }
   if (!picture) return ended(false);
-  new Opening(page, shell, picture, reduced, ended);
+  new Opening(page, shell, picture, reduced, ended, sound);
 }
 
 class Opening {
@@ -74,7 +76,8 @@ class Opening {
   private readonly shell: HTMLElement;
   private readonly picture: Picture;
   private readonly reduced: boolean;
-  private readonly ended: (begun: boolean) => void;
+  private readonly sound: SoundHost;
+  private readonly ended: Start;
   private front: Deck;
   private back: Deck;
   private phase: Phase = 'gate';
@@ -95,12 +98,13 @@ class Opening {
   private paused = false;
   private readonly heard: [EventTarget, string, (event: Event) => void][];
 
-  constructor(page: Document, shell: HTMLElement, picture: Picture, reduced: boolean, ended: (begun: boolean) => void) {
+  constructor(page: Document, shell: HTMLElement, picture: Picture, reduced: boolean, ended: Start, sound: SoundHost) {
     this.page = page;
     this.shell = shell;
     this.picture = picture;
     this.reduced = reduced;
     this.ended = ended;
+    this.sound = sound;
     const deck = (name: string): Deck => ({
       video: this.part<HTMLVideoElement>(name),
       token: 0,
@@ -248,11 +252,11 @@ class Opening {
     });
   }
 
-  /** The audio clock, started by the player's Begin, and the score decoded, its loop's end matched to its start. */
+  /** Begin starts the audio clock and decodes the film's loop. */
   private async loadSound(): Promise<void> {
     if (!this.audio) {
       try {
-        this.audio = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' });
+        this.audio = new AudioContext({ sampleRate: 48000, latencyHint: AUDIO_LATENCY_S });
       } catch {
         this.audio = new AudioContext();
       }
@@ -475,6 +479,7 @@ class Opening {
   private start(): void {
     if (this.phase !== 'title' || this.paused) return;
     this.phase = 'leaving';
+    if (this.audio) this.sound.adopt(this.audio);
     this.part('start').hidden = this.part('hud').hidden = true;
     this.shell.classList.remove('inactive');
     clearTimeout(this.timer);
@@ -502,7 +507,10 @@ class Opening {
     for (const [target, name, handler] of this.heard) target.removeEventListener(name, handler);
     this.music = null;
     this.decoding = null;
-    this.audio?.close().catch(() => {});
+    this.bus?.disconnect();
+    this.bus = null;
+    if (!begun) this.audio?.close().catch(() => {});
+    this.audio = null;
     this.picture.close();
     this.ended(begun);
   }
