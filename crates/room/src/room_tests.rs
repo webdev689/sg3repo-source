@@ -1,128 +1,171 @@
-//! Who is in a room, and the order its inputs are taken in.
+//! Who is in a room, what each player's run is made from, and the order their inputs are taken in.
 
 use super::*;
-use combat::{ArmsControls, Ask, Controls, Fighter, Weapon};
-use core::f64::consts::PI;
-use walker::course::{COURSE, START};
-use walker::{Body, Mode, step};
+use mission::json::parse;
+use mission::profile::normalize;
+use mission::{Act, Held, Run, Step};
 
-/// Walking south, away from the course, and a little to the side.
-const WALK: walker::Controls =
-    walker::Controls { forward: 1.0, sideways: 0.25, yaw: PI, run: false, crouch: false, jump: false };
-const PUSH: Controls = Controls::walking(WALK);
+/// The settings the runs in these tests are made with: the steadier camera's shorter films keep them short.
+pub(crate) const OPTIONS: Options = Options { assist: true, story: false, steady: true };
 
-fn input(sequence: u32) -> Input {
-    Input { sequence, seen: 0, controls: PUSH }
+/// A file saved at the breach, as the mission writes one.
+pub(crate) const AT_THE_BREACH: &str = r#"{"version":3,"alias":"Returned","save":"breach","starter":"Dorset"}"#;
+
+/// A player's page: a run of its own, made as the room made the player's, stepped with each input before it is sent.
+pub(crate) struct Page {
+    pub(crate) run: Run,
+    pub(crate) sent: u32,
 }
 
-fn body(room: &Room, player: PlayerId) -> Body {
-    room.players[&player].fighter.body
+impl Page {
+    /// The page of `player`, its run made from what the room says it made theirs from.
+    pub(crate) fn of(room: &Room, player: PlayerId) -> Self {
+        let (saved, seed) = room.start(player).unwrap();
+        let file = saved.and_then(parse);
+        Page { run: Run::at_title(file.as_ref().and_then(normalize), OPTIONS, seed), sent: 0 }
+    }
+
+    /// The next input, holding and doing what `tick` says, stepped on the page's own run first.
+    pub(crate) fn play(&mut self, tick: mission::Input) -> Input {
+        self.sent += 1;
+        self.run.tick(&tick);
+        self.run.drain();
+        Input { sequence: self.sent, fingerprint: self.run.fingerprint(), tick }
+    }
+
+    /// The next input, holding nothing.
+    pub(crate) fn next(&mut self) -> Input {
+        self.play(mission::Input::default())
+    }
+}
+
+/// A tick's input that does `acts` and holds nothing.
+pub(crate) fn doing(acts: &[Act]) -> mission::Input {
+    mission::Input { acts: acts.to_vec(), ..mission::Input::default() }
+}
+
+/// A room with one player in it, and their page.
+pub(crate) fn alone(saved: Option<&str>) -> (Room, PlayerId, Page) {
+    let mut room = Room::new(7);
+    let player = room.join(saved, OPTIONS).unwrap();
+    let page = Page::of(&room, player);
+    (room, player, page)
+}
+
+fn fingerprint(room: &Room, player: PlayerId) -> u64 {
+    room.players[&player].run.fingerprint()
 }
 
 #[test]
-fn players_join_with_numbers_of_their_own_standing_at_the_courses_start_and_leave() {
-    let mut room = Room::default();
-    let (first, second) = (room.join().unwrap(), room.join().unwrap());
+fn players_join_with_numbers_and_runs_of_their_own_at_the_title_and_leave() {
+    let mut room = Room::new(7);
+    let (first, second) = (room.join(None, OPTIONS).unwrap(), room.join(None, OPTIONS).unwrap());
     assert_ne!(first, second);
-    assert_eq!(body(&room, first), START);
+    assert_eq!(room.players[&first].run.step, Step::Title);
+    let ((_, one), (_, other)) = (room.start(first).unwrap(), room.start(second).unwrap());
+    assert_ne!(one, other, "each run's seed drawn anew");
     assert!(room.leave(first));
     assert!(!room.leave(first), "gone already");
     assert!(!room.contains(first) && room.contains(second));
-    assert_eq!(room.input(first, input(1)), Err(Refused::NoSuchPlayer));
+    assert_eq!(room.start(first), None);
+    assert_eq!(room.input(first, Input { sequence: 1, ..Input::default() }), Err(Refused::NoSuchPlayer));
 }
 
 #[test]
 fn a_number_is_never_given_twice_while_the_room_lives() {
     let mut room = Room::default();
-    let first = room.join().unwrap();
+    let first = room.join(None, OPTIONS).unwrap();
     room.leave(first);
-    assert_ne!(room.join(), Some(first));
+    assert_ne!(room.join(None, OPTIONS), Some(first));
     room.joins = u32::MAX - 1;
-    assert_eq!(room.join(), Some(u32::MAX));
+    assert_eq!(room.join(None, OPTIONS), Some(u32::MAX));
     room.players.clear();
-    assert_eq!(room.join(), None, "every number given, none again");
+    assert_eq!(room.join(None, OPTIONS), None, "every number given, none again");
 }
 
 #[test]
 fn a_full_room_turns_others_away() {
     let mut room = Room::default();
     for _ in 0..PLAYERS_MOST {
-        room.join().unwrap();
+        room.join(None, OPTIONS).unwrap();
     }
-    assert_eq!(room.join(), None);
+    assert_eq!(room.join(None, OPTIONS), None);
 }
 
 #[test]
-fn each_input_steps_the_body_once_on_the_course_as_the_walker_does_and_is_acknowledged() {
-    let mut room = Room::default();
-    let player = room.join().unwrap();
-    let mut expected = START;
-    for sequence in 1..=40 {
-        room.input(player, input(sequence)).unwrap();
+fn a_run_is_made_from_the_file_the_player_saved_which_the_crossing_resumes() {
+    let (mut room, player, mut page) = alone(Some(AT_THE_BREACH));
+    assert_eq!(room.start(player).unwrap().0, Some(AT_THE_BREACH), "the file, as it was handed in");
+    room.input(player, page.play(doing(&[Act::Begin]))).unwrap();
+    room.tick();
+    while room.players[&player].run.step == Step::Crossing {
+        room.input(player, page.next()).unwrap();
         room.tick();
-        expected = step(&expected, &WALK, &COURSE);
-        assert_eq!(body(&room, player), expected);
-        assert_eq!(room.players[&player].acknowledged, sequence);
+    }
+    let run = &room.players[&player].run;
+    assert_eq!((run.step, run.profile.alias.as_str()), (Step::Breach, "Returned"));
+    assert!(!room.disagreed(player), "and the page's run, made alike, came out the same");
+}
+
+#[test]
+fn text_that_is_not_json_or_no_file_makes_a_run_with_none_and_the_page_is_told_of_none_only_for_text() {
+    for (saved, told) in [("{not json", None), (r#"{"version":2}"#, Some(r#"{"version":2}"#)), ("", None)] {
+        let (room, player, _) = alone(Some(saved));
+        assert_eq!(room.players[&player].run.saved, None, "{saved}");
+        assert_eq!(room.start(player).unwrap().0, told, "{saved}");
     }
 }
 
 #[test]
-fn each_input_steps_the_players_arms_with_their_body_as_combat_does() {
-    let mut room = Room::default();
-    let player = room.join().unwrap();
-    let mut expected = Fighter::standing(START);
-    let rifle = ArmsControls { ask: Ask::Key(Weapon::Rifle), ..ArmsControls::IDLE };
-    for sequence in 1..=80 {
-        let fire = combat::Button { pressed: sequence == 40, held: true };
-        let arms = match sequence {
-            1 => rifle,
-            40.. => ArmsControls { fire, aim: true, ..ArmsControls::IDLE },
-            _ => ArmsControls::IDLE,
+fn each_input_steps_the_run_once_as_the_page_steps_its_own_and_is_acknowledged() {
+    let (mut room, player, mut page) = alone(None);
+    let walk = mission::Input { held: Held { z: 1.0, turn: 0.25, sprint: true, ..Held::default() }, ..doing(&[]) };
+    for sequence in 1..=240 {
+        let tick = match sequence {
+            1 => doing(&[Act::Begin]),
+            40 => doing(&[Act::Account { alias: "Kestrel".into() }]),
+            _ => walk.clone(),
         };
-        let controls = Controls { walker: WALK, arms };
-        room.input(player, Input { sequence, seen: 0, controls }).unwrap();
+        room.input(player, page.play(tick)).unwrap();
         room.tick();
-        expected = combat::step(&expected, &controls, &COURSE);
-        assert_eq!(room.players[&player].fighter, expected);
+        assert_eq!(fingerprint(&room, player), page.run.fingerprint(), "after input {sequence}");
+        assert_eq!(room.players[&player].acknowledged, sequence);
+        assert_eq!(room.stepped(player), Some(Stepped { sequence, fingerprint: page.run.fingerprint() }));
     }
-    let arms = room.players[&player].fighter.arms;
-    assert_eq!(
-        (arms.ready(), arms.rifle.spent),
-        (Some(Weapon::Rifle), 2),
-        "drawn, fired, and fired again held as the shot settles"
-    );
+    assert_eq!(room.players[&player].run.profile.alias, "Kestrel", "the acts applied");
+    assert!(!room.disagreed(player));
 }
 
 #[test]
 fn an_input_that_skips_one_is_refused() {
-    let mut room = Room::default();
-    let player = room.join().unwrap();
-    room.input(player, input(1)).unwrap();
-    assert_eq!(room.input(player, input(3)), Err(Refused::OutOfOrder { expected: 2, got: 3 }));
-    assert_eq!(room.input(player, input(2)), Ok(()));
+    let (mut room, player, mut page) = alone(None);
+    room.input(player, page.next()).unwrap();
+    page.next();
+    let third = page.next();
+    assert_eq!(room.input(player, third), Err(Refused::OutOfOrder { expected: 2, got: 3 }));
+    assert_eq!(room.input(player, Input { sequence: 2, ..Input::default() }), Ok(()));
 }
 
 #[test]
 fn an_input_the_room_already_has_is_passed_over_so_a_resend_is_harmless() {
-    let mut room = Room::default();
-    let player = room.join().unwrap();
-    for sequence in 1..=3 {
-        room.input(player, input(sequence)).unwrap();
+    let (mut room, player, mut page) = alone(None);
+    let sent: Vec<Input> = (0..3).map(|_| page.next()).collect();
+    for input in &sent {
+        room.input(player, input.clone()).unwrap();
     }
-    for resent in 1..=3 {
-        let other = Controls::walking(walker::Controls { forward: -1.0, ..WALK });
-        assert_eq!(room.input(player, Input { controls: other, ..input(resent) }), Ok(()));
+    for input in &sent {
+        let other = Input { tick: doing(&[Act::Begin]), ..input.clone() };
+        assert_eq!(room.input(player, other), Ok(()));
     }
-    assert_eq!(room.players[&player].waiting.iter().map(|each| each.sequence).collect::<Vec<_>>(), [1, 2, 3]);
-    assert!(room.players[&player].waiting.iter().all(|each| each.controls == PUSH), "the first of each kept");
-    assert_eq!(room.input(player, input(4)), Ok(()), "and the next follows on");
+    assert_eq!(room.players[&player].waiting.iter().cloned().collect::<Vec<_>>(), sent, "the first of each kept");
+    assert_eq!(room.input(player, page.next()), Ok(()), "and the next follows on");
 }
 
 #[test]
 fn input_numbers_wrap_past_the_largest_and_keep_their_order() {
-    let mut room = Room::default();
-    let player = room.join().unwrap();
+    let (mut room, player, _) = alone(None);
     room.players.get_mut(&player).unwrap().received = u32::MAX - 1;
+    let input = |sequence| Input { sequence, ..Input::default() };
     for sequence in [u32::MAX, 0, 1] {
         assert_eq!(room.input(player, input(sequence)), Ok(()));
     }
@@ -132,27 +175,15 @@ fn input_numbers_wrap_past_the_largest_and_keep_their_order() {
 }
 
 #[test]
-fn a_player_who_sends_nothing_stays_where_they_were_while_the_clock_runs() {
-    let mut room = Room::default();
-    let (idle, pushing) = (room.join().unwrap(), room.join().unwrap());
-    room.input(pushing, input(1)).unwrap();
+fn a_player_who_sends_nothing_has_their_run_wait_while_the_clock_runs() {
+    let mut room = Room::new(7);
+    let (idle, playing) = (room.join(None, OPTIONS).unwrap(), room.join(None, OPTIONS).unwrap());
+    let (before, mut page) = (fingerprint(&room, idle), Page::of(&room, playing));
+    room.input(playing, page.next()).unwrap();
     for _ in 0..100 {
         room.tick();
     }
     assert_eq!(room.clock(), 100);
-    assert_eq!(body(&room, idle), START);
-    assert_ne!(body(&room, pushing), START);
-}
-
-#[test]
-fn a_step_whose_next_body_would_not_be_finite_leaves_the_body_as_it_was_and_takes_the_input() {
-    let mut room = Room::default();
-    let player = room.join().unwrap();
-    let edge = Body { x: f64::MAX, vx: f64::MAX, mode: Mode::Air, ..START };
-    room.players.get_mut(&player).unwrap().fighter.body = edge;
-    assert!(!step(&edge, &WALK, &COURSE).is_finite(), "the walker's own step is not finite");
-    room.input(player, input(1)).unwrap();
-    room.tick();
-    assert_eq!(body(&room, player), edge);
-    assert_eq!(room.players[&player].acknowledged, 1);
+    assert_eq!(fingerprint(&room, idle), before);
+    assert_eq!(fingerprint(&room, playing), page.run.fingerprint(), "stepped once, by its one input");
 }

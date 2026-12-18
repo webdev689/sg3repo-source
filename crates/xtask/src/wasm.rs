@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Each module: its crate, the name it is copied to, and the most bytes it may have, about twice its size when the
-/// budget was set.
+/// budget was set. The room's holds the mission's rules, as it steps each player's run.
 const MODULES: [(&str, &str, u64); 3] =
-    [("room-wasm", "room", 240_000), ("combat-wasm", "combat", 125_000), ("mission-wasm", "mission", 460_000)];
+    [("room-wasm", "room", 530_000), ("combat-wasm", "combat", 125_000), ("mission-wasm", "mission", 460_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

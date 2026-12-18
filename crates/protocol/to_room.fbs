@@ -1,54 +1,64 @@
 // What a browser sends its room. flatc makes the Rust and the TypeScript from this file (`cargo xtask schema`).
-// The handshake comes first in the union, and its field never moves: a page of any version can still say which
+// The handshake comes first in the union, and its fields never move: a page of any version can still say which
 // protocol it speaks. Behind it the messages change freely, as the protocol's version turns away a page built on
 // others.
 
-// The weapons' buttons in a tick: the swing and the fire pressed since the tick before and held, the aim held and the
-// reload pressed.
-enum Buttons : ubyte (bit_flags) {
-  SwingPressed,
-  SwingHeld,
-  FirePressed,
-  FireHeld,
-  Aim,
-  Reload,
+// The settings the player's run is made with: aim assistance, the gentler damage, and the steadier camera and shorter
+// films.
+enum Options : ubyte (bit_flags) {
+  Assist,
+  Story,
+  Steady,
 }
 
-// The controls for one tick, exact as the page predicted with them: the walker's (forward and sideways relative to
-// where the player looks, each -1 to 1, the look's bearing in radians clockwise from north, and whether the run, the
-// crouch and the jump are held), then the arms': how far down the look tilts (negative up), what is asked of the
-// weapons, by its number in combat's `Ask::ALL` (an unknown number asks nothing), and the weapons' buttons.
-struct Controls {
-  forward: double;
-  sideways: double;
+// What a tick holds besides its numbers: sprint, aim and fire held, and whether it carries a look.
+enum Flags : ubyte (bit_flags) {
+  Sprint,
+  Aim,
+  Fire,
+  Look,
+}
+
+// What the player holds through a tick, exact as the page stepped its run with it: the move sideways and forward and
+// the turn and tilt, each -1 to 1 from the keys and more with a stick; the look the mouse or a finger left the player
+// at, its yaw and pitch in radians, read only when its flag is set; and the flags.
+struct Held {
+  x: double;
+  z: double;
+  turn: double;
+  tilt: double;
   yaw: double;
   pitch: double;
-  run: bool;
-  crouch: bool;
-  jump: bool;
-  ask: ubyte;
-  buttons: Buttons;
+  flags: Flags;
 }
 
-// One tick's input: its number (1, 2, 3 and so on), the tick of the newest snapshot the page held when it made the
-// input, and the controls held.
+// One tick's input: its number (1, 2, 3 and so on), the fingerprint of the page's run after it, and what was held.
 struct Input {
   sequence: uint;
-  seen: ulong;
-  controls: Controls;
+  fingerprint: ulong;
+  held: Held;
 }
 
-// The protocol the page was built with, which a room speaking another refuses, and the one-time ticket the accounts
-// gave the page to join this room (empty when playing alone, where no one signs in).
+// What the input numbered `sequence` in the same message applies before it steps: its acts, the JSON array the page's
+// run took them in (`["use", {"options": {...}}]`). Rare, so only an input with acts has one.
+table Acts {
+  sequence: uint;
+  json: string;
+}
+
+// The protocol the page was built with, the one-time ticket the accounts gave the page to join this room (empty when
+// playing alone, where no one signs in), and the settings the player's run is made with.
 table Hello {
   protocol: uint;
   ticket: string;
+  options: Options;
 }
 
-// The newest inputs, oldest first, at most 8: the ones the room may not have heard yet are sent again with each, so a
-// lost message costs nothing.
+// The newest inputs, oldest first, at most 8, and the acts of those that have any: the ones the room may not have
+// heard yet are sent again with each, so a lost message costs nothing.
 table Inputs {
   inputs: [Input];
+  acts: [Acts];
 }
 
 union ToRoomBody {

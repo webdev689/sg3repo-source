@@ -1,21 +1,25 @@
-//! A room's players, and the turn each of their inputs is taken in: in order, one a tick, never faster than the
-//! room's clock, whatever a browser sends or however its line stalls.
+//! A room's players, each with their run, and the turn each of their inputs is taken in: in order, one a tick, never
+//! faster than the room's clock, whatever a browser sends or however its line stalls.
 
+use crate::answers::Stepped;
 use crate::inputs::Input;
 use alloc::collections::VecDeque;
-use combat::{Controls, Fighter};
+use alloc::string::String;
+use mission::json::{Value, parse};
+use mission::profile::normalize;
+use mission::{Event, Options, Run};
 use rules::TICK_HZ;
-use walker::course::{COURSE, START};
 
 /// How many ticks of inputs a player may run ahead of the room's clock, to ride out a network's jitter.
 pub const SLACK_TICKS: u64 = 6;
-/// How many inputs a player may have waiting; past that, the oldest is let go as though taken, so a flood or a burst
-/// after a stall never refuses one and never breaks the order.
-pub const WAITING_LIMIT: usize = 30;
+/// How many inputs a player may have waiting, two seconds of them; past that, the oldest is let go as though taken, so
+/// a flood or a burst after a stall never refuses one and never breaks the order. Two seconds, as an input let go
+/// parts the run from its page's: a host's stall that long still leaves each input its page made to step it.
+pub const WAITING_LIMIT: usize = 2 * TICK_HZ as usize;
 /// How many of a player's inputs one tick may take: one is due, the rest catch up after a stall, no faster than this.
 pub const CATCH_UP: usize = 3;
-/// How far behind the room's clock a player may fall for want of inputs before the room steps them as holding no
-/// control.
+/// How far behind the room's clock a player may fall for want of inputs before the room spends a tick of theirs a
+/// tick, unstepped.
 pub const STALL_TICKS: u64 = 24;
 /// How long inputs may stand waiting past the slack, two seconds, before the oldest past it are let go as taken: a page
 /// whose clock runs fast, or whose inputs a host's stall left standing, then lags the room no more than this for good.
@@ -23,13 +27,23 @@ pub const STANDING_TICKS: u64 = 2 * TICK_HZ as u64;
 
 #[derive(Debug)]
 pub(crate) struct Player {
-    pub(crate) fighter: Fighter,
+    /// Their run, and what it was made from: the file it resumes, its JSON as the host handed it in when it is JSON,
+    /// and its seed.
+    pub(crate) run: Run,
+    pub(crate) saved: Option<String>,
+    pub(crate) seed: u32,
+    /// The newest input that stepped their run, and its fingerprint after it.
+    pub(crate) last: Stepped,
+    /// Whether their run came out after an input otherwise than their page's did.
+    pub(crate) disagreed: bool,
+    /// The newest file their run saved that the host has not taken yet.
+    pub(crate) kept: Option<String>,
     /// The room's clock when they joined, and how many of its ticks have been theirs since: each input that stepped
-    /// their fighter, each tick stepped for want of one, the ticks let pass as their inputs came again (`resumed`), and
+    /// their run, each tick spent for want of one, the ticks let pass as their inputs came again (`resumed`), and
     /// those left unspent when no input was left waiting.
     joined: u64,
     stepped: u64,
-    /// Whether the room has stepped them for want of an input since it last took one, or has taken none yet.
+    /// Whether the room has spent a tick of theirs for want of an input since it last took one, or has taken none yet.
     stalled: bool,
     /// How many ticks in a row inputs have stood waiting past the slack.
     standing: u64,
@@ -41,15 +55,20 @@ pub(crate) struct Player {
     pub(crate) received: u32,
     pub(crate) acknowledged: u32,
     pub(crate) waiting: VecDeque<Input>,
-    /// The tick of the newest snapshot their page said it holds, no later than the clock: the base theirs are built on.
-    pub(crate) holds: u64,
 }
 
 impl Player {
-    /// A player at the course's start.
-    pub(crate) fn new(clock: u64) -> Self {
+    /// A player at the title of a run made from `saved`, `options` and `seed`, as their page makes its own.
+    pub(crate) fn new(clock: u64, saved: Option<&str>, options: Options, seed: u32) -> Self {
+        let file = saved.and_then(parse);
+        let run = Run::at_title(file.as_ref().and_then(normalize), options, seed);
         Player {
-            fighter: Fighter::standing(START),
+            last: Stepped { sequence: 0, fingerprint: run.fingerprint() },
+            run,
+            saved: file.and(saved).map(String::from),
+            seed,
+            disagreed: false,
+            kept: None,
             joined: clock,
             stepped: 0,
             stalled: true,
@@ -58,17 +77,16 @@ impl Player {
             received: 0,
             acknowledged: 0,
             waiting: VecDeque::new(),
-            holds: 0,
         }
     }
 
-    /// The player's turn in a tick: their waiting inputs step their fighter in order, as many as the clock allows and
-    /// `CATCH_UP` at most; with none, they are stepped holding no control once `STALL_TICKS` behind.
+    /// The player's turn in a tick: their waiting inputs step their run in order, as many as the clock allows and
+    /// `CATCH_UP` at most; with none, a tick of theirs is spent once they are `STALL_TICKS` behind.
     pub(crate) fn step(&mut self, clock: u64) {
         let mut taken = 0;
         while taken < CATCH_UP {
             let Some(input) = self.next_input(clock) else { break };
-            self.stepped(&input.controls);
+            self.stepped(&input);
             taken += 1;
         }
         let judged = clock.saturating_sub(self.joined).saturating_sub(self.let_go);
@@ -109,24 +127,37 @@ impl Player {
         Some(input)
     }
 
-    /// A player `STALL_TICKS` behind with no input to take is stepped a tick holding no control, so nothing they were
-    /// doing outlasts its time, and time away is never banked to spend as speed.
+    /// A player `STALL_TICKS` behind with no input to take has a tick of theirs spent, so time away is never banked to
+    /// spend as speed. Their run is not stepped: it waits for their page's next input, as the reference's loop waits
+    /// for its next frame, since a step their page never made would part the two runs.
     fn stand_stalled(&mut self, ticks: u64) {
         if self.stepped + STALL_TICKS >= ticks {
             return;
         }
         self.stepped += 1;
         self.stalled = true;
-        self.stepped(&Controls::default());
     }
 
-    /// Steps their fighter one tick on the course under `controls`, as their page predicts it: combat keeps a body
-    /// whose next numbers would not be finite, as the controls come from a player's machine.
-    fn stepped(&mut self, controls: &Controls) {
-        self.fighter = combat::step(&self.fighter, controls, &COURSE);
-        // Here the room will ask who a blow that landed or a shot that left (`self.fighter.arms.did`) reaches, and what
-        // it does to them, once the owner says what they can hit. Until then they reach no one.
+    /// Steps their run one tick with `input`, as their page stepped its own: the file it saves last is kept for the
+    /// host, and its fingerprint after is held against the page's.
+    fn stepped(&mut self, input: &Input) {
+        self.run.tick(&input.tick);
+        for event in self.run.drain() {
+            if let Event::Save { profile } = event
+                && !practice(&profile)
+            {
+                self.kept = Some(profile);
+            }
+        }
+        let fingerprint = self.run.fingerprint();
+        self.disagreed |= fingerprint != input.fingerprint;
+        self.last = Stepped { sequence: input.sequence, fingerprint };
     }
+}
+
+/// Whether a saved file is practice, which the reference's shell never keeps.
+fn practice(profile: &str) -> bool {
+    parse(profile).is_some_and(|file| file.get("practice") == Some(&Value::Bool(true)))
 }
 
 /// The ticks counted as a player's once their inputs come again after the room stepped them for want of one, or come

@@ -21,20 +21,14 @@ pub struct CrateRule {
 const DOOR: &str = "a WebAssembly door hands raw memory between JavaScript and Rust";
 
 /// Every crate of the workspace. The rules reach nothing, the walker and the mission nothing but software maths and
-/// the rules, combat nothing but the rules and the walker, and the room nothing but those, so each runs the same
-/// anywhere; only xtask, the tools, runs commands, and it never reaches the protocol.
+/// the rules, combat nothing but the rules and the walker, and the room nothing but the mission and the rules, so each
+/// runs the same anywhere; only xtask, the tools, runs commands, and it never reaches the protocol.
 pub const CRATES: &[CrateRule] = &[
     CrateRule { name: "rules", workspace: &[], outside: &[], unsafe_code: None, no_std: true },
-    CrateRule {
-        name: "room",
-        workspace: &["combat", "rules", "walker"],
-        outside: &[],
-        unsafe_code: None,
-        no_std: false,
-    },
+    CrateRule { name: "room", workspace: &["mission", "rules"], outside: &[], unsafe_code: None, no_std: false },
     CrateRule {
         name: "protocol",
-        workspace: &["combat", "room", "rules", "walker"],
+        workspace: &["mission", "room", "rules"],
         outside: &["flatbuffers"],
         unsafe_code: Some("the code flatc writes reads a verified message with unchecked loads"),
         no_std: false,
@@ -66,7 +60,7 @@ pub const CRATES: &[CrateRule] = &[
     },
     CrateRule {
         name: "xtask",
-        workspace: &["rules", "walker", "combat"],
+        workspace: &["rules", "walker", "combat", "mission"],
         outside: &["*"],
         unsafe_code: None,
         no_std: false,

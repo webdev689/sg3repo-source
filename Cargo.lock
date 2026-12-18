@@ -242,11 +242,10 @@ dependencies = [
 name = "protocol"
 version = "0.0.0"
 dependencies = [
- "combat",
  "flatbuffers",
+ "mission",
  "room",
  "rules",
- "walker",
 ]
 
 [[package]]
@@ -262,21 +261,19 @@ dependencies = [
 name = "room"
 version = "0.0.0"
 dependencies = [
- "combat",
+ "mission",
  "rules",
- "walker",
 ]
 
 [[package]]
 name = "room-wasm"
 version = "0.0.0"
 dependencies = [
- "combat",
  "door",
+ "mission",
  "protocol",
  "room",
  "rules",
- "walker",
 ]
 
 [[package]]
@@ -413,6 +410,7 @@ name = "xtask"
 version = "0.0.0"
 dependencies = [
  "combat",
+ "mission",
  "naga",
  "rules",
  "serde_json",

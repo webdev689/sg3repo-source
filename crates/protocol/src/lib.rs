@@ -30,18 +30,18 @@ pub mod browser;
 mod from_room;
 mod to_room;
 
-pub use from_room::{snapshot_bytes, welcome_bytes};
-pub use to_room::{ToRoom, Unread, read_to_room};
+pub use from_room::{stepped_bytes, welcome_bytes};
+pub use to_room::{ACTS_MOST, ToRoom, Unread, options_from_bits, read_to_room};
 
-/// The protocol's version: it moves when the compiled schemas change, or what the walker or combat does, or the course
-/// the room steps them on, and a room and a page speak only when theirs agree. `cargo xtask schema` reckons it from
-/// the schemas, the walker's and combat's agreements and the course.
+/// The protocol's version: it moves when the compiled schemas change, or what the mission does, and a room and a page
+/// speak only when theirs agree, as each steps a player's run and they must come out the same. `cargo xtask schema`
+/// reckons it from the schemas and the mission's agreement.
 pub const PROTOCOL: u32 = include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../generated/messages/rust/version.rs"));
 
 /// The most bytes a message to a room may have; a longer one is refused before anything reads it. The longest honest
-/// message, 8 inputs, is about 500 bytes. The verifier's limits bound only what it reads, while the host has already
-/// taken in every byte it was handed, so this bounds that.
-pub const MESSAGE_MOST: usize = 1024;
+/// message, 8 inputs each with the longest acts, is about 2900 bytes. The verifier's limits bound only what it reads,
+/// while the host has already taken in every byte it was handed, so this bounds that.
+pub const MESSAGE_MOST: usize = 4096;
 
 #[cfg(test)]
 mod protocol_tests;

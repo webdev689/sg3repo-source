@@ -1,89 +1,114 @@
-use crate::browser::{FromRoom, Welcome, hello_bytes, inputs_bytes, read_from_room};
+use crate::browser::{FromRoom, Welcome, hello_bytes, inputs_bytes, read_from_room, wire_input};
 use crate::to_room::FROM_A_BROWSER;
 use crate::wire::to_room::{
-    ToRoom as WireToRoom, ToRoomArgs, ToRoomBody, finish_to_room_buffer, root_as_to_room_with_opts,
+    Acts, ActsArgs, Inputs, InputsArgs, ToRoom as WireToRoom, ToRoomArgs, ToRoomBody, finish_to_room_buffer,
+    root_as_to_room_with_opts,
 };
-use crate::{MESSAGE_MOST, PROTOCOL, ToRoom, Unread, read_to_room, snapshot_bytes, welcome_bytes};
-use combat::layout::{ARMS_FLOATS, FIGHTER_ARMS};
-use combat::{ArmsControls, Ask, Button, Controls, Fighter, Weapon};
+use crate::{
+    ACTS_MOST, MESSAGE_MOST, PROTOCOL, ToRoom, Unread, options_from_bits, read_to_room, stepped_bytes, welcome_bytes,
+};
 use flatbuffers::{FlatBufferBuilder, InvalidFlatbuffer};
-use room::{Input, SNAPSHOT_EVERY};
+use mission::{Act, Command, Held, Options};
+use room::{Input, Stepped};
 use rules::TICK_HZ;
-use walker::course::START;
-use walker::{Body, Mode, Over};
 
-/// Inputs numbered from `first`, each with its own controls, a zero of either sign, each flag and button held and each
-/// ask made among them.
+/// Inputs numbered from `first`, each holding its own numbers, a zero below zero among them, each flag held, a look
+/// on some and acts of every shape on others.
 fn inputs(first: u32, count: u32) -> Vec<Input> {
-    let controls = |n: u32| Controls {
-        walker: walker::Controls {
-            forward: -0.0,
-            sideways: f64::from(n) / 8.0,
-            yaw: f64::from(n) * 0.7,
-            run: n.is_multiple_of(2),
-            crouch: n.is_multiple_of(3),
-            jump: n.is_multiple_of(5),
-        },
-        arms: ArmsControls {
-            ask: Ask::ALL[n as usize % Ask::ALL.len()],
-            swing: Button { pressed: n.is_multiple_of(2), held: n.is_multiple_of(3) },
-            fire: Button { pressed: n.is_multiple_of(5), held: !n.is_multiple_of(2) },
-            aim: n.is_multiple_of(4),
-            reload: n % 7 == 3,
-            pitch: f64::from(n) * -0.15,
-        },
+    let acts = |n: u32| match n % 4 {
+        0 => vec![Act::Command(Command::ALL[n as usize % Command::ALL.len()]), Act::Pause],
+        1 => vec![Act::Look { look: [3, 5, 0, 1, 2, 3, 1] }, Act::History { origin: 8, path: 5 }],
+        2 => vec![
+            Act::Options(Options { assist: true, story: false, steady: true }),
+            Act::Account { alias: "Kes".into() },
+        ],
+        _ => vec![],
     };
-    (first..first + count).map(|n| Input { sequence: n, seen: u64::from(n) * 3, controls: controls(n) }).collect()
+    let tick = |n: u32| mission::Input {
+        held: Held {
+            x: -0.0,
+            z: f64::from(n) / 8.0,
+            turn: f64::from(n) * 0.7,
+            tilt: f64::from(n) * -0.15,
+            sprint: n.is_multiple_of(2),
+            aim: n.is_multiple_of(3),
+            fire: n.is_multiple_of(5),
+        },
+        look: n.is_multiple_of(2).then(|| (f64::from(n) * 0.3, -0.0)),
+        acts: acts(n),
+    };
+    (first..first + count).map(|n| Input { sequence: n, fingerprint: u64::from(n) << 40 | 7, tick: tick(n) }).collect()
 }
 
-fn bits(inputs: &[Input]) -> Vec<(u32, u64, [u64; 6], ArmsControls)> {
-    let read = |input: &Input| (input.controls.walker.to_floats().map(f64::to_bits), input.controls.arms);
-    inputs.iter().map(|input| (input.sequence, input.seen, read(input).0, read(input).1)).collect()
+/// An input as compared: its numbers by their bits, so a zero's sign counts.
+type Bits = (u32, u64, [u64; 4], Option<[u64; 2]>, [bool; 3], Vec<Act>);
+
+fn bits(inputs: &[Input]) -> Vec<Bits> {
+    let read = |input: &Input| {
+        let Held { x, z, turn, tilt, sprint, aim, fire } = input.tick.held;
+        let look = input.tick.look.map(|(yaw, pitch)| [yaw.to_bits(), pitch.to_bits()]);
+        let numbers = [x, z, turn, tilt].map(f64::to_bits);
+        (input.sequence, input.fingerprint, numbers, look, [sprint, aim, fire], input.tick.acts.clone())
+    };
+    inputs.iter().map(read).collect()
 }
 
-/// A fighter's arms busy every way at once: the rifle wanted, the blade swinging as it is put away, shots under way, a
-/// click kept and the aim raised.
-fn busy() -> combat::Arms {
-    let rifle = ArmsControls { ask: Ask::Key(Weapon::Rifle), ..ArmsControls::IDLE };
-    let mut fighter = Fighter::standing(START);
-    for controls in [rifle].into_iter().chain([ArmsControls::IDLE; 41]) {
-        fighter = combat::step(&fighter, &Controls { arms: controls, ..Controls::default() }, &[]);
-    }
-    let fire = ArmsControls { fire: Button { pressed: true, held: true }, aim: true, ..ArmsControls::IDLE };
-    for _ in 0..12 {
-        fighter = combat::step(&fighter, &Controls { arms: fire, ..Controls::default() }, &[]);
-    }
-    let swing = ArmsControls { ask: Ask::Key(Weapon::Blade), swing: Button { pressed: true, held: true }, ..fire };
-    combat::step(&fighter, &Controls { arms: swing, ..Controls::default() }, &[]).arms
+/// A message of `inputs`, with no acts of their own, and the acts given, as a page might write them or as none would.
+fn with_acts(inputs: &[Input], acts: &[(u32, &str)]) -> Vec<u8> {
+    let mut builder = FlatBufferBuilder::new();
+    let wire: Vec<_> = inputs.iter().map(wire_input).collect();
+    let made = Some(builder.create_vector(&wire));
+    let acts: Vec<_> = acts
+        .iter()
+        .map(|(sequence, json)| {
+            let json = Some(builder.create_string(json));
+            Acts::create(&mut builder, &ActsArgs { sequence: *sequence, json })
+        })
+        .collect();
+    let acts = Some(builder.create_vector(&acts));
+    let body = Inputs::create(&mut builder, &InputsArgs { inputs: made, acts }).as_union_value();
+    let message = WireToRoom::create(&mut builder, &ToRoomArgs { body_type: ToRoomBody::Inputs, body: Some(body) });
+    finish_to_room_buffer(&mut builder, message);
+    builder.finished_data().to_vec()
 }
 
-/// A body going over a lip, every number its own, a zero below zero among them.
-const OVER: Body = Body {
-    x: -0.0,
-    y: 1.5,
-    z: 0.25,
-    vx: 0.125,
-    vy: -3.0,
-    vz: 4.5,
-    facing: -2.75,
-    mode: Mode::Vault,
-    crouched: true,
-    settled: 3,
-    over: Over { from: [1.0, 2.0, 3.0], to: [-4.0, -5.0, 6.0], lip: 1.2, elapsed: 7, ticks: 11 },
-};
+/// An input holding nothing.
+fn bare(sequence: u32) -> Input {
+    Input { sequence, ..Input::default() }
+}
+
+/// Acts of exactly `ACTS_MOST` bytes: an alias no run takes, padded.
+fn longest_acts() -> String {
+    let acts = format!("[{{\"account\":\"{}\"}}]", "x".repeat(ACTS_MOST - 16));
+    assert_eq!(acts.len(), ACTS_MOST);
+    acts
+}
 
 /// A ticket as the accounts write one: 64 hexadecimal digits.
 const TICKET: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+const OPTIONS: Options = Options { assist: true, story: false, steady: true };
 
 #[test]
 fn a_hello_is_read_as_the_page_wrote_it() {
-    assert_eq!(read_to_room(&hello_bytes(PROTOCOL, TICKET)), Ok(ToRoom::Hello { protocol: PROTOCOL }));
-    assert_eq!(read_to_room(&hello_bytes(PROTOCOL, "")), Ok(ToRoom::Hello { protocol: PROTOCOL }), "alone");
+    assert_eq!(
+        read_to_room(&hello_bytes(PROTOCOL, TICKET, OPTIONS)),
+        Ok(ToRoom::Hello { protocol: PROTOCOL, options: OPTIONS })
+    );
+    let alone = read_to_room(&hello_bytes(PROTOCOL, "", Options::default()));
+    assert_eq!(alone, Ok(ToRoom::Hello { protocol: PROTOCOL, options: Options::default() }));
+    for bits in 0..8 {
+        let options = options_from_bits(bits);
+        assert_eq!(
+            read_to_room(&hello_bytes(PROTOCOL, TICKET, options)),
+            Ok(ToRoom::Hello { protocol: PROTOCOL, options })
+        );
+    }
+    assert_eq!(options_from_bits(0xff), Options { assist: true, story: true, steady: true }, "no other bit counts");
 }
 
 #[test]
 fn a_hello_with_its_ticket_is_well_within_an_honest_message_s_size() {
-    let hello = hello_bytes(PROTOCOL, TICKET);
+    let hello = hello_bytes(PROTOCOL, TICKET, OPTIONS);
     assert!(hello.len() * 2 < FROM_A_BROWSER.max_apparent_size, "{} bytes", hello.len());
 }
 
@@ -92,108 +117,107 @@ fn inputs_are_read_as_the_page_wrote_them_to_the_bit() {
     let sent = inputs(41, 8);
     let Ok(ToRoom::Inputs(read)) = read_to_room(&inputs_bytes(&sent)) else { panic!("the inputs were not read") };
     assert_eq!(bits(&read), bits(&sent));
+    assert!(read.iter().any(|input| input.tick.acts.len() == 2) && read.iter().any(|input| input.tick.look.is_none()));
+}
+
+#[test]
+fn numbers_that_are_none_read_as_the_page_s_run_would_take_them() {
+    let mut sent = bare(1);
+    sent.tick.held = Held { x: f64::NAN, z: f64::INFINITY, turn: f64::NEG_INFINITY, tilt: 0.5, ..Held::default() };
+    sent.tick.look = Some((f64::NAN, 0.0));
+    let Ok(ToRoom::Inputs(read)) = read_to_room(&inputs_bytes(&[sent])) else { panic!("not read") };
+    assert_eq!(
+        (read[0].tick.held.x, read[0].tick.held.z, read[0].tick.held.turn, read[0].tick.held.tilt),
+        (0.0, 0.0, 0.0, 0.5)
+    );
+    assert_eq!(read[0].tick.look, None);
+}
+
+#[test]
+fn acts_no_page_s_run_took_are_refused() {
+    let two = [bare(1), bare(2)];
+    assert!(read_to_room(&with_acts(&two, &[(2, "[\"use\",{\"retry\":true}]")])).is_ok());
+    for (acts, why) in [
+        (vec![(3, "[\"use\"]")], "for an input the message does not hold"),
+        (vec![(1, "[\"use\"]"), (1, "[\"pause\"]")], "a second for one input"),
+        (vec![(1, "[\"use\"")], "not JSON"),
+        (vec![(1, "[\"fly\"]")], "an act no run knows"),
+        (vec![(1, "{\"use\":1}")], "not a list"),
+    ] {
+        assert_eq!(read_to_room(&with_acts(&two, &acts)), Err(Unread::NotActs), "{why}");
+    }
+    let longest = longest_acts();
+    assert!(read_to_room(&with_acts(&two, &[(1, &longest)])).is_ok(), "the longest");
+    let longer = format!("{} ", longest);
+    assert_eq!(read_to_room(&with_acts(&two, &[(1, &longer)])), Err(Unread::NotActs), "a byte longer");
 }
 
 #[test]
 fn a_welcome_is_read_as_the_room_wrote_it() {
-    let welcome = Welcome { protocol: PROTOCOL, player: 3, tick_hz: TICK_HZ, snapshot_every: SNAPSHOT_EVERY };
-    assert_eq!(read_from_room(&welcome_bytes(3)), Some(FromRoom::Welcome(welcome)));
-}
-
-#[test]
-fn a_snapshot_is_read_as_the_room_wrote_it() {
-    let snapshot = room::Snapshot {
-        tick: 12,
-        base: 8,
-        acknowledged: 7,
-        fighters: vec![(2, Fighter { body: OVER, arms: busy() }), (5, Fighter::standing(START))],
-        gone: vec![4, 9],
+    let welcome = |saved: Option<&str>| Welcome {
+        protocol: PROTOCOL,
+        player: 3,
+        tick_hz: TICK_HZ,
+        saved: saved.map(String::from),
+        seed: 0xdead_beef,
     };
-    let Some(FromRoom::Snapshot(read)) = read_from_room(&snapshot_bytes(&snapshot)) else { panic!("not read") };
-    assert_eq!(read, snapshot);
-    assert!(read.fighters[0].1.body.x.is_sign_negative(), "a negative zero came back positive");
-    let arms = read.fighters[0].1.arms;
-    assert!(arms.rifle.spent > 0 && arms.moving.is_some() && arms.aim.raised == 0, "{arms:?}");
+    let saved = "{\"version\":3,\"save\":\"vault\"}";
+    assert_eq!(
+        read_from_room(&welcome_bytes(3, Some(saved), 0xdead_beef)),
+        Some(FromRoom::Welcome(welcome(Some(saved))))
+    );
+    assert_eq!(read_from_room(&welcome_bytes(3, None, 0xdead_beef)), Some(FromRoom::Welcome(welcome(None))));
 }
 
 #[test]
-fn what_a_tick_did_does_not_cross_and_a_snapshot_holding_arms_that_are_none_is_not_read() {
-    let did = combat::Did { landed: true, shot: true, pulled: true };
-    let fighter = Fighter { body: START, arms: combat::Arms { did, ..busy() } };
-    let snapshot =
-        |fighter| room::Snapshot { tick: 2, base: 0, acknowledged: 0, fighters: vec![(1, fighter)], gone: vec![] };
-    let Some(FromRoom::Snapshot(read)) = read_from_room(&snapshot_bytes(&snapshot(fighter))) else { panic!() };
-    assert_eq!(read.fighters[0].1.arms, combat::Arms { did: combat::Did::default(), ..fighter.arms });
-    let mut floats = fighter.to_floats();
-    floats[FIGHTER_ARMS..FIGHTER_ARMS + ARMS_FLOATS].copy_from_slice(&combat::Arms::STOWED.to_floats());
-    let mut bytes = snapshot_bytes(&snapshot(Fighter::from_floats(&floats).unwrap()));
-    // The stowed arms' blade has rested a second: its rest is the message's one byte of 60.
-    assert_eq!(bytes.iter().filter(|byte| **byte == 60).count(), 1);
-    let rested = bytes.iter().position(|byte| *byte == 60).unwrap();
-    bytes[rested] = 61;
-    assert_eq!(read_from_room(&bytes), None);
+fn a_run_s_standing_is_read_as_the_room_wrote_it() {
+    let stepped = Stepped { sequence: 0xffff_fffe, fingerprint: 0x8000_0000_0000_0001 };
+    assert_eq!(read_from_room(&stepped_bytes(stepped)), Some(FromRoom::Stepped(stepped)));
 }
 
 #[test]
-fn every_mode_crosses_and_a_snapshot_holding_a_body_that_is_none_is_not_read() {
-    let holding = |body: Body| room::Snapshot {
-        tick: 2,
-        base: 0,
-        acknowledged: 0,
-        fighters: vec![(1, Fighter::standing(body))],
-        gone: vec![],
-    };
-    for mode in Mode::ALL {
-        let read = read_from_room(&snapshot_bytes(&holding(Body { mode, ..OVER })));
-        let Some(FromRoom::Snapshot(read)) = read else { panic!("{mode:?} not read") };
-        assert_eq!(read.fighters[0].1.body.mode, mode);
-    }
-    let mut bytes = snapshot_bytes(&holding(OVER));
-    // The mode stands just before the crouch's flag, the last of the body's numbers before its padding.
-    let ticks = bytes.windows(8).position(|window| window == [7, 0, 0, 0, 11, 0, 0, 0]).unwrap();
-    assert_eq!(bytes[ticks + 8], Mode::Vault as u8);
-    bytes[ticks + 8] = 4;
-    assert_eq!(read_from_room(&bytes), None);
-    let not_finite = holding(Body { over: Over { lip: f64::NAN, ..OVER.over }, ..OVER });
-    assert_eq!(read_from_room(&snapshot_bytes(&not_finite)), None, "nor one holding a number that is not finite");
-}
-
-#[test]
-fn the_size_limit_is_an_honest_message_of_eight_inputs_exactly() {
-    let eight = inputs_bytes(&inputs(1, 8));
-    assert!(root_as_to_room_with_opts(&FROM_A_BROWSER, &eight).is_ok());
+fn the_size_limit_is_an_honest_message_of_eight_inputs_with_the_longest_acts_exactly() {
+    let eight: Vec<Input> = (1..=8).map(bare).collect();
+    let longest = longest_acts();
+    let acts: Vec<(u32, &str)> = (1..=8).map(|sequence| (sequence, longest.as_str())).collect();
+    let most = with_acts(&eight, &acts);
+    assert!(root_as_to_room_with_opts(&FROM_A_BROWSER, &most).is_ok());
     let tighter =
         flatbuffers::VerifierOptions { max_apparent_size: FROM_A_BROWSER.max_apparent_size - 1, ..FROM_A_BROWSER };
-    let refused = root_as_to_room_with_opts(&tighter, &eight).err();
+    let refused = root_as_to_room_with_opts(&tighter, &most).err();
     assert!(matches!(refused, Some(InvalidFlatbuffer::ApparentSizeTooLarge)), "{refused:?}");
-    assert!(eight.len() * 3 / 2 < MESSAGE_MOST, "8 inputs take {} bytes", eight.len());
+    assert!(most.len() * 4 / 3 < MESSAGE_MOST, "8 inputs with the longest acts take {} bytes", most.len());
 }
 
 #[test]
-fn a_ninth_input_is_refused_before_any_is_read() {
-    let refused = read_to_room(&inputs_bytes(&inputs(1, 9)));
-    assert_eq!(refused, Err(Unread::Refused(InvalidFlatbuffer::ApparentSizeTooLarge)));
+fn a_ninth_input_or_a_ninth_acts_is_refused_before_any_is_read() {
+    let refused = read_to_room(&inputs_bytes(&(1..=9).map(bare).collect::<Vec<_>>()));
+    assert!(matches!(refused, Err(Unread::Refused(_) | Unread::TooMany(9))), "{refused:?}");
+    let nine: Vec<(u32, &str)> = (1..=9).map(|_| (1, "[]")).collect();
+    let refused = read_to_room(&with_acts(&[bare(1)], &nine));
+    assert_eq!(refused, Err(Unread::Refused(InvalidFlatbuffer::TooManyTables)));
 }
 
 #[test]
 fn a_vector_longer_than_its_message_is_refused() {
-    let mut bytes = inputs_bytes(&inputs(0x5aa5_5aa5, 1));
+    let mut bytes = inputs_bytes(&[bare(0x5aa5_5aa5)]);
     let sequence = bytes.windows(4).position(|window| window == 0x5aa5_5aa5_u32.to_le_bytes()).unwrap();
     // The vector's length stands just before its first input.
-    bytes[sequence - 4..sequence].copy_from_slice(&0x00ff_ffff_u32.to_le_bytes());
+    let length = sequence - 4;
+    bytes[length..length + 4].copy_from_slice(&0x00ff_ffff_u32.to_le_bytes());
     assert!(matches!(read_to_room(&bytes), Err(Unread::Refused(_))), "{:?}", read_to_room(&bytes));
 }
 
 #[test]
 fn a_message_over_the_most_bytes_is_refused_before_it_is_read() {
-    let mut bytes = inputs_bytes(&inputs(1, 1));
+    let mut bytes = inputs_bytes(&[bare(1)]);
     bytes.resize(MESSAGE_MOST + 1, 0);
     assert_eq!(read_to_room(&bytes), Err(Unread::TooBig(MESSAGE_MOST + 1)));
 }
 
 #[test]
 fn fewer_bytes_than_an_identifier_are_refused_without_a_panic() {
-    let hello = hello_bytes(PROTOCOL, TICKET);
+    let hello = hello_bytes(PROTOCOL, TICKET, OPTIONS);
     for length in 0..8 {
         assert_eq!(read_to_room(&hello[..length]), Err(Unread::NotToARoom), "{length} bytes");
     }
@@ -201,7 +225,7 @@ fn fewer_bytes_than_an_identifier_are_refused_without_a_panic() {
 
 #[test]
 fn a_room_s_own_message_is_not_read_as_one_to_a_room() {
-    assert_eq!(read_to_room(&welcome_bytes(1)), Err(Unread::NotToARoom));
+    assert_eq!(read_to_room(&welcome_bytes(1, None, 2)), Err(Unread::NotToARoom));
 }
 
 #[test]
@@ -212,8 +236,9 @@ fn a_message_with_no_body_is_unknown() {
     assert_eq!(read_to_room(builder.finished_data()), Err(Unread::Unknown));
 }
 
-/// A hello as this build's pages write it, kept as bytes: protocol 0x1234_5678 and the ticket "t". The handshake never
-/// moves, so a room of any later build still reads which protocol a page of this one speaks, and has it reload.
+/// A hello as the pages of an older build wrote it, kept as bytes: protocol 0x1234_5678 and the ticket "t", with no
+/// settings. The handshake never moves, so a room of any later build still reads which protocol a page of an older
+/// one speaks, and has it reload.
 const HELLO_OF_AN_OLDER_PAGE: [u8; 56] = [
     16, 0, 0, 0, 83, 71, 84, 82, 8, 0, 12, 0, 7, 0, 8, 0, 8, 0, 0, 0, 0, 0, 0, 1, 12, 0, 0, 0, 8, 0, 12, 0, 4, 0, 8, 0,
     8, 0, 0, 0, 120, 86, 52, 18, 4, 0, 0, 0, 1, 0, 0, 0, 116, 0, 0, 0,
@@ -221,7 +246,8 @@ const HELLO_OF_AN_OLDER_PAGE: [u8; 56] = [
 
 #[test]
 fn a_hello_from_a_page_of_an_older_build_is_still_read() {
-    assert_eq!(read_to_room(&HELLO_OF_AN_OLDER_PAGE), Ok(ToRoom::Hello { protocol: 0x1234_5678 }));
+    let read = read_to_room(&HELLO_OF_AN_OLDER_PAGE);
+    assert_eq!(read, Ok(ToRoom::Hello { protocol: 0x1234_5678, options: Options::default() }));
 }
 
 fn u32_at(bytes: &[u8], at: usize) -> u32 {
@@ -242,7 +268,7 @@ fn field_at(bytes: &[u8], table: usize, index: usize) -> usize {
 
 #[test]
 fn a_welcome_s_protocol_stands_where_a_page_of_any_build_reads_it() {
-    let bytes = welcome_bytes(7);
+    let bytes = welcome_bytes(7, Some("{}"), 9);
     let root = usize::try_from(u32_at(&bytes, 0)).unwrap();
     assert_eq!(bytes[field_at(&bytes, root, 0)], 1, "the welcome is the union's first member");
     let body = field_at(&bytes, root, 1);

@@ -6,7 +6,7 @@
 
 use mission::json::{Text, Value, Writer, parse};
 use mission::profile::normalize;
-use mission::{Input, Options, Profile, Run, Step};
+use mission::{Input, Options, Run};
 use std::cell::RefCell;
 
 thread_local! {
@@ -67,8 +67,7 @@ pub fn make(bytes: &[u8]) -> Made {
     // A whole number in range, as the filter above holds it.
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a whole number in range")]
     let seed = seed as u32;
-    let mut run = Run::new(Profile::new_file(), saved, Options { assist, story, steady }, seed);
-    run.enter(Step::Title);
+    let run = Run::at_title(saved, Options { assist, story, steady }, seed);
     let made = RUN.try_with(|cell| cell.try_borrow_mut().map(|mut held| *held = Some(run)).is_ok());
     if made.unwrap_or(false) { Made::Made } else { Made::Busy }
 }

@@ -16,9 +16,8 @@ room = { path = "../room" }
 rules = { path = "../rules" }
 
 [dev-dependencies]
-# The page's prediction in the door's tests: a fighter stepped as the page's own door steps it.
-combat = { path = "../combat" }
-walker = { path = "../walker" }
+# The page's run in the door's tests, stepped as the page's own door steps it.
+mission = { path = "../mission" }
 
 [lints]
 workspace = true

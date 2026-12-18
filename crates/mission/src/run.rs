@@ -159,6 +159,15 @@ impl Run {
         run
     }
 
+    /// A run as the page and the room begin one: a fresh file at the title, which the crossing leaves for `saved`
+    /// when there is one, as the reference's shell begins it.
+    #[must_use]
+    pub fn at_title(saved: Option<Profile>, options: Options, seed: u32) -> Self {
+        let mut run = Self::new(Profile::new_file(), saved, options, seed);
+        run.enter(Step::Title);
+        run
+    }
+
     /// The events since the last drain, oldest first.
     pub fn drain(&mut self) -> Vec<Event> {
         core::mem::take(&mut self.events)
