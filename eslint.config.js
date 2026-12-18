@@ -48,4 +48,12 @@ export default defineConfig(
     files: ['client/src/mission/**'],
     rules: { 'id-length': 'off' },
   },
+  {
+    // ChatGPT's website is plain, untyped scripts that share what each declares at its top, in the order the page
+    // loads them: linted without types, with its own short names.
+    files: ['site/**'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { sourceType: 'script' },
+    rules: { 'id-length': 'off', '@typescript-eslint/no-unused-vars': ['error', { vars: 'local' }] },
+  },
 );

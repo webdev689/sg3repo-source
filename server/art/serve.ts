@@ -19,8 +19,13 @@ export const KINDS: Readonly<Record<string, string>> = {
 const NAME = /^\/([0-9a-f]{64})\.([a-z0-9]+)$/;
 const KEPT = 'public, max-age=31536000, immutable';
 
-/** The part of a file asked for, as R2 says it: from an offset, for a length, or the last bytes. */
-export type Part = { readonly offset?: number; readonly length?: number } | { readonly suffix: number };
+/** The part of a file asked for, as R2 says it: from an offset, for a length, or the last bytes. R2 names all three
+ *  fields, leaving undefined those the range does not use. */
+export interface Part {
+  readonly offset?: number | undefined;
+  readonly length?: number | undefined;
+  readonly suffix?: number | undefined;
+}
 
 /** A file as the bucket holds it, with its bytes where the ask's conditions let them be sent. */
 export interface Held {
@@ -37,7 +42,7 @@ export interface Bucket {
 
 /** The first and last byte of `part` of a file of `size` bytes. */
 function span(part: Part, size: number): [number, number] {
-  if ('suffix' in part) return [size - part.suffix, size - 1];
+  if (part.suffix !== undefined) return [size - part.suffix, size - 1];
   const first = part.offset ?? 0;
   return [first, part.length === undefined ? size - 1 : first + part.length - 1];
 }

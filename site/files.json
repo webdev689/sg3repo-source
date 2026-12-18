@@ -1,0 +1,82 @@
+{
+  "groups": {
+    "Game & studio logos": [
+      ["Stargrim · Metal", "art/Stargrim-Metal-Tight.png", 18297, "art/Stargrim-Metal-Tight.png"],
+      ["Stargrim · Axis", "art/Stargrim-Axis-Tight.png", 24942, "art/Stargrim-Axis-Tight.png"],
+      ["Stargrim · Metal vector", "art/Stargrim-Metal.svg", 59617, "art/Stargrim-Metal.svg"],
+      ["Stargrim · Axis vector", "art/Stargrim-Axis.svg", 74853, "art/Stargrim-Axis.svg"],
+      ["Stargrim · S icon", "art/Stargrim-S-Profile-1024.png", 39577, "art/Stargrim-S-Profile-1024.png"],
+      ["Stargrim · SG icon", "art/Stargrim-SG-Profile-1024.png", 43228, "art/Stargrim-SG-Profile-1024.png"],
+      ["Vestige Studios · Horizontal", "art/Vestige-Horizontal-8x.png", 13268, "art/Vestige-Horizontal-8x.png"],
+      ["Vestige Studios · Vector", "art/Vestige-Horizontal.svg", 14275, "art/Vestige-Horizontal.svg"],
+      ["Vestige Studios · Stacked", "art/Vestige-Studios-8x.png", 9639, "art/Vestige-Studios-8x.png"],
+      ["Vestige Studios · Symbol", "art/Vestige-Symbol-8x.png", 5909, "art/Vestige-Symbol-8x.png"]
+    ],
+    "Key art & wallpapers": [
+      ["Crimson Flight · Illustration", "art/Crimson-Flight.png", 2209737, "art/Crimson-Flight.png"],
+      ["Crimson Flight · Wallpaper", "art/Crimson-Flight-1920x1080.png", 3259654, "art/Crimson-Flight-1920x1080.png"],
+      ["Raum · Wallpaper", "art/Raum-1920x1080.png", 133890, "art/Raum-1920x1080.png"],
+      ["Andromeda", "art/Andromeda-1920x1080.png", 153437, "art/Andromeda-1920x1080.png"],
+      ["Crimson arrival", "art/Crimson-Arrival-1920x1080.png", 128510, "art/Crimson-Arrival-1920x1080.png"],
+      ["Mars Relay", "art/Mars-Relay-1920x1080.png", 126204, "art/Mars-Relay-1920x1080.png"],
+      ["Raum · City", "art/Raum-City-1920x1080.png", 129940, "art/Raum-City-1920x1080.png"],
+      ["Raum · Orbit", "art/Raum-Orbit-1920x1080.png", 140415, "art/Raum-Orbit-1920x1080.png"],
+      ["The collapse", "art/The-Collapse-1920x1080.png", 141710, "art/The-Collapse-1920x1080.png"],
+      ["The Orion Spur", "art/The-Orion-Spur-1920x1080.png", 115323, "art/The-Orion-Spur-1920x1080.png"],
+      ["The Fifth Light · Cover", "art/The-Fifth-Light-v8.png", 74442, "art/The-Fifth-Light-v8.png"]
+    ],
+    "In-game captures": [
+      ["The Hollow Orbit", "images/corridor.jpg", 180749, "images/corridor.jpg"],
+      ["The commander", "images/commander.jpg", 191582, "images/commander.jpg"],
+      ["Facing the Bulwark", "images/bulwark.jpg", 238289, "images/bulwark.jpg"],
+      ["Extraction on Raum", "images/extract.jpg", 251887, "images/extract.jpg"],
+      ["Sol Court", "images/court.jpg", 204082, "images/court.jpg"],
+      ["Command bay", "images/bridge.jpg", 150278, "images/bridge.jpg"],
+      ["Nacre from orbit", "images/nacre.jpg", 124317, "images/nacre.jpg"],
+      ["Galactic conquest", "images/map.jpg", 166105, "images/map.jpg"],
+      ["Kestrel 07 on approach", "images/port.jpg", 129159, "images/port.jpg"],
+      ["Atmospheric entry", "images/entry.jpg", 64499, "images/entry.jpg"],
+      ["Panther test run", "images/panther.jpg", 225520, "images/panther.jpg"],
+      ["Under fire in the vault", "images/vanguard.jpg", 302708, "images/vanguard.jpg"],
+      ["Over the rail", "images/vault.jpg", 165787, "images/vault.jpg"]
+    ],
+    "Cinematic stills": [
+      ["Deep Reach wreck", "images/ruin.jpg", 218178, "images/ruin.jpg"],
+      ["Lower decks", "images/hold.jpg", 205943, "images/hold.jpg"],
+      ["The Axis on Raum", "images/spires.jpg", 224331, "images/spires.jpg"],
+      ["Battle on the outskirts", "images/warpath.jpg", 250052, "images/warpath.jpg"],
+      ["First light on Raum", "images/front.jpg", 232924, "images/front.jpg"],
+      ["Above the bay", "images/descent.jpg", 84656, "images/descent.jpg"],
+      ["Escape from Sol", "images/firstlight.jpg", 496932, "images/firstlight.jpg"]
+    ],
+    "Faction marks": [
+      ["Crimson Foundry", "art/Mars-Anvil-128.png", 8075, "art/Mars-Anvil-128.png"],
+      ["Jovian Syndicate", "art/Jovian-Exchange-128.png", 6416, "art/Jovian-Exchange-128.png"],
+      ["Saturnian Collective", "art/Common-Harvest-128.png", 5300, "art/Common-Harvest-128.png"],
+      ["Dorset Consortium", "art/Twin-Vigil-128.png", 5065, "art/Twin-Vigil-128.png"],
+      ["Deep Reach", "art/Deep-Reach.svg", 1036, "art/Deep-Reach.svg"]
+    ],
+    "Social artwork": [
+      ["Channel banner", "art/Channel-2560x1440.png", 180928, "art/Channel-2560x1440.png"],
+      ["Sol · Banner", "art/Sol-1500x500.png", 957541, "art/Sol-1500x500.png"],
+      ["Sol · Landscape", "art/Sol-Share-1200x630.png", 1552164, "art/Sol-Share-1200x630.png"],
+      ["Raum · Banner", "art/Raum-1500x500.png", 78812, "art/Raum-1500x500.png"],
+      ["Raum · Wide banner", "art/Raum-Wide-1920x480.png", 75372, "art/Raum-Wide-1920x480.png"],
+      ["Raum · Landscape", "art/Raum-Share-1200x630.png", 106857, "art/Raum-Share-1200x630.png"],
+      ["Raum · Square", "art/Raum-Square-1080x1080.png", 86746, "art/Raum-Square-1080x1080.png"],
+      ["Raum · Portrait", "art/Raum-Portrait-1080x1350.png", 108806, "art/Raum-Portrait-1080x1350.png"],
+      ["Raum · Story", "art/Raum-Story-1080x1920.png", 144271, "art/Raum-Story-1080x1920.png"],
+      ["Capsule", "art/Capsule-920x430.png", 91548, "art/Capsule-920x430.png"],
+      ["Profile cover", "art/Profile-Cover-960x540.png", 104930, "art/Profile-Cover-960x540.png"]
+    ],
+    "Video & motion": [
+      ["Bring Them Home · Gameplay trailer", "film/stargrim.mp4", 13730680, "images/front.jpg"],
+      ["Bring Them Home · English captions", "film/stargrim.vtt", 553, "images/front.jpg"],
+      ["Stargrim · Ident", "art/Stargrim-Ident-1080p.mp4", 898361, "art/Stargrim-Axis-Tight.png"],
+      ["Stargrim · Transparent overlay", "art/Stargrim-Overlay-720p.webm", 988539, "art/Stargrim-Axis-Tight.png"],
+      ["Vestige Studios · Ident", "art/Vestige-Ident-1080p.mp4", 2264078, "art/Vestige-Horizontal-8x.png"]
+    ]
+  },
+  "size": 13704386,
+  "count": 57
+}

@@ -1,0 +1,32 @@
+---
+type: system
+status: live
+code:
+  - site/index.html
+  - site/page.js
+  - site/gameplay.js
+  - site/universe.js
+  - site/media.js
+  - site/style.css
+  - site/files.json
+  - site/robots.txt
+  - site/sitemap.xml
+  - server/site/_headers
+  - eslint.config.js
+---
+# The Website
+
+`stargrim.com` is ChatGPT's website ([[ChatGPT Designs Stargrim's Website]]): one page that shows the game, its
+gameplay, its universe, its factions and its media, and says where its development stands, with the game itself at
+`/play/` ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]).
+
+- **Its code is in `site/`**, plain HTML, CSS and scripts with no build step. Its four scripts load in order and share
+  what each declares at its top, so the lint reads them without types, as ChatGPT wrote them.
+- **Its media come from ChatGPT's pack** `website-v2` ([[Checking the Stargrim Builds]]): the art, the trailer and
+  its captions, the gameplay clips, the soundtrack, the sprites and the press kit, about 68 MB kept out of git. The
+  deploy stages the pack, puts its `site/` at the domain's root and `site/`'s code over the pack's own
+  ([[Deploying]]).
+- **Its words** say what the game is, its goal, how it is built and what plays now, from the owner's
+  [[Game Design]] and the [[Hand-off]]; the design's author appendix stays off it.
+- **From No Shores**: `robots.txt`, the sitemap, and a policy that lets the page reach nothing but its own files
+  ([[What No Shores Already Has Comes Over Whole, Without Asking]]).

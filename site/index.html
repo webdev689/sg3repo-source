@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Stargrim — Vestige Studios</title>
+    <meta name="theme-color" content="#070911" />
+    <meta
+      name="description"
+      content="Stargrim is a shared war in Andromeda for 1–4 players: command a vessel, pledge to a faction and fight as one of your soldiers. In development, with an early build to play."
+    />
+    <meta property="og:title" content="Stargrim | Vestige Studios" />
+    <meta
+      property="og:description"
+      content="A shared war in Andromeda for 1–4 players. In development, with an early build to play."
+    />
+    <meta property="og:image" content="art/Sol-Share-1200x630.png" />
+    <link rel="icon" href="art/S-32.png" />
+    <link rel="preload" href="art/Crimson-Flight.png" as="image" fetchpriority="high" />
+    <link rel="preload" href="fonts/SpaceGrotesk-Bold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script src="page.js" defer></script>
+    <script src="gameplay.js" defer></script>
+    <script src="universe.js" defer></script>
+    <script src="media.js" defer></script>
+  </head>
+  <body>
+    <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="play" viewBox="0 0 24 24">
+        <path fill="currentColor" stroke="none" d="M5.5 2.4V21.6L21 12Z" />
+      </symbol>
+      <symbol id="pause" viewBox="0 0 24 24">
+        <path fill="currentColor" stroke="none" d="M5 3h5v18H5zm9 0h5v18h-5z" />
+      </symbol>
+      <symbol id="case" viewBox="0 0 24 24"><path d="M2 7h20v14H2zM8 7V3h8v4M2 12h20M7 10v5m10-5v5" /></symbol>
+      <symbol id="folder" viewBox="0 0 24 24"><path d="M2 5h7l2.5 3H22v12H2zM2 11h20" /></symbol>
+      <symbol id="home-icon" viewBox="0 0 24 24">
+        <path d="M3 9V5h4m10 0h4v4M3 15v4h4m10 0h4v-4M10 8l6 4-6 4Z" />
+      </symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18" /></symbol>
+      <symbol id="x" viewBox="0 0 24 24"><path d="m4 4 16 16m0-16L4 20" /></symbol>
+      <symbol id="sound" viewBox="0 0 24 24">
+        <path d="M2 9h4l6-5v16l-6-5H2zM16 8q4 4 0 8M19 4q7 8 0 16" />
+      </symbol>
+      <symbol id="muted" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2zM16 9l6 6m0-6-6 6" /></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" /></symbol>
+      <symbol id="save" viewBox="0 0 24 24"><path d="M4 3h13l4 4v14H4zM8 3v6h8V3M8 21v-7h9v7" /></symbol>
+      <symbol id="list" viewBox="0 0 24 24">
+        <path d="M2 5h13M2 11h10M2 17h7M18 17V6l4-1" />
+        <circle cx="15" cy="17" r="3" />
+      </symbol>
+      <symbol id="sight" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" />
+        <path d="M1 12h6m10 0h6M12 1v6m0 10v6" />
+      </symbol>
+      <symbol id="turn" viewBox="0 0 24 24">
+        <path d="M7 7Q2 9 2 13c0 6 20 6 20 0q0-4-5-6M12 3v12M12 19v3" />
+      </symbol>
+      <symbol id="search" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="7" />
+        <path d="m15 15 7 7" />
+      </symbol>
+    </svg>
+    <a href="#gameplay" class="skip">Skip to gameplay</a>
+    <header id="bar">
+      <div class="bar-wrap">
+        <a href="#overview" class="brand" aria-label="Vestige Studios · Stargrim home">
+          <img src="art/Vestige-Horizontal-8x.png" alt="Vestige Studios" />
+        </a>
+        <nav id="nav" aria-label="Main">
+          <a href="#overview" aria-current="location">Overview</a>
+          <a href="#gameplay">Gameplay</a>
+          <a href="#universe">Universe</a>
+          <a href="#factions">Factions</a>
+          <a href="#media">Media</a>
+          <a href="#development">Development</a>
+        </nav>
+        <div class="tools">
+          <button class="icon soundSwitch" aria-label="Play soundtrack" title="Play soundtrack" aria-pressed="false">
+            <svg><use href="#muted" /></svg>
+          </button>
+          <button data-press class="pressBtn">
+            <svg><use href="#folder" /></svg>
+            Press kit
+          </button>
+          <button
+            type="button"
+            aria-label="Open menu"
+            aria-controls="nav"
+            aria-expanded="false"
+            id="burger"
+            class="icon"
+          >
+            <i></i>
+            <i></i>
+            <i></i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section id="overview" class="hero" aria-label="Stargrim overview">
+        <div class="scenes" aria-hidden="true">
+          <img class="sky visible" src="art/Crimson-Flight.png" fetchpriority="high" alt="" />
+        </div>
+        <div class="shade"></div>
+        <canvas class="embers" aria-hidden="true"></canvas>
+        <div class="hero-inner wide">
+          <div class="lead">
+            <h1>
+              <img src="art/Stargrim-Axis-Tight.png" alt="Stargrim" width="1720" height="616" fetchpriority="high" />
+            </h1>
+            <p>Command a vessel. Fight as one of your soldiers. A shared war for 1–4 players, in development.</p>
+            <div class="actions">
+              <button class="btn primary" data-trailer>
+                <svg><use href="#play" /></svg>
+                Watch trailer <span class="length">0:20</span>
+              </button>
+              <a class="btn ghost" href="/play/">Play the early build</a>
+            </div>
+          </div>
+        </div>
+        <div class="hero-floor wide">
+          <div class="tune">
+            <button class="round soundtrack" id="heroPlay" aria-label="Play The Fifth Light">
+              <svg><use href="#play" /></svg>
+            </button>
+            <button class="tune-name" data-album aria-label="Open soundtrack player">
+              <span class="micro">Original soundtrack</span>
+              <strong>The Fifth Light</strong>
+            </button>
+            <button class="wave" data-album aria-label="Choose a track"></button>
+          </div>
+          <div class="views" role="group" aria-label="Select a background">
+            <button data-scene="Crimson-Flight" aria-label="Crimson Flight" aria-pressed="true">
+              <img src="images/Crimson-Flight.jpg" alt="" />
+            </button>
+            <button data-scene="Raum-Orbit-1920x1080" aria-label="Raum orbit" aria-pressed="false">
+              <img src="images/Raum-Orbit-1920x1080.jpg" alt="" />
+            </button>
+            <button data-scene="Mars-Relay-1920x1080" aria-label="Mars relay" aria-pressed="false">
+              <img src="images/Mars-Relay-1920x1080.jpg" alt="" />
+            </button>
+            <button data-scene="Crimson-Arrival-1920x1080" aria-label="Crimson arrival" aria-pressed="false">
+              <img src="images/Crimson-Arrival-1920x1080.jpg" alt="" />
+            </button>
+          </div>
+        </div>
+      </section>
+      <section id="about" class="section">
+        <div class="wrap">
+          <div class="section-intro">
+            <div>
+              <div class="kicker">The game</div>
+              <h2>One war, shared by every commander</h2>
+            </div>
+            <p>
+              Stargrim is a competitive PvE shooter for one to four players, set in Andromeda after the loss of Sol. You
+              command a vessel, pledge to one of four factions and choose where to send your soldiers. On the ground you
+              play one of them.
+            </p>
+          </div>
+          <div class="split">
+            <div>
+              <h3>The goal</h3>
+              <p>
+                Every mission moves a war that persists between sessions. Missions win influence for your faction,
+                region by region, and a faction that holds more than half of a planet’s regions controls it. Then bring
+                your soldiers home: one survivor standing at extraction finishes the mission. Your commander survives
+                every deployment. Your soldiers may not, and how they come home decides whether they serve again.
+              </p>
+            </div>
+            <div>
+              <h3>What it draws on</h3>
+              <p>
+                Helldivers, for deployments of one to four players, support called down mid-mission and a shared war
+                effort. XCOM, for a roster of soldiers whose promotions, injuries and deaths carry across missions.
+                Hamburger Hill, for the mud, smoke and worn equipment of an exhausting ground campaign.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="gameplay" class="section gameplay">
+        <div class="wrap">
+          <div class="section-intro">
+            <div>
+              <div class="kicker">Gameplay</div>
+              <h2>From orbit to the front</h2>
+            </div>
+            <p>
+              Pick a target from the bridge. Once you’re on the ground, your squad shares a limited number of revives.
+              Even one survivor can finish the mission.
+            </p>
+          </div>
+          <div class="game-grid">
+            <div id="chapters" class="chapters">
+              <details open data-img="corridor">
+                <summary>On the ground</summary>
+                <p>
+                  Fight solo or take up to three squadmates. Pull a wounded soldier into cover before you attempt a
+                  revive. If you need another pair of hands, bring an AI recruit.
+                </p>
+              </details>
+              <details data-img="map">
+                <summary>Choose a front</summary>
+                <p>
+                  Read the galaxy map from your bridge and pick a contested region. Every objective you complete for
+                  your faction adds influence there. Hold a majority of the regions to take the planet.
+                </p>
+              </details>
+              <details data-img="panther">
+                <summary>Take the wheel</summary>
+                <p>
+                  The Panther carries all four soldiers. Put a squadmate in the passenger seat to control the roof
+                  turret while you drive through the barricades.
+                </p>
+              </details>
+              <details data-img="beacon">
+                <summary>Call orbital support</summary>
+                <p>
+                  Equip your vessel before deployment. In the field, arm a beacon from your wrist console and throw it
+                  to mark a drop. Get a Gatling gun to the squad before the next wave hits.
+                </p>
+              </details>
+              <details data-img="extract">
+                <summary>Hold the extraction zone</summary>
+                <p>
+                  Start the transmitter and regroup inside its perimeter. At least one soldier must extract standing. A
+                  veteran left behind can lose a limb, spend time in recovery, or never return to duty.
+                </p>
+              </details>
+            </div>
+            <figure class="feature">
+              <div class="stageClip">
+                <button class="frame" id="gameImage" aria-label="Expand gameplay capture">
+                  <img
+                    src="images/corridor.jpg"
+                    loading="lazy"
+                    alt="First-person view of the overgrown corridor in the Deep Reach wreck"
+                  />
+                  <span class="expand">
+                    <svg><use href="#expand" /></svg>
+                  </span>
+                </button>
+                <video hidden muted playsinline preload="none" id="gameClip" aria-label="Silent gameplay clip"></video>
+                <span class="clipMeter" aria-hidden="true"></span>
+              </div>
+              <figcaption>
+                <span id="frame-title">The Hollow Orbit</span>
+                <button id="playCapture" class="clipAction">
+                  <svg aria-hidden="true"><use href="#play" /></svg> Play clip
+                </button>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+      <section id="universe" aria-label="The Stargrim universe">
+        <div class="history">
+          <img loading="lazy" id="lorePicture" src="art/The-Collapse-1920x1080.png" alt="" />
+          <div class="wrap">
+            <div class="legend">
+              <div class="kicker">Universe</div>
+              <h2>After Sol</h2>
+              <div id="historyTabs" class="tabline" role="group" aria-label="Chapters of human history"></div>
+              <div id="historyText" aria-live="polite">
+                <h3>The last days of Mars</h3>
+                <p>
+                  A black hole opened deep inside Mars. When it swallowed the Solar System, the surviving foundries took
+                  their fleets into deep space. They crossed into Andromeda looking for a world that could sustain them.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="field section" id="lattice">
+          <div class="wrap split">
+            <div>
+              <div class="kicker">Field guide</div>
+              <h2>The Lattice</h2>
+              <p>
+                The Axis remakes everything caught in its wake. On Raum, even the insects have grown teeth of crystal.
+              </p>
+              <div class="tabline" id="species" role="group" aria-label="Choose an enemy"></div>
+              <div id="creatureText" aria-live="polite"></div>
+              <div class="forms">
+                <button id="variation" type="button"></button>
+                <span id="variantLabel" class="micro" aria-live="polite"></span>
+              </div>
+            </div>
+            <div class="scope scan" id="creatureScope">
+              <div class="crosses"></div>
+              <canvas id="creature" width="440" height="324" role="img" aria-label="Bulwark sprite"></canvas>
+              <div class="modes">
+                <div class="switches" id="mode" role="group" aria-label="Animation">
+                  <button aria-pressed="true">Idle</button>
+                  <button aria-pressed="false">Walk</button>
+                  <button aria-pressed="false">Attack</button>
+                </div>
+                <button class="icon spritePause" aria-label="Pause animation">
+                  <svg><use href="#pause" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="factions" class="section">
+        <div class="wrap">
+          <div class="section-intro">
+            <div>
+              <div class="kicker">Factions</div>
+              <h2>Choose your allegiance</h2>
+            </div>
+            <p>
+              On Raum, four factions compete for your pledge. Each brings its own weapons, uniforms and reasons for
+              fighting. Soldiers of different factions can still share a fireteam and its gear.
+            </p>
+          </div>
+          <div id="teams" role="group" aria-label="Select a faction"></div>
+          <div class="faction-body">
+            <div class="file" aria-live="polite" id="teamContent"></div>
+            <div class="turntable">
+              <img id="insignia" loading="lazy" src="art/Mars-Anvil-128.png" alt="" />
+              <canvas width="96" height="80" id="soldier" role="img" aria-label="Crimson soldier with Claret"></canvas>
+              <div class="modes">
+                <div id="stance" class="switches" role="group" aria-label="Soldier action">
+                  <button aria-pressed="true">Ready</button>
+                  <button aria-pressed="false">Walk</button>
+                  <button aria-pressed="false">Fire</button>
+                </div>
+                <button class="rotate" id="rotate">
+                  <svg><use href="#turn" /></svg>
+                  Rotate
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="section" id="media">
+        <div class="wrap">
+          <div class="kicker">Media</div>
+          <h2>Inside Stargrim</h2>
+          <button
+            type="button"
+            data-trailer
+            class="billboard"
+            aria-label="Watch Bring Them Home, the 20-second Stargrim gameplay trailer"
+          >
+            <img alt="" src="images/front.jpg" loading="lazy" />
+            <span class="billcopy">
+              <span class="kicker">Gameplay trailer</span>
+              <strong>Bring Them Home</strong>
+              <span class="watchRow"
+                ><span class="round"
+                  ><svg><use href="#play" /></svg></span
+                >Watch trailer <span class="length">0:20</span></span
+              >
+            </span>
+          </button>
+          <div class="tabline" id="mediaTabs" role="group" aria-label="Browse media"></div>
+          <div class="gallery" id="gallery"></div>
+          <div class="more-row"><button id="more" class="btn ghost"></button></div>
+          <div class="album">
+            <img loading="lazy" src="art/The-Fifth-Light-v8.png" alt="The Fifth Light album cover" />
+            <div class="album-copy">
+              <div class="kicker">Original soundtrack</div>
+              <h3>Music of Stargrim</h3>
+              <p>Hear the title theme, follow the descent to Raum and stay a while in Sol Court.</p>
+            </div>
+            <button class="btn ghost" data-album>
+              <svg><use href="#list" /></svg>
+              Listen now
+            </button>
+          </div>
+        </div>
+      </section>
+      <section class="section questions" id="development">
+        <div class="wrap split">
+          <div>
+            <div class="kicker">Development</div>
+            <h2>Where Stargrim stands</h2>
+            <p>
+              Stargrim is not finished. What you can play today is an early build of its first mission, and the trailer
+              and screenshots come from development builds.
+            </p>
+            <div class="actions">
+              <a class="btn primary" href="/play/">Play the early build</a>
+            </div>
+          </div>
+          <div class="chapters">
+            <details open>
+              <summary>Playable now</summary>
+              <p>
+                The opening film, then The Hollow Orbit. Search Four enters a wrecked Deep Reach frigate on Raum. Four
+                people check in. When Commander Venn calls back, only you answer. The build plays the mission from its
+                title to orbit, the Bulwark’s fight included, in the browser on a desktop, a tablet or a phone held
+                sideways, alone or online.
+              </p>
+            </details>
+            <details>
+              <summary>Coming next</summary>
+              <p>
+                The rest of the road from basic training to the war: Sol Court on Raum, where commanders pledge to a
+                faction and recruit soldiers; the vessel in orbit; the galaxy map and the fight for territory; the
+                Panther; orbital support; and a roster whose injuries and deaths carry from mission to mission.
+              </p>
+            </details>
+            <details>
+              <summary>How it’s built</summary>
+              <p>
+                Stargrim runs in the browser on WebGPU, with nothing to install. Its rules are written once, in Rust
+                compiled to WebAssembly, so the browser and the server run the same code. Each squad plays in a room on
+                Cloudflare’s network that steps every player’s run, while the browser predicts ahead so the controls
+                answer at once. Play straight away as a guest, or register to keep your progress. Art and sound come
+                from Stargrim’s own storage.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <div class="end">
+          <a href="#overview"><img loading="lazy" src="art/Stargrim-Metal-Tight.png" alt="Stargrim home" /></a>
+          <nav aria-label="Footer">
+            <a href="#gameplay">Gameplay</a>
+            <a href="#universe">Universe</a>
+            <a href="#factions">Factions</a>
+            <a href="#media">Media</a>
+            <a href="#development">Development</a>
+          </nav>
+          <button class="btn ghost" data-press>
+            <svg><use href="#folder" /></svg>
+            Press kit
+          </button>
+        </div>
+        <div class="bottom">
+          <img loading="lazy" src="art/Vestige-Horizontal-8x.png" alt="Vestige Studios" />
+          <span>© Vestige Studios</span>
+          <a href="sound/Homecoming-credits.txt" target="_blank" rel="noopener">Sound credits</a>
+          <a href="#overview">Back to top</a>
+        </div>
+      </div>
+    </footer>
+    <audio id="ost" preload="none"></audio>
+    <dialog id="viewer" aria-labelledby="viewTitle">
+      <div class="viewerTop">
+        <div class="kicker" id="viewType"></div>
+        <button class="icon close" aria-label="Close viewer">
+          <svg><use href="#x" /></svg>
+        </button>
+      </div>
+      <div id="screen"></div>
+      <div id="filmBar" hidden>
+        <div role="group" aria-label="Jump to a trailer scene" id="sceneTrack"></div>
+      </div>
+      <div class="viewerInfo" aria-live="polite">
+        <h3 id="viewTitle"></h3>
+        <div class="viewActions">
+          <button class="save" id="replay" hidden>
+            <svg aria-hidden="true"><use href="#play" /></svg>Replay
+          </button>
+          <a class="save" id="saveMedia" download>
+            <svg><use href="#save" /></svg>
+            Save file
+          </a>
+          <div class="paging">
+            <button id="prev">Previous</button>
+            <span id="count"></span>
+            <button id="next">Next</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="music" aria-labelledby="musicHeading">
+      <div class="viewerTop">
+        <div class="kicker">Original soundtrack</div>
+        <button class="icon close" aria-label="Close player">
+          <svg><use href="#x" /></svg>
+        </button>
+      </div>
+      <div class="record">
+        <img loading="lazy" src="art/The-Fifth-Light-v8.png" alt="" />
+        <div>
+          <span class="micro">Stargrim</span>
+          <h3 id="musicHeading">The Fifth Light</h3>
+          <div class="transport">
+            <button class="round soundtrack" aria-label="Play">
+              <svg><use href="#play" /></svg>
+            </button>
+            <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek through current track" />
+            <span id="time">0:00</span>
+          </div>
+        </div>
+      </div>
+      <div id="tracklist"></div>
+      <div class="gain">
+        <svg><use href="#sound" /></svg>
+        <input id="volume" type="range" min="0" max="100" value="55" aria-label="Soundtrack volume" />
+        <span>Volume</span>
+      </div>
+    </dialog>
+    <dialog id="press" aria-labelledby="pressTitle">
+      <div class="viewerTop">
+        <div class="kicker">Vestige Studios</div>
+        <button class="icon close" aria-label="Close press kit">
+          <svg><use href="#x" /></svg>
+        </button>
+      </div>
+      <div class="pressContent">
+        <h2 id="pressTitle">Press kit</h2>
+        <p>
+          Stargrim is a tactical sci-fi shooter for 1–4 players from Vestige Studios. Commanders pledge to a faction,
+          recruit a squad and fight for territory in Andromeda.
+        </p>
+        <div class="pressActions">
+          <a class="btn primary" href="Stargrim-Press-Kit.zip" download>
+            <svg><use href="#case" /></svg>
+            Download press kit
+          </a>
+          <span class="micro" id="packSize"></span>
+        </div>
+        <label class="filter">
+          <svg><use href="#search" /></svg>
+          <input
+            type="search"
+            id="filter"
+            placeholder="Search artwork, logos and footage"
+            aria-label="Search press files"
+          />
+        </label>
+        <div id="pressFiles"></div>
+      </div>
+    </dialog>
+    <div id="notice" role="status"></div>
+  </body>
+</html>

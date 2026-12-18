@@ -171,7 +171,13 @@ jobs:
           rm -rf target/served
           mkdir -p target/served
           cp -R dist target/served/play
-          cp server/site/_headers server/site/_redirects target/served/
+          # The website at the root: ChatGPT's pack brings its media, and site/ the pages' code, which replaces the
+          # pack's own.
+          python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only website-v2 \
+            --stage "$RUNNER_TEMP/website"
+          cp -R "$RUNNER_TEMP/website/website-v2/site/." target/served/
+          rm target/served/*.html target/served/*.js target/served/*.css target/served/*.json
+          cp site/* server/site/_headers target/served/
           npx wrangler deploy --config server/site/wrangler.jsonc --domain "$DOMAIN"
           npx wrangler deploy --config server/www/wrangler.jsonc --domain "www.$DOMAIN"
           # stargrim.pages.dev sends every address to the same one under stargrim.com/play/.
@@ -180,7 +186,7 @@ jobs:
           echo "<!doctype html><a href=\"https://$DOMAIN/play/\">Stargrim is at $DOMAIN</a>" > "$RUNNER_TEMP/moved/index.html"
           npx wrangler pages deploy "$RUNNER_TEMP/moved" --project-name stargrim --branch main --commit-hash "$GITHUB_SHA"
       # A domain new to the Worker waits on its certificate, which can take minutes: the game is asked for up to about
-      # ten. The root sends to the game, an address with no file answers 404, and www sends to the bare domain.
+      # ten. The root answers with the website, an address with no file answers 404, and www sends to the bare domain.
       - name: stargrim.com answers
         if: steps.domain.outputs.served == 'yes'
         run: |
@@ -189,8 +195,8 @@ jobs:
             [ "$try" = 60 ] && { echo "::error::https://$DOMAIN/play/ did not answer."; exit 1; }
             sleep 10
           done
-          root=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 15 "https://$DOMAIN/")
-          [ "$root" = "302 https://$DOMAIN/play/" ] || { echo "::error::The root answered $root."; exit 1; }
+          curl -fsS --max-time 15 "https://$DOMAIN/" | grep -q '<title>Stargrim' ||
+            { echo "::error::https://$DOMAIN/ did not answer with the website."; exit 1; }
           status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "https://$DOMAIN/no-such-page/")
           [ "$status" = 404 ] || { echo "::error::An address with no file answered $status, not 404."; exit 1; }
           # www's name is seconds old, and a resolver that asked too soon keeps "no such name" for a while, so it is

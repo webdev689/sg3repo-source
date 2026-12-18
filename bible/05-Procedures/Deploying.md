@@ -9,7 +9,6 @@ code:
   - client/src/platform/art.ts#ART_AT
   - tools/stargrim/art.py
   - server/site/wrangler.jsonc
-  - server/site/_redirects
   - server/site/_headers
   - server/www/worker.ts#toBareDomain
   - server/www/wrangler.jsonc
@@ -39,11 +38,11 @@ tab ([[Everything Merges and Deploys]]). It uses the Cloudflare keys in the repo
 7. **The page**, built with the rooms' and the accounts' addresses written into `DEPLOYED` in its own copy of
    `address.ts`, so it plays online there ([[The Connection]]), and the art's into `ART_AT` in its own copy of
    `art.ts`. Until `stargrim.com` is active, it is published to the Cloudflare Pages project `stargrim`. Once it is,
-   it is built under `/play/` and served there by the Worker `stargrim-site` (`server/site/`), whose root sends to
-   `/play/` until the website's pages come ([[ChatGPT Designs Stargrim's Website]]); `www.stargrim.com` is the Worker
-   `stargrim-www` (`server/www/`), which sends every address to the bare domain; and the Pages project is replaced by
-   one that sends every address to the same one under `stargrim.com/play/`. The deploy then asks the domain for the
-   game, the root's redirect, a 404, and www's redirect, for up to about ten minutes while its certificate comes.
+   it is built under `/play/` and served there by the Worker `stargrim-site` (`server/site/`), beside the website at
+   the root ([[The Website]]); `www.stargrim.com` is the Worker `stargrim-www` (`server/www/`), which sends every
+   address to the bare domain; and the Pages project is replaced by one that sends every address to the same one
+   under `stargrim.com/play/`. The deploy then asks the domain for the game, the website, a 404, and www's redirect,
+   for up to about ten minutes while its certificate comes.
 
 One deploy runs at a time, and none is stopped halfway. A room keeps nothing, so a deploy empties every room and its
 players join again.
