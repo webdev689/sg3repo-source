@@ -58,8 +58,10 @@ pub fn make(bytes: &[u8]) -> Made {
     else {
         return Made::NotAStart;
     };
-    let Some(seed) =
-        start.get("seed").and_then(Value::number).filter(|seed| (0.0..=f64::from(u32::MAX)).contains(seed))
+    let Some(seed) = start
+        .get("seed")
+        .and_then(Value::number)
+        .filter(|seed| (0.0..=f64::from(u32::MAX)).contains(seed) && seed.fract() == 0.0)
     else {
         return Made::NotAStart;
     };

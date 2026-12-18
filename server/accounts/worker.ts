@@ -32,6 +32,10 @@ export class ForRooms extends WorkerEntrypoint<Env> {
   }
 }
 
+/** `ForRooms` under the name the rooms bound before it, so the rooms deployed before the rename still join while the
+ *  accounts deploy first. shortcut: drop it once the rooms bound to `ForRooms` are live. */
+export class Tickets extends ForRooms {}
+
 export default {
   fetch(request, env) {
     const counts = { signIns: env.SIGN_INS, tokens: env.TOKENS, networks: env.NETWORKS };

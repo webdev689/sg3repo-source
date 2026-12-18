@@ -352,14 +352,21 @@ const KINDS: Record<keyof Exports, 'function' | 'memory'> = {
 const MADE = ['made', 'not a start', 'busy'];
 const TICKED = ['ticked', 'no run', 'not an input', 'busy'];
 
+/** `value`, or 0 where it is a number that is not finite. */
+const finiteOr0 = (value: unknown): unknown => (typeof value === 'number' && !Number.isFinite(value) ? 0 : value);
+
 /** The mission of the compiled `mission-wasm` module. Throws if the module is not its door: other exports. */
 export function missionFrom(module: WebAssembly.Module): Mission {
   const problems = exportsUnlike(module, KINDS);
   if (problems.length > 0) throw new Error(`mission.wasm is not the mission's door: it ${problems.join(', ')}`);
   const exports = new WebAssembly.Instance(module, {}).exports as unknown as Exports;
-  /** Hands `value` to `call` as JSON in memory reserved for the call: the call's answer. */
-  const handed = (value: unknown, call: (address: number, length: number) => number): number => {
-    const bytes = new TextEncoder().encode(JSON.stringify(value));
+  /** Hands `value` to `call` as JSON in memory reserved for the call, each value through `kept`: the call's answer. */
+  const handed = (
+    value: unknown,
+    call: (address: number, length: number) => number,
+    kept: (value: unknown) => unknown = (same) => same,
+  ): number => {
+    const bytes = new TextEncoder().encode(JSON.stringify(value, (_key, each: unknown) => kept(each)));
     const address = exports.reserve(bytes.length);
     try {
       new Uint8Array(exports.memory.buffer, address, bytes.length).set(bytes);
@@ -376,7 +383,8 @@ export function missionFrom(module: WebAssembly.Module): Mission {
       if (made !== 0) throw new Error(`mission.wasm refused the run: ${MADE[made] ?? String(made)}`);
     },
     tick(input = {}) {
-      const ticked = handed(input, (address, length) => exports.mission_tick(address, length));
+      // A number that is not finite reads as 0, as the rules read it; JSON would make it a null they refuse.
+      const ticked = handed(input, (address, length) => exports.mission_tick(address, length), finiteOr0);
       if (ticked !== 0) throw new Error(`mission.wasm refused a tick: ${TICKED[ticked] ?? String(ticked)}`);
     },
     events: () => read(exports.mission_events()) as MissionEvent[],

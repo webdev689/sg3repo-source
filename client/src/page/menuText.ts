@@ -78,6 +78,9 @@ export const stampMask = (tags: number): number => (tags & 1) + ((tags >> 1) & 1
 export const ALIAS = /^[A-Za-z][A-Za-z0-9_]{2,17}$/;
 export const ALIAS_REFUSED = 'Use 3–18 letters, digits or underscores, starting with a letter.';
 export const PASSWORD_REFUSED = 'Enter at least eight characters.';
+/** The username a returning player signs in with: any the accounts take, which may be longer than registration's. */
+export const NAMED = /^[A-Za-z][A-Za-z0-9_]{2,19}$/;
+export const NAMED_REFUSED = 'Use 3–20 letters, digits or underscores, starting with a letter.';
 
 /** Why registration's entry is refused, and the field it sends the player back to, or null where it is taken. A
  *  form the browser itself finds wanting (`valid`, asked only once the username passes) is refused with no words:
@@ -86,8 +89,10 @@ export function entryRefusal(
   alias: string,
   password: string,
   valid: () => boolean,
+  returning = false,
 ): { readonly why: string; readonly field: 'alias' | 'pass' } | null | 'invalid' {
-  if (!ALIAS.test(alias.trim())) return { why: ALIAS_REFUSED, field: 'alias' };
+  if (!(returning ? NAMED : ALIAS).test(alias.trim()))
+    return { why: returning ? NAMED_REFUSED : ALIAS_REFUSED, field: 'alias' };
   if (!valid()) return 'invalid';
   if (password.length < 8) return { why: PASSWORD_REFUSED, field: 'pass' };
   return null;
@@ -175,8 +180,13 @@ export const accountCard = (storable: boolean, returning = false): string =>
       (returning
         ? '<p class="lead">Enter your callsign and password.</p>'
         : '<p class="lead">Choose a callsign and a password.</p>') +
-      '<form id="signup" autocomplete="off"><div class="fieldhead"><label for="alias">Username</label><span id="counter">0 / 18</span></div>' +
-      '<input id="alias" type="text" required minlength="3" maxlength="18" placeholder="3–18 letters, digits or _" autocomplete="' +
+      '<form id="signup" autocomplete="off"><div class="fieldhead"><label for="alias">Username</label><span id="counter">0 / ' +
+      (returning ? '20' : '18') +
+      '</span></div><input id="alias" type="text" required minlength="3" maxlength="' +
+      (returning ? '20' : '18') +
+      '" placeholder="' +
+      (returning ? '3–20' : '3–18') +
+      ' letters, digits or _" autocomplete="' +
       (returning ? 'username' : 'off') +
       '" spellcheck="false" autocapitalize="off" enterkeyhint="next" aria-describedby="err">' +
       '<div class="fieldhead"><label for="pass">Password</label><span>8+ characters</span></div>' +
