@@ -19,10 +19,13 @@ function bucket(etag = '"e1"'): Bucket & { asked: string[] } {
       let part: Part | undefined;
       if (wanted) {
         const [, from = '', to = ''] = wanted;
-        if (from === '') part = { suffix: Number(to) };
+        // R2 names all three of a part's fields, leaving undefined those the range does not use.
+        if (from === '') part = { offset: undefined, length: undefined, suffix: Number(to) };
         else if (Number(from) >= 10) return Promise.reject(new Error('InvalidRange'));
-        else
-          part = to === '' ? { offset: Number(from) } : { offset: Number(from), length: Number(to) - Number(from) + 1 };
+        else {
+          const length = to === '' ? undefined : Number(to) - Number(from) + 1;
+          part = { offset: Number(from), length, suffix: undefined };
+        }
       }
       const held: Held = {
         size: 10,

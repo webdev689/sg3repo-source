@@ -1,3 +1,6 @@
 # Files the build names by a hash of their bytes never change under that name, so a browser keeps them for a year.
 /play/assets/*
   Cache-Control: public, max-age=31536000, immutable
+# The website reaches nothing beyond its own files. Its soundtrack's bars set their heights in markup.
+/
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'

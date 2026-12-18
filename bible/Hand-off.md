@@ -37,11 +37,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   2D layer is a canvas the browser stacks, so a frame copies nothing the size of the screen; read backs never wait on
   the GPU; and `?perf` times every GPU pass. Measured only with a software GPU. A touch screen's battery saver draws at
   most 30 frames a second ([[Touch Screens Get a Battery Saver]]).
-- **The game is live** ([[Everything Merges and Deploys]]): each push to main deploys the accounts, the rooms, the art
-  and the page at stargrim.pages.dev, which plays online in them ([[Deploying]]). Once the owner points
-  `stargrim.com`'s nameservers at the two the deploy prints, the game moves to `stargrim.com/play/`
-  ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]); the website's pages come from ChatGPT
-  ([[ChatGPT Designs Stargrim's Website]]), and No Shores' bot and launcher follow. The accounts on the Workers Free
-  plan serve guests and made a password account live, though how near its processor limit the hashing runs is
-  unmeasured ([[Accounts]]), and what one very large message costs a room is not yet measured live ([[The Server]]).
+- **The game is live** ([[Everything Merges and Deploys]]): each push to main deploys the accounts, the rooms, the art,
+  the game at `stargrim.com/play/`, which plays online in them, and ChatGPT's website at the root, which says what
+  the game is and where it stands ([[Deploying]], [[The Website]]); stargrim.pages.dev and www send to the domain
+  ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]). No Shores' bot and launcher follow. The
+  accounts on the Workers Free plan serve guests and made a password account live, though how near its processor
+  limit the hashing runs is unmeasured ([[Accounts]]), and what one very large message costs a room is not yet
+  measured live ([[The Server]]).
 - The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).

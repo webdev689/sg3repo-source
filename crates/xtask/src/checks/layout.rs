@@ -2,7 +2,7 @@ use super::Problem;
 
 /// Everything allowed at the top of the repository. A new top-level folder is a decision: add it here in the same
 /// change.
-pub const TOP_LEVEL: [&str; 33] = [
+pub const TOP_LEVEL: [&str; 34] = [
     ".cargo",
     ".claude",
     ".editorconfig",
@@ -26,6 +26,7 @@ pub const TOP_LEVEL: [&str; 33] = [
     "rustfmt.toml",
     "server",
     "shared",
+    "site",
     "tools",
     "tsconfig.base.json",
     "tsconfig.json",
