@@ -3,8 +3,8 @@
 // of the copies the reference wrote into its style; the canvas the stage holds is the game's one.
 import { artAt } from '../platform/art.ts';
 
-/** The stage's markup, beside the game's canvas in its `main#stage`. The covering line waits hidden until the game
- *  says what it seeks. */
+/** The stage's markup, beside the game's canvas in its `main#stage`. The covering line shows until the game is
+ *  played. */
 export const MARKUP = `<div id="panel" hidden></div>
 <nav id="practice" aria-label="Practice">
 <button id="drillJump" aria-keyshortcuts="B" hidden>Throw drill <span id="drillKey" aria-hidden="true">B</span></button>
@@ -12,7 +12,7 @@ export const MARKUP = `<div id="panel" hidden></div>
 </nav>
 <aside id="skip"  hidden><button id="cut" aria-keyshortcuts="Enter Space">Skip scene <span aria-hidden="true">››</span></button></aside>
 <div id="announce" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
-<div id="loading" role="status" hidden>ACQUIRING SIGNAL</div>`;
+<div id="loading" role="status">ACQUIRING SIGNAL</div>`;
 
 /** The style, but for its faces, which `faces` brings. */
 export const STYLE = `:root{--ice:#95d8d7;--sand:#ecba75;--fg:#f2efdf;--dim:#b8c3ca;--line:#324453;--deep:#09111c;--gold:#ffd493;--rail:#162533;--dark:#070d16;color-scheme:dark}
@@ -299,13 +299,3 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel.view-paused .badge em{letter-spacing:.03em}
  .pages>section{min-height:28cqw}
 }`;
-
-/** The style's three faces, DM Mono, Barlow Condensed's bold italic and Space Grotesk's bold, by the names it gives
- *  them, declared as it declares them: with no weight or style of their own. */
-export function faces(): FontFace[] {
-  return [
-    new FontFace('DM', `url(${artAt('fonts/dm-mono')}) format("woff2")`),
-    new FontFace('Barlow', `url(${artAt('fonts/barlow')}) format("woff2")`),
-    new FontFace('Space', `url(${artAt('fonts/space-grotesk')}) format("woff2")`),
-  ];
-}

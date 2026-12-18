@@ -16,6 +16,7 @@ export const WORDS = {
   signInDown: 'Sign-in is not answering: joining again soon.',
   tooManyTries: 'Too many sign-in tries: joining again when sign-in allows.',
   tooManyNewPlayers: 'Too many new players right now: joining again when sign-in allows.',
+  accountsDown: 'The accounts are not answering: try again in a moment.',
   elsewhere: 'You joined from another tab: reload this page to play here.',
   updated: 'The game was updated: reload the page.',
   unknownRoom: 'There is no such room: reload the page.',

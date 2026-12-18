@@ -44,6 +44,8 @@ export const ART = {
   'mission/crew/skin': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/crew/skin.json', '2ff36e28beeec71bfb42a091d5e9f1fdd29f311430dd7314947c5dbec5d570cb', 433],
   'fonts/space-grotesk': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/assets/SpaceGrotesk-Bold.woff2', '15f8c7a32470b60f7568c555a9d3e82e1445e345a1bd28ae539a1b1bd18ce98a', 30772],
   'fonts/space-grotesk-licence': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/assets/OFL-SpaceGrotesk.txt', '564ce565c371c5e5bbf286006565a7c9aa55a9f56e7ca58d56e05d649dd61a72', 4495],
+  'mission/title/poster': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/assets/title.png', '51dee446eb30eefa901142298ad2599b45ed5117b60c43869c24ef8f170eeefe', 140842],
+  'mission/title/film': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/assets/title.webm', '4cf74e8efc33ed537662a7758847cde2ebf071f67ce57de403d830a13798db7f', 1690869],
   'mission/menus/weapons': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/export/FirstPerson/large.png', '658e20a916baffddab7bbe421aec63b11155a8cf3b6b2bc196c0f54fdceb5bbb', 22042],
   'mission/keel/deck': ['derived/keel/deck.bin', '1dd269f269c33bcb72b15bec8b8de37ef61a4317fd0f7f9db0a81d66bba2eef8', 2971245],
   'mission/keel/deck-parts': ['derived/keel/deck.json', '72c1642e74298d0afa16afde185750ccbab7d985522212922d0c65fbfd9a01fc', 16399],

@@ -4,7 +4,8 @@
 // state it shows; each choice goes back to it. The settings are kept in the browser, as the reference keeps them.
 import type { Choice, Loading, Menu, MenuSaid, Paused, Prefs, SkipLabel, ToGame } from '../platform/messages.ts';
 import { openAccount, openCreate, openHistory } from './menuForms.ts';
-import { faces, MARKUP, STYLE } from './menuLook.ts';
+import { faces } from '../platform/fonts.ts';
+import { MARKUP, STYLE } from './menuLook.ts';
 import { menuPad, PadEdges, type Panel, recordFocus, recordKeys, TAB_COUNT } from './menuKeys.ts';
 import { faceless, pausedCard } from './menuPauseText.ts';
 import { clearCard, completeCard, crest, defeatCard, freshPrefs } from './menuText.ts';
@@ -44,6 +45,7 @@ const SKIP: Readonly<Record<SkipLabel, string>> = {
 
 /** What the canvas is named while the player takes the controls, by where. */
 const PLAYING = {
+  title: 'Stargrim. Press Enter to start, B for the throw drill or V for the vault encounter.',
   drill: 'Throw drill. Press G for a frag, Q for a beacon, H to change hands or P for the pause menu.',
   orbit: 'Vessel command bay',
   raum: 'Raum. Move with WASD. Press P for controls.',
@@ -173,7 +175,10 @@ export class Menus implements Panel {
       }
       case 'playing':
         this.canvas.setAttribute('aria-label', PLAYING[said.where]);
-        this.canvas.focus({ preventScroll: true });
+        if (said.where !== 'title') this.canvas.focus({ preventScroll: true });
+        return;
+      case 'cursor':
+        this.canvas.style.cursor = said.cursor;
         return;
     }
   }
@@ -371,6 +376,8 @@ export class Menus implements Panel {
 
   /** A key pressed anywhere while a menu is open, as the reference's game hears it: kept from the game. */
   private routeKeys(event: KeyboardEvent): void {
+    // At the title, Tab is the browser's, to reach the practice buttons: the game does not hear it.
+    if (!this.route && event.key === 'Tab' && !this.part('drillJump').hidden) event.stopPropagation();
     if (!this.route) return;
     event.stopPropagation();
     const target = event.target as Element;

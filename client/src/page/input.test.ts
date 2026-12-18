@@ -15,11 +15,12 @@ const move = (right: number, down: number, x = 0, y = 0) => ({ kind: 'move', x, 
 
 test('moves between two presses are summed into one, never across a press', () => {
   const queue = new InputQueue(() => 10_000);
+  const press = { kind: 'pointer', phase: 'down', id: 1, type: 'mouse', button: 0, x: 14, y: 16 } as const;
   queue.add(move(1, 2, 10, 10));
   queue.add(move(3, 4, 14, 16));
-  queue.add({ kind: 'button', button: 0, down: true });
+  queue.add(press);
   queue.add(move(5, 6, 19, 22));
-  assert.deepEqual(queue.take(), [move(4, 6, 14, 16), { kind: 'button', button: 0, down: true }, move(5, 6, 19, 22)]);
+  assert.deepEqual(queue.take(), [move(4, 6, 14, 16), press, move(5, 6, 19, 22)]);
   assert.deepEqual(queue.take(), [], 'taken once');
 });
 
@@ -89,9 +90,14 @@ test('the pad is read only as it changes, the standard one first, and said once 
   assert.equal(reader.read([]), undefined, 'no pad, nothing to say');
   const odd = padOf(0, '', 1);
   const standard = padOf(1, 'standard', 1, 1);
-  assert.deepEqual(reader.read([odd, standard]), { standard: true, buttons: [1], axes: [0.5, -0.25] });
+  assert.deepEqual(reader.read([odd, standard]), { standard: true, buttons: [1], pressed: [true], axes: [0.5, -0.25] });
   assert.equal(reader.read([odd, standard]), undefined, 'unchanged since');
-  assert.deepEqual(reader.read([odd, padOf(1, 'standard', 2)]), { standard: true, buttons: [0], axes: [0.5, -0.25] });
+  assert.deepEqual(reader.read([odd, padOf(1, 'standard', 2)]), {
+    standard: true,
+    buttons: [0],
+    pressed: [false],
+    axes: [0.5, -0.25],
+  });
   assert.equal(reader.read([null, null]), null, 'gone');
   assert.equal(reader.read([null, null]), undefined, 'and said once');
 });
@@ -106,7 +112,12 @@ test("a wheel with Ctrl or Meta held is the browser's zoom, and a trackpad's pin
  *  options kept by its type, and what each event was when the gesture heard it. */
 function heardPage() {
   const [page, documentHeard] = [new EventTarget(), new EventTarget()];
-  const canvas = Object.assign(new EventTarget(), { clientHeight: 600 });
+  const captured: number[] = [];
+  const canvas = Object.assign(new EventTarget(), {
+    clientHeight: 600,
+    getBoundingClientRect: () => ({ left: 10, top: 20 }),
+    setPointerCapture: (id: number) => captured.push(id),
+  });
   const options = new Map<string, unknown>();
   const listen = canvas.addEventListener.bind(canvas);
   canvas.addEventListener = (type: string, listener: EventListener, given?: AddEventListenerOptions) => {
@@ -124,7 +135,7 @@ function heardPage() {
     gestures.push({ type: event.type, kept: event.defaultPrevented }),
   );
   const event = (type: string, fields: object) => Object.assign(new Event(type, { cancelable: true }), fields);
-  return { page, canvas, options, queue, gestures, event };
+  return { page, canvas, options, queue, gestures, event, captured };
 }
 
 test('the wheel is heard actively, so the page can keep it from scrolling', () => {
@@ -139,23 +150,61 @@ test('each event is heard as a gesture before the page keeps it from the browser
   assert.equal(space.defaultPrevented, true);
 });
 
-test('a button let go off the canvas is heard on the window, so it is not held for good', () => {
-  const { page, queue, event } = heardPage();
-  page.dispatchEvent(event('mouseup', { button: 0 }));
-  assert.deepEqual(queue.take(), [{ kind: 'button', button: 0, down: false }]);
+test('a press let go off the canvas is heard on the window, so it is not held for good, placed from the canvas', () => {
+  const { page, queue, gestures, event } = heardPage();
+  page.dispatchEvent(event('pointerup', { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 30, clientY: 50 }));
+  assert.deepEqual(queue.take(), [{ kind: 'pointer', phase: 'up', id: 1, type: 'mouse', button: 0, x: 20, y: 30 }]);
+  assert.deepEqual(gestures, [{ type: 'pointerup', kept: false }], 'a finger lifted may start the sound');
 });
 
-test('a key pressed on a panel’s control is the control’s: not kept from the browser, not heard by the game', () => {
+test("a finger's press is the canvas's until it lifts, and makes no mouse events; its moves are heard, a mouse's not", () => {
+  const { canvas, queue, event, captured } = heardPage();
+  const finger = event('pointerdown', { pointerId: 7, pointerType: 'touch', button: 0, clientX: 110, clientY: 120 });
+  canvas.dispatchEvent(finger);
+  canvas.dispatchEvent(
+    event('pointermove', { pointerId: 7, pointerType: 'touch', button: -1, clientX: 115, clientY: 120 }),
+  );
+  canvas.dispatchEvent(
+    event('pointermove', { pointerId: 2, pointerType: 'mouse', button: -1, clientX: 5, clientY: 5 }),
+  );
+  assert.equal(finger.defaultPrevented, true);
+  assert.deepEqual(captured, [7]);
+  assert.deepEqual(queue.take(), [
+    { kind: 'pointer', phase: 'down', id: 7, type: 'touch', button: 0, x: 100, y: 100 },
+    { kind: 'pointer', phase: 'move', id: 7, type: 'touch', button: -1, x: 105, y: 100 },
+  ]);
+});
+
+test("the mouse's moves are heard anywhere on the window, placed from the canvas's corner", () => {
   const { page, queue, event } = heardPage();
-  const slider = { closest: (selector: string) => (selector.includes('input') ? {} : null) };
+  page.dispatchEvent(event('mousemove', { clientX: 5, clientY: 25, movementX: -3, movementY: 2 }));
+  assert.deepEqual(queue.take(), [{ kind: 'move', x: -5, y: 5, dx: -3, dy: 2 }]);
+});
+
+test('a chord is the browser’s: neither kept from it nor heard by the game, though its keyup is', () => {
+  const { page, queue, event } = heardPage();
+  const copy = event('keydown', { key: 'c', code: 'KeyC', repeat: false, ctrlKey: true });
+  page.dispatchEvent(copy);
+  page.dispatchEvent(event('keyup', { key: 'c', code: 'KeyC', repeat: false, ctrlKey: true }));
+  assert.equal(copy.defaultPrevented, false);
+  assert.deepEqual(queue.take(), [{ kind: 'key', code: 'KeyC', key: 'c', down: false, repeat: false }]);
+});
+
+test('a key pressed on a control is the control’s, as the reference leaves it: not kept, not heard by the game', () => {
+  const { page, queue, event } = heardPage();
+  const field = { matches: (selector: string) => selector.includes('input') } as unknown as EventTarget;
+  const button = { matches: (selector: string) => selector === 'button' } as unknown as EventTarget;
   const down = event('keydown', { key: 'ArrowDown', code: 'ArrowDown', repeat: false });
-  Object.defineProperty(down, 'target', { value: slider });
+  Object.defineProperty(down, 'target', { value: field });
   page.dispatchEvent(down);
   assert.equal(down.defaultPrevented, false);
   const up = event('keyup', { key: 'ArrowDown', code: 'ArrowDown', repeat: false });
-  Object.defineProperty(up, 'target', { value: slider });
+  Object.defineProperty(up, 'target', { value: field });
   page.dispatchEvent(up);
   assert.deepEqual(queue.take(), [{ kind: 'key', code: 'ArrowDown', key: 'ArrowDown', down: false, repeat: false }]);
-  assert.equal(controlsKey(null), false);
-  assert.equal(controlsKey({ closest: () => null } as unknown as EventTarget), false);
+  assert.equal(controlsKey(field, 'Escape'), false, 'Escape in a field is the game’s');
+  assert.equal(controlsKey(button, 'Enter'), true);
+  assert.equal(controlsKey(button, ' '), true);
+  assert.equal(controlsKey(button, 'p'), false, 'any other key on a button is the game’s');
+  assert.equal(controlsKey(null, 'Enter'), false);
 });
