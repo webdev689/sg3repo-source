@@ -4,7 +4,7 @@ status: in force
 ---
 # The Page Builds Its Few Elements in Known Places
 
-The game draws what it shows on its canvas. A page in `client/` is one canvas and one module script, with a style
+The game draws what it shows on its canvases. A page in `client/` is one canvas and one module script, with a style
 for itself and its canvas alone; no stylesheet stands in the client; and no script builds, styles or writes into the
 page's elements but the page's few bridge files, each listed in the html check with what it must do that the canvas
 cannot.

@@ -71,6 +71,8 @@ export class Menus implements Panel {
   route = '';
   pauseTab = 0;
   readonly panel: HTMLElement;
+  /** The 2D layer's canvas over the game's, which the game draws its HUD on. */
+  readonly overlay: HTMLCanvasElement;
   readonly page: Document;
   prefs: Prefs;
   private readonly canvas: HTMLCanvasElement;
@@ -106,6 +108,7 @@ export class Menus implements Panel {
       face.load().catch(() => {});
     }
     this.panel = this.part('panel');
+    this.overlay = this.part<HTMLCanvasElement>('overlay');
     const view = page.defaultView ?? window;
     let kept: string | null = null;
     try {

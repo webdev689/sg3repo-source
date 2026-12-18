@@ -65,7 +65,11 @@ No Shores' split of the game into a worker that draws with WebGPU and a page tha
 - Touch, the phone's controls, the desktop app's shell, the test hooks for taking pictures, sign-in kept on the page,
   the mouse's side buttons as keys, the cursor and typing kept in step, pictures drawn on the page for the game, the
   address and media queries sent to the game, and the splash: each comes with a part that needs it.
-- The sound engine's operations sent to the page, the render scale and its automatic setting, and frame pacing:
-  they come with the game's sounds and its heavier drawing.
+- The render scale and its automatic setting: the mission draws its world at the reference's 432 lines, so the GPU's
+  work hardly grows with the screen and there is nothing to scale down ([[Performance]]).
+- Frame pacing, the phone's 30 frames a second to save its battery: it comes with a setting for it in the mission's
+  menus, which are ChatGPT's.
+- The sound engine's operations sent to the page: they come with the game's own sounds, where the mission's score
+  plays on the page.
 - No Shores' game itself: the game page draws each body as a placeholder disc until the owner sets what is in the
   world.

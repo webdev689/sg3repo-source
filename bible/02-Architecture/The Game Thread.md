@@ -41,13 +41,13 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
 ## How it works
 
 - **Start.** `page/main.ts` checks for WebGPU and `OffscreenCanvas` and starts the worker `game/gameWorker.ts` as the
-  page loads, so the mission loads while the opening plays; `page/play.ts`, once the canvas has a size, hands it over
-  in one `start` call, with the address's query, which says where the game plays ([[The Connection]]). The game boots
-  The Hollow Orbit as ChatGPT's `boot()` does: the renderer, the rules, the title's poster, the Keel, the crew, Raum,
-  the arms, the hostiles and the fonts together, under the loading cover, then joins the room through the mission's
-  link. The call answers `started`, or `refused` with the line that tells the player why. Without WebGPU, the line
-  waits until the page has drawn its empty region once, so a screen reader hears it. The opening's title start hands
-  the game `begun`, which begins the crossing.
+  page loads, so the mission loads while the opening plays; `page/play.ts`, once the canvas has a size, hands it over in
+  one `start` call, with the 2D layer's canvas the stage holds over it and the address's query, which says where the
+  game plays ([[The Connection]]). The game boots The Hollow Orbit as ChatGPT's `boot()` does: the renderer, the rules,
+  the title's poster, the Keel, the crew, Raum, the arms, the hostiles and the fonts together, under the loading cover,
+  then joins the room through the mission's link. The call answers `started`, or `refused` with the line that tells the
+  player why. Without WebGPU, the line waits until the page has drawn its empty region once, so a screen reader hears
+  it. The opening's title start hands the game `begun`, which begins the crossing.
 - **Messages.** `platform/messages.ts` holds every message each way, as two unions, `ToGame` and `ToPage`; a switch
   that misses one does not compile. A message that wants an answer goes through `Caller` (`platform/call.ts`): each
   is numbered, and every one still waiting fails once the game thread stops or faults.
@@ -96,8 +96,9 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
   `page/notice.ts` builds. The game says a line about its room with `say`, and takes it back once there is nothing to
   say, leaving any other line shown. Once a fault's line is shown, the room's lines are not. `outdated` asks the page
   to reload for a new build ([[The Connection]]).
-- **The readout.** `?perf` in the address shows each frame's time, its worst, the processor's and the GPU's share,
-  the room's lag and loss ([[Prediction]]), and the faults, top left (`page/perfReadout.ts`, `game/perfMeter.ts`).
+- **The readout.** `?perf` in the address shows each frame's time, its worst, the game thread's work and the GPU's,
+  every pass of it ([[Performance]]), the room's lag and loss ([[Prediction]]), and the faults, top left
+  (`page/perfReadout.ts`, `game/perfMeter.ts`).
 
 ## Limits
 

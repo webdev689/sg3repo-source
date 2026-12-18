@@ -8,12 +8,14 @@ import { guns, type Gun, type WeaponState } from './guns.ts';
 import { hub, reticle, vitals, type HudState, type Layout, type Slot } from './hud.ts';
 import { C, clamp, painter } from './painter.ts';
 import { frame, muzzle, pose, ports } from './pose.ts';
-import { ARMORY, getTone, iconAtlas, live, page, prepare, rawCel, requested, shown } from './sheets.ts';
+import { ARMORY, getTone, iconAtlas, live, page, prepare, requested, shown } from './sheets.ts';
 import { edges, REF_SCREEN, type Edges } from '../scene/screen.ts';
 
 const round = Math.round;
 const viewCel = page(VIEW_STRIDE, 108);
 const pixels = viewCel.createImageData(VIEW_STRIDE, 108);
+/** The held weapon's cel, copied whole out of its sheet and read back each time it changes. */
+const heldCel = page(192, 108, true);
 
 const blastCel = page(192, 108);
 function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
@@ -99,9 +101,9 @@ function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
   const ref = clip.fluid?.[cel],
     key = s.gun! + act + cel + '-' + (ref ? s.ammo : 0);
   if (shown.last !== key) {
-    rawCel.clearRect(0, 0, 192, 108);
-    rawCel.drawImage(src, 192 * (cel % clip.columns), 108 * Math.floor(cel / clip.columns), 192, 108, 0, 0, 192, 108);
-    const a = rawCel.getImageData(0, 0, 192, 108).data;
+    heldCel.clearRect(0, 0, 192, 108);
+    heldCel.drawImage(src, 192 * (cel % clip.columns), 108 * Math.floor(cel / clip.columns), 192, 108, 0, 0, 192, 108);
+    const a = heldCel.getImageData(0, 0, 192, 108).data;
     if (ref) fluid(a, ref, (s.ammo! / gun.mag) * 100);
     prepareWeaponCel(a, pixels.data, false);
     viewCel.putImageData(pixels, 0, 0);

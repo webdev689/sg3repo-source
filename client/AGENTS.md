@@ -5,7 +5,7 @@ Start from the current SG3 main branch. Read `bible/Hand-off.md`, `bible/02-Arch
 ## Playable work
 
 - Build in SG3's TypeScript client. Use the existing game worker, WebGPU device and canvas. Put WGSL and drawing code in `src/gpu` and frame coordination in `src/game`. Follow the client layer checks.
-- Keep input and sound on the page. Send messages through `src/platform`. Draw the game's UI on its canvas. Reuse the frame guard, performance budget and device loss handling.
+- Keep input and sound on the page. Send messages through `src/platform`. Draw the game's UI on its canvas. Reuse the frame guard, performance budget and device loss handling. Follow `bible/02-Architecture/Performance.md`: copy nothing screen-sized in a frame, and mark a canvas read back with `getImageData` `willReadFrequently` unless it is drawn turned. Check a heavy scene with `?perf`.
 - Use the same modules for review and integration. A preview may supply fixture data. Keep fixtures separate from the live path. Avoid a second renderer, game loop or authoritative gameplay implementation.
 - Use the Rust rules through the existing WebAssembly interface. Describe any new data, commands and decisions the room needs. Claude handles integration, server authority, accounts, storage and networking.
 - Preserve art, timings and design. The reference packages in `tools/stargrim/packs.tsv` remain available for comparison. Keep bakes, builds and media outside Git. An art export or visual study can stand on its own.

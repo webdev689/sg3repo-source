@@ -4,6 +4,7 @@
 // without depth writes. Uniforms are written once, at `end`, so the last `light` of a frame lights all of it, as the
 // reference's do.
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
+import { unstamped } from '../../gpu/gpuTimer.ts';
 import type { Camera, G, Picture, Point } from './g.ts';
 import {
   type Basis,
@@ -68,7 +69,7 @@ const WHITE = [1, 1, 1] as const;
  * 16∶9), on `device`; its pipelines made without stalling the thread. Each frame is `begin`, the shapes, then `end`,
  * which draws it. Pictures are uploaded the first time they are drawn and again after `dirty`.
  */
-export async function renderer(device: GPUDevice, target: () => GPUTexture): Promise<G> {
+export async function renderer(device: GPUDevice, target: () => GPUTexture, stamps = unstamped): Promise<G> {
   const { format } = target();
   const module = device.createShaderModule({ code: WORLD_SHADER });
   const both = SHADER_STAGE.vertex | SHADER_STAGE.fragment;
@@ -263,7 +264,9 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture): Pro
         });
       }
       const encoder = device.createCommandEncoder();
+      const timed = stamps();
       const pass = encoder.beginRenderPass({
+        ...(timed && { timestampWrites: timed }),
         colorAttachments: [{ view: screen.createView(), loadOp: 'clear', clearValue: [0, 0, 0, 1], storeOp: 'store' }],
         depthStencilAttachment: {
           view: depth.createView(),
