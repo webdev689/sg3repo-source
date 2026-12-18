@@ -14,14 +14,14 @@ test('at 16∶9, at any size, the screen is the reference and nothing moves', ()
   }
 });
 
-test('the height is always 432; a wider screen moves the right edge out, a narrower one in', () => {
+test('the whole 768×432 always fits: a wider screen moves the right edge out, a narrower one the bottom down', () => {
   const wide = screenOf({ width: 2560, height: 1080, ratio: 1 });
   assert.deepEqual([wide.width, wide.height], [1024, 432]);
   assert.deepEqual(edges(wide), { l: 0, t: 0, r: 256, b: 0, x: 128, y: 0, w: 1024, h: 432 });
   // A tablet on its side, 4∶3.
   const tablet = screenOf({ width: 2048, height: 1536, ratio: 2 });
-  assert.deepEqual([tablet.width, tablet.height], [576, 432]);
-  assert.deepEqual(edges(tablet), { l: 0, t: 0, r: -192, b: 0, x: -96, y: 0, w: 576, h: 432 });
+  assert.deepEqual([tablet.width, tablet.height], [768, 576]);
+  assert.deepEqual(edges(tablet), { l: 0, t: 0, r: 0, b: 144, x: 0, y: 72, w: 768, h: 576 });
 });
 
 test('the safe area, given in CSS pixels, keeps each edge clear of a notch and a home bar', () => {
