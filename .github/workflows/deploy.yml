@@ -195,7 +195,9 @@ jobs:
             [ "$try" = 60 ] && { echo "::error::https://$DOMAIN/play/ did not answer."; exit 1; }
             sleep 10
           done
-          curl -fsS --max-time 15 "https://$DOMAIN/" | grep -q '<title>Stargrim' ||
+          # Read whole first: grep -q leaves at the first match, and curl, cut off, fails the pipe.
+          page=$(curl -fsS --max-time 15 "https://$DOMAIN/") || page=""
+          [[ $page == *'<title>Stargrim'* ]] ||
             { echo "::error::https://$DOMAIN/ did not answer with the website."; exit 1; }
           status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "https://$DOMAIN/no-such-page/")
           [ "$status" = 404 ] || { echo "::error::An address with no file answered $status, not 404."; exit 1; }
