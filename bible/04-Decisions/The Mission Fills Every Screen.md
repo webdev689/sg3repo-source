@@ -1,0 +1,26 @@
+---
+type: decision
+date: 2026-12-18
+status: in force
+---
+# The Mission Fills Every Screen
+
+> "You can change the layout. Make the best decisions"
+
+The owner's answer to whether The Hollow Orbit keeps ChatGPT's fixed 16∶9 picture, with bars on a phone held
+upright, or fills the screen ([[Every Screen Size and Mobile From the Start]]). The owner left the layout to Claude.
+
+## What it settles
+
+- **The mission fills the screen**, at any size and either way up; no bars.
+- **The world** is drawn at the screen's own shape, and always shows at least all that ChatGPT's 16∶9 view shows: a
+  wider screen sees more at the sides, a taller one more above and below.
+- **The HUD and the touch controls** keep ChatGPT's look, words, colours and timing, and only move: each sits by the
+  screen's edge or corner it sits by in ChatGPT's view, inside the safe area, at ChatGPT's size against the screen's
+  shorter side. Whatever covers ChatGPT's whole view (a fade, a vignette, a flash) covers the whole screen.
+- **Held upright**, the sticks and the buttons sit low, under the thumbs.
+- **The menus** fill the screen, sized by its shorter side.
+- The mission first comes over exactly as ChatGPT built it and is held to the reference; the layout changes come
+  after, on top.
+
+Links: [[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[The Hollow Orbit's Parts]]
