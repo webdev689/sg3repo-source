@@ -112,11 +112,6 @@ export class Shell {
     this.acts.push(act);
   }
 
-  /** Whether the shell asks the run for something its next tick applies. */
-  get asking(): boolean {
-    return this.acts.length > 0;
-  }
-
   /** Sends the menus the recruit's portrait as the open form wears it, as each paint of a form redraws it. */
   portrait(): void {
     const profile = this.profile;

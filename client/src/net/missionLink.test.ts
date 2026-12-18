@@ -209,6 +209,22 @@ test('a room unheard for a second of inputs is taken for lost, and joined again'
   assert.deepEqual([mover.channels.length, mover.said.at(-1)], [2, null]);
 });
 
+test('a run paused online past the time away plays its ticks on, which stand it still: the room keeps it, alike', async () => {
+  const { host, clock, saves } = hosted();
+  saves.files.set('mover', AT_THE_BREACH);
+  const mover = player(host, clock);
+  while (mover.mission.state()?.step !== 'breach') await play(clock, 1, [mover]);
+  mover.tick({ acts: ['pause'] });
+  const paused = mover.mission.fingerprint();
+  await play(clock, 40 * 60, [mover]);
+  assert.equal(mover.mission.state()?.paused, true);
+  assert.equal(mover.mission.fingerprint(), paused, 'the rules stepped nothing');
+  mover.tick({ acts: ['pause'] });
+  await play(clock, 60, [mover]);
+  assert.deepEqual(mover.said, [null], 'never let go as away, nor apart');
+  assert.deepEqual([mover.starts.length, mover.mission.state()?.step], [1, 'breach']);
+});
+
 test('a game hidden past the time away is let go, and joins again when it plays again', async () => {
   const { host, clock } = hosted();
   const mover = player(host, clock);

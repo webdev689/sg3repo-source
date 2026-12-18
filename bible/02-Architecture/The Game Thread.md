@@ -83,10 +83,10 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
 - **Frames.** The game thread runs its frames on its own `requestAnimationFrame` (`game/frames.ts`). Each frame sizes
   the canvas to the page's latest view; the shell (`game/shell.ts`, ChatGPT's `game.js`) hears the frame's input, the
   run plays the ticks the frame's time adds up to at 60 a second, each tick's input going to the room's link with the
-  run's fingerprint ([[Prediction]]), and the run is painted as the mission paints it, not while paused. A paused run
-  ticks only to take the shell's acts. The game sends what goes before the drawing, then draws. The next frame
-  is asked for only once the GPU has done the one before, so at most one waits on it. A part that throws is reported,
-  and the other parts and the frames go on.
+  run's fingerprint ([[Prediction]]), and the run is painted as the mission paints it, not while paused. A paused or
+  fallen run plays its ticks too, standing still in them. The game sends what goes before the drawing, then draws.
+  The next frame is asked for only once the GPU has done the one before, so at most one waits on it. A part that
+  throws is reported, and the other parts and the frames go on.
 - **Faults.** An error nothing caught in either thread (the page hears its own on its window), a message that cannot
   be read, and a WebGPU error no one caught each reach the page; the game thread sends each different one once, up to
   32. The page logs the fault and counts it in the readout; a fault before the game has started stops it, and one

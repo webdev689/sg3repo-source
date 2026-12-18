@@ -219,9 +219,9 @@ export async function runGame(
         if (!run) return;
         const held = controls(shell, platform.pad);
         const plays = !shell.paused && !run.dead;
-        // A paused or fallen run steps only to take what the shell asks of it: a tick of it stands still.
-        let ticks = plays ? steps.advance(seconds) : shell.asking ? 1 : 0;
-        for (; ticks > 0; ticks--) {
+        // A paused or fallen run plays its ticks too, which the rules stand it still in: the room hears from the page
+        // as long as it plays, and never lets a player waiting on a menu go as away.
+        for (let ticks = steps.advance(seconds); ticks > 0; ticks--) {
           const step = shell.run?.step;
           tick(held);
           if (shell.run?.step !== step) {

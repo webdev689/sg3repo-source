@@ -17,7 +17,8 @@ how the game reaches the room.
 
 - **Ticks.** The game plays the rules' ticks, 60 a second, whatever the frame rate (`game/fixedStep.ts`): a frame plays
   the whole ticks its time adds up to and carries the rest to the next. A long frame (a stall, a tab come back) plays
-  at most 18 ticks and lets the rest of its time go.
+  at most 18 ticks and lets the rest of its time go. A paused or fallen run plays its ticks too, which the rules stand
+  it still in, so the room hears from a player waiting on a menu and never lets them go as away.
 - **Each tick** the page steps its run with the player's input, then hands the link (`net/missionLink.ts`) that input
   and the run's fingerprint. The link numbers it from 1 for each join and sends it with up to seven before it that the
   room has not yet answered for.
