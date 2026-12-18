@@ -1,0 +1,266 @@
+//! The pilot's file: logic.js's `newFile()` and `normalize(raw)`, every rule of it, and the JSON the reference saves,
+//! key for key in its order. `practice`, `drill` and `steel` live on a practice file only, which is never saved.
+
+use crate::json::{Text, Value, Writer};
+use crate::maths::clamp;
+use crate::tables::{CHECKPOINTS, FACTION_KEYS, Gun, LOOK_DEFAULTS, LOOK_OPTIONS, Step};
+use alloc::borrow::ToOwned;
+use alloc::string::String;
+
+/// A pilot's file. `version` is always 3 and `pledge` always null, so neither is held.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Profile {
+    pub seen_vault: bool,
+    /// The team tags recovered, a bit each.
+    pub tags: u32,
+    pub alias: String,
+    /// Each part of the look, in `LOOK_OPTIONS`'s order.
+    pub look: [u32; 7],
+    pub origin: u32,
+    pub path: u32,
+    pub starter: Option<Gun>,
+    pub planet: String,
+    /// The checkpoint a load resumes at.
+    pub save: Step,
+    pub cleared: bool,
+    pub practice: bool,
+    pub drill: bool,
+    /// The drill's hand: only a drill's file has one.
+    pub steel: Option<bool>,
+    /// The frags carried into the vault, set on entering it.
+    pub vault_frags: Option<u32>,
+}
+
+impl Profile {
+    /// `newFile()`.
+    #[must_use]
+    pub fn new_file() -> Self {
+        Self {
+            seen_vault: false,
+            tags: 0,
+            alias: String::new(),
+            look: LOOK_DEFAULTS,
+            origin: 0,
+            path: 0,
+            starter: None,
+            planet: "Raum".to_owned(),
+            save: Step::Survey,
+            cleared: false,
+            practice: false,
+            drill: false,
+            steel: None,
+            vault_frags: None,
+        }
+    }
+
+    /// The file as JSON, as `JSON.stringify` writes the reference's object: its keys in the order they were made.
+    #[must_use]
+    pub fn json(&self) -> String {
+        let mut text = Text::default();
+        self.write(&mut Writer::new(&mut text), "");
+        text.0
+    }
+
+    /// `normalize(file)` of this file, as the shell keeps the file it saves.
+    #[must_use]
+    pub fn normalized(&self) -> Option<Self> {
+        crate::json::parse(&self.json()).and_then(|raw| normalize(&raw))
+    }
+
+    /// Writes the file as an object under `key`.
+    pub fn write(&self, out: &mut Writer<'_>, key: &str) {
+        out.open(key, "{");
+        out.whole("version", 3);
+        out.flag("seenVault", self.seen_vault);
+        out.whole("tags", self.tags);
+        out.text("alias", &self.alias);
+        out.open("look", "{");
+        for ((name, _), value) in LOOK_OPTIONS.iter().zip(self.look) {
+            out.whole(name, value);
+        }
+        out.close("}");
+        out.whole("origin", self.origin);
+        out.whole("path", self.path);
+        out.text("starter", self.starter.map_or("", Gun::name));
+        out.null("pledge");
+        out.text("planet", &self.planet);
+        out.text("save", self.save.name());
+        out.flag("cleared", self.cleared);
+        if self.practice {
+            out.flag("practice", true);
+        }
+        if self.drill {
+            out.flag("drill", true);
+        }
+        if let Some(steel) = self.steel {
+            out.flag("steel", steel);
+        }
+        if let Some(frags) = self.vault_frags {
+            out.whole("vaultFrags", frags);
+        }
+        out.close("}");
+    }
+}
+
+/// `alias.match(/^[A-Za-z0-9_-]{3,18}$/)`.
+#[must_use]
+pub fn valid_alias(alias: &str) -> bool {
+    (3..=18).contains(&alias.len()) && alias.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte))
+}
+
+/// `/^[a-z0-9 -]{1,26}$/i`.
+fn valid_planet(planet: &str) -> bool {
+    (1..=26).contains(&planet.len()) && planet.bytes().all(|byte| byte.is_ascii_alphanumeric() || b" -".contains(&byte))
+}
+
+/// `normalize(raw)`: the file a save holds, or `None` when it is no file of this version, its alias is not one, or
+/// its checkpoint is unknown. Every other field is kept within its bounds, as the reference keeps it.
+#[must_use]
+pub fn normalize(raw: &Value) -> Option<Profile> {
+    let alias = raw.get("alias").and_then(Value::text).filter(|alias| valid_alias(alias))?;
+    let save = raw.get("save").and_then(Value::text).and_then(Step::named).filter(|step| CHECKPOINTS.contains(step))?;
+    if raw.get("version").and_then(Value::number) != Some(3.0) {
+        return None;
+    }
+    let mut file = Profile::new_file();
+    alias.clone_into(&mut file.alias);
+    file.tags = raw.get("tags").and_then(Value::number).filter(|tags| is_integer(*tags)).map_or(0, |tags| {
+        // `tags & 7`: the low three bits of the whole number, its sign as two's complement gives them.
+        let low = libm::fmod(tags, 8.0);
+        whole(if low < 0.0 { low + 8.0 } else { low })
+    });
+    file.origin = bounded(raw.get("origin"), 8);
+    file.path = bounded(raw.get("path"), 5);
+    for ((name, count), value) in LOOK_OPTIONS.iter().zip(&mut file.look) {
+        *value = bounded(raw.get("look").and_then(|look| look.get(name)), count - 1);
+    }
+    if let Some(planet) = raw.get("planet").and_then(Value::text).filter(|planet| valid_planet(planet)) {
+        planet.clone_into(&mut file.planet);
+    }
+    file.starter = raw.get("starter").and_then(Value::text).and_then(Gun::starter);
+    file.vault_frags = raw
+        .get("vaultFrags")
+        .and_then(Value::number)
+        .filter(|frags| is_integer(*frags))
+        .map(|frags| whole(clamp(frags, 0.0, 2.0)));
+    file.seen_vault = raw.get("seenVault") == Some(&Value::Bool(true));
+    file.cleared = raw.get("cleared") == Some(&Value::Bool(true));
+    let unarmed = file.starter.is_none() && save.checkpoint().is_some_and(|index| index > 2);
+    file.save = if file.cleared {
+        Step::Orbit
+    } else if save == Step::Orbit || unarmed {
+        Step::History
+    } else {
+        save
+    };
+    Some(file)
+}
+
+/// `Number.isInteger`.
+fn is_integer(number: f64) -> bool {
+    number.is_finite() && libm::trunc(number) == number
+}
+
+/// A whole number from 0 up, as the bounds above leave it.
+fn whole(number: f64) -> u32 {
+    // Every caller hands a whole number between 0 and 8.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a small whole number")]
+    let value = number as u32;
+    value
+}
+
+/// `Math.trunc(clamp(+raw || 0, 0, top))`.
+fn bounded(raw: Option<&Value>, top: u32) -> u32 {
+    let number = raw.map_or(f64::NAN, to_number);
+    let number = if number.is_nan() || number == 0.0 { 0.0 } else { number };
+    whole(libm::trunc(clamp(number, 0.0, f64::from(top))))
+}
+
+/// JavaScript's unary `+` on a value `JSON.parse` made: an array reads as its items joined with commas.
+fn to_number(value: &Value) -> f64 {
+    match value {
+        Value::Null => 0.0,
+        Value::Bool(flag) => f64::from(u8::from(*flag)),
+        Value::Number(number) => *number,
+        Value::Text(text) => text_number(text),
+        Value::Object(_) => f64::NAN,
+        Value::Array(items) => match items.as_slice() {
+            [] | [Value::Null] => 0.0,
+            // A number's text reads back as the number, but -0 is written "0".
+            [Value::Number(number)] => number + 0.0,
+            [only @ (Value::Text(_) | Value::Array(_))] => to_number(only),
+            _ => f64::NAN,
+        },
+    }
+}
+
+/// JavaScript's whitespace and line ends, which a number's text may stand between.
+fn blank(ch: char) -> bool {
+    matches!(
+        ch,
+        '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}'
+    )
+}
+
+/// JavaScript's `StringToNumber`: blank is 0; a decimal with an optional sign, `Infinity`, or a whole number in hex,
+/// octal or binary; anything else is NaN.
+fn text_number(text: &str) -> f64 {
+    let text = text.trim_matches(blank);
+    if text.is_empty() {
+        return 0.0;
+    }
+    let radix = match text.get(..2) {
+        Some("0x" | "0X") => 16,
+        Some("0o" | "0O") => 8,
+        Some("0b" | "0B") => 2,
+        _ => 10,
+    };
+    if radix != 10 {
+        // shortcut: past 2^53 the sum rounds at each digit, not once; every number the game reads is far smaller.
+        let digits = &text[2..];
+        let mut number = 0.0;
+        for ch in digits.chars() {
+            let Some(digit) = ch.to_digit(radix) else { return f64::NAN };
+            number = number * f64::from(radix) + f64::from(digit);
+        }
+        return if digits.is_empty() { f64::NAN } else { number };
+    }
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    if unsigned == "Infinity" {
+        return if text.starts_with('-') { f64::NEG_INFINITY } else { f64::INFINITY };
+    }
+    let (mantissa, exponent) = unsigned.split_once(['e', 'E']).unwrap_or((unsigned, "0"));
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let digits = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
+    let exponent_digits = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
+    let decimal = digits(whole)
+        && digits(fraction)
+        && !(whole.is_empty() && fraction.is_empty())
+        && !exponent_digits.is_empty()
+        && digits(exponent_digits);
+    if !decimal {
+        return f64::NAN;
+    }
+    // Rust reads a decimal to the nearest double, as JavaScript does, once it has a digit either side of the point.
+    let written = [
+        if whole.is_empty() { "0" } else { whole },
+        ".",
+        if fraction.is_empty() { "0" } else { fraction },
+        "e",
+        exponent,
+    ]
+    .concat();
+    let magnitude: f64 = written.parse().unwrap_or(f64::NAN);
+    if text.starts_with('-') { -magnitude } else { magnitude }
+}
+
+/// The starter `history` would issue for a path, if the path names one: `factionKeys[path - 1]`.
+#[must_use]
+pub fn path_starter(path: u32) -> Option<Gun> {
+    path.checked_sub(1).and_then(|index| FACTION_KEYS.get(index as usize).copied())
+}
+
+#[cfg(test)]
+#[path = "profile_tests.rs"]
+mod tests;

@@ -1,0 +1,143 @@
+//! What the reference's Node tests share, as the run's public doors give it: a run made as their `createRun` makes
+//! one, and a log of its hooks, each sound stamped with the run's clock when it was said.
+#![allow(dead_code, reason = "each test file uses some of these")]
+
+use mission::json::parse;
+use mission::profile::normalize;
+use mission::tables::{Gun, Step};
+use mission::{Act, Command, Event, Held, Input, Options, Profile, Run};
+
+/// The seed play.cjs gives `Math.random`.
+pub const SEED: u32 = 1847;
+
+/// What the hooks were told, oldest first.
+#[derive(Debug, Default)]
+pub struct Log {
+    /// Each sound, its pan and the run's clock when it was said.
+    pub fx: Vec<(&'static str, f64, f64)>,
+    pub scenes: Vec<Step>,
+    /// Each save, as the JSON it was written as.
+    pub saves: Vec<String>,
+    pub finished: u32,
+    pub defeats: u32,
+}
+
+impl Log {
+    /// Takes what the run said since the last take.
+    pub fn take(&mut self, run: &mut Run) {
+        for event in run.drain() {
+            match event {
+                Event::Fx { name, pan, .. } => self.fx.push((name, pan, run.t)),
+                Event::Scene { step, .. } => self.scenes.push(step),
+                Event::Save { profile } => self.saves.push(profile),
+                Event::Finish => self.finished += 1,
+                Event::Defeat => self.defeats += 1,
+                Event::Announce { .. } | Event::Cross | Event::Burst { .. } | Event::Clear => {}
+            }
+        }
+    }
+
+    /// How many times `name` sounded.
+    pub fn count(&self, name: &str) -> usize {
+        self.fx.iter().filter(|(said, ..)| *said == name).count()
+    }
+
+    /// The last save, normalized as the reference's tests normalize it.
+    pub fn last_save(&self) -> Profile {
+        normalize(&parse(self.saves.last().expect("a save")).expect("JSON")).expect("a file")
+    }
+}
+
+/// A run and its log.
+#[derive(Debug)]
+pub struct Rig {
+    pub run: Run,
+    pub log: Log,
+}
+
+impl Rig {
+    /// `createRun(profile, {options})`, at the title.
+    pub fn new(profile: Profile, options: Options) -> Self {
+        Self { run: Run::new(profile, None, options, SEED), log: Log::default() }
+    }
+
+    /// The tests' usual pilot: Kestrel, with the Crimson.
+    pub fn kestrel(options: Options) -> Self {
+        Self::new(file("Kestrel", Some(Gun::Crimson)), options)
+    }
+
+    pub fn start(&mut self, step: Step) {
+        self.run.start(step);
+        self.log.take(&mut self.run);
+    }
+
+    pub fn enter(&mut self, step: Step) {
+        self.run.enter(step);
+        self.log.take(&mut self.run);
+    }
+
+    pub fn command(&mut self, command: Command) {
+        self.run.command(command);
+        self.log.take(&mut self.run);
+    }
+
+    pub fn act(&mut self, act: &Act) {
+        self.run.act(act);
+        self.log.take(&mut self.run);
+    }
+
+    /// A tick of 1/60 s holding `held`.
+    pub fn tick(&mut self, held: Held) {
+        self.run.tick(&Input { held, look: None, acts: Vec::new() });
+        self.log.take(&mut self.run);
+    }
+
+    pub fn ticks(&mut self, count: usize, held: Held) {
+        for _ in 0..count {
+            self.tick(held);
+        }
+    }
+
+    /// `tickUntil`: ticks holding `held` until `done`, at most `seconds`.
+    pub fn until(&mut self, seconds: f64, held: Held, done: impl Fn(&Run) -> bool) {
+        for _ in 0..ticks(seconds) {
+            if done(&self.run) {
+                return;
+            }
+            self.tick(held);
+        }
+        assert!(done(&self.run), "timed out at {:?}", self.run.step);
+    }
+
+    /// `r.paused=true; r.tick(...); r.command(...); r.paused=false`, which must change nothing.
+    pub fn paused_tick(&mut self, command: Command) {
+        let before = self.run.clone();
+        self.run.paused = true;
+        self.tick(Held { z: 1.0, fire: true, ..Held::default() });
+        self.command(command);
+        self.run.paused = false;
+        assert_eq!(self.run, before, "a paused run moved");
+    }
+}
+
+/// A fresh file with an alias and a starter.
+pub fn file(alias: &str, starter: Option<Gun>) -> Profile {
+    let mut file = Profile::new_file();
+    alias.clone_into(&mut file.alias);
+    file.starter = starter;
+    file
+}
+
+/// The ticks of 1/60 s that `seconds` take, the last one cut short counted whole.
+pub fn ticks(seconds: f64) -> usize {
+    let count = (seconds * 60.0 - 1e-8).ceil();
+    assert!((0.0..1e7).contains(&count));
+    count as usize
+}
+
+pub const IDLE: Held = Held { x: 0.0, z: 0.0, turn: 0.0, tilt: 0.0, sprint: false, aim: false, fire: false };
+
+pub const FIRE: Held = Held { fire: true, ..IDLE };
+
+/// Settings with nothing on.
+pub const PLAIN: Options = Options { assist: false, story: false, steady: false };
