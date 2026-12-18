@@ -221,6 +221,9 @@ impl Run {
         let Some(gun) = self.gun.filter(|_| self.action == Action::Reload) else { return };
         let arms = gun.arms();
         if self.act >= arms.commit {
+            if gun.split_reload_sound() && self.rounds(gun).is_some_and(|rounds| rounds < arms.mag) {
+                self.sound(arms.reload_fx);
+            }
             self.load(gun, arms.mag);
         }
         if finishing && self.act >= arms.reload {

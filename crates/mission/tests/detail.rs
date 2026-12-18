@@ -3,9 +3,9 @@
 
 mod common;
 
-use common::{FIRE, IDLE, PLAIN, Rig, file};
+use common::{FIRE, IDLE, PLAIN, Rig, file, ticks};
 use mission::json::parse;
-use mission::parts::Stain;
+use mission::parts::{Action, Stain};
 use mission::profile::normalize;
 use mission::tables::{Gun, LOST_TEAM, Step};
 use mission::{Command, Held};
@@ -132,11 +132,57 @@ fn each_gun_holds_its_stance_through_a_shot_and_reloads_on_its_commit() {
         }
         rig.tick(aim);
         assert!(rig.run.aim > locked);
+        let voices: &[Option<&str>] = match gun {
+            Gun::Dorset | Gun::Jovian | Gun::Gatling => &[Some("magout"), Some(arms.reload_fx)],
+            Gun::Crimson | Gun::Saturnian => &[Some(arms.reload_fx)],
+        };
+        let before = rig.log.voices.len();
         rig.command(Command::Reload);
+        assert_eq!(&rig.log.voices[before..], &voices[..1]);
+        rig.command(Command::Reload);
+        rig.ticks(ticks(arms.commit) - 1, IDLE);
+        assert_eq!(&rig.log.voices[before..], &voices[..1]);
         assert_eq!(rig.run.rounds(gun), Some(arms.mag - 1));
-        rig.until(12.0, IDLE, |run| run.act >= arms.commit);
+        rig.tick(IDLE);
         assert_eq!(rig.run.rounds(gun), Some(arms.mag));
+        assert_eq!(&rig.log.voices[before..], voices);
+        rig.until(3.0, IDLE, |run| run.action == Action::Idle);
+        rig.command(Command::Reload);
+        assert_eq!(&rig.log.voices[before..], voices);
     }
+}
+
+#[test]
+fn switching_before_commit_cancels_the_reload_and_its_second_sound() {
+    let mut rig = Rig::new(file("Kestrel", Some(Gun::Dorset)), PLAIN);
+    rig.start(Step::Vault);
+    rig.tick(FIRE);
+    rig.command(Command::Reload);
+    rig.ticks(ticks(Gun::Dorset.arms().commit) - 1, IDLE);
+    rig.command(Command::Secondary);
+    rig.ticks(ticks(Gun::Dorset.arms().reload), IDLE);
+    assert_eq!(rig.run.gun, Some(Gun::Gatling));
+    assert_eq!(rig.run.rounds(Gun::Dorset), Some(Gun::Dorset.arms().mag - 1));
+    assert_eq!(rig.log.count("magout"), 1);
+    assert_eq!(rig.log.count("reloadDorset"), 0);
+}
+
+#[test]
+fn a_reload_continues_through_the_vault_reveal() {
+    let mut rig = Rig::new(file("Kestrel", Some(Gun::Jovian)), PLAIN);
+    rig.start(Step::Vault);
+    rig.tick(FIRE);
+    rig.command(Command::Reload);
+    rig.enter(Step::Awaken);
+    rig.ticks(ticks(Gun::Jovian.arms().commit) - 1, IDLE);
+    assert_eq!(rig.log.count("magout"), 1);
+    assert_eq!(rig.log.count("reloadJovian"), 0);
+    rig.tick(IDLE);
+    assert_eq!(rig.run.step, Step::Awaken);
+    assert_eq!(rig.run.rounds(Gun::Jovian), Some(Gun::Jovian.arms().mag));
+    assert_eq!(rig.log.count("reloadJovian"), 1);
+    rig.until(3.0, IDLE, |run| run.action == Action::Idle);
+    assert_eq!(rig.log.count("reloadJovian"), 1);
 }
 
 #[test]

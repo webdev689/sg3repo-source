@@ -1,77 +1,117 @@
-"""Tests of derive_score.py on a score of a few bytes, written as ChatGPT's packager writes it."""
+"""Offline checks of the selected mix, using a temporary bank with short, distinct recordings."""
 
-import base64
+import hashlib
+import io
 import json
 from pathlib import Path
-import sys
 import tempfile
 import unittest
+import wave
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import derive_score  # noqa: E402  pylint: disable=wrong-import-position
+if __package__:
+    from . import derive_score
+else:
+    import derive_score
 
 
-def b64(data):
-    return base64.b64encode(data).decode()
-
-
-MUSIC = {"title": [{"b64": b64(b"ID3title"), "dur": 19.2}],
-         "hunt": [{"b64": b64(b"ID3hunt"), "dur": 38.4}, {"b64": b64(b"ID3pulse"), "dur": 38.4}]}
-EFFECTS = {"gun": [1, b64(bytes([128, 0, 255]))], "throw": [2, b64(bytes([1, 2, 3, 4]))]}
-ROOMS = {"vault": {"b64": b64(b"ID3vault"), "dur": 19.2}}
-SCORE = "\n".join([
-    "/* Stargrim. */", ";(() => {", "'use strict'",
-    "const music=" + json.dumps(MUSIC, separators=(",", ":")),
-    "const effects=" + json.dumps(EFFECTS, separators=(",", ":")),
-    "const ambients=" + json.dumps(ROOMS, separators=(",", ":")),
-    "// These compact tables also drive the offline capture mix.", "})()",
-])
+def recording(number):
+    output = io.BytesIO()
+    with wave.open(output, "wb") as audio:
+        audio.setparams((1, 2, 24000, 0, "NONE", ""))
+        audio.writeframes(bytes([number, 0]) * (number + 1))
+    return output.getvalue()
 
 
 class DeriveScoreTests(unittest.TestCase):
-    def test_the_loops_come_out_as_the_mp3_files_they_are(self):
-        files = derive_score.files_of(SCORE)
-        self.assertEqual(files["title.mp3"], b"ID3title")
-        self.assertEqual(files["hunt.mp3"], b"ID3hunt")
-        self.assertEqual(files["hunt-2.mp3"], b"ID3pulse")
-        self.assertEqual(files["room-vault.mp3"], b"ID3vault")
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.stage = Path(folder.name)
+        self.runtime = self.stage / "audio-v3/Runtime"
+        (self.runtime / "Audio").mkdir(parents=True)
+        slots = {}
+        for number in reversed(range(66)):
+            name = f"sound{number:02d}"
+            path = f"Audio/{name}.wav"
+            data = recording(number)
+            (self.runtime / path).write_bytes(data)
+            slots[name] = {"path": path, "sha256": hashlib.sha256(data).hexdigest(), "loop": number >= 55, "gain": 1.25}
+        routes = {f"cue{i}": {"slot": "sound00"} for i in range(633)}
+        routes["cue1"] = {"slot": None, "reason": "aim"}
+        routes["cue2"] = {"slot": "sound01", "rate": 0.91, "gain": 0.8}
+        routes["cue3"] = {"slot": "sound00", "sequence": "burst0"}
+        sequences = {f"burst{i}": {"durationMs": 500, "cues": [{"id": "cue2", "atMs": 120}]} for i in range(64)}
+        self.bank = {"version": 2, "revision": 3, "locked": True,
+                     "slots": slots, "routes": routes, "sequences": sequences}
 
-    def test_the_effects_are_packed_in_the_banks_order_with_their_index(self):
-        files = derive_score.files_of(SCORE)
-        self.assertEqual(files["effects.bin"], bytes([128, 0, 255, 1, 2, 3, 4]))
-        self.assertEqual(json.loads(files["effects.json"]), {"gun": [1, 0, 3], "throw": [2, 3, 4]})
-        self.assertEqual(sorted(files), ["effects.bin", "effects.json", "hunt-2.mp3", "hunt.mp3", "room-vault.mp3",
-                                         "title.mp3"])
+    def derive(self):
+        (self.runtime / "bank.json").write_text(json.dumps(self.bank), encoding="utf-8")
+        return derive_score.derive(self.stage)
 
-    def test_refuses_an_effect_of_broken_frames(self):
-        broken = SCORE.replace(json.dumps(EFFECTS, separators=(",", ":")), json.dumps({"x": [2, b64(b"abc")]}))
-        with self.assertRaises(ValueError):
-            derive_score.files_of(broken)
+    def test_records_whole_wavs_in_name_order_and_leaves_loops_loose(self):
+        files = self.derive()
+        self.assertEqual(set(files), {"effects.bin", "index.json"})
+        index = json.loads(files["index.json"])
+        self.assertEqual(index["revision"], 3)
+        self.assertEqual(index["routes"], self.bank["routes"])
+        self.assertEqual(index["sequences"], self.bank["sequences"])
+        self.assertEqual(set(index["slots"]), set(self.bank["slots"]))
+        offset = 0
+        for number in range(66):
+            name = f"sound{number:02d}"
+            if number >= 55:
+                self.assertEqual(index["slots"][name], {"gain": 1.25, "file": f"audio-v3/{name}"})
+                continue
+            data = recording(number)
+            self.assertEqual(index["slots"][name], {"gain": 1.25, "offset": offset, "size": len(data)})
+            self.assertEqual(files["effects.bin"][offset:offset + len(data)], data)
+            offset += len(data)
+        self.assertEqual(len(files["effects.bin"]), offset)
 
-    def test_refuses_a_score_without_its_banks(self):
-        with self.assertRaises(ValueError):
-            derive_score.files_of("const music={}")
+    def test_input_key_order_does_not_change_either_download(self):
+        before = self.derive()
+        for key in ("slots", "routes", "sequences"):
+            self.bank[key] = dict(reversed(self.bank[key].items()))
+        self.assertEqual(self.derive(), before)
 
-    def test_the_bulwarks_new_effects_follow_the_missions_in_its_order(self):
-        added = {name: [1, b64(bytes([index]))] for index, name in enumerate(derive_score.BULWARK_EFFECTS)}
-        bulwark = SCORE.replace(json.dumps(EFFECTS, separators=(",", ":")),
-                                json.dumps({"gun": [1, b64(b"other")], **added}, separators=(",", ":")))
-        files = derive_score.files_of(SCORE, bulwark)
-        self.assertEqual(files["effects.bin"], bytes([128, 0, 255, 1, 2, 3, 4, 0, 1, 2, 3]))
-        index = json.loads(files["effects.json"])
-        self.assertEqual(list(index), ["gun", "throw", *derive_score.BULWARK_EFFECTS])
-        self.assertEqual(index["gun"], [1, 0, 3], "the mission's own effect stays its own")
-        self.assertEqual(index["bwHatch"], [1, 10, 1])
+    def test_refuses_changed_effects_and_loops(self):
+        for name in ("sound00", "sound65"):
+            path = self.runtime / self.bank["slots"][name]["path"]
+            original = path.read_bytes()
+            path.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, f"Wrong SHA-256 for {name}"):
+                self.derive()
+            path.write_bytes(original)
 
-    def test_reads_the_staged_score(self):
-        with tempfile.TemporaryDirectory() as folder:
-            added = {name: [1, b64(b"x")] for name in derive_score.BULWARK_EFFECTS}
-            for source, effects in [(derive_score.SCORE, EFFECTS), (derive_score.BULWARK, added)]:
-                path = Path(folder) / source
-                path.parent.mkdir(parents=True)
-                path.write_text(SCORE.replace(json.dumps(EFFECTS, separators=(",", ":")),
-                                              json.dumps(effects, separators=(",", ":"))), encoding="utf-8")
-            self.assertEqual(derive_score.derive(Path(folder))["title.mp3"], b"ID3title")
+    def test_refuses_an_unlocked_or_incomplete_selection(self):
+        self.bank["locked"] = False
+        with self.assertRaisesRegex(ValueError, "locked"):
+            self.derive()
+        self.bank["locked"] = True
+        self.bank["slots"].pop("sound64")
+        with self.assertRaisesRegex(ValueError, "55 effects"):
+            self.derive()
+
+    def test_refuses_paths_outside_the_bank_and_invalid_levels(self):
+        slot = self.bank["slots"]["sound00"]
+        slot["gain"] = -1
+        with self.assertRaisesRegex(ValueError, "gain"):
+            self.derive()
+        slot["gain"] = 1
+        slot["path"] = "../elsewhere.wav"
+        with self.assertRaisesRegex(ValueError, "path"):
+            self.derive()
+
+    def test_refuses_dangling_routes_and_cues(self):
+        self.bank["sequences"]["burst0"]["cues"][0]["id"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "Unknown cue"):
+            self.derive()
+        self.bank["routes"]["cue3"]["sequence"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "Unknown sequence"):
+            self.derive()
+        self.bank["routes"]["cue0"]["slot"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "Unknown slot"):
+            self.derive()
 
 
 if __name__ == "__main__":

@@ -242,6 +242,11 @@ impl Gun {
         FACTION_KEYS.into_iter().find(|gun| gun.name() == name)
     }
 
+    /// These guns sound `magout` at the start and `reload_fx` at commit. Vent and charge play once at the start.
+    pub(crate) const fn split_reload_sound(self) -> bool {
+        matches!(self, Self::Dorset | Self::Jovian | Self::Gatling)
+    }
+
     /// `Arms.guns[key]`.
     #[must_use]
     pub const fn arms(self) -> Arms {

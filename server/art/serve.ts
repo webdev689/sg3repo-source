@@ -11,6 +11,7 @@ export const KINDS: Readonly<Record<string, string>> = {
   ogg: 'audio/ogg',
   png: 'image/png',
   txt: 'text/plain; charset=utf-8',
+  wav: 'audio/wav',
   webm: 'video/webm',
   woff2: 'font/woff2',
 };

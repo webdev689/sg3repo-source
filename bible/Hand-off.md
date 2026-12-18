@@ -28,8 +28,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   mission already carries what it plays of the later packages, matching the newest. Their other kits (the Panther and
   its driving, Raum's Sol Court, Conquest, the vessel's stations, the civilians, soldiers seen walking and firing, the
   deaths) come as ChatGPT builds each in Stargrim's client ([[Playable ChatGPT Builds Target SG3 Directly]]). The
-  audio stays as it came until the owner picks takes. The choices the builds leave open, and where they disagree, wait
-  on the owner ([[The Stargrim Builds' Proposals]]).
+  approved v3 mix supplies the mission and the game sound commands. The opening film keeps its timed score.
+  Other open choices are in [[The Stargrim Builds' Proposals]].
 - **Not yet tried**: two players in one room, a real device's GPU, the boss, the meeting and the orbit side by side with
   ChatGPT's build. A tab other than the one signing in keeps the guest's token until it reloads.
 - **Performance** ([[Performance]]): the game, the page and a room played alone each run on a thread of their own; the

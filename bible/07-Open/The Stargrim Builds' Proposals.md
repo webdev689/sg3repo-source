@@ -20,7 +20,7 @@ The packages mark these ([[Checking the Stargrim Builds]]):
 - **The Panther's driving**: its placements, dimensions and objective names are test content.
 - **Raum**: Sol Court, the memorial, shops, layout, biographies, candidates and dialogue.
 - **Conquest**: the whole campaign: the chart, names, routes and balance, and the label Foothold.
-- **The deaths**: a cosmetic selector. **The audio**: only takes the owner picks are applied.
+- **The deaths**: a cosmetic selector.
 
 The packages also disagree with each other or with the mission, and wait on the owner the same way:
 
@@ -30,9 +30,7 @@ The packages also disagree with each other or with the mission, and wait on the 
 - **Support**: the vessel offers a supply pod, medical pack, survey beacon, recovery kit and cargo tug; Conquest a
   supply drop, Gatling, airstrike, vehicle and barrage.
 - **Sentry**: the mission issues Dorset's Sentry from master 1.82.0, which the master keeps apart until approved.
-- **The Gatling's sound**: Gatling Audio v9 replaces both its firing and its reload, for review.
 - **The Bulwark**, where v3.3's encounter meets v3.3.1's mission, which holds for now: v3.3.1's last awakening cel
   gives way to v3.3's body, which looks otherwise, as v3.3 has no awakening; the gate opens 2.9 s after the death
-  (v3.3.1), not as the core fails (v3.3); the six sounds both have are v3.3.1's; the right-first death's sound is
-  mixed as v3.3 has it, below v3.3.1's retuned death; a frag breaks no pod, which v3.3, with no frags, does not
-  settle; the caption is v3.3.1's; and the awakening keeps v3.3.1's shadow, the fight v3.3's.
+  (v3.3.1). A frag breaks no pod. The caption is v3.3.1's. The awakening keeps v3.3.1's shadow and the fight
+  keeps v3.3's.

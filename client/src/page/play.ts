@@ -10,15 +10,20 @@ import type { Notice } from './notice.ts';
 import { perfAsked, PerfReadout } from './perfReadout.ts';
 import { PointerLock } from './pointerLock.ts';
 import { reloadAllowed, reloadAllowedFor } from './reload.ts';
-import { SoundHost } from './sound.ts';
+import type { SoundHost } from './sound.ts';
 
 /** Plays the game's thread `game` on `canvas`, saying what stops it with `notice`; `begun` where the opening's title
  *  start was given. */
-export function play(canvas: HTMLCanvasElement, notice: Notice, game: Worker, begun: boolean): PageHost {
+export function play(
+  canvas: HTMLCanvasElement,
+  notice: Notice,
+  game: Worker,
+  begun: boolean,
+  sound: SoundHost,
+): PageHost {
   const lock = new PointerLock(canvas, document, window);
   const film = new Film(document, (said, transfer) => host.post({ kind: 'film', film: said }, transfer));
   const pads = new PadReader();
-  const sound = new SoundHost((clock) => host.post({ kind: 'clock', clock }));
   const host = new PageHost({
     game,
     canvas: canvas.transferControlToOffscreen(),

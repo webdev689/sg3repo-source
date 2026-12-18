@@ -33,6 +33,7 @@ function fakeScore() {
   const asked: unknown[][] = [];
   const score: Scored = {
     unlock: (audio) => asked.push(['unlock', audio]),
+    play: (id, time) => asked.push(['play', id, time]),
     cue: (name) => asked.push(['cue', name]),
     fx: (name, pan) => asked.push(['fx', name, pan]),
     pause: (flag) => asked.push(['pause', flag]),
@@ -161,7 +162,7 @@ test("the mission's score plays on the page's one audio, and is asked what the g
   host.run([
     { kind: 'volume', level: 0.78 },
     { kind: 'fx', voice: 'bwCrack', pan: -0.5 },
-    { kind: 'play', sound: 'none yet', at: 0 },
+    { kind: 'play', sound: 'boot', at: 1.5 },
   ]);
   assert.deepEqual(asked, [
     ['cue', 'title'],
@@ -169,6 +170,7 @@ test("the mission's score plays on the page's one audio, and is asked what the g
     ['unlock', audio],
     ['volume', 0.78],
     ['fx', 'bwCrack', -0.5],
+    ['play', 'boot', 1.5],
   ]);
 });
 
@@ -191,4 +193,33 @@ test('the score pauses while the page is hidden or the game pauses it, and plays
     asked.map(([, flag]) => flag),
     [true, true, false, true, true, true, false],
   );
+});
+
+test('the crossing sounds on the unlocked opening clock before another press and closes it only once', () => {
+  const { audio, calls } = fakeAudio();
+  const { score, asked } = fakeScore();
+  const times: ClockSaid[] = [];
+  const host = new SoundHost(
+    (clock) => times.push(clock),
+    () => assert.fail('a second context'),
+    () => 1000,
+    score,
+  );
+  host.adopt(audio);
+  host.adopt(audio);
+  host.run([
+    { kind: 'cue', name: 'title' },
+    { kind: 'fx', voice: 'flyby', pan: 0 },
+  ]);
+  host.frame();
+  assert.deepEqual(asked, [
+    ['unlock', audio],
+    ['cue', 'title'],
+    ['fx', 'flyby', 0],
+  ]);
+  assert.equal(times[0]?.time, audio.currentTime);
+  host.heard({ type: 'pointerdown' });
+  host.close();
+  host.close();
+  assert.deepEqual(calls, ['close']);
 });

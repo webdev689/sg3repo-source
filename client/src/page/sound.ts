@@ -42,7 +42,7 @@ export const wakesSound = (event: { readonly type: string }): boolean =>
 export type Audio = ScoreAudio & Pick<AudioContext, 'baseLatency' | 'close'>;
 
 /** The mission's score as the host plays it. */
-export type Scored = Pick<Score, 'unlock' | 'cue' | 'fx' | 'pause' | 'volume'>;
+export type Scored = Pick<Score, 'unlock' | 'play' | 'cue' | 'fx' | 'pause' | 'volume'>;
 
 export class SoundHost {
   private audio: Audio | null = null;
@@ -70,7 +70,15 @@ export class SoundHost {
     [this.tell, this.make, this.epoch, this.score] = [tell, make, epoch, score];
   }
 
-  /** The player did something: the audio is made and woken where the browser lets it start on it. */
+  /** The title already unlocked this clock. Warm the game during the fade and send the time on its first frame. */
+  adopt(audio: Audio): void {
+    if (this.closed || this.audio) return;
+    this.audio = audio;
+    audio.addEventListener('statechange', () => this.clock());
+    this.score.unlock(audio);
+    this.frames = CLOCK_EVERY - 1;
+  }
+
   heard(event: { readonly type: string }): void {
     if (!wakesSound(event) || this.closed) return;
     if (!this.audio) {
@@ -105,7 +113,7 @@ export class SoundHost {
     for (const command of commands) {
       switch (command.kind) {
         case 'play':
-          // No sound is loaded yet: the game's sounds are the owner's, and come with the part that brings them.
+          this.score.play(command.sound, command.at);
           break;
         case 'cue':
           this.score.cue(command.name);

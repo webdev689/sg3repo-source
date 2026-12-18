@@ -2,6 +2,8 @@
 // keys, mouse, sound and the pointer's lock, as only a page may. The opening plays first, unless the address says
 // `?opening=off`, and its title's start begins the game's crossing. A browser that cannot run the game is told so
 // plainly.
+import type { PageHost } from './host.ts';
+import { SoundHost } from './sound.ts';
 import { Notice } from './notice.ts';
 import { playOpening } from './opening.ts';
 import { play } from './play.ts';
@@ -17,7 +19,11 @@ if (!('gpu' in navigator) || typeof canvas.transferControlToOffscreen !== 'funct
 else {
   // The game's thread starts now, asking for its device and loading its code while the opening plays.
   const game = new Worker(new URL('../game/gameWorker.ts', import.meta.url), { type: 'module' });
-  const start = (begun: boolean) => play(canvas, notice, game, begun);
+  let host: PageHost | undefined;
+  const sound = new SoundHost((clock) => host?.post({ kind: 'clock', clock }));
+  const start = (begun: boolean) => {
+    host = play(canvas, notice, game, begun, sound);
+  };
   if (new URLSearchParams(location.search).get('opening') === 'off') start(false);
-  else void playOpening(document, start, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  else void playOpening(document, start, matchMedia('(prefers-reduced-motion: reduce)').matches, sound);
 }
