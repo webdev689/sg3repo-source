@@ -28,7 +28,7 @@ the SG3 code to integrate, the fixtures to connect to the room and the reference
      asks the owner which holds.
    - **The rules and checks**: the repo checks learn any new kind of file it brings ([[Running the Checks]]), and a
      picture loses the C2PA stamp the commit guard refuses.
-   - **Every screen**: the game opened in a headless browser as a phone held both ways, a tablet, a desktop and a
+   - **Every screen**: the game opened in a headless browser as a phone held sideways, a tablet, a desktop and a
      wide screen fills each without scrolling or errors ([[Every Screen Size and Mobile From the Start]]).
    - **Issues and bugs**: a review of the whole change, and tests of what it adds. A bug is fixed where the fix changes
      no design; where it would, Claude asks the owner.

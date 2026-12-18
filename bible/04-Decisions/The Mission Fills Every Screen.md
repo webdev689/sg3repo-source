@@ -12,13 +12,13 @@ upright, or fills the screen ([[Every Screen Size and Mobile From the Start]]). 
 
 ## What it settles
 
-- **The mission fills the screen**, at any size and either way up; no bars.
+- **The mission fills the screen**, at any size held sideways; no bars. Held upright it is fitted, with bars
+  ([[The Game Plays in Landscape Only]]).
 - **The world** is drawn at the screen's own shape, and always shows at least all that ChatGPT's 16∶9 view shows: a
   wider screen sees more at the sides, a taller one more above and below.
 - **The HUD and the touch controls** keep ChatGPT's look, words, colours and timing, and only move: each sits by the
   screen's edge or corner it sits by in ChatGPT's view, inside the safe area, at ChatGPT's size against the screen's
   shorter side. Whatever covers ChatGPT's whole view (a fade, a vignette, a flash) covers the whole screen.
-- **Held upright**, the sticks and the buttons sit low, under the thumbs.
 - **The menus** fill the screen, sized by its shorter side.
 - The mission first comes over exactly as ChatGPT built it and is held to the reference; the layout changes come
   after, on top.

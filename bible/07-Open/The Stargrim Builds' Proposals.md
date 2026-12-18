@@ -21,3 +21,13 @@ The packages mark these ([[Checking the Stargrim Builds]]):
 - **Raum**: Sol Court, the memorial, shops, layout, biographies, candidates and dialogue.
 - **Conquest**: the whole campaign: the chart, names, routes and balance, and the label Foothold.
 - **The deaths**: a cosmetic selector. **The audio**: only takes the owner picks are applied.
+
+The packages also disagree with each other or with the mission, and wait on the owner the same way:
+
+- **Character creation**: Commander v5 says every new character starts in its creation, with hats and its own hair
+  names; the mission has its own creator, with headsets and a face choice.
+- **The Iron Vow's livery**: steel in the mission, crimson in the vessel's default and in Raum.
+- **Support**: the vessel offers a supply pod, medical pack, survey beacon, recovery kit and cargo tug; Conquest a
+  supply drop, Gatling, airstrike, vehicle and barrage.
+- **Sentry**: the mission issues Dorset's Sentry from master 1.82.0, which the master keeps apart until approved.
+- **The Gatling's sound**: Gatling Audio v9 replaces both its firing and its reload, for review.

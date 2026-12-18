@@ -4,11 +4,12 @@ status: in force
 ---
 # Every Screen Size and Mobile From the Start
 
-The game and its UI work on every screen, from a phone held either way to a wide desktop, and on mobile, from the
+The game and its UI work on every screen, from a phone held sideways to a wide desktop, and on mobile, from the
 change that brings them, never in a later pass:
 
 - **The game fills the screen** at the screen's own pixels, at any size and pixel ratio, and follows each resize and
-  each turn of a phone ([[The Game Thread]]).
+  each turn of a phone ([[The Game Thread]]). Held upright, it shows the landscape picture fitted, with bars
+  ([[The Game Plays in Landscape Only]]).
 - **The page is the game's**: a finger never scrolls, zooms, refreshes or selects it, and it follows a phone
   browser's bars as they come and go (`client/index.html`).
 - **What the game or the page shows is placed by the screen**, its size and its safe area, clear of a notch, rounded
@@ -25,6 +26,6 @@ one screen now is built again later.
 ## How it is checked
 
 - The canvas's size, by the unit tests of `page/canvasView.ts` and `gpu/canvasSize.ts`.
-- At each integration, Claude opens the game in a headless browser as a phone held both ways, a tablet, a desktop
+- At each integration, Claude opens the game in a headless browser as a phone held sideways, a tablet, a desktop
   and a wide screen, and sees it fill each without scrolling or errors ([[Integrating a ChatGPT Pull Request]]).
   CI does not open a browser yet.
