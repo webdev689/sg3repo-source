@@ -71,7 +71,8 @@ Only `--play` runs code from the verified mission package.
 - **Vessel and worlds.** Keep the Vessel v0.4 station IDs, glass screens and Keel Yard material slots.
   The station table includes one passive repeater. Raum visitors and Conquest regions, missions and scores
   are preview data. Use [[Architecture]] and [[The Room]] for shared state and authoritative game rules.
-- **Audio.** SG3 uses the 66 saved selections in `audio-v3`. The mission built by `--play` remains the
+- **Audio.** SG3 uses the owner's 66 saved selections in `audio-v3`
+  ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]]). The mission built by `--play` remains the
   original offline reference. Use the SG3 client to check the new mix.
 
 ## Check the approved mix
