@@ -18,6 +18,20 @@ hold the original packages. Keep both the cache and the extracted builds outside
 ([[Generated Files Stay Out of Git]]). The live game loads what it plays from Stargrim's own R2 bucket
 ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
 
+## Building a playable feature
+
+[[Playable ChatGPT Builds Target SG3 Directly]]. Start in the current client. Follow [[The Game Thread]] and
+[[GPU Drawing]]. The same TypeScript modules, WGSL and asset data should serve review and integration.
+A local fixture can supply room inputs for a preview. Keep gameplay decisions with [[The Rules]] and [[The Room]].
+
+1. Identify the asset inputs, their scale and their clock. Carry appearance and timing over intact.
+2. Exercise the feature with the existing game worker, input bridge and renderer. Report any fixture-only state.
+3. Test the changed code and shaders as in [[Running the Checks]]. For atlas layers, run
+   `node --test client/src/gpu/spriteBatch.test.ts`. The pixel test needs a WebGPU device. Node without one
+   reports that test as skipped. The packing and buffer tests run without graphics hardware.
+4. Check all five screen layouts in [[Integrating a ChatGPT Pull Request]]. Say which paths ran offline,
+   in a browser or against a live room. Include the data the room must supply and how to repeat the checks.
+
 ## Get a playable reference
 
 Use Python 3.10 or later, Node 24 and the zstd command. Allow 9 GB of free space including scratch space.

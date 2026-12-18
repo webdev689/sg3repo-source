@@ -6,6 +6,9 @@ type: procedure
 The owner builds in ChatGPT, and Claude integrates what its pull requests bring
 ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
 
+[[Playable ChatGPT Builds Target SG3 Directly]]. Follow [[Checking the Stargrim Builds]] to distinguish
+the SG3 code to integrate, the fixtures to connect to the room and the reference art to compare against.
+
 1. **Find it.** A session's start lists the open pull requests (`bash tools/claude-toolkit/pr-state.sh`); ChatGPT's
    are those on a branch not named `claude/`. The owner may also name one.
 2. **Read it whole** before changing anything: its diff, its CI on its head, and where it meets the
