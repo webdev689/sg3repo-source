@@ -1,0 +1,55 @@
+---
+type: system
+status: live
+code:
+  - client/src/game/layers.ts#Layers
+  - client/src/gpu/gpuTimer.ts#GpuTimer
+  - client/src/game/perfMeter.ts#PerfMeter
+  - client/src/mission/arms/sheets.ts#page
+---
+# Performance
+
+How the game keeps its frames cheap on phones and desktops: the work it spreads across threads, what it never does
+in a frame, and how a frame's cost is measured. The owner requires a multi-threaded game that leans on the GPU, not
+the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
+
+## How it works
+
+- **Threads.** The page hears the player, plays sound and shows the menus; the game runs in a worker of its own
+  ([[The Game Thread]]); a room played alone runs in a third ([[The Room]]). The browser does the rest off all three:
+  it draws the 2D layer's canvas and stacks it over the game's, and plays sound on its audio thread.
+- **The world is small.** The mission draws its world and the Keel at the reference's 768×432, or 432 lines on a
+  wider screen, and the GPU scales them up with square pixels ([[GPU Drawing]]). The GPU's work hardly grows with the
+  screen, so there is no render scale to turn down.
+- **Nothing the size of the screen is copied in a frame.** The 2D layer, twice the world's size, is a canvas of its
+  own over the game's, as ChatGPT's page had it, and never passes through the game's canvas.
+- **No read back waits on the GPU.** A canvas the mission reads back with `getImageData` is drawn by the GPU unless
+  it is made `willReadFrequently`, and its read waits for every frame the GPU still has to draw. A surface only copied
+  into is made that way, as ChatGPT's `arms.js` makes them (`page(w, h, true)`): the held weapon's cel, read each time
+  it changes, and the hands painted at boot. A surface drawn turned stays on the GPU, where it draws as the reference
+  does.
+- **Measured on the device.** `?perf` in the address shows each frame's time and its worst, the game thread's own
+  work, and the GPU's time for every pass in the frame: the world, the Keel's five, and the stack.
+
+## Measured
+
+On headless Chromium at 1280×720, with a software GPU, on a 4-core machine, playing alone:
+
+| | Before | After |
+|---|---|---|
+| The game thread's work a frame, title and crossing | over 100 ms, nearly all copying the 2D layer | about 1 ms |
+| A read back of the held weapon's cel, in a fight | about 120 ms, waiting on the GPU | under 1 ms |
+| From the worker's start to the end of loading | 4.1 s | 1.8 s |
+
+Every beat of the campaign and the drills drew the same within 2/255 a channel, the browser's smoothing of the 2D
+layer, but for the rifle on the floor, which is drawn at random from run to run.
+
+## Limits
+
+- Measured only with a software GPU, which draws on the CPU: a fight there takes about 0.4 s a frame on the GPU. A
+  real phone's numbers wait on `?perf` played on one.
+- The Keel's and the crew's painting at boot, about 1 s of the 1.8 s, runs on the game thread while the opening
+  plays.
+- A new picture is copied to the GPU as it is first drawn: a few a second in a fight.
+- The crew's portraits read back each new pose from a canvas the GPU draws: ChatGPT left them unmarked, and the
+  paths they draw could fall on other pixels if marked.

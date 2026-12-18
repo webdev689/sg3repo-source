@@ -63,7 +63,7 @@ export function serveThread(
       return refused('notLoaded', error);
     }
     try {
-      await game.runGame(gpu, ask.canvas, link, startRoom);
+      await game.runGame(gpu, ask.canvas, ask.overlay, link, startRoom);
     } catch (error) {
       return refused(lineOf(error), error);
     }

@@ -26,6 +26,8 @@ export interface HostParts {
   readonly game: GameThread;
   /** The canvas, handed to the game as it starts. */
   readonly canvas: OffscreenCanvas;
+  /** The 2D layer's canvas, taken from the stage as the game starts, by which time the menus have built it. */
+  readonly overlay: () => OffscreenCanvas;
   readonly notice: { show(line: Line): void; clear(line: Line): void };
   readonly sound: {
     run(commands: readonly SoundCommand[]): void;
@@ -169,7 +171,8 @@ export class PageHost {
   private start(view: View): void {
     this.state = 'starting';
     const { canvas, perf, search, begun } = this.parts;
-    this.calls.call('start', { canvas, view, perf: perf !== null, search, begun }, [canvas]).then(
+    const overlay = this.parts.overlay();
+    this.calls.call('start', { canvas, overlay, view, perf: perf !== null, search, begun }, [canvas, overlay]).then(
       (started) => {
         if (started.kind === 'refused') this.stop(started.why);
         else if (this.state === 'starting') this.state = 'playing';

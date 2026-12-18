@@ -8,6 +8,10 @@ import { BUFFER_USAGE, MAP_READ } from './usage.ts';
 export const RING = 3;
 export const MOST_PASSES = 64;
 
+/** The stamps each pass a frame begins asks for, so the frame's GPU time is all its passes'; none while untimed. */
+export type Stamps = () => GPURenderPassTimestampWrites | undefined;
+export const unstamped: Stamps = () => undefined;
+
 /** Bytes a pass's two stamps take. */
 const PASS_BYTES = 16;
 

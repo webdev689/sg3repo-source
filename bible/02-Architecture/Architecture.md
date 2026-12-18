@@ -34,13 +34,15 @@ Its code sits in layers that import only downward ([[The Client Has One-Way Laye
 | `room` | Its own worker | The room a player plays alone |
 
 The page hosts the input, the menus, the sound, the pointer's lock and the title film. The game's thread runs the
-mission and draws everything into the one canvas, and the two speak in `ToGame` and `ToPage` messages. The worker
-starts as the page loads, so the mission loads while the opening plays, and the title's start hands the game `begun`.
+mission and draws into the canvas and the 2D layer's canvas over it, and the two speak in `ToGame` and `ToPage`
+messages. The worker starts as the page loads, so the mission loads while the opening plays, and the title's start hands
+the game `begun`.
 
 Each part has its own note:
 
 - [[The Game Thread]]: the game in a worker, and what the page does for it.
 - [[GPU Drawing]]: how the game thread draws.
+- [[Performance]]: what runs on which thread, what a frame never does, and how its cost is measured.
 - [[The Rules]]: the tick and the fingerprint every part that steps agrees on, the same to the bit in the room and
   in every browser, and the WebAssembly door the mission is called through.
 - [[The Room]]: the one authority over a shared space, which steps each player's run of the mission with their inputs

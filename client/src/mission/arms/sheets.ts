@@ -35,10 +35,11 @@ const TONES = [
 ] as const satisfies readonly ArtName[];
 
 // arms.js marks the surfaces it reads back `willReadFrequently`. Chromium rasterises an OffscreenCanvas so marked
-// unlike the page's canvases (a rotated hand lands on other texels), so the port leaves the hint off to draw the same.
-/** A 2D surface of `w`×`h`, drawn without smoothing. */
-export function page(w: number, h: number): OffscreenCanvasRenderingContext2D {
-  const ctx = new OffscreenCanvas(w, h).getContext('2d')!;
+// unlike the page's canvases (a rotated hand lands on other texels), so the port leaves the hint off a surface drawn
+// turned. One only copied into, `read`, takes it as arms.js gave it, so reading it back never waits on the GPU.
+/** A 2D surface of `w`×`h`, drawn without smoothing, kept where reading it back is quick where `read`. */
+export function page(w: number, h: number, read = false): OffscreenCanvasRenderingContext2D {
+  const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: read })!;
   ctx.imageSmoothingEnabled = false;
   return ctx;
 }
@@ -149,7 +150,7 @@ function makeToss(atlas: ImageBitmap, tone: number, extra = 0): OffscreenCanvas[
   const ramp = steel ? null : new Map(colors[2]!.map((c, i) => [c, colors[tone]![i]!]));
   return poses.map((pair, i) => {
     const [x, y, w, h, u, v] = pair[+steel]! as [number, number, number, number, number, number];
-    const tile = page(w, h);
+    const tile = page(w, h, true);
     tile.drawImage(atlas, x, y, w, h, 0, 0, w, h);
     if (!steel && tone !== 2) {
       const pixels = tile.getImageData(0, 0, w, h),
@@ -196,7 +197,7 @@ function makeToss(atlas: ImageBitmap, tone: number, extra = 0): OffscreenCanvas[
 // one illustrated silhouette. Only the exact original skin ramp is replaced.
 function closedHand(atlas: ImageBitmap, tone: number): OffscreenCanvas {
   const [w, h] = ARMORY.clasp.cell,
-    plate = page(w, h);
+    plate = page(w, h, true);
   plate.drawImage(atlas, tone === 6 ? w : 0, 0, w, h, 0, 0, w, h);
   if (tone !== 6 && tone !== 2) {
     const ramp = ARMORY.beacon.colors,

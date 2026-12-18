@@ -1,12 +1,15 @@
 // How The Hollow Orbit's menus look, as ChatGPT built them (`src/style.css` and the menus' part of `src/shell.html`):
 // the stage's markup and its style, word for word. Its three faces and the weapon icons come from the art, in place
-// of the copies the reference wrote into its style; the canvas the stage holds is the game's one. On a screen wider
-// than tall the stage fills it in place of ChatGPT's 16∶9 box, its menus sized as that box sized them.
+// of the copies the reference wrote into its style. The stage holds the game's canvas, which draws ChatGPT's `#screen`
+// and `#bridge` and takes the player's input, and ChatGPT's `#overlay` over it, which the browser stacks and smooths as
+// it did ChatGPT's, so the game never copies it. On a screen wider than tall the stage fills it in place of ChatGPT's
+// 16∶9 box, its menus sized as that box sized them.
 import { artAt } from '../platform/art.ts';
 
 /** The stage's markup, beside the game's canvas in its `main#stage`. The covering line shows until the game is
  *  played. */
-export const MARKUP = `<div id="panel" hidden></div>
+export const MARKUP = `<canvas id="overlay" aria-hidden="true"></canvas>
+<div id="panel" hidden></div>
 <nav id="practice" aria-label="Practice">
 <button id="drillJump" aria-keyshortcuts="B" hidden>Throw drill <span id="drillKey" aria-hidden="true">B</span></button>
 <button id="vaultJump" aria-keyshortcuts="V" hidden>Vault encounter <span id="vaultKey" aria-hidden="true">V</span></button>
@@ -305,6 +308,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  *  clear of a notch, rounded corners and a home bar. A screen taller than wide keeps ChatGPT's own 16∶9 stage. The
  *  canvas carries the safe area to the game as its scroll margins, which nothing else uses: the page never scrolls. */
 const FILLED = `
+#overlay{pointer-events:none}
 #stage{--u:min(1cqw,1.7777778cqh)}
 @media(min-aspect-ratio:1/1){
 #stage{width:100vw;height:100vh}

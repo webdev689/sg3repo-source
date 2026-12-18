@@ -26,21 +26,21 @@ ChatGPT built it ([[The Hollow Orbit's Parts]]).
   by then is refused as no adapter, and the page shows that line rather than staying blank.
 - **The canvas.** The canvas the page hands over is set up once in the browser's preferred format, opaque. Its size is
   the page's in device pixels, shrunk in proportion where it is larger than the device's largest texture.
-- **The layers.** The mission's three canvases are stacked in the one canvas as its page stacked them
-  (`game/layers.ts`): the stage's colour, then the world (its pixels kept square), the Keel's picture (the same size)
-  and the 2D layer (twice the size, smoothed as a browser scales a canvas). Each takes the shape of a screen wider
-  than tall and holds the reference's whole 768×432: 432 pixels high on a screen wider than 16∶9, 768 wide on a
-  narrower one, so 768×432 and 1536×864 at 16∶9. It is sized again as the screen changes
-  ([[The Mission Fills Every Screen]]); a screen taller than wide has the 16∶9 picture. The world and the Keel draw
-  into textures of their own; the 2D layer is copied in after each paint. Every frame redraws the stack, so a resized
-  canvas is filled, and a paused run is painted again once its layers are sized anew.
+- **The layers.** The mission's three canvases are stacked as its page stacked them (`game/layers.ts`): in the game's
+  canvas the stage's colour, then the world (its pixels kept square) and the Keel's picture (the same size); over it the
+  2D layer, twice the size, a canvas of its own the browser draws and smooths, as it did ChatGPT's ([[Performance]]).
+  Each takes the shape of a screen wider than tall and holds the reference's whole 768×432: 432 pixels high on a screen
+  wider than 16∶9, 768 wide on a narrower one, so 768×432 and 1536×864 at 16∶9. It is sized again as the screen changes
+  ([[The Mission Fills Every Screen]]); a screen taller than wide has the 16∶9 picture. The world and the Keel draw into
+  textures of their own. Every frame redraws the stack, so a resized canvas is filled, and a paused run is painted again
+  once its layers are sized anew.
 - **One frame at a time.** A frame is drawn only once the GPU has done the frame before it ([[The Game Thread]]).
 - **Errors.** `FrameGuard` catches a frame's part that throws and reports each distinct error once. A WebGPU
   validation error no one caught is reported once for each message, up to 20.
 - **Loss.** A lost device is told to the page with its reason. The page reloads for a new one at most once a minute,
   kept in the tab's session storage, and only while it is shown; past that it shows the player the line.
-- **GPU time.** With `?perf`, a ring of three query sets times each frame's pass on the GPU, read back without
-  waiting on it, for the readout.
+- **GPU time.** With `?perf`, a ring of three query sets times every pass of each frame on the GPU (`Stamps`, which
+  the world's renderer and the Keel's take), read back without waiting on it, for the readout.
 
 ## Sprite layers
 

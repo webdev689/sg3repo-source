@@ -66,17 +66,24 @@ const filmOf = (film: FilmSaid | null, poster: ImageBitmap): Film => ({
 export async function runGame(
   device: GPUDevice,
   canvas: OffscreenCanvas,
+  overlay: OffscreenCanvas,
   platform: Platform,
   startRoom: () => RoomThread,
 ): Promise<void> {
   watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
   platform.menus({ kind: 'loading', loading: { kind: 'signal' } });
-  const layers = new Layers(device, canvas);
+  const layers = new Layers(device, canvas, overlay);
+  const meter = platform.perfShown
+    ? new PerfMeter((perf) => platform.showPerf({ ...perf, link: link.measured }))
+    : null;
+  const timer = meter && GpuTimer.forDevice(device, (milliseconds) => meter.gpuTook(milliseconds));
+  meter?.timeWith(timer);
+  const stamps = () => timer?.writes();
   const booted = Promise.all([
-    renderer(device, () => layers.world),
+    renderer(device, () => layers.world, stamps),
     loadMission(),
     loadPoster(),
-    Keel.prepare(device, layers.bridge.format),
+    Keel.prepare(device, layers.bridge.format, stamps),
     Crew.ready,
     Raum.ready,
     Arms.ready,
@@ -188,11 +195,6 @@ export async function runGame(
     warm(true, 1150);
   });
 
-  const meter = platform.perfShown
-    ? new PerfMeter((perf) => platform.showPerf({ ...perf, link: link.measured }))
-    : null;
-  const timer = meter && GpuTimer.forDevice(device, (milliseconds) => meter.gpuTook(milliseconds));
-  meter?.timeWith(timer);
   let steps = new FixedStep();
   let last: number | null = null;
   let painting = false;
@@ -255,12 +257,11 @@ export async function runGame(
             bridge: layers.bridge,
             screen,
           });
-          layers.painted();
           showing = shown;
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });
           if (shown.portrait) shell.portrait();
         }
-        layers.draw(showing, timer?.writes());
+        layers.draw(showing, stamps());
       },
     },
     device.queue,

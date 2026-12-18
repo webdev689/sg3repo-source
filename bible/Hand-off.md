@@ -31,11 +31,14 @@ session's start reads them from GitHub, and each one's detail stays in it.
   owner's v3 mix ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]]) supplies the mission and the game
   sound commands. The opening film keeps its timed score.
   Other open choices are in [[The Stargrim Builds' Proposals]].
-- **Not yet tried**: two players in one room, a real device's GPU, the boss, the meeting and the orbit side by side
-  with ChatGPT's build, and the deploy's first fetch of the Bulwark's package. A tab other than the one signing in
-  keeps the guest's token until it reloads.
+- **Not yet tried**: two players in one room, a real device's GPU, the boss, the meeting and the orbit side by side with
+  ChatGPT's build. A tab other than the one signing in keeps the guest's token until it reloads.
+- **Performance** ([[Performance]]): the game, the page and a room played alone each run on a thread of their own; the
+  2D layer is a canvas the browser stacks, so a frame copies nothing the size of the screen; read backs never wait on
+  the GPU; and `?perf` times every GPU pass. Measured only with a software GPU. A phone's battery saver (a 30 a second
+  frame cap, as No Shores has) waits on the owner, as a setting in ChatGPT's menus.
 - **The game is live** ([[Everything Merges and Deploys]]): each push to main deploys the accounts, the rooms, the art
   and the page at stargrim.pages.dev, which plays online in them ([[Deploying]]). The accounts on the Workers Free plan
-  serve guests, but a password's hashing needs the paid plan's processor time ([[Accounts]]), and what one very large
-  message costs a room is not yet measured live ([[The Server]]).
+  serve guests and made a password account live, though how near its processor limit the hashing runs is unmeasured
+  ([[Accounts]]), and what one very large message costs a room is not yet measured live ([[The Server]]).
 - The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).

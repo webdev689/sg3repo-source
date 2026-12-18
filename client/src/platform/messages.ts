@@ -18,6 +18,8 @@ export type Insets = readonly [number, number, number, number];
 /** What the game starts from: the canvas to draw on, handed over, and the page as it stands. */
 export interface Start {
   readonly canvas: OffscreenCanvas;
+  /** The 2D layer's canvas, ChatGPT's `#overlay`, which the page stacks over the game's and the browser draws. */
+  readonly overlay: OffscreenCanvas;
   readonly view: View;
   /** Whether the page's address asks for the performance readout (`?perf`). */
   readonly perf: boolean;

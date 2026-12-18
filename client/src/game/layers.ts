@@ -1,9 +1,9 @@
-// The Hollow Orbit's three canvases, stacked as its page stacked them, drawn into the game's one canvas: the stage's
-// colour, then the world (`#screen`, its pixels kept square), the Keel's picture (`#bridge`, the same size) and the
-// 2D layer (`#overlay`, twice the size, smoothed as a browser scales a canvas). Each is sized by the screen's shape,
-// 768×432 and 1536×864 at 16∶9 as the reference sized them, and sized again as the screen changes. The world and the
-// Keel draw into their textures; the 2D layer is copied in after each paint. Every frame redraws the stack, so a
-// resized canvas is filled.
+// The Hollow Orbit's three canvases, stacked as its page stacked them. The game's canvas draws the stage's colour, then
+// the world (`#screen`, its pixels kept square) and the Keel's picture (`#bridge`, the same size), each drawn into a
+// texture of its own. The 2D layer (`#overlay`, twice the size) is a canvas of its own over the game's, which the
+// browser draws and smooths as it did ChatGPT's: copying it into the game's canvas each frame cost the most of any
+// part of a frame. Each is sized by the screen's shape, 768×432 and 1536×864 at 16∶9 as the reference sized them, and
+// sized again as the screen changes. Every frame redraws the stack, so a resized canvas is filled.
 import { configureCanvas } from '../gpu/start.ts';
 import { TEXTURE_USAGE } from '../gpu/usage.ts';
 import { REF_SCREEN, type Screen } from '../mission/scene/screen.ts';
@@ -50,22 +50,21 @@ export class Layers {
   bridge: GPUTexture;
   /** The 2D layer, drawn at 2× through its transform with smoothing off, as the reference set it. */
   readonly ctx: OffscreenCanvasRenderingContext2D;
-  private overlay: GPUTexture;
-  private readonly canvas: OffscreenCanvasRenderingContext2D['canvas'];
+  private readonly overlay: OffscreenCanvas;
   private readonly device: GPUDevice;
   private readonly context: GPUCanvasContext;
   private readonly pipeline: GPURenderPipeline;
   private readonly square: GPUSampler;
-  private readonly smooth: GPUSampler;
-  private groups: readonly [GPUBindGroup, GPUBindGroup, GPUBindGroup];
+  private groups: readonly [GPUBindGroup, GPUBindGroup];
 
-  /** The stack on `device`, shown on `canvas`, which it configures, sized for the reference's screen until `fit`. */
-  constructor(device: GPUDevice, canvas: OffscreenCanvas) {
+  /** The stack on `device`, shown on `canvas`, which it configures, with the 2D layer on `overlay`, sized for the
+   *  reference's screen until `fit`. */
+  constructor(device: GPUDevice, canvas: OffscreenCanvas, overlay: OffscreenCanvas) {
     this.device = device;
     this.context = configureCanvas(device, canvas);
-    const drawn = new OffscreenCanvas(1, 1).getContext('2d');
+    const drawn = overlay.getContext('2d');
     if (!drawn) throw new Error('the 2D layer has no context');
-    [this.ctx, this.canvas] = [drawn, drawn.canvas];
+    [this.ctx, this.overlay] = [drawn, overlay];
     const module = device.createShaderModule({ code: LAYER_SHADER });
     this.pipeline = device.createRenderPipeline({
       layout: 'auto',
@@ -85,31 +84,28 @@ export class Layers {
       },
     });
     this.square = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest' });
-    this.smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
-    [this.world, this.bridge, this.overlay, this.groups] = this.sized(REF_SCREEN);
+    [this.world, this.bridge, this.groups] = this.sized(REF_SCREEN);
   }
 
   /** Sizes the stack for `screen`, where its size changed: the world and the Keel at its size, the 2D layer at twice
    *  it, cleared and its transform set again. Whether it changed, leaving the layers to be painted again. */
   fit(screen: Screen): boolean {
     if (this.world.width === screen.width && this.world.height === screen.height) return false;
-    for (const texture of [this.world, this.bridge, this.overlay]) texture.destroy();
-    [this.world, this.bridge, this.overlay, this.groups] = this.sized(screen);
+    for (const texture of [this.world, this.bridge]) texture.destroy();
+    [this.world, this.bridge, this.groups] = this.sized(screen);
     return true;
   }
 
   /** The textures for `screen`, and the bind groups the stack draws them through; the 2D layer sized to match. */
   private sized({ width, height }: Screen) {
-    const texture = (scale: number, usage: number) =>
+    const texture = () =>
       this.device.createTexture({
-        size: [width * scale, height * scale],
+        size: [width, height],
         format: 'rgba8unorm',
-        usage: TEXTURE_USAGE.textureBinding | usage,
+        usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.renderAttachment,
       });
-    const world = texture(1, TEXTURE_USAGE.renderAttachment);
-    const bridge = texture(1, TEXTURE_USAGE.renderAttachment);
-    const overlay = texture(OVERLAY_SCALE, TEXTURE_USAGE.copyDestination | TEXTURE_USAGE.renderAttachment);
-    [this.canvas.width, this.canvas.height] = [overlay.width, overlay.height];
+    const [world, bridge] = [texture(), texture()];
+    [this.overlay.width, this.overlay.height] = [width * OVERLAY_SCALE, height * OVERLAY_SCALE];
     this.ctx.setTransform(OVERLAY_SCALE, 0, 0, OVERLAY_SCALE, 0, 0);
     this.ctx.imageSmoothingEnabled = false;
     const group = (picture: GPUTexture, sampler: GPUSampler) =>
@@ -120,17 +116,8 @@ export class Layers {
           { binding: 1, resource: sampler },
         ],
       });
-    const groups = [group(world, this.square), group(bridge, this.square), group(overlay, this.smooth)] as const;
-    return [world, bridge, overlay, groups] as const;
-  }
-
-  /** The 2D layer as last painted, into its texture. */
-  painted(): void {
-    this.device.queue.copyExternalImageToTexture(
-      { source: this.canvas },
-      { texture: this.overlay, premultipliedAlpha: true },
-      [this.overlay.width, this.overlay.height],
-    );
+    const groups = [group(world, this.square), group(bridge, this.square)] as const;
+    return [world, bridge, groups] as const;
   }
 
   /** Draws the stack on the canvas, with the canvases `showing` shows, its pass timed by `writes` where given. */
@@ -143,11 +130,10 @@ export class Layers {
       ...(writes && { timestampWrites: writes }),
     });
     pass.setPipeline(this.pipeline);
-    const [world, bridge, overlay] = this.groups;
+    const [world, bridge] = this.groups;
     for (const [group, hidden] of [
       [world, showing.screenHidden],
       [bridge, showing.bridgeHidden],
-      [overlay, false],
     ] as const) {
       if (hidden) continue;
       pass.setBindGroup(0, group);

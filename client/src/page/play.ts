@@ -27,6 +27,7 @@ export function play(
   const host = new PageHost({
     game,
     canvas: canvas.transferControlToOffscreen(),
+    overlay: () => menus.overlay.transferControlToOffscreen(),
     notice,
     sound,
     lock,

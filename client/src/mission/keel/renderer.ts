@@ -3,6 +3,7 @@
 // draws the scene into a colour and a light target with depth, takes the light to quarter resolution, blurs it both
 // ways and composites the two into the texture it is given.
 import { BUFFER_USAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
+import { unstamped } from '../../gpu/gpuTimer.ts';
 import { culled, type DeckCamera, type Group, shown, type Tiers, VERTEX, viewOf } from './frame.ts';
 import { KEEL_BLUR, KEEL_COMPOSITE, KEEL_REDUCE, KEEL_SCENE } from './shaders.ts';
 
@@ -46,7 +47,7 @@ const COLOUR = 'rgba8unorm';
 const VIEW_BYTES = 80;
 
 /** The Keel's renderer on `device`, its pictures drawn into textures of `format`. */
-export async function gpuRenderer(device: GPUDevice, format: GPUTextureFormat): Promise<Draw> {
+export async function gpuRenderer(device: GPUDevice, format: GPUTextureFormat, stamps = unstamped): Promise<Draw> {
   const covered = (shader: GPUShaderModule, entryPoint: string, target: GPUTextureFormat) =>
     device.createRenderPipelineAsync({
       layout: 'auto',
@@ -150,7 +151,9 @@ export async function gpuRenderer(device: GPUDevice, format: GPUTextureFormat): 
   const space = { r: 0, g: 0, b: 0, a: 0 },
     inside = { r: 5 / 255, g: 9 / 255, b: 19 / 255, a: 1 };
   function pass(encoder: GPUCommandEncoder, target: GPUTexture, pipeline: GPURenderPipeline, source: GPUBindGroup) {
+    const timed = stamps();
     const run = encoder.beginRenderPass({
+      ...(timed && { timestampWrites: timed }),
       colorAttachments: [{ view: target.createView(), loadOp: 'clear', clearValue: space, storeOp: 'store' }],
     });
     run.setPipeline(pipeline);
@@ -168,7 +171,9 @@ export async function gpuRenderer(device: GPUDevice, format: GPUTextureFormat): 
     const atmospheric = scene.ext ? 0 : 1;
     device.queue.writeBuffer(plainView, 0, viewOf(cam, w, h, atmospheric, [0, 0]));
     const encoder = device.createCommandEncoder();
+    const timed = stamps();
     const run = encoder.beginRenderPass({
+      ...(timed && { timestampWrites: timed }),
       colorAttachments: [
         { view: full.createView(), loadOp: 'clear', clearValue: scene.ext ? space : inside, storeOp: 'store' },
         { view: lights.createView(), loadOp: 'clear', clearValue: space, storeOp: 'store' },

@@ -2,6 +2,7 @@
 // the meeting and the orbit play on (`src/deck.js`, the tail of ChatGPT's vendored Keel Yard in `assets/keel.js`).
 // The deck and the hull come from the art; both atlases are painted here, on the game's thread, and each picture is
 // drawn with WebGPU into a texture the caller gives.
+import type { Stamps } from '../../gpu/gpuTimer.ts';
 import { artAt, type ArtName } from '../../platform/art.ts';
 import { adaptMaterials } from './adapter.ts';
 import { type DeckCamera, type Group, inflate, look, widened } from './frame.ts';
@@ -74,12 +75,12 @@ export const Keel = {
   mask: null as OffscreenCanvas | null,
 
   /** Loads the deck and the hull, paints their atlases and the silhouette, and readies the renderer on `device`, its
-   *  pictures drawn into textures of `format`. */
-  async prepare(device: GPUDevice, format: GPUTextureFormat): Promise<void> {
+   *  pictures drawn into textures of `format`, each pass timed by `stamps`. */
+  async prepare(device: GPUDevice, format: GPUTextureFormat, stamps: Stamps): Promise<void> {
     const [deck, hull] = await Promise.all([unpack('deck'), unpack('hull')]);
     state.seed = deck.atlas.seed;
     state.wear = deck.atlas.wear;
-    draw = await gpuRenderer(device, format);
+    draw = await gpuRenderer(device, format, stamps);
     inside = paintScene(deck);
     exterior = paintScene(hull);
     const tex = newCanvas(...MASK_SIZE);
