@@ -24,6 +24,7 @@ export const WORDS = {
   flood: 'The game sent too much too fast: reload the page.',
   tooBig: 'The game sent too much at once: reload the page.',
   away: 'You were away too long: play to join again.',
+  disagreed: 'Your game fell out of step with the room: joining again.',
 } as const;
 
 /** A line the game may show, by its name. */
