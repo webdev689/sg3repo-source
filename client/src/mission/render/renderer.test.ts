@@ -287,6 +287,26 @@ test('a picture is uploaded the first time it is drawn and again only after dirt
   assert.deepEqual(textures.at(-1) && [textures.at(-1)?.width, textures.at(-1)?.height], [16, 8]);
 });
 
+test('a picture not drawn for 600 frames lets its texture go, and is uploaded again if drawn again', async () => {
+  const { g, uploads } = await made();
+  const [dropped, kept] = [picture('dropped'), picture('kept')];
+  const frameWith = (...drawn: OffscreenCanvas[]) => {
+    g.begin(CAM, false);
+    for (const c of drawn) g.sprite(c, 0, 0, -4, 1, 1);
+    g.end();
+  };
+  frameWith(dropped, kept);
+  const textureOf = (c: OffscreenCanvas) => uploads.findLast(([source]) => source === c)?.[1];
+  const [gone, held] = [textureOf(dropped), textureOf(kept)];
+  for (let frame = 0; frame < 2 * 600; frame++) frameWith(kept);
+  assert.equal(gone?.destroyed, true, 'let go');
+  assert.equal(held?.destroyed, false, 'drawn each frame, kept');
+  assert.equal(uploads.length, 2);
+  frameWith(dropped);
+  assert.equal(uploads.length, 3, 'uploaded again');
+  assert.notEqual(textureOf(dropped), gone);
+});
+
 test('a grounded sprite adds the strip below its deck, drawn at the depth where the eye meets the deck', async () => {
   const { g, passes } = await made();
   const art = picture('art');
