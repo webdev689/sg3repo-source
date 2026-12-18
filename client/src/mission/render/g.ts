@@ -24,7 +24,7 @@ export interface Camera {
   vault?: readonly [number, number, number];
 }
 
-/** A world point on the 768×432 screen: its pixel, its depth along the view and its scale `k`, pixels a metre. */
+/** A world point on the screen: its pixel, its depth along the view and its scale `k`, pixels a metre. */
 export interface Projected {
   x: number;
   y: number;

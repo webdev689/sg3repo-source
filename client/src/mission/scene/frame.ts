@@ -4,6 +4,7 @@
 // the line it came from. The run's own questions (`near`, `outside`, `readTag`) are asked here, of the bound run.
 import type { G } from '../render/g.ts';
 import type { Prefs, Profile, Run } from '../run.ts';
+import { edges, REF_SCREEN, type Edges, type Screen } from './screen.ts';
 import { hypot, lostTeam, manual } from './shared.ts';
 
 /** A finger on the touch screen, as `touch.js` keeps one: what it holds (`k`), where it went down and where it is. */
@@ -22,7 +23,8 @@ export interface Film {
   image: CanvasImageSource;
 }
 
-/** The 2D layer: the overlay, 1536×864, drawn at 768×432 through `setTransform(2,0,0,2,0,0)`, smoothing off. */
+/** The 2D layer: the overlay, twice the screen's logical size (1536×864 at 16∶9), drawn in logical pixels through
+ *  `setTransform(2,0,0,2,0,0)`, smoothing off. */
 export type Ctx = OffscreenCanvasRenderingContext2D;
 
 /** Everything a frame of drawing reads beyond the scene's own modules. */
@@ -44,8 +46,10 @@ export interface Frame {
   /** The title's poster, and its film. */
   poster: CanvasImageSource;
   video: Film;
-  /** The Keel's picture, 768×432, which the reference drew on its own `#bridge` canvas. */
+  /** The Keel's picture, the screen's size, which the reference drew on its own `#bridge` canvas. */
   bridge: GPUTexture;
+  /** The screen the frame is drawn for. */
+  screen: Screen;
 }
 
 export let run: Run;
@@ -61,10 +65,13 @@ export let frozen = false;
 export let poster: CanvasImageSource;
 export let video: Film;
 export let bridge: GPUTexture;
+/** Where what the reference drew by each edge sits on this frame's screen, and its size. */
+export let edge: Edges = edges(REF_SCREEN);
 
 /** Binds `frame` for what is drawn next. */
 export function setFrame(frame: Frame): void {
   ({ run, profile, prefs, ctx, g, touchMode, padMode, touches, saved, frozen, poster, video, bridge } = frame);
+  edge = edges(frame.screen);
 }
 
 /** Whether the player is in control: a step they move in, not paused, down or frozen. */

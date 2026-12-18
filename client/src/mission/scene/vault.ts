@@ -2,12 +2,13 @@
 // title card of its reveal.
 // The vault reveal and the three damage channels share the mission clock.
 // All dimensions are in the 768 x 432 reference viewport.
+// On a screen of another shape the meter sits by the top, the card by the foot, and the shroud covers it whole.
 import type { Camera } from '../render/g.ts';
 import type { Host, Player } from '../run.ts';
 import { fade, gold, ice, rect, text } from './draw.ts';
 import { hashFloat } from './effects.ts';
 import { Arms, Hostiles } from './elsewhere.ts';
-import { ctx, g, padMode, prefs, run, touchMode } from './frame.ts';
+import { ctx, edge, g, padMode, prefs, run, touchMode } from './frame.ts';
 import { angle, areaDist, atan2, clamp, cos, ease, hypot, max, min, mix, pi, sin, vitalEcho } from './shared.ts';
 import { weaponState } from './weapon.ts';
 import { creature } from './world.ts';
@@ -454,11 +455,12 @@ function objective(e: Host) {
 function meter(e: Host, appear = 1, death = -1) {
   ctx.save();
   if (death >= 0) ctx.globalAlpha = 1 - ramp(death, 0.21, 0.91);
+  ctx.translate(edge.x, edge.t);
   rect(
-    0,
-    0,
-    768,
-    92,
+    -edge.x,
+    -edge.t,
+    edge.w,
+    92 + edge.t,
     grad(0, 0, 0, 92, [
       [0, '#030508eb'],
       [0.48, '#07081496'],
@@ -481,9 +483,9 @@ function intro(t: number) {
   rect(
     0,
     0,
-    768,
-    432,
-    grad(0, 0, 0, 432, [
+    edge.w,
+    edge.h,
+    grad(0, 0, 0, edge.h, [
       [0, '#060812bb'],
       [0.24, '#070a1000'],
       [0.49, '#0d070d00'],
@@ -498,6 +500,7 @@ function intro(t: number) {
     const top = 308 + fold * 24;
     ctx.save();
     ctx.globalAlpha = alpha;
+    ctx.translate(edge.x, edge.b);
     header(top, height, true);
     const cy = 270;
 
@@ -524,8 +527,8 @@ function intro(t: number) {
     ctx.restore();
   }
   const bars = round(24 * ramp(t, 0, 0.37) * (1 - ramp(t, 3.63, 4.08)));
-  rect(0, 0, 768, bars, '#030408');
-  rect(0, 432 - bars, 768, bars, '#030408');
+  rect(0, 0, edge.w, bars, '#030408');
+  rect(0, edge.h - bars, edge.w, bars, '#030408');
   fade(shroud * (steady ? 0.9 : 0.96), '#05070c');
   if (t >= 3.64) {
     ctx.save();
@@ -536,7 +539,7 @@ function intro(t: number) {
     ctx.save();
     ctx.globalAlpha = ramp(t, 3.78, 4.09);
     ctx.translate(0, steady ? 0 : round(36 * (1 - ctx.globalAlpha)));
-    Arms.draw(ctx, weaponState());
+    Arms.draw(ctx, weaponState(), edge);
     ctx.restore();
   }
   ctx.restore();

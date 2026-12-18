@@ -21,6 +21,7 @@ import {
   rgb,
   rod,
   sheet,
+  zoom,
 } from './geometry.ts';
 import { AT, FRAME_FLOATS, WORLD_SHADER } from './shader.ts';
 
@@ -58,12 +59,12 @@ const ADD: GPUBlendState = {
 const WHITE = [1, 1, 1] as const;
 
 /**
- * A world renderer drawing into `target`, the reference's 768×432 screen, on `device`; its pipelines made without
- * stalling the thread. Each frame is `begin`, the shapes, then `end`, which draws it. Pictures are uploaded the first
- * time they are drawn and again after `dirty`.
+ * A world renderer drawing into the texture `target` gives as each frame begins, the screen's picture (768×432 at
+ * 16∶9), on `device`; its pipelines made without stalling the thread. Each frame is `begin`, the shapes, then `end`,
+ * which draws it. Pictures are uploaded the first time they are drawn and again after `dirty`.
  */
-export async function renderer(device: GPUDevice, target: GPUTexture): Promise<G> {
-  const { format } = target;
+export async function renderer(device: GPUDevice, target: () => GPUTexture): Promise<G> {
+  const { format } = target();
   const module = device.createShaderModule({ code: WORLD_SHADER });
   const both = SHADER_STAGE.vertex | SHADER_STAGE.fragment;
   const frameLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: both, buffer: {} }] });
@@ -169,11 +170,13 @@ export async function renderer(device: GPUDevice, target: GPUTexture): Promise<G
   let m: Basis = basis({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }),
     b: Bucket = bucket(),
     list: Batch[] = [],
-    depth: GPUTexture | null = null;
+    depth: GPUTexture | null = null,
+    screen = target();
   const g: G = {
     cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
     begin(c: Camera, out: boolean) {
       g.cam = c;
+      screen = target();
       list = [];
       b = bucket();
       uniforms[AT.flashRange] = 0;
@@ -188,9 +191,10 @@ export async function renderer(device: GPUDevice, target: GPUTexture): Promise<G
       uniforms[AT.day] = out ? 1 : 0;
       uniforms.set(rgb(out ? '#dac19b' : '#1c2830'), AT.haze);
       uniforms.set(rgb(out ? '#44555f' : '#111822'), AT.zenith);
-      uniforms[AT.height] = target.height;
+      uniforms[AT.height] = screen.height;
+      [uniforms[AT.zoomX], uniforms[AT.zoomY]] = zoom(screen.width, screen.height);
     },
-    project: (x, y, z) => project(g.cam, m, x, y, z),
+    project: (x, y, z) => project(g.cam, m, x, y, z, screen.width, screen.height),
     light(x, y, z, color, energy, range) {
       const [red, green, blue] = rgb(color);
       uniforms.set([x, y, z], AT.flashPoint);
@@ -226,17 +230,17 @@ export async function renderer(device: GPUDevice, target: GPUTexture): Promise<G
       uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
       list.push(finish(b, false));
       device.queue.writeBuffer(frameBuffer, 0, uniforms);
-      if (!depth || depth.width !== target.width || depth.height !== target.height) {
+      if (!depth || depth.width !== screen.width || depth.height !== screen.height) {
         depth?.destroy();
         depth = device.createTexture({
-          size: [target.width, target.height],
+          size: [screen.width, screen.height],
           format: DEPTH,
           usage: TEXTURE_USAGE.renderAttachment,
         });
       }
       const encoder = device.createCommandEncoder();
       const pass = encoder.beginRenderPass({
-        colorAttachments: [{ view: target.createView(), loadOp: 'clear', clearValue: [0, 0, 0, 1], storeOp: 'store' }],
+        colorAttachments: [{ view: screen.createView(), loadOp: 'clear', clearValue: [0, 0, 0, 1], storeOp: 'store' }],
         depthStencilAttachment: {
           view: depth.createView(),
           depthLoadOp: 'clear',

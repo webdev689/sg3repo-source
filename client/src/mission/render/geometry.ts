@@ -63,13 +63,27 @@ export function basis(c: Camera): Basis {
   };
 }
 
-/** Where a world point falls on the 768×432 screen seen from `cam` with basis `m`. */
-export function project(cam: Camera, m: Basis, x: number, y: number, z: number): Projected {
+/** The reference's shape, 16∶9, whose view every picture shows at least all of. */
+export const WIDE = 16 / 9;
+
+/**
+ * How much a `width` by `height` picture narrows the reference's projection across and down, so it shows at least
+ * the reference's 16∶9 view: a wider picture keeps the vertical field of view and sees more at the sides, a narrower
+ * one keeps the horizontal and sees more above and below. Both 1 at 16∶9.
+ */
+export function zoom(width: number, height: number): readonly [number, number] {
+  const shape = width / height;
+  return shape >= WIDE ? [WIDE / shape, 1] : [1, shape / WIDE];
+}
+
+/** Where a world point falls on a `width` by `height` screen (the reference's 768×432 where not given) seen from
+ *  `cam` with basis `m`. */
+export function project(cam: Camera, m: Basis, x: number, y: number, z: number, width = 768, height = 432): Projected {
   const a = [x - cam.x, y - cam.y, z - cam.z] as const;
   const d = (v: Point) => v[0] * a[0] + v[1] * a[1] + v[2] * a[2];
   const depth = d(m.F),
-    k = (m.scale * 216) / Math.max(depth, 0.04);
-  return { x: 384 + k * d(m.R), y: 216 - k * d(m.U), depth, k };
+    k = (m.scale * zoom(width, height)[1] * (height / 2)) / Math.max(depth, 0.04);
+  return { x: width / 2 + k * d(m.R), y: height / 2 - k * d(m.U), depth, k };
 }
 
 /** An empty bucket. */

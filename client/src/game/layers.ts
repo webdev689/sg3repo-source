@@ -1,9 +1,12 @@
 // The Hollow Orbit's three canvases, stacked as its page stacked them, drawn into the game's one canvas: the stage's
-// colour, then the world (`#screen`, 768×432, its pixels kept square), the Keel's picture (`#bridge`, the same) and
-// the 2D layer (`#overlay`, 1536×864, smoothed as a browser scales a canvas). The world and the Keel draw into their
-// textures; the 2D layer is copied in after each paint. Every frame redraws the stack, so a resized canvas is filled.
+// colour, then the world (`#screen`, its pixels kept square), the Keel's picture (`#bridge`, the same size) and the
+// 2D layer (`#overlay`, twice the size, smoothed as a browser scales a canvas). Each is sized by the screen's shape,
+// 768×432 and 1536×864 at 16∶9 as the reference sized them, and sized again as the screen changes. The world and the
+// Keel draw into their textures; the 2D layer is copied in after each paint. Every frame redraws the stack, so a
+// resized canvas is filled.
 import { configureCanvas } from '../gpu/start.ts';
 import { TEXTURE_USAGE } from '../gpu/usage.ts';
+import { REF_SCREEN, type Screen } from '../mission/scene/screen.ts';
 
 /** A texture drawn across the whole canvas, from its premultiplied colour over what is below. */
 export const LAYER_SHADER = /* wgsl */ `
@@ -37,43 +40,31 @@ export interface Showing {
   readonly bridgeHidden: boolean;
 }
 
-/** The world's size, and the Keel's, in pixels: the one place the picture is sized. */
-export const WORLD = { width: 768, height: 432 } as const;
 /** How many of the 2D layer's pixels make one of the world's: its one transform. */
 export const OVERLAY_SCALE = 2;
-const OVERLAY = [WORLD.width * OVERLAY_SCALE, WORLD.height * OVERLAY_SCALE] as const;
 
 /** The reference's canvases, stacked in the game's one canvas, which it configures. */
 export class Layers {
-  /** The world's texture and the Keel's, which their renderers draw into. */
-  readonly world: GPUTexture;
-  readonly bridge: GPUTexture;
+  /** The world's texture and the Keel's, which their renderers draw into: the screen's size, in logical pixels. */
+  world: GPUTexture;
+  bridge: GPUTexture;
   /** The 2D layer, drawn at 2× through its transform with smoothing off, as the reference set it. */
   readonly ctx: OffscreenCanvasRenderingContext2D;
-  private readonly overlay: GPUTexture;
+  private overlay: GPUTexture;
   private readonly canvas: OffscreenCanvasRenderingContext2D['canvas'];
   private readonly device: GPUDevice;
   private readonly context: GPUCanvasContext;
   private readonly pipeline: GPURenderPipeline;
-  private readonly groups: readonly [GPUBindGroup, GPUBindGroup, GPUBindGroup];
+  private readonly square: GPUSampler;
+  private readonly smooth: GPUSampler;
+  private groups: readonly [GPUBindGroup, GPUBindGroup, GPUBindGroup];
 
-  /** The stack on `device`, shown on `canvas`, which it configures. */
+  /** The stack on `device`, shown on `canvas`, which it configures, sized for the reference's screen until `fit`. */
   constructor(device: GPUDevice, canvas: OffscreenCanvas) {
     this.device = device;
     this.context = configureCanvas(device, canvas);
-    const texture = (width: number, height: number, usage: number) =>
-      device.createTexture({
-        size: [width, height],
-        format: 'rgba8unorm',
-        usage: TEXTURE_USAGE.textureBinding | usage,
-      });
-    this.world = texture(WORLD.width, WORLD.height, TEXTURE_USAGE.renderAttachment);
-    this.bridge = texture(WORLD.width, WORLD.height, TEXTURE_USAGE.renderAttachment);
-    this.overlay = texture(...OVERLAY, TEXTURE_USAGE.copyDestination | TEXTURE_USAGE.renderAttachment);
-    const drawn = new OffscreenCanvas(...OVERLAY).getContext('2d');
+    const drawn = new OffscreenCanvas(1, 1).getContext('2d');
     if (!drawn) throw new Error('the 2D layer has no context');
-    drawn.setTransform(OVERLAY_SCALE, 0, 0, OVERLAY_SCALE, 0, 0);
-    drawn.imageSmoothingEnabled = false;
     [this.ctx, this.canvas] = [drawn, drawn.canvas];
     const module = device.createShaderModule({ code: LAYER_SHADER });
     this.pipeline = device.createRenderPipeline({
@@ -93,17 +84,44 @@ export class Layers {
         ],
       },
     });
-    const square = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest' });
-    const smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+    this.square = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest' });
+    this.smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+    [this.world, this.bridge, this.overlay, this.groups] = this.sized(REF_SCREEN);
+  }
+
+  /** Sizes the stack for `screen`, where its size changed: the world and the Keel at its size, the 2D layer at twice
+   *  it, cleared and its transform set again. Whether it changed, leaving the layers to be painted again. */
+  fit(screen: Screen): boolean {
+    if (this.world.width === screen.width && this.world.height === screen.height) return false;
+    for (const texture of [this.world, this.bridge, this.overlay]) texture.destroy();
+    [this.world, this.bridge, this.overlay, this.groups] = this.sized(screen);
+    return true;
+  }
+
+  /** The textures for `screen`, and the bind groups the stack draws them through; the 2D layer sized to match. */
+  private sized({ width, height }: Screen) {
+    const texture = (scale: number, usage: number) =>
+      this.device.createTexture({
+        size: [width * scale, height * scale],
+        format: 'rgba8unorm',
+        usage: TEXTURE_USAGE.textureBinding | usage,
+      });
+    const world = texture(1, TEXTURE_USAGE.renderAttachment);
+    const bridge = texture(1, TEXTURE_USAGE.renderAttachment);
+    const overlay = texture(OVERLAY_SCALE, TEXTURE_USAGE.copyDestination | TEXTURE_USAGE.renderAttachment);
+    [this.canvas.width, this.canvas.height] = [overlay.width, overlay.height];
+    this.ctx.setTransform(OVERLAY_SCALE, 0, 0, OVERLAY_SCALE, 0, 0);
+    this.ctx.imageSmoothingEnabled = false;
     const group = (picture: GPUTexture, sampler: GPUSampler) =>
-      device.createBindGroup({
+      this.device.createBindGroup({
         layout: this.pipeline.getBindGroupLayout(0),
         entries: [
           { binding: 0, resource: picture.createView() },
           { binding: 1, resource: sampler },
         ],
       });
-    this.groups = [group(this.world, square), group(this.bridge, square), group(this.overlay, smooth)];
+    const groups = [group(world, this.square), group(bridge, this.square), group(overlay, this.smooth)] as const;
+    return [world, bridge, overlay, groups] as const;
   }
 
   /** The 2D layer as last painted, into its texture. */
@@ -111,7 +129,7 @@ export class Layers {
     this.device.queue.copyExternalImageToTexture(
       { source: this.canvas },
       { texture: this.overlay, premultipliedAlpha: true },
-      OVERLAY,
+      [this.overlay.width, this.overlay.height],
     );
   }
 

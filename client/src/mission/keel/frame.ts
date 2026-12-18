@@ -94,6 +94,13 @@ export function viewOf(
   ]);
 }
 
+/** The field of view across a `w` by `h` picture, degrees, that shows at least what `hfov` shows across a 16∶9 one:
+ *  wider on a wider picture, which keeps the vertical; the same on a narrower one, which sees more above and below. */
+export function widened(hfov: number, w: number, h: number): number {
+  const wide = w / h / (16 / 9);
+  return wide > 1 ? (2 * Math.atan(Math.tan((hfov * Math.PI) / 360) * wide) * 180) / Math.PI : hfov;
+}
+
 /** A camera at `eye` looking at `target`, `hfov` degrees across. */
 export function look({
   eye,

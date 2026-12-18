@@ -18,6 +18,7 @@ registerHooks({
 });
 const { camera, glide, pathIn } = await import('./camera.ts');
 const { setFrame } = await import('./frame.ts');
+const { REF_SCREEN } = await import('./screen.ts');
 
 /** A run as the camera reads it: the step's clocks, the player, the gun's kick and the shake. */
 const run = (fields: object) =>
@@ -195,7 +196,7 @@ const cameras: [Step, object, boolean, Camera][] = [
 
 test('each step frames its shot as ChatGPT built it', () => {
   for (const [step, fields, steady, want] of cameras) {
-    setFrame({ run: run({ step, ...fields }), prefs: { steady } } as unknown as Frame);
+    setFrame({ run: run({ step, ...fields }), prefs: { steady }, screen: REF_SCREEN } as unknown as Frame);
     assert.deepEqual(shot(camera()), want, step + ' ' + JSON.stringify(fields) + (steady ? ' steady' : ''));
   }
 });

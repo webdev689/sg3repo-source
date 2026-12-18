@@ -1,12 +1,13 @@
 // A frame of the mission (`paint.js` `paint`): the world through `g`, then the 2D layer over it in ChatGPT's order:
 // the vignette, the meeting's close-up, the films' bars, fades and title cards, the eyelids, the vault's card, the
 // HUD, the touch controls, the caption, the comlink, the threat ticks and the last fades. The title and the crossing
-// draw only the 2D layer (`title`).
+// draw only the 2D layer (`title`). On a screen of another shape the films and fades cover it whole, and each piece
+// of the HUD moves to its edge (`edge`).
 import { camera } from './camera.ts';
 import { eyelids, hoverDeck, rangeTicks, receiver } from './director.ts';
 import { fade, gold, ice, rect, text, vignette, white } from './draw.ts';
 import { Crew, Keel } from './elsewhere.ts';
-import { ctx, poster, prefs, profile, run, saved, setFrame, touchMode, video, type Frame } from './frame.ts';
+import { ctx, edge, poster, prefs, profile, run, saved, setFrame, touchMode, video, type Frame } from './frame.ts';
 import { hud } from './hud.ts';
 import { abs, clamp, ease, lostTeam, manual, mix, sin } from './shared.ts';
 import { touchHud } from './touch.ts';
@@ -24,16 +25,20 @@ export interface Shown {
 
 /** The title's poster and film, the saved file's strip, and the crossing's fly-by of the Keel. */
 export function title() {
-  ctx.drawImage(poster, 0, 0, 768, 432);
-  if (video.readyState >= 2 && video.currentTime > 0.008) ctx.drawImage(video.image, 0, 0, 768, 432);
+  // The poster and the film cover the screen, cut to its shape about their middle.
+  const s = Math.max(edge.w / 768, edge.h / 432),
+    [w, h] = [768 * s, 432 * s];
+  ctx.drawImage(poster, (edge.w - w) / 2, (edge.h - h) / 2, w, h);
+  if (video.readyState >= 2 && video.currentTime > 0.008)
+    ctx.drawImage(video.image, (edge.w - w) / 2, (edge.h - h) / 2, w, h);
   if (saved && run.step === 'title') {
-    rect(0, 401, 768, 31, '#050910cd');
+    rect(0, 401 + edge.b, edge.w, edge.h - 401 - edge.b, '#050910cd');
     text(
       saved.alias.toUpperCase() +
         '    /    ' +
         (saved.cleared ? saved.planet.toUpperCase() + ' ORBIT' : 'RESUME EXPEDITION'),
-      384,
-      420,
+      384 + edge.x,
+      420 + edge.b,
       9,
       ice,
       'center',
@@ -48,7 +53,7 @@ export function title() {
     const a = clamp(f / 0.97),
       scale = 0.45 + 2.91 * a ** 2.54;
     ctx.save();
-    ctx.translate(mix(950, 216, a), mix(198, 158, a));
+    ctx.translate(mix(950, 216, a) + edge.x, mix(198, 158, a) + edge.y);
     ctx.rotate(0.085 - a * 0.17);
     ctx.scale(scale, scale);
     ctx.drawImage(Keel.mask, -384, -147);
@@ -71,10 +76,10 @@ export function annunciate() {
     radio = from && run.step !== 'meeting';
   if (run.step === 'boss') {
     // Keep the center clear for the two high targets and the lower core.
-    const y = touchMode ? 82 : 344;
+    const y = touchMode ? 82 + edge.t : 344 + edge.b;
     ctx.font = '11.5px Space';
     const w = Math.ceil(ctx.measureText(line).width) + 77,
-      x = 384 - w / 2;
+      x = 384 + edge.x - w / 2;
     rect(x, y, w, 23, '#070d16ef');
     rect(x, y, 2, 23, from ? ice : gold);
     if (from) ctx.drawImage(Crew.portrait(Crew.commander, run.t, true), x + 3, y, 23, 23);
@@ -83,18 +88,15 @@ export function annunciate() {
     ctx.restore();
     return;
   }
+  // Over the touch controls the box sits by the top, else by the foot.
   const width = radio ? 458 : 418,
-    x = (768 - width) / 2,
+    x = (768 - width) / 2 + edge.x,
     y =
       run.step === 'meeting'
-        ? 341
+        ? 341 + edge.b
         : touchMode
-          ? (run.step as string) === 'boss'
-            ? 83
-            : 67
-          : run.step === 'radio'
-            ? 306
-            : 286;
+          ? ((run.step as string) === 'boss' ? 83 : 67) + edge.t
+          : (run.step === 'radio' ? 306 : 286) + edge.b;
   const grad = ctx.createLinearGradient(x, y, x + width, y);
   grad.addColorStop(0, '#070d16f8');
   grad.addColorStop(1, '#0a111ced');
@@ -142,7 +144,7 @@ export function paint(frame: Frame): Shown {
   const s = run.step,
     u = run.age,
     t = run.t;
-  ctx.clearRect(0, 0, 768, 432);
+  ctx.clearRect(0, 0, edge.w, edge.h);
   const deck = s === 'meeting' || s === 'orbit' || s === 'account';
   const shown: Shown = {
     bridgeHidden: !deck,
@@ -168,13 +170,14 @@ export function paint(frame: Frame): Shown {
   vignette(deck ? 0.52 : 0.61);
   if (s === 'meeting') {
     const size = 340 + ease(u / 6) * 38;
-    if (Crew.meet) ctx.drawImage(Crew.meet(u, profile.tags), 384 - size / 2, 409 - size, size, size);
-    else ctx.drawImage(Crew.portrait(Crew.commander, t, true), 384 - size / 2, 409 - size, size, size);
+    const [x, y] = [384 + edge.x - size / 2, edge.h - 23 - size];
+    if (Crew.meet) ctx.drawImage(Crew.meet(u, profile.tags), x, y, size, size);
+    else ctx.drawImage(Crew.portrait(Crew.commander, t, true), x, y, size, size);
     fade(1 - u * 0.79, '#daf5eb');
   }
   if (s === 'survey' || s === 'descent' || s === 'wake' || s === 'emerge' || s === 'meeting') {
-    rect(0, 0, 768, 23, '#04080c');
-    rect(0, 409, 768, 23, '#04080c');
+    rect(0, 0, edge.w, 23, '#04080c');
+    rect(0, edge.h - 23, edge.w, 23, '#04080c');
   }
   if (s === 'survey' || s === 'descent') {
     const i = s === 'survey';
@@ -184,6 +187,7 @@ export function paint(frame: Frame): Shown {
     if (a < 6.7) {
       ctx.save();
       ctx.globalAlpha = ease((a - 0.66) / 1.2) * ease((6.6 - a) / 1.18);
+      ctx.translate(edge.l, edge.b);
       const l = ctx.createLinearGradient(0, 0, 300, 0);
       l.addColorStop(0, '#060e1ad9');
       l.addColorStop(1, '#060e1a00');
@@ -217,7 +221,7 @@ export function paint(frame: Frame): Shown {
   if (manual.includes(s)) rangeTicks();
   if (s === 'exit') fade(ease((-run.p.z - 82.8) / 2.65), '#fff6df');
   if (s === 'orbit') fade(1 - u * 1.1);
-  if (s === 'radio' && u < 0.65) text('INCOMING TRANSMISSION', 384, 350, 10, ice, 'center');
+  if (s === 'radio' && u < 0.65) text('INCOMING TRANSMISSION', 384 + edge.x, 350 + edge.b, 10, ice, 'center');
   if (s === 'history' || s === 'create') shown.portrait = true;
   return shown;
 }

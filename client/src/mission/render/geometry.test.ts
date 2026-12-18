@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from './g.ts';
-import { FLOATS, basis, box, bucket, face, glow, group, pack, project, rgb, rod } from './geometry.ts';
+import { FLOATS, basis, box, bucket, face, glow, group, pack, project, rgb, rod, zoom } from './geometry.ts';
 
 /** The vertices of `floats`, each as its position, colour and texture coordinate. */
 function vertices(floats: readonly number[]) {
@@ -143,6 +143,28 @@ test('a point is projected onto the 768×432 screen: ahead at the centre, k pixe
   near(upRight.y, 216 - ahead.k, 'up is -y');
   near(project(cam, m, 0, 1, 10).k, (scale * 216) / 0.04, 'behind, k is held at a depth of .04');
   near(project({ ...cam, fov: Math.PI / 2 }, basis({ ...cam, fov: Math.PI / 2 }), 0, 1, -2).k, 108, 'fov is vertical');
+});
+
+test('every shape sees at least all of the 16∶9 view: a wider one more at the sides, a narrower one more above', () => {
+  assert.deepEqual(zoom(768, 432), [1, 1], 'the reference, exactly');
+  assert.deepEqual(zoom(1536, 864), [1, 1]);
+  const cam = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+  const m = basis(cam);
+  // Two points the reference shows at its right edge and at its top edge.
+  const across = (384 * 10) / (216 * m.scale),
+    up = 10 / m.scale;
+  near(project(cam, m, across, 0, -10).x, 768, 'the right edge, at 16∶9');
+  near(project(cam, m, 0, up, -10).y, 0, 'the top edge, at 16∶9');
+  // Each shape: its screen, then where those two points fall on it.
+  const shapes: [number, number, number, number][] = [
+    [1024, 432, 896, 0],
+    [576, 432, 576, 54],
+    [432, 432, 432, 216 - 216 * (432 / 768)],
+  ];
+  for (const [width, height, x, y] of shapes) {
+    near(project(cam, m, across, 0, -10, width, height).x, x, `the right edge on ${width}×${height}`);
+    near(project(cam, m, 0, up, -10, width, height).y, y, `the top edge on ${width}×${height}`);
+  }
 });
 
 test('a batch packs plain, then tiles and sprites by picture as first drawn, then glow; empty ones are left out', () => {

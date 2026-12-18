@@ -4,7 +4,7 @@
 // drawn with WebGPU into a texture the caller gives.
 import { artAt, type ArtName } from '../../platform/art.ts';
 import { adaptMaterials } from './adapter.ts';
-import { type DeckCamera, type Group, inflate, look } from './frame.ts';
+import { type DeckCamera, type Group, inflate, look, widened } from './frame.ts';
 import { newCanvas, paper } from './ink.ts';
 import { MASK_SIZE, paintMask } from './mask.ts';
 import { drawSheet, type Index, makeMaterials } from './pixels.ts';
@@ -67,8 +67,9 @@ function drawn(): [Scene, Scene, Draw] {
 }
 
 /** The Keel's scenes. `show` and `ship` draw a picture of the size of the texture they are given, 768 by 432 as the
- *  reference draws it, premultiplied by its alpha: the ship's is clear around the hull but for the glow, the deck's
- *  is opaque. `mask` is the crossing's silhouette, there once `prepare` is done. */
+ *  reference draws it, seeing more at the sides where it is wider and more above and below where it is narrower,
+ *  premultiplied by its alpha: the ship's is clear around the hull but for the glow, the deck's is opaque. `mask` is
+ *  the crossing's silhouette, there once `prepare` is done. */
 export const Keel = {
   mask: null as OffscreenCanvas | null,
 
@@ -89,14 +90,19 @@ export const Keel = {
   /** Draws the deck from the game's camera `c` into `target`, the galaxy chart turned for time `t`, seconds. */
   show(c: Camera, t: number, target: GPUTexture): void {
     const [deck, , paint] = drawn();
-    const hfov = (2 * Math.atan((Math.tan(c.fov * 0.5) * 16) / 9) * 180) / Math.PI;
+    const wide = (2 * Math.atan((Math.tan(c.fov * 0.5) * 16) / 9) * 180) / Math.PI;
+    const hfov = widened(wide, target.width, target.height);
     paint(deck, { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, rotation: t * 0.071 }, state, target);
   },
 
   /** Draws the ship from outside into `target`; it holds still whatever the time `_t`. */
   ship(_t: number, target: GPUTexture): void {
     const [, hull, paint] = drawn();
-    const cam: DeckCamera = look({ eye: [-14, 6.5, 15], target: [0.4, 0, 0], hfov: 51 });
+    const cam: DeckCamera = look({
+      eye: [-14, 6.5, 15],
+      target: [0.4, 0, 0],
+      hfov: widened(51, target.width, target.height),
+    });
     paint(hull, cam, state, target);
   },
 };

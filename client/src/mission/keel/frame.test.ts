@@ -12,6 +12,7 @@ import {
   VERTEX_BYTES,
   vertexAt,
   viewOf,
+  widened,
 } from './frame.ts';
 
 const group = (over: Partial<Group>): Group => ({
@@ -100,4 +101,13 @@ test('a camera looking at a point faces it', () => {
   const toward = [14.4, -6.5, -15].map((v) => v / Math.hypot(14.4, -6.5, -15));
   close(view.subarray(12, 15), toward);
   assert.equal(cam.hfov, 51);
+});
+
+test('a wider picture than 16∶9 widens the field of view across and keeps it down; a narrower one keeps it across', () => {
+  assert.equal(widened(51, 768, 432), 51);
+  assert.equal(widened(51, 576, 432), 51, 'narrower: the same across, more above and below');
+  // The vertical focal length the reference's 16∶9 picture has, kept on a picture 2.4 times as wide as it is tall.
+  const down = (hfov: number, w: number, h: number) =>
+    viewOf({ eye: [0, 0, 0], yaw: 0, pitch: 0, hfov }, w, h, 0, [0, 0])[17]!;
+  close([down(widened(51, 1024, 432), 1024, 432)], [down(51, 768, 432)]);
 });

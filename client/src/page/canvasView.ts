@@ -1,8 +1,8 @@
 // The canvas's size in the device's own pixels, told to the game as it changes. The browser says it exactly where it
 // can (`devicePixelContentBoxSize`, which Safari lacks); elsewhere it is the CSS size times the pixel ratio, and a
 // change of ratio alone (a window moved to another screen, a zoom) is heard through a media query, since the CSS size
-// did not change.
-import type { View } from '../platform/messages.ts';
+// did not change. The screen's safe area goes with it, for the game to place its HUD inside.
+import type { Insets, View } from '../platform/messages.ts';
 
 /** A box's size as a ResizeObserver gives it: across (inline) and down (block). */
 interface BoxSize {
@@ -31,11 +31,25 @@ export function viewOf(observed: Observed, pixelRatio: number): View {
   };
 }
 
-/** Tells `said` the canvas's view at once, and again each time it changes. */
+/** The safe area's insets, which the menus' style gives the canvas as its scroll margins (`menuLook.ts`); none where
+ *  they are not lengths. */
+function safeArea(canvas: HTMLCanvasElement): Insets {
+  const margins = getComputedStyle(canvas);
+  const inset = (margin: string) => Number.parseFloat(margin) || 0;
+  return [
+    inset(margins.scrollMarginTop),
+    inset(margins.scrollMarginRight),
+    inset(margins.scrollMarginBottom),
+    inset(margins.scrollMarginLeft),
+  ];
+}
+
+/** Tells `said` the canvas's view at once, and again each time it changes, with the safe area as it is then: a phone
+ *  turned changes both. */
 export function watchCanvas(canvas: HTMLCanvasElement, said: (view: View) => void): void {
   let last: Observed | null = null;
   const tell = () => {
-    if (last) said(viewOf(last, devicePixelRatio));
+    if (last) said({ ...viewOf(last, devicePixelRatio), safe: safeArea(canvas) });
   };
   const observer = new ResizeObserver((entries) => {
     last = entries[0] ?? last;

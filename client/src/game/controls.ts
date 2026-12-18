@@ -1,7 +1,7 @@
 // The player's input as The Hollow Orbit reads it (`game.js` `setup` and `controls`, `touch.js`): the keys held and
 // pressed, the mouse's buttons and its look, the pad's sticks, dead zones, curves and buttons, and the fingers on the
 // touch controls. The page hears the events; here each does what the reference's listener did, in the order heard.
-import { coordinates, touchButtons } from '../mission/scene/touch.ts';
+import { coordinates, spot, steers, touchButtons } from '../mission/scene/touch.ts';
 import { abs, clamp, hypot, reels } from '../mission/scene/shared.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
@@ -116,8 +116,11 @@ function look(shell: Shell, event: Move): void {
 }
 
 function fingerDown(shell: Shell, id: number, x: number, y: number): void {
-  const button = touchButtons().find(([, a, b, radius]) => hypot(a - x, b - y) < radius + 4);
-  const k = button ? button[4] : x < 300 ? 'move' : 'turn';
+  const button = touchButtons().find((held) => {
+    const [across, down] = spot(held);
+    return hypot(across - x, down - y) < held[3] + 4;
+  });
+  const k = button ? button[4] : steers(x) ? 'move' : 'turn';
   if (k === 'pause') return shell.togglePause();
   shell.touches.set(id, { k, x, y, u: x, v: y });
   if (button) shell.action(k);

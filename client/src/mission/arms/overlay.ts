@@ -1,5 +1,6 @@
 // The first-person view on the 2D overlay, as The Hollow Orbit's `arms/arms.js` draws it each frame: the weapon cel at
-// four times its size with its muzzle flash, the throwing hands, and the HUD panel over them.
+// four times its size with its muzzle flash, the throwing hands, and the HUD panel over them. On a screen of another
+// shape the hands keep to its middle and its foot, and the panel's instruments to their edges and its middle.
 import { cast } from './beacon.ts';
 import { LEFT_PAD, VIEW_STRIDE, fluid, prepareWeaponCel } from './cel.ts';
 import { fragCast } from './frag.ts';
@@ -8,6 +9,7 @@ import { hub, reticle, vitals, type HudState, type Layout, type Slot } from './h
 import { C, clamp, painter } from './painter.ts';
 import { frame, muzzle, pose, ports } from './pose.ts';
 import { ARMORY, getTone, iconAtlas, live, page, prepare, rawCel, requested, shown } from './sheets.ts';
+import { edges, REF_SCREEN, type Edges } from '../scene/screen.ts';
 
 const round = Math.round;
 const viewCel = page(VIEW_STRIDE, 108);
@@ -110,7 +112,9 @@ function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
 }
 
 const layout: Layout = { cx: 384, cy: 216, foot: 419, x: 13, end: 755, vitals: 151, hub: 164, slim: false };
-function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
+/** The reference's own screen: nothing moves. */
+const still = edges(REF_SCREEN);
+function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges) {
   const p = painter(
     {
       rect(x, y, w, h, c) {
@@ -130,7 +134,14 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
     hp = clamp(s.hp ?? 100, 0, 100);
   const shooting = s.action === 'fire' && age < (gun?.interval || 0.32);
   const aim = s.aim > 0.5 && s.action !== 'reload' && s.action !== 'throw' && s.action !== 'frag';
-  const l = layout,
+  const l: Layout = {
+      ...layout,
+      cx: layout.cx + e.x,
+      cy: layout.cy + e.y,
+      foot: layout.foot + e.b,
+      x: layout.x + e.l,
+      end: layout.end + e.r,
+    },
     stamina = Number.isFinite(s.stamina);
   const reload = gun && s.action === 'reload' && age < gun.reload ? clamp(age / gun.reload) : null;
   const swap =
@@ -207,7 +218,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
     box(l.cx - 1, l.cy - 1, 3, 3, C.ice);
   }
   if (!stamina || s.ordnance === 'ready' || s.ordnance === 'inbound') {
-    const y = stamina && s.ordnance === 'inbound' ? 58 : l.foot - (stamina ? 76 : 20),
+    const y = stamina && s.ordnance === 'inbound' ? 58 + e.t : l.foot - (stamina ? 76 : 20),
       x = l.x,
       w = l.vitals;
     if (stamina) bevel(x, y - 2, w, 22, 4, C.ink, C.glass, true);
@@ -253,17 +264,21 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
   }
 }
 
-/** Draws the hands, the weapon and the HUD for the snapshot `s` on the overlay `ctx` (768×432 logical pixels). */
-export function draw(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState): void {
+/** Draws the hands, the weapon and the HUD for the snapshot `s` on the overlay `ctx` (768×432 logical pixels at
+ *  16∶9), each moved by the screen's edges `e`. */
+export function draw(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges = still): void {
   const tone = getTone(s.tone ?? s.skin);
   if (tone !== requested?.tone) void prepare(tone);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   if (guns[s.gun!] && live) {
+    ctx.save();
+    ctx.translate(e.x, e.h - 432);
     held(ctx, s);
     if (s.action === 'throw') cast(ctx, s.age!, s.steady);
     if (s.action === 'frag') fragCast(ctx, s.age!);
+    ctx.restore();
   }
-  if (s.hud !== false) panel(ctx, s);
+  if (s.hud !== false) panel(ctx, s, e);
   ctx.restore();
 }

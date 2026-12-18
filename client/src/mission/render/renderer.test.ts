@@ -98,7 +98,7 @@ const CAM: Camera = { x: 0, y: 1.6, z: -5, yaw: 0, pitch: 0 };
 
 async function made() {
   const gpu = recordingDevice();
-  const g: G = await renderer(gpu.device, screen);
+  const g: G = await renderer(gpu.device, () => screen);
   // The uniform buffer is the first buffer made.
   const frame = () => gpu.buffers[0]?.data ?? new Float32Array(0);
   return { ...gpu, g, frame };
@@ -222,6 +222,25 @@ test("the frame's uniforms: the camera, outdoors or in, the sky's time and the v
     [0x11, 0x18, 0x22].map((x) => Math.fround(x / 255)),
   );
   assert.deepEqual(at('vault', 3), [-1, 0, 0]);
+});
+
+test('each frame is drawn at the size its target has as it begins, the projection narrowed to its shape', async () => {
+  const gpu = recordingDevice();
+  let target = screen;
+  const g = await renderer(gpu.device, () => target);
+  const at = (field: keyof typeof AT) => gpu.buffers[0]?.data[AT[field]] ?? NaN;
+  g.begin(CAM, true);
+  g.end();
+  assert.deepEqual([at('zoomX'), at('zoomY'), at('height')], [1, 1, 432], 'the reference at 16∶9');
+  target = { ...screen, width: 1024, height: 432 };
+  g.begin(CAM, true);
+  g.end();
+  assert.deepEqual([at('zoomX'), at('zoomY'), at('height')], [0.75, 1, 432], 'wider: the same vertical field of view');
+  assert.equal(g.project(0, 1.6, -15).x, 512, "ahead is the wider screen's middle");
+  target = { ...screen, width: 576, height: 432 };
+  g.begin(CAM, true);
+  g.end();
+  assert.deepEqual([at('zoomX'), at('zoomY'), at('height')], [1, 0.75, 432], 'narrower: the same horizontal one');
 });
 
 test("the frame's vertices reuse one buffer until they outgrow it, when it is replaced", async () => {
