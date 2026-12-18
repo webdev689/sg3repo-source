@@ -27,14 +27,14 @@ import { WORDS } from '../platform/words.ts';
 import { loadMission, type MissionInput, type MissionOptions } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
 import { FixedStep } from './fixedStep.ts';
-import { startFrames } from './frames.ts';
+import { SAVER_FPS, startFrames } from './frames.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
 import { Shell } from './shell.ts';
 import { sparked } from './sparks.ts';
 
 /** The settings before the page says its own: the reference's. */
-const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: 0.78, sens: 1 };
+const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: 0.78, sens: 1, saver: false };
 
 /** The longest frame the reference steps whole, seconds: a longer one is let go. */
 const FRAME_MOST_S = 0.14;
@@ -268,5 +268,6 @@ export async function runGame(
     new FrameGuard((error) => platform.fault(error)),
     meter,
     requestAnimationFrame,
+    () => (shell.prefs.saver ? SAVER_FPS : null),
   );
 }

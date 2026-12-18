@@ -32,7 +32,7 @@ test('what the page says before the game has loaded is kept for it: the view, th
 
 test("the page's settings are kept for the game, the last sent, and its menu choices are taken once each", () => {
   const { sent, link } = linkSending();
-  const prefs = { steady: true, assist: true, story: false, volume: 0.5, sens: 1 };
+  const prefs = { steady: true, assist: true, story: false, volume: 0.5, sens: 1, saver: false };
   assert.equal(link.prefs, null);
   link.heard({ kind: 'prefs', prefs: { ...prefs, volume: 0 } });
   link.heard({ kind: 'prefs', prefs });

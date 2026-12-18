@@ -39,6 +39,7 @@ No Shores' split of the game into a worker that draws with WebGPU and a page tha
 - The page's `AudioContext` woken by a gesture, and the game's sounds set a little ahead on its clock.
 - The device asked for while the game's code loads, one frame waiting on the GPU at most, `FrameGuard`, the GPU timer
   ring, the frame meter and the `?perf` readout, and a reload, limited, when the device is lost.
+- Frame pacing: a touch screen's battery saver draws at most 30 frames a second ([[Touch Screens Get a Battery Saver]]).
 
 ## What is better
 
@@ -67,8 +68,6 @@ No Shores' split of the game into a worker that draws with WebGPU and a page tha
   address and media queries sent to the game, and the splash: each comes with a part that needs it.
 - The render scale and its automatic setting: the mission draws its world at the reference's 432 lines, so the GPU's
   work hardly grows with the screen and there is nothing to scale down ([[Performance]]).
-- Frame pacing, the phone's 30 frames a second to save its battery: it comes with a setting for it in the mission's
-  menus, which are ChatGPT's.
 - The sound engine's operations sent to the page: they come with the game's own sounds, where the mission's score
   plays on the page.
 - No Shores' game itself: the game page draws each body as a placeholder disc until the owner sets what is in the

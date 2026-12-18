@@ -28,6 +28,7 @@ export function readPrefs(kept: string | null, steady: boolean): Prefs {
         story: !!read.story,
         volume: clamp(read.volume),
         sens: clamp(Number(read.sens) || 1, 0.25, 2),
+        saver: !!read.saver,
       };
   } catch {
     // A copy it cannot read leaves the settings fresh.
@@ -75,6 +76,8 @@ export class Menus implements Panel {
   readonly overlay: HTMLCanvasElement;
   readonly page: Document;
   prefs: Prefs;
+  /** Whether the screen is touched, where the settings offer the battery saver. */
+  private readonly touchScreen: boolean;
   private readonly canvas: HTMLCanvasElement;
   private readonly send: (message: ToGame) => void;
   private readonly gesture: (event: Event) => void;
@@ -117,6 +120,7 @@ export class Menus implements Panel {
       // A browser that keeps nothing starts with fresh settings.
     }
     this.prefs = readPrefs(kept, view.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this.touchScreen = view.matchMedia('(pointer: coarse)').matches;
     this.send({ kind: 'prefs', prefs: this.prefs });
     this.panel.addEventListener('keydown', (event) => {
       this.gesture(event);
@@ -324,7 +328,7 @@ export class Menus implements Panel {
 
   private openPaused(run: Paused): void {
     this.paused = run;
-    this.panel.innerHTML = pausedCard(run, this.prefs);
+    this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen);
     this.part('callsign').textContent = run.alias;
     if (faceless(run.step)) {
       const face = this.part('face');
@@ -334,7 +338,7 @@ export class Menus implements Panel {
     this.pauseSelect(0, false);
     for (let i = 0; i < TAB_COUNT; i++) this.click('pauseTab' + i, () => this.pauseSelect(i));
     this.values();
-    for (const name of ['volume', 'sens', 'steady', 'assist', 'story'])
+    for (const name of ['volume', 'sens', 'steady', 'assist', 'story', ...(this.touchScreen ? ['saver'] : [])])
       this.part<HTMLInputElement>(name).oninput = (event) => this.changed(event.target as HTMLInputElement);
     this.click('continue', () => this.resume());
     this.click('return', () => this.choose({ kind: 'saveTitle' }));

@@ -213,8 +213,8 @@ function pauseControls(run: Paused): string {
   );
 }
 
-/** The Settings tab, as `prefs` stand. */
-function pauseSettings(run: Paused, prefs: Prefs): string {
+/** The Settings tab, as `prefs` stand, with the battery saver on a `touchScreen`. */
+function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string {
   const sliders = (
     [
       ['volume', 'Volume'],
@@ -245,6 +245,7 @@ function pauseSettings(run: Paused, prefs: Prefs): string {
       ['assist', 'Aim assistance'],
       ['story', 'Reduced damage'],
       ['steady', 'Reduced motion'],
+      ...(touchScreen ? ([['saver', 'Battery saver']] as const) : []),
     ] as const
   )
     .map(
@@ -269,8 +270,9 @@ function pauseSettings(run: Paused, prefs: Prefs): string {
   );
 }
 
-/** The pause menu whole: its tabs, the recruit's identity, each tab's page, and its footer. */
-export function pausedCard(run: Paused, prefs: Prefs): string {
+/** The pause menu whole: its tabs, the recruit's identity, each tab's page, and its footer; the battery saver among
+ *  the settings on a `touchScreen`. */
+export function pausedCard(run: Paused, prefs: Prefs, touchScreen = false): string {
   const onboard = ['orbit', 'meeting'].includes(run.step);
   const slots = onboard
     ? '<div class="objective"><small>Iron Vow</small><h2>Field kit stowed</h2><p>Your weapons and ordnance are stored aboard the vessel.</p></div>'
@@ -291,7 +293,7 @@ export function pausedCard(run: Paused, prefs: Prefs): string {
       )
       .join('') +
     '</nav>';
-  const views = [pauseVessel(run), slots, pauseDossier(run), pauseControls(run), pauseSettings(run, prefs)]
+  const views = [pauseVessel(run), slots, pauseDossier(run), pauseControls(run), pauseSettings(run, prefs, touchScreen)]
     .map(
       (html, j) =>
         '<section role="tabpanel" id="pauseView' +

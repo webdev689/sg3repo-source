@@ -28,6 +28,8 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   into is made that way, as ChatGPT's `arms.js` makes them (`page(w, h, true)`): the held weapon's cel, read each time
   it changes, and the hands painted at boot. A surface drawn turned stays on the GPU, where it draws as the reference
   does.
+- **A battery saver on a touch screen.** On, the game draws at most 30 frames a second
+  ([[Touch Screens Get a Battery Saver]]).
 - **Measured on the device.** `?perf` in the address shows each frame's time and its worst, the game thread's own
   work, and the GPU's time for every pass in the frame: the world, the Keel's five, and the stack.
 

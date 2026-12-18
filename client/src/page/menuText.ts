@@ -69,7 +69,14 @@ export const recordActions: Readonly<Record<string, string>> = {
 };
 
 /** The settings a browser starts with, and returns to as its record is erased: reduced motion as it asks. */
-export const freshPrefs = (steady: boolean): Prefs => ({ steady, assist: true, story: false, volume: 0.78, sens: 1 });
+export const freshPrefs = (steady: boolean): Prefs => ({
+  steady,
+  assist: true,
+  story: false,
+  volume: 0.78,
+  sens: 1,
+  saver: false,
+});
 
 /** How many team tags `tags` holds, one bit each. */
 export const stampMask = (tags: number): number => (tags & 1) + ((tags >> 1) & 1) + ((tags >> 2) & 1);

@@ -35,8 +35,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ChatGPT's build. A tab other than the one signing in keeps the guest's token until it reloads.
 - **Performance** ([[Performance]]): the game, the page and a room played alone each run on a thread of their own; the
   2D layer is a canvas the browser stacks, so a frame copies nothing the size of the screen; read backs never wait on
-  the GPU; and `?perf` times every GPU pass. Measured only with a software GPU. A phone's battery saver (a 30 a second
-  frame cap, as No Shores has) waits on the owner, as a setting in ChatGPT's menus.
+  the GPU; and `?perf` times every GPU pass. Measured only with a software GPU. A touch screen's battery saver draws at
+  most 30 frames a second ([[Touch Screens Get a Battery Saver]]).
 - **The game is live** ([[Everything Merges and Deploys]]): each push to main deploys the accounts, the rooms, the art
   and the page at stargrim.pages.dev, which plays online in them ([[Deploying]]). The accounts on the Workers Free plan
   serve guests and made a password account live, though how near its processor limit the hashing runs is unmeasured
