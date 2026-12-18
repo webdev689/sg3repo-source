@@ -1,0 +1,105 @@
+// What each of The Hollow Orbit's menus shows of the run, as `src/interface.js` reads it when it opens one: the
+// pause menu's one look at the run, the forms' fields, defeat's checkpoint and the debrief's tags. The page builds
+// the menu from it.
+import type { Fallen, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
+import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
+import { combatSteps, factionKeys, hypot, lostTeam } from '../mission/scene/shared.ts';
+
+/** What the menus show of the mission's parts: each gun as the arms name it, and the crew's options for a look. */
+export interface Kit {
+  readonly guns: Readonly<Record<Gun, MenuGun>>;
+  readonly options: Readonly<Record<string, readonly string[]>>;
+}
+
+/** A gun as the menus name it. */
+function named(kit: Kit, gun: Gun): MenuGun {
+  const { name, icon, mag, feed } = kit.guns[gun];
+  return { name, icon, mag, feed };
+}
+
+/** `run.readTag()`: the lost team member whose tag is in reach, in the steps tags are found in. */
+export function readTag(run: MissionState): (typeof lostTeam)[number] | null {
+  if (!['survivors', 'vault', 'breach'].includes(run.step)) return null;
+  return lostTeam.find((member) => hypot(member.x - run.p.x, member.z - run.p.z) < 2.72) ?? null;
+}
+
+/** `pauseGun(k)`'s reading of the gun `k`: null where it is not carried. */
+function carried(kit: Kit, run: MissionState, k: Gun | ''): GunCarried | null {
+  if (!k || run.ammo[k] === undefined) return null;
+  return { ...named(kit, k), ammo: run.ammo[k], active: run.gun === k, action: run.action };
+}
+
+/** How the player last played, as the pause menu words its keys. */
+export interface Played {
+  readonly touch: boolean;
+  readonly pad: boolean;
+  readonly storable: boolean;
+}
+
+/** The pause menu's look at `run`, played on `profile` as `played`, its parts named from `kit`. */
+export function pausedOf(kit: Kit, run: MissionState, profile: MissionFile, played: Played): Paused {
+  const live = run.host.filter((enemy) => enemy.hp > 0);
+  const recover = readTag(run);
+  const team: Fallen[] = lostTeam.map(({ id, name, role, line }) => ({ id, name, role, line }));
+  return {
+    kind: 'paused',
+    step: run.step,
+    alias: profile.alias,
+    save: profile.save,
+    storable: played.storable,
+    practice: !!profile.practice,
+    drill: !!profile.drill,
+    touch: played.touch,
+    pad: played.pad,
+    tags: profile.tags,
+    starter: profile.starter,
+    origin: profile.origin,
+    outfit: kit.options['outfit']?.[profile.look.outfit] ?? '',
+    live: live.length,
+    mask: live.find((enemy) => enemy.kind === 'bulwark')?.mask || 0,
+    recover: recover && { id: recover.id, name: recover.name },
+    wave: run.wave,
+    note: run.note && { who: run.note.who, text: run.note.text },
+    primary: carried(kit, run, profile.starter),
+    support: carried(kit, run, 'Gatling'),
+    ordnance: run.ordnance,
+    frags: run.frags,
+    age: run.age,
+    time: run.t,
+    evadeAt: run.evadeAt,
+    hp: run.p.hp,
+    stamina: run.p.stam,
+    tired: run.p.tired,
+    combat: combatSteps.includes(run.step),
+    team,
+  };
+}
+
+/** The menu `kind` opens on, of `run` played on `profile`, its parts named from `kit`. */
+export function menuOf(
+  kit: Kit,
+  kind: Exclude<Menu['kind'], 'paused'>,
+  run: MissionState,
+  profile: MissionFile,
+  storable: boolean,
+): Menu {
+  switch (kind) {
+    case 'account':
+      return { kind, storable };
+    case 'create':
+      return { kind, alias: profile.alias, look: { ...profile.look }, options: kit.options };
+    case 'history':
+      return {
+        kind,
+        alias: profile.alias,
+        origin: profile.origin,
+        path: profile.path,
+        // `factionKeys[path - 1]`: the first path and the last issue at random.
+        issue: [null, ...factionKeys.map((gun) => named(kit, gun))],
+      };
+    case 'defeat':
+      return { kind, respawn: run.respawn };
+    case 'complete':
+      return { kind, tags: profile.tags, practice: !!profile.practice };
+  }
+}

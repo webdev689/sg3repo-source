@@ -3,7 +3,6 @@
 // them, then at `end` the sky, every batch's plain faces, tiles and sprites with depth, and last their glows added
 // without depth writes. Uniforms are written once, at `end`, so the last `light` of a frame lights all of it, as the
 // reference's do.
-import { configureCanvas } from '../../gpu/start.ts';
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import type { Camera, G, Picture, Point } from './g.ts';
 import {
@@ -59,13 +58,12 @@ const ADD: GPUBlendState = {
 const WHITE = [1, 1, 1] as const;
 
 /**
- * A world renderer drawing into `canvas`, which it configures for `device`; its pipelines made without stalling the
- * thread. Each frame is `begin`, the shapes, then `end`, which draws it. Pictures are uploaded the first time they
- * are drawn and again after `dirty`.
+ * A world renderer drawing into `target`, the reference's 768×432 screen, on `device`; its pipelines made without
+ * stalling the thread. Each frame is `begin`, the shapes, then `end`, which draws it. Pictures are uploaded the first
+ * time they are drawn and again after `dirty`.
  */
-export async function renderer(device: GPUDevice, canvas: OffscreenCanvas): Promise<G> {
-  const context = configureCanvas(device, canvas);
-  const format = navigator.gpu.getPreferredCanvasFormat();
+export async function renderer(device: GPUDevice, target: GPUTexture): Promise<G> {
+  const { format } = target;
   const module = device.createShaderModule({ code: WORLD_SHADER });
   const both = SHADER_STAGE.vertex | SHADER_STAGE.fragment;
   const frameLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: both, buffer: {} }] });
@@ -190,7 +188,7 @@ export async function renderer(device: GPUDevice, canvas: OffscreenCanvas): Prom
       uniforms[AT.day] = out ? 1 : 0;
       uniforms.set(rgb(out ? '#dac19b' : '#1c2830'), AT.haze);
       uniforms.set(rgb(out ? '#44555f' : '#111822'), AT.zenith);
-      uniforms[AT.height] = canvas.height;
+      uniforms[AT.height] = target.height;
     },
     project: (x, y, z) => project(g.cam, m, x, y, z),
     light(x, y, z, color, energy, range) {
@@ -228,7 +226,6 @@ export async function renderer(device: GPUDevice, canvas: OffscreenCanvas): Prom
       uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
       list.push(finish(b, false));
       device.queue.writeBuffer(frameBuffer, 0, uniforms);
-      const target = context.getCurrentTexture();
       if (!depth || depth.width !== target.width || depth.height !== target.height) {
         depth?.destroy();
         depth = device.createTexture({

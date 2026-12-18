@@ -88,19 +88,8 @@ function recordingDevice() {
   return { device: device as unknown as GPUDevice, pipelines, buffers, textures, uploads, passes };
 }
 
-/** A WebGPU canvas context as the thread's globals know it, handing out a texture of the canvas's size. */
-class ContextForTests {
-  configure(): void {}
-  getCurrentTexture() {
-    return { width: 768, height: 432, createView: () => ({}) };
-  }
-}
-Object.assign(globalThis, { GPUCanvasContext: ContextForTests });
-Object.defineProperty(navigator, 'gpu', {
-  value: { getPreferredCanvasFormat: () => 'bgra8unorm' },
-  configurable: true,
-});
-const canvas = { width: 768, height: 432, getContext: () => new ContextForTests() } as unknown as OffscreenCanvas;
+/** The screen the world is drawn into. */
+const screen = { width: 768, height: 432, format: 'bgra8unorm', createView: () => ({}) } as unknown as GPUTexture;
 
 /** A picture of `width` by `height`. */
 const picture = (name: string, width = 4, height = 4) => ({ name, width, height }) as unknown as OffscreenCanvas;
@@ -109,7 +98,7 @@ const CAM: Camera = { x: 0, y: 1.6, z: -5, yaw: 0, pitch: 0 };
 
 async function made() {
   const gpu = recordingDevice();
-  const g: G = await renderer(gpu.device, canvas);
+  const g: G = await renderer(gpu.device, screen);
   // The uniform buffer is the first buffer made.
   const frame = () => gpu.buffers[0]?.data ?? new Float32Array(0);
   return { ...gpu, g, frame };

@@ -1,34 +1,67 @@
-// The game, once its thread has a device: the canvas configured, the renderer made and combat loaded together,
-// the room joined, and the frames begun. Each frame plays the ticks its time adds up to, each with the controls held,
-// and draws every body the room's link reports from above, north up, the view on the player's own. Loaded by the
-// thread's entry while the device is asked for, so the two come at once.
+// The Hollow Orbit, once its thread has a device: booted as ChatGPT's `boot()` boots it (every part ready, the fonts,
+// the poster), the room joined, its run made from the room's start, and the frames begun. Each frame hears the input,
+// plays the ticks its time adds up to at the rules' 60 a second, each with the controls held, and paints the run the
+// way `frame(t)` does: not while it is paused or down. Loaded by the thread's entry while the device is asked for.
 import { realClock } from '../../../shared/rooms/clock.ts';
-import { fitted, sizeCanvas } from '../gpu/canvasSize.ts';
+import { ROOM_NAMES } from '../../../shared/rooms/roomNames.ts';
+import { sizeCanvas } from '../gpu/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { GpuTimer } from '../gpu/gpuTimer.ts';
-import { Renderer } from '../gpu/renderer.ts';
-import { configureCanvas, watchDevice } from '../gpu/start.ts';
-import { type RoomThread, dialFor } from '../net/channels.ts';
-import { openRoomLink } from '../net/roomLink.ts';
-import type { View } from '../platform/messages.ts';
+import { watchDevice } from '../gpu/start.ts';
+import { Keel } from '../mission/keel/keel.ts';
+import { renderer } from '../mission/render/renderer.ts';
+import type { Particle, Run } from '../mission/run.ts';
+import { Arms, Crew, Hostiles, Raum, Wreck } from '../mission/scene/elsewhere.ts';
+import type { Film } from '../mission/scene/frame.ts';
+import { paint } from '../mission/scene/paint.ts';
+import { AccountLink, TooManyTries } from '../net/accounts.ts';
+import { placeOf } from '../net/address.ts';
+import { dialAlone, dialOnline, type RoomThread } from '../net/channels.ts';
+import { openMissionLink } from '../net/missionLink.ts';
+import { artAt } from '../platform/art.ts';
+import { faces } from '../platform/fonts.ts';
+import type { FilmSaid, Prefs } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
-import { loadCombat } from '../rules/combat.ts';
-import { type Body, placeOf } from '../rules/walker.ts';
-import { Camera, type Point } from './camera.ts';
-import { HeldControls } from './controls.ts';
+import { WORDS } from '../platform/words.ts';
+import { loadMission, type MissionInput, type MissionOptions } from '../rules/mission.ts';
+import { controls, hear } from './controls.ts';
 import { FixedStep } from './fixedStep.ts';
 import { startFrames } from './frames.ts';
-import { PLACEHOLDER_LOOK } from './look.ts';
+import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
+import { Shell } from './shell.ts';
+import { sparked } from './sparks.ts';
 
-/** Where a body's feet are drawn from above: x east to the right, y south down, so north is up. */
-function drawnAt(body: Body): Point {
-  const { x, y } = placeOf(body);
-  return { x, y: -y };
+/** The settings before the page says its own: the reference's. */
+const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: 0.78, sens: 1 };
+
+/** The longest frame the reference steps whole, seconds: a longer one is let go. */
+const FRAME_MOST_S = 0.14;
+
+const optionsOf = ({ assist, story, steady }: Prefs): MissionOptions => ({ assist, story, steady });
+
+/** Loads the three faces into the thread's own fonts, which its 2D layer draws with. */
+async function loadFonts(): Promise<void> {
+  const fonts = (self as unknown as { fonts: FontFaceSet }).fonts;
+  await Promise.all(faces().map(async (face) => fonts.add(await face.load())));
 }
 
+/** The title's poster, `img#title`. */
+async function loadPoster(): Promise<ImageBitmap> {
+  const answer = await fetch(artAt('mission/title/poster'));
+  if (!answer.ok) throw new Error(`the poster did not load: ${answer.status}`);
+  return createImageBitmap(await answer.blob());
+}
+
+/** The title film as the 2D layer reads it: before the page shows a picture, not yet ready, so the poster shows. */
+const filmOf = (film: FilmSaid | null, poster: ImageBitmap): Film => ({
+  readyState: film?.frame ? film.readyState : 0,
+  currentTime: film?.currentTime ?? 0,
+  image: film?.frame ?? poster,
+});
+
 /** Starts the game on `device`, drawing into `canvas`, with what it has of the page in `platform`; alone, its room
- *  runs on a thread `startRoom` starts. Done once the first frame is asked for. */
+ *  runs on a thread `startRoom` starts. Done once the run is made and its first frame asked for. */
 export async function runGame(
   device: GPUDevice,
   canvas: OffscreenCanvas,
@@ -36,43 +69,184 @@ export async function runGame(
   startRoom: () => RoomThread,
 ): Promise<void> {
   watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
-  const context = configureCanvas(device, canvas);
-  const [renderer, combat] = await Promise.all([
-    Renderer.create(device, navigator.gpu.getPreferredCanvasFormat(), PLACEHOLDER_LOOK),
-    loadCombat(),
+  platform.menus({ kind: 'loading', loading: { kind: 'signal' } });
+  const layers = new Layers(device, canvas);
+  const booted = Promise.all([
+    renderer(device, layers.world),
+    loadMission(),
+    loadPoster(),
+    Keel.prepare(device, layers.bridge.format),
+    Crew.ready,
+    Raum.ready,
+    Arms.ready,
+    Hostiles.ready,
+    loadFonts(),
   ]);
+  const [world, mission, poster] = await booted.catch((error: unknown) => {
+    const why = error instanceof Error ? error.message : String(error);
+    platform.menus({ kind: 'loading', loading: { kind: 'failed', why } });
+    throw error;
+  });
+
+  const place = placeOf(platform.search);
+  const accounts = place.kind === 'online' ? new AccountLink(place.accounts, platform.store) : null;
+  const dial =
+    place.kind === 'online' && accounts ? dialOnline(place.rooms, ROOM_NAMES[0], accounts) : dialAlone(startRoom);
   const said = { line: platform.say.bind(platform), outdated: platform.outdated.bind(platform) };
-  const room = openRoomLink(dialFor(platform, startRoom), combat, said, realClock);
-  addEventListener('online', () => room.networkBack());
+  let heardPrefs = platform.prefs;
+  const joinedWith = optionsOf(heardPrefs ?? FIRST_PREFS);
+  const link = openMissionLink(dial, joinedWith, said, realClock, platform.store);
+  addEventListener('online', () => link.networkBack());
+
+  let portraitAt = '';
+  const shell = new Shell(
+    {
+      menus: (menu) => platform.menus(menu),
+      score: (command) => platform.sound.score(command),
+      lock: (want) => platform.lock(want),
+      film: (play) => platform.playFilm(play),
+      portrait: ({ look }, t) => {
+        // The crew paints a new portrait 16 times a second at most: one is sent each time it does.
+        const drawn = JSON.stringify(look) + Math.floor(t * 16);
+        if (drawn === portraitAt) return;
+        portraitAt = drawn;
+        createImageBitmap(Crew.portrait(look, t, false)).then(
+          (picture) => platform.menus({ kind: 'portrait', picture }),
+          (error: unknown) => platform.fault(error),
+        );
+      },
+      account: async (alias, password, returning) => {
+        // Alone, the entry is the reference's local record: nothing to ask.
+        if (!accounts) return null;
+        try {
+          return await (returning ? accounts.signIn(alias, password) : accounts.register(alias, password));
+        } catch (error) {
+          return error instanceof TooManyTries ? WORDS.tooManyTries : WORDS.accountsDown;
+        }
+      },
+      rejoin: () => link.rejoin(),
+      arms: (skin) => void Arms.prepare(skin).catch((error: unknown) => platform.fault(error)),
+    },
+    heardPrefs ?? FIRST_PREFS,
+    { guns: Arms.guns, options: Crew.options },
+  );
+  platform.onShown((hidden) => {
+    shell.shown(hidden);
+    last = null;
+  });
+
+  let sparks: Particle[] = [];
+  /** Steps the run a tick with `held` and what the shell asks of it, as the room will. */
+  const tick = (held: MissionInput): void => {
+    const before = shell.run;
+    const input: MissionInput = { ...held, ...shell.take() };
+    mission.tick(input);
+    link.ticked(input, mission.fingerprint());
+    const run = mission.state();
+    if (!run) return;
+    const events = mission.events();
+    sparks = sparked(sparks, before, run, events);
+    shell.stepped(run, events);
+  };
+
+  let started = false;
+  link.onStart(({ saved, seed }) => {
+    // A run that had left the title goes on through the crossing to its file, as the opening's start does.
+    const begin = started ? shell.run?.step !== 'title' : platform.begun;
+    let file: unknown = null;
+    try {
+      file = JSON.parse(saved ?? 'null');
+    } catch {
+      // A file that is no JSON is none.
+    }
+    mission.make(file, joinedWith, seed);
+    const run = mission.state();
+    if (!run) return;
+    sparks = [];
+    shell.made(run, mission.events());
+    const now = optionsOf(shell.prefs);
+    if (JSON.stringify(now) !== JSON.stringify(joinedWith)) shell.act({ options: now });
+    if (begin) shell.begin();
+    if (started) return;
+    started = shell.initialized = true;
+    platform.menus({ kind: 'loading', loading: null });
+    // Warm the still scenes behind the title, as the reference does: the poster covers the world until it shows.
+    const warm = (field: boolean, delay: number) =>
+      setTimeout(() => {
+        if (!['title', 'account'].includes(shell.run?.step ?? '')) return;
+        world.begin(field ? Raum.survey(0) : { x: 0, y: 1.6, z: -46, yaw: 0, pitch: 0 }, field);
+        if (field) Raum.draw(world, 0, -1);
+        else Wreck.draw(world, 0);
+        world.end();
+      }, delay);
+    warm(false, 420);
+    warm(true, 1150);
+  });
+
   const meter = platform.perfShown
-    ? new PerfMeter((perf) => platform.showPerf({ ...perf, link: room.measured }))
+    ? new PerfMeter((perf) => platform.showPerf({ ...perf, link: link.measured }))
     : null;
   const timer = meter && GpuTimer.forDevice(device, (milliseconds) => meter.gpuTook(milliseconds));
   meter?.timeWith(timer);
-  const [controls, steps, camera] = [new HeldControls(), new FixedStep(), new Camera()];
-  let laidOut: View | null = null;
-  let size = fitted(platform.view, device.limits.maxTextureDimension2D);
+  let steps = new FixedStep();
   let last: number | null = null;
-  let bodies: Point[] = [];
+  let painting = false;
+  let showing: Showing = { screenHidden: true, bridgeHidden: true };
+  let cursor = '';
   startFrames(
     {
-      resize: () => {
-        if (platform.view === laidOut) return;
-        laidOut = platform.view;
-        size = sizeCanvas(canvas, laidOut, device.limits.maxTextureDimension2D);
-      },
+      resize: () => void sizeCanvas(canvas, platform.view, device.limits.maxTextureDimension2D),
       step: (now) => {
-        controls.heard(platform.takeInput());
-        const seconds = last === null ? 0 : (now - last) / 1000;
+        const seconds = last === null ? 0 : Math.min(Math.max((now - last) / 1000, 0), FRAME_MOST_S);
         last = now;
-        for (let ticks = steps.advance(seconds); ticks > 0; ticks--) room.tick(controls.now(platform.pad));
-        const { own, others } = room.drawn(seconds, steps.share);
-        const centre = camera.follow(own && drawnAt(own), seconds);
-        const drawn = [...others.values(), ...(own ? [own] : [])].map(drawnAt);
-        bodies = drawn.map(({ x, y }) => ({ x: x - centre.x, y: y - centre.y }));
+        hear(shell, platform.takeInput(), platform.view);
+        for (const choice of platform.takeChoices()) shell.choose(choice);
+        if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
+        const run = shell.run;
+        painting = false;
+        if (!run) return;
+        const held = controls(shell, platform.pad);
+        const plays = !shell.paused && !run.dead;
+        // A paused or fallen run steps only to take what the shell asks of it: a tick of it stands still.
+        let ticks = plays ? steps.advance(seconds) : shell.asking ? 1 : 0;
+        for (; ticks > 0; ticks--) {
+          const step = shell.run?.step;
+          tick(held);
+          if (shell.run?.step !== step) {
+            steps = new FixedStep();
+            break;
+          }
+        }
+        painting = plays || (!!shell.run && !shell.paused && !shell.run.dead);
       },
       beforeDraw: () => platform.sound.flush(),
-      draw: () => renderer.draw(context.getCurrentTexture(), bodies, size, timer?.writes()),
+      draw: () => {
+        const run = shell.run;
+        const profile = shell.profile;
+        if (painting && run && profile) {
+          const player = { ...run.p, ...shell.facing() };
+          const shown = paint({
+            run: { ...run, p: player, fx: sparks, dead: run.dead ? 1 : 0 } as unknown as Run,
+            profile,
+            prefs: shell.prefs,
+            ctx: layers.ctx,
+            g: world,
+            touchMode: shell.touchMode,
+            padMode: shell.padMode,
+            touches: shell.touches,
+            saved: run.saved,
+            frozen: false,
+            poster,
+            video: filmOf(platform.film, poster),
+            bridge: layers.bridge,
+          });
+          layers.painted();
+          showing = shown;
+          if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });
+          if (shown.portrait) shell.portrait();
+        }
+        layers.draw(showing, timer?.writes());
+      },
     },
     device.queue,
     new FrameGuard((error) => platform.fault(error)),
