@@ -16,9 +16,14 @@ export class FixedStep {
   /** How many ticks a frame `seconds` long plays. */
   advance(seconds: number): number {
     this.carry += Math.max(0, seconds);
-    const ticks = Math.min(Math.floor(this.carry / TICK_SECONDS), TICKS_MOST);
+    const ticks = Math.min(Math.max(0, Math.floor(this.carry / TICK_SECONDS)), TICKS_MOST);
     this.carry = ticks === TICKS_MOST ? 0 : this.carry - ticks * TICK_SECONDS;
     return ticks;
+  }
+
+  /** Plays one tick fewer from here: the room's clock runs behind the page's. */
+  holdBack(): void {
+    this.carry -= TICK_SECONDS;
   }
 
   /** The share of a tick the frames have run past the last tick played, from 0 to 1. */

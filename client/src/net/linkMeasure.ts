@@ -28,12 +28,13 @@ export class LinkMeasure {
     if (this.sentAt.size > KEPT) this.sentAt.delete(this.sentAt.keys().next().value ?? 0);
   }
 
-  /** An answer heard at `now`, showing the room took input `acknowledged`; `kept` false when it was passed over. */
-  answer(acknowledged: number, kept: boolean, now: number): void {
+  /** An answer heard at `now`, showing the room took input `acknowledged`; `kept` false when it was passed over. The
+   *  input's lag, ms, or null for one timed already or never sent. */
+  answer(acknowledged: number, kept: boolean, now: number): number | null {
     this.heard += 1;
     if (!kept) this.passed += 1;
     const sent = this.sentAt.get(acknowledged);
-    if (sent === undefined) return;
+    if (sent === undefined) return null;
     for (const sequence of this.sentAt.keys()) if (sequence <= acknowledged) this.sentAt.delete(sequence);
     const lag = now - sent;
     if (this.lag === null) [this.lag, this.stray] = [lag, lag / 2];
@@ -41,6 +42,7 @@ export class LinkMeasure {
       this.stray += STRAY_TAKEN * (Math.abs(this.lag - lag) - this.stray);
       this.lag += LAG_TAKEN * (lag - this.lag);
     }
+    return lag;
   }
 
   /** Starts again, as a new join does. */

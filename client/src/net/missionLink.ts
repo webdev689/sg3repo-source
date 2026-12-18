@@ -11,6 +11,7 @@ import type { MissionInput, MissionOptions } from '../rules/mission.ts';
 import type { Dial } from './channels.ts';
 import { Connection } from './connection.ts';
 import { LinkMeasure, type Measured } from './linkMeasure.ts';
+import { Pace } from './pace.ts';
 import { type Sent, type Stepped, type Welcome, inputsBytes } from './wire.ts';
 
 /** The most inputs a message carries: the newest and those before it not yet answered for, so a message lost costs
@@ -32,6 +33,9 @@ export interface MissionLink {
    *  its wait, as the two runs would part. A room that let the player go as away, or that waits for the hidden tab
    *  to play, is joined again. */
   ticked(input: MissionInput, fingerprint: bigint): void;
+  /** Whether the page plays one tick fewer now, as the room's answers show its inputs waiting there: a page whose
+   *  clock runs fast keeps to the room's, rather than have inputs let go. True once each time they show it. */
+  holdBack(): boolean;
   /** The link's lag and loss, for the readout. */
   readonly measured: Measured;
   /** The page's network came back: rejoin now rather than at the next wait's end. */
@@ -51,6 +55,7 @@ class Link implements MissionLink {
   private readonly clock: Clock;
   private readonly connection: Connection;
   private readonly measure = new LinkMeasure();
+  private readonly pace = new Pace();
   /** The settings the player's run has now: those it was opened with, then each an input's acts set. */
   private options: MissionOptions;
   private started: ((start: MissionStart) => void) | null = null;
@@ -93,6 +98,10 @@ class Link implements MissionLink {
     this.measure.sent(sent.sequence, this.clock.now());
   }
 
+  holdBack(): boolean {
+    return this.pace.holdBack();
+  }
+
   networkBack(): void {
     this.connection.networkBack();
   }
@@ -104,12 +113,14 @@ class Link implements MissionLink {
   private welcomed(welcome: Welcome): void {
     [this.sequence, this.unanswered] = [0, []];
     this.measure.clear();
+    this.pace.clear();
     this.start = { saved: welcome.saved, seed: welcome.seed };
     this.started?.(this.start);
   }
 
   private answered(stepped: Stepped): void {
-    this.measure.answer(stepped.sequence, true, this.clock.now());
+    const lag = this.measure.answer(stepped.sequence, true, this.clock.now());
+    if (lag !== null) this.pace.answered(lag);
     this.unanswered = this.unanswered.filter(({ sequence }) => sequence > stepped.sequence);
   }
 }

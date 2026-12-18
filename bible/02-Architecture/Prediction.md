@@ -6,6 +6,7 @@ code:
   - client/src/rules/mission.ts#loadMission
   - client/src/game/fixedStep.ts#FixedStep
   - client/src/net/linkMeasure.ts#LinkMeasure
+  - client/src/net/pace.ts#Pace
 ---
 # Prediction
 
@@ -19,6 +20,10 @@ how the game reaches the room.
   the whole ticks its time adds up to and carries the rest to the next. A long frame (a stall, a tab come back) plays
   at most 18 ticks and lets the rest of its time go. A paused or fallen run plays its ticks too, which the rules stand
   it still in, so the room hears from a player waiting on a menu and never lets them go as away.
+- **Keeping to the room's clock** (`net/pace.ts`). Inputs that wait in the room lengthen the time from each sent to
+  the answer that shows it taken. When even the quickest of a second's answers comes later than the quickest since
+  the join by more than half the room's slack, the page plays one tick fewer, so a page whose clock runs fast never
+  has inputs let go ([[The Room]]).
 - **Each tick** the page steps its run with the player's input, then hands the link (`net/missionLink.ts`) that input
   and the run's fingerprint. The link numbers it from 1 for each join and sends it with up to seven before it that the
   room has not yet answered for.
@@ -31,3 +36,5 @@ how the game reaches the room.
 ## Limits
 
 - The page predicts only its own run; nothing others do touches it, as no one meets yet.
+- A network whose answers come more than half the slack slower than at the join, for good, holds the page back a tick
+  a second, a sixtieth of its speed, until it joins again.
