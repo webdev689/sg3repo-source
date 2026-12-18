@@ -7,6 +7,7 @@ code:
   - client/src/page/openingLook.ts
   - client/src/page/openingPicture.ts
   - client/src/page/main.ts
+  - client/src/page/sound.ts
 ---
 # The Opening
 
@@ -33,9 +34,10 @@ The Flight from Sol and its looping title, played on the page before the game, a
 - **Reduced motion.** Where the player asks for it, Begin shows the title still, with its music.
 - **Hidden, then shown.** A hidden page pauses the film and the score, and shown again resumes both at the clock's
   place.
-- **Into the game.** The title's start fades the picture and the score, lets go of the film, the score and the device,
-  takes the player off the page, and starts the game's thread. `?opening=off` in the address starts the game
-  without it.
+- **Into the game.** The title hands its unlocked audio context to the game as the picture and score fade.
+  The mission bank starts loading during the fade. The film releases its voice, gain and graphics device
+  before the crossing. The ship can sound without a second tap. With `?opening=off` or after an opening
+  failure, the game opens its own context on the player's first gesture.
 
 ## Limits
 

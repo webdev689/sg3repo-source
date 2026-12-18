@@ -73,7 +73,7 @@ impl Run {
             && self.rounds(gun).is_some_and(|rounds| rounds < gun.arms().mag)
         {
             self.pose(Action::Reload);
-            self.sound(gun.arms().reload_fx);
+            self.sound(if gun.split_reload_sound() { "magout" } else { gun.arms().reload_fx });
         }
         let switching = matches!(command, Command::Switch | Command::Primary | Command::Secondary);
         if switching && self.rounds(Gun::Gatling).is_some() {

@@ -20,6 +20,12 @@ code:
   - client/src/mission/wreck/wreck.ts
   - client/src/mission/crew/crew.ts
   - client/src/page/score.ts
+  - client/src/page/scoreTables.ts
+  - client/src/page/audioBank.ts
+  - client/src/page/sound.ts
+  - tools/stargrim/derive_score.py
+  - crates/mission/src/commands.rs
+  - crates/mission/src/tick.rs
   - client/src/page/menu.ts
   - tools/stargrim/derive.py
   - crates/mission/src/brood.rs
@@ -68,14 +74,23 @@ game.
   pixel.
 - **The crew** (`mission/crew/`): the comms portrait, the figure and the officer's close-up, painted on 2D canvases in
   the game's thread, every clock counted at 16 Hz. Held pixel for pixel.
-- **The score** (`page/score.ts`): ChatGPT's mixer on the page's one audio context, its banks drawn out of the
-  mission's own score by `tools/stargrim/derive.py` into [[The Art]]. The game sends cues, effects, pause and volume.
+- **The score** uses the approved v3 mix on the page's audio context. The first gesture wakes the mixer.
+  Mission cues and timed game sounds share the bank, volume, pause and 26-voice limit. A route selects a
+  recording, its playback rate and any extra gain. The slot gain includes the review trim. A silent route
+  starts no voice. The opening film keeps its own synchronized track ([[The Opening]]).
+  - Each of the twelve cues plays one music loop and one room bed. Shared loops keep their position when
+    the cue changes. Combat raises the music briefly. Dialogue lowers the music on a separate bus.
+  - The mission sends one step per contact. The flats use grit and the other rooms use metal. Aim and
+    ready changes are silent. A Gatling shot sends one pulse. Only an explicit burst asks for a sequence.
+  - The rules send magazine removal at reload start for Dorset, Jovian and the Gatling. The second sound
+    plays when the magazine fills. A switch before that point cancels it. Crimson and Saturnian each
+    sound once at the start. Both practice and the room use these rules.
 - **The Bulwark's encounter**, from ChatGPT's standalone Lattice Bulwark v3.3 and none of its bundled older mission:
   the fight draws the Bulwark from that package's two pages, and the rules hit each organ where its cel shows it
   (`crates/mission/src/poses.rs` reads `tools/stargrim/bulwark-poses.tsv` as it builds). Its brood of pods and
   Skitterlings (`crates/mission/src/brood.rs`, `scene/brood.ts`), the roar as the chest opens, the right-first
-  death, the claws' contacts on the deck, the brood's count on the meter and its four new sounds come with it. The
-  pages and their table reach [[The Art]] through `tools/stargrim/derive_bulwark.py`, the sounds with the score. The
+  death, the claws' contacts on the deck and the brood's count on the meter come with it. The pages and their
+  table reach [[The Art]] through `tools/stargrim/derive_bulwark.py`. The approved mix covers both deaths. The
   scripted run flies the vault practice after the campaign, so its fingerprint covers the brood, the roar and both
   deaths; tests hold the poses, clips and clock to the three tables. The awakening stays v3.3.1's.
 - **The menus** (`page/menu*.ts`): the reference's markup and style kept whole, on a stage over the game's canvas.
@@ -109,7 +124,7 @@ game.
   were not compared. Other shapes than 16∶9 have no reference to hold to: ChatGPT drew only 16∶9.
 - No part has been drawn on a real GPU; every check so far ran on Chromium's software WebGPU.
 - Where the Bulwark v3.3 differs from v3.3.1 outside its encounter, v3.3.1 stays: the gate opens 2.9 s after the
-  death (v3.3 opens it at once), the six Bulwark sounds both have and their mix, and the boss's caption. The
+  death (v3.3 opens it at once). The boss's caption also comes from v3.3.1. The
   awakening ends on v3.3.1's page and the fight starts on v3.3's, in the same view: the body visibly changes there.
   Beside v3.3's own vault page, the brood, the roar and the right-first death land within a few hundredths of a
   second of it; the two were not compared pixel for pixel.

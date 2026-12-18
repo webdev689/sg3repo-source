@@ -5,7 +5,7 @@ import { type Bucket, type Held, type Part, serve } from './serve.ts';
 const HASH = 'a'.repeat(64);
 const BYTES = new TextEncoder().encode('0123456789');
 
-/** A bucket holding one file of ten bytes, `<HASH>.webm`, answering as R2 does: a part where a range is asked, no
+/** A bucket holding ten bytes for each test file, answering as R2 does: a part where a range is asked, no
  *  bytes where the page's copy is current, and a refusal for a range past the end. */
 function bucket(etag = '"e1"'): Bucket & { asked: string[] } {
   const asked: string[] = [];
@@ -13,7 +13,7 @@ function bucket(etag = '"e1"'): Bucket & { asked: string[] } {
     asked,
     get(key, { range, onlyIf }) {
       asked.push(key);
-      if (key !== `${HASH}.webm`) return Promise.resolve(null);
+      if (key !== `${HASH}.webm` && key !== `${HASH}.wav`) return Promise.resolve(null);
       if (onlyIf.get('if-none-match') === etag) return Promise.resolve({ size: 10, httpEtag: etag });
       const wanted = /^bytes=(\d*)-(\d*)$/.exec(range.get('range') ?? '');
       let part: Part | undefined;
@@ -48,6 +48,18 @@ test('a file is sent whole, kept for good, readable by any page', async () => {
   assert.equal(answer.headers.get('access-control-allow-origin'), '*');
   assert.equal(answer.headers.get('accept-ranges'), 'bytes');
   assert.equal(answer.headers.get('etag'), '"e1"');
+});
+
+test('a WAV loop answers both the deploy check and playback at its hashed address', async () => {
+  const held = bucket();
+  for (const method of ['HEAD', 'GET']) {
+    const answer = await serve(ask(`/${HASH}.wav`, {}, method), held, '');
+    assert.equal(answer.status, 200);
+    assert.equal(answer.headers.get('content-type'), 'audio/wav');
+    assert.equal(answer.headers.get('access-control-allow-origin'), '*');
+    assert.equal(await answer.text(), method === 'GET' ? '0123456789' : '');
+  }
+  assert.deepEqual(held.asked, [`${HASH}.wav`, `${HASH}.wav`]);
 });
 
 test('a range is sent as the part it asks, from an offset, between two bytes, or the last bytes', async () => {

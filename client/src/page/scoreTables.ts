@@ -1,7 +1,4 @@
-// The Hollow Orbit's mix as ChatGPT tuned it (`sound/mixer.js`), each table copied as it stands, and the small rules
-// of its mixer that need no audio: the effects' companding, the seeded wobble of their pitch, the round-robin of
-// their recordings, the gap each must leave before it repeats, and which voice gives way at the cap.
-import type { ArtName } from '../platform/art.ts';
+// The Hollow Orbit's room sends, priorities and per-event mix. Shared recordings and levels live in audioBank.ts.
 
 /** The least time, seconds, between two plays of each effect; any other leaves DEFAULT_FLOOR. */
 // prettier-ignore
@@ -21,7 +18,7 @@ export const VARIATION: Readonly<Record<string, number>> = {
   beam: 0.027, gatling: 0.067, blast: 0.12, skitterDown: 0.096, ricochet: 0.115, flesh: 0.137, equip: 0.04,
   rupture: 0.041, dash: 0.053, bwHit: 0.042,
 };
-/** The effects that bring up a cue's second layer, its percussion. */
+/** The effects that lift the single combat loop. */
 // prettier-ignore
 export const LIFTS: readonly string[] = [
   'fragBurst', 'beaconDrop', 'rupture', 'dash', 'bwWindup', 'bwSlam', 'bwCrack', 'bwOpen', 'hit', 'roar', 'blast',
@@ -72,53 +69,11 @@ export const RANK: Readonly<Record<string, number>> = {
 /** The most effects that sound at once. */
 export const MOST_VOICES = 26;
 
-/** A loop of the score: its file, and how long it plays before it comes round, seconds. */
-export type Loop = readonly [ArtName, number];
-/** Each cue's loops: the music, then the percussion the LIFTS bring up. */
-// prettier-ignore
-export const MUSIC: Readonly<Record<string, readonly Loop[]>> = {
-  title: [['mission/score/title', 19.2]],
-  survey: [['mission/score/survey', 19.2]],
-  wreck: [['mission/score/wreck', 19.2]],
-  identity: [['mission/score/identity', 38.4]],
-  signal: [['mission/score/signal', 19.2]],
-  hunt: [['mission/score/hunt', 38.4], ['mission/score/hunt-2', 38.4]],
-  bulwark: [['mission/score/bulwark', 38.4], ['mission/score/bulwark-2', 38.4]],
-  release: [['mission/score/release', 19.2]],
-  sky: [['mission/score/sky', 19.2]],
-  siege: [['mission/score/siege', 38.4], ['mission/score/siege-2', 38.4]],
-  arrival: [['mission/score/arrival', 28.8]],
-  aftermath: [['mission/score/aftermath', 28.8]],
-};
-/** Each room's own loop, under the music. */
-export const ROOMS: Readonly<Record<string, Loop>> = {
-  gallery: ['mission/score/room-gallery', 19.2],
-  vault: ['mission/score/room-vault', 19.2],
-  flats: ['mission/score/room-flats', 19.2],
-  bridge: ['mission/score/room-bridge', 14.4],
-};
-
 /** The limiter's curve: a soft tanh, the bus before it holding transients up to 2.5 full scale. */
 export const LIMITER = Float32Array.from(
   { length: 8193 },
   (_entry, i) => 0.763 * Math.tanh((0.928 * 1.198 * (i - 4096)) / (0.4 * 4096 * 0.763)),
 );
-/** The effects' sample rate, hertz. */
-export const EFFECT_RATE = 24_000;
-/** Each byte of an effect as the sample it stands for: 8-bit log companding about 128. */
-export const COMPANDED = Float32Array.from(
-  { length: 256 },
-  (_entry, i) => (Math.sign(i - 128) * Math.expm1((Math.abs(i - 128) / 127) * Math.log(256))) / 255,
-);
-
-/** An effect's bytes, its channels interleaved, as each channel's samples. */
-export function uncompand(bytes: Uint8Array, channels: number): Float32Array<ArrayBuffer>[] {
-  const planes = Array.from({ length: channels }, () => new Float32Array(bytes.length / channels));
-  planes.forEach((plane, k) => {
-    for (let n = 0; n < plane.length; n++) plane[n] = COMPANDED[bytes[n * channels + k] ?? 0] ?? 0;
-  });
-  return planes;
-}
 
 /** The mixer's own seeded generator, which strays the effects' pitch, so a run sounds the same each time. */
 export class Wobble {
@@ -130,21 +85,13 @@ export class Wobble {
   }
 }
 
-/** The recordings an effect takes in turn: each footstep on the room's ground, from alternate feet; the Gatling's
- *  three breeches; three of each of a few others. */
-export class RoundRobin {
-  private readonly roll = new Map<string, number>();
+/** Use one contact clock across weapons, camera views and surfaces. */
+export class Contacts {
+  private feet = 0;
 
-  /** The recording `name` plays next in the room `space`, and how far it pans of itself. */
   next(name: string, space: string | undefined): readonly [string, number] {
-    const n = this.roll.get(name) || 0;
-    this.roll.set(name, n + 1);
-    if (name === 'step')
-      return [(space === 'flats' ? 'dust' : 'metal') + String([0, 1, 3, 2, 1, 0, 2, 3][n % 8]), n % 2 ? 0.16 : -0.16];
-    if (name === 'gatling') return ['breech' + String([0, 2, 1, 2, 0, 1, 0, 1, 2][n % 9]), 0];
-    if (['flesh', 'ricochet', 'skitterDown', 'rupture', 'dash', 'fragHit'].includes(name))
-      return [name + String(['', '1', '2', '1', '', '2'][n % 6]), 0];
-    return [name, 0];
+    if (name === 'step') return [space === 'flats' ? 'orbit.dust' : 'orbit.metal', this.feet++ % 2 ? 0.16 : -0.16];
+    return [name === 'magout' ? name : 'orbit.' + name, 0];
   }
 }
 
