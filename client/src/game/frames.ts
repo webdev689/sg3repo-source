@@ -10,6 +10,12 @@ export interface FrameParts {
   draw(): void;
 }
 
+/** The most frames a second the battery saver draws. */
+export const SAVER_FPS = 30;
+/** How early, ms, a frame may come and still be drawn: a browser's frames wander a little off the screen's beat, and
+ *  one a hair early must not wait a whole beat more. */
+const EARLY_MS = 4;
+
 /** What a frame's measure is told: as the frame begins, at its time, and as it ends. */
 export interface FrameMeter {
   start(now: number): void;
@@ -24,7 +30,9 @@ export interface FrameQueue {
 /**
  * Runs the game's frames as the browser offers them (`ask`, the thread's own `requestAnimationFrame`). Each part runs
  * under `guard`, so one that throws leaves the others, and the next frame, running. At most one frame waits on the
- * GPU while the next is drawn: a GPU that falls behind slows the frames rather than queueing work without end.
+ * GPU while the next is drawn: a GPU that falls behind slows the frames rather than queueing work without end. At
+ * most `most()` frames a second are drawn (every one where null), the battery saver's pace: a frame between is skipped
+ * whole, and the rules step by the time that passed at the next one drawn.
  */
 export function startFrames(
   parts: FrameParts,
@@ -32,9 +40,14 @@ export function startFrames(
   guard: FrameGuard,
   meter: FrameMeter | null,
   ask: (frame: (now: number) => void) => unknown,
+  most: () => number | null = () => null,
 ): void {
   let inFlight: Promise<unknown> = Promise.resolve();
+  let last = Number.NEGATIVE_INFINITY;
   const frame = (now: number): void => {
+    const pace = most();
+    if (pace !== null && now - last < 1000 / pace - EARLY_MS) return void ask(frame);
+    last = now;
     meter?.start(now);
     guard.run(() => parts.resize());
     guard.run(() => parts.step(now));

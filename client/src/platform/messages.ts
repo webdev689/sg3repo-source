@@ -88,6 +88,8 @@ export interface Prefs {
   readonly volume: number;
   /** The mouse's speed, from .25 to 2. */
   readonly sens: number;
+  /** The battery saver, offered on a touch screen: the game draws at most 30 frames a second. */
+  readonly saver: boolean;
 }
 
 /** The recruit's look: for each of the crew's options, by its name (`face`, `skin`, ...), the index of the one worn. */

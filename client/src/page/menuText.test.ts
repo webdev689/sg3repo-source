@@ -85,12 +85,13 @@ test('the settings are read from the browser as the reference reads them, fresh 
   assert.deepEqual(readPrefs(null, true), freshPrefs(true));
   assert.deepEqual(readPrefs('not json', false), freshPrefs(false));
   assert.deepEqual(readPrefs('{"sens":2}', false), freshPrefs(false), 'no volume: none kept');
-  assert.deepEqual(readPrefs('{"volume":3,"sens":9,"assist":false,"story":1,"steady":0}', true), {
+  assert.deepEqual(readPrefs('{"volume":3,"sens":9,"assist":false,"story":1,"steady":0,"saver":true}', true), {
     steady: false,
     assist: false,
     story: true,
     volume: 1,
     sens: 2,
+    saver: true,
   });
   assert.equal(readPrefs('{"volume":0.4,"sens":"x"}', false).sens, 1);
 });
@@ -171,4 +172,10 @@ test('the pause menu holds its five tabs, the first shown, and a practice run go
   assert.match(shown, />Save & title</);
   assert.match(pausedCard(pausedAt('boss', { practice: true }), freshPrefs(false)), /Back to title/);
   assert.deepEqual(['survey', 'wake', 'boss'].map(faceless), [true, true, false]);
+});
+
+test('the battery saver is a setting on a touch screen alone, off at first', () => {
+  assert.doesNotMatch(pausedCard(pausedAt('boss'), freshPrefs(false)), /Battery saver/);
+  assert.match(pausedCard(pausedAt('boss'), freshPrefs(false), true), /id="saver" >Battery saver/);
+  assert.match(pausedCard(pausedAt('boss'), { ...freshPrefs(false), saver: true }, true), /id="saver" checked>/);
 });

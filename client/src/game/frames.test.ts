@@ -91,3 +91,20 @@ test('the meter is told as each frame begins, at its time, and as it ends', () =
   offer(5);
   assert.deepEqual(said, ['start 5', 'resize', 'step', 'beforeDraw', 'draw', 'end']);
 });
+
+test('the battery saver draws at most 30 frames a second, a frame between skipped whole and asked for again', async () => {
+  const { working, offer, settled, queue, ask } = frameSource();
+  const steps: number[] = [];
+  const parts = { ...partsRecording([]), step: (now: number) => steps.push(now) };
+  let saving = true;
+  startFrames(parts, queue, new FrameGuard(() => undefined), null, ask, () => (saving ? 30 : null));
+  for (const now of [0, 16.7, 33.3, 50, 66.7]) {
+    offer(now);
+    working.shift()?.();
+    await settled();
+  }
+  assert.deepEqual(steps, [0, 33.3, 66.7], 'a frame a hair early still drawn on the second beat');
+  saving = false;
+  offer(83.3);
+  assert.deepEqual(steps, [0, 33.3, 66.7, 83.3], 'every frame drawn once it is off');
+});

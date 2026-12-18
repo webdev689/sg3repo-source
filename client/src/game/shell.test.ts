@@ -10,7 +10,7 @@ import type { MissionEvent, MissionFile, MissionState, Step } from '../rules/mis
 import { controls, hear, stick } from './controls.ts';
 import { Shell } from './shell.ts';
 
-const PREFS: Prefs = { steady: false, assist: true, story: false, volume: 0.78, sens: 1 };
+const PREFS: Prefs = { steady: false, assist: true, story: false, volume: 0.78, sens: 1, saver: false };
 const LOOK = { face: 0, skin: 2, hair: 1, beard: 1, color: 1, headset: 1, outfit: 1 };
 const GUN = { name: 'Claret', icon: 5, mag: 24, feed: 'Fused rounds' };
 const KIT = {

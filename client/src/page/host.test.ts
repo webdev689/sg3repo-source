@@ -179,7 +179,11 @@ test("the game's word to the menus goes to the menus", async () => {
   const { host, done } = hostWith();
   await started(host);
   host.heard({ kind: 'announce', text: 'Tag recovered' });
-  host.heard({ kind: 'menu', menu: null, prefs: { steady: false, assist: true, story: false, volume: 0.78, sens: 1 } });
+  host.heard({
+    kind: 'menu',
+    menu: null,
+    prefs: { steady: false, assist: true, story: false, volume: 0.78, sens: 1, saver: false },
+  });
   host.heard({ kind: 'playing', where: 'raum' });
   host.heard({ kind: 'cursor', cursor: 'crosshair' });
   assert.deepEqual(done, ['menus announce', 'menus menu', 'menus playing', 'menus cursor']);
