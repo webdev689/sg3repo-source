@@ -5,6 +5,7 @@ import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import {
   type Choice,
+  type FilmSaid,
   type MenuSaid,
   type PerfSaid,
   type Prefs,
@@ -41,11 +42,14 @@ export class PageLink implements Platform {
   perfShown = false;
   search = '';
   prefs: Prefs | null = null;
+  begun = false;
+  film: FilmSaid | null = null;
   readonly sound: SoundOut;
   readonly store: Store;
   private input: InputEvent[] = [];
   private choices: Choice[] = [];
   private readonly faults = new Set<string>();
+  private shownHeard: ((hidden: boolean) => void) | null = null;
   private readonly send: (message: ToPage) => void;
 
   constructor(send: (message: ToPage) => void, storage: IDBFactory | undefined) {
@@ -56,7 +60,7 @@ export class PageLink implements Platform {
 
   /** The page as it stood when it started the game. */
   begin(start: Start): void {
-    [this.view, this.perfShown, this.search] = [start.view, start.perf, start.search];
+    [this.view, this.perfShown, this.search, this.begun] = [start.view, start.perf, start.search, start.begun];
   }
 
   heard(message: PageSaid): void {
@@ -77,6 +81,16 @@ export class PageLink implements Platform {
       case 'choice':
         this.choices.push(message.choice);
         return;
+      case 'shown':
+        this.shownHeard?.(message.hidden);
+        return;
+      case 'film': {
+        // A new picture replaces the last, which is let go; a word with none keeps it.
+        const frame = message.film.frame ?? this.film?.frame ?? null;
+        if (message.film.frame && this.film?.frame && this.film.frame !== message.film.frame) this.film.frame.close();
+        this.film = { ...message.film, frame };
+        return;
+      }
       default:
         unhandled(message);
     }
@@ -101,6 +115,14 @@ export class PageLink implements Platform {
 
   lock(want: boolean): void {
     this.send({ kind: 'lock', want });
+  }
+
+  onShown(heard: (hidden: boolean) => void): void {
+    this.shownHeard = heard;
+  }
+
+  playFilm(play: boolean): void {
+    this.send({ kind: 'film', play });
   }
 
   showPerf(perf: PerfSaid): void {

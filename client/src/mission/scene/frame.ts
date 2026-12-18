@@ -44,6 +44,8 @@ export interface Frame {
   /** The title's poster, and its film. */
   poster: CanvasImageSource;
   video: Film;
+  /** The Keel's picture, 768×432, which the reference drew on its own `#bridge` canvas. */
+  bridge: GPUTexture;
 }
 
 export let run: Run;
@@ -58,10 +60,11 @@ export let saved: Profile | null = null;
 export let frozen = false;
 export let poster: CanvasImageSource;
 export let video: Film;
+export let bridge: GPUTexture;
 
 /** Binds `frame` for what is drawn next. */
 export function setFrame(frame: Frame): void {
-  ({ run, profile, prefs, ctx, g, touchMode, padMode, touches, saved, frozen, poster, video } = frame);
+  ({ run, profile, prefs, ctx, g, touchMode, padMode, touches, saved, frozen, poster, video, bridge } = frame);
 }
 
 /** Whether the player is in control: a step they move in, not paused, down or frozen. */

@@ -33,9 +33,10 @@ export function openAudio(make: (options?: AudioContextOptions) => AudioContext)
   }
 }
 
-/** Whether a browser lets sound start on `event`, as its gesture: a key or a mouse button going down. */
+/** Whether `event` wakes the sound: a key, or any press on the canvas, mouse or finger, as the reference wakes its
+ *  score; and a finger lifted, which is where a browser lets a touch start sound. */
 export const wakesSound = (event: { readonly type: string }): boolean =>
-  event.type === 'keydown' || event.type === 'mousedown';
+  ['keydown', 'mousedown', 'pointerdown', 'pointerup'].includes(event.type);
 
 /** The audio as the host uses it, and the score plays on it. */
 export type Audio = ScoreAudio & Pick<AudioContext, 'baseLatency' | 'close'>;

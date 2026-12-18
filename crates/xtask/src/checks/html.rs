@@ -25,6 +25,8 @@ const BRIDGE: &[&str] = &[
     "client/src/page/menuForms.ts",
     "client/src/page/menuKeys.ts",
     "client/src/page/menuLook.ts",
+    // The Hollow Orbit's title film, a video only the page can play, whose pictures the game draws.
+    "client/src/page/film.ts",
 ];
 
 /// What builds, styles or writes into a page's elements, and what each is called in a problem. A line is read

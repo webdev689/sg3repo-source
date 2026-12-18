@@ -52,7 +52,8 @@ test('the audio is made at the first key or press, woken where it rests, and its
   );
   host.heard({ type: 'mousemove' });
   host.heard({ type: 'keyup' });
-  assert.equal(made, 0, 'only a key or a button going down lets a browser start sound');
+  host.heard({ type: 'pointermove' });
+  assert.equal(made, 0, 'only a key or a press lets a browser start sound');
   host.heard({ type: 'keydown' });
   assert.equal(made, 1);
   assert.deepEqual(calls, ['resume']);
@@ -60,6 +61,19 @@ test('the audio is made at the first key or press, woken where it rests, and its
   host.heard({ type: 'mousedown' });
   assert.equal(made, 1, 'made once');
   assert.deepEqual(calls, ['resume'], 'one running is not woken again');
+});
+
+test('a finger wakes the sound as it touches, as the reference wakes its score, or as it lifts', () => {
+  for (const type of ['pointerdown', 'pointerup']) {
+    let made = 0;
+    const host = new SoundHost(
+      () => undefined,
+      () => (made++, fakeAudio().audio),
+      () => 0,
+    );
+    host.heard({ type });
+    assert.equal(made, 1, type);
+  }
 });
 
 test('the clock is told every sixty page frames, and only once there is audio', () => {

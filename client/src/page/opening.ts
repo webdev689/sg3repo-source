@@ -35,11 +35,11 @@ interface Deck {
 }
 
 /**
- * Plays the opening on `page`, and calls `started` once: as the title's start hands the page to the game, or at once
- * where the opening cannot play here, so the game is never kept behind it. `reduced` is the player's ask for reduced
- * motion: Begin then shows the title still, with its music.
+ * Plays the opening on `page`, and calls `started` once: as the title's start hands the page to the game, the start
+ * given, or at once where the opening cannot play here, so the game is never kept behind it, its own title to start.
+ * `reduced` is the player's ask for reduced motion: Begin then shows the title still, with its music.
  */
-export async function playOpening(page: Document, started: () => void, reduced: boolean): Promise<void> {
+export async function playOpening(page: Document, started: (begun: boolean) => void, reduced: boolean): Promise<void> {
   const shell = page.createElement('main');
   shell.id = 'shell';
   shell.innerHTML = MARKUP;
@@ -52,11 +52,11 @@ export async function playOpening(page: Document, started: () => void, reduced: 
     face.load().catch(() => {});
   }
   page.body.append(shell);
-  const ended = () => {
+  const ended = (begun: boolean) => {
     shell.remove();
     page.adoptedStyleSheets = page.adoptedStyleSheets.filter((other) => other !== sheet);
     for (const face of fonts) page.fonts.delete(face);
-    started();
+    started(begun);
   };
   const canvas = shell.querySelector('canvas');
   let picture: Picture | null = null;
@@ -65,7 +65,7 @@ export async function playOpening(page: Document, started: () => void, reduced: 
   } catch (error) {
     console.warn('The opening has no picture:', error);
   }
-  if (!picture) return ended();
+  if (!picture) return ended(false);
   new Opening(page, shell, picture, reduced, ended);
 }
 
@@ -74,7 +74,7 @@ class Opening {
   private readonly shell: HTMLElement;
   private readonly picture: Picture;
   private readonly reduced: boolean;
-  private readonly ended: () => void;
+  private readonly ended: (begun: boolean) => void;
   private front: Deck;
   private back: Deck;
   private phase: Phase = 'gate';
@@ -95,7 +95,7 @@ class Opening {
   private paused = false;
   private readonly heard: [EventTarget, string, (event: Event) => void][];
 
-  constructor(page: Document, shell: HTMLElement, picture: Picture, reduced: boolean, ended: () => void) {
+  constructor(page: Document, shell: HTMLElement, picture: Picture, reduced: boolean, ended: (begun: boolean) => void) {
     this.page = page;
     this.shell = shell;
     this.picture = picture;
@@ -398,7 +398,7 @@ class Opening {
   /** The opening cannot play here: the game starts without it. */
   private problem(error: unknown): void {
     console.warn('The opening cannot play here, so the game starts without it:', error);
-    this.finish();
+    this.finish(false);
   }
 
   private async launch(t: number, freeze: boolean): Promise<void> {
@@ -484,11 +484,12 @@ class Opening {
     const duration = this.reduced ? 0.1 : 0.62;
     this.gain(0, duration);
     this.part('screen').className = 'exit';
-    setTimeout(() => this.finish(), duration * 1000 + 30);
+    setTimeout(() => this.finish(true), duration * 1000 + 30);
   }
 
-  /** Lets go of the film, the score, the device and every handler, and hands the page to the game. */
-  private finish(): void {
+  /** Lets go of the film, the score, the device and every handler, and hands the page to the game, `begun` where the
+   *  title's start was given. */
+  private finish(begun: boolean): void {
     if (this.phase === 'done') return;
     this.phase = 'done';
     clearTimeout(this.timer);
@@ -503,7 +504,7 @@ class Opening {
     this.decoding = null;
     this.audio?.close().catch(() => {});
     this.picture.close();
-    this.ended();
+    this.ended(begun);
   }
 
   private hide(): void {

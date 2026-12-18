@@ -1,6 +1,7 @@
-// The player's input as the page hears it: keys, mouse buttons and moves, the wheel, the pointer's lock and the pad,
-// gathered into one stream of plain events and sent to the game's thread once a page frame. Only the page can keep
-// the browser from an event's own work (a scroll, a menu, Back), so it decides here, as the event happens.
+// The player's input as the page hears it: keys, presses of the mouse, a pen or a finger, moves, the wheel, the
+// pointer's lock and the pad, gathered into one stream of plain events and sent to the game's thread once a page
+// frame. Only the page can keep the browser from an event's own work (a scroll, a menu, Back), so it decides here,
+// as the event happens.
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { PointerLock } from './pointerLock.ts';
 
@@ -88,12 +89,15 @@ export function keptFromBrowser(event: Heard, locked: boolean): boolean {
   }
 }
 
-/** Whether a key pressed with focus on `target` is a panel control's own: an arrow on a slider or a list, the space
- *  on a box or a button, Tab between them. Such a key goes to the control, neither kept from the browser nor heard by
- *  the game; its keyup is still heard, so a key held as the focus moved is let go. */
-export const controlsKey = (target: EventTarget | null): boolean =>
-  typeof (target as Partial<Element> | null)?.closest === 'function' &&
-  (target as Element).closest('input, select, textarea, button, summary') !== null;
+/** Whether `key` pressed with focus on `target` is that control's own, as the reference leaves it: any key but Escape
+ *  in a field, Enter and the space on a button. Such a key goes to the control, neither kept from the browser nor
+ *  heard by the game; its keyup is still heard, so a key held as the focus moved is let go. */
+export function controlsKey(target: EventTarget | null, key: string): boolean {
+  const element = target as Partial<Element> | null;
+  if (typeof element?.matches !== 'function') return false;
+  if (element.matches('input, select, textarea')) return key !== 'Escape';
+  return element.matches('button') && (key === 'Enter' || key === ' ');
+}
 
 /** A wheel's turn in CSS pixels, whatever unit the browser counted it in: pixels, lines or pages. */
 export function wheelPixels(delta: number, mode: number, pageHeight: number): number {
@@ -123,6 +127,7 @@ export class PadReader {
     return {
       standard: pad.mapping === 'standard',
       buttons: pad.buttons.map((button) => button.value),
+      pressed: pad.buttons.map((button) => button.pressed),
       axes: [...pad.axes],
     };
   }
@@ -150,23 +155,53 @@ export function hearInput(
     if (keptFromBrowser(event, lock.held)) event.preventDefault();
   };
   const key = (event: KeyboardEvent) => {
-    if (event.type === 'keydown' && controlsKey(event.target)) return gesture(event);
+    // A chord is the browser's, and a control's own key the control's: the game hears neither.
+    const chord = event.ctrlKey || event.metaKey || event.altKey;
+    if (event.type === 'keydown' && (chord || controlsKey(event.target, event.key))) return gesture(event);
     kept(event);
     queue.add({ kind: 'key', code: event.code, key: event.key, down: event.type === 'keydown', repeat: event.repeat });
   };
-  const button = (event: MouseEvent) => {
-    kept(event);
-    queue.add({ kind: 'button', button: event.button, down: event.type === 'mousedown' });
+  /** Where `event` is from the canvas's top left, CSS pixels. */
+  const placed = (event: MouseEvent) => {
+    const box = canvas.getBoundingClientRect();
+    return { x: event.clientX - box.left, y: event.clientY - box.top };
   };
+  const pointer = (phase: 'down' | 'move' | 'up' | 'cancel' | 'lost', event: PointerEvent) =>
+    queue.add({
+      kind: 'pointer',
+      phase,
+      id: event.pointerId,
+      type: event.pointerType,
+      button: event.button,
+      ...placed(event),
+    });
   addEventListener('keydown', key);
   addEventListener('keyup', key);
-  canvas.addEventListener('mousedown', button);
-  // Let go anywhere, the button is up: a press begun on the canvas may end off it.
-  addEventListener('mouseup', button);
+  canvas.addEventListener('pointerdown', (event) => {
+    gesture(event);
+    // A finger's moves stay the canvas's until it lifts, and make no mouse events.
+    if (event.pointerType === 'touch') {
+      event.preventDefault();
+      canvas.setPointerCapture(event.pointerId);
+    }
+    pointer('down', event);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch') pointer('move', event);
+  });
+  canvas.addEventListener('lostpointercapture', (event) => pointer('lost', event));
+  // Let go anywhere, the pointer is up: a press begun on the canvas may end off it.
+  addEventListener('pointerup', (event) => {
+    gesture(event);
+    pointer('up', event);
+  });
+  addEventListener('pointercancel', (event) => pointer('cancel', event));
+  canvas.addEventListener('mousedown', kept);
+  addEventListener('mouseup', kept);
   addEventListener('auxclick', kept);
   canvas.addEventListener('contextmenu', kept);
-  canvas.addEventListener('mousemove', (event) =>
-    queue.add({ kind: 'move', x: event.offsetX, y: event.offsetY, dx: event.movementX, dy: event.movementY }),
+  addEventListener('mousemove', (event) =>
+    queue.add({ kind: 'move', ...placed(event), dx: event.movementX, dy: event.movementY }),
   );
   canvas.addEventListener(
     'wheel',

@@ -17,6 +17,8 @@ export interface Start {
   readonly perf: boolean;
   /** The page's address's query, which says where the game plays. */
   readonly search: string;
+  /** Whether the title's start was given already, at the opening's title: the run begins its crossing at once. */
+  readonly begun: boolean;
 }
 
 /** How the start went: the game runs, or it was refused with the line that says why. */
@@ -214,6 +216,14 @@ export type Choice =
   /** A pointer went down on a practice button: a finger, or not. */
   | { readonly kind: 'pointer'; readonly touch: boolean };
 
+/** The title film as the page plays it (The Hollow Orbit's `video#film`): how far it has loaded (the media element's
+ *  `readyState`), its time, seconds, and its picture now, when there is a new one. */
+export interface FilmSaid {
+  readonly readyState: number;
+  readonly currentTime: number;
+  readonly frame: ImageBitmap | null;
+}
+
 /** Every message the page sends the game's thread. */
 export type ToGame =
   | Asked<GameCalls>
@@ -223,7 +233,10 @@ export type ToGame =
   | { readonly kind: 'clock'; readonly clock: ClockSaid }
   /** The settings as the page read them from its browser at its start, and as a menu changes them. */
   | { readonly kind: 'prefs'; readonly prefs: Prefs }
-  | { readonly kind: 'choice'; readonly choice: Choice };
+  | { readonly kind: 'choice'; readonly choice: Choice }
+  /** The page was hidden, or shown again. */
+  | { readonly kind: 'shown'; readonly hidden: boolean }
+  | { readonly kind: 'film'; readonly film: FilmSaid };
 
 /** What the game tells the page's menus and the stage around them. */
 export type MenuSaid =
@@ -241,9 +254,11 @@ export type MenuSaid =
   | { readonly kind: 'practice'; readonly shown: boolean; readonly pad: boolean }
   /** What covers the stage, or null once the game is played. */
   | { readonly kind: 'loading'; readonly loading: Loading | null }
-  /** The player takes the controls, in the throw drill, aboard the vessel or on Raum: the canvas is named for it and
-   *  focused, as the reference does on entering a step played by hand. */
-  | { readonly kind: 'playing'; readonly where: 'drill' | 'orbit' | 'raum' };
+  /** The title, or the player takes the controls, in the throw drill, aboard the vessel or on Raum: the canvas is
+   *  named for it, and focused as the player takes the controls, as the reference does. */
+  | { readonly kind: 'playing'; readonly where: 'title' | 'drill' | 'orbit' | 'raum' }
+  /** The pointer over the canvas, as the step has it. */
+  | { readonly kind: 'cursor'; readonly cursor: 'pointer' | 'crosshair' | 'default' };
 
 /** Every message the game's thread sends the page. */
 export type ToPage =
@@ -251,6 +266,8 @@ export type ToPage =
   | MenuSaid
   /** The game wants the pointer locked to the canvas, or let go. */
   | { readonly kind: 'lock'; readonly want: boolean }
+  /** The title film plays, or pauses. */
+  | { readonly kind: 'film'; readonly play: boolean }
   | { readonly kind: 'sound'; readonly commands: readonly SoundCommand[] }
   | { readonly kind: 'perf'; readonly perf: PerfSaid }
   /** The graphics device was lost after the game started: nothing is left to draw with. */

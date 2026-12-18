@@ -1,5 +1,5 @@
 import type { InputEvent, Pad } from './input.ts';
-import type { Choice, MenuSaid, PerfSaid, Prefs, ScoreCommand, View } from './messages.ts';
+import type { Choice, FilmSaid, MenuSaid, PerfSaid, Prefs, ScoreCommand, View } from './messages.ts';
 import type { Line } from './words.ts';
 
 /** The game's sound, made on the page: a sound begun at `now()` has not passed when it gets there. */
@@ -57,4 +57,12 @@ export interface Platform {
   takeChoices(): readonly Choice[];
   /** Tells the page's menus, and the stage around them, what to show. */
   menus(said: MenuSaid): void;
+  /** Whether the title's start was given before the game started, at the opening's title. */
+  readonly begun: boolean;
+  /** `heard` hears the page hidden or shown, as it happens: a hidden page's frames stop, so it cannot wait for one. */
+  onShown(heard: (hidden: boolean) => void): void;
+  /** The title film as the page last said it, or null before it says. */
+  readonly film: FilmSaid | null;
+  /** Asks the page to play the title film, or to pause it. */
+  playFilm(play: boolean): void;
 }
