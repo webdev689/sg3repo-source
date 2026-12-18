@@ -157,7 +157,7 @@ export async function runGame(
   let started = false;
   link.onStart(({ saved, seed }) => {
     // A run that had left the title goes on through the crossing to its file, as the opening's start does.
-    const begin = started ? shell.run?.step !== 'title' : platform.begun;
+    const begin = started ? shell.goesOn : platform.begun;
     let file: unknown = null;
     try {
       file = JSON.parse(saved ?? 'null');

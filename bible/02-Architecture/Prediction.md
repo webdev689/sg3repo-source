@@ -30,6 +30,8 @@ how the game reaches the room.
 - **The room's word.** The room steps its own run with the same inputs and answers with its fingerprint; nothing is
   corrected. Where the two came out otherwise, the room closes the player as disagreed and the page joins again at
   once, making its run anew from the file the room loads and the seed it draws (`onStart`). Only the room's run saves.
+  A run that had left the title for the campaign goes on through the crossing to its file; one at practice, whose file
+  is never kept, stays at the title.
 - **The link's measure** (`net/linkMeasure.ts`). With `?perf`, the readout shows the lag, from an input sent to the
   first answer that stepped it, smoothed as TCP smooths its round trip, with how far it strays.
 
