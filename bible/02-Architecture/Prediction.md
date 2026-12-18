@@ -18,8 +18,9 @@ how the game reaches the room.
 
 - **Ticks.** The game plays the rules' ticks, 60 a second, whatever the frame rate (`game/fixedStep.ts`): a frame plays
   the whole ticks its time adds up to and carries the rest to the next. A long frame (a stall, a tab come back) plays
-  at most 18 ticks and lets the rest of its time go. A paused or fallen run plays its ticks too, which the rules stand
-  it still in, so the room hears from a player waiting on a menu and never lets them go as away.
+  0.14 seconds of its time, at most nine ticks with the share carried, and lets the rest go (`game/game.ts`). A paused
+  or fallen run plays its ticks too, which the rules stand it still in, so the room hears from a player waiting on a
+  menu and never lets them go as away.
 - **Keeping to the room's clock** (`net/pace.ts`). Inputs that wait in the room lengthen the time from each sent to
   the answer that shows it taken. When even the quickest of a second's answers comes later than the quickest since
   the join by more than half the room's slack, the page plays one tick fewer, so a page whose clock runs fast never

@@ -29,10 +29,11 @@ ChatGPT built it ([[The Hollow Orbit's Parts]]).
 - **The layers.** The mission's three canvases are stacked in the one canvas as its page stacked them
   (`game/layers.ts`): the stage's colour, then the world (its pixels kept square), the Keel's picture (the same size)
   and the 2D layer (twice the size, smoothed as a browser scales a canvas). Each takes the shape of a screen wider
-  than tall, 432 pixels high as the reference, so 768×432 and 1536×864 at 16∶9, and is sized again as the screen
-  changes ([[The Mission Fills Every Screen]]); a screen taller than wide has the 16∶9 picture. The world and the
-  Keel draw into textures of their own; the 2D layer is copied in after each paint. Every frame redraws the stack, so
-  a resized canvas is filled, and a paused run is painted again once its layers are sized anew.
+  than tall and holds the reference's whole 768×432: 432 pixels high on a screen wider than 16∶9, 768 wide on a
+  narrower one, so 768×432 and 1536×864 at 16∶9. It is sized again as the screen changes
+  ([[The Mission Fills Every Screen]]); a screen taller than wide has the 16∶9 picture. The world and the Keel draw
+  into textures of their own; the 2D layer is copied in after each paint. Every frame redraws the stack, so a resized
+  canvas is filled, and a paused run is painted again once its layers are sized anew.
 - **One frame at a time.** A frame is drawn only once the GPU has done the frame before it ([[The Game Thread]]).
 - **Errors.** `FrameGuard` catches a frame's part that throws and reports each distinct error once. A WebGPU
   validation error no one caught is reported once for each message, up to 20.

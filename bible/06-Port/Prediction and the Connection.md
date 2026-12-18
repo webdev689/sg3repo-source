@@ -37,7 +37,7 @@ now: [[The Connection]], [[Prediction]].
 - The room's word corrects the prediction by stepping again the inputs it has not taken; the correction is eased on
   screen, or shown at once when too far.
 - Everyone else drawn between snapshots, a little behind, on a clock eased onto the snapshots', never past the newest.
-- At most 18 ticks for one long frame.
+- At most nine ticks for one long frame: 0.14 seconds of it, with the share of a tick carried.
 - The link's lag, smoothed as TCP smooths its round trip, and its loss, in the `?perf` readout.
 
 ## What is better
