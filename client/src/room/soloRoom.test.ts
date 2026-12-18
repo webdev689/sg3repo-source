@@ -101,3 +101,35 @@ test("each file a run alone saves goes back over the port for the game's thread 
   assert.match(kept[0]?.kept ?? '', /"alias":"Kestrel"/);
   assert.deepEqual(frames.filter(isClose), []);
 });
+
+test('a file a run alone saves as the room lets the player go is kept before the port closes', async (t) => {
+  for (const parts of [false, true]) {
+    const { port1: game, port2: room } = new MessageChannel();
+    t.after(() => game.close());
+    const clock = new HandClock();
+    hostAlone(ROOM_WASM, asRoomPort(room), clock, () => assert.fail('the room failed'), null);
+    const frames: unknown[] = [];
+    game.on('message', (frame: unknown) => frames.push(frame));
+    game.postMessage(helloBytes('').slice().buffer);
+    while (frames.length === 0) await new Promise((resolve) => setImmediate(resolve));
+    const welcome = readFromRoom(bytes(frames[0]));
+    assert.ok('welcome' in welcome);
+    const run = pageRun(null, {}, welcome.welcome.seed);
+    // The crossing played out, then the account form's alias, which saves the file, on a tick the page's run comes
+    // out of otherwise than the room's, if it `parts`.
+    const saves = 190;
+    for (let sequence = 1; sequence <= 200; sequence++) {
+      const acts = sequence === 1 ? '["begin"]' : sequence === saves ? '[{"account":"Kestrel"}]' : '[]';
+      const stepped = run.tick({ acts: JSON.parse(acts) as unknown });
+      const fingerprint = parts && sequence === saves ? stepped ^ 1n : stepped;
+      game.postMessage(inputsBytes([{ sequence, fingerprint, acts }]).slice().buffer);
+      await new Promise((resolve) => setImmediate(resolve));
+      clock.advance(17);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const ends = frames.filter((frame) => isKept(frame) || isClose(frame));
+    assert.equal(ends.length, parts ? 2 : 1, `parts: ${parts}`);
+    assert.match((ends[0] as { kept?: string }).kept ?? '', /"alias":"Kestrel"/, `parts: ${parts}`);
+    if (parts) assert.deepEqual(ends[1], CLOSES.disagreed);
+  }
+});

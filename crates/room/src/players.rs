@@ -10,7 +10,8 @@ use mission::profile::normalize;
 use mission::{Event, Options, Run};
 use rules::TICK_HZ;
 
-/// How many ticks of inputs a player may run ahead of the room's clock, to ride out a network's jitter.
+/// How many ticks of inputs a player may run ahead of the room's clock, to ride out a network's jitter
+/// (`SLACK_TICKS` in the page's pace, which holds a page back by it).
 pub const SLACK_TICKS: u64 = 6;
 /// How many inputs a player may have waiting, two seconds of them; past that, the oldest is let go as though taken, so
 /// a flood or a burst after a stall never refuses one and never breaks the order. Two seconds, as an input let go

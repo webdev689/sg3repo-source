@@ -212,6 +212,14 @@ test("the title's keys: Enter begins the crossing, V and B the practices, Escape
   assert.deepEqual(shell.take(), { acts: ['begin'] }, 'a press on the title starts it');
 });
 
+test('a run joined again goes on through the crossing only from the campaign, never from the title or practice', () => {
+  assert.equal(shellAt('title').shell.goesOn, false);
+  assert.equal(shellAt('search').shell.goesOn, true);
+  assert.equal(shellAt('vault', { profile: fileOf({ practice: true, save: 'vault' }) }).shell.goesOn, false);
+  const drill = fileOf({ practice: true, drill: true });
+  assert.equal(shellAt('search', { profile: drill }).shell.goesOn, false, 'the throw drill');
+});
+
 test('Escape pauses at once, lets the pointer go and opens the pause menu; Escape again resumes', () => {
   const { shell, said, score, asked, clear } = shellAt('search');
   hear(shell, [{ kind: 'lock', held: true }], VIEW);

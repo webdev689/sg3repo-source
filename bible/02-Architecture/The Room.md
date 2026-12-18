@@ -33,9 +33,12 @@ a player sends.
   send its recent inputs again on a lossy link; one that skips a number is refused. The numbers wrap past the largest.
 - **Fair play.** Each tick steps a player's waiting inputs: at most `CATCH_UP` (3), and never more than the ticks
   since they joined plus `SLACK_TICKS` (6), so no one runs more than 6 ticks ahead of the clock. At most
-  `WAITING_LIMIT` (120, two seconds) wait; past that the oldest are let go and counted as taken, and as an input let
-  go parts the runs, the page joins again. Inputs that stand waiting past the slack for `STANDING_TICKS` (two seconds)
-  are let go down to it the same way, so a page whose clock runs fast never lags the room by more than that for good.
+  `WAITING_LIMIT` (120, two seconds) wait; past that the oldest are let go and counted as taken. Inputs that stand
+  waiting past the slack for `STANDING_TICKS` (two seconds) are let go down to it the same way, so a page whose clock
+  runs fast never lags the room by more than that for good. An input let go costs the player what they played since
+  their last save: the room's run never takes it, so it parts from the page's, the room closes the player as
+  disagreed, and the page joins again from the file. A page holds back a tick as the room's answers show its inputs
+  waiting ([[Prediction]]), so one whose clock runs fast keeps to the room's.
 - **A host that falls behind** runs a few ticks at once and tells the room the rest it lets go (`let_go`): the clock
   moves on without stepping anyone, so the inputs pages made meanwhile are caught up, not left waiting. Until a
   player's next input comes, the ticks let go count toward no stall of theirs.

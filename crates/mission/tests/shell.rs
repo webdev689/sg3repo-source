@@ -4,10 +4,10 @@
 
 mod common;
 
-use common::{IDLE, Log, PLAIN, Rig, SEED, file};
+use common::{IDLE, Log, PLAIN, Rig, SEED, file, ticks};
 use mission::parts::Action;
 use mission::tables::{Gun, LOOK_DEFAULTS, Step};
-use mission::{Act, Command, Held, Profile, Run};
+use mission::{Act, Command, Held, Input, Profile, Run};
 
 /// A run at the title, with `saved` the file the crossing resumes.
 fn at_title(saved: Option<Profile>) -> Rig {
@@ -157,6 +157,28 @@ fn a_pause_holds_the_player_and_the_title_saves_and_resumes_at_the_checkpoint() 
         rig.run.step = refused;
         rig.act(&Act::Pause);
         assert!(!rig.run.paused, "{refused:?} paused");
+    }
+}
+
+#[test]
+fn a_paused_or_fallen_run_stands_still_through_every_tick_whatever_it_holds() {
+    let mut rig = at_title(None);
+    rig.run.mount(file("Waiting", Some(Gun::Jovian)), Step::Breach);
+    rig.log.take(&mut rig.run);
+    let held = Held { x: 1.0, z: 1.0, turn: 0.5, tilt: 0.5, sprint: true, aim: true, fire: true };
+    for fallen in [false, true] {
+        // Paused first, then unpaused and down.
+        rig.act(&Act::Pause);
+        if fallen {
+            (rig.run.player.hp, rig.run.dead) = (0.0, true);
+        }
+        assert_eq!((rig.run.paused, rig.run.dead), (!fallen, fallen));
+        let (before, print) = (rig.run.clone(), rig.run.fingerprint());
+        for _ in 0..ticks(31.0) {
+            rig.run.tick(&Input { held, look: Some((1.0, 0.5)), acts: Vec::new() });
+        }
+        assert_eq!(rig.run.fingerprint(), print, "fallen: {fallen}");
+        assert_eq!(rig.run, before, "fallen: {fallen}");
     }
 }
 

@@ -56,9 +56,10 @@ game.
 - **One way to draw** (`mission/render/`). Every part draws through `G`, the reference's own calls (`tri`, `quad`,
   `box`, `rod`, `tile`, `sprite`, `glow`), over WebGPU in place of its WebGL 2: the same 32-byte vertex, the same
   lighting on the CPU, five modes, cached and streamed batches, and two passes, opaque with depth, then glow added
-  without depth writes. Its shader, and the wreck's and Raum's light, are WGSL translations. The draws match the
-  reference bit for bit; a few pixels differ where an edge lies exactly on pixel centres, which the two APIs give to
-  opposite triangles, and where grain rounds.
+  without depth writes. A picture's texture is let go once the picture goes 600 frames undrawn, and made again if it is
+  drawn again. Its shader, and the wreck's and Raum's light, are WGSL translations. The draws match the reference bit
+  for bit; a few pixels differ where an edge lies exactly on pixel centres, which the two APIs give to opposite
+  triangles, and where grain rounds.
 - **Raum** (`mission/field/`), the planet's exterior: its static batch cached and built from the reference's seed, the
   convoy and the smoke by the camera, the strike's clock, and two atlases from [[The Art]]. Held call for call and
   pixel for pixel.
@@ -84,15 +85,16 @@ game.
   the settings, which stay in the browser. The account screen registers, or signs a returning player in, through
   [[Accounts]] ([[The Account Screen Speaks of Real Accounts]], [[A Returning Player Signs In on Any Device]]).
 
-- **The layout** (`scene/screen.ts`, [[The Mission Fills Every Screen]]): on a screen wider than tall the mission
-  takes its shape, 432 logical pixels high as the reference, so at 16∶9 each frame is ChatGPT's. The world, the Keel
-  and Raum's sky see more at the sides of a wider screen than 16∶9 and more above and below a narrower one, such as a
-  tablet's 4∶3 (`zoom`); the films' pictures, fades, vignette and eyelids cover the screen. Each piece of the HUD, the
-  hands and the touch controls keeps its size and moves by an offset (`edge`) to the edge or corner of the safe area
-  it sits by in the reference; the hands and the reticle by the screen's middle and foot. A finger is placed by the
-  same offsets, and the left thumb steers on the reference's share of the width. The menus' style gives the safe area
-  to the game as the canvas's scroll margins. A screen taller than wide shows the 16∶9 picture across its width, with
-  bars.
+- **The layout** (`scene/screen.ts`, [[The Mission Fills Every Screen]]): on a screen wider than tall the mission takes
+  its shape and holds the reference's whole 768×432 logical pixels: 432 high on a screen wider than 16∶9, 768 wide on a
+  narrower one, so at 16∶9 each frame is ChatGPT's. The world, the Keel and Raum's sky see more at the sides of a wider
+  screen than 16∶9 and more above and below a narrower one, such as a tablet's 4∶3 (`zoom`); the films' bars, fades,
+  vignette and eyelids cover the screen, and the title's poster and film show whole in its middle, with the stage's
+  colour in the bars. Each piece of the HUD, the hands and the touch controls keeps its size and moves by an offset
+  (`edge`) to the edge or corner of the safe area it sits by in the reference; the hands and the reticle by the screen's
+  middle and foot. A finger is placed by the same offsets, and the left thumb steers on the reference's share of the
+  width. The menus' style gives the safe area to the game as the canvas's scroll margins. A screen taller than wide
+  shows the 16∶9 picture across its width, with bars.
 - **The loop** (`game/shell.ts`, ChatGPT's `game.js`): keys, the mouse, a pad and fingers made into the run's acts;
   the menus' routing; the run's hooks to the score and the menus. Beside it are `game/controls.ts` (the input, with
   ChatGPT's fingers among it), `game/menuState.ts`, `game/sparks.ts` (the particles) and `game/layers.ts` (the stacked

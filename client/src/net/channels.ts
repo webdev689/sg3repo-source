@@ -5,12 +5,12 @@
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
 import { isClose, isKept, portSocket } from '../../../shared/rooms/portSocket.ts';
-import { ROOM_NAMES, SAVED_GAME } from '../../../shared/rooms/roomNames.ts';
-import type { Platform, Store } from '../platform/platform.ts';
+import { SAVED_GAME } from '../../../shared/rooms/roomNames.ts';
+import type { Store } from '../platform/platform.ts';
 import type { Line } from '../platform/words.ts';
 import type { MissionOptions } from '../rules/mission.ts';
-import { AccountLink, NotReached, SignInDown, TooManyNewPlayers, TooManyTries } from './accounts.ts';
-import { placeOf } from './address.ts';
+import type { AccountLink } from './accounts.ts';
+import { NotReached, SignInDown, TooManyNewPlayers, TooManyTries } from './accounts.ts';
 import { helloBytes } from './wire.ts';
 
 /** What a channel hears: a message's bytes, and its close, once. */
@@ -129,13 +129,4 @@ export function dialAlone(startRoom: () => RoomThread, store: Store): Dial {
     socket.send(helloBytes('', options));
     return { send: (bytes) => socket.send(bytes), close };
   };
-}
-
-/** How the game reaches its room, as the page's address chooses: online, signed in by the accounts there, or alone,
- *  in a room on a thread `startRoom` starts. The game joins the first room there is. */
-export function dialFor(platform: Pick<Platform, 'search' | 'store'>, startRoom: () => RoomThread): Dial {
-  const place = placeOf(platform.search);
-  if (place.kind === 'alone') return dialAlone(startRoom, platform.store);
-  const accounts = new AccountLink(place.accounts, platform.store);
-  return dialOnline(place.rooms, ROOM_NAMES[0], accounts);
 }

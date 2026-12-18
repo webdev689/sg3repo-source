@@ -39,6 +39,9 @@ interface Shown {
   readonly group: GPUBindGroup;
 }
 
+/** How many frames a picture's texture is kept undrawn: ten seconds at 60 a second. */
+const UNDRAWN_MOST = 600;
+
 /** The depth buffer's format: at least 24 bits, as the reference's default depth buffer has. */
 const DEPTH: GPUTextureFormat = 'depth24plus';
 
@@ -127,10 +130,13 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture): Pro
   // Draws with no picture still need one bound: they never read it.
   const blank = shown(1, 1).group;
 
-  const textures = new WeakMap<Picture, Shown>(),
+  // A picture's texture is let go once it is undrawn for a while, not to the collector, which never sees the GPU's
+  // memory: a cache that drops a picture for a new one (the Bulwark's cels) would keep every texture it made.
+  const textures = new Map<Picture, Shown & { drawn: number }>(),
     marked = new WeakSet<Picture>(),
     statics = new Map<string, Batch>();
-  /** `c`'s bind group, its picture uploaded the first time and again once marked dirty. */
+  let frames = 0;
+  /** `c`'s bind group, its picture uploaded the first time, again once marked dirty, and again once let go. */
   function useTex(c: Picture): GPUBindGroup {
     let tx = textures.get(c);
     if (!tx || marked.has(c)) {
@@ -139,12 +145,13 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture): Pro
       const [width, height] = [Math.max(1, c.width), Math.max(1, c.height)];
       if (!tx || tx.texture.width !== width || tx.texture.height !== height) {
         tx?.texture.destroy();
-        tx = shown(width, height);
+        tx = { ...shown(width, height), drawn: frames };
         textures.set(c, tx);
       }
       device.queue.copyExternalImageToTexture({ source: c }, { texture: tx.texture }, [c.width, c.height]);
       marked.delete(c);
     }
+    tx.drawn = frames;
     return tx.group;
   }
 
@@ -282,6 +289,12 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture): Pro
       }
       pass.end();
       device.queue.submit([encoder.finish()]);
+      if (++frames % UNDRAWN_MOST !== 0) return;
+      for (const [c, { texture, drawn }] of textures) {
+        if (frames - drawn <= UNDRAWN_MOST) continue;
+        texture.destroy();
+        textures.delete(c);
+      }
     },
   };
   return g;

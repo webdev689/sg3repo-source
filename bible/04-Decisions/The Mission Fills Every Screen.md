@@ -12,8 +12,8 @@ upright, or fills the screen ([[Every Screen Size and Mobile From the Start]]). 
 
 ## What it settles
 
-- **The mission fills the screen**, at any size held sideways; no bars. Held upright it is fitted, with bars
-  ([[The Game Plays in Landscape Only]]).
+- **The mission fills the screen**, at any size held sideways; no bars, but for the title's poster and the opening film,
+  which show whole. Held upright it is fitted, with bars ([[The Game Plays in Landscape Only]]).
 - **The world** is drawn at the screen's own shape, and always shows at least all that ChatGPT's 16∶9 view shows: a
   wider screen sees more at the sides, a taller one more above and below.
 - **The HUD and the touch controls** keep ChatGPT's look, words, colours and timing, and only move: each sits by the
@@ -29,7 +29,7 @@ upright, or fills the screen ([[Every Screen Size and Mobile From the Start]]). 
 | Call | Where |
 |---|---|
 | The picture always holds the whole 768×432: 432 high on a screen wider than 16∶9, 768 wide on a narrower one, so a 4∶3 tablet's HUD fits rather than overlapping | `client/src/mission/scene/screen.ts` |
-| The title's poster fills the screen by cropping, its logo whole; the opening film keeps its bars | [[The Hollow Orbit's Parts]] |
+| The title's poster shows whole, fitted as the opening film is, with bars in the stage's colour | [[The Hollow Orbit's Parts]] |
 | The menus are sized by the screen's height, never wider than the screen | [[The Hollow Orbit's Parts]] |
 
 Links: [[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[The Hollow Orbit's Parts]]

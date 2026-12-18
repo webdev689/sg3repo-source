@@ -101,6 +101,12 @@ export class Shell {
     return { ...file, look, origin, path };
   }
 
+  /** Whether a run made again goes on through the crossing to its file: it had left the title for the campaign. A
+   *  practice file is never kept, so a practice run made again stays at the title. */
+  get goesOn(): boolean {
+    return !!this.run && this.run.step !== 'title' && !this.run.profile.practice;
+  }
+
   /** `playable()`: a step the player moves in, not paused or down. */
   playable(): boolean {
     const run = this.run;
@@ -110,11 +116,6 @@ export class Shell {
   /** Asks the next tick to apply `act`. */
   act(act: MissionAct): void {
     this.acts.push(act);
-  }
-
-  /** Whether the shell asks the run for something its next tick applies. */
-  get asking(): boolean {
-    return this.acts.length > 0;
   }
 
   /** Sends the menus the recruit's portrait as the open form wears it, as each paint of a form redraws it. */

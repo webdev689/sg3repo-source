@@ -7,7 +7,6 @@ code:
   - client/src/net/accounts.ts#AccountLink
   - client/src/net/channels.ts#dialOnline
   - client/src/net/channels.ts#dialAlone
-  - client/src/net/channels.ts#dialFor
   - client/src/net/connection.ts#Connection
   - client/src/net/connection.ts#outcomeOf
   - client/src/net/wire.ts

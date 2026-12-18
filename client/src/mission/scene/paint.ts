@@ -1,8 +1,8 @@
 // A frame of the mission (`paint.js` `paint`): the world through `g`, then the 2D layer over it in ChatGPT's order:
 // the vignette, the meeting's close-up, the films' bars, fades and title cards, the eyelids, the vault's card, the
 // HUD, the touch controls, the caption, the comlink, the threat ticks and the last fades. The title and the crossing
-// draw only the 2D layer (`title`). On a screen of another shape the films and fades cover it whole, and each piece
-// of the HUD moves to its edge (`edge`).
+// draw only the 2D layer (`title`). On a screen of another shape the films' bars and the fades cover it whole, the
+// title's poster and film show whole in its middle, and each piece of the HUD moves to its edge (`edge`).
 import { camera } from './camera.ts';
 import { eyelids, hoverDeck, rangeTicks, receiver } from './director.ts';
 import { fade, gold, ice, rect, text, vignette, white } from './draw.ts';
@@ -25,12 +25,10 @@ export interface Shown {
 
 /** The title's poster and film, the saved file's strip, and the crossing's fly-by of the Keel. */
 export function title() {
-  // The poster and the film cover the screen, cut to its shape about their middle.
-  const s = Math.max(edge.w / 768, edge.h / 432),
-    [w, h] = [768 * s, 432 * s];
-  ctx.drawImage(poster, (edge.w - w) / 2, (edge.h - h) / 2, w, h);
-  if (video.readyState >= 2 && video.currentTime > 0.008)
-    ctx.drawImage(video.image, (edge.w - w) / 2, (edge.h - h) / 2, w, h);
+  // The poster and the film show whole in the screen's middle, fitted as the opening film is: the screen always holds
+  // the reference's 768×432, and the stage's colour beneath shows in the bars.
+  ctx.drawImage(poster, edge.x, edge.y, 768, 432);
+  if (video.readyState >= 2 && video.currentTime > 0.008) ctx.drawImage(video.image, edge.x, edge.y, 768, 432);
   if (saved && run.step === 'title') {
     rect(0, 401 + edge.b, edge.w, edge.h - 401 - edge.b, '#050910cd');
     text(

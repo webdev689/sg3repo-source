@@ -209,6 +209,42 @@ test('a room unheard for a second of inputs is taken for lost, and joined again'
   assert.deepEqual([mover.channels.length, mover.said.at(-1)], [2, null]);
 });
 
+test('a run paused online past the time away plays its ticks on, which stand it still: the room keeps it, alike', async () => {
+  const { host, clock, saves } = hosted();
+  saves.files.set('mover', AT_THE_BREACH);
+  const mover = player(host, clock);
+  while (mover.mission.state()?.step !== 'breach') await play(clock, 1, [mover]);
+  mover.tick({ acts: ['pause'] });
+  const paused = mover.mission.fingerprint();
+  await play(clock, 40 * 60, [mover]);
+  assert.equal(mover.mission.state()?.paused, true);
+  assert.equal(mover.mission.fingerprint(), paused, 'the rules stepped nothing');
+  mover.tick({ acts: ['pause'] });
+  await play(clock, 60, [mover]);
+  assert.deepEqual(mover.said, [null], 'never let go as away, nor apart');
+  assert.deepEqual([mover.starts.length, mover.mission.state()?.step], [1, 'breach']);
+});
+
+test('a page whose clock runs fast holds back a tick when the answers show it ahead, and is never let go', async () => {
+  const { host, clock } = hosted();
+  const [fast, honest] = [player(host, clock, 'fast'), player(host, clock, 'honest')];
+  const held = new Map([fast, honest].map((each) => [each, 0]));
+  for (let tick = 0; tick < 90 * 60; tick++) {
+    for (const each of [fast, honest]) {
+      const back = each.link.holdBack();
+      if (back) held.set(each, (held.get(each) ?? 0) + 1);
+      // The fast page's clock gains a tick every four seconds: a quarter of one a second.
+      const ticks = 1 + (each === fast && tick % 240 === 239 ? 1 : 0) - (back ? 1 : 0);
+      for (let played = 0; played < ticks; played++) each.tick();
+    }
+    clock.advance(1000 / 60);
+    await settled();
+  }
+  assert.deepEqual([fast.said, honest.said], [[null], [null]], 'neither let go, nor apart');
+  assert.equal(held.get(honest), 0, 'a page that keeps time is never held back');
+  assert.ok((held.get(fast) ?? 0) > 0, 'the fast one was');
+});
+
 test('a game hidden past the time away is let go, and joins again when it plays again', async () => {
   const { host, clock } = hosted();
   const mover = player(host, clock);
