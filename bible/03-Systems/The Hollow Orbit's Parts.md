@@ -2,6 +2,16 @@
 type: system
 status: planned
 code:
+  - crates/mission/src/lib.rs
+  - crates/mission/agreed.txt
+  - crates/mission-wasm/src/lib.rs
+  - client/src/rules/mission.ts
+  - client/src/mission/scene/paint.ts
+  - client/src/mission/scene/frame.ts
+  - client/src/mission/scene/burst.ts
+  - client/src/mission/keel/keel.ts
+  - tools/stargrim/derive_keel.py
+  - tools/stargrim/mission_deck.py
   - client/src/mission/render/g.ts
   - client/src/mission/render/renderer.ts
   - client/src/mission/render/shader.ts
@@ -20,6 +30,24 @@ game.
 
 ## How it works
 
+- **The rules** (`crates/mission`), ChatGPT's `logic.js` rule for rule in Rust, stepped at a fixed 60 Hz with what
+  the player holds, the look, and the commands and forms' entries a tick carries; what the reference's hooks heard
+  comes out as events, and the state reads as JSON under the reference's own names. The page loads the same crate
+  as WebAssembly (`crates/mission-wasm`, `rules/mission.ts`). Against the reference, over the whole campaign, the
+  drills and long random play, no event lands on a different tick; numbers drift at most 1.4e-14 in scripted play,
+  as `libm`'s sine, cosine and power differ from the browser's by one unit in the last place. The scripted
+  campaign's fingerprint is pinned in `crates/mission/agreed.txt`. Sparks come out as seeded bursts, which the
+  page makes with the reference's maths (`scene/burst.ts`).
+- **The scenes, effects and HUD** (`mission/scene/`), `paint.js` and its companions line for line: the cameras, the
+  world through `G`, and the 2D layer over it. `frame.ts` holds what the reference's globals held; `paint(frame)`
+  returns what the page shows. Held call for call on 6,194 run states, and pixel for pixel on the same kind of
+  canvas.
+- **The Keel** (`mission/keel/`), ChatGPT's Keel Yard whole over WebGPU: the account screen's ship, the crossing's
+  mask, and the deck at the meeting and in orbit, drawn at 768×432 and scaled by whole pixels under the 2D layer.
+  Its ships come from [[The Art]], drawn out of the reference's script by `tools/stargrim/derive_keel.py`; the walk
+  on its deck is the rules' (`tools/stargrim/mission_deck.py` writes its blocks). The scene is drawn upside down so
+  edges break as the reference's do. The mask and atlases match the reference exactly; drawn frames differ in at
+  most 0.24% of pixels, each alone.
 - **One way to draw** (`mission/render/`). Every part draws through `G`, the reference's own calls (`tri`, `quad`,
   `box`, `rod`, `tile`, `sprite`, `glow`), over WebGPU in place of its WebGL 2: the same 32-byte vertex, the same
   lighting on the CPU, five modes, cached and streamed batches, and two passes, opaque with depth, then glow added
@@ -43,6 +71,5 @@ game.
 
 ## Limits
 
-- Still to come: the mission's rules in Rust, its hostiles and arms, its scenes, effects and HUD, the Keel, and the
-  game loop that plays them, online through [[The Room]].
+- Still to come: the hostiles and arms, and the game loop that plays the mission, online through [[The Room]].
 - No part has been drawn on a real GPU; every check so far ran on Chromium's software WebGPU.
