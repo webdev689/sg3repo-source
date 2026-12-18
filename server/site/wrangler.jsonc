@@ -1,0 +1,15 @@
+// stargrim.com: the game under /play/, static files the deploy gathers into target/served, served with no script.
+// The deploy gives it the domain, so it has no workers.dev address; www.stargrim.com is a Worker of its own that
+// redirects here (server/www/). `_redirects` sends the domain's root to the game until the website's pages come.
+{
+  "name": "stargrim-site",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": false,
+  "preview_urls": false,
+  // `/play` is answered as `/play/`; `_headers` keeps the files named by their hash for a year.
+  "assets": {
+    "directory": "../../target/served",
+    "html_handling": "auto-trailing-slash",
+  },
+}

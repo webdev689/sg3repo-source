@@ -1,0 +1,3 @@
+# Files the build names by a hash of their bytes never change under that name, so a browser keeps them for a year.
+/play/assets/*
+  Cache-Control: public, max-age=31536000, immutable

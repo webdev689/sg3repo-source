@@ -138,4 +138,4 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
   places and 8 sockets a network holds in each room hold whatever the location.
 - Players who share one connection, as at a home, a school or an office, share its 4 places in a room
   ([[Players Who Share a Connection]]).
-- Each push to main deploys the rooms, with `PAGES` set to the game's page ([[Deploying]]).
+- Each push to main deploys the rooms, with `PAGES` set to the game's pages ([[Deploying]]).

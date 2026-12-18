@@ -1,0 +1,10 @@
+// The Worker answering www.stargrim.com, which only redirects to the bare domain (worker.ts). The deploy gives it that
+// one domain, so it has no workers.dev address.
+{
+  "name": "stargrim-www",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": false,
+  "preview_urls": false,
+}

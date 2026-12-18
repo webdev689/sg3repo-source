@@ -1,5 +1,6 @@
 # The game on Cloudflare: the accounts, the rooms, the art and the game's page, deployed on each push to main and when
 # run by hand. The page is built to play online in the rooms and accounts this run deployed, with the art it serves.
+# Once stargrim.com answers, the game is served there under /play/.
 name: deploy
 
 on:
@@ -26,8 +27,10 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: 'false'
-      # The game's page, the one origin the accounts and the rooms let ask.
-      PAGE: https://stargrim.pages.dev
+      # The origins the accounts and the rooms let ask: the game at stargrim.com/play/, and its Pages project, which
+      # serves the game until stargrim.com answers and sends players there after.
+      PAGES: https://stargrim.com https://stargrim.pages.dev
+      DOMAIN: stargrim.com
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,7 +86,7 @@ jobs:
       # The accounts first: the rooms' service binding reaches theirs.
       - name: The accounts
         run: |
-          npx wrangler deploy --config server/accounts/wrangler.jsonc --var "PAGES:$PAGE" --var "COMMIT:$GITHUB_SHA" |
+          npx wrangler deploy --config server/accounts/wrangler.jsonc --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" |
             tee "$RUNNER_TEMP/accounts.log"
           accounts=$(grep -oE 'https://stargrim-accounts\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/accounts.log" |
             head -1)
@@ -91,7 +94,7 @@ jobs:
           echo "ACCOUNTS=$accounts" >> "$GITHUB_ENV"
       - name: The rooms
         run: |
-          npx wrangler deploy --config server/rooms/wrangler.jsonc --var "PAGES:$PAGE" --var "COMMIT:$GITHUB_SHA" |
+          npx wrangler deploy --config server/rooms/wrangler.jsonc --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" |
             tee "$RUNNER_TEMP/rooms.log"
           rooms=$(grep -oE 'https://stargrim-rooms\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/rooms.log" | head -1)
           [ -n "$rooms" ] || { echo "::error::The rooms' deploy named no address."; exit 1; }
@@ -116,18 +119,87 @@ jobs:
           mkdir -p "$RUNNER_TEMP/downloads"
           python3 -B tools/stargrim/art.py --to "$ART" --bucket stargrim-art --cache "$RUNNER_TEMP/downloads" \
             --stage "$RUNNER_TEMP/staged"
+      # stargrim.com is added to the account once, and serves only once the owner has pointed the domain's nameservers
+      # at the two Cloudflare names this step prints. Until then the game stays at stargrim.pages.dev.
+      - name: The domain
+        id: domain
+        run: |
+          api=https://api.cloudflare.com/client/v4/zones
+          key="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          # A token that may not read zones finds none, and the step below says what it lacks.
+          zone=$(curl -fsS -H "$key" "$api?name=$DOMAIN&account.id=$CLOUDFLARE_ACCOUNT_ID" |
+            jq -c '.result[0] // empty') || zone=""
+          if [ -z "$zone" ]; then
+            made=$(jq -nc --arg name "$DOMAIN" --arg account "$CLOUDFLARE_ACCOUNT_ID" \
+              '{name: $name, account: {id: $account}, type: "full"}')
+            if ! zone=$(curl -fsS -X POST -H "$key" -H 'Content-Type: application/json' --data "$made" "$api" |
+              jq -c .result); then
+              echo "::warning::$DOMAIN could not be added to the Cloudflare account: the token needs Zone: Edit. The game stays at stargrim.pages.dev."
+              exit 0
+            fi
+          fi
+          status=$(jq -r .status <<< "$zone")
+          if [ "$status" = active ]; then
+            echo "served=yes" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          servers=$(jq -r '.name_servers | join(" and ")' <<< "$zone")
+          echo "::warning::$DOMAIN is $status. At its registrar, set its nameservers to $servers. The game stays at stargrim.pages.dev until then."
+          echo "**$DOMAIN** is $status: at its registrar, set its nameservers to $servers." >> "$GITHUB_STEP_SUMMARY"
       # The page names the rooms, the accounts and the art it plays with, written into this run's copies of
       # `address.ts` and `art.ts` alone.
       - name: The page
+        env:
+          SERVED: ${{ steps.domain.outputs.served }}
         run: |
           sed -i "s|{ rooms: '', accounts: '' }|{ rooms: '${ROOMS/https:/wss:}', accounts: '$ACCOUNTS' }|" \
             client/src/net/address.ts
           grep -qF "accounts: '$ACCOUNTS'" client/src/net/address.ts
           sed -i "s|^export const ART_AT = '';|export const ART_AT = '$ART';|" client/src/platform/art.ts
           grep -qF "ART_AT = '$ART';" client/src/platform/art.ts
-          npm run -s build
           # The first deploy makes the project.
           if ! npx wrangler pages project list --json | grep -q '"stargrim"'; then
             npx wrangler pages project create stargrim --production-branch main
           fi
-          npx wrangler pages deploy dist --project-name stargrim --branch main --commit-hash "$GITHUB_SHA"
+          if [ "$SERVED" != yes ]; then
+            npm run -s build
+            npx wrangler pages deploy dist --project-name stargrim --branch main --commit-hash "$GITHUB_SHA"
+            exit 0
+          fi
+          # The game under /play/, in the folder the domain's Worker serves.
+          npm run -s build -- --base=/play/
+          rm -rf target/served
+          mkdir -p target/served
+          cp -R dist target/served/play
+          cp server/site/_headers server/site/_redirects target/served/
+          npx wrangler deploy --config server/site/wrangler.jsonc --domain "$DOMAIN"
+          npx wrangler deploy --config server/www/wrangler.jsonc --domain "www.$DOMAIN"
+          # stargrim.pages.dev sends every address to the same one under stargrim.com/play/.
+          mkdir -p "$RUNNER_TEMP/moved"
+          echo "/* https://$DOMAIN/play/:splat 301" > "$RUNNER_TEMP/moved/_redirects"
+          echo "<!doctype html><a href=\"https://$DOMAIN/play/\">Stargrim is at $DOMAIN</a>" > "$RUNNER_TEMP/moved/index.html"
+          npx wrangler pages deploy "$RUNNER_TEMP/moved" --project-name stargrim --branch main --commit-hash "$GITHUB_SHA"
+      # A domain new to the Worker waits on its certificate, which can take minutes: the game is asked for up to about
+      # ten. The root sends to the game, an address with no file answers 404, and www sends to the bare domain.
+      - name: stargrim.com answers
+        if: steps.domain.outputs.served == 'yes'
+        run: |
+          for try in $(seq 60); do
+            curl -fsS -o /dev/null --max-time 15 "https://$DOMAIN/play/" && break
+            [ "$try" = 60 ] && { echo "::error::https://$DOMAIN/play/ did not answer."; exit 1; }
+            sleep 10
+          done
+          root=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 15 "https://$DOMAIN/")
+          [ "$root" = "302 https://$DOMAIN/play/" ] || { echo "::error::The root answered $root."; exit 1; }
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "https://$DOMAIN/no-such-page/")
+          [ "$status" = 404 ] || { echo "::error::An address with no file answered $status, not 404."; exit 1; }
+          # www's name is seconds old, and a resolver that asked too soon keeps "no such name" for a while, so it is
+          # reached at the bare domain's address, which already answers, on the same Cloudflare edge.
+          for try in $(seq 60); do
+            moved=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 15 \
+              --connect-to "www.$DOMAIN:443:$DOMAIN:443" "https://www.$DOMAIN/play/") || moved=""
+            [ "$moved" = "301 https://$DOMAIN/play/" ] && exit 0
+            sleep 10
+          done
+          echo "::error::www.$DOMAIN did not send /play/ to https://$DOMAIN/play/ (answered: $moved)."
+          exit 1
