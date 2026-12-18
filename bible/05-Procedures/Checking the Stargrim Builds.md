@@ -5,6 +5,8 @@ code:
   - tools/stargrim/packs.tsv
   - tools/stargrim/delivery.tsv
   - tools/stargrim/test_intake.py
+  - tools/stargrim/test_derive_score.py
+  - client/src/page/score.test.ts
   - tools/stargrim/check_mission.py
   - tools/stargrim/check_rigs.py
   - tools/stargrim/check_enemies.py
@@ -13,7 +15,7 @@ code:
 # Checking the Stargrim Builds
 
 Follow [[Integrating a ChatGPT Pull Request]]. Run from the root of the integration checkout.
-The [five downloads](https://github.com/webdev689/sg3repo-source/releases/tag/sg3-handoff-1)
+The [six downloads](https://github.com/webdev689/sg3repo-source/releases/tag/sg3-handoff-1)
 hold the original packages. Keep both the cache and the extracted builds outside Git
 ([[Generated Files Stay Out of Git]]). The live game loads what it plays from Stargrim's own R2 bucket
 ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
@@ -47,7 +49,7 @@ The Hollow Orbit. It checks the offline page byte for byte and runs the mission 
 Only `--play` runs code from the verified mission package.
 
 - For the mission alone, append `--only mission`. It needs just the opening volume and no zstd.
-- For an offline check, supply the five downloads or the original packages in one folder and omit `--fetch`.
+- For an offline check, supply the six downloads or the original packages in one folder and omit `--fetch`.
   If a cached file fails verification, move that file out of the cache before fetching it again.
 - To inspect the inventory, run `python3 -B tools/stargrim/intake.py --list`.
   To test the loader without media or network access, run `python3 -B tools/stargrim/test_intake.py`.
@@ -69,8 +71,27 @@ Only `--play` runs code from the verified mission package.
 - **Vessel and worlds.** Keep the Vessel v0.4 station IDs, glass screens and Keel Yard material slots.
   The station table includes one passive repeater. Raum visitors and Conquest regions, missions and scores
   are preview data. Use [[Architecture]] and [[The Room]] for shared state and authoritative game rules.
-- **Audio.** Keep the embedded cues. The listening bank and alternate Gatling mix are for review.
-  Apply only the owner's explicit selections when they arrive.
+- **Audio.** SG3 uses the 66 saved selections in `audio-v3`. The mission built by `--play` remains the
+  original offline reference. Use the SG3 client to check the new mix.
+
+## Check the approved mix
+
+Use an empty stage. The commands below need only the selected archive and its test code.
+
+```sh
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v3 --stage ../sg3-mix
+python3 -B tools/stargrim/derive.py ../sg3-mix --only score
+python3 -B ../sg3-mix/audio-v3/Tests/verify.py
+node --test client/src/page/score.test.ts client/src/page/scoreTables.test.ts client/src/page/sound.test.ts
+```
+
+The archive includes the mix export, selections, Freesound credits and a listening page. The game uses
+52 Freesound and 14 generated selections. All 21 gain changes are in the bank. Keep the WAVs at source level.
+For the full game, stage all six downloads together. Run `python3 -B tools/stargrim/art.py --stage ../sg3-reference`
+before `npm run dev`. This checks all art and builds the index and packed effects from the same archive.
+Check a canceled reload, a completed reload, a change of surface and a skipped awakening.
+
+## Check the full game
 
 For the integration, check the full route from title to extraction, a returning player, checkpoint recovery,
 touch and controller input, and all four Panther seats. Repeat on phone in both orientations, tablet and desktop.
