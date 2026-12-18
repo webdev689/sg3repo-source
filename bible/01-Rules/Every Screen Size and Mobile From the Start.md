@@ -24,7 +24,9 @@ one screen now is built again later.
 
 ## How it is checked
 
-- The canvas's size, by the unit tests of `page/canvasView.ts` and `gpu/canvasSize.ts`.
+- The canvas's size and the safe area the page reads, by the unit tests of `page/canvasView.ts` and
+  `gpu/canvasSize.ts`; the mission's layout on each shape, by those of `mission/scene/screen.ts`, its field of view by
+  `mission/render/geometry.test.ts`, and a finger on each control where it is drawn, by `game/shell.test.ts`.
 - At each integration, Claude opens the game in a headless browser as a phone held both ways, a tablet, a desktop
   and a wide screen, and sees it fill each without scrolling or errors ([[Integrating a ChatGPT Pull Request]]).
   CI does not open a browser yet.

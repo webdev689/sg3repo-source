@@ -9,6 +9,7 @@ code:
   - client/src/mission/scene/paint.ts
   - client/src/mission/scene/frame.ts
   - client/src/mission/scene/burst.ts
+  - client/src/mission/scene/screen.ts
   - client/src/mission/keel/keel.ts
   - tools/stargrim/derive_keel.py
   - tools/stargrim/mission_deck.py
@@ -43,7 +44,7 @@ game.
   returns what the page shows. Held call for call on 6,194 run states, and pixel for pixel on the same kind of
   canvas.
 - **The Keel** (`mission/keel/`), ChatGPT's Keel Yard whole over WebGPU: the account screen's ship, the crossing's
-  mask, and the deck at the meeting and in orbit, drawn at 768×432 and scaled by whole pixels under the 2D layer.
+  mask, and the deck at the meeting and in orbit, drawn at the world's size under the 2D layer.
   Its ships come from [[The Art]], drawn out of the reference's script by `tools/stargrim/derive_keel.py`; the walk
   on its deck is the rules' (`tools/stargrim/mission_deck.py` writes its blocks). The scene is drawn upside down so
   edges break as the reference's do. The mask and atlases match the reference exactly; drawn frames differ in at
@@ -64,11 +65,23 @@ game.
   the game's thread, every clock counted at 16 Hz. Held pixel for pixel.
 - **The score** (`page/score.ts`): ChatGPT's mixer on the page's one audio context, its banks drawn out of the
   mission's own score by `tools/stargrim/derive.py` into [[The Art]]. The game sends cues, effects, pause and volume.
-- **The menus** (`page/menu*.ts`): the reference's markup and style kept whole, on a 16∶9 stage over the game's
-  canvas. The game opens each menu with what it shows; the page sends back each choice and the settings, which stay
-  in the browser. The account screen registers, or signs a returning player in, through [[Accounts]]
-  ([[The Account Screen Speaks of Real Accounts]], [[A Returning Player Signs In on Any Device]]).
+- **The menus** (`page/menu*.ts`): the reference's markup and style kept whole, on a stage over the game's canvas.
+  On a screen wider than tall the stage fills it, each length ChatGPT measured by its 16∶9 stage's width measured by
+  the 16∶9 picture that fits the screen, and what sits by an edge stays inside the safe area; on one taller than wide
+  the stage is ChatGPT's 16∶9 box. The game opens each menu with what it shows; the page sends back each choice and
+  the settings, which stay in the browser. The account screen registers, or signs a returning player
+  in, through [[Accounts]] ([[The Account Screen Speaks of Real Accounts]],
+  [[A Returning Player Signs In on Any Device]]).
 
+- **The layout** (`scene/screen.ts`, [[The Mission Fills Every Screen]]): on a screen wider than tall the mission
+  takes its shape, 432 logical pixels high as the reference, so at 16∶9 each frame is ChatGPT's. The world, the Keel
+  and Raum's sky see more at the sides of a wider screen than 16∶9 and more above and below a narrower one, such as a
+  tablet's 4∶3 (`zoom`); the films' pictures, fades, vignette and eyelids cover the screen. Each piece of the HUD, the
+  hands and the touch controls keeps its size and moves by an offset (`edge`) to the edge or corner of the safe area
+  it sits by in the reference; the hands and the reticle by the screen's middle and foot. A finger is placed by the
+  same offsets, and the left thumb steers on the reference's share of the width. The menus' style gives the safe area
+  to the game as the canvas's scroll margins. A screen taller than wide shows the 16∶9 picture across its width, with
+  bars.
 - **The loop** (`game/shell.ts`, ChatGPT's `game.js`): keys, the mouse, a pad and fingers made into the run's acts;
   the menus' routing; the run's hooks to the score and the menus. Beside it are `game/controls.ts` (the input, with
   ChatGPT's fingers among it), `game/menuState.ts`, `game/sparks.ts` (the particles) and `game/layers.ts` (the stacked
@@ -79,6 +92,6 @@ game.
 
 - Side by side with ChatGPT's build at 1280×720, the beats from the search to the extract differ in under 0.3% of
   their pixels. The title and the crossing differ where the film plays in real time, the account screen where its
-  words are Stargrim's own, and the survey by about a tick, its cause unchecked. The boss, the meeting, the orbit and
-  the phone sizes were not compared.
+  words are Stargrim's own, and the survey by about a tick, its cause unchecked. The boss, the meeting and the orbit
+  were not compared. Other shapes than 16∶9 have no reference to hold to: ChatGPT drew only 16∶9.
 - No part has been drawn on a real GPU; every check so far ran on Chromium's software WebGPU.
