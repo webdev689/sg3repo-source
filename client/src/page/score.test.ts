@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { ART, type ArtName } from '../platform/art.ts';
 import { AudioBank } from './audioBank.ts';
 import { Score, type ScoreAudio } from './score.ts';
+import { TRIM } from './scoreTables.ts';
 
 const mix = {
   revision: 3,
@@ -69,7 +70,7 @@ class Node {
   Q = new Param();
   playbackRate = new Param();
   loop = false;
-  buffer?: { code: number };
+  buffer?: { code: number; numberOfChannels: number };
   next?: Node;
   startTime?: number;
   stopTime?: number;
@@ -106,7 +107,8 @@ function studio() {
     decodeAudioData(bytes: ArrayBuffer) {
       const code = new Uint8Array(bytes)[0] ?? 0;
       decoded.push(code);
-      return Promise.resolve({ code });
+      // The metal step is mono, as most of the mix is; the rest are stereo.
+      return Promise.resolve({ code, numberOfChannels: code === 3 ? 1 : 2 });
     },
     suspend() {
       this.state = 'suspended';
@@ -216,6 +218,7 @@ test('an actual contact pans once, shares a cooldown and follows the new ground'
   assert.equal(voices.length, 1);
   assert.equal(voices[0]?.buffer?.code, 3);
   assert.equal(voices[0]?.next?.pan.value, -0.16);
+  assert.equal(voices[0]?.next?.next?.gain.value, mix.slots.metalstep.gain * Math.SQRT2 * 0.9 * (TRIM['step'] ?? 1));
   context.currentTime += 0.31;
   score.cue('survey');
   await score.ready();

@@ -296,7 +296,9 @@ export class Score {
       release(voice, t, 0.013);
       this.active.delete(oldest);
     }
-    const gain = gainOn(audio, sample.gain * (mission ? 0.9 * (TRIM[name] ?? 1) : 1), buses.dry);
+    // A mono source loses 3 dB through the equal-power panner, even at its centre: give it back.
+    const mono = sample.buffer.numberOfChannels === 1 ? Math.SQRT2 : 1;
+    const gain = gainOn(audio, sample.gain * mono * (mission ? 0.9 * (TRIM[name] ?? 1) : 1), buses.dry);
     const panner = link(audio.createStereoPanner(), gain);
     panner.pan.value = side;
     const src = link(audio.createBufferSource(), panner);
