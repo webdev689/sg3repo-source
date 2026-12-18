@@ -74,7 +74,8 @@ game.
   pixel.
 - **The crew** (`mission/crew/`): the comms portrait, the figure and the officer's close-up, painted on 2D canvases in
   the game's thread, every clock counted at 16 Hz. Held pixel for pixel.
-- **The score** uses the approved v3 mix on the page's audio context. The first gesture wakes the mixer.
+- **The score** uses the owner's v3 mix ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]]) on the page's
+  audio context. The first gesture wakes the mixer.
   Mission cues and timed game sounds share the bank, volume, pause and 26-voice limit. A route selects a
   recording, its playback rate and any extra gain. The slot gain includes the review trim. A silent route
   starts no voice. The opening film keeps its own synchronized track ([[The Opening]]).
