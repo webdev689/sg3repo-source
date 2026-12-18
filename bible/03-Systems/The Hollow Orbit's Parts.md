@@ -69,7 +69,16 @@ game.
   in the browser. The account screen registers, or signs a returning player in, through [[Accounts]]
   ([[The Account Screen Speaks of Real Accounts]], [[A Returning Player Signs In on Any Device]]).
 
+- **The loop** (`game/shell.ts`, ChatGPT's `game.js`): keys, the mouse, a pad and fingers made into the run's acts;
+  the menus' routing; the run's hooks to the score and the menus. Beside it are `game/controls.ts` (the input, with
+  ChatGPT's fingers among it), `game/menuState.ts`, `game/sparks.ts` (the particles) and `game/layers.ts` (the stacked
+  canvases, [[GPU Drawing]]). `page/film.ts` plays the title film and posts its frames to the game. Each player's run
+  is stepped by [[The Room]] too, and the page's is held to it ([[Prediction]]).
+
 ## Limits
 
-- Still to come: the hostiles and arms, and the game loop that plays the mission, online through [[The Room]].
+- Side by side with ChatGPT's build at 1280×720, the beats from the search to the extract differ in under 0.3% of
+  their pixels. The title and the crossing differ where the film plays in real time, the account screen where its
+  words are Stargrim's own, and the survey by about a tick, its cause unchecked. The boss, the meeting, the orbit and
+  the phone sizes were not compared.
 - No part has been drawn on a real GPU; every check so far ran on Chromium's software WebGPU.

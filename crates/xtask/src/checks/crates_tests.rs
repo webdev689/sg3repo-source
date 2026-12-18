@@ -250,9 +250,9 @@ fn a_crate_kept_off_the_standard_library_that_takes_it_back_is_refused() {
 }
 
 #[test]
-fn the_rules_the_walker_combat_and_the_mission_are_kept_off_the_standard_library() {
+fn the_rules_and_the_mission_are_kept_off_the_standard_library() {
     let kept = "#![cfg_attr(not(test), no_std)]\n";
-    let names = ["rules", "walker", "combat", "mission"];
+    let names = ["rules", "mission"];
     let sources = |bare: &str| {
         names.map(|name| (format!("crates/{name}/src/lib.rs"), if name == bare { "pub fn step() {}\n" } else { kept }))
     };
@@ -271,11 +271,11 @@ fn every_crate_of_the_workspace_is_declared() {
 }
 
 #[test]
-fn the_walker_reaches_only_software_maths_the_rules_nothing_and_the_room_only_the_mission_and_the_rules() {
+fn the_mission_reaches_only_software_maths_the_rules_nothing_and_the_room_only_the_mission_and_the_rules() {
     let crates: [(&str, &[&str]); 5] = [
-        ("walker", &["libm", "rand"]),
+        ("mission", &["libm", "rand"]),
         ("rules", &["libm"]),
-        ("mission", &["libm", "crates/rules"]),
+        ("door", &[]),
         ("room", &["crates/rules", "crates/mission", "crates/protocol"]),
         ("protocol", &[]),
     ];
@@ -283,7 +283,7 @@ fn the_walker_reaches_only_software_maths_the_rules_nothing_and_the_room_only_th
     assert_eq!(
         messages(&found),
         [
-            "walker may not depend on the outside crate \"rand\"",
+            "mission may not depend on the outside crate \"rand\"",
             "rules may not depend on the outside crate \"libm\"",
             "room may not depend on the crate \"protocol\""
         ]

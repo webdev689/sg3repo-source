@@ -12,7 +12,6 @@ code:
   - crates/xtask/src/schema.rs
   - crates/xtask/src/flatc.rs
   - crates/xtask/src/protocol_version.rs
-  - crates/xtask/src/walker_ts.rs
   - tools/install-flatc.sh
 ---
 # Messages
@@ -36,12 +35,10 @@ A page built on another version is told at once, and reloads.
   still read it. Tests hold them there with no code flatc made: the room reads a hello kept as bytes, and a welcome's
   protocol is found by walking its tables by hand.
 - `cargo xtask schema` makes the code with flatc into `generated/messages/rust` and `generated/messages/ts`, beside
-  `version.rs` and `version.ts`, and for the page the rules' tick rate (`rules.ts`), the walker's and combat's
-  layouts and agreements, and the walkers' course (`walkerCourse.ts`), every number written to read back to its bits
-  ([[The Rules]], [[The Walker]], [[Combat]]). Git does not hold them ([[Generated Files Stay Out of Git]]). The
-  folder is made whole under another name and swapped in by rename, with a copy of each schema the Rust was made from
-  and of the mission's `agreed.txt`. Without it, or when one of them no longer matches its copy, the protocol crate's
-  build stops and says to run the command.
+  `version.rs` and `version.ts`, and for the page the rules' tick rate (`rules.ts`) ([[The Rules]]). Git does not hold
+  them ([[Generated Files Stay Out of Git]]). The folder is made whole under another name and swapped in by rename, with
+  a copy of each schema the Rust was made from and of the mission's `agreed.txt`. Without it, or when one of them no
+  longer matches its copy, the protocol crate's build stops and says to run the command.
 - flatc's TypeScript is rewritten into what Node runs and the type check passes: each `enum` becomes the object
   TypeScript would make of it, with a type of its numbers, and each file starts `// @ts-nocheck`, as flatc's code
   leaves names unused. Its types still reach the code that imports it.

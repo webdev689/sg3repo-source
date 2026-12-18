@@ -1,4 +1,4 @@
-//! Memory handed across a WebAssembly door, shared by every door: the room's and combat's, which carries the walker.
+//! Memory handed across a WebAssembly door, shared by every door: the room's and the mission's.
 //! JavaScript reserves bytes here, writes into them and hands their address in; an answer of any length goes
 //! back out as one number it reads, then releases. With the code flatc writes for the messages, this is the only code
 //! in the workspace that makes or reads raw memory: the doors' own exports hand their addresses straight here.

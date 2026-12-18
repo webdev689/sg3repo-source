@@ -9,7 +9,8 @@ The game's own open questions are in section 7 of the [[Game Design]].
 ## Accounts
 
 Sign-in is built in the accounts as No Shores has it, less what waits here; the game signs every player in as a
-guest, and shows no other sign-in yet ([[Accounts]]):
+guest, and the mission's account screen makes an account or signs in to one with a callsign and a password
+([[Accounts]]):
 
 - [[Sign In With Discord]]
 - [[Change a Password]]
@@ -28,21 +29,8 @@ The rooms online are built, with one placeholder room ([[The Server]]):
 - [[How Long a Player Can Be Away]]
 - [[Players Who Share a Connection]]
 
-## Fighting
-
-The room steps blows and shots; what they can hit is the owner's ([[The Room]]):
-
-- [[What a Blow or a Shot Can Hit]]
-
 ## Art
 
 The owner makes every sprite in ChatGPT ([[The Current Rendering Pipeline Goes Away]]):
 
 - [[The Stargrim Builds' Proposals]]
-
-## Playing
-
-The game page's bodies move, online and alone, by placeholder controls ([[Prediction]]):
-
-- [[How the Probe Is Moved]]
-- [[How Much of the World a Screen Shows]]

@@ -4,7 +4,7 @@ import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { pageRun } from './missionForTests.ts';
 import { helloBytes, inputsBytes, readFromRoom } from './pageForTests.ts';
 import { ANSWER, openRoomDoor } from './roomDoor.ts';
-import { COMBAT_WASM, ROOM_WASM } from './roomWasmForTests.ts';
+import { MISSION_WASM, ROOM_WASM } from './roomWasmForTests.ts';
 
 const input = (sequence: number) => ({ sequence, fingerprint: 0n });
 /** A file a run resumes at the breach. */
@@ -16,7 +16,7 @@ test("the door opens the room's module and reads its most bytes and its tick rat
 });
 
 test('a module whose exports are not exactly the ones the door names is refused at load', () => {
-  assert.throws(() => openRoomDoor(COMBAT_WASM), /exports function combat_course.*lacks function room_open/);
+  assert.throws(() => openRoomDoor(MISSION_WASM), /lacks function room_open/);
 });
 
 test("each answer the door names is the number the room's module gives it", () => {

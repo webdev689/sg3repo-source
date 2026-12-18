@@ -99,6 +99,6 @@ test('the look the page sends turns the player where play is under way', () => {
 });
 
 test('a module that is not the door is refused before it runs', () => {
-  const combat = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/combat.wasm', import.meta.url)));
-  assert.throws(() => missionFrom(combat), /not the mission's door/);
+  const room = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/room.wasm', import.meta.url)));
+  assert.throws(() => missionFrom(room), /not the mission's door/);
 });

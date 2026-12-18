@@ -57,23 +57,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "combat"
-version = "0.0.0"
-dependencies = [
- "rules",
- "walker",
-]
-
-[[package]]
-name = "combat-wasm"
-version = "0.0.0"
-dependencies = [
- "combat",
- "door",
- "walker",
-]
-
-[[package]]
 name = "crunchy"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -398,23 +381,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
 
 [[package]]
-name = "walker"
-version = "0.0.0"
-dependencies = [
- "libm",
- "rules",
-]
-
-[[package]]
 name = "xtask"
 version = "0.0.0"
 dependencies = [
- "combat",
  "mission",
  "naga",
  "rules",
  "serde_json",
- "walker",
 ]
 
 [[package]]
