@@ -23,4 +23,6 @@ Asked whether the cleanup could merge as one pull request past the 100-file limi
 | The accounts' database is made by the first deploy, its id kept out of git. | Git holds the config's stand-in; a deploy needs nothing set by hand. |
 | The page at stargrim.pages.dev is the one origin the accounts and the rooms let ask. | It is the game's page. |
 
+The last call gives way to [[Stargrim's Website Is at stargrim.com, and the Game Is Played There]].
+
 Links: [[Deploying]], [[Space Combat Goes, and the Codebase Is Cleaned Up for the Turn]], [[Sign-In Goes Live]]

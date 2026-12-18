@@ -60,7 +60,7 @@ Ported from No Shores ([[The Accounts]]).
   a guest's token. The game's page is answered as its own origin, with `Vary: Origin`. A request with no origin is no
   page's but a script's, and is answered: it brings addresses of its own. A route that needs a token refuses a
   request without one before any count, so what a page elsewhere has a browser fetch with neither (an image) spends
-  nothing. No answer is cached. A deploy lists the game's page in `PAGES`.
+  nothing. No answer is cached. A deploy lists the game's pages in `PAGES`.
 - **Passwords** are PBKDF2-HMAC-SHA-256 at 100,000 iterations, the most a Worker derives, with a 16-byte salt and a
   32-byte key, kept as `pbkdf2-sha256$<iterations>$<salt>$<key>`. A name of the wrong shape, or a password longer than
   any account holds, is refused before it is counted by name or hashed (the counts by address and network come first,
