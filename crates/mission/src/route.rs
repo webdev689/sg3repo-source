@@ -8,12 +8,16 @@ use crate::run::Run;
 use crate::tables::{Kind, Step};
 
 /// [x, z] for the two stations on the player's current assignment.
-pub(crate) const fn sites(step: Step) -> Option<[[f64; 2]; 2]> {
-    match step {
-        Step::Breach => Some([[-26.0, 196.0], [26.0, 196.0]]),
-        Step::Survivors => Some([[-26.0, 70.0], [26.0, 70.0]]),
-        Step::Pad => Some([[-36.0, -114.0], [34.0, -129.0]]),
-        _ => None,
+impl Route {
+    pub(crate) fn sites(self, step: Step) -> Option<[[f64; 2]; 2]> {
+        match step {
+            Step::Breach => Some([[-26.0, 196.0], [26.0, 196.0]]),
+            // The east recorder rides a powered evacuation rail. Its position is a
+            // function of transfer progress, shared by the marker, the ring and the pilot.
+            Step::Survivors => Some([[-26.0, 70.0], [24.7, 74.0 - 8.0 * self.held[1] / RECORDER_SECONDS]]),
+            Step::Pad => Some([[-36.0, -114.0], [34.0, -129.0]]),
+            _ => None,
+        }
     }
 }
 
@@ -47,7 +51,7 @@ impl Route {
 
     pub(crate) fn write(self, step: Step, out: &mut Writer<'_>) {
         out.open("sites", "[");
-        if let Some(sites) = sites(step) {
+        if let Some(sites) = self.sites(step) {
             for (i, [x, z]) in sites.into_iter().enumerate() {
                 out.open("", "{");
                 out.number("x", x);
@@ -73,7 +77,7 @@ impl Run {
         if !matches!(self.step, Step::Pad | Step::Breach) {
             return false;
         }
-        let Some(points) = sites(self.step) else { return false };
+        let Some(points) = self.route.sites(self.step) else { return false };
         for (i, [x, z]) in points.into_iter().enumerate() {
             if self.near(x, z) < radius(self.step) {
                 if !self.route.linked[i] {
@@ -88,6 +92,10 @@ impl Run {
 
     fn link(&mut self, i: usize) {
         self.route.linked[i] = true;
+        if self.step == Step::Breach && self.turbine_at.is_none() {
+            self.turbine_at = Some(self.t);
+            self.sound("gate");
+        }
         self.sound("lock");
         if self.route.complete() {
             self.sound("gate");
@@ -116,6 +124,8 @@ impl Run {
                 );
             }
         } else {
+            // The vents remain in the walls even when the recorder has moved.
+            let z = if self.step == Step::Survivors { 70. } else { z };
             self.spawn(Kind::Skitter, side * 27.8, z + 4.8, 0.1);
             self.spawn(Kind::Husk, side * 27.5, z - 4.9, 0.95);
             self.spawn(Kind::Skitter, side * 12.9, z + 4.1, 1.8);
@@ -129,7 +139,7 @@ impl Run {
 
     pub(crate) fn patrol(&mut self, dt: f64) {
         self.resupply_breach();
-        let Some(points) = sites(self.step) else { return };
+        let Some(points) = self.route.sites(self.step) else { return };
         for (i, [x, z]) in points.into_iter().enumerate() {
             if self.route.linked[i] {
                 continue;
@@ -144,7 +154,8 @@ impl Run {
                     if self.route.held[i] >= RECORDER_SECONDS {
                         self.link(i);
                     }
-                } else {
+                } else if i == 0 {
+                    // Fixed uplink loses sync. The east carrier brakes in place until caught.
                     self.route.held[i] = max(0.0, self.route.held[i] - dt * 0.45);
                 }
             }

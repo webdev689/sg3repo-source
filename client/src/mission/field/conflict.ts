@@ -7,9 +7,9 @@ import { wisp } from './paint.ts';
 import { fronts } from './fronts.ts';
 
 function convoy(g: G, t: number, i: number): void {
-  const x = t * 12.8 - 102 - i * 17;
+  const x = t * 12.8 - 102 - [0, 15, 39][i]! + 2.3 * sin(t * 0.32 + i * 3);
   const u = ((((x + 143) % 286) + 286) % 286) - 143,
-    z = roadZ - 1.56 + (i % 2) * 3.54;
+    z = roadZ - 1.56 + (i % 2) * 3.54 + 0.39 * sin(t * 0.41 + 1.43 * i);
   // heading +X, so the camera-side doors are the starboard doors.
   const h = atan2(g.cam.z - z, g.cam.x - u),
     j = ((round((h * 24) / tau) % 24) + 24) % 24;
@@ -55,11 +55,12 @@ export function airframe(t: number, i: number) {
     return { x: ((t * 21 + 524 - j * 33) % 1280) - 640, y: 132 + j * 6, z: -70 - j * 7 - (j % 2) * 17 };
   }
   const leader = i < 4;
-  const velocity = leader ? 10.7 : 19.8;
+  // A pair of interceptors returns against the flow of the convoy.
+  const velocity = [9.1, 11.6, 8.3, 12.2, 21.3, -23.8, 16.2, 19.6, -17.4, 26.2][i]!;
   const offset = leader ? [-192, -103, 54, 178][i]! : -146 + (i - 4) * 53;
-  const x = ((t * velocity + offset + 1920) % 1280) - 640;
+  const x = ((((t * velocity + offset + 640) % 1280) + 1280) % 1280) - 640;
   const y = leader ? 151 + 17 * i + 3 * sin(t * 0.21 + i) : 117 + (i % 3) * 11 + 2 * sin(i + t * 0.48);
-  const z = leader ? -391 - i * 28 : -302 + (i % 2) * 17;
+  const z = (leader ? -391 - i * 28 : -263 - (i - 4) * 18) + 6 * sin(t * 0.11 + 2.1 * i);
   return { x, y, z };
 }
 function ships(g: G, t: number) {
@@ -74,19 +75,37 @@ function ships(g: G, t: number) {
       escort(g, t, x, y, z, i === 2 ? 2.7 : 1.63, i);
       continue;
     }
+    const facing = i === 5 || i === 8 ? -1 : 1;
     const dir = i % 3 === 0 ? '#8ee0e2' : '#e99262';
     for (const d of [-1, 1]) {
       g.quad(
-        [x + 9, y, z],
-        [x - 5, y + d * 1.06, z + 8 * d],
-        [x - 9, y + d * 0.72, z + 6 * d],
-        [x - 5, y, z],
+        [x + facing * 9, y, z],
+        [x - facing * 5, y + d * 1.06, z + 8 * d],
+        [x - facing * 9, y + d * 0.72, z + 6 * d],
+        [x - facing * 5, y, z],
         '#172832',
       );
-      g.rod([x - 6, y + d * 0.8, z + d * 1.41], [x + 5, y + d * 0.62, z + d * 0.11], 1.04, '#182331', 5);
-      g.rod([x - 6, y + d * 0.8, z + d * 1.41], [x - 8, y + d * 2.47, z + d * 2.44], 0.62, '#374752', 4);
-      g.glow(x - 6, y, z + d, 4, dir, 1.3);
-      g.tri([x - 6, y - 0.33, z + d], [x - 6, y + 0.33, z + d], [x - 61, y + 1.6, z + d * 2], dir);
+      g.rod(
+        [x - facing * 6, y + d * 0.8, z + d * 1.41],
+        [x + facing * 5, y + d * 0.62, z + d * 0.11],
+        1.04,
+        '#182331',
+        5,
+      );
+      g.rod(
+        [x - facing * 6, y + d * 0.8, z + d * 1.41],
+        [x - facing * 8, y + d * 2.47, z + d * 2.44],
+        0.62,
+        '#374752',
+        4,
+      );
+      g.glow(x - facing * 6, y, z + d, 4, dir, 1.3);
+      g.tri(
+        [x - facing * 6, y - 0.33, z + d],
+        [x - facing * 6, y + 0.33, z + d],
+        [x - facing * 61, y + 1.6, z + d * 2],
+        dir,
+      );
     }
   }
 }

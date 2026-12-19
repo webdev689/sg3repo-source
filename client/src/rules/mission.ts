@@ -195,6 +195,8 @@ export interface MissionEnemy {
  *  is a flag where the reference kept 0 or 1; `random` and `scatter` are the run's two generators. */
 export interface MissionState {
   readonly furthestZ?: number;
+  readonly bridge?: number;
+  readonly fallAt?: number;
   readonly scoutAge?: number;
   readonly step: Step;
   readonly t: number;
@@ -242,6 +244,7 @@ export interface MissionState {
     d: number;
     high: number;
     kind: 'hull' | 'frag' | 'mantle' | 'climb';
+    readonly turbine?: boolean;
     broken: number;
   }[];
   readonly sites: readonly {

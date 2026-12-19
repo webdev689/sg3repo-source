@@ -60,3 +60,20 @@ test('the music follows battle distance with hysteresis and relinquishes control
   assert.equal(music.update(state(6.2, { step: 'boss' })), undefined);
   assert.equal(music.update(state(0, { step: 'vault' })), 'signal');
 });
+
+test('the wreck goes quiet on foot, holds the combat tail, and can be retraced', () => {
+  const music = new ThreatMusic();
+  const walk = (t: number, z: number, step: MissionState['step'], host: MissionEnemy[] = []) => {
+    music.update(state(t, { p: { x: 0, z } as MissionState['p'], step, host }));
+    return music.scene(step);
+  };
+  assert.equal(walk(0, 430, 'search'), 'triage');
+  assert.equal(walk(2, 303, 'search'), 'signal');
+  assert.equal(walk(4, 210, 'breach'), 'pumps');
+  assert.equal(walk(5, 201, 'breach', [enemy({ x: 1, z: 201 })]), 'hunt');
+  assert.equal(walk(7, 190, 'survivors'), 'hunt');
+  assert.equal(walk(9, 171, 'survivors'), 'quarantine');
+  assert.equal(walk(11, 30, 'survivors'), 'ossuary');
+  assert.equal(walk(12, 82, 'survivors'), 'quarantine');
+  assert.equal(walk(13, -49, 'throw'), 'signal');
+});

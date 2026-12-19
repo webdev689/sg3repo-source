@@ -11,6 +11,7 @@ import { drift, gust } from './drift.ts';
 import { height } from './ground.ts';
 import { infection } from './infection.ts';
 import { beached } from './beached.ts';
+import { wreckage } from './wreckage.ts';
 import { floor, flora, panthers, reseed, rgba, species } from './kit.ts';
 import { scars } from './scars.ts';
 import { fletcher, impactTrack } from './strike.ts';
@@ -75,6 +76,7 @@ function draw(
     surface(g);
     perimeter(g);
     soil ??= peat();
+    wreckage(g);
   });
   g.cache(
     'raum-soil',

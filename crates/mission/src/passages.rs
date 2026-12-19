@@ -19,19 +19,19 @@ pub const RUNS: &[&[Stop]] = &[
         slice_at(413.0, 0.0, 1.43, 0.0),
         slice_at(403.0, -9.0, 1.72, 1.6),
         slice_at(397.0, -9.0, 1.4, 1.6),
-        slice_at(391.0, -17.0, 1.96, 1.6),
-        slice_at(386.0, -17.0, 4.15, 1.6),
-        slice_at(379.0, -17.0, 4.15, 1.6),
-        slice_at(375.0, -16.0, 1.38, 1.6),
-        slice_at(368.0, -8.0, 1.82, 1.6),
-        slice_at(361.0, -8.0, 1.38, 0.4),
-        slice_at(351.0, 4.0, 2.02, 0.4),
-        slice_at(345.0, 4.0, 1.32, 0.4),
-        slice_at(338.0, 13.0, 2.1, 1.35),
-        slice_at(332.0, 13.0, 3.2, 1.35),
-        slice_at(327.0, 13.0, 1.55, 1.35),
-        slice_at(319.0, 6.0, 1.63, 0.0),
-        slice_at(312.0, 6.0, 1.34, 0.0),
+        slice_at(391.0, -17.0, 5.7, 1.6),
+        slice_at(386.0, -17.0, 5.7, 1.6),
+        slice_at(379.0, -17.0, 5.7, 1.6),
+        slice_at(375.0, -16.0, 2.1, 1.6),
+        slice_at(368.0, -8.0, 3.0, 1.6),
+        slice_at(361.0, -8.0, 3.0, 0.4),
+        slice_at(351.0, -4.0, 3.7, 0.4),
+        slice_at(345.0, -4.0, 2.5, 0.4),
+        slice_at(338.0, 2.0, 2.8, 1.35),
+        slice_at(332.0, 2.0, 4.4, 1.35),
+        slice_at(327.0, 2.0, 2.5, 1.35),
+        slice_at(319.0, 4.0, 1.85, 0.0),
+        slice_at(312.0, 4.0, 1.43, 0.0),
         slice_at(306.0, 0.0, 1.74, 0.0),
         slice_at(302.0, 0.0, 3.4, 0.0),
     ],
@@ -41,16 +41,16 @@ pub const RUNS: &[&[Stop]] = &[
         slice_at(274.0, 0.0, 1.52, 0.0),
         slice_at(266.0, 9.0, 2.0, 0.0),
         slice_at(260.0, 9.0, 1.55, 0.96),
-        slice_at(253.0, 18.0, 2.03, 2.08),
-        slice_at(248.0, 18.0, 1.56, 2.08),
-        slice_at(243.0, 12.0, 2.34, 2.08),
-        slice_at(240.0, 12.0, 4.0, 2.08),
-        slice_at(235.0, 12.0, 4.0, 2.08),
-        slice_at(232.0, 11.0, 1.58, 2.08),
-        slice_at(224.0, 1.0, 2.22, 1.08),
-        slice_at(218.0, -7.0, 2.23, 0.0),
-        slice_at(214.0, -7.0, 1.47, 0.0),
-        slice_at(208.0, 0.0, 1.86, 0.0),
+        slice_at(253.0, 12.0, 2.8, 2.08),
+        slice_at(248.0, 12.0, 3.2, 2.08),
+        slice_at(243.0, 12.0, 5.15, 2.08),
+        slice_at(240.0, 12.0, 5.15, 2.08),
+        slice_at(235.0, 12.0, 5.15, 2.08),
+        slice_at(232.0, 11.0, 4.2, 2.08),
+        slice_at(224.0, 3.0, 3.8, 1.08),
+        slice_at(218.0, 0.0, 2.4, 0.0),
+        slice_at(214.0, 0.0, 3.0, 0.0),
+        slice_at(208.0, 0.0, 3.4, 0.0),
         slice_at(204.0, 0.0, 3.4, 0.0),
     ],
     &[
@@ -58,41 +58,41 @@ pub const RUNS: &[&[Stop]] = &[
         slice_at(184.0, 0.0, 1.5, 0.0),
         slice_at(178.0, -7.0, 1.93, 0.98),
         slice_at(169.0, -7.0, 1.4, 2.42),
-        slice_at(161.0, 1.0, 1.91, 2.42),
-        slice_at(156.0, 1.0, 1.36, 2.42),
-        slice_at(149.0, 9.0, 2.13, 2.42),
-        slice_at(146.0, 9.0, 3.65, 2.42),
-        slice_at(141.0, 9.0, 3.65, 2.42),
-        slice_at(137.0, 9.0, 1.37, 2.42),
-        slice_at(132.0, 16.0, 2.22, 2.42),
-        slice_at(127.0, 16.0, 1.33, 2.42),
-        slice_at(116.0, 4.0, 1.94, 0.9),
-        slice_at(110.0, 4.0, 1.5, 0.0),
-        slice_at(103.0, -4.0, 2.16, 0.0),
-        slice_at(97.0, -11.0, 3.42, 0.0),
-        slice_at(92.0, -11.0, 3.42, 0.0),
-        slice_at(89.0, -10.0, 1.39, 0.0),
+        slice_at(161.0, 1.0, 2.25, 2.42),
+        slice_at(156.0, 5.0, 3.95, 2.42),
+        slice_at(149.0, 9.0, 6.4, 2.42),
+        slice_at(146.0, 9.0, 6.4, 2.42),
+        slice_at(141.0, 9.0, 6.4, 2.42),
+        slice_at(137.0, 9.0, 6.4, 2.42),
+        slice_at(132.0, 9.0, 2.5, 2.42),
+        slice_at(127.0, 9.0, 1.56, 2.42),
+        slice_at(116.0, 5.0, 2.45, 0.9),
+        slice_at(110.0, 5.0, 3.0, 0.0),
+        slice_at(103.0, -2.0, 4.0, 0.0),
+        slice_at(97.0, -6.0, 4.85, 0.0),
+        slice_at(92.0, -6.0, 4.85, 0.0),
+        slice_at(89.0, -6.0, 2.9, 0.0),
         slice_at(81.0, 0.0, 2.1, 0.0),
         slice_at(77.0, 0.0, 3.4, 0.0),
     ],
     &[
         slice_at(62.0, 0.0, 3.4, 0.0),
         slice_at(58.0, 0.0, 1.58, 0.0),
-        slice_at(50.0, 9.0, 1.95, 1.12),
-        slice_at(44.0, 9.0, 1.33, 1.12),
-        slice_at(34.0, -4.0, 2.17, 1.12),
-        slice_at(28.0, -4.0, 1.37, 2.06),
-        slice_at(20.0, -13.0, 1.95, 3.15),
-        slice_at(16.0, -13.0, 1.41, 3.15),
-        slice_at(12.0, -15.0, 4.56, 3.15),
-        slice_at(6.0, -15.0, 4.56, 3.15),
-        slice_at(1.0, -15.0, 1.44, 3.15),
-        slice_at(-6.0, -6.0, 2.13, 3.15),
-        slice_at(-10.0, -6.0, 1.31, 3.15),
-        slice_at(-18.0, 4.0, 2.05, 1.94),
-        slice_at(-21.0, 4.0, 1.34, 1.94),
-        slice_at(-27.0, 11.0, 1.9, 0.94),
-        slice_at(-32.0, 11.0, 1.35, 0.14),
+        slice_at(50.0, 5.0, 2.6, 1.12),
+        slice_at(44.0, 5.0, 1.65, 1.12),
+        slice_at(34.0, -4.0, 3.0, 1.12),
+        slice_at(28.0, -4.0, 2.6, 2.06),
+        slice_at(20.0, -15.0, 6.9, 3.15),
+        slice_at(16.0, -15.0, 8.2, 3.15),
+        slice_at(12.0, -15.0, 8.2, 3.15),
+        slice_at(6.0, -15.0, 8.2, 3.15),
+        slice_at(1.0, -15.0, 8.2, 3.15),
+        slice_at(-6.0, -9.0, 4.4, 3.15),
+        slice_at(-10.0, -9.0, 2.22, 3.15),
+        slice_at(-18.0, -2.0, 3.0, 1.94),
+        slice_at(-21.0, -2.0, 2.0, 1.94),
+        slice_at(-27.0, 4.0, 3.6, 0.94),
+        slice_at(-32.0, 4.0, 3.6, 0.14),
         slice_at(-41.0, 0.0, 2.09, 0.0),
         slice_at(-45.0, 0.0, 1.62, 0.0),
         slice_at(-48.0, 0.0, 3.4, 0.0),
@@ -209,17 +209,31 @@ pub(crate) fn intercept(from: [f64; 3], dir: [f64; 3], end: f64) -> Option<f64> 
 impl crate::Run {
     /// Keep a high-water mark. Backtracking, opening the wrist, or idling cannot
     /// spend the contact before the player is in sight of the grille.
-    pub(crate) fn advance_corridor(&mut self) {
+    pub(crate) fn advance_corridor(&mut self, dt: f64) {
         use crate::Step::{Breach, Search, Survivors};
         if !matches!(self.step, Search | Breach | Survivors) || self.profile.drill {
             return;
         }
         let z = self.player.z;
+        // The crane releases first. The impact belongs to the frame the load
+        // reaches the deck, even if the pilot stopped or turned away.
+        if let Some(start) = self.fall_at
+            && self.t - dt < start + 0.74
+            && self.t >= start + 0.74
+        {
+            self.panned("bwSlam", self.pan(-11.65, 9.));
+        }
         let before = self.furthest_z;
         if z >= before {
             return;
         }
         self.furthest_z = z;
+        // Release a crane before the pilot reaches its footprint. The rack falls
+        // on the starboard lane. The port aisle stays open on return.
+        if self.step == Survivors && before > 21. && z <= 21. && self.fall_at.is_none() {
+            self.fall_at = Some(self.t);
+            self.panned("wireSnap", self.pan(-11.65, 9.));
+        }
         if self.step == Search && before > 303. && z <= 303. {
             self.scout_at = Some(self.t);
             self.scouts();

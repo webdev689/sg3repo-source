@@ -136,7 +136,7 @@ test('the recorder checkpoint is at the power exit, a passage before the sentrie
     state.sites.map(({ x, z }) => [x, z]),
     [
       [-26, 70],
-      [26, 70],
+      [24.7, 74],
     ],
   );
 });

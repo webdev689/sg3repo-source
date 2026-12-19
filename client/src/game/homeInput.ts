@@ -17,6 +17,8 @@ export interface HomeFrame {
   readonly look?: MissionFile['look'];
   /** The worker owns speech. Standalone film previews can run without a score. */
   readonly speech?: Pick<CourtSpeech, 'follow' | 'stop'>;
+  readonly photoClick?: () => void;
+  readonly padMode?: boolean;
   /** Real seconds since the last frame, bounded for local movement. */
   readonly dt: number;
   /** Local movement axes, right and forward. Magnitude at most one. */

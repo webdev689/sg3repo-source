@@ -49,6 +49,18 @@ function exposed({ p, walls }: Listener, foe: MissionEnemy): boolean {
   return true;
 }
 
+// A quiet section gets the room microphones by themselves. Distance along
+// the wreck, rather than seconds played, decides when a crossing is audible.
+function atmosphere(run: Listener) {
+  if (run.step === 'search') return run.p.z > 305 ? 'triage' : 'signal';
+  if (run.step === 'breach' || run.step === 'survivors') {
+    if (run.p.z < 62) return 'ossuary';
+    if (run.p.z < 189) return 'quarantine';
+    if (run.p.z < 277) return 'pumps';
+  }
+  return 'signal';
+}
+
 export class ThreatMusic {
   private until = -Infinity;
   private previous = -Infinity;
@@ -78,12 +90,12 @@ export class ThreatMusic {
         )
       )
         this.until = run.t + 3.25;
-      this.cue = run.t < this.until ? 'hunt' : 'signal';
-    } else this.cue = phases[run.step];
+      this.cue = run.t < this.until ? 'hunt' : atmosphere(run);
+    } else this.cue = run.step === 'search' ? atmosphere(run) : phases[run.step];
     return before && this.cue !== before ? this.cue : undefined;
   }
 
   scene(step: Step): string {
-    return variable.includes(step) && this.cue ? this.cue : phases[step];
+    return (variable.includes(step) || step === 'search') && this.cue ? this.cue : phases[step];
   }
 }

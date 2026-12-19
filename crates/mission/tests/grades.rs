@@ -12,7 +12,7 @@ use mission::{Command, Held, Step};
 
 const LANES: [(Step, f64, f64, f64); 4] = [
     (Step::Breach, -1., 200.7, 1.15),
-    (Step::Breach, 1., 192.4, 1.15),
+    (Step::Breach, 1., 192.4, 0.38),
     (Step::Survivors, -1., 70., 1.35),
     (Step::Survivors, 1., 70., 1.35),
 ];

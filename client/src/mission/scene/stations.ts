@@ -22,7 +22,25 @@ function station(g: G, run: Run, site: Site) {
   const { x, z, radius: r, progress } = site;
   const t = run.t,
     color = site.linked ? linked : warm;
-  g.cache('site/' + run.step + '/' + x, () => base(g, site));
+  if (run.step === 'survivors' && x > 0) {
+    // The moving circular marker follows the carriage, never the station's cached base.
+    g.cache('archive/rail', () => {
+      for (const side of [-1, 1]) {
+        g.box(x + 0.39 * side, 3.64, 70, 0.1, 0.16, 9.78, dark);
+        g.box(x + 0.39 * side, 3.55, 70, 0.06, 0.022, 9.74, transfer);
+        for (let j = -2; j <= 2; j++) g.box(x + 0.39 * side, 5.81, 70 + j * 2, 0.049, 4.22, 0.05, iron);
+      }
+    });
+    g.box(x, 3.46, z, 1.02, 0.16, 1.35, iron);
+    g.box(x, 3.31, z, 0.81, 0.15, 1.02, black);
+    for (const side of [-1, 1]) {
+      g.box(x + side * 0.4, 3.29, z, 0.064, 0.074, 0.83, color);
+      g.rod([x + side * 0.22, 3.27, z], [x + side * 0.22, 2.92, z], 0.028, edge, 5);
+    }
+    g.box(x, 2.85, z, 0.58, 0.19, 0.36, dark);
+    g.box(x, 2.75, z, 0.52, 0.036, 0.3, color);
+    g.glow(x, 2.68, z, 1.3, color, 0.33);
+  } else g.cache('site/' + run.step + '/' + x, () => base(g, site));
   ring(g, [x, 0.053, z], r, r - 0.116, 36, 0, 36, color);
   ring(g, [x, 0.085, z], 0.64, 0.49, 12, 0, 12, color);
   if (site.linked) return;
