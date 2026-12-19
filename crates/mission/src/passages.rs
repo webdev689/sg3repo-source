@@ -183,12 +183,15 @@ pub(crate) fn intercept(from: [f64; 3], dir: [f64; 3], end: f64) -> Option<f64> 
             if hi < lo {
                 continue;
             }
+            // The torn roof's ends are stops, so a strip is open to the sky or roofed along its whole length.
+            let open = torn(a.z) && torn(b.z);
             let gaps = |t: f64| {
                 let fraction = (a.z - (from[2] + t * dir[2])) / (a.z - b.z);
                 let dx = from[0] + dir[0] * t - (a.x + fraction * (b.x - a.x));
                 let radius = a.radius + fraction * (b.radius - a.radius);
                 let height = from[1] + dir[1] * t - (a.y + fraction * (b.y - a.y));
-                [radius - dx, radius + dx, height, crown_at(a, b, fraction) - height]
+                let overhead = if open { f64::INFINITY } else { crown_at(a, b, fraction) - height };
+                [radius - dx, radius + dx, height, overhead]
             };
             for (start, finish) in gaps(lo).into_iter().zip(gaps(hi)) {
                 let time = if start < -1e-7 {
@@ -269,6 +272,14 @@ impl crate::Run {
     }
 }
 
+/// The Ossuary's torn roof, from z to z, both ends stops of its run: over it the room has no crown, only the sky.
+pub const TORN: [f64; 2] = [1., 16.];
+
+/// Whether `z` lies under the torn roof.
+pub(crate) fn torn(z: f64) -> bool {
+    (TORN[0]..=TORN[1]).contains(&z)
+}
+
 /// Skin of the same overhead panels as the flight deck renderer.
 fn crown(radius: f64) -> f64 {
     min(4.83, 4.21 + max(0., radius - 1.3) * 0.34)
@@ -277,6 +288,10 @@ fn crown(radius: f64) -> f64 {
 fn crown_at(a: Stop, b: Stop, along: f64) -> f64 {
     crown(a.radius) + along * (crown(b.radius) - crown(a.radius))
 }
+/// The crown's height over the deck at `z`, unbounded under the torn roof.
 pub(crate) fn clearance(z: f64) -> f64 {
+    if torn(z) {
+        return f64::INFINITY;
+    }
     span(z).map_or(4.83, |(a, b)| crown_at(a, b, (a.z - z) / (a.z - b.z)))
 }

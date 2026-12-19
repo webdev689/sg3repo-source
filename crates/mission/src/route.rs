@@ -7,20 +7,6 @@ use crate::maths::{max, min};
 use crate::run::Run;
 use crate::tables::{Kind, Step};
 
-/// [x, z] for the two stations on the player's current assignment.
-impl Route {
-    pub(crate) fn sites(self, step: Step) -> Option<[[f64; 2]; 2]> {
-        match step {
-            Step::Breach => Some([[-26.0, 196.0], [26.0, 196.0]]),
-            // The east recorder rides a powered evacuation rail. Its position is a
-            // function of transfer progress, shared by the marker, the ring and the pilot.
-            Step::Survivors => Some([[-26.0, 70.0], [24.7, 74.0 - 8.0 * self.held[1] / RECORDER_SECONDS]]),
-            Step::Pad => Some([[-36.0, -114.0], [34.0, -129.0]]),
-            _ => None,
-        }
-    }
-}
-
 /// The walkable openings in the search gallery. The arcs at each end sit beyond the usable floor.
 pub(crate) fn bay(z: f64) -> Option<(f64, f64)> {
     [(190.0, 203.0), (63.0, 76.0)].into_iter().find(|&(lo, hi)| (lo..=hi).contains(&z))
@@ -47,6 +33,18 @@ impl Route {
     #[must_use]
     pub fn complete(&self) -> bool {
         self.linked == [true; 2]
+    }
+
+    /// [x, z] for the two stations on the player's current assignment.
+    pub(crate) fn sites(self, step: Step) -> Option<[[f64; 2]; 2]> {
+        match step {
+            Step::Breach => Some([[-26.0, 196.0], [26.0, 196.0]]),
+            // The east recorder rides a powered evacuation rail. Its position is a
+            // function of transfer progress, shared by the marker, the ring and the pilot.
+            Step::Survivors => Some([[-26.0, 70.0], [24.7, 74.0 - 8.0 * self.held[1] / RECORDER_SECONDS]]),
+            Step::Pad => Some([[-36.0, -114.0], [34.0, -129.0]]),
+            _ => None,
+        }
     }
 
     pub(crate) fn write(self, step: Step, out: &mut Writer<'_>) {

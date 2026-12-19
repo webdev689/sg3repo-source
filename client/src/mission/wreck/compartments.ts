@@ -4,37 +4,14 @@ import type { G } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import { section } from '../passages.ts';
 import { spike } from './crystal.ts';
-import { black, cold, copper, dark, edge, iron, seed, steel, warm, wire } from './kit.ts';
+import { black, cold, copper, dark, edge, iron, roomLight, seed, steel, warm, wire } from './kit.ts';
 import { abyss, bone, brass, plate } from './insignia.ts';
-import { skin, tiles } from './skins.ts';
+import { glass, skin } from './skins.ts';
 import { stamp } from './stamps.ts';
 
 type Solid = Run['walls'][number];
 const alarm = '#f96048';
 const theatre = '#85d2c0';
-
-// Dithered safety glass retains transparent pixels in the opaque texture pass.
-// Condensation collects at the foot and along the glazing bars.
-function glass() {
-  const key = 'dr-laminate';
-  const saved = tiles.get(key);
-  if (saved) return saved;
-  const sheet = new OffscreenCanvas(96, 128);
-  const ctx = sheet.getContext('2d')!,
-    rand = seed(4931);
-  for (let x = 0; x < 96; x++) {
-    const drip = rand() < 0.07 ? rand() * 80 : 0;
-    for (let y = 0; y < 128; y++) {
-      const frost = Math.max(0, (y - 109) / 19, (8 - x) / 8, (x - 87) / 9);
-      if ((x + y * 3) % 9 === 1 || rand() < frost * 0.59 || y < drip) {
-        ctx.fillStyle = (x + y * 0.44) % 64 < 9 ? '#8aa9ad' : rand() > 0.5 ? '#476979' : '#365767';
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-  }
-  tiles.set(key, sheet);
-  return sheet;
-}
 
 function ward(g: G, { x, z, d, w }: Solid, y: number) {
   // A pair of surgical tables on a common rail. One has rolled onto its side.
@@ -183,11 +160,11 @@ export function compartments(g: G, run: Run, steady: boolean) {
     if (z === 384) {
       g.cache('dr-surgery', () => ward(g, solid, v.y));
       const dim = steady ? 1 : 1 - 0.76 * Math.pow(Math.max(0, Math.sin(run.t * 2.47)), 32);
-      g.light(x + 0.66, v.y + 2.46, z + 1.46, cold, 1.35 * dim, 5.9);
+      roomLight(g, x + 0.66, v.y + 2.46, z + 1.46, cold, 1.35 * dim, 5.9);
       g.glow(x, v.y + 2.51, z + 1.41, 1.47, cold, 0.43 * dim);
     } else if (z === 143) {
       g.cache('dr-specimens', () => isolation(g, solid, v.y));
-      g.light(x + 1.22, v.y + 1.65, z + 1.6, cold, 1.17, 5.4);
+      roomLight(g, x + 1.22, v.y + 1.65, z + 1.6, cold, 1.17, 5.4);
       g.glow(x + 1, v.y + 2.22, z - 2, 1.74, alarm, 0.31);
     } else if (z === 9) {
       if (!steady && elapsed < 0.74) rack(g, solid, v.y + 3.91 * (1 - (elapsed / 0.74) ** 2));

@@ -1,5 +1,7 @@
-//! The two transverse compartments. The room sends the same boxes it uses for movement, grenades,
-//! fire and navigation to both the wrist map and the wreck renderer. All dimensions are metres.
+//! The wreck's walls: the two transverse compartments, the turbine's well and its screens, the pressure shutter and the
+//! islands in the passages' wide rooms (the ward, the specimen bank and the fallen cargo rack). The room sends the
+//! same boxes it uses for movement, grenades, fire and navigation to both the wrist map and the wreck renderer. All
+//! dimensions are metres.
 mod grade;
 pub use grade::deck;
 pub(crate) use grade::incline;

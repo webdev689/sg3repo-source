@@ -3,7 +3,7 @@
 import type { G, Point } from '../render/g.ts';
 import { ring } from './hull.ts';
 import { abyss, brass, plate } from './insignia.ts';
-import { black, cold, copper, dark, edge, iron, steel, warm, TAU } from './kit.ts';
+import { black, cold, copper, dark, edge, iron, roomLight, steel, warm, TAU } from './kit.ts';
 import { skin } from './skins.ts';
 
 const hub = 196.5;
@@ -129,6 +129,7 @@ export function turbine(g: G, t: number, travel: number, steady: boolean) {
     }
     for (let j = 0; j < 6; j++)
       g.box(s * (0.35 + 0.64 * j), 1.02, hub + 2.5, 0.47, 0.052, 0.085, travel > j / 6 ? ready : signal);
-    g.light(s * 3.6, 2.6, hub, lit ? cold : warm, 0.55, 6);
   }
+  // The frame has one point light, so of a light on each side only the east one ever showed.
+  roomLight(g, 3.6, 2.6, hub, lit ? cold : warm, 0.55, 6);
 }
