@@ -132,7 +132,16 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
 ## Return to Raum
 
 The end of the mission hands the ship to Homecoming. The arrival flight, transfer and walkable Sol Court share
-the same game worker. The player can talk to residents, reach the vessel and return. After the mission, a few steps
+the same game worker (`game/homecoming.ts`, `game/homeRoute.ts`, `game/homeInput.ts`). Four faction districts open off
+the court, each built in `gpu/districts.ts` and the `gpu/district*.ts` beside it, with a route to each
+(`game/courtGuide.ts`). Only the four envoys and the commander's own gathering take an interaction
+(`game/courtResidents.ts`). A live commander's title and level show on a plate over the crew rig
+(`game/commanderPlates.ts`, `game/courtActors.ts`, `gpu/courtFigures.ts`), where nothing in the city blocks the eye
+(`gpu/courtSight.ts`). Holding N for 1.25 s (Vessel on touch, Y on a pad) boards the Iron Vow (`game/boardHold.ts`):
+the page sends one `boardVessel` act, and the room mounts the commander's orbit checkpoint only once they are
+debriefed, paused, alive, cleared and saved at the orbit, not in practice; a refusal releases the scan. E, Sol Court
+or A goes back, and a second trip in the same visit keeps the place on the deck. The room does not yet keep other
+commanders' presence, levels and titles for the plates, and there is no online roster. After the mission, a few steps
 forward from Arrivals, the player can send the Reyes family the photo, once a visit; nothing leaves the browser for it
 (`game/photograph.ts`). See [[Location Skies]] for
 the position of the moon. The standalone Recruits v2 desk and its squad saves are review fixtures. Keep account
