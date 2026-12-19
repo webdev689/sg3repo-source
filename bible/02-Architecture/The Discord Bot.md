@@ -41,7 +41,8 @@ runs; `worker.ts` routes and keeps the clock.
 - **Sign-in** is Discord's OAuth2 with PKCE, coming back to `/v1/auth/discord/callback`. The panel keeps its session in
   the tab's own storage, never the storage the game's pages share.
 - **The Gateway** keeps one connection and a snapshot of each server, which the panel's pickers draw from.
-- **The clock** runs each minute: the Gateway checked on, each module's minute, and once an hour old rows swept.
+- **The clock** runs each minute: the Gateway checked on, each module's minute, and once an hour old rows swept and
+  each server the bot left a month ago forgotten: its rows, its pictures and the Gateway's memory of it.
 - **The layout** (`layout/`) builds Stargrim's server: its roles, channels, rules, guide and first news, in the words
   of the website.
 

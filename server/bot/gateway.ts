@@ -111,6 +111,11 @@ export class BotGateway {
       case '/sweep':
         this.cache.sweepMessages(Date.now() - MESSAGE_KEEP_MS);
         return reply({ ok: true });
+      case '/forget': {
+        const body = (await request.json().catch(() => null)) as { guildIds?: unknown } | null;
+        if (Array.isArray(body?.guildIds)) for (const id of body.guildIds) this.cache.forgetServer(textOf(id));
+        return reply({ ok: true });
+      }
       case '/config': {
         const body = (await request.json().catch(() => null)) as { guildId?: unknown; module?: unknown } | null;
         if (body?.guildId && body.module) this.dispatcher.forget(textOf(body.guildId), textOf(body.module));
