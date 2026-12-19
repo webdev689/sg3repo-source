@@ -1,6 +1,6 @@
-// What every part of the wreck shares: the short Math names, the cold-ship palette, the seeded generator, the tint
-// and the rope every cable, sinew and membrane edge is built from.
-import type { G, Point } from '../render/g.ts';
+// What every part of the wreck shares: the short Math names, the cold-ship palette, the seeded generator, the tint,
+// the rope every cable, sinew and membrane edge is built from, and a room's light.
+import type { Colour, G, Point } from '../render/g.ts';
 
 /** A point the wreck builds, and may still move before drawing it, metres. */
 export type P3 = [number, number, number];
@@ -36,6 +36,13 @@ export function tint(col: string, f: number): string {
   const c = parseInt(col.slice(1), 16),
     v = (k: number) => min(255, max(0, Math.round(((c >> k) & 255) * f)));
   return '#' + (0x1000000 + (v(16) << 16) + (v(8) << 8) + v(0)).toString(16).slice(1);
+}
+
+/** A room's light, set as the frame's one point light only while the camera is within its `range` along the wreck:
+ *  the last light set lights the whole frame, so a room's light set from farther off would put out the lights
+ *  beside the camera. */
+export function roomLight(g: G, x: number, y: number, z: number, color: Colour, energy: number, range: number): void {
+  if (abs(g.cam.z - z) < range) g.light(x, y, z, color, energy, range);
 }
 
 /** A cable along `points`: a five-sided rope of radius `r`. */

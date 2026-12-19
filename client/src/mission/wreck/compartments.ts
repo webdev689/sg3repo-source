@@ -4,7 +4,7 @@ import type { G } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import { section } from '../passages.ts';
 import { spike } from './crystal.ts';
-import { black, cold, copper, dark, edge, iron, seed, steel, warm, wire } from './kit.ts';
+import { black, cold, copper, dark, edge, iron, roomLight, seed, steel, warm, wire } from './kit.ts';
 import { abyss, bone, brass, plate } from './insignia.ts';
 import { skin, tiles } from './skins.ts';
 import { stamp } from './stamps.ts';
@@ -183,11 +183,11 @@ export function compartments(g: G, run: Run, steady: boolean) {
     if (z === 384) {
       g.cache('dr-surgery', () => ward(g, solid, v.y));
       const dim = steady ? 1 : 1 - 0.76 * Math.pow(Math.max(0, Math.sin(run.t * 2.47)), 32);
-      g.light(x + 0.66, v.y + 2.46, z + 1.46, cold, 1.35 * dim, 5.9);
+      roomLight(g, x + 0.66, v.y + 2.46, z + 1.46, cold, 1.35 * dim, 5.9);
       g.glow(x, v.y + 2.51, z + 1.41, 1.47, cold, 0.43 * dim);
     } else if (z === 143) {
       g.cache('dr-specimens', () => isolation(g, solid, v.y));
-      g.light(x + 1.22, v.y + 1.65, z + 1.6, cold, 1.17, 5.4);
+      roomLight(g, x + 1.22, v.y + 1.65, z + 1.6, cold, 1.17, 5.4);
       g.glow(x + 1, v.y + 2.22, z - 2, 1.74, alarm, 0.31);
     } else if (z === 9) {
       if (!steady && elapsed < 0.74) rack(g, solid, v.y + 3.91 * (1 - (elapsed / 0.74) ** 2));

@@ -1,7 +1,7 @@
 // Torn hangar roof over the high point of the Ossuary. The far side of the
 // tear has its own sky backing so the rest of the hull keeps its interior fog.
 import type { G, Point } from '../render/g.ts';
-import { dark, steel, iron, copper, seed, wire, black } from './kit.ts';
+import { dark, steel, iron, copper, roomLight, seed, wire, black } from './kit.ts';
 import { spike } from './crystal.ts';
 import { skin } from './skins.ts';
 import { plate } from './insignia.ts';
@@ -57,7 +57,7 @@ export function breachLight(g: G, t: number, steady: boolean) {
       );
   });
   if (Math.abs(g.cam.z - 9) > 17) return;
-  g.light(-15.6, 6.31, 8.9, '#ffe4bb', 0.78, 8.1);
+  roomLight(g, -15.6, 6.31, 8.9, '#ffe4bb', 0.78, 8.1);
   g.glow(-15.5, 7.81, 8.4, 3.2, '#ffe1ab', 0.081);
   const r = seed(179);
   for (let j = 0; j < 45; j++) {
