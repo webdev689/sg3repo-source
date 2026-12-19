@@ -177,14 +177,38 @@ test('a bearing out of a side aisle clears the end of each island before returni
     const wall: Wall = { ...seal, kind: 'hull', x, z, w, d, high: 8 };
     for (const direction of [-1, 1]) {
       const start = x + side * (w / 2 + 0.73);
-      const state = scene(start, z, wall);
-      const goal = z + direction * 10;
-      const path = passage(state, section(goal)!.x, goal);
-      let previous: [number, number, number] = [start, 4, z];
-      for (const [u, v] of path) {
-        assert.ok(!wallInView([wall], previous, [u, 4, v]));
-        previous = [u, 4, v];
+      for (const offset of [-4.95, -4.62, -4.28, -3.68, -1.2, 0, 1.6, 3.5, 4.2]) {
+        const origin = z + direction * offset;
+        const state = scene(start, origin, wall);
+        const goal = z + direction * 10;
+        const path = passage(state, section(goal)!.x, goal);
+        let previous: [number, number, number] = [start, 4, origin];
+        for (const [u, v] of path) {
+          assert.ok(!wallInView([wall], previous, [u, 4, v]));
+          previous = [u, 4, v];
+        }
       }
     }
+  }
+});
+
+test('a pilot facing the end of a cabinet sees a turn around its inside corner', () => {
+  for (const [x, z, w, d] of [
+    [-19.75, 384, 1.65, 7],
+    [6, 143, 2.1, 6.6],
+    [-11.65, 9, 3, 6.4],
+  ] as const) {
+    const wall: Wall = { ...seal, kind: 'hull', x, z, w, d, high: 8 };
+    for (const dir of [-1, 1])
+      for (const clearance of [0.37, 0.54, 0.88, 1.29]) {
+        const start = z - dir * (d / 2 + clearance);
+        const state = scene(x, start, wall);
+        const dest = z + dir * 9;
+        let previous: [number, number, number] = [x, 4, start];
+        for (const [u, v] of passage(state, section(dest)!.x, dest)) {
+          assert.ok(!wallInView([wall], previous, [u, 4, v]));
+          previous = [u, 4, v];
+        }
+      }
   }
 });

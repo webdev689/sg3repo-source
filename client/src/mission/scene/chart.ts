@@ -1,3 +1,4 @@
+import { recorder } from './recorder.ts';
 // North-up plot of the same room, damage state and collision strips used for movement.
 // All distances alongside numbered destinations use their walkable route through the hull.
 import { firstContact } from './contactHud.ts';
@@ -66,11 +67,7 @@ function orders(): [string, Stop[], string, string] {
               : 'Seal destroyed'
             : 'Mantle the rail'
           : log
-            ? s.progress > 0
-              ? 'Copying  ' + Math.min(100, Math.floor(s.progress * 100)) + '%'
-              : west
-                ? 'Climb to the recorder'
-                : 'Follow the carrier'
+            ? recorder(s, near(s.x, s.z))
             : 'Link the ground relay';
         return stop(
           s.x,

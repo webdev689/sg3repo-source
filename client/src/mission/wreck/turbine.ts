@@ -99,7 +99,7 @@ export function turbine(g: G, t: number, travel: number, steady: boolean) {
   const open = travel >= 1;
   const lit = travel > 0;
   const colour = open ? ready : lit ? warm : signal;
-  const phase = steady ? 0 : t * 0.06 + travel * travel * (3 - 2 * travel) * 1.4;
+  const phase = steady ? 0 : t * 0.23 + travel * travel * (3 - 2 * travel) * 1.4;
   wheel(g, 4.18, phase);
   wheel(g, -1.48, -phase);
   const eased = travel * travel * (3 - 2 * travel);
@@ -118,11 +118,27 @@ export function turbine(g: G, t: number, travel: number, steady: boolean) {
     }
     if (!open) {
       const h = 2.38 * (1 - Math.max(0, (travel - 0.8) * 5));
+      // The interlock blocks fire until the deck seats. A solid shutter
+      // under the luminous strips makes that protection legible.
+      for (const side of [-1, 1]) {
+        const v = hub + side * 1.15;
+        g.box(x, h / 2, v, 0.072, h, 2.28, plate);
+        for (const face of [-1, 1]) {
+          g.box(x + face * 0.047, h * 0.5, v, 0.027, h * 0.48, 1.97, dark);
+          for (let j = -2; j <= 2; j++)
+            g.box(x + face * 0.065, h * 0.49, v + j * 0.32, 0.014, h * 0.39, 0.115, brass, 0, 0.26 * h);
+        }
+      }
       for (const dz of [-2.3, 0, 2.3]) g.box(x, h * 0.5, hub + dz, 0.12, h, 0.12, dark);
-      for (const k of [0.18, 0.39, 0.6, 0.81, 1]) g.box(x, k * h, hub, 0.085, 0.038, 4.7, colour);
+      for (const k of [0.18, 0.39, 0.6, 0.81, 1]) g.box(x, k * h, hub, 0.155, 0.038, 4.7, colour);
     }
     for (const side of [-1, 1]) {
       const z = hub + side * 2.37;
+      if (open)
+        for (let j = 0; j < 5; j++) {
+          g.box(s * (j + 0.5), 0.014, z - side * 0.28, 0.62, 0.017, 0.064, ready);
+          g.box(s * (j + 0.5), 0.072, z, 0.94, 0.14, 0.1, iron);
+        }
       g.box(x, 1.12, z, 0.17, 0.72, 0.17, colour);
       g.glow(x, 1.13, z, 1.42, colour, 0.33);
       g.box(lip, -0.05, z, 0.07, 0.1, 0.16, warm);

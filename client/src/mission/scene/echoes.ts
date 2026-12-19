@@ -21,7 +21,7 @@ export function echoes(g: G, run: Run, steady: boolean) {
     const frame = Hostiles.frame(kind, pose, age, 1, dir);
     g.sprite(frame, x, y - h * Hostiles.foot[kind], v, h * Hostiles.aspect[kind], h);
   };
-  if (z < 406 && z > 377 && Math.abs(g.cam.z - 384) < 17) {
+  if (z < 406 && Math.abs(g.cam.z - 384) < 17) {
     // An injured silhouette slips under the far table as the pilot comes round the bend.
     const p = steady ? 1 : ease((391 - z) / 6);
     draw('husk', 'death', -19.6, 1.64, 385.8 - p * 0.87, 1.68, 2, 0.62 + p * 0.84);
@@ -32,7 +32,10 @@ export function echoes(g: G, run: Run, steady: boolean) {
   }
   if (Math.abs(g.cam.z - 143) < 21) {
     // The middle chamber stirs when the pilot draws level with the other survivor.
-    draw('husk', z < 150 && z > 143 && !steady ? 'attack' : 'idle', 6, 3.07, 143, 2.78, 2);
+    // Drive one reach by forward motion. A pilot lingering at the glass
+    // sees a held pose, never the same attack looped indefinitely.
+    const reach = z < 150 && z > 143 && !steady;
+    draw('husk', reach ? 'attack' : 'idle', 6, 3.07, 143, 2.78, 2, reach ? 0.59 * ease((150 - z) / 7) : undefined);
     draw('husk', 'idle', 6, 3.04, 145.11, 2.58, 4);
   }
 }

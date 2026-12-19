@@ -296,3 +296,30 @@ test('a tag is offered where and when the room reads one', () => {
     [5, 2.72, 12],
   );
 });
+
+test('crossing the bay sideways ends a recorder just like leaving down the passage', () => {
+  const radio = new OrbitDialogue();
+  const at = (age: number, x: number) => radio.read(sample('survivors', age, 0, 1, { p: { x, z: 70 } }), false);
+  radio.read(sample('survivors', 1), false);
+  assert.match(at(3, -26).say, /West recorder/);
+  assert.ok(at(4, -14).note);
+  assert.equal(at(5, -13.99).note, null);
+  assert.equal(at(6, -26).note, null);
+});
+test('a rewind to the middle of the same line announces it once on the new attempt', () => {
+  const radio = new OrbitDialogue();
+  for (const age of [3, 2]) {
+    assert.match(radio.read(sample('survey', age), false).say, /Search Four/);
+    assert.equal(radio.read(sample('survey', age), false).say, '');
+  }
+});
+test('the suit pickup instruction has a visible caption and exactly one announcement', () => {
+  const radio = new OrbitDialogue();
+  const line = 'Boost pack online. Jump again in midair to ignite.';
+  const run = sample('breach', 28, 0, 0, { note: { who: 'Suit', text: line, tag: null, born: 128, end: 132 } });
+  assert.equal(originalCall(run, { kind: 'announce', text: 'Suit · ' + line }), true);
+  assert.equal(radio.read(run, false).say, 'Suit · ' + line);
+  const repeat = radio.read(run, false);
+  assert.equal(repeat.note?.text, line);
+  assert.equal(repeat.say, '');
+});
