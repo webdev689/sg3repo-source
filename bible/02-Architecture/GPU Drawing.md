@@ -16,7 +16,8 @@ code:
 # GPU Drawing
 
 The game draws with WebGPU only ([[No WebGL]]), from its own thread ([[The Game Thread]]). It draws The Hollow Orbit as
-ChatGPT built it ([[The Hollow Orbit's Parts]]).
+ChatGPT built it ([[The Hollow Orbit's Parts]]). [[How the World Is Drawn]] sets which parts use models,
+world sprites, surface detail and overlays.
 
 ## How it works
 
@@ -59,3 +60,9 @@ The mission draws its own sprites. The atlas draw is available to features that 
 - The screen-filling layout has been seen only on Chromium's software WebGPU, its safe area only as Chromium
   emulates one.
 - A browser that times nothing on the GPU shows the readout without the GPU's share.
+
+## Crossing and transfer
+
+The transparent foreground above the browser-composited HUD carries the passing hull and the transfer.
+It returns to one pixel when idle. The world canvas remains opaque. The worker never needs to upload a
+screen-sized copy of the HUD for these effects. See `game/layers.ts` and its regression test.

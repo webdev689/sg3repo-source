@@ -90,7 +90,7 @@ function press(menu: Panel, key: string, more: Record<string, unknown> = {}) {
   return kept;
 }
 
-test('in the pause menu, Q and E turn the tabs, M mutes and restores, Escape and P resume, each once a press', () => {
+test('in the pause menu, Q and E turn the tabs, M mutes and restores, Escape, I and P resume, each once a press', () => {
   const { menu, done, volume } = menuOn('paused', 1);
   assert.ok(press(menu, 'q'));
   press(menu, 'E');
@@ -101,7 +101,8 @@ test('in the pause menu, Q and E turn the tabs, M mutes and restores, Escape and
   assert.equal(volume.value, '0.78');
   press(menu, 'Escape');
   press(menu, 'p');
-  assert.deepEqual(done, ['tab 0', 'tab 2', 'changed 0', 'changed 0.78', 'resume', 'resume']);
+  press(menu, 'i');
+  assert.deepEqual(done, ['tab 0', 'tab 2', 'changed 0', 'changed 0.78', 'resume', 'resume', 'resume']);
 });
 
 test('Home and End reach the first and last tab from a tab; a chord with Ctrl is left to the browser', () => {
@@ -110,7 +111,7 @@ test('Home and End reach the first and last tab from a tab; a chord with Ctrl is
   press(menu, 'Home', { target: tab });
   press(menu, 'End', { target: tab });
   assert.equal(press(menu, 'q', { ctrlKey: true }), false);
-  assert.deepEqual(done, ['tab 0', 'tab 4']);
+  assert.deepEqual(done, ['tab 0', 'tab 3']);
 });
 
 test('Escape goes back from the history and the erasing, and does nothing in the other menus', () => {

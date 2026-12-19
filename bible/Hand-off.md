@@ -20,17 +20,18 @@ session's start reads them from GitHub, and each one's detail stays in it.
   comes ([[Every Screen Size and Mobile From the Start]]), in landscape only ([[The Game Plays in Landscape Only]]):
   the mission fills each screen held sideways, its HUD and touch controls by the screen's edges
   ([[The Mission Fills Every Screen]]).
-- **ChatGPT's first handoff is in** ([[Checking the Stargrim Builds]]): 25 packages, verified, staged and played
-  outside git, about 1.3 GiB of art, film and sound. The art is served from Stargrim's own R2 bucket, filled by the
-  deploy ([[The Art]]); the opening film and its title play before the game ([[The Opening]]); and the game plays The
-  Hollow Orbit from the title to the orbit, online through the room, which steps each player's run
+- **ChatGPT's first handoff is in** ([[Checking the Stargrim Builds]]): 25 packages, verified, staged and played outside
+  git, about 1.3 GiB of art, film and sound. The art is served from Stargrim's own R2 bucket, filled by the deploy
+  ([[The Art]]); the opening film and its title play before the game ([[The Opening]]); and the game plays The Hollow
+  Orbit from the title to the orbit, online through the room, which steps each player's run
   ([[The Hollow Orbit's Parts]], [[The Room]], [[Prediction]]), with the Lattice Bulwark's brood in its boss fight. The
   mission already carries what it plays of the later packages, matching the newest. Their other kits (the Panther and
-  its driving, Raum's Sol Court, Conquest, the vessel's stations, the civilians, soldiers seen walking and firing, the
-  deaths) come as ChatGPT builds each in Stargrim's client ([[Playable ChatGPT Builds Target SG3 Directly]]). The
-  owner's v3 mix ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]]) supplies the mission and the game
-  sound commands. The opening film keeps its timed score.
-  Other open choices are in [[The Stargrim Builds' Proposals]].
+  its driving, Conquest, the vessel's stations, the civilians, soldiers seen walking and firing, the deaths) come as
+  ChatGPT builds each in Stargrim's client ([[Playable ChatGPT Builds Target SG3 Directly]]). The expanded introduction
+  follows [[First Contact]] through the four passages to the orbital lesson, Bulwark and Homecoming, where the player
+  walks Raum's Sol Court. [[The Original Audio v15 Mix]] supplies the game and films. Use the verified external kit in
+  [[Checking the Stargrim Builds]]. The portable recruit desk still needs hosted squad persistence. Other open choices
+  are in [[The Stargrim Builds' Proposals]].
 - **Not yet tried**: two players in one room, a real device's GPU, the boss, the meeting and the orbit side by side with
   ChatGPT's build. A tab other than the one signing in keeps the guest's token until it reloads.
 - **Performance** ([[Performance]]): the game, the page and a room played alone each run on a thread of their own; the

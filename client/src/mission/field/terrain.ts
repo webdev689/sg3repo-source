@@ -1,7 +1,7 @@
 // The basin itself: its mesh, the peat apron, the escarpment, rocks, mineral fans and the billboard flora, with the
 // stains, rocks and crystals the rest of Raum builds from.
 import type { Colour, G, Point } from '../render/g.ts';
-import { height, xs, zs } from './ground.ts';
+import { apron, height, roadZ, xs, zs } from './ground.ts';
 import {
   abs,
   cos,
@@ -22,7 +22,6 @@ import {
   vein,
   type V,
 } from './kit.ts';
-import { peat } from './paint.ts';
 
 /** A seven-sided stain on the ground about (x, z), `w` by `d`, `y` above it. */
 export function stain(g: G, x: number, z: number, w: number, d: number, c: Colour, y = 0.014): void {
@@ -134,7 +133,7 @@ export function fan(g: G, x: number, z: number, h: number, n: number): void {
       const u = x + cos(a) * h * j * 0.16,
         v = z + sin(a) * h * j * 0.16;
       const b: V = [u, height(u, v) + 0.04, v];
-      if (abs(u) < 16 && v > -120 && v < -86) break;
+      if (apron(u, v, 1)) break;
       g.rod(p, b, h * 0.007 * (5 - j), pick(vein.slice(0, 3)), 4);
       p = b;
     }
@@ -149,118 +148,96 @@ export function terrain(g: G): void {
         z = zs[j - 1]!,
         u = xs[i]!,
         v = zs[j]!;
-      if (x >= -24 && u <= 24 && z >= -125 && v <= -85) continue;
+      if (apron(x, z) && apron(u, v)) continue;
       const a = pt(x, z),
         b = pt(u, z),
         c = pt(u, v),
         d = pt(x, v);
       let p = pick(ground),
         q = pick(ground);
-      if ((x === 24 || u === -24) && z >= -125 && v <= -85) p = q = '#544a3f';
+      if (apron(x, z, 3)) p = q = '#554a3d';
+      if (abs(x) > 158 || z < -242 || z > 85) {
+        const steppe = sin((x + 0.35 * z) * 0.031) + cos((z - 0.51 * x) * 0.026);
+        p = steppe < -0.7 ? '#324244' : steppe > 0.9 ? '#765b43' : '#4d4d42';
+        q = steppe < -0.7 ? '#394a49' : steppe > 0.9 ? '#665447' : '#505549';
+      }
       g.tri(a, b, d, p);
       g.tri(b, c, d, q);
     }
-  g.tile(peat(), [-24, 0.001, -125], [24, 0.001, -125], [24, 0.001, -85], [-24, 0.001, -85]);
-  // Escarpment and staggered, tilted cap rock.
-  for (let i = 0; i < 61; i++) {
-    const a = (tau * i) / 61,
-      r = R(128, 166),
+  // Separate ridges leave long open sight lines instead of enclosing the wreck.
+  for (let i = 0; i < 86; i++) {
+    const a = (tau * i) / 86;
+    const r = R(240, 356) + 56 * sin(a * 4.2),
       x = sin(a) * r,
-      z = -84 - cos(a) * r,
-      h = R(12, 39);
-    for (let k = 0; k < 3; k++)
-      rock(g, x + R(-11, 11), height(x, z) - 8, z + R(-9, 9), R(8, 23), h * R(0.6, 1.03), R(11, 24));
+      z = -110 - cos(a) * r;
+    if (abs(z - roadZ) < 32) continue;
+    const h = R(21, 73);
+    for (let j = 0; j < 2; j++)
+      rock(g, x + R(-18, 18), height(x, z) - 17, z + R(-12, 12), R(10, 30), h * R(0.72, 1.04), R(17, 36));
   }
   for (let i = 0; i < 83; i++) {
     const x = R(-95, 95),
       z = R(-181, -25);
-    if ((abs(x) < 41 && z > -150) || (x > 0 && x < 54 && z > -133) || abs(z + 130) < 7) continue;
+    if (apron(x, z, 9) || abs(z - roadZ) < 9 || abs(z + 182) < 19 || (x > 0 && x < 61 && z < -47)) continue;
     const h = R(1.7, 9.2);
     rock(g, x, height(x, z) - 2.5, z, h * 0.7, h * 1.3, h * 0.53);
   }
   for (let i = 0; i < 118; i++) {
-    const x = R(-44, 42),
+    const x = (i % 2 ? 1 : -1) * R(51, 78),
       z = R(-146, -81);
-    if (abs(z + 130) < 6 || (abs(x) < 17 && z > -121) || (x < -13 && abs(z + 112) < 4) || (x > 3 && z > -121)) continue;
+    if (abs(z - roadZ) < 8 || (x > 0 && z > -120)) continue;
     const r = R(0.36, 1.76);
     rock(g, x, height(x, z), z, r, r * 0.86, r * 0.87, true);
   }
-  for (let i = 0; i < 255; i++) {
-    const x = R(-23, 23),
-      z = R(-123, -86.1),
-      r = 0.035 + 0.31 * pow(rand(), 6);
-    if (hypot(x, z + 101) < 3.1) continue;
-    rock(g, x, height(x, z), z, r, r * 0.47, r * 0.76, true);
-  }
   for (const a of [
-    [-25, -169, 36.5, 10],
-    [40, -169, 23, 8],
-    [-53, -114, 29, 7],
-    [61, -101, 15, 7],
-    [-22, -99, 14, 8],
-    [-19.8, -90, 9, 6],
-    [21, -107, 11, 9],
-    [25, -118, 5, 5],
-    [11, -124, 4, 6],
-    [-8, -123, 2.65, 5],
-    [-17, -106, 5, 4],
+    [-64, -223, 36.5, 10],
+    [81, -235, 23, 8],
+    [-71, -111, 29, 7],
+    [86, -87, 15, 7],
+    [-55, -96, 14, 8],
+    [-53, -86, 9, 6],
+    [57, -116, 11, 9],
+    [64, -128, 5, 5],
+    [19, -147, 4, 6],
+    [-15, -146, 2.65, 5],
+    [-51, -101, 5, 4],
   ] as [number, number, number, number][])
     fan(g, ...a);
   // Mixing small ground cover into stands ties roots to the terrain. Group by
   // species to avoid per-blade texture changes.
   const grove: { k: number; x: number; z: number; h: number }[] = [];
   function plant(k: number, x: number, z: number, s: number): void {
+    if (apron(x, z, 1) || abs(z - roadZ) < 6) return;
     const h = species[k]!.meters * s;
-    if (x > -28 && x < -14 && abs(z + 111) < 2 && k % 4 !== 3) return;
-    if (x > -2 && x < 41 && z < -110 && z > -121 && k % 4 === 0) return;
     grove.push({ k, x, z, h });
-    if (k % 4 < 3 && abs(x) < 24 && z < -86 && z > -125)
-      stain(g, x, z, h * 0.36, h * 0.23, k >= 8 ? '#392830' : '#373336');
   }
   for (let i = 0; i < 325; i++) {
-    const x = R(-60, 62),
-      z = R(-162, -70);
-    if (
-      abs(z + 130) < 5.4 ||
-      (abs(x) < 16.7 && z > -121) ||
-      (x > -23 && x < 12 && z > -125 && z < -111) ||
-      (x > 7 && x < 50 && z > -120 && z < -108)
-    )
-      continue;
+    const x = R(-116, 126),
+      z = R(-243, -69);
+    if ((abs(x) < 17 && z > -121) || abs(z + 181) < 10) continue;
     const v = sin(x * 0.19 + z * 0.1) + cos(z * 0.24 - x * 0.06);
     const family = abs(x) < 25 && z > -100 ? 8 : v > 0.52 ? 0 : v < -0.48 ? 8 : 4;
     const k = rand() < 0.18 ? 0 : rand() < 0.51 ? 1 : 2;
     plant(k + family, x, z, R(0.6, 1.28));
     if (i % 2 === 0) plant(family + 3, x + 1.6, z - 0.3, R(0.68, 1.3));
   }
-  for (let i = 0; i < 110; i++) {
-    const x = R(-17, 17),
-      z = R(-121, -86);
-    if (abs(x) < 2.5 || hypot(x, z + 101) < 3.6) continue;
-    plant(abs(x) > 12 && i % 4 === 0 ? 10 : pick([3, 7, 7, 11]), x, z, R(0.4, 1.16));
+  for (let i = 0; i < 138; i++) {
+    const flank = (i % 2 ? 1 : -1) * R(49.3, 59);
+    plant((i % 3) * 4 + (i % 11 === 0 ? 0 : 1 + (i % 3)), flank, R(-144, -86), R(0.48, 1.26));
   }
-  for (const [k, x, z, s] of [
-    [0, -28, -116, 1.12],
-    [4, -29, -118, 1.3],
-    [1, -25, -113, 1],
-    [1, -23.18, -112, 0.87],
-    [2, -24.6, -112.7, 0.77],
-    [10, -19.1, -115, 0.81],
-    [9, -18.6, -116, 1.1],
-    [8, 19, -97, 1.25],
-    [0, 17.7, -115, 1.4],
-    [8, -13.6, -124, 0.73],
-    [0, -17.8, -107, 1.1],
-    [1, 6, -91, 1.05],
-    [9, -6, -92, 0.86],
-    [10, -9, -93, 0.95],
-    [10, 4, -90, 0.46],
-    [2, -3.3, -90, 0.72],
-    [1, 12, -111, 1],
-  ] as const)
-    plant(k, x, z, s);
   for (const { k, x, z, h } of grove.sort((a, b) => a.k - b.k)) {
     const c = flora[k];
     if (c) g.sprite(c, x, height(x, z) - h * 0.026, z, (h * c.width) / c.height, h);
+  }
+}
+
+/** Small pebbles settle into new impact hollows; they never float over the cuts. */
+export function grit(g: G, depth: (x: number, z: number) => number) {
+  for (let i = 0; i < 255; i++) {
+    const x = R(-44, 44),
+      z = R(-141, -89),
+      r = 0.035 + 0.31 * pow(rand(), 6);
+    if (hypot(x, z + 101) < 3.1) continue;
+    rock(g, x, -depth(x, z), z, r, r * 0.47, r * 0.76, true);
   }
 }

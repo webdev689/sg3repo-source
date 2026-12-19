@@ -48,11 +48,15 @@ async function answered<T>(asked: Promise<T>, what: string): Promise<T> {
 }
 
 /** The canvas's WebGPU surface, set to draw with `device` in the screen's own format. */
-export function configureCanvas(device: GPUDevice, canvas: OffscreenCanvas): GPUCanvasContext {
+export function configureCanvas(
+  device: GPUDevice,
+  canvas: OffscreenCanvas,
+  alphaMode: GPUCanvasAlphaMode = 'opaque',
+): GPUCanvasContext {
   // TypeScript types a canvas's context as the union of every kind it may be; only WebGPU's is drawn on here.
   const context = canvas.getContext('webgpu');
   if (!(context instanceof GPUCanvasContext)) throw new GpuRefused('noWebGpu', 'the canvas has no WebGPU context');
-  context.configure({ device, format: navigator.gpu.getPreferredCanvasFormat(), alphaMode: 'opaque' });
+  context.configure({ device, format: navigator.gpu.getPreferredCanvasFormat(), alphaMode });
   return context;
 }
 

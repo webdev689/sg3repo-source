@@ -20,6 +20,8 @@ export interface Start {
   readonly canvas: OffscreenCanvas;
   /** The 2D layer's canvas, ChatGPT's `#overlay`, which the page stacks over the game's and the browser draws. */
   readonly overlay: OffscreenCanvas;
+  /** The crossing and transfer draw above the title and HUD, without copying the 2D layer. */
+  readonly foreground: OffscreenCanvas;
   readonly view: View;
   /** Whether the page's address asks for the performance readout (`?perf`). */
   readonly perf: boolean;
@@ -45,13 +47,32 @@ export interface ClockSaid {
   readonly step: number;
 }
 
-/** What the game asks of the mission's score, The Hollow Orbit's `Score`: change to the cue `name`; play the effect
+/** Wordless speech. The optional face track uses seconds relative to the caption and the crew's mouth shapes. */
+export interface BlurbLine {
+  readonly speaker: string;
+  readonly text: string;
+  readonly duration: number;
+  readonly channel: 'near' | 'radio' | 'recording';
+  readonly beats?: readonly (readonly [number, number, string])[];
+}
+
+/** What the game asks of the mission's score, The Hollow Orbit's `Score`: speak or clear a blurb, change cue, play
  *  `voice` at `pan`, from -1, left, to 1; pause the score, or play on; set its volume, from 0 to 1. */
 export type ScoreCommand =
+  | {
+      readonly kind: 'blurb';
+      readonly line: BlurbLine | null;
+      readonly offset: number;
+      readonly gain?: number;
+      readonly pan?: number;
+    }
+  | { readonly kind: 'blurbMove'; readonly gain: number; readonly pan: number }
+  /** A number is a position in the flight score, in seconds. */
+  | { readonly kind: 'home'; readonly action: 'prepare' | 'transmit' | 'stop' | number }
   | { readonly kind: 'cue'; readonly name: string }
   | { readonly kind: 'fx'; readonly voice: string; readonly pan: number }
   | { readonly kind: 'pause'; readonly paused: boolean }
-  | { readonly kind: 'volume'; readonly level: number };
+  | { readonly kind: 'volume'; readonly level: number; readonly speech?: number };
 
 /** What the game asks of the page's sound: play the sound named `sound` at `at` on the page's audio clock, or what
  *  the mission's score is asked. */
@@ -86,6 +107,8 @@ export interface Prefs {
   readonly story: boolean;
   /** From 0 to 1. */
   readonly volume: number;
+  /** Speech relative to master, absent in earlier settings. */
+  readonly speech?: number;
   /** The mouse's speed, from .25 to 2. */
   readonly sens: number;
   /** The battery saver, offered on a touch screen: the game draws at most 30 frames a second. */
@@ -122,6 +145,8 @@ export interface Fallen {
 /** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */
 export interface Paused {
   readonly kind: 'paused';
+  /** Furthest point reached on the approach. Backtracking keeps revealed tasks. */
+  readonly furthestZ?: number;
   readonly step: string;
   readonly alias: string;
   /** The checkpoint the profile is saved at. */
@@ -137,10 +162,13 @@ export interface Paused {
   /** The starting gun's key, empty before one is issued. */
   readonly starter: string;
   readonly origin: number;
+  readonly path: number;
   /** The outfit's name. */
   readonly outfit: string;
   /** How many hostiles live, and the Bulwark's broken growths, one bit each (0 without a Bulwark). */
   readonly live: number;
+  /** Number of completed stations in this assignment, reset at each checkpoint. */
+  readonly linked: number;
   readonly mask: number;
   /** The fallen whose tag is in reach, or null. */
   readonly recover: { readonly id: number; readonly name: string } | null;
@@ -151,24 +179,27 @@ export interface Paused {
   readonly primary: GunCarried | null;
   readonly support: GunCarried | null;
   /** The beacon's state: `ready`, `inbound`, `spent` or another. */
+  readonly orbital?: number;
+  readonly flightAge?: number;
   readonly ordnance: string;
   readonly frags: number;
-  /** The run's clocks: the step's age, the run's time and when it last evaded, seconds. */
+  /** The run's clocks: the step's age, the run's time, seconds. */
   readonly age: number;
   readonly time: number;
-  readonly evadeAt: number;
+  /** Pack charge in percent or null if the pack has not been recovered. */
+  readonly boost: number | null;
+  /** A weapon can be drawn or reloaded on resume. */
+  readonly canOperate: boolean;
   readonly hp: number;
   readonly stamina: number;
   readonly tired: boolean;
-  /** Whether the step is one of combat, where the recruit may evade. */
-  readonly combat: boolean;
   readonly team: readonly Fallen[];
 }
 
 /** A menu The Hollow Orbit shows, with the state it shows. */
 export type Menu =
   /** Registration: whether progress can be kept in this browser. */
-  | { readonly kind: 'account'; readonly storable: boolean }
+  | { readonly kind: 'account'; readonly storable: boolean; readonly online: boolean }
   /** Character creation: each option of the crew's look, by its name, in the order its rows are shown. */
   | {
       readonly kind: 'create';
@@ -200,12 +231,15 @@ export type Loading =
 export type Choice =
   /** A menu's button was pressed: its click is heard, before what it chose. */
   | { readonly kind: 'click' }
+  /** A pilot named on this device, only when the room runs locally. */
+  | { readonly kind: 'localPilot'; readonly alias: string }
   /** Registration's entry, checked as the reference checks it; the accounts may still refuse it (`accountRefused`). */
   | { readonly kind: 'register'; readonly alias: string; readonly password: string }
   /** A returning player's sign-in, checked as registration's entry is; the accounts may refuse it. */
   | { readonly kind: 'signIn'; readonly alias: string; readonly password: string }
   /** The look as character creation changed it, each time it changes. */
   | { readonly kind: 'look'; readonly look: Look }
+  | { readonly kind: 'turnCommander'; readonly direction: -1 | 0 | 1 }
   | { readonly kind: 'confirmLook' }
   /** The history as it changed, each time it changes. */
   | { readonly kind: 'history'; readonly origin: number; readonly path: number }
@@ -213,11 +247,15 @@ export type Choice =
   | { readonly kind: 'resumeSearch' }
   /** The pause menu closes: Resume, its Escape or P, or the pad's B or Start. */
   | { readonly kind: 'resume' }
+  /** Resume the mission with a request for the carried weapon. */
+  | { readonly kind: 'packAction'; readonly action: 'primary' | 'secondary' | 'reload' }
   /** The pause menu's Save & title (Back to title in practice). */
   | { readonly kind: 'saveTitle' }
   /** The local record erased: the page has dropped the settings it keeps. */
   | { readonly kind: 'erase' }
   | { readonly kind: 'retry' }
+  /** Reopen the saved command bay after the return to Sol Court. */
+  | { readonly kind: 'board' }
   /** The end's Return to title. */
   | { readonly kind: 'finish' }
   | { readonly kind: 'skip' }
@@ -254,6 +292,8 @@ export type MenuSaid =
   | { readonly kind: 'menu'; readonly menu: Menu | null; readonly prefs: Prefs }
   /** The recruit's portrait as the game last painted it, for the open menu's picture. */
   | { readonly kind: 'portrait'; readonly picture: ImageBitmap }
+  /** The equipped character in the pause hangar. */
+  | { readonly kind: 'pauseActor'; readonly picture: ImageBitmap }
   /** The accounts refused the account screen's entry, in words for the player. */
   | { readonly kind: 'accountRefused'; readonly why: string }
   /** What a screen reader is told. */

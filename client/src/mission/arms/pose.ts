@@ -1,6 +1,7 @@
 // Which cel of which weapon clip the hands show, and where the muzzle is, as The Hollow Orbit's `arms/arms.js` reads
 // them from the game's snapshot. The host owns all firing and inventory; this only presents its snapshot.
 import { guns, type Clip, type WeaponState } from './guns.ts';
+import { grip, stow } from './traversal.ts';
 
 /** The cel of `clip` at `t` seconds: a loop wraps, a one-shot holds its last cel. */
 export function frame(clip: Clip, t: number): number {
@@ -16,6 +17,7 @@ export function pose(s: WeaponState): [string, number] | null {
   const gun = guns[s.gun!]!,
     age = Math.max(0, s.age || 0),
     aim = s.aim > 0.5;
+  if (s.motion?.kind === 'climb' || s.motion?.kind === 'mantle') return stow(s.motion);
   if (s.action === 'frag') {
     if (age < 0.16) return ['Lower', age];
     if (age < 0.92) return null;
@@ -105,5 +107,6 @@ export function muzzle(s: WeaponState): [number, number] {
   const cel = frame(clip, cycle(s, Math.max(0, s.age || 0)));
   const [x, y] = aim ? h.aim : h.hip,
     [dx, dy] = clip.recoilPx![cel]!;
-  return [(x + dx) * 4, (y + dy) * 4];
+  const [mx, my] = grip(s);
+  return [(x + dx + mx) * 4, (y + dy + my) * 4];
 }

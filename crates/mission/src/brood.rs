@@ -1,6 +1,7 @@
 //! The Bulwark's brood (Lattice Bulwark v3.3): `clearBrood`, `roost`, `callBrood`, `tendBrood` and `severBrood`.
 //! At its first slam or shoulder break it seeds pods in the deck, a second pair once its chest is open; a pod the
-//! player does not shoot hatches a Skitterling, and its death takes the brood with it.
+//! player does not shoot hatches a Skitterling. A long normal fight permits a final brood after
+//! the fourth slam. Its death takes all three waves with it.
 
 use crate::maths::{clamp, hypot, max};
 use crate::parts::{Pod, Stain, Status};
@@ -72,14 +73,20 @@ impl Run {
     /// `callBrood(b)` for the Bulwark at the head of the host: up to two pods, as many as the cap leaves room for.
     fn call_brood(&mut self) {
         let boss = &self.host[0];
-        let second = self.brood_calls == 1;
-        if boss.hp <= 0.0 || self.step != Step::Boss || self.brood_calls >= 2 {
+        let second = self.brood_calls > 0;
+        if boss.hp <= 0.0 || self.step != Step::Boss || self.brood_calls >= if self.options.story { 2 } else { 3 } {
             return;
         }
         let (at, first_break) = ((boss.x, boss.z), boss.first_break);
         let living = self.host.iter().filter(|foe| foe.brood_id.is_some() && foe.hp > 0.0).count();
         let pending = self.brood.iter().filter(|pod| pod.hatched.is_none() && pod.cancelled.is_none()).count();
-        let cap: usize = if self.options.story { 2 } else { 3 };
+        let cap: usize = if self.options.story {
+            2
+        } else if self.brood_calls == 2 {
+            5
+        } else {
+            3
+        };
         let count = cap.saturating_sub(living + pending).min(2);
         let first = if first_break == Some(1) { 1.0 } else { -1.0 } * if second { -1.0 } else { 1.0 };
         let mut batch = 0;
@@ -87,7 +94,7 @@ impl Run {
             let Some(site) = self.roost(at, if i == 0 { first } else { -first }, second) else { continue };
             let story = if self.options.story { 0.48 } else { 0.0 };
             let delay = (if second { 1.45 } else { 1.25 }) + story + 0.38 * f64::from(batch);
-            #[allow(clippy::cast_possible_truncation, reason = "at most four pods an encounter")]
+            #[allow(clippy::cast_possible_truncation, reason = "at most six pods an encounter")]
             let id = self.brood.len() as u32 + 1;
             self.brood.push(Pod {
                 id,
@@ -123,6 +130,15 @@ impl Run {
         }
         let open = self.host[0].mask == 3;
         if self.brood_calls == 1 && open && self.seeded_at.is_some_and(|at| self.t - at >= 4.5) {
+            self.call_brood();
+        }
+        if !self.options.story
+            && self.brood_calls == 2
+            && self.host[0].round >= 4
+            && self.host[0].status == crate::parts::Status::Attack
+            && self.host[0].dealt
+            && self.seeded_at.is_some_and(|at| self.t - at > 10.0)
+        {
             self.call_brood();
         }
         for k in 0..self.brood.len() {

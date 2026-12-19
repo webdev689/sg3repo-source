@@ -135,7 +135,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
   // memory: a cache that drops a picture for a new one (the Bulwark's cels) would keep every texture it made.
   const textures = new Map<Picture, Shown & { drawn: number }>(),
     marked = new WeakSet<Picture>(),
-    statics = new Map<string, Batch>();
+    statics = new Map<string, { batch: Batch; revision: string }>();
   let frames = 0;
   /** `c`'s bind group, its picture uploaded the first time, again once marked dirty, and again once let go. */
   function useTex(c: Picture): GPUBindGroup {
@@ -197,7 +197,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
       uniforms.set(m.F, AT.F);
       uniforms.set([c.x, c.y, c.z], AT.eye);
       uniforms[AT.scale] = m.scale;
-      uniforms[AT.farZ] = out ? 240 : 36;
+      uniforms[AT.farZ] = out ? 680 : 36;
       uniforms[AT.day] = out ? 1 : 0;
       uniforms.set(rgb(out ? '#dac19b' : '#1c2830'), AT.haze);
       uniforms.set(rgb(out ? '#44555f' : '#111822'), AT.zenith);
@@ -214,23 +214,38 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
     dirty(c) {
       marked.add(c);
     },
-    cache(key, draw) {
-      let batch = statics.get(key);
-      if (!batch) {
+    cache(key, draw, revision = '') {
+      let entry = statics.get(key);
+      if (!entry || entry.revision !== revision) {
         const prev = b;
         b = bucket();
-        draw();
-        batch = finish(b, true);
-        statics.set(key, batch);
-        b = prev;
+        try {
+          draw();
+          const batch = finish(b, true);
+          entry?.batch.buffer?.destroy();
+          entry = { batch, revision };
+          statics.set(key, entry);
+        } finally {
+          b = prev;
+        }
       }
-      list.push(batch);
+      list.push(entry.batch);
     },
     tri: (p, q, r, c) => face(b.plain, p, q, r, null, c),
     quad: (p, q, r, s, c) => face(b.plain, p, q, r, s, c),
     box: (...shape) => box(b.plain, ...shape),
     rod: (...shape) => rod(b.plain, ...shape),
-    tile: (c, p, q, r, s) => sheet(group(b.tile, c), p, q, r, s, WHITE),
+    tile(c, p, q, r, s, uv) {
+      const batch = group(b.tile, c);
+      if (!uv) return sheet(batch, p, q, r, s, WHITE);
+      const [left, top, right, bottom] = uv;
+      v(batch, p, WHITE, left, top);
+      v(batch, q, WHITE, right, top);
+      v(batch, r, WHITE, right, bottom);
+      v(batch, p, WHITE, left, top);
+      v(batch, r, WHITE, right, bottom);
+      v(batch, s, WHITE, left, bottom);
+    },
     sprite(c, x, y, z, w, h, deck) {
       const a: Point = [x, y, z],
         batch = group(b.sprite, c),

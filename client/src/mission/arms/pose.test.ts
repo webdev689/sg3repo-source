@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { guns, type Clip } from './guns.ts';
 import { cycle, frame, muzzle, pose } from './pose.ts';
+import { horizon, windFrame } from './traversal.ts';
 
 // The clips come with the art; these stand in for them.
 const fire: Clip = {
@@ -70,4 +71,41 @@ test('a walk follows the step phase, and a stopped gun rests on its ready pose',
   ]);
   assert.deepEqual(pose({ gun: 'Crimson', action: 'fire', aim: 1, age: 3 }), ['ADS', 0]);
   assert.deepEqual(pose({ gun: 'Crimson', action: 'idle', aim: 0, age: 3 }), ['Idle', 3]);
+});
+
+test('traversal keeps the fire port with the wrist and keeps aim and reduced motion steady', () => {
+  const motion = {
+    kind: 'jump' as const,
+    tick: 12,
+    height: 1,
+    low: false,
+    crouch: 0,
+    ledge: 0,
+    impact: 0,
+    armed: false,
+    charge: 1,
+  };
+  const shot = { gun: 'Crimson', action: 'fire', age: 0, aim: 0, motion };
+  assert.deepEqual(muzzle(shot), [436, 292]);
+  assert.deepEqual(muzzle({ ...shot, steady: true }), [448, 236]);
+  assert.deepEqual(muzzle({ ...shot, aim: 1 }), [384, 228]);
+  assert.deepEqual(horizon(motion, false, 1), { pitch: 0, fov: 0 });
+  assert.deepEqual(horizon(motion, true, 0), { pitch: 0, fov: 0 });
+  const jet = { ...motion, kind: 'boost' as const };
+  assert.ok(horizon(jet, false, 0).fov > 0.04);
+  assert.equal(windFrame({ ...shot, motion: jet }), 10);
+  assert.equal(windFrame({ ...shot, motion: jet, steady: true }), null);
+  assert.equal(windFrame(shot), null);
+});
+
+test('the weapon is stowed only while the hands are on the ledge', () => {
+  for (const kind of ['mantle', 'climb'] as const) {
+    const motion = { kind, tick: 3, height: 0, low: false, crouch: 0, ledge: 0, impact: 0, armed: true, charge: 1 };
+    const shot = { gun: 'Crimson', action: 'idle', aim: 0, motion };
+    assert.deepEqual(pose(shot), ['Lower', 3 / 30]);
+    motion.tick = 5;
+    assert.equal(pose(shot), null);
+    motion.tick = (kind === 'climb' ? 50 : 30) - 6;
+    assert.deepEqual(pose(shot), ['Raise', 0]);
+  }
 });

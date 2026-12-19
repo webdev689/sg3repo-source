@@ -1,0 +1,126 @@
+// The relay footprint. Static until the room changes its crater list. Only the four-metre tiles
+// touching a crater need small triangles. Every tile samples its part of the same peat painting.
+import type { G, Picture } from '../render/g.ts';
+import { cos, hypot, lerpPoint, sin, type V } from './kit.ts';
+
+export interface Crater {
+  readonly x: number;
+  readonly z: number;
+  readonly depth: number;
+  readonly radius: number;
+}
+
+export function excavate(g: G, texture: Picture, rows: readonly Crater[], depth: (x: number, z: number) => number) {
+  const piece = (x: number, z: number, n: number) => {
+    const size = 4 / n;
+    const point = (a: number, b: number): V => [a, 0.001 - depth(a, b), b];
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        const a = x + i * size,
+          b = z + j * size,
+          u = a + size,
+          v = b + size;
+        g.tile(texture, point(a, b), point(u, b), point(u, v), point(a, v), [
+          (a + 48) / 96,
+          (b + 145) / 60,
+          (u + 48) / 96,
+          (v + 145) / 60,
+        ]);
+      }
+  };
+  for (let z = -145; z < -85; z += 4)
+    for (let x = -48; x < 48; x += 4) {
+      const cut = rows.some((c) => Math.abs(c.x - x - 2) <= c.radius + 2 && Math.abs(c.z - z - 2) <= c.radius + 2);
+      piece(x, z, cut ? 12 : 1);
+    }
+}
+
+// Follow the buried signal bus from the ring to the relays. Split the field into bays without
+// adding phantom cover inside the playable bounds. Lights are set flush with the service troughs.
+export const routes = [
+  [-36, -114],
+  [34, -129],
+] as const;
+export function track(tx: number, tz: number, t: number) {
+  const q = 1 - t;
+  const x = 2 * t * q * tx * 0.39 + t * t * tx,
+    z = -101 * q * q + 2 * t * q * (tz + 7) + t * t * tz;
+  const a = Math.atan2((tz + 108) * q - 7 * t, tx * (0.39 * q + 0.61 * t));
+  return { x, z, a };
+}
+const cables = routes.map(([tx, tz]) => ({
+  tint: tx < 0 ? '#77e8de' : '#ffb662',
+  points: Array.from({ length: 23 }, (_, i) => {
+    const { x, z, a } = track(tx, tz, (i + 3) / 26);
+    return [x - sin(a) * 2, z + cos(a) * 2] as const;
+  }),
+}));
+
+export function relayTrail(g: G, depth: (x: number, z: number) => number) {
+  for (const { tint, points } of cables) {
+    let previous: V | undefined;
+    for (const [i, [x, z]] of points.entries()) {
+      const pos: V = [x, 0.05 - depth(x, z), z];
+      if (previous) {
+        g.rod(previous, pos, 0.063, '#211c20', 4);
+        if (i % 3 === 0) {
+          g.rod(lerpPoint(previous, pos, 0.34), lerpPoint(previous, pos, 0.65), 0.116, '#344144', 6);
+          g.rod(lerpPoint(previous, pos, 0.44), lerpPoint(previous, pos, 0.55), 0.123, tint, 6);
+        }
+      }
+      previous = pos;
+    }
+  }
+}
+const fence = [
+  [-45, -142, 90, 0, 21],
+  [-45, -142, 0, 56, 12],
+  [45, -142, 0, 56, 12],
+  [-45, -86, 30, 0, 6],
+  [15, -86, 30, 0, 6],
+] as const;
+
+// Keep eye-facing glows out of the static mesh. Signals chase outward, towards each relay.
+export function fieldLights(g: G, t: number, depth: (x: number, z: number) => number) {
+  for (const [x, z, dx, dz, count] of fence)
+    for (let i = 0; i <= count; i += 5) {
+      g.glow(x + (dx * i) / count, 2.94, z + (dz * i) / count, 1.62, '#ffad57', 0.56);
+    }
+  for (const { tint, points } of cables)
+    for (let i = 3; i < points.length; i += 3) {
+      const [a, b] = points[i - 1]!,
+        [c, d] = points[i]!;
+      const x = (a + c) * 0.5,
+        z = (b + d) * 0.5;
+      g.glow(x, 0.2 - depth(x, z), z, 1.02, tint, 0.34 + 0.76 * Math.max(0, cos(t * 3 - i * 0.42)) ** 4);
+    }
+}
+
+export function perimeter(g: G) {
+  // Broken field fence is outside the walkable edge, low enough to see the squads beyond.
+  for (const [x, z, dx, dz, count] of fence) {
+    const length = hypot(dx, dz),
+      angle = Math.atan2(-dz, dx);
+    for (let i = 0; i <= count; i++) {
+      const a = x + (dx * i) / count,
+        b = z + (dz * i) / count,
+        high = i % 5 === 0;
+      const h = high ? 2.64 : 1.42 + 0.22 * cos(i);
+      g.box(a, h / 2, b, 0.21, h, 0.32, '#333c42', angle);
+      g.box(a, h - 0.14, b, 0.24, 0.13, 0.36, high ? '#ffb453' : '#ba7e40', angle);
+      if (high) {
+        g.box(a, h + 0.12, b, 0.31, 0.25, 0.39, '#181f24', angle);
+        g.box(a, h + 0.23, b, 0.18, 0.05, 0.43, '#ffdc97', angle);
+      }
+      if (i === count) break;
+      const edge = i % 7 === 3;
+      const X = a + dx / count,
+        Z = b + dz / count;
+      g.box((a + X) / 2, 0.12, (b + Z) / 2, length / count - 0.12, 0.28, 0.42, '#494344', angle);
+      g.rod([a, 0.62, b], [X, edge ? 0.25 : 0.62, Z], 0.052, '#26262a', 4);
+      g.rod([a, 1.13, b], [X, edge ? 0.41 : 1.13, Z], 0.039, '#28272a', 4);
+      if (i % 4 === 1)
+        g.box(a + (dx / count) * 0.19, 0.82, b + (dz / count) * 0.19, 0.81, 0.49, 0.07, '#99562c', angle);
+    }
+  }
+}

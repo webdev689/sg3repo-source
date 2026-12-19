@@ -20,7 +20,7 @@ export const electric: readonly Point[] = [
 export const growth: readonly (readonly [number, number, boolean?])[] = [
   [-1, 3.5],
   [1, -4.3],
-  [-1, -11.82],
+  [-1, -4.82],
   [1, -23.7],
   [-1, -25.4, true],
   [-1, -32.6],
@@ -49,8 +49,8 @@ export const faults: readonly (readonly [number, number])[] = [
 // cable. Hard specular edges stand out against the otherwise matte panels.
 /** The hanging emergency lamps: `[side, z]`. */
 export const lamps: readonly (readonly [number, number])[] = [
-  [1, -12.69],
-  [-1, -16.42],
+  [1, -8.71],
+  [-1, -17.52],
   [1, -27.99],
   [-1, -39.02],
   [1, -47.25],
@@ -59,10 +59,14 @@ export const lamps: readonly (readonly [number, number])[] = [
 /** The broken ceiling vents: `[side, z, wall x, ceiling y]`. */
 export const beams: readonly (readonly [number, number, number, number])[] = [
   [1, -2.51, 2.31, 4.51],
-  [-1, -13.07, 2.36, 4.5],
+  [-1, -5.36, 2.36, 4.5],
   [1, -27.09, 2.35, 4.51],
   [-1, -37.85, 2.34, 4.51],
   [1, -48.29, 2.36, 4.51],
   [-1, -58.67, 5.42, 9.32],
   [1, -72.14, 5.42, 9.32],
 ];
+
+export function inHangar(z: number): boolean {
+  return (z >= -31 && z < -16) || (z >= -48 && z < -33);
+}

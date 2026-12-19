@@ -1,6 +1,7 @@
 // The frag's world effects (`frag-fx.js`): its sparks on each impact, its smoke, and its burst.
 // All phases sample age in seconds. No persistent emitter, shared PRNG or
 // simulation mutation: pausing, replay seeking and slow motion agree.
+import { deckLevel, type Ramps } from '../wreck/incline.ts';
 import type { Point } from '../render/g.ts';
 import { g } from './frame.ts';
 import { clamp, cos, ease, hypot, max, min, mix, pi, sin } from './shared.ts';
@@ -97,19 +98,29 @@ export const fragCloud = (() => {
 })();
 
 /** The frag's burst at `x, y, z`, `age` seconds after the fuse. */
-export function fragBurstFX(x: number, y: number, z: number, age: number, steady: boolean, seed = 0) {
+export function fragBurstFX(
+  x: number,
+  y: number,
+  z: number,
+  age: number,
+  steady: boolean,
+  seed = 0,
+  ramps: Ramps = [],
+) {
   if (age < 0 || age >= 2.2) return;
   // The first captured exposure includes 24 ms of expansion. Ease back
   // onto the simulation clock after the flash, before any steel lands.
   const t = age + 0.024 * (1 - clamp(age / 0.16)) ** 2,
-    ground = y < 0.45;
+    deck = deckLevel(ramps, x, z),
+    ground = y - deck < 0.45;
   const rand = (i: number) => hashFloat(7159 + seed * 197 + i),
     base = rand(0) * 2 * pi;
-  const p = (a: number, r: number, h: number): [number, number, number] => [
-    x + cos(a) * r,
-    max(0.024, h),
-    z + sin(a) * r,
-  ];
+  const p = (a: number, r: number, h: number, relative = false): [number, number, number] => {
+    const u = x + cos(a) * r,
+      v = z + sin(a) * r,
+      level = deckLevel(ramps, u, v);
+    return [u, max(level + 0.024, relative ? level + h : h), v];
+  };
   // Keep large, nearly clipped quads from filling the viewport if a player
   // walks into the smoke column. Dispersion increases inside one metre.
   const parcel = (id: number, heat: number, fade: number, pt: Point, w: number, h: number) => {
@@ -141,10 +152,10 @@ export function fragBurstFX(x: number, y: number, z: number, age: number, steady
       const f = dt / (0.43 + 0.33 * rand(61 + j));
       if (f >= 1) continue;
       const w = (0.9 + 0.69 * rand(263 + j)) * (0.44 + ease(dt / 0.27));
-      parcel(j, clamp(0.62 - 4.5 * dt), 0.23 + 0.77 * ease(f), p(a, r, 0.03), w, w * (0.15 + 0.22 * f));
+      parcel(j, clamp(0.62 - 4.5 * dt), 0.23 + 0.77 * ease(f), p(a, r, 0.03, true), w, w * (0.15 + 0.22 * f));
       if (dt < 0.15) {
-        const pt = p(a, r, 0.055);
-        g.rod(p(a, r * 0.78, 0.075), pt, 0.009, j % 2 ? '#f17b27' : '#ffd889', 3);
+        const pt = p(a, r, 0.055, true);
+        g.rod(p(a, r * 0.78, 0.075, true), pt, 0.009, j % 2 ? '#f17b27' : '#ffd889', 3);
         g.glow(...pt, 0.34, '#ffa452', (0.95 - 6 * dt) * force);
       }
     }
@@ -231,7 +242,7 @@ export function fragBurstFX(x: number, y: number, z: number, age: number, steady
     if (u < 0) continue;
     const up = 0.6 + rand(i + 1) * 8.2,
       speed = metal ? 2.65 + rand(i + 2) * 6.2 : 6.8 + rand(i + 2) * 10;
-    const origin = max(0.05, y),
+    const origin = max(0.05, y - deck),
       fall = 8.8;
     const hit = (up + Math.sqrt(up * up + 4 * fall * (origin - 0.038))) / (2 * fall);
     const rebound = (2 * fall * hit - up) * (0.26 + 0.24 * rand(i + 3)),
@@ -249,7 +260,7 @@ export function fragBurstFX(x: number, y: number, z: number, age: number, steady
               ? 0.038 + (s - again) * (rebound * 0.31 - fall * (s - again))
               : 0.038;
       const d = min(s, hit) + clamp(s - hit, 0, again - hit) * 0.62 + clamp(s - again, 0, settle - again) * 0.35;
-      return p(a, (metal ? 0.08 : 0.1) + (speed * d) / (1 + d * (metal ? 0.73 : 1.57)), h);
+      return p(a, (metal ? 0.08 : 0.1) + (speed * d) / (1 + d * (metal ? 0.73 : 1.57)), h, true);
     };
     const pt = point(u);
     const k = clamp((end - u) / 0.23);

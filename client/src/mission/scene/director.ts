@@ -1,11 +1,13 @@
 // Frame-accurate overlay transitions, readability and encounter cues (`director.js`): the eyelids, the threat ticks
-// and evade meter, the comlink, and the meeting's drifting camera. Each moves to its edge of the screen (`edge`); the
+// and comlink, and the meeting's drifting camera. Each moves to its edge of the screen (`edge`); the
 // eyelids close over the whole of it.
+import { deckLevel } from '../wreck/incline.ts';
 import type { Camera } from '../render/g.ts';
 import type { Step } from '../run.ts';
+import { wallInView } from '../wreck/bulkhead.ts';
 import { gold, ice, ink, rect, red, text } from './draw.ts';
 import { ctx, edge, g, near, outside, prefs, profile, readTag, run, touchMode } from './frame.ts';
-import { abs, angle, atan2, clamp, combatSteps, ease, hypot, min, pi, sin, stampMask, stores } from './shared.ts';
+import { abs, angle, atan2, clamp, combatSteps, ease, hypot, lostTeam, sin, stampMask, stores } from './shared.ts';
 import { hashFloat } from './effects.ts';
 
 /** Closing eyes: shut by `amount`. */
@@ -26,19 +28,27 @@ export function eyelids(amount: number) {
   }
   ctx.restore();
 }
-/** The threat ticks at the screen's edges, the evade meter, the kit's toast, the dash streaks and the team's tags. */
+/** The threat ticks at the screen's edges, the kit's toast and the team's tags. */
 export function rangeTicks() {
   const { step: s, t, p, host } = run;
   if (!combatSteps.includes(s)) return;
-  const elapsed = t - run.evadeAt;
   // One indicator for the most urgent threat on each side of the player.
   const side: ({ d: number; a: number } | null)[] = [null, null];
   for (const e of host) {
-    if (e.t < 0 || e.hp <= 0 || s === 'strafe' || e.kind === 'bulwark') continue;
+    if (e.t < 0 || e.contact === 'scout' || e.hp <= 0 || s === 'strafe' || e.kind === 'bulwark') continue;
     const a = angle(atan2(e.x - p.x, p.z - e.z) - p.yaw);
     const d = near(e.x, e.z),
       i = +(a > 0);
     if (abs(a) < 0.8 || d > 7.2 || (side[i] && d >= side[i].d)) continue;
+    if (
+      run.walls?.length &&
+      wallInView(
+        run.walls,
+        [p.x, p.y, p.z],
+        [e.x, (e.lift ?? deckLevel(run.ramps ?? [], e.x, e.z)) + (e.kind === 'skitter' ? 0.48 : 1.25), e.z],
+      )
+    )
+      continue;
     side[i] = { d, a };
   }
   side.forEach((q, i) => {
@@ -63,33 +73,12 @@ export function rangeTicks() {
     }
     ctx.restore();
   });
-  if (elapsed < 1.05 || p.stam < 24) {
-    const ratio = min(clamp(elapsed / 1.05), clamp(p.stam / 24));
-    ctx.save();
-    ctx.translate(edge.l, edge.b);
-    rect(17, 324, 92, 13, '#07111ce8');
-    text('EVADE', 22, 334, 8, ice);
-    rect(54, 329, 49, 3, '#3d4c58');
-    rect(54, 329, 49 * ratio, 3, ice);
-    ctx.restore();
-  }
   if (t - run.repair < 1.56) {
     ctx.save();
     ctx.globalAlpha = clamp((1.56 - t + run.repair) * 2.36);
     ctx.translate(edge.l, edge.b);
     rect(17, 299, 91, 20, '#0c1c22e8');
     text('+' + run.amount + '   TRAUMA KIT', 23, 312, 9, '#a2f8c4');
-    ctx.restore();
-  }
-  if (run.dash && !prefs.steady) {
-    const v = sin(clamp(elapsed / 0.235) * pi);
-    ctx.save();
-    ctx.globalAlpha = 0.46 * v;
-    for (let j = 0; j < 24; j++) {
-      const x = j % 2 ? edge.w : 0,
-        w = (7 + hashFloat(j) * 72) * v;
-      rect(x, 12 + (edge.h - 25) * hashFloat(j + 32), x ? -w : w, 1, '#bce4e9');
-    }
     ctx.restore();
   }
   if (s === 'survivors' || s === 'breach') {
@@ -116,12 +105,12 @@ export function rangeTicks() {
     const y = touchMode ? 67 + edge.t : 286 + edge.b;
     for (let i = 0; i < 26; i++) {
       const h = 1 + Math.floor(hashFloat(i + run.lastTag * 36) * 6);
-      rect(531 + edge.x + i * 2, y + 10, 1, h, i / 26 < 1 - tLeft / 4.6 ? gold : '#3e4551');
+      rect(531 + edge.x + i * 2, y + 10, 1, h, i / 26 < 1 - tLeft / (run.note.end - run.note.born) ? gold : '#3e4551');
     }
   }
   if (!(['breach', 'survivors', 'siege', 'vault'] as Step[]).includes(s)) return;
   // Focus context is hidden when the tag prompt or controls occupy the same row.
-  if (readTag() || run.note || touchMode) return;
+  if (readTag() || run.note || touchMode || run.aim > 0.5) return;
   for (const m of stores) {
     if (m.id in run.used || m.out !== outside() || near(m.x, m.z) > 12) continue;
     const aid = m.type === 'aid',
@@ -149,11 +138,26 @@ export function receiver() {
   rect(x, y, 131, 20, '#091420dc');
   for (let j = 0; j < 4; j++) rect(x + 7 + j * 3, y + 14 - j * 2, 2, 2 + j * 2, radio && j === 3 ? '#344e51' : ice);
   text(radio ? 'IRON VOW   /   07' : 'IRON VOW   /   DECK', x + 25, y + 14, 9.4, ice);
+  if (!radio && profile.tags) {
+    for (const member of lostTeam) {
+      const slot = member.id - 1;
+      const lit = (profile.tags & (1 << slot)) !== 0 && t >= 4.31 + slot * 0.125;
+      const row = y + 22 + slot * 15;
+      rect(x, row, 131, 14, '#091420dc');
+      rect(x + 7, row + 4, 8, 6, lit ? (t < 4.74 + slot * 0.125 ? gold : ice) : '#344e51');
+      text(member.name, x + 25, row + 10, 9.4, lit ? ice : '#778a96');
+    }
+  }
   ctx.restore();
 }
 /** The meeting's camera `c`, drifting `t` seconds in. */
 export function hoverDeck(c: Camera, s: Step, t: number) {
-  if (s !== 'meeting' || prefs.steady) return;
+  if (s !== 'meeting') return;
+  // Sight down the aisle on the starboard side of the chart table.
+  c.z += 1.65;
+  c.pitch -= 0.227;
+  if (prefs.steady) return;
+  c.pitch += 0.11 * (1 - ease(t / 2.4));
   c.y += 0.013 * sin(t * 2.12);
   c.x += 0.12 * ease(t / 4);
   c.yaw += 0.035 * sin(0.33 * t);

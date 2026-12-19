@@ -1,8 +1,10 @@
 // RAUM • Peat basin, lee of the breached frigate. SI units. All ship assets authored in world space except Fletcher,
-// whose local nose faces +Z. ChatGPT's `field/field.in.js`, line for line; its sky and lighting shaders are the
-// renderer's.
+// whose local nose faces +Z. The cached basin surrounds a separate deformable relay apron.
 import type { G, Picture } from '../render/g.ts';
 import { artAt, type ArtName } from '../../platform/art.ts';
+import { excavate, fieldLights, perimeter, relayTrail, type Crater } from './apron.ts';
+import { firefight } from './fronts.ts';
+import { peat } from './paint.ts';
 import { conflict } from './conflict.ts';
 import { district, viaduct } from './district.ts';
 import { drift, gust } from './drift.ts';
@@ -14,7 +16,7 @@ import { scars } from './scars.ts';
 import { fletcher, impactTrack } from './strike.ts';
 import { surface } from './surface.ts';
 import { survey } from './survey.ts';
-import { terrain } from './terrain.ts';
+import { grit, terrain } from './terrain.ts';
 import { trench } from './trench.ts';
 import { weather } from './weather.ts';
 
@@ -35,8 +37,11 @@ async function atlas(
     c.getContext('2d')!.drawImage(img, x, y, w, h, 0, 0, w, h);
     out.push(c);
   }
+  img.close();
 }
+const infantry: Picture[] = [];
 const ready = Promise.all([
+  atlas('mission/field/fireteams', [[0, 0, 23 * 96, 32 * 80]], infantry),
   atlas(
     'mission/field/herbarium',
     species.map((a) => a.rect),
@@ -49,7 +54,14 @@ const ready = Promise.all([
   ),
 ]);
 
-function draw(g: G, t: number, strafe = -1): void {
+let soil: Picture | undefined;
+function draw(
+  g: G,
+  t: number,
+  strafe = -1,
+  craters: readonly Crater[] = [],
+  depth: (x: number, z: number) => number = () => 0,
+): void {
   g.cache('raum', () => {
     reseed();
     terrain(g);
@@ -61,7 +73,21 @@ function draw(g: G, t: number, strafe = -1): void {
     trench(g);
     viaduct(g);
     surface(g);
+    perimeter(g);
+    soil ??= peat();
   });
+  g.cache(
+    'raum-soil',
+    () => {
+      reseed();
+      excavate(g, soil!, craters, depth);
+      grit(g, depth);
+      relayTrail(g, depth);
+    },
+    JSON.stringify(craters),
+  );
+  fieldLights(g, t, depth);
+  firefight(g, infantry[0]!, t);
   conflict(g, t);
   drift(g, t);
   gust(g, t, strafe);

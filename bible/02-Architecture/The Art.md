@@ -17,6 +17,8 @@ git: about 1.3 GiB, too much for git and for the page's own site. Stargrim's own
 game plays, and a Worker of its own serves it
 ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
 
+Choose each part's representation by [[How the World Is Drawn]] before preparing its art.
+
 ## How it works
 
 - **The table** (`client/src/platform/art.ts`) names each file the game plays, once: the file of the staged builds
@@ -28,9 +30,12 @@ game plays, and a Worker of its own serves it
   a video or a texture from another origin must be allowed to be read to be drawn. It only reads; `/health` names
   the deploy's commit.
 - **Filled by the deploy.** `tools/stargrim/art.py` asks the Worker for each file of the table, and puts each it
-  lacks into the bucket, from the handoff's downloads, checked against the table's hash and size first
+  lacks into the bucket, from the verified external v15 kit, checked against the table's hash and size first
   ([[Deploying]]).
 - **Played on this machine.** `npm run dev` serves the art at the page's own `/art` from the staged builds,
   `../sg3-reference` beside the checkout unless `STARGRIM_REFERENCE` names another, as the Worker serves it.
   `python3 -B tools/stargrim/art.py --stage <staged builds>` checks the table against them.
 - **Licences.** The fonts' licences are served beside them, as files of the art.
+
+The v15 stage has 272 references to 271 distinct files. The stage command and asset boundaries are in
+[[Checking the Stargrim Builds]].

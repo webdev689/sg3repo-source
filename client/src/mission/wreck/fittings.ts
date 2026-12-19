@@ -71,7 +71,7 @@ export function terminal(g: G, s: number, z: number, w = 4): void {
 // shoulders. The only things crossing the route are overhead or flush decals.
 const kits: readonly (readonly [number, number])[] = [
   [-1, 1.33],
-  [1, -8.95],
+  [1, -6.67],
   [-1, -22.3],
   [1, -33.6],
   [-1, -44.9],
@@ -146,11 +146,11 @@ function dropLamp(g: G, s: number, z: number): void {
 }
 
 /** The search party's traces and the gallery's hanging fittings from `a` to `b`. */
-export function runDetails(g: G, a: number, b: number): void {
+export function runDetails(g: G, a: number, b: number, wide = false): void {
   const here = (z: number) => z >= a && z < b;
   for (const [k, [s, z]] of kits.entries()) if (here(z)) fieldKit(g, s, z, k);
   for (const [s, z] of lamps) if (here(z)) dropLamp(g, s, z);
-  for (const [s, z] of faults) if (here(z)) splitBus(g, s, z, 4);
+  if (!wide) for (const [s, z] of faults) if (here(z)) splitBus(g, s, z, 4);
   for (const z of [-5, -17.86, -34.91, -48.8])
     if (here(z)) for (const s of [-1, 1]) markFloor(g, 3, s * 1.09, z, 0.56, 1.43, 0, 0.016);
   const drags = [
@@ -168,16 +168,17 @@ export function runDetails(g: G, a: number, b: number): void {
   ] as const;
   for (const [x, z, d, r] of trails) if (here(z)) markFloor(g, 1, x, z, 1.74, d, r, 0.02);
   const skirts = [
-    [-1, -11.82],
+    [-1, -4.82],
     [1, -23.7],
     [-1, -32.6],
     [1, -42.53],
   ] as const;
-  for (const [s, z] of skirts)
-    if (here(z)) {
-      const p = (u: number, y: number, d: number): P3 => [s * (4 - u), y, z + d];
-      g.tile(stamp(8), p(0.07, 3.31, -2.21), p(0.07, 3.31, 2.21), p(0.07, 0.39, 2.21), p(0.07, 0.39, -2.21));
-    }
+  if (!wide)
+    for (const [s, z] of skirts)
+      if (here(z)) {
+        const p = (u: number, y: number, d: number): P3 => [s * (4 - u), y, z + d];
+        g.tile(stamp(8), p(0.07, 3.31, -2.21), p(0.07, 3.31, 2.21), p(0.07, 0.39, 2.21), p(0.07, 0.39, -2.21));
+      }
 }
 
 /** The broken shutter in the bulkhead at `z`, its bent blade leaning toward `s`. */

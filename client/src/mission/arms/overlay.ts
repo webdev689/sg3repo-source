@@ -1,6 +1,9 @@
 // The first-person view on the 2D overlay, as The Hollow Orbit's `arms/arms.js` draws it each frame: the weapon cel at
 // four times its size with its muzzle flash, the throwing hands, and the HUD panel over them. On a screen of another
 // shape the hands keep to its middle and its foot, and the panel's instruments to their edges and its middle.
+import { ironView, shotClock } from './kick.ts';
+import { eject, flashGrade, lightCel } from './ignition.ts';
+import { brace } from './brace.ts';
 import { cast } from './beacon.ts';
 import { LEFT_PAD, VIEW_STRIDE, fluid, prepareWeaponCel } from './cel.ts';
 import { fragCast } from './frag.ts';
@@ -8,6 +11,7 @@ import { guns, type Gun, type WeaponState } from './guns.ts';
 import { hub, reticle, vitals, type HudState, type Layout, type Slot } from './hud.ts';
 import { C, clamp, painter } from './painter.ts';
 import { frame, muzzle, pose, ports } from './pose.ts';
+import { grip, windFrame } from './traversal.ts';
 import { ARMORY, getTone, iconAtlas, live, page, prepare, requested, shown } from './sheets.ts';
 import { edges, REF_SCREEN, type Edges } from '../scene/screen.ts';
 
@@ -18,9 +22,8 @@ const pixels = viewCel.createImageData(VIEW_STRIDE, 108);
 const heldCel = page(192, 108, true);
 
 const blastCel = page(192, 108);
-function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
-  const h = ports[s.gun!]!,
-    age = s.age! - h.lead;
+function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, age: number) {
+  const h = ports[s.gun!]!;
   if (age < 0 || age > 0.235 || s.steady) return;
   const [x, y] = muzzle(s),
     aim = s.aim > 0.5,
@@ -34,7 +37,7 @@ function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
   c.save();
   c.translate(x / 4, y / 4);
   const glow = c.createRadialGradient(0, 0, 0, 0, 0, h.radius);
-  const k = power * (aim && !heavy ? 0.39 : 0.79);
+  const k = power * (aim && !heavy ? 0.44 : 0.89);
   glow.addColorStop(0, 'rgba(' + rgb + ',' + k + ')');
   glow.addColorStop(0.48, 'rgba(' + rgb + ',' + k * 0.37 + ')');
   glow.addColorStop(1, 'rgba(' + rgb + ',0)');
@@ -62,7 +65,7 @@ function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
   }
   if (!aim || heavy) {
     // Low-resolution ion/combustion fragments with fixed shot seeds. All
-    // emissions sit behind the receiver, never tinting its hands or sight.
+    // emissions sit behind the receiver and its baked effects.
     for (let j = 0; j < (heavy ? 12 : 6); j++) {
       const p = age / (0.075 + ((q * 7 + j * 19) % 8) * 0.01);
       if (p >= 1) continue;
@@ -87,6 +90,13 @@ function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
     }
   }
   c.restore();
+  if (heavy) {
+    const [mx, my] = grip(s);
+    c.save();
+    c.translate(mx, my);
+    eject(c, age, q, aim);
+    c.restore();
+  }
   ctx.drawImage(c.canvas, 0, 0, 768, 432);
 }
 
@@ -98,19 +108,23 @@ function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
     clip = gun.clips[act]!,
     cel = frame(clip, t),
     src = live!.sheets[s.gun! + act]!;
+  const shot = !s.steady && (act === 'Fire' || act === 'AimFire') ? shotClock(s) : undefined;
+  const grade = shot ? flashGrade(shot.elapsed) : 0;
   const ref = clip.fluid?.[cel],
-    key = s.gun! + act + cel + '-' + (ref ? s.ammo : 0);
+    key = s.gun! + act + cel + '-' + (ref ? s.ammo : 0) + '-' + grade;
   if (shown.last !== key) {
     heldCel.clearRect(0, 0, 192, 108);
     heldCel.drawImage(src, 192 * (cel % clip.columns), 108 * Math.floor(cel / clip.columns), 192, 108, 0, 0, 192, 108);
     const a = heldCel.getImageData(0, 0, 192, 108).data;
     if (ref) fluid(a, ref, (s.ammo! / gun.mag) * 100);
+    if (grade) lightCel(a, s.gun!, grade);
     prepareWeaponCel(a, pixels.data, false);
     viewCel.putImageData(pixels, 0, 0);
     shown.last = key;
   }
-  if (act === 'Fire' || act === 'AimFire') flare(ctx, s);
-  ctx.drawImage(viewCel.canvas, -LEFT_PAD * 4, 0, VIEW_STRIDE * 4, 432);
+  if (shot) flare(ctx, s, shot.elapsed);
+  const [mx, my] = grip(s);
+  ctx.drawImage(viewCel.canvas, (mx - LEFT_PAD) * 4, my * 4, VIEW_STRIDE * 4, 432);
 }
 
 const layout: Layout = { cx: 384, cy: 216, foot: 419, x: 13, end: 755, vitals: 151, hub: 164, slim: false };
@@ -182,13 +196,9 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges)
     aim,
     sprint: !!s.sprint && !shooting && !aim,
     speed: 5 * (s.walk || 0),
-    bloom: shooting ? 4 * clamp(1 - age / 0.17) : 0,
+    bloom: s.bloom ?? 0,
     spin: shooting && heavy ? 1 : 0,
-    hit: s.hit || 0,
-    fatal: !!s.fatal,
     hurt: s.hurt || 0,
-    fromAngle: s.fromAngle || 0,
-    yaw: 0,
     reload,
     swap,
     frag: s.action === 'frag',
@@ -219,12 +229,13 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges)
     box(l.cx - 2, l.cy - 2, 5, 5, C.ink);
     box(l.cx - 1, l.cy - 1, 3, 3, C.ice);
   }
-  if (!stamina || s.ordnance === 'ready' || s.ordnance === 'inbound') {
-    const y = stamina && s.ordnance === 'inbound' ? 58 + e.t : l.foot - (stamina ? 76 : 20),
+  // Legacy armory previews have no stamina rail. Mission calls use the live
+  // slot and countdown in scene/supportHud.ts, away from the grenade stock.
+  if (!stamina) {
+    const y = l.foot - 20,
       x = l.x,
       w = l.vitals;
-    if (stamina) bevel(x, y - 2, w, 22, 4, C.ink, C.glass, true);
-    else box(x + 3, y, w - 6, 16, '#09121d');
+    box(x + 3, y, w - 6, 16, '#09121d');
     const active = s.ordnance === 'ready',
       transit = s.ordnance === 'inbound',
       done = s.ordnance === 'spent';
@@ -273,10 +284,19 @@ export function draw(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: 
   if (tone !== requested?.tone) void prepare(tone);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
+  const wind = windFrame(s);
+  if (wind !== null && iconAtlas.wind)
+    ctx.drawImage(iconAtlas.wind, (wind % 8) * 192, Math.floor(wind / 8) * 108, 192, 108, 0, 0, e.w, e.h);
   if (guns[s.gun!] && live) {
     ctx.save();
-    ctx.translate(e.x, e.h - 432);
+    const view = ironView(s.aim > 0.5 && (s.action === 'fire' || s.action === 'idle'), e.h, s.gun);
+    ctx.translate(384 + e.x - 384 * view.scale, view.y);
+    ctx.scale(view.scale, view.scale);
     held(ctx, s);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(e.x, e.h - 432);
+    if (s.gripPoint && s.motion && live.fragHands) brace(ctx, s.motion, s.gripPoint, live.fragHands, e);
     if (s.action === 'throw') cast(ctx, s.age!, s.steady);
     if (s.action === 'frag') fragCast(ctx, s.age!);
     ctx.restore();

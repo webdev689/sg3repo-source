@@ -20,12 +20,14 @@ export interface Panel {
 }
 
 /** The pause menu's tabs. */
-export const TAB_COUNT = 5;
+export const TAB_COUNT = 4;
 
 /** What the arrows, Tab and the pad stop at in `panel`, shown: with `simple`, one stop per field, as each selector's
  *  swatches and its back arrow are passed over, and the tabs' pages too. */
 export function recordNodes(panel: HTMLElement, simple = false): HTMLElement[] {
-  return [...panel.querySelectorAll<HTMLElement>('button:not(:disabled),select,input,[role=tabpanel]')].filter(
+  return [
+    ...panel.querySelectorAll<HTMLElement>('button:not(:disabled),select,input,[role=tabpanel],.pScroll[tabindex]'),
+  ].filter(
     (node) =>
       node.offsetWidth &&
       node.offsetHeight &&
@@ -79,6 +81,12 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
     return;
   }
   if (key === 'ArrowUp' || key === 'ArrowDown') {
+    // Overlong transcripts and the control table also work without a pointer.
+    if (control?.classList?.contains('pScroll')) {
+      const before = control.scrollTop;
+      control.scrollTop += step * control.clientHeight * 0.78;
+      if (control.scrollTop !== before) return;
+    }
     recordFocus(list[stopFrom(i, step, list.length, false)]);
     return;
   }
@@ -156,7 +164,7 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
     menu.pauseSelect(key === 'Home' ? 0 : TAB_COUNT - 1);
     return;
   }
-  if (paused && (key === 'Escape' || key.toLowerCase() === 'p')) {
+  if (paused && ['escape', 'p', 'i'].includes(key.toLowerCase())) {
     stop();
     if (!event.repeat) menu.resume();
     return;

@@ -177,8 +177,10 @@ export function hearInput(
     });
   addEventListener('keydown', key);
   addEventListener('keyup', key);
+  let mouseId = 1;
   canvas.addEventListener('pointerdown', (event) => {
     gesture(event);
+    if (event.pointerType === 'mouse') mouseId = event.pointerId;
     // A finger's moves stay the canvas's until it lifts, and make no mouse events.
     if (event.pointerType === 'touch') {
       event.preventDefault();
@@ -196,8 +198,24 @@ export function hearInput(
     pointer('up', event);
   });
   addEventListener('pointercancel', (event) => pointer('cancel', event));
-  canvas.addEventListener('mousedown', kept);
-  addEventListener('mouseup', kept);
+  // Mouse pointerdown/up cover only the first press and final release in a chord. Native mouse
+  // events fill the edges in between, including releasing FIRE with AIM still held off the canvas.
+  const chord = (event: MouseEvent) => {
+    kept(event);
+    const down = event.type === 'mousedown';
+    const buttons = event.buttons;
+    if (!buttons || (down && !(buttons & (buttons - 1)))) return;
+    queue.add({
+      kind: 'pointer',
+      phase: down ? 'down' : 'up',
+      id: mouseId,
+      type: 'mouse',
+      button: event.button,
+      ...placed(event),
+    });
+  };
+  canvas.addEventListener('mousedown', chord);
+  addEventListener('mouseup', chord);
   addEventListener('auxclick', kept);
   canvas.addEventListener('contextmenu', kept);
   addEventListener('mousemove', (event) =>

@@ -48,11 +48,11 @@ const runAt = (step: Step, fields: Partial<MissionState> = {}): MissionState =>
     gun: 'Crimson',
     p: { x: 0, z: 0, y: 1.6, yaw: 0.5, pitch: 0, hp: 90, stam: 100, tired: false },
     host: [],
+    sites: [],
     note: null,
     wave: 0,
     ordnance: 'locked',
     frags: 0,
-    evadeAt: -5,
     respawn: 'search',
     aim: 0,
     profile: fileOf(),
@@ -68,7 +68,7 @@ function near(got: readonly number[] | null, want: readonly number[], what?: str
 }
 
 /** A shell whose asks of the page and the game are kept, its run made at `step`. */
-function shellAt(step: Step, fields: Partial<MissionState> = {}) {
+function shellAt(step: Step, fields: Partial<MissionState> = {}, online = true) {
   const said: MenuSaid[] = [];
   const score: ScoreCommand[] = [];
   const asked: string[] = [];
@@ -80,10 +80,13 @@ function shellAt(step: Step, fields: Partial<MissionState> = {}) {
       lock: (want) => asked.push(`lock ${want}`),
       film: (play) => asked.push(`film ${play}`),
       portrait: () => asked.push('portrait'),
-      account: (alias, _password, returning) => {
-        asked.push(`${returning ? 'signIn' : 'register'} ${alias}`);
-        return Promise.resolve(answers.shift() ?? null);
-      },
+      pauseActor: () => asked.push('actor'),
+      account: !online
+        ? null
+        : (alias, _password, returning) => {
+            asked.push(`${returning ? 'signIn' : 'register'} ${alias}`);
+            return Promise.resolve(answers.shift() ?? null);
+          },
       rejoin: () => asked.push('rejoin'),
       arms: (skin) => asked.push(`arms ${skin}`),
     },
@@ -144,7 +147,11 @@ test('a scene cues the score, sets the skip button, the practice keys and the ca
   clear();
   shell.stepped(runAt('account'), [scene('account', 'crossing')]);
   assert.equal(shell.route, 'account');
-  assert.deepEqual(said.at(-1), { kind: 'menu', menu: { kind: 'account', storable: true }, prefs: PREFS });
+  assert.deepEqual(said.at(-1), {
+    kind: 'menu',
+    menu: { kind: 'account', storable: true, online: true },
+    prefs: PREFS,
+  });
   clear();
   shell.stepped(runAt('survey'), [scene('survey', 'account')]);
   assert.equal(shell.route, '', 'a new step closes the form');
@@ -207,7 +214,12 @@ test("the title's keys: Enter begins the crossing, V and B the practices, Escape
   hear(shell, [key('b')], VIEW);
   assert.deepEqual(shell.take(), { acts: ['throwDrill'] });
   assert.deepEqual(asked, ['film false', 'arms 2']);
-  assert.deepEqual(said, [{ kind: 'announce', text: 'Throw drill. G throws a frag grenade. Q calls in a Gatling.' }]);
+  assert.deepEqual(said, [
+    {
+      kind: 'announce',
+      text: 'Throw drill. G throws a frag grenade. Choose Gatling on the wrist, then press Q to throw.',
+    },
+  ]);
   hear(shell, [pointer('down', 'touch', 300, 200)], VIEW);
   assert.deepEqual(shell.take(), { acts: ['begin'] }, 'a press on the title starts it');
 });
@@ -227,7 +239,7 @@ test('Escape pauses at once, lets the pointer go and opens the pause menu; Escap
   hear(shell, [key('Escape')], VIEW);
   assert.equal(shell.paused, true, 'paused before the tick that applies it');
   assert.equal(shell.playable(), false);
-  assert.deepEqual(asked, ['lock false', 'portrait']);
+  assert.deepEqual(asked, ['lock false', 'actor']);
   assert.equal(said.at(-1)?.kind, 'menu');
   assert.equal(shell.route, 'paused');
   assert.deepEqual(score, [{ kind: 'pause', paused: true }]);
@@ -249,6 +261,33 @@ test('the page hidden pauses a step in play, but not the orbit', () => {
   const orbit = shellAt('orbit');
   orbit.shell.shown(true);
   assert.equal(orbit.shell.paused, false);
+});
+
+test('a solo campaign names its pilot in the current room without requesting credentials or rejoining', async () => {
+  const { shell, said, asked, clear } = shellAt('crossing', {}, false);
+  shell.stepped(runAt('account'), [scene('account', 'crossing')]);
+  assert.deepEqual(said.at(-1), {
+    kind: 'menu',
+    menu: { kind: 'account', storable: true, online: false },
+    prefs: PREFS,
+  });
+  clear();
+  shell.choose({ kind: 'signIn', alias: 'Orion', password: 'ignored1' });
+  shell.choose({ kind: 'register', alias: 'Orion', password: 'ignored1' });
+  await Promise.resolve();
+  assert.deepEqual(shell.take(), {});
+  shell.choose({ kind: 'localPilot', alias: 'Orion_17' });
+  assert.deepEqual(shell.take(), { acts: [{ account: 'Orion_17' }] });
+  assert.deepEqual(asked, []);
+});
+
+test('a solo callsign cannot be submitted online or outside registration', () => {
+  for (const { shell, clear, asked } of [shellAt('account'), shellAt('search', {}, false)]) {
+    clear();
+    shell.choose({ kind: 'localPilot', alias: 'Orion_17' });
+    assert.deepEqual(shell.take(), {});
+    assert.deepEqual(asked, []);
+  }
 });
 
 test("the account form's entry: refused, the accounts' words go back; taken, the alias is the run's; signed in, the room is joined again", async () => {
@@ -292,9 +331,65 @@ test("a change of the run's settings is an act; the volume only the score's", ()
   ]);
 });
 
+test('speech volume stays on the page, even when muted or set to zero at startup', () => {
+  const { shell, score } = shellAt('title');
+  shell.heardPrefs({ ...PREFS, speech: 0 });
+  shell.begin();
+  assert.deepEqual(shell.take(), { acts: ['begin'] });
+  shell.heardPrefs({ ...PREFS, speech: 0.3 });
+  shell.action('u');
+  shell.action('u');
+  assert.deepEqual(shell.take(), {});
+  assert.deepEqual(score, [
+    { kind: 'volume', level: 0.78, speech: 0 },
+    { kind: 'volume', level: 0.78, speech: 0 },
+    { kind: 'volume', level: 0.78, speech: 0.3 },
+    { kind: 'volume', level: 0, speech: 0.3 },
+    { kind: 'volume', level: 0.78, speech: 0.3 },
+  ]);
+});
+
+test('only the resolved caption speaks, once through pause and once again on a new run', () => {
+  const { shell, score } = shellAt('radio', { age: 1, t: 4 });
+  const calls = () => score.filter((cmd) => cmd.kind === 'blurb');
+  const first = calls()[0]!;
+  assert.equal(first.line?.speaker, 'Venn');
+  assert.equal(first.line?.text, 'Search Four, come in. Kestrel, can you hear me?');
+  assert.equal(first.line.text, shell.run?.note?.text);
+  assert.ok(Math.abs(first.offset - 0.35) < 1e-6);
+  shell.stepped(runAt('radio', { age: 1, t: 4, paused: true }), []);
+  shell.stepped(runAt('radio', { age: 1.1, t: 4.1 }), [{ kind: 'announce', text: 'Venn · Old radio' }]);
+  assert.deepEqual(calls(), [first]);
+  const stop = { kind: 'blurb', line: null, offset: 0 };
+  shell.made(runAt('radio', { age: 1, t: 4 }), []);
+  assert.deepEqual(calls(), [first, stop, first]);
+  shell.stepped(runAt('wake'), [scene('wake', 'radio')]);
+  shell.stepped(runAt('wake'), []);
+  assert.deepEqual(calls(), [first, stop, first, stop]);
+});
+
+test('raising the wrist interrupts the caption, lowering it rejoins at its current position', () => {
+  const { shell, score } = shellAt('siege', { age: 1, t: 21 });
+  shell.action('m');
+  shell.stepped(runAt('siege', { age: 2, t: 22 }), []);
+  shell.action('m');
+  shell.stepped(runAt('siege', { age: 3, t: 23 }), []);
+  shell.stepped(runAt('siege', { age: 4, t: 24, dead: true }), []);
+  const voices = score.filter((cmd) => cmd.kind === 'blurb');
+  assert.deepEqual(
+    voices.map(({ line, offset }) => [line?.speaker, offset]),
+    [
+      ['Venn', 1],
+      [undefined, 0],
+      ['Venn', 3],
+      [undefined, 0],
+    ],
+  );
+});
+
 test('the keys held are the tick’s controls', () => {
   const { shell } = shellAt('search');
-  hear(shell, [key('w'), key('d'), key('Shift'), key('c'), key(' '), key('ArrowLeft')], VIEW);
+  hear(shell, [key('w'), key('d'), key('Shift'), key('k'), key('j'), key('ArrowLeft')], VIEW);
   assert.deepEqual(controls(shell, null), { x: 1, z: 1, turn: -1, tilt: 0, sprint: true, aim: true, fire: true });
   hear(shell, [key('w', false), { kind: 'blur' }], VIEW);
   assert.deepEqual(controls(shell, null), { x: 0, z: 0, turn: 0, tilt: 0, sprint: false, aim: false, fire: false });
@@ -336,10 +431,14 @@ test('the pad: its sticks and triggers held, each button pressed once, and its k
   const held = controls(shell, padOf([6, 7, 10], [0.575, -1, 1, 0]));
   assert.deepEqual(held, { x: stick(0.575), z: 1, turn: 0.52, tilt: 0, sprint: true, aim: true, fire: true });
   assert.equal(shell.padMode, true);
+  assert.equal(shell.take().fire, true, 'the trigger press reaches the first step');
   controls(shell, padOf([0]));
   controls(shell, padOf([0]));
-  controls(shell, padOf([3, 4]));
-  assert.deepEqual(shell.take(), { acts: ['use', 'ordnance'] }, 'held, a button acts once; Y with LB calls the beacon');
+  controls(shell, padOf([12]));
+  assert.deepEqual(shell.take(), { acts: ['use'] });
+  assert.equal(shell.wrist.focus, 'orbitals');
+  controls(shell, padOf([1]));
+  shell.wrist.advance(0.1, shell.run!, true, true);
   controls(shell, padOf([9]));
   assert.equal(shell.route, 'paused', 'Start pauses');
   const title = shellAt('title');
@@ -418,4 +517,234 @@ test('on every screen a finger where a control is drawn takes that control', () 
     hear(shell, [pointer('down', 'touch', ...spotOf('pause'), 0, 4)], view);
     assert.equal(shell.paused, true, `II on ${shape}`);
   }
+});
+
+test('jump and crouch act once from a key, gamepad or touch while sprint remains held', () => {
+  const { shell } = shellAt('breach');
+  hear(shell, [key('w'), key('Shift'), key(' '), key(' ', true, true), key('C')], VIEW);
+  assert.deepEqual(shell.take().acts, ['jump', 'crouch']);
+  const held = controls(shell, null);
+  assert.equal(held.sprint, true);
+  assert.equal(held.aim || held.fire, false);
+  const buttons = padOf([4, 10, 11], [0, -1, 0, 0]);
+  assert.equal(controls(shell, buttons).sprint, true);
+  controls(shell, buttons);
+  assert.deepEqual(shell.take().acts, ['jump', 'crouch']);
+  const touch = shellAt('breach').shell;
+  painted(touch);
+  hear(touch, [pointer('down', 'touch', 80, 287, 0, 1), pointer('move', 'touch', 80, 220, 0, 1)], VIEW);
+  for (const [i, k] of [' ', 'c', 'e'].entries()) {
+    const button = touchButtons().find((b) => b[4] === k)!;
+    hear(touch, [pointer('down', 'touch', ...spot(button), 0, i + 2)], VIEW);
+  }
+  assert.equal(controls(touch, null).sprint, true);
+  assert.deepEqual(touch.take().acts, ['jump', 'crouch', 'use']);
+});
+
+test('a second trigger can fire through held sights on desktop, touch and gamepad', () => {
+  const { shell } = shellAt('breach');
+  painted(shell);
+  for (const type of ['mouse', 'touch'] as const) {
+    const aim = type === 'touch' ? 0 : 2;
+    const id = type === 'touch' ? 2 : 1;
+    hear(shell, [pointer('down', type, 713, 231, aim, 1)], VIEW);
+    assert.equal(controls(shell, null).aim, true);
+    hear(shell, [pointer('down', type, 689, 302, 0, id)], VIEW);
+    const input = { ...controls(shell, null), ...shell.take() };
+    assert.equal(input.aim && input.fire, true);
+    hear(shell, [pointer('up', type, 689, 302, 0, id)], VIEW);
+    const after = { ...controls(shell, null), ...shell.take() };
+    assert.equal(after.aim && !after.fire, true);
+    hear(shell, [pointer('up', type, 713, 231, aim, 1)], VIEW);
+    assert.equal(controls(shell, null).aim, false);
+  }
+  const pressed = controls(shell, padOf([6, 7]));
+  shell.take();
+  const off = controls(shell, padOf([6]));
+  assert.ok(pressed.aim && pressed.fire && off.aim && !off.fire);
+});
+
+test('a click shorter than a worker frame is taken for just one tick and blur cancels it', () => {
+  const { shell } = shellAt('breach');
+  painted(shell);
+  const tap = [pointer('down', 'mouse', 80, 80), pointer('up', 'mouse', 80, 80)];
+  const input = () => ({ ...controls(shell, null), ...shell.take() });
+  hear(shell, [pointer('down', 'mouse', 80, 80, 2), ...tap], VIEW);
+  const shot = input();
+  assert.ok(shot.aim && shot.fire);
+  assert.equal(input().fire, false);
+  hear(shell, [...tap, { kind: 'blur' }], VIEW);
+  const clear = input();
+  assert.ok(!clear.aim && !clear.fire);
+});
+
+test('wrist takes both mouse buttons off the weapon, mutes only on U and hands inventory to the pause menu', () => {
+  const { shell, asked } = shellAt('breach');
+  painted(shell);
+  const run = shell.run!,
+    wrist = shell.wrist;
+  hear(
+    shell,
+    [{ kind: 'lock', held: true }, pointer('down', 'mouse', 310, 240, 2), pointer('down', 'mouse', 310, 240), key('M')],
+    VIEW,
+  );
+  assert.equal(wrist.focus, 'map');
+  assert.equal(shell.prefs.volume, PREFS.volume);
+  assert.ok(asked.includes('lock false'));
+  assert.deepEqual(shell.take(), {});
+  assert.equal(controls(shell, null).fire, false);
+  assert.equal(controls(shell, null).aim, false);
+  hear(shell, [key('u'), key('Enter')], VIEW);
+  assert.equal(shell.prefs.volume, 0);
+  assert.equal(wrist.zoom, true);
+  for (let i = 0; i < 5; i++) wrist.advance(0.1, run, true, false);
+  assert.equal(wrist.progress, 1);
+
+  hear(shell, [key('i')], VIEW);
+  assert.equal(shell.route, 'paused');
+  assert.equal(wrist.active, false);
+  assert.deepEqual(shell.take(), { acts: ['pause'] });
+  shell.stepped(runAt('breach', { paused: true }), []);
+  shell.choose({ kind: 'turnCommander', direction: 1 });
+  assert.equal(asked.at(-1), 'actor');
+  shell.choose({ kind: 'packAction', action: 'secondary' });
+  assert.equal(shell.route, 'paused');
+  shell.choose({ kind: 'packAction', action: 'reload' });
+  assert.deepEqual(shell.take(), { acts: ['pause', 'reload'] });
+  assert.equal(shell.route, '');
+  assert.equal(controls(shell, null).fire, false);
+});
+test('ordinary movement has no dodge command for keyboard, pad or touch', () => {
+  const { shell } = shellAt('boss');
+  painted(shell);
+  hear(shell, [key('f')], VIEW);
+  controls(shell, padOf([1]));
+  assert.deepEqual(shell.take(), {});
+  assert.equal(
+    touchButtons().some((b) => b[4] === 'f'),
+    false,
+  );
+});
+test('selecting an objective on glass persists on its own deck, orbital touches never leak fire', () => {
+  const { shell } = shellAt('breach', {
+    sites: [-26, 26].map((x) => ({ x, z: -24, linked: false, progress: 0, radius: 2.8, alerted: false })),
+  });
+  painted(shell);
+  const run = shell.run!,
+    wrist = shell.wrist;
+  const touch = (x: number, y: number) =>
+    hear(shell, [pointer('down', 'touch', x, y), pointer('up', 'touch', x, y)], VIEW);
+  touch(384, 24);
+  wrist.advance(0.1, run, true, true);
+  assert.equal(wrist.progress, 1);
+  touch(589, 139);
+  assert.equal(wrist.tracked(run), 1);
+  touch(220, 132);
+  assert.equal(wrist.zoom, true);
+
+  touch(564, 228);
+  assert.equal(wrist.focus, 'orbitals');
+  assert.equal(wrist.slot, 1);
+  touch(580, 313);
+  assert.equal(wrist.raised, true, 'support is locked');
+  touch(689, 49);
+  wrist.advance(0.01, run, true, true);
+  assert.equal(wrist.active, false);
+  assert.equal(wrist.tracked(run), 1);
+  assert.equal(wrist.tracked(runAt('survivors')), -1);
+  assert.deepEqual(shell.take(), {});
+  assert.equal(shell.touches.size, 0);
+});
+
+test('pad moves focus within one projection, damage and checkpoint changes cancel arming', () => {
+  const { shell } = shellAt('pad', { support: orbitalState([false, true, true, false]) });
+  const run = shell.run!,
+    wrist = shell.wrist;
+  painted(shell);
+  controls(shell, padOf([8]));
+  wrist.advance(0.1, run, true, false);
+  controls(shell, padOf([5]));
+  assert.equal(wrist.focus, 'orbitals');
+  controls(shell, padOf([13]));
+  assert.equal(wrist.slot, 2);
+  controls(shell, padOf([0]));
+  assert.equal(wrist.raised, false);
+  assert.equal(wrist.advance(0.1, { ...run, hurt: 1 }, true, false), null);
+  assert.equal(wrist.active, false);
+  assert.equal(wrist.input('o', { ...run, hurt: 1 }), false);
+  for (const stage of ['pad', 'siege'] as const) {
+    wrist.input('o', run);
+    wrist.input('down', run);
+    wrist.input('enter', run);
+    assert.equal(wrist.advance(0.01, { ...run, step: stage }, true, true), stage === 'pad' ? 'selectStrike' : null);
+  }
+  assert.equal(wrist.input('m', runAt('orbit')), false);
+  assert.equal(wrist.input('m', runAt('breach', { action: 'frag' })), false);
+});
+function orbitalState(available: boolean[], selected: 0 | 1 | 2 | 3 = 0) {
+  return {
+    available,
+    selected,
+    cooldown: [0, 0, 0, 0],
+    strikes: 2,
+    flight: null,
+    crate: null,
+    impact: null,
+    target: null,
+  };
+}
+test('orbital key focuses the beacon controls, arming and casting use two distinct inputs', () => {
+  const available = [true, false, false, false];
+  const { shell } = shellAt('throw', { support: orbitalState(available) });
+  const wrist = shell.wrist;
+  hear(shell, [key('o')], VIEW);
+  assert.equal(wrist.focus, 'orbitals');
+  assert.equal(wrist.advance(0, shell.run!, true, true), null);
+  hear(shell, [key('Enter')], VIEW);
+  assert.equal(wrist.advance(0, shell.run!, true, true), 'selectGatling');
+  assert.deepEqual(shell.take(), {});
+  shell.stepped(runAt('throw', { ordnance: 'ready', support: orbitalState(available, 1) }), []);
+  hear(shell, [key('q'), key('q', true, true)], VIEW);
+  assert.deepEqual(shell.take(), { acts: ['ordnance'] });
+  assert.equal(wrist.active, false);
+});
+test('orbital hotkey is safe when unarmed, locked slots cannot be equipped, and a preselected kit can be disarmed', () => {
+  const available = [false, true, true, false];
+  const { shell } = shellAt('pad', { support: orbitalState(available) });
+  painted(shell);
+  const run = shell.run!,
+    wrist = shell.wrist;
+  hear(shell, [key('q')], VIEW);
+  assert.equal(wrist.focus, 'orbitals');
+  assert.equal(wrist.slot, 1);
+  assert.deepEqual(shell.take(), {});
+  wrist.advance(0.04, run, true, true);
+  const tap = (x: number, y: number) =>
+    hear(shell, [pointer('down', 'touch', x, y), pointer('up', 'touch', x, y)], VIEW);
+  tap(689, 225);
+  tap(580, 300);
+  assert.equal(wrist.slot, 3);
+  assert.equal(wrist.raised, true);
+  tap(625, 221);
+  tap(580, 300);
+  assert.equal(wrist.advance(0.05, run, true, true), 'selectStrike');
+  assert.deepEqual(shell.take(), {});
+  shell.stepped(runAt('pad', { ordnance: 'ready', support: orbitalState(available, 3) }), []);
+  hear(shell, [key('o'), key('Enter')], VIEW);
+  assert.equal(wrist.advance(0.1, shell.run!, true, true), 'cancelOrbital');
+  assert.deepEqual(shell.take(), {});
+});
+test('gamepad D-pad opens the selector before arming and casts only after confirmation', () => {
+  const available = [false, true, true, false];
+  const { shell } = shellAt('siege', { support: orbitalState(available) });
+  painted(shell);
+  controls(shell, padOf([12]));
+  assert.equal(shell.wrist.focus, 'orbitals');
+  assert.deepEqual(shell.take(), {});
+  controls(shell, padOf([0]));
+  assert.equal(shell.wrist.advance(0.01, shell.run!, true, true), 'selectSupply');
+  shell.stepped(runAt('siege', { ordnance: 'ready', support: orbitalState(available, 2) }), []);
+  controls(shell, padOf([12]));
+  controls(shell, padOf([12]));
+  assert.deepEqual(shell.take(), { acts: ['ordnance'] });
 });

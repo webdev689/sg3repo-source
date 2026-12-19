@@ -2,11 +2,11 @@
 // it was built (opening kit v8, `src/player.html`), its steps kept one for one. One audio clock runs it all
 // (openingClock.ts). A second decoder readies the film's next pass out of sight, so the one in view never seeks as it
 // wraps. The title's start hands the page to the game, once.
+import { openingScore } from './openingScore.ts';
 import { artAt } from '../platform/art.ts';
 import {
   A_END,
   A_START,
-  blendLoop,
   END,
   FRAMES,
   frameAt,
@@ -265,18 +265,9 @@ class Opening {
     }
     const audio = this.audio;
     const resumed = audio.resume();
-    this.decoding ??= fetch(artAt('opening/score'))
-      .then((answer) => {
-        if (!answer.ok) throw new Error(`The score answered ${answer.status}`);
-        return answer.arrayBuffer();
-      })
-      .then((data) => audio.decodeAudioData(data))
-      .then((buffer) => {
-        blendLoop(buffer);
-        return buffer;
-      });
-    await resumed;
-    this.music = await this.decoding;
+    this.decoding ??= openingScore(audio);
+    const [, music] = await Promise.all([resumed, this.decoding]);
+    this.music = music;
   }
 
   private stopAudio(): void {

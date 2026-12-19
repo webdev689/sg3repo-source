@@ -49,9 +49,16 @@ impl Vault {
     fn tick(&mut self, held: Held) {
         self.rig.tick(held);
         let run = &self.rig.run;
-        let cap = if self.story { 2 } else { 3 };
+        let cap = if self.story {
+            2
+        } else if run.brood_calls < 3 {
+            3
+        } else {
+            5
+        };
         assert!(self.living().len() + self.pending().len() <= cap, "spawn budget exceeded");
-        assert!(run.brood_calls <= 2 && run.brood.len() <= 4, "more than two pairs in one encounter");
+        let limit = if self.story { 2 } else { 3 };
+        assert!(run.brood_calls <= limit && run.brood.len() <= limit as usize * 2, "too many pairs in one encounter");
         assert_eq!(run.brood_calls as usize, self.rig.log.count("bwSeed"), "one call cue a wave");
         let hatched = run.brood.iter().filter(|pod| pod.hatched.is_some()).count();
         assert_eq!(hatched, self.rig.log.count("bwHatch"), "one hatch cue a birth");
@@ -102,7 +109,7 @@ impl Vault {
             vault.aim(at, (high - BULWARK_FOOT) * 4.6, (across - 0.5) * BULWARK_ASPECT * 4.6);
             vault.tick(FIRE);
         };
-        self.until(3.0, |vault| vault.boss().parts[j] == 0.0, step);
+        self.until(8.0, |vault| vault.boss().parts[j] == 0.0, step);
     }
 
     /// The hatchling of pod `id`, shot until it is down.
@@ -131,6 +138,11 @@ fn the_first_slam_seeds_a_pair_and_the_core_takes_the_brood_with_it() {
     assert!((first.born - vault.rig.run.t).abs() <= DT + 1e-7);
     assert!((first.hatch - first.born - delays[0] / 1000.0).abs() < 1e-7);
     assert!((vault.rig.run.brood[1].hatch - first.hatch - event("Second pod")[0] / 1000.0).abs() < 1e-7);
+    // Test the last few shots of each part in the warning window of the original
+    // encounter. The full new health pools run through vault.rs and the campaign.
+    let boss = &mut vault.rig.run.host[0];
+    boss.parts = [6.0, 6.0, 9.0];
+    boss.hp = boss.parts.iter().sum();
     // A shoulder shot while the first warning runs does not seed another pair.
     vault.part(1);
     assert_eq!(vault.rig.run.brood.len(), 2);
@@ -165,6 +177,8 @@ fn the_first_slam_seeds_a_pair_and_the_core_takes_the_brood_with_it() {
 #[test]
 fn a_broken_shoulder_seeds_a_pair_whose_pods_and_hatchlings_can_be_shot() {
     let mut vault = Vault::new(true, 0.0, -58.9);
+    // Hold the first cast long enough to exercise the alternate trigger, a shoulder break.
+    vault.rig.run.host[0].cool = 3.9;
     vault.part(0);
     assert!(!vault.boss().dealt);
     assert_eq!(vault.pending().len(), 2);
@@ -189,7 +203,6 @@ fn a_broken_shoulder_seeds_a_pair_whose_pods_and_hatchlings_can_be_shot() {
     assert!(left.cancelled.is_some() && left.shot && left.hatched.is_none());
     assert_eq!(vault.rig.run.target_pod(&left), None);
     assert_eq!((vault.rig.run.pods_broken, vault.rig.run.kills, vault.pending().len()), (1, 0, 1));
-    vault.part(1);
     vault.wait(10.0, |vault| pod(vault, 1).hatched.is_some());
     assert_eq!((vault.rig.run.brood.len(), vault.living().len()), (2, 1));
     let right = pod(&vault, 1);
@@ -202,6 +215,7 @@ fn a_broken_shoulder_seeds_a_pair_whose_pods_and_hatchlings_can_be_shot() {
     let foe = &vault.rig.run.host[add];
     assert!(foe.t < 0.32 && vault.rig.run.target(foe).is_some(), "a hatchling can be shot before it chases");
     vault.shoot_add(right.id);
+    vault.part(1);
     assert_eq!((vault.rig.run.brood_kills, vault.rig.run.kills), (1, 1));
     assert_eq!(vault.rig.run.host[add].status, Status::Death);
     vault.wait(6.0, |vault| vault.rig.run.brood.len() > 2);
@@ -292,4 +306,29 @@ fn pods_rise_inside_the_vault_apart_and_never_underfoot() {
             assert!(libm::hypot(a.x - b.x, a.z - b.z) >= 1.85, "pods overlap");
         }
     }
+}
+
+#[test]
+fn the_last_pair_needs_an_open_core_and_an_actual_fourth_impact() {
+    let mut vault = Vault::new(false, 0.0, -57.0);
+    // Isolate a late core phase. The fourth lock spans the ten-second brood threshold,
+    // so the previous attack's "dealt" flag must never count as the fourth impact.
+    let boss = &mut vault.rig.run.host[0];
+    boss.first_break = Some(1);
+    (boss.mask, boss.hp, boss.parts) = (3, 54.0, [0.0, 0.0, 54.0]);
+    (boss.round, boss.cool) = (2, 7.5);
+    let before_contact = |vault: &mut Vault| {
+        for nest in &mut vault.rig.run.brood {
+            nest.cancelled.get_or_insert(vault.rig.run.t);
+        }
+        vault.tick(IDLE);
+        assert!(vault.rig.run.brood_calls <= 2);
+    };
+    vault.until(11.0, |vault| vault.boss().round == 4 && vault.rig.run.age >= 10.1, before_contact);
+    assert_eq!((vault.rig.run.brood.len(), vault.rig.run.brood_calls), (4, 2));
+    vault.wait(1.0, |vault| vault.rig.run.brood_calls == 3);
+    let boss = vault.boss();
+    assert!(boss.status == Status::Attack && boss.dealt);
+    assert_eq!(vault.pending().len(), 2);
+    assert!(vault.rig.run.brood[4].born - vault.rig.run.brood[0].born >= 10.0);
 }

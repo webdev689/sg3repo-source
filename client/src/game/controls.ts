@@ -1,6 +1,8 @@
 // The player's input as The Hollow Orbit reads it (`game.js` `setup` and `controls`, `touch.js`): the keys held and
 // pressed, the mouse's buttons and its look, the pad's sticks, dead zones, curves and buttons, and the fingers on the
 // touch controls. The page hears the events; here each does what the reference's listener did, in the order heard.
+import { opener, selectControl, unitOrigin } from '../mission/wrist.ts';
+import { edge } from '../mission/scene/frame.ts';
 import { coordinates, spot, steers, touchButtons } from '../mission/scene/touch.ts';
 import { abs, clamp, hypot, reels } from '../mission/scene/shared.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
@@ -35,7 +37,8 @@ export function hear(shell: Shell, events: readonly InputEvent[], view: View): v
         look(shell, event);
         break;
       case 'wheel':
-        if (shell.playable()) shell.act('switch');
+        if (shell.wrist.active) shell.wristKey(event.dy > 0 ? 'down' : 'up');
+        else if (shell.playable()) shell.act('switch');
         break;
       case 'lock':
         shell.locked = event.held;
@@ -55,7 +58,8 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean): void {
   }
   if (!shell.initialized || (k === ' ' && repeat)) return;
   shell.padMode = shell.touchMode = false;
-  shell.pressed.add(k);
+  if (!shell.wrist.active) shell.pressed.add(k);
+  if (!shell.wrist.active && k === 'j' && !repeat && shell.playable() && shell.run?.gun) shell.triggerTap = true;
   if (!repeat) shell.action(k);
 }
 
@@ -72,10 +76,13 @@ function pointer(shell: Shell, event: Pointer, view: View): void {
       return;
     }
     case 'up':
-      shell.touches.delete(event.id);
+      if (event.type === 'touch') {
+        shell.touches.delete(event.id);
+        return;
+      }
       if (event.button === 0) shell.held = false;
       if (event.button === 2) shell.zoom = false;
-      shell.cursor = null;
+      if (!shell.zoom && !shell.held) shell.cursor = null;
       return;
     case 'cancel':
       return shell.resetInput();
@@ -94,8 +101,22 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
   if (run.step === 'title') return shell.action('start');
   if (run.step === 'awaken' && shell.locked && event.button === 0) return shell.act('skip');
   if (!shell.playable()) return;
+  const [left, top] = unitOrigin(edge);
+  if (shell.wrist.active) {
+    const selection = selectControl(x - left, y - top);
+    if (event.button === 2) shell.wristKey('escape');
+    else if (selection !== null) shell.wristKey(selection);
+    return;
+  }
+  if (run.step !== 'orbit' && (!shell.locked || event.type === 'touch')) {
+    const [openX, openY] = opener(run.step, edge);
+    if (Math.abs(x - openX) < 52 && Math.abs(y - openY) < 21) return shell.wristKey('m');
+  }
   if (event.type === 'touch') return fingerDown(shell, event.id, x, y);
-  if (event.button === 0) shell.held = true;
+  if (event.button === 0) {
+    shell.held = true;
+    if (run.gun) shell.triggerTap = true;
+  }
   if (event.button === 2) shell.zoom = true;
   if (event.type === 'mouse' && !shell.locked) shell.takeLock();
   shell.cursor = [event.x, event.y];
@@ -104,7 +125,7 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
 /** The window's `mousemove`: a locked pointer's motion, or a drag's, turns the look. */
 function look(shell: Shell, event: Move): void {
   const run = shell.run;
-  if (!run || !shell.playable()) return;
+  if (!run || !shell.playable() || shell.wrist.active) return;
   const cursor = shell.cursor;
   if (!shell.locked && !cursor) return;
   const [x, y] = shell.locked || !cursor ? [event.dx, event.dy] : [event.x - cursor[0], event.y - cursor[1]];
@@ -123,6 +144,7 @@ function fingerDown(shell: Shell, id: number, x: number, y: number): void {
   const k = button ? button[4] : steers(x) ? 'move' : 'turn';
   if (k === 'pause') return shell.togglePause();
   shell.touches.set(id, { k, x, y, u: x, v: y });
+  if (k === 'fire') shell.triggerTap = true;
   if (button) shell.action(k);
 }
 
@@ -161,8 +183,8 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     turn: down('arrowright') - down('arrowleft'),
     tilt: down('arrowup') - down('arrowdown'),
     sprint: shell.pressed.has('shift'),
-    aim: shell.zoom || shell.pressed.has('c'),
-    fire: shell.held || shell.pressed.has(' '),
+    aim: shell.zoom || shell.pressed.has('k'),
+    fire: shell.held || shell.pressed.has('j'),
   };
   const run = shell.run;
   if (!run) return input;
@@ -179,6 +201,18 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       else if (run.step === 'title' && tap(2)) shell.action('b');
       else if (tap(0) || tap(9)) shell.action('start');
     } else if (free && shell.playable()) {
+      if (shell.wrist.active || tap(8)) {
+        if (tap(8)) shell.wristKey(shell.wrist.active ? 'escape' : 'm');
+        else if (tap(0)) shell.wristKey('enter');
+        else if (tap(9)) shell.togglePause();
+        else if (tap(1)) shell.wristKey('escape');
+        else if (tap(12)) shell.wristKey('up');
+        else if (tap(13)) shell.wristKey('down');
+        else if (tap(14) || tap(4)) shell.wristKey('prev');
+        else if (tap(15) || tap(5)) shell.wristKey('next');
+        shell.bindings = [...pad.pressed];
+        return neutral();
+      }
       const slow = b(6) ? 0.52 : 1;
       input.x += axis(0);
       input.z -= axis(1);
@@ -186,11 +220,14 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       input.tilt -= axis(3) * slow;
       input.aim ||= b(6);
       input.fire ||= b(7) && !shell.waitForTrigger;
+      if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;
       input.sprint ||= b(10);
       if (tap(0)) shell.action('e');
-      if (tap(1)) shell.action('f');
       if (tap(2)) shell.action('r');
-      if (tap(3)) shell.action(b(4) ? 'q' : 'x');
+      if (tap(3)) shell.action('x');
+      if (tap(4)) shell.action(' ');
+      if (tap(11)) shell.action('c');
+      if (tap(12)) shell.action('q');
       if (tap(5)) shell.action('g');
       if (shell.profile?.drill && tap(15)) shell.action('h');
       if (tap(9)) shell.togglePause();
@@ -198,6 +235,11 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     shell.bindings = [...pad.pressed];
   } else shell.bindings = [];
   if (run.step === 'title') shell.practiceKeys(true);
+  if (shell.wrist.active) return neutral();
   if (shell.touchMode) touchInput(shell, input);
   return input;
+}
+
+function neutral(): Held {
+  return { x: 0, z: 0, turn: 0, tilt: 0, sprint: false, aim: false, fire: false };
 }

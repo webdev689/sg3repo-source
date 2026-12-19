@@ -1,0 +1,101 @@
+//! Hand-driven checks of the playable interior and its choke points.
+mod common;
+
+use common::{FIRE, IDLE, PLAIN, Rig};
+use core::f64::consts::FRAC_PI_2;
+use mission::maze::{Structure, WALLS};
+use mission::{Command, Held, Step};
+
+fn pilot(stage: Step, x: f64, z: f64) -> Rig {
+    let mut rig = Rig::kestrel(PLAIN);
+    rig.start(stage);
+    if stage == Step::Survivors {
+        rig.at_archive();
+    }
+    rig.run.host.clear();
+    rig.run.player.x = x;
+    rig.run.player.z = z;
+    rig.run.player.yaw = FRAC_PI_2 * x.signum();
+    rig.run.player.pitch = -0.28;
+    rig
+}
+
+#[test]
+fn a_real_throw_shears_the_seal_and_the_lockers_stop_dispensing() {
+    for (x, pitch) in [(-16., -0.28), (-15., 0.), (-17., -0.4)] {
+        let mut rig = pilot(Step::Breach, x, 196.);
+        rig.run.player.pitch = pitch;
+        rig.run.frags = 0;
+        rig.tick(IDLE);
+        assert_eq!(rig.run.frags, 1);
+        assert!(rig.run.can_frag());
+        rig.command(Command::Frag);
+        rig.ticks(240, IDLE);
+        assert!(rig.run.breach_at.is_some(), "{x} {pitch}");
+        assert_eq!(rig.run.frags, 0);
+        assert_eq!(rig.run.wall_at(-21., 196., 0.), 0.);
+        assert!(rig.run.wall_at(-21., 192., 0.) > 4.);
+        let again = pilot(Step::Survivors, 0., 189.);
+        assert_eq!(again.run.wall_at(-21., 196., 0.), 0.);
+    }
+}
+
+#[test]
+fn a_failed_throw_refills_and_gunfire_cannot_open_a_frag_seal() {
+    let mut rig = pilot(Step::Breach, -16., 196.);
+    rig.run.player.pitch = 0.;
+    rig.ticks(30, FIRE);
+    let shot = rig.run.trace.as_ref().unwrap();
+    assert!((shot.x + 20.275).abs() < 0.001);
+    assert_eq!(rig.run.breach_at, None);
+    rig.run.player.yaw = 0.;
+    rig.run.frags = 1;
+    rig.ticks(70, IDLE);
+    rig.command(Command::Frag);
+    rig.ticks(240, IDLE);
+    assert_eq!(rig.run.breach_at, None);
+    assert_eq!(rig.run.frags, 1);
+}
+
+#[test]
+fn station_corridors_have_no_ground_level_bypasses() {
+    for wall in WALLS.iter().filter(|wall| wall.kind != Structure::Hull) {
+        let step = if wall.kind == Structure::Climb { Step::Survivors } else { Step::Breach };
+        let mut rig = pilot(step, wall.x.signum() * 18., wall.z);
+        let forward = Held { z: 1., sprint: true, ..IDLE };
+        rig.ticks(45, forward);
+        assert!(rig.run.player.x.abs() < 20.28);
+        for i in -60..=60 {
+            assert!(rig.run.wall_at(wall.x, wall.z + f64::from(i) / 10., 0.) > 1.1);
+        }
+        if wall.kind != Structure::Frag {
+            rig.command(Command::Jump);
+            rig.ticks(126, forward);
+            assert!(rig.run.player.x.abs() > 22.7, "{:?} {:?}", wall.kind, rig.run.player);
+        }
+    }
+}
+
+#[test]
+fn impact_checks_respect_height_and_segment_length() {
+    let rig = pilot(Step::Breach, 0., 288.);
+    let dir = [1., 0., 0.];
+    assert!(rig.run.wall_hit([17., 1.6, 196.], dir, 8.).is_none());
+    assert_eq!(rig.run.wall_hit([17., 1., 196.], dir, 2.), None);
+    assert!(rig.run.wall_hit([17., 1., 196.], dir, 8.).is_some());
+    assert!(rig.run.wall_hit([17., 1.6, 70.], dir, 8.).is_some());
+}
+
+#[test]
+fn intact_bulkheads_shield_the_player_from_a_live_frag() {
+    for x in [6., 8.45] {
+        let mut rig = pilot(Step::Breach, x, 193.5);
+        rig.command(Command::Frag);
+        rig.ticks(50, IDLE);
+        let frag = rig.run.frag.as_mut().unwrap();
+        (frag.x, frag.y, frag.z) = (6.5, 0.08, 193.5);
+        (frag.vx, frag.vy, frag.vz) = (0., 0., 0.);
+        rig.ticks(100, IDLE);
+        assert_eq!(rig.run.player.hp < 100., x < 7.);
+    }
+}

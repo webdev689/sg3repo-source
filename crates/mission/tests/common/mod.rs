@@ -76,6 +76,13 @@ impl Rig {
         self.log.take(&mut self.run);
     }
 
+    /// Reach the archive from its checkpoint. Its sentries remain dormant on the long approach.
+    pub fn at_archive(&mut self) {
+        assert_eq!(self.run.step, Step::Survivors);
+        (self.run.player.x, self.run.player.z) = (0., 80.);
+        self.tick(IDLE);
+    }
+
     pub fn enter(&mut self, step: Step) {
         self.run.enter(step);
         self.log.take(&mut self.run);

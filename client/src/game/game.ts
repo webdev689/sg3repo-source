@@ -7,12 +7,14 @@ import { ROOM_NAMES } from '../../../shared/rooms/roomNames.ts';
 import { sizeCanvas } from '../gpu/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { GpuTimer } from '../gpu/gpuTimer.ts';
+import { missionTransfer } from '../gpu/passage.ts';
 import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
 import { renderer } from '../mission/render/renderer.ts';
 import type { Particle, Run } from '../mission/run.ts';
 import { Arms, Crew, Hostiles, Raum, Wreck } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
+import { prepareWrist } from '../mission/scene/wristArt.ts';
 import { paint } from '../mission/scene/paint.ts';
 import { REF_SCREEN, screenOf } from '../mission/scene/screen.ts';
 import { AccountLink, TooManyTries } from '../net/accounts.ts';
@@ -28,6 +30,8 @@ import { loadMission, type MissionInput, type MissionOptions } from '../rules/mi
 import { controls, hear } from './controls.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
+import { createHomecoming } from './homecoming.ts';
+import { deckPrompt, deckTapped, HomeRoute } from './homeRoute.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
 import { Shell } from './shell.ts';
@@ -67,12 +71,13 @@ export async function runGame(
   device: GPUDevice,
   canvas: OffscreenCanvas,
   overlay: OffscreenCanvas,
+  foreground: OffscreenCanvas,
   platform: Platform,
   startRoom: () => RoomThread,
 ): Promise<void> {
   watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
   platform.menus({ kind: 'loading', loading: { kind: 'signal' } });
-  const layers = new Layers(device, canvas, overlay);
+  const layers = new Layers(device, canvas, overlay, foreground);
   const meter = platform.perfShown
     ? new PerfMeter((perf) => platform.showPerf({ ...perf, link: link.measured }))
     : null;
@@ -85,6 +90,7 @@ export async function runGame(
     loadPoster(),
     Keel.prepare(device, layers.bridge.format, stamps),
     Crew.ready,
+    prepareWrist(),
     Raum.ready,
     Arms.ready,
     Hostiles.ready,
@@ -109,13 +115,27 @@ export async function runGame(
   const link = openMissionLink(dial, handed, said, realClock);
   addEventListener('online', () => link.networkBack());
 
+  const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body));
   let portraitAt = '';
+  let actorRequest = 0;
   const shell = new Shell(
     {
+      land: () => home.enter(shell),
       menus: (menu) => platform.menus(menu),
       score: (command) => platform.sound.score(command),
       lock: (want) => platform.lock(want),
       film: (play) => platform.playFilm(play),
+      pauseActor: ({ look }) => {
+        // The menu can rotate faster than a bitmap transfer completes.
+        const request = ++actorRequest;
+        createImageBitmap(Crew.body(look)).then(
+          (picture) => {
+            if (request !== actorRequest || shell.route !== 'paused') picture.close();
+            else platform.menus({ kind: 'pauseActor', picture });
+          },
+          (error: unknown) => platform.fault(error),
+        );
+      },
       portrait: ({ look }, t) => {
         // The crew paints a new portrait 16 times a second at most: one is sent each time it does.
         const drawn = JSON.stringify(look) + Math.floor(t * 16);
@@ -126,15 +146,15 @@ export async function runGame(
           (error: unknown) => platform.fault(error),
         );
       },
-      account: async (alias, password, returning) => {
-        // Alone, the entry is the reference's local record: nothing to ask.
-        if (!accounts) return null;
-        try {
-          return await (returning ? accounts.signIn(alias, password) : accounts.register(alias, password));
-        } catch (error) {
-          return error instanceof TooManyTries ? WORDS.tooManyTries : WORDS.accountsDown;
-        }
-      },
+      account: !accounts
+        ? null
+        : async (alias, password, returning) => {
+            try {
+              return await (returning ? accounts.signIn(alias, password) : accounts.register(alias, password));
+            } catch (error) {
+              return error instanceof TooManyTries ? WORDS.tooManyTries : WORDS.accountsDown;
+            }
+          },
       rejoin: () => link.rejoin(),
       arms: (skin) => void Arms.prepare(skin).catch((error: unknown) => platform.fault(error)),
     },
@@ -142,7 +162,8 @@ export async function runGame(
     { guns: Arms.guns, options: Crew.options },
   );
   platform.onShown((hidden) => {
-    shell.shown(hidden);
+    home.shown(hidden);
+    if (!home.active) shell.shown(hidden);
     last = null;
   });
 
@@ -159,6 +180,12 @@ export async function runGame(
     const events = mission.events();
     sparks = sparked(sparks, before, run, events);
     shell.stepped(run, events);
+    if (
+      run.step !== before?.step &&
+      !run.profile.practice &&
+      ['extract', 'transit', 'meeting', 'orbit'].includes(run.step)
+    )
+      home.prepare();
   };
 
   let started = false;
@@ -175,6 +202,7 @@ export async function runGame(
     const run = mission.state();
     if (!run) return;
     sparks = [];
+    home.stop();
     shell.made(run, mission.events());
     const now = optionsOf(shell.prefs);
     if (JSON.stringify(now) !== JSON.stringify(handed)) shell.act({ options: now });
@@ -211,34 +239,68 @@ export async function runGame(
         resized = layers.fit(screen) || resized;
       },
       step: (now) => {
-        const seconds = last === null ? 0 : Math.min(Math.max((now - last) / 1000, 0), FRAME_MOST_S);
+        const elapsed = last === null ? 0 : Math.max((now - last) / 1000, 0);
+        const seconds = Math.min(elapsed, FRAME_MOST_S);
         last = now;
-        hear(shell, platform.takeInput(), platform.view);
-        for (const choice of platform.takeChoices()) shell.choose(choice);
+        // Pausing from the wrist must clear the projection behind inventory,
+        // even though a paused room ordinarily keeps its last rendered frame.
+        const wasRaised = shell.wrist.active;
+        const events = platform.takeInput();
+        const choices = platform.takeChoices();
+        const visiting = home.active;
+        if (visiting) {
+          home.step(
+            shell,
+            elapsed,
+            events,
+            choices.some((choice) => choice.kind === 'skip'),
+          );
+        } else {
+          if (shell.run?.step === 'orbit' && shell.playable() && !shell.locked) {
+            const tapped = events.find((event) => deckTapped(screen, platform, event));
+            if (tapped?.kind === 'pointer') {
+              shell.touchMode = tapped.type === 'touch';
+              home.enter(shell);
+            }
+          }
+          if (!home.active) hear(shell, events, platform.view);
+          if (!home.active) for (const choice of choices) shell.choose(choice);
+        }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
         const run = shell.run;
         painting = false;
         if (!run) return;
-        const held = controls(shell, platform.pad);
+        const atHome = visiting || home.active;
+        const held = atHome ? {} : controls(shell, platform.pad);
+        if (!atHome) {
+          const hand = shell.wrist.advance(seconds, run, shell.playable(), shell.prefs.steady);
+          if (hand) shell.act(hand);
+        }
         const plays = !shell.paused && !run.dead;
         // A paused or fallen run plays its ticks too, which the rules stand it still in: the room hears from the page
         // as long as it plays, and never lets a player waiting on a menu go as away.
         if (link.holdBack()) steps.holdBack();
         for (let ticks = steps.advance(seconds); ticks > 0; ticks--) {
           const step = shell.run?.step;
-          tick(held);
+          tick(home.active ? {} : held);
           if (shell.run?.step !== step) {
             steps = new FixedStep();
             break;
           }
         }
-        painting = plays || (!!shell.run && !shell.paused && !shell.run.dead);
+        if (!visiting && home.active) home.step(shell, 0, [], false);
+        painting =
+          visiting || plays || (wasRaised && shell.paused) || (!!shell.run && !shell.paused && !shell.run.dead);
       },
       beforeDraw: () => platform.sound.flush(),
       draw: () => {
         const run = shell.run;
         const profile = shell.profile;
-        if ((painting || resized) && run && profile) {
+        if (home.showsHome) {
+          cursor = 'default';
+          home.draw(layers.world, layers.ctx);
+          showing = { screenHidden: false, bridgeHidden: true };
+        } else if ((painting || resized) && run && profile) {
           resized = false;
           const player = { ...run.p, ...shell.facing() };
           const shown = paint({
@@ -247,6 +309,7 @@ export async function runGame(
             prefs: shell.prefs,
             ctx: layers.ctx,
             g: world,
+            wrist: shell.wrist,
             touchMode: shell.touchMode,
             padMode: shell.padMode,
             touches: shell.touches,
@@ -257,11 +320,14 @@ export async function runGame(
             bridge: layers.bridge,
             screen,
           });
+          if (run.step === 'orbit' && profile.cleared && !profile.practice && shell.playable())
+            deckPrompt(layers.ctx, screen, shell);
           showing = shown;
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });
           if (shown.portrait) shell.portrait();
         }
-        layers.draw(showing, stamps());
+        const signal = home.active || !run ? home.transferAge : missionTransfer(run.step, run.age);
+        layers.draw(showing, stamps, signal, shell.prefs.steady);
       },
     },
     device.queue,

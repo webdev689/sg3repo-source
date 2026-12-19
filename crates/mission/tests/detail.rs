@@ -17,7 +17,7 @@ fn pans_in_reach(rig: &Rig) {
 }
 
 #[test]
-fn each_tag_is_read_once_from_its_edge_and_replayed_after() {
+fn each_tag_is_collected_in_silence_and_only_played_on_request_away_from_the_fallen() {
     let mut rig = Rig::kestrel(PLAIN);
     rig.start(Step::Breach);
     for fallen in LOST_TEAM {
@@ -27,11 +27,24 @@ fn each_tag_is_read_once_from_its_edge_and_replayed_after() {
         rig.run.player.z -= 0.025;
         assert_eq!(rig.run.read_tag().map(|tag| tag.id), Some(fallen.id));
         let last = rig.log.saves.len();
+        let quiet = rig.log.fx.len();
         rig.command(Command::Use);
-        let note = rig.run.note.clone().expect("the tag's line");
-        assert_eq!((note.tag, note.text.as_str()), (Some(fallen.id), fallen.line));
+        let collected = rig.run.note.clone().expect("tag receipt");
+        assert_eq!((collected.tag, collected.who.as_str()), (None, "Visor"));
+        assert!(collected.text.contains(fallen.name));
         assert_eq!(rig.log.saves.len(), last + 1);
         assert_eq!(rig.log.last_save().tags, (1 << fallen.id) - 1);
+        for dz in [0.0, 2.7, 4.99, 12.1] {
+            rig.run.player.z = fallen.z + dz;
+            assert!(rig.run.read_tag().is_none());
+            rig.command(Command::Use);
+            assert_eq!(rig.log.fx.len(), quiet, "silent at the body and beyond the prompt");
+        }
+        rig.run.player.z = fallen.z + 6.0;
+        assert_eq!(rig.run.read_tag().map(|tag| tag.id), Some(fallen.id));
+        rig.command(Command::Use);
+        let note = rig.run.note.clone().expect("the tag's recording");
+        assert_eq!((note.tag, note.text.as_str()), (Some(fallen.id), fallen.line));
         let count = rig.log.fx.len();
         rig.command(Command::Use);
         assert_eq!(rig.log.fx.len(), count, "a tag replayed over its own line");
@@ -156,6 +169,9 @@ fn each_gun_holds_its_stance_through_a_shot_and_reloads_on_its_commit() {
 fn switching_before_commit_cancels_the_reload_and_its_second_sound() {
     let mut rig = Rig::new(file("Kestrel", Some(Gun::Dorset)), PLAIN);
     rig.start(Step::Vault);
+    rig.command(Command::Primary);
+    rig.until(1., IDLE, |run| run.action == Action::Idle);
+    assert_eq!(rig.run.gun, Some(Gun::Dorset));
     rig.tick(FIRE);
     rig.command(Command::Reload);
     rig.ticks(ticks(Gun::Dorset.arms().commit) - 1, IDLE);
@@ -171,6 +187,9 @@ fn switching_before_commit_cancels_the_reload_and_its_second_sound() {
 fn a_reload_continues_through_the_vault_reveal() {
     let mut rig = Rig::new(file("Kestrel", Some(Gun::Jovian)), PLAIN);
     rig.start(Step::Vault);
+    rig.command(Command::Primary);
+    rig.until(1., IDLE, |run| run.action == Action::Idle);
+    assert_eq!(rig.run.gun, Some(Gun::Jovian));
     rig.tick(FIRE);
     rig.command(Command::Reload);
     rig.enter(Step::Awaken);

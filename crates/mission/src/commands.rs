@@ -30,39 +30,28 @@ impl Run {
         if !self.step.manual() {
             return;
         }
+        if self.orbital_command(command) || self.player.motion.climbing() {
+            return;
+        }
+        if matches!(command, Command::Jump | Command::Crouch) {
+            self.request_traversal(command);
+            return;
+        }
         if command == Command::Frag {
             if !self.can_frag() {
                 return;
             }
             self.frag = None;
             self.sprint = false;
-            self.request_dash = false;
             self.pose(Action::Frag);
             self.panned("fragDraw", 0.15);
             return;
         }
-        if self.action == Action::Frag
-            || command == Command::Ordnance && self.live_frag()
-            || command == Command::Use && self.step == Step::Heavy && self.live_frag()
-        {
+        if self.action == Action::Frag || command == Command::Use && self.step == Step::Heavy && self.live_frag() {
             return;
-        }
-        if command == Command::Evade && self.step.combat() {
-            self.request_dash = true;
         }
         if command == Command::Use && self.use_here() {
             return;
-        }
-        let drill_call = self.step == Step::Heavy && self.profile.drill;
-        if command == Command::Ordnance && (self.step == Step::Throw && self.ordnance == Ordnance::Ready || drill_call)
-        {
-            self.frag = None;
-            self.thrown = None;
-            self.panned("beaconDraw", -0.18);
-            self.ordnance = Ordnance::Inbound;
-            self.note = None;
-            self.pose(Action::Throw);
-            self.enter(Step::Inbound);
         }
         let Some(gun) = self.gun else { return };
         if self.action == Action::Throw {
@@ -84,18 +73,32 @@ impl Run {
         }
     }
 
+    /// Never let a voice recording follow its listener back to any of the fallen.
+    pub(crate) fn check_playback(&mut self) {
+        if self.note.as_ref().is_some_and(|note| note.tag.is_some())
+            && crate::tables::LOST_TEAM.iter().any(|member| self.near(member.x, member.z) < 5.0)
+        {
+            self.note = None;
+        }
+    }
+
     /// The `use` key: a tag in reach is read and the command ends there; otherwise the weapon, the Gatling, the ring.
     fn use_here(&mut self) -> bool {
+        if self.collect_supplies() || self.use_station() {
+            return true;
+        }
         if let Some(member) = self.read_tag() {
             if self.last_tag == member.id && self.note.as_ref().is_some_and(|note| note.tag.is_some()) {
                 return true;
             }
             let flag = 1 << (member.id - 1);
+            self.last_tag = member.id;
             if self.profile.tags & flag == 0 {
                 self.profile.tags |= flag;
                 self.save();
+                self.com(alloc::format!("{} · Tag saved. Step away to play the recording.", member.name), 3.4, "Visor");
+                return true;
             }
-            self.last_tag = member.id;
             let name = ["tag1", "tag2", "tag3"][member.id as usize - 1];
             self.panned(name, self.pan(member.x, member.z));
             self.com(member.line.into(), 4.6, member.name);
@@ -105,22 +108,23 @@ impl Run {
             return true;
         }
         let thrown = self.thrown.map(|thrown| self.near(thrown.x, thrown.z));
-        if self.step == Step::Search && self.near(0.0, -6.0) < 2.65 {
+        if self.step == Step::Search && self.near(0.0, 294.0) < 2.65 {
             self.gun = self.profile.starter;
             if let Some(starter) = self.profile.starter {
                 self.load(starter, starter.arms().mag);
             }
             self.sound("equip");
             self.pose(Action::Equip);
-            self.enter(Step::Throw);
+            self.enter(Step::Breach);
         } else if self.step == Step::Heavy && thrown.is_some_and(|near| near < 2.8) {
             self.gun = Some(Gun::Gatling);
             self.load(Gun::Gatling, 72);
             self.ordnance = Ordnance::Spent;
             self.pose(Action::Equip);
             self.sound("equip");
-            self.enter(Step::Breach);
-        } else if self.step == Step::Pad && self.near(0.0, -101.0) < 3.45 {
+            self.thrown = None;
+            self.enter(if self.profile.drill { Step::Throw } else { Step::Vault });
+        } else if self.step == Step::Pad && self.route_clear() && self.near(0.0, -101.0) < 3.45 {
             self.enter(Step::Siege);
         } else if self.step == Step::Extract && self.near(0.0, -101.0) < 2.38 {
             self.enter(Step::Transit);
@@ -142,8 +146,8 @@ impl Run {
             && self.gun.is_some()
             && !self.paused
             && !self.dead
-            && self.dash.is_none()
             && self.action == Action::Idle
+            && self.support.flight.is_none()
             && !self.live_frag()
             && (self.profile.drill || self.frags > 0)
     }

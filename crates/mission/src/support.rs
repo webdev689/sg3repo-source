@@ -1,0 +1,314 @@
+//! The wrist chooses an orbital payload. A later input draws the beacon, and only releasing
+//! the beacon commits its target. Outdoor support has its own clock so neither crossing the
+//! relay threshold nor the onset of the final air pass can rewind a launched payload.
+
+use crate::events::Command;
+use crate::json::Writer;
+use crate::maths::{clamp, hypot, max, min, unit};
+use crate::parts::{Action, HitKind, Ordnance, Stain, Thrown};
+use crate::run::Run;
+use crate::tables::{Kind, RELEASE, STORES, Step};
+
+pub const GATLING: u32 = 1;
+pub const SUPPLY: u32 = 2;
+pub const STRIKE: u32 = 3;
+pub const STRIKE_RADIUS: f64 = 8.;
+const RELEASE_AT: f64 = 0.66;
+const LOCK_AT: f64 = 1.39;
+const IMPACT_AT: f64 = 2.39;
+const COOLDOWN: [f64; 4] = [0., 18., 20., 0.];
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Flight {
+    pub slot: u32,
+    pub age: f64,
+    pub x: f64,
+    pub z: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Support {
+    pub selected: u32,
+    pub strikes: u32,
+    pub flight: Option<Flight>,
+    pub impact: Option<Flight>,
+    pub supplies: Option<[f64; 2]>,
+    selected_at: f64,
+    expires: [f64; 4],
+}
+
+impl Default for Support {
+    fn default() -> Self {
+        Self { selected: 0, strikes: 2, flight: None, impact: None, supplies: None, selected_at: 0., expires: [0.; 4] }
+    }
+}
+
+impl Run {
+    #[must_use]
+    pub fn cooldowns(&self) -> [f64; 4] {
+        self.support.expires.map(|until| if until - self.t > 1e-8 { until - self.t } else { 0. })
+    }
+
+    /// Slot numbers on the wrist are one-based. The fourth bay is deliberately unassigned.
+    #[must_use]
+    pub fn available_support(&self) -> [bool; 4] {
+        let support = &self.support;
+        if support.flight.is_some() || self.live_frag() || self.player.motion.climbing() || self.dead {
+            return [false; 4];
+        }
+        let field = matches!(self.step, Step::Pad | Step::Siege);
+        let delay = self.cooldowns();
+        [
+            self.step == Step::Throw || self.profile.drill && self.step == Step::Heavy,
+            field && delay[1] == 0. && support.supplies.is_none(),
+            field && delay[2] == 0. && support.strikes > 0,
+            false,
+        ]
+    }
+
+    fn can_select(&self, slot: u32) -> bool {
+        slot != 0 && self.available_support().get(slot as usize - 1) == Some(&true)
+    }
+
+    pub(crate) fn disarm(&mut self) {
+        if self.support.selected != 0 {
+            self.support.selected = 0;
+            self.ordnance = if self.step == Step::Throw { Ordnance::Locked } else { Ordnance::Spent };
+        }
+    }
+
+    pub(crate) fn orbital_command(&mut self, command: Command) -> bool {
+        let slot = match command {
+            Command::SelectGatling => GATLING,
+            Command::SelectSupply => SUPPLY,
+            Command::SelectStrike => STRIKE,
+            Command::CancelOrbital => {
+                self.disarm();
+                return true;
+            }
+            Command::Ordnance => {
+                self.throw_beacon();
+                return true;
+            }
+            _ => return false,
+        };
+        if self.can_select(slot) && self.support.selected != slot {
+            self.support.selected = slot;
+            self.support.selected_at = self.t;
+            self.ordnance = Ordnance::Ready;
+        }
+        true
+    }
+
+    fn throw_beacon(&mut self) {
+        let slot = self.support.selected;
+        if self.ordnance != Ordnance::Ready || self.t <= self.support.selected_at || !self.can_select(slot) {
+            return;
+        }
+        self.frag = None;
+        self.thrown = None;
+        self.panned("beaconDraw", -0.18);
+        self.ordnance = Ordnance::Inbound;
+        self.support.selected = 0;
+        self.pose(Action::Throw);
+        if slot == GATLING {
+            self.note = None;
+            self.enter(Step::Inbound);
+        } else {
+            let index = slot as usize - 1;
+            self.support.expires[index] = self.t + COOLDOWN[index];
+            if slot == STRIKE {
+                self.support.strikes -= 1;
+            }
+            let [x, z] = self.field_target(slot);
+            self.support.flight = Some(Flight { slot, age: 0., x, z });
+        }
+    }
+
+    /// Retrace the requested landing line to the last valid point in the yard. Supplies need
+    /// clearance from standing panels and fuel cells. A strike can land directly on either.
+    fn field_target(&self, slot: u32) -> [f64; 2] {
+        let me = self.player;
+        let (dx, dz) = (libm::sin(me.yaw), -libm::cos(me.yaw));
+        let mut distance = clamp(20. + 24. * libm::sin(me.pitch), 4., 32.);
+        while distance > 0. {
+            let (x, z) = (me.x + distance * dx, me.z + distance * dz);
+            let back = if x.abs() > 2.5 { -89. } else { -86.7 };
+            if x.abs() <= 44. && (-141. ..=back).contains(&z) {
+                let clear = || {
+                    !self
+                        .damage
+                        .rails()
+                        .any(|panel| (x - panel.x).abs() < panel.wx + 0.65 && (z - panel.z).abs() < panel.wz + 0.65)
+                        && !STORES.iter().any(|store| {
+                            store.out
+                                && store.cell
+                                && !self.is_used(store.id)
+                                && hypot(&[x - store.x, z - store.z]) < 1.3
+                        })
+                };
+                if slot == STRIKE || clear() {
+                    return [x, z];
+                }
+            }
+            distance -= 0.25;
+        }
+        [me.x, me.z]
+    }
+
+    /// Both flight modes share the same hand, release frame and lock sound. The sealed hall
+    /// and drill keep their short throw, while the field inherits the live aiming preview.
+    fn release_beacon(&mut self) {
+        self.panned("throw", -0.08);
+        let me = self.player;
+        let (x, z, reach) = if let Some(flight) = self.support.flight {
+            (flight.x, flight.z, self.near(flight.x, flight.z))
+        } else {
+            let (along, ahead) = (libm::sin(me.yaw), -libm::cos(me.yaw));
+            let bounded = |from: f64, way: f64, lo: f64, hi: f64| {
+                if way.abs() < 0.0001 { 100.0 } else { ((if way > 0.0 { hi } else { lo }) - from) / way }
+            };
+            let (front, back) = if self.profile.drill { (-17.0, 3.3) } else { (-52.7, -47.5) };
+            let reach = max(0.15, min(min(5.0, bounded(me.x, along, -2.54, 2.54)), bounded(me.z, ahead, front, back)));
+            (clamp(me.x + along * reach, -2.15, 2.15), clamp(me.z + ahead * reach, front, back), reach)
+        };
+        self.thrown = Some(Thrown {
+            origin: self.hand_origin(RELEASE, me.yaw, me.pitch),
+            from_x: me.x,
+            from_z: me.z,
+            x,
+            z,
+            yaw: me.yaw,
+            pitch: me.pitch,
+            reach,
+        });
+    }
+
+    pub(crate) fn advance_beacon(&mut self, dt: f64, prev: f64) {
+        if let Some(impact) = &mut self.support.impact {
+            impact.age += dt;
+            if impact.age + 1e-8 >= 1.25 {
+                self.support.impact = None;
+            }
+        }
+        let (age, previous) = if let Some(mut flight) = self.support.flight {
+            let previous = flight.age;
+            flight.age += dt;
+            if self.thrown.is_none() {
+                [flight.x, flight.z] = self.field_target(flight.slot);
+            }
+            self.support.flight = Some(flight);
+            (flight.age, previous)
+        } else if self.step == Step::Inbound {
+            (self.age, prev)
+        } else {
+            return;
+        };
+        if self.thrown.is_none() && age >= RELEASE_AT {
+            self.release_beacon();
+        }
+        let Some(thrown) = self.thrown else { return };
+        let pan = self.pan(thrown.x, thrown.z);
+        if previous < LOCK_AT && age >= LOCK_AT {
+            self.panned("beaconLock", pan);
+            self.shake = max(self.shake, 0.064);
+        }
+        if age >= IMPACT_AT {
+            self.panned("beaconDrop", pan);
+            if let Some(flight) = self.support.flight.take() {
+                self.thrown = None;
+                self.ordnance = Ordnance::Spent;
+                self.support.impact = Some(Flight { age: 0., ..flight });
+                if flight.slot == SUPPLY {
+                    self.support.supplies = Some([flight.x, flight.z]);
+                    self.shake = max(self.shake, 0.14);
+                } else {
+                    self.kinetic_strike(flight.x, flight.z);
+                }
+            } else {
+                self.shake = 0.19;
+                self.enter(Step::Heavy);
+            }
+        }
+    }
+
+    pub(crate) fn collect_supplies(&mut self) -> bool {
+        let Some([x, z]) = self.support.supplies else { return false };
+        if !self.outside() || self.near(x, z) >= 2.8 {
+            return false;
+        }
+        self.support.supplies = None;
+        self.frags = 2;
+        let me = &mut self.player;
+        if me.hp < 100. {
+            self.repair = self.t;
+            self.amount = Some(libm::ceil(min(40., 100. - me.hp)));
+            me.hp = min(100., me.hp + 40.);
+            me.lag = max(me.lag, me.hp);
+        }
+        self.panned("supply", self.pan(x, z));
+        true
+    }
+
+    fn kinetic_strike(&mut self, x: f64, z: f64) {
+        let distance = self.near(x, z);
+        self.panned("fragBurst", self.pan(x, z));
+        self.shake = max(self.shake, 0.85 * (1. - unit(distance / 42.)));
+        self.burst([x, 0.2, z], "#ff9642", 40, 9.8);
+        self.stain(x, z, Stain::Scorch, 3.8);
+        self.strike_ground(x, z, STRIKE_RADIUS);
+        for index in 0..self.host.len() {
+            let foe = &self.host[index];
+            if foe.hp > 0. && foe.t >= 0. && foe.kind != Kind::Bulwark && hypot(&[x - foe.x, z - foe.z]) < STRIKE_RADIUS
+            {
+                self.kill(index);
+                self.hit = 1.;
+                self.hit_kind = HitKind::Kill;
+            }
+        }
+        if distance < STRIKE_RADIUS {
+            self.harm(x, z, libm::ceil(65. * (1. - distance / STRIKE_RADIUS)));
+        }
+    }
+
+    pub(crate) fn write_support(&self, out: &mut Writer<'_>) {
+        let support = &self.support;
+        out.open("support", "{");
+        out.whole("selected", support.selected);
+        out.open("available", "[");
+        for value in self.available_support() {
+            out.flag("", value);
+        }
+        out.close("]");
+        out.open("cooldown", "[");
+        for seconds in self.cooldowns() {
+            out.number("", seconds);
+        }
+        out.close("]");
+        out.whole("strikes", support.strikes);
+        for (key, event) in [("flight", support.flight), ("impact", support.impact)] {
+            if let Some(event) = event {
+                out.open(key, "{");
+                out.whole("slot", event.slot);
+                out.number("age", event.age);
+                out.number("x", event.x);
+                out.number("z", event.z);
+                out.close("}");
+            } else {
+                out.null(key);
+            }
+        }
+        let target = matches!(support.selected, SUPPLY | STRIKE).then(|| self.field_target(support.selected));
+        for (key, point) in [("target", target), ("crate", support.supplies)] {
+            if let Some([x, z]) = point {
+                out.open(key, "{");
+                out.number("x", x);
+                out.number("z", z);
+                out.close("}");
+            } else {
+                out.null(key);
+            }
+        }
+        out.close("}");
+    }
+}

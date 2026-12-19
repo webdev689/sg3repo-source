@@ -43,11 +43,7 @@ export interface HudState {
   speed: number;
   bloom: number;
   spin: number;
-  hit: number;
-  fatal: boolean;
   hurt: number;
-  fromAngle: number;
-  yaw: number;
   reload: number | null;
   swap: number | null;
   frag: boolean;
@@ -68,7 +64,7 @@ export function vitals(p: Painter, l: Layout, s: HudState) {
   const hp = clamp(s.hp / s.maxHp),
     st = clamp(s.stamina / s.maxStamina),
     low = hp <= 0.25;
-  const danger = low && Math.sin(s.time * 0.012) > 0.25;
+  const danger = low || s.hurt > 0.63;
   bevel(x, y, w, 43, 6, C.ink, C.glass, true);
   box(x + 5, y + 3, 19, 37, '#192331');
   bevel(x + 3, y + 4, 21, 18, 3, '#5e2833', danger ? '#841c26' : '#391d2b');
@@ -115,8 +111,13 @@ export function vitals(p: Painter, l: Layout, s: HudState) {
   if (!s.hideStamina) text('' + Math.ceil(s.stamina), x + w - 6, y + 28, s.exhausted ? C.gold : C.teal, 1, 1);
   line(x + 25, y + 22, x + w - 5, y + 22, C.steel);
   box(x + 7, y + 1, 16, 1, low ? C.warn : C.blue);
-  if (low && s.hp > 0) text('CRITICAL', x + 26, y - 10, C.warn, 1, 0, true);
-  else if (s.exhausted) text('WINDED', x + 26, y - 10, C.gold, 1, 0, true);
+  // The frag stock sits immediately above. Keep warnings inside the clear space by the rails.
+  if (s.hurt > 0.05) {
+    box(x + 2, y + 5, 2, 16, C.warn);
+    box(x + 4, y + 3, round((w - 10) * s.hurt), 1, C.warn);
+  }
+  if (low && s.hp > 0) text('CRITICAL', x + w + 8, y + 28, C.warn, 1, 0, true);
+  else if (s.exhausted) text('WINDED', x + w + 8, y + 28, C.gold, 1, 0, true);
 }
 
 const accents: Record<string, string> = {
@@ -205,7 +206,7 @@ function aimGap(kind: string, aim: boolean, speed: number, bloom: number, spin: 
   );
 }
 
-/** The reticle: the weapon's sight, the sprint chevrons, the reload ring, the hit marker and the hurt arc. */
+/** The reticle: the weapon's sight, the sprint chevrons, and the reload ring. The scene owns contact feedback. */
 export function reticle(p: Painter, l: Layout, s: HudState) {
   const { dot, box, arc, line, text } = p,
     x = l.cx,
@@ -283,20 +284,6 @@ export function reticle(p: Painter, l: Layout, s: HudState) {
     circle(10, 0, TAU, C.steel);
     if (progress > 0.004) circle(10, 0, progress * TAU, C.gold);
     bar(0, 0, 1, 1, C.hot);
-  }
-  if (s.hit > 0) {
-    const d = 4 + round(3 * (1 - s.hit)),
-      color = s.fatal ? C.warn : C.hot;
-    for (const i of [-1, 1])
-      for (const j of [-1, 1]) {
-        slash(i * d, j * d, i * (d + 4), j * (d + 4), color);
-        if (s.fatal) line(x + i * (d + 1), y + j * d, x + i * (d + 5), y + j * (d + 4), C.blood);
-      }
-  }
-  if (s.hurt > 0.08) {
-    const a = s.fromAngle - s.yaw;
-    for (let r = 28; r <= 31; r++)
-      arc(x, y, r, a - 0.49 + (r - 28) * 0.045, a + 0.49 - (r - 28) * 0.045, r === 28 ? C.warn : C.blood);
   }
   if (s.toast && !s.dead) text(s.toast, x, y - 39, C.hot, 1, 0.5, true);
 }

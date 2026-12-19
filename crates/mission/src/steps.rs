@@ -35,6 +35,8 @@ impl Run {
         if stage == Step::Vault {
             self.frags = if self.profile.practice { 2 } else { self.profile.vault_frags.unwrap_or(2) };
         }
+        self.damage = crate::destruction::Damage::default();
+        self.breach_at = matches!(stage, Step::Survivors | Step::Vault | Step::Exit).then_some(0.0);
         self.used = [None; 11];
         self.chain = 0;
         self.last_kill = -5.0;
@@ -50,6 +52,7 @@ impl Run {
         self.ammo.clear();
         self.gun = None;
         self.ordnance = Ordnance::Locked;
+        self.support = crate::support::Support::default();
         self.thrown = None;
         self.host.clear();
         self.events.push(Event::Clear);
@@ -60,7 +63,8 @@ impl Run {
         self.kills = 0;
         self.paused = false;
         let z = match stage {
-            Step::Breach => -12.0,
+            Step::Breach => 294.0,
+            Step::Survivors => 190.0,
             Step::Vault => -49.0,
             Step::Exit => -72.0,
             Step::Pad => -89.0,
@@ -68,18 +72,22 @@ impl Run {
             Step::Orbit => -6.15,
             _ => 0.0,
         };
+        self.furthest_z = z;
+        self.scout_at = None;
         self.reset_player(z, 0.0);
-        if let Some(resume) = resume.filter(|resume| *resume >= 4 && stage != Step::Orbit) {
+        if resume.is_some_and(|index| index >= 4) && stage != Step::Orbit {
             self.gun = self.profile.starter;
             if let Some(starter) = self.profile.starter {
                 self.load(starter, starter.arms().mag);
             }
-            self.load(Gun::Gatling, 72);
-            self.ordnance = Ordnance::Spent;
-            if stage == Step::Breach || self.profile.practice && stage == Step::Vault {
-                self.gun = Some(Gun::Gatling);
+            if !matches!(stage, Step::Breach | Step::Survivors) {
+                self.load(Gun::Gatling, 72);
+                self.ordnance = Ordnance::Spent;
+                if stage == Step::Vault {
+                    self.gun = Some(Gun::Gatling);
+                }
             }
-            if resume >= 6 {
+            if matches!(stage, Step::Exit | Step::Pad | Step::Extract) {
                 self.door = 1.0;
             }
         }
@@ -100,10 +108,19 @@ impl Run {
     /// `enter(next)`.
     pub fn enter(&mut self, next: Step) {
         let prev = self.step;
+        if !matches!(next, Step::Pad | Step::Siege) {
+            self.disarm();
+        }
+        if next == Step::Transit {
+            self.support.supplies = None;
+        }
         self.step = next;
         self.age = 0.0;
         if matches!(next, Step::Create | Step::History | Step::Account | Step::Title) {
             self.note = None;
+        }
+        if matches!(next, Step::Descent | Step::Wake | Step::Create) {
+            self.profile.recruit_kit();
         }
         if next == Step::Wake {
             self.sound("rise");
@@ -122,7 +139,11 @@ impl Run {
         if next == Step::Heavy {
             self.ordnance = Ordnance::Spent;
         }
-        if matches!(next, Step::Breach | Step::Pad) {
+        if matches!(next, Step::Breach | Step::Survivors | Step::Pad) {
+            self.route = crate::route::Route::default();
+            if next != Step::Survivors {
+                self.sentries();
+            }
             self.frags = 2;
         }
         if next == Step::Vault {
@@ -132,36 +153,32 @@ impl Run {
             self.frag = None;
         }
         if next == Step::Search {
-            self.reset_player(0.0, 0.0);
-            self.venn("There’s a weapon ahead. Take it. I’ll stay on the line.", 4.8);
+            self.reset_player(430.0, 0.0);
+            self.furthest_z = 430.;
+            self.scout_at = None;
+            self.note = None; // The rifle call waits for the intake, well beyond the recovery bay.
         }
         if next == Step::Throw {
-            self.ordnance = Ordnance::Ready;
+            self.ordnance = Ordnance::Locked;
             if !self.profile.drill {
-                self.venn("Throw the beacon from your belt. I’ll send a Gatling down on your signal.", 6.5);
+                self.venn("Something big in the vault. Select the Gatling on your wrist, then throw the beacon.", 6.5);
             }
         }
         if next == Step::Breach {
             self.note = None;
-            self.spawn(Kind::Skitter, -0.8, -21.0, 0.0);
-            self.spawn(Kind::Skitter, 1.8, -25.0, 1.9);
-            self.spawn(Kind::Skitter, -0.3, -28.0, 3.8);
-            self.sound("skitter");
         }
         if next == Step::Survivors {
             if !self.reading_tag() {
-                self.venn("That’s Iles. Those are our people.", 3.35);
+                self.note = None; // Crossing the lock doesn't identify any of the missing team.
             }
-            self.spawn(Kind::Husk, 0.25, -38.0, 0.0);
-            self.spawn(Kind::Skitter, -1.7, -41.0, 1.3);
-            self.spawn(Kind::Husk, 1.7, -46.0, 3.7);
-            self.spawn(Kind::Skitter, -0.9, -48.0, 5.1);
+            self.player.hp = max(self.player.hp, 70.0);
         }
         if next == Step::Vault {
+            self.load(Gun::Gatling, Gun::Gatling.arms().mag);
             self.player.hp = 100.0;
             self.sound("heal");
             if !self.reading_tag() {
-                self.venn("The outer lock is ahead. You’re almost clear.", 4.0);
+                self.venn("Gatling linked. Move through the pressure ring.", 4.0);
             }
         }
         if next == Step::Awaken {
@@ -170,10 +187,8 @@ impl Run {
             self.host.clear();
             self.spawn(Kind::Bulwark, 0.0, -70.0, 0.0);
             self.note = None;
-            self.dash = None;
             self.trace = None;
             self.shock = None;
-            self.request_dash = false;
             self.sprint = false;
             self.events.push(Event::Clear);
             self.shake = 0.0;
@@ -184,6 +199,7 @@ impl Run {
             self.recoil = 0.0;
             self.entry = Some(Look { yaw: self.player.yaw, pitch: self.player.pitch });
             self.player.y = 1.61;
+            self.player.motion = crate::traversal::Motion::IDLE;
             self.player.vx = 0.0;
             self.player.vz = 0.0;
             self.face_bulwark();
@@ -230,7 +246,7 @@ impl Run {
         }
         if next == Step::Pad {
             self.player.pitch = -0.04;
-            self.venn("See the blue ring? Power it up. I’ll bring you aboard.", 6.0);
+            self.venn("Bring both ground relays online. Meet me at the blue ring.", 6.0);
         }
         if next == Step::Siege {
             self.sound("lock");
@@ -240,7 +256,9 @@ impl Run {
             if let Some(starter) = self.profile.starter {
                 self.load(starter, starter.arms().mag);
             }
-            self.action = Action::Idle;
+            if self.action != Action::Throw {
+                self.action = Action::Idle;
+            }
             self.player.regen = 0.0;
             self.wave = 1;
             self.wave(1);
@@ -358,7 +376,8 @@ impl Run {
                 self.enter(Step::Survey);
             }
             Act::Look { look } if self.step == Step::Create => {
-                self.profile.look = *look;
+                // Only appearance is editable. Ignore equipment keys from old clients too.
+                self.profile.look[..5].copy_from_slice(&look[..5]);
                 self.checkpoint(Step::History);
                 self.enter(Step::Eyes);
             }

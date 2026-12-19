@@ -82,8 +82,19 @@ test('a saved file is resumed by the crossing, and what is no input steps nothin
   for (let tick = 0; tick < 180 && mission.state()?.step === 'crossing'; tick++) mission.tick();
   const state = mission.state();
   assert.equal(state?.step, 'breach');
-  assert.equal(state.gun, 'Gatling');
-  assert.equal(state.host.length, 3);
+  assert.equal(state.gun, 'Dorset');
+  assert.equal(state.p.z, 294);
+  assert.equal(state.ammo.Gatling, undefined);
+  assert.equal(state.ordnance, 'locked');
+  assert.ok(state.walls.some((wall) => wall.kind === 'frag' && wall.broken < 0));
+  assert.equal(state.host.length, 9);
+  assert.equal(state.contactClosed, true);
+  assert.equal(state.ramps.length, 12);
+  assert.equal(state.host.filter((h) => h.contact === 'rush' && h.t < 0).length, 5);
+  assert.deepEqual(state.sites, [
+    { x: -26, z: 196, radius: 2.8, alerted: false, linked: false, progress: 0 },
+    { x: 26, z: 196, radius: 2.8, alerted: false, linked: false, progress: 0 },
+  ]);
   assert.ok(state.host.every((enemy) => ['skitter', 'husk', 'bulwark'].includes(enemy.kind)));
   assert.equal(mission.profile()?.alias, 'Returned');
 });
@@ -96,6 +107,39 @@ function searching(): Mission {
   assert.equal(mission.state()?.step, 'search');
   return mission;
 }
+
+test('a returning search team still has the walk to the first contact ahead of it', () => {
+  const mission = searching();
+  assert.equal(mission.state()?.p.z, 430);
+  for (let i = 0; i < 360; i++) mission.tick();
+  const waiting = mission.state();
+  assert.ok(waiting);
+  assert.equal(waiting.gun, null);
+  assert.equal(waiting.host.length, 0);
+  for (let i = 0; i < 300; i++) mission.tick({ z: 1, sprint: true });
+  const bend = mission.state();
+  assert.ok(bend);
+  assert.equal(bend.step, 'search');
+  assert.ok(bend.p.z < 413 && bend.p.z > 391 && bend.p.x < -1);
+  assert.equal(bend.host.length, 0);
+});
+
+test('the recorder checkpoint is at the power exit, a passage before the sentries', () => {
+  const mission = fresh({ version: 3, alias: 'Archivist', save: 'survivors', starter: 'Crimson' });
+  mission.tick({ acts: ['begin'] });
+  for (let i = 0; i < 180 && mission.state()?.step === 'crossing'; i++) mission.tick();
+  const state = mission.state();
+  assert.equal(state?.step, 'survivors');
+  assert.equal(state.p.z, 190);
+  assert.equal(state.host.length, 0);
+  assert.deepEqual(
+    state.sites.map(({ x, z }) => [x, z]),
+    [
+      [-26, 70],
+      [26, 70],
+    ],
+  );
+});
 
 test('the look the page sends turns the player where play is under way', () => {
   const mission = searching();

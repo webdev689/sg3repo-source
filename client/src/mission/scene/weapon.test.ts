@@ -165,8 +165,6 @@ test('the arms are drawn from the run as ChatGPT built it', () => {
       aim: 0,
       shake: 0,
       recoil: 0,
-      dash: null,
-      evadeAt: -2,
       p: {
         x: 0.4,
         z: -12,
@@ -196,5 +194,26 @@ test('the arms are drawn from the run as ChatGPT built it', () => {
       screen: REF_SCREEN,
     } as unknown as Frame);
     assert.deepEqual(weaponState(), want, JSON.stringify(fields));
+  }
+});
+
+test('hands follow the projected lip only during a mantle or climb', () => {
+  const to = [21, 1.84, -40] as const;
+  const grip = { x: 380, y: 241, depth: 1.2, k: 316 };
+  for (const kind of ['ground', 'mantle', 'climb', 'boost']) {
+    const run = { p: { motion: { kind, to } }, ammo: {}, gun: 'Crimson' };
+    setFrame({
+      run,
+      profile: newFile(),
+      prefs: { steady: true },
+      screen: REF_SCREEN,
+      g: {
+        project(...target: number[]) {
+          assert.deepEqual(target, to);
+          return grip;
+        },
+      },
+    } as unknown as Frame);
+    assert.equal(weaponState().gripPoint, kind === 'climb' || kind === 'mantle' ? grip : undefined);
   }
 });

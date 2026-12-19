@@ -1,5 +1,5 @@
 // The opening's clock, in seconds of the film, as ChatGPT's player for it keeps it (opening kit v8, `opening.json`):
-// the film plays once, then only its last 14.4 seconds repeat under the title, while the score repeats its own 32
+// the film plays once, then only its last 14.4 seconds repeat under the title, while the score repeats its own 24
 // bars after the film, so the two meet again only every 230.4 seconds. Counted in samples, as the player counts them.
 
 /** The title strikes. */
@@ -12,7 +12,7 @@ export const END = 91.2;
 export const PERIOD = END - V_LOOP;
 /** How far ahead of its pass the second decoder is readied. */
 export const PREROLL = 0.64;
-/** The score's own loop: the 32 bars after the film, never the title's strike again. */
+/** The score's own loop: the 24 bars after the film, never the title's strike again. */
 export const A_START = END;
 export const A_END = 168;
 /** The film's last frame, at 25 a second. */
@@ -58,7 +58,7 @@ export interface Score {
 }
 
 /** Blends the last 60 ms of the score's loop into the first pass's lead-in to its start, so the wrap is the first pass
- *  played on: the master repeats exactly, but Vorbis may end its last packet a little apart. Throws where the score
+ *  played on: the master repeats exactly, but Opus may end its last packet a little apart. Throws where the score
  *  is too short to hold its loop. */
 export function blendLoop(score: Score): void {
   const rate = score.sampleRate;
