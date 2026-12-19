@@ -62,10 +62,10 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   returns what the page shows. Held call for call on 6,194 run states, and pixel for pixel on the same kind of
   canvas.
 - **The Keel** (`mission/keel/`), ChatGPT's Keel Yard whole over WebGPU: the account screen's ship, the crossing's
-  mask, and the deck at the meeting and in orbit, drawn at the world's size under the 2D layer.
+  close broadside, and the deck at the meeting and in orbit, drawn at the world's size under the 2D layer.
   Its ships come from [[The Art]], drawn out of the reference's script by `tools/stargrim/derive_keel.py`; the walk
   on its deck is the rules' (`tools/stargrim/mission_deck.py` writes its blocks). The scene is drawn upside down so
-  edges break as the reference's do. The mask and atlases match the reference exactly; drawn frames differ in at
+  edges break as the reference's do. The atlases match the reference exactly; drawn frames differ in at
   most 0.24% of pixels, each alone.
 - **One way to draw** (`mission/render/`). Every part draws through `G`, the reference's own calls (`tri`, `quad`,
   `box`, `rod`, `tile`, `sprite`, `glow`), over WebGPU in place of its WebGL 2: the same 32-byte vertex, the same
