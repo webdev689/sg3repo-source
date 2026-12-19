@@ -91,7 +91,7 @@ test('layout: a first build makes every role and channel in order, sets the modu
   // the owner holds Founder, and the checklist asks for Community
   assert.ok(state.members.get(OWNER)?.includes(String(stood.server.roleNamed('Founder')?.id)));
   assert.deepEqual(fieldNames(checklistOf(stood)), ['Turn on Community']);
-  assert.match(done.message, /^Made 5 roles and 22 channels, set 15 modules, posted 4 messages\. 1 thing is left/);
+  assert.match(done.message, /^Made 5 roles and 22 channels, set 16 modules, posted 4 messages\. 1 thing is left/);
 });
 
 test('layout: a second build makes nothing again and updates its posts in place', async () => {

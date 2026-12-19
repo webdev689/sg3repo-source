@@ -19,7 +19,8 @@ discord bot, giving everything a proper design pass for stargrim. You should hav
 ## What comes over
 
 - The Worker, its Gateway, its D1 and its pictures' bucket, every module No Shores' server runs, the panel's API and
-  its Discord sign-in, with their tests and migrations.
+  its Discord sign-in, with their tests and migrations. The patch notes module comes with the rest of the patch notes
+  ([[The Patch Notes]]).
 - The panel, its composer, previews and forms, with its tests, at `stargrim.com/panel/` under its own policy.
 - The deploy's steps: the database and bucket made once, the keys given only when the repository has them, the card
   signing key made once, the commands written, and the health answer naming the commit.
@@ -38,5 +39,4 @@ discord bot, giving everything a proper design pass for stargrim. You should hav
 
 - The game's own modules (houses, the developers' roles, linked characters) and the binding to the accounts, which
   wait on [[Sign In With Discord]].
-- Patch notes, which come with the launcher.
 - The panel's pages built by No Shores' site maker: Stargrim's website is plain files, so the panel is its own page.

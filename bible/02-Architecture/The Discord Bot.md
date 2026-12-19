@@ -14,6 +14,8 @@ code:
   - server/bot/layout/stargrim.ts
   - server/bot/layout/messages.ts
   - server/bot/modules/cardDrawing.ts
+  - server/bot/modules/patchNotes.ts
+  - shared/patchNoteFile.ts
   - server/bot/wrangler.jsonc
   - site/panel/index.html
   - site/panel/panelMain.ts
@@ -46,8 +48,15 @@ runs; `worker.ts` routes and keeps the clock.
 ## The modules
 
 Moderation, logs, auto-mod, raid guard, welcome (with its card), levels, role menus, tickets, polls, giveaways,
-birthdays, starboard, socials, invites, stats, tags, announcements, temporary voice and the server layout, each a file
-under `modules/` named in `registry.ts`.
+birthdays, starboard, socials, invites, stats, tags, announcements, temporary voice, patch notes and the server layout,
+each a file under `modules/` named in `registry.ts`.
+
+- **Patch notes** reads `stargrim.com/launcher/patch-notes.json`, which each deploy writes ([[The Launcher]]), each
+  minute, and posts the notes merged since a server's last post in its channel, one card for each update in the
+  website's ice, the role it names mentioned once
+  ([[Claude Fills In the Update Notes From the Patch Notes, as No Shores Writes Them]]). A server's first post covers
+  the day before it; a minute the site does not answer is tried again the next. The layout turns it on in #patch-notes,
+  with the Patch notes role.
 
 ## Its look
 

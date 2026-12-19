@@ -12,6 +12,8 @@ code:
   - .cargo/config.toml
   - clippy.toml
   - .github/workflows/check.yml
+  - .github/workflows/patch-notes.yml
+  - tools/patch-notes/steNotes.ts
 ---
 # Running the Checks
 
@@ -63,6 +65,15 @@ it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and i
 
 CI checks out the pull request's head, not the merge GitHub makes of it, so the verdict names the commit pushed. It
 installs Node 22.23.5 and runs `npm ci` before the check, and keeps the Rust builds and the pinned flatc in caches.
+
+## The patch notes' check
+
+A pull request's patch notes live in its description, which `cargo xtask check` never sees, so a workflow of their
+own reads them each time the pull request opens, is edited or is pushed to: the patch notes, and the pull request's
+title where they give none, against the rules of [[Patch Notes]] a machine can read (a sentence's and an item's
+length, semicolons, -ing verb forms, contractions and complex verbs). It runs the pull request's own script with a
+read-only token, the description and the title given it as data. `node tools/patch-notes/steNotes.ts <file>` checks a
+draft.
 
 ## The repo checks
 

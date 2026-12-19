@@ -12,6 +12,8 @@ code:
   - site/launcher/panels.css
   - site/launcher/dispatch.json
   - tools/stargrim/launcher.py
+  - tools/patch-notes/launcherNotes.ts
+  - tools/patch-notes/patchNotes.ts
   - server/site/_headers
   - server/site/wrangler.jsonc
 ---
@@ -23,13 +25,19 @@ settings, and Play, which opens the game at `/play/`.
 
 - **Its code is in `site/launcher/`**, plain HTML, CSS and scripts with no build step, linted as the website's are
   ([[The Website]]).
-- **Its feed is `dispatch.json`**: the stories, the four featured, and the update notes, written by hand, a revision
-  each time it changes. The launcher reads it as it opens and every few minutes, and keeps the last good copy; the
-  domain serves it to be asked again each time.
-- **Its media come from ChatGPT's kit** `launcher-v1` ([[Checking the Stargrim Builds]]), about 32 MB kept out of
-  git. The deploy stages the kit with `launcher.py`, which puts `site/launcher/` over the kit's own code and has the
-  kit's checker write the feed's startup copy, and serves it under `/launcher/` ([[Deploying]]). Its film and music
-  are sent in the parts a browser asks for, as the website's are.
+- **Its feed is `dispatch.json`**: the stories, the four featured, and ChatGPT's own update notes, written by hand, a
+  revision each time it changes. The launcher reads it as it opens and every few minutes, and keeps the last good
+  copy; the domain serves it to be asked again each time.
+- **Its update notes fill themselves** from each merged pull request's patch notes, which Claude writes
+  ([[Claude Fills In the Update Notes From the Patch Notes, as No Shores Writes Them]], [[Patch Notes]]). Each deploy
+  writes the newest 12 into its own copy of the feed, before ChatGPT's notes and newest first by day, with a revision
+  that sorts after every one before it (`launcherNotes.ts`), and puts their file, `patch-notes.json`, beside the feed
+  for the Discord bot. A pull request's note is its title, its first line as the lead and the rest listed under
+  "Changes", in the category Release with the picture `front.jpg`.
+- **Its media come from ChatGPT's kit** `launcher-v1` ([[Checking the Stargrim Builds]]), about 32 MB kept out of git.
+  The deploy stages the kit with `launcher.py`, which puts `site/launcher/` over the kit's own code and has the kit's
+  checker check the feed, patch notes and all, and write its startup copy, and serves it under `/launcher/`
+  ([[Deploying]]). Its film and music are sent in the parts a browser asks for, as the website's are.
 - **Its settings are the game's**: on the same domain, it reads and writes the browser's copy of the game's settings
   (`stargrim.hollow-orbit.3.mix`), the battery saver included ([[Touch Screens Get a Battery Saver]]), and keeps its
   own (the stories' timer, the music's volume, the captions) beside them.

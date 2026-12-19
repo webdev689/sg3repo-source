@@ -13,6 +13,7 @@ import { layoutModule } from './modules/layout.ts';
 import { levelsModule } from './modules/levels.ts';
 import { logsModule } from './modules/logs.ts';
 import { moderationModule } from './modules/moderation.ts';
+import { patchNotesModule } from './modules/patchNotes.ts';
 import { pollsModule, suggestModule } from './modules/polls.ts';
 import { roleMenusModule } from './modules/roleMenus.ts';
 import { socialsModule } from './modules/socials.ts';
@@ -46,6 +47,7 @@ export const SERVER_MODULES: readonly ServerModule[] = Object.freeze([
   invitesModule,
   statsModule,
   socialsModule,
+  patchNotesModule,
   layoutModule,
 ]);
 
