@@ -1,5 +1,6 @@
 // Client-side radio edit for The Hollow Orbit. Use the mission clock everywhere,
 // including pauses. Never feed presentation state back to the simulation or save.
+import { captionRows } from './captions.ts';
 import type { MissionEvent, MissionState, Step } from '../rules/mission.ts';
 import { PassageDialogue } from './passageDialogue.ts';
 import { besideFallen } from './records.ts';
@@ -113,6 +114,8 @@ export class OrbitDialogue {
     const repeat = step === this.step && age >= this.elapsed;
     if (!repeat) {
       this.step = step;
+      this.last = '';
+      this.mutedTag = -Infinity;
       this.mask = 0;
       this.passage = new PassageDialogue();
       this.copy = null;
@@ -125,7 +128,9 @@ export class OrbitDialogue {
     const fallen = (step === 'breach' || step === 'survivors' || step === 'vault') && besideFallen(run);
     // Field notices are unvoiced. Let the room identify the source, without
     // parsing the caption text or turning a receipt into a speaker.
-    const notice = note?.who === 'Visor' && (step === 'breach' || step === 'survivors' || step === 'vault');
+    const notice =
+      (note?.who === 'Suit' && step === 'breach') ||
+      (note?.who === 'Visor' && (step === 'breach' || step === 'survivors' || step === 'vault'));
     if (note?.tag && (fallen || wrist || run.dead)) this.mutedTag = note.born;
     else if (!note?.tag) this.mutedTag = -Infinity;
     if (pair) {
@@ -163,7 +168,7 @@ export class OrbitDialogue {
     // An archive copy can start as the map closes, but only while the player
     // is still at that recorder. Never restart an interrupted or stale voice.
     const away = this.copy && run.p ? Math.hypot(run.p.x - this.copy.x, run.p.z - this.copy.z) : 0;
-    const leftArchive = this.copy && run.p && Math.abs(run.p.z - this.copy.z) > 12;
+    const leftArchive = away > 12;
     if (pair && this.pending && (t - this.pending.born > 2.2 || away > 4.5)) this.pending = null;
     if (pair && this.active && (t >= this.active.end || wrist || leftArchive)) this.active = null;
     if (run.dead || (pair && (fallen || note?.tag))) {
@@ -239,7 +244,7 @@ export function originalCall(run: MissionState, event: MissionEvent): boolean {
     !run.profile?.practice &&
     !run.profile?.drill &&
     event.kind === 'announce' &&
-    /^(?:Venn|Sound|Visor|N\. ILES|S\. OKAFOR|A\. REYES) · /.test(event.text)
+    /^(?:Venn|Sound|Visor|Suit|N\. ILES|S\. OKAFOR|A\. REYES) · /.test(event.text)
   );
 }
 
@@ -262,20 +267,22 @@ export function drawFlightLine(
 ): boolean {
   if (step !== 'survey' && step !== 'descent' && step !== 'emerge') return false;
   ctx.font = '14px Space';
-  const width = Math.min(w - 200, Math.ceil(Math.max(292, ctx.measureText(text).width + 30)));
+  const width = Math.min(Math.max(170, w - 200), Math.ceil(Math.max(292, ctx.measureText(text).width + 30)));
+  const rows = captionRows(ctx, text, width - 26),
+    height = 41 + 18 * (rows.length - 1);
   const x = Math.round((w - width) / 2),
-    y = h - 68;
+    y = h - 27 - height;
   const ink = who === 'Venn' ? '#92e2df' : '#edbf81';
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#060e19ed';
-  ctx.fillRect(x, y, width, 41);
+  ctx.fillRect(x, y, width, height);
   ctx.fillStyle = ink;
-  ctx.fillRect(x, y, 2, 41);
+  ctx.fillRect(x, y, 2, height);
   ctx.font = '10px DM';
   ctx.fillText(team[who] ?? who.toUpperCase(), x + 13, y + 14);
   ctx.font = '14px Space';
   ctx.fillStyle = '#f0f6f4';
-  ctx.fillText(text, x + 13, y + 33, width - 26);
+  rows.forEach((row, index) => ctx.fillText(row, x + 13, y + 33 + 18 * index));
   return true;
 }

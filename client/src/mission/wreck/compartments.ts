@@ -3,6 +3,7 @@
 import type { G } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import { section } from '../passages.ts';
+import { endplate, monitor } from './cabinet.ts';
 import { spike } from './crystal.ts';
 import { black, cold, copper, dark, edge, iron, roomLight, seed, steel, warm, wire } from './kit.ts';
 import { abyss, bone, brass, plate } from './insignia.ts';
@@ -17,7 +18,8 @@ function ward(g: G, { x, z, d, w }: Solid, y: number) {
   // A pair of surgical tables on a common rail. One has rolled onto its side.
   for (const s of [-1, 1]) {
     const a = z + s * 1.64;
-    g.box(x, y + 2.04, a + s * 1.62, w, 4.06, 0.18, plate);
+    g.box(x, y + 2.04, z + s * (d / 2 - 0.09), w, 4.06, 0.18, plate);
+    endplate(g, x, y, z + (s * d) / 2, w, s, true);
     g.box(x, y + 3.99, a, 1.63, 0.24, 3.26, iron);
     for (const k of [-1, 1]) {
       g.box(x + k * 0.73, y + 2.11, a - s * 1.5, 0.1, 4.2, 0.1, steel);
@@ -52,7 +54,7 @@ function ward(g: G, { x, z, d, w }: Solid, y: number) {
     g.rod([x, y + 2.55, a - 0.23], [x, y + 2.52, a - 0.23], 0.32, cold, 8);
     g.box(x + 0.55, y + 1.89, a - 0.96, 0.25, 0.58, 0.82, dark);
     g.box(x + 0.684, y + 1.89, a - 0.96, 0.025, 0.44, 0.72, black);
-    g.box(x + 0.706, y + 1.86, a - 0.96, 0.01, 0.027, 0.67, s === 1 ? theatre : alarm);
+    monitor(g, x + 0.701, y + 1.89, a - 0.96, s > 0);
     wire(
       g,
       [
@@ -65,26 +67,36 @@ function ward(g: G, { x, z, d, w }: Solid, y: number) {
       black,
     );
   }
-  for (const s of [-1, 1]) {
-    g.box(x, y + 2.34, z + (1.02 * s * d) / 2, 0.68, 0.17, 0.04, theatre);
-    g.box(x, y + 2.34, z + (1.02 * s * d) / 2, 0.17, 0.68, 0.04, theatre);
-  }
 }
 
 function isolation(g: G, { x, z, d, w }: Solid, y: number) {
   const r = seed(860);
   for (const s of [-1, 1]) {
     const side = x + s * w * 0.49;
+    endplate(g, x, y, z + (s * d) / 2, w, s, false);
     g.box(x, y + 2.12, z + s * (d / 2 - 0.08), w, 4.26, 0.16, plate);
     for (let j = -1; j <= 1; j++) {
       const a = z + j * 2.12;
-      g.tile(
-        glass(),
-        [side, y + 3.62, a - 1.06],
-        [side, y + 3.62, a + 1.06],
-        [side, y + 0.58, a + 1.06],
-        [side, y + 0.58, a - 1.06],
-      );
+      // The infected cell has burst out above the toe rail.
+      if (j !== -1)
+        g.tile(
+          glass(),
+          [side, y + 3.62, a - 1.06],
+          [side, y + 3.62, a + 1.06],
+          [side, y + 0.58, a + 1.06],
+          [side, y + 0.58, a - 1.06],
+        );
+      if (j === -1)
+        for (let shard = 0; shard < 9; shard++) {
+          const v = a - 0.99 + shard * 0.22;
+          const h = 0.17 + (0.36 * Math.abs(shard - 4)) / 4;
+          g.tri(
+            [side, y + 0.8, v],
+            [side + s * 0.11, y + 0.8 + h, v + 0.066],
+            [side, y + 0.8, v + 0.225],
+            shard % 3 ? steel : edge,
+          );
+        }
       for (const k of [-1, 1]) {
         g.box(side, y + 2.1, a + k * 1.01, 0.104, 3.25, 0.11, iron);
         g.box(side - s * 0.09, y + 2.12, a + k * 0.87, 0.07, 2.93, 0.043, j === -1 ? alarm : cold);
@@ -152,6 +164,18 @@ function rack(g: G, { x, z, d, w }: Solid, y: number) {
 
 export function compartments(g: G, run: Run, steady: boolean) {
   const elapsed = run.t - (run.fallAt ?? -1);
+  // Before release there is no room solid. Show the same suspended stack,
+  // high above the route, until the room sends the falling wall.
+  if (
+    run.step === 'survivors' &&
+    (run.fallAt ?? -1) < 0 &&
+    Math.abs(g.cam.z - 9) <= 26 &&
+    !run.walls.some((w) => w.z === 9)
+  ) {
+    g.cache('dr-crane', () =>
+      rack(g, { x: -11.65, z: 9, w: 3, d: 6.4, kind: 'hull', high: 7.42, broken: -1 }, section(9)!.y + 3.91),
+    );
+  }
   for (const solid of run.walls) {
     const { x, z } = solid;
     if (Math.abs(z - g.cam.z) > 26) continue;
@@ -160,11 +184,13 @@ export function compartments(g: G, run: Run, steady: boolean) {
     if (z === 384) {
       g.cache('dr-surgery', () => ward(g, solid, v.y));
       const dim = steady ? 1 : 1 - 0.76 * Math.pow(Math.max(0, Math.sin(run.t * 2.47)), 32);
-      roomLight(g, x + 0.66, v.y + 2.46, z + 1.46, cold, 1.35 * dim, 5.9);
-      g.glow(x, v.y + 2.51, z + 1.41, 1.47, cold, 0.43 * dim);
+      roomLight(g, x + 0.66, v.y + 2.46, z + 1.46, cold, 0.66 * dim, 5.9);
+      const sweep = steady ? 0.76 : (run.t * 0.55) % 1;
+      g.box(x + 0.705, v.y + 1.86, z + 1.02 - sweep * 0.335, 0.006, 0.028, 0.024, theatre);
+      g.glow(x, v.y + 2.51, z + 1.41, 1.47, cold, 0.22 * dim);
     } else if (z === 143) {
       g.cache('dr-specimens', () => isolation(g, solid, v.y));
-      roomLight(g, x + 1.22, v.y + 1.65, z + 1.6, cold, 1.17, 5.4);
+      roomLight(g, x + 1.22, v.y + 1.65, z + 1.6, cold, 0.73, 5.4);
       g.glow(x + 1, v.y + 2.22, z - 2, 1.74, alarm, 0.31);
     } else if (z === 9) {
       if (!steady && elapsed < 0.74) rack(g, solid, v.y + 3.91 * (1 - (elapsed / 0.74) ** 2));

@@ -182,15 +182,46 @@ export function glass(): OffscreenCanvas {
   const ctx = sheet.getContext('2d')!,
     rand = seed(4931);
   for (let x = 0; x < 96; x++) {
-    const drip = rand() < 0.07 ? rand() * 80 : 0;
+    const drip = rand() < 0.05 ? rand() * 48 : 0;
     for (let y = 0; y < 128; y++) {
       const frost = Math.max(0, (y - 109) / 19, (8 - x) / 8, (x - 87) / 9);
-      if ((x + y * 3) % 9 === 1 || rand() < frost * 0.59 || y < drip) {
-        ctx.fillStyle = (x + y * 0.44) % 64 < 9 ? '#8aa9ad' : rand() > 0.5 ? '#476979' : '#365767';
+      if ((x + y * 3) % 16 === 1 || rand() < frost * 0.59 || y < drip) {
+        ctx.fillStyle = (x + y * 0.44) % 64 < 9 ? '#60818a' : rand() > 0.5 ? '#476979' : '#365767';
         ctx.fillRect(x, y, 1, 1);
       }
     }
   }
   tiles.set(key, sheet);
   return sheet;
+}
+
+// A single continuous panorama folded over the torn deck. Fine ash and
+// the warm edge of the cloud shelf are stable when the player looks around.
+export function daylight(): OffscreenCanvas {
+  const key = 'dr-sky';
+  const image = tiles.get(key);
+  if (image) return image;
+  const sky = new OffscreenCanvas(384, 384),
+    ctx = sky.getContext('2d')!,
+    rng = seed(8003);
+  const air = ctx.createRadialGradient(143, 74, 4, 177, 133, 267);
+  air.addColorStop(0, '#ffe4b1');
+  air.addColorStop(0.27, '#e6ae86');
+  air.addColorStop(0.46, '#aa8990');
+  air.addColorStop(0.77, '#667994');
+  air.addColorStop(1, '#425970');
+  ctx.fillStyle = air;
+  ctx.fillRect(0, 0, 384, 384);
+  for (let i = 0; i < 28; i++) {
+    const x = rng() * 445 - 64,
+      y = rng() * 400;
+    for (let j = 0; j < 22; j++) {
+      const offset = rng() * 101;
+      const v = Math.floor(y - 0.27 * offset + rng() * 17);
+      ctx.fillStyle = j % 4 === 0 ? '#ffddaf34' : i % 3 ? '#634b6030' : '#a2adc137';
+      ctx.fillRect(Math.floor(x + offset), v, 5 + Math.floor(rng() * 42), 1 + Math.floor(rng() * 5));
+    }
+  }
+  tiles.set(key, sky);
+  return sky;
 }

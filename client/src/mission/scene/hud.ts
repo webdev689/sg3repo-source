@@ -1,3 +1,5 @@
+import { recorder } from './recorder.ts';
+import { besideFallen } from '../records.ts';
 // The HUD in play (`paint.js`): the arms and their panel, the frag's readout, the objective and its marker, the
 // Bulwark's meter, the siege's wave, the lost team's markers and the hint line. Each moves to its edge of the screen
 // (`edge`); a marker keeps to the screen's edges.
@@ -282,6 +284,8 @@ export function hud(target = -1) {
   }
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
   const tag = readTag();
+  const nearby = (s === 'breach' || s === 'survivors' || s === 'vault') && besideFallen(run);
+  const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
   if (['survivors', 'breach', 'vault'].includes(s)) {
     for (const m of lostTeam) {
       if (profile.tags & (1 << (m.id - 1)) || near(m.x, m.z) > 9.5) continue;
@@ -326,6 +330,14 @@ export function hud(target = -1) {
           '%',
       );
     else hint((touchMode ? 'USE' : interact) + '    /    ' + (s === 'breach' ? 'Reset breaker' : 'Link ground relay'));
+  } else if (stranded) {
+    hint(
+      (stranded.x > 0 ? 'Catch up to carrier' : 'Return to recorder') +
+        '    /    ' +
+        recorder(stranded, near(stranded.x, stranded.z)),
+    );
+  } else if (nearby && profile.tags & (1 << (nearby.id - 1)) && !run.note && !live.length) {
+    hint('Step away to play recording    /    ' + nearby.name);
   } else if (tag && !run.note?.tag)
     hint(
       (touchMode ? 'USE' : interact) +

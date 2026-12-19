@@ -18,9 +18,9 @@ function base(g: G, { x, z, radius: r }: Site) {
   }
 }
 
-function station(g: G, run: Run, site: Site) {
+function station(g: G, run: Run, site: Site, steady: boolean) {
   const { x, z, radius: r, progress } = site;
-  const t = run.t,
+  const t = steady ? 0 : run.t,
     color = site.linked ? linked : warm;
   if (run.step === 'survivors' && x > 0) {
     // The moving circular marker follows the carriage, never the station's cached base.
@@ -31,6 +31,18 @@ function station(g: G, run: Run, site: Site) {
         for (let j = -2; j <= 2; j++) g.box(x + 0.39 * side, 5.81, 70 + j * 2, 0.049, 4.22, 0.05, iron);
       }
     });
+    // Deck paint remains visible when the carriage passes overhead.
+    // Arrows disappear behind it and each rail socket latches as it passes.
+    for (let j = 0; j < 8; j++) {
+      const v = 73.5 - j,
+        past = v > z;
+      for (const side of [-1, 1]) {
+        const u = x + side * 0.79;
+        g.box(u, 0.018, v, 0.074, 0.02, 0.75, past ? linked : iron);
+        g.box(x + side * 0.39, 3.51, v, 0.104, 0.09, 0.24, past ? linked : warm);
+        if (!past && z - v > 0.8) g.rod([x, 0.042, v - 0.13], [x + side * 0.34, 0.042, v + 0.12], 0.033, transfer, 4);
+      }
+    }
     g.box(x, 3.46, z, 1.02, 0.16, 1.35, iron);
     g.box(x, 3.31, z, 0.81, 0.15, 1.02, black);
     for (const side of [-1, 1]) {
@@ -71,9 +83,9 @@ function station(g: G, run: Run, site: Site) {
   g.glow(x, 0.23, z, 1.43, color, 0.28);
 }
 
-export function stations(g: G, run: Run): void {
+export function stations(g: G, run: Run, steady = false): void {
   if (!run.sites.length) return;
-  for (const site of run.sites) if (Math.abs(g.cam.z - site.z) < 53) station(g, run, site);
+  for (const site of run.sites) if (Math.abs(g.cam.z - site.z) < 53) station(g, run, site, steady);
   if (run.step === 'pad') return;
   const locked = run.sites.some((site) => !site.linked) || run.host.some((enemy) => enemy.hp > 0);
   const z = run.step === 'breach' ? 189.35 : 62.35;
