@@ -1,5 +1,6 @@
-// The wreck's panels: wall, deck, seam, roof, badge and screen, each painted once on a 2D canvas the renderer then
-// draws. The worker has no document, so each is an OffscreenCanvas, painted with the same calls in the same order.
+// The wreck's panels: wall, deck, seam, roof, badge and screen, and the specimen bank's safety glass, each painted
+// once on a 2D canvas the renderer then draws. The worker has no document, so each is an OffscreenCanvas, painted
+// with the same calls in the same order.
 import { abyss, brass, mark, verdigris } from './insignia.ts';
 import { abs, black, copper, dark, edge, iron, max, seed, steel, tint } from './kit.ts';
 
@@ -168,4 +169,28 @@ export function skin(kind: string, id: number): OffscreenCanvas {
   }
   tiles.set(key, c);
   return c;
+}
+
+// Dithered safety glass retains transparent pixels in the opaque texture pass.
+// Condensation collects at the foot and along the glazing bars.
+/** The specimen bank's safety glass. */
+export function glass(): OffscreenCanvas {
+  const key = 'dr-laminate';
+  const saved = tiles.get(key);
+  if (saved) return saved;
+  const sheet = new OffscreenCanvas(96, 128);
+  const ctx = sheet.getContext('2d')!,
+    rand = seed(4931);
+  for (let x = 0; x < 96; x++) {
+    const drip = rand() < 0.07 ? rand() * 80 : 0;
+    for (let y = 0; y < 128; y++) {
+      const frost = Math.max(0, (y - 109) / 19, (8 - x) / 8, (x - 87) / 9);
+      if ((x + y * 3) % 9 === 1 || rand() < frost * 0.59 || y < drip) {
+        ctx.fillStyle = (x + y * 0.44) % 64 < 9 ? '#8aa9ad' : rand() > 0.5 ? '#476979' : '#365767';
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+  tiles.set(key, sheet);
+  return sheet;
 }

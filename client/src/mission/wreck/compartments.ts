@@ -6,35 +6,12 @@ import { section } from '../passages.ts';
 import { spike } from './crystal.ts';
 import { black, cold, copper, dark, edge, iron, roomLight, seed, steel, warm, wire } from './kit.ts';
 import { abyss, bone, brass, plate } from './insignia.ts';
-import { skin, tiles } from './skins.ts';
+import { glass, skin } from './skins.ts';
 import { stamp } from './stamps.ts';
 
 type Solid = Run['walls'][number];
 const alarm = '#f96048';
 const theatre = '#85d2c0';
-
-// Dithered safety glass retains transparent pixels in the opaque texture pass.
-// Condensation collects at the foot and along the glazing bars.
-function glass() {
-  const key = 'dr-laminate';
-  const saved = tiles.get(key);
-  if (saved) return saved;
-  const sheet = new OffscreenCanvas(96, 128);
-  const ctx = sheet.getContext('2d')!,
-    rand = seed(4931);
-  for (let x = 0; x < 96; x++) {
-    const drip = rand() < 0.07 ? rand() * 80 : 0;
-    for (let y = 0; y < 128; y++) {
-      const frost = Math.max(0, (y - 109) / 19, (8 - x) / 8, (x - 87) / 9);
-      if ((x + y * 3) % 9 === 1 || rand() < frost * 0.59 || y < drip) {
-        ctx.fillStyle = (x + y * 0.44) % 64 < 9 ? '#8aa9ad' : rand() > 0.5 ? '#476979' : '#365767';
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-  }
-  tiles.set(key, sheet);
-  return sheet;
-}
 
 function ward(g: G, { x, z, d, w }: Solid, y: number) {
   // A pair of surgical tables on a common rail. One has rolled onto its side.
