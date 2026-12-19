@@ -28,5 +28,6 @@ gameplay, its universe, its factions and its media, and says where its developme
   ([[Deploying]]).
 - **Its words** say what the game is, its goal, how it is built and what plays now, from the owner's
   [[Game Design]] and the [[Hand-off]]; the design's author appendix stays off it.
+- **Its foot links the Discord bot's panel** at `/panel/`, a page of its own ([[The Discord Bot]]).
 - **From No Shores**: `robots.txt`, the sitemap, and a policy that lets the page reach nothing but its own files
   ([[What No Shores Already Has Comes Over Whole, Without Asking]]).

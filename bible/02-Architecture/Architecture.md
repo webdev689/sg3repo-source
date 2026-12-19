@@ -57,3 +57,4 @@ Each part has its own note:
 - [[Prediction]]: the player's own run played at once in the page, and held to the room's by its fingerprint.
 - [[The Art]]: the art, film and sound, out of Stargrim's own R2 bucket by the hash of each file's bytes.
 - [[The Website]]: ChatGPT's page at `stargrim.com`'s root, its media from ChatGPT's pack.
+- [[The Discord Bot]]: Stargrim's Discord bot at `bot.stargrim.com`, and its panel at `stargrim.com/panel/`.

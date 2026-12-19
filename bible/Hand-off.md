@@ -40,8 +40,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The game is live** ([[Everything Merges and Deploys]]): each push to main deploys the accounts, the rooms, the art,
   the game at `stargrim.com/play/`, which plays online in them, and ChatGPT's website at the root, which says what
   the game is and where it stands ([[Deploying]], [[The Website]]); stargrim.pages.dev and www send to the domain
-  ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]). No Shores' bot and launcher follow. The
-  accounts on the Workers Free plan serve guests and made a password account live, though how near its processor
-  limit the hashing runs is unmeasured ([[Accounts]]), and what one very large message costs a room is not yet
-  measured live ([[The Server]]).
+  ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]). The accounts on the Workers Free plan
+  serve guests and made a password account live, though how near its processor limit the hashing runs is unmeasured
+  ([[Accounts]]), and what one very large message costs a room is not yet measured live ([[The Server]]).
+- **The Discord bot is ported** in Stargrim's look, at `bot.stargrim.com`, its panel at `stargrim.com/panel/`
+  ([[The Discord Bot]]). It runs once the owner puts its Discord keys in the repository's secrets and sets its two
+  addresses in the Discord developer portal; until then, the parts needing them say they are not set up. Its game
+  modules wait on [[Sign In With Discord]]. No Shores' launcher follows, with the patch notes.
 - The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).

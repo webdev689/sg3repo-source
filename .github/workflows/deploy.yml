@@ -1,6 +1,7 @@
 # The game on Cloudflare: the accounts, the rooms, the art and the game's page, deployed on each push to main and when
 # run by hand. The page is built to play online in the rooms and accounts this run deployed, with the art it serves.
-# Once stargrim.com answers, the game is served there under /play/.
+# Once stargrim.com answers, the game is served there under /play/, the website at its root, and the Discord bot last,
+# at bot.stargrim.com.
 name: deploy
 
 on:
@@ -56,21 +57,26 @@ jobs:
         run: npm ci
       - name: The generated code
         run: cargo xtask schema && cargo xtask wasm
-      # The first deploy makes the database. Its id goes into this run's copy of the config alone: git keeps a stand-in.
-      - name: The accounts' database
+      # The first deploy makes each database. Its id goes into this run's copy of the config alone: git keeps a
+      # stand-in.
+      - name: The accounts' and the bot's databases
         run: |
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database"
-          held() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api?name=stargrim-accounts" |
-            jq -r '.result[] | select(.name == "stargrim-accounts") | .uuid'; }
-          if [ -z "$(held)" ]; then
-            curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' \
-              --data '{"name":"stargrim-accounts"}' "$api" > /dev/null
-          fi
-          uuid=$(held)
-          [ -n "$uuid" ] || { echo "::error::No database named stargrim-accounts after making it."; exit 1; }
-          sed -i "s/00000000-0000-0000-0000-000000000000/$uuid/" server/accounts/wrangler.jsonc
-          grep -q "$uuid" server/accounts/wrangler.jsonc
-          npx wrangler d1 migrations apply DB --remote --config server/accounts/wrangler.jsonc
+          database() { # name, config, binding
+            held() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api?name=$1" |
+              jq -r --arg name "$1" '.result[] | select(.name == $name) | .uuid'; }
+            if [ -z "$(held "$1")" ]; then
+              curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' \
+                --data "{\"name\":\"$1\"}" "$api" > /dev/null
+            fi
+            uuid=$(held "$1")
+            [ -n "$uuid" ] || { echo "::error::No database named $1 after making it."; exit 1; }
+            sed -i "s/00000000-0000-0000-0000-000000000000/$uuid/" "$2"
+            grep -q "$uuid" "$2"
+            npx wrangler d1 migrations apply "$3" --remote --config "$2"
+          }
+          database stargrim-accounts server/accounts/wrangler.jsonc DB
+          database stargrim-bot server/bot/wrangler.jsonc BOT_DB
       # The first deploy makes the art's bucket, which its Worker serves.
       - name: The art
         run: |
@@ -177,7 +183,9 @@ jobs:
             --stage "$RUNNER_TEMP/website"
           cp -R "$RUNNER_TEMP/website/website-v2/site/." target/served/
           rm target/served/*.html target/served/*.js target/served/*.css target/served/*.json
-          cp site/* server/site/_headers target/served/
+          find site -maxdepth 1 -type f -exec cp {} target/served/ \;
+          cp server/site/_headers target/served/
+          npx vite build --mode panel
           npx wrangler deploy --config server/site/wrangler.jsonc --domain "$DOMAIN"
           npx wrangler deploy --config server/www/wrangler.jsonc --domain "www.$DOMAIN"
           # stargrim.pages.dev sends every address to the same one under stargrim.com/play/.
@@ -210,4 +218,44 @@ jobs:
             sleep 10
           done
           echo "::error::www.$DOMAIN did not send /play/ to https://$DOMAIN/play/ (answered: $moved)."
+          exit 1
+      # The Discord bot at bot.stargrim.com, once the domain serves. The Discord keys are the owner's to give: each goes
+      # in only when the repository has it, a var on the command line or a secret from a pipe, and without one the
+      # bot runs with that part not set up. The card signing key is the bot's own, made once and kept.
+      - name: The Discord bot
+        if: steps.domain.outputs.served == 'yes'
+        env:
+          DISCORD_APPLICATION_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+          DISCORD_PUBLIC_KEY: ${{ secrets.DISCORD_PUBLIC_KEY }}
+          BOT_OWNERS: ${{ secrets.BOT_OWNERS }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
+        run: |
+          config=server/bot/wrangler.jsonc
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets"
+          if ! curl -fsS -o /dev/null -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/stargrim-bot-media"; then
+            curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' \
+              --data '{"name":"stargrim-bot-media"}' "$api" > /dev/null
+          fi
+          vars=(--var "BOT_COMMIT:$GITHUB_SHA")
+          for name in DISCORD_APPLICATION_ID DISCORD_PUBLIC_KEY BOT_OWNERS; do
+            if [ -n "${!name}" ]; then vars+=(--var "$name:${!name}")
+            else echo "::warning::The repository has no ${name/DISCORD_APPLICATION_ID/DISCORD_CLIENT_ID} secret: the bot runs without it."; fi
+          done
+          npx wrangler deploy --config "$config" --domain "bot.$DOMAIN" "${vars[@]}"
+          for name in DISCORD_BOT_TOKEN DISCORD_CLIENT_SECRET; do
+            if [ -n "${!name}" ]; then printf '%s' "${!name}" | npx wrangler secret put "$name" --config "$config"
+            else echo "::warning::The repository has no $name secret: the bot runs without it."; fi
+          done
+          if ! npx wrangler secret list --config "$config" --format json | jq -e 'any(.[]; .name == "CARD_SIGNING_KEY")' > /dev/null; then
+            openssl rand -hex 32 | tr -d '\n' | npx wrangler secret put CARD_SIGNING_KEY --config "$config"
+          fi
+          node server/bot/application.ts
+          # A new domain waits on its certificate: the bot is asked for up to about ten minutes.
+          for try in $(seq 60); do
+            curl -fsS --max-time 15 "https://bot.$DOMAIN/health" | jq -e --arg commit "$GITHUB_SHA" '.commit == $commit' \
+              > /dev/null && exit 0
+            sleep 10
+          done
+          echo "::error::https://bot.$DOMAIN/health never answered as this commit."
           exit 1
