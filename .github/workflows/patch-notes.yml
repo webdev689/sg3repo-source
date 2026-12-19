@@ -1,0 +1,43 @@
+name: patch-notes
+
+# A pull request's patch notes are written in Simplified Technical English. They live in its description, not in the
+# tree, so `cargo xtask check` never sees them: this reads the description, and the title the launcher shows where the
+# notes give none, when the pull request opens, each time it is edited and on each push. pull_request, never
+# pull_request_target: the pull request's own script runs with a read-only token, and the description and the title
+# reach it through the environment, as data.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: patch-notes-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ste:
+    name: patch notes in STE
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The check and the notes' file it shares; the root's package.json comes with any sparse checkout.
+          sparse-checkout: |
+            tools/patch-notes
+            shared
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+      - name: Read the patch notes for STE
+        env:
+          DESCRIPTION: ${{ github.event.pull_request.body }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -o pipefail
+          printf '%s' "$DESCRIPTION" > "$RUNNER_TEMP/description.md"
+          printf '%s' "$TITLE" > "$RUNNER_TEMP/title.txt"
+          node tools/patch-notes/steNotes.ts "$RUNNER_TEMP/description.md" "$RUNNER_TEMP/title.txt" | tee -a "$GITHUB_STEP_SUMMARY"

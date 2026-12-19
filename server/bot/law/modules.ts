@@ -9,6 +9,7 @@ import { MODERATION_SHAPE } from './moderationShape.ts';
 import { LOGS_SHAPE } from './logsShape.ts';
 import { AUTOMOD_SHAPE } from './automodShape.ts';
 import { ANTIRAID_SHAPE } from './antiraidShape.ts';
+import { PATCH_NOTES_SHAPE } from './gameShape.ts';
 import { LAYOUT_SHAPE } from './layoutShape.ts';
 import { ANNOUNCE_SHAPE, LEVELS_SHAPE, ROLEMENUS_SHAPE, TAGS_SHAPE, WELCOME_SHAPE } from './communityShape.ts';
 import {
@@ -45,7 +46,7 @@ export interface BotModule {
   readonly id: string;
   readonly title: string;
   readonly blurb: string;
-  readonly group: 'Bot' | 'Moderation' | 'Community' | 'Engagement';
+  readonly group: 'Bot' | 'Moderation' | 'Community' | 'Engagement' | 'Game';
   readonly view: Level;
   readonly edit: Level;
   readonly alwaysOn?: boolean;
@@ -127,6 +128,7 @@ export const BOT_MODULES: readonly BotModule[] = Object.freeze([
   INVITES_SHAPE,
   STATS_SHAPE,
   SOCIALS_SHAPE,
+  PATCH_NOTES_SHAPE,
   LAYOUT_SHAPE,
   CORE_SHAPE,
 ]);

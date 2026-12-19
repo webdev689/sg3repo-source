@@ -190,5 +190,6 @@ export function modulePlans(ids: Ids): readonly ModulePlan[] {
       config: { hub: channel('makeRoom'), category: channel('voice'), name: "{name}'s fireteam", limit: 0 },
     },
     { id: 'invites', enabled: true, config: {} },
+    { id: 'patchnotes', enabled: true, config: { channel: channel('patchNotes'), role: role('patchNotePings') } },
   ];
 }
