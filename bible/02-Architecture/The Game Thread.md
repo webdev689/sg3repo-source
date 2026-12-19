@@ -107,5 +107,6 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
 
 - A browser without WebGPU in a worker, or without `OffscreenCanvas`, is told so and plays nothing.
 - Keys, the mouse and the form's buttons reach the run as acts on the next tick, where ChatGPT's page changed the run
-  at once: up to a tick later.
+  at once: up to a tick later. A tick takes acts up to the 256 bytes of JSON the room takes ([[Messages]]); the rest
+  wait for the ticks after, in order.
 - The title film's frames reach the game from the page, one frame late.

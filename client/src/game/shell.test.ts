@@ -6,7 +6,7 @@ import { edges, REF_SCREEN, screenOf, type Screen } from '../mission/scene/scree
 import { spot, touchButtons } from '../mission/scene/touch.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { MenuSaid, Prefs, ScoreCommand, View } from '../platform/messages.ts';
-import type { MissionEvent, MissionFile, MissionState, Step } from '../rules/mission.ts';
+import type { MissionAct, MissionEvent, MissionFile, MissionState, Step } from '../rules/mission.ts';
 import { controls, hear, stick } from './controls.ts';
 import { Shell } from './shell.ts';
 
@@ -199,6 +199,17 @@ test("keys between ticks are the next tick's acts, taken once; a key held repeat
   assert.deepEqual(shell.take(), {}, 'taken once');
   hear(shell, [{ kind: 'wheel', dx: 0, dy: 40 }], VIEW);
   assert.deepEqual(shell.take(), { acts: ['switch'] }, 'the wheel switches in play');
+});
+
+test('acts past what the room takes in one tick, 256 bytes of JSON, wait for the next; one alone is taken', () => {
+  const { shell } = shellAt('search');
+  const asked = Array.from({ length: 60 }, (_unused, index): MissionAct => (index % 2 ? 'use' : 'reload'));
+  for (const act of asked) shell.act(act);
+  const first = shell.take().acts ?? [];
+  assert.ok(JSON.stringify(first).length <= 256 && JSON.stringify([...first, 'use']).length > 256);
+  assert.deepEqual([...first, ...(shell.take().acts ?? [])], asked, 'the rest, in order, the tick after');
+  shell.act({ account: 'x'.repeat(300) });
+  assert.equal(shell.take().acts?.length, 1);
 });
 
 test('Meta coming up lets every key go, as macOS sends no keyup for a key let go while Cmd is down', () => {
