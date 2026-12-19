@@ -5,6 +5,7 @@ SHA-256 of its bytes and its size. The art's Worker serves each by its hash, so 
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 from pathlib import Path
 import re
@@ -61,24 +62,8 @@ def holds(path, sha, size):
     return value.hexdigest() == sha
 
 
-def packs_of(source):
-    """The packages a file of the staged builds comes from: its own, or those its deriver reads (`derive.py`)."""
-    parts = source.split("/")
-    if parts[0] != "derived":
-        return {parts[0]}
-    import derive  # pylint: disable=import-outside-toplevel
-
-    return set(derive.packs()[parts[1]])
-
-
-def check(files, stage, *, baked=False):
-    """The files of `files` that the staged builds at `stage` do not hold as the table names them, derived first
-    where the table names a file drawn out of another (`derive.py`)."""
-    derived = {source.split("/")[1] for _, source, _, _ in files if source.startswith("derived/")}
-    if derived and not baked and not studio_kit.uses_kit(files):
-        import derive  # pylint: disable=import-outside-toplevel
-
-        derive.derive(stage, derived)
+def check(files, stage):
+    """The files of `files` that the staged builds at `stage` do not hold as the table names them."""
     return [name for name, source, sha, size in files if not holds(stage / source, sha, size)]
 
 
@@ -94,22 +79,25 @@ def served(url):
         raise
 
 
+def unserved(at, paths):
+    """The paths of `paths` the art at `at` does not serve, asked sixteen at a time."""
+    with ThreadPoolExecutor(16) as pool:
+        answers = pool.map(served, [f"{at}/{path}" for path in paths])
+        return [path for path, answer in zip(paths, answers) if not answer]
+
+
 def put(files, at, bucket, cache, stage):
-    """Puts each file the art at `at` does not serve into `bucket`, staged from the downloads in `cache` first."""
+    """Puts each file the art at `at` does not serve into `bucket`, staged from the downloads in `cache` first, and
+    asks the art for each again after."""
     # The weapon menu and the large arms sheet share one bucket object.
     objects = {key(entry[1], entry[2]): entry for entry in files}
-    missing = [entry for path, entry in objects.items() if not served(f"{at}/{path}")]
+    missing = [objects[path] for path in unserved(at, list(objects))]
     print(f"The art serves {len(objects) - len(missing)} of {len(objects)} files.", flush=True)
     if not missing:
         return
-    baked = studio_kit.uses_kit(files)
-    if not stage.exists() and baked:
+    if not stage.exists():
         studio_kit.stage(files, studio_kit.cached(cache), stage)
-    elif not stage.exists():
-        packs = sorted(set().union(*(packs_of(source) for _, source, _, _ in missing)))
-        intake = [sys.executable, "-B", str(ROOT / "tools/stargrim/intake.py"), str(cache), "--fetch"]
-        subprocess.run([*intake, "--only", *packs, "--stage", str(stage)], check=True)
-    wrong = check(missing, stage, baked=baked)
+    wrong = check(missing, stage)
     if wrong:
         raise ValueError("the staged builds do not hold " + ", ".join(wrong) + " as the art's table names them")
     for name, source, sha, _ in missing:
@@ -117,6 +105,9 @@ def put(files, at, bucket, cache, stage):
         target = f"{bucket}/{key(source, sha)}"
         subprocess.run(["npx", "wrangler", "r2", "object", "put", target, "--file", str(stage / source), "--remote"],
                        check=True)
+    lost = unserved(at, [key(source, sha) for _, source, sha, _ in missing])
+    if lost:
+        raise ValueError("the art does not serve " + ", ".join(lost) + " after putting it")
 
 
 def main():

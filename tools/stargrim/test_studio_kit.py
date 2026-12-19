@@ -81,8 +81,12 @@ class StudioTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside"):
             studio_kit.stage(self.files, self.kit, art.ROOT / "temporary-stage")
 
+    def served_once_put(self, run):
+        """The art serves all but the picture, and the picture too once it is put."""
+        return patch.object(art, "served", side_effect=lambda url: not url.endswith(".png") or run.called)
+
     def test_cached_kit_stages_when_only_one_derivative_is_missing(self):
-        with patch.object(art, "served", side_effect=[True, True, False]), patch.object(art.subprocess, "run") as run:
+        with patch.object(art.subprocess, "run") as run, self.served_once_put(run):
             art.put(self.files, "https://art.test", "bucket", self.cache, self.stage)
         run.assert_called_once()
         self.assertIn(f"bucket/{sha(b'pixels')}.png", run.call_args.args[0])
@@ -91,7 +95,7 @@ class StudioTests(unittest.TestCase):
     def test_a_shared_asset_has_one_bucket_object(self):
         studio_kit.stage(self.files, self.kit, self.stage)
         alias = ("another/name", *self.files[-1][1:])
-        with patch.object(art, "served", side_effect=[True, True, False]), patch.object(art.subprocess, "run") as run:
+        with patch.object(art.subprocess, "run") as run, self.served_once_put(run):
             art.put([*self.files, alias], "https://art.test", "bucket", self.cache, self.stage)
         run.assert_called_once()
 
