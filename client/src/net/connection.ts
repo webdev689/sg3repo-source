@@ -232,10 +232,12 @@ export class Connection {
     });
   }
 
-  /** The wait to join again is over. Online, a tab that plays nothing (hidden) joins at its next tick instead: a join
-   *  spends a ticket, and takes the room from the tab the player plays in. */
+  /** The wait to join again is over. Online, a tab that played and plays nothing now (hidden) joins at its next tick
+   *  instead: a join spends a ticket, and takes the room from the tab the player plays in. A tab that never played
+   *  joins at once, as the game plays no tick before its first welcome. */
   private rejoin(): void {
-    if (this.dial.online && this.clock.now() - this.playedAt > PLAYING_MS) this.away = true;
+    const played = this.playedAt > Number.NEGATIVE_INFINITY;
+    if (this.dial.online && played && this.clock.now() - this.playedAt > PLAYING_MS) this.away = true;
     else this.join();
   }
 

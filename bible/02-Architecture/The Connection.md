@@ -76,7 +76,8 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 - **Joining again** waits 1, 2, 4 and 8 seconds, then 15 between tries; the waits start over once a join has held a
   minute. Online, a wait that ends in a tab that has played no tick for a quarter of a second, a hidden tab, joins at
   the next tick it plays instead: joining by itself, it would spend a ticket, and take the room from the tab the
-  player plays in. Alone, the wait alone decides. The line goes once the room welcomes the player again.
+  player plays in. A tab that has never played joins when the wait ends, as the game plays no tick before its first
+  welcome. Alone, the wait alone decides. The line goes once the room welcomes the player again.
 - **A quiet room.** A room that says nothing for 5 seconds, when it answers thirty times a second, is let go
   and joined again, as a network gone silent can leave a socket open long after. The 5 seconds start when the socket
   is opened, with the ticket in hand, so a socket that never answers is let go and tried again the same way.

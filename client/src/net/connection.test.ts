@@ -168,6 +168,29 @@ test('a room that let the player go as away is joined again once they play, and 
   assert.deepEqual(said, [null, 'away', 'rejoining']);
 });
 
+test('online, a first join that fails is tried again, though the game plays no tick before its first welcome', async () => {
+  const clock = new HandClock();
+  let dials = 0;
+  const dial = Object.assign(
+    (() => {
+      dials++;
+      return Promise.reject(new Unreached('signInDown'));
+    }) as Dial,
+    { online: true },
+  );
+  const told = {
+    welcomed: () => undefined,
+    stepped: () => undefined,
+    options: () => OPTIONS,
+    said: () => undefined,
+    outdated: () => undefined,
+  };
+  new Connection(dial, told, clock);
+  await settled();
+  await wait(clock, 3);
+  assert.equal(dials, 3, 'joined again after 1 and 2 seconds');
+});
+
 test('accounts that refuse too many tries are not asked again before the wait they name', async () => {
   const refused = () => Promise.reject(new Unreached('tooManyTries', 60_000));
   const { clock, channels, said } = connected((dial) => (dial === 0 ? refused() : null));
