@@ -6,6 +6,7 @@ import { spike } from './crystal.ts';
 import { skin } from './skins.ts';
 import { plate } from './insignia.ts';
 
+/** Whether `z` lies under the torn roof: the room's `TORN` in passages.rs, where it has no crown. */
 export const torn = (z: number) => z <= 16 && z >= 1;
 
 export function tornRoof(g: G, t: number, steady: boolean) {

@@ -3,7 +3,7 @@
 mod common;
 
 use common::{IDLE, PLAIN, Rig, ticks};
-use mission::passages::{RUNS, section};
+use mission::passages::{RUNS, TORN, section};
 use mission::traversal::Travel;
 use mission::{Command, Held, Step};
 
@@ -130,6 +130,11 @@ fn a_bend_hides_the_far_exit_and_the_hull_stops_shots_at_the_panel() {
             for (direction, distance) in
                 [([1., 0., 0.], radius), ([-1., 0., 0.], radius), ([0., -1., 0.], 1.61), ([0., 1., 0.], roof - 1.61)]
             {
+                // Under the Ossuary's torn roof a shot straight up meets only the sky.
+                if direction[1] > 0. && (TORN[0]..=TORN[1]).contains(&z) {
+                    assert_eq!(rig.run.wall_hit(from, direction, 20.), None, "a roof at {z}");
+                    continue;
+                }
                 // The treatment rig and isolation tank intercept lateral shots before
                 // they reach the outer shell. Test the first actual solid in that row.
                 let mut distance = distance;
@@ -200,4 +205,54 @@ fn a_falling_hoist_occupies_one_lane_once_and_leaves_both_sides_clear() {
     rig.start(Step::Survivors);
     assert_eq!(rig.run.fall_at, None);
     assert_eq!(rig.run.wall_at(-11.65, 9., 0.3), 0.);
+}
+
+/// A frag of the Ossuary's lane, fresh from the hand, at `z` and `height` over the deck, moving at `velocity`.
+fn lob(z: f64, height: f64, velocity: [f64; 3]) -> Rig {
+    let mut rig = lane(3);
+    rig.command(Command::Frag);
+    rig.ticks(42, IDLE);
+    let mut frag = rig.run.frag.clone().expect("released frag");
+    let (x, _, y) = section(z).expect("Ossuary");
+    (frag.x, frag.y, frag.z) = (x, y + height, z);
+    [frag.vx, frag.vy, frag.vz] = velocity;
+    (frag.age, frag.ticks) = (0., 0);
+    rig.run.frag = Some(frag);
+    rig
+}
+
+#[test]
+fn the_ossuary_is_open_to_the_sky_under_its_torn_roof_and_roofed_beyond_it() {
+    // The torn roof ends at stops, so each strip of the Ossuary is open or roofed along its whole length.
+    assert!(TORN.iter().all(|&end| RUNS[3].iter().any(|stop| stop.z == end)));
+    let rig = lane(3);
+    let crown = 4.83;
+    for z in [TORN[0] + 0.5, 8.5, TORN[1] - 0.5] {
+        let (x, _, y) = section(z).expect("Ossuary");
+        assert_eq!(rig.run.wall_hit([x, y + 1.61, z], [0., 1., 0.], 20.), None, "a shot up through the roof at {z}");
+    }
+    for z in [TORN[0] - 0.5, TORN[1] + 0.5] {
+        let (x, _, y) = section(z).expect("Ossuary");
+        let hit = rig.run.wall_hit([x, y + 1.61, z], [0., 1., 0.], 20.).expect("the crown stops a shot");
+        assert!((hit - (crown - 1.61)).abs() < 1e-9, "the crown at {z}: {hit}");
+    }
+    // A frag lobbed straight up rises past the old crown under the tear, and meets it beyond.
+    for (z, open) in [(8.5, true), (TORN[1] + 1., false)] {
+        let mut rig = lob(z, 1., [0., 12., 0.]);
+        let mut peak = 0.0_f64;
+        for _ in 0..80 {
+            rig.tick(IDLE);
+            let y = rig.run.frag.as_ref().expect("still flying").y;
+            if y > peak {
+                peak = y;
+            }
+        }
+        let (_, _, y) = section(z).expect("Ossuary");
+        assert_eq!(peak > y + crown, open, "peak {peak} at {z}");
+    }
+    // Above the roof's height, a frag leaving the tear bounces off its end frame instead of snapping under the roof.
+    let mut rig = lob(TORN[0] + 0.5, 6., [0., 2., -6.]);
+    rig.ticks(12, IDLE);
+    let frag = rig.run.frag.as_ref().expect("still flying");
+    assert!(frag.z >= TORN[0] && frag.vz > 0. && frag.y > section(frag.z).expect("Ossuary").2 + crown, "{frag:?}");
 }

@@ -2,11 +2,12 @@
 // the camera volume along the whole walk. First and last planes are inclusive.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import type { G, Point } from '../render/g.ts';
 import { rod, box, face } from '../render/geometry.ts';
 import { runs, section, type Stop } from '../passages.ts';
 import type { Run } from '../run.ts';
-import { tornRoof } from './tornRoof.ts';
+import { torn, tornRoof } from './tornRoof.ts';
 import { compartments } from './compartments.ts';
 import { ducts } from './ducts.ts';
 import { faultLights } from './ductScars.ts';
@@ -176,4 +177,20 @@ test('a room lights the frame only near itself, so each fault light keeps its ow
   };
   for (const z of [417, 372, 345, 319, 265, 215, 177, 156, 129, 102, 54, 29, -30]) assert.equal(rooms(z), 0, `${z}`);
   for (const z of [385.46, 196.5, 144.6, 8.9]) assert.equal(rooms(z), 1, `${z}`);
+});
+
+test('the roof is torn open exactly where the room has no crown', () => {
+  const rust = readFileSync(new URL('../../../../crates/mission/src/passages.rs', import.meta.url), 'utf8');
+  const [north, south] = rust
+    .match(/pub const TORN: \[f64; 2\] = \[([^,]+), ([^\]]+)\];/)!
+    .slice(1)
+    .map(Number) as [number, number];
+  assert.ok(north < south);
+  assert.deepEqual([north - 0.01, north, (north + south) / 2, south, south + 0.01].map(torn), [
+    false,
+    true,
+    true,
+    true,
+    false,
+  ]);
 });
