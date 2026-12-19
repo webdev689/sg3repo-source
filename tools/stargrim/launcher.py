@@ -16,11 +16,7 @@ else:
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "site" / "launcher"
-KIT = {
-    "file": "Stargrim-Launcher-v1-Kit.zip",
-    "bytes": "32529020",
-    "sha256": "ffeb7eb9976d75f89fe531a0058bc8f201d69ced8042b3e8ab729cb7321b19a5",
-}
+KIT = intake.read_rows("packs.tsv", "key")["launcher-v1"]
 
 
 def stage(kit, target):

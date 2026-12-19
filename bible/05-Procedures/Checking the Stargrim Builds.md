@@ -18,7 +18,7 @@ code:
 # Checking the Stargrim Builds
 
 Follow [[Integrating a ChatGPT Pull Request]]. Run from the root of the integration checkout.
-The [seven downloads](https://github.com/webdev689/sg3repo-source/releases/tag/sg3-handoff-1)
+The [original downloads](https://github.com/webdev689/sg3repo-source/releases/tag/sg3-handoff-1)
 hold the original packages. Keep both the cache and the extracted builds outside Git
 ([[Generated Files Stay Out of Git]]). The live game loads what it plays from Stargrim's own R2 bucket
 ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
@@ -52,19 +52,20 @@ The Hollow Orbit. It checks the offline page byte for byte and runs the mission 
 Only `--play` runs code from the verified mission package.
 
 - For the mission alone, append `--only mission`. It needs just the opening volume and no zstd.
-- For an offline check, supply the seven downloads or the original packages in one folder and omit `--fetch`.
+- For an offline check, supply the downloads or the original packages in one folder and omit `--fetch`.
   If a cached file fails verification, move that file out of the cache before fetching it again.
 - To inspect the inventory, run `python3 -B tools/stargrim/intake.py --list`.
   To test the loader without media or network access, run `python3 -B tools/stargrim/test_intake.py`.
 
 ## Check the launcher
 
-Use the owner's `Stargrim-Launcher-v1-Kit.zip` outside Git. The launcher takes its media, fonts and captions
-from that kit. Stage in a fresh folder. The command verifies the archive, copies the source from `site/launcher/`
-and rebuilds the startup copy of the news feed with the kit's checker.
+Fetch just the launcher kit into the shared cache. Skip the first command if the ZIP is already there.
+Use a fresh staging folder outside Git. The second command verifies the kit, combines its media, fonts
+and captions with `site/launcher/`, then rebuilds the startup copy of the news feed with the kit's checker.
 
 ```sh
-python3 -B tools/stargrim/launcher.py --kit ../Stargrim-Launcher-v1-Kit.zip --stage ../sg3-launcher
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only launcher-v1
+python3 -B tools/stargrim/launcher.py --kit ../sg3-packs/Stargrim-Launcher-v1-Kit.zip --stage ../sg3-launcher
 python3 -m http.server 8080 --bind 127.0.0.1 --directory ../sg3-launcher
 ```
 
