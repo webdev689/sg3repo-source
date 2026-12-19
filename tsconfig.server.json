@@ -8,5 +8,5 @@
     "tsBuildInfoFile": "./node_modules/.tmp/server.tsbuildinfo"
   },
   "include": ["server"],
-  "exclude": ["server/**/*.test.ts", "server/**/*ForTests.ts"]
+  "exclude": ["server/**/*.test.ts", "server/**/*ForTests.ts", "server/bot/application.ts"]
 }

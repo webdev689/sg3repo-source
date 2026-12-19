@@ -9,14 +9,16 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "bundle": "cd server/accounts && wrangler deploy --dry-run --outdir ../../target/workers/accounts && cd ../rooms && wrangler deploy --dry-run --outdir ../../target/workers/rooms && cd ../art && wrangler deploy --dry-run --outdir ../../target/workers/art && cd ../www && wrangler deploy --dry-run --outdir ../../target/workers/www && cd ../site && mkdir -p ../../target/served && wrangler deploy --dry-run --outdir ../../target/workers/site",
+    "bundle": "cd server/accounts && wrangler deploy --dry-run --outdir ../../target/workers/accounts && cd ../rooms && wrangler deploy --dry-run --outdir ../../target/workers/rooms && cd ../art && wrangler deploy --dry-run --outdir ../../target/workers/art && cd ../www && wrangler deploy --dry-run --outdir ../../target/workers/www && cd ../bot && wrangler deploy --dry-run --outdir ../../target/workers/bot && cd ../site && mkdir -p ../../target/served && wrangler deploy --dry-run --outdir ../../target/workers/site",
     "check:types": "tsc -b",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test \"client/**/*.test.ts\" \"server/**/*.test.ts\" \"shared/**/*.test.ts\"",
+    "test": "node --test \"client/**/*.test.ts\" \"server/**/*.test.ts\" \"shared/**/*.test.ts\" \"site/**/*.test.ts\"",
     "accounts": "wrangler d1 migrations apply DB --local --config server/accounts/wrangler.jsonc && wrangler dev --config server/accounts/wrangler.jsonc --ip 127.0.0.1 --port 8788",
-    "rooms": "wrangler dev --config server/rooms/wrangler.jsonc --ip 127.0.0.1 --port 8787"
+    "rooms": "wrangler dev --config server/rooms/wrangler.jsonc --ip 127.0.0.1 --port 8787",
+    "bot": "wrangler d1 migrations apply BOT_DB --local --config server/bot/wrangler.jsonc && wrangler dev --config server/bot/wrangler.jsonc --port 8789 --var PANEL_ORIGINS:http://localhost:5173 --var PANEL_URL:http://localhost:5173/panel/",
+    "panel": "vite --mode panel"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261210.1",

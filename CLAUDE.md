@@ -51,5 +51,7 @@ steps 1 and 3; read and rewrite the hand-off all the same.
   and `cargo xtask wasm`, or one `cargo xtask check`), which the client, the rooms and their tests import.
 - `npm run accounts`: the accounts on the loopback address, with a local D1.
 - `npm run rooms`: the rooms on the loopback address, beside `npm run accounts`, whose tickets they redeem.
+- `npm run panel`: the Discord bot's panel in a browser, at `/panel/`; `npm run bot`: the bot on the loopback address,
+  which a panel on this machine talks to.
 - The game in `npm run dev` plays alone; with the accounts and the rooms up, its address with
   `?rooms=ws://127.0.0.1:8787&accounts=http://127.0.0.1:8788` plays it online on this machine.

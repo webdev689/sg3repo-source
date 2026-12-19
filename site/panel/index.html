@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Discord bot · Stargrim</title>
+    <meta
+      name="description"
+      content="Set up the Stargrim bot for your Discord server: welcome messages, roles, levels and moderation."
+    />
+    <meta name="theme-color" content="#070911" />
+    <link rel="icon" href="/art/S-32.png" />
+    <link rel="stylesheet" href="./panel.css" />
+  </head>
+  <body>
+    <a class="skip" href="#app">Skip to the panel</a>
+    <header class="site-bar">
+      <a href="/" class="site-logo"><img src="/art/Stargrim-Metal-Tight.png" alt="Stargrim home" /></a>
+      <a class="button button-gold" href="/play/">Play the early build</a>
+    </header>
+    <main id="main">
+      <header class="page-head panel-head">
+        <img class="panel-mark" src="/art/Stargrim-S-Profile-1024.png" alt="The Stargrim bot's picture" />
+        <div>
+          <h1>Discord bot</h1>
+          <p class="lede">Sign in with Discord to set up the bot for a server you run.</p>
+        </div>
+      </header>
+
+      <div class="panel-wrap">
+        <p class="lede warn" id="panel-off">The panel needs JavaScript.</p>
+        <div class="bot-panel" id="app" tabindex="-1">
+          <p class="status">Loading the panel.</p>
+        </div>
+        <p class="small">The panel is in English for now.</p>
+      </div>
+    </main>
+    <footer class="site-foot">
+      <a href="/">Website</a>
+      <a href="/play/">Play</a>
+    </footer>
+    <script type="module" src="./panelPage.ts"></script>
+  </body>
+</html>

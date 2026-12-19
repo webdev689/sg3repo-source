@@ -1,0 +1,68 @@
+---
+type: system
+status: live
+code:
+  - server/bot/main.ts
+  - server/bot/worker.ts
+  - server/bot/gateway.ts
+  - server/bot/interactions.ts
+  - server/bot/auth.ts
+  - server/bot/application.ts
+  - server/bot/registry.ts
+  - server/bot/law/modules.ts
+  - server/bot/law/message.ts
+  - server/bot/layout/stargrim.ts
+  - server/bot/layout/messages.ts
+  - server/bot/modules/cardDrawing.ts
+  - server/bot/wrangler.jsonc
+  - site/panel/index.html
+  - site/panel/panelMain.ts
+  - site/panel/panel.css
+  - server/site/_headers
+---
+# The Discord Bot
+
+Stargrim's own Discord bot, with No Shores' modules ([[The Discord Bot and Its Panel]]): moderation, community and
+engagement, set up from its panel at `stargrim.com/panel/`.
+
+## How it works
+
+One Worker, `stargrim-bot`, at `bot.stargrim.com`, with its own D1 (`stargrim-bot`), an R2 bucket for the pictures
+servers upload (`stargrim-bot-media`), and one Durable Object holding Discord's Gateway. `main.ts` is what Cloudflare
+runs; `worker.ts` routes and keeps the clock.
+
+- **The law** (`law/`): what the bot and the panel both run. Each module's settings, tables and acts are declared once;
+  a save is checked against them, a member's Discord permissions become a panel level, and a message is built within
+  Discord's limits.
+- **Interactions** arrive signed at `/v1/discord/interactions`, and a bad signature is refused. `/panel` links to the
+  panel; the rest goes to the module that owns it, where that module is on.
+- **Sign-in** is Discord's OAuth2 with PKCE, coming back to `/v1/auth/discord/callback`. The panel keeps its session in
+  the tab's own storage, never the storage the game's pages share.
+- **The Gateway** keeps one connection and a snapshot of each server, which the panel's pickers draw from.
+- **The clock** runs each minute: the Gateway checked on, each module's minute, and once an hour old rows swept.
+- **The layout** (`layout/`) builds Stargrim's server: its roles, channels, rules, guide and first news, in the words
+  of the website.
+
+## The modules
+
+Moderation, logs, auto-mod, raid guard, welcome (with its card), levels, role menus, tickets, polls, giveaways,
+birthdays, starboard, socials, invites, stats, tags, announcements, temporary voice and the server layout, each a file
+under `modules/` named in `registry.ts`.
+
+## Its look
+
+- **Colours**: the website's palette (`COLOURS` in `law/message.ts`), gold the default accent.
+- **The welcome card**: the night sky with a crimson haze, stars and a cut-corner frame, in Stargrim Signal, the
+  title prompt's pixel letters (`cardLetters.ts`).
+- **Its picture and banner**: the Stargrim S and Raum, from the website's art, set on each deploy where Discord has
+  none (`application.ts`).
+- **The panel**: the website's fonts, colours and cut buttons, its own page and stylesheet, under a policy that lets
+  it talk to the bot alone.
+
+## Running it
+
+- `npm run bot` runs the bot here on port 8789; `npm run panel` the panel at `localhost:5173/panel/`, which talks to
+  it.
+- The deploy runs it last, once `stargrim.com` serves ([[Deploying]]). The Discord keys are the owner's, in the
+  repository's secrets: `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY` and
+  `BOT_OWNERS`. Without one, that part answers that it is not set up.

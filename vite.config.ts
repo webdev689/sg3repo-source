@@ -66,11 +66,16 @@ function art(): Plugin {
   };
 }
 
+// The game, or with `--mode panel` the bot's panel, which the website serves at /panel/.
 // No cross-origin isolation headers: the threads talk by messages, not shared memory, so nothing needs them.
-export default defineConfig({
-  root: 'client',
-  plugins: [art()],
-  // The game's thread loads its parts as it needs them, so its workers are modules that can be split.
-  worker: { format: 'es' },
-  build: { outDir: '../dist', emptyOutDir: true },
-});
+export default defineConfig(({ mode }) =>
+  mode === 'panel'
+    ? { root: 'site/panel', base: '/panel/', build: { outDir: '../../target/served/panel', emptyOutDir: true } }
+    : {
+        root: 'client',
+        plugins: [art()],
+        // The game's thread loads its parts as it needs them, so its workers are modules that can be split.
+        worker: { format: 'es' },
+        build: { outDir: '../dist', emptyOutDir: true },
+      },
+);

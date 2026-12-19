@@ -11,5 +11,12 @@
     "checkJs": true,
     "tsBuildInfoFile": "./node_modules/.tmp/node.tsbuildinfo"
   },
-  "include": ["server/**/*.test.ts", "server/**/*ForTests.ts", "shared", "vite.config.ts", "eslint.config.js"]
+  "include": [
+    "server/**/*.test.ts",
+    "server/**/*ForTests.ts",
+    "shared",
+    "vite.config.ts",
+    "eslint.config.js",
+    "server/bot/application.ts"
+  ]
 }

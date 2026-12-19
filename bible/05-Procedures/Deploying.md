@@ -10,6 +10,7 @@ code:
   - tools/stargrim/art.py
   - server/site/wrangler.jsonc
   - server/site/_headers
+  - server/bot/wrangler.jsonc
   - server/www/worker.ts#toBareDomain
   - server/www/wrangler.jsonc
 ---
@@ -19,8 +20,8 @@ Each push to main deploys the game to Cloudflare, and the deploy workflow can be
 tab ([[Everything Merges and Deploys]]). It uses the Cloudflare keys in the repository's GitHub Secrets,
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and stops at once without them.
 
-1. **The accounts' database.** The first deploy makes the D1 database `stargrim-accounts`; each writes its id into
-   its own copy of the accounts' config, as git keeps a stand-in, and applies the migrations not yet applied.
+1. **The databases.** The first deploy makes the D1 databases `stargrim-accounts` and `stargrim-bot`; each writes
+   their ids into its own copies of their configs, as git keeps a stand-in, and applies the migrations not yet applied.
 2. **The art.** The first deploy makes the R2 bucket `stargrim-art`; each deploys the art's Worker, which serves it
    ([[The Art]]).
 3. **The accounts, then the rooms**, each on its `workers.dev` address, with `PAGES` set to the game's pages,
@@ -43,6 +44,10 @@ tab ([[Everything Merges and Deploys]]). It uses the Cloudflare keys in the repo
    address to the bare domain; and the Pages project is replaced by one that sends every address to the same one
    under `stargrim.com/play/`. The deploy then asks the domain for the game, the website, a 404, and www's redirect,
    for up to about ten minutes while its certificate comes.
+8. **The Discord bot**, once `stargrim.com` serves, at `bot.stargrim.com` ([[The Discord Bot]]). The first deploy
+   makes its database beside the accounts' (step 1) and its bucket `stargrim-bot-media`. Each gives it the Discord
+   keys the repository has, makes its card signing key once, writes its slash commands, picture and banner, and waits
+   up to about ten minutes for its health answer to name the commit. The panel is built into `/panel/` in step 7.
 
 One deploy runs at a time, and none is stopped halfway. A room keeps nothing, so a deploy empties every room and its
 players join again.

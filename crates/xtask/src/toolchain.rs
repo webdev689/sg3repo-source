@@ -134,7 +134,7 @@ mod tests {
     fn the_workers_are_bundled_offline() {
         let manifest = std::fs::read_to_string(crate::files::repo_root().join("package.json")).expect("package.json");
         let bundle = manifest.lines().find(|line| line.contains("\"bundle\":")).expect("a bundle script");
-        for worker in ["accounts", "rooms"] {
+        for worker in ["accounts", "rooms", "bot"] {
             let deploy = format!("deploy --dry-run --outdir ../../target/workers/{worker}");
             assert!(bundle.contains(&format!("{worker} && wrangler {deploy}")), "{worker}: {bundle}");
         }

@@ -6,5 +6,10 @@
     "types": ["node"],
     "tsBuildInfoFile": "./node_modules/.tmp/page-tests.tsbuildinfo"
   },
-  "include": ["client/src/page/**/*.test.ts", "client/src/platform/**/*.test.ts"]
+  "include": [
+    "client/src/page/**/*.test.ts",
+    "client/src/platform/**/*.test.ts",
+    "site/panel/*.test.ts",
+    "site/panel/*ForTests.ts"
+  ]
 }
