@@ -2,7 +2,7 @@
 // whose local nose faces +Z. The cached basin surrounds a separate deformable relay apron.
 import type { G, Picture } from '../render/g.ts';
 import { artAt, type ArtName } from '../../platform/art.ts';
-import { excavate, fieldLights, perimeter, relayTrail, type Crater } from './apron.ts';
+import { craterRevision, excavate, fieldLights, perimeter, relayTrail, type Crater } from './apron.ts';
 import { firefight } from './fronts.ts';
 import { peat } from './paint.ts';
 import { conflict } from './conflict.ts';
@@ -86,7 +86,7 @@ function draw(
       grit(g, depth);
       relayTrail(g, depth);
     },
-    JSON.stringify(craters),
+    craterRevision(craters),
   );
   fieldLights(g, t, depth);
   firefight(g, infantry[0]!, t);

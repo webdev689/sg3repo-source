@@ -1,0 +1,107 @@
+// The page draws from its own copies of the room's figures; each is read here from the room's Rust, as it stands.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { fragRelease, guns, release } from './arms/guns.ts';
+import { carapace } from './scene/bulwark.ts';
+import { bulwarkTime, enemySize, fragClock, stores } from './scene/shared.ts';
+import { callClock, strikeRadius } from './scene/supportCue.ts';
+
+const source = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
+const rust = (file: string) => source(`crates/mission/src/${file}`);
+
+/** The numbers of `const name` in `file`: one, a list, or a struct's fields in order; `17.0 / 20.0` as its quotient. */
+function constant(file: string, name: string): number[] {
+  const value = new RegExp(`\\bconst ${name}: [^=]+= ([^;]+);`).exec(rust(file))?.[1];
+  assert.ok(value, `${name} is in ${file}`);
+  return [...value.matchAll(/-?\d+\.?\d*(?: \/ \d+\.?\d*)?/g)].map(([n]) =>
+    n
+      .split(' / ')
+      .map(Number)
+      .reduce((a, b) => a / b),
+  );
+}
+const one = (file: string, name: string) => constant(file, name)[0];
+
+/** The body of `fn name` in `file`, to the end of its function. */
+function body(file: string, name: string): string {
+  const text = rust(file),
+    start = text.indexOf(`fn ${name}(`);
+  assert.ok(start >= 0, `fn ${name} is in ${file}`);
+  return text.slice(start, text.indexOf('\n    }\n', start));
+}
+
+test('each kind stands as tall as the room makes it', () => {
+  const theirs = [...body('tables.rs', 'size').matchAll(/Self::(\w+) => ([\d.]+)/g)];
+  assert.equal(theirs.length, 3);
+  for (const [, kind, size] of theirs)
+    assert.equal(enemySize[kind!.toLowerCase() as keyof typeof enemySize], Number(size), kind);
+});
+
+test("the Bulwark's strike, death cues, shell and health are the room's", () => {
+  const names = ['LOCK', 'WINDUP', 'CONTACT', 'RECOVER', 'RUPTURE', 'BRACE', 'SHOULDER', 'SKULL'];
+  assert.deepEqual(
+    Object.values(bulwarkTime),
+    names.map((name) => one('tables.rs', name)),
+  );
+  assert.equal(carapace, one('foes.rs', 'CARAPACE'));
+  // The vault's meters fill from each part's full health: the shoulders', then the core's.
+  const [core, shoulder] = /const full = part === 2 \? (\d+) : (\d+)/
+    .exec(source('client/src/mission/scene/vault.ts'))!
+    .slice(1)
+    .map(Number);
+  assert.deepEqual(constant('foes.rs', 'BULWARK_HEALTH'), [shoulder, shoulder, core]);
+});
+
+test("the stores stand where the room's do", () => {
+  const theirs = [...rust('tables.rs').matchAll(/store\(([-\d.]+), ([-\d.]+), (\d+), (true|false)\)/g)].map(
+    ([, x, z, id, cell]) => ({ x: Number(x), z: Number(z), id: Number(id), type: cell === 'true' ? 'cell' : 'aid' }),
+  );
+  assert.equal(theirs.length, 11);
+  assert.deepEqual(
+    stores.map(({ x, z, id, type }) => ({ x, z, id, type })),
+    theirs,
+  );
+});
+
+test("a frag's clock and the hands' release points are the room's", () => {
+  assert.deepEqual(Object.values(fragClock), [
+    one('tables.rs', 'FRAG_RELEASE_AT'),
+    one('tables.rs', 'FRAG_RECOVER'),
+    one('tables.rs', 'FRAG_FUSE'),
+    one('tables.rs', 'FRAG_END'),
+  ]);
+  assert.deepEqual(Object.values(release), constant('tables.rs', 'RELEASE'));
+  assert.deepEqual(Object.values(fragRelease), constant('tables.rs', 'FRAG_RELEASE'));
+});
+
+test("each gun's magazine, rate, reload, commit and sound are the room's", () => {
+  const theirs = [
+    ...body('tables.rs', 'arms').matchAll(
+      /Self::(\w+) => \{\s*Arms \{ mag: (\d+), interval: ([\d.]+), reload: ([\d.]+), commit: ([\d.]+), fx: "(\w+)"/g,
+    ),
+  ];
+  assert.deepEqual(
+    theirs.map(([, key]) => key),
+    Object.keys(guns),
+  );
+  for (const [, key, mag, interval, reload, commit, fx] of theirs) {
+    const { mag: m, interval: i, reload: r, commit: c, fx: f } = guns[key!]!;
+    assert.deepEqual([m, i, r, c, f], [Number(mag), Number(interval), Number(reload), Number(commit), fx], key);
+  }
+});
+
+test("an orbital's call, strike and cooldowns are the room's", () => {
+  assert.deepEqual(Object.values(callClock), [
+    one('support.rs', 'RELEASE_AT'),
+    one('support.rs', 'LOCK_AT'),
+    one('support.rs', 'IMPACT_AT'),
+  ]);
+  assert.equal(strikeRadius, one('support.rs', 'STRIKE_RADIUS'));
+  // The wrist's cooldown bar runs from the gatling's and the supply drop's full cooldown.
+  const bars = /cd \/ \(i === 1 \? (\d+) : (\d+)\)/
+    .exec(source('client/src/mission/scene/orbitals.ts'))!
+    .slice(1)
+    .map(Number);
+  assert.deepEqual(constant('support.rs', 'COOLDOWN').slice(1, 3), bars);
+});

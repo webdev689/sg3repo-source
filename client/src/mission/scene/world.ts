@@ -193,6 +193,8 @@ export function paintWorld(c: Camera) {
   damageAndLight();
   const f = run.frag;
   if (f) {
+    // The drill's floor is level at 0, as its walls are drawn: the wreck's ramps are not under it.
+    const ramps = profile.drill ? [] : run.ramps;
     if (f.age < fragClock.fuse) {
       const { x, y, z } = f;
       const floor = f.out ? (hypot(x, z + 101) < 1.83 ? 0.141 : 0.024 - craterDepth(x, z)) : 0.024;
@@ -206,11 +208,11 @@ export function paintWorld(c: Camera) {
             }
           }
       });
-      const clearance = Math.max(0, y - (f.out ? 0 : deckLevel(run.ramps, x, z)));
+      const clearance = Math.max(0, y - (f.out ? 0 : deckLevel(ramps, x, z)));
       groundStamp(blot, x, floor, z, 0.23 + 0.08 * clearance, 0.21 + 0.054 * clearance);
       Arms.fragWorld(g, f, prefs.steady);
       for (const [j, q] of f.hits.entries()) fragImpactFX(q.x, q.y, q.z, t - q.born, prefs.steady, f.seed + 11 * j);
-    } else fragBurstFX(f.x, f.y, f.z, f.age - fragClock.fuse, prefs.steady, f.seed, run.ramps);
+    } else fragBurstFX(f.x, f.y, f.z, f.age - fragClock.fuse, prefs.steady, f.seed, ramps);
   }
   if (s !== 'survey') embers(t, c, exterior);
   g.end();

@@ -8,8 +8,12 @@ type State = Pick<Run, 'walls' | 'cover' | 'p'>;
 type Place = [number, number];
 type Box = [number, number, number, number];
 type Edge = [number, number];
-type Chart = { key: string; blocks: Box[]; nodes: Place[]; edges: Edge[][] };
+type Chart = { key: unknown[]; blocks: Box[]; nodes: Place[]; edges: Edge[][] };
 let known: Chart | undefined;
+// The last route to each end. A start under a quarter metre from where one was found reuses it on the same chart:
+// the markers ask for every route every frame, and a search costs a visibility test per corner. Eight are kept, as a
+// stop on a moving contact makes a new end each frame.
+const recent = new Map<string, { chart: Chart; start: Place; path: Place[] }>();
 const standOff = 0.36;
 
 const span = ([ax, az]: Place, [bx, bz]: Place) => Math.hypot(ax - bx, az - bz);
@@ -41,11 +45,11 @@ function clear(blocks: Box[], [x, z]: Place, [u, v]: Place, first = false) {
 
 function chart(run: State): Chart {
   const rails = run.cover.filter((p) => p.z > -48 && p.hp > 0);
-  const key =
-    run.walls.map((w) => [w.x, w.z, w.w, w.d, w.kind, w.broken].join('/')).join(',') +
-    ';' +
-    rails.map((r) => [r.x, r.z, r.side].join('/')).join(',');
-  if (known?.key === key) return known;
+  const key: unknown[] = [];
+  for (const w of run.walls) key.push(w.x, w.z, w.w, w.d, w.kind, w.broken);
+  for (const r of rails) key.push(r.x, r.z, r.side);
+  const last = known;
+  if (last?.key.length === key.length && key.every((v, i) => v === last.key[i])) return last;
   const nodes: Place[] = [],
     blocks: Box[] = [];
   for (const s of [-1, 1]) {
@@ -160,6 +164,19 @@ export function passage(run: State, x: number, z: number): Place[] {
   const end: Place = [x, z],
     start: Place = [run.p.x, run.p.z];
   if (z < -53 || start[1] < -53) return [end];
+  const map = chart(run),
+    key = `${x},${z}`;
+  let last = recent.get(key);
+  recent.delete(key);
+  if (last?.chart !== map || span(last.start, start) >= 0.25)
+    last = { chart: map, start, path: turns(run, start, end) };
+  recent.set(key, last);
+  if (recent.size > 8) recent.delete(recent.keys().next().value!);
+  return last.path;
+}
+
+function turns(run: State, start: Place, end: Place): Place[] {
+  const [x, z] = end;
   // A sealed breaker needs a safe throwing stance first. Once on the line, point at the seam.
   const seal = run.walls?.find(
     (w) => w.kind === 'frag' && w.broken < 0 && x < w.x && start[0] > w.x && Math.abs(z - w.z) <= w.d * 0.5,
