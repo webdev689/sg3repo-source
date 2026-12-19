@@ -15,3 +15,11 @@ test('captions wrap long unbroken words, preserve code points and never start wi
     );
   }
 });
+
+test('edited callsigns keep accents, flags and joined emoji together on a forced wrap', () => {
+  const ctx = { measureText: (v: string) => ({ width: [...v].length }) as TextMetrics };
+  for (const token of ['e\u0301', '🇨🇦', '👩‍🚀']) {
+    assert.deepEqual(captionRows(ctx, 'ab' + token, 3), ['ab', token]);
+  }
+  assert.deepEqual(captionRows(ctx, 'Get them back home', 14), ['Get them', 'back home']);
+});

@@ -220,8 +220,8 @@ export type Menu =
   | { readonly kind: 'defeat'; readonly respawn: string }
   | { readonly kind: 'complete'; readonly tags: number; readonly practice: boolean };
 
-/** What the skip button reads: `scene`, or, as the Bulwark wakes, the key that skips by how the player last played. */
-export type SkipLabel = 'scene' | 'keys' | 'pad' | 'touch';
+/** The scene control also offers an exit while the deck is waiting for Sol Court. */
+export type SkipLabel = 'scene' | 'cancel' | 'keys' | 'pad' | 'touch';
 
 /** What covers the stage while the game cannot be played: its signal sought, a failure and why, the display lost. */
 export type Loading =
@@ -306,7 +306,7 @@ export type MenuSaid =
   | { readonly kind: 'loading'; readonly loading: Loading | null }
   /** The title, or the player takes the controls, in the throw drill, aboard the vessel or on Raum: the canvas is
    *  named for it, and focused as the player takes the controls, as the reference does. */
-  | { readonly kind: 'playing'; readonly where: 'title' | 'drill' | 'orbit' | 'raum' }
+  | { readonly kind: 'playing'; readonly where: 'title' | 'drill' | 'orbit' | 'raum' | 'court' }
   /** The pointer over the canvas, as the step has it. */
   | { readonly kind: 'cursor'; readonly cursor: 'pointer' | 'crosshair' | 'default' };
 

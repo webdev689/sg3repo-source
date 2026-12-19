@@ -94,6 +94,7 @@ export type MissionCommand =
 export type MissionAct =
   | MissionCommand
   | 'begin'
+  | 'boardVessel'
   | 'practiceVault'
   | 'throwDrill'
   | 'steel'

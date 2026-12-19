@@ -23,15 +23,21 @@ Object.defineProperty(navigator, 'gpu', {
   configurable: true,
 });
 
-test('the hull crosses over the title, the scan covers the HUD and neither occupies a foreground texture in play', () => {
+test('the hull crosses over the title and one transparent pixel retires a full-cover scan', () => {
   const passes: string[] = [];
+  const clears: GPUColor[] = [];
   const context = new ContextForTests(),
     front = new ContextForTests();
   const canvas = { getContext: () => context } as unknown as OffscreenCanvas;
   const foreground = { getContext: () => front } as unknown as OffscreenCanvas;
   const overlay = { getContext: () => ({ setTransform() {} }) } as unknown as OffscreenCanvas;
   const encoder = {
-    beginRenderPass({ colorAttachments: [{ view }] }: { colorAttachments: [{ view: string }] }) {
+    beginRenderPass({
+      colorAttachments: [{ view, clearValue }],
+    }: {
+      colorAttachments: [{ view: string; clearValue: GPUColor }];
+    }) {
+      if (view === 'premultiplied') clears.push(clearValue);
       let shader = '';
       return {
         setPipeline(name: { entry: string }) {
@@ -71,12 +77,20 @@ test('the hull crosses over the title, the scan covers the HUD and neither occup
   assert.deepEqual(passes.splice(0), ['premultiplied/shown']);
   assert.equal(foreground.width, REF_SCREEN.width);
   layers.fit({ ...REF_SCREEN, width: 1040 });
-  layers.draw(deck, none, 0.8);
+  layers.draw(deck, none, 1.5);
   assert.deepEqual(passes.splice(0), ['opaque/shown', 'premultiplied/transfer']);
   assert.equal(foreground.width, 1040);
+  clears.length = 0;
   layers.draw(deck, none);
   assert.deepEqual(passes.splice(0), ['opaque/shown']);
-  assert.equal(front.active, undefined);
+  assert.deepEqual(clears.splice(0), [[0, 0, 0, 0]]);
+  assert.equal(front.active, 'premultiplied');
   assert.equal(foreground.width, 1);
   assert.equal(foreground.height, 1);
+  layers.draw(deck, none);
+  assert.deepEqual(clears, []);
+  assert.deepEqual(passes.splice(0), ['opaque/shown']);
+  layers.draw(deck, none, 0.25);
+  assert.equal(foreground.width, 1040);
+  assert.deepEqual(passes.splice(0), ['opaque/shown', 'premultiplied/transfer']);
 });

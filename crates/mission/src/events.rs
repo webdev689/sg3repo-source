@@ -144,6 +144,8 @@ pub enum Act {
     Command(Command),
     /// The title's start: the crossing.
     Begin,
+    /// The completed commander transmats from Sol Court to the saved vessel.
+    BoardVessel,
     /// The account form, confirmed with a valid alias.
     Account {
         alias: String,
@@ -204,8 +206,8 @@ pub struct Input {
 
 impl Input {
     /// The input `json` holds: `{x, z, turn, tilt, sprint, aim, fire, look: [yaw, pitch], acts: [...]}`, every
-    /// field optional. An act is a command's name, one of `begin`, `practiceVault`, `throwDrill`, `steel` and
-    /// `pause`, or an object of one key: `{"account": alias}`, `{"look": {face, ...}}`, `{"history": {origin,
+    /// field optional. An act is a command's name, one of `begin`, `boardVessel`, `practiceVault`, `throwDrill`,
+    /// `steel` and `pause`, or a keyed object `{"account": alias}`, `{"look": {face, ...}}`, `{"history": {origin,
     /// path}}`, `{"editLook": {origin, path}}`, `{"retry": flip}`, `{"options": {assist, story, steady}}` or
     /// `{"title": save}`. A number that is not finite reads as 0; anything else unknown is refused whole.
     #[must_use]
@@ -262,6 +264,7 @@ fn act(value: &Value) -> Option<Act> {
     if let Some(name) = value.text() {
         return Some(match name {
             "begin" => Act::Begin,
+            "boardVessel" => Act::BoardVessel,
             "practiceVault" => Act::PracticeVault,
             "throwDrill" => Act::ThrowDrill,
             "steel" => Act::Steel,

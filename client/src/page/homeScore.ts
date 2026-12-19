@@ -38,9 +38,14 @@ export class HomeScore {
     return result;
   }
 
+  /** A direct visit starts in the square and needs no descent audio. */
+  async warmCourt(): Promise<void> {
+    await Promise.all([this.piece('raum/transmit'), this.piece('raum/court')]);
+  }
+
   /** Optional during extraction. A failed request is retried on the next play. */
   async prepare(): Promise<void> {
-    await Promise.all([this.piece('raum/arrival'), this.piece('raum/transmit'), this.piece('raum/court')]);
+    await Promise.all([this.piece('raum/arrival'), this.warmCourt()]);
   }
 
   /** Seek on skip. Keep the embedded transfer and start the court at the same sample boundary. */

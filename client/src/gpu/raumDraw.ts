@@ -1,8 +1,12 @@
-import { sprites } from './raumCards.ts';
-import { cityAssets, localPoint, motion, rest, visible } from './raumData.ts';
-import { basis, diff, scaled, type Pose, type View } from './raumPath.ts';
+import { courtSight } from './courtSight.ts';
+import { COURT_LIMIT, courtLayers, courtTan, type CourtFigure } from './courtFigures.ts';
+import { CARD_LIMIT, sprites } from './raumCards.ts';
+import { cityAssets, localPoint, motion, rest, visible, type Lamp } from './raumData.ts';
+import { basis, scaled, type Pose, type View, type V } from './raumPath.ts';
 import { RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
 import { BUFFER_USAGE as buffersFlag, TEXTURE_USAGE as textureFlag } from './usage.ts';
+
+export type { CourtFigure } from './courtFigures.ts';
 
 const vertex: GPUVertexBufferLayout = {
   arrayStride: 48,
@@ -25,6 +29,42 @@ const light: GPUBlendState = {
   color: { srcFactor: 'one', dstFactor: 'one' },
   alpha: { srcFactor: 'zero', dstFactor: 'one' },
 };
+
+/** The shader has sixteen light pairs. Insert only the nearest spheres, preserving city order
+ * for ties and moving the lights attached to vehicles only while their model is visible. */
+export function courtLights(lights: readonly Lamp[]) {
+  const lamps = lights.map(([source, radius, colour, gain, id]) => ({
+    source,
+    point: source,
+    radius,
+    id,
+    distance: 0,
+    radiance: [1 / (radius * radius), ...scaled(colour, gain * 2.14), 1],
+  }));
+  const nearby: typeof lamps = [];
+  return (params: Float32Array, poses: Map<string, Pose>, eye: V) => {
+    nearby.length = 0;
+    for (const lamp of lamps) {
+      const point = localPoint(poses, lamp.source, lamp.id);
+      if (!point) continue;
+      const distance = Math.hypot(point[0] - eye[0], point[1] - eye[1], point[2] - eye[2]) - lamp.radius;
+      if (nearby.length === 16 && distance >= nearby[15]!.distance) continue;
+      lamp.point = point;
+      lamp.distance = distance;
+      let index = nearby.length;
+      while (index > 0 && distance < nearby[index - 1]!.distance) {
+        if (index < 16) nearby[index] = nearby[index - 1]!;
+        index--;
+      }
+      nearby[index] = lamp;
+    }
+    for (let i = 0; i < nearby.length; i++) {
+      const lamp = nearby[i]!;
+      params.set(lamp.point, 20 + i * 8);
+      params.set(lamp.radiance, 23 + i * 8);
+    }
+  };
+}
 
 export async function raumDraw(device: GPUDevice) {
   const lens = device.createShaderModule({ code: RAUM_LENS });
@@ -57,6 +97,7 @@ export async function raumDraw(device: GPUDevice) {
   ]);
   const city = art.city;
   const cards = sprites(city, art.actors.width, art.actors.height);
+  const lights = courtLights(city.lights);
   const upload = (bitmap: ImageBitmap) => {
     const size = [bitmap.width, bitmap.height];
     const texture = device.createTexture({
@@ -74,14 +115,25 @@ export async function raumDraw(device: GPUDevice) {
     transforms = new Float32Array((city.parts.length + 1) * 16);
   const view = pack(params.byteLength, buffersFlag.uniform),
     models = pack(transforms.byteLength, 0x80);
-  const mesh = pack(art.vertices.byteLength, buffersFlag.vertex),
-    flat = pack(5000 * 6 * 48, buffersFlag.vertex);
-  device.queue.writeBuffer(mesh, 0, art.vertices);
+  // Each district already owns its vertex array. Upload consecutive ranges without duplicating
+  // the base city or the districts in a combined CPU-side mesh.
+  const chunks = [art.vertices, ...art.extra];
+  const mesh = pack(
+      chunks.reduce((bytes, chunk) => bytes + chunk.byteLength, 0),
+      buffersFlag.vertex,
+    ),
+    flat = pack(CARD_LIMIT * 6 * 48, buffersFlag.vertex);
+  let offset = 0;
+  for (const chunk of chunks) {
+    device.queue.writeBuffer(mesh, offset, chunk);
+    offset += chunk.byteLength;
+  }
   const commander = device.createTexture({
-    size: [48, 64],
+    size: [48, 64, 1 + COURT_LIMIT],
     format,
     usage: textureFlag.textureBinding | textureFlag.copyDestination | textureFlag.renderAttachment,
   });
+  const layers = courtLayers(device.queue, commander);
   const atlas = upload(art.atlas),
     actors = upload(art.actors),
     tiles = upload(art.materials),
@@ -128,7 +180,7 @@ export async function raumDraw(device: GPUDevice) {
       device.createSampler(),
       shade,
       device.createSampler({ compare: 'less-equal', minFilter: 'linear', magFilter: 'linear' }),
-      commander.createView(),
+      commander.createView({ dimension: '2d-array' }),
     ),
   );
   let targets: { scene: GPUTexture; z: GPUTexture; post: GPUBindGroup } | undefined;
@@ -147,6 +199,10 @@ export async function raumDraw(device: GPUDevice) {
     transforms.set([...x, 0, ...y, 0, ...z, 0, pose[0], pose[1], pose[2], 1], i * 16);
   }
   model(0, rest);
+  // Static districts share the identity transform for every camera frame.
+  city.parts.forEach((_part, index) => model(index + 1, rest));
+  const poses = new Map<string, Pose>();
+  const draws: number[] = [];
   function draw(
     target: GPUTexture,
     t: number,
@@ -155,18 +211,19 @@ export async function raumDraw(device: GPUDevice) {
     steady: boolean,
     speaker: string,
     night: number,
+    figures: readonly CourtFigure[] = [],
   ) {
     const aspect = target.width / target.height,
-      tan = Math.tan(cam.fov * 0.5) * Math.max(1, 16 / 9 / aspect);
+      tan = courtTan(cam, aspect);
     const buffers = fit(target.width, target.height);
-    const poses = new Map<string, Pose>();
-    const draws: number[] = [];
+    poses.clear();
+    draws.length = 0;
     city.parts.forEach((part, i) => {
       const pose = motion(part, t, cam);
       if (!pose || !visible(part, pose, cam, aspect, tan)) return;
       poses.set(part.id, pose);
       draws.push(i);
-      model(i + 1, pose);
+      if (pose !== rest) model(i + 1, pose);
     });
     params.fill(0);
     params.set([
@@ -186,20 +243,8 @@ export async function raumDraw(device: GPUDevice) {
     if (cam.figure)
       device.queue.copyExternalImageToTexture({ source: cam.figure.portrait }, { texture: commander }, [48, 64]);
     params.set([...(cam.figure?.at ?? [0, 0, 0]), cam.blink ?? 0], 148);
-    if (t >= 52.5) {
-      const lamps = city.lights
-        .flatMap(([pos, radius, colourRGB, gain, id]) => {
-          const point = localPoint(poses, pos, id);
-          return point ? [{ point, radius, colourRGB, gain, d: Math.hypot(...diff(point, cam.eye)) - radius }] : [];
-        })
-        .sort((a, b) => a.d - b.d);
-      lamps
-        .slice(0, 16)
-        .forEach(({ point, radius, colourRGB, gain }, i) =>
-          params.set([...point, 1 / (radius * radius), ...scaled(colourRGB, gain * 2.14), 1], 20 + i * 8),
-        );
-    }
-    const batch = cards(cam, t, poses, speaker);
+    if (t >= 52.5) lights(params, poses, cam.eye);
+    const batch = cards(cam, t, poses, speaker, layers(figures), aspect);
     device.queue.writeBuffer(view, 0, params);
     device.queue.writeBuffer(models, 0, transforms);
     if (batch.data.length) device.queue.writeBuffer(flat, 0, batch.data);
@@ -249,5 +294,5 @@ export async function raumDraw(device: GPUDevice) {
     post.end();
     device.queue.submit([encoder.finish()]);
   }
-  return { city, draw };
+  return { city, draw, sight: courtSight(city, chunks) };
 }

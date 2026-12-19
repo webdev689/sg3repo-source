@@ -231,3 +231,36 @@ test('a pilot facing the end of a cabinet sees a turn around its inside corner',
       }
   }
 });
+
+test('diagonal guides out of the end-cap margin clear the full walking radius in both directions', () => {
+  const rust = readFileSync(new URL('../../../../crates/mission/src/maze.rs', import.meta.url), 'utf8');
+  for (const [name, side] of [
+    ['WARD', -1],
+    ['GLASS', -1],
+    ['CARGO', 1],
+  ] as const) {
+    const island = rust.match(
+      new RegExp(`const ${name}: Wall = Wall \\{ x: ([^,]+), z: ([^,]+), w: ([^,]+), depth: ([^,]+),`),
+    );
+    const [x, z, w, d] = island!.slice(1).map(Number) as [number, number, number, number];
+    assert.ok([x, z, w, d].every(Number.isFinite), name);
+    const wall: Wall = { ...seal, kind: 'hull', x, z, w, d, high: 8 };
+    const body = { ...wall, w: w + 0.46, d: d + 0.46 };
+    for (const dir of [-1, 1]) {
+      const end = z + dir * 10;
+      for (const [offset, clearance] of [
+        [d / 2 + 0.15, 0.34],
+        [d / 2 - 0.1, 0.235],
+        [-d / 2 - 0.25, 0.08],
+      ] as const) {
+        const sx = x + side * (w / 2 + clearance),
+          sz = z + dir * offset;
+        let a: [number, number, number] = [sx, 4, sz];
+        for (const [u, v] of passage(scene(sx, sz, wall), section(end)!.x, end)) {
+          assert.ok(!wallInView([body], a, [u, 4, v]), 'guide clips the pilot at ' + [sx, sz].join(','));
+          a = [u, 4, v];
+        }
+      }
+    }
+  }
+});

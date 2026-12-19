@@ -1,0 +1,311 @@
+import type { DistrictMesh } from './districtMesh.ts';
+
+import { sides, brass, warm, pine, garden, wheat, mint, enclosure } from './terraceFrame.ts';
+
+// A spine of water under overlapping crowns keeps the crop rows readable from both levels.
+function crops(mesh: DistrictMesh, x: number, y: number, z: number, length: number, seed: number) {
+  mesh.box(x, y, z, 1.08, 0.52, length, wheat);
+  mesh.box(x, y + 0.27, z, 1, 0.05, length - 0.08, '#60b5ad', 11);
+  mesh.box(x, y - 0.18, z, 1.12, 0.08, length + 0.02, brass, 6);
+  // The upper rows are seen under the Court's own fern cards. Keep the wider clumps
+  // behind them sparse enough for the silhouette of the leaves to show through.
+  const count = Math.floor(length / (y > 3 ? 1.45 : 0.98));
+  for (let i = 0; i < count; i++) {
+    const phase = i + seed;
+    const rowZ = z + ((i + 0.5) / count - 0.5) * length;
+    const h = 0.54 + 0.19 * Math.sin(phase * 4.7);
+    mesh.box(x, y + 0.31 + h * 0.28, rowZ, 0.88, h * 0.66, 0.96, garden, 0, phase * 0.72);
+    if (y > 3 && phase % 2) continue;
+    mesh.beam(
+      [x, y + 0.31, rowZ],
+      [x + 0.44 * Math.sin(phase * 2.3), y + 0.31 + h, rowZ + 0.24],
+      0.4,
+      phase % 3 ? '#79aa47' : '#abbe56',
+      0,
+    );
+    if (phase % 4 === 0 && y < 3)
+      mesh.box(x - Math.sign(x) * 0.45, y + 0.72, rowZ - 0.16, 0.23, 0.23, 0.23, '#f79d4d', 0, 0.74);
+  }
+}
+
+// A raised flume pours over a paddle wheel. Keep a second path round the outside,
+// between the brickwork and the windows of the recessed terrace.
+function mill(mesh: DistrictMesh) {
+  const x = -5.26,
+    z = 23.4;
+  const water = '#48bcb9',
+    foam = '#b5f8e8',
+    copper = '#a15f34';
+  const run = 6.84;
+  mesh.block(x, z, 2.08, run + 0.06);
+  mesh.box(x, 0.25, z, 2.01, 0.5, run, pine);
+  mesh.box(x, 0.516, z, 1.86, 0.06, run - 0.14, water, 11);
+  for (const side of sides) {
+    mesh.box(x + side * 0.94, 0.53, z, 0.15, 0.29, run + 0.01, wheat);
+    mesh.box(x + side * 0.95, 0.28, z, 0.16, 0.07, run - 0.04, brass, 6);
+    mesh.box(x, 0.53, z + side * (run / 2 - 0.06), 1.73, 0.29, 0.15, wheat);
+    for (let i = 0; i < 4; i++) {
+      mesh.box(
+        x + 0.42 * Math.sin(2.8 * i),
+        0.56,
+        z + side * (2.32 + i * 0.26),
+        0.71 + 0.22 * Math.cos(2 * i),
+        0.02,
+        0.061,
+        foam,
+        11,
+        side * 0.1,
+      );
+    }
+    const post = x + 0.82 * side;
+    for (const a of sides) {
+      const foot = z + 1.25 * a;
+      mesh.box(post, 0.72, foot, 0.35, 0.21, 0.53, pine);
+      mesh.beam([post, 0.78, foot], [post, 2.62, z], 0.21, copper);
+      mesh.box(post + 0.17 * side, 0.72, foot, 0.04, 0.12, 0.31, brass, 6);
+    }
+    const rim = x + 0.53 * side;
+    const point = (i: number): [number, number, number] => [
+      rim,
+      2.46 + 1.98 * Math.cos((i * Math.PI) / 8),
+      z + 1.98 * Math.sin((i * Math.PI) / 8),
+    ];
+    for (let i = 0; i < 16; i++) {
+      mesh.beam(point(i), point(i + 1), 0.19, brass);
+      if (i % 2 === 0) mesh.beam([rim, 2.46, z], point(i), 0.14, copper);
+      if (side > 0) {
+        const [, y, row] = point(i);
+        mesh.beam([x - 0.56, y, row], [x + 0.56, y, row], 0.32, i % 2 === 0 ? garden : pine);
+      }
+    }
+  }
+  mesh.tube([x - 1, 2.46, z], [x + 1, 2.46, z], 0.32, brass, 6, 10);
+  mesh.tube([x + 0.97, 2.46, z], [x + 1.04, 2.46, z], 0.22, pine, 6, 8);
+  mesh.tube([x + 1.04, 2.46, z], [x + 1.06, 2.46, z], 0.108, mint, 11, 8);
+  mesh.box(-7.02, 5.09, z + 1.34, 4.15, 0.2, 1.32, pine);
+  for (const side of sides) {
+    mesh.box(-7.02, 5.29, z + 1.34 + 0.6 * side, 4.22, 0.26, 0.16, brass, 6);
+    mesh.beam([-8.74, 3.18, z + 1.34 + 0.54 * side], [-5.64, 5.03, z + 1.34 + 0.54 * side], 0.18, copper);
+  }
+  mesh.box(-6.98, 5.24, z + 1.34, 4.05, 0.12, 1.04, water, 11);
+  // Offset the white edges from the deeper turquoise sheets so they do not share faces.
+  for (let i = -2; i <= 2; i++) {
+    const origin = z + 1.34 + i * 0.2;
+    const color = i % 2 ? foam : water;
+    const lip = -4.89 + 0.044 * Math.cos(i * 3);
+    mesh.beam([lip - 0.12, 5.24, origin], [lip + 0.13, 5.09, origin], 0.19, color, 11);
+    mesh.beam([lip + 0.13, 5.09, origin], [lip + 0.18, 3.52, origin + 0.17], 0.18, color, 11);
+    mesh.beam([lip + 0.18, 3.52, origin + 0.17], [lip + 0.29, 0.58, origin + 0.86], 0.13, color, 11);
+    mesh.box(lip + 0.26, 0.62, origin + 0.9, 0.18, 0.23, 0.27, foam, 11, 0.47 * i);
+    mesh.beam(
+      [lip + 0.17, 0.57, origin + 0.92],
+      [lip + 0.12, 0.83 + 0.08 * Math.cos(i * 4), origin + 1.07],
+      0.064,
+      foam,
+      11,
+    );
+  }
+  mesh.lamp(-3.98, 2.35, z, 5, water, 0.65);
+}
+
+function marketTray(mesh: DistrictMesh, x: number, z: number, fruit: boolean) {
+  mesh.box(x, 0.72, z, 1.16, 0.61, 4.4, '#985534');
+  mesh.box(x, 0.99, z, 1.06, 0.11, 4.32, pine);
+  for (const side of sides) {
+    mesh.box(x + side * 0.58, 0.63, z, 0.05, 0.08, 4.38, wheat);
+    for (let i = -1; i <= 1; i++) mesh.box(x + side * 0.59, 0.71, z + 2.09 * i, 0.06, 0.55, 0.11, brass, 6);
+  }
+  for (const side of sides) mesh.box(x + side * 0.54, 1.06, z, 0.12, 0.18, 4.41, wheat);
+  for (let i = -2; i <= 2; i++) mesh.box(x, 1.09, z + i * 1.07, 1.01, 0.17, 0.08, wheat);
+  for (let row = 0; row < 4; row++) {
+    const seedZ = z + (row - 1.5) * 1.07;
+    const tint = ['#e4593e', '#f5b644', '#96bf4d', '#cc5146'][row]!;
+    if (fruit) {
+      // Broad gourds, small fruit, and topmost stalks in four separate bins.
+      for (const a of sides)
+        for (const b of sides) {
+          const fruitX = x + 0.22 * a,
+            fruitZ = seedZ + 0.23 * b;
+          const h = row % 2 ? 0.32 : 0.44;
+          mesh.tube([fruitX, 1.04, fruitZ], [fruitX, 1.04 + h, fruitZ], 0.215, tint, 0, 6);
+          mesh.box(fruitX, 1.07 + h, fruitZ, 0.08, 0.08, 0.12, garden, 0, a * 0.53);
+        }
+      mesh.box(x, 1.38, seedZ, 0.32, 0.28, 0.38, row % 2 ? '#f9983b' : '#ee6941', 0, 0.34);
+    } else {
+      for (const a of sides) {
+        const cup = x + 0.23 * a;
+        mesh.tube([cup, 1.05, seedZ], [cup, 1.48, seedZ], 0.225, '#25463d', 6, 6);
+        mesh.tube([cup, 1.34, seedZ], [cup, 1.41, seedZ], 0.235, tint, 11, 6);
+        mesh.tube([cup, 1.48, seedZ], [cup, 1.57, seedZ], 0.245, brass, 6, 6);
+      }
+    }
+  }
+}
+
+// This ring of low seating doubles as the outer lip of an orchard planter.
+function orchard(mesh: DistrictMesh) {
+  const x = 5.13,
+    z = 33.34;
+  mesh.block(x, z, 3.15, 3.15);
+  mesh.tube([x, 0, z], [x, 0.41, z], 1.41, pine, 1, 12);
+  mesh.tube([x, 0.41, z], [x, 0.56, z], 1.57, wheat, 6, 12);
+  mesh.tube([x, 0.56, z], [x, 0.83, z], 1.04, brass, 6, 12);
+  mesh.tube([x, 0.83, z], [x, 0.87, z], 0.99, '#694633', 0, 12);
+  mesh.tube([x, 0.87, z], [x - 0.18, 3.82, z], 0.27, '#815839', 1, 7);
+  for (let i = 0; i < 7; i++) {
+    const angle = (i * 2 * Math.PI) / 7;
+    const endX = x + 1.21 * Math.cos(angle),
+      endZ = z + 1.21 * Math.sin(angle);
+    const y = 3.1 + 0.62 * Math.sin(angle * 2);
+    mesh.beam([x - 0.07, 1.72, z], [endX, y, endZ], 0.22, '#855830');
+    // Tilted, stepped crowns keep the underside shaded and the fruit visible from below.
+    mesh.tube(
+      [endX, y - 0.26, endZ],
+      [endX + 0.13 * Math.sin(angle), y + 0.63, endZ + 0.1],
+      0.98,
+      i % 2 ? '#277344' : '#418733',
+      0,
+      7,
+    );
+    mesh.tube(
+      [endX, y + 0.44, endZ],
+      [endX - 0.15 * Math.cos(angle), y + 1.08, endZ - 0.15],
+      0.84,
+      i % 3 ? '#69a442' : '#86b449',
+      0,
+      6,
+    );
+    mesh.box(endX - 0.17, y + 1.13, endZ - 0.16, 0.86, 0.38, 0.91, '#94bf57', 0, angle + 0.35);
+    for (const a of sides) mesh.box(endX + 0.39 * a, y - 0.36, endZ + 0.26 * a, 0.31, 0.38, 0.34, '#ff9e33', 0, angle);
+    mesh.beam([x, 0.91, z], [x + 0.73 * Math.cos(angle), 1.36, z + 0.73 * Math.sin(angle)], 0.3, garden, 0);
+  }
+  mesh.tube([x, 3.96, z], [x - 0.12, 5.12, z + 0.11], 1.03, '#72a949', 0, 7);
+  mesh.tube([x - 0.1, 5, z], [x - 0.18, 5.44, z - 0.14], 0.75, '#87b84a', 0, 6);
+}
+export function saturnian(mesh: DistrictMesh) {
+  enclosure(mesh, pine, garden, 11);
+  // Stagger the height and depth of the houses so the street widens around the co-op stalls.
+  for (const side of sides) {
+    for (let i = 0; i < 4; i++) {
+      const z = 14.01 + i * 9.6;
+      const deep = (i + (side > 0 ? 1 : 0)) % 2 === 0;
+      const h = deep ? 11.6 : 8.3;
+      const edge = deep ? 7.8 : 9.1;
+      const x = side * edge;
+      mesh.box((side * (11 + edge)) / 2, h / 2, z, 11 - edge, h, 9.52, deep ? wheat : '#ae855b');
+      mesh.block((side * (11 + edge - 0.97)) / 2, z, 11 - edge + 0.97, 9.6);
+      mesh.box(x, h, z, 1.94, 0.29, 9.6, garden);
+      mesh.box(x, 1.06, z, 0.3, 2.1, 9.34, '#70513d');
+      for (const a of sides) {
+        mesh.box(x - side * 0.22, h * 0.5, z + 4.49 * a, 0.54, h + 0.11, 0.44, brass, 6);
+        mesh.beam([x, h - 1.48, z + a * 4.49], [x - 1.3 * side, h, z + a * 4.49], 0.21, pine);
+      }
+      for (let j = 0; j < (deep ? 3 : 2); j++) {
+        const y = 0.63 + j * 3.38;
+        mesh.box(x, y + 1.35, z, 0.11, 1.9, 8.32, pine);
+        for (const a of [-3, 0, 3]) {
+          const lit = (a + i + j) % 4 === 0;
+          mesh.box(x - side * 0.13, y + 1.61, z + a, 0.14, 0.97, 2.44, lit ? warm : '#4b8a7a', lit ? 11 : 0);
+        }
+        const bed = x - side * 0.44;
+        crops(mesh, bed, y, z, 7.84, i + j * 7);
+        mesh.box(bed, y + 2.61, z, 1.65, 0.15, 8.51, garden);
+        mesh.box(bed - side * 0.47, y + 2.51, z, 0.21, 0.08, 7.91, mint, 11);
+      }
+      mesh.tube([x - side * 0.46, 0, z - 4.22], [x - side * 0.46, h + 0.68, z - 4.22], 0.17, brass, 6, 6);
+    }
+    // Harvest crates flank the market.
+    const stackX = side * 5.93;
+    const stackZ = side > 0 ? 14.65 : 34;
+    mesh.block(stackX, stackZ, 1.19, 2.36);
+    for (let i = 0; i < 3; i++) {
+      const y = i === 2 ? 0.88 : 0.3;
+      const z = stackZ + (i === 1 ? 0.59 : -0.59);
+      mesh.box(stackX, y, z, 1.08, 0.57, 1.11, '#93603e');
+      for (const a of sides) {
+        mesh.box(stackX, y + a * 0.22, z, 1.16, 0.1, 1.14, wheat);
+        mesh.box(stackX + 0.46 * a, y, z, 0.12, 0.58, 1.16, brass, 6);
+      }
+      mesh.box(stackX, y, z - 0.57, 0.4, 0.14, 0.06, pine);
+    }
+  }
+  mill(mesh);
+  orchard(mesh);
+  // Irrigation flyovers. Suspended vines hang below the handrail, clear of the path.
+  for (const { z, h } of [
+    { z: 16, h: 6.8 },
+    { z: 35.5, h: 10.1 },
+  ]) {
+    mesh.box(0, h, z, 18.4, 0.39, 1.88, pine);
+    for (const a of sides) {
+      mesh.tube([-9, h - 0.31, z + a * 0.67], [9, h - 0.31, z + a * 0.67], 0.16, brass, 6, 8);
+      mesh.box(0, h + 1.38, z + a * 0.84, 18, 0.13, 0.14, wheat);
+      for (let x = -8; x <= 8; x += 2) mesh.box(x, h + 0.75, z + a * 0.84, 0.1, 1.25, 0.1, wheat);
+    }
+    mesh.box(0, h - 0.65, z, 6, 0.07, 0.21, warm, 11);
+    for (let i = 0; i < 13; i++) {
+      const x = i - 6,
+        y = h - (Math.abs(x) < 2 ? 0.78 : 1.41 + 0.87 * Math.cos(i * 1.37 + z));
+      mesh.box(x, h + 0.39, z - 0.96, 1.1, 0.61, 0.65, garden, 0, 0.24);
+      mesh.beam([x, h + 0.45, z - 1.09], [x + 0.26, y, z - 1.18], 0.22, '#3c944a', 0);
+      mesh.beam([x + 0.26, y, z - 1.18], [x + 0.52, y + 0.55, z - 1.32], 0.27, '#95bd59', 0);
+    }
+    mesh.lamp(0, h - 1.15, z, h + 1.2, warm);
+  }
+  // Open market on alternating sides. Leave space to pass behind each stall.
+  for (const side of sides) {
+    const z = side === 1 ? 20 : 30;
+    const x = side * 3.59;
+    marketTray(mesh, x, z, side > 0);
+    mesh.box(x, 0.23, z, 1, 0.45, 4.3, pine);
+    mesh.block(x, z, 1.34, 4.65);
+    for (const a of sides) {
+      mesh.box(x, 1.63, z + 2.21 * a, 0.15, 3.26, 0.15, brass, 6);
+      mesh.beam([x, 2.56, z + 2.21 * a], [x + side, 3.24, z + 2.21 * a], 0.13, brass);
+    }
+    for (let i = -3; i <= 3; i++) {
+      const tint = i % 2 ? wheat : garden;
+      mesh.beam([x - 1.05 * side, 3.04, z + i * 0.69], [x + 1.05 * side, 3.46, z + i * 0.69], 0.68, tint);
+      mesh.box(x - side, 2.72, z + i * 0.69, 0.1, 0.4, 0.65, tint);
+    }
+    // A hanging board marks the market without adding an interaction prompt.
+    mesh.box(x, 2.77, z - 2.45, 2.06, 0.6, 0.12, pine);
+    mesh.sign(x, 2.77, z - 2.53, 1.86, 0.38, side === 1 ? 'PRODUCE' : 'SEED BANK', warm);
+    mesh.box(x, 2.76, z, 0.18, 0.09, 3.88, warm, 11);
+    mesh.lamp(x, 2.42, z, 5, warm);
+  }
+  // The recirculation plant feeds the public fountain between the cisterns.
+  mesh.box(0, 8, 47.2, 10, 16, 1.6, garden);
+  mesh.block(0, 47.2, 10, 1.6);
+  mesh.box(0, 7, 46.3, 6, 13, 0.21, pine);
+  // The angled orbital ring frames the seal like Saturn and its rings.
+  const orbit = (i: number): [number, number, number] => {
+    const t = (Math.PI * i) / 12;
+    return [4.74 * Math.cos(t), 9.95 + 3.12 * Math.sin(t) + 1.35 * Math.cos(t), 45.96];
+  };
+  for (let i = 0; i < 24; i++) {
+    mesh.beam(orbit(i), orbit(i + 1), 0.25, i % 4 === 0 ? mint : brass, i % 4 === 0 ? 11 : 6);
+  }
+  mesh.glyph(0, 9.95, 46.17, 4.42);
+  mesh.sign(0, 5.85, 46.14, 5.5, 0.74, 'THE TERRACES', mint);
+  for (const side of sides) {
+    const x = side * 6.3;
+    mesh.tube([x, 0, 45.5], [x, 13.4, 45.5], 1.78, wheat, 1, 10);
+    mesh.block(x, 45.5, 4, 4);
+    for (const y of [0.52, 3, 6, 9, 12, 13.4])
+      mesh.tube([x, y, 45.5], [x, y + 0.26, 45.5], 2, y === 12 ? mint : brass, y === 12 ? 11 : 6, 10);
+    mesh.box(x, 7.4, 43.69, 0.42, 8.4, 0.11, mint, 11);
+    mesh.lamp(x, 3.4, 42.3, 7, mint);
+  }
+  mesh.tube([0, 0, 45.67], [0, 0.74, 45.67], 1.98, brass, 6, 12);
+  mesh.block(0, 45.67, 4, 4);
+  mesh.tube([0, 0.74, 45.67], [0, 0.79, 45.67], 1.8, '#81e0db', 11, 12);
+  mesh.tube([0, 0.79, 45.67], [0, 3.24, 45.67], 0.33, '#91e9e1', 11, 8);
+  mesh.tube([0, 3.24, 45.67], [0, 3.5, 45.67], 1.26, wheat, 1, 10);
+  for (let i = 0; i < 10; i++) {
+    const x = 1.05 * Math.sin((i * Math.PI) / 5),
+      z = 45.67 + 1.05 * Math.cos((i * Math.PI) / 5);
+    mesh.tube([x, 0.79, z], [x, 3.24, z], 0.04, '#53b3b2', 11, 4);
+  }
+  mesh.lamp(0, 2.8, 43.2, 5, mint);
+}

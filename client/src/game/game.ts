@@ -172,6 +172,9 @@ export async function runGame(
     last = null;
   });
 
+  // Court travel uses real time. A slow fixed-step clock must not replay the orbit fade
+  // once the transfer has finished, even if the deck has advanced by only a few ticks.
+  let courtArrival = false;
   let sparks: Particle[] = [];
   /** Steps the run a tick with `held` and what the shell asks of it, as the room will. */
   const tick = (held: MissionInput): void => {
@@ -182,6 +185,7 @@ export async function runGame(
     link.ticked(input, mission.fingerprint());
     const run = mission.state();
     if (!run) return;
+    if (before?.step !== run.step) courtArrival = home.active && run.step === 'orbit';
     const events = mission.events();
     sparks = sparked(sparks, before, run, events);
     shell.stepped(run, events);
@@ -207,6 +211,7 @@ export async function runGame(
     const run = mission.state();
     if (!run) return;
     sparks = [];
+    courtArrival = false;
     home.stop();
     shell.made(run, mission.events());
     const now = optionsOf(shell.prefs);
@@ -261,23 +266,30 @@ export async function runGame(
             choices.some((choice) => choice.kind === 'skip'),
           );
         } else {
-          if (shell.run?.step === 'orbit' && shell.playable() && !shell.locked) {
-            const tapped = events.find((event) => deckTapped(screen, platform, event));
-            if (tapped?.kind === 'pointer') {
-              shell.touchMode = tapped.type === 'touch';
-              home.enter(shell);
-            }
-          }
-          if (!home.active) hear(shell, events, platform.view);
+          hear(shell, events, platform.view, (event) => {
+            if (home.active) return true;
+            if (
+              event.kind !== 'pointer' ||
+              shell.run?.step !== 'orbit' ||
+              shell.locked ||
+              shell.route ||
+              !shell.playable() ||
+              !deckTapped(screen, platform, event)
+            )
+              return false;
+            shell.touchMode = event.type === 'touch';
+            shell.padMode = false;
+            shell.action('e');
+            return home.active;
+          });
           if (!home.active) for (const choice of choices) shell.choose(choice);
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
         const run = shell.run;
         painting = false;
         if (!run) return;
-        const atHome = visiting || home.active;
-        const held = atHome ? {} : controls(shell, platform.pad);
-        if (!atHome) {
+        const held = visiting || home.active ? {} : controls(shell, platform.pad);
+        if (!visiting && !home.active) {
           const hand = shell.wrist.advance(seconds, run, shell.playable(), shell.prefs.steady);
           if (hand) shell.act(hand);
         }
@@ -320,18 +332,26 @@ export async function runGame(
             touches: shell.touches,
             saved: run.saved,
             frozen: false,
+            courtArrival,
             poster,
             video: filmOf(platform.film, poster),
             bridge: layers.bridge,
             screen,
           });
-          if (run.step === 'orbit' && profile.cleared && !profile.practice && shell.playable())
+          if (
+            !home.active &&
+            run.step === 'orbit' &&
+            profile.cleared &&
+            !profile.practice &&
+            !shell.route &&
+            shell.playable()
+          )
             deckPrompt(layers.ctx, screen, shell);
           showing = shown;
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });
           if (shown.portrait) shell.portrait();
         }
-        const signal = home.active || !run ? home.transferAge : missionTransfer(run.step, run.age);
+        const signal = home.active || !run ? home.transferAge : missionTransfer(run.step, run.age, courtArrival);
         layers.draw(showing, stamps, signal, shell.prefs.steady);
       },
     },

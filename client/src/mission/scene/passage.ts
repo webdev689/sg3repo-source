@@ -108,17 +108,21 @@ function thread(run: State, start: Place, end: Place) {
     const target: Place = first ? [first.x, first.z] : end;
     const half = wall.w / 2,
       depth = wall.d / 2;
-    const footprint: Box = [
-      wall.x - half - standOff,
-      wall.x + half + standOff,
-      wall.z - depth - standOff,
-      wall.z + depth + standOff,
+    // A guide may leave the wider aiming margin but must still clear the body.
+    // The generic escape exception in clear() ignores the pilot's radius when
+    // starting just inside this margin, especially on a diagonal past an end.
+    const bounds = (pad: number): Box => [
+      wall.x - half - pad,
+      wall.x + half + pad,
+      wall.z - depth - pad,
+      wall.z + depth + pad,
     ];
-    if (clear([footprint], start, target, true)) continue;
+    const radius = 0.23 + 1e-9; // traversal.rs, wall_at
+    if (clear([bounds(standOff)], start, target, true) && clear([bounds(radius)], start, target)) continue;
     const side = Math.sign(wall.x - room.x);
     const near = wall.z - direction * (depth + 0.55);
     const far = wall.z + direction * (depth + 0.55);
-    const outside = side * (start[0] - wall.x) > half;
+    const outside = side * (start[0] - wall.x) > half + radius;
     if ((wall.z - start[1]) * direction >= depth + standOff || (!outside && (wall.z - start[1]) * direction >= depth)) {
       from = [wall.x - side * (half + 0.58), near];
     } else if (outside && (far - start[1]) * direction > 0 && (end[1] - far) * direction >= 0) {

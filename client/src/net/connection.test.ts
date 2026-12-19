@@ -25,7 +25,7 @@ function welcomeBytes(protocol = PROTOCOL): Uint8Array {
 
 /** A connection over channels the test opens and closes by hand, on a clock it moves by hand. A dial, counted from 0,
  *  for which `instead` gives a promise answers with that instead. */
-function connected(instead: (dial: number) => Promise<never> | null = () => null) {
+function connected(instead: (dial: number) => Promise<never> | null = () => null, online = false) {
   const clock = new HandClock();
   const channels: { heard: Heard; sent: number; closed: boolean; at: number; options: MissionOptions }[] = [];
   let dials = 0;
@@ -37,6 +37,7 @@ function connected(instead: (dial: number) => Promise<never> | null = () => null
     channels.push(channel);
     return Promise.resolve({ send: () => void channel.sent++, close: () => void (channel.closed = true) });
   };
+  if (online) Object.assign(dial, { online: true });
   const said: (Line | null)[] = [];
   let outdated = 0;
   const connection = new Connection(
@@ -386,5 +387,30 @@ test('a room the game cannot reach once joined is lost and joined again; before 
   assert.equal(last().closed, true);
   await wait(clock, 1);
   assert.equal(channels.length, 2);
+  assert.deepEqual(said, [null, 'rejoining']);
+});
+
+test('a delayed local watchdog lets a queued reply through after shader compilation', async () => {
+  const { clock, last, channels, said } = connected();
+  await settled();
+  clock.advance(QUIET_DROP_MS + 2200);
+  assert.equal(last().closed, false);
+  last().heard.message(welcomeBytes());
+  clock.advance(1500);
+  assert.equal(last().closed, false);
+  assert.deepEqual(said, [null]);
+  assert.equal(channels.length, 1);
+  clock.advance(QUIET_DROP_MS + 500);
+  assert.equal(last().closed, false);
+  clock.advance(1000);
+  assert.equal(last().closed, true, 'a dead local worker still times out');
+});
+
+test('a delayed online watchdog still expires immediately', async () => {
+  const { clock, last, said } = connected(undefined, true);
+  await settled();
+  last().heard.message(welcomeBytes());
+  clock.advance(QUIET_DROP_MS + 2200);
+  assert.equal(last().closed, true);
   assert.deepEqual(said, [null, 'rejoining']);
 });

@@ -31,6 +31,8 @@ export type Ctx = OffscreenCanvasRenderingContext2D;
 
 /** Everything a frame of drawing reads beyond the scene's own modules. */
 export interface Frame {
+  /** Sol Court has its own transfer into orbit, including the reveal. */
+  courtArrival?: boolean;
   wrist?: Wrist;
   run: Run;
   profile: Profile;

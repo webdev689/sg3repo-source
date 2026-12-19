@@ -1,6 +1,6 @@
 //! What the mission agrees on wherever it runs: the reference's own scripted pilot (`tests/play.cjs` at 60 Hz on path
-//! 3, aim assistance on) flies the campaign from the title to the debrief through the run's public doors alone, then
-//! the title's vault practice the other way round, the right shoulder first, its brood shot down. Its fingerprint,
+//! 3, aim assistance on) flies the campaign from the title to the debrief, boards the Keel and walks into the
+//! passage. It then flies the title's vault practice the other way round, the right shoulder first. Its fingerprint,
 //! over the state after every tick and every event said, is pinned in `crates/mission/agreed.txt`, checked by the
 //! mission's own test and through its WebAssembly door by the page's.
 
@@ -135,10 +135,11 @@ impl Pilot {
     }
 
     /// One iteration: at a form, its entry and no tick; anywhere else the pilot's commands and then a tick with what
-    /// it holds. Once the debrief is up or the time is spent, back to the title for the vault's practice; false once
-    /// that has reached the surface or spent its own time.
+    /// it holds. After the first walk aboard the Keel, return to the title for the vault's practice.
+    /// The pilot is done once practice reaches the surface or runs out of time.
     pub fn fly(&mut self) -> bool {
-        if self.practice.is_none() && (self.run.debriefed() || self.turns >= TURNS) {
+        let in_passage = self.run.step == Step::Orbit && self.run.player.z >= -4.5;
+        if self.practice.is_none() && (in_passage || self.turns >= TURNS) {
             self.practice = Some(self.turns);
             self.run.act(&Act::Title { save: false });
             self.run.act(&Act::PracticeVault);
@@ -156,6 +157,13 @@ impl Pilot {
         let mut held = Held::default();
         self.aimed = None;
         match step {
+            // The client spends its Court visit over the paused meeting. Only the completed
+            // transmat sends an act to the room. Keep its first tick separate from movement.
+            Step::Meeting if self.run.debriefed() => {
+                self.run.tick(&Input { acts: alloc::vec![Act::BoardVessel], ..Input::default() });
+                return true;
+            }
+            Step::Orbit => held.z = -1.0,
             Step::Account => return self.form(&Act::Account { alias: ALIAS.into() }),
             Step::Create => return self.form(&Act::Look { look: LOOK_OPTIONS.map(|(_, count)| count - 1) }),
             Step::History => {

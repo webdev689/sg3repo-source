@@ -767,3 +767,33 @@ test('gamepad D-pad opens the selector before arming and casts only after confir
   controls(shell, padOf([12]));
   assert.deepEqual(shell.take(), { acts: ['ordnance'] });
 });
+
+test('Court boarding asks the room for the deck only from the finished meeting', () => {
+  const meeting = { age: 10, paused: true, profile: fileOf({ save: 'orbit', cleared: true }) };
+  const { shell } = shellAt('meeting', meeting);
+  shell.act({ account: 'x'.repeat(240) });
+  assert.equal(shell.boardVessel(), true);
+  assert.equal(shell.boardVessel(), true);
+  assert.ok(!shell.take().acts?.includes('boardVessel'));
+  assert.equal(shell.boarding, true);
+  assert.deepEqual(shell.take().acts, ['boardVessel']);
+  assert.equal(shell.boarding, false);
+  shell.boardVessel();
+  shell.made(runAt('title'), []);
+  assert.equal(shell.boarding, false);
+  for (const fields of [
+    { paused: false },
+    { age: 7 },
+    { dead: true },
+    { profile: fileOf() },
+    { profile: fileOf({ ...meeting.profile, save: 'search' }) },
+    { profile: fileOf({ ...meeting.profile, practice: true }) },
+  ]) {
+    const denied = shellAt('meeting', { ...meeting, ...fields }).shell;
+    assert.equal(denied.boardVessel(), false);
+    assert.equal(denied.take().acts, undefined);
+  }
+  const deck = shellAt('orbit', { ...meeting, paused: false }).shell;
+  assert.equal(deck.boardVessel(), true);
+  assert.equal(deck.take().acts, undefined);
+});

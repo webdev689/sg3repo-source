@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { Pad } from '../platform/input.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { HomeFrame } from './homeInput.ts';
@@ -8,16 +9,31 @@ import { HomeRoute } from './homeRoute.ts';
 
 const look = { face: 3, skin: 1, hair: 5, color: 4, beard: 0, headset: 2, outfit: 2 };
 
-function fixture(step: 'orbit' | 'meeting') {
+function fixture(step: 'orbit' | 'meeting', accept = true) {
+  let requests = 0;
+  let queued = false;
+  let pad: Pad | null = null;
+  let free = false;
+  let fault: Error | null = null;
+  const faults: unknown[] = [];
+  const announcements: string[] = [];
+  const labels: (string | null)[] = [];
   const asked: ScoreCommand[] = [];
   const frames: HomeFrame[] = [];
   let landed = 0;
   let debriefs = 0;
   const platform = {
     view: { width: 960, height: 540, ratio: 1 },
-    pad: null,
-    menus(message: { kind: string; text?: string }) {
+    get pad() {
+      return pad;
+    },
+    menus(message: { kind: string; text?: string; label?: string | null }) {
+      if (message.kind === 'skip') labels.push(message.label ?? null);
+      if (message.kind === 'announce' && message.text) announcements.push(message.text);
       if (message.kind === 'announce' && message.text?.startsWith('Sol Court.')) landed++;
+    },
+    fault(error: unknown) {
+      faults.push(error);
     },
     sound: {
       score(command: ScoreCommand) {
@@ -26,9 +42,21 @@ function fixture(step: 'orbit' | 'meeting') {
     },
   } as unknown as Platform;
   const shell = {
-    run: { step, profile: { cleared: true } },
+    run: { step, paused: step === 'meeting', age: 10, profile: { cleared: true, save: 'orbit' } },
+    get paused(): boolean {
+      return !!shell.run?.paused;
+    },
     profile: { alias: 'Kestrel', look },
     prefs: { sens: 1, steady: false },
+    wrist: { active: false },
+    get boarding() {
+      return queued;
+    },
+    boardVessel() {
+      requests++;
+      queued = accept;
+      return accept;
+    },
     release() {},
     debrief() {
       debriefs++;
@@ -41,7 +69,9 @@ function fixture(step: 'orbit' | 'meeting') {
       new Promise((resolve) => {
         ready = () =>
           resolve({
+            canBoard: () => free,
             draw(_target, _ctx, frame) {
+              if (fault) throw fault;
               frames.push(frame);
             },
           });
@@ -52,12 +82,45 @@ function fixture(step: 'orbit' | 'meeting') {
     home.step(shell, dt, leave ? [{ kind: 'key', key: 'p', code: 'KeyP', down: true, repeat: false }] : [], skip);
   const draw = () => {
     assert.equal(home.showsHome, true);
-    const ctx = { save() {}, restore() {}, clearRect() {} } as unknown as OffscreenCanvasRenderingContext2D;
+    const ctx = {
+      save() {},
+      restore() {},
+      clearRect() {},
+      scale() {},
+      fillRect() {},
+      fillText() {},
+    } as unknown as OffscreenCanvasRenderingContext2D;
     home.draw({ width: 960, height: 540 } as GPUTexture, ctx);
     return frames.at(-1)!;
   };
   return {
     home,
+    shell,
+    faults,
+    announcements,
+    labels,
+    buttons(...held: number[]) {
+      pad = {
+        pressed: Array.from({ length: 17 }, (_value, i) => held.includes(i)),
+        standard: true,
+        buttons: [],
+        axes: [],
+      };
+    },
+    failDraw(value: Error | null) {
+      fault = value;
+    },
+    drain() {
+      queued = false;
+    },
+    requested: () => requests,
+    free(value: boolean) {
+      free = value;
+    },
+    hold: (dt = 0, repeat = false) => {
+      const key = { kind: 'key' as const, key: 'n', code: 'KeyN', down: true, repeat };
+      home.step(shell, dt, repeat ? [key] : [{ ...key, down: false }, key], false);
+    },
     asked,
     advance,
     ready,
@@ -199,4 +262,227 @@ test('an uninterrupted flight locks controls until the third-person shot resolve
     { kind: 'home', action: 'prepare' },
     { kind: 'home', action: 0 },
   ]);
+});
+
+test('first hold waits under cover for the room, boards exactly once and bypasses the debrief', async () => {
+  const scene = fixture('meeting');
+  scene.ready();
+  await Promise.resolve();
+  scene.advance(0);
+  scene.advance(57);
+  scene.free(true);
+  assert.equal(scene.shell.paused, true);
+  scene.hold();
+  scene.advance(1.24);
+  assert.equal(scene.draw().departure, undefined);
+  scene.advance(0.01);
+  assert.equal(scene.draw().departure, 0);
+  scene.advance(1.49);
+  assert.equal(scene.requested(), 0);
+  scene.advance(0.02);
+  assert.equal(scene.requested(), 1);
+  scene.advance(6);
+  assert.equal(scene.home.transferAge, 1.5);
+  assert.equal(scene.home.showsHome, true);
+  assert.equal(scene.requested(), 1);
+  assert.equal(scene.completed(), 0);
+  assert.deepEqual(scene.asked.slice(-2), [
+    { kind: 'home', action: 'transmit' },
+    { kind: 'home', action: 'stop' },
+  ]);
+  // The authoritative Orbit scene plays its own score and announces its arrival.
+  scene.shell.run = { ...scene.shell.run!, step: 'orbit', paused: false };
+  scene.advance(0.01);
+  assert.equal(scene.home.showsHome, false);
+  assert.equal(scene.home.active, true);
+  scene.advance(2);
+  assert.equal(scene.home.active, false);
+  assert.equal(scene.requested(), 1);
+  assert.equal(scene.completed(), 0);
+  assert.equal(
+    scene.asked.some((command) => command.kind === 'cue'),
+    false,
+  );
+});
+
+test('a disabled view, menu or tab change interrupts a hold and a held key cannot port across it', async () => {
+  const scene = fixture('meeting');
+  scene.ready();
+  await Promise.resolve();
+  scene.advance(0);
+  scene.advance(57);
+  scene.hold();
+  scene.free(true);
+  scene.hold(2, true);
+  scene.hold();
+  scene.advance(0.8);
+  scene.free(false);
+  scene.advance(0.6);
+  scene.free(true);
+  scene.hold(1.4, true);
+  scene.hold();
+  scene.shell.route = 'paused';
+  scene.advance(1.4);
+  scene.shell.route = '';
+  scene.hold();
+  scene.advance(1);
+  scene.home.shown(true);
+  scene.advance(60);
+  scene.home.shown(false);
+  scene.hold(2, true);
+  assert.equal(scene.draw().departure, undefined);
+  assert.equal(scene.requested(), 0);
+  assert.equal(
+    scene.asked.some((command) => command.kind === 'home' && command.action === 'transmit'),
+    false,
+  );
+});
+
+test('a refusal leaves the Court playable and arms a fresh attempt', async () => {
+  const scene = fixture('meeting', false);
+  scene.ready();
+  await Promise.resolve();
+  scene.advance(0);
+  scene.advance(57);
+  scene.free(true);
+  scene.hold();
+  scene.advance(1.25);
+  scene.advance(2);
+  assert.equal(scene.requested(), 1);
+  assert.equal(scene.draw().departure, undefined);
+  assert.equal(scene.home.transferAge, -1);
+  assert.equal(scene.home.showsHome, true);
+  assert.equal(scene.completed(), 0);
+  scene.hold();
+  scene.advance(1.25);
+  assert.equal(scene.draw().departure, 0);
+});
+
+test('on later visits N returns to the existing orbit without reloading the checkpoint', async () => {
+  const scene = fixture('orbit');
+  scene.ready();
+  await Promise.resolve();
+  scene.advance(1.5);
+  scene.advance(4);
+  scene.free(true);
+  scene.hold();
+  scene.advance(1.25);
+  assert.equal(scene.draw().departure, 0);
+  scene.advance(4);
+  assert.equal(scene.home.active, false);
+  assert.equal(scene.requested(), 0);
+  assert.equal(scene.completed(), 0);
+  assert.deepEqual(scene.asked.at(-1), { kind: 'cue', name: 'arrival' });
+});
+
+test('a deck unlock arrives during loading and a cancelled stream cannot open the Court later', async () => {
+  const scene = fixture('orbit');
+  scene.shell.locked = true;
+  scene.home.step(scene.shell, 5, [{ kind: 'lock', held: false }], false);
+  assert.equal(scene.shell.locked, false);
+  assert.equal(scene.home.transferAge, 1.5);
+  scene.home.step(scene.shell, 1, [{ kind: 'key', key: 'Escape', code: 'Escape', down: true, repeat: false }], false);
+  assert.equal(scene.home.active, false);
+  assert.equal(scene.home.transferAge, -1);
+  scene.ready();
+  await Promise.resolve();
+  scene.advance(10);
+  assert.equal(scene.home.active, false);
+  scene.revisit();
+  scene.advance(1.5);
+  assert.equal(scene.draw().time, 52.5);
+});
+
+test('after a consumed boarding act is refused, the score resumes and Y must be released before retry', async () => {
+  const scene = fixture('meeting');
+  scene.ready();
+  await Promise.resolve();
+  scene.buttons(0);
+  scene.advance(0);
+  scene.buttons();
+  scene.advance(57);
+  assert.match(scene.announcements.at(-1)!, /Hold Y/);
+  scene.free(true);
+  scene.buttons(3);
+  scene.advance(0);
+  scene.advance(1.25);
+  scene.advance(1.5);
+  assert.equal(scene.requested(), 1);
+  scene.advance(30);
+  assert.equal(scene.home.transferAge, 1.5);
+  scene.drain();
+  scene.advance(0.25);
+  assert.equal(scene.home.transferAge, -1);
+  const restored = scene.draw();
+  assert.equal(restored.departure, undefined);
+  assert.deepEqual(scene.asked.at(-1), { kind: 'home', action: restored.time });
+  scene.advance(1);
+  scene.advance(2);
+  assert.equal(scene.draw().departure, undefined);
+  scene.buttons();
+  scene.advance(0);
+  scene.buttons(3);
+  scene.advance(0);
+  scene.advance(1.25);
+  assert.equal(scene.draw().departure, 0);
+  assert.equal(scene.completed(), 0);
+});
+
+test('an overlaid menu cancels movement, use and leave as well as boarding', async () => {
+  const scene = fixture('orbit');
+  scene.ready();
+  await Promise.resolve();
+  scene.advance(1.5);
+  scene.advance(4);
+  scene.free(true);
+  scene.hold();
+  scene.advance(1.1);
+  scene.shell.route = 'paused';
+  scene.buttons(0, 9);
+  scene.advance(1, true);
+  scene.draw();
+  assert.equal(scene.drawn(), 0);
+  scene.shell.route = '';
+  scene.advance(1);
+  const frame = scene.draw();
+  assert.equal(frame.use, false);
+  assert.equal(frame.departure, undefined);
+  assert.equal(scene.home.transferAge, -1);
+});
+
+test('a transient draw failure ends only the current visit', async () => {
+  const scene = fixture('orbit');
+  scene.ready();
+  await Promise.resolve();
+  scene.advance(1.5);
+  const error = new Error('one lost frame');
+  scene.failDraw(error);
+  scene.draw();
+  scene.advance(0.1);
+  assert.equal(scene.home.active, false);
+  assert.deepEqual(scene.faults, [error]);
+  scene.failDraw(null);
+  scene.revisit();
+  scene.advance(1.5);
+  assert.equal(scene.draw().time, 52.5);
+  assert.deepEqual(scene.faults, [error]);
+});
+
+test('a stalled trip offers a touch exit on top of the scan and honors a tap during the final load frame', async () => {
+  for (const cancel of [true, false]) {
+    const scene = fixture('orbit');
+    scene.advance(1);
+    assert.equal(scene.labels.at(-1), null);
+    scene.advance(0.5);
+    scene.advance(8);
+    assert.deepEqual(scene.labels, [null, 'cancel']);
+    scene.ready();
+    await Promise.resolve();
+    scene.advance(0.02, false, cancel);
+    assert.equal(scene.labels.at(-1), null);
+    assert.equal(scene.home.active, !cancel);
+    assert.equal(scene.home.showsHome, !cancel);
+    scene.advance(6);
+    assert.equal(scene.home.active, !cancel);
+  }
 });

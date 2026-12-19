@@ -1,3 +1,4 @@
+import { districtAssets } from './districts.ts';
 import { artAt, type ArtName } from '../platform/art.ts';
 import { basis, diff, dot, mix, plus, scaled, type V, type View, type Pose } from './raumPath.ts';
 
@@ -67,7 +68,7 @@ export async function cityAssets() {
     image('raum/materials'),
     image('raum/sky'),
   ]);
-  return { ...scene, atlas, actors, materials, sky };
+  return { city: scene.city, ...districtAssets(scene, atlas), actors, materials, sky };
 }
 export const shuttleName = 'Flight / Kestrel 07';
 export const shipName = 'Iron Vow';

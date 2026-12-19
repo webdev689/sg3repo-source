@@ -183,3 +183,21 @@ test('the first lost transfer automatically recovers in place at the correct off
   assert.equal(attempts, 2);
   assert.deepEqual(starts, [{ at: 1.125, offset: 0.125, loop: false, length: 3.5 }]);
 });
+
+test('a direct visit preloads just the square and transmit without replaying the arrival', async () => {
+  const { audio, starts } = player();
+  const loaded: string[] = [];
+  const score = new HomeScore(audio as unknown as BaseAudioContext, undefined, (name) => {
+    loaded.push(name);
+    return Promise.resolve(new ArrayBuffer(name === 'raum/court' ? 960 : 35));
+  });
+  await score.warmCourt();
+  score.play(57);
+  score.transmit();
+  await score.warmCourt();
+  assert.deepEqual(loaded.sort(), ['raum/court', 'raum/transmit']);
+  assert.deepEqual(starts, [
+    { at: 1, offset: 0, loop: true, length: 96 },
+    { at: 1, offset: 0, loop: false, length: 3.5 },
+  ]);
+});

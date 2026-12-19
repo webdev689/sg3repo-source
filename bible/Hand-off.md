@@ -30,11 +30,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
   its driving, Conquest, the vessel's stations, the civilians, soldiers seen walking and firing, the deaths) come as
   ChatGPT builds each in Stargrim's client ([[Playable ChatGPT Builds Target SG3 Directly]]). The expanded introduction
   follows [[First Contact]] through the four passages to the orbital lesson, Bulwark and Homecoming, where the player
-  walks Raum's Sol Court. [[The Original Audio v15 Mix]] supplies the game and films. Use the verified external kit in
-  [[Checking the Stargrim Builds]]. The portable recruit desk still needs hosted squad persistence. Other open choices
-  are in [[The Stargrim Builds' Proposals]].
-- **Not yet tried**: two players in one room, a real device's GPU, the boss, the meeting and the orbit side by side with
-  ChatGPT's build. A tab other than the one signing in keeps the guest's token until it reloads.
+  walks Raum's Sol Court and its four faction districts, and can board the Iron Vow from there
+  ([[The Hollow Orbit's Parts]]). [[The Original Audio v15 Mix]] supplies the game and films. Use the verified
+  external kit in [[Checking the Stargrim Builds]]. The portable recruit desk still needs hosted squad persistence.
+  Other open choices are in [[The Stargrim Builds' Proposals]].
+- **Not yet tried**: two players in one room, boarding the Iron Vow with others online, a real device's GPU, the boss,
+  the meeting and the orbit side by side with ChatGPT's build. A tab other than the one signing in keeps the guest's
+  token until it reloads.
 - **Performance** ([[Performance]]): the game, the page and a room played alone each run on a thread of their own; the
   2D layer is a canvas the browser stacks, so a frame copies nothing the size of the screen; read backs never wait on
   the GPU; and `?perf` times every GPU pass. Measured only with a software GPU. A touch screen's battery saver draws at

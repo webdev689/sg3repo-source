@@ -1,3 +1,4 @@
+import { deckSection, DECK_SECTIONS } from '../keel/sections.ts';
 import { recorder } from './recorder.ts';
 import { besideFallen } from '../records.ts';
 // The HUD in play (`paint.js`): the arms and their panel, the frag's readout, the objective and its marker, the
@@ -135,15 +136,23 @@ export function hud(target = -1) {
   const live = host.filter((e) => e.hp > 0 && e.t >= 0),
     e = live.find((h) => h.kind === 'bulwark');
   if (s === 'orbit') {
-    if (t < 10 || run.paused) {
-      ctx.save();
-      ctx.translate(edge.l, edge.t);
-      rect(14, 14, 280, 41, '#07131eec');
-      text('IRON VOW  /  ' + chartLabel(profile.planet) + ' ORBIT', 25, 30, 10, ice);
-      text('Command bay   ·   ' + profile.alias, 25, 46, 12, white, 'left', 'Space');
-      ctx.restore();
+    const zone = deckSection(p.z);
+    ctx.save();
+    ctx.translate(edge.l, edge.t);
+    rect(14, 14, 280, 41, '#07131eec');
+    text('IRON VOW  /  ' + chartLabel(profile.planet) + ' ORBIT', 25, 30, 10, ice);
+    // Keep all 18 characters of a wide callsign inside the strip, including at the overlook.
+    ctx.fillStyle = white;
+    ctx.font = '12px Space, sans-serif';
+    ctx.fillText(zone + '   ·   ' + profile.alias, 25, 46, 258);
+    // Four short segments follow the walk from the bow to the hangar rail.
+    DECK_SECTIONS.forEach((name, i) => rect(14 + 71 * i, 55, 67, 2, name === zone ? ice : '#355460'));
+    ctx.restore();
+    if (t < 10) {
+      if (touchMode) hint('Left thumb   Move     Right thumb   Look');
+      else if (padMode) hint('Left stick   Move     Right stick   Look     Start   Menu');
+      else hint('WASD   Move      Mouse   Look      P   Menu');
     }
-    if (t < 10 && !touchMode) hint('WASD   Move      Mouse   Look      P   Menu');
     return;
   }
   const activeFrag = run.action === 'frag' || (run.frag && run.frag.age < fragClock.fuse);

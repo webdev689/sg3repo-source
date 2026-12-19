@@ -70,6 +70,8 @@ test('the room swaps at full cover and releases the view before Venn finishes th
   assert.equal(missionTransfer('meeting', 1.2), -1);
   assert.equal(missionTransfer('orbit', 0), 1.5);
   assert.equal(missionTransfer('orbit', 0.9), -1);
+  assert.equal(missionTransfer('orbit', 0.1, true), -1);
+  assert.equal(missionTransfer('meeting', 0, true), 1.5);
   assert.equal(missionTransfer('title', 0), -1);
 });
 

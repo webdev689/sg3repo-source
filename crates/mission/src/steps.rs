@@ -372,6 +372,18 @@ impl Run {
         match act {
             Act::Command(command) => self.command(*command),
             Act::Begin if self.step == Step::Title => self.enter(Step::Crossing),
+            // Sol Court can only be reached here after the film has finished. Mount the
+            // current commander's checkpoint without replaying the title or issuing a save.
+            Act::BoardVessel
+                if self.debriefed()
+                    && self.paused
+                    && !self.dead
+                    && self.profile.cleared
+                    && !self.profile.practice
+                    && self.profile.save == Step::Orbit =>
+            {
+                self.mount(self.profile.clone(), Step::Orbit);
+            }
             Act::Account { alias } if self.step == Step::Account && valid_alias(alias) => {
                 alias.clone_into(&mut self.profile.alias);
                 self.checkpoint(Step::Survey);
