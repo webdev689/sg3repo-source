@@ -4,6 +4,15 @@ import { type Assets, answer, partOf } from './ranges.ts';
 
 const BYTES = new TextEncoder().encode('0123456789');
 
+// Node has no FixedLengthStream, the Workers stream that sends its length; a stream that passes all on stands in
+Object.assign(globalThis, {
+  FixedLengthStream: class extends TransformStream {
+    constructor() {
+      super();
+    }
+  },
+});
+
 /** The static assets, as a Worker reads them: every file whole, whatever range is asked, and with no length. */
 const assets: Assets = {
   fetch: (request: Request) =>
@@ -13,6 +22,26 @@ const assets: Assets = {
         : new Response('Not found', { status: 404 }),
     ),
 };
+
+/** The same file streamed a byte at a time, as an asset of its own, counting the times it is asked for and the bytes
+ *  read. */
+function streamed() {
+  const read = { asked: 0, bytes: 0 };
+  const film: Assets = {
+    fetch: () => {
+      read.asked++;
+      let next = 0;
+      const pull = (controller: ReadableStreamDefaultController<Uint8Array>) => {
+        if (next === BYTES.length) return controller.close();
+        controller.enqueue(BYTES.slice(next, ++next));
+        read.bytes++;
+      };
+      const body = new ReadableStream<Uint8Array>({ pull }, { highWaterMark: 0 });
+      return Promise.resolve(new Response(body, { headers: { etag: '"e2"', 'content-type': 'video/mp4' } }));
+    },
+  };
+  return { film, read };
+}
 
 const ask = (headers: Record<string, string> = {}, method = 'GET', path = '/film/clip.mp4') =>
   new Request(`https://stargrim.com${path}`, { method, headers });
@@ -50,4 +79,19 @@ test('a range past the end is refused, and a changed file or a HEAD is sent whol
   assert.equal((await answer(ask({ range: 'bytes=2-5', 'if-range': '"e1"' }), assets)).status, 206);
   assert.equal((await answer(ask({ range: 'bytes=2-5' }, 'HEAD'), assets)).status, 200);
   assert.equal((await answer(ask({ range: 'bytes=0-1' }, 'GET', '/film/none.mp4'), assets)).status, 404);
+});
+
+test('an isolate counts a file once; then the part streams, and the file is not read past it', async () => {
+  const { film, read } = streamed();
+  const asked = () => ask({ range: 'bytes=2-3' }, 'GET', '/film/streamed.mp4');
+  const first = await answer(asked(), film);
+  assert.equal(first.status, 206);
+  assert.equal(first.headers.get('content-range'), 'bytes 2-3/10');
+  assert.equal(first.headers.get('content-length'), '2');
+  assert.equal(await first.text(), '23');
+  assert.equal(read.asked, 2, 'read through once to count it, then again for the part');
+  read.bytes = 0;
+  assert.equal(await (await answer(asked(), film)).text(), '23');
+  assert.equal(read.asked, 3, 'asked for once, its length known');
+  assert.ok(read.bytes < BYTES.length, `read ${read.bytes} of ${BYTES.length} bytes`);
 });
