@@ -11,6 +11,8 @@ on:
 
 permissions:
   contents: read
+  # The merged pull requests, whose patch notes fill the launcher's update notes.
+  pull-requests: read
 
 # One deploy at a time, and never stopped halfway: a page built for rooms half deployed would play nowhere.
 concurrency:
@@ -152,6 +154,16 @@ jobs:
           servers=$(jq -r '.name_servers | join(" and ")' <<< "$zone")
           echo "::warning::$DOMAIN is $status. At its registrar, set its nameservers to $servers. The game stays at stargrim.pages.dev until then."
           echo "**$DOMAIN** is $status: at its registrar, set its nameservers to $servers." >> "$GITHUB_STEP_SUMMARY"
+      # The latest merged pull requests' patch notes, beside the launcher for the Discord bot, and written into this
+      # run's copy of the launcher's feed alone, before it is staged.
+      - name: The patch notes
+        if: steps.domain.outputs.served == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100" |
+            node tools/patch-notes/patchNotes.ts > "$RUNNER_TEMP/patch-notes.json"
+          node tools/patch-notes/launcherNotes.ts "$RUNNER_TEMP/patch-notes.json" site/launcher/dispatch.json
       # The page names the rooms, the accounts and the art it plays with, written into this run's copies of
       # `address.ts` and `art.ts` alone.
       - name: The page
@@ -184,12 +196,13 @@ jobs:
           cp -R "$RUNNER_TEMP/website/website-v2/site/." target/served/
           rm target/served/*.html target/served/*.js target/served/*.css target/served/*.json
           find site -maxdepth 1 -type f -exec cp {} target/served/ \;
-          # ChatGPT's launcher under /launcher/: its kit brings the media, site/launcher/ the code over the kit's own,
-          # and the kit's checker writes the feed's startup copy.
+          # ChatGPT's launcher under /launcher/: its kit brings the media, site/launcher/ the code and the feed with the
+          # patch notes over the kit's own, and the kit's checker checks the feed and writes its startup copy.
           python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only launcher-v1
           python3 -B tools/stargrim/launcher.py --kit "$RUNNER_TEMP/downloads/Stargrim-Launcher-v1-Kit.zip" \
             --stage "$RUNNER_TEMP/launcher"
           cp -R "$RUNNER_TEMP/launcher/launcher" target/served/launcher
+          cp "$RUNNER_TEMP/patch-notes.json" target/served/launcher/
           cp server/site/_headers target/served/
           npx vite build --mode panel
           npx wrangler deploy --config server/site/wrangler.jsonc --domain "$DOMAIN"
