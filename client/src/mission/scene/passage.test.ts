@@ -169,11 +169,17 @@ test('the connectors are the room’s own, stop for stop', () => {
 });
 
 test('a bearing out of a side aisle clears the end of each island before returning to the centre', () => {
-  for (const [x, z, w, d, side] of [
-    [-19.75, 384, 1.65, 7, -1],
-    [6, 143, 2.1, 6.6, -1],
-    [-11.65, 9, 3, 6.4, 1],
+  const rust = readFileSync(new URL('../../../../crates/mission/src/maze.rs', import.meta.url), 'utf8');
+  for (const [name, side] of [
+    ['WARD', -1],
+    ['GLASS', -1],
+    ['CARGO', 1],
   ] as const) {
+    const island = rust.match(
+      new RegExp(`const ${name}: Wall = Wall \\{ x: ([^,]+), z: ([^,]+), w: ([^,]+), depth: ([^,]+),`),
+    );
+    const [x, z, w, d] = island!.slice(1).map(Number) as [number, number, number, number];
+    assert.ok([x, z, w, d].every(Number.isFinite), name);
     const wall: Wall = { ...seal, kind: 'hull', x, z, w, d, high: 8 };
     for (const direction of [-1, 1]) {
       const start = x + side * (w / 2 + 0.73);
