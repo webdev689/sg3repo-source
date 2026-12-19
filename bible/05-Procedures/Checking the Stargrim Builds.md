@@ -42,8 +42,8 @@ The game entry is `client/src/page/main.ts`. It starts the game worker. The comp
 share protocol 3393962747 and campaign fingerprint 439d0a1b61ba91d2. Use a fresh local profile in practice
 for the full introduction. Production profiles and audio preferences keep their existing keys.
 
-Place `Stargrim-Original-Audio-v15-Kit.zip` beside the checkout. This pack contains the cinematic tracks,
-art, rigs, room beds, music and effects used by this build. The pinned archive is 431704070 bytes. Its
+The `audio-v15` download contains the cinematic tracks, art, rigs, room beds, music and effects used by
+this build. The pinned archive is 431704070 bytes. Its
 SHA-256 is `3d6295e1340771d3e5a7e7e8a2a26d7230b9add5d2c4563d180fb3c3f848a079`.
 The importer checks the archive and every selected file before publishing the new directory. The stage
 must be outside the checkout. Never replace an existing stage in place.
@@ -52,13 +52,14 @@ must be outside the checkout. Never replace an existing stage in place.
 npm ci
 cargo xtask schema
 cargo xtask wasm
-python3 -B tools/stargrim/art.py --kit ../Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15
+python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
 python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
 ```
 
-For deployment, make the same ZIP available in the external asset cache before asking the art tool to
-fill missing objects. The original volumes alone cannot reconstruct the new route's assets.
+For offline use, put the ZIP in `../sg3-packs` and omit `--fetch`. When the deployment needs missing
+objects, the art tool can fetch the verified kit into its external cache.
 See [[The Art]], [[First Contact]] and [[The Original Audio v15 Mix]].
 
 - Check the ship crossing, high survey, wreck, worn militia commander and first control. Check traversal
@@ -88,7 +89,7 @@ The Hollow Orbit. It checks the offline page byte for byte and runs the mission 
 Only `--play` runs code from the verified mission package.
 
 - For the mission alone, append `--only mission`. It needs just the opening volume and no zstd.
-- For an offline check, supply the seven downloads or the original packages in one folder and omit `--fetch`.
+- For an offline check, supply the downloads or the original packages in one folder and omit `--fetch`.
   If a cached file fails verification, move that file out of the cache before fetching it again.
 - To inspect the inventory, run `python3 -B tools/stargrim/intake.py --list`.
   To test the loader without media or network access, run `python3 -B tools/stargrim/test_intake.py`.

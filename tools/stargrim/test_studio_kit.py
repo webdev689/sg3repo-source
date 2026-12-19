@@ -18,6 +18,16 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+class PublishedKitTests(unittest.TestCase):
+    def test_the_published_kit_matches_the_runtime_pin(self):
+        intake = studio_kit.intake
+        pack = intake.read_rows("packs.tsv", "key")["audio-v15"]
+        volume = intake.read_rows("delivery.tsv", "volume")[pack["volume"]]
+        for field, expected in studio_kit.KIT.items():
+            self.assertEqual(pack[field], expected)
+            self.assertEqual(volume[field], expected)
+
+
 class StudioTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
