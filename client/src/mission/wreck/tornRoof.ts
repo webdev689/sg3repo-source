@@ -8,7 +8,7 @@ import { plate } from './insignia.ts';
 
 export const torn = (z: number) => z <= 16 && z >= 1;
 
-export function breachLight(g: G, t: number, steady: boolean) {
+export function tornRoof(g: G, t: number, steady: boolean) {
   if (Math.abs(g.cam.z - 8.5) > 31) return;
   const x = -15,
     top = 7.98;

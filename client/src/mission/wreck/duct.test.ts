@@ -6,7 +6,7 @@ import type { G, Point } from '../render/g.ts';
 import { rod, box, face } from '../render/geometry.ts';
 import { runs, section, type Stop } from '../passages.ts';
 import type { Run } from '../run.ts';
-import { breachLight } from './breachLight.ts';
+import { tornRoof } from './tornRoof.ts';
 import { compartments } from './compartments.ts';
 import { ducts } from './ducts.ts';
 import { faultLights } from './ductScars.ts';
@@ -170,7 +170,7 @@ test('a room lights the frame only near itself, so each fault light keeps its ow
     g.cam.z = z;
     lit.length = 0;
     turbine(g as unknown as G, 0, 0, true);
-    breachLight(g as unknown as G, 0, true);
+    tornRoof(g as unknown as G, 0, true);
     compartments(g as unknown as G, run, true);
     return lit.length;
   };

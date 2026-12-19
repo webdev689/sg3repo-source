@@ -4,7 +4,7 @@ import type { G, Point } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import { exit, nave, passage, rear } from './batches.ts';
 import { bulkheads } from './bulkhead.ts';
-import { breachLight } from './breachLight.ts';
+import { tornRoof } from './tornRoof.ts';
 import { turbine } from './turbine.ts';
 import { ducts } from './ducts.ts';
 import { hangar } from './hangar.ts';
@@ -54,7 +54,7 @@ export function ship(
   const camera = g.cam.z;
   ducts(g, t, steady, furthestZ);
   turbine(g, t, bridge, steady);
-  breachLight(g, t, steady);
+  tornRoof(g, t, steady);
   if (camera > 393) {
     const start = room(g, 430);
     start.cache('wake', () => {

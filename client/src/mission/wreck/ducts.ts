@@ -2,7 +2,7 @@
 // at the same longitudinal station as the room's simulation. Split joins at every grade.
 import type { G, Point } from '../render/g.ts';
 import { runs, section, type Stop } from '../passages.ts';
-import { torn } from './breachLight.ts';
+import { torn } from './tornRoof.ts';
 import { black, dark, edge, iron, copper, steel, warm, cold, wire, seed } from './kit.ts';
 import { abyss, brass, plate } from './insignia.ts';
 import { skin } from './skins.ts';
