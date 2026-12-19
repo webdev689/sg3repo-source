@@ -66,7 +66,7 @@ each a file under `modules/` named in `registry.ts`.
 - **Its picture and banner**: the Stargrim S and Raum, from the website's art, set on each deploy where Discord has
   none (`application.ts`).
 - **The panel**: the website's fonts, colours and cut buttons, its own page and stylesheet, under a policy that lets
-  it talk to the bot alone.
+  it talk to the bot and Cloudflare's analytics alone.
 
 ## Running it
 

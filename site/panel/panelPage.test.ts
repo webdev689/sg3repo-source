@@ -99,12 +99,12 @@ test('the panel is a page of the website, named in its foot as Discord bot, with
   );
 });
 
-test("the panel's policy is the website's but for its own script, the bot alone to talk to, and pictures from https", () => {
+test("the panel's policy is the website's but for the bot to talk to and pictures from https", () => {
   const part = (policy: string, name: string): string | undefined =>
     policy.split('; ').find((one) => one.startsWith(`${name} `));
   const panel = policyAt('/panel/');
-  assert.equal(part(panel, 'script-src'), "script-src 'self'");
-  assert.equal(part(panel, 'connect-src'), `connect-src ${BOT_ORIGIN}`);
+  assert.equal(part(panel, 'script-src'), part(policyAt('/'), 'script-src'));
+  assert.equal(part(panel, 'connect-src'), `connect-src 'self' ${BOT_ORIGIN}`);
   assert.equal(part(panel, 'img-src'), "img-src 'self' https:");
   for (const name of ['default-src', 'style-src', 'font-src', 'base-uri', 'form-action'])
     assert.equal(part(panel, name), part(policyAt('/'), name), name);
