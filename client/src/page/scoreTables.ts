@@ -52,6 +52,14 @@ export const SPACE: Readonly<Record<string, string>> = {
   title: 'bridge', survey: 'flats', wreck: 'gallery', identity: 'gallery', signal: 'gallery', hunt: 'vault',
   bulwark: 'vault', sky: 'flats', siege: 'flats', arrival: 'bridge', aftermath: 'bridge', release: 'vault',
 };
+/** The cues heard inside the wreck: moving between two of them keeps the same encounter's music. */
+export const INTERIOR: ReadonlySet<string> = new Set(['signal', 'hunt', 'pumps', 'quarantine', 'triage', 'ossuary']);
+// Reuse approved prints. Keep the same hunt loop running through the pump
+// fight, then bring the opening wreck motif back under the recorders.
+/** The cues that play another's recordings, by the cue whose they are. */
+export const TAKES: Readonly<Record<string, string>> = { pumps: 'hunt', quarantine: 'wreck' };
+/** The cues with no lead of their own, only their room. */
+export const SILENT: readonly string[] = ['triage', 'ossuary'];
 /** How much of the effects each room sends back as echoes. */
 export const DEPTH: Readonly<Record<string, number>> = { bridge: 0.28, gallery: 0.87, vault: 1, flats: 0.1 };
 /** The echoes: each one's delay, seconds, its level and its pan. */

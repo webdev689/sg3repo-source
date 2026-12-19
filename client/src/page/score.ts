@@ -10,9 +10,12 @@ import {
   RANK,
   DEPTH,
   DUCK,
+  INTERIOR,
   LIFTS,
   MOST_VOICES,
+  SILENT,
   SPACE,
+  TAKES,
   TRIM,
   VARIATION,
   WEIGHTS,
@@ -38,8 +41,6 @@ export interface ScoreState {
   readonly effects: number;
   readonly error: string;
 }
-
-const interior = new Set(['signal', 'hunt', 'pumps', 'quarantine', 'triage', 'ossuary']);
 
 export class Score {
   private audio: ScoreAudio | null = null;
@@ -157,7 +158,7 @@ export class Score {
       return;
     }
     this.arrival?.stop();
-    if (name === 'title' || name === 'identity' || (name === 'signal' && !interior.has(this.target))) {
+    if (name === 'title' || name === 'identity' || (name === 'signal' && !INTERIOR.has(this.target))) {
       if (this.audio && this.duckUntil > this.audio.currentTime) this.restoreMusic(this.audio.currentTime);
       this.cut((effect) => !['click', 'buzz', 'comm'].includes(effect), 0.084);
       this.last.clear();
@@ -165,7 +166,7 @@ export class Score {
     if (this.target === 'survey') this.cut((effect) => effect === 'convoy', 0.11);
     // The threat detector changes the musical state of the same encounter.
     // A pending door impact or first shot still belongs to that encounter.
-    const threat = interior.has(this.target) && interior.has(name);
+    const threat = INTERIOR.has(this.target) && INTERIOR.has(name);
     this.target = name;
     if (!threat) this.generation++;
     this.seq++;
@@ -361,10 +362,8 @@ export class Score {
       room = SPACE[name];
     if (!audio || !buses || !bank || !room || this.paused || (name === this.current && !this.incomplete)) return;
     const ticket = ++this.seq;
-    // Reuse approved prints. Keep the same hunt loop running through the pump
-    // fight, then bring the opening wreck motif back under the recorders.
-    const take = name === 'pumps' ? 'hunt' : name === 'quarantine' ? 'wreck' : name;
-    const silence = name === 'triage' || name === 'ossuary';
+    const take = TAKES[name] ?? name;
+    const silence = SILENT.includes(name);
     const combat = ['hunt', 'siege', 'bulwark'].includes(take);
     const id = 'orbit.score.' + take;
     const stillHere = () => ticket === this.seq && !this.paused;
