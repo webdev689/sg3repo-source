@@ -4,7 +4,7 @@ version = "0.0.0"
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
-description = "What every part of the game that steps agrees on: the tick, and the fingerprint its runs are held to."
+description = "What every part of the game that steps agrees on: the tick."
 
 [lints]
 workspace = true
