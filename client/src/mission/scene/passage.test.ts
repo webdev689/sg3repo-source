@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Run } from '../run.ts';
 import { wallInView } from '../wreck/bulkhead.ts';
@@ -152,4 +153,17 @@ test('the continuation arrow lands on the route at the edge of the map instead o
   assert.ok(waypoint.angle !== undefined);
   assert.ok(waypoint.x < map.across(0) - 30);
   assert.ok(Math.abs(waypoint.y - 89) < 0.01);
+});
+
+test('the connectors are the room’s own, stop for stop', () => {
+  const rust = readFileSync(new URL('../../../../crates/mission/src/passages.rs', import.meta.url), 'utf8');
+  const table = rust.slice(rust.indexOf('pub const RUNS'));
+  const inner = table.slice(table.indexOf('= &[') + 4, table.indexOf('\n];'));
+  const theirs = [...inner.matchAll(/&\[([^\]]*)\]/g)].map(([, run]) =>
+    [...run!.matchAll(/slice_at\(([^)]*)\)/g)].map(([, args]) => {
+      const [z, x, r, y] = args!.split(',').map(Number);
+      return { x, z, r, y };
+    }),
+  );
+  assert.deepEqual(theirs, runs);
 });

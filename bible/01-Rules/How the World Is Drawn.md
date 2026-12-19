@@ -4,6 +4,8 @@ status: in force
 ---
 # How the World Is Drawn
 
+ChatGPT's rule, which came with its build ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
+
 Choose how to draw **each part** by what the player sees it do. Keep the approved art, scale, materials and
 animation. The same rules hold in a mission, on the vessel, in the city and in a film.
 

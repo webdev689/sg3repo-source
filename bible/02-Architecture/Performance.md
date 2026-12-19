@@ -16,13 +16,14 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
 ## How it works
 
 - **Threads.** The page hears the player, plays sound and shows the menus; the game runs in a worker of its own
-  ([[The Game Thread]]); a room played alone runs in a third ([[The Room]]). The browser does the rest off all three:
-  it draws the 2D layer's canvas and stacks it over the game's, and plays sound on its audio thread.
+  ([[The Game Thread]]); a room played alone runs in a third ([[The Room]]). The browser does the rest off all three: it
+  draws the 2D layer's canvas and stacks it, and the foreground's, over the game's, and plays sound on its audio thread.
 - **The world is small.** The mission draws its world and the Keel at the reference's 768×432, or 432 lines on a
   wider screen, and the GPU scales them up with square pixels ([[GPU Drawing]]). The GPU's work hardly grows with the
   screen, so there is no render scale to turn down.
 - **Nothing the size of the screen is copied in a frame.** The 2D layer, twice the world's size, is a canvas of its
-  own over the game's, as ChatGPT's page had it, and never passes through the game's canvas.
+  own over the game's, as ChatGPT's page had it, and never passes through the game's canvas. The foreground, which
+  only the hull crossing and the transfer scan draw into above the HUD, is a single pixel the rest of the time.
 - **No read back waits on the GPU.** A canvas the mission reads back with `getImageData` is drawn by the GPU unless
   it is made `willReadFrequently`, and its read waits for every frame the GPU still has to draw. A surface only copied
   into is made that way, as ChatGPT's `arms.js` makes them (`page(w, h, true)`): the held weapon's cel, read each time

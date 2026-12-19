@@ -1,4 +1,13 @@
-# Stargrim audio studio v15
+---
+type: procedure
+code:
+  - tools/stargrim/studio/render.py
+  - tools/stargrim/studio/approved.sha256
+  - tools/stargrim/studio/mixes.tsv
+---
+# Rebuilding the Audio
+
+ChatGPT's audio studio for [[The Original Audio v15 Mix]], kept as it came.
 
 The offline instruments generate 217 WAV masters from code. The six speech takes use
 the game’s own `client/src/page/blurbVoice.ts` and `blurbPlan.ts`. The build reads

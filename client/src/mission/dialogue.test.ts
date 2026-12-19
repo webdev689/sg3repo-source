@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { MissionState, Step } from '../rules/mission.ts';
 import { tagAction } from './records.ts';
@@ -258,4 +259,40 @@ test('a visor receipt from the seal does not suppress the next breaker call', ()
   const linked = sample('breach', 56, 0, 1, { p: { x: -26, z: 196 }, note: feedback });
   assert.match(d.read(linked, false).say, /West is up/);
   assert.equal(d.read({ ...linked, age: 56.5, t: 156.5 }, false).note?.who, 'Venn');
+});
+
+const rust = (file: string) => readFileSync(new URL(`../../../crates/mission/src/${file}`, import.meta.url), 'utf8');
+
+test('the lost team and their tags are the room’s own', () => {
+  const tables = rust('tables.rs');
+  const table = tables.slice(
+    tables.indexOf('pub const LOST_TEAM'),
+    tables.indexOf('\n];', tables.indexOf('pub const LOST_TEAM')),
+  );
+  const theirs = [...table.matchAll(/Fallen \{([^}]*)\}/g)].map(([, body]) => {
+    const field = (name: string) => new RegExp(`${name}: ("[^"]*"|[-\\d.]+)`).exec(body!)![1]!;
+    const text = (name: string) => JSON.parse(field(name)) as string;
+    return {
+      x: Number(field('x')),
+      z: Number(field('z')),
+      id: Number(field('id')),
+      name: text('name'),
+      role: text('role'),
+      line: text('line'),
+    };
+  });
+  assert.deepEqual(theirs, lostTeam);
+});
+
+test('a tag is offered where and when the room reads one', () => {
+  const run = rust('run.rs');
+  const body = run.slice(run.indexOf('pub fn read_tag'), run.indexOf('\n    }\n', run.indexOf('pub fn read_tag')));
+  assert.deepEqual(
+    [...body.matchAll(/Step::(\w+)/g)].map(([, step]) => step!.toLowerCase()),
+    ['survivors', 'vault', 'breach'],
+  );
+  assert.deepEqual(
+    [...body.matchAll(/< ([\d.]+)\)/g)].map(([, n]) => Number(n)),
+    [5, 2.72, 12],
+  );
 });
