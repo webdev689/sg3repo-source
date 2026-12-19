@@ -184,6 +184,12 @@ jobs:
           cp -R "$RUNNER_TEMP/website/website-v2/site/." target/served/
           rm target/served/*.html target/served/*.js target/served/*.css target/served/*.json
           find site -maxdepth 1 -type f -exec cp {} target/served/ \;
+          # ChatGPT's launcher under /launcher/: its kit brings the media, site/launcher/ the code over the kit's own,
+          # and the kit's checker writes the feed's startup copy.
+          python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only launcher-v1
+          python3 -B tools/stargrim/launcher.py --kit "$RUNNER_TEMP/downloads/Stargrim-Launcher-v1-Kit.zip" \
+            --stage "$RUNNER_TEMP/launcher"
+          cp -R "$RUNNER_TEMP/launcher/launcher" target/served/launcher
           cp server/site/_headers target/served/
           npx vite build --mode panel
           npx wrangler deploy --config server/site/wrangler.jsonc --domain "$DOMAIN"
@@ -207,6 +213,9 @@ jobs:
           page=$(curl -fsS --max-time 15 "https://$DOMAIN/") || page=""
           [[ $page == *'<title>Stargrim'* ]] ||
             { echo "::error::https://$DOMAIN/ did not answer with the website."; exit 1; }
+          page=$(curl -fsS --max-time 15 "https://$DOMAIN/launcher/") || page=""
+          [[ $page == *'<title>Stargrim · Launcher'* ]] ||
+            { echo "::error::https://$DOMAIN/launcher/ did not answer with the launcher."; exit 1; }
           status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "https://$DOMAIN/no-such-page/")
           [ "$status" = 404 ] || { echo "::error::An address with no file answered $status, not 404."; exit 1; }
           # www's name is seconds old, and a resolver that asked too soon keeps "no such name" for a while, so it is

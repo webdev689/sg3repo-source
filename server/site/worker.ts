@@ -5,7 +5,7 @@ export interface Env {
   readonly ASSETS: Fetcher;
 }
 
-/** The website's film and sound, whole or in the part a browser asks for. */
+/** The film and sound of the website and the launcher, whole or in the part a browser asks for. */
 export default {
   fetch: (request, env) => answer(request, env.ASSETS),
 } satisfies ExportedHandler<Env>;

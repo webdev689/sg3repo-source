@@ -1,5 +1,6 @@
-// stargrim.com's film and sound. Cloudflare sends a static asset whole even where a byte range is asked, so these
-// come through here, which sends the part: a browser seeks with parts, and Safari plays a video only by them.
+// stargrim.com's film and sound, the website's and the launcher's. Cloudflare sends a static asset whole even where a
+// byte range is asked, so these come through here, which sends the part: a browser seeks with parts, and Safari plays
+// a video only by them.
 
 /** The static assets, as much of their binding as this reads. */
 export interface Assets {
