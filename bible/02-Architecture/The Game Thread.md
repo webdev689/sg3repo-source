@@ -81,7 +81,8 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
   an older build holds the database open, or the database does not open or answer a read within 3 seconds, saves last
   the visit only, and the console says so once. A read that fails or comes late is not taken for nothing saved: the
   database is let go for the visit, so nothing kept is written over. A tab lets the database go as a newer build asks to
-  change it.
+  change it. One the browser closes under the page is opened afresh at the next save; where the browser does not say
+  so, the save that finds it closed lasts the visit only.
 - **Frames.** The game thread runs its frames on its own `requestAnimationFrame` (`game/frames.ts`). Each frame sizes
   the canvas to the page's latest view; the shell (`game/shell.ts`, ChatGPT's `game.js`) hears the frame's input, the
   run plays the ticks the frame's time adds up to at 60 a second, each tick's input going to the room's link with the
@@ -106,5 +107,6 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
 
 - A browser without WebGPU in a worker, or without `OffscreenCanvas`, is told so and plays nothing.
 - Keys, the mouse and the form's buttons reach the run as acts on the next tick, where ChatGPT's page changed the run
-  at once: up to a tick later.
+  at once: up to a tick later. A tick takes acts up to the 256 bytes of JSON the room takes ([[Messages]]); the rest
+  wait for the ticks after, in order.
 - The title film's frames reach the game from the page, one frame late.

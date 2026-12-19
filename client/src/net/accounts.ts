@@ -9,6 +9,9 @@ export const PATIENCE_MS = 10_000;
 
 /** A session token as the accounts make one. */
 const TOKEN = /^[0-9a-f]{64}$/;
+/** What the accounts say of a named account's session unseen for 30 days, which they end (`LAPSED`,
+ *  `server/accounts/sessions.ts`). */
+const LAPSED = 'Your sign-in lapsed after 30 days away: sign in again.';
 
 /** Runs `held` while this tab alone, of all the browser's, holds the lock `name`, and answers what it comes to. */
 export type Locks = <T>(name: string, held: () => Promise<T>) => Promise<T>;
@@ -57,6 +60,8 @@ export class AccountLink {
   private readonly locks: Locks;
   /** The session as it is being asked for, or as it was found: one at a time, so two asks make one guest. */
   private session: Promise<string> | null = null;
+  /** The accounts' words for a sign-in that lapsed, which the account screen shows; null while they said none. */
+  said: string | null = null;
 
   /** The accounts at `origin`, the token kept in `store`, which the browser's tabs share under `locks`. */
   constructor(
@@ -74,15 +79,17 @@ export class AccountLink {
     return `session@${this.origin}`;
   }
 
-  /** A one-time ticket to join `room`. A token the accounts no longer know (their database made afresh) is let go
-   *  and a new guest made, once. Throws `SignInDown` when the accounts give none, `TooManyTries` when they refuse for
-   *  too many (`TooManyNewPlayers` for a guest), and `NotReached` when they are not reached. */
+  /** A one-time ticket to join `room`. A token the accounts no longer know (their database made afresh), or whose
+   *  sign-in lapsed (their words for it kept in `said`), is let go and a new guest made, once. Throws `SignInDown` when
+   *  the accounts give none, `TooManyTries` when they refuse for too many (`TooManyNewPlayers` for a guest), and
+   *  `NotReached` when they are not reached. */
   async ticket(room: string): Promise<string> {
     for (let tries = 0; tries < 2; tries++) {
       const asked = this.token();
       const answer = await this.post('/v1/ticket', { room }, await asked);
       heldToLimit(answer);
       if (answer.status === 401) {
+        if (answer.body['error'] === LAPSED) this.said = LAPSED;
         this.forget(asked);
         continue;
       }
@@ -122,7 +129,7 @@ export class AccountLink {
     const token = answer.body['token'];
     if (answer.status === 200 && typeof token === 'string' && TOKEN.test(token)) {
       await this.locks(this.key, () => this.store.keep(this.key, token));
-      this.session = Promise.resolve(token);
+      [this.session, this.said] = [Promise.resolve(token), null];
       return null;
     }
     const why = answer.body['error'];

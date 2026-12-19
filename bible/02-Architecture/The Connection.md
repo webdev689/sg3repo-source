@@ -35,7 +35,8 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   ([[Accounts]]). A token the store does not read within its 3 seconds is played without: the visit's guest is held in
   memory, and the one kept is left for the next visit ([[The Game Thread]]). Two asks at once make one guest, and so do
   two tabs on a first visit where the browser has Web Locks: one tab at a time reads, makes and keeps the token. A token
-  the accounts no longer know is let go and a new guest made, once. The account screen registers the guest under a
+  the accounts no longer know is let go and a new guest made, once; one whose sign-in lapsed too, and the account
+  screen shows the accounts' words for it, as it shows their refusals. The account screen registers the guest under a
   username and password, or signs a returning player in on any device, its session then kept in place of the guest's
   ([[A Returning Player Signs In on Any Device]]). After a sign-in to another account the link leaves the room and joins
   again at once (`rejoin`), with a ticket for that account, so the room loads its file. An ask unanswered after 10
@@ -76,7 +77,8 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 - **Joining again** waits 1, 2, 4 and 8 seconds, then 15 between tries; the waits start over once a join has held a
   minute. Online, a wait that ends in a tab that has played no tick for a quarter of a second, a hidden tab, joins at
   the next tick it plays instead: joining by itself, it would spend a ticket, and take the room from the tab the
-  player plays in. Alone, the wait alone decides. The line goes once the room welcomes the player again.
+  player plays in. A tab that has never played joins when the wait ends, as the game plays no tick before its first
+  welcome. Alone, the wait alone decides. The line goes once the room welcomes the player again.
 - **A quiet room.** A room that says nothing for 5 seconds, when it answers thirty times a second, is let go
   and joined again, as a network gone silent can leave a socket open long after. The 5 seconds start when the socket
   is opened, with the ticket in hand, so a socket that never answers is let go and tried again the same way.

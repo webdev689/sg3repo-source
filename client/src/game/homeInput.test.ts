@@ -63,6 +63,12 @@ test('input that straddles a transfer cannot send the player away from the spawn
   assert.equal(leaving.use, false);
 });
 
+test('Meta coming up lets every key go, as macOS sends no keyup for a key let go while Cmd is down', () => {
+  const { frame } = player();
+  assert.equal(frame([key('w')]).z, 1);
+  assert.equal(frame([key('Meta', false)]).z, 0);
+});
+
 test('the left thumb can run while a second finger looks, then taps to talk', () => {
   const { frame, actions } = player();
   const move = frame([

@@ -27,9 +27,9 @@ code:
 # Accounts
 
 Sign-in. Every player is an account from their first visit: a guest, kept by a token their browser holds. A guest
-may take a username and a password, and then sign in with them from any browser: the accounts offer it, and the
-game does not show it yet. The rooms learn who joins them through a one-time ticket, never the player's token.
-Ported from No Shores ([[The Accounts]]).
+may take a username and a password, and then sign in with them from any browser, on the game's account screen
+([[A Returning Player Signs In on Any Device]]). The rooms learn who joins them through a one-time ticket, never the
+player's token. Ported from No Shores ([[The Accounts]]).
 
 ## How it works
 
@@ -51,9 +51,10 @@ Ported from No Shores ([[The Accounts]]).
 
 - **Sessions.** A token is 256 random bits, sent only as `Authorization: Bearer <64 hex>`, never a cookie or in the
   address, and kept only as its SHA-256, so a copy of the database signs no one in. A named account's session lapses
-  after 30 days unseen; a guest's never does, as its token is its only way back. `seen_at` moves at most once an hour,
-  so a request is not a write. An account keeps at most 20 sessions, those it used last: in the same write that
-  makes one more, the one seen longest ago ends, so no account's sign-ins fill the database.
+  after 30 days unseen, and the browser that comes back is told so, which ends it; a guest's never does, as its token
+  is its only way back. `seen_at` moves at most once an hour, so a request is not a write. An account keeps at most
+  20 sessions, those it used last: in the same write that makes one more, the one seen longest ago ends, so no
+  account's sign-ins fill the database.
 - **Only the game's pages may ask**: the origins in `PAGES`, apart by spaces, or with none listed, a page on the
   loopback address, the rule the rooms hold joins to ([[The Server]]). Any other page is refused (403) before anything
   is counted or read, and is not let read why, so it can neither spend its visitors' addresses on the limits nor read
@@ -88,8 +89,8 @@ Ported from No Shores ([[The Accounts]]).
 - **Every body** is read up to 2,048 bytes however it is sent, by its declared length and by counting the bytes, then
   parsed. Anything that throws is answered as JSON: 409 for a write a constraint refused, else 500.
 - **Housekeeping** runs on the hour, by a Cron Trigger, never on a request: counts whose window ended (so an address in
-  a key lives about two hours at most), tickets past their minute, lapsed named sessions, and guests unused 30 days,
-  each with all that hangs off it.
+  a key lives about two hours at most), tickets past their minute, and guests unused 30 days, each with all that hangs
+  off it. A lapsed named session is kept until its browser comes back to be told it lapsed, or the account's 20 end it.
 - **Migrations** (`server/accounts/migrations/`) only ever move forward, and each is written so the code before it
   and after it both run on it, whichever deploys first.
 - **Tests** run every rule on `node:sqlite` in memory, made by the real migrations, behind the same slice of D1 the

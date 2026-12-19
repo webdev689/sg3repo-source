@@ -53,7 +53,9 @@ export function hear(shell: Shell, events: readonly InputEvent[], view: View): v
 
 function key(shell: Shell, k: string, down: boolean, repeat: boolean): void {
   if (!down) {
-    shell.pressed.delete(k);
+    // macOS sends no keyup for a key let go while Cmd is down.
+    if (k === 'meta') shell.pressed.clear();
+    else shell.pressed.delete(k);
     return;
   }
   if (!shell.initialized || (k === ' ' && repeat)) return;

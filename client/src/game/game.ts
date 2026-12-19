@@ -121,7 +121,12 @@ export async function runGame(
   const shell = new Shell(
     {
       land: () => home.enter(shell),
-      menus: (menu) => platform.menus(menu),
+      menus: (menu) => {
+        platform.menus(menu);
+        // A sign-in that lapsed is said under the account form, as the accounts' refusals are.
+        if (menu.kind === 'menu' && menu.menu?.kind === 'account' && accounts?.said)
+          platform.menus({ kind: 'accountRefused', why: accounts.said });
+      },
       score: (command) => platform.sound.score(command),
       lock: (want) => platform.lock(want),
       film: (play) => platform.playFilm(play),

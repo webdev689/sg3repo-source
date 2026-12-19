@@ -73,11 +73,17 @@ export function openStore(factory: IDBFactory | undefined, patienceMs = STORE_PA
     return undefined;
   };
   // A newer build in another tab asks to change the database: it is let go, so that tab is not blocked in turn, and
-  // opened afresh at its next use, which this older build is refused, so it plays on with what it holds.
+  // opened afresh at its next use, which this older build is refused, so it plays on with what it holds. One the
+  // browser closes under the page (an app sent to the background, the site's data cleared) is opened afresh too,
+  // unless a read that failed let it go for the visit.
   const letGo = (reachedDatabase: IDBDatabase): IDBDatabase => {
+    const opening = database;
     reachedDatabase.onversionchange = () => {
       reachedDatabase.close();
       database = null;
+    };
+    reachedDatabase.onclose = () => {
+      if (database === opening) database = null;
     };
     return reachedDatabase;
   };
@@ -96,13 +102,17 @@ export function openStore(factory: IDBFactory | undefined, patienceMs = STORE_PA
     },
     async keep(key, value) {
       held.set(key, value);
-      const reachedDatabase = await reached();
+      const opening = reached();
+      const reachedDatabase = await opening;
       if (!reachedDatabase) return;
       try {
         const transaction = reachedDatabase.transaction(TABLE, 'readwrite');
         transaction.objectStore(TABLE).put(value, key);
         await written(transaction);
       } catch (error) {
+        // A connection the browser closed without saying so is opened afresh at the next keep.
+        if (error instanceof DOMException && error.name === 'InvalidStateError' && database === opening)
+          database = null;
         refused(error);
       }
     },

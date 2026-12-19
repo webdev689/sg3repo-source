@@ -184,3 +184,46 @@ test('the table is made only where the database lacks it', async () => {
     assert.deepEqual(made, existing.length ? [] : ['kept'], `with ${existing.join() || 'no table'}`);
   }
 });
+
+test('a connection the browser closes under the page, saying so or not, is opened afresh: later keeps reach the disk', async () => {
+  for (const saying of [true, false]) {
+    const disk = new Map<string, unknown>();
+    const opened: { closed: boolean; onclose: (() => void) | null }[] = [];
+    const factory = {
+      open: () =>
+        requestOf(() => {
+          const database = {
+            closed: false,
+            onclose: null as (() => void) | null,
+            close: () => undefined,
+            transaction: () => {
+              if (database.closed) throw new DOMException('The database connection is closing.', 'InvalidStateError');
+              const transaction = {
+                error: null,
+                oncomplete: null as (() => void) | null,
+                objectStore: () => ({
+                  put: (value: unknown, key: string) =>
+                    setTimeout(() => (disk.set(key, value), transaction.oncomplete?.()), 0),
+                }),
+              };
+              return transaction;
+            },
+          };
+          opened.push(database);
+          return database;
+        }),
+    } as unknown as IDBFactory;
+    await warnings(async () => {
+      const store = openStore(factory);
+      await store.keep('file', 1);
+      const first = opened[0];
+      assert.ok(first);
+      first.closed = true;
+      if (saying) first.onclose?.();
+      await store.keep('file', 2);
+      assert.equal(disk.get('file'), saying ? 2 : 1, 'unsaid, the keep that finds the connection closed is held');
+      await store.keep('file', 3);
+    });
+    assert.equal(disk.get('file'), 3);
+  }
+});

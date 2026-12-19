@@ -22,6 +22,10 @@ import { type Kit, menuOf, pausedOf } from './menuState.ts';
 import { ThreatMusic } from './threatMusic.ts';
 import { SpeechTrack } from './speechTrack.ts';
 
+/** The most bytes of JSON one tick's acts may take: the room refuses a message past it whole (`ACTS_MOST`,
+ *  `crates/protocol/src/to_room.rs`). */
+const ACTS_MOST = 256;
+
 /** What the shell asks of the page and the game around it. */
 export interface ShellOut {
   menus(said: MenuSaid): void;
@@ -88,8 +92,6 @@ export class Shell {
   /** The look the mouse or a finger left the player at, which the next tick takes. */
   look: [number, number] | null = null;
   private acts: MissionAct[] = [];
-  /** Pauses asked and not yet applied: each turns the run's pause over. */
-  private toggles = 0;
   /** What the open form changed and the run has not yet taken. */
   private edits: { look?: Readonly<Record<LookPart, number>>; origin?: number; path?: number } = {};
   private skipLabel: SkipLabel = 'scene';
@@ -103,9 +105,9 @@ export class Shell {
     [this.out, this.prefs, this.kit] = [out, prefs, kit];
   }
 
-  /** Whether the run is paused, with the pauses asked of the next tick. */
+  /** Whether the run is paused, with the pauses asked and not yet taken: each turns the run's pause over. */
   get paused(): boolean {
-    return !!this.run && this.run.paused !== (this.toggles % 2 === 1);
+    return !!this.run && this.run.paused !== (this.acts.filter((act) => act === 'pause').length % 2 === 1);
   }
 
   /** The player's file as the menus have changed it: the look, the origin and the path as the forms show them. */
@@ -139,15 +141,21 @@ export class Shell {
     if (profile && this.run) this.out.portrait(profile, this.run.t);
   }
 
-  /** What the next tick applies besides the controls: the look and the acts. Taken once. */
+  /** What the next tick applies besides the controls: the look and the acts. Taken once. Acts past what the room
+   *  takes in one tick wait for the next, the first always taken, so none waits for good. */
   take(): Pick<MissionInput, 'look' | 'acts' | 'fire'> {
+    const fits = (count: number) =>
+      new TextEncoder().encode(JSON.stringify(this.acts.slice(0, count))).length <= ACTS_MOST;
+    let count = 1;
+    while (count < this.acts.length && fits(count + 1)) count++;
+    const acts = this.acts.splice(0, count);
     const taken = {
       ...(this.triggerTap && this.playable() && { fire: true }),
       ...(this.look && { look: this.look }),
-      ...(this.acts.length > 0 && { acts: this.acts }),
+      ...(acts.length > 0 && { acts }),
     };
     this.triggerTap = false;
-    [this.look, this.acts, this.toggles] = [null, [], 0];
+    this.look = null;
     return taken;
   }
 
@@ -157,7 +165,7 @@ export class Shell {
     this.dialogue = new OrbitDialogue();
     this.music = new ThreatMusic();
     this.wrist.reset();
-    [this.acts, this.toggles, this.look, this.edits] = [[], 0, null, {}];
+    [this.acts, this.look, this.edits] = [[], null, {}];
     this.closeMenu();
     this.stepped(run, events);
   }
@@ -292,7 +300,6 @@ export class Shell {
     if (!run || run.dead || (this.route && this.route !== 'paused')) return;
     if (['title', 'crossing', 'transit'].includes(run.step)) return;
     this.act('pause');
-    this.toggles++;
     const paused = this.paused;
     if (paused) {
       this.release();
