@@ -110,7 +110,9 @@ export class HomeInput {
         case 'key': {
           const key = event.key.toLowerCase();
           if (!event.down) {
-            this.keys.delete(key);
+            // macOS sends no keyup for a key let go while Cmd is down.
+            if (key === 'meta') this.keys.clear();
+            else this.keys.delete(key);
             break;
           }
           if (event.repeat) break;

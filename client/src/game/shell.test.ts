@@ -201,6 +201,14 @@ test("keys between ticks are the next tick's acts, taken once; a key held repeat
   assert.deepEqual(shell.take(), { acts: ['switch'] }, 'the wheel switches in play');
 });
 
+test('Meta coming up lets every key go, as macOS sends no keyup for a key let go while Cmd is down', () => {
+  const { shell } = shellAt('search');
+  hear(shell, [key('w'), key('d')], VIEW);
+  assert.equal(controls(shell, null).z, 1);
+  hear(shell, [key('Meta', false)], VIEW);
+  assert.deepEqual([controls(shell, null).x, controls(shell, null).z], [0, 0]);
+});
+
 test("the title's keys: Enter begins the crossing, V and B the practices, Escape nothing", () => {
   const { shell, score, asked, said, clear } = shellAt('title');
   clear();
