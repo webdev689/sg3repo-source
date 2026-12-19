@@ -3,6 +3,7 @@ mod common;
 
 use common::{FIRE, IDLE, PLAIN, Rig};
 use core::f64::consts::FRAC_PI_2;
+use mission::json::{Value, parse};
 use mission::maze::{Structure, WALLS};
 use mission::{Command, Held, Step};
 
@@ -101,4 +102,24 @@ fn intact_bulkheads_shield_the_player_from_a_live_frag() {
         rig.ticks(100, IDLE);
         assert_eq!(rig.run.player.hp < 100., x < 7.);
     }
+}
+
+#[test]
+fn wall_at_looks_wherever_the_room_stands_a_wall() {
+    // `wall_at` answers nothing outside its own z bands: a wall beyond them would still block bodies and shots.
+    let mut rig = pilot(Step::Search, 0., 300.);
+    rig.run.fall_at = Some(rig.run.t);
+    let state = parse(&rig.run.state_json()).expect("state");
+    let Some(Value::Array(walls)) = state.get("walls") else { panic!("missing walls") };
+    assert_eq!(walls.len(), WALLS.len() + 2, "the walls, the turbine's well and the fallen rack");
+    for wall in walls {
+        let number = |key: &str| wall.get(key).and_then(Value::number).expect("wall dimension");
+        let (x, z, depth, high) = (number("x"), number("z"), number("d"), number("high"));
+        // A hair of padding: the turbine's gate in `wall_at` ends exactly on its screens' outer faces.
+        for end in [-0.5, 0., 0.5] {
+            assert!(rig.run.wall_at(x, z + end * depth, 1e-6) >= high, "the wall at {x}, {z}");
+        }
+    }
+    assert!(rig.run.contact_closed());
+    assert!(rig.run.wall_at(0., 284., 0.) > 4., "the closed shutter, which the room draws apart");
 }
