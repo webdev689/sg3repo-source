@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fakeBucket, freshDatabase, standWorker } from './botForTests.ts';
+import { fakeSql } from './discordForTests.ts';
+import { BotGateway } from './gateway.ts';
 import { mediaKey } from './media.ts';
-import { tick } from './worker.ts';
+import { type Env, tick } from './worker.ts';
 import { CLOSED_TICKET_KEEP_S, LEFT_KEEP_S, SERVER_TABLES, forgetLeftServers } from './store.ts';
 
 const NOW_S = Date.UTC(2026, 10, 15) / 1000;
@@ -116,4 +118,38 @@ test('the hourly clock takes a forgotten server’s pictures out of the bucket, 
   assert.equal(bucket.held.has(mediaKey('picture1')), false, 'the picture left the bucket');
   const served = await bot.call(new Request('https://bot.test/v1/media/picture1.png'));
   assert.equal(served.status, 404, 'and is served no more');
+  const told = bot.gateway.asked.find((asked) => asked.path === '/forget');
+  assert.deepEqual(told?.body, { guildIds: ['gone'] }, 'the Gateway is told to forget it too');
+});
+
+test('the Gateway forgets a server it is told to: its messages, members, voice seats and invites; others stay', async () => {
+  const sql = fakeSql();
+  const storage = {
+    sql,
+    get: () => Promise.resolve(undefined),
+    put: () => Promise.resolve(),
+    delete: () => Promise.resolve(),
+    setAlarm: () => Promise.resolve(),
+  };
+  const gateway = new BotGateway({ storage }, { BOT_DB: freshDatabase() } as unknown as Env);
+  for (const guildId of ['gone', 'here']) {
+    const message = { id: `m-${guildId}`, guildId, channelId: 'c', authorId: 'u', author: 'u', files: [] };
+    gateway.cache.putMessage({ ...message, content: 'hi', at: 1 });
+    gateway.cache.putMember(guildId, 'u', { nick: 'nick', roles: ['r'] });
+    gateway.cache.putVoice(guildId, 'u', 'c', 1);
+    gateway.cache.putInvites(guildId, [{ code: 'code', uses: 1, inviterId: 'u' }], 1);
+  }
+  const told = { method: 'POST', body: JSON.stringify({ guildIds: ['gone'] }) };
+  assert.equal((await gateway.fetch(new Request('https://gateway/forget', told))).status, 200);
+  const tables = sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
+    .toArray()
+    .map((row) => String(row.name));
+  assert.equal(tables.length, 5);
+  const count = (table: string, guildId: string) =>
+    Number(sql.exec(`SELECT COUNT(*) AS n FROM ${table} WHERE guild_id = ?`, guildId).toArray()[0]?.n);
+  for (const table of tables) {
+    assert.equal(count(table, 'gone'), 0, `${table}: gone`);
+    assert.equal(count(table, 'here'), 1, `${table}: still joined`);
+  }
 });

@@ -1,7 +1,8 @@
 // The Gateway object's own memory of what Discord does not resend: a message's words before it was edited or
 // deleted, a member's nickname and roles before they changed, where each member sits in voice, and each invite's
 // use count. It lives in the Durable Object's SQLite, beside the socket that feeds it, so a busy server costs no
-// database writes. Messages are kept a set number of days and then swept.
+// database writes. Messages are kept a set number of days and then swept; a server the bot has left is forgotten
+// here when its rows in the database are.
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS msg (id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL,
@@ -66,6 +67,8 @@ export interface Cache {
     readonly counts: Map<string, { readonly uses: number; readonly inviterId: string }>;
   };
   putInvites(guildId: string, list: readonly InviteCount[], readAt: number): void;
+  /** Forget everything kept for a server: done once the bot has left it for good. */
+  forgetServer(guildId: string): void;
 }
 
 const listOf = (text: unknown): string[] => {
@@ -176,6 +179,10 @@ export function createCache(sql: SqlLike): Cache {
           invite.uses,
           invite.inviterId,
         );
+    },
+    forgetServer(guildId) {
+      for (const table of ['msg', 'member', 'voice', 'invite', 'invite_read'])
+        sql.exec(`DELETE FROM ${table} WHERE guild_id = ?`, guildId);
     },
   };
 }

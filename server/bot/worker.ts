@@ -189,12 +189,17 @@ export async function tick(env: Env, nowMs: number, execution: Execution, over: 
     sessionMaxS: SESSION_MAX_S,
   });
   // a picture the bucket will not let go of now is logged and stays; the bot never names it again
-  await forgetLeftServers(env.BOT_DB, Math.floor(nowMs / 1000), async (ids) => {
+  const forgotten = await forgetLeftServers(env.BOT_DB, Math.floor(nowMs / 1000), async (ids) => {
     for (const id of ids)
       await env.BOT_MEDIA?.delete(mediaKey(id)).catch((error) =>
         console.warn(`[bot] a picture stayed: ${errorWords(error)}`),
       );
   });
+  // the Gateway's own memory of those servers goes too; one it does not take now is logged and stays
+  if (forgotten.length > 0)
+    await askGateway(env, '/forget', { method: 'POST', body: JSON.stringify({ guildIds: forgotten }) }).catch((error) =>
+      console.warn(`[bot] the Gateway kept a server it was told to forget: ${errorWords(error)}`),
+    );
 }
 
 export default {
