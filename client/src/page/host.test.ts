@@ -18,6 +18,7 @@ function hostWith(overrides: Partial<HostParts> = {}) {
     game: { postMessage: (message) => posted.push(message), terminate: () => done.push('terminate') },
     canvas: {} as OffscreenCanvas,
     overlay: () => ({}) as OffscreenCanvas,
+    foreground: () => ({}) as OffscreenCanvas,
     notice: { show: (line) => shown.push(line), clear: (line) => cleared.push(line) },
     sound: {
       run: () => undefined,
@@ -60,7 +61,15 @@ test("the first view starts the game, handing it the canvas and the address's qu
     kind: 'ask',
     id: 1,
     name: 'start',
-    ask: { canvas: {}, overlay: {}, view, perf: false, search: '?rooms=ws://127.0.0.1:8787', begun: true },
+    ask: {
+      canvas: {},
+      overlay: {},
+      foreground: {},
+      view,
+      perf: false,
+      search: '?rooms=ws://127.0.0.1:8787',
+      begun: true,
+    },
   });
   host.resized(view);
   host.resized({ ...view });

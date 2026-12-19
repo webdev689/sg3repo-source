@@ -1,11 +1,16 @@
 // What the first-person arms are drawn from each frame (`paint.js` `weaponState`), as ChatGPT's build gives it to
 // `Arms.draw` and `Arms.muzzle`.
+import { kickOf, shotsFor } from '../arms/kick.ts';
+import type { Projected } from '../render/g.ts';
 import type { Gun, Run } from '../run.ts';
-import { prefs, profile, run } from './frame.ts';
+import { g, prefs, profile, run } from './frame.ts';
 import { pi } from './shared.ts';
 
 /** The arms' state: the gun in hand and its rounds, the hands' action, and the HUD panel's readings. */
 export interface WeaponState {
+  bloom?: number;
+  motion?: Run['p']['motion'];
+  gripPoint?: Projected;
   sprint: boolean;
   stepPhase: number;
   yaw: number;
@@ -35,8 +40,13 @@ export interface WeaponState {
 /** The arms' state this frame. */
 export function weaponState(): WeaponState {
   const { gun, p, ammo } = run;
+  const movement = p.motion;
+  const reach = movement?.kind === 'mantle' || movement?.kind === 'climb';
   const other = gun === 'Gatling' ? profile.starter : (ammo.Gatling ?? null) !== null ? 'Gatling' : null;
   return {
+    ...(run.trace ? { bloom: kickOf(shotsFor(run.fx), run.t, run.aim).bloom } : {}),
+    ...(movement ? { motion: movement } : {}),
+    ...(reach && movement.to ? { gripPoint: g.project(...movement.to) } : {}),
     sprint: run.sprint,
     stepPhase: p.bob / (pi * 2),
     yaw: p.yaw,

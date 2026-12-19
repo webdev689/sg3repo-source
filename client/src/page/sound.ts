@@ -42,7 +42,10 @@ export const wakesSound = (event: { readonly type: string }): boolean =>
 export type Audio = ScoreAudio & Pick<AudioContext, 'baseLatency' | 'close'>;
 
 /** The mission's score as the host plays it. */
-export type Scored = Pick<Score, 'unlock' | 'play' | 'cue' | 'fx' | 'pause' | 'volume'>;
+export type Scored = Pick<
+  Score,
+  'home' | 'play' | 'unlock' | 'cue' | 'fx' | 'blurb' | 'blurbMove' | 'pause' | 'volume'
+>;
 
 export class SoundHost {
   private audio: Audio | null = null;
@@ -115,6 +118,15 @@ export class SoundHost {
         case 'play':
           this.score.play(command.sound, command.at);
           break;
+        case 'blurb':
+          this.score.blurb(command.line, command.offset, command.gain, command.pan);
+          break;
+        case 'blurbMove':
+          this.score.blurbMove(command.gain, command.pan);
+          break;
+        case 'home':
+          this.score.home(command.action);
+          break;
         case 'cue':
           this.score.cue(command.name);
           break;
@@ -126,7 +138,7 @@ export class SoundHost {
           this.score.pause(this.pageHidden || this.gamePaused);
           break;
         case 'volume':
-          this.score.volume(command.level);
+          this.score.volume(command.level, command.speech);
           break;
         default:
           unhandled(command);

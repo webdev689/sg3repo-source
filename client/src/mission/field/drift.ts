@@ -10,23 +10,34 @@ export function drift(g: G, t: number): void {
   // A pair of burning positions beyond the aqueduct and a low-burning
   // wreck behind the spine. Plumes shear to the east with altitude.
   for (const [x, y, z, h] of [
-    [18, 0, -158, 18],
-    [-36, 0, -152, 12],
-    [55, 1, -168, 29],
+    [20, 1, -198, 28],
+    [-52, 1, -186, 26],
+    [86, 3, -205, 42],
+    [-111, 8, -275, 66],
+    [-168, 7, -218, 43],
+    [142, 9, -230, 61],
+    [102, 9, -337, 71],
+    [136, 2, -104, 38],
+    [-132, 1, -57, 45],
     [-6, 17, -27, 25],
     [15, 11, -43, 9],
     [4, 20, 6, 21],
-    [4, 1, -143, 7],
+    [-7, 1, -172, 5],
   ] as const) {
+    const surface = Math.max(y, height(x, z));
     for (let i = 0; i < 17; i++) {
       const u = ((t * 2.26) / h + i / 17) % 1,
         r = (0.91 + 2.74 * u) * sm((1 - u) * 3.1) * h * 0.133;
       if (r < 0.14) continue;
       const a = x + u * u * h * 0.38 + sin(8 * u + t * 1.5) * r * 0.11,
         c = z + u * h * 0.087 + cos(i * 7.3) * r * 0.17;
-      g.sprite(wisp(u < 0.53 ? 1 : 2), a, y + (u - 0.041) * h - r * 0.54, c, r * 0.91, r * 1.06);
+      g.sprite(wisp(u < 0.42 ? 4 : u < 0.71 ? 1 : 2), a, surface + (u - 0.041) * h - r * 0.54, c, r * 1.17, r * 1.09);
     }
-    if (y < 6) g.glow(x, y + 1.73, z, h * 0.28, '#ff7435', 0.64 + 0.27 * cos(16 * t + x));
+    if (h > 7) {
+      const flare = cos(9 * t + x) * 0.27;
+      g.glow(x, surface + h * 0.073, z, h * 0.39, '#ff7435', 1.63 + flare);
+      g.glow(x + h * 0.08, surface + h * 0.04, z + h * 0.041, h * 0.16, '#ffb05c', 1.14 - flare);
+    }
   }
   for (let i = 0; i < 23; i++) {
     const u = (i * 0.4711 + t * 0.143) % 1,
@@ -61,10 +72,10 @@ export function drift(g: G, t: number): void {
 export function gust(g: G, t: number, strafe: number): void {
   for (let j = 0; j < 4; j++) {
     const phase = (t * 0.29 + j * 0.28) % 1;
-    const x = -52 + 31.4 * j,
-      y = height(x, -145);
-    const a: V = [x, y + 0.41, -145],
-      b: V = [x - 32 + 18 * sin(j * 3.5), 52 + sin(3 * j) * 11, -204];
+    const x = -106 + 72.4 * j,
+      y = height(x, -207);
+    const a: V = [x, y + 0.41, -207],
+      b: V = [x - 32 + 18 * sin(j * 3.5), 117 + sin(3 * j) * 19, -306];
     if (phase < 0.54) {
       const p = lerpPoint(a, b, phase * 1.73),
         q = lerpPoint(a, b, phase * 1.73 + 0.054);

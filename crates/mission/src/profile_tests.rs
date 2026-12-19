@@ -2,7 +2,7 @@ use super::*;
 use crate::json::parse;
 
 /// `newFile()` as logic.js writes it, `JSON.stringify` for `JSON.stringify`.
-const NEW_FILE: &str = r#"{"version":3,"seenVault":false,"tags":0,"alias":"","look":{"face":0,"skin":2,"hair":1,"beard":1,"color":1,"headset":1,"outfit":0},"origin":0,"path":0,"starter":"","pledge":null,"planet":"Raum","save":"survey","cleared":false}"#;
+const NEW_FILE: &str = r#"{"version":3,"seenVault":false,"tags":0,"alias":"","look":{"face":0,"skin":2,"hair":1,"beard":1,"color":1,"headset":0,"outfit":4},"origin":0,"path":0,"starter":"","pledge":null,"planet":"Raum","save":"survey","cleared":false}"#;
 
 /// A fresh file named Kestrel with `overrides`' keys put over its own, each in its place or after the rest, as
 /// `{...file, ...overrides}` makes it.
@@ -89,6 +89,9 @@ fn the_origin_the_path_and_the_look_are_numbers_cut_to_their_bounds() {
         assert!(normalized(overrides).contains(&format!(r#""origin":{origin},"path":{path},"#)), "{overrides}");
     }
     let looks = [
+        (r#"{"headset":0,"outfit":4}"#, r#""headset":0,"outfit":4}"#),
+        (r#"{"headset":2,"outfit":1}"#, r#""headset":2,"outfit":1}"#),
+        (r#"{"headset":3,"outfit":3}"#, r#""headset":3,"outfit":2}"#),
         (r#"{"skin":9999,"hair":"2","eyes":-1}"#, r#""look":{"face":0,"skin":5,"hair":2,"beard":0,"#),
         ("null", r#""look":{"face":0,"skin":0,"hair":0,"beard":0,"color":0,"headset":0,"outfit":0}"#),
         (r#"{"skin":1.7}"#, r#""look":{"face":0,"skin":1,"hair":0,"#),

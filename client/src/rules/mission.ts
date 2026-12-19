@@ -19,11 +19,11 @@ export type Step =
   | 'history'
   | 'radio'
   | 'search'
+  | 'breach'
+  | 'survivors'
   | 'throw'
   | 'inbound'
   | 'heavy'
-  | 'breach'
-  | 'survivors'
   | 'vault'
   | 'awaken'
   | 'boss'
@@ -69,11 +69,25 @@ export interface MissionFile {
   readonly drill?: true;
   readonly steel?: boolean;
   readonly vaultFrags?: number;
+  readonly boostPack?: boolean;
 }
 
 /** A key's ask of the run. */
 export type MissionCommand =
-  'skip' | 'frag' | 'ordnance' | 'use' | 'evade' | 'reload' | 'switch' | 'primary' | 'secondary';
+  | 'selectGatling'
+  | 'selectSupply'
+  | 'selectStrike'
+  | 'cancelOrbital'
+  | 'skip'
+  | 'frag'
+  | 'ordnance'
+  | 'use'
+  | 'reload'
+  | 'switch'
+  | 'primary'
+  | 'secondary'
+  | 'jump'
+  | 'crouch';
 
 /** What a tick applies before it steps, in order: a command, or what the shell's buttons and forms enter. Each is
  *  refused where the shell would not offer it. */
@@ -155,6 +169,9 @@ export interface MissionEnemy {
   readonly id: number;
   readonly t: number;
   readonly appearance: number;
+  readonly lift?: number;
+  readonly contact?: 'scout' | 'vent' | 'rush';
+  readonly stumble?: number;
   readonly hp: number;
   readonly full: number;
   readonly status: 'walk' | 'idle' | 'attack' | 'death';
@@ -177,6 +194,8 @@ export interface MissionEnemy {
 /** The run's state, every field logic.js's `r` holds that the pictures and the sounds read, under its names. `dead`
  *  is a flag where the reference kept 0 or 1; `random` and `scatter` are the run's two generators. */
 export interface MissionState {
+  readonly furthestZ?: number;
+  readonly scoutAge?: number;
   readonly step: Step;
   readonly t: number;
   readonly age: number;
@@ -200,7 +219,39 @@ export interface MissionState {
     readonly vz: number;
     readonly bob: number;
     readonly tired: boolean;
+    readonly motion?: {
+      readonly kind: 'ground' | 'jump' | 'fall' | 'slide' | 'mantle' | 'climb' | 'boost';
+      readonly tick: number;
+      readonly height: number;
+      readonly velocity?: number;
+      readonly low: boolean;
+      readonly crouch: number;
+      readonly ledge: number;
+      readonly to?: readonly [number, number, number];
+      readonly impact: number;
+      readonly armed: boolean;
+      readonly charge: number;
+    };
   };
+  readonly contactClosed?: boolean;
+  readonly ramps: readonly { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number }[];
+  readonly walls: readonly {
+    x: number;
+    z: number;
+    w: number;
+    d: number;
+    high: number;
+    kind: 'hull' | 'frag' | 'mantle' | 'climb';
+    broken: number;
+  }[];
+  readonly sites: readonly {
+    readonly x: number;
+    readonly z: number;
+    readonly radius: number;
+    readonly alerted: boolean;
+    readonly linked: boolean;
+    readonly progress: number;
+  }[];
   readonly host: readonly MissionEnemy[];
   readonly note: {
     readonly who: string;
@@ -214,6 +265,7 @@ export interface MissionState {
   readonly hit: number;
   readonly hurt: number;
   readonly hitKind: '' | 'hit' | 'kill' | 'guard';
+  readonly incoming?: readonly { readonly born: number; readonly bearing: number; readonly loss: number }[];
   readonly from: number | null;
   readonly n: number;
   readonly marks: readonly {
@@ -239,6 +291,16 @@ export interface MissionState {
   } | null;
   readonly sprint: boolean;
   readonly lastTag: number;
+  readonly support?: {
+    selected: 0 | 1 | 2 | 3;
+    available: boolean[];
+    cooldown: number[];
+    strikes: number;
+    flight: null | { slot: number; age: number; x: number; z: number };
+    crate: null | { x: number; z: number };
+    target: null | { x: number; z: number };
+    impact: null | { slot: 2 | 3; x: number; z: number; age: number };
+  };
   readonly ordnance: 'locked' | 'ready' | 'inbound' | 'spent';
   readonly thrown: {
     readonly origin: readonly [number, number, number];
@@ -258,9 +320,6 @@ export interface MissionState {
   readonly door: number;
   readonly kills: number;
   readonly alarm: number;
-  readonly dash: { readonly x: number; readonly z: number; readonly side: number } | null;
-  readonly evadeAt: number;
-  readonly requestDash: boolean;
   readonly used: Readonly<Record<string, number>>;
   readonly repair: number;
   readonly amount: number | null;

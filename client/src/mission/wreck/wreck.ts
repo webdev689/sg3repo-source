@@ -1,20 +1,25 @@
-// The Hollow Orbit's wreck interior, Deep Reach, as ChatGPT built it: every batch, light and mote drawn through the
-// world renderer's calls, in the same order with the same numbers. The interior lighting, GLSL in the reference, is
-// the renderer's own, in WGSL beside it.
+// Deep Reach. Each bay has a static shell, deck and fittings. Live hazards,
+// destructible partitions and moving lights are drawn separately.
+import { ship } from './rooms.ts';
 import type { G } from '../render/g.ts';
+import type { Run } from '../run.ts';
+import { bulkheads } from './bulkhead.ts';
 import { exit, gallery, nave, rear } from './batches.ts';
 import { bone, colors, mark } from './insignia.ts';
 import { abs, cold, cos, seed, sin, steel, warm } from './kit.ts';
-import { electric, faults, growth, lamps, naveH, wreckH } from './layout.ts';
+import { electric, faults, growth, inHangar, lamps, naveH, wreckH } from './layout.ts';
 import { realTime, spark } from './motion.ts';
 
-function draw(g: G, t: number): void {
+function draw(g: G, t: number, walls: Run['walls'] = [], steady = false, ramps: Run['ramps'] = []): void {
+  // The room's strips are fixed for a run. Replace preview geometry when the room arrives.
+  const revision = ramps.length ? 'inclined' : 'flat';
+  bulkheads(g, t, walls, steady, ramps, revision);
   const { z } = g.cam;
   realTime(g, t);
   if (z > -25) g.cache('dr-rear', () => rear(g));
   if (z > -51) g.cache('dr-a', () => gallery(g, -14, 6));
-  if (z > -71 && z < 21) g.cache('dr-b', () => gallery(g, -34, -14));
-  if (z < -1 && z > -89) g.cache('dr-c', () => gallery(g, -52, -34));
+  if (z > -71 && z < 21) g.cache('dr-b', () => gallery(g, -34, -14, ramps), revision);
+  if (z < -1 && z > -89) g.cache('dr-c', () => gallery(g, -52, -34, ramps), revision);
   if (z < -15) g.cache('dr-nave', () => nave(g));
   if (z < -44) g.cache('dr-airlock', () => exit(g));
   for (const [s, v] of lamps)
@@ -27,13 +32,20 @@ function draw(g: G, t: number): void {
   for (const [s, d, ceil] of growth)
     if (abs(z - d) < 20) {
       const wide = d < -52;
-      const y = ceil ? (wide ? naveH : wreckH) - 1.27 : 1.24;
-      g.glow(s * (wide ? 7.69 : 2.97), y, d, wide ? 2.9 : 1.54, '#fc3934', 0.17 + 0.06 * sin(t * 1.71 + d));
+      const y = ceil ? (inHangar(d) ? 8 : wide ? naveH : wreckH) - 1.27 : 1.24;
+      g.glow(
+        s * (inHangar(d) ? 28.97 : wide ? 7.69 : 2.97),
+        y,
+        d,
+        wide ? 2.9 : 1.54,
+        '#fc3934',
+        0.17 + 0.06 * sin(t * 1.71 + d),
+      );
     }
   for (const [s, d] of faults)
     if (abs(z - d) < 11)
       g.glow(
-        s * ((d < -52 ? 9 : 4) - 0.59),
+        s * ((inHangar(d) ? 30 : d < -52 ? 9 : 4) - 0.59),
         2.08,
         d,
         0.72,
@@ -77,4 +89,4 @@ function draw(g: G, t: number): void {
 export const DeepReach = Object.freeze({ colors, mark });
 
 /** The wreck interior: `draw(g, t)` builds it between `g.begin` and `g.end`, at `t` seconds, from `g.cam`. */
-export const Wreck = Object.freeze({ draw });
+export const Wreck = Object.freeze({ draw, ship });

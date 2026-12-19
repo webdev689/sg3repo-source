@@ -4,11 +4,13 @@
 // and `#bridge` and takes the player's input, and ChatGPT's `#overlay` over it, which the browser stacks and smooths as
 // it did ChatGPT's, so the game never copies it. On a screen wider than tall the stage fills it in place of ChatGPT's
 // 16∶9 box, its menus sized as that box sized them.
+import { pauseStyle } from './pauseStyle.ts';
 import { artAt } from '../platform/art.ts';
 
 /** The stage's markup, beside the game's canvas in its `main#stage`. The covering line shows until the game is
  *  played. */
 export const MARKUP = `<canvas id="overlay" aria-hidden="true"></canvas>
+<canvas id="foreground" width="1" height="1" aria-hidden="true"></canvas>
 <div id="panel" hidden></div>
 <nav id="practice" aria-label="Practice">
 <button id="drillJump" aria-keyshortcuts="B" hidden>Throw drill <span id="drillKey" aria-hidden="true">B</span></button>
@@ -97,8 +99,8 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 .choice:focus-within,.choice:hover{background-color:#172836}
 .choice>.l:is(:hover,:focus-visible),.choice>.r:is(:hover,:focus-visible){color:var(--gold);background-color:#263848}
 .chips{display:flex;align-items:center;grid-area:1/2/2/5}
-.at-skin,.at-color,.at-outfit{grid-template-columns:8.82cqw 12.75cqw 3.41cqw 8.18cqw 3.41cqw;justify-content:space-between}
-.at-skin .chips,.at-color .chips,.at-outfit .chips{grid-area:1/2/2/3}
+.at-skin,.at-color{grid-template-columns:8.82cqw 12.75cqw 3.41cqw 8.18cqw 3.41cqw;justify-content:space-between}
+.at-skin .chips,.at-color .chips {grid-area:1/2/2/3}
 .chips button{position:relative;flex:1;display:grid;place-items:center;min-width:0;min-height:3.25cqw;background:none;border:0;padding:0}
 .chips i{display:grid;place-items:center;font-style:normal;background:var(--color);width:calc(100% - .33cqw);height:1.68cqw;box-shadow:inset 0 0 0 .1cqw #aab6b838}
 .chips button[aria-pressed=true] i{outline:.18cqw solid var(--gold);outline-offset:.14cqw}
@@ -126,6 +128,11 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 #brief strong{font:2.92cqw/1.06 Barlow;letter-spacing:.045em}
 #brief div{font-size:1.1cqw;letter-spacing:.13em;color:var(--sand);margin-bottom:.26cqw}
 .view-account #brief,.view-create #brief{top:2.7cqw;bottom:auto}
+.fieldKit{display:flex;align-items:center;justify-content:space-between;color:#c4b899;background:#baa5720d;border-block:1px solid #88775140;padding:.88cqw 1.04cqw;margin-top:1.13cqw;font:1.42cqw Space}
+.fieldKit span+span{font:1.14cqw DM;letter-spacing:.08em;text-transform:uppercase;color:#cac7b7}
+#rotation{position:absolute;left:calc(50% - 47cqw);bottom:calc(2cqw + env(safe-area-inset-bottom));display:grid;grid-template-columns:5.5cqw 8cqw 5.5cqw;background:#08131dee;border:.12cqw solid #486072}
+#rotation button{min-height:max(36px,5cqw)}
+#rotation output{font:1.28cqw DM;text-transform:uppercase;color:var(--ice)}
 .controls{border-collapse:collapse;font:1.27cqw/1.24 DM;width:100%;color:var(--dim)}
 .controls tr{height:2.53cqw}
 .controls th,.controls td{padding:0;text-align:left}
@@ -166,6 +173,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #stage:has(#panel:not([hidden]))>canvas{height:56.25vw}
  #panel{container-type:inline-size;top:56.25vw;left:auto;right:0;width:200%;height:auto}
  #panel.center,#panel.end{justify-content:flex-end;align-items:center;background:#060c14}
+ #panel #rotation{left:calc(50% + 1.2cqw);top:-8.2cqw;bottom:auto}
  #panel .card{width:50cqw;padding:2.9cqw 4cqw;max-height:100%}
  #panel .card:before,#panel .card:after,#panel #brief{display:none}
  #panel .gauge{margin-top:1.5cqw}
@@ -180,7 +188,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel .choice>span,#panel .note,#panel .controls thead th,#panel .fieldhead,#panel .badge,#panel .gauge,#panel .issue{font-size:1.4cqw}
  #panel .choice output,#panel button.primary,#panel .check,#panel p:not(.note){font-size:1.7cqw}
  #panel .choice>.l,#panel .choice>.r,#panel button.primary{min-height:5.3cqw}
- #panel .at-skin,#panel .at-outfit,#panel .at-color{grid-template-columns:9cqw 14cqw 4cqw 10cqw 4cqw}
+ #panel .at-skin,#panel .at-color{grid-template-columns:9cqw 14cqw 4cqw 10cqw 4cqw}
  #panel .at-origin,#panel .at-path{grid-template-columns:1fr 4cqw 19cqw 4cqw}
  #panel input[type=text],#panel input[type=password]{font-size:max(16px,1.75cqw);height:max(34px,5.14cqw)}
  #panel .check{min-height:4.3cqw}
@@ -188,127 +196,17 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel.end button{width:100%}
 }
 
-/* The field book shares the recruit's portrait and the approved weapon atlas. */
-#panel.view-paused{background:radial-gradient(ellipse,#08132280,#040911db)}
-.view-paused .card.wide{width:83.5cqw;padding:2.04cqw 2.72cqw 2.26cqw;background-color:#08121cf7;box-shadow:0 2cqw 6cqw #01040b99;border-top-color:#5d7886}
-.view-paused .card:before{content:"";position:absolute;top:0;left:0;width:4.35cqw;height:.32cqw;background:var(--sand)}
-.view-paused .card:after{content:"";position:absolute;inset:0 0 auto auto;width:9.3cqw;height:.42cqw;background:repeating-linear-gradient(-55deg,#527080 0,#527080 .31cqw,transparent .34cqw,transparent .77cqw)}
-.view-paused .badge{margin-bottom:1.36cqw}
-.tabs{display:grid;grid-template-columns:1fr 1fr 1.31fr 1fr 1fr;border-top:1px solid #47606e;border-bottom:1px solid #49606c}
-.tabs button{padding:.53cqw 0;background-color:#132232;border:0;font:1.48cqw Space;letter-spacing:.046em;color:#c1ced6}
-.tabs button:not(:last-child){box-shadow:inset -1px 0 0 #304755}
-.tabs span{font:1.17cqw DM;letter-spacing:0;color:var(--ice);margin-left:.32cqw}
-.tabs button:hover{background:#1b3244}
-.tabs button[aria-selected=true]{background:linear-gradient(0deg,#65492e80,#332d24);color:var(--gold);box-shadow:inset 0 -.32cqw 0 var(--sand)}
-.tabs button[aria-selected=true] span{color:inherit}
-.tabs button:focus-visible,.view-paused [role=tabpanel]:focus-visible{outline:.18cqw solid var(--ice);outline-offset:-.15cqw}
-.fieldbook{display:grid;grid-template-columns:24.6cqw minmax(0,1fr);height:29.8cqw;border-bottom:1px solid var(--line)}
-.identity{display:flex;flex-direction:column;justify-content:center;padding-right:2.1cqw;border-right:1px solid var(--line)}
-.identity #portrait{gap:1.12cqw;margin:0}
-.identity #portrait h1{font-size:2.93cqw;color:var(--fg)}
-.identity .idphoto{width:8.64cqw;height:8.64cqw;background-image:repeating-linear-gradient(0deg,#ffffff09 0,#ffffff09 .14cqw,transparent .14cqw,transparent .37cqw),radial-gradient(#2d465a,#122232)}
-.identity #callsign{font:1.34cqw/1.17 DM;letter-spacing:.02em;overflow-wrap:anywhere;color:var(--ice)}
-.identityFacts{padding:1.06cqw 0 .8cqw;margin-bottom:1.03cqw;border-bottom:1px solid var(--line);font:1.23cqw DM;color:#bacbd0}
-.stat{display:grid;grid-template-columns:1fr max-content;align-items:center;gap:.58cqw;font-size:1.09cqw;letter-spacing:.1em;text-transform:uppercase;color:#b9c8ce;margin:.48cqw 0 .64cqw}
-.stat b{font:1.4cqw DM;color:var(--fg)}
-.stat i{grid-column:1/3;height:.88cqw;--tint:#f47f61;background:repeating-linear-gradient(100deg,transparent 0,transparent calc(10% - .22cqw),#0a121c calc(10% - .22cqw),#0a121c 10%),linear-gradient(90deg,var(--tint) var(--value),#253545 var(--value));transform:skewX(-10deg)}
-.stat+.stat i{--tint:#70d5c5}
-.pages{position:relative;min-width:0}
-.pages>section{position:absolute;inset:1.24cqw -.4cqw 1.24cqw 1.82cqw;padding:.5cqw .58cqw .4cqw .4cqw;overflow:auto;scrollbar-width:thin;scrollbar-color:#5a7384 #121f2d;display:flex;flex-direction:column;justify-content:safe center}
-.pages small,.keyhelp small,.ord span{color:var(--ice);text-transform:uppercase;letter-spacing:.095em;font:1.12cqw DM}
-.objective h2{font:3.73cqw/1.05 Barlow;letter-spacing:.01em;text-transform:uppercase;margin:.55cqw 0 .95cqw}
-.objective p{font:1.47cqw/1.31 Space;color:#cfdae2;min-height:3.83cqw;margin:0}
-.liveNote{margin-top:1.1cqw;font:1.25cqw/1.32 DM;letter-spacing:-.018em;color:#d1dae0;padding:.55cqw 0 .55cqw 1.1cqw;border-left:.25cqw solid #688c97}
-.liveNote span{color:var(--ice);text-transform:uppercase}
-.routeLine{position:relative;display:flex;justify-content:space-between;padding:0;margin:2.13cqw 0 0;list-style:none;isolation:isolate}
-.routeLine:before{content:"";position:absolute;top:.48cqw;left:5%;right:5%;height:1px;background:#496275;z-index:-1}
-.routeLine li{display:flex;flex-direction:column;align-items:center;gap:.75cqw;font:1.11cqw DM;color:#8da1b1}
-.routeLine li:before{content:"";width:.73cqw;height:.73cqw;background:#0c1928;border:.15cqw solid #617788;transform:rotate(45deg);box-shadow:0 0 0 .43cqw var(--deep)}
-.routeLine .done{color:var(--ice)}
-.routeLine .done:before{border-color:var(--ice);background:var(--ice)}
-.routeLine [aria-current]{color:var(--gold)}
-.routeLine [aria-current]:before{background:var(--gold);border-color:var(--gold);outline:.15cqw solid var(--sand);outline-offset:.21cqw}
-.gunrow,.ord,.local,.footrow{display:flex;align-items:center;gap:1.28cqw}
-.gunrow{padding:.5cqw 1.28cqw;min-height:8.45cqw;margin-bottom:.69cqw;border-left:.26cqw solid #49606e;background:linear-gradient(90deg,#172737,#0c1825)}
-.gunrow.active{border-color:var(--sand);background:linear-gradient(100deg,#292a26,#18212a)}
 .weaponArt{display:block;width:16cqw;height:7cqw;flex:none;background-image:url(${artAt('mission/menus/weapons')});background-size:100% auto;background-position:0 calc(-1 * var(--cel,7cqw) * var(--gun));background-repeat:no-repeat;image-rendering:pixelated}
-.gunrow strong{font:2.66cqw Barlow;text-transform:uppercase}
-.gunrow small{display:block;margin-top:.22cqw;color:#b8c6d2;letter-spacing:.02em}
-.gunrow.active small{color:var(--gold)}
-.gunrow.empty{justify-content:space-between;font:1.29cqw DM;text-transform:uppercase;color:#a3b1bf}
-.rounds{margin-left:auto;font:2.17cqw DM;text-align:right}
-.rounds span{font:1.36cqw DM;color:#b2c3d2}
-.ord,.local{justify-content:space-between;border-top:1px solid var(--line);padding-top:.95cqw;margin-top:.75cqw}
-.ord strong{color:var(--fg);font:1.55cqw Space}
-.record{border-left:.26cqw solid #385365;background:linear-gradient(90deg,#152537,transparent);padding:.75cqw 1cqw}
-.record+.record{margin-top:.67cqw}
-.record>div{font:1.27cqw DM;letter-spacing:.03em;text-transform:uppercase;color:#bac8d2}
-.record b{font-weight:400;color:var(--dim);margin-right:.74cqw}
-.record span{float:right;font-size:1.16cqw}
-.record.found{border-color:var(--sand)}
-.record.found div{color:var(--gold)}
-.record.found span{color:var(--ice)}
-.record blockquote{color:var(--fg);margin:.55cqw 0 .1cqw;font:1.44cqw/1.28 Space}
-.taghint{color:var(--dim);font:1.36cqw/1.3 Space;margin:1.6cqw 1cqw}
-.view-paused .controls tr{height:1.96cqw}
-.view-paused .controls thead tr{border-bottom:1px solid var(--line)}
-.view-paused .controls tbody tr:nth-child(even){background:#17253296}
-.view-paused .controls th,.view-paused .controls td{padding-left:.54cqw}
-.controlhint{font:1.2cqw/1.35 Space;color:#adc3ce;margin:.89cqw 0 .12cqw .48cqw}
-.preferences{display:grid;grid-template-columns:1fr 1fr;gap:3cqw;align-items:center}
-.preferences input[type=range]{width:100%;margin:0;height:3.05cqw}
-.preferences .gauge{margin:.77cqw 0 .14cqw}
-.preferences .check{min-height:4.22cqw}
-.local{margin-top:2cqw}
-.local span{font:1.22cqw DM;color:#b2c4cb}
-#clear{color:#ffb8a1}
-.footrow{margin-top:1.53cqw}
-.footrow button{min-width:14.25cqw}
-.footrow button.primary{width:19.42cqw}
-.keyhelp{margin-right:auto;color:var(--dim);font:1.15cqw DM;letter-spacing:.03em;text-transform:uppercase}
-.keyhelp small{display:block;color:var(--ice);margin-top:.34cqw;letter-spacing:.04em}
-@media(max-aspect-ratio:4/5){
- #panel.view-paused .card{width:50cqw;padding:2.25cqw 1.9cqw 2.5cqw}
- #panel .tabs{grid-template-columns:repeat(6,1fr)}
- #panel .tabs button{grid-column:span 2;font-size:1.4cqw;letter-spacing:.025em}
- #panel .tabs button:nth-child(n+4){border-top:1px solid var(--line);grid-column:span 3}
- .fieldbook{display:block;height:auto}
- .identity{display:grid;grid-template-columns:1.32fr 1fr;column-gap:1.4cqw;align-items:center;padding:1.25cqw 0;border-right:none;border-bottom:1px solid var(--line)}
- .identity #portrait{grid-row:1/3}
- .identityFacts{display:none}
- .identity #callsign{font-size:1.43cqw}
- .stat{margin:.27cqw 0}
- .pages>section{position:static;min-height:29.4cqw;padding:1.19cqw .26cqw}
- .pages small,.keyhelp small,.ord span,.keyhelp,.routeLine li,.controlhint,.record span,.local span{font-size:1.32cqw;letter-spacing:0}
- .record>div,.liveNote{font-size:1.44cqw}
- .record blockquote{font-size:1.63cqw}
- .preferences{gap:1.96cqw}
- .preferences input[type=range]{height:4.1cqw}
- .footrow{display:grid;grid-template-columns:1fr 1fr}
- .footrow button.primary{width:100%}
- .keyhelp{grid-column:1/3;display:flex;align-items:center;gap:1cqw;width:100%;justify-content:space-between}
- .keyhelp small{margin-top:0}
-}
-
-.evasion{display:flex;justify-content:space-between;align-items:center;font:1.15cqw DM;letter-spacing:.09em;text-transform:uppercase;color:#b8c8ca;margin-top:.72cqw}
-.evasion b{color:var(--ice);font-weight:400}
-.supplyBrief{font:1.23cqw/1.28 Space;color:var(--dim);margin:.75cqw 0 .12cqw}
 .idphoto>.crest{width:62%;margin:26% 19%;color:#79969f}
 #starterIcon{width:8cqw;--cel:3.5cqw;height:var(--cel);margin-left:auto;margin-right:.74cqw}
-@media(max-aspect-ratio:4/5){
- .identity #portrait{grid-row:1/4}
- .evasion{margin-top:.38cqw}
- .supplyBrief,.evasion{font-size:1.38cqw}
- #panel.view-paused .badge{letter-spacing:.045em;font-size:1.22cqw}
- #panel.view-paused .badge em{letter-spacing:.03em}
- .pages>section{min-height:28cqw}
-}`;
+`;
 
 /** The stage filling a screen wider than tall with no bars, and what sits by its edges kept inside the safe area,
  *  clear of a notch, rounded corners and a home bar. A screen taller than wide keeps ChatGPT's own 16∶9 stage. The
  *  canvas carries the safe area to the game as its scroll margins, which nothing else uses: the page never scrolls. */
 const FILLED = `
-#overlay{pointer-events:none}
+#overlay,#foreground{pointer-events:none}
+#foreground{image-rendering:pixelated}
 #stage{--u:min(1cqw,1.7777778cqh)}
 @media(min-aspect-ratio:1/1){
 #stage{width:100vw;height:100vh}
@@ -326,4 +224,4 @@ const FILLED = `
  * of the 16∶9 picture that fits the stage, which was ChatGPT's stage. So where the stage fills the screen the menus
  * keep ChatGPT's sizes, set by its height but never wider than the screen; on a 16∶9 stage `--u` is its `cqw`.
  */
-export const STYLE = CHATGPT.replace(/(-?(?:\d+\.?\d*|\.\d+))cqw/g, 'calc($1*var(--u))') + FILLED;
+export const STYLE = CHATGPT.replace(/(-?(?:\d+\.?\d*|\.\d+))cqw/g, 'calc($1*var(--u))') + FILLED + pauseStyle;

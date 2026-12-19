@@ -112,6 +112,8 @@ impl Run {
                 return Some(Struck { dist: depth, part: None, shield: true, point: None });
             }
         } else {
+            // Aim in the same ground-relative frame as the creature's feet.
+            let h = h + self.crater_depth(foe.x, foe.z) - foe.lift;
             let bug = foe.kind == Kind::Skitter;
             let extra = if assist { 0.085 + min(16.0, dist) * 0.025 } else { 0.0 };
             let (wide, tall) = if bug { (0.49, 0.86) } else { (0.41, 1.88) };
@@ -166,7 +168,7 @@ impl Run {
         }
         let me = self.player;
         let (sin, cos, tan) = (libm::sin(me.yaw), libm::cos(me.yaw), libm::tan(me.pitch));
-        let ground = if me.pitch < -0.01 { me.y / -tan } else { f64::INFINITY };
+        let ground = self.soil_range([me.x, me.y, me.z], [sin, tan, -cos]);
         let mut dist = match best {
             Some((_, struck)) if struck.dist != 0.0 && !struck.dist.is_nan() => struck.dist,
             _ => min(60.0, ground),
@@ -174,15 +176,21 @@ impl Run {
         let mut x = me.x + dist * sin;
         let mut y = me.y + dist * tan;
         let mut z = me.z - dist * cos;
-        if best.is_none() && !self.outside() {
-            let mut i = 0.5;
+        if !self.outside() {
+            if let Some(hit) = self.wall_hit([me.x, me.y, me.z], [sin, tan, -cos], dist) {
+                best = None;
+                dist = hit;
+            }
+            let mut i = 0.08;
             while i < dist {
                 let (at_x, at_z) = (me.x + sin * i, me.z - cos * i);
-                if at_x.abs() > half(at_z) + 0.3
-                    || at_z > 4.9
+                let corridor = !self.profile.drill && crate::passages::section(at_z).is_some();
+                if !corridor && at_x.abs() > half(at_z) + 0.3
+                    || at_z > if self.profile.drill { 4.9 } else { 434.9 }
                     || at_z < -80.0 && self.door < 0.8
-                    || me.y + tan * i > 4.6
+                    || !corridor && me.y + tan * i > if at_z < -52.2 { 9.05 } else { 4.6 }
                 {
+                    best = None;
                     dist = i;
                     break;
                 }
@@ -204,6 +212,13 @@ impl Run {
             }
         }
         let beam = gun == Gun::Saturnian;
+        // Use the same nearest obstruction for impacts, targets and pressure cells.
+        let force = if gun == Gun::Gatling { 2 } else { 1 };
+        if let Some([px, py, pz]) = self.shoot_cover([me.x, me.y, me.z], [sin, tan, -cos], dist, force) {
+            self.trace =
+                Some(Trace { x: px, y: py, z: pz, born: self.t, beam, kind: gun, impact: true, organic: false });
+            return;
+        }
         if let Some(cell) = cell {
             let (x, y, z) = (me.x + dist * sin, me.y + dist * tan, me.z - dist * cos);
             self.trace = Some(Trace { x, y, z, born: self.t, beam, kind: gun, impact: true, organic: false });
@@ -285,7 +300,8 @@ impl Run {
     fn wound(&mut self, index: usize, j: usize, dmg: f64, at: [f64; 3]) {
         let (t, yaw) = (self.t, self.player.yaw);
         let foe = &mut self.host[index];
-        let damage = min(foe.parts[j], dmg);
+        let braced = crate::foes::braced(foe, t);
+        let damage = min(foe.parts[j], if braced { dmg * 0.25 } else { dmg });
         // Any fading damage from the last hit carries across: a burst of rounds leaves one continuous trail.
         let was = vital_echo(foe, j, t);
         foe.echo.get_or_insert([None; 3])[j] = Some(Echo { was, born: t });
@@ -326,28 +342,34 @@ impl Run {
                 }
                 self.venn("There! The chest is open.", 3.0);
             }
+        } else if braced {
+            self.panned("crack", self.pan(x, z));
+            self.burst(at, "#ffc85a", 8, 2.7);
         } else {
             self.panned("bwHit", self.pan(x, z));
         }
     }
 
-    /// `rupture(m)`: a pressure cell bursts, hurting every small enemy near it.
+    /// A cell's pressure wave reaches nearby enemies on this side of the bulkhead.
     pub(crate) fn rupture(&mut self, store: Store) {
         self.used[store.id] = Some(self.t);
+        self.blast_cover(store.x, store.z, 0.6);
         self.panned("rupture", self.pan(store.x, store.z));
         self.stain(store.x, store.z, Stain::Fracture, 1.5);
         self.shake = max(self.shake, 0.4 * (1.0 - unit(self.near(store.x, store.z) / 30.0)));
         self.burst([store.x, 0.78, store.z], "#ffe997", 21, 4.74);
         self.burst([store.x, 0.36, store.z], "#f66927", 19, 4.28);
         for index in 0..self.host.len() {
-            let foe = &mut self.host[index];
+            let foe = &self.host[index];
             if foe.kind == Kind::Bulwark || foe.hp <= 0.0 || foe.t < 0.0 {
                 continue;
             }
             let dist = hypot(&[foe.x - store.x, foe.z - store.z]);
-            if dist > 4.8 {
+            let line = [foe.x - store.x, foe.lift + foe.kind.size() * 0.78 - 0.6, foe.z - store.z];
+            if dist > 4.8 || self.wall_hit([store.x, 0.6, store.z], line, 1.).is_some() {
                 continue;
             }
+            let foe = &mut self.host[index];
             foe.hp -= if dist < 3.45 { 7.0 } else { 2.0 };
             foe.hurt = 0.16;
             if foe.hp <= 0.0 {

@@ -28,6 +28,7 @@ export function play(
     game,
     canvas: canvas.transferControlToOffscreen(),
     overlay: () => menus.overlay.transferControlToOffscreen(),
+    foreground: () => menus.foreground.transferControlToOffscreen(),
     notice,
     sound,
     lock,

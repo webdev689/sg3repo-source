@@ -52,7 +52,7 @@ test("the seeded generator and the tint give the reference's numbers", () => {
   assert.equal(tint('#ffffff', 2), '#ffffff');
 });
 
-test("the camera's z chooses the batches, and each frame draws what the reference's does", () => {
+test('camera depth selects the static bays and culls live fittings outside their real positions', () => {
   const seen = (z: number) => {
     const keys: string[] = [];
     let calls = 0;
@@ -71,12 +71,12 @@ test("the camera's z chooses the batches, and each frame draws what the referenc
     return [keys.join(' '), calls];
   };
   assert.deepEqual(seen(20), ['dr-rear dr-a dr-b', 3]);
-  assert.deepEqual(seen(-1), ['dr-rear dr-a dr-b', 144]);
-  assert.deepEqual(seen(-1.5), ['dr-rear dr-a dr-b dr-c', 147]);
-  assert.deepEqual(seen(-16), ['dr-rear dr-a dr-b dr-c dr-nave', 206]);
-  assert.deepEqual(seen(-26), ['dr-a dr-b dr-c dr-nave', 224]);
-  assert.deepEqual(seen(-45), ['dr-a dr-b dr-c dr-nave dr-airlock', 263]);
-  assert.deepEqual(seen(-52), ['dr-b dr-c dr-nave dr-airlock', 269]);
+  assert.deepEqual(seen(-1), ['dr-rear dr-a dr-b', 154]);
+  assert.deepEqual(seen(-1.5), ['dr-rear dr-a dr-b dr-c', 157]);
+  assert.deepEqual(seen(-16), ['dr-rear dr-a dr-b dr-c dr-nave', 180]);
+  assert.deepEqual(seen(-26), ['dr-a dr-b dr-c dr-nave', 178]);
+  assert.deepEqual(seen(-45), ['dr-a dr-b dr-c dr-nave dr-airlock', 237]);
+  assert.deepEqual(seen(-52), ['dr-b dr-c dr-nave dr-airlock', 255]);
   assert.deepEqual(seen(-72), ['dr-c dr-nave dr-airlock', 171]);
   assert.deepEqual(seen(-90), ['dr-nave dr-airlock', 55]);
 });

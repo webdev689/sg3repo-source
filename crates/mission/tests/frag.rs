@@ -6,7 +6,7 @@
 mod common;
 
 use common::{FIRE, IDLE, PLAIN, Rig, file, ticks};
-use mission::parts::{Action, HitKind, Player, Stain};
+use mission::parts::{Action, HitKind, Ordnance, Player, Stain};
 use mission::tables::{FRAG_RELEASE, Gun, Kind, Step};
 use mission::{Command, Event, Held, Profile, Run};
 
@@ -64,9 +64,11 @@ fn the_frag_flies_from_the_hand_bounces_and_bursts_on_its_clock() {
     let mut i = 0;
     while rig.run.t < 2.10 - 1e-8 {
         rig.command(Command::Frag);
+        rig.command(Command::SelectGatling);
         rig.command(Command::Ordnance);
+        assert_eq!(rig.run.ordnance, Ordnance::Locked, "arming support during a live frag");
         if rig.run.t < 1.12 - 1e-8 {
-            for command in [Command::Reload, Command::Switch, Command::Evade] {
+            for command in [Command::Reload, Command::Switch, Command::Jump] {
                 rig.command(command);
             }
         }
@@ -161,6 +163,8 @@ fn the_drill_repeats_frags_and_its_beacon_shuts_them_out_until_it_lands() {
         rig.ticks(ticks(2.10), IDLE);
         assert!(rig.run.can_frag());
     }
+    rig.command(Command::SelectGatling);
+    rig.tick(IDLE);
     rig.command(Command::Ordnance);
     assert_eq!(rig.run.step, Step::Inbound);
     rig.ticks(ticks(1.3), IDLE);
@@ -177,12 +181,12 @@ fn the_drill_repeats_frags_and_its_beacon_shuts_them_out_until_it_lands() {
 fn the_stock_is_two_a_checkpoint_and_the_burst_harms_by_distance() {
     let mut rig = start(Step::Breach, None);
     rig.run.host.clear();
-    let gatling = rig.run.ammo.iter_mut().find(|(gun, _)| *gun == Gun::Gatling).expect("the Gatling");
-    gatling.1 -= 1;
+    let starter = rig.run.ammo.iter_mut().find(|(gun, _)| *gun == Gun::Crimson).expect("the Crimson");
+    starter.1 -= 1;
     rig.command(Command::Reload);
     rig.command(Command::Frag);
     assert_eq!(rig.run.action, Action::Reload);
-    rig.ticks(ticks(Gun::Gatling.arms().reload + 0.01), IDLE);
+    rig.ticks(ticks(Gun::Crimson.arms().reload + 0.01), IDLE);
     rig.command(Command::Frag);
     rig.ticks(ticks(0.61), IDLE);
     assert_eq!(rig.run.frags, 2);
@@ -190,9 +194,9 @@ fn the_stock_is_two_a_checkpoint_and_the_burst_harms_by_distance() {
     assert_eq!(rig.run.frags, 1);
     rig.ticks(ticks(0.5), IDLE);
     assert_eq!(rig.run.action, Action::Idle);
-    let rounds = rig.run.rounds(Gun::Gatling).expect("rounds");
+    let rounds = rig.run.rounds(Gun::Crimson).expect("rounds");
     rig.tick(FIRE);
-    assert_eq!(rig.run.rounds(Gun::Gatling), Some(rounds - 1));
+    assert_eq!(rig.run.rounds(Gun::Crimson), Some(rounds - 1));
     while !bursts_next(&rig.run) {
         rig.tick(IDLE);
     }

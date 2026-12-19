@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Paused } from '../platform/messages.ts';
 import { readPrefs } from './menu.ts';
+import { packItems } from './pauseInventory.ts';
 import { faceless, pauseBeacon, pausedCard, pauseGun, pauseObjective, pauseVessel } from './menuPauseText.ts';
 import {
   accountCard,
+  localPilotCard,
   ALIAS_REFUSED,
   completeCard,
+  createCard,
   defeatCard,
   entryRefusal,
   NAMED_REFUSED,
@@ -17,6 +20,16 @@ import {
 } from './menuText.ts';
 
 const always = () => true;
+
+test('solo campaigns ask only for a callsign and describe local saves', () => {
+  const html = localPilotCard(true);
+  assert.match(html, /Solo campaign/);
+  assert.match(html, /id="alias"[^>]*maxlength="18"/);
+  assert.match(html, /id="submitLocal"[^>]*>Continue/);
+  assert.match(html, /saves in this browser/);
+  assert.doesNotMatch(html, /password|switchAccount|sign in|online account|consent/i);
+  assert.match(localPilotCard(false), /Progress lasts this session/);
+});
 
 test('registration refuses a username outside 3 to 18 letters, digits or underscores, in the words given', () => {
   for (const alias of ['ab', 'a!b', 'x'.repeat(19), 'has space', '', '1abc', 'Kes-trel'])
@@ -113,6 +126,7 @@ function pausedAt(step: string, change: Partial<Paused> = {}): Paused {
     origin: 4,
     outfit: 'Field',
     live: 0,
+    linked: 0,
     mask: 0,
     recover: null,
     wave: 1,
@@ -123,11 +137,12 @@ function pausedAt(step: string, change: Partial<Paused> = {}): Paused {
     frags: 2,
     age: 0,
     time: 30,
-    evadeAt: -9,
+    canOperate: false,
+    boost: null,
+    path: 0,
     hp: 100,
     stamina: 1,
     tired: false,
-    combat: false,
     team: [],
     ...change,
   };
@@ -146,10 +161,50 @@ test('the pause menu names the objective by step, the boss by the shoulders brok
   );
   assert.deepEqual(
     pauseObjective(pausedAt('survivors', { recover: { id: 2, name: 'Ilsa' }, tags: 2 }))[0],
-    'Reach the vault',
+    'Copy both recordings',
   );
+  assert.equal(pauseObjective(pausedAt('survivors', { linked: 1 }))[0], 'Copy the last recording');
+  assert.equal(pauseObjective(pausedAt('survivors', { linked: 2 }))[0], 'Reach the drop zone');
+  assert.equal(pauseObjective(pausedAt('breach', { linked: 2, live: 2 }))[0], 'Clear the area');
+  assert.equal(pauseObjective(pausedAt('pad', { linked: 2 }))[0], 'Power the transmat');
   assert.deepEqual(pauseObjective(pausedAt('heavy', { drill: true }))[0], 'Throw drill');
   assert.deepEqual(pauseObjective(pausedAt('constructor')), ['The Hollow Orbit', 'Follow the signal.']);
+});
+
+test('the pause objective waits for the same bends as the wrist and radio', () => {
+  for (const [step, threshold, approach, task] of [
+    ['search', 303, 'Reach the intake', 'Recover your weapon'],
+    ['breach', 217, 'Reach the power deck', 'Reset both breakers'],
+    ['survivors', 90, 'Reach the archive', 'Copy both recordings'],
+  ] as const) {
+    assert.equal(pauseObjective(pausedAt(step, { furthestZ: threshold + 0.1, age: 59 }))[0], approach);
+    assert.equal(pauseObjective(pausedAt(step, { furthestZ: threshold, age: 59 }))[0], task);
+  }
+});
+
+test('the archive leads to orbital support before the vault, without sending players back to the start', () => {
+  assert.match(pauseVessel(pausedAt('survivors')), /aria-current="step">Passage/);
+  for (const step of ['throw', 'inbound', 'heavy', 'vault'])
+    assert.match(pauseVessel(pausedAt(step)), /class="done">Passage<.*aria-current="step">Vault/);
+  assert.match(pauseObjective(pausedAt('throw', { pad: true }))[1], /D-pad up.*Gatling/);
+  assert.match(pauseObjective(pausedAt('throw', { touch: true }))[1], /Cast.*Gatling/);
+  assert.match(pauseObjective(pausedAt('throw'))[1], /Q.*Gatling/);
+  assert.match(
+    pauseObjective(pausedAt('throw', { ordnance: 'locked' }))[1],
+    /Orbitals.*arm the beacon.*again to throw/,
+  );
+  assert.match(pauseObjective(pausedAt('breach'))[1], /G .*west seal.*east ledge/);
+  assert.match(pauseObjective(pausedAt('survivors'))[1], /Space .*five seconds/);
+});
+
+test('wrist access, field audio and movement tips reflect the active controls', () => {
+  const page = (change: Partial<Paused>) => pausedCard(pausedAt('breach', change), freshPrefs(false));
+  const keys = page({});
+  assert.match(keys, /Wrist map<\/th><td>M<.*Inventory<\/th><td>I<.*Start/);
+  assert.match(keys, /Mute \/ Unmute<\/th><td>U</);
+  assert.match(keys, /boost pack in the west breaker bay/);
+  assert.match(page({ touch: true }), /Pause.*Boost in air/);
+  assert.doesNotMatch(page({ drill: true }), /boost pack/i);
 });
 
 test('the loadout shows each gun as carried, and the beacon as it stands', () => {
@@ -166,9 +221,9 @@ test('words heard on the radio are shown as words, never as markup', () => {
   assert.match(shown, /Venn &lt;cmd&gt;<\/span> “Hold &amp; &lt;b&gt;wait&lt;\/b&gt;”/);
 });
 
-test('the pause menu holds its five tabs, the first shown, and a practice run goes back to the title unsaved', () => {
+test('the pause menu holds its four tabs, the first shown, and a practice run goes back to the title unsaved', () => {
   const shown = pausedCard(pausedAt('boss'), freshPrefs(false));
-  for (let i = 0; i < 5; i++) assert.match(shown, new RegExp(`id="pauseTab${i}"`));
+  for (let i = 0; i < 4; i++) assert.match(shown, new RegExp(`id="pauseTab${i}"`));
   assert.match(shown, />Save & title</);
   assert.match(pausedCard(pausedAt('boss', { practice: true }), freshPrefs(false)), /Back to title/);
   assert.deepEqual(['survey', 'wake', 'boss'].map(faceless), [true, true, false]);
@@ -178,4 +233,72 @@ test('the battery saver is a setting on a touch screen alone, off at first', () 
   assert.doesNotMatch(pausedCard(pausedAt('boss'), freshPrefs(false)), /Battery saver/);
   assert.match(pausedCard(pausedAt('boss'), freshPrefs(false), true), /id="saver" >Battery saver/);
   assert.match(pausedCard(pausedAt('boss'), { ...freshPrefs(false), saver: true }, true), /id="saver" checked>/);
+});
+
+test('creation offers facial features and view controls while holding the unmarked recruit kit fixed', () => {
+  const card = createCard({
+    face: ['Broad'],
+    outfit: ['Fleet officer', 'Flight jacket', 'Envoy'],
+    headset: ['No hat'],
+  });
+  assert.match(card, />Portrait</);
+  assert.match(card, />Militia fatigues</);
+  assert.match(card, />Unaffiliated</);
+  assert.doesNotMatch(card, /Headwear|outfit|headset|routfit|Fleet officer|hairCover/);
+  assert.doesNotMatch(card, /undefined/);
+  assert.match(card, /id="turnLeft"/);
+  assert.match(card, /id="turnRight"/);
+  assert.match(card, /Confirm appearance/);
+});
+
+test('the pack only shows items this run carries, its live counts and the equipped character', () => {
+  const shown = packItems(pausedAt('search', { frags: 0, tags: 5 }));
+  assert.deepEqual(
+    shown.filter((item) => item.available).map((item) => item.id),
+    ['Beacon', 'Tags'],
+  );
+  assert.equal(shown.find((item) => item.id === 'Tags')?.count, '2');
+  const card = pausedCard(pausedAt('search', { alias: '<injected>' }), freshPrefs(false));
+  assert.doesNotMatch(card, /injected|helmet|Mara Voss|Repair kit/i);
+  assert.match(card, /id="pauseActor"/);
+  assert.match(card, /id="packGrid"/);
+});
+
+test('the pack offers a reload or draw only when a carried gun can be used on resume', () => {
+  const primary = { name: 'Rifle', icon: 3, mag: 20, feed: 'Rounds', ammo: 11, active: true, action: 'idle' };
+  const support = { ...primary, name: 'Gatling', active: false };
+  const run = pausedAt('boss', { primary, support, canOperate: true, boost: 38 });
+  const items = packItems(run);
+  assert.deepEqual(
+    items.slice(0, 2).map((item) => item.action),
+    ['reload', 'secondary'],
+  );
+  assert.equal(items.find((item) => item.id === 'Boost')?.count, '38%');
+  assert.equal(packItems({ ...run, primary: { ...primary, ammo: 20 } })[0]?.action, undefined);
+  assert.ok(packItems({ ...run, canOperate: false }).every((item) => !item.action));
+  assert.ok(packItems({ ...run, step: 'orbit' }).every((item) => !item.action && !item.available));
+});
+
+test('the 54 memories stay distinct, short and compatible with the existing weapon issue', () => {
+  const seen = new Set<string>();
+  for (let origin = 0; origin < 9; origin++)
+    for (let path = 0; path < 6; path++) {
+      const line = memoryOf({ origin, path }, []);
+      assert.ok(line.memory.length <= 126);
+      assert.doesNotMatch(line.memory, /undefined|pledge/);
+      assert.equal(line.issued, 'Random issue');
+      seen.add(line.memory);
+    }
+  assert.equal(seen.size, 54);
+});
+
+test('speech has its own gain and defaults to full level on an older save', () => {
+  const old = readPrefs('{"volume":0.47}', false);
+  const muted = readPrefs('{"volume":0.47,"speech":0}', false);
+  assert.equal(muted.speech, 0);
+  assert.equal(muted.volume, 0.47);
+  assert.equal(readPrefs('{"volume":1,"speech":8}', false).speech, 1);
+  assert.equal(readPrefs('{"volume":0.47,"speech":-8}', false).speech, 0);
+  assert.match(pausedCard(pausedAt('breach'), old), /id="speech"[^>]* value="1"/);
+  assert.match(pausedCard(pausedAt('breach'), muted), /id="speech"[^>]* value="0"/);
 });

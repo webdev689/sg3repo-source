@@ -1,13 +1,16 @@
-// The mission and the game share the page's context, mixer, approved samples and voice budget.
+// The mission and the game share the page's context, mixer, studio masters and voice budget.
+import type { BlurbLine, ScoreCommand } from '../platform/messages.ts';
+import { blend, release, fadeOut, wire, link, gainOn, type Buses, type Voice, type Loop } from './scoreMixer.ts';
+import { BlurbPlayer } from './blurb.ts';
+import { contactPan, isContact } from './contactSound.ts';
+import { HomeScore } from './homeScore.ts';
 import { AudioBank, fetchAudio, type LoadAudio, type Sample } from './audioBank.ts';
 import {
   Contacts,
   RANK,
   DEPTH,
   DUCK,
-  ECHOES,
   LIFTS,
-  LIMITER,
   MOST_VOICES,
   SPACE,
   TRIM,
@@ -22,17 +25,6 @@ import {
 /** The audio the score plays on: the page's one context. */
 export type ScoreAudio = BaseAudioContext & Pick<AudioContext, 'resume' | 'suspend'>;
 
-/** A sound playing through a gain of its own: a cue's loop, a room's, or an effect, which `effect` names. */
-interface Voice {
-  readonly src: AudioBufferSourceNode;
-  readonly gain: GainNode;
-  readonly effect?: string;
-}
-
-interface Loop extends Voice {
-  readonly base: number;
-}
-
 /** What the score is doing, as the reference tells it. */
 export interface ScoreState {
   readonly target: string;
@@ -45,103 +37,6 @@ export interface ScoreState {
   readonly layers: number;
   readonly effects: number;
   readonly error: string;
-}
-
-/** The score's buses: the master and its limiter's input `out`, the effects dry and into the room's echoes, the
- *  music, the rooms' loops. */
-interface Buses {
-  readonly master: GainNode;
-  readonly dry: GainNode;
-  readonly score: GainNode;
-  readonly roomBus: GainNode;
-  readonly wet: GainNode;
-}
-
-const link = <T extends AudioNode>(node: T, to: AudioNode): T => {
-  node.connect(to);
-  return node;
-};
-
-function gainOn(audio: BaseAudioContext, value: number, to: AudioNode): GainNode {
-  const made = link(audio.createGain(), to);
-  made.gain.value = value;
-  return made;
-}
-
-/** The score's buses on `audio`, its master at `level`. */
-function wire(audio: BaseAudioContext, level: number): Buses {
-  const master = gainOn(audio, level, audio.destination);
-  // Preserve transients up to 2.5 full-scale at the bus before limiting.
-  const shaper = link(audio.createWaveShaper(), master);
-  shaper.curve = LIMITER;
-  shaper.oversample = '2x';
-  const out = gainOn(audio, 0.4, shaper);
-  const dry = gainOn(audio, 0.946, out);
-  const score = gainOn(audio, 1, out);
-  const roomBus = gainOn(audio, 1, out);
-  const wet = audio.createGain();
-  wet.gain.value = 0;
-  const filter = link(audio.createBiquadFilter(), wet);
-  filter.type = 'lowpass';
-  filter.frequency.value = 2530;
-  filter.Q.value = -1.5;
-  dry.connect(filter);
-  for (const [delay, level, pan] of ECHOES) {
-    const echo = gainOn(audio, level, out);
-    const panner = link(audio.createStereoPanner(), echo);
-    panner.pan.value = pan;
-    const line = link(audio.createDelay(0.33), panner);
-    line.delayTime.value = delay;
-    wet.connect(line);
-  }
-  return { master, dry, score, roomBus, wet };
-}
-
-/** Start a fade at the value actually playing, even in the middle of another fade. */
-function ease(param: AudioParam, t: number, value: number, fade: number): void {
-  if (Reflect.has(param, 'cancelAndHoldAtTime')) param.cancelAndHoldAtTime(t);
-  else {
-    const held = param.value;
-    param.cancelScheduledValues(t);
-    param.setValueAtTime(held, t);
-  }
-  param.linearRampToValueAtTime(value, t + fade);
-}
-
-function release(voice: Voice, t: number, fade: number): void {
-  ease(voice.gain.gain, t, 0, fade);
-  voice.src.stop(t + fade + 0.014);
-}
-
-/** Retain phase when two narrative cues share a recording and speed. */
-function blend(
-  audio: ScoreAudio,
-  old: Loop | null,
-  sample: Sample,
-  bus: GainNode,
-  level: number,
-  t: number,
-  fade: number,
-): Loop {
-  const base = level * sample.gain;
-  if (old && old.src.buffer === sample.buffer && Math.abs(old.src.playbackRate.value - sample.rate) < 0.0001) {
-    ease(old.gain.gain, t, base, fade);
-    return { ...old, base };
-  }
-  if (old) release(old, t, fade);
-  const gain = gainOn(audio, 0, bus);
-  const src = link(audio.createBufferSource(), gain);
-  src.buffer = sample.buffer;
-  src.loop = true;
-  src.playbackRate.value = sample.rate;
-  gain.gain.setValueAtTime(0, t);
-  gain.gain.linearRampToValueAtTime(base, t + fade);
-  src.onended = () => {
-    src.disconnect();
-    gain.disconnect();
-  };
-  src.start(t);
-  return { src, gain, base };
 }
 
 export class Score {
@@ -158,12 +53,20 @@ export class Score {
   private readonly wobble = new Wobble();
   private paused = false;
   private level = 1;
+  private voiceLevel = 1;
+  private speaker: BlurbPlayer | null = null;
   private target = '';
+  private arrival: HomeScore | null = null;
+  private epoch: number | null = null;
+  private intensity: Loop | null = null;
+  private lastAction = -Infinity;
   private current = '';
   private place = '';
   private seq = 0;
   private pending: Promise<void> = Promise.resolve();
   private failure = '';
+  private retryCueAt = Infinity;
+  private incomplete = false;
   private duckUntil = 0;
   private readonly load: LoadAudio;
 
@@ -177,8 +80,9 @@ export class Score {
     if (!this.audio) {
       this.audio = audio;
       try {
-        this.buses = wire(audio, this.level);
-        this.bank = new AudioBank(audio, this.load);
+        this.buses = wire(audio, this.level, this.voiceLevel);
+        this.speaker = new BlurbPlayer(audio, this.buses.speech);
+        this.bank = new AudioBank(audio, this.load, true);
         this.transition();
         this.warming = this.bank.warm().catch((error: unknown) => {
           this.failure = String(error);
@@ -187,24 +91,86 @@ export class Score {
         this.failure = String(error);
       }
     }
-    if (!this.paused) this.resume();
+    if (!this.paused) {
+      this.resume();
+      // A lost connection may have affected a single score layer. A subsequent
+      // gesture rechecks it without requiring a scene change or a page reload.
+      if (audio.currentTime >= this.retryCueAt) this.transition();
+    }
+  }
+
+  /** One line owns the foreground. Pausing suspends the context and freezes the same source. */
+  blurb(line: BlurbLine | null, offset: number, gain = 1, pan = 0): void {
+    if (!line) this.speaker?.stop();
+    else this.speaker?.play(line, offset, gain, pan);
+    const param = this.buses?.focus.gain;
+    if (!param || !this.audio) return;
+    const t = this.audio.currentTime;
+    const strength = line && this.speaker?.active ? Math.min(1, Math.max(0, gain) * this.voiceLevel) : 0;
+    param.cancelScheduledValues(t);
+    param.setTargetAtTime(1 - 0.46 * strength, t, strength ? 0.032 : 0.14);
+    if (line && strength) param.setTargetAtTime(1, t + Math.max(0.03, line.duration - offset), 0.23);
+  }
+
+  /** Follow the current speaker in Sol Court without restarting the line. */
+  blurbMove(gain: number, pan: number): void {
+    this.speaker?.move(gain, pan);
+  }
+
+  /** The post-mission score is already mixed. Keep the player's master gain and audio context. */
+  home(action: Extract<ScoreCommand, { kind: 'home' }>['action']): void {
+    if (!this.audio || !this.buses) return;
+    this.arrival ??= new HomeScore(this.audio, this.buses.home, this.load);
+    if (action === 'prepare') {
+      void this.arrival.prepare().catch((error: unknown) => console.warn('Raum prefetch failed', error));
+      return;
+    }
+    if (action === 'transmit') return this.arrival.transmit();
+    // Preloading can overlap Venn. Only the cut to flight, a seek or leaving the court ends a line.
+    this.blurb(null, 0);
+    if (action === 'stop') return this.arrival.stop();
+    this.seq++;
+    this.target = this.current = this.place = '';
+    this.incomplete = false;
+    this.retryCueAt = Infinity;
+    this.pending = Promise.resolve();
+    this.generation++;
+    this.cut(() => true, 0.12);
+    this.last.clear();
+    if (this.track) release(this.track, this.audio.currentTime, action === 0 ? 1.2 : 0.6);
+    if (this.room) release(this.room, this.audio.currentTime, 0.45);
+    if (this.intensity) release(this.intensity, this.audio.currentTime, 0.34);
+    this.track = this.room = this.intensity = null;
+    this.epoch = null;
+    this.lastAction = -Infinity;
+    this.restoreMusic(this.audio.currentTime);
+    this.arrival.play(action);
   }
 
   /** Changes to the cue `name`. */
   cue(name: string): void {
     if (!Object.hasOwn(SPACE, name)) return;
     if (name === this.target) {
-      if (this.failure && this.current !== name) this.transition();
+      if (this.incomplete && Number.isFinite(this.retryCueAt)) this.transition();
       return;
     }
-    if (name === 'title' || name === 'identity' || name === 'signal') {
+    this.arrival?.stop();
+    if (name === 'title' || name === 'identity' || (name === 'signal' && this.target !== 'hunt')) {
+      if (this.audio && this.duckUntil > this.audio.currentTime) this.restoreMusic(this.audio.currentTime);
       this.cut((effect) => !['click', 'buzz', 'comm'].includes(effect), 0.084);
       this.last.clear();
     }
     if (this.target === 'survey') this.cut((effect) => effect === 'convoy', 0.11);
+    // The threat detector changes the musical state of the same encounter.
+    // A pending door impact or first shot still belongs to that encounter.
+    const threat = (this.target === 'signal' && name === 'hunt') || (this.target === 'hunt' && name === 'signal');
     this.target = name;
-    this.generation++;
+    if (!threat) this.generation++;
     this.seq++;
+    this.pending = Promise.resolve();
+    this.retryCueAt = Infinity;
+    // On a rapid return to the previous target, keep the pending-layer flag.
+    // The interrupted transition may have installed only its lead so far.
     this.transition();
   }
 
@@ -247,9 +213,7 @@ export class Score {
       this.cut((effect) => effect === 'awakening' || effect === 'roar', 0.092);
       this.last.delete('awakening');
       this.last.delete('roar');
-      this.duckUntil = t;
-      buses.score.gain.cancelScheduledValues(t);
-      buses.score.gain.setTargetAtTime(1, t, 0.12);
+      this.restoreMusic(t);
       return;
     }
     if (this.paused || !floorPassed(this.last, name, t)) return;
@@ -257,7 +221,7 @@ export class Score {
     for (const pending of this.last.keys()) if (interrupts(name, pending)) this.last.delete(pending);
     const [id, offset] = this.contacts.next(name, SPACE[this.target]);
     const side = Math.max(-1, Math.min(1, (Number.isFinite(pan) ? pan : 0) + offset));
-    this.schedule(name, id, side, t, true);
+    this.schedule(name, isContact(name) ? 'hull.' + name : id, side, t, true);
   }
 
   private schedule(name: string, id: string, side: number, t: number, mission: boolean): void {
@@ -296,11 +260,10 @@ export class Score {
       release(voice, t, 0.013);
       this.active.delete(oldest);
     }
-    // A mono source loses 3 dB through the equal-power panner, even at its centre: give it back.
-    const mono = sample.buffer.numberOfChannels === 1 ? Math.SQRT2 : 1;
-    const gain = gainOn(audio, sample.gain * mono * (mission ? 0.9 * (TRIM[name] ?? 1) : 1), buses.dry);
+    const gain = gainOn(audio, sample.gain * (mission ? 0.9 * (TRIM[name] ?? 1) : 1), buses.dry);
     const panner = link(audio.createStereoPanner(), gain);
-    panner.pan.value = side;
+    if (isContact(name)) contactPan(name, panner.pan, side, t);
+    else panner.pan.value = side;
     const src = link(audio.createBufferSource(), panner);
     src.buffer = sample.buffer;
     src.playbackRate.value = sample.rate * (mission ? 1 + (this.wobble.next() - 0.5) * 2 * (VARIATION[name] ?? 0) : 1);
@@ -331,7 +294,13 @@ export class Score {
     if (flag) {
       this.seq++;
       this.generation++;
-      void this.audio.suspend().catch(() => undefined);
+      // A quick pause and unpause can occur before suspend resolves.
+      void this.audio
+        .suspend()
+        .then(() => {
+          if (!this.paused) this.resume();
+        })
+        .catch(() => undefined);
     } else {
       this.resume();
       this.transition();
@@ -339,7 +308,12 @@ export class Score {
   }
 
   /** Sets the master volume, from 0 to 1. */
-  volume(level: number): void {
+  volume(level: number, speech = this.voiceLevel): void {
+    if (Number.isFinite(speech)) {
+      this.voiceLevel = Math.max(0, Math.min(1, speech));
+      if (this.audio && this.buses)
+        this.buses.speech.gain.setTargetAtTime(this.voiceLevel, this.audio.currentTime, 0.015);
+    }
     if (!Number.isFinite(level)) return;
     this.level = Math.max(0, Math.min(1, level));
     if (this.audio && this.buses) this.buses.master.gain.setTargetAtTime(this.level, this.audio.currentTime, 0.023);
@@ -355,7 +329,7 @@ export class Score {
       volume: this.level,
       paused: this.paused,
       context: this.audio?.state || 'locked',
-      layers: this.track ? 1 : 0,
+      layers: this.intensity ? 2 : this.track ? 1 : 0,
       effects: this.active.size,
       error: this.failure,
     };
@@ -370,40 +344,147 @@ export class Score {
     if (this.audio && this.audio.state !== 'running') void this.audio.resume().catch(() => undefined);
   }
 
-  private transition(): void {
-    const audio = this.audio;
-    const buses = this.buses;
-    const bank = this.bank;
-    const name = this.target;
-    const room = SPACE[name];
-    if (!audio || !buses || !bank || !room || this.paused || name === this.current) return;
-    const ticket = ++this.seq;
-    this.pending = Promise.all([bank.buffer('orbit.score.' + name + '.0'), bank.buffer('orbit.room.' + room)])
-      .then(([music, bed]) => {
-        if (ticket !== this.seq || this.paused) return;
-        if (!music || !bed) throw Error('Missing audio for ' + name);
-        const t = audio.currentTime + 0.018;
-        const fade =
-          name === 'release' ? 0.29 : name === 'wreck' ? 0.71 : name === 'sky' ? 0.36 : name === 'signal' ? 1.05 : 0.55;
-        this.track = blend(audio, this.track, music, buses.score, 0.58 * (WEIGHTS[name] ?? 1), t, fade);
-        this.room = blend(audio, this.room, bed, buses.roomBus, 0.47, t, 0.69);
-        buses.wet.gain.setTargetAtTime(DEPTH[room] ?? 0, t, 0.12);
-        this.current = name;
-        this.place = room;
-        if (name === 'survey') this.fx('convoy');
-        this.failure = '';
-      })
-      .catch((error: unknown) => {
-        if (ticket === this.seq) this.failure = String(error);
-      });
+  private restoreMusic(t: number): void {
+    this.duckUntil = t;
+    const param = this.buses?.score.gain;
+    param?.cancelScheduledValues(t);
+    param?.setTargetAtTime(1, t, 0.12);
   }
 
-  /** A small lift on the single combat stem, independent of dialogue ducking on the parent bus. */
+  private transition(): void {
+    const audio = this.audio,
+      buses = this.buses,
+      bank = this.bank;
+    const name = this.target,
+      room = SPACE[name];
+    if (!audio || !buses || !bank || !room || this.paused || (name === this.current && !this.incomplete)) return;
+    const ticket = ++this.seq;
+    const combat = ['hunt', 'siege', 'bulwark'].includes(name);
+    const id = 'orbit.score.' + name;
+    const stillHere = () => ticket === this.seq && !this.paused;
+    const repairing = name === this.current;
+    this.retryCueAt = Infinity;
+    this.incomplete = true;
+    const errors: string[] = [];
+    const read = async (key: string) => {
+      try {
+        const sample = await bank.buffer(key);
+        if (!sample) throw Error('unmapped sound');
+        return sample;
+      } catch (error) {
+        errors.push(key + ' ' + String(error));
+        return undefined;
+      }
+    };
+    const begin = audio.currentTime + 0.012;
+    if (!repairing && name === 'survey') this.fx('convoy');
+    const lead = read(id + '.0');
+    const bed = read('orbit.room.' + room);
+    const percussion = combat ? read(id + '.1') : Promise.resolve(undefined);
+
+    // Let the room start independently if the base music is still decoding.
+    // A short grace period keeps the normal cached order deterministic.
+    const offline = 'startRendering' in audio;
+    let started = false;
+    const atmosphere = bed.then(async (sample) => {
+      if (!stillHere()) return;
+      // With a frozen clock all three layers can be committed in order
+      // without consuming any playback time.
+      if (!started && offline) await lead;
+      else if (!started)
+        await Promise.race([
+          lead,
+          new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, 45);
+            void lead.then(() => clearTimeout(timer));
+          }),
+        ]);
+      if (!stillHere()) return;
+      const when = Math.max(begin, audio.currentTime + 0.003);
+      if (sample) {
+        this.room = blend(audio, this.room, sample, buses.roomBus, 0.42, when, 1.08, 0);
+        this.place = room;
+      } else if (this.room && this.place !== room) {
+        fadeOut(this.room, when, 0.64);
+        this.room = null;
+        this.place = '';
+      }
+      buses.wet.gain.setTargetAtTime(DEPTH[room] ?? 0, when, 0.12);
+    });
+    // The score can start as soon as its first layer arrives. Align other
+    // layers if ready, otherwise let them join a playing track in phase.
+    this.pending = (async () => {
+      const music = await lead;
+      if (!stillHere()) return;
+      started = true;
+      const earliest = audio.currentTime + 0.012;
+      const cut = !repairing && ['release', 'wreck', 'sky', 'title', 'survey', 'bulwark', 'arrival'].includes(name);
+      if (this.epoch === null || cut) this.epoch = earliest;
+      const phase = cut ? 0 : Math.ceil((earliest - this.epoch) * 5) / 5;
+      const t = this.epoch + phase;
+      const fade =
+        name === 'release'
+          ? 0.38
+          : name === 'hunt'
+            ? 0.65
+            : name === 'signal' || name === 'aftermath'
+              ? 1.6
+              : name === 'sky'
+                ? 0.54
+                : 0.8;
+      if (music) {
+        this.track = blend(audio, this.track, music, buses.score, 0.65 * (WEIGHTS[name] ?? 1), t, fade, phase);
+      } else if (this.track) {
+        // Do not carry a boss theme into the aftermath when a file is missing.
+        fadeOut(this.track, t, fade);
+        this.track = null;
+      }
+      if (this.intensity && !repairing) {
+        fadeOut(this.intensity, t, Math.min(fade, 0.58));
+        this.intensity = null;
+      }
+      this.current = name;
+      await Promise.all([
+        atmosphere,
+        percussion.then(async (sample) => {
+          if (offline) await atmosphere;
+          if (!stillHere() || !sample || !music) return;
+          const when = Math.max(t, audio.currentTime + 0.003);
+          const offset = phase + (when - t);
+          this.intensity = blend(audio, this.intensity, sample, buses.score, 0.35, when, fade, offset);
+          const level = this.intensity.gain.gain;
+          if (when - this.lastAction < 1.6) level.setTargetAtTime(0.46 * sample.gain, when + fade, 0.12);
+          level.setTargetAtTime(0.075 * sample.gain, when + fade + 1.85, 0.82);
+        }),
+      ]);
+      if (!stillHere()) return;
+      this.incomplete = errors.length > 0;
+      this.failure = errors.join(', ');
+      if (this.incomplete) this.retryCueAt = audio.currentTime + 1.5;
+      if (name === 'signal') {
+        for (const key of ['orbit.score.hunt.0', 'orbit.score.hunt.1', 'orbit.room.vault'])
+          void bank.buffer(key).catch(() => undefined);
+      }
+    })().catch((error: unknown) => {
+      if (stillHere()) {
+        this.failure = String(error);
+        this.incomplete = true;
+        this.retryCueAt = audio.currentTime + 1.5;
+      }
+    });
+  }
+
   private surge(t: number): void {
-    if (!this.track || !['hunt', 'siege', 'bulwark'].includes(this.current)) return;
-    const { gain, base } = this.track;
-    gain.gain.cancelScheduledValues(t);
-    gain.gain.setTargetAtTime(base * 1.18, t, 0.115);
-    gain.gain.setTargetAtTime(base, t + 2.1, 0.89);
+    this.lastAction = t;
+    if (!this.intensity) return;
+    const { gain, base } = this.intensity;
+    if (Reflect.has(gain.gain, 'cancelAndHoldAtTime')) gain.gain.cancelAndHoldAtTime(t);
+    else {
+      const value = gain.gain.value;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(value, t);
+    }
+    gain.gain.setTargetAtTime(base * 1.32, t, 0.145);
+    gain.gain.setTargetAtTime(base * 0.21, t + 2.15, 0.86);
   }
 }

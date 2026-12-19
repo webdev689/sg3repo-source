@@ -53,6 +53,16 @@ fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
     out.whole("id", foe.id);
     out.number("t", foe.t);
     out.number("appearance", foe.appearance);
+    if let Some(contact) = foe.contact {
+        out.text("contact", contact.name());
+        let stumble = contact.stumble(foe.t);
+        if stumble > 0. && foe.hp > 0. {
+            out.number("stumble", stumble);
+        }
+    }
+    if foe.lift > 0. {
+        out.number("lift", foe.lift);
+    }
     out.number("hp", foe.hp);
     out.number("full", foe.full);
     out.text("status", foe.status.name());
@@ -219,6 +229,11 @@ impl Run {
         out.text("step", self.step.name());
         out.number("t", self.t);
         out.number("age", self.age);
+        out.number("furthestZ", self.furthest_z);
+        out.number("scoutAge", self.scout_at.map_or(-1., |at| self.t - at));
+        if self.contact_closed() {
+            out.flag("contactClosed", true);
+        }
         out.number("act", self.act);
         out.text("action", self.action.name());
         out.flag("paused", self.paused);
@@ -251,6 +266,7 @@ impl Run {
             out.number(key, value);
         }
         out.flag("tired", me.tired);
+        me.motion.write(out);
         out.close("}");
         out.open("host", "[");
         for foe in &self.host {
@@ -279,11 +295,23 @@ impl Run {
             None => out.null("note"),
         }
         out.whole("wave", self.wave);
+        self.route.write(self.step, out);
         out.number("shake", self.shake);
         out.number("hit", self.hit);
         out.number("hurt", self.hurt);
         out.text("hitKind", self.hit_kind.name());
         maybe(out, "from", self.from);
+        if self.hurt > 0. {
+            out.open("incoming", "[");
+            for wound in self.incoming.iter().filter(|w| self.t - w.born < 0.65) {
+                out.open("", "{");
+                out.number("born", wound.born);
+                out.number("bearing", wound.bearing);
+                out.number("loss", wound.loss);
+                out.close("}");
+            }
+            out.close("]");
+        }
         out.whole("n", self.n);
         out.open("marks", "[");
         for mark in &self.marks {
@@ -348,6 +376,7 @@ impl Run {
         out.flag("sprint", self.sprint);
         out.whole("lastTag", self.last_tag);
         out.text("ordnance", self.ordnance.name());
+        self.write_support(out);
         match self.thrown {
             Some(thrown) => {
                 out.open("thrown", "{");
@@ -379,18 +408,8 @@ impl Run {
         }
         out.whole("kills", self.kills);
         out.number("alarm", self.alarm);
-        match self.dash {
-            Some(dash) => {
-                out.open("dash", "{");
-                out.number("x", dash.x);
-                out.number("z", dash.z);
-                out.number("side", dash.side);
-                out.close("}");
-            }
-            None => out.null("dash"),
-        }
-        out.number("evadeAt", self.evade_at);
-        out.flag("requestDash", self.request_dash);
+        self.damage.write(out);
+        self.write_walls(out);
         out.open("used", "{");
         for (id, at) in self.used.iter().enumerate() {
             if let Some(at) = at {

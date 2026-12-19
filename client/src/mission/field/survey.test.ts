@@ -1,50 +1,69 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { basis, project } from '../render/geometry.ts';
 import { survey } from './survey.ts';
+import { fronts, combatant, facing } from './fronts.ts';
+import { height } from './ground.ts';
+import { airframe } from './conflict.ts';
 
-test("the survey's rail is the reference's, to the last bit, between its stops", () => {
-  // Each from ChatGPT's field.js, run in Node.
-  assert.deepEqual(survey(1.3), {
-    x: -21.3078656,
-    y: 1.8608582400000002,
-    z: -110.5071872,
-    yaw: 0.1982432,
-    pitch: 0.112958656,
-    fov: 0.94049792,
-  });
-  assert.deepEqual(survey(6.1), {
-    x: -4.077525000000002,
-    y: 5.392871249999999,
-    z: -116.2747375,
-    yaw: 1.21108375,
-    pitch: -0.07278849999999999,
-    fov: 0.85918875,
-  });
-  assert.deepEqual(survey(12.25), {
-    x: 58.18896484375,
-    y: 18.89892578125,
-    z: -92.181640625,
-    yaw: 3.9223437499999996,
-    pitch: -0.08982617187499999,
-    fov: 0.9435937500000001,
-  });
-  assert.deepEqual(survey(17.5), {
-    x: 16.75983796296297,
-    y: 8.282337962962963,
-    z: -47.12520254629629,
-    yaw: 4.676304976851852,
-    pitch: -0.05457754629629631,
-    fov: 0.915318287037037,
-  });
+test('the opening survey frames all four fronts separately from above the cruiser screen', () => {
+  for (const t of [0, 0.9, 2.9]) {
+    const c = survey(t);
+    assert.ok(c.y > 190 && c.pitch < -0.55);
+    const points = fronts.map(({ x, z }) => project(c, basis(c), x, height(x, z), z));
+    for (const a of points) {
+      assert.ok(a.depth > 200 && a.x > 40 && a.x < 728 && a.y > 55 && a.y < 390);
+      for (const b of points) if (b !== a) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 65);
+    }
+  }
+  for (let i = 0; i < 13; i++) for (let t = 0; t < 120; t++) assert.ok(airframe(t, i).y >= 115);
 });
 
-test('the rail passes through its stops and holds its ends outside 0 to 18 s', () => {
-  const start = { x: -21.9, y: 1.32, z: -110, yaw: 0.025, pitch: 0.135, fov: 0.96 };
+test('the rail dives through the battle, clears the ground continuously and stops at the breach', () => {
+  assert.deepEqual(survey(-1), survey(0));
+  assert.ok(survey(0).y > 275);
+  let last = survey(0);
+  for (let i = 1; i <= 1080; i++) {
+    const c = survey(i / 60);
+    assert.ok(c.y > height(c.x, c.z) + 1.5 && c.fov > 0.7 && c.fov < 1.1);
+    assert.ok(Math.hypot(c.x - last.x, c.y - last.y, c.z - last.z) < 1.14);
+    assert.ok(Math.abs(c.yaw - last.yaw) < 0.02 && Math.abs(c.pitch - last.pitch) < 0.01);
+    for (let j = 10; j < 13; j++) {
+      const ship = airframe(i / 60, j);
+      const clearance = Math.hypot(Math.max(0, Math.abs(ship.x - c.x) - 18), ship.y - c.y, ship.z - c.z);
+      assert.ok(clearance > 10);
+    }
+    last = c;
+  }
+  assert.ok(Math.abs(survey(9).z - fronts[0].z) < 12 && survey(9).y < 11);
   const end = { x: 11, y: 7.96, z: -47, yaw: 4.705, pitch: -0.04, fov: 0.94 };
-  assert.deepEqual(survey(-1), start);
-  assert.deepEqual(survey(0), start);
-  assert.deepEqual(survey(2.5), { x: -20, y: 2.43, z: -111.2, yaw: 0.38, pitch: 0.085, fov: 0.92 });
-  assert.deepEqual(survey(16.8), { x: 24.6, y: 9, z: -47.93, yaw: 4.632, pitch: -0.078, fov: 0.89 });
   assert.deepEqual(survey(18), end);
   assert.deepEqual(survey(30), end);
+});
+
+test('the four allied and opposing rig variants manoeuvre and fire in native atlas rows, away from the apron', () => {
+  assert.deepEqual(
+    [
+      [0, 1],
+      [1, 0],
+      [0, -1],
+      [-1, 0],
+    ].map(([x, z]) => facing(x!, z!, 0)),
+    [0, 2, 4, 6],
+  );
+  assert.equal(facing(1, 0, Math.PI / 2), 4);
+  const teams = new Set<number>();
+  for (const front of fronts)
+    for (let i = 0; i < front.units; i++) {
+      const poses = new Set<number>();
+      for (let frame = 0; frame < 768; frame++) {
+        const t = frame * 0.01;
+        const { team, cel, z, x } = combatant(front, i, t);
+        teams.add(team);
+        poses.add(cel);
+        assert.ok(z < -175 && (x - front.x) * (i % 2 ? 1 : -1) > 10);
+      }
+      assert.equal(poses.size, 23);
+    }
+  assert.equal(teams.size, 4);
 });

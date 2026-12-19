@@ -3,10 +3,11 @@
 
 use crate::deck::walk;
 use crate::events::{Held, Input};
-use crate::maths::{angle, clamp, ease, hypot, max, min, mix, unit};
-use crate::parts::{Action, Dash, Thrown};
+use crate::maths::{angle, clamp, hypot, max, min, mix, unit};
+use crate::parts::Action;
 use crate::run::Run;
-use crate::tables::{Kind, LOST_TEAM, RELEASE, SKULL, STORES, Step};
+use crate::tables::{Kind, LOST_TEAM, SKULL, STORES, Step};
+use crate::traversal::Travel;
 use alloc::format;
 use core::f64::consts::PI;
 
@@ -19,6 +20,8 @@ pub(crate) fn half(z: f64) -> f64 {
         2.13
     } else if z < -52.4 {
         7.45
+    } else if crate::route::bay(z).is_some() {
+        29.0
     } else {
         2.70
     }
@@ -116,6 +119,7 @@ impl Run {
         self.hit = max(0.0, self.hit - dt * 5.2);
         self.hurt = max(0.0, self.hurt - dt * 1.54);
         self.motion(dt, held);
+        self.check_playback();
         if step == Step::Orbit {
             return;
         }
@@ -133,8 +137,9 @@ impl Run {
         if done {
             self.pose(Action::Idle);
         }
-        if step == Step::Inbound {
-            self.inbound(t, prev);
+        self.advance_beacon(dt, prev);
+        if self.dead {
+            return;
         }
         if self.action == Action::Frag || self.frag.is_some() {
             self.update_frag();
@@ -142,12 +147,12 @@ impl Run {
         if self.dead {
             return;
         }
-        if held.fire {
+        if held.fire && !self.player.motion.climbing() {
             self.shoot();
         }
-        for index in 0..self.host.len() {
-            self.enemy(index, dt);
-        }
+        self.advance_corridor();
+        self.signal_contact(prev);
+        self.pursue(dt);
         if self.dead {
             return;
         }
@@ -160,13 +165,14 @@ impl Run {
             me.hp = min(100.0, me.hp + dt * 6.7);
         }
         me.lag = mix(me.lag, me.hp, min(1.0, dt * 3.0));
-        let clear = !self.host.iter().any(|enemy| enemy.hp > 0.0);
+        self.patrol(dt);
+        let clear = self.route_clear();
         let z = self.player.z;
-        if step == Step::Breach && clear && z <= -23.4 {
+        if step == Step::Breach && clear && z <= 191.0 && self.player.x.abs() <= 2.7 {
             self.enter(Step::Survivors);
         }
-        if step == Step::Survivors && clear && z <= -45.0 {
-            self.enter(Step::Vault);
+        if step == Step::Survivors && clear && z <= -48.0 && !self.live_frag() {
+            self.enter(Step::Throw);
         }
         if step == Step::Vault && z <= -53.2 {
             // A film must not swallow a live throw, nor carry it into another room.
@@ -248,41 +254,6 @@ impl Run {
         self.com(line, 5.65, "Venn");
     }
 
-    /// The beacon's flight on the inbound step: thrown at 0.66 s, locked at 1.39 s, landed at 2.39 s.
-    fn inbound(&mut self, t: f64, prev: f64) {
-        if self.thrown.is_none() && t >= 0.66 {
-            self.panned("throw", -0.08);
-            let me = self.player;
-            let (along, ahead) = (libm::sin(me.yaw), -libm::cos(me.yaw));
-            let bounded = |from: f64, way: f64, lo: f64, hi: f64| {
-                if way.abs() < 0.0001 { 100.0 } else { ((if way > 0.0 { hi } else { lo }) - from) / way }
-            };
-            let reach = max(0.15, min(min(5.0, bounded(me.x, along, -2.54, 2.54)), bounded(me.z, ahead, -17.0, 3.48)));
-            // The view's projection inverted at the last held frame, frozen so turning cannot drag the beacon.
-            let origin = self.hand_origin(RELEASE, me.yaw, me.pitch);
-            self.thrown = Some(Thrown {
-                origin,
-                from_x: me.x,
-                from_z: me.z,
-                x: clamp(me.x + along * reach, -2.15, 2.15),
-                z: clamp(me.z + ahead * reach, -17.0, 3.3),
-                yaw: me.yaw,
-                pitch: me.pitch,
-                reach,
-            });
-        }
-        let pan = self.thrown.map_or(f64::NAN, |thrown| self.pan(thrown.x, thrown.z));
-        if prev < 1.39 && t >= 1.39 {
-            self.panned("beaconLock", pan);
-            self.shake = max(self.shake, 0.064);
-        }
-        if t >= 2.39 {
-            self.panned("beaconDrop", pan);
-            self.shake = 0.19;
-            self.enter(Step::Heavy);
-        }
-    }
-
     /// `motion(dt, i)`.
     fn motion(&mut self, dt: f64, held: &Held) {
         self.player.yaw = angle(self.player.yaw + held.turn * dt * 2.2);
@@ -297,18 +268,12 @@ impl Run {
             && df > 0.35
             && !held.aim
             && !held.fire;
+        self.begin_traversal(run && !me.motion.low, df > 0.3);
+        let me = self.player;
+        let ground = me.motion.kind == Travel::Ground;
+        let run = run && ground && !me.motion.low;
         let (sin, cos) = (libm::sin(me.yaw), libm::cos(me.yaw));
-        if self.request_dash && self.step.combat() && self.t - self.evade_at >= 1.05 && me.stam >= 24.0 && !me.tired {
-            let local_x = if mag < 0.15 { 0.0 } else { dx / mag };
-            let local_f = if mag < 0.15 { -1.0 } else { df / mag };
-            self.dash =
-                Some(Dash { x: local_x * cos + local_f * sin, z: local_x * sin - local_f * cos, side: local_x });
-            self.evade_at = self.t;
-            self.player.stam -= 24.0;
-            self.panned("dash", local_x * 0.58);
-        }
-        self.request_dash = false;
-        let drain = if self.dash.is_some() {
+        let drain = if !ground {
             0.0
         } else if run {
             -13.0
@@ -327,10 +292,12 @@ impl Run {
         let interval = self.gun.map_or(f64::NAN, |gun| gun.arms().interval);
         if !(self.action == Action::Fire && self.act < interval) {
             let busy = matches!(self.action, Action::Reload | Action::Equip | Action::Throw | Action::Frag);
-            let raised = if held.aim && self.gun.is_some() && !busy { 1.0 } else { 0.0 };
+            let raised = if held.aim && self.gun.is_some() && !busy && !me.motion.climbing() { 1.0 } else { 0.0 };
             self.aim = mix(self.aim, raised, 1.0 - libm::exp(-dt * 17.0));
         }
-        let top = if run {
+        let top = if me.motion.low {
+            1.84
+        } else if run {
             6.25
         } else if held.aim {
             2.32
@@ -338,30 +305,32 @@ impl Run {
             3.95
         };
         let pace = top / max(1.0, mag);
-        let accel = 1.0 - libm::exp(-dt * 15.0);
+        let grip = match me.motion.kind {
+            Travel::Ground => 15.0,
+            Travel::Boost => 0.68,
+            Travel::Jump | Travel::Fall => 4.1,
+            _ => 0.0,
+        };
+        let accel = 1.0 - libm::exp(-dt * grip);
         let me = &mut self.player;
         me.vx = mix(me.vx, (dx * cos + df * sin) * pace, accel);
         me.vz = mix(me.vz, (dx * sin - df * cos) * pace, accel);
-        let mut x = me.x + me.vx * dt;
-        let mut z = me.z + me.vz * dt;
-        if let Some(dash) = self.dash {
-            let since = self.t - self.evade_at;
-            let ds = 2.18 * (ease((since + dt) / 0.235) - ease(since / 0.235));
-            x += ds * dash.x;
-            z += ds * dash.z;
-            if since + dt >= 0.235 {
-                self.dash = None;
-            }
+        let x = me.x + me.vx * dt;
+        let z = me.z + me.vz * dt;
+        if self.step == Step::Orbit {
+            self.bound(x, z);
+        } else {
+            self.ground_move(x, z);
         }
-        self.bound(x, z);
-        if self.step.combat() {
+        if self.step.combat() && !self.player.motion.climbing() {
             self.stores();
         }
         let me = &mut self.player;
-        let speed = hypot(&[me.vx, me.vz]);
-        self.walk = mix(self.walk, min(1.0, speed / 3.6), accel);
+        let speed = if me.motion.kind == Travel::Ground { hypot(&[me.vx, me.vz]) } else { 0.0 };
+        self.walk = mix(self.walk, min(1.0, speed / 3.6), if ground { accel } else { 0.28 });
         me.bob += dt * speed * 2.35;
         me.y = 1.61 + if self.options.steady { 0.0 } else { libm::sin(me.bob) * self.walk * 0.038 };
+        self.finish_traversal();
         self.step_timer -= dt;
         if speed > 0.6 && self.step_timer <= 0.0 {
             self.sound("step");
@@ -370,8 +339,10 @@ impl Run {
     }
 
     /// Sets the player down at `(x, z)` as far as the bay, the yard or the deck lets them.
-    fn bound(&mut self, x: f64, z: f64) {
+    pub(crate) fn bound(&mut self, x: f64, z: f64) {
         let outside = self.outside();
+        let open = self.step == Step::Survivors && self.route_clear();
+        let beacon = !self.profile.drill && matches!(self.step, Step::Throw | Step::Inbound | Step::Heavy);
         let me = &mut self.player;
         if self.step == Step::Orbit {
             if walk(x, me.z) {
@@ -381,25 +352,62 @@ impl Run {
                 me.z = z;
             }
         } else if outside {
-            me.x = clamp(x, -14.5, 14.5);
-            me.z = clamp(z, -115.0, -86.7);
+            me.x = clamp(x, -44.0, 44.0);
+            me.z = clamp(z, -141.0, if me.x.abs() > 2.5 { -89.0 } else { -86.7 });
         } else {
             let end = match self.step {
-                Step::Search => -8.2,
+                // The closed pressure lock, not the approach to the rifle, stops the search.
+                Step::Search => 284.55,
+                _ if beacon => -52.9,
                 Step::Throw => -13.4,
-                Step::Inbound | Step::Heavy => -18.0,
-                Step::Breach => -30.0,
-                Step::Survivors => -51.0,
+                Step::Inbound | Step::Heavy => -16.9,
+                Step::Breach => 190.0,
+                Step::Survivors => {
+                    if open {
+                        -51.0
+                    } else {
+                        63.0
+                    }
+                }
                 Step::Boss => -79.2,
                 Step::Exit if self.door > 0.72 => -86.0,
                 _ => -79.0,
             };
-            let mut z = clamp(z, end, if matches!(self.step, Step::Boss | Step::Exit) { -52.9 } else { 4.35 });
+            let back = if beacon {
+                -47.25
+            } else if matches!(self.step, Step::Boss | Step::Exit) {
+                -52.9
+            } else {
+                if self.profile.drill { 4.35 } else { 434.35 }
+            };
+            let mut z = clamp(z, end, back);
+            if !self.profile.drill && !beacon && crate::passages::section(z).is_some() {
+                let (left, right) = crate::passages::edges(z, 0.34);
+                // Resolve motion in the wall's tangent plane. A forward step into a diagonal
+                // guide slides along it rather than pushing the player across a bend.
+                let (along, across) = crate::passages::slide(me.x, me.z, x, z, left, right);
+                me.z = along;
+                me.x = across;
+                return;
+            }
             if me.x.abs() > half(z) {
                 z = me.z;
             }
+            // The transfer seat backs onto the old hatch. Approach either rail from the aisle
+            // without walking into its headrest or catching on it when leaving the wake position.
+            let trapped = |lateral: f64, depth: f64| {
+                (-0.84..0.99).contains(&lateral)
+                    && (0.018..1.06).contains(&(depth - if self.profile.drill { 0. } else { 430. }))
+            };
+            if trapped(me.x, z) {
+                z = me.z;
+            }
             me.z = z;
-            me.x = clamp(x, -half(z), half(z));
+            let width = if beacon { 2.65 } else { half(z) };
+            let side = clamp(x, -width, width);
+            if !trapped(side, z) {
+                me.x = side;
+            }
         }
     }
 
@@ -412,7 +420,7 @@ impl Run {
             let dist = self.near(store.x, store.z);
             let me = &mut self.player;
             if !store.cell {
-                if me.hp < 99.99 && dist < 1.27 {
+                if me.motion.height < 0.8 && me.hp < 99.99 && dist < 1.27 {
                     self.used[store.id] = Some(self.t);
                     self.repair = self.t;
                     self.amount = Some(libm::ceil(min(40.0, 100.0 - me.hp)));
@@ -420,11 +428,37 @@ impl Run {
                     me.lag = max(me.lag, me.hp);
                     self.panned("supply", self.pan(store.x, store.z));
                 }
-            } else if dist < 0.565 {
+            } else if me.motion.height < 1.4 && dist < 0.565 {
                 let a = libm::atan2(me.x - store.x, me.z - store.z);
                 me.x = store.x + libm::sin(a) * 0.565;
                 me.z = store.z + libm::cos(a) * 0.565;
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::tables::Step;
+    use crate::{Profile, Run};
+
+    #[test]
+    fn the_crash_seat_blocks_backsteps_but_the_recruit_can_walk_around_either_rail() {
+        for side in [-1.0, 1.0] {
+            let mut run = Run::new(Profile::new_file(), None, crate::Options::default(), 17);
+            run.enter(Step::Search);
+            run.bound(0.0, 430.0);
+            run.bound(0.0, 430.5);
+            assert_eq!(run.player.z, 430.0);
+            run.bound(side * 1.3, 430.0);
+            run.bound(side * 1.3, 430.5);
+            assert_eq!(run.player.z, 430.5);
+            run.bound(0.0, 430.5);
+            assert_eq!(run.player.x, side * 1.3);
+            run.bound(side * 1.3, 431.5);
+            run.bound(0.0, 431.5);
+            run.bound(0.0, 430.7);
+            assert_eq!((run.player.x, run.player.z), (0.0, 431.5));
         }
     }
 }

@@ -29,6 +29,8 @@ pub struct Profile {
     pub steel: Option<bool>,
     /// The frags carried into the vault, set on entering it.
     pub vault_frags: Option<u32>,
+    /// The optional pack recovered in the first hangar.
+    pub boost_pack: bool,
 }
 
 impl Profile {
@@ -50,7 +52,13 @@ impl Profile {
             drill: false,
             steel: None,
             vault_frags: None,
+            boost_pack: false,
         }
+    }
+
+    /// Recruits wear the unmarked field kit throughout the wreck, including on legacy survey saves.
+    pub(crate) fn recruit_kit(&mut self) {
+        self.look[5..].copy_from_slice(&LOOK_DEFAULTS[5..]);
     }
 
     /// The file as JSON, as `JSON.stringify` writes the reference's object: its keys in the order they were made.
@@ -95,6 +103,9 @@ impl Profile {
         if let Some(steel) = self.steel {
             out.flag("steel", steel);
         }
+        if self.boost_pack {
+            out.flag("boostPack", true);
+        }
         if let Some(frags) = self.vault_frags {
             out.whole("vaultFrags", frags);
         }
@@ -134,10 +145,15 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     for ((name, count), value) in LOOK_OPTIONS.iter().zip(&mut file.look) {
         *value = bounded(raw.get("look").and_then(|look| look.get(name)), count - 1);
     }
+    // Retired dress index 3 still resolves to Envoy. Index 4 is the militia set.
+    if file.look[6] == 3 {
+        file.look[6] = 2;
+    }
     if let Some(planet) = raw.get("planet").and_then(Value::text).filter(|planet| valid_planet(planet)) {
         planet.clone_into(&mut file.planet);
     }
     file.starter = raw.get("starter").and_then(Value::text).and_then(Gun::starter);
+    file.boost_pack = raw.get("boostPack") == Some(&Value::Bool(true));
     file.vault_frags = raw
         .get("vaultFrags")
         .and_then(Value::number)

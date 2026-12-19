@@ -302,7 +302,7 @@ export function beacon(
     const a = (tau * i) / 3,
       c = Math.cos(a),
       s = Math.sin(a);
-    const pt = (r: number, h: number): Point => [x + s * r, h, z + c * r];
+    const pt = (r: number, h: number): Point => [x + s * r, y - 0.098 + h, z + c * r];
     const toe = 0.075 + 0.106 * f;
     g.rod(pt(0.058, 0.052), pt(toe, 0.019), 0.018, '#596a79', 5);
     g.rod(pt(toe, 0.009), pt(toe, 0.036), 0.028, '#273241', 6);

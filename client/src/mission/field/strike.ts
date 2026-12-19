@@ -12,10 +12,10 @@ type Place = (x: number, y: number, z: number) => V;
 /** The fighter `t` seconds into the strike, its guns and their shots. */
 export function fletcher(g: G, t: number): void {
   const ox = 11 - 2.32 * t,
-    oy = 8.6 + max(0, 3.38 - t) ** 2 * 1.27 + max(0, t - 4.28) ** 2 * 11,
+    oy = 18.6 + max(0, 3.38 - t) ** 2 * 2.76 + max(0, t - 4.28) ** 2 * 11,
     oz = -101 + (t - 4.75) * 30;
   const roll = -0.27 * cl(2.48 - t) + 0.45 * sm((t - 3.3) / 1.63);
-  const pitch = 0.084 * max(0, 3.4 - t) - 0.85 * sm((t - 4.1) / 1.6);
+  const pitch = 0.17 * max(0, 3.4 - t) - 0.85 * sm((t - 4.1) / 1.6);
   const C = cos(roll),
     S = sin(roll),
     V = cos(pitch),

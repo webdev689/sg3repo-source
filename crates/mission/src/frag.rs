@@ -53,7 +53,7 @@ impl Run {
             self.shake * (libm::sin(t * 83.0) * 0.026 + libm::sin(t * 121.0) * 0.018)
         };
         let (yaw, pitch) = (me.yaw + bump, me.pitch + bump * 0.65);
-        let origin = self.hand_origin(FRAG_RELEASE, yaw, pitch);
+        let origin = self.hand_clearance(self.hand_origin(FRAG_RELEASE, yaw, pitch), RADIUS);
         let [x, y, z] = origin;
         let tilt = clamp(pitch + 0.34, -1.32, 1.46);
         let speed = 8.05;
@@ -94,8 +94,8 @@ impl Run {
         flying.vy -= 9.81 * STEP;
         let mut impulse = 0.0;
         if flying.out {
-            wall(&mut flying.x, &mut flying.vx, -23.92, 23.92, &mut impulse);
-            wall(&mut flying.z, &mut flying.vz, -124.92, -85.08, &mut impulse);
+            wall(&mut flying.x, &mut flying.vx, -48.92, 48.92, &mut impulse);
+            wall(&mut flying.z, &mut flying.vz, -148.92, -85.08, &mut impulse);
         } else {
             // The pressure gate, the shoulders of the narrow hull's ribs and the taller vault; the sealed boss room
             // lets nothing out.
@@ -105,16 +105,55 @@ impl Run {
             } else if blocked {
                 -52.22
             } else {
-                5.15
+                if self.profile.drill { 5.15 } else { 435.15 }
             };
             wall(&mut flying.z, &mut flying.vz, -79.76, top, &mut impulse);
             let hall = flying.z >= -52.21;
-            let width = if hall { 3.25 } else { 8.15 };
-            wall(&mut flying.x, &mut flying.vx, -width, width, &mut impulse);
-            wall(&mut flying.y, &mut flying.vy, f64::NEG_INFINITY, if hall { 4.15 } else { 9.05 }, &mut impulse);
+            // A grenade crossing a side bay's end wall bounces there, instead of snapping into the gallery.
+            if flying.x.abs() > 3.25
+                && let Some((lo, hi)) = crate::route::bay(last_z)
+            {
+                wall(&mut flying.z, &mut flying.vz, lo, hi, &mut impulse);
+            }
+            let width = if crate::route::bay(flying.z).is_some() {
+                29.65
+            } else if hall {
+                3.25
+            } else {
+                8.15
+            };
+            if !self.profile.drill
+                && let Some((_, _, height)) = crate::passages::section(flying.z)
+            {
+                impulse = max(impulse, crate::passages::bounce(flying, RADIUS));
+                wall(
+                    &mut flying.y,
+                    &mut flying.vy,
+                    f64::NEG_INFINITY,
+                    height + crate::passages::clearance(flying.z) - RADIUS,
+                    &mut impulse,
+                );
+            } else {
+                wall(&mut flying.x, &mut flying.vx, -width, width, &mut impulse);
+                wall(&mut flying.y, &mut flying.vy, f64::NEG_INFINITY, if hall { 4.15 } else { 9.05 }, &mut impulse);
+            }
         }
+        if !flying.out {
+            impulse = max(impulse, self.bounce_wall(flying));
+        }
+        impulse = max(impulse, self.bounce_panel(flying));
         let ring = flying.out && hypot(&[flying.x, flying.z + 101.0]) < 1.83;
-        let mut floor = RADIUS + if ring { 0.12 } else { 0.0 };
+        let (ground, slope) = if flying.out {
+            (if ring { 0.12 } else { -self.crater_depth(flying.x, flying.z) }, 0.)
+        } else if self.profile.drill {
+            (0., 0.)
+        } else {
+            crate::maze::incline(flying.x, flying.z)
+        };
+        let longitudinal = !flying.out && !self.profile.drill && crate::passages::section(flying.z).is_some();
+        let slope = if longitudinal { crate::passages::slope(flying.z) } else { slope };
+        let scale = libm::sqrt(1. + slope * slope);
+        let mut floor = ground + RADIUS * scale;
         for store in STORES {
             if !store.cell || store.out != flying.out || self.is_used(store.id) || flying.y > 1.39 + RADIUS {
                 continue;
@@ -141,15 +180,28 @@ impl Run {
         }
         if flying.y <= floor {
             flying.y = floor;
-            impulse = max(impulse, -flying.vy);
-            let bounce = flying.vy < -0.95;
-            flying.vy = if bounce { -flying.vy * 0.37 } else { 0.0 };
-            let drag = if bounce { 0.46 } else { 0.951 };
-            flying.vx *= drag;
-            flying.vz *= drag;
-            if hypot(&[flying.vx, flying.vz]) < 0.045 {
-                flying.vx = 0.0;
-                flying.vz = 0.0;
+            // Resolve the impact in the plane's own frame. A dropped grenade rolls downhill,
+            // while one thrown into the rising deck kicks back instead of passing through.
+            if longitudinal {
+                core::mem::swap(&mut flying.vx, &mut flying.vz);
+            }
+            let inward = (slope * flying.vx - flying.vy) / scale;
+            if inward >= 0. {
+                impulse = max(impulse, inward);
+                let bounce = inward > 0.95;
+                let normal = if bounce { inward * 0.37 } else { 0. };
+                let drag = if bounce { 0.46 } else { 0.951 };
+                let tangent = (flying.vx + slope * flying.vy) / scale * drag;
+                flying.vx = (tangent - slope * normal) / scale;
+                flying.vy = (slope * tangent + normal) / scale;
+                flying.vz *= drag;
+                if slope == 0. && hypot(&[flying.vx, flying.vz]) < 0.045 {
+                    flying.vx = 0.0;
+                    flying.vz = 0.0;
+                }
+            }
+            if longitudinal {
+                core::mem::swap(&mut flying.vx, &mut flying.vz);
             }
         }
         if impulse > 0.6 {
@@ -167,23 +219,31 @@ impl Run {
         flying.vy = 0.0;
         flying.vz = 0.0;
         let dist = self.near(flying.x, flying.z);
+        let center = [flying.x, flying.y, flying.z];
+        self.blast_cover(flying.x, flying.z, flying.y);
         self.panned("fragBurst", self.pan(flying.x, flying.z));
         self.shake = max(self.shake, 0.52 * (1.0 - unit(dist / 24.0)));
-        if flying.y < 1.5 {
+        if flying.y - crate::maze::deck(flying.x, flying.z) < 1.5 {
             self.stain(flying.x, flying.z, Stain::Scorch, 1.29);
         }
         let before = self.kills;
         // The weak points, and enemies not yet come, are beyond the splash.
         for index in 0..self.host.len() {
-            let foe = &mut self.host[index];
+            let foe = &self.host[index];
             if foe.hp <= 0.0 || foe.t < 0.0 || foe.kind == Kind::Bulwark {
                 continue;
             }
-            let gap = hypot(&[flying.x - foe.x, flying.z - foe.z, max(0.0, flying.y - foe.kind.size() * 0.78)]);
+            let height = foe.lift + foe.kind.size() * 0.78;
+            let gap = hypot(&[flying.x - foe.x, flying.z - foe.z, max(0.0, flying.y - height)]);
             let damage = libm::ceil(8.0 * unit((4.8 - gap) / 4.1));
             if damage == 0.0 || damage.is_nan() {
                 continue;
             }
+            let line = [foe.x - flying.x, height - flying.y, foe.z - flying.z];
+            if self.wall_hit(center, line, 1.).is_some() {
+                continue;
+            }
+            let foe = &mut self.host[index];
             foe.hurt = 0.16;
             foe.hp -= damage;
             let down = foe.hp <= 0.0;
@@ -197,9 +257,14 @@ impl Run {
             self.hit_kind = crate::parts::HitKind::Kill;
         }
         let danger = hypot(&[dist, max(0.0, flying.y - self.player.y)]);
-        if !self.profile.drill && danger < 3.75 && self.step != Step::Exit {
+        let me = &self.player;
+        let line = [me.x - flying.x, me.y - flying.y, me.z - flying.z];
+        if !self.profile.drill && danger < 3.75 && self.step != Step::Exit && self.wall_hit(center, line, 1.).is_none()
+        {
             self.harm(flying.x, flying.z, libm::ceil(55.0 * (1.0 - danger / 3.75)));
         }
+        // The pressure plate absorbs this detonation. Only subsequent shots and blasts can pass through it.
+        self.demolish(flying);
     }
 
     /// `updateFrag()`: the hand lets go and recovers on its clock; the frag in flight catches up to the run's time.

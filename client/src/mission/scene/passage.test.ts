@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Run } from '../run.ts';
+import { wallInView } from '../wreck/bulkhead.ts';
+import { passage, passageHint, routeLength } from './passage.ts';
+
+import { runs, section } from '../passages.ts';
+import { pin, view } from './shipPlan.ts';
+import { launchZ, rifleZ, sector, transit, unbriefed } from './guidance.ts';
+
+type Wall = Run['walls'][number];
+function scene(x: number, z: number, ...walls: Wall[]): Pick<Run, 'p' | 'walls' | 'cover'> {
+  return { p: { x, z, yaw: (Math.sign(x) * Math.PI) / 2 } as Run['p'], walls, cover: [] };
+}
+
+const seal: Wall = { x: -21, z: 196, w: 1.45, d: 5.2, high: 4.83, kind: 'frag', broken: -1 };
+
+test('the opening marker leads to the yellow line and then the seam until the frag goes off', () => {
+  const run = scene(-13, 198, { ...seal });
+  assert.deepEqual(passage(run, -26, 196), [
+    [-16, 196],
+    [-21, 196],
+    [-26, 196],
+  ]);
+  run.p.x = -16;
+  run.p.z = 196;
+  assert.deepEqual(passage(run, -26, 196), [
+    [-21, 196],
+    [-26, 196],
+  ]);
+  assert.match(passageHint(run, false, false), /^G /);
+  assert.match(passageHint(run, false, true), /^RB /);
+  assert.match(passageHint(run, true, false), /^FRAG /);
+  run.p.x = -18;
+  assert.match(passageHint(run, false, false), /Back up/);
+  assert.deepEqual(passage(run, -26, 196)[0], [-16, 196]);
+  assert.ok(wallInView(run.walls, [-26, 1, 196], [-16, 1, 196]));
+  run.walls[0]!.broken = 0;
+  assert.deepEqual(passage(run, -26, 196), [[-26, 196]]);
+  assert.equal(passageHint(run, false, false), '');
+  assert.ok(!wallInView(run.walls, [-26, 1, 196], [-16, 1, 196]));
+});
+
+test('bearing across the two bays returns through the gallery and avoids the blocking wall', () => {
+  const run = scene(-26, 196, { ...seal, x: -9, d: 6, w: 0.82, kind: 'hull' });
+  const path = passage(run, 26, 70);
+  assert.deepEqual(path.at(-1), [26, 70]);
+  assert.ok(path.some(([x]) => Math.abs(x) < 2.7));
+  let start: [number, number, number] = [-26, 1, 196];
+  for (const [x, z] of path) {
+    assert.ok(!wallInView(run.walls, start, [x, 1, z]));
+    start = [x, 1, z];
+  }
+  assert.deepEqual(passage(run, 0, -101), [[0, -101]]);
+});
+
+test('shooting out the last guardrail clears the route in the very next frame', () => {
+  const run = scene(4, 196, seal);
+  run.cover.push({ x: 10, z: 196, high: 1.8, side: true, hp: 4, at: -1, dx: 0, dz: 0, scar: 0 });
+  assert.ok(passage(run, 15, 196).length > 1);
+  run.cover[0]!.hp = 0;
+  assert.deepEqual(passage(run, 15, 196), [[15, 196]]);
+});
+
+test('the ledge invites a mantle or climb from either side, and blocks threats only below its lip', () => {
+  const run = scene(18, 196, { ...seal, x: 21, kind: 'mantle', high: 1.27 });
+  assert.match(passageHint(run, false, false), /Space.*Mantle/);
+  assert.ok(!wallInView(run.walls, [18, 1.6, 196], [23, 1.6, 196]));
+  assert.ok(wallInView(run.walls, [18, 1, 196], [23, 1, 196]));
+  run.p.x = 24;
+  assert.equal(passageHint(run, false, false), '');
+  run.p.yaw = -Math.PI / 2;
+  run.walls[0]!.kind = 'climb';
+  run.walls[0]!.high = 1.84;
+  assert.match(passageHint(run, false, true), /LB.*Climb/);
+  assert.ok(wallInView(run.walls, [18, 1.6, 196], [23, 1.6, 196]));
+});
+
+test('the return bearing clears the corner when the player brushes the west switchgear', () => {
+  const wall: Wall = { ...seal, x: -15.6, z: 198.6, w: 4.1, d: 0.76, kind: 'hull' };
+  const run = scene(-18.002, 198.899, wall);
+  const way = passage(run, -12.31, 199.43);
+  assert.ok(way.length > 1);
+  const [x, z] = way[0]!;
+  assert.ok(x < run.p.x && z > wall.z + wall.d / 2);
+  assert.deepEqual(way.at(-1), [-12.31, 199.43]);
+});
+
+test('the intake is beyond the bends and its rifle is hidden from the task list until the player sees the scouts', () => {
+  const start = scene(0, 430);
+  const route = passage(start, 0, rifleZ);
+  assert.ok(route.length > 15);
+  assert.ok(routeLength({ ...start, ramps: [] }, route) > 150);
+  assert.equal(transit('search', 430, false, true)?.destination, 'Intake');
+  assert.equal(transit('search', 303, false, true), undefined);
+  assert.equal(transit('search', 320, false, true, 300)?.destination, 'Intake');
+  assert.equal(unbriefed('breach', 270), true);
+  assert.equal(unbriefed('breach', 217), false);
+  assert.equal(unbriefed('survivors', 190), true);
+  assert.equal(unbriefed('survivors', 90), false);
+  assert.equal(transit('survivors', 61, true, true)?.z, launchZ);
+  assert.equal(transit('survivors', 61, true, false), undefined);
+  assert.equal(transit('survivors', 61, false, true), undefined);
+});
+
+test('deck names distinguish each corridor, destination and the isolated throw drill', () => {
+  assert.deepEqual(
+    [430, 294, 238, 196, 144, 70, 9, -50, -60, -84].map((z) => sector(z, false)),
+    ['TRIAGE', 'INTAKE', 'PUMPS', 'POWER', 'QUARANTINE', 'ARCHIVE', 'OSSUARY', 'DROP ZONE', 'VAULT', 'AIRLOCK'],
+  );
+  assert.equal(sector(0, true), 'THROW DRILL');
+});
+
+test('north-up map follows every bend and climb in both directions without centring outside the view', () => {
+  for (const run of runs) {
+    for (let i = 0; i < run.length - 1; i++) {
+      const point = section((run[i]!.z + run[i + 1]!.z) / 2)!;
+      for (const sign of [-1, 1]) {
+        const x = point.x + sign * 0.7 * point.r;
+        const target = sign === -1 ? run.at(-1)! : run[0]!;
+        const route = passage(scene(x, point.z), target.x, target.z);
+        let u = x,
+          v = point.z;
+        for (const [a, b] of route) {
+          const mid = section((v + b) / 2)!;
+          assert.ok(Math.abs((u + a) / 2 - mid.x) < mid.r);
+          u = a;
+          v = b;
+        }
+        assert.equal(u, target.x);
+        assert.equal(v, target.z);
+        for (const zoom of [false, true]) {
+          const map = view(x, point.z, zoom, false, false);
+          const waypoint = pin(map, [x, point.z], route);
+          for (const [xx, yy] of [
+            [map.across(x), map.down(point.z)],
+            [waypoint.x, waypoint.y],
+          ] as const) {
+            assert.ok(xx >= map.gutter + 60 && xx <= 466);
+            assert.ok(yy >= 74 && yy <= 296);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('the continuation arrow lands on the route at the edge of the map instead of the final station bearing', () => {
+  const map = view(0, 430, false, false, false);
+  const route = passage(scene(0, 430), 0, rifleZ);
+  const waypoint = pin(map, [0, 430], route);
+  assert.ok(waypoint.angle !== undefined);
+  assert.ok(waypoint.x < map.across(0) - 30);
+  assert.ok(Math.abs(waypoint.y - 89) < 0.01);
+});

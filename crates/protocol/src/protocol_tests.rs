@@ -121,6 +121,34 @@ fn inputs_are_read_as_the_page_wrote_them_to_the_bit() {
 }
 
 #[test]
+fn orbital_choices_and_throws_retain_their_individual_input_ticks() {
+    let mut sent = inputs(17, 6);
+    let actions = [
+        Command::SelectGatling,
+        Command::Ordnance,
+        Command::SelectSupply,
+        Command::CancelOrbital,
+        Command::SelectStrike,
+        Command::Ordnance,
+    ];
+    for (input, command) in sent.iter_mut().zip(actions) {
+        input.tick.acts = vec![Act::Command(command)];
+    }
+    let browser = [
+        (17, r#"["selectGatling"]"#),
+        (18, r#"["ordnance"]"#),
+        (19, r#"["selectSupply"]"#),
+        (20, r#"["cancelOrbital"]"#),
+        (21, r#"["selectStrike"]"#),
+        (22, r#"["ordnance"]"#),
+    ];
+    for bytes in [inputs_bytes(&sent), with_acts(&sent, &browser)] {
+        let Ok(ToRoom::Inputs(read)) = read_to_room(&bytes) else { panic!("unreadable orbital input") };
+        assert_eq!(bits(&read), bits(&sent));
+    }
+}
+
+#[test]
 fn numbers_that_are_none_read_as_the_page_s_run_would_take_them() {
     let mut sent = bare(1);
     sent.tick.held = Held { x: f64::NAN, z: f64::INFINITY, turn: f64::NEG_INFINITY, tilt: 0.5, ..Held::default() };

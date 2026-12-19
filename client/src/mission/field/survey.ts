@@ -1,21 +1,22 @@
-// The survey's 18 s camera rail, from the convoy road across the impact trench to the opening in the starboard armour.
+// A continuous 18 s dive from above Raum's air corridor. The wide shot looks across the entire
+// fight before dropping past the aqueduct, crossing the road and finding the starboard breach.
 import { cl, max, min, mix, sm } from './kit.ts';
 
 type Stop = [number, number, number, number, number, number, number];
 const rail: readonly Stop[] = [
   // time, x,y,z, unwrapped yaw,pitch,vertical fov
-  [0, -21.9, 1.32, -110, 0.025, 0.135, 0.96],
-  [2.5, -20, 2.43, -111.2, 0.38, 0.085, 0.92],
-  [5, -12, 4.1, -114.2, 0.91, -0.026, 0.86],
-  [7, 4.2, 6.9, -117.7, 1.54, -0.1, 0.87],
-  [9, 26, 12, -118, 2.65, -0.098, 0.92],
-  [11, 52, 18, -111, 3.72, -0.073, 0.96],
-  [13, 58, 18.4, -80, 4.01, -0.107, 0.93],
+  [0, -161, 282, 110, 0.42, -0.638, 1.025],
+  [3, -132, 198, -10, 0.565, -0.677, 0.98],
+  [5, -108, 125, -94, 0.94, -0.74, 0.92],
+  [7, -71, 51, -165, 1.3, -0.57, 0.87],
+  [8.7, -32, 11.6, -178, 1.43, -0.262, 0.827],
+  [10, -3, 5.8, -173, 1.966, -0.116, 0.91],
+  [11.8, 36, 11.9, -151, 3.44, -0.065, 0.938],
+  [13.4, 51, 18.9, -98, 3.96, -0.09, 0.94],
   [15, 42.7, 13.3, -55.8, 4.48, -0.166, 0.91],
   [16.8, 24.6, 9, -47.93, 4.632, -0.078, 0.89],
   [18, 11, 7.96, -47, 4.705, -0.04, 0.94],
 ];
-
 /** The camera `t` seconds into the survey: where it is, its yaw unwrapped through the pan, its pitch and its vertical
  *  field of view, radians. */
 export function survey(t: number): { x: number; y: number; z: number; yaw: number; pitch: number; fov: number } {

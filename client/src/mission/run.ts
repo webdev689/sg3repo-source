@@ -15,11 +15,11 @@ export type Step =
   | 'history'
   | 'radio'
   | 'search'
+  | 'breach'
+  | 'survivors'
   | 'throw'
   | 'inbound'
   | 'heavy'
-  | 'breach'
-  | 'survivors'
   | 'vault'
   | 'awaken'
   | 'boss'
@@ -44,6 +44,19 @@ export type Kind = 'skitter' | 'husk' | 'bulwark' | 'fallen';
 
 /** The player: where they stand and look, and their health and stamina. */
 export interface Player {
+  motion?: {
+    readonly kind: 'ground' | 'jump' | 'fall' | 'slide' | 'mantle' | 'climb' | 'boost';
+    readonly tick: number;
+    readonly height: number;
+    readonly velocity?: number;
+    readonly low: boolean;
+    readonly crouch: number;
+    readonly ledge: number;
+    readonly to?: readonly [number, number, number];
+    readonly impact: number;
+    readonly armed: boolean;
+    readonly charge: number;
+  };
   x: number;
   z: number;
   /** The eye's height. */
@@ -92,6 +105,10 @@ export interface Host {
   id: number;
   t: number;
   appearance: number;
+  lift?: number;
+  /** A real first-contact enemy, identified by the room until the opening approach ends. */
+  contact?: 'scout' | 'vent' | 'rush';
+  stumble?: number;
   hp: number;
   full: number;
   status: string;
@@ -263,11 +280,13 @@ export interface Thrown {
   reach: number;
 }
 
-/** An evade under way: its direction, and its side for the sound. */
-export interface Dash {
+export interface Site {
   x: number;
   z: number;
-  side: number;
+  radius: number;
+  linked: boolean;
+  alerted: boolean;
+  progress: number;
 }
 
 /** The run, as the drawing reads it. */
@@ -276,6 +295,8 @@ export interface Run {
   /** The mission's clock, seconds. */
   t: number;
   /** Seconds in this step. */
+  furthestZ?: number;
+  scoutAge?: number;
   age: number;
   /** Seconds in this action. */
   act: number;
@@ -298,12 +319,36 @@ export interface Run {
   hit: number;
   hitKind: '' | 'hit' | 'kill' | 'guard';
   hurt: number;
-  /** The bearing of the last hit taken. */
+  /** Recent injuries while the hurt effect is live. Bearings stay in world space as the camera turns. */
+  incoming?: { born: number; bearing: number; loss: number }[];
+  /** The bearing of the last hit, relative to the player's heading at impact. */
   from?: number;
   /** The vault gate's opening, 0 to 1. */
   door: number;
   /** When each store (by id) was used. */
   used: Record<number, number>;
+  cover: {
+    x: number;
+    z: number;
+    high: number;
+    side: boolean;
+    hp: number;
+    at: number;
+    dx: number;
+    dz: number;
+    scar: number;
+  }[];
+  craters: { x: number; z: number; radius: number; depth: number }[];
+  support?: {
+    selected: 0 | 1 | 2 | 3;
+    available: boolean[];
+    cooldown: number[];
+    strikes: number;
+    flight: null | { slot: number; age: number; x: number; z: number };
+    crate: null | { x: number; z: number };
+    target: null | { x: number; z: number };
+    impact: null | { slot: 2 | 3; x: number; z: number; age: number };
+  };
   ordnance: 'locked' | 'ready' | 'inbound' | 'spent';
   thrown: Thrown | null;
   frags: number;
@@ -311,8 +356,6 @@ export interface Run {
   aim: number;
   walk: number;
   sprint: boolean;
-  dash?: Dash | null;
-  evadeAt: number;
   /** When a trauma kit was last used, and what it gave. */
   repair: number;
   amount?: number;
@@ -321,6 +364,20 @@ export interface Run {
   /** Where the player looked as the awaken film began. */
   entry?: { yaw: number; pitch: number } | null;
   wave: number;
+  /** The room's two current objectives. Progress and patrol triggers come from the rules. */
+  walls: {
+    x: number;
+    z: number;
+    w: number;
+    d: number;
+    high: number;
+    kind: 'hull' | 'frag' | 'mantle' | 'climb';
+    broken: number;
+  }[];
+  /** Sealed pressure door and sloping deck strips, in the same coordinates as the walls. */
+  contactClosed?: boolean;
+  ramps: { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number }[];
+  sites: Site[];
   lastTag: number;
   kills: number;
   paused: boolean;
@@ -354,6 +411,7 @@ export interface Profile {
   save: Step;
   cleared: boolean;
   vaultFrags?: number;
+  boostPack?: boolean;
   practice?: boolean;
   drill?: boolean;
   steel?: boolean;

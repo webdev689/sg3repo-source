@@ -1,6 +1,6 @@
 ---
 type: system
-status: planned
+status: live
 code:
   - crates/mission/src/lib.rs
   - crates/mission/agreed.txt
@@ -22,8 +22,12 @@ code:
   - client/src/page/score.ts
   - client/src/page/scoreTables.ts
   - client/src/page/audioBank.ts
+  - client/src/page/contactSound.ts
+  - client/src/game/threatMusic.ts
   - client/src/page/sound.ts
-  - tools/stargrim/derive_score.py
+  - client/src/page/homeScore.ts
+  - client/src/page/scoreMixer.ts
+  - client/src/game/homeRoute.ts
   - crates/mission/src/commands.rs
   - crates/mission/src/tick.rs
   - client/src/page/menu.ts
@@ -35,20 +39,16 @@ code:
 ---
 # The Hollow Orbit's Parts
 
-ChatGPT's first mission (v3.3.1, [[Checking the Stargrim Builds]]), brought over part by part, line for line, with
-none of its design changed. Each part below is in and held to the reference; the mission is not yet played in the
-game.
+The SG3 campaign started with the Hollow Orbit v3.3.1 reference. The current mission uses the
+expanded wreck, approach cues, search team records and [[The Original Audio v15 Mix]]. See [[First Contact]]
+for the path through the wreck and [[Checking the Stargrim Builds]] for the original intake.
 
 ## How it works
 
-- **The rules** (`crates/mission`), ChatGPT's `logic.js` rule for rule in Rust, stepped at a fixed 60 Hz with what
-  the player holds, the look, and the commands and forms' entries a tick carries; what the reference's hooks heard
-  comes out as events, and the state reads as JSON under the reference's own names. The page loads the same crate
-  as WebAssembly (`crates/mission-wasm`, `rules/mission.ts`). Against the reference, over the whole campaign, the
-  drills and long random play, no event lands on a different tick; numbers drift at most 1.4e-14 in scripted play,
-  as `libm`'s sine, cosine and power differ from the browser's by one unit in the last place. The scripted
-  campaign's fingerprint is pinned in `crates/mission/agreed.txt`. Sparks come out as seeded bursts, which the
-  page makes with the reference's maths (`scene/burst.ts`).
+- **The rules** (`crates/mission`) run at 60 Hz. The room and WebAssembly client use the same Rust code.
+  Inputs include movement, aim, commands and form entries. The rules emit events and a JSON state each tick.
+  The campaign fingerprint lives in `crates/mission/agreed.txt`. Check the pilot, drills and passage tests
+  before regenerating the fingerprint. The client renders seeded sparks in `scene/burst.ts`.
 - **The scenes, effects and HUD** (`mission/scene/`), `paint.js` and its companions line for line: the cameras, the
   world through `G`, and the 2D layer over it. `frame.ts` holds what the reference's globals held; `paint(frame)`
   returns what the page shows. Held call for call on 6,194 run states, and pixel for pixel on the same kind of
@@ -74,15 +74,14 @@ game.
   pixel.
 - **The crew** (`mission/crew/`): the comms portrait, the figure and the officer's close-up, painted on 2D canvases in
   the game's thread, every clock counted at 16 Hz. Held pixel for pixel.
-- **The score** uses the owner's v3 mix ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]]) on the page's
-  audio context. The first gesture wakes the mixer.
-  Mission cues and timed game sounds share the bank, volume, pause and 26-voice limit. A route selects a
-  recording, its playback rate and any extra gain. The slot gain includes the review trim. A silent route
-  starts no voice. The opening film keeps its own synchronized track ([[The Opening]]).
-  - Each of the twelve cues plays one music loop and one room bed. Shared loops keep their position when
-    the cue changes. Combat raises the music briefly. Dialogue lowers the music on a separate bus.
-  - The mission sends one step per contact. The flats use grit and the other rooms use metal. Aim and
-    ready changes are silent. A Gatling shot sends one pulse. Only an explicit burst asks for a sequence.
+- **The score** uses [[The Original Audio v15 Mix]] on the page's shared audio context. The first gesture
+  wakes the mixer. Each of the twelve cues has a music loop and a room bed. Hunt, Bulwark and Siege add
+  their own synchronized drum parts. A delayed layer can join on the musical clock. Losing one layer leaves
+  the others playing. The opening and arrival keep their picture clocks.
+  - In the wreck the pulse stays low through the vents and door impacts. A visible threat after the shutter
+    opens brings in combat. Walls, sealed plates and bends break the sightline. See `game/threatMusic.ts`.
+  - Seventeen contact sounds follow the wreck, ducts and door. Walking alternates surface contacts. A jump,
+    ledge grab, slide, hard landing and boost have separate sounds. Aim and ready stay silent.
   - The rules send magazine removal at reload start for Dorset, Jovian and the Gatling. The second sound
     plays when the magazine fills. A switch before that point cancels it. Crimson and Saturnian each
     sound once at the start. Both practice and the room use these rules.
@@ -117,7 +116,14 @@ game.
   canvases, [[GPU Drawing]]). `page/film.ts` plays the title film and posts its frames to the game. Each player's run
   is stepped by [[The Room]] too, and the page's is held to it ([[Prediction]]).
 
-## Limits
+## Return to Raum
+
+The end of the mission hands the ship to Homecoming. The arrival flight, transfer and walkable Sol Court share
+the same game worker. The player can talk to residents, reach the vessel and return. See [[Location Skies]] for
+the position of the moon. The standalone Recruits v2 desk and its squad saves are review fixtures. Keep account
+and room authority in SG3 when connecting that desk. See [[Checking the Stargrim Builds]].
+
+## Earlier comparison limits
 
 - Side by side with ChatGPT's build at 1280×720, the beats from the search to the extract differ in under 0.3% of
   their pixels. The title and the crossing differ where the film plays in real time, the account screen where its
@@ -129,3 +135,7 @@ game.
   awakening ends on v3.3.1's page and the fight starts on v3.3's, in the same view: the body visibly changes there.
   Beside v3.3's own vault page, the brood, the roar and the right-first death land within a few hundredths of a
   second of it; the two were not compared pixel for pixel.
+
+For the system, observer and horizon rules, see [[Location Skies]].
+
+The playable intake and current route are described in [[First Contact]].

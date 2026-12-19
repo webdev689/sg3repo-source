@@ -1,0 +1,148 @@
+// The scale of a wound is in the target's native pixels. A droplet inherits the
+// point of release and shot direction, even if either body turns or walks away.
+import { deckLevel } from '../wreck/incline.ts';
+import type { Picture, Point } from '../render/g.ts';
+import { bloodCel, scarred } from '../hostiles/blood.ts';
+import type { Host, Particle, Spot } from '../run.ts';
+import { Hostiles } from './elsewhere.ts';
+import { dryTime, surfaceFor, type Cut } from './trauma.ts';
+import { g, outside, prefs, run } from './frame.ts';
+import { groundStamp } from './effects.ts';
+import { craterDepth } from './destruction.ts';
+import { clamp, cos, ease, enemySize, hypot, max, min, pi, sin } from './shared.ts';
+
+function visible(p: Spot, radius: number) {
+  const x = p.x - g.cam.x,
+    z = p.z - g.cam.z;
+  return x * x + z * z < radius * radius && x * sin(g.cam.yaw) - z * cos(g.cam.yaw) > -2;
+}
+function deck(p: Spot) {
+  return outside() && hypot(p.x, p.z + 101) < 1.83 ? 0.125 : 0.026;
+}
+function floor(p: Spot) {
+  return deck(p) + (outside() ? -craterDepth(p.x, p.z) : deckLevel(run.ramps ?? [], p.x, p.z));
+}
+function lay(c: Picture, p: Spot, size: number, yaw = 0, rise = 0) {
+  groundStamp(c, p.x, deck(p) + rise, p.z, c.width * size, c.height * size * 1.55, yaw, outside());
+}
+
+// A vertical sheet along the original tangent, never a spray that turns with the camera.
+// The base meets the ground. Discard below-ground pixels before the floor transfer.
+function eject(c: Picture, cut: Cut, width: number, height: number) {
+  const { yaw, x, z } = cut,
+    bottom = floor(cut);
+  const a = sin(yaw),
+    b = cos(yaw);
+  const at = (u: number, v: number): Point => [x + b * u - a * 0.075, bottom + v, z + a * u + b * 0.075];
+  g.tile(c, at(-width, height), at(width, height), at(width, 0), at(-width, 0));
+}
+
+function spray(c: Cut) {
+  if (!visible(c, 22)) return;
+  const age = run.t - c.born;
+  if (age < 0) return;
+  const row = Math.floor(age * 20 + 1e-6);
+  const col = 2 * c.tier + Number(c.side > 0);
+  const size = clamp(c.height / 46, 0.013, 0.026);
+  if (row < 16 && (!prefs.steady || c.tier >= 2)) {
+    const cel = bloodCel('spray', col, row, 96);
+    eject(cel, c, 128 * size, ((c.height + c.lift) * 96) / 46);
+  }
+  if (row >= 12) lay(bloodCel('spatter', col, Number(age >= dryTime)), c, size, c.yaw);
+}
+
+function drip(c: Cut) {
+  if (!visible(c, 13)) return;
+  const age = run.t - c.born;
+  const row = Math.floor(age * 20 + 1e-6);
+  const tier = clamp(Math.round((c.height - 0.42) / 0.32), 0, 3);
+  const distance = [18, 28, 40, 56][tier]!;
+  if (row < 8 + 2 * tier) {
+    if (!prefs.steady)
+      eject(
+        bloodCel('drip', 2 * tier + Number(c.side > 0), row, distance + 6),
+        c,
+        0.4,
+        (c.height + c.lift) * (1 + 6 / distance),
+      );
+    return;
+  }
+  const drift = 0.036 * tier * c.side;
+  lay(
+    bloodCel('mark', tier, Number(age >= dryTime)),
+    { x: c.x + drift * cos(c.yaw), z: c.z + drift * sin(c.yaw) },
+    0.026,
+    c.yaw,
+    0.001,
+  );
+}
+
+export function fieldBlood() {
+  const field = surfaceFor(run.fx);
+  if (!field) return;
+  for (const cut of field.spray) spray(cut);
+  for (const cut of field.drips) drip(cut);
+  for (const print of field.prints) {
+    if (!visible(print, 14)) continue;
+    const row = print.strength + (run.t - print.born >= dryTime ? 3 : 0);
+    lay(bloodCel('footprint', print.direction, row), print, 0.032, 0, 0.009);
+  }
+}
+
+// Ease the centre of mass in the direction of the strike. Keep the living body inside
+// its hit volume. Dead limbs only displace until the authored landing cel takes weight.
+export function stagger(e: Host, y: number, raw: Picture) {
+  const wound = surfaceFor(run.fx)?.wounds.get(e.id);
+  const lethal = e.hp <= 0,
+    bug = e.kind === 'skitter';
+  const ground = lethal ? Hostiles.groundAt(e.kind, e.id) : 0;
+  const elapsed = lethal ? e.age : run.t - (wound?.latest.born ?? 0);
+  const time = lethal ? ground : 0.19;
+  const f = clamp(elapsed / time);
+  let { x, z } = e;
+  let picture = raw;
+  if (wound) {
+    const cut = wound.latest;
+    const push = prefs.steady
+      ? 0
+      : (lethal ? (bug ? 0.21 : 0.14) : 0.074) * ease(f * 4.5) * (1 - ease((f - 0.3) / 0.7));
+    x += push * (sin(cut.yaw) + 0.54 * cut.side * cos(cut.yaw));
+    z += push * (-cos(cut.yaw) + 0.54 * cut.side * sin(cut.yaw));
+    if (lethal && bug) y += push * 0.33;
+    if (!lethal && visible(e, 18))
+      picture = scarred(g, raw, wound.sites, run.t, enemySize[e.kind], Hostiles.foot[e.kind]);
+  }
+  if (lethal && elapsed >= ground && visible(e, 25)) {
+    const age = elapsed - ground,
+      tick = Math.floor(age * 20);
+    const col = (bug ? 3 : 6) + (e.id & 1);
+    const pose = wound?.latest.yaw ?? ((e.id % 8) * pi) / 4;
+    lay(bloodCel('pool', col, age >= dryTime ? 25 : min(24, tick)), e, bug ? 0.032 : 0.028, pose, 0.004);
+    if (tick < 12 && !prefs.steady) lay(bloodCel('scatter', col, tick), e, 0.042, pose, 0.005);
+  }
+  return { x, y, z, picture };
+}
+
+// Contact is solved from birth, including on a slow frame. A fragment with a
+// downward trajectory cannot skim the floor or stretch below the deck.
+export function fragment(a: Particle) {
+  const q = run.t - a.born;
+  if (q < 0 || q >= a.life || !visible(a, 35)) return;
+  const tissue = a.color === '#e7472b' || a.color === '#b43827' || a.color === '#af3440';
+  const x = a.x + a.vx * q,
+    z = a.z + a.vz * q;
+  const ground = floor({ x, z });
+  const flight = (a.vy + Math.sqrt(max(0, a.vy * a.vy + 26.4 * (a.y - ground)))) / 13.2;
+  if (q >= flight) return;
+  const y = max(ground, a.y + a.vy * q - 6.6 * q * q);
+  const size = a.size * (1 - q / a.life);
+  if (tissue) {
+    if (prefs.steady) return;
+    const r = size * 1.18;
+    const color = a.vx > 1 ? '#b02d37' : a.vz < 0 ? '#650e23' : '#912238';
+    g.box(x, y, z, r * 1.15, r * 0.85, r * 2.35, color, a.vx * 3 + q * 11, a.vz + q * 17);
+  } else {
+    const ttl = min(0.024, flight - q);
+    g.rod([x, y, z], [x + a.vx * ttl, max(ground, y + (a.vy - 13.2 * q) * ttl), z + a.vz * ttl], size, a.color, 3);
+  }
+}

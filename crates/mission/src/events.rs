@@ -86,24 +86,34 @@ pub enum Command {
     Frag,
     Ordnance,
     Use,
-    Evade,
     Reload,
     Switch,
     Primary,
     Secondary,
+    Jump,
+    Crouch,
+    SelectGatling,
+    SelectSupply,
+    SelectStrike,
+    CancelOrbital,
 }
 
 impl Command {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 14] = [
         Self::Skip,
         Self::Frag,
         Self::Ordnance,
         Self::Use,
-        Self::Evade,
         Self::Reload,
         Self::Switch,
         Self::Primary,
         Self::Secondary,
+        Self::Jump,
+        Self::Crouch,
+        Self::SelectGatling,
+        Self::SelectSupply,
+        Self::SelectStrike,
+        Self::CancelOrbital,
     ];
 
     #[must_use]
@@ -113,11 +123,16 @@ impl Command {
             Self::Frag => "frag",
             Self::Ordnance => "ordnance",
             Self::Use => "use",
-            Self::Evade => "evade",
             Self::Reload => "reload",
             Self::Switch => "switch",
             Self::Primary => "primary",
             Self::Secondary => "secondary",
+            Self::Jump => "jump",
+            Self::Crouch => "crouch",
+            Self::SelectGatling => "selectGatling",
+            Self::SelectSupply => "selectSupply",
+            Self::SelectStrike => "selectStrike",
+            Self::CancelOrbital => "cancelOrbital",
         }
     }
 }

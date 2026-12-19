@@ -1,7 +1,7 @@
 // The impact trench along the starboard flank: the raised bank, the thrown plates and flight surfaces, the ventral
 // splits, the buckled bow around the door, the debris wall and the drained clusters of low cover.
 import type { G } from '../render/g.ts';
-import { height } from './ground.ts';
+import { apron, height, roadZ } from './ground.ts';
 import { rock, stain } from './terrain.ts';
 import { abs, cos, flora, ground, lerpPoint, PI, pick, R, rand, sin, sm, species, stone, tau, type V } from './kit.ts';
 
@@ -131,7 +131,7 @@ export function trench(g: G): void {
   // Dark debris wall on the blind side of the wreck.
   for (let i = 0; i < 72; i++) {
     const x = R(-62, -18),
-      z = R(-85, 30),
+      z = R(-77, 30),
       h = R(0.75, 6.54);
     rock(g, x, height(x, z) - 0.63, z, h * R(0.6, 1.6), h, h * 0.96, true);
   }
@@ -141,22 +141,21 @@ export function trench(g: G): void {
     [35, -44, 4, 45],
     [34, -74, 8, 30],
     [39, -14, 4, 34],
-    [-22, -106, 0, 16],
-    [19, -103, 8, 21],
-    [-32, -120, 4, 23],
-    [24, -123, 0, 28],
-    [-16, -118, 0, 16],
-    [8, -123, 4, 18],
-    [-19, -102, 8, 17],
-    [18, -94, 4, 18],
+    [-56, -106, 0, 16],
+    [54, -103, 8, 21],
+    [-61, -120, 4, 23],
+    [59, -123, 0, 28],
+    [-52, -118, 0, 16],
+    [54, -123, 4, 18],
+    [-53, -102, 8, 17],
+    [50, -94, 4, 18],
   ] as const) {
     for (let i = 0; i < count; i++) {
       const a = R(0, tau),
         d = R(1, 7.34),
         u = x + sin(a) * d,
         v = z + cos(a) * d;
-      if (abs(v + 130) < 5.38 || (abs(u) < 16 && v > -121 && v < -86.3) || (abs(u + 21) < 3 && abs(v + 111) < 4))
-        continue;
+      if (abs(v - roadZ) < 6 || apron(u, v, 1)) continue;
       const id = k + (i > 0 ? pick([1, 2, 2, 3, 3, 3]) : 0),
         c = flora[id];
       if (!c) continue;

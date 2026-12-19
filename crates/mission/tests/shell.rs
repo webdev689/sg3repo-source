@@ -54,6 +54,11 @@ fn the_drill_throws_frags_and_beacons_from_either_hand_and_keeps_the_saved_file(
             rig.act(&Act::Steel);
         }
         assert_eq!(rig.run.profile.steel, Some(steel));
+        let stage = rig.run.step;
+        rig.act(&Act::Command(Command::Ordnance));
+        assert_eq!(rig.run.step, stage, "the drill needs a new selection for each beacon");
+        rig.act(&Act::Command(Command::SelectGatling));
+        rig.tick(IDLE);
         rig.act(&Act::Command(Command::Ordnance));
         assert_eq!((rig.run.step, rig.run.action), (Step::Inbound, Action::Throw));
         assert!(rig.run.thrown.is_none(), "a stale beacon");
@@ -113,9 +118,12 @@ fn the_forms_make_the_file_and_the_crossing_resumes_it() {
         rig.act(&Act::Command(Command::Skip));
         assert_eq!(rig.run.step, next);
     }
-    let look = LOOK_DEFAULTS.map(|part| part + 1);
+    let look = [1, 3, 2, 2, 2, 3, 1];
+    assert_eq!(&rig.run.profile.look[5..], &LOOK_DEFAULTS[5..]);
     rig.act(&Act::Look { look });
-    assert_eq!((rig.run.step, rig.run.profile.look), (Step::Eyes, look));
+    assert_eq!(rig.run.step, Step::Eyes);
+    assert_eq!(&rig.run.profile.look[..5], &look[..5]);
+    assert_eq!(&rig.run.profile.look[5..], &LOOK_DEFAULTS[5..]);
     rig.until(2.2, IDLE, |run| run.step == Step::History);
     rig.act(&Act::EditLook { origin: 1, path: 1 });
     assert_eq!(rig.run.step, Step::Create);

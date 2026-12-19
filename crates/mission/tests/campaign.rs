@@ -24,11 +24,11 @@ const BEATS: [&str; 26] = [
     "history",
     "radio",
     "search",
+    "breach",
+    "survivors",
     "throw",
     "inbound",
     "heavy",
-    "breach",
-    "survivors",
     "vault",
     "awaken",
     "boss",
@@ -42,8 +42,8 @@ const BEATS: [&str; 26] = [
     "meeting",
 ];
 /// play.cjs's `saves`: each checkpoint saved, in the order first saved.
-const SAVES: [&str; 10] =
-    ["survey", "create", "history", "search", "breach", "vault", "exit", "pad", "extract", "orbit"];
+const SAVES: [&str; 11] =
+    ["survey", "create", "history", "search", "breach", "survivors", "vault", "exit", "pad", "extract", "orbit"];
 
 /// The rounds in the gun in hand.
 fn rounds(run: &Run) -> Option<u32> {
@@ -55,6 +55,10 @@ fn rounds(run: &Run) -> Option<u32> {
 struct Seen {
     armed: bool,
     beacon: bool,
+    ads: bool,
+    demolished: bool,
+    mantled: bool,
+    climbed: bool,
     peak_wave: u32,
     fletcher_kills: u32,
     damage_stage: u32,
@@ -70,17 +74,24 @@ fn check(seen: &mut Seen, pilot: &Pilot, before: &Run) {
         Step::Search if run.gun.is_some() => {
             assert_eq!(run.gun, Some(first));
             assert_eq!(run.rounds(first), Some(first.arms().mag));
-            assert_eq!(run.ordnance, Ordnance::Ready);
+            assert_eq!(run.ordnance, Ordnance::Locked);
             seen.armed = true;
         }
         Step::Search => assert!(run.gun.is_none() && run.ordnance == Ordnance::Locked),
+        Step::Throw if before.ordnance == Ordnance::Locked => {
+            assert_eq!(run.step, Step::Throw);
+            assert!(run.thrown.is_none());
+            assert_eq!(run.ordnance, Ordnance::Ready);
+        }
         Step::Throw if run.step == Step::Inbound => {
-            assert_eq!(before.rounds(first), Some(first.arms().mag));
+            assert_eq!(before.ordnance, Ordnance::Ready);
+            assert_eq!(before.gun, Some(first));
+            assert_eq!(before.rounds(Gun::Gatling), None);
             assert_eq!(run.ordnance, Ordnance::Inbound);
         }
         Step::Inbound if before.age < 0.66 => assert!(before.thrown.is_none()),
         Step::Inbound => seen.beacon = before.thrown.is_some(),
-        Step::Heavy if run.step == Step::Breach => {
+        Step::Heavy if run.step == Step::Vault => {
             assert!(seen.beacon);
             assert_eq!((run.gun, run.ordnance), (Some(Gun::Gatling), Ordnance::Spent));
         }
@@ -89,6 +100,17 @@ fn check(seen: &mut Seen, pilot: &Pilot, before: &Run) {
         Step::Extract => assert!(before.host.iter().all(|foe| foe.hp == 0.0)),
         _ => {}
     }
+    if matches!(step, Step::Breach | Step::Survivors) {
+        if run.step == Step::Throw {
+            assert_eq!(run.ordnance, Ordnance::Locked);
+        }
+        assert_eq!(run.gun, Some(first));
+        assert_eq!(run.rounds(Gun::Gatling), None);
+        seen.demolished |= run.breach_at.is_some() && before.frag.is_some();
+        seen.mantled |= run.player.motion.kind == mission::traversal::Travel::Mantle;
+        seen.climbed |= run.player.motion.kind == mission::traversal::Travel::Climb;
+    }
+    seen.ads |= run.aim > 0.9 && run.action == Action::Fire && rounds(run) < rounds(before);
     if step == Step::Boss
         && let Some((part, shield)) = pilot.aimed
         && rounds(run) != rounds(before)
@@ -163,8 +185,12 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
     assert_eq!(checkpoints, SAVES);
     let counts = ["throw", "weak", "strafe", "transmat"].map(|name| log.count(name));
     assert_eq!(counts, [1, 3, 1, 1]);
-    assert_eq!((seen.peak_wave, seen.fletcher_kills, run.kills), (3, 17, 38));
+    assert_eq!(seen.peak_wave, 3);
+    assert!(seen.fletcher_kills >= 23, "Fletcher must clear the final wave");
+    assert!(run.kills >= 107, "all 106 regular opponents and the Bulwark must fall");
     assert!(seen.armed && pilot.training_reload && pilot.heavy_switch && pilot.swapped_back);
+    assert!(seen.ads && seen.demolished && seen.mantled && seen.climbed, "{seen:?}");
+    assert!(run.profile.boost_pack);
     assert!(seen.boss_read && seen.overkill);
     assert_eq!((seen.damage_stage, pilot.guarded), (7, 2));
     for saved in &log.saves {
@@ -207,8 +233,9 @@ fn a_defeat_stops_the_clock_and_a_retry_restores_the_checkpoint() {
     assert_eq!(rig.run.t, t);
     rig.act(&Act::Retry { flip_damage: false });
     assert_eq!(rig.run.player.hp, 100.0);
-    assert_eq!(rig.run.gun, Some(Gun::Gatling));
-    assert_eq!(rig.run.host.len(), 3);
+    assert_eq!(rig.run.gun, Some(Gun::Dorset));
+    assert_eq!(rig.run.rounds(Gun::Gatling), None);
+    assert_eq!(rig.run.host.len(), 9);
     assert!(!rig.run.dead);
 }
 

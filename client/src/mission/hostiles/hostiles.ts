@@ -5,6 +5,7 @@
 import type { ArtName } from '../../platform/art.ts';
 import { artPicture, artTable } from '../fetch.ts';
 import type { G, Picture, Point } from '../render/g.ts';
+import { loadBlood } from './blood.ts';
 import { indexAt, type Anim } from './anim.ts';
 
 /** An atlas page: its cel size, its number of variants, its columns and its clips by `<variant>_<action>_<dir>`. */
@@ -102,6 +103,7 @@ async function load(): Promise<void> {
   const [table, own] = await Promise.all([
     artTable<Data>('mission/hostiles/data'),
     artTable<Fight>('mission/bulwark/data'),
+    loadBlood(),
     ...decode(images, PAGES),
     ...decode(fightImages, FIGHT),
   ]);
@@ -249,7 +251,7 @@ function decal(pooled: number): Picture {
 function groundAt(kind: string, variant = 0): number {
   if (kind === 'bulwark') return 2.2;
   if (kind === 'fallen') return 0;
-  const roster = loaded().variants?.[kind];
+  const roster = data?.variants?.[kind];
   return roster?.[Math.abs(variant | 0) % roster.length]?.ground ?? 0.67;
 }
 
@@ -296,7 +298,8 @@ function shadow(
   const point = (u: number, v: number, t: number): Point => [x + ca * u - sa * v, q + t, z + sa * u + ca * v];
   const pad = (U: number, V: number, W: number, D: number, t: number, s: number) =>
     g.tile(decal(s), point(U - W, V - D, t), point(U + W, V - D, t), point(U + W, V + D, t), point(U - W, V + D, t));
-  pad(0, 0, w, d, 0, Math.round(pool * 6));
+  // Blood v2 follows the deck in world space. Turning may rotate the contact shadow only.
+  pad(0, 0, w, d, 0, falling ? 0 : Math.round(pool * 6));
   if (kind !== 'bulwark' || !pose) return;
   const a = loaded().pages['bulwark']!.anims['0_' + pose + '_0'];
   if (!a) return;

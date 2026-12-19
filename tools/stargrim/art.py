@@ -10,14 +10,18 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __package__:
+    from . import studio_kit
+else:
+    import studio_kit
+
 ROOT = Path(__file__).resolve().parents[2]
 TABLE = ROOT / "client/src/platform/art.ts"
-LINE = re.compile(r"^\s*'([a-z0-9/-]+)': \['([A-Za-z0-9._/-]+)', '([0-9a-f]{64})', (\d+)\],$")
+LINE = re.compile(r"^\s*'([A-Za-z0-9./-]+)': \['([A-Za-z0-9._/-]+)', '([0-9a-f]{64})', (\d+)\],$")
 
 
 def table(text):
@@ -28,7 +32,7 @@ def table(text):
         found = LINE.match(line)
         if found:
             name, source, sha, size = found.groups()
-            if ".." in source.split("/") or "." not in source.rsplit("/", 1)[-1]:
+            if any(part in ("", ".", "..") for part in source.split("/")) or "." not in source.rsplit("/", 1)[-1]:
                 raise ValueError(f"line {number}: {source} is not a file under the staged builds")
             files.append((name, source, sha, int(size)))
         elif re.match(r"^\s*'[^']*': \[", line):
@@ -67,11 +71,11 @@ def packs_of(source):
     return set(derive.packs()[parts[1]])
 
 
-def check(files, stage):
+def check(files, stage, *, baked=False):
     """The files of `files` that the staged builds at `stage` do not hold as the table names them, derived first
     where the table names a file drawn out of another (`derive.py`)."""
     derived = {source.split("/")[1] for _, source, _, _ in files if source.startswith("derived/")}
-    if derived:
+    if derived and not baked and not studio_kit.uses_kit(files):
         import derive  # pylint: disable=import-outside-toplevel
 
         derive.derive(stage, derived)
@@ -92,15 +96,20 @@ def served(url):
 
 def put(files, at, bucket, cache, stage):
     """Puts each file the art at `at` does not serve into `bucket`, staged from the downloads in `cache` first."""
-    missing = [file for file in files if not served(f"{at}/{key(file[1], file[2])}")]
-    print(f"The art serves {len(files) - len(missing)} of {len(files)} files.", flush=True)
+    # The weapon menu and the large arms sheet share one bucket object.
+    objects = {key(entry[1], entry[2]): entry for entry in files}
+    missing = [entry for path, entry in objects.items() if not served(f"{at}/{path}")]
+    print(f"The art serves {len(objects) - len(missing)} of {len(objects)} files.", flush=True)
     if not missing:
         return
-    packs = sorted(set().union(*(packs_of(source) for _, source, _, _ in missing)))
-    if not stage.exists():
+    baked = studio_kit.uses_kit(files)
+    if not stage.exists() and baked:
+        studio_kit.stage(files, studio_kit.cached(cache), stage)
+    elif not stage.exists():
+        packs = sorted(set().union(*(packs_of(source) for _, source, _, _ in missing)))
         intake = [sys.executable, "-B", str(ROOT / "tools/stargrim/intake.py"), str(cache), "--fetch"]
         subprocess.run([*intake, "--only", *packs, "--stage", str(stage)], check=True)
-    wrong = check(missing, stage)
+    wrong = check(missing, stage, baked=baked)
     if wrong:
         raise ValueError("the staged builds do not hold " + ", ".join(wrong) + " as the art's table names them")
     for name, source, sha, _ in missing:
@@ -113,14 +122,17 @@ def put(files, at, bucket, cache, stage):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", type=Path, required=True, help="The staged builds (intake.py --stage)")
+    parser.add_argument("--kit", type=Path, help="Select the runtime files of the approved v15 ZIP into a new stage")
     parser.add_argument("--to", help="The art Worker's address: put into its bucket each file it does not serve")
     parser.add_argument("--bucket", help="The art's R2 bucket, with --to")
     parser.add_argument("--cache", type=Path, help="The downloads' cache, with --to, where the stage is not there")
     args = parser.parse_args()
     files = table(TABLE.read_text(encoding="utf-8"))
+    if args.to and (not args.bucket or not args.cache):
+        parser.error("--to needs --bucket and --cache")
+    if args.kit:
+        studio_kit.stage(files, args.kit, args.stage)
     if args.to:
-        if not args.bucket or not args.cache:
-            parser.error("--to needs --bucket and --cache")
         put(files, args.to.rstrip("/"), args.bucket, args.cache, args.stage)
         return
     wrong = check(files, args.stage)

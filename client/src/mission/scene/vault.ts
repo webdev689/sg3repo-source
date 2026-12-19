@@ -5,11 +5,13 @@
 // On a screen of another shape the meter sits by the top, the card by the foot, and the shroud covers it whole.
 import type { Camera } from '../render/g.ts';
 import type { Host, Player } from '../run.ts';
-import { fade, gold, ice, rect, text, white } from './draw.ts';
+import { fade, gold, rect, text, white } from './draw.ts';
+import { braced } from './bulwark.ts';
+import { objective } from './lockHud.ts';
 import { hashFloat } from './effects.ts';
 import { Arms, Hostiles } from './elsewhere.ts';
-import { ctx, edge, g, padMode, prefs, run, touchMode } from './frame.ts';
-import { angle, areaDist, atan2, clamp, cos, ease, hypot, max, min, mix, pi, sin, vitalEcho } from './shared.ts';
+import { ctx, edge, g, prefs, run } from './frame.ts';
+import { angle, atan2, clamp, cos, ease, hypot, max, min, mix, pi, sin, vitalEcho } from './shared.ts';
 import { weaponState } from './weapon.ts';
 import { creature } from './world.ts';
 
@@ -330,8 +332,8 @@ function seal(open: boolean, dead: boolean, pulse: number, crack: number) {
 // Positive X is always outboard. Both halves of the core empty toward
 // the center, each shoulder empties toward its corresponding terminal.
 function channel(e: Host, part: number, x: number, w: number, reverse: boolean) {
-  const full = part === 2 ? 9 : 6,
-    armor = part === 2 && (e.mask & 3) !== 3;
+  const full = part === 2 ? 54 : 33,
+    armor = (part === 2 && (e.mask & 3) !== 3) || braced(e, run.t);
   const solid = clamp(e.parts[part]! / full);
   const trail = clamp(vitalEcho(e, part, run.t) / full);
   const hot = part === 2;
@@ -413,43 +415,6 @@ function rail(e: Host, y: number, appear = 1, death = -1) {
     ctx.restore();
   }
   if (appear > 0.06) seal(core, death >= 0, pulse, hit(run.t, e.shattered ?? -10, 0.42));
-  ctx.restore();
-}
-function objective(e: Host) {
-  const locked = e.volley && run.alarm > run.t;
-  let n = 0,
-    safe = false,
-    msg,
-    ink = gold;
-  if (locked) {
-    const v = e.volley!;
-    n = clamp((v.finish - run.t) / (v.finish - v.start));
-    safe = v.tracks.every(([a, b]) => areaDist(run.p, a, b) > v.radius);
-    ink = safe ? ice : '#ff9471';
-    const canEvade = run.p.stam >= 24 && !run.p.tired && run.t - run.evadeAt >= 1.05;
-    const evade = !canEvade ? 'MOVE' : touchMode ? 'EVADE' : (padMode ? 'B' : 'F') + '   EVADE';
-    msg = ['STRIKE', 'RUPTURE', 'TRIPLE RIFT'][v.phase]! + '   /   ' + (safe ? 'CLEAR' : evade);
-  } else {
-    msg = ['BREAK BOTH SHOULDERS', 'BREAK RIGHT SHOULDER', 'BREAK LEFT SHOULDER', 'CORE EXPOSED'][e.mask & 3]!;
-  }
-  ctx.font = '10.4px Space';
-  const w = ctx.measureText(msg).width * 0.5 + msg.length * 0.38 + 18;
-  const y = 57;
-  ctx.save();
-  ctx.translate(384, y);
-  poly('#080910eb', -w - 7, -8, w + 7, -8, w - 4, 8, -w + 4, 8);
-  if (locked) {
-    for (const s of [-1, 1]) {
-      ctx.save();
-      ctx.scale(s, 1);
-      rect(0, 8, w - 2, 1.8, '#552734');
-      rect(0, 8, (w - 2) * n, 1.8, ink);
-      poly(ink, w - 9, -3, w - 5, 0, w - 9, 3);
-      ctx.restore();
-    }
-  }
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '.7px';
-  text(msg, 0, 3.6, 10.4, ink, 'center', 'Space');
   ctx.restore();
 }
 function meter(e: Host, appear = 1, death = -1) {

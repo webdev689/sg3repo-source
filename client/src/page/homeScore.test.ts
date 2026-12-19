@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { HomeScore } from './homeScore.ts';
+import { Score } from './score.ts';
+import { type Audio, SoundHost } from './sound.ts';
+
+function player() {
+  const starts: { at: number; offset: number; loop: boolean; length: number }[] = [];
+  const stops: number[] = [];
+  const audio = {
+    currentTime: 1,
+    destination: {},
+    createBufferSource() {
+      return {
+        buffer: { duration: 0 },
+        loop: false,
+        connect() {},
+        disconnect() {},
+        start(when: number, offset: number) {
+          starts.push({ at: when, offset, loop: this.loop, length: this.buffer.duration });
+        },
+        stop(when: number) {
+          stops.push(when);
+        },
+      };
+    },
+    createGain() {
+      return {
+        connect() {},
+        disconnect() {},
+        gain: {
+          value: 1,
+          setValueAtTime() {},
+          linearRampToValueAtTime() {},
+          cancelScheduledValues() {},
+        },
+      };
+    },
+    decodeAudioData(data: ArrayBuffer) {
+      return Promise.resolve({ sampleRate: 48000, length: data.byteLength * 4800, duration: data.byteLength / 10 });
+    },
+  };
+  const files = { 'raum/arrival': 570, 'raum/court': 960, 'raum/transmit': 35 };
+  const score = new HomeScore(audio as unknown as BaseAudioContext, undefined, (name) =>
+    Promise.resolve(new ArrayBuffer(files[name])),
+  );
+  return { audio, score, starts, stops };
+}
+test('the court follows the film on the same clock and the transfer sounds only when requested', async () => {
+  const { score, starts, stops, audio } = player();
+  await score.prepare();
+  score.play();
+  await Promise.resolve();
+  assert.deepEqual(starts, [
+    { at: 1, offset: 0, loop: false, length: 57 },
+    { at: 58, offset: 0, loop: true, length: 96 },
+  ]);
+  assert.deepEqual(stops, [58]);
+  audio.currentTime = 9;
+  score.play(51);
+  await Promise.resolve();
+  assert.deepEqual(starts.slice(2), [
+    { at: 9, offset: 51, loop: false, length: 57 },
+    { at: 15, offset: 0, loop: true, length: 96 },
+  ]);
+  score.transmit();
+  await Promise.resolve();
+  assert.deepEqual(starts.at(-1), { at: 9, offset: 0, loop: false, length: 3.5 });
+});
+test('a late decode catches up to the image and a cancelled decode stays silent', async () => {
+  const { score, starts, audio } = player();
+  score.play();
+  audio.currentTime = 3;
+  await score.prepare();
+  assert.equal(starts[0]?.offset, 2);
+  assert.equal(starts[1]?.at, 58);
+  score.play(51);
+  score.stop();
+  await Promise.resolve();
+  assert.equal(starts.length, 2);
+});
+test('a debrief pre-roll moves both score cues together', async () => {
+  const { score, audio, starts } = player();
+  await score.prepare();
+  const anchor = audio.currentTime;
+  audio.currentTime += 0.019;
+  score.play(-10, anchor);
+  await Promise.resolve();
+  assert.deepEqual(
+    starts.map((start) => start.at),
+    [11, 68],
+  );
+});
+test('returning from the deck starts only the court loop and keeps the tail of the transfer', async () => {
+  const { score, starts, stops, audio } = player();
+  await score.prepare();
+  score.transmit();
+  await Promise.resolve();
+  audio.currentTime += 1.5;
+  score.play(57);
+  await Promise.resolve();
+  assert.deepEqual(starts, [
+    { at: 1, offset: 0, loop: false, length: 3.5 },
+    { at: 2.5, offset: 0, loop: true, length: 96 },
+  ]);
+  assert.deepEqual(stops, []);
+});
+
+test('preloading preserves Venn’s line, flight ends it and the court tracks one moving speaker', () => {
+  const { audio, starts, stops } = player();
+  const levels: number[] = [];
+  const pans: number[] = [];
+  const context = {
+    ...audio,
+    state: 'running',
+    addEventListener() {},
+    createGain() {
+      const node = audio.createGain();
+      return { ...node, gain: { ...node.gain, setTargetAtTime: (value: number) => levels.push(value) } };
+    },
+    createWaveShaper: () => audio.createGain(),
+    createBiquadFilter: () => ({ ...audio.createGain(), frequency: {}, Q: {} }),
+    createDelay: () => ({ ...audio.createGain(), delayTime: {} }),
+    createStereoPanner() {
+      const record = (value: number) => pans.push(value);
+      return { ...audio.createGain(), pan: { setValueAtTime: record, setTargetAtTime: record } };
+    },
+    createBuffer(_channels: number, length: number, rate: number) {
+      return { duration: length / rate, getChannelData: () => new Float32Array(length) };
+    },
+  };
+  // Hold back the music banks. Even before the decode completes, the cut has to silence the last line.
+  const score = new Score(() => new Promise<ArrayBuffer>(() => undefined));
+  const host = new SoundHost(
+    () => undefined,
+    () => context as unknown as Audio,
+    () => 0,
+    score,
+  );
+  host.heard({ type: 'keydown' });
+  assert.equal(score.state().error, '');
+  const line = { speaker: 'Venn', text: 'Easy.', duration: 1, channel: 'near' } as const;
+  host.run([
+    { kind: 'blurb', line, offset: 0.2 },
+    { kind: 'home', action: 'prepare' },
+  ]);
+  assert.deepEqual(
+    starts.map((source) => source.offset),
+    [0.2],
+  );
+  assert.equal(stops.length, 0);
+  host.run([
+    { kind: 'home', action: 0 },
+    { kind: 'home', action: 51 },
+  ]);
+  assert.deepEqual(stops, [1.022]);
+  host.run([
+    { kind: 'blurb', line: { ...line, speaker: 'Kit Alam' }, offset: 0, gain: 0.4, pan: -0.6 },
+    { kind: 'blurbMove', gain: 0.23, pan: 0.51 },
+    { kind: 'home', action: 'transmit' },
+  ]);
+  assert.equal(starts.length, 2);
+  // Speech attack, independent music dip and timed return, then the moving speaker.
+  assert.deepEqual(levels.slice(-4), [0.4, 1 - 0.46 * 0.4, 1, 0.23]);
+  assert.deepEqual(pans.slice(-2), [-0.6, 0.51]);
+  host.run([{ kind: 'home', action: 'stop' }]);
+  assert.deepEqual(stops, [1.022, 1.022]);
+});
+
+test('the first lost transfer automatically recovers in place at the correct offset', async () => {
+  const { audio, starts } = player();
+  let attempts = 0;
+  const score = new HomeScore(audio as unknown as BaseAudioContext, undefined, (piece) => {
+    assert.equal(piece, 'raum/transmit');
+    if (++attempts === 1) {
+      audio.currentTime += 0.125;
+      return Promise.reject(Error('lost transfer'));
+    }
+    return Promise.resolve(new ArrayBuffer(35));
+  });
+  score.transmit();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(attempts, 2);
+  assert.deepEqual(starts, [{ at: 1.125, offset: 0.125, loop: false, length: 3.5 }]);
+});

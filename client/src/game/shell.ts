@@ -2,8 +2,11 @@
 // key or a button does, when the game pauses, the menus each step opens and closes, and the sound the run's hooks
 // ask for. The reference wrote into its run between ticks; here each such write is an act the next tick applies, so
 // the room steps the same run. The input itself is read in `controls.ts`.
+import { OrbitDialogue, originalCall } from '../mission/dialogue.ts';
+import { Wrist, type WristKey } from '../mission/wrist.ts';
+import { turn } from '../mission/crew/native.ts';
 import type { Finger } from '../mission/scene/frame.ts';
-import { angle, clamp, manual, phases, reels } from '../mission/scene/shared.ts';
+import { angle, clamp, manual, reels } from '../mission/scene/shared.ts';
 import type { Choice, Menu, MenuSaid, Prefs, ScoreCommand, SkipLabel } from '../platform/messages.ts';
 import type {
   LookPart,
@@ -16,10 +19,14 @@ import type {
   Step,
 } from '../rules/mission.ts';
 import { type Kit, menuOf, pausedOf } from './menuState.ts';
+import { ThreatMusic } from './threatMusic.ts';
+import { SpeechTrack } from './speechTrack.ts';
 
 /** What the shell asks of the page and the game around it. */
 export interface ShellOut {
   menus(said: MenuSaid): void;
+  /** Optional while a standalone mission is used without Sol Court. */
+  land?(): void;
   score(command: ScoreCommand): void;
   /** Takes the pointer's lock, or lets it go. */
   lock(want: boolean): void;
@@ -27,8 +34,9 @@ export interface ShellOut {
   film(play: boolean): void;
   /** Sends the menus the recruit's portrait, as `profile` wears it at `t`. */
   portrait(profile: MissionFile, t: number): void;
-  /** The account form's entry, as the accounts answer it: null once named or signed in, else their refusal. */
-  account(alias: string, password: string, returning: boolean): Promise<string | null>;
+  pauseActor(profile: MissionFile): void;
+  /** Only online rooms have an account service. A successful online request returns null. */
+  account: ((alias: string, password: string, returning: boolean) => Promise<string | null>) | null;
   /** After a sign-in: joins the room again, for the account's own file. */
   rejoin(): void;
   /** Readies the first-person arms in the skin `skin`, by its number in the crew's skins, or the bionic hand. */
@@ -41,7 +49,8 @@ type Route = Menu['kind'];
 /** The keys' commands in play (`action`'s table). */
 const KEYED: Readonly<Record<string, MissionCommand>> = {
   e: 'use',
-  f: 'evade',
+  ' ': 'jump',
+  c: 'crouch',
   q: 'ordnance',
   g: 'frag',
   r: 'reload',
@@ -52,11 +61,17 @@ const KEYED: Readonly<Record<string, MissionCommand>> = {
 };
 
 export class Shell {
+  private dialogue = new OrbitDialogue();
+  private music = new ThreatMusic();
+  private readonly speech = new SpeechTrack((command) => this.out.score(command));
   route: Route | '' = '';
   padMode = false;
+  readonly wrist = new Wrist();
   touchMode = false;
   waitForTrigger = false;
   held = false;
+  // A short press can end before the next simulation tick, including on a high-refresh display.
+  triggerTap = false;
   zoom = false;
   cursor: [number, number] | null = null;
   locked = false;
@@ -125,17 +140,23 @@ export class Shell {
   }
 
   /** What the next tick applies besides the controls: the look and the acts. Taken once. */
-  take(): Pick<MissionInput, 'look' | 'acts'> {
+  take(): Pick<MissionInput, 'look' | 'acts' | 'fire'> {
     const taken = {
+      ...(this.triggerTap && this.playable() && { fire: true }),
       ...(this.look && { look: this.look }),
       ...(this.acts.length > 0 && { acts: this.acts }),
     };
+    this.triggerTap = false;
     [this.look, this.acts, this.toggles] = [null, [], 0];
     return taken;
   }
 
   /** A run made anew, at the title: nothing asked of the one before carries over. */
   made(run: MissionState, events: readonly MissionEvent[]): void {
+    this.speech.stop();
+    this.dialogue = new OrbitDialogue();
+    this.music = new ThreatMusic();
+    this.wrist.reset();
     [this.acts, this.toggles, this.look, this.edits] = [[], 0, null, {}];
     this.closeMenu();
     this.stepped(run, events);
@@ -143,20 +164,29 @@ export class Shell {
 
   /** The run after a tick, and what it said. */
   stepped(run: MissionState, events: readonly MissionEvent[]): void {
-    this.run = run;
-    for (const event of events) this.hook(event);
+    // Finish can arrive on an early skip. Never announce a deck line over the next scene.
+    const { note, say } = events.some((event) => event.kind === 'finish')
+      ? { note: null, say: '' }
+      : this.dialogue.read(run, this.wrist.active);
+    this.run = note === run.note ? run : { ...run, note };
+    const change = this.music.update(run);
+    if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
+    for (const event of events) if (!originalCall(run, event)) this.hook(event);
+    this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && manual.includes(run.step)));
+    if (say && !this.route) this.announce(say);
   }
 
   /** `sound()`: the score at the player's volume; its cue follows the run's step. */
   sound(): void {
-    this.out.score({ kind: 'volume', level: this.prefs.volume });
+    const { volume, speech } = this.prefs;
+    this.out.score({ kind: 'volume', level: volume, ...(speech !== undefined && { speech }) });
   }
 
   /** `resetInput()`. */
   resetInput(): void {
     this.pressed.clear();
     this.touches.clear();
-    this.zoom = this.held = false;
+    this.triggerTap = this.zoom = this.held = false;
     this.cursor = null;
   }
 
@@ -173,17 +203,44 @@ export class Shell {
     this.out.lock(true);
   }
 
+  wristKey(key: WristKey | number) {
+    if (!this.run || !this.playable() || !this.wrist.input(key, this.run)) return;
+    this.release();
+    this.waitForTrigger = true;
+    this.out.score({ kind: 'fx', voice: 'click', pan: 0 });
+  }
+
   /** `action(key)`: what a key, a button or a touch control does. */
   action(key: string): void {
     const run = this.run;
     if (!this.initialized || !run) return;
-    if (key === 'm') {
+    if (key !== 'u' && !this.route && this.playable() && run.step !== 'orbit') {
+      if (key === 'q' && !this.wrist.active && !run.support?.selected) return this.wristKey('o');
+      if (key === 'i' || key === 'p') return this.togglePause();
+      if (key === 'm' || key === 'o') return this.wristKey(key);
+      if (this.wrist.active) {
+        const keys: Readonly<Record<string, WristKey>> = {
+          escape: 'escape',
+          arrowleft: 'prev',
+          arrowright: 'next',
+          arrowup: 'up',
+          arrowdown: 'down',
+          enter: 'enter',
+          e: 'enter',
+          ' ': 'enter',
+        };
+        const unitKey = keys[key];
+        if (unitKey) this.wristKey(unitKey);
+        return;
+      }
+    }
+    if ((key === 'm' && run.step === 'title') || key === 'u') {
       this.prefs = { ...this.prefs, volume: this.prefs.volume ? 0 : 0.78 };
-      this.out.score({ kind: 'volume', level: this.prefs.volume });
+      this.sound();
       return;
     }
     if (this.route) {
-      if ((key === 'escape' || key === 'p') && this.route === 'paused') this.togglePause();
+      if ((key === 'escape' || key === 'p' || key === 'i') && this.route === 'paused') this.togglePause();
       return;
     }
     if (run.step === 'title' && key === 'v') return this.practice(false);
@@ -203,6 +260,8 @@ export class Shell {
       this.announce(steel ? 'Bionic hand.' : 'Human hand.');
       return;
     }
+    if (key === 'e' && run.step === 'orbit' && profile?.cleared && !profile.practice && this.out.land)
+      return this.out.land();
     const command = KEYED[key];
     if (command) this.act(command);
   }
@@ -224,7 +283,7 @@ export class Shell {
     if (!drill) return;
     // The drill's file wears a new file's look, as the title's does.
     this.out.arms(this.profile?.look.skin ?? 2);
-    this.announce('Throw drill. G throws a frag grenade. Q calls in a Gatling.');
+    this.announce('Throw drill. G throws a frag grenade. Choose Gatling on the wrist, then press Q to throw.');
   }
 
   /** `togglePause()`. */
@@ -237,6 +296,7 @@ export class Shell {
     const paused = this.paused;
     if (paused) {
       this.release();
+      this.wrist.reset();
       this.openMenu('paused');
     } else {
       this.closeMenu();
@@ -262,7 +322,7 @@ export class Shell {
     if (!this.run) return;
     if (prefs.assist !== before.assist || prefs.story !== before.story || prefs.steady !== before.steady)
       this.act({ options: { assist: prefs.assist, story: prefs.story, steady: prefs.steady } });
-    this.out.score({ kind: 'volume', level: prefs.volume });
+    this.sound();
   }
 
   /** What the player chose in a menu. */
@@ -273,13 +333,44 @@ export class Shell {
     switch (choice.kind) {
       case 'click':
         return this.effect('click');
+      case 'localPilot':
+        // The local room owns the save. Rejoining here would discard the unsaved callsign.
+        if (!this.out.account && run.step === 'account') {
+          this.act({ account: choice.alias });
+          this.sound();
+        }
+        return;
       case 'register':
       case 'signIn':
         return this.account(choice.alias, choice.password, choice.kind === 'signIn');
       case 'look':
         this.edits = { ...this.edits, look: choice.look };
         return;
+      case 'packAction':
+        if (
+          this.route === 'paused' &&
+          manual.includes(run.step) &&
+          run.gun &&
+          (run.action === 'idle' || run.action === 'fire')
+        ) {
+          const gun =
+            choice.action === 'secondary' ? 'Gatling' : choice.action === 'primary' ? profile.starter : run.gun;
+          if (
+            !gun ||
+            run.ammo[gun] === undefined ||
+            (choice.action === 'reload' ? run.ammo[gun] >= this.kit.guns[gun].mag : gun === run.gun)
+          )
+            return;
+          this.togglePause();
+          this.act(choice.action);
+        }
+        return;
+      case 'turnCommander':
+        if (this.route === 'create' || this.route === 'paused') turn(choice.direction);
+        if (this.route === 'paused') this.out.pauseActor(profile);
+        return;
       case 'confirmLook':
+        turn(0);
         return this.act({ look: profile.look });
       case 'history':
         this.edits = { ...this.edits, origin: choice.origin, path: choice.path };
@@ -298,11 +389,16 @@ export class Shell {
       case 'erase':
         // shortcut: the room keeps the file, and nothing here erases it yet; erase it once the room can.
         this.act({ title: false });
-        this.out.score({ kind: 'volume', level: this.prefs.volume });
+        this.sound();
         return this.out.score({ kind: 'pause', paused: false });
       case 'retry':
         this.release();
         return this.act({ retry: false });
+      case 'board':
+        if (this.route !== 'complete' || !profile.cleared || profile.practice) return;
+        // Ask the room to open the existing orbit checkpoint, using the same acts as a returning player.
+        this.act({ title: false });
+        return this.act('begin');
       case 'finish':
         return this.act({ title: false });
       case 'skip':
@@ -317,6 +413,7 @@ export class Shell {
 
   /** The account form's entry, through the accounts: the reference's act once they take it, else their words. */
   private account(alias: string, password: string, returning: boolean): void {
+    if (!this.out.account || this.run?.step !== 'account') return;
     const refused = (why: string) => this.out.menus({ kind: 'accountRefused', why });
     this.out.account(alias, password, returning).then(
       (why) => {
@@ -357,13 +454,15 @@ export class Shell {
     const profile = this.profile;
     if (!run || !profile) return;
     this.route = kind;
+    if (kind === 'create' || kind === 'paused') turn(0);
     const played = { touch: this.touchMode, pad: this.padMode, storable: this.storable };
     const menu =
       kind === 'paused'
         ? pausedOf(this.kit, run, profile, played)
-        : menuOf(this.kit, kind, run, profile, this.storable);
-    if (kind === 'paused' || kind === 'create' || kind === 'history') this.out.portrait(profile, run.t);
+        : menuOf(this.kit, kind, run, profile, this.storable, !!this.out.account);
+    if (kind === 'create' || kind === 'history') this.out.portrait(profile, run.t);
     this.out.menus({ kind: 'menu', menu, prefs: this.prefs });
+    if (kind === 'paused') this.out.pauseActor(profile);
   }
 
   private closeMenu(): void {
@@ -372,11 +471,32 @@ export class Shell {
     this.out.menus({ kind: 'menu', menu: null, prefs: this.prefs });
   }
 
+  /** Leave the local view of Sol Court on the mission's original completion screen. */
+  debrief(): void {
+    this.openMenu('complete');
+  }
+
   /** What the run said, as its hooks were answered. */
   private hook(event: MissionEvent): void {
     switch (event.kind) {
-      case 'fx':
-        return this.effect(event.name, event.pan, event.voice);
+      case 'fx': {
+        // The rules share two event names across traversal. Use the pose on this tick so
+        // only a boost fires the pack and a ledge grab precedes the later foot plant.
+        const motion = this.run?.p.motion;
+        if (event.voice === 'dash' && motion?.kind === 'slide') return this.effect(event.name, event.pan, 'scrape');
+        if (event.voice === 'step' && motion) {
+          if (motion.kind === 'jump') return this.effect(event.name, event.pan, 'boot');
+          if (motion.kind === 'ground' && motion.impact > 0.27) return this.effect(event.name, event.pan, 'landing');
+          if ((motion.kind === 'climb' || motion.kind === 'mantle') && motion.tick <= 2)
+            return this.effect(event.name, event.pan, 'cloth');
+        }
+        // Only the commit hook seats a magazine. Aborting a reload cannot play its latch.
+        return this.effect(
+          event.name,
+          event.pan,
+          event.voice === 'magout' && this.run?.gun ? 'magout' + this.run.gun : event.voice,
+        );
+      }
       case 'scene':
         return this.show(event.step, event.prev);
       case 'announce':
@@ -385,7 +505,9 @@ export class Shell {
         return this.out.film(false);
       case 'finish':
         this.release();
-        return this.openMenu('complete');
+        if (this.run?.step === 'meeting' && this.profile?.cleared && !this.profile.practice && this.out.land)
+          return this.out.land();
+        return this.debrief();
       case 'defeat':
         this.release();
         return this.openMenu('defeat');
@@ -399,7 +521,7 @@ export class Shell {
 
   /** `show(step, prev)`: the score's cue, the menus, the skip button and the canvas's name as a step begins. */
   private show(step: Step, prev: Step): void {
-    this.out.score({ kind: 'cue', name: phases[step] });
+    this.out.score({ kind: 'cue', name: this.music.scene(step) });
     this.closeMenu();
     this.edits = {};
     this.skipLabel = step === 'awaken' ? (this.padMode ? 'pad' : this.touchMode ? 'touch' : 'keys') : 'scene';
