@@ -194,7 +194,7 @@ test('the archive leads to orbital support before the vault, without sending pla
     /Orbitals.*arm the beacon.*again to throw/,
   );
   assert.match(pauseObjective(pausedAt('breach'))[1], /G .*west seal.*east ledge/);
-  assert.match(pauseObjective(pausedAt('survivors'))[1], /Space .*five seconds/);
+  assert.match(pauseObjective(pausedAt('survivors'))[1], /Space .*west recorder.*east recorder’s carrier/);
 });
 
 test('wrist access, field audio and movement tips reflect the active controls', () => {
