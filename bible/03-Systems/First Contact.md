@@ -38,6 +38,12 @@ briefings use the same approach markers. Waiting at the start cannot advance the
 | Quarantine | 189 to 77 | Cross the isolation ward and Okafor’s station. The last bends conceal the archive guards. |
 | Ossuary | 62 to −48 | Leave both recorders behind. Climb to Reyes and descend toward the orbital tutorial. |
 
+Each passage has its landmark: a surgical island in Triage, a pump well in Pumps, an occupied isolation tank in
+Quarantine, and a torn freight deck in the Ossuary, where a cargo rack falls through the roof and the player passes
+on either side. The first breaker reset builds the bridge across the pump well, which joins the two wings. The west
+seal still takes a frag and the east rail still teaches the mantle. At the archive, the west recorder is reached by
+the climb; the east recorder moves along a rail, and stops, keeping its progress, while the player falls behind.
+
 Use the centerline and half-width at the same Z for the visible hull, deck height,
 line of sight and navigation. Check the slanted stretches at their narrowest point.
 Keep a route back through the passage while the player can still recover tags.
@@ -64,11 +70,11 @@ ambush at the rack. Replaying a saved checkpoint starts a new encounter.
 
 ## Inside the wreck
 
-The two power runs rise 1.15 m and the two archive routes rise 1.35 m. Each crosses a landing
-and descends again, so the player can double back. Use the room's twelve floor faces for all
-four rises. Preserve clearance at the cabinet lips, blast line, mantle and recorder rings.
-The wrist marks uphill direction and the surviving walls. Gaps in the action carry the story
-through a ruptured cabinet, the last pulse trace and the handprint on the isolation glass.
+The west power run rises 1.15 m and the east 0.38 m; the two archive routes rise 1.35 m. Each crosses a landing and
+descends again, so the player can double back. Use the room's twelve floor faces for all four rises. Preserve clearance
+at the cabinet lips, blast line, mantle, the west recorder's ring and the east recorder's rail. The wrist marks uphill
+direction and the surviving walls. Gaps in the action carry the story through a ruptured cabinet, the last pulse trace
+and the handprint on the isolation glass.
 
 When changing a turn, walk both directions and check ground contacts, airborne hits, pursuit,
 blast occlusion, wrist routes, saves and all four starter replays. Recheck the room and

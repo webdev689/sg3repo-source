@@ -68,18 +68,23 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   triangles, and where grain rounds.
 - **Raum** (`mission/field/`), the planet's exterior: its static batch cached and built from the reference's seed, the
   convoy and the smoke by the camera, the strike's clock, and two atlases from [[The Art]]. Held call for call and
-  pixel for pixel.
-- **The wreck** (`mission/wreck/`), Deep Reach's interior: six cached batches chosen by depth, with the lamps, sparks,
-  vents, embers and motes each frame, and its 25 panels painted once on 2D canvases. Held call for call and pixel for
-  pixel.
+  pixel for pixel until #56, which added a broken drive and deck frames outside the relay apron
+  (`mission/field/wreckage.ts`) and varied the flight and convoy paths.
+- **The wreck** (`mission/wreck/`), Deep Reach's interior: cached batches chosen by depth, with the lamps, sparks,
+  vents, embers and motes each frame, and its panels painted once on 2D canvases. Held call for call and pixel for
+  pixel until #56, which added each passage's landmark: the surgical island, the pump well and its bridge, the
+  occupied isolation tank, and the Ossuary's torn roof with a cargo rack that falls through it
+  (`mission/wreck/compartments.ts`, `mission/wreck/turbine.ts`, `mission/scene/echoes.ts`).
 - **The crew** (`mission/crew/`): the comms portrait, the figure and the officer's close-up, painted on 2D canvases in
   the game's thread, every clock counted at 16 Hz. Held pixel for pixel.
 - **The score** uses [[The Original Audio v15 Mix]] on the page's shared audio context. The first gesture
-  wakes the mixer. Each of the twelve cues has a music loop and a room bed. Hunt, Bulwark and Siege add
-  their own synchronized drum parts. A delayed layer can join on the musical clock. Losing one layer leaves
+  wakes the mixer. Sixteen cues, each a music loop and a room bed: Hunt, Bulwark and Siege add their own
+  synchronized drum parts, Triage and Ossuary play their room bed alone, Pumps plays Hunt's loop and
+  Quarantine the wreck's. A delayed layer can join on the musical clock. Losing one layer leaves
   the others playing. The opening and arrival keep their picture clocks.
   - In the wreck the pulse stays low through the vents and door impacts. A visible threat after the shutter
-    opens brings in combat. Walls, sealed plates and bends break the sightline. See `game/threatMusic.ts`.
+    opens brings in combat; with none, the cue follows the passage the player is in: Triage, Pumps, Quarantine
+    or Ossuary. Walls, sealed plates and bends break the sightline. See `game/threatMusic.ts`.
   - Seventeen contact sounds follow the wreck, ducts and door. Walking alternates surface contacts. A jump,
     ledge grab, slide, hard landing and boost have separate sounds. Aim and ready stay silent.
   - The rules send magazine removal at reload start for Dorset, Jovian and the Gatling. The second sound
@@ -119,7 +124,9 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
 ## Return to Raum
 
 The end of the mission hands the ship to Homecoming. The arrival flight, transfer and walkable Sol Court share
-the same game worker. The player can talk to residents, reach the vessel and return. See [[Location Skies]] for
+the same game worker. The player can talk to residents, reach the vessel and return. After the mission, a few steps
+forward from Arrivals, the player can send the Reyes family the photo, once a visit; nothing leaves the browser for it
+(`game/photograph.ts`). See [[Location Skies]] for
 the position of the moon. The standalone Recruits v2 desk and its squad saves are review fixtures. Keep account
 and room authority in SG3 when connecting that desk. See [[Checking the Stargrim Builds]].
 
