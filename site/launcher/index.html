@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Stargrim · Launcher</title>
+    <meta name="theme-color" content="#0b0e13" />
+    <link rel="icon" href="art/S-32.png" />
+    <link rel="preload" href="art/orbit.png" as="image" fetchpriority="high" />
+    <link rel="preload" href="fonts/BarlowCondensed_700Bold.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="shell.css" />
+    <link rel="stylesheet" href="panels.css" />
+    <script defer src="icons.js"></script>
+    <script defer src="snapshot.js"></script>
+    <script defer src="launcher.js"></script>
+    <script defer src="connection.js"></script>
+    <script defer src="player.js"></script>
+    <script defer src="settings.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <button id="brand" aria-label="Stargrim home"><img src="art/Stargrim-Axis-Tight.png" alt="Stargrim" /></button>
+        <nav aria-label="Launcher">
+          <button data-view="news" aria-current="page"><i data-icon="radio"></i>What's new</button>
+          <button data-view="notes"><i data-icon="file"></i>Update notes</button>
+          <button data-view="archive"><i data-icon="archive"></i>Archive</button>
+        </nav>
+        <div class="tools">
+          <button id="gear" title="Settings" aria-label="Settings">
+            <i data-icon="gear"></i><span>Settings</span>
+          </button>
+          <button id="expand" class="icon" title="Full screen" aria-label="Full screen">
+            <i data-icon="expand"></i>
+          </button>
+        </div>
+      </header>
+      <main>
+        <section id="news" class="pane" aria-label="Featured stories" aria-roledescription="carousel">
+          <div class="scenery" aria-hidden="true">
+            <div id="plates"></div>
+            <div class="shade"></div>
+            <div id="embers"></div>
+          </div>
+          <div id="spotlight" role="tabpanel" tabindex="-1"></div>
+          <div class="rail">
+            <div id="tabs" role="tablist" aria-label="Select a story"></div>
+            <div id="stepper">
+              <span id="count" aria-hidden="true"></span>
+              <button id="back" class="icon" aria-label="Previous story" title="Previous story">
+                <i data-icon="left"></i>
+              </button>
+              <button id="auto" class="icon" aria-label="Pause carousel"></button>
+              <button id="next" class="icon" aria-label="Next story" title="Next story">
+                <i data-icon="right"></i>
+              </button>
+            </div>
+          </div>
+        </section>
+        <section id="notes" class="pane" hidden aria-label="Update notes">
+          <aside id="index">
+            <div class="index-heading">
+              <h1>Update notes</h1>
+              <button id="allread" class="minor">Mark all read</button>
+            </div>
+            <div id="note-list"></div>
+          </aside>
+          <article id="note" tabindex="-1"></article>
+        </section>
+        <section id="archive" class="pane" aria-label="Archive" hidden>
+          <div class="archive-top">
+            <h1>Archive</h1>
+            <label class="search"
+              ><i data-icon="search"></i
+              ><input type="search" id="query" placeholder="Search updates" aria-label="Search updates"
+            /></label>
+            <div class="selectbox">
+              <select aria-label="Sort updates" id="sort">
+                <option value="desc">Newest first</option>
+                <option value="asc">Oldest first</option></select
+              ><i data-icon="down"></i>
+            </div>
+          </div>
+          <div class="filters">
+            <div id="categories"></div>
+            <span id="resultcount" aria-live="polite"></span>
+          </div>
+          <div id="results"></div>
+        </section>
+      </main>
+      <footer>
+        <section class="status" aria-label="Launcher status">
+          <button id="system" data-action="system" title="System information">
+            <i data-icon="refresh"></i
+            ><span><b id="ready">Checking GPU</b><small id="edition">Checking device</small></span>
+          </button>
+          <button id="refresh" class="icon" title="Check for updates" aria-label="Check for updates">
+            <i data-icon="refresh"></i>
+          </button>
+        </section>
+        <section id="transport" aria-label="Soundtrack">
+          <button id="open-player" title="Open soundtrack" aria-label="Open soundtrack">
+            <span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span
+            ><span class="track"><small>Soundtrack</small><strong id="trackname">The Fifth Light</strong></span>
+          </button>
+          <div class="track-buttons">
+            <button class="icon song-step" data-dir="-1" title="Previous track" aria-label="Previous track">
+              <i data-icon="prev"></i>
+            </button>
+            <button class="icon toggle-audio" title="Play soundtrack" aria-label="Play soundtrack">
+              <i data-icon="play"></i>
+            </button>
+            <button class="icon song-step" data-dir="1" title="Next track" aria-label="Next track">
+              <i data-icon="next"></i>
+            </button>
+          </div>
+        </section>
+        <a
+          id="launch"
+          href="https://stargrim.com/play/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Play Stargrim"
+          ><span><i data-icon="play"></i>Play</span></a
+        >
+      </footer>
+    </div>
+    <audio id="score" preload="none"></audio>
+    <dialog id="story" aria-labelledby="story-title"></dialog>
+    <dialog id="settings" aria-labelledby="settings-title"></dialog>
+    <dialog id="theater" aria-labelledby="film-title">
+      <div class="modal-head">
+        <h2 id="film-title">Bring Them Home</h2>
+        <button class="icon close" data-close aria-label="Close trailer"><i data-icon="x"></i></button>
+      </div>
+      <video id="film" playsinline controls preload="none" poster="art/firstlight.jpg">
+        <source src="film/stargrim.mp4" type="video/mp4" />
+        <track src="film/stargrim.vtt" kind="captions" srclang="en" label="English" />
+      </video>
+      <div id="reels" aria-label="Chapters">
+        <button data-at="0">Sol</button><button data-at="2.5">Raum</button><button data-at="6.88">Support</button
+        ><button data-at="9.38">The vault</button><button data-at="12.5">Homecoming</button
+        ><button data-at="0" id="replay"><i data-icon="replay"></i>Replay</button>
+      </div>
+    </dialog>
+    <dialog id="player" aria-labelledby="music-title"></dialog>
+    <dialog id="compat" aria-labelledby="compat-title"></dialog>
+    <div class="toast" role="status" aria-live="polite" hidden></div>
+    <noscript
+      >Enable JavaScript to browse Stargrim updates and change your settings.
+      <a href="https://stargrim.com/play/">Play Stargrim</a></noscript
+    >
+  </body>
+</html>

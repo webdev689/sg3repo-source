@@ -6,6 +6,11 @@
 # The website reaches nothing beyond its own files. Its soundtrack's bars set their heights in markup.
 /
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'
+# The launcher, as the website: its own files alone, its feed asked again each time it is read.
+/launcher/
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'
+/launcher/dispatch.json
+  Cache-Control: no-cache
 # The bot's panel runs its own script, talks to the bot alone, and shows the pictures Discord keeps for a server.
 /panel/
   Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src https://bot.stargrim.com; style-src 'self'; font-src 'self'; img-src 'self' https:; base-uri 'none'; form-action 'none'

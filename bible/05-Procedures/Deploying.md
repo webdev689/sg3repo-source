@@ -37,13 +37,13 @@ tab ([[Everything Merges and Deploys]]). It uses the Cloudflare keys in the repo
    ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]). This needs the token's Zone: Edit; a
    token without it only warns.
 7. **The page**, built with the rooms' and the accounts' addresses written into `DEPLOYED` in its own copy of
-   `address.ts`, so it plays online there ([[The Connection]]), and the art's into `ART_AT` in its own copy of
-   `art.ts`. Until `stargrim.com` is active, it is published to the Cloudflare Pages project `stargrim`. Once it is,
-   it is built under `/play/` and served there by the Worker `stargrim-site` (`server/site/`), beside the website at
-   the root ([[The Website]]); `www.stargrim.com` is the Worker `stargrim-www` (`server/www/`), which sends every
-   address to the bare domain; and the Pages project is replaced by one that sends every address to the same one
-   under `stargrim.com/play/`. The deploy then asks the domain for the game, the website, a 404, and www's redirect,
-   for up to about ten minutes while its certificate comes.
+   `address.ts`, so it plays online there ([[The Connection]]), and the art's into `ART_AT` in its own copy of `art.ts`.
+   Until `stargrim.com` is active, it is published to the Cloudflare Pages project `stargrim`. Once it is, it is built
+   under `/play/` and served there by the Worker `stargrim-site` (`server/site/`), beside the website at the root
+   ([[The Website]]) and ChatGPT's launcher under `/launcher/` ([[The Launcher]]); `www.stargrim.com` is the Worker
+   `stargrim-www` (`server/www/`), which sends every address to the bare domain; and the Pages project is replaced by
+   one that sends every address to the same one under `stargrim.com/play/`. The deploy then asks the domain for the
+   game, the website, the launcher, a 404, and www's redirect, for up to about ten minutes while its certificate comes.
 8. **The Discord bot**, once `stargrim.com` serves, at `bot.stargrim.com` ([[The Discord Bot]]). The first deploy
    makes its database beside the accounts' (step 1) and its bucket `stargrim-bot-media`. Each gives it the Discord
    keys the repository has, makes its card signing key once, writes its slash commands, picture and banner, and waits

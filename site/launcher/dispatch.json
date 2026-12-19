@@ -1,0 +1,293 @@
+{
+  "revision": "2026-12-18.1",
+  "features": [
+    {
+      "id": "hollow",
+      "tag": "Featured mission",
+      "title": ["The Hollow", "Orbit"],
+      "short": "The Hollow Orbit",
+      "image": "orbit.png",
+      "text": "Four of you entered the wreck on Raum. When Commander Venn calls back, only you answer.",
+      "action": "Mission briefing",
+      "article": "orbit",
+      "media": "trailer"
+    },
+    {
+      "id": "return",
+      "tag": "World preview",
+      "title": ["Return to", "Raum"],
+      "short": "Return to Raum",
+      "image": "raum.png",
+      "text": "From the deck of Iron Vow, Sol Court is a point of light. Take a closer look at the city below.",
+      "action": "Explore Raum",
+      "article": "raum",
+      "media": "music"
+    },
+    {
+      "id": "brood",
+      "tag": "Enemy intel",
+      "title": ["The", "Bulwark"],
+      "short": "The Bulwark",
+      "image": "bulwark.png",
+      "text": "Two amber growths protect its core. Learn where to aim before the vault doors close.",
+      "action": "Field guide",
+      "article": "brood",
+      "media": "controls"
+    },
+    {
+      "id": "home",
+      "tag": "Official trailer",
+      "title": ["Bring Them", "Home"],
+      "short": "Bring Them Home",
+      "image": "collapse.png",
+      "text": "From the fall of Mars to the fight for Raum. See the world of Stargrim in 20 seconds.",
+      "action": "Watch trailer",
+      "article": "home",
+      "media": "film"
+    }
+  ],
+  "stories": [
+    {
+      "id": "orbit",
+      "tag": "Mission briefing",
+      "title": "The Hollow Orbit",
+      "image": "ruin.jpg",
+      "lead": "Search Team 04 entered a Deep Reach frigate on the outskirts of Raum. Now the lower decks are quiet. Answer Venn and find your way out.",
+      "sections": [
+        [
+          "Recover your equipment",
+          "Follow the amber diamond to your weapon. Take the beacon to the drop point. Give it room when you throw it. Pick up the Gatling after it lands.",
+          "beacon.jpg"
+        ],
+        [
+          "Search the lower decks",
+          "Check the fallen for team tags and voice records. Watch the floor near the red growths. Skitterlings can cross an open corridor in one leap.",
+          "corridor.jpg"
+        ],
+        [
+          "Reach the transmat",
+          "Beyond the pressure gate, look for a blue ring. Hold the platform until it has power. Wait for the Fletcher to pass. Step into the center for the trip to Iron Vow.",
+          "extract.jpg"
+        ]
+      ],
+      "related": "mission"
+    },
+    {
+      "id": "raum",
+      "tag": "World preview",
+      "title": "Return to Raum",
+      "image": "raum.png",
+      "lead": "After the loss of Sol, the survivors made a home on Raum. The Axis has turned much of the planet into a lattice of crystal and flesh.",
+      "sections": [
+        [
+          "High orbit",
+          "The Hollow Orbit takes you back to Commander Venn aboard Iron Vow. From the command bay, you can see the world you just left.",
+          "bridge.jpg"
+        ],
+        [
+          "Kestrel 07",
+          "In the Homecoming preview, Kestrel 07 leaves orbit. Its route takes it through the cloud deck and across the bay. Look for the great ring over the city.",
+          "port.jpg"
+        ],
+        [
+          "Sol Court",
+          "The plaza sits below the ring. The beacon in its center marks the arrival point. Sol Court and the descent are a preview of the next part of the journey.",
+          "court.jpg"
+        ]
+      ],
+      "related": "mission"
+    },
+    {
+      "id": "brood",
+      "tag": "Enemy intel",
+      "title": "The Bulwark",
+      "image": "vanguard.jpg",
+      "lead": "The vault seals behind you. A pair of amber growths on the shoulders of the Bulwark protect its core.",
+      "sections": [
+        [
+          "Break both shoulders",
+          "Aim for the amber growths on either side of the head. Break one, then move to the other. Keep the brood out of your blind spot."
+        ],
+        [
+          "Evade the crosscut",
+          "Watch the marks on the floor. Move out of the marked lane before the strike. Save stamina for the next attack.",
+          "bulwark.jpg"
+        ],
+        [
+          "Strike the core",
+          "When both growths break, the chest opens. Move between the three marked lanes. Fire at the exposed core as soon as you have a clear shot."
+        ]
+      ],
+      "related": "mission"
+    },
+    {
+      "id": "home",
+      "tag": "Behind the trailer",
+      "title": "Bring Them Home",
+      "image": "firstlight.jpg",
+      "lead": "The score takes its five notes from The First Lights. A piano sets the pace. Brass and percussion take over as the team leaves the wreck.",
+      "sections": [
+        [
+          "Inside the cut",
+          "The opening follows the collapse of Mars. A call for support and a fight in the vault lead into the descent to Sol Court.",
+          "descent.jpg"
+        ],
+        [
+          "In the early build",
+          "You can play The Hollow Orbit from the first search to the return to Iron Vow. The Panther and the approach to Sol Court come from separate previews."
+        ]
+      ],
+      "related": "site"
+    }
+  ],
+  "notes": [
+    {
+      "id": "site",
+      "date": "2026-12-18",
+      "category": "Release",
+      "title": "Stargrim on the web",
+      "image": "front.jpg",
+      "lead": "Play The Hollow Orbit in your browser. Watch Bring Them Home and see what comes after the mission.",
+      "sections": [
+        [
+          "Play in your browser",
+          [
+            "Select Play to open the early build at stargrim.com/play/. Use a browser with WebGPU.",
+            "On a phone or tablet, turn the screen sideways to play. The game keeps your controls within reach of the edges."
+          ]
+        ],
+        [
+          "Film and music",
+          [
+            "The new 20-second trailer includes English captions.",
+            "The website has three tracks from the score, five game clips and a set of 57 press images."
+          ]
+        ],
+        [
+          "What you can play",
+          [
+            "The current mission ends aboard Iron Vow. The Panther, the descent to Sol Court and Galactic Conquest are previews."
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "battery",
+      "date": "2026-12-18",
+      "category": "Performance",
+      "title": "Battery saver on touch screens",
+      "image": "engines.jpg",
+      "lead": "A new option limits the game to 30 frames per second on phones and tablets.",
+      "sections": [
+        [
+          "Battery saver",
+          [
+            "Open Settings on a touch screen. Turn on Battery saver to limit the frame rate.",
+            "The game starts with this option off. Your browser saves your choice for your next visit."
+          ]
+        ],
+        [
+          "Mission timing",
+          [
+            "The frame limit does not change the speed of the mission. Enemy attacks and the transmat timer keep the same pace."
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "hud",
+      "date": "2026-12-18",
+      "category": "Performance",
+      "title": "A lighter display",
+      "image": "extract.jpg",
+      "lead": "The game now draws the heads-up display on a separate layer.",
+      "sections": [
+        [
+          "Display",
+          [
+            "The health bar, weapon details and screen effects appear above the world. The game no longer copies the entire screen for each frame."
+          ]
+        ],
+        [
+          "Weapons",
+          [
+            "The game prepares the weapon and hand images once at the start. It keeps them ready for use in the mission."
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "sound",
+      "date": "2026-12-18",
+      "category": "Audio",
+      "title": "A new combat mix",
+      "image": "beacon.jpg",
+      "lead": "The opening and the mission now share one audio system. The new mix includes 66 sounds.",
+      "sections": [
+        [
+          "Opening sequence",
+          [
+            "Sound continues when the ship crosses the screen. You do not need to tap a second time. The film keeps its own score."
+          ]
+        ],
+        [
+          "Reloads",
+          [
+            "The Dorset, Jovian and Gatling weapons now have separate sounds for each part of a reload.",
+            "If you switch weapons before the magazine goes in, the second sound stops."
+          ]
+        ],
+        [
+          "Volume",
+          [
+            "The mix keeps the volume of sounds that come from directly ahead. Use Volume in Settings to adjust the game level."
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "mission",
+      "date": "2026-12-17",
+      "category": "Mission",
+      "title": "The Hollow Orbit",
+      "image": "vanguard.jpg",
+      "lead": "Join Search Team 04 on Raum. Enter the frigate, find the others and make your way back to orbit.",
+      "sections": [
+        [
+          "The lower decks",
+          [
+            "Answer Commander Venn. Recover your weapon and call for a Gatling with the beacon.",
+            "Look for amber lights near the fallen. Collect their tags and listen to their records."
+          ]
+        ],
+        [
+          "The vault",
+          ["The Bulwark now has a brood. Watch the smaller creatures while you aim at the two amber growths."]
+        ],
+        ["The route home", ["Power the transmat and defend the ring. Board Iron Vow after the last pass."]],
+        [
+          "Controls",
+          ["Use the keyboard, a controller or touch controls. The mission fills the screen in landscape mode."]
+        ]
+      ]
+    },
+    {
+      "id": "opening",
+      "date": "2026-12-17",
+      "category": "Release",
+      "title": "The fall of Sol",
+      "image": "firstlight.jpg",
+      "lead": "The story of Stargrim now starts before the title screen.",
+      "sections": [
+        [
+          "Opening film",
+          [
+            "Select Begin to start the film and its score. You can pause it or skip ahead to the title screen.",
+            "If you leave the tab, the film pauses. It continues when you return."
+          ]
+        ],
+        ["Display options", ["Use full screen for a wider view. Select reduced motion for a steadier picture."]]
+      ]
+    }
+  ]
+}

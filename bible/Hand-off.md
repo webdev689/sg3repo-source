@@ -45,6 +45,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Accounts]]), and what one very large message costs a room is not yet measured live ([[The Server]]).
 - **The Discord bot is live** in Stargrim's look, at `bot.stargrim.com`, in the owner's server, its panel at
   `stargrim.com/panel/` ([[The Discord Bot]]). Its Discord keys are in the repository's secrets, and each deploy
-  writes its 23 slash commands. Its game modules wait on [[Sign In With Discord]]. No Shores' launcher follows, with
-  the patch notes.
+  writes its 23 slash commands. Its game modules wait on [[Sign In With Discord]].
+- **ChatGPT's launcher** is at `stargrim.com/launcher/` ([[The Launcher]]). Whether its update notes come from each
+  pull request's patch notes, No Shores' way, waits on the owner.
 - The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).

@@ -1,0 +1,37 @@
+---
+type: system
+status: live
+code:
+  - site/launcher/index.html
+  - site/launcher/launcher.js
+  - site/launcher/connection.js
+  - site/launcher/player.js
+  - site/launcher/settings.js
+  - site/launcher/icons.js
+  - site/launcher/shell.css
+  - site/launcher/panels.css
+  - site/launcher/dispatch.json
+  - tools/stargrim/launcher.py
+  - server/site/_headers
+  - server/site/wrangler.jsonc
+---
+# The Launcher
+
+`stargrim.com/launcher/` is ChatGPT's launcher ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]): four
+rotating stories, the update notes and their searchable archive, the soundtrack, the 20-second film, the pregame
+settings, and Play, which opens the game at `/play/`.
+
+- **Its code is in `site/launcher/`**, plain HTML, CSS and scripts with no build step, linted as the website's are
+  ([[The Website]]).
+- **Its feed is `dispatch.json`**: the stories, the four featured, and the update notes, written by hand, a revision
+  each time it changes. The launcher reads it as it opens and every few minutes, and keeps the last good copy; the
+  domain serves it to be asked again each time.
+- **Its media come from ChatGPT's kit** `launcher-v1` ([[Checking the Stargrim Builds]]), about 32 MB kept out of
+  git. The deploy stages the kit with `launcher.py`, which puts `site/launcher/` over the kit's own code and has the
+  kit's checker write the feed's startup copy, and serves it under `/launcher/` ([[Deploying]]). Its film and music
+  are sent in the parts a browser asks for, as the website's are.
+- **Its settings are the game's**: on the same domain, it reads and writes the browser's copy of the game's settings
+  (`stargrim.hollow-orbit.3.mix`), the battery saver included ([[Touch Screens Get a Battery Saver]]), and keeps its
+  own (the stories' timer, the music's volume, the captions) beside them.
+- **It checks for WebGPU** as the game does, and says so before Play where the browser has none.
+- **A policy** lets it reach nothing but its own files, as the website's.
