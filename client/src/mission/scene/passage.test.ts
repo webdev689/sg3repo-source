@@ -63,6 +63,19 @@ test('shooting out the last guardrail clears the route in the very next frame', 
   assert.deepEqual(passage(run, 15, 196), [[15, 196]]);
 });
 
+test('a marker keeps its route while the player moves under a quarter metre, and not once the steel changes', () => {
+  const run = scene(4, 196, seal);
+  run.cover.push({ x: 10, z: 196, high: 1.8, side: true, hp: 4, at: -1, dx: 0, dz: 0, scar: 0 });
+  const route = passage(run, 15, 196);
+  run.p.x = 4.2;
+  assert.equal(passage(run, 15, 196), route);
+  run.p.x = 4.3;
+  const moved = passage(run, 15, 196);
+  assert.notEqual(moved, route);
+  run.cover[0]!.hp = 0;
+  assert.notEqual(passage(run, 15, 196), moved);
+});
+
 test('the ledge invites a mantle or climb from either side, and blocks threats only below its lip', () => {
   const run = scene(18, 196, { ...seal, x: 21, kind: 'mantle', high: 1.27 });
   assert.match(passageHint(run, false, false), /Space.*Mantle/);
