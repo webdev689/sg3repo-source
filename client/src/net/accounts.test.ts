@@ -95,6 +95,29 @@ test('a session the accounts no longer know is let go and a new guest made, once
   await assert.rejects(new AccountLink(ORIGIN, memoryStore(), refusing).ticket('probe'), SignInDown);
 });
 
+test('a page told its sign-in lapsed keeps the words for the account screen, and plays on as a guest', async () => {
+  const words = 'Your sign-in lapsed after 30 days away: sign in again.';
+  const ask = ((url: string, init?: RequestInit) => {
+    const authorization = (init?.headers as Record<string, string>)['Authorization'];
+    if (url.endsWith('/v1/guest') || url.endsWith('/v1/login'))
+      return Promise.resolve(Response.json({ token: token(url.endsWith('/v1/guest') ? 'a' : 'b') }));
+    if (authorization === `Bearer ${token('9')}`)
+      return Promise.resolve(Response.json({ error: words }, { status: 401 }));
+    if (authorization === `Bearer ${token('8')}`)
+      return Promise.resolve(Response.json({ error: 'You are not signed in: sign in first.' }, { status: 401 }));
+    return Promise.resolve(Response.json({ ticket: 'ticket' }));
+  }) as typeof fetch;
+  const unknown = new AccountLink(ORIGIN, memoryStore(new Map([[`session@${ORIGIN}`, token('8')]])), ask);
+  await unknown.ticket('probe');
+  assert.equal(unknown.said, null, 'a token the accounts do not know says nothing');
+  const store = memoryStore(new Map([[`session@${ORIGIN}`, token('9')]]));
+  const link = new AccountLink(ORIGIN, store, ask);
+  assert.equal(await link.ticket('probe'), 'ticket');
+  assert.deepEqual([store.kept.get(link.key), link.said], [token('a'), words], 'a new guest, told why');
+  assert.equal(await link.signIn('Mariner', 'long enough'), null);
+  assert.equal(link.said, null, 'signed in again');
+});
+
 test('accounts that do not answer in time, or answer nonsense, give no ticket, and are asked afresh next time', async () => {
   // Node lets the abort's timer go unwaited for, so the ask holds the test open until it is aborted.
   const silent = ((_url: string, init?: RequestInit) =>
