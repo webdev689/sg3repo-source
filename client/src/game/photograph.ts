@@ -56,6 +56,15 @@ function riverBend() {
   return image;
 }
 
+// Touch reserves the left side for the stick and the top right for Leave.
+// Keep the whole print in the region where a short tap actually interacts.
+export function photoFrame(w: number, h: number, touch: boolean) {
+  const scale = Math.min(w / (touch ? 720 : 476), Math.max(1, h / 620));
+  const x = Math.round(touch ? w * 0.95 - 351 * scale : w * 0.05);
+  const y = Math.round(Math.max(59, h * (touch ? 0.157 : 0.104)));
+  return { x, y, scale };
+}
+
 export class Photograph {
   private sent: number | undefined;
   private heard = false;
@@ -99,8 +108,8 @@ export class Photograph {
           ? 'Walk forward to review the photo'
           : key + '  /  Send to the Reyes family';
     ctx.save();
-    ctx.translate(Math.round(w * 0.05), Math.round(Math.max(59, h * 0.104)));
-    const scale = Math.min(w / 476, Math.max(1, h / 620));
+    const { x, y, scale } = photoFrame(w, h, frame.touch);
+    ctx.translate(x, y);
     ctx.scale(scale, scale);
     ctx.fillStyle = '#081421ed';
     ctx.fillRect(0, 0, 351, 72);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Photograph } from './photograph.ts';
+import { Photograph, photoFrame } from './photograph.ts';
 
 test('the family photograph is optional and cannot steal another interaction', () => {
   const photo = new Photograph();
@@ -22,4 +22,17 @@ test('the family photograph is optional and cannot steal another interaction', (
   assert.equal(count, 2);
   assert.equal(photo.update({ ...input, time: 64 }, spot, -1, false), undefined);
   assert.equal(count, 2);
+});
+
+test('the complete photo is a valid touch target beyond the stick and below Leave', () => {
+  for (const [width, height] of [
+    [640, 320],
+    [844, 390],
+    [1024, 768],
+    [1536, 720],
+  ] as const) {
+    const { x, y, scale } = photoFrame(width, height, true);
+    assert.ok(x > width * 0.43 && x + 351 * scale < width);
+    assert.ok(y > 53 * Math.max(0.8, Math.min(width / 768, height / 432)) && y + 72 * scale < height);
+  }
 });
