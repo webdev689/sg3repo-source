@@ -236,7 +236,7 @@ export const policyContents = (tos: boolean): string =>
   '</h1>' +
   (tos
     ? '<p>Stargrim is in development. Registration creates an online account that holds your callsign and your progress, so you can continue where you left off. There are no purchases.</p><p>Callsigns that hold blocked words, or claim to speak for the game, are refused.</p>'
-    : '<p>Stargrim keeps your callsign, your password as a salted hash, and your progress (appearance, history, checkpoint, recovered tags and last orbit) on its servers. This browser keeps your sign-in and your settings.</p><p>To slow abuse, the servers count requests by network address for about an hour. Use Settings in the pause menu to clear what this browser keeps. Private windows can limit or reset browser storage.</p>') +
+    : '<p>Stargrim keeps your callsign, your password as a salted hash, and your progress (appearance, history, checkpoint, recovered tags and last orbit) on its servers. This browser keeps your sign-in and your settings.</p><p>To slow abuse, the servers count requests by network address for about an hour. Cloudflare, which hosts Stargrim, counts visits to its pages with Cloudflare Web Analytics. Use Settings in the pause menu to clear what this browser keeps. Private windows can limit or reset browser storage.</p>') +
   button('backPolicy', 'Back to registration', true) +
   '</div>';
 
