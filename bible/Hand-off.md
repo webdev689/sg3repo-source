@@ -54,4 +54,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   deploy from the patch notes Claude writes in each pull request, and the Discord bot posts them
   ([[Claude Fills In the Update Notes From the Patch Notes, as No Shores Writes Them]]). The bot's patch notes module is
   off in the owner's server until the layout is built again from the panel, or the module is turned on there.
+- **The audit of 19 December is fixed in main.** Left unchecked: whether the throw drill's other effects (`effects.ts`,
+  `spatter.ts`, `trauma.ts`, `director.ts`) show at the wreck's height, as its frag did. The protocol's version now
+  moves with any edit to the mission's Rust, so open tabs reload after each such deploy ([[Messages]]).
 - The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).
