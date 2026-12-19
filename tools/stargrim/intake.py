@@ -3,12 +3,14 @@
 import argparse
 import csv
 import hashlib
+from http.client import HTTPException
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from urllib.parse import quote
 from urllib.request import urlopen
 from zipfile import BadZipFile, ZipFile
@@ -67,8 +69,17 @@ def fetch(folder, row):
     print("Fetching", path.name, flush=True)
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         part = Path(tmp) / path.name
-        with urlopen(RELEASE + quote(path.name), timeout=120) as response, part.open("xb") as output:
-            digest(response, row, output)
+        # A download refused or cut off is tried three times: one cut off cleanly reads as the wrong size.
+        for tries_left in (2, 1, 0):
+            try:
+                with urlopen(RELEASE + quote(path.name), timeout=120) as response, part.open("wb") as output:
+                    digest(response, row, output)
+                break
+            except (OSError, HTTPException, ValueError):
+                if not tries_left:
+                    raise
+                print("Fetching", path.name, "again", flush=True)
+                time.sleep(5)
         if path.exists():
             check_file(path, row)
         else:
