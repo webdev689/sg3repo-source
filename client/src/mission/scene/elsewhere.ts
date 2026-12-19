@@ -7,7 +7,7 @@ import { Crew } from '../crew/crew.ts';
 import { Raum } from '../field/raum.ts';
 import { Hostiles as Lattice } from '../hostiles/hostiles.ts';
 import { type Camera as KeelCamera, Keel as Yard } from '../keel/keel.ts';
-import type { Camera, Picture } from '../render/g.ts';
+import type { Camera } from '../render/g.ts';
 import type { Gun, Kind } from '../run.ts';
 import { Wreck } from '../wreck/wreck.ts';
 import { bridge } from './frame.ts';
@@ -24,12 +24,9 @@ export const Hostiles = Lattice as Omit<typeof Lattice, 'aspect' | 'foot'> & {
 export const Arms = Armoury as Omit<typeof Armoury, 'guns'> & { readonly guns: Readonly<Record<Gun, Armed>> };
 
 /** The Keel, the vessel the mission ends aboard (`src/deck.js`): its deck from the game's camera, the ship from
- *  outside, and the crossing's silhouette. */
+ *  outside, and the crossing's broadside. */
 export const Keel = {
   show: (c: Camera, t: number) => Yard.show(c as KeelCamera, t, bridge),
+  cross: (t: number) => Yard.cross(t, bridge),
   ship: (t: number) => Yard.ship(t, bridge),
-  get mask(): Picture {
-    if (!Yard.mask) throw Error('The Keel is drawn only once it is prepared');
-    return Yard.mask;
-  },
 };

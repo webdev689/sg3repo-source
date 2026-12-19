@@ -4,7 +4,7 @@
 import type { G, Point } from '../render/g.ts';
 import type { P3 } from './kit.ts';
 import { abs, copper, cos, dark, floor, max, rope, seed, sin } from './kit.ts';
-import { beams, growth } from './layout.ts';
+import { beams, growth, inHangar } from './layout.ts';
 
 /** The spark and arc of conductor `k` at `e`, at `t` seconds. */
 export function spark(g: G, e: Point, t: number, k: number): void {
@@ -90,21 +90,22 @@ export function realTime(g: G, t: number): void {
     }
   // A rolling power fault travels across the surviving display face.
   const displays = [
-    [1, -2],
-    [-1, -6.33],
-    [-1, -19],
-    [1, -30.66],
-    [1, -44.4],
-    [-1, -49.7],
+    [1, -2, 4],
+    [-1, -6.33, 4],
+    [-1, -24, 30],
+    [1, -24, 30],
+    [-1, -40, 30],
+    [1, -40, 30],
+    [-1, -49.7, 4],
   ] as const;
-  for (const [s, z] of displays)
-    if (near(z, 11)) {
+  for (const [s, z, w] of displays)
+    if (near(z, 11) && abs(g.cam.x - s * w) < 13) {
       const phase = (t * 0.387 - z * 1.42 + 10) % 1;
       if (phase < 0.63) {
         const h = phase / 0.63,
           d = 0.611 + h * 0.23,
           y = 1.795 - 0.761 * h;
-        const x = s * (4 - d);
+        const x = s * (w - d);
         g.rod([x, y, z - 0.806], [x, y, z + 0.53 + 0.226 * sin(t * 4 + z)], 0.006, '#8dcacc', 3);
         g.glow(x - s * 0.068, y, z, 1.12, '#53a5b3', 0.17 + 0.064 * sin(t * 11 + z));
       }
@@ -112,7 +113,8 @@ export function realTime(g: G, t: number): void {
   // A localized pocket of embers drops out of a live arterial split.
   for (const [s, z, upper] of growth)
     if (near(z, 9) && !upper) {
-      const w = z < -52 ? 9 : 4;
+      const w = inHangar(z) ? 30 : z < -52 ? 9 : 4;
+      if (abs(g.cam.x - s * w) > 14) continue;
       const r = seed(floor(-z * 3613));
       for (let j = 0; j < 9; j++) {
         const u = (r() + t * 0.263) % 1;

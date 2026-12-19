@@ -39,7 +39,9 @@ export function district(g: G): void {
     [53, 51, 7, 53],
     [74, 41, 6, 37],
   ] as const;
-  for (const [x, z, r, h] of blocks) {
+  for (const [east, north, r, h] of blocks) {
+    const x = east * 1.38,
+      z = north < -150 ? north - 107 : north * 1.3 + 29;
     const a = R(0, 0.54),
       u = cos(a),
       v = sin(a),
@@ -131,7 +133,9 @@ export function viaduct(g: G): void {
     [-89, -67, 22, 65, 0.23, 0],
     [-87, -90, 26, 41, 0.31, 1],
   ] as const;
-  for (const [x, z, width, h, ang, id] of cluster) {
+  for (const [east, north, width, h, ang, id] of cluster) {
+    const x = east * 1.61,
+      z = north < -150 ? north - 109 : north * 1.3 + 28;
     const dx = R(-0.1, 0.2),
       dz = R(-0.06, 0.12),
       level = height(x, z) - 6,
@@ -223,9 +227,9 @@ export function viaduct(g: G): void {
   // A second, high tramway. Only the landside cradle and trailing cables
   // survive where the car ran off the span into the embankment.
   for (const [x, z, angle, n] of [
-    [-82, -195, -0.13, 7],
-    [83, -173, -1.28, 7],
-    [-86, -64, -0.67, 7],
+    [-108, -265, -0.13, 7],
+    [105, -203, -1.28, 7],
+    [-91, -47, -0.67, 7],
   ] as const) {
     const pt = (u: number, v: number, k = 0): V => [
       x + u * cos(angle) + k * sin(angle),

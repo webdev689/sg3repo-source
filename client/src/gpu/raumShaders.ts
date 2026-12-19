@@ -1,0 +1,295 @@
+import { RAUM_SKY } from './raumSky.ts';
+import { TRANSMIT } from './passage.ts';
+const CAMERA = /* wgsl */ `
+struct Camera {
+ eye:vec4f, right:vec4f, up:vec4f, front:vec4f, fx:vec4f,
+ lights: array<vec4f,32>, origin:vec4f,
+}
+@group(0) @binding(0) var<uniform> u:Camera;
+struct Plane { @builtin(position) p:vec4f, @location(0) uv:vec2f }
+@vertex fn cover(@builtin(vertex_index) i:u32)->Plane {
+ let uv=vec2f(f32((i<<1u)&2u),f32(i&2u));
+ return Plane(vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),0.,1.),uv);
+}
+`;
+const SUN = /* wgsl */ `
+const keyLight=vec3f(-.423,.497,-.758);
+fn sunPos(p:vec3f)->vec4f {
+ return vec4f(dot(p,vec3f(.873,0.,-.487))/42.,dot(p,vec3f(.242,.868,.434))/35.,.5-dot(p,keyLight)/180.,1.);
+}
+@vertex fn fromSun(@location(0) v:vec3f)->@builtin(position) vec4f{return sunPos(v);}
+`;
+export const RAUM_SCENE = /* wgsl */ `${CAMERA}${SUN}
+@group(0) @binding(1) var<storage,read> transforms:array<mat4x4f>;
+@group(0) @binding(2) var atlas:texture_2d<f32>;
+@group(0) @binding(3) var actors:texture_2d<f32>;
+@group(0) @binding(4) var tiles:texture_2d<f32>;
+@group(0) @binding(5) var nearest:sampler;
+@group(0) @binding(6) var shade:texture_depth_2d;
+@group(0) @binding(7) var comparison:sampler_comparison;
+@group(0) @binding(8) var figure:texture_2d<f32>;
+struct Surface {
+ @builtin(position) pos:vec4f,
+ @location(0) p:vec3f, @location(1) n:vec3f, @location(2) rgb:vec3f, @location(3) uv:vec2f,
+ @location(4) @interpolate(flat) kind:i32,
+ @location(5) skin:vec4f,
+}
+@vertex fn place(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) rgb:vec3f,@location(3) uv:vec2f,@location(4) kind:f32,@builtin(instance_index) id:u32)->Surface{
+ let model=transforms[id];
+ let world=(model*vec4f(p,1.)).xyz;
+ let v=world-u.eye.xyz;
+ let z=dot(v,u.front.xyz);
+ let xy=vec2f(dot(v,u.right.xyz)/u.right.w,dot(v,u.up.xyz))/u.up.w;
+ return Surface(vec4f(xy,.09,z),world,(model*vec4f(n,0.)).xyz,rgb,uv,i32(kind),vec4f(p,select(0.,1.,id>0u&&u.eye.w>=21.&&u.eye.w<29.)));
+}
+fn sunVis(p:vec3f)->f32{
+ let q=sunPos(p);
+ if(max(abs(q.x),abs(q.y))>.997){return .84;}
+ return textureSampleCompareLevel(shade,comparison,q.xy*vec2f(.5,-.5)+.5,q.z-.00051);
+}
+fn cellCode(at:vec2f)->f32{
+ var h=fract(vec3f(at.xyx)*vec3f(.12161,.1631,.10614));
+ h+=dot(h,h.yzx+17.53);
+ return fract((h.x+h.y)*h.z);
+}
+// Keep this cutout in object space. Its fragments, glints and cast shadow follow the same scan.
+fn assembleBody(uv:vec2f,shadow:bool)->vec4f{
+ let pixel=textureSampleLevel(figure,nearest,uv,0.);
+ if(pixel.a<.43){discard;}
+ let phase=u.fx.z;
+ let energy=u.fx.w;
+ let steady=u.fx.x;
+ let cell=floor(uv*vec2f(textureDimensions(figure)));
+ let grain=cellCode(cell);
+ let coarse=cellCode(floor(cell*vec2f(.23,.4)));
+ let d=phase*1.15-.07-(1.-uv.y)+(.058*(grain-.5)+.042*(coarse-.5))*(1.-steady);
+ if(shadow){return vec4f(.012,.027,.076,.39*smoothstep(-.02,.03,d));}
+ let cyan=vec3f(.25,.86,1.);
+ let dotMask=step(.69,grain);
+ let scan=step(.6,fract(uv.y*96.-u.eye.w*3.1));
+ let trace=exp(-abs(d)*12.);
+ if(d<-.036){
+   if(energy<.06||d<-.19||dotMask<.5||steady>.5){discard;}
+   return vec4f(cyan*(.32+scan*.4)*energy,1.);
+ }
+ let texel=1./vec2f(textureDimensions(figure));
+ let left=textureSampleLevel(figure,nearest,uv-vec2f(texel.x,0.),0.).a;
+ let top=textureSampleLevel(figure,nearest,uv-vec2f(0.,texel.y),0.).a;
+ let side=textureSampleLevel(figure,nearest,uv+vec2f(texel.x,0.),0.).a;
+ let rim=clamp(1.-min(min(left,top),side),0.,1.);
+ let lit=pixel.rgb*(vec3f(1.10,1.06,1.03)+vec3f(.02,.12,.19)*energy);
+ let seam=mix(cyan,vec3f(.84,1.,1.),smoothstep(.76,.94,trace));
+ let shell=cyan*(rim*.62+scan*.12+dotMask*.09)*energy;
+ let reconstruction=seam*(trace*1.37+exp(-abs(d)*78.)*.42)*energy;
+ let solid=mix(pixel.rgb,lit+rim*vec3f(.15,.10,.05),energy);
+ return vec4f(solid+(shell+reconstruction)*(1.-.78*steady),1.);
+}
+fn transmatPad(uv:vec2f,t:f32)->vec3f{
+ let r=length(uv);
+ let a=atan2(uv.y,uv.x);
+ let energy=u.fx.w;
+ let motion=t*(1.-u.fx.x);
+ let grid=step(.18,fract(a*1.91-motion*.17));
+ let ticks=step(.61,fract(a*11.459+motion*.37));
+ let outer=exp(-abs(r-.706)*164.)*(.10+.58*grid);
+ let inner=exp(-abs(r-.528)*158.)*(.27+.71*ticks);
+ let core=exp(-abs(r-.465)*252.)+.31*exp(-abs(r-.48)*45.);
+ let sectors=step(.5,cos(4.*a))*.3*exp(-abs(r-.62)*124.);
+ let ripple=exp(-abs(r-(.30+.61*u.fx.z))*28.);
+ return vec3f(.26,.9,1.)*energy*(outer+inner+core+sectors+.29*ripple);
+}
+@fragment fn colour(a:Surface)->@location(0) vec4f{
+ let t=u.eye.w;
+ let night=u.front.w;
+ let mat=a.kind;
+ let p=a.p;
+ let st=a.uv;
+ var base=a.rgb;
+ let delta=u.eye.xyz-p;
+ let distance=length(delta);
+ let v=delta/max(.001,distance);
+ let n=select(-a.n,a.n,dot(a.n,v)>0.);
+ if(mat==25||mat==26){return assembleBody(st,mat==26);}
+ if(mat==27){return vec4f(transmatPad(st,t),1.);}
+ if(mat==28){
+  let band=pow(max(0.,1.-abs(st.x)),2.)*(1.-smoothstep(-.89,1.,st.y));
+  return vec4f(base*band*(1.-.96*u.fx.x),1.);
+ }
+ // A longitudinal field remains attached to each 3D ribbon as the camera circles it.
+ if(mat>=29 && mat<=32){
+   let x=st.x;
+   let y=st.y;
+   let flow=x*36.-t*27.;
+   let ripple=.6*sin(flow*.39+y*9.)+.24*sin(x*75.+y*4.-t*42.)+.16*sin(flow*2.7-y*12.);
+   let radial=abs(y);
+   let width=1.-smoothstep(.05,1.,radial);
+   let mask=width*(1.-smoothstep(.25,1.,x));
+   if(mat==29){
+     let stream=pow(max(0.,1.-abs(y+ripple*.21)),2.);
+     let striation=.74+.12*sin(y*17.+flow*.32)+.14*ripple;
+     return vec4f(base*striation*stream*(1.-x)*(1.-smoothstep(.55,1.,x)),1.);
+   }
+   if(mat==30){
+     let mach=.82+.18*cos(x*38.-.85*sin(t*12.));
+     return vec4f(base*mask*mach*(1.-.65*x),1.);
+   }
+   if(mat==31){
+     let band=exp(-y*y*5.5);
+     return vec4f(base*band*(.83+ripple*.17)*(1.-x)*smoothstep(0.,.045,x),1.);
+   }
+   return vec4f(base*width*(1.-smoothstep(.7,1.,x))*(.86+.14*ripple),1.);
+ }
+ if(mat==16){let pulse=max(0.,1.-length(st)); return vec4f(base*pulse*pulse*pulse,1.);}
+ if(mat==15){let s=max(0.,1.-dot(st,st));return vec4f(.045,.026,.063,s*base.r);}
+ if(mat==18||mat==24){var ink=textureSampleLevel(actors,nearest,st,0.).a;if(mat==24){ink=textureSampleLevel(atlas,nearest,st,0.).a;}return vec4f(.06,.04,.115,ink*.29*sunVis(p+vec3f(0.,.05,0.))*(1.-.8*night));}
+ if(mat==20){return vec4f(base*smoothstep(.0,.43,1.-length(st)),1.);}
+ if(mat==21 || mat==22){
+  let paint=textureSampleLevel(tiles,nearest,st,0.);
+  if(paint.a<.48){discard;}
+  let rim=pow(1.-clamp(dot(v,n),0.,1.),2.);
+  let reflection=vec3f(.24,.61,.86)*rim*(.16+.34*max(0.,n.y));
+  return vec4f(paint.rgb*base*select(1.36,2.14,mat==22)+reflection+vec3f(.07,.035,.019)*max(0.,dot(n,keyLight)),1.);
+ }
+ if(mat<10){
+  let cell=vec2f(f32(mat%4),f32(mat/4));
+  let coord=(cell+fract(st))/vec2f(4.,5.);
+  let noise=textureSampleLevel(tiles,nearest,coord,0.).r;
+  base*=1.+(noise*2.-1.)*select(.86,.48,mat==2||mat==4)*(1.-smoothstep(47.,124.,distance));
+ }else if(mat==12||mat==13||mat==14||mat==17||mat==23){
+  var tex=textureSampleLevel(atlas,nearest,st,0.);
+  if(mat==14){tex=textureSampleLevel(actors,nearest,st,0.);}
+  if(tex.a<.46){discard;}base*=tex.rgb;
+  if(mat==17){return vec4f(mix(base,vec3f(.62,.51,.6),.29),1.);}
+ }
+ var col=base;
+ if(mat==11||mat==12) {
+  col*=select(1.03,1.22,mat==11);
+  if(mat==11 && length(p-vec3f(0.,3.36,0.))<1.){
+   col+=vec3f(.06,.18,.116)*(.9+.46*sin(p.y*24.+sin(p.z*11.+t*.74)*2.+p.x*8.)+.5*cos(.7854*t));
+  }
+ }else{
+  var occlusion=1.;
+  if(p.y<2.6&&max(abs(p.x),abs(p.z))<26.){
+    let placeUV=(vec2f(2.)+p.xz/54.+.5)/vec2f(4.,5.);
+    occlusion=mix(textureSampleLevel(tiles,nearest,placeUV,0.).r,1.,smoothstep(-.01,1.8,p.y));
+  }
+  let vis=sunVis(p+n*.038);
+  var incidence=max(dot(n,keyLight),0.);
+  let skyFill=clamp(.56+.44*n.y,.0,1.);
+  var fill=mix(vec3f(.32,.295,.395),vec3f(.79,.83,.966),skyFill);
+  if(mat==14||mat==23){
+   fill=vec3f(.84,.82,.89);
+   incidence=.39+max(0.,.56*dot(n,keyLight));
+  }
+  let key=mix(vec3f(1.19,.75,.415),vec3f(.24,.29,.53),night)*incidence*vis;
+  fill*=mix(vec3f(.97,.97,1.),select(vec3f(.4,.49,.69),vec3f(.78,.8,.93),mat==14),night);
+  var extra=vec3f(0.);
+  if(distance<42. && t>=52.5) {
+   for(var i=0;i<16;i++){
+    let lamp=u.lights[i*2];
+    let d=lamp.xyz-p;
+    let l=dot(d,d)*lamp.w;
+    if(l<1.){let fall=1.-sqrt(l);extra+=u.lights[i*2+1].rgb*fall*fall*(.37+.63*max(dot(n,normalize(d)),0.));}
+   }
+  }
+  let spec=pow(max(0.,dot(reflect(-v,n),keyLight)),26.)*vis*select(.14,.62,mat==6);
+  col=base*((fill+key)*occlusion+extra*(1.+.44*night))+spec*vec3f(1.,.75,.57);
+  if(mat==6){col+=vec3f(.085,.153,.206)*pow(1.-abs(dot(n,v)),2.);}
+  if(t<30.){col=base*(vec3f(.51,.61,.8)+incidence*vec3f(1.2,.85,.63))+.22*vec3f(.31,.67,.95)*pow(1.-abs(dot(n,v)),3.);}
+ }
+ if(a.skin.w>.5){
+  // Radiant heat collects on the nose, ventral tiles, cowl rims and swept leading edges.
+  let q=a.skin.xyz;
+  let span=abs(q.x);
+  let lower=1.-smoothstep(-2.7,.72,q.y);
+  let facing=pow(1.-abs(dot(n,v)),2.);
+  let bow=1.-smoothstep(-15.6,-8.,q.z);
+  let lip=exp(-abs(q.z+3.12)*1.58)*smoothstep(3.8,4.6,span);
+  let chine=exp(-abs(q.z-(2.05*span-15.9))*.56)*smoothstep(7.,9.,span);
+  let leading=clamp(bow+.95*lip+.95*chine+lower*.43,0.,1.);
+  let load=smoothstep(21.,22.65,t)*(1.-smoothstep(25.25,28.65,t));
+  let tiles=cellCode(floor(q.xz*vec2f(1.4,2.)));
+  let hot=load*leading*(.69+.36*tiles+.41*facing);
+  col+=vec3f(1.,.24,.033)*hot+vec3f(1.,.74,.19)*pow(hot,3.)*.55;
+  col+=vec3f(.39,.067,.02)*load*(.3+facing);
+ }
+ if(u.origin.y>.001){
+  let dist=length(p-u.origin.xyz);
+  let focus=smoothstep(.77,3.29,dist);
+  let lightness=dot(col,vec3f(.23,.65,.12));
+  col=mix(col,mix(col,vec3f(lightness),.26)*vec3f(.56,.60,.69),focus);
+ }
+ if(u.fx.w>.001){
+  let rel=p-u.origin.xyz;
+  let local=vec3f(rel.x,rel.y-u.fx.z*1.86,rel.z);
+  let spill=exp(-length(local)*1.54)+.46*exp(-length(rel)*1.15);
+  col+=u.fx.w*vec3f(.10,.56,.82)*spill;
+ }
+ if(t>29.){
+  // Angular wavelets run across the inlet. The far bank stays quiet at grazing angles.
+  if(p.y < -17.72 && p.y > -20. && p.z>100. && abs(n.y)>.95){
+    let phase = p.x*.013+p.z*.092+t*.87;
+    let wave = sin(phase+sin(p.x*.031-t*.65)*.93) * .5 + .5;
+    let broken = sin(p.x*.041 -p.z*.124-t*1.3)*.5+.5;
+    let glint = smoothstep(.62,.955,.53*wave+.47*broken);
+    let sheen = exp(-abs(p.x+p.z*.28)*.0025);
+    col=col*(.89+.12*wave+.085*broken)+glint*vec3f(.19,.105,.052)*(.21+.92*sheen);
+  }
+  let ground=t>=52.5;
+  let depth=select(max(0.,distance-1100.),min(distance,420.)+max(0.,distance-420.)*.13,ground);
+  let bank=select(.000208,.00215,ground);
+  let thickness=exp(-depth*bank*(1.-.4*smoothstep(0.,660.,p.y)));
+  let haze=mix(vec3f(.76,.553,.505),vec3f(.54,.49,.615),smoothstep(0.,.67,-v.y));
+  let mist=mix(haze,vec3f(.122,.164,.30),night);
+  col=mix(mist,col,thickness);
+ }
+ return vec4f(col,1.);
+}`;
+export const RAUM_LENS = /* wgsl */ `${CAMERA}
+@group(0) @binding(1) var skyMap:texture_2d<f32>;
+@group(0) @binding(2) var skySampler:sampler;
+@group(0) @binding(3) var picture:texture_2d<f32>;
+@group(0) @binding(4) var skyDepth:texture_depth_2d;
+${RAUM_SKY}
+${TRANSMIT}
+@fragment fn backdrop(a:Plane)->@location(0) vec4f{
+ let q=(a.uv*2.-1.)*vec2f(u.right.w,-1.)*u.up.w;
+ let ray=normalize(u.front.xyz+u.right.xyz*q.x+u.up.xyz*q.y);
+ return vec4f(sky(ray,a.uv),1.);
+}
+@fragment fn composite(a:Plane)->@location(0) vec4f{
+ let t=u.eye.w;
+ let uv=a.uv;
+ let s=(uv-.5)*vec2f(u.right.w,1.);
+ let d=length(s);
+ let flight=1.-smoothstep(51.,52.49,t);
+ var col=textureSampleLevel(picture,skySampler,uv,0.).rgb;
+ if(t>23.5&&t<37.){
+  // Invert the infinite reversed-Z projection at the actual hull or terrain fragment.
+  let q=(uv*2.-1.)*vec2f(u.right.w,-1.)*u.up.w;
+  let ray=u.front.xyz+u.right.xyz*q.x+u.up.xyz*q.y;
+  let depth=textureLoad(skyDepth,vec2i(a.p.xy),0);
+  let limit=.09*length(ray)/max(.000002,depth);
+  col=skPassage(col,normalize(ray),limit,t,a.p.xy);
+ }
+ if(t>2.&&t<30.){
+  let star=exp(-abs(t-2.51)*7.)*(1.-.86*u.fx.x);
+  let wake=exp(-abs(uv.y-.5)*133.)*exp(-abs(uv.x-.5)*3.1);
+  col+=vec3f(.41,.83,1.)*star*(.55+1.36*wake);
+ }
+ col*=1.-.27*smoothstep(.32,1.26,d);
+ let black=1.-smoothstep(.0,.84,t);
+ col*=1.-black;
+ let strip=max(0.,.5-.5*u.right.w/2.27)*flight;
+ if(min(uv.y,1.-uv.y)<strip){col=vec3f(.007,.012,.02);}
+ if(u.origin.y>.001){
+   col*=1.-.29*smoothstep(.29,1.025,d);
+ }
+ if(u.origin.w>0.){
+   let aperture=abs(uv.y-.5)*1.78+.16*pow(abs(uv.x-.5)*2.,2.);
+   let edge=1.2-1.37*u.origin.w;
+   let iris=smoothstep(edge-.14,edge+.15,aperture);
+   col=mix(col,vec3f(.008,.017,.027),mix(iris,u.origin.w,u.fx.x));
+ }
+ return vec4f(transmit(col,a.uv,u.fx.y,u.fx.x,u.right.w),1.);
+}`;

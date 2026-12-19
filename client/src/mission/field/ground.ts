@@ -2,32 +2,51 @@
 // damage apron without a concealed step.
 import { abs, cl, cos, max, sin, sm } from './kit.ts';
 
-function rawHeight(x: number, z: number): number {
-  const pad = sm(max(abs(x) - 24, -125 - z, z + 86) / 13) * sm((abs(z + 130) - 5) / 5);
-  return (
-    pad *
-    (1.28 +
-      1.29 * sin(x * 0.135 + z * 0.13) +
-      0.77 * sin(x * 0.073 - z * 0.685) +
-      0.52 * cos(x * 0.413 + z * 0.15) +
-      max(0, -z - 157) * 0.076 +
-      max(0, abs(x) - 84) * 0.115)
-  );
+/** On the apron, only a crater may change the ground. The same clearance applies to scenery. */
+export function apron(x: number, z: number, margin = 0) {
+  return abs(x) <= 48 + margin && z >= -145 - margin && z <= -85 + margin;
 }
-const grid = (start: number, end: number, core: number, tail: number): number[] => {
-  const v: number[] = [];
-  for (let i = start; i < core; i += i < core - 45 ? 10 : 5) v.push(i);
-  for (let i = core; i < tail; i += 2) v.push(i);
-  for (let i = tail; i <= end; i += i > tail + 55 ? 10 : 5) v.push(i);
-  return v;
-};
-/** The terrain mesh's columns and rows, metres: coarse on the hills, 2 m over the apron. */
-export const xs = grid(-224, 224, -24, 24),
-  zs = grid(-275, 115, -125, -85);
+export const roadZ = -156;
+function rawHeight(x: number, z: number): number {
+  if (apron(x, z)) return 0;
+  const pad = sm(max(abs(x) - 48, -145 - z, z + 85) / 13);
+  const road = sm((abs(z - roadZ) - 6) / 8);
+  // Low peat terraces fan into staggered mountain ranges past the city.
+  const d = Math.hypot(x, z + 118);
+  const swell = sm((d - 184) / 278);
+  const ribs = sin(x * 0.022 + z * 0.008) + 0.75 * cos(z * 0.019 + x * 0.011) + 0.47 * sin(x * 0.042 - z * 0.025);
+  const fold = (21 + 24 * abs(ribs) + 32 * sin(x * 0.014 - z * 0.031) ** 2) * swell;
+  const foothills =
+    1.28 +
+    1.29 * sin(x * 0.135 + z * 0.13) +
+    0.77 * sin(x * 0.073 - z * 0.685) +
+    0.52 * cos(x * 0.413 + z * 0.15) +
+    max(0, -z - 192) * 0.043 +
+    max(0, abs(x) - 84) * 0.065;
+  // Grade the firing line above the service road. Neither a berm nor a deep trough should
+  // hide the soldiers when viewed from the relay fence.
+  const firingLine = 1 - sm(Math.max(abs(x) - 43, abs(z + 185) - 10) / 15);
+  const ledge = foothills * (1 - 0.86 * firingLine) + 1.53 * firingLine;
+  return pad * (road + (1 - road) * sm((abs(x) - 150) / 64)) * (ledge + fold);
+}
 
-// Plant roots, feet and muzzle positions must sample the mesh the camera sees.
-// Match its triangle diagonal, including the coarser hillside cells.
-const elevation = zs.map((z) => xs.map((x) => (x >= -24 && x <= 24 && z >= -125 && z <= -85 ? 0 : rawHeight(x, z))));
+// Place edges exactly at the perimeter and the road. Keep small cells along the soldiers' line,
+// then fall back to broad facets outside the district. The last ring is beyond the fog in every view.
+function axis(breaks: readonly number[]) {
+  const result: number[] = [breaks[0]!];
+  for (let i = 1; i < breaks.length; i += 2) {
+    const step = breaks[i]!,
+      end = breaks[i + 1]!;
+    for (let v = result[result.length - 1]! + step; v < end; v += step) result.push(v);
+    result.push(end);
+  }
+  return result;
+}
+export const xs = axis([-920, 36, -300, 12, -150, 10, -100, 4, 100, 10, 150, 12, 300, 36, 920]),
+  zs = axis([-980, 36, -305, 10, -205, 4, -162, 6, -150, 5, -145, 4, -85, 5, 25, 12, 185, 36, 880]);
+
+// Plant roots, feet and muzzle positions sample the same triangles as the camera sees.
+const elevation = zs.map((z) => xs.map((x) => rawHeight(x, z)));
 function cell(grid: readonly number[], x: number): number {
   let a = 0,
     b = grid.length - 1;
@@ -40,7 +59,7 @@ function cell(grid: readonly number[], x: number): number {
 }
 /** The ground's height at (x, z), metres: the terrain triangle under it, interpolated. Flat (0) over the apron. */
 export function height(x: number, z: number): number {
-  if (abs(x) <= 24 && z >= -125 && z <= -85) return 0;
+  if (apron(x, z)) return 0;
   const i = cell(xs, x),
     j = cell(zs, z),
     a = elevation[j]!,

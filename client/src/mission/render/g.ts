@@ -45,8 +45,9 @@ export interface G {
   light(x: number, y: number, z: number, color: Colour, energy: number, range: number): void;
   /** Uploads `canvas` again before it is next drawn: its pixels changed. */
   dirty(canvas: Picture): void;
-  /** Draws the batch `key`, built by `draw` the first time. */
-  cache(key: string, draw: () => void): void;
+  /** Draws the batch `key`, built by `draw` the first time. A different revision replaces
+   * the key's GPU geometry, as for a shell crater. Use one revision per key each frame. */
+  cache(key: string, draw: () => void, revision?: string): void;
   tri(p: Point, q: Point, r: Point, color: Colour): void;
   quad(p: Point, q: Point, r: Point, s: Point, color: Colour): void;
   box(
@@ -62,7 +63,8 @@ export interface G {
     rz?: number,
   ): void;
   rod(p: Point, q: Point, r: number, color: Colour, sides?: number): void;
-  tile(canvas: Picture, p: Point, q: Point, r: Point, s: Point): void;
+  /** An optional normalised texture rectangle keeps many animated cells or terrain pieces in one batch. */
+  tile(canvas: Picture, p: Point, q: Point, r: Point, s: Point, uv?: readonly [number, number, number, number]): void;
   /** A billboard `w`×`h` standing at its foot; with `deck`, the strip below the deck's height is drawn at the depth
    *  where the eye's ray meets the deck, so claws reaching toward the camera stay in front of the floor. */
   sprite(canvas: Picture, x: number, y: number, z: number, w: number, h: number, deck?: number): void;

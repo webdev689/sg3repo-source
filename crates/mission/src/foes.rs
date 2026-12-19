@@ -4,14 +4,58 @@
 
 use crate::maths::{clamp, ease, hypot, max, min, mix, unit};
 use crate::parts::{Discharge, Drop, Enemy, Shock, Spot, Stain, Status, Volley};
+use crate::passages::edges;
 use crate::poses::{CELL, hooks_at, points_at};
 use crate::run::Run;
 use crate::tables::{
     BRACE, BULWARK_ASPECT, BULWARK_FOOT, CONTACT, Kind, LOCK, RECOVER, RUPTURE, SHOULDER, SKULL, Step, WINDUP,
 };
-use crate::tick::half;
 use alloc::vec;
 use alloc::vec::Vec;
+
+/// The shutters and core take twenty-two, twenty-two and thirty-six direct Gatling rounds respectively.
+/// Keep the balance tied to the three independent rails on the meter.
+pub const BULWARK_HEALTH: [f64; 3] = [33.0, 33.0, 54.0];
+
+/// Each break sheds a ring of interlocking plates. Rounds chip through them, but the
+/// exposed pods or a reload are a better target until they fall away.
+pub const CARAPACE: f64 = 1.2;
+#[must_use]
+pub fn braced(foe: &Enemy, now: f64) -> bool {
+    foe.hp > 0.0 && foe.shattered.is_some_and(|broken| now - broken < CARAPACE)
+}
+
+/// Locked attack patterns shared with the vault effects. The original single hit, rupture and
+/// triple occupy 0 through 2. All six resolve on the same claw contact frame.
+const PULSE: u32 = 3;
+const RUSH: u32 = 4;
+const SCISSORS: u32 = 5;
+
+/// The leading edge races in, braces, then drops both claws together. Retiming a sprite must also
+/// move each weak point with its cel. The client samples this same curve in bulwarkPose.
+fn attack_clock(phase: u32, age: f64) -> f64 {
+    if age >= CONTACT {
+        return age;
+    }
+    let progress = unit(age / CONTACT);
+    let ramp = match phase {
+        PULSE => progress * progress,
+        RUSH => progress * (2.0 - progress),
+        SCISSORS => ease(progress),
+        _ => return age,
+    };
+    ramp * CONTACT
+}
+
+pub(crate) mod navigation;
+use navigation::Field;
+
+/// Close-quarters attacks can clear a low ledge only if the feet have reached its top.
+fn blocked(run: &Run, foe: &Enemy) -> bool {
+    let me = run.player;
+    let height = foe.lift + 0.28;
+    run.wall_hit([foe.x, height, foe.z], [me.x - foe.x, me.motion.height - foe.lift, me.z - foe.z], 1.).is_some()
+}
 
 /// `areaDist(p, a, b)`: how far a point is from the lane from `a` to `b`.
 #[must_use]
@@ -30,7 +74,8 @@ pub fn bulwark_pose(foe: &Enemy, t: f64) -> (&'static str, f64) {
         return (if foe.first_break == Some(1) { "deathR" } else { "death" }, foe.age);
     }
     if foe.status == Status::Attack {
-        return ("attack", foe.age);
+        let phase = foe.volley.as_ref().map_or(0, |cast| cast.phase);
+        return ("attack", attack_clock(phase, foe.age));
     }
     if let Some(volley) = foe.volley.as_ref().filter(|_| foe.wind) {
         let lock = volley.finish - volley.start - CONTACT;
@@ -63,14 +108,17 @@ pub fn bulwark_point(foe: &Enemy, [across, high, _]: [f64; 3], yaw: f64) -> [f64
 }
 
 impl Run {
-    /// `enemy(e, dt)` for the enemy at `index`.
-    pub(crate) fn enemy(&mut self, index: usize, dt: f64) {
-        let mut enemy = self.host[index].clone();
-        self.move_enemy(index, &mut enemy, dt);
-        self.host[index] = enemy;
+    /// Build a single shared route field only if a surviving gallery patrol needs a detour.
+    pub(crate) fn pursue(&mut self, dt: f64) {
+        let mut field = None;
+        for index in 0..self.host.len() {
+            let mut enemy = self.host[index].clone();
+            self.move_enemy(index, &mut enemy, dt, &mut field);
+            self.host[index] = enemy;
+        }
     }
 
-    fn move_enemy(&mut self, index: usize, foe: &mut Enemy, dt: f64) {
+    fn move_enemy(&mut self, index: usize, foe: &mut Enemy, dt: f64, field: &mut Option<Field>) {
         let me = self.player;
         let (boss, bug) = (foe.kind == Kind::Bulwark, foe.kind == Kind::Skitter);
         if boss && !foe.wounds.is_empty() && (foe.hp > 0.0 || !foe.drops.is_empty()) {
@@ -88,6 +136,11 @@ impl Run {
         foe.age += dt;
         foe.hurt = max(0.0, foe.hurt - dt);
         foe.appearance = unit(foe.appearance + dt * 3.6);
+        if let Some(contact) = foe.contact
+            && contact.entering(self, foe, dt)
+        {
+            return;
+        }
         if foe.hp <= 0.0 || foe.t < 0.0 {
             if foe.t < 0.0 {
                 foe.appearance = 0.0;
@@ -102,6 +155,22 @@ impl Run {
             return;
         }
         if foe.status == Status::Attack {
+            if boss
+                && !foe.dealt
+                && let Some(volley) = foe.volley.as_ref().filter(|cast| cast.phase == RUSH)
+            {
+                // A dash uses the recorded attack axis, never the player's new position.
+                // Drive off the rear legs, brake short of the lock point and plant before impact.
+                let [a, b] = volley.tracks[0];
+                let span = max(0.001, hypot(&[b.x - a.x, b.z - a.z]));
+                let distance = clamp(span - 3.65, 0.0, 6.8);
+                let fraction = distance * ease(foe.age / (CONTACT - 0.055)) / span;
+                foe.x = clamp(mix(a.x, b.x, fraction), -5.1, 5.1);
+                foe.z = clamp(mix(a.z, b.z, fraction), -76.5, -56.2);
+                if self.cover_at(foe.x, foe.z) > 0.0 {
+                    self.smash_cover(foe.x, foe.z);
+                }
+            }
             if !foe.dealt && foe.age >= if boss { CONTACT } else { 0.45 } {
                 foe.dealt = true;
                 if boss {
@@ -128,7 +197,9 @@ impl Run {
                         });
                         self.alarm = 0.0;
                         let caught = volley.tracks.iter().any(|[a, b]| area_dist(me.x, me.z, *a, *b) <= volley.radius);
-                        if caught {
+                        // The low wave alone may be cleared vertically. Test feet, not eye bob.
+                        let above = volley.phase == PULSE && me.motion.height >= 0.25;
+                        if caught && !above {
                             self.harm(foe.x, foe.z, volley.power);
                         }
                         for [origin, tip] in &volley.tracks {
@@ -137,16 +208,29 @@ impl Run {
                             self.stain(x, z, Stain::Fracture, 1.46);
                         }
                     }
-                } else if dist < if bug { 1.7 } else { 2.18 } {
-                    self.harm(foe.x, foe.z, if bug { 7.0 } else { 13.0 });
+                } else if dist < (if bug { 1.7 } else { 2.18 }) && !blocked(self, foe) {
+                    // A bite through a barricade would make the player's cover meaningless.
+                    let panel = [0.25, 0.5, 0.75]
+                        .map(|ratio| (mix(me.x, foe.x, ratio), mix(me.z, foe.z, ratio)))
+                        .into_iter()
+                        .find(|&(x, z)| self.cover_at(x, z) > 0.0);
+                    if let Some((x, z)) = panel {
+                        if !bug {
+                            self.smash_cover(x, z);
+                        }
+                    } else if (me.motion.height - foe.lift).abs() < if bug { 0.7 } else { 1.52 } {
+                        self.harm(foe.x, foe.z, if bug { 7.0 } else { 13.0 });
+                    }
                 }
             }
             if foe.age > if boss { RECOVER } else { 0.87 } {
                 foe.status = Status::Walk;
                 foe.age = 0.0;
                 foe.cool = match (boss, bug) {
-                    (true, _) if foe.mask == 3 => 1.36,
-                    (true, _) => 2.15,
+                    (true, _) if self.options.story => 2.32,
+                    (true, _) if foe.mask == 3 => 1.33,
+                    (true, _) if foe.mask != 0 => 1.85,
+                    (true, _) => 1.97,
                     (false, true) => 0.76,
                     (false, false) => 1.1,
                 };
@@ -157,12 +241,14 @@ impl Run {
             self.bulwark(foe, dist, vx, vz, dt);
             return;
         }
-        if dist < if bug { 1.06 } else { 1.45 } && foe.cool <= 0.0 && self.step != Step::Strafe {
+        let obstructed = dist < 1.5 && blocked(self, foe)
+            || bug && dist < 1.1 && self.cover_at((me.x + foe.x) * 0.5, (me.z + foe.z) * 0.5) > 0.;
+        if !obstructed && dist < if bug { 1.06 } else { 1.45 } && foe.cool <= 0.0 && self.step != Step::Strafe {
             foe.status = Status::Attack;
             foe.dealt = false;
             foe.age = 0.0;
             self.sound(if bug { "skitter" } else { "husk" });
-        } else if dist > if bug { 0.78 } else { 1.05 } && self.step != Step::Extract {
+        } else if (obstructed || dist > if bug { 0.78 } else { 1.05 }) && self.step != Step::Extract {
             // Skitterlings bunch, peel away and dash in short strides; husks advance in alternating footfalls.
             let mut speed = if bug {
                 let surge = max(0.0, libm::sin(foe.t * 4.12 + f64::from(foe.id)));
@@ -175,14 +261,45 @@ impl Run {
             } else {
                 0.0
             };
+            let flank = if let Some(contact) = foe.contact {
+                let (pace, sidestep) = contact.stride(foe.t, speed);
+                speed = pace;
+                sidestep
+            } else {
+                flank
+            };
             if bug && dist < 2.18 && foe.cool <= 0.0 {
                 speed *= 1.48;
             }
             if self.step == Step::Strafe {
                 speed *= 0.42;
             }
-            foe.x += dt * (vx * speed - vz * flank);
-            foe.z += dt * (vz * speed + vx * flank);
+            let gallery = !self.outside() && foe.brood_id.is_none();
+            let detour = gallery && navigation::detour(self, foe.x, foe.z, bug);
+            let (dx, dz) = if detour {
+                field.get_or_insert_with(|| Field::to(self, me.x, me.z)).pursuit(foe.x, foe.z)
+            } else {
+                (vx, vz)
+            };
+            let flank = if detour { 0. } else { flank };
+            let (mut sx, mut sz) = (dx * speed - dz * flank, dz * speed + dx * flank);
+            let nose = (foe.x + sx * 0.27 / speed, foe.z + sz * 0.27 / speed);
+            if self.cover_at(nose.0, nose.1) > 0.0 && !(detour && bug) {
+                if bug {
+                    // The hangar walls run north-south, the field ones east-west. Each
+                    // skitter keeps its chosen side until an edge or a broken panel frees it.
+                    let slip = if foe.id % 2 == 1 { -speed } else { speed };
+                    (sx, sz) = if self.outside() { (slip, 0.0) } else { (0.0, slip) };
+                } else {
+                    self.smash_cover(nose.0, nose.1);
+                }
+            }
+            let next_z = foe.z + dt * sz;
+            foe.x += dt * sx;
+            let (lo, hi) = edges(next_z, 0.2);
+            if self.outside() || (lo..=hi).contains(&foe.x) {
+                foe.z = next_z;
+            }
             for (other, peer) in self.host.iter().enumerate() {
                 if other == index || peer.hp <= 0.0 || peer.t <= 0.0 {
                     continue;
@@ -194,13 +311,36 @@ impl Run {
                 }
             }
             if !self.outside() {
-                foe.x = clamp(foe.x, -half(foe.z), half(foe.z));
-                foe.z = min(4.2, foe.z);
+                // Crowd separation must not snap foes through the side of a bulkhead.
+                let (low, high) = edges(foe.z, 0.2);
+                if !(low..=high).contains(&foe.x) {
+                    foe.z = self.host[index].z;
+                }
+                let (low, high) = edges(foe.z, 0.2);
+                foe.x = clamp(foe.x, low, high);
+                foe.z = min(434.2, foe.z);
             }
             let floor = if bug { 0.65 } else { 0.86 };
             if self.near(foe.x, foe.z) < floor {
                 foe.x = me.x - vx * floor;
                 foe.z = me.z - vz * floor;
+            }
+            if !gallery && self.cover_at(foe.x, foe.z) > 0.0 {
+                (foe.x, foe.z) = (self.host[index].x, self.host[index].z);
+            }
+            if gallery {
+                let old = &self.host[index];
+                let clear = |x, z| navigation::free(self, x, z) && self.cover_at(x, z) == 0.;
+                if !clear(foe.x, foe.z) {
+                    if clear(old.x, foe.z) {
+                        foe.x = old.x;
+                    } else if clear(foe.x, old.z) {
+                        foe.z = old.z;
+                    } else {
+                        (foe.x, foe.z) = (old.x, old.z);
+                    }
+                }
+                foe.lift = navigation::footing(foe.x, foe.z);
             }
             if foe.brood_id.is_some() {
                 foe.x = clamp(foe.x, -7.14, 7.14);
@@ -220,23 +360,39 @@ impl Run {
                 x: clamp(me.x + side * along - off * w, -7.26, 7.26),
                 z: clamp(me.z + off * along + side * w, -78.7, -53.1),
             };
-            let phase: u32 = match foe.mask {
+            let base: u32 = match foe.mask {
                 0 => 0,
                 3 => 2,
                 _ => 1,
             };
-            // A lock never moves once the charge begins: the lanes it shows are where it hurts.
+            // One readable opening slam, then change the required direction of escape. A charge
+            // at point-blank range would swallow the camera, so feint with crossing cuts instead.
+            let phase = match foe.round % 5 {
+                1 if dist > 5.3 => RUSH,
+                1 | 4 => SCISSORS,
+                2 => PULSE,
+                _ => base,
+            };
+            let here = point(0.0, 0.0);
+            // A lock never moves once the charge begins. Keep scissors split at the aim point so
+            // clipping their long tips at a wall can never shift the promised point of impact.
             let tracks: Vec<[Spot; 2]> = match phase {
-                0 => vec![[point(0.0, 0.0), point(0.0, 0.0)]],
+                0 => vec![[here, here]],
                 1 => vec![[point(-min(dist - 1.0, 12.0), 0.0), point(3.8, 0.0)]],
+                RUSH => vec![[Spot { x: foe.x, z: foe.z }, here]],
+                PULSE => vec![[point(0.0, -7.2), here], [here, point(0.0, 7.2)]],
+                SCISSORS => [-1.0, 1.0]
+                    .into_iter()
+                    .flat_map(|sign| [[point(-5.4, sign * 4.25), here], [here, point(5.4, -sign * 4.25)]])
+                    .collect(),
                 _ => [-3.75, 0.0, 3.75].map(|w| [point(-min(dist - 1.0, 9.0), w), point(3.4, w)]).to_vec(),
             };
             let at = phase as usize;
             let volley = Volley {
                 tracks,
                 phase,
-                radius: [1.89, 1.25, 0.96][at],
-                power: [21.0, 27.0, 31.0][at],
+                radius: [1.89, 1.25, 0.96, 1.47, 1.72, 0.89][at],
+                power: [21.0, 27.0, 31.0, 32.0, 36.0, 34.0][at],
                 start: self.t,
                 finish: self.t + foe.cool + CONTACT,
             };
@@ -252,14 +408,27 @@ impl Run {
             foe.wind = false;
             foe.dealt = false;
         } else if !foe.wind {
-            let status = if dist > 6.3 { Status::Walk } else { Status::Idle };
+            // Close in long, planted strides. After contact circle across the old aim, and
+            // withdraw if the player pushes inside the reach of the talons.
+            let pace = 1.0 + 0.27 * f64::from(foe.mask.count_ones());
+            let step = pace * (1.0 + 0.19 * libm::sin(foe.t * 9.4));
+            let closing = clamp((dist - 5.7) * 1.42, -2.95, 2.8);
+            let side = if foe.round == 0 {
+                0.0
+            } else if foe.round.is_multiple_of(2) {
+                -1.86
+            } else {
+                1.86
+            };
+            let idle = foe.round == 0 && (4.5..6.3).contains(&dist) || foe.rage.is_some_and(|rage| self.t < rage.end);
+            let status = if idle { Status::Idle } else { Status::Walk };
             if foe.status != status {
                 foe.status = status;
                 foe.age = 0.0;
             }
-            if status == Status::Walk {
-                foe.x = clamp(foe.x + vx * dt * 0.86 + libm::sin(foe.t * 1.37) * dt * 0.38, -4.75, 4.75);
-                foe.z = clamp(foe.z + vz * dt * 0.86, -75.0, -58.0);
+            if !idle {
+                foe.x = clamp(foe.x + (vx * closing - vz * side) * dt * step, -5.1, 5.1);
+                foe.z = clamp(foe.z + (vz * closing + vx * side) * dt * step, -76.5, -56.2);
             }
         }
     }
@@ -274,7 +443,7 @@ impl Run {
         foe.status = Status::Death;
         foe.age = 0.0;
         foe.hp = 0.0;
-        let (kind, x, z) = (foe.kind, foe.x, foe.z);
+        let (kind, x, z, lift) = (foe.kind, foe.x, foe.z, foe.lift);
         if foe.brood_id.is_some() {
             self.brood_kills += 1;
         }
@@ -294,7 +463,7 @@ impl Run {
         }
         self.panned(if kind == Kind::Skitter { "skitterDown" } else { "down" }, self.pan(x, z));
         self.stain(x, z, Stain::Ichor, if kind == Kind::Husk { 1.02 } else { 0.58 });
-        self.burst([x, kind.size() * 0.38, z], "#b43827", 14, 3.0);
+        self.burst([x, lift + kind.size() * 0.38, z], "#b43827", 14, 3.0);
     }
 
     /// `collapse(e, previous)`: the Bulwark's fall, each contact fixed in the world once as its clock crosses it.

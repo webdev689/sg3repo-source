@@ -208,7 +208,7 @@ test("the frame's uniforms: the camera, outdoors or in, the sky's time and the v
   g.begin({ ...CAM, skyTime: 3, vault: [0.5, 0.25, 0.125] }, true);
   g.end();
   assert.deepEqual(at('eye', 3), [0, Math.fround(1.6), -5]);
-  assert.deepEqual([...at('farZ', 1), ...at('day', 1), ...at('skyTime', 1), ...at('height', 1)], [240, 1, 3, 432]);
+  assert.deepEqual([...at('farZ', 1), ...at('day', 1), ...at('skyTime', 1), ...at('height', 1)], [680, 1, 3, 432]);
   assert.deepEqual(
     at('haze', 3),
     [0xda, 0xc1, 0x9b].map((x) => Math.fround(x / 255)),
@@ -347,4 +347,33 @@ test("the shader's Frame is laid out as the renderer writes it", () => {
   }
   assert.deepEqual(offsets, AT);
   assert.equal(Math.ceil(end / widest) * widest, FRAME_FLOATS * 4);
+});
+
+test('an impact replaces only its terrain buffer and keeps atlas crop coordinates intact', async () => {
+  const { g, passes } = await made();
+  const atlas = picture('atlas');
+  let built = 0;
+  for (const key of ['clear', 'clear', 'strike', 'clear']) {
+    g.begin(CAM, true);
+    g.cache(
+      'terrain',
+      () => {
+        built++;
+        g.tile(atlas, [0, 0, -1], [1, 0, -1], [1, 0, 0], [0, 0, 0], [0.25, 0.5, 0.75, 1]);
+      },
+      key,
+    );
+    g.end();
+  }
+  assert.equal(built, 3);
+  const frames = passes.map((steps) => steps.find((step) => 'vertices' in step)!.vertices);
+  assert.equal(frames[0], frames[1]);
+  assert.deepEqual(
+    frames.map((b) => b.destroyed),
+    [true, true, true, false],
+  );
+  assert.deepEqual(
+    Array.from(frames[3]!.data.slice(0, 48)).filter((_, i) => i % 8 >= 6),
+    [0.25, 0.5, 0.75, 0.5, 0.75, 1, 0.25, 0.5, 0.75, 1, 0.25, 1],
+  );
 });

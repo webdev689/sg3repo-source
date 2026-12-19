@@ -22,37 +22,34 @@ export const historyList = [
   'Deep Reach theorist',
 ];
 export const memories = [
-  'The orphanage left my birthplace blank.',
-  'My family kept a shade clock from Mercury.',
-  'We have one picture of Venus, all cloud and no horizon.',
-  'My family still measures a year in Earth seasons.',
-  'My family brought a jar of red dust from Mars.',
-  'My grandmother knew Jupiter by the shape of its storms.',
-  'My family grew fruit under lamps in orbit around Saturn.',
-  'My family left Uranus with a single trunk of books.',
-  'My family carried a blue glass bead to remember Neptune.',
+  'They left a space for my birthplace. It’s still blank.',
+  'Our shade clock still keeps Mercury time.',
+  'On the back of a picture of clouds, Gran wrote “Venus.”',
+  'We still put our street on Earth down as a second address.',
+  'On Mars my family slept under the crane rails.',
+  'Gran taught me the names of Jupiter’s storms.',
+  'My family grew pears under lamps near Saturn.',
+  'We brought a trunk of books from Uranus. Every one got wet.',
+  'That blue bead’s been in the family since Neptune.',
 ];
 export const facts = [
-  'On Raum, I slept above a repair shop and worked for my meals.',
-  'Crimson gave me a bunk. At night I took my turn on the barricade.',
-  'I worked the Syndicate fuel pumps for a bunk on the station.',
-  'The Collective took me in. I still save every seed.',
-  'Dorset gave me a bed under the armory. I woke to the sound of drills.',
-  'I keep the Deep Reach prayers. I worship the great Axis in secret.',
+  'I earned my keep fixing pumps downstairs from my room.',
+  'Crimson gave me a bunk. I took the late watch.',
+  'I could sleep through a shift change at the Syndicate pumps.',
+  'The Collective taught me to put seed aside before we ate.',
+  'I slept above a Dorset armory. I still wake up at roll call.',
+  'I say the Deep Reach prayers to the Axis under my breath.',
 ];
 export const names: Readonly<Record<string, string>> = {
   skin: 'Skin tone',
   hair: 'Hair',
   beard: 'Facial hair',
   color: 'Hair color',
-  headset: 'Headset',
-  outfit: 'Outfit',
-  face: 'Face',
+  face: 'Portrait',
 };
 export const dyes: Readonly<Record<string, readonly string[]>> = {
   skin: ['#efb59a', '#e2a86c', '#c98c5a', '#b57c4e', '#965832', '#694739'],
   color: ['#181717', '#55392b', '#a74f2a', '#c69c61', '#827f82', '#beb8ae'],
-  outfit: ['#685945', '#345895', '#3e7b53', '#8672a1'],
 };
 export const planetDyes = ['', '#999c9e', '#edbf74', '#4f98a9', '#ca6942', '#d5a981', '#dfca8a', '#9ddbd5', '#5384c5'];
 export const recordActions: Readonly<Record<string, string>> = {
@@ -115,7 +112,7 @@ export const button = (id: string, label: string, primary = false): string =>
 export const bar = (top: string, name: string): string =>
   '<section id="brief"><div>' + top + '</div><strong>' + name + '</strong></section>';
 export const person = (what: string): string =>
-  '<div id="portrait"><div class="idphoto"><canvas class="avatar" id="face" width="56" height="56" aria-label="Headset portrait"></canvas></div><div>' +
+  '<div id="portrait"><div class="idphoto"><canvas class="avatar" id="face" width="56" height="56" aria-label="Commander portrait"></canvas></div><div>' +
   title(what) +
   '<strong id="callsign"></strong></div></div>';
 /** The card every menu is drawn on, and what stands beside it. */
@@ -179,6 +176,18 @@ export function row(key: string, label: string, options: readonly string[]): str
   );
 }
 
+export const localPilotCard = (storable: boolean): string =>
+  card(
+    badge('Stargrim', 'Solo campaign') +
+      title('Choose a callsign') +
+      '<form id="signup" autocomplete="off"><div class="fieldhead"><label for="alias">Callsign</label><span id="counter">0 / 18</span></div>' +
+      '<input id="alias" type="text" required minlength="3" maxlength="18" placeholder="3–18 letters, digits or _" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="go" aria-describedby="err">' +
+      '<div id="err" role="alert"></div><p class="note">' +
+      (storable ? 'Your campaign saves in this browser. Return here to continue.' : 'Progress lasts this session.') +
+      '</p><button id="submitLocal" type="submit" class="primary">Continue</button></form>',
+    bar('Raum  /  Orbit', 'Iron Vow'),
+  );
+
 /** Registration, the progress kept where `storable`. */
 export const accountCard = (storable: boolean, returning = false): string =>
   card(
@@ -231,21 +240,30 @@ export const policyContents = (tos: boolean): string =>
   button('backPolicy', 'Back to registration', true) +
   '</div>';
 
-/** Character creation, a selector for each of the crew's options in their order. */
+/** Appearance choices only. Wardrobe and headgear stay fixed until after the wreck. */
+export const features = (options: Readonly<Record<string, readonly string[]>>) =>
+  Object.entries(options).filter(([key]) => Object.hasOwn(names, key));
+
+/** Character creation and the recruit's fixed field kit. */
 export const createCard = (options: Readonly<Record<string, readonly string[]>>): string =>
   card(
     badge('Search team 04', '01 / 02') +
       person('Commander') +
       '<div class="set">' +
-      Object.keys(options)
-        .map((key) => row(key, names[key] || key, options[key] ?? []))
+      features(options)
+        .map(([key, list]) => row(key, names[key]!, list))
         .join('') +
       '</div>' +
+      '<div class="fieldKit"><span>Militia fatigues</span><span>Unaffiliated</span></div>' +
       '<div class="row tail">' +
       button('undoLook', 'Reset') +
       button('go', 'Confirm appearance', true) +
       '</div>',
-    bar('Deep Reach  /  Wreck', 'Field record'),
+    bar('Deep Reach  /  Wreck', 'Field record') +
+      '<div role="group" aria-label="Commander preview" class="choice" id="rotation">' +
+      '<button type="button" aria-label="Turn left" data-side="prev" class="l" id="turnLeft"></button>' +
+      '<output id="heading" aria-live="polite">Front</output>' +
+      '<button type="button" aria-label="Turn right" data-side="next" class="r" id="turnRight"></button></div>',
   );
 
 /** The recruit's history. */
@@ -314,5 +332,6 @@ export const completeCard = (tags: number, practice: boolean): string =>
       (practice
         ? '<p>Practice complete. Your campaign save is unchanged.</p>'
         : '<p>Next launch resumes aboard your vessel in orbit.</p>') +
-      button('finish', 'Return to title', true),
+      (practice ? '' : button('board', 'Return to vessel', true)) +
+      button('finish', 'Return to title', practice),
   );

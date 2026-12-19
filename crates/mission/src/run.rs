@@ -5,17 +5,29 @@
 use crate::events::Event;
 use crate::maths::{Random, angle, clamp, hypot, int32, max};
 use crate::parts::{
-    Action, Dash, Discharge, Enemy, Frag, HitKind, Look, Mark, Note, Options, Ordnance, Player, Pod, Shock, Stain,
-    Status, Thrown, Trace,
+    Action, Discharge, Enemy, Frag, HitKind, Look, Mark, Note, Options, Ordnance, Player, Pod, Shock, Stain, Status,
+    Thrown, Trace,
 };
 use crate::profile::Profile;
 use crate::tables::{Fallen, Gun, Kind, LOST_TEAM, Step};
 use alloc::string::String;
 use alloc::vec::Vec;
 
+/// A recent impact, with the health actually lost after story mode and overkill.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Injury {
+    pub(crate) born: f64,
+    pub(crate) bearing: f64,
+    pub(crate) loss: f64,
+}
+
 /// The run.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Run {
+    pub furthest_z: f64,
+    pub scout_at: Option<f64>,
+    pub breach_at: Option<f64>,
+    pub damage: crate::destruction::Damage,
     pub profile: Profile,
     /// The shell's `saved`: the last file saved, normalized, which the crossing resumes. Practice never touches it.
     pub saved: Option<Profile>,
@@ -32,11 +44,13 @@ pub struct Run {
     pub host: Vec<Enemy>,
     pub note: Option<Note>,
     pub wave: u32,
+    pub route: crate::route::Route,
     pub shake: f64,
     pub hit: f64,
     pub hurt: f64,
     pub hit_kind: HitKind,
     pub from: Option<f64>,
+    pub(crate) incoming: Vec<Injury>,
     pub n: u32,
     pub dead: bool,
     pub paused: bool,
@@ -47,6 +61,7 @@ pub struct Run {
     pub sprint: bool,
     pub last_tag: u32,
     pub ordnance: Ordnance,
+    pub support: crate::support::Support,
     pub thrown: Option<Thrown>,
     pub respawn: Step,
     pub aim: f64,
@@ -56,9 +71,6 @@ pub struct Run {
     pub door: f64,
     pub kills: u32,
     pub alarm: f64,
-    pub dash: Option<Dash>,
-    pub evade_at: f64,
-    pub request_dash: bool,
     /// When each store was used, by id.
     pub used: [Option<f64>; 11],
     pub repair: f64,
@@ -99,6 +111,7 @@ const fn player_at(x: f64, z: f64) -> Player {
         vz: 0.0,
         bob: 0.0,
         tired: false,
+        motion: crate::traversal::Motion::IDLE,
     }
 }
 
@@ -123,13 +136,19 @@ impl Run {
             host: Vec::new(),
             note: None,
             wave: 0,
+            route: crate::route::Route::default(),
             shake: 0.0,
             hit: 0.0,
             hurt: 0.0,
             hit_kind: HitKind::None,
             from: None,
+            incoming: Vec::new(),
             n: 0,
             dead: false,
+            furthest_z: 430.,
+            scout_at: None,
+            breach_at: None,
+            damage: crate::destruction::Damage::default(),
             paused: false,
             marks: Vec::new(),
             discharge: None,
@@ -138,6 +157,7 @@ impl Run {
             sprint: false,
             last_tag: 0,
             ordnance: Ordnance::Locked,
+            support: crate::support::Support::default(),
             thrown: None,
             respawn: Step::Search,
             aim: 0.0,
@@ -147,9 +167,6 @@ impl Run {
             door: 0.0,
             kills: 0,
             alarm: 0.0,
-            dash: None,
-            evade_at: -2.0,
-            request_dash: false,
             used: [None; 11],
             repair: -5.0,
             amount: None,
@@ -188,12 +205,10 @@ impl Run {
 
     /// `resetPlayer(z, x)`.
     pub(crate) fn reset_player(&mut self, z: f64, x: f64) {
-        self.dash = None;
-        self.evade_at = -2.0;
-        self.request_dash = false;
         self.player = player_at(x, z);
         self.shake = 0.0;
         self.hurt = 0.0;
+        self.incoming.clear();
         self.hit = 0.0;
         self.aim = 0.0;
         self.walk = 0.0;
@@ -230,13 +245,18 @@ impl Run {
         hypot(&[x - self.player.x, z - self.player.z])
     }
 
-    /// `readTag()`: the fallen member whose tag is in reach, in the rooms they fell in.
+    /// The first press at a body collects its tag. A second, deliberate press
+    /// down the hall can play the copy. Keep in sync with client mission/records.ts.
     #[must_use]
     pub fn read_tag(&self) -> Option<&'static Fallen> {
         if !matches!(self.step, Step::Survivors | Step::Vault | Step::Breach) {
             return None;
         }
-        LOST_TEAM.iter().find(|member| self.near(member.x, member.z) < 2.72)
+        let recovered = |member: &Fallen| self.profile.tags & (1 << (member.id - 1)) != 0;
+        if let Some(here) = LOST_TEAM.iter().find(|member| self.near(member.x, member.z) < 5.0) {
+            return (!recovered(here) && self.near(here.x, here.z) < 2.72).then_some(here);
+        }
+        LOST_TEAM.iter().find(|member| recovered(member) && self.near(member.x, member.z) < 12.0)
     }
 
     /// `com(text, dur, who)`: a line of dialogue.
@@ -278,7 +298,7 @@ impl Run {
     /// `spawn(kind, x, z, delay)`: an enemy, hidden and inert for `delay` seconds.
     pub fn spawn(&mut self, kind: Kind, x: f64, z: f64, delay: f64) -> usize {
         let full = match kind {
-            Kind::Bulwark => 21.0,
+            Kind::Bulwark => crate::foes::BULWARK_HEALTH.iter().sum(),
             Kind::Husk => 5.0,
             Kind::Skitter => 2.0,
         };
@@ -289,6 +309,8 @@ impl Run {
             z,
             id: self.n,
             t: -delay,
+            contact: None,
+            lift: if self.outside() { 0. } else { crate::foes::navigation::footing(x, z) },
             appearance: if delay > 0.0 { 0.0 } else { 1.0 },
             hp: full,
             full,
@@ -297,7 +319,7 @@ impl Run {
             hurt: 0.0,
             cool: if kind == Kind::Bulwark { 1.72 } else { 0.6 },
             mask: 0,
-            parts: [6.0, 6.0, 9.0],
+            parts: if kind == Kind::Bulwark { crate::foes::BULWARK_HEALTH } else { [6.0, 6.0, 9.0] },
             round: 0,
             wind: false,
             dealt: false,
@@ -318,19 +340,19 @@ impl Run {
         self.host.len() - 1
     }
 
-    /// `wave(n)`: the siege's waves of 5, 8 and 17.
+    /// `wave(n)`: the siege's waves of 9, 14 and 23.
     pub(crate) fn wave(&mut self, n: u32) {
-        let total = [0, 5, 8, 17][n as usize];
+        let total = [0, 9, 14, 23][n as usize];
         for i in 0..total {
-            let flank = n == 2 && i % 3 == 1;
+            let flank = n != 3 && i % 3 == 1;
             let x = if flank {
-                (if i % 2 == 1 { 1.0 } else { -1.0 }) * 13.6
+                (if i % 2 == 1 { 1.0 } else { -1.0 }) * 17.7
             } else {
                 (f64::from((i * 5 + 2 * n) % 13) - 6.0) * 1.46
             };
-            let z = if flank { -110.0 } else { -115.0 - f64::from(i * 3 % 5) };
+            let z = if flank { -110.0 } else { -119.0 - f64::from(i * 3 % 5) };
             let husk = if n == 3 { i % 3 == 0 } else { i % 4 == 3 };
-            let delay = f64::from(i) * if n == 3 { 0.09 } else { 0.86 };
+            let delay = f64::from(i) * if n == 3 { 0.07 } else { 0.64 };
             self.spawn(if husk { Kind::Husk } else { Kind::Skitter }, x, z, delay);
         }
     }
@@ -388,7 +410,14 @@ impl Run {
         self.player.regen = 3.2;
         self.hurt = 1.0;
         self.shake = max(self.shake, 0.14);
-        self.from = Some(angle(libm::atan2(x - me.x, me.z - z) - me.yaw));
+        // Keep the strike's world bearing so that it still points at the source after a rapid turn.
+        let bearing = libm::atan2(x - me.x, me.z - z);
+        self.from = Some(angle(bearing - me.yaw));
+        self.incoming.retain(|injury| self.t - injury.born < 0.65);
+        if self.incoming.len() == 6 {
+            self.incoming.remove(0);
+        }
+        self.incoming.push(Injury { born: self.t, bearing, loss: before - self.player.hp });
         self.panned("hit", self.pan(x, z));
         if before >= 35.0 && self.player.hp < 35.0 {
             self.sound("trauma");
@@ -397,5 +426,31 @@ impl Run {
             self.dead = true;
             self.events.push(Event::Defeat);
         }
+    }
+}
+
+#[cfg(test)]
+mod feedback_tests {
+    use crate::{Options, Profile, Run};
+
+    #[test]
+    fn overlapping_injuries_keep_world_bearings_and_actual_loss() {
+        let mut run = Run::new(Profile::new_file(), None, Options { story: true, ..Default::default() }, 17);
+        run.player.yaw = 0.61;
+        run.harm(run.player.x, run.player.z - 2., 10.);
+        run.player.yaw = -1.;
+        run.harm(run.player.x + 1., run.player.z, 20.);
+        assert_eq!(run.incoming.len(), 2);
+        assert_eq!(run.incoming[0].bearing, 0.);
+        assert_eq!(run.incoming[0].loss, 4.5);
+        assert_eq!(run.incoming[1].bearing, core::f64::consts::FRAC_PI_2);
+        assert_eq!(run.incoming[1].loss, 9.);
+        run.player.hp = 2.;
+        run.t += 0.75;
+        run.harm(0., 1., 32.);
+        assert_eq!(run.incoming.len(), 1);
+        assert_eq!(run.incoming[0].loss, 2.);
+        run.reset_player(0., 0.);
+        assert!(run.incoming.is_empty());
     }
 }

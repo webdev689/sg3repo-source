@@ -2,6 +2,8 @@
 // and hatching burst, and the splinters and seep a broken shoulder throws. Both are drawn from the run's clock alone.
 import type { Point } from '../render/g.ts';
 import type { Host, Pod } from '../run.ts';
+import { braced, carapace } from './bulwark.ts';
+import { shellGuard } from './bulwarkFx.ts';
 import { gold } from './draw.ts';
 import { floorStamp, groundStamp, hashFloat } from './effects.ts';
 import { g, prefs } from './frame.ts';
@@ -11,6 +13,7 @@ import { clamp, cos, ease, hypot, max, min, mix, pi, sin } from './shared.ts';
 // then lie where they landed. Evaluate from age so a seek or pause is exact.
 /** The shell a broken shoulder threw, and its seep in flight, at `t`. */
 export function brokenShell(e: Host, t: number) {
+  if (braced(e, t)) shellGuard(e, t, (t - e.shattered!) / carapace);
   for (const w of e.wounds ?? []) {
     const age = max(0, t - w.born),
       s = w.j ? 1 : -1,

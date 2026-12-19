@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { A_END, A_START, blendLoop, frameAt, patrol, scoreAt } from './openingClock.ts';
 
+import { openingScore } from './openingScore.ts';
+
 const RATE = 48000;
 
 test('the picture plays the film once, then repeats its last 14.4 seconds, counted in samples', () => {
@@ -58,4 +60,32 @@ test('the review names each frame by its chapter and time', () => {
   assert.deepEqual(frameAt(1724), { section: 'Stargrim', stamp: '01:08.96' });
   assert.deepEqual(frameAt(2279), { section: 'Stargrim', stamp: '01:31.16' });
   assert.equal(frameAt(419).section, 'Mars');
+});
+
+test('a short title decode is reread and the recovered track gets the same end blend', async () => {
+  let reads = 0;
+  const audio = {
+    decodeAudioData: (bytes: ArrayBuffer) => Promise.resolve(score(bytes.byteLength) as unknown as AudioBuffer),
+  };
+  const result = await openingScore(audio, (name) => {
+    assert.equal(name, 'opening/score');
+    return Promise.resolve(new ArrayBuffer(++reads === 1 ? 112 : A_END));
+  });
+  const expected = score(A_END);
+  blendLoop(expected);
+  assert.equal(reads, 2);
+  assert.deepEqual(result.getChannelData(0), expected.pcm);
+});
+
+test('a lost title download retries only once before the game can continue without the film', async () => {
+  let reads = 0;
+  const audio = { decodeAudioData: () => Promise.reject(Error('unexpected decode')) };
+  await assert.rejects(
+    openingScore(audio, () => {
+      reads++;
+      return Promise.reject(Error('missing title'));
+    }),
+    /missing title/,
+  );
+  assert.equal(reads, 2);
 });

@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { defaults, options, style } from './look.ts';
+import { facing, frameOf, turn, validateRig, wardrobe, type Rig } from './native.ts';
+import { recovery } from './recovery.ts';
+import { character } from './uniform.ts';
+
+test('the six Commander axes are native and portrait shape never changes the actor', () => {
+  const uniform = { tone: 3, hair: 4, beard: 2, color: 1, hat: 1, outfit: 0 };
+  const look = style({ skin: 3, hair: 4, beard: 2, color: 1, headset: 1, outfit: 0 });
+  for (const face of options.face.keys()) assert.deepEqual(wardrobe({ ...look, face }), uniform);
+  assert.deepEqual(options.outfit.slice(0, 3), ['Fleet officer', 'Flight jacket', 'Envoy']);
+  assert.equal(options.outfit[defaults.outfit], 'Militia fatigues');
+  assert.equal(defaults.headset, 0);
+  assert.deepEqual(options.headset, ['No hat', 'Service cap', 'Watch cap', 'Beret']);
+  // The old fourth outfit remains a separate alias for Envoy.
+  assert.deepEqual(style({ ...defaults, outfit: 3 }), style({ ...defaults, outfit: 2 }));
+});
+
+test('turnaround visits all eight views, wraps both ways and resets to face the player', () => {
+  turn(0);
+  for (let i = 1; i <= 8; i++) {
+    turn(1);
+    assert.equal(facing, i % 8);
+  }
+  turn(-1);
+  assert.equal(facing, 7);
+  turn(0);
+  assert.equal(facing, 0);
+});
+
+// The real package is staged outside the repository. Run with STARGRIM_REFERENCE pointing at the
+// stage after 'python3 tools/stargrim/derive.py <stage> --only commander'.
+const stage = process.env.STARGRIM_REFERENCE;
+if (stage) {
+  const rig = validateRig(JSON.parse(readFileSync(join(stage, 'derived', 'commander', 'rig.json'), 'utf8')) as Rig);
+  test('the recruit turns through eight distinct views and pushes off the seat with both boots planted', () => {
+    const draw = character(rig, wardrobe(style(defaults)));
+    const views = Array.from({ length: 8 }, (_, d) =>
+      createHash('sha256')
+        .update(draw('idle', 0, d))
+        .digest('hex'),
+    );
+    assert.equal(new Set(views).size, 8);
+    const rest = rig.bones.idle[0]![0]!;
+    for (let tick = 0; tick <= 120; tick++) {
+      const time = tick / 60;
+      const frame = draw('idle', 0, 0, recovery(rest, time));
+      const ink = (row: number, x1: number, x2: number) => frame.subarray(96 * row + x1, 96 * row + x2).some(Boolean);
+      // Each shin has an unbroken silhouette down to its boot, even with knees above the hips.
+      for (let y = 54; y < 72; y++) assert.ok(ink(y, 37, 48) && ink(y, 48, 61));
+      // The worn lip of the seat is .366 m above the deck, at row 60 on the 1.96 m billboard.
+      if (time <= 1.08) assert.ok(ink(60, 29, 35) && !ink(62, 29, 35));
+      if (time >= 1.25) assert.ok(!ink(60, 29, 35));
+    }
+  });
+  test('walk and talk loop, salute holds, and the recovery returns to the original native pose', () => {
+    assert.equal(frameOf(rig, 'walk', 0.959), 11);
+    assert.equal(frameOf(rig, 'walk', 1.92), 0);
+    assert.equal(frameOf(rig, 'talk', 2.4), 0);
+    assert.equal(frameOf(rig, 'salute', 3), 15);
+    const rest = rig.bones.idle[0]![0]!;
+    const draw = character(rig, wardrobe(style(defaults)));
+    const idle = draw();
+    assert.notDeepEqual(draw('idle', 0, 0, recovery(rest, 0.32)), idle);
+    assert.deepEqual(draw('idle', 0, 0, recovery(rest, 5)), idle);
+    for (let step = 0; step < 80; step++) {
+      const frame = draw('idle', 0, 0, recovery(rest, step / 16));
+      assert.ok(
+        frame.every(
+          (pixel, index) => !pixel || (index % 96 >= 24 && index % 96 < 72 && index >= 8 * 96 && index < 72 * 96),
+        ),
+      );
+    }
+  });
+  test('2,376 native cells match the reference bytes for all outfits, actions and headings', () => {
+    // Hash concatenated RGBA8 cells rendered independently by Commander/Source/commander.cjs.
+    const sum = createHash('sha256');
+    for (let outfit = 0; outfit < 3; outfit++) {
+      const draw = character(rig, {
+        tone: outfit + 1,
+        hair: 5 - outfit,
+        beard: 5 - outfit,
+        color: 2 + outfit,
+        hat: outfit + 1,
+        outfit,
+      });
+      for (const clip of ['idle', 'walk', 'sprint', 'wave', 'talk', 'salute'] as const)
+        for (let d = 0; d < 8; d++) for (let f = 0; f < rig.timing[clip].frames; f++) sum.update(draw(clip, f, d));
+    }
+    assert.equal(sum.digest('hex'), '141bd928dc8311e109df0ee4a02174d2f4fb085ca74bdb1eebdd6e0a65e1613d');
+  });
+}

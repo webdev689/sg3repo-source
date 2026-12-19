@@ -24,7 +24,7 @@ fn released_from_the_hand(me: &Player, thrown: &Thrown) {
     let (dx, dy) = (384.0 + scale * lateral - RELEASE.x, 216.0 - scale * up - RELEASE.y);
     assert!(libm::hypot(dx, dy) < 0.01, "the release drifts {dx}, {dy} logical pixels");
     assert_eq!((thrown.from_x, thrown.from_z), (me.x, me.z));
-    assert!(thrown.x.abs() <= 2.15 && (-17.0..=3.3).contains(&thrown.z));
+    assert!(thrown.x.abs() <= 2.15 && (-52.7..=-47.5).contains(&thrown.z));
 }
 
 #[test]
@@ -33,10 +33,15 @@ fn the_beacon_is_released_from_the_hand_and_lands_on_its_clock_from_every_look()
     for yaw in [0.0, 0.83, core::f64::consts::FRAC_PI_2, -1.81, core::f64::consts::PI] {
         for pitch in [-1.28, -0.17, 0.0, 0.6, 1.26] {
             let mut rig = Rig::new(file("", Some(Gun::Crimson)), PLAIN);
-            rig.start(Step::Search);
+            rig.start(Step::Survivors);
+            rig.run.host.clear();
+            rig.enter(Step::Throw);
             let me = &mut rig.run.player;
-            (me.x, me.z, me.yaw, me.pitch) = (0.39, -5.6, yaw, pitch);
-            rig.command(Command::Use);
+            (me.x, me.z, me.yaw, me.pitch) = (0.39, -48.6, yaw, pitch);
+            assert!(rig.run.rounds(Gun::Gatling).is_none());
+            rig.command(Command::SelectGatling);
+            rig.tick(IDLE);
+            let cast_at = rig.run.t;
             rig.command(Command::Ordnance);
             assert_eq!(rig.run.step, Step::Inbound);
             let mut snapshot: Option<Thrown> = None;
@@ -47,7 +52,7 @@ fn the_beacon_is_released_from_the_hand_and_lands_on_its_clock_from_every_look()
                 // A repeated call can neither restart the throw nor call twice.
                 rig.command(Command::Ordnance);
                 rig.tick(IDLE);
-                let t = rig.run.t;
+                let t = rig.run.t - cast_at;
                 if t < 0.66 - 1e-9 {
                     assert!(rig.run.thrown.is_none());
                 }
@@ -63,10 +68,47 @@ fn the_beacon_is_released_from_the_hand_and_lands_on_its_clock_from_every_look()
             let cues: Vec<_> = rig.log.fx.iter().filter(|(name, ..)| CUES.contains(name)).collect();
             assert_eq!(cues.iter().map(|(name, ..)| *name).collect::<Vec<_>>(), CUES);
             for ((name, _, t), at) in cues.iter().zip(AT) {
-                assert!(*t >= at - 1e-9 && *t <= at + DT + 1e-9, "{name} at {t} s");
+                let elapsed = *t - cast_at;
+                assert!(elapsed >= at - 1e-9 && elapsed <= at + DT + 1e-9, "{name} at {elapsed} s");
             }
             casts += 1;
         }
     }
     assert_eq!(casts, 25);
+}
+
+#[test]
+fn orbital_delivery_must_be_collected_in_the_airlock_before_the_vault_opens() {
+    let mut rig = Rig::new(file("Tala", Some(Gun::Jovian)), PLAIN);
+    rig.start(Step::Search);
+    rig.run.player.z = 294.1;
+    rig.command(Command::Use);
+    assert_eq!(rig.run.step, Step::Breach);
+    rig.command(Command::Ordnance);
+    assert_eq!(rig.run.step, Step::Breach);
+    assert_eq!(rig.run.rounds(Gun::Gatling), None);
+    rig.start(Step::Survivors);
+    rig.at_archive();
+    rig.run.host.clear();
+    rig.run.route.linked = [true, true];
+    rig.run.player.z = -48.5;
+    rig.tick(IDLE);
+    assert_eq!(rig.run.step, Step::Throw);
+    rig.command(Command::Ordnance);
+    assert_eq!(rig.run.step, Step::Throw, "calling alone cannot select a payload");
+    rig.command(Command::SelectGatling);
+    rig.command(Command::Ordnance);
+    assert_eq!(rig.run.step, Step::Throw, "selection and cast need distinct input ticks");
+    rig.tick(IDLE);
+    rig.command(Command::Ordnance);
+    rig.ticks(152, IDLE);
+    assert_eq!(rig.run.step, Step::Heavy);
+    let drop = rig.run.thrown.expect("orbital supply");
+    assert!((-52.7..=-47.5).contains(&drop.z));
+    rig.run.player.z = drop.z;
+    rig.run.player.x = drop.x;
+    rig.command(Command::Use);
+    assert_eq!(rig.run.step, Step::Vault);
+    assert_eq!(rig.run.rounds(Gun::Gatling), Some(72));
+    assert!(rig.run.thrown.is_none());
 }

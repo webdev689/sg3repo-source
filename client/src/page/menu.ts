@@ -3,12 +3,13 @@
 // and practice buttons, the line a screen reader is told and the covering line. The game opens each menu with the
 // state it shows; each choice goes back to it. The settings are kept in the browser, as the reference keeps them.
 import type { Choice, Loading, Menu, MenuSaid, Paused, Prefs, SkipLabel, ToGame } from '../platform/messages.ts';
-import { openAccount, openCreate, openHistory } from './menuForms.ts';
+import { openAccount, openCreate, openHistory, openLocalPilot } from './menuForms.ts';
 import { faces } from '../platform/fonts.ts';
 import { MARKUP, STYLE } from './menuLook.ts';
 import { menuPad, PadEdges, type Panel, recordFocus, recordKeys, TAB_COUNT } from './menuKeys.ts';
-import { faceless, pausedCard } from './menuPauseText.ts';
-import { clearCard, completeCard, crest, defeatCard, freshPrefs } from './menuText.ts';
+import { packItems, type Item } from './pauseInventory.ts';
+import { pausedCard } from './menuPauseText.ts';
+import { clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
 /** Where the reference keeps the settings in the browser. */
 export const PREFS_KEY = 'stargrim.hollow-orbit.3.mix';
@@ -27,6 +28,7 @@ export function readPrefs(kept: string | null, steady: boolean): Prefs {
         assist: read.assist !== false,
         story: !!read.story,
         volume: clamp(read.volume),
+        ...(typeof read.speech === 'number' ? { speech: clamp(read.speech) } : {}),
         sens: clamp(Number(read.sens) || 1, 0.25, 2),
         saver: !!read.saver,
       };
@@ -47,9 +49,10 @@ const SKIP: Readonly<Record<SkipLabel, string>> = {
 /** What the canvas is named while the player takes the controls, by where. */
 const PLAYING = {
   title: 'Stargrim. Press Enter to start, B for the throw drill or V for the vault encounter.',
-  drill: 'Throw drill. Press G for a frag, Q for a beacon, H to change hands or P for the pause menu.',
+  drill:
+    'Throw drill. Press O to select the Gatling, Enter to arm and Q to throw. G for frag, H for hands, P for menu.',
   orbit: 'Vessel command bay',
-  raum: 'Raum. Move with WASD. Press P for controls.',
+  raum: 'Raum. Move with WASD. Press M for map, I for inventory, O for orbitals or P for controls.',
 } as const;
 
 /** What covers the stage, by why. */
@@ -74,6 +77,7 @@ export class Menus implements Panel {
   readonly panel: HTMLElement;
   /** The 2D layer's canvas over the game's, which the game draws its HUD on. */
   readonly overlay: HTMLCanvasElement;
+  readonly foreground: HTMLCanvasElement;
   readonly page: Document;
   prefs: Prefs;
   /** Whether the screen is touched, where the settings offer the battery saver. */
@@ -86,6 +90,7 @@ export class Menus implements Panel {
   /** The pause menu's look at the run, kept so the record's erasing, kept back, returns to it. */
   private paused: Paused | null = null;
   private picture: ImageBitmap | null = null;
+  private actor: ImageBitmap | null = null;
 
   /** Builds the stage round `canvas` on `page`, its settings read from `storage` and sent with `send`; `gesture` hears
    *  each key and press in a menu, as the browser lets sound start only on one. */
@@ -112,6 +117,7 @@ export class Menus implements Panel {
     }
     this.panel = this.part('panel');
     this.overlay = this.part<HTMLCanvasElement>('overlay');
+    this.foreground = this.part<HTMLCanvasElement>('foreground');
     const view = page.defaultView ?? window;
     let kept: string | null = null;
     try {
@@ -126,9 +132,15 @@ export class Menus implements Panel {
       this.gesture(event);
       recordKeys(this, event);
     });
-    this.panel.addEventListener('pointerdown', () => this.panel.removeAttribute('data-pad'));
-    for (const part of [this.panel, this.part('skip'), this.part('practice')])
+    // The opening can reach the first playable frame entirely through menus.
+    // Carry the player's input method into the HUD before they touch the canvas.
+    for (const part of [this.panel, this.part('skip'), this.part('practice')]) {
+      part.addEventListener('pointerdown', (event) => {
+        this.panel.removeAttribute('data-pad');
+        this.choose({ kind: 'pointer', touch: event.pointerType === 'touch' });
+      });
       part.addEventListener('mousedown', (event) => this.gesture(event));
+    }
     // Heard before the window, where the game hears its keys: while a menu is open, every key pressed is the menu's.
     page.addEventListener('keydown', (event) => this.routeKeys(event));
     this.part('cut').onclick = () => this.choose({ kind: 'skip' });
@@ -138,7 +150,6 @@ export class Menus implements Panel {
     ] as const) {
       const jump = this.part(id);
       jump.onclick = () => this.choose({ kind: 'practice', drill });
-      jump.onpointerdown = (event) => this.choose({ kind: 'pointer', touch: event.pointerType === 'touch' });
     }
   }
 
@@ -149,6 +160,11 @@ export class Menus implements Panel {
         this.prefs = said.prefs;
         if (said.menu) this.open(said.menu);
         else this.close();
+        return;
+      case 'pauseActor':
+        this.actor?.close();
+        this.actor = said.picture;
+        this.drawActor();
         return;
       case 'portrait':
         this.picture?.close();
@@ -226,6 +242,15 @@ export class Menus implements Panel {
     context?.drawImage(this.picture, 0, 0);
   }
 
+  private drawActor(): void {
+    if (!this.actor || this.route !== 'paused') return;
+    for (const canvas of this.panel.querySelectorAll<HTMLCanvasElement>('canvas.pauseActor')) {
+      canvas.width = this.actor.width;
+      canvas.height = this.actor.height;
+      canvas.getContext('2d')?.drawImage(this.actor, 0, 0);
+    }
+  }
+
   pauseSelect(index: number, focus = true): void {
     this.pauseTab = (index + TAB_COUNT) % TAB_COUNT;
     for (let j = 0; j < TAB_COUNT; j++) {
@@ -275,7 +300,8 @@ export class Menus implements Panel {
     panel.className = (field ? 'field' : kind === 'complete' ? 'end' : 'center') + ' view-' + kind;
     switch (menu.kind) {
       case 'account':
-        openAccount(this, menu.storable);
+        if (menu.online) openAccount(this, menu.storable);
+        else openLocalPilot(this, menu.storable);
         break;
       case 'create':
         openCreate(this, menu);
@@ -290,7 +316,7 @@ export class Menus implements Panel {
         panel.innerHTML = clearCard();
         this.click('keep', () => {
           if (this.paused) this.open(this.paused);
-          this.pauseSelect(4);
+          this.pauseSelect(TAB_COUNT - 1);
           recordFocus(this.part('clear'));
         });
         this.click('erase', () => {
@@ -318,10 +344,11 @@ export class Menus implements Panel {
       case 'complete':
         panel.innerHTML = completeCard(menu.tags, menu.practice);
         this.click('finish', () => this.choose({ kind: 'finish' }));
+        if (!menu.practice) this.click('board', () => this.choose({ kind: 'board' }));
         break;
     }
     // Keep keyboard focus inside the active panel. Never open a touch keyboard on entry.
-    const first = FIRST[kind];
+    const first = menu.kind === 'complete' && !menu.practice ? 'board' : FIRST[kind];
     if (first) this.part(first).focus();
     else (panel.firstChild as HTMLElement | null)?.focus?.({ preventScroll: true });
   }
@@ -329,16 +356,27 @@ export class Menus implements Panel {
   private openPaused(run: Paused): void {
     this.paused = run;
     this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen);
-    this.part('callsign').textContent = run.alias;
-    if (faceless(run.step)) {
-      const face = this.part('face');
-      face.hidden = true;
-      face.parentElement?.insertAdjacentHTML('beforeend', crest);
-    } else this.drawPortrait();
+    for (const name of this.panel.querySelectorAll('[data-alias]')) name.textContent = run.alias;
+    for (const arrow of this.panel.querySelectorAll<HTMLButtonElement>('[data-turn]')) {
+      this.click(arrow.id, () =>
+        this.choose({ kind: 'turnCommander', direction: arrow.dataset['turn'] === 'left' ? -1 : 1 }),
+      );
+    }
+    this.drawActor();
+    bindInventory(this, run);
+    this.click('inspectSquad', () => this.pauseSelect(1));
     this.pauseSelect(0, false);
     for (let i = 0; i < TAB_COUNT; i++) this.click('pauseTab' + i, () => this.pauseSelect(i));
     this.values();
-    for (const name of ['volume', 'sens', 'steady', 'assist', 'story', ...(this.touchScreen ? ['saver'] : [])])
+    for (const name of [
+      'volume',
+      'speech',
+      'sens',
+      'steady',
+      'assist',
+      'story',
+      ...(this.touchScreen ? ['saver'] : []),
+    ])
       this.part<HTMLInputElement>(name).oninput = (event) => this.changed(event.target as HTMLInputElement);
     this.click('continue', () => this.resume());
     this.click('return', () => this.choose({ kind: 'saveTitle' }));
@@ -358,6 +396,8 @@ export class Menus implements Panel {
   private values(): void {
     const volume = this.page.getElementById('valvolume');
     const sens = this.page.getElementById('valsens');
+    const speech = this.page.getElementById('valspeech');
+    if (speech) speech.textContent = Math.round((this.prefs.speech ?? 1) * 100) + '%';
     if (volume) volume.textContent = Math.round(this.prefs.volume * 100) + '%';
     if (sens) sens.textContent = this.prefs.sens.toFixed(2) + '×';
   }
@@ -367,6 +407,8 @@ export class Menus implements Panel {
     const held = this.panel.contains(this.page.activeElement);
     this.panel.hidden = true;
     this.panel.innerHTML = '';
+    this.actor?.close();
+    this.actor = null;
     this.route = '';
     if (held) this.canvas.focus({ preventScroll: true });
   }
@@ -377,7 +419,7 @@ export class Menus implements Panel {
     if (key === 'm') {
       this.prefs = { ...this.prefs, volume: this.prefs.volume ? 0 : 0.78 };
       this.send({ kind: 'prefs', prefs: this.prefs });
-    } else if ((key === 'escape' || key === 'p') && this.route === 'paused') this.resume();
+    } else if (['escape', 'p', 'i'].includes(key) && this.route === 'paused') this.resume();
     else if (key === 'escape' && this.route === 'policy') this.page.getElementById('backPolicy')?.click();
   }
 
@@ -395,4 +437,42 @@ export class Menus implements Panel {
     if (target.matches?.('button') && ['enter', ' '].includes(key)) return;
     if (!event.repeat) this.action(key);
   }
+}
+
+function bindInventory(menu: Menus, run: Paused): void {
+  const items = packItems(run);
+  const bag = items.filter((item) => item.available);
+  const action = menu.part<HTMLButtonElement>('packAction');
+  let selected = bag.find((item) => item.id === (run.support?.active ? 'Support' : 'Primary')) ?? bag[0] ?? items[0]!;
+  function select(item: Item) {
+    selected = item;
+    menu.part('itemInfo').innerHTML = `${item.art}<div><b>${item.name}</b><span>${item.detail}</span></div>`;
+    for (const element of menu.panel.querySelectorAll<HTMLElement>('[data-item]'))
+      element.setAttribute('aria-pressed', String(element.dataset['item'] === item.id));
+    action.hidden = !item.action && item.id !== 'Tags';
+    action.textContent = item.id === 'Tags' ? 'Read' : item.action === 'reload' ? 'Reload' : 'Equip';
+  }
+  function grid() {
+    const rows = bag.map(
+      (item) =>
+        `<button id="slot${item.id}" class="pSlot" data-item="${item.id}" aria-label="Inspect ${item.name}">${item.art}${item.count ? `<b>${item.count}</b>` : ''}</button>`,
+    );
+    menu.part('packGrid').innerHTML =
+      rows.join('') + '<span class="pSlot" aria-hidden="true"></span>'.repeat(18 - rows.length);
+    for (const item of bag) menu.click('slot' + item.id, () => select(item));
+    select(selected);
+  }
+  for (const item of items.slice(0, 5)) menu.click('equip' + item.id, () => select(item));
+  grid();
+  let sorted = false;
+  menu.click('sortPack', () => {
+    sorted = !sorted;
+    bag.sort((a, b) => (sorted ? a.name.localeCompare(b.name) : items.indexOf(a) - items.indexOf(b)));
+    menu.part('sortPack').setAttribute('aria-pressed', String(sorted));
+    grid();
+  });
+  menu.click('packAction', () => {
+    if (selected.action) menu.choose({ kind: 'packAction', action: selected.action });
+    else if (selected.id === 'Tags') menu.pauseSelect(1);
+  });
 }

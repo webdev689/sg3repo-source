@@ -18,13 +18,14 @@ export type Config = Readonly<Partial<Record<Field | 'officer', unknown>>> | nul
 
 /** The choices of each field, by name, in the order a look's indices count them. */
 export const options: Readonly<Record<Field, readonly string[]>> = {
-  face: ['Angular', 'Fine', 'Broad', 'Round'],
   skin: ['Tone 01', 'Tone 02', 'Tone 03', 'Tone 04', 'Tone 05', 'Tone 06'],
-  hair: ['Shaven', 'Side part', 'Coils', 'Undercut', 'Tied back', 'Bob'],
+  headset: ['No hat', 'Service cap', 'Watch cap', 'Beret'],
+  hair: ['Bald', 'Crop', 'Side part', 'Curls', 'Swept back', 'Tied back'],
   beard: ['Clean', 'Stubble', 'Mustache', 'Goatee', 'Boxed', 'Full'],
-  color: ['Black', 'Umber', 'Copper', 'Wheat', 'Ash', 'Silver'],
-  headset: ['In-ear', 'Relay', 'Isolation', 'Recon'],
-  outfit: ['Field', 'Refiner', 'Harvester', 'Bastion'],
+  color: ['Black', 'Brown', 'Auburn', 'Sand', 'Silver', 'White'],
+  // Index 3 predates the Commander rig and remains the Envoy alias for old saves.
+  outfit: ['Fleet officer', 'Flight jacket', 'Envoy', 'Envoy', 'Militia fatigues'],
+  face: ['Angular', 'Fine', 'Broad', 'Round'],
 };
 
 /** A new recruit's look. */
@@ -34,19 +35,19 @@ export const defaults: Readonly<Record<Field, number>> = {
   hair: 1,
   beard: 1,
   color: 1,
-  headset: 1,
-  outfit: 0,
+  headset: 0,
+  outfit: 4,
 };
 
 /** The officer's look. */
 export const commander: Readonly<Look> = {
   face: 2,
   skin: 3,
-  hair: 3,
+  hair: 4,
   beard: 5,
   color: 4,
-  headset: 2,
-  outfit: 3,
+  headset: 1,
+  outfit: 0,
   officer: true,
 };
 
@@ -61,14 +62,14 @@ export const hairs: readonly Hair[]=[
  ['#22232a','#575256','#8e8886','#beb8ae','#eee1ca']
 ];
 
-/** The uniform palettes, by `outfit`; the officer wears the fifth. */
+/** Comms colours matched to graphite, suede, wool and the wreck's patched canvas. */
+const envoy: Ramp = ['#362f29', '#574b40', '#a28b73', '#bca78a', '#e8d4ad', '#96612c', '#e7c280'];
 // prettier-ignore
 export const suits: readonly Ramp[]=[
- ['#181616','#2e2924','#453c31','#685945','#90826c','#702f2e','#baa17f'],
- ['#0b1019','#161d28','#212d48','#213e81','#5068a3','#c5882c','#f6c96a'],
- ['#0e1514','#17211f','#22352b','#1b5134','#3e7b53','#dbc99f','#d8a756'],
- ['#0f121b','#202133','#332d47','#594974','#8672a1','#a4a4b5','#eadfcb'],
- ['#0e141a','#181e27','#28343e','#435663','#71828a','#ae8350','#edd5a5']
+ ['#0e141a','#181e27','#28343e','#435663','#71828a','#ae8350','#edd5a5'],
+ ['#180f0f','#291a17','#4b2e21','#744e37','#ac7753','#bca78a','#e8d4ad'],
+ envoy, envoy,
+ ['#101516','#252926','#45493b','#6d6b52','#918967','#64523d','#bbab86']
 ];
 
 /** The comms gear's palette. */
@@ -83,7 +84,7 @@ export const mix=(a:string,b:string,t:number)=>'#'+[1,3,5].map(i=>Math.round(par
 export function style(v:Config):Look{
  const o={...defaults,officer:v?.officer===true}
  for(const k of Object.keys(options) as Field[]){
-  const a=v?.[k]
+  const a=k==='outfit'&&v?.outfit===3?2:v?.[k]
   if(typeof a==='number'&&Number.isInteger(a)&&a>=0&&a<options[k].length)o[k]=a
  }
  return o

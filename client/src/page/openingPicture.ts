@@ -32,13 +32,24 @@ export class Picture {
     this.context = context;
   }
 
-  /** Shows the frame the film's `video` holds now; the canvas keeps it until the next. */
-  paint(video: GPUCopyExternalImageSource): void {
-    this.device.queue.copyExternalImageToTexture(
-      { source: video },
-      { texture: this.context.getCurrentTexture() },
-      FILM,
-    );
+  private staging?: OffscreenCanvasRenderingContext2D;
+
+  /** Some decoders expose a video frame to Canvas2D but cannot import it into this GPU directly. */
+  paint(video: GPUCopyExternalImageSource & CanvasImageSource): void {
+    const target = { texture: this.context.getCurrentTexture() };
+    if (!this.staging) {
+      try {
+        this.device.queue.copyExternalImageToTexture({ source: video }, target, FILM);
+        return;
+      } catch (error) {
+        if (!(error instanceof DOMException) || error.name !== 'OperationError') throw error;
+        const staging = new OffscreenCanvas(FILM.width, FILM.height).getContext('2d', { alpha: false });
+        if (!staging) throw error;
+        this.staging = staging;
+      }
+    }
+    this.staging.drawImage(video, 0, 0, FILM.width, FILM.height);
+    this.device.queue.copyExternalImageToTexture({ source: this.staging.canvas }, target, FILM);
   }
 
   /** Gives the device back. */

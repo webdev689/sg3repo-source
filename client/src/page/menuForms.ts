@@ -4,8 +4,12 @@ import type { Menu } from '../platform/messages.ts';
 import type { Menus } from './menu.ts';
 import {
   accountCard,
+  ALIAS,
+  ALIAS_REFUSED,
+  localPilotCard,
   createCard,
   entryRefusal,
+  features,
   historyCard,
   historyList,
   memoryOf,
@@ -49,9 +53,28 @@ function choose(
   return update;
 }
 
-/** Registration, or a returning player's sign-in, progress kept in the browser where `storable`. Its entry goes to the
- *  game, which registers or signs in with the accounts; their refusal comes back in their own words
- *  (`accountRefused`). */
+/** The local room already loaded any save before the crossing. Only a new pilot needs a callsign. */
+export function openLocalPilot(menus: Menus, storable: boolean): void {
+  menus.panel.innerHTML = localPilotCard(storable);
+  const fields = menus.part<HTMLFormElement>('signup');
+  const alias = menus.part<HTMLInputElement>('alias');
+  alias.oninput = () => {
+    menus.part('counter').textContent = alias.value.length + ' / 18';
+    menus.part('err').textContent = '';
+  };
+  fields.onsubmit = (event) => {
+    event.preventDefault();
+    const name = alias.value.trim();
+    if (!ALIAS.test(name)) {
+      menus.part('err').textContent = ALIAS_REFUSED;
+      alias.focus();
+      return;
+    }
+    menus.choose({ kind: 'localPilot', alias: name });
+  };
+}
+
+/** Online registration or sign-in. Refusals come back in the account service's own words. */
 export function openAccount(menus: Menus, storable: boolean, returning = false): void {
   menus.panel.innerHTML = accountCard(storable, returning);
   const fields = menus.part<HTMLFormElement>('signup');
@@ -110,12 +133,22 @@ export function openCreate(menus: Menus, menu: Extract<Menu, { kind: 'create' }>
   menus.part('callsign').textContent = menu.alias;
   const look: Record<string, number> = { ...menu.look };
   const original = { ...look };
+  let facing = 0;
+  const rotate = (direction: -1 | 0 | 1) => {
+    const views = ['Front', 'Front R', 'Right', 'Rear R', 'Rear', 'Rear L', 'Left', 'Front L'];
+    facing = direction === 0 ? 0 : (facing + direction + views.length) % views.length;
+    menus.part('heading').textContent = views[facing]!;
+    menus.choose({ kind: 'turnCommander', direction });
+  };
+  menus.click('turnLeft', () => rotate(-1));
+  menus.click('turnRight', () => rotate(1));
   const told = () => menus.choose({ kind: 'look', look: { ...look } });
-  const redraw = Object.entries(menu.options).map(([key, list]) =>
+  const redraw = features(menu.options).map(([key, list]) =>
     choose(menus, key, list, look, () => menus.drawPortrait(), told),
   );
   menus.click('undoLook', () => {
     Object.assign(look, original);
+    rotate(0);
     for (const update of redraw) update(false);
     told();
   });

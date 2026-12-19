@@ -28,8 +28,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   mission already carries what it plays of the later packages, matching the newest. Their other kits (the Panther and
   its driving, Raum's Sol Court, Conquest, the vessel's stations, the civilians, soldiers seen walking and firing, the
   deaths) come as ChatGPT builds each in Stargrim's client ([[Playable ChatGPT Builds Target SG3 Directly]]). The
-  owner's v3 mix ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]]) supplies the mission and the game
-  sound commands. The opening film keeps its timed score.
+  expanded introduction follows [[First Contact]] through the four passages to the orbital lesson, Bulwark
+  and Homecoming. [[The Original Audio v15 Mix]] supplies the game and films. Use the verified external kit
+  in [[Checking the Stargrim Builds]]. The portable recruit desk still needs hosted squad persistence.
   Other open choices are in [[The Stargrim Builds' Proposals]].
 - **Not yet tried**: two players in one room, a real device's GPU, the boss, the meeting and the orbit side by side with
   ChatGPT's build. A tab other than the one signing in keeps the guest's token until it reloads.

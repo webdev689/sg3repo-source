@@ -1,15 +1,45 @@
 // The light ChatGPT's wreck and Raum bring to the world's shader, in WGSL: `Wreck.lighting` (wreck/wreck.js),
-// `Raum.lighting` and `Raum.sky` (field/field.in.js), translated line for line from their GLSL, each spliced where
+// `Raum.lighting` and `Raum.sky` (field/field.in.js), adapted from their GLSL, each spliced where
 // `src/render.js` splices it. They read the shader's own names: `world`, `col`, `mode`, `eye`, `uv`, `dist`, `fog`,
 // `skyTime`, `ray`, `c`, `sun`, and its `hash`, `cloud` and `floor_mod` (GLSL's `mod`, which floors).
 
 /** The wreck's world-locked light bake, on every inside surface but sprites. */
 export const WRECK_LIGHTING = /* wgsl */ `
- if(mode!=2 && world.z<6.2 && world.z> -86.1) {
-    let d=-world.z; let ax=abs(world.x);
+ // The original rooms retain their local light coordinates on the longer keel.
+ // The conduits have their own work lamps on a twelve metre pitch.
+ let drZ=world.z;
+ let drPass=(drZ> -48. && drZ<62.) || (drZ>77. && drZ<189.) ||
+            (drZ>204. && drZ<284.) || (drZ>302. && drZ<426.);
+ if (drPass && mode!=2) {
+    let amber=drZ>204. && drZ<284.;
+    let lower=drZ<62.;
+    let iso=drZ>77. && drZ<189.;
+    let poolTint=select(select(vec3f(.42,.76,.79),vec3f(.97,.53,.22),amber),
+                        select(vec3f(.32,.64,.93),vec3f(.94,.28,.19),lower),iso||lower);
+    let pool=abs(floor_mod(drZ,12.)-6.);
+    let direct=1.-smoothstep(.06,4.2,pool);
+    let spill=1.-smoothstep(.1,1.9,6.-pool);
+    let flash=sin(skyTime*1.53+floor(drZ/12.)*2.);
+    let rays=drZ+world.x*.38-world.y*.27;
+    let band=1.-smoothstep(.023,.111,abs(fract(rays*2.)-.5));
+    let rake=smoothstep(.2,1.,spill)*(1.-band);
+    let shafts=vec3f(.18,.22,.24)*rake;
+    let shadow=1.-.42*(1.-smoothstep(.01,.26,abs(floor_mod(drZ,4.)-2.)));
+    let ambient=select(vec3f(.36,.49,.61),vec3f(.38,.34,.46),lower);
+    let nearshade=mix(.05,.22,smoothstep(1.,4.,dist));
+    let light=ambient+poolTint*direct*(.93+.045*flash)+shafts+vec3f(.17,.21,.24)*spill;
+    let emission=smoothstep(.43,.79,max(max(col.r,col.g),col.b));
+    col=col*mix(light*shadow,vec3f(1.08),emission)+poolTint*nearshade*.13*direct;
+    // The grilles leave a shallow wedge of particulate backscatter.
+    col+=vec3f(.011,.018,.02)*rake*smoothstep(1.,6.,dist);
+ } else if(mode!=2 && world.z<436.2 && world.z> -86.1) {
+    let shift=select(select(0.,110.,drZ>=62.),select(220.,select(300.,430.,drZ>=426.),drZ>=284.),drZ>=189.);
+    let d=shift-world.z; let ax=abs(world.x);
     let nave=d>51.995&&d<80.005;
-    let wall=select(select(4.0,2.5,d>=80.0),9.0,nave);
-    let roof=select(select(4.83,4.0,d>=80.0),9.9,nave);
+    let archive=d>33. && d<48.;
+    let wing=archive || (d>16. && d<31.);
+    let wall=select(select(select(4.0,2.5,d>=80.0),9.0,nave),30.,wing);
+    let roof=select(select(select(4.83,4.0,d>=80.0),9.9,nave),8.,wing);
     let gap=wall-ax;
     let corner=max(0.,min(gap+max(0.,world.y),gap+max(0.,roof-world.y)));
     let reveal=.48+.52*smoothstep(.4,1.9,corner);
@@ -17,12 +47,27 @@ export const WRECK_LIGHTING = /* wgsl */ `
     let pools=1.-smoothstep(.05,4.67,strip);
     let center=1.-smoothstep(.0,4.,ax);
     let darkedge=smoothstep(.35,1.9,world.y);
-    let bulb=1./(1.+dot(vec2f(strip,world.y-3.18),vec2f(strip,world.y-3.18))*2.+abs(gap-.67)*.87);
+    let bulb=1./(1.+dot(vec2f(strip,world.y-3.18),vec2f(strip,world.y-3.18))*2.+abs(ax-3.28)*.87);
     let split=1.-smoothstep(0.,3.8,abs(floor_mod(d+4.34,9.87)-4.935));
     var wash=vec3f(.4,.45,.53)+vec3f(.47,.66,.69)*pools*(.76+.24*center)+vec3f(.6,.51,.38)*split*(.86-.57*darkedge);
     wash+=vec3f(.48,.36,.28)*(1.-smoothstep(0.,3.,abs(d+5.35)));
-    var leftside=min(abs(d-11.82),min(abs(d-32.6),abs(d-46.7)));
+    var leftside=min(abs(d-4.82),min(abs(d-32.6),abs(d-46.7)));
     var rightside=min(abs(d-4.3),min(abs(d-23.7),abs(d-42.53)));
+    if(wing) {
+      // The passage's four-metre falloff used to swallow the entire wing.
+      // Pick out the three overhead drums and cast light down the crown.
+      let axial=abs(d-select(24.,40.,archive));
+      let lateral=min(abs(ax-8.5),min(abs(ax-18.5),abs(ax-26.)));
+      let skirt=1.-smoothstep(0.,5.,axial);
+      let drumLight=skirt*(1.-smoothstep(.2,3.8,lateral));
+      let crest=1.-smoothstep(.4,5.,abs(ax-14.9));
+      let spill=select(vec3f(.84,.51,.26),vec3f(.22,.53,.72),archive);
+      let cove=vec3f(.41,.48,.58)+spill*(.24*crest+.58*drumLight);
+      wash=mix(wash,cove+vec3f(.12,.16,.19)*split,smoothstep(3.2,6.,ax));
+      // Only the growth rooted in this room casts a stain on this wall.
+      leftside=select(50.,abs(d-46.7),archive);
+      rightside=abs(d-select(23.7,42.53,archive));
+    }
     if(nave) {
       let navePool=1.-smoothstep(0.,5.,abs(length(vec2f(world.x,d-68.))-4.));
       let edgeLight=1.-smoothstep(0.,3.,abs(floor_mod(d-1.,6.)-3.));
@@ -68,6 +113,13 @@ export const WRECK_LIGHTING = /* wgsl */ `
       let pulse=sin(skyTime*1.74+d*2.36-world.y*2.05);
       col.r+=glaze*(.03+.029*pulse);
     }
+    if(d>10. && d<16.) {
+      // Rust-red reflection below the two alarm housings. Live impacts
+      // on the shutter supply the stronger, transient point light.
+      let bars=vec2f((ax-.83)*1.64,(d-15.39)*.36);
+      let pool=max(0.,1.-dot(bars,bars));
+      shade+=vec3f(.48,.071,.027)*pool*pool*(1.-smoothstep(.02,.58,world.y));
+    }
     col*=mix(shade,vec3f(1.06),emission);
     col+=vec3f(.27,.034,.018)*red+vec3f(.18,.29,.3)*bulb;
     // A narrow shaft between the split shutters. Work in the projection
@@ -78,9 +130,10 @@ export const WRECK_LIGHTING = /* wgsl */ `
     let drHigh=max(eye.z,world.z)+4.1;
     for(var dr=0;dr<7;dr++){
       var vent=vec4f(1.,-72.14,5.42,9.32);
-      if(dr==0){vent=vec4f(1.,-2.51,2.31,4.51);}else if(dr==1){vent=vec4f(-1.,-13.07,2.36,4.5);}
+      if(dr==0){vent=vec4f(1.,-2.51,2.31,4.51);}else if(dr==1){vent=vec4f(-1.,-5.36,2.36,4.5);}
       else if(dr==2){vent=vec4f(1.,-27.09,2.35,4.51);}else if(dr==3){vent=vec4f(-1.,-37.85,2.34,4.51);}
       else if(dr==4){vent=vec4f(1.,-48.29,2.36,4.51);}else if(dr==5){vent=vec4f(-1.,-58.67,5.42,9.32);}
+      vent.y+=shift;
       if(vent.y<drLow||vent.y>drHigh||abs(eye.z-vent.y)>23.){continue;}
       let scaleW=select(1.,1.64,dr>4);
       let top=vent.w-.21*scaleW;
@@ -115,11 +168,16 @@ export const RAUM_LIGHTING = /* wgsl */ `
  let w=world;
  // The dense, blue spore layer lies below the sunlit crowns. It is
  // evaluated by distance so a lower rail gets a deeper horizon.
- let district=smoothstep(44.,128.,dist)*(1.-smoothstep(15.,69.,w.y));
+ let lowAir = 1.-smoothstep(14.,120.,eye.y);
+ let district=smoothstep(60.,260.,dist)*(1.-smoothstep(16.,69.,w.y));
+ // A long downward sightline crosses the spore inversion only near its feet.
+ // Dissolve both ships and terrain to the horizon before the 750 m clip plane.
+ let horizon=smoothstep(470.,670.,dist);
+ fog=mix(fog*(.39+.61*lowAir),1.,horizon);
  let air=cloud(w.xz*.023-vec2f(.019*skyTime,.0));
  col=mix(col,vec3f(.32,.34,.4),district*.31);
  col*=1.-.21*district*(1.-smoothstep(4.,21.,w.y));
- fog=mix(fog,min(.95,fog+.057+air*.091),district);
+ fog=min(1.,fog+district*(.027+air*.091)*(.46+.54*lowAir));
  // Project a smaller shifting layer of shade across the launch approach.
  let turf=smoothstep(-.18,.04,-w.y+.1)*smoothstep(-86.,-72.,-w.z);
  col*=1.-.18*turf*smoothstep(.48,.89,air);
@@ -132,7 +190,12 @@ export const RAUM_LIGHTING = /* wgsl */ `
  let p=floor(w.xz*16.)*.0625;
  let dHull=max(abs(p.x-.044*(p.y+86.))-13.,max(-86.-p.y,p.y-23.));
  let eyeMist=smoothstep(22.,138.,dist)*(1.-smoothstep(0.,32.,w.y));
- fog=clamp(fog*(.72+.28*smoothstep(115.,224.,dist))+eyeMist*.15,0.,1.);
+ fog=clamp(fog*(.72+.28*smoothstep(115.,224.,dist))+eyeMist*(.045+.09*lowAir),0.,1.);
+ // Scorched peat where the mission has physically excavated the ground.
+ if(w.y<-.002 && abs(w.x)<46. && w.z< -85. && w.z> -143.){
+   let burn=smoothstep(.001,.15,-w.y);
+   col=mix(col,col*vec3f(.36,.28,.26)+vec3f(.069,.032,.026)*air,burn);
+ }
  let light=smoothstep(.31,1.06,max(col.r,max(col.g,col.b)));
  if(mode!=2){
   let grit=hash(floor(w.xz*6.)+floor(w.y*6.)*vec2f(3.1,7.2));
@@ -167,13 +230,13 @@ export const RAUM_LIGHTING = /* wgsl */ `
    // Long cast penumbrae from the western growth, the standing reeds
    // and the overturned crystal at the convoy's near shoulder.
    let dl=vec2f(-.53,-1.);
-   var c=p-vec2f(-22.,-99.);
+   var c=p-vec2f(-55.,-96.);
    var fern=length(c+dl*clamp(-dot(c,dl)*.79,0.,17.));
-   c=p-vec2f(-8.,-123.);
+   c=p-vec2f(-15.,-146.);
    fern=min(fern,2.34*length(c+dl*clamp(-dot(c,dl)*.79,0.,4.)));
-   c=p-vec2f(11.,-124.);
+   c=p-vec2f(19.,-147.);
    fern=min(fern,1.8*length(c+dl*clamp(-dot(c,dl)*.79,0.,6.)));
-   c=p-vec2f(21.,-107.);
+   c=p-vec2f(57.,-116.);
    fern=min(fern,length(c+dl*clamp(-dot(c,dl)*.79,0.,14.)));
    brine*=.57+.43*smoothstep(1.6,4.7,fern+bands*.81);
    col*=mix(vec3f(1.),vec3f(brine*1.13,brine*1.14,.13+brine),soil);
@@ -193,23 +256,7 @@ export const RAUM_LIGHTING = /* wgsl */ `
 
 /** Raum's sky past the host's clouds and sun: a distant body's phase, ash banks and a beam. */
 export const RAUM_SKY = /* wgsl */ `
- let dst=normalize(vec3f(.333,.395,-1.));
- let tng=normalize(cross(dst,vec3f(0.,1.,0.)));
- let q=vec2f(dot(ray,tng),dot(ray,cross(tng,dst)))*6.05;
- let rr=dot(q,q);
- if(rr<1.08&&dot(dst,ray)>0.){
-   let limb=sqrt(max(0.,1.-rr));
-   let phase=dot(vec3f(q,limb),normalize(vec3f(-.87,.13,-.57)));
-   let plate=cloud(q*5.);
-   let bands=cloud(vec2f(q.x*1.7,q.y*21.+plate*1.24-q.x*6.+limb*1.6));
-   let silt=cloud(q*28.);
-   var lit=vec3f(.69,.62,.51)+vec3f(.24,.19,.16)*(bands+.58*plate+.24*silt);
-   lit=mix(lit,vec3f(.45,.47,.50),.22*(1.-limb));
-   var sph=mix(vec3f(.27,.34,.41),lit,smoothstep(-.22,.56,phase));
-   sph+=vec3f(.21,.16,.095)*exp(-limb*5.45)*(1.-q.x);
-   c=mix(c,sph,.64*smoothstep(.16,.48,ray.y)*(1.-smoothstep(.982,1.007,rr)));
-   c+=vec3f(.19,.14,.09)*max(0.,.52-q.x)*exp(-abs(1.-rr)*46.);
- }
+ c=lunarSky(ray,c,c,.63*smoothstep(.01,.31,ray.y));
  // Rolling, oblique ash banks. A thin upper layer blows to the east while
  // the low deck carries a torn shadow across the belly of the cloud.
  let wr=ray.xz/max(.17,ray.y+.14);
@@ -228,4 +275,6 @@ export const RAUM_SKY = /* wgsl */ `
  let beam=cloud(normalize(axis+.0001)*14.-wi*3.);
  c+=vec3f(.139,.099,.065)*smoothstep(.42,.82,beam)*exp(-sun*2.78)*(1.-smoothstep(.26,.61,ray.y));
  c+=vec3f(.12,.066,.04)*exp(-abs(ray.y-.075)*8.);
+ // Match the last ridge to the haze below the cloud layer during the high survey.
+ c=mix(c,haze,smoothstep(.04,.21,-ray.y)*smoothstep(29.,121.,eye.y));
 `;

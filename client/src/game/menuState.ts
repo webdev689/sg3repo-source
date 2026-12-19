@@ -3,7 +3,8 @@
 // the menu from it.
 import type { Fallen, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
 import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
-import { combatSteps, factionKeys, hypot, lostTeam } from '../mission/scene/shared.ts';
+import { tagAction } from '../mission/records.ts';
+import { factionKeys, lostTeam, manual } from '../mission/scene/shared.ts';
 
 /** What the menus show of the mission's parts: each gun as the arms name it, and the crew's options for a look. */
 export interface Kit {
@@ -19,8 +20,7 @@ function named(kit: Kit, gun: Gun): MenuGun {
 
 /** `run.readTag()`: the lost team member whose tag is in reach, in the steps tags are found in. */
 export function readTag(run: MissionState): (typeof lostTeam)[number] | null {
-  if (!['survivors', 'vault', 'breach'].includes(run.step)) return null;
-  return lostTeam.find((member) => hypot(member.x - run.p.x, member.z - run.p.z) < 2.72) ?? null;
+  return tagAction(run, run.profile.tags);
 }
 
 /** `pauseGun(k)`'s reading of the gun `k`: null where it is not carried. */
@@ -43,6 +43,7 @@ export function pausedOf(kit: Kit, run: MissionState, profile: MissionFile, play
   const team: Fallen[] = lostTeam.map(({ id, name, role, line }) => ({ id, name, role, line }));
   return {
     kind: 'paused',
+    ...(run.furthestZ !== undefined && { furthestZ: run.furthestZ }),
     step: run.step,
     alias: profile.alias,
     save: profile.save,
@@ -54,23 +55,29 @@ export function pausedOf(kit: Kit, run: MissionState, profile: MissionFile, play
     tags: profile.tags,
     starter: profile.starter,
     origin: profile.origin,
+    path: profile.path,
     outfit: kit.options['outfit']?.[profile.look.outfit] ?? '',
     live: live.length,
+    linked: run.sites.filter((site) => site.linked).length,
     mask: live.find((enemy) => enemy.kind === 'bulwark')?.mask || 0,
     recover: recover && { id: recover.id, name: recover.name },
     wave: run.wave,
     note: run.note && { who: run.note.who, text: run.note.text },
     primary: carried(kit, run, profile.starter),
     support: carried(kit, run, 'Gatling'),
+    ...(run.support && {
+      orbital: run.support.flight?.slot ?? run.support.selected,
+      ...(run.support.flight && { flightAge: run.support.flight.age }),
+    }),
     ordnance: run.ordnance,
     frags: run.frags,
     age: run.age,
     time: run.t,
-    evadeAt: run.evadeAt,
+    canOperate: manual.includes(run.step) && !!run.gun && (run.action === 'idle' || run.action === 'fire'),
+    boost: profile.boostPack ? Math.round((run.p.motion?.charge ?? 0) * 100) : null,
     hp: run.p.hp,
     stamina: run.p.stam,
     tired: run.p.tired,
-    combat: combatSteps.includes(run.step),
     team,
   };
 }
@@ -82,10 +89,11 @@ export function menuOf(
   run: MissionState,
   profile: MissionFile,
   storable: boolean,
+  online: boolean,
 ): Menu {
   switch (kind) {
     case 'account':
-      return { kind, storable };
+      return { kind, storable, online };
     case 'create':
       return { kind, alias: profile.alias, look: { ...profile.look }, options: kit.options };
     case 'history':

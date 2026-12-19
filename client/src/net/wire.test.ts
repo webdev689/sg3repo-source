@@ -87,11 +87,16 @@ const COMMANDS: MissionCommand[] = [
   'frag',
   'ordnance',
   'use',
-  'evade',
   'reload',
   'switch',
   'primary',
   'secondary',
+  'jump',
+  'crouch',
+  'selectGatling',
+  'selectSupply',
+  'selectStrike',
+  'cancelOrbital',
 ];
 
 /** The acts a pilot takes in tick `tick` where the run stands at `step`: through the title and the forms, a reel's

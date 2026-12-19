@@ -2,14 +2,17 @@
 // the transmat's induction pad, the Bulwark's lock warning, strike and rupture, the shot's flash and tracer, and the
 // lost team's tags.
 // Spatial effects receive the same world coordinates used by combat and interaction tests.
+import { deckLevel } from '../wreck/incline.ts';
 import type { Picture, Point } from '../render/g.ts';
-import { zoom } from '../render/geometry.ts';
-import type { Gun, Host, Shock, Volley } from '../run.ts';
+import { discharges } from './weaponFire.ts';
+import type { Host, Shock, Volley } from '../run.ts';
+import { castTalons, impactFront, lockColour } from './bulwarkFx.ts';
+import { craterDepth } from './destruction.ts';
 import { gold, ice, red } from './draw.ts';
-import { Arms, Hostiles } from './elsewhere.ts';
-import { edge, g, outside, prefs, profile, run } from './frame.ts';
+import { Hostiles } from './elsewhere.ts';
+import { g, outside, prefs, profile, run } from './frame.ts';
 import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
-import { weaponState } from './weapon.ts';
+import { warningFloor } from './warning.ts';
 import { creature, ring } from './world.ts';
 
 /** A 2D context a stamp is painted with. */
@@ -28,7 +31,34 @@ export function floorStamp(key: string, w: number, h: number, paint: (b: Brush) 
   return stamps.get(key)!;
 }
 /** `c` laid flat at height `y`, `w` by `d`, turned by `a`. */
-export function groundStamp(c: Picture, x: number, y: number, z: number, w: number, d: number, a = 0) {
+export function groundStamp(c: Picture, x: number, y: number, z: number, w: number, d: number, a = 0, soil = false) {
+  // Only subdivide decals that overlap uneven ground. Their height is deck-relative.
+  const radius = hypot(w, d) * 0.5;
+  const uneven = soil
+    ? run.craters.some((pit) => hypot(x - pit.x, z - pit.z) < pit.radius + radius)
+    : (!profile.drill && deckLevel(run.ramps, x, z) > 0) ||
+      run.ramps?.some(
+        (face) => x + radius >= face.x0 && x - radius <= face.x1 && z + radius >= face.z0 && z - radius <= face.z1,
+      );
+  if (uneven) {
+    const parts = Math.min(18, Math.max(1, Math.ceil(max(w, d) * 3)));
+    const sample = (u: number, v: number): Point => {
+      const dx = w * (u - 0.5),
+        dz = d * (v - 0.5);
+      const sx = x + dx * cos(a) - dz * sin(a),
+        sz = z + dx * sin(a) + dz * cos(a);
+      return [sx, y + (soil ? -craterDepth(sx, sz) : deckLevel(run.ramps, sx, sz)), sz];
+    };
+    for (let j = 0; j < parts; j++)
+      for (let i = 0; i < parts; i++) {
+        const l = i / parts,
+          r = (i + 1) / parts,
+          t = j / parts,
+          b = (j + 1) / parts;
+        g.tile(c, sample(l, t), sample(r, t), sample(r, b), sample(l, b), [l, t, r, b]);
+      }
+    return;
+  }
   const p = (u: number, v: number) =>
     [x + w * u * cos(a) - d * v * sin(a), y, z + w * u * sin(a) + d * v * cos(a)] as const;
   g.tile(c, p(-0.5, -0.5), p(0.5, -0.5), p(0.5, 0.5), p(-0.5, 0.5));
@@ -43,6 +73,10 @@ export function floorDamage() {
   for (const m of run.marks) {
     if (hypot(m.x - g.cam.x, m.z - g.cam.z) > 30) continue;
     const k = m.type;
+    // A fallen actor supplies its own pool on its landing frame. Keep the room stain
+    // as a fallback when the body has left the roster, and for pods and ruptures.
+    if (k === 'ichor' && run.host.some((e) => e.hp <= 0 && e.kind !== 'bulwark' && e.x === m.x && e.z === m.z))
+      continue;
     const c = floorStamp('floor' + k + (m.seed & 3), 56, 56, (b) => {
       const blood = k === 'ichor' || k === 'seep',
         split = k === 'fracture';
@@ -73,7 +107,7 @@ export function floorDamage() {
     });
     const k2 = m.radius * (0.5 + 0.5 * ease((run.t - m.born) * 3));
     const h = outside() && hypot(m.x, m.z + 101) < 1.83 ? 0.121 : 0.023;
-    groundStamp(c, m.x, h + Math.abs(m.seed % 13) * 0.00051, m.z, k2 * 2, k2 * 1.68, m.seed);
+    groundStamp(c, m.x, h + Math.abs(m.seed % 13) * 0.00051, m.z, k2 * 2, k2 * 1.68, m.seed, outside());
   }
 }
 // Rotor, shoe plates and articulated induction pylons. Three independent charge sectors.
@@ -226,39 +260,9 @@ export function inductionPad(t: number) {
 /** The Bulwark's locked strike `v`, marked on the floor as it charges. */
 export function warnVolley(e: Host, v: Volley, t: number) {
   const level = clamp((t - v.start) / (v.finish - v.start)),
-    color = level > 0.7 ? '#ffb04f' : '#fb5635';
-  for (const [a, b] of v.tracks) {
-    const l = hypot(b.x - a.x, b.z - a.z),
-      r = v.radius;
-    if (l < 0.01) {
-      ring(a.x, 0.091, a.z, r, color, 24, 0.026);
-      ring(a.x, 0.088, a.z, r * (1 - level * 0.96), gold, 14, 0.024);
-    } else {
-      const dx = (b.z - a.z) / l,
-        dz = (a.x - b.x) / l;
-      for (const p of [a, b]) ring(p.x, 0.091, p.z, r, color, 12, 0.017);
-      for (const j of [-1, 1])
-        g.rod(
-          [a.x + dx * r * j, 0.084, a.z + dz * r * j],
-          [b.x + dx * r * j, 0.084, b.z + dz * r * j],
-          0.025,
-          color,
-          4,
-        );
-      const u = (t * 1.5) % 1;
-      for (let q = 0; q < 5; q++) {
-        const m = (u + q) * 0.2;
-        g.rod(
-          [mix(a.x, b.x, m), 0.085, mix(a.z, b.z, m)],
-          [mix(a.x, b.x, m + 0.065), 0.085, mix(a.z, b.z, m + 0.065)],
-          0.026,
-          '#ffb066',
-          4,
-        );
-      }
-    }
-    g.glow(a.x, 0.16, a.z, 2.9, color, 0.59);
-  }
+    color = lockColour(v.phase, level);
+  castTalons(e, v, t);
+  warningFloor(v, level);
   const core = bulwarkPoint(e, bulwarkSites(e, t)[2]!, g.cam.yaw);
   g.glow(core.x - 0.12 * sin(g.cam.yaw), core.y, core.z + 0.12 * cos(g.cam.yaw), 2.1, color, 0.55 + level * 0.48);
   g.light(core.x, core.y, core.z, red, level * 0.51, 5.7);
@@ -313,7 +317,9 @@ function clawContact(v: Shock, t: number) {
 function blastWave(v: Shock, t: number) {
   clawContact(v, t);
   const dt = t - v.born,
-    inks = ['#751832', '#dc4352', '#ffbd63', '#9d2637', '#611531'];
+    low = v.phase === 3,
+    inks = low ? ['#914327', '#e66326', '#ffe59b'] : ['#751832', '#dc4352', '#ffbd63', '#9d2637', '#611531'];
+  impactFront(v, dt);
   for (const [a, b] of v.tracks) {
     const wide = hypot(a.x - b.x, a.z - b.z) < 0.05,
       n = wide ? 16 : 24;
@@ -327,7 +333,15 @@ function blastWave(v: Shock, t: number) {
       const x = mix(a.x, b.x, f) + cos(u) * amp * (0.4 + h * 0.56),
         z = mix(a.z, b.z, f) + sin(u) * amp * (0.4 + h * 0.56);
       const lift = ease(offset * 6) * (1 - ease((offset - 0.38) / 0.62));
-      crystal(x, z, (0.24 + h * 0.98) * lift, 0.24 * cos(u) * lift, 0.32 * sin(u) * lift, 0.125 * lift, inks);
+      crystal(
+        x,
+        z,
+        (low ? 0.12 + h * 0.1 : 0.24 + h * 0.98) * lift,
+        0.24 * cos(u) * lift,
+        0.32 * sin(u) * lift,
+        0.125 * lift,
+        inks,
+      );
       if (!(j % 5)) g.glow(x, 0.17, z, 1.4, red, 0.65 * lift);
     }
     if (wide && dt < 0.43) ring(a.x, 0.11, a.z, v.radius * ease(dt / 0.43), '#ff9352', 24, 0.018);
@@ -335,7 +349,7 @@ function blastWave(v: Shock, t: number) {
 }
 /** The Bulwark's strike and rupture, and the last shot's light, impact and tracer. */
 export function damageAndLight() {
-  const { t, trace: a, discharge: d, shock } = run;
+  const { t, discharge: d, shock } = run;
   if (shock) blastWave(shock, t);
   if (d) {
     const age = t - d.born,
@@ -357,59 +371,25 @@ export function damageAndLight() {
       g.box(x, y, z, w, w * 0.62, w * 1.78, j % 2 ? '#941f39' : '#c18462', rot + q * 9, q * 17);
     }
   }
-  if (!a || !run.gun) return;
-  const age = t - a.born - (({ Jovian: 0.024, Saturnian: 0.02 } as Partial<Record<Gun, number>>)[a.kind] || 0);
-  if (age < 0 || age > 0.119) return;
-  const col = (
-    {
-      Crimson: '#ff704f',
-      Gatling: '#ffd585',
-      Jovian: '#ffb459',
-      Dorset: '#ffb966',
-      Saturnian: '#65ff9a',
-    } as Record<Gun, string>
-  )[a.kind];
-  const p = run.p,
-    force = clamp(1 - age / 0.119);
-  if (!prefs.steady) g.light(p.x + sin(p.yaw), 1.4, p.z - cos(p.yaw), col, force * 0.75, 4.7);
-  if (a.impact) g.glow(a.x, a.y, a.z, 0.46 + force * 0.44, a.organic ? red : col, force * 0.93);
-  // Use the authored screen position of this animation cel. Move the start back into
-  // the scene by projecting along the same depth ray as the visible muzzle.
-  const m = Arms.muzzle?.(weaponState()) || (run.aim > 0.5 ? [384, 216] : [440, 251]);
-  if (age > (a.beam ? 0.092 : 0.055) || !m || !Number.isFinite(m[0] + m[1])) return;
-  // The muzzle as the hands are drawn on this screen, by its middle and its foot, and the screen's projection.
-  const [x, y] = [m[0] + edge.x - edge.w / 2, edge.h / 2 - m[1] - (edge.h - 432)],
-    f = (zoom(edge.w, edge.h)[1] * edge.h) / 2;
-  const c = g.cam,
-    dx = (x / f) * Math.tan(c.fov! * 0.5),
-    dy = (y / f) * Math.tan(c.fov! * 0.5);
-  const h = cos(c.pitch) - dy * sin(c.pitch),
-    n = 0.51;
-  const b: Point = [
-    c.x + n * (sin(c.yaw) * h + cos(c.yaw) * dx),
-    c.y + n * (sin(c.pitch) + cos(c.pitch) * dy),
-    c.z + n * (-cos(c.yaw) * h + sin(c.yaw) * dx),
-  ];
-  const u: Point = [a.x, a.y, a.z],
-    v = b.map((x, i) => mix(x, u[i]!, a.beam ? 0 : 0.01 + age * 0.6)) as unknown as Point;
-  g.rod(v, u, a.beam ? 0.007 : 0.0026, col, 4);
+  discharges();
 }
 /** The lost team's bodies and their tags, lit until recovered. */
 export function tags(t: number) {
   for (const m of lostTeam) {
     if (abs(m.z - g.cam.z) > 28) continue;
-    creature('fallen', 'idle', t, m.id, m.x, m.z);
+    const floor = deckLevel(run.ramps, m.x, m.z);
+    creature('fallen', 'idle', t, m.id, m.x, m.z, floor);
     const on = !(profile.tags & (1 << (m.id - 1))),
       lit = on ? gold : ice;
     const x = m.x - Math.sign(m.x) * 0.53,
       z = m.z + 0.21;
-    g.box(x, 0.062, z, 0.24, 0.11, 0.17, '#263745', 0.6);
-    g.box(x, 0.12, z, 0.166, 0.018, 0.094, '#0b161e', 0.6);
-    g.box(x, 0.137, z, 0.082, 0.018, 0.044, lit, 0.6);
-    g.rod([m.x, 0.061, m.z], [x, 0.071, z], 0.014, '#3c4347', 5);
+    g.box(x, floor + 0.062, z, 0.24, 0.11, 0.17, '#263745', 0.6);
+    g.box(x, floor + 0.12, z, 0.166, 0.018, 0.094, '#0b161e', 0.6);
+    g.box(x, floor + 0.137, z, 0.082, 0.018, 0.044, lit, 0.6);
+    g.rod([m.x, floor + 0.061, m.z], [x, floor + 0.071, z], 0.014, '#3c4347', 5);
     if (on) {
-      g.glow(x, 0.145, z, 0.53, lit, 0.61 + 0.35 * sin(t * 6));
-      g.glow(x, 0.15, z, 0.195, lit, 0.85);
+      g.glow(x, floor + 0.145, z, 0.53, lit, 0.61 + 0.35 * sin(t * 6));
+      g.glow(x, floor + 0.15, z, 0.195, lit, 0.85);
     }
   }
 }

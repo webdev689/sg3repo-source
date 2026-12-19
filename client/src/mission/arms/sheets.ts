@@ -52,7 +52,7 @@ export let live: Tone | null = null,
 /** The key of the weapon cel the view holds: '' after anything else drew into the shared cel. */
 export const shown = { last: '' };
 /** The small icon strip, and each gun's large icon as the world's pickup shows it. */
-export const iconAtlas: { small?: ImageBitmap } = {},
+export const iconAtlas: { small?: ImageBitmap; wind?: ImageBitmap } = {},
   pickups: Record<string, OffscreenCanvas> = {};
 /** The 192×108 cel the held weapon, the beacon throw and the frag throw each paint in. */
 export const rawCel = page(192, 108);
@@ -113,16 +113,20 @@ let started = false,
 export function boot(): Promise<void> {
   if (!started) {
     started = true;
-    ready = Promise.all([prepare(2), artPicture('mission/arms/icons'), artPicture('mission/arms/large')]).then(
-      ([, small, large]) => {
-        iconAtlas.small = small;
-        for (const [id, g] of Object.entries(guns)) {
-          const ctx = page(128, 56);
-          ctx.drawImage(large, 0, 56 * g.icon, 128, 56, 0, 0, 128, 56);
-          pickups[id] = ctx.canvas;
-        }
-      },
-    );
+    ready = Promise.all([
+      prepare(2),
+      artPicture('mission/arms/icons'),
+      artPicture('mission/arms/large'),
+      artPicture('mission/traversal/boost-wind'),
+    ]).then(([, small, large, wind]) => {
+      iconAtlas.small = small;
+      iconAtlas.wind = wind;
+      for (const [id, g] of Object.entries(guns)) {
+        const ctx = page(128, 56);
+        ctx.drawImage(large, 0, 56 * g.icon, 128, 56, 0, 0, 128, 56);
+        pickups[id] = ctx.canvas;
+      }
+    });
   }
   return ready;
 }

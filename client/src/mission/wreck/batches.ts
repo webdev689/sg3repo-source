@@ -12,8 +12,11 @@ import { canisters, compression, runDetails, shutter, terminal } from './fitting
 import { arc, cap, ring, shell } from './hull.ts';
 import { skin } from './skins.ts';
 import { stamp } from './stamps.ts';
+import { stretcher } from './stretcher.ts';
+import type { Ramps } from './incline.ts';
+import { hangar } from './hangar.ts';
 
-const supports = [-51.54, -47, -41, -33, -29, -21, -13.7, -7.4, -1.6, 4.6];
+const supports = [-51.54, -47, -41, -33, -29, -21, -10.1, -7.4, -1.6, 4.6];
 // Broken shutter assemblies. Each pair is specific to a damaged bulkhead.
 // The upper polygon and both lower jaw tips leave a full 5.4 m clear lane.
 const seals: readonly (readonly [number, number])[] = [
@@ -26,7 +29,7 @@ const seals: readonly (readonly [number, number])[] = [
 // remain visible edge-on as the camera drifts past the glass.
 const banks: readonly (readonly [number, number])[] = [
   [-1, 2.86],
-  [1, -11.44],
+  [1, -9.48],
   [-1, -16.64],
   [1, -24.9],
   [-1, -30.16],
@@ -36,7 +39,18 @@ const banks: readonly (readonly [number, number])[] = [
 ];
 
 /** The search gallery from `a` to `b`. */
-export function gallery(g: G, a: number, b: number): void {
+export function gallery(g: G, a: number, b: number, ramps: Ramps = []): void {
+  if (a === -34) {
+    passage(g, -16, b);
+    hangar(g, -31, -16, false, ramps);
+    passage(g, -33, -31);
+  } else if (a === -52) {
+    hangar(g, -48, -33, true, ramps);
+    passage(g, a, -48);
+  } else passage(g, a, b);
+}
+
+export function passage(g: G, a: number, b: number): void {
   const near = (z: number) => z >= a && z < b;
   for (const [z, s] of seals) if (near(z)) shutter(g, z, s);
   for (const [s, z] of banks) if (near(z)) canisters(g, s, z);
@@ -73,13 +87,14 @@ export function gallery(g: G, a: number, b: number): void {
   ] as const;
   for (const [s, z] of panels) if (z >= a && z < b) (z === -17 || z === -37 ? knockedOver : terminal)(g, s, z);
   const spars = [
-    [-1, -15.22],
     [1, -26.55],
     [-1, -40.18],
     [1, -49.16],
   ] as const;
   for (const [s, z] of spars) if (z >= a && z < b) crossing(g, z, s);
   for (let z = a + 1; z < b; z += 4) {
+    // The vent grilles and the pressure door replace the normal risers here.
+    if (z < -10.5 && z >= -16) continue;
     const s = z % 8 > 0.5 || z % 8 < -3 ? -1 : 1;
     debris(g, s, z, 4);
     // Exposed service risers and pierced witness tablets alternate.
@@ -98,6 +113,7 @@ export function gallery(g: G, a: number, b: number): void {
 
 /** The rear bulkhead behind the recruit, with its sealed hatch and the transfer bay's floor rings. */
 export function rear(g: G): void {
+  stretcher(g);
   cap(g, 6, 4, wreckH, 0, wreckH, -1);
   g.box(0, 2.25, 5.86, 4.55, 4.5, 0.25, black);
   g.box(0, 2.26, 5.69, 3.94, 4.24, 0.11, abyss);

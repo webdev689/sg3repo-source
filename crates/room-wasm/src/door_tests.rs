@@ -87,7 +87,8 @@ fn piloted(run: &Run, tick: u32) -> mission::Input {
         mission::Step::Create => vec![Act::Look { look: [1, 2, 3, 1, 2, 1, 0] }],
         mission::Step::History => vec![Act::History { origin: 2, path: 3 }],
         _ if tick.is_multiple_of(30) => vec![Act::Command(Command::Skip)],
-        _ if tick.is_multiple_of(60) => vec![Act::Command(Command::ALL[(tick / 60) as usize % Command::ALL.len()])],
+        // Offset by one tick as in the browser. Otherwise the skip above shadows every command.
+        _ if tick % 60 == 1 => vec![Act::Command(Command::ALL[(tick / 60) as usize % Command::ALL.len()])],
         _ => vec![],
     };
     let held = Held {

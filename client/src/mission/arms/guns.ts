@@ -1,6 +1,9 @@
 // The guns and the hands' release points, as The Hollow Orbit's `arms/arms.js` carries them. The rules read the same
 // figures; the drawing reads them with each gun's clips, the sheets' timing, which come with the art.
 
+import type { Projected } from '../render/g.ts';
+import type { Player } from '../run.ts';
+
 /** A clip of a weapon sheet: each cel's milliseconds, the sheet's columns, its length and whether it loops; the fire
  *  clips' recoil and events; the fluid gun's reservoir texels, `[texel, level, colour]` per cel. */
 export interface Clip {
@@ -107,6 +110,9 @@ export const fragRelease = { x: 490, y: 134, depth: 0.73 };
 
 /** The game's snapshot of the player's hands, as `Arms.draw` and `Arms.muzzle` read it. */
 export interface WeaponState {
+  motion?: Player['motion'];
+  bloom?: number;
+  gripPoint?: Projected;
   gun: string | null;
   action: string;
   aim: number;

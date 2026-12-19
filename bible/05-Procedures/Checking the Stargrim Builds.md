@@ -5,6 +5,8 @@ code:
   - tools/stargrim/packs.tsv
   - tools/stargrim/delivery.tsv
   - tools/stargrim/test_intake.py
+  - tools/stargrim/studio_kit.py
+  - tools/stargrim/test_studio_kit.py
   - tools/stargrim/test_derive_score.py
   - client/src/page/score.test.ts
   - tools/stargrim/check_mission.py
@@ -15,7 +17,7 @@ code:
 # Checking the Stargrim Builds
 
 Follow [[Integrating a ChatGPT Pull Request]]. Run from the root of the integration checkout.
-The [seven downloads](https://github.com/webdev689/sg3repo-source/releases/tag/sg3-handoff-1)
+The [original downloads](https://github.com/webdev689/sg3repo-source/releases/tag/sg3-handoff-1)
 hold the original packages. Keep both the cache and the extracted builds outside Git
 ([[Generated Files Stay Out of Git]]). The live game loads what it plays from Stargrim's own R2 bucket
 ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
@@ -34,7 +36,44 @@ A local fixture can supply room inputs for a preview. Keep gameplay decisions wi
 4. Check all five screen layouts in [[Integrating a ChatGPT Pull Request]]. Say which paths ran offline,
    in a browser or against a live room. Include the data the room must supply and how to repeat the checks.
 
-## Get a playable reference
+## Play the expanded introduction and v15 audio
+
+The game entry is `client/src/page/main.ts`. It starts the game worker. The compiled Rust mission and room
+share protocol 3393962747 and campaign fingerprint 439d0a1b61ba91d2. Use a fresh local profile in practice
+for the full introduction. Production profiles and audio preferences keep their existing keys.
+
+Place `Stargrim-Original-Audio-v15-Kit.zip` beside the checkout. This pack contains the cinematic tracks,
+art, rigs, room beds, music and effects used by this build. The pinned archive is 431704070 bytes. Its
+SHA-256 is `3d6295e1340771d3e5a7e7e8a2a26d7230b9add5d2c4563d180fb3c3f848a079`.
+The importer checks the archive and every selected file before publishing the new directory. The stage
+must be outside the checkout. Never replace an existing stage in place.
+
+```sh
+npm ci
+cargo xtask schema
+cargo xtask wasm
+python3 -B tools/stargrim/art.py --kit ../Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
+python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
+STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
+```
+
+For deployment, make the same ZIP available in the external asset cache before asking the art tool to
+fill missing objects. The original volumes alone cannot reconstruct the new route's assets.
+See [[The Art]], [[First Contact]] and [[The Original Audio v15 Mix]].
+
+- Check the ship crossing, high survey, wreck, worn militia commander and first control. Check traversal
+  and the wrist route through Triage, Pumps, Quarantine and Ossuary. Double back before the pressure door
+  and try the breakers in either order. Check grenade destruction and the orbital lesson before the Bulwark.
+- Verify the five door contacts, quiet tag recovery and safe playback distance. Confirm jumps, ledge grabs,
+  slides, boost, impacts and interrupted reloads. Skip into the transfer and walk into Sol Court. Check the
+  vessel round trip and the sky at both locations. Check the returning commander separately.
+- The **portable edition** in the kit is the exact review reference. Its README covers the offline builder.
+  Its `studio/offline/crew.cjs` and `studio/crew/` carry the local recruit desk, pledge, first hire, armory,
+  Relay and debrief. Those use per-commander local state. They are separate from hosted account and squad
+  persistence. The archive also includes the master prints, original instruments, QA and listening player.
+  Do not regenerate the native client's TypeScript with the portable packer.
+
+## Get an earlier playable reference
 
 Use Python 3.10 or later, Node 24 and the zstd command. Allow 9 GB of free space including scratch space.
 Choose a new output directory each time. The cache is reusable.
@@ -76,7 +115,7 @@ each run 20 seconds. The English caption track belongs beside the web film. See 
 - In the combined host, check that the root serves the page and the game remains under `/play/`
   ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]], [[Deploying]]).
 
-## Which build to use
+## Earlier reference packages
 
 - **Opening and mission.** Opening v8 owns the title loop. Activate it once. Use The Hollow Orbit v3.3.1
   for the recruit, wreck, Bulwark reveal, Fletcher and extraction. Keep SG3 accounts and the returning
@@ -93,11 +132,11 @@ each run 20 seconds. The English caption track belongs beside the web film. See 
 - **Vessel and worlds.** Keep the Vessel v0.4 station IDs, glass screens and Keel Yard material slots.
   The station table includes one passive repeater. Raum visitors and Conquest regions, missions and scores
   are preview data. Use [[Architecture]] and [[The Room]] for shared state and authoritative game rules.
-- **Audio.** SG3 uses the owner's 66 saved selections in `audio-v3`
+- **Audio.** The earlier release used the owner's 66 saved selections in `audio-v3`
   ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]]). The mission built by `--play` remains the
-  original offline reference. Use the SG3 client to check the new mix.
+  original offline reference. Use the v15 procedure above for the current mix.
 
-## Check the approved mix
+## Reproduce the earlier v3 mix
 
 Use an empty stage. The commands below need only the selected archive and its test code.
 
@@ -110,8 +149,7 @@ node --test client/src/page/score.test.ts client/src/page/scoreTables.test.ts cl
 
 The archive includes the mix export, selections, Freesound credits and a listening page. The game uses
 52 Freesound and 14 generated selections. All 21 gain changes are in the bank. Keep the WAVs at source level.
-For the full game, stage the six game downloads. Run `python3 -B tools/stargrim/art.py --stage ../sg3-reference`
-before `npm run dev`. This checks all art and builds the index and packed effects from the same archive.
+Use the earlier checkout to reproduce the old client.
 Check a canceled reload, a completed reload, a change of surface and a skipped awakening.
 
 ## Check the full game

@@ -1,14 +1,15 @@
 // The pictures Raum paints with the 2D context: the peat under the apron, the hull's plating, the district's facades
 // and the dithered smoke.
+import { routes, track } from './apron.ts';
 import { DeepReach } from '../wreck/wreck.ts';
 import { abs, cl, cos, floor, max, min, mix, pick, pow, R, rand, rgba, round, sin, sm } from './kit.ts';
 
 // Low-frequency iron silt and compression tracks give way to cracked,
 // drier ground around the transmat. All markings share the same material.
-/** The 1200×1000 peat the apron's tile shows, 25 pixels a metre. */
+/** The 1536×960 peat the apron shows, 16 pixels a metre. */
 export function peat(): OffscreenCanvas {
-  const w = 1200,
-    h = 1000,
+  const w = 1536,
+    h = 960,
     c = rgba(w, h),
     ctx = c.getContext('2d')!,
     im = ctx.createImageData(w, h),
@@ -26,8 +27,8 @@ export function peat(): OffscreenCanvas {
   for (let j = 0; j < h; j++)
     for (let i = 0; i < w; i++) {
       const k = (j * w + i) * 4,
-        x = (i - w * 0.5) / 25,
-        z = j / 25 - 125;
+        x = (i - w * 0.5) / 16,
+        z = j / 16 - 145;
       const field = noise(x * 0.43 + 12, z * 0.37) * 31 + noise(x * 1.2, z * 1.2) * 13;
       const chips = noise(i * 0.28, j * 0.28) * 12 + noise(i, j) * 8;
       const ridge = noise(x * 0.81, z * 4.3) * 9;
@@ -61,13 +62,34 @@ export function peat(): OffscreenCanvas {
     for (const s of [-1, 1])
       for (let i = 0; i < 292; i++) {
         const y = round(2.7 * i) + 23,
-          x = round(600 + lane * (179 + 52 * sin(y * 0.004)) + s * 24 + R(-2, 2));
+          x = round(w / 2 + lane * (119 + 36 * sin(y * 0.004)) + s * 16 + R(-2, 2));
         ctx.fillStyle = '#1c19242b';
         ctx.fillRect(x - 8, y, 15, 4);
         ctx.fillStyle = i % 4 === 0 ? '#85796833' : '#211d2233';
         ctx.fillRect(x - 6, y, 6, 2);
         ctx.fillRect(x, y + 1, 6, 2);
       }
+  // Low, broad pressure tracks lead off the road and fork at the transmat. They are stamped onto
+  // the ground itself, so explosions also cut through the tread marks and the edge markings.
+  for (const [tx, tz] of routes) {
+    for (let i = 0; i < 162; i++) {
+      const { x, z, a } = track(tx, tz, i / 162);
+      ctx.save();
+      ctx.translate((x + 48) * 16, (z + 145) * 16);
+      ctx.rotate(a);
+      for (const edge of [-1, 1]) {
+        ctx.fillStyle = '#191a2460';
+        ctx.fillRect(0, edge * 15 - 4, 4, 8);
+        ctx.fillStyle = '#98836488';
+        ctx.fillRect(0, edge * 15 - 4, 1, 8);
+        if (i % 14 < 9) {
+          ctx.fillStyle = '#deac5459';
+          ctx.fillRect(0, edge * 31, 5, 2);
+        }
+      }
+      ctx.restore();
+    }
+  }
   return c;
 }
 // Metal, scored along the direction of re-entry. A single paint layer is

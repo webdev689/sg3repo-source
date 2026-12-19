@@ -1,7 +1,5 @@
-// The comms head, 56×56: collar, face, hair and headset painted from flat ramps, pixel by pixel. The portrait shows
-// it with its own jacket; the figure and the meeting close-up paste the same head onto their bodies.
-
-import { skins } from './atlas.ts';
+// Radio and identity portraits only. The actor and the officer carry Commander v5's own head.
+import { rig, skins } from './atlas.ts';
 import { hairs, machine, mix, style, suits } from './look.ts';
 import type { Config, Hair, Look, Ramp } from './look.ts';
 import { canvas, draw, slot } from './pen.ts';
@@ -35,6 +33,19 @@ function collar(o:Look,a:Ramp,s:Ramp,h:Hair){
   p(edge,15,36,18,35,21,43,22,48,16,43)
   l(light,15,36,17,43);l(ink,16,40,19,40);r(badge,18,42,2,2);r(metal,18,42)
   if(o.officer){r(badge,4,48,7);r(badge,2,50,8);r(metal,6,48,4)}
+  else if(o.outfit===4){
+   // Dust-softened shirt seams and two overlapping folds of the recruit's scarf.
+   p(ink,15,41,19,41,24,45,28,47,28,55,23,53,18,48)
+   p('#473228',16,42,20,42,27,47,28,52,23,50,19,47)
+   l('#84593c',18,43,26,48);l('#674532',23,50,27,52)
+   if(i){
+    p(ink,4,47,9,45,25,55,22,58,13,57);p(badge,6,47,9,46,22,54,19,56,14,55)
+    l(dark,12,50,19,54);l(metal,9,46,15,50);r(ink,11,49,3,1)
+   }else{
+    p(dark,0,49,4,47,10,49,8,54,0,55);l(base,2,49,7,50)
+    r(edge,1,53,2);r(edge,5,52,2);r(edge,7,51)
+   }
+  }
   else if(o.outfit===0){r(badge,1,51,8,2);r(metal,5,51,2)}
   else if(o.outfit===1){r(badge,6,47,1,5);if(i){l(badge,26,52,24,56);l(metal,27,52,25,56)}}
   else {l(badge,18,51,24,55);l(metal,18,52,25,56);l(badge,2,50,9,47)}
@@ -48,13 +59,14 @@ function collar(o:Look,a:Ramp,s:Ramp,h:Hair){
 }
 /** Paints the face of the look `o` onto the head's surface, `t` seconds into `act` (see `expression`). */
 // prettier-ignore
-export function face(o:Look,s:Ramp,h:Hair,t:number,talk:boolean,act?:string,mask=0){
+export function face(o:Look,s:Ramp,h:Hair,t:number,talk:boolean,act?:string,mask=0,spoken?:number){
  const [r,l,p]=tools
  const mirror=(fn:(i:number)=>void)=>{for(let i=0;i<2;i++){fg.save();if(i){fg.translate(56,0);fg.scale(-1,1)}fn(i);fg.restore()}}
  fg.clearRect(0,0,56,56)
  const [outline,deep,shadow,shade,base,lit,high]=s
  const cold=mix(shadow,'#293046',.32),half=mix(shade,base,.52),blush=mix(base,'#9e4640',.28)
- const {mouth,blink,gaze,down,brow}=expression(t,talk,act,mask)
+ const {mouth:rest,blink,gaze,down,brow}=expression(t,talk,act,mask)
+ const mouth=spoken??rest
  const open=mouth===3?2:mouth===4?1:mouth
  // Planes run from a warm upper-left key to deep cool reflected shadow.
  mirror(i=>{
@@ -338,23 +350,52 @@ export function radio(o:Look,t:number,talk:boolean){
   r('#567782',31,19,5,1);r('#1f333e',34,21,6,2);r(signal,32,21,4);r('#3a9ead',32,22,2);r(lamp,38,20,1,3)
  }
 };
+/** Carry the commander's cap into the photo at portrait scale using its original front stamp. */
+function cap(id: number) {
+  const rows = rig.caps[id]![0]!;
+  const dx = (x: number) => Math.round(28 + (x - 48.5) * 2.5);
+  rows.forEach((row, j) => {
+    const left = Number(row.slice(0, 2));
+    for (let i = 2; i < row.length; i++) {
+      const ink = rig.ink[row[i]!]!,
+        x = left + i - 2;
+      r(
+        `rgb(${ink & 255},${(ink >> 8) & 255},${(ink >> 16) & 255})`,
+        dx(x),
+        17 - 2 * (rows.length - j),
+        dx(x + 1) - dx(x),
+        2,
+      );
+    }
+  });
+}
+
 const faces = new Map<string, Slot>();
 /** The comms portrait of the look `config`, 56×56, `time` seconds in, speaking while `talking`: head and
  *  shoulders on transparency, blinking, glancing, with a transmit lamp. The canvas is kept per look and repainted
  *  on the next call: copy its pixels to keep a frame. */
 // prettier-ignore
-export function portrait(config:Config,time=0,talking=false){
+export function portrait(config:Config,time=0,talking=false,spoken?:number){
  const o=style(config),t=Math.max(0,Math.floor(time*16)/16)
  const out=slot(faces,o,56,56)
- const pose=t*2+(talking?1/16:0)
+ const pose=t*2+(talking?1/16:0)+(spoken===undefined?0:(spoken+1)/128)
  if(out.pose===pose)return out.c
  out.pose=pose
  const h=hairs[o.color]!,s=skins[o.skin]!
  ctx.clearRect(0,0,56,56);ctx.save()
  ctx.translate(0,Math.sin(t*1.88)>.55?1:0)
- collar(o,suits[o.officer?4:o.outfit]!,s,h)
+ const cut={...o,hair:[0,3,1,2,3,4][o.hair]!}
+ collar(cut,suits[o.outfit]!,s,h)
  if(talking&&Math.sin(t*4.2)>.55)ctx.translate(0,1)
- face(o,s,h,t,talking);haircut(o,h,s);radio(o,t,talking)
+ face(o,s,h,t,talking,undefined,0,spoken)
+ ctx.save()
+ ctx.beginPath()
+ ctx.rect(0,o.headset?14:o.hair===1?7:0,56,56)
+ ctx.clip()
+ haircut(cut,h,s)
+ ctx.restore()
+ if(o.headset)cap(o.headset)
+ if(talking)radio({...o,headset:1},t,talking)
  ctx.restore()
  out.draw.putImageData(ctx.getImageData(0,0,56,56),0,0)
  return out.c

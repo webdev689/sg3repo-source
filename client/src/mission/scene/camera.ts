@@ -1,5 +1,7 @@
 // The mission's cameras (`paint.js`): the films' fixed shots and rails, and the player's eye in play, with its shake,
-// the beacon's cast, the frag's wrist and shoulder, the recoil, the evade's kick and the aim's zoom.
+// the beacon's cast, the frag's wrist and shoulder, the recoil and the aim's zoom.
+import { impulse, shotsFor } from '../arms/kick.ts';
+import { horizon } from '../arms/traversal.ts';
 import type { Camera } from '../render/g.ts';
 import { Raum } from './elsewhere.ts';
 import { prefs, run } from './frame.ts';
@@ -11,12 +13,12 @@ export type Stop = readonly [number, number, number, number, number];
 
 /** The descent's rail down to where the player lies. */
 export const pathIn: readonly Stop[] = [
-  [0.6, 2.63, -26, 2.84, -0.13],
-  [1.12, 1.5, -20, 2.74, -0.02],
-  [1.43, 1.42, -15, 3.34, 0.13],
-  [-0.8, 1.94, -10, 3.45, -0.05],
-  [-1, 1.32, -6, 2.93, -0.07],
-  [-0.12, 1.11, -2.86, 3.1, -0.075],
+  [-9, 3.28, 400, 3.02, -0.16],
+  [-6.3, 2.81, 406, 2.42, -0.11],
+  [-1.02, 1.82, 411.8, 2.68, -0.1],
+  [0.03, 1.58, 417, 3.2, -0.04],
+  [-0.4, 1.54, 422, 3.04, -0.08],
+  [-0.12, 1.11, 427.14, 3.1, -0.075],
 ];
 
 /** The camera `f` of the way along the rail `points`. */
@@ -35,19 +37,20 @@ export function glide(points: readonly Stop[], f: number): Camera {
 
 /** The camera of this frame. */
 export function camera(): Camera {
-  const { step: s, p, t, age: u, aim, shake, recoil } = run;
+  const { step: s, p, t, age: u, aim, shake, gun } = run;
   const stable = prefs.steady;
   if (s === 'awaken') return Vault.camera(p, u, stable);
   if (s === 'survey') return Raum.survey(stable ? [0.9, 5, 11.4, 15][min(3, Math.floor(u / 4.5))]! : u);
   if (s === 'descent') return glide(pathIn, stable ? min(1, Math.floor(u / 2.1) / 5) : u / 11);
   if (s === 'wake' || s === 'create' || (s === 'eyes' && u < 0.94)) {
     const v = s === 'wake' ? ease(u / 4.85) : 1,
-      l = s === 'create' ? ease(u / 0.55) : s === 'eyes' ? 1 - ease(u / 0.91) : 0,
+      // Clear the menu area before the card opens, even if wake was skipped or the run resumed.
+      l = s === 'create' ? 1 : s === 'eyes' ? 1 - ease(u / 0.91) : ease((u - 4.45) / 0.55),
       focus = s === 'eyes' && !stable ? ease(u / 0.94) : 0;
     return {
       x: mix(-0.12, -0.04, v),
       y: mix(1.11, 1.29, v) + 0.22 * focus,
-      z: mix(-2.86, -2.68, v) + 0.81 * focus,
+      z: 430 + mix(-2.86, -2.68, v) + 0.81 * focus,
       yaw: 3.1 + v * 0.023 + l * 0.35,
       pitch: mix(-0.075, -0.115, v),
       fov: 0.88,
@@ -59,8 +62,8 @@ export function camera(): Camera {
       x: 0,
       y: 1.61,
       z: -86.3 - a * 2.7,
-      yaw: stable ? 0 : sin(a * 2 * pi) * 0.68,
-      pitch: stable ? 0 : sin(a * pi) * 0.21 - 0.04,
+      yaw: stable ? 0 : sin(a * 2 * pi) * 0.62,
+      pitch: stable ? 0 : sin(a * pi) * 0.256 - 0.03,
       fov: 1.04,
     };
   }
@@ -73,6 +76,7 @@ export function camera(): Camera {
       ? -0.012 * beat(0.135, 0.31) - 0.022 * beat(0.435, 0.215) + 0.019 * beat(0.678, 0.245) - 0.007 * beat(0.91, 0.27)
       : 0;
   const motion = (a: number, d: number) => sin(pi * clamp((run.act - a) / d)) ** 2;
+  const travel = horizon(p.motion, stable, aim);
   const throwing = run.action === 'frag' && !stable;
   const wrist = throwing ? 0.019 * motion(0.33, 0.282) - 0.021 * motion(0.635, 0.27) : 0;
   const shoulder = throwing
@@ -81,10 +85,25 @@ export function camera(): Camera {
       0.029 * motion(0.63, 0.285) +
       0.009 * motion(0.91, 0.205)
     : 0;
+  const fov = 1.04 + travel.fov - aim * 0.31;
+  const kick = impulse(
+    {
+      gun,
+      aim,
+      steady: stable,
+      age: run.act,
+      action: run.action,
+      ammo: gun ? (run.ammo[gun] ?? 0) : 0,
+    },
+    fov,
+    shotsFor(run.fx),
+    t,
+  );
   return {
     ...p,
-    yaw: p.yaw + bump + wrist,
-    pitch: p.pitch + cast + shoulder + bump * 0.65 + (stable ? 0 : recoil * 0.004),
-    fov: 1.04 - aim * 0.31 + (stable || !run.dash ? 0 : 0.062 * sin(pi * clamp((t - run.evadeAt) / 0.235))),
+    z: ['eyes', 'radio', 'history'].includes(s) ? 430 : p.z,
+    yaw: p.yaw + bump + wrist + kick.yaw,
+    pitch: p.pitch + travel.pitch + cast + shoulder + bump * 0.65 + kick.pitch,
+    fov,
   };
 }

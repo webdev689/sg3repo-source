@@ -1,0 +1,32 @@
+import type { Run, Step } from '../run.ts';
+
+// All three beacon types share the hand release, lock and arrival cadence.
+export const callClock = { release: 0.66, land: 1.39, impact: 2.39 } as const;
+export const strikeRadius = 8;
+export const fieldCalls = (step: Step) => step === 'pad' || step === 'siege';
+export const canCall = (step: Step, drill: boolean) =>
+  step === 'throw' || (drill && step === 'heavy') || fieldCalls(step);
+
+type Playback = Pick<Run, 'step' | 'age' | 'ordnance' | 'p' | 'support'>;
+
+/** Keep the target and warning until resolution, even when a wave or an objective
+ * changes. A planted beacon stays in one place as the player runs out of its circle. */
+export function supportCue(run: Playback) {
+  const s = run.support;
+  const flight = s?.flight;
+  const elapsed = flight?.age ?? (run.step === 'inbound' ? run.age : null);
+  const slot = flight?.slot ?? (elapsed !== null ? 1 : s?.selected || (run.ordnance === 'ready' ? 1 : 0));
+  const target = flight ?? s?.target;
+  const distance = target ? Math.hypot(target.x - run.p.x, target.z - run.p.z) : null;
+  const danger = slot === 3 && distance !== null && distance < strikeRadius;
+  const remaining = elapsed === null ? 0 : Math.max(0, callClock.impact - elapsed);
+  const detail =
+    elapsed === null ? 'ARMED' : elapsed < callClock.release ? 'DRAW' : elapsed < callClock.land ? 'THROWN' : 'LOCK';
+  const name = slot === 3 ? 'KINETIC STRIKE' : slot === 2 ? 'FIELD SUPPLIES' : 'GATLING';
+  const ready = Number(!!s?.available[1]) + Number(!!s?.available[2]);
+  const wait = Math.min(
+    s?.crate ? Infinity : (s?.cooldown[1] ?? Infinity),
+    s?.strikes ? (s.cooldown[2] ?? Infinity) : Infinity,
+  );
+  return { elapsed, slot, target, distance, danger, remaining, detail, name, ready, wait };
+}

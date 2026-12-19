@@ -31,7 +31,7 @@ fn reveal(skip: bool, steady: bool) {
     }
     assert_eq!(rig.run.step, Step::Awaken);
     let start = rig.run.t;
-    assert_eq!(rig.run.host[0].hp, 21.0);
+    assert_eq!(rig.run.host[0].hp, 120.0);
     let me = rig.run.player;
     let position = [me.x, me.z, me.yaw, me.pitch];
     let frames = if skip { 78 } else { 252 };
@@ -40,7 +40,7 @@ fn reveal(skip: bool, steady: bool) {
             break;
         }
         let time = rig.run.t;
-        for command in [Command::Evade, Command::Switch, Command::Reload] {
+        for command in [Command::Jump, Command::Switch, Command::Reload] {
             rig.command(command);
         }
         rig.paused_tick(Command::Skip);
@@ -50,7 +50,7 @@ fn reveal(skip: bool, steady: bool) {
         assert_eq!([me.x, me.z, me.yaw, me.pitch], position);
         assert_eq!(rig.run.rounds(Gun::Gatling), Some(72));
         let boss = &rig.run.host[0];
-        assert_eq!((boss.hp, boss.round, me.hp), (21.0, 0, 100.0));
+        assert_eq!((boss.hp, boss.round, me.hp), (120.0, 0, 100.0));
     }
     if skip {
         rig.command(Command::Skip);
@@ -80,7 +80,7 @@ fn reveal(skip: bool, steady: bool) {
     rig.tick(IDLE);
     assert_eq!(rig.run.step, Step::Boss);
     assert_eq!(rig.run.host.len(), 1);
-    assert_eq!(rig.run.host[0].hp, 21.0);
+    assert_eq!(rig.run.host[0].hp, 120.0);
     let scenes = [Step::Vault, Step::Awaken, Step::Boss, Step::Vault, Step::Boss];
     assert_eq!(rig.log.scenes, scenes);
 }
@@ -115,9 +115,23 @@ fn each_shoulder_in_either_order_then_the_chest_meters_every_hit() {
         rig.enter(Step::Boss);
         fire(&mut rig, 2);
         assert!(rig.run.host[0].echo.is_none(), "the closed chest echoed");
-        assert_eq!(rig.run.host[0].hp, 21.0);
+        assert_eq!(rig.run.host[0].hp, 120.0);
+        assert_eq!(rig.run.host[0].parts, [33.0, 33.0, 54.0]);
+        // Keep the encounter active but clear floor nests between shots. This test measures
+        // eighty individual bullet contacts, including the fading tails on the meter.
+        rig.run.host[0].cool = 30.0;
         for j in [first, 1 - first, 2] {
-            for _ in 0..if j == 2 { 6 } else { 4 } {
+            // Fire on the exposed organ. After both shoulders, reload for the core.
+            if j == 2 {
+                rig.command(Command::Reload);
+                rig.ticks(165, IDLE);
+            } else if j != first {
+                rig.ticks(73, IDLE);
+            }
+            for _ in 0..if j == 2 { 36 } else { 22 } {
+                for pod in &mut rig.run.brood {
+                    pod.cancelled = Some(rig.run.t);
+                }
                 rig.ticks(13, IDLE);
                 let before = rig.run.host[0].parts[j];
                 fire(&mut rig, j);

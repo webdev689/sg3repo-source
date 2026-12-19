@@ -1,30 +1,74 @@
-// The pause menu's words, as ChatGPT built them (`src/interface.js`): a read-only view of one look at the run, made
-// from the state the game sends. Its tabs never change the mission, spend a charge or duplicate an inventory slot.
+// The original Pause v2 shell, with the local player, real equipment, recovered
+// team records and settings supplied by The Hollow Orbit instead of range fixtures.
+import { briefingZ } from '../platform/briefings.ts';
+import { artAt } from '../platform/art.ts';
 import type { GunCarried, Paused, Prefs } from '../platform/messages.ts';
-import { badge, button, card, originList, person, recordActions, stampMask } from './menuText.ts';
+import { memoryOf, originList, recordActions, stampMask } from './menuText.ts';
+import { character, inventory, line, symbol } from './pauseInventory.ts';
 
-export const pauseTabs = ['Mission', 'Loadout', 'Team tags', 'Controls', 'Settings'];
+export const pauseTabs = ['Inventory', 'Squad', 'Commander', 'Settings'];
 
 /** The objective the pause menu names, and what it says of it. */
 export function pauseObjective(run: Paused): readonly [string, string] {
-  const { live, mask, recover } = run;
+  const { live, mask, recover, linked } = run;
+  const frag = run.touch ? 'Frag' : run.pad ? 'RB' : 'G';
+  const cast = run.touch ? 'Cast' : run.pad ? 'D-pad up' : 'Q';
+  const climb = run.touch ? 'Climb' : run.pad ? 'LB' : 'Space';
+  const map = run.touch ? 'the wrist map' : run.pad ? 'View' : 'M';
+  if (linked === 2) {
+    if (live) return ['Clear the area', 'Eliminate the remaining Lattice before moving on.'];
+    if (run.step === 'pad')
+      return ['Power the transmat', 'Return to the blue platform and interact to start charging.'];
+    if (run.step === 'breach')
+      return ['Enter the archive', 'Follow the amber diamond back to the central passage and through the open lock.'];
+    if (run.step === 'survivors')
+      return [
+        'Reach the drop zone',
+        'Follow the diamond back to the central passage. Recover any team tags you want before calling in support.',
+      ];
+  }
+  // The pause objective, wrist and radio reveal each destination on approach.
+  if (!linked && run.furthestZ !== undefined && (!recover || run.tags & (1 << (recover.id - 1)))) {
+    if (run.step === 'search' && run.furthestZ > briefingZ.search)
+      return ['Reach the intake', 'Follow the lower passage. Check ' + map + ' at the turns.'];
+    if (run.step === 'breach' && run.furthestZ > briefingZ.breach)
+      return run.age < 13.28
+        ? ['Survive first contact', 'Watch the vents and keep a clear line of retreat.']
+        : ['Reach the power deck', 'Follow the passage beyond the broken door.'];
+    if (run.step === 'survivors' && run.furthestZ > briefingZ.survivors)
+      return ['Reach the archive', 'Follow the passage beyond the power lock. Look for the team’s tags.'];
+  }
   const what: Readonly<Record<string, readonly [string, string]>> = {
     survey: ['Locate the wreck', 'Search Team 04 has landed on the outskirts of Raum.'],
     descent: ['Search the lower decks', 'The frigate belongs to Deep Reach. Your team was sent to investigate.'],
     wake: ['Regain your footing', 'Check your suit and identify yourself.'],
     eyes: ['Check your gear', 'Your weapon is missing.'],
     radio: ['Answer Commander Venn', 'Your commander is calling from above the wreck.'],
-    search: ['Recover your weapon', 'Follow the amber diamond. Approach the weapon and interact to pick it up.'],
-    throw: ['Deploy the beacon', 'Call down a Gatling. Check Controls for your beacon command.'],
-    inbound: ['Wait for the drop', 'The transmat will deliver a support weapon at the landing point.'],
-    heavy: ['Collect the Gatling', 'Move close to the drop and interact. Your primary stays with you.'],
-    breach: live
-      ? ['Clear the passage', 'Skitterlings move close to the deck. Aim low and track them between shots.']
-      : ['Find the search team', 'Follow the passage through the lower decks.'],
-    survivors: live
-      ? ['Fight through the Lattice', 'Clear the passage. Look for amber lights beside the fallen.']
-      : ['Reach the vault', 'Follow the passage. Check the fallen for recordings before you leave.'],
-    vault: ['Enter the vault', 'Move past the lower decks toward the outer lock.'],
+    search: [
+      'Recover your weapon',
+      'Interact beside the weapon at the amber diamond. Use ' + map + ' to check the route and tasks.',
+    ],
+    breach: [
+      linked ? 'Reset the last breaker' : 'Reset both breakers',
+      'From the yellow line, use ' +
+        frag +
+        ' to blast the west seal. Mantle the east ledge. Interact inside each ring.',
+    ],
+    survivors: [
+      linked ? 'Copy the last recording' : 'Copy both recordings',
+      'Face the yellow ledges and press ' +
+        climb +
+        ' to climb. Defend each ring for five seconds, then clear the archive.',
+    ],
+    throw: [
+      'Deploy the orbital beacon',
+      run.ordnance === 'ready'
+        ? 'Aim and press ' + cast + ' to throw the Gatling beacon.'
+        : 'Press ' + cast + ' to open Orbitals. Select Gatling, arm the beacon and press ' + cast + ' again to throw.',
+    ],
+    inbound: ['Wait for the drop', 'Watch the beacon for the incoming Gatling.'],
+    heavy: ['Collect the Gatling', 'Interact at the drop to equip the Gatling. Your primary stays in the first slot.'],
+    vault: ['Enter the vault', 'Take the Gatling through the pressure ring.'],
     awaken: ['The Bulwark', 'The vault has sealed. Watch the two amber growths on its shoulders.'],
     boss:
       mask === 3
@@ -37,7 +81,10 @@ export function pauseObjective(run: Paused): readonly [string, string] {
             ],
     exit: ['Leave the frigate', 'Take the pressure gate beyond the vault.'],
     emerge: ['Locate the transmat', 'Find the blue ring on the open ground.'],
-    pad: ['Power the transmat', 'Move close to the platform and interact to start the charge.'],
+    pad: [
+      linked ? 'Link the last relay' : 'Link the ground relays',
+      'Interact inside both amber rings. Clear the landing zone, then return to the platform to start the transmat.',
+    ],
     siege: ['Defend the transmat', 'Wave 0' + run.wave + ' is attacking. Keep moving and watch the flanks.'],
     strafe: ['Stay clear of the pass', 'The Fletcher is making a strafing run. Wait for the ring to light.'],
     extract: ['Step into the ring', 'Move to the center of the platform and interact to board Iron Vow.'],
@@ -47,12 +94,16 @@ export function pauseObjective(run: Paused): readonly [string, string] {
   if (run.drill && ['heavy', 'throw'].includes(run.step))
     return [
       'Throw drill',
-      'Practice with unlimited frags or call in a Gatling. You can collect the Gatling to continue the practice run.',
+      'Frags are unlimited. Open Orbitals, arm the Gatling and press ' +
+        cast +
+        ' to throw. Practice again after pickup.',
     ];
   if (recover && !(run.tags & (1 << (recover.id - 1))) && !live)
     return [
       'Recover a team tag',
-      'Interact beside ' + recover.name + ' to save the recording, or continue to the vault.',
+      'Interact beside ' +
+        plain(recover.name) +
+        ' to save the tag. Step away and interact again to play the recording.',
     ];
   return (Object.hasOwn(what, run.step) && what[run.step]) || ['The Hollow Orbit', 'Follow the signal.'];
 }
@@ -92,18 +143,25 @@ export function pauseGun(gun: GunCarried | null, number: number): string {
 
 /** The beacon's call and the supplies, in the Loadout. */
 export function pauseBeacon(run: Paused): string {
+  const name = ['Orbital support', 'Ordnance / Gatling', 'Field supplies', 'Kinetic strike'][run.orbital ?? 1];
   const call =
-    run.step === 'heavy'
+    run.step === 'heavy' && run.ordnance !== 'ready'
       ? 'Awaiting pickup'
       : run.ordnance === 'inbound'
-        ? 'Inbound · ' + Math.max(0, 2.39 - run.age).toFixed(1) + ' s'
+        ? 'Inbound · ' + Math.max(0, 2.39 - (run.flightAge ?? run.age)).toFixed(1) + ' s'
         : run.ordnance === 'spent'
-          ? 'Delivered'
+          ? run.step === 'siege' || run.step === 'pad'
+            ? 'Select on wrist'
+            : 'Delivered'
           : run.ordnance === 'ready'
-            ? 'Ready · 1 call'
-            : 'Offline';
+            ? 'Beacon armed'
+            : ['throw', 'pad', 'siege'].includes(run.step)
+              ? 'Select on wrist'
+              : 'Offline';
   return (
-    '<div class="ord"><span>Ordnance / Gatling</span><strong>' +
+    '<div class="ord"><span>' +
+    name +
+    '</span><strong>' +
     call +
     '</strong></div><div class="supplyBrief">Frags · ' +
     (run.drill ? 'Unlimited' : (run.frags || 0) + ' remaining') +
@@ -149,11 +207,11 @@ export function pauseVessel(run: Paused): string {
   const current =
     step === 'survey'
       ? 0
-      : ['descent', 'wake', 'create', 'eyes', 'history', 'radio', 'search', 'throw', 'inbound', 'heavy'].includes(step)
+      : ['descent', 'wake', 'create', 'eyes', 'history', 'radio', 'search'].includes(step)
         ? 1
         : ['breach', 'survivors'].includes(step)
           ? 2
-          : ['vault', 'awaken', 'boss', 'exit'].includes(step)
+          : ['throw', 'inbound', 'heavy', 'vault', 'awaken', 'boss', 'exit'].includes(step)
             ? 3
             : aboard
               ? 5
@@ -189,14 +247,23 @@ function pauseControls(run: Paused): string {
   const controls = [
     ['Move / Sprint', 'WASD / Shift', 'Left stick / L3', 'Drag left / farther'],
     ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
-    ['Evade', 'F + direction', 'B + left stick', 'Evade + move'],
+    ...(['orbit', 'meeting'].includes(run.step) ? [] : [['Wrist map', 'M', 'View', 'Wrist']]),
+    ['Inventory', 'I', 'Start', 'Pause'],
+    ['Jump / Mantle / Climb', 'Space', 'LB', 'Jump / Mantle / Climb'],
+    ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
+    ...(run.drill ? [] : [['Boost pack', 'Space in air', 'LB in air', 'Boost in air']]),
     ['Interact', 'E', 'A', 'Use'],
     ['Frag grenade', 'G', 'RB', 'Frag'],
-    ['Throw beacon', 'Q', 'Hold LB + Y', 'Cast'],
+    ['Select orbital', 'O / Enter', 'D-pad up / A', 'Payload / Arm'],
+    ['Focus map / orbitals', 'Left / Right', 'D-pad left / right', 'Tap control'],
+    ['Choose route / payload', 'Up / Down', 'D-pad up / down', 'Tap item'],
+    ['Confirm', 'E / Enter', 'A', 'Tap action'],
+    ['Throw armed beacon', 'Q', 'D-pad up', 'Cast'],
     ...(run.drill ? [['Change hand', 'H', 'D-pad right', 'Hand']] : []),
-    ['Fire / Aim', 'Click / RMB', 'RT / LT', 'Fire / Aim'],
+    ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
     ['Reload', 'R', 'X', 'R'],
     ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
+    ['Mute / Unmute', 'U', 'Settings', 'Settings'],
     ['Pause / Resume', 'P / Esc', 'Start', 'II / Resume'],
   ];
   return (
@@ -209,7 +276,9 @@ function pauseControls(run: Paused): string {
           '<tr><th scope="row">' + action + '</th><td>' + (run.touch ? touch : keys) + '</td><td>' + pad + '</td></tr>',
       )
       .join('') +
-    '</tbody></table><div class="controlhint">Evading costs 24 stamina and takes 1.05 s to recharge. Without directional input, you step back.</div>'
+    '</tbody></table><div class="controlhint">Crouch while sprinting to slide. Jump toward a yellow ledge to climb.' +
+    (run.drill ? '' : ' Pick up the boost pack in the west breaker bay. Jump again in midair to launch forward.') +
+    '</div>'
   );
 }
 
@@ -217,7 +286,8 @@ function pauseControls(run: Paused): string {
 function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string {
   const sliders = (
     [
-      ['volume', 'Volume'],
+      ['volume', 'Master volume'],
+      ['speech', 'Speech'],
       ['sens', 'Mouse speed'],
     ] as const
   )
@@ -234,9 +304,9 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
         '"></output></label><input type="range" id="' +
         key +
         '" ' +
-        (key === 'volume' ? 'min="0" max="1" step=".01"' : 'min=".25" max="2" step=".05"') +
+        (key !== 'sens' ? 'min="0" max="1" step=".01"' : 'min=".25" max="2" step=".05"') +
         ' value="' +
-        prefs[key] +
+        (prefs[key] ?? 1) +
         '">',
     )
     .join('');
@@ -270,95 +340,56 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
   );
 }
 
-/** The pause menu whole: its tabs, the recruit's identity, each tab's page, and its footer; the battery saver among
- *  the settings on a `touchScreen`. */
-export function pausedCard(run: Paused, prefs: Prefs, touchScreen = false): string {
-  const onboard = ['orbit', 'meeting'].includes(run.step);
-  const slots = onboard
-    ? '<div class="objective"><small>Iron Vow</small><h2>Field kit stowed</h2><p>Your weapons and ordnance are stored aboard the vessel.</p></div>'
-    : pauseGun(run.primary, 1) + pauseGun(run.support, 2) + pauseBeacon(run);
-  const tabs =
-    '<nav class="tabs" role="tablist" aria-label="Pause menu">' +
-    pauseTabs
-      .map(
-        (name, j) =>
-          '<button type="button" id="pauseTab' +
-          j +
-          '" role="tab" aria-controls="pauseView' +
-          j +
-          '">' +
-          name +
-          (j === 2 ? '<span> ' + stampMask(run.tags) + '/3</span>' : '') +
-          '</button>',
-      )
-      .join('') +
-    '</nav>';
-  const views = [pauseVessel(run), slots, pauseDossier(run), pauseControls(run), pauseSettings(run, prefs, touchScreen)]
-    .map(
-      (html, j) =>
-        '<section role="tabpanel" id="pauseView' +
-        j +
-        '" aria-labelledby="pauseTab' +
-        j +
-        '" tabindex="0" hidden>' +
-        html +
-        '</section>',
-    )
-    .join('');
-  const status = (
-    [
-      ['Health', run.hp],
-      ['Stamina', run.stamina],
-    ] as const
-  )
-    .map(
-      ([name, value]) =>
-        '<div class="stat"><span>' +
-        name +
-        '</span><b>' +
-        Math.ceil(value) +
-        '</b><i style="--value:' +
-        value +
-        '%"></i></div>',
-    )
-    .join('');
-  const cooldown = Math.max(0, 1.05 - (run.time - run.evadeAt));
-  const mobility = run.combat
-    ? '<div class="evasion"><span>Evade</span><b>' +
-      (cooldown ? cooldown.toFixed(2) + ' s' : run.stamina < 24 || run.tired ? 'Recovering' : 'Ready') +
-      '</b></div>'
-    : '';
-  const identity =
-    '<div class="identity">' +
-    person('Recruit') +
-    '<div class="identityFacts">' +
-    (run.starter ? originList[run.origin] + ' · ' + run.outfit : 'Search team 04') +
-    '</div>' +
-    status +
-    mobility +
-    '</div>';
-  return card(
-    badge('Search team 04 · Paused', onboard ? 'Iron Vow / Orbit' : 'Raum / The Hollow Orbit') +
-      tabs +
-      '<div class="fieldbook">' +
-      identity +
-      '<div class="pages">' +
-      views +
-      '</div></div>' +
-      '<div class="footrow"><div class="keyhelp"><span>' +
-      (run.storable ? 'Checkpoint' : 'Session') +
-      ' / ' +
-      (recordActions[run.save] || 'Raum') +
-      '</span><small>' +
-      (run.touch ? 'Tap a tab to inspect' : run.pad ? 'LB / RB   Change tab' : 'Q / E   Change tab') +
-      '</small></div>' +
-      button('return', run.practice ? 'Back to title' : 'Save & title') +
-      button('continue', 'Resume', true) +
-      '</div>',
-    '',
-    true,
-  );
+export const faceless = (step: string): boolean => ['survey', 'descent', 'wake'].includes(step);
+
+function squad(run: Paused): string {
+  return `<article class="pPane pScroll" tabindex="0">
+ ${line('Search team 04')}
+ <div class="pName"><h4>Unaffiliated</h4><h2 data-alias></h2></div>
+ ${pauseVessel(run)}</article>
+ <article class="pPane pScroll" tabindex="0">${line('Team tags', stampMask(run.tags) + ' / 3')}
+ ${pauseDossier(run)}</article>`;
 }
 
-/** Whether the pause menu shows the crest in the portrait's place: before the recruit has identified themself. */
-export const faceless = (step: string): boolean => ['survey', 'descent', 'wake'].includes(step);
+function command(run: Paused): string {
+  const known = !faceless(run.step);
+  const aboard = ['meeting', 'orbit'].includes(run.step);
+  return `<article class="pPane pCard">
+ <div class="pHead">${symbol(2)}<div><h4>Commander</h4><h2 data-alias></h2></div></div>
+ ${character(true, !known)}
+ <div class="pDetails"><div><span>Origin</span>${known ? originList[run.origin] : 'Unknown'}</div><p>${known ? memoryOf(run, []).memory : 'Recover your field record.'}</p></div>
+ </article>
+ <article class="pPane pScroll" tabindex="0">${line('Field record', run.practice ? 'Practice' : recordActions[run.save] || 'Raum')}
+ ${aboard ? '<p>Field kit stowed aboard Iron Vow.</p>' : pauseGun(run.primary, 1) + pauseGun(run.support, 2) + pauseBeacon(run)}
+ </article>`;
+}
+
+export function pausedCard(run: Paused, prefs: Prefs, touchScreen = false): string {
+  const tabs = pauseTabs
+    .map(
+      (name, j) =>
+        `<button class="pTab" id="pauseTab${j}" role="tab" aria-controls="pauseView${j}">${symbol(j)} ${name}</button>`,
+    )
+    .join('');
+  const settings = `<article class="pPane pScroll" tabindex="0">
+ ${line('Settings')}${pauseSettings(run, prefs, touchScreen)}
+ <button class="pSmall" id="return">${run.practice ? 'Back to title' : 'Save & title'}</button></article>
+ <article class="pPane pScroll" tabindex="0">${line('Controls')}${pauseControls(run)}</article>`;
+  const content = [inventory(run, faceless(run.step)), squad(run), command(run), settings]
+    .map(
+      (html, j) =>
+        `<section role="tabpanel" id="pauseView${j}" aria-labelledby="pauseTab${j}" tabindex="0" hidden>${html}</section>`,
+    )
+    .join('');
+  const location = run.drill
+    ? 'Throw drill'
+    : run.practice
+      ? 'Vault practice'
+      : ['meeting', 'orbit'].includes(run.step)
+        ? 'Iron Vow'
+        : 'The Hollow Orbit';
+  return `<div id="pause" role="dialog" aria-modal="true" aria-label="Stargrim pause menu">
+ <header><img src="${artAt('pause/logo')}" alt="Stargrim"><span><i></i> Raum <b>/</b> ${location}</span>
+ <button id="continue">Resume${run.touch ? '' : '<kbd>' + (run.pad ? 'Start' : 'Esc') + '</kbd>'}</button></header>
+ <nav role="tablist" aria-label="Pause menu">${tabs}</nav>${content}</div>`;
+}

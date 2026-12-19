@@ -1,11 +1,10 @@
-// The Hollow Orbit's three canvases, stacked as its page stacked them. The game's canvas draws the stage's colour, then
-// the world (`#screen`, its pixels kept square) and the Keel's picture (`#bridge`, the same size), each drawn into a
-// texture of its own. The 2D layer (`#overlay`, twice the size) is a canvas of its own over the game's, which the
-// browser draws and smooths as it did ChatGPT's: copying it into the game's canvas each frame cost the most of any
-// part of a frame. Each is sized by the screen's shape, 768×432 and 1536×864 at 16∶9 as the reference sized them, and
-// sized again as the screen changes. Every frame redraws the stack, so a resized canvas is filled.
+// The game and the Keel render into the scene canvas. The browser composites the independent HUD above it.
+// Only the hull crossing and the transfer scan need a transparent foreground above the HUD. It occupies a
+// single pixel while idle, with no swap chain. No frame uploads a copy of the HUD.
+import type { Stamps } from '../gpu/gpuTimer.ts';
 import { configureCanvas } from '../gpu/start.ts';
-import { TEXTURE_USAGE } from '../gpu/usage.ts';
+import { TRANSMIT } from '../gpu/passage.ts';
+import { BUFFER_USAGE, TEXTURE_USAGE } from '../gpu/usage.ts';
 import { REF_SCREEN, type Screen } from '../mission/scene/screen.ts';
 
 /** A texture drawn across the whole canvas, from its premultiplied colour over what is below. */
@@ -29,6 +28,17 @@ struct Out {
 @fragment fn shown(in: Out) -> @location(0) vec4f {
   return textureSample(picture, sampled, in.uv);
 }
+
+${TRANSMIT}
+@group(0) @binding(2) var<uniform> phase: vec4f;
+
+// The signal is affine in the underlying view. Evaluate black and white once
+// to get premultiplied colour and opacity over the completed stack, HUD included.
+@fragment fn transfer(in: Out) -> @location(0) vec4f {
+  let dark=transmit(vec3f(0.),in.uv,phase.x,phase.y,phase.z);
+  let bright=transmit(vec3f(1.),in.uv,phase.x,phase.y,phase.z);
+  return vec4f(dark,clamp(1.-(bright.x-dark.x),0.,1.));
+}
 `;
 
 /** The stage's colour under the canvases, `#050a11`. */
@@ -38,12 +48,13 @@ const STAGE: GPUColor = [5 / 255, 10 / 255, 17 / 255, 1];
 export interface Showing {
   readonly screenHidden: boolean;
   readonly bridgeHidden: boolean;
+  readonly crossing?: boolean;
 }
 
 /** How many of the 2D layer's pixels make one of the world's: its one transform. */
 export const OVERLAY_SCALE = 2;
 
-/** The reference's canvases, stacked in the game's one canvas, which it configures. */
+/** The canvases for the scene, HUD and foreground effects. */
 export class Layers {
   /** The world's texture and the Keel's, which their renderers draw into: the screen's size, in logical pixels. */
   world: GPUTexture;
@@ -51,37 +62,52 @@ export class Layers {
   /** The 2D layer, drawn at 2× through its transform with smoothing off, as the reference set it. */
   readonly ctx: OffscreenCanvasRenderingContext2D;
   private readonly overlay: OffscreenCanvas;
+  private readonly foreground: OffscreenCanvas;
+  private front: GPUCanvasContext | null = null;
   private readonly device: GPUDevice;
   private readonly context: GPUCanvasContext;
   private readonly pipeline: GPURenderPipeline;
+  private readonly transfer: GPURenderPipeline;
+  private readonly phase: GPUBuffer;
+  private readonly passGroup: GPUBindGroup;
   private readonly square: GPUSampler;
   private groups: readonly [GPUBindGroup, GPUBindGroup];
 
   /** The stack on `device`, shown on `canvas`, which it configures, with the 2D layer on `overlay`, sized for the
    *  reference's screen until `fit`. */
-  constructor(device: GPUDevice, canvas: OffscreenCanvas, overlay: OffscreenCanvas) {
+  constructor(device: GPUDevice, canvas: OffscreenCanvas, overlay: OffscreenCanvas, foreground: OffscreenCanvas) {
+    this.foreground = foreground;
+    foreground.width = foreground.height = 1;
     this.device = device;
     this.context = configureCanvas(device, canvas);
     const drawn = overlay.getContext('2d');
     if (!drawn) throw new Error('the 2D layer has no context');
     [this.ctx, this.overlay] = [drawn, overlay];
     const module = device.createShaderModule({ code: LAYER_SHADER });
-    this.pipeline = device.createRenderPipeline({
-      layout: 'auto',
-      vertex: { module, entryPoint: 'across' },
-      fragment: {
-        module,
-        entryPoint: 'shown',
-        targets: [
-          {
-            format: navigator.gpu.getPreferredCanvasFormat(),
-            blend: {
-              color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
-              alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+    const pipeline = (entryPoint: string) =>
+      device.createRenderPipeline({
+        layout: 'auto',
+        vertex: { module, entryPoint: 'across' },
+        fragment: {
+          module,
+          entryPoint,
+          targets: [
+            {
+              format: navigator.gpu.getPreferredCanvasFormat(),
+              blend: {
+                color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+                alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+              },
             },
-          },
-        ],
-      },
+          ],
+        },
+      });
+    this.pipeline = pipeline('shown');
+    this.transfer = pipeline('transfer');
+    this.phase = device.createBuffer({ size: 16, usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination });
+    this.passGroup = device.createBindGroup({
+      layout: this.transfer.getBindGroupLayout(0),
+      entries: [{ binding: 2, resource: { buffer: this.phase } }],
     });
     this.square = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest' });
     [this.world, this.bridge, this.groups] = this.sized(REF_SCREEN);
@@ -120,26 +146,58 @@ export class Layers {
     return [world, bridge, groups] as const;
   }
 
-  /** Draws the stack on the canvas, with the canvases `showing` shows, its pass timed by `writes` where given. */
-  draw(showing: Showing, writes?: GPURenderPassTimestampWrites): void {
+  /** The crossing passes in front of the film. The scan also covers any on-screen prompts or subtitles. */
+  draw(showing: Showing, stamps: Stamps, transferAge = -1, steady = false): void {
     const encoder = this.device.createCommandEncoder();
-    const pass = encoder.beginRenderPass({
-      colorAttachments: [
-        { view: this.context.getCurrentTexture().createView(), loadOp: 'clear', clearValue: STAGE, storeOp: 'store' },
-      ],
-      ...(writes && { timestampWrites: writes }),
-    });
-    pass.setPipeline(this.pipeline);
+    const begin = (context: GPUCanvasContext, clearValue: GPUColor) => {
+      const writes = stamps();
+      return encoder.beginRenderPass({
+        colorAttachments: [
+          { view: context.getCurrentTexture().createView(), loadOp: 'clear', clearValue, storeOp: 'store' },
+        ],
+        ...(writes && { timestampWrites: writes }),
+      });
+    };
     const [world, bridge] = this.groups;
-    for (const [group, hidden] of [
-      [world, showing.screenHidden],
-      [bridge, showing.bridgeHidden],
-    ] as const) {
-      if (hidden) continue;
-      pass.setBindGroup(0, group);
-      pass.draw(3);
+    const scene = begin(this.context, STAGE);
+    scene.setPipeline(this.pipeline);
+    if (!showing.screenHidden) {
+      scene.setBindGroup(0, world);
+      scene.draw(3);
     }
-    pass.end();
+    if (!showing.bridgeHidden && !showing.crossing) {
+      scene.setBindGroup(0, bridge);
+      scene.draw(3);
+    }
+    scene.end();
+
+    const crossing = showing.crossing && !showing.bridgeHidden;
+    if (crossing || transferAge >= 0) {
+      if (this.foreground.width !== this.world.width) this.foreground.width = this.world.width;
+      if (this.foreground.height !== this.world.height) this.foreground.height = this.world.height;
+      this.front ??= configureCanvas(this.device, this.foreground, 'premultiplied');
+      const front = begin(this.front, [0, 0, 0, 0]);
+      if (crossing) {
+        front.setPipeline(this.pipeline);
+        front.setBindGroup(0, bridge);
+        front.draw(3);
+      }
+      if (transferAge >= 0) {
+        this.device.queue.writeBuffer(
+          this.phase,
+          0,
+          new Float32Array([transferAge, Number(steady), this.world.width / this.world.height, 0]),
+        );
+        front.setPipeline(this.transfer);
+        front.setBindGroup(0, this.passGroup);
+        front.draw(3);
+      }
+      front.end();
+    } else if (this.front) {
+      this.front.unconfigure();
+      this.front = null;
+      this.foreground.width = this.foreground.height = 1;
+    }
     this.device.queue.submit([encoder.finish()]);
   }
 }

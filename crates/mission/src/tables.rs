@@ -185,12 +185,13 @@ impl Step {
 }
 
 /// `checkpoints`: where a save resumes, in order.
-pub const CHECKPOINTS: [Step; 10] = [
+pub const CHECKPOINTS: [Step; 11] = [
     Step::Survey,
     Step::Create,
     Step::History,
     Step::Search,
     Step::Breach,
+    Step::Survivors,
     Step::Vault,
     Step::Exit,
     Step::Pad,
@@ -354,28 +355,28 @@ pub struct Fallen {
 /// `lostTeam`.
 pub const LOST_TEAM: [Fallen; 3] = [
     Fallen {
-        x: -1.73,
-        z: -27.4,
+        x: 10.1,
+        z: 238.,
         id: 1,
         name: "N. ILES",
         role: "Scout",
         line: "I marked the way back in yellow. Keep the stripes on your left.",
     },
     Fallen {
-        x: 1.77,
-        z: -32.0,
+        x: 10.8,
+        z: 144.,
         id: 2,
         name: "S. OKAFOR",
         role: "Signals",
         line: "I took the headset off. I can still hear it in my teeth.",
     },
     Fallen {
-        x: -1.88,
-        z: -43.0,
+        x: -17.,
+        z: 9.,
         id: 3,
         name: "A. REYES",
         role: "Medic",
-        line: "I left a charge in the ring outside. It only needs a hand on the relay.",
+        line: "I left a charge in the ring outside. You’ll need both relays.",
     },
 ];
 
@@ -395,8 +396,8 @@ const fn store(x: f64, z: f64, id: usize, cell: bool) -> Store {
 
 /// `stores`, by id.
 pub const STORES: [Store; 11] = [
-    store(-1.89, -20.0, 0, true),
-    store(1.94, -36.0, 1, true),
+    store(-1.89, 200.0, 0, true),
+    store(1.94, 74.0, 1, true),
     store(-5.88, -64.0, 2, true),
     store(5.73, -69.6, 3, true),
     store(-7.4, -107.85, 4, true),
@@ -410,6 +411,6 @@ pub const STORES: [Store; 11] = [
 
 /// `Crew.options`: how many choices each part of the look has, in `Crew.defaults`'s order.
 pub const LOOK_OPTIONS: [(&str, u32); 7] =
-    [("face", 4), ("skin", 6), ("hair", 6), ("beard", 6), ("color", 6), ("headset", 4), ("outfit", 4)];
+    [("face", 4), ("skin", 6), ("hair", 6), ("beard", 6), ("color", 6), ("headset", 4), ("outfit", 5)];
 /// `Crew.defaults`, in the same order.
-pub const LOOK_DEFAULTS: [u32; 7] = [0, 2, 1, 1, 1, 1, 0];
+pub const LOOK_DEFAULTS: [u32; 7] = [0, 2, 1, 1, 1, 0, 4];

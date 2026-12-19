@@ -5,10 +5,12 @@ import { prefs, g, run } from './frame.ts';
 import { abs, cos, ease, hypot, min, pi, sin, stores } from './shared.ts';
 import { hashFloat } from './effects.ts';
 import { ring } from './world.ts';
+import { packRack } from './traversal.ts';
 
 // The same store ids feed the ray test, pickup, render pass, scrap and intel.
 /** The stores within reach of the camera `c`, inside or `out`. */
 export function fieldSupplies(t: number, c: Camera, out: boolean) {
+  if (!out) packRack();
   for (const m of stores) {
     if (m.out !== out || hypot(c.x - m.x, c.z - m.z) > 27) continue;
     const { x, z, id, type } = m,

@@ -32,8 +32,11 @@ function fakeAudio() {
 function fakeScore() {
   const asked: unknown[][] = [];
   const score: Scored = {
+    blurb: (line, offset, gain = 1, pan = 0) => asked.push(['blurb', line, offset, gain, pan]),
+    blurbMove: (gain, pan) => asked.push(['blurbMove', gain, pan]),
     unlock: (audio) => asked.push(['unlock', audio]),
     play: (id, time) => asked.push(['play', id, time]),
+    home: (action) => asked.push(['home', action]),
     cue: (name) => asked.push(['cue', name]),
     fx: (name, pan) => asked.push(['fx', name, pan]),
     pause: (flag) => asked.push(['pause', flag]),
@@ -163,6 +166,7 @@ test("the mission's score plays on the page's one audio, and is asked what the g
     { kind: 'volume', level: 0.78 },
     { kind: 'fx', voice: 'bwCrack', pan: -0.5 },
     { kind: 'play', sound: 'boot', at: 1.5 },
+    { kind: 'home', action: 51 },
   ]);
   assert.deepEqual(asked, [
     ['cue', 'title'],
@@ -171,6 +175,7 @@ test("the mission's score plays on the page's one audio, and is asked what the g
     ['volume', 0.78],
     ['fx', 'bwCrack', -0.5],
     ['play', 'boot', 1.5],
+    ['home', 51],
   ]);
 });
 
@@ -193,6 +198,27 @@ test('the score pauses while the page is hidden or the game pauses it, and plays
     asked.map(([, flag]) => flag),
     [true, true, false, true, true, true, false],
   );
+});
+
+test('the host carries caption offsets and silence to the same score while suspended', () => {
+  const { score, asked } = fakeScore();
+  const host = new SoundHost(
+    () => undefined,
+    () => fakeAudio().audio,
+    () => 0,
+    score,
+  );
+  const line = { speaker: 'Venn', text: 'Easy.', duration: 1, channel: 'near' } as const;
+  host.run([
+    { kind: 'blurb', line, offset: 0.35 },
+    { kind: 'pause', paused: true },
+    { kind: 'blurb', line: null, offset: 0 },
+  ]);
+  assert.deepEqual(asked, [
+    ['blurb', line, 0.35, 1, 0],
+    ['pause', true],
+    ['blurb', null, 0, 1, 0],
+  ]);
 });
 
 test('the crossing sounds on the unlocked opening clock before another press and closes it only once', () => {

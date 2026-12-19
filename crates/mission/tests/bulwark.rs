@@ -144,8 +144,19 @@ fn break_part(rig: &mut Rig, j: usize) {
     while rig.run.host[0].parts[j] > 0.0 {
         track(rig, j);
         rig.tick(FIRE);
+        // Keep the actual ballistics and reload, but isolate the animation from adds
+        // that otherwise walk in front of the ray during this stationary test.
+        for nest in &mut rig.run.brood {
+            nest.cancelled = Some(rig.run.t);
+        }
         frames += 1;
-        assert!(frames < 60 * 4, "failed shot at {j}");
+        assert!(
+            frames < 60 * 9,
+            "failed shot at {j}, HP {}, boss HP {}, ammo {:?}",
+            rig.run.player.hp,
+            rig.run.host[0].hp,
+            rig.run.rounds(Gun::Gatling)
+        );
     }
 }
 
@@ -157,6 +168,7 @@ fn either_shoulder_first_bleeds_roars_and_picks_its_death() {
         rig.run.player.z = -65.0;
         rig.enter(Step::Boss);
         rig.run.host[0].cool = 6.0;
+        rig.run.gun = Some(Gun::Gatling);
         break_part(&mut rig, first);
         let boss = &rig.run.host[0];
         assert_eq!((boss.first_break, boss.mask), (Some(first), 1 << first));
@@ -170,7 +182,9 @@ fn either_shoulder_first_bleeds_roars_and_picks_its_death() {
         }
         assert_eq!(rig.run.host[0].hp, locked);
         assert!(rig.run.marks.iter().any(|mark| mark.kind == Stain::Seep));
-        rig.run.host[0].cool = 2.8;
+        // The reinforced shoulder takes 22 hits after the carapace opens. Allow a 1.6 s roar.
+        rig.ticks(31, IDLE);
+        rig.run.host[0].cool = 5.25;
         break_part(&mut rig, 1 - first);
         let boss = &rig.run.host[0];
         assert_eq!((boss.wounds.len(), boss.first_break, boss.mask), (2, Some(first), 3));
@@ -283,4 +297,93 @@ fn every_pose_is_shot_where_its_sprite_shows_the_organ() {
         }
     }
     assert!(samples > 1000);
+}
+
+/// Meet one cast through the live lock and attack clock, with room to sidestep.
+fn locked(round: u32) -> Rig {
+    let mut rig = Rig::kestrel(PLAIN);
+    rig.start(Step::Vault);
+    rig.run.player.z = -56.0;
+    rig.enter(Step::Boss);
+    rig.run.host[0].round = round;
+    rig.until(2.0, IDLE, |run| run.host[0].wind);
+    rig
+}
+
+#[test]
+fn the_low_wave_misses_a_timed_jump_but_catches_a_premature_one() {
+    for (delay, hp) in [(0.0, 68.0), (0.28, 100.0), (1.35, 68.0)] {
+        let mut rig = locked(2);
+        let cast = rig.run.host[0].volley.as_ref().unwrap().clone();
+        assert_eq!((cast.phase, cast.tracks.len()), (3, 2));
+        if delay > 0.0 {
+            rig.until(2.0, IDLE, |run| run.alarm - run.t < delay);
+            rig.command(Command::Jump);
+        }
+        rig.until(2.0, IDLE, |run| run.shock.is_some());
+        assert_eq!(rig.run.player.hp, hp);
+        assert_eq!(rig.run.player.motion.height >= 0.25, hp == 100.0);
+        assert!((rig.run.t - cast.finish).abs() < 2.0 * DT);
+        rig.ticks(20, IDLE);
+        assert_eq!(rig.run.player.hp, hp, "a second hit after contact");
+    }
+}
+
+#[test]
+fn a_charge_plants_on_its_original_axis_and_crosscuts_can_be_sidestepped() {
+    for (round, phase, count, hp) in [(1, 4, 1, 64.0), (4, 5, 4, 66.0)] {
+        for dodge in [true, false] {
+            let mut rig = locked(round);
+            let boss = &rig.run.host[0];
+            let cast = boss.volley.clone().unwrap();
+            assert_eq!((cast.phase, cast.tracks.len()), (phase, count));
+            let (x, z) = (boss.x, boss.z);
+            let input = Held { x: if dodge { 1.0 } else { 0.0 }, ..IDLE };
+            rig.until(1.2, input, |run| run.host[0].status == Status::Attack);
+            let mut previous = 0.0;
+            while !rig.run.host[0].dealt {
+                let boss = &rig.run.host[0];
+                if phase == 4 {
+                    let [origin, tip] = cast.tracks[0];
+                    assert!(mission::foes::area_dist(boss.x, boss.z, origin, tip) < 1e-8, "retargeted dash");
+                } else {
+                    assert_eq!(boss.x, x);
+                }
+                assert_eq!(boss.volley.as_ref(), Some(&cast));
+                let age = pose(&rig).1;
+                assert!(age >= previous && age <= 0.45);
+                previous = age;
+                rig.tick(input);
+            }
+            let boss = &rig.run.host[0];
+            if phase == 4 {
+                assert!((libm::hypot(boss.x - x, boss.z - z) - 6.8).abs() < 1e-6);
+            } else {
+                assert_eq!(boss.z, z);
+            }
+            assert_eq!(rig.run.player.hp, if dodge { 100.0 } else { hp });
+            assert!((rig.run.t - cast.finish).abs() < 2.0 * DT);
+        }
+    }
+}
+
+#[test]
+fn a_newly_broken_plate_absorbs_three_quarters_of_a_hit_then_falls_away() {
+    let mut rig = Rig::kestrel(PLAIN);
+    rig.start(Step::Vault);
+    rig.run.player.z = -64.0;
+    rig.enter(Step::Boss);
+    rig.run.gun = Some(Gun::Gatling);
+    rig.run.host[0].cool = 6.0;
+    break_part(&mut rig, 0);
+    rig.ticks(9, IDLE);
+    track(&mut rig, 1);
+    rig.tick(FIRE);
+    let boss = &rig.run.host[0];
+    let chipped = boss.parts[1];
+    assert_eq!(chipped, 33.0 - 1.5 * 0.25);
+    rig.until(1.3, IDLE, |run| !mission::foes::braced(&run.host[0], run.t));
+    track(&mut rig, 1);
+    rig.tick(FIRE);
+    assert_eq!(rig.run.host[0].parts[1], chipped - 1.5);
 }

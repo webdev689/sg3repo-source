@@ -208,3 +208,33 @@ test('a key pressed on a control is the control’s, as the reference leaves it:
   assert.equal(controlsKey(button, 'p'), false, 'any other key on a button is the game’s');
   assert.equal(controlsKey(null, 'Enter'), false);
 });
+
+test('mouse chords send every press and release once, with either button first and release anywhere', () => {
+  const { page, canvas, queue, event } = heardPage();
+  const fields = { pointerId: 8, pointerType: 'mouse', clientX: 35, clientY: 45 };
+  for (const first of [0, 2]) {
+    const other = 2 - first;
+    const move = (kind: string, button: number, buttons: number) => {
+      const target = kind.endsWith('up') ? page : canvas;
+      target.dispatchEvent(event(kind, { ...fields, button, buttons }));
+    };
+    move('pointerdown', first, first === 0 ? 1 : 2);
+    move('mousedown', first, first === 0 ? 1 : 2);
+    move('pointermove', other, 3);
+    move('mousedown', other, 3);
+    move('pointermove', other, first === 0 ? 1 : 2);
+    move('mouseup', other, first === 0 ? 1 : 2);
+    move('pointerup', first, 0);
+    move('mouseup', first, 0);
+    const sent = (phase: string, button: number) => ({
+      kind: 'pointer',
+      phase,
+      button,
+      id: 8,
+      type: 'mouse',
+      x: 25,
+      y: 25,
+    });
+    assert.deepEqual(queue.take(), [sent('down', first), sent('down', other), sent('up', other), sent('up', first)]);
+  }
+});

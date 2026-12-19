@@ -118,6 +118,7 @@ pub struct Player {
     pub vz: f64,
     pub bob: f64,
     pub tired: bool,
+    pub motion: crate::traversal::Motion,
 }
 
 /// A point on the ground.
@@ -205,6 +206,10 @@ pub struct Enemy {
     pub id: u32,
     pub t: f64,
     pub appearance: f64,
+    /// Only while a scout, vent launch or shutter surge owns its entrance.
+    pub(crate) contact: Option<crate::contact::Contact>,
+    /// Feet above the deck while climbing or crossing a duct sill.
+    pub lift: f64,
     pub hp: f64,
     pub full: f64,
     pub status: Status,
@@ -325,14 +330,6 @@ pub struct Thrown {
     pub yaw: f64,
     pub pitch: f64,
     pub reach: f64,
-}
-
-/// An evade under way: its direction on the ground, and its side.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Dash {
-    pub x: f64,
-    pub z: f64,
-    pub side: f64,
 }
 
 /// A look: its bearing and its tilt.

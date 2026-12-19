@@ -1,15 +1,15 @@
 // The war around the wreck, drawn each frame from the clock: the Panther convoy, the ships and search escorts, the
 // infantry's firefight across the aqueduct, the ground bursts and the cinders and sparks at the hull.
 import type { G } from '../render/g.ts';
-import { height } from './ground.ts';
+import { height, roadZ } from './ground.ts';
 import { atan2, cos, lerpPoint, max, min, panthers, PI, round, sin, sm, tau, type V } from './kit.ts';
 import { wisp } from './paint.ts';
-import { squad } from './scars.ts';
+import { fronts } from './fronts.ts';
 
 function convoy(g: G, t: number, i: number): void {
-  const x = t * 9.6 - 35 - i * 14;
-  const u = ((((x + 93) % 186) + 186) % 186) - 93,
-    z = -130.7 + i * 2.47;
+  const x = t * 12.8 - 102 - i * 17;
+  const u = ((((x + 143) % 286) + 286) % 286) - 143,
+    z = roadZ - 1.56 + (i % 2) * 3.54;
   // heading +X, so the camera-side doors are the starboard doors.
   const h = atan2(g.cam.z - z, g.cam.x - u),
     j = ((round((h * 24) / tau) % 24) + 24) % 24;
@@ -46,27 +46,47 @@ function convoy(g: G, t: number, i: number): void {
     }
   }
 }
-function ships(g: G, t: number): void {
-  for (let i = 0; i < 5; i++) {
-    const x = ((t * (i % 2 ? 4.5 : 2.9) + i * 53 + 44) % 245) - 120,
-      y = 22 + i * 5 + sin(t * 0.32 + i * 4),
-      z = -185 + 9 * cos(i * 9);
-    if (i === 3 || i === 4) {
-      escort(g, t, x, y, z, i === 3 ? 1.03 : 0.82, i);
-    } else {
-      for (const d of [-1, 1]) {
-        g.quad(
-          [x + 6, y, z],
-          [x - 4, y + d * 1.5, z + 6 * d],
-          [x - 6, y + d * 1.2, z + 5 * d],
-          [x - 4, y, z],
-          '#172832',
-        );
-        g.rod([x - 5, y + d * 0.8, z + d * 1.41], [x + 3, y + d * 0.62, z + d * 0.11], 0.77, '#182331', 5);
-        g.rod([x - 5, y + d * 0.8, z + d * 1.41], [x - 6, y + d * 2.47, z + d * 2.44], 0.46, '#374752', 4);
-        g.glow(x - 4, y, z, 3, '#fbcb96', 1.3);
-        g.rod([x - 4, y, z], [x - 23, y + 1.6, z + 1], 0.16, '#ffd6ad', 3);
-      }
+// The cruiser screen crosses above three distant battle lines. The player never sees these hulls
+// skimming a rooftop. The separate Fletcher close-support pass remains tied to the extraction cue.
+export function airframe(t: number, i: number) {
+  if (i >= 10) {
+    // A nearer formation gives parallax as the survey dives below it.
+    const j = i - 10;
+    return { x: ((t * 21 + 524 - j * 33) % 1280) - 640, y: 132 + j * 6, z: -70 - j * 7 - (j % 2) * 17 };
+  }
+  const leader = i < 4;
+  const velocity = leader ? 10.7 : 19.8;
+  const offset = leader ? [-192, -103, 54, 178][i]! : -146 + (i - 4) * 53;
+  const x = ((t * velocity + offset + 1920) % 1280) - 640;
+  const y = leader ? 151 + 17 * i + 3 * sin(t * 0.21 + i) : 117 + (i % 3) * 11 + 2 * sin(i + t * 0.48);
+  const z = leader ? -391 - i * 28 : -302 + (i % 2) * 17;
+  return { x, y, z };
+}
+function ships(g: G, t: number) {
+  for (let i = 0; i < 13; i++) {
+    const { x, y, z } = airframe(t, i);
+    if (g.project(x, y, z).depth < -110) continue;
+    if (i >= 10) {
+      escort(g, t, x, y, z, i === 10 ? 1.65 : 1, i);
+      continue;
+    }
+    if (i < 4) {
+      escort(g, t, x, y, z, i === 2 ? 2.7 : 1.63, i);
+      continue;
+    }
+    const dir = i % 3 === 0 ? '#8ee0e2' : '#e99262';
+    for (const d of [-1, 1]) {
+      g.quad(
+        [x + 9, y, z],
+        [x - 5, y + d * 1.06, z + 8 * d],
+        [x - 9, y + d * 0.72, z + 6 * d],
+        [x - 5, y, z],
+        '#172832',
+      );
+      g.rod([x - 6, y + d * 0.8, z + d * 1.41], [x + 5, y + d * 0.62, z + d * 0.11], 1.04, '#182331', 5);
+      g.rod([x - 6, y + d * 0.8, z + d * 1.41], [x - 8, y + d * 2.47, z + d * 2.44], 0.62, '#374752', 4);
+      g.glow(x - 6, y, z + d, 4, dir, 1.3);
+      g.tri([x - 6, y - 0.33, z + d], [x - 6, y + 0.33, z + d], [x - 61, y + 1.6, z + d * 2], dir);
     }
   }
 }
@@ -105,6 +125,24 @@ function escort(g: G, t: number, x: number, y: number, z: number, k: number, i: 
     }
     prev = edge;
   }
+  // A pair of armoured engine nacelles, an offset dorsal mast and ceramic heat panels
+  // resolve individually as the camera drops below the nearest three escorts.
+  if (i >= 10) {
+    g.rod(pc(-12.3, 2.14, 0), pc(-3, 2.25, 0), 0.95 * k, shadow, 5);
+    g.rod(pc(-9, 2.93, 0.5), pc(-10.15, 4.94, 0.5), 0.155 * k, titanium, 4);
+    g.rod(pc(-10.15, 4.94, 0.5), pc(-10.2, 5.25, 0.5), 0.18 * k, running, 4);
+    for (let j = 0; j < 6; j++) {
+      const u = -2 + j * 1.64,
+        h = 2.26 - j * 0.044;
+      g.quad(
+        pc(u, h, -1.38),
+        pc(u + 1.37, h, -1.38),
+        pc(u + 1.37, h, 1.38),
+        pc(u, h, 1.38),
+        j % 2 ? '#44616a' : '#526671',
+      );
+    }
+  }
   for (const s of [-1, 1]) {
     const p = (u: number, v: number, w: number): V => pc(u, v, w * s);
     g.quad(p(-13, 1.34, 2.2), p(-18, 0.38, 7), p(-12, 0.22, 7), p(-2, 0.85, 2.15), shell);
@@ -112,6 +150,15 @@ function escort(g: G, t: number, x: number, y: number, z: number, k: number, i: 
     g.quad(p(-9, 1, 1.31), p(-13, 4.16, 4.28), p(-10, 4.71, 4.7), p(-4, 1, 1.17), shell);
     g.tri(p(-13, 4.16, 4.28), p(-10, 4.71, 4.7), p(-14, 5, 4.33), running);
     g.rod(p(-17, 0, 4.31), p(-5, 0.1, 3.97), 1.14 * k, shadow, 4);
+    if (i >= 10) {
+      for (const u of [-15.4, -13.8, -8.5]) {
+        g.rod(p(u, 0.036, 4.31), p(u + 0.73, 0.036, 4.31), 1.31 * k, u === -13.8 ? running : shell, 6);
+      }
+      g.rod(p(-17.56, 0, 4.31), p(-17.31, 0, 4.31), 0.74 * k, '#9ae7e0', 6);
+      g.rod(p(-17.5, 0.07, 1.1), p(-12.58, 0.07, 1.1), 0.76 * k, shell, 6);
+      g.rod(p(-17.66, 0.07, 1.1), p(-17.4, 0.07, 1.1), 0.52 * k, running, 6);
+      g.quad(p(-13.7, 0.87, 4.14), p(-14.87, 0.68, 5.97), p(-14.21, 0.63, 5.97), p(-13.09, 0.82, 4.14), running);
+    }
     g.rod(p(-17.41, 0, 4.31), p(-16.5, 0, 4.31), 1.02 * k, titanium, 4);
     g.glow(...p(-17.65, 0, 4.31), k * 4.27, '#9ae7e0', 1.64);
     g.tri(p(-17.73, 0.44, 4.31), p(-17.73, -0.49, 4.31), p(-29.2, 0.06, 4.31), '#d5f4dc');
@@ -145,45 +192,75 @@ export function burst(g: G, x: number, y: number, z: number, r: number, p: numbe
     if (i < 6) g.glow(...k, r * 0.63, '#ff8a46', e * 1.3);
   }
 }
+// Remote artillery. A staggered pair of rounds rises from each battery, curves over
+// its district, and lights the target as the projectile reaches it.
+function artillery(g: G, t: number) {
+  for (const [i, site] of fronts.entries()) {
+    if (i === 0) continue;
+    const sign = i === 1 ? 1 : -1;
+    const x = site.x - sign * 76,
+      z = site.z + 56;
+    const foot: V = [x, height(x, z) + 3, z];
+    for (let j = 0; j < 2; j++) {
+      const phase = (t + [0, 1.47, 2.22, 0.93][i]! + j * 0.31) % (4.1 + i * 0.41);
+      if (phase > 3.65) continue;
+      const endX = site.x + sign * (site.spread - j * 11),
+        endZ = site.z + 13 * j;
+      const target: V = [endX, height(endX, endZ), endZ];
+      if (phase > 2.2) {
+        burst(g, ...target, 11, (phase - 2.2) / 1.45, t);
+        continue;
+      }
+      const projectile = (u: number): V => {
+        const p = lerpPoint(foot, target, u);
+        p[1] += 4 * u * (1 - u) * (34 + i * 6 + j * 7);
+        return p;
+      };
+      const u = phase / 2.2,
+        p = projectile(u);
+      const glow = i === 1 ? '#99e4e2' : '#ffb359';
+      if (u < 0.15) g.glow(...foot, 13, glow, 2.4 * (1 - u / 0.15));
+      g.glow(...p, 6.2, glow, 2.2);
+      if (u > 0) g.rod(p, projectile(max(0, u - 0.124)), 0.36, glow, 4);
+      for (let k = 1; k <= 9; k++) {
+        if (k * 0.029 >= u) break;
+        const tail = projectile(u - k * 0.029);
+        const w = min(1, 1.18 - 0.113 * k) * 2.3;
+        g.sprite(wisp(3), ...tail, w, w * 0.87);
+      }
+    }
+  }
+}
 /** The convoy, ships, firefight, bursts, cinders and sparks at clock `t`, seconds. */
 export function conflict(g: G, t: number): void {
   ships(g, t);
+  artillery(g, t);
   convoy(g, t, 0);
   convoy(g, t, 1);
-  for (let j = 0; j < 16; j++) {
-    const [x, y, z, s, h] = squad[j]!,
-      [tx, ty, tz] = squad[(j + 7) % 24]!;
-    const a: V = [x - s * 1.27, y + 1.32 * h, z],
-      b: V = [tx, ty + 0.91, tz];
-    const p = (t * (1.23 + 0.18 * sin(39 * j)) + j * 0.491) % 1;
-    if (p < 0.24) {
-      const m = lerpPoint(a, b, p * 3.8),
-        n = lerpPoint(a, b, min(1, p * 3.8 + 0.125));
-      const clr = s > 0 ? '#ff8b57' : '#80e6df';
-      g.rod(m, n, 0.053, clr, 3);
-      g.glow(...m, 0.9, clr, 0.8);
-      if (p < 0.07) g.glow(...a, 2.7, clr, 1.9);
+  convoy(g, t, 2);
+  for (const [i, front] of fronts.entries()) {
+    for (let j = 0; j < 3; j++) {
+      const x = front.x + sin(j * 4.73 + i) * front.spread * 1.23;
+      const z = front.z + cos(j * 10.2 + i * 3) * 9.81;
+      const p = ((t + 2.73 * j + i * 1.6) % (4.33 + i * 0.19)) * 0.89;
+      burst(g, x, height(x, z), z, (i === 0 ? 2.6 : 6.3) + 0.59 * cos(j), p, t);
     }
-    if (p > 0.21 && p < 0.46) g.glow(...b, 1.9, '#ff933f', 1.4);
-  }
-  for (let j = 0; j < 5; j++) {
-    const x = sin(9.342 * j) * 42,
-      z = -144 - 11 * cos(4.2 * j);
-    const p = ((t + j * 2.01) % 3.81) * 1.05;
-    burst(g, x, height(x, z), z, 2.33 + 0.72 * cos(j), p, t);
   }
   // Downed spears continue to bleed cinders, even across the wide shot.
   for (let i = 0; i < 45; i++) {
     const a = t * 0.21 + i * 1.51,
       p = (t * 0.26 + i * 0.361) % 1;
-    const x = (i % 2 === 0 ? 21 : -21) + sin(a) * 4,
+    const x = (i % 2 === 0 ? 47 : -47) + sin(a) * 4,
       z = -105 + cos(i * 47) * 18 + sin(i + t * 0.7) * 0.91;
     const r = 0.014 + 0.023 * sin(p * PI),
       y = p * 9;
     g.tri([x - r, y, z], [x + r, y, z], [x + 0.05, y + r * 3, z], '#ffa261');
     if (i % 4 === 0) g.glow(x, y, z, 0.44, '#ff6341', 0.78);
   }
-  for (const s of [-1, 1]) g.glow(2.69 * s, 3.3, -87.33, 1.42, '#e28841', 0.41 + 0.08 * sin(t * 7));
+  for (const s of [-1, 1]) {
+    g.glow(2.69 * s, 3.3, -87.33, 1.42, '#e28841', 0.41 + 0.08 * sin(t * 7));
+    g.glow(3.75 * s, 4, -87.86, 2.42, '#f7944b', 0.34);
+  }
   g.glow(10, 6.7, -45.2, 4, '#ff452e', 0.34 + sin(t * 12) * 0.06);
   const tick = (t * 0.83) % 1;
   if (tick < 0.134) g.glow(13, 9.67, -43, 4, '#76b5dc', 1.18);

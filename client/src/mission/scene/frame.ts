@@ -2,10 +2,12 @@
 // file and settings, the 2D layer and the world's renderer, and how the player is playing. `setFrame` binds them for
 // the frame, and every scene module reads them by the names the reference gives them, so each line still reads as
 // the line it came from. The run's own questions (`near`, `outside`, `readTag`) are asked here, of the bound run.
+import type { Wrist } from '../wrist.ts';
 import type { G } from '../render/g.ts';
 import type { Prefs, Profile, Run } from '../run.ts';
 import { edges, REF_SCREEN, type Edges, type Screen } from './screen.ts';
-import { hypot, lostTeam, manual } from './shared.ts';
+import { tagAction } from '../records.ts';
+import { hypot, manual } from './shared.ts';
 
 /** A finger on the touch screen, as `touch.js` keeps one: what it holds (`k`), where it went down and where it is. */
 export interface Finger {
@@ -29,6 +31,7 @@ export type Ctx = OffscreenCanvasRenderingContext2D;
 
 /** Everything a frame of drawing reads beyond the scene's own modules. */
 export interface Frame {
+  wrist?: Wrist;
   run: Run;
   profile: Profile;
   prefs: Prefs;
@@ -89,6 +92,5 @@ export function outside() {
 
 /** The lost team member whose tag is in reach, in the steps tags are found in. */
 export function readTag() {
-  if (!['survivors', 'vault', 'breach'].includes(run.step)) return null;
-  return lostTeam.find((m) => hypot(m.x - run.p.x, m.z - run.p.z) < 2.72) || null;
+  return tagAction(run, profile.tags);
 }

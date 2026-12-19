@@ -28,6 +28,8 @@ export interface HostParts {
   readonly canvas: OffscreenCanvas;
   /** The 2D layer's canvas, taken from the stage as the game starts, by which time the menus have built it. */
   readonly overlay: () => OffscreenCanvas;
+  /** The transparent effects above the mission HUD, below HTML menus. */
+  readonly foreground: () => OffscreenCanvas;
   readonly notice: { show(line: Line): void; clear(line: Line): void };
   readonly sound: {
     run(commands: readonly SoundCommand[]): void;
@@ -127,6 +129,7 @@ export class PageHost {
         return;
       case 'menu':
       case 'portrait':
+      case 'pauseActor':
       case 'accountRefused':
       case 'announce':
       case 'skip':
@@ -172,16 +175,23 @@ export class PageHost {
     this.state = 'starting';
     const { canvas, perf, search, begun } = this.parts;
     const overlay = this.parts.overlay();
-    this.calls.call('start', { canvas, overlay, view, perf: perf !== null, search, begun }, [canvas, overlay]).then(
-      (started) => {
-        if (started.kind === 'refused') this.stop(started.why);
-        else if (this.state === 'starting') this.state = 'playing';
-      },
-      (error: unknown) => {
-        console.error('The game did not start:', error);
-        this.stop('notStarted');
-      },
-    );
+    const foreground = this.parts.foreground();
+    this.calls
+      .call('start', { canvas, overlay, foreground, view, perf: perf !== null, search, begun }, [
+        canvas,
+        overlay,
+        foreground,
+      ])
+      .then(
+        (started) => {
+          if (started.kind === 'refused') this.stop(started.why);
+          else if (this.state === 'starting') this.state = 'playing';
+        },
+        (error: unknown) => {
+          console.error('The game did not start:', error);
+          this.stop('notStarted');
+        },
+      );
   }
 
   /** The graphics device was lost: the game stops, and the page reloads to start it again, while the limit allows. */

@@ -67,8 +67,8 @@ export const reels: Partial<Record<Step, number>> = {
 /** Each kind's height, metres. */
 export const enemySize = { skitter: 1.2, husk: 2.35, bulwark: 4.6, fallen: 1.5 };
 
-// Attack contacts remain on the mission clock. Only the windup is retimed
-// to the existing lock duration. Death cues use the sprite's 20 Hz clock.
+// Attack contacts remain on the mission clock across all six swings.
+// Death cues use the sprite's 20 Hz clock.
 /** The Bulwark's strike and death timings, seconds. */
 export const bulwarkTime = {
   lock: 0.96,
@@ -90,7 +90,14 @@ export function vitalEcho(e: Host, j: number, t: number) {
 /** The Bulwark's sprite pose at `t`: its action and the seconds into it. */
 export function bulwarkPose(e: Host, t: number): [string, number] {
   if (e.hp <= 0) return [e.firstBreak === 1 ? 'deathR' : 'death', e.age];
-  if (e.status === 'attack') return ['attack', e.age];
+  if (e.status === 'attack') {
+    // Mirror attack_clock in foes.rs. The damage volume and the painted sockets must keep the same cel.
+    const phase = e.volley?.phase ?? 0,
+      d = bulwarkTime.contact;
+    if (phase < 3 || e.age >= d) return ['attack', e.age];
+    const u = clamp(e.age / d);
+    return ['attack', d * (phase === 3 ? u * u : phase === 4 ? u * (2 - u) : ease(u))];
+  }
   if (e.wind && e.volley) {
     const lock = e.volley.finish - e.volley.start - bulwarkTime.contact;
     return ['windup', bulwarkTime.windup * clamp((t - e.volley.start) / max(0.001, lock))];
@@ -112,32 +119,38 @@ export interface Lost {
   line: string;
 }
 
+export const tagLines = [
+  'I marked the way back in yellow. Keep the stripes on your left.',
+  'I took the headset off. I can still hear it in my teeth.',
+  'I left a charge in the ring outside. You’ll need both relays.',
+] as const;
+
 // The tags belong to the present expedition. None identify Deep Reach's original crew.
 /** The three lost team members. */
 export const lostTeam: Lost[] = [
   {
-    x: -1.73,
-    z: -27.4,
+    x: 10.1,
+    z: 238,
     id: 1,
     name: 'N. ILES',
     role: 'Scout',
-    line: 'I marked the way back in yellow. Keep the stripes on your left.',
+    line: tagLines[0],
   },
   {
-    x: 1.77,
-    z: -32,
+    x: 10.8,
+    z: 144,
     id: 2,
     name: 'S. OKAFOR',
     role: 'Signals',
-    line: 'I took the headset off. I can still hear it in my teeth.',
+    line: tagLines[1],
   },
   {
-    x: -1.88,
-    z: -43,
+    x: -17,
+    z: 9,
     id: 3,
     name: 'A. REYES',
     role: 'Medic',
-    line: 'I left a charge in the ring outside. It only needs a hand on the relay.',
+    line: tagLines[2],
   },
 ];
 
@@ -168,8 +181,8 @@ export interface Store {
 /** The stores, by id. */
 export const stores: Store[] = (
   [
-    [-1.89, -20, 'cell'],
-    [1.94, -36, 'cell'],
+    [-1.89, 200, 'cell'],
+    [1.94, 74, 'cell'],
     [-5.88, -64, 'cell'],
     [5.73, -69.6, 'cell'],
     [-7.4, -107.85, 'cell'],

@@ -1,10 +1,11 @@
-// The world's shader, translated line for line from the GLSL of ChatGPT's `src/render.js`, the wreck's and Raum's
+// The world's shader, based on the GLSL of ChatGPT's `src/render.js`, with the wreck's and Raum's
 // light spliced in where it splices theirs. `mode` is a pipeline's constant, one pipeline a mode. Two conversions keep
 // each pixel as the reference draws it: depth goes to WebGPU's [0, 1] by `(z_gl + w) / 2`, the same w and so the same
 // near (.045 m) and far (750 m) planes; and the sky's dither reads the pixel's row counted from the bottom, as
 // `gl_FragCoord` counts it, where WebGPU counts from the top. On a screen of another shape than 16∶9 the projection
 // is narrowed by `zoomX` and `zoomY` (`zoom` in `geometry.ts`), and the sky's rays widened to match; both are 1 at
 // 16∶9.
+import { LUNAR_SKY } from '../../gpu/celestial.ts';
 import { RAUM_LIGHTING, RAUM_SKY, WRECK_LIGHTING } from './lighting.ts';
 
 /** The floats of the shader's `Frame`, as WGSL lays it out for a uniform. */
@@ -34,6 +35,7 @@ export const AT = {
 /** The world's shader: the sky's full-screen triangle (`sky_corner`), every other vertex (`world_vertex`) and every
  *  pixel (`world_fragment`). */
 export const WORLD_SHADER = /* wgsl */ `
+${LUNAR_SKY}
 struct Frame {
   eye: vec3f, scale: f32,
   R: vec3f, farZ: f32,
@@ -90,7 +92,7 @@ fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
    let u=ray.xz/max(.065,ray.y+.08)*vec2f(1.75,3.);
    let noise=cloud(u)*.53+cloud(u*2.6)*.28+cloud(u*7.)*.12+cloud(u*18.)*.07;
    c+=smoothstep(.1,.35,ray.y)*(.18*vec3f(.95,.77,.62)*smoothstep(.4,.63,noise)-.06*smoothstep(.62,.7,noise));
-   let sun=length(ray-normalize(vec3f(-.52,.32,-1.)));
+   let sun=length(ray-moonSun);
    c+=vec3f(.59,.4,.21)*(.62*exp(-sun*3.2)+.85*exp(-sun*13.)+1.-smoothstep(.046,.05,sun));
    ${RAUM_SKY}
   }

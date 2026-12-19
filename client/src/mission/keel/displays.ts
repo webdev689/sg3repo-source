@@ -1,6 +1,7 @@
 // The Keel's pixel displays (`displays` in The Hollow Orbit's `assets/keel.js`): the orbital sky through the glazing
 // and the consoles' screens, each drawn pixel by pixel into its tile from a seed. The screens themselves are
 // `screens.ts`.
+import { RAUM_MOON } from '../../platform/skyCatalog.ts';
 import {
   bg,
   blue,
@@ -361,7 +362,13 @@ export function displays(
               px(x, y, col);
             }
         }
-        body(293, 101, 21, true);
+        // The deck's fixed angular window looks 37 degrees east and 10 degrees up.
+        // It sees the same satellite as the landing. The nearby host occludes it.
+        const [east, up, south] = RAUM_MOON.direction;
+        const scale = w / Math.PI;
+        const x = w / 2 + scale * (Math.atan2(east, -south) - (37 * Math.PI) / 180);
+        const y = h / 2 - scale * (Math.asin(up) - (10 * Math.PI) / 180);
+        body(Math.round(x), Math.round(y), Math.round(scale * RAUM_MOON.radius), true);
         body(673, 371, 299, false);
       }
       art({ px, rect, line, path, box, poly, text, ellipse, disc, star, mesh, brackets, bar, header, orbital, random });
