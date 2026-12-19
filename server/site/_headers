@@ -3,15 +3,17 @@
   Cache-Control: public, max-age=31536000, immutable
 /panel/assets/*
   Cache-Control: public, max-age=31536000, immutable
-# The website reaches nothing beyond its own files. Its soundtrack's bars set their heights in markup.
+# Each page also runs the script Cloudflare's Web Analytics puts in it, which reports to the page's own address.
+# The website reaches nothing else beyond its own files. Its soundtrack's bars set their heights in markup.
 /
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'
 # The launcher, as the website: its own files alone, its feed asked again each time it is read.
 /launcher/
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'
 /launcher/dispatch.json
   Cache-Control: no-cache
-# The bot's panel runs its own script, talks to the bot alone, and shows the pictures Discord keeps for a server.
+# The bot's panel runs its own script, talks to the bot and the analytics alone, and shows the pictures Discord keeps
+# for a server.
 /panel/
-  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src https://bot.stargrim.com; style-src 'self'; font-src 'self'; img-src 'self' https:; base-uri 'none'; form-action 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://bot.stargrim.com; style-src 'self'; font-src 'self'; img-src 'self' https:; base-uri 'none'; form-action 'none'
   Referrer-Policy: no-referrer

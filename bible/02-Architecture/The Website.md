@@ -30,4 +30,5 @@ gameplay, its universe, its factions and its media, and says where its developme
   [[Game Design]] and the [[Hand-off]]; the design's author appendix stays off it.
 - **Its foot links the Discord bot's panel** at `/panel/`, a page of its own ([[The Discord Bot]]).
 - **From No Shores**: `robots.txt`, the sitemap, and a policy that lets the page reach nothing but its own files
-  ([[What No Shores Already Has Comes Over Whole, Without Asking]]).
+  ([[What No Shores Already Has Comes Over Whole, Without Asking]]) and Cloudflare's analytics
+  ([[Stargrim Counts Its Visits With Cloudflare Web Analytics]]).

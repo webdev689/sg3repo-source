@@ -42,4 +42,5 @@ settings, and Play, which opens the game at `/play/`.
   (`stargrim.hollow-orbit.3.mix`), the battery saver included ([[Touch Screens Get a Battery Saver]]), and keeps its
   own (the stories' timer, the music's volume, the captions) beside them.
 - **It checks for WebGPU** as the game does, and says so before Play where the browser has none.
-- **A policy** lets it reach nothing but its own files, as the website's.
+- **A policy** lets it reach nothing but its own files and Cloudflare's analytics, as the website's
+  ([[Stargrim Counts Its Visits With Cloudflare Web Analytics]]).
