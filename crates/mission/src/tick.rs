@@ -150,7 +150,7 @@ impl Run {
         if held.fire && !self.player.motion.climbing() {
             self.shoot();
         }
-        self.advance_corridor();
+        self.advance_corridor(dt);
         self.signal_contact(prev);
         self.pursue(dt);
         if self.dead {

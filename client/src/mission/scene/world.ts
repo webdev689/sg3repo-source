@@ -2,6 +2,8 @@
 // stands in it, the stores and stains, the hostiles, the particles, the shots and the frag.
 import type { Contact } from '../hostiles/hostiles.ts';
 import type { Camera, Colour, Picture } from '../render/g.ts';
+import { compartments } from '../wreck/compartments.ts';
+import { echoes } from './echoes.ts';
 import { room } from '../wreck/rooms.ts';
 import { deckLevel } from '../wreck/incline.ts';
 import { contactScene, contactVisible, entryPose } from './scare.ts';
@@ -141,7 +143,9 @@ export function paintWorld(c: Camera) {
   } else {
     if (profile.drill || s === 'meeting') Wreck.draw(g, t, [], prefs.steady, []);
     else {
-      Wreck.ship(g, t, run.walls, prefs.steady, run.ramps, run.furthestZ);
+      Wreck.ship(g, t, run.walls, prefs.steady, run.ramps, run.furthestZ, run.bridge);
+      compartments(g, run, prefs.steady);
+      echoes(g, run, prefs.steady);
       if (c.z > 249 && c.z < 337) contactScene(room(g, 300), run, prefs.steady);
     }
     if (c.z < -43) aperture();

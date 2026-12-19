@@ -37,6 +37,8 @@ impl Run {
         }
         self.damage = crate::destruction::Damage::default();
         self.breach_at = matches!(stage, Step::Survivors | Step::Vault | Step::Exit).then_some(0.0);
+        self.turbine_at = self.breach_at.map(|_| self.t - crate::maze::BRIDGE_TIME);
+        self.fall_at = None;
         self.used = [None; 11];
         self.chain = 0;
         self.last_kill = -5.0;

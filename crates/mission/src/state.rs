@@ -230,6 +230,8 @@ impl Run {
         out.number("t", self.t);
         out.number("age", self.age);
         out.number("furthestZ", self.furthest_z);
+        out.number("bridge", self.bridge());
+        out.number("fallAt", self.fall_at.unwrap_or(-1.));
         out.number("scoutAge", self.scout_at.map_or(-1., |at| self.t - at));
         if self.contact_closed() {
             out.flag("contactClosed", true);

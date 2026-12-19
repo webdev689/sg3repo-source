@@ -60,7 +60,7 @@ fn an_aid_store_heals_once_and_a_cell_ruptures_on_a_shot() {
                 rig.enter(Step::Boss);
                 rig.run.host.clear();
             }
-            let target = rig.run.spawn(Kind::Husk, store.x + 1.1, store.z - 1.0, 0.0);
+            let target = rig.run.spawn(Kind::Husk, store.x + 1.1, store.z + 0.5, 0.0);
             let far = rig.run.spawn(Kind::Skitter, store.x + 5.38, store.z, 0.0);
             let dormant = rig.run.spawn(Kind::Skitter, store.x + 1.0, store.z, 2.0);
             let armor = rig.run.spawn(Kind::Bulwark, store.x + 2.0, store.z - 0.2, 0.0);

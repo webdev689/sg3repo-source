@@ -48,7 +48,8 @@ fn a_failed_throw_refills_and_gunfire_cannot_open_a_frag_seal() {
     let shot = rig.run.trace.as_ref().unwrap();
     assert!((shot.x + 20.275).abs() < 0.001);
     assert_eq!(rig.run.breach_at, None);
-    rig.run.player.yaw = 0.;
+    // Throw away from the seal and the new return wall.
+    rig.run.player.yaw = FRAC_PI_2;
     rig.run.frags = 1;
     rig.ticks(70, IDLE);
     rig.command(Command::Frag);
@@ -58,7 +59,7 @@ fn a_failed_throw_refills_and_gunfire_cannot_open_a_frag_seal() {
 }
 
 #[test]
-fn station_corridors_have_no_ground_level_bypasses() {
+fn maintained_seals_block_walking_and_the_east_archive_has_a_service_gap() {
     for wall in WALLS.iter().filter(|wall| wall.kind != Structure::Hull) {
         let step = if wall.kind == Structure::Climb { Step::Survivors } else { Step::Breach };
         let mut rig = pilot(step, wall.x.signum() * 18., wall.z);
@@ -66,7 +67,9 @@ fn station_corridors_have_no_ground_level_bypasses() {
         rig.ticks(45, forward);
         assert!(rig.run.player.x.abs() < 20.28);
         for i in -60..=60 {
-            assert!(rig.run.wall_at(wall.x, wall.z + f64::from(i) / 10., 0.) > 1.1);
+            let z = wall.z + f64::from(i) / 10.;
+            let service_gap = wall.kind == Structure::Climb && wall.x > 0. && z > 73.1;
+            assert_eq!(rig.run.wall_at(wall.x, z, 0.) > 1.1, !service_gap);
         }
         if wall.kind != Structure::Frag {
             rig.command(Command::Jump);

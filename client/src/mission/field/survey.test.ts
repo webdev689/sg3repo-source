@@ -67,3 +67,15 @@ test('the four allied and opposing rig variants manoeuvre and fire in native atl
     }
   assert.equal(teams.size, 4);
 });
+
+test('interceptors fly against the convoy and stay within their lanes after successive wraps', () => {
+  assert.ok(airframe(2, 5).x < airframe(1, 5).x);
+  assert.ok(airframe(2, 4).x > airframe(1, 4).x);
+  for (let t = 0; t < 1200; t += 0.7) {
+    for (let i = 4; i < 10; i++) {
+      const ship = airframe(t, i);
+      assert.ok(ship.x >= -640 && ship.x < 640 && ship.y >= 115);
+      if (i > 4) assert.ok(airframe(t, i - 1).z - ship.z > 5);
+    }
+  }
+});

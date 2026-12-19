@@ -313,10 +313,18 @@ export function hud(target = -1) {
         '   ' +
         (profile.steel ? 'Human hand' : 'Bionic hand'),
     );
+  } else if (s === 'breach' && run.bridge && run.bridge < 1) {
+    hint('Pump hall    /    Bridge extending');
   } else if (obstacle) {
     hint(obstacle);
   } else if (current) {
-    if (s === 'survivors') hint('Hold position    /    Copying   ' + Math.floor(current.progress * 100) + '%');
+    if (s === 'survivors')
+      hint(
+        (current.x > 0 ? 'Follow carrier' : 'Hold position') +
+          '    /    Copying   ' +
+          Math.floor(current.progress * 100) +
+          '%',
+      );
     else hint((touchMode ? 'USE' : interact) + '    /    ' + (s === 'breach' ? 'Reset breaker' : 'Link ground relay'));
   } else if (tag && !run.note?.tag)
     hint(

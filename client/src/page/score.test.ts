@@ -513,3 +513,27 @@ test('a slow main track lets ambience fill the gap while live', async () => {
   await score.ready();
   assert.equal(score.state().layers, 2);
 });
+
+test('pumps retains musical phase during combat and the ossuary leaves only the room', async () => {
+  const { audio, load, voices, context } = studio();
+  const score = new Score(load);
+  score.cue('pumps');
+  score.unlock(audio);
+  await score.ready();
+  assert.equal(score.state().layers, 2);
+  const count = voices.length;
+  for (const name of ['hunt', 'pumps']) {
+    context.currentTime += 3;
+    score.cue(name);
+    await score.ready();
+    assert.equal(voices.length, count);
+    assert.equal(score.state().error, '');
+  }
+  context.currentTime += 3;
+  score.cue('ossuary');
+  await score.ready();
+  assert.equal(score.state().layers, 0);
+  assert.equal(score.state().location, 'vault');
+  assert.equal(score.state().error, '');
+  assert.equal(voices.filter((voice) => voice.stopTime !== undefined).length, 2);
+});

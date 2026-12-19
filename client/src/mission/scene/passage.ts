@@ -86,10 +86,26 @@ const bends = runs.flat();
 function thread(run: State, start: Place, end: Place) {
   const lo = Math.min(start[1], end[1]),
     hi = Math.max(start[1], end[1]);
-  const turns = bends.filter((p) => p.z > lo && p.z < hi);
+  let turns = bends.filter((p) => p.z > lo && p.z < hi);
   if (start[1] < end[1]) turns.reverse();
   const result: Place[] = [];
   let from = start;
+  // From the outer aisle, walk past the end cap before rejoining the painted
+  // line. Otherwise an intermediate centre marker can point through the tank.
+  const direction = Math.sign(end[1] - start[1]);
+  for (const wall of run.walls ?? []) {
+    if (wall.kind !== 'hull' || Math.abs(wall.z - start[1]) > wall.d / 2 + 1) continue;
+    const room = section(wall.z);
+    if (!room) continue;
+    const side = Math.sign(wall.x - room.x);
+    if (side * (start[0] - wall.x) < wall.w / 2) continue;
+    const beyond = wall.z + direction * (wall.d / 2 + 0.72);
+    if ((beyond - start[1]) * direction <= 0 || (end[1] - beyond) * direction < 0) continue;
+    from = [wall.x + side * (wall.w / 2 + 0.68), beyond];
+    result.push(from);
+    turns = turns.filter((p) => (p.z - beyond) * direction > 0);
+    break;
+  }
   function leg(to: Place) {
     const middle = (from[1] + to[1]) / 2;
     if (bays.some((bay) => middle >= bay.far - 1 && middle <= bay.near + 1)) result.push(...route(run, from, to));

@@ -41,12 +41,14 @@ export const DUCK: Readonly<Record<string, number>> = {
 /** Each cue's level. */
 // prettier-ignore
 export const WEIGHTS: Readonly<Record<string, number>> = {
+  pumps: 0.26, quarantine: 0.51,
   title: 0.72, survey: 0.87, wreck: 0.93, signal: 1, identity: 0.77, hunt: 0.67, bulwark: 0.69, sky: 0.88, siege: 0.68,
   arrival: 0.86, aftermath: 0.84, release: 0.84,
 };
 /** The room each cue plays in. */
 // prettier-ignore
 export const SPACE: Readonly<Record<string, string>> = {
+  triage:'gallery', pumps:'vault', quarantine:'gallery', ossuary:'vault',
   title: 'bridge', survey: 'flats', wreck: 'gallery', identity: 'gallery', signal: 'gallery', hunt: 'vault',
   bulwark: 'vault', sky: 'flats', siege: 'flats', arrival: 'bridge', aftermath: 'bridge', release: 'vault',
 };

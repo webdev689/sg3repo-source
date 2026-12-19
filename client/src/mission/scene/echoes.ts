@@ -1,0 +1,38 @@
+// These sprites live behind ship fittings. They never join a patrol or count
+// against the lock. Each action is constrained to a single approach.
+import type { G } from '../render/g.ts';
+import type { Run } from '../run.ts';
+import { Hostiles } from './elsewhere.ts';
+import { ease } from './shared.ts';
+
+export function echoes(g: G, run: Run, steady: boolean) {
+  const { t } = run;
+  const z = run.furthestZ ?? run.p.z;
+  const draw = (
+    kind: 'husk' | 'skitter',
+    pose: string,
+    x: number,
+    y: number,
+    v: number,
+    h: number,
+    dir: number,
+    age = steady ? 0 : t,
+  ) => {
+    const frame = Hostiles.frame(kind, pose, age, 1, dir);
+    g.sprite(frame, x, y - h * Hostiles.foot[kind], v, h * Hostiles.aspect[kind], h);
+  };
+  if (z < 406 && z > 377 && Math.abs(g.cam.z - 384) < 17) {
+    // An injured silhouette slips under the far table as the pilot comes round the bend.
+    const p = steady ? 1 : ease((391 - z) / 6);
+    draw('husk', 'death', -19.6, 1.64, 385.8 - p * 0.87, 1.68, 2, 0.62 + p * 0.84);
+  }
+  if (z <= 249 && z > 235 && Math.abs(g.cam.z - 238) < 16) {
+    const p = steady ? 1 : ease((244 - z) / 4.5);
+    if (p < 1) draw('skitter', 'walk', 17.52 + p * 0.74, 2.46, 237.56 - p * 1.68, 0.91, 2);
+  }
+  if (Math.abs(g.cam.z - 143) < 21) {
+    // The middle chamber stirs when the pilot draws level with the other survivor.
+    draw('husk', z < 150 && z > 143 && !steady ? 'attack' : 'idle', 6, 3.07, 143, 2.78, 2);
+    draw('husk', 'idle', 6, 3.04, 145.11, 2.58, 4);
+  }
+}

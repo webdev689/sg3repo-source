@@ -66,7 +66,7 @@ fn four_long_passages_are_physically_walkable_and_follow_the_inclined_deck() {
         &["hullFlex", "looseGlass", "blindTap", "wireSnap", "nestRustle"],
         &["hatchDrag", "looseGlass", "hullFlex"],
         &["wireSnap", "blindTap", "hatchDrag", "nestRustle"],
-        &["hullFlex", "blindTap", "looseGlass", "hullFlex"],
+        &["hullFlex", "blindTap", "wireSnap", "looseGlass", "hullFlex"],
     ];
     for (index, path) in RUNS.iter().enumerate() {
         let mut rig = lane(index);
@@ -108,7 +108,7 @@ fn four_long_passages_are_physically_walkable_and_follow_the_inclined_deck() {
         assert_eq!(cues, expected[index], "incorrect sequence of spatial cues on passage {index}");
         total += length;
     }
-    assert!(total > 480., "corridors collapsed to {total} m");
+    assert!((465.0..480.0).contains(&total), "unexpected walk through the opened bays: {total} m");
 }
 
 #[test]
@@ -130,6 +130,17 @@ fn a_bend_hides_the_far_exit_and_the_hull_stops_shots_at_the_panel() {
             for (direction, distance) in
                 [([1., 0., 0.], radius), ([-1., 0., 0.], radius), ([0., -1., 0.], 1.61), ([0., 1., 0.], roof - 1.61)]
             {
+                // The treatment rig and isolation tank intercept lateral shots before
+                // they reach the outer shell. Test the first actual solid in that row.
+                let mut distance = distance;
+                for wall in mission::maze::WALLS {
+                    if direction[0] != 0. && (wall.z - z).abs() <= wall.depth / 2. && wall.high > from[1] {
+                        let gap = (wall.x - x) * direction[0] - wall.w / 2.;
+                        if gap > 0. && gap < distance {
+                            distance = gap;
+                        }
+                    }
+                }
                 assert!(rig.run.wall_hit(from, direction, distance - 0.01).is_none());
                 let hit = rig.run.wall_hit(from, direction, distance + 0.01).expect("hull should stop a ray");
                 assert!((hit - distance).abs() < 1e-6, "incorrect hit {hit} at {z}");
@@ -166,4 +177,27 @@ fn dropped_frags_follow_a_sloping_passage_and_ricochet_off_diagonal_walls() {
     let flying = rig.run.frag.as_ref().expect("ricochet");
     let (middle, width, _) = section(flying.z).expect("turn");
     assert!(flying.x < middle + width - 0.07 && flying.vz < -1.);
+}
+
+#[test]
+fn a_falling_hoist_occupies_one_lane_once_and_leaves_both_sides_clear() {
+    let mut rig = lane(3);
+    rig.run.player.z = 21.28;
+    rig.run.player.x = -13.6;
+    assert_eq!(rig.run.wall_at(-11.65, 9., 0.3), 0.);
+    rig.until(1., Held { z: 1., ..IDLE }, |run| run.player.z < 20.);
+    let fell = rig.run.fall_at.expect("release at the cracked rib");
+    assert_eq!(rig.log.count("bwSlam"), 0);
+    rig.ticks(ticks(0.78), IDLE);
+    assert_eq!(rig.log.count("bwSlam"), 1);
+    assert_eq!(rig.run.wall_at(-11.65, 9., 0.3), 7.42);
+    assert_eq!(rig.run.wall_at(-9., 9., 0.3), 0.);
+    assert_eq!(rig.run.wall_at(-15., 9., 0.3), 0.);
+    rig.until(1., Held { z: -1., ..IDLE }, |run| run.player.z > 21.1);
+    rig.until(1., Held { z: 1., ..IDLE }, |run| run.player.z < 20.);
+    assert_eq!(rig.run.fall_at, Some(fell));
+    assert_eq!(rig.log.count("bwSlam"), 1);
+    rig.start(Step::Survivors);
+    assert_eq!(rig.run.fall_at, None);
+    assert_eq!(rig.run.wall_at(-11.65, 9., 0.3), 0.);
 }

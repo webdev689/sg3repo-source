@@ -167,3 +167,24 @@ test('the connectors are the room’s own, stop for stop', () => {
   );
   assert.deepEqual(theirs, runs);
 });
+
+test('a bearing out of a side aisle clears the end of each island before returning to the centre', () => {
+  for (const [x, z, w, d, side] of [
+    [-19.75, 384, 1.65, 7, -1],
+    [6, 143, 2.1, 6.6, -1],
+    [-11.65, 9, 3, 6.4, 1],
+  ] as const) {
+    const wall: Wall = { ...seal, kind: 'hull', x, z, w, d, high: 8 };
+    for (const direction of [-1, 1]) {
+      const start = x + side * (w / 2 + 0.73);
+      const state = scene(start, z, wall);
+      const goal = z + direction * 10;
+      const path = passage(state, section(goal)!.x, goal);
+      let previous: [number, number, number] = [start, 4, z];
+      for (const [u, v] of path) {
+        assert.ok(!wallInView([wall], previous, [u, 4, v]));
+        previous = [u, 4, v];
+      }
+    }
+  }
+});

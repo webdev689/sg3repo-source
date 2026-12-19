@@ -283,7 +283,7 @@ impl Pilot {
     /// The pilot sets the first power bus, makes both copies and then takes the ground relays.
     /// Trigger the demolition with a real throw. A missed frag can be replaced by the locker.
     fn travel(&mut self, step: Step) -> Held {
-        let Some(points) = crate::route::sites(step) else { return Held::default() };
+        let Some(points) = self.run.route.sites(step) else { return Held::default() };
         let me = self.run.player;
         let outside = step == Step::Pad;
         let first = usize::from(step == Step::Survivors);
