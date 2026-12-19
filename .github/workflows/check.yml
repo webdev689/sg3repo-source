@@ -1,14 +1,15 @@
-# The check every change passes before it merges: `cargo xtask check`, on each pull request and on main.
+# The check every change passes before it merges: `cargo xtask check`, on each pull request, and on main by the deploy,
+# which deploys a commit only once it passes.
 name: check
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
 
+# Called by the deploy, the group is the deployed branch's, never a pull request's nor the deploy's own.
 concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
