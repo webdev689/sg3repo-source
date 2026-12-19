@@ -126,6 +126,14 @@ impl Run {
                 && let Some((_, _, height)) = crate::passages::section(flying.z)
             {
                 impulse = max(impulse, crate::passages::bounce(flying, RADIUS));
+                // A grenade above the roof's height bounces off the torn roof's end frames, not snapping under it.
+                if crate::passages::torn(last_z)
+                    && !crate::passages::torn(flying.z)
+                    && flying.y > height + crate::passages::clearance(flying.z) - RADIUS
+                {
+                    let [north, south] = crate::passages::TORN;
+                    wall(&mut flying.z, &mut flying.vz, north, south, &mut impulse);
+                }
                 wall(
                     &mut flying.y,
                     &mut flying.vy,

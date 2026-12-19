@@ -1,5 +1,7 @@
-//! The two transverse compartments. The room sends the same boxes it uses for movement, grenades,
-//! fire and navigation to both the wrist map and the wreck renderer. All dimensions are metres.
+//! The wreck's walls: the two transverse compartments, the turbine's well and its screens, the pressure shutter and the
+//! islands in the passages' wide rooms (the ward, the specimen bank and the fallen cargo rack). The room sends the
+//! same boxes it uses for movement, grenades, fire and navigation to both the wrist map and the wreck renderer. All
+//! dimensions are metres.
 mod grade;
 pub use grade::deck;
 pub(crate) use grade::incline;
@@ -60,18 +62,33 @@ const PLATE: Wall = sill(-21., 196., 4.83, Structure::Frag);
 // The opening pressure shutters have their own moving mesh and open exactly on the release cue.
 const SHUTTER: Wall = Wall { x: 0., z: 284., w: 6.8, depth: 0.36, high: 4.83, kind: Structure::Hull };
 
-/// Opposing hairpin turns in the power runs hide both the far side of the incline and each station.
+// The two safety screens stay up when the telescoping deck meets in the middle.
+// A single removable solid seals the entire well until the travel limit clicks.
+pub(crate) const BRIDGE_TIME: f64 = 1.6;
+const WELL: Wall = Wall { x: 0., z: 196.5, w: 10., depth: 5., high: 2.4, kind: Structure::Hull };
+const fn screen(z: f64) -> Wall {
+    Wall { z, depth: 0.18, ..WELL }
+}
+
+// The treatment island, sealed specimen bank and fallen cargo rack leave a
+// metre or more of shoulder clearance on either side of the marked path.
+const WARD: Wall = Wall { x: -19.75, z: 384., w: 1.65, depth: 7., high: 5.83, kind: Structure::Hull };
+const GLASS: Wall = Wall { x: 6., z: 143., w: 2.1, depth: 6.6, high: 6.83, kind: Structure::Hull };
+const CARGO: Wall = Wall { x: -11.65, z: 9., w: 3.0, depth: 6.4, high: 7.42, kind: Structure::Hull };
+
+/// A high western walk and a low return around the turbine meet at the two teaching gates.
 /// Each archive wing forks around two cross walls and rejoins at a raised comms conduit.
 pub const WALLS: &[Wall] = &[
-    // The western pack alcove opens into the long return past the damaged barricade.
-    rib(-7.45, 195.1, 203.92),
-    spine(-7.45, -3.75, 198.5),
-    rib(-13.55, 189.08, 198.6),
-    spine(-17.65, -13.55, 198.6),
-    rib(7.45, 189.08, 198.35),
-    spine(3.75, 7.45, 196.4),
-    rib(14.68, 194.4, 203.92),
-    spine(14.68, 17.6, 194.4),
+    WARD,
+    GLASS,
+    screen(194.),
+    screen(199.),
+    // Keep the intake, the exit and the west pack accessible around the cold well.
+    rib(-13.55, 189.08, 194.),
+    spine(-17.65, -13.55, 194.),
+    rib(7.45, 189.08, 194.15),
+    rib(14.68, 199., 203.92),
+    spine(14.68, 17.6, 199.),
     // Equipment bays behind the breakers have covered approaches for the station patrols.
     spine(-24.65, -21., 192.42),
     spine(21., 24.65, 199.58),
@@ -96,20 +113,33 @@ pub const WALLS: &[Wall] = &[
     spine(16., 18.15, 68.6),
     rib(14., 71.5, 76.92),
     spine(-29.85, -24.1, 74.08),
-    spine(24.1, 29.85, 65.92),
+    spine(26.4, 29.85, 65.92),
     rib(-21., 62.08, 67.4),
     sill(-21., 70.0, 1.84, Structure::Climb),
     rib(-21., 72.6, 76.92),
     rib(21., 62.08, 67.4),
     sill(21., 70.0, 1.84, Structure::Climb),
-    rib(21., 72.6, 76.92),
+    // A missing panel beside the eastern ledge opens directly onto the transfer rail.
+    rib(21., 72.6, 73.1),
 ];
 
 impl Run {
+    pub(crate) fn bridge(&self) -> f64 {
+        self.turbine_at.map_or(0., |started| ((self.t - started) / BRIDGE_TIME).clamp(0., 1.))
+    }
+
+    fn well(&self) -> Option<Wall> {
+        (self.bridge() < 1.).then_some(WELL)
+    }
+
+    fn structure(&self) -> impl Iterator<Item = Wall> {
+        WALLS.iter().copied().chain(self.well()).chain(self.fall_at.map(|_| CARGO))
+    }
+
     /// Active barriers for bodies, pathfinding, shots and explosives. The serialized map
     /// retains the broken seal for debris, and renders the moving shutter independently.
     pub(crate) fn barriers(&self) -> impl Iterator<Item = Wall> + '_ {
-        WALLS.iter().copied().filter(|wall| wall.present(self)).chain(self.contact_closed().then_some(SHUTTER))
+        self.structure().filter(|wall| wall.present(self)).chain(self.contact_closed().then_some(SHUTTER))
     }
 
     pub(crate) fn write_walls(&self, out: &mut Writer<'_>) {
@@ -120,13 +150,16 @@ impl Run {
             );
         out.open("walls", "[");
         if wreck {
-            for &wall in WALLS {
+            for wall in self.structure() {
                 out.open("", "{");
                 out.number("x", wall.x);
                 out.number("z", wall.z);
                 out.number("w", wall.w);
                 out.number("d", wall.depth);
                 out.number("high", wall.high);
+                if wall.x == WELL.x && wall.w == WELL.w {
+                    out.flag("turbine", true);
+                }
                 out.text("kind", wall.kind.name());
                 out.number("broken", if wall.kind == Structure::Frag { self.breach_at.unwrap_or(-1.) } else { -1. });
                 out.close("}");
@@ -139,10 +172,16 @@ impl Run {
     /// Height at a point or padded body, excluding the separate shoot-through cover panels.
     #[must_use]
     pub fn wall_at(&self, x: f64, z: f64, padding: f64) -> f64 {
-        if z < 62. - padding || z > 284.18 + padding {
+        if ![(190., 203.), (62., 77.), (284., 284.), (380., 388.), (139., 147.), (5., 13.)]
+            .iter()
+            .any(|&(lo, hi)| z >= lo - padding - 1. && z <= hi + padding + 1.)
+        {
             return 0.;
         }
-        if x.abs() < 3.45 - padding && ((z - 284.).abs() > 0.18 + padding || !self.contact_closed()) {
+        if (z - WELL.z).abs() > 2.59 + padding
+            && x.abs() < 3.45 - padding
+            && ((z - 284.).abs() > 0.18 + padding || !self.contact_closed())
+        {
             return 0.;
         }
         let mut high = 0.;

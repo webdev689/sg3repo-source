@@ -41,15 +41,25 @@ export const DUCK: Readonly<Record<string, number>> = {
 /** Each cue's level. */
 // prettier-ignore
 export const WEIGHTS: Readonly<Record<string, number>> = {
+  pumps: 0.26, quarantine: 0.51,
   title: 0.72, survey: 0.87, wreck: 0.93, signal: 1, identity: 0.77, hunt: 0.67, bulwark: 0.69, sky: 0.88, siege: 0.68,
   arrival: 0.86, aftermath: 0.84, release: 0.84,
 };
 /** The room each cue plays in. */
 // prettier-ignore
 export const SPACE: Readonly<Record<string, string>> = {
+  triage:'gallery', pumps:'vault', quarantine:'gallery', ossuary:'vault',
   title: 'bridge', survey: 'flats', wreck: 'gallery', identity: 'gallery', signal: 'gallery', hunt: 'vault',
   bulwark: 'vault', sky: 'flats', siege: 'flats', arrival: 'bridge', aftermath: 'bridge', release: 'vault',
 };
+/** The cues heard inside the wreck: moving between two of them keeps the same encounter's music. */
+export const INTERIOR: ReadonlySet<string> = new Set(['signal', 'hunt', 'pumps', 'quarantine', 'triage', 'ossuary']);
+// Reuse approved prints. Keep the same hunt loop running through the pump
+// fight, then bring the opening wreck motif back under the recorders.
+/** The cues that play another's recordings, by the cue whose they are. */
+export const TAKES: Readonly<Record<string, string>> = { pumps: 'hunt', quarantine: 'wreck' };
+/** The cues with no lead of their own, only their room. */
+export const SILENT: readonly string[] = ['triage', 'ossuary'];
 /** How much of the effects each room sends back as echoes. */
 export const DEPTH: Readonly<Record<string, number>> = { bridge: 0.28, gallery: 0.87, vault: 1, flats: 0.1 };
 /** The echoes: each one's delay, seconds, its level and its pan. */

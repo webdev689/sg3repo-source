@@ -25,11 +25,13 @@ struct Bank {
     z0: f64,
     z1: f64,
     rise: f64,
+    east: f64,
 }
 
 const TOE: f64 = 10.8;
 const OUTER: f64 = 19.;
-const BANKS: &[Bank] = &[Bank { z0: 189.06, z1: 203.94, rise: 1.15 }, Bank { z0: 62.06, z1: 76.94, rise: 1.35 }];
+const BANKS: &[Bank] =
+    &[Bank { z0: 189.06, z1: 203.94, rise: 1.15, east: 0.38 }, Bank { z0: 62.06, z1: 76.94, rise: 1.35, east: 1.35 }];
 
 impl Bank {
     fn faces(&self) -> [Face; 6] {
@@ -38,9 +40,9 @@ impl Bank {
             Face { x0: -OUTER, x1: -15.6, y0: 0., y1: rise },
             Face { x0: -15.6, x1: -14.2, y0: rise, y1: rise },
             Face { x0: -14.2, x1: -TOE, y0: rise, y1: 0. },
-            Face { x0: TOE, x1: 14.2, y0: 0., y1: rise },
-            Face { x0: 14.2, x1: 15.6, y0: rise, y1: rise },
-            Face { x0: 15.6, x1: OUTER, y0: rise, y1: 0. },
+            Face { x0: TOE, x1: 14.2, y0: 0., y1: self.east },
+            Face { x0: 14.2, x1: 15.6, y0: self.east, y1: self.east },
+            Face { x0: 15.6, x1: OUTER, y0: self.east, y1: 0. },
         ]
     }
 }

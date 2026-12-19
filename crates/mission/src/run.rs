@@ -27,6 +27,8 @@ pub struct Run {
     pub furthest_z: f64,
     pub scout_at: Option<f64>,
     pub breach_at: Option<f64>,
+    pub turbine_at: Option<f64>,
+    pub fall_at: Option<f64>,
     pub damage: crate::destruction::Damage,
     pub profile: Profile,
     /// The shell's `saved`: the last file saved, normalized, which the crossing resumes. Practice never touches it.
@@ -148,6 +150,8 @@ impl Run {
             furthest_z: 430.,
             scout_at: None,
             breach_at: None,
+            turbine_at: None,
+            fall_at: None,
             damage: crate::destruction::Damage::default(),
             paused: false,
             marks: Vec::new(),

@@ -8,9 +8,7 @@ type Course = readonly (readonly [number, number])[];
 
 export const courses = [
   [
-    [-1.7, -26.9],
-    [-11.6, -26.9],
-    [-11.6, -18.95],
+    [-1.7, -18.95],
     [-19.08, -18.95],
     [-19.08, -24],
     [-20.05, -24],

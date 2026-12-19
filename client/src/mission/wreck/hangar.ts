@@ -129,7 +129,8 @@ export function hangar(g: G, a: number, b: number, archive: boolean, ramps: Ramp
     const v = u + 2.5;
     for (let x = -30; x < 30; x += 2.5) {
       const y = x + 2.5;
-      deckPatch(g, ramps, skin('deck', Math.floor(random() * 4)), x, y, u, v);
+      const deck = skin('deck', Math.floor(random() * 4));
+      if (archive || x < -5 || x >= 5 || u < -26 || u >= -21) deckPatch(g, ramps, deck, x, y, u, v);
       g.tile(skin('roof', 0), [x, 8, u], [y, 8, u], [y, 8, v], [x, 8, v]);
     }
     for (const s of [-1, 1]) {

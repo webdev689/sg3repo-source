@@ -2,6 +2,7 @@
 // at the same longitudinal station as the room's simulation. Split joins at every grade.
 import type { G, Point } from '../render/g.ts';
 import { runs, section, type Stop } from '../passages.ts';
+import { torn } from './tornRoof.ts';
 import { black, dark, edge, iron, copper, steel, warm, cold, wire, seed } from './kit.ts';
 import { abyss, brass, plate } from './insignia.ts';
 import { skin } from './skins.ts';
@@ -109,7 +110,7 @@ function skinPanel(g: G, a: Stop, b: Stop, id: number, number: number, alcove: b
       }
     }
     g.quad(A(0, front - 0.33), B(0, rear - 0.33), B(0.31, rear), A(0.31, front), plate);
-    g.tile(skin('roof', 0), p(a, 0, front), A(0.31, front), B(0.31, rear), p(b, 0, rear));
+    if (!torn((a.z + b.z) / 2)) g.tile(skin('roof', 0), p(a, 0, front), A(0.31, front), B(0.31, rear), p(b, 0, rear));
     g.rod(A(0.42, front - 0.08), B(0.42, rear - 0.08), 0.06, number % 7 ? dark : copper, 5);
     // Broken hanging cable skirts the shoulder of the ceiling.
     if ((sign === 1 ? number % 7 === 1 : number % 9 === 6) && !alcove) {
@@ -140,8 +141,11 @@ function transition(g: G, v: Stop) {
   }
 }
 
+// Only open the authored cut-outs. Adjacent level panels belong to one room.
+const cutout = (a: Stop, b: Stop) => [386, 240, 146, 97, 12].includes(a.z) && a.r === b.r && a.x === b.x && a.y === b.y;
+
 function span(g: G, a: Stop, b: Stop, id: number, j: number, n: number) {
-  const bay = a.r > 3.41 && a.r === b.r && a.x === b.x && a.y === b.y;
+  const bay = cutout(a, b);
   if (j === 0) transition(g, a);
   if (j === n - 1) transition(g, b);
   const count = Math.ceil(Math.max(a.z - b.z, Math.abs(a.x - b.x)) / 2.32);
@@ -158,7 +162,7 @@ function span(g: G, a: Stop, b: Stop, id: number, j: number, n: number) {
   }
   for (let z = Math.floor(a.z); z > b.z; z--) {
     const beat = (z + 1200) % 12;
-    if (beat % 4 !== 2) continue;
+    if (beat % 4 !== 2 || torn(z)) continue;
     const v = section(z)!;
     const end = section(z - 0.22)!;
     if (!bay) rib(g, v, end, id, beat === 6);
@@ -169,7 +173,7 @@ function span(g: G, a: Stop, b: Stop, id: number, j: number, n: number) {
     g.box(v.x, h - 0.29, z, v.r * 0.82, 0.045, 0.25, tint);
     for (const sign of sides) g.box(v.x + sign * v.r * 0.46, h - 0.279, z, 0.078, 0.09, 0.34, edge);
   }
-  if (j === 0 || j === n - 1 || bay || j === Math.floor(n * 0.6)) {
+  if (!torn(a.z - 0.35) && (j === 0 || j === n - 1 || bay || j === Math.floor(n * 0.6))) {
     const v = section(a.z - 0.35)!;
     lintel(g, v, crown(v), id);
   }
@@ -185,12 +189,12 @@ export function ducts(g: G, t: number, steady: boolean, furthestZ = 430) {
         b = run[j + 1]!;
       if (g.cam.z > a.z + 36 || g.cam.z < b.z - 36) continue;
       g.cache('dr-walk-' + id + '-' + j, () => span(g, a, b, id, j, run.length - 1));
-      if (a.r > 3.41 && a.r === b.r && a.x === b.x && a.y === b.y && Math.abs(g.cam.z - a.z) < 20)
-        liveBay(g, a, b, id, t, steady);
+      if (cutout(a, b) && Math.abs(g.cam.z - a.z) < 20) liveBay(g, a, b, id, t, steady);
     }
     const start = Math.ceil((Math.max(g.cam.z - 18, run[run.length - 1]!.z) - 6) / 12);
     const end = Math.floor((Math.min(g.cam.z + 18, run[0]!.z) - 6) / 12);
     for (let k = start; k <= end; k++) {
+      if (torn(k * 12 + 6)) continue;
       const v = section(k * 12 + 6)!;
       const y = v.y + crown(v) - 0.33;
       const tint = circuits[id]!.hue;

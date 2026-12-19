@@ -45,9 +45,12 @@ function mount(z: number, s: number) {
   const w = section(z - 0.25)!;
   const tangent = 4 * (v.x - w.x + s * (v.r - w.r));
   const scale = 1 / Math.hypot(1, tangent);
+  // A steep diagonal projects a cabinet into the approach to the turn.
+  // Limit its depth there, including its grille and all the inset details.
+  const depth = Math.min(1, 1.8 * scale);
   return (u: number, y: number, d: number): Point => {
     const t = u * s * scale;
-    return [v.x + s * (v.r - d) + t * tangent, v.y + y + 4 * t * (v.y - w.y), z + t];
+    return [v.x + s * (v.r - d * depth) + t * tangent, v.y + y + 4 * t * (v.y - w.y), z + t];
   };
 }
 

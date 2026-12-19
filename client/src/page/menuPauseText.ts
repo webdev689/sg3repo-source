@@ -56,9 +56,9 @@ export function pauseObjective(run: Paused): readonly [string, string] {
     ],
     survivors: [
       linked ? 'Copy the last recording' : 'Copy both recordings',
-      'Face the yellow ledges and press ' +
+      'Press ' +
         climb +
-        ' to climb. Defend each ring for five seconds, then clear the archive.',
+        ' to climb the yellow ledge to the west recorder, and hold position while it copies. Follow the east recorder’s carrier. Then clear the archive.',
     ],
     throw: [
       'Deploy the orbital beacon',

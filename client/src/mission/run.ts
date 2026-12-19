@@ -296,6 +296,8 @@ export interface Run {
   t: number;
   /** Seconds in this step. */
   furthestZ?: number;
+  readonly bridge?: number;
+  readonly fallAt?: number;
   scoutAge?: number;
   age: number;
   /** Seconds in this action. */
@@ -372,6 +374,7 @@ export interface Run {
     d: number;
     high: number;
     kind: 'hull' | 'frag' | 'mantle' | 'climb';
+    readonly turbine?: boolean;
     broken: number;
   }[];
   /** Sealed pressure door and sloping deck strips, in the same coordinates as the walls. */

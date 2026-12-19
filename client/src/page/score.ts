@@ -10,9 +10,12 @@ import {
   RANK,
   DEPTH,
   DUCK,
+  INTERIOR,
   LIFTS,
   MOST_VOICES,
+  SILENT,
   SPACE,
+  TAKES,
   TRIM,
   VARIATION,
   WEIGHTS,
@@ -155,7 +158,7 @@ export class Score {
       return;
     }
     this.arrival?.stop();
-    if (name === 'title' || name === 'identity' || (name === 'signal' && this.target !== 'hunt')) {
+    if (name === 'title' || name === 'identity' || (name === 'signal' && !INTERIOR.has(this.target))) {
       if (this.audio && this.duckUntil > this.audio.currentTime) this.restoreMusic(this.audio.currentTime);
       this.cut((effect) => !['click', 'buzz', 'comm'].includes(effect), 0.084);
       this.last.clear();
@@ -163,7 +166,7 @@ export class Score {
     if (this.target === 'survey') this.cut((effect) => effect === 'convoy', 0.11);
     // The threat detector changes the musical state of the same encounter.
     // A pending door impact or first shot still belongs to that encounter.
-    const threat = (this.target === 'signal' && name === 'hunt') || (this.target === 'hunt' && name === 'signal');
+    const threat = INTERIOR.has(this.target) && INTERIOR.has(name);
     this.target = name;
     if (!threat) this.generation++;
     this.seq++;
@@ -359,8 +362,10 @@ export class Score {
       room = SPACE[name];
     if (!audio || !buses || !bank || !room || this.paused || (name === this.current && !this.incomplete)) return;
     const ticket = ++this.seq;
-    const combat = ['hunt', 'siege', 'bulwark'].includes(name);
-    const id = 'orbit.score.' + name;
+    const take = TAKES[name] ?? name;
+    const silence = SILENT.includes(name);
+    const combat = ['hunt', 'siege', 'bulwark'].includes(take);
+    const id = 'orbit.score.' + take;
     const stillHere = () => ticket === this.seq && !this.paused;
     const repairing = name === this.current;
     this.retryCueAt = Infinity;
@@ -378,7 +383,7 @@ export class Score {
     };
     const begin = audio.currentTime + 0.012;
     if (!repairing && name === 'survey') this.fx('convoy');
-    const lead = read(id + '.0');
+    const lead = silence ? Promise.resolve(undefined) : read(id + '.0');
     const bed = read('orbit.room.' + room);
     const percussion = combat ? read(id + '.1') : Promise.resolve(undefined);
 
@@ -427,7 +432,7 @@ export class Score {
           ? 0.38
           : name === 'hunt'
             ? 0.65
-            : name === 'signal' || name === 'aftermath'
+            : silence || name === 'quarantine' || name === 'signal' || name === 'aftermath'
               ? 1.6
               : name === 'sky'
                 ? 0.54
@@ -439,7 +444,8 @@ export class Score {
         fadeOut(this.track, t, fade);
         this.track = null;
       }
-      if (this.intensity && !repairing) {
+      const sameDrums = (name === 'hunt' && this.current === 'pumps') || (name === 'pumps' && this.current === 'hunt');
+      if (this.intensity && !repairing && !sameDrums) {
         fadeOut(this.intensity, t, Math.min(fade, 0.58));
         this.intensity = null;
       }
@@ -448,10 +454,27 @@ export class Score {
         atmosphere,
         percussion.then(async (sample) => {
           if (offline) await atmosphere;
-          if (!stillHere() || !sample || !music) return;
+          if (!stillHere()) return;
+          if (!sample || !music) {
+            if (this.intensity) {
+              fadeOut(this.intensity, audio.currentTime, 0.45);
+              this.intensity = null;
+            }
+            return;
+          }
           const when = Math.max(t, audio.currentTime + 0.003);
           const offset = phase + (when - t);
-          this.intensity = blend(audio, this.intensity, sample, buses.score, 0.35, when, fade, offset);
+          this.intensity = blend(
+            audio,
+            this.intensity,
+            sample,
+            buses.score,
+            name === 'pumps' ? 0.17 : 0.35,
+            when,
+            fade,
+            offset,
+          );
+          if (name === 'pumps') return;
           const level = this.intensity.gain.gain;
           if (when - this.lastAction < 1.6) level.setTargetAtTime(0.46 * sample.gain, when + fade, 0.12);
           level.setTargetAtTime(0.075 * sample.gain, when + fade + 1.85, 0.82);
@@ -461,7 +484,7 @@ export class Score {
       this.incomplete = errors.length > 0;
       this.failure = errors.join(', ');
       if (this.incomplete) this.retryCueAt = audio.currentTime + 1.5;
-      if (name === 'signal') {
+      if (name === 'signal' || name === 'triage') {
         for (const key of ['orbit.score.hunt.0', 'orbit.score.hunt.1', 'orbit.room.vault'])
           void bank.buffer(key).catch(() => undefined);
       }
@@ -476,7 +499,7 @@ export class Score {
 
   private surge(t: number): void {
     this.lastAction = t;
-    if (!this.intensity) return;
+    if (!this.intensity || this.current === 'pumps') return;
     const { gain, base } = this.intensity;
     if (Reflect.has(gain.gain, 'cancelAndHoldAtTime')) gain.gain.cancelAndHoldAtTime(t);
     else {

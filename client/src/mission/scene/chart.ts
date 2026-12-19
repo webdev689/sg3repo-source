@@ -68,7 +68,9 @@ function orders(): [string, Stop[], string, string] {
           : log
             ? s.progress > 0
               ? 'Copying  ' + Math.min(100, Math.floor(s.progress * 100)) + '%'
-              : 'Climb to the recorder'
+              : west
+                ? 'Climb to the recorder'
+                : 'Follow the carrier'
             : 'Link the ground relay';
         return stop(
           s.x,
@@ -84,14 +86,14 @@ function orders(): [string, Stop[], string, string] {
         power && sealed
           ? frag + '   Throw from the yellow line'
           : log
-            ? hop + '   Climb the yellow ledge'
+            ? 'West   Climb     East   Follow'
             : power
               ? hop + '   Mantle the rail'
               : 'Jump twice to boost across',
         power && sealed
           ? 'Refill by the west locker.'
           : log
-            ? 'Hold each ring for 5 seconds.'
+            ? 'Stay in range for 5 seconds.'
             : interact + '   Activate inside the ring',
       ];
     }

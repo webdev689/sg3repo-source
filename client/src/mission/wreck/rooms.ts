@@ -4,6 +4,8 @@ import type { G, Point } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import { exit, nave, passage, rear } from './batches.ts';
 import { bulkheads } from './bulkhead.ts';
+import { tornRoof } from './tornRoof.ts';
+import { turbine } from './turbine.ts';
 import { ducts } from './ducts.ts';
 import { hangar } from './hangar.ts';
 import { electric, lamps } from './layout.ts';
@@ -40,9 +42,19 @@ function live(g: G, t: number, low: number, high: number, steady: boolean) {
   }
 }
 
-export function ship(g: G, t: number, walls: Run['walls'], steady: boolean, ramps: Run['ramps'], furthestZ = 430) {
+export function ship(
+  g: G,
+  t: number,
+  walls: Run['walls'],
+  steady: boolean,
+  ramps: Run['ramps'],
+  furthestZ = 430,
+  bridge = 0,
+) {
   const camera = g.cam.z;
   ducts(g, t, steady, furthestZ);
+  turbine(g, t, bridge, steady);
+  tornRoof(g, t, steady);
   if (camera > 393) {
     const start = room(g, 430);
     start.cache('wake', () => {
@@ -66,7 +78,7 @@ export function ship(g: G, t: number, walls: Run['walls'], steady: boolean, ramp
       .filter((r) => r.z0 >= low + shift && r.z1 <= high + shift)
       .map((r) => ({ ...r, z0: r.z0 - shift, z1: r.z1 - shift }));
     const localWalls = walls
-      .filter((v) => v.z > low + shift && v.z < high + shift)
+      .filter((v) => !v.turbine && v.z > low + shift && v.z < high + shift)
       .map((v) => ({ ...v, z: v.z - shift }));
     const revision = localRamps.length ? 'inclined' : 'flat';
     bay.cache('hangar', () => hangar(bay, low, high, archive, localRamps), revision);

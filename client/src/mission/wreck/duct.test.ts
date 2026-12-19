@@ -2,11 +2,16 @@
 // the camera volume along the whole walk. First and last planes are inclusive.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import type { G, Point } from '../render/g.ts';
 import { rod, box, face } from '../render/geometry.ts';
 import { runs, section, type Stop } from '../passages.ts';
+import type { Run } from '../run.ts';
+import { torn, tornRoof } from './tornRoof.ts';
+import { compartments } from './compartments.ts';
 import { ducts } from './ducts.ts';
 import { faultLights } from './ductScars.ts';
+import { turbine } from './turbine.ts';
 
 globalThis.OffscreenCanvas = class {
   // Only the static sign texture may request this paint surface.
@@ -148,4 +153,44 @@ test('a conductor arcs once, expires at rest and stays quiet on a return trip', 
   assert.equal(draw(5, 345, 331), 0);
   assert.equal(draw(12, 185, 185), 0);
   assert.equal(draw(13.4, 176.8, 176.8, true), 0);
+});
+
+test('a room lights the frame only near itself, so each fault light keeps its own cabinet', () => {
+  const lit: number[] = [];
+  const g = {
+    cam: { z: 0 },
+    light: (_x: number, _y: number, z: number) => lit.push(z),
+    cache() {},
+    box() {},
+    quad() {},
+    tri() {},
+    glow() {},
+  };
+  const run = { t: 0, walls: [384, 143, 9].map((z) => ({ x: section(z)!.x, z })) } as unknown as Run;
+  const rooms = (z: number) => {
+    g.cam.z = z;
+    lit.length = 0;
+    turbine(g as unknown as G, 0, 0, true);
+    tornRoof(g as unknown as G, 0, true);
+    compartments(g as unknown as G, run, true);
+    return lit.length;
+  };
+  for (const z of [417, 372, 345, 319, 265, 215, 177, 156, 129, 102, 54, 29, -30]) assert.equal(rooms(z), 0, `${z}`);
+  for (const z of [385.46, 196.5, 144.6, 8.9]) assert.equal(rooms(z), 1, `${z}`);
+});
+
+test('the roof is torn open exactly where the room has no crown', () => {
+  const rust = readFileSync(new URL('../../../../crates/mission/src/passages.rs', import.meta.url), 'utf8');
+  const [north, south] = rust
+    .match(/pub const TORN: \[f64; 2\] = \[([^,]+), ([^\]]+)\];/)!
+    .slice(1)
+    .map(Number) as [number, number];
+  assert.ok(north < south);
+  assert.deepEqual([north - 0.01, north, (north + south) / 2, south, south + 0.01].map(torn), [
+    false,
+    true,
+    true,
+    true,
+    false,
+  ]);
 });

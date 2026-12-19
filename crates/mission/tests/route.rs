@@ -57,7 +57,7 @@ fn copying_takes_time_reentry_never_duplicates_the_patrol_and_finishing_unlocks_
     rig.at_archive();
     assert_eq!(rig.run.host.len(), 10, "the archive patrol was released twice");
     rig.run.host.clear();
-    move_to(&mut rig, 26.0, 70.0);
+    move_to(&mut rig, 24.7, 74.0);
     assert_eq!(rig.run.host.len(), 6);
     rig.run.host.clear();
     rig.command(Command::Use);
@@ -67,9 +67,16 @@ fn copying_takes_time_reentry_never_duplicates_the_patrol_and_finishing_unlocks_
     assert!(partial > 1.0);
     move_to(&mut rig, 16.0, 70.0);
     rig.ticks(60, IDLE);
-    assert!((0.01..partial).contains(&rig.run.route.held[1]));
-    move_to(&mut rig, 26.0, 70.0);
+    assert_eq!(rig.run.route.held[1], partial);
+    move_to(&mut rig, 24.7, 74.0);
     rig.ticks(300, IDLE);
+    assert!(!rig.run.route.linked[1], "the carrier cannot be copied from one end");
+    // Walk with the moving source. It must never pass through a partition.
+    for _ in 0..240 {
+        let z = 74. - rig.run.route.held[1] * 1.6;
+        assert_eq!(rig.run.wall_at(24.7, z, 0.34), 0.);
+        move_to(&mut rig, 24.7, z);
+    }
     assert!(rig.run.host.is_empty());
     assert_eq!(rig.run.route.linked, [false, true]);
     move_to(&mut rig, 0., 64.);
@@ -77,6 +84,14 @@ fn copying_takes_time_reentry_never_duplicates_the_patrol_and_finishing_unlocks_
     assert!(rig.run.player.z >= 62., "an incomplete archive let the player enter the final passage");
     move_to(&mut rig, -26.0, 70.0);
     assert_eq!(rig.run.host.len(), 6);
+    rig.run.host.clear();
+    rig.ticks(60, IDLE);
+    let partial = rig.run.route.held[0];
+    move_to(&mut rig, -16., 70.);
+    rig.ticks(60, IDLE);
+    assert!((0.01..partial).contains(&rig.run.route.held[0]));
+    move_to(&mut rig, -26., 70.);
+    assert!(rig.run.host.is_empty());
     rig.run.host.clear();
     rig.ticks(300, IDLE);
     assert!(rig.run.route.complete());
@@ -124,4 +139,36 @@ fn two_distinct_relays_then_a_clear_site_are_required_to_charge_the_platform() {
     rig.run.host.clear();
     rig.command(Command::Use);
     assert_eq!(rig.run.step, Step::Siege);
+}
+
+#[test]
+fn the_first_bus_opens_a_real_crossing_in_either_order_and_the_checkpoint_keeps_it() {
+    use core::f64::consts::FRAC_PI_2;
+    use mission::Held;
+    for side in [-1., 1.] {
+        let mut rig = Rig::kestrel(PLAIN);
+        rig.start(Step::Breach);
+        rig.run.host.clear();
+        let ray = |run: &mission::Run| run.wall_hit([-6., 1.5, 196.5], [1., 0., 0.], 12.);
+        assert_eq!(ray(&rig.run), Some(1.));
+        assert!(rig.run.wall_at(0., 196.5, 0.34) > 2.);
+        move_to(&mut rig, side * 26., 196.);
+        rig.command(Command::Use);
+        rig.run.host.clear();
+        rig.ticks(60, IDLE);
+        assert_eq!(ray(&rig.run), Some(1.));
+        rig.ticks(42, IDLE);
+        assert!(ray(&rig.run).is_none());
+        assert!(rig.run.wall_at(0., 199., 0.) > 2.);
+        assert_eq!(rig.run.wall_at(0., 196., 0.34), 0.);
+        assert!(!rig.run.route.complete());
+        move_to(&mut rig, side * 6., 196.5);
+        rig.run.player.yaw = -side * FRAC_PI_2;
+        rig.ticks(116, Held { z: 1., sprint: true, ..IDLE });
+        assert!(rig.run.player.x * side < -5., "crossing interrupted: {:?}", rig.run.player);
+        rig.start(Step::Survivors);
+        assert_eq!(rig.run.wall_at(0., 196.5, 0.34), 0.);
+        rig.start(Step::Breach);
+        assert!(rig.run.wall_at(0., 196.5, 0.34) > 2.);
+    }
 }

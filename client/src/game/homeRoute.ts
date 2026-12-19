@@ -227,6 +227,10 @@ export class HomeRoute {
       ...frame,
       time: this.time,
       speech: this.speech,
+      padMode: shell.padMode,
+      ...(this.source === 'meeting' && {
+        photoClick: () => this.platform.sound.score({ kind: 'fx', voice: 'click', pan: 0 }),
+      }),
       ...(profile && { look: profile.look }),
       ...(this.crossing === 'up' && { departure: this.age }),
     };

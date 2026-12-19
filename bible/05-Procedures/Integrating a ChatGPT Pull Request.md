@@ -25,7 +25,7 @@ the SG3 code to integrate, the fixtures to connect to the room and the reference
      [[The Server]], [[Accounts]], [[Deploying]]).
    - **The bible**: each note says what the code does once it merges ([[Writing Notes]]), and the [[Hand-off]] says
      where the work then stands. The game design it carries stands as it came; where two parts of it disagree, Claude
-     asks the owner which holds.
+     settles which holds and records the call ([[Claude Settles Where ChatGPT's Work Disagrees With Itself]]).
    - **The rules and checks**: the repo checks learn any new kind of file it brings ([[Running the Checks]]), and a
      picture loses the C2PA stamp the commit guard refuses.
    - **Every screen**: the game opened in a headless browser as a phone held sideways, a tablet, a desktop and a

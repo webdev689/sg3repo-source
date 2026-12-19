@@ -1,3 +1,4 @@
+import { Photograph } from './photograph.ts';
 import { RAUM_LOCATION, RAUM_SYSTEM } from '../platform/skyCatalog.ts';
 import { Passage } from '../gpu/passage.ts';
 import { resident, type City, type Person } from '../gpu/raumData.ts';
@@ -189,6 +190,7 @@ export async function createHomecoming(device: GPUDevice, body: Body) {
   const scene = await raumDraw(device);
   const { city } = scene;
   let player = arrival(),
+    photo = new Photograph(),
     passage = new Passage(),
     talking: Person | undefined,
     line = 0,
@@ -198,6 +200,7 @@ export async function createHomecoming(device: GPUDevice, body: Body) {
     arrived = -1;
   function reset() {
     player = arrival();
+    photo = new Photograph();
     passage = new Passage();
     talking = undefined;
     line = 0;
@@ -298,6 +301,7 @@ export async function createHomecoming(device: GPUDevice, body: Body) {
     }
     const words = talking?.lines[line] ?? '';
     frame.speech?.follow(people, player, t, talking, words);
+    photo.draw(ctx, w, h, frame, player, station, !!near || !!talking);
     if (talking) {
       caption(ctx, w, h, talking.name + '    /    ' + talking.role, words);
     } else if (t > 59.95 || arrived >= 0) {
@@ -316,7 +320,7 @@ export async function createHomecoming(device: GPUDevice, body: Body) {
           ? 'Transmit to ' + points[destination]!.name
           : '';
       if (action && (arrived < 0 || t - arrived > 4.02)) {
-        const text = (frame.touch ? 'TAP' : 'E') + '    /    ' + action.toUpperCase();
+        const text = (frame.touch ? 'TAP' : frame.padMode ? 'A' : 'E') + '    /    ' + action.toUpperCase();
         ctx.save();
         ctx.font = '11px DM, monospace';
         ctx.textAlign = 'center';

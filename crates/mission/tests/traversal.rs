@@ -39,6 +39,7 @@ fn jump_is_a_single_arc_with_an_airborne_shot_and_no_free_double_jump() {
 #[test]
 fn a_slide_carries_forward_settles_low_and_can_be_broken_with_a_jump() {
     let mut rig = pilot();
+    rig.run.player.x = -6.2; // The flat west lane runs alongside the well.
     rig.ticks(16, RUN);
     let start = rig.run.player.z;
     rig.command(Command::Crouch);
