@@ -19,6 +19,8 @@ code:
   - client/src/mission/field/raum.ts
   - client/src/mission/wreck/wreck.ts
   - client/src/mission/wreck/compartments.ts
+  - client/src/mission/wreck/cabinet.ts
+  - client/src/mission/captions.ts
   - client/src/mission/wreck/turbine.ts
   - client/src/mission/wreck/tornRoof.ts
   - client/src/mission/scene/echoes.ts
