@@ -11,11 +11,14 @@ code:
   - tools/stargrim/check_rigs.py
   - tools/stargrim/check_enemies.py
   - tools/stargrim/verify-world.py
+  - site/launcher/
+  - tools/stargrim/launcher.py
+  - tools/stargrim/test_launcher.py
 ---
 # Checking the Stargrim Builds
 
 Follow [[Integrating a ChatGPT Pull Request]]. Run from the root of the integration checkout.
-The [seven downloads](https://github.com/webdev689/sg3repo-source/releases/tag/sg3-handoff-1)
+The [original downloads](https://github.com/webdev689/sg3repo-source/releases/tag/sg3-handoff-1)
 hold the original packages. Keep both the cache and the extracted builds outside Git
 ([[Generated Files Stay Out of Git]]). The live game loads what it plays from Stargrim's own R2 bucket
 ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
@@ -49,10 +52,32 @@ The Hollow Orbit. It checks the offline page byte for byte and runs the mission 
 Only `--play` runs code from the verified mission package.
 
 - For the mission alone, append `--only mission`. It needs just the opening volume and no zstd.
-- For an offline check, supply the seven downloads or the original packages in one folder and omit `--fetch`.
+- For an offline check, supply the downloads or the original packages in one folder and omit `--fetch`.
   If a cached file fails verification, move that file out of the cache before fetching it again.
 - To inspect the inventory, run `python3 -B tools/stargrim/intake.py --list`.
   To test the loader without media or network access, run `python3 -B tools/stargrim/test_intake.py`.
+
+## Check the launcher
+
+Fetch just the launcher kit into the shared cache. Skip the first command if the ZIP is already there.
+Use a fresh staging folder outside Git. The second command verifies the kit, combines its media, fonts
+and captions with `site/launcher/`, then rebuilds the startup copy of the news feed with the kit's checker.
+
+```sh
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only launcher-v1
+python3 -B tools/stargrim/launcher.py --kit ../sg3-packs/Stargrim-Launcher-v1-Kit.zip --stage ../sg3-launcher
+python3 -m http.server 8080 --bind 127.0.0.1 --directory ../sg3-launcher
+```
+
+- Open `http://127.0.0.1:8080/launcher/`. Check the four stories by timer, keyboard and swipe. Search the
+  archive for `reload`, filter by Audio and open the note. Check its read marker after reloading.
+- Play a track, open the trailer, turn on captions and close it. The track should resume.
+- Edit `site/launcher/dispatch.json`. Follow the kit's README for note IDs, versions and feed revisions.
+  Stage again in a fresh folder and check that a bad response leaves the last good feed on screen.
+- On the combined host, serve `/launcher/` alongside `/play/` and the website at the root. See [[Deploying]].
+  Check seeking in the film and music. The game and launcher need the same origin for saved settings.
+- Save volume and mouse speed. Start a fresh game, check both values in Settings, change one there and
+  reopen the launcher settings. Check the graphics retry on a device without WebGPU.
 
 ## Check the website
 
