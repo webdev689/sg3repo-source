@@ -10,6 +10,24 @@ export interface Crater {
   readonly radius: number;
 }
 
+let dug: readonly Crater[] = [],
+  revision = 0;
+
+/** The soil cache's revision for `craters`: it changes when, and only when, the crater list does. */
+export function craterRevision(craters: readonly Crater[]): string {
+  const same =
+    craters.length === dug.length &&
+    craters.every((c, i) => {
+      const was = dug[i]!;
+      return c.x === was.x && c.z === was.z && c.depth === was.depth && c.radius === was.radius;
+    });
+  if (!same) {
+    dug = craters.map((c) => ({ ...c }));
+    revision++;
+  }
+  return String(revision);
+}
+
 export function excavate(g: G, texture: Picture, rows: readonly Crater[], depth: (x: number, z: number) => number) {
   const piece = (x: number, z: number, n: number) => {
     const size = 4 / n;
