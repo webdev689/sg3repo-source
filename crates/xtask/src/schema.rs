@@ -1,17 +1,15 @@
 //! `cargo xtask schema`: the messages' code, made from the schemas in `crates/protocol` by the pinned flatc, into
 //! `generated/messages/{rust,ts}`, with the protocol's version and the rules' tick beside it; and a copy of each schema
-//! the Rust was made from, and of the mission's agreed.txt as it stood. The folder is made whole under another name and
-//! swapped in by rename, so a build never reads it half-made.
+//! the Rust was made from, and the digest of what the mission was built from. The folder is made whole under another
+//! name and swapped in by rename, so a build never reads it half-made.
 
 use crate::{flatc, protocol_version};
-use std::path::{Component, Path};
+use std::path::Path;
 use std::process::Command;
 
 /// The schemas, in the order the protocol's version reads them.
 const SCHEMAS: [&str; 2] = ["to_room.fbs", "from_room.fbs"];
 const SCHEMA_FOLDER: &str = "crates/protocol";
-/// The mission's pinned fingerprint, which the version is made with: the room and the page step its runs alike.
-const PINNED: [&str; 1] = ["crates/mission/agreed.txt"];
 const MADE: &str = "generated/messages";
 
 /// Makes the messages' code and swaps it in; the protocol's version it wrote.
@@ -44,26 +42,19 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     flatc::run(Command::new(flatc).arg("--rust").arg("-o").arg(&rust).args(SCHEMAS).current_dir(&folder))?;
     flatc::run(Command::new(flatc).arg("--ts").arg("-o").arg(&ts).args(SCHEMAS).current_dir(&folder))?;
     as_repo_typescript(&ts)?;
+    let built_from = protocol_version::mission_digest(root)?;
     let version = protocol_version::version(
         &flatc::compiled(flatc, &folder, &SCHEMAS, &compiled)?,
-        &[mission::agreement::fingerprint()],
+        &[mission::agreement::fingerprint(), built_from],
     )?;
     std::fs::remove_dir_all(&compiled).map_err(|error| format!("{}: {error}", compiled.display()))?;
     write(&rust.join("version.rs"), &format!("{version}\n"))?;
     // The protocol crate's build refuses code made from other schemas than the repository's, and a version made before
-    // the pinned fingerprint last changed: these copies say which, each named for its crate, as several crates pin an
-    // `agreed.txt`.
+    // what the mission is built from last changed: these copies and the digest say which.
     for schema in SCHEMAS {
         std::fs::copy(folder.join(schema), rust.join(schema)).map_err(|error| format!("{schema}: {error}"))?;
     }
-    for source in PINNED {
-        let path = Path::new(source);
-        let (Some(Component::Normal(owner)), Some(file)) = (path.components().nth(1), path.file_name()) else {
-            return Err(format!("{source} names no crate's file"));
-        };
-        let name = format!("{}.{}", owner.to_string_lossy(), file.to_string_lossy());
-        std::fs::copy(root.join(source), rust.join(name)).map_err(|error| format!("{source}: {error}"))?;
-    }
+    write(&rust.join("mission.digest"), &format!("{built_from}\n"))?;
     write(&ts.join("version.ts"), &format!("export const PROTOCOL = {version};\n"))?;
     write(&ts.join("rules.ts"), &rules_ts())?;
     Ok(version)

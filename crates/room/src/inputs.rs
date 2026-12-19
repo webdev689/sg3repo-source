@@ -44,7 +44,6 @@ impl Room {
             // Let go of the oldest as though taken: the order holds, and the player is never further behind than this.
             // Their run then parts from their page's, which the next input's fingerprint shows.
             found.waiting.pop_front();
-            found.acknowledged = found.acknowledged.wrapping_add(1);
         }
         found.received = input.sequence;
         found.let_go = 0;

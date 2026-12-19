@@ -1,11 +1,19 @@
-//! The protocol's version: the first four bytes, big-endian, of a SHA-256 over the compiled schemas and the mission's
-//! agreement fingerprint, as the room and the page step its runs alike. Any
-//! change to the compiled schemas moves it, a field renamed too, and so does one to any fingerprint; a comment or a
-//! schema laid out afresh leaves it as it was, so no page reloads for nothing. The limits on what a message may hold
-//! are in none of them, so a change to them leaves it as it was too.
+//! The protocol's version: the first four bytes, big-endian, of a SHA-256 over the compiled schemas, the mission's
+//! agreement fingerprint and a digest of what the mission is built from, as the room and the page step its runs alike.
+//! Any change to the compiled schemas moves it, a field renamed too, and so does one to the fingerprint or to anything
+//! the mission is built from, a comment there too: the agreement's one scripted flight does not reach all the mission
+//! does. A comment in a schema or a schema laid out afresh leaves it as it was, so no page reloads for nothing. The
+//! limits on what a message may hold are in none of them, so a change to them leaves it as it was too.
 
 use std::io::Write;
+use std::path::Path;
 use std::process::{Command, Stdio};
+
+/// What the mission is built from, from the repository's root: the Rust in each folder, but its tests' own files, and
+/// each other file whole, the ones its Rust includes and its pinned agreement. The protocol crate's build takes them
+/// the same way, to refuse a version made before they last changed.
+const MISSION: [&str; 4] =
+    ["crates/mission/src", "crates/rules/src", "crates/mission/agreed.txt", "tools/stargrim/bulwark-poses.tsv"];
 
 /// The version of the schemas as flatc compiled them (`flatc::compiled`), in order, and of the fingerprints of what
 /// the room and the page must step alike, in order.
@@ -14,6 +22,43 @@ pub fn version(compiled: &[Vec<u8>], fingerprints: &[u64]) -> Result<u32, String
     hashed.extend(fingerprints.iter().flat_map(|fingerprint| fingerprint.to_le_bytes()));
     let digest = sha256(&hashed)?;
     digest.get(..8).and_then(|first| u32::from_str_radix(first, 16).ok()).ok_or_else(|| format!("no digest: {digest}"))
+}
+
+/// FNV-1a over each file the mission is built from, in order of its path from `root`: the path, a zero byte, the file's
+/// length as eight little-endian bytes, then the file.
+pub fn mission_digest(root: &Path) -> Result<u64, String> {
+    let mut files = Vec::new();
+    for source in MISSION {
+        gather(root, source, &mut files)?;
+    }
+    files.sort();
+    let mut digest = 0xcbf2_9ce4_8422_2325;
+    for file in &files {
+        let bytes = std::fs::read(root.join(file)).map_err(|error| format!("{file}: {error}"))?;
+        let header = file.bytes().chain([0]).chain((bytes.len() as u64).to_le_bytes());
+        digest =
+            header.chain(bytes).fold(digest, |digest, byte| (digest ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3));
+    }
+    Ok(digest)
+}
+
+/// `source` itself when it is a file, else every Rust file in it at any depth that is not a test's own (`*_tests.rs`).
+fn gather(root: &Path, source: &str, files: &mut Vec<String>) -> Result<(), String> {
+    let folder = root.join(source);
+    if !folder.is_dir() {
+        files.push(source.to_owned());
+        return Ok(());
+    }
+    for entry in std::fs::read_dir(&folder).map_err(|error| format!("{source}: {error}"))? {
+        let name = entry.map_err(|error| format!("{source}: {error}"))?.file_name().to_string_lossy().into_owned();
+        let inner = format!("{source}/{name}");
+        if root.join(&inner).is_dir() {
+            gather(root, &inner, files)?;
+        } else if name.ends_with(".rs") && !name.ends_with("_tests.rs") {
+            files.push(inner);
+        }
+    }
+    Ok(())
 }
 
 /// The SHA-256 of `bytes` in hexadecimal.
@@ -69,6 +114,47 @@ mod tests {
     fn a_change_to_what_the_mission_does_moves_the_version() {
         let schemas = [b"one".to_vec()];
         assert_ne!(version(&schemas, &[8]).unwrap(), version(&schemas, &[7]).unwrap());
+    }
+
+    #[test]
+    fn a_change_to_what_the_mission_is_built_from_moves_the_version_but_one_to_a_tests_own_file_does_not() {
+        let root = std::env::temp_dir().join(format!("xtask-mission-{}", std::process::id()));
+        let files = [
+            ("crates/mission/src/foes/navigation.rs", "const WIDTH: usize = 61;\n"),
+            ("crates/mission/src/profile_tests.rs", "fn a_test() {}\n"),
+            ("crates/rules/src/lib.rs", "pub const TICK_HZ: u32 = 60;\n"),
+            ("crates/mission/agreed.txt", "mission.agreement 0\n"),
+            ("tools/stargrim/bulwark-poses.tsv", "pose\n"),
+        ];
+        for (file, text) in files {
+            std::fs::create_dir_all(root.join(file).parent().unwrap()).unwrap();
+            std::fs::write(root.join(file), text).unwrap();
+        }
+        let version_now = || version(&[b"one".to_vec()], &[7, mission_digest(&root).unwrap()]).unwrap();
+        let before = version_now();
+        std::fs::write(root.join(files[1].0), "fn another_test() {}\n").unwrap();
+        assert_eq!(version_now(), before, "a test's own file");
+        std::fs::write(root.join(files[0].0), "const WIDTH: usize = 62;\n").unwrap();
+        assert_ne!(version_now(), before, "a mission source");
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn every_file_the_mission_includes_is_in_what_it_is_built_from() {
+        let root = repo_root();
+        let listed: Vec<_> = MISSION.iter().map(|source| root.join(source).canonicalize().unwrap()).collect();
+        let mut files = Vec::new();
+        for source in MISSION {
+            gather(&root, source, &mut files).unwrap();
+        }
+        for file in files.iter().filter(|file| file.ends_with(".rs")) {
+            let text = std::fs::read_to_string(root.join(file)).unwrap();
+            for included in ["include_bytes!(\"", "include_str!(\""].iter().flat_map(|call| text.split(call).skip(1)) {
+                let name = included.split('"').next().unwrap();
+                let path = root.join(file).parent().unwrap().join(name).canonicalize().unwrap();
+                assert!(listed.contains(&path), "{file} includes {name}, which the version is not made with");
+            }
+        }
     }
 
     #[test]

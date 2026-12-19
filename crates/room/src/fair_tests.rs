@@ -46,8 +46,10 @@ impl Sender {
         }
     }
 
+    /// How many inputs the room has taken: stepped, or let go as taken.
     fn acknowledged(&self) -> u32 {
-        self.room.players[&self.player].acknowledged
+        let found = &self.room.players[&self.player];
+        found.received.wrapping_sub(found.waiting.len() as u32)
     }
 
     fn waiting(&self) -> usize {

@@ -1,15 +1,18 @@
 //! One flood per destination and tick, shared by all pursuers. A metre grid chooses doorways;
 //! movement, sight lines and impacts still use the continuous hull, ledges and individual panels.
-//! Each field fits on the stack. No random tie-breakers or cached state enter the room.
+//! Each field fits on the stack. No random tie-breakers or cached state enter the room; only the
+//! hull's open span on each row, which never moves, is worked out once and kept.
 
 use crate::destruction::Bounds;
 use crate::maths::{clamp, ease, hypot, max, min};
 use crate::maze::{Structure, WALLS};
 use crate::passages::{RUNS, edges};
 use crate::run::Run;
+use core::sync::atomic::{AtomicU16, Ordering};
 
 const WIDTH: usize = 61;
-const CELLS: usize = WIDTH * 492;
+const ROWS: usize = 492;
+const CELLS: usize = WIDTH * ROWS;
 const BARRED: u16 = u16::MAX;
 const OPEN: u16 = BARRED - 1;
 const RADIUS: f64 = 0.21;
@@ -51,6 +54,33 @@ fn lane(z: f64) -> (f64, f64) {
     let (left, right) = edges(z, RADIUS);
     let (back, back_right) = edges(z + RADIUS, RADIUS);
     (max(max(front, back), left) + MARGIN, min(min(front_right, back_right), right) - MARGIN)
+}
+
+/// The first and last columns of `row` its lane leaves open, the first past the last where it leaves none.
+fn worked_out(row: usize) -> (usize, usize) {
+    let z = row as f64 - 54.;
+    let (lo, hi) = lane(z);
+    if z > 434. {
+        return (1, 0);
+    }
+    (libm::ceil(30. + lo) as usize, libm::floor(30. + hi) as usize)
+}
+
+/// A row whose open span is not yet worked out.
+const UNKNOWN: u16 = u16::MAX;
+/// Each row's open span, the first column in the high byte and the last in the low, worked out on first use: working
+/// out every row for every field was most of a tick's time.
+static SPANS: [AtomicU16; ROWS] = [const { AtomicU16::new(UNKNOWN) }; ROWS];
+
+/// `worked_out(row)`, worked out once.
+fn open_span(row: usize) -> (usize, usize) {
+    let mut packed = SPANS[row].load(Ordering::Relaxed);
+    if packed == UNKNOWN {
+        let (start, end) = worked_out(row);
+        packed = (start as u16) << 8 | end as u16;
+        SPANS[row].store(packed, Ordering::Relaxed);
+    }
+    (usize::from(packed >> 8), usize::from(packed & 0xff))
 }
 
 /// Within a strip both flanks are straight. Check the swept body's front and
@@ -151,13 +181,10 @@ impl Field {
     /// The border stays closed. A doorway therefore cannot wrap to the opposite side of the ship.
     pub(crate) fn to(run: &Run, x: f64, z: f64) -> Self {
         let mut field = Self { cost: [BARRED; CELLS], x, z };
-        for row in 1..CELLS / WIDTH - 1 {
-            let z = row as f64 - 54.;
-            let (lo, hi) = lane(z);
-            let start = libm::ceil(30. + lo) as usize;
-            let end = libm::floor(30. + hi) as usize;
+        for row in 1..ROWS - 1 {
+            let (start, end) = open_span(row);
             let offset = row * WIDTH;
-            if start <= end && z <= 434. {
+            if start <= end {
                 field.cost[offset + start..=offset + end].fill(OPEN);
             }
         }
@@ -270,4 +297,17 @@ impl Field {
 
 fn min_index(value: usize, size: usize) -> usize {
     value.min(size - 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ROWS, open_span, worked_out};
+
+    #[test]
+    fn a_rows_open_span_is_the_one_worked_out_whether_kept_yet_or_not() {
+        for row in 1..ROWS - 1 {
+            assert_eq!(open_span(row), worked_out(row), "row {row}");
+            assert_eq!(open_span(row), worked_out(row), "row {row}, kept");
+        }
+    }
 }

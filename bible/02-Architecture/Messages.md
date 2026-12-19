@@ -37,8 +37,9 @@ A page built on another version is told at once, and reloads.
 - `cargo xtask schema` makes the code with flatc into `generated/messages/rust` and `generated/messages/ts`, beside
   `version.rs` and `version.ts`, and for the page the rules' tick rate (`rules.ts`) ([[The Rules]]). Git does not hold
   them ([[Generated Files Stay Out of Git]]). The folder is made whole under another name and swapped in by rename, with
-  a copy of each schema the Rust was made from and of the mission's `agreed.txt`. Without it, or when one of them no
-  longer matches its copy, the protocol crate's build stops and says to run the command.
+  a copy of each schema the Rust was made from and the digest of what the mission was built from (`mission.digest`).
+  Without it, or when a schema no longer matches its copy or the mission's files their digest, the protocol crate's
+  build stops and says to run the command.
 - flatc's TypeScript is rewritten into what Node runs and the type check passes: each `enum` becomes the object
   TypeScript would make of it, with a type of its numbers, and each file starts `// @ts-nocheck`, as flatc's code
   leaves names unused. Its types still reach the code that imports it.
@@ -46,12 +47,16 @@ A page built on another version is told at once, and reloads.
   `target/flatc/<version>/` on its first use. The flatbuffers crate and the page's npm package are pinned to the same
   version, and the command refuses a mismatch.
 - **The protocol's version** is the first four bytes, big-endian, of a SHA-256 over the schemas as flatc compiles them,
-  followed by the mission's agreement fingerprint (`crates/mission/agreed.txt`). The compiled form holds no comment
-  and no layout, so a comment or a schema laid out afresh leaves the version as it was. Any other change to the
-  compiled schemas moves it, a field renamed too, though the bytes that cross stay the same; so does a change to what
-  the mission does that its agreement meets. The limits on what a message may hold (`MESSAGE_MOST`, the verifier's,
-  and the 8 inputs a page sends at most) are not in it: after a change to them, an older page whose message no longer
-  fits is closed as sending too much or what the room cannot read, not as built on another version.
+  followed by the mission's agreement fingerprint (`crates/mission/agreed.txt`) and a digest of what the mission is
+  built from: the Rust in `crates/mission/src` and `crates/rules/src` but the tests' own files (`*_tests.rs`),
+  `agreed.txt`, and `tools/stargrim/bulwark-poses.tsv`, which the mission includes. The compiled form holds no comment
+  and no layout, so a comment in a schema or a schema laid out afresh leaves the version as it was. Any other change
+  to the compiled schemas moves it, a field renamed too, though the bytes that cross stay the same; so does any change
+  to what the mission is built from, a comment too, as the agreement's one scripted flight does not reach all the
+  mission does. A test holds that every file the mission's Rust includes is among them. The limits on what a message
+  may hold (`MESSAGE_MOST`, the verifier's, and the 8 inputs a page sends at most) are not in it: after a change to
+  them, an older page whose message no longer fits is closed as sending too much or what the room cannot read, not as
+  built on another version.
 - **Reading a browser's message.** A message over `MESSAGE_MOST` (4 KiB) is refused before anything reads it: the host
   has already taken in every byte it was handed, and an honest message is at most 2,989 bytes, 8 inputs with 256
   bytes of acts each. The identifier is checked by hand; then the verifier holds the message to ten tables, three

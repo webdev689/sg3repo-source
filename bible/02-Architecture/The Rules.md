@@ -19,8 +19,9 @@ same to the bit wherever they run, so the room never has to correct a prediction
 
 - The rules tick `TICK_HZ` times a second (60), and any timer counts ticks. `cargo xtask schema` writes the rate for
   TypeScript as `generated/messages/ts/rules.ts`.
-- `rules::fingerprint` is FNV-1a over each float's little-endian bits, in order: what each crate that steps pins its
-  agreement's run to. The rules crate builds without the standard library and depends on nothing.
+- `mission::json::Fingerprint` is FNV-1a over the state as the mission writes it, each number by its eight
+  little-endian bytes rather than its digits: what the mission pins its agreement's run to. The rules crate builds
+  without the standard library and depends on nothing.
 - Each crate that steps builds without the standard library and depends on `libm` for its maths, with its `arch`
   feature off, so every target takes the same software path. Each is pure: no clock, no random number, nothing of
   the platform.

@@ -34,8 +34,8 @@ No Shores' room, the server's one authority over a shared space, and the message
 - Snapshots built for each player on the newest their page holds, with only what changed.
 - The schema and the code flatc makes from it, with one schema, root and identifier for each direction, so neither
   side reads the other's message as its own ([[Messages]]).
-- The protocol's version, taken over the schemas as flatc compiles them, so a comment never moves it, and over the
-  rules' agreement fingerprint, so a change to the rules does.
+- The protocol's version, taken over the schemas as flatc compiles them, so a comment in one never moves it, and over
+  the rules' agreement fingerprint and what the mission is built from, so a change to the rules does.
 - A pinned flatc with its checksum, held to the same version as the flatbuffers crate and the npm package. The code
   is made by `cargo xtask schema`, in Rust, and swapped in whole.
 - The verifier held to two tables and the size of an honest message, and a message over 1 KiB refused unread.
