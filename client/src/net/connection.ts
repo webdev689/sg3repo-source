@@ -251,7 +251,15 @@ export class Connection {
   /** (Re)starts the wait that lets a silent channel go. */
   private watchQuiet(): void {
     this.stopQuiet();
-    this.stopQuiet = this.clock.after(QUIET_DROP_MS, () => this.lost('rejoining'));
+    const due = this.clock.now() + QUIET_DROP_MS;
+    this.stopQuiet = this.clock.after(QUIET_DROP_MS, () => {
+      // A cold GPU pipeline can block the game thread for longer than this timer.
+      // Only a late local timer gets one turn to drain the room port before teardown.
+      // The next room message cancels this grace. Online sockets keep their deadline.
+      if (!this.dial.online && this.clock.now() - due >= 100) {
+        this.stopQuiet = this.clock.after(1000, () => this.lost('rejoining'));
+      } else this.lost('rejoining');
+    });
   }
 
   /** Lets the channel go, if one is open: it hears nothing more. */

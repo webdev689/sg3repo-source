@@ -478,6 +478,25 @@ export class Shell {
     this.out.menus({ kind: 'menu', menu: null, prefs: this.prefs });
   }
 
+  /** A large batch of acts can delay boarding until a later tick. */
+  get boarding(): boolean {
+    return this.acts.includes('boardVessel');
+  }
+
+  /** Switch the paused, completed meeting to its deck on the same tick in the page and the room. */
+  boardVessel(): boolean {
+    const run = this.run;
+    if (!run || !run.profile.cleared || run.profile.practice || run.dead || this.route || this.wrist.active)
+      return false;
+    if (run.step === 'orbit') return true;
+    if (run.step !== 'meeting' || !run.paused || !this.paused || run.age < 10 || run.profile.save !== 'orbit')
+      return false;
+    if (this.boarding) return true;
+    this.release();
+    this.act('boardVessel');
+    return true;
+  }
+
   /** Leave the local view of Sol Court on the mission's original completion screen. */
   debrief(): void {
     this.openMenu('complete');

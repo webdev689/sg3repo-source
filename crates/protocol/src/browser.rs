@@ -81,6 +81,7 @@ fn act_json(act: &Act) -> String {
     match act {
         Act::Command(command) => format!("\"{}\"", command.name()),
         Act::Begin => "\"begin\"".into(),
+        Act::BoardVessel => "\"boardVessel\"".into(),
         Act::PracticeVault => "\"practiceVault\"".into(),
         Act::ThrowDrill => "\"throwDrill\"".into(),
         Act::Steel => "\"steel\"".into(),

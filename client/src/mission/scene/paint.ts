@@ -226,7 +226,7 @@ export function paint(frame: Frame): Shown {
     if (s !== 'orbit' && !run.dead) drawFieldUnit();
   }
   if (s === 'exit') fade(ease((-run.p.z - 82.8) / 2.65), '#fff6df');
-  if (s === 'orbit') fade(1 - u * 1.1);
+  if (s === 'orbit' && !frame.courtArrival) fade(1 - u * 1.1);
   if (s === 'radio' && u < 0.65) text('INCOMING TRANSMISSION', 384 + edge.x, 350 + edge.b, 10, ice, 'center');
   if (s === 'history' || s === 'create') shown.portrait = true;
   return shown;

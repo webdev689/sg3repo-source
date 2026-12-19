@@ -24,8 +24,16 @@ type Pointer = Extract<InputEvent, { kind: 'pointer' }>;
 type Move = Extract<InputEvent, { kind: 'move' }>;
 
 /** Hears `events` on a canvas laid out as `view`, as the reference's listeners heard them. */
-export function hear(shell: Shell, events: readonly InputEvent[], view: View): void {
+export function hear(
+  shell: Shell,
+  events: readonly InputEvent[],
+  view: View,
+  consumed?: (event: InputEvent) => boolean,
+): void {
   for (const event of events) {
+    // A deck press can hand the scene to Sol Court midway through the same frame.
+    // Still acknowledge a late pointer unlock or focus change.
+    if (event.kind !== 'lock' && event.kind !== 'blur' && consumed?.(event)) continue;
     switch (event.kind) {
       case 'key':
         key(shell, event.key.toLowerCase(), event.down, event.repeat);
@@ -224,7 +232,14 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       input.fire ||= b(7) && !shell.waitForTrigger;
       if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;
       input.sprint ||= b(10);
-      if (tap(0)) shell.action('e');
+      if (tap(0)) {
+        shell.action('e');
+        if (run.step === 'orbit') {
+          // A opens Court. Start in the same sample must not leave a paused deck underneath.
+          shell.bindings = [...pad.pressed];
+          return neutral();
+        }
+      }
       if (tap(2)) shell.action('r');
       if (tap(3)) shell.action('x');
       if (tap(4)) shell.action(' ');

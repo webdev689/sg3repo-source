@@ -50,3 +50,38 @@ fn the_flights_meet_the_brood_the_roar_and_both_deaths() {
     assert!(broken > 0 && killed > 0, "pods shot {broken}, hatchlings killed {killed}");
     assert!(emerged, "the practice never reached the surface");
 }
+
+#[test]
+fn the_pilot_boards_from_the_finished_meeting_and_walks_before_practice() {
+    let mut pilot = Pilot::new();
+    while !pilot.run.debriefed() {
+        assert!(pilot.fly() && pilot.practice.is_none(), "the campaign never finished");
+        pilot.run.drain();
+    }
+    assert!(pilot.run.paused && pilot.run.profile.cleared);
+    let commander = pilot.run.profile.clone();
+    let checkpoint = pilot.run.saved.clone().expect("the campaign saved the commander's return");
+    assert_eq!(checkpoint.save, Step::Orbit);
+    assert!(pilot.fly());
+    assert_eq!(pilot.run.step, Step::Orbit);
+    assert!(pilot.run.playable() && pilot.run.gun.is_none());
+    assert_eq!((pilot.run.player.x, pilot.run.player.z), (0.0, -6.15));
+    let arrival = pilot.run.drain();
+    assert!(arrival.iter().any(|event| matches!(event, Event::Scene { step: Step::Orbit, .. })));
+    assert!(!arrival.iter().any(|event| matches!(event, Event::Save { .. })));
+    for _ in 0..60 {
+        if pilot.run.player.z >= -4.5 {
+            break;
+        }
+        assert!(pilot.fly());
+        assert_eq!(pilot.run.step, Step::Orbit);
+        assert!(pilot.practice.is_none());
+        assert!(!pilot.run.drain().iter().any(|event| matches!(event, Event::Save { .. })));
+    }
+    assert!(pilot.run.player.z >= -4.5, "the pilot never stepped into the passage");
+    assert_eq!(pilot.run.profile, commander);
+    assert_eq!(pilot.run.saved, Some(checkpoint));
+    assert!(pilot.fly());
+    assert!(pilot.practice.is_some());
+    assert_eq!(pilot.run.step, Step::Vault);
+}

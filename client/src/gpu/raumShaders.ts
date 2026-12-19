@@ -27,7 +27,7 @@ export const RAUM_SCENE = /* wgsl */ `${CAMERA}${SUN}
 @group(0) @binding(5) var nearest:sampler;
 @group(0) @binding(6) var shade:texture_depth_2d;
 @group(0) @binding(7) var comparison:sampler_comparison;
-@group(0) @binding(8) var figure:texture_2d<f32>;
+@group(0) @binding(8) var figure:texture_2d_array<f32>;
 struct Surface {
  @builtin(position) pos:vec4f,
  @location(0) p:vec3f, @location(1) n:vec3f, @location(2) rgb:vec3f, @location(3) uv:vec2f,
@@ -54,7 +54,7 @@ fn cellCode(at:vec2f)->f32{
 }
 // Keep this cutout in object space. Its fragments, glints and cast shadow follow the same scan.
 fn assembleBody(uv:vec2f,shadow:bool)->vec4f{
- let pixel=textureSampleLevel(figure,nearest,uv,0.);
+ let pixel=textureSampleLevel(figure,nearest,uv,0,0.);
  if(pixel.a<.43){discard;}
  let phase=u.fx.z;
  let energy=u.fx.w;
@@ -73,9 +73,9 @@ fn assembleBody(uv:vec2f,shadow:bool)->vec4f{
    return vec4f(cyan*(.32+scan*.4)*energy,1.);
  }
  let texel=1./vec2f(textureDimensions(figure));
- let left=textureSampleLevel(figure,nearest,uv-vec2f(texel.x,0.),0.).a;
- let top=textureSampleLevel(figure,nearest,uv-vec2f(0.,texel.y),0.).a;
- let side=textureSampleLevel(figure,nearest,uv+vec2f(texel.x,0.),0.).a;
+ let left=textureSampleLevel(figure,nearest,uv-vec2f(texel.x,0.),0,0.).a;
+ let top=textureSampleLevel(figure,nearest,uv-vec2f(0.,texel.y),0,0.).a;
+ let side=textureSampleLevel(figure,nearest,uv+vec2f(texel.x,0.),0,0.).a;
  let rim=clamp(1.-min(min(left,top),side),0.,1.);
  let lit=pixel.rgb*(vec3f(1.10,1.06,1.03)+vec3f(.02,.12,.19)*energy);
  let seam=mix(cyan,vec3f(.84,1.,1.),smoothstep(.76,.94,trace));
@@ -141,7 +141,13 @@ fn transmatPad(uv:vec2f,t:f32)->vec3f{
  }
  if(mat==16){let pulse=max(0.,1.-length(st)); return vec4f(base*pulse*pulse*pulse,1.);}
  if(mat==15){let s=max(0.,1.-dot(st,st));return vec4f(.045,.026,.063,s*base.r);}
- if(mat==18||mat==24){var ink=textureSampleLevel(actors,nearest,st,0.).a;if(mat==24){ink=textureSampleLevel(atlas,nearest,st,0.).a;}return vec4f(.06,.04,.115,ink*.29*sunVis(p+vec3f(0.,.05,0.))*(1.-.8*night));}
+ if(mat==18||mat==24||mat==34){
+  var ink:f32;
+  if(mat==34){ink=textureSampleLevel(figure,nearest,st,i32(round(base.r)),0.).a;}
+  else if(mat==24){ink=textureSampleLevel(atlas,nearest,st,0.).a;}
+  else{ink=textureSampleLevel(actors,nearest,st,0.).a;}
+  return vec4f(.06,.04,.115,ink*.29*sunVis(p+vec3f(0.,.05,0.))*(1.-.8*night));
+ }
  if(mat==20){return vec4f(base*smoothstep(.0,.43,1.-length(st)),1.);}
  if(mat==21 || mat==22){
   let paint=textureSampleLevel(tiles,nearest,st,0.);
@@ -155,6 +161,10 @@ fn transmatPad(uv:vec2f,t:f32)->vec3f{
   let coord=(cell+fract(st))/vec2f(4.,5.);
   let noise=textureSampleLevel(tiles,nearest,coord,0.).r;
   base*=1.+(noise*2.-1.)*select(.86,.48,mat==2||mat==4)*(1.-smoothstep(47.,124.,distance));
+ }else if(mat==33){
+  let tex=textureSampleLevel(figure,nearest,st,i32(round(base.r)),0.);
+  if(tex.a<.46){discard;}
+  base=tex.rgb;
  }else if(mat==12||mat==13||mat==14||mat==17||mat==23){
   var tex=textureSampleLevel(atlas,nearest,st,0.);
   if(mat==14){tex=textureSampleLevel(actors,nearest,st,0.);}
@@ -177,12 +187,12 @@ fn transmatPad(uv:vec2f,t:f32)->vec3f{
   var incidence=max(dot(n,keyLight),0.);
   let skyFill=clamp(.56+.44*n.y,.0,1.);
   var fill=mix(vec3f(.32,.295,.395),vec3f(.79,.83,.966),skyFill);
-  if(mat==14||mat==23){
+  if(mat==14||mat==23||mat==33){
    fill=vec3f(.84,.82,.89);
    incidence=.39+max(0.,.56*dot(n,keyLight));
   }
   let key=mix(vec3f(1.19,.75,.415),vec3f(.24,.29,.53),night)*incidence*vis;
-  fill*=mix(vec3f(.97,.97,1.),select(vec3f(.4,.49,.69),vec3f(.78,.8,.93),mat==14),night);
+  fill*=mix(vec3f(.97,.97,1.),select(vec3f(.4,.49,.69),vec3f(.78,.8,.93),mat==14||mat==33),night);
   var extra=vec3f(0.);
   if(distance<42. && t>=52.5) {
    for(var i=0;i<16;i++){

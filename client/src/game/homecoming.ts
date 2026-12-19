@@ -1,4 +1,11 @@
-import { Photograph } from './photograph.ts';
+import { courtObstructed } from '../gpu/courtSight.ts';
+import { captionRows } from '../mission/captions.ts';
+import { CourtGuide, wardAt } from './courtGuide.ts';
+import { avenues, courtBoundary } from '../gpu/districts.ts';
+import { CourtActors } from './courtActors.ts';
+import { CommanderPlates } from './commanderPlates.ts';
+import { canAddress, courtResident } from './courtResidents.ts';
+import { Photograph, photoFrame } from './photograph.ts';
 import { RAUM_LOCATION, RAUM_SYSTEM } from '../platform/skyCatalog.ts';
 import { Passage } from '../gpu/passage.ts';
 import { resident, type City, type Person } from '../gpu/raumData.ts';
@@ -6,12 +13,11 @@ import { raumDraw } from '../gpu/raumDraw.ts';
 import { approach, fade, lens, type View } from '../gpu/raumPath.ts';
 import { HOME_TIMING, type HomeFrame } from './homeInput.ts';
 
-import { captionRows } from '../mission/captions.ts';
 type Ink = OffscreenCanvasRenderingContext2D;
 
 /** Sol Court's authored obstructions. The room still owns the commander's persistent location. */
 export function clear(blocks: City['blocks'], x: number, z: number) {
-  if (Math.max(Math.abs(x), Math.abs(z)) > 25.11) return false;
+  if (!courtBoundary(x, z)) return false;
   return !blocks.some((b) => {
     const alongX = x - b.x,
       alongZ = z - b.z;
@@ -75,14 +81,15 @@ function caption(ctx: Ink, w: number, h: number, label: string, line: string) {
   ctx.save();
   ctx.font = '12px Space,sans-serif';
   ctx.textAlign = 'center';
-  const lines = captionRows(ctx, line, 395);
+  const cardWidth = Math.min(434, w - 24);
+  const lines = captionRows(ctx, line, cardWidth - 32);
   const top = y - 17 * (lines.length - 1);
   ctx.fillStyle = '#060c16ed';
-  ctx.fillRect(x - 217, top - 15, 434, y - top + 44);
+  ctx.fillRect(x - cardWidth / 2, top - 15, cardWidth, y - top + 44);
   ctx.fillStyle = '#f4bc76';
-  ctx.fillRect(x - 217, top - 15, 2, y - top + 44);
+  ctx.fillRect(x - cardWidth / 2, top - 15, 2, y - top + 44);
   ctx.font = '10px DM, monospace';
-  ctx.fillText(label.toUpperCase(), x, top);
+  ctx.fillText(label.toUpperCase(), x, top, cardWidth - 22);
   ctx.fillStyle = '#f4f0dd';
   ctx.font = '12px Space,sans-serif';
   lines.forEach((text, i) => ctx.fillText(text, x, top + 18 + i * 17));
@@ -178,10 +185,20 @@ export function landingSignal(t: number) {
   if (elapsed < 1.5) return elapsed;
   return elapsed < 2.28 ? 1.5 + (elapsed - 1.5) * (2 / 0.78) : -1;
 }
-export async function createHomecoming(device: GPUDevice, body: Body) {
+export interface CourtPresence {
+  readonly selfId: string;
+  roster(): Parameters<CourtActors['figures']>[0];
+}
+export async function createHomecoming(device: GPUDevice, body: Body, presence?: CourtPresence) {
+  const actors = new CourtActors();
+  const plates = new CommanderPlates();
   const scene = await raumDraw(device);
-  const { city } = scene;
-  let player = arrival(),
+  const city = { ...scene.city, people: scene.city.people.map(courtResident) };
+  const guide = new CourtGuide((x, z) => clear(city.blocks, x, z));
+  let readyToBoard = false,
+    player = arrival(),
+    district = 4,
+    entered = -Infinity,
     photo = new Photograph(),
     passage = new Passage(),
     talking: Person | undefined,
@@ -191,7 +208,10 @@ export async function createHomecoming(device: GPUDevice, body: Body) {
     bearing = 0,
     arrived = -1;
   function reset() {
+    readyToBoard = false;
     player = arrival();
+    district = 4;
+    entered = -Infinity;
     photo = new Photograph();
     passage = new Passage();
     talking = undefined;
@@ -210,6 +230,7 @@ export async function createHomecoming(device: GPUDevice, body: Body) {
       reset();
     }
     last = t;
+    readyToBoard = false;
     ctx.clearRect(0, 0, w, h);
     const start = t < HOME_TIMING.control;
     let transfer = start ? landingSignal(t) : passage.sample(t);
@@ -232,11 +253,14 @@ export async function createHomecoming(device: GPUDevice, body: Body) {
     const people = city.people.map((person) => ({ person, pose: resident(person, t) }));
     const near = people
       .flatMap(({ person, pose }) => {
+        if (!canAddress(person)) return [];
         const x = pose.x - player.x,
           z = pose.z - player.z;
         const distance = Math.hypot(x, z),
           aim = (Math.sin(player.yaw) * x - Math.cos(player.yaw) * z) / Math.max(0.001, distance);
-        return distance < 3.9 && aim > 0.72 ? [{ person, dist: distance * (1.4 - aim) }] : [];
+        return distance < 3.9 && aim > 0.72 && !courtObstructed(scene.sight, player.x, player.z, pose.x, pose.z)
+          ? [{ person, dist: distance * (1.4 - aim) }]
+          : [];
       })
       .sort((a, b) => a.dist - b.dist)[0]?.person;
     const station = points.findIndex((point) => Math.hypot(point.x - player.x, point.z - player.z) < 2.75);
@@ -268,6 +292,9 @@ export async function createHomecoming(device: GPUDevice, body: Body) {
       }
     }
     const eye = 1.65 + (steady ? 0 : Math.sin(player.bob) * 0.027);
+    // Avoid the ultrawide horizontal framing of the arrival film in a portrait viewport.
+    // Use the same lens in the GPU projection and nameplates.
+    const walkFov = 2 * Math.atan(Math.tan(1.095 / 2) * Math.min(1, Math.max(0.62, w / h)));
     let cam: View;
     if (frame.departure !== undefined) {
       cam = arrivalView(player, frame.departure, true, steady, body, frame.look, reverseAngle(player, city.blocks));
@@ -278,18 +305,59 @@ export async function createHomecoming(device: GPUDevice, body: Body) {
       const local = leaving ? transfer : (transfer - 1.5) * 1.79;
       if (leaving || local < blinkAt) cam = arrivalView(player, local, leaving, steady, body, frame.look, bearing);
       else {
-        cam = lens([player.x, eye, player.z], player.yaw, player.pitch, 0, 1.095);
+        cam = lens([player.x, eye, player.z], player.yaw, player.pitch, 0, walkFov);
         cam.blink = 1 - fade(blinkAt, blinkAt + 0.23, local);
       }
       if (!leaving) transfer = local < 0.78 ? 1.5 + local * (2 / 0.78) : -1;
-    } else cam = lens([player.x, eye, player.z], player.yaw, player.pitch, 0, 1.095);
-    const night =
+    } else cam = lens([player.x, eye, player.z], player.yaw, player.pitch, 0, walkFov);
+    const cycle =
       fade(75, 162, t) * (1 - fade(214, 280, t)) + (t >= 280 ? 0.5 - 0.5 * Math.cos(((t - 280) * Math.PI) / 108) : 0);
-    scene.draw(target, t, cam, transfer, steady, talking?.id ?? '', night);
+    const night = frame.lightOverride ?? cycle;
+    const visitors = awake && presence ? presence.roster() : [];
+    const selfId = presence?.selfId ?? '';
+    const figures = actors.figures(visitors, selfId, t, cam.eye, cam, w / h, scene.sight);
+    scene.draw(target, t, cam, transfer, steady, talking?.id ?? '', night, figures);
+    if (presence && awake && !cam.figure && !talking) {
+      const print = photoFrame(w, h, frame.touch);
+      const avoid =
+        frame.photoClick && Math.abs(player.x) < 5.5 && player.z >= 9
+          ? [{ x: print.x, y: print.y, w: 351 * print.scale, h: 72 * print.scale }]
+          : [];
+      plates.draw(
+        ctx,
+        w,
+        h,
+        cam,
+        scene.sight,
+        figures.map((figure) => figure.person),
+        selfId,
+        t,
+        { touch: frame.touch, avoid, ...(frame.safe ? { safe: frame.safe } : {}) },
+      );
+    }
     if (!talking && arrived < 0 && !cam.figure) headings(ctx, w, h, t, frame.touch);
     if (!awake || cam.figure) {
       frame.speech?.stop();
       return;
+    }
+    readyToBoard = !talking && !frame.use && !frame.back && transfer < 0;
+    const current = wardAt(player.x, player.z);
+    if (current !== district) {
+      district = current;
+      entered = t;
+    }
+    const age = t - entered;
+    if (!talking && !frame.locationShown && age < 3.1 && (arrived < 0 || t - arrived > 4.02)) {
+      const ward = avenues[district];
+      title(
+        ctx,
+        w,
+        h,
+        fade(0, 0.34, age) * (1 - fade(2.2, 3.1, age)),
+        ward?.faction.toUpperCase() ?? 'RAUM / NEUTRAL GROUND',
+        ward?.name.toUpperCase() ?? 'SOL COURT',
+        frame.touch,
+      );
     }
     const words = talking?.lines[line] ?? '';
     frame.speech?.follow(people, player, t, talking, words);
@@ -325,5 +393,19 @@ export async function createHomecoming(device: GPUDevice, body: Body) {
       }
     }
   }
-  return { reset, draw };
+  function visit(x: number, z: number, yaw: number, pitch: number) {
+    if (!clear(city.blocks, x, z) || !Number.isFinite(yaw + pitch)) return false;
+    reset();
+    player = { x, z, yaw, pitch, bob: 0 };
+    return true;
+  }
+  return {
+    reset,
+    draw,
+    visit,
+    canBoard: () => readyToBoard,
+    feet: () => ({ ...player }),
+    district: () => wardAt(player.x, player.z),
+    guide: (target: number) => guide.follow(player, target),
+  };
 }

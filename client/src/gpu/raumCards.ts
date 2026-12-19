@@ -1,7 +1,10 @@
+import { COURT_LIMIT, courtFrustum, type PlacedFigure } from './courtFigures.ts';
 import { wake } from './raumWake.ts';
 import { localPoint, pair, position, resident, type City, type Rect } from './raumData.ts';
 import { diff, dot, plus, scaled, type Pose, type V, type View } from './raumPath.ts';
 
+// Preserve the full city budget alongside the body and two shadow quads per commander.
+export const CARD_LIMIT = 5000 + 3 * COURT_LIMIT;
 const white: V = [1, 1, 1],
   sky: V = [0, 1, 0],
   full: Rect = [-1, -1, 2, 2];
@@ -41,18 +44,36 @@ function crop(
 }
 
 export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
-  const buffer = new Float32Array(12 * 6 * 5000);
+  const buffer = new Float32Array(12 * 6 * CARD_LIMIT);
   let k = 0;
   function rect(name: string): Rect {
     const [x, y, w, h] = city.tex[name]!;
     return [x / 2048, y / 2048, w / 2048, h / 2048];
   }
+  const plants = city.flora.map(([x, y, z, w, h, name]) => ({
+    x,
+    y,
+    z,
+    w,
+    h,
+    region: rect(name),
+    still: /^(fruit|litter)\./.test(name),
+    trailing: name.startsWith('trailing.'),
+    copper: name.startsWith('copper.'),
+  }));
+  const copper = plants.filter((plant) => plant.copper);
   function quad(a: V, b: V, third: V, fourth: V, region: Rect, mat: number, colour = white, normal = sky) {
     const [left, top, w, h] = region;
     function point(centre: V, horizontal: number, t: number) {
-      buffer.set(centre, k);
-      buffer.set(normal, k + 3);
-      buffer.set(colour, k + 6);
+      buffer[k] = centre[0];
+      buffer[k + 1] = centre[1];
+      buffer[k + 2] = centre[2];
+      buffer[k + 3] = normal[0];
+      buffer[k + 4] = normal[1];
+      buffer[k + 5] = normal[2];
+      buffer[k + 6] = colour[0];
+      buffer[k + 7] = colour[1];
+      buffer[k + 8] = colour[2];
       buffer[k + 9] = horizontal;
       buffer[k + 10] = t;
       buffer[k + 11] = mat;
@@ -77,11 +98,21 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
       n,
     );
   }
-  return function build(cam: View, t: number, poses: Map<string, Pose>, speaking: string) {
+  return function build(
+    cam: View,
+    t: number,
+    poses: Map<string, Pose>,
+    speaking: string,
+    players: readonly PlacedFigure[] = [],
+    aspect = 16 / 9,
+  ) {
     k = 0;
     const { eye, right, up, front } = cam,
       ground = t >= 52.5;
+    const inFrame = courtFrustum(cam, aspect);
     function glow(centre: V, radius: number, col: V, ratio = 1) {
+      const reach = radius * Math.hypot(1, ratio) + Math.min(0.2, radius * 0.28);
+      if (!inFrame(centre[0], centre[1], centre[2], reach, reach)) return;
       const offset = diff(centre, eye),
         len = Math.hypot(...offset);
       if (dot(offset, front) < 0 || len < 0.15) return;
@@ -108,17 +139,18 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
           a.skyward ? 17 : a.lit ? 12 : 13,
         );
       }
-      for (const [x, y, z, w, h, name] of city.flora) {
+      for (const { x, y, z, w, h, region, still, trailing } of plants) {
+        if (!inFrame(x, y + h * 0.5, z, w * 0.5 + h * 0.024, h * 0.5)) continue;
         const offset: V = [eye[0] - x, 0, eye[2] - z],
           distance = Math.max(0.001, Math.hypot(...offset));
         if (dot(offset, front) > w || distance < 0.08) continue;
         const axis: V = [offset[2] / distance, 0, -offset[0] / distance];
-        const lean = /^(fruit|litter)\./.test(name) ? 0 : 0.012 * h * Math.sin(t * 1.54 + x * 3 + z);
+        const lean = still ? 0 : 0.012 * h * Math.sin(t * 1.54 + x * 3 + z);
         card(
           [x + lean, y + h * 0.5, z],
           scaled(axis, w * 0.5),
-          [name.startsWith('trailing.') ? -lean : lean, h * 0.5, 0],
-          rect(name),
+          [trailing ? -lean : lean, h * 0.5, 0],
+          region,
           23,
           white,
           scaled(offset, 1 / distance),
@@ -177,7 +209,26 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         );
       }
     }
+    // A full 48×64 cell with the boot pivot at floor height. Material 33 carries its array layer in red.
+    const visible = players.filter(({ x, z }) => {
+      const alongX = x - eye[0],
+        alongZ = z - eye[2];
+      return alongX * front[0] + alongZ * front[2] >= -1.1 && Math.hypot(alongX, alongZ) > 0.55;
+    });
+    for (const { x, z, layer } of visible) {
+      const alongX = eye[0] - x,
+        alongZ = eye[2] - z;
+      const distance = Math.hypot(alongX, alongZ);
+      const normal: V = [alongX / distance, 0, alongZ / distance];
+      const axis: V = [normal[2], 0, -normal[0]];
+      card([x, 1, z], scaled(axis, 0.735), [0, 0.98, 0], [0, 0, 1, 1], 33, [layer, 0, 0], normal);
+    }
     const solid = k / 12;
+    for (const { x, z, layer } of visible) {
+      const shadow: V = [0.44, 0, 0.69];
+      card([x, 0.042, z], [0.53, 0, 0], [0, 0, 0.29], full, 15, [0.52, 0, 0]);
+      card(plus([x, 0.037, z], shadow), [0.54, 0, -0.24], shadow, [0, 0, 1, 1], 34, [layer, 0, 0]);
+    }
     if (subject) {
       const { at, formed } = subject;
       card(plus(at, [0, 0.021, 0]), [0.54, 0, 0], [0, 0, 0.28], full, 15, [0.76 * formed, 0, 0]);
@@ -208,9 +259,9 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
           );
         });
       }
-      for (const [x, , z, w, h, name] of city.flora)
-        if (name.startsWith('copper.')) {
-          card([x + 0.38 * h, 0.043, z + 0.63 * h], [0.43 * w, 0, -0.245 * w], [0.38 * h, 0, 0.63 * h], rect(name), 24);
+      for (const { x, z, w, h, region } of copper)
+        if (inFrame(x + 0.38 * h, 0.043, z + 0.63 * h, 0.5 * w + 0.74 * h, 0)) {
+          card([x + 0.38 * h, 0.043, z + 0.63 * h], [0.43 * w, 0, -0.245 * w], [0.38 * h, 0, 0.63 * h], region, 24);
         }
     }
     const shadow = k / 12;
@@ -314,6 +365,7 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         const x = (j % 2 ? 8 : -8) + Math.sin(j * 6.47) * 1.1 + fraction * (1.66 + 0.63 * Math.sin(a));
         const z = (j % 4 < 2 ? 8 : -8) + Math.cos(j * 2.71) * 1.2 + fraction * Math.cos(a);
         const centre: V = [x, Math.max(0.06, 3.89 - fraction * 4 + 0.14 * Math.sin(a)), z];
+        if (!inFrame(x, centre[1], z, 0.08, 0.08)) continue;
         card(centre, scaled(right, 0.041 + 0.023 * Math.sin(a)), scaled(up, 0.023), full, 20, [0.73, 0.31, 0.056]);
       }
     }

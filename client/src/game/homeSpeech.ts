@@ -1,3 +1,4 @@
+import { voiceSeed } from './courtResidents.ts';
 // Sol Court and the story use the same one-voice player. Only the baked local cast
 // has a script. No alias, input event or network message is turned into speech.
 import type { Person } from '../gpu/raumData.ts';
@@ -48,7 +49,13 @@ export class CourtSpeech {
     this.direct = direct;
     this.end = t + duration;
     this.moved = t;
-    this.send({ kind: 'blurb', line: { speaker: person.name, text, duration, channel: 'near' }, offset: 0, gain, pan });
+    this.send({
+      kind: 'blurb',
+      line: { speaker: voiceSeed(person), text, duration, channel: 'near' },
+      offset: 0,
+      gain,
+      pan,
+    });
   }
 
   follow(

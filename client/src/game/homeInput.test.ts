@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { InputEvent, Pad } from '../platform/input.ts';
+import type { View } from '../platform/messages.ts';
+import { BoardHold, BOARD_SECONDS } from './boardHold.ts';
 import { HomeInput, type HomeVisit } from './homeInput.ts';
 
 const view = { width: 1536, height: 864, ratio: 2 };
@@ -9,6 +11,30 @@ function key(key: string, down = true): InputEvent {
 }
 function finger(id: number, phase: 'down' | 'up' | 'move', x: number, y: number): InputEvent {
   return { kind: 'pointer', type: 'touch', id, phase, x, y, button: 0 };
+}
+function controller(held: boolean): Pad {
+  return { standard: true, pressed: [false, false, false, held], axes: [0, 0, 0, 0], buttons: [] };
+}
+function paint(input: HomeInput, glass: View = view, canBoard = true) {
+  const labels: string[] = [];
+  const boxes: { x: number; y: number; w: number; h: number }[] = [];
+  const ctx = {
+    save() {},
+    restore() {},
+    beginPath() {},
+    arc() {},
+    fill() {},
+    stroke() {},
+    scale() {},
+    fillRect(x: number, y: number, w: number, h: number) {
+      boxes.push({ x, y, w, h });
+    },
+    fillText(label: string) {
+      labels.push(label);
+    },
+  } as unknown as OffscreenCanvasRenderingContext2D;
+  input.paint(ctx, glass, glass.width / glass.ratio, canBoard, true);
+  return { labels, boxes };
 }
 function player() {
   const input = new HomeInput();
@@ -23,10 +49,11 @@ function player() {
     skip: () => actions.push('skip'),
     mute: () => actions.push('mute'),
     leave: () => actions.push('leave'),
+    board: () => actions.push('board'),
   };
   const frame = (events: InputEvent[], time = 65, pad: Pad | null = null) =>
     input.pull(events, pad, view, { ...visit, time });
-  return { input, actions, frame };
+  return { input, actions, frame, visit };
 }
 
 test('the flight gates movement and a skip does not trigger an interaction at the pad', () => {
@@ -113,4 +140,210 @@ test('a short mouse click interacts while dragging and releasing only looks', ()
   const drag = frame([down, { kind: 'move', x: 240, y: 225, dx: 100, dy: 25 }, up]);
   assert.equal(drag.use, false);
   assert.ok(drag.turn > 0 && drag.tilt < 0);
+});
+
+test('a 1.25 second hold fires once across frame rates and discards its progress when blocked', () => {
+  for (const rate of [4, 30, 60, 120, 144]) {
+    const hold = new BoardHold();
+    assert.equal(hold.active, false);
+    assert.equal(hold.progress, 0);
+    hold.begin();
+    for (let i = 1; i < Math.ceil(rate * BOARD_SECONDS); i++) {
+      hold.begin();
+      assert.equal(hold.advance(1 / rate, true), false);
+      assert.ok(Math.abs(hold.progress - i / rate / BOARD_SECONDS) < 1e-8);
+    }
+    assert.equal(hold.advance(1 / rate, true), true);
+    assert.equal(hold.advance(2, true), false);
+    assert.equal(hold.active, false);
+    hold.begin();
+    assert.equal(hold.advance(1, true), false);
+    assert.equal(hold.advance(1, false), false);
+    assert.equal(hold.advance(2, true), false);
+    assert.equal(hold.progress, 0);
+  }
+});
+
+test('N ignores the preceding frame, short taps, repeats, focus loss and concurrent actions', () => {
+  const { input, actions, visit } = player();
+  const pull = (dt: number, ...events: InputEvent[]) => input.pull(events, null, view, { ...visit, dt });
+  const down = key('N');
+  const repeat = { ...down, repeat: true };
+  pull(3, down);
+  pull(1.249);
+  pull(0.008, key('n', false));
+  pull(2, repeat);
+  const interruptions: InputEvent[] = [
+    key('e'),
+    key('q'),
+    key('Meta', false),
+    { kind: 'blur' },
+    { kind: 'lock', held: false },
+  ];
+  for (const interrupt of interruptions) {
+    pull(0, down);
+    pull(1);
+    assert.ok(paint(input).boxes.at(-1)!.w > 0);
+    pull(0.25, interrupt);
+    pull(2, repeat);
+    pull(0, key('n', false));
+  }
+  assert.deepEqual(actions, []);
+  pull(0, down);
+  pull(0.7, repeat);
+  const crossing = pull(0.55, key('w'));
+  assert.equal(crossing.z, 0);
+  pull(2, repeat);
+  pull(0, down);
+  pull(2);
+  assert.deepEqual(actions, ['board']);
+});
+
+test('touch button follows CSS safe insets, consumes taps and rejects drag-outs or interrupted presses', () => {
+  const { input, actions, visit } = player();
+  const glass = { ...view, safe: [20, 30, 0, 8] as const };
+  const pull = (dt: number, ...events: InputEvent[]) => input.pull(events, null, glass, { ...visit, dt });
+  const down = finger(1, 'down', 605, 46);
+  const up = finger(1, 'up', 605, 46);
+  assert.equal(pull(0, down, up).use, false);
+  for (const reason of ['cancel', 'lost', 'move'] as const) {
+    pull(0, down);
+    assert.equal(pull(1.3, { kind: 'pointer', id: 1, phase: reason, x: 721, y: 46, type: 'touch', button: 0 }).turn, 0);
+    assert.equal(pull(2, up).use, false);
+  }
+  assert.deepEqual(actions, []);
+  pull(0, down, finger(2, 'down', 40, 250));
+  const moving = pull(0.75, finger(2, 'move', 41, 190));
+  assert.equal(moving.sprint, true);
+  assert.equal(pull(0.5).use, false);
+  assert.equal(pull(0.1, up).use, false);
+  assert.deepEqual(actions, ['board']);
+});
+
+test('holding Y before landing or changing focus cannot board, a new standard pad hold can', () => {
+  const { input, actions, visit } = player();
+  const pad = controller(true);
+  const pull = (dt: number, value: Pad | null) => input.pull([], value, view, { ...visit, dt });
+  input.reset(false, pad);
+  pull(2, pad);
+  pull(0, controller(false));
+  pull(0, pad);
+  pull(1.2, pad);
+  pull(2, null);
+  assert.match(paint(input).labels[0]!, /HOLD N/);
+  pull(0, pad);
+  pull(2, pad);
+  pull(0, controller(false));
+  pull(0, { ...pad, standard: false });
+  pull(2, { ...pad, standard: false });
+  pull(0, controller(false));
+  assert.deepEqual(actions, []);
+  assert.equal(pull(0, pad).padMode, true);
+  assert.match(paint(input).labels[0]!, /HOLD Y/);
+  pull(1.25, pad);
+  pull(2, pad);
+  assert.deepEqual(actions, ['board']);
+});
+
+test('keyboard, pad and pointer cannot inherit each other’s partial hold or steal its prompt', () => {
+  const { input, actions, visit } = player();
+  const pad = controller(true);
+  const physical = { kind: 'key', code: 'KeyN', key: 'т', down: true, repeat: false } as const;
+  const pull = (dt: number, pad: Pad, ...events: InputEvent[]) => input.pull(events, pad, view, { ...visit, dt });
+  pull(0, controller(false), physical);
+  pull(1.2, pad, finger(1, 'down', 712, 24));
+  assert.match(paint(input).labels[0]!, /HOLD N/);
+  pull(0.1, pad, { ...physical, down: false });
+  pull(2, pad, finger(1, 'up', 712, 24));
+  pull(0, controller(false));
+  pull(0, pad);
+  pull(1, pad, key('n'));
+  assert.match(paint(input).labels[0]!, /HOLD Y/);
+  pull(1, controller(false));
+  pull(1, controller(false), key('n', false));
+  assert.deepEqual(actions, []);
+  pull(0, pad);
+  pull(1.25, pad, key('n'));
+  pull(1.25, pad);
+  assert.deepEqual(actions, ['board']);
+});
+
+test('a missing boarding callback cancels all owners until a fresh press', () => {
+  for (const owner of ['key', 'finger', 'pad']) {
+    const { input, actions, visit } = player();
+    const down = owner === 'finger' ? [finger(1, 'down', 704, 22)] : owner === 'key' ? [key('n')] : [];
+    const pad = controller(owner === 'pad');
+    const blocked = { ...visit, dt: 0.1 };
+    delete blocked.board;
+    input.pull(down, pad, view, visit);
+    input.pull([], pad, view, { ...visit, dt: 1.2 });
+    input.pull([], pad, view, blocked);
+    assert.equal(
+      paint(input, view, false).labels.some((label) => label.includes('VESSEL')),
+      false,
+    );
+    input.pull([], pad, view, { ...visit, dt: 2 });
+    assert.equal(paint(input).boxes[3]!.w, 0);
+    assert.deepEqual(actions, []);
+  }
+});
+
+test('a native mousemove can cancel Vessel without disturbing a second finger on the stick', () => {
+  const { input, actions, visit } = player();
+  input.reset(true);
+  const mouse = { kind: 'pointer', type: 'mouse', id: 2, button: 0, x: 596, y: 25 } as const;
+  const thumb = [finger(1, 'down', 30, 260), finger(1, 'move', 30, 190)];
+  input.pull([...thumb, { ...mouse, phase: 'down' }], null, view, visit);
+  const move = { kind: 'move', x: 701, y: 201, dx: 105, dy: 176 } as const;
+  const frame = input.pull([move], null, view, { ...visit, dt: 1.3 });
+  assert.equal(frame.sprint, true);
+  assert.equal(frame.turn, 0);
+  assert.equal(frame.x, 0);
+  assert.equal(input.pull([{ ...mouse, phase: 'up' }], null, view, visit).use, false);
+  assert.deepEqual(actions, []);
+});
+
+test('a mouse on the visible touch Debrief control still leaves, even where desktop Vessel would appear', () => {
+  const { input, actions, visit } = player();
+  input.reset(true);
+  const down = { kind: 'pointer', type: 'mouse', id: 2, phase: 'down', button: 0, x: 722, y: 23 } as const;
+  input.pull([down], null, view, visit);
+  input.pull([], null, view, { ...visit, dt: 1.3 });
+  assert.deepEqual(actions, ['leave']);
+});
+
+test('both phone buttons fit the glass and match their hit areas, and rotation cancels a stationary finger', () => {
+  const { input, actions, visit } = player();
+  const portrait = { width: 960, height: 1620, ratio: 3, safe: [32, 12, 18, 12] as const };
+  const landscape = { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] as const };
+  input.reset(true);
+  for (const glass of [portrait, landscape]) {
+    const { boxes, labels } = paint(input, glass);
+    const vessel = boxes[0]!;
+    const leave = boxes.at(-1)!;
+    assert.deepEqual(labels, ['HOLD  /  VESSEL', 'DEBRIEF']);
+    assert.ok(vessel.h >= 44 && leave.h >= 44);
+    assert.ok(vessel.x >= glass.safe[3] && leave.x + leave.w <= glass.width / glass.ratio - glass.safe[1]);
+    assert.ok(vessel.x + vessel.w + 8 < leave.x);
+    assert.ok(vessel.y >= glass.safe[0] && vessel.y + vessel.h <= input.insets(glass, glass.width / glass.ratio)[0]!);
+    input.pull([finger(1, 'down', vessel.x + 2, vessel.y + vessel.h - 1)], null, glass, visit);
+    input.pull([], null, glass, { ...visit, dt: 0.625 });
+    assert.equal(paint(input, glass).boxes[3]!.w, vessel.w / 2);
+    const next = glass === portrait ? landscape : portrait;
+    input.pull([], null, next, { ...visit, dt: 1 });
+    assert.equal(paint(input, next).boxes[3]!.w, 0);
+    input.pull([finger(1, 'up', 0, 0)], null, next, visit);
+  }
+  assert.deepEqual(actions, []);
+});
+
+test('the visible keyboard hint accepts a first touch or mouse hold without opening the debrief', () => {
+  for (const type of ['touch', 'mouse'] as const) {
+    const { input, actions, visit } = player();
+    const pointer = { kind: 'pointer', id: 23, type, button: 0, x: 719, y: 22 } as const;
+    input.pull([{ ...pointer, phase: 'down' }], null, view, visit);
+    input.pull([{ ...pointer, phase: 'move' }], null, view, { ...visit, dt: 1.25 });
+    assert.deepEqual(actions, ['board']);
+    assert.equal(input.pull([{ ...pointer, phase: 'up' }], null, view, visit).use, false);
+  }
 });

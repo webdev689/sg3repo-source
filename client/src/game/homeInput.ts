@@ -3,6 +3,7 @@
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
 import type { MissionFile } from '../rules/mission.ts';
+import { BoardHold } from './boardHold.ts';
 import type { CourtSpeech } from './homeSpeech.ts';
 
 /** Film seconds. The embedded transfer starts at skip and the court loop takes over at score. */
@@ -18,6 +19,10 @@ export interface HomeFrame {
   /** The worker owns speech. Standalone film previews can run without a score. */
   readonly speech?: Pick<CourtSpeech, 'follow' | 'stop'>;
   readonly photoClick?: () => void;
+  /** Standalone reviews may pin lighting without changing the simulation clock. */
+  readonly lightOverride?: number;
+  readonly locationShown?: boolean;
+  readonly safe?: readonly number[];
   readonly padMode?: boolean;
   /** Real seconds since the last frame, bounded for local movement. */
   readonly dt: number;
@@ -48,6 +53,8 @@ export interface HomeVisit {
   readonly sens: number;
   readonly leave: () => void;
   readonly transmit: () => void;
+  /** Supplied only while the room and the view both allow boarding. */
+  readonly board?: () => void;
   readonly mute: () => void;
   readonly skip: () => void;
 }
@@ -56,10 +63,13 @@ interface Press {
   readonly x: number;
   readonly y: number;
   readonly stick: boolean;
+  readonly type: string;
   lastX: number;
   lastY: number;
   tapped: boolean;
 }
+
+type Holder = 'key' | 'pad' | { id: number; type: string; touchLayout: boolean; x: number; y: number };
 
 const clamp = (value: number) => Math.max(-1, Math.min(1, value));
 const axis = (value: number) => Math.sign(value) * (Math.max(0, Math.abs(value) - 0.15) / 0.85) ** 1.42;
@@ -73,6 +83,26 @@ function layout(view: View) {
   return { w, h, scale, left, right: w - right, top, bottom: h - bottom };
 }
 
+// Keep both controls inside the safe area with separate hit boxes, even on a small phone.
+function travelButtons(view: View, touch: boolean) {
+  const { left, right, top, scale: base } = layout(view);
+  const scale = Math.min(Math.max(1, base), Math.max(0, right - left) / (touch ? 232 : 167));
+  const y = top + 11 * scale;
+  const h = Math.max(touch ? 44 : 30, 30 * scale);
+  const pad = Math.max(4, (44 - h) / 2);
+  const button = (margin: number, width: number) => {
+    const w = width * scale;
+    const x = right - margin * scale - w;
+    return {
+      x,
+      w,
+      contains: (across: number, down: number) =>
+        across >= x - 4 && across <= x + w + 4 && down >= y - pad && down <= y + h + pad,
+    };
+  };
+  return { scale, y, h, vessel: touch ? button(98, 122) : button(12, 143), leave: button(12, 68) };
+}
+
 /** Separate from the mission's combat bindings so a turn or a tap cannot also fire, switch or pick up. */
 export class HomeInput {
   private readonly keys = new Set<string>();
@@ -80,20 +110,58 @@ export class HomeInput {
   private buttons: readonly boolean[] = [];
   private locked = false;
   private touch = false;
+  private padMode = false;
+  private readonly hold = new BoardHold();
+  private holder: Holder | null = null;
+  private waitForY = false;
+
+  private get touchLayout(): boolean {
+    const owner = this.holder;
+    return owner && typeof owner === 'object' ? owner.touchLayout : this.touch;
+  }
+
+  private releaseHold() {
+    this.holder = null;
+    this.hold.cancel();
+  }
 
   reset(touch = false, pad: Pad | null = null): void {
+    this.releaseHold();
     this.keys.clear();
     this.presses.clear();
     this.buttons = pad?.pressed ?? [];
+    this.waitForY = !!pad?.pressed[3];
     this.locked = false;
     this.touch = touch;
+    this.padMode = !!pad?.pressed.some(Boolean);
   }
 
   pull(events: readonly InputEvent[], pad: Pad | null, view: View, visit: HomeVisit): HomeFrame {
-    const { w, h, scale, left, right, top } = layout(view);
+    const { w, h, scale, left, right } = layout(view);
+    // Hit the controls as drawn. A change of input device must not swap Vessel and Leave under a press.
+    const touchLayout = this.touchLayout;
+    const buttons = travelButtons(view, touchLayout);
     const { time, steady, alias, sens, leave, transmit, mute, skip } = visit;
     const dt = Math.max(0, Math.min(0.1, visit.dt));
     let moving = time >= HOME_TIMING.control;
+    let allowed = moving && !!visit.board && w > 0 && h > 0;
+    let heldFor = visit.dt;
+    const begin = (source: Holder) => {
+      if (!allowed || this.hold.active) return;
+      this.holder = source;
+      this.hold.begin();
+      heldFor = 0; // The interval before the down event does not belong to the hold.
+    };
+    const track = (x: number, y: number) => {
+      if (!this.holder || typeof this.holder !== 'object') return;
+      if (!buttons.vessel.contains(x, y)) this.releaseHold();
+      else {
+        this.holder.x = x;
+        this.holder.y = y;
+      }
+    };
+    // Rotation and safe-area changes can move the button out from under a stationary finger.
+    if (this.holder && typeof this.holder === 'object') track(this.holder.x, this.holder.y);
     // Never carry a held direction or a finger from a film or seek into a new spawn.
     if (!moving) {
       this.keys.clear();
@@ -109,14 +177,25 @@ export class HomeInput {
       switch (event.kind) {
         case 'key': {
           const key = event.key.toLowerCase();
+          const boardingKey = key === 'n' || event.code === 'KeyN';
+          // macOS sends no keyup for a key let go while Cmd is down.
+          if (key === 'meta') {
+            if (this.holder === 'key') this.releaseHold();
+            if (!event.down) this.keys.clear();
+            break;
+          }
           if (!event.down) {
-            // macOS sends no keyup for a key let go while Cmd is down.
-            if (key === 'meta') this.keys.clear();
-            else this.keys.delete(key);
+            if (boardingKey && this.holder === 'key') this.releaseHold();
+            this.keys.delete(boardingKey ? 'n' : key);
             break;
           }
           if (event.repeat) break;
-          this.touch = false;
+          this.touch = this.padMode = false;
+          if (boardingKey) {
+            if (!this.keys.has('n')) begin('key');
+            this.keys.add('n');
+            break;
+          }
           if (moving) this.keys.add(key);
           if (key === 'u' || key === 'm') mute();
           if (key === 'p' || key === 'escape') close = true;
@@ -126,29 +205,39 @@ export class HomeInput {
           break;
         }
         case 'pointer': {
-          const { id, phase, x, y } = event;
+          const { id, type, phase, x, y } = event;
+          if (this.holder && typeof this.holder === 'object' && this.holder.id === id) {
+            if (phase === 'move') track(x, y);
+            else this.releaseHold();
+            break;
+          }
           if (!(w > 0 && h > 0)) break;
           if (phase === 'down') {
-            this.touch = event.type === 'touch';
+            this.padMode = false;
+            this.touch = type === 'touch';
             if (!moving) break;
             if (event.button === 2) {
               back = true;
               break;
             }
             if (event.button !== 0) break;
-            if (this.touch && y <= top + 53 * scale && x > right - 90 * scale) {
+            if (allowed && !this.locked && buttons.vessel.contains(x, y)) {
+              begin({ id, type, touchLayout, x, y });
+              break;
+            }
+            if (touchLayout && !this.locked && buttons.leave.contains(x, y)) {
               close = true;
               break;
             }
             const stick = this.touch && x - left < (right - left) * 0.43;
-            this.presses.set(id, { x, y, stick, lastX: x, lastY: y, tapped: !stick });
+            this.presses.set(id, { x, y, stick, type, lastX: x, lastY: y, tapped: !stick });
             break;
           }
           const press = this.presses.get(id);
           if (!press) break;
           if (Math.hypot(x - press.x, y - press.y) > 7 * scale) press.tapped = false;
           if (phase === 'move' && !press.stick && !this.locked) {
-            const gain = ((this.touch ? 0.005 : 0.003) * sens) / scale;
+            const gain = ((press.type === 'touch' ? 0.005 : 0.003) * sens) / scale;
             turn += (x - press.lastX) * gain;
             tilt -= (y - press.lastY) * gain;
           }
@@ -164,9 +253,11 @@ export class HomeInput {
           if (this.locked && Math.abs(event.dx) + Math.abs(event.dy) < 610) {
             turn += event.dx * 0.0023 * sens;
             tilt -= event.dy * 0.0023 * sens;
-          } else if (!this.locked && !this.touch) {
+          } else if (!this.locked) {
             // Page input sends mousemove for a mouse and pointermove for a finger.
+            if (this.holder && typeof this.holder === 'object' && this.holder.type !== 'touch') track(event.x, event.y);
             for (const press of this.presses.values()) {
+              if (press.type === 'touch') continue;
               turn += ((event.x - press.lastX) * 0.003 * sens) / scale;
               tilt -= ((event.y - press.lastY) * 0.003 * sens) / scale;
               press.lastX = event.x;
@@ -178,10 +269,15 @@ export class HomeInput {
         case 'wheel':
           break;
         case 'lock':
+          allowed = false;
+          this.releaseHold();
           this.locked = event.held;
           this.presses.clear();
           break;
         case 'blur':
+          allowed = false;
+          use = back = cut = close = false;
+          turn = tilt = 0;
           this.reset(this.touch, pad);
           break;
       }
@@ -189,12 +285,27 @@ export class HomeInput {
     const tap = (index: number) => !!pad?.pressed[index] && !this.buttons[index];
     const stick = (index: number) => axis(pad?.axes[index] || 0);
     const key = (name: string) => Number(this.keys.has(name));
-    if (pad?.pressed.some(Boolean) || stick(0) || stick(2)) this.touch = false;
+    if (!pad) this.padMode = false;
+    if (pad?.standard && (pad.pressed.some(Boolean) || stick(0) || stick(1) || stick(2) || stick(3))) {
+      this.touch = false;
+      this.padMode = true;
+    }
+    // A missing pad is a cancellation, not evidence that Y was released.
+    if (this.holder === 'pad' && !(pad?.standard && pad.pressed[3])) this.releaseHold();
+    if (pad?.standard && !this.waitForY && tap(3)) begin('pad');
+    if (pad) this.waitForY = !pad.standard || !!pad.pressed[3];
+    else if (this.buttons.length) this.waitForY = true;
     cut ||= tap(0);
     close ||= tap(9);
     use ||= tap(0);
     back ||= tap(1);
     this.buttons = pad?.pressed ?? [];
+    if (!allowed || use || back || close) this.releaseHold();
+    if (this.hold.advance(heldFor, allowed)) {
+      this.holder = null;
+      moving = false;
+      visit.board?.();
+    }
     if (time < HOME_TIMING.skip && (cut || close || back)) skip();
     if (moving && close) {
       moving = false;
@@ -220,6 +331,7 @@ export class HomeInput {
       leave,
       transmit,
       touch: this.touch,
+      padMode: this.padMode,
       sprint: moving && sprint,
       use: moving && use,
       back: moving && back,
@@ -230,13 +342,46 @@ export class HomeInput {
     };
   }
 
+  /** The tag layout uses logical pixels, while touch hit testing uses CSS pixels. */
+  insets(view: View, width: number): readonly number[] {
+    const { w, h, right, bottom, left } = layout(view);
+    if (!(w > 0 && h > 0)) return [];
+    const ratio = width / w;
+    const buttons = travelButtons(view, this.touchLayout);
+    return [(buttons.y + buttons.h + 4) * ratio, (w - right) * ratio, (h - bottom) * ratio, left * ratio];
+  }
+
   /** Draw in the same logical coordinates as the flight's HUD. */
-  paint(ctx: OffscreenCanvasRenderingContext2D, view: View, width: number): void {
-    if (!this.touch) return;
-    const { w, scale, left, right, bottom, top } = layout(view);
+  paint(ctx: OffscreenCanvasRenderingContext2D, view: View, width: number, canBoard: boolean, first: boolean): void {
+    if (!this.touch && !canBoard) return;
+    const { w, scale, left, bottom } = layout(view);
     if (!(w > 0)) return;
     ctx.save();
     ctx.scale(width / w, width / w);
+    const touchLayout = this.touchLayout;
+    const { vessel, leave, y: top, h, scale: size } = travelButtons(view, touchLayout);
+    ctx.font = 'bold ' + 12 * size + 'px DM, monospace';
+    ctx.textAlign = 'center';
+    const baseline = top + h / 2 + 4 * size;
+    if (canBoard) {
+      const { x, w } = vessel;
+      const source = this.holder ?? (this.touch ? null : this.padMode ? 'pad' : 'key');
+      const key = source === 'key' ? ' N' : source === 'pad' ? ' Y' : '';
+      ctx.fillStyle = '#07131ee8';
+      ctx.fillRect(x, top, w, h);
+      ctx.fillStyle = '#80ded0';
+      ctx.fillRect(x, top, 2 * size, h);
+      ctx.fillStyle = '#e6f6f0';
+      ctx.fillText('HOLD' + key + '  /  VESSEL', x + w / 2, baseline);
+      ctx.fillStyle = '#31505a';
+      ctx.fillRect(x, top + h - 3 * size, w, 3 * size);
+      ctx.fillStyle = '#8bf6e1';
+      ctx.fillRect(x, top + h - 3 * size, w * this.hold.progress, 3 * size);
+    }
+    if (!touchLayout) {
+      ctx.restore();
+      return;
+    }
     const press = [...this.presses.values()].find((finger) => finger.stick);
     const x = press?.x ?? left + 77 * scale,
       y = press?.y ?? bottom - 88 * scale;
@@ -255,11 +400,9 @@ export class HomeInput {
     const gain = Math.min(1, (29 * scale) / (Math.hypot(across, down) || 1));
     disk(x + across * gain, y + down * gain, 11, '#c0e4e250');
     ctx.fillStyle = '#07131ebf';
-    ctx.fillRect(right - 80 * scale, top + 11 * scale, 68 * scale, 30 * scale);
-    ctx.font = 'bold ' + 11 * scale + 'px monospace';
-    ctx.textAlign = 'center';
+    ctx.fillRect(leave.x, top, leave.w, h);
     ctx.fillStyle = '#ceede7';
-    ctx.fillText('LEAVE', right - 46 * scale, top + 30 * scale);
+    ctx.fillText(first ? 'DEBRIEF' : 'LEAVE', leave.x + leave.w / 2, baseline);
     ctx.restore();
   }
 }

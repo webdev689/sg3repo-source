@@ -41,6 +41,7 @@ export function readPrefs(kept: string | null, steady: boolean): Prefs {
 /** What the skip button reads, by its label. */
 const SKIP: Readonly<Record<SkipLabel, string>> = {
   scene: 'Skip scene ››',
+  cancel: 'Cancel transfer',
   pad: 'A &nbsp; Skip',
   touch: 'Skip ››',
   keys: 'Enter &nbsp; Skip ››',
@@ -51,7 +52,8 @@ const PLAYING = {
   title: 'Stargrim. Press Enter to start, B for the throw drill or V for the vault encounter.',
   drill:
     'Throw drill. Press O to select the Gatling, Enter to arm and Q to throw. G for frag, H for hands, P for menu.',
-  orbit: 'Vessel command bay',
+  orbit: 'Aboard Iron Vow in orbit. E or A on a controller returns to Sol Court.',
+  court: 'Sol Court on Raum. Hold N, Y on a controller, or the Vessel button to board Iron Vow.',
   raum: 'Raum. Move with WASD. Press M for map, I for inventory, O for orbitals or P for controls.',
 } as const;
 
@@ -182,7 +184,11 @@ export class Menus implements Panel {
         this.part('announce').textContent = said.text;
         return;
       case 'skip':
-        if (said.label) this.part('cut').innerHTML = SKIP[said.label];
+        if (said.label) {
+          const button = this.part('cut');
+          button.innerHTML = SKIP[said.label];
+          button.setAttribute('aria-keyshortcuts', said.label === 'cancel' ? 'Escape' : 'Enter Space');
+        }
         this.part('skip').hidden = !said.label;
         return;
       case 'practice':

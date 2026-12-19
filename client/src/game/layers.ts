@@ -1,6 +1,6 @@
 // The game and the Keel render into the scene canvas. The browser composites the independent HUD above it.
 // Only the hull crossing and the transfer scan need a transparent foreground above the HUD. It occupies a
-// single pixel while idle, with no swap chain. No frame uploads a copy of the HUD.
+// single transparent pixel while idle, with no repeated draws. No frame uploads a copy of the HUD.
 import type { Stamps } from '../gpu/gpuTimer.ts';
 import { configureCanvas } from '../gpu/start.ts';
 import { TRANSMIT } from '../gpu/passage.ts';
@@ -193,10 +193,11 @@ export class Layers {
         front.draw(3);
       }
       front.end();
-    } else if (this.front) {
-      this.front.unconfigure();
-      this.front = null;
+    } else if (this.front && (this.foreground.width !== 1 || this.foreground.height !== 1)) {
+      // The page can keep compositing the last frame from an unconfigured offscreen canvas.
+      // Present an explicitly transparent pixel once, even when the last scan was at full cover.
       this.foreground.width = this.foreground.height = 1;
+      begin(this.front, [0, 0, 0, 0]).end();
     }
     this.device.queue.submit([encoder.finish()]);
   }

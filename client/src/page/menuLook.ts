@@ -154,6 +154,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 @media (pointer:coarse){#practice span{display:none}#practice button{min-height:5.6cqw}}
 #skip{position:absolute;right:1.65cqw;bottom:1.15cqw}
 #skip button{background:#060c14df;color:var(--fg);border:0;border-left:.23cqw solid var(--sand);font-size:1.24cqw;min-height:3.1cqw;padding:.45cqw .94cqw}
+#skip button[aria-keyshortcuts="Escape"]{min-height:44px;font-size:max(13px,1.24cqw);padding:0 16px}
 #skip button span{margin-left:.38cqw;color:var(--sand)}
 #loading{display:flex;align-items:center;justify-content:center;background:#070b11;font:1.36cqw DM;color:var(--ice);letter-spacing:.16em;padding:10%;text-align:center}
 .sr{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}

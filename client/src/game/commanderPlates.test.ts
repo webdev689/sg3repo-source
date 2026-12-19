@@ -1,0 +1,271 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { City } from '../gpu/raumData.ts';
+import { lens, type View } from '../gpu/raumPath.ts';
+import { CommanderPlates, commanderName, type CommanderPresence } from './commanderPlates.ts';
+
+const rey: CommanderPresence = { id: 'rey', name: 'Rey', level: 0, x: 0, z: -8 };
+const tor: CommanderPresence = { id: 'tor', name: 'Tor', level: 100, x: 0, z: -8.1, title: 'Sun Keeper' };
+const view = lens([0, 1.65, 0], 0, 0, 0, Math.PI / 2);
+
+function render(
+  people: CommanderPresence[],
+  opts: {
+    plates?: CommanderPlates;
+    width?: number;
+    height?: number;
+    time?: number;
+    walls?: City['blocks'];
+    camera?: View;
+    hud?: Parameters<CommanderPlates['draw']>[8];
+  } = {},
+) {
+  const text: { word: string; x: number; y: number; alpha: number }[] = [];
+  const boxes: { x: number; y: number; w: number; h: number; ink: string }[] = [];
+  const strips: { left: number; right: number; top: number; bottom: number }[] = [];
+  const noop = () => undefined;
+  const vertices: { x: number; y: number }[] = [];
+  const vertex = (x: number, y: number) => vertices.push({ x, y });
+  const ink = {
+    font: '',
+    fillStyle: '',
+    globalAlpha: 1,
+    save: noop,
+    restore: noop,
+    beginPath: () => (vertices.length = 0),
+    moveTo: vertex,
+    lineTo: vertex,
+    closePath: noop,
+    fill() {
+      const horizontal = vertices.map((point) => point.x);
+      const vertical = vertices.map((point) => point.y);
+      strips.push({
+        left: Math.min(...horizontal),
+        right: Math.max(...horizontal),
+        top: Math.min(...vertical),
+        bottom: Math.max(...vertical),
+      });
+    },
+    fillRect(x: number, y: number, w: number, h: number) {
+      boxes.push({ x, y, w, h, ink: this.fillStyle });
+    },
+    fillText(word: string, x: number, y: number) {
+      text.push({ word, x, y, alpha: this.globalAlpha });
+    },
+    measureText(word: string) {
+      return { width: Array.from(word).length * 7 };
+    },
+  };
+  const plates = opts.plates ?? new CommanderPlates();
+  plates.draw(
+    ink as unknown as OffscreenCanvasRenderingContext2D,
+    opts.width ?? 768,
+    opts.height ?? 432,
+    opts.camera ?? view,
+    opts.walls ?? [],
+    people,
+    'self',
+    opts.time ?? 1,
+    opts.hud,
+  );
+  return { text, boxes, strips, words: text.map((line) => line.word) };
+}
+
+test('Only visible remote identities get a single plate', () => {
+  const ids = [
+    rey,
+    rey,
+    { ...tor, id: 'self' },
+    { ...tor, id: '' },
+    { ...tor, name: ' ' },
+    { ...tor, z: 1 },
+    { ...tor, x: 50 },
+    { ...tor, z: NaN },
+  ];
+  assert.deepEqual(render(ids).words, ['Rey', '0']);
+});
+
+test('The selected title sits above the name, beside a level square. Unequipping and renaming refresh the label', () => {
+  const plates = new CommanderPlates();
+  const { boxes, text, words } = render([tor], { plates });
+  assert.deepEqual(words, ['SUN KEEPER', 'Tor', '100']);
+  const [title, name, level] = text;
+  assert.equal(title!.x, name!.x);
+  assert.ok(title!.y < name!.y && level!.x < name!.x);
+  assert.equal(boxes[0]!.w, boxes[0]!.h);
+  const renamed = render([{ ...tor, name: 'Tora', title: ' ', squad: true }], { plates, time: 1.01 });
+  assert.deepEqual(renamed.words, ['Tora', '100']);
+  assert.notEqual(boxes[0]!.ink, renamed.boxes[0]!.ink);
+});
+
+test('Level zero is meaningful and bad inputs stay inside commander bounds', () => {
+  for (const [level, expected] of [
+    [0, 0],
+    [-3, 0],
+    [4.8, 4],
+    [100, 100],
+    [101, 100],
+    [NaN, 0],
+  ] as const) {
+    assert.deepEqual(render([{ ...rey, level }]).words, ['Rey', String(expected)]);
+  }
+});
+
+test('The plate follows the 1.85 m head through horizontal and vertical field of view limits', () => {
+  for (const [width, height] of [
+    [768, 432],
+    [800, 350],
+    [1024, 768],
+    [360, 720],
+  ] as const) {
+    const box = render([{ ...rey, x: 2 }], { width, height }).boxes[0]!;
+    const focal = Math.min(height, (width * 9) / 16) / 2;
+    const center = box.x - 1 + (box.w + 2 + 17 + 7 * rey.name.length) / 2;
+    const bottom = box.y + box.h + 1;
+    assert.ok(Math.abs(center - (width / 2 + (focal * 2) / 8)) <= 0.5);
+    assert.ok(Math.abs(bottom - (height / 2 - (focal * 0.2) / 8 - 5)) <= 0.5);
+  }
+  const camera = lens([0, 1.65, 0], Math.PI / 2, 0, 0, Math.PI / 2);
+  assert.deepEqual(render([{ ...rey, x: 8, z: 0 }], { camera }).boxes, render([rey]).boxes);
+});
+
+test('Occlusion respects rotated walls, open corners and both ends of the sight line', () => {
+  const wall = { x: 0, z: -3, c: 1, s: 0, w: 4, d: 0.2 };
+  const sight = (walls: City['blocks']) => render([rey], { walls }).boxes.length;
+  assert.equal(sight([wall]), 0);
+  assert.equal(sight([{ ...wall, x: 1, s: Math.SQRT1_2, c: Math.SQRT1_2 }]), 0);
+  assert.equal(sight([{ ...wall, x: 1, s: 1, c: 0 }]), 1);
+  assert.equal(
+    sight([
+      { ...wall, z: 2 },
+      { ...wall, z: -12 },
+    ]),
+    1,
+  );
+});
+
+test('Tags fade near the lens and at long range before being culled', () => {
+  const alpha = (distance: number) => render([{ ...rey, z: -distance }]).text[0]?.alpha;
+  assert.equal(alpha(0.5), undefined);
+  assert.ok(alpha(0.85)! > 0 && alpha(0.85)! < 1);
+  assert.equal(alpha(8), 1);
+  assert.ok(alpha(50)! > 0 && alpha(50)! < 1);
+  assert.equal(alpha(60), undefined);
+});
+
+test('Depth hysteresis protects crowded labels through updates, then yields to an overtaking player', () => {
+  const plates = new CommanderPlates();
+  const first = render([rey, tor], { plates });
+  const second = render([{ ...tor, z: -7.9 }, rey], { plates, time: 1.01 });
+  assert.deepEqual(second.words, first.words);
+  assert.ok(second.boxes[0]!.y > second.boxes[1]!.y + second.boxes[1]!.h);
+  const third = render([rey, { ...tor, z: -6 }], { plates, time: 1.02 });
+  assert.deepEqual(third.words, ['SUN KEEPER', 'Tor', '100', 'Rey', '0']);
+  assert.ok(third.boxes[0]!.y > third.boxes[1]!.y + third.boxes[1]!.h);
+  const released = render([rey], { plates, time: 1.04 });
+  assert.ok(released.boxes[0]!.y > third.boxes[1]!.y && released.boxes[0]!.y < first.boxes[0]!.y);
+  assert.deepEqual(render([rey], { plates, time: 1.55 }).boxes, render([rey]).boxes);
+});
+
+test('A narrow viewport keeps the full level, shortens both strings and omits overflow above the screen', () => {
+  const crowded = Array.from({ length: 12 }, (_value, i) => ({
+    ...tor,
+    id: String(i),
+    x: 14,
+    name: 'Commander of the fleet',
+    title: 'Master of every solar system',
+  }));
+  const { text, boxes } = render(crowded, { width: 260, height: 240 });
+  assert.ok(boxes.length > 1 && boxes.length < crowded.length);
+  for (const line of text) {
+    assert.ok(line.y > 0);
+    assert.ok(line.x >= 0 && line.x + line.word.length * 7 <= 260);
+    assert.ok(line.word === '100' || line.word.endsWith('…'));
+  }
+});
+
+test('Controls cannot reorder the badge, spoof a title line or leave an invisible plate', () => {
+  assert.equal(commanderName('  A\u0301ri\u202e\n\tRose\u2066\u0000'), 'Ári Rose');
+  assert.equal(commanderName('مريم'), 'مريم');
+  for (const value of [undefined, null, 42, {}, '\u200d\u2066\u200f\ufe0f', 'x'.repeat(513)])
+    assert.equal(commanderName(value), '');
+  const hostile = [
+    { ...tor, id: '\u202eself' },
+    { ...rey, name: '\u200b' },
+    { ...tor, id: '  ' },
+    { ...tor, id: 'self ' },
+    { ...tor, id: 'visitor', title: '\u200b' },
+  ];
+  assert.deepEqual(render(hostile).words, ['Tor', '100']);
+});
+
+test('Ellipses preserve whole graphemes and changing the HUD type scale refreshes cached measurements', () => {
+  const plates = new CommanderPlates();
+  const name = 'Alphaβ👩‍🚀👩‍🚀 Pilot';
+  const small = render([{ ...rey, name }], { plates, width: 260, height: 240 });
+  assert.equal(small.words[0], 'Alphaβ…');
+  const large = render([{ ...rey, name }], { plates, width: 260, height: 240, time: 1.01, hud: { textScale: 1.5 } });
+  assert.ok(large.boxes[0]!.w > small.boxes[0]!.w);
+  assert.equal(large.words[0], 'Alphaβ👩‍🚀👩‍🚀 Pi…');
+});
+
+test('Repeated IDs use the nearest valid record, then disappear immediately at a wall', () => {
+  const plates = new CommanderPlates();
+  const stale = { ...rey, name: 'Stale', z: -20 };
+  for (const people of [
+    [stale, rey],
+    [rey, stale],
+  ])
+    assert.deepEqual(render(people, { plates }).words, ['Rey', '0']);
+  assert.deepEqual(render([rey], { plates, walls: [{ x: 0, z: -4, c: 1, s: 0, w: 3, d: 0.2 }] }).words, []);
+});
+
+test('Moving groups of 24 keep titles and levels inside the safe area, apart from other tags and HUD controls', () => {
+  for (const [width, height] of [
+    [800, 350],
+    [320, 640],
+    [1440, 900],
+  ] as const) {
+    const plates = new CommanderPlates();
+    const avoid = { x: width * 0.3, y: height * 0.41, w: width * 0.18, h: 20 };
+    const hud = { touch: true, safe: [18, 32, 16, 18], avoid: [avoid] };
+    for (let frame = 0; frame < 35; frame++) {
+      const people = Array.from({ length: 24 }, (_value, i) => {
+        const depth = 4 + 0.35 * i;
+        return {
+          ...tor,
+          id: String(i),
+          name: 'Pilot ' + i,
+          title: 'Vanguard ' + i,
+          level: i,
+          z: -depth,
+          x: depth * (((i % 8) - 3.5) * 0.21 + 0.085 * Math.sin(frame / 6 + i)),
+        };
+      });
+      const { strips, boxes } = render(frame % 2 ? people.reverse() : people, {
+        width,
+        height,
+        plates,
+        time: frame / 60,
+        hud,
+      });
+      assert.ok(boxes.length >= 2);
+      assert.equal(strips.length, boxes.length * 2);
+      const occupied = [{ left: avoid.x, right: avoid.x + avoid.w, top: avoid.y, bottom: avoid.y + avoid.h }];
+      for (const [i, strip] of strips.entries()) {
+        assert.ok(strip.left >= 18 && strip.top >= 18 && strip.right <= width - 32 && strip.bottom <= height - 16);
+        if (i % 2) continue;
+        const full = { ...strip, top: strips[i + 1]!.top };
+        assert.ok(full.top < strip.top);
+        for (const other of occupied)
+          assert.ok(
+            full.left >= other.right ||
+              full.right <= other.left ||
+              full.top >= other.bottom ||
+              full.bottom <= other.top,
+          );
+        occupied.push(full);
+      }
+    }
+  }
+});

@@ -206,3 +206,37 @@ fn a_cleared_file_crosses_from_the_title_to_orbit() {
     assert_eq!(rig.run.step, Step::Orbit);
     assert_eq!(rig.run.profile.planet, "Other Orbit");
 }
+
+#[test]
+fn board_after_the_meeting_opens_the_walkable_deck_once_without_rewriting_the_file() {
+    let mut rig = Rig::kestrel(PLAIN);
+    rig.enter(Step::Meeting);
+    let saved = rig.run.saved.clone();
+    let changes = rig.log.saves.len();
+    rig.act(&Act::BoardVessel);
+    assert_eq!(rig.run.step, Step::Meeting, "the film has not yet finished");
+    rig.act(&Act::Command(Command::Skip));
+    assert!(rig.run.paused && rig.run.debriefed());
+    for (practice, cleared) in [(true, true), (false, false)] {
+        let mut denied = rig.run.clone();
+        (denied.profile.practice, denied.profile.cleared) = (practice, cleared);
+        denied.act(&Act::BoardVessel);
+        assert_eq!(denied.step, Step::Meeting);
+    }
+    let commander = rig.run.profile.clone();
+    rig.act(&Act::BoardVessel);
+    assert_eq!(rig.run.step, Step::Orbit);
+    assert!(rig.run.playable() && rig.run.gun.is_none());
+    assert_eq!(rig.run.profile, commander);
+    assert_eq!(rig.run.saved, saved);
+    assert_eq!(rig.log.saves.len(), changes);
+    let start = rig.run.player.z;
+    rig.ticks(30, Held { z: -1.0, ..Held::default() });
+    let walked = rig.run.player.z;
+    assert!(walked > start + 1.0);
+    rig.act(&Act::BoardVessel);
+    assert_eq!(rig.run.player.z, walked);
+    let mut at_menu = at_title(saved);
+    at_menu.act(&Act::BoardVessel);
+    assert_eq!(at_menu.run.step, Step::Title);
+}
