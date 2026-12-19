@@ -1,7 +1,7 @@
 # The game on Cloudflare: the accounts, the rooms, the art and the game's page, deployed on each push to main and when
-# run by hand. The page is built to play online in the rooms and accounts this run deployed, with the art it serves.
-# Once stargrim.com answers, the game is served there under /play/, the website at its root, and the Discord bot last,
-# at bot.stargrim.com.
+# run by hand, once the commit passes the check. The page is built to play online in the rooms and accounts this run
+# deployed, with the art it serves. Once stargrim.com answers, the game is served there under /play/, the website at
+# its root, and the Discord bot last, at bot.stargrim.com.
 name: deploy
 
 on:
@@ -20,15 +20,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # GitHub holds no push to main back for the check, so the deploy runs it on the commit it deploys, first.
+  check:
+    uses: ./.github/workflows/check.yml
   deploy:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
       run:
         shell: bash
+    # The Cloudflare keys are given only to the steps that reach Cloudflare.
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: 'false'
       # The origins the accounts and the rooms let ask: the game at stargrim.com/play/, and its Pages project, which
       # serves the game until stargrim.com answers and sends players there after.
@@ -39,6 +42,9 @@ jobs:
         with:
           persist-credentials: false
       - name: The keys
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the repository's secrets to deploy."
@@ -59,28 +65,14 @@ jobs:
         run: npm ci
       - name: The generated code
         run: cargo xtask schema && cargo xtask wasm
-      # The first deploy makes each database. Its id goes into this run's copy of the config alone: git keeps a
-      # stand-in.
-      - name: The accounts' and the bot's databases
-        run: |
-          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database"
-          database() { # name, config, binding
-            held() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api?name=$1" |
-              jq -r --arg name "$1" '.result[] | select(.name == $name) | .uuid'; }
-            if [ -z "$(held "$1")" ]; then
-              curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' \
-                --data "{\"name\":\"$1\"}" "$api" > /dev/null
-            fi
-            uuid=$(held "$1")
-            [ -n "$uuid" ] || { echo "::error::No database named $1 after making it."; exit 1; }
-            sed -i "s/00000000-0000-0000-0000-000000000000/$uuid/" "$2"
-            grep -q "$uuid" "$2"
-            npx wrangler d1 migrations apply "$3" --remote --config "$2"
-          }
-          database stargrim-accounts server/accounts/wrangler.jsonc DB
-          database stargrim-bot server/bot/wrangler.jsonc BOT_DB
-      # The first deploy makes the art's bucket, which its Worker serves.
+      # The steps a deploy most often stops at run before the accounts and the rooms go live, so a deploy that stops
+      # there leaves the game as the last one left it. The first deploy makes the art's bucket, which its Worker serves.
+      # The art's files are asked of this commit's Worker, so it must answer as this commit first: a new version
+      # reaches Cloudflare's every place within seconds, not at once, and until then the last answers.
       - name: The art
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets"
           if ! curl -fsS -o /dev/null -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/stargrim-art"; then
@@ -91,38 +83,19 @@ jobs:
           art=$(grep -oE 'https://stargrim-art\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/art.log" | head -1)
           [ -n "$art" ] || { echo "::error::The art's deploy named no address."; exit 1; }
           echo "ART=$art" >> "$GITHUB_ENV"
-      # The accounts first: the rooms' service binding reaches theirs.
-      - name: The accounts
-        run: |
-          npx wrangler deploy --config server/accounts/wrangler.jsonc --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" |
-            tee "$RUNNER_TEMP/accounts.log"
-          accounts=$(grep -oE 'https://stargrim-accounts\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/accounts.log" |
-            head -1)
-          [ -n "$accounts" ] || { echo "::error::The accounts' deploy named no address."; exit 1; }
-          echo "ACCOUNTS=$accounts" >> "$GITHUB_ENV"
-      - name: The rooms
-        run: |
-          npx wrangler deploy --config server/rooms/wrangler.jsonc --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" |
-            tee "$RUNNER_TEMP/rooms.log"
-          rooms=$(grep -oE 'https://stargrim-rooms\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/rooms.log" | head -1)
-          [ -n "$rooms" ] || { echo "::error::The rooms' deploy named no address."; exit 1; }
-          echo "ROOMS=$rooms" >> "$GITHUB_ENV"
-      # A new version reaches Cloudflare's every place within seconds, not at once, and until then the last answers:
-      # each is asked again for up to a minute.
-      - name: The accounts, the rooms and the art answer as this commit
-        run: |
-          for health in "$ACCOUNTS/v1/health" "$ROOMS/health" "$ART/health"; do
-            for try in $(seq 30); do
-              curl -fsS --retry 5 --retry-all-errors "$health" | jq -e --arg commit "$GITHUB_SHA" '.commit == $commit' \
-                > /dev/null && continue 2
-              sleep 2
-            done
-            echo "::error::$health never answered as this commit."
-            exit 1
+          for try in $(seq 30); do
+            curl -fsS --retry 5 --retry-all-errors "$art/health" | jq -e --arg commit "$GITHUB_SHA" '.commit == $commit' \
+              > /dev/null && exit 0
+            sleep 2
           done
+          echo "::error::$art/health never answered as this commit."
+          exit 1
       # Each file of the art the bucket lacks, before any page names it. The handoff's downloads are fetched only for
       # those, so a deploy that adds no art fetches nothing.
       - name: The art's files
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           mkdir -p "$RUNNER_TEMP/downloads"
           python3 -B tools/stargrim/art.py --to "$ART" --bucket stargrim-art --cache "$RUNNER_TEMP/downloads" \
@@ -131,12 +104,16 @@ jobs:
       # at the two Cloudflare names this step prints. Until then the game stays at stargrim.pages.dev.
       - name: The domain
         id: domain
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           api=https://api.cloudflare.com/client/v4/zones
           key="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
-          # A token that may not read zones finds none, and the step below says what it lacks.
-          zone=$(curl -fsS -H "$key" "$api?name=$DOMAIN&account.id=$CLOUDFLARE_ACCOUNT_ID" |
-            jq -c '.result[0] // empty') || zone=""
+          # A token that may not read zones finds none, and the step below says what it lacks. A lookup that fails
+          # stops the deploy: read as no zone, it would send the game back to stargrim.pages.dev.
+          zone=$(curl -fsS --retry 3 --retry-all-errors -H "$key" \
+            "$api?name=$DOMAIN&account.id=$CLOUDFLARE_ACCOUNT_ID" | jq -c '.result[0] // empty')
           if [ -z "$zone" ]; then
             made=$(jq -nc --arg name "$DOMAIN" --arg account "$CLOUDFLARE_ACCOUNT_ID" \
               '{name: $name, account: {id: $account}, type: "full"}')
@@ -164,10 +141,92 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100" |
             node tools/patch-notes/patchNotes.ts > "$RUNNER_TEMP/patch-notes.json"
           node tools/patch-notes/launcherNotes.ts "$RUNNER_TEMP/patch-notes.json" site/launcher/dispatch.json
+      # What the domain's Worker serves beside the game, staged into the folder it serves: the website at the root,
+      # ChatGPT's launcher under /launcher/ and the Discord bot's panel under /panel/.
+      - name: The website, the launcher and the panel
+        if: steps.domain.outputs.served == 'yes'
+        run: |
+          rm -rf target/served
+          mkdir -p target/served
+          # The website at the root: ChatGPT's pack brings its media, and site/ the pages' code, which replaces the
+          # pack's own.
+          python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only website-v2 \
+            --stage "$RUNNER_TEMP/website"
+          cp -R "$RUNNER_TEMP/website/website-v2/site/." target/served/
+          rm target/served/*.html target/served/*.js target/served/*.css target/served/*.json
+          find site -maxdepth 1 -type f -exec cp {} target/served/ \;
+          # ChatGPT's launcher under /launcher/: its kit brings the media, site/launcher/ the code and the feed with the
+          # patch notes over the kit's own, and the kit's checker checks the feed and writes its startup copy.
+          python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only launcher-v1
+          python3 -B tools/stargrim/launcher.py --kit "$RUNNER_TEMP/downloads/Stargrim-Launcher-v1-Kit.zip" \
+            --stage "$RUNNER_TEMP/launcher"
+          cp -R "$RUNNER_TEMP/launcher/launcher" target/served/launcher
+          cp "$RUNNER_TEMP/patch-notes.json" target/served/launcher/
+          cp server/site/_headers target/served/
+          npx vite build --mode panel
+      # The first deploy makes each database. Its id goes into this run's copy of the config alone: git keeps a
+      # stand-in.
+      - name: The accounts' and the bot's databases
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database"
+          database() { # name, config, binding
+            held() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api?name=$1" |
+              jq -r --arg name "$1" '.result[] | select(.name == $name) | .uuid'; }
+            if [ -z "$(held "$1")" ]; then
+              curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' \
+                --data "{\"name\":\"$1\"}" "$api" > /dev/null
+            fi
+            uuid=$(held "$1")
+            [ -n "$uuid" ] || { echo "::error::No database named $1 after making it."; exit 1; }
+            sed -i "s/00000000-0000-0000-0000-000000000000/$uuid/" "$2"
+            grep -q "$uuid" "$2"
+            npx wrangler d1 migrations apply "$3" --remote --config "$2"
+          }
+          database stargrim-accounts server/accounts/wrangler.jsonc DB
+          database stargrim-bot server/bot/wrangler.jsonc BOT_DB
+      # The accounts first: the rooms' service binding reaches theirs.
+      - name: The accounts
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler deploy --config server/accounts/wrangler.jsonc --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" |
+            tee "$RUNNER_TEMP/accounts.log"
+          accounts=$(grep -oE 'https://stargrim-accounts\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/accounts.log" |
+            head -1)
+          [ -n "$accounts" ] || { echo "::error::The accounts' deploy named no address."; exit 1; }
+          echo "ACCOUNTS=$accounts" >> "$GITHUB_ENV"
+      - name: The rooms
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler deploy --config server/rooms/wrangler.jsonc --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" |
+            tee "$RUNNER_TEMP/rooms.log"
+          rooms=$(grep -oE 'https://stargrim-rooms\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/rooms.log" | head -1)
+          [ -n "$rooms" ] || { echo "::error::The rooms' deploy named no address."; exit 1; }
+          echo "ROOMS=$rooms" >> "$GITHUB_ENV"
+      # Each is asked again for up to a minute, as the art was.
+      - name: The accounts and the rooms answer as this commit
+        run: |
+          for health in "$ACCOUNTS/v1/health" "$ROOMS/health"; do
+            for try in $(seq 30); do
+              curl -fsS --retry 5 --retry-all-errors "$health" | jq -e --arg commit "$GITHUB_SHA" '.commit == $commit' \
+                > /dev/null && continue 2
+              sleep 2
+            done
+            echo "::error::$health never answered as this commit."
+            exit 1
+          done
       # The page names the rooms, the accounts and the art it plays with, written into this run's copies of
       # `address.ts` and `art.ts` alone.
       - name: The page
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SERVED: ${{ steps.domain.outputs.served }}
         run: |
           sed -i "s|{ rooms: '', accounts: '' }|{ rooms: '${ROOMS/https:/wss:}', accounts: '$ACCOUNTS' }|" \
@@ -186,25 +245,7 @@ jobs:
           fi
           # The game under /play/, in the folder the domain's Worker serves.
           npm run -s build -- --base=/play/
-          rm -rf target/served
-          mkdir -p target/served
           cp -R dist target/served/play
-          # The website at the root: ChatGPT's pack brings its media, and site/ the pages' code, which replaces the
-          # pack's own.
-          python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only website-v2 \
-            --stage "$RUNNER_TEMP/website"
-          cp -R "$RUNNER_TEMP/website/website-v2/site/." target/served/
-          rm target/served/*.html target/served/*.js target/served/*.css target/served/*.json
-          find site -maxdepth 1 -type f -exec cp {} target/served/ \;
-          # ChatGPT's launcher under /launcher/: its kit brings the media, site/launcher/ the code and the feed with the
-          # patch notes over the kit's own, and the kit's checker checks the feed and writes its startup copy.
-          python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only launcher-v1
-          python3 -B tools/stargrim/launcher.py --kit "$RUNNER_TEMP/downloads/Stargrim-Launcher-v1-Kit.zip" \
-            --stage "$RUNNER_TEMP/launcher"
-          cp -R "$RUNNER_TEMP/launcher/launcher" target/served/launcher
-          cp "$RUNNER_TEMP/patch-notes.json" target/served/launcher/
-          cp server/site/_headers target/served/
-          npx vite build --mode panel
           npx wrangler deploy --config server/site/wrangler.jsonc --domain "$DOMAIN"
           npx wrangler deploy --config server/www/wrangler.jsonc --domain "www.$DOMAIN"
           # stargrim.pages.dev sends every address to the same one under stargrim.com/play/.
@@ -247,6 +288,8 @@ jobs:
       - name: The Discord bot
         if: steps.domain.outputs.served == 'yes'
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           DISCORD_APPLICATION_ID: ${{ secrets.DISCORD_CLIENT_ID }}
           DISCORD_PUBLIC_KEY: ${{ secrets.DISCORD_PUBLIC_KEY }}
           BOT_OWNERS: ${{ secrets.BOT_OWNERS }}
@@ -269,7 +312,9 @@ jobs:
             if [ -n "${!name}" ]; then printf '%s' "${!name}" | npx wrangler secret put "$name" --config "$config"
             else echo "::warning::The repository has no $name secret: the bot runs without it."; fi
           done
-          if ! npx wrangler secret list --config "$config" --format json | jq -e 'any(.[]; .name == "CARD_SIGNING_KEY")' > /dev/null; then
+          # Asked as its own command, so a list that fails stops the deploy and never replaces the key.
+          held=$(npx wrangler secret list --config "$config" --format json | jq 'any(.[]; .name == "CARD_SIGNING_KEY")')
+          if [ "$held" != true ]; then
             openssl rand -hex 32 | tr -d '\n' | npx wrangler secret put CARD_SIGNING_KEY --config "$config"
           fi
           node server/bot/application.ts

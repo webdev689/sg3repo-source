@@ -40,6 +40,7 @@ class IntakeTests(unittest.TestCase):
         stack.enter_context(redirect_stdout(io.StringIO()))
         blocked = patch.object(intake, "urlopen", side_effect=AssertionError("Unexpected fetch"))
         self.request = stack.enter_context(blocked)
+        stack.enter_context(patch.object(intake.time, "sleep"))
         self.entry = "kit/Read me.md"
         self.content = archive((self.entry, b"guide"))
         self.item = record("example.zip", self.content)
@@ -95,10 +96,16 @@ class IntakeTests(unittest.TestCase):
         self.request.assert_called_once_with(intake.RELEASE + "Volume%201.zip", timeout=120)
 
     def test_failed_download_is_never_cached(self):
-        self.request.side_effect = [io.BytesIO(self.wrapped[:-1])]
+        self.request.side_effect = [io.BytesIO(self.wrapped[:-1]) for _ in range(3)]
         with self.assertRaises(ValueError):
             self.locate(True)
+        self.assertEqual(self.request.call_count, 3)
         self.assertEqual(list(self.cache.iterdir()), [])
+
+    def test_a_download_cut_off_is_fetched_again(self):
+        self.request.side_effect = [ConnectionResetError(), io.BytesIO(self.wrapped[:-1]), io.BytesIO(self.wrapped)]
+        self.assertEqual(self.locate(True)["sample"].read_bytes(), self.content)
+        self.assertEqual(self.bundle.read_bytes(), self.wrapped)
 
     def test_missing_pack_requires_explicit_fetch(self):
         with self.assertRaisesRegex(ValueError, "Missing"):

@@ -62,10 +62,21 @@ class ArtTests(unittest.TestCase):
             with patch.object(art, "served", return_value=True), patch.object(art.subprocess, "run") as run:
                 art.put(files, "https://art.test", "bucket", stage, stage)
             run.assert_not_called()
-            with patch.object(art, "served", return_value=False), patch.object(art.subprocess, "run") as run:
-                art.put(files, "https://art.test", "bucket", stage, stage)
+            with patch.object(art.subprocess, "run") as run:
+                with patch.object(art, "served", side_effect=lambda _: run.called):
+                    art.put(files, "https://art.test", "bucket", stage, stage)
             run.assert_called_once()
             self.assertIn(f"bucket/{SHA}.webm", run.call_args.args[0])
+
+    def test_a_file_put_but_still_not_served_fails_the_deploy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp)
+            (stage / "opening/work").mkdir(parents=True)
+            (stage / "opening/work/flight.webm").write_bytes(FILM)
+            with patch.object(art, "served", return_value=False), patch.object(art.subprocess, "run") as run:
+                with self.assertRaisesRegex(ValueError, f"does not serve {SHA}.webm after putting it"):
+                    art.put(art.table(ROW), "https://art.test", "bucket", stage, stage)
+            run.assert_called_once()
 
 
 if __name__ == "__main__":

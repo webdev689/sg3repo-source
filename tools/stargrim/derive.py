@@ -27,11 +27,6 @@ def derivers():
     return {name: module.derive for name, module in modules().items()}
 
 
-def packs():
-    """The packages each deriver reads (its `PACKS`), by its name, so the deploy stages them first."""
-    return {name: tuple(module.PACKS) for name, module in modules().items()}
-
-
 def write(stage, name, files):
     """Writes `files`, each file's bytes by its name, under `<stage>/derived/<name>/`, only where it changed."""
     folder = stage / "derived" / name
