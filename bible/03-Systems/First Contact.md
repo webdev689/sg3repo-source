@@ -8,6 +8,7 @@ code:
   - client/src/mission/records.ts
   - crates/mission/src/contact.rs
   - crates/mission/src/maze.rs
+  - crates/mission/src/route.rs
   - crates/mission/src/maze/grade.rs
   - crates/mission/tests/contact.rs
   - crates/mission/tests/grades.rs
@@ -39,10 +40,12 @@ briefings use the same approach markers. Waiting at the start cannot advance the
 | Ossuary | 62 to −48 | Leave both recorders behind. Climb to Reyes and descend toward the orbital tutorial. |
 
 Each passage has its landmark: a surgical island in Triage, a pump well in Pumps, an occupied isolation tank in
-Quarantine, and a torn freight deck in the Ossuary, where a cargo rack falls through the roof and the player passes
-on either side. The first breaker reset builds the bridge across the pump well, which joins the two wings. The west
-seal still takes a frag and the east rail still teaches the mantle. At the archive, the west recorder is reached by
-the climb; the east recorder moves along a rail, and stops, keeping its progress, while the player falls behind.
+Quarantine, and a torn freight deck in the Ossuary, where a cargo rack falls through the roof and the player passes on
+either side. The room's ceiling is open under that torn roof, so a shot or frag goes up through the hole
+([[Claude Settles Where ChatGPT's Work Disagrees With Itself]]). The first breaker reset builds the bridge across the
+pump well, which joins the two wings. The west seal still takes a frag and the east rail still teaches the mantle. At
+the archive, the west recorder is reached by the climb; the east recorder moves along a rail, and stops, keeping its
+progress, while the player falls behind.
 
 Use the centerline and half-width at the same Z for the visible hull, deck height,
 line of sight and navigation. Check the slanted stretches at their narrowest point.

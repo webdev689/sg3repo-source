@@ -18,6 +18,12 @@ code:
   - client/src/mission/render/shader.ts
   - client/src/mission/field/raum.ts
   - client/src/mission/wreck/wreck.ts
+  - client/src/mission/wreck/compartments.ts
+  - client/src/mission/wreck/turbine.ts
+  - client/src/mission/wreck/tornRoof.ts
+  - client/src/mission/scene/echoes.ts
+  - client/src/mission/field/wreckage.ts
+  - client/src/game/photograph.ts
   - client/src/mission/crew/crew.ts
   - client/src/page/score.ts
   - client/src/page/scoreTables.ts
