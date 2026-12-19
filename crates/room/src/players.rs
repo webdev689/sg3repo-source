@@ -54,9 +54,8 @@ pub(crate) struct Player {
     /// is free again, often after its late timer has run ticks, so until one comes these ticks count toward no stall
     /// and are not taken as spent.
     pub(crate) let_go: u64,
-    /// The number of the last input received, and how many inputs have been taken (stepped, or let go as taken).
+    /// The number of the last input received.
     pub(crate) received: u32,
-    pub(crate) acknowledged: u32,
     pub(crate) waiting: VecDeque<Input>,
 }
 
@@ -78,7 +77,6 @@ impl Player {
             standing: 0,
             let_go: 0,
             received: 0,
-            acknowledged: 0,
             waiting: VecDeque::new(),
         }
     }
@@ -111,7 +109,6 @@ impl Player {
             return;
         }
         self.waiting.drain(..past);
-        self.acknowledged = self.acknowledged.wrapping_add(past as u32);
         self.standing = 0;
     }
 
@@ -126,7 +123,6 @@ impl Player {
         if core::mem::take(&mut self.stalled) {
             self.stepped = resumed(self.stepped, ticks, self.waiting.len());
         }
-        self.acknowledged = self.acknowledged.wrapping_add(1);
         Some(input)
     }
 

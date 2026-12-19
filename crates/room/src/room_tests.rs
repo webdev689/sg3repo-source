@@ -129,7 +129,7 @@ fn each_input_steps_the_run_once_as_the_page_steps_its_own_and_is_acknowledged()
         room.input(player, page.play(tick)).unwrap();
         room.tick();
         assert_eq!(fingerprint(&room, player), page.run.fingerprint(), "after input {sequence}");
-        assert_eq!(room.players[&player].acknowledged, sequence);
+        assert!(room.players[&player].waiting.is_empty(), "input {sequence} taken");
         assert_eq!(room.stepped(player), Some(Stepped { sequence, fingerprint: page.run.fingerprint() }));
     }
     assert_eq!(room.players[&player].run.profile.alias, "Kestrel", "the acts applied");
