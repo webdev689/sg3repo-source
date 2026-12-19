@@ -3,6 +3,7 @@
 // HUD, the touch controls, the caption, the comlink, the threat ticks and the last fades. The title and the crossing
 // use the 2D title with the crossing hull above it. The films' bars and fades cover the whole screen.
 // The title's poster and film show whole in its middle, and each piece of the HUD moves to its edge (`edge`).
+import { captionRows } from '../captions.ts';
 import { radioMouth } from '../crew/speech.ts';
 import { drawFlightLine } from '../dialogue.ts';
 import { camera } from './camera.ts';
@@ -75,35 +76,40 @@ export function annunciate() {
     // Keep the center clear for the two high targets and the lower core.
     const y = touchMode ? 82 + edge.t : 312 + edge.b;
     ctx.font = '11.5px Space';
-    const w = Math.ceil(ctx.measureText(line).width) + 77,
+    const w = Math.min(460, Math.ceil(ctx.measureText(line).width) + 77),
+      rows = captionRows(ctx, line, w - 77),
+      height = 23 + 14 * (rows.length - 1),
       x = 384 + edge.x - w / 2;
-    rect(x, y, w, 23, '#070d16ef');
-    rect(x, y, 2, 23, from ? ice : gold);
+    rect(x, y, w, height, '#070d16ef');
+    rect(x, y, 2, height, from ? ice : gold);
     if (from) ctx.drawImage(Crew.portrait(Crew.commander, run.t, true, mouth), x + 3, y, 23, 23);
     text(from ? 'VENN' : 'VISOR', x + 30, y + 15, 9.5, from ? ice : gold);
-    text(line, x + 65, y + 15.5, 11.5, white, 'left', 'Space');
+    rows.forEach((row, index) => text(row, x + 65, y + 15.5 + index * 14, 11.5, white, 'left', 'Space'));
     ctx.restore();
     return;
   }
   // Over the touch controls the box sits by the top, else by the foot.
+  ctx.font = '12px Space';
   const width = radio ? 458 : 418,
+    rows = captionRows(ctx, line, width - (radio ? 76 : 24)),
+    height = 53 + 14 * Math.max(0, rows.length - 2),
     x = (768 - width) / 2 + edge.x,
     y =
       run.step === 'meeting'
-        ? 341 + edge.b
+        ? 341 + edge.b - (height - 53)
         : touchMode
-          ? ((run.step as string) === 'boss' ? 83 : 67) + edge.t
-          : (run.step === 'radio' ? 306 : 286) + edge.b;
+          ? 67 + edge.t
+          : (run.step === 'radio' ? 306 : 286) + edge.b - (height - 53);
   const grad = ctx.createLinearGradient(x, y, x + width, y);
   grad.addColorStop(0, '#070d16f8');
   grad.addColorStop(1, '#0a111ced');
-  rect(x, y, width, 53, grad);
-  rect(x, y, 2, 53, from ? ice : gold);
+  rect(x, y, width, height, grad);
+  rect(x, y, 2, height, from ? ice : gold);
   const tone = from ? ice : gold;
   rect(x + width - 9, y, 9, 1, tone);
   rect(x + width - 1, y, 1, 7, tone);
-  rect(x + width - 1, y + 46, 1, 7, tone);
-  rect(x, y + 53, width * clamp((end - run.t) / (end - born)), 1, from ? '#7dc6c697' : '#e5ad698e');
+  rect(x + width - 1, y + height - 7, 1, 7, tone);
+  rect(x, y + height, width * clamp((end - run.t) / (end - born)), 1, from ? '#7dc6c697' : '#e5ad698e');
   if (radio) {
     ctx.drawImage(Crew.portrait(Crew.commander, run.t, true, mouth), x + 2, y, 53, 53);
     for (let i = 0; i < 17; i++)
@@ -129,18 +135,7 @@ export function annunciate() {
     9,
     from ? ice : gold,
   );
-  ctx.font = '12px Space';
-  let out = '',
-    j = 0;
-  for (const word of line.split(' ')) {
-    if (ctx.measureText(out + ' ' + word).width > width - (radio ? 76 : 24)) {
-      text(out, l, y + 31 + j * 14, 12, white, 'left', 'Space');
-      out = '';
-      j++;
-    }
-    out += (out ? ' ' : '') + word;
-  }
-  text(out, l, y + 31 + j * 14, 12, white, 'left', 'Space');
+  rows.forEach((row, index) => text(row, l, y + 31 + index * 14, 12, white, 'left', 'Space'));
   ctx.restore();
 }
 /** Draws `frame`: the world through its `g` and the 2D layer onto its `ctx`. */

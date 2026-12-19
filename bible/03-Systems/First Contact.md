@@ -9,6 +9,7 @@ code:
   - crates/mission/src/contact.rs
   - crates/mission/src/maze.rs
   - crates/mission/src/route.rs
+  - client/src/mission/scene/recorder.ts
   - crates/mission/src/maze/grade.rs
   - crates/mission/tests/contact.rs
   - crates/mission/tests/grades.rs

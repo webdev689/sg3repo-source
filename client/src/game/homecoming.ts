@@ -6,6 +6,7 @@ import { raumDraw } from '../gpu/raumDraw.ts';
 import { approach, fade, lens, type View } from '../gpu/raumPath.ts';
 import { HOME_TIMING, type HomeFrame } from './homeInput.ts';
 
+import { captionRows } from '../mission/captions.ts';
 type Ink = OffscreenCanvasRenderingContext2D;
 
 /** Sol Court's authored obstructions. The room still owns the commander's persistent location. */
@@ -74,16 +75,7 @@ function caption(ctx: Ink, w: number, h: number, label: string, line: string) {
   ctx.save();
   ctx.font = '12px Space,sans-serif';
   ctx.textAlign = 'center';
-  const lines: string[] = [];
-  let part = '';
-  for (const word of line.split(' ')) {
-    if (ctx.measureText(part + ' ' + word).width > 395) {
-      lines.push(part);
-      part = '';
-    }
-    part += (part ? ' ' : '') + word;
-  }
-  if (part) lines.push(part);
+  const lines = captionRows(ctx, line, 395);
   const top = y - 17 * (lines.length - 1);
   ctx.fillStyle = '#060c16ed';
   ctx.fillRect(x - 217, top - 15, 434, y - top + 44);

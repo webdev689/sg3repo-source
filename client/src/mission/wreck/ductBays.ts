@@ -2,6 +2,7 @@
 // goes back into the wall. The rail stays on the collision line through its length.
 import type { G, Point } from '../render/g.ts';
 import type { Stop } from '../passages.ts';
+import { torn } from './tornRoof.ts';
 import { skin } from './skins.ts';
 import { stamp } from './stamps.ts';
 import { spike } from './crystal.ts';
@@ -253,6 +254,7 @@ export function recess(g: G, a: Stop, b: Stop, side: number, id: number) {
     shrine(g, bay, side);
     if (side === 1) {
       const z = (a.z + b.z) / 2;
+      if (torn(z)) return;
       const r = seed(149);
       // A shallow, gilded rib cage over the funerary alcoves.
       for (let j = -2; j <= 2; j++) {

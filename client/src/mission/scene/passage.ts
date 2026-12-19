@@ -94,16 +94,34 @@ function thread(run: State, start: Place, end: Place) {
   // line. Otherwise an intermediate centre marker can point through the tank.
   const direction = Math.sign(end[1] - start[1]);
   for (const wall of run.walls ?? []) {
-    if (wall.kind !== 'hull' || Math.abs(wall.z - start[1]) > wall.d / 2 + 1) continue;
+    if (wall.kind !== 'hull' || wall.broken >= 0 || !direction) continue;
     const room = section(wall.z);
     if (!room) continue;
+    // Trace the actual first leg. Even a pilot well short of the end cap
+    // can have a centre marker directly behind it. Use the near corner
+    // when there is room to cross in front, the far corner once alongside.
+    const first = turns[0];
+    const target: Place = first ? [first.x, first.z] : end;
+    const half = wall.w / 2,
+      depth = wall.d / 2;
+    const footprint: Box = [
+      wall.x - half - standOff,
+      wall.x + half + standOff,
+      wall.z - depth - standOff,
+      wall.z + depth + standOff,
+    ];
+    if (clear([footprint], start, target, true)) continue;
     const side = Math.sign(wall.x - room.x);
-    if (side * (start[0] - wall.x) < wall.w / 2) continue;
-    const beyond = wall.z + direction * (wall.d / 2 + 0.72);
-    if ((beyond - start[1]) * direction <= 0 || (end[1] - beyond) * direction < 0) continue;
-    from = [wall.x + side * (wall.w / 2 + 0.68), beyond];
+    const near = wall.z - direction * (depth + 0.55);
+    const far = wall.z + direction * (depth + 0.55);
+    const outside = side * (start[0] - wall.x) > half;
+    if ((wall.z - start[1]) * direction >= depth + standOff || (!outside && (wall.z - start[1]) * direction >= depth)) {
+      from = [wall.x - side * (half + 0.58), near];
+    } else if (outside && (far - start[1]) * direction > 0 && (end[1] - far) * direction >= 0) {
+      from = [wall.x + side * (half + 0.58), far];
+    } else continue;
     result.push(from);
-    turns = turns.filter((p) => (p.z - beyond) * direction > 0);
+    turns = turns.filter((p) => (p.z - from[1]) * direction > 0);
     break;
   }
   function leg(to: Place) {

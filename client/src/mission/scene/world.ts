@@ -165,7 +165,7 @@ export function paintWorld(c: Camera) {
     }
   }
   if (s !== 'survey') drawDestruction(exterior, t);
-  stations(g, run);
+  stations(g, run, prefs.steady);
   if (s !== 'survey') fieldSupplies(t, c, exterior);
   floorDamage();
   fieldBlood();
