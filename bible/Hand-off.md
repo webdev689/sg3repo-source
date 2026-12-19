@@ -8,8 +8,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
-- **The workflow from now on**: the owner builds in ChatGPT and sends its pull requests over, and Claude integrates
-  each ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[Integrating a ChatGPT Pull Request]]).
+- **The workflow from now on**: the owner builds in ChatGPT and sends its pull requests over, and Claude integrates each
+  ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[Integrating a ChatGPT Pull Request]]), settling where
+  ChatGPT's work disagrees with itself ([[Claude Settles Where ChatGPT's Work Disagrees With Itself]]).
 - **Stargrim has turned.** It is now a competitive PvE shared experience, similar to Helldivers
   ([[Stargrim Turns Into a Competitive PvE Shared Experience, Similar to Helldivers]]), designed in the owner's
   [[Game Design]], which arrives a revision at a time and replaces the copy in `00-Game` whole, its author appendix
@@ -39,17 +40,18 @@ session's start reads them from GitHub, and each one's detail stays in it.
   the GPU; and `?perf` times every GPU pass. Measured only with a software GPU. A touch screen's battery saver draws at
   most 30 frames a second ([[Touch Screens Get a Battery Saver]]).
 - **The game is live** ([[Everything Merges and Deploys]]): each push to main deploys the accounts, the rooms, the art,
-  the game at `stargrim.com/play/`, which plays online in them, and ChatGPT's website at the root, which says what
-  the game is and where it stands ([[Deploying]], [[The Website]]); stargrim.pages.dev and www send to the domain
-  ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]). The accounts on the Workers Free plan
-  serve guests and made a password account live, though how near its processor limit the hashing runs is unmeasured
-  ([[Accounts]]), and what one very large message costs a room is not yet measured live ([[The Server]]).
+  the game at `stargrim.com/play/`, which plays online in them, and ChatGPT's website at the root, which says what the
+  game is and where it stands ([[Deploying]], [[The Website]]); stargrim.pages.dev and www send to the domain
+  ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]). Cloudflare Web Analytics counts visits to
+  its pages, and the privacy text says so ([[Stargrim Counts Its Visits With Cloudflare Web Analytics]]). The accounts
+  on the Workers Free plan serve guests and made a password account live, though how near its processor limit the
+  hashing runs is unmeasured ([[Accounts]]), and what one very large message costs a room is not yet measured live
+  ([[The Server]]).
 - **The Discord bot is live** in Stargrim's look, at `bot.stargrim.com`, in the owner's server, its panel at
-  `stargrim.com/panel/` ([[The Discord Bot]]). Its Discord keys are in the repository's secrets, and each deploy
-  writes its 23 slash commands. Its game modules wait on [[Sign In With Discord]].
+  `stargrim.com/panel/` ([[The Discord Bot]]). Its Discord keys are in the repository's secrets, and each deploy writes
+  its 23 slash commands. Its game modules wait on [[Sign In With Discord]].
 - **ChatGPT's launcher** is at `stargrim.com/launcher/` ([[The Launcher]]). Its update notes fill themselves at each
   deploy from the patch notes Claude writes in each pull request, and the Discord bot posts them
-  ([[Claude Fills In the Update Notes From the Patch Notes, as No Shores Writes Them]]). Until a merged pull request
-  has notes, it shows ChatGPT's alone. The bot's patch notes module is off in the owner's server until the layout is
-  built again from the panel, or the module is turned on there.
+  ([[Claude Fills In the Update Notes From the Patch Notes, as No Shores Writes Them]]). The bot's patch notes module is
+  off in the owner's server until the layout is built again from the panel, or the module is turned on there.
 - The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).
