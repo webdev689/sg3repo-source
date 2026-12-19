@@ -46,6 +46,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The Discord bot is live** in Stargrim's look, at `bot.stargrim.com`, in the owner's server, its panel at
   `stargrim.com/panel/` ([[The Discord Bot]]). Its Discord keys are in the repository's secrets, and each deploy
   writes its 23 slash commands. Its game modules wait on [[Sign In With Discord]].
-- **ChatGPT's launcher** is at `stargrim.com/launcher/` ([[The Launcher]]). Whether its update notes come from each
-  pull request's patch notes, No Shores' way, waits on the owner.
+- **ChatGPT's launcher** is at `stargrim.com/launcher/` ([[The Launcher]]). Its update notes fill themselves at each
+  deploy from the patch notes Claude writes in each pull request, and the Discord bot posts them
+  ([[Claude Fills In the Update Notes From the Patch Notes, as No Shores Writes Them]]). Until a merged pull request
+  has notes, it shows ChatGPT's alone. The bot's patch notes module is off in the owner's server until the layout is
+  built again from the panel, or the module is turned on there.
 - The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).

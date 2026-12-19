@@ -39,7 +39,7 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
 | `npm run bundle` | Bundles each Worker as a deploy would, into `target/workers/`, and uploads nothing. |
 | `npm run accounts` | Applies the accounts' migrations to a local D1 and serves the accounts with Wrangler on `http://127.0.0.1:8788`. |
 | `npm run rooms` | Serves the rooms with Wrangler on `http://127.0.0.1:8787`; beside `npm run accounts`, they redeem its tickets. |
-| `npm test` | Runs every `*.test.ts` in `client/`, `server/` and `shared/` with Node's own test runner. |
+| `npm test` | Runs every `*.test.ts` in `client/`, `server/`, `shared/`, `site/` and `tools/patch-notes/` with Node's own test runner. |
 | `npm run check:types` | `tsc -b`: each TypeScript project, checked with the globals of the place its code runs. |
 | `npm run lint` | ESLint, with the types: floating promises, missed switch cases, short names, no `/// <reference>`. |
 | `npm run format` | Prettier lays out every file it reads; `npm run format:check` only checks. |
@@ -69,7 +69,7 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 | `tsconfig.page-tests.json` | The tests of `page` and `platform` | The DOM and Node's |
 | `tsconfig.worker-tests.json` | The tests of `game`, `gpu`, `net`, `rules` and `room` | A worker's and Node's |
 | `tsconfig.server.json` | `server/`, but its tests and the aids only tests reach | Cloudflare's Workers' (`@cloudflare/workers-types`) |
-| `tsconfig.node.json` | The server's tests, the aids only they reach (`*ForTests.ts`), `shared/`, `vite.config.ts`, `eslint.config.js` | Node's, with WebAssembly's from `shared/nodeWebAssembly.d.ts` |
+| `tsconfig.node.json` | The server's tests, the aids only they reach (`*ForTests.ts`), `shared/`, the patch notes' tools (`tools/patch-notes/`), `vite.config.ts`, `eslint.config.js` | Node's, with WebAssembly's from `shared/nodeWebAssembly.d.ts` |
 
 - `tsconfig.json` lists the six, and `tsconfig.base.json` holds what they share: `strict`,
   `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noUnusedLocals`,

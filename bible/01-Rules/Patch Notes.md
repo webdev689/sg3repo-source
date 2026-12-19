@@ -4,9 +4,10 @@ status: in force
 ---
 # Patch Notes
 
-What players read about an update, wherever it is posted, is written in ASD-STE100 Simplified Technical English (STE),
-the controlled English written for readers whose first language is another. [[Plain Text]] holds for every line as
-well.
+What players read about an update: a pull request's "Patch notes" section, which [[The Launcher]] shows among its
+update notes and the Discord bot posts ([[The Discord Bot]]), and any other post about an update. They are written in
+ASD-STE100 Simplified Technical English (STE), the controlled English written for readers whose first language is
+another. [[Plain Text]] holds for every line as well.
 
 1. **Words.** STE's approved words in their approved meanings. The game's own names (an item, a skill, a place, a
    control) are names: written as the game shows them, a name mid-sentence keeps its capital, or it is marked
@@ -23,8 +24,11 @@ STE counts a hyphenated word, a number with its unit, and a name in bold, code o
 ## Why
 
 The owner set it for No Shores, as DFO Online had it, and brought it over
-([[No Shores' Laws on Text Come Over to Stargrim]]).
+([[No Shores' Laws on Text Come Over to Stargrim]]). Claude writes each update's notes by it
+([[Claude Fills In the Update Notes From the Patch Notes, as No Shores Writes Them]]).
 
 ## How it is checked
 
-Review, at each pull request: the words, the verbs, the sentences, the items and the punctuation.
+The patch-notes check reads each pull request's notes, and its title where the notes give none
+([[The Patch Notes' Check Reads a Pull Request's Title Where Its Notes Give None]], [[Running the Checks]]). Review
+holds the rest: the words, the topics, the articles and the voice.
