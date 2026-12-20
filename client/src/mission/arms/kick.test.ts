@@ -38,13 +38,17 @@ test('the shot peaks near 40 ms, settles, and leaves a lighter kick at the sight
   });
 });
 
-test('the eye takes far less of the kick from the hip, and a little less aimed', () => {
+test('the eye takes a little less of the kick, hip and aimed alike, and less again from the Gatling', () => {
   const log = shotsFor(fx);
-  const eye = (aim: number) => impulse({ gun: 'Crimson', action: 'fire', aim, steady: false }, 1.04, log, 0.04);
+  const eye = (gun: string, aim: number) => impulse({ gun, action: 'idle', aim, steady: false }, 1.04, log, 0.04);
   const near = (a: number, b: number) => Math.abs(a - b) < 1e-12;
-  assert.ok(near(eye(0).pitch, 0.4 * kickOf(log, 0.04, 0).pitch));
-  assert.ok(near(eye(0).yaw, 0.4 * kickOf(log, 0.04, 0).yaw));
-  assert.ok(near(eye(1).pitch, 0.8 * kickOf(log, 0.04, 1).pitch));
+  for (const aim of [0, 1]) {
+    const kick = kickOf(log, 0.04, aim);
+    assert.ok(kick.pitch > 0);
+    assert.ok(near(eye('Crimson', aim).pitch, 0.85 * kick.pitch));
+    assert.ok(near(eye('Crimson', aim).yaw, 0.85 * kick.yaw));
+    assert.ok(near(eye('Gatling', aim).pitch, 0.6 * kick.pitch));
+  }
 });
 
 test('only an actual new shot can kick, including on a rotary burst or a paused frame', () => {

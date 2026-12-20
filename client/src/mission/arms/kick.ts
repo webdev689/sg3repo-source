@@ -92,8 +92,10 @@ export function kickOf(shots: readonly Pulse[], time: number, aim: number) {
   return { pitch: pitch * share, yaw: yaw * share, bloom: Math.min(9, bloom) };
 }
 
-/** How much of the firing kick reaches the eye: far less from the hip, a little less aimed. */
-const EYE = { hip: 0.4, aimed: 0.8 };
+/** How much of the firing kick reaches the eye: a little less than the range's, from the hip and aimed alike, and the
+ *  Gatling's, whose shots come close enough to pile up, less again. */
+const EYE = 0.85;
+const GATLING = 0.6;
 
 /** The spring turns the eye. The authored offset moves scenery beneath it
  * in native 192 by 108 texels, independent of field of view. */
@@ -103,7 +105,7 @@ export function impulse(s: Shot, fov: number, shots: readonly Pulse[], time: num
   const [x, y] = at?.offset ?? [0, 0];
   const pixel = Math.tan(fov * 0.5) / 54;
   const kick = kickOf(shots, time, s.aim);
-  const share = s.aim > 0.5 ? EYE.aimed : EYE.hip;
+  const share = s.gun === 'Gatling' ? GATLING : EYE;
   return { pitch: share * (kick.pitch - Math.atan(y * pixel)), yaw: share * (kick.yaw - Math.atan(x * pixel)) };
 }
 
