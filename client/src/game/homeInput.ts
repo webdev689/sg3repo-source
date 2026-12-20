@@ -34,6 +34,8 @@ export interface HomeFrame {
   readonly tilt: number;
   readonly sprint: boolean;
   readonly use: boolean;
+  /** A mouse press asks for the pointer's lock, as in play: the look then follows the mouse with no button held. */
+  readonly lock: boolean;
   readonly back: boolean;
   readonly steady: boolean;
   readonly touch: boolean;
@@ -172,7 +174,8 @@ export class HomeInput {
       turn = 0,
       tilt = 0;
     let cut = false,
-      close = false;
+      close = false,
+      lock = false;
     for (const event of events) {
       switch (event.kind) {
         case 'key': {
@@ -230,7 +233,10 @@ export class HomeInput {
               break;
             }
             const stick = this.touch && x - left < (right - left) * 0.43;
-            this.presses.set(id, { x, y, stick, type, lastX: x, lastY: y, tapped: !stick });
+            // The press that takes the pointer is no interaction: on a transit pad it would send the player on.
+            const taking = type === 'mouse' && !this.locked;
+            lock ||= taking;
+            this.presses.set(id, { x, y, stick, type, lastX: x, lastY: y, tapped: !stick && !taking });
             break;
           }
           const press = this.presses.get(id);
@@ -253,6 +259,13 @@ export class HomeInput {
           if (this.locked && Math.abs(event.dx) + Math.abs(event.dy) < 610) {
             turn += event.dx * 0.0023 * sens;
             tilt -= event.dy * 0.0023 * sens;
+            // A held pointer stands still: a press held while turning is a look, never an interaction.
+            for (const press of this.presses.values()) {
+              if (press.type === 'touch') continue;
+              press.lastX += event.dx;
+              press.lastY += event.dy;
+              if (Math.hypot(press.lastX - press.x, press.lastY - press.y) > 7 * scale) press.tapped = false;
+            }
           } else if (!this.locked) {
             // Page input sends mousemove for a mouse and pointermove for a finger.
             if (this.holder && typeof this.holder === 'object' && this.holder.type !== 'touch') track(event.x, event.y);
@@ -334,6 +347,7 @@ export class HomeInput {
       padMode: this.padMode,
       sprint: moving && sprint,
       use: moving && use,
+      lock,
       back: moving && back,
       x: moving ? x / length : 0,
       z: moving ? z / length : 0,
