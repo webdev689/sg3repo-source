@@ -498,7 +498,10 @@ export class Score {
       if (!stillHere()) return;
       started = true;
       const earliest = audio.currentTime + 0.012;
-      const cut = !repairing && ['release', 'wreck', 'sky', 'title', 'survey', 'bulwark', 'arrival'].includes(name);
+      // After a skirmish the sky's theme carries on where it would have been, as the battle's does.
+      const resumes = name === 'sky' && this.current === 'siege';
+      const cut =
+        !repairing && !resumes && ['release', 'wreck', 'sky', 'title', 'survey', 'bulwark', 'arrival'].includes(name);
       if (this.epoch === null || cut) this.epoch = earliest;
       const phase = cut ? 0 : Math.ceil((earliest - this.epoch) * 5) / 5;
       const t = this.epoch + phase;

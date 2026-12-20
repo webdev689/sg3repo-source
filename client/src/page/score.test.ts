@@ -589,6 +589,27 @@ test('a finish fades its own long take, keeps the adjacent soldier audible and c
   assert.ok(voices[2]?.stopTime);
 });
 
+test("after a skirmish the sky's theme carries on where it would have been, not from its first bar", async () => {
+  const { audio, context, load, voices } = studio();
+  const score = new Score(load);
+  score.unlock(audio);
+  await score.ready();
+  const sky = () => voices.filter((voice) => voice.buffer?.file === 'audio-v3/score').at(-1)!;
+  score.cue('sky');
+  await score.ready();
+  const first = sky();
+  assert.equal(first.offset, 0, 'coming out under the sky starts the theme');
+  context.currentTime = 9.3;
+  score.cue('siege');
+  await score.ready();
+  context.currentTime = 17.7;
+  score.cue('sky');
+  await score.ready();
+  const back = sky();
+  assert.notEqual(back, first);
+  assert.ok(Math.abs(back.offset! - (back.startTime! - first.startTime!)) < 0.2, 'in phase with the first start');
+});
+
 test('the relay lift keeps cold contact sounds, and a retry cuts the rifle section only', async () => {
   const { audio, load, voices, context } = dialogueStudio();
   const score = new Score(load);
