@@ -4,6 +4,7 @@ import { CARD_LIMIT, sprites } from './raumCards.ts';
 import { cityAssets, localPoint, motion, rest, visible, type Lamp } from './raumData.ts';
 import { basis, scaled, type Pose, type View, type V } from './raumPath.ts';
 import { RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
+import { levels, mipmapper } from './mipmaps.ts';
 import { BUFFER_USAGE as buffersFlag, TEXTURE_USAGE as textureFlag } from './usage.ts';
 
 export type { CourtFigure } from './courtFigures.ts';
@@ -20,6 +21,8 @@ const vertex: GPUVertexBufferLayout = {
 };
 const format = 'rgba8unorm',
   depthFormat = 'depth32float';
+/** The materials below this one carry a noise tile: the first of the materials picture's 4 × 5 tiles each. */
+const NOISES = 10;
 const depth: GPUDepthStencilState = { format: depthFormat, depthCompare: 'greater-equal', depthWriteEnabled: true };
 const ink: GPUBlendState = {
   color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
@@ -83,7 +86,7 @@ export async function raumDraw(device: GPUDevice) {
       fragment: { module: scene, entryPoint: 'colour', targets: [blend ? { format, blend } : { format }] },
       depthStencil: { ...depth, depthWriteEnabled: !blend },
     });
-  const [art, sky, finish, opaque, alpha, add, sun] = await Promise.all([
+  const [art, sky, finish, opaque, alpha, add, sun, mipmaps] = await Promise.all([
     cityAssets(),
     screen('backdrop', true),
     screen('composite', false),
@@ -94,6 +97,7 @@ export async function raumDraw(device: GPUDevice) {
       vertex: { module: scene, entryPoint: 'fromSun', buffers: [vertex] },
       depthStencil: { ...depth, depthCompare: 'less' },
     }),
+    mipmapper(device, format),
   ]);
   const city = art.city;
   const cards = sprites(city, art.actors.width, art.actors.height);
@@ -103,11 +107,15 @@ export async function raumDraw(device: GPUDevice) {
     const texture = device.createTexture({
       size,
       format,
-      usage: textureFlag.textureBinding | textureFlag.copyDestination | textureFlag.renderAttachment,
+      usage:
+        textureFlag.textureBinding |
+        textureFlag.copyDestination |
+        textureFlag.renderAttachment |
+        textureFlag.copySource,
     });
     device.queue.copyExternalImageToTexture({ source: bitmap }, { texture }, size);
     bitmap.close();
-    return texture.createView();
+    return texture;
   };
   const pack = (size: number, usage: number) =>
     device.createBuffer({ size, usage: usage | buffersFlag.copyDestination });
@@ -134,10 +142,20 @@ export async function raumDraw(device: GPUDevice) {
     usage: textureFlag.textureBinding | textureFlag.copyDestination | textureFlag.renderAttachment,
   });
   const layers = courtLayers(device.queue, commander);
-  const atlas = upload(art.atlas),
-    actors = upload(art.actors),
-    tiles = upload(art.materials),
-    stars = upload(art.sky);
+  const atlas = upload(art.atlas).createView(),
+    actors = upload(art.actors).createView(),
+    materials = upload(art.materials),
+    tiles = materials.createView(),
+    stars = upload(art.sky).createView();
+  // Each noise tile apart, with its smaller copies, read from far away as the average of the grains under a pixel;
+  // read alone, one grain of many shows, a different one at each small step of the eye, and a far floor crawls.
+  const [cellWidth, cellHeight] = [materials.width / 4, materials.height / 5];
+  const noise = device.createTexture({
+    size: [cellWidth, cellHeight, NOISES],
+    format,
+    mipLevelCount: levels(cellWidth, cellHeight),
+    usage: textureFlag.textureBinding | textureFlag.copyDestination | textureFlag.renderAttachment,
+  });
   const texture = (width: number, height: number, fmt: GPUTextureFormat) =>
     device.createTexture({
       size: [width, height],
@@ -146,6 +164,13 @@ export async function raumDraw(device: GPUDevice) {
     });
   const shade = texture(2048, 2048, depthFormat).createView();
   const bake = device.createCommandEncoder();
+  for (let i = 0; i < NOISES; i++)
+    bake.copyTextureToTexture(
+      { texture: materials, origin: [(i % 4) * cellWidth, Math.floor(i / 4) * cellHeight] },
+      { texture: noise, origin: [0, 0, i] },
+      [cellWidth, cellHeight],
+    );
+  mipmaps(bake, noise);
   const cast = bake.beginRenderPass({
     colorAttachments: [],
     depthStencilAttachment: { view: shade, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' },
@@ -181,6 +206,14 @@ export async function raumDraw(device: GPUDevice) {
       shade,
       device.createSampler({ compare: 'less-equal', minFilter: 'linear', magFilter: 'linear' }),
       commander.createView({ dimension: '2d-array' }),
+      noise.createView({ dimension: '2d-array' }),
+      device.createSampler({
+        magFilter: 'nearest',
+        minFilter: 'linear',
+        mipmapFilter: 'linear',
+        addressModeU: 'repeat',
+        addressModeV: 'repeat',
+      }),
     ),
   );
   let targets: { scene: GPUTexture; z: GPUTexture; post: GPUBindGroup } | undefined;
