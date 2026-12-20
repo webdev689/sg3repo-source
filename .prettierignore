@@ -10,3 +10,5 @@ package-lock.json
 graphify-out/
 .claude/worktrees/
 .serena/
+# Written by the freesound workflow, in its own layout.
+tools/freesound/picks.json
