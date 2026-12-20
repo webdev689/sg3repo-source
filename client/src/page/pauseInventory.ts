@@ -126,6 +126,8 @@ export function packItems(run: Paused): Item[] {
       item.detail = 'Unavailable during field care.';
     }
     items[0]!.name = plain(order).replaceAll('"', '&quot;');
+    // The readout shows the order, not the rifle in that slot.
+    items[0]!.art = symbol(8);
     items[0]!.detail = plain(hint ? action + ' ' + hint : action);
     items[1]!.name = 'Support';
     items[1]!.detail = 'Carry a squadmate to safety before giving aid.';

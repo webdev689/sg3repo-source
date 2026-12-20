@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { gust } from './drift.ts';
 import { fletcher, impactTrack, strikePoint, strikeTrail, type Track } from './strike.ts';
 import type { G } from '../render/g.ts';
 
@@ -53,6 +54,33 @@ test('steady fire preserves tracer geometry without the pulsing white muzzle and
   assert.ok(!steady.lights.has('#ffffae'));
   assert.ok(!steady.lights.has('#ff8a46'));
   assert.ok(steady.lights.get('#ffe294')! < normal.lights.get('#ffe294')!);
+});
+
+test("steady holds the strafe's gun light still in place of its ten-a-second flicker", () => {
+  const light = (strafe: number, steady: boolean) => {
+    const seen: number[] = [];
+    const draw = new Proxy(
+      {},
+      {
+        get: (_, name) =>
+          name === 'glow'
+            ? (_x: number, _y: number, _z: number, _r: number, color: string, strength: number) => {
+                if (color === '#ff8e5b') seen.push(strength);
+              }
+            : () => {},
+      },
+    ) as unknown as G;
+    gust(draw, 0, strafe, steady);
+    return seen;
+  };
+  const times = [3, 3.03, 3.06, 3.09, 3.12];
+  const swing = (steady: boolean) => {
+    const all = times.flatMap((t) => light(t, steady));
+    return Math.max(...all) - Math.min(...all);
+  };
+  assert.ok(swing(false) > 0.2);
+  assert.equal(swing(true), 0);
+  assert.equal(light(3, true).length, 2);
 });
 
 test('all sixty scars have the correct terrain clearance on a slope', () => {

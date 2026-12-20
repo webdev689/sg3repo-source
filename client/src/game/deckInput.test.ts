@@ -21,6 +21,7 @@ function deck() {
     run: { step: 'orbit' },
     wrist: { active: false },
     pressed: new Set(),
+    keyOf: new Map(),
     interaction: new Interaction(),
     bindings: [],
     playable: () => true,

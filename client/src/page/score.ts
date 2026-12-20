@@ -290,9 +290,7 @@ export class Score {
       .then((sample) => {
         if (!sample || ticket !== this.generation || this.paused || (mission && this.last.get(name) !== t)) return;
         if (audio.currentTime - t > ((RANK[name] ?? 0) >= 5 ? 0.46 : 0.12)) return;
-        const start = Math.max(t, audio.currentTime + 0.002);
-        // If the airstrike was still being prepared, join its actual flight position.
-        this.admit(name, side, name === 'strafe' ? { ...sample, offset: start - t } : sample, start, mission);
+        this.admit(name, side, sample, Math.max(t, audio.currentTime + 0.002), mission);
       })
       .catch((error: unknown) => {
         if (ticket === this.generation) this.failure = String(error);

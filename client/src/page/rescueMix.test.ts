@@ -120,3 +120,20 @@ test('the breach lands on the blast frame and the hold is a quiet three-second c
   assert.ok(Math.abs(revive.at(-1)!) < 0.001);
   assert.deepEqual(printRescue('revive'), revive);
 });
+
+test('the wire and aid beds neither dip nor swell where their loops begin again', () => {
+  const window = rescueRate / 20;
+  for (const name of ['wire', 'aid'] as const) {
+    const wave = printRescue(name);
+    const rms = (start: number) => {
+      let sum = 0;
+      for (let i = 0; i < window; i++) sum += wave[(start + i + wave.length) % wave.length]! ** 2;
+      return Math.sqrt(sum / window);
+    };
+    const all = Array.from({ length: Math.floor(wave.length / window) }, (_unused, i) => rms(i * window)).sort(
+      (a, b) => a - b,
+    );
+    const median = all[all.length >> 1]!;
+    for (const start of [-window, 0]) assert.ok(rms(start) > 0.75 * median, `${name} at its seam`);
+  }
+});

@@ -39,13 +39,13 @@ export function character(data:Rig,opt:Uniform) {
  const graphite=palette(...ramps.graphiteCloth),leather=palette(...ramps.leather),rubber=palette(...ramps.rubber)
  const o=opt.outfit,A=o===0,B=o===1,I=o===2,M=o===4,skin=data.skin[opt.tone]!.map(row=>pack(...row)),suit=M?militia.canvas:[graphite,suede,wool][o]!
  const heads = new Map<number, Uint32Array>()
- return function draw(id:Clip='idle',f=0,d=0,custom?:Pose,voice?:boolean,coverage?:Float32Array){
+ return function draw(id:Clip='idle',f=0,d=0,custom?:Pose,voice?:boolean){
  if(!Number.isInteger(d)||d<0||d>7||!Number.isInteger(f)||f<0||f>=timing[id].frames) throw RangeError('Unknown Commander pose')
  if(id!=='walk'&&id!=='sprint'&&(f===0||f===timing[id].frames-1)){id='idle';f=0}
  const wave=id==='wave',chat=id==='talk',salute=id==='salute',moving=id==='walk'||id==='sprint',fast=id==='sprint'
  const pose=custom??bones[id][f]![d]!,{hip,sh,neck,hp}=pose
  const c=cos(d*PI/4),s=sin(d*PI/4),sideView=abs(s)>.99
- const frame=new Uint32Array(96*80),depth=(coverage??new Float32Array(96*80)).fill(-1000),owner=new Uint8Array(96*80)
+ const frame=new Uint32Array(96*80),depth=new Float32Array(96*80).fill(-1000),owner=new Uint8Array(96*80)
  const project=([x,y,z]:Vec):Vec=>[48+c*x+s*z,y+.175*(c*z-s*x),c*z-s*x]
  function put(x:number,y:number,z:number,col:number,part:number){
    const k=y*96+x

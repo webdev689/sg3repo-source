@@ -107,7 +107,7 @@ function draw(
   conflict(g, t, counterattack === undefined);
   if (counterattack !== undefined && counterattack >= 0) assault(g, armour, counterattack, steady, t);
   drift(g, t);
-  gust(g, t, strafe);
+  gust(g, t, strafe, steady);
   if (strafe >= 0 && strafe <= 6) fletcher(g, strafe, track, depth, steady);
   if (strafe >= 7) {
     // The last embers are cold. Reuse the 420 triangles until a new

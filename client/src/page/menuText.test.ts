@@ -317,6 +317,10 @@ test('the pack offers a reload or draw only when a carried gun can be used on re
   assert.equal(packItems({ ...run, primary: { ...primary, ammo: 20 } })[0]?.action, undefined);
   assert.ok(packItems({ ...run, canOperate: false }).every((item) => !item.action));
   assert.ok(packItems({ ...run, step: 'orbit' }).every((item) => !item.action && !item.available));
+  const rescue = { order: 'Revive Hale', action: 'Hold E for 3 seconds.', hint: '' };
+  const [order] = packItems({ ...run, rescue });
+  assert.equal(order?.name, 'Revive Hale');
+  assert.doesNotMatch(order?.art ?? '', /pGun/, 'no rifle beside the order');
 });
 
 test('the 54 memories stay distinct, short and compatible with the existing weapon issue', () => {

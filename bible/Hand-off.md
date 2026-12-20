@@ -67,9 +67,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   game is and where it stands ([[Deploying]], [[The Website]]); stargrim.pages.dev and www send to the domain
   ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]). Cloudflare Web Analytics counts visits to
   its pages, and the privacy text says so ([[Stargrim Counts Its Visits With Cloudflare Web Analytics]]). The accounts
-  on the Workers Free plan serve guests and made a password account live, though how near its processor limit the
-  hashing runs is unmeasured ([[Accounts]]), and what one very large message costs a room is not yet measured live
-  ([[The Server]]).
+  on the Workers Free plan serve guests and made a password account live, though a password's hashing takes 13 to 14
+  ms of processor time in Node, over the plan's 10 ms (unmeasured on Cloudflare), and at the ceiling of 500 new guests
+  an hour their rows written may pass the plan's 100,000 a day (estimated, unchecked) ([[Accounts]]); what one very
+  large message costs a room is not yet measured live ([[The Server]]).
 - **The Discord bot is live** in Stargrim's look, at `bot.stargrim.com`, in the owner's server, its panel at
   `stargrim.com/panel/` ([[The Discord Bot]]). Its Discord keys are in the repository's secrets, and each deploy writes
   its 23 slash commands. Its game modules wait on [[Sign In With Discord]].
@@ -81,8 +82,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
   updating itself; the deploy releases it when its code changes, and the website links its downloads
   ([[The Desktop App]]). Its installers are unsigned until the repository has the signing secrets, so Windows and the
   Mac warn before the first start. Tried only packed for Linux on SwiftShader, and its Settings part in Chromium.
-- **The audits of 19 and 20 December are fixed in main.** Left unchecked: whether the throw drill's other effects
-  (`effects.ts`, `spatter.ts`, `trauma.ts`, `director.ts`) show at the wreck's height, as its frag did. The protocol's
+- **The audits of 19 and 20 December are fixed in main**, the third's too. The owner's to decide: whether the sky's
+  theme starts again from its first bar after each skirmish at the relays, as now, and whether the end cards' smallest
+  text, about 8 px on a phone held sideways, gets the pause screen's floor of 11 px. Left as they are: the falls' sounds
+  fetched again after each death outside, the blood's cache of 96 pictures (unmeasured past it), old desktop releases
+  kept in the bucket, and pause objectives the transmat's guide always replaces. Left unchecked: whether the throw
+  drill's other effects (`effects.ts`, `spatter.ts`, `trauma.ts`, `director.ts`) show at the wreck's height, as its
+  frag did. The protocol's
   version now moves with any edit to the mission's Rust, so open tabs reload after each such deploy ([[Messages]]),
   and a deploy puts the page live before the rooms ([[Deploying]]). The owner's step: check that Public Bot is off on
   the bot's page in the Discord Developer Portal; while it is on, anyone can add the bot to a server and upload to it.

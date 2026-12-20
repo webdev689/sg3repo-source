@@ -1,6 +1,7 @@
 """Offline checks for the art's table and the putting of what the bucket lacks."""
 
 import hashlib
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -67,6 +68,25 @@ class ArtTests(unittest.TestCase):
                     art.put(files, "https://art.test", "bucket", stage, stage)
             run.assert_called_once()
             self.assertIn(f"bucket/{SHA}.webm", run.call_args.args[0])
+
+    def test_staging_never_sees_the_cloudflare_keys(self):
+        seen = {}
+
+        def stage_files(files, cache, target):
+            seen["token"] = os.environ.get("CLOUDFLARE_API_TOKEN")
+            (target / "opening/work").mkdir(parents=True)
+            (target / "opening/work/flight.webm").write_bytes(FILM)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp) / "stage"
+            with patch.dict(os.environ, {"CLOUDFLARE_API_TOKEN": "token"}), \
+                    patch.object(art, "stage_files", side_effect=stage_files), \
+                    patch.object(art.subprocess, "run") as run:
+                with patch.object(art, "served", side_effect=lambda _: run.called):
+                    art.put(art.table(ROW), "https://art.test", "bucket", Path(tmp), stage)
+                self.assertEqual(os.environ["CLOUDFLARE_API_TOKEN"], "token")
+        self.assertIsNone(seen["token"])
+        run.assert_called_once()
 
     def test_a_file_put_but_still_not_served_fails_the_deploy(self):
         with tempfile.TemporaryDirectory() as tmp:
