@@ -111,8 +111,8 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   geometry and borrows first person if there is no space. A wrist check and the blast also borrow
   the lens. The selected view returns automatically. Both carry views use the rescue clock and the
   same heading for look, movement and guidance. The first-person handoff and paired body share the
-  same contact times. The camera preference stays on the client. Each shot kicks the view, less from the hip than
-  aimed down the sights ([[Firing Shakes the View Less, From the Hip Most of All]], `arms/kick.ts`).
+  same contact times. The camera preference stays on the client. Each shot kicks the view, a little less than the
+  range's, the Gatling's less again ([[Firing Shakes the View a Little Less, the Gatling Least]], `arms/kick.ts`).
 - **Third-person weapons** use the eight facings and original actor renders in HipFire 1.84.0. Ready, hip and shoulder
   fire, sprint and reload retain the authored weapon, hands, exposure times and muzzle coordinates. The room determines
   the shot and the tracer ends at that hit. The selected head and skin use the rig's own depth pass. Traversal v5

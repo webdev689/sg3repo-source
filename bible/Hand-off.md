@@ -83,14 +83,14 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[The Desktop App]]). Its installers are unsigned until the repository has the signing secrets, so Windows and the
   Mac warn before the first start. Tried only packed for Linux on SwiftShader, and its Settings part in Chromium.
 - **The audits of 19 and 20 December are fixed in main**, the third's too, and the sky's theme carries on after each
-  skirmish ([[The Sky's Music Carries On After Each Skirmish]]); firing shakes the view less, from the hip most of all
-  ([[Firing Shakes the View Less, From the Hip Most of All]]), not yet felt in play. The owner's to decide: whether the
-  end cards' smallest text, about 8 px on a phone held sideways, gets the pause screen's floor of 11 px. Left as they
-  are: the falls' sounds fetched again after each death outside, the blood's cache of 96 pictures (unmeasured past it),
-  old desktop releases kept in the bucket, and pause objectives the transmat's guide always replaces. Left unchecked:
-  whether the throw drill's other effects (`effects.ts`, `spatter.ts`, `trauma.ts`, `director.ts`) show at the wreck's
-  height, as its frag did. The protocol's version now moves with any edit to the mission's Rust, so open tabs reload
-  after each such deploy ([[Messages]]), and a deploy puts the page live before the rooms ([[Deploying]]). The owner's
-  step: check that Public Bot is off on the bot's page in the Discord Developer Portal; while it is on, anyone can add
-  the bot to a server and upload to it.
+  skirmish ([[The Sky's Music Carries On After Each Skirmish]]); firing shakes the view a little less, the Gatling least
+  ([[Firing Shakes the View a Little Less, the Gatling Least]]), not yet felt in play. The owner's to decide: whether
+  the end cards' smallest text, about 8 px on a phone held sideways, gets the pause screen's floor of 11 px. Left as
+  they are: the falls' sounds fetched again after each death outside, the blood's cache of 96 pictures (unmeasured past
+  it), old desktop releases kept in the bucket, and pause objectives the transmat's guide always replaces. Left
+  unchecked: whether the throw drill's other effects (`effects.ts`, `spatter.ts`, `trauma.ts`, `director.ts`) show at
+  the wreck's height, as its frag did. The protocol's version now moves with any edit to the mission's Rust, so open
+  tabs reload after each such deploy ([[Messages]]), and a deploy puts the page live before the rooms ([[Deploying]]).
+  The owner's step: check that Public Bot is off on the bot's page in the Discord Developer Portal; while it is on,
+  anyone can add the bot to a server and upload to it.
 - The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).

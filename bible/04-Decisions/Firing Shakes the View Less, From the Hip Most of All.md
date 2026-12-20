@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-20
-status: in force
+status: replaced
 ---
 # Firing Shakes the View Less, From the Hip Most of All
+
+Replaced by [[Firing Shakes the View a Little Less, the Gatling Least]].
 
 > "Do me a favor also. I like screen shake, but it's way too intense when firing a weapon from the hip, needs
 > adjustment in ads also slighty"
