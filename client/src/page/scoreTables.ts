@@ -69,6 +69,13 @@ export const ECHOES: readonly (readonly [number, number, number])[] = [
   [0.117, 0.076, -0.27],
   [0.195, 0.043, 0.35],
 ];
+/** Each effect's share of the level its recording is levelled to (`soundMeasure.ts`), as No Shores' world sounds
+ *  have (its `combat/worldSounds.ts`): a footstep two-thirds, as if 3 m off, every other sound half as loud again. All
+ *  are lifted alike, so the mission's effects, the median of them, stand as loud against the music as they did
+ *  (measured offline). */
+export const STEP_LEVEL = 2 / 3;
+export const FIGHT_LEVEL = 1.5;
+export const EFFECTS_LIFT = 1.29;
 /** Each effect's own level, where it is not 1. */
 // prettier-ignore
 export const TRIM: Readonly<Record<string, number>> = {
@@ -91,12 +98,6 @@ export const RANK: Readonly<Record<string, number>> = {
 };
 /** The most effects that sound at once. */
 export const MOST_VOICES = 26;
-
-/** The limiter's curve: a soft tanh, the bus before it holding transients up to 2.5 full scale. */
-export const LIMITER = Float32Array.from(
-  { length: 8193 },
-  (_entry, i) => 0.763 * Math.tanh((0.928 * 1.198 * (i - 4096)) / (0.4 * 4096 * 0.763)),
-);
 
 /** The mixer's own seeded generator, which strays the effects' pitch, so a run sounds the same each time. */
 export class Wobble {

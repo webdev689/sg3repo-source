@@ -1,0 +1,42 @@
+---
+type: decision
+date: 2026-12-20
+status: in force
+---
+# Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores'
+
+> "Pretty much all audio is broken, footsteps are way too loud"
+
+> "What do you think is wrong with the audio system? No Shores never really struggled with it."
+
+Told that Stargrim's sounds come from four sources, each levelled its own way, where No Shores levels every sound by
+one rule and holds the whole mix under one ceiling, and offered to "bring over No Shores' approach. Every sound would
+be levelled by one rule and the whole mix would play under one ceiling", the owner:
+
+> "Let's do that while I ask chatgpt about the music"
+
+## What it settles
+
+- **Every sound effect is levelled by No Shores' rule** as it plays: its recording's peak to 0.3, unless its loudest
+  20 ms would then pass -24 dBFS. This takes the place of each file's own level: the v3 mix's per-take levels and
+  trims, the v15 studio's, and the Freesound picks' match to the take they replace.
+- **Footsteps play under the rest**, as No Shores' do.
+- **The whole mix is held 1 dB under full scale** by one limiter, No Shores' ceiling, in place of the soft clipper.
+
+This changes one of Claude's calls in [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]: the v3 takes
+no longer play at the levels the game gave them on 18 December.
+
+## Claude's calls
+
+| Call | Value | Why |
+| --- | --- | --- |
+| A footstep's share of the rule's level | 2/3 | No Shores' own: its steps are heard as from 3 m off |
+| Every other effect's share | 1.5 | No Shores' own: its fights' sounds are heard half as loud again as recorded |
+| All effects lifted alike | 2.2 dB | The mission's effects, the median of them, stand as loud against the music as they did (measured offline) |
+| What keeps its own gain | Each use's gain in the mix (a soft step under a step) and the code's trims (a foe's rifle under the player's) | They set one use against another, not a file's loudness |
+| What the rule does not level | The music, the room beds, the rescue's loops and the dialogue | No Shores levels its world's one-shots by it; its music and beds have their own levels |
+| A fight's many sounds at once | Held under -6 dBFS before the mix's ceiling | No Shores' own, for its world's sounds: a volley of shots peaks at -3 dBFS before the music joins it, where the mix's limiter alone let a sudden peak 1 dB past full scale before it closed (measured in Chromium) |
+| Under both | Everything plays as loud as it did | The soft clipper passed 1.112 of what it was sent under its knee, and the buses' sum keeps that gain; each limiter's own lift (2.9 and 0.57 dB, measured in Chromium) is taken back off after it |
+
+Links: [[The Hollow Orbit's Parts]], [[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]],
+[[Picking Sounds on Freesound]]

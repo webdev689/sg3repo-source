@@ -91,6 +91,11 @@ class Node {
   // eslint-disable-next-line id-length -- BiquadFilterNode.Q is a Web Audio property.
   Q = new Param();
   playbackRate = new Param();
+  threshold = new Param();
+  knee = new Param();
+  ratio = new Param();
+  attack = new Param();
+  release = new Param();
   loop = false;
   loopEnd = 0;
   buffer?: { file: string };
@@ -110,7 +115,9 @@ class Node {
   }
 }
 
-export function studio() {
+/** A stand-in mixer, each file recorded at the level `recorded` gives it, 0.063 where none: the rule's own, so it is
+ *  levelled by 1. */
+export function studio(recorded: Readonly<Record<string, number>> = {}) {
   const voices: Node[] = [];
   const files: ArtName[] = [];
   const decoded: string[] = [];
@@ -121,7 +128,7 @@ export function studio() {
     state: 'running',
     destination: make(),
     createGain: make,
-    createWaveShaper: make,
+    createDynamicsCompressor: make,
     createBiquadFilter: make,
     createStereoPanner: make,
     createDelay: make,
@@ -137,7 +144,8 @@ export function studio() {
       const length = Math.round(duration * rate);
       // The metal step is mono, as most of the mix is; the rest are stereo.
       const numberOfChannels = file === 'effects:metalstep' ? 1 : 2;
-      return Promise.resolve({ file, duration, length, sampleRate: rate, numberOfChannels });
+      const getChannelData = () => new Float32Array(2048).fill(recorded[file] ?? 0.063);
+      return Promise.resolve({ file, duration, length, sampleRate: rate, numberOfChannels, getChannelData });
     },
     suspend() {
       this.state = 'suspended';

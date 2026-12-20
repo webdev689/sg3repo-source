@@ -41,6 +41,9 @@ interface Mix {
 export interface Sample {
   readonly buffer: AudioBuffer;
   readonly gain: number;
+  /** A take's gain where it is used, apart from its file's level: a one-shot plays by the rule (`soundMeasure.ts`)
+   *  and this, where a sound built of several plays by its `gain`. */
+  readonly route?: number;
   readonly rate: number;
   /** A take built while one of its parts failed to load: it plays, and the next ask builds it again. */
   readonly partial?: boolean;
@@ -145,8 +148,9 @@ export class AudioBank {
       );
       this.decoded.set(key, pending);
     }
-    // Slot gain already includes the owner's dB adjustment.
-    let sample: Sample = { buffer: await pending, gain: slot.gain * (route.gain ?? 1), rate: route.rate ?? 1 };
+    // Slot gain already includes the owner's dB adjustment; the music and the loops play by it, a one-shot by the rule.
+    const own = route.gain ?? 1;
+    let sample: Sample = { buffer: await pending, gain: slot.gain * own, route: own, rate: route.rate ?? 1 };
     if (id === 'orbit.strafe') {
       this.assembling ??= fletcherSound(this.audio, this, sample).catch((error: unknown) => {
         this.assembling = undefined;

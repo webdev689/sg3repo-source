@@ -1,6 +1,6 @@
 // Mixer connections, limiting and phase-preserving transitions shared by music and effects.
 import type { Sample } from './audioBank.ts';
-import { LIMITER, ECHOES } from './scoreTables.ts';
+import { ECHOES } from './scoreTables.ts';
 
 /** A sound playing through a gain of its own: a cue's loop, a room's, or an effect, which `effect` names. */
 export interface Voice {
@@ -21,8 +21,8 @@ export interface Loop extends Voice {
   readonly settled: number;
 }
 
-/** The score's buses: the master and its limiter's input `out`, the effects dry and into the room's echoes, the
- *  music, the rooms' loops. */
+/** The score's buses: the master, under the mix's ceiling, the effects dry and into the room's echoes, the music, the
+ *  rooms' loops. */
 export interface Buses {
   readonly master: GainNode;
   readonly dry: GainNode;
@@ -49,15 +49,49 @@ export function gainOn(audio: BaseAudioContext, value: number, to: AudioNode): G
   return made;
 }
 
+/** The whole mix's limit, dBFS, as No Shores holds its own (its `game/uiSounds.ts`). A browser's limiter raises all
+ *  it passes by 0.6 of what it takes at full scale (0.57 dB, measured in Chromium); that is taken back off after it. */
+const MIX_TOP_DB = -1;
+export const MIX_KEPT = 10 ** ((0.6 * MIX_TOP_DB * (1 - 1 / 20)) / 20);
+/** The effects' own limit, dBFS, before the mix's: a fight's many sounds at once are held under about half of full
+ *  scale rather than clipped, as No Shores holds its world's. Its limiter raises all it passes, under its knee, by
+ *  2.9 dB (measured in Chromium), taken back off after it so the effects stand against the music as they did. */
+const EFFECTS_TOP_DB = -6;
+const EFFECTS_KEPT = 10 ** (-2.905 / 20);
+/** What no ear hears, under this many hertz: a recording's rumble is cut before the limiter, which would otherwise
+ *  hold everything down for it. */
+const SUBSONIC_HZ = 20;
+/** The cut's Q, dB: as flat as a filter of its order falls (Butterworth), raising nothing above it. */
+const FLAT_Q_DB = 20 * Math.log10(Math.SQRT1_2);
+/** How loud the buses' sum plays: as the soft clipper this limiter replaced played it, under its knee. */
+const SUM = 1.1117;
+
+/** A limiter into `to`: whatever peaks past `threshold` dBFS, softened over `knee` dB, is held there, at once, and let
+ *  go over a fifth of a second; the rumble under SUBSONIC_HZ cut before it. Sound goes into the node it returns. */
+function ceilingOf(audio: BaseAudioContext, threshold: number, knee: number, to: AudioNode): AudioNode {
+  const cut = audio.createBiquadFilter();
+  cut.type = 'highpass';
+  cut.frequency.value = SUBSONIC_HZ;
+  cut.Q.value = FLAT_Q_DB;
+  const limit = link(audio.createDynamicsCompressor(), to);
+  for (const [param, value] of [
+    [limit.threshold, threshold],
+    [limit.knee, knee],
+    [limit.ratio, 20],
+    [limit.attack, 0.002],
+    [limit.release, 0.2],
+  ] as const)
+    param.value = value;
+  return link(cut, limit);
+}
+
 /** The score's buses on `audio`, its master at `level`. */
 export function wire(audio: BaseAudioContext, level: number, voiceLevel: number): Buses {
-  const master = gainOn(audio, level, audio.destination);
-  // Preserve transients up to 2.5 full-scale at the bus before limiting.
-  const shaper = link(audio.createWaveShaper(), master);
-  shaper.curve = LIMITER;
-  shaper.oversample = '2x';
-  const out = gainOn(audio, 0.4, shaper);
-  const dry = gainOn(audio, 0.946, out);
+  // Every bus together is held under full scale rather than clipped; under it, as it was.
+  const top = ceilingOf(audio, MIX_TOP_DB, 0, gainOn(audio, MIX_KEPT, audio.destination));
+  const master = gainOn(audio, level, top);
+  const out = gainOn(audio, SUM, master);
+  const dry = gainOn(audio, 0.946, ceilingOf(audio, EFFECTS_TOP_DB, 3, gainOn(audio, EFFECTS_KEPT, out)));
   const field = gainOn(audio, 1, dry);
   const rifles = gainOn(audio, 1, field);
   const motors = link(audio.createBiquadFilter(), field);

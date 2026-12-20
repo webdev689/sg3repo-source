@@ -41,3 +41,6 @@ Each is the owner's to change.
 | v15 stays saved, its hashes in git, and is no longer played | The art |
 | Freesound sounds come in under CC0 only, as the v3 takes did, so the game owes no credit | [[Picking Sounds on Freesound]] |
 | Each new pick is cut to where it sounds, made mono and set to the loudness of the take it replaces, held 1 dB under full scale; the hum's loop crossfades over 1.5 seconds | [[Picking Sounds on Freesound]] |
+
+The levels of the second and fifth calls are changed by
+[[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']].

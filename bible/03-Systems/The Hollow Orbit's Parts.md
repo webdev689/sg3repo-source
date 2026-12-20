@@ -199,9 +199,12 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   score, the wreck, identity and signal its tension, and Hunt, Bulwark and Siege its battle loop, which carries its
   own percussion and lifts as the fighting does. Triage and Ossuary play their room bed alone, Pumps plays Hunt's loop
   and Quarantine the wreck's. Losing one layer leaves the others playing. The opening plays its own score from Opening
-  Kit v8, and the opening and arrival keep their picture clocks. Mono takes play 3 dB up, to make up for what the
-  centred panner takes. The 16 sounds the owner picked on Freesound ([[Picking Sounds on Freesound]]) play in place of
-  their takes, at the takes' levels, as `freesound/<cue>` from the art's table.
+  Kit v8, and the opening and arrival keep their picture clocks. Every effect is levelled by No Shores' rule as it
+  plays, a footstep under the rest, and the whole mix held under one ceiling
+  ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']], `page/soundMeasure.ts`,
+  `page/scoreMixer.ts`); the music and the loops keep their takes' levels. Mono takes play 3 dB up, to make up for
+  what the centred panner takes. The 16 sounds the owner picked on Freesound ([[Picking Sounds on Freesound]]) play in
+  place of their takes, as `freesound/<cue>` from the art's table.
   - In the wreck the pulse stays low through the vents and door impacts. A visible threat after the shutter
     opens brings in combat; with none, the cue follows the passage the player is in: Triage, Pumps, Quarantine
     or Ossuary. Walls, sealed plates and bends break the sightline. See `game/threatMusic.ts`.

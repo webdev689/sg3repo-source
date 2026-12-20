@@ -4,7 +4,7 @@ import { deflateSync } from 'node:zlib';
 import { AudioBank } from './audioBank.ts';
 import { Score } from './score.ts';
 import { manifest, mix, studio } from './scoreForTests.ts';
-import { TRIM } from './scoreTables.ts';
+import { EFFECTS_LIFT, FIGHT_LEVEL, STEP_LEVEL, TRIM } from './scoreTables.ts';
 
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 
@@ -133,7 +133,8 @@ test('shared takes keep phase, the battle loop lifts on action and plays on into
   score.fx('gatling');
   const shot = voices.at(-1)!;
   assert.equal(shot.buffer?.file, 'effects:rotary');
-  assert.equal(shot.next?.next?.gain.value, 0.29 * (0.9 * TRIM.gatling!));
+  // Levelled by the rule, not by its take's gain in the mix: the rotary's +6 dB trim no longer lifts it over the rest.
+  assert.ok(Math.abs(shot.next!.next!.gain.value - FIGHT_LEVEL * EFFECTS_LIFT * (0.9 * TRIM.gatling!)) < 1e-6);
   const base = 0.58 * 0.67 * 0.5;
   assert.deepEqual(hunt.next?.gain.targets.slice(-2), [
     [base * 1.18, shot.startTime],
@@ -172,6 +173,21 @@ test('a cut during the attack holds the playing level before fading to zero', as
   assert.equal(score.state().layers, 1);
 });
 
+test('a footstep recorded loud plays under a rifle recorded quiet, whatever their takes are set to in the mix', async () => {
+  const { audio, load, voices } = studio({ 'effects:metalstep': 0.8, 'effects:rotary': 0.05 });
+  const score = new Score(load);
+  score.unlock(audio);
+  await score.ready();
+  score.fx('step');
+  score.fx('auto');
+  const [step, shot] = voices;
+  // The step is mono, turned up by the 3 dB its centred panner takes back.
+  const heard = (voice: typeof step, recorded: number, channels: number) =>
+    (voice!.next!.next!.gain.value * recorded) / (channels === 1 ? Math.SQRT2 : 1);
+  const [stepped, fired] = [heard(step, 0.8, 1), heard(shot, 0.05, 2)];
+  assert.ok(Math.abs(stepped / fired - STEP_LEVEL / FIGHT_LEVEL) < 1e-6);
+});
+
 test('an actual contact pans once, shares a cooldown and follows the new ground', async () => {
   const { audio, load, context, voices } = studio();
   const score = new Score(load);
@@ -183,7 +199,9 @@ test('an actual contact pans once, shares a cooldown and follows the new ground'
   assert.equal(voices.length, 1);
   assert.equal(voices[0]?.buffer?.file, 'effects:metalstep');
   assert.equal(voices[0]?.next?.pan.value, -0.16);
-  assert.equal(voices[0]?.next?.next?.gain.value, mix.slots.metalstep.gain * Math.SQRT2 * 0.9 * (TRIM['step'] ?? 1));
+  // A footstep plays at two-thirds of the rule's level, under every other sound's half as loud again.
+  const stepped = STEP_LEVEL * EFFECTS_LIFT * Math.SQRT2 * 0.9 * (TRIM['step'] ?? 1);
+  assert.ok(Math.abs(voices[0].next.next!.gain.value - stepped) < 1e-6);
   context.currentTime += 0.31;
   score.cue('survey');
   await score.ready();

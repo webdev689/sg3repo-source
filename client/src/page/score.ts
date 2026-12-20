@@ -10,8 +10,11 @@ import { contactPan, isContact } from './contactSound.ts';
 import { HomeScore } from './homeScore.ts';
 import { fieldSound, FoleyBank } from './foley.ts';
 import { AudioBank, fetchAudio, type LoadAudio, type Sample } from './audioBank.ts';
+import { levelOf } from './soundMeasure.ts';
 import {
   Contacts,
+  EFFECTS_LIFT,
+  FIGHT_LEVEL,
   RANK,
   DEPTH,
   DUCK,
@@ -20,6 +23,7 @@ import {
   MOST_VOICES,
   SILENT,
   SPACE,
+  STEP_LEVEL,
   TAKES,
   TRIM,
   VARIATION,
@@ -329,7 +333,14 @@ export class Score {
           : fieldSound(name)
             ? buses.field
             : buses.dry;
-    const gain = gainOn(audio, sample.gain * mono * (mission ? 0.9 * (TRIM[name] ?? 1) : 1), bus);
+    // Every effect is levelled by one rule, as No Shores levels its own, not by its file's gain: its use keeps its own
+    // gain in the mix, and a footstep plays under the rest.
+    const level =
+      levelOf(sample.buffer) *
+      (sample.route ?? sample.gain) *
+      (name === 'step' ? STEP_LEVEL : FIGHT_LEVEL) *
+      EFFECTS_LIFT;
+    const gain = gainOn(audio, level * mono * (mission ? 0.9 * (TRIM[name] ?? 1) : 1), bus);
     const panner = link(audio.createStereoPanner(), gain);
     if (isContact(name)) contactPan(name, panner.pan, side, t);
     else panner.pan.value = side;
