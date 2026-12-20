@@ -101,13 +101,15 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   own percussion and lifts as the fighting does. Triage and Ossuary play their room bed alone, Pumps plays Hunt's loop
   and Quarantine the wreck's. Losing one layer leaves the others playing. The opening plays its own score from Opening
   Kit v8, and the opening and arrival keep their picture clocks. Mono takes play 3 dB up, to make up for what the
-  centred panner takes.
+  centred panner takes. The 16 sounds the owner picked on Freesound ([[Picking Sounds on Freesound]]) play in place of
+  their takes, at the takes' levels, as `freesound/<cue>` from the art's table.
   - In the wreck the pulse stays low through the vents and door impacts. A visible threat after the shutter
     opens brings in combat; with none, the cue follows the passage the player is in: Triage, Pumps, Quarantine
     or Ossuary. Walls, sealed plates and bends break the sightline. See `game/threatMusic.ts`.
   - Seventeen contact sounds follow the wreck, ducts and door: the v3 mix has no takes for them, so they still come
-    from the v15 studio (`studio/index`) until the owner's pass. Walking alternates feet on each surface's take. A jump,
-    ledge grab, slide, hard landing and boost have separate sounds. Aim and ready stay silent.
+    from the v15 studio (`studio/index`) until the owner's pass, but for the hull's flex and blind tap, now picks.
+    Walking alternates feet on each surface's take. A jump, ledge grab, slide, hard landing and boost have separate
+    sounds. Aim and ready stay silent.
   - **The dialogue's sounds and the player's name**, ChatGPT's v21 (`page/dialogueEffects.ts`,
     `platform/directions.ts`, `page/delivery.ts`, `game/speechTrack.ts`): each line of Search Four, the recovered tags,
     the archive and the eight debrief outcomes goes to `Score.blurb` as one take with its transcript, so its caption,

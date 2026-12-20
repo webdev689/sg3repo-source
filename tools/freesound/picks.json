@@ -1,1 +1,226 @@
-{}
+{
+  "freesound/alarm": {
+    "freesound": 882283,
+    "name": "Cartoon Siren Whistle",
+    "author": "Qvantor",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Qvantor/sounds/882283/",
+    "cut": [
+      0.0,
+      1.8
+    ],
+    "mono": true,
+    "gain": 2.4
+  },
+  "freesound/boost": {
+    "freesound": 763148,
+    "name": "jumpjet",
+    "author": "insanity54",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/insanity54/sounds/763148/",
+    "cut": [
+      0.0,
+      3.21
+    ],
+    "mono": true,
+    "gain": -0.6
+  },
+  "freesound/confirm": {
+    "freesound": 542044,
+    "name": "GASP_UI_Confirm.wav",
+    "author": "Rob_Marion",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Rob_Marion/sounds/542044/",
+    "cut": [
+      0.0,
+      0.35
+    ],
+    "mono": true,
+    "gain": -9.2
+  },
+  "freesound/damage": {
+    "freesound": 348242,
+    "name": "PUNCH-BOXING-03.wav",
+    "author": "newagesoup",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/newagesoup/sounds/348242/",
+    "cut": [
+      0.0,
+      0.25
+    ],
+    "mono": true,
+    "gain": -1.8
+  },
+  "freesound/glass": {
+    "freesound": 560768,
+    "name": "Breaking Glass 3",
+    "author": "Bricklover",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Bricklover/sounds/560768/",
+    "cut": [
+      0.06,
+      0.39
+    ],
+    "mono": true,
+    "gain": 5.1
+  },
+  "freesound/gritstep": {
+    "freesound": 828864,
+    "name": "gravel scrape",
+    "author": "wjb_88",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/wjb_88/sounds/828864/",
+    "cut": [
+      0.0,
+      0.49
+    ],
+    "mono": true,
+    "gain": 20.7
+  },
+  "freesound/hull.blindTap": {
+    "freesound": 410362,
+    "name": "Metal Knocking",
+    "author": "BenjaminNelan",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/BenjaminNelan/sounds/410362/",
+    "cut": [
+      0.18,
+      4.3
+    ],
+    "mono": true,
+    "gain": 10.0
+  },
+  "freesound/hull.hullFlex": {
+    "freesound": 697748,
+    "name": "METLImpt_Metal Impact Creak Resonant_SDFY_Metal Resonant.wav",
+    "author": "SoundDesignForYou",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/SoundDesignForYou/sounds/697748/",
+    "cut": [
+      0.05,
+      2.54
+    ],
+    "mono": true,
+    "gain": 3.1
+  },
+  "freesound/hum": {
+    "freesound": 389713,
+    "name": "Spaceship.wav",
+    "author": "suspensiondigital",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/suspensiondigital/sounds/389713/",
+    "cut": [
+      0.5,
+      12.5
+    ],
+    "mono": true,
+    "gain": 10.2,
+    "loop": 1.5
+  },
+  "freesound/insect": {
+    "freesound": 760564,
+    "name": "Insect",
+    "author": "NoisyRedFox",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/NoisyRedFox/sounds/760564/",
+    "cut": [
+      0.0,
+      0.29
+    ],
+    "mono": true,
+    "gain": -3.4
+  },
+  "freesound/landing": {
+    "freesound": 572459,
+    "name": "jump_land.wav",
+    "author": "nhill2003",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/nhill2003/sounds/572459/",
+    "cut": [
+      0.0,
+      0.39
+    ],
+    "mono": true,
+    "gain": -1.5
+  },
+  "freesound/rack": {
+    "freesound": 442847,
+    "name": "Gun Cock.wav",
+    "author": "krucifix",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/krucifix/sounds/442847/",
+    "cut": [
+      0.18,
+      0.43
+    ],
+    "mono": true,
+    "gain": -2.2
+  },
+  "freesound/rock": {
+    "freesound": 567250,
+    "name": "Dropping Rocks",
+    "author": "iwanPlays",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/iwanPlays/sounds/567250/",
+    "cut": [
+      0.0,
+      3.9
+    ],
+    "mono": true,
+    "gain": -3.3
+  },
+  "freesound/shriek": {
+    "freesound": 413826,
+    "name": "Chicken Scream - Roar",
+    "author": "Henlord",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Henlord/sounds/413826/",
+    "cut": [
+      0.0,
+      2.29
+    ],
+    "mono": true
+  },
+  "freesound/swap": {
+    "freesound": 542003,
+    "name": "GASP_Lock and Load.wav",
+    "author": "Rob_Marion",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Rob_Marion/sounds/542003/",
+    "cut": [
+      0.05,
+      0.33
+    ],
+    "mono": true,
+    "gain": 0.9
+  },
+  "freesound/throw": {
+    "freesound": 346373,
+    "name": "Throwing / Whip Effect",
+    "author": "denao270",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/denao270/sounds/346373/",
+    "cut": [
+      0.09,
+      0.2
+    ],
+    "mono": true,
+    "gain": 4.6
+  }
+}

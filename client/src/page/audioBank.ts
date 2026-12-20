@@ -49,7 +49,8 @@ export interface Sample {
 }
 
 // The owner's v3 mix plays everything it has a take for. Only the wreck's hull contacts, which it has none for,
-// still come from ChatGPT's v15 studio, until the owner's own pass replaces them.
+// still come from ChatGPT's v15 studio, until the owner's own pass replaces them. A slot the owner picked on
+// Freesound plays the pick in its place.
 const INDEXES = { 'audio-v3/index': 3, 'studio/index': 15 } as const;
 type Index = keyof typeof INDEXES;
 const FROM = { 'audio-v3/index': 'audio-v3/', 'studio/index': 'studio/' } as const;
@@ -128,10 +129,14 @@ export class AudioBank {
     if (!route?.slot) return;
     const slot = mix.slots[route.slot];
     if (!slot || !Object.hasOwn(mix.slots, route.slot)) throw Error(`Unknown audio slot ${route.slot}`);
-    const key = from + ':' + route.slot;
+    // The owner's Freesound pick for a slot plays in its take's place, cut to the take's loudness.
+    const pick = 'freesound/' + route.slot;
+    const picked = Object.hasOwn(ART, pick);
+    const key = picked ? pick : from + ':' + route.slot;
     let pending = this.decoded.get(key);
     if (!pending) {
-      pending = retryAudio(async () => this.audio.decodeAudioData(await this.bytes(slot, from)), this.recover).catch(
+      const read = async () => (picked ? this.load(pick as ArtName) : this.bytes(slot, from));
+      pending = retryAudio(async () => this.audio.decodeAudioData(await read()), this.recover).catch(
         (error: unknown) => {
           this.decoded.delete(key);
           throw error;

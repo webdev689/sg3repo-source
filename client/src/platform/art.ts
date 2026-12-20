@@ -111,6 +111,22 @@ export const ART = {
   'dialogue/scream': ['dialogue/scream.wav', 'b47fcafef1af9ec50fd7b8de841def3fd3c64ab1a2ab786f1324fbcb7e2c91ce', 60044],
   'dialogue/screech': ['dialogue/screech.wav', '3960890fe93e959f148c7dafb354f5b4303ab6a0f96263dac141745779f11f5c', 50444],
   'dialogue/static': ['dialogue/static.wav', '25b508fe4d69a9c0e06d2807563709ec6b766ef6ef83d28bb326e46effef78b1', 34604],
+  'freesound/alarm': ['freesound/alarm.mp3', '650e58f9dc395276f5fa43c322b3e7ad8a29d4501df531f77c174d58581c3ad7', 37004],
+  'freesound/boost': ['freesound/boost.mp3', 'e3a28ce12ac9a7dfe2a26447c3d88160595e1f682ebe25cde3d4c765303ea1c9', 65350],
+  'freesound/confirm': ['freesound/confirm.mp3', 'cbdbd2192b3d3ffb3c0e0262cb3830339c45b420a336e0b78b46f56ac1d2afa5', 8204],
+  'freesound/damage': ['freesound/damage.mp3', 'd9f15279561327d4459d13e85c0eca801e3157d71c8e89192fcb33e937e239e3', 6284],
+  'freesound/glass': ['freesound/glass.mp3', '10d491b74a1fce8df149e587b6ad159facb44fcf5e58d746696bce7bf3a5e56d', 8925],
+  'freesound/gritstep': ['freesound/gritstep.mp3', 'e23f3606b56c5aba08c8fd28f5a2751b870a0f87439bed9e882b10e790067f6b', 11015],
+  'freesound/hull.blindTap': ['freesound/hull.blindTap.mp3', '45d312150f7fd7917a225b9a8bedefc184abfc8da36d1eceaf116127e771d6ca', 87293],
+  'freesound/hull.hullFlex': ['freesound/hull.hullFlex.mp3', '5015a292432127f5f8d667a44fbb106ee7f1363aa4fc092c6df0afb8a649fc54', 51884],
+  'freesound/hum': ['freesound/hum.wav', '73f653b5dc9dff90a7cb99749545c2aebe1aef2cad2ae0257cffe754fbfeca0f', 600078],
+  'freesound/insect': ['freesound/insect.mp3', 'bd824adc4977fb61ad205da6888bea04e19d0360080134bdf7e920495031346a', 6835],
+  'freesound/landing': ['freesound/landing.mp3', '0f9beb3656dae0fc2c2193e7f7045e0466a7317687e8c59c198231a581c859f1', 9164],
+  'freesound/rack': ['freesound/rack.mp3', '6f3a533b06763dd3a1fecda0e6b36fcddb28e3864034e840df81b734047b97e0', 9970],
+  'freesound/rock': ['freesound/rock.mp3', '285b3009d9c9cbbda9e5e03cef7a4e9123fd335ac4cb2b8f4feee7b84d8cb4be', 79456],
+  'freesound/shriek': ['freesound/shriek.mp3', '2d890e02377000d88542da31fa23bad995779721556c7162a2c6f2c45d86af38', 47064],
+  'freesound/swap': ['freesound/swap.mp3', 'cdefb8dbfb8f9b177571f9171e7acac145d426878cb2105157f8f3f1742c3174', 7724],
+  'freesound/throw': ['freesound/throw.mp3', '8f56a0505087a28fe76a253c53e5e68e25ddcd8d6f0074631ad42bb4e92c6921', 5268],
 } as const satisfies Readonly<Record<string, readonly [string, string, number]>>;
 
 /** The name of a file of the art. */

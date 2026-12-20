@@ -70,6 +70,7 @@ const LENGTHS: Readonly<Record<string, number>> = {
   'audio-v3/battle': 38.4,
   'audio-v3/drill': 38.4,
   'audio-v3/hum': 25.6,
+  'freesound/hum': 12.5,
   'audio-v3/wind': 25.6,
   'audio-v3/rumble': 25.6,
 };
@@ -199,6 +200,16 @@ test('aliases share one decode, inherit final levels once and respect intentiona
   assert.equal(decoded.length, 2);
 });
 
+test("a slot the owner picked on Freesound plays the pick, at the take's gain, decoded once for its aliases", async () => {
+  const { audio, load, files, decoded } = studio();
+  const bank = new AudioBank(audio, load);
+  const [own, alias] = await Promise.all(['gritstep', 'orbit.dust'].map((id) => bank.buffer(id)));
+  assert.equal(own?.buffer, alias?.buffer);
+  assert.equal(own?.gain, mix.slots.gritstep.gain);
+  assert.deepEqual(decoded, ['freesound/gritstep']);
+  assert.ok(!files.includes('audio-v3/effects'), 'the take it replaces is not read');
+});
+
 test('a stale manifest and a failed individual file can be retried independently', async () => {
   const { audio, load, files } = studio();
   let stale = true;
@@ -243,7 +254,7 @@ test('bank rejects a file outside its own mix and an incomplete pack', async () 
   assert.deepEqual(files, []);
 });
 
-test('warm-up readies the v3 effects and the hull contacts it has no take for, and no music', async () => {
+test("warm-up readies the v3 effects, the owner's picks in their place and the hull contacts, and no music", async () => {
   const { audio, load, files } = studio();
   const bank = new AudioBank(audio, load);
   await bank.warm();
@@ -252,7 +263,7 @@ test('warm-up readies the v3 effects and the hull contacts it has no take for, a
   assert.equal(bank.peek('hull.doorHit1')?.gain, 0.5);
   assert.deepEqual(
     new Set(files),
-    new Set(['audio-v3/index', 'studio/index', 'audio-v3/effects', 'studio/hull.doorHit1']),
+    new Set(['audio-v3/index', 'studio/index', 'audio-v3/effects', 'freesound/gritstep', 'studio/hull.doorHit1']),
   );
   assert.equal(await bank.buffer('hull.unknown'), undefined);
 });
@@ -267,7 +278,7 @@ test('shared takes keep phase, the battle loop lifts on action and plays on into
   assert.equal(score.state().error, '');
   const [title, bridge] = voices;
   assert.equal(title?.buffer?.file, 'audio-v3/score');
-  assert.equal(bridge?.buffer?.file, 'audio-v3/hum');
+  assert.equal(bridge?.buffer?.file, 'freesound/hum', "the owner's pick for the hum");
   assert.equal(title?.next?.gain.value, 0.58 * 0.72 * 0.5);
   assert.equal(bridge?.next?.gain.value, 0.47 * 0.4);
   context.currentTime = 2.5;
@@ -351,7 +362,7 @@ test('an actual contact pans once, shares a cooldown and follows the new ground'
   score.cue('survey');
   await score.ready();
   score.fx('step');
-  assert.equal(voices.at(-1)?.buffer?.file, 'effects:gritstep');
+  assert.equal(voices.at(-1)?.buffer?.file, 'freesound/gritstep');
   assert.equal(voices.at(-1)?.next?.pan.value, 0.16);
   score.play('sentry-aim', 2);
   score.play('burst', 2);
