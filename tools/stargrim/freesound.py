@@ -29,8 +29,10 @@ LICENCES = {
     "CC0": re.compile(r"https://creativecommons\.org/publicdomain/zero/\d\.\d/"),
     "CC-BY": re.compile(r"https://creativecommons\.org/licenses/by/\d\.\d/"),
 }
-# A cut recording fades in and out over its ends, so a loop's seam or its first play never clicks.
-EDGE_S = 0.05
+# A cut recording fades in and out over its ends so it never clicks: in fast, to keep a hit's attack.
+FADE_IN_S, FADE_OUT_S = 0.005, 0.05
+# A cut turned up to its current sound's loudness is held 1 dB under full scale, so its peaks never clip.
+LIMIT = "alimiter=limit=0.891:level=disabled:latency=1:attack=1:release=30"
 
 
 def listed(path=CUES):
@@ -50,8 +52,17 @@ def picks_of(cue):
 
 
 def how(cue):
-    """What is done to a cue's picks on their way in, as their record keeps it: kept whole unless cut."""
-    return {"cut": cue["cut"], "mono": bool(cue.get("mono"))} if cue.get("cut") else {}
+    """What is done to a cue's picks on their way in, as their record keeps it: kept whole unless cut. A cut may
+    also be turned up or down by `gain` dB, and a `loop` crossfades its end into its start over that many seconds."""
+    if not cue.get("cut"):
+        return {}
+    return {"cut": cue["cut"], "mono": bool(cue.get("mono")),
+            **{key: cue[key] for key in ("gain", "loop") if cue.get(key)}}
+
+
+def ending(cue):
+    """A loop is a WAV at 24 kHz, as the game's other loops are: an MP3 pads its ends, which would gap every turn."""
+    return "wav" if cue.get("loop") else "mp3"
 
 
 def is_mp3(data):
@@ -89,21 +100,36 @@ def read(download, licences, cues):
         yield name, record, data, cues[cue]
 
 
-def cut_path(download, name):
-    return Path(download) / "picks" / (name.removeprefix("freesound/") + ".cut.mp3")
+def cut_path(download, name, cue):
+    return Path(download) / "picks" / (name.removeprefix("freesound/") + ".cut." + ending(cue))
 
 
-def cut(data, start, seconds, mono):
-    """The stretch of a recording its cue asks for, as an MP3: a long one is cut, so the game fetches and holds less."""
+def stretches(cue):
+    """ffmpeg's inputs for a cue's cut, each a stretch of the recording, and the filter graph that makes it [out]."""
+    start, seconds = cue["cut"]
+    level = f"volume={cue.get('gain', 0)}dB,{LIMIT}"
+    loop = cue.get("loop")
+    if not loop:
+        fades = f"afade=t=in:d={FADE_IN_S},afade=t=out:st={seconds - FADE_OUT_S}:d={FADE_OUT_S}"
+        return [(start, seconds)], f"[0]{fades},{level}[out]"
+    # The stretch after the loop's end fades out as its start fades in, so each turn runs on without a seam.
+    return [(start + seconds, loop), (start, seconds)], f"[0][1]acrossfade=d={loop}:c1=qsin:c2=qsin,{level}[out]"
+
+
+def cut(data, cue):
+    """The stretch of a recording its cue asks for: a long one is cut, so the game fetches and holds less."""
     if not shutil.which("ffmpeg"):
         sys.exit("ffmpeg is needed to cut a recording")
     with tempfile.TemporaryDirectory() as here:
-        source, out = Path(here) / "in.mp3", Path(here) / "out.mp3"
+        source, out = Path(here) / "in.mp3", Path(here) / f"out.{ending(cue)}"
         source.write_bytes(data)
-        fades = f"afade=t=in:d={EDGE_S},afade=t=out:st={seconds - EDGE_S}:d={EDGE_S}"
-        channels = ["-ac", "1"] if mono else []
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(start), "-t", str(seconds), "-i", str(source),
-                        *channels, "-af", fades, "-codec:a", "libmp3lame", "-b:a", "160k", str(out)], check=True)
+        inputs, graph = stretches(cue)
+        reads = [part for at, length in inputs for part in ("-ss", str(at), "-t", str(length), "-i", str(source))]
+        channels = ["-ac", "1"] if cue.get("mono") else []
+        wav = ["-ar", "24000", "-codec:a", "pcm_s16le"]
+        codec = wav if cue.get("loop") else ["-codec:a", "libmp3lame", "-b:a", "160k"]
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *reads, "-filter_complex", graph, "-map", "[out]", *channels,
+                        *codec, "-map_metadata", "-1", str(out)], check=True)
         return out.read_bytes()
 
 
@@ -113,8 +139,8 @@ def kept(name, record, before, rows):
     return rows.get(name) if before.get(name) == record else None
 
 
-def line(name, sha, size):
-    return f"  '{name}': ['{name}.mp3', '{sha}', {size}],"
+def line(name, source, sha, size):
+    return f"  '{name}': ['{source}', '{sha}', {size}],"
 
 
 def table_with(text, lines):
@@ -129,20 +155,20 @@ def stage(download, cues_path=CUES, record_path=RECORD, table_path=art.TABLE):
     licences, cues = listed(cues_path)
     before = json.loads(Path(record_path).read_text(encoding="utf-8"))
     text = Path(table_path).read_text(encoding="utf-8")
-    rows = {name: (sha, size) for name, _, sha, size in art.table(text) if name.startswith("freesound/")}
+    rows = {name: (source, sha, size) for name, source, sha, size in art.table(text) if name.startswith("freesound/")}
     record, lines, staged = {}, [], 0
     for name, each, data, cue in read(download, licences, cues):
         found = kept(name, each, before, rows)
         if not found:
             if cue.get("cut"):
-                if not cut_path(download, name).exists():
+                if not cut_path(download, name, cue).exists():
                     sys.exit(f"{name}: not cut yet: run freesound.py --cut first")
-                data = cut_path(download, name).read_bytes()
+                data = cut_path(download, name, cue).read_bytes()
             sha = hashlib.sha256(data).hexdigest()
-            target = Path(download) / "stage" / f"{sha}.mp3"
+            target = Path(download) / "stage" / f"{sha}.{ending(cue)}"
             target.parent.mkdir(exist_ok=True)
             target.write_bytes(data)
-            found, staged = (sha, len(data)), staged + 1
+            found, staged = (f"{name}.{ending(cue)}", sha, len(data)), staged + 1
         record[name] = each
         lines.append(line(name, *found))
     # A pick the download did not read keeps its line and record, while the list picks the same: one neither read nor
@@ -173,8 +199,7 @@ def main():
         before = json.loads(RECORD.read_text(encoding="utf-8"))
         for name, record, data, cue in read(download, licences, cues):
             if cue.get("cut") and before.get(name) != record:
-                start, seconds = cue["cut"]
-                cut_path(download, name).write_bytes(cut(data, start, seconds, cue.get("mono", False)))
+                cut_path(download, name, cue).write_bytes(cut(data, cue))
                 print(f"{name}: cut", flush=True)
         return
     print(f"{stage(download)} picks staged; the art's table and the picks' record written")

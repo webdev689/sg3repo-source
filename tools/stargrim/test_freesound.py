@@ -78,10 +78,32 @@ class FreesoundTests(unittest.TestCase):
                       [pick("wind", 9, "picks/wind.mp3")])
             with self.assertRaises(SystemExit):
                 run.stage()
-            freesound.cut_path(run.download, "freesound/wind").write_bytes(CUT)
+            freesound.cut_path(run.download, "freesound/wind", {}).write_bytes(CUT)
             run.stage()
             self.assertEqual(run.staged(), [f"{sha(CUT)}.mp3"])
             self.assertEqual(json.loads(run.record.read_text())["freesound/wind"]["cut"], [1, 6])
+
+    def test_a_loop_is_staged_as_a_wav_with_its_gain_and_crossfade_recorded(self):
+        with tempfile.TemporaryDirectory() as here:
+            cue = {"id": "hum", "picked": 5, "cut": [0.5, 12], "mono": True, "gain": 3.5, "loop": 1.5}
+            run = Run(here, [cue], [pick("hum", 5, "picks/hum.mp3")])
+            freesound.cut_path(run.download, "freesound/hum", cue).write_bytes(CUT)
+            run.stage()
+            self.assertEqual(run.staged(), [f"{sha(CUT)}.wav"])
+            self.assertIn(f"  'freesound/hum': ['freesound/hum.wav', '{sha(CUT)}', {len(CUT)}],", run.table.read_text())
+            record = json.loads(run.record.read_text())["freesound/hum"]
+            self.assertEqual((record["gain"], record["loop"]), (3.5, 1.5))
+
+    def test_a_cut_reads_its_stretches_and_a_loop_crossfades_its_end_into_its_start(self):
+        inputs, graph = freesound.stretches({"cut": [0.2, 1], "gain": -2})
+        self.assertEqual(inputs, [(0.2, 1)])
+        self.assertIn("afade=t=out:st=0.95:d=0.05", graph)
+        self.assertIn("volume=-2dB", graph)
+        inputs, graph = freesound.stretches({"cut": [0.5, 12], "loop": 1.5})
+        # The stretch after the end comes first: it fades out over the start, which fades in.
+        self.assertEqual(inputs, [(12.5, 1.5), (0.5, 12)])
+        self.assertTrue(graph.startswith("[0][1]acrossfade=d=1.5"))
+        self.assertTrue(all("alimiter" in each for each in (graph, freesound.stretches({"cut": [0, 1]})[1])))
 
     def test_a_pick_already_in_the_art_the_same_way_is_kept_and_not_staged_again(self):
         with tempfile.TemporaryDirectory() as here:
