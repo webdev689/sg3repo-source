@@ -259,9 +259,17 @@ impl Run {
         self.strike_ground(x, z, STRIKE_RADIUS);
         for index in 0..self.host.len() {
             let foe = &self.host[index];
-            if foe.hp > 0. && foe.t >= 0. && foe.kind != Kind::Bulwark && hypot(&[x - foe.x, z - foe.z]) < STRIKE_RADIUS
-            {
+            let distance = hypot(&[x - foe.x, z - foe.z]);
+            if foe.t < 0. || foe.kind == Kind::Bulwark || distance >= STRIKE_RADIUS {
+                continue;
+            }
+            let standing = foe.hp > 0.;
+            if foe.kind == Kind::Soldier {
+                self.blast_soldier(index, distance, true);
+            } else if standing {
                 self.kill(index);
+            }
+            if standing {
                 self.hit = 1.;
                 self.hit_kind = HitKind::Kill;
             }

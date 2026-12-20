@@ -18,7 +18,7 @@ same to the bit wherever they run, so the room never has to correct a prediction
 ## How it works
 
 - The rules tick `TICK_HZ` times a second (60), and any timer counts ticks. `cargo xtask schema` writes the rate for
-  TypeScript as `generated/messages/ts/rules.ts`.
+  TypeScript along with the recovery reach and lift, set-down and revive durations in `generated/messages/ts/rules.ts`.
 - `mission::json::Fingerprint` is FNV-1a over the state as the mission writes it, each number by its eight
   little-endian bytes rather than its digits: what the mission pins its agreement's run to. The rules crate builds
   without the standard library and depends on nothing.

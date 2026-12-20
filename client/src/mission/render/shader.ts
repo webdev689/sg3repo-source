@@ -65,9 +65,7 @@ struct Varyings {
   return Varyings(vec4f(uv*2.-1.,.000001,1.),vec3f(0.),uv,vec3f(0.));
 }
 
-@vertex fn world_vertex(@location(0) pos: vec3f, @location(1) color: vec3f, @location(2) st: vec2f) -> Varyings {
-  var world=pos;
-  if(mode==2||mode==3){world+=frame.R*(st.x-.5)*color.x+vec3f(0.,(1.-st.y)*color.y,0.);}
+fn project_world(world: vec3f, color: vec3f, st: vec2f) -> Varyings {
   let v=world-frame.eye;
   let z=dot(v,frame.F);
   // A grounded sprite may carry an eye-ray depth adjustment for its
@@ -75,6 +73,20 @@ struct Varyings {
   // so the far plane stays at 750 m.
   let nearTerm=.09*select(1.,color.z,mode==2);
   return Varyings(vec4f(dot(v,frame.R)*frame.scale*.5625*frame.zoomX,dot(v,frame.U)*frame.scale*frame.zoomY,nearTerm*.5-z*.00006,z),color,st,world);
+}
+
+@vertex fn world_vertex(@location(0) pos: vec3f, @location(1) color: vec3f, @location(2) st: vec2f) -> Varyings {
+  var world=pos;
+  if(mode==2||mode==3){world+=frame.R*(st.x-.5)*color.x+vec3f(0.,(1.-st.y)*color.y,0.);}
+  return project_world(world,color,st);
+}
+
+@vertex fn model_vertex(
+  @location(0) pos: vec3f, @location(1) color: vec3f, @location(2) st: vec2f,
+  @location(3) x: vec3f, @location(4) y: vec3f, @location(5) z: vec3f,
+  @location(6) origin: vec3f, @location(7) tint: vec3f,
+) -> Varyings {
+  return project_world(origin+mat3x3f(x,y,z)*pos,color*tint,st);
 }
 
 fn hash(p: vec2f) -> f32 { var p3=fract(p.xyx*vec3f(.1031,.103,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
@@ -117,6 +129,7 @@ fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
   var t=vec4f(0.);
   for(var i=0.;i<steps;i+=1.){t+=textureSampleGrad(tex,blended,uv+along*((i+.5)/steps-.5),along/steps,along/steps);}
   if(shape<.43){discard;}col=t.rgb/max(t.a,.001);
+  if(mode==6){col*=pigment;}
  }else{
   let cells=select(35.,20.,day>.5);let q=floor(world*cells);let grain=hash(q.xy+q.z*vec2f(3.47,7.1));
   col*=.95+.1*mix(grain,.5,smoothstep(.5,1.,span*cells));

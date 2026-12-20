@@ -1,0 +1,142 @@
+// Appended to the verified 1.84.0 HipFire live renderer. Per-gun chunks contain
+// a padded JSON directory, frame records, a dictionary of rows and a palette.
+const live = module.exports;
+const key = process.argv[2];
+const gun = key.endsWith('/Gatling') ? 'Gatling' : key.split('/')[0];
+const { up, down, lift, ms, fires, aimFires } = live.weapons[key];
+
+// ThirdPerson clip clocks. The two Crimson kits have planted reloads only.
+const reload = {
+  Crimson: Array(38).fill(40),
+  Gatling: Array(68).fill(40),
+  Dorset: [
+    94, 36, 36, 54, 44, 34, 34, 34, 34, 32, 30, 30, 30, 32, 52, 52, 40, 42, 40, 40, 40, 40, 40, 44, 44, 36, 44, 34, 36,
+    50, 56, 28, 40, 46, 62, 100,
+  ],
+  Jovian: [
+    100, 40, 40, 40, 60, 40, 40, 40, 40, 40, 60, 60, 40, 40, 40, 40, 40, 40, 40, 50, 40, 40, 40, 40, 40, 40, 40, 40, 40,
+    120,
+  ],
+  Saturnian: [
+    48, 52, 56, 46, 34, 50, 46, 46, 38, 38, 38, 52, 26, 28, 30, 34, 38, 42, 46, 60, 64, 52, 42, 30, 34, 40, 46, 52, 52,
+    52,
+  ],
+};
+
+const clips = {};
+let count = 0;
+function sequence(name, ms, pose, fires = [], moving = true) {
+  clips[name] = { start: count, ms, fires, moving, pose };
+  count += ms.length * 8 * (moving ? 13 : 1);
+}
+function transfer(name, duration) {
+  const n = duration / 20;
+  sequence(name, [...Array(n).fill(20), 0], (i) => {
+    const v = live.ease(i / n);
+    if (name === 'HipRaise') return { h: v };
+    if (name === 'HipLower') return { h: 1 - v };
+    return { h: name === 'HipToAim' ? 1 - v : 0, a: v };
+  });
+}
+sequence('Ready', [0], () => ({}));
+sequence('Hip', [0], () => ({ h: 1 }));
+sequence('ADS', [0], () => ({ a: 1 }));
+transfer('Raise', 220);
+transfer('HipRaise', up);
+transfer('HipToAim', lift);
+sequence('Fire', ms, (f) => ({ f, h: 1 }), fires);
+sequence('AimFire', ms, (f) => ({ f, a: 1 }), aimFires);
+sequence('Sprint', Array(16).fill(40), (f) => ({ f, clip: 'Sprint' }), [], false);
+sequence(
+  'Reload',
+  reload[gun],
+  (f, moving) => ({ f, clip: moving ? 'WalkReload' : 'Reload' }),
+  [],
+  gun !== 'Gatling' && gun !== 'Crimson',
+);
+// HipLower has its own duration and sampling grid in the original renderer.
+transfer('HipLower', down);
+
+const base = live.create(key, { tone: 2 });
+const map = live.create(key, { tone: 2, uv: true });
+const contrast = live.create(key, { tone: 5 });
+const frames = new Uint32Array(81 * count);
+const palette = [];
+const colours = new Map();
+const rows = [0];
+const dictionary = new Map();
+
+// A palette entry stores native RGBA, a Commander head coordinate or skin
+// ramp index, and any muzzle flash or vapour that passes in front of it.
+function colour(pixel, body, marker, other, bodyFx, headFx) {
+  const x = marker & 255,
+    y = (marker >> 8) & 255;
+  const head = marker >>> 16 === 65535 && x >= 40 && x <= 56 && y >= 11 && y <= 25;
+  // Compare unoccluded passes to avoid recolouring contact shadows on the armour.
+  const shade = body && body !== other ? 1 + Math.min(6, Math.round((body & 255) / 40)) : 0;
+  const uv = head ? (x + 96 * y) | (shade << 16) : shade;
+  // A rear-facing muzzle may be in front of the collar but behind the head.
+  // Use the depth pass for the surface that will receive the light.
+  const after = head ? headFx : bodyFx;
+  const id = uv ? pixel + '/' + uv + '/' + after : pixel;
+  let index = colours.get(id);
+  if (index === undefined) {
+    index = colours.size;
+    if (index > 65535) throw Error('Field palette overflow: ' + key);
+    colours.set(id, index);
+    palette.push(pixel, uv, uv ? after : 0);
+  }
+  return index;
+}
+
+const line = new Uint16Array(97);
+const bytes = Buffer.from(line.buffer);
+function record(frame, state) {
+  const cell = base.cell(state);
+  const [x, y] = cell.anchor[0];
+  if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x >= 96 || y < 0 || y >= 80)
+    throw Error('Invalid weapon socket ' + JSON.stringify({ key, state, x, y }));
+  const pixels = live.flat(cell);
+  const projected = map.cell(state);
+  const mask = projected.frame;
+  const other = contrast.cell(state).frame;
+  let at = frame * 81;
+  frames[at++] = x | (y << 8);
+  for (let row = 0; row < 80; ++row) {
+    const start = row * 96;
+    let left = start,
+      right = start + 96;
+    while (left < right && !pixels[left] && !mask[left]) ++left;
+    if (left === right) {
+      ++at;
+      continue;
+    }
+    while (!pixels[right - 1] && !mask[right - 1]) --right;
+    line[0] = (left - start) | ((right - left) << 8);
+    for (let i = left; i < right; ++i)
+      line[1 + i - left] = colour(pixels[i], cell.frame[i], mask[i], other[i], cell.after[i], projected.after[i]);
+    const length = 1 + right - left;
+    const id = bytes.toString('latin1', 0, length * 2);
+    let offset = dictionary.get(id);
+    if (offset === undefined) {
+      offset = rows.length;
+      dictionary.set(id, offset);
+      for (let j = 0; j < length; ++j) rows.push(line[j]);
+    }
+    frames[at++] = offset;
+  }
+}
+for (const { start, ms, moving, pose } of Object.values(clips)) {
+  let frame = start;
+  for (let dir = 0; dir < 8; ++dir)
+    for (let step = -1; step < (moving ? 12 : 0); ++step)
+      for (let i = 0; i < ms.length; ++i)
+        record(frame++, { dir, step: Math.max(0, step), moving: step >= 0, ...pose(i, step >= 0) });
+}
+if (rows.length & 1) rows.push(0);
+const meta = JSON.stringify({ gun, clips, count, rows: rows.length, colours: colours.size });
+const header = Buffer.alloc(4 + Math.ceil(meta.length / 4) * 4, 32);
+header.writeUInt32LE(header.length);
+header.write(meta, 4);
+for (const chunk of [header, frames, new Uint16Array(rows), new Uint32Array(palette)])
+  process.stdout.write(Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength));

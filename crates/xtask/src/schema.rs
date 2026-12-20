@@ -60,9 +60,18 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     Ok(version)
 }
 
-/// The rules' tick rate, which the page plays its ticks at.
+/// Use the same rate, reach and action durations in the client and the simulation.
 fn rules_ts() -> String {
-    format!("// Made by `cargo xtask schema` from the rules.\nexport const TICK_HZ = {};\n", rules::TICK_HZ)
+    use rules::TICK_HZ;
+    use rules::recovery::{LIFT_TICKS, LOWER_TICKS, REACH, REVIVE_TICKS};
+    format!(
+        "// Made by `cargo xtask schema` from the rules.\n\
+         export const TICK_HZ = {TICK_HZ};\n\
+         export const RECOVERY_REACH = {REACH};\n\
+         export const LIFT_TICKS = {LIFT_TICKS};\n\
+         export const LOWER_TICKS = {LOWER_TICKS};\n\
+         export const REVIVE_TICKS = {REVIVE_TICKS};\n"
+    )
 }
 
 /// flatc's TypeScript, made fit for the toolchain, which runs TypeScript as it is: each relative import names the
@@ -234,6 +243,14 @@ mod tests {
 
     #[test]
     fn the_rules_are_written_as_their_tick_rate() {
-        assert_eq!(rules_ts(), "// Made by `cargo xtask schema` from the rules.\nexport const TICK_HZ = 60;\n");
+        assert_eq!(
+            rules_ts(),
+            "// Made by `cargo xtask schema` from the rules.\n\
+             export const TICK_HZ = 60;\n\
+             export const RECOVERY_REACH = 1.65;\n\
+             export const LIFT_TICKS = 126;\n\
+             export const LOWER_TICKS = 114;\n\
+             export const REVIVE_TICKS = 180;\n"
+        );
     }
 }

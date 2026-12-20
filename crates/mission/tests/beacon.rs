@@ -80,6 +80,7 @@ fn the_beacon_is_released_from_the_hand_and_lands_on_its_clock_from_every_look()
 #[test]
 fn orbital_delivery_must_be_collected_in_the_airlock_before_the_vault_opens() {
     let mut rig = Rig::new(file("Tala", Some(Gun::Jovian)), PLAIN);
+    rig.run.profile.rescue_done = true;
     rig.start(Step::Search);
     rig.run.player.z = 294.1;
     rig.command(Command::Use);

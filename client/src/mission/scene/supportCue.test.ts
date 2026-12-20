@@ -103,3 +103,38 @@ test('CAST has a clear touch target beside Use, Aim, Jump and Frag in the yard a
     }
   }
 });
+
+test('a linked recorder exposes a touch replay only in range and between lines', () => {
+  const { run } = fixture('survivors');
+  run.sites = [{ x: 24.7, z: 66, linked: true, progress: 1, radius: 3.5, alerted: true }];
+  run.p.x = 24.7;
+  const offered = (z: number) => {
+    run.p.z = z;
+    setFrame({ run, profile: { tags: 0 }, screen: REF_SCREEN } as unknown as Frame);
+    return touchButtons().some((key) => key[4] === 'e');
+  };
+  assert.equal(offered(69.5), false);
+  assert.equal(offered(69.49), true);
+  run.note = { who: 'Reyes  /  East recorder', text: 'Playing', born: 2, end: 7 };
+  assert.equal(offered(66), false);
+  run.note = null;
+  run.sites[0]!.linked = false;
+  assert.equal(offered(66), false);
+});
+
+test('exhaustion suppresses the boost affordance until the pilot can actually ignite', () => {
+  const { run } = fixture('breach');
+  run.p.stam = 15;
+  run.p.motion = { kind: 'fall', charge: 1 } as NonNullable<typeof run.p.motion>;
+  setFrame({ run, profile: { boostPack: true }, screen: REF_SCREEN } as unknown as Frame);
+  run.p.tired = true;
+  assert.equal(
+    touchButtons().some(([label]) => label === 'BOOST'),
+    false,
+  );
+  run.p.tired = false;
+  assert.equal(
+    touchButtons().some(([label]) => label === 'BOOST'),
+    true,
+  );
+});

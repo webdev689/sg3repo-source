@@ -6,8 +6,8 @@ use crate::parts::Frag;
 use crate::run::Run;
 use alloc::vec::Vec;
 
-// Longitudinal bulkheads protect the hangars. The yard's three pairs face down the slope.
-const ROWS: [(f64, f64); 10] = [
+// Longitudinal bulkheads protect the hangars. The yard's centre and flank panels screen the relay lanes.
+const ROWS: [(f64, f64); 14] = [
     (-10., 196.0),
     (10., 196.0),
     (-10., 70.0),
@@ -18,6 +18,10 @@ const ROWS: [(f64, f64); 10] = [
     (16., -108.),
     (-26., -119.),
     (26., -119.),
+    (-8., -109.),
+    (8., -109.),
+    (-31., -104.),
+    (29., -122.),
 ];
 const COUNT: usize = ROWS.len() * 4;
 const HOLD: usize = 24;
@@ -155,7 +159,7 @@ impl Damage {
         }
         out.close("]");
     }
-    fn nearest(&self, from: [f64; 3], dir: [f64; 3], mut end: f64) -> Option<(usize, f64)> {
+    pub(crate) fn nearest(&self, from: [f64; 3], dir: [f64; 3], mut end: f64) -> Option<(usize, f64)> {
         let mut hit = None;
         for (id, panel) in self.panels.iter().enumerate() {
             if panel.hp > 0
@@ -170,6 +174,12 @@ impl Damage {
 }
 
 impl Run {
+    /// The same live footprints used for bullets and blast occlusion. Expand by the
+    /// soldier's radius so a diagonal step cannot put a shoulder through a panel.
+    pub(crate) fn apron_blocked(&self, x: f64, z: f64, radius: f64) -> bool {
+        self.damage.rails().any(|b| b.z < -85. && (x - b.x).abs() < b.wx + radius && (z - b.z).abs() < b.wz + radius)
+    }
+
     /// Vertical cover at the sample, measured from grade. A moving body samples its own footprint.
     #[must_use]
     pub fn cover_at(&self, x: f64, z: f64) -> f64 {

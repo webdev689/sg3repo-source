@@ -207,6 +207,7 @@ fn a_reload_continues_through_the_vault_reveal() {
 #[test]
 fn a_spent_pilot_cannot_sprint_until_rested() {
     let mut rig = Rig::kestrel(PLAIN);
+    rig.run.profile.rescue_done = true;
     rig.start(Step::Search);
     let sprint = Held { z: 1.0, sprint: true, ..IDLE };
     rig.run.player.stam = 1.02;

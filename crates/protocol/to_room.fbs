@@ -11,12 +11,13 @@ enum Options : ubyte (bit_flags) {
   Steady,
 }
 
-// What a tick holds besides its numbers: sprint, aim and fire held, and whether it carries a look.
+// What a tick holds besides its numbers: sprint, aim, fire and interact held, and whether it carries a look.
 enum Flags : ubyte (bit_flags) {
   Sprint,
   Aim,
   Fire,
   Look,
+  Interact,
 }
 
 // What the player holds through a tick, exact as the page stepped its run with it: the move sideways and forward and

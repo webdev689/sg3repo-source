@@ -3,11 +3,12 @@
 import { deckLevel } from '../wreck/incline.ts';
 import type { MissionEnemy, MissionState } from '../../rules/mission.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
-import type { Particle, Spot, Trace } from '../run.ts';
+import { depthOf } from './destruction.ts';
+import type { Particle, Run, Spot, Trace } from '../run.ts';
 import { atan2, clamp, cos, hypot, max, min, pi, sin } from './shared.ts';
 
 type Sample = Pick<MissionState, 'p' | 'host' | 't' | 'trace' | 'frag' | 'support'> &
-  Partial<Pick<MissionState, 'ramps'>>;
+  Partial<Pick<MissionState, 'ramps' | 'marks'>> & { craters?: Readonly<Run['craters']> };
 export type Cut = Spot & {
   born: number;
   yaw: number;
@@ -16,12 +17,39 @@ export type Cut = Spot & {
   width: number;
   lift: number;
   tier: number;
+  baked?: boolean;
 };
+type Pool = Spot & { born: number; yaw: number; variant: number };
 type Wound = { next: number; pressure: number; latest: Cut; hp: number; sites: Cut[] };
 type Boot = Spot & { born: number; direction: number; strength: number };
 const deposits = new WeakMap<Particle[], Trauma>();
 export const surfaceFor = (fx: Particle[]) => deposits.get(fx);
 export const dryTime = 22;
+
+// First body or knee contact on each Deaths v2 strip. The impact starts at cel one.
+// A follow-up can ground the body before that contact, but never before the hit.
+const contact = {
+  chest: 15,
+  gut: 18,
+  back: 14,
+  neck: 18,
+  head: 21,
+  arm: 14,
+  elbow: 15,
+  leg: 14,
+  knee: 21,
+  cross: 10,
+  blast: 9,
+  gib: 9,
+  reach: 12,
+  crawl: 13,
+  clutch: 27,
+  sky: 9,
+} as const satisfies Record<NonNullable<MissionEnemy['fall']>, number>;
+function landed(e: MissionEnemy) {
+  if (e.kind !== 'soldier') return Hostiles.groundAt(e.kind, e.id);
+  return min((contact[e.fall ?? 'chest'] - 1) / 20, (e.finishAt ?? Infinity) + 0.25);
+}
 
 function angleOf(e: MissionEnemy, from: Spot) {
   return atan2(e.x - from.x, from.z - e.z);
@@ -31,16 +59,19 @@ function angleOf(e: MissionEnemy, from: Spot) {
 // nearest region of the silhouette before placing a wound or ejecting a fragment.
 function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
   const bug = e.kind === 'skitter',
+    soldier = e.kind === 'soldier',
     boss = e.kind === 'bulwark',
     lift = e.lift ?? 0,
+    origin =
+      lift + (soldier ? 0.018 + (hypot(e.x, e.z + 101) < 1.83 ? 0.121 : -depthOf(s.craters ?? [], e.x, e.z)) : 0),
     impact = s.support?.impact,
     blast = impact?.slot === 3 && impact.age < 0.1 ? impact : s.frag && s.frag.age >= 1.48 ? s.frag : null,
     yaw = shot ? s.p.yaw : angleOf(e, blast ?? s.p),
-    h = shot ? shot.y - lift : bug ? 0.37 : 1.06,
-    height = boss && shot ? shot.y : bug ? clamp(h, 0.22, 0.55) : clamp(h, 0.26, 1.47),
+    h = shot ? shot.y - origin : bug ? 0.37 : 1.06,
+    height = boss && shot ? shot.y : bug ? clamp(h, 0.22, 0.55) : clamp(h, 0.26, soldier ? 1.81 : 1.47),
     lateral = shot ? cos(yaw) * (shot.x - e.x) + sin(yaw) * (shot.z - e.z) : 0,
     side = Math.abs(lateral) > 0.03 ? Math.sign(lateral) : e.id & 1 ? 1 : -1,
-    radius = bug ? 0.29 : height > 1.25 ? 0.07 : height < 0.72 ? 0.13 : 0.23,
+    radius = bug ? 0.29 : height > (soldier ? 1.52 : 1.25) ? 0.07 : height < 0.72 ? 0.13 : 0.23,
     width = boss ? lateral : clamp(lateral, -radius, radius),
     born = shot?.born ?? s.t - (e.hp <= 0 ? e.age : 0.16 - e.hurt);
   return {
@@ -52,11 +83,15 @@ function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
     height,
     width,
     lift: max(0, lift - deckLevel(s.ramps ?? [], e.x, e.z)),
+    // Deaths v2 already paints one lethal spray. Transfer only its flat spatter
+    // here so the ground keeps the stain after the body falls out of view.
+    baked: soldier && e.hp <= 0,
     tier: e.hp <= 0 ? (shot && shot.kind !== 'Gatling' ? 2 : 3) : e.hp < e.full * 0.5 ? 1 : 0,
   };
 }
 
 export class Trauma {
+  readonly pools = new Map<number, Pool>();
   readonly wounds = new Map<number, Wound>();
   readonly spray: Cut[] = [];
   readonly drips: Cut[] = [];
@@ -71,6 +106,14 @@ export class Trauma {
     const shot = s.trace?.impact && s.trace.born > this.last && s.t - s.trace.born <= 0.12 ? s.trace : null;
     for (const e of s.host) {
       if (e.t < 0 || e.hp >= e.full) continue;
+      // The room retires old off-camera actors. Their first landing is a world
+      // contact, independent of that roster and of later camera turns.
+      if (e.kind === 'soldier' && e.hp <= 0 && !this.pools.has(e.id)) {
+        const age = e.age - landed(e);
+        if (age >= 0) {
+          this.pools.set(e.id, { x: e.x, z: e.z, born: s.t - age, yaw: e.downYaw ?? s.p.yaw, variant: 5 + (e.id % 3) });
+        }
+      }
       let w = this.wounds.get(e.id);
       if (!w || w.hp > e.hp) {
         if (!w && (e.hp > 0 ? e.hurt <= 0 : e.age > 0.18)) continue;
@@ -88,7 +131,9 @@ export class Trauma {
         w = { latest: c, pressure, next: c.born + 0.1, hp: e.hp, sites };
         this.wounds.set(e.id, w);
       }
-      if (e.hp <= 0 || e.kind === 'bulwark' || s.t < w.next) continue;
+      // Soldier drips have room-owned trajectories. Keep the local impact scar and spray
+      // without duplicating those drops on every rendering client.
+      if (e.hp <= 0 || e.kind === 'bulwark' || e.kind === 'soldier' || s.t < w.next) continue;
       const a = w.latest,
         flow = w.pressure * (1 - (s.t - a.born) / dryTime);
       if (flow < 0.06) continue;
@@ -113,7 +158,7 @@ export class Trauma {
     }
   }
 
-  private soles({ p, t, host, ramps = [] }: Sample) {
+  private soles({ p, t, host, ramps = [], marks = [] }: Sample) {
     if (
       !this.step ||
       (p.motion && (p.motion.kind !== 'ground' || p.motion.height > deckLevel(ramps, p.x, p.z) + 0.04))
@@ -132,15 +177,31 @@ export class Trauma {
       z = p.z - sin(yaw) * side;
     // Use the actual landing frame. Even the left and right boots dry independently.
     const wet = host.some((e) => {
-      if (e.hp > 0 || (e.lift ?? 0) > deckLevel(ramps, e.x, e.z) + 0.1) return false;
-      const age = e.age - Hostiles.groundAt(e.kind, e.id);
+      if (e.kind === 'soldier' || e.hp > 0 || (e.lift ?? 0) > deckLevel(ramps, e.x, e.z) + 0.1) return false;
+      const age = e.age - landed(e);
       return (
         age >= 0 &&
         age < dryTime &&
         hypot(e.x - x, e.z - z) < (e.kind === 'skitter' ? 0.34 : 0.55) * min(1, 0.1 + age * 1.5)
       );
     });
-    if (wet) this.boots[this.left] = 0;
+    const trail = marks.some(
+      (m) =>
+        m.type === 'seep' &&
+        m.z < -85 &&
+        t >= m.born &&
+        t - m.born < dryTime &&
+        hypot(m.x - x, m.z - z) < m.radius * 0.85,
+    );
+    let pooled = false;
+    for (const pool of this.pools.values()) {
+      const age = t - pool.born;
+      if (age >= 0 && age < dryTime && hypot(pool.x - x, pool.z - z) < 0.55 * min(1, 0.1 + age * 1.5)) {
+        pooled = true;
+        break;
+      }
+    }
+    if (wet || trail || pooled) this.boots[this.left] = 0;
     const strength = this.boots[this.left]!;
     if (strength >= 3) return;
     this.prints.push({ x, z, strength, direction: (Math.round((yaw * 4) / pi) + 8) % 8, born: t });

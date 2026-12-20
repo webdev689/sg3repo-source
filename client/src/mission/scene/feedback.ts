@@ -4,7 +4,7 @@ import { wallInView } from '../wreck/bulkhead.ts';
 import { gold, ice, ink, rect, text, white } from './draw.ts';
 import { ctx, edge, prefs, run } from './frame.ts';
 import { abs, clamp, cos, ease, min, pi, sin } from './shared.ts';
-import { confirmed, injuries, swipes } from './signals.ts';
+import { confirmed, injuries, rifleLanes, swipes } from './signals.ts';
 
 const hot = '#ff593e';
 const dim = '#230814';
@@ -91,6 +91,29 @@ export function feedback() {
   }
   ctx.save();
   ctx.translate(384 + edge.x, 216 + edge.y);
+  // A pair of open brackets closes as the rifle settles. A three-round burst
+  // fills the gap. Keep each threat outside both the sights and the red hit arc.
+  for (const { yaw, progress, firing, remaining } of rifleLanes(run)) {
+    ctx.save();
+    ctx.rotate(yaw);
+    const gap = prefs.steady ? 4 : 9 - 6 * progress;
+    ctx.beginPath();
+    for (const side of [-1, 1]) {
+      ctx.moveTo(12 * side, -65);
+      ctx.lineTo(gap * side, -65);
+      ctx.lineTo(gap * side, -71);
+    }
+    stroke(firing ? '#ff8b55' : gold, 2);
+    if (firing) {
+      // Count down in place. A short magazine can end the burst early.
+      rect(-8, -63, 16, 6, ink);
+      for (let i = 0; i < 3; ++i) rect(i * 5 - 6, -62, 2, 4, i < remaining ? white : '#98573f');
+    } else {
+      rect(-11, -62, 22, 2, ink);
+      rect(-11 * progress, -62, 22 * progress, 2, gold);
+    }
+    ctx.restore();
+  }
   if (run.step !== 'strafe') {
     for (const { yaw, progress } of swipes(run.p, run.host, blocked)) {
       ctx.save();

@@ -41,6 +41,7 @@ impl Run {
         }
         if let Some((yaw, pitch)) = input.look
             && self.playable()
+            && !self.rescue_locked()
             && yaw.is_finite()
             && pitch.is_finite()
         {
@@ -118,7 +119,13 @@ impl Run {
         self.shake = max(0.0, self.shake - dt * 1.28);
         self.hit = max(0.0, self.hit - dt * 5.2);
         self.hurt = max(0.0, self.hurt - dt * 1.54);
-        self.motion(dt, held);
+        if !self.rescue_locked() {
+            self.motion(dt, held);
+        }
+        self.rescue_tick(held.interact);
+        if self.rescuing() {
+            return;
+        }
         self.check_playback();
         if step == Step::Orbit {
             return;
@@ -200,22 +207,11 @@ impl Run {
                 self.sound("alarm");
             }
             if t >= 23.0 {
-                for enemy in self.host.iter_mut().filter(|enemy| enemy.hp > 0.0) {
-                    enemy.kill_at = Some(1.55 + unit((enemy.z + 121.0) / 20.0) * 2.82);
-                }
                 self.enter(Step::Strafe);
             }
         }
         if step == Step::Strafe {
-            for index in 0..self.host.len() {
-                let enemy = &self.host[index];
-                if enemy.hp > 0.0 && enemy.kill_at.is_some_and(|at| t >= at) {
-                    let (x, z) = (enemy.x, enemy.z);
-                    self.kill(index);
-                    self.burst([x, 0.4, z], "#ffb054", 12, 4.0);
-                    self.shake = 0.16;
-                }
-            }
+            self.advance_fletcher(t);
             if t >= 6.3 {
                 self.enter(Step::Extract);
             }
@@ -256,12 +252,15 @@ impl Run {
 
     /// `motion(dt, i)`.
     fn motion(&mut self, dt: f64, held: &Held) {
+        // A passenger limits pace. Both perspectives still steer relative to the same player heading.
+        let carrying = self.carrying();
         self.player.yaw = angle(self.player.yaw + held.turn * dt * 2.2);
         self.player.pitch = clamp(self.player.pitch + held.tilt * dt * 1.62, -1.28, 1.26);
         let me = self.player;
         let (dx, df) = (held.x, held.z);
         let mag = hypot(&[dx, df]);
         let run = held.sprint
+            && !self.rescuing()
             && self.action != Action::Frag
             && !me.tired
             && me.stam > 1.0
@@ -295,7 +294,9 @@ impl Run {
             let raised = if held.aim && self.gun.is_some() && !busy && !me.motion.climbing() { 1.0 } else { 0.0 };
             self.aim = mix(self.aim, raised, 1.0 - libm::exp(-dt * 17.0));
         }
-        let top = if me.motion.low {
+        let top = if carrying {
+            1.65
+        } else if me.motion.low {
             1.84
         } else if run {
             6.25
@@ -340,6 +341,8 @@ impl Run {
 
     /// Sets the player down at `(x, z)` as far as the bay, the yard or the deck lets them.
     pub(crate) fn bound(&mut self, x: f64, z: f64) {
+        let in_bay = self.rescuing();
+        let carrying = self.carrying();
         let outside = self.outside();
         let open = self.step == Step::Survivors && self.route_clear();
         let beacon = !self.profile.drill && matches!(self.step, Step::Throw | Step::Inbound | Step::Heavy);
@@ -357,6 +360,7 @@ impl Run {
         } else {
             let end = match self.step {
                 // The closed pressure lock, not the approach to the rifle, stops the search.
+                Step::Search if in_bay => 426.55,
                 Step::Search => 284.55,
                 _ if beacon => -52.9,
                 Step::Throw => -13.4,
@@ -373,7 +377,9 @@ impl Run {
                 Step::Exit if self.door > 0.72 => -86.0,
                 _ => -79.0,
             };
-            let back = if beacon {
+            let back = if carrying {
+                431.75
+            } else if beacon {
                 -47.25
             } else if matches!(self.step, Step::Boss | Step::Exit) {
                 -52.9

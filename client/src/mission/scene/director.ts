@@ -35,6 +35,8 @@ export function rangeTicks() {
   // One indicator for the most urgent threat on each side of the player.
   const side: ({ d: number; a: number } | null)[] = [null, null];
   for (const e of host) {
+    // The rifle lane appears on a genuine lock, never on a footstep behind cover.
+    if (e.kind === 'soldier') continue;
     if (e.t < 0 || e.contact === 'scout' || e.hp <= 0 || s === 'strafe' || e.kind === 'bulwark') continue;
     const a = angle(atan2(e.x - p.x, p.z - e.z) - p.yaw);
     const d = near(e.x, e.z),

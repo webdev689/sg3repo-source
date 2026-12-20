@@ -9,6 +9,13 @@ export interface Voice {
   readonly effect?: string;
 }
 
+export interface Effect extends Voice {
+  readonly effect: string;
+  readonly actor?: number;
+  readonly start: number;
+  readonly pan: AudioParam;
+}
+
 export interface Loop extends Voice {
   readonly base: number;
   readonly settled: number;
@@ -19,10 +26,14 @@ export interface Loop extends Voice {
 export interface Buses {
   readonly master: GainNode;
   readonly dry: GainNode;
+  readonly field: GainNode;
+  readonly rifles: GainNode;
+  readonly motors: BiquadFilterNode;
   readonly speech: GainNode;
   readonly score: GainNode;
   readonly focus: GainNode;
   readonly home: GainNode;
+  readonly environment: GainNode;
   readonly roomBus: GainNode;
   readonly wet: GainNode;
 }
@@ -47,12 +58,22 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number)
   shaper.oversample = '2x';
   const out = gainOn(audio, 0.4, shaper);
   const dry = gainOn(audio, 0.946, out);
+  const field = gainOn(audio, 1, dry);
+  const rifles = gainOn(audio, 1, field);
+  const motors = link(audio.createBiquadFilter(), field);
+  motors.type = 'peaking';
+  motors.frequency.value = 1450;
+  motors.Q.value = 0.72;
+  motors.gain.value = 0;
   // Give speech its own send, independent of combat polyphony and room echoes.
   const speech = gainOn(audio, voiceLevel, out);
   // Dialogue and the effects envelope never cancel each other's automation.
   const focus = gainOn(audio, 1, out);
-  const score = gainOn(audio, 1, focus);
-  const roomBus = gainOn(audio, 1, focus);
+  // Keep the casualty's close sounds and dialogue audible as the blast
+  // swallows the room. This trim leaves speech and effect automation intact.
+  const environment = gainOn(audio, 1, focus);
+  const score = gainOn(audio, 1, environment);
+  const roomBus = gainOn(audio, 1, environment);
   const home = gainOn(audio, 0.82, focus);
   const wet = audio.createGain();
   wet.gain.value = 0;
@@ -69,7 +90,7 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number)
     line.delayTime.value = delay;
     wet.connect(line);
   }
-  return { master, dry, speech, score, roomBus, wet, focus, home };
+  return { master, dry, field, rifles, motors, speech, score, environment, roomBus, wet, focus, home };
 }
 
 /** Start a fade at the value actually playing, even in the middle of another fade. */
@@ -81,6 +102,13 @@ function ease(param: AudioParam, t: number, value: number, fade: number): void {
     param.setValueAtTime(held, t);
   }
   param.linearRampToValueAtTime(value, t + fade);
+}
+
+/** Rejoin a moving sound from the middle of its sample without a hard edge. */
+export function fadeIn(gain: GainNode, t: number): void {
+  const level = gain.gain.value;
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(level, t + 0.033);
 }
 
 export function release(voice: Voice, t: number, fade: number): void {
@@ -135,4 +163,64 @@ export function blend(
   };
   src.start(t, phase % sample.buffer.duration);
   return { src, gain, base, settled: t + fade };
+}
+
+// The radio makes a little space in enemy fire without softening the player's
+// weapon, the directional cues in a recording or a warning that they took a hit.
+// A cold speech render may have already spent part of the line on this clock.
+export class SpeechFocus {
+  private until = 0;
+  private gain = 0;
+
+  line(buses: Buses, now: number, voice: number, gain: number, until: number) {
+    this.until = until;
+    this.gain = gain;
+    this.mix(buses, now, voice);
+  }
+
+  adjust(buses: Buses, now: number, voice: number, gain = this.gain) {
+    if (now >= this.until) return;
+    this.gain = gain;
+    this.mix(buses, now, voice);
+  }
+
+  private mix(buses: Buses, now: number, voice: number) {
+    const strength = now < this.until ? Math.min(1, Math.max(0, this.gain) * voice) : 0;
+    const ease = (param: AudioParam, depth: number, base = 1) => {
+      param.cancelScheduledValues(now);
+      param.setTargetAtTime(base - depth * strength, now, strength ? 0.032 : 0.14);
+      if (strength) param.setTargetAtTime(base, this.until, 0.23);
+    };
+    ease(buses.focus.gain, 0.46);
+    ease(buses.field.gain, 0.19);
+    // Rifle bursts share Venn’s midrange. Pull only those transients
+    // back for the line, preserving the approaching engines and player fire.
+    ease(buses.rifles.gain, 0.64);
+    // Leave the low engine note intact. Only its radio band recedes,
+    // returning to a flat response as soon as Venn finishes.
+    ease(buses.motors.gain, 6.5, 0);
+  }
+}
+
+/** Lift the active loop or its percussion layer at a combat transient. */
+export function surge(current: string, track: Loop | null, intensity: Loop | null, t: number): void {
+  if (current === 'pumps') return;
+  if (!intensity) {
+    // The v3 battle loop carries its own percussion: lift the whole loop.
+    if (!track || !['hunt', 'siege', 'bulwark'].includes(current)) return;
+    const { gain, base } = track;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setTargetAtTime(base * 1.18, t, 0.115);
+    gain.gain.setTargetAtTime(base, t + 2.1, 0.89);
+    return;
+  }
+  const { gain, base } = intensity;
+  if (Reflect.has(gain.gain, 'cancelAndHoldAtTime')) gain.gain.cancelAndHoldAtTime(t);
+  else {
+    const value = gain.gain.value;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(value, t);
+  }
+  gain.gain.setTargetAtTime(base * 1.32, t, 0.145);
+  gain.gain.setTargetAtTime(base * 0.21, t + 2.15, 0.86);
 }

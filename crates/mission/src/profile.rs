@@ -10,6 +10,8 @@ use alloc::string::String;
 /// A pilot's file. `version` is always 3 and `pledge` always null, so neither is held.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Profile {
+    /// Hale has been carried to shelter and the shared Search checkpoint is now clear.
+    pub rescue_done: bool,
     pub seen_vault: bool,
     /// The team tags recovered, a bit each.
     pub tags: u32,
@@ -38,6 +40,7 @@ impl Profile {
     #[must_use]
     pub fn new_file() -> Self {
         Self {
+            rescue_done: false,
             seen_vault: false,
             tags: 0,
             alias: String::new(),
@@ -103,6 +106,9 @@ impl Profile {
         if let Some(steel) = self.steel {
             out.flag("steel", steel);
         }
+        if self.rescue_done {
+            out.flag("rescueDone", true);
+        }
         if self.boost_pack {
             out.flag("boostPack", true);
         }
@@ -153,6 +159,7 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
         planet.clone_into(&mut file.planet);
     }
     file.starter = raw.get("starter").and_then(Value::text).and_then(Gun::starter);
+    file.rescue_done = raw.get("rescueDone") == Some(&Value::Bool(true));
     file.boost_pack = raw.get("boostPack") == Some(&Value::Bool(true));
     file.vault_frags = raw
         .get("vaultFrags")

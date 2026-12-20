@@ -192,5 +192,78 @@ class StudioTests(unittest.TestCase):
             fetch.assert_called_once_with(self.cache, self.info)
 
 
+class RelayPackTests(unittest.TestCase):
+    def test_missing_animation_files_request_only_their_original_packs(self):
+        expected = {
+            "field": {"master"},
+            "palms": {"master"},
+            "rack": {"motion"},
+            "travel": {"motion", "master"},
+        }
+        rows = art.table(art.TABLE.read_text(encoding="utf-8"))
+        for recipe, packs in expected.items():
+            with self.subTest(recipe=recipe), tempfile.TemporaryDirectory() as folder:
+                paths = [path for _, path, *_ in rows if path.startswith(f"derived/{recipe}/")]
+                self.assertTrue(paths)
+                files = [(f"alias/{index}", path, sha(b"verified"), 8) for index, path in enumerate(paths)]
+                self.assertFalse(studio_kit.held(files))
+                payload = {Path(path).name: b"verified" for path in paths}
+                target = Path(folder) / "published"
+                with patch.object(art.intake, "locate") as find, patch.object(art.intake, "stage"), \
+                        patch.object(art.derive.modules()[recipe], "derive", return_value=payload):
+                    art.stage_files(files, Path(folder), target)
+                self.assertEqual(set(find.call_args.args[2]), packs)
+                self.assertEqual(art.check(files, target), [])
+
+    def test_the_panther_model_and_shared_paint_use_only_the_vehicle_pack(self):
+        rows = [row for row in art.table(art.TABLE.read_text()) if row[0] in {
+            "mission/field/armour", "mission/field/panther"}]
+        self.assertEqual(len(rows), 2)
+        self.assertFalse(studio_kit.held(rows))
+        # Both assets may be reused under a different name.
+        files = [("other/" + key, path, sha(b"truck"), 5) for key, path, *_ in rows]
+
+        def stage(folder, packs, _found, _replace):
+            self.assertEqual(set(packs), {"vehicle"})
+            sheet = folder / "vehicle/valley/assets/truck/panther.png"
+            sheet.parent.mkdir(parents=True)
+            sheet.write_bytes(b"truck")
+
+        with tempfile.TemporaryDirectory() as folder, patch.object(art.intake, "locate"), \
+                patch.object(art.intake, "stage", side_effect=stage), \
+                patch.object(studio_kit, "cached", side_effect=AssertionError("Unexpected studio request")), \
+                patch.object(art.derive.modules()["panther"], "derive", return_value={"exterior.bin": b"truck"}):
+            for i, subset in enumerate([files, files[:1], files[1:]]):
+                target = Path(folder) / str(i)
+                art.stage_files(subset, Path(folder), target)
+                self.assertEqual(art.check(subset, target), [])
+
+    def test_a_fresh_relay_deploy_uses_just_the_requested_sources(self):
+        rows = [row for row in art.table(art.TABLE.read_text()) if row[0].startswith(
+            ("mission/field/sentry/", "mission/aftermath/"))]
+        self.assertEqual(len(rows), 8)
+        self.assertFalse(studio_kit.held(rows))
+        files = [(key, path, sha(b"verified"), 8) for key, path, *_ in rows]
+
+        def bake(folder, recipes):
+            self.assertEqual(recipes, {"soldier", "aftermath", "foley"})
+            for _, path, *_ in files:
+                dest = folder / path
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(b"verified")
+
+        with tempfile.TemporaryDirectory() as folder, patch.object(art.intake, "locate") as find, \
+                patch.object(art.intake, "stage"), patch.object(art.derive, "derive", side_effect=bake):
+            target = Path(folder) / "published"
+            art.stage_files(files, Path(folder), target)
+            self.assertEqual(set(find.call_args.args[2]), {"master", "aftermath"})
+            self.assertTrue(find.call_args.args[4])
+            self.assertEqual(art.check(files, target), [])
+            blocked = Path(folder) / "corrupt"
+            with self.assertRaisesRegex(ValueError, "verification"):
+                art.stage_files(rows, Path(folder), blocked)
+            self.assertFalse(blocked.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

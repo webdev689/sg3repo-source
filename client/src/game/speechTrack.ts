@@ -35,8 +35,10 @@ export class SpeechTrack {
   private current: Performed | null = null;
   private time = 0;
   private readonly send: (command: Command) => void;
+  private readonly keyRadio: (() => void) | undefined;
 
-  constructor(send: (command: Command) => void) {
+  constructor(send: (command: Command) => void, keyRadio?: () => void) {
+    this.keyRadio = keyRadio;
     this.send = send;
   }
 
@@ -69,6 +71,17 @@ export class SpeechTrack {
     const line = voice(run, note);
     if (!line) return this.stop();
     this.current = note;
-    this.send({ kind: 'blurb', line, offset: Math.max(0, t - note.born) });
+    const offset = Math.max(0, t - note.born);
+    // The older room prompt can fall halfway through the player's reply. Only key
+    // a new transmission, never an offset resume. Drills retain the room's own FX.
+    if (
+      offset < 0.04 &&
+      line.speaker === 'Venn' &&
+      line.channel === 'radio' &&
+      !run.profile?.practice &&
+      !run.profile?.drill
+    )
+      this.keyRadio?.();
+    this.send({ kind: 'blurb', line, offset });
   }
 }

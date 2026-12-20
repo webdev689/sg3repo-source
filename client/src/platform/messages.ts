@@ -60,6 +60,22 @@ export interface BlurbLine {
   readonly beats?: readonly (readonly [number, number, string])[];
 }
 
+/** A single outdoor wound, fall or follow-up hit, using the same facing as the soldier. */
+export interface FallSound {
+  readonly actor: number;
+  readonly take: string;
+  readonly direction: number;
+  readonly pan: number;
+  readonly gain: number;
+}
+
+export interface RescueSound {
+  readonly phase: 'find' | 'lift' | 'carry' | 'lower' | 'blast' | 'aid' | 'revive' | 'loss';
+  readonly age: number;
+  readonly wire: { readonly pan: number; readonly gain: number };
+  readonly body: { readonly pan: number; readonly gain: number };
+}
+
 /** What the game asks of the mission's score, The Hollow Orbit's `Score`: speak or clear a blurb, change cue, play
  *  `voice` at `pan`, from -1, left, to 1; pause the score, or play on; set its volume, from 0 to 1. */
 export type ScoreCommand =
@@ -75,6 +91,9 @@ export type ScoreCommand =
   | { readonly kind: 'home'; readonly action: 'prepare' | 'transmit' | 'stop' | number }
   | { readonly kind: 'cue'; readonly name: string }
   | { readonly kind: 'fx'; readonly voice: string; readonly pan: number }
+  | { readonly kind: 'panthers'; readonly offset: number | null; readonly pan: number; readonly rear?: boolean }
+  | { readonly kind: 'rescue'; readonly cue: RescueSound | null }
+  | { readonly kind: 'aftermath'; readonly cue: FallSound | 'prepare' | null }
   | { readonly kind: 'pause'; readonly paused: boolean }
   | { readonly kind: 'volume'; readonly level: number; readonly speech?: number };
 
@@ -173,6 +192,10 @@ export interface Paused {
   /** The fallen whose tag is in reach, or null. */
   readonly recover: { readonly id: number; readonly name: string } | null;
   readonly wave: number;
+  /** While Hale is down this replaces the search and equipment orders. */
+  readonly rescue?: { readonly order: string; readonly action: string; readonly hint: string };
+  /** Local guidance at pause time, after the final relay has been cleared. */
+  readonly transmat?: { readonly order: string; readonly action: string; readonly hint: string };
   /** The caption last heard, or null. */
   readonly note: { readonly who: string; readonly text: string } | null;
   /** The starting gun and the Gatling, each null while not carried. */

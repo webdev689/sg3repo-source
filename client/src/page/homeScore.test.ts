@@ -108,7 +108,7 @@ test('returning from the deck starts only the court loop and keeps the tail of t
 
 test('preloading preserves Venn’s line, flight ends it and the court tracks one moving speaker', () => {
   const { audio, starts, stops } = player();
-  const levels: number[] = [];
+  const envelopes: [number, number][][] = [];
   const pans: number[] = [];
   const context = {
     ...audio,
@@ -116,10 +116,17 @@ test('preloading preserves Venn’s line, flight ends it and the court tracks on
     addEventListener() {},
     createGain() {
       const node = audio.createGain();
-      return { ...node, gain: { ...node.gain, setTargetAtTime: (value: number) => levels.push(value) } };
+      const targets: [number, number][] = [];
+      envelopes.push(targets);
+      return {
+        ...node,
+        gain: { ...node.gain, setTargetAtTime: (value: number, when: number) => targets.push([value, when]) },
+      };
     },
     createWaveShaper: () => audio.createGain(),
-    createBiquadFilter: () => ({ ...audio.createGain(), frequency: {}, Q: {} }),
+    createBiquadFilter() {
+      return { ...this.createGain(), frequency: {}, Q: {} };
+    },
     createDelay: () => ({ ...audio.createGain(), delayTime: {} }),
     createStereoPanner() {
       const record = (value: number) => pans.push(value);
@@ -154,14 +161,33 @@ test('preloading preserves Venn’s line, flight ends it and the court tracks on
     { kind: 'home', action: 51 },
   ]);
   assert.deepEqual(stops, [1.022]);
+  for (const track of envelopes) track.length = 0;
   host.run([
     { kind: 'blurb', line: { ...line, speaker: 'Kit Alam' }, offset: 0, gain: 0.4, pan: -0.6 },
     { kind: 'blurbMove', gain: 0.23, pan: 0.51 },
     { kind: 'home', action: 'transmit' },
   ]);
   assert.equal(starts.length, 2);
-  // Speech attack, independent music dip and timed return, then the moving speaker.
-  assert.deepEqual(levels.slice(-4), [0.4, 1 - 0.46 * 0.4, 1, 0.23]);
+  // Track each gain independently. Moving the speaker must not restart the line or delay either release.
+  const dip = (depth: number, base = 1) => [
+    [base - depth * 0.4, 1],
+    [base, 2],
+    [base - depth * 0.23, 1],
+    [base, 2],
+  ];
+  assert.deepEqual(
+    new Set(envelopes.filter((track) => track.length)),
+    new Set([
+      [
+        [0.4, 1],
+        [0.23, 1],
+      ],
+      dip(0.46),
+      dip(0.19),
+      dip(0.64),
+      dip(6.5, 0),
+    ]),
+  );
   assert.deepEqual(pans.slice(-2), [-0.6, 0.51]);
   host.run([{ kind: 'home', action: 'stop' }]);
   assert.deepEqual(stops, [1.022, 1.022]);

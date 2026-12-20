@@ -25,6 +25,7 @@ fn shoot(rig: &mut Rig, index: usize) {
 #[test]
 fn distant_scouts_enter_the_ducts_and_wait_for_the_weapon_no_matter_how_long_it_takes() {
     let mut rig = Rig::kestrel(PLAIN);
+    rig.run.profile.rescue_done = true;
     rig.start(Step::Search);
     rig.run.player.z = 302.95;
     rig.tick(IDLE);
@@ -66,6 +67,7 @@ fn distant_scouts_enter_the_ducts_and_wait_for_the_weapon_no_matter_how_long_it_
 #[test]
 fn a_fast_pickup_does_not_erase_the_scout_and_shooting_it_prevents_its_return() {
     let mut rig = Rig::kestrel(PLAIN);
+    rig.run.profile.rescue_done = true;
     rig.start(Step::Search);
     rig.run.player.z = 302.95;
     rig.tick(IDLE);

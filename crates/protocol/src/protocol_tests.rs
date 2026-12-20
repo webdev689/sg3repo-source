@@ -33,6 +33,7 @@ fn inputs(first: u32, count: u32) -> Vec<Input> {
             sprint: n.is_multiple_of(2),
             aim: n.is_multiple_of(3),
             fire: n.is_multiple_of(5),
+            interact: n.is_multiple_of(7),
         },
         look: n.is_multiple_of(2).then(|| (f64::from(n) * 0.3, -0.0)),
         acts: acts(n),
@@ -41,14 +42,14 @@ fn inputs(first: u32, count: u32) -> Vec<Input> {
 }
 
 /// An input as compared: its numbers by their bits, so a zero's sign counts.
-type Bits = (u32, u64, [u64; 4], Option<[u64; 2]>, [bool; 3], Vec<Act>);
+type Bits = (u32, u64, [u64; 4], Option<[u64; 2]>, [bool; 4], Vec<Act>);
 
 fn bits(inputs: &[Input]) -> Vec<Bits> {
     let read = |input: &Input| {
-        let Held { x, z, turn, tilt, sprint, aim, fire } = input.tick.held;
+        let Held { x, z, turn, tilt, sprint, aim, fire, interact } = input.tick.held;
         let look = input.tick.look.map(|(yaw, pitch)| [yaw.to_bits(), pitch.to_bits()]);
         let numbers = [x, z, turn, tilt].map(f64::to_bits);
-        (input.sequence, input.fingerprint, numbers, look, [sprint, aim, fire], input.tick.acts.clone())
+        (input.sequence, input.fingerprint, numbers, look, [sprint, aim, fire, interact], input.tick.acts.clone())
     };
     inputs.iter().map(read).collect()
 }

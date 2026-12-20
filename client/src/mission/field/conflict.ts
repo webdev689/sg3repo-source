@@ -189,11 +189,11 @@ function escort(g: G, t: number, x: number, y: number, z: number, k: number, i: 
   g.glow(...pc(16.1, 0, 0.2), 2.23 * k, '#faca8f', 0.89);
 }
 /** A ground burst at (x, y, z), radius `r`, at phase `p` of its life (nothing outside [0, 1]). */
-export function burst(g: G, x: number, y: number, z: number, r: number, p: number, _t: number): void {
+export function burst(g: G, x: number, y: number, z: number, r: number, p: number, _t: number, light = 1): void {
   if (p < 0 || p > 1) return;
   const e = 1 - p;
-  g.glow(x, y + 0.45 * r, z, r * 3 * e, '#ff5b23', 1.8 * e);
-  g.glow(x, y + 0.3 * r, z, r * 2.1 * e, '#ffe294', 2.85 * e);
+  g.glow(x, y + 0.45 * r, z, r * 3 * e, '#ff5b23', 1.8 * e * light);
+  g.glow(x, y + 0.3 * r, z, r * 2.1 * e, '#ffe294', 2.85 * e * light);
   for (let i = 0; i < 10; i++) {
     const a = i * 2.4,
       rho = r * (1.2 + sin(53.21 * i) * 0.84),
@@ -208,7 +208,7 @@ export function burst(g: G, x: number, y: number, z: number, r: number, p: numbe
       [x + v * 0.81 * dx, y + h * v * (1.7 - v), z + v * 0.81 * dz],
       i % 3 ? '#d36b38' : '#422528',
     );
-    if (i < 6) g.glow(...k, r * 0.63, '#ff8a46', e * 1.3);
+    if (i < 6 && light > 0.2) g.glow(...k, r * 0.63, '#ff8a46', e * 1.3 * light);
   }
 }
 // Remote artillery. A staggered pair of rounds rises from each battery, curves over
@@ -251,12 +251,10 @@ function artillery(g: G, t: number) {
   }
 }
 /** The convoy, ships, firefight, bursts, cinders and sparks at clock `t`, seconds. */
-export function conflict(g: G, t: number): void {
+export function conflict(g: G, t: number, traffic = true): void {
   ships(g, t);
   artillery(g, t);
-  convoy(g, t, 0);
-  convoy(g, t, 1);
-  convoy(g, t, 2);
+  if (traffic) for (let i = 0; i < 3; i++) convoy(g, t, i);
   for (const [i, front] of fronts.entries()) {
     for (let j = 0; j < 3; j++) {
       const x = front.x + sin(j * 4.73 + i) * front.spread * 1.23;

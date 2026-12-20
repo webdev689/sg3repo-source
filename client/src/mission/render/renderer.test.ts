@@ -25,6 +25,8 @@ type Step =
   | { readonly pipeline: number }
   | { readonly group: number; readonly picture: unknown }
   | { readonly vertices: Buffer }
+  | { readonly poses: Buffer }
+  | { readonly instances: number; readonly start: number; readonly count: number }
   | { readonly draw: number; readonly first: number };
 
 /** A GPU that records what is asked of it: pipelines, buffers and their contents, textures, uploads, each frame pass's
@@ -34,6 +36,7 @@ function recordingDevice() {
   const pipelines: Pipeline[] = [],
     buffers: Buffer[] = [],
     textures: Texture[] = [],
+    writes: [Buffer, number][] = [],
     uploads: [unknown, Texture][] = [],
     passes: Step[][] = [],
     drawnInto: GPURenderPassColorAttachment[] = [],
@@ -75,8 +78,10 @@ function recordingDevice() {
     createSampler: (desc: GPUSamplerDescriptor = {}) => (samplers.push(desc), desc),
     createBindGroup: ({ entries }: { entries: { resource: unknown }[] }) => ({ entries }),
     queue: {
-      writeBuffer: (buffer: Buffer, offset: number, data: Float32Array, from = 0, count = data.length - from) =>
-        buffer.data.set(data.subarray(from, from + count), offset / 4),
+      writeBuffer: (buffer: Buffer, offset: number, data: Float32Array, from = 0, count = data.length - from) => {
+        buffer.data.set(data.subarray(from, from + count), offset / 4);
+        writes.push([buffer, count]);
+      },
       copyExternalImageToTexture: (from: { source: unknown }, to: { texture: Texture }) => {
         uploads.push([from.source, to.texture]);
         shows.set(to.texture, from.source);
@@ -104,8 +109,10 @@ function recordingDevice() {
             const texture = bound.entries?.[0]?.resource.texture;
             if (group === 1) steps.push({ group, picture: texture ? shows.get(texture) : undefined });
           },
-          setVertexBuffer: (_slot: number, vertices: Buffer) => steps.push({ vertices }),
-          draw: (count: number, _instances = 1, first = 0) => steps.push({ draw: count, first }),
+          setVertexBuffer: (slot: number, vertices: Buffer) =>
+            steps.push(slot === 1 ? { poses: vertices } : { vertices }),
+          draw: (count: number, instances = 1, first = 0, start?: number) =>
+            steps.push(start === undefined ? { draw: count, first } : { count, instances, start }),
           end: () => undefined,
         };
       },
@@ -115,7 +122,7 @@ function recordingDevice() {
     }),
   };
   const gpu = device as unknown as GPUDevice;
-  return { device: gpu, pipelines, buffers, textures, uploads, passes, drawnInto, copies, samplers, submitted };
+  return { device: gpu, pipelines, buffers, textures, uploads, writes, passes, drawnInto, copies, samplers, submitted };
 }
 
 /** The screen the world is drawn into. */
@@ -134,7 +141,7 @@ async function made() {
   return { ...gpu, g, frame };
 }
 
-test('five pipelines: the sky without a depth test, plain, tile and sprite with depth, glow added without writes', async () => {
+test('the sky skips depth, shapes, sprites and models write it, glow adds without writes', async () => {
   const { pipelines } = await made();
   const states = pipelines
     .filter(({ desc }) => desc.label !== 'mipmaps')
@@ -151,7 +158,17 @@ test('five pipelines: the sky without a depth test, plain, tile and sprite with 
     [1, 'greater-equal', true, false, 'none'],
     [2, 'greater-equal', true, false, 'none'],
     [5, 'greater-equal', false, true, 'none'],
+    [6, 'greater-equal', true, false, 'none'],
   ]);
+  const part = pipelines.find(({ mode }) => mode === 6)!.desc.vertex;
+  assert.equal(part.entryPoint, 'model_vertex');
+  const [, posing] = [...part.buffers!];
+  assert.equal(posing!.stepMode, 'instance');
+  assert.equal(posing!.arrayStride, 60);
+  assert.deepEqual(
+    [...posing!.attributes].map(({ offset }) => offset),
+    [0, 12, 24, 36, 48],
+  );
   assert.equal(pipelines[0]?.desc.vertex.entryPoint, 'sky_corner');
   assert.deepEqual(pipelines[4]?.desc.fragment?.targets, [
     {
@@ -169,11 +186,164 @@ test("edges are smoothed: every pipeline takes four samples a pixel, which the f
   const world = pipelines.filter(({ desc }) => desc.label !== 'mipmaps');
   assert.deepEqual(
     world.map(({ desc }) => desc.multisample?.count),
-    [4, 4, 4, 4, 4],
+    [4, 4, 4, 4, 4, 4],
   );
   assert.equal(drawnInto[0]?.resolveTarget, 'screen');
   assert.notEqual(drawnInto[0]?.view, 'screen');
   assert.equal(drawnInto[0]?.storeOp, 'discard');
+});
+
+test('poses from cached and moving models share one upload, one mesh draw per part, and one atlas', async () => {
+  const { g, passes, uploads, writes, copies, submitted } = await made();
+  const texture = picture('panther');
+  const hull = { texture, vertices: new Float32Array(24).fill(1) };
+  const mount = { texture, vertices: new Float32Array(48).fill(2) };
+  const pose = (mesh: typeof hull, x: number) =>
+    g.model(mesh, [0, 0, 1], [0, 1, 0], [-1, 0, 0], [x, 0, -149], [1, 0.5, 0.25]);
+  const paint = (x: number) => {
+    g.begin(CAM, true);
+    g.cache('standing', () => pose(hull, 10));
+    pose(mount, x);
+    pose(hull, x);
+    pose(hull, -x);
+    g.glow(0, 1, -149, 1, '#ffbb77');
+    g.end();
+  };
+  paint(4);
+  assert.deepEqual(
+    copies.map(([, level]) => level),
+    [1, 2],
+  );
+  assert.ok(copies.every(([atlas]) => atlas === uploads[0]![1]));
+  assert.equal(submitted[0]?.length, 2);
+  const steps = passes[0]!;
+  assert.deepEqual(
+    steps.filter((s) => 'pipeline' in s).map((s) => s.pipeline),
+    [4, 6, 5],
+  );
+  assert.deepEqual(
+    steps.filter((s) => 'instances' in s),
+    [
+      { count: 3, instances: 3, start: 0 },
+      { count: 6, instances: 1, start: 3 },
+    ],
+  );
+  const poses = steps.find((s) => 'poses' in s)!.poses;
+  assert.deepEqual([...poses.data.slice(0, 15)], [0, 0, 1, 0, 1, 0, -1, 0, 0, 10, 0, -149, 1, 0.5, 0.25]);
+  const xs = () => [0, 1, 2, 3].map((i) => poses.data[15 * i + 9]);
+  assert.deepEqual(xs(), [10, 4, -4, 4]);
+  paint(9);
+  assert.equal(copies.length, 2);
+  assert.equal(submitted[1]?.length, 1);
+  assert.deepEqual(xs(), [10, 9, -9, 9]);
+  assert.equal(uploads.length, 1);
+  assert.equal(writes.filter(([buffer]) => buffer === poses).length, 2);
+  for (const mesh of [hull, mount]) {
+    const part = steps.find((s) => 'vertices' in s && s.vertices.data[0] === mesh.vertices[0]);
+    assert.ok(part && 'vertices' in part);
+    assert.deepEqual(part.vertices.data, mesh.vertices);
+    assert.equal(writes.filter(([buffer]) => buffer === part.vertices).length, 1);
+  }
+});
+
+test('a growing formation replaces only its poses and releases hidden mesh buffers along with their textures', async () => {
+  const { g, passes, uploads, writes } = await made();
+  const mesh = { texture: picture('wheel'), vertices: new Float32Array(24) };
+  const paint = (n: number) => {
+    g.begin(CAM, true);
+    for (let i = 0; i < n; i++) g.model(mesh, [1, 0, 0], [0, 1, 0], [0, 0, 1], [i, 0, -20], [1, 1, 1]);
+    g.end();
+    return passes.at(-1)!;
+  };
+  const a = paint(1);
+  const b = paint(12);
+  const part = a.find((s) => 'vertices' in s)!.vertices;
+  const old = a.find((s) => 'poses' in s)!.poses;
+  const current = b.find((s) => 'poses' in s)!.poses;
+  assert.ok(old.destroyed);
+  assert.equal(part, b.find((s) => 'vertices' in s)!.vertices);
+  assert.deepEqual(
+    b.find((s) => 'instances' in s),
+    { count: 3, instances: 12, start: 0 },
+  );
+  paint(2);
+  assert.deepEqual(
+    writes.filter(([buffer]) => buffer === current).map(([, size]) => size),
+    [180, 30],
+  );
+  for (let i = 0; i < 1200; i++) paint(0);
+  assert.ok(!passes.at(-1)!.some((s) => 'instances' in s));
+  assert.ok(part.destroyed);
+  assert.ok(current.destroyed);
+  assert.ok(uploads[0]![1].destroyed);
+  const visible = paint(1);
+  assert.notEqual(visible.find((s) => 'vertices' in s)!.vertices, part);
+  assert.equal(uploads.length, 2);
+});
+
+test('turning away culls all model traffic, including cached poses, and turning back restores just the visible parts', async () => {
+  const { g, passes, buffers, uploads, writes } = await made();
+  const mesh = { texture: picture('barrel'), vertices: new Float32Array(24) };
+  // The third column points down -X so a 2m barrel can enter from outside the frame.
+  mesh.vertices[2] = 2;
+  const paint = (yaw: number) => {
+    g.begin({ ...CAM, yaw }, true);
+    const place = (x: number, z: number) => g.model(mesh, [0, 0, 1], [0, 1, 0], [-1, 0, 0], [x, 0, z], [1, 1, 1]);
+    g.cache('wrecks', () => {
+      place(0, -15);
+      place(12, -15);
+      place(14, -15);
+    });
+    place(-30, -15);
+    place(5, -820);
+    g.end();
+    return passes.at(-1)!;
+  };
+  assert.ok(!paint(Math.PI).some((s) => 'instances' in s));
+  assert.equal(uploads.length, 0);
+  assert.equal(buffers.length, 1, 'only frame uniforms');
+  const front = paint(0);
+  assert.deepEqual(
+    front.find((s) => 'instances' in s),
+    { count: 3, instances: 2, start: 0 },
+  );
+  const buffer = front.find((s) => 'poses' in s)!.poses;
+  assert.deepEqual([buffer.data[9], buffer.data[24]], [0, 12]);
+  assert.ok(!paint(Math.PI).some((s) => 'instances' in s));
+  assert.deepEqual(
+    paint(-Math.PI / 2).find((s) => 'instances' in s),
+    { count: 3, instances: 1, start: 0 },
+  );
+  assert.equal(buffer.data[9], -30);
+  assert.equal(uploads.length, 1);
+  assert.deepEqual(
+    writes.filter(([b]) => b === buffer).map(([, size]) => size),
+    [30, 15],
+  );
+});
+
+test('model culling accounts for wide phone and tall tablet projections at the same camera pose', async () => {
+  const { device, passes } = recordingDevice();
+  let view = screen;
+  const g = await renderer(device, () => view);
+  const mesh = { texture: picture('turret'), vertices: new Float32Array(24) };
+  const paint = (width: number, height: number) => {
+    view = { ...screen, width, height };
+    g.begin(CAM, true);
+    for (const [x, y] of [
+      [0, 1.6],
+      [12, 1.6],
+      [0, 8.25],
+      [0, -5.1],
+      [0, 11],
+    ] as const)
+      g.model(mesh, [1, 0, 0], [0, 1, 0], [0, 0, 1], [x, y, -15], [1, 1, 1]);
+    g.end();
+    return passes.at(-1)!.find((s) => 'instances' in s)?.instances;
+  };
+  assert.equal(paint(768, 432), 1);
+  assert.equal(paint(932, 432), 2);
+  assert.equal(paint(768, 576), 3);
 });
 
 test('a frame draws the sky, then every batch without its glow in the order named, the frame last, then the glows', async () => {

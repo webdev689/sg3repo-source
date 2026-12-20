@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,9 +18,11 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 if __package__:
-    from . import dialogue_takes, studio_kit
+    from . import derive, dialogue_takes, intake, studio_kit
 else:
+    import derive
     import dialogue_takes
+    import intake
     import studio_kit
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -88,6 +91,45 @@ def unserved(at, paths):
         return [path for path, answer in zip(paths, answers) if not answer]
 
 
+def stage_files(files, cache, target, kit=None):
+    """Resolve missing objects by their real source. Publish only a fully verified stage.
+
+    The studio archive predates the separate music and soldier packs. Derive only the
+    requested banks, even on a cold runner. Never require the studio ZIP for a rifle update.
+    """
+    if target.exists() or target.is_symlink() or target.resolve().is_relative_to(ROOT):
+        raise ValueError("Choose a new stage outside the checkout")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as folder:
+        scratch = Path(folder)
+        out = scratch / "runtime"
+        studio = studio_kit.held(files)
+        if studio:
+            studio_kit.stage(studio, kit or studio_kit.cached(cache), out)
+        separate = [row for row in files if row not in studio]
+        if separate:
+            packs = intake.read_rows("packs.tsv", "key")
+            volumes = intake.read_rows("delivery.tsv", "volume")
+            builders = derive.modules()
+            recipes = {path.split("/")[1] for _, path, *_ in separate if path.startswith("derived/")}
+            needed = {path.split("/")[0] for _, path, *_ in separate if not path.startswith("derived/")}
+            for recipe in recipes:
+                needed.update(builders[recipe].PACKS)
+            selected = {name: packs[name] for name in sorted(needed)}
+            found = intake.locate(cache, scratch, selected, volumes, kit is None)
+            sources = scratch / "packs"
+            intake.stage(sources, selected, found, False)
+            derive.derive(sources, recipes)
+            for _, path, *_ in separate:
+                dest = out / intake.safe_name(path)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(sources / path, dest)
+        missing = check(files, out)
+        if missing:
+            raise ValueError("Stage failed verification for " + ", ".join(missing))
+        out.rename(target)
+
+
 def put(files, at, bucket, cache, stage):
     """Puts each file the art at `at` does not serve into `bucket`, staged from the downloads in `cache` first, and
     asks the art for each again after."""
@@ -105,7 +147,7 @@ def put(files, at, bucket, cache, stage):
     # A missing dialogue recording alone must never trigger the 431 MB kit download.
     if not stage.exists() and any(name not in dialogue_takes.TAKES for name, *_ in missing):
         kit = [entry for entry in missing if entry[0] not in dialogue_takes.TAKES]
-        studio_kit.stage(kit, studio_kit.cached(cache), stage)
+        stage_files(kit, cache, stage)
     # Leave an existing v15 stage intact. Verify any supplied recordings like other staged files.
     takes = [entry for entry in missing if entry[0] in dialogue_takes.TAKES and not (stage / entry[1]).exists()]
     wrong = check([entry for entry in missing if entry not in takes], stage)
@@ -138,7 +180,7 @@ def main():
     if args.to and (not args.bucket or not args.cache):
         parser.error("--to needs --bucket and --cache")
     if args.kit:
-        studio_kit.stage(studio_kit.held(files), args.kit, args.stage)
+        stage_files(files, args.cache or args.kit.parent, args.stage, args.kit)
     if args.to:
         put(files, args.to.rstrip("/"), args.bucket, args.cache, args.stage)
         return

@@ -92,7 +92,7 @@ export const ports: Record<
 };
 
 /** The fire clip's time for a shot `age` seconds old: the Gatling's shots step through its nine bore poses. */
-export function cycle(s: WeaponState, age: number): number {
+export function cycle(s: WeaponState | Pick<WeaponState, 'gun' | 'ammo'>, age: number): number {
   if (s.gun !== 'Gatling') return age;
   const j = (guns['Gatling']!.mag - (s.ammo ?? 71) + 8) % 9;
   return 0.24 + 0.12 * j + age;

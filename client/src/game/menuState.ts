@@ -6,6 +6,8 @@ import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
 import { caption } from '../platform/directions.ts';
 import { tagLines } from '../mission/dialogue.ts';
 import { tagAction } from '../mission/records.ts';
+import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
+import { transmatGuide } from '../mission/scene/guidance.ts';
 import { factionKeys, lostTeam, manual } from '../mission/scene/shared.ts';
 
 /** What the menus show of the mission's parts: each gun as the arms name it, and the crew's options for a look. */
@@ -52,6 +54,10 @@ export function recordingLog(alias: string): Fallen[] {
 export function pausedOf(kit: Kit, run: MissionState, profile: MissionFile, played: Played): Paused {
   const live = run.host.filter((enemy) => enemy.hp > 0);
   const recover = readTag(run);
+  const linked = run.sites.filter((site) => site.linked).length;
+  const rescue = rescueStep(run);
+  const ring =
+    (run.step === 'pad' && linked === 2 && !live.length) || ['siege', 'strafe', 'extract'].includes(run.step);
   return {
     kind: 'paused',
     ...(run.furthestZ !== undefined && { furthestZ: run.furthestZ }),
@@ -69,7 +75,9 @@ export function pausedOf(kit: Kit, run: MissionState, profile: MissionFile, play
     path: profile.path,
     outfit: kit.options['outfit']?.[profile.look.outfit] ?? '',
     live: live.length,
-    linked: run.sites.filter((site) => site.linked).length,
+    linked,
+    ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
+    ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),
     mask: live.find((enemy) => enemy.kind === 'bulwark')?.mask || 0,
     recover: recover && { id: recover.id, name: recover.name },
     wave: run.wave,

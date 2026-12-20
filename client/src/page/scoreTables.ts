@@ -3,6 +3,7 @@
 /** The least time, seconds, between two plays of each effect; any other leaves DEFAULT_FLOOR. */
 // prettier-ignore
 export const FLOORS: Readonly<Record<string, number>> = {
+  dorsetShot: 0.065, dorsetReload: 0.28,
   fragDraw: 0.32, fragRelease: 0.32, fragHit: 0.068, fragBurst: 0.063, beaconDraw: 0.38, throw: 0.36, beaconLock: 0.46,
   beaconDrop: 0.44, awakening: 4.08, step: 0.16, click: 0.04, hit: 0.11, crack: 0.08, skitter: 0.37, down: 0.26,
   boot: 0.16, landing: 0.16, cloth: 0.12, scrape: 0.26,
@@ -15,6 +16,7 @@ export const DEFAULT_FLOOR = 0.042;
 /** How far each effect's playback rate strays either way, at random, as a share of its own. */
 // prettier-ignore
 export const VARIATION: Readonly<Record<string, number>> = {
+  dorsetShot: 0.025,
   step: 0.075, hit: 0.11, crack: 0.16, down: 0.16, skitter: 0.11, husk: 0.13, gun: 0.033, auto: 0.04, plasma: 0.025,
   beam: 0.027, gatling: 0.067, blast: 0.12, skitterDown: 0.096, ricochet: 0.115, flesh: 0.137, equip: 0.04,
   rupture: 0.041, dash: 0.053, bwHit: 0.042,
@@ -24,7 +26,7 @@ export const VARIATION: Readonly<Record<string, number>> = {
 // prettier-ignore
 export const LIFTS: readonly string[] = [
   'fragBurst', 'beaconDrop', 'rupture', 'dash', 'bwWindup', 'bwSlam', 'bwCrack', 'bwOpen', 'hit', 'roar', 'blast',
-  'deploy', 'weak', 'gun', 'gatling', 'plasma', 'auto', 'beam', 'husk', 'skitter', 'bwSeed', 'bwHatch',
+  'deploy', 'weak', 'dorsetShot', 'gun', 'gatling', 'plasma', 'auto', 'beam', 'husk', 'skitter', 'bwSeed', 'bwHatch',
 ];
 /** The effects that lower the music, and for how long, seconds. */
 // prettier-ignore
@@ -70,12 +72,14 @@ export const ECHOES: readonly (readonly [number, number, number])[] = [
 /** Each effect's own level, where it is not 1. */
 // prettier-ignore
 export const TRIM: Readonly<Record<string, number>> = {
+  dorsetShot: 0.48, dorsetReload: 0.27,
   bwSlam: 0.79, bwWindup: 0.82, bwDeath: 0.91, bwHit: 0.89, bwCrack: 0.94, bwOpen: 1.04, gatling: 0.84, comm: 1.14,
   tag1: 1.06, tag2: 1.06, tag3: 1.06, strafe: 0.91, supply: 1.08, plasma: 0.95, rupture: 0.93,
 };
 /** Each effect's standing at the cap: a newer one takes the place of the oldest of the lowest, never of a higher. */
 // prettier-ignore
 export const RANK: Readonly<Record<string, number>> = {
+  dorsetShot: 1, dorsetReload: 1, soldierFall: 1, panthers: 5,
   fragDraw: 4, fragRelease: 4, fragHit: 3, fragBurst: 7, beaconDraw: 4, beaconLock: 5, beaconDrop: 6, awakening: 7,
   bwDeath: 8, bwDeathR: 8, bwWindup: 6, bwSlam: 6, bwCrack: 6, bwOpen: 6, tag1: 5, tag2: 5, tag3: 5, supply: 4, alarm: 4,
   transmat: 8, strafe: 8, comm: 5, lock: 6, roar: 4, trauma: 6, convoy: 5, deploy: 5, dash: 3, clear: 5, gate: 6,
@@ -109,6 +113,9 @@ export class Contacts {
   private feet = 0;
 
   next(name: string, space: string | undefined): readonly [string, number] {
+    // Separate event clocks keep a hostile burst from silencing the player's own rifle.
+    if (name === 'dorsetShot') return ['orbit.auto', 0];
+    if (name === 'dorsetReload') return ['orbit.reloadDorset', 0];
     // Shared contacts use direct bank IDs.
     if (name === 'boot' || name === 'landing' || name === 'cloth' || name === 'scrape') return [name, 0];
     if (name === 'step') return [space === 'flats' ? 'orbit.dust' : 'orbit.metal', this.feet++ % 2 ? 0.16 : -0.16];

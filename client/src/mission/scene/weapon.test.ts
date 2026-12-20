@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Profile, Run } from '../run.ts';
-import { setFrame, type Frame } from './frame.ts';
+import { setFrame, setOutsideView, type Frame } from './frame.ts';
 import { REF_SCREEN } from './screen.ts';
 import { weaponState } from './weapon.ts';
 
@@ -215,5 +215,10 @@ test('hands follow the projected lip only during a mantle or climb', () => {
       },
     } as unknown as Frame);
     assert.equal(weaponState().gripPoint, kind === 'climb' || kind === 'mantle' ? grip : undefined);
+    setOutsideView(true);
+    assert.equal(weaponState().outsideView, true);
+    assert.equal(weaponState().gripPoint, undefined);
+    setOutsideView(false);
+    assert.equal(weaponState().outsideView, undefined);
   }
 });

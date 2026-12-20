@@ -11,6 +11,13 @@ export type Colour = string | number;
 /** A picture a tile or a sprite shows: one texture each, drawn with nearest sampling, its top row at v=0. */
 export type Picture = OffscreenCanvas;
 
+/** Immutable local triangles, eight floats per vertex: xyz, RGB multiplier, UV.
+ *  Reuse a part by identity so all its poses share one GPU buffer. */
+export interface Model {
+  readonly texture: Picture;
+  readonly vertices: Float32Array;
+}
+
 /** The camera a frame is drawn from. `fov` is vertical, radians (1.04 when absent). `vault` is the vault's tint,
  *  `[rise, emit, surge]`, absent outside the vault's reveal. */
 export interface Camera {
@@ -20,6 +27,8 @@ export interface Camera {
   yaw: number;
   pitch: number;
   fov?: number;
+  /** Shoulder lens convergence point in world metres. */
+  focus?: Point;
   skyTime?: number;
   vault?: readonly [number, number, number];
 }
@@ -48,6 +57,8 @@ export interface G {
   /** Draws the batch `key`, built by `draw` the first time. A different revision replaces
    * the key's GPU geometry, as for a shell crater. Use one revision per key each frame. */
   cache(key: string, draw: () => void, revision?: string): void;
+  /** Place a model by the world directions of its three local axes, translation and RGB multiplier. */
+  model(mesh: Model, x: Point, y: Point, z: Point, origin: Point, tint: Point): void;
   tri(p: Point, q: Point, r: Point, color: Colour): void;
   quad(p: Point, q: Point, r: Point, s: Point, color: Colour): void;
   box(

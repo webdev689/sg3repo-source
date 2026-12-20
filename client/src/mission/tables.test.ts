@@ -33,7 +33,13 @@ function body(file: string, name: string): string {
 
 test('each kind stands as tall as the room makes it', () => {
   const theirs = [...body('tables.rs', 'size').matchAll(/Self::(\w+) => ([\d.]+)/g)];
-  assert.equal(theirs.length, 3);
+  // Fallen is the client-only figure in the wreck. Every combatant needs a size on both sides.
+  assert.deepEqual(
+    theirs.map(([, kind]) => kind!.toLowerCase()).sort(),
+    Object.keys(enemySize)
+      .filter((kind) => kind !== 'fallen')
+      .sort(),
+  );
   for (const [, kind, size] of theirs)
     assert.equal(enemySize[kind!.toLowerCase() as keyof typeof enemySize], Number(size), kind);
 });

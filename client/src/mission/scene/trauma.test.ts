@@ -122,3 +122,62 @@ test('a raised landing supports wet boots and keeps wound height relative to the
   });
   assert.equal(field.prints[0]?.strength, 0);
 });
+
+test('a rifleman keeps the full head impact height and the room owns all drips', () => {
+  const field = new Trauma();
+  const host = [{ ...target, kind: 'soldier' as const }];
+  field.advance({ ...sample, host, trace: { ...trace, y: 1.75 + 0.018 } });
+  field.advance({ ...sample, host, trace: null, t: 1.3 });
+  assert.equal(field.spray.length, 1);
+  assert.equal(field.spray[0]?.height, 1.75);
+  assert.equal(field.drips.length, 0);
+});
+
+test('field boots pick up fresh seep and grounded bodies, including interrupted reactions', () => {
+  const mark = { x: 0, z: -101, type: 'seep' as const, radius: 0.32, level: 1, seed: 4, born: 29 };
+  const body = { ...target, kind: 'soldier' as const, hp: 0, z: -101, fall: 'chest' as const };
+  function step(host: MissionEnemy[], marks: MissionState['marks'] = []) {
+    const field = new Trauma();
+    for (const z of [-100, -101])
+      field.advance({ ...sample, host, marks, trace: null, t: -71 - z, p: { ...player, z } });
+    return field.prints.length;
+  }
+  assert.equal(step([], [mark]), 1);
+  assert.equal(step([], [{ ...mark, born: 30 - dryTime }]), 0);
+  assert.equal(step([], [{ ...mark, type: 'scorch' }]), 0);
+  assert.equal(step([{ ...body, age: 0.6 }]), 0);
+  assert.equal(step([{ ...body, age: 0.9 }]), 1);
+  assert.equal(step([{ ...body, age: 0.6, finishAt: 0.1 }]), 1);
+});
+
+test('a rifle hit has the same local height on the raised cap and down in a crater', () => {
+  for (const [z, floor] of [
+    [-101, 0.121],
+    [-112, -0.36],
+  ] as const) {
+    const field = new Trauma();
+    const host = [{ ...target, z, kind: 'soldier' as const }];
+    const craters = [{ x: 0, z: -112, radius: 1.3, depth: 0.36 }];
+    field.advance({ ...sample, host, craters, trace: { ...trace, z, y: 1.46 + 0.018 + floor } });
+    assert.ok(Math.abs(field.spray[0]!.height - 1.46) < 1e-6);
+    assert.equal(field.spray[0]!.baked, false);
+  }
+});
+
+test('a single Dorset landing leaves a fixed pool after retirement and dries without sliding or replay', () => {
+  const field = new Trauma();
+  const actor = { ...target, kind: 'soldier' as const, hp: 0, fall: 'chest' as const, downYaw: 0.7 };
+  field.advance({ ...sample, host: [actor] });
+  assert.ok(field.spray[0]!.baked);
+  assert.equal(field.pools.size, 0);
+  field.advance({ ...sample, t: 2, host: [{ ...actor, age: 1 }], trace: null });
+  const pool = field.pools.get(actor.id)!;
+  assert.equal(pool.born, 1.7);
+  assert.equal(pool.yaw, 0.7);
+  field.advance({ ...sample, t: 10, host: [], p: { ...player, z: -4, yaw: 2 }, trace: null });
+  assert.equal(field.prints.length, 1);
+  assert.equal(field.pools.get(actor.id), pool);
+  field.advance({ ...sample, t: 33, host: [], p: { ...player, z: -3 }, trace: null });
+  field.advance({ ...sample, t: 34, host: [], p: { ...player, z: -4 }, trace: null });
+  assert.equal(field.prints.at(-1)?.strength, 1);
+});

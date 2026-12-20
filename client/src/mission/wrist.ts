@@ -1,6 +1,7 @@
 // Wrist controls are local to the game worker. Only normal, validated mission commands
 // reach the room. The room keeps running while the display is raised.
 import type { MissionCommand, MissionState } from '../rules/mission.ts';
+import { rescueFree, rescueStep } from './scene/rescueGuide.ts';
 import { unbriefed } from './scene/guidance.ts';
 import type { Edges } from './scene/screen.ts';
 
@@ -29,8 +30,8 @@ export const projection = {
   slotY: 199,
   buttonY: 292,
 };
-export function opener(step: string, e: Edges) {
-  return step === 'boss' ? ([62 + e.l, 23 + e.t] as const) : ([384 + e.x, 24 + e.t] as const);
+export function opener(step: string, e: Edges, rescue = false) {
+  return step === 'boss' || rescue ? ([62 + e.l, 23 + e.t] as const) : ([384 + e.x, 24 + e.t] as const);
 }
 export function unitOrigin(e: Edges) {
   // Centre within the safe area, leaving both corners clear of a phone cutout.
@@ -79,7 +80,8 @@ export class Wrist {
   // Loss of control, a change of checkpoint, or a hit aborts an unconfirmed beacon command.
   advance(delta: number, run: MissionState, playable: boolean, steady: boolean): MissionCommand | null {
     if (!this.active && !this.request) return null;
-    if (!playable || run.step !== this.stage || run.dead || run.hurt > 0.72) {
+    const phase = rescueStep(run);
+    if (!playable || run.step !== this.stage || run.dead || run.hurt > 0.72 || (phase && !rescueFree(phase))) {
       this.reset();
       return null;
     }
@@ -95,6 +97,8 @@ export class Wrist {
     return command;
   }
   input(key: WristKey | number, run: MissionState): boolean {
+    const phase = rescueStep(run);
+    if (phase && (!rescueFree(phase) || !['m', 'escape', 'zoom', 'enter'].includes(String(key)))) return false;
     if (key === 'm' || key === 'o') {
       const focus = key === 'm' ? 'map' : 'orbitals';
       if (this.raised && this.focus === focus) {

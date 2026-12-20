@@ -1,0 +1,124 @@
+// Traversal v5 uses its own 20 Hz movement clock. Each direction has the same
+// 96×80 pivot, paired wrist contacts and equipment depth as the master rigs.
+import type { Gun } from '../run.ts';
+import type { FieldCell } from './fieldAtlas.ts';
+import type { Ramp } from './look.ts';
+
+const motion = ['crouch', 'stand', 'low', 'creep', 'slide', 'jump', 'boost', 'mantle', 'climb'] as const;
+const combat = ['aim', 'release', 'ads', 'fire', 'reload', 'aimWalk', 'aimWalkFire', 'walkRaise', 'walkLower'] as const;
+const transfers = ['stow', 'draw', 'lowStow', 'lowDraw'] as const;
+export type TravelAction = (typeof motion)[number] | (typeof combat)[number] | (typeof transfers)[number];
+type Weapon = Gun | null;
+
+export interface TravelAtlas {
+  frames(gun: Weapon, action: TravelAction): number;
+  socket(gun: Weapon, action: TravelAction, dir: number, index: number): readonly [number, number];
+  cell(
+    gun: Weapon,
+    action: TravelAction,
+    dir: number,
+    index: number,
+    head: Uint32Array,
+    skin: Ramp,
+    visibleHead?: Uint8Array,
+  ): FieldCell;
+}
+
+type Track = readonly [start: number, length: number];
+interface Chunk {
+  clips: Partial<Record<TravelAction, Track>>;
+  frames: Uint32Array;
+  runs: Uint16Array;
+  palette: Uint32Array;
+}
+
+function open(data: ArrayBuffer) {
+  const view = new DataView(data);
+  const decoder = new TextDecoder();
+  const chunks = {} as Record<Gun | 'Free', Chunk>;
+  let offset = 0;
+  for (const gun of ['Free', 'Crimson', 'Dorset', 'Jovian', 'Saturnian', 'Gatling'] as const) {
+    const header = view.getUint32(offset, true);
+    const info = JSON.parse(decoder.decode(new Uint8Array(data, offset + 4, header - 4))) as {
+      gun: string;
+      clips: Chunk['clips'];
+      count: number;
+      runs: number;
+      colours: number;
+    };
+    offset += header;
+    let count = 0;
+    const handoff = gun === 'Crimson' || gun === 'Jovian' || gun === 'Gatling';
+    for (const action of gun === 'Free' ? motion : [...motion, ...combat, ...(handoff ? transfers : [])]) {
+      const clip = info.clips[action];
+      if (!clip || clip[0] !== count || !Number.isInteger(clip[1]) || clip[1] < 1)
+        throw Error('Missing traversal clip');
+      count += 8 * clip[1];
+    }
+    if (info.gun !== gun || count !== info.count || !info.colours) throw Error('Invalid traversal rig');
+    const frames = new Uint32Array(data, offset, count);
+    offset += frames.byteLength;
+    const runs = new Uint16Array(data, offset, info.runs);
+    offset += runs.byteLength;
+    const palette = new Uint32Array(data, offset, info.colours * 2);
+    offset += palette.byteLength;
+    chunks[gun] = { clips: info.clips, frames, runs, palette };
+  }
+  if (offset !== data.byteLength) throw Error('Unexpected traversal atlas size');
+  return chunks;
+}
+
+function rgba(hex: string) {
+  const colour = parseInt(hex.slice(1), 16);
+  return 0xff000000 | ((colour & 255) << 16) | (colour & 65280) | (colour >> 16);
+}
+
+export function travelAtlas(data: ArrayBuffer): TravelAtlas {
+  const chunks = open(data);
+  function frame(chunk: Chunk, action: TravelAction, dir: number, index: number) {
+    const clip = chunk.clips[action];
+    if (
+      !clip ||
+      !Number.isInteger(dir) ||
+      dir < 0 ||
+      dir >= 8 ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= clip[1]
+    )
+      throw RangeError('Invalid traversal frame');
+    return chunk.frames[clip[0] + dir * clip[1] + index]!;
+  }
+  const socket = (value: number) => [value & 255, value >> 8] as const;
+  return {
+    frames(gun, action) {
+      return chunks[gun ?? 'Free'].clips[action]?.[1] ?? 0;
+    },
+    socket(gun, action, dir, index) {
+      const chunk = chunks[gun ?? 'Free'];
+      return socket(chunk.runs[frame(chunk, action, dir, index)]!);
+    },
+    cell(gun, action, dir, index, head, skin, visibleHead) {
+      visibleHead?.fill(0);
+      const chunk = chunks[gun ?? 'Free'];
+      const { runs, palette } = chunk;
+      let at = frame(chunk, action, dir, index);
+      const muzzle = socket(runs[at++]!);
+      const pixels = new Uint32Array(96 * 80);
+      const tones = skin.map(rgba);
+      while (runs[at]) {
+        let dst = runs[at++]! - 1;
+        const end = dst + runs[at++]!;
+        while (dst < end) {
+          const pos = runs[at++]! * 2;
+          const tag = palette[pos + 1]!;
+          const uv = tag & 65535;
+          const shade = tag >>> 16;
+          if (uv && head[uv] && visibleHead) visibleHead[dst] = 1;
+          pixels[dst++] = (uv && head[uv]) || (shade && tones[shade - 1]) || palette[pos]!;
+        }
+      }
+      return { pixels, muzzle };
+    },
+  };
+}

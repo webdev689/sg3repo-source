@@ -197,7 +197,13 @@ export const RAUM_LIGHTING = /* wgsl */ `
    col=mix(col,col*vec3f(.36,.28,.26)+vec3f(.069,.032,.026)*air,burn);
  }
  let light=smoothstep(.31,1.06,max(col.r,max(col.g,col.b)));
- if(mode!=2){
+ if(mode==6){
+  // The atlas already carries the armour's wear and crevice shadows.
+  // Keep air, horizon and contact shade, but don't project the ground's
+  // stationary flecks, reed shadows and soil bands onto a moving vehicle.
+  let contact=mix(vec3f(.74,.78,.82),vec3f(.94,.98,1.03),smoothstep(-.04,1.8,w.y));
+  col*=mix(contact,vec3f(1.05,1.03,1.),light);
+ }else if(mode!=2){
   // A grit cell under a pixel's span (span, from the world shader) fades to its mean, as the floor's grain does.
   let fine=smoothstep(.5,1.,span*6.);
   let grit=mix(hash(floor(w.xz*6.)+floor(w.y*6.)*vec2f(3.1,7.2)),.5,fine);

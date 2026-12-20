@@ -295,12 +295,13 @@ pub const BULWARK_ASPECT: f64 = 1.2093023255813953;
 /// `Hostiles.foot.bulwark`: where its feet stand on the sprite.
 pub const BULWARK_FOOT: f64 = 0.046511627906976744;
 
-/// The three kinds that fight.
+/// The wreck's Lattice and the detachment at the relays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Skitter,
     Husk,
     Bulwark,
+    Soldier,
 }
 
 impl Kind {
@@ -310,6 +311,7 @@ impl Kind {
         match self {
             Self::Skitter => "skitter",
             Self::Husk => "husk",
+            Self::Soldier => "soldier",
             Self::Bulwark => "bulwark",
         }
     }
@@ -320,6 +322,7 @@ impl Kind {
         match self {
             Self::Skitter => 1.20,
             Self::Husk => 2.35,
+            Self::Soldier => 1.85,
             Self::Bulwark => 4.6,
         }
     }

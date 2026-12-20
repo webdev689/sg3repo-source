@@ -116,6 +116,9 @@ impl Run {
             self.move_enemy(index, &mut enemy, dt, &mut field);
             self.host[index] = enemy;
         }
+        if self.outside() {
+            self.settle_field();
+        }
     }
 
     fn move_enemy(&mut self, index: usize, foe: &mut Enemy, dt: f64, field: &mut Option<Field>) {
@@ -135,6 +138,9 @@ impl Run {
         foe.t += dt;
         foe.age += dt;
         foe.hurt = max(0.0, foe.hurt - dt);
+        if foe.kind == Kind::Soldier {
+            self.advance_injury(foe);
+        }
         foe.appearance = unit(foe.appearance + dt * 3.6);
         if let Some(contact) = foe.contact
             && contact.entering(self, foe, dt)
@@ -148,6 +154,9 @@ impl Run {
             return;
         }
         foe.cool -= dt;
+        if foe.kind == Kind::Soldier {
+            return self.rifleman(foe, dt);
+        }
         let dist = max(0.01, self.near(foe.x, foe.z));
         let (vx, vz) = ((me.x - foe.x) / dist, (me.z - foe.z) / dist);
         // A hatchling is seen, and can be shot, before it starts its chase.
@@ -435,6 +444,9 @@ impl Run {
 
     /// `kill(e)` for the enemy at `index`.
     pub(crate) fn kill(&mut self, index: usize) {
+        if self.host[index].status == Status::Death {
+            return;
+        }
         let t = self.t;
         self.kills += 1;
         self.chain = if t - self.last_kill < 1.24 { self.chain + 1 } else { 1 };
@@ -444,6 +456,13 @@ impl Run {
         foe.age = 0.0;
         foe.hp = 0.0;
         let (kind, x, z, lift) = (foe.kind, foe.x, foe.z, foe.lift);
+        if kind == Kind::Soldier {
+            // The rig owns the lethal impact, equipment release, landing and foley.
+            foe.wind = false;
+            foe.down_at = Some(t);
+            foe.down_yaw = Some(self.player.yaw);
+            return;
+        }
         if foe.brood_id.is_some() {
             self.brood_kills += 1;
         }

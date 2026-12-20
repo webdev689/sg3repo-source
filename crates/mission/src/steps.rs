@@ -61,6 +61,7 @@ impl Run {
         self.door = 0.0;
         self.note = None;
         self.wave = 0;
+        self.fletcher.clear();
         self.n = 0;
         self.kills = 0;
         self.paused = false;
@@ -117,6 +118,8 @@ impl Run {
             self.support.supplies = None;
         }
         self.step = next;
+        self.rescue = (next == Step::Search && !self.profile.practice && !self.profile.drill)
+            .then(|| crate::rescue::Rescue::start(self.profile.rescue_done));
         self.age = 0.0;
         if matches!(next, Step::Create | Step::History | Step::Account | Step::Title) {
             self.note = None;
@@ -143,7 +146,9 @@ impl Run {
         }
         if matches!(next, Step::Breach | Step::Survivors | Step::Pad) {
             self.route = crate::route::Route::default();
-            if next != Step::Survivors {
+            // During the exit shot the camera already sees the perimeter. Its riflemen
+            // keep their identities and their entire warning window on the handoff.
+            if next == Step::Breach || (next == Step::Pad && prev != Step::Emerge) {
                 self.sentries();
             }
             self.frags = 2;
@@ -156,6 +161,10 @@ impl Run {
         }
         if next == Step::Search {
             self.reset_player(430.0, 0.0);
+            if self.rescuing() {
+                self.player.yaw = 0.19;
+                self.player.pitch = -0.32;
+            }
             self.furthest_z = 430.;
             self.scout_at = None;
             self.note = None; // The rifle call waits for the intake, well beyond the recovery bay.
@@ -242,17 +251,18 @@ impl Run {
             self.marks.clear();
             self.note = None;
             self.host.clear();
+            self.perimeter();
             self.events.push(Event::Clear);
             self.shake = 0.14;
             self.action = Action::Idle;
         }
         if next == Step::Pad {
             self.player.pitch = -0.04;
-            self.venn("Bring both ground relays online. Meet me at the blue ring.", 6.0);
+            self.venn("Dorset rifles at the relays. Get down! Bring up both ground relays.", 6.0);
         }
         if next == Step::Siege {
+            // The relay fight and the siege share the same ground and casualties.
             self.sound("lock");
-            self.host.clear();
             self.player.hp = 100.0;
             self.load(Gun::Gatling, 72);
             if let Some(starter) = self.profile.starter {
@@ -264,12 +274,13 @@ impl Run {
             self.player.regen = 0.0;
             self.wave = 1;
             self.wave(1);
-            self.venn("Transmat is charging. Hold the line.", 4.0);
+            self.venn("Transmat charging. Keep moving.", 4.0);
             self.sound("alarm");
         }
         if next == Step::Strafe {
+            self.assign_fletcher();
             self.sound("strafe");
-            self.venn("Fletcher inbound. Stay clear of the pass!", 4.0);
+            self.venn("Fletcher’s on them. Get back to the ring.", 4.0);
         }
         if next == Step::Extract {
             self.sound("clear");

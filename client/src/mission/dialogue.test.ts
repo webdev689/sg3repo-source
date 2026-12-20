@@ -190,6 +190,20 @@ test('breaker and relay calls respect the first side, completion and reload', ()
     }
 });
 
+test('Venn identifies the riflemen before the relay order and yields to a quick first link', () => {
+  const radio = new OrbitDialogue();
+  const at = (age: number, links = 0) => radio.read(sample('pad', age, 0, links), false);
+  assert.match(at(0.1).say, /Venn · Dorset rifles/);
+  assert.equal(at(0.25).say, '');
+  assert.equal(at(2.9).note, null);
+  assert.match(at(3.1).say, /both ground relays/);
+  assert.equal(at(6.71).note, null);
+  assert.match(at(0.2).say, /Dorset/);
+  assert.match(at(2.6, 1).say, /One relay/);
+  assert.equal(at(3.1, 1).say, '');
+  assert.equal(at(6.8, 1).note, null);
+});
+
 test('arming, disarming, delivery and boss alerts follow the room', () => {
   const radio = new OrbitDialogue();
   const arm = (age: number, selected: number) =>
@@ -216,7 +230,10 @@ test('old dialogue is filtered from spoken announcements, other events stay inta
   for (const who of ['Sound', 'Venn', 'N. ILES', 'S. OKAFOR', 'A. REYES', 'Visor'])
     assert.equal(originalCall(run, { kind: 'announce', text: who + ' · Words.' }), true);
   assert.equal(originalCall(run, { kind: 'announce', text: 'Tag recovered.' }), false);
-  assert.equal(originalCall(run, { kind: 'fx', name: 'comm', pan: 0, voice: 'comm' }), false);
+  const legacy = { kind: 'fx' as const, name: 'comm', pan: 0, voice: 'comm' };
+  assert.equal(originalCall(run, legacy), true);
+  assert.equal(originalCall(run, { ...legacy, name: 'dorsetShot' }), false);
+  assert.equal(originalCall(sample('pad', 3, 0, 0, { profile: { practice: true } }), legacy), false);
 });
 
 test('the first tag cannot shorten the archive instructions on entry', () => {
@@ -351,4 +368,122 @@ test('the suit pickup instruction has a visible caption and exactly one announce
   const repeat = radio.read(run, false);
   assert.equal(repeat.note?.text, line);
   assert.equal(repeat.say, '');
+});
+
+test('the wrist rejoins an ongoing warning without announcing it twice or starting a clipped tail', () => {
+  const d = new OrbitDialogue();
+  const read = (age: number, wrist = false) => d.read(sample('pad', age), wrist);
+  const first = read(0.4);
+  assert.match(first.say, /Dorset/);
+  assert.equal(read(0.5, true).note, null);
+  const returned = read(1.51);
+  assert.equal(returned.note?.text, first.note?.text);
+  assert.equal(returned.say, '');
+  assert.match(read(3.14).say, /both ground relays/);
+  read(4.5, true);
+  assert.deepEqual(read(6.62), { note: null, say: '' });
+  assert.match(read(0.2).say, /Dorset/);
+});
+
+test('relay directions follow the route and ring instructions wait for the last guard', () => {
+  for (const side of [1, 2]) {
+    const dialogue = new OrbitDialogue();
+    const at = (age: number, linked: number, hp: number, hidden = false) =>
+      dialogue.read(sample('pad', age, 0, linked, { host: [{ hp, t: -1, kind: 'soldier' }] }), hidden);
+    at(0, 0, 3);
+    assert.match(at(12, side, 3).say, side === 1 ? /east/ : /west/);
+    const joined = at(26, 3, 3);
+    assert.match(joined.say, /Both relays.*riflemen/);
+    assert.doesNotMatch(joined.say, /Start the transmat/);
+    assert.equal(at(29, 3, 2).say, '');
+    assert.equal(at(30, 3, 0, true).note, null);
+    assert.match(at(31, 3, 0).say, /Yard’s clear.*ring/);
+    assert.equal(at(31.2, 3, 0).say, '');
+    assert.equal(at(41, 3, 0).note, null);
+    at(0, 0, 3);
+    assert.match(at(15, 3, 0).say, /Both relays.*ring/);
+    assert.equal(at(16, 3, 0).say, '');
+  }
+});
+
+test('Venn identifies the patrol before control, then keeps the last rush separate from Fletcher', () => {
+  const d = new OrbitDialogue();
+  const read = (step: Step, age: number) => d.read(sample(step, age), false);
+  assert.match(read('emerge', 2).say, /You .*your people/);
+  assert.match(read('emerge', 4).say, /Venn .*ship/);
+  assert.match(read('pad', 0.15).say, /Dorset/);
+  assert.match(read('siege', 0.2).say, /moving/);
+  assert.match(read('siege', 10.3).say, /flanks/);
+  assert.match(read('siege', 15.3).say, /Three Panthers/);
+  assert.equal(read('siege', 19.5).note, null);
+  assert.match(read('siege', 21.3).say, /Guns on the ring/);
+  assert.equal(read('siege', 22.9).note, null);
+  assert.match(read('strafe', 0.3).say, /Fletcher.*ring/);
+  assert.match(read('extract', 0.1).say, /live/);
+});
+
+test('an interrupted recorder can be replayed deliberately at its final position without relinking', () => {
+  for (const east of [false, true]) {
+    const radio = new OrbitDialogue();
+    const x = east ? 24.7 : -26,
+      z = east ? 66 : 70;
+    const site = { x, z, linked: true, radius: 3.5, progress: 1, alerted: true };
+    const at = (age: number, offset = 0) => sample('survivors', age, 0, 0, { p: { x: x + offset, z }, sites: [site] });
+    const joined = at(21);
+    assert.equal(radio.read(joined, false).note, null);
+    assert.equal(radio.replay({ ...joined, paused: true }), false);
+    assert.equal(radio.replay({ ...joined, dead: true }), false);
+    assert.equal(radio.replay({ ...joined, sites: [{ ...site, linked: false }] }), false);
+    assert.equal(radio.replay(at(21, 3.5)), false);
+    assert.ok(radio.replay(at(21, 3.49)));
+    const initial = radio.read(at(21.1), false);
+    assert.match(initial.say, east ? /Reyes.*East recorder/ : /Okafor.*West recorder/);
+    assert.equal(radio.replay({ ...joined, note: initial.note }), false);
+    assert.equal(radio.read(at(22, 12.1), false).note, null);
+    assert.equal(radio.read(at(23), false).note, null);
+    assert.ok(radio.replay(at(23)));
+    assert.equal(radio.read(at(23.1), false).say, initial.say);
+    assert.equal(radio.read(at(24), true).note, null);
+    assert.equal(radio.read(at(25), false).note, null);
+    assert.equal(radio.replay(at(25)), true);
+    assert.equal(radio.read(at(26), false).say, initial.say);
+    assert.equal(radio.read(at(32), false).note, null);
+    assert.equal(radio.read(at(33), false).note, null);
+    assert.equal(site.progress, 1);
+  }
+});
+
+test('breaker directions respect a seal already blown and the center being clear', () => {
+  for (const broken of [-1, 0, 14]) {
+    const d = new OrbitDialogue();
+    const at = (age: number, mask: number) =>
+      sample('breach', age, 0, mask, { walls: [{ kind: 'frag', broken }], host: [] });
+    d.read(at(30, 0), false);
+    const line = d.read(at(40, 2), false);
+    assert.match(line.say, broken < 0 ? /Frag the striped seal/ : /west seal’s open/);
+    assert.doesNotMatch(d.read(at(51, 3), false).say, /Clear the passage/);
+  }
+});
+
+test('Fletcher and boarding use the inner ring at the start of the call without restarting on movement', () => {
+  for (const step of ['strafe', 'extract'] as const)
+    for (const x of [2.37, 2.38, 11]) {
+      const d = new OrbitDialogue();
+      const at = (age: number, xx: number) => d.read(sample(step, age, 0, 0, { p: { x: xx, z: -101 } }), false);
+      const first = at(0.4, x);
+      assert.match(first.say, x < 2.38 ? /Hold at the ring|I’ve got you/ : /back to the ring|Step in/);
+      const moved = at(1, x < 2.38 ? 10 : 0);
+      assert.equal(moved.say, '');
+      assert.equal(moved.note?.text, first.note?.text);
+    }
+});
+
+test('a wrist interruption does not revive the same tag when the room changes', () => {
+  const d = new OrbitDialogue();
+  const copy = { ...tag, born: 140, end: 144.6 };
+  const here = sample('breach', 40, 1, 0, { note: copy });
+  assert.ok(d.read(here, false).note?.tag);
+  d.read({ ...here, t: 140.1, age: 40.1 }, true);
+  const after = sample('survivors', 0, 1, 0, { note: copy, t: 140.2, p: { x: 0, z: 190 } });
+  assert.equal(d.read(after, false).note, null);
 });

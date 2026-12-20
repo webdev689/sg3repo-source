@@ -1,11 +1,13 @@
 // The first contact uses the same hostile IDs on both sides of the grilles.
 // The renderer supplies sheet metal, shadows and poses, never a second enemy.
+import { facing } from '../field/fronts.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host, Run } from '../run.ts';
 import { brass } from '../wreck/insignia.ts';
 import { black, cold, copper, dark, edge, iron, steel, wire } from '../wreck/kit.ts';
 import { skin } from '../wreck/skins.ts';
 import { markFloor, stamp } from '../wreck/stamps.ts';
+import { latticeMotion } from './latticeMotion.ts';
 import { jamb, shutter } from './scareDoor.ts';
 import { spall } from './scareEffects.ts';
 import { clamp, cos, ease, pi, sin } from './shared.ts';
@@ -167,7 +169,7 @@ export function contactVisible(e: Pick<Host, 'contact' | 't'>) {
 
 /** Keep the normal wounds and lethal clips, including hits in midair. Each
  * rush uses its own weight curve and walk phase from the simulation. */
-export function entryPose(e: Host, yaw: number) {
+export function entryPose(e: Host, yaw: number, run?: Pick<Run, 'p' | 'fx'>) {
   const hit = e.hp > 0 && e.hurt > 0;
   let act = hit ? 'hit' : e.status,
     age = hit ? 0.16 - e.hurt : e.age,
@@ -199,6 +201,18 @@ export function entryPose(e: Host, yaw: number) {
       } else {
         act = 'walk';
         age = e.t * 1.49 + e.id * 0.182;
+      }
+    }
+    if (act === 'walk' && run && e.contact !== 'scout' && e.contact !== 'vent') {
+      const path = latticeMotion(run.fx, e.id);
+      // A brief collision pause or repeated snapshot must not restart a step.
+      // Only walk has eight views. Keep the authored clock through each turn.
+      const idle = path ? path.t - path.moved - 0.12 : -1;
+      if (idle >= 0) {
+        act = 'idle';
+        age = Math.min(idle, e.age);
+      } else {
+        dir = path && (path.dx || path.dz) ? facing(path.dx, path.dz, yaw) : facing(run.p.x - e.x, run.p.z - e.z, yaw);
       }
     }
   }

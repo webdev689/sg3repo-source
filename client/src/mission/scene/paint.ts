@@ -5,14 +5,32 @@
 // The title's poster and film cover its middle, cut only a little, with a soft, dim copy of them around, and each
 // piece of the HUD moves to its edge (`edge`).
 import { captionAt } from '../../platform/directions.ts';
+import { recorderRange } from '../records.ts';
 import { captionRows } from '../captions.ts';
 import { radioMouth } from '../crew/speech.ts';
 import { drawFlightLine } from '../dialogue.ts';
+import { rescueStep, rescueFree } from './rescueGuide.ts';
+import { rescuePaint, rescueCaption } from './rescuePaint.ts';
+import { drawDeckPlayer, missionView } from './perspective.ts';
+import { viewControl } from './viewControl.ts';
 import { camera } from './camera.ts';
 import { eyelids, hoverDeck, rangeTicks, receiver } from './director.ts';
 import { fade, gold, ice, rect, surround, text, titleBox, vignette, white } from './draw.ts';
 import { Crew, Keel } from './elsewhere.ts';
-import { ctx, edge, poster, prefs, profile, run, saved, setFrame, touchMode, video, type Frame } from './frame.ts';
+import {
+  ctx,
+  edge,
+  outsideView,
+  poster,
+  prefs,
+  profile,
+  run,
+  saved,
+  setFrame,
+  touchMode,
+  video,
+  type Frame,
+} from './frame.ts';
 import { drawFieldUnit } from './fieldUnit.ts';
 import { hud } from './hud.ts';
 import { abs, clamp, ease, lostTeam, manual } from './shared.ts';
@@ -73,6 +91,11 @@ export function annunciate() {
   if (!line) return;
   ctx.save();
   ctx.globalAlpha = clamp((run.t - born) * 8) * clamp((end - run.t) * 7);
+  if (rescueStep(run) || (run.step === 'search' && run.rescue?.phase === 'loss')) {
+    rescueCaption(who, line);
+    ctx.restore();
+    return;
+  }
   if (drawFlightLine(ctx, edge.w, edge.h, run.step, who, line)) {
     ctx.restore();
     return;
@@ -82,8 +105,8 @@ export function annunciate() {
   const mouth = radio ? radioMouth(script ?? line, end - born, run.t - born, alias) : 0;
   if (run.step === 'boss') {
     // Keep the center clear for the two high targets and the lower core.
-    const y = touchMode ? 82 + edge.t : 312 + edge.b;
-    ctx.font = '11.5px Space';
+    const y = touchMode || outsideView ? 82 + edge.t : 312 + edge.b;
+    ctx.font = '13px Space';
     const w = Math.min(460, Math.ceil(ctx.measureText(line).width) + 77),
       rows = captionRows(ctx, line, w - 77),
       height = 23 + 14 * (rows.length - 1),
@@ -92,20 +115,20 @@ export function annunciate() {
     rect(x, y, 2, height, from ? ice : gold);
     if (from) ctx.drawImage(Crew.portrait(Crew.commander, run.t, true, mouth), x + 3, y, 23, 23);
     text(from ? 'VENN' : 'VISOR', x + 30, y + 15, 9.5, from ? ice : gold);
-    rows.forEach((row, index) => text(row, x + 65, y + 15.5 + index * 14, 11.5, white, 'left', 'Space'));
+    rows.forEach((row, index) => text(row, x + 65, y + 15.5 + index * 14, 13, white, 'left', 'Space'));
     ctx.restore();
     return;
   }
   // Over the touch controls the box sits by the top, else by the foot.
-  ctx.font = '12px Space';
+  ctx.font = '14px Space';
   const width = radio ? 458 : 418,
     rows = captionRows(ctx, line, width - (radio ? 76 : 24)),
-    height = 53 + 14 * Math.max(0, rows.length - 2),
+    height = 53 + 16 * Math.max(0, rows.length - 2),
     x = (768 - width) / 2 + edge.x,
     y =
       run.step === 'meeting'
         ? 341 + edge.b - (height - 53)
-        : touchMode
+        : touchMode || outsideView
           ? 67 + edge.t
           : (run.step === 'radio' ? 306 : 286) + edge.b - (height - 53);
   const grad = ctx.createLinearGradient(x, y, x + width, y);
@@ -140,10 +163,20 @@ export function annunciate() {
           : who.toUpperCase(),
     l,
     y + 15,
-    9,
-    from ? ice : gold,
+    10,
+    tone,
   );
-  rows.forEach((row, index) => text(row, l, y + 31 + index * 14, 12, white, 'left', 'Space'));
+  if (who.endsWith('recorder')) {
+    // Playback can continue after stepping off the transfer circle. Give the
+    // player time to turn back before leaving the recorder's signal entirely.
+    let distance = Infinity;
+    for (const site of run.sites) {
+      if (site.linked) distance = Math.min(distance, Math.hypot(run.p.x - site.x, run.p.z - site.z));
+    }
+    if (distance > recorderRange - 4) text('MOVE CLOSER', x + width - 12, y + 15, 10, gold, 'right');
+  }
+  const baseline = rows.length === 1 ? 37 : 30;
+  rows.forEach((row, index) => text(row, l, y + baseline + index * 16, 14, white, 'left', 'Space'));
   ctx.restore();
 }
 /** Draws `frame`: the world through its `g` and the 2D layer onto its `ctx`. */
@@ -172,10 +205,12 @@ export function paint(frame: Frame): Shown {
     fade(1 - u * 2);
     return shown;
   }
-  const c = camera();
+  const c = missionView(camera(), frame);
   hoverDeck(c, s, u);
   if (deck) Keel.show(c, t);
   else paintWorld(c);
+  if (s === 'orbit' && outsideView) drawDeckPlayer(c);
+  rescuePaint();
   vignette(deck ? 0.52 : 0.61);
   if (s === 'meeting') {
     Crew.meet(ctx, c, u, profile.tags, edge.w, edge.h, profile.alias || 'Four');
@@ -226,9 +261,16 @@ export function paint(frame: Frame): Shown {
   if (manual.includes(s)) {
     hud(frame.wrist?.tracked(run));
     if (touchMode) touchHud();
+    viewControl(!!frame.thirdPerson);
   }
   annunciate();
-  receiver();
+  const rescue = rescueStep(run);
+  if (rescue) {
+    shown.cursor = 'default';
+    if (rescueFree(rescue)) drawFieldUnit();
+    return shown;
+  }
+  if (!outsideView) receiver();
   if (manual.includes(s)) {
     rangeTicks();
     if (s !== 'orbit' && !run.dead) drawFieldUnit();

@@ -1,12 +1,23 @@
 // Long runs have a destination plate at each end. Don't advertise the next
 // encounter while the player is still several blind turns away from it.
+import { passSpan, siegeSpan, pantherLine } from '../../platform/panthers.ts';
 import { briefingZ } from '../../platform/briefings.ts';
+import { approach } from '../field/pantherDrive.ts';
 import { runs } from '../passages.ts';
-import type { Step } from '../run.ts';
+import type { Projected } from '../render/g.ts';
+import type { Edges } from './screen.ts';
+import { angle, clamp, ease, mix } from './shared.ts';
+import type { Host, Step } from '../run.ts';
 
 export const rifleZ = 294;
 export const powerExit = 190.3;
 export const launchZ = -48.65;
+
+/** The room keeps the ring offline until the last patrol member is down.
+ * Respect a delayed entrance without leaking the rifleman's coordinates. */
+export function relayGuard(host: readonly Host[]) {
+  return host.some((e) => e.hp > 0);
+}
 
 export const bays = [
   { near: 203, far: 190, station: 196 },
@@ -44,4 +55,95 @@ export function sector(z: number, drill: boolean) {
     if (z > (runs[i + 1]?.[0]?.z ?? -52.4)) return doors[i]!.destination.toUpperCase();
   }
   return z < -79.74 ? 'AIRLOCK' : 'VAULT';
+}
+
+/** Charging is allowed at the apron. Boarding requires the inner circle.
+ * During Fletcher's pass guide the player to that same circle without
+ * prompting a Use command that commands.rs would ignore. */
+export const ringZ = -101;
+export const ringRadius = (step: Step) => (step === 'strafe' || step === 'extract' ? 2.38 : 3.45);
+export function ringOrder(step: Step, distance: number) {
+  const inside = distance < ringRadius(step);
+  if (step === 'strafe') return inside ? 'Hold at the ring' : 'Return to the ring';
+  if (step === 'extract') return inside ? 'Board Iron Vow' : 'Step into the ring';
+  return step === 'siege' ? 'Defend the transmat' : 'Power the transmat';
+}
+
+/** The siege and the approach have separate clocks in tick.rs. Display a
+ * positive, rounded-up time until the room actually switches the step. */
+export function fieldClock(step: 'siege' | 'strafe', age: number) {
+  const span = step === 'siege' ? siegeSpan : passSpan;
+  const progress = Math.max(0, Math.min(1, age / span));
+  const tenth = step === 'strafe' ? 10 : 1;
+  const seconds = Math.max(1, Math.ceil((span - age) * tenth - 1e-8)) / tenth;
+  return { progress, seconds: seconds.toFixed(tenth === 10 ? 1 : 0) };
+}
+
+/** Follow the moving lead vehicle through the bend. Its eventual firing
+ * position can be on the opposite side of the player from its headlights.
+ * Zero is dead ahead. Only null means the warning is silent. */
+export function roadBearing(age: number, p: { x: number; z: number; yaw: number }) {
+  if (age < 15.1 || age >= 21) return null;
+  const lead = approach(pantherLine[0], age);
+  return angle(Math.atan2(lead.x - p.x, p.z - lead.z) - p.yaw);
+}
+
+/** The wrist map stays north-up. The call describes the pilot's view. */
+export function roadCall(age: number, p: { x: number; z: number; yaw: number }) {
+  const turn = roadBearing(age, p);
+  if (turn === null) return age >= 21 ? 'Panther guns on the ring.' : 'Watch for flanking riflemen.';
+  if (Math.abs(turn) < Math.PI / 6) return 'Panthers ahead.';
+  if (Math.abs(turn) > (Math.PI * 3) / 4) return 'Panthers behind you.';
+  return turn < 0 ? 'Panthers to your left.' : 'Panthers to your right.';
+}
+
+/** Freeze the same instruction on the wrist and in the pause snapshot.
+ * Crossing the inner ring changes the verb, never the strike countdown. */
+export function transmatGuide(
+  { step, age, p }: { step: Step; age: number; p: { x: number; z: number; yaw: number } },
+  touch: boolean,
+  pad: boolean,
+) {
+  const distance = Math.hypot(p.x, p.z - ringZ);
+  const order = ringOrder(step, distance);
+  const inside = distance < ringRadius(step);
+  if (step === 'siege')
+    return { order, action: roadCall(age, p), hint: 'Fletcher in ' + fieldClock(step, age).seconds + ' s.' };
+  if (step === 'strafe')
+    return {
+      order,
+      action: inside ? 'Fletcher overhead.' : 'Get inside the blue line.',
+      hint: 'Ring live in ' + fieldClock(step, age).seconds + ' s.',
+    };
+  const key = touch ? 'Tap Use' : pad ? 'Press A' : 'Press E';
+  const action = key + (step === 'extract' ? ' to board Iron Vow.' : ' to start charging.');
+  return { order, action: inside ? action : 'Move into the blue ring.', hint: inside ? '' : action };
+}
+
+/** A route marker shares the screen with the pause disc, rifle brackets,
+ * captions and action buttons. On touch the range reads alongside the icon,
+ * so it cannot spill down into a lock warning or the Use button. */
+export function routeMarker(
+  edge: Edges,
+  point: Pick<Projected, 'x' | 'y' | 'depth'>,
+  bearing: number,
+  options: { touch: boolean; radio: boolean; armed: boolean; hostile: boolean },
+) {
+  const { touch, radio, armed, hostile } = options;
+  const off = point.depth <= 0 || point.x < 30 + edge.l || point.x > 738 + edge.r;
+  const x = off ? (bearing < 0 ? edge.l + 32 : edge.r + 736) : point.x;
+  const pause = touch && x > 688 + edge.r;
+  const bottom = touch ? Math.min(129 + edge.t, 151 + edge.b) : 265 + edge.b;
+  const top = (touch && radio ? 131 : pause ? 111 : 78) + edge.t;
+  const lift = armed ? ease(((touch ? 165 : 138) - Math.abs(x - 384 - edge.x)) / 43) : 0;
+  const buttons = touch ? ease((x - 445 - edge.r) / 62) : 0;
+  const limit = mix(265 + edge.b, (touch ? 128 : 112) + edge.y, lift);
+  const y = off
+    ? touch
+      ? (hostile ? 112 : 130) + edge.t
+      : (hostile ? 163 : 122) + edge.y
+    : clamp(point.y, top, mix(limit, bottom, buttons));
+  // Keep both markers readable when the two routes meet at the same door.
+  const dx = touch ? (x > 661 + edge.r ? -28 : 28) : 0;
+  return { off, x, y, dx, left: x + Math.min(-10, dx - 17), right: x + Math.max(10, dx + 17) };
 }

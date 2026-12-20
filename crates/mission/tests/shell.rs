@@ -173,7 +173,7 @@ fn a_paused_or_fallen_run_stands_still_through_every_tick_whatever_it_holds() {
     let mut rig = at_title(None);
     rig.run.mount(file("Waiting", Some(Gun::Jovian)), Step::Breach);
     rig.log.take(&mut rig.run);
-    let held = Held { x: 1.0, z: 1.0, turn: 0.5, tilt: 0.5, sprint: true, aim: true, fire: true };
+    let held = Held { x: 1.0, z: 1.0, turn: 0.5, tilt: 0.5, sprint: true, aim: true, fire: true, interact: true };
     for fallen in [false, true] {
         // Paused first, then unpaused and down.
         rig.act(&Act::Pause);

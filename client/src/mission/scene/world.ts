@@ -1,6 +1,15 @@
 // The world of a frame (`paint.js` `paintWorld`), drawn through `g` in ChatGPT's order: Raum or the wreck, what
 // stands in it, the stores and stains, the hostiles, the particles, the shots and the frag.
+import { drawPlayer } from '../crew/fieldPlayer.ts';
+import { bayCarry } from '../recovery.ts';
+import { drawRescueCarry } from '../crew/rescueCarry.ts';
+import { drawConduit } from '../wreck/conduit.ts';
+import { pantherClock } from '../../platform/panthers.ts';
 import type { Contact } from '../hostiles/hostiles.ts';
+import { wisp } from '../field/paint.ts';
+import { drawSoldier, patrolApproach, soldierDirection, surveySoldier } from '../hostiles/soldier.ts';
+import { drawAftermath, drawBleeding } from '../hostiles/aftermath.ts';
+import { surfaceFor } from './trauma.ts';
 import type { Camera, Colour, Picture } from '../render/g.ts';
 import { compartments } from '../wreck/compartments.ts';
 import { echoes } from './echoes.ts';
@@ -12,7 +21,7 @@ import type { Host, Kind } from '../run.ts';
 import { aperture, embers, fieldSupplies } from './stage.ts';
 import { Arms, Crew, Hostiles, Raum, Wreck } from './elsewhere.ts';
 import { fragBurstFX, fragImpactFX } from './fragFx.ts';
-import { g, outside, prefs, profile, run } from './frame.ts';
+import { g, outside, outsideView, prefs, profile, run } from './frame.ts';
 
 import { bulwarkPose, bulwarkTime, cos, ease, enemySize, fragClock, hypot, pi, sin } from './shared.ts';
 import { brokenShell, broodNest } from './brood.ts';
@@ -129,12 +138,24 @@ export function paintWorld(c: Camera) {
   g.begin(c, exterior);
   if (exterior) {
     const time = s === 'survey' ? u : t;
-    Raum.draw(g, time, s === 'strafe' ? u : ['extract', 'transit'].includes(s) ? 7 : -1, run.craters, craterDepth);
+    Raum.draw(
+      g,
+      time,
+      s === 'strafe' ? u : ['extract', 'transit'].includes(s) ? 7 : -1,
+      run.craters,
+      craterDepth,
+      run.fletcher,
+      prefs.steady,
+      s === 'survey' ? undefined : pantherClock(s, u),
+    );
     if (s === 'survey') {
       for (let j = 0; j < 14; j++) {
-        const x = j < 4 ? -19 + j * 2.4 + u * 0.72 : j < 8 ? -14 + j * 2.45 + u * 0.55 : 11 + (j - 9) * 2.2,
-          z = j < 4 ? -117.7 - (j % 2) * 2.7 : j < 8 ? -122 - (j % 2) * 2 : -146 - u * 0.5;
-        creature(j % 3 ? 'skitter' : 'husk', 'walk', u + j * 0.33, j, x, z, Raum.height(x, z), j > 7 ? 4 : 2);
+        const across = j < 8;
+        const x = across ? -25 + (j % 4) * 2.7 + u * 1.15 : 11 + (j - 9) * 2.2;
+        const z = across ? -117.7 - Math.floor(j / 4) * 5 - (j % 2) * 2.1 : -150 + u * 1.15 - (j % 2) * 2.25;
+        const y = Raum.height(x, z);
+        Hostiles.shadow(g, 'soldier', x, y, z, enemySize.soldier);
+        surveySoldier(g, x, y + 0.018, z, across ? pi / 2 : pi, u, j);
       }
     } else {
       inductionPad(t);
@@ -144,6 +165,10 @@ export function paintWorld(c: Camera) {
     if (profile.drill || s === 'meeting') Wreck.draw(g, t, [], prefs.steady, []);
     else {
       Wreck.ship(g, t, run.walls, prefs.steady, run.ramps, run.furthestZ, run.bridge);
+      if (c.z > 391) {
+        drawConduit(g, run, prefs.steady);
+        drawRescueCarry(g, run, profile.look, outsideView);
+      }
       compartments(g, run, prefs.steady);
       echoes(g, run, prefs.steady);
       if (c.z > 249 && c.z < 337) contactScene(room(g, 300), run, prefs.steady);
@@ -161,8 +186,12 @@ export function paintWorld(c: Camera) {
     } else {
       if (s === 'search' && Math.abs(c.z - 294) < 32) Arms.pickup(g, profile.starter || 'Crimson', 0, 0, 294, t);
       if (s === 'heavy' || s === 'inbound') gatlingDrop();
-      if (!profile.drill && ['search', 'breach', 'survivors'].includes(s)) tags(t);
+      // A player carrying the Gatling may still retrace the wreck before crossing the vault seal.
+      if (!profile.drill && (s === 'breach' || s === 'survivors' || s === 'vault')) tags(t);
     }
+  }
+  if (outsideView && !bayCarry(run)) {
+    drawPlayer(g, run, profile.look, prefs.steady, !!profile.boostPack);
   }
   if (s !== 'survey') drawDestruction(exterior, t);
   stations(g, run, prefs.steady);
@@ -172,7 +201,31 @@ export function paintWorld(c: Camera) {
   if (['survivors', 'vault', 'awaken'].includes(s) && c.z < -35) Vault.reveal(s === 'awaken' ? u : 0, s !== 'awaken');
   for (const pod of run.brood) broodNest(pod, t);
   for (const e of run.host) {
+    // The room picks a safe entry lane at activation. Show loose soil only
+    // at that final position, never giving away an unused gate before a spawn.
+    if (e.kind === 'soldier' && e.appearance < 1 && e.t >= 0 && e.hp > 0) {
+      const q = e.appearance;
+      const puff = sin(q * pi);
+      const x = e.x + (e.id % 2 ? 1 : -1) * q * 0.39;
+      g.sprite(wisp(2), x, 0.026 + 0.13 * q - craterDepth(e.x, e.z), e.z, puff * 1.84, puff * 0.55);
+    }
     if (!contactVisible(e)) continue;
+    if (e.kind === 'soldier') {
+      // No Lattice emergence. Men enter at full height on the actual ground,
+      // with the same foot anchor through a shot, fall and subsequent hits.
+      drawBleeding(g, e, t);
+      const patrol = s === 'emerge' && e.hp > 0 ? patrolApproach(e, u) : undefined;
+      const { x, z } = patrol ?? e;
+      if (g.project(x, 1, z).depth < -4) continue;
+      const y = hypot(x, z + 101) < 1.83 ? 0.121 : -craterDepth(x, z);
+      if (e.hp <= 0) {
+        drawAftermath(g, e, y, soldierDirection(c.yaw, e.rifle?.facing ?? pi));
+      } else if (e.rifle) {
+        Hostiles.shadow(g, 'soldier', x, y, z, enemySize.soldier);
+        drawSoldier(g, e, e.rifle, t, y + 0.018, prefs.steady, surfaceFor(run.fx)?.wounds.get(e.id)?.sites, patrol);
+      }
+      continue;
+    }
     const k = e.kind,
       y =
         (e.lift ?? 0) -
@@ -185,7 +238,7 @@ export function paintWorld(c: Camera) {
       if (e.wounds) brokenShell(e, t);
       if (e.hp > 0 && e.volley && (e.wind || (e.status === 'attack' && !e.dealt))) warnVolley(e, e.volley, t);
     } else {
-      const pose = entryPose(e, c.yaw);
+      const pose = entryPose(e, c.yaw, run);
       creature(k, pose.act, pose.age, e.id, pose.x, e.z, y, pose.dir, e);
     }
   }

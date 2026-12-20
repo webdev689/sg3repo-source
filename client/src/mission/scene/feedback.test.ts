@@ -2,10 +2,82 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Host, Player, Volley } from '../run.ts';
 import { escape, lockAdvice } from './bulwark.ts';
-import { confirmed, injuries, swipes } from './signals.ts';
+import { confirmed, injuries, rifleLanes, swipes } from './signals.ts';
+import { fieldClock, relayGuard, ringOrder, ringRadius, ringZ, routeMarker } from './guidance.ts';
+import { edges, REF_SCREEN, screenOf } from './screen.ts';
 import { lockBounds } from './warning.ts';
 
-const player = { x: 0, z: -60, yaw: 0, stam: 90, vx: 0, vz: 0 } as Player;
+const player = { x: 0, y: 1.61, z: -60, yaw: 0, stam: 90, vx: 0, vz: 0 } as Player;
+
+const rifleman = {
+  kind: 'soldier',
+  t: 0,
+  hp: 3,
+  x: 0,
+  z: -80,
+  age: 0.34,
+  status: 'attack',
+  wind: true,
+  dealt: false,
+  rifle: { aim: [0, 1.25, -60], suppressed: 0, reloading: false },
+} as Host;
+
+test('the rifle cue closes on the firing bearing and drops when the pilot steps out of the burst', () => {
+  const scene = { step: 'pad', host: [rifleman], p: player, dead: 0 } as const;
+  const lanes = (p: Player) => rifleLanes({ ...scene, host: [rifleman], p });
+  const front = lanes(player);
+  assert.equal(front.length, 1);
+  assert.equal(Math.abs(front[0]!.yaw), 0);
+  assert.equal(front[0]!.progress, 0.5);
+  assert.equal(front[0]!.firing, false);
+  assert.equal(lanes({ ...player, yaw: Math.PI / 2 })[0]!.yaw, -Math.PI / 2);
+  assert.equal(lanes({ ...player, x: 1.2 }).length, 0);
+  assert.equal(lanes({ ...player, z: -58 }).length, 1);
+  const fire = { ...rifleman, wind: false, age: 0.9, dealt: true };
+  const paired = rifleLanes({ ...scene, step: 'siege', host: [rifleman, fire] });
+  assert.equal(paired.length, 1);
+  assert.equal(paired[0]!.firing, true);
+  assert.equal(paired[0]!.progress, 1);
+  assert.equal(
+    rifleLanes({
+      ...scene,
+      p: { ...player, yaw: Math.PI },
+      host: [
+        { ...fire, x: 1 },
+        { ...fire, x: -1 },
+      ],
+    }).length,
+    1,
+  );
+  assert.deepEqual(
+    swipes(player, [rifleman], () => false),
+    [],
+  );
+});
+
+test('suppression, interrupted sight, reload, death and Fletcher retire the attack cue immediately', () => {
+  const scene = { step: 'pad' as const, host: [rifleman], p: player, dead: 0 };
+  for (const change of [
+    { hp: 0 },
+    { t: -0.01 },
+    { status: 'walk' },
+    { wind: false },
+    { rifle: { ...rifleman.rifle!, suppressed: 0.1 } },
+    { rifle: { ...rifleman.rifle!, reloading: true } },
+  ]) {
+    assert.deepEqual(rifleLanes({ ...scene, host: [{ ...rifleman, ...change }] }), []);
+  }
+  assert.deepEqual(rifleLanes({ ...scene, dead: 1 }), []);
+  assert.deepEqual(rifleLanes({ ...scene, step: 'strafe' }), []);
+  assert.deepEqual(rifleLanes({ ...scene, step: 'breach' }), []);
+});
+
+test('the wrist and HUD wait for the full relay patrol without counting bodies', () => {
+  const body = { ...rifleman, hp: 0, status: 'death' };
+  assert.equal(relayGuard([body]), false);
+  assert.equal(relayGuard([body, { ...rifleman, t: -0.2 }]), true);
+  assert.equal(relayGuard([body, rifleman]), true);
+});
 
 test('hit confirmation follows the exact round even when the shoulder trail survives a later hit', () => {
   const boss = { kind: 'bulwark', echo: [{ born: 1, was: 16 }, null, null] } as Host;
@@ -130,4 +202,70 @@ test('a boosted pilot can clear a low wave and a bite, but falling back through 
   };
   assert.deepEqual(volley(0), [true, 0]);
   assert.deepEqual(volley(-4.4), [false, 1]);
+});
+
+test('the rifle warning follows body height, spent rounds and partial magazines', () => {
+  const count = (p: Player, burst: number, rounds: number) =>
+    rifleLanes({
+      step: 'pad',
+      host: [{ ...rifleman, wind: burst === 0, dealt: burst > 0, rifle: { ...rifleman.rifle!, burst, rounds } }],
+      p,
+      dead: 0,
+    })[0]?.remaining ?? 0;
+  assert.equal(count(player, 0, 24), 3);
+  assert.equal(count(player, 1, 23), 2);
+  assert.equal(count(player, 2, 22), 1);
+  assert.equal(count(player, 0, 1), 1);
+  assert.equal(count(player, 1, 0), 0);
+  assert.equal(count({ ...player, y: 3.2 }, 0, 3), 0);
+  assert.equal(count({ ...player, y: 0.84 }, 0, 3), 0);
+  assert.equal(count({ ...player, y: 1.12 }, 1, 2), 2);
+  assert.equal(count({ ...player, y: 1.12 }, 2, 1), 0);
+  assert.equal(count({ ...player, z: -56.95 }, 1, 2), 0);
+});
+
+test('Fletcher hands off to the boarding radius, distinct from the larger charging circle', () => {
+  assert.equal(ringZ, -101);
+  assert.equal(ringRadius('pad'), 3.45);
+  for (const step of ['strafe', 'extract'] as const) assert.equal(ringRadius(step), 2.38);
+  assert.equal(ringOrder('strafe', 2.38), 'Return to the ring');
+  assert.equal(ringOrder('strafe', 2.37), 'Hold at the ring');
+  assert.equal(ringOrder('extract', 2.38), 'Step into the ring');
+  assert.equal(ringOrder('extract', 2.37), 'Board Iron Vow');
+  assert.deepEqual(fieldClock('siege', 0), { progress: 0, seconds: '23' });
+  assert.deepEqual(fieldClock('siege', 10), { progress: 10 / 23, seconds: '13' });
+  assert.deepEqual(fieldClock('strafe', 0), { progress: 0, seconds: '6.3' });
+  assert.equal(fieldClock('strafe', 5.6).seconds, '0.7');
+  assert.deepEqual(fieldClock('strafe', 6.3), { progress: 1, seconds: '0.1' });
+});
+
+test('map pins clear pause, the radio, action buttons and weapon sights on phones and desktop', () => {
+  for (const screen of [
+    REF_SCREEN,
+    screenOf({ width: 640, height: 360, ratio: 1 }),
+    screenOf({ width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] }),
+    screenOf({ width: 2048, height: 1536, ratio: 2 }),
+  ]) {
+    const edge = edges(screen);
+    for (const touch of [true, false])
+      for (const radio of [true, false]) {
+        const options = { touch, radio, armed: true, hostile: true };
+        const right = routeMarker(edge, { depth: -1, x: 0, y: 0 }, Math.PI, options);
+        assert.equal(right.off, true);
+        assert.equal(right.x, 736 + edge.r);
+        if (touch) assert.ok(right.y - 8 > 97 + edge.t);
+        for (let x = 0; x < edge.w; x += 3)
+          for (const y of [0, 100, 183, 216, edge.h]) {
+            const m = routeMarker(edge, { depth: 1, x, y }, x - edge.w / 2, options);
+            const top = m.y - 9,
+              bottom = m.y + (touch ? 9 : 25);
+            assert.ok(m.left >= edge.l && m.right <= 768 + edge.r);
+            if (m.right > 384 + edge.x - 74 && m.left < 384 + edge.x + 74) assert.ok(bottom < 216 + edge.y - 74);
+            if (!touch) continue;
+            if (radio && m.right > 155 + edge.x && m.left < 613 + edge.x) assert.ok(top > 121 + edge.t);
+            if (m.right > 715 + edge.r) assert.ok(top > 97 + edge.t);
+            if (m.right > 551 + edge.r && m.left < 676 + edge.r) assert.ok(bottom <= 163 + edge.b);
+          }
+      }
+  }
 });

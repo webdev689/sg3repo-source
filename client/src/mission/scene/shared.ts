@@ -65,7 +65,7 @@ export const reels: Partial<Record<Step, number>> = {
 };
 
 /** Each kind's height, metres. */
-export const enemySize = { skitter: 1.2, husk: 2.35, bulwark: 4.6, fallen: 1.5 };
+export const enemySize = { soldier: 1.85, skitter: 1.2, husk: 2.35, bulwark: 4.6, fallen: 1.5 };
 
 // Attack contacts remain on the mission clock across all six swings.
 // Death cues use the sprite's 20 Hz clock.

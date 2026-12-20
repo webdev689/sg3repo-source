@@ -5,6 +5,7 @@ import { opener, projection, unitOrigin, type Wrist } from '../wrist.ts';
 import { weaponState } from './weapon.ts';
 import { orbitals } from './orbitals.ts';
 import { sector } from './guidance.ts';
+import { rescueFree, rescueStep } from './rescueGuide.ts';
 import { chart } from './chart.ts';
 import { fade, ice, rect, text } from './draw.ts';
 import { Arms } from './elsewhere.ts';
@@ -93,7 +94,7 @@ function panel(w: Wrist) {
   rect(676, 28, 0.8, 23, '#70fff86f');
   text(touchMode ? '×' : padMode ? 'B' : 'ESC', 701, 44, touchMode ? 21 : 11, '#d8ffff', 'center', 'Space');
   chart(w);
-  orbitals(w);
+  if (!rescueStep(run)) orbitals(w);
   for (let y = 24; y < 346; y += 3) rect(36, y, 696, 0.5, '#e2fffc0e');
   if (!prefs.steady) {
     const y = 20 + ((w.clock * 50) % 344);
@@ -106,8 +107,10 @@ function panel(w: Wrist) {
   ctx.restore();
 }
 export function drawFieldUnit(w?: Wrist) {
+  const phase = rescueStep(run);
+  if (phase && !rescueFree(phase)) return;
   if (!w) {
-    const [x, y] = opener(run.step, edge);
+    const [x, y] = opener(run.step, edge, !!phase);
     if (!touchMode && run.step === 'boss') return;
     rect(x - 48, y - 10, 96, 20, '#04191ded');
     rect(x - 48, y + 9, 96, 1, '#5ad8d6');

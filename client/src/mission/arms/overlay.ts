@@ -184,6 +184,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges)
   const active = slot(gun, reload !== null && age >= gun!.commit ? gun!.mag : s.ammo),
     other = slot(alt, s.secondaryAmmo);
   const state: HudState = {
+    outsideView: !!s.outsideView,
     time: (s.time || 0) * 1000,
     hp,
     maxHp: 100,
@@ -284,10 +285,10 @@ export function draw(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: 
   if (tone !== requested?.tone) void prepare(tone);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  const wind = windFrame(s);
+  const wind = s.outsideView ? null : windFrame(s);
   if (wind !== null && iconAtlas.wind)
     ctx.drawImage(iconAtlas.wind, (wind % 8) * 192, Math.floor(wind / 8) * 108, 192, 108, 0, 0, e.w, e.h);
-  if (guns[s.gun!] && live) {
+  if (!s.outsideView && guns[s.gun!] && live) {
     ctx.save();
     const view = ironView(s.aim > 0.5 && (s.action === 'fire' || s.action === 'idle'), e.h, s.gun);
     ctx.translate(384 + e.x - 384 * view.scale, view.y);

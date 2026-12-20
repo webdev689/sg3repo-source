@@ -44,8 +44,12 @@ export function drift(g: G, t: number): void {
       x = ((i % 6) - 3) * 13 + u * 27,
       z = -169 + ((i * 11.23) % 87);
     if ((z > -122 && abs(x) < 16) || hypot(g.cam.x - x, g.cam.z - z) < 8) continue;
+    // The verge has a separate wheel wake. Ease out the large ambient
+    // sheet before it can cross an entire windscreen at close range.
+    const veil = sm(Math.max(abs(x) - 14, abs(z + 148) - 3) / 5);
+    if (veil === 0) continue;
     const y = height(x, z) + 0.13 + 0.36 * sin(i + t * 0.81);
-    g.sprite(wisp(0), x, y, z, 2 + 4 * sin(PI * u), 0.15 + sin(PI * u) * 1.5);
+    g.sprite(wisp(0), x, y, z, veil * (2 + 4 * sin(PI * u)), veil * (0.15 + sin(PI * u) * 1.5));
   }
   // Wind carries cinders across both parts of the route. Keep the centre
   // of the reticle clear, with a sparse warm glint along the hull.

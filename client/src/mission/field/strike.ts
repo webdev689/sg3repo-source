@@ -1,16 +1,48 @@
 // The Fletcher strafe pass, drawn from the strike clock: the fighter, its guns tracking the ground, its exhaust and
 // wing wash, and the impact track it leaves across the apron.
+import { pantherLine } from '../../platform/panthers.ts';
 import type { G } from '../render/g.ts';
+import type { Crater } from './apron.ts';
 import { burst } from './conflict.ts';
 import { cl, cos, floor, hypot, lerpPoint, max, min, sin, sm, tau, type V } from './kit.ts';
 import { wisp } from './paint.ts';
 
+export type Track = readonly (readonly [number, number] | null)[];
+type Depth = (x: number, z: number) => number;
+
+// The right barrel leads by half a cycle. Read both the hot tracer and the
+// cooled scar from the same interleaved position, even after the actor retires.
+export function strikePoint(track: Track, side: number, index: number, depth: Depth): V {
+  const slot = index * 2 + (side < 0 ? 1 : 0);
+  // A load directly at extraction has no saved track. Keep the three
+  // reserved marks under the hulls on that load as well.
+  const tank = pantherLine.find((lane) => lane.slot === slot);
+  const [x, z] =
+    track[slot] ??
+    (tank
+      ? [tank.x, tank.z]
+      : [11.3 * sin(index * 0.29) + side * 1.21, -120 + index * 0.53 + sin(index * 2.97) * 1.45]);
+  return [x, 0.12 - depth(x, z), z];
+}
 type Place = (x: number, y: number, z: number) => V;
+
+const rate = 10.4;
+const flight = 0.64;
+const phase = (t: number, side: number) => (t - 1.55) * rate + (side + 1) * 0.25;
+
+// Keep a finite streak behind the tip. It reaches the mark on the kill
+// tick and runs out against the ground, never sitting on a live soldier.
+export function strikeTrail(muzzle: V, target: V, beat: number): [V, V] | null {
+  const progress = beat / flight;
+  const tip = cl(progress),
+    tail = cl(progress - 0.31);
+  return tip > tail ? [lerpPoint(muzzle, target, tail), lerpPoint(muzzle, target, tip)] : null;
+}
 
 // Autonomous Fletcher. Twin swept spars, paired slung rotary weapons,
 // a ventral rangefinder and two distinct exhaust throats. No canopy.
 /** The fighter `t` seconds into the strike, its guns and their shots. */
-export function fletcher(g: G, t: number): void {
+export function fletcher(g: G, t: number, track: Track, depth: Depth, steady = false): void {
   const ox = 11 - 2.32 * t,
     oy = 18.6 + max(0, 3.38 - t) ** 2 * 2.76 + max(0, t - 4.28) ** 2 * 11,
     oz = -101 + (t - 4.75) * 30;
@@ -136,8 +168,13 @@ export function fletcher(g: G, t: number): void {
     // Each gimbal follows the strike path. The final round points down
     // behind the nose instead of appearing through the model.
     const breech = p(s * 2.42, -1, 0.27);
-    const target = (i: number): V => [11.3 * sin(i * 0.29) + s * 1.21, 0.12, -120 + i * 0.53 + sin(i * 2.97) * 1.45];
-    const step = (t - 1.55) * 10.4 + (s + 1) * 0.25,
+    const target = (i: number): V => {
+      const hit = strikePoint(track, s, i, depth);
+      // Strike the crew compartment. Keep the ground scar at its base.
+      if (pantherLine.some((lane) => lane.x === hit[0] && lane.z === hit[2])) hit[1] += 1.96;
+      return hit;
+    };
+    const step = phase(t, s),
       k = floor(step);
     const end = target(max(0, min(29, k))),
       reach = hypot(...end.map((e, i) => e - breech[i]!));
@@ -148,22 +185,27 @@ export function fletcher(g: G, t: number): void {
     if (k >= 0 && k < 30) {
       const q = step - k,
         muzzle = at(2.6);
-      if (q < 0.68) {
+      if (steady) {
+        // Keep a constant, low barrel light in place of the rotary strobe.
+        g.glow(...muzzle, 1.1, '#ff8634', 0.5);
+      } else if (q < 0.68) {
         g.glow(...muzzle, 2.24, '#ff8634', 2.67);
         g.glow(...muzzle, 0.93, '#ffffae', 3);
       }
-      const u = lerpPoint(muzzle, end, min(1, q * 1.52)),
-        v = lerpPoint(muzzle, end, min(1, q * 1.52 + 0.31));
-      if (q < 0.65) {
+      const trail = strikeTrail(muzzle, end, q);
+      if (trail) {
+        const [u, v] = trail;
         g.rod(u, v, 0.064, '#ffe6a3', 4);
-        g.glow(...v, 1.34, '#ffbe58', 1.32);
+        if (!steady) g.glow(...v, 1.34, '#ffbe58', 1.32);
       }
     }
     for (let i = max(0, k - 6); i <= min(k, 29); i++) {
       const a = target(i),
-        age = (step - i - 0.64) / 5.85;
-      burst(g, ...a, 1.38 + 0.31 * sin(i * 63), age, t);
-      if (age > 0.15 && age < 1) g.glow(...a, 2.36, '#fe4c22', 0.54 * (1 - age));
+        age = (step - i - flight) / 5.85;
+      // A dozen hits can overlap on the approach. Keep their smoke,
+      // spall and silhouettes visible through the additive falloff.
+      burst(g, ...a, 1.38 + 0.31 * sin(i * 63), age, t, steady ? 0.1 : 0.38);
+      if (!steady && age > 0.15 && age < 1) g.glow(...a, 2.36, '#fe4c22', 0.32 * (1 - age));
     }
   }
   if (g.cam) slipstream(g, p, t);
@@ -208,23 +250,28 @@ function slipstream(g: G, p: Place, t: number): void {
 // The kill authority remains with the mission. Scorch geometry continues
 // through extraction, while the ejecta and muzzle effects expire separately.
 /** The strike's 60 impacts at `t` seconds into it: flash, spall, dust, then the cooled scar that stays. */
-export function impactTrack(g: G, t: number): void {
+export function impactTrack(g: G, t: number, track: Track, depth: Depth, craters?: readonly Crater[]): void {
   if (t < 1.5) return;
   for (const s of [-1, 1]) {
-    const step = (t - 1.55) * 10.4 + (s + 1) * 0.25;
-    for (let i = 0; i <= min(floor(step - 0.64), 29); i++) {
-      const age = (step - i - 0.64) / 10.4,
-        x = 11.3 * sin(i * 0.29) + s * 1.21,
-        z = -120 + i * 0.53 + sin(i * 2.97) * 1.45;
-      const h = 0.022 + i * 0.00014 + s * 0.00004;
+    const step = phase(t, s);
+    for (let i = 0; i <= min(floor(step - flight + 1e-9), 29); i++) {
+      const age = max(0, (step - i - flight) / rate),
+        [x, y, z] = strikePoint(track, s, i, depth),
+        grade = y - 0.12;
+      const h = grade + 0.022 + i * 0.00014 + s * 0.00004;
       // Low blackened lozenge with one incandescent split. The pad and
       // the activation radius are never overwritten by the projected scar.
       const r = 0.57 + 0.19 * sin(i * 11 + s);
       if (hypot(x, z + 101) > 3.27) {
+        // Each rim sample follows the actual slope. A single centre
+        // height would bury one edge and suspend the other in the air.
+        const uneven =
+          !craters || craters.some((pit) => (x - pit.x) ** 2 + (z - pit.z) ** 2 < (pit.radius + r * 1.32) ** 2);
+        const ground = (u: number, v: number, lift = 0): V => [u, h + lift - (uneven ? grade + depth(u, v) : 0), v];
         const edge = (j: number): V => {
           const ang = (j * tau) / 6 + i * 2.63 + s * 0.83,
             d = r * (0.98 + 0.34 * sin(ang * 4.43));
-          return [x + d * cos(ang), h, z + d * sin(ang)];
+          return ground(x + d * cos(ang), z + d * sin(ang));
         };
         let a = edge(0);
         const first = a;
@@ -234,9 +281,9 @@ export function impactTrack(g: G, t: number): void {
           a = b;
         }
         g.tri(
-          [x - r * 0.77, h + 0.002, z],
-          [x + 0.79 * r, h + 0.002, z - 0.31 * r],
-          [x + 0.1 * r, h + 0.002, z + 0.21 * r],
+          ground(x - r * 0.77, z, 0.002),
+          ground(x + 0.79 * r, z - 0.31 * r, 0.002),
+          ground(x + 0.1 * r, z + 0.21 * r, 0.002),
           age < 0.17 ? '#ffc66e' : age < 0.58 ? '#bb4a2c' : age < 1 ? '#63291b' : '#171619',
         );
       }
@@ -244,8 +291,8 @@ export function impactTrack(g: G, t: number): void {
       const q = age / 1.28,
         size = (0.47 + 1.93 * q) * sm((1 - q) * 2.7);
       if (size > 0.03) {
-        g.sprite(wisp(q < 0.26 ? 3 : q < 0.6 ? 2 : 0), x + q, q * q * 0.82, z, size * 1.46, size * 0.88);
-        g.sprite(wisp(q < 0.45 ? 1 : 2), x + 0.39 * q, q * 0.18, z + 0.24, size * 0.69, size * 0.73);
+        g.sprite(wisp(q < 0.26 ? 3 : q < 0.6 ? 2 : 0), x + q, grade + q * q * 0.82, z, size * 1.46, size * 0.88);
+        g.sprite(wisp(q < 0.45 ? 1 : 2), x + 0.39 * q, grade + q * 0.18, z + 0.24, size * 0.69, size * 0.73);
       }
       if (age > 0.68) continue;
       // Lofted basalt and hot spall. Each clod has its own launch velocity.
@@ -255,7 +302,7 @@ export function impactTrack(g: G, t: number): void {
         if (k >= 1) continue;
         const u = x + k * 2.45 * cos(a),
           v = z + k * 2.45 * sin(a),
-          y = 0.12 + (4.7 + 3.3 * sin(a * 1.42)) * k * (1 - k);
+          y = grade + 0.12 + (4.7 + 3.3 * sin(a * 1.42)) * k * (1 - k);
         const b = 0.076 + 0.055 * cos(a),
           c = 0.13 * cos(k * 12 + j);
         g.tri(
@@ -268,7 +315,7 @@ export function impactTrack(g: G, t: number): void {
       if (age < 0.18)
         for (let j = 0; j < 4; j++) {
           const a = j * 1.57 + i * 3,
-            h = 0.085 + age * 0.59,
+            h = grade + 0.085 + age * 0.59,
             r = age * 8.3 + 0.53;
           const at = (v: number, d: number): V => [x + d * cos(v), h, z + d * sin(v)];
           g.tri(at(a, r - 0.18), at(a + 0.9, r), at(a, r), '#dc7744');

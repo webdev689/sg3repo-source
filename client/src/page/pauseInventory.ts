@@ -1,7 +1,11 @@
 // The pause kit's 6 × 3 pack projects one room snapshot. The grid and the equipment
 // strip select the same entry. Neither slot references nor sorting mutate counts.
 import type { Choice, GunCarried, Paused } from '../platform/messages.ts';
+import { briefingZ } from '../platform/briefings.ts';
 import { originList, stampMask } from './menuText.ts';
+
+export const plain = (text: unknown): string =>
+  String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 export function symbol(index: number): string {
   return `<i class="pSymbol" aria-hidden="true" style="--at:${(index % 6) * 20}% ${Math.floor(index / 6) * 50}%"></i>`;
@@ -56,6 +60,15 @@ function firearm(gun: GunCarried | null, support: boolean, canOperate: boolean):
   };
 }
 
+/** Issue is available only during the breaker assignment. Use the same guidance in Controls. */
+export function boostHint(run: Paused): string {
+  if (run.drill || run.step === 'orbit' || run.step === 'meeting') return '';
+  if (run.boost !== null) return 'Jump again in midair to launch forward.';
+  if (run.step === 'breach' && (run.furthestZ === undefined || run.furthestZ <= briefingZ.breach))
+    return 'Walk up to the ordnance rack in the west breaker bay to equip the boost pack.';
+  return '';
+}
+
 export function packItems(run: Paused): Item[] {
   const boarded = ['meeting', 'orbit'].includes(run.step);
   const held = !boarded && !['survey', 'descent', 'wake', 'eyes'].includes(run.step);
@@ -95,14 +108,29 @@ export function packItems(run: Paused): Item[] {
       label: 'Pack',
       art: cell(3),
       count: run.boost === null ? '' : run.boost + '%',
-      available: held && run.boost !== null,
+      available: held && !run.drill && run.boost !== null,
       detail: run.drill
         ? 'Pack unavailable in this drill.'
         : run.boost === null
-          ? 'Recover the pack in the west breaker bay.'
-          : `${run.boost}% charge · Jump again in midair.`,
+          ? boostHint(run) || 'No pack issued.'
+          : `Field ordnance · ${run.boost}% charge. ${boostHint(run)}`,
     },
   ];
+  if (run.rescue) {
+    // The pack opens on the first empty slot. Keep the immediate task in
+    // that readout and leave the beacon unavailable while the wrist shows care.
+    const { order, action, hint } = run.rescue;
+    for (const item of items) {
+      item.available = false;
+      delete item.action;
+      item.detail = 'Unavailable during field care.';
+    }
+    items[0]!.name = plain(order).replaceAll('"', '&quot;');
+    items[0]!.detail = plain(hint ? action + ' ' + hint : action);
+    items[1]!.name = 'Support';
+    items[1]!.detail = 'Carry a squadmate to safety before giving aid.';
+    return items;
+  }
   if (boarded) for (const item of items) item.detail = 'Field kit stowed aboard Iron Vow.';
   if (!held && !boarded) for (const item of items) item.detail = 'Identify yourself to access your gear.';
   if (run.tags)

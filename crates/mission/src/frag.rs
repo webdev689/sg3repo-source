@@ -238,10 +238,10 @@ impl Run {
         // The weak points, and enemies not yet come, are beyond the splash.
         for index in 0..self.host.len() {
             let foe = &self.host[index];
-            if foe.hp <= 0.0 || foe.t < 0.0 || foe.kind == Kind::Bulwark {
+            if foe.hp <= 0.0 && foe.kind != Kind::Soldier || foe.t < 0.0 || foe.kind == Kind::Bulwark {
                 continue;
             }
-            let height = foe.lift + foe.kind.size() * 0.78;
+            let height = foe.lift + foe.kind.size() * 0.78 - self.crater_depth(foe.x, foe.z);
             let gap = hypot(&[flying.x - foe.x, flying.z - foe.z, max(0.0, flying.y - height)]);
             let damage = libm::ceil(8.0 * unit((4.8 - gap) / 4.1));
             if damage == 0.0 || damage.is_nan() {
@@ -249,6 +249,16 @@ impl Run {
             }
             let line = [foe.x - flying.x, height - flying.y, foe.z - flying.z];
             if self.wall_hit(center, line, 1.).is_some() {
+                continue;
+            }
+            if foe.kind == Kind::Soldier {
+                if self.damage.nearest(center, line, 1.).is_none() {
+                    if foe.hp > 0. {
+                        self.hit = 1.;
+                        self.hit_kind = crate::parts::HitKind::Hit;
+                    }
+                    self.splash_soldier(index, gap, damage, false);
+                }
                 continue;
             }
             let foe = &mut self.host[index];

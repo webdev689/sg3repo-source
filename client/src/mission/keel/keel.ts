@@ -16,6 +16,7 @@ interface Parts {
   ext: boolean;
   name: string;
   groups: Group[];
+  blocks?: readonly { x: number; z: number; w: number; d: number }[];
   atlas: Index & { seed: number; wear: number };
 }
 
@@ -39,6 +40,11 @@ const makeKeel = adaptMaterials(makeMaterials, keelRecipe);
 const state = { bays: 1, drives: 1, bridge: 1, faction: 'steel', name: 'IRON VOW', seed: 0, wear: 0 };
 
 let inside: Scene | undefined, exterior: Scene | undefined, draw: Draw | undefined;
+
+/** Same deck furniture footprints as the room's deck_blocks.rs, already loaded with the mesh. */
+export function deckBlocks() {
+  return inside?.blocks ?? [];
+}
 
 /** The ship `name` of the art: its parts and its vertices, unzipped. */
 async function unpack(name: 'deck' | 'hull'): Promise<Omit<Scene, 'texture'>> {

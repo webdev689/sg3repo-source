@@ -3,6 +3,7 @@
 import { noteShot } from '../mission/arms/kick.ts';
 import type { Particle } from '../mission/run.ts';
 import { burst, expire, seeded } from '../mission/scene/burst.ts';
+import { trackLattice } from '../mission/scene/latticeMotion.ts';
 import { stain } from '../mission/scene/trauma.ts';
 import { manual } from '../mission/scene/shared.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
@@ -27,6 +28,7 @@ export function sparked(
     }
   }
   if ('host' in after) {
+    trackLattice(sparks, now, after, cleared);
     stain(sparks, now, after, cleared);
     noteShot(sparks, now, after, cleared);
   }

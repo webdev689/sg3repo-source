@@ -10,11 +10,11 @@ type Cue = readonly [at: number, until: number, duration: number, who: string, t
 const passages: Partial<Record<Step, readonly Cue[]>> = {
   search: [
     [402, 389, 3.3, 'You', 'Iles? Two clicks if you can hear me.'],
-    [359, 347, 3.1, 'Venn', 'Your set’s working. I heard you.'],
-    [briefingZ.search, 291, 2.55, 'Venn', 'Rifle ahead. Pick it up.'],
+    [359, 347, 3.1, 'Venn', 'Your set’s working. I can hear you breathing.'],
+    [briefingZ.search, 291, 2.55, 'Venn', 'Rifle by the hatch. Take it.'],
   ],
-  breach: [[briefingZ.breach, 189, 4.55, 'Venn', 'That lock needs two breakers. Your wrist map has both.']],
-  survivors: [[briefingZ.survivors, 62, 4.5, 'Venn', 'Two recorders. Stay close to each one until it copies.']],
+  breach: [[briefingZ.breach, 189, 4.55, 'Venn', 'Two breakers feed that lock. Check your wrist map.']],
+  survivors: [[briefingZ.survivors, 62, 4.5, 'Venn', 'Two recorders. Stay close. The east one moves.']],
 };
 
 const afterArchive: readonly Cue[] = [
@@ -30,7 +30,7 @@ export class PassageDialogue {
     this.active = null;
   }
 
-  read(run: MissionState, busy: boolean, linked: number): Line | null {
+  read(run: MissionState, busy: boolean, linked: number, wrist: boolean): Line | null {
     const leaving = run.step === 'survivors' && linked === 3;
     const cues = leaving ? afterArchive : passages[run.step];
     if (linked && !leaving) {
@@ -41,7 +41,7 @@ export class PassageDialogue {
     const z = run.p?.z ?? Infinity;
     const front = run.furthestZ ?? z;
     if (busy || run.dead || z > this.approach + 6 || (this.active && run.t >= this.active.end)) this.stop();
-    if (this.active || busy || run.dead || run.paused) return this.active;
+    if (this.active || busy || run.dead || run.paused || wrist) return this.active;
     for (const cue of cues) {
       const [at, until, duration, who, text] = cue;
       if (this.shown.has(cue) || front > at) continue;

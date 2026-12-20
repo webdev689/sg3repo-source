@@ -25,6 +25,7 @@ pub(crate) struct Injury {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Run {
     pub furthest_z: f64,
+    pub rescue: Option<crate::rescue::Rescue>,
     pub scout_at: Option<f64>,
     pub breach_at: Option<f64>,
     pub turbine_at: Option<f64>,
@@ -44,6 +45,8 @@ pub struct Run {
     pub gun: Option<Gun>,
     pub player: Player,
     pub host: Vec<Enemy>,
+    /// Paired Fletcher barrels, one position per retargeted shot. Retain the impacts after the bodies leave view.
+    pub fletcher: Vec<Option<[f64; 2]>>,
     pub note: Option<Note>,
     pub wave: u32,
     pub route: crate::route::Route,
@@ -136,6 +139,7 @@ impl Run {
             gun: None,
             player: player_at(0.0, 0.0),
             host: Vec::new(),
+            fletcher: Vec::new(),
             note: None,
             wave: 0,
             route: crate::route::Route::default(),
@@ -148,6 +152,7 @@ impl Run {
             n: 0,
             dead: false,
             furthest_z: 430.,
+            rescue: None,
             scout_at: None,
             breach_at: None,
             turbine_at: None,
@@ -304,10 +309,13 @@ impl Run {
         let full = match kind {
             Kind::Bulwark => crate::foes::BULWARK_HEALTH.iter().sum(),
             Kind::Husk => 5.0,
+            Kind::Soldier => 3.0,
             Kind::Skitter => 2.0,
         };
         self.n += 1;
         self.host.push(Enemy {
+            rifle: (kind == Kind::Soldier).then(|| crate::faction::Rifle::new(self.n)),
+            fallout: crate::casualty::Aftermath::default(),
             kind,
             x,
             z,
@@ -342,23 +350,6 @@ impl Run {
             down_yaw: None,
         });
         self.host.len() - 1
-    }
-
-    /// `wave(n)`: the siege's waves of 9, 14 and 23.
-    pub(crate) fn wave(&mut self, n: u32) {
-        let total = [0, 9, 14, 23][n as usize];
-        for i in 0..total {
-            let flank = n != 3 && i % 3 == 1;
-            let x = if flank {
-                (if i % 2 == 1 { 1.0 } else { -1.0 }) * 17.7
-            } else {
-                (f64::from((i * 5 + 2 * n) % 13) - 6.0) * 1.46
-            };
-            let z = if flank { -110.0 } else { -119.0 - f64::from(i * 3 % 5) };
-            let husk = if n == 3 { i % 3 == 0 } else { i % 4 == 3 };
-            let delay = f64::from(i) * if n == 3 { 0.07 } else { 0.64 };
-            self.spawn(if husk { Kind::Husk } else { Kind::Skitter }, x, z, delay);
-        }
     }
 
     /// `burst(x, y, z, color, n, speed)`: sparks, which the page makes from the seed handed with them.

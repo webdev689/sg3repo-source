@@ -77,7 +77,8 @@ export function floorDamage() {
     // as a fallback when the body has left the roster, and for pods and ruptures.
     if (k === 'ichor' && run.host.some((e) => e.hp <= 0 && e.kind !== 'bulwark' && e.x === m.x && e.z === m.z))
       continue;
-    const c = floorStamp('floor' + k + (m.seed & 3), 56, 56, (b) => {
+    const human = k === 'seep' && m.z < -85;
+    const c = floorStamp('floor' + (human ? 'blood' : k) + (m.seed & 3), 56, 56, (b) => {
       const blood = k === 'ichor' || k === 'seep',
         split = k === 'fracture';
       for (let i = 0; i < 950; i++) {
@@ -89,7 +90,7 @@ export function floorDamage() {
         b.fillStyle = blood
           ? ['#280d17', '#3e141c', '#631d25', '#35131c'][i % 4]!
           : ['#1b1d21', '#12161b', '#32292a', '#504038'][i % 4]!;
-        if (k === 'seep' && i % 22 === 1) b.fillStyle = i % 5 === 3 ? '#ed7844' : '#942435';
+        if (k === 'seep' && !human && i % 22 === 1) b.fillStyle = i % 5 === 3 ? '#ed7844' : '#942435';
         b.fillRect(x, y, i % 7 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
       }
       if (split)
@@ -105,8 +106,10 @@ export function floorDamage() {
           }
         }
     });
-    const k2 = m.radius * (0.5 + 0.5 * ease((run.t - m.born) * 3));
-    const h = outside() && hypot(m.x, m.z + 101) < 1.83 ? 0.121 : 0.023;
+    // Additional droplets re-wet the same stain. Resetting its age should
+    // never shrink the visible footprint back to half of its current radius.
+    const k2 = m.radius * (human ? 1 : 0.5 + 0.5 * ease((run.t - m.born) * 3));
+    const h = outside() && hypot(m.x, m.z + 101) < 1.83 ? 0.125 : 0.023;
     groundStamp(c, m.x, h + Math.abs(m.seed % 13) * 0.00051, m.z, k2 * 2, k2 * 1.68, m.seed, outside());
   }
 }

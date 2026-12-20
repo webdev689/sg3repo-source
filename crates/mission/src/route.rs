@@ -107,21 +107,11 @@ impl Run {
             return;
         }
         self.route.alerted[i] = true;
-        self.panned("skitter", self.pan(x, z));
         let side = if x < 0.0 { -1.0 } else { 1.0 };
         if self.step == Step::Pad {
-            for (j, (dx, dz)) in [(5.0, -11.0), (-6.0, -12.0), (7.5, 10.0), (-8.0, -7.0), (-14.0, 6.0), (-9.0, 12.0)]
-                .into_iter()
-                .enumerate()
-            {
-                self.spawn(
-                    if j == 1 || j == 4 { Kind::Husk } else { Kind::Skitter },
-                    x + side * dx,
-                    z + dz,
-                    [0.0, 0.2, 0.85, 1.7, 2.15, 2.7][j],
-                );
-            }
+            self.relay_guard(side);
         } else {
+            self.panned("skitter", self.pan(x, z));
             // The vents remain in the walls even when the recorder has moved.
             let z = if self.step == Step::Survivors { 70. } else { z };
             self.spawn(Kind::Skitter, side * 27.8, z + 4.8, 0.1);
@@ -177,18 +167,7 @@ impl Run {
                 (Skitter, -17.7, 66.1, 4.3),
                 (Skitter, 13.8, 64.6, 4.1),
             ],
-            Step::Pad => &[
-                (Skitter, -7.3, -114.0, 0.0),
-                (Skitter, 5.4, -119.0, 0.0),
-                (Husk, -11.0, -118.0, 0.2),
-                (Skitter, -20.0, -116.5, 0.6),
-                (Husk, 17.0, -124.0, 0.9),
-                (Husk, 8.0, -120.0, 1.1),
-                (Skitter, 15.2, -122.5, 1.2),
-                (Skitter, 22.2, -116.0, 1.7),
-                (Skitter, -18.5, -126.0, 2.1),
-                (Husk, 2.0, -125.8, 2.25),
-            ],
+            Step::Pad => return self.perimeter(),
             _ => return,
         };
         for &(kind, x, z, delay) in patrol {

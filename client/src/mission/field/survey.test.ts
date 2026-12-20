@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { basis, project } from '../render/geometry.ts';
 import { survey } from './survey.ts';
-import { fronts, combatant, facing } from './fronts.ts';
+import { fronts, combatant, facing, hipSocket } from './fronts.ts';
 import { height } from './ground.ts';
 import { airframe } from './conflict.ts';
 
@@ -76,6 +76,61 @@ test('interceptors fly against the convoy and stay within their lanes after succ
       const ship = airframe(t, i);
       assert.ok(ship.x >= -640 && ship.x < 640 && ship.y >= 115);
       if (i > 4) assert.ok(airframe(t, i - 1).z - ship.z > 5);
+    }
+  }
+});
+
+test('the close flyover shows Dorset and both movement directions plant over a two-cycle advance', () => {
+  const front = fronts[0];
+  assert.equal(front.teams[1], 2);
+  const frame = (ms: number) => combatant(front, 1, (7680 - 1771 - front.spread * 79 + ms) / 1000);
+  const travel = (2 * 36 * 1.84) / 60;
+  assert.ok(Math.abs(frame(0).x - frame(1920).x - travel) < 1e-6);
+  assert.ok(Math.abs(frame(5760).x - frame(3840).x - travel) < 1e-6);
+  assert.equal(frame(0).cel, 11);
+  assert.equal(frame(3840).cel, 11);
+  assert.equal(frame(3920).cel, 22);
+});
+
+test('the four fireteams trigger on their own exposure and project the planted hip-fire socket', () => {
+  for (const front of fronts) {
+    for (const i of [0, 1]) {
+      const team = front.teams[i]!;
+      const start = 7680 + 1920 - i * 1771 - front.spread * 79;
+      const sample = (ms: number) => combatant(front, i, (start + ms) / 1000);
+      const trigger = team === 1 ? 24 : 20;
+      assert.equal(sample(trigger - 0.01).cel, 1);
+      assert.equal(sample(trigger).cel, 2);
+      assert.equal(sample(trigger).shot, 0);
+      for (let dt = 0; dt < 83; dt++) {
+        const frame = sample(trigger + dt).cel - 1;
+        for (let dir = 0; dir < 8; dir++) {
+          const socket = hipSocket(
+            {
+              socket(gun, clip, row, step, index) {
+                assert.equal(gun, ['Crimson', 'Jovian', null, 'Saturnian'][team]);
+                assert.deepEqual([clip, row, step, index], ['Fire', dir, -1, frame]);
+                return [row, frame];
+              },
+            },
+            team,
+            dir,
+            frame,
+          );
+          if (team !== 2) assert.deepEqual(socket, [dir, frame]);
+          else if (dir === 2)
+            assert.deepEqual(
+              socket,
+              [
+                [87, 38],
+                [85, 35],
+                [84, 34],
+                [84, 35],
+              ][frame - 1],
+            );
+          else assert.ok(socket[0] > 0 && socket[0] < 96 && socket[1] > 0 && socket[1] < 80);
+        }
+      }
     }
   }
 });
