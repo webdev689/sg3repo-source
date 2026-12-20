@@ -283,6 +283,10 @@ export const ART = {
   'studio/orbit.score.hunt.1': ['studio/orbit.score.hunt.1.ogg', '6f5bcf983e32d3c51d3437e5876e0f53c793e95daec42779ef12b947232e1005', 1075387],
   'studio/orbit.score.bulwark.1': ['studio/orbit.score.bulwark.1.ogg', '2278864be29e18635e197454c0e518ab32a1d0193bb390bf8ca3c5a4510b6973', 1033479],
   'studio/index': ['studio/index.json', '0b4bbaa9f23d2cba0374b0d9a4fe4693838fce99429935838f09307f9c119eb6', 61000],
+  'dialogue/lattice': ['dialogue/lattice.wav', 'a3e9c1c353bbfa683c2e78f1169294bc85b47fedddca50094cd8d5c98f1f4c4c', 72044],
+  'dialogue/scream': ['dialogue/scream.wav', 'b47fcafef1af9ec50fd7b8de841def3fd3c64ab1a2ab786f1324fbcb7e2c91ce', 60044],
+  'dialogue/screech': ['dialogue/screech.wav', '3960890fe93e959f148c7dafb354f5b4303ab6a0f96263dac141745779f11f5c', 50444],
+  'dialogue/static': ['dialogue/static.wav', '25b508fe4d69a9c0e06d2807563709ec6b766ef6ef83d28bb326e46effef78b1', 34604],
 } as const satisfies Readonly<Record<string, readonly [string, string, number]>>;
 
 /** The name of a file of the art. */

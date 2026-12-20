@@ -1,6 +1,7 @@
 // The mission and the game share the page's context, mixer, studio masters and voice budget.
 import type { BlurbLine, ScoreCommand } from '../platform/messages.ts';
 import { blend, release, fadeOut, wire, link, gainOn, type Buses, type Voice, type Loop } from './scoreMixer.ts';
+import { DialogueEffects } from './dialogueEffects.ts';
 import { BlurbPlayer } from './blurb.ts';
 import { contactPan, isContact } from './contactSound.ts';
 import { HomeScore } from './homeScore.ts';
@@ -57,6 +58,7 @@ export class Score {
   private paused = false;
   private level = 1;
   private voiceLevel = 1;
+  private dialogue: DialogueEffects | null = null;
   private speaker: BlurbPlayer | null = null;
   private target = '';
   private arrival: HomeScore | null = null;
@@ -86,6 +88,7 @@ export class Score {
         this.buses = wire(audio, this.level, this.voiceLevel);
         this.speaker = new BlurbPlayer(audio, this.buses.speech);
         this.bank = new AudioBank(audio, this.load, true);
+        this.dialogue = new DialogueEffects(audio, this.buses.dry, this.bank, this.load);
         this.transition();
         this.warming = this.bank.warm().catch((error: unknown) => {
           this.failure = String(error);
@@ -104,8 +107,10 @@ export class Score {
 
   /** One line owns the foreground. Pausing suspends the context and freezes the same source. */
   blurb(line: BlurbLine | null, offset: number, gain = 1, pan = 0): void {
-    if (!line) this.speaker?.stop();
-    else this.speaker?.play(line, offset, gain, pan);
+    const when = this.audio?.currentTime ?? 0;
+    this.dialogue?.follow(line, offset, gain, pan, when);
+    if (!line) this.speaker?.stop(when);
+    else this.speaker?.play(line, offset, gain, pan, when);
     const param = this.buses?.focus.gain;
     if (!param || !this.audio) return;
     const t = this.audio.currentTime;
@@ -118,6 +123,7 @@ export class Score {
   /** Follow the current speaker in Sol Court without restarting the line. */
   blurbMove(gain: number, pan: number): void {
     this.speaker?.move(gain, pan);
+    this.dialogue?.move(gain, pan);
   }
 
   /** The post-mission score is already mixed. Keep the player's master gain and audio context. */

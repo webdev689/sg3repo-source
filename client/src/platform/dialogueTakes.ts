@@ -1,0 +1,33 @@
+// The caption clock needs the exact trimmed duration before the page fetches a sound.
+// Dialogue recordings use their mastered level. The other entries are short edits of studio sounds.
+export const dialogueTakes = {
+  static: { file: 'dialogue/static', seconds: 0.72, gain: 0.85 },
+  lattice: { file: 'dialogue/lattice', seconds: 1.5, gain: 0.82 },
+  scream: { file: 'dialogue/scream', seconds: 1.25, gain: 1.0 },
+  screech: { file: 'dialogue/screech', seconds: 1.05, gain: 1.0 },
+  click: { slot: 'click', seconds: 0.087, gain: 0.3 },
+  door: { slot: 'door', seconds: 1.45, gain: 0.46 },
+  impact: { slot: 'hull.doorHit1', seconds: 0.76, gain: 0.44 },
+  breach: { slot: 'hull.doorBreak', seconds: 1.46, gain: 0.52 },
+  hum: { slot: 'hum', seconds: 1.85, gain: 0.22 },
+  breath: { slot: 'breath', seconds: 1.85, gain: 0.42 },
+  gun: { slot: 'orbit.gun', seconds: 0.88, gain: 0.51 },
+  blast: { slot: 'orbit.blast', seconds: 1.85, gain: 0.52 },
+  alarm: { slot: 'alarm', seconds: 1.14, gain: 0.33 },
+  step: { slot: 'metalstep', seconds: 0.42, gain: 0.37 },
+  transmat: { slot: 'orbit.transmat', seconds: 1.9, gain: 0.44 },
+  ricochet: { slot: 'orbit.ricochet1', seconds: 0.26546, gain: 0.36 },
+  comms: { slot: 'orbit.comm', seconds: 0.157, gain: 0.31 },
+  glass: { slot: 'glass', seconds: 1.25, gain: 0.43 },
+  rumble: { slot: 'rumble', seconds: 1.6, gain: 0.34 },
+  hurt: { slot: 'pain', seconds: 0.528, gain: 0.42 },
+  vent: { slot: 'vent', seconds: 0.82, gain: 0.43 },
+  crash: { slot: 'crash', seconds: 1.7, gain: 0.5 },
+  warp: { slot: 'warp', seconds: 1.89, gain: 0.41 },
+  husk: { slot: 'orbit.husk', seconds: 0.63, gain: 0.4 },
+  skitter: { slot: 'orbit.skitter', seconds: 0.38, gain: 0.4 },
+  growl: { slot: 'growl', seconds: 1.46, gain: 0.45 },
+  flyby: { slot: 'flyby', seconds: 1.85, gain: 0.42 },
+  radio: { slot: 'radio', seconds: 0.33, gain: 0.32 },
+} as const;
+export type Take = keyof typeof dialogueTakes;

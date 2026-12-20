@@ -537,3 +537,95 @@ test('pumps retains musical phase during combat and the ossuary leaves only the 
   assert.equal(score.state().error, '');
   assert.equal(voices.filter((voice) => voice.stopTime !== undefined).length, 2);
 });
+
+function dialogueStudio() {
+  const rig = studio();
+  Object.assign(rig.context, {
+    createBuffer(_channels: number, length: number, sampleRate: number) {
+      const samples = new Float32Array(length);
+      return { duration: length / sampleRate, getChannelData: () => samples };
+    },
+  });
+  return rig;
+}
+const recording = {
+  text: '[Radio static] Seek us. [Screech]',
+  script: '*static* Seek us. *screeching*',
+  channel: 'recording',
+  speaker: 'Reyes',
+  duration: 4.6,
+} as const;
+
+test('a muted speaker retains both recording effects on the dry bus, with pause, seek and cut', async () => {
+  const { audio, load, context, voices, files } = dialogueStudio();
+  const score = new Score(load);
+  score.volume(1, 0);
+  score.unlock(audio);
+  await score.ready();
+  assert.ok(!files.some((name) => name.startsWith('dialogue/')));
+  score.blurb(recording, 0);
+  await settle();
+  const [speech, noise, cry] = voices;
+  assert.equal(voices.length, 3);
+  assert.equal(speech?.next?.next?.next?.gain.value, 0);
+  assert.equal(noise?.next?.next?.next?.gain.value, 0.946);
+  assert.equal(cry?.next?.next?.next, noise?.next?.next?.next);
+  assert.equal(noise?.buffer?.file, 'dialogue/static');
+  assert.equal(noise.startTime, speech?.startTime);
+  assert.ok(Math.abs(cry.startTime! - (1 + 4.6 - 1.05)) < 1e-8);
+  score.pause(true);
+  score.pause(false);
+  assert.equal(voices.length, 3);
+  context.currentTime += 0.4;
+  score.blurb(null, 0);
+  assert.ok(cry.stopTime! < cry.startTime!);
+  score.blurb(recording, 3.75);
+  await settle();
+  assert.equal(voices.length, 5);
+  assert.equal(voices.at(-1)?.buffer?.file, 'dialogue/screech');
+  assert.ok(Math.abs(voices.at(-1)!.offset! - 0.2) < 1e-8);
+  assert.equal(files.filter((file) => file === 'dialogue/screech').length, 1);
+});
+
+test('interrupted decodes cannot revive a line and a late layer seeks to the shared clock', async () => {
+  const { audio, load, context, voices } = dialogueStudio();
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const score = new Score((name) => (name === 'dialogue/static' ? pending.then(() => load(name)) : load(name)));
+  score.unlock(audio);
+  await score.ready();
+  score.blurb(recording, 0);
+  await settle();
+  score.blurb(null, 0);
+  context.currentTime += 0.1;
+  score.blurb(recording, 0);
+  context.currentTime += 0.25;
+  finish();
+  await settle();
+  const active = voices.filter((source) => source.buffer?.file === 'dialogue/static');
+  assert.equal(active.length, 1);
+  assert.equal(active[0]!.offset, 0.25);
+});
+
+test('a failed take can retry without silencing its partner or changing the score', async () => {
+  const { audio, load, voices } = dialogueStudio();
+  let attempts = 0;
+  const score = new Score((name) =>
+    name === 'dialogue/lattice' && ++attempts <= 2 ? Promise.reject(Error('cold')) : load(name),
+  );
+  score.unlock(audio);
+  await score.ready();
+  const line = { ...recording, script: 'Please *Lattice screeching and human scream*' };
+  score.blurb(line, 0);
+  await settle();
+  assert.equal(voices.at(-1)?.buffer?.file, 'dialogue/scream');
+  assert.equal(score.state().error, '');
+  score.blurb(line, 0);
+  await settle();
+  assert.equal(attempts, 3);
+  const monster = voices.find((voice) => voice.buffer?.file === 'dialogue/lattice');
+  const human = voices.filter((voice) => voice.buffer?.file === 'dialogue/scream').at(-1);
+  assert.ok(Math.abs(human!.startTime! - monster!.startTime! - 0.18) < 1e-8);
+});

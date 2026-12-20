@@ -119,7 +119,8 @@ export interface Lost {
   line: string;
 }
 
-export const tagLines = [
+// Baseline fields copied from the room. The caption director supplies the performed takes.
+const tagLines = [
   'I marked the way back in yellow. Keep the stripes on your left.',
   'I took the headset off. I can still hear it in my teeth.',
   'I left a charge in the ring outside. You’ll need both relays.',
