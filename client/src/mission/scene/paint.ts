@@ -2,13 +2,14 @@
 // the vignette, the meeting's close-up, the films' bars, fades and title cards, the eyelids, the vault's card, the
 // HUD, the touch controls, the caption, the comlink, the threat ticks and the last fades. The title and the crossing
 // use the 2D title with the crossing hull above it. The films' bars and fades cover the whole screen.
-// The title's poster and film show whole in its middle, and each piece of the HUD moves to its edge (`edge`).
+// The title's poster and film cover its middle, cut only a little, with a soft, dim copy of them around, and each
+// piece of the HUD moves to its edge (`edge`).
 import { captionRows } from '../captions.ts';
 import { radioMouth } from '../crew/speech.ts';
 import { drawFlightLine } from '../dialogue.ts';
 import { camera } from './camera.ts';
 import { eyelids, hoverDeck, rangeTicks, receiver } from './director.ts';
-import { fade, gold, ice, rect, text, vignette, white } from './draw.ts';
+import { fade, gold, ice, rect, surround, text, titleBox, vignette, white } from './draw.ts';
 import { Crew, Keel } from './elsewhere.ts';
 import { ctx, edge, poster, prefs, profile, run, saved, setFrame, touchMode, video, type Frame } from './frame.ts';
 import { drawFieldUnit } from './fieldUnit.ts';
@@ -30,10 +31,13 @@ export interface Shown {
 
 /** The title's poster and film, the saved file's strip, and the crossing's fly-by of the Keel. */
 export function title() {
-  // The poster and the film show whole in the screen's middle, fitted as the opening film is: the screen always holds
-  // the reference's 768×432, and the stage's colour beneath shows in the bars.
-  ctx.drawImage(poster, edge.x, edge.y, 768, 432);
-  if (video.readyState >= 2 && video.currentTime > 0.008) ctx.drawImage(video.image, edge.x, edge.y, 768, 432);
+  // The poster and the film cover the screen in its middle as the opening film does, cut only a little at its edges,
+  // and a soft, dim copy of the picture fills what they leave.
+  const box = titleBox();
+  const film = video.readyState >= 2 && video.currentTime > 0.008;
+  surround(film ? video.image : poster, box);
+  ctx.drawImage(poster, box.x, box.y, box.w, box.h);
+  if (film) ctx.drawImage(video.image, box.x, box.y, box.w, box.h);
   if (saved && run.step === 'title') {
     rect(0, 401 + edge.b, edge.w, edge.h - 401 - edge.b, '#050910cd');
     text(
