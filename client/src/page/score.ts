@@ -263,7 +263,9 @@ export class Score {
       release(voice, t, 0.013);
       this.active.delete(oldest);
     }
-    const gain = gainOn(audio, sample.gain * (mission ? 0.9 * (TRIM[name] ?? 1) : 1), buses.dry);
+    // A mono source loses 3 dB through the equal-power panner, even at its centre: give it back.
+    const mono = sample.buffer.numberOfChannels === 1 ? Math.SQRT2 : 1;
+    const gain = gainOn(audio, sample.gain * mono * (mission ? 0.9 * (TRIM[name] ?? 1) : 1), buses.dry);
     const panner = link(audio.createStereoPanner(), gain);
     if (isContact(name)) contactPan(name, panner.pan, side, t);
     else panner.pan.value = side;
@@ -371,10 +373,11 @@ export class Score {
     this.retryCueAt = Infinity;
     this.incomplete = true;
     const errors: string[] = [];
-    const read = async (key: string) => {
+    // `optional`: a layer the mix may leave empty, as the v3 battle loop does its merged percussion.
+    const read = async (key: string, optional = false) => {
       try {
         const sample = await bank.buffer(key);
-        if (!sample) throw Error('unmapped sound');
+        if (!sample && !optional) throw Error('unmapped sound');
         return sample;
       } catch (error) {
         errors.push(key + ' ' + String(error));
@@ -385,7 +388,7 @@ export class Score {
     if (!repairing && name === 'survey') this.fx('convoy');
     const lead = silence ? Promise.resolve(undefined) : read(id + '.0');
     const bed = read('orbit.room.' + room);
-    const percussion = combat ? read(id + '.1') : Promise.resolve(undefined);
+    const percussion = combat ? read(id + '.1', true) : Promise.resolve(undefined);
 
     // Let the room start independently if the base music is still decoding.
     // A short grace period keeps the normal cached order deterministic.
@@ -407,7 +410,7 @@ export class Score {
       if (!stillHere()) return;
       const when = Math.max(begin, audio.currentTime + 0.003);
       if (sample) {
-        this.room = blend(audio, this.room, sample, buses.roomBus, 0.42, when, 1.08, 0);
+        this.room = blend(audio, this.room, sample, buses.roomBus, 0.47, when, 1.08, 0);
         this.place = room;
       } else if (this.room && this.place !== room) {
         fadeOut(this.room, when, 0.64);
@@ -429,16 +432,18 @@ export class Score {
       const t = this.epoch + phase;
       const fade =
         name === 'release'
-          ? 0.38
-          : name === 'hunt'
-            ? 0.65
-            : silence || name === 'quarantine' || name === 'signal' || name === 'aftermath'
-              ? 1.6
-              : name === 'sky'
-                ? 0.54
-                : 0.8;
+          ? 0.29
+          : name === 'wreck'
+            ? 0.71
+            : name === 'sky'
+              ? 0.36
+              : name === 'signal'
+                ? 1.05
+                : silence || name === 'quarantine'
+                  ? 1.6
+                  : 0.55;
       if (music) {
-        this.track = blend(audio, this.track, music, buses.score, 0.65 * (WEIGHTS[name] ?? 1), t, fade, phase);
+        this.track = blend(audio, this.track, music, buses.score, 0.58 * (WEIGHTS[name] ?? 1), t, fade, phase);
       } else if (this.track) {
         // Do not carry a boss theme into the aftermath when a file is missing.
         fadeOut(this.track, t, fade);
@@ -499,7 +504,16 @@ export class Score {
 
   private surge(t: number): void {
     this.lastAction = t;
-    if (!this.intensity || this.current === 'pumps') return;
+    if (this.current === 'pumps') return;
+    if (!this.intensity) {
+      // The v3 battle loop carries its own percussion: lift the whole loop.
+      if (!this.track || !['hunt', 'siege', 'bulwark'].includes(this.current)) return;
+      const { gain, base } = this.track;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setTargetAtTime(base * 1.18, t, 0.115);
+      gain.gain.setTargetAtTime(base, t + 2.1, 0.89);
+      return;
+    }
     const { gain, base } = this.intensity;
     if (Reflect.has(gain.gain, 'cancelAndHoldAtTime')) gain.gain.cancelAndHoldAtTime(t);
     else {

@@ -1,5 +1,4 @@
-import { clockedBuffer } from './clockedBuffer.ts';
-// Stargrim studio bank. Files are addressed by hash, onsets by simulation event.
+// The game's sound bank. Files are addressed by hash, onsets by simulation event.
 import { ART, artAt, type ArtName } from '../platform/art.ts';
 
 export type LoadAudio = (name: ArtName) => Promise<ArrayBuffer>;
@@ -24,7 +23,9 @@ export async function retryAudio<T>(read: () => Promise<T>, retry: boolean): Pro
   }
 }
 
-type Slot = { readonly gain: number; readonly file: ArtName; readonly loop?: number };
+type Slot = { readonly gain: number } & (
+  { readonly offset: number; readonly size: number } | { readonly file: ArtName }
+);
 interface Route {
   readonly slot: string | null;
   readonly gain?: number;
@@ -45,8 +46,13 @@ export interface Sample {
   readonly buffer: AudioBuffer;
   readonly gain: number;
   readonly rate: number;
-  readonly loop?: number;
 }
+
+// The owner's v3 mix plays everything it has a take for. Only the wreck's hull contacts, which it has none for,
+// still come from ChatGPT's v15 studio, until the owner's own pass replaces them.
+const INDEXES = { 'audio-v3/index': 3, 'studio/index': 15 } as const;
+type Index = keyof typeof INDEXES;
+const FROM = { 'audio-v3/index': 'audio-v3/', 'studio/index': 'studio/' } as const;
 
 function routeOf(mix: Mix, id: string): Route | undefined {
   if (Object.hasOwn(mix.routes, id)) return mix.routes[id];
@@ -59,8 +65,8 @@ export class AudioBank {
   private readonly load: LoadAudio;
   private readonly recover: boolean;
   private readonly audio: Pick<BaseAudioContext, 'decodeAudioData'>;
-  private index: Promise<Mix> | undefined;
-  private readonly recent = new Map<string, boolean>();
+  private readonly indexes = new Map<Index, Promise<Mix>>();
+  private pack: Promise<ArrayBuffer> | undefined;
   private readonly decoded = new Map<string, Promise<AudioBuffer>>();
   private readonly samples = new Map<string, Sample>();
 
@@ -74,63 +80,67 @@ export class AudioBank {
     return this.decoded.size;
   }
 
-  private manifest(): Promise<Mix> {
-    return (this.index ??= retryAudio(() => this.load('studio/index'), this.recover)
-      .then((bytes) => {
+  private manifest(name: Index = 'audio-v3/index'): Promise<Mix> {
+    let index = this.indexes.get(name);
+    if (!index) {
+      index = retryAudio(() => this.load(name), this.recover).then((bytes) => {
         const mix = JSON.parse(new TextDecoder().decode(bytes)) as Mix;
-        if (mix.revision !== 15 || !mix.slots || !mix.routes || !mix.sequences) throw Error('Expected the v15 mix');
+        if (mix.revision !== INDEXES[name] || !mix.slots || !mix.routes || !mix.sequences)
+          throw Error(`Expected the v${INDEXES[name]} mix`);
         return mix;
+      });
+      const mine = index;
+      void mine.catch(() => {
+        if (this.indexes.get(name) === mine) this.indexes.delete(name);
+      });
+      this.indexes.set(name, index);
+    }
+    return index;
+  }
+
+  /** The mix that has `id`: the v3 mix, or for a hull contact it has no take for, the v15 studio's. */
+  private async mixOf(id: string): Promise<readonly [Mix, Index]> {
+    const owner = await this.manifest();
+    if (routeOf(owner, id) || !id.startsWith('hull.')) return [owner, 'audio-v3/index'];
+    return [await this.manifest('studio/index'), 'studio/index'];
+  }
+
+  private async bytes(slot: Slot, from: Index): Promise<ArrayBuffer> {
+    if ('file' in slot) {
+      if (!slot.file.startsWith(FROM[from]) || !Object.hasOwn(ART, slot.file)) throw Error('Unknown audio file');
+      return this.load(slot.file);
+    }
+    const pack = await (this.pack ??= this.load('audio-v3/effects')
+      .then((bytes) => {
+        if (bytes.byteLength !== ART['audio-v3/effects'][2]) throw Error('Incomplete audio pack');
+        return bytes;
       })
       .catch((error: unknown) => {
-        this.index = undefined;
+        this.pack = undefined;
         throw error;
       }));
+    // Web Audio takes ownership of the input. Give it only this complete WAV.
+    return pack.slice(slot.offset, slot.offset + slot.size);
   }
 
-  private async bytes(slot: Slot): Promise<ArrayBuffer> {
-    if (!slot.file.startsWith('studio/') || !Object.hasOwn(ART, slot.file)) throw Error('Unknown studio sound');
-    return this.load(slot.file);
-  }
-
-  // Keep a bounded set of decoded stereo loops. Audio nodes still own any tails in flight.
-  private touch(key: string, mix: Mix): void {
-    this.recent.delete(key);
-    this.recent.set(key, true);
-    while (this.recent.size > 7) {
-      const first = this.recent.keys().next().value;
-      if (!first) return;
-      this.recent.delete(first);
-      this.decoded.delete(first);
-      for (const name of this.samples.keys()) if (routeOf(mix, name)?.slot === first) this.samples.delete(name);
-    }
-  }
-
-  private async resolve(mix: Mix, id: string): Promise<Sample | undefined> {
+  private async resolve(mix: Mix, from: Index, id: string): Promise<Sample | undefined> {
     const route = routeOf(mix, id);
     if (!route?.slot) return;
-    const key = route.slot;
-    const slot = mix.slots[key];
-    if (!slot || !Object.hasOwn(mix.slots, key)) throw Error(`Unknown audio slot ${key}`);
+    const slot = mix.slots[route.slot];
+    if (!slot || !Object.hasOwn(mix.slots, route.slot)) throw Error(`Unknown audio slot ${route.slot}`);
+    const key = from + ':' + route.slot;
     let pending = this.decoded.get(key);
     if (!pending) {
-      pending = retryAudio(async () => {
-        const bytes = await this.bytes(slot);
-        const pcm = await this.audio.decodeAudioData(bytes);
-        return slot.loop ? clockedBuffer(pcm, slot.loop) : pcm;
-      }, this.recover).catch((error: unknown) => {
-        this.decoded.delete(key);
-        throw error;
-      });
+      pending = retryAudio(async () => this.audio.decodeAudioData(await this.bytes(slot, from)), this.recover).catch(
+        (error: unknown) => {
+          this.decoded.delete(key);
+          throw error;
+        },
+      );
       this.decoded.set(key, pending);
     }
-    const buffer = await pending;
-    if (slot.loop) this.touch(key, mix);
-    const sample = {
-      buffer,
-      ...(slot.loop ? { loop: slot.loop } : {}),
-      gain: slot.gain * (route.gain ?? 1),
-      rate: route.rate ?? 1,
-    };
+    // Slot gain already includes the owner's dB adjustment.
+    const sample = { buffer: await pending, gain: slot.gain * (route.gain ?? 1), rate: route.rate ?? 1 };
     this.samples.set(id, sample);
     return sample;
   }
@@ -141,48 +151,54 @@ export class AudioBank {
 
   async buffer(id: string): Promise<Sample | undefined> {
     const sample = this.peek(id);
-    if (sample && !sample.loop) return sample;
-    return this.resolve(await this.manifest(), id);
+    if (sample) return sample;
+    const [mix, from] = await this.mixOf(id);
+    return this.resolve(mix, from, id);
   }
 
   /** Warm just the mission effects. Music and room beds load as a scene asks for them. */
   async warm(): Promise<void> {
-    const mix = await this.manifest();
+    const [mix, studio] = await Promise.all([this.manifest(), this.manifest('studio/index')]);
     // First-frame interactions take priority over all of the long collapse
     // sounds, which otherwise occupy the decoders ahead of the first footfall.
     const early = [
       'orbit.click',
       'orbit.comm',
       'orbit.convoy',
-      'orbit.metal0',
+      'orbit.metal',
       'orbit.rise',
       'orbit.equip',
       'orbit.buzz',
+    ];
+    const later = [
       'orbit.auto',
       'orbit.plasma',
       'orbit.beam',
       'orbit.gun',
-      'orbit.metal1',
-      'orbit.metal3',
-      'orbit.metal2',
       'magout',
       'scrape',
       'landing',
       'cloth',
       'boot',
     ];
-    const oneShots = Object.keys(mix.slots).filter((id) => /^(orbit|hull)\.[^.]+$/.test(id));
-    const names = [...new Set([...early, ...oneShots])].filter((id) => Object.hasOwn(mix.slots, id));
+    const oneShots = Object.keys(mix.routes).filter((id) => /^orbit\.[^.]+$/.test(id));
+    const names = [...new Set([...early, ...later, ...oneShots])].filter((id) => routeOf(mix, id));
+    const queue = [
+      ...names.map((id) => [mix, 'audio-v3/index', id] as const),
+      ...Object.keys(studio.slots)
+        .filter((id) => id.startsWith('hull.'))
+        .map((id) => [studio, 'studio/index', id] as const),
+    ];
     // A bounded queue leaves room for the incoming music cue on a cold start.
     const failed: string[] = [];
     await Promise.all(
       Array.from({ length: 5 }, async () => {
-        let id: string | undefined;
-        while ((id = names.shift())) {
+        let next: (typeof queue)[number] | undefined;
+        while ((next = queue.shift())) {
           try {
-            await this.resolve(mix, id);
+            await this.resolve(next[0], next[1], next[2]);
           } catch {
-            failed.push(id);
+            failed.push(next[2]);
           }
         }
       }),

@@ -1,15 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  Contacts,
-  EFFECT_RATE,
-  floorPassed,
-  interrupts,
-  MOST_VOICES,
-  VARIATION,
-  victim,
-  Wobble,
-} from './scoreTables.ts';
+import { Contacts, floorPassed, interrupts, MOST_VOICES, VARIATION, victim, Wobble } from './scoreTables.ts';
 
 test("the pitch's wobble comes from the reference's own generator, seeded 564074, the same every run", () => {
   const wobble = new Wobble();
@@ -20,29 +11,21 @@ test("the pitch's wobble comes from the reference's own generator, seeded 564074
   );
 });
 
-test('each foot uses a different take across weapon changes and transitions between deck and dirt', () => {
+test("each foot alternates sides on deck and dirt, and every other contact plays the v3 mix's own take", () => {
   const contacts = new Contacts();
-  assert.deepEqual(contacts.next('step', 'flats'), ['orbit.dust0', -0.12]);
-  assert.deepEqual(contacts.next('gatling', 'flats'), ['orbit.breech0', 0]);
-  assert.deepEqual(contacts.next('step', 'vault'), ['orbit.metal1', 0.12]);
+  assert.deepEqual(contacts.next('step', 'flats'), ['orbit.dust', -0.16]);
+  assert.deepEqual(contacts.next('gatling', 'flats'), ['orbit.gatling', 0]);
+  assert.deepEqual(contacts.next('step', 'vault'), ['orbit.metal', 0.16]);
   assert.deepEqual(contacts.next('magout', 'vault'), ['magout', 0]);
-  assert.deepEqual(contacts.next('step', 'gallery'), ['orbit.metal3', -0.12]);
-  const cycle = Array.from({ length: 6 }, () => contacts.next('step', 'flats'));
-  assert.deepEqual(
-    cycle.map(([name]) => name),
-    [2, 1, 0, 2, 3, 0].map((take) => 'orbit.dust' + take),
-  );
-  assert.deepEqual(
-    cycle.map(([, side]) => side),
-    [0.12, -0.12, 0.12, -0.12, 0.12, -0.12],
-  );
+  assert.deepEqual(contacts.next('step', 'gallery'), ['orbit.metal', -0.16]);
+  for (const name of ['dash', 'rupture', 'ricochet', 'reloadDorset'])
+    assert.deepEqual(contacts.next(name, 'vault'), ['orbit.' + name, 0]);
 });
 
-test('traversal uses shared recordings without advancing gait, consuming boosts or masking the next contact', () => {
+test('traversal uses shared recordings without advancing gait or masking the next contact', () => {
   const contacts = new Contacts();
   const last = new Map<string, number>();
-  assert.deepEqual(contacts.next('step', 'gallery'), ['orbit.metal0', -0.12]);
-  assert.deepEqual(contacts.next('dash', 'gallery'), ['orbit.dash', 0]);
+  assert.deepEqual(contacts.next('step', 'gallery'), ['orbit.metal', -0.16]);
   for (const name of ['boot', 'landing', 'cloth', 'scrape']) {
     assert.equal(floorPassed(last, name, 1), true);
     assert.equal(floorPassed(last, name, 1.08), false);
@@ -50,31 +33,10 @@ test('traversal uses shared recordings without advancing gait, consuming boosts 
     assert.deepEqual(contacts.next(name, 'gallery'), [name, 0]);
     assert.deepEqual(contacts.next(name, 'flats'), [name, 0]);
   }
-  assert.deepEqual(contacts.next('step', 'flats'), ['orbit.dust1', 0.12]);
-  assert.deepEqual(contacts.next('dash', 'flats'), ['orbit.dash2', 0]);
+  assert.deepEqual(contacts.next('step', 'flats'), ['orbit.dust', 0.16]);
 });
 
-test('rotary fire uses numbered breeches while impacts and boosts keep independent take counters', () => {
-  const contacts = new Contacts();
-  const names = ['skitterDown', 'fragHit', 'dash', 'flesh', 'rupture', 'ricochet'];
-  for (const take of [0, 2, 1, 2, 0, 1, 0]) {
-    assert.deepEqual(contacts.next('gatling', undefined), ['orbit.breech' + take, 0]);
-    for (const name of names) {
-      assert.deepEqual(contacts.next(name, 'vault'), ['orbit.' + name + (take || ''), 0]);
-    }
-  }
-});
-
-test('timed actions use a fixed playback speed and only split reloads receive a seating cue', () => {
-  const contacts = new Contacts();
-  assert.equal(EFFECT_RATE, 48_000);
-  for (const gun of ['Jovian', 'Dorset', 'Gatling']) {
-    assert.deepEqual(contacts.next('magout' + gun, 'gallery'), ['orbit.magout' + gun, 0]);
-    assert.deepEqual(contacts.next('reload' + gun, 'gallery'), ['orbit.seat' + gun, 0]);
-  }
-  for (const gun of ['Crimson', 'Saturnian']) {
-    assert.deepEqual(contacts.next('reload' + gun, 'gallery'), ['orbit.reload' + gun, 0]);
-  }
+test('timed actions use a fixed playback speed', () => {
   for (const id of [
     'rise',
     'strafe',

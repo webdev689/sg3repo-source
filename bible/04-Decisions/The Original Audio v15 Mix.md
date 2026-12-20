@@ -1,7 +1,7 @@
 ---
 type: decision
 date: 2026-12-19
-status: in force
+status: replaced
 ---
 # The Original Audio v15 Mix
 
@@ -17,3 +17,5 @@ The original v3 selections remain available for historical comparison.
 
 Links: [[The Hollow Orbit's Parts]], [[Checking the Stargrim Builds]], [[Rebuilding the Audio]],
 [[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]]
+
+Replaced by [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]].

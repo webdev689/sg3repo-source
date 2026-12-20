@@ -7,7 +7,8 @@ code:
 ---
 # Rebuilding the Audio
 
-ChatGPT's audio studio for [[The Original Audio v15 Mix]], kept as it came.
+ChatGPT's audio studio for [[The Original Audio v15 Mix]], kept as it came. The game plays only its seventeen hull
+contacts now, which the v3 mix has no takes for ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]).
 
 The offline instruments generate 217 WAV masters from code. The six speech takes use
 the game’s own `client/src/page/blurbVoice.ts` and `blurbPlan.ts`. The build reads

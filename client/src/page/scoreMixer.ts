@@ -58,7 +58,7 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number)
   wet.gain.value = 0;
   const filter = link(audio.createBiquadFilter(), wet);
   filter.type = 'lowpass';
-  filter.frequency.value = 3260;
+  filter.frequency.value = 2530;
   filter.Q.value = -1.5;
   dry.connect(filter);
   for (const [delay, level, pan] of ECHOES) {
@@ -133,7 +133,6 @@ export function blend(
     src.disconnect();
     gain.disconnect();
   };
-  src.loopEnd = Math.min(sample.buffer.duration, sample.loop ?? sample.buffer.duration);
-  src.start(t, phase % src.loopEnd);
+  src.start(t, phase % sample.buffer.duration);
   return { src, gain, base, settled: t + fade };
 }
