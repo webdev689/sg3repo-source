@@ -13,6 +13,7 @@ interface Buffer {
 interface Texture {
   readonly width: number;
   readonly height: number;
+  readonly mipLevelCount: number;
   destroyed: boolean;
 }
 interface Pipeline {
@@ -26,21 +27,26 @@ type Step =
   | { readonly vertices: Buffer }
   | { readonly draw: number; readonly first: number };
 
-/** A GPU that records what is asked of it: pipelines, buffers and their contents, textures, uploads, and each pass's
- *  steps. A bind group keeps the picture its texture last showed. */
+/** A GPU that records what is asked of it: pipelines, buffers and their contents, textures, uploads, each frame pass's
+ *  steps, the level each smaller-copy pass draws, samplers, and what each submit sent, in order. A bind group keeps
+ *  the picture its texture last showed. */
 function recordingDevice() {
   const pipelines: Pipeline[] = [],
     buffers: Buffer[] = [],
     textures: Texture[] = [],
     uploads: [unknown, Texture][] = [],
-    passes: Step[][] = [];
+    passes: Step[][] = [],
+    copies: [Texture, number][] = [],
+    samplers: GPUSamplerDescriptor[] = [],
+    submitted: string[][] = [];
+  let encoders = 0;
   const shows = new Map<Texture, unknown>();
   const device = {
     createShaderModule: () => ({}),
     createBindGroupLayout: () => ({}),
     createPipelineLayout: () => ({}),
     createRenderPipelineAsync: (desc: GPURenderPipelineDescriptor) => {
-      const pipeline = { desc, mode: Number(desc.fragment?.constants?.['mode']) };
+      const pipeline = { desc, mode: Number(desc.fragment?.constants?.['mode']), getBindGroupLayout: () => ({}) };
       pipelines.push(pipeline);
       return Promise.resolve(pipeline);
     },
@@ -50,13 +56,15 @@ function recordingDevice() {
       buffers.push(buffer);
       return buffer;
     },
-    createTexture: ({ size }: { size: [number, number] }) => {
-      const texture = { width: size[0], height: size[1], destroyed: false, destroy: () => undefined };
+    createTexture: ({ size, mipLevelCount = 1 }: { size: [number, number]; mipLevelCount?: number }) => {
+      const texture = { width: size[0], height: size[1], mipLevelCount, destroyed: false, destroy: () => undefined };
       texture.destroy = () => void (texture.destroyed = true);
       textures.push(texture);
-      return Object.assign(texture, { createView: () => ({ texture }) });
+      return Object.assign(texture, {
+        createView: (view?: GPUTextureViewDescriptor) => ({ texture, level: view?.baseMipLevel ?? 0 }),
+      });
     },
-    createSampler: () => ({}),
+    createSampler: (desc: GPUSamplerDescriptor = {}) => (samplers.push(desc), desc),
     createBindGroup: ({ entries }: { entries: { resource: unknown }[] }) => ({ entries }),
     queue: {
       writeBuffer: (buffer: Buffer, offset: number, data: Float32Array, from = 0, count = data.length - from) =>
@@ -65,12 +73,21 @@ function recordingDevice() {
         uploads.push([from.source, to.texture]);
         shows.set(to.texture, from.source);
       },
-      submit: () => undefined,
+      submit: (sent: { name: string }[]) => void submitted.push(sent.map(({ name }) => name)),
     },
     createCommandEncoder: () => ({
-      beginRenderPass: () => {
+      name: 'encoder ' + encoders++,
+      beginRenderPass: (desc: GPURenderPassDescriptor) => {
         const steps: Step[] = [];
-        passes.push(steps);
+        // The frame's pass has depth; a smaller copy's draws into one level of a picture's texture.
+        if (desc.depthStencilAttachment) passes.push(steps);
+        else {
+          const { texture, level } = [...desc.colorAttachments][0]?.view as unknown as {
+            texture: Texture;
+            level: number;
+          };
+          copies.push([texture, level]);
+        }
         return {
           setPipeline: (pipeline: Pipeline) => steps.push({ pipeline: pipeline.mode }),
           setBindGroup: (group: number, bound: { entries?: { resource: { texture?: Texture } }[] }) => {
@@ -82,10 +99,13 @@ function recordingDevice() {
           end: () => undefined,
         };
       },
-      finish: () => ({}),
+      finish() {
+        return { name: this.name };
+      },
     }),
   };
-  return { device: device as unknown as GPUDevice, pipelines, buffers, textures, uploads, passes };
+  const gpu = device as unknown as GPUDevice;
+  return { device: gpu, pipelines, buffers, textures, uploads, passes, copies, samplers, submitted };
 }
 
 /** The screen the world is drawn into. */
@@ -106,13 +126,15 @@ async function made() {
 
 test('five pipelines: the sky without a depth test, plain, tile and sprite with depth, glow added without writes', async () => {
   const { pipelines } = await made();
-  const states = pipelines.map(({ mode, desc }) => [
-    mode,
-    desc.depthStencil?.depthCompare,
-    desc.depthStencil?.depthWriteEnabled,
-    [...(desc.fragment?.targets ?? [])].some((target) => target?.blend),
-    desc.primitive?.cullMode,
-  ]);
+  const states = pipelines
+    .filter(({ desc }) => desc.label !== 'mipmaps')
+    .map(({ mode, desc }) => [
+      mode,
+      desc.depthStencil?.depthCompare,
+      desc.depthStencil?.depthWriteEnabled,
+      [...(desc.fragment?.targets ?? [])].some((target) => target?.blend),
+      desc.primitive?.cullMode,
+    ]);
   assert.deepEqual(states, [
     [4, 'always', false, false, 'none'],
     [0, 'less-equal', true, false, 'none'],
@@ -285,6 +307,41 @@ test('a picture is uploaded the first time it is drawn and again only after dirt
   assert.notEqual(uploads[2]?.[1], first);
   assert.equal(first?.destroyed, true);
   assert.deepEqual(textures.at(-1) && [textures.at(-1)?.width, textures.at(-1)?.height], [16, 8]);
+});
+
+test("a picture's smaller copies are drawn level by level as it is uploaded, sent before the frame that shows it", async () => {
+  const { g, copies, submitted, textures } = await made();
+  const art = picture('art', 8, 4);
+  const frame = () => {
+    g.begin(CAM, false);
+    g.sprite(art, 0, 0, -4, 1, 1);
+    g.end();
+  };
+  frame();
+  const texture = textures.at(-1);
+  assert.equal(texture?.mipLevelCount, 4, '8, 4, 2 and 1 pixels wide');
+  assert.deepEqual(
+    copies.map(([copy, level]) => [copy === texture, level]),
+    [
+      [true, 1],
+      [true, 2],
+      [true, 3],
+    ],
+  );
+  assert.equal(submitted.at(-1)?.length, 2, 'the copies, then the frame');
+  frame();
+  assert.equal(copies.length, 3, 'not drawn again until the picture changes');
+  assert.equal(submitted.at(-1)?.length, 1);
+  g.dirty(art);
+  frame();
+  assert.equal(copies.length, 6);
+});
+
+test('up close a picture keeps its own pixels: both samplers read the nearest one when it is magnified', async () => {
+  const { samplers } = await made();
+  const [cut, colour] = samplers.filter(({ magFilter }) => magFilter === 'nearest');
+  assert.deepEqual(cut, { magFilter: 'nearest', minFilter: 'nearest' });
+  assert.deepEqual(colour, { magFilter: 'nearest', minFilter: 'linear', mipmapFilter: 'linear' });
 });
 
 test('a picture not drawn for 600 frames lets its texture go, and is uploaded again if drawn again', async () => {

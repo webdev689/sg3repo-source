@@ -10,6 +10,7 @@ code:
   - client/src/gpu/usage.ts
   - client/src/game/layers.ts#Layers
   - client/src/mission/render/renderer.ts#renderer
+  - client/src/gpu/mipmaps.ts#mipmapper
   - client/src/gpu/spriteBatch.ts#SpriteBatch
   - client/src/gpu/spriteBatch.test.ts
 ---
@@ -35,6 +36,11 @@ world sprites, surface detail and overlays.
   ([[The Mission Fills Every Screen]]); a screen taller than wide has the 16∶9 picture. The world and the Keel draw into
   textures of their own. Every frame redraws the stack, so a resized canvas is filled, and a paused run is painted again
   once its layers are sized anew.
+- **Pictures from far away.** Each picture the world shows keeps smaller copies of itself, each half the size of the
+  one before, made on the GPU each time it is uploaded. Up close a picture shows its own pixels, as ChatGPT's does;
+  where its pixels are smaller than the screen's, the world shows their average, read along the longer side of a
+  surface seen edgewise, so a far floor or wall keeps its lines and no longer shimmers as the eye moves. A picture's
+  cut-out still follows its own pixels.
 - **One frame at a time.** A frame is drawn only once the GPU has done the frame before it ([[The Game Thread]]).
 - **Errors.** `FrameGuard` catches a frame's part that throws and reports each distinct error once. A WebGPU
   validation error no one caught is reported once for each message, up to 20.
@@ -60,6 +66,7 @@ The mission draws its own sprites. The atlas draw is available to features that 
 - The screen-filling layout has been seen only on Chromium's software WebGPU, its safe area only as Chromium
   emulates one.
 - A browser that times nothing on the GPU shows the readout without the GPU's share.
+- Sol Court's city and the Keel read only their pictures' own pixels, with no smaller copies.
 
 ## Crossing and transfer
 
