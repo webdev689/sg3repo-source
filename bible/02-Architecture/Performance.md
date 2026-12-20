@@ -20,7 +20,8 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   draws the 2D layer's canvas and stacks it, and the foreground's, over the game's, and plays sound on its audio thread.
 - **The world is small.** The mission draws its world and the Keel at the reference's 768×432, or 432 lines on a
   wider screen, and the GPU scales them up with square pixels ([[GPU Drawing]]). The GPU's work hardly grows with the
-  screen, so there is no render scale to turn down.
+  screen, so there is no render scale to turn down. The world's edges take four samples a pixel at that size, and
+  its colour is still worked out once a pixel.
 - **Nothing the size of the screen is copied in a frame.** The 2D layer, twice the world's size, is a canvas of its
   own over the game's, as ChatGPT's page had it, and never passes through the game's canvas. The foreground, which
   only the hull crossing and the transfer scan draw into above the HUD, is a single pixel the rest of the time.

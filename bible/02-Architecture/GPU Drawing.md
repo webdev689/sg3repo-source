@@ -38,6 +38,10 @@ world sprites, surface detail and overlays.
   ([[The Mission Fills Every Screen]]); a screen taller than wide has the 16∶9 picture. The world and the Keel draw into
   textures of their own. Every frame redraws the stack, so a resized canvas is filled, and a paused run is painted again
   once its layers are sized anew.
+- **Smooth edges.** The world and Sol Court take four samples in each of their pixels, and a pixel an edge crosses is
+  the average of the samples on either side of it. Without them, an edge's steps moved a whole pixel at a time as
+  the eye moved, and far edges crawled. The colour is still worked out once a pixel, so a picture's own pixels look
+  as they did.
 - **Even pixels on any screen.** The world, the Keel's picture, the crossing and the opening's film are drawn across
   the screen at its own size, by a factor that is seldom whole (1.67 at 1280×720). Read at the nearest pixel, some of
   their pixels came out a screen pixel wider than others, and as the picture moved those widths moved across it, so
@@ -77,7 +81,7 @@ The mission draws its own sprites. The atlas draw is available to features that 
   emulates one.
 - A browser that times nothing on the GPU shows the readout without the GPU's share.
 - Sol Court's signs and people and the Keel read only their pictures' own pixels, with no smaller copies.
-- No surface's edges are smoothed: a far edge's steps move a pixel at a time as the eye moves.
+- A picture's cut-out edge, as a sprite's outline, is not smoothed: it is its own pixel, sampled once.
 
 ## Crossing and transfer
 

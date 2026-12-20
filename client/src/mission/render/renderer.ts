@@ -44,6 +44,8 @@ interface Shown {
 /** How many frames a picture's texture is kept undrawn: ten seconds at 60 a second. */
 const UNDRAWN_MOST = 600;
 
+/** The samples a pixel of the world has: an edge covers some of them, and the pixel is their average. */
+const SAMPLES = 4;
 /** The depth buffer's format: at least 24 bits, as the reference's default depth buffer has. */
 const DEPTH: GPUTextureFormat = 'depth24plus';
 
@@ -98,6 +100,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
         targets: [{ format, ...(blend && { blend }) }],
       },
       primitive: { topology: 'triangle-list', cullMode: 'none' },
+      multisample: { count: SAMPLES },
       depthStencil: {
         format: DEPTH,
         depthWriteEnabled: mode !== 4 && mode !== 5,
@@ -200,6 +203,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
     b: Bucket = bucket(),
     list: Batch[] = [],
     depth: GPUTexture | null = null,
+    samples: GPUTexture | null = null,
     screen = target();
   const g: G = {
     cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
@@ -289,19 +293,31 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
       uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
       list.push(finish(b, false));
       device.queue.writeBuffer(frameBuffer, 0, uniforms);
-      if (!depth || depth.width !== screen.width || depth.height !== screen.height) {
+      if (!depth || !samples || depth.width !== screen.width || depth.height !== screen.height) {
         depth?.destroy();
+        samples?.destroy();
+        const size = [screen.width, screen.height];
         depth = device.createTexture({
-          size: [screen.width, screen.height],
+          size,
           format: DEPTH,
+          sampleCount: SAMPLES,
           usage: TEXTURE_USAGE.renderAttachment,
         });
+        samples = device.createTexture({ size, format, sampleCount: SAMPLES, usage: TEXTURE_USAGE.renderAttachment });
       }
       const encoder = device.createCommandEncoder();
       const timed = stamps();
       const pass = encoder.beginRenderPass({
         ...(timed && { timestampWrites: timed }),
-        colorAttachments: [{ view: screen.createView(), loadOp: 'clear', clearValue: [0, 0, 0, 1], storeOp: 'store' }],
+        colorAttachments: [
+          {
+            view: samples.createView(),
+            resolveTarget: screen.createView(),
+            loadOp: 'clear',
+            clearValue: [0, 0, 0, 1],
+            storeOp: 'discard',
+          },
+        ],
         depthStencilAttachment: {
           view: depth.createView(),
           depthLoadOp: 'clear',

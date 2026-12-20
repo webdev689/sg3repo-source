@@ -262,7 +262,7 @@ export const RAUM_LENS = /* wgsl */ `${CAMERA}
 @group(0) @binding(1) var skyMap:texture_2d<f32>;
 @group(0) @binding(2) var skySampler:sampler;
 @group(0) @binding(3) var picture:texture_2d<f32>;
-@group(0) @binding(4) var skyDepth:texture_depth_2d;
+@group(0) @binding(4) var skyDepth:texture_depth_multisampled_2d;
 ${RAUM_SKY}
 ${TRANSMIT}
 @fragment fn backdrop(a:Plane)->@location(0) vec4f{

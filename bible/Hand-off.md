@@ -32,15 +32,21 @@ session's start reads them from GitHub, and each one's detail stays in it.
   follows [[First Contact]] through the four passages to the orbital lesson, Bulwark and Homecoming, where the player
   walks Raum's Sol Court and its four faction districts, and can board the Iron Vow from there
   ([[The Hollow Orbit's Parts]]). The game is back on its original theme, the owner's v3 takes and the opening's own
-  score; the owner and Claude make the next audio pass with Freesound, the owner picking
+  score; the owner and Claude make the audio pass with Freesound, the owner picking
   ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on a page Claude makes from the `freesound`
-  workflow's candidates ([[Picking Sounds on Freesound]]). Venn says the player's callsign, and the dialogue carries
-  ChatGPT's hum, static and cries until that pass. Use the verified external kit in [[Checking the Stargrim Builds]].
+  workflow's candidates ([[Picking Sounds on Freesound]]). The game plays the owner's 16 new picks; the owner asked
+  for the door's rush, the hatch's drag and the nest's rustle to be polished further. Venn says the player's callsign,
+  and the dialogue carries ChatGPT's hum, static and cries until the pass reaches them. Use the verified external kit
+  in [[Checking the Stargrim Builds]].
   The portable recruit desk still needs hosted squad persistence. Other open choices are in
   [[The Stargrim Builds' Proposals]].
 - **Not yet tried**: two players in one room, boarding the Iron Vow with others online, a real device's GPU, the boss,
   the meeting and the orbit side by side with ChatGPT's build. A tab other than the one signing in keeps the guest's
   token until it reloads.
+- **Pixel jitter** ([[GPU Drawing]]): far pictures read their smaller copies; the world, the Keel's picture, the
+  crossing and the opening film are scaled to the screen with even pixels; Sol Court's grain averages from far away;
+  and the world's and Sol Court's edges take four samples a pixel. Left as they are: the Keel's own reads, not yet
+  measured in play, and a sprite's cut-out outline. Measured only with a software GPU.
 - **Performance** ([[Performance]]): the game, the page and a room played alone each run on a thread of their own; the
   2D layer is a canvas the browser stacks, so a frame copies nothing the size of the screen; read backs never wait on
   the GPU; and `?perf` times every GPU pass. Measured only with a software GPU. A touch screen's battery saver draws at
