@@ -24,6 +24,8 @@ const format = 'rgba8unorm',
 /** The materials below this one carry a noise tile: the first of the materials picture's 4 × 5 tiles each. */
 const NOISES = 10;
 const depth: GPUDepthStencilState = { format: depthFormat, depthCompare: 'greater-equal', depthWriteEnabled: true };
+/** The scene's samples a pixel: its edges' coverage, averaged where the scene is resolved for the composite. */
+const SAMPLES = 4;
 const ink: GPUBlendState = {
   color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
   alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
@@ -78,13 +80,19 @@ export async function raumDraw(device: GPUDevice) {
     pipeline({
       vertex: { module: lens, entryPoint: 'cover' },
       fragment: { module: lens, entryPoint, targets: [{ format }] },
-      ...(withDepth ? { depthStencil: { ...depth, depthCompare: 'always', depthWriteEnabled: false } } : {}),
+      ...(withDepth
+        ? {
+            depthStencil: { ...depth, depthCompare: 'always', depthWriteEnabled: false },
+            multisample: { count: SAMPLES },
+          }
+        : {}),
     });
   const surface = (blend?: GPUBlendState) =>
     pipeline({
       vertex: { module: scene, entryPoint: 'place', buffers: [vertex] },
       fragment: { module: scene, entryPoint: 'colour', targets: [blend ? { format, blend } : { format }] },
       depthStencil: { ...depth, depthWriteEnabled: !blend },
+      multisample: { count: SAMPLES },
     });
   const [art, sky, finish, opaque, alpha, add, sun, mipmaps] = await Promise.all([
     cityAssets(),
@@ -156,10 +164,11 @@ export async function raumDraw(device: GPUDevice) {
     mipLevelCount: levels(cellWidth, cellHeight),
     usage: textureFlag.textureBinding | textureFlag.copyDestination | textureFlag.renderAttachment,
   });
-  const texture = (width: number, height: number, fmt: GPUTextureFormat) =>
+  const texture = (width: number, height: number, fmt: GPUTextureFormat, sampleCount = 1) =>
     device.createTexture({
       size: [width, height],
       format: fmt,
+      sampleCount,
       usage: textureFlag.textureBinding | textureFlag.renderAttachment,
     });
   const shade = texture(2048, 2048, depthFormat).createView();
@@ -216,14 +225,16 @@ export async function raumDraw(device: GPUDevice) {
       }),
     ),
   );
-  let targets: { scene: GPUTexture; z: GPUTexture; post: GPUBindGroup } | undefined;
+  let targets: { samples: GPUTexture; scene: GPUTexture; z: GPUTexture; post: GPUBindGroup } | undefined;
   function fit(w: number, h: number) {
     if (!targets || targets.scene.width !== w || targets.scene.height !== h) {
+      targets?.samples.destroy();
       targets?.scene.destroy();
       targets?.z.destroy();
+      const samples = texture(w, h, format, SAMPLES);
       const scene = texture(w, h, format);
-      const z = texture(w, h, depthFormat);
-      targets = { scene, z, post: bind(finish, ...base, scene.createView(), z.createView()) };
+      const z = texture(w, h, depthFormat, SAMPLES);
+      targets = { samples, scene, z, post: bind(finish, ...base, scene.createView(), z.createView()) };
     }
     return targets;
   }
@@ -289,7 +300,7 @@ export async function raumDraw(device: GPUDevice) {
       clearValue: [0, 0, 0, 1],
     });
     const pass = encoder.beginRenderPass({
-      colorAttachments: [colour(buffers.scene)],
+      colorAttachments: [{ ...colour(buffers.samples), resolveTarget: buffers.scene.createView(), storeOp: 'discard' }],
       depthStencilAttachment: {
         view: buffers.z.createView(),
         depthClearValue: 0,

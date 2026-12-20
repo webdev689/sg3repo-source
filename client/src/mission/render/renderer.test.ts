@@ -36,6 +36,7 @@ function recordingDevice() {
     textures: Texture[] = [],
     uploads: [unknown, Texture][] = [],
     passes: Step[][] = [],
+    drawnInto: GPURenderPassColorAttachment[] = [],
     copies: [Texture, number][] = [],
     samplers: GPUSamplerDescriptor[] = [],
     submitted: string[][] = [];
@@ -87,8 +88,10 @@ function recordingDevice() {
       beginRenderPass: (desc: GPURenderPassDescriptor) => {
         const steps: Step[] = [];
         // The frame's pass has depth; a smaller copy's draws into one level of a picture's texture.
-        if (desc.depthStencilAttachment) passes.push(steps);
-        else {
+        if (desc.depthStencilAttachment) {
+          passes.push(steps);
+          drawnInto.push([...desc.colorAttachments][0]!);
+        } else {
           const { texture, level } = [...desc.colorAttachments][0]?.view as unknown as {
             texture: Texture;
             level: number;
@@ -112,11 +115,11 @@ function recordingDevice() {
     }),
   };
   const gpu = device as unknown as GPUDevice;
-  return { device: gpu, pipelines, buffers, textures, uploads, passes, copies, samplers, submitted };
+  return { device: gpu, pipelines, buffers, textures, uploads, passes, drawnInto, copies, samplers, submitted };
 }
 
 /** The screen the world is drawn into. */
-const screen = { width: 768, height: 432, format: 'bgra8unorm', createView: () => ({}) } as unknown as GPUTexture;
+const screen = { width: 768, height: 432, format: 'bgra8unorm', createView: () => 'screen' } as unknown as GPUTexture;
 
 /** A picture of `width` by `height`. */
 const picture = (name: string, width = 4, height = 4) => ({ name, width, height }) as unknown as OffscreenCanvas;
@@ -156,6 +159,21 @@ test('five pipelines: the sky without a depth test, plain, tile and sprite with 
       blend: { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } },
     },
   ]);
+});
+
+test("edges are smoothed: every pipeline takes four samples a pixel, which the frame's pass averages into its target", async () => {
+  const { g, pipelines, drawnInto } = await made();
+  g.begin(CAM, false);
+  g.box(0, 0, -6, 1, 1, 1, '#808080');
+  g.end();
+  const world = pipelines.filter(({ desc }) => desc.label !== 'mipmaps');
+  assert.deepEqual(
+    world.map(({ desc }) => desc.multisample?.count),
+    [4, 4, 4, 4, 4],
+  );
+  assert.equal(drawnInto[0]?.resolveTarget, 'screen');
+  assert.notEqual(drawnInto[0]?.view, 'screen');
+  assert.equal(drawnInto[0]?.storeOp, 'discard');
 });
 
 test('a frame draws the sky, then every batch without its glow in the order named, the frame last, then the glows', async () => {
