@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { MissionState, Step } from '../rules/mission.ts';
+import { caption } from '../platform/directions.ts';
 import { tagAction } from './records.ts';
 import { lostTeam } from './scene/shared.ts';
 import { delivery } from './crew/speech.ts';
@@ -72,13 +73,13 @@ test('all eight identity combinations have a distinct debrief and a timed mouth 
     for (let f = 0; f < 600; f++) {
       const t = f / 60,
         { note, say } = radio.read(sample('meeting', t, mask), false);
-      const frame = delivery(t, mask);
+      const frame = delivery(t, mask, 'R'.repeat(18));
       assert.ok(Number.isInteger(frame) && frame >= 0 && frame <= 4);
       if (!note) assert.equal(frame, 0);
       if (say) said.push(note?.text);
       if (t >= 4.3) track += frame;
     }
-    assert.deepEqual(said, ['Easy. Let me get a look at you.', reports[mask]]);
+    assert.deepEqual(said, ['Easy, ' + 'R'.repeat(18) + '. You’re on the Iron Vow.', reports[mask]]);
     if (mask !== 7) assert.doesNotMatch(reports[mask]!, /families myself|dead team|killed/);
     words.add(reports[mask]!);
     tracks.add(track);
@@ -99,11 +100,11 @@ test('site links, not identity counts, select the recordings in both orders', ()
       assert.equal(radio.read(link, true).note, null);
       assert.equal(radio.read({ ...link, paused: true }, false).note, null);
       const a = radio.read(sample('survivors', 11, mask, first, loc), false);
-      assert.match(a.say, first === 1 ? /Playback.*West recorder.*empty/ : /Playback.*East recorder.*sheet/);
+      assert.match(a.say, first === 1 ? /Playback.*West recorder.*empty/ : /Playback.*East recorder.*rookie/);
       assert.equal(radio.read(sample('survivors', 14, mask, first, loc), false).say, '');
       assert.equal(radio.read(sample('survivors', 18, mask, first, loc), false).note, null);
       const b = radio.read(sample('survivors', 22, mask, 3, first === 2 ? west : east), false);
-      assert.match(b.say, first === 2 ? /West recorder.*empty/ : /East recorder.*sheet/);
+      assert.match(b.say, first === 2 ? /West recorder.*empty/ : /East recorder.*rookie/);
       assert.equal(radio.read(sample('survivors', 1, mask, 0), false).note?.who, 'Venn');
       assert.equal(radio.read(sample('meeting', 6, mask), false).note?.text, reports[mask]);
     }
@@ -122,10 +123,37 @@ test('each tag needs a separate press clear of the body, and returning interrupt
     assert.equal(tagAction(at(11.99, 50), kept), m);
     const receipt = { ...recording, tag: null, who: 'Visor', text: m.name + ' · Tag saved.' };
     assert.match(radio.read({ ...at(0, 50), note: receipt }, false).say, /^Visor.*saved/);
-    assert.equal(radio.read(at(6, 50), false).note?.text, tagLines[m.id - 1]);
+    assert.equal(radio.read(at(6, 50), false).note?.text, caption(tagLines[m.id - 1]!));
     assert.equal(radio.read(at(4.99, 51), false).note, null);
     assert.equal(radio.read(at(6, 52), false).note, null);
     assert.equal(radio.read(at(0, 53), false).note, null);
+  }
+});
+
+test('the Iles recording finishes after the receipt and yields to an interruption', () => {
+  const start = { ...tag, born: 150, end: 154.6 };
+  const at = (age: number, fields: object = {}) => sample('breach', age, 1, 0, { p: { x: 10.1, z: 232 }, ...fields });
+  for (const stop of ['end', 'wrist', 'dead', 'body', 'notice', 'early', 'room']) {
+    const radio = new OrbitDialogue();
+    const first = radio.read(at(50, { note: start }), false);
+    assert.ok(first.note && first.note.end > start.end);
+    assert.match(first.say, /Lattice screeches · Human scream/);
+    assert.doesNotMatch(first.say, /[{}*]/);
+    assert.equal(start.end, 154.6);
+    if (stop === 'early') {
+      assert.equal(radio.read(at(51), false).note, null);
+    } else {
+      const tail = radio.read(at(54.6, { note: start }), false);
+      assert.deepEqual(tail, { note: first.note, say: '' });
+      assert.deepEqual(radio.read(at(54.7), false), tail);
+      if (stop === 'room') radio.read(sample('survivors', 0), false);
+      if (stop === 'wrist') radio.read(at(54.8), true);
+      if (stop === 'dead') radio.read(at(54.8, { dead: true }), false);
+      if (stop === 'body') radio.read(at(54.8, { p: { x: 10.1, z: 238 } }), false);
+      if (stop === 'notice') radio.read(at(54.8, { note: { ...call, who: 'Visor', born: 154.8 } }), false);
+    }
+    if (stop !== 'end') assert.equal(radio.read(at(54.9), false).note?.tag ?? null, null, stop);
+    assert.equal(radio.read(at(55.5), false).note?.tag ?? null, null, stop);
   }
 });
 
@@ -145,8 +173,9 @@ test('a stale recorder cannot start after leaving the site, under a tag or at a 
   assert.equal(radio.read(by(7, -26, 70), false).note, null);
   radio.read(sample('survivors', 1), false);
   assert.match(radio.read(by(3, -26, 70), false).say, /West recorder/);
-  assert.equal(radio.read({ ...by(4, -26, 70), note: tag }, false).note?.text, tagLines[0]);
-  assert.equal(radio.read(by(5, -26, 70), false).note, null);
+  assert.equal(radio.read({ ...by(4, -26, 70), note: tag }, false).note?.text, caption(tagLines[0]));
+  assert.equal(radio.read(by(5, -26, 70), false).note?.tag, 1);
+  assert.equal(radio.read(by(5.5, -26, 70), false).note, null);
 });
 
 test('breaker and relay calls respect the first side, completion and reload', () => {

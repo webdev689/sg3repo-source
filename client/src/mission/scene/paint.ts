@@ -4,6 +4,7 @@
 // use the 2D title with the crossing hull above it. The films' bars and fades cover the whole screen.
 // The title's poster and film cover its middle, cut only a little, with a soft, dim copy of them around, and each
 // piece of the HUD moves to its edge (`edge`).
+import { captionAt } from '../../platform/directions.ts';
 import { captionRows } from '../captions.ts';
 import { radioMouth } from '../crew/speech.ts';
 import { drawFlightLine } from '../dialogue.ts';
@@ -66,7 +67,10 @@ export function title() {
 /** The caption box, with Venn's face on the radio. */
 export function annunciate() {
   if (!run.note) return;
-  const { who, text: line, born, end, tag } = run.note;
+  const { who, text: display, born, end, tag, script } = run.note;
+  const alias = profile.alias || 'Four';
+  const line = script ? captionAt(script, alias, end - born, run.t - born) : display;
+  if (!line) return;
   ctx.save();
   ctx.globalAlpha = clamp((run.t - born) * 8) * clamp((end - run.t) * 7);
   if (drawFlightLine(ctx, edge.w, edge.h, run.step, who, line)) {
@@ -75,7 +79,7 @@ export function annunciate() {
   }
   const from = who === 'Venn',
     radio = from && run.step !== 'meeting';
-  const mouth = radio ? radioMouth(line, end - born, run.t - born) : 0;
+  const mouth = radio ? radioMouth(script ?? line, end - born, run.t - born, alias) : 0;
   if (run.step === 'boss') {
     // Keep the center clear for the two high targets and the lower core.
     const y = touchMode ? 82 + edge.t : 312 + edge.b;
@@ -121,7 +125,7 @@ export function annunciate() {
         x + width - 60 + i * 2.9,
         y + 10,
         1.5,
-        2 + radioMouth(line, end - born, run.t - born - (16 - i) * 0.018) * 1.5,
+        2 + radioMouth(script ?? line, end - born, run.t - born - (16 - i) * 0.018, alias) * 1.5,
         ice,
       );
   }
@@ -174,7 +178,7 @@ export function paint(frame: Frame): Shown {
   else paintWorld(c);
   vignette(deck ? 0.52 : 0.61);
   if (s === 'meeting') {
-    Crew.meet(ctx, c, u, profile.tags, edge.w, edge.h);
+    Crew.meet(ctx, c, u, profile.tags, edge.w, edge.h, profile.alias || 'Four');
     fade(1 - u * 0.79, '#daf5eb');
   }
   if (s === 'survey' || s === 'descent' || s === 'wake' || s === 'emerge' || s === 'meeting') {

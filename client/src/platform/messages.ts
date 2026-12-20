@@ -48,8 +48,11 @@ export interface ClockSaid {
   readonly step: number;
 }
 
-/** Wordless speech. The optional face track uses seconds relative to the caption and the crew's mouth shapes. */
+/** A spoken line. Face track times are relative to its caption and use the crew’s mouth shapes. */
 export interface BlurbLine {
+  /** Unexpanded script for a performed line. The visible caption can change mid-playback. */
+  readonly script?: string;
+  readonly alias?: string;
   readonly speaker: string;
   readonly text: string;
   readonly duration: number;

@@ -1,6 +1,7 @@
 """The game needs only the approved kit's runtime files. The standalone player's code must stay in the ZIP."""
 
 import hashlib
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -26,6 +27,35 @@ class PublishedKitTests(unittest.TestCase):
         for field, expected in studio_kit.KIT.items():
             self.assertEqual(pack[field], expected)
             self.assertEqual(volume[field], expected)
+
+    def test_the_original_dialogue_takes_when_the_studio_is_available(self):
+        # CI stays offline. With the studio installed, compare actual renders to the published SHA-256 values.
+        dialogue = studio_kit.dialogue_takes
+        files = art.table(art.TABLE.read_text(encoding="utf-8"))
+        takes = [entry for entry in files if entry[0] in dialogue.TAKES]
+        self.assertEqual({name for name, *_ in takes}, dialogue.TAKES)
+        if not dialogue.installed(os.environ):
+            self.skipTest("The optional dialogue studio is absent")
+        with tempfile.TemporaryDirectory() as temp:
+            dialogue.stage(takes, Path(temp))
+            self.assertEqual(art.check(takes, Path(temp)), [])
+
+    def test_a_missing_studio_uses_only_a_private_environment(self):
+        dialogue = studio_kit.dialogue_takes
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, CLOUDFLARE_API_TOKEN="example"):
+            output = Path(temp) / "recordings"
+            with patch.object(dialogue, "installed", return_value=False), patch.object(dialogue.subprocess, "run") as run:
+                dialogue.render(output)
+            create, install, render = run.call_args_list
+            self.assertIn("venv", create.args[0])
+            self.assertEqual(Path(create.args[0][-1]), output.parent / "venv")
+            self.assertTrue(Path(install.args[0][0]).is_relative_to(output.parent / "venv"))
+            self.assertIn("--only-binary=:all:", install.args[0])
+            self.assertIn("numpy==2.3.5", install.args[0])
+            self.assertIn("scipy==1.17.0", install.args[0])
+            self.assertEqual(install.args[0][0], render.args[0][0])
+            for call in run.call_args_list:
+                self.assertNotIn("CLOUDFLARE_API_TOKEN", call.kwargs["env"])
 
 
 class StudioTests(unittest.TestCase):
@@ -63,6 +93,51 @@ class StudioTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "already exists"):
             studio_kit.stage(self.files, self.kit, self.stage)
         self.assertEqual((self.stage / "derived/pause/items.png").read_bytes(), b"broken")
+
+    def test_the_kit_and_dialogue_are_published_together(self):
+        take = ("dialogue/scream", "dialogue/scream.wav", sha(b"good"), 4)
+        files = self.files + [take]
+
+        def render(output):
+            output.mkdir()
+            (output / "scream.wav").write_bytes(b"good")
+            (output / "unused.wav").write_bytes(b"omit")
+
+        with patch.object(studio_kit.dialogue_takes, "render", side_effect=render):
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                studio_kit.stage(self.files + [(*take[:2], sha(b"oops"), 4)], self.kit, self.stage)
+            self.assertFalse(self.stage.exists())
+            studio_kit.stage(files, self.kit, self.stage)
+            self.assertEqual(art.check(files, self.stage), [])
+            self.assertEqual(list((self.stage / "dialogue").iterdir()), [self.stage / "dialogue/scream.wav"])
+
+    def test_put_renders_only_missing_dialogue_without_fetching_the_kit(self):
+        take = ("dialogue/static", "dialogue/static.wav", sha(b"noise"), 5)
+        files = self.files + [take]
+        url = "https://art.test"
+        uploaded = []
+
+        def render(output):
+            output.mkdir()
+            (output / "static.wav").write_bytes(b"noise")
+
+        def put(command, check):
+            self.assertTrue(check)
+            self.assertIn(f"bucket/{take[2]}.wav", command)
+            uploaded.append(Path(command[command.index("--file") + 1]).read_bytes())
+
+        def served(path):
+            return not path.endswith(".wav") or bool(uploaded)
+
+        with patch.object(studio_kit, "cached") as cached, patch.object(art, "served", side_effect=served):
+            with patch.object(studio_kit.dialogue_takes, "render", side_effect=render) as generate:
+                with patch.object(art.subprocess, "run", side_effect=put):
+                    art.put(files, url, "bucket", self.cache, self.stage)
+                    art.put(files, url, "bucket", self.cache, self.stage)
+                self.assertEqual(uploaded, [b"noise"])
+                generate.assert_called_once()
+            cached.assert_not_called()
+            self.assertFalse(self.stage.exists())
 
     def test_wrong_outer_digest_or_asset_fails_before_publication(self):
         for path in ("derived/pause/items.png", "absent.bin"):

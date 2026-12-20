@@ -30,8 +30,9 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   a video or a texture from another origin must be allowed to be read to be drawn. It only reads; `/health` names
   the deploy's commit.
 - **Filled by the deploy.** `tools/stargrim/art.py` asks the Worker for each file of the table, and puts each it
-  lacks into the bucket, from the verified external v15 kit, checked against the table's hash and size first; then
-  it asks again for each it put, and stops the deploy if the Worker still lacks one ([[Deploying]]).
+  lacks into the bucket, from the verified external v15 kit, checked against the table's hash and size first; the
+  four v21 dialogue recordings it renders instead (`dialogue_takes.py`), so they alone never fetch the kit; then it
+  asks again for each it put, and stops the deploy if the Worker still lacks one ([[Deploying]]).
 - **Played on this machine.** `npm run dev` serves the art at the page's own `/art` from the staged builds,
   `../sg3-reference` beside the checkout unless `STARGRIM_REFERENCE` names another, as the Worker serves it.
   `python3 -B tools/stargrim/art.py --stage <staged builds>` checks the table against them.

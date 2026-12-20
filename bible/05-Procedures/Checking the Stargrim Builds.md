@@ -5,6 +5,8 @@ code:
   - tools/stargrim/packs.tsv
   - tools/stargrim/delivery.tsv
   - tools/stargrim/test_intake.py
+  - tools/stargrim/dialogue_takes.py
+  - tools/stargrim/studio/source/dialogue.py
   - tools/stargrim/studio_kit.py
   - tools/stargrim/test_studio_kit.py
   - tools/stargrim/test_derive_score.py
@@ -65,9 +67,19 @@ python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
 ```
 
-For offline use, put the ZIP in `../sg3-packs` and omit `--fetch`. When the deployment needs missing
-objects, the art tool can fetch the verified kit into its external cache.
-See [[The Art]], [[First Contact]] and [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]].
+The stage also includes four v21 dialogue sounds. The importer renders static, two Lattice cries and
+a human scream from source and checks each against the hash in `client/src/platform/art.ts`. Staging
+uses Python 3.11 or later. If NumPy 2.3.5 and SciPy 1.17.0 are missing, the importer installs those
+versions in a temporary virtual environment. For an offline build, install them in your active
+environment first, put the ZIP in `../sg3-packs` and omit `--fetch`. When the deployment needs missing
+objects, the art tool can fetch the verified kit into its external cache; a deploy that lacks only these
+four sounds generates them without a kit download.
+
+Check the hum before Okafor speaks, the player's callsign in Venn's radio call and on the Iron Vow,
+and the interruptions in the Iles and Reyes recordings. Set speech to zero and replay a tag. The
+effects must still play. Pause the game mid-line, resume, then open the wrist to cut playback.
+See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
+[[We Make Stargrim's Sound Ourselves, Back on the Original Theme]].
 
 - Check the ship crossing, high survey, wreck, worn militia commander and first control. Check traversal
   and the wrist route through Triage, Pumps, Quarantine and Ossuary. Double back before the pressure door

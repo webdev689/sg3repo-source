@@ -34,9 +34,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[The Hollow Orbit's Parts]]). The game is back on its original theme, the owner's v3 takes and the opening's own
   score; the owner and Claude make the next audio pass with Freesound, the owner picking
   ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on a page Claude makes from the `freesound`
-  workflow's candidates ([[Picking Sounds on Freesound]]). Use the verified
-  external kit in [[Checking the Stargrim Builds]]. The portable recruit desk still needs hosted squad persistence.
-  Other open choices are in [[The Stargrim Builds' Proposals]].
+  workflow's candidates ([[Picking Sounds on Freesound]]). Venn says the player's callsign, and the dialogue carries
+  ChatGPT's hum, static and cries until that pass. Use the verified external kit in [[Checking the Stargrim Builds]].
+  The portable recruit desk still needs hosted squad persistence. Other open choices are in
+  [[The Stargrim Builds' Proposals]].
 - **Not yet tried**: two players in one room, boarding the Iron Vow with others online, a real device's GPU, the boss,
   the meeting and the orbit side by side with ChatGPT's build. A tab other than the one signing in keeps the guest's
   token until it reloads.

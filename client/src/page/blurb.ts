@@ -1,7 +1,8 @@
 // One foreground speaker per listener. The caller owns the room bus, its master level
 // and the suspended state of the context. The same player also runs in Raum's square.
 import type { BlurbLine } from '../platform/messages.ts';
-import { blurbSamples, speechRate } from './blurbVoice.ts';
+import { dialogueVoice } from './delivery.ts';
+import { speechRate } from './blurbVoice.ts';
 
 type Utterance = {
   source: AudioBufferSourceNode;
@@ -23,14 +24,21 @@ export class BlurbPlayer {
   private seconds = 0;
 
   private render(line: BlurbLine): AudioBuffer | null {
-    const key = JSON.stringify([line.speaker, line.channel, line.duration, line.text, line.beats]);
+    const key = JSON.stringify([
+      line.speaker,
+      line.channel,
+      line.duration,
+      line.script ?? line.text,
+      line.beats,
+      line.alias,
+    ]);
     const cached = this.recent.get(key);
     if (cached) {
       this.recent.delete(key);
       this.recent.set(key, cached);
       return cached;
     }
-    const data = blurbSamples(line);
+    const data = dialogueVoice(line);
     if (!data.length) return null;
     const buffer = this.audio.createBuffer(1, data.length, speechRate);
     buffer.getChannelData(0).set(data);
@@ -56,23 +64,28 @@ export class BlurbPlayer {
 
   play(line: BlurbLine, offset = 0, gain = 1, pan = 0, when = this.audio.currentTime) {
     this.stop(when);
-    const audio = this.audio;
-    if (!line.text.trim() || !Number.isFinite(offset) || offset >= Math.min(12, line.duration)) return;
+    if (!(line.script ?? line.text).trim() || !Number.isFinite(offset) || offset >= Math.min(12, line.duration)) return;
     const buffer = this.render(line);
     if (!buffer) return;
+    this.playBuffer(buffer, offset, gain, pan, when);
+  }
+
+  playBuffer(buffer: AudioBuffer, offset: number, gain: number, pan: number, when: number, rate = 1) {
+    const audio = this.audio;
     // A long cold line can take several frames on a phone. Seek by any
     // elapsed audio time so the tail does not slip past the caption.
     const start = Math.max(when, audio.currentTime);
-    const seek = Math.max(0, offset + (start - when));
+    const seek = Math.max(0, offset + (start - when) * rate);
     if (seek >= buffer.duration) return;
     const source = audio.createBufferSource();
     const level = audio.createGain();
     const panner = audio.createStereoPanner();
     source.buffer = buffer;
+    if (rate !== 1) source.playbackRate.value = rate;
     source.connect(level);
     level.connect(panner);
     panner.connect(this.bus);
-    const until = start + buffer.duration - seek;
+    const until = start + (buffer.duration - seek) / rate;
     panner.pan.setValueAtTime(balance(pan), start);
     level.gain.setValueAtTime(0, start);
     level.gain.setTargetAtTime(volume(gain), start, 0.004);

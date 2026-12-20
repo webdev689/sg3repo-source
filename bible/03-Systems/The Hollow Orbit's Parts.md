@@ -35,6 +35,12 @@ code:
   - client/src/page/sound.ts
   - client/src/page/homeScore.ts
   - client/src/page/scoreMixer.ts
+  - client/src/page/delivery.ts
+  - client/src/page/dialogueEffects.ts
+  - client/src/page/nameVoice.ts
+  - client/src/platform/dialogueTakes.ts
+  - client/src/platform/directions.ts
+  - client/src/game/speechTrack.ts
   - client/src/game/homeRoute.ts
   - crates/mission/src/commands.rs
   - crates/mission/src/tick.rs
@@ -102,6 +108,15 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   - Seventeen contact sounds follow the wreck, ducts and door: the v3 mix has no takes for them, so they still come
     from the v15 studio (`studio/index`) until the owner's pass. Walking alternates feet on each surface's take. A jump,
     ledge grab, slide, hard landing and boost have separate sounds. Aim and ready stay silent.
+  - **The dialogue's sounds and the player's name**, ChatGPT's v21 (`page/dialogueEffects.ts`,
+    `platform/directions.ts`, `page/delivery.ts`, `game/speechTrack.ts`): each line of Search Four, the recovered tags,
+    the archive and the eight debrief outcomes goes to `Score.blurb` as one take with its transcript, so its caption,
+    the mouth and its effects keep one clock through a pause, a seek or an interruption; the pause menu keeps the
+    whole text. The hum, the radio static and the cries are 24 v15 takes the v3 mix has none for, and four v21
+    recordings the deploy renders from `tools/stargrim/studio/source/dialogue.py` (`dialogue_takes.py`) and checks by
+    hash. Venn says the player's callsign on the radio and aboard the Iron Vow, made on the page from English
+    spelling (`page/nameVoice.ts`); one with no Latin letter or digit is said as Four. The speech volume sets the
+    voices; the effects play on the dry bus, under the master volume alone.
   - The rules send magazine removal at reload start for Dorset, Jovian and the Gatling. The second sound
     plays when the magazine fills. A switch before that point cancels it. Crimson and Saturnian each
     sound once at the start. Both practice and the room use these rules.

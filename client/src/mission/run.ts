@@ -203,6 +203,7 @@ export interface Mark {
 
 /** A caption: who speaks, the line, and when it shows. `tag` is the lost team member whose tag plays it. */
 export interface Note {
+  script?: string;
   who: string;
   text: string;
   end: number;

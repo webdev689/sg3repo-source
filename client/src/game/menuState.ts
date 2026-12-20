@@ -3,6 +3,8 @@
 // the menu from it.
 import type { Fallen, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
 import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
+import { caption } from '../platform/directions.ts';
+import { tagLines } from '../mission/dialogue.ts';
 import { tagAction } from '../mission/records.ts';
 import { factionKeys, lostTeam, manual } from '../mission/scene/shared.ts';
 
@@ -36,11 +38,20 @@ export interface Played {
   readonly storable: boolean;
 }
 
+/** Use the same performed scripts for recovered tags in the log as on the radio. */
+export function recordingLog(alias: string): Fallen[] {
+  return lostTeam.map(({ id, name, role, line }) => ({
+    id,
+    name,
+    role,
+    line: caption(tagLines[id - 1] ?? line, alias),
+  }));
+}
+
 /** The pause menu's look at `run`, played on `profile` as `played`, its parts named from `kit`. */
 export function pausedOf(kit: Kit, run: MissionState, profile: MissionFile, played: Played): Paused {
   const live = run.host.filter((enemy) => enemy.hp > 0);
   const recover = readTag(run);
-  const team: Fallen[] = lostTeam.map(({ id, name, role, line }) => ({ id, name, role, line }));
   return {
     kind: 'paused',
     ...(run.furthestZ !== undefined && { furthestZ: run.furthestZ }),
@@ -78,7 +89,7 @@ export function pausedOf(kit: Kit, run: MissionState, profile: MissionFile, play
     hp: run.p.hp,
     stamina: run.p.stam,
     tired: run.p.tired,
-    team,
+    team: recordingLog(profile.alias),
   };
 }
 
