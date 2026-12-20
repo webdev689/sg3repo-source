@@ -25,7 +25,7 @@ Its code sits in layers that import only downward ([[The Client Has One-Way Laye
 | Layer | Runs in | Does |
 |---|---|---|
 | `page` | The page | Hears the player, plays sound, shows the canvas and the lines the player reads |
-| `platform` | Both | The messages between the threads, and what the game may ask of the page |
+| `platform` | Both | The messages between the threads, what the game may ask of the page, and how both size and scale a picture |
 | `rules` | The game thread | The mission's rules, through their WebAssembly door |
 | `net` | The game thread | Reaches the room, signs in, and holds the player's run to the room's |
 | `gpu` | The game thread | Draws with WebGPU |

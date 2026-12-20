@@ -6,7 +6,8 @@ code:
   - client/src/gpu/start.ts#watchDevice
   - client/src/gpu/frameGuard.ts#FrameGuard
   - client/src/gpu/gpuTimer.ts#GpuTimer
-  - client/src/gpu/canvasSize.ts#fitted
+  - client/src/platform/canvasSize.ts#fitted
+  - client/src/platform/crisp.ts#CRISP
   - client/src/gpu/usage.ts
   - client/src/game/layers.ts#Layers
   - client/src/mission/render/renderer.ts#renderer
@@ -36,6 +37,12 @@ world sprites, surface detail and overlays.
   ([[The Mission Fills Every Screen]]); a screen taller than wide has the 16∶9 picture. The world and the Keel draw into
   textures of their own. Every frame redraws the stack, so a resized canvas is filled, and a paused run is painted again
   once its layers are sized anew.
+- **Even pixels on any screen.** The world, the Keel's picture, the crossing and the opening's film are drawn across
+  the screen at its own size, by a factor that is seldom whole (1.67 at 1280×720). Read at the nearest pixel, some of
+  their pixels came out a screen pixel wider than others, and as the picture moved those widths moved across it, so
+  it crawled. Each of their pixels is drawn flat, and only the one screen pixel its edge falls in blends it with the
+  next (`platform/crisp.ts`), so every pixel is as wide as the next; at a whole factor, as 2 at 1536×864 or 5 for the
+  film at 1080p, it is the nearest pixel exactly.
 - **Pictures from far away.** Each picture the world shows keeps smaller copies of itself, each half the size of the
   one before, made on the GPU each time it is uploaded. Up close a picture shows its own pixels, as ChatGPT's does;
   where its pixels are smaller than the screen's, the world shows their average, read along the longer side of a
@@ -71,5 +78,6 @@ The mission draws its own sprites. The atlas draw is available to features that 
 ## Crossing and transfer
 
 The transparent foreground above the browser-composited HUD carries the passing hull and the transfer.
-It returns to one pixel when idle. The world canvas remains opaque. The worker never needs to upload a
-screen-sized copy of the HUD for these effects. See `game/layers.ts` and its regression test.
+They are drawn at the layers' size, then across the foreground at the screen's own, as the world is. It returns to
+one pixel when idle. The world canvas remains opaque. The worker never needs to upload a screen-sized copy of the HUD
+for these effects. See `game/layers.ts` and its regression test.

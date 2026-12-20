@@ -47,7 +47,7 @@ button:disabled{cursor:default}
 svg{display:block;fill:currentColor;shape-rendering:crispEdges;flex-shrink:0}
 #screen{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;display:flex;justify-content:center;align-items:center;background:var(--ink);opacity:0}
 #screen.on{opacity:1}#screen.exit{opacity:0;transition:opacity .62s ease-in-out}
-#picture{display:block;width:min(max(100vw,177.777778vh),209.150327vh,111.111111vw);height:min(max(56.25vw,100vh),117.647059vh,62.5vw);image-rendering:crisp-edges;image-rendering:pixelated;position:relative;z-index:1;flex:none;background:var(--ink)}
+#picture{display:block;width:min(max(100vw,177.777778vh),209.150327vh,111.111111vw);height:min(max(56.25vw,100vh),117.647059vh,62.5vw);position:relative;z-index:1;flex:none;background:var(--ink)}
 video{position:absolute;z-index:0;width:1px;height:1px;left:50%;top:50%;pointer-events:none}
 #glow{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:.62}
 @supports(height:100dvh){#picture{width:min(max(100vw,177.777778dvh),209.150327dvh,111.111111vw);height:min(max(56.25vw,100dvh),117.647059dvh,62.5vw)}}

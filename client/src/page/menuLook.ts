@@ -207,7 +207,6 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  *  canvas carries the safe area to the game as its scroll margins, which nothing else uses: the page never scrolls. */
 const FILLED = `
 #overlay,#foreground{pointer-events:none}
-#foreground{image-rendering:pixelated}
 #stage{--u:min(1cqw,1.7777778cqh)}
 @media(min-aspect-ratio:1/1){
 #stage{width:100vw;height:100vh}
