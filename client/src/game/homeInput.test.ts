@@ -132,14 +132,27 @@ test('a held pad A from the preceding mission cannot cut the next scene', () => 
   assert.ok(walk.turn > 0);
 });
 
-test('a short mouse click interacts while dragging and releasing only looks', () => {
+test('a mouse click takes the pointer, never travels, and then the look follows the mouse with no button held', () => {
   const { frame } = player();
   const down: InputEvent = { kind: 'pointer', id: 1, phase: 'down', type: 'mouse', button: 0, x: 140, y: 200 };
   const up: InputEvent = { ...down, phase: 'up' };
-  assert.equal(frame([down, up]).use, true);
+  const taking = frame([down, up]);
+  assert.equal(taking.lock, true);
+  assert.equal(taking.use, false, 'the click that takes the pointer is no interaction');
+  // A lock the browser refuses leaves a drag to look, and still no click that travels.
   const drag = frame([down, { kind: 'move', x: 240, y: 225, dx: 100, dy: 25 }, up]);
   assert.equal(drag.use, false);
   assert.ok(drag.turn > 0 && drag.tilt < 0);
+  const locked = frame([
+    { kind: 'lock', held: true },
+    { kind: 'move', x: 140, y: 200, dx: 60, dy: -20 },
+  ]);
+  assert.equal(locked.lock, false);
+  assert.ok(locked.turn > 0 && locked.tilt > 0, 'no button held');
+  assert.equal(frame([down, up]).use, true, 'a click while the pointer is held interacts');
+  const turned = frame([down, { kind: 'move', x: 140, y: 200, dx: 40, dy: 0 }, up]);
+  assert.equal(turned.use, false, 'a press held while turning only looks');
+  assert.ok(turned.turn > 0);
 });
 
 test('a 1.25 second hold fires once across frame rates and discards its progress when blocked', () => {

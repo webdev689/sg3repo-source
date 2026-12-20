@@ -22,6 +22,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
   const frames: HomeFrame[] = [];
   let landed = 0;
   let debriefs = 0;
+  let locks = 0;
   const platform = {
     view: { width: 960, height: 540, ratio: 1 },
     get pad() {
@@ -58,6 +59,9 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
       return accept;
     },
     release() {},
+    takeLock() {
+      locks++;
+    },
     debrief() {
       debriefs++;
     },
@@ -126,6 +130,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
     ready,
     draw,
     landed: () => landed,
+    locks: () => locks,
     completed: () => debriefs,
     drawn: () => frames.length,
     revisit: () => home.enter(shell),
@@ -485,4 +490,25 @@ test('a stalled trip offers a touch exit on top of the scan and honors a tap dur
     scene.advance(6);
     assert.equal(scene.home.active, !cancel);
   }
+});
+
+test('in the court a mouse press asks for the pointer, as in play, so the look follows the mouse', async () => {
+  const { home, shell, advance, ready, landed, locks } = fixture('orbit');
+  advance(2.75);
+  ready();
+  await Promise.resolve();
+  advance(0.01);
+  advance(4);
+  assert.equal(landed(), 1, 'the player has control');
+  const press = { kind: 'pointer' as const, id: 1, type: 'mouse', x: 300, y: 200, button: 0 };
+  home.step(
+    shell,
+    0.02,
+    [
+      { ...press, phase: 'down' },
+      { ...press, phase: 'up' },
+    ],
+    false,
+  );
+  assert.equal(locks(), 1);
 });

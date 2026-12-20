@@ -304,6 +304,7 @@ export class HomeRoute {
         transmit: () => this.platform.sound.score({ kind: 'home', action: 'transmit' }),
       },
     );
+    if (frame.lock && !this.closing) shell.takeLock();
     if (this.closing) {
       shell.touchMode = frame.touch;
       shell.padMode = !!frame.padMode;
@@ -320,7 +321,7 @@ export class HomeRoute {
           ? 'Sol Court. Drag on the left to move, on the right to look. Hold Vessel to board.'
           : frame.padMode
             ? 'Sol Court. Move and look with the sticks, A to interact. Hold Y to return to your vessel.'
-            : 'Sol Court. Walk with WASD, drag to look, E to interact. Hold N to return to your vessel.',
+            : 'Sol Court. Walk with WASD, look with the mouse, E to interact. Hold N to return to your vessel.',
       });
     this.frame = {
       ...frame,
