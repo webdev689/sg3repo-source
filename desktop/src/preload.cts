@@ -37,9 +37,9 @@ function reportOf(adapter: GPUAdapter | null, error: string): GpuReport {
 }
 
 /**
- * The launch's graphics, proved on the launcher as the game would prove them, so a way that cannot draw is caught,
- * and the player asked whether they see the window, before Play: the shell hears that WebGPU is asked, what it gave,
- * and, once the launcher has drawn, that it has.
+ * The launch's graphics, proved on the launcher as the game would prove them, so a way that cannot draw is caught
+ * before Play: the shell hears that WebGPU is asked and what it gave. The launcher draws nothing with WebGPU, so
+ * whether the player sees the game is asked only once the game has drawn.
  */
 async function proveGraphics(send: (ask: DesktopAsk) => void): Promise<void> {
   const gpu = (globalThis.navigator as { readonly gpu?: GPU }).gpu;
@@ -62,11 +62,6 @@ async function proveGraphics(send: (ask: DesktopAsk) => void): Promise<void> {
   // Released before the game asks for its own, as the launcher's own check does.
   device.destroy();
   send({ ask: 'gpu', report: reportOf(adapter, '') });
-  if (globalThis.document.readyState !== 'complete')
-    await new Promise((loaded) => globalThis.addEventListener('load', loaded, { once: true }));
-  // Two frames after the load, the launcher is on the screen.
-  await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
-  send({ ask: 'drawn' });
 }
 
 const onOwnSite = gameOrigin !== undefined && globalThis.location.origin === gameOrigin;

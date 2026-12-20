@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { DesktopAsk } from '../../client/src/platform/desktop.ts';
 import { CHANNELS, askOf, infoOf } from './bridge.ts';
-import { Config, type WindowPlace } from './config.ts';
+import { Config, type GraphicsFailure, type WindowPlace } from './config.ts';
 import { goneLine, logLine, logWith } from './crashes.ts';
 import { fenceOf, gamePlace, isGamePage, launcherPlace, opensInBrowser, permits } from './fences.ts';
 import { GAME_URL_VARIABLE, LIVE_GAME, gameAddress } from './gameAddress.ts';
@@ -14,7 +14,7 @@ import { boxOver, openGameWindow } from './gameWindow.ts';
 import {
   BACKEND_ARGUMENT,
   BACKEND_VARIABLE,
-  backendsOf,
+  choose,
   gpuKeyOf,
   isWayland,
   launchFor,
@@ -94,6 +94,8 @@ const transport = transportOf({
 /** The game's window, and the launcher's, which stands from the app's start until Play. */
 let window: BrowserWindow | null = null;
 let launcherWindow: BrowserWindow | null = null;
+/** The failures the player's choice of API set aside this run, put back should the choice move on. */
+let setAside: readonly GraphicsFailure[] = [];
 /** The app's windows standing, the launcher's before the game's. */
 const standing = () =>
   [launcherWindow, window].filter((each): each is BrowserWindow => each !== null && !each.isDestroyed());
@@ -158,8 +160,9 @@ const fromGame = (event: IpcMainEvent) =>
   event.senderFrame === event.sender.mainFrame &&
   isGamePage(event.senderFrame.url, game);
 
-/** What the launcher's top page may ask: it proves the launch's graphics before Play (`preload.cts`), and no more. */
-const GRAPHICS_ASKS: ReadonlySet<DesktopAsk['ask']> = new Set(['gpuAsked', 'gpu', 'drawn']);
+/** What the launcher's top page may ask: it proves the launch's graphics before Play (`preload.cts`), and no more;
+ *  whether the player sees the game is the game's to say, as the launcher draws nothing with WebGPU. */
+const GRAPHICS_ASKS: ReadonlySet<DesktopAsk['ask']> = new Set(['gpuAsked', 'gpu']);
 const fromLauncher = (event: IpcMainEvent) =>
   launcherWindow !== null &&
   !launcherWindow.isDestroyed() &&
@@ -193,10 +196,9 @@ function answer(ask: DesktopAsk): void {
       void watch.drawn();
       return;
     case 'graphics': {
-      // Chosen again, an API that failed is tried again: the player may have mended its driver.
-      const again = backendsOf(ask.api, desk);
-      const failures = config.get().failures.filter((failure) => !again.includes(failure.backend));
-      config.set({ graphics: ask.api, failures });
+      const chosen = choose(ask.api, desk, config.get().failures, setAside);
+      setAside = chosen.aside;
+      config.set({ graphics: ask.api, failures: chosen.failures });
       tell();
       return;
     }

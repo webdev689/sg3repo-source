@@ -14,17 +14,17 @@ permissions:
   # The merged pull requests, whose patch notes fill the launcher's update notes.
   pull-requests: read
 
-# One deploy at a time, and never stopped halfway: a page built for rooms half deployed would play nowhere.
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-
 jobs:
   # GitHub holds no push to main back for the check, so the deploy runs it on the commit it deploys, first.
   check:
     uses: ./.github/workflows/check.yml
   deploy:
     needs: check
+    # One deploy at a time, and never stopped halfway: a page built for rooms half deployed would play nowhere. The
+    # check before it and the desktop release after it hold no lock, so a release never holds a deploy back.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -199,28 +199,8 @@ jobs:
             head -1)
           [ -n "$accounts" ] || { echo "::error::The accounts' deploy named no address."; exit 1; }
           echo "ACCOUNTS=$accounts" >> "$GITHUB_ENV"
-      - name: The rooms
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          npx wrangler deploy --config server/rooms/wrangler.jsonc --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" |
-            tee "$RUNNER_TEMP/rooms.log"
-          rooms=$(grep -oE 'https://stargrim-rooms\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/rooms.log" | head -1)
-          [ -n "$rooms" ] || { echo "::error::The rooms' deploy named no address."; exit 1; }
-          echo "ROOMS=$rooms" >> "$GITHUB_ENV"
-      # Each is asked again for up to a minute, as the art was.
-      - name: The accounts and the rooms answer as this commit
-        run: |
-          for health in "$ACCOUNTS/v1/health" "$ROOMS/health"; do
-            for try in $(seq 30); do
-              curl -fsS --retry 5 --retry-all-errors "$health" | jq -e --arg commit "$GITHUB_SHA" '.commit == $commit' \
-                > /dev/null && continue 2
-              sleep 2
-            done
-            echo "::error::$health never answered as this commit."
-            exit 1
-          done
+          # The rooms are on the same workers.dev subdomain: the page names them before they are deployed.
+          echo "ROOMS=${accounts/stargrim-accounts./stargrim-rooms.}" >> "$GITHUB_ENV"
       # The page names the rooms, the accounts and the art it plays with, written into this run's copies of
       # `address.ts` and `art.ts` alone.
       - name: The page
@@ -253,6 +233,29 @@ jobs:
           echo "/* https://$DOMAIN/play/:splat 301" > "$RUNNER_TEMP/moved/_redirects"
           echo "<!doctype html><a href=\"https://$DOMAIN/play/\">Stargrim is at $DOMAIN</a>" > "$RUNNER_TEMP/moved/index.html"
           npx wrangler pages deploy "$RUNNER_TEMP/moved" --project-name stargrim --branch main --commit-hash "$GITHUB_SHA"
+      # The rooms after the page: their deploy empties every room, and a page refused as old reloads once, onto this
+      # commit's page, which must be live by then.
+      - name: The rooms
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler deploy --config server/rooms/wrangler.jsonc --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" |
+            tee "$RUNNER_TEMP/rooms.log"
+          grep -qF "$ROOMS" "$RUNNER_TEMP/rooms.log" ||
+            { echo "::error::The rooms' deploy did not name the address the page was built for."; exit 1; }
+      # Each is asked again for up to a minute, as the art was.
+      - name: The accounts and the rooms answer as this commit
+        run: |
+          for health in "$ACCOUNTS/v1/health" "$ROOMS/health"; do
+            for try in $(seq 30); do
+              curl -fsS --retry 5 --retry-all-errors "$health" | jq -e --arg commit "$GITHUB_SHA" '.commit == $commit' \
+                > /dev/null && continue 2
+              sleep 2
+            done
+            echo "::error::$health never answered as this commit."
+            exit 1
+          done
       # A domain new to the Worker waits on its certificate, which can take minutes: the game is asked for up to about
       # ten. The root answers with the website, an address with no file answers 404, and www sends to the bare domain.
       - name: stargrim.com answers

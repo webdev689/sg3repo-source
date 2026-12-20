@@ -45,8 +45,8 @@ same build a browser plays, so it is never a version behind the rooms.
   failure is kept for that card, driver and Chromium, and the app starts again on the next way. Where a way may draw
   a blank window, the player is asked once the game has drawn whether they see it. The launcher, which draws nothing
   with WebGPU, is proved first: its preload asks WebGPU as the game does, releases the device and tells the shell, so
-  a way that cannot draw fails, and the player is asked, before Play. A device lost fails the launch within a minute of
-  the last ask for one, however long the launcher stood.
+  a way that cannot draw fails before Play. A device lost fails the launch within a minute of the last ask for one,
+  however long the launcher stood.
 - **Settings has an App part** in the app alone: the graphics API to choose on Windows, what the game draws with, the
   version, and an update downloading, ready to install as the app closes, or to download by hand. Told again with
   nothing changed it stands, its focus kept; the keys' and the pad's Left and Right step the graphics API's choice.
@@ -55,7 +55,7 @@ same build a browser plays, so it is never a version behind the rooms.
   so the player is told and downloads the new one.
 - **Its downloads** are answered by the site's Worker from the art's bucket under `desktop/` (`downloads.ts`):
   `/download/windows`, `mac-arm64`, `mac-x64`, `linux-appimage` and `linux-deb` send the newest installer of each
-  kind, and each release file is sent whole or in the parts asked for. The website's Development part links to them
+  kind, and each release file is sent whole or in the parts asked for. The website's Download part links to them
   ([[The Website]]).
 
 ## Releases
