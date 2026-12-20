@@ -11,6 +11,8 @@ import { CourtSpeech } from './homeSpeech.ts';
 interface Arrival {
   draw(target: GPUTexture, ctx: OffscreenCanvasRenderingContext2D, frame: HomeFrame): void;
   reset?(): void;
+  /** Lets go of what the court holds per screen, once it is left. */
+  release?(): void;
   canBoard(): boolean;
 }
 
@@ -133,7 +135,10 @@ export class HomeRoute {
     this.input.reset(shell.touchMode, this.platform.pad);
     if (this.deck) this.travel('down', shell.touchMode);
     this.hideSkip = this.deck;
-    this.platform.menus({ kind: 'skip', label: this.hideSkip ? null : 'scene' });
+    // A scene not yet streamed cannot be skipped: until it comes, the button leaves, so a stalled download keeps an
+    // exit on the meeting's route as on the deck's.
+    this.cancelShown = !this.deck && !this.scene;
+    this.platform.menus({ kind: 'skip', label: this.hideSkip ? null : this.cancelShown ? 'cancel' : 'scene' });
     this.platform.menus({ kind: 'playing', where: 'court' });
     this.platform.menus({
       kind: 'announce',
@@ -162,6 +167,7 @@ export class HomeRoute {
     const boarded = this.boarding === 'waiting' && shell?.run?.step === 'orbit';
     const restored = boarded || (this.deck && this.started);
     this.source = null;
+    this.scene?.release?.();
     this.cancelShown = false;
     this.boarding = null;
     this.input.reset();
@@ -202,7 +208,7 @@ export class HomeRoute {
       if (skipPressed) return this.stop(shell);
       if (this.scene) {
         this.cancelShown = false;
-        this.platform.menus({ kind: 'skip', label: null });
+        this.platform.menus({ kind: 'skip', label: this.hideSkip ? null : 'scene' });
       }
     }
     if (!this.scene) {

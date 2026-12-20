@@ -238,6 +238,14 @@ export async function raumDraw(device: GPUDevice) {
     }
     return targets;
   }
+  /** Lets go of the screen-sized targets, about 36 bytes a pixel, once the court is left: the next frame fits them
+   *  again. The scene itself is kept, so a return is instant. */
+  function release() {
+    targets?.samples.destroy();
+    targets?.scene.destroy();
+    targets?.z.destroy();
+    targets = undefined;
+  }
   function model(i: number, pose: Pose) {
     const [x, y, z] = basis(pose[3], pose[4], pose[5]);
     transforms.set([...x, 0, ...y, 0, ...z, 0, pose[0], pose[1], pose[2], 1], i * 16);
@@ -338,5 +346,5 @@ export async function raumDraw(device: GPUDevice) {
     post.end();
     device.queue.submit([encoder.finish()]);
   }
-  return { city, draw, sight: courtSight(city, chunks) };
+  return { city, draw, release, sight: courtSight(city, chunks) };
 }
