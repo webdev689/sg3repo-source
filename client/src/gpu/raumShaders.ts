@@ -28,6 +28,8 @@ export const RAUM_SCENE = /* wgsl */ `${CAMERA}${SUN}
 @group(0) @binding(6) var shade:texture_depth_2d;
 @group(0) @binding(7) var comparison:sampler_comparison;
 @group(0) @binding(8) var figure:texture_2d_array<f32>;
+@group(0) @binding(9) var noises:texture_2d_array<f32>;
+@group(0) @binding(10) var blended:sampler;
 struct Surface {
  @builtin(position) pos:vec4f,
  @location(0) p:vec3f, @location(1) n:vec3f, @location(2) rgb:vec3f, @location(3) uv:vec2f,
@@ -104,6 +106,9 @@ fn transmatPad(uv:vec2f,t:f32)->vec3f{
  let mat=a.kind;
  let p=a.p;
  let st=a.uv;
+ // Read here, where every pixel of the quad still runs: a branch below may leave its neighbours out.
+ let across=dpdx(st);
+ let down=dpdy(st);
  var base=a.rgb;
  let delta=u.eye.xyz-p;
  let distance=length(delta);
@@ -157,9 +162,7 @@ fn transmatPad(uv:vec2f,t:f32)->vec3f{
   return vec4f(paint.rgb*base*select(1.36,2.14,mat==22)+reflection+vec3f(.07,.035,.019)*max(0.,dot(n,keyLight)),1.);
  }
  if(mat<10){
-  let cell=vec2f(f32(mat%4),f32(mat/4));
-  let coord=(cell+fract(st))/vec2f(4.,5.);
-  let noise=textureSampleLevel(tiles,nearest,coord,0.).r;
+  let noise=textureSampleGrad(noises,blended,st,mat,across,down).r;
   base*=1.+(noise*2.-1.)*select(.86,.48,mat==2||mat==4)*(1.-smoothstep(47.,124.,distance));
  }else if(mat==33){
   let tex=textureSampleLevel(figure,nearest,st,i32(round(base.r)),0.);

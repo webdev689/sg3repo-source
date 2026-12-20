@@ -57,7 +57,14 @@ function recordingDevice() {
       return buffer;
     },
     createTexture: ({ size, mipLevelCount = 1 }: { size: [number, number]; mipLevelCount?: number }) => {
-      const texture = { width: size[0], height: size[1], mipLevelCount, destroyed: false, destroy: () => undefined };
+      const texture = {
+        width: size[0],
+        height: size[1],
+        depthOrArrayLayers: 1,
+        mipLevelCount,
+        destroyed: false,
+        destroy: () => undefined,
+      };
       texture.destroy = () => void (texture.destroyed = true);
       textures.push(texture);
       return Object.assign(texture, {
