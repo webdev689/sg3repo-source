@@ -78,6 +78,14 @@ class ArtTests(unittest.TestCase):
                     art.put(art.table(ROW), "https://art.test", "bucket", stage, stage)
             run.assert_called_once()
 
+    def test_a_pick_the_bucket_lacks_names_its_remedy_and_puts_nothing(self):
+        pick = f"  'freesound/hum': ['freesound/hum.wav', '{SHA}', {len(FILM)}],"
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(art, "served", return_value=False), patch.object(art.subprocess, "run") as run:
+                with self.assertRaisesRegex(ValueError, "freesound/hum: drop each from tools/freesound/picks.json"):
+                    art.put(art.table(pick), "https://art.test", "bucket", Path(tmp), Path(tmp))
+            run.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

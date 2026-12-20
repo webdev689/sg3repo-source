@@ -3,9 +3,9 @@ import { ART, artAt, type ArtName } from '../platform/art.ts';
 
 export type LoadAudio = (name: ArtName) => Promise<ArrayBuffer>;
 export async function fetchAudio(name: ArtName): Promise<ArrayBuffer> {
-  // A stalled connection must not pin a failed slot or one of the five prefetch lanes.
-  // Allow the complete 168-second title more time than a short effect on mobile links.
-  const timeout = name === 'opening/score' ? 45_000 : 12_000;
+  // A stalled connection must not pin a failed slot or one of the five prefetch lanes; a big file is given the time to
+  // arrive at 400 kbit/s (50 bytes a millisecond), as a phone's link may give.
+  const timeout = 12_000 + ART[name][2] / 50;
   const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeout) : undefined;
   const answer = await fetch(artAt(name), signal ? { signal } : undefined);
   if (!answer.ok) throw new Error(`${name} was not fetched: ${answer.status}`);
@@ -30,17 +30,11 @@ interface Route {
   readonly slot: string | null;
   readonly gain?: number;
   readonly rate?: number;
-  readonly sequence?: string;
-}
-interface Strike {
-  readonly id: string;
-  readonly atMs: number;
 }
 interface Mix {
   readonly revision: number;
   readonly slots: Readonly<Record<string, Slot>>;
   readonly routes: Readonly<Record<string, Route>>;
-  readonly sequences: Readonly<Record<string, { readonly cues: readonly Strike[] }>>;
 }
 export interface Sample {
   readonly buffer: AudioBuffer;
@@ -86,7 +80,7 @@ export class AudioBank {
     if (!index) {
       index = retryAudio(() => this.load(name), this.recover).then((bytes) => {
         const mix = JSON.parse(new TextDecoder().decode(bytes)) as Mix;
-        if (mix.revision !== INDEXES[name] || !mix.slots || !mix.routes || !mix.sequences)
+        if (mix.revision !== INDEXES[name] || !mix.slots || !mix.routes)
           throw Error(`Expected the v${INDEXES[name]} mix`);
         return mix;
       });
@@ -209,14 +203,5 @@ export class AudioBank {
       }),
     );
     if (failed.length) throw Error('Unavailable effects: ' + failed.join(', '));
-  }
-
-  /** Scheduled one-shots use the same bank. Expand only an explicit aggregate event, once. */
-  async strikes(id: string): Promise<readonly Strike[]> {
-    const mix = await this.manifest();
-    const route = routeOf(mix, id);
-    if (!route?.slot) return [];
-    if (route.sequence) return mix.sequences[route.sequence]?.cues ?? [];
-    return [{ id, atMs: 0 }];
   }
 }

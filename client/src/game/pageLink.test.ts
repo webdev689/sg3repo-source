@@ -68,7 +68,7 @@ test("the game's asks reach the page as their messages", () => {
   link.lock(true);
   link.deviceLost('the driver reset');
   link.showPerf({ frameMs: 16, worstMs: 17, cpuMs: 1, gpuMs: null });
-  link.sound.play('none yet', 1);
+  link.sound.score({ kind: 'fx', voice: 'none yet', pan: 0 });
   link.sound.flush();
   assert.deepEqual(
     sent.map((message) => message.kind),

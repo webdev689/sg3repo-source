@@ -46,9 +46,6 @@ test('timed actions use a fixed playback speed', () => {
     'reloadGatling',
     'reloadCrimson',
     'reloadSaturnian',
-    'magoutDorset',
-    'magoutJovian',
-    'magoutGatling',
   ]) {
     assert.equal(VARIATION[id] ?? 0, 0, id);
   }

@@ -97,6 +97,11 @@ def put(files, at, bucket, cache, stage):
     print(f"The art serves {len(objects) - len(missing)} of {len(objects)} files.", flush=True)
     if not missing:
         return
+    # A Freesound pick is put by the freesound workflow alone: no kit holds it.
+    picks = [name for name, *_ in missing if name.startswith("freesound/")]
+    if picks:
+        raise ValueError("the art's bucket does not hold " + ", ".join(picks) + ": drop each from "
+                         "tools/freesound/picks.json and run the freesound workflow again, which stages and sends it")
     # A missing dialogue recording alone must never trigger the 431 MB kit download.
     if not stage.exists() and any(name not in dialogue_takes.TAKES for name, *_ in missing):
         kit = [entry for entry in missing if entry[0] not in dialogue_takes.TAKES]

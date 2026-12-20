@@ -47,15 +47,6 @@ const mix = {
     'sentry-aim': { slot: null },
     'panther.idle': { slot: 'engine', gain: 0.72, rate: 0.72 },
     rotary: { slot: 'rotary' },
-    burst: { slot: 'rotary', sequence: 'pair' },
-  },
-  sequences: {
-    pair: {
-      cues: [
-        { id: 'rotary', atMs: 240 },
-        { id: 'rotary', atMs: 360 },
-      ],
-    },
   },
 };
 // The v15 studio's index, read only for a hull contact the v3 mix has no take for.
@@ -63,7 +54,6 @@ const studioMix = {
   revision: 15,
   slots: { 'hull.doorHit1': { gain: 0.5, file: 'studio/hull.doorHit1' } },
   routes: {},
-  sequences: {},
 };
 const LENGTHS: Readonly<Record<string, number>> = {
   'audio-v3/score': 19.2,
@@ -194,7 +184,6 @@ test('aliases share one decode, inherit final levels once and respect intentiona
   assert.equal(adjusted?.rate, 0.72);
   for (const id of ['sentry-aim', 'orbit.score.hunt.1', 'unknown', 'constructor', '__proto__']) {
     assert.equal(await bank.buffer(id), undefined);
-    assert.deepEqual(await bank.strikes(id), []);
   }
   assert.deepEqual(files, ['audio-v3/index', 'audio-v3/effects', 'audio-v3/engine']);
   assert.equal(decoded.length, 2);
@@ -364,12 +353,10 @@ test('an actual contact pans once, shares a cooldown and follows the new ground'
   score.fx('step');
   assert.equal(voices.at(-1)?.buffer?.file, 'freesound/gritstep');
   assert.equal(voices.at(-1)?.next?.pan.value, 0.16);
-  score.play('sentry-aim', 2);
-  score.play('burst', 2);
   await settle();
   assert.deepEqual(
     voices.filter((src) => !src.loop).map((src) => src.startTime),
-    [1.004, 1.314, 2.24, 2.36],
+    [1.004, 1.314],
   );
 });
 

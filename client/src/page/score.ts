@@ -192,24 +192,6 @@ export class Score {
     }
   }
 
-  /** Scheduled game events use bank IDs and the game thread's estimate of this clock. */
-  play(id: string, when: number): void {
-    const audio = this.audio;
-    const bank = this.bank;
-    if (!audio || !bank || this.paused || !Number.isFinite(when)) return;
-    const ticket = this.generation;
-    const start = Math.max(audio.currentTime, when);
-    void bank
-      .strikes(id)
-      .then((strikes) => {
-        if (ticket !== this.generation) return;
-        for (const strike of strikes) this.schedule(strike.id, strike.id, 0, start + strike.atMs / 1000, false);
-      })
-      .catch((error: unknown) => {
-        if (ticket === this.generation) this.failure = String(error);
-      });
-  }
-
   /** Plays the effect `name` at `pan`, from -1, left, to 1; `awakeCut` cuts the awakening and the roar short. */
   // eslint-disable-next-line id-length -- The Hollow Orbit's own name for it, `Score.fx`.
   fx(name: string, pan = 0): void {

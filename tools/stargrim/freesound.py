@@ -42,13 +42,13 @@ def listed(path=CUES):
 
 
 def picks_of(cue):
-    """A cue's picks, in order, each with its name in the art and its file in a download: one Freesound number, or a
-    list of them the game plays as variations."""
+    """A cue's pick, with its name in the art and its file in a download, or none: the game plays one pick a sound."""
     picked = cue.get("picked")
-    several = isinstance(picked, list)
-    return [(f"freesound/{cue['id']}.{number}" if several else f"freesound/{cue['id']}", number,
-             f"picks/{cue['id']}.{number}.mp3" if several else f"picks/{cue['id']}.mp3")
-            for number in (picked if several else [picked] if picked is not None else [])]
+    if picked is None:
+        return []
+    if not isinstance(picked, int) or isinstance(picked, bool):
+        sys.exit(f"{cue['id']}: picks {picked!r}, but the game plays one Freesound number a sound")
+    return [(f"freesound/{cue['id']}", picked, f"picks/{cue['id']}.mp3")]
 
 
 def how(cue):
@@ -104,16 +104,23 @@ def cut_path(download, name, cue):
     return Path(download) / "picks" / (name.removeprefix("freesound/") + ".cut." + ending(cue))
 
 
+def stretch(at, length):
+    """A stretch of the recording, trimmed from the whole decode: ffmpeg seeking into an MP3 starts it on a few
+    milliseconds of silence, which a loop's end would then jump from."""
+    return f"atrim=start={at}:duration={length},asetpts=PTS-STARTPTS"
+
+
 def stretches(cue):
-    """ffmpeg's inputs for a cue's cut, each a stretch of the recording, and the filter graph that makes it [out]."""
+    """The filter graph that cuts the recording as its cue asks, into [out]: read once, or for a loop twice, [0] [1]."""
     start, seconds = cue["cut"]
     level = f"volume={cue.get('gain', 0)}dB,{LIMIT}"
     loop = cue.get("loop")
     if not loop:
         fades = f"afade=t=in:d={FADE_IN_S},afade=t=out:st={seconds - FADE_OUT_S}:d={FADE_OUT_S}"
-        return [(start, seconds)], f"[0]{fades},{level}[out]"
+        return f"[0]{stretch(start, seconds)},{fades},{level}[out]"
     # The stretch after the loop's end fades out as its start fades in, so each turn runs on without a seam.
-    return [(start + seconds, loop), (start, seconds)], f"[0][1]acrossfade=d={loop}:c1=qsin:c2=qsin,{level}[out]"
+    return (f"[0]{stretch(start + seconds, loop)}[end];[1]{stretch(start, seconds)}[run];"
+            f"[end][run]acrossfade=d={loop}:c1=qsin:c2=qsin,{level}[out]")
 
 
 def cut(data, cue):
@@ -123,13 +130,12 @@ def cut(data, cue):
     with tempfile.TemporaryDirectory() as here:
         source, out = Path(here) / "in.mp3", Path(here) / f"out.{ending(cue)}"
         source.write_bytes(data)
-        inputs, graph = stretches(cue)
-        reads = [part for at, length in inputs for part in ("-ss", str(at), "-t", str(length), "-i", str(source))]
         channels = ["-ac", "1"] if cue.get("mono") else []
         wav = ["-ar", "24000", "-codec:a", "pcm_s16le"]
         codec = wav if cue.get("loop") else ["-codec:a", "libmp3lame", "-b:a", "160k"]
-        subprocess.run(["ffmpeg", "-v", "error", "-y", *reads, "-filter_complex", graph, "-map", "[out]", *channels,
-                        *codec, "-map_metadata", "-1", str(out)], check=True)
+        reads = ["-i", str(source)] * (2 if cue.get("loop") else 1)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *reads, "-filter_complex", stretches(cue), "-map", "[out]",
+                        *channels, *codec, "-map_metadata", "-1", str(out)], check=True)
         return out.read_bytes()
 
 
