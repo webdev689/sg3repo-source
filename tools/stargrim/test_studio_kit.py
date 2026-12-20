@@ -90,7 +90,13 @@ class StudioTests(unittest.TestCase):
             art.put(self.files, "https://art.test", "bucket", self.cache, self.stage)
         run.assert_called_once()
         self.assertIn(f"bucket/{sha(b'pixels')}.png", run.call_args.args[0])
-        self.assertEqual(art.check(self.files, self.stage), [])
+        staged = [p.relative_to(self.stage).as_posix() for p in self.stage.rglob("*") if p.is_file()]
+        self.assertEqual(staged, ["derived/pause/items.png"])
+
+    def test_the_kit_stages_all_but_the_v3_mix_and_the_opening_score(self):
+        table = [*self.files, ("audio-v3/index", "derived/score/index.json", "0" * 64, 1),
+                 ("opening/score", "opening/work/score.ogg", "0" * 64, 1)]
+        self.assertEqual(studio_kit.held(table), self.files)
 
     def test_a_shared_asset_has_one_bucket_object(self):
         studio_kit.stage(self.files, self.kit, self.stage)

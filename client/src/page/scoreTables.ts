@@ -1,6 +1,4 @@
 // The Hollow Orbit's room sends, priorities and per-event mix. Shared recordings and levels live in audioBank.ts.
-/** Sample rate of the dynamic wreck layers, in Hz. */
-export const EFFECT_RATE = 48_000;
 
 /** The least time, seconds, between two plays of each effect; any other leaves DEFAULT_FLOOR. */
 // prettier-ignore
@@ -17,12 +15,12 @@ export const DEFAULT_FLOOR = 0.042;
 /** How far each effect's playback rate strays either way, at random, as a share of its own. */
 // prettier-ignore
 export const VARIATION: Readonly<Record<string, number>> = {
-  step: 0.023, hit: 0.058, crack: 0.16, down: 0.16, skitter: 0.11, husk: 0.13, gun: 0.033, auto: 0.04, plasma: 0.025,
-  beam: 0.027, gatling: 0.023, blast: 0.12, skitterDown: 0.046, ricochet: 0.052, flesh: 0.055, equip: 0.04,
+  step: 0.075, hit: 0.11, crack: 0.16, down: 0.16, skitter: 0.11, husk: 0.13, gun: 0.033, auto: 0.04, plasma: 0.025,
+  beam: 0.027, gatling: 0.067, blast: 0.12, skitterDown: 0.096, ricochet: 0.115, flesh: 0.137, equip: 0.04,
   rupture: 0.041, dash: 0.053, bwHit: 0.042,
   boot: 0.025, landing: 0.027, cloth: 0.032, scrape: 0.022,
 };
-/** The effects that lift the independent combat percussion. */
+/** The effects that lift the combat percussion, or the battle loop that carries it. */
 // prettier-ignore
 export const LIFTS: readonly string[] = [
   'fragBurst', 'beaconDrop', 'rupture', 'dash', 'bwWindup', 'bwSlam', 'bwCrack', 'bwOpen', 'hit', 'roar', 'blast',
@@ -72,8 +70,8 @@ export const ECHOES: readonly (readonly [number, number, number])[] = [
 /** Each effect's own level, where it is not 1. */
 // prettier-ignore
 export const TRIM: Readonly<Record<string, number>> = {
-  bwSlam: 0.79, bwWindup: 0.82, bwDeath: 0.91, bwHit: 0.89, bwCrack: 0.94, bwOpen: 1.04, gatling: 1.51, beam: 0.84, comm: 1.14,
-  tag1: 1.06, tag2: 1.06, tag3: 1.06, strafe: 0.91, supply: 1.08, plasma: 0.89, rupture: 0.93,
+  bwSlam: 0.79, bwWindup: 0.82, bwDeath: 0.91, bwHit: 0.89, bwCrack: 0.94, bwOpen: 1.04, gatling: 0.84, comm: 1.14,
+  tag1: 1.06, tag2: 1.06, tag3: 1.06, strafe: 0.91, supply: 1.08, plasma: 0.95, rupture: 0.93,
 };
 /** Each effect's standing at the cap: a newer one takes the place of the oldest of the lowest, never of a higher. */
 // prettier-ignore
@@ -109,25 +107,11 @@ export class Wobble {
 /** Use one contact clock across weapons, camera views and surfaces. */
 export class Contacts {
   private feet = 0;
-  private readonly rolls = new Map<string, number>();
 
   next(name: string, space: string | undefined): readonly [string, number] {
-    // Shared contacts use direct bank IDs and leave both gait and pack variations alone.
+    // Shared contacts use direct bank IDs.
     if (name === 'boot' || name === 'landing' || name === 'cloth' || name === 'scrape') return [name, 0];
-    if (name === 'gatling') name = 'breech';
-    if (name === 'step') {
-      const steps = [0, 1, 3, 2, 1, 0, 2, 3];
-      const foot = this.feet++;
-      return [(space === 'flats' ? 'orbit.dust' : 'orbit.metal') + steps[foot % 8], foot % 2 ? 0.12 : -0.12];
-    }
-    if (['skitterDown', 'fragHit', 'dash', 'flesh', 'rupture', 'ricochet', 'breech'].includes(name)) {
-      const order = [0, 2, 1, 2, 0, 1];
-      const i = this.rolls.get(name) ?? 0;
-      this.rolls.set(name, i + 1);
-      const take = order[i % order.length];
-      return ['orbit.' + name + (take || name === 'breech' ? String(take) : ''), 0];
-    }
-    if (/^reload(Dorset|Jovian|Gatling)$/.test(name)) return ['orbit.' + name.replace('reload', 'seat'), 0];
+    if (name === 'step') return [space === 'flats' ? 'orbit.dust' : 'orbit.metal', this.feet++ % 2 ? 0.16 : -0.16];
     return [name === 'magout' ? name : 'orbit.' + name, 0];
   }
 }

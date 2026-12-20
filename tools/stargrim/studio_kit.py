@@ -21,6 +21,12 @@ def uses_kit(files):
     return any(name == "studio/index" for name, *_ in files)
 
 
+def held(files):
+    """The table's files the kit holds: all but the owner's v3 mix and the opening's own score, staged from their
+    packs."""
+    return [entry for entry in files if not entry[0].startswith("audio-v3/") and entry[0] != "opening/score"]
+
+
 def cached(cache):
     """Use a supplied ZIP, or a matching published volume when registered in the release table."""
     archive = cache / KIT["file"]

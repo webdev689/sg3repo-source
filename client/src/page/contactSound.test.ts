@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { ART, type ArtName } from '../platform/art.ts';
 import { CONTACTS, contactPan, isContact } from './contactSound.ts';
 import { Score } from './score.ts';
-import { DUCK, EFFECT_RATE, victim } from './scoreTables.ts';
+import { DUCK, victim } from './scoreTables.ts';
 import { type Audio, SoundHost } from './sound.ts';
 
 test('every first-contact event has a distinct studio file and can displace a rifle shot', () => {
@@ -56,6 +56,8 @@ test('approaching claws keep the listener bearing and the nest crosses overhead'
   assert.ok(bearing('ventWest', 0.21).fixed > 0.21);
 });
 
+const EFFECT_RATE = 48_000;
+
 /** One asynchronous decode per file. The synthetic payload is only an index into the fixture. */
 function page() {
   const starts: { file: ArtName; buffer: object }[] = [];
@@ -64,13 +66,22 @@ function page() {
   const pans: number[] = [];
   const levels: number[] = [];
   const node = { connect() {}, disconnect() {} };
-  const slots = {
+  // The music and rooms come from the v3 mix, the hull contacts it has no take for from the v15 studio.
+  const hull = {
     'hull.ductLeft': { file: 'studio/hull.ductLeft', gain: 0.45 },
     'hull.ductRight': { file: 'studio/hull.ductRight', gain: 0.45 },
-    'orbit.score.signal.0': { file: 'studio/orbit.score.signal.0', gain: 0.87, loop: 25.6 },
-    'orbit.room.gallery': { file: 'studio/orbit.room.gallery', gain: 0.59, loop: 25.6 },
-    'orbit.score.title.0': { file: 'studio/orbit.score.title.0', gain: 0.87, loop: 38.4 },
-    'orbit.room.bridge': { file: 'studio/orbit.room.bridge', gain: 0.59, loop: 25.6 },
+  };
+  const picked = {
+    tension: { file: 'audio-v3/tension', gain: 0.5 },
+    cave: { file: 'audio-v3/cave', gain: 0.4 },
+    score: { file: 'audio-v3/score', gain: 0.5 },
+    hum: { file: 'audio-v3/hum', gain: 0.4 },
+  };
+  const routes = {
+    'orbit.score.signal.0': { slot: 'tension' },
+    'orbit.room.gallery': { slot: 'cave' },
+    'orbit.score.title.0': { slot: 'score' },
+    'orbit.room.bridge': { slot: 'hum' },
   };
   const audio = {
     currentTime: 0,
@@ -104,7 +115,7 @@ function page() {
     },
     decodeAudioData(bytes: ArrayBuffer) {
       const file = files[new Uint8Array(bytes)[0]!]!;
-      const duration = file === 'studio/orbit.score.title.0' ? 38.4 : 25.6;
+      const duration = file === 'audio-v3/score' ? 19.2 : 25.6;
       return Promise.resolve({ file, sampleRate: EFFECT_RATE, duration, length: Math.round(duration * EFFECT_RATE) });
     },
     createBufferSource() {
@@ -123,10 +134,13 @@ function page() {
     },
   };
   const score = new Score((name) => {
-    if (name === 'studio/index') {
-      const manifest = { revision: 15, slots, routes: {}, sequences: {} };
-      return Promise.resolve(new TextEncoder().encode(JSON.stringify(manifest)).buffer);
-    }
+    const manifest =
+      name === 'audio-v3/index'
+        ? { revision: 3, slots: picked, routes, sequences: {} }
+        : name === 'studio/index'
+          ? { revision: 15, slots: hull, routes: {}, sequences: {} }
+          : null;
+    if (manifest) return Promise.resolve(new TextEncoder().encode(JSON.stringify(manifest)).buffer);
     return Promise.resolve(Uint8Array.of(files.push(name) - 1).buffer);
   });
   const host = new SoundHost(

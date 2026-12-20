@@ -39,14 +39,15 @@ A local fixture can supply room inputs for a preview. Keep gameplay decisions wi
 4. Check all five screen layouts in [[Integrating a ChatGPT Pull Request]]. Say which paths ran offline,
    in a browser or against a live room. Include the data the room must supply and how to repeat the checks.
 
-## Play the expanded introduction and v15 audio
+## Play the expanded introduction
 
 The game entry is `client/src/page/main.ts`. It starts the game worker. The compiled Rust mission and room
 share protocol 3393962747 and campaign fingerprint 439d0a1b61ba91d2. Use a fresh local profile in practice
 for the full introduction. Production profiles and audio preferences keep their existing keys.
 
-The `audio-v15` download contains the cinematic tracks, art, rigs, room beds, music and effects used by
-this build. The pinned archive is 431704070 bytes. Its
+The `audio-v15` download contains the cinematic tracks, art, rigs and the wreck's hull contacts used by
+this build. The owner's v3 mix and the opening's own score come from their own packs
+([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]). The pinned archive is 431704070 bytes. Its
 SHA-256 is `3d6295e1340771d3e5a7e7e8a2a26d7230b9add5d2c4563d180fb3c3f848a079`.
 The importer checks the archive and every selected file before publishing the new directory. The stage
 must be outside the checkout. Never replace an existing stage in place.
@@ -57,13 +58,16 @@ cargo xtask schema
 cargo xtask wasm
 python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15
 python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v3 opening --stage ../sg3-mix
+python3 -B tools/stargrim/derive.py ../sg3-mix --only score
+cp -R ../sg3-mix/audio-v3 ../sg3-mix/derived ../sg3-mix/opening ../sg3-reference-v15/
 python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
 ```
 
 For offline use, put the ZIP in `../sg3-packs` and omit `--fetch`. When the deployment needs missing
 objects, the art tool can fetch the verified kit into its external cache.
-See [[The Art]], [[First Contact]] and [[The Original Audio v15 Mix]].
+See [[The Art]], [[First Contact]] and [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]].
 
 - Check the ship crossing, high survey, wreck, worn militia commander and first control. Check traversal
   and the wrist route through Triage, Pumps, Quarantine and Ossuary. Double back before the pressure door
@@ -158,11 +162,12 @@ each run 20 seconds. The English caption track belongs beside the web film. See 
 - **Vessel and worlds.** Keep the Vessel v0.4 station IDs, glass screens and Keel Yard material slots.
   The station table includes one passive repeater. Raum visitors and Conquest regions, missions and scores
   are preview data. Use [[Architecture]] and [[The Room]] for shared state and authoritative game rules.
-- **Audio.** The earlier release used the owner's 66 saved selections in `audio-v3`
-  ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]]). The mission built by `--play` remains the
-  original offline reference. Use the v15 procedure above for the current mix.
+- **Audio.** The game plays the owner's 66 saved selections in `audio-v3`
+  ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]], back by
+  [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]). The mission built by `--play`
+  remains the original offline reference.
 
-## Reproduce the earlier v3 mix
+## Reproduce the v3 mix
 
 Use an empty stage. The commands below need only the selected archive and its test code.
 

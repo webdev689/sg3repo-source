@@ -48,7 +48,8 @@ code:
 # The Hollow Orbit's Parts
 
 The SG3 campaign started with the Hollow Orbit v3.3.1 reference. The current mission uses the
-expanded wreck, approach cues, search team records and [[The Original Audio v15 Mix]]. See [[First Contact]]
+expanded wreck, approach cues and search team records, with the owner's v3 takes
+([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]). See [[First Contact]]
 for the path through the wreck and [[Checking the Stargrim Builds]] for the original intake.
 
 ## How it works
@@ -85,15 +86,21 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   (`mission/wreck/compartments.ts`, `mission/wreck/turbine.ts`, `mission/scene/echoes.ts`).
 - **The crew** (`mission/crew/`): the comms portrait, the figure and the officer's close-up, painted on 2D canvases in
   the game's thread, every clock counted at 16 Hz. Held pixel for pixel.
-- **The score** uses [[The Original Audio v15 Mix]] on the page's shared audio context. The first gesture
-  wakes the mixer. Sixteen cues, each a music loop and a room bed: Hunt, Bulwark and Siege add their own
-  synchronized drum parts, Triage and Ossuary play their room bed alone, Pumps plays Hunt's loop and
-  Quarantine the wreck's. A delayed layer can join on the musical clock. Losing one layer leaves
-  the others playing. The opening and arrival keep their picture clocks.
+- **The score** plays the owner's 66 takes of the v3 mix
+  ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]], back by
+  [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on the page's
+  shared audio context, from `audio-v3/index` (`client/src/page/audioBank.ts`). The first gesture wakes the mixer.
+  Sixteen cues, each a music loop and a room bed: the title, survey, sky, arrival, aftermath and release share the v3
+  score, the wreck, identity and signal its tension, and Hunt, Bulwark and Siege its battle loop, which carries its
+  own percussion and lifts as the fighting does. Triage and Ossuary play their room bed alone, Pumps plays Hunt's loop
+  and Quarantine the wreck's. Losing one layer leaves the others playing. The opening plays its own score from Opening
+  Kit v8, and the opening and arrival keep their picture clocks. Mono takes play 3 dB up, to make up for what the
+  centred panner takes.
   - In the wreck the pulse stays low through the vents and door impacts. A visible threat after the shutter
     opens brings in combat; with none, the cue follows the passage the player is in: Triage, Pumps, Quarantine
     or Ossuary. Walls, sealed plates and bends break the sightline. See `game/threatMusic.ts`.
-  - Seventeen contact sounds follow the wreck, ducts and door. Walking alternates surface contacts. A jump,
+  - Seventeen contact sounds follow the wreck, ducts and door: the v3 mix has no takes for them, so they still come
+    from the v15 studio (`studio/index`) until the owner's pass. Walking alternates feet on each surface's take. A jump,
     ledge grab, slide, hard landing and boost have separate sounds. Aim and ready stay silent.
   - The rules send magazine removal at reload start for Dorset, Jovian and the Gatling. The second sound
     plays when the magazine fills. A switch before that point cancels it. Crimson and Saturnian each

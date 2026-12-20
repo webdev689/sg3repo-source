@@ -96,7 +96,7 @@ def put(files, at, bucket, cache, stage):
     if not missing:
         return
     if not stage.exists():
-        studio_kit.stage(files, studio_kit.cached(cache), stage)
+        studio_kit.stage(missing, studio_kit.cached(cache), stage)
     wrong = check(missing, stage)
     if wrong:
         raise ValueError("the staged builds do not hold " + ", ".join(wrong) + " as the art's table names them")
@@ -113,7 +113,7 @@ def put(files, at, bucket, cache, stage):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", type=Path, required=True, help="The staged builds (intake.py --stage)")
-    parser.add_argument("--kit", type=Path, help="Select the runtime files of the approved v15 ZIP into a new stage")
+    parser.add_argument("--kit", type=Path, help="Select the files the approved v15 ZIP holds into a new stage")
     parser.add_argument("--to", help="The art Worker's address: put into its bucket each file it does not serve")
     parser.add_argument("--bucket", help="The art's R2 bucket, with --to")
     parser.add_argument("--cache", type=Path, help="The downloads' cache, with --to, where the stage is not there")
@@ -122,7 +122,7 @@ def main():
     if args.to and (not args.bucket or not args.cache):
         parser.error("--to needs --bucket and --cache")
     if args.kit:
-        studio_kit.stage(files, args.kit, args.stage)
+        studio_kit.stage(studio_kit.held(files), args.kit, args.stage)
     if args.to:
         put(files, args.to.rstrip("/"), args.bucket, args.cache, args.stage)
         return
