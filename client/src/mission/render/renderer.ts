@@ -46,8 +46,9 @@ const UNDRAWN_MOST = 600;
 
 /** The samples a pixel of the world has: an edge covers some of them, and the pixel is their average. */
 const SAMPLES = 4;
-/** The depth buffer's format: at least 24 bits, as the reference's default depth buffer has. */
-const DEPTH: GPUTextureFormat = 'depth24plus';
+/** The depth buffer's format: floats, with depth reversed (near 1, far 0), keep their precision far off, where a
+ * fixed-point depth made a decal and the floor under it trade places frame by frame. Sol Court's depth is the same. */
+const DEPTH: GPUTextureFormat = 'depth32float';
 
 /** The one vertex: position at 0, colour at 12, texture coordinate at 24. */
 const VERTEX: GPUVertexBufferLayout = {
@@ -104,7 +105,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
       depthStencil: {
         format: DEPTH,
         depthWriteEnabled: mode !== 4 && mode !== 5,
-        depthCompare: mode === 4 ? 'always' : 'less-equal',
+        depthCompare: mode === 4 ? 'always' : 'greater-equal',
       },
     });
   const [sky, plain, tiled, sprited, glowing, mipmaps] = await Promise.all([
@@ -321,7 +322,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
         depthStencilAttachment: {
           view: depth.createView(),
           depthLoadOp: 'clear',
-          depthClearValue: 1,
+          depthClearValue: 0,
           depthStoreOp: 'discard',
         },
       });

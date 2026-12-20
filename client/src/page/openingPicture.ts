@@ -5,6 +5,7 @@
 // it ends, before the game's thread asks for its own.
 import { fitted } from '../platform/canvasSize.ts';
 import { CRISP } from '../platform/crisp.ts';
+import { GPU_ANSWER_MS, inTime } from '../platform/gpuAnswer.ts';
 import { watchCanvas } from './canvasView.ts';
 
 /** The size of the film's frames. */
@@ -25,8 +26,10 @@ ${CRISP}
 
 /** The opening's picture on `canvas`, once a device is had; null where WebGPU gives none. */
 export async function openPicture(canvas: HTMLCanvasElement): Promise<Picture | null> {
-  const adapter = await navigator.gpu.requestAdapter();
-  const device = await adapter?.requestDevice();
+  // A GPU that never answers ends the opening, as the game's own ask then refuses it, rather than leave a blank page.
+  const late = (what: string) => new Error(`${what} gave no answer in ${GPU_ANSWER_MS} ms`);
+  const adapter = await inTime(navigator.gpu.requestAdapter(), late('requestAdapter'));
+  const device = adapter && (await inTime(adapter.requestDevice(), late('requestDevice')));
   // The DOM's types name no WebGPU context for an element's canvas, only for one handed off.
   const context = canvas.getContext('webgpu') as GPUCanvasContext | null;
   if (!device || !context) return null;

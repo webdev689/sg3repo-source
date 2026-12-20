@@ -59,7 +59,7 @@ export const pauseStyle = `
 #pause .pDock{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;flex:1;min-height:0;overflow:hidden;border-block:1px solid var(--line)}
 #pause .pDock:before{content:'';position:absolute;inset:0;background:#0b1828 url(${artAt('pause/hangar')}) center / 100% 100%;image-rendering:pixelated;z-index:-1}
 #pause .pDock .pSymbol{height:33%;color:#cecaba}
-#pause .pauseActor{position:absolute;bottom:14%;height:76%;max-width:80%;object-fit:contain;object-position:bottom;filter:drop-shadow(2px 3px 0 #04071080)}
+#pause .pauseActor{image-rendering:auto;position:absolute;bottom:14%;height:76%;max-width:80%;object-fit:contain;object-position:bottom;filter:drop-shadow(2px 3px 0 #04071080)}
 #pause .pDock button{position:absolute;width:max(2.5em,32px);height:max(2.5em,32px);background:#0a1321db}
 #pause .pDock [data-turn=left]{left:.8em}
 #pause .pDock [data-turn=right]{right:.8em}

@@ -10,6 +10,7 @@ import { MARKUP, STYLE } from './menuLook.ts';
 import { menuPad, PadEdges, type Panel, recordFocus, recordKeys, TAB_COUNT } from './menuKeys.ts';
 import { packItems, type Item } from './pauseInventory.ts';
 import { appPart, bindApp } from './menuDesktop.ts';
+import { showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
@@ -254,18 +255,13 @@ export class Menus implements Panel {
   drawPortrait(): void {
     const face = this.page.getElementById('face') as HTMLCanvasElement | null;
     if (!face || this.panel.hidden || !this.picture) return;
-    const context = face.getContext('2d');
-    context?.clearRect(0, 0, 56, 56);
-    context?.drawImage(this.picture, 0, 0);
+    showEven(face, this.picture);
   }
 
   private drawActor(): void {
     if (!this.actor || this.route !== 'paused') return;
-    for (const canvas of this.panel.querySelectorAll<HTMLCanvasElement>('canvas.pauseActor')) {
-      canvas.width = this.actor.width;
-      canvas.height = this.actor.height;
-      canvas.getContext('2d')?.drawImage(this.actor, 0, 0);
-    }
+    for (const canvas of this.panel.querySelectorAll<HTMLCanvasElement>('canvas.pauseActor'))
+      showEven(canvas, this.actor);
   }
 
   pauseSelect(index: number, focus = true): void {

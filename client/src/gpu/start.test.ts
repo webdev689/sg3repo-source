@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DesktopAsk } from '../platform/desktop.ts';
-import { configureCanvas, GPU_ANSWER_MS, GpuRefused, gpuReportOf, requestDevice, watchDevice } from './start.ts';
+import { GPU_ANSWER_MS } from '../platform/gpuAnswer.ts';
+import { configureCanvas, GpuRefused, gpuReportOf, requestDevice, watchDevice } from './start.ts';
 
 test('a browser without WebGPU is refused with the line that says so', async () => {
   await assert.rejects(requestDevice({}), (error) => error instanceof GpuRefused && error.line === 'noWebGpu');

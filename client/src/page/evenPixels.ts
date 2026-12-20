@@ -1,0 +1,39 @@
+// A small pixel-art picture in a canvas the menus' style sizes, each of its pixels shown the same size. The style's
+// `pixelated` scaling, at a factor seldom whole, made some of its rows and columns a screen pixel wider than others.
+// The picture is drawn into the canvas at the whole multiple of its size just above the size it is shown at, its
+// pixels repeated, and the page brings that down smoothly (the canvas's style leaves `image-rendering` as it is), as
+// `crisp` does for the game's own pictures. A canvas shown at a new size, or first shown, is drawn again.
+
+/** The picture each canvas shows. */
+const shown = new WeakMap<HTMLCanvasElement, ImageBitmap>();
+let watch: ResizeObserver | undefined;
+
+/** How many times over a picture `height` pixels tall is drawn, to be shown `shownHeight` device pixels tall. */
+export function timesOver(shownHeight: number, height: number): number {
+  return Math.max(1, Math.ceil(shownHeight / height));
+}
+
+/** Shows `picture` in `canvas`, now and each time the canvas's shown size changes. */
+export function showEven(canvas: HTMLCanvasElement, picture: ImageBitmap): void {
+  shown.set(canvas, picture);
+  watch ??= new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) draw(target as HTMLCanvasElement, contentRect.height);
+  });
+  watch.observe(canvas);
+  draw(canvas, canvas.getBoundingClientRect().height);
+}
+
+function draw(canvas: HTMLCanvasElement, cssHeight: number): void {
+  const picture = shown.get(canvas);
+  if (!canvas.isConnected || !picture) {
+    watch?.unobserve(canvas);
+    return;
+  }
+  const times = timesOver(cssHeight * devicePixelRatio, picture.height);
+  canvas.width = picture.width * times;
+  canvas.height = picture.height * times;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.imageSmoothingEnabled = false;
+  context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+}
