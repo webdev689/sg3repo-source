@@ -29,11 +29,11 @@ holds `report.json`, each cue's candidates with their makers, licences and previ
 ## The picking page
 
 Claude makes a page on claude.ai from the report: each cue, where the game plays it, and its candidates, each played
-from Freesound's own preview. The owner picks one, several as its variations, or keeps the game's own.
+from Freesound's own preview. The owner picks one, or keeps the game's own: the game plays one pick a sound.
 
 ## Taking the picks in
 
-1. Write each pick into the list: `picked` (a number, or a list for variations), `keep`, `skip` for sounds heard and
+1. Write each pick into the list: `picked` (a number), `keep`, `skip` for sounds heard and
    passed over, `cut` as `[start, seconds]`, `mono`, `gain` and `loop`. A cut starts just before the pick sounds and
    ends once it falls 35 dB under its loudest. `gain` sets it to the loudness of the take it replaces, before the mix's
    own gain: the loudest 50 ms of a hit, the whole of a loop. A limiter holds what that turns up 1 dB under full

@@ -65,12 +65,12 @@ class FreesoundTests(unittest.TestCase):
             self.assertTrue(run.table.read_text().startswith("export const ART = {\n  'opening/score'"))
             self.assertEqual(json.loads(run.record.read_text())["freesound/boot"]["licenceUrl"], CC0["url"])
 
-    def test_several_picks_are_the_cues_variations(self):
+    def test_several_picks_for_one_sound_are_refused_as_the_game_plays_one(self):
         with tempfile.TemporaryDirectory() as here:
             run = Run(here, [{"id": "step", "picked": [3, 4]}],
                       [pick("step", 3, "picks/step.3.mp3"), pick("step", 4, "picks/step.4.mp3")])
-            run.stage()
-            self.assertEqual(sorted(json.loads(run.record.read_text())), ["freesound/step.3", "freesound/step.4"])
+            with self.assertRaisesRegex(SystemExit, "plays one Freesound number a sound"):
+                run.stage()
 
     def test_a_cut_pick_is_staged_from_its_cut(self):
         with tempfile.TemporaryDirectory() as here:
@@ -94,16 +94,19 @@ class FreesoundTests(unittest.TestCase):
             record = json.loads(run.record.read_text())["freesound/hum"]
             self.assertEqual((record["gain"], record["loop"]), (3.5, 1.5))
 
-    def test_a_cut_reads_its_stretches_and_a_loop_crossfades_its_end_into_its_start(self):
-        inputs, graph = freesound.stretches({"cut": [0.2, 1], "gain": -2})
-        self.assertEqual(inputs, [(0.2, 1)])
+    def test_a_cut_trims_its_stretches_and_a_loop_crossfades_its_end_into_its_start(self):
+        graph = freesound.stretches({"cut": [0.2, 1], "gain": -2})
+        self.assertTrue(graph.startswith("[0]atrim=start=0.2:duration=1,"))
         self.assertIn("afade=t=out:st=0.95:d=0.05", graph)
         self.assertIn("volume=-2dB", graph)
-        inputs, graph = freesound.stretches({"cut": [0.5, 12], "loop": 1.5})
+        graph = freesound.stretches({"cut": [0.5, 12], "loop": 1.5})
         # The stretch after the end comes first: it fades out over the start, which fades in.
-        self.assertEqual(inputs, [(12.5, 1.5), (0.5, 12)])
-        self.assertTrue(graph.startswith("[0][1]acrossfade=d=1.5"))
-        self.assertTrue(all("alimiter" in each for each in (graph, freesound.stretches({"cut": [0, 1]})[1])))
+        self.assertIn("[0]atrim=start=12.5:duration=1.5,", graph)
+        self.assertIn("[1]atrim=start=0.5:duration=12,", graph)
+        self.assertIn("[end][run]acrossfade=d=1.5", graph)
+        self.assertTrue(all("alimiter" in each for each in (graph, freesound.stretches({"cut": [0, 1]}))))
+        # Nothing is read by seeking, which starts an MP3 on silence.
+        self.assertNotIn("-ss", graph)
 
     def test_a_pick_already_in_the_art_the_same_way_is_kept_and_not_staged_again(self):
         with tempfile.TemporaryDirectory() as here:

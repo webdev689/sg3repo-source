@@ -16,7 +16,7 @@ export const dialogueTakes = {
   alarm: { slot: 'alarm', seconds: 1.14, gain: 0.33 },
   step: { slot: 'metalstep', seconds: 0.42, gain: 0.37 },
   transmat: { slot: 'orbit.transmat', seconds: 1.9, gain: 0.44 },
-  ricochet: { slot: 'orbit.ricochet1', seconds: 0.26546, gain: 0.36 },
+  ricochet: { slot: 'orbit.ricochet', seconds: 0.51, gain: 0.36 },
   comms: { slot: 'orbit.comm', seconds: 0.157, gain: 0.31 },
   glass: { slot: 'glass', seconds: 1.25, gain: 0.43 },
   rumble: { slot: 'rumble', seconds: 1.6, gain: 0.34 },

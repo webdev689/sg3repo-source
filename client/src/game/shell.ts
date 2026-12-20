@@ -517,11 +517,8 @@ export class Shell {
             return this.effect(event.name, event.pan, 'cloth');
         }
         // Only the commit hook seats a magazine. Aborting a reload cannot play its latch.
-        return this.effect(
-          event.name,
-          event.pan,
-          event.voice === 'magout' && this.run?.gun ? 'magout' + this.run.gun : event.voice,
-        );
+        // The v3 mix has one magazine removal for every gun.
+        return this.effect(event.name, event.pan, event.voice);
       }
       case 'scene':
         return this.show(event.step, event.prev);

@@ -78,10 +78,6 @@ export type ScoreCommand =
   | { readonly kind: 'pause'; readonly paused: boolean }
   | { readonly kind: 'volume'; readonly level: number; readonly speech?: number };
 
-/** What the game asks of the page's sound: play the sound named `sound` at `at` on the page's audio clock, or what
- *  the mission's score is asked. */
-export type SoundCommand = { readonly kind: 'play'; readonly sound: string; readonly at: number } | ScoreCommand;
-
 /** The link to the room as the game measures it: its smoothed lag and how much that strays, milliseconds, and the
  *  share of answers lost, from 0 to 1. */
 export interface LinkSaid {
@@ -322,7 +318,7 @@ export type ToPage =
   | { readonly kind: 'lock'; readonly want: boolean }
   /** The title film plays, or pauses. */
   | { readonly kind: 'film'; readonly play: boolean }
-  | { readonly kind: 'sound'; readonly commands: readonly SoundCommand[] }
+  | { readonly kind: 'sound'; readonly commands: readonly ScoreCommand[] }
   | { readonly kind: 'perf'; readonly perf: PerfSaid }
   /** The graphics device was lost after the game started: nothing is left to draw with. */
   | { readonly kind: 'lost'; readonly why: string }

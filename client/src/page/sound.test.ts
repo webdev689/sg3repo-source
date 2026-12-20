@@ -35,7 +35,6 @@ function fakeScore() {
     blurb: (line, offset, gain = 1, pan = 0) => asked.push(['blurb', line, offset, gain, pan]),
     blurbMove: (gain, pan) => asked.push(['blurbMove', gain, pan]),
     unlock: (audio) => asked.push(['unlock', audio]),
-    play: (id, time) => asked.push(['play', id, time]),
     home: (action) => asked.push(['home', action]),
     cue: (name) => asked.push(['cue', name]),
     fx: (name, pan) => asked.push(['fx', name, pan]),
@@ -106,7 +105,7 @@ test('a page without Web Audio plays the game silent, and lets the press through
   console.warn = () => undefined;
   try {
     assert.doesNotThrow(() => host.heard({ type: 'keydown' }));
-    assert.doesNotThrow(() => host.run([{ kind: 'play', sound: 'none yet', at: 0 }]));
+    assert.doesNotThrow(() => host.run([{ kind: 'fx', voice: 'none yet', pan: 0 }]));
   } finally {
     console.warn = warned;
   }
@@ -165,7 +164,6 @@ test("the mission's score plays on the page's one audio, and is asked what the g
   host.run([
     { kind: 'volume', level: 0.78 },
     { kind: 'fx', voice: 'bwCrack', pan: -0.5 },
-    { kind: 'play', sound: 'boot', at: 1.5 },
     { kind: 'home', action: 51 },
   ]);
   assert.deepEqual(asked, [
@@ -174,7 +172,6 @@ test("the mission's score plays on the page's one audio, and is asked what the g
     ['unlock', audio],
     ['volume', 0.78],
     ['fx', 'bwCrack', -0.5],
-    ['play', 'boot', 1.5],
     ['home', 51],
   ]);
 });

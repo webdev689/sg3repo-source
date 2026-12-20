@@ -17,7 +17,7 @@ interface Cue {
   query: string;
   seconds: [number, number];
   offer?: number[];
-  picked?: number | number[];
+  picked?: number;
   keep?: boolean;
   skip?: number[];
 }
@@ -103,15 +103,11 @@ mkdirSync(join(out, 'picks'), { recursive: true });
 for (const cue of list.cues) {
   if (only.length > 0 && !only.some((name) => cue.id.startsWith(name))) continue;
   if (cue.picked !== undefined) {
-    // Several picks are the cue's variations, each kept by its number too.
-    const several = Array.isArray(cue.picked);
-    for (const id of [cue.picked].flat()) {
-      const name = several ? `${cue.id}.${id}` : cue.id;
-      const pick = await soundOf(id, `picks/${name}.mp3`, `pick-${name}`);
-      console.log(`${cue.id}: picked ${id}, ${pick ? `${pick.name} by ${pick.author}` : 'not read whole'}`);
-      if (pick) picks.push({ id: cue.id, ...pick });
-      else unread.push(`${cue.id} (${id})`);
-    }
+    const id = cue.picked;
+    const pick = await soundOf(id, `picks/${cue.id}.mp3`, `pick-${cue.id}`);
+    console.log(`${cue.id}: picked ${id}, ${pick ? `${pick.name} by ${pick.author}` : 'not read whole'}`);
+    if (pick) picks.push({ id: cue.id, ...pick });
+    else unread.push(`${cue.id} (${id})`);
     save();
     continue;
   }

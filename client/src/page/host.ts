@@ -7,7 +7,7 @@ import {
   type GameCalls,
   type MenuSaid,
   type PerfSaid,
-  type SoundCommand,
+  type ScoreCommand,
   type ToGame,
   type ToPage,
   unhandled,
@@ -33,7 +33,7 @@ export interface HostParts {
   readonly foreground: () => OffscreenCanvas;
   readonly notice: { show(line: Line): void; clear(line: Line): void };
   readonly sound: {
-    run(commands: readonly SoundCommand[]): void;
+    run(commands: readonly ScoreCommand[]): void;
     frame(): void;
     hidden(hidden: boolean): void;
     close(): void;

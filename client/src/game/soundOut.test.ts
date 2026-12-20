@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { SoundCommand } from '../platform/messages.ts';
-import { effect, SoundOut } from './soundOut.ts';
+import type { ScoreCommand } from '../platform/messages.ts';
+import { SoundOut } from './soundOut.ts';
 
 /** The game's sound over a clock the test moves, milliseconds, and the batches it sends. */
 function soundAt(start = 10_000) {
   let now = start;
-  const sent: (readonly SoundCommand[])[] = [];
+  const sent: (readonly ScoreCommand[])[] = [];
   const sound = new SoundOut(
     (commands) => sent.push(commands),
     () => now,
@@ -44,14 +44,14 @@ test('a sound begun before a long draw leads the next by that wait, and one far 
   sound.heardClock({ time: 2, at: now(), running: false, step: 0.01 });
   const lead = () => sound.now() - 2;
   const before = lead();
-  sound.play('a sound', sound.now());
+  sound.score({ kind: 'fx', voice: 'a sound', pan: 0 });
   pass(60);
   sound.flush();
   assert.ok(lead() - before >= 0.059, `led ${before.toFixed(3)} s, then ${lead().toFixed(3)} s`);
   const { sound: late, pass: passLate, now: lateNow } = soundAt();
   late.heardClock({ time: 2, at: lateNow(), running: false, step: 0.01 });
   const lateBefore = late.now();
-  late.play('a sound', lateBefore);
+  late.score({ kind: 'fx', voice: 'a sound', pan: 0 });
   passLate(150);
   late.flush();
   assert.ok(late.now() - lateBefore < 0.01, 'a 150 ms task holds no sound after it back');
@@ -60,15 +60,15 @@ test('a sound begun before a long draw leads the next by that wait, and one far 
 test("a frame's sounds go to the page in one batch as its drawing begins, and a frame with none sends nothing", () => {
   const { sound, sent } = soundAt();
   sound.flush();
-  sound.play('one', 1);
-  sound.play('two', 1.5);
+  sound.score({ kind: 'fx', voice: 'one', pan: 0 });
+  sound.score({ kind: 'fx', voice: 'two', pan: 0.5 });
   assert.deepEqual(sent, [], 'held until the frame draws');
   sound.flush();
   sound.flush();
   assert.deepEqual(sent, [
     [
-      { kind: 'play', sound: 'one', at: 1 },
-      { kind: 'play', sound: 'two', at: 1.5 },
+      { kind: 'fx', voice: 'one', pan: 0 },
+      { kind: 'fx', voice: 'two', pan: 0.5 },
     ],
   ]);
 });
@@ -76,32 +76,16 @@ test("a frame's sounds go to the page in one batch as its drawing begins, and a 
 test("the score's asks go with the frame's sounds, in the order the game made them", () => {
   const { sound, sent } = soundAt();
   sound.score({ kind: 'cue', name: 'hunt' });
-  sound.play('one', 1);
+  sound.score({ kind: 'fx', voice: 'one', pan: 0 });
   sound.score({ kind: 'volume', level: 0.78 });
   sound.score({ kind: 'pause', paused: true });
   sound.flush();
   assert.deepEqual(sent, [
     [
       { kind: 'cue', name: 'hunt' },
-      { kind: 'play', sound: 'one', at: 1 },
+      { kind: 'fx', voice: 'one', pan: 0 },
       { kind: 'volume', level: 0.78 },
       { kind: 'pause', paused: true },
-    ],
-  ]);
-});
-
-test("a mission's sound event plays its voice, its own name unless voiced otherwise, and a null voice is silent", () => {
-  const { sound, sent } = soundAt();
-  effect(sound, 'gun');
-  effect(sound, 'weak', -0.4, 'bwOpen');
-  effect(sound, 'blast', 0.3, null);
-  effect(sound, 'awakeCut');
-  sound.flush();
-  assert.deepEqual(sent, [
-    [
-      { kind: 'fx', voice: 'gun', pan: 0 },
-      { kind: 'fx', voice: 'bwOpen', pan: -0.4 },
-      { kind: 'fx', voice: 'awakeCut', pan: 0 },
     ],
   ]);
 });

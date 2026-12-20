@@ -6,8 +6,6 @@ import type { Line } from './words.ts';
 export interface Sound {
   /** The page's audio clock now, seconds, led far enough that a sound begun at it is heard whole. */
   now(): number;
-  /** Plays the sound named `sound` at `when` on the page's audio clock. */
-  play(sound: string, when: number): void;
   /** Asks the mission's score for a cue, an effect, a pause or its volume, sent with the frame's sounds. */
   score(command: ScoreCommand): void;
   /** Sends the frame's sounds to the page: once a frame, as its drawing begins. */

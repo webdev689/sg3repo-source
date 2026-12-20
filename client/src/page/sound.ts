@@ -1,7 +1,7 @@
 // The page's side of the game's sound: its one audio context, made and woken by the player's first key or press, as a
 // browser lets sound start only then, and its clock told to the game's thread, which leads it (`SoundOut`). The game
 // sends what to play; the page plays it, the mission's score among it.
-import { type ClockSaid, type SoundCommand, unhandled } from '../platform/messages.ts';
+import { type ClockSaid, type ScoreCommand, unhandled } from '../platform/messages.ts';
 import { Score, type ScoreAudio } from './score.ts';
 
 /** How much sound the page's audio makes ahead of what it plays, seconds. A browser's own choice (10 ms or less)
@@ -42,10 +42,7 @@ export const wakesSound = (event: { readonly type: string }): boolean =>
 export type Audio = ScoreAudio & Pick<AudioContext, 'baseLatency' | 'close'>;
 
 /** The mission's score as the host plays it. */
-export type Scored = Pick<
-  Score,
-  'home' | 'play' | 'unlock' | 'cue' | 'fx' | 'blurb' | 'blurbMove' | 'pause' | 'volume'
->;
+export type Scored = Pick<Score, 'home' | 'unlock' | 'cue' | 'fx' | 'blurb' | 'blurbMove' | 'pause' | 'volume'>;
 
 export class SoundHost {
   private audio: Audio | null = null;
@@ -112,12 +109,9 @@ export class SoundHost {
   }
 
   /** Carries out the game's sound commands. */
-  run(commands: readonly SoundCommand[]): void {
+  run(commands: readonly ScoreCommand[]): void {
     for (const command of commands) {
       switch (command.kind) {
-        case 'play':
-          this.score.play(command.sound, command.at);
-          break;
         case 'blurb':
           this.score.blurb(command.line, command.offset, command.gain, command.pan);
           break;
