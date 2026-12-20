@@ -334,7 +334,8 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
     sliders +
     '</div><div>' +
     checks +
-    '</div></div><div class="local"><span>' +
+    // The desktop app's own part, filled by the menus where the page runs in the app.
+    '</div></div><div class="app" id="app"></div><div class="local"><span>' +
     (run.storable ? 'This pilot is saved on this device.' : 'This pilot lasts one session.') +
     '</span><button class="subtle" id="clear">Clear local record</button></div>'
   );

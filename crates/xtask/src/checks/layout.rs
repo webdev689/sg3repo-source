@@ -2,7 +2,7 @@ use super::Problem;
 
 /// Everything allowed at the top of the repository. A new top-level folder is a decision: add it here in the same
 /// change.
-pub const TOP_LEVEL: [&str; 34] = [
+pub const TOP_LEVEL: [&str; 35] = [
     ".cargo",
     ".claude",
     ".editorconfig",
@@ -19,6 +19,7 @@ pub const TOP_LEVEL: [&str; 34] = [
     "client",
     "clippy.toml",
     "crates",
+    "desktop",
     "eslint.config.js",
     "package-lock.json",
     "package.json",

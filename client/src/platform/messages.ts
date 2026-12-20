@@ -1,4 +1,5 @@
 import type { Answered, Asked } from './call.ts';
+import type { DesktopAsk } from './desktop.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { Line } from './words.ts';
 
@@ -327,7 +328,9 @@ export type ToPage =
   /** The room speaks a protocol this build does not: the page reloads, once for this build's `protocol`. */
   | { readonly kind: 'outdated'; readonly protocol: number }
   /** Something failed on the game's thread that nothing caught: what it was, for the console. */
-  | { readonly kind: 'fault'; readonly what: string };
+  | { readonly kind: 'fault'; readonly what: string }
+  /** What the game asks of the desktop app, passed on by the page, which alone has the bridge: nothing in a browser. */
+  | { readonly kind: 'desktop'; readonly ask: DesktopAsk };
 
 /**
  * The default of a switch over every kind of message. The compiler refuses the switch while a kind is missed, and a

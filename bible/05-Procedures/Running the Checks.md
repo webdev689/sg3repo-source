@@ -53,6 +53,7 @@ it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and i
 | Step | Command |
 |---|---|
 | install (TypeScript) | `npm ci`, only when `node_modules/` is missing or older than `package-lock.json` |
+| install (desktop app) | `npm ci --prefix desktop --ignore-scripts`, the same in `desktop/`: Electron's types, without Electron |
 | format (Rust) | `cargo fmt --all --check` |
 | format (TypeScript) | `npm run -s format:check` |
 | lints (Rust) | `cargo clippy --workspace --all-targets --locked -- -D warnings` |

@@ -1,5 +1,6 @@
 // The page's side of a game's thread, as its page starts it: the canvas handed over, keys, mouse, pad, sound, the
 // pointer's lock and the title film sent to it, and what it says done on the page.
+import type { DesktopBridge } from '../platform/desktop.ts';
 import type { ToPage } from '../platform/messages.ts';
 import { watchCanvas } from './canvasView.ts';
 import { Film } from './film.ts';
@@ -20,6 +21,7 @@ export function play(
   game: Worker,
   begun: boolean,
   sound: SoundHost,
+  desktop: DesktopBridge | null,
 ): PageHost {
   const lock = new PointerLock(canvas, document, window);
   const film = new Film(document, (said, transfer) => host.post({ kind: 'film', film: said }, transfer));
@@ -41,6 +43,7 @@ export function play(
     reloadAllowedFor: (protocol) => reloadAllowedFor(() => sessionStorage, protocol),
     search: location.search,
     begun,
+    desktop,
   });
   // The stage takes the canvas into it, before the canvas is focused, and tells the game the settings it keeps.
   const menus = new Menus(
@@ -48,6 +51,8 @@ export function play(
     canvas,
     (said) => host.post(said),
     (event) => sound.heard(event),
+    undefined,
+    desktop,
   );
   // Focus in the canvas, the page's application, has a screen reader pass the player's keys to the game.
   canvas.focus();

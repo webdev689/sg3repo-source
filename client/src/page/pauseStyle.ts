@@ -133,6 +133,12 @@ export const pauseStyle = `
 #pause .check{font:1em DM;min-height:2.8em;gap:.8em}
 #pause .check input{width:1.4em;height:1.4em}
 #pause .local{display:grid;gap:.8em;line-height:1.35;color:var(--muted)}
+#pause .app{display:grid;gap:.55em;margin-bottom:1.3em;line-height:1.35;color:var(--muted)}
+#pause .app:empty{display:none}
+#pause .app h3{margin:0;font:1.06em var(--small);color:var(--fg)}
+#pause .app p{margin:0}
+#pause .app select{min-height:2.6em;background:#111a20;border:1px solid var(--line);padding:0 .6em}
+#pause .appVersion{display:flex;align-items:center;gap:1.2em;flex-wrap:wrap}
 #pause #clear{color:#ffb8a1}
 #pause #return{width:100%;margin-top:.75em;color:var(--gold)}
 #pause .controls{font:1em/1.3 DM;table-layout:auto;letter-spacing:0;width:100%}

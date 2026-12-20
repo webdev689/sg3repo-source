@@ -1,3 +1,4 @@
+import type { DesktopAsk, GpuReport } from '../platform/desktop.ts';
 import type { Line } from '../platform/words.ts';
 
 /** Why the GPU cannot draw the game, as the line a player reads. */
@@ -20,17 +21,69 @@ export const GPU_ANSWER_MS = 10_000;
  * Asks the browser for a graphics device. Asked as the game's thread starts, before the game's own code has loaded,
  * so the two come at once; each ask has `GPU_ANSWER_MS` to answer. The GPU's clock (`timestamp-query`) is asked for
  * where the adapter has one: the readout times the GPU's work with it. No higher limits are asked: every device has
- * the defaults, and the canvas is sized to the device's own (`fitted`).
+ * the defaults, and the canvas is sized to the device's own (`fitted`). In the desktop app, `tell` takes the shell
+ * each step, for its watch over the graphics API it launched with: the ask, what it got however it ended, and a
+ * device lost; in a browser it goes nowhere.
  */
-export async function requestDevice(navigator: { readonly gpu?: GPU | undefined }): Promise<GPUDevice> {
-  if (!navigator.gpu) throw new GpuRefused('noWebGpu', 'this browser has no navigator.gpu');
-  const adapter = await answered(
-    navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }),
-    'requestAdapter',
-  );
-  if (!adapter) throw new GpuRefused('noAdapter', 'requestAdapter found no adapter');
+export async function requestDevice(
+  navigator: { readonly gpu?: GPU | undefined },
+  tell: (ask: DesktopAsk) => void = () => undefined,
+): Promise<GPUDevice> {
+  if (!navigator.gpu) {
+    tell({ ask: 'gpu', report: gpuReportOf(null, 'this browser has no WebGPU') });
+    throw new GpuRefused('noWebGpu', 'this browser has no navigator.gpu');
+  }
+  tell({ ask: 'gpuAsked' });
+  let adapter: GPUAdapter | null;
+  try {
+    adapter = await answered(navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }), 'requestAdapter');
+  } catch (error) {
+    tell({ ask: 'gpu', report: gpuReportOf(null, String(error)) });
+    throw error;
+  }
+  if (!adapter) {
+    tell({ ask: 'gpu', report: gpuReportOf(null, '') });
+    throw new GpuRefused('noAdapter', 'requestAdapter found no adapter');
+  }
   const requiredFeatures: GPUFeatureName[] = adapter.features.has('timestamp-query') ? ['timestamp-query'] : [];
-  return answered(adapter.requestDevice({ requiredFeatures }), 'requestDevice');
+  let device: GPUDevice;
+  try {
+    device = await answered(adapter.requestDevice({ requiredFeatures }), 'requestDevice');
+  } catch (error) {
+    tell({ ask: 'gpu', report: gpuReportOf(adapter, String(error) || 'no reason given') });
+    throw error;
+  }
+  tell({ ask: 'gpu', report: gpuReportOf(adapter, '') });
+  // A device lost tells the shell its graphics API cannot draw here: WebGPU may hand out one already lost in place of
+  // refusing it. The game never destroys its own.
+  void device.lost.then(({ reason, message }) => {
+    if (reason !== 'destroyed') tell({ ask: 'gpuLost', reason: message || 'no reason given' });
+  });
+  return device;
+}
+
+/** What the adapter WebGPU gave says of itself, for the desktop app's watch. Its backend, type and driver are said
+ *  only where Chromium is asked to say them, as the app asks; `error` is why the device would not start, empty where
+ *  it did. */
+export function gpuReportOf(adapter: GPUAdapter | null, error: string): GpuReport {
+  const info = (adapter?.info ?? {}) as unknown as Record<string, unknown>;
+  const said = (field: string) => {
+    const value = info[field];
+    return typeof value === 'string' ? value : '';
+  };
+  const older = adapter as unknown as { readonly isFallbackAdapter?: boolean } | null;
+  return {
+    adapter: adapter !== null,
+    device: adapter !== null && error === '',
+    backend: said('backend'),
+    type: said('type'),
+    vendor: said('vendor'),
+    architecture: said('architecture'),
+    description: said('description'),
+    driver: said('driver'),
+    fallback: info['isFallbackAdapter'] === true || older?.isFallbackAdapter === true,
+    error,
+  };
 }
 
 /** What `asked` answers, or the GPU refused once `GPU_ANSWER_MS` pass with no answer. */

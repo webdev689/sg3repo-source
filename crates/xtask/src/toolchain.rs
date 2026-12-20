@@ -67,8 +67,20 @@ const STEPS: [Step; 11] = [
 /// so the check needs no key and no network to reach them.
 const OFFLINE: [(&str, &str); 2] = [("CLOUDFLARE_CF_FETCH_ENABLED", "false"), ("WRANGLER_SEND_METRICS", "false")];
 
-/// The install the TypeScript steps need, run only when `needs_install` says so.
-const INSTALL: Step = Step { name: "install (TypeScript)", program: Program::Npm, args: &["ci"] };
+/// The installs the TypeScript steps need, each in its folder and run only when `needs_install` says so there: the
+/// repo's tools, and the desktop app's Electron, whose types its shell is checked with. The app's install runs no
+/// scripts: Electron's would download Electron itself, which no check starts.
+const INSTALLS: [(&str, Step); 2] = [
+    ("", Step { name: "install (TypeScript)", program: Program::Npm, args: &["ci"] }),
+    (
+        "desktop",
+        Step {
+            name: "install (desktop app)",
+            program: Program::Npm,
+            args: &["ci", "--prefix", "desktop", "--ignore-scripts"],
+        },
+    ),
+];
 
 /// Whether the TypeScript tools must be laid first: none are, or the lock changed since they were. `npm ci` writes
 /// `node_modules/.package-lock.json` as it ends; it deletes and lays every package anew, which takes a while, so a
@@ -86,8 +98,8 @@ fn needs_install(root: &Path) -> bool {
 pub fn run_all() -> Result<(), String> {
     let root = repo_root();
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
-    let install = needs_install(&root).then_some(&INSTALL);
-    for step in install.into_iter().chain(&STEPS) {
+    let installs = INSTALLS.iter().filter(|(folder, _)| needs_install(&root.join(folder))).map(|(_, step)| step);
+    for step in installs.chain(&STEPS) {
         println!("== {}: {}", step.name, step.command());
         let passed = match step.program {
             Program::Shaders => shaders::pass(),
@@ -111,7 +123,7 @@ pub fn run_all() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{INSTALL, OFFLINE, Program, STEPS, needs_install};
+    use super::{INSTALLS, OFFLINE, Program, STEPS, needs_install};
     use std::time::{Duration, SystemTime};
 
     fn at(name: &str) -> usize {
@@ -154,7 +166,7 @@ mod tests {
     fn a_failing_step_names_the_command_that_runs_it_alone() {
         assert_eq!(STEPS[0].command(), "cargo fmt --all --check");
         assert_eq!(STEPS[at("lints (TypeScript)")].command(), "npm run -s lint");
-        assert_eq!(INSTALL.command(), "npm ci");
+        assert_eq!(INSTALLS.map(|(_, step)| step.command()), ["npm ci", "npm ci --prefix desktop --ignore-scripts"]);
         assert_eq!(STEPS[at("shaders")].command(), "cargo xtask shaders");
     }
 

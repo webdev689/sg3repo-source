@@ -15,6 +15,7 @@ export default defineConfig(
     'generated/',
     '**/.wrangler/',
     'target/',
+    'desktop/out/',
     '.claude/worktrees/',
     'bible/',
     'tools/claude-toolkit/',
@@ -42,6 +43,11 @@ export default defineConfig(
       // A reference would bring a project types it does not hold, Node's into the client among them.
       '@typescript-eslint/triple-slash-reference': ['error', { path: 'never', types: 'never', lib: 'never' }],
     },
+  },
+  {
+    // The desktop app's preload runs sandboxed, where Electron gives a script `require` and no imports.
+    files: ['desktop/src/preload.cts'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
     // ChatGPT's mission keeps its own short names, so each line can be held against the line it came from.

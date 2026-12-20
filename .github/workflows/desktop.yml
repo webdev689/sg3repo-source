@@ -1,0 +1,328 @@
+name: desktop
+
+# The desktop app: Electron around the game stargrim.com serves (desktop/). A pull request that changes it packs the
+# app for Linux, with no feed to update from, and starts the packed app on the game's own build, on the CPU's WebGPU,
+# until it says the game's adapter came up. The deploy calls it from main once the same commit has passed the check and
+# stargrim.com is deployed, and it releases when what the installers are built from has changed since the last
+# release. A release's version is its commit's time and must be after the one published; each platform's installers
+# are packed on its own runner with no Cloudflare key, and only once Windows and Linux are whole are they put on R2
+# under desktop/, the installers before the feeds, where stargrim.com/download/ answers. The Mac's go with them when
+# its build is whole; a Mac build that fails leaves the Mac on the version it had.
+on:
+  pull_request:
+    paths:
+      - desktop/**
+      - client/src/platform/desktop.ts
+      - client/src/gpu/start.ts
+      - client/src/game/gameWorker.ts
+      - client/src/page/host.ts
+      - client/src/page/main.ts
+      - client/src/page/play.ts
+      - .github/workflows/desktop.yml
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels its older run; releases run one at a time, never cancelled once one runs.
+concurrency:
+  group: desktop-${{ github.event_name == 'pull_request' && github.ref || 'release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pack:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/flatc
+          key: flatc-${{ runner.os }}-${{ hashFiles('tools/install-flatc.sh') }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - name: Install the tools and the app's own
+        run: |
+          set -euo pipefail
+          npm ci
+          npm ci --prefix desktop --ignore-scripts
+      - name: Build the game and pack the app for Linux
+        run: |
+          set -euo pipefail
+          cargo xtask schema
+          cargo xtask wasm
+          npm run build
+          npm run -s desktop:build
+          cd desktop && npx electron-builder --linux AppImage deb --x64 --publish never -c.extraMetadata.version=0.0.1
+      # The packed app plays the game's build from this machine and draws on SwiftShader, as the runner has no GPU. The
+      # shell's log says the game's adapter came up only once the packed main, the preload, the bridge, the page that
+      # passes the game's word on and the graphics watch have all run.
+      - name: Start the packed app on the game
+        run: |
+          set -euo pipefail
+          npx vite preview --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
+          for _ in $(seq 30); do curl -fsS -o /dev/null http://localhost:4173/ && break; sleep 1; done
+          data="$RUNNER_TEMP/app-data"
+          STARGRIM_GAME_URL=http://localhost:4173/ STARGRIM_GRAPHICS=swiftshader STARGRIM_USER_DATA="$data" \
+            xvfb-run -a desktop/out/release/linux-unpacked/stargrim --no-sandbox > "$RUNNER_TEMP/app.out" 2>&1 &
+          for _ in $(seq 90); do
+            if grep -q 'graphics: swiftshader up' "$data/app.log" 2>/dev/null; then
+              cat "$data/app.log"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::the packed app did not say the game drew"
+          cat "$data/app.log" "$RUNNER_TEMP/app.out" || true
+          exit 1
+
+  # Whether a release is due: this commit is still main's head, and what the installers are built from changed since
+  # the commit of the last release, which each release records as a deployment to the `desktop` environment.
+  ready:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      release: ${{ steps.ready.outputs.release }}
+    steps:
+      # The history without its files' contents, to compare the app's code with that of its last release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: .github
+          persist-credentials: false
+      - id: ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # What the installers are built from: the app's folder but its tests, the words it shares with the game, and
+          # this workflow. Its icon is the site's, pinned by its hash in desktop/release/icon.ts.
+          CODE: desktop :!desktop/**/*.test.ts client/src/platform/desktop.ts .github/workflows/desktop.yml
+        run: |
+          set -euo pipefail
+          repo=$GITHUB_REPOSITORY
+          head=$(gh api "repos/$repo/commits/main" --jq .sha)
+          # The commit last released: the newest deployment to `desktop` whose last word is success.
+          released=""
+          while read -r sha id; do
+            [ -n "$id" ] || continue
+            if [ "$(gh api "repos/$repo/deployments/$id/statuses" --jq '.[0].state')" = success ]; then
+              released=$sha
+              break
+            fi
+          done < <(gh api "repos/$repo/deployments?environment=desktop&per_page=30" --jq '.[] | "\(.sha) \(.id)"')
+          read -r -a code <<< "$CODE"
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "main has moved past this commit: its own run releases the app"
+            echo "release=no" >> "$GITHUB_OUTPUT"
+          elif [ -n "$released" ] && git diff --quiet --no-renames "$released" HEAD -- "${code[@]}"; then
+            echo "the app's code is as released from $released: nothing to release"
+            echo "release=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "releasing: the app's code changed since ${released:-no release}"
+            echo "release=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+  version:
+    needs: ready
+    if: needs.ready.outputs.release == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      mac: ${{ steps.version.outputs.mac }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+      # Only a feed that is not there means nothing is published: any other answer stops the release, so it never goes
+      # back behind a version it could not read. The Mac's own feed says the version its installers are kept at.
+      - id: version
+        run: |
+          set -euo pipefail
+          feed() {
+            local status
+            status=$(curl -sS -o "$RUNNER_TEMP/$1" -w '%{http_code}' "https://stargrim.com/download/$1")
+            case "$status" in
+              200) sed -n 's/^version: //p' "$RUNNER_TEMP/$1" ;;
+              404) ;;
+              *) echo "::error::the published $1 answered $status" >&2; return 1 ;;
+            esac
+          }
+          published=$(feed latest.yml)
+          mac=$(feed latest-mac.yml)
+          version=$(node desktop/release/version.ts "$(git log -1 --format=%cI)" "$published")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "mac=$mac" >> "$GITHUB_OUTPUT"
+          echo "releasing $version (published: ${published:-none}; the Mac's: ${mac:-none})"
+
+  # Each platform's installers, packed with the feed they update from. Its installs run no scripts, and a platform's
+  # signing keys, where the repository has them, reach its own packing step alone. Unsigned, they still install: the
+  # first start asks the player's leave, and the Mac's updates are downloaded by hand.
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    # A Mac build that fails releases Windows and Linux all the same, the Mac kept on the version it had.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      # Electron itself, which installs that run no scripts leave out: electron-builder packs the copy it downloads.
+      - name: Install the tools and the app's own
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npm ci --prefix desktop --ignore-scripts
+      - name: Pack the installers
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          CSC_LINK: ${{ matrix.os == 'macos-latest' && secrets.MAC_CSC_LINK || matrix.os == 'windows-latest' && secrets.WIN_CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ matrix.os == 'macos-latest' && secrets.MAC_CSC_KEY_PASSWORD || matrix.os == 'windows-latest' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
+          APPLE_API_KEY_BASE64: ${{ matrix.os == 'macos-latest' && secrets.APPLE_API_KEY_BASE64 || '' }}
+          APPLE_API_KEY_ID: ${{ matrix.os == 'macos-latest' && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_API_ISSUER: ${{ matrix.os == 'macos-latest' && secrets.APPLE_API_ISSUER || '' }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the version is not three numbers"; exit 1; }
+          npm run -s desktop:build
+          signed=false
+          if [ -n "$CSC_LINK" ]; then signed=true; else export CSC_IDENTITY_AUTO_DISCOVERY=false; unset CSC_LINK CSC_KEY_PASSWORD; fi
+          # Notarized only where a developer's identity signs: Apple takes no app signed ad hoc, and a Mac app signed
+          # but not notarized is refused by the Mac it is opened on.
+          if [ "$RUNNER_OS" = macOS ] && [ "$signed" = true ] && [ -z "$APPLE_API_KEY_BASE64" ]; then
+            echo "::error::the Mac signing key is set without the notarizing key"
+            exit 1
+          fi
+          if [ "$signed" = true ] && [ -n "$APPLE_API_KEY_BASE64" ]; then
+            export APPLE_API_KEY="$RUNNER_TEMP/apple-api-key.p8"
+            echo "$APPLE_API_KEY_BASE64" | base64 --decode > "$APPLE_API_KEY"
+          fi
+          cd desktop
+          release=(--publish never -c.extraMetadata.version="$VERSION" -c.extraMetadata.stargrim.signed="$signed"
+            -c.publish.provider=generic -c.publish.url=https://stargrim.com/download/
+            -c.publish.useMultipleRangeRequest=false)
+          case "$RUNNER_OS" in
+            Windows) npx electron-builder --win nsis --x64 "${release[@]}" ;;
+            macOS)
+              # Unsigned, it is signed ad hoc, without which an Apple-silicon Mac will not start it at all; the hardened
+              # runtime would then hold Electron's own frameworks to another team, so it is off.
+              [ "$signed" = true ] || release+=(-c.mac.identity=- -c.mac.hardenedRuntime=false)
+              npx electron-builder --mac dmg zip --arm64 --x64 "${release[@]}"
+              ;;
+            Linux)
+              # Packed apart, as a Debian package marks the folder it is packed from as its own, and an AppImage packed
+              # beside it would carry the mark; their feeds are then made one.
+              npx electron-builder --linux AppImage --x64 "${release[@]}" -c.directories.output=out/release-appimage
+              npx electron-builder --linux deb --x64 "${release[@]}" -c.directories.output=out/release-deb
+              mkdir -p out/release
+              cp out/release-appimage/Stargrim-* out/release-deb/Stargrim-* out/release/
+              node release/publish.ts merge out/release-appimage/latest-linux.yml out/release-deb/latest-linux.yml \
+                > out/release/latest-linux.yml
+              ;;
+          esac
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-${{ matrix.os }}
+          path: |
+            desktop/out/release/Stargrim-*
+            desktop/out/release/latest*.yml
+          if-no-files-found: error
+          retention-days: 3
+
+  # Holds the Cloudflare keys, in the upload's step alone, after an install that runs no scripts.
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Each release is recorded against the commit it came from, which the next run's `ready` compares with.
+    environment: desktop
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          cache: npm
+      - name: Install the TypeScript tools
+        run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: desktop-*
+          path: release
+          merge-multiple: true
+      # Whole, or nothing goes up. With no Mac build, the Mac keeps the installers of the version it had, or has none.
+      - name: Check the release is whole
+        env:
+          MAC: ${{ needs.version.outputs.mac }}
+        run: |
+          set -euo pipefail
+          if [ -f release/latest-mac.yml ]; then
+            node desktop/release/publish.ts release "$VERSION" > "$RUNNER_TEMP/order.txt"
+          else
+            echo "::warning::the Mac's build failed: the Mac stays on ${MAC:-no release}"
+            node desktop/release/publish.ts release "$VERSION" "${MAC:-none}" > "$RUNNER_TEMP/order.txt"
+          fi
+      # The list is read whole first: a tool run in the loop could otherwise read the rest of it as its own input.
+      - name: Put the release on R2, the installers before the feeds
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          mapfile -t names < "$RUNNER_TEMP/order.txt"
+          for name in "${names[@]}"; do
+            case "$name" in
+              *.yml) kind='text/yaml' ;;
+              *.json) kind='application/json' ;;
+              *) kind='application/octet-stream' ;;
+            esac
+            npx wrangler r2 object put "stargrim-art/desktop/$name" --file "release/$name" --content-type "$kind" \
+              --remote < /dev/null
+          done
+      - name: Check stargrim.com answers the release
+        run: |
+          set -euo pipefail
+          answered=$(curl -fsS "https://stargrim.com/download/latest.yml?release=$VERSION" | sed -n 's/^version: //p')
+          if [ "$answered" != "$VERSION" ]; then
+            echo "::error::stargrim.com/download/latest.yml answers ${answered:-nothing}, not $VERSION"
+            exit 1
+          fi
+          for name in windows linux-appimage linux-deb mac-arm64 mac-x64; do
+            curl -sS -o /dev/null -w "$name: %{http_code} %{redirect_url}\n" "https://stargrim.com/download/$name"
+          done

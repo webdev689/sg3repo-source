@@ -4,10 +4,12 @@
 // state it shows; each choice goes back to it. The settings are kept in the browser, as the reference keeps them.
 import type { Choice, Loading, Menu, MenuSaid, Paused, Prefs, SkipLabel, ToGame } from '../platform/messages.ts';
 import { openAccount, openCreate, openHistory, openLocalPilot } from './menuForms.ts';
+import type { DesktopBridge } from '../platform/desktop.ts';
 import { faces } from '../platform/fonts.ts';
 import { MARKUP, STYLE } from './menuLook.ts';
 import { menuPad, PadEdges, type Panel, recordFocus, recordKeys, TAB_COUNT } from './menuKeys.ts';
 import { packItems, type Item } from './pauseInventory.ts';
+import { appPart, bindApp } from './menuDesktop.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
@@ -88,6 +90,8 @@ export class Menus implements Panel {
   private readonly send: (message: ToGame) => void;
   private readonly gesture: (event: Event) => void;
   private readonly storage: () => Storage;
+  /** The desktop app's bridge, where the page runs in the app. */
+  private readonly desktop: DesktopBridge | null;
   private readonly edges = new PadEdges();
   /** The pause menu's look at the run, kept so the record's erasing, kept back, returns to it. */
   private paused: Paused | null = null;
@@ -102,8 +106,12 @@ export class Menus implements Panel {
     send: (message: ToGame) => void,
     gesture: (event: Event) => void,
     storage: () => Storage = () => localStorage,
+    desktop: DesktopBridge | null = null,
   ) {
     [this.page, this.canvas, this.send, this.gesture, this.storage] = [page, canvas, send, gesture, storage];
+    this.desktop = desktop;
+    // What the app tells changes as an update downloads or a choice waits on a restart: Settings shows it as it is.
+    desktop?.onInfo(() => this.fillApp());
     const stage = page.createElement('main');
     stage.id = 'stage';
     stage.setAttribute('aria-label', 'Stargrim · The Hollow Orbit');
@@ -396,6 +404,15 @@ export class Menus implements Panel {
           : 'Vault practice · Campaign save protected.';
     }
     this.click('clear', () => this.open({ kind: 'clear' }));
+    this.fillApp();
+  }
+
+  /** Settings' App part, where the page runs in the desktop app, as the app last told. */
+  private fillApp(): void {
+    const part = this.page.getElementById('app');
+    if (!part || !this.desktop) return;
+    part.innerHTML = appPart(this.desktop.info());
+    bindApp(part, this.desktop);
   }
 
   /** The settings' readings beside their sliders. */

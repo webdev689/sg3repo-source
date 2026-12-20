@@ -1,7 +1,7 @@
 # The game on Cloudflare: the accounts, the rooms, the art and the game's page, deployed on each push to main and when
 # run by hand, once the commit passes the check. The page is built to play online in the rooms and accounts this run
 # deployed, with the art it serves. Once stargrim.com answers, the game is served there under /play/, the website at
-# its root, and the Discord bot last, at bot.stargrim.com.
+# its root, and the Discord bot at bot.stargrim.com; then the desktop app, where its code changed.
 name: deploy
 
 on:
@@ -326,3 +326,12 @@ jobs:
           done
           echo "::error::https://bot.$DOMAIN/health never answered as this commit."
           exit 1
+  # The desktop app, released once stargrim.com answers as this commit, which serves its downloads: only when what its
+  # installers are built from changed since its last release (desktop.yml).
+  desktop:
+    needs: deploy
+    uses: ./.github/workflows/desktop.yml
+    permissions:
+      contents: read
+      deployments: read
+    secrets: inherit

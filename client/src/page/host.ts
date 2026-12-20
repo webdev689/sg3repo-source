@@ -1,6 +1,7 @@
 // The page's side of the game's thread: it starts the game, sends it what the page hears, and does what the game asks
 // of the page. When the game stops, its thread goes with it, so nothing plays or listens behind the words that say why.
 import { Caller } from '../platform/call.ts';
+import type { DesktopBridge } from '../platform/desktop.ts';
 import type { Pad } from '../platform/input.ts';
 import {
   type GameCalls,
@@ -56,6 +57,8 @@ export interface HostParts {
   readonly search: string;
   /** Whether the opening's title start was given: the run begins its crossing at once. */
   readonly begun: boolean;
+  /** The desktop app's bridge, where the page runs in the app, told once the game has drawn. */
+  readonly desktop: DesktopBridge | null;
 }
 
 export class PageHost {
@@ -142,6 +145,9 @@ export class PageHost {
       case 'film':
         this.parts.film.play(message.play);
         return;
+      // Passed to the app by the page's entry, which hears the thread from its start (`main.ts`).
+      case 'desktop':
+        return;
       case 'outdated':
         if (this.parts.reloadAllowedFor(message.protocol)) this.parts.reload();
         else this.said('updated');
@@ -185,7 +191,11 @@ export class PageHost {
       .then(
         (started) => {
           if (started.kind === 'refused') this.stop(started.why);
-          else if (this.state === 'starting') this.state = 'playing';
+          else if (this.state === 'starting') {
+            this.state = 'playing';
+            // The app's watch over its graphics API asks the player, once the game has drawn, whether they see it.
+            this.parts.desktop?.ask({ ask: 'drawn' });
+          }
         },
         (error: unknown) => {
           console.error('The game did not start:', error);

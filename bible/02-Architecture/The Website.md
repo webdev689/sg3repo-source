@@ -29,6 +29,7 @@ gameplay, its universe, its factions and its media, and says where its developme
 - **Its words** say what the game is, its goal, how it is built and what plays now, from the owner's
   [[Game Design]] and the [[Hand-off]]; the design's author appendix stays off it.
 - **Its foot links the Discord bot's panel** at `/panel/`, a page of its own ([[The Discord Bot]]).
+- **Its Development part links the desktop app's downloads** at `/download/` ([[The Desktop App]]).
 - **From No Shores**: `robots.txt`, the sitemap, and a policy that lets the page reach nothing but its own files
   ([[What No Shores Already Has Comes Over Whole, Without Asking]]) and Cloudflare's analytics
   ([[Stargrim Counts Its Visits With Cloudflare Web Analytics]]).

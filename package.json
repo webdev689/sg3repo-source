@@ -10,15 +10,17 @@
     "dev": "vite",
     "build": "vite build",
     "bundle": "cd server/accounts && wrangler deploy --dry-run --outdir ../../target/workers/accounts && cd ../rooms && wrangler deploy --dry-run --outdir ../../target/workers/rooms && cd ../art && wrangler deploy --dry-run --outdir ../../target/workers/art && cd ../www && wrangler deploy --dry-run --outdir ../../target/workers/www && cd ../bot && wrangler deploy --dry-run --outdir ../../target/workers/bot && cd ../site && mkdir -p ../../target/served && wrangler deploy --dry-run --outdir ../../target/workers/site",
-    "check:types": "tsc -b",
+    "check:types": "tsc -b && tsc -p desktop/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test \"client/**/*.test.ts\" \"server/**/*.test.ts\" \"shared/**/*.test.ts\" \"site/**/*.test.ts\" \"tools/patch-notes/*.test.ts\"",
+    "test": "node --test \"client/**/*.test.ts\" \"server/**/*.test.ts\" \"shared/**/*.test.ts\" \"site/**/*.test.ts\" \"tools/patch-notes/*.test.ts\" \"desktop/**/*.test.ts\"",
     "accounts": "wrangler d1 migrations apply DB --local --config server/accounts/wrangler.jsonc && wrangler dev --config server/accounts/wrangler.jsonc --ip 127.0.0.1 --port 8788",
     "rooms": "wrangler dev --config server/rooms/wrangler.jsonc --ip 127.0.0.1 --port 8787",
     "bot": "wrangler d1 migrations apply BOT_DB --local --config server/bot/wrangler.jsonc && wrangler dev --config server/bot/wrangler.jsonc --port 8789 --var PANEL_ORIGINS:http://localhost:5173 --var PANEL_URL:http://localhost:5173/panel/",
-    "panel": "vite --mode panel"
+    "panel": "vite --mode panel",
+    "desktop": "npm run -s desktop:build && cd desktop && npx --no-install electron .",
+    "desktop:build": "tsc -p desktop/tsconfig.build.json && node desktop/release/icon.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261210.1",
