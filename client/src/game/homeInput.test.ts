@@ -96,6 +96,20 @@ test('Meta coming up lets every key go, as macOS sends no keyup for a key let go
   assert.equal(frame([key('Meta', false)]).z, 0);
 });
 
+test('a key let go under Option or AltGr stops, though its keyup names another character', () => {
+  const { frame } = player();
+  const w = (key: string, down: boolean, repeat = false): InputEvent => ({
+    kind: 'key',
+    code: 'KeyW',
+    key,
+    down,
+    repeat,
+  });
+  assert.equal(frame([w('w', true)]).z, 1);
+  assert.equal(frame([key('Alt'), w('∑', true, true)]).z, 1, 'a repeat under Option is still W');
+  assert.equal(frame([w('∑', false), key('Alt', false)]).z, 0);
+});
+
 test('the left thumb can run while a second finger looks, then taps to talk', () => {
   const { frame, actions } = player();
   const move = frame([

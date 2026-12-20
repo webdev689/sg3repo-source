@@ -7,7 +7,7 @@ export const FLOORS: Readonly<Record<string, number>> = {
   fragDraw: 0.32, fragRelease: 0.32, fragHit: 0.068, fragBurst: 0.063, beaconDraw: 0.38, throw: 0.36, beaconLock: 0.46,
   beaconDrop: 0.44, awakening: 4.08, step: 0.16, click: 0.04, hit: 0.11, crack: 0.08, skitter: 0.37, down: 0.26,
   boot: 0.16, landing: 0.16, cloth: 0.12, scrape: 0.26,
-  husk: 0.5, roar: 1.75, gate: 0.4, comm: 0.22, buzz: 0.6, alarm: 0.7, weak: 0.18, strafe: 5, convoy: 4,
+  husk: 0.5, roar: 1.75, gate: 0.4, comm: 0.22, buzz: 0.6, alarm: 0.7, weak: 0.18, convoy: 4,
   skitterDown: 0.14, flesh: 0.065, ricochet: 0.066, equip: 0.12, clear: 0.75, trauma: 3.8, rise: 3.9, lock: 1.1,
   tag1: 0.28, tag2: 0.28, tag3: 0.28, dash: 0.26, supply: 0.34, rupture: 0.055, bwHit: 0.064, bwSlam: 0.41,
   bwCrack: 0.2, bwOpen: 0.2, bwDeath: 3.84, bwWindup: 0.51, bwSeed: 0.82, bwHatch: 0.09,

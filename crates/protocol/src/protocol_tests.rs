@@ -27,9 +27,9 @@ fn inputs(first: u32, count: u32) -> Vec<Input> {
     let tick = |n: u32| mission::Input {
         held: Held {
             x: -0.0,
-            z: f64::from(n) / 8.0,
-            turn: f64::from(n) * 0.7,
-            tilt: f64::from(n) * -0.15,
+            z: f64::from(n) / 16.0,
+            turn: f64::from(n) * 0.07,
+            tilt: f64::from(n) * -0.015,
             sprint: n.is_multiple_of(2),
             aim: n.is_multiple_of(3),
             fire: n.is_multiple_of(5),
@@ -159,7 +159,18 @@ fn numbers_that_are_none_read_as_the_page_s_run_would_take_them() {
         (read[0].tick.held.x, read[0].tick.held.z, read[0].tick.held.turn, read[0].tick.held.tilt),
         (0.0, 0.0, 0.0, 0.5)
     );
-    assert_eq!(read[0].tick.look, None);
+    assert_eq!(read[0].tick.look, Some((0.0, 0.0)));
+}
+
+#[test]
+fn a_move_past_any_honest_page_s_is_held_where_the_run_stays_a_number() {
+    let mut sent = bare(1);
+    sent.tick.held = Held { x: f64::MAX, z: f64::MAX, turn: -f64::MAX, tilt: 1.5, ..Held::default() };
+    let Ok(ToRoom::Inputs(read)) = read_to_room(&inputs_bytes(&[sent])) else { panic!("not read") };
+    assert_eq!(
+        (read[0].tick.held.x, read[0].tick.held.z, read[0].tick.held.turn, read[0].tick.held.tilt),
+        (4.0, 4.0, -4.0, 1.5)
+    );
 }
 
 #[test]

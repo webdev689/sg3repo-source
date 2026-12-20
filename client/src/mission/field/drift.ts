@@ -72,8 +72,9 @@ export function drift(g: G, t: number): void {
 
 // Ash trails, intermittent high-altitude exchange and a staggered ring
 // kicked up by the fighter. All samples can seek backwards with the film.
-/** The ash trails, the exchange overhead, the corona at the rupture, and the fighter's ring at `strafe`, seconds. */
-export function gust(g: G, t: number, strafe: number): void {
+/** The ash trails, the exchange overhead, the corona at the rupture, and the fighter's ring at `strafe`, seconds.
+ * `steady` holds the guns' light still in place of its ten-a-second flicker. */
+export function gust(g: G, t: number, strafe: number, steady = false): void {
   for (let j = 0; j < 4; j++) {
     const phase = (t * 0.29 + j * 0.28) % 1;
     const x = -106 + 72.4 * j,
@@ -129,7 +130,7 @@ export function gust(g: G, t: number, strafe: number): void {
     const x = 11 - 2.32 * strafe;
     for (const s of [-1, 1]) {
       const j = (strafe * 10.4 + s * 0.25) % 1;
-      g.glow(x + s * 1.73, 6.23, z, 4.78, '#ff8e5b', 0.43 * (1 - j));
+      g.glow(x + s * 1.73, 6.23, z, 4.78, '#ff8e5b', 0.43 * (steady ? 0.5 : 1 - j));
     }
   }
 }

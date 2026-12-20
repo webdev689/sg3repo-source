@@ -7,6 +7,7 @@ SHA-256 of its bytes and its size. The art's Worker serves each by its hash, so 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import os
 from pathlib import Path
 import re
 import shutil
@@ -147,7 +148,12 @@ def put(files, at, bucket, cache, stage):
     # A missing dialogue recording alone must never trigger the 431 MB kit download.
     if not stage.exists() and any(name not in dialogue_takes.TAKES for name, *_ in missing):
         kit = [entry for entry in missing if entry[0] not in dialogue_takes.TAKES]
-        stage_files(kit, cache, stage)
+        # The packs' own scripts run while staging: keep the deploy's Cloudflare keys out of their reach.
+        keys = {name: os.environ.pop(name) for name in list(os.environ) if name.startswith("CLOUDFLARE_")}
+        try:
+            stage_files(kit, cache, stage)
+        finally:
+            os.environ.update(keys)
     # Leave an existing v15 stage intact. Verify any supplied recordings like other staged files.
     takes = [entry for entry in missing if entry[0] in dialogue_takes.TAKES and not (stage / entry[1]).exists()]
     wrong = check([entry for entry in missing if entry not in takes], stage)

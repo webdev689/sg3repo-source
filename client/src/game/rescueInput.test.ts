@@ -248,6 +248,17 @@ test('E let go under AltGr or Option still ends the hold, though its keyup names
   assert.equal(phase(), 'aid');
 });
 
+test('a movement key let go under Option or AltGr no longer walks', () => {
+  const { send, shell } = bay();
+  send({ kind: 'key', key: 'w', code: 'KeyW', down: true, repeat: false });
+  send({ kind: 'key', key: 'Alt', code: 'AltLeft', down: true, repeat: false });
+  send({ kind: 'key', key: '∑', code: 'KeyW', down: true, repeat: true });
+  assert.ok(shell.pressed.has('w'));
+  send({ kind: 'key', key: '∑', code: 'KeyW', down: false, repeat: false });
+  send({ kind: 'key', key: 'Alt', code: 'AltLeft', down: false, repeat: false });
+  assert.deepEqual([...shell.pressed], []);
+});
+
 test('A releases on disconnect, pause and lift. Holding the resume button cannot restart the attempt', () => {
   const { shell, tick, phase } = bay();
   tick(pad(true));

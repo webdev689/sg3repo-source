@@ -112,6 +112,8 @@ function travelButtons(view: View, touch: boolean) {
 /** Separate from the mission's combat bindings so a turn or a tap cannot also fire, switch or pick up. */
 export class HomeInput {
   private readonly keys = new Set<string>();
+  /** Each key down, by where it sits on the keyboard: AltGr or Option pressed mid-hold renames its keyup. */
+  private readonly keyOf = new Map<string, string>();
   private readonly presses = new Map<number, Press>();
   private buttons: readonly boolean[] = [];
   private locked = false;
@@ -134,6 +136,7 @@ export class HomeInput {
   reset(touch = false, pad: Pad | null = null): void {
     this.releaseHold();
     this.keys.clear();
+    this.keyOf.clear();
     this.presses.clear();
     this.buttons = pad?.pressed ?? [];
     this.waitForY = !!pad?.pressed[3];
@@ -184,12 +187,19 @@ export class HomeInput {
     for (const event of events) {
       switch (event.kind) {
         case 'key': {
-          const key = event.key.toLowerCase();
+          let key = event.key.toLowerCase();
+          const held = this.keyOf.get(event.code);
+          if (held !== undefined && (event.repeat || !event.down)) key = held;
+          if (!event.down) this.keyOf.delete(event.code);
+          else if (event.code && !event.repeat) this.keyOf.set(event.code, key);
           const boardingKey = key === 'n' || event.code === 'KeyN';
           // macOS sends no keyup for a key let go while Cmd is down.
           if (key === 'meta') {
             if (this.holder === 'key') this.releaseHold();
-            if (!event.down) this.keys.clear();
+            if (!event.down) {
+              this.keys.clear();
+              this.keyOf.clear();
+            }
             break;
           }
           if (!event.down) {

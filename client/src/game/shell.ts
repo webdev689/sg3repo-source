@@ -78,6 +78,8 @@ export class Shell {
   locked = false;
   readonly interaction = new Interaction();
   readonly pressed = new Set<string>();
+  /** Each key down, by where it sits on the keyboard. */
+  readonly keyOf = new Map<string, string>();
   readonly touches = new Map<number, Finger>();
   bindings: readonly boolean[] = [];
   /** Whether the run is made and its first frame drawn: input before it is not heard. */
@@ -192,6 +194,7 @@ export class Shell {
   resetInput(): void {
     this.interaction.clear();
     this.pressed.clear();
+    this.keyOf.clear();
     this.touches.clear();
     this.triggerTap = this.zoom = this.held = false;
     this.cursor = null;

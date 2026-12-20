@@ -98,18 +98,19 @@ fn options_of(wanted: Wanted) -> Options {
     Options { assist, story, steady }
 }
 
-/// What a tick's input holds, as the page's run took it: a number that is no number reads as 0, as the run reads it,
-/// and a look that is none as no look, which no page's run would have taken at all.
+/// What a tick's input holds, as the page's run took it: a number that is no number reads as 0, as the run's JSON
+/// writes it, look included. A move or turn past any key, stick or finger's (2 at most) is held at 4, where the run's
+/// sums cannot overflow into a position that is no number.
 fn tick_of(held: &Held) -> mission::Input {
     let flags = held.flags();
     let finite = |number: f64| if number.is_finite() { number } else { 0.0 };
-    let look = (flags.contains(Flags::Look) && held.yaw().is_finite() && held.pitch().is_finite())
-        .then(|| (held.yaw(), held.pitch()));
+    let bounded = |number: f64| finite(number).clamp(-4.0, 4.0);
+    let look = flags.contains(Flags::Look).then(|| (finite(held.yaw()), finite(held.pitch())));
     let moved = mission::Held {
-        x: finite(held.x()),
-        z: finite(held.z()),
-        turn: finite(held.turn()),
-        tilt: finite(held.tilt()),
+        x: bounded(held.x()),
+        z: bounded(held.z()),
+        turn: bounded(held.turn()),
+        tilt: bounded(held.tilt()),
         sprint: flags.contains(Flags::Sprint),
         aim: flags.contains(Flags::Aim),
         fire: flags.contains(Flags::Fire),

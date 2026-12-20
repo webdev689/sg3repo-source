@@ -59,8 +59,8 @@ test('an effect sounds again only once its floor has passed, the default floor w
   assert.equal(floorPassed(last, 'heal', 2), true);
   assert.equal(floorPassed(last, 'heal', 2.041), false, 'the default floor is 42 ms');
   assert.equal(floorPassed(last, 'heal', 2.043), true);
-  assert.equal(floorPassed(last, 'strafe', 0), true, "a first time at the clock's start sounds");
-  assert.equal(floorPassed(last, 'strafe', 4.9), false);
+  assert.equal(floorPassed(last, 'convoy', 0), true, "a first time at the clock's start sounds");
+  assert.equal(floorPassed(last, 'convoy', 3.9), false);
 });
 
 test('at the cap, a new effect takes the place of the oldest of the lowest rank, and gives way to all higher', () => {

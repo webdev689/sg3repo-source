@@ -136,9 +136,10 @@ export function printRescue(name: Print): Float32Array<ArrayBuffer> {
 
   switch (name) {
     case 'wire':
-      tone(0, 6.4, 0.036, 60, 0.032, 0.22);
-      tone(0, 6.4, 0.021, 120, 0.04, 0.16);
-      air(0, 6.4, 0.009, 322, 4.1, 0.05, 0.3);
+      // Steady beds, each rising only as fast as it fades at its end: the loop's seam neither dips nor swells.
+      tone(0, 6.4, 0.0323, 60, 0.012, 0);
+      tone(0, 6.4, 0.0194, 120, 0.012, 0);
+      air(0, 6.4, 0.0078, 322, 4.1, 0.005, 0);
       for (const when of [0.16, 0.38, 1.71, 2.84, 2.99, 3.37, 4.75, 5.91]) arc(when, 0.46 + random() * 0.62);
       break;
     case 'find':
@@ -215,7 +216,7 @@ export function printRescue(name: Print): Float32Array<ArrayBuffer> {
       break;
     case 'aid':
       // Loose fragments keep settling in the breach while the player helps Hale.
-      air(0, 8.6, 0.006, 408, 0.89, 0.47, 0.44);
+      air(0, 8.6, 0.0049, 408, 0.89, 0.005, 0);
       for (const when of [0.42, 0.74, 4.37, 6.2]) buckle(when, 0.11 + 0.1 * random(), 1.21 + random());
       break;
     case 'revive':
