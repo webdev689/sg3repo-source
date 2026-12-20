@@ -5,6 +5,7 @@
 // reference's do.
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { unstamped } from '../../gpu/gpuTimer.ts';
+import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import type { Camera, G, Picture, Point } from './g.ts';
 import {
   type Basis,
@@ -78,6 +79,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
     entries: [
       { binding: 0, visibility: SHADER_STAGE.fragment, texture: {} },
       { binding: 1, visibility: SHADER_STAGE.fragment, sampler: {} },
+      { binding: 2, visibility: SHADER_STAGE.fragment, sampler: {} },
     ],
   });
   const layout = device.createPipelineLayout({ bindGroupLayouts: [frameLayout, pictureLayout] });
@@ -102,7 +104,14 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
         depthCompare: mode === 4 ? 'always' : 'less-equal',
       },
     });
-  const [sky, plain, tiled, sprited, glowing] = await Promise.all([made(4), made(0), made(1), made(2), made(5, ADD)]);
+  const [sky, plain, tiled, sprited, glowing, mipmaps] = await Promise.all([
+    made(4),
+    made(0),
+    made(1),
+    made(2),
+    made(5, ADD),
+    mipmapper(device, 'rgba8unorm'),
+  ]);
   const pipelines: Record<Mode, GPURenderPipeline> = { 0: plain, 1: tiled, 2: sprited, 5: glowing };
 
   const uniforms = new Float32Array(FRAME_FLOATS);
@@ -114,17 +123,21 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
     layout: frameLayout,
     entries: [{ binding: 0, resource: { buffer: frameBuffer } }],
   });
-  const sampler = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest' });
+  const nearest = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest' });
+  // Up close a picture's pixels stay sharp; from far away its smaller copies are blended, and it no longer shimmers.
+  const smooth = device.createSampler({ magFilter: 'nearest', minFilter: 'linear', mipmapFilter: 'linear' });
   // A copy from a canvas is drawn into its texture, which WebGPU allows only into a render attachment.
   const shown = (width: number, height: number): Shown => {
     const texture = device.createTexture({
       size: [width, height],
+      mipLevelCount: levels(width, height),
       format: 'rgba8unorm',
       usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.copyDestination | TEXTURE_USAGE.renderAttachment,
     });
     const entries = [
       { binding: 0, resource: texture.createView() },
-      { binding: 1, resource: sampler },
+      { binding: 1, resource: nearest },
+      { binding: 2, resource: smooth },
     ];
     return { texture, group: device.createBindGroup({ layout: pictureLayout, entries }) };
   };
@@ -136,7 +149,9 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
   const textures = new Map<Picture, Shown & { drawn: number }>(),
     marked = new WeakSet<Picture>(),
     statics = new Map<string, { batch: Batch; revision: string }>();
-  let frames = 0;
+  let frames = 0,
+    // The smaller copies of the frame's uploads, drawn before the frame that shows them.
+    copies: GPUCommandEncoder | null = null;
   /** `c`'s bind group, its picture uploaded the first time, again once marked dirty, and again once let go. */
   function useTex(c: Picture): GPUBindGroup {
     let tx = textures.get(c);
@@ -149,7 +164,11 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
         tx = { ...shown(width, height), drawn: frames };
         textures.set(c, tx);
       }
-      device.queue.copyExternalImageToTexture({ source: c }, { texture: tx.texture }, [c.width, c.height]);
+      device.queue.copyExternalImageToTexture({ source: c }, { texture: tx.texture, premultipliedAlpha: true }, [
+        c.width,
+        c.height,
+      ]);
+      mipmaps((copies ??= device.createCommandEncoder()), tx.texture);
       marked.delete(c);
     }
     tx.drawn = frames;
@@ -306,7 +325,8 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
         }
       }
       pass.end();
-      device.queue.submit([encoder.finish()]);
+      device.queue.submit(copies ? [copies.finish(), encoder.finish()] : [encoder.finish()]);
+      copies = null;
       if (++frames % UNDRAWN_MOST !== 0) return;
       for (const [c, { texture, drawn }] of textures) {
         if (frames - drawn <= UNDRAWN_MOST) continue;

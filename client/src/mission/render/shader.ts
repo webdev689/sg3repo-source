@@ -50,6 +50,7 @@ struct Frame {
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(1) @binding(0) var tex: texture_2d<f32>;
 @group(1) @binding(1) var nearest: sampler;
+@group(1) @binding(2) var blended: sampler;
 override mode: i32;
 
 struct Varyings {
@@ -104,7 +105,15 @@ fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
  if(mode==5){let l=length(uv-.5)*2.;let e=pow(max(0.,1.-l),3.);return vec4f(pigment*e*(1.-fog),1.);}
  var col=pigment;
  if(mode>0){
-  let t=textureSample(tex,nearest,uv);if(t.a<.43){discard;}col=t.rgb;
+  // The cut-out is the picture's own pixel. The colour, stored premultiplied, is the average of the picture's pixels
+  // under the screen's, read in up to eight steps along its longer side: a floor seen edgewise keeps its lines.
+  let shape=textureSampleLevel(tex,nearest,uv,0.).a;
+  let size=vec2f(textureDimensions(tex));let across=dpdx(uv);let down=dpdy(uv);
+  let along=select(down,across,length(across*size)>length(down*size));
+  let steps=clamp(ceil(length(along*size)/max(min(length(across*size),length(down*size)),1.)),1.,8.);
+  var t=vec4f(0.);
+  for(var i=0.;i<steps;i+=1.){t+=textureSampleGrad(tex,blended,uv+along*((i+.5)/steps-.5),along/steps,along/steps);}
+  if(shape<.43){discard;}col=t.rgb/max(t.a,.001);
  }else{
   let q=floor(world*select(35.,20.,day>.5));let grain=hash(q.xy+q.z*vec2f(3.47,7.1));
   col*=.95+.1*grain;
