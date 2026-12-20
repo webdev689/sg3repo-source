@@ -1257,6 +1257,11 @@ figcaption span + span {
 .questions summary {
   font-size: 1.225rem;
 }
+.questions details a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 footer {
   border-top: 1px solid #232c3c;
   background: #050710;

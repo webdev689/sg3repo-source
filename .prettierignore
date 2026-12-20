@@ -3,6 +3,7 @@ dist/
 generated/
 .wrangler/
 target/
+desktop/out/
 bible/
 tools/claude-toolkit/
 package-lock.json

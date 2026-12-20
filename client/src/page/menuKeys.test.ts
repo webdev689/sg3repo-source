@@ -126,3 +126,26 @@ test('Escape goes back from the history and the erasing, and does nothing in the
     assert.deepEqual(done, heard, route);
   }
 });
+
+test("Left and Right, keys or pad, step the desktop app's choice through its options and stop at either end", () => {
+  const { menu } = menuOn('paused');
+  const heard: number[] = [];
+  const choice = {
+    tagName: 'SELECT',
+    selectedIndex: 0,
+    options: { length: 3 },
+    offsetWidth: 1,
+    offsetHeight: 1,
+    tabIndex: 0,
+    getAttribute: () => null,
+    hasAttribute: () => false,
+    closest: () => null,
+    dispatchEvent: (event: Event) => (heard.push(choice.selectedIndex), event.type === 'change'),
+  };
+  Object.assign(menu.panel, { ownerDocument: { activeElement: choice }, querySelectorAll: () => [choice] });
+  press(menu, 'ArrowRight', { target: choice });
+  menuPad(menu, (button) => button === 15);
+  menuPad(menu, (button) => button === 15);
+  press(menu, 'ArrowLeft', { target: choice });
+  assert.deepEqual(heard, [1, 2, 1]);
+});

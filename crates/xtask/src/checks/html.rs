@@ -25,6 +25,8 @@ const BRIDGE: &[&str] = &[
     "client/src/page/menuForms.ts",
     "client/src/page/menuKeys.ts",
     "client/src/page/menuLook.ts",
+    // Settings' App part, in the desktop app alone: the graphics API's choice and the update's presses.
+    "client/src/page/menuDesktop.ts",
     // The Hollow Orbit's title film, a video only the page can play, whose pictures the game draws.
     "client/src/page/film.ts",
 ];

@@ -56,6 +56,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   deploy from the patch notes Claude writes in each pull request, and the Discord bot posts them
   ([[Claude Fills In the Update Notes From the Patch Notes, as No Shores Writes Them]]). The bot's patch notes module is
   off in the owner's server until the layout is built again from the panel, or the module is turned on there.
+- **The desktop app** for Windows, the Mac and Linux opens on the launcher and plays the game `stargrim.com` serves,
+  updating itself; the deploy releases it when its code changes, and the website links its downloads
+  ([[The Desktop App]]). Its installers are unsigned until the repository has the signing secrets, so Windows and the
+  Mac warn before the first start. Tried only packed for Linux on SwiftShader, and its Settings part in Chromium.
 - **The audit of 19 December is fixed in main.** Left unchecked: whether the throw drill's other effects (`effects.ts`,
   `spatter.ts`, `trauma.ts`, `director.ts`) show at the wreck's height, as its frag did. The protocol's version now
   moves with any edit to the mission's Rust, so open tabs reload after each such deploy ([[Messages]]).

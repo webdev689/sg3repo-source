@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { configureCanvas, GPU_ANSWER_MS, GpuRefused, requestDevice, watchDevice } from './start.ts';
+import type { DesktopAsk } from '../platform/desktop.ts';
+import { configureCanvas, GPU_ANSWER_MS, GpuRefused, gpuReportOf, requestDevice, watchDevice } from './start.ts';
 
 test('a browser without WebGPU is refused with the line that says so', async () => {
   await assert.rejects(requestDevice({}), (error) => error instanceof GpuRefused && error.line === 'noWebGpu');
@@ -44,7 +45,10 @@ test("the GPU's clock is asked for where the adapter has one, and nothing where 
       requestAdapter: () =>
         Promise.resolve({
           features: new Set(features),
-          requestDevice: (descriptor: GPUDeviceDescriptor) => (asked.push(descriptor), Promise.resolve({})),
+          requestDevice: (descriptor: GPUDeviceDescriptor) => (
+            asked.push(descriptor),
+            Promise.resolve({ lost: new Promise(() => undefined) })
+          ),
         }),
     }) as unknown as GPU;
   await requestDevice({ gpu: adapterWith(['timestamp-query', 'float32-filterable']) });
@@ -118,4 +122,77 @@ test('a canvas without a WebGPU context is refused with the line that says the b
     () => configureCanvas({} as GPUDevice, canvasWith(null)),
     (error) => error instanceof GpuRefused && error.line === 'noWebGpu',
   );
+});
+
+test("the desktop app is told the adapter's own words, the backend and type where Chromium says them", () => {
+  const adapter = {
+    info: {
+      vendor: 'nvidia',
+      architecture: 'ada-lovelace',
+      description: 'NVIDIA GeForce RTX 4070',
+      backend: 'vulkan',
+      type: 'discrete GPU',
+      driver: 'NVIDIA 566.36',
+      isFallbackAdapter: false,
+    },
+  } as unknown as GPUAdapter;
+  assert.deepEqual(gpuReportOf(adapter, ''), {
+    adapter: true,
+    device: true,
+    backend: 'vulkan',
+    type: 'discrete GPU',
+    vendor: 'nvidia',
+    architecture: 'ada-lovelace',
+    description: 'NVIDIA GeForce RTX 4070',
+    driver: 'NVIDIA 566.36',
+    fallback: false,
+    error: '',
+  });
+});
+
+test('an adapter that draws on the CPU says so, in the field the browser has', () => {
+  const now = { info: { vendor: 'google', architecture: 'swiftshader', isFallbackAdapter: true } };
+  const older = { info: { vendor: 'google' }, isFallbackAdapter: true };
+  assert.equal(gpuReportOf(now as unknown as GPUAdapter, '').fallback, true);
+  assert.equal(gpuReportOf(older as unknown as GPUAdapter, '').fallback, true);
+});
+
+test('no adapter, or a device that would not start, is told with why', () => {
+  const none = gpuReportOf(null, '');
+  assert.deepEqual([none.adapter, none.device, none.backend], [false, false, '']);
+  const failed = gpuReportOf({ info: { vendor: 'amd' } } as unknown as GPUAdapter, 'OperationError: lost');
+  assert.deepEqual([failed.adapter, failed.device, failed.error], [true, false, 'OperationError: lost']);
+});
+
+test('in the app the shell hears the game ask WebGPU, then what it got, however the ask ends, and a loss', async () => {
+  const heard: string[] = [];
+  const tell = (ask: DesktopAsk) =>
+    heard.push(ask.ask === 'gpu' ? `gpu ${ask.report.adapter} ${ask.report.device} ${ask.report.error}` : ask.ask);
+  await assert.rejects(requestDevice({}, tell));
+  assert.deepEqual(heard.splice(0), ['gpu false false this browser has no WebGPU'], 'no WebGPU is said at once');
+  for (const requestAdapter of [() => Promise.resolve(null), () => Promise.reject(new Error('the driver hung up'))]) {
+    await assert.rejects(requestDevice({ gpu: { requestAdapter } as unknown as GPU }, tell));
+  }
+  assert.deepEqual(heard.splice(0), [
+    'gpuAsked',
+    'gpu false false ',
+    'gpuAsked',
+    'gpu false false Error: the driver hung up',
+  ]);
+  const refusing = {
+    requestAdapter: () =>
+      Promise.resolve({ info: {}, features: new Set(), requestDevice: () => Promise.reject(new Error('no')) }),
+  } as unknown as GPU;
+  await assert.rejects(requestDevice({ gpu: refusing }, tell));
+  assert.deepEqual(heard.splice(0), ['gpuAsked', 'gpu true false Error: no']);
+  let lose: (info: Pick<GPUDeviceLostInfo, 'reason' | 'message'>) => void = () => undefined;
+  const lost = new Promise((settle) => (lose = settle));
+  const drawing = {
+    requestAdapter: () =>
+      Promise.resolve({ info: {}, features: new Set(), requestDevice: () => Promise.resolve({ lost }) }),
+  } as unknown as GPU;
+  await requestDevice({ gpu: drawing }, tell);
+  lose({ reason: 'unknown', message: 'the driver was reset' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(heard.splice(0), ['gpuAsked', 'gpu true true ', 'gpuLost']);
 });

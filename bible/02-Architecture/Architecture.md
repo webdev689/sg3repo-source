@@ -58,3 +58,4 @@ Each part has its own note:
 - [[The Art]]: the art, film and sound, out of Stargrim's own R2 bucket by the hash of each file's bytes.
 - [[The Website]]: ChatGPT's page at `stargrim.com`'s root, its media from ChatGPT's pack.
 - [[The Discord Bot]]: Stargrim's Discord bot at `bot.stargrim.com`, and its panel at `stargrim.com/panel/`.
+- [[The Desktop App]]: Stargrim for Windows, the Mac and Linux, around the game `stargrim.com` serves, updating itself.

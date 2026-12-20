@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { DesktopAsk, DesktopBridge, DesktopInfo } from '../platform/desktop.ts';
 import type { Pad } from '../platform/input.ts';
 import type { ToGame } from '../platform/messages.ts';
 import type { Line } from '../platform/words.ts';
@@ -36,6 +37,7 @@ function hostWith(overrides: Partial<HostParts> = {}) {
     reloadAllowedFor: () => true,
     search: '?rooms=ws://127.0.0.1:8787',
     begun: true,
+    desktop: null,
     ...overrides,
   };
   const host = new PageHost(parts);
@@ -206,6 +208,23 @@ test("the game's word to the title film plays and pauses it, and the page's bein
   host.shown(true);
   assert.deepEqual(done, ['film true', 'film false']);
   assert.deepEqual(posted.at(-1), { kind: 'shown', hidden: true });
+});
+
+test("in the desktop app the game's start tells the app the game has drawn; in a browser nothing is told", async () => {
+  const asked: DesktopAsk[] = [];
+  const desktop: DesktopBridge = {
+    info: () => ({ version: 'dev' }) as DesktopInfo,
+    onInfo: () => undefined,
+    ask: (ask) => void asked.push(ask),
+  };
+  const { host } = hostWith({ desktop });
+  host.heard({ kind: 'desktop', ask: { ask: 'gpuAsked' } });
+  assert.deepEqual(asked, [], "the thread's own asks reach the app from the page's entry, not twice");
+  await started(host);
+  assert.deepEqual(asked, [{ ask: 'drawn' }]);
+  const { host: inBrowser, done } = hostWith();
+  await started(inBrowser);
+  assert.ok(!done.includes('terminate'));
 });
 
 test("the room's line replaces its last, and a line for nothing takes it away", async () => {
