@@ -1262,6 +1262,13 @@ figcaption span + span {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.downloads .split {
+  align-items: center;
+}
+.downloads .actions {
+  flex-wrap: wrap;
+  margin: 0;
+}
 footer {
   border-top: 1px solid #232c3c;
   background: #050710;
