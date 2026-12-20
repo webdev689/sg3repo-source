@@ -82,8 +82,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   updating itself; the deploy releases it when its code changes, and the website links its downloads
   ([[The Desktop App]]). Its installers are unsigned until the repository has the signing secrets, so Windows and the
   Mac warn before the first start. Tried only packed for Linux on SwiftShader, and its Settings part in Chromium.
-- **The audits of 19 and 20 December are fixed in main**, the third's too. The owner's to decide: whether the sky's
-  theme starts again from its first bar after each skirmish at the relays, as now, and whether the end cards' smallest
+- **The audits of 19 and 20 December are fixed in main**, the third's too, and the sky's theme carries on after each
+  skirmish ([[The Sky's Music Carries On After Each Skirmish]]). The owner's to decide: whether the end cards' smallest
   text, about 8 px on a phone held sideways, gets the pause screen's floor of 11 px. Left as they are: the falls' sounds
   fetched again after each death outside, the blood's cache of 96 pictures (unmeasured past it), old desktop releases
   kept in the bucket, and pause objectives the transmat's guide always replaces. Left unchecked: whether the throw
