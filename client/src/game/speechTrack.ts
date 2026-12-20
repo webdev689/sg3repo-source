@@ -1,24 +1,26 @@
 // Voice follows the caption selected for this tick, including the archive's interruptions.
 // Raw room announcements also contain earlier versions of the dialogue and visor prompts.
-import { meetingBeats } from '../mission/crew/speech.ts';
+import type { Performed } from '../mission/dialogue.ts';
 import type { BlurbLine, ScoreCommand } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
 
-type Caption = NonNullable<MissionState['note']>;
 type Command = Extract<ScoreCommand, { kind: 'blurb' }>;
 
 const team = ['Iles', 'Okafor', 'Reyes'];
 
 /** Keep a speaker's voice across radio calls, recovered tags and recorder labels. */
-function voice(run: MissionState, caption: Caption): BlurbLine | null {
+function voice(run: MissionState, caption: Performed): BlurbLine | null {
   const { who, text, tag, end, born } = caption;
-  const words = { text, duration: end - born };
+  const words = {
+    text,
+    duration: end - born,
+    ...(caption.script && { script: caption.script, alias: run.profile.alias || 'Four' }),
+  };
   if (tag !== null) {
     const speaker = team[tag - 1];
     return speaker ? { ...words, speaker, channel: 'recording' } : null;
   }
-  if (who === 'Venn' && run.step === 'meeting')
-    return { ...words, speaker: who, channel: 'near', beats: meetingBeats(run.age, run.profile.tags) };
+  if (who === 'Venn' && run.step === 'meeting') return { ...words, speaker: who, channel: 'near' };
   if (who === 'You') return { ...words, speaker: who, channel: 'near' };
   // Search Team 04 only speaks live before the channel goes dead.
   if (who === 'Venn' || ((run.step === 'survey' || run.step === 'descent') && team.includes(who)))
@@ -30,7 +32,7 @@ function voice(run: MissionState, caption: Caption): BlurbLine | null {
 }
 
 export class SpeechTrack {
-  private current: Caption | null = null;
+  private current: Performed | null = null;
   private time = 0;
   private readonly send: (command: Command) => void;
 
@@ -45,7 +47,8 @@ export class SpeechTrack {
   }
 
   follow(run: MissionState, hidden: boolean): void {
-    const { note, t } = run;
+    const note: Performed | null = run.note;
+    const { t } = run;
     if (hidden || run.dead || !note || t < note.born - 1e-6 || t >= note.end) return this.stop();
     // Pause suspends the audio clock. The same caption resumes without another attack.
     if (run.paused) return;
@@ -58,6 +61,7 @@ export class SpeechTrack {
       prior &&
       prior.who === note.who &&
       prior.text === note.text &&
+      prior.script === note.script &&
       prior.tag === note.tag &&
       Math.abs(prior.born - note.born) < 1e-6
     )

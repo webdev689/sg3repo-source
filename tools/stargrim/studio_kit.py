@@ -5,8 +5,9 @@ import tempfile
 from zipfile import ZipFile
 
 if __package__:
-    from . import intake
+    from . import dialogue_takes, intake
 else:
+    import dialogue_takes
     import intake
 
 KIT = {
@@ -52,7 +53,11 @@ def stage(files, archive, target):
         target.parent.mkdir(parents=True, exist_ok=True)
         with ZipFile(stream) as bundle, tempfile.TemporaryDirectory(dir=target.parent) as temp:
             out = Path(temp) / "art"
+            takes = []
             for name, source, sha, size in files:
+                if name in dialogue_takes.TAKES:
+                    takes.append((name, source, sha, size))
+                    continue
                 dest = out / intake.safe_name(source)
                 member = "studio/art/" + source
                 try:
@@ -64,6 +69,7 @@ def stage(files, archive, target):
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 with bundle.open(info) as data, dest.open("xb") as output:
                     intake.digest(data, {"file": member, "bytes": size, "sha256": sha}, output)
+            dialogue_takes.stage(takes, out)
             if target.exists() or target.is_symlink():
                 raise ValueError("Refusing to replace a folder created during staging")
             out.rename(target)

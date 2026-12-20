@@ -1,5 +1,5 @@
 // Venn walks off the Keel's command deck in two strides. Sound and subtitles run on film time,
-// independently of the walk and talk clocks, including the four responses to recovered tags.
+// independently of the walk and talk clocks, including the eight responses to recovered tags.
 import type { Camera } from '../render/g.ts';
 import { basis, project } from '../render/geometry.ts';
 import { rig } from './atlas.ts';
@@ -13,13 +13,13 @@ const officer = actor();
 let held = '';
 let sprite: OffscreenCanvas;
 
-export function meet(ctx: Pen, cam: Camera, t: number, mask: number, w: number, h: number) {
+export function meet(ctx: Pen, cam: Camera, t: number, mask: number, w: number, h: number, alias: string) {
   const step = rig.timing.walk;
   const stop = (2 * step.frames * step.ms) / 1000;
   const salute = mask === 7 && t >= 8.48;
   const clip = t < stop ? 'walk' : salute ? 'salute' : 'talk';
   const index = frameOf(rig, clip, t - (t < stop ? 0 : salute ? 8.48 : stop));
-  const speaking = delivery(t, mask) > 0;
+  const speaking = delivery(t, mask, alias) > 0;
   const key = [clip, index, speaking].join('/');
   if (held !== key) {
     sprite = officer(commander, clip, index, 0, undefined, speaking);

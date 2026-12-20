@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { delivery } from '../mission/crew/speech.ts';
+import { delivery, radioMouth } from '../mission/crew/speech.ts';
 import { OrbitDialogue, reports, tagLines } from '../mission/dialogue.ts';
-import type { BlurbLine, ScoreCommand } from '../platform/messages.ts';
+import { caption, captionAt } from '../platform/directions.ts';
+import type { ScoreCommand } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
+import { recordingLog } from './menuState.ts';
 import { SpeechTrack } from './speechTrack.ts';
 
 function listen() {
@@ -49,7 +51,7 @@ test('tags keep one voice across rooms and all three have their own recording', 
   }
   assert.deepEqual(
     sent.map(({ line }) => [line?.speaker, line?.channel, line?.text]),
-    ['Iles', 'Okafor', 'Reyes'].map((name, i) => [name, 'recording', tagLines[i]]),
+    ['Iles', 'Okafor', 'Reyes'].map((name, i) => [name, 'recording', caption(tagLines[i]!)]),
   );
 });
 
@@ -87,26 +89,49 @@ test('rejoining or rewinding starts at the visible word, and instrument captions
   );
 });
 
-function mouth(line: BlurbLine, time: number) {
-  for (const [start, end, frames] of line.beats!)
-    if (time >= start && time < end)
-      return Number(frames[Math.floor(((time - start) * frames.length) / (end - start))]);
-  return 0;
-}
+test('timed effect captions never start a second utterance', () => {
+  const { sent, read } = listen();
+  for (let frame = 0; frame < 200; frame++) read('descent', 3.45 + frame / 60);
+  assert.equal(sent.length, 1);
+  const hum = sent[0]!.line!;
+  assert.equal(hum.script, '*hum* You hear that?');
+  assert.equal(hum.text, '[Hum] You hear that?');
+  assert.equal(captionAt(hum.script, 'Four', hum.duration, 0.2), '[Hum]');
+  assert.equal(captionAt(hum.script, 'Four', hum.duration, 2.3), 'You hear that?');
+  const note = { who: 'A. REYES', text: 'old', born: 110, end: 114.6, tag: 3 };
+  for (let frame = 0; frame < 276; frame++) read('survivors', 10 + frame / 60, { note });
+  assert.equal(sent.length, 2);
+  const tag = sent[1]!.line!;
+  assert.equal(tag.script, '*static* Seek us. *screeching*');
+  assert.deepEqual(
+    [0.2, 2, 4].map((t) => captionAt(tag.script!, 'Four', tag.duration, t)),
+    ['[Radio static]', 'Seek us.', '[Screech]'],
+  );
+});
 
 test('both meeting lines share Venn’s mouth shapes, pauses and tag branch for the entire shot', () => {
   for (let tags = 0; tags < 8; tags++) {
     const { sent, read } = listen();
     for (let tick = 0; tick < 600; tick++) {
       const age = (tick + 0.23) / 60;
-      read('meeting', age, { profile: { tags } });
+      const alias = 'Kestrel_04';
+      read('meeting', age, { profile: { tags, alias } });
       const line = sent.at(-1)?.line;
       if (line) {
         assert.equal(line.channel, 'near');
         assert.equal(line.speaker, 'Venn');
+        assert.equal(line.beats, undefined);
         if (age >= 4.3) assert.equal(line.text, reports[tags]);
+        else {
+          assert.equal(line.alias, alias);
+          assert.equal(line.script, 'Easy, {call}. You’re on the Iron Vow.');
+          assert.equal(line.text, 'Easy, Kestrel_04. You’re on the Iron Vow.');
+        }
       }
-      assert.equal(line ? mouth(line, age - (age < 4.3 ? 0.36 : 4.3)) : 0, delivery(age, tags));
+      assert.equal(
+        line ? radioMouth(line.script ?? line.text, line.duration, age - (age < 4.3 ? 0.36 : 4.3), line.alias) : 0,
+        delivery(age, tags, alias),
+      );
     }
     assert.equal(sent.length, 4);
   }
@@ -130,4 +155,19 @@ test('a return to a fallen teammate cancels the active recording and cannot expo
       [undefined, undefined],
     ],
   );
+});
+
+test('the radio sends the pilot name with the unexpanded line for the page voice', () => {
+  const { sent, read } = listen();
+  read('radio', 1, { profile: { alias: 'Kestrel', tags: 0 } });
+  assert.equal(sent[0]?.line?.script, 'Search Four, come in. {call}, do you read?');
+  assert.equal(sent[0]?.line?.alias, 'Kestrel');
+});
+
+test('the pause log shows the same readable recordings as the captions', () => {
+  const team = recordingLog('Kestrel');
+  assert.match(team[0]!.line, /Reyes.*\[Lattice screeches · Human scream\]$/);
+  assert.match(team[1]!.line, /headset off/);
+  assert.equal(team[2]!.line, '[Radio static] Seek us. [Screech]');
+  for (const member of team) assert.doesNotMatch(member.line, /[{}*]/);
 });
