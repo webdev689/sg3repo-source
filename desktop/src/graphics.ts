@@ -99,6 +99,23 @@ export function choicesOf(desk: Desk): readonly GraphicsApi[] {
 export const backendsOf = (api: GraphicsApi, desk: Desk): readonly Backend[] =>
   api === 'auto' ? [] : orderOf(desk).filter((backend) => API_OF[backend] === api);
 
+/** The failures kept and set aside once the player chooses `api`: an API chosen again is tried again, as its driver
+ *  may be mended, so its failures are set aside; those an earlier choice set aside come back, so stepping through a
+ *  choice on the way to another, as the keys and the pad do, forgets nothing. */
+export function choose(
+  api: GraphicsApi,
+  desk: Desk,
+  kept: readonly GraphicsFailure[],
+  aside: readonly GraphicsFailure[],
+): { readonly failures: readonly GraphicsFailure[]; readonly aside: readonly GraphicsFailure[] } {
+  const again = backendsOf(api, desk);
+  const all = [...kept, ...aside];
+  return {
+    failures: all.filter((failure) => !again.includes(failure.backend)),
+    aside: all.filter((failure) => again.includes(failure.backend)),
+  };
+}
+
 /** The argument and variable that name one launch's backend over the player's order: the watch's restart when a
  *  failure could not be kept, and a run testing the app (`STARGRIM_GRAPHICS=swiftshader`). */
 export const BACKEND_ARGUMENT = '--stargrim-graphics=';

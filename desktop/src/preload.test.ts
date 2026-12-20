@@ -93,13 +93,9 @@ function gpuOf(info: Record<string, unknown>, deviceError: Error | null = null) 
   return { gpu: { requestAdapter: () => Promise.resolve(adapter) }, adapter, destroyed };
 }
 
-const launcherScope = (gpu: unknown) => ({
-  navigator: { gpu },
-  document: { readyState: 'complete' },
-  requestAnimationFrame: (frame: () => void) => setImmediate(frame),
-});
+const launcherScope = (gpu: unknown) => ({ navigator: { gpu } });
 
-test('on the launcher no bridge is put on the page: it proves the graphics, releases its device and says drawn', async () => {
+test('on the launcher no bridge is put on the page: it proves the graphics and releases its device, and claims nothing drawn', async () => {
   const info = {
     backend: 'vulkan',
     type: 'discrete GPU',
@@ -115,7 +111,6 @@ test('on the launcher no bridge is put on the page: it proves the graphics, rele
   assert.deepEqual(sent, [
     [CHANNELS.ask, { ask: 'gpuAsked' }],
     [CHANNELS.ask, { ask: 'gpu', report: gpuReportOf(adapter as unknown as GPUAdapter, '') }],
-    [CHANNELS.ask, { ask: 'drawn' }],
   ]);
 });
 

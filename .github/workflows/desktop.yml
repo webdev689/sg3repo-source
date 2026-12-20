@@ -318,7 +318,8 @@ jobs:
       - name: Check stargrim.com answers the release
         run: |
           set -euo pipefail
-          answered=$(curl -fsS "https://stargrim.com/download/latest.yml?release=$VERSION" | sed -n 's/^version: //p')
+          answered=$(curl -fsS --retry 5 --retry-all-errors "https://stargrim.com/download/latest.yml?release=$VERSION" |
+            sed -n 's/^version: //p')
           if [ "$answered" != "$VERSION" ]; then
             echo "::error::stargrim.com/download/latest.yml answers ${answered:-nothing}, not $VERSION"
             exit 1

@@ -5,6 +5,7 @@ import {
   BACKEND_ARGUMENT,
   type Desk,
   backendsOf,
+  choose,
   choicesOf,
   gpuKeyOf,
   isWayland,
@@ -110,6 +111,18 @@ test('choosing an API again names the backends it is, to try them again', () => 
   assert.deepEqual(backendsOf('vulkan', wayland), ['vulkan', 'vulkan-unlisted', 'vulkan-skia']);
   assert.deepEqual(backendsOf('d3d11', windows), ['d3d11']);
   assert.deepEqual(backendsOf('auto', windows), []);
+});
+
+test('a failure set aside by choosing its API comes back when the choice moves on, so stepping through forgets nothing', () => {
+  const kept = [failed('d3d12')];
+  const onD3d12 = choose('d3d12', windows, kept, []);
+  assert.deepEqual([onD3d12.failures, onD3d12.aside], [[], kept]);
+  const onD3d11 = choose('d3d11', windows, onD3d12.failures, onD3d12.aside);
+  assert.deepEqual([onD3d11.failures, onD3d11.aside], [kept, []]);
+  const back = choose('auto', windows, onD3d11.failures, onD3d11.aside);
+  assert.deepEqual([back.failures, back.aside], [kept, []]);
+  // Left on the API, its failures stay forgotten: chosen, it is tried again.
+  assert.deepEqual(choose('d3d12', windows, back.failures, back.aside).failures, []);
 });
 
 test('once a launch knows its card, failures on another card or Chromium go, and one with no card learns it', () => {
