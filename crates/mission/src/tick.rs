@@ -267,7 +267,7 @@ impl Run {
             && df > 0.35
             && !held.aim
             && !held.fire;
-        self.begin_traversal(run && !me.motion.low, df > 0.3);
+        self.begin_traversal(run, df > 0.3);
         let me = self.player;
         let ground = me.motion.kind == Travel::Ground;
         let run = run && ground && !me.motion.low;

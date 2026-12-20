@@ -3,7 +3,7 @@
 
 use crate::events::Command;
 use crate::json::Writer;
-use crate::maths::{clamp, ease, hypot, max, min, mix};
+use crate::maths::{angle, clamp, ease, hypot, max, min, mix};
 use crate::parts::Action;
 use crate::run::Run;
 use crate::tables::Step;
@@ -16,6 +16,10 @@ const COOLDOWN: u32 = 180;
 /// Expressed in simulation ticks. Keep the draw and horizon envelopes in arms/traversal.ts aligned.
 const MANTLE: u32 = 30;
 const CLIMB: u32 = 50;
+/// A slide's ticks. The views in arms/traversal.ts and crew/travelPose.ts play over the same.
+const SLIDE: u32 = 75;
+/// How fast a slide turns toward where the pilot looks, in radians a second.
+const SLIDE_TURN: f64 = 1.8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Travel {
@@ -129,9 +133,10 @@ fn track(points: &[(f64, f64)], at: f64) -> f64 {
     a.1
 }
 
-/// Source/low.cjs, longitudinal travel. Horizontal slide speed decays after the lead heel plants.
-fn slide(frame: f64) -> f64 {
-    track(&[(0., 0.), (6., 30.), (10., 47.2), (14., 62.), (16., 67.8), (20., 75.35), (25., 78.)], frame) * 0.061
+/// A slide's speed in metres a second, `tick` into it: a burst past a run that eases down to a jog, so it carries
+/// about 8 m and hands a run back without a jolt.
+fn slide(tick: f64) -> f64 {
+    mix(9.0, 4.0, ease(tick / f64::from(SLIDE)))
 }
 
 impl Run {
@@ -274,7 +279,8 @@ impl Run {
             movement.charge_wait = COOLDOWN;
         }
         if boost || from_slide {
-            let speed = if boost { 16.5 } else { 6.85 };
+            // A jump out of a slide keeps the slide's speed where it is the faster.
+            let speed = if boost { 16.5 } else { max(6.85, hypot(&[me.vx, me.vz])) };
             me.vx = libm::sin(me.yaw) * speed;
             me.vz = -libm::cos(me.yaw) * speed;
         }
@@ -323,8 +329,11 @@ impl Run {
     }
 
     /// Called after the current tick's look is applied so a turn and a jump can grab the same lip.
-    pub(crate) fn begin_traversal(&mut self, running: bool, forward: bool) {
+    /// `run` is the sprint held and allowed, low or not.
+    pub(crate) fn begin_traversal(&mut self, run: bool, forward: bool) {
+        let yaw = self.player.yaw;
         let movement = &mut self.player.motion;
+        let running = run && !movement.low;
         if movement.kind == Travel::Ground {
             // Honor ground contact before a first-tick jump, including a start on an incline.
             if !self.profile.drill {
@@ -338,9 +347,18 @@ impl Run {
         if movement.kind != Travel::Ground {
             movement.tick += 1;
         }
-        if movement.kind == Travel::Slide && movement.tick >= 75 {
+        if movement.kind == Travel::Slide && movement.tick >= SLIDE {
             movement.tick = 0;
             movement.kind = Travel::Ground;
+            // Still sprinting, the pilot rises into the run; else stays low.
+            if run {
+                movement.low = false;
+            }
+        } else if movement.kind == Travel::Slide {
+            let heading = libm::atan2(movement.target[0], -movement.target[2]);
+            let turn = SLIDE_TURN * DT;
+            let heading = heading + clamp(angle(yaw - heading), -turn, turn);
+            movement.target = [libm::sin(heading), 0.0, -libm::cos(heading)];
         }
         if !matches!(self.action, Action::Throw | Action::Frag) {
             if jump {
@@ -392,11 +410,10 @@ impl Run {
             return;
         }
         let (x, z) = if movement.kind == Travel::Slide {
-            let frame = f64::from(movement.tick) / 3.0;
-            let ds = slide(frame + 1.0 / 3.0) - slide(frame);
-            self.player.vx = ds * movement.target[0] / DT;
-            self.player.vz = ds * movement.target[2] / DT;
-            (pilot.x + ds * movement.target[0], pilot.z + ds * movement.target[2])
+            let speed = slide(f64::from(movement.tick) + 0.5);
+            self.player.vx = speed * movement.target[0];
+            self.player.vz = speed * movement.target[2];
+            (pilot.x + self.player.vx * DT, pilot.z + self.player.vz * DT)
         } else {
             (x, z)
         };

@@ -58,11 +58,50 @@ fn a_slide_carries_forward_settles_low_and_can_be_broken_with_a_jump() {
     assert_eq!(low.motion.kind, Travel::Ground);
     assert!(low.motion.low);
     assert!((low.y - 1.16).abs() < 0.01);
-    assert!((start - low.z - 4.758).abs() < 0.06);
+    let distance = start - low.z;
+    assert!((distance - 8.1).abs() < 0.15, "{distance}");
     rig.command(Command::Crouch);
     rig.ticks(40, IDLE);
     assert!(!rig.run.player.motion.low);
     assert!((rig.run.player.y - 1.61).abs() < 1e-4);
+}
+
+#[test]
+fn a_slide_eases_down_smoothly_turns_toward_the_look_and_rises_into_a_held_run() {
+    let mut rig = pilot();
+    rig.run.player.x = -6.2;
+    rig.ticks(16, RUN);
+    rig.command(Command::Crouch);
+    let mut last = f64::INFINITY;
+    for _ in 0..75 {
+        rig.tick(RUN);
+        let pilot = rig.run.player;
+        assert_eq!(pilot.motion.kind, Travel::Slide);
+        let speed = libm::hypot(pilot.vx, pilot.vz);
+        // Never faster than the tick before, and never a jolt between two ticks.
+        assert!(speed <= last + 1e-9 && (last == f64::INFINITY || last - speed < 0.12), "{last} {speed}");
+        last = speed;
+    }
+    assert!(last > 3.9, "{last}");
+    rig.tick(RUN);
+    let run = rig.run.player;
+    assert_eq!(run.motion.kind, Travel::Ground);
+    assert!(!run.motion.low);
+    rig.ticks(30, RUN);
+    assert!(rig.run.sprint && libm::hypot(rig.run.player.vx, rig.run.player.vz) > 6.0);
+
+    let mut turned = pilot();
+    turned.run.player.x = -6.2;
+    turned.ticks(16, RUN);
+    turned.command(Command::Crouch);
+    turned.tick(RUN);
+    let yaw = turned.run.player.yaw;
+    turned.run.player.yaw = yaw + 0.6;
+    turned.ticks(30, IDLE);
+    let slid = turned.run.player;
+    let heading = libm::atan2(slid.vx, -slid.vz);
+    // At most 1.8 rad/s toward the look, so half a second turns about 0.5 of the 0.6 asked.
+    assert!(heading - yaw > 0.4 && heading - yaw < 0.6 + 1e-9, "{}", heading - yaw);
 }
 
 #[test]
