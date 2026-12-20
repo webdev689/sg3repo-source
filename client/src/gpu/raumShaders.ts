@@ -86,17 +86,24 @@ fn assembleBody(uv:vec2f,shadow:bool)->vec4f{
  let solid=mix(pixel.rgb,lit+rim*vec3f(.15,.10,.05),energy);
  return vec4f(solid+(shell+reconstruction)*(1.-.78*steady),1.);
 }
-fn transmatPad(uv:vec2f,t:f32)->vec3f{
+// A ring at radius at, its falloff sharp, no thinner than span (the radius a screen pixel spans): farther off it
+// widens and dims alike, its light the same, where a ring thinner than a pixel flickered as the eye moved.
+fn ring(r:f32,at:f32,sharp:f32,span:f32)->f32{
+ let width=max(1./sharp,span);
+ return exp(-abs(r-at)/width)/(sharp*width);
+}
+fn transmatPad(uv:vec2f,t:f32,span:f32)->vec3f{
  let r=length(uv);
  let a=atan2(uv.y,uv.x);
  let energy=u.fx.w;
  let motion=t*(1.-u.fx.x);
  let grid=step(.18,fract(a*1.91-motion*.17));
- let ticks=step(.61,fract(a*11.459+motion*.37));
- let outer=exp(-abs(r-.706)*164.)*(.10+.58*grid);
- let inner=exp(-abs(r-.528)*158.)*(.27+.71*ticks);
- let core=exp(-abs(r-.465)*252.)+.31*exp(-abs(r-.48)*45.);
- let sectors=step(.5,cos(4.*a))*.3*exp(-abs(r-.62)*124.);
+ // Ticks narrower than a pixel show their mean.
+ let ticks=mix(step(.61,fract(a*11.459+motion*.37)),.39,smoothstep(.5,1.,span*11.459/max(r,.01)));
+ let outer=ring(r,.706,164.,span)*(.10+.58*grid);
+ let inner=ring(r,.528,158.,span)*(.27+.71*ticks);
+ let core=ring(r,.465,252.,span)+.31*ring(r,.48,45.,span);
+ let sectors=step(.5,cos(4.*a))*.3*ring(r,.62,124.,span);
  let ripple=exp(-abs(r-(.30+.61*u.fx.z))*28.);
  return vec3f(.26,.9,1.)*energy*(outer+inner+core+sectors+.29*ripple);
 }
@@ -109,13 +116,14 @@ fn transmatPad(uv:vec2f,t:f32)->vec3f{
  // Read here, where every pixel of the quad still runs: a branch below may leave its neighbours out.
  let across=dpdx(st);
  let down=dpdy(st);
+ let span=fwidth(length(st));
  var base=a.rgb;
  let delta=u.eye.xyz-p;
  let distance=length(delta);
  let v=delta/max(.001,distance);
  let n=select(-a.n,a.n,dot(a.n,v)>0.);
  if(mat==25||mat==26){return assembleBody(st,mat==26);}
- if(mat==27){return vec4f(transmatPad(st,t),1.);}
+ if(mat==27){return vec4f(transmatPad(st,t,span),1.);}
  if(mat==28){
   let band=pow(max(0.,1.-abs(st.x)),2.)*(1.-smoothstep(-.89,1.,st.y));
   return vec4f(base*band*(1.-.96*u.fx.x),1.);

@@ -8,6 +8,8 @@ code:
   - client/src/gpu/gpuTimer.ts#GpuTimer
   - client/src/platform/canvasSize.ts#fitted
   - client/src/platform/crisp.ts#CRISP
+  - client/src/platform/gpuAnswer.ts#inTime
+  - client/src/page/evenPixels.ts#showEven
   - client/src/gpu/usage.ts
   - client/src/game/layers.ts#Layers
   - client/src/mission/render/renderer.ts#renderer
@@ -27,7 +29,8 @@ world sprites, surface detail and overlays.
 - **The device.** The game thread asks for a high-performance adapter, and a device with timestamp queries where the
   adapter has them, and nothing more. No WebGPU, or no adapter, refuses the start with the line that says which. The
   browser has 10 seconds to answer each ask; a GPU or driver that hangs never answers, so one that has not answered
-  by then is refused as no adapter, and the page shows that line rather than staying blank.
+  by then is refused as no adapter, and the page shows that line rather than staying blank. The opening's own asks
+  have the same 10 seconds; past them the opening ends, and the game's ask comes.
 - **The canvas.** The canvas the page hands over is set up once in the browser's preferred format, opaque. Its size is
   the page's in device pixels, shrunk in proportion where it is larger than the device's largest texture.
 - **The layers.** The mission's three canvases are stacked as its page stacked them (`game/layers.ts`): in the game's
@@ -55,6 +58,14 @@ world sprites, surface detail and overlays.
   cut-out still follows its own pixels. Sol Court's surfaces read their grain the same way: each of its ten grain
   tiles, cut from the materials picture into a layer of its own with its smaller copies, so a far plaza shows the
   grain's average where it showed one grain of many.
+- **Patterns finer than a pixel.** The patterns the shaders work out rather than read, the world's floor grain and
+  the grit on Raum's rock, fade to their average where one screen pixel spans more than a cell of them; the rings on
+  Sol Court's transfer pads widen and dim where they are thinner than a pixel, their light the same. Each flickered
+  as the eye moved.
+- **Depth far away.** The world's depth is reversed, near 1 and far 0, in floats, as Sol Court's is: a fixed-point
+  depth kept too little of it far off, and a mark on the ground and the ground under it traded places frame by frame.
+- **Even pixels in the menus.** The menu's portrait and the pause screen's figure are drawn at the whole multiple of
+  their size just above the size they are shown at, and the page brings that down smoothly (`page/evenPixels.ts`).
 - **One frame at a time.** A frame is drawn only once the GPU has done the frame before it ([[The Game Thread]]).
 - **Errors.** `FrameGuard` catches a frame's part that throws and reports each distinct error once. A WebGPU
   validation error no one caught is reported once for each message, up to 20.

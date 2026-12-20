@@ -198,14 +198,16 @@ export const RAUM_LIGHTING = /* wgsl */ `
  }
  let light=smoothstep(.31,1.06,max(col.r,max(col.g,col.b)));
  if(mode!=2){
-  let grit=hash(floor(w.xz*6.)+floor(w.y*6.)*vec2f(3.1,7.2));
+  // A grit cell under a pixel's span (span, from the world shader) fades to its mean, as the floor's grain does.
+  let fine=smoothstep(.5,1.,span*6.);
+  let grit=mix(hash(floor(w.xz*6.)+floor(w.y*6.)*vec2f(3.1,7.2)),.5,fine);
   let lith=cloud(p*.43+floor(w.y*8.)*.071);
   let mottled=cloud(p*.117+floor(w.y*4.)*.019);
   let red=step(col.g*1.54,col.r)*step(col.b*1.12,col.r);
   var weather=.83+.28*lith+.115*(grit-.5);
   // Vertical runnels of oxide in the shadow of the hull and the breach.
   if(dHull<11. && w.y>0.){
-   let runoff=hash(floor(w.xz*6.))*cloud(w.xz*vec2f(.94,1.43));
+   let runoff=mix(hash(floor(w.xz*6.)),.5,fine)*cloud(w.xz*vec2f(.94,1.43));
    weather*=.95+.24*smoothstep(5.,18.,w.y);
    weather*=1.-.31*smoothstep(.23,.81,runoff+.2*(mottled-.5)-w.y*.014);
    let aperture=length((w.yz-vec2f(8.,-46.))*vec2f(.93,1.18));
@@ -243,7 +245,7 @@ export const RAUM_LIGHTING = /* wgsl */ `
    col+=vec3f(.07,.026,.009)*step(.77,mottled+bands*.2)*soil;
   }
   if(red>.5 && mode==0){
-    let stria=step(.83,hash(floor(vec2f(w.y*8.,5.))))*.09+step(.79,grit)*.057;
+    let stria=mix(step(.83,hash(floor(vec2f(w.y*8.,5.))))*.09+step(.79,grit)*.057,.0273,fine);
     col+=vec3f(.79,.09,.019)*blade*(stria+.11*smoothstep(.43,.76,lith));
     shade*=.62+.68*smoothstep(.01,9.,w.y);
   }

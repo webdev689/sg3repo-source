@@ -62,7 +62,7 @@ struct Varyings {
 
 @vertex fn sky_corner(@builtin(vertex_index) id: u32) -> Varyings {
   let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));
-  return Varyings(vec4f(uv*2.-1.,.999999,1.),vec3f(0.),uv,vec3f(0.));
+  return Varyings(vec4f(uv*2.-1.,.000001,1.),vec3f(0.),uv,vec3f(0.));
 }
 
 @vertex fn world_vertex(@location(0) pos: vec3f, @location(1) color: vec3f, @location(2) st: vec2f) -> Varyings {
@@ -71,9 +71,10 @@ struct Varyings {
   let v=world-frame.eye;
   let z=dot(v,frame.F);
   // A grounded sprite may carry an eye-ray depth adjustment for its
-  // lowest row. Keep clip W intact for exact screen coordinates and UVs.
+  // lowest row. Keep clip W intact for exact screen coordinates and UVs. Depth is reversed, .045/z less a little,
+  // so the far plane stays at 750 m.
   let nearTerm=.09*select(1.,color.z,mode==2);
-  return Varyings(vec4f(dot(v,frame.R)*frame.scale*.5625*frame.zoomX,dot(v,frame.U)*frame.scale*frame.zoomY,(z*1.00012-nearTerm+z)*.5,z),color,st,world);
+  return Varyings(vec4f(dot(v,frame.R)*frame.scale*.5625*frame.zoomX,dot(v,frame.U)*frame.scale*frame.zoomY,nearTerm*.5-z*.00006,z),color,st,world);
 }
 
 fn hash(p: vec2f) -> f32 { var p3=fract(p.xyx*vec3f(.1031,.103,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
@@ -85,6 +86,8 @@ fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
  let flashPoint=frame.flashPoint; let flashTint=frame.flashTint; let flashRange=frame.flashRange;
  let skyTime=frame.skyTime; let farZ=frame.farZ; let scale=frame.scale; let day=frame.day; let vault=frame.vault;
  let pigment=at.pigment; let uv=at.uv; let world=at.world;
+ // The metres one screen pixel spans here: a pattern finer than that fades to its mean, or it crawls as the eye moves.
+ let fw=fwidth(world); let span=max(fw.x,max(fw.y,fw.z));
  if(mode==4){
   let f=(uv*2.-1.)*vec2f(1.77778,1.)/scale/vec2f(frame.zoomX,frame.zoomY);
   let ray=normalize(F+R*f.x+U*f.y);
@@ -115,8 +118,8 @@ fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
   for(var i=0.;i<steps;i+=1.){t+=textureSampleGrad(tex,blended,uv+along*((i+.5)/steps-.5),along/steps,along/steps);}
   if(shape<.43){discard;}col=t.rgb/max(t.a,.001);
  }else{
-  let q=floor(world*select(35.,20.,day>.5));let grain=hash(q.xy+q.z*vec2f(3.47,7.1));
-  col*=.95+.1*grain;
+  let cells=select(35.,20.,day>.5);let q=floor(world*cells);let grain=hash(q.xy+q.z*vec2f(3.47,7.1));
+  col*=.95+.1*mix(grain,.5,smoothstep(.5,1.,span*cells));
  }
  if(day<.5){let bounce=clamp((world.y+.25)*.9,0.,1.);col*=mix(.84,1.08,bounce);col+=vec3f(.006,.011,.019);${WRECK_LIGHTING}}
  else {col*=vec3f(1.06,1.,.96);${RAUM_LIGHTING}}

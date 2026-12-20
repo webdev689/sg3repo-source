@@ -147,10 +147,10 @@ test('five pipelines: the sky without a depth test, plain, tile and sprite with 
     ]);
   assert.deepEqual(states, [
     [4, 'always', false, false, 'none'],
-    [0, 'less-equal', true, false, 'none'],
-    [1, 'less-equal', true, false, 'none'],
-    [2, 'less-equal', true, false, 'none'],
-    [5, 'less-equal', false, true, 'none'],
+    [0, 'greater-equal', true, false, 'none'],
+    [1, 'greater-equal', true, false, 'none'],
+    [2, 'greater-equal', true, false, 'none'],
+    [5, 'greater-equal', false, true, 'none'],
   ]);
   assert.equal(pipelines[0]?.desc.vertex.entryPoint, 'sky_corner');
   assert.deepEqual(pipelines[4]?.desc.fragment?.targets, [

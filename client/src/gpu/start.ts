@@ -1,4 +1,5 @@
 import type { DesktopAsk, GpuReport } from '../platform/desktop.ts';
+import { GPU_ANSWER_MS, inTime } from '../platform/gpuAnswer.ts';
 import type { Line } from '../platform/words.ts';
 
 /** Why the GPU cannot draw the game, as the line a player reads. */
@@ -11,11 +12,6 @@ export class GpuRefused extends Error {
     this.line = line;
   }
 }
-
-/** How long the browser has to answer each ask for the GPU, milliseconds. A GPU or driver that hangs never answers,
- *  which would leave the page blank; past this it is refused as a graphics card the browser cannot use. Long enough
- *  that a slow machine starting its GPU cold is not refused, short enough that no player waits long on a blank page. */
-export const GPU_ANSWER_MS = 10_000;
 
 /**
  * Asks the browser for a graphics device. Asked as the game's thread starts, before the game's own code has loaded,
@@ -87,17 +83,8 @@ export function gpuReportOf(adapter: GPUAdapter | null, error: string): GpuRepor
 }
 
 /** What `asked` answers, or the GPU refused once `GPU_ANSWER_MS` pass with no answer. */
-async function answered<T>(asked: Promise<T>, what: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<never>((_answer, refuse) => {
-    const why = new GpuRefused('noAdapter', `${what} gave no answer in ${GPU_ANSWER_MS} ms`);
-    timer = setTimeout(() => refuse(why), GPU_ANSWER_MS);
-  });
-  try {
-    return await Promise.race([asked, late]);
-  } finally {
-    clearTimeout(timer);
-  }
+function answered<T>(asked: Promise<T>, what: string): Promise<T> {
+  return inTime(asked, new GpuRefused('noAdapter', `${what} gave no answer in ${GPU_ANSWER_MS} ms`));
 }
 
 /** The canvas's WebGPU surface, set to draw with `device` in the screen's own format. */

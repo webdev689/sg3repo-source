@@ -20,7 +20,7 @@ export const MARKUP = `<canvas id="overlay" aria-hidden="true"></canvas>
 <div id="announce" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="loading" role="status">ACQUIRING SIGNAL</div>`;
 
-/** ChatGPT's style, but for its faces, which `faces` brings. */
+/** ChatGPT's style, but for its faces, which `faces` brings, and its portrait's pixels, which `showEven` sizes. */
 const CHATGPT = `:root{--ice:#95d8d7;--sand:#ecba75;--fg:#f2efdf;--dim:#b8c3ca;--line:#324453;--deep:#09111c;--gold:#ffd493;--rail:#162533;--dark:#070d16;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -29,7 +29,7 @@ body{display:grid;place-items:center;font-family:DM,monospace}
 #stage{width:min(100vw,177.77778vh);height:min(56.25vw,100vh);container-type:size;position:relative;overflow:hidden;isolation:isolate;background:#050a11}
 @supports (height:100dvh){#stage{width:min(100vw,177.77778dvh);height:min(56.25vw,100dvh)}body{height:100dvh}}
 #stage>canvas,#loading,#panel{position:absolute;inset:0;width:100%;height:100%}
-#screen,#bridge,canvas.avatar{image-rendering:pixelated}
+#screen,#bridge{image-rendering:pixelated}
 #overlay{outline:none;touch-action:none}
 #panel{display:flex;align-items:center;justify-content:flex-end;font-size:1.39cqw;font-family:DM,monospace;overscroll-behavior:contain}
 #panel.field{background:linear-gradient(90deg,transparent 43%,#030a138a 56.25%)}
