@@ -119,7 +119,7 @@ export const ART = {
   'freesound/gritstep': ['freesound/gritstep.mp3', 'e23f3606b56c5aba08c8fd28f5a2751b870a0f87439bed9e882b10e790067f6b', 11015],
   'freesound/hull.blindTap': ['freesound/hull.blindTap.mp3', '45d312150f7fd7917a225b9a8bedefc184abfc8da36d1eceaf116127e771d6ca', 87293],
   'freesound/hull.hullFlex': ['freesound/hull.hullFlex.mp3', '5015a292432127f5f8d667a44fbb106ee7f1363aa4fc092c6df0afb8a649fc54', 51884],
-  'freesound/hum': ['freesound/hum.wav', '73f653b5dc9dff90a7cb99749545c2aebe1aef2cad2ae0257cffe754fbfeca0f', 600078],
+  'freesound/hum': ['freesound/hum.wav', '922e4e7434b38ee8eb1642b0bfd76bbe323ba1f6c512b87f188e4d81518ad570', 600078],
   'freesound/insect': ['freesound/insect.mp3', 'bd824adc4977fb61ad205da6888bea04e19d0360080134bdf7e920495031346a', 6835],
   'freesound/landing': ['freesound/landing.mp3', '0f9beb3656dae0fc2c2193e7f7045e0466a7317687e8c59c198231a581c859f1', 9164],
   'freesound/rack': ['freesound/rack.mp3', '6f3a533b06763dd3a1fecda0e6b36fcddb28e3864034e840df81b734047b97e0', 9970],

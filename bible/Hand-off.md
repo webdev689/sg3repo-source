@@ -36,7 +36,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on a page Claude makes from the `freesound`
   workflow's candidates ([[Picking Sounds on Freesound]]). The game plays 14 of the owner's 16 new picks: the insect
   and the rock replace takes the game has never played (a Skitterling's steps, the panthers), as are 13 more sounds
-  on the list. The owner asked for the door's rush, the hatch's drag and the nest's rustle to be polished further.
+  on the list; the bridge's hum is cut afresh, so it loops without a click. The owner asked for the door's rush, the
+  hatch's drag and the nest's rustle to be polished further.
   Venn says the player's callsign, and the dialogue carries ChatGPT's static and cries until the pass reaches them.
   Use the verified external kit in [[Checking the Stargrim Builds]].
   The portable recruit desk still needs hosted squad persistence. Other open choices are in
@@ -45,9 +46,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
   the meeting and the orbit side by side with ChatGPT's build. A tab other than the one signing in keeps the guest's
   token until it reloads.
 - **Pixel jitter** ([[GPU Drawing]]): far pictures read their smaller copies; the world, the Keel's picture, the
-  crossing and the opening film are scaled to the screen with even pixels; Sol Court's grain averages from far away;
-  and the world's and Sol Court's edges take four samples a pixel. Left as they are: the Keel's own reads, not yet
-  measured in play, and a sprite's cut-out outline. Measured only with a software GPU.
+  crossing, the opening film and the menus' portraits are scaled to the screen with even pixels; Sol Court's grain,
+  the world's floor grain and Raum's grit average from far away, and the pads' rings stay a pixel wide; the world's
+  depth is reversed in floats, as Sol Court's is; and the world's and Sol Court's edges take four samples a pixel.
+  Left as they are: the Keel's own reads, not yet measured in play; a sprite's cut-out outline; the crossing's
+  passage, which reads one of its four depth samples; and Sol Court's sun shadow, which covers about two thirds of
+  Slip Exchange and The Terraces (unchecked in play). Measured only with a software GPU.
 - **Performance** ([[Performance]]): the game, the page and a room played alone each run on a thread of their own; the
   2D layer is a canvas the browser stacks, so a frame copies nothing the size of the screen; read backs never wait on
   the GPU; and `?perf` times every GPU pass. Measured only with a software GPU. A touch screen's battery saver draws at
@@ -71,7 +75,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   updating itself; the deploy releases it when its code changes, and the website links its downloads
   ([[The Desktop App]]). Its installers are unsigned until the repository has the signing secrets, so Windows and the
   Mac warn before the first start. Tried only packed for Linux on SwiftShader, and its Settings part in Chromium.
-- **The audit of 19 December is fixed in main.** Left unchecked: whether the throw drill's other effects (`effects.ts`,
-  `spatter.ts`, `trauma.ts`, `director.ts`) show at the wreck's height, as its frag did. The protocol's version now
-  moves with any edit to the mission's Rust, so open tabs reload after each such deploy ([[Messages]]).
+- **The audits of 19 and 20 December are fixed in main.** Left unchecked: whether the throw drill's other effects
+  (`effects.ts`, `spatter.ts`, `trauma.ts`, `director.ts`) show at the wreck's height, as its frag did. The protocol's
+  version now moves with any edit to the mission's Rust, so open tabs reload after each such deploy ([[Messages]]),
+  and a deploy puts the page live before the rooms ([[Deploying]]). The owner's step: check that Public Bot is off on
+  the bot's page in the Discord Developer Portal; while it is on, anyone can add the bot to a server and upload to it.
 - The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).

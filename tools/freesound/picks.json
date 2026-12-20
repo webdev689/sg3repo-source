@@ -111,6 +111,21 @@
     "mono": true,
     "gain": 3.1
   },
+  "freesound/hum": {
+    "freesound": 389713,
+    "name": "Spaceship.wav",
+    "author": "suspensiondigital",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/suspensiondigital/sounds/389713/",
+    "cut": [
+      0.5,
+      12.5
+    ],
+    "mono": true,
+    "gain": 10.2,
+    "loop": 1.5
+  },
   "freesound/insect": {
     "freesound": 760564,
     "name": "Insect",
