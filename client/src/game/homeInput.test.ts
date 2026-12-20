@@ -155,6 +155,33 @@ test('a mouse click takes the pointer, never travels, and then the look follows 
   assert.ok(turned.turn > 0);
 });
 
+test("a press held still, a chord's other button let go, and a finger under the lock are no click that travels", () => {
+  const { input, actions, visit } = player();
+  const pull = (dt: number, ...events: InputEvent[]) => input.pull(events, null, view, { ...visit, dt });
+  const left: InputEvent = { kind: 'pointer', id: 1, phase: 'down', type: 'mouse', button: 0, x: 140, y: 200 };
+  const leftUp: InputEvent = { ...left, phase: 'up' };
+  pull(0, { kind: 'lock', held: true });
+  // Held three seconds and let go without moving: a look, not a click.
+  pull(0, left);
+  for (let frames = 0; frames < 180; frames++) pull(1 / 60);
+  assert.equal(pull(1 / 60, leftUp).use, false, 'a press held still');
+  assert.equal(pull(0.1, left, leftUp).use, true, 'a click still interacts');
+  // The right button pressed and let go under a held left: the left press goes on.
+  pull(0, left);
+  assert.equal(pull(0, { ...left, button: 2 }).back, true);
+  assert.equal(pull(0, { ...leftUp, button: 2 }).use, false, "the other button's release");
+  assert.equal(pull(0, leftUp).use, true);
+  // A touch-screen laptop under the mouse's lock: a finger still meets LEAVE and turns the view.
+  input.reset(true);
+  pull(0, { kind: 'lock', held: true });
+  const { boxes } = paint(input);
+  const leave = boxes.at(-1)!;
+  pull(0, finger(5, 'down', leave.x + leave.w / 2, leave.y + leave.h / 2));
+  assert.deepEqual(actions, ['leave']);
+  pull(0, finger(6, 'down', 500, 200));
+  assert.ok(pull(0, finger(6, 'move', 560, 200)).turn > 0, 'a finger turns the view under the lock');
+});
+
 test('a 1.25 second hold fires once across frame rates and discards its progress when blocked', () => {
   for (const rate of [4, 30, 60, 120, 144]) {
     const hold = new BoardHold();

@@ -67,6 +67,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
     },
   } as unknown as Shell;
   let ready = () => {};
+  let released = 0;
   const home = new HomeRoute(
     platform,
     () =>
@@ -74,6 +75,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
         ready = () =>
           resolve({
             canBoard: () => free,
+            release: () => void released++,
             draw(_target, _ctx, frame) {
               if (fault) throw fault;
               frames.push(frame);
@@ -100,6 +102,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
   return {
     home,
     shell,
+    released: () => released,
     faults,
     announcements,
     labels,
@@ -490,6 +493,22 @@ test('a stalled trip offers a touch exit on top of the scan and honors a tap dur
     scene.advance(6);
     assert.equal(scene.home.active, !cancel);
   }
+});
+
+test("the meeting's route leaves while its scene has not streamed, and skips the scene once it has", async () => {
+  const stalled = fixture('meeting');
+  assert.deepEqual(stalled.labels, ['cancel']);
+  for (let second = 0; second < 20; second++) stalled.advance(1);
+  stalled.advance(0.02, false, true);
+  assert.equal(stalled.home.active, false, 'a stalled download keeps an exit');
+  const streamed = fixture('meeting');
+  streamed.ready();
+  await Promise.resolve();
+  streamed.advance(0.02);
+  assert.deepEqual(streamed.labels, ['cancel', 'scene']);
+  assert.equal(streamed.home.active, true);
+  streamed.home.stop(streamed.shell);
+  assert.equal(streamed.released(), 1, 'the court lets go of its screen targets once left');
 });
 
 test('in the court a mouse press asks for the pointer, as in play, so the look follows the mouse', async () => {

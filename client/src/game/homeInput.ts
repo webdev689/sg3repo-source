@@ -19,9 +19,6 @@ export interface HomeFrame {
   /** The worker owns speech. Standalone film previews can run without a score. */
   readonly speech?: Pick<CourtSpeech, 'follow' | 'stop'>;
   readonly photoClick?: () => void;
-  /** Standalone reviews may pin lighting without changing the simulation clock. */
-  readonly lightOverride?: number;
-  readonly locationShown?: boolean;
   readonly safe?: readonly number[];
   readonly padMode?: boolean;
   /** Real seconds since the last frame, bounded for local movement. */
@@ -66,10 +63,17 @@ interface Press {
   readonly y: number;
   readonly stick: boolean;
   readonly type: string;
+  readonly button: number;
   lastX: number;
   lastY: number;
   tapped: boolean;
+  /** Seconds held. */
+  age: number;
 }
+
+/** The longest a press may be held and still be a tap, seconds: a press held still, as a mouse to look or a resting
+ *  thumb, is no interaction, which on a transit pad would send the player on. */
+const TAP_MOST_S = 0.3;
 
 type Holder = 'key' | 'pad' | { id: number; type: string; touchLayout: boolean; x: number; y: number };
 
@@ -169,6 +173,7 @@ export class HomeInput {
       this.keys.clear();
       this.presses.clear();
     }
+    for (const press of this.presses.values()) press.age += dt;
     let use = false,
       back = false,
       turn = 0,
@@ -224,11 +229,13 @@ export class HomeInput {
               break;
             }
             if (event.button !== 0) break;
-            if (allowed && !this.locked && buttons.vessel.contains(x, y)) {
+            // The lock hides the mouse alone: a finger still meets the drawn buttons and turns the view.
+            const free = !this.locked || type !== 'mouse';
+            if (allowed && free && buttons.vessel.contains(x, y)) {
               begin({ id, type, touchLayout, x, y });
               break;
             }
-            if (touchLayout && !this.locked && buttons.leave.contains(x, y)) {
+            if (touchLayout && free && buttons.leave.contains(x, y)) {
               close = true;
               break;
             }
@@ -236,13 +243,25 @@ export class HomeInput {
             // The press that takes the pointer is no interaction: on a transit pad it would send the player on.
             const taking = type === 'mouse' && !this.locked;
             lock ||= taking;
-            this.presses.set(id, { x, y, stick, type, lastX: x, lastY: y, tapped: !stick && !taking });
+            this.presses.set(id, {
+              x,
+              y,
+              stick,
+              type,
+              button: event.button,
+              lastX: x,
+              lastY: y,
+              tapped: !stick && !taking,
+              age: 0,
+            });
             break;
           }
           const press = this.presses.get(id);
           if (!press) break;
+          // A chord's other button let go is not this press's end.
+          if (phase === 'up' && press.type === 'mouse' && event.button !== press.button) break;
           if (Math.hypot(x - press.x, y - press.y) > 7 * scale) press.tapped = false;
-          if (phase === 'move' && !press.stick && !this.locked) {
+          if (phase === 'move' && !press.stick && !(this.locked && press.type === 'mouse')) {
             const gain = ((press.type === 'touch' ? 0.005 : 0.003) * sens) / scale;
             turn += (x - press.lastX) * gain;
             tilt -= (y - press.lastY) * gain;
@@ -250,7 +269,7 @@ export class HomeInput {
           press.lastX = x;
           press.lastY = y;
           if (phase !== 'move') {
-            if (phase === 'up' && press.tapped) use = true;
+            if (phase === 'up' && press.tapped && press.age < TAP_MOST_S) use = true;
             this.presses.delete(id);
           }
           break;

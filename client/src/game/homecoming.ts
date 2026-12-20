@@ -233,7 +233,8 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     readyToBoard = false;
     ctx.clearRect(0, 0, w, h);
     const start = t < HOME_TIMING.control;
-    let transfer = start ? landingSignal(t) : passage.sample(t);
+    // A departure holds the pad's passage: its swap would move the leaving figure mid-shot.
+    let transfer = start ? landingSignal(t) : frame.departure === undefined ? passage.sample(t) : -1;
     const awake = !start && transfer < 0 && frame.departure === undefined;
     if (awake) {
       player.yaw += frame.turn;
@@ -310,9 +311,8 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       }
       if (!leaving) transfer = local < 0.78 ? 1.5 + local * (2 / 0.78) : -1;
     } else cam = lens([player.x, eye, player.z], player.yaw, player.pitch, 0, walkFov);
-    const cycle =
+    const night =
       fade(75, 162, t) * (1 - fade(214, 280, t)) + (t >= 280 ? 0.5 - 0.5 * Math.cos(((t - 280) * Math.PI) / 108) : 0);
-    const night = frame.lightOverride ?? cycle;
     const visitors = awake && presence ? presence.roster() : [];
     const selfId = presence?.selfId ?? '';
     const figures = actors.figures(visitors, selfId, t, cam.eye, cam, w / h, scene.sight);
@@ -347,7 +347,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       entered = t;
     }
     const age = t - entered;
-    if (!talking && !frame.locationShown && age < 3.1 && (arrived < 0 || t - arrived > 4.02)) {
+    if (!talking && age < 3.1 && (arrived < 0 || t - arrived > 4.02)) {
       const ward = avenues[district];
       title(
         ctx,
@@ -393,19 +393,11 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       }
     }
   }
-  function visit(x: number, z: number, yaw: number, pitch: number) {
-    if (!clear(city.blocks, x, z) || !Number.isFinite(yaw + pitch)) return false;
-    reset();
-    player = { x, z, yaw, pitch, bob: 0 };
-    return true;
-  }
   return {
     reset,
     draw,
-    visit,
     canBoard: () => readyToBoard,
-    feet: () => ({ ...player }),
-    district: () => wardAt(player.x, player.z),
+    release: scene.release,
     guide: (target: number) => guide.follow(player, target),
   };
 }
