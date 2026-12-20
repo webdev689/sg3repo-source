@@ -59,7 +59,7 @@ fn a_slide_carries_forward_settles_low_and_can_be_broken_with_a_jump() {
     assert!(low.motion.low);
     assert!((low.y - 1.16).abs() < 0.01);
     let distance = start - low.z;
-    assert!((distance - 8.1).abs() < 0.15, "{distance}");
+    assert!((distance - 7.5).abs() < 0.1, "{distance}");
     rig.command(Command::Crouch);
     rig.ticks(40, IDLE);
     assert!(!rig.run.player.motion.low);
@@ -79,10 +79,10 @@ fn a_slide_eases_down_smoothly_turns_toward_the_look_and_rises_into_a_held_run()
         assert_eq!(pilot.motion.kind, Travel::Slide);
         let speed = libm::hypot(pilot.vx, pilot.vz);
         // Never faster than the tick before, and never a jolt between two ticks.
-        assert!(speed <= last + 1e-9 && (last == f64::INFINITY || last - speed < 0.12), "{last} {speed}");
+        assert!(speed <= last + 1e-9 && (last == f64::INFINITY || last - speed < 0.13), "{last} {speed}");
         last = speed;
     }
-    assert!(last > 3.9, "{last}");
+    assert!(last > 2.9, "{last}");
     rig.tick(RUN);
     let run = rig.run.player;
     assert_eq!(run.motion.kind, Travel::Ground);

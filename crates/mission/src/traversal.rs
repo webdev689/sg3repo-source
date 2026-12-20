@@ -133,10 +133,10 @@ fn track(points: &[(f64, f64)], at: f64) -> f64 {
     a.1
 }
 
-/// A slide's speed in metres a second, `tick` into it: a burst past a run that eases down to a jog, so it carries
-/// about 8 m and hands a run back without a jolt.
+/// A slide's speed in metres a second, `tick` into it: a burst past a run that eases down to a jog without a jolt. It
+/// carries about 7.5 m, at 6 m/s on average, under a run's 6.25 m/s, so a run of slides never outpaces a run.
 fn slide(tick: f64) -> f64 {
-    mix(9.0, 4.0, ease(tick / f64::from(SLIDE)))
+    mix(9.0, 3.0, ease(tick / f64::from(SLIDE)))
 }
 
 impl Run {
