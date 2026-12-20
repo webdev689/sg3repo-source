@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { Paused } from '../platform/messages.ts';
 import { readPrefs } from './menu.ts';
 import { packItems } from './pauseInventory.ts';
+import { effectDetails } from './weaponEffects.ts';
 import { faceless, pauseBeacon, pausedCard, pauseGun, pauseObjective, pauseVessel } from './menuPauseText.ts';
 import {
   accountCard,
@@ -321,6 +322,44 @@ test('the pack offers a reload or draw only when a carried gun can be used on re
   const [order] = packItems({ ...run, rescue });
   assert.equal(order?.name, 'Revive Hale');
   assert.doesNotMatch(order?.art ?? '', /pGun/, 'no rifle beside the order');
+});
+
+test('only the in-hand gun with a field snapshot offers weapon inspection', () => {
+  const effects = [{ name: 'Focus', icon: 'focus', value: 'Steady aim', tag: 'Ready' }] as const;
+  const primary = { name: 'Rifle', icon: 3, mag: 20, feed: 'Rounds', ammo: 11, active: true, action: 'idle', effects };
+  const support = { ...primary, name: 'Gatling', active: false };
+  const run = pausedAt('boss', { primary, support, canOperate: true });
+  const items = packItems(run);
+  assert.equal(items[0]?.effects, effects);
+  assert.equal(items[1]?.effects, undefined);
+  assert.equal(items[0]?.action, 'reload');
+  assert.match(pausedCard(run, freshPrefs(false)), /id="inspectBuffs" aria-controls="packBuffs"/);
+  const swapped = packItems({ ...run, primary: { ...primary, active: false }, support: { ...support, active: true } });
+  assert.equal(swapped[0]?.effects, undefined);
+  assert.equal(swapped[1]?.effects, effects);
+  for (const hidden of [
+    pausedAt('boss'),
+    { ...run, primary: null },
+    { ...run, step: 'orbit' },
+    { ...run, step: 'wake' },
+    { ...run, rescue: { order: 'Revive Hale', action: 'Hold E', hint: '' } },
+  ])
+    assert.doesNotMatch(pausedCard(hidden, freshPrefs(false)), /inspectBuffs|packBuffs/);
+});
+
+test('weapon inspection preserves the paused timer, stack, cooldown and dormant effects', () => {
+  assert.equal(effectDetails(), '');
+  assert.match(effectDetails([]), /No active weapon buffs/);
+  const details = effectDetails([
+    { name: 'Cycle', icon: 'cycle', value: 'Cooling', tag: 'Cooldown', ms: 14501, ratio: 0.8, cooldown: true },
+    { name: 'Focus', icon: 'focus', value: 'Steady aim', tag: '×3', ms: 3000 },
+    { name: '<Guard>', icon: 'guard', value: 'A & B', tag: 'Passive' },
+  ]);
+  assert.match(details, /sfBuff cooling/);
+  assert.match(details, /14\.6s/);
+  assert.match(details, /width:80\.00%/);
+  assert.match(details, /×3 · 3\.0s/);
+  assert.match(details, /&lt;Guard&gt;.*A &amp; B.*Passive/);
 });
 
 test('the 54 memories stay distinct, short and compatible with the existing weapon issue', () => {

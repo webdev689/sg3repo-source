@@ -4,7 +4,8 @@
 import { opener, selectControl, unitOrigin } from '../mission/wrist.ts';
 import { holdToRevive } from '../mission/recovery.ts';
 import { rescueStep } from '../mission/scene/rescueGuide.ts';
-import { edge } from '../mission/scene/frame.ts';
+import { edge, touchMode as drawnTouch } from '../mission/scene/frame.ts';
+import { buffTiles, fieldBuffs } from '../mission/arms/weaponBuffs.ts';
 import { coordinates, spot, steers, touchButtons } from '../mission/scene/touch.ts';
 import { onViewControl } from '../mission/scene/viewControl.ts';
 import { abs, clamp, hypot, reels } from '../mission/scene/shared.ts';
@@ -195,6 +196,20 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
   if (run.step !== 'orbit' && (!shell.locked || event.type === 'touch')) {
     const [openX, openY] = opener(run.step, edge, !!rescueStep(run));
     if (Math.abs(x - openX) < 52 && Math.abs(y - openY) < 21) return shell.wristKey('m');
+  }
+  // Hit the layout actually on screen, before the first touch changes input modes.
+  if (
+    run.weaponEffects &&
+    run.step !== 'orbit' &&
+    (shell.touchMode || (!shell.locked && event.button === 0)) &&
+    !rescueStep(run)
+  ) {
+    const buffs = fieldBuffs(run, drawnTouch);
+    if (buffs) {
+      const secondary = run.gun === 'Gatling' ? !!shell.profile?.starter : run.ammo.Gatling !== undefined;
+      const tiles = buffTiles(edge, drawnTouch, secondary, buffs.effects.length);
+      if (tiles.some((t) => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h)) return shell.togglePause(true);
+    }
   }
   if (event.type === 'touch') return fingerDown(shell, event.id, x, y);
   if (event.button === 0) {

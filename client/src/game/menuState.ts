@@ -3,6 +3,7 @@
 // the menu from it.
 import type { Fallen, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
 import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
+import { currentEffects, type WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import { caption } from '../platform/directions.ts';
 import { tagLines } from '../mission/dialogue.ts';
 import { tagAction } from '../mission/records.ts';
@@ -27,10 +28,15 @@ export function readTag(run: MissionState): (typeof lostTeam)[number] | null {
   return tagAction(run, run.profile.tags);
 }
 
+// A presentation snapshot travels alongside the run. It is never written back to the rules.
+export type FieldRun = MissionState & { readonly weaponEffects?: WeaponEffectSnapshot };
+
 /** `pauseGun(k)`'s reading of the gun `k`: null where it is not carried. */
-function carried(kit: Kit, run: MissionState, k: Gun | ''): GunCarried | null {
+function carried(kit: Kit, run: FieldRun, k: Gun | ''): GunCarried | null {
   if (!k || run.ammo[k] === undefined) return null;
-  return { ...named(kit, k), ammo: run.ammo[k], active: run.gun === k, action: run.action };
+  const active = run.gun === k;
+  const effects = active ? currentEffects(run.weaponEffects, k) : undefined;
+  return { ...named(kit, k), ammo: run.ammo[k], active, action: run.action, ...(effects && { effects }) };
 }
 
 /** How the player last played, as the pause menu words its keys. */
@@ -51,7 +57,7 @@ export function recordingLog(alias: string): Fallen[] {
 }
 
 /** The pause menu's look at `run`, played on `profile` as `played`, its parts named from `kit`. */
-export function pausedOf(kit: Kit, run: MissionState, profile: MissionFile, played: Played): Paused {
+export function pausedOf(kit: Kit, run: FieldRun, profile: MissionFile, played: Played): Paused {
   const live = run.host.filter((enemy) => enemy.hp > 0);
   const recover = readTag(run);
   const linked = run.sites.filter((site) => site.linked).length;

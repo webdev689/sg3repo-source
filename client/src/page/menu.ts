@@ -9,6 +9,7 @@ import { faces } from '../platform/fonts.ts';
 import { MARKUP, STYLE } from './menuLook.ts';
 import { menuPad, PadEdges, type Panel, recordFocus, recordKeys, TAB_COUNT } from './menuKeys.ts';
 import { packItems, type Item } from './pauseInventory.ts';
+import { effectDetails } from './weaponEffects.ts';
 import { appPart, bindApp } from './menuDesktop.ts';
 import { showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
@@ -473,9 +474,22 @@ function bindInventory(menu: Menus, run: Paused): void {
   const items = packItems(run);
   const bag = items.filter((item) => item.available);
   const action = menu.part<HTMLButtonElement>('packAction');
+  const inspect = menu.panel.querySelector<HTMLButtonElement>('#inspectBuffs');
   let selected = bag.find((item) => item.id === (run.support?.active ? 'Support' : 'Primary')) ?? bag[0] ?? items[0]!;
+  function showBuffs(requested: boolean) {
+    if (!inspect) return;
+    const open = requested && !!selected.effects;
+    const details = menu.part('packBuffs');
+    menu.part('packGrid').hidden = open;
+    details.hidden = !open;
+    details.innerHTML = open ? effectDetails(selected.effects) : '';
+    inspect.hidden = !selected.effects;
+    inspect.setAttribute('aria-expanded', String(open));
+    inspect.textContent = open ? 'Close' : 'Buffs';
+  }
   function select(item: Item) {
     selected = item;
+    showBuffs(false);
     menu.part('itemInfo').innerHTML = `${item.art}<div><b>${item.name}</b><span>${item.detail}</span></div>`;
     for (const element of menu.panel.querySelectorAll<HTMLElement>('[data-item]'))
       element.setAttribute('aria-pressed', String(element.dataset['item'] === item.id));
@@ -494,6 +508,10 @@ function bindInventory(menu: Menus, run: Paused): void {
   }
   for (const item of items.slice(0, 5)) menu.click('equip' + item.id, () => select(item));
   grid();
+  if (inspect) {
+    menu.click('inspectBuffs', () => showBuffs(menu.part('packBuffs').hidden === true));
+    if (run.inspectBuffs) showBuffs(true);
+  }
   let sorted = false;
   menu.click('sortPack', () => {
     sorted = !sorted;

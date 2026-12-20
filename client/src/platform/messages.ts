@@ -2,6 +2,7 @@ import type { Answered, Asked } from './call.ts';
 import type { DesktopAsk } from './desktop.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { Line } from './words.ts';
+import type { WeaponEffect } from './weaponEffects.ts';
 
 /** The canvas's size as the page lays it out: device pixels each way, and the device pixels a CSS pixel spans; and
  *  the screen's safe area, where the page knows it. */
@@ -148,6 +149,7 @@ export interface Gun {
 /** A gun the recruit carries, as the pause menu's Loadout shows it: its rounds, whether it is in hand, and what the
  *  hand does (`reload`, `equip`, ...). */
 export interface GunCarried extends Gun {
+  readonly effects?: readonly WeaponEffect[];
   readonly ammo: number;
   readonly active: boolean;
   readonly action: string;
@@ -163,6 +165,8 @@ export interface Fallen {
 
 /** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */
 export interface Paused {
+  /** Open the equipped weapon's effects on a direct HUD tap. */
+  readonly inspectBuffs?: boolean;
   readonly kind: 'paused';
   /** Furthest point reached on the approach. Backtracking keeps revealed tasks. */
   readonly furthestZ?: number;

@@ -10,6 +10,7 @@ import { fragCast } from './frag.ts';
 import { guns, type Gun, type WeaponState } from './guns.ts';
 import { hub, reticle, vitals, type HudState, type Layout, type Slot } from './hud.ts';
 import { C, clamp, painter } from './painter.ts';
+import { drawBuffs, type FieldBuffs } from './weaponBuffs.ts';
 import { frame, muzzle, pose, ports } from './pose.ts';
 import { grip, windFrame } from './traversal.ts';
 import { ARMORY, getTone, iconAtlas, live, page, prepare, requested, shown } from './sheets.ts';
@@ -130,7 +131,7 @@ function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
 const layout: Layout = { cx: 384, cy: 216, foot: 419, x: 13, end: 755, vitals: 151, hub: 164, slim: false };
 /** The reference's own screen: nothing moves. */
 const still = edges(REF_SCREEN);
-function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges) {
+function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges, buffs?: FieldBuffs) {
   const p = painter(
     {
       rect(x, y, w, h, c) {
@@ -212,6 +213,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges)
   vitals(p, l, state);
   if (gun) {
     hub(p, l, state);
+    if (buffs) drawBuffs(ctx, p, e, buffs.touch, !!other, buffs.effects);
     // The marker stays above the progress rail. At the exact authored
     // commitment frame it lights and the counters refresh together.
     if (reload !== null) {
@@ -280,7 +282,12 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges)
 
 /** Draws the hands, the weapon and the HUD for the snapshot `s` on the overlay `ctx` (768×432 logical pixels at
  *  16∶9), each moved by the screen's edges `e`. */
-export function draw(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges = still): void {
+export function draw(
+  ctx: OffscreenCanvasRenderingContext2D,
+  s: WeaponState,
+  e: Edges = still,
+  buffs?: FieldBuffs,
+): void {
   const tone = getTone(s.tone ?? s.skin);
   if (tone !== requested?.tone) void prepare(tone);
   ctx.save();
@@ -302,6 +309,6 @@ export function draw(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: 
     if (s.action === 'frag') fragCast(ctx, s.age!);
     ctx.restore();
   }
-  if (s.hud !== false) panel(ctx, s, e);
+  if (s.hud !== false) panel(ctx, s, e, buffs);
   ctx.restore();
 }

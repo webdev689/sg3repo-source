@@ -8,16 +8,8 @@ import { turn } from '../mission/crew/native.ts';
 import type { Finger } from '../mission/scene/frame.ts';
 import { angle, clamp, manual, reels } from '../mission/scene/shared.ts';
 import type { Choice, Menu, MenuSaid, Prefs, ScoreCommand, SkipLabel } from '../platform/messages.ts';
-import type {
-  LookPart,
-  MissionAct,
-  MissionEvent,
-  MissionFile,
-  MissionInput,
-  MissionState,
-  Step,
-} from '../rules/mission.ts';
-import { type Kit, menuOf, pausedOf } from './menuState.ts';
+import type { LookPart, MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
+import { type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
 import { FallTrack } from './fallTrack.ts';
 import { RescueTrack } from './rescueTrack.ts';
 import { PantherTrack } from './pantherTrack.ts';
@@ -87,7 +79,7 @@ export class Shell {
   /** Whether a save is kept between visits: the room keeps every file, so it always is. */
   readonly storable = true;
   prefs: Prefs;
-  run: MissionState | null = null;
+  run: FieldRun | null = null;
   /** The look the mouse or a finger left the player at, which the next tick takes. */
   look: [number, number] | null = null;
   private acts: MissionAct[] = [];
@@ -158,7 +150,7 @@ export class Shell {
     return taken;
   }
 
-  made(run: MissionState, events: readonly MissionEvent[]): void {
+  made(run: FieldRun, events: readonly MissionEvent[]): void {
     this.resetInput();
     this.speech.stop();
     this.dialogue = new OrbitDialogue();
@@ -169,7 +161,7 @@ export class Shell {
     this.stepped(run, events);
   }
 
-  stepped(run: MissionState, events: readonly MissionEvent[]): void {
+  stepped(run: FieldRun, events: readonly MissionEvent[]): void {
     // Finish can arrive on an early skip. Never announce a deck line over the next scene.
     const { note, say } = events.some((event) => event.kind === 'finish')
       ? { note: null, say: '' }
@@ -300,7 +292,7 @@ export class Shell {
     this.announce('Throw drill. G throws a frag grenade. Choose Gatling on the wrist, then press Q to throw.');
   }
 
-  togglePause(): void {
+  togglePause(inspectBuffs = false): void {
     const run = this.run;
     if (!run || run.dead || (this.route && this.route !== 'paused')) return;
     if (['title', 'crossing', 'transit'].includes(run.step)) return;
@@ -309,7 +301,7 @@ export class Shell {
     if (paused) {
       this.release();
       this.wrist.reset();
-      this.openMenu('paused');
+      this.openMenu('paused', inspectBuffs);
     } else {
       this.closeMenu();
       this.skip(reels[run.step] ? this.skipLabel : null);
@@ -459,7 +451,7 @@ export class Shell {
     this.out.menus({ kind: 'practice', ...now });
   }
 
-  private openMenu(kind: Route): void {
+  private openMenu(kind: Route, inspectBuffs = false): void {
     const run = this.run;
     const profile = this.profile;
     if (!run || !profile) return;
@@ -468,7 +460,7 @@ export class Shell {
     const played = { touch: this.touchMode, pad: this.padMode, storable: this.storable };
     const menu =
       kind === 'paused'
-        ? pausedOf(this.kit, run, profile, played)
+        ? { ...pausedOf(this.kit, run, profile, played), ...(inspectBuffs && { inspectBuffs }) }
         : menuOf(this.kit, kind, run, profile, this.storable, !!this.out.account);
     if (kind === 'create' || kind === 'history') this.out.portrait(profile, run.t);
     this.out.menus({ kind: 'menu', menu, prefs: this.prefs });

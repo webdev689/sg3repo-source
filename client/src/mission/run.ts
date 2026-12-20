@@ -1,3 +1,4 @@
+import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { RescueState, SoldierState } from '../rules/mission.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
 // The rules write it as JSON with exactly these names; the scene draws from that object. The particles `fx` are the
@@ -309,6 +310,8 @@ export interface Run {
   action: Action;
   ammo: Partial<Record<Gun, number>>;
   gun: Gun | null;
+  /** Optional readout from the equipped weapon on this tick. */
+  weaponEffects?: WeaponEffectSnapshot;
   p: Player;
   host: Host[];
   /** Interleaved Fletcher rounds on the two rotary guns, null for an unmodified fire lane. */

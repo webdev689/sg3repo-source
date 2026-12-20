@@ -22,6 +22,7 @@ export type Item = {
   label: string;
   detail: string;
   count?: string;
+  effects?: GunCarried['effects'];
   available: boolean;
   action?: Extract<Choice, { kind: 'packAction' }>['action'];
 };
@@ -133,6 +134,8 @@ export function packItems(run: Paused): Item[] {
     items[1]!.detail = 'Carry a squadmate to safety before giving aid.';
     return items;
   }
+  const active = run.support?.active ? run.support : run.primary;
+  if (held && active?.active && active.effects) items[run.support?.active ? 1 : 0]!.effects = active.effects;
   if (boarded) for (const item of items) item.detail = 'Field kit stowed aboard Iron Vow.';
   if (!held && !boarded) for (const item of items) item.detail = 'Identify yourself to access your gear.';
   if (run.tags)
@@ -165,6 +168,9 @@ export function character(crew = false, hidden = false): string {
 export function inventory(run: Paused, hidden: boolean): string {
   const items = packItems(run);
   const count = items.filter((x) => x.available).length;
+  const inspect = items.some((item) => item.effects)
+    ? '<button class="pSmall" id="inspectBuffs" aria-controls="packBuffs" aria-expanded="false">Buffs</button>'
+    : '';
   const gun = ['orbit', 'meeting'].includes(run.step) ? null : run.support?.active ? run.support : run.primary;
   const health = Math.max(0, Math.min(100, Math.ceil(run.hp)));
   return `<article class="pPane pCard">
@@ -177,8 +183,9 @@ export function inventory(run: Paused, hidden: boolean): string {
  <article class="pPane pPack">
  ${line('Equipment', gun ? `<span class="pAmmo">${symbol(7)} ${gun.ammo} / ${gun.mag}</span>` : '')}
  <div class="pGear">${items.slice(0, 5).map(positioned).join('')}</div>
- ${line('Field pack', `<span>${count} / 18</span><button class="pSmall" id="sortPack" ${count < 2 ? 'disabled' : ''}>Sort</button>`)}
+ ${line('Field pack', `<span>${count} / 18</span>${inspect}<button class="pSmall" id="sortPack" ${count < 2 ? 'disabled' : ''}>Sort</button>`)}
  <div class="pGrid" id="packGrid"></div>
+ ${inspect ? '<div class="pScroll" id="packBuffs" tabindex="0" hidden></div>' : ''}
  <div class="pInspect"><div id="itemInfo" aria-live="polite"></div><button id="packAction" class="pSmall" hidden></button></div>
  </article>`;
 }

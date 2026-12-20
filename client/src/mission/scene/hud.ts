@@ -26,6 +26,7 @@ import type { Gun, Step } from '../run.ts';
 import { gold, ice, ink, rect, red, text, white } from './draw.ts';
 import { damageFilm, feedback } from './feedback.ts';
 import { Arms } from './elsewhere.ts';
+import { fieldBuffs } from '../arms/weaponBuffs.ts';
 import { ctx, edge, g, near, outside, padMode, profile, readTag, run, touchMode } from './frame.ts';
 import { angle, atan2, clamp, fragClock, fragSteps, lostTeam, pi, stampMask } from './shared.ts';
 import { passage, passageHint, routeFloor, routeLength } from './passage.ts';
@@ -196,7 +197,7 @@ export function hud(target = -1) {
   const supply = run.support?.crate;
   const collecting = supply && near(supply.x, supply.z) < 2.8;
   damageFilm();
-  Arms.draw(ctx, state, edge);
+  Arms.draw(ctx, state, edge, fieldBuffs(run, touchMode));
   feedback();
   fragReadout();
   traversalHud();

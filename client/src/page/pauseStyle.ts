@@ -102,6 +102,16 @@ export const pauseStyle = `
 #pause #packAction{color:var(--gold)}
 #pause .pScroll{overflow:auto;overscroll-behavior:contain}
 #pause .pScroll .pLine{margin-bottom:1em}
+#pause #packBuffs{flex:1;min-height:0}
+#pause .sfBuffs{padding:.1em .86em .47em;border:1px solid var(--line);background:#0a121e;overflow-wrap:anywhere}
+#pause .sfBuffs .sfPerksTitle{margin:.5em 0}
+#pause .sfBuffs h3{color:var(--gold)}
+#pause .sfBuffs small{color:var(--muted);font:1em var(--small)}
+#pause .sfBuff{position:relative;display:flex;align-items:center;gap:.61em;padding:.45em .65em;background:#112235;margin:.23em 0}
+#pause .sfBuff svg{width:1.49em;color:var(--fx);flex:none}
+#pause .sfBuff span{display:block;color:#c5d6e6;font-size:.94em}
+#pause .sfBuff i{position:absolute;bottom:0;left:0;height:2px;background:var(--fx)}
+#pause .sfBuff strong{margin-left:auto;color:var(--fx);font:1em var(--small);white-space:nowrap;flex:none}
 #pause .pName{background:#0b1622 url(${artAt('pause/backdrops')}) 0 0 / 800% 1000% no-repeat;image-rendering:pixelated;padding:1em 1.25em;margin:0 0 1em;aspect-ratio:4;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
 #pause .objective small,#pause .liveNote span,#pause .record span,#pause .ord span{color:var(--gold);font:1em var(--small);text-transform:uppercase}
 #pause .objective h2{margin:.25em 0 .5em;white-space:normal}
