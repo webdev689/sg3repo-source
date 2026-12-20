@@ -1,4 +1,4 @@
-import type { View } from '../platform/messages.ts';
+import type { View } from './messages.ts';
 
 /**
  * The canvas's drawing size for `view`, shrunk, keeping its shape, so neither side passes `most` device pixels (the

@@ -3,6 +3,7 @@
 // single transparent pixel while idle, with no repeated draws. No frame uploads a copy of the HUD.
 import type { Stamps } from '../gpu/gpuTimer.ts';
 import { configureCanvas } from '../gpu/start.ts';
+import { CRISP } from '../platform/crisp.ts';
 import { TRANSMIT } from '../gpu/passage.ts';
 import { BUFFER_USAGE, TEXTURE_USAGE } from '../gpu/usage.ts';
 import { REF_SCREEN, type Screen } from '../mission/scene/screen.ts';
@@ -25,8 +26,9 @@ struct Out {
   return out;
 }
 
+${CRISP}
 @fragment fn shown(in: Out) -> @location(0) vec4f {
-  return textureSample(picture, sampled, in.uv);
+  return crisp(picture, sampled, in.uv);
 }
 
 ${TRANSMIT}
@@ -70,14 +72,18 @@ export class Layers {
   private readonly transfer: GPURenderPipeline;
   private readonly phase: GPUBuffer;
   private readonly passGroup: GPUBindGroup;
-  private readonly square: GPUSampler;
+  private readonly even: GPUSampler;
   private groups: readonly [GPUBindGroup, GPUBindGroup];
+  /** The foreground's picture at the layers' size, drawn across the foreground at the screen's size. */
+  private held?: { texture: GPUTexture; group: GPUBindGroup };
+  private readonly screen: OffscreenCanvas;
 
   /** The stack on `device`, shown on `canvas`, which it configures, with the 2D layer on `overlay`, sized for the
    *  reference's screen until `fit`. */
   constructor(device: GPUDevice, canvas: OffscreenCanvas, overlay: OffscreenCanvas, foreground: OffscreenCanvas) {
     this.foreground = foreground;
     foreground.width = foreground.height = 1;
+    this.screen = canvas;
     this.device = device;
     this.context = configureCanvas(device, canvas);
     const drawn = overlay.getContext('2d');
@@ -109,7 +115,7 @@ export class Layers {
       layout: this.transfer.getBindGroupLayout(0),
       entries: [{ binding: 2, resource: { buffer: this.phase } }],
     });
-    this.square = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest' });
+    this.even = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     [this.world, this.bridge, this.groups] = this.sized(REF_SCREEN);
   }
 
@@ -142,8 +148,28 @@ export class Layers {
           { binding: 1, resource: sampler },
         ],
       });
-    const groups = [group(world, this.square), group(bridge, this.square)] as const;
+    const groups = [group(world, this.even), group(bridge, this.even)] as const;
     return [world, bridge, groups] as const;
+  }
+
+  /** The foreground's held picture, made again at the layers' size where it changed. */
+  private heldAtSize() {
+    const { width, height } = this.world;
+    if (this.held?.texture.width === width && this.held.texture.height === height) return this.held;
+    this.held?.texture.destroy();
+    const texture = this.device.createTexture({
+      size: [width, height],
+      format: navigator.gpu.getPreferredCanvasFormat(),
+      usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.renderAttachment,
+    });
+    const group = this.device.createBindGroup({
+      layout: this.pipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: texture.createView() },
+        { binding: 1, resource: this.even },
+      ],
+    });
+    return (this.held = { texture, group });
   }
 
   /** The crossing passes in front of the film. The scan also covers any on-screen prompts or subtitles. */
@@ -173,14 +199,17 @@ export class Layers {
 
     const crossing = showing.crossing && !showing.bridgeHidden;
     if (crossing || transferAge >= 0) {
-      if (this.foreground.width !== this.world.width) this.foreground.width = this.world.width;
-      if (this.foreground.height !== this.world.height) this.foreground.height = this.world.height;
-      this.front ??= configureCanvas(this.device, this.foreground, 'premultiplied');
-      const front = begin(this.front, [0, 0, 0, 0]);
+      // Drawn at the layers' size, as the reference drew it, then across the screen with even pixels like the rest.
+      const held = this.heldAtSize();
+      const ahead = encoder.beginRenderPass({
+        colorAttachments: [
+          { view: held.texture.createView(), loadOp: 'clear', clearValue: [0, 0, 0, 0], storeOp: 'store' },
+        ],
+      });
       if (crossing) {
-        front.setPipeline(this.pipeline);
-        front.setBindGroup(0, bridge);
-        front.draw(3);
+        ahead.setPipeline(this.pipeline);
+        ahead.setBindGroup(0, bridge);
+        ahead.draw(3);
       }
       if (transferAge >= 0) {
         this.device.queue.writeBuffer(
@@ -188,10 +217,18 @@ export class Layers {
           0,
           new Float32Array([transferAge, Number(steady), this.world.width / this.world.height, 0]),
         );
-        front.setPipeline(this.transfer);
-        front.setBindGroup(0, this.passGroup);
-        front.draw(3);
+        ahead.setPipeline(this.transfer);
+        ahead.setBindGroup(0, this.passGroup);
+        ahead.draw(3);
       }
+      ahead.end();
+      if (this.foreground.width !== this.screen.width) this.foreground.width = this.screen.width;
+      if (this.foreground.height !== this.screen.height) this.foreground.height = this.screen.height;
+      this.front ??= configureCanvas(this.device, this.foreground, 'premultiplied');
+      const front = begin(this.front, [0, 0, 0, 0]);
+      front.setPipeline(this.pipeline);
+      front.setBindGroup(0, held.group);
+      front.draw(3);
       front.end();
     } else if (this.front && (this.foreground.width !== 1 || this.foreground.height !== 1)) {
       // The page can keep compositing the last frame from an unconfigured offscreen canvas.

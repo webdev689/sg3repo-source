@@ -28,7 +28,8 @@ test('the hull crosses over the title and one transparent pixel retires a full-c
   const clears: GPUColor[] = [];
   const context = new ContextForTests(),
     front = new ContextForTests();
-  const canvas = { getContext: () => context } as unknown as OffscreenCanvas;
+  const canvas = { getContext: () => context, width: 1280, height: 720 } as unknown as OffscreenCanvas;
+  const made: number[][] = [];
   const foreground = { getContext: () => front } as unknown as OffscreenCanvas;
   const overlay = { getContext: () => ({ setTransform() {} }) } as unknown as OffscreenCanvas;
   const encoder = {
@@ -61,12 +62,10 @@ test('the hull crosses over the title and one transparent pixel retires a full-c
     createBuffer() {},
     createBindGroup() {},
     createSampler() {},
-    createTexture: ({ size }: { size: number[] }) => ({
-      width: size[0],
-      height: size[1],
-      createView() {},
-      destroy() {},
-    }),
+    createTexture: ({ size }: { size: number[] }) => {
+      made.push(size);
+      return { width: size[0], height: size[1], createView: () => 'held', destroy() {} };
+    },
     createCommandEncoder: () => encoder,
     queue: { writeBuffer() {}, submit() {} },
   } as unknown as GPUDevice;
@@ -74,12 +73,15 @@ test('the hull crosses over the title and one transparent pixel retires a full-c
   const none = () => undefined;
   const deck = { screenHidden: true, bridgeHidden: false };
   layers.draw({ ...deck, crossing: true }, none);
-  assert.deepEqual(passes.splice(0), ['premultiplied/shown']);
-  assert.equal(foreground.width, REF_SCREEN.width);
+  // Drawn at the layers' size, then across the foreground at the screen's.
+  assert.deepEqual(passes.splice(0), ['held/shown', 'premultiplied/shown']);
+  assert.deepEqual(made.at(-1), [REF_SCREEN.width, REF_SCREEN.height]);
+  assert.deepEqual([foreground.width, foreground.height], [1280, 720]);
   layers.fit({ ...REF_SCREEN, width: 1040 });
   layers.draw(deck, none, 1.5);
-  assert.deepEqual(passes.splice(0), ['opaque/shown', 'premultiplied/transfer']);
-  assert.equal(foreground.width, 1040);
+  assert.deepEqual(passes.splice(0), ['opaque/shown', 'held/transfer', 'premultiplied/shown']);
+  assert.deepEqual(made.at(-1), [1040, REF_SCREEN.height]);
+  assert.equal(foreground.width, 1280);
   clears.length = 0;
   layers.draw(deck, none);
   assert.deepEqual(passes.splice(0), ['opaque/shown']);
@@ -91,6 +93,6 @@ test('the hull crosses over the title and one transparent pixel retires a full-c
   assert.deepEqual(clears, []);
   assert.deepEqual(passes.splice(0), ['opaque/shown']);
   layers.draw(deck, none, 0.25);
-  assert.equal(foreground.width, 1040);
-  assert.deepEqual(passes.splice(0), ['opaque/shown', 'premultiplied/transfer']);
+  assert.equal(foreground.width, 1280);
+  assert.deepEqual(passes.splice(0), ['opaque/shown', 'held/transfer', 'premultiplied/shown']);
 });

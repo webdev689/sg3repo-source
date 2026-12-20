@@ -4,7 +4,7 @@
 // way `frame(t)` does: not while it is paused or down. Loaded by the thread's entry while the device is asked for.
 import { realClock } from '../../../shared/rooms/clock.ts';
 import { ROOM_NAMES } from '../../../shared/rooms/roomNames.ts';
-import { sizeCanvas } from '../gpu/canvasSize.ts';
+import { sizeCanvas } from '../platform/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { GpuTimer } from '../gpu/gpuTimer.ts';
 import { missionTransfer } from '../gpu/passage.ts';
