@@ -11,6 +11,11 @@ timing off and the music inside broken. Asked which sound the game should have, 
 > "Lets go back and do an audio pass ourselves. Revert to our original theme and lets improve everything here along with
 > a proper integration of freesound. Ill make picks"
 
+On the picking page the owner picked, for 27 sounds, the very recording the game's take was made from. Asked whether
+the game should play those recordings raw or its edited takes of them, the owner answered
+
+> "Keep the game's take"
+
 ## What it settles
 
 - The game goes back to its original theme: the opening's own score from Opening Kit v8, and the 66 takes of the v3
@@ -19,6 +24,8 @@ timing off and the music inside broken. Asked which sound the game should have, 
   ([[The Original Audio v15 Mix]]).
 - The pass brings Freesound in properly.
 - The owner picks the sounds.
+- Where the owner's pick is the recording the game's take was made from, the game keeps its edited take: only the
+  owner's 16 new picks come in.
 
 Links: [[The Hollow Orbit's Parts]], [[Rebuilding the Audio]], [[Checking the Stargrim Builds]],
 [[The Original Audio v15 Mix]], [[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]]
@@ -33,3 +40,4 @@ Each is the owner's to change.
 | The v3 takes play at the levels and variation the game gave them on 18 December, mono takes 3 dB up to make up for the centred panner | The Hollow Orbit |
 | v15 stays saved, its hashes in git, and is no longer played | The art |
 | Freesound sounds come in under CC0 only, as the v3 takes did, so the game owes no credit | [[Picking Sounds on Freesound]] |
+| Each new pick is cut to where it sounds, made mono and set to the loudness of the take it replaces, held 1 dB under full scale; the hum's loop crossfades over 1.5 seconds | [[Picking Sounds on Freesound]] |

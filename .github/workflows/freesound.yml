@@ -95,14 +95,15 @@ jobs:
           fi
           for file in stage/*; do
             name=$(basename "$file")
-            if [ -L "$file" ] || [ "$(sha256sum < "$file" | cut -c1-64).mp3" != "$name" ]; then
+            if [ -L "$file" ] || ! [[ "$name" =~ ^$(sha256sum < "$file" | cut -c1-64)\.(mp3|wav)$ ]]; then
               echo "::error::$name is not named by its bytes: nothing is sent."
               exit 1
             fi
           done
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets/stargrim-art/objects"
           for file in stage/*; do
+            type=audio/mpeg; [ "${file##*.}" = wav ] && type=audio/wav
             curl -fsS --retry 5 --retry-all-errors -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-              -H 'Content-Type: audio/mpeg' --data-binary "@$file" "$api/$(basename "$file")" > /dev/null
+              -H "Content-Type: $type" --data-binary "@$file" "$api/$(basename "$file")" > /dev/null
             echo "sent $(basename "$file")"
           done
