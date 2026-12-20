@@ -1,4 +1,4 @@
-// The story controls film, boss and exterior music. Inside the wreck a nearby, exposed
+// The story controls films, the boss and the siege. Inside the wreck a nearby, exposed
 // threat can interrupt the exploration bed. Crossing a scene boundary needn't start a fight.
 import { runs } from '../mission/passages.ts';
 import { phases } from '../mission/scene/shared.ts';
@@ -63,6 +63,7 @@ function atmosphere(run: Listener) {
 
 export class ThreatMusic {
   private until = -Infinity;
+  private fieldUntil = -Infinity;
   private previous = -Infinity;
   private cue = '';
 
@@ -70,8 +71,23 @@ export class ThreatMusic {
   update(run: Listener): string | undefined {
     const before = this.cue;
     if (!variable.includes(run.step) || run.dead || run.contactClosed || run.t < this.previous) this.until = -Infinity;
+    if (run.step !== 'pad' || run.dead || run.t < this.previous) this.fieldUntil = -Infinity;
     this.previous = run.t;
-    if (variable.includes(run.step)) {
+    if (run.step === 'pad') {
+      // Keep the sky theme over the reveal. Lift only on the visible aiming glint
+      // or actual contact. A 6.4-second tail rides out a reload or a dash between
+      // barriers, then leaves the flats quiet again if the firing line has broken.
+      if (
+        !run.dead &&
+        run.host.some((foe) => {
+          if (foe.kind !== 'soldier' || foe.t < 0) return false;
+          if (foe.hp <= 0) return foe.downAt !== null && run.t - foe.downAt < 0.1;
+          return foe.hurt > 0 || (foe.status === 'attack' && foe.age >= 0.28);
+        })
+      )
+        this.fieldUntil = run.t + 6.4;
+      this.cue = run.t < this.fieldUntil ? 'siege' : 'sky';
+    } else if (variable.includes(run.step)) {
       const range = run.t < this.until ? 21 : 15;
       if (
         // The opening is scored to the pressure lock, not the first pair of vent scouts.
@@ -96,6 +112,6 @@ export class ThreatMusic {
   }
 
   scene(step: Step): string {
-    return (variable.includes(step) || step === 'search') && this.cue ? this.cue : phases[step];
+    return (variable.includes(step) || step === 'search' || step === 'pad') && this.cue ? this.cue : phases[step];
   }
 }

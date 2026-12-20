@@ -1,0 +1,198 @@
+// Third-person Traversal v5, using its native rig, layers and equipment slots.
+// The checked modules are embedded in this process. No project JS is evaluated at runtime.
+const initialized = new Map();
+function lookup(path) {
+  if (!initialized.has(path)) {
+    const module = { exports: {} };
+    initialized.set(path, module);
+    modules[path](module, lookup);
+  }
+  return initialized.get(path).exports;
+}
+const T = lookup('./runtime.cjs');
+const key = process.argv[2];
+const factions = lookup('../Assets/factions.json');
+const faction = key === 'Free' ? 0 : factions.findIndex(({ short }) => short === key.split('/')[0]);
+const { sizes } = factions[faction];
+const bytes = require('node:zlib').inflateSync(Buffer.from(actorArt[faction], 'base64'));
+let offset = 0;
+const actor = {};
+for (const [index, name] of ['body', 'hat', 'cut', 'limbs'].entries()) {
+  actor[name] = new Uint32Array(bytes.buffer, bytes.byteOffset + offset, sizes[index]);
+  offset += 4 * sizes[index];
+}
+if (offset !== bytes.length) throw Error('Invalid Traversal actor art');
+const gun = key.endsWith('/Gatling') ? 'Gatling' : key.split('/')[0];
+const empty = gun === 'Free';
+const newer = gun === 'Dorset' || gun === 'Saturnian';
+const clips = {};
+const ids = ['crouch', 'stand', 'low', 'creep', 'slide', 'jump', 'boost', 'mantle', 'climb'];
+if (!empty) ids.push('aim', 'release', 'ads', 'fire', 'reload', 'aimWalk', 'aimWalkFire', 'walkRaise', 'walkLower');
+// Only the original loadouts have authored hand-to-back weapon transfers.
+if (!empty && !newer) ids.push('stow', 'draw', 'lowStow', 'lowDraw');
+const adaptations = newer ? { fire: gun === 'Dorset' ? 7 : 6, reload: gun === 'Dorset' ? 32 : 27 } : {};
+const values = [];
+const frames = [];
+const palette = [];
+const keys = new Map();
+const poses = new Map();
+
+function mark(pixel, uv, tone) {
+  const x = uv & 255,
+    y = (uv >> 8) & 255;
+  const head = uv >>> 16 === 65535 && x >= 40 && x <= 56 && y >= 11 && y <= 25;
+  const shade = pixel && pixel !== tone ? 1 + Math.min(6, Math.round((pixel & 255) / 40)) : 0;
+  const tag = (head ? x + 96 * y : 0) | (shade << 16);
+  const pair = pixel + tag * 4294967296;
+  let id = keys.get(pair);
+  if (id === undefined) {
+    id = keys.size;
+    if (id > 65535) throw Error('Traversal colour overflow');
+    keys.set(pair, id);
+    palette.push(pixel, tag);
+  }
+  return id;
+}
+
+// Each frame holds the muzzle and a sequence of nonempty runs inside
+// the same 96×80 canvas. Head coordinates can uncover the original vest.
+function record(base, uv, tone) {
+  const [x, y] = base.muzzle ?? base.contacts[2][3];
+  if (!Number.isFinite(x) || !Number.isFinite(y)) throw Error('Invalid traversal muzzle');
+  const start = values.length;
+  values.push((Math.round(x) & 255) | (Math.round(y) << 8));
+  let count = 0;
+  for (let i = 0; i < base.cell.length; ++i) {
+    if (!(base.cell[i] || uv.cell[i])) {
+      count = 0;
+      continue;
+    }
+    if (!count) {
+      values.push(i + 1, 0);
+      count = values.length - 1;
+    }
+    values[count]++;
+    values.push(mark(base.cell[i], uv.cell[i], tone.cell[i]));
+  }
+  values.push(0);
+  // Stand reverses crouch, the same stride follows several transitions,
+  // and unarmed ledge grips are reused. Share only byte-identical poses.
+  const bytes = new Uint16Array(values.slice(start));
+  const signature = Buffer.from(bytes.buffer).toString('latin1');
+  const previous = poses.get(signature);
+  if (previous === undefined) poses.set(signature, start);
+  else values.length = start;
+  frames.push(previous ?? start);
+}
+
+function player(dir, tone, uv, boost) {
+  const handle = T.create(
+    { [faction]: actor },
+    {
+      faction,
+      d: dir,
+      tone,
+      uv,
+      helmet: 0,
+      armed: !empty && !newer,
+      pack: boost ? 'boost' : 'none',
+      primary: null,
+      weapon: empty || newer ? 'Claret' : key.split('/')[1],
+    },
+  );
+  const adapt = newer ? dualMotion(module.exports, key, dir, tone, uv) : null;
+  return (id) => {
+    const clip = handle(id);
+    const length = adaptations[id] ?? clip.frames;
+    function cel(f) {
+      const raw = clip.raw(f);
+      const result = adapt && id !== 'mantle' && id !== 'climb' ? adapt(id, f, length, raw.motion) : raw;
+      // Keep the back mount and exhaust from the traversal pass. The two
+      // later rifles are already flattened by the HipFire renderer.
+      const pixels = result.cell;
+      for (let i = 0; i < pixels.length; ++i) {
+        if (adapt && boost && raw.overlay[i]) pixels[i] = raw.overlay[i];
+        if (raw.rear && !pixels[i]) pixels[i] = raw.rear[i];
+        const effect = result === raw || boost || id === 'slide' ? raw.fx[i] : 0;
+        if (effect) pixels[i] = effect;
+      }
+      return result;
+    }
+    return { length, cel };
+  };
+}
+function cast(boost) {
+  return Array.from({ length: 8 }, (_, d) => [
+    player(d, 2, false, boost),
+    player(d, 2, true, boost),
+    player(d, 5, false, boost),
+  ]);
+}
+const normal = cast(false),
+  boost = cast(true);
+for (const id of ids) {
+  const begin = frames.length;
+  for (const variants of id === 'boost' ? boost : normal) {
+    const [body, uv, other] = variants.map((v) => v(id));
+    clips[id] = [begin, body.length];
+    for (let f = 0; f < body.length; ++f) record(body.cel(f), uv.cel(f), other.cel(f));
+  }
+}
+if (values.length % 2) values.push(0);
+const meta = JSON.stringify({ gun, clips, count: frames.length, runs: values.length, colours: keys.size });
+const header = Buffer.alloc(4 + Math.ceil(meta.length / 4) * 4, 32);
+header.writeUInt32LE(header.length);
+header.write(meta, 4);
+for (const chunk of [header, new Uint32Array(frames), new Uint16Array(values), new Uint32Array(palette)])
+  process.stdout.write(Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength));
+
+// Sentry and Furrow arrived after Traversal v5. Their original actors solve
+// the weapon and both hands over the v5 motion sampled at the 20 Hz clock.
+function dualMotion(live, key, dir, tone, uv) {
+  const travel = {};
+  const render = live.create(key, { tone, uv, travel });
+  const { ms, duration, aimFire } = live.weapons[key];
+  const ease = (t) => live.ease(Math.min(1, Math.max(0, t)));
+  const noFX = new Uint32Array(96 * 80);
+  function exposure(clock, times) {
+    for (let i = 0; i < times.length; i++) {
+      if (clock < times[i]) return i;
+      clock -= times[i];
+    }
+    return times.length - 1;
+  }
+  const reload =
+    key === 'Dorset/Sentry'
+      ? [
+          94, 36, 36, 54, 44, 34, 34, 34, 34, 32, 30, 30, 30, 32, 52, 52, 40, 42, 40, 40, 40, 40, 40, 44, 44, 36, 44,
+          34, 36, 50, 56, 28, 40, 46, 62, 100,
+        ]
+      : [
+          48, 52, 56, 46, 34, 50, 46, 46, 38, 38, 38, 52, 26, 28, 30, 34, 38, 42, 46, 60, 64, 52, 42, 30, 34, 40, 46,
+          52, 52, 52,
+        ];
+  return function (id, index, count, motion) {
+    travel.motion = motion;
+    travel.drop = motion.weaponDrop || 0;
+    if (id === 'jump' || id === 'boost') {
+      // Runtime's lift, thrust and landing pulse relative to takeoff at 5.
+      const land = id === 'boost' ? 26 : 17;
+      const lift = ease((index - 3) / 5) * (1 - ease((index - land + 4) / 6));
+      const impact = Math.max(0, 1 - Math.abs(index - land - 2) / 4);
+      travel.drop = Math.min(1, 0.85 * lift + 0.23 * motion.thrust + 0.54 * impact);
+    }
+    const raising = id === 'aim' || id === 'walkRaise';
+    const lowering = id === 'release' || id === 'walkLower';
+    const shot = id === 'aimWalkFire' ? index - 3 : id === 'fire' ? index : -1;
+    const aimed = id === 'ads' || id === 'aimWalk' || id === 'fire' || id === 'aimWalkFire';
+    const a = raising ? ease(index / 6) : lowering ? 1 - ease(index / 6) : Number(aimed);
+    const state = { dir, a };
+    if (shot >= 0 && shot * 50 < duration) state.f = shot === 0 ? aimFire : exposure(shot * 50, ms);
+    if (id === 'reload') {
+      state.clip = 'Reload';
+      state.f = index === count - 1 ? reload.length - 1 : exposure(index * 50, reload);
+    }
+    const cell = render.cell(state);
+    return { cell: live.flat(cell), fx: noFX, muzzle: cell.anchor[0] };
+  };
+}

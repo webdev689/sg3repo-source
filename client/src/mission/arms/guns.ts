@@ -110,6 +110,8 @@ export const fragRelease = { x: 490, y: 134, depth: 0.73 };
 
 /** The game's snapshot of the player's hands, as `Arms.draw` and `Arms.muzzle` read it. */
 export interface WeaponState {
+  /** The world actor is holding the weapon, so only draw the instrument panel. */
+  outsideView?: boolean;
   motion?: Player['motion'];
   bloom?: number;
   gripPoint?: Projected;

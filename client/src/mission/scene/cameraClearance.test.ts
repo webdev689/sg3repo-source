@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Run } from '../run.ts';
+import { cameraClearance, deckClearance, shotClearance } from './cameraClearance.ts';
+
+function room(patch: Partial<Run> = {}) {
+  return { step: 'search', walls: [], ramps: [], cover: [], craters: [], ...patch } as Run;
+}
+const at = (x: number, z: number, y = 1.62) => ({ x, y, z });
+const close = (value: number, expected: number, tolerance = 1e-6) =>
+  assert.ok(Math.abs(value - expected) < tolerance, `${value} versus ${expected}`);
+
+test('a diagonal shoulder switch cannot cross a thin bulkhead, but the hole opens on the breach tick', () => {
+  const seal: Run['walls'][number] = { x: 0.95, z: 198, w: 0.1, d: 0.6, high: 4.83, broken: -1, kind: 'frag' };
+  const run = room({ walls: [seal] });
+  const eye = at(0, 197),
+    offset = at(2, 199);
+  close(cameraClearance(run, eye, offset), 0.375);
+  close(shotClearance(run, eye, offset), 0.45);
+  seal.broken = 0;
+  assert.equal(cameraClearance(run, eye, offset), 1);
+  assert.equal(shotClearance(run, eye, offset), 1);
+});
+
+test('a standing look clears the seat, a low carry does not, and the bus opens at the flash', () => {
+  const run = room({ rescue: { phase: 'carry', age: 1 } });
+  assert.equal(cameraClearance(run, at(0, 430), at(0.6, 433, 2.1)), 1);
+  close(cameraClearance(run, at(0, 429, 1.2), at(0, 432, 1.2)), 1.13 / 3);
+  close(cameraClearance(run, at(-1, 434), at(-1, 437)), 1.1 / 3);
+  const from = at(1, 427.6),
+    to = at(1, 424.6);
+  const confined = cameraClearance(run, from, to);
+  close(confined, 1.07 / 3);
+  run.rescue = { phase: 'blast', age: 0.519 };
+  assert.equal(cameraClearance(run, from, to), confined);
+  run.rescue = { phase: 'blast', age: 0.52 };
+  assert.equal(cameraClearance(run, from, to), 1);
+});
+
+test('the intake shutter, moving vault leaves and fixed jambs clip independently', () => {
+  const run = room({ contactClosed: true });
+  close(cameraClearance(run, at(0, 285), at(0, 282)), 0.67 / 3);
+  close(shotClearance(run, at(0, 285), at(0, 282)), 0.82 / 3);
+  run.contactClosed = false;
+  assert.equal(cameraClearance(run, at(0, 285), at(0, 282)), 1);
+  // A shoulder touching the trim can look back across the room, but not through it.
+  assert.equal(cameraClearance(run, at(2.7, 284.6), at(0, 284.6)), 1);
+  assert.equal(cameraClearance(run, at(2.7, 284.6), at(4, 284.6)), 0);
+  assert.equal(cameraClearance(run, at(2.7, 284.6), at(2.7, 282)), 0);
+  run.door = 0;
+  close(cameraClearance(run, at(0, -78), at(0, -81)), 1.26 / 3);
+  run.door = 0.565;
+  assert.equal(cameraClearance(run, at(0, -78), at(0, -81)), 1);
+  assert.ok(cameraClearance(run, at(1.6, -78), at(1.6, -81)) < 1);
+  run.door = 1;
+  assert.equal(cameraClearance(run, at(1.6, -78), at(1.6, -81)), 1);
+  assert.ok(cameraClearance(run, at(2.6, -78), at(2.6, -81)) < 1);
+});
+
+test('passage sides clip transverse travel and catch a bend between two clear endpoints', () => {
+  const run = room();
+  close(cameraClearance(run, at(0, 418), at(-2, 418)), 1.28 / 2);
+  close(shotClearance(run, at(0, 418), at(-2, 418)), 1.43 / 2);
+  const from = at(-1.1, 414),
+    to = at(-1.9, 412);
+  assert.equal(cameraClearance(run, from, from), 1);
+  assert.equal(cameraClearance(run, to, to), 1);
+  close(cameraClearance(run, from, to), 0.18 / 0.8);
+  close(shotClearance(run, from, to), 0.33 / 0.8);
+  assert.ok(cameraClearance(run, to, from) < 0.5);
+});
+
+test('the floor follows the grade, and only the torn section has no crown', () => {
+  const run = room();
+  const from = at(-4.5, 408, 2),
+    to = at(-4.5, 408, -1);
+  close(shotClearance(run, from, to), 1.2 / 3);
+  close(cameraClearance(run, from, to), (1.2 - 0.15 * Math.hypot(1, 0.16)) / 3);
+  close(shotClearance(run, at(0, 418, 2), at(0, 418, 5)), (4.2542 - 2) / 3);
+  assert.equal(cameraClearance(run, at(-15, 8, 5), at(-15, 8, 9)), 1);
+});
+
+test('a level camera cannot cut through a ramp crest that it clears at both ends', () => {
+  const run = room({
+    ramps: [
+      { x0: 10.8, x1: 14.2, y0: 0, y1: 1.2, z0: 189, z1: 204 },
+      { x0: 14.2, x1: 15.6, y0: 1.2, y1: 1.2, z0: 189, z1: 204 },
+      { x0: 15.6, x1: 19, y0: 1.2, y1: 0, z0: 189, z1: 204 },
+    ],
+  });
+  const start = at(10.8, 196, 0.75),
+    end = at(19, 196, 0.75);
+  close(shotClearance(run, start, end), ((0.75 / 1.2) * 3.4) / 8.2);
+  assert.ok(cameraClearance(run, start, end) < shotClearance(run, start, end));
+  close(cameraClearance(run, at(23, 191), at(23, 188)), 1.01 / 3);
+  close(cameraClearance(run, at(7, -67), at(9, -67)), 0.59 / 2);
+});
+
+test('damaged cover, the relay and deformed ground affect exterior camera distance', () => {
+  const cover = { x: 5, z: -110, hp: 1, high: 1.8, side: false, at: 0, dx: 0, dz: 0, scar: 0 };
+  const run = room({ step: 'siege', cover: [cover], craters: [{ x: 3, z: -107, radius: 2, depth: 0.36 }] });
+  const eye = at(5, -109),
+    end = at(5, -112);
+  close(shotClearance(run, eye, end), 0.66 / 3);
+  close(cameraClearance(run, eye, end), 0.51 / 3);
+  cover.hp = 0;
+  assert.equal(cameraClearance(run, eye, end), 1);
+  close(cameraClearance(run, at(0, -101, 1), at(0, -101, -1)), (1 - 0.122 - 0.15) / 2, 0.001);
+  close(cameraClearance(run, at(3, -107, 1), at(3, -107, -1)), (1 + 0.36 - 0.15) / 2, 0.001);
+  close(cameraClearance(run, at(0, -88), at(0, -85)), 1.68 / 3);
+});
+
+test('drill and orbit cameras use their own hulls where campaign passage coordinates overlap', () => {
+  const drill = room();
+  assert.equal(cameraClearance(drill, at(0, 0), at(0, 3), true), 1);
+  close(cameraClearance(drill, at(0, 0), at(-4, 0), true), 2.9 / 4);
+  const orbit = room({ step: 'orbit' });
+  assert.equal(cameraClearance(orbit, at(0, -6.15), at(0, -3)), 1);
+  close(cameraClearance(orbit, at(0, 3), at(-3, 3)), 1.75 / 3);
+  close(cameraClearance(orbit, at(0, 4), at(0, 4, 4)), (3.23 - 0.15 - 1.62) / (4 - 1.62));
+  const table = { x: 0, z: -11.3, w: 2.86, d: 1.57 };
+  close(deckClearance(at(0, -9), at(0, -12), [table]), (2.3 - 0.785 - 0.15) / 3);
+});

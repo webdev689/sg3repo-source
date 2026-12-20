@@ -1,10 +1,14 @@
 // The mission and the game share the page's context, mixer, studio masters and voice budget.
-import type { BlurbLine, ScoreCommand } from '../platform/messages.ts';
-import { blend, release, fadeOut, wire, link, gainOn, type Buses, type Voice, type Loop } from './scoreMixer.ts';
+import type { BlurbLine, FallSound, RescueSound, ScoreCommand } from '../platform/messages.ts';
+import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn } from './scoreMixer.ts';
+import type { Buses, Effect, Loop } from './scoreMixer.ts';
+import { RescueMix } from './rescueMix.ts';
+import { AssaultSound } from './assaultSound.ts';
 import { DialogueEffects } from './dialogueEffects.ts';
 import { BlurbPlayer } from './blurb.ts';
 import { contactPan, isContact } from './contactSound.ts';
 import { HomeScore } from './homeScore.ts';
+import { fieldSound, FoleyBank } from './foley.ts';
 import { AudioBank, fetchAudio, type LoadAudio, type Sample } from './audioBank.ts';
 import {
   Contacts,
@@ -47,7 +51,8 @@ export class Score {
   private audio: ScoreAudio | null = null;
   private buses: Buses | null = null;
   private bank: AudioBank | null = null;
-  private readonly active = new Map<AudioBufferSourceNode, Voice & { readonly effect: string }>();
+  private foley: FoleyBank | null = null;
+  private readonly active = new Map<AudioBufferSourceNode, Effect>();
   private readonly last = new Map<string, number>();
   private readonly contacts = new Contacts();
   private track: Loop | null = null;
@@ -59,6 +64,9 @@ export class Score {
   private level = 1;
   private voiceLevel = 1;
   private dialogue: DialogueEffects | null = null;
+  private readonly focus = new SpeechFocus();
+  private rescueMix: RescueMix | null = null;
+  private readonly assault = new AssaultSound();
   private speaker: BlurbPlayer | null = null;
   private target = '';
   private arrival: HomeScore | null = null;
@@ -88,6 +96,7 @@ export class Score {
         this.buses = wire(audio, this.level, this.voiceLevel);
         this.speaker = new BlurbPlayer(audio, this.buses.speech);
         this.bank = new AudioBank(audio, this.load, true);
+        if (this.foley) this.aftermath('prepare');
         this.dialogue = new DialogueEffects(audio, this.buses.dry, this.bank, this.load);
         this.transition();
         this.warming = this.bank.warm().catch((error: unknown) => {
@@ -111,19 +120,15 @@ export class Score {
     this.dialogue?.follow(line, offset, gain, pan, when);
     if (!line) this.speaker?.stop(when);
     else this.speaker?.play(line, offset, gain, pan, when);
-    const param = this.buses?.focus.gain;
-    if (!param || !this.audio) return;
-    const t = this.audio.currentTime;
-    const strength = line && this.speaker?.active ? Math.min(1, Math.max(0, gain) * this.voiceLevel) : 0;
-    param.cancelScheduledValues(t);
-    param.setTargetAtTime(1 - 0.46 * strength, t, strength ? 0.032 : 0.14);
-    if (line && strength) param.setTargetAtTime(1, t + Math.max(0.03, line.duration - offset), 0.23);
+    const end = line && this.speaker?.active ? when + line.duration - offset : 0;
+    if (this.buses && this.audio) this.focus.line(this.buses, this.audio.currentTime, this.voiceLevel, gain, end);
   }
 
   /** Follow the current speaker in Sol Court without restarting the line. */
   blurbMove(gain: number, pan: number): void {
     this.speaker?.move(gain, pan);
     this.dialogue?.move(gain, pan);
+    if (this.buses && this.audio) this.focus.adjust(this.buses, this.audio.currentTime, this.voiceLevel, gain);
   }
 
   /** The post-mission score is already mixed. Keep the player's master gain and audio context. */
@@ -163,6 +168,7 @@ export class Score {
       if (this.incomplete && Number.isFinite(this.retryCueAt)) this.transition();
       return;
     }
+    if (name !== 'triage' && name !== 'signal') this.rescue(null);
     this.arrival?.stop();
     if (name === 'title' || name === 'identity' || (name === 'signal' && !INTERIOR.has(this.target))) {
       if (this.audio && this.duckUntil > this.audio.currentTime) this.restoreMusic(this.audio.currentTime);
@@ -173,8 +179,9 @@ export class Score {
     // The threat detector changes the musical state of the same encounter.
     // A pending door impact or first shot still belongs to that encounter.
     const threat = INTERIOR.has(this.target) && INTERIOR.has(name);
+    const relay = (this.target === 'sky' && name === 'siege') || (this.target === 'siege' && name === 'sky');
     this.target = name;
-    if (!threat) this.generation++;
+    if (!threat && !relay) this.generation++;
     this.seq++;
     this.pending = Promise.resolve();
     this.retryCueAt = Infinity;
@@ -183,10 +190,65 @@ export class Score {
     this.transition();
   }
 
-  private cut(matches: (effect: string) => boolean, fade: number): void {
+  rescue(cue: RescueSound | null): void {
+    if (!this.audio || !this.buses || (cue && this.paused)) return;
+    if (cue) this.rescueMix ??= new RescueMix(this.audio, this.buses);
+    this.rescueMix?.follow(cue);
+    if (!cue) this.rescueMix = null;
+  }
+
+  /** The kit owns the full fall, including later breaths and landings. A finishing shot
+   *  retires just that actor's tail. The player and aircraft keep their normal priority. */
+  aftermath(cue: FallSound | 'prepare' | null): void {
+    if (!cue) {
+      this.cut((name) => fieldSound(name), 0.05);
+      for (const name of this.last.keys()) if (fieldSound(name)) this.last.delete(name);
+      this.foley = null;
+      return;
+    }
+    const bank = (this.foley ??= new FoleyBank());
+    const report = (error: unknown) => {
+      if (this.foley === bank) this.failure = String(error);
+    };
+    if (cue === 'prepare') {
+      void bank.prepare(this.load).catch(report);
+      void this.bank?.buffer('orbit.strafe').catch(report);
+      void this.bank?.buffer('orbit.panthers').catch(report);
+      return;
+    }
+    const audio = this.audio;
+    if (!audio || this.paused) return;
+    const ticket = this.generation;
+    this.cut((_name, actor) => actor === cue.actor, 0.018);
+    void bank
+      .hit(audio, this.load, cue)
+      .then((sample) => {
+        if (!sample || bank !== this.foley || ticket !== this.generation || this.paused) return;
+        // A single explosion can finish an entire fire team in one tick. Do not sum
+        // synchronized copies of a take. All shots still cancel their own old tails.
+        let count = 0;
+        for (const voice of this.active.values()) {
+          if (voice.actor !== undefined && ++count >= 6) return;
+          if (voice.src.buffer === sample.buffer && voice.start === sample.start) return;
+        }
+        this.admit('soldierFall', cue.pan, sample, audio.currentTime + 0.003, true);
+      })
+      .catch(report);
+  }
+
+  /** Keep both stereo takes on the clock through the last frame of Fletcher's pass. */
+  panthers(offset: number | null, pan: number, rear = false): void {
+    if (offset === null) return this.cut((effect) => effect === 'panthers' || effect === 'strafe', 0.054);
+    if (!this.bank || !this.audio || this.paused || !Number.isFinite(offset) || offset < 0) return;
+    this.assault.follow(this.audio, this.bank, this.active, offset, pan, rear, (name, side, sample, when) =>
+      this.admit(name, side, sample, when, true),
+    );
+  }
+
+  private cut(matches: (effect: string, actor: number | undefined) => boolean, fade: number): void {
     if (!this.audio) return;
     for (const [src, voice] of this.active) {
-      if (!matches(voice.effect)) continue;
+      if (!matches(voice.effect, voice.actor)) continue;
       release(voice, this.audio.currentTime + 0.002, fade);
       this.active.delete(src);
     }
@@ -228,14 +290,22 @@ export class Score {
       .then((sample) => {
         if (!sample || ticket !== this.generation || this.paused || (mission && this.last.get(name) !== t)) return;
         if (audio.currentTime - t > ((RANK[name] ?? 0) >= 5 ? 0.46 : 0.12)) return;
-        this.admit(name, side, sample, Math.max(t, audio.currentTime + 0.002), mission);
+        const start = Math.max(t, audio.currentTime + 0.002);
+        // If the airstrike was still being prepared, join its actual flight position.
+        this.admit(name, side, name === 'strafe' ? { ...sample, offset: start - t } : sample, start, mission);
       })
       .catch((error: unknown) => {
         if (ticket === this.generation) this.failure = String(error);
       });
   }
 
-  private admit(name: string, side: number, sample: Sample, t: number, mission: boolean): void {
+  private admit(
+    name: string,
+    side: number,
+    sample: Sample & { actor?: number; offset?: number; start?: number },
+    t: number,
+    mission: boolean,
+  ): void {
     const audio = this.audio;
     const buses = this.buses;
     if (!audio || !buses) return;
@@ -253,17 +323,31 @@ export class Score {
     }
     // A mono source loses 3 dB through the equal-power panner, even at its centre: give it back.
     const mono = sample.buffer.numberOfChannels === 1 ? Math.SQRT2 : 1;
-    const gain = gainOn(audio, sample.gain * mono * (mission ? 0.9 * (TRIM[name] ?? 1) : 1), buses.dry);
+    const bus =
+      name === 'dorsetShot'
+        ? buses.rifles
+        : name === 'panthers'
+          ? buses.motors
+          : fieldSound(name)
+            ? buses.field
+            : buses.dry;
+    const gain = gainOn(audio, sample.gain * mono * (mission ? 0.9 * (TRIM[name] ?? 1) : 1), bus);
     const panner = link(audio.createStereoPanner(), gain);
     if (isContact(name)) contactPan(name, panner.pan, side, t);
     else panner.pan.value = side;
     const src = link(audio.createBufferSource(), panner);
     src.buffer = sample.buffer;
     src.playbackRate.value = sample.rate * (mission ? 1 + (this.wobble.next() - 0.5) * 2 * (VARIATION[name] ?? 0) : 1);
-    this.active.set(src, { src, gain, effect: name });
-    if (LIFTS.includes(name)) this.surge(t);
-    const ducked = DUCK[name];
-    if (ducked) {
+    const actor = sample.actor;
+    const start = sample.start ?? t - (sample.offset ?? 0);
+    this.active.set(src, { src, gain, effect: name, pan: panner.pan, start, ...(actor !== undefined && { actor }) });
+    if ((name === 'panthers' || name === 'strafe') && sample.offset) fadeIn(gain, t);
+    if (LIFTS.includes(name)) {
+      this.lastAction = t;
+      surge(this.current, this.track, this.intensity, t);
+    }
+    const ducked = (DUCK[name] ?? 0) - (name === 'strafe' ? (sample.offset ?? 0) : 0);
+    if (ducked > 0) {
       const param = buses.score.gain;
       param.cancelScheduledValues(t);
       param.setTargetAtTime(0.57, t, 0.055);
@@ -276,7 +360,7 @@ export class Score {
       gain.disconnect();
       this.active.delete(src);
     };
-    src.start(t);
+    src.start(t, sample.offset ?? 0);
   }
 
   /** Pauses the score, suspending its audio, or plays on. */
@@ -304,8 +388,10 @@ export class Score {
   volume(level: number, speech = this.voiceLevel): void {
     if (Number.isFinite(speech)) {
       this.voiceLevel = Math.max(0, Math.min(1, speech));
-      if (this.audio && this.buses)
+      if (this.audio && this.buses) {
         this.buses.speech.gain.setTargetAtTime(this.voiceLevel, this.audio.currentTime, 0.015);
+        this.focus.adjust(this.buses, this.audio.currentTime, this.voiceLevel);
+      }
     }
     if (!Number.isFinite(level)) return;
     this.level = Math.max(0, Math.min(1, level));
@@ -488,28 +574,5 @@ export class Score {
         this.retryCueAt = audio.currentTime + 1.5;
       }
     });
-  }
-
-  private surge(t: number): void {
-    this.lastAction = t;
-    if (this.current === 'pumps') return;
-    if (!this.intensity) {
-      // The v3 battle loop carries its own percussion: lift the whole loop.
-      if (!this.track || !['hunt', 'siege', 'bulwark'].includes(this.current)) return;
-      const { gain, base } = this.track;
-      gain.gain.cancelScheduledValues(t);
-      gain.gain.setTargetAtTime(base * 1.18, t, 0.115);
-      gain.gain.setTargetAtTime(base, t + 2.1, 0.89);
-      return;
-    }
-    const { gain, base } = this.intensity;
-    if (Reflect.has(gain.gain, 'cancelAndHoldAtTime')) gain.gain.cancelAndHoldAtTime(t);
-    else {
-      const value = gain.gain.value;
-      gain.gain.cancelScheduledValues(t);
-      gain.gain.setValueAtTime(value, t);
-    }
-    gain.gain.setTargetAtTime(base * 1.32, t, 0.145);
-    gain.gain.setTargetAtTime(base * 0.21, t + 2.15, 0.86);
   }
 }

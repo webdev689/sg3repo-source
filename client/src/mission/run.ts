@@ -1,3 +1,4 @@
+import type { RescueState, SoldierState } from '../rules/mission.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
 // The rules write it as JSON with exactly these names; the scene draws from that object. The particles `fx` are the
 // one part the rules do not make: they send a burst, and the page makes its particles (`scene/burst.ts`).
@@ -40,7 +41,7 @@ export type Gun = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset' | 'Gatling';
 export type Action = 'idle' | 'fire' | 'reload' | 'equip' | 'throw' | 'frag';
 
 /** A hostile's kind; `fallen` is a lost team member's body, drawn but never spawned. */
-export type Kind = 'skitter' | 'husk' | 'bulwark' | 'fallen';
+export type Kind = 'skitter' | 'husk' | 'bulwark' | 'fallen' | 'soldier';
 
 /** The player: where they stand and look, and their health and stamina. */
 export interface Player {
@@ -98,7 +99,7 @@ export interface Echo {
 }
 
 /** A hostile. `t` runs from minus its spawn delay: it is hidden while below zero. */
-export interface Host {
+export interface Host extends SoldierState {
   kind: Kind;
   x: number;
   z: number;
@@ -120,7 +121,7 @@ export interface Host {
   /** The Bulwark's three parts' health: two shoulders and the core. */
   parts: number[];
   round: number;
-  wind: number;
+  wind: boolean;
   dealt: boolean;
   volley?: Volley | null;
   echo?: (Echo | null)[];
@@ -160,6 +161,7 @@ export interface Drop {
   vz: number;
   born: number;
   amber: boolean;
+  flight?: number;
 }
 
 /** A brood pod: where it surfaces, where its root runs from, when it hatches, and how it ended. */
@@ -292,6 +294,7 @@ export interface Site {
 
 /** The run, as the drawing reads it. */
 export interface Run {
+  rescue?: RescueState | null;
   step: Step;
   /** The mission's clock, seconds. */
   t: number;
@@ -308,6 +311,8 @@ export interface Run {
   gun: Gun | null;
   p: Player;
   host: Host[];
+  /** Interleaved Fletcher rounds on the two rotary guns, null for an unmodified fire lane. */
+  fletcher?: readonly (readonly [number, number] | null)[];
   /** The Bulwark's brood pods. */
   brood: Pod[];
   /** The particles, made by the page from the rules' bursts. */
@@ -401,6 +406,7 @@ export interface Look {
 
 /** The player's file, as `newFile()` makes it. `practice`, `drill` and `steel` live only in memory. */
 export interface Profile {
+  rescueDone?: true;
   version: 3;
   seenVault: boolean;
   /** The recovered tags, a bit each. */

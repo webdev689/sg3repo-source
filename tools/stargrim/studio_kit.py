@@ -22,10 +22,19 @@ def uses_kit(files):
     return any(name == "studio/index" for name, *_ in files)
 
 
+# The studio predates these packs. Route by staged source so a shared atlas
+# or a renamed cue always comes from the same package as its original.
+SEPARATE = (
+    "audio-v3/", "derived/score/",
+    "derived/field/", "derived/palms/", "derived/rack/", "derived/travel/",
+    "derived/rescue/", "derived/soldier/", "derived/aftermath/", "derived/foley/",
+    "vehicle/", "derived/panther/",
+)
+
+
 def held(files):
-    """The table's files the kit holds: all but the owner's v3 mix and the opening's own score, staged from their
-    packs."""
-    return [entry for entry in files if not entry[0].startswith("audio-v3/") and entry[0] != "opening/score"]
+    """The part of the runtime art supplied by the studio archive."""
+    return [row for row in files if not row[1].startswith(SEPARATE) and row[1] != "opening/work/score.ogg"]
 
 
 def cached(cache):

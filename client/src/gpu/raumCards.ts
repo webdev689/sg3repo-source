@@ -9,22 +9,22 @@ const white: V = [1, 1, 1],
   sky: V = [0, 1, 0],
   full: Rect = [-1, -1, 2, 2];
 type Frame = [number, number, number, number, number, number];
-function crop(
-  data: City['cutData'],
-  style: number,
-  action: string,
-  dir: number,
-  t: number,
-  draw: (rect: Frame) => void,
-) {
+export function residentFrame(data: City['cutData'], style: number, action: string, dir: number, t: number) {
   const clips = data.clips[style]!;
   let key = data.aliases[action] ?? action;
   if (!clips[key]) key = 'idle';
-  const phase = t / (data.periods[key] || 1);
-  if (phase >= 1 && data.once.includes(key)) key = 'idle';
+  const period = data.periods[key] || 1;
+  let phase = t / period;
+  if (phase >= 1 && data.once.includes(key)) {
+    key = 'idle';
+    phase = (t - period) / (data.periods.idle || 1);
+  }
   const list = clips[key]!,
     n = list.length / 8;
-  const pose = list[(dir & 7) * n + Math.floor((phase % 1) * n)]!;
+  return list[(dir & 7) * n + Math.floor((phase % 1) * n)]!;
+}
+
+function crop(data: City['cutData'], pose: number, draw: (rect: Frame) => void) {
   const samples = data.samples;
   for (let i = 0; i < 6; i++) {
     const k = (pose * 6 + i) * 2,
@@ -105,6 +105,7 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
     speaking: string,
     players: readonly PlacedFigure[] = [],
     aspect = 16 / 9,
+    conversationStart = 0,
   ) {
     k = 0;
     const { eye, right, up, front } = cam,
@@ -175,6 +176,8 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
       const origin = subject.at;
       card(plus(origin, [0, 0.932, 0]), scaled(axis, 0.699), [0, 0.932, 0], [0, 0, 1, 1], 25);
     }
+    // Reuse the exact visible frame for the projected shadow, including a conversation override.
+    const residents: { x: number; z: number; pose: number }[] = [];
     if (ground) {
       for (const npc of city.people) {
         const { outfit } = npc;
@@ -188,25 +191,23 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         const dir = Math.round(((a.yaw - Math.atan2(alongX, alongZ)) * 4) / Math.PI);
         const scale = 1.72 / 60;
         const talk = npc.id === speaking;
-        crop(
+        const pose = residentFrame(
           city.cutData,
           outfit,
           talk ? 'talk' : a.action,
           talk ? 0 : dir,
-          talk ? t : a.age,
-          ([x, y, w, h, pivotX, pivotY]) => {
-            const region: Rect = [x / atlasWidth, y / atlasHeight, w / atlasWidth, h / atlasHeight];
-            const centre = plus(
-              [a.x, 0.021 + (pivotY - h * 0.5) * scale, a.z],
-              scaled(axis, (w * 0.5 - pivotX) * scale),
-            );
-            card(centre, scaled(axis, w * scale * 0.5), [0, h * scale * 0.5, 0], region, 14, white, [
-              alongX / distance,
-              0,
-              alongZ / distance,
-            ]);
-          },
+          talk ? t - conversationStart : a.age,
         );
+        residents.push({ x: a.x, z: a.z, pose });
+        crop(city.cutData, pose, ([x, y, w, h, pivotX, pivotY]) => {
+          const region: Rect = [x / atlasWidth, y / atlasHeight, w / atlasWidth, h / atlasHeight];
+          const centre = plus([a.x, 0.021 + (pivotY - h * 0.5) * scale, a.z], scaled(axis, (w * 0.5 - pivotX) * scale));
+          card(centre, scaled(axis, w * scale * 0.5), [0, h * scale * 0.5, 0], region, 14, white, [
+            alongX / distance,
+            0,
+            alongZ / distance,
+          ]);
+        });
       }
     }
     // A full 48×64 cell with the boot pivot at floor height. Material 33 carries its array layer in red.
@@ -237,16 +238,9 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
       card(plus(at, plus(shadow, [0, 0.026, 0])), axis, shadow, [0, 0, 1, 1], 26);
     }
     if (ground) {
-      for (const npc of city.people) {
-        const { outfit } = npc;
-        const a = resident(npc, t),
-          alongX = eye[0] - a.x,
-          alongZ = eye[2] - a.z;
-        if (occludes(a.x, a.z) || Math.hypot(alongX, alongZ) < 0.55 || -alongX * front[0] - alongZ * front[2] < -1.1)
-          continue;
-        const dir = Math.round(((a.yaw - Math.atan2(alongX, alongZ)) * 4) / Math.PI);
+      for (const a of residents) {
         card([a.x, 0.042, a.z], [0.53, 0, 0], [0, 0, 0.29], full, 15, [0.52, 0, 0]);
-        crop(city.cutData, outfit, a.action, dir, a.age, ([x, y, w, h, pivotX, pivotY]) => {
+        crop(city.cutData, a.pose, ([x, y, w, h, pivotX, pivotY]) => {
           const axis: V = [0.025, 0, -0.014],
             sun: V = [0.021, 0, 0.036];
           const centre = plus([a.x, 0.037, a.z], plus(scaled(axis, w * 0.5 - pivotX), scaled(sun, pivotY - h * 0.5)));

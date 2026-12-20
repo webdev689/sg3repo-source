@@ -5,6 +5,8 @@
 import type { ArtName } from '../../platform/art.ts';
 import { artPicture, artTable } from '../fetch.ts';
 import type { G, Picture, Point } from '../render/g.ts';
+import { loadSoldiers } from './soldier.ts';
+import { loadAftermath } from './aftermath.ts';
 import { loadBlood } from './blood.ts';
 import { indexAt, type Anim } from './anim.ts';
 
@@ -69,12 +71,14 @@ const sites: readonly (readonly [number, number])[] = [
 const foot: Readonly<Record<string, number>> = {
   bulwark: 0.046511627906976744,
   fallen: 0.07407407407407407,
+  soldier: 0.1,
   husk: 0.125,
   skitter: 0.20967741935483872,
 };
 const aspect: Readonly<Record<string, number>> = {
   bulwark: 1.2093023255813953,
   fallen: 1.9259259259259258,
+  soldier: 1.2,
   husk: 1.6666666666666667,
   skitter: 2.5806451612903225,
 };
@@ -104,6 +108,8 @@ async function load(): Promise<void> {
     artTable<Data>('mission/hostiles/data'),
     artTable<Fight>('mission/bulwark/data'),
     loadBlood(),
+    loadSoldiers(),
+    loadAftermath(),
     ...decode(images, PAGES),
     ...decode(fightImages, FIGHT),
   ]);
@@ -280,16 +286,16 @@ function shadow(
   const falling = pose === 'death',
     ground = groundAt(kind, variant);
   const pool = kind === 'fallen' ? 1 : falling ? Math.max(0, Math.min(1, (age - ground) * 2.2)) : Number(dead);
-  const r =
-    kind === 'husk'
-      ? 0.2 * (1 + 1.3 * pool)
-      : kind === 'bulwark'
-        ? 0.422 + 0.105 * pool
-        : kind === 'skitter'
-          ? 0.43
-          : 0.72;
+  const biped = kind === 'husk' || kind === 'soldier';
+  const r = biped
+    ? 0.2 * (1 + 1.3 * pool)
+    : kind === 'bulwark'
+      ? 0.422 + 0.105 * pool
+      : kind === 'skitter'
+        ? 0.43
+        : 0.72;
   const w = h * r,
-    d = w * (kind === 'husk' ? 0.83 - 0.38 * pool : 0.45);
+    d = w * (biped ? 0.83 - 0.38 * pool : 0.45);
   const q = y + 0.018,
     yaw = g.cam?.yaw || 0,
     ca = Math.cos(yaw),

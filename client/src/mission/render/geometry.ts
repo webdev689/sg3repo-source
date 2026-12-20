@@ -1,7 +1,7 @@
 // The CPU half of The Hollow Orbit's world renderer, line for line as ChatGPT's `src/render.js` builds it: colours
 // parsed once, faces lit on the CPU as they are made, and every shape written as triangles of the one 32-byte vertex
 // (position, colour, texture coordinate), then packed in the order the GPU draws them.
-import type { Camera, Colour, Picture, Point, Projected } from './g.ts';
+import type { Camera, Colour, Model, Picture, Point, Projected } from './g.ts';
 
 /** A colour's red, green and blue, each from 0 to 1. */
 export type Rgb = readonly [number, number, number];
@@ -21,6 +21,8 @@ export interface Bucket {
   readonly glow: number[];
   readonly sprite: Map<Picture, number[]>;
   readonly tile: Map<Picture, number[]>;
+  /** Poses alone. The mesh's own vertices live outside the frame and its batches. */
+  models?: Map<Model, number[]>;
 }
 
 /** What the shader does with a run of vertices: 0 plain, 1 tile, 2 sprite, 5 glow (4, the sky, is never packed). */
@@ -86,13 +88,75 @@ export function project(cam: Camera, m: Basis, x: number, y: number, z: number, 
   return { x: width / 2 + k * d(m.R), y: height / 2 - k * d(m.U), depth, k };
 }
 
+// Model buffers stay in local coordinates. Cache the outer box with the
+// immutable mesh, then test it against the actual viewport on each draw.
+type Bounds = { low: Point; high: Point };
+const bounds = new WeakMap<Model, Bounds>();
+function localBox(mesh: Model): Bounds {
+  const known = bounds.get(mesh);
+  if (known) return known;
+  const data = mesh.vertices;
+  const low: [number, number, number] = [Infinity, Infinity, Infinity];
+  const high: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < data.length; i += FLOATS) {
+    for (let j = 0; j < 3; j++) {
+      low[j] = Math.min(low[j]!, data[i + j]!);
+      high[j] = Math.max(high[j]!, data[i + j]!);
+    }
+  }
+  const box = { low, high };
+  bounds.set(mesh, box);
+  return box;
+}
+
+type Plane = readonly [number, number, number, number];
+
+/** Inward facing planes of project_world in the shader. A small margin
+ *  keeps grazing intersections visible across f32 rounding. */
+export function modelPlanes(eye: Camera, { F, R, U, scale }: Basis, zx: number, zy: number): Plane[] {
+  const plane = (x: number, y: number, z: number, d = 0): Plane => [
+    x,
+    y,
+    z,
+    d - eye.x * x - eye.y * y - eye.z * z + 0.01,
+  ];
+  const side = (v: Point, k: number) => plane(F[0] + k * v[0], F[1] + k * v[1], F[2] + k * v[2]);
+  const width = (scale * zx) / WIDE;
+  const height = scale * zy;
+  return [
+    plane(...F, -0.045),
+    side(R, width),
+    side(R, -width),
+    side(U, height),
+    side(U, -height),
+    plane(-F[0], -F[1], -F[2], 750),
+  ];
+}
+
+/** A transformed box is invisible only if even its innermost corner
+ *  falls outside a clipping plane. Works with off-centre pivots, rotation
+ *  and scaling, including an axle or gun crossing just the screen edge. */
+export function modelVisible(mesh: Model, planes: Plane[], row: number[], at: number): boolean {
+  const { low, high } = localBox(mesh);
+  for (const [x, y, z, d] of planes) {
+    let farthest = d + x * row[at + 9]! + y * row[at + 10]! + z * row[at + 11]!;
+    for (let i = 0; i < 3; i++) {
+      const col = at + 3 * i;
+      const k = x * row[col]! + y * row[col + 1]! + z * row[col + 2]!;
+      farthest += k * (k > 0 ? high[i]! : low[i]!);
+    }
+    if (farthest < 0) return false;
+  }
+  return true;
+}
+
 /** An empty bucket. */
 export function bucket(): Bucket {
   return { plain: [], glow: [], sprite: new Map(), tile: new Map() };
 }
 
-/** The vertices of `c`'s pictures in `map`, made empty the first time. */
-export function group(map: Map<Picture, number[]>, c: Picture): number[] {
+/** Group the vertices of one picture or the poses of one model together. */
+export function group<T>(map: Map<T, number[]>, c: T): number[] {
   let f = map.get(c);
   if (!f) {
     f = [];

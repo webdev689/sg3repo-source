@@ -10,6 +10,7 @@ use mission::{Command, Held, Step};
 #[test]
 fn waiting_at_the_wake_site_or_doubling_back_does_not_spend_the_first_encounter() {
     let mut rig = Rig::kestrel(PLAIN);
+    rig.run.profile.rescue_done = true;
     rig.start(Step::Search);
     assert_eq!(rig.run.player.z, 430.);
     rig.ticks(ticks(30.), IDLE);
@@ -43,6 +44,7 @@ fn waiting_at_the_wake_site_or_doubling_back_does_not_spend_the_first_encounter(
 /// Isolate traversal from combat. Each stretch begins and ends inside its open throat.
 fn lane(index: usize) -> Rig {
     let mut rig = Rig::kestrel(PLAIN);
+    rig.run.profile.rescue_done = true;
     rig.start([Step::Search, Step::Breach, Step::Survivors, Step::Survivors][index]);
     if index == 3 {
         rig.at_archive();

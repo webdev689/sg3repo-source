@@ -208,6 +208,9 @@ export function terrain(g: G): void {
   const grove: { k: number; x: number; z: number; h: number }[] = [];
   function plant(k: number, x: number, z: number, s: number): void {
     if (apron(x, z, 1) || abs(z - roadZ) < 6) return;
+    // Keep the three approach lanes through the shoulder free of reeds.
+    // Do this after sampling so the rest of the seeded grove is unchanged.
+    if (z > -151 && z < -145 && abs(x) < 15) return;
     const h = species[k]!.meters * s;
     grove.push({ k, x, z, h });
   }

@@ -1,0 +1,54 @@
+// The passive Boost Pack follows the Traversal spine mount at native scale.
+// Its painter already resolves the near arm and the helmet in each gait.
+import { artPicture } from '../fetch.ts';
+import type { Gun } from '../run.ts';
+import type { Pen } from './pen.ts';
+
+const faction: Record<Gun, number> = { Crimson: 0, Gatling: 0, Jovian: 1, Saturnian: 2, Dorset: 3 };
+let sheet: ImageBitmap;
+let texels: Uint32Array;
+let loading: Promise<void> | undefined;
+
+export function loadRack(): Promise<void> {
+  return (loading ??= artPicture('mission/crew/rack').then((image) => {
+    if (image.width !== 32 * 48 || image.height !== 30 * 48) throw Error('Incomplete Boost Pack atlas');
+    sheet = image;
+    const pen = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+    pen.drawImage(image, 0, 0);
+    texels = new Uint32Array(pen.getImageData(0, 0, image.width, image.height).data.buffer);
+  }));
+}
+
+/** Restore the 48×48 crop in the actor's 96×80 cell. The powered clip owns its engines. */
+export function rack(
+  pen: Pen | Uint32Array,
+  dir: number,
+  gun: Gun | null,
+  clip: string,
+  index: number,
+  visibleHead?: Uint8Array,
+) {
+  const gait = clip.toLowerCase();
+  if (gait === 'boost') return;
+  const row = gait === 'walk' ? 1 + (index % 12) : gait === 'sprint' ? 13 + (index % 16) : gait === 'low' ? 29 : 0;
+  const column = (gun ? faction[gun] : 0) * 8 + dir;
+  // The passive overlay was masked against the gait's neutral head. An
+  // aimed or recoiling soldier ducks into the top of that mask. Respect
+  // the exact visible pixels of that action before writing the pack.
+  if (pen instanceof Uint32Array) {
+    const rear = dir >= 3 && dir <= 5;
+    for (let y = 0; y < 48; y++) {
+      let src = (row * 48 + y) * sheet.width + column * 48;
+      let at = (y + 16) * 96 + 24;
+      for (let x = 0; x < 48; x++, src++, at++) {
+        const c = texels[src]!;
+        if (c && (rear || !pen[at]) && !visibleHead?.[at]) pen[at] = c;
+      }
+    }
+    return;
+  }
+  pen.save();
+  pen.globalCompositeOperation = dir >= 3 && dir <= 5 ? 'source-over' : 'destination-over';
+  pen.drawImage(sheet, column * 48, row * 48, 48, 48, 24, 16, 48, 48);
+  pen.restore();
+}

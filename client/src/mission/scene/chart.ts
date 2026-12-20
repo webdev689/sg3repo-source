@@ -1,18 +1,28 @@
 import { recorder } from './recorder.ts';
 // North-up plot of the same room, damage state and collision strips used for movement.
 // All distances alongside numbered destinations use their walkable route through the hull.
+import { rescueGuide, rescueStep, rescueStop } from './rescueGuide.ts';
 import { firstContact } from './contactHud.ts';
 import { projection, type Wrist } from '../wrist.ts';
 import { rect, text, white, ice, gold, red } from './draw.ts';
 import { ctx, near, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { wristActor } from './wristArt.ts';
 import { passage, routeLength } from './passage.ts';
-import { bays, launchZ, powerExit, rifleZ, transit } from './guidance.ts';
+import { bays, launchZ, powerExit, relayGuard, rifleZ, ringRadius, ringZ, transmatGuide, transit } from './guidance.ts';
 import { pin, shipPlan, view } from './shipPlan.ts';
 import { lostTeam, stores } from './shared.ts';
 
 type Point = [number, number];
-type Stop = { x: number; z: number; title: string; hint: string; done: boolean; path: Point[]; distance: number };
+type Stop = {
+  x: number;
+  z: number;
+  title: string;
+  hint: string;
+  done: boolean;
+  path: Point[];
+  distance: number;
+  hostile?: boolean;
+};
 const blue = '#77a8ff',
   mint = '#7be3ae',
   dim = '#aac4d1';
@@ -22,6 +32,13 @@ function stop(x: number, z: number, title: string, hint: string, done = false): 
   return { x, z, title, hint, path, done, distance };
 }
 function orders(): [string, Stop[], string, string] {
+  const phase = rescueStep(run);
+  if (phase) {
+    const { order, action, hint } = rescueGuide(phase, touchMode, padMode);
+    const target = rescueStop(phase, run.p);
+    const stops: Stop[] = target ? [{ ...target, path: [[target.x, target.z]], done: false }] : [];
+    return [order, stops, action, hint];
+  }
   const { step, sites, host, thrown } = run;
   const live = host.filter((h) => h.hp > 0 && h.t >= 0),
     enemy = live.sort((a, b) => near(a.x, a.z) - near(b.x, b.z))[0];
@@ -86,12 +103,21 @@ function orders(): [string, Stop[], string, string] {
             ? 'West   Climb     East   Follow'
             : power
               ? hop + '   Mantle the rail'
-              : 'Jump twice to boost across',
+              : 'Move between bursts.',
         power && sealed
           ? 'Refill by the west locker.'
           : log
             ? 'Stay in range for 5 seconds.'
             : interact + '   Activate inside the ring',
+      ];
+    }
+    if (step === 'pad' && relayGuard(host)) {
+      if (!enemy) return ['Watch the flanks', [], 'Dorset patrol inbound.', 'Stay near cover.'];
+      return [
+        'Clear the relay yard',
+        [{ ...stop(enemy.x, enemy.z, 'Dorset rifleman', live.length + ' detected'), hostile: true }],
+        'Clear the remaining riflemen.',
+        'Then start the transmat.',
       ];
     }
     if (enemy)
@@ -180,24 +206,15 @@ function orders(): [string, Stop[], string, string] {
       'Cross the central chamber.',
       'Follow the exit lights.',
     );
+  const guide = transmatGuide(run, touchMode, padMode);
   return one(
-    step === 'siege'
-      ? 'Defend the transmat'
-      : step === 'strafe'
-        ? 'Clear the flight path'
-        : step === 'extract'
-          ? 'Board Iron Vow'
-          : 'Power the transmat',
+    guide.order,
     0,
-    -101,
+    ringZ,
     'Transmat',
     step === 'siege' ? 'Wave 0' + run.wave : 'Ground platform',
-    step === 'siege'
-      ? 'Watch both flanks.'
-      : step === 'strafe'
-        ? 'Wait for the strafing run.'
-        : interact + '   Use the blue ring',
-    '',
+    guide.action,
+    guide.hint,
   );
 }
 function disc(x: number, y: number, r: number, col: string, ring = false) {
@@ -212,10 +229,23 @@ function disc(x: number, y: number, r: number, col: string, ring = false) {
     ctx.fill();
   }
 }
-function plot(w: Wrist, stops: Stop[], active: number) {
+// The passage overview would put Hale and the pilot under the same icon.
+// Show the whole compartment, with a second scale centred on the pilot.
+function compartment(zoom: boolean) {
+  const scale = zoom ? 34 : 22;
+  const cx = zoom ? run.p.x : 0,
+    cz = zoom ? run.p.z : 430;
+  const gutter = zoom ? 84 : 0;
+  const across = (x: number) => 264 + gutter / 2 + (x - cx) * scale;
+  const down = (z: number) => 188 + (z - cz) * scale;
+  return { scale, cx, cz, across, down, gutter };
+}
+
+function plot(w: Wrist, stops: Stop[], active: number, route: string) {
   const { p } = run,
     yard = outside();
-  const project = view(p.x, p.z, w.zoom, yard, !!profile.drill);
+  const phase = rescueStep(run);
+  const project = phase ? compartment(w.zoom) : view(p.x, p.z, w.zoom, yard, !!profile.drill);
   const { scale, cx, cz, across, down, gutter } = project;
   function block(x: number, z: number, width: number, depth: number, color: string, line = '') {
     const a = across(x - width / 2),
@@ -254,7 +284,7 @@ function plot(w: Wrist, stops: Stop[], active: number) {
   if (yard) {
     block(0, -115, 88, 52, '#105e6b4d', '#61e1d6');
     for (const d of run.craters) disc(across(d.x), down(d.z), d.radius * scale, '#0f2029');
-    disc(across(0), down(-101), 3.45 * scale, blue, true);
+    disc(across(0), down(ringZ), ringRadius(run.step) * scale, blue, true);
   } else {
     shipPlan(block, across, down, !!profile.drill);
     for (const face of profile.drill ? [] : (run.ramps ?? [])) {
@@ -274,6 +304,7 @@ function plot(w: Wrist, stops: Stop[], active: number) {
       }
       ctx.stroke();
     }
+    if (phase === 'find' || phase === 'carry') block(0, 425.9, 5.4, 0.23, red);
     if (run.contactClosed && !profile.drill) block(0, 284, 5.4, 0.43, red);
     for (const wall of profile.drill ? [] : run.walls) {
       if (wall.broken >= 0) continue;
@@ -304,7 +335,7 @@ function plot(w: Wrist, stops: Stop[], active: number) {
     ctx.stroke();
     ctx.setLineDash([5, 3]);
     ctx.lineDashOffset = prefs.steady ? 0 : -w.clock * 10;
-    ctx.strokeStyle = gold;
+    ctx.strokeStyle = route;
     ctx.lineWidth = 1.8;
     ctx.stroke();
     ctx.setLineDash([]);
@@ -346,8 +377,22 @@ function plot(w: Wrist, stops: Stop[], active: number) {
   }
   for (const h of run.host)
     if (h.t >= 0 && h.hp > 0 && h.contact !== 'scout') {
-      disc(across(h.x), down(h.z), 3.3, '#361623');
-      disc(across(h.x), down(h.z), 2.5, '#ff7a6f');
+      const x = across(h.x),
+        y = down(h.z);
+      if (h.rifle && h.status === 'attack') {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(h.rifle.facing);
+        ctx.fillStyle = gold;
+        ctx.beginPath();
+        ctx.moveTo(0, -9);
+        ctx.lineTo(-3, -4);
+        ctx.lineTo(3, -4);
+        ctx.fill();
+        ctx.restore();
+      }
+      disc(x, y, 3.3, '#361623');
+      disc(x, y, 2.5, '#ff7a6f');
     }
   stops.forEach((s, i) => {
     const { x, y, angle } = pin(project, [p.x, p.z], s.done ? [[s.x, s.z]] : s.path);
@@ -367,13 +412,15 @@ function plot(w: Wrist, stops: Stop[], active: number) {
       ctx.strokeStyle = '#061620';
       ctx.lineWidth = 3;
       ctx.stroke();
-      ctx.fillStyle = gold;
+      ctx.fillStyle = route;
       ctx.fill();
       ctx.restore();
       return;
     }
-    const col = s.done ? mint : gold;
+    const col = s.done ? mint : route;
     if (i === active) disc(x, y, 11.5, col, true);
+    // Leave the rifleman's heading and contact visible inside the route ring.
+    if (s.hostile) return;
     disc(x, y, 8, i === active ? col : '#0e1925');
     disc(x, y, 8, col, true);
     text(s.done ? '✓' : String(i + 1), x, y + 3.4, 10, i === active ? '#091420' : col, 'center', 'Space');
@@ -422,23 +469,27 @@ function plot(w: Wrist, stops: Stop[], active: number) {
       'Space',
     );
   }
+  const metres = phase ? 1 : 5;
   const bar = w.zoom ? 68 : 65;
-  if (!w.zoom) rect(61, 271, 5 * scale + 36, 19, '#062332eb');
-  rect(bar, 283, 5 * scale, 1, dim);
+  if (!w.zoom) rect(61, 271, metres * scale + 36, 19, '#062332eb');
+  rect(bar, 283, metres * scale, 1, dim);
   rect(bar, 280, 1, 4, dim);
-  rect(bar - 1 + 5 * scale, 280, 1, 4, dim);
-  text('5 M', w.zoom ? 101 : bar + 5 + 5 * scale, w.zoom ? 274 : 285, 8, dim, w.zoom ? 'center' : 'left');
+  rect(bar - 1 + metres * scale, 280, 1, 4, dim);
+  text(metres + ' M', w.zoom ? 101 : bar + 5 + metres * scale, w.zoom ? 274 : 285, 8, dim, w.zoom ? 'center' : 'left');
   disc(450, 90, 8, '#04232e');
   text('N', 450, 94, 10, ice, 'center', 'Space');
   ctx.restore();
-  const key =
-    run.step === 'search'
+  const key = phase
+    ? phase === 'aid'
+      ? []
+      : [[red, 'CONDUIT']]
+    : run.step === 'search'
       ? [[ice, 'UPHILL']]
       : yard
         ? [
             [mint, 'AID'],
             [blue, 'TRANSMAT'],
-            [red, 'HOSTILE'],
+            [red, 'DORSET'],
           ]
         : [
             [ice, 'CLIMB'],
@@ -448,7 +499,7 @@ function plot(w: Wrist, stops: Stop[], active: number) {
             [red, 'HOSTILE'],
           ];
   let left = 51;
-  for (const [color, label] of [[white, 'YOU'], [gold, 'ROUTE'], ...key]) {
+  for (const [color, label] of [[white, 'YOU'], [route, 'ROUTE'], ...key]) {
     rect(left, 295, 5, 5, color!);
     text(label!, left + 9, 301, 8.9, dim);
     left += 26 + 5.4 * label!.length;
@@ -460,7 +511,9 @@ export function chart(w: Wrist) {
     w.target >= 0 && stops[w.target] && !stops[w.target]?.done
       ? w.target
       : stops.reduce((best, s, i) => (s.done || (best >= 0 && stops[best]!.distance <= s.distance) ? best : i), -1);
-  plot(w, stops, active);
+  const phase = rescueStep(run);
+  const route = phase === 'carry' || phase === 'aid' ? ice : gold;
+  plot(w, stops, active, route);
 
   const focused = w.focus === 'map';
   const x = projection.slots;
@@ -472,17 +525,45 @@ export function chart(w: Wrist) {
   stops.forEach((s, i) => {
     const y = projection.tasks + i * projection.taskHeight,
       sel = active === i,
-      tone = s.done ? mint : sel ? gold : dim;
+      tone = s.done ? mint : sel ? route : dim;
     rect(x + 2, y, 239, 38, sel ? '#f9ba4d19' : '#31c8c90c');
     rect(x + 2, y, 2, 38, tone);
     text('0' + (i + 1), x + 11, y + 22, 11.3, tone);
     text(s.title, x + 37, y + 15, 12.5, white, 'left', 'Space');
-    text(s.done ? 'OK' : Math.ceil(s.distance) + ' M', 706, y + 15, 10.5, tone, 'right');
+    text(
+      s.done ? 'OK' : (phase ? s.distance.toFixed(1) : Math.ceil(s.distance)) + ' M',
+      706,
+      y + 15,
+      10.5,
+      tone,
+      'right',
+    );
     text(s.hint, x + 37, y + 30, 10.2, tone);
   });
   if (stops.length <= 1) {
     text(action, x + 7, 138, 10.5, white);
     text(hint, x + 7, 152, 10.2, dim);
+  }
+  if (phase) {
+    rect(x + 3, 174, 234, 1, '#80fff644');
+    text('FIELD CARE', x + 7, 198, 11, ice, 'left', 'Space');
+    const lines =
+      phase === 'aid'
+        ? [
+            'Stay close until the bar fills.',
+            'You can still look around.',
+            '',
+            'If you move out of reach,',
+            'the revive starts over.',
+          ]
+        : [
+            'Carry a downed squadmate away',
+            'from danger before giving aid.',
+            '',
+            'You walk more slowly under load.',
+            'Set them down on safe ground.',
+          ];
+    lines.forEach((line, i) => text(line, x + 7, 223 + 18 * i, 11, white));
   }
   const msg = stops.length === 2 ? action : active >= 0 ? stops[active]!.title : title;
   text(msg, 51, 326, 10.6, '#f6d494');

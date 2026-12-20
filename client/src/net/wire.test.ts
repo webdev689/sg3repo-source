@@ -37,7 +37,11 @@ function readInputs(bytes: Uint8Array): Inputs {
 test('inputs cross as the run read them: each number to the bit, a zero without its sign, and acts as their JSON', () => {
   const sent: Sent[] = [
     { sequence: 7, fingerprint: 2n ** 64n - 1n, input: { x: -0, z: 0.1 + 0.2, turn: -1, sprint: true, fire: true } },
-    { sequence: 8, fingerprint: 3n, input: { tilt: 5e-324, aim: true, look: [-0, -Math.PI], acts: [] } },
+    {
+      sequence: 8,
+      fingerprint: 3n,
+      input: { tilt: 5e-324, aim: true, interact: true, look: [-0, -Math.PI], acts: [] },
+    },
     { sequence: 9, fingerprint: 0n, input: { acts: ['begin', { account: 'Kestrel' }] } },
   ];
   const read = readInputs(inputsBytes(sent));
@@ -56,7 +60,7 @@ test('inputs cross as the run read them: each number to the bit, a zero without 
   assert.ok(Object.is(numbers[0]?.[0], 0) && Object.is(numbers[1]?.[4], 0), 'a zero below zero crosses as zero');
   assert.deepEqual(
     held.map((each) => each?.flags()),
-    [Flags.Sprint | Flags.Fire, Flags.Aim | Flags.Look, 0],
+    [Flags.Sprint | Flags.Fire, Flags.Aim | Flags.Look | Flags.Interact, 0],
   );
   assert.equal(read.actsLength(), 1, 'none for an input without acts');
   assert.deepEqual([read.acts(0)?.sequence(), read.acts(0)?.json()], [9, '["begin",{"account":"Kestrel"}]']);

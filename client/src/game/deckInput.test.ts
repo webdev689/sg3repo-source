@@ -5,7 +5,7 @@ import type { InputEvent } from '../platform/input.ts';
 import type { Platform } from '../platform/platform.ts';
 import { deckTapped } from './homeRoute.ts';
 import type { Shell } from './shell.ts';
-import { controls, hear } from './controls.ts';
+import { controls, hear, Interaction } from './controls.ts';
 
 test('section names follow the deck from the normal spawn to the hangar rail in both directions', () => {
   const z = [-6.15, 0, 10, 20.3];
@@ -21,12 +21,14 @@ function deck() {
     run: { step: 'orbit' },
     wrist: { active: false },
     pressed: new Set(),
+    interaction: new Interaction(),
     bindings: [],
     playable: () => true,
     action: (key: string) => actions.push(key),
     togglePause: () => actions.push('pause'),
     resetInput(this: Shell) {
       this.pressed.clear();
+      this.interaction.clear();
     },
   } as unknown as Shell;
   return { shell, actions };

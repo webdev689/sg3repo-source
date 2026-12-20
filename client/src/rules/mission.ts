@@ -53,6 +53,7 @@ export interface MissionOptions {
 /** The pilot's file, as the reference saves it. `practice`, `drill` and `steel` are on a practice file only, which is
  *  never kept; `vaultFrags` once the vault is reached. */
 export interface MissionFile {
+  readonly rescueDone?: true;
   readonly version: 3;
   readonly seenVault: boolean;
   readonly tags: number;
@@ -118,6 +119,8 @@ export interface MissionInput {
   readonly sprint?: boolean;
   readonly aim?: boolean;
   readonly fire?: boolean;
+  /** Continuous input, separate from the one-shot Use command. */
+  readonly interact?: boolean;
   readonly look?: readonly [number, number];
   readonly acts?: readonly MissionAct[];
 }
@@ -162,9 +165,49 @@ interface Volley {
   readonly finish: number;
 }
 
+/** The relay encounter adds these to the actor, without expanding the wreck roster. */
+export interface SoldierState {
+  /** Ballistics from the simulation. Never re-aim a fired round to follow the camera. */
+  rifle?: {
+    aim: [number, number, number];
+    tracer: [number, number, number];
+    fired: number | null;
+    reloading: boolean;
+    suppressed: number;
+    facing: number;
+    heading?: number;
+    step?: number;
+    burst?: number;
+    rounds?: number;
+  };
+  fall?:
+    | 'chest'
+    | 'gut'
+    | 'back'
+    | 'neck'
+    | 'head'
+    | 'arm'
+    | 'elbow'
+    | 'leg'
+    | 'knee'
+    | 'cross'
+    | 'blast'
+    | 'gib'
+    | 'reach'
+    | 'crawl'
+    | 'clutch'
+    | 'sky';
+  limp?: boolean;
+  finishSide?: -1 | 1;
+  finishAt?: number;
+  finishZone?: 'head' | 'chest' | 'gut' | 'arm' | 'leg' | 'blast';
+  downYaw?: number | null;
+}
+
 /** An enemy, as logic.js keeps it. */
-export interface MissionEnemy {
-  readonly kind: 'skitter' | 'husk' | 'bulwark';
+export interface MissionEnemy extends SoldierState {
+  readonly wounds?: readonly { readonly born: number; readonly j: number }[];
+  readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier';
   readonly x: number;
   readonly z: number;
   readonly id: number;
@@ -194,7 +237,13 @@ export interface MissionEnemy {
 
 /** The run's state, every field logic.js's `r` holds that the pictures and the sounds read, under its names. `dead`
  *  is a flag where the reference kept 0 or 1; `random` and `scatter` are the run's two generators. */
+export interface RescueState {
+  readonly phase: 'find' | 'lift' | 'carry' | 'lower' | 'blast' | 'aid' | 'revive' | 'loss' | 'done';
+  readonly age: number;
+}
+
 export interface MissionState {
+  readonly rescue?: RescueState | null;
   readonly furthestZ?: number;
   readonly bridge?: number;
   readonly fallAt?: number;
@@ -275,7 +324,7 @@ export interface MissionState {
   readonly marks: readonly {
     readonly x: number;
     readonly z: number;
-    readonly type: 'ichor' | 'fracture' | 'scorch';
+    readonly type: 'ichor' | 'fracture' | 'scorch' | 'seep';
     readonly radius: number;
     readonly level: number;
     readonly seed: number;

@@ -4,7 +4,9 @@
 // left thumb's share of the screen is the reference's.
 // Optional dual-zone touch controls. The left thumb steers, the right turns.
 // Action buttons keep their own pointer ids so looking and firing can overlap.
+import { rescueCanMove, rescueStep, rescueStop } from './rescueGuide.ts';
 import { canCall } from './supportCue.ts';
+import { replaySite } from '../records.ts';
 import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
 import { clamp, fragSteps, pi } from './shared.ts';
@@ -15,11 +17,19 @@ export type Button = [string, number, number, number, string];
 /** The buttons of this moment. */
 export const touchButtons = () => {
   const arr: Button[] = [['II', 733, 79, 18, 'pause']];
+  const phase = run && rescueStep(run);
+  // A lift, set-down or blast hides the movement controls; Pause stays, as Esc and Start still pause then.
+  if (phase && !rescueCanMove(phase)) return arr;
   if (!playable() || run.step === 'orbit') return arr;
+  if (phase) {
+    if (phase === 'revive' || rescueStop(phase, run.p)?.ready) arr.push(['USE', 624, 248, 26, 'e']);
+    return arr;
+  }
   const movement = run.p.motion;
   const ledge = movement?.ledge ?? 0;
   const boost =
     profile.boostPack &&
+    !run.p.tired &&
     run.p.stam >= 14 &&
     movement?.charge === 1 &&
     (movement.kind === 'jump' || movement.kind === 'fall');
@@ -32,7 +42,12 @@ export const touchButtons = () => {
   if (fragSteps.includes(run.step) || (profile.drill && ['throw', 'heavy'].includes(run.step)))
     arr.push(['FRAG', 653, 189, 23, 'g']);
   if (profile.drill && run.step !== 'inbound') arr.push(['HAND', 553, 227, 22, 'h']);
-  if (readTag() || run.support?.crate || ['search', 'heavy', 'breach', 'pad', 'extract'].includes(run.step))
+  if (
+    readTag() ||
+    replaySite(run) ||
+    run.support?.crate ||
+    ['search', 'heavy', 'breach', 'pad', 'extract'].includes(run.step)
+  )
     arr.push(['USE', cast ? 577 : 624, cast ? (profile.drill ? 169 : 189) : 248, 26, 'e']);
   return arr;
 };
@@ -49,8 +64,9 @@ export function coordinates(
 }
 /** The move stick and the buttons. */
 export function touchHud() {
+  const phase = rescueStep(run);
   const disk = (x: number, y: number, r: number, t: string) => {
-    const ready = t === 'CAST' && run.ordnance === 'ready';
+    const ready = (t === 'CAST' && run.ordnance === 'ready') || (!!phase && t === 'USE');
     ctx.fillStyle = ready ? '#124347de' : 'rgba(7,17,26,.6)';
     ctx.strokeStyle = ready ? '#79f2d6' : '#c2d7cdad';
     ctx.lineWidth = 1;
@@ -60,10 +76,12 @@ export function touchHud() {
     ctx.stroke();
     if (t) text(t, x, y + 3.5, 10.5, white, 'center', 'Space');
   };
-  const a = Array.from(touches.values()).find((t) => t.k === 'move'),
-    x = a ? a.x : 80 + edge.l,
-    y = a ? a.y : 287 + edge.b;
-  disk(x, y, 34, '');
-  disk(a ? x + clamp(a.u - x, -30, 30) : x, a ? y + clamp(a.v - y, -30, 30) : y, 13, '');
+  if (!phase || rescueCanMove(phase)) {
+    const a = Array.from(touches.values()).find((t) => t.k === 'move'),
+      x = a ? a.x : 80 + edge.l,
+      y = a ? a.y : 287 + edge.b;
+    disk(x, y, 34, '');
+    disk(a ? x + clamp(a.u - x, -30, 30) : x, a ? y + clamp(a.v - y, -30, 30) : y, 13, '');
+  }
   for (const b of touchButtons()) disk(...spot(b), b[3], b[0]);
 }

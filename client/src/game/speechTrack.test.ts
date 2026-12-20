@@ -8,9 +8,9 @@ import type { MissionState } from '../rules/mission.ts';
 import { recordingLog } from './menuState.ts';
 import { SpeechTrack } from './speechTrack.ts';
 
-function listen() {
+function listen(keyRadio?: () => void) {
   const sent: Extract<ScoreCommand, { kind: 'blurb' }>[] = [];
-  const track = new SpeechTrack((command) => sent.push(command));
+  const track = new SpeechTrack((command) => sent.push(command), keyRadio);
   const dialogue = new OrbitDialogue();
   const read = (step: MissionState['step'], age: number, fields: object = {}, hidden = false) => {
     const run = { step, age, t: 100 + age, profile: { tags: 0 }, ...fields } as MissionState;
@@ -170,4 +170,51 @@ test('the pause log shows the same readable recordings as the captions', () => {
   assert.match(team[1]!.line, /headset off/);
   assert.equal(team[2]!.line, '[Radio static] Seek us. [Screech]');
   for (const member of team) assert.doesNotMatch(member.line, /[{}*]/);
+});
+
+test('Venn keys the radio at each real transmission, never over an answer, a resume or the shipboard debrief', () => {
+  let keys = 0;
+  const { read, sent } = listen(() => {
+    keys += 1;
+  });
+  read('radio', 0.65);
+  read('radio', 0.67);
+  assert.equal(keys, 1);
+  read('radio', 4.9);
+  read('radio', 5.5);
+  assert.equal(sent.at(-1)?.line?.speaker, 'You');
+  assert.equal(keys, 1);
+  read('radio', 7.49);
+  read('radio', 7.5);
+  assert.equal(keys, 2);
+  read('radio', 8, {}, true);
+  read('radio', 8.6);
+  assert.equal(sent.at(-1)?.line?.speaker, 'Venn');
+  read('meeting', 0.36);
+  assert.equal(keys, 2);
+});
+
+test('the wrist preserves live instructions at their real offset, without a second comm chirp', () => {
+  for (const step of ['pad', 'breach', 'search'] as const) {
+    let clicks = 0;
+    const { sent, read } = listen(() => clicks++);
+    const position = { x: 0, z: step === 'search' ? 359 : 0 };
+    read(step, 40, { p: { x: 0, z: 430 }, sites: [] });
+    const linked = step === 'search' ? [] : [{ x: 14, z: 0, linked: true }];
+    const fields = { p: position, sites: linked };
+    read(step, 50, fields);
+    read(step, 50.3, fields, true);
+    read(step, 50.9, fields);
+    read(step, 51, fields);
+    assert.deepEqual(
+      sent.map((cue) => cue.line?.speaker),
+      ['Venn', undefined, 'Venn'],
+    );
+    assert.ok(Math.abs(sent[2]!.offset - 0.9) < 1e-6);
+    assert.equal(clicks, 1);
+    read(step, 51.2, fields, true);
+    read(step, 55, fields);
+    assert.equal(sent.length, 4);
+    assert.equal(sent.at(-1)?.line, null);
+  }
 });

@@ -3,6 +3,15 @@ type: system
 status: live
 code:
   - crates/mission/src/lib.rs
+  - crates/mission/src/faction.rs
+  - crates/mission/src/casualty.rs
+  - crates/mission/src/rescue.rs
+  - crates/rules/src/recovery.rs
+  - client/src/mission/recovery.ts
+  - client/src/mission/hostiles/soldier.ts
+  - client/src/mission/hostiles/aftermath.ts
+  - client/src/game/fallTrack.ts
+  - tools/stargrim/dorset-impact.tsv
   - crates/mission/agreed.txt
   - crates/mission-wasm/src/lib.rs
   - client/src/rules/mission.ts
@@ -64,6 +73,64 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   Inputs include movement, aim, commands and form entries. The rules emit events and a JSON state each tick.
   The campaign fingerprint lives in `crates/mission/agreed.txt`. Check the pilot, drills and passage tests
   before regenerating the fingerprint. The client renders seeded sparks in `scene/burst.ts`.
+- **Squad recovery** uses `rules::recovery::Recovery` for each downed teammate. A standing player
+  or AI can carry them or revive them where they fell. A lift takes 126 ticks and set-down takes 114.
+  Picking someone up, carrying them and setting them down leave them incapacitated and cost no charges.
+  Hold Interact in reach for three seconds. Release, leaving reach or a new helper breaks the hold.
+  Only `Event::Revived` returns the teammate to play and spends one charge from the shared pool.
+  With zero charges, carrying remains available for extraction under [[Game Design]].
+- **Future mission integration** needs the room to pair a standing helper with one casualty, check
+  the pickup distance after movement, validate set-down space, follow the carrier and place a dropped
+  teammate at the last legal point. Tick each casualty once, in stable order, against the same pool.
+  Send the pair's identities, position, action and age, and the available charges to the client.
+  The existing room only runs the scripted rescue. The field rules are covered in `crates/rules/tests/recovery.rs`.
+- **Shared presentation** takes the teammate's name, the pickup or landing point, floor height and
+  action age. Use the same paired rig and first-person cradle in every mission. Show the hold bar
+  alone in first person during a revive. In third person the helper kneels toward the teammate.
+  Only the wreck supplies Hale's marks, the light from the conduit, the blast and the failed attempt.
+- **Hale's rescue** starts when the player gains control after the radio check. The room advances
+  `crates/mission/src/rescue.rs` on simulation ticks. Tap Use to lift Hale, then tap again in the marked shelter.
+  Once he is down the conduit blows open the wall. Hold Use within 1.65 m for three uninterrupted
+  seconds to attempt a revive. Releasing the control or walking out of reach clears the timer.
+  The view stays under player control and the passage opens for movement as soon as the hold finishes.
+  The scripted loss spends no shared charge and leaves the three recorder tags unchanged. Only the
+  completed rescue persists as `rescueDone`. The same clock drives the two-person rig, the hands,
+  the aperture, the voices and the sound in the bay. The carrying atlas comes from the 1.84.0 master
+  through `tools/stargrim/derive_rescue.py`.
+- **First-person carry** uses the open and cupped palms from the Jovian Reach master. The
+  forearms slide under Hale's knees and upper back. The original paired rig projects both wrists
+  and supplies a separate view of the passenger for the pickup, loaded walk and resting pose.
+  From floor contact, both wrists turn inward and the forearms bring him against the chest.
+  His knees rest on the left forearm and his upper back rests on the right. His weight hides the
+  fingertips and casts a contact shadow on both arms. The close view samples the same rig at
+  three times the resolution on each axis, preserving every original centre pixel. Setting him
+  down reverses the pickup before the hands withdraw. Reduced motion holds the resting walk pose.
+- **The player camera** starts in first person. V, D-pad down or the camera button switches the view
+  for the session. In third person, aiming brings the lens in over the right shoulder. The reticle
+  converges on the room's line of fire. The room still owns the hit. The camera retracts against
+  geometry and borrows first person if there is no space. A wrist check and the blast also borrow
+  the lens. The selected view returns automatically. Both carry views use the rescue clock and the
+  same heading for look, movement and guidance. The first-person handoff and paired body share the
+  same contact times. The camera preference stays on the client.
+- **Third-person weapons** use the eight facings and original actor renders in HipFire 1.84.0.
+  Ready, hip and shoulder fire, sprint and reload retain the authored weapon, hands, exposure
+  times and muzzle coordinates. The room determines the shot and the tracer ends at that hit.
+  The selected head and skin use the rig's own depth pass. Traversal v5 supplies the low stance,
+  crouch walk, slide, jump, boost and ledge animations. For Sentry and Furrow, which came after
+  Traversal v5, the bake passes its movement into the matching 1.84.0 actor. Both use free hands
+  on the ledge. Claret, Horizon and Gatling have matching standing and crouched sling transfers.
+  All five use the original hip-lowering timing and separate moving and planted aim releases.
+  Source packages are verified before any of their renderers run.
+- **Animation reuse** starts with the source rig, including its facings, exposure times, anchors
+  and gait. Use the matching clip whenever it exists. Check the source package before adding a
+  pose. Keep the existing Commander interactions for the revive and the actual throwing motion.
+  The weapon transitions on either side of a throw use that weapon's own strips when available.
+  To verify against the baked art, set `STARGRIM_REFERENCE` to the staged art directory for tests.
+- **Other actors** share these timing rules. The Sentry guard's aim, shot, recoil and muzzle
+  flash use the same direction. The four fireteams use their own weapon timings and muzzles.
+  Husk and Skitterling walks follow the actual path, with a short pause before returning to idle.
+  Attacks, wounds, deaths and scripted entrances keep their authored timing. In Sol Court a
+  resident starts talking on interaction and the body and shadow use the same frame and facing.
 - **The scenes, effects and HUD** (`mission/scene/`), `paint.js` and its companions line for line: the cameras, the
   world through `G`, and the 2D layer over it. `frame.ts` holds what the reference's globals held; `paint(frame)`
   returns what the page shows. Held call for call on 6,194 run states, and pixel for pixel on the same kind of
@@ -85,6 +152,38 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   convoy and the smoke by the camera, the strike's clock, and two atlases from [[The Art]]. Held call for call and
   pixel for pixel until #56, which added a broken drive and deck frames outside the relay apron
   (`mission/field/wreckage.ts`) and varied the flight and convoy paths.
+- **The relay field** uses a Dorset detachment for this encounter. The survey patrols are scenery.
+  At the wreck exit the mission takes over ten riflemen, adds six guards per relay and sends three
+  counterattacks of nine, fourteen and twenty-three. Sighting reports expire. Aiming fixes a point in space
+  before a three-round burst. Near misses suppress the shooter. Moving away, crouching behind cover or
+  breaking a firing lane can spoil the shot. Both sides use the surviving pieces of each barricade.
+  A close rush interrupts a burst inside 1.12 m. The guard must disengage to 1.85 m and aim again.
+  The exit film walks the ten guards to their starting positions without advancing their combat clocks.
+  Fletcher tracks the remaining shooters until muzzle release. Its strike points stay fixed through extraction.
+  One stereo pass follows all 60 releases and impacts. The HUD and wrist mark the inner boarding circle
+  during the flyover, then allow boarding when the ring is live.
+- **Archive playback** starts on each completed transfer. Use inside a completed recorder’s circle replays the
+  local copy without a room command or another patrol. Its signal cuts beyond 12 m. The wrist interrupts
+  a recording until requested again. A live radio call continues on the mission clock behind the map.
+- **The Panther assault** arrives on the service road behind the north fence. Two Panthers approach from
+  the west and a third from the east. They stop at 19, 20 and 21 seconds into the 23-second defense.
+  The field reuses the v13 exterior, four wheel pivots and two gun joints from the vehicle pack.
+  The rear axle follows a curved path. Each wheel steers and rolls along its own arc. The rear tracks
+  and the suspension follow the same clock through braking and impact. Each mesh stays on the GPU.
+  The renderer skips parts outside the view. The distant survey keeps the convoy atlas.
+  Venn calls out the Panthers as the vehicles close. The wave clock points to the moving lead until the
+  last wave. The wrist and pause menu use the pilot's heading and position to give the same order.
+  Riflemen check the entry lane as they arrive and move to a free gate if another soldier occupies it.
+  The first, eighth and fifteenth rounds of Fletcher's pass strike the three vehicles before they fire.
+  The room reserves these targets before assigning the remaining rounds to the infantry.
+  The wrecks stay outside the playable fence and award no kills. Engine, brake, turret and impact layers
+  follow the same clock, including on a late join, retry or pause.
+- **Dorset casualties** start with the mission's impact location and damage. The Sentry rig hands off to
+  one of sixteen Deaths v2 motions in eight directions at 20 Hz. A second hit during a long reaction uses
+  the moving joints from `tools/stargrim/dorset-impact.tsv`. It can end the reaction once, while the Sentry
+  follows its original throw. The mission owns settled drips. The renderer handles wounds and wet boot prints.
+  The page follows the motion clock for positional sounds. Death of the local player resets the encounter
+  when the checkpoint reloads. The wreck and the Bulwark keep their own enemy sets.
 - **The wreck** (`mission/wreck/`), Deep Reach's interior: cached batches chosen by depth, with the lamps, sparks,
   vents, embers and motes each frame, and its panels painted once on 2D canvases. Held call for call and pixel for
   pixel until #56, which added each passage's landmark: the surgical island, the pump well and its bridge, the

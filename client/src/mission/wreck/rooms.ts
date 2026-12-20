@@ -22,6 +22,7 @@ export function room(g: G, shift: number): G {
     project: (x, y, z) => g.project(x, y, z + shift),
     light: (x, y, z, ...args) => g.light(x, y, z + shift, ...args),
     dirty: (canvas) => g.dirty(canvas),
+    model: (mesh, x, y, z, origin, tint) => g.model(mesh, x, y, z, translate(origin), tint),
     tri: (p, q, r, c) => g.tri(translate(p), translate(q), translate(r), c),
     quad: (p, q, r, s, c) => g.quad(translate(p), translate(q), translate(r), translate(s), c),
     box: (x, y, z, ...args) => g.box(x, y, z + shift, ...args),

@@ -264,6 +264,7 @@ export async function raumDraw(device: GPUDevice) {
     speaker: string,
     night: number,
     figures: readonly CourtFigure[] = [],
+    conversationStart = 0,
   ) {
     const aspect = target.width / target.height,
       tan = courtTan(cam, aspect);
@@ -296,7 +297,7 @@ export async function raumDraw(device: GPUDevice) {
       device.queue.copyExternalImageToTexture({ source: cam.figure.portrait }, { texture: commander }, [48, 64]);
     params.set([...(cam.figure?.at ?? [0, 0, 0]), cam.blink ?? 0], 148);
     if (t >= 52.5) lights(params, poses, cam.eye);
-    const batch = cards(cam, t, poses, speaker, layers(figures), aspect);
+    const batch = cards(cam, t, poses, speaker, layers(figures), aspect, conversationStart);
     device.queue.writeBuffer(view, 0, params);
     device.queue.writeBuffer(models, 0, transforms);
     if (batch.data.length) device.queue.writeBuffer(flat, 0, batch.data);

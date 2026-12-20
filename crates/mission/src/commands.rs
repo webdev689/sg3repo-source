@@ -30,6 +30,12 @@ impl Run {
         if !self.step.manual() {
             return;
         }
+        if self.rescuing() {
+            if command == Command::Use {
+                self.rescue_use();
+            }
+            return;
+        }
         if self.orbital_command(command) || self.player.motion.climbing() {
             return;
         }

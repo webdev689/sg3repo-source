@@ -67,7 +67,7 @@ pub(crate) fn wire_input(input: &room::Input) -> to_room::Input {
     let (held, (yaw, pitch)) = (&input.tick.held, input.tick.look.unwrap_or_default());
     let flags = [(held.sprint, Flags::Sprint), (held.aim, Flags::Aim), (held.fire, Flags::Fire)]
         .into_iter()
-        .chain([(input.tick.look.is_some(), Flags::Look)])
+        .chain([(input.tick.look.is_some(), Flags::Look), (held.interact, Flags::Interact)])
         .filter(|(on, _)| *on)
         .fold(Flags::empty(), |all, (_, bit)| all | bit);
     let wire = to_room::Held::new(held.x, held.z, held.turn, held.tilt, yaw, pitch, flags);

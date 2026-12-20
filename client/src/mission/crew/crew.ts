@@ -1,4 +1,6 @@
 // Commander v5 actors and a separate channel for comms portraits.
+import { loadCombat } from './combat.ts';
+import { loadRack } from './rack.ts';
 import { load } from './atlas.ts';
 import { body } from './body.ts';
 import { portrait } from './head.ts';
@@ -16,6 +18,6 @@ export const Crew = Object.freeze({
   portrait,
   body,
   get ready() {
-    return load();
+    return Promise.all([load(), loadCombat(), loadRack()]).then(() => undefined);
   },
 });

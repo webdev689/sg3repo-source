@@ -306,6 +306,8 @@ impl<'sink> Writer<'sink> {
         self.fresh = false;
     }
 
+    // Share a single numeric field writer across the many state fields in the WebAssembly modules.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn number(&mut self, key: &str, value: f64) {
         self.lead(key);
         self.sink.number(value);

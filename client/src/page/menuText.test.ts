@@ -153,7 +153,7 @@ test('the pause menu names the objective by step, the boss by the shoulders brok
   assert.deepEqual(pauseObjective(pausedAt('boss', { mask: 1 }))[0], 'Break the last shoulder');
   assert.deepEqual(
     pauseObjective(pausedAt('siege', { wave: 2 }))[1],
-    'Wave 02 is attacking. Keep moving and watch the flanks.',
+    'Dorset wave 02. Hold until Fletcher arrives. Watch the flanks.',
   );
   assert.deepEqual(
     pauseObjective(pausedAt('survivors', { recover: { id: 2, name: 'Ilsa' } }))[0],
@@ -167,6 +167,11 @@ test('the pause menu names the objective by step, the boss by the shoulders brok
   assert.equal(pauseObjective(pausedAt('survivors', { linked: 2 }))[0], 'Reach the drop zone');
   assert.equal(pauseObjective(pausedAt('breach', { linked: 2, live: 2 }))[0], 'Clear the area');
   assert.equal(pauseObjective(pausedAt('pad', { linked: 2 }))[0], 'Power the transmat');
+  assert.match(pauseObjective(pausedAt('pad', { linked: 2, live: 1 }))[1], /Dorset/);
+  assert.match(pauseObjective(pausedAt('pad', { linked: 1, live: 3 }))[1], /Dorset/);
+  assert.match(pauseObjective(pausedAt('breach', { linked: 2, live: 1 }))[1], /Lattice/);
+  assert.equal(pauseObjective(pausedAt('siege', { linked: 2, live: 7 }))[0], 'Defend the transmat');
+  assert.equal(pauseObjective(pausedAt('strafe', { linked: 2, live: 7 }))[0], 'Return to the ring');
   assert.deepEqual(pauseObjective(pausedAt('heavy', { drill: true }))[0], 'Throw drill');
   assert.deepEqual(pauseObjective(pausedAt('constructor')), ['The Hollow Orbit', 'Follow the signal.']);
 });
@@ -200,11 +205,42 @@ test('the archive leads to orbital support before the vault, without sending pla
 test('wrist access, field audio and movement tips reflect the active controls', () => {
   const page = (change: Partial<Paused>) => pausedCard(pausedAt('breach', change), freshPrefs(false));
   const keys = page({});
+  assert.match(keys, /Switch view<\/th><td>V<\/td><td>D-pad down</);
+  assert.match(keys, /Aim in third person to look over your shoulder/);
+  assert.match(page({ touch: true }), /Switch view<\/th><td>Camera<\/td><td>D-pad down</);
   assert.match(keys, /Wrist map<\/th><td>M<.*Inventory<\/th><td>I<.*Start/);
   assert.match(keys, /Mute \/ Unmute<\/th><td>U</);
-  assert.match(keys, /boost pack in the west breaker bay/);
+  assert.match(keys, /ordnance rack in the west breaker bay to equip the boost pack/);
   assert.match(page({ touch: true }), /Pause.*Boost in air/);
   assert.doesNotMatch(page({ drill: true }), /boost pack/i);
+});
+
+test('the rack offers field ordnance only on the breaker approach and an issued pack persists past it', () => {
+  const boost = (run: Paused) => packItems(run).find((item) => item.id === 'Boost')!;
+  const controls = (run: Paused) => pausedCard(run, freshPrefs(false));
+  const bay = pausedAt('breach', { furthestZ: 217 });
+  assert.match(boost(bay).detail, /ordnance rack/);
+  assert.equal(boost(bay).available, false);
+  for (const away of [
+    { ...bay, furthestZ: 218 },
+    { ...bay, drill: true },
+    pausedAt('survivors'),
+    pausedAt('vault'),
+    pausedAt('pad'),
+    pausedAt('orbit', { boost: 100 }),
+  ]) {
+    assert.doesNotMatch(boost(away).detail, /rack|breaker bay/);
+    assert.doesNotMatch(controls(away), /ordnance rack|Space in air/);
+    assert.equal(boost(away).available, false);
+  }
+  for (const charge of [0, 38, 100]) {
+    const issued = pausedAt('pad', { boost: charge });
+    assert.equal(boost(issued).available, true);
+    assert.equal(boost(issued).count, charge + '%');
+    assert.match(boost(issued).detail, /Field ordnance.*midair/);
+    assert.match(controls(issued), /Space in air/);
+    assert.doesNotMatch(controls(issued), /ordnance rack/);
+  }
 });
 
 test('the loadout shows each gun as carried, and the beacon as it stands', () => {
@@ -258,6 +294,10 @@ test('the pack only shows items this run carries, its live counts and the equipp
     ['Beacon', 'Tags'],
   );
   assert.equal(shown.find((item) => item.id === 'Tags')?.count, '2');
+  assert.match(
+    pausedCard(pausedAt('search'), freshPrefs(false)),
+    /aria-label="Primary Empty, [^"]*"[^>]*>.*?<span>Primary<b>Empty<\/b>/,
+  );
   const card = pausedCard(pausedAt('search', { alias: '<injected>' }), freshPrefs(false));
   assert.doesNotMatch(card, /injected|helmet|Mara Voss|Repair kit/i);
   assert.match(card, /id="pauseActor"/);

@@ -12,8 +12,13 @@ use std::process::{Command, Stdio};
 /// What the mission is built from, from the repository's root: the Rust in each folder, but its tests' own files, and
 /// each other file whole, the ones its Rust includes and its pinned agreement. The protocol crate's build takes them
 /// the same way, to refuse a version made before they last changed.
-const MISSION: [&str; 4] =
-    ["crates/mission/src", "crates/rules/src", "crates/mission/agreed.txt", "tools/stargrim/bulwark-poses.tsv"];
+const MISSION: [&str; 5] = [
+    "crates/mission/src",
+    "crates/rules/src",
+    "crates/mission/agreed.txt",
+    "tools/stargrim/bulwark-poses.tsv",
+    "tools/stargrim/dorset-impact.tsv",
+];
 
 /// The version of the schemas as flatc compiled them (`flatc::compiled`), in order, and of the fingerprints of what
 /// the room and the page must step alike, in order.
@@ -125,6 +130,7 @@ mod tests {
             ("crates/rules/src/lib.rs", "pub const TICK_HZ: u32 = 60;\n"),
             ("crates/mission/agreed.txt", "mission.agreement 0\n"),
             ("tools/stargrim/bulwark-poses.tsv", "pose\n"),
+            ("tools/stargrim/dorset-impact.tsv", "joint\n"),
         ];
         for (file, text) in files {
             std::fs::create_dir_all(root.join(file).parent().unwrap()).unwrap();
@@ -136,6 +142,9 @@ mod tests {
         assert_eq!(version_now(), before, "a test's own file");
         std::fs::write(root.join(files[0].0), "const WIDTH: usize = 62;\n").unwrap();
         assert_ne!(version_now(), before, "a mission source");
+        let before = version_now();
+        std::fs::write(root.join("tools/stargrim/dorset-impact.tsv"), "changed joint\n").unwrap();
+        assert_ne!(version_now(), before, "the soldier reaction table");
         std::fs::remove_dir_all(&root).unwrap();
     }
 

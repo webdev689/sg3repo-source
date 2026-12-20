@@ -77,3 +77,31 @@ test('the wreck goes quiet on foot, holds the combat tail, and can be retraced',
   assert.equal(walk(12, 82, 'survivors'), 'quarantine');
   assert.equal(walk(13, -49, 'throw'), 'signal');
 });
+
+test('the relay reveal stays clear until a real lock or impact, then the fight rides through reloads', () => {
+  const music = new ThreatMusic();
+  const patrol = (diff: Partial<MissionEnemy>) => enemy({ kind: 'soldier', z: -109, ...diff });
+  const pad = (t: number, host: MissionEnemy[], dead = false) => music.update(state(t, { step: 'pad', host, dead }));
+  pad(0, [patrol({})]);
+  assert.equal(music.scene('pad'), 'sky');
+  assert.equal(
+    pad(4, [
+      patrol({ t: -1, status: 'attack', age: 1 }),
+      patrol({ status: 'attack', age: 0.24 }),
+      patrol({ hp: 0, downAt: 2, hurt: 0.1 }),
+      enemy({ status: 'attack', age: 1 }),
+    ]),
+    undefined,
+  );
+  assert.equal(pad(4.1, [patrol({ status: 'attack', age: 0.3 })]), 'siege');
+  assert.equal(pad(8, []), undefined);
+  assert.equal(pad(10.6, []), 'sky');
+  assert.equal(pad(12, [patrol({ hurt: 0.12 })]), 'siege');
+  assert.equal(pad(12.1, [], true), 'sky');
+  pad(13, [patrol({ hp: 0, downAt: 13 })]);
+  assert.equal(music.scene('pad'), 'siege');
+  assert.equal(pad(0, []), 'sky');
+  assert.equal(music.update(state(1, { step: 'siege' })), 'siege');
+  assert.equal(music.update(state(10, { step: 'strafe' })), undefined);
+  assert.equal(music.update(state(12, { step: 'extract' })), 'sky');
+});

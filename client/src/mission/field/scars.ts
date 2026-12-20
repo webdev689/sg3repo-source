@@ -83,7 +83,9 @@ export function scars(g: G): void {
     for (const s of [-1, 1]) {
       g.box(x, 0.022, roadZ + s * 3.69, 5.95, 0.018, 0.1, '#9a8d73');
       g.box(x + 0.65, 0.023, roadZ + s * 0.13, 2.55, 0.018, 0.082, '#b39255');
-      if (i % 3 === 1) g.box(x, -0.56, roadZ + s * 4.5, 4.8, 1.48, 0.46, concrete, 0, 0, s * 0.12);
+      // Leave the apron-side entries open for both flanking vehicles.
+      if (i % 3 === 1 && (s < 0 || Math.abs(x) > 14))
+        g.box(x, -0.56, roadZ + s * 4.5, 4.8, 1.48, 0.46, concrete, 0, 0, s * 0.12);
     }
   }
   for (let i = 0; i < 26; i++) {

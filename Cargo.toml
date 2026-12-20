@@ -34,3 +34,8 @@ lto = "thin"
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# Keep the 20 Hz soldier hit volumes and tactics inside the existing browser budget.
+# Level 2 avoids duplicating the mission's hot loops at each call site.
+[profile.release.package.mission]
+opt-level = 2

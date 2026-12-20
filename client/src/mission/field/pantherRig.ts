@@ -1,0 +1,102 @@
+// The approved v13 Valley rig. Expand the packed exterior once, with its
+// original light bake. Wheels, traversing mount and barrel use separate poses.
+import { artAt } from '../../platform/art.ts';
+import type { G, Model, Picture, Point } from '../render/g.ts';
+import { cos, rgba, sin, type V } from './kit.ts';
+
+const parts = ['hull', 'turret', 'barrel', 'fl', 'fr', 'rl', 'rr'] as const;
+type Part = (typeof parts)[number];
+export type PantherRig = Record<Part, Model>;
+
+export function decodePanther(data: ArrayBuffer, texture: Picture): PantherRig {
+  const view = new DataView(data);
+  if (data.byteLength < 36 || view.getUint32(0) !== 0x504e3133) throw new Error('Expected Panther v13');
+  const count = view.getUint32(4, true);
+  let at = 36 + count * 14;
+  const rig = {} as PantherRig;
+  for (const [i, id] of parts.entries()) {
+    const n = view.getUint32(8 + i * 4, true);
+    if (!n || n % 3 || at + n * 2 > data.byteLength) throw new Error('Invalid Panther ' + id);
+    const vertices = new Float32Array(n * 8);
+    for (let j = 0; j < vertices.length; j += 8, at += 2) {
+      const ix = view.getUint16(at, true);
+      if (ix >= count) throw new Error('Invalid Panther index');
+      const pos = 36 + ix * 14;
+      const kind = view.getUint8(pos + 13);
+      for (let k = 0; k < 3; k++) vertices[j + k] = view.getInt16(pos + 2 * k, true) * 0.0001;
+      if (kind === 2) {
+        // Continuous smoked glass, reflecting the brighter horizon above the sill.
+        const f = 0.5 + (vertices[j + 1]! - 1.48) * 1.12;
+        vertices[j + 3] = 0.125 * f;
+        vertices[j + 4] = 0.205 * f;
+        vertices[j + 5] = 0.245 * f;
+      } else {
+        for (let k = 0; k < 3; k++) vertices[j + 3 + k] = kind === 1 ? 1.08 : view.getUint8(pos + 10 + k) / 115;
+        vertices[j + 6] = view.getUint16(pos + 6, true) / 65535;
+        vertices[j + 7] = view.getUint16(pos + 8, true) / 65535;
+      }
+    }
+    rig[id] = { vertices, texture };
+  }
+  if (at !== data.byteLength) throw new Error('Unexpected Panther data');
+  return rig;
+}
+
+export async function loadPanther(): Promise<PantherRig> {
+  const [skin, hull] = await Promise.all([fetch(artAt('mission/field/armour')), fetch(artAt('mission/field/panther'))]);
+  if (!skin.ok || !hull.ok) throw new Error('Panther exterior missing');
+  const [image, data] = await Promise.all([skin.blob().then((blob) => createImageBitmap(blob)), hull.arrayBuffer()]);
+  const texture = rgba(image.width, image.height);
+  const ctx = texture.getContext('2d')!;
+  ctx.drawImage(image, 0, 0);
+  image.close();
+  // The untouched border texel lets the glazing share the body pass.
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 1, 1);
+  return decodePanther(data, texture);
+}
+
+export type Axes = readonly [Point, Point, Point];
+const origin: Point = [0, 0, 0];
+export function turn(a: number): Axes {
+  const c = cos(a),
+    s = sin(a);
+  return [
+    [c, 0, s],
+    [0, 1, 0],
+    [-s, 0, c],
+  ];
+}
+export function tilt(a: number): Axes {
+  const c = cos(a),
+    s = sin(a);
+  return [
+    [1, 0, 0],
+    [0, c, s],
+    [0, -s, c],
+  ];
+}
+export function bank(a: number): Axes {
+  const c = cos(a),
+    s = sin(a);
+  return [
+    [c, s, 0],
+    [-s, c, 0],
+    [0, 0, 1],
+  ];
+}
+export function move(m: Axes, v: Point, base: Point = origin): V {
+  const [x, y, z] = m;
+  return [
+    base[0] + v[0] * x[0] + v[1] * y[0] + v[2] * z[0],
+    base[1] + v[0] * x[1] + v[1] * y[1] + v[2] * z[1],
+    base[2] + v[0] * x[2] + v[1] * y[2] + v[2] * z[2],
+  ];
+}
+export function compose(a: Axes, b: Axes): Axes {
+  return [move(a, b[0]), move(a, b[1]), move(a, b[2])];
+}
+export function place(g: G, mesh: Model, axes: Axes, where: Point, tint: Point, pivot: Point = origin) {
+  const shift = move(axes, pivot);
+  g.model(mesh, ...axes, [where[0] - shift[0], where[1] - shift[1], where[2] - shift[2]], tint);
+}

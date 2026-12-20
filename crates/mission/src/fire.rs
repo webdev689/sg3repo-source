@@ -24,6 +24,7 @@ pub struct Struck {
 enum Struck2 {
     Foe(usize),
     Pod(usize),
+    Falling(usize, &'static str, i8),
 }
 
 /// `vitalEcho(e, j, t)`: an organ's meter as it fades from its last hit to what is left.
@@ -113,6 +114,21 @@ impl Run {
             }
         } else {
             // Aim in the same ground-relative frame as the creature's feet.
+            if foe.kind == Kind::Soldier {
+                let h = h - self.rifle_origin(foe);
+                let extra = if assist { 0.06 + min(17., dist) * 0.009 } else { 0. };
+                let wide = if h > 1.53 {
+                    0.19
+                } else if h > 0.87 {
+                    0.39
+                } else {
+                    0.28
+                };
+                if x.abs() < wide + extra && h >= 0. && h <= foe.kind.size() + extra {
+                    return Some(Struck { dist: depth, part: None, shield: false, point: None });
+                }
+                return None;
+            }
             let h = h + self.crater_depth(foe.x, foe.z) - foe.lift;
             let bug = foe.kind == Kind::Skitter;
             let extra = if assist { 0.085 + min(16.0, dist) * 0.025 } else { 0.0 };
@@ -166,6 +182,21 @@ impl Run {
                 best = Some((Struck2::Pod(index), struck));
             }
         }
+        // A slow fall can take one more impact. It must never steal a shot
+        // intended for a living target, or restart when the actor has settled.
+        if best.is_none() && self.outside() {
+            for (index, foe) in self.host.iter().enumerate() {
+                if foe.kind == Kind::Soldier
+                    && foe.hp <= 0.
+                    && let Some((across, dist, y, _)) = self.sight(foe.x, foe.z)
+                    && best.is_none_or(|(_, choice)| dist < choice.dist)
+                    && let Some((zone, side)) = self.finish_site(foe, -across, y)
+                {
+                    let site = Struck { dist, part: None, shield: false, point: None };
+                    best = Some((Struck2::Falling(index, zone, side), site));
+                }
+            }
+        }
         let me = self.player;
         let (sin, cos, tan) = (libm::sin(me.yaw), libm::cos(me.yaw), libm::tan(me.pitch));
         let ground = self.soil_range([me.x, me.y, me.z], [sin, tan, -cos]);
@@ -173,14 +204,15 @@ impl Run {
             Some((_, struck)) if struck.dist != 0.0 && !struck.dist.is_nan() => struck.dist,
             _ => min(60.0, ground),
         };
-        let mut x = me.x + dist * sin;
-        let mut y = me.y + dist * tan;
-        let mut z = me.z - dist * cos;
+        if self.outside() && ground < dist {
+            best = None;
+            dist = ground;
+        }
+        if let Some(hit) = self.wall_hit([me.x, me.y, me.z], [sin, tan, -cos], dist) {
+            best = None;
+            dist = hit;
+        }
         if !self.outside() {
-            if let Some(hit) = self.wall_hit([me.x, me.y, me.z], [sin, tan, -cos], dist) {
-                best = None;
-                dist = hit;
-            }
             let mut i = 0.08;
             while i < dist {
                 let (at_x, at_z) = (me.x + sin * i, me.z - cos * i);
@@ -196,10 +228,8 @@ impl Run {
                 }
                 i += 0.18;
             }
-            x = me.x + dist * sin;
-            z = me.z - dist * cos;
-            y = me.y + dist * tan;
         }
+        let (mut x, mut y, mut z) = (me.x + dist * sin, me.y + dist * tan, me.z - dist * cos);
         let mut cell = None;
         for store in STORES {
             if !store.cell || store.out != self.outside() || self.is_used(store.id) {
@@ -248,6 +278,10 @@ impl Run {
             }
             return;
         };
+        if let Struck2::Falling(index, zone, side) = struck {
+            self.finish_fall(index, zone, side, [x, y, z]);
+            return;
+        }
         self.hit = 1.0;
         self.hit_kind = if best.shield { HitKind::Guard } else { HitKind::Hit };
         if best.shield {
@@ -264,7 +298,7 @@ impl Run {
             return;
         }
         let index = match struck {
-            Struck2::Foe(index) => index,
+            Struck2::Foe(index) | Struck2::Falling(index, ..) => index,
             Struck2::Pod(index) => {
                 let t = self.t;
                 let pod = &mut self.brood[index];
@@ -279,10 +313,14 @@ impl Run {
             }
         };
         let foe = &self.host[index];
+        let dmg = if gun == Gun::Gatling { 1.5 } else { 2.0 };
+        if foe.kind == Kind::Soldier {
+            self.rifle_hit(index, gun, dmg, [x, y, z]);
+            return;
+        }
         if foe.kind != Kind::Bulwark {
             self.panned("flesh", self.pan(foe.x, foe.z));
         }
-        let dmg = if gun == Gun::Gatling { 1.5 } else { 2.0 };
         if let Some(j) = best.part {
             self.wound(index, j, dmg, [x, y, z]);
         } else {
@@ -361,7 +399,7 @@ impl Run {
         self.burst([store.x, 0.36, store.z], "#f66927", 19, 4.28);
         for index in 0..self.host.len() {
             let foe = &self.host[index];
-            if foe.kind == Kind::Bulwark || foe.hp <= 0.0 || foe.t < 0.0 {
+            if foe.kind == Kind::Bulwark || foe.hp <= 0.0 && foe.kind != Kind::Soldier || foe.t < 0.0 {
                 continue;
             }
             let dist = hypot(&[foe.x - store.x, foe.z - store.z]);
@@ -369,8 +407,15 @@ impl Run {
             if dist > 4.8 || self.wall_hit([store.x, 0.6, store.z], line, 1.).is_some() {
                 continue;
             }
+            let damage = if dist < 3.45 { 7.0 } else { 2.0 };
+            if foe.kind == Kind::Soldier {
+                if self.damage.nearest([store.x, 0.6, store.z], line, 1.).is_none() {
+                    self.splash_soldier(index, dist, damage, false);
+                }
+                continue;
+            }
             let foe = &mut self.host[index];
-            foe.hp -= if dist < 3.45 { 7.0 } else { 2.0 };
+            foe.hp -= damage;
             foe.hurt = 0.16;
             if foe.hp <= 0.0 {
                 self.kill(index);

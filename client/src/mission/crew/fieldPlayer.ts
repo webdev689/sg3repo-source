@@ -1,0 +1,168 @@
+// One live actor for manual play. The first recovery's paired lift, carry
+// and set-down have their own two-person depth pass in rescueCarry.
+import type { Camera, G, Point } from '../render/g.ts';
+import type { Look, Run } from '../run.ts';
+import { depthOf } from '../scene/destruction.ts';
+import { cos, ease, hypot, sin } from '../scene/shared.ts';
+import { deckLevel } from '../wreck/incline.ts';
+import { rig, skins } from './atlas.ts';
+import { travelPose } from './travelPose.ts';
+import { combat, combatPose, sightSample, travel } from './combat.ts';
+import { fieldGear } from './fieldGear.ts';
+import { bay, type Treatment } from '../recovery.ts';
+import { fieldFrame, fieldPose, plantedFeet, scale } from './fieldPose.ts';
+import { style } from './look.ts';
+import { height, pivot, wardrobe, width, nativeHead } from './native.ts';
+import { canvas } from './pen.ts';
+import { rack } from './rack.ts';
+import { character } from './uniform.ts';
+import { closeup } from './closeup.ts';
+
+function actor() {
+  const image = canvas(width * 2, height * 2);
+  const pen = image.getContext('2d')!;
+  const pixels = pen.createImageData(image.width, image.height);
+  const dst = new Uint32Array(pixels.data.buffer);
+  let heads: Uint32Array[] = [];
+  const deck = canvas(width, height);
+  const small = deck.getContext('2d')!;
+  small.imageSmoothingEnabled = false;
+  const spritePixels = small.createImageData(width, height);
+  const visibleHead = new Uint8Array(width * height);
+  const native = new Uint32Array(spritePixels.data.buffer);
+  let previous = '',
+    dressed = '';
+  let body: ReturnType<typeof character>;
+  let sight: ReturnType<typeof sightSample> | undefined;
+  return (run: Run, look: Look, steady: boolean, boostPack: boolean, yaw: number, g?: G, aid?: Treatment) => {
+    const f = fieldFrame(run, yaw, steady, aid);
+    const kit = wardrobe(style(look));
+    const key = JSON.stringify(kit);
+    sight = sightSample(run, sight);
+    const state = travelPose(travel, f, run, steady, sight.lowering) ?? combatPose(combat, f, run, steady, sight);
+    const cell = JSON.stringify([key, state ?? f, boostPack, !!g]);
+    if (cell !== previous) {
+      if (key !== dressed) {
+        body = character(rig, kit);
+        heads = Array.from({ length: 8 }, (_, dir) => nativeHead(rig, kit, dir));
+        dressed = key;
+      }
+      if (state) {
+        const head = heads[state.dir]!;
+        const tones = skins[kit.tone]!;
+        const sprite =
+          'step' in state
+            ? combat.cell(state.gun, state.clip, state.dir, state.step, state.index, head, tones, visibleHead)
+            : travel.cell(state.gun, state.clip, state.dir, state.index, head, tones, visibleHead);
+        native.set(sprite.pixels);
+        if (boostPack) {
+          if ('step' in state) {
+            const sprint = state.clip === 'Sprint';
+            rack(
+              native,
+              state.dir,
+              state.gun,
+              sprint ? 'sprint' : state.step < 0 ? 'idle' : 'walk',
+              sprint ? state.index : Math.max(0, state.step),
+              visibleHead,
+            );
+          } else if (
+            !['boost', 'slide', 'mantle', 'climb', 'stow', 'draw', 'lowStow', 'lowDraw'].includes(state.clip)
+          ) {
+            // The transfer clips already own the weapon slot on the back.
+            rack(native, state.dir, state.gun, state.clip === 'jump' ? 'idle' : 'low', 0, visibleHead);
+          }
+        }
+        small.putImageData(spritePixels, 0, 0);
+      } else {
+        const pose = fieldPose(rig, f);
+        closeup(body(f.clip, f.frame, f.dir, pose), dst);
+        pen.putImageData(pixels, 0, 0);
+        if (boostPack && !f.kneel) {
+          pen.save();
+          pen.imageSmoothingEnabled = false;
+          pen.scale(2, 2);
+          rack(pen, f.dir, f.gun, f.clip, f.frame);
+          pen.restore();
+        }
+        fieldGear(pen, f, pose);
+      }
+      if (g) g.dirty(state ? deck : image);
+      else if (!state) {
+        small.clearRect(0, 0, width, height);
+        small.drawImage(image, 0, 0, width, height);
+      }
+      previous = cell;
+    }
+    return g && !state ? image : deck;
+  };
+}
+
+let render: ReturnType<typeof actor> | undefined;
+export function playerPicture(run: Run, look: Look, steady: boolean, boostPack: boolean, yaw: number) {
+  return (render ??= actor())(run, look, steady, boostPack, yaw);
+}
+
+function support({ p, ramps, craters, step }: Run, x = p.x, z = p.z) {
+  const yard = step === 'pad' || step === 'siege' || step === 'strafe' || step === 'extract';
+  const deck = yard ? 0 : deckLevel(ramps, p.x, p.z);
+  const depth = yard ? depthOf(craters, p.x, p.z) : 0;
+  const motion = p.motion;
+  const floor = deck - depth;
+  const base = (motion?.height ?? deck) - depth * (1 - ease((motion?.height ?? 0) / 0.75));
+  const grounded = !motion || motion.kind === 'ground' || motion.kind === 'slide';
+  const light = step === 'search' ? 0.033 * ease((1.35 - hypot(x - bay.safe.x, z - bay.safe.z)) / 0.6) : 0;
+  const grade = yard && hypot(p.x, p.z + 101) < 1.83 ? 0.125 : 0.016 + light;
+  return { base, contact: (grounded ? base : floor) + grade };
+}
+
+/** Anchor the tracer directly at the native rig's barrel texel. Only
+ * the presentation starts there. The authoritative ray stays on the room hit. */
+export function socketPoint(
+  p: { x: number; z: number },
+  base: number,
+  yaw: number,
+  [x, y]: readonly [number, number],
+): Point {
+  const side = (x + 0.5 - pivot[0]) * scale;
+  return [p.x + side * cos(yaw), base + (pivot[1] + 0.5 - y) * scale, p.z + side * sin(yaw)];
+}
+export function fieldMuzzle(run: Run, camera: Camera, steady = false): Point {
+  const { p } = run;
+  const f = fieldFrame(run, camera.yaw, steady);
+  const pose = travelPose(travel, f, run, steady) ?? combatPose(combat, f, run, steady);
+  if (!pose) return [p.x, p.y, p.z];
+  const muzzle =
+    'step' in pose
+      ? combat.socket(pose.gun, pose.clip, pose.dir, pose.step, pose.index)
+      : travel.socket(pose.gun, pose.clip, pose.dir, pose.index);
+  return socketPoint(p, support(run).base, camera.yaw, muzzle);
+}
+
+function footprint() {
+  const image = canvas(48, 24);
+  const pen = image.getContext('2d')!;
+  pen.fillStyle = '#090e13';
+  for (let i = 0; i < 48; i++)
+    for (let j = 0; j < 24; j++) {
+      const d = ((i - 23.5) / 24) ** 2 + ((j - 11.5) / 12) ** 2;
+      if (d < 1 && d < ((i * 47 + j * 31 + i * j * 5) % 17) / 17) pen.fillRect(i, j, 1, 1);
+    }
+  return image;
+}
+let shadow: OffscreenCanvas | undefined;
+
+export function drawPlayer(g: G, run: Run, look: Look, steady: boolean, boostPack = false, aid?: Treatment) {
+  const { x, z } = plantedFeet(run, aid);
+  const { base, contact } = support(run, x, z);
+  const { yaw } = g.cam;
+  const picture = (render ??= actor())(run, look, steady, boostPack, yaw, g, aid);
+  const span = 0.47 + 0.06 * ease(base - contact);
+  const corner = (s: number, d: number): Point => [
+    x + cos(yaw) * s * span - sin(yaw) * d * 0.25,
+    contact,
+    z + sin(yaw) * s * span + cos(yaw) * d * 0.25,
+  ];
+  g.tile((shadow ??= footprint()), corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1));
+  g.sprite(picture, x, base + (pivot[1] - height + 1) * scale, z, width * scale, height * scale, contact + 0.004);
+}

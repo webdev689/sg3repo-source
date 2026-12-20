@@ -1,4 +1,6 @@
 // The game's sound bank. Files are addressed by hash, onsets by simulation event.
+import { fletcherSound } from './fletcherSound.ts';
+import { pantherSound } from './pantherSound.ts';
 import { ART, artAt, type ArtName } from '../platform/art.ts';
 
 export type LoadAudio = (name: ArtName) => Promise<ArrayBuffer>;
@@ -40,6 +42,8 @@ export interface Sample {
   readonly buffer: AudioBuffer;
   readonly gain: number;
   readonly rate: number;
+  /** A take built while one of its parts failed to load: it plays, and the next ask builds it again. */
+  readonly partial?: boolean;
 }
 
 // The owner's v3 mix plays everything it has a take for. Only the wreck's hull contacts, which it has none for,
@@ -47,6 +51,7 @@ export interface Sample {
 // Freesound plays the pick in its place.
 const INDEXES = { 'audio-v3/index': 3, 'studio/index': 15 } as const;
 type Index = keyof typeof INDEXES;
+type Decoder = Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>;
 const FROM = { 'audio-v3/index': 'audio-v3/', 'studio/index': 'studio/' } as const;
 
 function routeOf(mix: Mix, id: string): Route | undefined {
@@ -59,13 +64,15 @@ function routeOf(mix: Mix, id: string): Route | undefined {
 export class AudioBank {
   private readonly load: LoadAudio;
   private readonly recover: boolean;
-  private readonly audio: Pick<BaseAudioContext, 'decodeAudioData'>;
+  private readonly audio: Decoder;
   private readonly indexes = new Map<Index, Promise<Mix>>();
   private pack: Promise<ArrayBuffer> | undefined;
   private readonly decoded = new Map<string, Promise<AudioBuffer>>();
   private readonly samples = new Map<string, Sample>();
+  private assembling: Promise<Sample> | undefined;
+  private formation: Promise<Sample | undefined> | undefined;
 
-  constructor(audio: Pick<BaseAudioContext, 'decodeAudioData'>, load: LoadAudio, recover = false) {
+  constructor(audio: Decoder, load: LoadAudio, recover = false) {
     this.audio = audio;
     this.load = load;
     this.recover = recover;
@@ -139,7 +146,15 @@ export class AudioBank {
       this.decoded.set(key, pending);
     }
     // Slot gain already includes the owner's dB adjustment.
-    const sample = { buffer: await pending, gain: slot.gain * (route.gain ?? 1), rate: route.rate ?? 1 };
+    let sample: Sample = { buffer: await pending, gain: slot.gain * (route.gain ?? 1), rate: route.rate ?? 1 };
+    if (id === 'orbit.strafe') {
+      this.assembling ??= fletcherSound(this.audio, this, sample).catch((error: unknown) => {
+        this.assembling = undefined;
+        throw error;
+      });
+      sample = await this.assembling;
+      if (sample.partial) this.assembling = undefined;
+    }
     this.samples.set(id, sample);
     return sample;
   }
@@ -150,58 +165,89 @@ export class AudioBank {
 
   async buffer(id: string): Promise<Sample | undefined> {
     const sample = this.peek(id);
-    if (sample) return sample;
+    if (sample && !sample.partial) return sample;
+    if (id === 'orbit.panthers') {
+      this.formation ??= pantherSound(this.audio, this)
+        .then((take) => {
+          if (take) this.samples.set(id, take);
+          if (!take || take.partial) this.formation = undefined;
+          return take;
+        })
+        .catch((error: unknown) => {
+          this.formation = undefined;
+          throw error;
+        });
+      return this.formation;
+    }
     const [mix, from] = await this.mixOf(id);
     return this.resolve(mix, from, id);
   }
 
   /** Warm just the mission effects. Music and room beds load as a scene asks for them. */
   async warm(): Promise<void> {
-    const [mix, studio] = await Promise.all([this.manifest(), this.manifest('studio/index')]);
-    // First-frame interactions take priority over all of the long collapse
-    // sounds, which otherwise occupy the decoders ahead of the first footfall.
-    const early = [
-      'orbit.click',
-      'orbit.comm',
-      'orbit.convoy',
-      'orbit.metal',
-      'orbit.rise',
-      'orbit.equip',
-      'orbit.buzz',
-    ];
-    const later = [
-      'orbit.auto',
-      'orbit.plasma',
-      'orbit.beam',
-      'orbit.gun',
-      'magout',
-      'scrape',
-      'landing',
-      'cloth',
-      'boot',
-    ];
-    const oneShots = Object.keys(mix.routes).filter((id) => /^orbit\.[^.]+$/.test(id));
-    const names = [...new Set([...early, ...later, ...oneShots])].filter((id) => routeOf(mix, id));
-    const queue = [
-      ...names.map((id) => [mix, 'audio-v3/index', id] as const),
-      ...Object.keys(studio.slots)
-        .filter((id) => id.startsWith('hull.'))
-        .map((id) => [studio, 'studio/index', id] as const),
-    ];
-    // A bounded queue leaves room for the incoming music cue on a cold start.
+    // Keep the first footfall and gunfire independent of a slow or missing hull index.
+    // Both manifests can arrive in parallel, with at most five decodes in flight.
     const failed: string[] = [];
-    await Promise.all(
-      Array.from({ length: 5 }, async () => {
-        let next: (typeof queue)[number] | undefined;
-        while ((next = queue.shift())) {
-          try {
-            await this.resolve(next[0], next[1], next[2]);
-          } catch {
-            failed.push(next[2]);
+    const request = (id: Index) =>
+      this.manifest(id).catch(() => {
+        failed.push(id);
+        return undefined;
+      });
+    const hull = request('studio/index');
+    const mix = await request('audio-v3/index');
+    const fill = async (source: Mix, from: Index, ids: string[]) => {
+      await Promise.all(
+        Array.from({ length: 5 }, async () => {
+          let id: string | undefined;
+          while ((id = ids.shift())) {
+            try {
+              await this.resolve(source, from, id);
+            } catch {
+              failed.push(id);
+            }
           }
-        }
-      }),
-    );
+        }),
+      );
+    };
+    if (mix) {
+      // First-frame interactions take priority over all of the long collapse
+      // sounds, which otherwise occupy the decoders ahead of the first footfall.
+      const early = [
+        'orbit.click',
+        'orbit.comm',
+        'orbit.convoy',
+        'orbit.metal',
+        'orbit.rise',
+        'orbit.equip',
+        'orbit.buzz',
+      ];
+      const later = [
+        'orbit.auto',
+        'orbit.plasma',
+        'orbit.beam',
+        'orbit.gun',
+        'magout',
+        'scrape',
+        'landing',
+        'cloth',
+        'boot',
+      ];
+      const oneShots = Object.keys(mix.routes).filter((id) => /^orbit\.[^.]+$/.test(id));
+      const names = [...new Set([...early, ...later, ...oneShots])].filter((id) => routeOf(mix, id));
+      // The longer stitched airstrike is prepared only at the exterior reveal.
+      await fill(
+        mix,
+        'audio-v3/index',
+        names.filter((id) => id !== 'orbit.strafe'),
+      );
+    }
+    const studio = await hull;
+    if (studio)
+      await fill(
+        studio,
+        'studio/index',
+        Object.keys(studio.slots).filter((id) => id.startsWith('hull.')),
+      );
     if (failed.length) throw Error('Unavailable effects: ' + failed.join(', '));
   }
 }

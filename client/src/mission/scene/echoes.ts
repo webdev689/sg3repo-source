@@ -1,5 +1,6 @@
 // These sprites live behind ship fittings. They never join a patrol or count
 // against the lock. Each action is constrained to a single approach.
+import { facing } from '../field/fronts.ts';
 import type { G } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import { Hostiles } from './elsewhere.ts';
@@ -28,7 +29,13 @@ export function echoes(g: G, run: Run, steady: boolean) {
   }
   if (z <= 249 && z > 235 && Math.abs(g.cam.z - 238) < 16) {
     const p = steady ? 1 : ease((244 - z) / 4.5);
-    if (p < 1) draw('skitter', 'walk', 17.52 + p * 0.74, 2.46, 237.56 - p * 1.68, 0.91, 2);
+    // The crossing follows progress down the corridor. Hold the current step
+    // if the pilot stops, with two native 400 ms cycles over the whole path.
+    const dx = 0.74,
+      dz = -1.68;
+    if (!p) draw('skitter', 'idle', 17.52, 2.46, 237.56, 0.91, 0);
+    else if (p < 1)
+      draw('skitter', 'walk', 17.52 + p * dx, 2.46, 237.56 + p * dz, 0.91, facing(dx, dz, g.cam.yaw), p * 0.8);
   }
   if (Math.abs(g.cam.z - 143) < 21) {
     // The middle chamber stirs when the pilot draws level with the other survivor.

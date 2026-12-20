@@ -2,6 +2,7 @@
 // frame must never apply an extra hit or restart a flash.
 import type { Host, Player, Run } from '../run.ts';
 import { angle, atan2, clamp, hypot } from './shared.ts';
+import { depthOf } from './destruction.ts';
 
 type Confirm = 'guard' | 'hit' | 'kill' | 'weak' | 'break' | '';
 
@@ -67,4 +68,50 @@ export function swipes(p: Player, enemies: readonly Host[], blocked: (enemy: Hos
     else if (progress > existing.progress) Object.assign(existing, { yaw, progress });
   }
   return marks;
+}
+
+// A locked rifle fires down a fixed lane. The room cancels the lock behind cover,
+// when suppressed or when the player moves three metres. A sideways step can leave
+// the whole burst earlier. Keep the warning off the sights as soon as it does.
+export function rifleLanes({
+  p,
+  host,
+  step,
+  dead,
+  craters = [],
+}: Pick<Run, 'p' | 'host' | 'step' | 'dead'> & Partial<Pick<Run, 'craters'>>) {
+  const lanes: { yaw: number; progress: number; firing: boolean; remaining: number }[] = [];
+  if (dead || (step !== 'pad' && step !== 'siege')) return lanes;
+  for (const e of host) {
+    const rifle = e.rifle;
+    if (!rifle || e.kind !== 'soldier' || e.hp <= 0 || e.t < 0 || e.status !== 'attack') continue;
+    if (rifle.reloading || rifle.suppressed > 0 || (!e.wind && !e.dealt)) continue;
+    const ax = rifle.aim[0] - e.x,
+      az = rifle.aim[2] - e.z,
+      dx = p.x - e.x,
+      dz = p.z - e.z;
+    const range = hypot(ax, az);
+    if (range < 0.001 || dx * ax + dz * az <= 0 || hypot(dx - ax, dz - az) > 3) continue;
+    const sent = rifle.burst ?? (e.wind ? 0 : 1);
+    const remaining = Math.min(3 - sent, rifle.rounds ?? 3);
+    if (remaining <= 0) continue;
+    // A low slide and a boost can pass entirely underneath or above a fixed burst.
+    // Use the same eye-to-body interval as the room, over the live crater surface.
+    const muzzle = 1.438 + (hypot(e.x, e.z + 101) < 1.83 ? 0.121 : -depthOf(craters, e.x, e.z));
+    const along = (dx * ax + dz * az) / (range * range);
+    const height = (shot: number) => muzzle + along * (rifle.aim[1] - muzzle + shot * 0.105 - 0.08);
+    if (height(sent) >= p.y + 0.18 || height(sent + remaining - 1) < p.y - (p.motion?.low ? 0.82 : 1.58)) continue;
+    // The two ranging rounds bracket the centre. Widen their envelope with
+    // distance and include the pilot's body, just as the room does in rifle_shot.
+    const width = 0.33 + (Math.max(0.4 + 0.012 * range, 0.25 + 0.017 * range) * hypot(dx, dz)) / range;
+    if (Math.abs(dx * az - dz * ax) > width * range) continue;
+    const yaw = angle(atan2(-dx, dz) - p.yaw),
+      progress = e.wind ? clamp(e.age / 0.68) : 1,
+      firing = !e.wind;
+    const other = lanes.find((lane) => Math.abs(angle(lane.yaw - yaw)) < 0.47);
+    if (!other) lanes.push({ yaw, progress, firing, remaining });
+    else if (progress > other.progress || (firing && !other.firing))
+      Object.assign(other, { yaw, progress, firing, remaining });
+  }
+  return lanes;
 }

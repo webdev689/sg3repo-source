@@ -42,7 +42,7 @@ const host = (fields: object) =>
     mask: 0,
     parts: [6, 6, 9],
     round: 0,
-    wind: 0,
+    wind: false,
     dealt: false,
     ...fields,
   }) as unknown as Host;
@@ -53,7 +53,7 @@ const poses: [object, number, [string, number]][] = [
   [{ hp: 0, age: 0.4 }, 1, ['death', 0.4]],
   [{ status: 'attack', age: 0.3 }, 1, ['attack', 0.3]],
   [
-    { wind: 1, volley: { tracks: [], phase: 0, radius: 2, power: 1, start: 3, finish: 5.2 } },
+    { wind: true, volley: { tracks: [], phase: 0, radius: 2, power: 1, start: 3, finish: 5.2 } },
     4.1,
     ['windup', 0.5028571428571427],
   ],

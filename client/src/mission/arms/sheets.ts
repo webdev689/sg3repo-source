@@ -122,7 +122,7 @@ export function boot(): Promise<void> {
       iconAtlas.small = small;
       iconAtlas.wind = wind;
       for (const [id, g] of Object.entries(guns)) {
-        const ctx = page(128, 56);
+        const ctx = page(128, 56, true);
         ctx.drawImage(large, 0, 56 * g.icon, 128, 56, 0, 0, 128, 56);
         pickups[id] = ctx.canvas;
       }

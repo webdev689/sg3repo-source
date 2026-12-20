@@ -44,7 +44,7 @@ function spray(c: Cut) {
   const row = Math.floor(age * 20 + 1e-6);
   const col = 2 * c.tier + Number(c.side > 0);
   const size = clamp(c.height / 46, 0.013, 0.026);
-  if (row < 16 && (!prefs.steady || c.tier >= 2)) {
+  if (!c.baked && row < 16 && (!prefs.steady || c.tier >= 2)) {
     const cel = bloodCel('spray', col, row, 96);
     eject(cel, c, 128 * size, ((c.height + c.lift) * 96) / 46);
   }
@@ -82,6 +82,13 @@ export function fieldBlood() {
   if (!field) return;
   for (const cut of field.spray) spray(cut);
   for (const cut of field.drips) drip(cut);
+  for (const pool of field.pools.values()) {
+    if (!visible(pool, 25)) continue;
+    const age = run.t - pool.born;
+    if (age < 0) continue;
+    const tick = Math.floor(age * 20 + 1e-6);
+    lay(bloodCel('pool', pool.variant, age >= dryTime ? 25 : min(24, tick)), pool, 0.024, pool.yaw, 0.004);
+  }
   for (const print of field.prints) {
     if (!visible(print, 14)) continue;
     const row = print.strength + (run.t - print.born >= dryTime ? 3 : 0);

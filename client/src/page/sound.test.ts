@@ -38,6 +38,9 @@ function fakeScore() {
     home: (action) => asked.push(['home', action]),
     cue: (name) => asked.push(['cue', name]),
     fx: (name, pan) => asked.push(['fx', name, pan]),
+    panthers: (offset, pan) => asked.push(['panthers', offset, pan]),
+    rescue: (cue) => asked.push(['rescue', cue]),
+    aftermath: (cue) => asked.push(['aftermath', cue]),
     pause: (flag) => asked.push(['pause', flag]),
     volume: (level) => asked.push(['volume', level]),
   };
@@ -164,6 +167,9 @@ test("the mission's score plays on the page's one audio, and is asked what the g
   host.run([
     { kind: 'volume', level: 0.78 },
     { kind: 'fx', voice: 'bwCrack', pan: -0.5 },
+    { kind: 'aftermath', cue: 'prepare' },
+    { kind: 'rescue', cue: null },
+    { kind: 'panthers', offset: 1.25, pan: 0.15 },
     { kind: 'home', action: 51 },
   ]);
   assert.deepEqual(asked, [
@@ -172,6 +178,9 @@ test("the mission's score plays on the page's one audio, and is asked what the g
     ['unlock', audio],
     ['volume', 0.78],
     ['fx', 'bwCrack', -0.5],
+    ['aftermath', 'prepare'],
+    ['rescue', null],
+    ['panthers', 1.25, 0.15],
     ['home', 51],
   ]);
 });

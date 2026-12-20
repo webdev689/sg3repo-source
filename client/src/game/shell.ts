@@ -1,7 +1,7 @@
-// The Hollow Orbit's shell, as ChatGPT built it (`src/game.js`, and the acts of `src/interface.js`'s menus): what a
-// key or a button does, when the game pauses, the menus each step opens and closes, and the sound the run's hooks
-// ask for. The reference wrote into its run between ticks; here each such write is an act the next tick applies, so
-// the room steps the same run. The input itself is read in `controls.ts`.
+// Maps controls, menus and sound hooks to the mission clock. Input is read in controls.ts,
+// and the room applies each change to the run on the next tick.
+import { rescueCanMove, rescueStep } from '../mission/scene/rescueGuide.ts';
+import { Interaction, KEYED } from './controls.ts';
 import { OrbitDialogue, originalCall } from '../mission/dialogue.ts';
 import { Wrist, type WristKey } from '../mission/wrist.ts';
 import { turn } from '../mission/crew/native.ts';
@@ -11,7 +11,6 @@ import type { Choice, Menu, MenuSaid, Prefs, ScoreCommand, SkipLabel } from '../
 import type {
   LookPart,
   MissionAct,
-  MissionCommand,
   MissionEvent,
   MissionFile,
   MissionInput,
@@ -19,11 +18,13 @@ import type {
   Step,
 } from '../rules/mission.ts';
 import { type Kit, menuOf, pausedOf } from './menuState.ts';
+import { FallTrack } from './fallTrack.ts';
+import { RescueTrack } from './rescueTrack.ts';
+import { PantherTrack } from './pantherTrack.ts';
 import { ThreatMusic } from './threatMusic.ts';
 import { SpeechTrack } from './speechTrack.ts';
 
-/** The most bytes of JSON one tick's acts may take: the room refuses a message past it whole (`ACTS_MOST`,
- *  `crates/protocol/src/to_room.rs`). */
+/** The room rejects a tick exceeding ACTS_MOST bytes of JSON (crates/protocol/src/to_room.rs). */
 const ACTS_MOST = 256;
 
 /** What the shell asks of the page and the game around it. */
@@ -47,31 +48,27 @@ export interface ShellOut {
   arms(skin: number | 'Bionic'): void;
 }
 
-/** A menu the game opens. */
 type Route = Menu['kind'];
-
-/** The keys' commands in play (`action`'s table). */
-const KEYED: Readonly<Record<string, MissionCommand>> = {
-  e: 'use',
-  ' ': 'jump',
-  c: 'crouch',
-  q: 'ordnance',
-  g: 'frag',
-  r: 'reload',
-  '1': 'primary',
-  '2': 'secondary',
-  tab: 'switch',
-  x: 'switch',
-};
 
 export class Shell {
   private dialogue = new OrbitDialogue();
   private music = new ThreatMusic();
-  private readonly speech = new SpeechTrack((command) => this.out.score(command));
+  private readonly falls = new FallTrack();
+  private readonly rescue = new RescueTrack((cue) => this.out.score(cue));
+  private readonly panthers = new PantherTrack((cue) => this.out.score(cue));
+  private readonly speech = new SpeechTrack(
+    (command) => this.out.score(command),
+    () => {
+      // Keep the channel open for Venn's final answer during the hand release.
+      if (this.run?.rescue?.phase !== 'loss') this.effect('comm');
+    },
+  );
   route: Route | '' = '';
   padMode = false;
   readonly wrist = new Wrist();
   touchMode = false;
+  /** Session preference. The room always reads the same aim and movement. */
+  thirdPerson = false;
   waitForTrigger = false;
   held = false;
   // A short press can end before the next simulation tick, including on a high-refresh display.
@@ -79,6 +76,7 @@ export class Shell {
   zoom = false;
   cursor: [number, number] | null = null;
   locked = false;
+  readonly interaction = new Interaction();
   readonly pressed = new Set<string>();
   readonly touches = new Map<number, Finger>();
   bindings: readonly boolean[] = [];
@@ -87,7 +85,6 @@ export class Shell {
   /** Whether a save is kept between visits: the room keeps every file, so it always is. */
   readonly storable = true;
   prefs: Prefs;
-  /** The run as the last tick left it. */
   run: MissionState | null = null;
   /** The look the mouse or a finger left the player at, which the next tick takes. */
   look: [number, number] | null = null;
@@ -100,7 +97,6 @@ export class Shell {
   private readonly out: ShellOut;
   private readonly kit: Kit;
 
-  /** The shell with what it asks of the page and the game, `out`, the settings `prefs`, and the menus' `kit`. */
   constructor(out: ShellOut, prefs: Prefs, kit: Kit) {
     [this.out, this.prefs, this.kit] = [out, prefs, kit];
   }
@@ -143,7 +139,7 @@ export class Shell {
 
   /** What the next tick applies besides the controls: the look and the acts. Taken once. Acts past what the room
    *  takes in one tick wait for the next, the first always taken, so none waits for good. */
-  take(): Pick<MissionInput, 'look' | 'acts' | 'fire'> {
+  take(): Pick<MissionInput, 'look' | 'acts' | 'fire' | 'interact'> {
     const fits = (count: number) =>
       new TextEncoder().encode(JSON.stringify(this.acts.slice(0, count))).length <= ACTS_MOST;
     let count = 1;
@@ -151,6 +147,7 @@ export class Shell {
     const acts = this.acts.splice(0, count);
     const taken = {
       ...(this.triggerTap && this.playable() && { fire: true }),
+      ...(this.playable() && this.interaction.takeRelease() && { interact: false }),
       ...(this.look && { look: this.look }),
       ...(acts.length > 0 && { acts }),
     };
@@ -159,8 +156,8 @@ export class Shell {
     return taken;
   }
 
-  /** A run made anew, at the title: nothing asked of the one before carries over. */
   made(run: MissionState, events: readonly MissionEvent[]): void {
+    this.resetInput();
     this.speech.stop();
     this.dialogue = new OrbitDialogue();
     this.music = new ThreatMusic();
@@ -170,7 +167,6 @@ export class Shell {
     this.stepped(run, events);
   }
 
-  /** The run after a tick, and what it said. */
   stepped(run: MissionState, events: readonly MissionEvent[]): void {
     // Finish can arrive on an early skip. Never announce a deck line over the next scene.
     const { note, say } = events.some((event) => event.kind === 'finish')
@@ -180,6 +176,9 @@ export class Shell {
     const change = this.music.update(run);
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
+    this.falls.follow(this.run, (cue) => this.out.score({ kind: 'aftermath', cue }));
+    this.panthers.follow(this.run);
+    this.rescue.follow(this.run);
     this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && manual.includes(run.step)));
     if (say && !this.route) this.announce(say);
   }
@@ -190,8 +189,8 @@ export class Shell {
     this.out.score({ kind: 'volume', level: volume, ...(speech !== undefined && { speech }) });
   }
 
-  /** `resetInput()`. */
   resetInput(): void {
+    this.interaction.clear();
     this.pressed.clear();
     this.touches.clear();
     this.triggerTap = this.zoom = this.held = false;
@@ -260,6 +259,10 @@ export class Shell {
       return this.act('skip');
     }
     if (!this.playable()) return;
+    if (key === 'v' && rescueStep(run) !== 'blast') {
+      this.thirdPerson = !this.thirdPerson;
+      return this.announce(this.thirdPerson ? 'Third-person view.' : 'First-person view.');
+    }
     const profile = this.profile;
     if (profile?.drill && key === 'h' && run.step !== 'inbound' && run.action !== 'frag') {
       const steel = !profile.steel;
@@ -270,11 +273,11 @@ export class Shell {
     }
     if (key === 'e' && run.step === 'orbit' && profile?.cleared && !profile.practice && this.out.land)
       return this.out.land();
+    if (key === 'e' && this.dialogue.replay(run)) return;
     const command = KEYED[key];
     if (command) this.act(command);
   }
 
-  /** The title's start: the crossing. */
   begin(): void {
     if (this.run?.step !== 'title') return;
     this.sound();
@@ -294,7 +297,6 @@ export class Shell {
     this.announce('Throw drill. G throws a frag grenade. Choose Gatling on the wrist, then press Q to throw.');
   }
 
-  /** `togglePause()`. */
   togglePause(): void {
     const run = this.run;
     if (!run || run.dead || (this.route && this.route !== 'paused')) return;
@@ -332,7 +334,6 @@ export class Shell {
     this.sound();
   }
 
-  /** What the player chose in a menu. */
   choose(choice: Choice): void {
     const run = this.run;
     if (!run) return;
@@ -434,9 +435,9 @@ export class Shell {
     );
   }
 
-  /** `effect(key, pan, voice)`: a sound, unless its voice is none. */
+  // The encounter clock owns Fletcher, including late joins and pauses.
   private effect(name: string, pan = 0, voice: string | null = name): void {
-    if (voice) this.out.score({ kind: 'fx', voice, pan });
+    if (voice && voice !== 'strafe') this.out.score({ kind: 'fx', voice, pan });
   }
 
   private announce(text: string): void {
@@ -455,7 +456,6 @@ export class Shell {
     this.out.menus({ kind: 'practice', ...now });
   }
 
-  /** `menu(kind)`. */
   private openMenu(kind: Route): void {
     const run = this.run;
     const profile = this.profile;
@@ -578,8 +578,9 @@ export class Shell {
     return { yaw, pitch };
   }
 
-  /** Turns the look by `yaw` and `pitch` radians, as the reference turned `run.p` between ticks. */
   turn(yaw: number, pitch: number): void {
+    const phase = this.run && rescueStep(this.run);
+    if (phase && !rescueCanMove(phase)) return;
     const facing = this.facing();
     if (!facing) return;
     this.look = [angle(facing.yaw + yaw), clamp(facing.pitch - pitch, -1.28, 1.26)];

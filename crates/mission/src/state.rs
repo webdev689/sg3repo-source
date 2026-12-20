@@ -160,6 +160,14 @@ fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
     }
     out.close("]");
     maybe(out, "downYaw", foe.down_yaw);
+    if let Some(rifle) = &foe.rifle {
+        out.open("rifle", "{");
+        rifle.write(out);
+        out.close("}");
+    }
+    if foe.kind == crate::tables::Kind::Soldier {
+        foe.fallout.write(out);
+    }
     out.close("}");
 }
 
@@ -233,6 +241,12 @@ impl Run {
         out.number("bridge", self.bridge());
         out.number("fallAt", self.fall_at.unwrap_or(-1.));
         out.number("scoutAge", self.scout_at.map_or(-1., |at| self.t - at));
+        if let Some(rescue) = self.rescue {
+            out.open("rescue", "{");
+            out.text("phase", rescue.phase().name());
+            out.number("age", rescue.age());
+            out.close("}");
+        }
         if self.contact_closed() {
             out.flag("contactClosed", true);
         }
@@ -275,6 +289,20 @@ impl Run {
             enemy(out, foe);
         }
         out.close("]");
+        if !self.fletcher.is_empty() {
+            out.open("fletcher", "[");
+            for target in &self.fletcher {
+                if let Some([x, z]) = target {
+                    out.open("", "[");
+                    out.number("", *x);
+                    out.number("", *z);
+                    out.close("]");
+                } else {
+                    out.null("");
+                }
+            }
+            out.close("]");
+        }
         out.open("brood", "[");
         for each in &self.brood {
             pod(out, each);

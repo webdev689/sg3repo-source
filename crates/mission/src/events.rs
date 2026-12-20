@@ -184,7 +184,7 @@ pub enum Act {
 }
 
 /// What the player holds through a tick: move sideways and forward, turn and tilt, each -1 to 1 from the keys and
-/// more with a stick; sprint, aim and fire.
+/// more with a stick; sprint, aim, fire and interact.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Held {
     pub x: f64,
@@ -194,6 +194,7 @@ pub struct Held {
     pub sprint: bool,
     pub aim: bool,
     pub fire: bool,
+    pub interact: bool,
 }
 
 /// A tick's input: the controls held, the look the mouse or a finger left the player at, and what it applies first.
@@ -205,7 +206,7 @@ pub struct Input {
 }
 
 impl Input {
-    /// The input `json` holds: `{x, z, turn, tilt, sprint, aim, fire, look: [yaw, pitch], acts: [...]}`, every
+    /// Input in `json` is `{x, z, turn, tilt, sprint, aim, fire, interact, look: [yaw, pitch], acts: [...]}`, every
     /// field optional. An act is a command's name, one of `begin`, `boardVessel`, `practiceVault`, `throwDrill`,
     /// `steel` and `pause`, or a keyed object `{"account": alias}`, `{"look": {face, ...}}`, `{"history": {origin,
     /// path}}`, `{"editLook": {origin, path}}`, `{"retry": flip}`, `{"options": {assist, story, steady}}` or
@@ -227,6 +228,7 @@ impl Input {
             sprint: flag("sprint")?,
             aim: flag("aim")?,
             fire: flag("fire")?,
+            interact: flag("interact")?,
         };
         let look = match json.get("look") {
             None | Some(Value::Null) => None,

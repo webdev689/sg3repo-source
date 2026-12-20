@@ -1,8 +1,11 @@
 // RAUM • Peat basin, lee of the breached frigate. SI units. All ship assets authored in world space except Fletcher,
 // whose local nose faces +Z. The cached basin surrounds a separate deformable relay apron.
 import type { G, Picture } from '../render/g.ts';
+import { combat, loadCombat } from '../crew/combat.ts';
 import { artAt, type ArtName } from '../../platform/art.ts';
 import { craterRevision, excavate, fieldLights, perimeter, relayTrail, type Crater } from './apron.ts';
+import { assault } from './assault.ts';
+import { loadPanther, type PantherRig } from './pantherRig.ts';
 import { firefight } from './fronts.ts';
 import { peat } from './paint.ts';
 import { conflict } from './conflict.ts';
@@ -14,7 +17,7 @@ import { beached } from './beached.ts';
 import { wreckage } from './wreckage.ts';
 import { floor, flora, panthers, reseed, rgba, species } from './kit.ts';
 import { scars } from './scars.ts';
-import { fletcher, impactTrack } from './strike.ts';
+import { fletcher, impactTrack, type Track } from './strike.ts';
 import { surface } from './surface.ts';
 import { survey } from './survey.ts';
 import { grit, terrain } from './terrain.ts';
@@ -41,7 +44,12 @@ async function atlas(
   img.close();
 }
 const infantry: Picture[] = [];
+let armour: PantherRig;
 const ready = Promise.all([
+  loadCombat(),
+  loadPanther().then((rig) => {
+    armour = rig;
+  }),
   atlas('mission/field/fireteams', [[0, 0, 23 * 96, 32 * 80]], infantry),
   atlas(
     'mission/field/herbarium',
@@ -62,6 +70,9 @@ function draw(
   strafe = -1,
   craters: readonly Crater[] = [],
   depth: (x: number, z: number) => number = () => 0,
+  track: Track = [],
+  steady = false,
+  counterattack?: number,
 ): void {
   g.cache('raum', () => {
     reseed();
@@ -78,6 +89,7 @@ function draw(
     soil ??= peat();
     wreckage(g);
   });
+  const revision = craterRevision(craters);
   g.cache(
     'raum-soil',
     () => {
@@ -86,19 +98,26 @@ function draw(
       grit(g, depth);
       relayTrail(g, depth);
     },
-    craterRevision(craters),
+    revision,
   );
   fieldLights(g, t, depth);
-  firefight(g, infantry[0]!, t);
-  conflict(g, t);
+  firefight(g, infantry[0]!, t, combat);
+  // Only the far, opening survey uses the looping convoy. In play
+  // leave the road clear until the real formation enters.
+  conflict(g, t, counterattack === undefined);
+  if (counterattack !== undefined && counterattack >= 0) assault(g, armour, counterattack, steady, t);
   drift(g, t);
   gust(g, t, strafe);
-  if (strafe >= 0 && strafe <= 6) fletcher(g, strafe);
-  if (strafe >= 0) impactTrack(g, strafe);
+  if (strafe >= 0 && strafe <= 6) fletcher(g, strafe, track, depth, steady);
+  if (strafe >= 7) {
+    // The last embers are cold. Reuse the 420 triangles until a new
+    // crater changes their grade or a replay leaves a different trail.
+    g.cache('raum-strike', () => impactTrack(g, 7, track, depth, craters), revision + '/' + JSON.stringify(track));
+  } else if (strafe >= 0) impactTrack(g, strafe, track, depth, craters);
 }
 
 /** Raum, the basin outside the wreck. `draw(g, t, strafe)` draws it at clock `t`, seconds, the cached ground, hull
  *  and city first; `strafe` is the strike's clock, -1 before it and on reset, 0 to 6 through it, 7 to keep its 60
  *  cooled impacts. `survey(t)` is the 18 s reveal's camera; `height(x, z)` the ground's height, metres; `ready`
- *  settles once the flora and convoy atlases are cut, before which nothing of Raum may be drawn. */
+ *  settles once the atlases and v13 vehicle meshes are ready, before which nothing of Raum may be drawn. */
 export const Raum = { draw, survey, height, ready };

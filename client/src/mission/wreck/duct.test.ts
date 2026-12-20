@@ -70,6 +70,7 @@ test('no solid face enters the pilot camera between any two cross sections', () 
     light() {},
     dirty() {},
     glow() {},
+    model() {},
     sprite() {},
     project() {
       throw Error('unexpected projection');

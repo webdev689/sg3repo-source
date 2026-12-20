@@ -3,6 +3,7 @@
 import { impulse, shotsFor } from '../arms/kick.ts';
 import { horizon } from '../arms/traversal.ts';
 import type { Camera } from '../render/g.ts';
+import { rescueCamera } from './rescueCamera.ts';
 import { Raum } from './elsewhere.ts';
 import { prefs, run } from './frame.ts';
 import { clamp, ease, max, min, mix, pi, sin } from './shared.ts';
@@ -39,6 +40,8 @@ export function glide(points: readonly Stop[], f: number): Camera {
 export function camera(): Camera {
   const { step: s, p, t, age: u, aim, shake, gun } = run;
   const stable = prefs.steady;
+  const rescue = rescueCamera(run, stable);
+  if (rescue) return rescue;
   if (s === 'awaken') return Vault.camera(p, u, stable);
   if (s === 'survey') return Raum.survey(stable ? [0.9, 5, 11.4, 15][min(3, Math.floor(u / 4.5))]! : u);
   if (s === 'descent') return glide(pathIn, stable ? min(1, Math.floor(u / 2.1) / 5) : u / 11);

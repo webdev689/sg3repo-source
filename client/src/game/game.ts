@@ -14,6 +14,7 @@ import { renderer } from '../mission/render/renderer.ts';
 import type { Particle, Run } from '../mission/run.ts';
 import { Arms, Crew, Hostiles, Raum, Wreck } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
+import { loadRescueCarry } from '../mission/crew/rescueCarry.ts';
 import { prepareWrist } from '../mission/scene/wristArt.ts';
 import { paint } from '../mission/scene/paint.ts';
 import { REF_SCREEN, screenOf } from '../mission/scene/screen.ts';
@@ -91,6 +92,7 @@ export async function runGame(
     Keel.prepare(device, layers.bridge.format, stamps),
     Crew.ready,
     prepareWrist(),
+    loadRescueCarry(),
     Raum.ready,
     Arms.ready,
     Hostiles.ready,
@@ -327,6 +329,7 @@ export async function runGame(
             ctx: layers.ctx,
             g: world,
             wrist: shell.wrist,
+            thirdPerson: shell.thirdPerson,
             touchMode: shell.touchMode,
             padMode: shell.padMode,
             touches: shell.touches,

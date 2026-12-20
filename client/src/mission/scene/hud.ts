@@ -1,10 +1,25 @@
 import { deckSection, DECK_SECTIONS } from '../keel/sections.ts';
 import { recorder } from './recorder.ts';
-import { besideFallen } from '../records.ts';
+import { besideFallen, replaySite } from '../records.ts';
 // The HUD in play (`paint.js`): the arms and their panel, the frag's readout, the objective and its marker, the
 // Bulwark's meter, the siege's wave, the lost team's markers and the hint line. Each moves to its edge of the screen
 // (`edge`); a marker keeps to the screen's edges.
-import { launchZ, powerExit, rifleZ, sector, transit } from './guidance.ts';
+import {
+  fieldClock,
+  roadBearing,
+  launchZ,
+  powerExit,
+  relayGuard,
+  rifleZ,
+  ringOrder,
+  ringRadius,
+  ringZ,
+  routeMarker,
+  sector,
+  transit,
+} from './guidance.ts';
+import { rescueStep } from './rescueGuide.ts';
+import { rescueHud } from './rescueHud.ts';
 import { firstContact } from './contactHud.ts';
 import { chartLabel } from '../../platform/skyCatalog.ts';
 import type { Gun, Step } from '../run.ts';
@@ -12,7 +27,7 @@ import { gold, ice, ink, rect, red, text, white } from './draw.ts';
 import { damageFilm, feedback } from './feedback.ts';
 import { Arms } from './elsewhere.ts';
 import { ctx, edge, g, near, outside, padMode, profile, readTag, run, touchMode } from './frame.ts';
-import { abs, angle, atan2, clamp, ease, fragClock, fragSteps, lostTeam, mix, pi, stampMask } from './shared.ts';
+import { angle, atan2, clamp, fragClock, fragSteps, lostTeam, pi, stampMask } from './shared.ts';
 import { passage, passageHint, routeFloor, routeLength } from './passage.ts';
 import { castKey, supportHud } from './supportHud.ts';
 import { callClock } from './supportCue.ts';
@@ -21,39 +36,52 @@ import { weaponState } from './weapon.ts';
 import { traversalHud } from './traversal.ts';
 
 /** A marker on the point `x, y, z`: a diamond where it is in view, an arrow at the edge where it is not. */
-export function mark(x: number, y: number, z: number, hostile = false) {
-  const color = hostile ? red : gold;
-  const a = g.project(x, y, z),
-    p = run.p,
-    d = Math.ceil(near(x, z)),
-    dir = angle(atan2(x - p.x, p.z - z) - p.yaw);
-  const off = a.depth <= 0 || a.x < 30 + edge.l || a.x > 738 + edge.r;
-  // Float the route above the sights while fighting. Ease in from the sides to
-  // keep the objective from snapping across the picture on a small look change.
-  const lift = run.gun && (run.host.length || run.aim > 0.5) ? ease((122 - abs(a.x - 384 - edge.x)) / 43) : 0;
-  const buttons = touchMode ? ease((a.x - 465 - edge.r) / 62) : 0;
-  const top = touchMode && run.note ? 129 + edge.t : 78 + edge.t;
-  const limit = mix(265 + edge.b, Math.max(top, 118 + edge.y), lift);
-  const X = off ? (dir < 0 ? 32 + edge.l : 736 + edge.r) : a.x,
-    Y = off
-      ? touchMode
-        ? (hostile ? 91 : 129) + edge.t
-        : (hostile ? 163 : 122) + edge.y
-      : clamp(a.y, top, mix(limit, 129 + edge.t, buttons));
-  ctx.save();
-  ctx.translate(X, Y);
-  if (off) {
-    text(dir < 0 ? '‹' : '›', 0, 5, 24, color, 'center');
-  } else {
-    ctx.rotate(pi / 4);
-    ctx.lineWidth = 1.75;
+function marker(x: number, y: number, z: number, hostile = false) {
+  const p = run.p;
+  const bearing = angle(atan2(x - p.x, p.z - z) - p.yaw);
+  const badge = routeMarker(edge, g.project(x, y, z), bearing, {
+    touch: touchMode,
+    radio: Boolean(run.note),
+    armed: Boolean(run.gun && (run.host.length || run.aim > 0.5)),
+    hostile,
+  });
+  const draw = (relay?: 'W' | 'E') => {
+    const color = hostile ? red : gold;
+    const dy = touchMode ? 0 : 17;
+    ctx.save();
+    ctx.translate(badge.x, badge.y);
+    ctx.beginPath();
+    if (badge.off) {
+      const direction = bearing < 0 ? -1 : 1;
+      ctx.moveTo(3 * direction, -7);
+      ctx.lineTo(10 * direction, 0);
+      ctx.lineTo(3 * direction, 7);
+    } else {
+      ctx.moveTo(0, -6);
+      ctx.lineTo(6, 0);
+      ctx.lineTo(0, 6);
+      ctx.lineTo(-6, 0);
+      ctx.closePath();
+    }
+    // Double stroke preserves the bearing against both the bright sky and the wreck.
+    ctx.strokeStyle = '#08111e';
+    ctx.lineWidth = 4;
+    ctx.stroke();
     ctx.strokeStyle = color;
-    ctx.strokeRect(-4.3, -4.3, 9, 9);
-    ctx.rotate(-pi / 4);
-  }
-  rect(-16, 10, 32, 15, '#09111bcc');
-  text(d + ' M', 0, 21, 9, white, 'center');
-  ctx.restore();
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    rect(badge.dx - 17, dy - 8, 34, 16, '#07121ee8');
+    rect(badge.dx - 17, dy + 7, 34, 1, color);
+    const metres = Math.ceil(near(x, z));
+    if (relay) {
+      // Keep the same west/east identity as the wrist and Venn's directions
+      // even when the pilot is facing south and their sides are reversed.
+      text(relay, badge.dx - 10, dy + 3, 10, gold, 'center', 'Space');
+      text(metres + 'm', badge.dx + 14, dy + 3, 9.5, white, 'right');
+    } else text(metres + ' M', badge.dx, dy + 3, 9.5, white, 'center');
+    ctx.restore();
+  };
+  return { ...badge, draw };
 }
 // The narrow amber rail shows the live fuse. There is no second aim cursor.
 /** The frag's readout: its stock, or its fuse while it flies. */
@@ -100,15 +128,11 @@ export function fragReadout() {
   if (live) rect(x + 2, y + 16, (w - 2) * (1 - f.age / fragClock.fuse), 2, f.age > 1.12 ? red : gold);
   else if (!busy && !touchMode) text(padMode ? '[RB]' : '[G]', x + 101, y + 12, 8, '#b4c6cc', 'center');
 }
-// During quiet stretches the compass sits inside the task rail. Nothing
-// floats over the next doorway, a silhouette or a light in the distance.
-function passageNeedle(end: number) {
-  const p = run.p,
-    path = passage(run, 0, end);
-  const [x, z] = path.find(([u, v]) => near(u, v) > 1.6) ?? path.at(-1)!;
-  const bearing = angle(atan2(x - p.x, p.z - z) - p.yaw);
+// Keep bearings on the rails, clear of the rifle sights and touch controls.
+function needle(x: number, y: number, bearing: number, scale = 1) {
   ctx.save();
-  ctx.translate(207, 32);
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
   ctx.beginPath();
   ctx.arc(0, 0, 12, 0, pi * 2);
   ctx.fillStyle = '#04111cc9';
@@ -126,13 +150,22 @@ function passageNeedle(end: number) {
   ctx.fillStyle = gold;
   ctx.fill();
   ctx.restore();
+}
+function passageNeedle(end: number) {
+  const p = run.p,
+    path = passage(run, 0, end);
+  const [x, z] = path.find(([u, v]) => near(u, v) > 1.6) ?? path.at(-1)!;
+  needle(207, 32, angle(atan2(x - p.x, p.z - z) - p.yaw));
   return Math.ceil(routeLength(run, path)) + ' M';
 }
 
 /** The HUD of the steps the player moves in. */
 export function hud(target = -1) {
+  const phase = rescueStep(run);
+  if (phase) return rescueHud(phase);
   const { step: s, age: t, p, host, gun, ammo, thrown: a } = run;
   const contact = firstContact(run);
+  const road = s === 'siege' ? roadBearing(t, p) : null;
   const live = host.filter((e) => e.hp > 0 && e.t >= 0),
     e = live.find((h) => h.kind === 'bulwark');
   if (s === 'orbit') {
@@ -172,51 +205,46 @@ export function hud(target = -1) {
   const pending = run.sites.filter((site) => !site.linked).sort((a, b) => near(a.x, a.z) - near(b.x, b.z));
   const current = pending.find((site) => near(site.x, site.z) < site.radius);
   const complete = run.sites.length > 0 && !pending.length;
+  const defended = s === 'pad' && relayGuard(host);
   let dest: [number, number, number] | null = null;
   const travel = contact ? undefined : transit(s, p.z, complete, !live.length, run.furthestZ);
   if (s === 'search' && !travel) dest = [0, 1.42, rifleZ];
   else if (s === 'heavy') dest = [a!.x, 1.45, a!.z];
   else if (s === 'exit') dest = [0, 1.7, -84];
   else if (s === 'vault') dest = [0, 2, -55];
-  else if (s === 'extract' || (s === 'pad' && complete && !live.length)) dest = [0, 2.2, -101];
+  else if (s === 'extract' || s === 'strafe' || (s === 'pad' && complete && !defended)) dest = [0, 2.2, ringZ];
   else if (!travel && (s === 'breach' || s === 'survivors') && complete && !live.length) {
     const [x, z] = passage(run, 0, s === 'breach' ? powerExit : launchZ)[0]!;
     dest = [x, routeFloor(run, x, z) + 1.45, z];
   }
   if (!contact && !travel && !dest && !current && pending.length) {
     // Retain both choices unless both would land on the same edge arrow.
-    const markers: number[] = [];
+    const markers: ReturnType<typeof marker>[] = [];
     const focus = run.sites[target];
     for (const site of focus && !focus.linked ? [focus] : pending) {
       const turn = passage(run, site.x, site.z);
       const [x, z] = turn[0]!;
       const level = routeFloor(run, x, z) + (turn.length > 1 ? 1.16 : 1.88);
-      const point = g.project(x, level, z);
-      const side =
-        point.depth < 0 || point.x < 30 + edge.l || point.x > 738 + edge.r
-          ? angle(atan2(x - p.x, p.z - z) - p.yaw) < 0
-            ? 32 + edge.l
-            : 736 + edge.r
-          : point.x;
-      if (!markers.some((x) => abs(x - side) < 38)) {
-        mark(x, level, z);
-        markers.push(side);
+      const badge = marker(x, level, z);
+      if (!markers.some((m) => m.right + 4 > badge.left && m.left - 4 < badge.right)) {
+        badge.draw(s === 'pad' ? (site.x < 0 ? 'W' : 'E') : undefined);
+        markers.push(badge);
       }
     }
   }
-  const ready =
-    dest &&
-    near(dest[0], dest[2]) <
-      (({ search: 2.65, heavy: 2.8, pad: 3.45, extract: 2.38 } as Partial<Record<Step, number>>)[s] || 0);
+  const threshold =
+    s === 'search' ? 2.65 : s === 'heavy' ? 2.8 : s === 'pad' || s === 'strafe' || s === 'extract' ? ringRadius(s) : 0;
+  const reached = dest && near(dest[0], dest[2]) < threshold;
+  const ready = reached && s !== 'strafe';
   // Let the player see movement behind the rifle before drawing a range label over it.
   if (
     dest &&
-    !ready &&
+    !reached &&
     !(s === 'search' && (run.scoutAge ?? t) < 3.65) &&
     !(s === 'heavy' && t < 0.42) &&
     !(s === 'exit' && host.length && t < 4.23)
   )
-    mark(...dest);
+    marker(...dest).draw();
   let label = (
     {
       search: 'Recover your weapon',
@@ -227,18 +255,20 @@ export function hud(target = -1) {
       survivors: 'Reach the drop zone',
       vault: 'Enter the vault',
       exit: 'Get out of the frigate',
-      pad: 'Power the transmat',
-      siege: 'Defend the transmat',
-      strafe: 'Fletcher on approach',
-      extract: 'Step into the transmat',
     } as Partial<Record<Step, string>>
   )[s];
+  if (outside()) label = ringOrder(s, near(0, ringZ));
   if (contact) label = contact[1];
   else if (travel) label = travel.title;
   else if (pending.length) {
     const task = s === 'pad' ? 'Link ground relays' : s === 'breach' ? 'Reset breakers' : 'Copy recordings';
-    label = task + '   ' + (run.sites.length - pending.length) + '/' + run.sites.length;
-  } else if (complete && live.length) label = 'Clear the area   ·   ' + live.length + ' left';
+    label =
+      s === 'pad' && pending.length === 1
+        ? 'Link the ' + (pending[0]!.x < 0 ? 'west' : 'east') + ' relay'
+        : task + '   ' + (run.sites.length - pending.length) + '/' + run.sites.length;
+  } else if (complete && defended)
+    label = live.length ? 'Clear the relay yard   ·   ' + live.length : 'Watch the flanks';
+  else if (complete && live.length) label = 'Clear the area   ·   ' + live.length + ' left';
   if (profile.drill && s === 'throw' && activeFrag) label = 'Fragmentation grenade';
   if (label && !(s === 'exit' && host.length && t < 4.23)) {
     const top = contact
@@ -247,13 +277,17 @@ export function hud(target = -1) {
         ? profile.drill
           ? 'DEEP REACH   /   THROW DRILL'
           : 'ORBITAL SUPPORT   /   ' + (s === 'heavy' ? '03' : s === 'throw' && !armed ? '01' : '02') + ' OF 03'
-        : outside()
-          ? 'RAUM   /   EXTRACTION'
-          : pending.length
-            ? s === 'breach'
-              ? 'ENTER THE RING   /   INTERACT'
-              : 'HOLD EACH RING   /   5 SEC'
-            : 'DEEP REACH   /   SEARCH TEAM 04';
+        : road !== null
+          ? 'RAUM   /   DORSET   /   WAVE 0' + run.wave
+          : outside()
+            ? defended || (s === 'pad' && !complete) || s === 'siege'
+              ? 'RAUM   /   DORSET RIFLES'
+              : 'RAUM   /   EXTRACTION'
+            : pending.length
+              ? s === 'breach'
+                ? 'ENTER THE RING   /   INTERACT'
+                : 'HOLD EACH RING   /   5 SEC'
+              : 'DEEP REACH   /   SEARCH TEAM 04';
     ctx.save();
     ctx.translate(edge.l, edge.t);
     const grad = ctx.createLinearGradient(12, 0, 250, 0);
@@ -274,21 +308,28 @@ export function hud(target = -1) {
   if (s === 'boss' && e) {
     Vault.meter(e);
     const m = g.project(e.x, 2, e.z);
-    if (m.x < 0 || m.x > edge.w || m.depth < 0) mark(e.x, 2, e.z, true);
+    if (m.x < 0 || m.x > edge.w || m.depth < 0) marker(e.x, 2, e.z, true).draw();
   }
   if (s === 'siege' || s === 'strafe') {
     ctx.save();
     ctx.translate(edge.r, edge.t);
-    rect(554, 12, 198, 38, '#081320db');
-    text(
-      'WAVE  0' + run.wave + '    /    ' + (s === 'strafe' ? 'FLETCHER' : Math.ceil(23 - t) + ' S'),
-      566,
-      29,
-      10,
-      ice,
-    );
-    rect(566, 37, 174, 4, '#363f42');
-    rect(566, 37, 174 * (s === 'strafe' ? 1 : t / 23), 4, ice);
+    const { progress, seconds } = fieldClock(s, t);
+    const charging = s === 'strafe';
+    const tint = charging ? ice : gold;
+    rect(554, 12, 198, 38, '#081320ec');
+    // The Panthers stay beyond the fence. Give them a compass bearing,
+    // never the target brackets or a waypoint to an unreachable position.
+    if (road !== null) {
+      needle(570, 24.5, road, 0.79);
+      text('PANTHERS / FLETCHER IN', 585, 28, 9.5, tint);
+    } else {
+      text(charging ? 'FLETCHER  /  RING LIVE IN' : 'WAVE 0' + run.wave + '  /  FLETCHER IN', 566, 29, 9.5, tint);
+    }
+    text(seconds + ' S', 740, 29, 11, white, 'right', 'Space');
+    rect(566, 37, 174, 4, '#35414b');
+    rect(566, 37, 174 * progress, 4, tint);
+    // These cuts mark the actual reinforcement times, not evenly divided waves.
+    if (!charging) for (const at of [10, 21]) rect(566 + (174 * at) / 23 - 1, 36, 2, 6, ink);
     ctx.restore();
   }
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
@@ -328,6 +369,8 @@ export function hud(target = -1) {
     );
   } else if (s === 'breach' && run.bridge && run.bridge < 1) {
     hint('Pump hall    /    Bridge extending');
+  } else if (replaySite(run)) {
+    hint((touchMode ? 'USE' : interact) + '    /    Replay recorder');
   } else if (obstacle) {
     hint(obstacle);
   } else if (current) {
@@ -397,15 +440,22 @@ export function hud(target = -1) {
           ? 'LB   Jump / climb     L3   Sprint     R3   Crouch / slide'
           : 'Space   Jump / climb     Shift   Sprint     C   Crouch / slide',
     );
-  else if (s === 'strafe' && t < 4.4 && abs(p.yaw) > 1) mark(0, 4, -122);
+  else if (s === 'strafe' && reached) hint('Wait for the ring to light');
   else if (gun && !touchMode && ammo[gun] === 0 && run.action !== 'reload')
     hint(padMode ? 'X    /    Reload' : 'R    /    Reload');
-  if (s !== 'search' && !['boss', 'strafe'].includes(s) && live.length) {
+  else if (defended && t >= 7 && t < 12 && !run.note && run.aim < 0.5)
+    hint('Amber brackets    /    Sidestep the burst');
+  // Active rifles have a directional lock cue. Keep an off-screen range only
+  // for the last patrol cleanup when the contact is the player's objective.
+  if (s !== 'search' && !['boss', 'strafe', 'siege'].includes(s) && (s !== 'pad' || complete) && live.length) {
     const close = live.filter((e) => e.t > 0).sort((a, b) => near(a.x, a.z) - near(b.x, b.z))[0];
     if (close) {
       const a = g.project(close.x, (close.lift ?? 0) + 0.7, close.z);
-      if ((a.depth < 0 || a.x < 0 || a.x > edge.w || a.y > 392 + edge.b) && near(close.x, close.z) > 7.2)
-        mark(close.x, (close.lift ?? 0) + 0.45, close.z, true);
+      if (
+        (a.depth < 0 || a.x < 0 || a.x > edge.w || a.y > 392 + edge.b) &&
+        (s === 'pad' || near(close.x, close.z) > 7.2)
+      )
+        marker(close.x, (close.lift ?? 0) + 0.45, close.z, true).draw();
     }
   }
 }

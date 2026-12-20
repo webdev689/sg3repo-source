@@ -2,12 +2,30 @@
 // pressed, the mouse's buttons and its look, the pad's sticks, dead zones, curves and buttons, and the fingers on the
 // touch controls. The page hears the events; here each does what the reference's listener did, in the order heard.
 import { opener, selectControl, unitOrigin } from '../mission/wrist.ts';
+import { holdToRevive } from '../mission/recovery.ts';
+import { rescueStep } from '../mission/scene/rescueGuide.ts';
 import { edge } from '../mission/scene/frame.ts';
 import { coordinates, spot, steers, touchButtons } from '../mission/scene/touch.ts';
+import { onViewControl } from '../mission/scene/viewControl.ts';
 import { abs, clamp, hypot, reels } from '../mission/scene/shared.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
+import type { MissionCommand } from '../rules/mission.ts';
 import type { Shell } from './shell.ts';
+
+/** Direct bindings for room commands. The camera stays local. */
+export const KEYED: Readonly<Record<string, MissionCommand>> = {
+  e: 'use',
+  ' ': 'jump',
+  c: 'crouch',
+  q: 'ordnance',
+  g: 'frag',
+  r: 'reload',
+  '1': 'primary',
+  '2': 'secondary',
+  tab: 'switch',
+  x: 'switch',
+};
 
 /** What the player holds through the next ticks, as `controls()` gives it. */
 export interface Held {
@@ -18,6 +36,50 @@ export interface Held {
   sprint: boolean;
   aim: boolean;
   fire: boolean;
+  interact?: boolean;
+}
+
+type Source = 'keyboard' | 'pad' | number;
+
+/** Only a fresh press during aid counts. Holding a previous Use through
+ * the breach or dismissing a menu with A cannot begin the next interaction. */
+export class Interaction {
+  private readonly sources = new Set<Source>();
+  private gap = false;
+  /** Where the key holding Use sits: AltGr or Option pressed mid-hold renames its keyup ('€', 'Dead'). */
+  keyCode = '';
+
+  get held() {
+    return this.sources.size > 0;
+  }
+
+  press(source: Source) {
+    this.sources.add(source);
+  }
+
+  release(source: Source) {
+    if (this.sources.delete(source) && !this.held) this.gap = true;
+  }
+
+  clear() {
+    if (this.held) this.gap = true;
+    this.sources.clear();
+  }
+
+  // The last finger may lift and press again between simulation ticks.
+  // Send a released tick before the new hold so that progress always resets.
+  takeRelease() {
+    const released = this.gap;
+    this.gap = false;
+    return released;
+  }
+}
+
+function interaction(shell: Shell, source: Source) {
+  const phase = shell.run?.rescue?.phase;
+  if (holdToRevive(phase) && !shell.wrist.active && !shell.route && shell.playable()) {
+    shell.interaction.press(source);
+  } else shell.action('e');
 }
 
 type Pointer = Extract<InputEvent, { kind: 'pointer' }>;
@@ -36,7 +98,7 @@ export function hear(
     if (event.kind !== 'lock' && event.kind !== 'blur' && consumed?.(event)) continue;
     switch (event.kind) {
       case 'key':
-        key(shell, event.key.toLowerCase(), event.down, event.repeat);
+        key(shell, event.key.toLowerCase(), event.down, event.repeat, event.code);
         break;
       case 'pointer':
         pointer(shell, event, view);
@@ -59,9 +121,10 @@ export function hear(
   }
 }
 
-function key(shell: Shell, k: string, down: boolean, repeat: boolean): void {
+function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: string): void {
   if (!down) {
     // macOS sends no keyup for a key let go while Cmd is down.
+    if (k === 'e' || k === 'meta' || code === shell.interaction.keyCode) shell.interaction.release('keyboard');
     if (k === 'meta') shell.pressed.clear();
     else shell.pressed.delete(k);
     return;
@@ -70,7 +133,11 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean): void {
   shell.padMode = shell.touchMode = false;
   if (!shell.wrist.active) shell.pressed.add(k);
   if (!shell.wrist.active && k === 'j' && !repeat && shell.playable() && shell.run?.gun) shell.triggerTap = true;
-  if (!repeat) shell.action(k);
+  if (repeat) return;
+  if (k === 'e') {
+    shell.interaction.keyCode = code;
+    interaction(shell, 'keyboard');
+  } else shell.action(k);
 }
 
 function pointer(shell: Shell, event: Pointer, view: View): void {
@@ -87,6 +154,7 @@ function pointer(shell: Shell, event: Pointer, view: View): void {
     }
     case 'up':
       if (event.type === 'touch') {
+        shell.interaction.release(event.id);
         shell.touches.delete(event.id);
         return;
       }
@@ -97,6 +165,7 @@ function pointer(shell: Shell, event: Pointer, view: View): void {
     case 'cancel':
       return shell.resetInput();
     case 'lost':
+      shell.interaction.release(event.id);
       shell.touches.delete(event.id);
       return;
   }
@@ -118,8 +187,10 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
     else if (selection !== null) shell.wristKey(selection);
     return;
   }
+  if ((shell.touchMode || (!shell.locked && event.button === 0)) && onViewControl(x, y, shell.touchMode))
+    return shell.action('v');
   if (run.step !== 'orbit' && (!shell.locked || event.type === 'touch')) {
-    const [openX, openY] = opener(run.step, edge);
+    const [openX, openY] = opener(run.step, edge, !!rescueStep(run));
     if (Math.abs(x - openX) < 52 && Math.abs(y - openY) < 21) return shell.wristKey('m');
   }
   if (event.type === 'touch') return fingerDown(shell, event.id, x, y);
@@ -155,7 +226,8 @@ function fingerDown(shell: Shell, id: number, x: number, y: number): void {
   if (k === 'pause') return shell.togglePause();
   shell.touches.set(id, { k, x, y, u: x, v: y });
   if (k === 'fire') shell.triggerTap = true;
-  if (button) shell.action(k);
+  if (k === 'e') interaction(shell, id);
+  else if (button) shell.action(k);
 }
 
 function fingerMove(shell: Shell, id: number, x: number, y: number): void {
@@ -198,12 +270,14 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   };
   const run = shell.run;
   if (!run) return input;
+  if (!pad?.pressed[0]) shell.interaction.release('pad');
   if (pad) {
     const axis = (i: number) => stick(pad.axes[i] || 0);
     const b = (i: number) => !!pad.pressed[i],
       tap = (i: number) => b(i) && !shell.bindings[i];
     if (shell.waitForTrigger && run.step !== 'awaken' && !b(7)) shell.waitForTrigger = false;
-    if (pad.pressed.some(Boolean) || axis(0) || axis(2)) [shell.padMode, shell.touchMode] = [true, false];
+    if (pad.pressed.some(Boolean) || axis(0) || axis(1) || axis(2) || axis(3))
+      [shell.padMode, shell.touchMode] = [true, false];
     // An open menu reads the pad on the page.
     const free = !shell.route;
     if (free && (run.step === 'title' || reels[run.step])) {
@@ -233,7 +307,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;
       input.sprint ||= b(10);
       if (tap(0)) {
-        shell.action('e');
+        interaction(shell, 'pad');
         if (run.step === 'orbit') {
           // A opens Court. Start in the same sample must not leave a paused deck underneath.
           shell.bindings = [...pad.pressed];
@@ -245,6 +319,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       if (tap(4)) shell.action(' ');
       if (tap(11)) shell.action('c');
       if (tap(12)) shell.action('q');
+      if (tap(13)) shell.action('v');
       if (tap(5)) shell.action('g');
       if (shell.profile?.drill && tap(15)) shell.action('h');
       if (tap(9)) shell.togglePause();
@@ -254,6 +329,10 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   if (run.step === 'title') shell.practiceKeys(true);
   if (shell.wrist.active) return neutral();
   if (shell.touchMode) touchInput(shell, input);
+  if (shell.interaction.held && shell.playable() && !shell.route) {
+    if (holdToRevive(run.rescue?.phase)) input.interact = true;
+    else shell.interaction.clear();
+  }
   return input;
 }
 

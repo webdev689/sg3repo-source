@@ -202,6 +202,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     photo = new Photograph(),
     passage = new Passage(),
     talking: Person | undefined,
+    conversationStart = 0,
     line = 0,
     last = -1,
     stop = 0,
@@ -215,6 +216,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     photo = new Photograph();
     passage = new Passage();
     talking = undefined;
+    conversationStart = 0;
     line = 0;
     last = -1;
     stop = 0;
@@ -273,6 +275,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
           if (++line >= near.lines.length) talking = undefined;
         } else {
           talking = near;
+          conversationStart = t;
           line = 0;
         }
       } else if (station !== -1) {
@@ -316,7 +319,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     const visitors = awake && presence ? presence.roster() : [];
     const selfId = presence?.selfId ?? '';
     const figures = actors.figures(visitors, selfId, t, cam.eye, cam, w / h, scene.sight);
-    scene.draw(target, t, cam, transfer, steady, talking?.id ?? '', night, figures);
+    scene.draw(target, t, cam, transfer, steady, talking?.id ?? '', night, figures, conversationStart);
     if (presence && awake && !cam.figure && !talking) {
       const print = photoFrame(w, h, frame.touch);
       const avoid =

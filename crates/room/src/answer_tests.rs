@@ -115,3 +115,41 @@ fn a_practice_run_s_saves_are_never_kept() {
     assert_eq!(room.players[&player].run.step, Step::Vault);
     assert_eq!(room.take_kept(player), None);
 }
+
+#[test]
+fn the_room_and_page_agree_on_hales_rescue_and_keep_the_completed_search() {
+    let old = r#"{"version":3,"alias":"Returned","save":"search","starter":"Dorset"}"#;
+    let (mut room, player, mut page) = alone(Some(old));
+    let mut play = |input: mission::Input, count: usize| {
+        for _ in 0..count {
+            room.input(player, page.play(input.clone())).unwrap();
+            room.tick();
+        }
+        assert!(!room.disagreed(player));
+        page.run.rescue.map(|rescue| rescue.phase().name())
+    };
+    let idle = mission::Input::default();
+    let press = doing(&[Act::Command(Command::Use)]);
+    play(doing(&[Act::Begin]), 1);
+    assert_eq!(play(idle.clone(), 30), Some("find"));
+    let walk =
+        |x, z| mission::Input { held: mission::Held { x, z, ..mission::Held::default() }, ..mission::Input::default() };
+    play(walk(0., 1.), 35);
+    assert_eq!(play(press.clone(), 1), Some("lift"));
+    assert_eq!(play(idle.clone(), 125), Some("carry"));
+    play(walk(-1., -1.), 130);
+    assert_eq!(play(press.clone(), 1), Some("lower"));
+    assert_eq!(play(idle.clone(), 113), Some("blast"));
+    assert_eq!(play(idle.clone(), 216), Some("aid"));
+    let mut hold = idle.clone();
+    hold.held.interact = true;
+    assert_eq!(play(press, 1), Some("aid"));
+    assert_eq!(play(hold.clone(), 179), Some("revive"));
+    assert_eq!(play(idle.clone(), 1), Some("aid"));
+    assert_eq!(play(hold, 180), Some("loss"));
+    assert_eq!(play(idle, 324), Some("done"));
+    let kept = room.take_kept(player).expect("completed Search file");
+    assert_eq!(kept, page.run.profile.json());
+    assert!(kept.contains(r#""rescueDone":true"#));
+    assert_eq!(room.take_kept(player), None);
+}

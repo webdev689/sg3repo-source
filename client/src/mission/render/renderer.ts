@@ -6,8 +6,9 @@
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { unstamped } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
-import type { Camera, G, Picture, Point } from './g.ts';
+import type { Camera, G, Model, Picture, Point } from './g.ts';
 import {
+  FLOATS,
   type Basis,
   type Bucket,
   type Mode,
@@ -18,6 +19,8 @@ import {
   face,
   glow,
   group,
+  modelPlanes,
+  modelVisible,
   pack,
   project,
   rgb,
@@ -33,6 +36,13 @@ import { AT, FRAME_FLOATS, WORLD_SHADER } from './shader.ts';
 interface Batch {
   readonly specs: readonly Spec[];
   readonly buffer: GPUBuffer | null;
+  readonly models: Bucket['models'];
+}
+
+interface Resident {
+  readonly buffer: GPUBuffer;
+  readonly poses: number[];
+  drawn: number;
 }
 
 /** A picture's texture, and the bind group the shader reads it through. */
@@ -58,6 +68,15 @@ const VERTEX: GPUVertexBufferLayout = {
     { shaderLocation: 1, offset: 12, format: 'float32x3' },
     { shaderLocation: 2, offset: 24, format: 'float32x2' },
   ],
+};
+
+// A model's second buffer advances only between instances. Five vec3s
+// are the three basis columns, origin and tint, with no uniform padding.
+const POSE_FLOATS = 15;
+const POSE: GPUVertexBufferLayout = {
+  arrayStride: POSE_FLOATS * 4,
+  stepMode: 'instance',
+  attributes: [3, 4, 5, 6, 7].map((shaderLocation, i) => ({ shaderLocation, offset: i * 12, format: 'float32x3' })),
 };
 
 /** Glow adds its light to what is drawn: ONE, ONE. */
@@ -87,13 +106,15 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
   });
   const layout = device.createPipelineLayout({ bindGroupLayouts: [frameLayout, pictureLayout] });
   // The sky is drawn with no depth test, as the reference draws it; glow tests depth but never writes it.
-  const made = (mode: 4 | Mode, blend?: GPUBlendState) =>
+  const vertex = (mode: 4 | 6 | Mode): GPUVertexState => {
+    if (mode === 4) return { module, entryPoint: 'sky_corner' };
+    if (mode === 6) return { module, entryPoint: 'model_vertex', buffers: [VERTEX, POSE], constants: { mode } };
+    return { module, entryPoint: 'world_vertex', buffers: [VERTEX], constants: { mode } };
+  };
+  const made = (mode: 4 | 6 | Mode, blend?: GPUBlendState) =>
     device.createRenderPipelineAsync({
       layout,
-      vertex:
-        mode === 4
-          ? { module, entryPoint: 'sky_corner' }
-          : { module, entryPoint: 'world_vertex', buffers: [VERTEX], constants: { mode } },
+      vertex: vertex(mode),
       fragment: {
         module,
         entryPoint: 'world_fragment',
@@ -108,12 +129,13 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
         depthCompare: mode === 4 ? 'always' : 'greater-equal',
       },
     });
-  const [sky, plain, tiled, sprited, glowing, mipmaps] = await Promise.all([
+  const [sky, plain, tiled, sprited, glowing, modeled, mipmaps] = await Promise.all([
     made(4),
     made(0),
     made(1),
     made(2),
     made(5, ADD),
+    made(6),
     mipmapper(device, 'rgba8unorm'),
   ]);
   const pipelines: Record<Mode, GPURenderPipeline> = { 0: plain, 1: tiled, 2: sprited, 5: glowing };
@@ -185,11 +207,12 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
   const vertices = BUFFER_USAGE.vertex | BUFFER_USAGE.copyDestination;
   function finish(o: Bucket, stable: boolean): Batch {
     const { specs, data, count } = pack(o, stable ? null : spare);
-    if (!count) return { specs, buffer: null };
+    const { models } = o;
+    if (!count) return { specs, models, buffer: null };
     if (stable) {
       const buffer = device.createBuffer({ size: data.byteLength, usage: vertices });
       device.queue.writeBuffer(buffer, 0, data);
-      return { specs, buffer };
+      return { specs, models, buffer };
     }
     spare = data;
     if (!dynamic || dynamic.size < data.byteLength) {
@@ -197,7 +220,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
       dynamic = device.createBuffer({ size: data.byteLength, usage: vertices });
     }
     device.queue.writeBuffer(dynamic, 0, data, 0, count);
-    return { specs, buffer: dynamic };
+    return { specs, models, buffer: dynamic };
   }
 
   let m: Basis = basis({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }),
@@ -206,6 +229,62 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
     depth: GPUTexture | null = null,
     samples: GPUTexture | null = null,
     screen = target();
+
+  // Pool poses from both cached and moving scenery. One draw per distinct
+  // part, one contiguous pose upload, and no repeated mesh or atlas copies.
+  const resident = new Map<Model, Resident>();
+  let poses = new Float32Array(0),
+    poseBuffer: GPUBuffer | null = null;
+  function drawModels(pass: GPURenderPassEncoder): void {
+    let count = 0;
+    let planes: ReturnType<typeof modelPlanes> | undefined;
+    for (const { models } of list) {
+      if (!models) continue;
+      // A cached pose can re-enter the view when the player turns. Cull
+      // here, after the frame camera has been set, never in cache().
+      planes ??= modelPlanes(g.cam, m, uniforms[AT.zoomX]!, uniforms[AT.zoomY]!);
+      for (const [mesh, rows] of models) {
+        let part = resident.get(mesh);
+        for (let i = 0; i < rows.length; i += POSE_FLOATS) {
+          if (!modelVisible(mesh, planes, rows, i)) continue;
+          if (!part) {
+            const buffer = device.createBuffer({ size: mesh.vertices.byteLength, usage: vertices });
+            device.queue.writeBuffer(buffer, 0, mesh.vertices);
+            part = { buffer, poses: [], drawn: frames };
+            resident.set(mesh, part);
+          }
+          part.drawn = frames;
+          for (let j = 0; j < POSE_FLOATS; j++) part.poses.push(rows[i + j]!);
+          count += POSE_FLOATS;
+        }
+      }
+    }
+    if (!count) return;
+    if (!poseBuffer || poses.length < count) {
+      poses = new Float32Array(Math.max(poses.length * 2, count));
+      poseBuffer?.destroy();
+      poseBuffer = device.createBuffer({ size: poses.byteLength, usage: vertices });
+    }
+    pass.setPipeline(modeled);
+    pass.setVertexBuffer(1, poseBuffer);
+    let cursor = 0;
+    let atlas: Picture | undefined;
+    for (const [mesh, part] of resident) {
+      if (!part.poses.length) continue;
+      const start = cursor;
+      poses.set(part.poses, cursor);
+      cursor += part.poses.length;
+      part.poses.length = 0;
+      if (atlas !== mesh.texture) {
+        atlas = mesh.texture;
+        pass.setBindGroup(1, useTex(atlas));
+      }
+      pass.setVertexBuffer(0, part.buffer);
+      pass.draw(mesh.vertices.length / FLOATS, (cursor - start) / POSE_FLOATS, 0, start / POSE_FLOATS);
+    }
+    device.queue.writeBuffer(poseBuffer, 0, poses, 0, count);
+  }
+
   const g: G = {
     cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
     begin(c: Camera, out: boolean) {
@@ -254,6 +333,10 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
         }
       }
       list.push(entry.batch);
+    },
+    model(mesh, x, y, z, origin, tint) {
+      if (!mesh.vertices.length) return;
+      group((b.models ??= new Map()), mesh).push(...x, ...y, ...z, ...origin, ...tint);
     },
     tri: (p, q, r, c) => face(b.plain, p, q, r, null, c),
     quad: (p, q, r, s, c) => face(b.plain, p, q, r, s, c),
@@ -340,6 +423,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
             pass.draw(len, 1, off);
           }
         }
+        if (!glowPass) drawModels(pass);
       }
       pass.end();
       device.queue.submit(copies ? [copies.finish(), encoder.finish()] : [encoder.finish()]);
@@ -349,6 +433,16 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
         if (frames - drawn <= UNDRAWN_MOST) continue;
         texture.destroy();
         textures.delete(c);
+      }
+      for (const [part, { buffer, drawn }] of resident) {
+        if (frames - drawn <= UNDRAWN_MOST) continue;
+        buffer.destroy();
+        resident.delete(part);
+      }
+      if (!resident.size && poseBuffer) {
+        poseBuffer.destroy();
+        poseBuffer = null;
+        poses = new Float32Array(0);
       }
     },
   };

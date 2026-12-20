@@ -1,12 +1,13 @@
 // A testground shot in the wreck's axes. The room has already resolved the hit.
 // Flight, light, shell sparks and cooling marks are purely visual.
 import { ironView, shotsFor, type Pulse } from '../arms/kick.ts';
+import { muzzle } from '../arms/pose.ts';
+import { fieldMuzzle } from '../crew/fieldPlayer.ts';
 import { basis, zoom } from '../render/geometry.ts';
 import type { Camera, Point } from '../render/g.ts';
 import type { Gun } from '../run.ts';
 import type { Edges } from './screen.ts';
-import { Arms } from './elsewhere.ts';
-import { edge, g, prefs, run } from './frame.ts';
+import { edge, g, outsideView, prefs, run } from './frame.ts';
 import { abs, clamp, cos, hypot, mix, sin } from './shared.ts';
 import { weaponState } from './weapon.ts';
 
@@ -28,13 +29,15 @@ export function portRay(c: Camera, e: Edges, point: readonly number[], aim: bool
   return [c.x + at(0), c.y + at(1), c.z + at(2)];
 }
 
+// Both camera modes use sprites with their own authored muzzle flash.
 function launch(a: Pulse, age: number, arrival: number) {
   const rifle = a.kind !== 'Gatling' && a.kind !== 'Dorset';
   const duration = a.beam ? 0.092 : arrival + 2 / 60;
   const col = fire[a.kind];
   if (age > 0.12 || run.gun !== a.kind || run.action !== 'fire') return;
-  const m = Arms.muzzle(weaponState());
-  const src = portRay(g.cam, edge, m, run.aim > 0.5, a.kind);
+  const src = outsideView
+    ? fieldMuzzle(run, g.cam, prefs.steady)
+    : portRay(g.cam, edge, muzzle(weaponState()), run.aim > 0.5, a.kind);
   if (!prefs.steady && age < 0.083) {
     const power = (1 - age / 0.083) ** 2;
     g.light(...src, col, power * (rifle ? 1.23 : 0.95), rifle ? 6.6 : 5.5);

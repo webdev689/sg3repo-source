@@ -1,0 +1,175 @@
+// Runs on stdin directly after the pinned motion rig and its four PNG layers.
+// Restore its 768-wide RGBA8 scanlines without requiring pngjs on release workers.
+const { inflateSync } = require('node:zlib');
+function unpack(encoded) {
+  const png = Buffer.from(encoded, 'base64');
+  const chunks = [];
+  for (let at = 8; at < png.length;) {
+    const n = png.readUInt32BE(at);
+    if (png.toString('ascii', at + 4, at + 8) === 'IDAT') chunks.push(png.subarray(at + 8, at + 8 + n));
+    at += n + 12;
+  }
+  const rows = inflateSync(Buffer.concat(chunks));
+  const stride = 768 * 4;
+  const bytes = new Uint8Array(png.readUInt32BE(20) * stride);
+  for (let i = 0, src = 0; i < bytes.length;) {
+    const filter = rows[src++];
+    for (let x = 0; x < stride; ++x, ++i) {
+      const a = x >= 4 ? bytes[i - 4] : 0;
+      const b = bytes[i - stride] || 0;
+      const c = x >= 4 ? bytes[i - stride - 4] || 0 : 0;
+      const da = Math.abs(b - c),
+        db = Math.abs(a - c),
+        dc = Math.abs(a + b - 2 * c);
+      const paeth = da <= db && da <= dc ? a : db <= dc ? b : c;
+      bytes[i] =
+        rows[src++] + (filter === 0 ? 0 : filter === 1 ? a : filter === 2 ? b : filter === 3 ? (a + b) >> 1 : paeth);
+    }
+  }
+  return new Uint32Array(bytes.buffer);
+}
+
+function rgb(r, g, b) {
+  return (0xff000000 | Math.round(r) | (Math.round(g) << 8) | (Math.round(b) << 16)) >>> 0;
+}
+
+// Short brown crop, exposed temple, charcoal earpiece with a worn brass screw.
+// Draw into the second hat layer so the source rig handles neck rotation and occlusion.
+const colours = ['191613', '2a211b', '453125', '654535', '885e43', '0e1316', '303b3a', 'c58b48'].map((s) =>
+  rgb(...Buffer.from(s, 'hex')),
+);
+const profiles = [
+  ['     102  1', '   033234311', '   1213322310', '  01121101100', '  560      05', '  575       5', '   55       5'],
+  ['     103 01', '    03234231', '   0222333110', '   1112211100', '   010500  0', '    5675', '    0555', '     5'],
+  ['      012  1', '    032343310', '   02213322100', '   01122111100', '   01005510', '    005675', '     05555'],
+  [
+    '      123',
+    '    022334211',
+    '   01212332210',
+    '   01121121210',
+    '   00000110560',
+    '    1111105675',
+    '    0011100550',
+    '     000000',
+  ],
+  [
+    '     01122',
+    '    02334321',
+    '   0112322310',
+    '   0111211110',
+    '   5010111105',
+    '   6500100156',
+    '   5500000055',
+    '     000000',
+  ],
+];
+function crop(hat) {
+  hat.fill(0, 768 * 80, 768 * 160);
+  for (let d = 0; d < 8; ++d) {
+    profiles[Math.min(d, 8 - d)].forEach((line, i) => {
+      [...line].forEach((digit, x) => {
+        if (digit !== ' ') hat[(80 + 14 + i) * 768 + d * 96 + (d > 4 ? 56 - x : 40 + x)] = colours[+digit];
+      });
+    });
+  }
+}
+
+function uniform(pixel, hale) {
+  if (!pixel) return 0;
+  const r = pixel & 255,
+    g = (pixel >> 8) & 255,
+    b = (pixel >> 16) & 255;
+  if (r > g * 1.52 && b > g * 0.68 && r > 24)
+    return hale ? rgb(Math.min(238, r * 1.36), r * 0.92, r * 0.43) : rgb(r * 0.55, r * 0.56, r * 0.47);
+  // Preserve exposed skin and hair. The carrier’s forearms get the selected skin tone at runtime.
+  if (r > g * 1.27 && b < g * 0.81) return hale ? pixel : rgb(r * 0.33, r * 0.33, r * 0.3);
+  const v = (r + g * 2 + b) / 4;
+  if (v < 63 || r < g * 1.02) return rgb(v * 0.93, v * 1.08, v * 1.06);
+  return hale ? rgb(v * 1.21, v * 1.08, v * 0.82) : rgb(v * 0.92, v, v * 0.83);
+}
+
+const data = {
+  body: unpack(layers.body),
+  hat: unpack(layers.hat),
+  cut: unpack(layers.cut),
+  limbs: unpack(layers.limbs),
+};
+crop(data.hat);
+const hale = { helmet: 1, tone: 2, hair: 1 };
+const actor = module.exports.character(data, { helmet: 3, partner: hale });
+const index = module.exports.character(data, { helmet: 3, partner: hale, tone: 5, uv: true });
+const prone = module.exports.character(data, hale)('down', 0, 2);
+const pitch = 768 * 4 + 1;
+const page = Buffer.alloc(pitch * 80 * 35);
+function paint(slot, { frame, tags }, mask, breathing = false) {
+  const left = (slot % 8) * 96;
+  const top = Math.floor(slot / 8) * 80;
+  for (let y = 0; y < 80; y++) {
+    for (let x = 0; x < 96; ++x) {
+      // One native pixel across the upper ribs, keeping his head, wrist and boots grounded.
+      const row = breathing && y >= 52 && y < 67 && x >= 31 && x <= 46 ? y + 1 : y;
+      const i = row * 96 + x;
+      const offset = pitch * (top + y) + 1 + 4 * (left + x);
+      const passenger = !tags || !!(tags[i] & 16);
+      const pixel = frame[i];
+      page.writeUInt32LE(uniform(pixel, passenger), offset);
+      if (!mask) continue;
+      // Map the live head by its coordinates in the 96×80 source. Differences
+      // between the two tones elsewhere identify only the carrier's exposed skin.
+      const key = mask.frame[i];
+      const head = key >>> 16 === 65535;
+      const skin = !passenger && pixel && pixel !== key && (pixel & 255) > ((pixel >> 8) & 255) * 1.27;
+      if (head || skin)
+        page.writeUInt32LE(
+          head ? key : rgb(Math.min(6, Math.round((pixel & 255) / 40)), 0, 0),
+          offset + 18 * 80 * pitch,
+        );
+    }
+  }
+}
+
+function pair(slot, clip, frame, dir) {
+  paint(slot, actor(clip, frame, dir), index(clip, frame, dir));
+}
+// Frame zero in the distribution is a flattened standing atlas, without head depth.
+// Begin the reach with the next frame, the first fully articulated dual-actor pose.
+for (let frame = 0; frame < 32; ++frame) pair(frame, 'pickup', frame || 1, 0);
+for (let d = 0; d < 8; ++d) {
+  for (let frame = 0; frame < 12; ++frame) pair(32 + 8 * frame + d, 'carry', frame, d);
+  pair(128 + d, 'carryIdle', 0, d);
+}
+paint(136, prone);
+paint(137, prone, null, true);
+process.stdout.write(page);
+
+// The same pickup, loaded stride and hold from just behind the carrier.
+// Leave the original page alone. These cells have no carrier and no FX.
+const stride = 768 * 3 * 4 + 1;
+const near = Buffer.alloc(stride * 480 * 3);
+const alone = module.exports.character(data, { helmet: 3, partner: hale, passengerOnly: true });
+const wrists = [];
+function cradle(slot, clip, frame) {
+  const left = (slot % 8) * 96;
+  const top = Math.floor(slot / 8) * 80;
+  for (let sy = 0; sy < 3; ++sy) for (let sx = 0; sx < 3; ++sx) {
+    sampleX = (sx - 1) / 3;
+    sampleY = (sy - 1) / 3;
+    const cel = alone(clip, frame, 4);
+    if (cel.contacts?.length !== 2 || cel.tags.some((tag) => tag && !(tag & 16)))
+      throw Error('Missing contact or carrier visible in passenger layer');
+    if (slot < 45 && sx === 1 && sy === 1) wrists.push(cel.contacts);
+    for (let y = 0; y < 80; ++y) for (let x = 0; x < 96; ++x) {
+      const inhale = slot === 45 && y >= 52 && y < 67 && x >= 50 && x <= 65;
+      const i = 96 * (y + Number(inhale)) + x;
+      if (!cel.frame[i]) continue;
+      const offset = stride * ((top + y) * 3 + sy) + 1 + 4 * ((left + x) * 3 + sx);
+      near.writeUInt32LE(uniform(cel.frame[i], !!(cel.tags[i] & 16)), offset);
+    }
+  }
+}
+for (let i = 0; i < 32; ++i) cradle(i, 'pickup', i || 1);
+for (let i = 0; i < 12; ++i) cradle(32 + i, 'carry', i);
+cradle(44, 'carryIdle', 0);
+cradle(45, 'pickup', 1);
+process.stdout.write(near);
+process.stdout.write(JSON.stringify(wrists));

@@ -84,6 +84,7 @@ export function inputsBytes(inputs: readonly Sent[]): Uint8Array<ArrayBuffer> {
       [input.sprint, Flags.Sprint],
       [input.aim, Flags.Aim],
       [input.fire, Flags.Fire],
+      [input.interact, Flags.Interact],
       [input.look !== undefined, Flags.Look],
     ];
     const flags = flagsOf(held) as Flags;

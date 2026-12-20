@@ -1,0 +1,296 @@
+//! Dorset rifle sections on the ground relays. The page and the room agree on sight,
+//! aim, suppression and each shot. Player movement after a lock can defeat a whole burst.
+
+use crate::json::Writer;
+use crate::maths::{hypot, max, min};
+use crate::parts::{Enemy, Status};
+use crate::run::Run;
+use crate::tables::{Gun, Kind, Step};
+
+mod deployment;
+mod movement;
+mod strafe;
+
+const READY: f64 = 0.68;
+const MUZZLE: f64 = 1.42;
+// A shoulder-fired rifle needs working space. Give the guard a wider margin to
+// raise it again so crossing the inner limit cannot flicker the warning.
+const BREAK_RANGE: f64 = 1.12;
+const RAISE_RANGE: f64 = 1.85;
+const DAMAGE: f64 = 4.0;
+const MAG: u32 = 24;
+const BURST: u32 = 3;
+
+/// The public fields drive the visible rifle, tracer and warning. Private fields
+/// stay in the fingerprint too, even when two soldiers happen to have the same pose.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rifle {
+    pub aim: [f64; 3],
+    pub tracer: [f64; 3],
+    pub fired: Option<f64>,
+    pub reloading: bool,
+    pub suppressed: f64,
+    pub facing: f64,
+    pub step: f64,
+    pub heading: f64,
+    rounds: u32,
+    burst: u32,
+    think: f64,
+    course: [f64; 2],
+    trail: Option<[f64; 3]>,
+}
+
+impl Rifle {
+    #[must_use]
+    pub fn new(id: u32) -> Self {
+        Self {
+            aim: [0.; 3],
+            tracer: [0.; 3],
+            fired: None,
+            reloading: false,
+            suppressed: 0.,
+            facing: core::f64::consts::PI,
+            step: 0.,
+            heading: core::f64::consts::PI,
+            rounds: MAG,
+            burst: 0,
+            think: f64::from(id % 7) * 0.017,
+            course: [0.; 2],
+            trail: None,
+        }
+    }
+
+    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+        fn point(out: &mut Writer<'_>, key: &str, at: &[f64]) {
+            out.open(key, "[");
+            for &value in at {
+                out.number("", value);
+            }
+            out.close("]");
+        }
+        point(out, "aim", &self.aim);
+        point(out, "tracer", &self.tracer);
+        if let Some(time) = self.fired {
+            out.number("fired", time);
+        } else {
+            out.null("fired");
+        }
+        out.flag("reloading", self.reloading);
+        out.number("suppressed", self.suppressed);
+        out.number("facing", self.facing);
+        out.number("heading", self.heading);
+        out.number("step", self.step);
+        out.whole("rounds", self.rounds);
+        out.whole("burst", self.burst);
+        out.number("think", self.think);
+        point(out, "course", &self.course);
+        if let Some(mark) = self.trail {
+            point(out, "trail", &mark);
+        } else {
+            out.null("trail");
+        }
+    }
+
+    fn lower(&mut self, foe: &mut Enemy, recovery: f64) {
+        self.burst = 0;
+        self.think = 0.;
+        foe.status = Status::Idle;
+        foe.age = 0.;
+        foe.wind = false;
+        foe.dealt = false;
+        foe.cool = recovery;
+    }
+}
+
+fn delta(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+}
+
+// Nearest point on the actual ray segment. A player outside its ends
+// or above the height of the shot does not get hit by an extended line.
+fn along(from: [f64; 3], ray: [f64; 3], x: f64, z: f64) -> (f64, f64) {
+    let (dx, dz) = (x - from[0], z - from[2]);
+    let t = (dx * ray[0] + dz * ray[2]) / max(1e-8, ray[0] * ray[0] + ray[2] * ray[2]);
+    let (ax, az) = (dx - ray[0] * t, dz - ray[2] * t);
+    (t, ax * ax + az * az)
+}
+
+impl Run {
+    /// Which part of the yard stops a rifle round. Destructible panels and permanent
+    /// cover are tested separately so the same breaches used by the player open up AI sight.
+    fn field_hit(&self, from: [f64; 3], ray: [f64; 3], end: f64) -> Option<f64> {
+        let wall = self.wall_hit(from, ray, end);
+        self.damage.nearest(from, ray, wall.unwrap_or(end)).map(|(_, t)| t).or(wall)
+    }
+
+    fn rifle_sight(&self, from: [f64; 3], to: [f64; 3]) -> bool {
+        self.field_hit(from, delta(from, to), 1.).is_none()
+    }
+
+    fn ally_in_lane(&self, id: u32, from: [f64; 3], ray: [f64; 3], end: f64) -> bool {
+        self.host.iter().any(|peer| {
+            if peer.id == id || peer.hp <= 0. || peer.t < 0. {
+                return false;
+            }
+            let (t, gap) = along(from, ray, peer.x, peer.z);
+            t > 0. && t < end && gap < 0.38 * 0.38 && from[1] + t * ray[1] < 1.85
+        })
+    }
+
+    /// An aimed round passing a shoulder buys space to reposition. Look only once,
+    /// on its firing tick, and stop at the actual impact rather than piercing a wall.
+    fn near_miss(&self, foe: &Enemy) -> bool {
+        let Some(shot) = self.trace.filter(|shot| shot.born == self.t) else { return false };
+        let me = self.player;
+        let eye = [me.x, me.y, me.z];
+        let ray = delta(eye, [shot.x, shot.y, shot.z]);
+        let (t, gap) = along(eye, ray, foe.x, foe.z);
+        t > 0. && t <= 1. && gap < 1.22 * 1.22 && (0.1..2.15).contains(&(me.y + t * ray[1]))
+    }
+
+    /// Wingmen can move together, but should not all draw a bead on the
+    /// player in one tick. One rifle opens fire while another acquires.
+    fn opening(&self) -> bool {
+        let mut locks = 0;
+        for peer in &self.host {
+            if peer.status == Status::Attack && peer.hp > 0. && peer.kind == Kind::Soldier {
+                locks += 1;
+                if peer.age < READY || self.options.story || locks == 2 {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    fn rifle_shot(&mut self, foe: &mut Enemy, gun: &mut Rifle, muzzle: [f64; 3]) {
+        let mut ray = delta(muzzle, gun.aim);
+        let distance = max(0.1, hypot(&[ray[0], ray[2]]));
+        // The lead shot ranges the target. One round of a burst crosses
+        // the centre and the other two bracket it, less tightly at range.
+        let sign = if foe.id.is_multiple_of(2) { 1. } else { -1. };
+        let wobble = (foe.id * 7 + foe.round * 3) % 5;
+        let shift = match gun.burst {
+            0 => -sign * (0.40 + distance * 0.012),
+            1 => (f64::from(wobble) - 2.) * (0.056 + distance * 0.004),
+            _ => sign * (0.25 + distance * 0.017),
+        };
+        let (dx, dz) = (ray[0] / distance, ray[2] / distance);
+        ray[0] += dz * shift;
+        ray[2] -= dx * shift;
+        ray[1] += f64::from(gun.burst) * 0.105 - 0.08;
+
+        let me = self.player;
+        let (t, gap) = along(muzzle, ray, me.x, me.z);
+        let relative = muzzle[1] + t * ray[1] - me.y;
+        let bottom = if me.motion.low { -0.82 } else { -1.58 };
+        let hit = t > 0. && t <= 1. + 5. / distance && gap < 0.33 * 0.33 && relative >= bottom && relative < 0.18;
+        let end = if hit { t } else { 1. + 11. / distance };
+        let wall = self.field_hit(muzzle, ray, end);
+        let soil = self.soil_range(muzzle, ray);
+        let impact = min(wall.unwrap_or(end), soil);
+        if self.ally_in_lane(foe.id, muzzle, ray, impact) {
+            gun.lower(foe, 0.42);
+            return;
+        }
+        gun.tracer = core::array::from_fn(|i| muzzle[i] + ray[i] * impact);
+        gun.fired = Some(self.t);
+        self.panned("dorsetShot", self.pan(foe.x, foe.z));
+        if hit && wall.is_none() && soil >= t {
+            self.harm(foe.x, foe.z, DAMAGE);
+        } else if impact < end {
+            self.burst(gun.tracer, "#d5a45f", 4, 1.9);
+        }
+        foe.wind = false;
+        foe.dealt = true;
+        gun.rounds -= 1;
+        gun.burst += 1;
+        if gun.rounds == 0 {
+            gun.lower(foe, Gun::Dorset.arms().reload + 0.14);
+            gun.reloading = true;
+        } else if gun.burst == BURST {
+            gun.lower(foe, 1.18 + f64::from((foe.id + foe.round) % 4) * 0.21);
+        }
+    }
+
+    pub(crate) fn rifleman(&mut self, foe: &mut Enemy, dt: f64) {
+        let Some(mut gun) = foe.rifle else { return };
+        self.drill(foe, &mut gun, dt);
+        foe.rifle = Some(gun);
+    }
+
+    fn drill(&mut self, foe: &mut Enemy, gun: &mut Rifle, dt: f64) {
+        if foe.t < dt && foe.appearance < 1. {
+            self.gate(foe);
+            gun.think = 0.;
+        }
+        gun.think -= dt;
+        gun.suppressed = max(0., gun.suppressed - dt);
+        if self.step == Step::Strafe || self.step == Step::Extract {
+            if foe.status == Status::Attack {
+                gun.lower(foe, 0.);
+            }
+            gun.reloading = false;
+            return self.scatter_from_strafe(foe, gun, dt);
+        }
+        if gun.reloading {
+            let arms = Gun::Dorset.arms();
+            let latch = arms.reload - arms.commit;
+            if foe.cool <= latch && foe.cool + dt > latch {
+                self.panned("dorsetReload", self.pan(foe.x, foe.z));
+            }
+            if foe.cool > 0. {
+                return;
+            }
+            gun.rounds = MAG;
+            gun.reloading = false;
+        }
+        if foe.hurt > 0. || self.near_miss(foe) {
+            gun.suppressed = if foe.hurt > 0. { 0.88 } else { max(0.48, gun.suppressed) };
+            gun.think = 0.;
+        }
+        let me = self.player;
+        let chest = [me.x, me.y - if me.motion.low { 0.22 } else { 0.35 }, me.z];
+        let muzzle = [foe.x, MUZZLE + self.rifle_origin(foe), foe.z];
+        if foe.status == Status::Attack {
+            let moved = hypot(&[chest[0] - gun.aim[0], chest[2] - gun.aim[2]]);
+            if gun.suppressed > 0.
+                || self.near(foe.x, foe.z) < BREAK_RANGE
+                || moved > 3.
+                || !self.rifle_sight(muzzle, chest)
+                || !self.rifle_sight(muzzle, gun.aim)
+            {
+                gun.lower(foe, 0.48);
+            } else if foe.age >= READY + f64::from(gun.burst) * Gun::Dorset.arms().interval {
+                self.rifle_shot(foe, gun, muzzle);
+            }
+            return;
+        }
+        if gun.fired.is_some_and(|fired| self.t - fired < 0.14) {
+            return;
+        }
+        if gun.think <= 0. {
+            gun.think = 0.17 + 0.018 * f64::from(foe.id % 5);
+            let dist = self.near(foe.x, foe.z);
+            let visible = dist < 42. && self.rifle_sight(muzzle, chest);
+            if visible
+                && (RAISE_RANGE..33.).contains(&dist)
+                && foe.cool <= 0.
+                && gun.suppressed <= 0.
+                && self.opening()
+                && !self.ally_in_lane(foe.id, muzzle, delta(muzzle, chest), 1.)
+            {
+                gun.aim = chest;
+                gun.facing = libm::atan2(me.x - foe.x, foe.z - me.z);
+                foe.status = Status::Attack;
+                foe.round += 1;
+                foe.wind = true;
+                foe.dealt = false;
+                foe.age = 0.;
+                return;
+            }
+            self.choose_course(foe, gun, visible);
+        }
+        self.rifle_move(foe, gun, dt);
+    }
+}

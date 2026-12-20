@@ -43,9 +43,11 @@ A local fixture can supply room inputs for a preview. Keep gameplay decisions wi
 
 ## Play the expanded introduction
 
-The game entry is `client/src/page/main.ts`. It starts the game worker. The compiled Rust mission and room
-share protocol 3393962747 and campaign fingerprint 439d0a1b61ba91d2. Use a fresh local profile in practice
-for the full introduction. Production profiles and audio preferences keep their existing keys.
+The game entry is `client/src/page/main.ts`. It starts the game worker.
+Read the protocol in `generated/messages/ts/version.ts`
+after generation and the campaign fingerprint in `crates/mission/agreed.txt`. The schema includes the
+Dorset joint table. The native and WebAssembly flights must agree on the entire campaign and vault practice.
+Use a fresh local practice profile for the full introduction. Existing save and audio keys stay the same.
 
 The `audio-v15` download contains the cinematic tracks, art, rigs and the wreck's hull contacts used by
 this build. The owner's v3 mix and the opening's own score come from their own packs
@@ -58,11 +60,8 @@ must be outside the checkout. Never replace an existing stage in place.
 npm ci
 cargo xtask schema
 cargo xtask wasm
-python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 audio-v3 opening master aftermath motion vehicle
 python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
-python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v3 opening --stage ../sg3-mix
-python3 -B tools/stargrim/derive.py ../sg3-mix --only score
-cp -R ../sg3-mix/audio-v3 ../sg3-mix/derived ../sg3-mix/opening ../sg3-reference-v15/
 python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
 ```
@@ -71,9 +70,13 @@ The stage also includes four v21 dialogue sounds. The importer renders static, t
 a human scream from source and checks each against the hash in `client/src/platform/art.ts`. Staging
 uses Python 3.11 or later. If NumPy 2.3.5 and SciPy 1.17.0 are missing, the importer installs those
 versions in a temporary virtual environment. For an offline build, install them in your active
-environment first, put the ZIP in `../sg3-packs` and omit `--fetch`. When the deployment needs missing
-objects, the art tool can fetch the verified kit into its external cache; a deploy that lacks only these
-four sounds generates them without a kit download.
+environment first. A deploy missing only these sounds can render them without the kit download.
+For offline use, keep the seven packs above or their verified delivery volumes in `../sg3-packs` and omit
+`--fetch`. The art tool takes the Sentry rig, combat poses and palms from the 1.84.0 master. Traversal v5
+supplies the Boost Pack and movement tracks. Deaths v2 supplies reactions and sound, and Panther v13
+supplies the vehicle mesh and paint. The deployment can fetch missing packs into its external cache. To verify the joint
+samples from the original archive, run
+`python3 -B tools/stargrim/dorset_impact.py ../sg3-packs/Stargrim-Deaths-v2.zip`.
 
 Check the hum before Okafor speaks, the player's callsign in Venn's radio call and on the Iron Vow,
 and the interruptions in the Iles and Reyes recordings. Set speech to zero and replay a tag. The
@@ -84,10 +87,39 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
 - Check the ship crossing, high survey, wreck, worn militia commander and first control. Check traversal
   and the wrist route through Triage, Pumps, Quarantine and Ossuary. Double back before the pressure door
   and try the breakers in either order. Check grenade destruction and the orbital lesson before the Bulwark.
+- Start Search with a fresh profile. Wait beside Hale, then lift him and try Use away from the blue mark.
+  Neither delay nor an early press should trigger the blast. Set him down on the mark. Check the wall
+  opens. Tap Use, release a partial hold and step away during another attempt. Each should reset progress.
+  Hold Use for three seconds, walk through the opening during the last exchange and reload Search.
+  The breach must stay open and the rescue must stay complete.
+  Check the sequence with touch, gamepad, keyboard and reduced motion.
+- Switch with V, D-pad down and the camera button, including during pickup, set-down and a held revive.
+  Turn while carrying, then walk forward toward the blue mark. Keep the middle of the screen clear.
+  Check for a single Hale at the two contact frames. Open and close the wrist and wait through the blast.
+  Confirm the selected perspective returns and the revive timer only responds to range and Use.
+- Switch while aiming at a nearby panel and a distant rifleman on the apron. Compare the sight with
+  the shot and the impact in both views. Back up to a wall, walk through a narrow door, climb the ramps
+  and circle the bridge console. The camera must clear the walls and recover when space opens up.
 - Verify the five door contacts, quiet tag recovery and safe playback distance. Confirm jumps, ledge grabs,
   slides, boost, impacts and interrupted reloads. Skip into the transfer and walk into Sol Court. Check the
   vessel round trip and the sky at both locations. Check the returning commander separately.
-- The **portable edition** in the kit is the exact review reference. Its README covers the offline builder.
+- On the apron, try each relay first. Stand behind a panel, break it and check the exposed line of sight.
+  Step across a rifleman's locked aim and verify the rounds pass behind you. Try a head shot, a leg hit,
+  an explosion and a follow-up shot during a crawl. Check that the rifle keeps falling after the follow-up.
+  Verify pause, retry, the last wave, Fletcher's impact positions and the return to the transmat.
+  Look toward the north road and turn away during the second wave. Check that Venn calls three Panthers
+  and the bearing follows the lead vehicle through the turn. Try turning away, opening the wrist and
+  pausing during the call. The engine sound should resume at the correct point. Watch the final wave
+  from both corners of the fence and check for overlapping riflemen at their entry points.
+  At 19, 20 and 21 seconds one more vehicle should stop. The outside tyres should turn faster.
+  Watch the guns train on the ring before Fletcher hits the lead, west and east vehicles in that order.
+  Look at the front wheels through impact. They should stay attached as the suspension collapses.
+  Check the wrist and pause order inside and outside the blue ring. Rejoin at extraction and check for
+  three wrecks and tyre marks without a second strike. The model uses the vehicle
+  pack's Valley mesh and skin. Stage `derived/panther/exterior.bin` with
+  `python3 -B tools/stargrim/derive.py ../sg3-reference-v15 --only panther`.
+  Run `cargo test -p mission --test faction --test casualties` for the deterministic cases.
+- The **portable edition** inside the v15 kit predates the Dorset encounter. Its README covers the offline builder.
   Its `studio/offline/crew.cjs` and `studio/crew/` carry the local recruit desk, pledge, first hire, armory,
   Relay and debrief. Those use per-commander local state. They are separate from hosted account and squad
   persistence. The archive also includes the master prints, original instruments, QA and listening player.

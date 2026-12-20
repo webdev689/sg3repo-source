@@ -107,7 +107,12 @@ function page() {
       },
     }),
     createWaveShaper: () => ({ ...node }),
-    createBiquadFilter: () => ({ ...node, frequency: {}, Q: {} }),
+    createBiquadFilter: () => ({
+      ...node,
+      frequency: {},
+      Q: {},
+      gain: { value: 0, cancelScheduledValues() {}, setTargetAtTime() {} },
+    }),
     createDelay: () => ({ ...node, delayTime: {} }),
     createStereoPanner() {
       const record = (value: number) => pans.push(value);

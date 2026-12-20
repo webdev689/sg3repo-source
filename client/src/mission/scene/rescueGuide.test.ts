@@ -1,0 +1,250 @@
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { test } from 'node:test';
+import type { MissionState, RescueState } from '../../rules/mission.ts';
+import { recoveryPrompt } from '../recovery.ts';
+import { Wrist, opener } from '../wrist.ts';
+import { setFrame, type Frame } from './frame.ts';
+import { rescueBearing, rescueGuide, rescueMarker, rescueStep, rescueStop } from './rescueGuide.ts';
+import { edges, screenOf } from './screen.ts';
+import { spot, touchButtons, touchHud } from './touch.ts';
+
+// Draw the real HUD and map without the unrelated weapon and actor atlases.
+registerHooks({
+  resolve: (specifier, context, next) => {
+    if (specifier === '../arms/sheets.ts')
+      return {
+        url: 'data:text/javascript,export const live=null,requested=null,getTone=()=>0,prepare=()=>{throw Error("unexpected hand request")}',
+        shortCircuit: true,
+      };
+    if (specifier === './elsewhere.ts')
+      return {
+        url: 'data:text/javascript,export const Arms={},Hostiles={},Raum={},Keel={},Crew={},Wreck={}',
+        shortCircuit: true,
+      };
+    if (specifier === './vault.ts') return { url: 'data:text/javascript,export const Vault={}', shortCircuit: true };
+    if (specifier === './wristArt.ts')
+      return { url: 'data:text/javascript,export const wristActor=()=>({})', shortCircuit: true };
+    return next(specifier, context);
+  },
+});
+const { hud } = await import('./hud.ts');
+const { chart } = await import('./chart.ts');
+const { rescuePaint } = await import('./rescuePaint.ts');
+const { reviveBar } = await import('./rescueHud.ts');
+const screen = screenOf({ width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] });
+const edge = edges(screen);
+const fallen = { x: 1.2, z: 427.45 };
+const safe = { x: -1.75, z: 430 };
+
+function setup(phase: RescueState['phase'], p = safe, age = 0, mode = 'touch', steady = true) {
+  const labels: string[] = [];
+  const fills: number[][] = [];
+  let images = 0;
+  const ctx = {
+    fillText: (s: string) => labels.push(s),
+    fillRect: (...args: number[]) => fills.push(args),
+    measureText: (s: string) => ({ width: s.length * 7 }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+    save() {},
+    restore() {},
+    translate() {},
+    rotate() {},
+    arc() {},
+    beginPath() {},
+    rect() {},
+    clip() {},
+    stroke() {},
+    fill() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() {},
+    strokeRect() {},
+    setLineDash() {},
+    drawImage() {
+      images++;
+    },
+  };
+  const run = {
+    step: 'search',
+    p: { ...p, yaw: 0 },
+    rescue: { phase, age },
+    walls: [],
+    host: [],
+    cover: [],
+    sites: [],
+    used: {},
+  };
+  const g = { project: () => ({ x: 404, y: 230, depth: 2, k: 1 }) };
+  setFrame({
+    run,
+    ctx,
+    screen,
+    g,
+    prefs: { steady },
+    profile: {},
+    touches: new Map(),
+    touchMode: mode === 'touch',
+    padMode: mode === 'pad',
+  } as unknown as Frame);
+  return { labels, fills, state: run as unknown as MissionState, images: () => images };
+}
+
+test('a fresh search points at Hale, then back and left to safe ground', () => {
+  const start = { x: 0, z: 430, yaw: 0 };
+  assert.equal(rescueStep({ step: 'search', rescue: null }), undefined);
+  assert.equal(rescueStep({ step: 'search', rescue: { phase: 'done', age: 4 } }), undefined);
+  assert.equal(rescueStep({ step: 'radio', rescue: { phase: 'find', age: 0 } }), undefined);
+  assert.equal(rescueStop('find', start)?.ready, false);
+  assert.ok(rescueBearing(start, fallen) > 0);
+  const turned = rescueBearing({ ...fallen, yaw: Math.PI }, safe);
+  assert.ok(turned > 0 && turned < Math.PI / 2);
+  const back = rescueBearing({ ...fallen, yaw: 0 }, safe);
+  assert.ok(back < -Math.PI / 2 && back > -Math.PI);
+  assert.equal(rescueMarker({ x: 420, y: 202, depth: -1, k: 0 }, edge, true), null);
+  const mark = rescueMarker({ x: 624 + edge.r, y: 248 + edge.b, depth: 1, k: 1 }, edge, true);
+  assert.ok(mark && mark.y < 211 + edge.b);
+});
+
+test('the carry pin clears the close passenger without changing the horizontal bearing', () => {
+  const point = { x: 383, y: 271, k: 180, depth: 2 };
+  for (const touch of [true, false]) {
+    const normal = rescueMarker(point, edge, touch)!;
+    const close = rescueMarker(point, edge, touch, true)!;
+    assert.equal(normal.y, 271);
+    assert.equal(close.x, normal.x);
+    assert.ok(close.y >= edge.t + 160 && close.y + 12 < edge.h / 2);
+    // Keep tracking the actual shelter until Hale would cover the arrow.
+    const high = { ...point, y: 154 };
+    assert.equal(rescueMarker(high, edge, touch, true)?.y, high.y);
+    assert.equal(rescueMarker({ ...point, depth: -1 }, edge, touch, true), null);
+  }
+});
+
+test('each prompt and its touch hit area agree on range and input device', () => {
+  for (const [phase, site, range, action] of [
+    ['find', fallen, 1.65, 'Carry Hale'],
+    ['carry', safe, 1.1, 'Set Hale down'],
+    ['aid', safe, 1.65, 'Revive Hale'],
+  ] as const) {
+    const outside = setup(phase, { ...site, x: site.x + range + 0.01 });
+    hud();
+    assert.ok(!outside.labels.includes(action));
+    assert.deepEqual(
+      touchButtons().map((b) => b[4]),
+      ['pause'],
+    );
+    for (const [mode, key] of [
+      ['touch', 'USE'],
+      ['pad', 'A'],
+      ['keyboard', 'E'],
+    ] as const) {
+      const { labels } = setup(phase, { ...site, x: site.x + range - 0.01 }, 0, mode);
+      hud();
+      assert.ok(labels.includes(action) && labels.includes(phase === 'aid' ? 'Hold ' + key : key));
+      assert.doesNotMatch(labels.join(' '), /charge|cancel/i);
+      assert.deepEqual(spot(touchButtons().find((b) => b[4] === 'e')!), [624 + edge.r, 248 + edge.b]);
+    }
+  }
+});
+
+test('only the lift, set down and blast hide the movement controls, and Pause stays', () => {
+  for (const phase of ['lift', 'lower', 'blast'] as const) {
+    const { labels, fills, state } = setup(phase);
+    hud();
+    touchHud();
+    assert.deepEqual([labels, fills, touchButtons().map((b) => b[4])], [['II'], [], ['pause']]);
+    assert.equal(new Wrist().input('m', state), false);
+  }
+});
+
+test('first-person revive leaves the view clear from the first tick through release', () => {
+  for (const steady of [false, true]) {
+    for (const tick of [0, 1, 12, 90, 179, 180]) {
+      const { images, labels } = setup('revive', safe, tick / 60, 'keyboard', steady);
+      rescuePaint();
+      hud();
+      assert.equal(images(), 0);
+      assert.ok(labels.includes(tick ? 'Reviving Hale' : 'Revive Hale'));
+    }
+  }
+});
+
+test('the same button remains down for the entire three-second hold, and release resets the bar', () => {
+  for (const [mode, key] of [
+    ['touch', 'Hold USE'],
+    ['pad', 'Hold A'],
+    ['keyboard', 'Hold E'],
+  ] as const) {
+    for (const [phase, age] of [
+      ['aid', 0],
+      ['revive', 1 / 60],
+      ['revive', 1.5],
+      ['revive', 179 / 60],
+      ['aid', 0],
+    ] as const) {
+      const { labels, fills } = setup(phase, safe, age, mode);
+      hud();
+      assert.ok(labels.includes(key));
+      assert.ok(labels.includes(phase === 'revive' ? 'Reviving Hale' : 'Revive Hale'));
+      assert.doesNotMatch(labels.join(' '), /cancel|charge/i);
+      const [track, bar] = fills.slice(-2);
+      assert.equal(bar![2], track![2]! * (age / 3));
+      const buttons = touchButtons();
+      assert.deepEqual(
+        buttons.map((b) => b[4]),
+        ['pause', 'e'],
+      );
+      assert.deepEqual(spot(buttons[1]!), [624 + edge.r, 248 + edge.b]);
+      const { action, hint } = rescueGuide(phase, mode === 'touch', mode === 'pad');
+      assert.ok(action.includes(key) && action.includes('3 seconds'));
+      assert.match(hint, /reset/);
+    }
+  }
+});
+
+test('the loss shows a short notice, keeps movement available and returns to navigation', () => {
+  const { labels } = setup('loss', safe, 1);
+  hud();
+  assert.deepEqual(labels, ['Hale  ·  No pulse']);
+  touchHud();
+  assert.ok(labels.includes('II'));
+  assert.ok(!labels.includes('USE'));
+  assert.equal(rescueStep({ step: 'search', rescue: { phase: 'loss', age: 2.5 } }), undefined);
+});
+
+test('the wrist plots only the current room task and closes for held interaction', () => {
+  assert.deepEqual(opener('search', edge, true), [62 + edge.l, 23 + edge.t]);
+  for (const phase of ['find', 'carry', 'aid'] as const) {
+    const { labels, state } = setup(phase);
+    const wrist = new Wrist();
+    assert.ok(wrist.input('m', state));
+    assert.equal(wrist.input('o', state), false);
+    chart(wrist);
+    const { order, action, hint } = rescueGuide(phase, true, false);
+    assert.ok([order, action, hint].every((s) => labels.includes(s)));
+    assert.doesNotMatch(labels.join(' '), /intake|rifle|rack|beacon|charge|again|cancel/i);
+    wrist.advance(0.1, { ...state, rescue: { phase: 'revive', age: 0 } }, true, false);
+    assert.equal(wrist.active, false);
+  }
+});
+
+test('field prompts and progress follow another teammate without the wreck objective or a hand overlay', () => {
+  const ally = { x: 15, z: -40 };
+  const player = { x: 16, z: -40 };
+  for (const [phase, label] of [
+    ['find', 'Carry Ren'],
+    ['carry', 'Set Ren down'],
+    ['aid', 'Revive Ren'],
+  ] as const) {
+    const prompt = recoveryPrompt(phase, 'Ren', player, ally, 0.7);
+    assert.equal(prompt.action, label);
+    assert.equal(prompt.ready, phase !== 'carry');
+    assert.equal(prompt.distance, 1);
+  }
+  const { labels, fills, images } = setup('done');
+  reviveBar('Ren', 1.5);
+  assert.deepEqual(labels, ['Hold USE', 'Reviving Ren']);
+  assert.equal(fills.at(-1)![2], fills.at(-2)![2]! / 2);
+  assert.equal(images(), 0);
+});

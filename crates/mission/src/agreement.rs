@@ -171,12 +171,27 @@ impl Pilot {
                 self.first = self.run.profile.starter;
                 return true;
             }
-            Step::Search => {
-                if self.run.age == 0.0 {
-                    self.command(Command::Use);
-                    self.command(Command::Ordnance);
+            Step::Search if self.run.rescuing() => {
+                use crate::rescue::{HALE, Phase, SHELTER};
+                match self.run.rescue.map(|rescue| rescue.phase()) {
+                    Some(Phase::Find) if self.run.near(HALE.0, HALE.1) > 1.25 => {
+                        held = self.drive(HALE.0, HALE.1, false);
+                    }
+                    Some(Phase::Carry) if self.run.near(SHELTER.0, SHELTER.1) > 0.85 => {
+                        let dist = self.run.near(SHELTER.0, SHELTER.1);
+                        held.x = (SHELTER.0 - self.run.player.x) / dist;
+                        held.z = (self.run.player.z - SHELTER.1) / dist;
+                    }
+                    Some(Phase::Find | Phase::Carry) => self.command(Command::Use),
+                    Some(Phase::Aid | Phase::Revive) => held.interact = true,
+                    _ => {}
                 }
-                if let Some(arrived) = self.run.scout_at {
+            }
+            Step::Search => {
+                if self.run.player.z > 429.9 {
+                    // Clear the crash seat before cutting back into the aisle.
+                    held = self.drive(-1.4, 429., false);
+                } else if let Some(arrived) = self.run.scout_at {
                     // Time the watch from the approach, not from waking up on the other deck.
                     held = self.approach(295.78, 0., -0.055);
                     if self.run.t - arrived >= 5.6 && self.run.near(0., 294.) < 2.0 {
@@ -393,7 +408,12 @@ impl Pilot {
             {
                 continue;
             }
-            let height = foe.lift + if foe.kind == Kind::Husk { 0.99 } else { 0.40 };
+            let height = foe.lift
+                + match foe.kind {
+                    Kind::Soldier => 1.39 - self.run.crater_depth(foe.x, foe.z),
+                    Kind::Husk => 0.99,
+                    _ => 0.40,
+                };
             if self.run.wall_hit([me.x, me.y, me.z], [foe.x - me.x, height - me.y, foe.z - me.z], 1.).is_some() {
                 continue;
             }

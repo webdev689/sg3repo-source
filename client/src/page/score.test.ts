@@ -1,174 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ART, type ArtName } from '../platform/art.ts';
+import { deflateSync } from 'node:zlib';
 import { AudioBank } from './audioBank.ts';
-import { Score, type ScoreAudio } from './score.ts';
+import { Score } from './score.ts';
+import { manifest, mix, studio } from './scoreForTests.ts';
 import { TRIM } from './scoreTables.ts';
 
-const rate = 48_000;
-// A small v3 mix: effects as slices of its one pack, music and rooms as files of their own.
-const mix = {
-  revision: 3,
-  slots: {
-    rotary: { gain: 0.29, offset: 0, size: 8 },
-    growl: { gain: 0.79, offset: 8, size: 8 },
-    metalstep: { gain: 0.27, offset: 16, size: 8 },
-    gritstep: { gain: 0.26, offset: 24, size: 8 },
-    seed: { gain: 0.64, offset: 32, size: 8 },
-    death: { gain: 0.67, offset: 40, size: 8 },
-    magout: { gain: 0.37, offset: 48, size: 8 },
-    engine: { gain: 0.4, file: 'audio-v3/engine' },
-    score: { gain: 0.5, file: 'audio-v3/score' },
-    battle: { gain: 0.5, file: 'audio-v3/battle' },
-    drums: { gain: 0.5, file: 'audio-v3/drill' },
-    hum: { gain: 0.4, file: 'audio-v3/hum' },
-    wind: { gain: 0.4, file: 'audio-v3/wind' },
-    rumble: { gain: 0.4, file: 'audio-v3/rumble' },
-  },
-  routes: {
-    'orbit.gatling': { slot: 'rotary' },
-    'orbit.roar': { slot: 'growl', rate: 0.68 },
-    'orbit.metal': { slot: 'metalstep' },
-    'orbit.dust': { slot: 'gritstep' },
-    'orbit.bwSeed': { slot: 'seed' },
-    'orbit.bwDeath': { slot: 'death' },
-    'orbit.score.title.0': { slot: 'score' },
-    'orbit.score.survey.0': { slot: 'score' },
-    'orbit.score.hunt.0': { slot: 'battle' },
-    'orbit.score.hunt.1': { slot: null, reason: 'merged percussion' },
-    'orbit.score.bulwark.0': { slot: 'battle' },
-    'orbit.score.bulwark.1': { slot: null, reason: 'merged percussion' },
-    // Only this fixture gives a cue percussion of its own, to keep that path tested.
-    'orbit.score.siege.0': { slot: 'battle' },
-    'orbit.score.siege.1': { slot: 'drums' },
-    'orbit.room.bridge': { slot: 'hum' },
-    'orbit.room.flats': { slot: 'wind' },
-    'orbit.room.vault': { slot: 'rumble' },
-    'sentry-aim': { slot: null },
-    'panther.idle': { slot: 'engine', gain: 0.72, rate: 0.72 },
-    rotary: { slot: 'rotary' },
-  },
-};
-// The v15 studio's index, read only for a hull contact the v3 mix has no take for.
-const studioMix = {
-  revision: 15,
-  slots: { 'hull.doorHit1': { gain: 0.5, file: 'studio/hull.doorHit1' } },
-  routes: {},
-};
-const LENGTHS: Readonly<Record<string, number>> = {
-  'audio-v3/score': 19.2,
-  'audio-v3/battle': 38.4,
-  'audio-v3/drill': 38.4,
-  'audio-v3/hum': 25.6,
-  'freesound/hum': 12.5,
-  'audio-v3/wind': 25.6,
-  'audio-v3/rumble': 25.6,
-};
-
-class Param {
-  value = 0;
-  targets: [number, number][] = [];
-  ramps: [number, number][] = [];
-  cancelScheduledValues() {}
-  setValueAtTime(value: number) {
-    this.value = value;
-  }
-  linearRampToValueAtTime(value: number, time: number) {
-    this.value = value;
-    this.ramps.push([value, time]);
-  }
-  setTargetAtTime(value: number, time: number) {
-    this.targets.push([value, time]);
-  }
-}
-
-class Node {
-  gain = new Param();
-  pan = new Param();
-  delayTime = new Param();
-  frequency = new Param();
-  // eslint-disable-next-line id-length -- BiquadFilterNode.Q is a Web Audio property.
-  Q = new Param();
-  playbackRate = new Param();
-  loop = false;
-  loopEnd = 0;
-  buffer?: { file: string };
-  next?: Node;
-  startTime?: number;
-  offset?: number;
-  stopTime?: number;
-  connect(next: Node) {
-    this.next = next;
-  }
-  start(time: number, offset = 0) {
-    this.startTime = time;
-    this.offset = offset;
-  }
-  stop(time: number) {
-    this.stopTime = time;
-  }
-}
-
-function studio() {
-  const voices: Node[] = [];
-  const files: ArtName[] = [];
-  const decoded: string[] = [];
-  const make = () => new Node();
-  const context = {
-    sampleRate: rate,
-    currentTime: 1,
-    state: 'running',
-    destination: make(),
-    createGain: make,
-    createWaveShaper: make,
-    createBiquadFilter: make,
-    createStereoPanner: make,
-    createDelay: make,
-    createBufferSource() {
-      const voice = make();
-      voices.push(voice);
-      return voice;
-    },
-    decodeAudioData(bytes: ArrayBuffer) {
-      const file = labels[new Uint8Array(bytes)[0]!]!;
-      decoded.push(file);
-      const duration = LENGTHS[file] ?? 1;
-      const length = Math.round(duration * rate);
-      // The metal step is mono, as most of the mix is; the rest are stereo.
-      const numberOfChannels = file === 'effects:metalstep' ? 1 : 2;
-      return Promise.resolve({ file, duration, length, sampleRate: rate, numberOfChannels });
-    },
-    suspend() {
-      this.state = 'suspended';
-      return Promise.resolve();
-    },
-    resume() {
-      this.state = 'running';
-      return Promise.resolve();
-    },
-  };
-  // What each first byte decodes as: a file, or an effect cut from the pack.
-  const labels: string[] = [];
-  function load(name: ArtName) {
-    files.push(name);
-    if (name === 'audio-v3/index') return Promise.resolve(manifest(mix));
-    if (name === 'studio/index') return Promise.resolve(manifest(studioMix));
-    if (name === 'audio-v3/effects') {
-      const pack = new Uint8Array(ART['audio-v3/effects'][2]);
-      for (const [key, slot] of Object.entries(mix.slots)) {
-        if (!('offset' in slot)) continue;
-        pack[slot.offset] = labels.length;
-        labels.push('effects:' + key);
-      }
-      return Promise.resolve(pack.buffer);
-    }
-    labels.push(name);
-    return Promise.resolve(Uint8Array.of(labels.length - 1).buffer);
-  }
-  return { load, files, labels, voices, decoded, context, audio: context as unknown as ScoreAudio };
-}
-
-const manifest = (data: unknown) => new TextEncoder().encode(JSON.stringify(data)).buffer;
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 test('aliases share one decode, inherit final levels once and respect intentional silence', async () => {
@@ -662,4 +499,133 @@ test('a failed take can retry without silencing its partner or changing the scor
   const monster = voices.find((voice) => voice.buffer?.file === 'dialogue/lattice');
   const human = voices.filter((voice) => voice.buffer?.file === 'dialogue/scream').at(-1);
   assert.ok(Math.abs(human!.startTime! - monster!.startTime! - 0.18) < 1e-8);
+});
+
+test('a distant Dorset volley uses the same rifle, lower gain and independent cooldown', async () => {
+  const { audio, load, voices } = studio();
+  const score = new Score(load);
+  score.unlock(audio);
+  await score.ready();
+  score.fx('dorsetShot', 0.7);
+  score.fx('auto');
+  score.fx('dorsetShot', -0.7);
+  score.fx('dorsetReload', -0.2);
+  assert.equal(voices.length, 3);
+  assert.equal(voices[0]?.buffer, voices[1]?.buffer);
+  assert.equal(voices[0]?.next?.pan.value, 0.7);
+  assert.ok(voices[0].next.next!.gain.value < voices[1]!.next!.next!.gain.value);
+  assert.equal(voices[2]?.buffer?.file, 'effects:magin');
+});
+
+function foleyBank(): ArrayBuffer {
+  const index = JSON.stringify({
+    reach: [200, 0, 200, 0, 0, 0, 0, 0, 0],
+    interrupt: [200, 400, 400, 400, 400, 400, 400, 400, 400],
+  });
+  const count = index.length + (index.length % 2);
+  const pack = new ArrayBuffer(4 + count + 1200);
+  new DataView(pack).setUint32(0, count, true);
+  new Uint8Array(pack, 4).set(new TextEncoder().encode(index.padEnd(count)));
+  const pcm = new Int16Array(pack, 4 + count);
+  pcm[0] = 123;
+  pcm[200] = 123 ^ -234;
+  pcm[400] = 321;
+  return new Uint8Array(deflateSync(new Uint8Array(pack))).buffer;
+}
+
+test('a finish fades its own long take, keeps the adjacent soldier audible and cuts all on exit', async () => {
+  const { audio, context, load, voices } = studio();
+  let reads = 0;
+  const samples: Float32Array[] = [];
+  let ready!: () => void;
+  const decoded = new Promise<void>((resolve) => {
+    ready = resolve;
+  });
+  Object.assign(context, {
+    createBuffer: (channels: number, n: number, rate: number) => {
+      const pcm = new Float32Array(n);
+      samples.push(pcm);
+      if (samples.length === 2) ready();
+      return { numberOfChannels: channels, duration: n / rate, getChannelData: () => pcm };
+    },
+  });
+  const score = new Score((key) => {
+    if (key !== 'mission/aftermath/foley') return load(key);
+    return ++reads === 1 ? Promise.resolve(new ArrayBuffer(0)) : Promise.resolve(foleyBank());
+  });
+  score.unlock(audio);
+  await score.ready();
+  assert.equal(reads, 0);
+  const shot = { actor: 6, take: 'reach', direction: 0, pan: -0.3, gain: 0.45 };
+  score.aftermath('prepare');
+  score.aftermath(shot);
+  score.aftermath({ ...shot, direction: 1, actor: 7 });
+  await decoded;
+  await settle();
+  assert.equal(reads, 2);
+  assert.equal(samples[0]?.[0], 123 / 32768);
+  assert.equal(samples[1]?.[0], -234 / 32768);
+  assert.equal(voices.length, 2);
+  assert.equal(voices[0]?.next?.pan.value, -0.3);
+  context.currentTime += 0.1;
+  score.aftermath({ ...shot, take: 'interrupt' });
+  await settle();
+  assert.equal(voices.length, 3);
+  assert.ok(voices[0]?.stopTime);
+  assert.equal(voices[1]?.stopTime, undefined);
+  assert.equal(samples[2]?.[0], 321 / 32768);
+  // These two rounds match each other but not the older cue of actor 7.
+  score.aftermath({ ...shot, direction: 1, actor: 8 });
+  score.aftermath({ ...shot, direction: 1, actor: 9 });
+  await settle();
+  assert.equal(voices.length, 4);
+  assert.equal(voices[1]?.buffer, voices[3]?.buffer);
+  score.aftermath({ ...shot, actor: 10 });
+  score.aftermath(null);
+  await settle();
+  assert.equal(score.state().effects, 0);
+  assert.equal(voices.length, 4);
+  assert.ok(voices[1]?.stopTime);
+  assert.ok(voices[2]?.stopTime);
+});
+
+test('the relay lift keeps cold contact sounds, and a retry cuts the rifle section only', async () => {
+  const { audio, load, voices, context } = dialogueStudio();
+  const score = new Score(load);
+  score.cue('sky');
+  score.unlock(audio);
+  score.fx('dorsetShot', 0.42);
+  score.cue('siege');
+  await score.ready();
+  const round = voices.find((src) => src.buffer?.file === 'effects:rotary');
+  assert.ok(round);
+  score.fx('dorsetReload');
+  score.fx('auto');
+  const own = voices.at(-1)!;
+  const latch = voices.at(-2)!;
+  assert.equal(latch.buffer?.file, 'effects:magin');
+  const dry = own.next!.next!.next!;
+  const rifles = round.next!.next!.next!;
+  const field = rifles.next!;
+  assert.equal(field.next, dry);
+  score.blurb({ speaker: 'Venn', channel: 'radio', text: 'Get down!', duration: 2 }, 0.5);
+  assert.deepEqual(field.gain.targets.at(-2), [0.81, 1]);
+  assert.deepEqual(rifles.gain.targets.at(-2), [0.36, 1]);
+  assert.deepEqual(field.gain.targets.at(-1), [1, 2.5]);
+  assert.deepEqual(dry.gain.targets, []);
+  context.currentTime = 1.4;
+  score.volume(1, 0);
+  assert.deepEqual(rifles.gain.targets.at(-1), [1, 1.4]);
+  assert.deepEqual(field.gain.targets.at(-1), [1, 1.4]);
+  score.volume(1, 1);
+  assert.deepEqual(field.gain.targets.at(-2), [0.81, 1.4]);
+  score.blurb(null, 0);
+  assert.deepEqual(field.gain.targets.at(-1), [1, 1.4]);
+  score.aftermath(null);
+  assert.ok(round.stopTime);
+  assert.ok(latch.stopTime);
+  assert.equal(own.stopTime, undefined);
+  assert.equal(score.state().effects, 1);
+  score.fx('dorsetShot');
+  assert.equal(score.state().effects, 2);
 });

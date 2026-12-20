@@ -101,7 +101,7 @@ test('a saved file is resumed by the crossing, and what is no input steps nothin
 
 /** A run resumed through the crossing to the search, where the player looks about. */
 function searching(): Mission {
-  const mission = fresh({ version: 3, alias: 'Looker', save: 'search', starter: 'Jovian' });
+  const mission = fresh({ version: 3, alias: 'Looker', rescueDone: true, save: 'search', starter: 'Jovian' });
   mission.tick({ acts: ['begin'] });
   for (let tick = 0; tick < 180 && mission.state()?.step === 'crossing'; tick++) mission.tick();
   assert.equal(mission.state()?.step, 'search');
@@ -163,4 +163,54 @@ test('a look that is not finite is no look, as the room reads it', () => {
 test('a module that is not the door is refused before it runs', () => {
   const room = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/room.wasm', import.meta.url)));
   assert.throws(() => missionFrom(room), /not the mission's door/);
+});
+
+test('Use lifts and lowers Hale, only a continuous hold revives, and the completed rescue stays open on reload', () => {
+  const room = fresh({ version: 3, alias: 'Kestrel', save: 'search', starter: 'Crimson' });
+  room.tick({ acts: ['begin'] });
+  const walk = (n: number, x = 0, z = 0) => {
+    for (let i = 0; i < n; i++) room.tick({ x, z });
+  };
+  const use = () => room.tick({ acts: ['use'] });
+  for (let i = 0; i < 180 && room.state()?.step === 'crossing'; i++) room.tick();
+  const phase = () => room.state()?.rescue?.phase;
+  assert.equal(phase(), 'find');
+  walk(35, 0, 1);
+  use();
+  assert.equal(phase(), 'lift');
+  walk(125);
+  assert.equal(phase(), 'carry');
+  walk(130, -1, -1);
+  use();
+  assert.equal(phase(), 'lower');
+  walk(113);
+  assert.equal(phase(), 'blast');
+  walk(216);
+  assert.equal(phase(), 'aid');
+  use();
+  assert.equal(phase(), 'aid', 'a tap alone cannot start an automatic revive');
+  const hold = (ticks: number) => {
+    for (let i = 0; i < ticks; i++) room.tick({ interact: true });
+  };
+  hold(179);
+  assert.equal(phase(), 'revive');
+  room.tick();
+  assert.equal(phase(), 'aid', 'releasing the key breaks the hold');
+  assert.equal(room.profile()?.rescueDone, undefined);
+  hold(179);
+  assert.equal(phase(), 'revive');
+  hold(1);
+  assert.equal(phase(), 'loss');
+  assert.equal(room.profile()?.rescueDone, true);
+  walk(324);
+  assert.equal(phase(), 'done');
+  const file = room.profile();
+  assert.equal(file?.rescueDone, true);
+  assert.equal(file?.tags, 0);
+  const resumed = fresh(file);
+  resumed.tick({ acts: ['begin'] });
+  for (let i = 0; i < 180 && resumed.state()?.step === 'crossing'; i++) resumed.tick();
+  assert.equal(resumed.state()?.rescue?.phase, 'done');
+  for (let i = 0; i < 135; i++) resumed.tick({ z: 1 });
+  assert.ok(resumed.state()!.p.z < 426);
 });
