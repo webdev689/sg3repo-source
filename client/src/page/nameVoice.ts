@@ -78,7 +78,7 @@ const chunks = new Map(
 
 function spell(word: string) {
   if (lexicon.has(word)) return lexicon.get(word)!;
-  if (/^\digit/.test(word)) return [...word].map((digit) => digits[Number(digit)]).join('|');
+  if (/^\d/.test(word)) return [...word].map((digit) => digits[Number(digit)]).join('|');
   if (word.length === 1 || !/[aeiouy]/.test(word))
     return [...word].map((letter) => letters[letter.charCodeAt(0) - 97]).join('|');
   let rest = word
