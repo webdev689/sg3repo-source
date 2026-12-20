@@ -1,0 +1,108 @@
+# The owner's sounds from Freesound (tools/freesound/cues.json), with no Freesound key. The search reads Freesound's
+# public pages from GitHub's machines, which Freesound answers where it refuses Claude's, and keeps each candidate's
+# preview for the owner's picking page. Each pick is read from its own page, cut where the list cuts it and staged
+# under the hash of its bytes. Then the publish, the one job that holds a key, sends what was staged to the art's
+# bucket. Claude takes the table and the record it wrote from the download into a pull request.
+name: freesound
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/freesound/**
+      - tools/stargrim/freesound.py
+      - .github/workflows/freesound.yml
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Only the cues whose names begin with these, comma-separated; every cue when empty
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# One run at a time: two would stage the same picks twice.
+concurrency:
+  group: freesound
+  cancel-in-progress: false
+
+jobs:
+  # No key here: it reads strangers' pages and decodes their audio.
+  candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      staged: ${{ steps.picks.outputs.staged }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+      - name: ffmpeg, which cuts a pick
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
+      - name: The tools' tests
+        run: |
+          node --test tools/freesound/pages.test.ts
+          python3 -B -m unittest discover -s tools/stargrim -p test_freesound.py
+      - name: The search
+        env:
+          ONLY: ${{ inputs.only }}
+        run: node tools/freesound/candidates.ts "$RUNNER_TEMP/freesound"
+      - name: The picks
+        id: picks
+        run: |
+          python3 -I tools/stargrim/freesound.py --cut "$RUNNER_TEMP/freesound"
+          python3 -I tools/stargrim/freesound.py "$RUNNER_TEMP/freesound"
+          cp client/src/platform/art.ts tools/freesound/picks.json "$RUNNER_TEMP/freesound/"
+          if [ -d "$RUNNER_TEMP/freesound/stage" ]; then echo "staged=true" >> "$GITHUB_OUTPUT"; fi
+      # The candidates for the picking page, the picks with their pages, and the table and record to take in.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: freesound
+          path: ${{ runner.temp }}/freesound
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.picks.outputs.staged == 'true'
+        with:
+          name: stage
+          path: ${{ runner.temp }}/freesound/stage
+          if-no-files-found: error
+
+  publish:
+    needs: candidates
+    if: needs.candidates.outputs.staged == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: stage
+          path: stage
+      # The stage was made where strangers' audio was decoded, so it is not trusted: unless every file is named as the
+      # picks name them, by the SHA-256 of its bytes, nothing is sent.
+      - name: To the art's bucket
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to publish the picks."
+            exit 0
+          fi
+          for file in stage/*; do
+            name=$(basename "$file")
+            if [ -L "$file" ] || [ "$(sha256sum < "$file" | cut -c1-64).mp3" != "$name" ]; then
+              echo "::error::$name is not named by its bytes: nothing is sent."
+              exit 1
+            fi
+          done
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets/stargrim-art/objects"
+          for file in stage/*; do
+            curl -fsS --retry 5 --retry-all-errors -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              -H 'Content-Type: audio/mpeg' --data-binary "@$file" "$api/$(basename "$file")" > /dev/null
+            echo "sent $(basename "$file")"
+          done

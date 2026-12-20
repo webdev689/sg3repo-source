@@ -1,0 +1,538 @@
+{
+  "about": "The game's sounds searched on Freesound for the owner to pick, by tools/freesound/candidates.ts: each cue's words and how long it may run, with the sound the game plays now offered first where it came from Freesound. A pick goes in `picked` (a list for variations), `keep` keeps the game's own, `skip` passes over sounds heard, `cut` takes [start, seconds] of a pick and `mono` makes it one channel. The music is not searched.",
+  "licences": ["CC0"],
+  "cues": [
+    {
+      "id": "boot",
+      "use": "Movement: boot contact",
+      "query": "boot footstep concrete",
+      "seconds": [0.14, 1.8],
+      "offer": [521590]
+    },
+    {
+      "id": "metalstep",
+      "use": "Movement: metal decking",
+      "query": "footstep metal grate",
+      "seconds": [0.15, 1.8],
+      "offer": [834029]
+    },
+    {
+      "id": "gritstep",
+      "use": "Movement: dust and gravel",
+      "query": "footstep gravel",
+      "seconds": [0.19, 1.9],
+      "offer": [384880]
+    },
+    {
+      "id": "landing",
+      "use": "Movement: landing",
+      "query": "jump landing boots",
+      "seconds": [0.29, 2.1],
+      "offer": [646663]
+    },
+    {
+      "id": "scrape",
+      "use": "Movement: slide",
+      "query": "body slide gravel",
+      "seconds": [0.38, 2.2]
+    },
+    {
+      "id": "cloth",
+      "use": "Movement: gear movement",
+      "query": "gear rustle foley",
+      "seconds": [0.22, 1.9],
+      "offer": [778518]
+    },
+    {
+      "id": "boost",
+      "use": "Movement: thruster dash",
+      "query": "thruster burst whoosh",
+      "seconds": [0.38, 2.2]
+    },
+    {
+      "id": "ballistic",
+      "use": "Weapons: service rifle",
+      "query": "rifle gunshot",
+      "seconds": [0.17, 1.8],
+      "offer": [128302]
+    },
+    {
+      "id": "heavy",
+      "use": "Weapons: heavy rifle",
+      "query": "heavy rifle shot",
+      "seconds": [0.34, 2.2],
+      "offer": [128302]
+    },
+    {
+      "id": "laser",
+      "use": "Weapons: jovian discharge",
+      "query": "laser shot",
+      "seconds": [0.18, 1.9],
+      "offer": [401609]
+    },
+    {
+      "id": "plasma",
+      "use": "Weapons: crimson discharge",
+      "query": "plasma weapon shot",
+      "seconds": [0.36, 2.2]
+    },
+    {
+      "id": "rotary",
+      "use": "Weapons: rotary pulse",
+      "query": "minigun shot",
+      "seconds": [0.06, 1.6],
+      "offer": [399268]
+    },
+    {
+      "id": "cannon",
+      "use": "Weapons: cannon and beam",
+      "query": "heavy cannon shot",
+      "seconds": [0.4, 2.4],
+      "offer": [807666]
+    },
+    {
+      "id": "cycle",
+      "use": "Weapons: action cycle",
+      "query": "rifle bolt action",
+      "seconds": [0.08, 1.7],
+      "offer": [677160]
+    },
+    {
+      "id": "magout",
+      "use": "Weapons: magazine out",
+      "query": "magazine release",
+      "seconds": [0.11, 1.7],
+      "offer": [677160]
+    },
+    {
+      "id": "magin",
+      "use": "Weapons: magazine seated",
+      "query": "magazine insert",
+      "seconds": [0.12, 1.7],
+      "offer": [677160]
+    },
+    {
+      "id": "rack",
+      "use": "Weapons: latch and bolt",
+      "query": "gun slide rack",
+      "seconds": [0.12, 1.7],
+      "offer": [677160]
+    },
+    {
+      "id": "vent",
+      "use": "Weapons: pressure release",
+      "query": "steam hiss release",
+      "seconds": [0.25, 2.0],
+      "offer": [234782]
+    },
+    {
+      "id": "charge",
+      "use": "Weapons: energy buildup",
+      "query": "energy weapon charge",
+      "seconds": [0.16, 1.8],
+      "offer": [811935]
+    },
+    {
+      "id": "swap",
+      "use": "Weapons: equip",
+      "query": "weapon equip",
+      "seconds": [0.24, 2.0],
+      "offer": [323373]
+    },
+    {
+      "id": "throw",
+      "use": "Weapons: throw",
+      "query": "grenade throw whoosh",
+      "seconds": [0.36, 2.2]
+    },
+    {
+      "id": "blast",
+      "use": "Weapons: explosion",
+      "query": "explosion",
+      "seconds": [1.02, 6.1],
+      "offer": [446625]
+    },
+    {
+      "id": "ricochet",
+      "use": "Weapons: ricochet",
+      "query": "bullet ricochet",
+      "seconds": [0.26, 2.0],
+      "offer": [886465]
+    },
+    {
+      "id": "insect",
+      "use": "Bodies and creatures: skitterling contact",
+      "query": "insect clicks chitin",
+      "seconds": [0.11, 1.7],
+      "offer": [505967]
+    },
+    {
+      "id": "stomp",
+      "use": "Bodies and creatures: husk contact",
+      "query": "heavy creature footstep",
+      "seconds": [0.21, 1.9],
+      "offer": [646663]
+    },
+    {
+      "id": "breath",
+      "use": "Bodies and creatures: breathing",
+      "query": "creature breathing",
+      "seconds": [0.69, 4.2],
+      "offer": [396048]
+    },
+    {
+      "id": "growl",
+      "use": "Bodies and creatures: low creature call",
+      "query": "monster growl",
+      "seconds": [0.47, 2.8],
+      "offer": [537883]
+    },
+    {
+      "id": "shriek",
+      "use": "Bodies and creatures: high creature call",
+      "query": "alien screech",
+      "seconds": [0.31, 2.1],
+      "offer": [876254]
+    },
+    {
+      "id": "swipe",
+      "use": "Bodies and creatures: melee swing",
+      "query": "claw swipe whoosh",
+      "seconds": [0.17, 1.8]
+    },
+    {
+      "id": "flesh",
+      "use": "Bodies and creatures: body impact",
+      "query": "punch body impact",
+      "seconds": [0.13, 1.8],
+      "offer": [490769]
+    },
+    {
+      "id": "gore",
+      "use": "Bodies and creatures: rupture",
+      "query": "gore splatter",
+      "seconds": [0.22, 1.9],
+      "offer": [494688]
+    },
+    {
+      "id": "crack",
+      "use": "Bodies and creatures: fracture",
+      "query": "bone crack",
+      "seconds": [0.31, 2.1],
+      "offer": [505967]
+    },
+    {
+      "id": "fall",
+      "use": "Bodies and creatures: body drop",
+      "query": "body fall",
+      "seconds": [0.58, 3.5],
+      "offer": [504626]
+    },
+    {
+      "id": "pain",
+      "use": "Bodies and creatures: pain response",
+      "query": "male grunt pain",
+      "seconds": [0.19, 1.9]
+    },
+    {
+      "id": "death",
+      "use": "Bodies and creatures: last breath",
+      "query": "death groan",
+      "seconds": [0.63, 3.8]
+    },
+    {
+      "id": "engine",
+      "use": "Vehicles and materials: rover engine, looped",
+      "query": "vehicle engine idle loop",
+      "seconds": [4.1, 120],
+      "offer": [128160]
+    },
+    {
+      "id": "road",
+      "use": "Vehicles and materials: rolling tyres, looped",
+      "query": "tires gravel loop",
+      "seconds": [4.5, 120],
+      "offer": [251662]
+    },
+    {
+      "id": "skid",
+      "use": "Vehicles and materials: tyre skid",
+      "query": "tire skid",
+      "seconds": [0.8, 4.8],
+      "offer": [71738]
+    },
+    {
+      "id": "flyby",
+      "use": "Vehicles and materials: ship pass",
+      "query": "spaceship flyby",
+      "seconds": [1.77, 10.6],
+      "offer": [623014]
+    },
+    {
+      "id": "thruster",
+      "use": "Vehicles and materials: ship engine, looped",
+      "query": "spaceship engine loop",
+      "seconds": [5.4, 120],
+      "offer": [851916]
+    },
+    {
+      "id": "crash",
+      "use": "Vehicles and materials: heavy collision",
+      "query": "metal crash",
+      "seconds": [0.88, 5.3],
+      "offer": [386798]
+    },
+    {
+      "id": "metalhit",
+      "use": "Vehicles and materials: metal impact",
+      "query": "metal impact",
+      "seconds": [0.18, 1.9],
+      "offer": [386798]
+    },
+    {
+      "id": "rock",
+      "use": "Vehicles and materials: stone impact",
+      "query": "rocks falling",
+      "seconds": [0.87, 5.2],
+      "offer": [567249]
+    },
+    {
+      "id": "glass",
+      "use": "Vehicles and materials: crystal break",
+      "query": "glass break",
+      "seconds": [0.42, 2.5],
+      "offer": [233607]
+    },
+    {
+      "id": "drill",
+      "use": "Vehicles and materials: power tool, looped",
+      "query": "drill loop",
+      "seconds": [2.0, 120],
+      "offer": [386179]
+    },
+    {
+      "id": "repair",
+      "use": "Vehicles and materials: hydraulics",
+      "query": "hydraulic",
+      "seconds": [0.5, 3.0],
+      "offer": [212941]
+    },
+    {
+      "id": "door",
+      "use": "Vehicles and materials: door and gate",
+      "query": "sci fi door",
+      "seconds": [0.39, 2.3]
+    },
+    {
+      "id": "warp",
+      "use": "Vehicles and materials: transit",
+      "query": "teleport",
+      "seconds": [1.04, 6.2],
+      "offer": [453391]
+    },
+    {
+      "id": "hitmarker",
+      "use": "Interface: hit confirmation",
+      "query": "hitmarker",
+      "seconds": [0.06, 1.6],
+      "offer": [570335]
+    },
+    {
+      "id": "shield",
+      "use": "Interface: break confirmation",
+      "query": "shield break",
+      "seconds": [0.12, 1.7],
+      "offer": [774251]
+    },
+    {
+      "id": "damage",
+      "use": "Interface: player damage",
+      "query": "impact thud low",
+      "seconds": [0.16, 1.8],
+      "offer": [879272]
+    },
+    {
+      "id": "click",
+      "use": "Interface: control press",
+      "query": "ui click",
+      "seconds": [0.07, 1.6],
+      "offer": [253168]
+    },
+    {
+      "id": "alert",
+      "use": "Interface: notification",
+      "query": "notification alert",
+      "seconds": [0.17, 1.8],
+      "offer": [886126]
+    },
+    {
+      "id": "confirm",
+      "use": "Interface: confirm",
+      "query": "ui confirm",
+      "seconds": [0.33, 2.1],
+      "offer": [625174]
+    },
+    {
+      "id": "radio",
+      "use": "Interface: radio link",
+      "query": "radio beep",
+      "seconds": [0.1, 1.7],
+      "offer": [321906]
+    },
+    {
+      "id": "alarm",
+      "use": "Interface: warning",
+      "query": "alarm siren",
+      "seconds": [0.82, 4.9],
+      "offer": [882938]
+    },
+    {
+      "id": "heal",
+      "use": "Interface: recovery",
+      "query": "heal shimmer",
+      "seconds": [0.52, 3.1]
+    },
+    {
+      "id": "shimmer",
+      "use": "Interface: glint",
+      "query": "sparkle shimmer",
+      "seconds": [0.55, 3.3]
+    },
+    {
+      "id": "ident",
+      "use": "Interface: title sting",
+      "query": "cinematic logo sting",
+      "seconds": [2.1, 12.6]
+    },
+    {
+      "id": "wind",
+      "use": "Atmosphere: open air, the room sound of the flats",
+      "query": "wind ambience loop",
+      "seconds": [6.4, 120],
+      "offer": [591664]
+    },
+    {
+      "id": "hum",
+      "use": "Atmosphere: interior hum, the room sound of the bridge",
+      "query": "spaceship interior hum",
+      "seconds": [5.5, 120],
+      "offer": [221570]
+    },
+    {
+      "id": "cave",
+      "use": "Atmosphere: underground, the room sound of the gallery",
+      "query": "cave ambience",
+      "seconds": [13.9, 120],
+      "offer": [478812]
+    },
+    {
+      "id": "rumble",
+      "use": "Atmosphere: distant rumble, the room sound of the vault",
+      "query": "distant rumble",
+      "seconds": [2, 120],
+      "offer": [623014]
+    },
+    {
+      "id": "hull.ductLeft",
+      "use": "In the Deep Reach wreck, first contact: a crawl through the duct, to the left",
+      "query": "metal duct crawl",
+      "seconds": [1.41, 8.4]
+    },
+    {
+      "id": "hull.ductRight",
+      "use": "In the Deep Reach wreck, first contact: a crawl through the duct, to the right",
+      "query": "metal duct crawl",
+      "seconds": [1.36, 8.2]
+    },
+    {
+      "id": "hull.ventWest",
+      "use": "In the Deep Reach wreck, first contact: a vent cover knocked, west",
+      "query": "vent cover rattle",
+      "seconds": [0.66, 4.0]
+    },
+    {
+      "id": "hull.ventEast",
+      "use": "In the Deep Reach wreck, first contact: a vent cover knocked, east",
+      "query": "vent cover rattle",
+      "seconds": [0.64, 3.8]
+    },
+    {
+      "id": "hull.doorHit1",
+      "use": "In the Deep Reach wreck, first contact: the first blow on the door",
+      "query": "metal door bang",
+      "seconds": [0.38, 2.3]
+    },
+    {
+      "id": "hull.doorHit2",
+      "use": "In the Deep Reach wreck, first contact: the second blow on the door",
+      "query": "metal door bang",
+      "seconds": [0.26, 1.6]
+    },
+    {
+      "id": "hull.doorHit3",
+      "use": "In the Deep Reach wreck, first contact: the third blow on the door",
+      "query": "metal door bang",
+      "seconds": [0.68, 4.1]
+    },
+    {
+      "id": "hull.doorHit4",
+      "use": "In the Deep Reach wreck, first contact: the fourth blow on the door",
+      "query": "metal door bang",
+      "seconds": [0.32, 1.9]
+    },
+    {
+      "id": "hull.doorHit5",
+      "use": "In the Deep Reach wreck, first contact: the fifth blow on the door",
+      "query": "metal door bang",
+      "seconds": [0.33, 2.0]
+    },
+    {
+      "id": "hull.doorBreak",
+      "use": "In the Deep Reach wreck, first contact: the door breaking open",
+      "query": "metal door break",
+      "seconds": [0.77, 4.6]
+    },
+    {
+      "id": "hull.doorRush",
+      "use": "In the Deep Reach wreck, first contact: the rush through the broken door",
+      "query": "creature rush",
+      "seconds": [1.19, 7.1]
+    },
+    {
+      "id": "hull.hullFlex",
+      "use": "In the Deep Reach wreck, first contact: the hull flexing",
+      "query": "metal creak",
+      "seconds": [1.4, 8.4]
+    },
+    {
+      "id": "hull.blindTap",
+      "use": "In the Deep Reach wreck, first contact: a tap in the dark",
+      "query": "knock metal pipe",
+      "seconds": [1.07, 6.4]
+    },
+    {
+      "id": "hull.looseGlass",
+      "use": "In the Deep Reach wreck, first contact: loose glass shifting",
+      "query": "glass shards",
+      "seconds": [0.76, 4.6]
+    },
+    {
+      "id": "hull.hatchDrag",
+      "use": "In the Deep Reach wreck, first contact: a hatch dragged",
+      "query": "metal drag",
+      "seconds": [1.29, 7.7]
+    },
+    {
+      "id": "hull.wireSnap",
+      "use": "In the Deep Reach wreck, first contact: a wire snapping",
+      "query": "cable snap",
+      "seconds": [0.52, 3.1]
+    },
+    {
+      "id": "hull.nestRustle",
+      "use": "In the Deep Reach wreck, first contact: the nest rustling",
+      "query": "insect rustle",
+      "seconds": [1.02, 6.1]
+    }
+  ]
+}
