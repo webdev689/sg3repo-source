@@ -294,6 +294,10 @@ test('the pack only shows items this run carries, its live counts and the equipp
     ['Beacon', 'Tags'],
   );
   assert.equal(shown.find((item) => item.id === 'Tags')?.count, '2');
+  assert.match(
+    pausedCard(pausedAt('search'), freshPrefs(false)),
+    /aria-label="Primary Empty, [^"]*"[^>]*>.*?<span>Primary<b>Empty<\/b>/,
+  );
   const card = pausedCard(pausedAt('search', { alias: '<injected>' }), freshPrefs(false));
   assert.doesNotMatch(card, /injected|helmet|Mara Voss|Repair kit/i);
   assert.match(card, /id="pauseActor"/);

@@ -14,8 +14,14 @@ export async function fletcherSound(
   jet: Sample,
 ): Promise<Sample> {
   // Reuse the decoded masters. A missing accent must not silence the aircraft.
+  let failed = false;
   const [gun, cannon, blast] = await Promise.all(
-    ['orbit.gatling', 'orbit.beam', 'orbit.blast'].map((id) => bank.buffer(id).catch(() => undefined)),
+    ['orbit.gatling', 'orbit.beam', 'orbit.blast'].map((id) =>
+      bank.buffer(id).catch(() => {
+        failed = true;
+        return undefined;
+      }),
+    ),
   );
   const buffer = audio.createBuffer(2, Math.round(RATE * DURATION), RATE);
   const left = buffer.getChannelData(0);
@@ -63,5 +69,5 @@ export async function fletcherSound(
       add(blast, landing, 0.107 + approach * 0.072, sweep, 0.87 + variation * 0.093, 1.23);
     }
   }
-  return { buffer, rate: 1, gain: 1 };
+  return { buffer, rate: 1, gain: 1, partial: failed };
 }

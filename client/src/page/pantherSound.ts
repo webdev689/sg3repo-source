@@ -40,7 +40,12 @@ export async function pantherSound(
   audio: Pick<BaseAudioContext, 'createBuffer'>,
   bank: Pick<AudioBank, 'buffer'>,
 ): Promise<Sample | undefined> {
-  const master = (id: string) => bank.buffer('panther.' + id).catch(() => undefined);
+  let failed = false;
+  const master = (id: string) =>
+    bank.buffer('panther.' + id).catch(() => {
+      failed = true;
+      return undefined;
+    });
   const [motor, tyre, skid, shift] = await Promise.all(['drive', 'tyres', 'skid', 'shift'].map(master));
   if (!motor && !tyre) return;
   const [servo, steel, collapse, blast] = await Promise.all(['drill', 'hit.steel', 'collapse', 'blast'].map(master));
@@ -108,5 +113,5 @@ export async function pantherSound(
     layer(collapse, hit + 0.015, 0.86, 0.93, 1.19);
     layer(blast, hit + 0.038, 0.79, 0.75, 1.21);
   }
-  return { buffer, rate: 1, gain: 1 };
+  return { buffer, rate: 1, gain: 1, partial: failed };
 }

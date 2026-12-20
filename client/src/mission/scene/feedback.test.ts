@@ -264,6 +264,7 @@ test('map pins clear pause, the radio, action buttons and weapon sights on phone
             if (!touch) continue;
             if (radio && m.right > 155 + edge.x && m.left < 613 + edge.x) assert.ok(top > 121 + edge.t);
             if (m.right > 715 + edge.r) assert.ok(top > 97 + edge.t);
+            if (m.right > 652 + edge.r && m.left < 706 + edge.r) assert.ok(top > 100 + edge.t);
             if (m.right > 551 + edge.r && m.left < 676 + edge.r) assert.ok(bottom <= 163 + edge.b);
           }
       }

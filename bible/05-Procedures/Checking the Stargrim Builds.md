@@ -116,7 +116,8 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
   Look at the front wheels through impact. They should stay attached as the suspension collapses.
   Check the wrist and pause order inside and outside the blue ring. Rejoin at extraction and check for
   three wrecks and tyre marks without a second strike. The model uses the vehicle
-  pack's Valley mesh and skin. Stage `derived/panther/exterior.bin` with `derive_panther.py`.
+  pack's Valley mesh and skin. Stage `derived/panther/exterior.bin` with
+  `python3 -B tools/stargrim/derive.py ../sg3-reference-v15 --only panther`.
   Run `cargo test -p mission --test faction --test casualties` for the deterministic cases.
 - The **portable edition** inside the v15 kit predates the Dorset encounter. Its README covers the offline builder.
   Its `studio/offline/crew.cjs` and `studio/crew/` carry the local recruit desk, pledge, first hire, armory,

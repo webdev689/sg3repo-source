@@ -46,6 +46,8 @@ type Source = 'keyboard' | 'pad' | number;
 export class Interaction {
   private readonly sources = new Set<Source>();
   private gap = false;
+  /** Where the key holding Use sits: AltGr or Option pressed mid-hold renames its keyup ('€', 'Dead'). */
+  keyCode = '';
 
   get held() {
     return this.sources.size > 0;
@@ -96,7 +98,7 @@ export function hear(
     if (event.kind !== 'lock' && event.kind !== 'blur' && consumed?.(event)) continue;
     switch (event.kind) {
       case 'key':
-        key(shell, event.key.toLowerCase(), event.down, event.repeat);
+        key(shell, event.key.toLowerCase(), event.down, event.repeat, event.code);
         break;
       case 'pointer':
         pointer(shell, event, view);
@@ -119,10 +121,10 @@ export function hear(
   }
 }
 
-function key(shell: Shell, k: string, down: boolean, repeat: boolean): void {
+function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: string): void {
   if (!down) {
     // macOS sends no keyup for a key let go while Cmd is down.
-    if (k === 'e' || k === 'meta') shell.interaction.release('keyboard');
+    if (k === 'e' || k === 'meta' || code === shell.interaction.keyCode) shell.interaction.release('keyboard');
     if (k === 'meta') shell.pressed.clear();
     else shell.pressed.delete(k);
     return;
@@ -132,8 +134,10 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean): void {
   if (!shell.wrist.active) shell.pressed.add(k);
   if (!shell.wrist.active && k === 'j' && !repeat && shell.playable() && shell.run?.gun) shell.triggerTap = true;
   if (repeat) return;
-  if (k === 'e') interaction(shell, 'keyboard');
-  else shell.action(k);
+  if (k === 'e') {
+    shell.interaction.keyCode = code;
+    interaction(shell, 'keyboard');
+  } else shell.action(k);
 }
 
 function pointer(shell: Shell, event: Pointer, view: View): void {

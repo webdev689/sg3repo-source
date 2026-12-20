@@ -42,6 +42,8 @@ export interface Sample {
   readonly buffer: AudioBuffer;
   readonly gain: number;
   readonly rate: number;
+  /** A take built while one of its parts failed to load: it plays, and the next ask builds it again. */
+  readonly partial?: boolean;
 }
 
 // The owner's v3 mix plays everything it has a take for. Only the wreck's hull contacts, which it has none for,
@@ -144,13 +146,14 @@ export class AudioBank {
       this.decoded.set(key, pending);
     }
     // Slot gain already includes the owner's dB adjustment.
-    let sample = { buffer: await pending, gain: slot.gain * (route.gain ?? 1), rate: route.rate ?? 1 };
+    let sample: Sample = { buffer: await pending, gain: slot.gain * (route.gain ?? 1), rate: route.rate ?? 1 };
     if (id === 'orbit.strafe') {
       this.assembling ??= fletcherSound(this.audio, this, sample).catch((error: unknown) => {
         this.assembling = undefined;
         throw error;
       });
       sample = await this.assembling;
+      if (sample.partial) this.assembling = undefined;
     }
     this.samples.set(id, sample);
     return sample;
@@ -162,12 +165,12 @@ export class AudioBank {
 
   async buffer(id: string): Promise<Sample | undefined> {
     const sample = this.peek(id);
-    if (sample) return sample;
+    if (sample && !sample.partial) return sample;
     if (id === 'orbit.panthers') {
       this.formation ??= pantherSound(this.audio, this)
         .then((take) => {
           if (take) this.samples.set(id, take);
-          else this.formation = undefined;
+          if (!take || take.partial) this.formation = undefined;
           return take;
         })
         .catch((error: unknown) => {

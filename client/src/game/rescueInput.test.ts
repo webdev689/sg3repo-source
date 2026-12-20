@@ -238,6 +238,16 @@ test('E is a continuous hold. A quick tap, repeated keydown or blur cannot lock 
   assert.ok(tick().look, 'control remains with the player');
 });
 
+test('E let go under AltGr or Option still ends the hold, though its keyup names another character', () => {
+  const { send, tick, phase } = bay();
+  send(key(true));
+  assert.equal(tick().interact, true);
+  assert.equal(phase(), 'revive');
+  send({ kind: 'key', key: '€', code: 'KeyE', down: false, repeat: false });
+  assert.equal(tick().interact, false);
+  assert.equal(phase(), 'aid');
+});
+
 test('A releases on disconnect, pause and lift. Holding the resume button cannot restart the attempt', () => {
   const { shell, tick, phase } = bay();
   tick(pad(true));

@@ -29,7 +29,7 @@ export class AssaultSound {
       const age = flight ? offset - launch : offset;
       const id = 'orbit.' + name;
       const source = bank.peek(id);
-      if (!source && age >= 0 && t >= (this.retryAt.get(name) ?? 0)) {
+      if ((!source || source.partial) && age >= 0 && t >= (this.retryAt.get(name) ?? 0)) {
         this.retryAt.set(name, t + 2);
         // The next live update joins at its own age. A late decode can
         // never start a voice in a different encounter or behind pause.

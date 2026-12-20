@@ -14,6 +14,7 @@ export const mix = {
     seed: { gain: 0.64, offset: 32, size: 8 },
     death: { gain: 0.67, offset: 40, size: 8 },
     magout: { gain: 0.37, offset: 48, size: 8 },
+    magin: { gain: 0.37, offset: 56, size: 8 },
     engine: { gain: 0.4, file: 'audio-v3/engine' },
     score: { gain: 0.5, file: 'audio-v3/score' },
     battle: { gain: 0.5, file: 'audio-v3/battle' },
@@ -24,7 +25,7 @@ export const mix = {
   },
   routes: {
     'orbit.auto': { slot: 'rotary' },
-    'orbit.reloadDorset': { slot: 'magout' },
+    'orbit.reloadDorset': { slot: 'magin' },
     'orbit.gatling': { slot: 'rotary' },
     'orbit.roar': { slot: 'growl', rate: 0.68 },
     'orbit.metal': { slot: 'metalstep' },

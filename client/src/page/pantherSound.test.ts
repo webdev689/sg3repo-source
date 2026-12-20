@@ -93,3 +93,24 @@ test('an unavailable engine and road can recover, and concurrent listeners share
   assert.equal(a, bank.peek('orbit.panthers'));
   assert.equal(calls, 2);
 });
+
+test('a part that failed to load is asked for again, so one dropped request cannot leave the Panthers silent', async () => {
+  const bank = new AudioBank({ ...audio, decodeAudioData: () => Promise.resolve(clip(1, 64, 48_000)) }, () =>
+    Promise.reject(Error('no file reads expected')),
+  );
+  const get = bank.buffer.bind(bank);
+  let down = true;
+  bank.buffer = (id) => {
+    if (id === 'orbit.panthers') return get(id);
+    if (id === 'panther.drive' && down) return Promise.reject(Error('network'));
+    return Promise.resolve(pulse(48_000));
+  };
+  const partial = await bank.buffer('orbit.panthers');
+  assert.equal(partial?.partial, true);
+  assert.equal(bank.peek('orbit.panthers'), partial, 'the partial take still plays');
+  down = false;
+  const whole = await bank.buffer('orbit.panthers');
+  assert.equal(whole?.partial, false);
+  assert.equal(bank.peek('orbit.panthers'), whole);
+  assert.equal(await bank.buffer('orbit.panthers'), whole);
+});

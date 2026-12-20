@@ -35,13 +35,19 @@ session's start reads them from GitHub, and each one's detail stays in it.
   score; the owner and Claude make the audio pass with Freesound, the owner picking
   ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on a page Claude makes from the `freesound`
   workflow's candidates ([[Picking Sounds on Freesound]]). The game plays 14 of the owner's 16 new picks: the insect
-  and the rock replace takes the game has never played (a Skitterling's steps, the panthers), as are 13 more sounds
-  on the list; the bridge's hum is cut afresh, so it loops without a click. The owner asked for the door's rush, the
+  and the rock replace takes the game has never played (a Skitterling's steps, rock and concrete hits), as are 9 more
+  sounds on the list, while the relay fight now plays the Panthers' engine, road, skid and drill; the bridge's hum is
+  cut afresh, so it loops without a click. The owner asked for the door's rush, the
   hatch's drag and the nest's rustle to be polished further.
   Venn says the player's callsign, and the dialogue carries ChatGPT's static and cries until the pass reaches them.
   Use the verified external kit in [[Checking the Stargrim Builds]].
   The portable recruit desk still needs hosted squad persistence. Other open choices are in
   [[The Stargrim Builds' Proposals]].
+- **Hale's rescue and the relay battle** are ChatGPT's ([[The Hollow Orbit's Parts]]): the player carries Hale and
+  holds Use to revive him, in first or third person, then fights Dorset riflemen, three Panthers and Fletcher's strike.
+  The room runs the rescue; field co-op needs the room to pair helpers with casualties, and until then
+  `rules::recovery` lets one helper hold two recoveries. Played headless only to the rescue's start, and not on touch.
+  Hale's first rescue sound is built on the page's thread, about 67 ms.
 - **Not yet tried**: two players in one room, boarding the Iron Vow with others online, a real device's GPU, the boss,
   the meeting and the orbit side by side with ChatGPT's build. A tab other than the one signing in keeps the guest's
   token until it reloads.

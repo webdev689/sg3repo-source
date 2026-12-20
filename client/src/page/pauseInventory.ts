@@ -146,8 +146,9 @@ export function packItems(run: Paused): Item[] {
   return items;
 }
 
+// A spoken name starts with the words shown: an empty Primary reads "Primary Empty" before its order.
 const positioned = (item: Item) =>
-  `<button id="equip${item.id}" data-item="${item.id}" class="pEquip ${item.available ? '' : 'pEmpty'}" aria-label="${item.label}, ${item.name}">${item.available ? item.art : symbol(8)}<span>${item.label}${item.id === 'Primary' ? `<b>${item.available ? item.name : 'Empty'}</b>` : ''}</span></button>`;
+  `<button id="equip${item.id}" data-item="${item.id}" class="pEquip ${item.available ? '' : 'pEmpty'}" aria-label="${item.label}${item.id === 'Primary' && !item.available ? ' Empty' : ''}, ${item.name}">${item.available ? item.art : symbol(8)}<span>${item.label}${item.id === 'Primary' ? `<b>${item.available ? item.name : 'Empty'}</b>` : ''}</span></button>`;
 
 export function character(crew = false, hidden = false): string {
   const suffix = crew ? 'Crew' : 'Pause';

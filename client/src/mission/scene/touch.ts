@@ -18,7 +18,8 @@ export type Button = [string, number, number, number, string];
 export const touchButtons = () => {
   const arr: Button[] = [['II', 733, 79, 18, 'pause']];
   const phase = run && rescueStep(run);
-  if (phase && !rescueCanMove(phase)) return [];
+  // A lift, set-down or blast hides the movement controls; Pause stays, as Esc and Start still pause then.
+  if (phase && !rescueCanMove(phase)) return arr;
   if (!playable() || run.step === 'orbit') return arr;
   if (phase) {
     if (phase === 'revive' || rescueStop(phase, run.p)?.ready) arr.push(['USE', 624, 248, 26, 'e']);

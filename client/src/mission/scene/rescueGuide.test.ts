@@ -148,12 +148,12 @@ test('each prompt and its touch hit area agree on range and input device', () =>
   }
 });
 
-test('only the lift, set down and blast hide the movement controls', () => {
+test('only the lift, set down and blast hide the movement controls, and Pause stays', () => {
   for (const phase of ['lift', 'lower', 'blast'] as const) {
     const { labels, fills, state } = setup(phase);
     hud();
     touchHud();
-    assert.deepEqual([labels, fills, touchButtons()], [[], [], []]);
+    assert.deepEqual([labels, fills, touchButtons().map((b) => b[4])], [['II'], [], ['pause']]);
     assert.equal(new Wrist().input('m', state), false);
   }
 });

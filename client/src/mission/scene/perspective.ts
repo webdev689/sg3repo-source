@@ -31,13 +31,17 @@ export class FollowCamera {
   private switchTime = 0;
   private distance = Infinity;
   private blocked = false;
+  private parallax = 0;
+  private sightAt: number | undefined;
 
   view(eye: Camera, frame: Frame, clearance = cameraClearance, sight = aimPoint): Camera {
     const { run: state, thirdPerson, wrist, prefs: settings } = frame;
     const phase = state.step === 'search' ? state.rescue?.phase : undefined;
     const want = Number(!!thirdPerson);
-    const elapsed = this.last === undefined ? Infinity : state.t - this.last;
-    const reset = elapsed < 0 || elapsed > 0.5 || settings.steady;
+    const before = this.last;
+    const elapsed = before === undefined ? Infinity : state.t - before;
+    const jumped = elapsed < 0 || elapsed > 0.5;
+    const reset = jumped || settings.steady;
     this.last = state.t;
     if (!manual.includes(state.step) || state.dead || phase === 'blast' || wrist?.active) {
       this.last = undefined;
@@ -46,7 +50,8 @@ export class FollowCamera {
     const change = clamp(want - this.switchTime, -elapsed / 0.23, elapsed / 0.23);
     this.switchTime = reset ? want : this.switchTime + change;
     const blend = ease(this.switchTime);
-    if (reset || !blend) {
+    // Reduced motion snaps the lens every frame, but keeps the wall's hysteresis so a door jamb cannot cut views.
+    if (jumped || !blend) {
       this.distance = Infinity;
       this.blocked = false;
     }
@@ -94,7 +99,16 @@ export class FollowCamera {
       fov: mix(eye.fov ?? 1.04, mix(1.058, 0.778, ads), blend),
     };
     if (armed) {
-      lens.focus = sight(state, settings.assist, !!frame.profile.drill);
+      const [fx, fy, fz] = sight(state, settings.assist, !!frame.profile.drill);
+      const { p } = state;
+      // The sight line crossing an edge moves the depth at once, which swings the offset lens against the turn.
+      // Ease the parallax (inverse distance), as the aim point does after a kill; the point stays on the eye ray.
+      const depth = Math.max(hypot(fx - p.x, fy - p.y, fz - p.z), 1e-3);
+      const eased = !jumped && before !== undefined && this.sightAt === before;
+      this.parallax = eased ? this.parallax + (1 / depth - this.parallax) * Math.min(1, elapsed * 12) : 1 / depth;
+      this.sightAt = state.t;
+      const k = 1 / this.parallax / depth;
+      lens.focus = [p.x + (fx - p.x) * k, p.y + (fy - p.y) * k, p.z + (fz - p.z) * k];
       const [x, y, z] = lens.focus;
       lens.yaw = atan2(x - lens.x, lens.z - z);
       lens.pitch = atan2(y - lens.y, hypot(x - lens.x, z - lens.z));

@@ -132,9 +132,10 @@ export function routeMarker(
   const { touch, radio, armed, hostile } = options;
   const off = point.depth <= 0 || point.x < 30 + edge.l || point.x > 738 + edge.r;
   const x = off ? (bearing < 0 ? edge.l + 32 : edge.r + 736) : point.x;
-  const pause = touch && x > 688 + edge.r;
+  // Below the camera button and Pause at the top right, with either side's second marker.
+  const corner = touch && x > 607 + edge.r;
   const bottom = touch ? Math.min(129 + edge.t, 151 + edge.b) : 265 + edge.b;
-  const top = (touch && radio ? 131 : pause ? 111 : 78) + edge.t;
+  const top = (touch && radio ? 131 : corner ? 111 : 78) + edge.t;
   const lift = armed ? ease(((touch ? 165 : 138) - Math.abs(x - 384 - edge.x)) / 43) : 0;
   const buttons = touch ? ease((x - 445 - edge.r) / 62) : 0;
   const limit = mix(265 + edge.b, (touch ? 128 : 112) + edge.y, lift);

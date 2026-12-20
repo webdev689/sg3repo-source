@@ -514,7 +514,7 @@ test('a distant Dorset volley uses the same rifle, lower gain and independent co
   assert.equal(voices[0]?.buffer, voices[1]?.buffer);
   assert.equal(voices[0]?.next?.pan.value, 0.7);
   assert.ok(voices[0].next.next!.gain.value < voices[1]!.next!.next!.gain.value);
-  assert.equal(voices[2]?.buffer?.file, 'effects:magout');
+  assert.equal(voices[2]?.buffer?.file, 'effects:magin');
 });
 
 function foleyBank(): ArrayBuffer {
@@ -603,7 +603,7 @@ test('the relay lift keeps cold contact sounds, and a retry cuts the rifle secti
   score.fx('auto');
   const own = voices.at(-1)!;
   const latch = voices.at(-2)!;
-  assert.equal(latch.buffer?.file, 'effects:magout');
+  assert.equal(latch.buffer?.file, 'effects:magin');
   const dry = own.next!.next!.next!;
   const rifles = round.next!.next!.next!;
   const field = rifles.next!;

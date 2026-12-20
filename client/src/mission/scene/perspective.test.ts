@@ -150,3 +150,38 @@ test('field pickup and set-down follow their own ground height in both views', (
     assert.deepEqual([pivot.x, pivot.y, pivot.z], [target.x, 5.61, target.z]);
   }
 });
+
+test('reduced motion keeps the wall hysteresis, so a door jamb cannot cut between views each tick', () => {
+  const f = sample();
+  f.prefs.steady = true;
+  const camera = new FollowCamera();
+  const eye = f.run.p;
+  const length = distance(camera.view(eye, f, open), eye);
+  for (const room of [1, 1.1, 1, 1.1, 1, 1.1]) {
+    f.run.t += 1 / 60;
+    assert.equal(
+      camera.view(eye, f, () => room / length),
+      eye,
+    );
+  }
+});
+
+test('a sight depth that jumps at an edge eases the lens instead of swinging it against the turn', () => {
+  const f = sample();
+  f.run.gun = 'Crimson';
+  const eye = f.run.p;
+  const at = (depth: number) => () => [eye.x, eye.y, eye.z - depth] as [number, number, number];
+  const settled = (depth: number) => new FollowCamera().view(eye, f, open, at(depth)).yaw;
+  const camera = new FollowCamera();
+  const far = camera.view(eye, f, open, at(60)).yaw;
+  const near = settled(4);
+  f.run.t += 1 / 60;
+  const next = camera.view(eye, f, open, at(4)).yaw;
+  assert.ok(Math.abs(next - far) < 0.4 * Math.abs(near - far));
+  for (let i = 0; i < 30; i++) {
+    f.run.t += 1 / 60;
+    camera.view(eye, f, open, at(4));
+  }
+  f.run.t += 1 / 60;
+  assert.ok(Math.abs(camera.view(eye, f, open, at(4)).yaw - near) < 1e-3);
+});
