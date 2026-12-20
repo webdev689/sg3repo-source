@@ -117,12 +117,12 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   its shape and holds the reference's whole 768×432 logical pixels: 432 high on a screen wider than 16∶9, 768 wide on a
   narrower one, so at 16∶9 each frame is ChatGPT's. The world, the Keel and Raum's sky see more at the sides of a wider
   screen than 16∶9 and more above and below a narrower one, such as a tablet's 4∶3 (`zoom`); the films' bars, fades,
-  vignette and eyelids cover the screen, and the title's poster and film show whole in its middle, with the stage's
-  colour in the bars. Each piece of the HUD, the hands and the touch controls keeps its size and moves by an offset
-  (`edge`) to the edge or corner of the safe area it sits by in the reference; the hands and the reticle by the screen's
-  middle and foot. A finger is placed by the same offsets, and the left thumb steers on the reference's share of the
-  width. The menus' style gives the safe area to the game as the canvas's scroll margins. A screen taller than wide
-  shows the 16∶9 picture across its width, with bars.
+  vignette and eyelids cover the screen, and the title's poster and film cover it as the opening's film does, a soft,
+  dim copy of them filling what they leave (`draw.ts` `titleBox`, `surround`). Each piece of the HUD, the hands and the
+  touch controls keeps its size and moves by an offset (`edge`) to the edge or corner of the safe area it sits by in the
+  reference; the hands and the reticle by the screen's middle and foot. A finger is placed by the same offsets, and the
+  left thumb steers on the reference's share of the width. The menus' style gives the safe area to the game as the
+  canvas's scroll margins. A screen taller than wide shows the 16∶9 picture across its width, with bars.
 - **The loop** (`game/shell.ts`, ChatGPT's `game.js`): keys, the mouse, a pad and fingers made into the run's acts;
   the menus' routing; the run's hooks to the score and the menus. Beside it are `game/controls.ts` (the input, with
   ChatGPT's fingers among it), `game/menuState.ts`, `game/sparks.ts` (the particles) and `game/layers.ts` (the stacked

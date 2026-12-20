@@ -75,6 +75,8 @@ class Opening {
   private readonly page: Document;
   private readonly shell: HTMLElement;
   private readonly picture: Picture;
+  /** A soft, dim copy of the picture filling the screen around it, so no bars show (`#glow`). */
+  private readonly glow: CanvasRenderingContext2D | null;
   private readonly reduced: boolean;
   private readonly sound: SoundHost;
   private readonly ended: Start;
@@ -102,6 +104,7 @@ class Opening {
     this.page = page;
     this.shell = shell;
     this.picture = picture;
+    this.glow = this.part<HTMLCanvasElement>('glow').getContext('2d');
     this.reduced = reduced;
     this.ended = ended;
     this.sound = sound;
@@ -327,7 +330,9 @@ class Opening {
   }
 
   private paint(video: HTMLVideoElement): void {
-    if (video.readyState >= 2 && !video.seeking) this.picture.paint(video);
+    if (video.readyState < 2 || video.seeking) return;
+    this.picture.paint(video);
+    this.glow?.drawImage(video, 0, 0, this.glow.canvas.width, this.glow.canvas.height);
   }
 
   /** Readies the second decoder at the first frame of the title's loop, behind the one in view. */

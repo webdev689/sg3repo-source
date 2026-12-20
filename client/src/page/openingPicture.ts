@@ -1,5 +1,5 @@
 // The opening's picture, drawn with WebGPU: each frame of the film copied whole into the player's canvas, its own
-// size (384 × 216), which the page scales up by whole pixels as the player's style does. Its device is the opening's
+// size (384 × 216), which the page scales to cover the screen, cut a little at its edges. Its device is the opening's
 // alone, given back when it ends, before the game's thread asks for its own.
 
 /** The size of the film's frames, and of the canvas they are copied into. */

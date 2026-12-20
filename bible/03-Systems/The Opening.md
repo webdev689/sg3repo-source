@@ -27,8 +27,10 @@ The Flight from Sol and its looping title, played on the page before the game, a
 - **Two decoders.** A second video readies the film's next pass out of sight, so the one in view never seeks as it
   wraps.
 - **Drawn with WebGPU** (`openingPicture.ts`): each frame is copied whole into the player's 384 × 216 canvas, which
-  the page scales up by whole pixels inside 16∶9, with bars for the rest, on every screen. Its device is the
-  opening's alone, given back before the game's thread asks for its own.
+  the page scales to cover the screen, cut by at most 7.5% of its height at the top and the bottom or 5% of its width
+  at each side, so its captions stay whole. A 32 × 18 copy of each frame (`#glow`), stretched smooth and dimmed,
+  fills what it leaves, in place of bars ([[The Mission Fills Every Screen]]). Its device is the opening's alone,
+  given back before the game's thread asks for its own.
 - **From the art** ([[The Art]]): the film (VP9 WebM), the score (Ogg Vorbis) and the player's two fonts, Barlow
   Condensed and DM Mono, with their licences. The film streams by ranges.
 - **Reduced motion.** Where the player asks for it, Begin shows the title still, with its music.
