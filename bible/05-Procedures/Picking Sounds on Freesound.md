@@ -1,0 +1,44 @@
+---
+type: procedure
+code:
+  - .github/workflows/freesound.yml
+  - tools/freesound/cues.json
+  - tools/freesound/candidates.ts
+  - tools/freesound/pages.ts
+  - tools/freesound/picks.json
+  - tools/stargrim/freesound.py
+---
+# Picking Sounds on Freesound
+
+How the owner picks the game's sounds from Freesound
+([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]), ported from No Shores
+([[The Freesound Workflow]]). The music is not searched.
+
+## The list
+
+`tools/freesound/cues.json` names each sound the game plays: the 63 effects and rooms of the v3 mix and the wreck's
+17 hull contacts. Each cue has the words searched, how long a recording may run, and, where the v3 take came from
+Freesound, that sound offered first. `licences` says what may come in: CC0 only, so the game owes no credit.
+
+## Searching
+
+The `freesound` workflow runs on each push to main that changes the list or its tools, or by hand from the Actions
+tab, with `only` naming the cues to search again (`hull.` for the wreck's). It needs no key. Its download, `freesound`,
+holds `report.json`, each cue's candidates with their makers, licences and previews, and the previews themselves.
+
+## The picking page
+
+Claude makes a page on claude.ai from the report: each cue, where the game plays it, and its candidates, each played
+from Freesound's own preview. The owner picks one, several as its variations, or keeps the game's own.
+
+## Taking the picks in
+
+1. Write each pick into the list: `picked` (a number, or a list for variations), `keep`, `skip` for sounds heard and
+   passed over, `cut` as `[start, seconds]` and `mono`.
+2. Merge it. The workflow reads each pick from its own page, cuts it, and stages it by its hash; its publish sends
+   the staged files to the art's bucket with the repository's Cloudflare keys.
+3. Take `art.ts` and `picks.json` from the download into a pull request, with the game playing each pick in place of
+   its cue. The deploy then finds each pick served.
+
+To search on this machine instead, `ONLY=click node tools/freesound/candidates.ts <folder>`; Freesound has refused
+cloud machines before.

@@ -16,6 +16,7 @@
     "server/**/*ForTests.ts",
     "shared",
     "tools/patch-notes",
+    "tools/freesound",
     "vite.config.ts",
     "eslint.config.js",
     "server/bot/application.ts"
