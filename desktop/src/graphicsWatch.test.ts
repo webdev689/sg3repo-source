@@ -167,11 +167,22 @@ test("a GPU process lost in the launch's first minute fails it; one lost later d
   assert.equal(late.restarts.length, 0);
 });
 
+test('a device the game loses soon after it asks fails the launch, however long the launcher stood before', async () => {
+  const run = harness(launchOf('d3d12', ['d3d11']), windows);
+  run.watch.gpuAsked();
+  await run.watch.report(card);
+  await run.pass(GPU_GONE_WITHIN_MS * 2);
+  run.watch.gpuAsked();
+  await run.pass(2000);
+  await run.watch.gpuGone('WebGPU lost the device: the driver reset');
+  assert.deepEqual(run.restarts, [[]]);
+});
+
 test('on a backend that may draw blank, the player is asked once whether they see the game, and a yes is kept', async () => {
   const run = harness(launchOf('d3d11', ['d3d12']), windows, [0]);
   await run.watch.report({ ...card, backend: 'D3D11' });
   await run.watch.drawn();
-  assert.equal(run.asked[0]?.message, 'Can you see the game?');
+  assert.equal(run.asked[0]?.message, 'Can you see Stargrim?');
   assert.deepEqual(run.seen(), [{ backend: 'd3d11', gpu: '10de:2786@566.36', chromium: '156.0' }]);
   assert.deepEqual(run.restarts, []);
 });

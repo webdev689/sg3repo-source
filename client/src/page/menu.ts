@@ -92,6 +92,9 @@ export class Menus implements Panel {
   private readonly storage: () => Storage;
   /** The desktop app's bridge, where the page runs in the app. */
   private readonly desktop: DesktopBridge | null;
+  /** The App part as last filled, and what it was filled with. */
+  private appShown: HTMLElement | null = null;
+  private appMarkup = '';
   private readonly edges = new PadEdges();
   /** The pause menu's look at the run, kept so the record's erasing, kept back, returns to it. */
   private paused: Paused | null = null;
@@ -411,8 +414,16 @@ export class Menus implements Panel {
   private fillApp(): void {
     const part = this.page.getElementById('app');
     if (!part || !this.desktop) return;
-    part.innerHTML = appPart(this.desktop.info());
+    const markup = appPart(this.desktop.info());
+    // Told again with nothing changed, the part stands, its focus and an open choice kept; rebuilt, its focus is put
+    // back on the control of the same name.
+    if (part === this.appShown && markup === this.appMarkup) return;
+    const focused = part.contains(this.page.activeElement) ? this.page.activeElement?.id : undefined;
+    part.innerHTML = markup;
+    this.appShown = part;
+    this.appMarkup = markup;
     bindApp(part, this.desktop);
+    if (focused) this.page.getElementById(focused)?.focus();
   }
 
   /** The settings' readings beside their sliders. */

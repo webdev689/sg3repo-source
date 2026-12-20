@@ -158,6 +158,16 @@ const fromGame = (event: IpcMainEvent) =>
   event.senderFrame === event.sender.mainFrame &&
   isGamePage(event.senderFrame.url, game);
 
+/** What the launcher's top page may ask: it proves the launch's graphics before Play (`preload.cts`), and no more. */
+const GRAPHICS_ASKS: ReadonlySet<DesktopAsk['ask']> = new Set(['gpuAsked', 'gpu', 'drawn']);
+const fromLauncher = (event: IpcMainEvent) =>
+  launcherWindow !== null &&
+  !launcherWindow.isDestroyed() &&
+  event.sender === launcherWindow.webContents &&
+  event.senderFrame !== null &&
+  event.senderFrame === event.sender.mainFrame &&
+  isGamePage(event.senderFrame.url, launcherPlace(game));
+
 /** When the player's browser was last opened: a page that loops its address opens it once a second at most. */
 let openedAt = 0;
 const openOutside = (url: string) => {
@@ -236,8 +246,8 @@ else {
     event.returnValue = fromGame(event) ? info() : null;
   });
   ipcMain.on(CHANNELS.ask, (event, raw: unknown) => {
-    const ask = fromGame(event) ? askOf(raw) : null;
-    if (ask) answer(ask);
+    const ask = fromGame(event) || fromLauncher(event) ? askOf(raw) : null;
+    if (ask && (fromGame(event) || GRAPHICS_ASKS.has(ask.ask))) answer(ask);
   });
   // A site asking for a certificate of the player's is given none, never the first the system holds.
   app.on('select-client-certificate', (event, _contents, _url, _list, choose) => {

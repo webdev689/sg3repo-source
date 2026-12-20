@@ -36,16 +36,20 @@ same build a browser plays, so it is never a version behind the rooms.
   closes the launcher once it shows. `STARGRIM_GAME_URL` points the app at another game on this machine, a dev server
   or a local build, and goes straight to it (`npm run desktop`).
 - **Its windows stay on Stargrim's pages.** Each is sandboxed; a link elsewhere opens in the player's browser. The
-  preload puts the bridge, `stargrimDesktop`, on the game's own site alone, and the shell hears asks only from the
-  game's top page, checking each again.
+  preload puts the bridge, `stargrimDesktop`, on the game's own pages alone, and the shell hears asks only from the
+  game's top page, checking each again; from the launcher's, only its proof of the graphics.
 - **It chooses how to draw.** Each platform has its order of graphics APIs: Direct3D 12 then 11 on Windows, Metal on
   the Mac, Vulkan three ways on Linux. The game's thread tells the shell, through the page, that it is asking WebGPU,
   what it got and any device lost (`requestDevice`); the page's entry passes it on from the thread's start, while the
   opening plays. A launch that gives no adapter, a software one, another API, or nothing within a minute fails; the
   failure is kept for that card, driver and Chromium, and the app starts again on the next way. Where a way may draw
-  a blank window, the player is asked once the game has drawn whether they see it.
+  a blank window, the player is asked once the game has drawn whether they see it. The launcher, which draws nothing
+  with WebGPU, is proved first: its preload asks WebGPU as the game does, releases the device and tells the shell, so
+  a way that cannot draw fails, and the player is asked, before Play. A device lost fails the launch within a minute of
+  the last ask for one, however long the launcher stood.
 - **Settings has an App part** in the app alone: the graphics API to choose on Windows, what the game draws with, the
-  version, and an update downloading, ready to install as the app closes, or to download by hand.
+  version, and an update downloading, ready to install as the app closes, or to download by hand. Told again with
+  nothing changed it stands, its focus kept; the keys' and the pad's Left and Right step the graphics API's choice.
 - **It updates itself** from `stargrim.com/download/`: the Windows installer, an AppImage and a Debian package
   download in the background and install as the app closes. A Mac app signed by no developer cannot replace itself,
   so the player is told and downloads the new one.

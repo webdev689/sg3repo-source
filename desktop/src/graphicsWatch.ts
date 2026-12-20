@@ -1,6 +1,7 @@
 // The watch over one launch's graphics. The game says what adapter WebGPU gave it; a launch fails when it gave none,
 // gave one that draws on the CPU, drew with another API than the one launched, could not start its device, said
-// nothing within a minute of asking WebGPU for it, or lost the GPU (its process, or the device) in its first minute.
+// nothing within a minute of asking WebGPU for it, or lost the GPU (its process, or the device) within a minute of the
+// launch or of the last ask: the launcher asks as the app starts, the game only once Play is pressed.
 // A failure is kept by card, driver and Chromium, the player is told, and the app starts again on the next backend;
 // with none left it says what to do. A backend that may draw a blank window, which no check sees, has its player asked
 // once the game has drawn whether they see it, and the answer is kept for that card, driver and Chromium.
@@ -64,7 +65,7 @@ export function seenBox(backend: Backend, next: Backend | null): Box {
       : `If the window is blank, choose Go back, and Stargrim starts again ${againWith(backend, next)}. With no answer in ${ASK_WITHIN_MS / 1000} seconds, it does so once.`;
   return {
     type: 'question',
-    message: 'Can you see the game?',
+    message: 'Can you see Stargrim?',
     detail,
     buttons: ['I can see it', next === null ? 'It is blank' : 'Go back'],
     defaultId: 1,
@@ -125,7 +126,8 @@ export interface GraphicsWatch {
 }
 
 export function watchGraphics(launch: Launch, desk: Desk, chromium: string, effects: WatchEffects): GraphicsWatch {
-  const startedAt = effects.now();
+  /** When the launch started, or WebGPU was last asked for: the minute in which a lost GPU fails the launch. */
+  let askedAt = effects.now();
   const next = launch.next[0] ?? null;
   /** A failure or sighting is kept under the backend, but never SwiftShader's or a launch named for itself. */
   const kept = launch.backend !== 'swiftshader' && !launch.named;
@@ -184,6 +186,7 @@ export function watchGraphics(launch: Launch, desk: Desk, chromium: string, effe
 
   return {
     gpuAsked() {
+      askedAt = effects.now();
       if (stopClock || heard || failing) return;
       stopClock = effects.later(() => {
         if (!heard) void fail(`the game said nothing of its graphics within ${REPORT_WITHIN_MS / 1000} s`);
@@ -204,7 +207,7 @@ export function watchGraphics(launch: Launch, desk: Desk, chromium: string, effe
       if (heard && !failing) await askPlayer();
     },
     async gpuGone(reason) {
-      if (effects.now() - startedAt <= GPU_GONE_WITHIN_MS) await fail(reason);
+      if (effects.now() - askedAt <= GPU_GONE_WITHIN_MS) await fail(reason);
     },
     reported: () => heard,
   };

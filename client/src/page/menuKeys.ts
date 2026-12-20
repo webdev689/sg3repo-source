@@ -104,6 +104,16 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
     }
     return;
   }
+  // A choice of the desktop app's (Settings' graphics API): Left and Right, keys or pad, step through its options.
+  const choice = control as HTMLSelectElement | null;
+  if (choice?.tagName === 'SELECT') {
+    const index = choice.selectedIndex + step;
+    if (index >= 0 && index < choice.options.length) {
+      choice.selectedIndex = index;
+      choice.dispatchEvent(new Event('change'));
+    }
+    return;
+  }
   recordFocus(list[stopFrom(i, step, list.length, true)]);
 }
 

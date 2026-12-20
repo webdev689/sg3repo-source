@@ -34,7 +34,8 @@ No Shores' desktop app, ported at the owner's ask: "Do it all and better. Come b
   build that fails leaves the Mac on the version it had and releases the rest.
 - **One workflow, one gate**: the deploy calls the release after stargrim.com answers as the same commit, so a release
   never names downloads the site cannot serve, and there is no second gate script.
-- **The launcher first**: the app opens ChatGPT's launcher ([[The Launcher]]), and its Play opens the game.
+- **The launcher first**: the app opens ChatGPT's launcher ([[The Launcher]]), and its Play opens the game. The
+  launcher's preload proves the launch's graphics before Play, where No Shores' launcher gave the game the first ask.
 - **No hard-coded account**: the release reads the account and its key from the repository's secrets.
 - **Smaller**: the icon is the website's own mark, fetched and pinned by its hash, not drawn again from the pixel kit;
   the app's types and tests run in the repo's own check; Electron's download is left out of every install but the
