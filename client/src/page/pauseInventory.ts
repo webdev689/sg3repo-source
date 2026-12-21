@@ -1,10 +1,9 @@
 // Inventory reads a single pause snapshot. Inspecting and sorting never alter the haul.
-import type { CommandRecord } from '../platform/commandRecord.ts';
 import { inMission } from '../platform/missionAccess.ts';
 import { lootIcon, lootName } from '../platform/loot.ts';
 import type { Starfarer } from '../platform/starfarer.ts';
 import { starfarerPanel } from './starfarerCard.ts';
-import { recovered, shortCount, wallet } from './recovery.ts';
+import { recovered, shortCount } from './recovery.ts';
 import type { Choice, GunCarried, Paused } from '../platform/messages.ts';
 import { effectDetails } from './weaponEffects.ts';
 import { plainText } from './starfarerService.ts';
@@ -156,9 +155,7 @@ export function packItems(run: Paused): Item[] {
       art: fragArt,
       count: String(run.frags),
       available: run.frags > 0,
-      detail: run.frags
-        ? 'Throw at the striped pressure seal to breach it.'
-        : 'Restock at the demolition locker or a supply crate.',
+      detail: 'Throw to damage enemies and destroy the environment.',
     },
     {
       id: 'Beacon',
@@ -281,7 +278,7 @@ export function commanderPreview(hidden: boolean): string {
   }</div>`;
 }
 
-export function inventory(run: Paused, starfarer: Starfarer | null, record: CommandRecord | null = null): string {
+export function inventory(run: Paused, starfarer: Starfarer | null): string {
   if (!inMission(run.step, run.practice, run.drill)) return '';
   const { equipment, bag } = fieldInventory(run);
   const active = run.support?.active ? run.support : run.primary;
@@ -291,7 +288,7 @@ export function inventory(run: Paused, starfarer: Starfarer | null, record: Comm
     : '';
   const count = bag.length;
   const stacks = count + (count === 1 ? ' stack' : ' stacks');
-  return `${starfarerPanel(starfarer, run, wallet(run.haul, false, record, run.commandBank))}
+  return `${starfarerPanel(starfarer, run)}
  <article class="pPane pPack">
  ${line('Equipment', inspect)}
  <div class="pGear">${equipment.map(positioned).join('')}</div>

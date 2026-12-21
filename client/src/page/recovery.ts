@@ -1,15 +1,12 @@
 // A pause reads the current run. The grid shows the field pack on foot and the
 // secured stacks aboard Iron Vow. Quantities stay in the mission's two ledgers.
-import { commandFunds, type CommandRecord } from '../platform/commandRecord.ts';
 import {
-  type CommandBank,
   currencies,
   lootColor,
   lootIcon,
   lootName,
   lootTier,
   type LootBalance,
-  type LootHaul,
   type LootItem,
 } from '../platform/loot.ts';
 import type { Item } from './pauseInventory.ts';
@@ -52,22 +49,6 @@ export function recovered(balance: LootBalance, secured: boolean): Item[] {
     stack({ kind: 'medkit', tier, count: balance.medkit[tier] ?? 0 });
   }
   return entries;
-}
-
-export function wallet(
-  haul: LootHaul | undefined,
-  secured: boolean,
-  record: CommandRecord | null = null,
-  commandBank?: CommandBank,
-): string {
-  const saved = commandFunds(record, haul?.bank ?? commandBank);
-  const rows = currencies.map((kind) => {
-    const item = { kind, tier: 0 };
-    const bank = saved[kind] === null ? '—' : full(saved[kind]);
-    const field = kind === 'shards' ? '—' : full(haul?.field[kind] ?? 0);
-    return `<tr><th scope="row">${lootIcon(item)}${lootName(item)}</th><td>${bank}</td>${secured ? '' : `<td>${field}</td>`}</tr>`;
-  });
-  return `<table class="pWallet" aria-label="Wallet"><thead><tr><th scope="col">Wallet</th><th scope="col">Secured</th>${secured ? '' : '<th scope="col">Carried</th>'}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
 /** A debrief can be reopened. These quantities are the balance, never a second award. */
