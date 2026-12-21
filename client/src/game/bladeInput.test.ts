@@ -94,9 +94,7 @@ test('unarmed players, reloads, climbing, menus and rescue never dispatch blade 
   ]) {
     const { shell } = shellAt(state.step, state);
     assert.ok(
-      !fieldStrip(state, state.profile, edge, 'keys').cells.some((cell) =>
-        ['b', 'z'].includes(cell.target ?? ''),
-      ),
+      !fieldStrip(state, state.profile, edge, 'keys').cells.some((cell) => ['b', 'z'].includes(cell.target ?? '')),
     );
     hear(shell, [key('b'), key('z'), key('n'), key('l')], VIEW);
     assert.equal(shell.take().acts, undefined);
