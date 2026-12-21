@@ -1,7 +1,7 @@
 import { carriedItem, itemDialog, type ItemReading } from './itemInspection.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 // Inventory reads a single pause snapshot. Inspecting and sorting never alter the haul.
-import { inMission } from '../platform/missionAccess.ts';
+import { pauseContext } from '../platform/missionAccess.ts';
 import { lootIcon, lootName } from '../platform/loot.ts';
 import { fragArt } from './starfarerArt.ts';
 export { fragArt } from './starfarerArt.ts';
@@ -139,7 +139,7 @@ export function orbitalGuide(run: Paused) {
 }
 
 export function packItems(run: Paused): Item[] {
-  if (!inMission(run.step, run.practice, run.drill)) return [];
+  if (pauseContext(run) !== 'deployment') return [];
   const guide = orbitalGuide(run);
   const items: Item[] = [
     firearm(run.primary, false, run.canOperate),
@@ -277,7 +277,7 @@ export function commanderPreview(hidden: boolean): string {
 }
 
 export function inventory(run: Paused, starfarer: Starfarer | null): string {
-  if (!inMission(run.step, run.practice, run.drill)) return '';
+  if (pauseContext(run) !== 'deployment') return '';
   const { equipment, bag } = fieldInventory(run);
   const active = run.support?.active ? run.support : run.primary;
   const effects = !run.rescue && active?.active ? active.effects : undefined;

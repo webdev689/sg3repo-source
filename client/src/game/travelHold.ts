@@ -125,6 +125,15 @@ export class TravelHold {
     return true;
   }
 
+  get progress() {
+    return this.hold.progress;
+  }
+
+  binding(touch: boolean, pad: boolean) {
+    const source = this.owner ?? (touch ? null : pad ? 'pad' : 'key');
+    return source === 'key' ? 'N' : source === 'pad' ? 'Y' : '';
+  }
+
   paint(
     ctx: OffscreenCanvasRenderingContext2D,
     box: { x: number; y: number; w: number; h: number },
@@ -134,8 +143,8 @@ export class TravelHold {
     destination: 'VESSEL' | 'SOL COURT',
   ): void {
     const { x, y, w, h } = box;
-    const source = this.owner ?? (touch ? null : pad ? 'pad' : 'key');
-    const key = source === 'key' ? ' N' : source === 'pad' ? ' Y' : '';
+    const binding = this.binding(touch, pad);
+    const key = binding ? ' ' + binding : '';
     ctx.fillStyle = '#07131ee8';
     ctx.fillRect(x, y, w, h);
     ctx.fillStyle = '#80ded0';

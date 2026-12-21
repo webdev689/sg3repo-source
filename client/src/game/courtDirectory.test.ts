@@ -1,0 +1,197 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { InputEvent, Pad } from '../platform/input.ts';
+import type { View } from '../platform/messages.ts';
+import { BOARD_SECONDS } from './boardHold.ts';
+import { courtCommands } from './courtControls.ts';
+import { promptBounds } from './courtHud.ts';
+import { courtLayout, type Box } from './courtDirectory.ts';
+import { HomeInput, type HomeFrame, type HomeVisit } from './homeInput.ts';
+import { Photograph } from './photograph.ts';
+
+const desktop: View = { width: 1536, height: 864, ratio: 1 };
+function visit(view = desktop) {
+  const input = new HomeInput();
+  const actions: string[] = [];
+  const city: HomeVisit = {
+    time: 65,
+    dt: 1 / 60,
+    steady: true,
+    sens: 1,
+    alias: 'Kestrel',
+    skip: () => actions.push('skip'),
+    mute: () => actions.push('mute'),
+    pause: () => actions.push('pause'),
+    board: () => actions.push('board'),
+  };
+  const frame = (events: InputEvent[] = [], pad: Pad | null = null, dt = city.dt) =>
+    input.pull(events, pad, view, { ...city, dt });
+  return { input, frame, actions };
+}
+
+function key(key: string, repeat = false): InputEvent {
+  return { kind: 'key', key, code: key.length === 1 ? 'Key' + key.toUpperCase() : key, down: true, repeat };
+}
+function pointer(box: Box, phase: 'down' | 'up' | 'cancel', type = 'touch'): InputEvent {
+  return { kind: 'pointer', type, phase, x: box.x + box.w / 2, y: box.y + box.h / 2, id: 1, button: 0 };
+}
+function contained({ x, z, turn, tilt, sprint, use, back, lock }: HomeFrame) {
+  assert.deepEqual([x, z, turn, tilt, sprint, use, back, lock], [0, 0, 0, 0, false, false, false, false]);
+}
+
+test('Tab focuses the current destination, arrows wrap within columns and selecting it again clears the route', () => {
+  const { frame, actions } = visit();
+  assert.equal(frame([key('Tab')]).city?.cursor, 0);
+  assert.equal(frame([key('Tab', true)]).city?.cursor, 0);
+  assert.equal(frame([key('ArrowUp')]).city?.cursor, 4);
+  assert.equal(frame([key('ArrowRight')]).city?.cursor, 9);
+  const picked = frame([key('Enter')]);
+  contained(picked);
+  assert.deepEqual(picked.city, { view: desktop, cursor: -1, target: 5 }); // North lookout.
+  assert.equal(frame([key('Tab')]).city?.cursor, 9);
+  assert.equal(frame([key('e')]).city?.target, -1);
+  assert.deepEqual(actions, []);
+});
+
+test('Escape cancels only directions, P pauses once and neither loses the tracked destination', () => {
+  const { input, frame, actions } = visit();
+  frame([key('Tab')]);
+  const target = frame([key('Enter')]).city?.target;
+  assert.equal(target, 6);
+  for (const cancel of [key('Escape'), key('Tab'), { kind: 'blur' } as const]) {
+    frame([key('Tab')]);
+    frame([key('s')]);
+    const result = frame([cancel, key('e')]);
+    contained(result);
+    assert.equal(result.city?.cursor, -1);
+    assert.equal(result.city?.target, target);
+  }
+  assert.deepEqual(actions, []);
+  frame([key('Tab')]);
+  const paused = frame([key('p'), key('e')]);
+  contained(paused);
+  assert.equal(paused.city?.cursor, -1);
+  assert.equal(paused.city?.target, target);
+  assert.deepEqual(actions, ['pause']);
+  frame([key('Escape')]);
+  assert.deepEqual(actions, ['pause', 'pause']);
+  input.clearGuide();
+  assert.equal(frame().city?.target, -1);
+});
+
+test('the location plate captures the click before look, boarding or the offered photograph', () => {
+  const { frame, actions } = visit();
+  const { plate, list } = courtLayout(desktop);
+  const photo = new Photograph();
+  const offer = (step: HomeFrame) =>
+    photo.update({ ...step, photoClick: () => actions.push('sent') }, { x: 0, z: 12 }, -1, false);
+  assert.equal(offer(frame([key('n'), key('w'), key('Shift')])), 'offer');
+  frame([], null, BOARD_SECONDS - 0.01);
+  const opening = frame([pointer(plate, 'down', 'mouse'), key('e')], null, 0.02);
+  assert.equal(opening.city?.cursor, 0);
+  const row = list[6]!;
+  const hovering = frame([
+    pointer(plate, 'up', 'mouse'),
+    { kind: 'move', x: row.x + 2, y: row.y + 2, dx: 37, dy: 40 },
+    key('n'),
+  ]);
+  assert.equal(hovering.city?.cursor, 6);
+  const holding = frame([pointer(row, 'down', 'mouse')], null, BOARD_SECONDS);
+  const closing = frame([pointer(row, 'up', 'mouse'), key('w'), key('e')]);
+  assert.equal(closing.city?.target, row.target);
+  for (const result of [opening, hovering, holding, closing, frame([], null, BOARD_SECONDS)]) {
+    contained(result);
+    assert.equal(offer(result), 'offer');
+  }
+  assert.deepEqual(actions, []);
+  assert.equal(offer(frame([key('e')])), 'sent');
+  frame([key('n')]);
+  frame([], null, BOARD_SECONDS);
+  assert.deepEqual(actions, ['sent', 'board']);
+});
+
+test('the plate, Close and every destination use safe CSS bounds on a phone, tablet and ultrawide display', () => {
+  for (const view of [
+    { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] },
+    { width: 2048, height: 1536, ratio: 2, safe: [25, 8, 18, 12] },
+    { width: 3440, height: 1440, ratio: 1, safe: [0, 0, 0, 0] },
+  ] as const) {
+    const { frame, actions, input } = visit(view);
+    input.reset(true);
+    const [top, right, bottom, left] = view.safe;
+    const { box, list, plate, close } = courtLayout(view);
+    for (const b of [plate, close, box, ...list]) {
+      assert.ok(b.x >= left && b.x + b.w <= view.width / view.ratio - right);
+      assert.ok(b.y >= top && b.y + b.h <= view.height / view.ratio - bottom);
+    }
+    const tap = (b: Box) => frame([pointer(b, 'down'), pointer(b, 'up')]);
+    assert.equal(tap(plate).city?.cursor, 0);
+    assert.equal(frame([pointer(list[0]!, 'down'), pointer(list[1]!, 'up')]).city?.target, -1);
+    assert.equal(frame([pointer(list[0]!, 'down'), pointer(list[0]!, 'cancel')]).city?.target, -1);
+    assert.equal(tap(close).city?.cursor, -1);
+    for (const row of list) {
+      contained(tap(plate));
+      const chosen = tap(row);
+      contained(chosen);
+      assert.equal(chosen.touch, true);
+      assert.equal(chosen.city?.cursor, -1);
+      assert.equal(chosen.city?.target, row.target);
+    }
+    assert.deepEqual(actions, []);
+  }
+});
+
+test('city command cells take a press without sending it to the vendor, camera or vessel', () => {
+  for (const view of [
+    { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] },
+    { width: 2048, height: 1536, ratio: 2, safe: [25, 8, 18, 12] },
+    { width: 3440, height: 1440, ratio: 1, safe: [0, 0, 0, 0] },
+  ] as const) {
+    const width = view.width / view.ratio;
+    const prompt = promptBounds({ view, cursor: -1, target: 8 }, width);
+    for (const type of ['mouse', 'touch'] as const) {
+      const { frame, actions, input } = visit(view);
+      input.reset(type === 'touch');
+      const { directory, pause } = courtCommands(view, type === 'touch', false);
+      assert.ok(prompt.x + prompt.w <= directory.x || prompt.y + prompt.h <= directory.y);
+      const press = (box: Box) => frame([pointer(box, 'down', type), pointer(box, 'up', type)]);
+      const opened = press(directory);
+      contained(opened);
+      assert.equal(opened.city?.cursor, 0);
+      contained(press(courtLayout(view).close));
+      assert.deepEqual(actions, []);
+      const paused = press(pause);
+      assert.ok(!paused.lock && !paused.use);
+      assert.deepEqual(actions, ['pause']);
+    }
+  }
+});
+
+test('View and D-pad use press edges, A selects without interacting and a held Y cannot board', () => {
+  const { frame, actions } = visit();
+  function pad(...buttons: number[]) {
+    const pressed = Array.from({ length: 16 }, (_value, i) => buttons.includes(i));
+    const result = frame(
+      [],
+      { standard: true, pressed, buttons: pressed.map(Number), axes: [-1, 1, 1, -1] },
+      BOARD_SECONDS,
+    );
+    contained(result);
+    assert.equal(result.padMode, true);
+    return result.city;
+  }
+  assert.equal(pad(8, 3)?.cursor, 0);
+  assert.equal(pad(8, 3)?.cursor, 0);
+  assert.equal(pad(13, 3)?.cursor, 1);
+  assert.equal(pad(13, 3)?.cursor, 1);
+  assert.equal(pad(15, 3)?.cursor, 6);
+  assert.equal(pad(0, 3)?.target, 1);
+  assert.equal(pad(8, 3)?.cursor, 6);
+  assert.equal(pad(1, 3)?.cursor, -1);
+  const held = { standard: true, pressed: [false, false, false, true], buttons: [0, 0, 0, 1], axes: [] };
+  frame([], held, BOARD_SECONDS);
+  frame([], held, BOARD_SECONDS);
+  assert.equal(pad(8, 3)?.cursor, 6);
+  assert.equal(pad(9, 3)?.cursor, -1);
+  assert.deepEqual(actions, ['pause']);
+});

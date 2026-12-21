@@ -7,7 +7,7 @@ import { currentEffects, type WeaponEffectSnapshot } from '../platform/weaponEff
 import { caption } from '../platform/directions.ts';
 import { tagLines } from '../mission/dialogue.ts';
 import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
-import { inMission } from '../platform/missionAccess.ts';
+import { pauseContext, type Deployment } from '../platform/missionAccess.ts';
 import { tagAction } from '../mission/records.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { transmatGuide } from '../mission/scene/guidance.ts';
@@ -32,7 +32,7 @@ export function readTag(run: MissionState): (typeof lostTeam)[number] | null {
 }
 
 // A presentation snapshot travels alongside the run. It is never written back to the rules.
-export type FieldRun = MissionState & { readonly weaponEffects?: WeaponEffectSnapshot };
+export type FieldRun = MissionState & Deployment & { readonly weaponEffects?: WeaponEffectSnapshot };
 
 /** `pauseGun(k)`'s reading of the gun `k`: null where it is not carried. */
 function carried(kit: Kit, run: FieldRun, k: Gun | ''): GunCarried | null {
@@ -56,6 +56,7 @@ function carried(kit: Kit, run: FieldRun, k: Gun | ''): GunCarried | null {
 export function canOperate(run: FieldRun): boolean {
   const motion = run.p.motion?.kind;
   return (
+    pauseContext(run, run.profile) === 'deployment' &&
     stageOf(run.step).play &&
     !!run.gun &&
     !run.dead &&
@@ -76,16 +77,16 @@ export interface Played {
 }
 
 /** The wreck's opening and the identity forms always use the original militia kit. */
-export function canDress(run: MissionState): boolean {
+export function canDress(run: FieldRun): boolean {
   const { step, profile } = run;
-  return (
-    !run.dead &&
-    !!profile.alias &&
-    !profile.practice &&
-    !profile.drill &&
-    (stageOf(step).screen !== 'hub' || (profile.cleared && stageOf(profile.save).screen === 'hub')) &&
-    stageOf(step).wardrobe
-  );
+  if (run.dead || !profile.alias || profile.practice || profile.drill) return false;
+  const { screen, wardrobe } = stageOf(step);
+  if (!wardrobe) return false;
+  if (screen === 'hub' || screen === 'debrief')
+    return (
+      profile.cleared && stageOf(profile.save).screen === 'hub' && (screen === 'hub' || (run.paused && run.age >= 10))
+    );
+  return pauseContext(run, profile) === 'deployment';
 }
 
 /** Use the same performed scripts for recovered tags in the log as on the radio. */
@@ -107,7 +108,13 @@ export function pausedOf(
   focus?: 'utility' | 'buffs',
   court?: SocialSnapshot,
 ): Paused {
-  const field = inMission(run.step, profile.practice, profile.drill);
+  // The court visit is live on the game thread. The same checkpoint can also be on deck.
+  const { screen } = stageOf(run.step);
+  const home = screen === 'debrief' || screen === 'hub';
+  const visit = court ? (home ? 'city' : 'intro') : screen === 'hub' ? 'vessel' : run.context;
+  const context = pauseContext({ step: run.step, context: visit ?? 'intro' }, profile);
+  const field = context === 'deployment';
+  const commander = context !== 'intro';
   const haul = field ? profile.haul : undefined;
   const bank = profile.haul?.bank;
   const live = run.host.filter((enemy) => enemy.hp > 0);
@@ -118,17 +125,16 @@ export function pausedOf(
     (stageOf(run.step).transmat === 'power' && linked === 2 && !live.length) || stageOf(run.step).transmat === 'open';
   return {
     kind: 'paused',
+    context,
     ...(field && focus === 'utility' && { focus }),
     ...(field && focus === 'buffs' && { inspectBuffs: true }),
-    ...(court
-      ? { social: court, openSocial: true }
-      : stageOf(run.step).screen === 'hub' && { social: soloRoster(profile.alias, 'orbit', 'Iron Vow') }),
-    ...(played.localCrew && !profile.practice && !profile.drill && { localCrew: true }),
+    ...(context === 'city' && court && { social: court }),
+    ...(context === 'vessel' && { social: soloRoster(profile.alias, 'orbit', 'Iron Vow') }),
+    ...(commander && played.localCrew && { localCrew: true }),
     ...(run.furthestZ !== undefined && { furthestZ: run.furthestZ }),
     step: run.step,
     alias: profile.alias,
-    commanderLook: { ...profile.look },
-    canDress: canDress(run),
+    ...(commander && { commanderLook: { ...profile.look }, canDress: canDress(run) }),
     save: profile.save,
     storable: played.storable,
     practice: !!profile.practice,
@@ -159,9 +165,8 @@ export function pausedOf(
     time: run.t,
     canOperate: field && canOperate(run),
     ...(haul && { haul: { bank: haul.bank, field: haul.field } }),
-    ...(!haul &&
-      !profile.practice &&
-      !profile.drill && {
+    ...(commander &&
+      !haul && {
         commandBank: { credits: bank?.credits ?? 0, alloy: bank?.alloy ?? 0, shards: bank?.shards ?? 0 },
       }),
     boost: profile.boostPack ? Math.round((run.p.motion?.charge ?? 0) * 100) : null,
@@ -175,7 +180,7 @@ export function pausedOf(
       repair: run.repair,
       amount: (run.incoming?.at(-1)?.born ?? -1) < run.repair ? (run.amount ?? 0) : 0,
     }),
-    team: recordingLog(profile.alias),
+    team: field ? recordingLog(profile.alias) : [],
   };
 }
 

@@ -7,6 +7,26 @@ status: review
 The city in [[The Hollow Orbit's Parts]] still enters through `game/homecoming.ts`. Use the same game worker,
 arrival clock, camera, crew, navigation, occlusion and WebGPU renderer for a walk after deploying or in a local review.
 
+## Finding a destination
+
+Select the location in the upper left, press Tab or use View. Select a destination with the arrows and
+Enter, the D-pad and A, or a tap. Select the marked row again to clear the route. Escape or B closes
+the directory without changing the route. Opening the directory interrupts a transfer hold.
+
+The walking HUD in `game/courtHud.ts` shares the combat nameplate, Signal letters, slim compass,
+orbital tab and action strip. The location takes the place of the soldier. The upper right tab returns
+to the vessel. The lower right strip opens the directory and pause menu. Reuse the stall signs and ID
+card insignia. The directory lists four sellers, four faction halls, the central square and
+the north lookout. `game/courtGuide.ts` reads the sellers after their stalls are in place. A single pin
+points to the next clear turn. The distance follows the walk around obstructions. At a desk the pin
+helps the player face the speaker, then gives way to the regular interaction prompt. Range, aim and
+line of sight still determine who can answer.
+
+Use P, Escape, Start or Pause to open the Commander tab. Social has the current instance roster. A
+first visit retains the completed meeting behind the menu. A later visit retains the vessel checkpoint.
+Follow [[Stargrim UI Consistency Law]] for tab availability. Hold N, Y or Vessel to leave. Returning
+to Sol Court starts a fresh walk with no marked destination.
+
 ## Walk the city
 
 Keep the memorial in sight from Arrivals. The two market rows face each other across it.
@@ -34,7 +54,7 @@ The workshop is the original part from the published `raum/scene` asset. `gpu/di
 a quarter turn into its street and moves the envoy, workshop mechanisms, lights, collision boxes and plant
 cards with it. The baked desk, signs and machinery keep their authored mesh, UVs and materials. The shopfront
 begins 36 metres into the street. The guide's goal is the public side of the desk. The walk relies on
-the physical signs and deck markings. The route helper remains available for future UI.
+the physical signs and deck markings. The optional city directory uses those same approaches.
 
 `gpu/raumShaders.ts` samples the original contact shadows in the rotated building coordinates and leaves
 the vacated ground clean. Its light projection includes the four halls within the existing shadow map.

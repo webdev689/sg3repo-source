@@ -35,10 +35,14 @@ export function gearPosition(e: Edges, isThrow: boolean) {
   return { x: left + gunWidth + gap + e.l, y: foot + e.b - height - (isThrow ? 0 : height + gap) };
 }
 
-/** Hotkeys share the same ink, size and depression across all equipment. */
-export function keycap(p: Painter, key: string, x: number, y: number, tint: string, width = 14) {
+export function keycapPlate(p: Painter, x: number, y: number, tint: string, width: number) {
   p.bevel(x, y, width, 11, 2, C.ink, tint);
   p.box(x + 2, y + 9, width - 4, 1, '#18223657');
+}
+
+/** Hotkeys share the same ink, size and depression across all equipment. */
+export function keycap(p: Painter, key: string, x: number, y: number, tint: string, width = 14) {
+  keycapPlate(p, x, y, tint, width);
   if (key === '↓' || key === '↑' || key === '←')
     p.mask(
       x + Math.floor((width - 7) / 2),
@@ -192,25 +196,39 @@ export function vitals(p: Painter, l: Layout, s: HudState) {
   else if (s.exhausted) text('WINDED', x + w + 8, y + 28, C.gold, 1, 0, true);
 }
 
+/** Joined to the field portrait, or a location or vendor emblem in Sol Court. */
+export function fieldNameplate(
+  ctx: OffscreenCanvasRenderingContext2D,
+  p: Painter,
+  x: number,
+  y: number,
+  width: number,
+  name: string,
+  accent: string,
+  reserved = 0,
+) {
+  p.bevel(x, y, width, 21, 5, C.ink, '#0c1622f2', true);
+  p.box(x + 6, y + 1, 32, 1, accent);
+  ctx.fillStyle = C.hot;
+  ctx.font = '11.5px Space, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(name.toUpperCase(), x + 13, y + 13, width - 23 - reserved);
+}
+
 // Draw the crew portrait at its authored 56 px. Keep the compact status in
 // a separate part of the nameplate so a long callsign never obscures it.
 export function fieldVitals(ctx: OffscreenCanvasRenderingContext2D, p: Painter, l: Layout, s: HudState, id: Identity) {
   const x = l.x,
     y = l.top!,
     end = x + 59 + l.vitals;
-  const { box, bevel, text } = p;
+  const { box, text } = p;
   const { critical, accent } = badgeState(s.hp, s.maxHp, s.hurt);
   const status = critical ? 'CRITICAL' : s.exhausted ? 'WINDED' : '';
   const tint = critical ? C.warn : C.gold;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  bevel(x + 53, y, l.vitals + 6, 21, 5, C.ink, '#0c1622f2', true);
-  box(x + 59, y + 1, 32, 1, accent);
-  ctx.fillStyle = C.hot;
-  ctx.font = '11.5px Space, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillText(id.callsign.toUpperCase(), x + 66, y + 13, l.vitals - 17 - (status ? status.length * 6 + 5 : 0));
+  fieldNameplate(ctx, p, x + 53, y, l.vitals + 6, id.callsign, accent, status ? status.length * 6 + 5 : 0);
   if (status) text(status, end - 7, y + 6, tint, 1, 1);
   vitals(p, l, s);
   ctx.restore();

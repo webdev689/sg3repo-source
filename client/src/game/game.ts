@@ -1,3 +1,4 @@
+import { ARMORY } from '../mission/arms/sheets.ts';
 // The Hollow Orbit, once its thread has a device: booted as ChatGPT's `boot()` boots it (every part ready, the fonts,
 // the poster), the room joined, its run made from the room's start, and the frames begun. Each frame hears the input,
 // plays the ticks its time adds up to at the rules' 60 a second, each with the controls held, and paints the run the
@@ -309,7 +310,7 @@ export async function runGame(
         const profile = shell.profile;
         if (home.showsHome) {
           cursor = 'default';
-          home.draw(layers.world, layers.ctx);
+          home.draw(layers.world, layers.ctx, ARMORY);
           showing = { screenHidden: false, bridgeHidden: true };
         } else if ((painting || resized) && run && profile) {
           resized = false;

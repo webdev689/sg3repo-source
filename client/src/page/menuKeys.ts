@@ -4,6 +4,7 @@ import { itemInspector } from './inspect.ts';
 // reach its first and last, and U (also M in pause) mutes.
 
 import type { Paused } from '../platform/messages.ts';
+import { pauseContext } from '../platform/missionAccess.ts';
 import type { Menus } from './menu.ts';
 import { wireTags } from './menuForms.ts';
 import { fieldInventory, inspectItem, type Item } from './pauseInventory.ts';
@@ -17,7 +18,7 @@ export interface Panel {
   readonly route: string;
   /** The pause menu's tab shown. */
   readonly pauseTab: number;
-  readonly firstPauseTab?: number;
+  readonly firstPauseTab: number;
   readonly prefs?: { readonly restoreVolume?: number };
   /** Shows the pause menu's tab `index`, round from the last to the first, its button focused. */
   pauseSelect(index: number): void;
@@ -32,6 +33,18 @@ export interface Panel {
 /** The pause menu's tabs. */
 export const pauseTabs = ['Starfarer', 'Commander', 'Social', 'Settings'] as const;
 export const TAB_COUNT = pauseTabs.length;
+
+// The tabs retain stable IDs. Each context can access a contiguous suffix of the list.
+export function pauseStart(run: Paused) {
+  const context = pauseContext(run);
+  return context === 'intro' ? TAB_COUNT - 1 : context === 'deployment' ? 0 : 1;
+}
+export function resumeKey(menu: Panel, key: string) {
+  return key === 'escape' || key === 'p' || (key === 'i' && menu.firstPauseTab === 0);
+}
+function changeTab(menu: Panel, step: number) {
+  if (menu.firstPauseTab !== TAB_COUNT - 1) menu.pauseSelect(menu.pauseTab + step);
+}
 
 /** What the arrows, Tab and the pad stop at in `panel`, shown: with `simple`, one stop per field, as each selector's
  *  swatches and its back arrow are passed over, and the tabs' pages too. */
@@ -103,7 +116,7 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
     control?.getAttribute?.('role') === 'tab' &&
     (key === 'ArrowLeft' || key === 'ArrowRight')
   ) {
-    menu.pauseSelect(menu.pauseTab + step);
+    changeTab(menu, step);
     return;
   }
   // Enter a group's first setting directly from the rail. Returning from its
@@ -180,7 +193,7 @@ export function menuPad(menu: Panel, tap: (button: number) => boolean): void {
   }
   if (menu.route === 'paused' && (tap(4) || tap(5))) {
     panel.setAttribute('data-pad', '');
-    menu.pauseSelect(menu.pauseTab + (tap(4) ? -1 : 1));
+    changeTab(menu, tap(4) ? -1 : 1);
     return;
   }
   if (tap(0) || tap(12) || tap(13) || tap(14) || tap(15)) panel.setAttribute('data-pad', '');
@@ -224,15 +237,15 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
   }
   if (paused && ['q', 'Q', 'e', 'E'].includes(key)) {
     stop();
-    if (!event.repeat) menu.pauseSelect(menu.pauseTab + (key.toLowerCase() === 'q' ? -1 : 1));
+    if (!event.repeat) changeTab(menu, key.toLowerCase() === 'q' ? -1 : 1);
     return;
   }
   if (paused && target.getAttribute?.('role') === 'tab' && (key === 'Home' || key === 'End')) {
     stop();
-    menu.pauseSelect(key === 'Home' ? (menu.firstPauseTab ?? 0) : TAB_COUNT - 1);
+    menu.pauseSelect(key === 'Home' ? menu.firstPauseTab : TAB_COUNT - 1);
     return;
   }
-  if (paused && ['escape', 'p', 'i'].includes(key.toLowerCase())) {
+  if (paused && resumeKey(menu, key.toLowerCase())) {
     stop();
     if (!event.repeat) menu.resume();
     return;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spot, touchButtons } from '../mission/scene/touch.ts';
-import { inMission } from '../platform/missionAccess.ts';
+import { inMission, pauseContext } from '../platform/missionAccess.ts';
 import type { MissionAct } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
 import { fileOf, key, LOOK, padOf, painted, pointer, PREFS, runAt, scene, shellAt, VIEW } from './shellForTests.ts';
@@ -145,7 +145,7 @@ test('Escape pauses at once, lets the pointer go and opens the pause menu; Escap
   hear(shell, [key('Escape')], VIEW);
   assert.equal(shell.paused, true, 'paused before the tick that applies it');
   assert.equal(shell.playable(), false);
-  assert.deepEqual(asked, ['lock false', 'actor']);
+  assert.deepEqual(asked, ['lock false']);
   assert.equal(said.at(-1)?.kind, 'menu');
   assert.equal(shell.route, 'paused');
   assert.deepEqual(score, [{ kind: 'pause', paused: true }]);
@@ -160,7 +160,7 @@ test('Escape pauses at once, lets the pointer go and opens the pause menu; Escap
 });
 
 test('the paused Commander changes outfits without changing the identity, pose or deployment', () => {
-  const { shell, said, asked } = shellAt('breach');
+  const { shell, said, asked } = shellAt('breach', { context: 'deployment' });
   const edit = { kind: 'wardrobe', outfit: 2, headset: 3 } as const;
   shell.choose(edit);
   assert.deepEqual(shell.take(), {});
@@ -178,7 +178,7 @@ test('the paused Commander changes outfits without changing the identity, pose o
   shell.choose({ kind: 'turnCommander', direction: 1 });
   assert.deepEqual(shell.take(), { acts: ['pause', { wardrobe: { outfit: 2, headset: 3 } }] });
   const profile = fileOf({ look: { ...LOOK, outfit: 2, headset: 3 } });
-  shell.stepped(runAt('breach', { profile, paused: true }), []);
+  shell.stepped(runAt('breach', { context: 'deployment', profile, paused: true }), []);
   shell.choose(edit);
   assert.equal(shell.route, 'paused');
   assert.deepEqual(shell.profile, profile);
@@ -211,7 +211,7 @@ test('only the matching local crew can relay wardrobe changes to a cleared campa
 });
 
 test('the commander profile cannot supply a Starfarer role or origin to a deployment', () => {
-  const { shell, said } = shellAt('pad', { profile: fileOf({ soldierServicePoints: 12 }) });
+  const { shell, said } = shellAt('pad', { context: 'deployment', profile: fileOf({ soldierServicePoints: 12 }) });
   hear(shell, [key('Escape')], VIEW);
   const last = said.at(-1);
   assert.ok(last?.kind === 'menu' && last.menu?.kind === 'paused');
@@ -223,7 +223,7 @@ test('F and D-pad left inspect the carried utility once, without spending it or 
   const field = { credits: 2, alloy: 0, plate: [], medkit: [1, 0, 2, 0, 0] };
   const bank = { ...field, medkit: [0, 0, 0, 0, 4] };
   for (const pad of [false, true]) {
-    const { shell, said } = shellAt('pad', { profile: fileOf({ haul: { bank, field } }) });
+    const { shell, said } = shellAt('pad', { context: 'deployment', profile: fileOf({ haul: { bank, field } }) });
     if (pad) {
       controls(shell, padOf([13]));
       assert.equal(shell.thirdPerson, true);
@@ -260,6 +260,10 @@ test('Starfarer opens for the field mission and stays available through the enco
     'extract',
   ]) {
     assert.ok(inMission(step), step);
+    assert.equal(pauseContext({ step }), 'intro', step);
+    assert.equal(pauseContext({ step, context: 'deployment' }), 'deployment', step);
+    assert.equal(pauseContext({ step, context: 'deployment', practice: true }), 'intro', step);
+    assert.equal(pauseContext({ step, context: 'deployment', drill: true }), 'intro', step);
     assert.ok(!inMission(step, true), step);
     assert.ok(!inMission(step, false, true), step);
   }
@@ -281,12 +285,58 @@ test('Starfarer opens for the field mission and stays available through the enco
     'unknown',
   ]) {
     assert.ok(!inMission(step), step);
+    assert.notEqual(pauseContext({ step, context: 'deployment' }), 'deployment', step);
+  }
+});
+
+test('intro combat pauses for settings and ignores stale roster, equipment and wardrobe actions', () => {
+  const field = { credits: 40, alloy: 1, plate: [], medkit: [2] };
+  const profile = fileOf({ cleared: true, save: 'orbit', soldierServicePoints: 23, haul: { bank: field, field } });
+  for (const step of ['radio', 'search', 'breach', 'awaken', 'boss', 'pad', 'extract', 'meeting'] as const) {
+    const { shell, said, asked, clear } = shellAt(step, { profile }, false);
+    clear();
+    hear(shell, [key('i'), key('F')], VIEW);
+    shell.togglePause('utility');
+    shell.togglePause('buffs');
+    assert.equal(shell.route, '', step);
+    hear(shell, [key('P')], VIEW);
+    const result = said.at(-1);
+    assert.ok(result?.kind === 'menu' && result.menu?.kind === 'paused', step);
+    const menu = result.menu;
+    assert.equal(menu.context, 'intro', step);
+    assert.equal(menu.primary, null);
+    assert.equal(menu.support, null);
+    assert.equal(menu.canOperate, false);
+    for (const field of [
+      'localCrew',
+      'commanderLook',
+      'canDress',
+      'social',
+      'commandBank',
+      'haul',
+      'focus',
+      'inspectBuffs',
+    ])
+      assert.equal(field in menu, false, field);
+    shell.choose({ kind: 'packAction', action: 'reload' });
+    shell.choose({ kind: 'armory', selection: { foundry: 'Dorset', variant: 0, sight: 0 } });
+    shell.choose({ kind: 'wardrobe', outfit: 2, headset: 3 });
+    shell.choose({ kind: 'turnCommander', direction: 1 });
+    assert.ok(!asked.includes('actor'));
+    assert.equal(shell.route, 'paused');
+    assert.deepEqual(shell.take(), { acts: ['pause'] });
+    assert.deepEqual(shell.profile, profile);
+    shell.stepped(runAt(step, { profile, paused: true }), []);
+    shell.choose({ kind: 'resume' });
+    assert.equal(shell.route, '');
+    assert.deepEqual(shell.take(), { acts: ['pause'] });
   }
 });
 
 test('practice, drill and out-of-mission shortcuts cannot open Starfarer or act on equipment', () => {
   const field = { credits: 40, alloy: 1, plate: [], medkit: [1] };
   for (const [step, flags] of [
+    ['pad', {}],
     ['boss', { practice: true }],
     ['throw', { drill: true }],
     ['orbit', { cleared: true }],
@@ -307,18 +357,24 @@ test('practice, drill and out-of-mission shortcuts cannot open Starfarer or act 
   }
 });
 
-test('throw drill keeps throw and normal pause on touch without exposing Starfarer', () => {
-  const { shell } = shellAt('throw', { profile: fileOf({ drill: true, practice: true }) });
-  painted(shell);
-  const tap = (x: number, y: number) =>
-    hear(shell, [pointer('down', 'touch', x, y), pointer('up', 'touch', x, y)], VIEW);
-  tap(195, 352);
-  assert.equal(shell.route, '');
-  assert.deepEqual(shell.take(), {});
-  tap(212, 399);
-  assert.deepEqual(shell.take(), { acts: ['frag'] });
-  tap(...spot(touchButtons().find((button) => button[4] === 'pause')!));
-  assert.equal(shell.route, 'paused');
+test('intro and drill keep throw and normal pause on touch without exposing Starfarer', () => {
+  const field = { credits: 40, alloy: 1, plate: [], medkit: [1] };
+  for (const profile of [fileOf({ drill: true, practice: true }), fileOf({ haul: { bank: field, field } })]) {
+    const { shell, said } = shellAt(profile.drill ? 'throw' : 'pad', { profile });
+    painted(shell);
+    const tap = (x: number, y: number) =>
+      hear(shell, [pointer('down', 'touch', x, y), pointer('up', 'touch', x, y)], VIEW);
+    tap(195, 352);
+    assert.equal(shell.route, '');
+    assert.deepEqual(shell.take(), {});
+    tap(212, 399);
+    assert.deepEqual(shell.take(), { acts: ['frag'] });
+    tap(...spot(touchButtons().find((button) => button[4] === 'pause')!));
+    assert.equal(shell.route, 'paused');
+    const result = said.at(-1);
+    assert.ok(result?.kind === 'menu' && result.menu?.kind === 'paused');
+    assert.equal(result.menu.context, 'intro');
+  }
 });
 
 test('utility inspection ignores bank loot, practice and the open wrist', () => {
@@ -328,13 +384,13 @@ test('utility inspection ignores bank loot, practice and the open wrist', () => 
     fileOf({ haul: { bank, field: { ...bank, medkit: [0] } } }),
     fileOf({ haul, practice: true }),
   ]) {
-    const { shell } = shellAt('pad', { profile });
+    const { shell } = shellAt('pad', { context: 'deployment', profile });
     hear(shell, [key('f')], VIEW);
     controls(shell, padOf([14]));
     assert.equal(shell.paused, false);
     assert.deepEqual(shell.take(), {});
   }
-  const { shell } = shellAt('pad', { profile: fileOf({ haul }) });
+  const { shell } = shellAt('pad', { context: 'deployment', profile: fileOf({ haul }) });
   hear(shell, [key('m'), key('f')], VIEW);
   controls(shell, padOf([14]));
   assert.equal(shell.wrist.active, true);
