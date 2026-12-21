@@ -2,6 +2,7 @@
 import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
 import { ART, artAt, type ArtName } from '../platform/art.ts';
+import { TURNED_DOWN } from './scoreTables.ts';
 
 export type LoadAudio = (name: ArtName) => Promise<ArrayBuffer>;
 export async function fetchAudio(name: ArtName): Promise<ArrayBuffer> {
@@ -41,6 +42,11 @@ interface Mix {
 export interface Sample {
   readonly buffer: AudioBuffer;
   readonly gain: number;
+  /** A take's gain where it is used, apart from its file's level: a one-shot plays by the rule (`soundMeasure.ts`)
+   *  and this, where a sound built of several plays by its `gain`. */
+  readonly route?: number;
+  /** The rule's level for it where its own recording does not set it: a fall's, from all its directions. */
+  readonly level?: number;
   readonly rate: number;
   /** A take built while one of its parts failed to load: it plays, and the next ask builds it again. */
   readonly partial?: boolean;
@@ -145,8 +151,16 @@ export class AudioBank {
       );
       this.decoded.set(key, pending);
     }
-    // Slot gain already includes the owner's dB adjustment.
-    let sample: Sample = { buffer: await pending, gain: slot.gain * (route.gain ?? 1), rate: route.rate ?? 1 };
+    // Slot gain already includes the owner's dB adjustment; the music and the loops play by it, a one-shot by the rule
+    // and those of the owner's turn-downs that still hold.
+    const own = route.gain ?? 1;
+    const down = from === 'audio-v3/index' && Object.hasOwn(TURNED_DOWN, route.slot) ? TURNED_DOWN[route.slot]! : 0;
+    let sample: Sample = {
+      buffer: await pending,
+      gain: slot.gain * own,
+      route: own * 10 ** (down / 20),
+      rate: route.rate ?? 1,
+    };
     if (id === 'orbit.strafe') {
       this.assembling ??= fletcherSound(this.audio, this, sample).catch((error: unknown) => {
         this.assembling = undefined;
