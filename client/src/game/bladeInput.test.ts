@@ -34,10 +34,7 @@ test('the lower-right strip switches from quick/draw to blade bindings and back'
     ['I', 'STARFARER'],
   ]);
   assert.deepEqual(bindings(true), [
-    ['J', 'STRIKE'],
-    ['K', 'HEAVY'],
-    ['L', 'LUNGE'],
-    ['N', 'PLUNGE'],
+    ['B', 'STRIKE'],
     ['Z', 'SHEATHE'],
     ['M', 'MAP'],
     ['I', 'STARFARER'],
@@ -46,9 +43,8 @@ test('the lower-right strip switches from quick/draw to blade bindings and back'
     ['B', 'QUICK CUT'],
     ['HOLD B', 'DRAW BLADE'],
   ]);
-  assert.deepEqual(bindings(true, true).slice(0, 3), [
-    ['RT', 'STRIKE'],
-    ['LT', 'HEAVY'],
+  assert.deepEqual(bindings(true, true).slice(0, 2), [
+    ['B', 'STRIKE'],
     ['HOLD B', 'SHEATHE'],
   ]);
   assert.deepEqual(
@@ -57,23 +53,22 @@ test('the lower-right strip switches from quick/draw to blade bindings and back'
   );
 });
 
-test('keyboard melee actions are single presses, leave view and utility alone and respect equipped state', () => {
+test('B is the one melee attack: single presses, view and utility left alone, no other attack key', () => {
   const { shell } = shellAt('breach');
   hear(shell, [key('B'), key('B', true, true), key('z'), key('l'), key('n'), key('v'), key('f')], VIEW);
   assert.deepEqual(shell.take(), { acts: ['quick', 'blade'] });
   assert.equal(shell.thirdPerson, true);
   shell.run = runAt('breach', { blade });
-  hear(shell, [key('l'), key('n'), key('z')], VIEW);
-  assert.deepEqual(shell.take(), { acts: ['lunge', 'plunge', 'blade'] });
+  hear(shell, [key('b'), key('l'), key('n'), key('z')], VIEW);
+  assert.deepEqual(shell.take(), { acts: ['quick', 'blade'] });
   hear(shell, [key('j')], VIEW);
   assert.equal(controls(shell, null).fire, true);
   assert.deepEqual(shell.take(), { fire: true });
   hear(shell, [key('j', false), key('k'), key('k', false)], VIEW);
   assert.equal(controls(shell, null).aim, false);
-  assert.deepEqual(shell.take(), { aim: true }, 'a quick heavy tap survives until the next tick');
-  assert.deepEqual(shell.take(), {});
+  assert.deepEqual(shell.take(), {}, 'aiming is no attack of its own');
   hear(shell, [pointer('down', 'mouse', 400, 100, 2), pointer('up', 'mouse', 400, 100, 2)], VIEW);
-  assert.deepEqual(shell.take(), { aim: true });
+  assert.deepEqual(shell.take(), {});
 });
 
 test('unarmed players, reloads, climbing, menus and rescue never dispatch blade moves', () => {
@@ -99,9 +94,7 @@ test('unarmed players, reloads, climbing, menus and rescue never dispatch blade 
   ]) {
     const { shell } = shellAt(state.step, state);
     assert.ok(
-      !fieldStrip(state, state.profile, edge, 'keys').cells.some((cell) =>
-        ['b', 'z', 'l', 'n', 'heavy'].includes(cell.target ?? ''),
-      ),
+      !fieldStrip(state, state.profile, edge, 'keys').cells.some((cell) => ['b', 'z'].includes(cell.target ?? '')),
     );
     hear(shell, [key('b'), key('z'), key('n'), key('l')], VIEW);
     assert.equal(shell.take().acts, undefined);
@@ -135,7 +128,7 @@ test('controller B resolves once, on early release or after a hold. Cancellation
   assert.deepEqual(shell.take(), {});
   const held = controls(shell, padOf([6, 7], [0, 0, 1, 0]));
   assert.deepEqual([held.fire, held.aim, held.turn], [true, true, 1], 'blade strikes never slow the stick like ADS');
-  assert.deepEqual(shell.take(), { fire: true, aim: true });
+  assert.deepEqual(shell.take(), { fire: true });
 });
 
 test('a boost pack leaves quick cut available with no draw prompt or controller hold delay', () => {
@@ -155,7 +148,7 @@ test('a boost pack leaves quick cut available with no draw prompt or controller 
 });
 
 test('touch hits match the painted strip and strike buttons on phone, tablet and wide displays', () => {
-  const commands: Record<string, string> = { z: 'blade', b: 'quick', n: 'plunge', l: 'lunge', heavy: 'heavy' };
+  const commands: Record<string, string> = { z: 'blade', b: 'quick' };
   const views: View[] = [
     VIEW,
     { width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] },
@@ -193,12 +186,10 @@ test('touch hits match the painted strip and strike buttons on phone, tablet and
       }
       if (drawn) {
         const buttons = touchButtons();
-        for (const label of ['STRIKE', 'HEAVY']) {
-          const pos = css(spot(buttons.find((b) => b[0] === label)!));
-          hear(shell, [pointer('down', 'touch', ...pos), pointer('up', 'touch', ...pos)], view);
-          assert.deepEqual(shell.take(), label === 'STRIKE' ? { fire: true } : { aim: true });
-        }
-        assert.ok(!buttons.some((b) => b[4] === 'r'));
+        const pos = css(spot(buttons.find((b) => b[0] === 'STRIKE')!));
+        hear(shell, [pointer('down', 'touch', ...pos), pointer('up', 'touch', ...pos)], view);
+        assert.deepEqual(shell.take(), { fire: true });
+        assert.ok(!buttons.some((b) => b[4] === 'r' || b[4] === 'aim'));
       }
     }
   }
@@ -232,7 +223,7 @@ test('drawn blade reserves gun, frag and orbital actions while keeping movement'
   assert.deepEqual(shell.take(), {});
 });
 
-test('the pad trigger advertises lunge and plunge on the same movement states that the room uses', () => {
+test('the attack key advertises lunge and plunge on the same movement states that the room uses', () => {
   const run = runAt('pad', { blade, sprint: true });
   const motion = { tick: 1, height: 0, low: false, crouch: 0, ledge: 0, impact: 0, armed: false, charge: 0 };
   for (const [kind, label] of [
@@ -266,13 +257,14 @@ test('the displayed shortcuts reach the live mission and return to the same load
     shell.stepped(run, mission.events());
     return run;
   }
+  // Pressed again as each strike ends, the one attack chains on to the heavy.
   for (const [button, action] of [
     ['B', 'quick'],
     ['Z', 'draw'],
-    ['J', 'light1'],
-    ['K', 'heavy'],
-    ['L', 'sprint'],
-    ['N', 'aerial'],
+    ['B', 'light1'],
+    ['B', 'light2'],
+    ['B', 'light3'],
+    ['B', 'heavy'],
     ['Z', 'sheathe'],
   ] as const) {
     const run = shell.run!;

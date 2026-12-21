@@ -158,14 +158,11 @@ function pauseControls(run: Paused): string {
                 ...(run.ordnance === 'ready' ? [['Throw armed beacon', 'Q', 'D-pad up', 'Cast']] : []),
                 ...(run.drill ? [['Change hand', 'H', 'D-pad right', 'Hand']] : []),
                 ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
-                ['Quick cut', 'B', 'Tap B', 'Quick cut'],
+                ['Melee attack', 'B', 'Tap B', 'Quick cut / Strike'],
                 ...(run.boost === null
                   ? [
                       ['Draw / Sheathe blade', 'Z', 'Hold B', 'Draw blade / Sheathe'],
                       ['Strike / Chain', 'Hold click or J', 'Hold RT', 'Hold Strike'],
-                      ['Heavy', 'RMB or K', 'LT', 'Heavy'],
-                      ['Lunge', 'L', 'Sprint + RT', 'Lunge'],
-                      ['Plunge', 'N', 'In air + RT', 'Plunge'],
                     ]
                   : []),
                 ['Reload', 'R', 'X', 'R'],

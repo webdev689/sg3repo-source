@@ -99,17 +99,16 @@ fn late_release_settles_without_a_phantom_followup_and_combo_expires() {
 }
 
 #[test]
-fn overhead_buffers_late_and_cleaves_across_but_not_down_a_line() {
+fn the_one_attack_chains_to_the_overhead_which_cleaves_across_but_not_down_a_line() {
     let mut run = drawn();
     run.command(Command::Quick);
-    advance(&mut run, 12, Held::default());
-    run.command(Command::Heavy);
-    assert_eq!(run.blade.queued, None);
-    advance(&mut run, 4, Held::default());
-    run.command(Command::Heavy);
-    assert_eq!(run.blade.queued, Some(Move::Heavy));
-    advance(&mut run, 10, Held::default());
-    assert_eq!(run.blade.swing.unwrap().cut, Move::Heavy);
+    for cut in [Move::Cross, Move::Return, Move::Rising, Move::Heavy] {
+        // Pressed through each strike, the one attack key gives the chain's next.
+        while run.blade.swing.unwrap().cut != cut {
+            run.command(Command::Quick);
+            advance(&mut run, 1, Held::default());
+        }
+    }
     let soldier = run.spawn(Kind::Soldier, 0., -107., 0.);
     let flank = run.spawn(Kind::Husk, 1.35, -107., 0.);
     let line = run.spawn(Kind::Husk, 0., -108., 0.);
@@ -129,6 +128,11 @@ fn sprint_and_air_engage_within_reach_only() {
         run.player.motion.kind = kind;
         run.advance_blade(&trigger);
         assert_eq!(run.blade.swing.unwrap().cut, cut);
+        // The attack key, pressed at a forward sprint or in the air, picks the same.
+        let mut keyed = drawn();
+        (keyed.player.motion.kind, keyed.sprint) = (kind, true);
+        keyed.command(Command::Quick);
+        assert_eq!(keyed.blade.swing.unwrap().cut, cut);
         let i = run.spawn(Kind::Husk, 0., -105. - reach - 0.1, 0.);
         run.t += cut.stroke().ms * 0.00025;
         assert_eq!(run.blade_approach(0., -105.), (0., -105.));
@@ -170,10 +174,8 @@ fn unentered_rear_armoured_and_occluded_targets_are_protected() {
 fn pack_reserves_slot_but_keeps_the_quick_cut() {
     let mut run = range();
     run.profile.boost_pack = true;
-    for command in [Command::Blade, Command::Heavy, Command::Lunge, Command::Plunge] {
-        run.command(command);
-        assert!(!run.blade.active());
-    }
+    run.command(Command::Blade);
+    assert!(!run.blade.active());
     run.pose(Action::Reload);
     run.command(Command::Quick);
     assert!(!run.blade.active());
@@ -187,7 +189,7 @@ fn pack_reserves_slot_but_keeps_the_quick_cut() {
 }
 
 #[test]
-fn held_aim_performs_one_overhead_and_never_raises_the_gun() {
+fn held_aim_is_no_attack_of_its_own_and_never_raises_the_gun() {
     let mut run = drawn();
     let aim = Input { held: Held { aim: true, ..Held::default() }, ..Input::default() };
     for _ in 0..100 {
@@ -195,12 +197,12 @@ fn held_aim_performs_one_overhead_and_never_raises_the_gun() {
     }
     assert_eq!(run.aim, 0.);
     assert!(run.blade.drawn && run.blade.swing.is_none());
-    assert_eq!(run.drain().iter().filter(|event| matches!(event, Event::Fx { name: "bladeHeavy", .. })).count(), 1);
+    assert!(!run.drain().iter().any(|event| matches!(event, Event::Fx { name: "bladeHeavy", .. })));
 }
 
 #[test]
 fn room_commands_keep_their_wire_order_and_defer_to_the_same_combat_gates() {
-    let json = crate::json::parse(r#"{"acts":["blade","quick","heavy","lunge","plunge"]}"#).unwrap();
+    let json = crate::json::parse(r#"{"acts":["blade","quick"]}"#).unwrap();
     let input = Input::from_json(&json).unwrap();
     let mut run = range();
     for (index, act) in input.acts.iter().enumerate() {
