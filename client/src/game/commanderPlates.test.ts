@@ -82,7 +82,7 @@ test('Only visible remote identities get a single plate', () => {
     { ...tor, x: 50 },
     { ...tor, z: NaN },
   ];
-  assert.deepEqual(render(ids).words, ['Rey', '0']);
+  assert.deepEqual(render(ids).words, ['Rey', '1']);
 });
 
 test('The selected title sits above the name, beside a level square. Unequipping and renaming refresh the label', () => {
@@ -98,14 +98,15 @@ test('The selected title sits above the name, beside a level square. Unequipping
   assert.notEqual(boxes[0]!.ink, renamed.boxes[0]!.ink);
 });
 
-test('Level zero is meaningful and bad inputs stay inside commander bounds', () => {
+test('Legacy level zero and invalid readings respect the level 1 to 100 display range', () => {
   for (const [level, expected] of [
-    [0, 0],
-    [-3, 0],
+    [0, 1],
+    [1, 1],
+    [-3, 1],
     [4.8, 4],
     [100, 100],
     [101, 100],
-    [NaN, 0],
+    [NaN, 1],
   ] as const) {
     assert.deepEqual(render([{ ...rey, level }]).words, ['Rey', String(expected)]);
   }
@@ -160,7 +161,7 @@ test('Depth hysteresis protects crowded labels through updates, then yields to a
   assert.deepEqual(second.words, first.words);
   assert.ok(second.boxes[0]!.y > second.boxes[1]!.y + second.boxes[1]!.h);
   const third = render([rey, { ...tor, z: -6 }], { plates, time: 1.02 });
-  assert.deepEqual(third.words, ['SUN KEEPER', 'Tor', '100', 'Rey', '0']);
+  assert.deepEqual(third.words, ['SUN KEEPER', 'Tor', '100', 'Rey', '1']);
   assert.ok(third.boxes[0]!.y > third.boxes[1]!.y + third.boxes[1]!.h);
   const released = render([rey], { plates, time: 1.04 });
   assert.ok(released.boxes[0]!.y > third.boxes[1]!.y && released.boxes[0]!.y < first.boxes[0]!.y);
@@ -216,7 +217,7 @@ test('Repeated IDs use the nearest valid record, then disappear immediately at a
     [stale, rey],
     [rey, stale],
   ])
-    assert.deepEqual(render(people, { plates }).words, ['Rey', '0']);
+    assert.deepEqual(render(people, { plates }).words, ['Rey', '1']);
   assert.deepEqual(render([rey], { plates, walls: [{ x: 0, z: -4, c: 1, s: 0, w: 3, d: 0.2 }] }).words, []);
 });
 

@@ -1,6 +1,13 @@
 // The keys and the pad in The Hollow Orbit's menus, as ChatGPT built them (`src/interface.js`): the arrows walk the
 // record one stop per field, Tab stays inside it, Q and E (a pad's LB and RB) turn the pause menu's tabs, Home and End
-// reach its first and last, and M mutes from it.
+// reach its first and last, and U (also M in pause) mutes.
+
+import type { Paused } from '../platform/messages.ts';
+import type { Menus } from './menu.ts';
+import { wireTags } from './menuForms.ts';
+import { fieldInventory, inspectItem, type Item } from './pauseInventory.ts';
+import { shortCount } from './recovery.ts';
+import { flippedVolume } from '../platform/preferences.ts';
 
 /** The open menu, as its keys and pad work it. */
 export interface Panel {
@@ -9,6 +16,8 @@ export interface Panel {
   readonly route: string;
   /** The pause menu's tab shown. */
   readonly pauseTab: number;
+  readonly firstPauseTab?: number;
+  readonly prefs?: { readonly restoreVolume?: number };
   /** Shows the pause menu's tab `index`, round from the last to the first, its button focused. */
   pauseSelect(index: number): void;
   /** The way back from the open menu: Escape, or a pad's B or Start. */
@@ -20,7 +29,8 @@ export interface Panel {
 }
 
 /** The pause menu's tabs. */
-export const TAB_COUNT = 4;
+export const pauseTabs = ['Starfarer', 'Commander', 'Social', 'Settings'] as const;
+export const TAB_COUNT = pauseTabs.length;
 
 /** What the arrows, Tab and the pad stop at in `panel`, shown: with `simple`, one stop per field, as each selector's
  *  swatches and its back arrow are passed over, and the tabs' pages too. */
@@ -62,6 +72,21 @@ export function tabFrom(index: number, count: number, back: boolean): number | n
 }
 
 const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+export const PACK_COLUMNS = 6;
+
+/** Keep the column when moving between rows. An incomplete row ends at its last
+ *  carried item. Above or below the pack, continue to the adjacent menu control. */
+function moveInPack(list: HTMLElement[], index: number, grid: HTMLElement, step: number): void {
+  const parents = list.map((node) => node.parentElement);
+  const first = parents.indexOf(grid);
+  const last = parents.lastIndexOf(grid);
+  const row = Math.floor((index - first) / PACK_COLUMNS) + step;
+  if (row >= 0 && first + row * PACK_COLUMNS <= last) {
+    recordFocus(list[Math.min(index + step * PACK_COLUMNS, last)]);
+    return;
+  }
+  recordFocus(list[stopFrom(step < 0 ? first : last, step, list.length, false)]);
+}
 
 /** An arrow, `key`, in the record: from the pad where `pad`. */
 export function recordMove(menu: Panel, key: string, pad = false): void {
@@ -80,7 +105,30 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
     menu.pauseSelect(menu.pauseTab + step);
     return;
   }
+  // Enter a group's first setting directly from the rail. Returning from its
+  // first control must land on the same group, even after the table scrolls.
+  if (menu.route === 'paused' && control) {
+    if (key === 'ArrowRight' && control.hasAttribute?.('data-category')) {
+      control.click();
+      const group = menu.panel.querySelector<HTMLElement>('[data-settings]:not([hidden])');
+      recordFocus(
+        group?.querySelector<HTMLElement>('input') ?? group?.querySelector<HTMLElement>('.stRows') ?? undefined,
+      );
+      return;
+    }
+    const group = control.closest?.('[data-settings]');
+    if (
+      group &&
+      ((key === 'ArrowUp' && group.querySelector('input') === control) ||
+        (key === 'ArrowLeft' && control.tagName !== 'SELECT' && (control as HTMLInputElement).type !== 'range'))
+    ) {
+      recordFocus(menu.panel.querySelector<HTMLElement>('button[data-category][aria-pressed=true]') ?? undefined);
+      return;
+    }
+  }
   if (key === 'ArrowUp' || key === 'ArrowDown') {
+    const grid = control?.parentElement;
+    if (menu.route === 'paused' && grid?.id === 'packGrid' && i >= 0) return moveInPack(list, i, grid, step);
     // Overlong transcripts and the control table also work without a pointer.
     if (control?.classList?.contains('pScroll')) {
       const before = control.scrollTop;
@@ -97,7 +145,11 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
   const slider = control as HTMLInputElement | null;
   if (slider?.type === 'range') {
     if (pad) {
-      const steps = slider.id === 'volume' ? 5 : 1;
+      const steps =
+        slider.id === 'volume' ||
+        (menu.route === 'paused' && ['speech', 'music', 'effects', 'ambience'].includes(slider.id))
+          ? 5
+          : 1;
       if (step === 1) slider.stepUp(steps);
       else slider.stepDown(steps);
       menu.changed(slider);
@@ -143,6 +195,16 @@ export function menuPad(menu: Panel, tap: (button: number) => boolean): void {
   }
 }
 
+/** Mutes or restores through the pause menu's Settings slider, so it follows and the level is kept. False when the
+ *  panel has no slider. */
+export function flipMute(menu: Panel): boolean {
+  const volume = menu.panel.querySelector<HTMLInputElement>('#volume');
+  if (!volume) return false;
+  volume.value = String(flippedVolume(Number(volume.value), menu.prefs?.restoreVolume));
+  menu.changed(volume);
+  return true;
+}
+
 /** A key pressed in the record. */
 export function recordKeys(menu: Panel, event: KeyboardEvent): void {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
@@ -153,15 +215,9 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
     event.preventDefault();
     event.stopPropagation();
   };
-  if (paused && key.toLowerCase() === 'm') {
+  if (paused && ['u', 'm'].includes(key.toLowerCase())) {
     stop();
-    if (!event.repeat) {
-      const volume = menu.panel.querySelector<HTMLInputElement>('#volume');
-      if (volume) {
-        volume.value = String(Number(volume.value) ? 0 : 0.78);
-        menu.changed(volume);
-      }
-    }
+    if (!event.repeat) flipMute(menu);
     return;
   }
   if (paused && ['q', 'Q', 'e', 'E'].includes(key)) {
@@ -171,7 +227,7 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
   }
   if (paused && target.getAttribute?.('role') === 'tab' && (key === 'Home' || key === 'End')) {
     stop();
-    menu.pauseSelect(key === 'Home' ? 0 : TAB_COUNT - 1);
+    menu.pauseSelect(key === 'Home' ? (menu.firstPauseTab ?? 0) : TAB_COUNT - 1);
     return;
   }
   if (paused && ['escape', 'p', 'i'].includes(key.toLowerCase())) {
@@ -215,4 +271,76 @@ export class PadEdges {
     this.last = now;
     return (button) => !!now[button] && !last[button];
   }
+}
+
+/** The same equipment and field pack controls serve keys, pad, mouse and touch. */
+export function bindInventory(menu: Menus, run: Paused): void {
+  const { equipment, bag } = fieldInventory(run);
+  const original = bag.slice();
+  const tags = run.tags ? wireTags(menu.part('pause')) : null;
+  const action = menu.part<HTMLButtonElement>('packAction');
+  const inspect = menu.panel.querySelector<HTMLButtonElement>('#inspectBuffs');
+  function showBuffs(open: boolean) {
+    if (!inspect) return;
+    const heading = inspect.parentElement?.querySelector('h3');
+    const held = run.support?.active ? run.support : run.primary;
+    if (heading) heading.textContent = open && held ? held.name : 'Equipment';
+    menu.part('packGrid').hidden = open;
+    menu.part('packBuffs').hidden = !open;
+    menu.part('sortPack').hidden = open;
+    inspect.setAttribute('aria-expanded', String(open));
+    inspect.textContent = open ? 'Close' : 'Buffs';
+    if (open) menu.part('packBuffs').scrollTop = 0;
+  }
+  // Recovered supplies are in descending grade order when the pack first opens.
+  const utility = run.focus === 'utility' ? bag.find((item) => item.label === 'Utility') : undefined;
+  let selected =
+    utility ??
+    equipment.find((item) => item.available && item.id === 'Primary') ??
+    bag[0] ??
+    equipment.find((item) => item.available) ??
+    equipment[0]!;
+  function select(item: Item, reveal = true) {
+    selected = item;
+    showBuffs(false);
+    menu.part('itemInfo').innerHTML = inspectItem(item);
+    for (const element of menu.panel.querySelectorAll<HTMLElement>('[data-item]'))
+      element.setAttribute('aria-pressed', String(element.dataset['item'] === item.id));
+    if (tags) tags.hidden = item.id !== 'Tags';
+    action.hidden = !item.action;
+    action.textContent = item.action === 'reload' ? 'Reload' : 'Equip';
+    if (reveal) action.parentElement?.scrollIntoView({ block: 'nearest' });
+  }
+  function grid() {
+    const rows = bag.map(
+      (item) =>
+        `<button id="slot${item.id}" class="pSlot" data-item="${item.id}" aria-label="Inspect ${item.name}${item.count ? `, ${item.count}` : ''}">${item.art}<span>${item.group ?? item.label}</span>${item.count ? `<b>${shortCount(item.count)}</b>` : ''}</button>`,
+    );
+    const visibleRows = Math.max(1, Math.ceil(rows.length / PACK_COLUMNS));
+    const grid = menu.part('packGrid');
+    grid.style.setProperty('--rows', String(visibleRows));
+    grid.innerHTML =
+      rows.join('') + '<span class="pSlot" aria-hidden="true"></span>'.repeat(visibleRows * PACK_COLUMNS - rows.length);
+    for (const item of bag) menu.click('slot' + item.id, () => select(item));
+    select(selected, false);
+  }
+  for (const item of equipment) menu.click('equip' + item.id, () => select(item));
+  grid();
+  if (inspect) {
+    menu.click('inspectBuffs', () => showBuffs(menu.part('packBuffs').hidden === true));
+    if (run.inspectBuffs) showBuffs(true);
+  }
+  let sorted = false;
+  menu.click('sortPack', () => {
+    sorted = !sorted;
+    bag.sort((a, b) =>
+      sorted ? (a.group ?? a.name).localeCompare(b.group ?? b.name) : original.indexOf(a) - original.indexOf(b),
+    );
+    menu.part('sortPack').setAttribute('aria-pressed', String(sorted));
+    menu.part('sortPack').textContent = sorted ? 'A–Z' : 'Sort';
+    grid();
+  });
+  menu.click('packAction', () => {
+    if (selected.action) menu.choose({ kind: 'packAction', action: selected.action });
+  });
 }

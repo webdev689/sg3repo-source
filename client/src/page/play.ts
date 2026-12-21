@@ -2,6 +2,7 @@
 // pointer's lock and the title film sent to it, and what it says done on the page.
 import type { DesktopBridge } from '../platform/desktop.ts';
 import type { ToPage } from '../platform/messages.ts';
+import type { SocialHost } from '../platform/social.ts';
 import { watchCanvas } from './canvasView.ts';
 import { Film } from './film.ts';
 import { hearPageFaults, PageHost } from './host.ts';
@@ -22,6 +23,7 @@ export function play(
   begun: boolean,
   sound: SoundHost,
   desktop: DesktopBridge | null,
+  social?: SocialHost,
 ): PageHost {
   const lock = new PointerLock(canvas, document, window);
   const film = new Film(document, (said, transfer) => host.post({ kind: 'film', film: said }, transfer));
@@ -54,6 +56,7 @@ export function play(
     undefined,
     desktop,
   );
+  if (social) menus.social = social;
   // Focus in the canvas, the page's application, has a screen reader pass the player's keys to the game.
   canvas.focus();
   game.addEventListener('message', (event: MessageEvent<ToPage>) => {

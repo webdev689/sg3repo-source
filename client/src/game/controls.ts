@@ -1,31 +1,20 @@
 // The player's input as The Hollow Orbit reads it (`game.js` `setup` and `controls`, `touch.js`): the keys held and
 // pressed, the mouse's buttons and its look, the pad's sticks, dead zones, curves and buttons, and the fingers on the
 // touch controls. The page hears the events; here each does what the reference's listener did, in the order heard.
-import { opener, selectControl, unitOrigin } from '../mission/wrist.ts';
+import { rescueOpener, selectControl, unitOrigin } from '../mission/wrist.ts';
 import { holdToRevive } from '../mission/recovery.ts';
 import { rescueStep } from '../mission/scene/rescueGuide.ts';
-import { edge } from '../mission/scene/frame.ts';
+import { edge, touchMode as drawnTouch } from '../mission/scene/frame.ts';
+import { buffTiles, fieldBuffs } from '../mission/arms/weaponBuffs.ts';
+import { fieldStrip, stripTarget, gearVisible, equipmentTarget } from '../mission/scene/gear.ts';
+import { orbitalHit } from '../mission/scene/quickOrbitals.ts';
 import { coordinates, spot, steers, touchButtons } from '../mission/scene/touch.ts';
 import { onViewControl } from '../mission/scene/viewControl.ts';
 import { abs, clamp, hypot, reels } from '../mission/scene/shared.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
+import { inMission } from '../platform/missionAccess.ts';
 import type { View } from '../platform/messages.ts';
-import type { MissionCommand } from '../rules/mission.ts';
 import type { Shell } from './shell.ts';
-
-/** Direct bindings for room commands. The camera stays local. */
-export const KEYED: Readonly<Record<string, MissionCommand>> = {
-  e: 'use',
-  ' ': 'jump',
-  c: 'crouch',
-  q: 'ordnance',
-  g: 'frag',
-  r: 'reload',
-  '1': 'primary',
-  '2': 'secondary',
-  tab: 'switch',
-  x: 'switch',
-};
 
 /** What the player holds through the next ticks, as `controls()` gives it. */
 export interface Held {
@@ -105,7 +94,7 @@ export function hear(
         break;
       case 'wheel':
         if (shell.wrist.active) shell.wristKey(event.dy > 0 ? 'down' : 'up');
-        else if (shell.playable()) shell.act('switch');
+        else if (shell.playable() && !shell.quick.active) shell.act('switch');
         break;
       case 'lock':
         shell.locked = event.held;
@@ -130,17 +119,23 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
     if (k === 'meta') {
       shell.pressed.clear();
       shell.keyOf.clear();
-    } else shell.pressed.delete(k);
+      shell.quick.release('key', true);
+    } else {
+      shell.pressed.delete(k);
+      if (k === 'q') shell.quick.release('key');
+    }
     return;
   }
   if (code && !repeat) shell.keyOf.set(code, k);
   if (!shell.initialized || (k === ' ' && repeat)) return;
   shell.padMode = shell.touchMode = false;
+  if (k === 'j' && (repeat || shell.quick.active)) return;
   if (!shell.wrist.active) shell.pressed.add(k);
   if (!shell.wrist.active && k === 'j' && !repeat && shell.playable() && shell.run?.gun) shell.triggerTap = true;
   if (repeat) return;
-  if (k === 'e') interaction(shell, 'keyboard');
-  else shell.action(k);
+  if (k === 'e') return interaction(shell, 'keyboard');
+  // Sprinting with Shift changes the typed symbol, but not the physical row shortcut.
+  shell.action(shell.orbitalsOpen && /^Digit\d$/.test(code) ? code.slice(-1) : k);
 }
 
 function pointer(shell: Shell, event: Pointer, view: View): void {
@@ -185,18 +180,45 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
   if (!shell.playable()) return;
   const [left, top] = unitOrigin(edge);
   if (shell.wrist.active) {
-    const selection = selectControl(x - left, y - top);
+    const selection = selectControl(x - left, y - top, shell.wrist.pins);
     if (event.button === 2) shell.wristKey('escape');
     else if (selection !== null) shell.wristKey(selection);
     return;
   }
-  if ((shell.touchMode || (!shell.locked && event.button === 0)) && onViewControl(x, y, shell.touchMode))
-    return shell.action('v');
-  if (run.step !== 'orbit' && (!shell.locked || event.type === 'touch')) {
-    const [openX, openY] = opener(run.step, edge, !!rescueStep(run));
-    if (Math.abs(x - openX) < 52 && Math.abs(y - openY) < 21) return shell.wristKey('m');
+  const directly = shell.touchMode || (!shell.locked && event.button === 0);
+  if (directly && !shell.orbitalsOpen && onViewControl(x, y, shell.touchMode)) return shell.action('v');
+  if (directly && run.step !== 'orbit') {
+    if (rescueStep(run)) {
+      const [openX, openY] = rescueOpener(edge);
+      if (Math.abs(x - openX) < 52 && Math.abs(y - openY) < 21) return shell.wristKey('m');
+    } else {
+      const orbital = orbitalHit(run, edge, x, y, shell.touchMode, shell.orbitalsOpen);
+      if (orbital === 'tab') return shell.beginOrbitals('tab');
+      if (orbital !== null) return shell.quick.choose(run, orbital);
+      const strip = fieldStrip(run, run.profile, edge, shell.touchMode ? 'touch' : 'keys');
+      const target = stripTarget(strip, x, y);
+      if (target) return shell.action(target);
+      const field = inMission(run.step, run.profile.practice, run.profile.drill);
+      const secondary = run.gun === 'Gatling' ? !!run.profile.starter : run.ammo.Gatling !== undefined;
+      // Hit the layout actually on screen, before the first touch changes input modes.
+      if (field && run.weaponEffects) {
+        const buffs = fieldBuffs(run, drawnTouch);
+        if (buffs) {
+          const tiles = buffTiles(edge, drawnTouch, secondary, buffs.effects.length);
+          if (tiles.some((t) => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h))
+            return shell.togglePause('buffs');
+        }
+      }
+      const hit = equipmentTarget(edge, x, y, gearVisible(run, run.profile.drill), !!run.gun, secondary, field);
+      if (hit) return shell.action(hit);
+    }
   }
   if (event.type === 'touch') return fingerDown(shell, event.id, x, y);
+  if (shell.quick.active) {
+    if (event.button === 2) return shell.quick.reset();
+    shell.cursor = [event.x, event.y];
+    return;
+  }
   if (event.button === 0) {
     shell.held = true;
     if (run.gun) shell.triggerTap = true;
@@ -204,6 +226,11 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
   if (event.button === 2) shell.zoom = true;
   if (event.type === 'mouse' && !shell.locked) shell.takeLock();
   shell.cursor = [event.x, event.y];
+}
+
+/** Blend the sight multiplier over the original aim transition, leaving hip fire unchanged. */
+function lookGain(shell: Shell, aim: number, slowdown: number) {
+  return shell.prefs.sens * (1 - aim * slowdown) * (1 + aim * ((shell.prefs.adsSens ?? 1) - 1));
 }
 
 /** The window's `mousemove`: a locked pointer's motion, or a drag's, turns the look. */
@@ -215,9 +242,9 @@ function look(shell: Shell, event: Move): void {
   const [x, y] = shell.locked || !cursor ? [event.dx, event.dy] : [event.x - cursor[0], event.y - cursor[1]];
   if (!shell.locked) shell.cursor = [event.x, event.y];
   if (abs(x) + abs(y) > 610) return;
-  const gain = 0.0023 * shell.prefs.sens * (1 - run.aim * 0.42);
+  const gain = 0.0023 * lookGain(shell, run.aim, 0.42);
   shell.padMode = false;
-  shell.turn(x * gain, y * gain);
+  shell.turn(x * gain, (shell.prefs.invertY ? -y : y) * gain);
 }
 
 function fingerDown(shell: Shell, id: number, x: number, y: number): void {
@@ -227,6 +254,14 @@ function fingerDown(shell: Shell, id: number, x: number, y: number): void {
   });
   const k = button ? button[4] : steers(x) ? 'move' : 'turn';
   if (k === 'pause') return shell.togglePause();
+  if (k === 'q') {
+    if (!shell.quick.active && shell.run?.support?.selected) {
+      shell.beginOrbitals('tab');
+      shell.quick.release('tab');
+    }
+    return;
+  }
+  if (k === 'fire' && shell.quick.active) return;
   shell.touches.set(id, { k, x, y, u: x, v: y });
   if (k === 'fire') shell.triggerTap = true;
   if (k === 'e') interaction(shell, id);
@@ -238,8 +273,8 @@ function fingerMove(shell: Shell, id: number, x: number, y: number): void {
   const run = shell.run;
   if (!a || !run || !shell.playable()) return;
   if (a.k === 'turn' || a.k === 'fire') {
-    const gain = 0.0055 * shell.prefs.sens * (1 - run.aim * 0.4);
-    shell.turn((x - a.u) * gain, (y - a.v) * gain);
+    const gain = 0.0055 * lookGain(shell, run.aim, 0.4);
+    shell.turn((x - a.u) * gain, (shell.prefs.invertY ? a.v - y : y - a.v) * gain);
   }
   a.u = x;
   a.v = y;
@@ -274,6 +309,8 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   const run = shell.run;
   if (!run) return input;
   if (!pad?.pressed[0]) shell.interaction.release('pad');
+  // The ship's deck has its own input handoff and no field support.
+  const quick = run.step === 'orbit' ? null : shell.quick;
   if (pad) {
     const axis = (i: number) => stick(pad.axes[i] || 0);
     const b = (i: number) => !!pad.pressed[i],
@@ -295,40 +332,54 @@ export function controls(shell: Shell, pad: Pad | null): Held {
         else if (tap(1)) shell.wristKey('escape');
         else if (tap(12)) shell.wristKey('up');
         else if (tap(13)) shell.wristKey('down');
-        else if (tap(14) || tap(4)) shell.wristKey('prev');
-        else if (tap(15) || tap(5)) shell.wristKey('next');
         shell.bindings = [...pad.pressed];
         return neutral();
       }
-      const slow = b(6) ? 0.52 : 1;
+      if (quick && tap(12)) shell.beginOrbitals('pad');
+      if (!b(12)) quick?.release('pad');
+      if (tap(14) && !quick?.active) {
+        shell.action('f');
+        if (shell.route) {
+          shell.bindings = [...pad.pressed];
+          return neutral();
+        }
+      }
+      const slow = (shell.prefs.padSens ?? 1) * (b(6) ? 0.52 * (shell.prefs.adsSens ?? 1) : 1);
       input.x += axis(0);
       input.z -= axis(1);
       input.turn += axis(2) * slow;
       input.tilt -= axis(3) * slow;
       input.aim ||= b(6);
-      input.fire ||= b(7) && !shell.waitForTrigger;
-      if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;
       input.sprint ||= b(10);
-      if (tap(0)) {
-        interaction(shell, 'pad');
-        if (run.step === 'orbit') {
-          // A opens Court. Start in the same sample must not leave a paused deck underneath.
-          shell.bindings = [...pad.pressed];
-          return neutral();
+      if (quick && (quick.active || b(12))) {
+        if (b(7)) shell.waitForTrigger = true;
+        for (let i = 0; i < 4; i++) if (tap(i)) quick.shortcut(run, i);
+      } else {
+        input.fire ||= b(7) && !shell.waitForTrigger;
+        if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;
+        if (tap(0)) {
+          interaction(shell, 'pad');
+          if (run.step === 'orbit') {
+            // A opens Court. Start in the same sample must not leave a paused deck underneath.
+            shell.bindings = [...pad.pressed];
+            return neutral();
+          }
         }
+        if (tap(2)) shell.action('r');
+        if (tap(3)) shell.action('x');
+        if (tap(5)) shell.action('g');
+        if (shell.profile?.drill && tap(15)) shell.action('h');
       }
-      if (tap(2)) shell.action('r');
-      if (tap(3)) shell.action('x');
       if (tap(4)) shell.action(' ');
       if (tap(11)) shell.action('c');
-      if (tap(12)) shell.action('q');
       if (tap(13)) shell.action('v');
-      if (tap(5)) shell.action('g');
-      if (shell.profile?.drill && tap(15)) shell.action('h');
       if (tap(9)) shell.togglePause();
     }
     shell.bindings = [...pad.pressed];
-  } else shell.bindings = [];
+  } else {
+    quick?.release('pad', true);
+    shell.bindings = [];
+  }
   if (run.step === 'title') shell.practiceKeys(true);
   if (shell.wrist.active) return neutral();
   if (shell.touchMode) touchInput(shell, input);
@@ -336,6 +387,8 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     if (holdToRevive(run.rescue?.phase)) input.interact = true;
     else shell.interaction.clear();
   }
+  if (shell.prefs.invertY && input.tilt) input.tilt *= -1;
+  if (quick?.active) input.fire = false;
   return input;
 }
 

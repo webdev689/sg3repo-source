@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::players::WAITING_LIMIT;
-use crate::room_tests::{OPTIONS, Page, alone, doing};
+use crate::room_tests::{AT_THE_BREACH, OPTIONS, Page, alone, doing};
 use mission::{Act, Command, Event, Step};
 
 #[test]
@@ -152,4 +152,42 @@ fn the_room_and_page_agree_on_hales_rescue_and_keep_the_completed_search() {
     assert_eq!(kept, page.run.profile.json());
     assert!(kept.contains(r#""rescueDone":true"#));
     assert_eq!(room.take_kept(player), None);
+}
+
+#[test]
+fn only_the_extracting_pilots_save_receives_their_field_haul() {
+    // A legacy save can contain a plate stack. Keep its data separate from every active pickup.
+    let saved = r#"{"version":3,"alias":"Kestrel","save":"extract","starter":"Crimson",
+        "haul":{"bank":{"credits":15},"field":{"credits":22,"alloy":6,"plate":[0,0,1,0,0],"medkit":[0,1,0,0,0]},
+        "claims":[1]}}"#;
+    let (mut room, pilot, mut page) = alone(Some(saved));
+    let second = room.join(Some(AT_THE_BREACH), OPTIONS).unwrap();
+    let mut other = Page::of(&room, second);
+    for _ in 0..300 {
+        let input = match page.run.step {
+            Step::Title => doing(&[Act::Begin]),
+            Step::Extract => mission::Input {
+                held: mission::Held { z: 1., ..mission::Held::default() },
+                ..doing(&[Act::Command(Command::Use)])
+            },
+            Step::Meeting => break,
+            _ => doing(&[]),
+        };
+        room.input(pilot, page.play(input)).unwrap();
+        room.input(second, other.next()).unwrap();
+        room.tick();
+    }
+    assert_eq!(page.run.step, Step::Meeting);
+    assert!(!room.disagreed(pilot) && !room.disagreed(second));
+    let kept = room.take_kept(pilot).unwrap();
+    assert_eq!(kept, page.run.profile.json());
+    assert!(room.take_kept(second).is_none());
+    let haul = &page.run.profile.haul;
+    assert_eq!((haul.bank.credits, haul.bank.alloy, haul.bank.plate[2]), (37, 6, 1));
+    assert_eq!(haul.bank.medkit, [0, 1, 0, 0, 0]);
+    assert_eq!(haul.field, mission::haul::Stock::default());
+    let rejoined = room.join(Some(&kept), OPTIONS).unwrap();
+    let file = room.players[&rejoined].run.saved.as_ref().unwrap();
+    assert_eq!(file.save, Step::Orbit);
+    assert_eq!(&file.haul, haul);
 }

@@ -1,6 +1,7 @@
 //! The pilot's file: logic.js's `newFile()` and `normalize(raw)`, every rule of it, and the JSON the reference saves,
 //! key for key in its order. `practice`, `drill` and `steel` live on a practice file only, which is never saved.
 
+use crate::haul::Haul;
 use crate::json::{Text, Value, Writer};
 use crate::maths::clamp;
 use crate::tables::{CHECKPOINTS, FACTION_KEYS, Gun, LOOK_DEFAULTS, LOOK_OPTIONS, Step};
@@ -16,6 +17,8 @@ pub struct Profile {
     /// The team tags recovered, a bit each.
     pub tags: u32,
     pub alias: String,
+    /// Service recorded for the deployed soldier. Older files start at Recruit.
+    pub soldier_service_points: u32,
     /// Each part of the look, in `LOOK_OPTIONS`'s order.
     pub look: [u32; 7],
     pub origin: u32,
@@ -31,8 +34,10 @@ pub struct Profile {
     pub steel: Option<bool>,
     /// The frags carried into the vault, set on entering it.
     pub vault_frags: Option<u32>,
-    /// The optional pack recovered in the first hangar.
+    /// The boost pack fitted by an orbital call, including legacy fitted packs.
     pub boost_pack: bool,
+    /// Personal equipment and supplies, kept separate until extraction.
+    pub haul: Haul,
 }
 
 impl Profile {
@@ -44,6 +49,7 @@ impl Profile {
             seen_vault: false,
             tags: 0,
             alias: String::new(),
+            soldier_service_points: 0,
             look: LOOK_DEFAULTS,
             origin: 0,
             path: 0,
@@ -56,6 +62,7 @@ impl Profile {
             steel: None,
             vault_frags: None,
             boost_pack: false,
+            haul: Haul::default(),
         }
     }
 
@@ -115,6 +122,10 @@ impl Profile {
         if let Some(frags) = self.vault_frags {
             out.whole("vaultFrags", frags);
         }
+        if self.soldier_service_points != 0 {
+            out.whole("soldierServicePoints", self.soldier_service_points);
+        }
+        self.haul.write(out);
         out.close("}");
     }
 }
@@ -141,6 +152,11 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     }
     let mut file = Profile::new_file();
     alias.clone_into(&mut file.alias);
+    file.soldier_service_points = raw
+        .get("soldierServicePoints")
+        .and_then(Value::number)
+        .filter(|points| (0.0..=f64::from(u32::MAX)).contains(points) && is_integer(*points))
+        .map_or(0, whole);
     file.tags = raw.get("tags").and_then(Value::number).filter(|tags| is_integer(*tags)).map_or(0, |tags| {
         // `tags & 7`: the low three bits of the whole number, its sign as two's complement gives them.
         let low = libm::fmod(tags, 8.0);
@@ -176,6 +192,9 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     } else {
         save
     };
+    if let Some(haul) = raw.get("haul") {
+        file.haul = Haul::read(haul, file.save.combat() || file.save == Step::Search);
+    }
     Some(file)
 }
 
@@ -186,8 +205,7 @@ fn is_integer(number: f64) -> bool {
 
 /// A whole number from 0 up, as the bounds above leave it.
 fn whole(number: f64) -> u32 {
-    // Every caller hands a whole number between 0 and 8.
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a small whole number")]
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "callers bound whole numbers to u32")]
     let value = number as u32;
     value
 }

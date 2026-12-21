@@ -183,7 +183,7 @@ export class OrbitDialogue {
     // Field notices are unvoiced. Let the room identify the source, without
     // parsing the caption text or turning a receipt into a speaker.
     const notice =
-      (note?.who === 'Suit' && step === 'breach') ||
+      note?.who === 'Suit' ||
       (note?.who === 'Visor' && (step === 'breach' || step === 'survivors' || step === 'vault'));
     if (note?.tag && (fallen || wrist || run.dead)) this.mutedTag = note.born;
     else if (!note?.tag) this.mutedTag = -Infinity;
@@ -259,13 +259,13 @@ export class OrbitDialogue {
     } else if (step === 'throw') {
       if (run.support?.selected === 1) {
         if (!this.active && !wrist) {
-          this.active = { who: 'Gatling', text: 'Armed. Aim and throw the beacon.', born: t, end: t + 3.9, tag: null };
+          this.active = { who: 'Gatling', text: 'Armed. Aim down the lane.', born: t, end: t + 3.9, tag: null };
         }
         line = this.active && t < this.active.end ? this.active : null;
       } else {
         this.active = null;
         if (note?.who === 'Venn' && age < 6.5)
-          line = { ...note, text: 'Open Orbitals on your wrist. Arm the Gatling, then throw the beacon.' };
+          line = { ...note, text: 'Aim down the lane. Open Orbitals and choose Gatling to call it in.' };
       }
     } else if (step === 'inbound') {
       // Release is 0.66 s into the throw. The lock comes later.

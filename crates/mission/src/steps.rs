@@ -7,7 +7,7 @@ use crate::maths::max;
 use crate::parts::{Action, Look, Ordnance, Status};
 use crate::profile::{Profile, path_starter, valid_alias};
 use crate::run::Run;
-use crate::tables::{FACTION_KEYS, Gun, Kind, Step};
+use crate::tables::{FACTION_KEYS, Gun, Kind, LOOK_OPTIONS, Step};
 use alloc::borrow::ToOwned;
 
 impl Run {
@@ -30,6 +30,7 @@ impl Run {
     /// `start(stage)`: a checkpoint's room as it is first entered, with the kit it hands back.
     pub fn start(&mut self, stage: Step) {
         let resume = stage.checkpoint();
+        self.loot = crate::loot::Field::default();
         self.frag = None;
         self.frags = if self.profile.drill { 2 } else { 0 };
         if stage == Step::Vault {
@@ -111,6 +112,7 @@ impl Run {
     /// `enter(next)`.
     pub fn enter(&mut self, next: Step) {
         let prev = self.step;
+        self.loot.enter(prev, next, self.n);
         if !matches!(next, Step::Pad | Step::Siege) {
             self.disarm();
         }
@@ -297,6 +299,9 @@ impl Run {
             self.note = None;
             self.reset_player(-10.2, -3.25);
             self.venn("Easy. Let me get a look at you.", 4.0);
+            if prev == Step::Transit {
+                self.profile.secure_haul();
+            }
             self.profile.cleared = true;
             self.checkpoint(Step::Orbit);
         }
@@ -378,6 +383,18 @@ impl Run {
         temp
     }
 
+    /// The local crew desk can also return a change in orbit, while the player is off the pause menu.
+    fn can_dress(&self) -> bool {
+        if self.dead || self.profile.practice || self.profile.drill || !valid_alias(&self.profile.alias) {
+            return false;
+        }
+        if self.step == Step::Orbit || self.debriefed() {
+            return self.profile.cleared && self.profile.save == Step::Orbit;
+        }
+        self.paused
+            && (self.step.manual() || matches!(self.step, Step::Radio | Step::Awaken | Step::Emerge | Step::Meeting))
+    }
+
     /// Applies one act, where the shell would offer it.
     pub fn act(&mut self, act: &Act) {
         match act {
@@ -405,6 +422,16 @@ impl Run {
                 self.profile.look[..5].copy_from_slice(&look[..5]);
                 self.checkpoint(Step::History);
                 self.enter(Step::Eyes);
+            }
+            Act::Wardrobe { outfit, headset }
+                if self.can_dress()
+                    && *outfit < LOOK_OPTIONS[6].1
+                    && *outfit != 3
+                    && *headset < LOOK_OPTIONS[5].1
+                    && self.profile.look[5..] != [*headset, *outfit] =>
+            {
+                self.profile.look[5..].copy_from_slice(&[*headset, *outfit]);
+                self.save();
             }
             Act::EditLook { origin, path } if self.step == Step::History => {
                 (self.profile.origin, self.profile.path) = (*origin, *path);

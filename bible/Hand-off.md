@@ -8,6 +8,19 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
+- Apply [[Stargrim Reuse Law]] to each change. Verify the approved source and test its live connection.
+- Apply [[Stargrim UI Consistency Law]] to every UI change. Use Starfarer UI 05 R5 for menus and inspection.
+- Starfarer reads all four trait slots stored by v18 (handling, field skill, habit and conditioning).
+  [[Game Design]] specifies three traits. Keep the live record intact until the owner resolves the difference.
+  The ID separates injury history, fitted bionics, active effects and training. Debrief settles new injuries
+  and service points. Both experience bars show progress within the current service rank.
+- **ChatGPT's interface UI 01 to 09 is in**: the field HUD (portrait, vitals, compass, weapon, buffs, Utility and
+  Throw, pickups), the wrist's map and tasks, Orbitals on a held Q or the pad's Up, and pause's Starfarer, Commander,
+  Social and Settings tabs, with the mission's loot and haul. The room must still supply the controlled Starfarer,
+  rolled weapons and live perks, so the buffs show none in play; Union, feats and Commander XP are deferred. The
+  mission's WebAssembly is built for size to stay in its budget, which makes a campaign run about 12% slower
+  (measured offline). Checked on four screens headless; not yet on a real phone.
+
 - **The workflow from now on**: the owner builds in ChatGPT and sends its pull requests over, and Claude integrates each
   ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[Integrating a ChatGPT Pull Request]]), settling where
   ChatGPT's work disagrees with itself ([[Claude Settles Where ChatGPT's Work Disagrees With Itself]]).

@@ -144,7 +144,7 @@ export class SoundHost {
           this.score.pause(this.pageHidden || this.gamePaused);
           break;
         case 'volume':
-          this.score.volume(command.level, command.speech);
+          this.score.volume(command.level, command.speech ?? 1, command);
           break;
         default:
           unhandled(command);

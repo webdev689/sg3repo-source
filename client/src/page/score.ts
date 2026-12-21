@@ -1,6 +1,6 @@
 // The mission and the game share the page's context, mixer, studio masters and voice budget.
-import type { BlurbLine, FallSound, RescueSound, ScoreCommand } from '../platform/messages.ts';
-import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn } from './scoreMixer.ts';
+import type { BlurbLine, FallSound, MixLevels, RescueSound, ScoreCommand } from '../platform/messages.ts';
+import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn, applyMix } from './scoreMixer.ts';
 import type { Buses, Effect, Loop } from './scoreMixer.ts';
 import { RescueMix } from './rescueMix.ts';
 import { AssaultSound } from './assaultSound.ts';
@@ -71,6 +71,7 @@ export class Score {
   private readonly focus = new SpeechFocus();
   private rescueMix: RescueMix | null = null;
   private readonly assault = new AssaultSound();
+  private channels: MixLevels = {};
   private speaker: BlurbPlayer | null = null;
   private target = '';
   private arrival: HomeScore | null = null;
@@ -97,7 +98,7 @@ export class Score {
     if (!this.audio) {
       this.audio = audio;
       try {
-        this.buses = wire(audio, this.level, this.voiceLevel);
+        this.buses = wire(audio, this.level, this.voiceLevel, this.channels);
         this.speaker = new BlurbPlayer(audio, this.buses.speech);
         this.bank = new AudioBank(audio, this.load, true);
         if (this.foley) this.aftermath('prepare');
@@ -393,8 +394,10 @@ export class Score {
     }
   }
 
-  /** Sets the master volume, from 0 to 1. */
-  volume(level: number, speech = this.voiceLevel): void {
+  /** These user gains survive a suspended context or a later first gesture.
+   * A complete preference message resets absent buses to their original levels. */
+  volume(level: number, speech = this.voiceLevel, mix: MixLevels = this.channels): void {
+    this.channels = applyMix(this.buses, this.audio?.currentTime ?? 0, mix);
     if (Number.isFinite(speech)) {
       this.voiceLevel = Math.max(0, Math.min(1, speech));
       if (this.audio && this.buses) {

@@ -96,10 +96,11 @@ pub enum Command {
     SelectSupply,
     SelectStrike,
     CancelOrbital,
+    SelectBoost,
 }
 
 impl Command {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::Skip,
         Self::Frag,
         Self::Ordnance,
@@ -114,6 +115,7 @@ impl Command {
         Self::SelectSupply,
         Self::SelectStrike,
         Self::CancelOrbital,
+        Self::SelectBoost,
     ];
 
     #[must_use]
@@ -133,6 +135,7 @@ impl Command {
             Self::SelectSupply => "selectSupply",
             Self::SelectStrike => "selectStrike",
             Self::CancelOrbital => "cancelOrbital",
+            Self::SelectBoost => "selectBoost",
         }
     }
 }
@@ -153,6 +156,11 @@ pub enum Act {
     /// The look confirmed.
     Look {
         look: [u32; 7],
+    },
+    /// Only the equipment indices of an existing Commander may change here.
+    Wardrobe {
+        outfit: u32,
+        headset: u32,
     },
     /// The history form's way back to the look, with the origin and path it shows, which it has already written.
     EditLook {
@@ -208,7 +216,8 @@ pub struct Input {
 impl Input {
     /// Input in `json` is `{x, z, turn, tilt, sprint, aim, fire, interact, look: [yaw, pitch], acts: [...]}`, every
     /// field optional. An act is a command's name, one of `begin`, `boardVessel`, `practiceVault`, `throwDrill`,
-    /// `steel` and `pause`, or a keyed object `{"account": alias}`, `{"look": {face, ...}}`, `{"history": {origin,
+    /// `steel` and `pause`, or a keyed object `{"account": alias}`, `{"look": {face, ...}}`,
+    /// `{"wardrobe": {outfit, headset}}`, `{"history": {origin,
     /// path}}`, `{"editLook": {origin, path}}`, `{"retry": flip}`, `{"options": {assist, story, steady}}` or
     /// `{"title": save}`. A number that is not finite reads as 0; anything else unknown is refused whole.
     #[must_use]
@@ -284,6 +293,16 @@ fn act(value: &Value) -> Option<Act> {
                 *part = whole(inner.get(key), count - 1)?;
             }
             Act::Look { look }
+        }
+        "wardrobe" => {
+            let Value::Object(fields) = inner else { return None };
+            let outfit = whole(inner.get("outfit"), LOOK_OPTIONS[6].1 - 1)?;
+            let headset = whole(inner.get("headset"), LOOK_OPTIONS[5].1 - 1)?;
+            // Outfit 3 is an old save alias for Envoy. Only canonical slots can be selected.
+            if fields.len() != 2 || outfit == 3 {
+                return None;
+            }
+            Act::Wardrobe { outfit, headset }
         }
         "history" => Act::History { origin: whole(inner.get("origin"), 8)?, path: whole(inner.get("path"), 5)? },
         "editLook" => Act::EditLook { origin: whole(inner.get("origin"), 8)?, path: whole(inner.get("path"), 5)? },

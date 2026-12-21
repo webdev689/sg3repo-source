@@ -92,6 +92,9 @@ fn act_json(act: &Act) -> String {
                 LOOK_OPTIONS.iter().zip(look).map(|((key, _), part)| format!("\"{key}\":{part}")).collect();
             named("look", format!("{{{}}}", parts.join(",")))
         }
+        Act::Wardrobe { outfit, headset } => {
+            named("wardrobe", format!("{{\"outfit\":{outfit},\"headset\":{headset}}}"))
+        }
         Act::EditLook { origin, path } => named("editLook", pair(*origin, *path)),
         Act::History { origin, path } => named("history", pair(*origin, *path)),
         Act::Retry { flip_damage } => named("retry", flip_damage.to_string()),

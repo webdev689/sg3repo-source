@@ -158,6 +158,11 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 #skip button span{margin-left:.38cqw;color:var(--sand)}
 #loading{display:flex;align-items:center;justify-content:center;background:#070b11;font:1.36cqw DM;color:var(--ice);letter-spacing:.16em;padding:10%;text-align:center}
 .sr{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.end .pRecovered{padding:.65cqw 1cqw;background:#0a1421e8;border-left:.2cqw solid var(--ice);text-transform:uppercase;font:1.18cqw DM;color:var(--ice)}
+.end .pRecovered ul{list-style:none;padding:0;margin:.36cqw 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3cqw 1.6cqw;color:var(--fg);text-transform:none}
+.end .pRecovered li{display:flex;align-items:center;gap:.48cqw}
+.end .pRecovered svg{height:1.5cqw;width:1.5cqw}
+.end .pRecovered strong{margin-left:auto;color:var(--sand)}
 .end .tags{display:flex;gap:.48cqw;align-items:center;font:1.23cqw DM;text-transform:uppercase;color:var(--sand);margin:.86cqw 0}
 .end .tags span{margin-right:.64cqw;color:var(--fg)}
 .tags b{height:1.19cqw;width:.75cqw;border:.14cqw solid #a9baca;transform:skewX(-14deg)}
@@ -182,12 +187,12 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel #memory{font-size:1.58cqw}
  #panel .issue{height:4.5cqw}
  #panel .choice>.l:before,#panel .choice>.r:before{width:1cqw;height:1cqw}
- #panel button:not(.primary,.l,.r,[data-pick],.link){font-size:1.48cqw;min-height:5.25cqw}
+ #panel:where(:not(.view-paused)) button:not(.primary,.l,.r,[data-pick],.link){font-size:1.48cqw;min-height:5.25cqw}
  #panel.view-account .note{font-size:1.58cqw}
  #panel .controls{font-size:1.41cqw}
  #panel .controls tr{height:2.94cqw}
- #panel .choice>span,#panel .note,#panel .controls thead th,#panel .fieldhead,#panel .badge,#panel .gauge,#panel .issue{font-size:1.4cqw}
- #panel .choice output,#panel button.primary,#panel .check,#panel p:not(.note){font-size:1.7cqw}
+ #panel .choice>span,#panel .note,#panel:where(:not(.view-paused)) .controls thead th,#panel .fieldhead,#panel .badge,#panel .gauge,#panel .issue{font-size:1.4cqw}
+ #panel .choice output,#panel button.primary,#panel .check,#panel:where(:not(.view-paused)) p:not(.note){font-size:1.7cqw}
  #panel .choice>.l,#panel .choice>.r,#panel button.primary{min-height:5.3cqw}
  #panel .at-skin,#panel .at-color{grid-template-columns:9cqw 14cqw 4cqw 10cqw 4cqw}
  #panel .at-origin,#panel .at-path{grid-template-columns:1fr 4cqw 19cqw 4cqw}

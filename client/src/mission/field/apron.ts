@@ -90,7 +90,7 @@ export function relayTrail(g: G, depth: (x: number, z: number) => number) {
     }
   }
 }
-const fence = [
+export const fence = [
   [-45, -142, 90, 0, 21],
   [-45, -142, 0, 56, 12],
   [45, -142, 0, 56, 12],

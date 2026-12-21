@@ -31,7 +31,7 @@ test('the opening marker leads to the yellow line and then the seam until the fr
   ]);
   assert.match(passageHint(run, false, false), /^G /);
   assert.match(passageHint(run, false, true), /^RB /);
-  assert.match(passageHint(run, true, false), /^FRAG /);
+  assert.match(passageHint(run, true, false), /^THROW /);
   run.p.x = -18;
   assert.match(passageHint(run, false, false), /Back up/);
   assert.deepEqual(passage(run, -26, 196)[0], [-16, 196]);

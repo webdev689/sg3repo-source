@@ -1,4 +1,5 @@
 // Mixer connections, limiting and phase-preserving transitions shared by music and effects.
+import type { MixLevels } from '../platform/messages.ts';
 import type { Sample } from './audioBank.ts';
 import { ECHOES } from './scoreTables.ts';
 
@@ -25,6 +26,8 @@ export interface Loop extends Voice {
  *  rooms' loops. */
 export interface Buses {
   readonly master: GainNode;
+  readonly effects: GainNode;
+  readonly music: GainNode;
   readonly dry: GainNode;
   readonly field: GainNode;
   readonly rifles: GainNode;
@@ -47,6 +50,24 @@ export function gainOn(audio: BaseAudioContext, value: number, to: AudioNode): G
   const made = link(audio.createGain(), to);
   made.gain.value = value;
   return made;
+}
+
+// Sol Court shares the music setting but bypasses the mission's blast envelope.
+const homeGain = (music = 1) => 0.82 * music;
+
+/** Keep the same channel levels before audio unlock and while the mixer is running. */
+export function applyMix(buses: Buses | null, time: number, mix: MixLevels): MixLevels {
+  const gain = (value = 1) => (Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1);
+  const effects = gain(mix.effects),
+    music = gain(mix.music),
+    ambience = gain(mix.ambience);
+  if (buses) {
+    buses.effects.gain.setTargetAtTime(effects, time, 0.015);
+    buses.music.gain.setTargetAtTime(music, time, 0.015);
+    buses.roomBus.gain.setTargetAtTime(ambience, time, 0.015);
+    buses.home.gain.setTargetAtTime(homeGain(music), time, 0.015);
+  }
+  return { effects, music, ambience };
 }
 
 /** The whole mix's limit, dBFS, as No Shores holds its own (its `game/uiSounds.ts`). A browser's limiter raises all
@@ -93,7 +114,7 @@ function ceilingOf(audio: BaseAudioContext, threshold: number, knee: number, to:
 }
 
 /** The score's buses on `audio`, its master at `level`. */
-export function wire(audio: BaseAudioContext, level: number, voiceLevel: number): Buses {
+export function wire(audio: BaseAudioContext, level: number, voiceLevel: number, levels: MixLevels = {}): Buses {
   // Every bus together is held under full scale rather than clipped; under it, as it was.
   const safety = link(audio.createWaveShaper(), audio.destination);
   safety.curve = SAFETY;
@@ -101,7 +122,9 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number)
   const top = ceilingOf(audio, MIX_TOP_DB, 0, gainOn(audio, MIX_KEPT, safety));
   const master = gainOn(audio, level, top);
   const out = gainOn(audio, SUM, master);
-  const dry = gainOn(audio, 0.946, ceilingOf(audio, EFFECTS_TOP_DB, 3, gainOn(audio, EFFECTS_KEPT, out)));
+  // Apply one user fader to both the limited dry signal and its separate room echoes.
+  const effects = gainOn(audio, levels.effects ?? 1, out);
+  const dry = gainOn(audio, 0.946, ceilingOf(audio, EFFECTS_TOP_DB, 3, gainOn(audio, EFFECTS_KEPT, effects)));
   const field = gainOn(audio, 1, dry);
   const rifles = gainOn(audio, 1, field);
   const motors = link(audio.createBiquadFilter(), field);
@@ -116,9 +139,10 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number)
   // Keep the casualty's close sounds and dialogue audible as the blast
   // swallows the room. This trim leaves speech and effect automation intact.
   const environment = gainOn(audio, 1, focus);
-  const score = gainOn(audio, 1, environment);
-  const roomBus = gainOn(audio, 1, environment);
-  const home = gainOn(audio, 0.82, focus);
+  const music = gainOn(audio, levels.music ?? 1, environment);
+  const score = gainOn(audio, 1, music);
+  const roomBus = gainOn(audio, levels.ambience ?? 1, environment);
+  const home = gainOn(audio, homeGain(levels.music), focus);
   const wet = audio.createGain();
   wet.gain.value = 0;
   const filter = link(audio.createBiquadFilter(), wet);
@@ -127,14 +151,14 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number)
   filter.Q.value = -1.5;
   dry.connect(filter);
   for (const [delay, level, pan] of ECHOES) {
-    const echo = gainOn(audio, level, out);
+    const echo = gainOn(audio, level, effects);
     const panner = link(audio.createStereoPanner(), echo);
     panner.pan.value = pan;
     const line = link(audio.createDelay(0.33), panner);
     line.delayTime.value = delay;
     wet.connect(line);
   }
-  return { master, dry, field, rifles, motors, speech, score, environment, roomBus, wet, focus, home };
+  return { master, effects, music, dry, field, rifles, motors, speech, score, environment, roomBus, wet, focus, home };
 }
 
 /** Start a fade at the value actually playing, even in the middle of another fade. */

@@ -197,10 +197,19 @@ to label that case.
 
 ## 3. Commander, soldiers and fireteam
 
+**Starfarer** is the in-universe name for an enlisted soldier. The plural is **Starfarers**. Recruit remains the
+initial service rank.
+The mission-only **Starfarer** tab shows the soldier currently under player control. Select their ID to inspect their
+birthplace, personality, handling, field skill, habit and conditioning. The Commander tab keeps the
+vessel commander's record.
+
+A Starfarer's **origin** means their place of birth. Each new Starfarer has a birthplace on Raum, recorded separately
+from their recruiting post, former trade and faction. Older service records without a birthplace show “Unrecorded”.
+
 | Role | Player control | Persistence |
 | --- | --- | --- |
 | Vessel commander | The player’s visible avatar on Raum and aboard the vessel. | The commander survives every deployment. |
-| Enlisted soldier | Each player controls one soldier at a time. Only the Last Stand rule below allows a change of soldier. | Soldiers have individual attributes, equipment loadouts, ranks and perks. They can suffer lasting injuries or die permanently. |
+| Starfarer | Each player controls one soldier at a time. Only the Last Stand rule below allows a change of soldier. | Soldiers have individual attributes, equipment loadouts, ranks and perks. They can suffer lasting injuries or die permanently. |
 
 ### Squad member personalities and effects
 

@@ -3,8 +3,11 @@
 // the menu from it.
 import type { Fallen, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
 import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
+import { currentEffects, type WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import { caption } from '../platform/directions.ts';
 import { tagLines } from '../mission/dialogue.ts';
+import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
+import { inMission } from '../platform/missionAccess.ts';
 import { tagAction } from '../mission/records.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { transmatGuide } from '../mission/scene/guidance.ts';
@@ -12,7 +15,7 @@ import { factionKeys, lostTeam, manual } from '../mission/scene/shared.ts';
 
 /** What the menus show of the mission's parts: each gun as the arms name it, and the crew's options for a look. */
 export interface Kit {
-  readonly guns: Readonly<Record<Gun, MenuGun>>;
+  readonly guns: Readonly<Record<Gun, MenuGun & Pick<GunCarried, 'interval' | 'reload'>>>;
   readonly options: Readonly<Record<string, readonly string[]>>;
 }
 
@@ -27,10 +30,23 @@ export function readTag(run: MissionState): (typeof lostTeam)[number] | null {
   return tagAction(run, run.profile.tags);
 }
 
+// A presentation snapshot travels alongside the run. It is never written back to the rules.
+export type FieldRun = MissionState & { readonly weaponEffects?: WeaponEffectSnapshot };
+
 /** `pauseGun(k)`'s reading of the gun `k`: null where it is not carried. */
-function carried(kit: Kit, run: MissionState, k: Gun | ''): GunCarried | null {
+function carried(kit: Kit, run: FieldRun, k: Gun | ''): GunCarried | null {
   if (!k || run.ammo[k] === undefined) return null;
-  return { ...named(kit, k), ammo: run.ammo[k], active: run.gun === k, action: run.action };
+  const active = run.gun === k;
+  const effects = active ? currentEffects(run.weaponEffects, k) : undefined;
+  const { interval, reload } = kit.guns[k];
+  return {
+    ...named(kit, k),
+    ...(interval && reload ? { interval, reload } : {}),
+    ammo: run.ammo[k],
+    active,
+    ...(effects && { effects }),
+    action: run.action,
+  };
 }
 
 /** How the player last played, as the pause menu words its keys. */
@@ -38,6 +54,20 @@ export interface Played {
   readonly touch: boolean;
   readonly pad: boolean;
   readonly storable: boolean;
+  readonly localCrew?: boolean;
+}
+
+/** The wreck's opening and the identity forms always use the original militia kit. */
+export function canDress(run: MissionState): boolean {
+  const { step, profile } = run;
+  return (
+    !run.dead &&
+    !!profile.alias &&
+    !profile.practice &&
+    !profile.drill &&
+    (step !== 'orbit' || (profile.cleared && profile.save === 'orbit')) &&
+    (manual.includes(step) || step === 'radio' || step === 'awaken' || step === 'emerge' || step === 'meeting')
+  );
 }
 
 /** Use the same performed scripts for recovered tags in the log as on the radio. */
@@ -51,7 +81,17 @@ export function recordingLog(alias: string): Fallen[] {
 }
 
 /** The pause menu's look at `run`, played on `profile` as `played`, its parts named from `kit`. */
-export function pausedOf(kit: Kit, run: MissionState, profile: MissionFile, played: Played): Paused {
+export function pausedOf(
+  kit: Kit,
+  run: FieldRun,
+  profile: MissionFile,
+  played: Played,
+  focus?: 'utility' | 'buffs',
+  court?: SocialSnapshot,
+): Paused {
+  const field = inMission(run.step, profile.practice, profile.drill);
+  const haul = field ? profile.haul : undefined;
+  const bank = profile.haul?.bank;
   const live = run.host.filter((enemy) => enemy.hp > 0);
   const recover = readTag(run);
   const linked = run.sites.filter((site) => site.linked).length;
@@ -60,9 +100,17 @@ export function pausedOf(kit: Kit, run: MissionState, profile: MissionFile, play
     (run.step === 'pad' && linked === 2 && !live.length) || ['siege', 'strafe', 'extract'].includes(run.step);
   return {
     kind: 'paused',
+    ...(field && focus === 'utility' && { focus }),
+    ...(field && focus === 'buffs' && { inspectBuffs: true }),
+    ...(court
+      ? { social: court, openSocial: true }
+      : run.step === 'orbit' && { social: soloRoster(profile.alias, 'orbit', 'Iron Vow') }),
+    ...(played.localCrew && !profile.practice && !profile.drill && { localCrew: true }),
     ...(run.furthestZ !== undefined && { furthestZ: run.furthestZ }),
     step: run.step,
     alias: profile.alias,
+    commanderLook: { ...profile.look },
+    canDress: canDress(run),
     save: profile.save,
     storable: played.storable,
     practice: !!profile.practice,
@@ -73,7 +121,6 @@ export function pausedOf(kit: Kit, run: MissionState, profile: MissionFile, play
     starter: profile.starter,
     origin: profile.origin,
     path: profile.path,
-    outfit: kit.options['outfit']?.[profile.look.outfit] ?? '',
     live: live.length,
     linked,
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
@@ -82,8 +129,8 @@ export function pausedOf(kit: Kit, run: MissionState, profile: MissionFile, play
     recover: recover && { id: recover.id, name: recover.name },
     wave: run.wave,
     note: run.note && { who: run.note.who, text: run.note.text },
-    primary: carried(kit, run, profile.starter),
-    support: carried(kit, run, 'Gatling'),
+    primary: field ? carried(kit, run, profile.starter) : null,
+    support: field ? carried(kit, run, 'Gatling') : null,
     ...(run.support && {
       orbital: run.support.flight?.slot ?? run.support.selected,
       ...(run.support.flight && { flightAge: run.support.flight.age }),
@@ -92,11 +139,24 @@ export function pausedOf(kit: Kit, run: MissionState, profile: MissionFile, play
     frags: run.frags,
     age: run.age,
     time: run.t,
-    canOperate: manual.includes(run.step) && !!run.gun && (run.action === 'idle' || run.action === 'fire'),
+    canOperate: field && manual.includes(run.step) && !!run.gun && (run.action === 'idle' || run.action === 'fire'),
+    ...(haul && { haul: { bank: haul.bank, field: haul.field } }),
+    ...(!haul &&
+      !profile.practice &&
+      !profile.drill && {
+        commandBank: { credits: bank?.credits ?? 0, alloy: bank?.alloy ?? 0, shards: bank?.shards ?? 0 },
+      }),
     boost: profile.boostPack ? Math.round((run.p.motion?.charge ?? 0) * 100) : null,
     hp: run.p.hp,
     stamina: run.p.stam,
     tired: run.p.tired,
+    ...(field && {
+      hurt: run.hurt,
+      aim: run.aim,
+      dead: Number(run.dead),
+      repair: run.repair,
+      amount: (run.incoming?.at(-1)?.born ?? -1) < run.repair ? (run.amount ?? 0) : 0,
+    }),
     team: recordingLog(profile.alias),
   };
 }
@@ -127,6 +187,11 @@ export function menuOf(
     case 'defeat':
       return { kind, respawn: run.respawn };
     case 'complete':
-      return { kind, tags: profile.tags, practice: !!profile.practice };
+      return {
+        kind,
+        tags: profile.tags,
+        practice: !!profile.practice,
+        ...(profile.haul && !profile.practice && !profile.drill && { bank: profile.haul.bank }),
+      };
   }
 }

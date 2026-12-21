@@ -75,6 +75,7 @@ pub struct Run {
     pub step_timer: f64,
     pub door: f64,
     pub kills: u32,
+    pub(crate) loot: crate::loot::Field,
     pub alarm: f64,
     /// When each store was used, by id.
     pub used: [Option<f64>; 11],
@@ -175,6 +176,7 @@ impl Run {
             step_timer: 0.0,
             door: 0.0,
             kills: 0,
+            loot: crate::loot::Field::default(),
             alarm: 0.0,
             used: [None; 11],
             repair: -5.0,

@@ -1,7 +1,11 @@
+import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { RescueState, SoldierState } from '../rules/mission.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
 // The rules write it as JSON with exactly these names; the scene draws from that object. The particles `fx` are the
 // one part the rules do not make: they send a burst, and the page makes its particles (`scene/burst.ts`).
+
+import type { LootHaul } from '../platform/loot.ts';
+import type { MissionLoot } from './loot.ts';
 
 /** The mission's steps, in the order a campaign meets them. */
 export type Step =
@@ -295,6 +299,7 @@ export interface Site {
 /** The run, as the drawing reads it. */
 export interface Run {
   rescue?: RescueState | null;
+  readonly loot?: MissionLoot;
   step: Step;
   /** The mission's clock, seconds. */
   t: number;
@@ -309,6 +314,8 @@ export interface Run {
   action: Action;
   ammo: Partial<Record<Gun, number>>;
   gun: Gun | null;
+  /** Optional readout from the equipped weapon on this tick. */
+  weaponEffects?: WeaponEffectSnapshot;
   p: Player;
   host: Host[];
   /** Interleaved Fletcher rounds on the two rotary guns, null for an unmodified fire lane. */
@@ -348,14 +355,14 @@ export interface Run {
   }[];
   craters: { x: number; z: number; radius: number; depth: number }[];
   support?: {
-    selected: 0 | 1 | 2 | 3;
+    selected: 0 | 1 | 2 | 3 | 4;
     available: boolean[];
     cooldown: number[];
     strikes: number;
     flight: null | { slot: number; age: number; x: number; z: number };
     crate: null | { x: number; z: number };
     target: null | { x: number; z: number };
-    impact: null | { slot: 2 | 3; x: number; z: number; age: number };
+    impact: null | { slot: 2 | 3 | 4; x: number; z: number; age: number };
   };
   ordnance: 'locked' | 'ready' | 'inbound' | 'spent';
   thrown: Thrown | null;
@@ -407,6 +414,9 @@ export interface Look {
 /** The player's file, as `newFile()` makes it. `practice`, `drill` and `steel` live only in memory. */
 export interface Profile {
   rescueDone?: true;
+  /** Points on the deployed soldier’s service record. Legacy recruits start at zero. */
+  readonly soldierServicePoints?: number;
+  readonly haul?: LootHaul;
   version: 3;
   seenVault: boolean;
   /** The recovered tags, a bit each. */
@@ -429,6 +439,11 @@ export interface Profile {
 
 /** The player's settings: reduced motion, aim assist, reduced damage, the volume and the look speed. */
 export interface Prefs {
+  hitMarkers?: boolean;
+  blood?: boolean;
+  damageFlash?: number;
+  largeCaptions?: boolean;
+  shake?: number;
   steady: boolean;
   assist: boolean;
   story: boolean;

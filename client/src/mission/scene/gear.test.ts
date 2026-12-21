@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Run } from '../run.ts';
+import { equipment, equipmentTarget, fieldStrip, stripTarget } from './gear.ts';
+import { edges, REF_SCREEN } from './screen.ts';
+import { fragClock } from './shared.ts';
+
+function yard() {
+  return {
+    step: 'pad',
+    action: 'idle',
+    frags: 2,
+    p: { x: 0, z: -88 },
+    ordnance: 'locked',
+    aim: 0,
+    dead: 0,
+    support: {
+      selected: 0,
+      available: [false, true, true, true],
+      cooldown: [0, 0, 0, 0],
+      strikes: 1,
+      flight: null,
+      target: null,
+      crate: null,
+      impact: null,
+    },
+  } as Run;
+}
+const field = { medkit: [1, 0, 2, 0, 1], plate: [99], credits: 78, alloy: 4 };
+const haul = { field, bank: { ...field, medkit: [50] } };
+
+test('Utility follows the field pack only and practice cannot borrow from the save', () => {
+  const run = yard();
+  assert.equal(equipment(run, { haul })?.stock, 4);
+  assert.equal(equipment(run, { haul, practice: true })?.stock, 0);
+  assert.equal(equipment(run, {})?.stock, 0);
+  assert.equal(equipment(run, { drill: true })?.frags, Infinity);
+  run.step = 'search';
+  assert.equal(equipment(run, { haul }), null);
+});
+test('a last throw keeps the live fuse visible until detonation, including across a step change', () => {
+  const run = yard();
+  run.frags = 0;
+  run.action = 'frag';
+  assert.ok(equipment(run, {})?.drawing);
+  run.frag = { age: 0.5 } as Run['frag'];
+  run.action = 'idle';
+  run.step = 'extract';
+  assert.equal(equipment(run, {})?.fuse, fragClock.fuse - 0.5);
+  run.frag!.age = fragClock.fuse;
+  assert.equal(equipment(run, {}), null);
+  run.step = 'pad';
+  assert.equal(equipment(run, {})?.frags, 0);
+  assert.equal(equipment(run, {})?.fuse, null);
+});
+test('one small control strip follows active inputs in the lower right corner', () => {
+  const run = yard();
+  for (const e of [
+    edges(REF_SCREEN),
+    edges({ width: 935, height: 432, safe: [0, 18, 7, 21] }),
+    edges({ width: 768, height: 512, safe: [12, 27, 18, 19] }),
+  ]) {
+    for (const mode of ['keys', 'touch', 'pad'] as const) {
+      const strip = fieldStrip(run, {}, e, mode);
+      assert.ok(strip.x >= 269 + e.l);
+      assert.ok(Math.abs(strip.x + strip.width * strip.scale - (755 + e.r)) <= 0.5);
+      assert.equal(strip.y + strip.height, 419 + e.b);
+      assert.equal(stripTarget(strip, 384 + e.x, 24 + e.t), null);
+      assert.deepEqual(
+        strip.cells.map((c) => c.key),
+        mode === 'touch' ? [''] : mode === 'keys' ? ['M', 'I'] : ['VIEW', 'START'],
+      );
+      let left = 3;
+      for (const cell of strip.cells) {
+        const x = strip.x + (left + cell.width / 2) * strip.scale;
+        assert.equal(stripTarget(strip, x, strip.y + 12), cell.target);
+        left += cell.width;
+      }
+    }
+  }
+});
+test('the lower strip leaves orbitals to their own tab, including during a cooldown', () => {
+  const run = yard(),
+    edge = edges(REF_SCREEN);
+  const labels = () => fieldStrip(run, {}, edge, 'keys').cells.map((c) => c.label);
+  assert.deepEqual(labels(), ['MAP', 'STARFARER']);
+  run.support!.selected = 2;
+  assert.deepEqual(labels(), ['MAP', 'STARFARER']);
+  run.support!.selected = 0;
+  run.support!.available.fill(false);
+  run.support!.cooldown = [0, 8.2, 10, 0];
+  assert.deepEqual(labels(), ['MAP', 'STARFARER']);
+  run.support!.flight = { slot: 2, age: 0.6, x: 4, z: 4 };
+  assert.deepEqual(labels(), ['MAP', 'STARFARER']);
+  run.p.motion = { ledge: 1.5 } as NonNullable<Run['p']['motion']>;
+  assert.deepEqual(labels(), ['MAP', 'CLIMB']);
+});
+
+test('boost shortcut follows the same exhaustion gate as movement', () => {
+  const run = yard();
+  run.p.motion = { kind: 'jump', charge: 1, ledge: 0 } as NonNullable<Run['p']['motion']>;
+  run.p.stam = 20;
+  run.p.tired = true;
+  const shortcut = () => fieldStrip(run, { boostPack: true }, edges(REF_SCREEN), 'keys').cells[1]?.label;
+  assert.equal(shortcut(), 'STARFARER');
+  run.p.tired = false;
+  assert.equal(shortcut(), 'BOOST');
+});
+
+test('practice hides utility and replaces the field shortcut with ordinary pause', () => {
+  const run = yard(),
+    edge = edges(REF_SCREEN);
+  for (const file of [{ practice: true }, { drill: true }]) {
+    assert.equal(equipment(run, { ...file, haul })?.utility, false);
+    for (const mode of ['keys', 'pad'] as const) {
+      const shortcut = fieldStrip(run, file, edge, mode).cells.at(-1)!;
+      assert.equal(shortcut.label, 'PAUSE');
+      assert.equal(shortcut.key, mode === 'keys' ? 'P' : 'START');
+      assert.equal(shortcut.target, 'p');
+    }
+  }
+  assert.equal(equipmentTarget(edge, 203, 353, true, true, true, false), null);
+  assert.equal(equipmentTarget(edge, 203, 401, true, true, true, false), 'g');
+});
+
+test('the gun, utility and throw hit areas match the inset artwork', () => {
+  const e = edges({ width: 936, height: 432, safe: [0, 25, 8, 21] });
+  const target = (x: number, y: number, on = true) => equipmentTarget(e, x + e.l, y + e.b, on, on, on);
+  assert.equal(target(21, 353), 'x');
+  assert.equal(target(136, 400), 'r');
+  assert.equal(target(203, 353), 'f');
+  assert.equal(target(203, 401), 'g');
+  assert.equal(target(203, 379), null);
+  assert.equal(target(224, 407), 'g');
+  assert.equal(target(225, 407), null);
+  assert.equal(target(239, 352), null);
+  assert.equal(target(203, 401, false), null);
+  assert.equal(target(21, 354, false), null);
+});

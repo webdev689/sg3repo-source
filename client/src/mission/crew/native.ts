@@ -5,44 +5,8 @@ import type { Look } from './look.ts';
 export const width = 96;
 export const height = 80;
 export const pivot = [48, 72] as const;
-export type Vec = [number, number, number];
-export type Clip = 'idle' | 'walk' | 'sprint' | 'talk' | 'salute' | 'wave';
-export interface Limb {
-  side: number;
-  shoulder: Vec;
-  E: Vec;
-  P: Vec;
-  hand: Vec;
-  palm: boolean;
-  A: Vec;
-  K?: Vec;
-  B?: Vec;
-  foot: [Vec, Vec][] | null;
-}
-export interface Pose {
-  hip: Vec;
-  sh: Vec;
-  neck: Vec;
-  hp: [number, number];
-  limbs: [Limb, Limb];
-}
-
-type Stamp = [number, number, string[]] | null;
-export interface Rig {
-  bones: Record<Clip, Pose[][]>;
-  timing: Record<Clip, { frames: number; ms: number; travelPx?: number; play: 'hold' | 'loop' | 'once' }>;
-  boots: number[][];
-  skin: Vec[][];
-  ramps: { graphiteCloth: string[]; leather: string[]; rubber: string[] };
-  crew: { firstRow: number; styles: number[][][][]; talkFrames: number[]; talkShade: number };
-  ink: Record<string, number>;
-  caps: string[][][];
-  pigment: number[][];
-  wraps: [number, string][][];
-  cuts: Stamp[][];
-  farPart: Stamp[];
-  knots: Stamp[];
-}
+import type { Clip, Rig, Stamp } from '../../platform/portrait/rig.ts';
+export { validateRig, type Clip, type Limb, type Pose, type Vec, type Rig } from '../../platform/portrait/rig.ts';
 
 export interface Uniform {
   tone: number;
@@ -63,27 +27,6 @@ export function wardrobe(look: Look): Uniform {
     hat: look.headset,
     outfit: look.outfit,
   };
-}
-
-export function validateRig(data: Rig): Rig {
-  if (
-    data.crew.styles.length !== 36 ||
-    data.crew.firstRow !== 19 ||
-    data.skin.length !== 6 ||
-    data.caps.length !== 4 ||
-    data.boots.length !== 8 ||
-    data.timing.walk.travelPx !== 36 ||
-    !(['idle', 'walk', 'sprint', 'talk', 'salute', 'wave'] as const).every((clip) => {
-      const rows = data.bones[clip];
-      return (
-        data.timing[clip].ms > 0 &&
-        rows.length === data.timing[clip].frames &&
-        rows.every((group) => group.length === 8 && group.every((pose) => pose.limbs.length === 2))
-      );
-    })
-  )
-    throw Error('Incomplete Commander rig');
-  return data;
 }
 
 /** Times are seconds. The six clips retain their frame durations and their hold, loop and one-shot rules. */

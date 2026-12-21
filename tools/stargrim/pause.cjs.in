@@ -1,0 +1,455 @@
+// Stargrim UI 08. Original Pause v2 pixel strips with the final framed patterns.
+// The art worker needs only the static landscape. Draw the selected sixteen
+// strips on the same 192 by 48 grid used by the glyph and banner selectors.
+'use strict'
+const ink='#060a14'
+const cells=[[0,0],[1,1],[4,5],[6,6],[5,3],[0,8],[2,7],[5,9],[1,10],[2,4],[3,11],[4,12],[7,13],[1,2],[8,14],[0,15]]
+const width=768,height=192
+const pixels=Buffer.alloc(width*height*4)
+function board(id, draw){
+  const left=(id%4)*192,top=(id>>2)*48
+  const ctx={globalAlpha:1}
+  let prev=0
+  function box(x,y,w,h,c){
+    x=Math.round(x);y=Math.round(y)
+    const rgb=c===undefined?prev:parseInt(c.slice(1),16)
+    prev=rgb
+    const alpha=Math.floor(ctx.globalAlpha*255)
+    for(let v=Math.max(0,y);v<Math.min(48,y+h);v++){
+      for(let u=Math.max(0,x);u<Math.min(192,x+w);u++){
+        const i=4*((top+v)*width+left+u)
+        for(let j=0;j<3;j++){
+          const color=(rgb>>(16-8*j))&255
+          pixels[i+j]=Math.round(color*alpha/255)+Math.round(pixels[i+j]*(255-alpha)/255)
+        }
+        pixels[i+3]=255
+      }
+    }
+  }
+  draw(ctx,box,(x,y,c)=>box(x,y,1,1,c))
+}
+  const colors = [
+    ['#f5c580','#263b58'], ['#ff7e6a','#572132'], ['#a3dcff','#153a76'], ['#b2efa7','#174938'],
+    ['#e7c3ff','#45316a'], ['#ffab57','#64311f'], ['#72efdc','#134550'], ['#d4dce4','#33404e'],
+    ['#ffadcc','#631f46'], ['#f4f68c','#435026']
+  ]
+  const {abs,round,floor,min,max,sqrt,sin,cos,PI}=Math
+  function mix(a,b,t){
+    t=min(1,max(0,t))
+    let x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16),v=0
+    for(let i=0;i<=16;i+=8)v|=round(((x>>i)&255)*(1-t)+((y>>i)&255)*t)<<i
+    return '#'+v.toString(16).padStart(6,'0')
+  }
+  function line(pixel,x,y,u,v,c) {
+    const n=max(1,abs(x-u),abs(y-v))
+    for(let i=0;i<=n;i++)pixel(round(x+(u-x)*i/n),round(y+(v-y)*i/n),c)
+  }
+  function strip(id,pal,pattern){
+    // Match the same location across personal glyphs. The herald is supplied separately.
+    board(id,(ctx,box,dot)=>{
+      const [a,b]=colors[pal],lit=mix(a,'#fff6dd',.72)
+      const dark=mix(ink,b,.54),shade=mix(ink,b,.26),cold=mix(b,'#83abd3',.24)
+      const ramp=[ink,shade,dark,b,cold,mix(cold,a,.27),mix(cold,a,.54),mix(cold,a,.76),a,lit]
+      let seed=954161+pattern*317
+      const rnd=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return floor(seed/4294967296*n)}
+      const draw=(x,y,u,v,k)=>line(dot,x,y,u,v,ramp[k])
+      function spark(x,y,n,k){
+        draw(x-n,y,x+n,y,k-3);draw(x,y-n,x,y+n,k-3)
+        dot(x,y,ramp[k])
+      }
+      function orb(x,y,r,k){
+        for(let h=-r;h<=r;h++){
+          const u=floor(sqrt(r*r-h*h));box(x-u,y+h,2*u+1,1,ramp[k])
+        }
+      }
+      function ridge(offset,base,k,rough){
+        let d=base
+        for(let x=0;x<192;x++){
+          const t=x+offset
+          const profile=base+3*sin(t*.11)+2*sin(t*.24)+5*sin(t*.05)
+          d+=(profile-d)*.48+rough*(rnd(5)-2)
+          box(x,d,1,48,ramp[k])
+          if(sin(t*.26)>.37&&rnd(6)>0)box(x,d,1,1+rnd(2),ramp[k+1])
+        }
+      }
+      box(0,0,192,48,shade)
+      // Dark nebular strata, tapering away from the crest end of the strip.
+      for(let y=0;y<48;y++)for(let x=0;x<192;x++){
+        const q=.72*sin(.077*x+.109*y)+.42*sin(.13*x+.16*y)+.19*sin(.31*x-.24*y)
+        const p=max(0,min(1,(x-36)/104))
+        const k=round(1.05+p*(1.09+q)+((x+3*y)%5===0?.2:0))
+        dot(x,y,ramp[max(0,min(4,k))])
+      }
+      for(let i=0;i<104;i++){
+        let x=rnd(192),y=rnd(48)
+        dot(x,y,ramp[x<97?2:3+rnd(4)])
+      }
+      if(pattern===0){
+        // Planet limb, broken bands of gas and a pair of inclined rings.
+        const cx=149,cy=23
+        function rings(front){
+          for(let j=0;j<=156;j++){
+            const t=j*PI/156, x=round(cx+34*cos(t)), y=round(cy-11*cos(t)+6.2*sin(t)*(front?1:-1))
+            dot(x,y+2,ramp[front?4:3])
+            dot(x,y+1,ramp[2])
+            dot(x,y,ramp[front?6:4])
+            dot(x,y-1,ramp[front?8:5])
+          }
+        }
+        rings(false)
+        for(let y=0;y<48;y++)for(let x=126;x<=172;x++){
+          const u=(x-cx)/18,v=(y-cy)/18,r=u*u+v*v
+          if(r>1.16)continue
+          const z=sqrt(max(0,1-r))
+          const light=-.65*u-.64*v-.51*z
+          const h=y+.27*(x-cx)+3*z
+          let k=light<-.38?1:light<0?2:light<.28?4:light<.5?6:7
+          if(sin(h*1.1)+sin(.67*h)>.65&&light>-.44)k++
+          if(r>.89&&light>.11)k=light>.42?9:7
+          if(r>1)k=light>.47?5:light>.02?3:1
+          dot(x,y,ramp[k])
+        }
+        rings(true)
+        orb(114,12,4,3);orb(113,11,3,6);orb(115,13,3,2)
+        spark(126,6,2,9);spark(180,33,2,7);spark(116,43,1,7)
+      }else if(pattern===1){
+        orb(156,21,19,4);orb(156,21,15,6);orb(156,21,13,8)
+        for(let i=0;i<17;i++)box(112+rnd(76),12+rnd(16),3+rnd(20),1,ramp[4+rnd(3)])
+        ridge(26,28,3,.85);ridge(6,33,2,1.1);ridge(80,39,1,1.05)
+        for(const [x,y,h] of [[171,11,29],[174,18,18],[167,21,21],[129,25,14]]){
+          draw(x,y,x,y+h,0);box(x-1,y+5,3,h-4,ink);box(x-2,y+9,5,h-8,shade)
+          draw(x-2,y+9,x-2,y+15,4);dot(x,y,a);box(x-1,y+7,2,1,ramp[7])
+        }
+        ridge(220,45,0,.63)
+        spark(129,8,1,8)
+      }else if(pattern===2){
+        for(let i=0;i<14;i++){
+          const x=110+rnd(62),y=12+rnd(30),n=min(182-x,floor((y-4)/.59),5+rnd(24))
+          draw(x,y,x+n,y-round(n*.59),3+rnd(2));dot(x,y,ramp[6])
+        }
+        for(const [x,y,n] of [[117,23,22],[152,31,30],[129,33,48],[158,14,16]]){
+          const h=round(n*.59)
+          draw(x,y+1,x+n,y-h,4);draw(x,y,x+n,y-h,5)
+          draw(x,y,x+n*.63,y-h*.63,7);draw(x,y,x+9,y-5,8)
+          spark(x,y,n>30?3:1,9);dot(x+1,y,lit)
+        }
+        ridge(12,42,2,.56);ridge(40,48,0,.77)
+      }else if(pattern===3){
+        for(let j=0;j<20;j++)box(109+rnd(57),6+rnd(18),8+rnd(18),1+rnd(3),ramp[3+rnd(3)])
+        for(let x=99;x<192;x+=4){
+          const h=13+rnd(13);box(x,48-h,4,h,ramp[2+rnd(2)])
+          if(rnd(2))box(x+1,50-h,2,1,ramp[5])
+        }
+        for(const [x,y,w] of [[127,12,4],[135,16,4],[151,5,7],[162,6,7],[172,19,4]]){
+          box(x,y,w,41,shade);box(x,y,1,34,cold)
+          box(x-1,y+2,w+2,2,ink);box(x-1,y+7,w+2,2,ink)
+          box(x,y,w-1,1,a);dot(x+1,y,lit)
+          draw(x+w,y+11,x+w+5,y+19,1)
+          for(let i=0;i<3;i++)box(x+1,y+11+i*3,w-2,1,ramp[i===0?7:3])
+        }
+        box(114,32,68,18,ink);box(124,28,24,9,shade);box(145,24,27,12,ink)
+        for(let i=0;i<51;i++)box(116+rnd(63),34+rnd(10),1+rnd(2),1,ramp[2+rnd(5)])
+        draw(109,32,160,21,3);draw(109,31,160,20,6)
+        for(let x=151;x<170;x+=4)box(x,28,2,3,ramp[6+rnd(3)])
+        for(let i=0;i<21;i++)dot(122+rnd(57),3+rnd(19),ramp[4+rnd(4)])
+      }else if(pattern===4){
+
+        const cx=150,cy=24
+        for(const r of [7,12,18,20])for(let i=0;i<320;i++){
+          if(r===20&&i%20<5)continue
+          const v=i*PI/160
+          dot(cx+r*cos(v),cy+r*sin(v),ramp[r===18?5:3])
+        }
+        for(let i=0;i<32;i++){
+          const v=i*PI/16
+          draw(cx+14*cos(v),cy+14*sin(v),cx+(i%4?15:17)*cos(v),cy+(i%4?15:17)*sin(v),i%4?4:6)
+        }
+        const nodes=[[112,33],[123,19],[133,26],[140,11],[150,24],[158,34],[171,19],[181,14]]
+        for(let i=1;i<nodes.length;i++)draw(...nodes[i-1],...nodes[i],5)
+        for(const [x,y] of nodes)spark(x,y,x===150?5:2,x===150?9:8)
+        draw(cx,12,cx,17,6);draw(143,cy,138,cy,6);draw(157,cy,162,cy,6);draw(cx,31,cx,36,6)
+        spark(177,37,1,7);spark(124,7,1,8)
+      }else if(pattern===5){
+        // The bright back arc is lensed up and over the dark centre.
+        for(let y=0;y<48;y++)for(let x=108;x<185;x++){
+          const dx=x-148,dy=y-24, r=sqrt(dx*dx+dy*dy), glow=rnd(9)===0?.8:0
+          const u=dx*.969-dy*.247,v=dx*.247+dy*.969
+          const warp=sqrt(max(0,1-u*u/289))
+          const band=v+2+13.5*warp
+          const swirl=sin(band*3.2+Math.atan2(v,u)*3.0+.15*r)
+          let k=0
+          if(r<20+glow)k=3
+          if(r<17+.6*swirl)k=4
+          if(abs(band)<6+glow&&r>13)k=max(k,4+round(swirl*.6))
+          if(abs(band)<2.75&&r>13)k=max(k,6+round(swirl))
+          if(abs(band)<1.4&&r>13)k=max(k,7+round(swirl))
+          if(r<14)k=r<11.7?2:6
+          if(r<12.7)k=r<11?0:8
+          if(r<11){dot(x,y,ink);continue}
+          if(abs(u)>30)k=max(0,k-round((abs(u)-30)*1.3));if(k)dot(x,y,ramp[min(9,k)])
+        }
+        for(let i=0;i<102;i++){
+          const x=112+rnd(68),u=x-148,y=24-u*.25+(rnd(2)?1:-1)*(5+rnd(5))
+          if(abs(u)>14)box(x,y,rnd(3)+1,1,ramp[3+rnd(3)])
+        }
+        // Foreground dust crosses the lower portion of the shadow.
+        for(let x=112;x<184;x++){
+          const u=x-148,h=24-u*.25+5.5*sqrt(max(0,1-u*u/1296))
+          const k=round(6*min(1,(abs(u)/36)**3)),varnish=rnd(3)===0?1:0
+          dot(x,h+5,ramp[3]);dot(x,h+3,ramp[4+varnish])
+          box(x,h-2,1,5,ramp[5-k+varnish]);box(x,h-1,1,2,ramp[8-k+varnish])
+          dot(x,h-2,ramp[9-k]);dot(x,h+1,ramp[6-k])
+        }
+        for(const [x,y,r] of [[124,9,2],[137,39,2],[169,33,3],[180,29,1],[115,26,1]]){
+          orb(x,y,r,5);orb(x+1,y+1,r,1)
+        }
+        spark(134,13,2,9);spark(164,40,1,8)
+      }else if(pattern===6){
+        // Moonlit outcrop. All five faces of each shard meet on a single ridge.
+        orb(166,17,14,4);orb(166,17,11,6);orb(166,17,9,7)
+        orb(162,15,8,4)
+        for(let i=0;i<14;i++)box(111+rnd(80),18+rnd(14),2+rnd(22),1,ramp[3+rnd(3)])
+        ridge(119,33,3,.51);ridge(270,42,1,.55)
+        function shard(x,y,tip,height,radius,face){
+          const h=round(height*.23),right=tip+round((x-tip)*h/height)
+          const bottom=y+height
+          for(let v=0;v<=height;v++){
+            const t=v/height,axis=tip+(x-tip)*t
+            const w=round(radius*min(1,v/h+.07)*(1-t*.22))
+            const l=round(axis-w),q=round(axis+w),ridge=round(axis+w*(t*.6-.28))
+            box(l,y+v,ridge-l+1,1,ramp[max(1,face-2-round(t*3))])
+            box(ridge,y+v,q-ridge+1,1,ramp[max(1,face-4-round(t*2))])
+            if(v<h)box(l,y+v,q-l+1,1,ramp[face-1])
+            if(v<h*1.7)dot(q,y+v,ramp[face-2])
+          }
+          draw(tip,y,right-radius,y+h,face);draw(tip,y,right+radius,y+h,face-2)
+          draw(right-radius,y+h,x-radius+1,bottom,face-1)
+          draw(right-1,y+h+2,x+1,bottom,face-3)
+          draw(right-radius,y+h,right-1,y+h+2,face-2)
+          draw(right-1,y+h+2,right+radius,y+h,face-3)
+          draw(tip,y,right-1,y+h+2,face)
+          if(height>23)draw(x-radius,y+height-8,x+1,y+height-12,face-3)
+        }
+        shard(149,16,134,26,5,6);shard(165,12,161,30,5,6)
+        shard(149,5,152,38,7,9);shard(159,17,173,28,6,8)
+        shard(148,23,139,22,5,8);shard(171,24,179,21,4,7)
+        shard(154,28,155,17,4,8);shard(137,31,130,16,4,7)
+        for(let x=110;x<192;x++){
+          const y=41+round(sin(.14*x)*2)+rnd(3)
+          box(x,y,1,8,ink)
+          if(rnd(4))dot(x,y,ramp[3+rnd(3)])
+          if(rnd(2))dot(x,y+2+rnd(4),ramp[2])
+        }
+        spark(149,12,2,9);spark(178,26,1,7);spark(124,13,1,6)
+      }else if(pattern===7){
+        // Nested shield arcs span the final stronghold and its lower docks.
+        orb(129,10,7,4);orb(129,10,5,7);orb(132,8,5,3)
+        for(let i=0;i<12;i++)box(105+rnd(76),14+rnd(14),6+rnd(22),1,ramp[3+rnd(2)])
+        ridge(35,30,3,.45);ridge(9,36,2,.45)
+        for(let x=115;x<=181;x++){
+          const u=(x-148)/33,h=sqrt(max(0,1-u*u)),y=round(37-28*h)
+          for(let v=y;v<=36;v++){
+            const light=v<y+4?6:v<y+8?5:4
+            dot(x,v,ramp[light-((v+x*3)%7===0?1:0)])
+          }
+          dot(x,y,ramp[x<148?8:6]);dot(x,y-1,ramp[4])
+          if(x%4===1)dot(x,37-24*h,ramp[7])
+        }
+        for(let x=116;x<=178;x+=3){
+          const y=round(37-12*max(0,1-abs(x-148)/36))-rnd(5)
+          box(x,y,3,38-y,ramp[2+rnd(2)])
+          if(rnd(2))box(x+1,y+1,1,2,ramp[6])
+        }
+        for(const [x,y,w] of [[125,24,4],[135,18,4],[152,19,5],[164,22,5],[141,12,9]]){
+          const mid=x+floor(w/2)
+          box(x,y+4,w,33-y,ink);box(x,y+4,1,26-y,ramp[5])
+          box(mid-1,y+1,3,4,shade);draw(mid,y-2,mid,y+3,0);dot(mid,y-2,a)
+          box(x-1,y+5,w+2,1,ramp[4])
+          box(x,y+6,w-1,1,ramp[7])
+          for(let i=y+9;i<=34;i+=3){
+            dot(x+1,i,ramp[6]);dot(x+w-2,i,ramp[4+rnd(4)])
+          }
+        }
+        for(let x=116;x<192;x++){
+          const roof=34+rnd(3)
+          box(x,roof,1,48-roof,ink)
+          if(rnd(3))box(x,roof,1,1,ramp[4+rnd(4)])
+          dot(x,38,ramp[x%8===0?7:3])
+          if(rnd(5)===0)box(x,39,1,1+rnd(5),ramp[3+rnd(3)])
+        }
+        for(let i=0;i<65;i++)box(118+rnd(73),40+rnd(8),1+rnd(5),1,ramp[1+rnd(3)])
+        spark(166,9,2,9);spark(129,17,1,7)
+
+      }else{
+        const sea=(top,moon)=>{
+          box(104,top,88,48-top,ramp[1])
+          for(let i=0;i<122;i++)box(104+rnd(87),top+rnd(48-top),1+rnd(7),1,ramp[1+rnd(3)])
+          for(let i=0;i<25;i++)box(moon-7+rnd(11),top+rnd(48-top),1+rnd(7),1,ramp[3+rnd(5)])
+        }
+        const pine=(x,y,h,k)=>{
+          draw(x,y-h,x,y,k)
+          for(let j=2;j<h-1;j++){
+            const w=round(j*.21*(j%4===0?.57:1))
+            box(x-w,y-h+j,2*w+1,1,ramp[k])
+            if(j%3===0)dot(x+w,y-h+j,ramp[k+3])
+          }
+        }
+        const cloud=(count,tone)=>{
+          for(let j=0;j<count;j++)box(99+rnd(91),10+rnd(20),3+rnd(15),1,ramp[tone+rnd(2)])
+        }
+        const stamp=(x,y,rows)=>{
+          rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')dot(x+i,y+j,ramp[+c])}))
+        }
+        if(pattern===8){
+          // Lantern. A narrow light sweeping the shoals.
+          cloud(14,3)
+          for(let x=107;x<166;x++){
+            const distance=166-x,top=15-floor(distance*.12)
+            box(x,top,1,16-top+floor(distance*.045),ramp[7-floor(distance/15)])
+            if(x%4!==0)dot(x,top,ramp[8-floor(distance/14)])
+          }
+          ridge(42,36,2,.41);sea(36,147)
+          for(let x=149;x<192;x++)box(x,round(45-14*Math.exp(-((x-168)**2)/88))+rnd(2),1,20,ink)
+          for(let y=18;y<35;y++){
+            let a=3+floor((y-18)/6)
+            box(166-a,y,2*a+1,1,ink);box(167-a,y,a-1,1,ramp[y%6===0?4:3])
+            dot(166-a,y,ramp[6])
+          }
+          draw(166,6,166,10,5);spark(166,6,1,9)
+          stamp(160,10,['.....60......','....6210.....','...632110....','.06543221100.','...0976650...','...0998860...','...0886650...','0.000000000.0','5554433322222','.00000000000.'])
+          box(165,24,2,2,ramp[8]);spark(121,30,1,8)
+        }else if(pattern===9){
+          // Wyrm. A long silhouette crossing the setting sun.
+          orb(166,22,19,4);orb(166,22,16,6);orb(166,22,14,7)
+          cloud(13,4);ridge(45,36,3,.36)
+          for(let x=99;x<164;x++){
+            const h=round(24+7*sin((x-89)*.134)+2*cos(x/5))
+            const wide=1+floor((x-98)/13)
+            box(x,h,1,wide,ink);dot(x,h,ramp[3])
+            if(x%4===0&&x>118)draw(x,h,x-3,h-wide+1,1)
+          }
+          stamp(156,8,['0...........0........','..00.....000.........','..00000000...000.....','....000000000........','...00000000000.......','000000000090000......','0000000000000000000..','..00000000..00000000.','...000000..0...0.....','..00000...0000000....','..0000.......00000...','00000................','0000.................'])
+          ridge(215,40,1,.66);ridge(266,46,0,.43);spark(130,11,2,9)
+        }else if(pattern===10){
+          // Mars Anvil. Gantry crane over the red pit.
+          orb(155,20,15,4);orb(155,20,13,5);cloud(15,4)
+          ridge(19,31,3,.5);ridge(74,38,2,.39)
+          for(let y=10;y<=38;y++){
+            const w=round(2+(y-10)/5)
+            box(163-w,y,2,1,ink);box(163+w,y,2,1,ink)
+            if(y%6===0)box(163-w,y,w*2,1,ramp[1])
+          }
+          for(let y=0;y<3;y++)draw(128,21+y,180,4+y,0)
+          draw(136,18,162,3,2);draw(162,3,179,5,2)
+          draw(164,3,164,13,0);draw(138,18,138,31,1);box(135,29,7,4,ramp[1])
+          box(157,14,13,5,ink);box(158,14,6,2,ramp[7]);dot(164,3,lit)
+          for(let i=0;i<5;i++){const y=37+i*3;draw(100,y-3,138,y+2,1);draw(138,y+2,192,y-4,0)}
+          for(let i=0;i<31;i++)box(111+rnd(81),33+rnd(14),1+rnd(3),1,ramp[3+rnd(6)])
+        }else if(pattern===11){
+          // Common Harvest. Turbines and lit furrows.
+          orb(145,21,13,4);orb(145,21,11,6);orb(145,21,9,8);cloud(15,5)
+          ridge(1,30,3,.14);ridge(147,35,2,.1)
+          for(let j=-5;j<=5;j++)draw(154+j*4,36,154+j*14,47,3+(j&1))
+          for(const [x,y,n,rot] of [[119,22,7,1],[135,20,9,3],[163,18,13,.51],[178,24,6,4]]){
+            box(x,y,2,37-y,ink);draw(x,y,x,36,4)
+            for(let j=0;j<3;j++){
+              const angle=rot+j*PI*2/3,dx=n*cos(angle),dy=n*sin(angle)
+              draw(x,y,x+dx,y+dy,0)
+              draw(x+1,y,x+dx*.65,y+dy*.65,0)
+              dot(x+dx,y+dy,ramp[7])
+            }
+            dot(x,y,lit)
+          }
+          ridge(114,46,1,.34)
+        }else if(pattern===12){
+          // Twin Vigil. Both moons and their reflections share one horizon.
+          for(const [x,y,n] of [[150,18,14],[175,22,9]]){
+            orb(x,y,n,6);orb(x-1,y-1,n-1,8);orb(x-3,y+1,n-2,5)
+            for(let i=0;i<16;i++)dot(x+rnd(n)-n*.7,y+rnd(n)-n/2,ramp[4])
+          }
+          cloud(11,4);ridge(46,34,2,.4);sea(34,149)
+          for(let i=0;i<13;i++)box(172+rnd(5),35+rnd(12),rnd(5)+1,1,ramp[4+rnd(4)])
+          ridge(90,50,0,.46);spark(120,10,2,9)
+        }else if(pattern===13){
+          // White Hart. A pale stag on the crest.
+          orb(163,22,18,4);orb(163,22,16,5)
+          ridge(105,34,3,.45)
+          for(let i=0;i<14;i++)pine(111+i*6,39,7+rnd(10),2)
+          for(const [x,h] of [[125,23],[137,31],[143,17],[176,28],[183,34]])pine(x,42,h,1)
+          for(let x=129;x<192;x++){const y=round(36+4*sin(x*.11));box(x,y,1,20,ramp[1]);dot(x,y,ramp[7])}
+          stamp(151,11,['...........7..7..7','...........7.7..77','..........777..77.','............777.7.','...........8.88...','............997...','............89998.','...........798....','7..........898....','88999999999987....','.8999999999887....','.887788888886.....','.87......887......','88.......7.8......','7.7......7.8......','7..7.....7..7.....','8..7.....8..8.....','8...........8.....','8...........8.....','8...........8.....','8...........8.....'])
+          for(let i=0;i<22;i++)dot(116+rnd(76),6+rnd(42),ramp[7])
+        }else if(pattern===14){
+          // Night Moth. Bioluminescent canopy and drifting spores.
+          ridge(18,34,3,.5)
+          for(const [x,y,n] of [[130,18,11],[161,18,16],[143,28,10],[176,32,8],[120,34,8]]){
+            for(let v=y;v<48;v++){
+              const u=x+round(sin(v*.18)*2);box(u-1,v,4,1,ramp[2]);dot(u,v,ramp[5])
+            }
+            for(let h=-n;h<=n;h++){
+              const y1=round(y-.62*n*sqrt(1-h*h/(n*n)))
+              box(x+h,y1,1,y-y1+1,ramp[3]);dot(x+h,y1,ramp[5])
+              dot(x+h,y,ramp[7+rnd(2)])
+              dot(x+h,y-1,ramp[5+rnd(3)])
+              if(rnd(3)===0)dot(x+h,y1+rnd(3),ramp[8])
+            }
+          }
+          ridge(71,42,1,.5);ridge(27,47,0,.55)
+          for(let i=0;i<44;i++)dot(119+rnd(73),11+rnd(32),ramp[5+rnd(4)])
+          spark(146,13,2,9);spark(166,33,2,9)
+        }else if(pattern===15){
+          // Last Hour. Broken ring and sunlit path in the dunes.
+          orb(159,23,20,2);orb(159,23,17,6);orb(159,23,16,3)
+          for(let j=0;j<320;j++){
+            const angle=j*PI/160
+            for(let n=17;n<=20;n++){
+              const k=j%20
+              if(k>16||j>175&&j<211)continue
+              dot(159+n*cos(angle),23+n*sin(angle),ramp[n===17?8:n===18?1:n===20?4:k===0?5:2])
+            }
+          }
+          orb(159,33,10,5);orb(159,33,7,7);orb(159,33,5,9)
+          ridge(40,36,3,.4);ridge(75,43,1,.18)
+          for(let i=0;i<17;i++)box(154+rnd(10),34+rnd(14),1+rnd(6),1,ramp[5+rnd(3)])
+          spark(171,11,2,9);spark(121,15,1,8)
+        }
+      }
+      // Quantized edge falloff protects even the widest name on the banner.
+      for(let x=0;x<132;x++){
+        const k=floor(6*max(0,(x-76)/56))
+        ctx.globalAlpha=(6-k)*.085
+        box(x,0,1,48,ink)
+      }
+      ctx.globalAlpha=1
+    })
+  }
+
+cells.forEach(([palette,pattern],id)=>strip(id,palette,pattern))
+// Fully opaque RGB. Filtering each pixel against its neighbour keeps the
+// level, flat runs of night sky compact without any native canvas dependency.
+const {crc32,deflateSync,constants}=require('node:zlib')
+function uint(value){
+  const bytes=Buffer.alloc(4)
+  bytes.writeUInt32BE(value)
+  return bytes
+}
+function chunk(tag,bytes){
+  const data=Buffer.concat([Buffer.from(tag),bytes])
+  return Buffer.concat([uint(bytes.length),data,uint(crc32(data))])
+}
+const scan=Buffer.alloc(height*(1+3*width))
+let offset=0
+for(let y=0;y<height;y++){
+  scan[offset++]=1
+  for(let x=0;x<width;x++){
+    const i=4*(width*y+x)
+    for(let j=0;j<3;j++)scan[offset++]=pixels[i+j]-(x?pixels[i+j-4]:0)
+  }
+}
+const header=Buffer.concat([uint(width),uint(height),Buffer.from([8,2,0,0,0])])
+process.stdout.write(Buffer.concat([
+  Buffer.from('89504e470d0a1a0a','hex'),
+  chunk('IHDR',header),
+  chunk('IDAT',deflateSync(scan,{strategy:constants.Z_RLE,level:9})),
+  chunk('IEND',Buffer.alloc(0))
+]))

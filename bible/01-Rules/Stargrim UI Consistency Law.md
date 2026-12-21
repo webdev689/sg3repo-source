@@ -1,0 +1,63 @@
+---
+type: rule
+status: in force
+code:
+  - client/src/page
+  - client/src/platform/fonts.ts
+  - client/src/platform/starfarer.ts
+  - client/src/game/commanderPlates.ts
+  - client/src/mission/arms/hud.ts
+  - client/src/mission/arms/orbitalWrist.ts
+  - client/src/mission/scene/hud.ts
+  - client/src/mission/scene/draw.ts
+  - client/src/mission/scene/compass.ts
+  - client/src/mission/scene/watchInk.ts
+  - client/src/mission/scene/quickOrbitals.ts
+  - client/src/mission/scene/pickups.ts
+  - client/src/mission/scene/supportHud.ts
+  - client/src/mission/scene/contactHud.ts
+  - client/src/mission/scene/lockHud.ts
+  - client/src/mission/scene/touch.ts
+  - client/src/mission/scene/chart.ts
+  - client/src/mission/scene/gear.ts
+  - client/src/mission/scene/worldLoot.ts
+  - client/src/mission/wrist.ts
+---
+# Stargrim UI Consistency Law
+
+**The same information and action must look, read and behave consistently wherever they appear.**
+This applies to every new or revised game screen, overlay, prompt, preview and port.
+Starfarer UI 05 R5, its ID card and Weapon Details are the approved references for menus and inspection.
+
+## Why
+
+Players should recognise a control, a warning or an unlock without learning a new convention on each screen.
+Follow [[Stargrim Keeps Its Interface Consistent]] and [[Stargrim Reuse Law]] together.
+
+## What to reuse
+
+| Element | Required treatment |
+|---|---|
+| Type and art | Use the existing faces from `platform/fonts.ts`. Barlow Condensed sets headings, Space Grotesk sets labels and descriptions, and DM Mono sets counters and numeric readings. Keep the authored wordmark, icons and pixel art. Keep live text sharp at display resolution. |
+| Menus | Reuse `page/pauseStyle.ts`, `starfarerStyle.ts` and `starfarerSurface.ts` for panel depth, edges, spacing, icon sizing, focus and motion. Keep the graphite ground, ivory text, amber emphasis and teal actions. Preserve established rarity, faction and warning colours. Give each state a readable cue beyond colour. |
+| Inspection | Use the shared action button, title bar and dismissal behaviour in `starfarerCard.ts` and `menuForms.ts`. Keep Close reachable, contain input while open and return focus to the opener without losing selection. Honour reduced motion. |
+| Stats and progress | Follow `weaponInspection.ts` and `starfarerService.ts`. Pair comparable bars with exact values and units. Show the current level, next threshold and active or locked state when applicable. Summary and detail use the same record, scale and rounding. Keep service progress and weapon XP separate. |
+| Field HUD and watch | Keep their approved density, placement and timing. Reuse the field drawing helpers and `mission/scene/watchInk.ts` for their respective surfaces. Preserve the slim compass, uninterrupted pickups and the wrist projection. |
+
+Paths start at `client/src/`. Unqualified menu files are in `page/`. Keep Starfarer mission-only.
+Equipment shows Utility and Throw. Back and ordnance stay off that panel. Follow [[Terms]] for all labels and prompts.
+
+## How it is checked
+
+1. Before editing, identify the closest approved screen, its shared components and the live record behind them.
+   Extend the owning component when a new state is missing. A separate visual convention requires the owner's
+   explicit approval. Record its scope and reason with the decision.
+2. Run the relevant tests in [[Running the Checks]]. The menu tests compare the shared panel styles, inspection
+   controls and weapon readings. Test the production view through an actual state change. Confirm that summaries and
+   details agree and missing records stay unavailable. Cover empty, locked, active and capped states where applicable.
+3. Compare the result with the approved reference on phone, tablet, desktop and wide layouts. Verify safe areas,
+   text fit, touch, keyboard and controller access, focus return and motion where supported.
+   Follow [[Every Screen Size and Mobile From the Start]].
+4. Include the reference, reused source, checks and any visible differences in review. Automated tests cover
+   shared components and data. Visual comparison is required for layout and appearance. Resolve unexplained
+   differences before sign-off.

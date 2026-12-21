@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { approach } from '../field/pantherDrive.ts';
 import { pantherLine } from '../../platform/panthers.ts';
 import { roadBearing, roadCall, transmatGuide } from './guidance.ts';
+import { orders } from './watchOrders.ts';
 import { edges, screenOf } from './screen.ts';
 import { setFrame, type Frame } from './frame.ts';
 
@@ -47,12 +48,14 @@ test('the wrist and pause snapshots distinguish charging, waiting inside, and bo
 // Exercise the real HUD without requesting the armoury or creature atlases.
 registerHooks({
   resolve: (specifier, context, next) =>
-    specifier === './elsewhere.ts'
-      ? {
-          url: 'data:text/javascript,export const Arms={draw(){}},Hostiles={},Raum={},Keel={},Crew={},Wreck={}',
-          shortCircuit: true,
-        }
-      : next(specifier, context),
+    specifier === '../arms/sheets.ts'
+      ? { url: 'data:text/javascript,export const ARMORY={glyphs:{}}', shortCircuit: true }
+      : specifier === './elsewhere.ts'
+        ? {
+            url: 'data:text/javascript,export const Arms={draw(){}},Hostiles={},Raum={},Keel={},Crew={portrait(){}},Wreck={}',
+            shortCircuit: true,
+          }
+        : next(specifier, context),
 });
 const { hud } = await import('./hud.ts');
 
@@ -80,17 +83,31 @@ test('one needle inside the wave rail, with no world projection, even facing awa
     arc() {},
   };
   const p = { x: 0, z: -101, hp: 100, stam: 100, yaw: Math.PI };
-  const run = { step: 'siege', age: 20, wave: 2, p, ammo: {}, frags: 2, host: [], sites: [], fx: [], cover: [] };
+  const run = {
+    step: 'siege',
+    age: 20,
+    wave: 2,
+    p,
+    walls: [],
+    ammo: {},
+    frags: 2,
+    host: [],
+    sites: [],
+    fx: [],
+    cover: [],
+  };
   const frame = { run, ctx, screen, touchMode: true, profile: { look: { skin: 1 } }, prefs: {} };
   setFrame(frame as unknown as Frame);
   hud();
   assert.deepEqual(turns, [-Math.PI]);
   assert.deepEqual(origins.slice(-2), [
-    [edge.r, edge.t],
-    [570, 24.5],
+    [384 + (edge.l + edge.r) / 2, edge.t + 36],
+    [-86, 8],
   ]);
-  assert.ok(labels.some((s) => s.includes('WAVE 02')));
-  assert.ok(labels.includes('Defend the transmat'));
+  // The wrist keeps the order while the field rail prioritises the approaching convoy.
+  assert.equal(orders()[0], 'Defend the transmat');
+  assert.equal(orders()[2], 'Panthers behind you.');
+  assert.ok(!labels.some((s) => s.includes('WAVE')));
   assert.ok(labels.includes('PANTHERS / FLETCHER IN'));
   assert.ok(labels.includes('3 S'));
   labels.length = turns.length = 0;

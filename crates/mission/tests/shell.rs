@@ -9,6 +9,73 @@ use mission::parts::Action;
 use mission::tables::{Gun, LOOK_DEFAULTS, Step};
 use mission::{Act, Command, Held, Input, Profile, Run};
 
+#[test]
+fn wardrobe_changes_only_outfit_and_headwear_and_persists_on_boarding() {
+    let mut rig = Rig::kestrel(PLAIN);
+    rig.start(Step::Breach);
+    rig.act(&Act::Pause);
+    let mut expected = rig.run.profile.clone();
+    for (outfit, headset) in [(0, 1), (1, 2), (2, 3), (4, 0)] {
+        let edit = Act::Wardrobe { outfit, headset };
+        let saves = rig.log.saves.len();
+        rig.act(&edit);
+        rig.act(&edit);
+        expected.look[5..].copy_from_slice(&[headset, outfit]);
+        assert_eq!(rig.log.saves.len(), saves + 1);
+        assert_eq!(rig.log.last_save(), expected);
+        assert_eq!(rig.run.profile, expected);
+        assert_eq!(rig.run.saved.as_ref(), Some(&expected));
+        assert!(rig.run.paused);
+    }
+    rig.act(&Act::Pause);
+    rig.enter(Step::Meeting);
+    rig.act(&Act::Command(Command::Skip));
+    rig.act(&Act::Wardrobe { outfit: 2, headset: 2 });
+    rig.act(&Act::BoardVessel);
+    assert_eq!(rig.run.step, Step::Orbit);
+    assert_eq!(rig.run.profile.look[5..], [2, 2]);
+    rig.act(&Act::Wardrobe { outfit: 1, headset: 3 });
+    assert_eq!(rig.log.last_save().look[5..], [3, 1]);
+}
+
+#[test]
+fn wardrobe_cannot_alter_identity_creation_practice_or_active_combat() {
+    let edit = Act::Wardrobe { outfit: 2, headset: 1 };
+    let mut rig = Rig::kestrel(PLAIN);
+    rig.start(Step::Breach);
+    let original = rig.run.profile.look;
+    rig.act(&edit);
+    assert_eq!(rig.run.profile.look, original);
+    rig.act(&Act::Pause);
+    for invalid in [Act::Wardrobe { outfit: 3, headset: 1 }, Act::Wardrobe { outfit: 1, headset: 4 }] {
+        rig.act(&invalid);
+        assert_eq!(rig.run.profile.look, original);
+    }
+    for step in [Step::Survey, Step::Descent, Step::Wake, Step::Create, Step::Eyes, Step::History] {
+        let mut run = rig.run.clone();
+        run.step = step;
+        run.act(&edit);
+        assert_eq!(run.profile.look, original);
+    }
+    for flag in [0, 1, 2] {
+        let mut run = rig.run.clone();
+        run.profile.practice = flag == 0;
+        run.profile.drill = flag == 1;
+        run.dead = flag == 2;
+        run.act(&edit);
+        assert_eq!(run.profile.look, original);
+    }
+    for fields in [
+        r#""outfit":3,"headset":1"#,
+        r#""outfit":0,"headset":4"#,
+        r#""outfit":0,"headset":1,"skin":0"#,
+        r#""headset":1"#,
+    ] {
+        let raw = format!(r#"{{"acts":[{{"wardrobe":{{{fields}}}}}]}}"#);
+        assert!(Input::from_json(&mission::json::parse(&raw).unwrap()).is_none());
+    }
+}
+
 /// A run at the title, with `saved` the file the crossing resumes.
 fn at_title(saved: Option<Profile>) -> Rig {
     let mut rig = Rig { run: Run::new(Profile::new_file(), saved, PLAIN, SEED), log: Log::default() };

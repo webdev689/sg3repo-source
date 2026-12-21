@@ -120,4 +120,13 @@ function draw(
  *  and city first; `strafe` is the strike's clock, -1 before it and on reset, 0 to 6 through it, 7 to keep its 60
  *  cooled impacts. `survey(t)` is the 18 s reveal's camera; `height(x, z)` the ground's height, metres; `ready`
  *  settles once the atlases and v13 vehicle meshes are ready, before which nothing of Raum may be drawn. */
-export const Raum = { draw, survey, height, ready };
+export const Raum = {
+  draw,
+  survey,
+  height,
+  ready,
+  // The wrist uses the same cached terrain painting as the ground mesh.
+  get soil() {
+    return soil;
+  },
+};

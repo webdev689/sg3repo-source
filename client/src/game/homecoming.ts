@@ -397,6 +397,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     }
   }
   return {
+    ...(presence && { presence }),
     reset,
     draw,
     canBoard: () => readyToBoard,

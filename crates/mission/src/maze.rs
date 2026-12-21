@@ -83,7 +83,7 @@ pub const WALLS: &[Wall] = &[
     GLASS,
     screen(194.),
     screen(199.),
-    // Keep the intake, the exit and the west pack accessible around the cold well.
+    // Keep the intake, the exit and the west relay accessible around the cold well.
     rib(-13.55, 189.08, 194.),
     spine(-17.65, -13.55, 194.),
     rib(7.45, 189.08, 194.15),

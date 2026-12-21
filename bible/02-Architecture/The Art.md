@@ -29,10 +29,13 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   a `Range` asks, as a video seeks by ranges, or not again where the page holds it already. Any page may read it, as
   a video or a texture from another origin must be allowed to be read to be drawn. It only reads; `/health` names
   the deploy's commit.
-- **Filled by the deploy.** `tools/stargrim/art.py` asks the Worker for each file of the table, and puts each it
-  lacks into the bucket, from the verified external v15 kit, checked against the table's hash and size first; the
-  four v21 dialogue recordings it renders instead (`dialogue_takes.py`), so they alone never fetch the kit; then it
-  asks again for each it put, and stops the deploy if the Worker still lacks one ([[Deploying]]).
+- **Filled by the deploy.** `tools/stargrim/art.py` stages missing assets from the pinned packs, renders the
+  four v21 dialogue recordings through `dialogue_takes.py` and checks each file against the table before upload.
+  The UI uses the original bare Pause v2 glyphs from the brand kit. The 16 framed panoramas come from
+  `tools/stargrim/pause.cjs.in`. A banner update alone can run without the v15 archive.
+  The four faction marks and the body strips in the service card use the verified v15 roster source.
+  The field portrait and ID both draw from the shared live portrait rig. The deploy checks
+  the Worker again after each upload batch and stops if any file is missing ([[Deploying]]).
 - **Played on this machine.** `npm run dev` serves the art at the page's own `/art` from the staged builds,
   `../sg3-reference` beside the checkout unless `STARGRIM_REFERENCE` names another, as the Worker serves it.
   `python3 -B tools/stargrim/art.py --stage <staged builds>` checks the table against them.
@@ -40,5 +43,5 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   bucket itself ([[Picking Sounds on Freesound]]).
 - **Licences.** The fonts' licences are served beside them, as files of the art.
 
-The v15 stage has 272 references to 271 distinct files. The stage command and asset boundaries are in
+The combined stage has 141 references to 140 distinct files. The stage command and asset boundaries are in
 [[Checking the Stargrim Builds]].

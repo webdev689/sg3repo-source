@@ -37,6 +37,7 @@ import {
 } from './effects.ts';
 import { fieldDrop, gatlingDrop } from './support.ts';
 import { stations } from './stations.ts';
+import { drawFieldLoot } from './worldLoot.ts';
 import { Vault } from './vault.ts';
 import { craterDepth, drawDestruction } from './destruction.ts';
 
@@ -198,6 +199,12 @@ export function paintWorld(c: Camera) {
   if (s !== 'survey') fieldSupplies(t, c, exterior);
   floorDamage();
   fieldBlood();
+  if (run.loot?.drops.length) {
+    const surface = exterior
+      ? (x: number, z: number) => (hypot(x, z + 101) < 1.83 ? 0.122 : Raum.height(x, z) - craterDepth(x, z))
+      : (x: number, z: number) => deckLevel(run.ramps, x, z);
+    drawFieldLoot(g, run.loot.drops, t, prefs.steady, surface);
+  }
   if (['survivors', 'vault', 'awaken'].includes(s) && c.z < -35) Vault.reveal(s === 'awaken' ? u : 0, s !== 'awaken');
   for (const pod of run.brood) broodNest(pod, t);
   for (const e of run.host) {

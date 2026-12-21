@@ -1,222 +1,22 @@
-import { recorder } from './recorder.ts';
+import { amber, cap, cut, glow, marker, muted, night, paper } from './watchInk.ts';
+import { yardPlan } from './yardPlan.ts';
+import { heading } from './compass.ts';
+import { orders, type Stop } from './watchOrders.ts';
+import { rescueStep } from './rescueGuide.ts';
 // North-up plot of the same room, damage state and collision strips used for movement.
 // All distances alongside numbered destinations use their walkable route through the hull.
-import { rescueGuide, rescueStep, rescueStop } from './rescueGuide.ts';
 import { firstContact } from './contactHud.ts';
 import { projection, type Wrist } from '../wrist.ts';
 import { rect, text, white, ice, gold, red } from './draw.ts';
 import { ctx, near, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { wristActor } from './wristArt.ts';
-import { passage, routeLength } from './passage.ts';
-import { bays, launchZ, powerExit, relayGuard, rifleZ, ringRadius, ringZ, transmatGuide, transit } from './guidance.ts';
-import { pin, shipPlan, view } from './shipPlan.ts';
+import { relay, strikeRadius, supportCue } from './supportCue.ts';
+import { bays, ringRadius, ringZ } from './guidance.ts';
+import { compartment, pin, shipPlan, view } from './shipPlan.ts';
 import { lostTeam, stores } from './shared.ts';
 
-type Point = [number, number];
-type Stop = {
-  x: number;
-  z: number;
-  title: string;
-  hint: string;
-  done: boolean;
-  path: Point[];
-  distance: number;
-  hostile?: boolean;
-};
 const blue = '#77a8ff',
-  mint = '#7be3ae',
-  dim = '#aac4d1';
-function stop(x: number, z: number, title: string, hint: string, done = false): Stop {
-  const path = done ? [] : profile.drill ? [[x, z] as Point] : passage(run, x, z);
-  const distance = routeLength(run, path);
-  return { x, z, title, hint, path, done, distance };
-}
-function orders(): [string, Stop[], string, string] {
-  const phase = rescueStep(run);
-  if (phase) {
-    const { order, action, hint } = rescueGuide(phase, touchMode, padMode);
-    const target = rescueStop(phase, run.p);
-    const stops: Stop[] = target ? [{ ...target, path: [[target.x, target.z]], done: false }] : [];
-    return [order, stops, action, hint];
-  }
-  const { step, sites, host, thrown } = run;
-  const live = host.filter((h) => h.hp > 0 && h.t >= 0),
-    enemy = live.sort((a, b) => near(a.x, a.z) - near(b.x, b.z))[0];
-  const bulk = live.find((h) => h.kind === 'bulwark');
-  const interact = touchMode ? 'Use' : padMode ? 'A' : 'E';
-  const frag = touchMode ? 'Frag' : padMode ? 'RB' : 'G';
-  const hop = touchMode ? 'Jump' : padMode ? 'LB' : 'Space';
-  const sealed = run.walls.some((w) => w.kind === 'frag' && w.broken < 0);
-  const contact = firstContact(run);
-  if (contact)
-    return [contact[1], [], contact[0], run.contactClosed ? 'Keep clear of the pressure door.' : 'Clear the passage.'];
-  const travel = transit(
-    step,
-    run.p.z,
-    sites.every((site) => site.linked),
-    !enemy,
-    run.furthestZ,
-  );
-  if (travel) {
-    const tag = lostTeam.find((member) => near(member.x, member.z) < 12);
-    const kept = tag && profile.tags & (1 << (tag.id - 1));
-    const action = !tag
-      ? 'Follow the amber route.'
-      : kept
-        ? near(tag.x, tag.z) < 5
-          ? 'Move clear to play the log.'
-          : interact + '   Play recovered log'
-        : interact + '   Recover the tag up close';
-    const hint = tag ? (kept ? 'Transcript in Pause / Squad.' : 'Recovery is optional.') : 'Arrows point uphill.';
-    return [travel.title, [stop(0, travel.z, travel.destination, travel.name + ' passage')], action, hint];
-  }
-  if (step === 'breach' || step === 'survivors' || step === 'pad') {
-    const power = step === 'breach',
-      log = step === 'survivors';
-    if (sites.some((s) => !s.linked)) {
-      const stops = sites.map((s) => {
-        const west = s.x < 0,
-          zone = west ? 'West ' : 'East ';
-        const detail = power
-          ? west
-            ? sealed
-              ? 'Blast the striped seal'
-              : 'Seal destroyed'
-            : 'Mantle the rail'
-          : log
-            ? recorder(s, near(s.x, s.z))
-            : 'Link the ground relay';
-        return stop(
-          s.x,
-          s.z,
-          zone + (power ? 'breaker' : log ? 'archive' : 'relay'),
-          s.linked ? 'Complete' : detail,
-          s.linked,
-        );
-      });
-      return [
-        power ? 'Restore power' : log ? 'Recover recordings' : 'Link both relays',
-        stops,
-        power && sealed
-          ? frag + '   Throw from the yellow line'
-          : log
-            ? 'West   Climb     East   Follow'
-            : power
-              ? hop + '   Mantle the rail'
-              : 'Move between bursts.',
-        power && sealed
-          ? 'Refill by the west locker.'
-          : log
-            ? 'Stay in range for 5 seconds.'
-            : interact + '   Activate inside the ring',
-      ];
-    }
-    if (step === 'pad' && relayGuard(host)) {
-      if (!enemy) return ['Watch the flanks', [], 'Dorset patrol inbound.', 'Stay near cover.'];
-      return [
-        'Clear the relay yard',
-        [{ ...stop(enemy.x, enemy.z, 'Dorset rifleman', live.length + ' detected'), hostile: true }],
-        'Clear the remaining riflemen.',
-        'Then start the transmat.',
-      ];
-    }
-    if (enemy)
-      return [
-        'Clear the area',
-        [stop(enemy.x, enemy.z, 'Nearest contact', live.length + ' detected')],
-        'Neutralize the remaining',
-        'Lattice to open the route.',
-      ];
-    if (power || log)
-      return [
-        log ? 'Reach the drop zone' : 'Reach quarantine',
-        [stop(0, log ? launchZ : powerExit, log ? 'Drop zone' : 'Central lock', 'Both stations online')],
-        'Return to the main passage.',
-        log ? 'Follow it into the ossuary.' : 'Follow it to the next deck.',
-      ];
-  }
-  const one = (
-    title: string,
-    x: number,
-    z: number,
-    label: string,
-    hint: string,
-    a: string,
-    b: string,
-  ): [string, Stop[], string, string] => [title, [stop(x, z, label, hint)], a, b];
-  if (step === 'search')
-    return one(
-      'Recover your weapon',
-      0,
-      rifleZ,
-      'Supply rack',
-      'Primary weapon',
-      interact + '   Pick up the rifle',
-      'The rack is in the intake.',
-    );
-  if (step === 'throw')
-    return one(
-      'Deploy the beacon',
-      0,
-      profile.drill ? -14 : -50,
-      'Drop zone',
-      'Orbital support',
-      run.support?.selected ? 'Aim down the open lane.' : 'Select Gatling below.',
-      run.support?.selected
-        ? (touchMode ? 'Cast' : padMode ? 'D-pad up' : 'Q') + '   Throw the beacon'
-        : 'Arm the Gatling beacon.',
-    );
-  if (thrown && (step === 'inbound' || step === 'heavy'))
-    return one(
-      step === 'heavy' ? 'Collect the Gatling' : 'Track the drop',
-      thrown.x,
-      thrown.z,
-      'Gatling',
-      step === 'heavy' ? 'Ready for pickup' : 'Inbound',
-      'Keep clear of the landing.',
-      interact + '   Collect the support gun',
-    );
-  if (step === 'vault')
-    return one(
-      'Enter the vault',
-      0,
-      -55,
-      'Vault threshold',
-      'Lower pressure gate',
-      'Reload both weapons.',
-      'Check the walls for first aid.',
-    );
-  if (bulk)
-    return one(
-      'Stop the Bulwark',
-      bulk.x,
-      bulk.z,
-      'Bulwark',
-      bulk.mask === 3 ? 'Core exposed' : 'Break the shoulders',
-      'Leave the marked lanes',
-      'before the strike lands.',
-    );
-  if (step === 'exit')
-    return one(
-      'Leave the frigate',
-      0,
-      -84,
-      'Pressure gate',
-      'Outskirts of Raum',
-      'Cross the central chamber.',
-      'Follow the exit lights.',
-    );
-  const guide = transmatGuide(run, touchMode, padMode);
-  return one(
-    guide.order,
-    0,
-    ringZ,
-    'Transmat',
-    step === 'siege' ? 'Wave 0' + run.wave : 'Ground platform',
-    guide.action,
-    guide.hint,
-  );
-}
+  mint = '#83e9ae';
 function disc(x: number, y: number, r: number, col: string, ring = false) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -229,23 +29,31 @@ function disc(x: number, y: number, r: number, col: string, ring = false) {
     ctx.fill();
   }
 }
-// The passage overview would put Hale and the pilot under the same icon.
-// Show the whole compartment, with a second scale centred on the pilot.
-function compartment(zoom: boolean) {
-  const scale = zoom ? 34 : 22;
-  const cx = zoom ? run.p.x : 0,
-    cz = zoom ? run.p.z : 430;
-  const gutter = zoom ? 84 : 0;
-  const across = (x: number) => 264 + gutter / 2 + (x - cx) * scale;
-  const down = (z: number) => 188 + (z - cz) * scale;
-  return { scale, cx, cz, across, down, gutter };
-}
 
+function threat(x: number, y: number) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - 4.5);
+  ctx.lineTo(x + 4.5, y + 3.5);
+  ctx.lineTo(x - 4.5, y + 3.5);
+  ctx.closePath();
+  ctx.strokeStyle = night;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#ff796a';
+  ctx.fill();
+}
+function aid(x: number, y: number) {
+  rect(x - 5, y - 2, 10, 4, night);
+  rect(x - 2, y - 5, 4, 10, night);
+  rect(x - 4.5, y - 1.25, 9, 2.5, mint);
+  rect(x - 1.25, y - 4.5, 2.5, 9, mint);
+}
 function plot(w: Wrist, stops: Stop[], active: number, route: string) {
+  w.pins.length = 0;
   const { p } = run,
     yard = outside();
   const phase = rescueStep(run);
-  const project = phase ? compartment(w.zoom) : view(p.x, p.z, w.zoom, yard, !!profile.drill);
+  const project = phase ? compartment(p, w.zoom) : view(p.x, p.z, w.zoom, yard, !!profile.drill);
   const { scale, cx, cz, across, down, gutter } = project;
   function block(x: number, z: number, width: number, depth: number, color: string, line = '') {
     const a = across(x - width / 2),
@@ -257,33 +65,24 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       ctx.strokeRect(a, b, width * scale, depth * scale);
     }
   }
+  // Fit the native deck chart uniformly so the metre scale and touch pins agree.
+  const { mapX, mapY, mapWidth } = projection;
+  const fit = mapWidth / 406;
   ctx.save();
-  ctx.translate(-14, -12);
+  ctx.translate(mapX, mapY);
+  ctx.scale(fit, fit);
+  ctx.translate(-60, -74);
+  ctx.save();
   ctx.beginPath();
   ctx.rect(60 + gutter, 74, 406 - gutter, 222);
   ctx.clip();
-  rect(59, 73, 408, 224, '#0219267b');
+  rect(59, 73, 408, 224, '#071726d9');
   const px = across(p.x),
     py = down(p.z);
-  const wash = ctx.createRadialGradient(px, py, 5, px, py, 182);
-  wash.addColorStop(0, '#26ebe52d');
-  wash.addColorStop(1, '#26ebe500');
-  rect(60, 74, 406, 222, wash);
-  for (let r = 1; r <= 4; r++) {
-    const d = r * 5 * scale;
-    disc(px, py, d, '#51edee38', true);
-    for (let i = 0; i < 12; i++) {
-      const angle = (i * Math.PI) / 6;
-      rect(px + d * Math.cos(angle) - 0.7, py + d * Math.sin(angle) - 0.7, 1.4, 1.4, '#82ffef83');
-    }
-  }
-  if (!prefs.steady) {
-    const sweep = (w.clock * 0.43) % 1;
-    disc(px, py, 156 * sweep, 'rgba(89,255,234,' + (1 - sweep) * 0.6 + ')', true);
-  }
+
   if (yard) {
-    block(0, -115, 88, 52, '#105e6b4d', '#61e1d6');
-    for (const d of run.craters) disc(across(d.x), down(d.z), d.radius * scale, '#0f2029');
+    yardPlan(project);
+    disc(across(0), down(ringZ), ringRadius(run.step) * scale, '#568fff25');
     disc(across(0), down(ringZ), ringRadius(run.step) * scale, blue, true);
   } else {
     shipPlan(block, across, down, !!profile.drill);
@@ -320,11 +119,20 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     }
   }
   for (let i = Math.floor((cx - 203 / scale) / 5) * 5; i <= cx + 203 / scale; i += 5)
-    rect(across(i), 74, 0.6, 222, '#79fff535');
+    rect(across(i), 74, 0.6, 222, '#8cdeef22');
   for (let i = Math.floor((cz - 114 / scale) / 5) * 5; i <= cz + 114 / scale; i += 5)
-    rect(60, down(i), 406, 0.6, '#79fff535');
+    rect(60, down(i), 406, 0.6, '#8cdeef22');
   for (const c of profile.drill ? [] : run.cover)
-    if (c.hp > 0) block(c.x, c.z, c.side ? 0.68 : 0.96, c.side ? 0.96 : 0.68, '#92aab9');
+    if (c.hp > 0) block(c.x, c.z, c.side ? 0.68 : 0.96, c.side ? 0.96 : 0.68, '#88a7b3');
+  // A quiet radial pulse instead of a moving filter over text or icons.
+  const wash = ctx.createRadialGradient(px, py, 4, px, py, 120);
+  wash.addColorStop(0, '#52dbcc29');
+  wash.addColorStop(1, '#52dbcc00');
+  rect(60, 74, 406, 222, wash);
+  if (!prefs.steady) {
+    const sweep = (w.clock * 0.39) % 1;
+    disc(px, py, 16 + 115 * sweep, 'rgba(123,235,223,' + 0.3 * (1 - sweep) + ')', true);
+  }
   const next = stops[active];
   if (next) {
     ctx.beginPath();
@@ -347,22 +155,17 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     rect(u - 6, v - 6, 12, 12, mint);
     text('+', u, v + 4, 13, '#091420', 'center', 'Space');
   }
-  const flight = run.support?.flight ?? run.support?.target;
+  const flight = run.support?.flight;
   if (yard && flight) {
-    disc(
-      across(flight.x),
-      down(flight.z),
-      scale * ((run.support?.flight?.slot ?? run.support?.selected) === 3 ? 8 : 2.8),
-      (run.support?.flight?.slot ?? run.support?.selected) === 3 ? red : mint,
-      true,
-    );
+    const strike = flight.slot === 3;
+    if (strike) disc(across(flight.x), down(flight.z), scale * strikeRadius, '#fa674727');
+    disc(across(flight.x), down(flight.z), scale * (strike ? strikeRadius : 2.8), strike ? red : mint, true);
   }
   for (const s of stores)
     if (!profile.drill && s.out === yard && s.type === 'aid' && run.used[s.id] === undefined) {
       const x = across(s.x),
         y = down(s.z);
-      rect(x - 4, y - 1.25, 8, 2.5, mint);
-      rect(x - 1.25, y - 4, 2.5, 8, mint);
+      aid(x, y);
     }
   if (!yard && !profile.drill)
     for (const m of lostTeam)
@@ -370,8 +173,8 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
         disc(across(m.x), down(m.z), 3.3, '#d4c2ff', true);
   if (run.step === 'breach' && !firstContact(run)) {
     if (!profile.boostPack) {
-      disc(across(-6), down(bays[0].station), 6, blue);
-      text('B', across(-6), down(bays[0].station) + 3, 9, '#091420', 'center', 'Space');
+      disc(across(relay.x), down(relay.z), 6, blue);
+      text('B', across(relay.x), down(relay.z) + 3, 9, '#091420', 'center', 'Space');
     }
     if (run.walls.some((a) => a.kind === 'frag' && a.broken < 0)) disc(across(-17), down(bays[0].station), 3, gold);
   }
@@ -391,8 +194,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
         ctx.fill();
         ctx.restore();
       }
-      disc(x, y, 3.3, '#361623');
-      disc(x, y, 2.5, '#ff7a6f');
+      threat(x, y);
     }
   stops.forEach((s, i) => {
     const { x, y, angle } = pin(project, [p.x, p.z], s.done ? [[s.x, s.z]] : s.path);
@@ -417,24 +219,29 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       ctx.restore();
       return;
     }
-    const col = s.done ? mint : route;
-    if (i === active) disc(x, y, 11.5, col, true);
-    // Leave the rifleman's heading and contact visible inside the route ring.
-    if (s.hostile) return;
-    disc(x, y, 8, i === active ? col : '#0e1925');
-    disc(x, y, 8, col, true);
-    text(s.done ? '✓' : String(i + 1), x, y + 3.4, 10, i === active ? '#091420' : col, 'center', 'Space');
+
+    // Keep Dorset aim and facing visible beneath a tracked hostile.
+    if (s.hostile) {
+      if (i === active) disc(x, y, 11.5, route, true);
+      return;
+    }
+    marker(x, y, i + 1, i === active, s.done ? mint : i === active ? route : amber, s.done);
+    if (stops.length === 2 && !s.done && w.progress >= 0.97 && w.raised)
+      w.pins.push({ x: mapX + (x - 60) * fit, y: mapY + (y - 74) * fit, key: i === 0 ? 'focusA' : 'focusB' });
   });
   ctx.save();
   ctx.translate(across(p.x), down(p.z));
   ctx.rotate(p.yaw);
-  ctx.fillStyle = '#8ededa36';
+  const fov = ctx.createRadialGradient(0, 0, 0, 0, 0, 52);
+  fov.addColorStop(0, '#b9f8ff65');
+  fov.addColorStop(1, '#72dfff03');
+  ctx.fillStyle = fov;
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.arc(0, 0, 36, -2.2, -0.94);
+  ctx.arc(0, 0, 52, -2.2, -0.94);
   ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(0, -8);
+  ctx.moveTo(0, -9);
   ctx.lineTo(6, 6);
   ctx.lineTo(0, 3);
   ctx.lineTo(-6, 6);
@@ -446,126 +253,164 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
   ctx.fill();
   ctx.restore();
   ctx.restore();
-  ctx.save();
-  ctx.translate(-14, -12);
   if (w.zoom) {
     // The position readout carries the native third-person pose. The arrow stays
     // at the measured position and faces the same heading on either scale.
     const cell = wristActor(w.progress, w.clock, w.tap, !w.raised);
     ctx.save();
-    rect(60, 74, 82, 222, '#051e2eb8');
+    rect(60, 74, 82, 222, '#0b2132e0');
     rect(141, 74, 0.7, 222, '#7ef9f18e');
     ctx.globalAlpha *= 0.94;
     ctx.drawImage(cell, 9, 8, 72, 69, 53, 111, 86, 82);
     ctx.restore();
-    text('YOU', 101, 208, 9, '#99fff9', 'center', 'Space');
-    text(
-      (Math.round(((((p.yaw * 180) / Math.PI) % 360) + 360) % 360) % 360) + '°',
-      101,
-      228,
-      13,
-      white,
-      'center',
-      'Space',
-    );
+    text('YOU', 101, 208, 11, glow, 'center', 'Space');
+    text(String(heading(p.yaw)).padStart(3, '0') + '°', 101, 228, 13, white, 'center', 'Space');
   }
+
   const metres = phase ? 1 : 5;
-  const bar = w.zoom ? 68 : 65;
-  if (!w.zoom) rect(61, 271, metres * scale + 36, 19, '#062332eb');
-  rect(bar, 283, metres * scale, 1, dim);
-  rect(bar, 280, 1, 4, dim);
-  rect(bar - 1 + metres * scale, 280, 1, 4, dim);
-  text(metres + ' M', w.zoom ? 101 : bar + 5 + metres * scale, w.zoom ? 274 : 285, 8, dim, w.zoom ? 'center' : 'left');
-  disc(450, 90, 8, '#04232e');
-  text('N', 450, 94, 10, ice, 'center', 'Space');
+  const bar = w.zoom ? 68 : 66;
+  if (!w.zoom) rect(62, 274, metres * scale + 36, 20, '#091726ef');
+  rect(bar, 285, metres * scale, 1, muted);
+  for (const pos of [bar, bar - 1 + metres * scale]) rect(pos, 281, 1, 5, muted);
+  text(
+    metres + ' m',
+    w.zoom ? 101 : bar + 5 + metres * scale,
+    w.zoom ? 276 : 288,
+    9,
+    paper,
+    w.zoom ? 'center' : 'left',
+  );
+  text('N', 451, 89, 10, paper, 'center', 'Space');
+  ctx.beginPath();
+  ctx.moveTo(451, 92);
+  ctx.lineTo(456, 102);
+  ctx.lineTo(451, 99);
+  ctx.lineTo(446, 102);
+  ctx.closePath();
+  ctx.fillStyle = glow;
+  ctx.fill();
   ctx.restore();
-  const key = phase
+  ctx.save();
+  ctx.translate(0, 24);
+  const legend = phase
     ? phase === 'aid'
       ? []
-      : [[red, 'CONDUIT']]
+      : ['CONDUIT']
     : run.step === 'search'
-      ? [[ice, 'UPHILL']]
+      ? ['UPHILL']
       : yard
-        ? [
-            [mint, 'AID'],
-            [blue, 'TRANSMAT'],
-            [red, 'DORSET'],
-          ]
-        : [
-            [ice, 'CLIMB'],
-            [red, 'SEAL'],
-            ['#c8addf', 'TAG'],
-            [mint, 'AID'],
-            [red, 'HOSTILE'],
-          ];
-  let left = 51;
-  for (const [color, label] of [[white, 'YOU'], [route, 'ROUTE'], ...key]) {
-    rect(left, 295, 5, 5, color!);
-    text(label!, left + 9, 301, 8.9, dim);
-    left += 26 + 5.4 * label!.length;
+        ? ['AID', 'TRANSMAT', 'DORSET']
+        : ['CLIMB', 'SEAL', 'TAG', 'AID', 'HOSTILE'];
+  let left = 57;
+  for (const key of ['YOU', 'ROUTE', ...legend]) {
+    if (key === 'HOSTILE' || key === 'DORSET') threat(left, 298);
+    else if (key === 'AID') aid(left, 298);
+    else if (key === 'TRANSMAT' || key === 'TAG') disc(left, 298, 4, key === 'TAG' ? '#d4c2ff' : blue, true);
+    else if (key === 'ROUTE') {
+      rect(left - 6, 297, 5, 2, route);
+      rect(left + 1, 297, 5, 2, route);
+    } else if (key === 'YOU') {
+      ctx.beginPath();
+      ctx.moveTo(left, 293);
+      ctx.lineTo(left + 4, 302);
+      ctx.lineTo(left, 300);
+      ctx.lineTo(left - 4, 302);
+      ctx.closePath();
+      ctx.fillStyle = paper;
+      ctx.fill();
+    } else rect(left - 3, 295, 6, 6, key === 'SEAL' || key === 'CONDUIT' ? red : ice);
+    text(key, left + 9, 301.5, 9.4, muted);
+    left += key.length * 5.65 + (legend.length === 5 ? 35 : 67);
   }
+  ctx.restore();
 }
+
+function guidance(label: string, x: number, y: number, color: string) {
+  ctx.font = '11.5px Space,sans-serif';
+  let line = '';
+  for (const word of label.split(/ +/)) {
+    const next = line ? line + ' ' + word : word;
+    if (line && ctx.measureText(next).width > 196) {
+      text(line, x, y, 11.5, color, 'left', 'Space');
+      line = word;
+      y += 15;
+    } else line = next;
+  }
+  if (line) text(line, x, y, 11.5, color, 'left', 'Space');
+  return y;
+}
+
 export function chart(w: Wrist) {
   const [title, stops, action, hint] = orders();
-  const active =
-    w.target >= 0 && stops[w.target] && !stops[w.target]?.done
-      ? w.target
-      : stops.reduce((best, s, i) => (s.done || (best >= 0 && stops[best]!.distance <= s.distance) ? best : i), -1);
+  const tracked = w.tracked(run);
+  const pinned = stops.length === 2 && tracked >= 0 && !!stops[tracked] && !stops[tracked].done;
+  const active = pinned
+    ? tracked
+    : stops.reduce((best, s, i) => (s.done || (best >= 0 && stops[best]!.distance <= s.distance) ? best : i), -1);
+
   const phase = rescueStep(run);
-  const route = phase === 'carry' || phase === 'aid' ? ice : gold;
+  const route = phase === 'carry' || phase === 'aid' ? ice : pinned ? glow : amber;
+  const end = projection.mapX + projection.mapWidth;
+  rect(49, 55, end - 49, 0.75, '#81adb451');
+  if (!touchMode) cap(padMode ? 'A' : 'E', end - 70, 39, glow);
+  text(w.zoom ? 'ZOOM OUT' : 'ZOOM IN', end - 3, 43, 10.5, glow, 'right', 'Space');
   plot(w, stops, active, route);
 
-  const focused = w.focus === 'map';
-  const x = projection.slots;
-  const tag = w.zoom ? 'AREA MAP' : 'ZOOM TO POSITION';
-  const key = touchMode || !focused ? '' : padMode ? '[A]  ' : '[E]  ';
-  const color = focused ? '#80fff5' : '#85cacc';
-  text(key + tag, 451, 44, 10, color, 'right', 'Space');
-  text(title, x + 5, 70, 15.6, white, 'left', 'Space');
+  const x = projection.divider + 12,
+    width = projection.right - 16 - x;
+  const right = x + width;
+  const pair = stops.length === 2;
+  const completed = stops.filter((s) => s.done).length;
+  text(title, x + 3, 86, 16, paper, 'left', 'Space');
+  if (pair) text(completed + ' / 2', right - 3, 86, 11.5, muted, 'right');
   stops.forEach((s, i) => {
-    const y = projection.tasks + i * projection.taskHeight,
-      sel = active === i,
-      tone = s.done ? mint : sel ? route : dim;
-    rect(x + 2, y, 239, 38, sel ? '#f9ba4d19' : '#31c8c90c');
-    rect(x + 2, y, 2, 38, tone);
-    text('0' + (i + 1), x + 11, y + 22, 11.3, tone);
-    text(s.title, x + 37, y + 15, 12.5, white, 'left', 'Space');
-    text(
-      s.done ? 'OK' : (phase ? s.distance.toFixed(1) : Math.ceil(s.distance)) + ' M',
-      706,
-      y + 15,
-      10.5,
-      tone,
-      'right',
-    );
-    text(s.hint, x + 37, y + 30, 10.2, tone);
+    const y = projection.tasks + i * projection.taskHeight;
+    const sel = i === active;
+    const tone = s.done ? mint : sel ? route : amber;
+    cut(x, y, width, projection.taskHeight - 6, 5, sel ? tone + '16' : '#101f31b8', sel ? tone + '89' : '#304858');
+    marker(x + 23, y + 29, i + 1, sel, tone, s.done);
+    if (pair && !touchMode && !s.done) cap(i === 0 ? '↑' : '↓', right - 18, y + 19, sel ? tone : muted);
+    text(s.title, x + 45, y + 24, 14, paper, 'left', 'Space');
+    const detail =
+      run.step === 'pad' && pair && sel ? (pinned ? 'Tracking' : completed ? 'Remaining' : 'Nearest') : s.hint;
+    const dist = (phase ? s.distance.toFixed(1) : Math.ceil(s.distance)) + ' m';
+    ctx.font = '11px DM,monospace';
+    const space = width - 58 - (s.done ? 0 : ctx.measureText(dist).width + 8);
+    const size = Math.min(11, (11 * space) / Math.max(1, ctx.measureText(detail).width));
+    text(detail, x + 45, y + 44, size, sel || s.done ? tone : muted);
+    if (!s.done) text(dist, right - 11, y + 44, 11.5, sel ? tone : paper, 'right');
   });
-  if (stops.length <= 1) {
-    text(action, x + 7, 138, 10.5, white);
-    text(hint, x + 7, 152, 10.2, dim);
-  }
+
+  const line = projection.tasks + stops.length * projection.taskHeight + 9;
+  rect(x, line, width, 0.75, '#81adb451');
+  const last = guidance(action, x + 3, line + 22, paper);
+  const bottom = hint ? guidance(hint, x + 3, last + 20, muted) : last;
   if (phase) {
-    rect(x + 3, 174, 234, 1, '#80fff644');
-    text('FIELD CARE', x + 7, 198, 11, ice, 'left', 'Space');
-    const lines =
+    const care =
       phase === 'aid'
-        ? [
-            'Stay close until the bar fills.',
-            'You can still look around.',
-            '',
-            'If you move out of reach,',
-            'the revive starts over.',
-          ]
-        : [
-            'Carry a downed squadmate away',
-            'from danger before giving aid.',
-            '',
-            'You walk more slowly under load.',
-            'Set them down on safe ground.',
-          ];
-    lines.forEach((line, i) => text(line, x + 7, 223 + 18 * i, 11, white));
+        ? 'Stay close until the bar fills. You can still look around. Moving out of reach resets the revive.'
+        : 'Carry a downed squadmate to safe ground before giving aid. You walk more slowly under load.';
+    const label = Math.max(257, bottom + 23);
+    text('FIELD CARE', x + 3, label, 11, ice, 'left', 'Space');
+    guidance(care, x + 3, label + 17, paper);
   }
-  const msg = stops.length === 2 ? action : active >= 0 ? stops[active]!.title : title;
-  text(msg, 51, 326, 10.6, '#f6d494');
-  text(stops.length === 2 ? hint : w.zoom ? 'LOCAL VIEW' : 'AREA VIEW', 451, 326, 9.7, '#b9eeee', 'right');
+  if (run.support?.flight) {
+    const cue = supportCue(run);
+    if (cue.danger) {
+      cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
+      text('EXIT BLAST AREA', 56, 325, 12, paper, 'left', 'Space');
+      text(cue.remaining.toFixed(1) + ' s', end - 10, 325, 11, paper, 'right');
+      return;
+    }
+  }
+  if (pair) {
+    const help = pinned
+      ? touchMode
+        ? 'Tap again to unpin'
+        : 'Select again to unpin'
+      : touchMode
+        ? 'Tap a diamond to track'
+        : 'Select a task to track';
+    text(help, x + 3, 325, 10.5, muted);
+  }
 }

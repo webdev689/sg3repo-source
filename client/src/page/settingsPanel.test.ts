@@ -1,0 +1,52 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { design, fabric, collection, bannerChoice, bannerStyle } from './commanderBanner.ts';
+import { artAt } from '../platform/art.ts';
+import { settingsPanel, settingSlider, settingToggle, fill, reading } from './settingsPanel.ts';
+
+test('All 16 existing glyph IDs use individual undistorted scenes and emblems', () => {
+  const pairs = new Set<string>();
+  for (let id = 0; id < 16; id++) {
+    const choice = design(id);
+    const cell = choice.css.split('--tint:')[0]!;
+    pairs.add(cell);
+    assert.ok(fabric(id).includes(choice.css));
+    const picker = collection({ selected: id, earned: [id] });
+    assert.ok(picker.includes(fabric(id)));
+    assert.ok(picker.includes('data-glyph="' + id + '" style="' + choice.css + '" aria-pressed="true"'));
+  }
+  assert.equal(pairs.size, 16);
+  assert.equal(new Set([...pairs].map((cell) => cell.split('--scene-x:')[0])).size, 16);
+  assert.equal(new Set([...pairs].map((cell) => cell.split('--scene-x:')[1])).size, 16);
+  assert.match(bannerStyle, /image-rendering:pixelated/);
+  const shared = '#pause .pFabric b,#pause .ccGlyphs button i{aspect-ratio:1;background:url(';
+  assert.ok(bannerStyle.includes(shared + artAt('pause/glyphs') + ') var(--mark-x) var(--mark-y)/1600% 1000%'));
+  assert.ok(!bannerStyle.includes(artAt('pause/seals')));
+  assert.equal(bannerChoice({ selected: 15 }), 0);
+  assert.match(bannerStyle, /\.pFabric i\{[^}]*aspect-ratio:4\}/);
+  assert.match(bannerStyle, /\.pHerald \.pFabric i\{[^}]*width:min\(218%,400cqh\)[^}]*#000 56% 97%/);
+});
+
+test('Settings shows one group at a time, pairs hints with native inputs, and keeps exact units', () => {
+  const slider = settingSlider('effects', 'Effects', 'Weapons & tools', 0.67, 0, 1, 0.01, '%');
+  const toggle = settingToggle('hit', 'Hit markers', 'Reticle feedback', true);
+  const panel = settingsPanel(
+    [
+      { id: 'audio', title: 'Audio', summary: 'Mix', body: slider },
+      { id: 'gameplay', title: 'Gameplay', summary: 'Feedback', body: toggle },
+    ],
+    '<button>Reset settings</button>',
+    'Session only',
+  );
+  assert.equal(panel.match(/aria-pressed="true"/gu)?.length, 1);
+  assert.match(panel, /id="stGroup-gameplay"[^>]+ hidden/);
+  assert.match(panel, /style="--fill:67%"/);
+  assert.match(panel, /aria-valuetext="67%"/);
+  assert.match(panel, /aria-describedby="hinteffects"/);
+  assert.match(panel, /aria-describedby="hinthit" checked/);
+  assert.match(panel, /Weapons &amp; tools/);
+  assert.equal(fill(0.625, 0.25, 1), '50%');
+  assert.equal(reading(1.2, '×'), '1.20×');
+  assert.equal(reading(0, '%'), '0%');
+  assert.equal(reading(1.25, '%'), '125%');
+});

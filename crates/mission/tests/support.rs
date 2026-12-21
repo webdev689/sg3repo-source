@@ -5,7 +5,7 @@ mod common;
 use common::{IDLE, PLAIN, Rig};
 use mission::json::{Value, parse};
 use mission::parts::{Action, Ordnance};
-use mission::support::{GATLING, STRIKE, STRIKE_RADIUS, SUPPLY};
+use mission::support::{BOOST, GATLING, RELAY, STRIKE, STRIKE_RADIUS, SUPPLY};
 use mission::tables::Kind;
 use mission::{Act, Command, Input, Step};
 
@@ -30,14 +30,20 @@ fn call(rig: &mut Rig, selection: Command) {
 #[test]
 fn wrist_slots_append_to_the_wire_and_zero_is_never_a_throw() {
     for (index, label) in
-        ["crouch", "selectGatling", "selectSupply", "selectStrike", "cancelOrbital"].iter().enumerate()
+        ["crouch", "selectGatling", "selectSupply", "selectStrike", "cancelOrbital", "selectBoost"].iter().enumerate()
     {
         assert_eq!(Command::ALL[9 + index].name(), *label);
     }
     let mut rig = Rig::kestrel(PLAIN);
     for step in [Step::Search, Step::Breach, Step::Survivors, Step::Vault, Step::Exit] {
         rig.start(step);
-        for command in [Command::SelectGatling, Command::SelectSupply, Command::SelectStrike, Command::Ordnance] {
+        for command in [
+            Command::SelectGatling,
+            Command::SelectSupply,
+            Command::SelectStrike,
+            Command::SelectBoost,
+            Command::Ordnance,
+        ] {
             rig.command(command);
         }
         assert_eq!(rig.run.available_support(), [false; 4]);
@@ -92,7 +98,7 @@ fn a_drill_delivery_can_be_rearmed_but_only_with_a_new_selection() {
 #[test]
 fn the_aim_can_change_until_release_and_only_the_live_slot_commits() {
     let mut rig = yard();
-    assert_eq!(rig.run.available_support(), [false, true, true, false]);
+    assert_eq!(rig.run.available_support(), [false, true, true, true]);
     rig.command(Command::SelectGatling);
     assert_eq!(rig.run.support.selected, 0);
     rig.command(Command::SelectStrike);
@@ -272,4 +278,55 @@ fn a_primed_frag_blocks_selection_and_a_locked_strike_cannot_be_redirected_or_re
     rig.ticks(59, IDLE);
     assert_eq!(rig.run.player.hp, 100.);
     assert_eq!(rig.run.support.impact.unwrap().x, cast.x);
+}
+
+#[test]
+fn boost_requires_a_live_relay_until_cast_then_fits_the_callers_suit_only_once() {
+    let mut rig = Rig::kestrel(PLAIN);
+    rig.start(Step::Breach);
+    rig.run.host.clear();
+    rig.run.player.x = -6.;
+    rig.run.player.z = RELAY[1];
+    assert_eq!(rig.run.available_support(), [false, false, false, true]);
+    rig.command(Command::SelectBoost);
+    rig.command(Command::Ordnance);
+    assert!(rig.run.support.flight.is_none());
+    assert_eq!(rig.run.support.selected, BOOST);
+    rig.run.player.x = -16.;
+    rig.tick(IDLE);
+    assert_eq!(rig.run.support.selected, 0);
+    assert_eq!(rig.run.ordnance, Ordnance::Locked);
+    rig.run.player.x = -6.;
+    call(&mut rig, Command::SelectBoost);
+    rig.run.player.x = -16.;
+    rig.ticks(40, IDLE);
+    let beacon = rig.run.thrown.unwrap();
+    assert_eq!([beacon.x, beacon.z], RELAY);
+    rig.ticks(103, IDLE);
+    assert!(!rig.run.profile.boost_pack);
+    rig.tick(IDLE);
+    assert!(rig.run.profile.boost_pack);
+    assert_eq!(rig.run.support.impact.unwrap().slot, BOOST);
+    assert!(rig.run.support.supplies.is_none() && rig.run.thrown.is_none());
+    assert_eq!(rig.run.support.strikes, 2);
+    assert_eq!(rig.log.count("fragBurst"), 0);
+    rig.run.player.x = -6.;
+    rig.command(Command::SelectBoost);
+    assert_eq!(rig.run.support.selected, 0);
+    assert_eq!(rig.log.count("beaconDrop"), 1);
+}
+
+#[test]
+fn surface_support_fits_a_missed_pack_without_spending_ammunition_or_a_strike() {
+    let mut rig = yard();
+    call(&mut rig, Command::SelectBoost);
+    rig.ticks(144, IDLE);
+    assert!(rig.run.profile.boost_pack);
+    assert_eq!(rig.run.support.impact.unwrap().slot, BOOST);
+    assert_eq!(rig.run.available_support(), [false, true, true, false]);
+    assert_eq!(rig.run.support.strikes, 2);
+    assert!(rig.run.support.supplies.is_none());
+    assert_eq!(rig.log.count("fragBurst"), 0);
+    rig.start(Step::Pad);
+    assert!(!rig.run.available_support()[3]);
 }

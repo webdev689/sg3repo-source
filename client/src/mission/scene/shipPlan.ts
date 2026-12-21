@@ -8,6 +8,18 @@ type Point = [number, number];
 type Projection = (n: number) => number;
 type Block = (x: number, z: number, w: number, d: number, fill: string, stroke?: string) => void;
 
+// The passage overview would put Hale and the pilot under the same icon.
+// Show the whole compartment, with a second scale centred on the pilot.
+export function compartment(player: { x: number; z: number }, zoom: boolean) {
+  const scale = zoom ? 34 : 22;
+  const cx = zoom ? player.x : 0,
+    cz = zoom ? player.z : 430;
+  const gutter = zoom ? 84 : 0;
+  const across = (x: number) => 264 + gutter / 2 + (x - cx) * scale;
+  const down = (z: number) => 188 + (z - cz) * scale;
+  return { scale, cx, cz, across, down, gutter };
+}
+
 export function view(x: number, z: number, zoom: boolean, yard: boolean, drill: boolean) {
   const bay = bays.find((b) => z >= b.far - 5 && z <= b.near + 5);
   const intake = z >= 284 && z <= 304;

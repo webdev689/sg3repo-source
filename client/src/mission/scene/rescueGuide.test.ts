@@ -3,7 +3,7 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import type { MissionState, RescueState } from '../../rules/mission.ts';
 import { recoveryPrompt } from '../recovery.ts';
-import { Wrist, opener } from '../wrist.ts';
+import { Wrist, rescueOpener } from '../wrist.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { rescueBearing, rescueGuide, rescueMarker, rescueStep, rescueStop } from './rescueGuide.ts';
 import { edges, screenOf } from './screen.ts';
@@ -14,7 +14,7 @@ registerHooks({
   resolve: (specifier, context, next) => {
     if (specifier === '../arms/sheets.ts')
       return {
-        url: 'data:text/javascript,export const live=null,requested=null,getTone=()=>0,prepare=()=>{throw Error("unexpected hand request")}',
+        url: 'data:text/javascript,export const ARMORY={},live=null,requested=null,getTone=()=>0,prepare=()=>{throw Error("unexpected hand request")}',
         shortCircuit: true,
       };
     if (specifier === './elsewhere.ts')
@@ -50,6 +50,7 @@ function setup(phase: RescueState['phase'], p = safe, age = 0, mode = 'touch', s
     restore() {},
     translate() {},
     rotate() {},
+    scale() {},
     arc() {},
     beginPath() {},
     rect() {},
@@ -214,15 +215,15 @@ test('the loss shows a short notice, keeps movement available and returns to nav
 });
 
 test('the wrist plots only the current room task and closes for held interaction', () => {
-  assert.deepEqual(opener('search', edge, true), [62 + edge.l, 23 + edge.t]);
+  assert.deepEqual(rescueOpener(edge), [62 + edge.l, 23 + edge.t]);
   for (const phase of ['find', 'carry', 'aid'] as const) {
     const { labels, state } = setup(phase);
     const wrist = new Wrist();
     assert.ok(wrist.input('m', state));
-    assert.equal(wrist.input('o', state), false);
+    assert.equal(wrist.input('focusA', state), false);
     chart(wrist);
     const { order, action, hint } = rescueGuide(phase, true, false);
-    assert.ok([order, action, hint].every((s) => labels.includes(s)));
+    assert.ok([order, action, hint].every((s) => labels.join(' ').includes(s)));
     assert.doesNotMatch(labels.join(' '), /intake|rifle|rack|beacon|charge|again|cancel/i);
     wrist.advance(0.1, { ...state, rescue: { phase: 'revive', age: 0 } }, true, false);
     assert.equal(wrist.active, false);

@@ -50,10 +50,14 @@ export interface HomeVisit {
   readonly steady: boolean;
   readonly alias: string;
   readonly sens: number;
+  readonly padSens?: number;
+  readonly invertY?: boolean;
   readonly leave: () => void;
   readonly transmit: () => void;
   /** Supplied only while the room and the view both allow boarding. */
   readonly board?: () => void;
+  /** Native Court visits can open the pause menu. Standalone films keep the exit shortcut. */
+  readonly social?: () => void;
   readonly mute: () => void;
   readonly skip: () => void;
 }
@@ -89,10 +93,11 @@ function layout(view: View) {
   return { w, h, scale, left, right: w - right, top, bottom: h - bottom };
 }
 
-// Keep both controls inside the safe area with separate hit boxes, even on a small phone.
-function travelButtons(view: View, touch: boolean) {
+// Keep all controls inside the safe area with separate hit boxes, even on a small phone.
+function travelButtons(view: View, touch: boolean, social: boolean) {
   const { left, right, top, scale: base } = layout(view);
-  const scale = Math.min(Math.max(1, base), Math.max(0, right - left) / (touch ? 232 : 167));
+  const span = touch ? (social ? 310 : 232) : social ? 299 : 167;
+  const scale = Math.min(Math.max(1, base), Math.max(0, right - left) / span);
   const y = top + 11 * scale;
   const h = Math.max(touch ? 44 : 30, 30 * scale);
   const pad = Math.max(4, (44 - h) / 2);
@@ -106,7 +111,14 @@ function travelButtons(view: View, touch: boolean) {
         across >= x - 4 && across <= x + w + 4 && down >= y - pad && down <= y + h + pad,
     };
   };
-  return { scale, y, h, vessel: touch ? button(98, 122) : button(12, 143), leave: button(12, 68) };
+  return {
+    scale,
+    y,
+    h,
+    social: touch ? button(234, 64) : button(169, 118),
+    vessel: touch ? button(98, 122) : button(12, 143),
+    leave: button(12, 68),
+  };
 }
 
 /** Separate from the mission's combat bindings so a turn or a tap cannot also fire, switch or pick up. */
@@ -119,6 +131,7 @@ export class HomeInput {
   private locked = false;
   private touch = false;
   private padMode = false;
+  private hasSocial = false;
   private readonly hold = new BoardHold();
   private holder: Holder | null = null;
   private waitForY = false;
@@ -149,7 +162,8 @@ export class HomeInput {
     const { w, h, scale, left, right } = layout(view);
     // Hit the controls as drawn. A change of input device must not swap Vessel and Leave under a press.
     const touchLayout = this.touchLayout;
-    const buttons = travelButtons(view, touchLayout);
+    this.hasSocial = !!visit.social;
+    const buttons = travelButtons(view, touchLayout, this.hasSocial);
     const { time, steady, alias, sens, leave, transmit, mute, skip } = visit;
     const dt = Math.max(0, Math.min(0.1, visit.dt));
     let moving = time >= HOME_TIMING.control;
@@ -182,6 +196,7 @@ export class HomeInput {
       turn = 0,
       tilt = 0;
     let cut = false,
+      menu = false,
       close = false,
       lock = false;
     for (const event of events) {
@@ -216,7 +231,8 @@ export class HomeInput {
           }
           if (moving) this.keys.add(key);
           if (key === 'u' || key === 'm') mute();
-          if (key === 'p' || key === 'escape') close = true;
+          if (key === 'p') menu = true;
+          if (key === 'escape') close = true;
           if (key === 'enter' || key === ' ') cut = true;
           if (key === 'enter' || key === 'e' || key === ' ') use = true;
           if (key === 'backspace' || key === 'q') back = true;
@@ -241,6 +257,10 @@ export class HomeInput {
             if (event.button !== 0) break;
             // The lock hides the mouse alone: a finger still meets the drawn buttons and turns the view.
             const free = !this.locked || type !== 'mouse';
+            if (this.hasSocial && free && buttons.social.contains(x, y)) {
+              menu = true;
+              break;
+            }
             if (allowed && free && buttons.vessel.contains(x, y)) {
               begin({ id, type, touchLayout, x, y });
               break;
@@ -318,7 +338,7 @@ export class HomeInput {
           break;
         case 'blur':
           allowed = false;
-          use = back = cut = close = false;
+          use = back = cut = menu = close = false;
           turn = tilt = 0;
           this.reset(this.touch, pad);
           break;
@@ -338,20 +358,21 @@ export class HomeInput {
     if (pad) this.waitForY = !pad.standard || !!pad.pressed[3];
     else if (this.buttons.length) this.waitForY = true;
     cut ||= tap(0);
-    close ||= tap(9);
+    menu ||= tap(9);
     use ||= tap(0);
     back ||= tap(1);
     this.buttons = pad?.pressed ?? [];
-    if (!allowed || use || back || close) this.releaseHold();
+    if (!allowed || use || back || close || menu) this.releaseHold();
     if (this.hold.advance(heldFor, allowed)) {
       this.holder = null;
       moving = false;
       visit.board?.();
     }
-    if (time < HOME_TIMING.skip && (cut || close || back)) skip();
-    if (moving && close) {
+    if (time < HOME_TIMING.skip && (cut || close || menu || back)) skip();
+    if (moving && (close || menu)) {
       moving = false;
-      leave();
+      if (menu && visit.social) visit.social();
+      else leave();
     }
     let x = key('d') - key('a') + stick(0);
     let z = key('w') - key('s') - stick(1);
@@ -363,8 +384,10 @@ export class HomeInput {
       sprint ||= press.y - press.lastY > 51 * scale;
     }
     const length = Math.max(1, Math.hypot(x, z));
-    turn += dt * (key('arrowright') - key('arrowleft') + stick(2)) * 2.25 * sens;
-    tilt += dt * (key('arrowup') - key('arrowdown') - stick(3)) * 1.65 * sens;
+    const stickGain = visit.padSens ?? 1;
+    turn += dt * ((key('arrowright') - key('arrowleft')) * sens + stick(2) * stickGain) * 2.25;
+    tilt += dt * ((key('arrowup') - key('arrowdown')) * sens - stick(3) * stickGain) * 1.65;
+    if (visit.invertY && tilt) tilt *= -1;
     return {
       time,
       dt,
@@ -390,22 +413,29 @@ export class HomeInput {
     const { w, h, right, bottom, left } = layout(view);
     if (!(w > 0 && h > 0)) return [];
     const ratio = width / w;
-    const buttons = travelButtons(view, this.touchLayout);
+    const buttons = travelButtons(view, this.touchLayout, this.hasSocial);
     return [(buttons.y + buttons.h + 4) * ratio, (w - right) * ratio, (h - bottom) * ratio, left * ratio];
   }
 
   /** Draw in the same logical coordinates as the flight's HUD. */
   paint(ctx: OffscreenCanvasRenderingContext2D, view: View, width: number, canBoard: boolean, first: boolean): void {
-    if (!this.touch && !canBoard) return;
+    if (!this.touch && !canBoard && !this.hasSocial) return;
     const { w, scale, left, bottom } = layout(view);
     if (!(w > 0)) return;
     ctx.save();
     ctx.scale(width / w, width / w);
     const touchLayout = this.touchLayout;
-    const { vessel, leave, y: top, h, scale: size } = travelButtons(view, touchLayout);
+    const { vessel, social, leave, y: top, h, scale: size } = travelButtons(view, touchLayout, this.hasSocial);
     ctx.font = 'bold ' + 12 * size + 'px DM, monospace';
     ctx.textAlign = 'center';
     const baseline = top + h / 2 + 4 * size;
+    if (this.hasSocial) {
+      ctx.fillStyle = '#07131ee8';
+      ctx.fillRect(social.x, top, social.w, h);
+      ctx.fillStyle = '#ceede7';
+      const key = touchLayout ? '' : this.padMode ? 'START / ' : 'P / ';
+      ctx.fillText(key + 'SOCIAL', social.x + social.w / 2, baseline);
+    }
     if (canBoard) {
       const { x, w } = vessel;
       const source = this.holder ?? (this.touch ? null : this.padMode ? 'pad' : 'key');

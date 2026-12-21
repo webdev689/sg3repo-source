@@ -8,7 +8,7 @@ import { wallInView } from '../wreck/bulkhead.ts';
 import { gold, ice, ink, rect, red, text } from './draw.ts';
 import { ctx, edge, g, near, outside, prefs, profile, readTag, run, touchMode } from './frame.ts';
 import { abs, angle, atan2, clamp, combatSteps, ease, hypot, lostTeam, sin, stampMask, stores } from './shared.ts';
-import { hashFloat } from './effects.ts';
+import { orbitalSlots } from './quickOrbitals.ts';
 
 /** Closing eyes: shut by `amount`. */
 export function eyelids(amount: number) {
@@ -78,36 +78,30 @@ export function rangeTicks() {
   if (t - run.repair < 1.56) {
     ctx.save();
     ctx.globalAlpha = clamp((1.56 - t + run.repair) * 2.36);
-    ctx.translate(edge.l, edge.b);
-    rect(17, 299, 91, 20, '#0c1c22e8');
-    text('+' + run.amount + '   TRAUMA KIT', 23, 312, 9, '#a2f8c4');
+    ctx.translate(73 + edge.l, 74 + edge.t);
+    rect(0, 0, 91, 17, '#0c1c22e8');
+    text('+' + run.amount + '   TRAUMA KIT', 6, 12, 9, '#a2f8c4');
     ctx.restore();
   }
   if (s === 'survivors' || s === 'breach') {
     const taken = stampMask(profile.tags);
-    if (taken || s === 'survivors') {
+    // The quick-call tab owns this corner while the west relay is online.
+    if (
+      (taken || s === 'survivors') &&
+      !orbitalSlots({ step: s, profile, ...(run.support && { support: run.support }) }).length
+    ) {
       ctx.save();
-      ctx.translate(edge.l, edge.t);
-      rect(12, 55, 126, 18, '#07111cd9');
-      text('TEAM  04', 23, 67, 8.7, ice);
+      ctx.translate(628 + edge.r, 12 + edge.t);
+      rect(0, 0, 126, 18, '#07111cd9');
+      text('TEAM  04', 11, 12, 8.7, ice);
       for (let k = 0; k < 3; k++) {
-        const x = 82 + k * 16,
-          y = 60;
+        const x = 70 + k * 16,
+          y = 5;
         const active = !!(profile.tags & (1 << k));
         rect(x, y, 10, 7, active ? '#a3eee2' : '#405061');
         rect(x + 2, y + 2, 6, 3, active ? '#44a7aa' : '#111922');
       }
       ctx.restore();
-    }
-  }
-  if (run.note?.tag && run.note.tag === run.lastTag) {
-    const tLeft = run.note.end - t;
-    if (tLeft < 0.07) return;
-    // On the caption's box, which sits by the top over the touch controls, else by the foot.
-    const y = touchMode ? 67 + edge.t : 286 + edge.b;
-    for (let i = 0; i < 26; i++) {
-      const h = 1 + Math.floor(hashFloat(i + run.lastTag * 36) * 6);
-      rect(531 + edge.x + i * 2, y + 10, 1, h, i / 26 < 1 - tLeft / (run.note.end - run.note.born) ? gold : '#3e4551');
     }
   }
   if (!(['breach', 'survivors', 'siege', 'vault'] as Step[]).includes(s)) return;

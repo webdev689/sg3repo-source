@@ -9,7 +9,8 @@ import { fade, gold, rect, text, white } from './draw.ts';
 import { braced } from './bulwark.ts';
 import { objective } from './lockHud.ts';
 import { hashFloat } from './effects.ts';
-import { Arms, Hostiles } from './elsewhere.ts';
+import { Hostiles } from './elsewhere.ts';
+import { drawFieldArms } from './fieldArms.ts';
 import { ctx, edge, g, prefs, run } from './frame.ts';
 import { angle, atan2, clamp, cos, ease, hypot, max, min, mix, pi, sin, vitalEcho } from './shared.ts';
 import { weaponState } from './weapon.ts';
@@ -420,11 +421,14 @@ function rail(e: Host, y: number, appear = 1, death = -1) {
 function meter(e: Host, appear = 1, death = -1) {
   ctx.save();
   if (death >= 0) ctx.globalAlpha = 1 - ramp(death, 0.21, 0.91);
-  ctx.translate(edge.x, edge.t);
+  // Keep the veil off the portrait and reserve the right edge for the brood.
+  const left = 233 + edge.l,
+    right = 616 + edge.r;
+  ctx.translate(0, edge.t);
   rect(
-    -edge.x,
+    left,
     -edge.t,
-    edge.w,
+    edge.w - left,
     92 + edge.t,
     grad(0, 0, 0, 92, [
       [0, '#030508eb'],
@@ -432,10 +436,16 @@ function meter(e: Host, appear = 1, death = -1) {
       [1, '#100a1200'],
     ]),
   );
+  ctx.save();
+  ctx.translate((left + right) / 2, run.step === 'boss' || run.step === 'exit' ? 37 : 0);
+  ctx.scale(min(1, (right - left) / 470), 1);
+  ctx.translate(-384, 0);
   header(15, 18, false);
   rail(e, 35, appear, death);
+  if (death < 0) objective(e);
+  ctx.restore();
   if (death < 0) {
-    objective(e);
+    ctx.translate(edge.r, 0);
     brood();
   }
   ctx.restore();
@@ -551,7 +561,7 @@ function intro(t: number) {
     ctx.save();
     ctx.globalAlpha = ramp(t, 3.78, 4.09);
     ctx.translate(0, steady ? 0 : round(36 * (1 - ctx.globalAlpha)));
-    Arms.draw(ctx, weaponState(), edge);
+    drawFieldArms(weaponState());
     ctx.restore();
   }
   ctx.restore();

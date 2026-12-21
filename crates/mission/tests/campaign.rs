@@ -184,7 +184,7 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
     }
     assert_eq!(checkpoints, SAVES);
     let counts = ["throw", "weak", "strafe", "transmat"].map(|name| log.count(name));
-    assert_eq!(counts, [1, 3, 1, 1]);
+    assert_eq!(counts, [2, 3, 1, 1]); // Boost and Gatling each need a committed beacon.
     assert_eq!(seen.peak_wave, 3);
     assert!(seen.fletcher_kills >= 23, "Fletcher must clear the final wave");
     assert!(run.kills >= 107, "all 106 regular opponents and the Bulwark must fall");

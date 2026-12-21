@@ -1,61 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Paused } from '../platform/messages.ts';
+import type { Starfarer } from '../platform/starfarer.ts';
+import { factionGlyph } from './starfarerArt.ts';
+import { nextPiece } from './commanderWardrobe.ts';
 import { readPrefs } from './menu.ts';
-import { packItems } from './pauseInventory.ts';
+import { STYLE } from './menuLook.ts';
+import { pauseStyle } from './pauseStyle.ts';
+import { relayCard, type Snapshot } from './starfarerRelay.ts';
+import { starfarerSurface } from './starfarerSurface.ts';
+import { weaponLook } from './weaponLook.ts';
+import { fieldInventory, fieldPack, inspectItem, packItems } from './pauseInventory.ts';
+import { effectDetails } from './weaponEffects.ts';
 import { faceless, pauseBeacon, pausedCard, pauseGun, pauseObjective, pauseVessel } from './menuPauseText.ts';
-import {
-  accountCard,
-  localPilotCard,
-  ALIAS_REFUSED,
-  completeCard,
-  createCard,
-  defeatCard,
-  entryRefusal,
-  NAMED_REFUSED,
-  freshPrefs,
-  memoryOf,
-  PASSWORD_REFUSED,
-  stampMask,
-} from './menuText.ts';
-
-const always = () => true;
-
-test('solo campaigns ask only for a callsign and describe local saves', () => {
-  const html = localPilotCard(true);
-  assert.match(html, /Solo campaign/);
-  assert.match(html, /id="alias"[^>]*maxlength="18"/);
-  assert.match(html, /id="submitLocal"[^>]*>Continue/);
-  assert.match(html, /saves in this browser/);
-  assert.doesNotMatch(html, /password|switchAccount|sign in|online account|consent/i);
-  assert.match(localPilotCard(false), /Progress lasts this session/);
-});
-
-test('registration refuses a username outside 3 to 18 letters, digits or underscores, in the words given', () => {
-  for (const alias of ['ab', 'a!b', 'x'.repeat(19), 'has space', '', '1abc', 'Kes-trel'])
-    assert.deepEqual(entryRefusal(alias, 'longenough', always), { why: ALIAS_REFUSED, field: 'alias' }, alias);
-  assert.equal(ALIAS_REFUSED, 'Use 3–18 letters, digits or underscores, starting with a letter.');
-  for (const alias of ['abc', 'Kestrel_04', 'x'.repeat(18), '  Kestrel  '])
-    assert.equal(entryRefusal(alias, 'longenough', always), null, alias);
-});
-
-test("sign-in takes any username the accounts take, up to 20, which registration's 18 would refuse", () => {
-  assert.equal(entryRefusal('x'.repeat(20), 'longenough', always, true), null);
-  assert.deepEqual(entryRefusal('x'.repeat(21), 'longenough', always, true), { why: NAMED_REFUSED, field: 'alias' });
-  assert.deepEqual(entryRefusal('Kes-trel', 'longenough', always, true), { why: NAMED_REFUSED, field: 'alias' });
-  assert.match(accountCard(true, true), /maxlength="20"/);
-});
-
-test('registration asks the browser only once the username passes, then wants eight characters of password', () => {
-  let asked = 0;
-  const invalid = () => (asked++, false);
-  assert.deepEqual(entryRefusal('a!', 'x', invalid), { why: ALIAS_REFUSED, field: 'alias' });
-  assert.equal(asked, 0);
-  assert.equal(entryRefusal('Kestrel', 'longenough', invalid), 'invalid');
-  assert.equal(asked, 1);
-  assert.deepEqual(entryRefusal('Kestrel', 'seven77', always), { why: PASSWORD_REFUSED, field: 'pass' });
-  assert.equal(PASSWORD_REFUSED, 'Enter at least eight characters.');
-});
+import { completeCard, defeatCard, freshPrefs, memoryOf, stampMask } from './menuText.ts';
 
 test('a history tells its family and shelter, and names the weapon it issues or a random issue', () => {
   const gun = { name: 'Crimson Lotus', icon: 3, mag: 15, feed: 'Rounds' };
@@ -79,19 +37,6 @@ test('the team tags count one bit each, and the end names them', () => {
 test('defeat names its checkpoint and offers the other damage than the settings have', () => {
   assert.match(defeatCard('breach', false), /<strong>The passage<\/strong>.*Retry with reduced damage/);
   assert.match(defeatCard('nowhere', true), /<strong>Search team<\/strong>.*Retry with standard damage/);
-});
-
-test('registration says the progress is kept on the account, and the password only as a hash', () => {
-  assert.match(accountCard(true), /Your progress is saved to your account\./);
-  assert.match(accountCard(false), /Progress lasts this session\./);
-  assert.match(accountCard(true), /Your password is kept only as a salted hash\./);
-  const signIn = accountCard(true, true);
-  assert.match(signIn, /<h1 id="dialogTitle">Sign in<\/h1>/);
-  assert.match(signIn, /autocomplete="current-password"/);
-  assert.doesNotMatch(signIn, /consent|Terms of Service/, 'a returning player has already accepted the terms');
-  assert.match(accountCard(true), /id="switchAccount">Sign in</);
-  assert.match(signIn, /id="switchAccount">Create account</);
-  assert.doesNotMatch(accountCard(true), /discarded|Demo|preview|local account/i);
 });
 
 test('the settings are read from the browser as the reference reads them, fresh where there are none to read', () => {
@@ -124,7 +69,6 @@ function pausedAt(step: string, change: Partial<Paused> = {}): Paused {
     tags: 0,
     starter: 'Crimson Lotus',
     origin: 4,
-    outfit: 'Field',
     live: 0,
     linked: 0,
     mask: 0,
@@ -146,6 +90,42 @@ function pausedAt(step: string, change: Partial<Paused> = {}): Paused {
     team: [],
     ...change,
   };
+}
+
+const lead: Starfarer = {
+  id: 's72-3',
+  name: 'Ren Vale',
+  call: 'Vesper',
+  birthplace: 'Port <Dawn>',
+  job: 'Surveyor',
+  faction: 'Jovian',
+  seed: 72,
+  rank: 'Sergeant',
+  points: 14,
+  personality: 'Loyalist',
+  traits: [
+    { id: 'H2', name: 'Patient', text: 'Aimed spread narrows by 25%.' },
+    { id: 'F3', name: 'Climber', text: 'Climb over ledges in 12% less time.' },
+    { id: 'T2', name: 'Independent', text: 'Recover stamina faster when alone.' },
+    { id: 'C1', name: 'Sturdy', text: 'Start with 10 extra HP and 5 less stamina.' },
+  ],
+  bionics: [],
+  drills: [],
+  effects: [],
+  injuries: [],
+  loan: false,
+  missions: 8,
+  kills: 52,
+  rescues: 4,
+  pack: '',
+  utility: '',
+  throwable: '',
+};
+
+function pauseView(card: string, index: number) {
+  const start = card.indexOf('id="pauseView' + index + '"');
+  assert.ok(start >= 0);
+  return card.slice(start, card.indexOf('</section>', start));
 }
 
 test('the pause menu names the objective by step, the boss by the shoulders broken, a tag left behind first', () => {
@@ -194,10 +174,14 @@ test('the archive leads to orbital support before the vault, without sending pla
   assert.match(pauseObjective(pausedAt('throw', { pad: true }))[1], /D-pad up.*Gatling/);
   assert.match(pauseObjective(pausedAt('throw', { touch: true }))[1], /Cast.*Gatling/);
   assert.match(pauseObjective(pausedAt('throw'))[1], /Q.*Gatling/);
-  assert.match(
-    pauseObjective(pausedAt('throw', { ordnance: 'locked' }))[1],
-    /Orbitals.*arm the beacon.*again to throw/,
-  );
+  for (const step of ['throw', 'heavy']) {
+    const objective = (change: Partial<Paused>) =>
+      pauseObjective(pausedAt(step, { ordnance: 'locked', drill: step === 'heavy', ...change }))[1];
+    assert.match(objective({}), /Hold Q and press 1 to call the Gatling/);
+    assert.match(objective({ pad: true }), /Hold D-pad up and press A/);
+    assert.match(objective({ touch: true }), /Tap Orbitals, then Gatling/);
+    assert.match(objective({ ordnance: 'ready' }), /Aim and tap Q/);
+  }
   assert.match(pauseObjective(pausedAt('breach'))[1], /G .*west seal.*east ledge/);
   assert.match(pauseObjective(pausedAt('survivors'))[1], /Space .*west recorder.*east recorder’s carrier/);
 });
@@ -208,39 +192,37 @@ test('wrist access, field audio and movement tips reflect the active controls', 
   assert.match(keys, /Switch view<\/th><td>V<\/td><td>D-pad down</);
   assert.match(keys, /Aim in third person to look over your shoulder/);
   assert.match(page({ touch: true }), /Switch view<\/th><td>Camera<\/td><td>D-pad down</);
-  assert.match(keys, /Wrist map<\/th><td>M<.*Inventory<\/th><td>I<.*Start/);
+  assert.match(keys, /Wrist map<\/th><td>M<.*Starfarer<\/th><td>I<.*Start/);
   assert.match(keys, /Mute \/ Unmute<\/th><td>U</);
-  assert.match(keys, /ordnance rack in the west breaker bay to equip the boost pack/);
+  assert.match(keys, /Call orbital<\/th><td>Hold Q \+ number<.*Hold ↑ \+ face button/);
+  assert.match(keys, /Track task<\/th><td>Up \/ Down<.*Zoom map<\/th><td>E \/ Enter<.*Close map<\/th><td>Esc \/ M/);
+  assert.match(page({ touch: true }), /Tap pin or task.*Tap map.*Tap ×/);
+  assert.doesNotMatch(keys, /Arm from wrist|Focus map \/ orbitals|Choose route \/ payload/);
+  assert.doesNotMatch(page({ ordnance: 'locked' }), /Throw armed beacon/);
+  assert.match(page({ ordnance: 'ready' }), /Throw armed beacon<\/th><td>Q<.*D-pad up/);
+  assert.match(keys, /id="app"/);
+  assert.match(keys, /Inspect Utility<\/th><td>F<\/td><td>D-pad left</);
+  assert.match(keys, /Call the boost pack at the west relay/);
+  assert.match(page({ touch: true }), /Call orbital<\/th><td>Orbitals \/ item/);
   assert.match(page({ touch: true }), /Pause.*Boost in air/);
   assert.doesNotMatch(page({ drill: true }), /boost pack/i);
 });
 
-test('the rack offers field ordnance only on the breaker approach and an issued pack persists past it', () => {
-  const boost = (run: Paused) => packItems(run).find((item) => item.id === 'Boost')!;
-  const controls = (run: Paused) => pausedCard(run, freshPrefs(false));
-  const bay = pausedAt('breach', { furthestZ: 217 });
-  assert.match(boost(bay).detail, /ordnance rack/);
-  assert.equal(boost(bay).available, false);
-  for (const away of [
-    { ...bay, furthestZ: 218 },
-    { ...bay, drill: true },
-    pausedAt('survivors'),
-    pausedAt('vault'),
-    pausedAt('pad'),
-    pausedAt('orbit', { boost: 100 }),
-  ]) {
-    assert.doesNotMatch(boost(away).detail, /rack|breaker bay/);
-    assert.doesNotMatch(controls(away), /ordnance rack|Space in air/);
-    assert.equal(boost(away).available, false);
+test('the pack follows the displayed orbital order, manual casts and active deliveries', () => {
+  const beacon = (step: string, change: Partial<Paused> = {}) =>
+    packItems(pausedAt(step, { ordnance: 'spent', ...change })).find((item) => item.id === 'Beacon')!.detail;
+  for (const step of ['pad', 'siege']) {
+    assert.match(beacon(step), /Hold Q · 1 supplies · 2 strike · 3 boost/);
+    assert.match(beacon(step, { pad: true }), /Hold D-pad up · A supplies · B strike · X boost/);
+    assert.doesNotMatch(beacon(step, { boost: 0 }), /boost/);
+    assert.match(beacon(step, { touch: true }), /Tap Orbitals, then choose a payload/);
+    assert.match(beacon(step, { orbital: 3, ordnance: 'ready' }), /Kinetic strike · Armed · Tap Q/);
   }
-  for (const charge of [0, 38, 100]) {
-    const issued = pausedAt('pad', { boost: charge });
-    assert.equal(boost(issued).available, true);
-    assert.equal(boost(issued).count, charge + '%');
-    assert.match(boost(issued).detail, /Field ordnance.*midair/);
-    assert.match(controls(issued), /Space in air/);
-    assert.doesNotMatch(controls(issued), /ordnance rack/);
-  }
+  assert.match(beacon('breach'), /Hold Q and press 1 at the west relay/);
+  assert.match(beacon('breach', { pad: true }), /Hold D-pad up and press A at the west relay/);
+  assert.match(beacon('breach', { touch: true }), /Tap Orbitals, then Boost Pack/);
+  assert.match(beacon('inbound', { orbital: 0, ordnance: 'inbound', age: 1 }), /Gatling · 1\.4 s/);
+  assert.match(beacon('pad', { orbital: 2, ordnance: 'inbound', flightAge: 1 }), /Field supplies · 1\.4 s/);
 });
 
 test('the loadout shows each gun as carried, and the beacon as it stands', () => {
@@ -257,37 +239,84 @@ test('words heard on the radio are shown as words, never as markup', () => {
   assert.match(shown, /Venn &lt;cmd&gt;<\/span> “Hold &amp; &lt;b&gt;wait&lt;\/b&gt;”/);
 });
 
-test('the pause menu holds its four tabs, the first shown, and a practice run goes back to the title unsaved', () => {
+test('mission pause starts with Starfarer and a practice run goes back to the title unsaved', () => {
   const shown = pausedCard(pausedAt('boss'), freshPrefs(false));
+  assert.match(shown, /aria-controls="pauseView0">.* Starfarer<\/button>/);
+  assert.doesNotMatch(shown, /Inventory/);
   for (let i = 0; i < 4; i++) assert.match(shown, new RegExp(`id="pauseTab${i}"`));
   assert.match(shown, />Save & title</);
   assert.match(pausedCard(pausedAt('boss', { practice: true }), freshPrefs(false)), /Back to title/);
   assert.deepEqual(['survey', 'wake', 'boss'].map(faceless), [true, true, false]);
 });
 
-test('the battery saver is a setting on a touch screen alone, off at first', () => {
+test('outside missions a stale crew and equipment snapshot cannot expose the Starfarer tab, ID or gear', () => {
+  const primary = { name: 'Rifle', icon: 3, mag: 20, feed: 'Rounds', ammo: 11, active: true, action: 'idle' };
+  for (const state of [
+    ...['survey', 'wake', 'city', 'meeting', 'orbit', 'transit'].map((step) => pausedAt(step)),
+    pausedAt('boss', { practice: true }),
+    pausedAt('throw', { drill: true }),
+  ]) {
+    const run = { ...state, primary, tags: 5, canOperate: true };
+    assert.deepEqual(packItems(run), [], run.step);
+    const html = pausedCard(run, freshPrefs(false), false, lead);
+    assert.doesNotMatch(
+      html,
+      /pauseTab0|pauseView0|Starfarer|sfCard|Vesper|packGrid|packAction|pWallet|gunrow/,
+      run.step,
+    );
+    for (const index of [1, 2, 3]) assert.ok(html.includes('id="pauseTab' + index + '"'), run.step);
+    assert.match(html, /id="continue"/);
+  }
+});
+
+test('Starfarer and Commander are adjacent in both pause menus and each tab owns one page', () => {
+  const run = pausedAt('pad');
+  for (const [html, names] of [
+    [pausedCard(run, freshPrefs(false)), ['Starfarer', 'Commander', 'Social', 'Settings']],
+    [relayCard(lead, equipped(), false), ['Starfarer', 'Commander', 'Social', 'Settings']],
+  ] as const) {
+    const nav = html.match(/<nav[\s\S]*?<\/nav>/)?.[0] ?? '';
+    const tabs = Array.from(
+      nav.matchAll(/<button [^>]*aria-controls="pauseView(\d+)"[^>]*>.*?<\/i> ([^<]+)<\/button>/g),
+    );
+    assert.deepEqual(
+      tabs.map((match) => match[2]),
+      names,
+    );
+    assert.deepEqual(
+      tabs.map((match) => Number(match[1])),
+      names.map((_name, i) => i),
+    );
+    assert.equal(html.match(/role="tabpanel"/g)?.length, names.length);
+    assert.doesNotMatch(html, /sfOrders|id="sfKit"|Field kit|under Squad|aria-label="Squad"/);
+  }
+});
+
+test('service tags open their own pack inspection and never leak missing transmissions', () => {
+  const team = [
+    { id: 1, name: 'Ann', role: 'Medic', line: 'Rescue <Alpha>' },
+    { id: 2, name: 'Joe', role: 'Scout', line: 'Hidden line' },
+  ];
+  const show = (tags: number) => pausedCard(pausedAt('pad', { team, tags }), freshPrefs(false));
+  assert.doesNotMatch(show(0), /pTagsOpen|id="pTagsCard"/);
+  const recovered = show(1);
+  assert.match(recovered, /id="pTagsOpen".*aria-controls="pTagsCard"/);
+  assert.match(recovered, /id="pTagsCard" aria-labelledby="pTagsTitle"/);
+  assert.match(recovered, /Rescue &lt;Alpha&gt;/);
+  assert.doesNotMatch(recovered, /Hidden line|under Squad/);
+});
+
+test('the 30 FPS cap shares one preference across desktop and touch settings', () => {
   assert.doesNotMatch(pausedCard(pausedAt('boss'), freshPrefs(false)), /Battery saver/);
-  assert.match(pausedCard(pausedAt('boss'), freshPrefs(false), true), /id="saver" >Battery saver/);
-  assert.match(pausedCard(pausedAt('boss'), { ...freshPrefs(false), saver: true }, true), /id="saver" checked>/);
+  assert.match(pausedCard(pausedAt('boss'), freshPrefs(false)), /Frame limit/);
+  assert.match(pausedCard(pausedAt('boss'), freshPrefs(true)), /id="pause"[^>]* data-reduced-motion/);
+  assert.doesNotMatch(pausedCard(pausedAt('boss'), freshPrefs(false)), /id="pause"[^>]* data-reduced-motion/);
+  assert.match(pausedCard(pausedAt('boss'), freshPrefs(false), true), /Battery saver/);
+  assert.doesNotMatch(pausedCard(pausedAt('boss'), freshPrefs(false), true), /id="saver"[^>]* checked/);
+  assert.match(pausedCard(pausedAt('boss'), { ...freshPrefs(false), saver: true }, true), /id="saver"[^>]* checked/);
 });
 
-test('creation offers facial features and view controls while holding the unmarked recruit kit fixed', () => {
-  const card = createCard({
-    face: ['Broad'],
-    outfit: ['Fleet officer', 'Flight jacket', 'Envoy'],
-    headset: ['No hat'],
-  });
-  assert.match(card, />Portrait</);
-  assert.match(card, />Militia fatigues</);
-  assert.match(card, />Unaffiliated</);
-  assert.doesNotMatch(card, /Headwear|outfit|headset|routfit|Fleet officer|hairCover/);
-  assert.doesNotMatch(card, /undefined/);
-  assert.match(card, /id="turnLeft"/);
-  assert.match(card, /id="turnRight"/);
-  assert.match(card, /Confirm appearance/);
-});
-
-test('the pack only shows items this run carries, its live counts and the equipped character', () => {
+test('a demo mission without a crew record keeps live equipment and never substitutes the commander', () => {
   const shown = packItems(pausedAt('search', { frags: 0, tags: 5 }));
   assert.deepEqual(
     shown.filter((item) => item.available).map((item) => item.id),
@@ -296,12 +325,15 @@ test('the pack only shows items this run carries, its live counts and the equipp
   assert.equal(shown.find((item) => item.id === 'Tags')?.count, '2');
   assert.match(
     pausedCard(pausedAt('search'), freshPrefs(false)),
-    /aria-label="Primary Empty, [^"]*"[^>]*>.*?<span>Primary<b>Empty<\/b>/,
+    /aria-label="Primary Empty, [^"]*"[^>]*>[\s\S]*?<strong>Empty<\/strong>/,
   );
   const card = pausedCard(pausedAt('search', { alias: '<injected>' }), freshPrefs(false));
-  assert.doesNotMatch(card, /injected|helmet|Mara Voss|Repair kit/i);
-  assert.match(card, /id="pauseActor"/);
-  assert.match(card, /id="packGrid"/);
+  assert.doesNotMatch(card, /injected|helmet|Mara Voss|Repair kit|id="pauseActor"|sfCard|sfOpen/i);
+  const field = pauseView(card, 0);
+  assert.doesNotMatch(field, /commanderActor|data-alias|data-star/);
+  assert.match(field, /id="packGrid"/);
+  assert.match(field, /id="equipFrag"/);
+  assert.match(pauseView(card, 1), /id="commanderActor"/);
 });
 
 test('the pack offers a reload or draw only when a carried gun can be used on resume', () => {
@@ -316,11 +348,172 @@ test('the pack offers a reload or draw only when a carried gun can be used on re
   assert.equal(items.find((item) => item.id === 'Boost')?.count, '38%');
   assert.equal(packItems({ ...run, primary: { ...primary, ammo: 20 } })[0]?.action, undefined);
   assert.ok(packItems({ ...run, canOperate: false }).every((item) => !item.action));
-  assert.ok(packItems({ ...run, step: 'orbit' }).every((item) => !item.action && !item.available));
+  assert.deepEqual(packItems({ ...run, step: 'orbit' }), []);
   const rescue = { order: 'Revive Hale', action: 'Hold E for 3 seconds.', hint: '' };
   const [order] = packItems({ ...run, rescue });
   assert.equal(order?.name, 'Revive Hale');
+  const card = pausedCard({ ...run, rescue }, freshPrefs(false));
+  assert.match(card, /Carry \/ Set down.*Revive.*Hold E/);
+  assert.doesNotMatch(card, /id="sfGunOpen"|id="sfGunCard"|Fire \/ Aim|Call orbital/);
   assert.doesNotMatch(order?.art ?? '', /pGun/, 'no rifle beside the order');
+});
+
+test('only the in-hand gun with a field snapshot offers weapon inspection', () => {
+  const effects = [{ name: 'Focus', icon: 'focus', value: 'Steady aim', tag: 'Ready' }] as const;
+  const primary = { name: 'Rifle', icon: 3, mag: 20, feed: 'Rounds', ammo: 11, active: true, action: 'idle', effects };
+  const support = { ...primary, name: 'Gatling', active: false };
+  const run = pausedAt('boss', { primary, support, canOperate: true });
+  const items = packItems(run);
+  assert.equal(items[0]?.effects, effects);
+  assert.equal(items[1]?.effects, undefined);
+  assert.equal(items[0]?.action, 'reload');
+  assert.match(pausedCard(run, freshPrefs(false)), /id="inspectBuffs" aria-controls="packBuffs"/);
+  const swapped = packItems({ ...run, primary: { ...primary, active: false }, support: { ...support, active: true } });
+  assert.equal(swapped[0]?.effects, undefined);
+  assert.equal(swapped[1]?.effects, effects);
+  const carried = pausedCard(
+    { ...run, primary: { ...primary, active: false }, support: { ...support, active: true }, inspectBuffs: true },
+    freshPrefs(false),
+  );
+  assert.match(carried, /id="packBuffs"[^>]*>[\s\S]*Steady aim/);
+  assert.doesNotMatch(pauseView(carried, 0), /Gatling|equipSupport/);
+  assert.match(pauseStyle, /pPack:has\(#packBuffs:not\(\[hidden\]\)\).*display:none/);
+  for (const hidden of [
+    pausedAt('boss'),
+    { ...run, primary: null },
+    { ...run, step: 'orbit' },
+    { ...run, step: 'wake' },
+    { ...run, rescue: { order: 'Revive Hale', action: 'Hold E', hint: '' } },
+  ])
+    assert.doesNotMatch(pausedCard(hidden, freshPrefs(false)), /inspectBuffs|packBuffs/);
+});
+
+test('weapon inspection preserves the paused timer, stack, cooldown and dormant effects', () => {
+  assert.equal(effectDetails(), '');
+  assert.match(effectDetails([]), /No active weapon buffs/);
+  const details = effectDetails([
+    { name: 'Cycle', icon: 'cycle', value: 'Cooling', tag: 'Cooldown', ms: 14501, ratio: 0.8, cooldown: true },
+    { name: 'Focus', icon: 'focus', value: 'Steady aim', tag: '×3', ms: 3000 },
+    { name: '<Guard>', icon: 'guard', value: 'A & B', tag: 'Passive' },
+  ]);
+  assert.match(details, /sfBuff cooling/);
+  assert.match(details, /14\.6s/);
+  assert.match(details, /width:80\.00%/);
+  assert.match(details, /×3 · 3\.0s/);
+  assert.match(details, /&lt;Guard&gt;.*A &amp; B.*Passive/);
+});
+
+test('Starfarer shows the primary with Inspect, carried utility and throw while orbital gear stays off the tab', () => {
+  const primary = { name: 'Sentry', icon: 12, mag: 24, feed: 'magazine', ammo: 14, active: false, action: 'idle' };
+  const support = { ...primary, name: 'Gatling', active: true };
+  const field = { credits: 0, alloy: 0, plate: [17], medkit: [2, 0, 0, 0, 3] };
+  const bank = { ...field, medkit: [99] };
+  const run = pausedAt('pad', { primary, support, boost: 60, frags: 2, haul: { bank, field }, canOperate: true });
+  const show = (snapshot: Paused) => pauseView(pausedCard(snapshot, freshPrefs(false), false, lead), 0);
+  const tab = show(run);
+  assert.deepEqual(
+    [...tab.matchAll(/id="equip(\w+)"/g)].map((match) => match[1]),
+    ['Primary', 'Utility', 'Frag'],
+  );
+  assert.match(tab, /id="equipPrimary"[^>]+Sentry/);
+  assert.match(tab, /<\/button><button id="sfGunOpen"[^>]*aria-controls="sfGunCard">Inspect<\/button>/);
+  assert.match(tab, /id="equipUtility"[^>]+Utility, Medpatch, 5"/);
+  assert.match(tab, /id="equipFrag"[^>]+Throw, Fragmentation grenade, 2"/);
+  assert.doesNotMatch(tab, /Gatling|Beacon|Boost|Orbital|Ordnance|>Back</i);
+  assert.equal(fieldInventory(run).equipment[0]?.action, 'primary');
+  assert.match(show({ ...run, haul: { bank, field: { ...field, medkit: [] } } }), /Utility, empty, 0"/);
+  assert.doesNotMatch(show({ ...run, primary: null }), /sfGunOpen/);
+  assert.deepEqual(fieldInventory({ ...run, practice: true }), { equipment: [], bag: [] });
+});
+
+// Both deployments use the same approved menu and inspection controls. Check the rendered views,
+// so importing a component without actually using it cannot satisfy the consistency law.
+function equipped(): Snapshot {
+  return {
+    soldier: lead,
+    commander: 'Kestrel',
+    sources: [],
+    time: 0,
+    hp: 95,
+    stamina: 115,
+    med: 1,
+    frags: 2,
+    weapon: 'Sentry Burst',
+    weaponIcon: '',
+    ammo: 300,
+    capacity: 300,
+    mag: 24,
+    rounds: 24,
+    crimson: false,
+    blade: false,
+    heat: 0,
+    reloading: false,
+    rpm: 350,
+    reloadSeconds: 1.52,
+    inspection: {
+      id: 'gc',
+      faction: 'Dorset',
+      family: 'Carbine',
+      rarity: 'Rare',
+      tier: 2,
+      level: 6,
+      cap: 20,
+      xp: 65,
+      perLevel: 100,
+      damage: 20,
+      range: 35,
+      intrinsic: 'Kinetic Penetration',
+      rule: '',
+      reference: { damage: 120, range: 90, rpm: 780, reload: 1.5 },
+      perks: [
+        { name: 'Executioner', level: 5, active: true, remaining: 0, text: '' },
+        { name: 'Last Reserve', level: 10, active: false, remaining: 335, text: '' },
+      ],
+    },
+  };
+}
+
+test('campaign and Relay share the approved panels, focus cues and accessible inspection controls', () => {
+  const primary = { name: 'Sentry', icon: 12, mag: 24, feed: 'magazine', ammo: 14, active: true, action: 'idle' };
+  assert.ok(STYLE.includes(pauseStyle));
+  for (const finish of [starfarerSurface, weaponLook]) {
+    assert.ok(pauseStyle.includes(finish) && finish.includes('prefers-reduced-motion'));
+  }
+  assert.ok(pauseStyle.includes(':focus-visible'));
+  for (const touch of [false, true]) {
+    const field = relayCard(lead, equipped(), touch);
+    assert.ok(field.includes(pauseStyle));
+    const campaign = pausedCard(pausedAt('pad', { primary, touch }), freshPrefs(false), false, lead);
+    for (const html of [campaign, field]) {
+      for (const prefix of ['sf', 'sfGun']) {
+        const dialog = html.split(`<dialog id="${prefix}Card"`)[1]?.split('</dialog>')[0];
+        assert.ok(html.includes(`aria-controls="${prefix}Card"`));
+        assert.ok(dialog, prefix + ' inspection must open a labelled dialog');
+        assert.ok(dialog.includes(`aria-labelledby="${prefix}Title"`));
+        assert.ok(dialog.includes(`class="sfTop"><h2 id="${prefix}Title"`));
+        assert.ok(dialog.includes(`id="${prefix}Close" type="button" autofocus aria-label="Close `));
+      }
+    }
+  }
+});
+
+test('a changed weapon reading reaches the same bars, units and values in the bay and inspection', () => {
+  for (const rounds of [24, 7, 0]) {
+    const data = equipped();
+    const html = relayCard(lead, { ...data, rounds, ammo: 276 + rounds }, true);
+    const [summary, detail] = html.split('<dialog id="sfGunCard"');
+    assert.ok(summary && detail);
+    const bars = (view: string) => view.match(/<div class="sfReading"[\s\S]*?<\/div>/g) ?? [];
+    assert.equal(bars(summary).length, 4);
+    assert.deepEqual(bars(summary), bars(detail));
+    for (const view of [summary, detail]) {
+      for (const value of [rounds + ' / 24', '276', '20', '35 m', '350 RPM', '1.52 s']) {
+        assert.ok(view.includes('<b>' + value + '</b>'), value);
+      }
+    }
+    assert.ok(html.includes('35 XP to level 7') && html.includes('335 XP to unlock'));
+    assert.equal(html.match(/aria-label="Rank experience"/g)?.length, 2);
+  }
 });
 
 test('the 54 memories stay distinct, short and compatible with the existing weapon issue', () => {
@@ -345,4 +538,241 @@ test('speech has its own gain and defaults to full level on an older save', () =
   assert.equal(readPrefs('{"volume":0.47,"speech":-8}', false).speech, 0);
   assert.match(pausedCard(pausedAt('breach'), old), /id="speech"[^>]* value="1"/);
   assert.match(pausedCard(pausedAt('breach'), muted), /id="speech"[^>]* value="0"/);
+});
+
+test('the field pack and debrief ignore retired stock without converting it to medical supplies', () => {
+  const primary = { name: 'Rifle', icon: 3, mag: 20, feed: 'Rounds', ammo: 11, active: true, action: 'idle' };
+  const support = { ...primary, name: 'Gatling', active: false };
+  const bank = { credits: 12135, alloy: 87, plate: [0, 2, 0, 0, 1], medkit: [2, 0, 1, 0, 0] };
+  const field = { credits: 317, alloy: 38, plate: [2, 1, 2, 1, 2], medkit: [1, 2, 1, 0, 0] };
+  const run = pausedAt('boss', { primary, support, tags: 5, boost: 45, haul: { bank, field }, orbital: 4 });
+  const items = packItems(run).filter((item) => item.available);
+  assert.equal(items.length, 11);
+  assert.equal(new Set(items.map((item) => item.id)).size, 11);
+  const loot = items.filter((item) => item.id.startsWith('Loot'));
+  assert.equal(loot.length, 5);
+  assert.ok(loot.every((item) => !item.action && item.detail.includes('Carried')));
+  const menu = pausedCard(run, freshPrefs(false));
+  assert.doesNotMatch(menu, /Extract to secure/);
+  assert.match(menu, /6 stacks/);
+  assert.match(pauseView(menu, 1), /Credits <b>12,135<\/b>.*Alloy <b>87<\/b>.*Shards <b>0<\/b>/);
+  assert.match(menu, /Shards<\/th><td>0<\/td><td>—<\/td>/);
+  assert.deepEqual(
+    loot.slice(0, 4).map((item) => [item.name, item.count]),
+    [
+      ['Credits', '317'],
+      ['Alloy', '38'],
+      ['Rare Medpatch', '1'],
+      ['Uncommon Medpatch', '2'],
+    ],
+  );
+  assert.equal(loot.at(-1)?.name, 'Common Medpatch');
+  assert.equal(items.find((item) => item.id === 'Beacon')?.detail, 'Boost pack · Armed · Tap Q to throw.');
+  assert.match(pausedCard(run, freshPrefs(false)), /Credits<\/th><td>12,135<\/td><td>317<\/td>/);
+  assert.deepEqual(packItems({ ...run, step: 'orbit' }), []);
+  const debrief = completeCard(1, false, bank);
+  assert.match(debrief, /Credits <strong>12,135<\/strong>.*Alloy <strong>87<\/strong>.*Medpatch <strong>3<\/strong>/);
+  assert.doesNotMatch(debrief, /plate/i);
+  assert.doesNotMatch(completeCard(1, true, bank), /pRecovered/);
+  assert.doesNotMatch(pausedCard({ ...run, practice: true }, freshPrefs(false)), /pWallet/);
+  assert.deepEqual(packItems({ ...run, drill: true }), []);
+});
+
+test('Starfarer shows the deployed member, birthplace and live meters, with traits in their ID', () => {
+  const run = pausedAt('pad', { hp: -1, stamina: 105.7, time: 127.9 });
+  const deployed = pausedCard(run, freshPrefs(false), false, lead);
+  const field = pauseView(deployed, 0);
+  assert.match(field, /data-star="portrait"/);
+  assert.match(field, /Sergeant.*Vesper/);
+  assert.match(field, /data-star="body"[^>]*Ren Vale/);
+  assert.match(field, /Birthplace.*Port &lt;Dawn&gt;/);
+  assert.doesNotMatch(field, /commanderActor|data-alias|outfit|<Dawn>|Climber/i);
+  assert.match(field, /aria-label="Health".*aria-valuenow="0".*aria-label="Stamina".*aria-valuenow="100"/);
+  assert.match(deployed, />02:07<\/time>/);
+  assert.match(field, /id="sfOpen".*aria-controls="sfCard"/);
+  const dialog = deployed.match(/<dialog id="sfCard"[\s\S]*?<\/dialog>/)?.[0];
+  assert.ok(dialog);
+  const mark = factionGlyph(lead.faction);
+  assert.ok(mark && field.includes(mark));
+  assert.equal(dialog.split(mark).length - 1, 2, 'the seal and watermark use the deployed faction');
+  for (const entry of [lead.name, lead.call, lead.job, lead.personality, lead.faction])
+    assert.ok(dialog.includes(entry));
+  for (const trait of lead.traits) {
+    assert.ok(dialog.includes(trait.name));
+    assert.ok(dialog.includes(trait.text));
+  }
+  assert.equal(deployed.match(/id="commanderActor"/g)?.length, 1);
+  const command = pauseView(deployed, 1);
+  assert.match(command, /id="commanderActor"/);
+  assert.doesNotMatch(command, /data-star|Vesper|outfit/i);
+});
+
+test('equipped items stay out of the field pack and stats follow each weapon definition', () => {
+  const primary = {
+    name: 'Sentry',
+    icon: 12,
+    mag: 24,
+    ammo: 15,
+    interval: 0.32,
+    reload: 1.56,
+    feed: 'magazine',
+    active: true,
+    action: 'idle',
+  };
+  const support = {
+    ...primary,
+    name: 'Gatling',
+    icon: 16,
+    mag: 72,
+    ammo: 72,
+    active: false,
+    interval: 0.12,
+    reload: 2.72,
+  };
+  const field = { credits: 37, alloy: 5, plate: [], medkit: [1, 1, 1, 1, 1] };
+  const bank = { credits: 9, alloy: 0, plate: [], medkit: [] };
+  const run = pausedAt('pad', { primary, support, boost: 60, frags: 3, tags: 5, haul: { bank, field } });
+  const items = packItems(run);
+  const bag = fieldPack(items);
+  assert.deepEqual(
+    bag.map((i) => i.id),
+    ['Tags', 'Lootcredits0', 'Lootalloy0', 'Lootmedkit4', 'Lootmedkit3', 'Lootmedkit2', 'Lootmedkit1', 'Lootmedkit0'],
+  );
+  assert.match(inspectItem(items[0]!), /Magazine.*188 RPM.*1.56 s/);
+  assert.match(inspectItem(items[1]!), /500 RPM.*2.72 s/);
+  assert.match(inspectItem(bag[3]!), /Isotope Medpatch.*Utility × 1/);
+  assert.equal(bag.find((i) => i.id === 'Lootcredits0')?.count, '37');
+  assert.equal(field.credits, 37);
+});
+
+test('The Starfarer panel and ID agree on service progress, history and active field effects', () => {
+  const soldier: Starfarer = {
+    ...lead,
+    injuries: [
+      { name: 'Shoulder wound', count: 2 },
+      { name: 'Bionic fitting, left arm', count: 1 },
+    ],
+    bionics: ['left arm'],
+    drills: [{ id: 'Movement', name: 'Movement', text: 'Recover from a hard landing 10% sooner.' }],
+    effects: [{ id: 'B7', name: 'Guarded', text: 'After a sprint, readying a firearm takes 8% longer.', remaining: 1 }],
+  };
+  const html = pausedCard(pausedAt('pad', { hp: 83 }), freshPrefs(false), false, soldier);
+  const bars = [
+    ...html.matchAll(/<div class="sfProgress" role="progressbar" aria-label="Rank experience".*?<\/div>/g),
+  ].map((match) => match[0]);
+  assert.equal(bars.length, 2);
+  assert.equal(bars[0], bars[1]);
+  assert.equal(bars[0]!.match(/class="filled"/g)?.length, 2);
+  assert.match(bars[0]!, /aria-valuemax="8" aria-valuenow="2"/);
+  assert.equal(html.match(/14 SP<\/b>/g)?.length, 2);
+  assert.match(html, /6 SP to Veteran/);
+  assert.match(html, /83 \/ 100 HP/);
+  assert.match(html, /Shoulder wound ×2/);
+  assert.match(html, /Bionics.*Left arm/);
+  assert.doesNotMatch(html, /Bionic fitting,|data-star="body".*sfPhoto/);
+  assert.match(html, /Movement<\/b>/);
+  assert.match(html, /Guarded<\/b><small>1 deployment left/);
+  assert.equal(html.match(/data-star="portrait"/g)?.length, 2);
+});
+test('Veteran caps both bars, loans have no persistent promotion and legacy injury data remains escaped', () => {
+  const run = pausedAt('pad');
+  const html = pausedCard(run, freshPrefs(false), false, {
+    ...lead,
+    rank: 'Veteran',
+    points: 25,
+    injuries: [{ name: '<wound>', count: 1 }],
+  });
+  assert.equal(html.match(/Highest rank<\/span>/g)?.length, 2);
+  assert.match(html, /25 SP/);
+  assert.doesNotMatch(html, /<wound>|undefined SP|NaN/);
+  assert.match(html, /&lt;wound&gt;/);
+  const loan = pausedCard(run, freshPrefs(false), false, { ...lead, loan: true });
+  assert.match(loan, /Faction loan/);
+  assert.doesNotMatch(loan, /aria-label="Rank experience"/);
+});
+
+test('the campaign and Relay use the same Commander record and keep the field loadout off it', () => {
+  const record = {
+    faction: 'Dorset',
+    credits: 1000,
+    active: 3,
+    berths: 8,
+    kills: 12,
+    rescues: 1,
+    wins: 1,
+    reports: [
+      {
+        objective: 'Retrieve <station>',
+        place: 'Raum relay',
+        success: true,
+        primary: true,
+        credits: 100,
+        results: [{ call: 'Vesper', status: 'standing', kills: 12, rescues: 1 }],
+      },
+    ],
+  };
+  const look = { face: 0, skin: 2, hair: 1, color: 1, beard: 1, headset: 0, outfit: 4 };
+  const bank = { credits: 94, alloy: 32, shards: 18 };
+  const profile = { look, origin: 3, path: 1, bank };
+  const run = pausedAt('pad', { commanderLook: look, origin: 3, path: 1, alias: 'Kestrel', commandBank: bank });
+  const campaign = pausedCard(run, freshPrefs(false), false, lead, record);
+  assert.match(
+    pauseView(campaign, 0),
+    /Credits<\/th><td>1,000<\/td>.*Alloy<\/th><td>32<\/td>.*Shards<\/th><td>18<\/td>/,
+  );
+  const relay = relayCard(lead, { ...equipped(), command: { profile, record } }, true);
+  for (const html of [campaign, relay]) {
+    const view = pauseView(html, 1);
+    assert.match(view, /data-command-face/);
+    assert.match(view, /id="commanderActor"/);
+    assert.match(view, /Dorset Consortium/);
+    assert.match(view, /Starfarer roster[\s\S]*3 \/ 8/);
+    assert.match(view, /Retrieve &lt;station&gt;/);
+    assert.match(view, /Credits <b>1,000<\/b>.*Alloy <b>32<\/b>.*Shards <b>18<\/b>/);
+    assert.doesNotMatch(view, /salvage|crew berths/i);
+    assert.doesNotMatch(view, /Vesper|Gatling|Orbitals?|Sentry|Beacon|data-star|Rank experience|Weapon XP/);
+    const card = html.split('<dialog id="ccCard"')[1]?.split('</dialog>')[0];
+    assert.ok(card?.includes('Earth') && card.includes('Crimson Foundry') && card.includes('Dorset Consortium'));
+    const reports = html.split('<dialog id="ccLogCard"')[1]?.split('</dialog>')[0];
+    assert.ok(reports?.includes('Vesper') && reports.includes('+100 Credits') && !reports.includes('salvage'));
+    for (const prefix of ['cc', 'ccLog']) {
+      assert.ok(view.includes(`aria-controls="${prefix}Card"`));
+      assert.ok(html.includes(`id="${prefix}Close" type="button" autofocus`));
+    }
+  }
+});
+
+test('the command record never invents a campaign look, history, level or crew', () => {
+  const hidden = pausedCard(pausedAt('wake'), freshPrefs(false));
+  assert.doesNotMatch(hidden, /commanderActor|ccOpen|ccCard|data-command-face|ccLogCard/);
+  const local = pausedCard(pausedAt('pad'), freshPrefs(false));
+  assert.match(pauseView(local, 1), /Campaign record/);
+  assert.doesNotMatch(local, /ccLogCard|Starfarer roster|Command XP/);
+  const field = pauseView(relayCard(lead, equipped(), false), 1);
+  assert.doesNotMatch(field, /commanderActor|ccOpen|ccLogOpen|data-command-face|Sentry|Vesper|Starfarer roster/);
+});
+
+test('the Commander ID uses the authored wardrobe and both menus share the persistent header', () => {
+  const look = { face: 0, skin: 2, hair: 1, color: 1, beard: 1, headset: 0, outfit: 4 };
+  const profile = { look, origin: 0, path: 0 };
+  const campaign = pausedCard(pausedAt('pad', { commanderLook: look, canDress: true }), freshPrefs(false));
+  const relay = relayCard(lead, { ...equipped(), command: { profile, record: null, canDress: true } }, true);
+  for (const html of [campaign, relay]) {
+    assert.equal(html.match(/class="pHerald"/g)?.length, 1);
+    assert.match(html, /Oathwing banner[\s\S]*<nav/);
+    const credential = html.split('<dialog id="ccCard"')[1]?.split('</dialog>')[0] ?? '';
+    assert.match(credential, /Militia fatigues/);
+    assert.match(credential, /Headwear/);
+    assert.equal(credential.match(/data-dress=/g)?.length, 4);
+    assert.equal(credential.match(/data-glyph=/g)?.length, 16);
+    assert.doesNotMatch(pauseView(html, 0), /ccDressing|ccGlyphs|data-dress/);
+  }
+  assert.doesNotMatch(
+    pausedCard(pausedAt('pad', { commanderLook: look, canDress: false }), freshPrefs(false)),
+    /data-dress=/,
+  );
+  assert.equal(nextPiece('outfit', 2, 1), 4);
+  assert.equal(nextPiece('outfit', 3, -1), 1);
+  assert.equal(nextPiece('outfit', 4, 1), 0);
+  assert.equal(nextPiece('headset', 0, -1), 3);
 });

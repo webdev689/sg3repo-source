@@ -1,7 +1,11 @@
+import type { CommanderProgress } from './commanderCareer.ts';
 import type { Answered, Asked } from './call.ts';
 import type { DesktopAsk } from './desktop.ts';
 import type { InputEvent, Pad } from './input.ts';
+import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
+import type { SocialSnapshot } from './social.ts';
 import type { Line } from './words.ts';
+import type { WeaponEffect } from './weaponEffects.ts';
 
 /** The canvas's size as the page lays it out: device pixels each way, and the device pixels a CSS pixel spans; and
  *  the screen's safe area, where the page knows it. */
@@ -95,7 +99,7 @@ export type ScoreCommand =
   | { readonly kind: 'rescue'; readonly cue: RescueSound | null }
   | { readonly kind: 'aftermath'; readonly cue: FallSound | 'prepare' | null }
   | { readonly kind: 'pause'; readonly paused: boolean }
-  | { readonly kind: 'volume'; readonly level: number; readonly speech?: number };
+  | ({ readonly kind: 'volume'; readonly level: number } & MixLevels);
 
 /** The link to the room as the game measures it: its smoothed lag and how much that strays, milliseconds, and the
  *  share of answers lost, from 0 to 1. */
@@ -116,8 +120,16 @@ export interface PerfSaid {
   readonly link?: LinkSaid;
 }
 
+// User gains live after source trim and below master. Omitted channels play at full level.
+export interface MixLevels {
+  readonly speech?: number;
+  readonly music?: number;
+  readonly effects?: number;
+  readonly ambience?: number;
+}
+
 /** The player's settings, as The Hollow Orbit's pause menu sets them and the page keeps them in its browser. */
-export interface Prefs {
+export interface Prefs extends MixLevels {
   /** Reduced motion. */
   readonly steady: boolean;
   /** Aim assistance. */
@@ -126,11 +138,19 @@ export interface Prefs {
   readonly story: boolean;
   /** From 0 to 1. */
   readonly volume: number;
-  /** Speech relative to master, absent in earlier settings. */
-  readonly speech?: number;
+  readonly restoreVolume?: number;
+  /** Device-only tuning. Older records inherit the original camera, aim and effects. */
+  readonly invertY?: boolean;
+  readonly adsSens?: number;
+  readonly padSens?: number;
+  readonly hitMarkers?: boolean;
+  readonly shake?: number;
+  readonly damageFlash?: number;
+  readonly blood?: boolean;
+  readonly largeCaptions?: boolean;
   /** The mouse's speed, from .25 to 2. */
   readonly sens: number;
-  /** The battery saver, offered on a touch screen: the game draws at most 30 frames a second. */
+  /** The frame cap, shown as battery saver on a touch screen: the game draws at most 30 frames a second. */
   readonly saver: boolean;
 }
 
@@ -148,6 +168,10 @@ export interface Gun {
 /** A gun the recruit carries, as the pause menu's Loadout shows it: its rounds, whether it is in hand, and what the
  *  hand does (`reload`, `equip`, ...). */
 export interface GunCarried extends Gun {
+  readonly effects?: readonly WeaponEffect[];
+  /** Authoring times in seconds for the equipment inspector. */
+  readonly interval?: number;
+  readonly reload?: number;
   readonly ammo: number;
   readonly active: boolean;
   readonly action: string;
@@ -163,11 +187,28 @@ export interface Fallen {
 
 /** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */
 export interface Paused {
+  /** Open the equipped weapon's effects on a direct HUD tap. */
+  readonly inspectBuffs?: boolean;
   readonly kind: 'paused';
+  readonly social?: SocialSnapshot;
+  /** The Social control in Sol Court opens this tab directly. */
+  readonly openSocial?: boolean;
+  /** Local studio runs may read the crew desk's selected lead. Hosted rooms never read local crew. */
+  readonly localCrew?: boolean;
+  /** Inspect the field utility on entry, leaving the carried stack untouched. */
+  readonly focus?: 'utility';
   /** Furthest point reached on the approach. Backtracking keeps revealed tasks. */
   readonly furthestZ?: number;
   readonly step: string;
   readonly alias: string;
+  /** The commander's own saved appearance, separate from the member in the field. */
+  readonly commanderLook?: Look;
+  /** True once the campaign has a named Commander with a confirmed history. */
+  readonly canDress?: boolean;
+  /** Award IDs from completed feats. An absent grant list means starter only. */
+  readonly earnedGlyphs?: readonly number[];
+  readonly earnedTitles?: readonly number[];
+  readonly commanderProgress?: CommanderProgress;
   /** The checkpoint the profile is saved at. */
   readonly save: string;
   readonly storable: boolean;
@@ -182,8 +223,6 @@ export interface Paused {
   readonly starter: string;
   readonly origin: number;
   readonly path: number;
-  /** The outfit's name. */
-  readonly outfit: string;
   /** How many hostiles live, and the Bulwark's broken growths, one bit each (0 without a Bulwark). */
   readonly live: number;
   /** Number of completed stations in this assignment, reset at each checkpoint. */
@@ -209,6 +248,10 @@ export interface Paused {
   /** The run's clocks: the step's age, the run's time, seconds. */
   readonly age: number;
   readonly time: number;
+  /** The two ledgers as of this pause. Field pickups only transfer on extraction. */
+  readonly haul?: LootHaul;
+  /** Secured balances outside a mission. The field pack is only shared in a mission. */
+  readonly commandBank?: CommandBank;
   /** Pack charge in percent or null if the pack has not been recovered. */
   readonly boost: number | null;
   /** A weapon can be drawn or reloaded on resume. */
@@ -216,6 +259,12 @@ export interface Paused {
   readonly hp: number;
   readonly stamina: number;
   readonly tired: boolean;
+  /** Damage, aim and completed healing at the instant gameplay paused. */
+  readonly hurt?: number;
+  readonly aim?: number;
+  readonly repair?: number;
+  readonly amount?: number;
+  readonly dead?: number;
   readonly team: readonly Fallen[];
 }
 
@@ -241,7 +290,7 @@ export type Menu =
   | Paused
   /** The step a retry returns to. */
   | { readonly kind: 'defeat'; readonly respawn: string }
-  | { readonly kind: 'complete'; readonly tags: number; readonly practice: boolean };
+  | { readonly kind: 'complete'; readonly tags: number; readonly practice: boolean; readonly bank?: LootBalance };
 
 /** The scene control also offers an exit while the deck is waiting for Sol Court. */
 export type SkipLabel = 'scene' | 'cancel' | 'keys' | 'pad' | 'touch';
@@ -263,6 +312,8 @@ export type Choice =
   /** The look as character creation changed it, each time it changes. */
   | { readonly kind: 'look'; readonly look: Look }
   | { readonly kind: 'turnCommander'; readonly direction: -1 | 0 | 1 }
+  /** The local crew host supplies its owner when it relays edits from Sol Court. */
+  | { readonly kind: 'wardrobe'; readonly outfit: number; readonly headset: number; readonly owner?: string }
   | { readonly kind: 'confirmLook' }
   /** The history as it changed, each time it changes. */
   | { readonly kind: 'history'; readonly origin: number; readonly path: number }

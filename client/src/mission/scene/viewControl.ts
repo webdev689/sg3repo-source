@@ -8,14 +8,19 @@ function bounds(touch: boolean) {
   const key = touch ? 0 : padMode ? 52 : 23;
   const x = (touch ? 679 : 727) + edge.r;
   const y = (touch ? 83 : 69) + edge.t;
-  return { x, y, key };
+  const half = touch ? 29 : 25;
+  return { x, y, key, left: x - half - key, right: x + half };
+}
+
+/** Captions share the top edge in third person and on touch screens. */
+export function viewControlLeft() {
+  return bounds(touchMode).left;
 }
 
 export function onViewControl(x: number, y: number, touch: boolean) {
   // Use the pointer's device even on the first tap after keyboard play.
   const button = bounds(touch);
-  const half = touch ? 29 : 25;
-  return x >= button.x - half - button.key && x <= button.x + half && Math.abs(y - button.y) <= (touch ? 26 : 11);
+  return x >= button.left && x <= button.right && Math.abs(y - button.y) <= (touch ? 26 : 11);
 }
 
 export function viewControl(thirdPerson: boolean) {

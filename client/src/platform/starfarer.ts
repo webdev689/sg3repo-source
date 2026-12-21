@@ -1,0 +1,209 @@
+// Sol Court's portable crew schema. This is a read-only projection, never a save.
+import { rankNames, rankForService } from './serviceRank.ts';
+
+import { fieldSources, hasFieldSource, personalities, type FieldEffect, type FieldSource } from './fieldSources.ts';
+
+export type Trait = FieldSource;
+export type ActiveEffect = Trait & FieldEffect;
+export type InjuryEntry = { name: string; count: number };
+export interface Starfarer {
+  id: string;
+  name: string;
+  call: string;
+  birthplace: string;
+  job: string;
+  faction: string;
+  seed: number;
+  rank: string;
+  points: number;
+  personality: string;
+  traits: Trait[];
+  bionics: string[];
+  drills: Trait[];
+  effects: ActiveEffect[];
+  injuries: InjuryEntry[];
+  loan: boolean;
+  missions: number;
+  kills: number;
+  rescues: number;
+  pack: string;
+  utility: string;
+  throwable: string;
+}
+const row = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+const label = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= 128 && !!value.trim() && !/[\p{Cc}\p{Bidi_Control}]/u.test(value);
+const count = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff;
+const key = (value: string) => value.trim().toLowerCase();
+const categories = ['handling', 'skill', 'habit', 'conditioning'] as const;
+
+/** Read only the member actually supplied by the mission. Never infer identity from appearance. */
+export function starfarerRecord(soldier: unknown, owner: string, sources: readonly Trait[] = []): Starfarer | null {
+  if (!row(soldier)) return null;
+  const {
+    id,
+    name,
+    call,
+    home,
+    job,
+    faction,
+    seed,
+    rank,
+    points,
+    personality,
+    bionics,
+    status,
+    missions,
+    kills,
+    rescues,
+    pack,
+    utility,
+    throwable,
+  } = soldier;
+  if (
+    !label(soldier.owner) ||
+    key(soldier.owner) !== key(owner) ||
+    !label(id) ||
+    !/^s[a-z0-9]+-[a-z0-9]+$/.test(id) ||
+    !label(name) ||
+    !label(call) ||
+    !label(home) ||
+    !label(job) ||
+    !label(faction) ||
+    !['Crimson', 'Jovian', 'Saturnian', 'Dorset'].includes(faction) ||
+    !count(seed) ||
+    !count(points) ||
+    !label(rank) ||
+    rank !== rankNames[rankForService(points)] ||
+    !label(personality) ||
+    !/^P[1-8]$/.test(personality) ||
+    (status !== 'active' && status !== 'loan') ||
+    !count(missions) ||
+    !count(kills) ||
+    !count(rescues) ||
+    !Array.isArray(bionics) ||
+    bionics.length > 4 ||
+    !bionics.every(label)
+  )
+    return null;
+  const ids = categories.map((category) => soldier[category]);
+  if (!ids.every((code, index): code is string => label(code) && code[0] === 'HFTC'[index] && hasFieldSource(code)))
+    return null;
+  const drills = Array.isArray(soldier.drills) ? soldier.drills.filter(label) : [];
+  const effects: FieldEffect[] = [];
+  if (Array.isArray(soldier.effects))
+    for (const effect of soldier.effects) {
+      if (!row(effect) || !label(effect.id) || !count(effect.remaining) || !effect.remaining) continue;
+      effects.push({ id: effect.id, remaining: effect.remaining, ...(label(effect.limb) && { limb: effect.limb }) });
+    }
+  const record = { handling: ids[0]!, skill: ids[1]!, habit: ids[2]!, conditioning: ids[3]!, bionics, drills, effects };
+  // The same field calculator filters expired effects and resolves the affected limb.
+  const rows = fieldSources(record).map((entry) => sources.find((source) => source.id === entry.id) ?? entry);
+  const traits = rows.filter((entry) => ids.includes(entry.id));
+  if (traits.length !== categories.length) return null;
+  const injuries: InjuryEntry[] = [];
+  if (row(soldier.injuries))
+    for (const [title, total] of Object.entries(soldier.injuries)) {
+      if (label(title) && count(total) && total > 0) injuries.push({ name: title, count: total });
+    }
+  return {
+    id,
+    name,
+    call,
+    birthplace: label(soldier.birthplace) ? soldier.birthplace : 'Unrecorded',
+    job,
+    faction,
+    seed,
+    rank,
+    points,
+    personality: personalities[Number(personality.slice(1)) - 1]!,
+    traits,
+    bionics: [...bionics],
+    drills: rows.filter((entry) => drills.includes(entry.id)),
+    effects: rows.flatMap((entry) => {
+      const effect = effects.find((value) => value.id === entry.id);
+      return effect ? [{ ...entry, ...effect }] : [];
+    }),
+    injuries,
+    loan: status === 'loan',
+    missions,
+    kills,
+    rescues,
+    pack: label(pack) ? pack : '',
+    utility: label(utility) ? utility : '',
+    throwable: label(throwable) ? throwable : '',
+  };
+}
+
+export { row as crewRow, label as crewLabel };
+
+/** The crew desk is keyed by commander. The roster can exist without a selected field member. */
+export function ownsCrew(
+  state: unknown,
+  commander: string,
+): state is Record<string, unknown> & {
+  commander: string;
+  soldiers: unknown[];
+} {
+  return (
+    row(state) &&
+    state.version === 1 &&
+    label(state.commander) &&
+    label(commander) &&
+    key(state.commander) === key(commander) &&
+    Array.isArray(state.soldiers)
+  );
+}
+
+/** Local crew desk contract: the first selected ID pilots the sortie. Never substitute a reserve. */
+export function selectedStarfarer(state: unknown, commander: string, now = Date.now()): Starfarer | null {
+  if (
+    !ownsCrew(state, commander) ||
+    !Array.isArray(state.squad) ||
+    state.squad.length > 4 ||
+    !Array.isArray(state.guns)
+  )
+    return null;
+  const lead: unknown = state.squad[0];
+  const matches = state.soldiers.filter((item: unknown) => row(item) && item.id === lead);
+  const member: unknown = matches[0];
+  if (
+    matches.length !== 1 ||
+    !row(member) ||
+    member.faction !== state.faction ||
+    typeof member.recoveryUntil !== 'number' ||
+    member.recoveryUntil > now ||
+    !label(member.weapon)
+  )
+    return null;
+  if (
+    !state.guns.some(
+      (gun: unknown) => row(gun) && gun.owner === state.commander && gun.id === member.weapon && gun.lost === false,
+    )
+  )
+    return null;
+  return starfarerRecord(member, commander);
+}
+
+export function localStarfarer(
+  storage: () => { getItem(name: string): string | null },
+  commander: string,
+): Starfarer | null {
+  return selectedStarfarer(localCrew(storage, commander), commander);
+}
+
+/** Both local views validate the same saved snapshot before using it. Hosted rooms do not read the desk. */
+export function localCrew(storage: () => { getItem(name: string): string | null }, commander: string): unknown {
+  if (!label(commander)) return null;
+  try {
+    const desk = storage(),
+      suffix = encodeURIComponent(key(commander));
+    const raw =
+      desk.getItem('stargrim.studio14.recruits.v1.' + suffix) ?? desk.getItem('stargrim.recruits.v1.' + suffix);
+    return raw && raw.length <= 16 * 1024 * 1024 ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}

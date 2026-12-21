@@ -51,7 +51,10 @@ export default defineConfig(
   },
   {
     // ChatGPT's mission keeps its own short names, so each line can be held against the line it came from.
-    files: ['client/src/mission/**'],
+    files: [
+      'client/src/mission/**',
+      'client/src/platform/portrait/{head,look,pen,painter,soldierRank,portraitMood}.ts',
+    ],
     rules: { 'id-length': 'off' },
   },
   {

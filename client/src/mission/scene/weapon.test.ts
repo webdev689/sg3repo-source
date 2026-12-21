@@ -222,3 +222,11 @@ test('hands follow the projected lip only during a mantle or climb', () => {
     assert.equal(weaponState().outsideView, undefined);
   }
 });
+
+test('the field HUD stays winded during recovery until the sprint latch clears', () => {
+  const run = { p: { stam: 12, tired: true }, ammo: {}, gun: 'Crimson' };
+  setFrame({ run, profile: newFile(), prefs: { steady: true }, screen: REF_SCREEN } as unknown as Frame);
+  assert.equal(weaponState().tired, true);
+  run.p.tired = false;
+  assert.equal(weaponState().tired, false);
+});
