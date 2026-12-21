@@ -6,6 +6,7 @@ import type { Projected } from '../render/g.ts';
 import type { Gun, Run } from '../run.ts';
 import { g, outsideView, prefs, profile, run } from './frame.ts';
 import { pi } from './shared.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 /** The arms' state: the gun in hand and its rounds, the hands' action, and the HUD panel's readings. */
 export interface WeaponState {
@@ -60,7 +61,7 @@ export function weaponState(): WeaponState {
     sprint: run.sprint,
     stepPhase: p.bob / (pi * 2),
     yaw: p.yaw,
-    ordnanceAge: run.step === 'inbound' ? run.age : 0,
+    ordnanceAge: stageOf(run.step).heavyInbound ? run.age : 0,
     gun,
     ammo: ammo[gun!] || 0,
     hp: p.hp,

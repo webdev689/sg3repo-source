@@ -6,7 +6,8 @@ import { aimPoint } from './aimPoint.ts';
 import { cameraClearance } from './cameraClearance.ts';
 import { ctx, edge, type Frame, prefs, profile, run, setOutsideView } from './frame.ts';
 import { bay, bayCarry, liftSeconds, type CarryAction, type Point } from '../recovery.ts';
-import { angle, atan2, clamp, ease, hypot, manual, mix } from './shared.ts';
+import { angle, atan2, clamp, ease, hypot, mix } from './shared.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 // The carried pair have a fixed ground mark for the two choreographed transfers.
 // During the walk, use the pilot's heading and pitch exactly as in first person.
@@ -36,14 +37,14 @@ export class FollowCamera {
 
   view(eye: Camera, frame: Frame, clearance = cameraClearance, sight = aimPoint): Camera {
     const { run: state, thirdPerson, wrist, prefs: settings } = frame;
-    const phase = state.step === 'search' ? state.rescue?.phase : undefined;
+    const phase = stageOf(state.step).rescue ? state.rescue?.phase : undefined;
     const want = Number(!!thirdPerson);
     const before = this.last;
     const elapsed = before === undefined ? Infinity : state.t - before;
     const jumped = elapsed < 0 || elapsed > 0.5;
     const reset = jumped || settings.steady;
     this.last = state.t;
-    if (!manual.includes(state.step) || state.dead || phase === 'blast' || wrist?.active) {
+    if (!stageOf(state.step).play || state.dead || phase === 'blast' || wrist?.active) {
       this.last = undefined;
       return eye;
     }
@@ -71,7 +72,7 @@ export class FollowCamera {
     }
     const follow = { ...root, pitch: root.pitch * (1 - 0.56 * beside) };
     const loaded = !!carry;
-    const armed = !!state.gun && state.step !== 'orbit' && !loaded;
+    const armed = !!state.gun && stageOf(state.step).screen !== 'hub' && !loaded;
     const ads = armed ? ease(state.aim) : 0;
     const back = loaded ? 3.94 : mix(3.6, 1.82, ads) - 1.61 * beside;
     const side = loaded ? 0.56 : armed ? mix(0.84, 0.86, ads) : 0.77 + 1.36 * beside;

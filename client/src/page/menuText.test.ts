@@ -12,7 +12,9 @@ import { starfarerSurface } from './starfarerSurface.ts';
 import { weaponLook } from './weaponLook.ts';
 import { fieldInventory, fieldPack, inspectItem, packItems } from './pauseInventory.ts';
 import { effectDetails } from './weaponEffects.ts';
-import { faceless, pauseBeacon, pausedCard, pauseGun, pauseObjective, pauseVessel } from './menuPauseText.ts';
+import { pauseBeacon, pausedCard, pauseGun, pauseVessel } from './menuPauseText.ts';
+import { pauseObjective } from './introObjective.ts';
+import { stageOf } from '../platform/introStage.ts';
 import { completeCard, defeatCard, freshPrefs, memoryOf, stampMask } from './menuText.ts';
 
 test('a history tells its family and shelter, and names the weapon it issues or a random issue', () => {
@@ -246,7 +248,10 @@ test('mission pause starts with Starfarer and a practice run goes back to the ti
   for (let i = 0; i < 4; i++) assert.match(shown, new RegExp(`id="pauseTab${i}"`));
   assert.match(shown, />Save & title</);
   assert.match(pausedCard(pausedAt('boss', { practice: true }), freshPrefs(false)), /Back to title/);
-  assert.deepEqual(['survey', 'wake', 'boss'].map(faceless), [true, true, false]);
+  assert.deepEqual(
+    (['survey', 'wake', 'boss'] as const).map((step) => stageOf(step).faceless),
+    [true, true, false],
+  );
 });
 
 test('outside missions a stale crew and equipment snapshot cannot expose the Starfarer tab, ID or gear', () => {

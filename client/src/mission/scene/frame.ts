@@ -7,7 +7,8 @@ import type { G } from '../render/g.ts';
 import type { Prefs, Profile, Run } from '../run.ts';
 import { edges, REF_SCREEN, type Edges, type Screen } from './screen.ts';
 import { tagAction } from '../records.ts';
-import { hypot, manual } from './shared.ts';
+import { hypot } from './shared.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 /** A finger on the touch screen, as `touch.js` keeps one: what it holds (`k`), where it went down and where it is. */
 export interface Finger {
@@ -91,7 +92,7 @@ export function setFrame(frame: Frame): void {
 
 /** Whether the player is in control: a step they move in, not paused, down or frozen. */
 export function playable() {
-  return !!run && manual.includes(run.step) && !run.paused && !run.dead && !frozen;
+  return !!run && stageOf(run.step).play && !run.paused && !run.dead && !frozen;
 }
 
 /** The player's distance to a point on the floor. */
@@ -99,7 +100,7 @@ export const near = (x: number, z: number) => hypot(x - run.p.x, z - run.p.z);
 
 /** Whether the step is outside the wreck, on Raum. */
 export function outside(current: Run = run) {
-  return ['emerge', 'pad', 'siege', 'strafe', 'extract', 'transit'].includes(current.step);
+  return stageOf(current.step).outside;
 }
 
 /** The lost team member whose tag is in reach, in the steps tags are found in. */

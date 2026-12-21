@@ -5,9 +5,10 @@ import { edge, g, near, prefs, profile, run, touchMode } from './frame.ts';
 import { relay } from './supportCue.ts';
 import { fieldBuffs } from '../arms/weaponBuffs.ts';
 import { fieldLayout } from '../arms/hud.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 const { x, z } = relay;
-const available = () => run.step === 'breach' && !profile.boostPack && !profile.drill;
+const available = () => stageOf(run.step).relay && !profile.boostPack && !profile.drill;
 
 export function boostRelay() {
   if (!available() || Math.abs(run.p.z - z) > 30) return;

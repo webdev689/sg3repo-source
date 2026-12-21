@@ -7,118 +7,15 @@ import { socialPanel, socialDialog } from './socialPanel.ts';
 import { settingsPanel, settingSlider, settingToggle, type SettingsSection } from './settingsPanel.ts';
 import { pauseTabs } from './menuKeys.ts';
 import { identityCard, inspectionTitle } from './starfarerCard.ts';
-import { briefingZ } from '../platform/briefings.ts';
 import { pauseHeader } from './commanderBanner.ts';
 import type { GunCarried, Paused, Prefs } from '../platform/messages.ts';
 import { commanderDialogs, commanderPanel, type CommandView } from './commanderCard.ts';
 import { stampMask } from './menuText.ts';
 import { cell, inventory, line, orbitalGuide, symbol } from './pauseInventory.ts';
+import { missionRoute, pauseObjective } from './introObjective.ts';
+import { stageOf } from '../platform/introStage.ts';
 
 export { pauseTabs };
-
-/** The objective the pause menu names, and what it says of it. */
-export function pauseObjective(run: Paused): readonly [string, string] {
-  const { live, mask, recover, linked } = run;
-  if (run.rescue) {
-    const { order, action, hint } = run.rescue;
-    return [plain(order), plain(hint ? action + ' ' + hint : action)];
-  }
-  if (run.transmat) {
-    const { order, action, hint } = run.transmat;
-    const wave = run.step === 'siege' ? 'Dorset wave 0' + run.wave + '. ' : '';
-    return [plain(order), plain(wave + action + (hint ? ' ' + hint : ''))];
-  }
-  const frag = run.touch ? 'Throw' : run.pad ? 'RB' : 'G';
-  const { call } = orbitalGuide(run);
-  const climb = run.touch ? 'Climb' : run.pad ? 'LB' : 'Space';
-  const map = run.touch ? 'the wrist map' : run.pad ? 'View' : 'M';
-  if (linked === 2 && (run.step === 'pad' || run.step === 'breach' || run.step === 'survivors')) {
-    if (run.step === 'pad')
-      return live
-        ? ['Clear the relay yard', 'Drive off the remaining Dorset riflemen. Check the wrist map for contacts.']
-        : ['Power the transmat', 'Return to the blue platform and interact to start charging.'];
-    if (live) return ['Clear the area', 'Eliminate the remaining Lattice before moving on.'];
-    if (run.step === 'breach')
-      return ['Enter the archive', 'Follow the amber diamond back to the central passage and through the open lock.'];
-    if (run.step === 'survivors')
-      return [
-        'Reach the drop zone',
-        'Follow the diamond back to the central passage. Recover any team tags you want before calling in support.',
-      ];
-  }
-  // The pause objective, wrist and radio reveal each destination on approach.
-  if (!linked && run.furthestZ !== undefined && (!recover || run.tags & (1 << (recover.id - 1)))) {
-    if (run.step === 'search' && run.furthestZ > briefingZ.search)
-      return ['Reach the intake', 'Follow the lower passage. Check ' + map + ' at the turns.'];
-    if (run.step === 'breach' && run.furthestZ > briefingZ.breach)
-      return run.age < 13.28
-        ? ['Survive first contact', 'Watch the vents and keep a clear line of retreat.']
-        : ['Reach the power deck', 'Follow the passage beyond the broken door.'];
-    if (run.step === 'survivors' && run.furthestZ > briefingZ.survivors)
-      return ['Reach the archive', 'Follow the passage beyond the power lock. Look for the team’s tags.'];
-  }
-  const what: Readonly<Record<string, readonly [string, string]>> = {
-    survey: ['Locate the wreck', 'Search Team 04 has landed on the outskirts of Raum.'],
-    descent: ['Search the lower decks', 'The frigate belongs to Deep Reach. Your team was sent to investigate.'],
-    wake: ['Regain your footing', 'Check your suit and identify yourself.'],
-    eyes: ['Check your gear', 'Your weapon is missing.'],
-    radio: ['Answer Commander Venn', 'Your commander is calling from above the wreck.'],
-    search: [
-      'Recover your weapon',
-      'Interact beside the weapon at the amber diamond. Use ' + map + ' to check the route and tasks.',
-    ],
-    breach: [
-      linked ? 'Reset the last breaker' : 'Reset both breakers',
-      'From the yellow line, use ' +
-        frag +
-        ' to blast the west seal. Mantle the east ledge. Interact inside each ring.',
-    ],
-    survivors: [
-      linked ? 'Copy the last recording' : 'Copy both recordings',
-      'Press ' +
-        climb +
-        ' to climb the yellow ledge to the west recorder, and hold position while it copies. Follow the east recorder’s carrier. Then clear the archive.',
-    ],
-    throw: ['Deploy the orbital beacon', call],
-    inbound: ['Wait for the drop', 'Watch the beacon for the incoming Gatling.'],
-    heavy: ['Collect the Gatling', 'Interact at the drop to equip the Gatling. Your primary stays in the first slot.'],
-    vault: ['Enter the vault', 'Take the Gatling through the pressure ring.'],
-    awaken: ['The Bulwark', 'The vault has sealed. Watch the two amber growths on its shoulders.'],
-    boss:
-      mask === 3
-        ? ['Destroy the exposed core', 'Aim at the chest. Stand between the three marked lanes before impact.']
-        : mask
-          ? ['Break the last shoulder', 'Hit the remaining amber growth. Sidestep the marked lane.']
-          : [
-              'Break both shoulders',
-              'Shoot the amber growths on either side of its head. Leave the marked ground before impact.',
-            ],
-    exit: ['Leave the frigate', 'Take the pressure gate beyond the vault.'],
-    emerge: ['Locate the transmat', 'Find the blue ring on the open ground.'],
-    pad: [
-      linked ? 'Link the last relay' : 'Link the ground relays',
-      'Expect Dorset riflemen at both relays. Move between bursts. Link the relays inside the amber rings, then clear the yard.',
-    ],
-    siege: ['Defend the transmat', 'Dorset wave 0' + run.wave + '. Hold until Fletcher arrives. Watch the flanks.'],
-    strafe: [
-      'Return to the ring',
-      'Fletcher has the riflemen. Move back to the platform and wait for the ring to light.',
-    ],
-    extract: ['Step into the ring', 'Move to the center of the platform and interact to board Iron Vow.'],
-    meeting: ['Report to Venn', 'You made it back to the command vessel.'],
-    orbit: ['Aboard Iron Vow', 'Walk the command bay. Your search on Raum is complete.'],
-  };
-  if (run.drill && ['heavy', 'throw'].includes(run.step))
-    return ['Throw drill', `Frags are unlimited. ${call} Repeat after pickup.`];
-  if (recover && !(run.tags & (1 << (recover.id - 1))) && !live)
-    return [
-      'Recover a team tag',
-      'Interact beside ' +
-        plain(recover.name) +
-        ' to save the tag. Step away and interact again to play the recording.',
-    ];
-  return (Object.hasOwn(what, run.step) && what[run.step]) || ['The Hollow Orbit', 'Follow the signal.'];
-}
 
 /** A gun's row in the Loadout, as the `number`th slot. */
 export function pauseGun(gun: GunCarried | null, number: number): string {
@@ -187,21 +84,9 @@ export function pauseDossier(run: Paused): string {
 /** The Mission tab: the objective, the caption last heard, and the route with where the recruit stands on it. */
 export function pauseVessel(run: Paused): string {
   const [task, detail] = pauseObjective(run);
-  const { step } = run;
-  const aboard = ['orbit', 'meeting'].includes(step);
-  const current =
-    step === 'survey'
-      ? 0
-      : ['descent', 'wake', 'create', 'eyes', 'history', 'radio', 'search'].includes(step)
-        ? 1
-        : ['breach', 'survivors'].includes(step)
-          ? 2
-          : ['throw', 'inbound', 'heavy', 'vault', 'awaken', 'boss', 'exit'].includes(step)
-            ? 3
-            : aboard
-              ? 5
-              : 4;
-  const stops = ['Raum', 'Wreck', 'Passage', 'Vault', 'Transmat', 'Iron Vow'];
+  const { screen } = stageOf(run.step);
+  const aboard = screen === 'hub' || screen === 'debrief';
+  const { stops, current } = missionRoute(run.step);
   const path =
     '<ol class="routeLine" aria-label="Search route">' +
     stops
@@ -230,7 +115,7 @@ export function pauseVessel(run: Paused): string {
 /** The Controls tab: each action's keys, or touch, and the pad's. */
 function pauseControls(run: Paused): string {
   const court = run.social?.place === 'space';
-  const deck = run.step === 'orbit' || run.step === 'meeting';
+  const deck = stageOf(run.step).screen === 'hub' || stageOf(run.step).screen === 'debrief';
   const camera = ['Switch view', 'V', 'D-pad down', 'Camera'];
   const controls = run.rescue
     ? [
@@ -409,8 +294,6 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
   return settingsPanel(sections, footer, note);
 }
 
-export const faceless = (step: string): boolean => ['survey', 'descent', 'wake'].includes(step);
-
 // Service tags are inspected from the pack, just like its other recovered items.
 function tagDialog(run: Paused) {
   return `<dialog id="pTagsCard" aria-labelledby="pTagsTitle">
@@ -428,7 +311,7 @@ export function pausedCard(
   banner: NonNullable<CommandView['banner']> = {},
   titles?: CommandView['titles'],
 ): string {
-  const known = !faceless(run.step);
+  const known = !stageOf(run.step).faceless;
   const command: CommandView = {
     banner,
     ...(known && titles && { titles }),
@@ -467,7 +350,7 @@ export function pausedCard(
         ? 'Throw drill'
         : run.practice
           ? 'Vault practice'
-          : ['meeting', 'orbit'].includes(run.step)
+          : stageOf(run.step).screen === 'debrief' || stageOf(run.step).screen === 'hub'
             ? 'Iron Vow'
             : 'The Hollow Orbit';
   const seconds = Math.floor(Math.max(0, run.time));

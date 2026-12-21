@@ -3,6 +3,7 @@
 import type { Performed } from '../mission/dialogue.ts';
 import type { BlurbLine, ScoreCommand } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
+import { stageOf } from '../platform/introStage.ts';
 
 type Command = Extract<ScoreCommand, { kind: 'blurb' }>;
 
@@ -20,10 +21,10 @@ function voice(run: MissionState, caption: Performed): BlurbLine | null {
     const speaker = team[tag - 1];
     return speaker ? { ...words, speaker, channel: 'recording' } : null;
   }
-  if (who === 'Venn' && run.step === 'meeting') return { ...words, speaker: who, channel: 'near' };
+  if (who === 'Venn' && stageOf(run.step).inPerson) return { ...words, speaker: who, channel: 'near' };
   if (who === 'You') return { ...words, speaker: who, channel: 'near' };
   // Search Team 04 only speaks live before the channel goes dead.
-  if (who === 'Venn' || ((run.step === 'survey' || run.step === 'descent') && team.includes(who)))
+  if (who === 'Venn' || (stageOf(run.step).squadRadio && team.includes(who)))
     return { ...words, speaker: who, channel: 'radio' };
   const [speaker, source] = who.split('/');
   if (speaker && team.includes(speaker.trim()) && source?.endsWith('recorder'))

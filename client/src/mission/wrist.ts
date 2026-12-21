@@ -3,6 +3,7 @@ import type { MissionState } from '../rules/mission.ts';
 import { rescueFree, rescueStep } from './scene/rescueGuide.ts';
 import { unbriefed } from './scene/guidance.ts';
 import type { Edges } from './scene/screen.ts';
+import { stageOf } from '../platform/introStage.ts';
 
 export type WristKey = 'm' | 'escape' | 'up' | 'down' | 'enter' | 'focusA' | 'focusB' | 'zoom';
 export const projection = {
@@ -101,7 +102,7 @@ export class Wrist {
       if (
         run.dead ||
         run.hurt > 0.72 ||
-        run.step === 'orbit' ||
+        stageOf(run.step).screen === 'hub' ||
         run.p.motion?.kind === 'climb' ||
         run.p.motion?.kind === 'mantle' ||
         run.action === 'frag' ||

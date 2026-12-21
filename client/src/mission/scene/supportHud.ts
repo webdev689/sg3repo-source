@@ -4,6 +4,7 @@ import { ctx, edge, g, near, prefs, run, touchMode } from './frame.ts';
 import { abs, angle, atan2, clamp, sin } from './shared.ts';
 import { feedBounds, feedVisible } from './pickups.ts';
 import { callClock, fieldCalls, supportCue } from './supportCue.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 const mint = '#79f2d6',
   hazard = '#ff8159';
@@ -77,7 +78,7 @@ function marker(x: number, z: number, slot: number, crate: boolean, open: boolea
 
 export function supportHud(open = false, orbitalWrist = 0) {
   const s = run.support;
-  const relay = run.step === 'breach' && s?.available[3];
+  const relay = stageOf(run.step).relay && s?.available[3];
   const field = fieldCalls(run.step) || relay || s?.selected === 4;
   const cue = supportCue(run);
   const { target, elapsed, danger, slot, remaining } = cue;

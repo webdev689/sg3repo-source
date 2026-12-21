@@ -11,7 +11,8 @@ import { inMission } from '../platform/missionAccess.ts';
 import { tagAction } from '../mission/records.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { transmatGuide } from '../mission/scene/guidance.ts';
-import { factionKeys, lostTeam, manual } from '../mission/scene/shared.ts';
+import { factionKeys, lostTeam } from '../mission/scene/shared.ts';
+import { stageOf } from '../platform/introStage.ts';
 
 /** What the menus show of the mission's parts: each gun as the arms name it, and the crew's options for a look. */
 export interface Kit {
@@ -55,7 +56,7 @@ function carried(kit: Kit, run: FieldRun, k: Gun | ''): GunCarried | null {
 export function canOperate(run: FieldRun): boolean {
   const motion = run.p.motion?.kind;
   return (
-    manual.includes(run.step) &&
+    stageOf(run.step).play &&
     !!run.gun &&
     !run.dead &&
     !run.blade &&
@@ -82,8 +83,8 @@ export function canDress(run: MissionState): boolean {
     !!profile.alias &&
     !profile.practice &&
     !profile.drill &&
-    (step !== 'orbit' || (profile.cleared && profile.save === 'orbit')) &&
-    (manual.includes(step) || step === 'radio' || step === 'awaken' || step === 'emerge' || step === 'meeting')
+    (stageOf(step).screen !== 'hub' || (profile.cleared && stageOf(profile.save).screen === 'hub')) &&
+    stageOf(step).wardrobe
   );
 }
 
@@ -114,14 +115,14 @@ export function pausedOf(
   const linked = run.sites.filter((site) => site.linked).length;
   const rescue = rescueStep(run);
   const ring =
-    (run.step === 'pad' && linked === 2 && !live.length) || ['siege', 'strafe', 'extract'].includes(run.step);
+    (stageOf(run.step).transmat === 'power' && linked === 2 && !live.length) || stageOf(run.step).transmat === 'open';
   return {
     kind: 'paused',
     ...(field && focus === 'utility' && { focus }),
     ...(field && focus === 'buffs' && { inspectBuffs: true }),
     ...(court
       ? { social: court, openSocial: true }
-      : run.step === 'orbit' && { social: soloRoster(profile.alias, 'orbit', 'Iron Vow') }),
+      : stageOf(run.step).screen === 'hub' && { social: soloRoster(profile.alias, 'orbit', 'Iron Vow') }),
     ...(played.localCrew && !profile.practice && !profile.drill && { localCrew: true }),
     ...(run.furthestZ !== undefined && { furthestZ: run.furthestZ }),
     step: run.step,

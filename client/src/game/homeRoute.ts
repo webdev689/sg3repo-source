@@ -9,6 +9,7 @@ import type { Platform } from '../platform/platform.ts';
 import type { Shell } from './shell.ts';
 import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
 import { TravelHold } from './travelHold.ts';
+import { stageOf } from '../platform/introStage.ts';
 import { CourtSpeech } from './homeSpeech.ts';
 import type { CourtPresence } from './homecoming.ts';
 
@@ -132,18 +133,18 @@ export class HomeRoute {
     if (
       this.active ||
       !run ||
-      (run.step !== 'meeting' && run.step !== 'orbit') ||
+      (stageOf(run.step).screen !== 'debrief' && stageOf(run.step).screen !== 'hub') ||
       run.dead ||
       shell.route ||
       shell.wrist.active ||
-      (run.step === 'meeting' ? !run.paused || run.age < 10 : shell.paused) ||
+      (stageOf(run.step).screen === 'debrief' ? !run.paused || run.age < 10 : shell.paused) ||
       run.profile.practice ||
       !run.profile.cleared
     )
       return;
     this.deckHold.reset(this.platform.pad);
     this.prepare();
-    this.source = run.step;
+    this.source = stageOf(run.step).screen === 'hub' ? 'orbit' : 'meeting';
     this.blocked = false;
     this.boarding = null;
     this.free = false;
@@ -193,7 +194,7 @@ export class HomeRoute {
     this.leaveDesk();
     this.speech.stop();
     const source = this.source;
-    const boarded = this.boarding === 'waiting' && shell?.run?.step === 'orbit';
+    const boarded = this.boarding === 'waiting' && !!shell?.run && stageOf(shell.run.step).screen === 'hub';
     const restored = boarded || (this.deck && this.started);
     this.source = null;
     this.scene?.release?.();
@@ -269,7 +270,8 @@ export class HomeRoute {
     if (this.crossing) {
       // A first return must not reveal the meeting, a film or the debrief while the room
       // is still mounting the saved deck. Repeat visits already have a live orbit behind them.
-      const ready = !this.boarding || (this.boarding === 'waiting' && shell.run?.step === 'orbit');
+      const ready =
+        !this.boarding || (this.boarding === 'waiting' && !!shell.run && stageOf(shell.run.step).screen === 'hub');
       this.age = this.passage.sample(this.clock, !!this.scene && ready);
       if (!this.scene && !this.cancelShown && this.crossing === 'down' && this.age === TRANSFER.cover) {
         this.cancelShown = true;
@@ -322,7 +324,8 @@ export class HomeRoute {
       run.profile.cleared &&
       !run.profile.practice &&
       !run.dead &&
-      (run.step === 'orbit' || (run.paused && run.age >= 10 && run.profile.save === 'orbit'));
+      (stageOf(run.step).screen === 'hub' ||
+        (run.paused && run.age >= 10 && stageOf(run.profile.save).screen === 'hub'));
     // Track Y through arrival. The player must release it before returning.
     let closing = false;
     let openSocial = false;
@@ -428,7 +431,8 @@ export class HomeRoute {
     return (
       !this.active &&
       !this.hidden &&
-      run?.step === 'orbit' &&
+      !!run &&
+      stageOf(run.step).screen === 'hub' &&
       run.profile.cleared &&
       !run.profile.practice &&
       !run.dead &&

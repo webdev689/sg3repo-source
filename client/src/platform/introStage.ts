@@ -1,0 +1,120 @@
+// The intro's own table of its steps on the page, as `tables.rs` is in the rules: the music cue of each, the steps
+// the player moves in, the films' lengths, the fights and the frags, and what each step asks of the page's shared
+// systems (missionStage.ts), read through stageOf.
+import type { MissionStage } from './missionStage.ts';
+
+/** The music cue of each step. */
+export const phases: Readonly<Record<string, string>> = {
+  title: 'title',
+  crossing: 'title',
+  account: 'title',
+  survey: 'survey',
+  descent: 'wreck',
+  wake: 'wreck',
+  create: 'identity',
+  eyes: 'identity',
+  history: 'identity',
+  radio: 'signal',
+  search: 'signal',
+  throw: 'signal',
+  inbound: 'signal',
+  heavy: 'signal',
+  breach: 'hunt',
+  survivors: 'hunt',
+  vault: 'hunt',
+  awaken: 'bulwark',
+  boss: 'bulwark',
+  exit: 'release',
+  emerge: 'sky',
+  pad: 'sky',
+  siege: 'siege',
+  strafe: 'siege',
+  extract: 'sky',
+  transit: 'arrival',
+  meeting: 'aftermath',
+  orbit: 'arrival',
+};
+
+/** The steps the player moves in. */
+export const manual =
+  'search throw inbound heavy breach survivors vault boss exit pad siege strafe extract orbit'.split(' ');
+
+/** The films' lengths, seconds. */
+export const reels: Readonly<Record<string, number>> = {
+  awaken: 4.1,
+  survey: 18,
+  descent: 11,
+  wake: 5,
+  eyes: 1.9,
+  radio: 13,
+  emerge: 6,
+  meeting: 10,
+};
+
+/** The steps with fighting. */
+export const combatSteps: readonly string[] = [
+  'breach',
+  'survivors',
+  'vault',
+  'boss',
+  'exit',
+  'pad',
+  'siege',
+  'strafe',
+  'extract',
+];
+
+/** The steps a frag may be thrown in. */
+export const fragSteps: readonly string[] = ['breach', 'survivors', 'vault', 'boss', 'pad', 'siege'];
+
+const one = (step: string, ...steps: string[]) => steps.includes(step);
+
+/** What `step` asks of the shared systems. */
+function stageAt(step: string): MissionStage {
+  const film = Object.hasOwn(reels, step) ? reels[step] : undefined;
+  return {
+    screen:
+      step === 'title' || step === 'crossing' || step === 'transit'
+        ? step
+        : step === 'meeting'
+          ? 'debrief'
+          : step === 'orbit'
+            ? 'hub'
+            : null,
+    form: step === 'account' || step === 'create' || step === 'history' ? step : null,
+    play: manual.includes(step),
+    film,
+    skippable: !!film && step !== 'eyes',
+    cutIn: step === 'awaken',
+    firstFilm: step === 'survey',
+    handsSeen: one(step, 'eyes', 'search'),
+    faceless: one(step, 'survey', 'descent', 'wake'),
+    wardrobe: manual.includes(step) || one(step, 'radio', 'awaken', 'emerge', 'meeting'),
+    combat: combatSteps.includes(step),
+    frags: fragSteps.includes(step),
+    outside: one(step, 'emerge', 'pad', 'siege', 'strafe', 'extract', 'transit'),
+    heavy: step === 'throw',
+    heavyInbound: step === 'inbound',
+    heavyLanded: step === 'heavy',
+    fieldSupport: one(step, 'pad', 'siege'),
+    relay: step === 'breach',
+    riflemen: one(step, 'pad', 'siege'),
+    strafe: step === 'strafe',
+    boss: step === 'boss',
+    rescue: step === 'search',
+    uphill: step === 'search',
+    usePlace: one(step, 'search', 'heavy', 'breach', 'pad', 'extract'),
+    transmat: step === 'pad' ? 'power' : one(step, 'siege', 'strafe', 'extract') ? 'open' : null,
+    inPerson: step === 'meeting',
+    callFilm: step === 'radio',
+    squadRadio: one(step, 'survey', 'descent'),
+    homeward: one(step, 'extract', 'transit', 'meeting', 'orbit'),
+  };
+}
+
+const stages: Readonly<Record<string, MissionStage>> = Object.fromEntries(
+  Object.keys(phases).map((step) => [step, stageAt(step)]),
+);
+
+/** What `step` asks of the shared systems. */
+export const stageOf = (step: string): MissionStage => (Object.hasOwn(stages, step) ? stages[step]! : stageAt(step));

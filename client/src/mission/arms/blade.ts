@@ -208,9 +208,9 @@ export function bladeSoldier(
 type HipPose = { dir: number; step: number; clip: string; index: number };
 
 /** How far the hip has moved from the planted pose: by walk step, 0 to 11, or by Sprint frame, 0 to 15. */
-export function hipBob({ step, clip, index }: HipPose): readonly [number, number] {
-  if (step >= 0)
-    return [[0, 0, 1, 1, 1, 1, 0, 0, -1, -1, -1, -1][step]!, [0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, -1][step]!];
+export function hipBob({ step: walk, clip, index }: HipPose): readonly [number, number] {
+  if (walk >= 0)
+    return [[0, 0, 1, 1, 1, 1, 0, 0, -1, -1, -1, -1][walk]!, [0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, -1][walk]!];
   // The Sprint cels' own head bob, on the walk rows' baseline: the walk rows match the walk cels' bob the same way.
   return [0, clip === 'Sprint' ? [0, 2, 2, 1, 0, -1, -1, 0][index % 8]! : 0];
 }

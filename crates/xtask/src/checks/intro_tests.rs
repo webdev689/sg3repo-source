@@ -24,22 +24,15 @@ fn only_the_rules_and_the_page_are_read_and_their_tests_are_not() {
 }
 
 #[test]
-fn a_shared_file_may_only_ask_less_and_the_intro_asks_freely() {
+fn a_shared_file_may_not_ask_and_the_intro_asks_freely() {
     let intro = ["crates/mission/src/steps.rs"];
-    let tied = [("crates/mission/src/foes.rs", 2), ("client/src/game/gone.ts", 1)];
     let sources = [
         source("crates/mission/src/steps.rs", "Step::A Step::B Step::C"),
         source("crates/mission/src/foes.rs", "Step::A Step::B"),
-        source("crates/mission/src/frag.rs", "Step::A"),
+        source("crates/mission/src/frag.rs", "self.stage.frags"),
     ];
-    let problems = check_against(&sources, &intro, &tied);
+    let problems = check_against(&sources, &intro);
     let files: Vec<&str> = problems.iter().map(|problem| problem.file.as_str()).collect();
-    assert_eq!(files, ["crates/mission/src/frag.rs", "client/src/game/gone.ts"]);
-    assert!(problems[0].message.contains("1 times, over the 0 recorded"));
-
-    let fewer = [source("crates/mission/src/foes.rs", "Step::A")];
-    let problems = check_against(&fewer, &intro, &tied[..1]);
-    assert!(problems[0].message.ends_with("lower it to 1 in checks/intro.rs"), "{}", problems[0].message);
-    let none = [source("crates/mission/src/foes.rs", "")];
-    assert!(check_against(&none, &intro, &tied[..1])[0].message.contains("drop it from"));
+    assert_eq!(files, ["crates/mission/src/foes.rs"]);
+    assert!(problems[0].message.starts_with("asks for the intro's steps 2 times"), "{}", problems[0].message);
 }

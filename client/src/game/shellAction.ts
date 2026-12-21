@@ -4,7 +4,7 @@ import { rescueStep } from '../mission/scene/rescueGuide.ts';
 import type { OrbitDialogue } from '../mission/dialogue.ts';
 import { withVolume } from '../platform/preferences.ts';
 import type { WristKey } from '../mission/wrist.ts';
-import { fragSteps, reels } from '../mission/scene/shared.ts';
+import { stageOf } from '../platform/introStage.ts';
 import { inMission } from '../platform/missionAccess.ts';
 import type { MissionCommand } from '../rules/mission.ts';
 import type { Shell } from './shell.ts';
@@ -29,7 +29,8 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
   if (!shell.initialized || !run) return;
   if (key === 'i' && !inMission(run.step, run.profile.practice, run.profile.drill)) return;
   if (key === 'i' && !shell.route && shell.playable()) return shell.togglePause();
-  if (key !== 'u' && !shell.route && shell.playable() && run.step !== 'orbit') {
+  const stage = stageOf(run.step);
+  if (key !== 'u' && !shell.route && shell.playable() && stage.screen !== 'hub') {
     if (key === 'p') return shell.togglePause();
     if (key === 'm') return shell.wristKey(key);
     if (shell.wrist.active) {
@@ -54,12 +55,11 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     // A closed or out-of-range tab must not turn a held chord into a weapon switch.
     if (shell.pressed.has('q') && (key === '1' || key === '2')) return;
     if (key === 'f') {
-      if (fragSteps.includes(run.step) && run.profile.haul?.field.medkit.some((count) => count > 0))
-        shell.togglePause('utility');
+      if (stage.frags && run.profile.haul?.field.medkit.some((count) => count > 0)) shell.togglePause('utility');
       return;
     }
   }
-  if ((key === 'm' && run.step === 'title') || key === 'u') {
+  if ((key === 'm' && stage.screen === 'title') || key === 'u') {
     shell.prefs = withVolume(shell.prefs);
     shell.sound();
     return;
@@ -68,11 +68,11 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     if ((key === 'escape' || key === 'p' || key === 'i') && shell.route === 'paused') shell.togglePause();
     return;
   }
-  if (run.step === 'title' && key === 'v') return shell.practice(false);
-  if (run.step === 'title' && key === 'b') return shell.practice(true);
-  if (run.step === 'title' && (key === 'enter' || key === ' ' || key === 'start')) return shell.begin();
+  if (stage.screen === 'title' && key === 'v') return shell.practice(false);
+  if (stage.screen === 'title' && key === 'b') return shell.practice(true);
+  if (stage.screen === 'title' && (key === 'enter' || key === ' ' || key === 'start')) return shell.begin();
   if (key === 'escape' || key === 'p') return shell.togglePause();
-  if (reels[run.step] && ['enter', ' ', 'start'].includes(key)) {
+  if (stage.film && ['enter', ' ', 'start'].includes(key)) {
     shell.pressed.delete(' ');
     return shell.act('skip');
   }
@@ -82,14 +82,14 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     return out.menus({ kind: 'announce', text: shell.thirdPerson ? 'Third-person view.' : 'First-person view.' });
   }
   const profile = shell.profile;
-  if (profile?.drill && key === 'h' && run.step !== 'inbound' && run.action !== 'frag') {
+  if (profile?.drill && key === 'h' && !stage.heavyInbound && run.action !== 'frag') {
     const steel = !profile.steel;
     shell.act('steel');
     out.arms(steel ? 'Bionic' : profile.look.skin);
     out.menus({ kind: 'announce', text: steel ? 'Bionic hand.' : 'Human hand.' });
     return;
   }
-  if (key === 'e' && run.step === 'orbit') return;
+  if (key === 'e' && stage.screen === 'hub') return;
   if (key === 'e' && dialogue.replay(run)) return;
   if (key === 'b' || key === 'z' || key === 'heavy' || key === 'l' || key === 'n') {
     if (!bladeAvailable(run)) return;
