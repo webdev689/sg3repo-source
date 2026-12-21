@@ -1,6 +1,8 @@
 // The first-person view on the 2D overlay, as The Hollow Orbit's `arms/arms.js` draws it each frame: the weapon cel at
 // four times its size with its muzzle flash, the throwing hands, and the HUD panel over them. On a screen of another
 // shape the hands keep to its middle and its foot, and the panel's instruments to their edges and its middle.
+import { orbitalPose } from './orbitalWrist.ts';
+import { wristView } from './wrist.ts';
 import { ironView, shotClock } from './kick.ts';
 import { eject, flashGrade, lightCel } from './ignition.ts';
 import { brace } from './brace.ts';
@@ -8,8 +10,19 @@ import { cast } from './beacon.ts';
 import { LEFT_PAD, VIEW_STRIDE, fluid, prepareWeaponCel } from './cel.ts';
 import { fragCast } from './frag.ts';
 import { guns, type Gun, type WeaponState } from './guns.ts';
-import { hub, reticle, vitals, type HudState, type Layout, type Slot } from './hud.ts';
+import {
+  fieldLayout,
+  fieldVitals,
+  type Identity,
+  hub,
+  reticle,
+  vitals,
+  type HudState,
+  type Layout,
+  type Slot,
+} from './hud.ts';
 import { C, clamp, painter } from './painter.ts';
+import { drawBuffs, type FieldBuffs } from './weaponBuffs.ts';
 import { frame, muzzle, pose, ports } from './pose.ts';
 import { grip, windFrame } from './traversal.ts';
 import { ARMORY, getTone, iconAtlas, live, page, prepare, requested, shown } from './sheets.ts';
@@ -130,7 +143,7 @@ function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
 const layout: Layout = { cx: 384, cy: 216, foot: 419, x: 13, end: 755, vitals: 151, hub: 164, slim: false };
 /** The reference's own screen: nothing moves. */
 const still = edges(REF_SCREEN);
-function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges) {
+function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges, pilot?: Identity, buffs?: FieldBuffs) {
   const p = painter(
     {
       rect(x, y, w, h, c) {
@@ -150,14 +163,16 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges)
     hp = clamp(s.hp ?? 100, 0, 100);
   const shooting = s.action === 'fire' && age < (gun?.interval || 0.32);
   const aim = s.aim > 0.5 && s.action !== 'reload' && s.action !== 'throw' && s.action !== 'frag';
-  const l: Layout = {
-      ...layout,
-      cx: layout.cx + e.x,
-      cy: layout.cy + e.y,
-      foot: layout.foot + e.b,
-      x: layout.x + e.l,
-      end: layout.end + e.r,
-    },
+  const l: Layout = pilot
+      ? fieldLayout(e, pilot.mode)
+      : {
+          ...layout,
+          cx: layout.cx + e.x,
+          cy: layout.cy + e.y,
+          foot: layout.foot + e.b,
+          x: layout.x + e.l,
+          end: layout.end + e.r,
+        },
     stamina = Number.isFinite(s.stamina);
   const reload = gun && s.action === 'reload' && age < gun.reload ? clamp(age / gun.reload) : null;
   const swap =
@@ -191,7 +206,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges)
     lagHp: clamp(s.lagHp ?? hp, 0, 100),
     stamina: clamp(s.stamina ?? 100, 0, 100),
     maxStamina: 100,
-    exhausted: s.stamina === 0,
+    exhausted: s.tired ?? s.stamina === 0,
     slots: heavy ? [other, active] : [active, other],
     slot: +heavy,
     aim,
@@ -209,9 +224,11 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges)
     warning: gun && active!.rounds === 0 && reload === null ? 'EMPTY' : '',
     dead: hp <= 0,
   };
-  vitals(p, l, state);
+  if (pilot) fieldVitals(ctx, p, l, state, pilot);
+  else vitals(p, l, state);
   if (gun) {
     hub(p, l, state);
+    if (buffs) drawBuffs(ctx, p, e, buffs.touch, !!other, buffs.effects);
     // The marker stays above the progress rail. At the exact authored
     // commitment frame it lights and the counters refresh together.
     if (reload !== null) {
@@ -280,7 +297,13 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges)
 
 /** Draws the hands, the weapon and the HUD for the snapshot `s` on the overlay `ctx` (768×432 logical pixels at
  *  16∶9), each moved by the screen's edges `e`. */
-export function draw(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges = still): void {
+export function draw(
+  ctx: OffscreenCanvasRenderingContext2D,
+  s: WeaponState,
+  e: Edges = still,
+  pilot?: Identity,
+  buffs?: FieldBuffs,
+): void {
   const tone = getTone(s.tone ?? s.skin);
   if (tone !== requested?.tone) void prepare(tone);
   ctx.save();
@@ -288,13 +311,16 @@ export function draw(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: 
   const wind = s.outsideView ? null : windFrame(s);
   if (wind !== null && iconAtlas.wind)
     ctx.drawImage(iconAtlas.wind, (wind % 8) * 192, Math.floor(wind / 8) * 108, 192, 108, 0, 0, e.w, e.h);
+  const { stow, lift } = orbitalPose(s.orbitalWrist ?? 0, s.action === 'throw');
   if (!s.outsideView && guns[s.gun!] && live) {
-    ctx.save();
-    const view = ironView(s.aim > 0.5 && (s.action === 'fire' || s.action === 'idle'), e.h, s.gun);
-    ctx.translate(384 + e.x - 384 * view.scale, view.y);
-    ctx.scale(view.scale, view.scale);
-    held(ctx, s);
-    ctx.restore();
+    if (stow < 1) {
+      ctx.save();
+      const view = ironView(s.aim > 0.5 && (s.action === 'fire' || s.action === 'idle'), e.h, s.gun);
+      ctx.translate(384 + e.x - 384 * view.scale, view.y + round(stow * e.h * 0.72));
+      ctx.scale(view.scale, view.scale);
+      held(ctx, s);
+      ctx.restore();
+    }
     ctx.save();
     ctx.translate(e.x, e.h - 432);
     if (s.gripPoint && s.motion && live.fragHands) brace(ctx, s.motion, s.gripPoint, live.fragHands, e);
@@ -302,6 +328,14 @@ export function draw(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: 
     if (s.action === 'frag') fragCast(ctx, s.age!);
     ctx.restore();
   }
-  if (s.hud !== false) panel(ctx, s, e);
+  if (!s.outsideView && lift > 0) {
+    // Anchor to the foot of the safe area, with room to see the housing.
+    const below = e.h - (432 + e.b) + 44;
+    ctx.save();
+    ctx.translate(round((e.l + e.r) / 2), e.h - 432 - below);
+    wristView(ctx, tone, s.yaw ?? 0, lift, s.steady ? 0 : (s.time ?? 0), -1, false, !!s.steady, below, true);
+    ctx.restore();
+  }
+  if (s.hud !== false) panel(ctx, s, e, pilot, buffs);
   ctx.restore();
 }

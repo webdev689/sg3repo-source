@@ -172,6 +172,7 @@ impl Run {
             me.hp = min(100.0, me.hp + dt * 6.7);
         }
         me.lag = mix(me.lag, me.hp, min(1.0, dt * 3.0));
+        self.sweep_loot();
         self.patrol(dt);
         let clear = self.route_clear();
         let z = self.player.z;

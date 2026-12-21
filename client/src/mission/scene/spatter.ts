@@ -78,6 +78,7 @@ function drip(c: Cut) {
 }
 
 export function fieldBlood() {
+  if (prefs.blood === false) return;
   const field = surfaceFor(run.fx);
   if (!field) return;
   for (const cut of field.spray) spray(cut);
@@ -116,10 +117,10 @@ export function stagger(e: Host, y: number, raw: Picture) {
     x += push * (sin(cut.yaw) + 0.54 * cut.side * cos(cut.yaw));
     z += push * (-cos(cut.yaw) + 0.54 * cut.side * sin(cut.yaw));
     if (lethal && bug) y += push * 0.33;
-    if (!lethal && visible(e, 18))
+    if (prefs.blood !== false && !lethal && visible(e, 18))
       picture = scarred(g, raw, wound.sites, run.t, enemySize[e.kind], Hostiles.foot[e.kind]);
   }
-  if (lethal && elapsed >= ground && visible(e, 25)) {
+  if (prefs.blood !== false && lethal && elapsed >= ground && visible(e, 25)) {
     const age = elapsed - ground,
       tick = Math.floor(age * 20);
     const col = (bug ? 3 : 6) + (e.id & 1);
@@ -144,7 +145,7 @@ export function fragment(a: Particle) {
   const y = max(ground, a.y + a.vy * q - 6.6 * q * q);
   const size = a.size * (1 - q / a.life);
   if (tissue) {
-    if (prefs.steady) return;
+    if (prefs.steady || prefs.blood === false) return;
     const r = size * 1.18;
     const color = a.vx > 1 ? '#b02d37' : a.vz < 0 ? '#650e23' : '#912238';
     g.box(x, y, z, r * 1.15, r * 0.85, r * 2.35, color, a.vx * 3 + q * 11, a.vz + q * 17);

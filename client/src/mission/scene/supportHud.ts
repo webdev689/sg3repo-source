@@ -1,26 +1,28 @@
-// A single channel strip leaves the crosshair, captions, frag rail and touch controls free.
-import { gold, ice, rect, text, white } from './draw.ts';
-import { ctx, edge, g, near, padMode, prefs, run, touchMode } from './frame.ts';
+// A single channel strip leaves the crosshair, captions, equipment and touch controls free.
+import { gold, rect, text, white } from './draw.ts';
+import { ctx, edge, g, near, prefs, run, touchMode } from './frame.ts';
 import { abs, angle, atan2, clamp, sin } from './shared.ts';
+import { feedBounds, feedVisible } from './pickups.ts';
 import { callClock, fieldCalls, supportCue } from './supportCue.ts';
 
 const mint = '#79f2d6',
   hazard = '#ff8159';
-export const castKey = () => (touchMode ? 'CAST' : padMode ? 'D-pad ↑' : 'Q');
-
-function marker(x: number, z: number, kinetic: boolean, crate: boolean) {
+function marker(x: number, z: number, slot: number, crate: boolean, open: boolean) {
+  const kinetic = slot === 3;
   const d = near(x, z);
   if (crate && d < 2.8) return;
   const tone = kinetic ? hazard : mint;
   const p = g.project(x, crate ? 1.58 : 0.36, z);
-  const lo = 65 + edge.l,
-    hi = (touchMode ? 472 : 703) + edge.r;
+  const receipts = feedVisible(run.loot?.receipts, run.t);
+  const lane = feedBounds(edge, touchMode);
+  // The label extends 43 pixels either side of the marker. Keep both the
+  // planted beacon and the supply crate readable through a pickup burst.
+  const lo = receipts && touchMode ? lane.x + 142 + 52 : 65 + edge.l,
+    hi = touchMode ? 472 + edge.r : receipts ? lane.x - 52 : 703 + edge.r;
   const off = p.depth <= 0 || p.x < lo || p.x > hi;
   const left = angle(atan2(x - run.p.x, run.p.z - z) - run.p.yaw) < 0;
-  // Route diamonds occupy y=122 at the left and right. Use a separate line
-  // for support markers so that two offscreen signals cannot mask one another.
   const px = off ? (left ? lo : hi) : p.x;
-  const top = (touchMode ? 137 : 78) + edge.t;
+  const top = (touchMode ? 137 : open ? 120 : 78) + edge.t;
   const center = abs(px - 384 - edge.x) < 109;
   const py = off ? 176 + edge.t : clamp(p.y - 18, top, center ? 133 + edge.y : 255 + edge.b);
   // Leave a clear vertical path for the carrier jets and the descending round.
@@ -29,7 +31,7 @@ function marker(x: number, z: number, kinetic: boolean, crate: boolean) {
   ctx.translate(px - inset, py);
   rect(-43, -10, 86, 19, '#07131eef');
   rect(-43, -10, 2, 19, tone);
-  text(kinetic ? 'STRIKE' : crate ? 'SUPPLY' : 'DROP', -35, 3, 9.5, tone, 'left', 'Space');
+  text(kinetic ? 'STRIKE' : slot === 4 ? 'BOOST' : crate ? 'SUPPLY' : 'DROP', -35, 3, 9.5, tone, 'left', 'Space');
   text(Math.ceil(d) + ' M', 36, 3, 9, white, 'right');
   const bob = prefs.steady ? 0 : 1.5 * sin(5 * run.t);
   if (inset > 54) {
@@ -73,33 +75,33 @@ function marker(x: number, z: number, kinetic: boolean, crate: boolean) {
   ctx.restore();
 }
 
-export function supportHud() {
+export function supportHud(open = false, orbitalWrist = 0) {
   const s = run.support;
-  const field = fieldCalls(run.step);
+  const relay = run.step === 'breach' && s?.available[3];
+  const field = fieldCalls(run.step) || relay || s?.selected === 4;
   const cue = supportCue(run);
   const { target, elapsed, danger, slot, remaining } = cue;
   const { crate, flight } = s ?? {};
-  if (target) marker(target.x, target.z, slot === 3, false);
-  else if (crate && run.aim <= 0.5) marker(crate.x, crate.z, false, true);
+  if (target) marker(target.x, target.z, slot, false, open);
+  else if (crate && run.aim <= 0.5) marker(crate.x, crate.z, 2, true, open);
   const inFlight = elapsed !== null;
-  if (!inFlight && (!field || !s)) return;
-  const armed = slot !== 0;
-  const tint = danger ? hazard : slot === 3 ? gold : armed ? mint : ice;
-  const caption = danger ? (inFlight ? 'EXIT BLAST AREA' : 'TOO CLOSE') : armed ? cue.name : 'ORBITALS';
-  const number = cue.ready
-    ? cue.ready + ' READY'
-    : Number.isFinite(cue.wait) && cue.wait > 0
-      ? Math.ceil(cue.wait) + ' s'
-      : 'STANDBY';
-  const trigger = s?.available[slot - 1] ? 'THROW' : 'WAIT';
-  const right = inFlight ? (Math.ceil(remaining * 10) / 10).toFixed(1) + ' s' : armed ? trigger : number;
-  const key = inFlight ? cue.detail : castKey();
+  // The orbital tab carries readiness and the cast key. Reserve this band for active targeting and flight warnings.
+  if (!inFlight && (!field || !s || !slot)) return;
+  // Keep the dial clear during the handoff. Blast warnings always take priority.
+  if (orbitalWrist > 0.15 && !danger) return;
+  const tint = danger ? hazard : slot === 3 ? gold : mint;
+  const caption = danger ? (inFlight ? 'EXIT BLAST AREA' : 'TOO CLOSE') : cue.name;
+  const right = inFlight
+    ? (Math.ceil(remaining * 10) / 10).toFixed(1) + ' s'
+    : s?.available[slot - 1]
+      ? 'READY'
+      : 'WAIT';
   ctx.save();
   ctx.translate(384 + edge.x, 343 + edge.b);
   rect(-115, 0, 230, 19, danger ? '#39151aef' : '#07121df0');
   rect(-115, 0, 2, 19, tint);
   rect(-111, 2, 48, 14, danger ? '#792923' : '#243840');
-  text(key, -87, 12.5, 8.8, tint, 'center');
+  text(cue.detail, -87, 12.5, 8.8, tint, 'center');
   text(caption, -56, 12.7, 10, white, 'left', 'Space');
   text(right, 106, 12.5, 9.5, tint, 'right');
   if (inFlight) rect(-113, 17, 228 * clamp(1 - remaining / callClock.impact), 2, tint);

@@ -75,9 +75,9 @@ impl Run {
                 let (x, z) = (foe.x, foe.z);
                 let [ground_x, ground_z] = self.fletcher[slot].unwrap_or([x, z]);
                 if foe.kind == Kind::Soldier {
-                    self.blast_soldier(index, hypot(&[ground_x - x, ground_z - z]), true);
+                    self.blast_soldier(index, hypot(&[ground_x - x, ground_z - z]), crate::casualty::Blast::Fletcher);
                 } else {
-                    self.kill(index);
+                    self.fell(index);
                 }
                 self.burst([ground_x, 0.4, ground_z], "#ffb054", 12, 4.);
                 self.shake = 0.16;

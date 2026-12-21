@@ -2,18 +2,39 @@
 // cleared orbit checkpoint under cover of the same transit used for later visits.
 import { Passage, TRANSFER } from '../gpu/passage.ts';
 import type { InputEvent } from '../platform/input.ts';
+import type { Choice } from '../platform/messages.ts';
+import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Shell } from './shell.ts';
 import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
 import { CourtSpeech } from './homeSpeech.ts';
+import type { CourtPresence } from './homecoming.ts';
 
 interface Arrival {
+  readonly presence?: CourtPresence;
   draw(target: GPUTexture, ctx: OffscreenCanvasRenderingContext2D, frame: HomeFrame): void;
   reset?(): void;
   /** Lets go of what the court holds per screen, once it is left. */
   release?(): void;
   canBoard(): boolean;
+}
+
+/** Read the same instance as the rendered commanders, before distance and visibility culling. */
+function courtRoster(alias: string, presence?: CourtPresence): SocialSnapshot {
+  const local = soloRoster(alias, 'space', 'Sol Court');
+  if (!presence?.selfId) return local;
+  const { selfId } = presence;
+  const game = presence.roster().map(({ id, name, level, title, glyph }) => ({
+    id,
+    name,
+    level,
+    online: true,
+    ...(title && { title }),
+    ...(glyph !== undefined && { glyph }),
+  }));
+  const self = game.some((person) => person.id === selfId) ? [] : [{ id: selfId, name: alias, online: true }];
+  return { ...local, selfId, game: [...self, ...game] };
 }
 
 export class HomeRoute {
@@ -186,10 +207,22 @@ export class HomeRoute {
   }
 
   /** An uncapped flight clock keeps music in sync under load. Input caps movement independently. */
-  step(shell: Shell, elapsed: number, events: readonly InputEvent[], skipPressed: boolean): void {
+  step(shell: Shell, elapsed: number, events: readonly InputEvent[], choices: readonly Choice[] = []): void {
     if (!this.source) return;
     // The unlock requested on entry often arrives during the scan, while hear() is bypassed.
     for (const event of events) if (event.kind === 'lock') shell.locked = event.held;
+    for (const choice of choices) {
+      // The local crew desk also returns owner-scoped outfit changes outside the pause menu.
+      if (shell.route !== 'paused' && !(choice.kind === 'wardrobe' && choice.owner)) continue;
+      shell.choose(choice);
+      if (choice.kind === 'saveTitle' || choice.kind === 'erase') return this.stop();
+      if (choice.kind === 'resume') {
+        // Consume the menu's closing press, including held pad buttons and touch releases.
+        this.input.reset(shell.touchMode, this.platform.pad);
+        return;
+      }
+    }
+    const skipPressed = choices.some((choice) => choice.kind === 'skip');
     if (this.error) {
       const error = this.error;
       this.error = null;
@@ -284,6 +317,7 @@ export class HomeRoute {
       !run.dead &&
       (run.step === 'orbit' || (run.paused && run.age >= 10 && run.profile.save === 'orbit'));
     // Track held pad buttons through arrival so a held A cannot trigger the next transfer.
+    let openSocial = false;
     const frame = this.input.pull(
       inTransit ? [] : events,
       inTransit === 'up' && this.crossing ? null : this.platform.pad,
@@ -293,7 +327,14 @@ export class HomeRoute {
         dt: elapsed,
         steady: shell.prefs.steady,
         sens: shell.prefs.sens,
+        padSens: shell.prefs.padSens ?? 1,
+        invertY: !!shell.prefs.invertY,
         alias: profile?.alias ?? '',
+        ...(this.free && {
+          social: () => {
+            openSocial = true;
+          },
+        }),
         leave: () => {
           this.closing = true;
         },
@@ -310,10 +351,15 @@ export class HomeRoute {
         transmit: () => this.platform.sound.score({ kind: 'home', action: 'transmit' }),
       },
     );
-    if (frame.lock && !this.closing) shell.takeLock();
-    if (this.closing) {
+    if (frame.lock && !openSocial && !this.closing) shell.takeLock();
+    if (openSocial || this.closing) {
       shell.touchMode = frame.touch;
       shell.padMode = !!frame.padMode;
+      if (openSocial) {
+        this.blocked = true;
+        shell.togglePause(undefined, courtRoster(frame.alias, this.scene.presence));
+        return;
+      }
       this.travel('up', frame.touch);
     }
     if (this.time >= HOME_TIMING.skip && !this.hideSkip) {
@@ -324,10 +370,10 @@ export class HomeRoute {
       this.platform.menus({
         kind: 'announce',
         text: frame.touch
-          ? 'Sol Court. Drag on the left to move, on the right to look. Hold Vessel to board.'
+          ? 'Sol Court. Drag on the left to move, on the right to look. Tap Social for players. Hold Vessel to board.'
           : frame.padMode
-            ? 'Sol Court. Move and look with the sticks, A to interact. Hold Y to return to your vessel.'
-            : 'Sol Court. Walk with WASD, look with the mouse, E to interact. Hold N to return to your vessel.',
+            ? 'Sol Court. Move and look with the sticks, A to interact. Start opens Social. Hold Y to return to your vessel.'
+            : 'Sol Court. Walk with WASD, look with the mouse, E to interact. P opens Social. Hold N to return to your vessel.',
       });
     this.frame = {
       ...frame,

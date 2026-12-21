@@ -1,5 +1,8 @@
-// The HUD's three instruments, as the typed painter at the top of The Hollow Orbit's `arms/arms.js` draws them: the
-// vitals bottom left, the weapon hub bottom right and the reticle at the centre.
+// On foot the pilot and vitals share the upper-left corner. The weapon and gear
+// stack grows upward from the lower-left safe inset. The armory keeps its legacy layout.
+import type { SoldierRank } from './soldierRank.ts';
+import { badgeState, drawPortraitBadge } from '../../platform/portrait/badge.ts';
+import type { Edges } from '../scene/screen.ts';
 import { C, TAU, clamp, type Painter } from './painter.ts';
 
 const round = Math.round;
@@ -14,6 +17,58 @@ export interface Layout {
   vitals: number;
   hub: number;
   slim: boolean;
+  top?: number;
+  mode?: InputMode;
+}
+
+export type InputMode = 'keys' | 'pad' | 'touch';
+export interface Identity {
+  callsign: string;
+  soldierRank?: SoldierRank;
+  portrait: OffscreenCanvas;
+  mode: InputMode;
+}
+
+export const gearRow = { height: 37, gap: 4, width: 44, gunWidth: 164, left: 13, foot: 419 } as const;
+export function gearPosition(e: Edges, isThrow: boolean) {
+  const { left, gunWidth, gap, height, foot } = gearRow;
+  return { x: left + gunWidth + gap + e.l, y: foot + e.b - height - (isThrow ? 0 : height + gap) };
+}
+
+/** Hotkeys share the same ink, size and depression across all equipment. */
+export function keycap(p: Painter, key: string, x: number, y: number, tint: string, width = 14) {
+  p.bevel(x, y, width, 11, 2, C.ink, tint);
+  p.box(x + 2, y + 9, width - 4, 1, '#18223657');
+  if (key === '↓' || key === '↑' || key === '←')
+    p.mask(
+      x + Math.floor((width - 7) / 2),
+      y + 2,
+      key === '←'
+        ? ['...#...', '..##...', '.######', '#######', '.######', '..##...', '...#...']
+        : key === '↑'
+          ? ['...#...', '..###..', '.#####.', '#######', '..###..', '..###..', '..###..']
+          : ['..###..', '..###..', '..###..', '#######', '.#####.', '..###..', '...#...'],
+      C.night,
+    );
+  else p.text(key, x + width / 2, y + 2, C.night, 1, 0.5);
+}
+
+/** The same anchor drives inventory, the active magazine, the stowed gun and reload timing. */
+export function fieldLayout(e: Edges, mode: InputMode = 'keys'): Layout {
+  const { left, foot, gunWidth: hub } = gearRow;
+  const x = left + e.l;
+  return {
+    x,
+    hub,
+    end: x + hub,
+    foot: foot + e.b,
+    mode,
+    top: 12 + e.t,
+    cx: 384 + e.x,
+    cy: 216 + e.y,
+    vitals: 151,
+    slim: false,
+  };
 }
 
 /** A weapon as the hub shows it. */
@@ -25,6 +80,8 @@ export interface Slot {
   rounds: number;
   max: number;
   reserve: number;
+  /** For charge weapons whose thermal limit is independent of their supply. */
+  heat?: number;
 }
 
 /** What the instruments show, as `panel` reads it from the game's snapshot. */
@@ -60,8 +117,8 @@ export interface HudState {
 export function vitals(p: Painter, l: Layout, s: HudState) {
   const { box, bevel, text, mask, line, dot } = p;
   const w = l.vitals,
-    x = l.x,
-    y = l.foot - 43;
+    x = l.x + (l.top === undefined ? 0 : 59),
+    y = l.top === undefined ? l.foot - 43 : l.top + 17;
   const hp = clamp(s.hp / s.maxHp),
     st = clamp(s.stamina / s.maxStamina),
     low = hp <= 0.25;
@@ -112,13 +169,41 @@ export function vitals(p: Painter, l: Layout, s: HudState) {
   if (!s.hideStamina) text('' + Math.ceil(s.stamina), x + w - 6, y + 28, s.exhausted ? C.gold : C.teal, 1, 1);
   line(x + 25, y + 22, x + w - 5, y + 22, C.steel);
   box(x + 7, y + 1, 16, 1, low ? C.warn : C.blue);
-  // The frag stock sits immediately above. Keep warnings inside the clear space by the rails.
+  // The field nameplate has its own warning area.
   if (s.hurt > 0.05) {
     box(x + 2, y + 5, 2, 16, C.warn);
     box(x + 4, y + 3, round((w - 10) * s.hurt), 1, C.warn);
   }
+  if (l.top !== undefined) return;
   if (low && s.hp > 0) text('CRITICAL', x + w + 8, y + 28, C.warn, 1, 0, true);
   else if (s.exhausted) text('WINDED', x + w + 8, y + 28, C.gold, 1, 0, true);
+}
+
+// Draw the crew portrait at its authored 56 px. Keep the compact status in
+// a separate part of the nameplate so a long callsign never obscures it.
+export function fieldVitals(ctx: OffscreenCanvasRenderingContext2D, p: Painter, l: Layout, s: HudState, id: Identity) {
+  const x = l.x,
+    y = l.top!,
+    end = x + 59 + l.vitals;
+  const { box, bevel, text } = p;
+  const { critical, accent } = badgeState(s.hp, s.maxHp, s.hurt);
+  const status = critical ? 'CRITICAL' : s.exhausted ? 'WINDED' : '';
+  const tint = critical ? C.warn : C.gold;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  bevel(x + 53, y, l.vitals + 6, 21, 5, C.ink, '#0c1622f2', true);
+  box(x + 59, y + 1, 32, 1, accent);
+  ctx.fillStyle = C.hot;
+  ctx.font = '11.5px Space, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(id.callsign.toUpperCase(), x + 66, y + 13, l.vitals - 17 - (status ? status.length * 6 + 5 : 0));
+  if (status) text(status, end - 7, y + 6, tint, 1, 1);
+  vitals(p, l, s);
+  ctx.restore();
+  drawPortraitBadge(ctx, p, x, y, id, accent);
+  box(x + 60, y + 24, 2, 8, critical ? C.warn : C.blood);
+  box(x + 60, y + 44, 2, 7, s.exhausted ? C.gold : C.teal);
 }
 
 const accents: Record<string, string> = {
@@ -130,7 +215,7 @@ const accents: Record<string, string> = {
 };
 
 /** The weapon hub: the weapon in hand, its rounds and reload rail, and the stowed one above it. */
-export function hub(p: Painter, l: Layout, s: HudState) {
+export function hub(p: Painter, l: Layout, s: HudState, keys?: { reload: string }) {
   const { box, bevel, text, icon, line } = p;
   const active = s.slots[s.slot]!,
     other = s.slots[1 - s.slot],
@@ -140,16 +225,32 @@ export function hub(p: Painter, l: Layout, s: HudState) {
   const low = active.rounds <= Math.max(1, active.max * 0.2),
     color = low ? C.warn : accents[active.ammo]!;
   const altW = 104,
-    altX = l.end - altW;
-  if (other) {
+    altX = l.top === undefined ? l.end - altW : x;
+  if (other && l.mode) {
+    const top = y - 31;
+    bevel(x, top, w, 29, 5, C.ink, '#101b29ef', true);
+    box(x + 22, top + 4, 62, 21, '#283548');
+    icon(other.icon, x + 21, top, false);
+    keycap(p, String(2 - s.slot), x + 5, top + 9, C.cloud);
+    text(other.name, x + 89, top + 5, C.cloud);
+    text(String(other.rounds).padStart(2, '0'), x + 89, top + 16, C.ice);
+    const sx = x + w - 19;
+    if (l.mode !== 'touch') keycap(p, l.mode === 'pad' ? 'Y' : 'X', sx, top + 9, C.cloud);
+    p.mask(
+      sx - 13,
+      top + 11,
+      ['......#..', '.......#.', '#########', '.........', '#########', '.#.......', '..#......'],
+      C.gold,
+    );
+  } else if (other) {
     // The stowed weapon and the in-hand weapon share one swap target.
     bevel(altX, y - 29, altW, 30, 5, C.ink, '#141e2ded', true);
     box(altX + 8, y - 26, 64, 24, '#283548');
     icon(other.icon, altX + 9, y - 28, false);
     text(String(2 - s.slot), altX + 4, y - 18, C.cloud);
-    text(String(other.rounds), l.end - 6, y - 13, C.cloud, 1, 1);
+    text(String(other.rounds), altX + altW - 6, y - 13, C.cloud, 1, 1);
     p.mask(
-      l.end - 16,
+      altX + altW - 16,
       y - 24,
       ['......#..', '.......#.', '#########', '.........', '#########', '.#.......', '..#......'],
       C.gold,
@@ -162,20 +263,28 @@ export function hub(p: Painter, l: Layout, s: HudState) {
   box(x + 6, y + 1, 23, 1, color);
   box(x + 4, y + 14, split - 8, 23, '#263245');
   icon(active.icon, x + Math.floor((split - 64) / 2), y + 11, false);
-  box(x + 5, y + 4, 8, 9, C.steel);
-  text(String(1 + s.slot), x + 7, y + 5, C.ice);
-  text(active.name, x + (l.slim ? 14 : 16), y + 5, C.hot);
+  if (keys) {
+    // The Relay uses the number keys for sights. There is no numbered holster.
+    text(active.name, x + 6, y + 5, C.hot);
+  } else if (l.mode) {
+    keycap(p, String(1 + s.slot), x + 5, y + 3, color);
+    text(active.name, x + 23, y + 5, C.hot);
+  } else {
+    box(x + 5, y + 4, 8, 9, C.steel);
+    text(String(1 + s.slot), x + 7, y + 5, C.ice);
+    text(active.name, x + (l.slim ? 14 : 16), y + 5, C.hot);
+  }
   const digits = String(active.rounds).padStart(2, '0');
   const numScale = l.slim || (digits.length === 3 && w < 158) ? 2 : 3;
-  const right =
-    active.ammo === 'heat' ? Math.round(100 * (1 - active.rounds / active.max)) + '%' : String(active.reserve);
+  const heat = active.heat ?? 1 - active.rounds / active.max;
+  const right = active.ammo === 'heat' ? Math.round(100 * heat) + '%' : String(active.reserve);
   // Keep the main digits fixed as warnings and reload cues come and go.
   const bottom = y + (numScale === 3 ? 31 : 29),
     edge = l.end - (l.slim ? 4 : 6);
   text(digits, ammoX, bottom - numScale * 7, low ? C.warn : C.ice, numScale);
   text(right, edge, bottom - 7, active.ammo === 'heat' ? color : C.cloud, 1, 1);
   if (!l.slim && active.ammo !== 'heat') text('/', edge - 1 - right.length * 6, bottom - 7, C.lip, 1, 1);
-  const ratio = active.ammo === 'heat' ? 1 - active.rounds / active.max : active.rounds / active.max;
+  const ratio = active.ammo === 'heat' ? heat : active.rounds / active.max;
   const value = s.reload !== null ? s.reload : s.swap !== null ? s.swap : ratio;
   box(x + 6, y + 39, w - 12, 4, C.ink);
   box(x + 6, y + 39, w - 12, 3, C.steel);
@@ -194,7 +303,18 @@ export function hub(p: Painter, l: Layout, s: HudState) {
             ? 'VENT'
             : 'LOAD'
           : s.warning;
-    text(msg, edge, y + 9, s.warning ? C.warn : C.gold, 1, 1);
+    text(msg, edge - (l.mode && s.warning ? 16 : 0), y + 9, s.warning ? C.warn : C.gold, 1, 1);
+  }
+  if (l.mode && s.swap === null && s.reload === null) {
+    const tint = low ? C.warn : C.cloud;
+    if (l.mode !== 'touch') keycap(p, l.mode === 'pad' ? 'X' : (keys?.reload ?? 'R'), edge - 13, y + 5, tint);
+    if (!s.warning)
+      p.mask(
+        edge - 26,
+        y + 7,
+        ['..####..', '.#....#.', '##.....#', '###....#', '.......#', '.#....#.', '..####..'],
+        tint,
+      );
   }
 }
 

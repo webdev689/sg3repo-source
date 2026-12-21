@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { deflateSync } from 'node:zlib';
 import { AudioBank } from './audioBank.ts';
 import { Score } from './score.ts';
+import { wire } from './scoreMixer.ts';
 import { manifest, mix, studio } from './scoreForTests.ts';
 import { TRIM } from './scoreTables.ts';
 
@@ -649,4 +650,41 @@ test('the relay lift keeps cold contact sounds, and a retry cuts the rifle secti
   assert.equal(score.state().effects, 1);
   score.fx('dorsetShot');
   assert.equal(score.state().effects, 2);
+});
+
+test('device gains leave rescue, dialogue and field automation independent', () => {
+  const { audio } = studio();
+  const buses = wire(audio, 0.75, 0.4, { music: 0.5, effects: 0, ambience: 0.2 });
+  assert.equal(buses.effects.gain.value, 0);
+  assert.equal(buses.speech.gain.value, 0.4);
+  assert.equal(buses.home.gain.value, 0.41);
+  assert.equal(buses.music.gain.value, 0.5);
+  assert.equal(buses.roomBus.gain.value, 0.2);
+  for (const bus of [buses.field, buses.rifles, buses.environment, buses.focus, buses.score])
+    assert.equal(bus.gain.value, 1);
+});
+
+test('device mix survives unlock and live updates without changing authored score automation', async () => {
+  const { audio, context, load, voices } = studio();
+  const score = new Score(load);
+  score.volume(0.75, 0.4, { music: 0.2, effects: 0.1, ambience: 0 });
+  score.cue('title');
+  score.unlock(audio);
+  await score.ready();
+  const scoreBus = voices[0]?.next?.next;
+  const music = scoreBus?.next;
+  const room = voices[1]?.next?.next;
+  assert.ok(music && room && scoreBus);
+  assert.equal(music.next, room.next, 'both channels still pass through the rescue blast envelope');
+  assert.equal(music.gain.value, 0.2);
+  assert.equal(room.gain.value, 0);
+  assert.equal(scoreBus.gain.value, 1);
+  const time = context.currentTime;
+  score.volume(0.2, 0.15, { music: 0, ambience: 0.45, effects: 0.72 });
+  assert.deepEqual(music.gain.targets.at(-1), [0, time]);
+  assert.deepEqual(room.gain.targets.at(-1), [0.45, time]);
+  score.volume(0.78, 1, {});
+  assert.deepEqual(music.gain.targets.at(-1), [1, time]);
+  assert.deepEqual(room.gain.targets.at(-1), [1, time]);
+  assert.equal(voices.length, 2);
 });

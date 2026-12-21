@@ -131,6 +131,8 @@ export interface WeaponState {
   hp?: number;
   lagHp?: number;
   stamina?: number;
+  tired?: boolean;
+  orbitalWrist?: number;
   secondary?: string | null;
   secondaryAmmo?: number;
   hit?: number;

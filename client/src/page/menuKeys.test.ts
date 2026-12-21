@@ -65,10 +65,10 @@ test("a pad's B and Start go back, and LB and RB turn only the pause menu's tabs
     menuPad(menu, (asked) => asked === button);
     assert.deepEqual(done, ['back']);
   }
-  const paused = menuOn('paused', 2);
+  const paused = menuOn('paused', 1);
   menuPad(paused.menu, (asked) => asked === 4);
   menuPad(paused.menu, (asked) => asked === 5);
-  assert.deepEqual(paused.done, ['tab 1', 'tab 3']);
+  assert.deepEqual(paused.done, ['tab 0', 'tab 2']);
   assert.ok(paused.attributes.has('data-pad'));
   const history = menuOn('history');
   menuPad(history.menu, (asked) => asked === 5);
@@ -105,6 +105,82 @@ test('in the pause menu, Q and E turn the tabs, M mutes and restores, Escape, I 
   assert.deepEqual(done, ['tab 0', 'tab 2', 'changed 0', 'changed 0.78', 'resume', 'resume', 'resume']);
 });
 
+test('the field mute key also works in pause and is ignored by forms', () => {
+  const { menu, done } = menuOn('paused');
+  assert.ok(press(menu, 'u'));
+  press(menu, 'u', { repeat: true });
+  press(menu, 'U');
+  assert.deepEqual(done, ['changed 0', 'changed 0.78']);
+  assert.equal(press(menuOn('account').menu, 'u'), false);
+});
+
+/** Visible stops in DOM order, with the same focus target for keyboard and pad. */
+function pausedStops() {
+  const { menu, done } = menuOn('paused');
+  const ownerDocument = { activeElement: { id: '' } };
+  const nodes: object[] = [];
+  function stop(id: string, parentElement?: { id: string }) {
+    const node = {
+      id,
+      parentElement,
+      offsetWidth: 1,
+      offsetHeight: 1,
+      tabIndex: 0,
+      getAttribute: () => null,
+      hasAttribute: () => false,
+      focus() {
+        ownerDocument.activeElement = this;
+      },
+    };
+    nodes.push(node);
+    return node;
+  }
+  Object.assign(menu.panel, { ownerDocument, querySelectorAll: () => nodes });
+  return { menu, done, stop, active: () => ownerDocument.activeElement.id };
+}
+
+test('pack arrows and D-pad follow columns, skip empty slots and exit at both edges', () => {
+  const { menu, stop, active } = pausedStops();
+  const grid = { id: 'packGrid' };
+  stop('sortPack');
+  const slots = Array.from({ length: 13 }, (_unused, i) => stop('slot' + i, grid));
+  stop('packAction');
+  slots[4]!.focus();
+  press(menu, 'ArrowDown');
+  assert.equal(active(), 'slot10');
+  menuPad(menu, (button) => button === 13);
+  assert.equal(active(), 'slot12');
+  press(menu, 'ArrowDown');
+  assert.equal(active(), 'packAction');
+  slots[6]!.focus();
+  menuPad(menu, (button) => button === 12);
+  assert.equal(active(), 'slot0');
+  press(menu, 'ArrowRight');
+  assert.equal(active(), 'slot1');
+  press(menu, 'ArrowUp');
+  assert.equal(active(), 'sortPack');
+});
+
+test('pad moves speech and master by five percent and mouse speed by one step', () => {
+  const { menu, stop, done } = pausedStops();
+  for (const id of ['volume', 'speech', 'sens']) {
+    const slider = Object.assign(stop(id), {
+      type: 'range',
+      value: 50,
+      stepUp(n: number) {
+        this.value += n;
+      },
+      stepDown(n: number) {
+        this.value -= n;
+      },
+    });
+    slider.focus();
+    menuPad(menu, (button) => button === 15);
+    menuPad(menu, (button) => button === 14);
+  }
+  assert.deepEqual(done, ['changed 55', 'changed 50', 'changed 55', 'changed 50', 'changed 51', 'changed 50']);
+});
+
 test('Home and End reach the first and last tab from a tab; a chord with Ctrl is left to the browser', () => {
   const { menu, done } = menuOn('paused', 2);
   const tab = { getAttribute: (name: string) => (name === 'role' ? 'tab' : null) };
@@ -112,6 +188,15 @@ test('Home and End reach the first and last tab from a tab; a chord with Ctrl is
   press(menu, 'End', { target: tab });
   assert.equal(press(menu, 'q', { ctrlKey: true }), false);
   assert.deepEqual(done, ['tab 0', 'tab 3']);
+});
+
+test('Home reaches Commander when Starfarer is unavailable outside a mission', () => {
+  const { menu, done } = menuOn('paused', 2);
+  const tab = { getAttribute: (name: string) => (name === 'role' ? 'tab' : null) };
+  const outside = { ...menu, firstPauseTab: 1 };
+  press(outside, 'Home', { target: tab });
+  press(outside, 'End', { target: tab });
+  assert.deepEqual(done, ['tab 1', 'tab 3']);
 });
 
 test('Escape goes back from the history and the erasing, and does nothing in the other menus', () => {
@@ -139,7 +224,7 @@ test("Left and Right, keys or pad, step the desktop app's choice through its opt
     tabIndex: 0,
     getAttribute: () => null,
     hasAttribute: () => false,
-    closest: () => null,
+    closest: (name: string) => (name === '[data-settings]' ? { querySelector: () => null } : null),
     dispatchEvent: (event: Event) => (heard.push(choice.selectedIndex), event.type === 'change'),
   };
   Object.assign(menu.panel, { ownerDocument: { activeElement: choice }, querySelectorAll: () => [choice] });
@@ -148,4 +233,47 @@ test("Left and Right, keys or pad, step the desktop app's choice through its opt
   menuPad(menu, (button) => button === 15);
   press(menu, 'ArrowLeft', { target: choice });
   assert.deepEqual(heard, [1, 2, 1]);
+});
+
+test('U restores custom volume in Settings and the controller changes all sound buses by five percent', () => {
+  const { menu, volume } = menuOn('paused', 3);
+  Object.assign(menu, { prefs: { restoreVolume: 0.43 } });
+  volume.value = '0';
+  press(menu, 'u');
+  assert.equal(volume.value, '0.43');
+  const stops = pausedStops();
+  for (const id of ['ambience', 'music', 'effects']) {
+    const control = Object.assign(stops.stop(id), {
+      type: 'range',
+      value: 70,
+      stepDown(count: number) {
+        this.value -= count;
+      },
+    });
+    control.focus();
+    menuPad(stops.menu, (button) => button === 14);
+    assert.equal(control.value, 65);
+  }
+});
+
+test('a controller enters the active settings group and can return without passing every category', () => {
+  const { menu, stop, active } = pausedStops();
+  const category = stop('stPick-audio');
+  const slider = stop('volume');
+  let opened = false;
+  const group = { querySelector: () => slider };
+  Object.assign(category, {
+    hasAttribute: (name: string) => name === 'data-category',
+    click: () => {
+      opened = true;
+    },
+  });
+  Object.assign(slider, { closest: (name: string) => (name === '[data-settings]' ? group : null) });
+  Object.assign(menu.panel, { querySelector: (name: string) => (name.startsWith('button') ? category : group) });
+  category.focus();
+  menuPad(menu, (button) => button === 15);
+  assert.equal(opened, true);
+  assert.equal(active(), 'volume');
+  menuPad(menu, (button) => button === 12);
+  assert.equal(active(), 'stPick-audio');
 });

@@ -1,11 +1,15 @@
 import type { Run, Step } from '../run.ts';
 
-// All three beacon types share the hand release, lock and arrival cadence.
+// All four beacon types share the hand release, lock and arrival cadence.
 export const callClock = { release: 0.66, land: 1.39, impact: 2.39 } as const;
 export const strikeRadius = 8;
 export const fieldCalls = (step: Step) => step === 'pad' || step === 'siege';
-export const canCall = (step: Step, drill: boolean) =>
-  step === 'throw' || (drill && step === 'heavy') || fieldCalls(step);
+export const relay = { x: -8.5, z: 196 } as const;
+export const canCall = (step: Step, drill: boolean, support: Run['support']) =>
+  step === 'throw' ||
+  (drill && step === 'heavy') ||
+  fieldCalls(step) ||
+  (step === 'breach' && (support?.available[3] || support?.selected === 4));
 
 type Playback = Pick<Run, 'step' | 'age' | 'ordnance' | 'p' | 'support'>;
 
@@ -22,8 +26,8 @@ export function supportCue(run: Playback) {
   const remaining = elapsed === null ? 0 : Math.max(0, callClock.impact - elapsed);
   const detail =
     elapsed === null ? 'ARMED' : elapsed < callClock.release ? 'DRAW' : elapsed < callClock.land ? 'THROWN' : 'LOCK';
-  const name = slot === 3 ? 'KINETIC STRIKE' : slot === 2 ? 'FIELD SUPPLIES' : 'GATLING';
-  const ready = Number(!!s?.available[1]) + Number(!!s?.available[2]);
+  const name = slot === 4 ? 'BOOST PACK' : slot === 3 ? 'KINETIC STRIKE' : slot === 2 ? 'FIELD SUPPLIES' : 'GATLING';
+  const ready = Number(!!s?.available[1]) + Number(!!s?.available[2]) + Number(!!s?.available[3]);
   const wait = Math.min(
     s?.crate ? Infinity : (s?.cooldown[1] ?? Infinity),
     s?.strikes ? (s.cooldown[2] ?? Infinity) : Infinity,

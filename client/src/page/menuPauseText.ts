@@ -1,12 +1,20 @@
-// The original Pause v2 shell, with the local player, real equipment, recovered
-// team records and settings supplied by The Hollow Orbit instead of range fixtures.
+// Starfarer, the search team's records, the commander and settings share one pause snapshot.
+import { plainText as plain } from './starfarerService.ts';
+import { inMission } from '../platform/missionAccess.ts';
+import type { Starfarer } from '../platform/starfarer.ts';
+import { campaignWeapon } from './weaponInspection.ts';
+import { socialPanel, socialDialog } from './socialPanel.ts';
+import { settingsPanel, settingSlider, settingToggle, type SettingsSection } from './settingsPanel.ts';
+import { pauseTabs } from './menuKeys.ts';
+import { identityCard, inspectionTitle } from './starfarerCard.ts';
 import { briefingZ } from '../platform/briefings.ts';
-import { artAt } from '../platform/art.ts';
+import { pauseHeader } from './commanderBanner.ts';
 import type { GunCarried, Paused, Prefs } from '../platform/messages.ts';
-import { memoryOf, originList, recordActions, stampMask } from './menuText.ts';
-import { boostHint, character, inventory, line, plain, symbol } from './pauseInventory.ts';
+import { commanderDialogs, commanderPanel, type CommandView } from './commanderCard.ts';
+import { stampMask } from './menuText.ts';
+import { cell, inventory, line, orbitalGuide, symbol } from './pauseInventory.ts';
 
-export const pauseTabs = ['Inventory', 'Squad', 'Commander', 'Settings'];
+export { pauseTabs };
 
 /** The objective the pause menu names, and what it says of it. */
 export function pauseObjective(run: Paused): readonly [string, string] {
@@ -20,8 +28,8 @@ export function pauseObjective(run: Paused): readonly [string, string] {
     const wave = run.step === 'siege' ? 'Dorset wave 0' + run.wave + '. ' : '';
     return [plain(order), plain(wave + action + (hint ? ' ' + hint : ''))];
   }
-  const frag = run.touch ? 'Frag' : run.pad ? 'RB' : 'G';
-  const cast = run.touch ? 'Cast' : run.pad ? 'D-pad up' : 'Q';
+  const frag = run.touch ? 'Throw' : run.pad ? 'RB' : 'G';
+  const { call } = orbitalGuide(run);
   const climb = run.touch ? 'Climb' : run.pad ? 'LB' : 'Space';
   const map = run.touch ? 'the wrist map' : run.pad ? 'View' : 'M';
   if (linked === 2 && (run.step === 'pad' || run.step === 'breach' || run.step === 'survivors')) {
@@ -71,12 +79,7 @@ export function pauseObjective(run: Paused): readonly [string, string] {
         climb +
         ' to climb the yellow ledge to the west recorder, and hold position while it copies. Follow the east recorder’s carrier. Then clear the archive.',
     ],
-    throw: [
-      'Deploy the orbital beacon',
-      run.ordnance === 'ready'
-        ? 'Aim and press ' + cast + ' to throw the Gatling beacon.'
-        : 'Press ' + cast + ' to open Orbitals. Select Gatling, arm the beacon and press ' + cast + ' again to throw.',
-    ],
+    throw: ['Deploy the orbital beacon', call],
     inbound: ['Wait for the drop', 'Watch the beacon for the incoming Gatling.'],
     heavy: ['Collect the Gatling', 'Interact at the drop to equip the Gatling. Your primary stays in the first slot.'],
     vault: ['Enter the vault', 'Take the Gatling through the pressure ring.'],
@@ -106,12 +109,7 @@ export function pauseObjective(run: Paused): readonly [string, string] {
     orbit: ['Aboard Iron Vow', 'Walk the command bay. Your search on Raum is complete.'],
   };
   if (run.drill && ['heavy', 'throw'].includes(run.step))
-    return [
-      'Throw drill',
-      'Frags are unlimited. Open Orbitals, arm the Gatling and press ' +
-        cast +
-        ' to throw. Practice again after pickup.',
-    ];
+    return ['Throw drill', `Frags are unlimited. ${call} Repeat after pickup.`];
   if (recover && !(run.tags & (1 << (recover.id - 1))) && !live)
     return [
       'Recover a team tag',
@@ -157,26 +155,12 @@ export function pauseGun(gun: GunCarried | null, number: number): string {
 
 /** The beacon's call and the supplies, in the Loadout. */
 export function pauseBeacon(run: Paused): string {
-  const name = ['Orbital support', 'Ordnance / Gatling', 'Field supplies', 'Kinetic strike'][run.orbital ?? 1];
-  const call =
-    run.step === 'heavy' && run.ordnance !== 'ready'
-      ? 'Awaiting pickup'
-      : run.ordnance === 'inbound'
-        ? 'Inbound · ' + Math.max(0, 2.39 - (run.flightAge ?? run.age)).toFixed(1) + ' s'
-        : run.ordnance === 'spent'
-          ? run.step === 'siege' || run.step === 'pad'
-            ? 'Select on wrist'
-            : 'Delivered'
-          : run.ordnance === 'ready'
-            ? 'Beacon armed'
-            : ['throw', 'pad', 'siege'].includes(run.step)
-              ? 'Select on wrist'
-              : 'Offline';
+  const { name, status } = orbitalGuide(run);
   return (
     '<div class="ord"><span>' +
     name +
     '</span><strong>' +
-    call +
+    status +
     '</strong></div><div class="supplyBrief">Frags · ' +
     (run.drill ? 'Unlimited' : (run.frags || 0) + ' remaining') +
     ' &nbsp; / &nbsp; Medical caches restore up to 40 health.</div>'
@@ -189,21 +173,11 @@ export function pauseDossier(run: Paused): string {
     run.team
       .map((member) => {
         const found = run.tags & (1 << (member.id - 1));
-        return (
-          '<section class="record' +
-          (found ? ' found' : '') +
-          '"><div><b>0' +
-          member.id +
-          '</b> ' +
-          member.name +
-          ' · ' +
-          member.role +
-          '<span>' +
-          (found ? 'Recovered' : 'Missing') +
-          '</span></div>' +
-          (found ? '<blockquote>“' + member.line + '”</blockquote>' : '') +
-          '</section>'
-        );
+        return `<section class="record${found ? ' found' : ''}">
+          <div><b>0${member.id}</b>${cell(8)}<div><h3>${plain(member.name)}</h3><small>${plain(member.role)}</small></div>
+          <span>${found ? 'Recovered' : 'Missing'}</span></div>
+          ${found ? `<blockquote>“${plain(member.line)}”</blockquote>` : ''}
+        </section>`;
       })
       .join('') +
     (run.tags ? '' : '<p class="taghint">Recover tags beside the fallen to read their final transmissions here.</p>')
@@ -255,7 +229,8 @@ export function pauseVessel(run: Paused): string {
 
 /** The Controls tab: each action's keys, or touch, and the pad's. */
 function pauseControls(run: Paused): string {
-  const boost = boostHint(run);
+  const court = run.social?.place === 'space';
+  const deck = run.step === 'orbit' || run.step === 'meeting';
   const camera = ['Switch view', 'V', 'D-pad down', 'Camera'];
   const controls = run.rescue
     ? [
@@ -270,25 +245,39 @@ function pauseControls(run: Paused): string {
     : [
         ['Move / Sprint', 'WASD / Shift', 'Left stick / L3', 'Drag left / farther'],
         ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
-        camera,
-        ...(['orbit', 'meeting'].includes(run.step) ? [] : [['Wrist map', 'M', 'View', 'Wrist']]),
-        ['Inventory', 'I', 'Start', 'Pause'],
-        ['Jump / Mantle / Climb', 'Space', 'LB', 'Jump / Mantle / Climb'],
-        ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
-        ...(boost ? [['Boost pack', 'Space in air', 'LB in air', 'Boost in air']] : []),
-        ['Interact', 'E', 'A', 'Use'],
-        ['Frag grenade', 'G', 'RB', 'Frag'],
-        ['Select orbital', 'O / Enter', 'D-pad up / A', 'Payload / Arm'],
-        ['Focus map / orbitals', 'Left / Right', 'D-pad left / right', 'Tap control'],
-        ['Choose route / payload', 'Up / Down', 'D-pad up / down', 'Tap item'],
-        ['Confirm', 'E / Enter', 'A', 'Tap action'],
-        ['Throw armed beacon', 'Q', 'D-pad up', 'Cast'],
-        ...(run.drill ? [['Change hand', 'H', 'D-pad right', 'Hand']] : []),
-        ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
-        ['Reload', 'R', 'X', 'R'],
-        ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
+        ...(court
+          ? [
+              ['Interact', 'E / Enter', 'A', 'Tap'],
+              ['Back', 'Q / Backspace', 'B', 'Back'],
+              ['Board vessel', 'Hold N', 'Hold Y', 'Hold Vessel'],
+              ['Social', 'P', 'Start', 'Social'],
+            ]
+          : deck
+            ? [['Return to Sol Court', 'E', 'A', 'Tap Sol Court']]
+            : [
+                camera,
+                ['Wrist map', 'M', 'View', 'Wrist map'],
+                ['Track task', 'Up / Down', 'D-pad up / down', 'Tap pin or task'],
+                ['Zoom map', 'E / Enter', 'A', 'Tap map'],
+                ['Close map', 'Esc / M', 'B / View', 'Tap ×'],
+                ...(inMission(run.step, run.practice, run.drill) ? [['Starfarer', 'I', 'Start', 'Pause']] : []),
+                ['Jump / Mantle / Climb', 'Space', 'LB', 'Jump / Mantle / Climb'],
+                ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
+                ...(run.drill || run.practice ? [] : [['Boost pack', 'Space in air', 'LB in air', 'Boost in air']]),
+                ['Interact', 'E', 'A', 'Use'],
+                ...(inMission(run.step, run.practice, run.drill)
+                  ? [['Inspect Utility', 'F', 'D-pad left', 'Utility']]
+                  : []),
+                ['Frag grenade', 'G', 'RB', 'Throw'],
+                ['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item'],
+                ...(run.ordnance === 'ready' ? [['Throw armed beacon', 'Q', 'D-pad up', 'Cast']] : []),
+                ...(run.drill ? [['Change hand', 'H', 'D-pad right', 'Hand']] : []),
+                ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
+                ['Reload', 'R', 'X', 'R'],
+                ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
+              ]),
         ['Mute / Unmute', 'U', 'Settings', 'Settings'],
-        ['Pause / Resume', 'P / Esc', 'Start', 'II / Resume'],
+        ...(court ? [] : [['Pause / Resume', 'P / Esc', 'Start', 'II / Resume']]),
       ];
   return (
     '<table id="controls" class="controls"><thead><tr><th>Action</th><th>' +
@@ -300,124 +289,183 @@ function pauseControls(run: Paused): string {
           '<tr><th scope="row">' + action + '</th><td>' + (run.touch ? touch : keys) + '</td><td>' + pad + '</td></tr>',
       )
       .join('') +
-    '</tbody></table><div class="controlhint">' +
-    (run.rescue
-      ? 'Hold interact near your squadmate until the bar fills. Letting go or moving away resets progress.'
-      : 'Aim in third person to look over your shoulder. Crouch while sprinting to slide. Jump toward a yellow ledge to climb.' +
-        (boost ? ' ' + boost : '')) +
-    '</div>'
+    '</tbody></table>' +
+    (court || deck
+      ? ''
+      : run.rescue
+        ? '<div class="controlhint">Hold interact near your squadmate until the bar fills. Letting go or moving away resets progress.</div>'
+        : '<div class="controlhint">Aim in third person to look over your shoulder. Crouch while sprinting to slide. Jump toward a yellow ledge to climb.' +
+          (run.drill || run.practice || run.boost !== null
+            ? ''
+            : ' Call the boost pack at the west relay or outside. Jump again in midair to boost.') +
+          '</div>')
   );
 }
 
-/** The Settings tab, as `prefs` stand, with the battery saver on a `touchScreen`. */
 function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string {
-  const sliders = (
-    [
-      ['volume', 'Master volume'],
-      ['speech', 'Speech'],
-      ['sens', 'Mouse speed'],
-    ] as const
-  )
-    .map(
-      ([key, label]) =>
-        '<label class="gauge" for="' +
-        key +
-        '">' +
-        label +
-        '<output id="val' +
-        key +
-        '" for="' +
-        key +
-        '"></output></label><input type="range" id="' +
-        key +
-        '" ' +
-        (key !== 'sens' ? 'min="0" max="1" step=".01"' : 'min=".25" max="2" step=".05"') +
-        ' value="' +
-        (prefs[key] ?? 1) +
-        '">',
-    )
-    .join('');
-  const checks = (
-    [
-      ['assist', 'Aim assistance'],
-      ['story', 'Reduced damage'],
-      ['steady', 'Reduced motion'],
-      ...(touchScreen ? ([['saver', 'Battery saver']] as const) : []),
-    ] as const
-  )
-    .map(
-      ([key, label]) =>
-        '<label class="check"><input type="checkbox" id="' +
-        key +
-        '" ' +
-        (prefs[key] ? 'checked' : '') +
-        '>' +
-        label +
-        '</label>',
-    )
-    .join('');
-  return (
-    '<div class="preferences"><div>' +
-    sliders +
-    '</div><div>' +
-    checks +
-    // The desktop app's own part, filled by the menus where the page runs in the app.
-    '</div></div><div class="app" id="app"></div><div class="local"><span>' +
-    (run.storable ? 'This pilot is saved on this device.' : 'This pilot lasts one session.') +
-    '</span><button class="subtle" id="clear">Clear local record</button></div>'
-  );
+  const gain = (id: 'volume' | 'speech' | 'effects' | 'music' | 'ambience', label: string, hint: string) =>
+    settingSlider(id, label, hint, prefs[id] ?? 1, 0, 1, 0.01, '%');
+  const speed = (id: 'sens' | 'padSens' | 'adsSens', label: string, hint: string) =>
+    settingSlider(id, label, hint, prefs[id] ?? 1, 0.25, 2, 0.05, '×');
+  const sections: SettingsSection[] = [
+    {
+      id: 'audio',
+      title: 'Audio',
+      summary: 'Sound levels',
+      body:
+        gain('volume', 'Master volume', 'All game audio. Press U to mute.') +
+        gain('music', 'Music', 'Mission score, arrival and Sol Court.') +
+        gain('effects', 'Sound effects', 'Weapons, movement and impacts.') +
+        gain('speech', 'Speech', 'Radio calls and conversations.') +
+        gain('ambience', 'Ambience', 'Background sound in mission areas.'),
+    },
+    {
+      id: 'controls',
+      title: 'Controls',
+      summary: 'Look and aim',
+      body:
+        speed('sens', 'Look sensitivity', 'Mouse and touch camera speed.') +
+        speed('adsSens', 'Aim sensitivity', 'Camera speed while aiming down sights.') +
+        speed('padSens', 'Controller sensitivity', 'Turn speed on the right stick.') +
+        settingToggle('invertY', 'Invert vertical look', 'Reverse the camera’s up and down movement.', !!prefs.invertY),
+    },
+    {
+      id: 'gameplay',
+      title: 'Gameplay',
+      summary: 'Combat assistance',
+      body:
+        settingToggle('assist', 'Aim assistance', 'Make it easier to hit a target near the reticle.', prefs.assist) +
+        settingToggle('story', 'Reduced damage', 'Take less damage from enemy attacks.', prefs.story) +
+        settingToggle('hitMarkers', 'Hit markers', 'Show confirmation around the reticle.', prefs.hitMarkers !== false),
+    },
+    {
+      id: 'display',
+      title: 'Display',
+      summary: 'Performance and effects',
+      body:
+        settingToggle(
+          'saver',
+          touchScreen ? 'Battery saver' : 'Frame limit',
+          'Limit rendering to 30 frames per second.',
+          prefs.saver,
+        ) +
+        settingToggle('blood', 'Blood effects', 'Show combat wounds, spray and blood trails.', prefs.blood !== false) +
+        settingSlider(
+          'damageFlash',
+          'Damage flash',
+          'Adjust the red flash when hit. Low health warnings stay visible.',
+          prefs.damageFlash ?? 1,
+          0,
+          1,
+          0.05,
+          '%',
+        ) +
+        settingSlider(
+          'shake',
+          'Camera shake',
+          'Impact shake when reduced motion is off.',
+          prefs.shake ?? 1,
+          0,
+          1,
+          0.05,
+          '%',
+        ) +
+        '<div class="app" id="app"></div>',
+    },
+    {
+      id: 'access',
+      title: 'Accessibility',
+      summary: 'Motion and captions',
+      body:
+        settingToggle(
+          'steady',
+          'Reduced motion',
+          'Limit camera movement, flashes and animated effects.',
+          prefs.steady,
+        ) +
+        settingToggle(
+          'largeCaptions',
+          'Large captions',
+          'Enlarge radio dialogue and mission messages.',
+          !!prefs.largeCaptions,
+        ),
+    },
+    { id: 'bindings', title: 'Key bindings', summary: 'Control reference', body: pauseControls(run) },
+  ];
+  const footer =
+    (run.practice ? '' : '<button type="button" id="clear">Reset settings</button>') +
+    `<button type="button" id="return">${run.practice ? 'Back to title' : 'Save & title'}</button>`;
+  const note = run.practice ? 'Practice keeps your campaign save intact.' : 'Changes take effect immediately.';
+  return settingsPanel(sections, footer, note);
 }
 
 export const faceless = (step: string): boolean => ['survey', 'descent', 'wake'].includes(step);
 
-function squad(run: Paused): string {
-  return `<article class="pPane pScroll" tabindex="0">
- ${line('Search team 04')}
- <div class="pName"><h4>Unaffiliated</h4><h2 data-alias></h2></div>
- ${pauseVessel(run)}</article>
- <article class="pPane pScroll" tabindex="0">${line('Team tags', stampMask(run.tags) + ' / 3')}
- ${pauseDossier(run)}</article>`;
+// Service tags are inspected from the pack, just like its other recovered items.
+function tagDialog(run: Paused) {
+  return `<dialog id="pTagsCard" aria-labelledby="pTagsTitle">
+   ${inspectionTitle('pTags', 'Service tags', symbol(1))}
+   <div class="pTagRecords">${line('Search team 04', stampMask(run.tags) + ' / 3')}${pauseDossier(run)}</div>
+ </dialog>`;
 }
 
-function command(run: Paused): string {
+export function pausedCard(
+  run: Paused,
+  prefs: Prefs,
+  touchScreen = false,
+  person: Starfarer | null = null,
+  record: CommandView['record'] = null,
+  banner: NonNullable<CommandView['banner']> = {},
+  titles?: CommandView['titles'],
+): string {
   const known = !faceless(run.step);
-  const aboard = ['meeting', 'orbit'].includes(run.step);
-  return `<article class="pPane pCard">
- <div class="pHead">${symbol(2)}<div><h4>Commander</h4><h2 data-alias></h2></div></div>
- ${character(true, !known)}
- <div class="pDetails"><div><span>Origin</span>${known ? originList[run.origin] : 'Unknown'}</div><p>${known ? memoryOf(run, []).memory : 'Recover your field record.'}</p></div>
- </article>
- <article class="pPane pScroll" tabindex="0">${line('Field record', run.practice ? 'Practice' : recordActions[run.save] || 'Raum')}
- ${aboard ? '<p>Field kit stowed aboard Iron Vow.</p>' : pauseGun(run.primary, 1) + pauseGun(run.support, 2) + pauseBeacon(run)}
- </article>`;
-}
-
-export function pausedCard(run: Paused, prefs: Prefs, touchScreen = false): string {
+  const command: CommandView = {
+    banner,
+    ...(known && titles && { titles }),
+    ...(known && run.commanderProgress && { progress: run.commanderProgress }),
+    canDress: !!run.canDress,
+    record: known ? record : null,
+    profile: known
+      ? { origin: run.origin, path: run.path, ...(run.commanderLook && { look: run.commanderLook }) }
+      : null,
+  };
+  const field = inMission(run.step, run.practice, run.drill);
+  const tabArt = { Starfarer: 0, Commander: 2, Social: 1, Settings: 3 };
   const tabs = pauseTabs
-    .map(
-      (name, j) =>
-        `<button class="pTab" id="pauseTab${j}" role="tab" aria-controls="pauseView${j}">${symbol(j)} ${name}</button>`,
+    .map((name, j) =>
+      !field && j === 0
+        ? ''
+        : `<button class="pTab" id="pauseTab${j}" role="tab" aria-controls="pauseView${j}">${symbol(tabArt[name])} ${name}</button>`,
     )
     .join('');
-  const settings = `<article class="pPane pScroll" tabindex="0">
- ${line('Settings')}${pauseSettings(run, prefs, touchScreen)}
- <button class="pSmall" id="return">${run.practice ? 'Back to title' : 'Save & title'}</button></article>
- <article class="pPane pScroll" tabindex="0">${line('Controls')}${pauseControls(run)}</article>`;
-  const content = [inventory(run, faceless(run.step)), squad(run), command(run), settings]
-    .map(
-      (html, j) =>
-        `<section role="tabpanel" id="pauseView${j}" aria-labelledby="pauseTab${j}" tabindex="0" hidden>${html}</section>`,
+  const content = [
+    field ? inventory(run, person, command.record) : '',
+    commanderPanel(command, run),
+    socialPanel(),
+    pauseSettings(run, prefs, touchScreen),
+  ]
+    .map((html, j) =>
+      !html
+        ? ''
+        : `<section role="tabpanel" id="pauseView${j}" aria-labelledby="pauseTab${j}" tabindex="0" hidden>${html}</section>`,
     )
     .join('');
-  const location = run.drill
-    ? 'Throw drill'
-    : run.practice
-      ? 'Vault practice'
-      : ['meeting', 'orbit'].includes(run.step)
-        ? 'Iron Vow'
-        : 'The Hollow Orbit';
-  return `<div id="pause" role="dialog" aria-modal="true" aria-label="Stargrim pause menu">
- <header><img src="${artAt('pause/logo')}" alt="Stargrim"><span><i></i> Raum <b>/</b> ${location}</span>
- <button id="continue">Resume${run.touch ? '' : '<kbd>' + (run.pad ? 'Start' : 'Esc') + '</kbd>'}</button></header>
- <nav role="tablist" aria-label="Pause menu">${tabs}</nav>${content}</div>`;
+  const location =
+    run.social?.place === 'space'
+      ? 'Sol Court'
+      : run.drill
+        ? 'Throw drill'
+        : run.practice
+          ? 'Vault practice'
+          : ['meeting', 'orbit'].includes(run.step)
+            ? 'Iron Vow'
+            : 'The Hollow Orbit';
+  const seconds = Math.floor(Math.max(0, run.time));
+  const time = [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
+  const previous = run.pad ? 'LB' : 'Q';
+  const next = run.pad ? 'RB' : 'E';
+  const hint = (key: string) => (run.touch ? '' : `<kbd aria-hidden="true">${key}</kbd>`);
+  return `<div id="pause" role="dialog" aria-modal="true" aria-label="Stargrim pause menu"${prefs.steady ? ' data-reduced-motion' : ''}>
+ ${pauseHeader(location, time, run.touch ? '' : run.pad ? 'Start' : 'Esc', command.banner)}
+ <nav role="tablist" aria-label="Pause menu">${hint(previous)}${tabs}${hint(next)}</nav>${content}${field && run.tags ? tagDialog(run) : ''}${commanderDialogs(command)}${socialDialog()}${field && person ? identityCard(person, run) : ''}${field && run.primary && !run.rescue ? campaignWeapon(run.primary) : ''}</div>`;
 }

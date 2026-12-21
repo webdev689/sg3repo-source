@@ -53,14 +53,16 @@ The `audio-v15` download contains the cinematic tracks, art, rigs and the wreck'
 this build. The owner's v3 mix and the opening's own score come from their own packs
 ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]). The pinned archive is 431704070 bytes. Its
 SHA-256 is `3d6295e1340771d3e5a7e7e8a2a26d7230b9add5d2c4563d180fb3c3f848a079`.
-The importer checks the archive and every selected file before publishing the new directory. The stage
+The `brand` download supplies the original Pause v2 glyph and seal sheets from `UI/Pause/Atlas`.
+The framed UI 08 panoramas are rendered from `tools/stargrim/pause.cjs.in` with Node.
+The importer checks the archives and every selected file before publishing the new directory. The stage
 must be outside the checkout. Never replace an existing stage in place.
 
 ```sh
 npm ci
 cargo xtask schema
 cargo xtask wasm
-python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 audio-v3 opening master aftermath motion vehicle
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 opening master aftermath motion vehicle
 python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
 python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
@@ -71,7 +73,7 @@ a human scream from source and checks each against the hash in `client/src/platf
 uses Python 3.11 or later. If NumPy 2.3.5 and SciPy 1.17.0 are missing, the importer installs those
 versions in a temporary virtual environment. For an offline build, install them in your active
 environment first. A deploy missing only these sounds can render them without the kit download.
-For offline use, keep the seven packs above or their verified delivery volumes in `../sg3-packs` and omit
+For offline use, keep the eight packs above or their verified delivery volumes in `../sg3-packs` and omit
 `--fetch`. The art tool takes the Sentry rig, combat poses and palms from the 1.84.0 master. Traversal v5
 supplies the Boost Pack and movement tracks. Deaths v2 supplies reactions and sound, and Panther v13
 supplies the vehicle mesh and paint. The deployment can fetch missing packs into its external cache. To verify the joint

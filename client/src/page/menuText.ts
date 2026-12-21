@@ -1,6 +1,8 @@
 // The words of The Hollow Orbit's menus, as ChatGPT built them (`src/interface.js`): its tables, and the markup of
 // each menu as it writes it, made here from the state the game sends, so each line can be held against its source.
-import type { Gun, Prefs } from '../platform/messages.ts';
+import type { LootBalance } from '../platform/loot.ts';
+import { securedSummary } from './recovery.ts';
+import type { Gun } from '../platform/messages.ts';
 
 export const originList = [
   'Orphan · unknown',
@@ -65,15 +67,7 @@ export const recordActions: Readonly<Record<string, string>> = {
   orbit: 'Orbit',
 };
 
-/** The settings a browser starts with, and returns to as its record is erased: reduced motion as it asks. */
-export const freshPrefs = (steady: boolean): Prefs => ({
-  steady,
-  assist: true,
-  story: false,
-  volume: 0.78,
-  sens: 1,
-  saver: false,
-});
+export { freshPrefs } from '../platform/preferences.ts';
 
 /** How many team tags `tags` holds, one bit each. */
 export const stampMask = (tags: number): number => (tags & 1) + ((tags >> 1) & 1) + ((tags >> 2) & 1);
@@ -297,14 +291,14 @@ export function memoryOf(
   };
 }
 
-/** The record's erasing, confirmed. */
+/** Only the device preferences are cleared. The room owns the pilot. */
 export const clearCard = (): string =>
   card(
-    badge('Local record', 'Confirm') +
-      title('Erase progress?') +
-      '<p>Erase this pilot, saved checkpoint and preferences from this browser?</p><div class="row tail">' +
-      button('keep', 'Keep pilot', true) +
-      button('erase', 'Erase') +
+    badge('Device settings', 'Confirm') +
+      title('Reset settings?') +
+      '<p>Restore the default settings on this device? Your game will stay paused.</p><div class="row tail">' +
+      button('keep', 'Cancel', true) +
+      button('erase', 'Reset') +
       '</div>',
   );
 
@@ -321,7 +315,7 @@ export const defeatCard = (respawn: string, story: boolean): string =>
   );
 
 /** The mission's end, with the team tags recovered. */
-export const completeCard = (tags: number, practice: boolean): string =>
+export const completeCard = (tags: number, practice: boolean, bank?: LootBalance): string =>
   card(
     badge('Extraction complete', 'Iron Vow') +
       title('The Hollow Orbit') +
@@ -329,6 +323,7 @@ export const completeCard = (tags: number, practice: boolean): string =>
       [1, 2, 4].map((mask) => '<b aria-hidden="true" class="' + (mask & tags ? 'found' : '') + '"></b>').join('') +
       stampMask(tags) +
       ' / 3</div>' +
+      (!practice && bank ? securedSummary(bank) : '') +
       (practice
         ? '<p>Practice complete. Your campaign save is unchanged.</p>'
         : '<p>Next launch resumes aboard your vessel in orbit.</p>') +

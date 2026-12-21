@@ -12,7 +12,8 @@ import { drawFlightLine } from '../dialogue.ts';
 import { rescueStep, rescueFree } from './rescueGuide.ts';
 import { rescuePaint, rescueCaption } from './rescuePaint.ts';
 import { drawDeckPlayer, missionView } from './perspective.ts';
-import { viewControl } from './viewControl.ts';
+import { viewControl, viewControlLeft } from './viewControl.ts';
+import { hashFloat } from './effects.ts';
 import { camera } from './camera.ts';
 import { eyelids, hoverDeck, rangeTicks, receiver } from './director.ts';
 import { fade, gold, ice, rect, surround, text, titleBox, vignette, white } from './draw.ts';
@@ -31,8 +32,10 @@ import {
   video,
   type Frame,
 } from './frame.ts';
-import { drawFieldUnit } from './fieldUnit.ts';
+import { drawFieldUnit, rescueMapButton } from './fieldUnit.ts';
+import { drawPickups, drawWristPickups } from './pickups.ts';
 import { hud } from './hud.ts';
+import { orbitalLayout } from './quickOrbitals.ts';
 import { abs, clamp, ease, lostTeam, manual } from './shared.ts';
 import { touchHud } from './touch.ts';
 import { Vault } from './vault.ts';
@@ -83,7 +86,7 @@ export function title() {
   }
 }
 /** The caption box, with Venn's face on the radio. */
-export function annunciate() {
+export function annunciate(open = false) {
   if (!run.note) return;
   const { who, text: display, born, end, tag, script } = run.note;
   const alias = profile.alias || 'Four';
@@ -103,33 +106,47 @@ export function annunciate() {
   const from = who === 'Venn',
     radio = from && run.step !== 'meeting';
   const mouth = radio ? radioMouth(script ?? line, end - born, run.t - born, alias) : 0;
+  // Bound long captions between the upper corners of both equipment groups.
+  const onFoot = manual.includes(run.step) && run.step !== 'orbit';
+  // On a phone an expanded list borders the captions on the right, with
+  // the portrait above them and the pickup feed on their left.
+  const top = onFoot && (touchMode || outsideView);
+  const tab = top && open ? orbitalLayout(edge, touchMode) : null;
+  const centered = 384 + (edge.l + edge.r) / 2;
+  const left = edge.l + (tab ? 163 : 231);
+  const right = (tab?.left ?? viewControlLeft()) - 8;
+  const corridor = top ? Math.min(460, right - left) : onFoot ? Math.min(460, 768 + edge.r - edge.l - 370) : 460;
+  const center = top ? clamp(centered, left + corridor / 2, right - corridor / 2) : centered;
+  // Measure with exactly the same font as the final draw. Expand away from controls.
+  const size = prefs.largeCaptions ? 14 : 12;
+  const leading = size + 2;
   if (run.step === 'boss') {
     // Keep the center clear for the two high targets and the lower core.
-    const y = touchMode || outsideView ? 82 + edge.t : 312 + edge.b;
-    ctx.font = '13px Space';
-    const w = Math.min(460, Math.ceil(ctx.measureText(line).width) + 77),
+    ctx.font = size - 0.5 + 'px Space';
+    const w = Math.min(corridor, Math.ceil(ctx.measureText(line).width) + 77),
       rows = captionRows(ctx, line, w - 77),
-      height = 23 + 14 * (rows.length - 1),
-      x = 384 + edge.x - w / 2;
+      height = 23 + leading * (rows.length - 1),
+      y = touchMode || outsideView ? 119 + edge.t : (profile.boostPack ? 320 : 335) + edge.b - height,
+      x = center - w / 2;
     rect(x, y, w, height, '#070d16ef');
     rect(x, y, 2, height, from ? ice : gold);
     if (from) ctx.drawImage(Crew.portrait(Crew.commander, run.t, true, mouth), x + 3, y, 23, 23);
     text(from ? 'VENN' : 'VISOR', x + 30, y + 15, 9.5, from ? ice : gold);
-    rows.forEach((row, index) => text(row, x + 65, y + 15.5 + index * 14, 13, white, 'left', 'Space'));
+    rows.forEach((row, index) => text(row, x + 65, y + 15.5 + index * leading, size - 0.5, white, 'left', 'Space'));
     ctx.restore();
     return;
   }
   // Over the touch controls the box sits by the top, else by the foot.
-  ctx.font = '14px Space';
-  const width = radio ? 458 : 418,
+  ctx.font = size + 'px Space';
+  const width = Math.min(corridor, radio ? 458 : 418),
     rows = captionRows(ctx, line, width - (radio ? 76 : 24)),
-    height = 53 + 16 * Math.max(0, rows.length - 2),
-    x = (768 - width) / 2 + edge.x,
+    height = 53 + leading * Math.max(0, rows.length - 2),
+    x = center - width / 2,
     y =
       run.step === 'meeting'
         ? 341 + edge.b - (height - 53)
         : touchMode || outsideView
-          ? 67 + edge.t
+          ? (tab ? 80 : 67) + edge.t
           : (run.step === 'radio' ? 306 : 286) + edge.b - (height - 53);
   const grad = ctx.createLinearGradient(x, y, x + width, y);
   grad.addColorStop(0, '#070d16f8');
@@ -175,8 +192,15 @@ export function annunciate() {
     }
     if (distance > recorderRange - 4) text('MOVE CLOSER', x + width - 12, y + 15, 10, gold, 'right');
   }
+  // Keep the signal strip on the actual caption, including while the orbital list is open.
+  if (tag && tag === run.lastTag && end - run.t >= 0.07) {
+    for (let i = 0; i < 26; i++) {
+      const h = 1 + Math.floor(hashFloat(i + tag * 36) * 6);
+      rect(x + width - 62 + i * 2, y + 10, 1, h, i / 26 < (run.t - born) / (end - born) ? gold : '#3e4551');
+    }
+  }
   const baseline = rows.length === 1 ? 37 : 30;
-  rows.forEach((row, index) => text(row, l, y + baseline + index * 16, 14, white, 'left', 'Space'));
+  rows.forEach((row, index) => text(row, l, y + baseline + index * leading, size, white, 'left', 'Space'));
   ctx.restore();
 }
 /** Draws `frame`: the world through its `g` and the 2D layer onto its `ctx`. */
@@ -255,26 +279,27 @@ export function paint(frame: Frame): Shown {
   if (s === 'exit' && run.host[0]?.kind === 'bulwark' && u < 1.2) Vault.meter(run.host[0], 1, u);
   if (manual.includes(s) && frame.wrist?.active) {
     drawFieldUnit(frame.wrist);
+    if (run.loot && !run.dead && s !== 'orbit')
+      drawWristPickups(ctx, run.loot.receipts, run.t, edge, touchMode, prefs.steady);
     shown.cursor = 'default';
     return shown;
   }
   if (manual.includes(s)) {
-    hud(frame.wrist?.tracked(run));
+    hud(frame.wrist?.tracked(run), frame.orbitalsOpen, frame.orbitalWrist);
+    if (run.loot && !run.dead && s !== 'orbit')
+      drawPickups(ctx, run.loot.receipts, run.t, edge, touchMode, prefs.steady);
     if (touchMode) touchHud();
-    viewControl(!!frame.thirdPerson);
+    if (!frame.orbitalsOpen) viewControl(!!frame.thirdPerson);
   }
-  annunciate();
+  annunciate(frame.orbitalsOpen);
   const rescue = rescueStep(run);
   if (rescue) {
     shown.cursor = 'default';
-    if (rescueFree(rescue)) drawFieldUnit();
+    if (rescueFree(rescue)) rescueMapButton();
     return shown;
   }
   if (!outsideView) receiver();
-  if (manual.includes(s)) {
-    rangeTicks();
-    if (s !== 'orbit' && !run.dead) drawFieldUnit();
-  }
+  if (manual.includes(s)) rangeTicks();
   if (s === 'exit') fade(ease((-run.p.z - 82.8) / 2.65), '#fff6df');
   if (s === 'orbit' && !frame.courtArrival) fade(1 - u * 1.1);
   if (s === 'radio' && u < 0.65) text('INCOMING TRANSMISSION', 384 + edge.x, 350 + edge.b, 10, ice, 'center');

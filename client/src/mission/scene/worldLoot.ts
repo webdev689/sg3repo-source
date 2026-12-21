@@ -1,0 +1,266 @@
+// A field recovery is a physical object. The room fixes the flight, landing point and
+// lifetime. Its light uses the same depth buffer as the object and never takes the
+// world's only point light away from a muzzle flash, explosion or orbital strike.
+import { lootColor, type FieldDrop } from '../loot.ts';
+import type { G, Point } from '../render/g.ts';
+
+// The room lets a pilot collect at 0.55 s. Both impacts fit in that window.
+const flight = 0.39;
+const pi = Math.PI;
+const clamp = (v: number) => Math.max(0, Math.min(1, v));
+function ease(v: number) {
+  const f = clamp(v);
+  return f * f * (3 - 2 * f);
+}
+
+/** Solve from mission time, including both short bounces. A correction, pause or missed
+ * frame leaves no particle clocks behind. The face points downrange of the scatter and
+ * stays there when the player circles. */
+export function lootPose(drop: FieldDrop, t: number, steady = false) {
+  const { born, id, fromX, fromZ } = drop;
+  const dx = drop.x - fromX,
+    dz = drop.z - fromZ;
+  const age = Math.max(0, t - born);
+  const land = age - flight;
+  const f = steady ? 1 : clamp(age / flight);
+  const spin = Math.sin(id * 13.57);
+  let lift = 0.07;
+  if (!steady) {
+    const bounce = land < 0.1 ? clamp(land / 0.1) : clamp((land - 0.1) / 0.06);
+    lift =
+      0.025 +
+      (1 - f) * (0.34 + 1.96 * f) +
+      bounce * (1 - bounce) * (land < 0.1 ? 0.22 : 0.063) +
+      ease((land - 0.16) / 0.32) * (0.062 + 0.018 * Math.sin(land * 2.35 + id));
+  }
+  return {
+    x: fromX + dx * f,
+    y: drop.y + lift,
+    z: fromZ + dz * f,
+    yaw: Math.atan2(dx, dz) + spin * (0.23 + 1.4 * (1 - f)),
+    land,
+  };
+}
+
+type Pose = ReturnType<typeof lootPose>;
+const trim = '#829099',
+  iron = '#394958',
+  black = '#151e27',
+  chalk = '#ede6ce';
+const sides = [-1, 1] as const;
+const octagon = Array.from({ length: 9 }, (_, i) => {
+  const a = ((i + 0.5) * pi) / 4;
+  return [Math.cos(a), Math.sin(a)] as const;
+});
+
+// Model coordinates in centimetres. +Z is the stamped face. Both sides of a
+// recovery carry the same markings. At a distance keep its outline and band.
+function hardware(g: G, pose: Pose, drop: FieldDrop, color: string, detail: boolean) {
+  const { x, y, z, yaw } = pose;
+  const c = Math.cos(yaw) * 0.01,
+    s = Math.sin(yaw) * 0.01;
+  const at = (u: number, v: number, d: number): Point => [x + c * u + s * d, y + 0.01 * v, z - s * u + c * d];
+  const box = (u: number, v: number, d: number, w: number, h: number, depth: number, tint: string) =>
+    g.box(...at(u, v, d), w * 0.01, h * 0.01, depth * 0.01, tint, yaw);
+  const mark = (u: number, v: number, d: number, w: number, h: number, tint: string) =>
+    g.quad(at(u, v, d), at(u + w, v, d), at(u + w, v + h, d), at(u, v + h, d), tint);
+  switch (drop.kind) {
+    case 'credits': {
+      // Milled brass chits, dark inset and a split-tick C die on each face.
+      const rim = (i: number, r: number, front: number) => {
+        const [u, v] = octagon[i]!;
+        return at(u * r, 14.8 + v * r, front);
+      };
+      for (let i = 0; i < 8; i++) {
+        const j = i + 1;
+        g.quad(rim(i, 15.7, -4), rim(i, 15.7, 4), rim(j, 15.7, 4), rim(j, 15.7, -4), '#aa6a32');
+        for (const side of sides) {
+          const back = side * 4,
+            front = side * 5;
+          g.quad(rim(i, 15.7, back), rim(i, 12, front), rim(j, 12, front), rim(j, 15.7, back), color);
+          g.tri(at(0, 14.8, front), rim(i, 12, front), rim(j, 12, front), '#4a331e');
+        }
+      }
+      for (const side of sides) {
+        const front = side * 5.2;
+        mark(-6.3 * side, 8.8, front, 3.1 * side, 12, color);
+        for (const edge of sides) {
+          mark(-4 * side, 14.8 + edge * 5.4 - 1.45, front, 10.1 * side, 2.9, color);
+          if (detail) mark(-1.1, 14.8 + edge * 8 - 1.45, front, 2.25, 2.9, chalk);
+        }
+      }
+      break;
+    }
+    case 'alloy': {
+      // Three cast bars. Sloping shoulders pick up light even at low view angles.
+      for (const [v, d] of [
+        [0, -6.4],
+        [0, 6.4],
+        [8, 0],
+      ] as const) {
+        const corner = (a: number, b: number, top: boolean) =>
+          at((top ? 17 : 20) * a, v + (top ? 8 : 0), d + (top ? 4.3 : 6.1) * b);
+        const a = corner(-1, -1, false),
+          b = corner(1, -1, false),
+          c0 = corner(1, 1, false),
+          d0 = corner(-1, 1, false);
+        const e = corner(-1, -1, true),
+          f = corner(1, -1, true),
+          h = corner(1, 1, true),
+          j = corner(-1, 1, true);
+        g.quad(e, f, h, j, color);
+        g.quad(a, b, f, e, trim);
+        g.quad(c0, d0, j, h, trim);
+        g.quad(a, d0, j, e, iron);
+        g.quad(b, c0, h, f, iron);
+        g.quad(a, b, c0, d0, black);
+      }
+      if (detail) {
+        for (const a of sides) {
+          box(a * 10.7, 4, 0, 3.3, 8.5, 25.4, iron);
+          box(a * 10.7, 12, 0, 3.3, 8.6, 10.6, iron);
+          box(a * 10.7, 4, 0, 2, 2.6, 25.8, color);
+        }
+        for (let j = 0; j < 3; j++) box(3 - j * 3, 16.08, 0, 1.4, 0.2, 5.1, iron);
+      }
+      break;
+    }
+    case 'medkit': {
+      // Sealed packet. A pale cross is legible on either face. Grade is
+      // repeated in the crimp and tabs so the beam can stay thin.
+      box(0, 14, 0, 35.5, 25, 7, '#263e3c');
+      box(0, 14, 0, 31, 22, 7.8, '#426059');
+      box(0, 26.4, 0, 36, 3.2, 6.1, color);
+      box(0, 1.3, 0, 36, 2.6, 6.1, iron);
+      for (const side of sides) {
+        const d = side * 4.12;
+        mark(-8, 11.35, d, 16, 5.3, chalk);
+        mark(-2.65, 6, d, 5.3, 16, chalk);
+        if (!detail) continue;
+        box(side * 16.4, 14, 0, 2.8, 21, 8.2, '#5b7970');
+        box(side * 16.45, 14, 0, 2.9, 5, 8.5, color);
+        mark(-10, 4, side * 4, 20, 20, '#1a3334');
+        for (let k = 0; k <= drop.tier; k++) mark(side * 11.7 - 1.2, 5 + k * 3.3, d, 2.4, 1.9, color);
+        for (let k = 0; k < 5; k++) mark(side * -12.6 - 0.85, 17 + k * 1.35, d, 1.7, 0.65, trim);
+        mark(-14, 1, side * 3.16, 28, 0.8, trim);
+      }
+      break;
+    }
+  }
+}
+
+const ridge = { credits: 0.29, alloy: 0.17, medkit: 0.28 };
+// Below ten pixels across, keep the metal, silhouette and band without
+// sampling subpixel buckles or engraving. These shapes still have depth.
+function distant(g: G, pose: Pose, drop: FieldDrop, color: string) {
+  const { x, y, z, yaw } = pose;
+  switch (drop.kind) {
+    case 'credits': {
+      const dx = Math.sin(yaw) * 0.05,
+        dz = Math.cos(yaw) * 0.05;
+      g.rod([x - dx, y + 0.147, z - dz], [x + dx, y + 0.147, z + dz], 0.147, color, 6);
+      break;
+    }
+    case 'alloy':
+      g.box(x, y + 0.04, z, 0.4, 0.08, 0.25, trim, yaw);
+      g.box(x, y + 0.12, z, 0.36, 0.08, 0.12, color, yaw);
+      break;
+    case 'medkit':
+      g.box(x, y + 0.135, z, 0.36, 0.27, 0.08, '#426059', yaw);
+      g.box(x, y + 0.264, z, 0.36, 0.032, 0.085, color, yaw);
+      break;
+  }
+}
+const beams = [1.4, 1.8, 2.3, 3.15, 4.5];
+type Surface = (x: number, z: number) => number;
+
+// Grounded contact shadow and expanding broken tread. On an incline the
+// outside of the tread samples the same slope as the deck, including seams.
+function footprint(g: G, drop: FieldDrop, pose: Pose, color: string, steady: boolean, floor?: Surface) {
+  const { x, z, land } = pose;
+  const cut = (a: number, b: number, lift: number): Point => [x + a, (floor?.(x + a, z + b) ?? drop.y) + lift, z + b];
+  const r = drop.kind === 'credits' ? 0.156 : 0.22;
+  for (const sign of sides) {
+    const a = sign * r;
+    g.quad(
+      cut(-r, 0, 0.012),
+      cut(r, 0, 0.012),
+      cut(0.65 * r, a * 0.58, 0.012),
+      cut(-0.65 * r, a * 0.58, 0.012),
+      '#101318',
+    );
+  }
+  if (steady || land < 0 || land >= 0.7) return;
+  const f = land / 0.7,
+    radius = 0.21 + 0.52 * (1 - (1 - f) ** 3),
+    width = 0.039 * (1 - f);
+  const arc = (a: number, v: number) => cut(Math.cos(a) * v, Math.sin(a) * v, 0.034);
+  for (let i = 0; i < 12; i++) {
+    const a = (i * pi) / 6,
+      b = a + (1 - f * 0.65) * 0.4;
+    g.quad(arc(a, radius), arc(b, radius), arc(b, radius + width), arc(a, radius + width), color);
+  }
+}
+
+function light(g: G, drop: FieldDrop, pose: Pose, color: string, height: number, scale: number, steady: boolean) {
+  const { x, y, z, land } = pose;
+  const high = ridge[drop.kind];
+  if (land < 0) {
+    if (!steady) g.glow(x, y + high * 0.6, z, 0.41, color, 0.57);
+    return;
+  }
+  const pulse = steady ? 1 : 1 + 0.17 * Math.sin(land * 3.7 + drop.id);
+  const flare = steady ? 0 : 1 - ease(land / 0.3);
+  const grow = steady ? 1 : ease(land / 0.4);
+  const bottom = y + high + 0.012;
+  const length = height * grow;
+  g.glow(x, bottom, z, 0.46 + flare * 0.58, color, 0.58 * pulse + flare * 0.81);
+  if (!grow) return;
+  // A slender tapered shaft that still covers one native pixel at a distance.
+  const width = Math.max(0.012, 0.68 / scale) * pulse * grow;
+  const dx = width * Math.cos(g.cam.yaw),
+    dz = width * Math.sin(g.cam.yaw);
+  const p = (a: number, b: number): Point => [x + a * dx, bottom + b * length, z + a * dz];
+  g.tri(p(0, 0), p(-1, 0.2), p(1, 0.2), color);
+  g.quad(p(-1, 0.2), p(1, 0.2), p(1, 0.62), p(-1, 0.62), color);
+  g.tri(p(-1, 0.62), p(1, 0.62), p(0, 1), color);
+  for (let j = 1; j < 7; j += scale < 23 ? 3 : 1)
+    g.glow(...p(0, j * 0.125), 0.19 + height * 0.08, color, (1 - j / 8) * 0.32 * pulse * grow);
+  if (steady || scale < 23) return;
+  // Keep drifting sparks close to their own marker, away from combat tracers.
+  for (let j = 0; j < (height > 1 ? 5 : 3); j++) {
+    const f = (land * 0.49 + drop.id * 0.27 + j * 0.381) % 1;
+    const a = drop.id + j * 3.71 + f * 2.1;
+    const r = 0.16 * (1 - f * 0.81);
+    const x1 = x + r * Math.sin(a),
+      y1 = bottom + length * f * 0.9,
+      z1 = z + r * Math.cos(a);
+    g.glow(x1, y1, z1, 0.068, color, Math.sin(f * pi) * grow);
+  }
+}
+
+/** All faces and lights share the mission's two dynamic batches. Detail
+ * depends on projected size, so ADS and different aspect ratios agree. */
+export function drawFieldLoot(g: G, drops: readonly FieldDrop[], t: number, steady = false, floor?: Surface) {
+  if (!drops.length) return;
+  const { x, y, z } = g.cam;
+  const centre = g.project(x, y, z);
+  for (const drop of drops) {
+    if (t < drop.born) continue;
+    const pose = lootPose(drop, t, steady);
+    const height = drop.kind === 'credits' || drop.kind === 'alloy' ? 0.6 : (beams[drop.tier] ?? beams[0]!);
+    const half = (height + ridge[drop.kind]) * 0.5;
+    const screen = g.project(pose.x, pose.y + half, pose.z);
+    const radius = half + 0.88;
+    if (screen.depth < -radius || screen.k < 5) continue;
+    if (screen.depth > radius) {
+      const pad = screen.k * radius * 2;
+      if (Math.abs(screen.x - centre.x) > centre.x + pad || Math.abs(screen.y - centre.y) > centre.y + pad) continue;
+    }
+    const color = lootColor(drop);
+    footprint(g, drop, pose, color, steady, floor);
+    if (screen.k < 22) distant(g, pose, drop, color);
+    else hardware(g, pose, drop, color, screen.k > 49);
+    light(g, drop, pose, color, height, screen.k, steady);
+  }
+}

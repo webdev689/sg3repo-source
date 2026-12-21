@@ -444,9 +444,14 @@ impl Run {
 
     /// `kill(e)` for the enemy at `index`.
     pub(crate) fn kill(&mut self, index: usize) {
-        if self.host[index].status == Status::Death {
-            return;
+        if self.host[index].status != Status::Death {
+            self.drop_loot(index);
+            self.fell(index);
         }
+    }
+
+    /// The scripted strafe shares the death effects but awards no personal drop.
+    pub(crate) fn fell(&mut self, index: usize) {
         let t = self.t;
         self.kills += 1;
         self.chain = if t - self.last_kill < 1.24 { self.chain + 1 } else { 1 };

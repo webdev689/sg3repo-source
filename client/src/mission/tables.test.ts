@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { fragRelease, guns, release } from './arms/guns.ts';
 import { carapace } from './scene/bulwark.ts';
 import { bulwarkTime, enemySize, fragClock, stores } from './scene/shared.ts';
+import { orbitalStatus } from './scene/quickOrbitals.ts';
 import { callClock, strikeRadius } from './scene/supportCue.ts';
 
 const source = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
@@ -104,10 +105,21 @@ test("an orbital's call, strike and cooldowns are the room's", () => {
     one('support.rs', 'IMPACT_AT'),
   ]);
   assert.equal(strikeRadius, one('support.rs', 'STRIKE_RADIUS'));
-  // The wrist's cooldown bar runs from the gatling's and the supply drop's full cooldown.
-  const bars = /cd \/ \(i === 1 \? (\d+) : (\d+)\)/
-    .exec(source('client/src/mission/scene/orbitals.ts'))!
-    .slice(1)
-    .map(Number);
-  assert.deepEqual(constant('support.rs', 'COOLDOWN').slice(1, 3), bars);
+  // Quick calls display the live room countdown, with no duplicate client timing table.
+  const cooldown = constant('support.rs', 'COOLDOWN');
+  const run = {
+    step: 'pad' as const,
+    profile: { boostPack: false, practice: false, drill: false },
+    support: {
+      available: [false, false, false, false],
+      selected: 0 as const,
+      flight: null,
+      target: null,
+      impact: null,
+      crate: null,
+      strikes: 2,
+      cooldown,
+    },
+  };
+  for (const slot of [2, 3]) assert.equal(orbitalStatus(run, slot), cooldown[slot - 1] + 'S');
 });

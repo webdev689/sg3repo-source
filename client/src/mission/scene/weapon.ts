@@ -31,6 +31,7 @@ export interface WeaponState {
   ordnance: Run['ordnance'] | 'drill';
   hud: boolean;
   stamina: number;
+  tired?: boolean;
   lagHp: number;
   secondary: Gun | '' | null;
   secondaryAmmo: number;
@@ -68,6 +69,7 @@ export function weaponState(): WeaponState {
     ordnance: run.ordnance,
     hud: true,
     stamina: p.stam,
+    ...(p.tired !== undefined ? { tired: p.tired } : {}),
     lagHp: p.lag,
     secondary: other,
     secondaryAmmo: ammo[other as Gun] || 0,

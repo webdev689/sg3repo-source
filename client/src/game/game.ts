@@ -10,6 +10,7 @@ import { GpuTimer } from '../gpu/gpuTimer.ts';
 import { missionTransfer } from '../gpu/passage.ts';
 import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
+import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
 import { renderer } from '../mission/render/renderer.ts';
 import type { Particle, Run } from '../mission/run.ts';
 import { Arms, Crew, Hostiles, Raum, Wreck } from '../mission/scene/elsewhere.ts';
@@ -24,6 +25,7 @@ import { dialAlone, dialOnline, type RoomThread } from '../net/channels.ts';
 import { openMissionLink } from '../net/missionLink.ts';
 import { artAt } from '../platform/art.ts';
 import { faces } from '../platform/fonts.ts';
+import { defaultVolume } from '../platform/preferences.ts';
 import type { FilmSaid, Prefs } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { WORDS } from '../platform/words.ts';
@@ -31,7 +33,7 @@ import { loadMission, type MissionInput, type MissionOptions } from '../rules/mi
 import { controls, hear } from './controls.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
-import { createHomecoming } from './homecoming.ts';
+import { createHomecoming, type CourtPresence } from './homecoming.ts';
 import { deckPrompt, deckTapped, HomeRoute } from './homeRoute.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
@@ -39,7 +41,7 @@ import { Shell } from './shell.ts';
 import { sparked } from './sparks.ts';
 
 /** The settings before the page says its own: the reference's. */
-const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: 0.78, sens: 1, saver: false };
+const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: defaultVolume, sens: 1, saver: false };
 
 /** The longest frame the reference steps whole, seconds: a longer one is let go. */
 const FRAME_MOST_S = 0.14;
@@ -75,6 +77,7 @@ export async function runGame(
   foreground: OffscreenCanvas,
   platform: Platform,
   startRoom: () => RoomThread,
+  presence?: CourtPresence,
 ): Promise<void> {
   watchDevice(device, { lost: (why) => platform.deviceLost(why), fault: (error) => platform.fault(error) });
   platform.menus({ kind: 'loading', loading: { kind: 'signal' } });
@@ -117,7 +120,7 @@ export async function runGame(
   const link = openMissionLink(dial, handed, said, realClock);
   addEventListener('online', () => link.networkBack());
 
-  const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body));
+  const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, presence));
   let portraitAt = '';
   let actorRequest = 0;
   const shell = new Shell(
@@ -243,6 +246,7 @@ export async function runGame(
   let screen = REF_SCREEN;
   // A paused or fallen run is painted again once its layers are sized anew, which leaves them blank.
   let resized = false;
+  let orbitalWrist = 0;
   startFrames(
     {
       resize: () => {
@@ -254,19 +258,14 @@ export async function runGame(
         const elapsed = last === null ? 0 : Math.max((now - last) / 1000, 0);
         const seconds = Math.min(elapsed, FRAME_MOST_S);
         last = now;
-        // Pausing from the wrist must clear the projection behind inventory,
+        // Pausing from the wrist or quick tab must clear it behind inventory,
         // even though a paused room ordinarily keeps its last rendered frame.
-        const wasRaised = shell.wrist.active;
+        const wasRaised = shell.wrist.active || shell.orbitalsOpen || orbitalWrist > 0;
         const events = platform.takeInput();
         const choices = platform.takeChoices();
         const visiting = home.active;
         if (visiting) {
-          home.step(
-            shell,
-            elapsed,
-            events,
-            choices.some((choice) => choice.kind === 'skip'),
-          );
+          home.step(shell, elapsed, events, choices);
         } else {
           hear(shell, events, platform.view, (event) => {
             if (home.active) return true;
@@ -291,10 +290,7 @@ export async function runGame(
         painting = false;
         if (!run) return;
         const held = visiting || home.active ? {} : controls(shell, platform.pad);
-        if (!visiting && !home.active) {
-          const hand = shell.wrist.advance(seconds, run, shell.playable(), shell.prefs.steady);
-          if (hand) shell.act(hand);
-        }
+        if (!visiting && !home.active) shell.wrist.advance(seconds, run, shell.playable(), shell.prefs.steady);
         const plays = !shell.paused && !run.dead;
         // A paused or fallen run plays its ticks too, which the rules stand it still in: the room hears from the page
         // as long as it plays, and never lets a player waiting on a menu go as away.
@@ -307,7 +303,20 @@ export async function runGame(
             break;
           }
         }
-        if (!visiting && home.active) home.step(shell, 0, [], false);
+        if (!visiting && home.active) home.step(shell, 0, []);
+        const current = shell.run;
+        if (
+          !current ||
+          current.step !== run.step ||
+          home.active ||
+          shell.wrist.active ||
+          shell.route ||
+          !shell.playable()
+        ) {
+          orbitalWrist = 0;
+        } else if (!shell.quick.pendingCast) {
+          orbitalWrist = advanceOrbitalWrist(orbitalWrist, seconds, shell.orbitalsOpen, current, shell.prefs.steady);
+        }
         painting =
           visiting || plays || (wasRaised && shell.paused) || (!!shell.run && !shell.paused && !shell.run.dead);
       },
@@ -330,6 +339,8 @@ export async function runGame(
             g: world,
             wrist: shell.wrist,
             thirdPerson: shell.thirdPerson,
+            orbitalsOpen: shell.orbitalsOpen,
+            orbitalWrist,
             touchMode: shell.touchMode,
             padMode: shell.padMode,
             touches: shell.touches,

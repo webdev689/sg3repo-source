@@ -437,6 +437,7 @@ impl Run {
             out.number(key, value);
         }
         out.whole("kills", self.kills);
+        self.loot.write(out);
         out.number("alarm", self.alarm);
         self.damage.write(out);
         self.write_walls(out);

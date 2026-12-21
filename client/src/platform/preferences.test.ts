@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { freshPrefs, readPrefs, withVolume } from './preferences.ts';
+
+test('an older device record remains at the original defaults, newer device values round trip', () => {
+  assert.deepEqual(readPrefs('{"volume":0.78}', false), freshPrefs(false));
+  const all = {
+    ...freshPrefs(true),
+    music: 0,
+    effects: 0.12,
+    ambience: 0.65,
+    speech: 1,
+    volume: 0.54,
+    invertY: true,
+    adsSens: 1.4,
+    padSens: 0.25,
+    hitMarkers: false,
+    shake: 0,
+    damageFlash: 0.7,
+    blood: false,
+    largeCaptions: true,
+  };
+  assert.deepEqual(readPrefs(JSON.stringify(all), false), all);
+  const muted = withVolume(all);
+  const restored = withVolume(readPrefs(JSON.stringify(muted), false));
+  assert.equal(restored.volume, all.volume);
+  assert.equal(restored.music, 0);
+});
+
+test('a partial or malformed local record cannot pass out-of-bounds values to the mixer or camera', () => {
+  const prefs = readPrefs(
+    JSON.stringify({
+      volume: 1,
+      music: 2,
+      effects: -4,
+      ambience: 88,
+      adsSens: 9,
+      padSens: -2,
+      shake: 12,
+      damageFlash: -5,
+      hitMarkers: 0,
+      invertY: 'yes',
+      largeCaptions: [],
+      blood: '0',
+      restoreVolume: -0.5,
+    }),
+    false,
+  );
+  assert.deepEqual(prefs, {
+    ...freshPrefs(false),
+    volume: 1,
+    music: 1,
+    effects: 0,
+    ambience: 1,
+    adsSens: 2,
+    padSens: 0.25,
+    shake: 1,
+    damageFlash: 0,
+  });
+});

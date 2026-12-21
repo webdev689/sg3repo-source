@@ -186,3 +186,17 @@ test('the way in holds at the ends and navigates the triage turns with clearance
     }
   }
 });
+
+test('camera shake scales impact displacement while preserving aim and access to a steady view', () => {
+  const view = (shake: number, steady = false) => {
+    setFrame({ run: run({ shake: 1, aim: 0.8 }), prefs: { shake, steady }, screen: REF_SCREEN } as unknown as Frame);
+    return camera();
+  };
+  const full = view(1),
+    half = view(0.5),
+    off = view(0);
+  assert.notEqual(full.yaw, off.yaw);
+  assert.equal(full.fov, off.fov);
+  assert.ok(Math.abs((off.yaw + full.yaw) / 2 - half.yaw) < 1e-10);
+  assert.equal(view(1, true).yaw, off.yaw);
+});

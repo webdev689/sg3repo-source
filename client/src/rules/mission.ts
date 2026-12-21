@@ -4,6 +4,7 @@
 // names (`p.x`, `host[i].status`), and the file as the reference saves it. The module is held to the exports this
 // build was made with before anything runs it.
 
+import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
 import { exportsUnlike, takeOut } from '../../../shared/doors.ts';
 
 /** A step of the mission, in the order the campaign plays them. */
@@ -54,6 +55,9 @@ export interface MissionOptions {
  *  never kept; `vaultFrags` once the vault is reached. */
 export interface MissionFile {
   readonly rescueDone?: true;
+  /** Points on the deployed soldier’s service record. Legacy recruits start at zero. */
+  readonly soldierServicePoints?: number;
+  readonly haul?: LootHaul;
   readonly version: 3;
   readonly seenVault: boolean;
   readonly tags: number;
@@ -79,6 +83,7 @@ export type MissionCommand =
   | 'selectSupply'
   | 'selectStrike'
   | 'cancelOrbital'
+  | 'selectBoost'
   | 'skip'
   | 'frag'
   | 'ordnance'
@@ -102,6 +107,7 @@ export type MissionAct =
   | 'pause'
   | { readonly account: string }
   | { readonly look: Readonly<Record<LookPart, number>> }
+  | { readonly wardrobe: { readonly outfit: number; readonly headset: number } }
   | { readonly history: { readonly origin: number; readonly path: number } }
   | { readonly editLook: { readonly origin: number; readonly path: number } }
   | { readonly retry: boolean }
@@ -244,6 +250,7 @@ export interface RescueState {
 
 export interface MissionState {
   readonly rescue?: RescueState | null;
+  readonly loot?: MissionLoot;
   readonly furthestZ?: number;
   readonly bridge?: number;
   readonly fallAt?: number;
@@ -345,14 +352,14 @@ export interface MissionState {
   readonly sprint: boolean;
   readonly lastTag: number;
   readonly support?: {
-    selected: 0 | 1 | 2 | 3;
+    selected: 0 | 1 | 2 | 3 | 4;
     available: boolean[];
     cooldown: number[];
     strikes: number;
     flight: null | { slot: number; age: number; x: number; z: number };
     crate: null | { x: number; z: number };
     target: null | { x: number; z: number };
-    impact: null | { slot: 2 | 3; x: number; z: number; age: number };
+    impact: null | { slot: 2 | 3 | 4; x: number; z: number; age: number };
   };
   readonly ordnance: 'locked' | 'ready' | 'inbound' | 'spent';
   readonly thrown: {

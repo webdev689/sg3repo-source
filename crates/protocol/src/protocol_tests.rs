@@ -21,6 +21,7 @@ fn inputs(first: u32, count: u32) -> Vec<Input> {
         2 => vec![
             Act::Options(Options { assist: true, story: false, steady: true }),
             Act::Account { alias: "Kes".into() },
+            Act::Wardrobe { outfit: 4, headset: 3 },
         ],
         _ => vec![],
     };
@@ -123,13 +124,15 @@ fn inputs_are_read_as_the_page_wrote_them_to_the_bit() {
 
 #[test]
 fn orbital_choices_and_throws_retain_their_individual_input_ticks() {
-    let mut sent = inputs(17, 6);
+    let mut sent = inputs(17, 8);
     let actions = [
         Command::SelectGatling,
         Command::Ordnance,
         Command::SelectSupply,
         Command::CancelOrbital,
         Command::SelectStrike,
+        Command::Ordnance,
+        Command::SelectBoost,
         Command::Ordnance,
     ];
     for (input, command) in sent.iter_mut().zip(actions) {
@@ -142,6 +145,8 @@ fn orbital_choices_and_throws_retain_their_individual_input_ticks() {
         (20, r#"["cancelOrbital"]"#),
         (21, r#"["selectStrike"]"#),
         (22, r#"["ordnance"]"#),
+        (23, r#"["selectBoost"]"#),
+        (24, r#"["ordnance"]"#),
     ];
     for bytes in [inputs_bytes(&sent), with_acts(&sent, &browser)] {
         let Ok(ToRoom::Inputs(read)) = read_to_room(&bytes) else { panic!("unreadable orbital input") };

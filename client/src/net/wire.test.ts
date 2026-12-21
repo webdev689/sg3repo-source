@@ -101,6 +101,7 @@ const COMMANDS: MissionCommand[] = [
   'selectSupply',
   'selectStrike',
   'cancelOrbital',
+  'selectBoost',
 ];
 
 /** The acts a pilot takes in tick `tick` where the run stands at `step`: through the title and the forms, a reel's

@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { lootColor, lootIcon, lootName, lootTier } from '../../platform/loot.ts';
+import { pickupCue, type Receipt } from '../loot.ts';
+import { projection, unitOrigin } from '../wrist.ts';
+import { clearPickups, motion, notices, wristFeedBounds } from './pickups.ts';
+import { edges, REF_SCREEN } from './screen.ts';
+
+const first: Receipt = { id: 12, at: 4.5, kind: 'credits', count: 9, tier: 0 };
+const merged = { ...first, id: 16, at: 6, count: 16 };
+const gear: Receipt = { id: 22, at: 6, kind: 'medkit', tier: 2, count: 1 };
+
+test('only a fresh acquisition plays foley, once per batch, even when a currency stack is renewed', () => {
+  const initial = { drops: [], receipts: [first] };
+  const later = { drops: [], receipts: [merged] };
+  const both = { drops: [], receipts: [gear, merged] };
+  assert.equal(pickupCue(initial, undefined, first.at), 'equip');
+  assert.equal(pickupCue(initial, initial, first.at), undefined);
+  assert.equal(pickupCue(later, initial, merged.at), 'equip');
+  assert.equal(pickupCue(both, initial, merged.at), 'supply');
+  assert.equal(pickupCue(both, both, merged.at), undefined);
+  assert.equal(pickupCue(later, undefined, merged.at + 1), undefined);
+  assert.equal(pickupCue(undefined, later, 7), undefined);
+});
+
+test('the field feed reads the combined quantity once and preserves separate gear copies', () => {
+  const second = { ...gear, id: 25, at: 6.2 };
+  const snapshot = Object.freeze([gear, merged, second]);
+  assert.deepEqual(notices(snapshot, 7, false), [second, gear, merged]);
+  assert.deepEqual(notices(snapshot, 7, true), [second, gear, merged]);
+  assert.deepEqual(notices(snapshot, 10.95, false), [second]);
+  assert.deepEqual(notices(snapshot, 11.11, false), []);
+  assert.deepEqual(notices(snapshot, 1, false), []);
+});
+
+test('a burst keeps the newest items within the desktop and phone safe areas', () => {
+  const arrivals = Array.from({ length: 18 }, (_, id) => ({ ...gear, id, at: 6 + id / 60 }));
+  for (const touch of [true, false]) {
+    const shown = notices(arrivals, 7, touch);
+    assert.deepEqual(shown, arrivals.slice(touch ? -4 : -6).reverse());
+  }
+  assert.equal(motion(0, false).alpha, 0);
+  assert.deepEqual(motion(0, true), { alpha: 1, shift: 0, flash: 0 });
+  assert.deepEqual(motion(0.6, false), { alpha: 1, shift: 0, flash: 0 });
+  assert.equal(motion(4.5, false).alpha, 1);
+  assert.equal(motion(4.9, true).alpha, 0);
+});
+
+test('the full wrist feed clears the projected map, watch face and safe area through its entire slide', () => {
+  for (const screen of [
+    REF_SCREEN,
+    { width: 936, height: 432, safe: [0, 25, 8, 21] as const },
+    { width: 768, height: 540, safe: [9, 24, 8, 11] as const },
+    { width: 768, height: 432, safe: [10, 50, 35, 22] as const },
+  ]) {
+    const edge = edges(screen);
+    const [x, y] = unitOrigin(edge);
+    const { top, right, scale, width, height } = wristFeedBounds(edge);
+    assert.ok(scale > 0 && scale <= 1);
+    assert.ok(top > y + projection.bottom);
+    assert.ok(top + height * scale <= 432 + edge.b);
+    assert.ok(right - width * scale >= x + 480);
+    assert.ok(right + (motion(0, false).shift * scale) / 4 <= 768 + edge.r);
+  }
+});
+
+test('Credits stay above alloy and newer gear, even when every slot is full', () => {
+  const alloy: Receipt = { ...gear, kind: 'alloy', id: 23, tier: 0 };
+  const burst = Array.from({ length: 23 }, (_, i) => ({ ...gear, id: 40 + i, at: 6 + i / 60 }));
+  const snapshot = Object.freeze([first, ...burst]);
+  for (const touch of [false, true]) {
+    const limit = touch ? 4 : 6;
+    assert.deepEqual(notices([alloy, merged, gear], 7, touch), [gear, alloy, merged]);
+    assert.deepEqual(notices([first, gear, alloy], 7, touch), [gear, alloy, first]);
+    assert.deepEqual(notices(snapshot, 7, touch), [...burst.slice(1 - limit).reverse(), first]);
+    assert.deepEqual(notices(snapshot, 9.5, touch), burst.slice(-limit).reverse());
+  }
+});
+
+test('a fresh credit amount replaces a fading chain without re-entering or adding the old amount', () => {
+  const fresh = { ...first, at: 9.1, id: 26, count: 5 };
+  const snapshot = [first, gear, fresh];
+  for (const touch of [false, true]) {
+    assert.deepEqual(notices(snapshot, 9.05, touch), [gear, first]);
+    assert.deepEqual(notices(snapshot, 9.1, touch), [gear, fresh]);
+    assert.deepEqual(notices(snapshot, 14.1, touch), []);
+  }
+  assert.deepEqual(motion(0, false, true), { alpha: 1, shift: 0, flash: 1 });
+  assert.deepEqual(motion(0, true, true), { alpha: 1, shift: 0, flash: 0 });
+  assert.equal(motion(4.9, false, true).alpha, 0);
+});
+
+test('inventory and pickup silhouettes share the rarity palette and identify all five grades in text', () => {
+  const colors = new Set<string>();
+  for (const [tier, name] of ['Common', 'Uncommon', 'Rare', 'Legendary', 'Isotope'].entries()) {
+    const entry = { ...gear, tier };
+    assert.equal(lootTier(tier), name);
+    assert.ok(lootIcon(entry).includes(lootColor(entry)));
+    colors.add(lootColor(entry));
+  }
+  assert.equal(colors.size, 5);
+  assert.equal(lootName(first), 'Credits');
+  assert.equal(lootName(gear), 'Medpatch');
+  assert.equal(lootColor(first), lootColor({ ...first, tier: 4 }));
+});
+
+test('relay distances stay clear while receipts stack and return when the HUD fades', () => {
+  for (const edge of [
+    { l: 0, r: 0, t: 0, b: 0 },
+    { l: 22, r: 113, t: 8, b: -5 },
+  ]) {
+    const rows = [merged, gear];
+    const x = 736 + edge.r;
+    assert.equal(clearPickups(x, 122, rows, 7, edge, false), 325 + edge.t);
+    assert.equal(clearPickups(x, 122, rows, 11, edge, false), 122);
+    assert.equal(clearPickups(x, 122, rows, 7, edge, true), 122);
+    assert.equal(clearPickups(384, 122, rows, 7, edge, false), 122);
+    const above = clearPickups(32 + edge.l, 129, rows, 7, edge, true);
+    // On touch the range and chevron share one line under the portrait.
+    assert.ok(above + 9 < 117 + edge.t);
+    assert.ok(above - 9 > 72 + edge.t);
+    assert.equal(clearPickups(x, 122, [], 7, edge, false), 122);
+  }
+});

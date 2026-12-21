@@ -35,7 +35,7 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
-# Keep the 20 Hz soldier hit volumes and tactics inside the existing browser budget.
-# Level 2 avoids duplicating the mission's hot loops at each call site.
+# Keep the shared mission, including soldier tactics and field recovery, within both WebAssembly budgets.
+# Optimise for size in the rules crate while leaving the WebAssembly entry points at their default level.
 [profile.release.package.mission]
-opt-level = 2
+opt-level = "s"

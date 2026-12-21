@@ -208,7 +208,7 @@ test('arming, disarming, delivery and boss alerts follow the room', () => {
   const radio = new OrbitDialogue();
   const arm = (age: number, selected: number) =>
     radio.read(sample('throw', age, 0, 0, { note: call, support: { selected } }), false);
-  assert.match(arm(0, 0).say, /Orbitals/);
+  assert.match(arm(0, 0).say, /Orbitals.*choose Gatling/);
   assert.match(arm(1, 1).say, /Armed/);
   assert.doesNotMatch(arm(2, 0).note!.text, /Armed/);
   assert.match(arm(3, 1).say, /Armed/);
@@ -359,15 +359,17 @@ test('a rewind to the middle of the same line announces it once on the new attem
     assert.equal(radio.read(sample('survey', age), false).say, '');
   }
 });
-test('the suit pickup instruction has a visible caption and exactly one announcement', () => {
-  const radio = new OrbitDialogue();
+test('a fitted pack has one suit announcement in the relay bay and on the surface', () => {
   const line = 'Boost pack online. Jump again in midair to ignite.';
-  const run = sample('breach', 28, 0, 0, { note: { who: 'Suit', text: line, tag: null, born: 128, end: 132 } });
-  assert.equal(originalCall(run, { kind: 'announce', text: 'Suit · ' + line }), true);
-  assert.equal(radio.read(run, false).say, 'Suit · ' + line);
-  const repeat = radio.read(run, false);
-  assert.equal(repeat.note?.text, line);
-  assert.equal(repeat.say, '');
+  for (const step of ['breach', 'pad', 'siege', 'strafe'] as const) {
+    const radio = new OrbitDialogue();
+    const run = sample(step, 28, 0, 0, { note: { who: 'Suit', text: line, tag: null, born: 128, end: 132 } });
+    assert.equal(originalCall(run, { kind: 'announce', text: 'Suit · ' + line }), true);
+    assert.equal(radio.read(run, false).say, 'Suit · ' + line);
+    const repeat = radio.read(run, false);
+    assert.equal(repeat.note?.text, line);
+    assert.equal(repeat.say, '');
+  }
 });
 
 test('the wrist rejoins an ongoing warning without announcing it twice or starting a clipped tail', () => {

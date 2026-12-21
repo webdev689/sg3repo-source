@@ -3,12 +3,29 @@
 // and practice buttons, the line a screen reader is told and the covering line. The game opens each menu with the
 // state it shows; each choice goes back to it. The settings are kept in the browser, as the reference keeps them.
 import type { Choice, Loading, Menu, MenuSaid, Paused, Prefs, SkipLabel, ToGame } from '../platform/messages.ts';
-import { openAccount, openCreate, openHistory, openLocalPilot } from './menuForms.ts';
-import type { DesktopBridge } from '../platform/desktop.ts';
+import {
+  openAccount,
+  openCreate,
+  openHistory,
+  openLocalPilot,
+  wireStarfarer,
+  wireWeapon,
+  wireCommander,
+  wireSocial,
+  wireSettings,
+  updateSetting,
+} from './menuForms.ts';
+import { readPrefs, withVolume } from '../platform/preferences.ts';
 import { faces } from '../platform/fonts.ts';
 import { MARKUP, STYLE } from './menuLook.ts';
-import { menuPad, PadEdges, type Panel, recordFocus, recordKeys, TAB_COUNT } from './menuKeys.ts';
-import { packItems, type Item } from './pauseInventory.ts';
+import { bindInventory, menuPad, PadEdges, type Panel, recordFocus, recordKeys, TAB_COUNT } from './menuKeys.ts';
+import { inMission } from '../platform/missionAccess.ts';
+import { commandRecord, type CommandRecord } from '../platform/commandRecord.ts';
+import { localCrew, selectedStarfarer, type Starfarer } from '../platform/starfarer.ts';
+import { titleList } from './commanderProgress.ts';
+import { soloRoster, type SocialHost } from '../platform/social.ts';
+import { personalBanner } from './commanderBanner.ts';
+import type { DesktopBridge } from '../platform/desktop.ts';
 import { appPart, bindApp } from './menuDesktop.ts';
 import { showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
@@ -17,29 +34,7 @@ import { clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 /** Where the reference keeps the settings in the browser. */
 export const PREFS_KEY = 'stargrim.hollow-orbit.3.mix';
 
-const clamp = (value: number, low = 0, high = 1) => Math.max(low, Math.min(value, high));
-
-/** The settings as the reference reads them from `kept`, the browser's copy: fresh, reduced motion as `steady`, where
- *  there is none it can read. */
-export function readPrefs(kept: string | null, steady: boolean): Prefs {
-  const prefs = freshPrefs(steady);
-  try {
-    const read = JSON.parse(kept ?? 'null') as Partial<Record<keyof Prefs, unknown>> | null;
-    if (read && typeof read.volume === 'number')
-      return {
-        steady: !!read.steady,
-        assist: read.assist !== false,
-        story: !!read.story,
-        volume: clamp(read.volume),
-        ...(typeof read.speech === 'number' ? { speech: clamp(read.speech) } : {}),
-        sens: clamp(Number(read.sens) || 1, 0.25, 2),
-        saver: !!read.saver,
-      };
-  } catch {
-    // A copy it cannot read leaves the settings fresh.
-  }
-  return prefs;
-}
+export { readPrefs };
 
 /** What the skip button reads, by its label. */
 const SKIP: Readonly<Record<SkipLabel, string>> = {
@@ -53,11 +48,11 @@ const SKIP: Readonly<Record<SkipLabel, string>> = {
 /** What the canvas is named while the player takes the controls, by where. */
 const PLAYING = {
   title: 'Stargrim. Press Enter to start, B for the throw drill or V for the vault encounter.',
-  drill:
-    'Throw drill. Press O to select the Gatling, Enter to arm and Q to throw. G for frag, H for hands, P for menu.',
-  orbit: 'Aboard Iron Vow in orbit. E or A on a controller returns to Sol Court.',
-  court: 'Sol Court on Raum. Hold N, Y on a controller, or the Vessel button to board Iron Vow.',
-  raum: 'Raum. Move with WASD. Press M for map, I for inventory, O for orbitals or P for controls.',
+  drill: 'Throw drill. Hold Q and press 1 to call the Gatling. G for frag, H for hands, P for menu.',
+  orbit: 'Aboard Iron Vow in orbit. P opens the pause menu. E or A on a controller returns to Sol Court.',
+  court:
+    'Sol Court on Raum. P or Start opens Social. Hold N, Y on a controller, or the Vessel button to board Iron Vow.',
+  raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for map and tasks, I for Starfarer, P for controls.',
 } as const;
 
 /** What covers the stage, by why. */
@@ -96,10 +91,17 @@ export class Menus implements Panel {
   /** The App part as last filled, and what it was filled with. */
   private appShown: HTMLElement | null = null;
   private appMarkup = '';
+  private deviceSettings: boolean | undefined;
+  private settingGroup = 'audio';
   private readonly edges = new PadEdges();
-  /** The pause menu's look at the run, kept so the record's erasing, kept back, returns to it. */
+  /** Snapshot restored when the player cancels a settings reset. */
   private paused: Paused | null = null;
   private picture: ImageBitmap | null = null;
+  private lead: Starfarer | null = null;
+  private command: CommandRecord | null = null;
+  social?: SocialHost;
+  private roster: ReturnType<typeof wireSocial> | null = null;
+  private fieldTab = false;
   private actor: ImageBitmap | null = null;
 
   /** Builds the stage round `canvas` on `page`, its settings read from `storage` and sent with `send`; `gesture` hears
@@ -137,7 +139,7 @@ export class Menus implements Panel {
     try {
       kept = this.storage().getItem(PREFS_KEY);
     } catch {
-      // A browser that keeps nothing starts with fresh settings.
+      this.deviceSettings = false;
     }
     this.prefs = readPrefs(kept, view.matchMedia('(prefers-reduced-motion: reduce)').matches);
     this.touchScreen = view.matchMedia('(pointer: coarse)').matches;
@@ -227,7 +229,26 @@ export class Menus implements Panel {
   /** Each page frame: the pad's presses work the menu open. */
   frame(pads: readonly (Gamepad | null)[]): void {
     const tap = this.edges.read(pads);
-    if (tap && this.route) menuPad(this, tap);
+    if (!tap || !this.route) return;
+    const card = this.panel.querySelector<HTMLDialogElement>('#pause dialog[open]');
+    if (card) {
+      if (tap(1) || tap(9)) card.close();
+      else if (card.id === 'ccCard' || card.id === 'soCard') {
+        const buttons = Array.from(card.querySelectorAll<HTMLButtonElement>('button:enabled'));
+        const index = Math.max(
+          0,
+          buttons.findIndex((button) => button === this.page.activeElement),
+        );
+        if (tap(0)) buttons[index]?.click();
+        else if (tap(12) || tap(13) || tap(14) || tap(15)) {
+          const step = tap(12) || tap(14) ? -1 : 1;
+          buttons[(index + step + buttons.length) % buttons.length]?.focus();
+        }
+      } else if (tap(0)) card.close();
+      else if (tap(12) || tap(13)) card.scrollTop += card.clientHeight * (tap(12) ? -0.65 : 0.65);
+      return;
+    }
+    menuPad(this, tap);
   }
 
   /** The element `id` on the stage. */
@@ -264,14 +285,21 @@ export class Menus implements Panel {
       showEven(canvas, this.actor);
   }
 
+  get firstPauseTab(): number {
+    return this.fieldTab ? 0 : 1;
+  }
+
   pauseSelect(index: number, focus = true): void {
-    this.pauseTab = (index + TAB_COUNT) % TAB_COUNT;
-    for (let j = 0; j < TAB_COUNT; j++) {
+    const first = this.firstPauseTab;
+    const count = TAB_COUNT - first;
+    this.pauseTab = first + ((index - first + count) % count);
+    for (let j = first; j < TAB_COUNT; j++) {
       const tab = this.part('pauseTab' + j);
       tab.setAttribute('aria-selected', String(j === this.pauseTab));
       tab.tabIndex = j === this.pauseTab ? 0 : -1;
       this.part('pauseView' + j).hidden = j !== this.pauseTab;
     }
+    if (this.pauseTab === 2) this.roster?.refresh();
     if (focus) recordFocus(this.part('pauseTab' + this.pauseTab));
   }
 
@@ -287,9 +315,13 @@ export class Menus implements Panel {
 
   changed(control: HTMLInputElement): void {
     const name = control.id as keyof Prefs;
-    this.prefs = { ...this.prefs, [name]: control.type === 'checkbox' ? control.checked : +control.value };
+    this.prefs =
+      name === 'volume'
+        ? withVolume(this.prefs, Number(control.value))
+        : { ...this.prefs, [name]: control.type === 'checkbox' ? control.checked : +control.value };
     this.send({ kind: 'prefs', prefs: this.prefs });
-    this.values();
+    if (name === 'steady') this.part('pause').toggleAttribute('data-reduced-motion', this.prefs.steady);
+    updateSetting(control);
     this.keep();
   }
 
@@ -297,13 +329,30 @@ export class Menus implements Panel {
   keep(): void {
     try {
       this.storage().setItem(PREFS_KEY, JSON.stringify(this.prefs));
+      this.deviceSettings = true;
     } catch {
-      // Kept for the session alone.
+      this.deviceSettings = false;
     }
+    this.storageNote();
+  }
+
+  private storageNote() {
+    const note = this.panel.querySelector('.stFoot [role="status"]')?.lastChild;
+    if (note && this.deviceSettings !== undefined)
+      note.textContent = this.deviceSettings ? 'Saved on this device.' : 'Session only. Device storage unavailable.';
+  }
+
+  private restoreSettings() {
+    if (!this.paused) return;
+    this.open(this.paused);
+    this.pauseSelect(TAB_COUNT - 1);
+    recordFocus(this.part('clear'));
   }
 
   /** Opens `kind`, in place of any menu open. */
   open(menu: Menu | { readonly kind: 'clear' }): void {
+    this.roster?.dispose();
+    this.roster = null;
     const { kind } = menu;
     const { panel } = this;
     this.route = kind;
@@ -327,21 +376,19 @@ export class Menus implements Panel {
         break;
       case 'clear':
         panel.innerHTML = clearCard();
-        this.click('keep', () => {
-          if (this.paused) this.open(this.paused);
-          this.pauseSelect(TAB_COUNT - 1);
-          recordFocus(this.part('clear'));
-        });
+        this.click('keep', () => this.restoreSettings());
         this.click('erase', () => {
           try {
             this.storage().removeItem(PREFS_KEY);
+            this.deviceSettings = undefined;
           } catch {
-            // Nothing was kept.
+            this.deviceSettings = false;
           }
           const view = this.page.defaultView ?? window;
           this.prefs = freshPrefs(view.matchMedia('(prefers-reduced-motion: reduce)').matches);
           this.send({ kind: 'prefs', prefs: this.prefs });
-          this.choose({ kind: 'erase' });
+          // A device reset must not invoke the worker's return-to-title action.
+          this.restoreSettings();
         });
         break;
       case 'defeat':
@@ -355,20 +402,53 @@ export class Menus implements Panel {
         });
         break;
       case 'complete':
-        panel.innerHTML = completeCard(menu.tags, menu.practice);
+        panel.innerHTML = completeCard(menu.tags, menu.practice, menu.bank);
         this.click('finish', () => this.choose({ kind: 'finish' }));
         if (!menu.practice) this.click('board', () => this.choose({ kind: 'board' }));
         break;
     }
     // Keep keyboard focus inside the active panel. Never open a touch keyboard on entry.
+    if (menu.kind === 'paused' && this.fieldTab && menu.focus === 'utility') {
+      const slot = panel.querySelector<HTMLElement>('#packGrid button[aria-pressed="true"]');
+      if (slot) {
+        recordFocus(slot);
+        this.part('itemInfo').parentElement?.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+    }
+    if (menu.kind === 'paused' && this.fieldTab && menu.inspectBuffs) {
+      const buffs = panel.querySelector<HTMLButtonElement>('#inspectBuffs');
+      if (buffs) return recordFocus(buffs);
+    }
     const first = menu.kind === 'complete' && !menu.practice ? 'board' : FIRST[kind];
     if (first) this.part(first).focus();
     else (panel.firstChild as HTMLElement | null)?.focus?.({ preventScroll: true });
   }
 
   private openPaused(run: Paused): void {
+    this.fieldTab = inMission(run.step, run.practice, run.drill);
+    if (this.paused !== run) {
+      const crew = run.localCrew ? localCrew(this.storage, run.alias) : null;
+      this.lead = this.fieldTab && crew ? selectedStarfarer(crew, run.alias) : null;
+      this.command = crew ? commandRecord(crew, run.alias) : null;
+    }
     this.paused = run;
-    this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen);
+    const banner = personalBanner(run.alias, run.earnedGlyphs, this.storage);
+    const titles = titleList(run.alias, run.earnedTitles, this.storage);
+    this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, this.lead, this.command, banner, titles);
+    wireCommander(
+      this.part('pause'),
+      run.commanderLook,
+      banner,
+      titles,
+      run.canDress
+        ? (outfit, headset) => {
+            this.choose({ kind: 'wardrobe', outfit, headset });
+            if (run.commanderLook) this.paused = { ...run, commanderLook: { ...run.commanderLook, outfit, headset } };
+            return true;
+          }
+        : undefined,
+    );
     for (const name of this.panel.querySelectorAll('[data-alias]')) name.textContent = run.alias;
     for (const arrow of this.panel.querySelectorAll<HTMLButtonElement>('[data-turn]')) {
       this.click(arrow.id, () =>
@@ -376,33 +456,39 @@ export class Menus implements Panel {
       );
     }
     this.drawActor();
-    bindInventory(this, run);
-    this.click('inspectSquad', () => this.pauseSelect(1));
-    this.pauseSelect(0, false);
-    for (let i = 0; i < TAB_COUNT; i++) this.click('pauseTab' + i, () => this.pauseSelect(i));
-    this.values();
-    for (const name of [
-      'volume',
-      'speech',
-      'sens',
-      'steady',
-      'assist',
-      'story',
-      ...(this.touchScreen ? ['saver'] : []),
-    ])
-      this.part<HTMLInputElement>(name).oninput = (event) => this.changed(event.target as HTMLInputElement);
+    if (this.fieldTab) {
+      bindInventory(this, run);
+      if (this.lead) wireStarfarer(this.part('pause'), this.lead, run);
+      if (run.primary && !run.rescue) wireWeapon(this.part('pause'));
+    }
+    this.roster = wireSocial(
+      this.part('pause'),
+      this.social,
+      run.social ??
+        soloRoster(
+          run.alias,
+          run.step === 'orbit' ? 'orbit' : 'mission',
+          run.step === 'orbit' ? 'Iron Vow' : 'The Hollow Orbit',
+        ),
+      banner,
+      titles,
+    );
+    this.pauseSelect(run.openSocial ? 2 : this.firstPauseTab, false);
+    for (let i = this.firstPauseTab; i < TAB_COUNT; i++) this.click('pauseTab' + i, () => this.pauseSelect(i));
+    const settings = this.part('pauseView3');
+    settings.dataset['category'] = this.settingGroup;
+    wireSettings(settings);
+    this.storageNote();
+    for (const input of settings.querySelectorAll<HTMLInputElement>('input')) {
+      input.oninput = () => this.changed(input);
+    }
     this.click('continue', () => this.resume());
     this.click('return', () => this.choose({ kind: 'saveTitle' }));
-    const clear = this.part('clear');
-    if (run.practice) {
-      clear.hidden = true;
-      const blurb = clear.previousElementSibling;
-      if (blurb)
-        blurb.textContent = run.drill
-          ? 'Throw drill · Campaign save protected.'
-          : 'Vault practice · Campaign save protected.';
-    }
-    this.click('clear', () => this.open({ kind: 'clear' }));
+    if (!run.practice)
+      this.click('clear', () => {
+        this.settingGroup = settings.dataset['category'] ?? 'audio';
+        this.open({ kind: 'clear' });
+      });
     this.fillApp();
   }
 
@@ -422,32 +508,29 @@ export class Menus implements Panel {
     if (focused) this.page.getElementById(focused)?.focus();
   }
 
-  /** The settings' readings beside their sliders. */
-  private values(): void {
-    const volume = this.page.getElementById('valvolume');
-    const sens = this.page.getElementById('valsens');
-    const speech = this.page.getElementById('valspeech');
-    if (speech) speech.textContent = Math.round((this.prefs.speech ?? 1) * 100) + '%';
-    if (volume) volume.textContent = Math.round(this.prefs.volume * 100) + '%';
-    if (sens) sens.textContent = this.prefs.sens.toFixed(2) + '×';
-  }
-
   /** The menu closes, as the game leaves it. Focus left inside it goes back to the game's canvas. */
   private close(): void {
+    this.roster?.dispose();
+    this.roster = null;
     const held = this.panel.contains(this.page.activeElement);
     this.panel.hidden = true;
     this.panel.innerHTML = '';
     this.actor?.close();
     this.actor = null;
+    this.lead = null;
+    this.command = null;
+    this.fieldTab = false;
+    this.paused = null;
+    this.settingGroup = 'audio';
     this.route = '';
     if (held) this.canvas.focus({ preventScroll: true });
   }
 
-  /** What the reference's game does with a key pressed while a menu is open: M mutes, Escape and P close the pause
+  /** M mutes on menus, U also mutes in pause. Escape and P close the pause
    *  menu, and Escape leaves a policy. */
   private action(key: string): void {
     if (key === 'm') {
-      this.prefs = { ...this.prefs, volume: this.prefs.volume ? 0 : 0.78 };
+      this.prefs = withVolume(this.prefs);
       this.send({ kind: 'prefs', prefs: this.prefs });
     } else if (['escape', 'p', 'i'].includes(key) && this.route === 'paused') this.resume();
     else if (key === 'escape' && this.route === 'policy') this.page.getElementById('backPolicy')?.click();
@@ -467,42 +550,4 @@ export class Menus implements Panel {
     if (target.matches?.('button') && ['enter', ' '].includes(key)) return;
     if (!event.repeat) this.action(key);
   }
-}
-
-function bindInventory(menu: Menus, run: Paused): void {
-  const items = packItems(run);
-  const bag = items.filter((item) => item.available);
-  const action = menu.part<HTMLButtonElement>('packAction');
-  let selected = bag.find((item) => item.id === (run.support?.active ? 'Support' : 'Primary')) ?? bag[0] ?? items[0]!;
-  function select(item: Item) {
-    selected = item;
-    menu.part('itemInfo').innerHTML = `${item.art}<div><b>${item.name}</b><span>${item.detail}</span></div>`;
-    for (const element of menu.panel.querySelectorAll<HTMLElement>('[data-item]'))
-      element.setAttribute('aria-pressed', String(element.dataset['item'] === item.id));
-    action.hidden = !item.action && item.id !== 'Tags';
-    action.textContent = item.id === 'Tags' ? 'Read' : item.action === 'reload' ? 'Reload' : 'Equip';
-  }
-  function grid() {
-    const rows = bag.map(
-      (item) =>
-        `<button id="slot${item.id}" class="pSlot" data-item="${item.id}" aria-label="Inspect ${item.name}">${item.art}${item.count ? `<b>${item.count}</b>` : ''}</button>`,
-    );
-    menu.part('packGrid').innerHTML =
-      rows.join('') + '<span class="pSlot" aria-hidden="true"></span>'.repeat(18 - rows.length);
-    for (const item of bag) menu.click('slot' + item.id, () => select(item));
-    select(selected);
-  }
-  for (const item of items.slice(0, 5)) menu.click('equip' + item.id, () => select(item));
-  grid();
-  let sorted = false;
-  menu.click('sortPack', () => {
-    sorted = !sorted;
-    bag.sort((a, b) => (sorted ? a.name.localeCompare(b.name) : items.indexOf(a) - items.indexOf(b)));
-    menu.part('sortPack').setAttribute('aria-pressed', String(sorted));
-    grid();
-  });
-  menu.click('packAction', () => {
-    if (selected.action) menu.choose({ kind: 'packAction', action: selected.action });
-    else if (selected.id === 'Tags') menu.pauseSelect(1);
-  });
 }

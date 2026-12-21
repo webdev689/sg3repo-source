@@ -36,6 +36,8 @@ export interface Frame {
   /** Sol Court has its own transfer into orbit, including the reveal. */
   courtArrival?: boolean;
   wrist?: Wrist;
+  orbitalsOpen?: boolean;
+  orbitalWrist?: number;
   run: Run;
   profile: Profile;
   prefs: Prefs;

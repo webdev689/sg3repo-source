@@ -410,7 +410,7 @@ impl Run {
             let damage = if dist < 3.45 { 7.0 } else { 2.0 };
             if foe.kind == Kind::Soldier {
                 if self.damage.nearest([store.x, 0.6, store.z], line, 1.).is_none() {
-                    self.splash_soldier(index, dist, damage, false);
+                    self.splash_soldier(index, dist, damage, crate::casualty::Blast::Local);
                 }
                 continue;
             }

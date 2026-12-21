@@ -33,6 +33,23 @@ fn a_new_file_is_the_references_to_the_key() {
 }
 
 #[test]
+fn soldier_service_survives_checkpoint_normalization_without_changing_legacy_files() {
+    let legacy = NEW_FILE.replace(r#""alias":"""#, r#""alias":"Kestrel""#);
+    assert_eq!(normalized("{}"), legacy);
+    for value in ["0", "-1", "2.5", "4294967296", r#""12""#, "true", "null", "[]", "{}"] {
+        let source = format!(r#"{{"soldierServicePoints":{value}}}"#);
+        assert_eq!(normalized(&source), legacy, "{value}");
+    }
+    for points in [1, 2, 6, 12, 20, 31, u32::MAX] {
+        let source = format!(r#"{{"soldierServicePoints":{points},"starter":"Dorset","save":"vault"}}"#);
+        let pilot = normalize(&kestrel(&source)).unwrap();
+        assert_eq!(pilot.soldier_service_points, points);
+        assert!(pilot.json().contains(&format!(r#""soldierServicePoints":{points}"#)));
+        assert_eq!(pilot.normalized().as_ref(), Some(&pilot));
+    }
+}
+
+#[test]
 fn what_is_no_file_of_this_version_is_refused() {
     for overrides in [
         r#"{"alias":"ab"}"#,

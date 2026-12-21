@@ -22,7 +22,7 @@ export function damageFilm() {
   shade.addColorStop(0, '#48021100');
   shade.addColorStop(0.58, '#6f03174b');
   shade.addColorStop(1, '#9f081ef4');
-  ctx.globalAlpha = min(0.9, 0.8 * critical + amount * (prefs.steady ? 0.28 : 0.63));
+  ctx.globalAlpha = min(0.9, 0.8 * critical + amount * (prefs.damageFlash ?? 1) * (prefs.steady ? 0.28 : 0.63));
   rect(0, 0, 1, 1, shade);
   const latest = run.incoming?.at(-1);
   const yaw = latest ? latest.bearing - run.p.yaw : run.from;
@@ -33,7 +33,7 @@ export function damageFilm() {
     falloff.addColorStop(0, '#cc1c1200');
     falloff.addColorStop(0.8, '#ec261b60');
     falloff.addColorStop(1, '#ff5434c4');
-    ctx.globalAlpha = (prefs.steady ? 0.35 : 0.8) * amount * amount;
+    ctx.globalAlpha = (prefs.damageFlash ?? 1) * (prefs.steady ? 0.35 : 0.8) * amount * amount;
     rect(0, 0, 1, 1, falloff);
   }
   ctx.restore();
@@ -81,7 +81,7 @@ export function feedback() {
   const { loss, marks } = injuries(run);
   if (loss > 0 && run.p.hp > 0) {
     ctx.save();
-    ctx.translate(170 + edge.l, 389 + edge.b);
+    ctx.translate(168 + edge.l, 85 + edge.t);
     ctx.globalAlpha = clamp(run.hurt * 3);
     rect(0, -11, 55, 17, '#240c14ef');
     rect(0, -11, 2, 17, hot);
@@ -151,7 +151,7 @@ export function feedback() {
     ctx.fill();
     ctx.restore();
   }
-  if (run.hit > 0) confirmation();
+  if (run.hit > 0 && prefs.hitMarkers !== false) confirmation();
   ctx.restore();
 }
 

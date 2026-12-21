@@ -9,6 +9,14 @@ use crate::run::Run;
 use crate::tables::Gun;
 use targets::Site;
 
+/// A player's strike and the scripted Fletcher pass share the same rig but only a player earns loot.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Blast {
+    Local,
+    Strike,
+    Fletcher,
+}
+
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
 pub struct Aftermath {
     fall: Option<&'static str>,
@@ -134,10 +142,18 @@ impl Run {
         } else {
             power
         };
-        self.soldier_damage(index, damage, zone, fall, at);
+        self.soldier_damage(index, damage, zone, fall, at, Self::kill);
     }
 
-    fn soldier_damage(&mut self, index: usize, damage: f64, zone: usize, fall: &'static str, at: [f64; 3]) {
+    fn soldier_damage(
+        &mut self,
+        index: usize,
+        damage: f64,
+        zone: usize,
+        fall: &'static str,
+        at: [f64; 3],
+        finish: fn(&mut Self, usize),
+    ) {
         let foe = &mut self.host[index];
         foe.hp -= damage;
         foe.hurt = 0.16;
@@ -147,7 +163,7 @@ impl Run {
                 gun.facing = bearing;
             }
             foe.fallout.fall = Some(fall);
-            self.kill(index);
+            finish(self, index);
             self.hit_kind = HitKind::Kill;
             return;
         }
@@ -164,12 +180,12 @@ impl Run {
 
     /// A strike or the Fletcher pass kills outright. Frags and pressure cells retain
     /// their falloff, but use the same close detonation and follow-up rules.
-    pub(crate) fn blast_soldier(&mut self, index: usize, distance: f64, orbital: bool) {
+    pub(crate) fn blast_soldier(&mut self, index: usize, distance: f64, source: Blast) {
         let damage = self.host[index].hp;
-        self.splash_soldier(index, distance, damage, orbital);
+        self.splash_soldier(index, distance, damage, source);
     }
 
-    pub(crate) fn splash_soldier(&mut self, index: usize, distance: f64, damage: f64, orbital: bool) {
+    pub(crate) fn splash_soldier(&mut self, index: usize, distance: f64, damage: f64, source: Blast) {
         let foe = &self.host[index];
         let floor = self.rifle_origin(foe);
         let at = [foe.x, floor + 0.72, foe.z];
@@ -177,8 +193,9 @@ impl Run {
             self.finish_fall(index, Site::BLAST.zone, Site::BLAST.side, at);
             return;
         }
-        let direct = distance < if orbital { 1.95 } else { 1.36 };
-        self.soldier_damage(index, damage, 2, if direct { "gib" } else { "blast" }, at);
+        let direct = distance < if source == Blast::Local { 1.36 } else { 1.95 };
+        let finish = if source == Blast::Fletcher { Self::fell } else { Self::kill };
+        self.soldier_damage(index, damage, 2, if direct { "gib" } else { "blast" }, at, finish);
     }
 
     pub(crate) fn advance_injury(&mut self, foe: &mut Enemy) {

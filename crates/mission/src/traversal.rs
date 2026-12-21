@@ -9,8 +9,6 @@ use crate::run::Run;
 use crate::tables::Step;
 use crate::tick::DT;
 
-/// The optional pack at the first hangar's service rack.
-pub const PACK: [f64; 2] = [-6.0, 196.0];
 const RADIUS: f64 = 0.23;
 const COOLDOWN: u32 = 180;
 /// Expressed in simulation ticks. Keep the draw and horizon envelopes in arms/traversal.ts aligned.
@@ -459,16 +457,6 @@ impl Run {
         let me = self.player;
         if self.step == Step::Orbit {
             return;
-        }
-        if !self.profile.boost_pack
-            && self.step == Step::Breach
-            && me.motion.height < 0.6
-            && self.near(PACK[0], PACK[1]) < 1.27
-        {
-            self.profile.boost_pack = true;
-            self.sound("equip");
-            self.com("Boost pack online. Jump again in midair to ignite.".into(), 4.0, "Suit");
-            self.save();
         }
         self.player.motion.ledge = if me.motion.kind == Travel::Ground
             && !me.tired

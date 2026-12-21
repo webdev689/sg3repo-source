@@ -214,3 +214,37 @@ test('Use lifts and lowers Hale, only a continuous hold revives, and the complet
   for (let i = 0; i < 135; i++) resumed.tick({ z: 1 });
   assert.ok(resumed.state()!.p.z < 426);
 });
+
+test('the boost beacon fits the suit directly and restores the fitted pack from a real save', () => {
+  const mission = fresh({ version: 3, alias: 'RelayTest', save: 'pad', starter: 'Dorset' });
+  mission.tick({ acts: ['begin'] });
+  for (let i = 0; i < 180 && mission.state()?.step === 'crossing'; i++) mission.tick();
+  assert.equal(mission.state()?.support?.available[3], true);
+  mission.tick({ acts: ['selectBoost'] });
+  assert.equal(mission.state()?.support?.selected, 4);
+  assert.equal(mission.state()?.support?.flight, null);
+  assert.equal(mission.profile()?.boostPack, undefined);
+  mission.tick({ acts: ['ordnance'] });
+  assert.equal(mission.state()?.support?.flight?.slot, 4);
+  for (let i = 1; i < 143; i++) mission.tick();
+  assert.equal(mission.profile()?.boostPack, undefined);
+  mission.events();
+  mission.tick();
+  const state = mission.state();
+  assert.equal(state?.support?.impact?.slot, 4);
+  assert.equal(state?.support?.strikes, 2);
+  assert.equal(state?.support?.crate, null);
+  assert.equal(state?.support?.available[3], false);
+  assert.equal(state?.profile.boostPack, true);
+  assert.equal(state?.profile.haul, undefined);
+  const save = mission.events().find((event) => event.kind === 'save');
+  assert.ok(save?.kind === 'save');
+  const restored = fresh(JSON.parse(save.profile));
+  restored.tick({ acts: ['begin'] });
+  for (let i = 0; i < 180 && restored.state()?.step === 'crossing'; i++) restored.tick();
+  assert.equal(restored.profile()?.boostPack, true);
+  restored.tick({ acts: ['jump'] });
+  for (let i = 0; i < 17; i++) restored.tick();
+  restored.tick({ acts: ['jump'] });
+  assert.equal(restored.state()?.p.motion?.kind, 'boost');
+});

@@ -257,7 +257,7 @@ impl Run {
                         self.hit = 1.;
                         self.hit_kind = crate::parts::HitKind::Hit;
                     }
-                    self.splash_soldier(index, gap, damage, false);
+                    self.splash_soldier(index, gap, damage, crate::casualty::Blast::Local);
                 }
                 continue;
             }

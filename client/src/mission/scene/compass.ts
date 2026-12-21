@@ -1,0 +1,181 @@
+// Bearings use the wrist map's axes. Behind the pilot, pins stop at the
+// edge of the tape and a chevron indicates the shorter turn.
+import type { Run } from '../run.ts';
+import type { Ctx } from './frame.ts';
+import type { Edges } from './screen.ts';
+import { angle, clamp } from './shared.ts';
+import { firstContact } from './contactHud.ts';
+import { launchZ, powerExit, relayGuard, rifleZ, ringRadius, ringZ, transit } from './guidance.ts';
+import { rescueStep } from './rescueGuide.ts';
+import { passage, routeLength } from './passage.ts';
+
+export interface Waypoint {
+  bearing: number;
+  distance: number;
+  id: number;
+  focus: boolean;
+  progress: number;
+  threat?: 'boss' | 'contact';
+}
+
+const degrees = 180 / Math.PI;
+export const heading = (yaw: number) => ((Math.round(yaw * degrees) % 360) + 360) % 360;
+const labels = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const half = 136;
+const span = half - 14;
+const spacing = 18;
+const extent = 94;
+
+export function navigation(run: Run, target = -1, drill = false) {
+  const { step: s, p, sites, thrown, age } = run;
+  const distance = (x: number, z: number) => Math.hypot(x - p.x, z - p.z);
+  const pending = sites.filter((site) => !site.linked).sort((a, b) => distance(a.x, a.z) - distance(b.x, b.z));
+  const current = pending.find((site) => distance(site.x, site.z) < site.radius);
+  const complete = sites.length > 0 && !pending.length;
+  const live = run.host.filter((h) => h.hp > 0 && h.t >= 0);
+  const boss = live.find((h) => h.kind === 'bulwark');
+  const clear = !live.length;
+  const waypoints: Waypoint[] = [];
+  let ready = false;
+  const result = () => ({ pending, current, ready, waypoints, live, boss });
+  if (rescueStep(run) || firstContact(run) || run.dead || s === 'orbit') return result();
+
+  const add = (x: number, z: number, id = 0, focus = false, progress = 0, through = false) => {
+    const path: [number, number][] = drill ? [[x, z]] : passage(run, x, z);
+    const [u, v] = (through ? path.find(([a, b]) => distance(a, b) > 1.6) : path[0]) ?? path.at(-1) ?? [x, z];
+    const bearing = distance(u, v) < 0.12 ? p.yaw : Math.atan2(u - p.x, p.z - v);
+    waypoints.push({
+      id,
+      focus,
+      bearing,
+      distance: Math.ceil(drill ? distance(x, z) : routeLength(run, path)),
+      progress,
+    });
+  };
+  // When the wrist objective becomes a hostile, put that target on the tape once.
+  // Keep a short boss pointer above the health meter and its attack telegraph.
+  const threat = (enemy: Run['host'][number], kind: 'boss' | 'contact') => {
+    const { x, z } = enemy;
+    waypoints.push({
+      id: 0,
+      focus: false,
+      progress: 0,
+      threat: kind,
+      bearing: Math.atan2(x - p.x, p.z - z),
+      distance: Math.ceil(distance(x, z)),
+    });
+  };
+  const travel = transit(s, p.z, complete, clear, run.furthestZ);
+  if (travel) add(0, travel.z, 0, false, 0, true);
+  else if (s === 'search') {
+    ready = distance(0, rifleZ) < 2.65;
+    if ((run.scoutAge ?? age) >= 3.65) add(0, rifleZ);
+  } else if (s === 'throw') add(0, drill ? -14 : -50);
+  else if ((s === 'heavy' || s === 'inbound') && thrown) {
+    ready = s === 'heavy' && distance(thrown.x, thrown.z) < 2.8;
+    if (s === 'inbound' || age >= 0.42) add(thrown.x, thrown.z);
+  } else if (s === 'exit') {
+    if (!run.host.length || age >= 4.23) add(0, -84);
+  } else if (s === 'vault') add(0, -55);
+  else if (s === 'boss' && boss) threat(boss, 'boss');
+  else if (s === 'strafe') add(0, ringZ);
+  else if (s === 'extract' || s === 'siege' || (s === 'pad' && complete && !relayGuard(run.host))) {
+    ready = s !== 'siege' && distance(0, ringZ) < ringRadius(s);
+    add(0, ringZ);
+  } else if (pending.length && (s === 'pad' || s === 'breach' || s === 'survivors')) {
+    const selected = sites[target];
+    for (const site of selected && !selected.linked ? [selected] : pending) {
+      add(site.x, site.z, sites.indexOf(site) + 1, site === selected || site === current, site.progress);
+    }
+  } else if (complete && !clear && (s === 'pad' || s === 'breach' || s === 'survivors')) {
+    const close = live.reduce((a, b) => (distance(a.x, a.z) <= distance(b.x, b.z) ? a : b));
+    threat(close, 'contact');
+  } else if (complete && clear && (s === 'breach' || s === 'survivors'))
+    add(0, s === 'breach' ? powerExit : launchZ, 0, false, 0, true);
+  return result();
+}
+
+// Tick marks and waypoints share a projection, including at the north seam.
+const tapeX = (offset: number) => Math.round(clamp(offset / extent, -1, 1) * span);
+
+export function pins(yaw: number, waypoints: readonly Waypoint[]) {
+  const marks = waypoints
+    .map((point) => {
+      const offset = angle(point.bearing - yaw) * degrees;
+      const stem = tapeX(offset);
+      return { ...point, stem, x: stem, turn: Math.abs(offset) > extent ? Math.sign(offset) : 0 };
+    })
+    .sort((a, b) => a.stem - b.stem || a.turn - b.turn || a.id - b.id);
+  // Two stations can share the same doorway. Keep the pair centered on that
+  // bearing until they part, reserving the outside edge for the turn cue.
+  const [a, b] = marks;
+  if (a && b && b.x - a.x < spacing) {
+    a.x = clamp(Math.round((a.stem + b.stem - spacing) / 2), -span, span - spacing);
+    b.x = a.x + spacing;
+  }
+  return marks;
+}
+
+export function drawCompass(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly Waypoint[]) {
+  const center = Math.round(384 + (e.l + e.r) / 2);
+  const room = Math.min(center - 231 - e.l, 546 + e.r - center);
+  const marks = pins(yaw, waypoints);
+  ctx.save();
+  ctx.translate(center, e.t);
+  ctx.scale(clamp(room / half, 0.5, 1), 1);
+  const fill = (x: number, y: number, w: number, h: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
+  const amber = '#ffd082',
+    ink = '#06101b',
+    white = '#eef3ed';
+  const shade = ctx.createLinearGradient(-half, 0, half, 0);
+  shade.addColorStop(0, '#07101a00');
+  shade.addColorStop(0.1, '#07101abf');
+  shade.addColorStop(0.5, '#07101ad9');
+  shade.addColorStop(0.9, '#07101abf');
+  shade.addColorStop(1, '#07101a00');
+  ctx.fillStyle = shade;
+  ctx.fillRect(-half, 14, half * 2, 17);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const bearing = angle(yaw) * degrees;
+  for (let tick = Math.ceil((bearing - extent) / 15) * 15; tick <= bearing + extent; tick += 15) {
+    const x = tapeX(tick - bearing);
+    const deg = (tick + 360) % 360;
+    const label = labels[deg / 45];
+    // Fade a letter behind a passing pin instead of moving it off its heading.
+    const clearance = label ? (label.length === 2 ? 16 : 13) : 9;
+    let alpha = clamp((half - Math.abs(x)) / 23);
+    for (const pin of marks) alpha = Math.min(alpha, clamp((Math.abs(x - pin.x) - clearance) / 5));
+    if (!alpha) continue;
+    ctx.globalAlpha = alpha;
+    if (label) {
+      ctx.font = label.length === 1 ? '10px Space, sans-serif' : '8px Space, sans-serif';
+      ctx.fillStyle = deg === 0 ? amber : label.length === 1 ? white : '#c4d1d7';
+      ctx.fillText(label, x, 26);
+    } else fill(x, 21, 1, 3, '#becfd2aa');
+  }
+  ctx.globalAlpha = 1;
+  // The sight index and each pin stay within one 20-pixel band.
+  for (let i = 0; i < 3; i++) fill(i - 2, 12 + i, 5 - i * 2, 1, white);
+  for (const { x, turn, id, focus, threat } of marks) {
+    const tone = threat ? '#ff7769' : focus ? '#85f8db' : amber;
+    const radius = id ? 7 : 5;
+    for (let y = -radius; y <= radius; y++) {
+      const w = radius - Math.abs(y);
+      fill(x - w - 1, 22 + y, 2 * w + 3, 1, ink);
+      fill(x - w, 22 + y, 2 * w + 1, 1, tone);
+    }
+    if (id) {
+      ctx.font = '9px Space, sans-serif';
+      ctx.fillStyle = ink;
+      ctx.fillText(String(id), x + 0.5, 25.5);
+    } else fill(x - 1, 21, 3, 3, ink);
+    if (turn && x === turn * span) {
+      for (let y = -3; y <= 3; y++) fill(x + turn * (12 - Math.abs(y)) - 1, 22 + y, 2, 1, tone);
+    }
+  }
+  ctx.restore();
+}

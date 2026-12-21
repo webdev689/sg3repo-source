@@ -5,6 +5,9 @@ Stargrim, the owner's game. Everything about it is in the Obsidian vault `bible/
 
 ## Musts
 
+- **Reuse approved systems.** Follow `bible/05-Procedures/Stargrim-Reuse-Law.md` for every feature and port.
+  Verify the source, the live connection and the regression test before signing off.
+
 - **The owner sets the vision.** Never invent game design. Record a decision only once the owner makes it, in the
   owner's words (`bible/05-Procedures/Recording a Decision.md`). When a choice is the owner's, ask: one question at a
   time, in what the player sees or does.

@@ -90,6 +90,32 @@ test('input that straddles a transfer cannot send the player away from the spawn
   assert.equal(leaving.use, false);
 });
 
+test('Social consumes a single press and cancels boarding on keyboard, pad and touch', () => {
+  const { input, actions, visit } = player();
+  const native = { ...visit, social: () => actions.push('social') };
+  input.pull([key('n')], null, view, native);
+  const stopped = input.pull([key('p'), key('e'), key('w')], null, view, { ...native, dt: BOARD_SECONDS });
+  assert.equal(stopped.use, false);
+  assert.equal(stopped.z, 0);
+  const pad = { ...controller(false), pressed: Array.from({ length: 10 }, (_value, i) => i === 9) };
+  input.pull([], pad, view, native);
+  input.pull([], pad, view, native);
+  assert.deepEqual(actions, ['social', 'social']);
+  const glass: View = { width: 320, height: 490, ratio: 1, safe: [15, 18, 4, 16] };
+  input.reset(true);
+  input.pull([], null, glass, native);
+  const { labels, boxes } = paint(input, glass);
+  const [social, vessel] = boxes;
+  assert.equal(labels[0], 'SOCIAL');
+  assert.ok(social && vessel && social.x >= 16 && social.h >= 44 && social.x + social.w + 8 < vessel.x);
+  // On hybrid devices the locked mouse cannot claim a finger's Social button.
+  input.pull([{ kind: 'lock', held: true }], null, glass, native);
+  const tap = input.pull([finger(1, 'down', social.x + 20, social.y + 20)], null, glass, native);
+  assert.equal(tap.use, false);
+  input.pull([key('Escape')], null, glass, native);
+  assert.deepEqual(actions, ['social', 'social', 'social', 'leave']);
+});
+
 test('Meta coming up lets every key go, as macOS sends no keyup for a key let go while Cmd is down', () => {
   const { frame } = player();
   assert.equal(frame([key('w')]).z, 1);
@@ -400,4 +426,14 @@ test('the visible keyboard hint accepts a first touch or mouse hold without open
     assert.deepEqual(actions, ['board']);
     assert.equal(input.pull([{ ...pointer, phase: 'up' }], null, view, visit).use, false);
   }
+});
+
+test('Sol Court uses the same vertical inversion and right stick gain as the mission', () => {
+  const { input, visit } = player();
+  const pad = { ...controller(false), axes: [0, 0, 0.8, 0.8] };
+  const first = input.pull([], pad, view, visit);
+  const tuned = input.pull([], pad, view, { ...visit, padSens: 0.5, invertY: true });
+  assert.ok(first.turn > 0 && first.tilt < 0);
+  assert.equal(tuned.turn, first.turn * 0.5);
+  assert.equal(tuned.tilt, first.tilt * -0.5);
 });

@@ -8,6 +8,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
+- Apply [[Stargrim-Reuse-Law]] to each change. Verify the approved source and test its live connection.
+- Apply [[Stargrim-UI-Consistency-Law]] to every UI change. Use Starfarer UI 05 R5 for menus and inspection.
+- Starfarer reads all four trait slots stored by v18 (handling, field skill, habit and conditioning).
+  [[Game Design]] specifies three traits. Keep the live record intact until the owner resolves the difference.
+  The ID separates injury history, fitted bionics, active effects and training. Debrief settles new injuries
+  and service points. Both experience bars show progress within the current service rank.
+
 - **The workflow from now on**: the owner builds in ChatGPT and sends its pull requests over, and Claude integrates each
   ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[Integrating a ChatGPT Pull Request]]), settling where
   ChatGPT's work disagrees with itself ([[Claude Settles Where ChatGPT's Work Disagrees With Itself]]).

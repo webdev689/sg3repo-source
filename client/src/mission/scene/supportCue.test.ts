@@ -4,6 +4,7 @@ import type { Run, Step } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { REF_SCREEN, screenOf } from './screen.ts';
 import { callClock, supportCue } from './supportCue.ts';
+import { orbitalSlots } from './quickOrbitals.ts';
 import { spot, touchButtons } from './touch.ts';
 
 function fixture(step: Step) {
@@ -79,13 +80,23 @@ test('Gatling transmission uses the tutorial clock without a field flight', () =
   assert.equal(supportCue(run).target, null);
 });
 
-test('CAST has a clear touch target beside Use, Aim, Jump and Frag in the yard and the drill', () => {
+test('an armed wrist beacon gives CAST a clear touch target beside Use, Aim, Jump and Frag in the yard and the drill', () => {
   for (const step of ['throw', 'heavy', 'pad', 'siege', 'boss'] as const) {
     const { run, support } = fixture(step);
     const profile = { drill: step === 'heavy' };
     if (step === 'siege') support.crate = { x: 1, z: -102 };
     for (const screen of [REF_SCREEN, screenOf({ width: 844, height: 390, ratio: 1 })]) {
       setFrame({ run, profile, screen } as unknown as Frame);
+      support.selected = 0;
+      run.ordnance = 'locked';
+      assert.equal(
+        touchButtons().some((b) => b[4] === 'q'),
+        false,
+      );
+      if (step !== 'boss') {
+        support.selected = step === 'throw' || step === 'heavy' ? 1 : step === 'siege' ? 3 : 2;
+        run.ordnance = 'ready';
+      }
       const buttons = touchButtons();
       const cast = buttons.find((button) => button[4] === 'q');
       if (step === 'boss') {
@@ -137,4 +148,30 @@ test('exhaustion suppresses the boost affordance until the pilot can actually ig
     touchButtons().some(([label]) => label === 'BOOST'),
     true,
   );
+});
+
+test('the booster relay adds a quick call immediately and exposes CAST for an armed wrist payload', () => {
+  const { run, support } = fixture('breach');
+  const screen = screenOf({ width: 844, height: 390, ratio: 1 });
+  setFrame({ run, profile: {}, screen } as unknown as Frame);
+  support.available.fill(false);
+  const cast = () => touchButtons().find((button) => button[4] === 'q');
+  assert.equal(cast(), undefined);
+  support.available[3] = true;
+  assert.equal(supportCue(run).ready, 1);
+  assert.equal(cast(), undefined);
+  assert.deepEqual(orbitalSlots({ ...run, profile: {} }), [4]);
+  support.selected = 4;
+  run.ordnance = 'ready';
+  assert.ok(cast());
+  assert.equal(supportCue(run).name, 'BOOST PACK');
+  support.selected = 0;
+  support.available[3] = false;
+  run.ordnance = 'inbound';
+  support.flight = { slot: 4, age: callClock.land, x: run.p.x, z: run.p.z };
+  const cue = supportCue(run);
+  assert.equal(cue.name, 'BOOST PACK');
+  assert.equal(cue.detail, 'LOCK');
+  assert.equal(cue.danger, false);
+  assert.equal(cast(), undefined);
 });

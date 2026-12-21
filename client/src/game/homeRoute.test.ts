@@ -6,6 +6,7 @@ import type { ScoreCommand } from '../platform/messages.ts';
 import type { HomeFrame } from './homeInput.ts';
 import type { Shell } from './shell.ts';
 import { HomeRoute } from './homeRoute.ts';
+import { fileOf, key, shellAt, VIEW } from './shellForTests.ts';
 
 const look = { face: 3, skin: 1, hair: 5, color: 4, beard: 0, headset: 2, outfit: 2 };
 
@@ -85,7 +86,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
   );
   home.enter(shell);
   const advance = (dt: number, leave = false, skip = false) =>
-    home.step(shell, dt, leave ? [{ kind: 'key', key: 'p', code: 'KeyP', down: true, repeat: false }] : [], skip);
+    home.step(shell, dt, leave ? [key('Escape')] : [], skip ? [{ kind: 'skip' }] : []);
   const draw = () => {
     assert.equal(home.showsHome, true);
     const ctx = {
@@ -126,7 +127,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
     },
     hold: (dt = 0, repeat = false) => {
       const key = { kind: 'key' as const, key: 'n', code: 'KeyN', down: true, repeat };
-      home.step(shell, dt, repeat ? [key] : [{ ...key, down: false }, key], false);
+      home.step(shell, dt, repeat ? [key] : [{ ...key, down: false }, key]);
     },
     asked,
     advance,
@@ -139,6 +140,64 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
     revisit: () => home.enter(shell),
   };
 }
+test('Sol Court opens Social over the active visit, preserving the first meeting and normal orbit pause', async () => {
+  for (const step of ['meeting', 'orbit'] as const) {
+    const first = step === 'meeting';
+    const profile = fileOf({ cleared: true, save: 'orbit' });
+    const { shell, said } = shellAt(step, { age: 10, paused: first, profile }, false);
+    const platform = { view: VIEW, pad: null, menus() {}, sound: { score() {} } } as unknown as Platform;
+    const visitor = { id: 'visitor', name: 'Peregrine', level: 23, glyph: 3, title: 'Vanguard' };
+    const presence = { selfId: 'here', roster: () => [{ ...visitor, x: 500, z: -40 }] };
+    const home = new HomeRoute(platform, () =>
+      Promise.resolve({
+        ...(first && { presence }),
+        draw() {},
+        canBoard: () => true,
+      }),
+    );
+    home.enter(shell);
+    await Promise.resolve();
+    home.step(shell, 1.5, []);
+    home.step(shell, 57, []);
+    home.step(shell, 0, [key('p')]);
+    const message = said.at(-1);
+    assert.ok(message?.kind === 'menu' && message.menu?.kind === 'paused');
+    assert.equal(message.menu.openSocial, true);
+    const own = { id: first ? 'here' : 'self', name: profile.alias, online: true };
+    assert.deepEqual(message.menu.social, {
+      place: 'space',
+      location: 'Sol Court',
+      selfId: own.id,
+      friends: [],
+      game: first ? [own, { ...visitor, online: true }] : [own],
+    });
+    assert.equal(shell.paused, true);
+    home.step(shell, 5, [key('Escape')], [{ kind: 'resume' }]);
+    assert.equal(shell.route, '');
+    assert.equal(shell.paused, first);
+    assert.deepEqual(shell.take(), first ? {} : { acts: ['pause', 'pause'] });
+    home.step(shell, 1, []);
+    assert.equal(home.showsHome, true);
+    assert.equal(home.transferAge, -1);
+    home.step(shell, 0, [], [{ kind: 'wardrobe', owner: profile.alias, outfit: 2, headset: 2 }]);
+    assert.deepEqual(shell.take(), { acts: [{ wardrobe: { outfit: 2, headset: 2 } }] });
+    home.step(shell, 0, [key('p')]);
+    home.step(shell, 0, [], [{ kind: 'saveTitle' }]);
+    assert.equal(home.active, false);
+    assert.deepEqual(shell.take().acts?.at(-1), { title: true });
+  }
+});
+
+test('the command bay pause uses its own instance and does not force the Social tab', () => {
+  const { shell, said } = shellAt('orbit', { profile: fileOf({ cleared: true, save: 'orbit' }) });
+  shell.action('p');
+  const message = said.at(-1);
+  assert.ok(message?.kind === 'menu' && message.menu?.kind === 'paused');
+  assert.equal(message.menu.openSocial, undefined);
+  assert.equal(message.menu.social?.place, 'orbit');
+  assert.deepEqual(message.menu.social?.game, [{ id: 'self', name: 'Kestrel', online: true }]);
+});
+
 test('a hidden court cannot advance dialogue, departure and disconnect clear each visit once', async () => {
   const { home, asked, advance, ready, draw, drawn, revisit } = fixture('meeting');
   ready();
@@ -386,10 +445,10 @@ test('on later visits N returns to the existing orbit without reloading the chec
 test('a deck unlock arrives during loading and a cancelled stream cannot open the Court later', async () => {
   const scene = fixture('orbit');
   scene.shell.locked = true;
-  scene.home.step(scene.shell, 5, [{ kind: 'lock', held: false }], false);
+  scene.home.step(scene.shell, 5, [{ kind: 'lock', held: false }]);
   assert.equal(scene.shell.locked, false);
   assert.equal(scene.home.transferAge, 1.5);
-  scene.home.step(scene.shell, 1, [{ kind: 'key', key: 'Escape', code: 'Escape', down: true, repeat: false }], false);
+  scene.home.step(scene.shell, 1, [key('Escape')]);
   assert.equal(scene.home.active, false);
   assert.equal(scene.home.transferAge, -1);
   scene.ready();
@@ -520,14 +579,9 @@ test('in the court a mouse press asks for the pointer, as in play, so the look f
   advance(4);
   assert.equal(landed(), 1, 'the player has control');
   const press = { kind: 'pointer' as const, id: 1, type: 'mouse', x: 300, y: 200, button: 0 };
-  home.step(
-    shell,
-    0.02,
-    [
-      { ...press, phase: 'down' },
-      { ...press, phase: 'up' },
-    ],
-    false,
-  );
+  home.step(shell, 0.02, [
+    { ...press, phase: 'down' },
+    { ...press, phase: 'up' },
+  ]);
   assert.equal(locks(), 1);
 });

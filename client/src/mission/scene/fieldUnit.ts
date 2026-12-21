@@ -1,19 +1,17 @@
-// A single projection. Both navigation and beacon controls stay in view while the user
-// points at either. The device, light cone and projected edge share the same lift.
+// A single map and task list projected from the field watch.
 import { RAUM_LOCATION } from '../../platform/skyCatalog.ts';
-import { opener, projection, unitOrigin, type Wrist } from '../wrist.ts';
+import { projection, rescueOpener, unitOrigin, type Wrist } from '../wrist.ts';
 import { weaponState } from './weapon.ts';
-import { orbitals } from './orbitals.ts';
 import { sector } from './guidance.ts';
 import { rescueFree, rescueStep } from './rescueGuide.ts';
 import { chart } from './chart.ts';
 import { fade, ice, rect, text } from './draw.ts';
 import { Arms } from './elsewhere.ts';
-import { ctx, edge, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
+import { ctx, edge, outside, padMode, profile, run, touchMode } from './frame.ts';
 import { ease } from './shared.ts';
 import { drawWrist } from './wristArt.ts';
+import { glow, paper, muted, cap, cut } from './watchInk.ts';
 
-const light = '#82fff4';
 function rim() {
   const { left: l, right: r, top: t, bottom: b } = projection;
   ctx.beginPath();
@@ -63,63 +61,70 @@ function emitter(f: number) {
 
 function panel(w: Wrist) {
   ctx.save();
-  const gradient = ctx.createLinearGradient(36, 20, 43, 344);
-  gradient.addColorStop(0, '#104751e6');
-  gradient.addColorStop(0.22, '#031e2bd6');
-  gradient.addColorStop(0.74, '#05212fd8');
-  gradient.addColorStop(1, '#0d4956df');
+  const glass = ctx.createLinearGradient(0, 20, 0, 344);
+  glass.addColorStop(0, '#102d3aef');
+  glass.addColorStop(0.24, '#061522ef');
+  glass.addColorStop(0.84, '#071522ed');
+  glass.addColorStop(1, '#0b2634ed');
   rim();
-  ctx.fillStyle = gradient;
-  ctx.fill();
-  ctx.strokeStyle = '#23fff225';
-  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#41e7ed1b';
+  ctx.lineWidth = 5;
   ctx.stroke();
-  ctx.strokeStyle = '#77ebebad';
-  ctx.lineWidth = 0.9;
+  ctx.fillStyle = glass;
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#63c7c8cd';
   ctx.stroke();
   ctx.clip();
   const mid = projection.divider;
-  rect(mid, 35, 1, 295, '#80fff674');
-  rect(44, 55, 410, 0.65, '#68fff47f');
-  for (let i = 0; i < 12; i++) rect(353 + 5.5 * i, 344, 3, 2, light);
+  rect(mid, 21, 1, 322, '#598e9b78');
   for (const side of [36, 730]) {
-    rect(side, 71, 2, 34, light);
-    rect(side, 257, 2, 34, light);
-    for (let i = 0; i < 15; i++) rect(side, 122 + 8 * i, 2, 2, '#74fffba0');
+    rect(side, 54, 2, 23, glow);
+    rect(side, 287, 2, 23, glow);
   }
-  const zone = outside() ? RAUM_LOCATION + ' / OUTSKIRTS' : 'DEEP REACH  /  ' + sector(run.p.z, !!profile.drill);
-  text('MAP', 51, 44, 14, light, 'left', 'Space');
-  text(zone, 96, 44, 10, '#d8ffff');
-  text('TASKS', 479, 44, 13, light, 'left', 'Space');
-  rect(676, 28, 0.8, 23, '#70fff86f');
-  text(touchMode ? '×' : padMode ? 'B' : 'ESC', 701, 44, touchMode ? 21 : 11, '#d8ffff', 'center', 'Space');
+  for (const x of [51, 680]) rect(x, 20, 37, 1.5, glow);
+  rect(355, 346, 58, 1, glow);
+  const zone = outside() ? RAUM_LOCATION + ' / OUTSKIRTS' : 'DEEP REACH / ' + sector(run.p.z, !!profile.drill);
+  // Folded map and task list.
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 4; j++) rect(51 + i * 5 + j, 32 + (i % 2 === 0 ? j : 3 - j), 1, 11, i === 1 ? '#49afae' : glow);
+  text('MAP', 73, 46, 20, paper, 'left', 'Barlow');
+  rect(112, 32, 1, 14, '#78b1bf75');
+  text(zone, 122, 43, 10.5, '#afced6');
+  for (let j = 0; j < 3; j++) {
+    rect(mid + 16, 33 + j * 5, 3, 3, glow);
+    rect(mid + 21, 33.5 + j * 5, 9 - j, 2, glow);
+  }
+  text('TASKS', mid + 38, 46, 20, paper, 'left', 'Barlow');
+  if (touchMode) {
+    cut(679, 26, 38, 27, 4, '#193847', '#49727e');
+    ctx.save();
+    ctx.translate(698, 39.5);
+    ctx.rotate(Math.PI / 4);
+    rect(-7, -1, 14, 2, paper);
+    rect(-1, -7, 2, 14, paper);
+    ctx.restore();
+  } else {
+    text('CLOSE', padMode ? 689 : 677, 43, 10, muted, 'right', 'Space');
+    cap(padMode ? 'B' : 'ESC', padMode ? 704 : 701, 39, muted);
+  }
+  rect(mid + 12, 55, 208, 0.75, '#81adb451');
   chart(w);
-  if (!rescueStep(run)) orbitals(w);
-  for (let y = 24; y < 346; y += 3) rect(36, y, 696, 0.5, '#e2fffc0e');
-  if (!prefs.steady) {
-    const y = 20 + ((w.clock * 50) % 344);
-    const g = ctx.createLinearGradient(0, y - 20, 0, y);
-    g.addColorStop(0, '#1dfdf100');
-    g.addColorStop(1, '#1dfdf115');
-    rect(36, y - 20, 696, 20, g);
-    rect(36, y, 696, 0.5, '#51ffed31');
-  }
   ctx.restore();
 }
-export function drawFieldUnit(w?: Wrist) {
+export function rescueMapButton() {
+  const [x, y] = rescueOpener(edge);
+  rect(x - 48, y - 10, 96, 20, '#04191ded');
+  rect(x - 48, y + 9, 96, 1, '#5ad8d6');
+  text(touchMode ? 'WRIST  /  MAP' : padMode ? 'VIEW   WRIST' : 'M   WRIST MAP', x, y + 3, 9.2, ice, 'center');
+}
+
+export function drawFieldUnit(w: Wrist) {
   const phase = rescueStep(run);
   if (phase && !rescueFree(phase)) return;
-  if (!w) {
-    const [x, y] = opener(run.step, edge, !!phase);
-    if (!touchMode && run.step === 'boss') return;
-    rect(x - 48, y - 10, 96, 20, '#04191ded');
-    rect(x - 48, y + 9, 96, 1, '#5ad8d6');
-    text(touchMode ? 'WRIST  /  MAP' : padMode ? 'VIEW   WRIST' : 'M   WRIST MAP', x, y + 3, 9.2, ice, 'center');
-    return;
-  }
   ctx.save();
   const fraction = ease((w.progress - 0.53) / 0.44);
-  fade(0.28 * ease(w.progress));
+  fade(0.38 * ease(w.progress));
   if (run.gun && w.progress < 0.36) {
     ctx.save();
     ctx.translate(0, ease(w.progress / 0.36) * 255);

@@ -241,7 +241,7 @@ export function passageHint(run: State, touch: boolean, pad: boolean) {
     if (Math.abs(dx) > (w.kind === 'frag' ? 7.1 : 4.7) || Math.sin(run.p.yaw) * Math.sign(dx) < 0.37) continue;
     if (w.kind === 'frag') {
       if (Math.abs(dx) < 4.8) return 'Back up    /    Throw from the yellow line';
-      return (touch ? 'FRAG' : pad ? 'RB' : 'G') + '    /    Blast the striped seal';
+      return (touch ? 'THROW' : pad ? 'RB' : 'G') + '    /    Blast the striped seal';
     }
     return lift + (w.kind === 'mantle' ? 'Mantle the yellow ledge' : 'Climb the yellow ledge');
   }

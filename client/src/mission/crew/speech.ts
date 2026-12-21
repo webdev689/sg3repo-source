@@ -38,16 +38,8 @@ export function radioMouth(text: string, duration: number, elapsed: number, alia
   return 0;
 }
 
-/** A face's expression at one moment: the mouth shape (0 seal, 1 narrow, 2 open, 3 rounded, 4 teeth), whether
- *  the eyes are shut, the glance (-1 left, 0 ahead, 1 right), whether the eyes look down, and the brow (-1 knit,
- *  0 rest, 1 raised, 2 one raised, 3 raised high). */
-export interface Expression {
-  mouth: number;
-  blink: boolean;
-  gaze: number;
-  down: boolean;
-  brow: number;
-}
+import { expression as idleExpression, type Expression } from '../../platform/portrait/expression.ts';
+export type { Expression } from '../../platform/portrait/expression.ts';
 
 /** How many of the three tags the mask holds. */
 export function countTags(mask: number) {
@@ -97,12 +89,5 @@ export function expression(t:number,talk:boolean,act?:string,mask=0):Expression{
   down:t<1.6||at(2.12,2.79)||at(3.23,4.42),
   brow:t<1.73||at(3.47,4.4)?-1:at(1.82,2.2)?1:0
  }
- const key=t%5
- return {
-  mouth:talk?Number('012104003221041100102314'[Math.floor(t*12)%24]):0,
-  blink:(t+.2)%3.96>3.83||t%8.92>8.81,
-  gaze:talk?(t%6.3<.74?1:t%6.3>5.3?-1:0):(key<.66||key>4.57?1:key>3.21&&key<3.77?-1:0),
-  down:talk&&key>2.24&&key<2.56,
-  brow:talk?(key>.6&&key<1.1?2:key>2.18&&key<3?-1:key>3.5&&key<4.4?1:0):0
- }
+ return idleExpression(t,talk)
 };

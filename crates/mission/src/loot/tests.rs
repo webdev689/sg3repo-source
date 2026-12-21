@@ -1,0 +1,254 @@
+use super::*;
+use crate::json::{Value, parse};
+use crate::tables::Gun;
+use crate::{Act, Event, Input, Options, Profile};
+
+fn campaign(step: Step) -> Run {
+    let mut file = Profile::new_file();
+    file.alias = "Pilot".into();
+    file.starter = Some(Gun::Dorset);
+    let mut run = Run::new(file, None, Options::default(), 141);
+    run.start(step);
+    run.drain();
+    run
+}
+
+fn fields(run: &Run, name: &str) -> Vec<Value> {
+    let state = parse(&run.state_json()).unwrap();
+    let Some(Value::Array(items)) = state.get("loot").unwrap().get(name) else { panic!("missing loot.{name}") };
+    items.clone()
+}
+
+fn left_at(run: &mut Run, x: f64, z: f64) {
+    run.loot.drops.push(Pickup {
+        item: Item { id: 23, kind: Kind::Credits, tier: 0, count: 5 },
+        from: [x, z],
+        at: [x, 0., z],
+        born: 0.,
+    });
+    run.t = LAND;
+}
+
+#[test]
+fn a_real_kill_flies_lands_and_only_pays_once_even_across_a_retry() {
+    let mut run = campaign(Step::Breach);
+    let vent = &mut run.host[0];
+    (vent.x, vent.z, vent.t) = (0., 290., 4.);
+    run.kill(0);
+    run.kill(0);
+    assert_eq!(run.kills, 1);
+    assert_eq!(run.loot.drops.len(), 1);
+    let drop = run.loot.drops[0];
+    let [x, y, z] = drop.at;
+    assert_eq!(drop.item.kind, Kind::Credits);
+    assert!(z > 291. && z <= 292. && x.abs() < 0.5 && y == 0.);
+    assert_eq!(fields(&run, "drops")[0].get("kind").unwrap().text(), Some("credits"));
+    assert!(fields(&run, "receipts").is_empty());
+    run.player.x = x;
+    run.player.z = z;
+    run.t = LAND - crate::tick::DT;
+    run.sweep_loot();
+    assert_eq!(run.profile.haul.field.credits, 0);
+    run.paused = true;
+    run.tick(&Input::default());
+    assert_eq!(run.profile.haul.field.credits, 0);
+    run.paused = false;
+    run.tick(&Input::default());
+    assert_eq!(run.profile.haul.field.credits, drop.item.count);
+    assert_eq!(run.profile.haul.bank.credits, 0);
+    assert!(fields(&run, "drops").is_empty());
+    assert_eq!(fields(&run, "receipts")[0].get("id").unwrap().number(), Some(f64::from(drop.item.id)));
+    let save = run.saved.clone().unwrap();
+    assert!(save.claimed(drop.item.id));
+    run.dead = true;
+    run.act(&Act::Retry { flip_damage: false });
+    run.kill(0);
+    assert!(run.loot.drops.is_empty() && run.loot.receipts.is_empty());
+    run.mount(save, Step::Breach);
+    run.kill(0);
+    assert!(run.loot.drops.is_empty() && run.loot.receipts.is_empty());
+    assert_eq!(run.profile.haul.field.credits, drop.item.count);
+}
+
+#[test]
+fn one_bulwark_gives_resources_and_an_optional_kit_in_one_save() {
+    let mut run = campaign(Step::Vault);
+    run.enter(Step::Boss);
+    run.kill(0);
+    assert_eq!(run.step, Step::Exit);
+    let drops = &run.loot.drops;
+    let count = drops.len();
+    assert!((2..=3).contains(&count));
+    assert_eq!(drops[0].item.kind, Kind::Credits);
+    assert_eq!(drops[1].item.kind, Kind::Alloy);
+    assert!(drops[1].at[0] < drops[0].at[0]);
+    if let Some(kit) = drops.get(2) {
+        assert_eq!(kit.item.kind, Kind::Medkit);
+        assert_eq!(kit.item.count, 1);
+        assert!(kit.item.tier <= 4);
+        assert!(kit.at[0] > drops[0].at[0]);
+    }
+    let [x, _, z] = drops[0].at;
+    (run.player.x, run.player.z) = (x, z);
+    run.drain();
+    run.t = LAND;
+    run.sweep_loot();
+    run.sweep_loot();
+    assert!(run.loot.drops.is_empty());
+    assert_eq!(run.loot.receipts.len(), count);
+    assert_eq!(run.drain().iter().filter(|ev| matches!(ev, Event::Save { .. })).count(), 1);
+    run.t += RECEIPT_SECONDS;
+    run.sweep_loot();
+    assert!(!run.state_json().contains("\"loot\""));
+}
+
+#[test]
+fn the_shutter_and_a_breakable_rail_stop_pickups_until_they_open() {
+    let mut run = campaign(Step::Breach);
+    left_at(&mut run, 0., 283.4);
+    (run.player.x, run.player.z) = (0., 284.6);
+    assert!(run.landing([0., 283.4], 0.)[2] < 284.);
+    run.sweep_loot();
+    assert!(run.loot.receipts.is_empty());
+    run.age = 12.;
+    run.sweep_loot();
+    assert_eq!(run.loot.receipts.len(), 1);
+
+    let mut run = campaign(Step::Pad);
+    left_at(&mut run, -7., -96.72);
+    (run.player.x, run.player.z) = (-7., -95.28);
+    run.sweep_loot();
+    assert!(run.loot.receipts.is_empty());
+    run.blast_cover(-7., -96., 0.);
+    run.sweep_loot();
+    assert_eq!(run.loot.receipts.len(), 1);
+}
+
+#[test]
+fn the_disc_craters_height_distance_and_expiry_follow_mission_time() {
+    let mut run = campaign(Step::Pad);
+    assert_eq!(run.loot_floor(0., -101.), 0.122);
+    left_at(&mut run, 12., -111.);
+    run.blast_cover(12., -111., 0.);
+    (run.player.x, run.player.z) = (12. + REACH + 0.01, -111.);
+    run.sweep_loot();
+    assert_eq!(run.loot.drops[0].at[1], -0.36);
+    run.player.x = 12.;
+    run.player.motion.height = 0.8;
+    run.sweep_loot();
+    assert!(run.loot.receipts.is_empty());
+    run.player.motion.height = 0.;
+    run.t = LIFETIME;
+    run.sweep_loot();
+    assert!(run.loot.receipts.is_empty() && run.loot.drops.is_empty());
+    assert_eq!(run.profile.haul.field.credits, 0);
+}
+
+#[test]
+fn gear_bursts_preserve_the_latest_credit_receipt_and_its_merge_window() {
+    let mut field = Field::default();
+    let coin = |id| Item { id, kind: Kind::Credits, tier: 0, count: 4 };
+    field.receipt(coin(1), 1.);
+    for id in 2..=50 {
+        field.receipt(Item { id, kind: Kind::Medkit, tier: 1, count: 1 }, 1. + f64::from(id) / 60.);
+    }
+    assert_eq!(field.receipts.len(), MAX_RECEIPTS);
+    assert_eq!(field.receipts[0], Receipt { item: coin(1), at: 1. });
+    assert_eq!(field.receipts[1].item.id, 28);
+    field.receipt(coin(51), 3.);
+    assert_eq!(field.receipts.len(), MAX_RECEIPTS);
+    assert_eq!(field.receipts.last().unwrap().item, Item { count: 8, ..coin(51) });
+    assert!(field.receipts.windows(2).all(|pair| pair[0].at <= pair[1].at));
+}
+
+#[test]
+fn a_credit_chain_refreshes_the_latest_receipt_without_recounting_earlier_pickups() {
+    let mut field = Field::default();
+    let coin = |id| Item { id, kind: Kind::Credits, tier: 0, count: 4 };
+    field.receipt(coin(1), 1.);
+    field.receipt(Item { kind: Kind::Alloy, ..coin(2) }, 2.);
+    field.receipt(coin(3), 4.);
+    field.receipt(coin(4), 8.);
+    assert_eq!(field.receipts.len(), 2);
+    assert_eq!(field.receipts[0].item.kind, Kind::Alloy);
+    assert_eq!(field.receipts[1], Receipt { at: 8., item: Item { count: 12, ..coin(4) } });
+    field.receipt(coin(5), 13.);
+    assert_eq!(field.receipts[2].item.count, 4);
+}
+
+#[test]
+fn a_different_checkpoint_entry_and_kill_order_keep_the_same_rolls() {
+    let mut direct = campaign(Step::Pad);
+    let mut resumed = campaign(Step::Breach);
+    resumed.enter(Step::Emerge);
+    resumed.enter(Step::Pad);
+    assert_ne!(direct.host[0].id, resumed.host[0].id);
+    let generators = (direct.random, direct.scatter);
+    let count = direct.host.len();
+    for index in 0..count {
+        direct.drop_loot(index);
+        resumed.drop_loot(count - index - 1);
+    }
+    assert!(!direct.loot.drops.is_empty());
+    resumed.loot.drops.reverse();
+    assert_eq!(direct.loot.drops, resumed.loot.drops);
+    assert_eq!(generators, (direct.random, direct.scatter));
+}
+
+#[test]
+fn scripted_strafe_and_practice_never_grant_field_items() {
+    let mut run = campaign(Step::Breach);
+    run.fell(0);
+    assert!(run.loot.drops.is_empty());
+    run.profile.practice = true;
+    run.kill(4);
+    assert!(run.loot.drops.is_empty());
+    run.profile.practice = false;
+    run.profile.drill = true;
+    run.kill(5);
+    assert!(run.loot.drops.is_empty());
+}
+
+#[test]
+fn a_drop_touching_the_front_of_cover_can_be_reached_only_from_that_side() {
+    let mut run = campaign(Step::Pad);
+    // A skitter died 7 cm from a rail. Its centre is clear of the solid face
+    // but inside the extra 8 cm used to prevent pickups through the joints.
+    left_at(&mut run, -24.44, -118.59);
+    (run.player.x, run.player.z) = (-24.95, -119.57);
+    run.sweep_loot();
+    assert!(run.loot.receipts.is_empty());
+    (run.player.x, run.player.z) = (-24.95, -118.43);
+    run.sweep_loot();
+    assert_eq!(run.loot.receipts.len(), 1);
+    assert!(run.loot.drops.is_empty());
+}
+
+#[test]
+fn the_fletcher_pass_preserves_dorset_casualties_but_does_not_pay_for_them() {
+    let mut pass = campaign(Step::Pad);
+    let mut strike = campaign(Step::Pad);
+    pass.enter(Step::Strafe);
+    pass.advance_fletcher(6.3);
+    for index in 0..strike.host.len() {
+        strike.blast_soldier(index, 0., crate::casualty::Blast::Strike);
+    }
+    assert_eq!(pass.kills, 10);
+    assert_eq!(pass.kills, strike.kills);
+    assert!(pass.host.iter().all(|foe| foe.hp == 0. && foe.down_at.is_some()));
+    assert!(pass.loot.drops.is_empty());
+    assert!(!strike.loot.drops.is_empty());
+}
+
+#[test]
+fn all_sixty_eight_dorset_slots_keep_their_pre_relay_rolls() {
+    // Slots are local to Pad, including the two six-person relay groups and all three waves.
+    let heavy = [2, 4, 5, 9, 11, 14, 17, 20, 25, 29, 34, 38, 42, 45, 48, 51, 54, 57, 60, 63, 66];
+    for slot in 0..68 {
+        let old = if heavy.contains(&slot) { Enemy::Husk } else { Enemy::Skitter };
+        for name in ["Pilot", "Mara", "Kestrel", "Raum"] {
+            let payout = |enemy| roll::items(name, Step::Pad, 4 * slot, enemy);
+            assert_eq!(payout(Enemy::Soldier), payout(old), "{name} at slot {slot}");
+        }
+    }
+}

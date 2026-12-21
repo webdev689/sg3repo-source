@@ -106,7 +106,10 @@ def stage_files(files, cache, target, kit=None):
         out = scratch / "runtime"
         studio = studio_kit.held(files)
         if studio:
-            studio_kit.stage(studio, kit or studio_kit.cached(cache), out)
+            # The three new banner sheets can be staged without the 431 MB studio archive.
+            archive = kit or (cache / studio_kit.KIT["file"] if studio_kit.atlas_only(studio)
+                              else studio_kit.cached(cache))
+            studio_kit.stage(studio, archive, out, download=kit is None)
         separate = [row for row in files if row not in studio]
         if separate:
             packs = intake.read_rows("packs.tsv", "key")
@@ -177,7 +180,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", type=Path, required=True, help="The staged builds (intake.py --stage)")
     parser.add_argument("--kit", type=Path,
-                        help="Select the files the approved v15 ZIP holds into a new stage, rendering the v21 dialogue")
+                        help="Select the files the approved v15 ZIP holds into a new stage, rendering the banners and v21 dialogue")
     parser.add_argument("--to", help="The art Worker's address: put into its bucket each file it does not serve")
     parser.add_argument("--bucket", help="The art's R2 bucket, with --to")
     parser.add_argument("--cache", type=Path, help="The downloads' cache, with --to, where the stage is not there")

@@ -3,7 +3,7 @@ mod common;
 
 use common::{FIRE, IDLE, PLAIN, Rig};
 use mission::tables::Gun;
-use mission::traversal::{PACK, Travel};
+use mission::traversal::Travel;
 use mission::{Act, Command, Held, Input, Step};
 
 const RUN: Held = Held { z: 1.0, sprint: true, ..IDLE };
@@ -139,9 +139,15 @@ fn barricades_block_at_ground_level_carry_the_climber_and_release_a_falling_pilo
 fn optional_pack_survives_a_save_and_cannot_refire_until_recharged() {
     let mut rig = pilot();
     assert!(!rig.run.profile.boost_pack);
-    rig.run.player.x = PACK[0];
-    rig.run.player.z = PACK[1];
+    // Standing at the old rack can no longer grant a pack.
+    rig.run.player.x = -6.;
+    rig.run.player.z = 196.;
     rig.tick(IDLE);
+    assert!(!rig.run.profile.boost_pack);
+    rig.command(Command::SelectBoost);
+    rig.tick(IDLE);
+    rig.command(Command::Ordnance);
+    rig.ticks(144, IDLE);
     assert!(rig.run.profile.boost_pack);
     let save = rig.log.last_save();
     assert!(save.boost_pack);

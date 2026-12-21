@@ -9,7 +9,8 @@ import { canCall } from './supportCue.ts';
 import { replaySite } from '../records.ts';
 import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
-import { clamp, fragSteps, pi } from './shared.ts';
+import { throwEnabled } from './gear.ts';
+import { clamp, pi } from './shared.ts';
 
 /** A button: its label, centre, radius, and the key it presses. */
 export type Button = [string, number, number, number, string];
@@ -37,10 +38,13 @@ export const touchButtons = () => {
   arr.push([jump, 609, 302, 25, ' '], [movement?.low ? 'STAND' : run.sprint ? 'SLIDE' : 'LOW', 538, 351, 22, 'c']);
   if (run.gun) arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim'], ['R', 639, 353, 20, 'r']);
   if ((run.ammo.Gatling ?? null) !== null) arr.push(['SWAP', 589, 351, 20, 'x']);
-  const cast = canCall(run.step, !!profile.drill);
+  const cast =
+    canCall(run.step, !!profile.drill, run.support) &&
+    !!run.support?.selected &&
+    !run.support.flight &&
+    run.ordnance === 'ready';
   if (cast) arr.push(['CAST', 633, 245, 24, 'q']);
-  if (fragSteps.includes(run.step) || (profile.drill && ['throw', 'heavy'].includes(run.step)))
-    arr.push(['FRAG', 653, 189, 23, 'g']);
+  if (throwEnabled(run.step, profile.drill)) arr.push(['THROW', 653, 189, 23, 'g']);
   if (profile.drill && run.step !== 'inbound') arr.push(['HAND', 553, 227, 22, 'h']);
   if (
     readTag() ||
@@ -79,8 +83,8 @@ export function touchHud() {
   if (!phase || rescueCanMove(phase)) {
     const a = Array.from(touches.values()).find((t) => t.k === 'move'),
       x = a ? a.x : 80 + edge.l,
-      y = a ? a.y : 287 + edge.b;
-    disk(x, y, 34, '');
+      y = a ? a.y : 269 + edge.b;
+    disk(x, y, a ? 34 : 30, '');
     disk(a ? x + clamp(a.u - x, -30, 30) : x, a ? y + clamp(a.v - y, -30, 30) : y, 13, '');
   }
   for (const b of touchButtons()) disk(...spot(b), b[3], b[0]);

@@ -71,7 +71,7 @@ export function camera(): Camera {
     };
   }
   if (s === 'meeting') return { x: -3.25, y: 1.6, z: -10.2, yaw: 1.54, pitch: -0.008, fov: 0.93 - 0.18 * ease(u / 6) };
-  const bump = stable ? 0 : shake * (sin(t * 83) * 0.026 + sin(t * 121) * 0.018);
+  const bump = stable ? 0 : (prefs.shake ?? 1) * shake * (sin(t * 83) * 0.026 + sin(t * 121) * 0.018);
   // Pitch settles to the unmodified camera before the release transform.
   const beat = (a: number, d: number) => sin(pi * clamp((u - a) / d)) ** 2;
   const cast =

@@ -1,0 +1,186 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Ctx } from './frame.ts';
+import { edges, REF_SCREEN } from './screen.ts';
+import type { Run } from '../run.ts';
+import { drawCompass, heading, navigation, pins } from './compass.ts';
+
+function yard() {
+  return {
+    step: 'pad',
+    age: 10,
+    host: [],
+    p: { x: 0, z: -89, yaw: 0 },
+    walls: [],
+    cover: [],
+    sites: [
+      { x: -36, z: -114, linked: false, progress: 0, radius: 3 },
+      { x: 34, z: -129, linked: false, progress: 0, radius: 3 },
+    ],
+  } as unknown as Run;
+}
+
+test('the two ground relays keep their wrist IDs through selection, reordering, linking and extraction', () => {
+  const run = yard();
+  const first = navigation(run);
+  assert.deepEqual(
+    first.waypoints.map((m) => [m.id, m.distance, Math.sign(m.bearing)]),
+    [
+      [1, 44, -1],
+      [2, 53, 1],
+    ],
+  );
+  const chosen = navigation(run, 1);
+  assert.deepEqual(
+    chosen.waypoints.map((m) => [m.id, m.focus]),
+    [[2, true]],
+  );
+  run.p.x = 33;
+  run.p.z = -129;
+  run.sites[1]!.progress = 0.6;
+  assert.equal(navigation(run).current, run.sites[1]);
+  assert.equal(navigation(run).waypoints[0]!.progress, 0.6);
+  assert.equal(navigation(run).waypoints[0]!.id, 2);
+  run.sites[1]!.linked = true;
+  assert.deepEqual(
+    navigation(run, 1).waypoints.map((m) => m.id),
+    [1],
+  );
+  run.sites[0]!.linked = true;
+  run.p.x = 0;
+  run.p.z = -101;
+  assert.equal(navigation(run).ready, true);
+  assert.deepEqual(
+    navigation(run).waypoints.map((m) => [m.id, m.distance]),
+    [[0, 0]],
+  );
+  run.host = [
+    { t: 1, hp: 10, x: 0, z: -125 },
+    { t: 2, hp: 8, x: 5, z: -101 },
+  ] as Run['host'];
+  const contact = navigation(run);
+  assert.equal(contact.ready, false);
+  assert.deepEqual(
+    contact.waypoints.map((w) => [w.threat, w.distance]),
+    [['contact', 5]],
+  );
+});
+test('compass wraps north and separates coincident targets while preserving their bearings', () => {
+  const rad = Math.PI / 180;
+  assert.deepEqual(
+    [-1, 0, 359.75, 360, 361].map((a) => heading(a * rad)),
+    [359, 0, 0, 0, 1],
+  );
+  const waypoints = navigation(yard()).waypoints.map((m) => ({ ...m, bearing: rad }));
+  const marks = pins(359 * rad, waypoints);
+  assert.equal(marks[0]!.stem, 3);
+  assert.equal(marks[1]!.stem, 3);
+  assert.deepEqual(
+    marks.map((m) => m.x),
+    [-6, 12],
+  );
+  for (const direction of [-1, 1]) {
+    const behind = pins(-direction * 160 * rad, waypoints);
+    assert.ok(behind.every((m) => m.turn === direction && Math.abs(m.x) <= 122));
+    assert.equal(behind[1]!.x - behind[0]!.x, 18);
+    assert.ok(behind.some((m) => m.x === direction * 122));
+    // An in-view pin can round to the same edge pixel as an off-screen one.
+    const edge = waypoints.map((m) => ({ ...m, bearing: direction * (m.id === 1 ? 120 : 93.9) * rad }));
+    assert.ok(pins(0, edge).some((m) => m.turn === direction && m.x === direction * 122));
+  }
+});
+test('an interior compass pin leads around a bulkhead, using the next traversable point', () => {
+  const run = yard();
+  run.step = 'breach';
+  assert.equal(navigation(run).waypoints.length, 0, 'the vent ambush holds route guidance');
+  run.age = 15;
+  run.p.x = -13;
+  run.p.z = 198;
+  run.furthestZ = 196;
+  run.sites = [{ ...run.sites[0]!, x: -26, z: 196 }];
+  run.walls = [{ x: -21, z: 196, w: 1.45, d: 5.2, high: 4.83, kind: 'frag', broken: -1 }];
+  const wp = navigation(run).waypoints[0]!;
+  assert.equal(wp.bearing, Math.atan2(-3, 2));
+  assert.equal(wp.distance, 14);
+});
+
+test('the boss pin follows the Bulwark and the air strike retains the wrist transmat destination', () => {
+  const run = yard();
+  run.step = 'boss';
+  run.host = [{ kind: 'bulwark', x: 10, z: -89, t: 1, hp: 8 }] as Run['host'];
+  const target = navigation(run).waypoints[0]!;
+  assert.equal(target.threat, 'boss');
+  assert.equal(target.bearing, Math.PI / 2);
+  run.step = 'strafe';
+  assert.equal(navigation(run).waypoints[0]?.distance, 12);
+});
+
+test('a single slim compass band contains only direction letters and embedded waypoint IDs', () => {
+  const labels: { text: string; x: number; y: number }[] = [];
+  const ctx = {
+    save() {},
+    restore() {},
+    scale() {},
+    translate() {},
+    createLinearGradient() {
+      return { addColorStop() {} };
+    },
+    fillRect(x: number, y: number, w: number, h: number) {
+      assert.ok(x >= -136 && x + w <= 136 && y >= 12 && y + h <= 32);
+    },
+    fillText(text: string, x: number, y: number) {
+      labels.push({ text, x, y });
+    },
+  } as unknown as Ctx;
+  const screen = edges(REF_SCREEN);
+  const points = navigation(yard()).waypoints;
+  drawCompass(ctx, screen, 0, []);
+  assert.deepEqual(
+    labels.map((l) => l.text),
+    ['W', 'NW', 'N', 'NE', 'E'],
+  );
+  for (let deg = 0; deg < 360; deg++) {
+    labels.length = 0;
+    drawCompass(ctx, screen, (deg * Math.PI) / 180, points);
+    const ids = labels.filter((l) => l.text === '1' || l.text === '2');
+    assert.equal(ids.length, 2);
+    assert.ok(Math.abs(ids[0]!.x - ids[1]!.x) >= 18);
+    for (const label of labels) {
+      assert.ok(label.y >= 24 && label.y <= 27);
+      if (ids.includes(label)) continue;
+      assert.match(label.text, /^(N|NE|E|SE|S|SW|W|NW)$/);
+      assert.ok(ids.every((id) => Math.abs(label.x - id.x) >= 13));
+    }
+  }
+});
+
+test('a staged relay guard holds back the transmat bearing without disclosing a hidden enemy', () => {
+  const run = yard();
+  for (const site of run.sites) site.linked = true;
+  run.p.z = -101;
+  run.host = [{ t: -0.1, hp: 10, x: 5, z: -101 }] as Run['host'];
+  assert.deepEqual(navigation(run).waypoints, []);
+  assert.equal(navigation(run).ready, false);
+  run.host[0]!.t = 0;
+  assert.equal(navigation(run).waypoints[0]?.threat, 'contact');
+  run.host[0]!.hp = 0;
+  assert.equal(navigation(run).ready, true);
+  run.p.x = 2.7;
+  assert.equal(navigation(run).ready, true);
+  run.step = 'strafe';
+  assert.equal(navigation(run).ready, false);
+  run.step = 'extract';
+  assert.equal(navigation(run).ready, false);
+  run.p.x = 2.3;
+  assert.equal(navigation(run).ready, true);
+});
+
+test('the rescue map replaces the intake compass until the helper is free', () => {
+  const run = yard();
+  run.step = 'search';
+  run.p.z = 430;
+  run.rescue = { phase: 'carry', age: 0 };
+  assert.deepEqual(navigation(run).waypoints, []);
+  run.rescue = { phase: 'done', age: 4 };
+  assert.equal(navigation(run).waypoints.length, 1);
+});

@@ -16,7 +16,8 @@ const aqua = '#69f6ed',
   fire = '#ff532e',
   heat = '#ffca77';
 const tau = pi * 2;
-const soil = (x: number, z: number) => (hypot(x, z + 101) < 1.83 ? 0.122 : Raum.height(x, z) - craterDepth(x, z));
+const soil = (x: number, z: number) =>
+  run.step === 'breach' ? 0 : hypot(x, z + 101) < 1.83 ? 0.122 : Raum.height(x, z) - craterDepth(x, z);
 
 /** The physical release shares the arm's last frame. The arc's origin and destination
  * are captured once in the mission snapshot, even if the player starts sprinting. */
@@ -96,7 +97,14 @@ function footprint(x: number, z: number, kinetic: boolean, age: number) {
   // A narrow acquisition shaft blooms only once the beacon has planted itself.
   const strength = ease((age - callClock.land) / 0.2);
   const end = 1 - ease((age - callClock.land - 0.78) / 0.22);
-  if (end > 0) g.rod([x, y + 0.19, z], [x, y + 0.2 + strength * 52, z], (kinetic ? 0.052 : 0.027) * end, color, 5);
+  if (end > 0)
+    g.rod(
+      [x, y + 0.19, z],
+      [x, y + 0.2 + strength * (run.step === 'breach' ? 4.2 : 52), z],
+      (kinetic ? 0.052 : 0.027) * end,
+      color,
+      5,
+    );
   g.glow(x, y + 0.2, z, 1.6, color, (prefs.steady ? 0.4 : 0.72) * strength);
 }
 
@@ -222,10 +230,10 @@ export function fieldDrop() {
     const { slot, x, z, age } = flight;
     const left = max(0, callClock.impact - age);
     footprint(x, z, slot === 3, age);
-    if (run.thrown && age >= callClock.release) beacon(run.thrown, age, false);
+    if (run.thrown && age >= callClock.release) beacon(run.thrown, age, run.step === 'breach');
     if (age >= callClock.land) {
       if (slot === 2) airDrop(x, z, left);
-      else if (left < 0.34) {
+      else if (slot === 3 && left < 0.34) {
         const height = soil(x, z) + left * 128;
         g.rod([x, height, z], [x, height + 12, z], 0.16, '#fff5d9', 6);
         g.glow(x, height, z, 3.6, fire, prefs.steady ? 0.36 : 0.95);
@@ -234,4 +242,22 @@ export function fieldDrop() {
   }
   if (crate) supplies(crate.x, crate.z, impact?.slot === 2 ? impact.age : 2);
   if (impact?.slot === 3) strike(impact.x, impact.z, impact.age);
+  if (impact?.slot === 4 && impact.age < 0.55) {
+    // The link collapses upward as the pack locks onto the suit. There is no case.
+    const { x, z, age } = impact;
+    const t = age / 0.55;
+    const h = soil(x, z) + 0.1 + (prefs.steady ? 0.4 : t * 1.65);
+    const r = prefs.steady ? 0.5 : 0.88 * (1 - t) + 0.06;
+    g.glow(x, h, z, 1.85, aqua, (prefs.steady ? 0.32 : 0.75) * (1 - t));
+    for (let i = 0; i < 12; i++) {
+      const a = (i * tau) / 12;
+      g.rod(
+        [x + r * cos(a), h, z + r * sin(a)],
+        [x + r * cos(a + 0.39), h, z + r * sin(a + 0.39)],
+        0.04 * (1 - t),
+        aqua,
+        4,
+      );
+    }
+  }
 }

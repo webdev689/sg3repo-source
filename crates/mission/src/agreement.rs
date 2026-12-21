@@ -325,8 +325,15 @@ impl Pilot {
             return self.march();
         }
         let (x, z) = if step == Step::Breach && !self.run.profile.boost_pack {
-            let [x, z] = crate::traversal::PACK;
-            (x, z)
+            if self.run.support.flight.is_some() {
+                return Held::default();
+            }
+            if self.run.available_support()[3] {
+                let armed = self.run.support.selected == crate::support::BOOST;
+                self.command(if armed { Command::Ordnance } else { Command::SelectBoost });
+                return Held::default();
+            }
+            crate::support::RELAY.into()
         } else if step == Step::Breach && self.run.breach_at.is_none() {
             if self.run.near(-16.3, points[0][1]) < 0.6 {
                 let turn = clip(angle(-core::f64::consts::FRAC_PI_2 - me.yaw) / (2.2 * crate::tick::DT));

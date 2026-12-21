@@ -1,3 +1,4 @@
+import { commanderLevel } from '../platform/commanderCareer.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 // Sol Court's live commanders. Residents, recruits and their levels never enter this list.
 import type { City } from '../gpu/raumData.ts';
@@ -9,6 +10,8 @@ export interface CommanderPresence {
   readonly id: string;
   readonly name: string;
   readonly level: number;
+  /** Equipped banner, if supplied with the account's presence. */
+  readonly glyph?: number;
   /** Display text of the earned title resolved by the room, absent when unequipped. */
   readonly title?: string;
   readonly x: number;
@@ -133,7 +136,7 @@ function paint(ctx: Ink, spot: Spot) {
   const right = left + width;
   const words = left + side + 7;
   const middle = top + side / 2;
-  const level = Number.isFinite(person.level) ? Math.max(0, Math.min(100, Math.trunc(person.level))) : 0;
+  const level = commanderLevel(person.level);
   ctx.globalAlpha = spot.opacity;
   ctx.fillStyle = '#07111beb';
   ctx.beginPath();

@@ -12,6 +12,9 @@ use crate::tables::{Kind, RELEASE, STORES, Step};
 pub const GATLING: u32 = 1;
 pub const SUPPLY: u32 = 2;
 pub const STRIKE: u32 = 3;
+pub const BOOST: u32 = 4;
+/// The optional service link in the west breaker bay, mirrored in the wrist chart.
+pub const RELAY: [f64; 2] = [-8.5, 196.];
 pub const STRIKE_RADIUS: f64 = 8.;
 const RELEASE_AT: f64 = 0.66;
 const LOCK_AT: f64 = 1.39;
@@ -49,7 +52,13 @@ impl Run {
         self.support.expires.map(|until| if until - self.t > 1e-8 { until - self.t } else { 0. })
     }
 
-    /// Slot numbers on the wrist are one-based. The fourth bay is deliberately unassigned.
+    // The west aisle is clear of the central turbine and the demolition wall. The relay
+    // extends the vessel's link here, without requiring a trip through the well.
+    fn in_relay(&self) -> bool {
+        self.step == Step::Breach && (-13. ..=-5.).contains(&self.player.x) && self.near(RELAY[0], RELAY[1]) <= 6.5
+    }
+
+    /// Slot numbers on the wrist are one-based. The pack links to the calling suit only.
     #[must_use]
     pub fn available_support(&self) -> [bool; 4] {
         let support = &self.support;
@@ -62,7 +71,7 @@ impl Run {
             self.step == Step::Throw || self.profile.drill && self.step == Step::Heavy,
             field && delay[1] == 0. && support.supplies.is_none(),
             field && delay[2] == 0. && support.strikes > 0,
-            false,
+            !self.profile.boost_pack && !self.profile.practice && !self.profile.drill && (field || self.in_relay()),
         ]
     }
 
@@ -73,7 +82,8 @@ impl Run {
     pub(crate) fn disarm(&mut self) {
         if self.support.selected != 0 {
             self.support.selected = 0;
-            self.ordnance = if self.step == Step::Throw { Ordnance::Locked } else { Ordnance::Spent };
+            self.ordnance =
+                if matches!(self.step, Step::Throw | Step::Breach) { Ordnance::Locked } else { Ordnance::Spent };
         }
     }
 
@@ -82,6 +92,7 @@ impl Run {
             Command::SelectGatling => GATLING,
             Command::SelectSupply => SUPPLY,
             Command::SelectStrike => STRIKE,
+            Command::SelectBoost => BOOST,
             Command::CancelOrbital => {
                 self.disarm();
                 return true;
@@ -128,6 +139,9 @@ impl Run {
     /// Retrace the requested landing line to the last valid point in the yard. Supplies need
     /// clearance from standing panels and fuel cells. A strike can land directly on either.
     fn field_target(&self, slot: u32) -> [f64; 2] {
+        if slot == BOOST && !self.outside() {
+            return RELAY;
+        }
         let me = self.player;
         let (dx, dz) = (libm::sin(me.yaw), -libm::cos(me.yaw));
         let mut distance = clamp(20. + 24. * libm::sin(me.pitch), 4., 32.);
@@ -185,6 +199,11 @@ impl Run {
     }
 
     pub(crate) fn advance_beacon(&mut self, dt: f64, prev: f64) {
+        // An uncommitted indoor cast loses its link when leaving the bay. A launched
+        // beacon still resolves even if the caller moves out of range.
+        if self.support.selected == BOOST && self.step == Step::Breach && !self.in_relay() {
+            self.disarm();
+        }
         if let Some(impact) = &mut self.support.impact {
             impact.age += dt;
             if impact.age + 1e-8 >= 1.25 {
@@ -219,7 +238,13 @@ impl Run {
                 self.thrown = None;
                 self.ordnance = Ordnance::Spent;
                 self.support.impact = Some(Flight { age: 0., ..flight });
-                if flight.slot == SUPPLY {
+                if flight.slot == BOOST {
+                    // The transmat fits the suit directly. No item enters the world or the loot ledger.
+                    self.profile.boost_pack = true;
+                    self.sound("equip");
+                    self.com("Boost pack online. Jump again in midair to ignite.".into(), 4.0, "Suit");
+                    self.save();
+                } else if flight.slot == SUPPLY {
                     self.support.supplies = Some([flight.x, flight.z]);
                     self.shake = max(self.shake, 0.14);
                 } else {
@@ -265,7 +290,7 @@ impl Run {
             }
             let standing = foe.hp > 0.;
             if foe.kind == Kind::Soldier {
-                self.blast_soldier(index, distance, true);
+                self.blast_soldier(index, distance, crate::casualty::Blast::Strike);
             } else if standing {
                 self.kill(index);
             }
@@ -306,7 +331,7 @@ impl Run {
                 out.null(key);
             }
         }
-        let target = matches!(support.selected, SUPPLY | STRIKE).then(|| self.field_target(support.selected));
+        let target = matches!(support.selected, SUPPLY | STRIKE | BOOST).then(|| self.field_target(support.selected));
         for (key, point) in [("target", target), ("crate", support.supplies)] {
             if let Some([x, z]) = point {
                 out.open(key, "{");
