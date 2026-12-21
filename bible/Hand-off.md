@@ -66,6 +66,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   2D layer is a canvas the browser stacks, so a frame copies nothing the size of the screen; read backs never wait on
   the GPU; and `?perf` times every GPU pass. Measured only with a software GPU. A touch screen's battery saver draws at
   most 30 frames a second ([[Touch Screens Get a Battery Saver]]).
+- **The navmesh** ([[The Navmesh]]): No Shores' navmesh is a crate of its own, and the wreck bakes from the lane,
+  ledges, walls and cover ChatGPT's grid reads, the same to the bit in the room and the page. Nothing in play paths on
+  it yet: whether the wreck's foes leave the grid is the owner's pick, from their routes side by side.
 - **The game is live** ([[Everything Merges and Deploys]]): each push to main deploys the accounts, the rooms, the art,
   the game at `stargrim.com/play/`, which plays online in them, and ChatGPT's website at the root, which says what the
   game is and where it stands ([[Deploying]], [[The Website]]); stargrim.pages.dev and www send to the domain

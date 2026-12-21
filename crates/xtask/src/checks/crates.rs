@@ -41,7 +41,13 @@ pub const CRATES: &[CrateRule] = &[
         unsafe_code: Some(DOOR),
         no_std: false,
     },
-    CrateRule { name: "mission", workspace: &["rules"], outside: &["libm"], unsafe_code: None, no_std: true },
+    CrateRule {
+        name: "mission",
+        workspace: &["navmesh", "rules"],
+        outside: &["libm"],
+        unsafe_code: None,
+        no_std: true,
+    },
     CrateRule { name: "navmesh", workspace: &[], outside: &["libm"], unsafe_code: None, no_std: true },
     CrateRule {
         name: "mission-wasm",
