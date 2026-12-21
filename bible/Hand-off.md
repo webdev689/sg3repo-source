@@ -12,6 +12,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   Carry open asset or integration gaps forward, including work that exists only in a review package.
 - Apply [[Stargrim Reuse Law]] to each change. Verify the approved source and test its live connection.
 - Apply [[Stargrim UI Consistency Law]] to every UI change. Use Starfarer UI 05 R5 for menus and inspection.
+- **Untie the shared systems from the intro** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the rules ask
+  for the intro's steps 171 times in 23 files, and the page 283 times in 54 (`checks/intro.rs`), and those counts may
+  only fall. Next: grenades, loot, orbital support, foes, movement, then the HUD and the menus, one to a pull request,
+  with the pilot's fingerprint unchanged; then a test mission that runs them without the intro.
 - Starfarer reads all four trait slots stored by v18 (handling, field skill, habit and conditioning).
   [[Game Design]] specifies three traits. Keep the live record intact until the owner resolves the difference.
   The ID separates injury history, fitted bionics, active effects and training. Debrief settles new injuries
