@@ -420,7 +420,8 @@ impl Run {
         let was = vital_echo(foe, j, t);
         foe.echo.get_or_insert([None; 3])[j] = Some(Echo { was, born: t });
         foe.parts[j] -= damage;
-        foe.hp -= damage;
+        // Its health is its organs': counted apart, uneven damage leaves a sliver no organ is left to take.
+        foe.hp = foe.parts.iter().sum();
         let [x, y, z] = at;
         if foe.parts[j] == 0.0 {
             if j < 2 {

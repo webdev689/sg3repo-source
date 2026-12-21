@@ -10,7 +10,7 @@ use mission::foes::{bulwark_pose, bulwark_sites};
 use mission::parts::{Rage, Stain, Status, Volley};
 use mission::poses::{hooks_at, points_at};
 use mission::tables::{BULWARK_ASPECT, BULWARK_FOOT, Gun, Kind, Step};
-use mission::{Command, Held, Options};
+use mission::{Act, Command, Held, Options};
 
 const DT: f64 = 1.0 / 60.0;
 
@@ -158,6 +158,34 @@ fn break_part(rig: &mut Rig, j: usize) {
             rig.run.rounds(Gun::Gatling)
         );
     }
+}
+
+/// Uneven damage once left the boss a sliver of health and no organ to take it from.
+#[test]
+fn a_fitted_weapon_whose_damage_is_uneven_fells_the_bulwark_with_its_last_organ() {
+    let mut rig = Rig::kestrel(Options { assist: true, story: true, steady: true });
+    rig.start(Step::Vault);
+    rig.run.player.z = -65.0;
+    rig.enter(Step::Boss);
+    rig.act(&Act::Pause);
+    rig.act(&Act::Armory { foundry: Gun::Crimson, variant: 1, sight: 0 });
+    rig.act(&Act::Pause);
+    for j in 0..3 {
+        let mut left = ticks(60.0);
+        while rig.run.host[0].parts[j] > 0.0 {
+            // Held off at its cooldown, and the player kept whole: only the damage is under test.
+            rig.run.host[0].cool = 2.0;
+            rig.run.player.hp = 100.0;
+            for nest in &mut rig.run.brood {
+                nest.cancelled = Some(rig.run.t);
+            }
+            track(&mut rig, j);
+            rig.tick(Held { aim: true, ..FIRE });
+            left -= 1;
+            assert!(left > 0, "organ {j} holds {:?}", rig.run.host[0].parts);
+        }
+    }
+    assert_eq!((rig.run.host[0].hp, rig.run.step), (0.0, Step::Exit));
 }
 
 #[test]
