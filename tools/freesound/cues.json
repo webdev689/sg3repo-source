@@ -43,9 +43,8 @@
     {
       "id": "scrape",
       "use": "Movement: slide",
-      "query": "scrape",
-      "seconds": [0.3, 5],
-      "keep": true
+      "query": "boot slide",
+      "seconds": [0.3, 3]
     },
     {
       "id": "cloth",
@@ -92,9 +91,8 @@
     {
       "id": "plasma",
       "use": "Weapons: crimson discharge",
-      "query": "laser blast",
-      "seconds": [0.3, 5],
-      "keep": true
+      "query": "plasma shot",
+      "seconds": [0.2, 2]
     },
     {
       "id": "rotary",
@@ -288,9 +286,8 @@
     {
       "id": "pain",
       "use": "Bodies and creatures: pain response",
-      "query": "male grunt pain",
-      "seconds": [0.19, 1.9],
-      "keep": true
+      "query": "grunt pain",
+      "seconds": [0.15, 1.5]
     },
     {
       "id": "death",
@@ -396,9 +393,8 @@
     {
       "id": "door",
       "use": "Vehicles and materials: door and gate",
-      "query": "sci fi door",
-      "seconds": [0.39, 2.3],
-      "keep": true
+      "query": "scifi door",
+      "seconds": [0.5, 3]
     },
     {
       "id": "warp",
@@ -485,8 +481,7 @@
       "id": "heal",
       "use": "Interface: recovery",
       "query": "heal",
-      "seconds": [0.5, 6],
-      "keep": true
+      "seconds": [0.4, 3]
     },
     {
       "id": "shimmer",
@@ -541,79 +536,68 @@
     {
       "id": "hull.ductLeft",
       "use": "In the Deep Reach wreck, first contact: a crawl through the duct, to the left",
-      "query": "crawling",
-      "seconds": [1, 10],
-      "keep": true
+      "query": "duct",
+      "seconds": [1, 8]
     },
     {
       "id": "hull.ductRight",
       "use": "In the Deep Reach wreck, first contact: a crawl through the duct, to the right",
-      "query": "duct",
-      "seconds": [1, 10],
-      "keep": true
+      "query": "vent metal",
+      "seconds": [1, 8]
     },
     {
       "id": "hull.ventWest",
       "use": "In the Deep Reach wreck, first contact: a vent cover knocked, west",
-      "query": "metal rattle",
-      "seconds": [0.5, 5],
-      "keep": true
+      "query": "grate",
+      "seconds": [0.4, 4]
     },
     {
       "id": "hull.ventEast",
       "use": "In the Deep Reach wreck, first contact: a vent cover knocked, east",
-      "query": "metal rattle",
-      "seconds": [0.5, 5],
-      "keep": true
+      "query": "metal fall",
+      "seconds": [0.4, 4]
     },
     {
       "id": "hull.doorHit1",
       "use": "In the Deep Reach wreck, first contact: the first blow on the door",
-      "query": "metal door bang",
-      "seconds": [0.38, 2.3],
-      "keep": true
+      "query": "door bang",
+      "seconds": [0.3, 3]
     },
     {
       "id": "hull.doorHit2",
       "use": "In the Deep Reach wreck, first contact: the second blow on the door",
-      "query": "metal door bang",
-      "seconds": [0.26, 1.6],
-      "keep": true
+      "query": "door kick",
+      "seconds": [0.3, 3]
     },
     {
       "id": "hull.doorHit3",
       "use": "In the Deep Reach wreck, first contact: the third blow on the door",
-      "query": "metal door bang",
-      "seconds": [0.68, 4.1],
-      "keep": true
+      "query": "metal slam",
+      "seconds": [0.5, 4]
     },
     {
       "id": "hull.doorHit4",
       "use": "In the Deep Reach wreck, first contact: the fourth blow on the door",
-      "query": "metal door bang",
-      "seconds": [0.32, 1.9],
-      "keep": true
+      "query": "metal thud",
+      "seconds": [0.3, 3]
     },
     {
       "id": "hull.doorHit5",
       "use": "In the Deep Reach wreck, first contact: the fifth blow on the door",
-      "query": "metal door bang",
-      "seconds": [0.33, 2.0],
-      "keep": true
+      "query": "metal impact",
+      "seconds": [0.3, 3]
     },
     {
       "id": "hull.doorBreak",
       "use": "In the Deep Reach wreck, first contact: the door breaking open",
       "query": "door break",
-      "seconds": [0.7, 6],
-      "keep": true
+      "seconds": [0.6, 5]
     },
     {
       "id": "hull.doorRush",
       "use": "In the Deep Reach wreck, first contact: the rush through the broken door",
-      "query": "monster run",
-      "seconds": [1, 8],
-      "keep": true
+      "query": "stampede",
+      "seconds": [1, 8]
     },
     {
       "id": "hull.hullFlex",
@@ -639,29 +623,349 @@
       "id": "hull.looseGlass",
       "use": "In the Deep Reach wreck, first contact: loose glass shifting",
       "query": "glass shards",
-      "seconds": [0.76, 4.6],
-      "keep": true
+      "seconds": [0.5, 4]
     },
     {
       "id": "hull.hatchDrag",
       "use": "In the Deep Reach wreck, first contact: a hatch dragged",
-      "query": "metal drag",
-      "seconds": [1.29, 7.7],
-      "keep": true
+      "query": "metal scrape",
+      "seconds": [1, 8]
     },
     {
       "id": "hull.wireSnap",
       "use": "In the Deep Reach wreck, first contact: a wire snapping",
-      "query": "snap",
-      "seconds": [0.3, 4],
-      "keep": true
+      "query": "cable snap",
+      "seconds": [0.2, 3]
     },
     {
       "id": "hull.nestRustle",
       "use": "In the Deep Reach wreck, first contact: the nest rustling",
-      "query": "rustle",
-      "seconds": [1, 8],
-      "keep": true
+      "query": "insects",
+      "seconds": [1, 10]
+    },
+    {
+      "id": "dialogue.static",
+      "use": "Dialogue: radio static",
+      "query": "radio static",
+      "seconds": [0.4, 4]
+    },
+    {
+      "id": "dialogue.lattice",
+      "use": "Dialogue: a Lattice screech",
+      "query": "alien screech",
+      "seconds": [0.6, 4]
+    },
+    {
+      "id": "dialogue.scream",
+      "use": "Dialogue: a man screams",
+      "query": "man scream",
+      "seconds": [0.5, 4]
+    },
+    {
+      "id": "dialogue.screech",
+      "use": "Dialogue: a distant screech",
+      "query": "monster screech",
+      "seconds": [0.5, 4]
+    },
+    {
+      "id": "survey.room",
+      "use": "Rooms: the open air on the flight over Raum",
+      "query": "desert wind",
+      "seconds": [15, 120]
+    },
+    {
+      "id": "raum.transmit",
+      "use": "Sol Court: the transmat beam",
+      "query": "teleport",
+      "seconds": [1.5, 6]
+    },
+    {
+      "id": "body.knee",
+      "use": "Bodies: a knee or body weight hits the deck",
+      "query": "body fall",
+      "seconds": [0.15, 2]
+    },
+    {
+      "id": "body.hand",
+      "use": "Bodies: a palm slaps the deck",
+      "query": "hand slap",
+      "seconds": [0.1, 1.5]
+    },
+    {
+      "id": "body.drag",
+      "use": "Bodies: a body dragged",
+      "query": "dragging body",
+      "seconds": [0.5, 5]
+    },
+    {
+      "id": "body.buckle",
+      "use": "Bodies: a buckle or strap",
+      "query": "buckle",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "body.drip",
+      "use": "Bodies: blood drips",
+      "query": "blood drip",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "rescue.arc",
+      "use": "The rescue: a live cable sparks",
+      "query": "electric spark",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "rescue.cable",
+      "use": "The rescue: the live cable hums, a loop",
+      "query": "electric hum",
+      "seconds": [4, 60]
+    },
+    {
+      "id": "rescue.blast",
+      "use": "The rescue: the hull is breached",
+      "query": "explosion metal",
+      "seconds": [1.5, 7]
+    },
+    {
+      "id": "rescue.debris",
+      "use": "The rescue: debris rains down",
+      "query": "debris",
+      "seconds": [1, 8]
+    },
+    {
+      "id": "blade.draw",
+      "use": "Honorblade: drawn",
+      "query": "sword draw",
+      "seconds": [0.3, 2.5]
+    },
+    {
+      "id": "blade.hum",
+      "use": "Honorblade: its charge, a loop under the draw",
+      "query": "lightsaber hum",
+      "seconds": [2, 30]
+    },
+    {
+      "id": "blade.sheathe",
+      "use": "Honorblade: put away",
+      "query": "sword sheath",
+      "seconds": [0.3, 2]
+    },
+    {
+      "id": "blade.light",
+      "use": "Honorblade: a quick cut or a strike",
+      "query": "sword swing",
+      "seconds": [0.15, 1.2]
+    },
+    {
+      "id": "blade.heavy",
+      "use": "Honorblade: the heavy strike and the plunge",
+      "query": "heavy swing",
+      "seconds": [0.3, 2]
+    },
+    {
+      "id": "blade.lunge",
+      "use": "Honorblade: the sprinting lunge",
+      "query": "fast whoosh",
+      "seconds": [0.3, 1.5]
+    },
+    {
+      "id": "blade.impact",
+      "use": "Honorblade: it bites",
+      "query": "sword hit",
+      "seconds": [0.1, 1.5]
+    },
+    {
+      "id": "shot.Claret",
+      "use": "Crimson weapons: the Claret fires",
+      "query": "plasma gun",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Sanguine",
+      "use": "Crimson weapons: the Sanguine fires",
+      "query": "plasma cannon",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Rouge",
+      "use": "Crimson weapons: the Rouge fires",
+      "query": "energy gun",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Insurgent",
+      "use": "Crimson weapons: the Insurgent fires",
+      "query": "blaster",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Carmine",
+      "use": "Crimson weapons: the Carmine fires",
+      "query": "pistol shot",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Horizon",
+      "use": "Jovian weapons: the Horizon fires",
+      "query": "laser shot",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Firmament",
+      "use": "Jovian weapons: the Firmament fires",
+      "query": "laser gun",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Oracle",
+      "use": "Jovian weapons: the Oracle fires",
+      "query": "laser rifle",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Warden",
+      "use": "Jovian weapons: the Warden fires",
+      "query": "laser blaster",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Undertow",
+      "use": "Jovian weapons: the Undertow fires",
+      "query": "handgun",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Furrow",
+      "use": "Saturnian weapons: the Furrow fires",
+      "query": "railgun",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Thresher",
+      "use": "Saturnian weapons: the Thresher fires",
+      "query": "scifi cannon",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Solstice",
+      "use": "Saturnian weapons: the Solstice fires",
+      "query": "electric shot",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Sickle",
+      "use": "Saturnian weapons: the Sickle fires",
+      "query": "scifi shotgun",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Equinox",
+      "use": "Saturnian weapons: the Equinox fires",
+      "query": "gunshot",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Sentry",
+      "use": "Dorset weapons: the Sentry fires",
+      "query": "rifle shot",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Barrage",
+      "use": "Dorset weapons: the Barrage fires",
+      "query": "machine gun",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Longwatch",
+      "use": "Dorset weapons: the Longwatch fires",
+      "query": "sniper",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Breacher",
+      "use": "Dorset weapons: the Breacher fires",
+      "query": "shotgun",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "shot.Marshal",
+      "use": "Dorset weapons: the Marshal fires",
+      "query": "revolver",
+      "seconds": [0.15, 3]
+    },
+    {
+      "id": "reload.crimsonVent",
+      "use": "Reloads: a Crimson gun vents its heat",
+      "query": "steam release",
+      "seconds": [0.5, 3]
+    },
+    {
+      "id": "reload.cellOut",
+      "use": "Reloads: a Jovian cell comes out",
+      "query": "scifi reload",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "reload.cellIn",
+      "use": "Reloads: a Jovian cell seats",
+      "query": "battery insert",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "reload.coil",
+      "use": "Reloads: a Saturnian coil charges",
+      "query": "charge up",
+      "seconds": [0.3, 3]
+    },
+    {
+      "id": "reload.coilLock",
+      "use": "Reloads: a Saturnian coil releases and locks",
+      "query": "latch",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "reload.magOut",
+      "use": "Reloads: a Dorset magazine out",
+      "query": "magazine eject",
+      "seconds": [0.05, 2]
+    },
+    {
+      "id": "reload.magIn",
+      "use": "Reloads: a Dorset magazine seats",
+      "query": "magazine insert",
+      "seconds": [0.05, 2]
+    },
+    {
+      "id": "reload.bolt",
+      "use": "Reloads: a Dorset bolt cycles",
+      "query": "rifle bolt",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "reload.slide",
+      "use": "Reloads: a pistol slide",
+      "query": "pistol cock",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "reload.cylinder",
+      "use": "Reloads: the Marshal, its cylinder opens and locks",
+      "query": "revolver spin",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "reload.brass",
+      "use": "Reloads: the Marshal, brass hits the floor",
+      "query": "shell casing",
+      "seconds": [0.2, 2.5]
+    },
+    {
+      "id": "reload.loader",
+      "use": "Reloads: the Marshal, rounds go in",
+      "query": "revolver reload",
+      "seconds": [0.1, 2.5]
     }
   ]
 }
