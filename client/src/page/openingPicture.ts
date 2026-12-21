@@ -2,7 +2,7 @@
 // drawn across the player's canvas at the screen's own size with its pixels square and even, where the page's own
 // scaling, at a factor that is seldom whole, made some film pixels wider than others and the pans crawl. The page
 // sizes the canvas to cover the screen, cut a little at its edges. Its device is the opening's alone, given back when
-// it ends, before the game's thread asks for its own.
+// it ends.
 import { fitted } from '../platform/canvasSize.ts';
 import { CRISP } from '../platform/crisp.ts';
 import { GPU_ANSWER_MS, inTime } from '../platform/gpuAnswer.ts';

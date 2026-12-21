@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ClockSaid } from '../platform/messages.ts';
 import { type Audio, AUDIO_LATENCY_S, MOST_RATE, openAudio, type Scored, SoundHost } from './sound.ts';
 
 /** An audio context as the host uses it, resting until woken, which records what is asked of it in `calls`. */
 class FakeAudio extends EventTarget {
   readonly calls: string[] = [];
-  readonly currentTime = 2;
-  readonly baseLatency = 0.005;
   state: AudioContextState = 'suspended';
 
   resume(): Promise<void> {
@@ -48,15 +45,10 @@ function fakeScore() {
   return { score, asked };
 }
 
-test('the audio is made at the first key or press, woken where it rests, and its clock told the game', () => {
+test('the audio is made at the first key or press, and woken where it rests', () => {
   const { audio, calls } = fakeAudio();
-  const told: ClockSaid[] = [];
   let made = 0;
-  const host = new SoundHost(
-    (clock) => told.push(clock),
-    () => (made++, audio),
-    () => 5000,
-  );
+  const host = new SoundHost(() => (made++, audio));
   host.heard({ type: 'mousemove' });
   host.heard({ type: 'keyup' });
   host.heard({ type: 'pointermove' });
@@ -64,7 +56,6 @@ test('the audio is made at the first key or press, woken where it rests, and its
   host.heard({ type: 'keydown' });
   assert.equal(made, 1);
   assert.deepEqual(calls, ['resume']);
-  assert.deepEqual(told.at(-1), { time: 2, at: 5000, running: true, step: 0.005 });
   host.heard({ type: 'mousedown' });
   assert.equal(made, 1, 'made once');
   assert.deepEqual(calls, ['resume'], 'one running is not woken again');
@@ -73,38 +64,16 @@ test('the audio is made at the first key or press, woken where it rests, and its
 test('a finger wakes the sound as it touches, as the reference wakes its score, or as it lifts', () => {
   for (const type of ['pointerdown', 'pointerup']) {
     let made = 0;
-    const host = new SoundHost(
-      () => undefined,
-      () => (made++, fakeAudio().audio),
-      () => 0,
-    );
+    const host = new SoundHost(() => (made++, fakeAudio().audio));
     host.heard({ type });
     assert.equal(made, 1, type);
   }
 });
 
-test('the clock is told every sixty page frames, and only once there is audio', () => {
-  const { audio } = fakeAudio();
-  const told: ClockSaid[] = [];
-  const host = new SoundHost(
-    (clock) => told.push(clock),
-    () => audio,
-    () => 0,
-  );
-  for (let frame = 0; frame < 60; frame++) host.frame();
-  assert.equal(told.length, 0, 'no audio before a gesture, no clock');
-  host.heard({ type: 'keydown' });
-  for (let frame = 0; frame < 60; frame++) host.frame();
-  assert.equal(told.length, 2);
-});
-
 test('a page without Web Audio plays the game silent, and lets the press through', () => {
-  const host = new SoundHost(
-    () => assert.fail('no clock without audio'),
-    () => {
-      throw new ReferenceError('AudioContext is not defined');
-    },
-  );
+  const host = new SoundHost(() => {
+    throw new ReferenceError('AudioContext is not defined');
+  });
   const warned = console.warn;
   console.warn = () => undefined;
   try {
@@ -118,10 +87,7 @@ test('a page without Web Audio plays the game silent, and lets the press through
 test('once the game has stopped its sound is shut, and no press wakes it again', () => {
   const { audio, calls } = fakeAudio();
   let made = 0;
-  const host = new SoundHost(
-    () => undefined,
-    () => (made++, audio),
-  );
+  const host = new SoundHost(() => (made++, audio));
   host.heard({ type: 'keydown' });
   host.close();
   host.heard({ type: 'keydown' });
@@ -156,12 +122,7 @@ test("the page's audio makes 20 ms of sound ahead, at the device's rate up to 48
 test("the mission's score plays on the page's one audio, and is asked what the game asks", () => {
   const { audio } = fakeAudio();
   const { score, asked } = fakeScore();
-  const host = new SoundHost(
-    () => undefined,
-    () => audio,
-    () => 0,
-    score,
-  );
+  const host = new SoundHost(() => audio, score);
   host.run([{ kind: 'cue', name: 'title' }]);
   host.heard({ type: 'keydown' });
   host.heard({ type: 'mousedown' });
@@ -190,12 +151,7 @@ test("the mission's score plays on the page's one audio, and is asked what the g
 
 test('the score pauses while the page is hidden or the game pauses it, and plays on once neither holds', () => {
   const { score, asked } = fakeScore();
-  const host = new SoundHost(
-    () => undefined,
-    () => fakeAudio().audio,
-    () => 0,
-    score,
-  );
+  const host = new SoundHost(() => fakeAudio().audio, score);
   host.hidden(true);
   host.run([{ kind: 'pause', paused: false }]);
   host.hidden(false);
@@ -211,12 +167,7 @@ test('the score pauses while the page is hidden or the game pauses it, and plays
 
 test('the host carries caption offsets and silence to the same score while suspended', () => {
   const { score, asked } = fakeScore();
-  const host = new SoundHost(
-    () => undefined,
-    () => fakeAudio().audio,
-    () => 0,
-    score,
-  );
+  const host = new SoundHost(() => fakeAudio().audio, score);
   const line = { speaker: 'Venn', text: 'Easy.', duration: 1, channel: 'near' } as const;
   host.run([
     { kind: 'blurb', line, offset: 0.35 },
@@ -230,29 +181,21 @@ test('the host carries caption offsets and silence to the same score while suspe
   ]);
 });
 
-test('the crossing sounds on the unlocked opening clock before another press and closes it only once', () => {
+test("the crossing sounds on the opening's audio before another press and closes it only once", () => {
   const { audio, calls } = fakeAudio();
   const { score, asked } = fakeScore();
-  const times: ClockSaid[] = [];
-  const host = new SoundHost(
-    (clock) => times.push(clock),
-    () => assert.fail('a second context'),
-    () => 1000,
-    score,
-  );
+  const host = new SoundHost(() => assert.fail('a second context'), score);
   host.adopt(audio);
   host.adopt(audio);
   host.run([
     { kind: 'cue', name: 'title' },
     { kind: 'fx', voice: 'flyby', pan: 0 },
   ]);
-  host.frame();
   assert.deepEqual(asked, [
     ['unlock', audio],
     ['cue', 'title'],
     ['fx', 'flyby', 0],
   ]);
-  assert.equal(times[0]?.time, audio.currentTime);
   host.heard({ type: 'pointerdown' });
   host.close();
   host.close();

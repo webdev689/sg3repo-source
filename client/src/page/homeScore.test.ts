@@ -146,12 +146,7 @@ test('preloading preserves Venn’s line, flight ends it and the court tracks on
   };
   // Hold back the music banks. Even before the decode completes, the cut has to silence the last line.
   const score = new Score(() => new Promise<ArrayBuffer>(() => undefined));
-  const host = new SoundHost(
-    () => undefined,
-    () => context as unknown as Audio,
-    () => 0,
-    score,
-  );
+  const host = new SoundHost(() => context as unknown as Audio, score);
   host.heard({ type: 'keydown' });
   assert.equal(score.state().error, '');
   const line = { speaker: 'Venn', text: 'Easy.', duration: 1, channel: 'near' } as const;

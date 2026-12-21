@@ -65,7 +65,7 @@ export function noteShot(
   history.set(next, shots);
 }
 
-// Testground shotKick.ts. The sum of closed-form spring impulses is independent
+// The sum of closed-form spring impulses is independent
 // of presentation rate, including a burst which crossed a skipped frame.
 const degree = Math.PI / 180;
 function stray(seed: number, frame: number, axis: number) {

@@ -1,7 +1,6 @@
 // The page's side of the game's sound: its one audio context, made and woken by the player's first key or press, as a
-// browser lets sound start only then, and its clock told to the game's thread, which leads it (`SoundOut`). The game
-// sends what to play; the page plays it, the mission's score among it.
-import { type ClockSaid, type ScoreCommand, unhandled } from '../platform/messages.ts';
+// browser lets sound start only then. The game sends what to play; the page plays it, the mission's score among it.
+import { type ScoreCommand, unhandled } from '../platform/messages.ts';
 import { loadEarly } from './audioBank.ts';
 import { Score, type ScoreAudio } from './score.ts';
 
@@ -12,8 +11,6 @@ export const AUDIO_LATENCY_S = 0.02;
 /** The fastest rate the page's audio runs at, hertz: as fast as hearing needs. A device set faster would make every
  *  sound's work two or four times as much. */
 export const MOST_RATE = 48_000;
-/** Page frames between the clock's tellings, so the game's reckoning of it never drifts far. */
-const CLOCK_EVERY = 60;
 
 /** The page's audio made by `make`: at AUDIO_LATENCY_S, at the device's own rate up to MOST_RATE, the browser
  *  resampling past it; as it comes where a browser takes neither ask. */
@@ -40,7 +37,7 @@ export const wakesSound = (event: { readonly type: string }): boolean =>
   ['keydown', 'mousedown', 'pointerdown', 'pointerup'].includes(event.type);
 
 /** The audio as the host uses it, and the score plays on it. */
-export type Audio = ScoreAudio & Pick<AudioContext, 'baseLatency' | 'close'>;
+export type Audio = ScoreAudio & Pick<AudioContext, 'close'>;
 
 /** The mission's score as the host plays it. */
 export type Scored = Pick<
@@ -65,33 +62,25 @@ export class SoundHost {
   private silent = false;
   /** Whether the game has stopped: the sound is shut for good, and no press wakes it. */
   private closed = false;
-  private frames = 0;
   /** Whether the page is hidden, and whether the game has paused the score: either pauses it. */
   private pageHidden = false;
   private gamePaused = false;
-  private readonly tell: (clock: ClockSaid) => void;
   private readonly make: () => Audio;
-  private readonly epoch: () => number;
   private readonly score: Scored;
 
-  /** A host telling the game its clock through `tell`, its audio made by `make`, its time `epoch` milliseconds,
-   *  playing the mission's `score`. */
+  /** A host whose audio is made by `make`, playing the mission's `score`. */
   constructor(
-    tell: (clock: ClockSaid) => void,
     make: () => Audio = () => openAudio((options) => new AudioContext(options)),
-    epoch: () => number = () => performance.timeOrigin + performance.now(),
     score: Scored = new Score(loadEarly()),
   ) {
-    [this.tell, this.make, this.epoch, this.score] = [tell, make, epoch, score];
+    [this.make, this.score] = [make, score];
   }
 
-  /** The title already unlocked this clock. Warm the game during the fade and send the time on its first frame. */
+  /** The title already unlocked this audio: the score warms on it during the fade. */
   adopt(audio: Audio): void {
     if (this.closed || this.audio) return;
     this.audio = audio;
-    audio.addEventListener('statechange', () => this.clock());
     this.score.unlock(audio);
-    this.frames = CLOCK_EVERY - 1;
   }
 
   heard(event: { readonly type: string }): void {
@@ -105,22 +94,15 @@ export class SoundHost {
         this.silent = true;
         return;
       }
-      this.audio.addEventListener('statechange', () => this.clock());
     }
     // The score plays on this audio, and wakes it unless it is paused.
     this.score.unlock(this.audio);
-    this.clock();
   }
 
   /** The page was hidden or shown: hidden, the score pauses, as The Hollow Orbit's does. */
   hidden(hidden: boolean): void {
     this.pageHidden = hidden;
     this.score.pause(this.pageHidden || this.gamePaused);
-  }
-
-  /** Each page frame: the clock told now and then. */
-  frame(): void {
-    if (++this.frames % CLOCK_EVERY === 0) this.clock();
   }
 
   /** Carries out the game's sound commands. */
@@ -172,16 +154,5 @@ export class SoundHost {
     this.closed = true;
     void this.audio?.close().catch(() => undefined);
     this.audio = null;
-  }
-
-  private clock(): void {
-    const audio = this.audio;
-    if (!audio) return;
-    this.tell({
-      time: audio.currentTime,
-      at: this.epoch(),
-      running: audio.state === 'running',
-      step: audio.baseLatency || 0,
-    });
   }
 }

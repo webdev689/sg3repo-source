@@ -17,6 +17,10 @@ async function prepare(): Promise<void> {
   rig = validateRig(data);
 }
 
+/** The kit, loaded once; a load that failed is tried again at the next ask. */
 export function load(): Promise<void> {
-  return (loading ??= prepare());
+  return (loading ??= prepare().catch((error: unknown) => {
+    loading = undefined;
+    throw error;
+  }));
 }

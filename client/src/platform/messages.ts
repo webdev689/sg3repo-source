@@ -44,16 +44,6 @@ export type Started = { readonly kind: 'started' } | { readonly kind: 'refused';
 /** What the page asks the game's thread, and what each is answered. */
 export type GameCalls = { readonly start: { readonly ask: Start; readonly answer: Started } };
 
-/** The page's audio clock as the page read it: its time, seconds; when it read it, as `performance.timeOrigin +
- *  performance.now()` (each thread's own `performance.now()` counts from its own start); whether the clock runs; and
- *  how far it moves at once, seconds. */
-export interface ClockSaid {
-  readonly time: number;
-  readonly at: number;
-  readonly running: boolean;
-  readonly step: number;
-}
-
 /** A spoken line. Face track times are relative to its caption and use the crew’s mouth shapes. */
 export interface BlurbLine {
   /** Unexpanded script for a performed line. The visible caption can change mid-playback. */
@@ -120,12 +110,10 @@ export type ScoreCommand =
   | { readonly kind: 'pause'; readonly paused: boolean }
   | ({ readonly kind: 'volume'; readonly level: number } & MixLevels);
 
-/** The link to the room as the game measures it: its smoothed lag and how much that strays, milliseconds, and the
- *  share of answers lost, from 0 to 1. */
+/** The link to the room as the game measures it: its smoothed lag and how much that strays, milliseconds. */
 export interface LinkSaid {
   readonly lagMs: number;
   readonly strayMs: number;
-  readonly lost: number;
 }
 
 /** What the game's frames cost, averaged over the readout's last frames: the time between frames and its worst, the
@@ -375,7 +363,6 @@ export type ToGame =
   | { readonly kind: 'view'; readonly view: View }
   /** The input since the last, and the pad where it changed: null as the last pad goes. */
   | { readonly kind: 'input'; readonly events: readonly InputEvent[]; readonly pad?: Pad | null }
-  | { readonly kind: 'clock'; readonly clock: ClockSaid }
   /** The settings as the page read them from its browser at its start, and as a menu changes them. */
   | { readonly kind: 'prefs'; readonly prefs: Prefs }
   | { readonly kind: 'choice'; readonly choice: Choice }

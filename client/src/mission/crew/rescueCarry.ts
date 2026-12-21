@@ -192,7 +192,7 @@ export async function loadRescueCarry(): Promise<void> {
   }
 }
 
-export function drawCarryPose(g: G, pose: Pose, look: Look, base: number, paired = true, groundOffset = 0) {
+function drawCarryPose(g: G, pose: Pose, look: Look, base: number, paired = true, groundOffset = 0) {
   paint?.(g, pose, look, base, paired, groundOffset);
 }
 

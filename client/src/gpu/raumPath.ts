@@ -26,7 +26,7 @@ export function basis(yaw: number, pitch: number, bank = 0): [V, V, V] {
   ];
 }
 /** The commander in transit is a depth-tested actor with a separate reconstruction front. */
-export interface ArrivalFigure {
+interface ArrivalFigure {
   readonly at: V;
   readonly portrait: OffscreenCanvas;
   readonly formed: number;

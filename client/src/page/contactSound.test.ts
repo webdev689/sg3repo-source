@@ -159,12 +159,7 @@ function page() {
     if (manifest) return Promise.resolve(new TextEncoder().encode(JSON.stringify(manifest)).buffer);
     return Promise.resolve(Uint8Array.of(files.push(name) - 1).buffer);
   });
-  const host = new SoundHost(
-    () => undefined,
-    () => audio as unknown as Audio,
-    () => 0,
-    score,
-  );
+  const host = new SoundHost(() => audio as unknown as Audio, score);
   host.heard({ type: 'keydown' });
   return { audio, host, score, starts, stops, pans, levels, files };
 }

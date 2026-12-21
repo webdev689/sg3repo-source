@@ -15,7 +15,6 @@ export const deep = 0x091215,
   white = 0xe1e6d6,
   sun = 0xe6b46f,
   amber = 0xb57e4a,
-  gold = 0x8d613e,
   brown = 0x463725;
 const TAU = Math.PI * 2,
   clamp = (x: number) => Math.max(0, Math.min(1, x));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { active, affectedLimb, fieldSources, handlingName, hasFieldSource, type FieldRecord } from './fieldSources.ts';
+import { active, affectedLimb, fieldSources, hasFieldSource, type FieldRecord } from './fieldSources.ts';
 
 const enrolled: FieldRecord = {
   handling: 'H5',
@@ -22,7 +22,7 @@ test('The service record keeps its four permanent traits, then shows training an
     sources.map(({ id }) => id),
     ['H5', 'F2', 'T1', 'C2', 'Equipment', 'Rescue', 'E3'],
   );
-  assert.equal(sources[0]?.name, handlingName(enrolled));
+  assert.equal(sources[0]?.name, 'Firm Grip');
   assert.equal(active(enrolled, 'E6'), undefined);
   assert.deepEqual(enrolled, before);
 });

@@ -22,7 +22,7 @@ export const VARIATION: Readonly<Record<string, number>> = {
   rupture: 0.041, dash: 0.053, bwHit: 0.042,
   boot: 0.025, landing: 0.027, cloth: 0.032, scrape: 0.022,
 };
-/** The effects that lift the combat percussion, or the battle loop that carries it. */
+/** The effects that lift the combat percussion, or the battle loop while that is missing. */
 // prettier-ignore
 export const LIFTS: readonly string[] = [
   'fragBurst', 'beaconDrop', 'rupture', 'dash', 'bwWindup', 'bwSlam', 'bwCrack', 'bwOpen', 'hit', 'roar', 'blast',

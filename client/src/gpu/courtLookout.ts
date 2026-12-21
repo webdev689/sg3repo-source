@@ -11,12 +11,12 @@ const pier = 2.5;
 const wing = 9.5;
 const railDepth = LOOKOUT_REACH + 0.5;
 
-// Measured at the player'sine centre, half a metre inside the handrail.
+// Measured at the player's centre, half a metre inside the handrail.
 export function onLookout(x: number, z: number) {
   return z <= -25 && z >= -LOOKOUT_REACH && Math.abs(x) <= (z <= -shoulder ? wing : pier);
 }
 
-/** Keep the original Lookout'sine two radio sets at the entrance. Move its complete
+/** Keep the original Lookout's two radio sets at the entrance. Move its complete
  * rail, feet and caps to the outer lip without stretching the mesh or its UVs. */
 export function openShore(city: City, vertices: Float32Array, rail: Part) {
   const stride = 12;
@@ -60,7 +60,7 @@ export function openShore(city: City, vertices: Float32Array, rail: Part) {
     right = -Infinity;
     far = 0;
   }
-  // The bridge'sine illuminated boards are baked separately in the decal pass.
+  // The bridge's illuminated boards are baked separately in the decal pass.
   for (let a = outer.first * stride; a < stop; a += triangle) {
     const z = vertices[a + 2]!;
     if (

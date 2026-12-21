@@ -43,9 +43,9 @@ function contact(rgba: Uint32Array) {
   return weight ? sum / weight : 0;
 }
 
-function cell(g: G, data: Dorset, e: Host, p: Pose): Cell {
+function cell(g: G, data: Dorset, e: Host, p: Pose, blood: boolean): Cell {
   const key =
-    p.elapsed < 0 ? String(p.index) : [p.index, p.background, p.elapsed, e.finishZone, e.finishSide].join('/');
+    p.elapsed < 0 ? String(p.index) : [p.index, p.background, p.elapsed, e.finishZone, e.finishSide, blood].join('/');
   const hit = cache.get(key);
   if (hit) {
     cache.delete(key);
@@ -66,7 +66,7 @@ function cell(g: G, data: Dorset, e: Host, p: Pose): Cell {
   if (p.elapsed < 0) data.copy(p.index, rgba);
   else interrupt(data, p, e, rgba);
   ctx.putImageData(image, 0, 0);
-  if (p.elapsed >= 0 && p.elapsed < 16) {
+  if (blood && p.elapsed >= 0 && p.elapsed < 16) {
     const side = e.finishSide === 1 ? 0 : 1;
     const site =
       e.finishZone === 'head'
@@ -101,12 +101,13 @@ function shadow(): OffscreenCanvas {
   return (shade = stamp);
 }
 
-/** A single pose sample per frame, independent of client render rate and player position. */
-export function drawAftermath(g: G, e: Host, y: number, dir: number) {
+/** A single pose sample per frame, independent of client render rate and player position; the shot's spray with it
+ * where `blood` is shown. */
+export function drawAftermath(g: G, e: Host, y: number, dir: number, blood: boolean) {
   if (!pack) throw Error('Dorset reactions are still loading');
   const p = pose(e, dir);
   const floor = y + 0.018;
-  const { ink, drift } = cell(g, pack, e, p);
+  const { ink, drift } = cell(g, pack, e, p, blood);
   const cx = e.x + drift * scale * Math.cos(g.cam.yaw);
   const cz = e.z + drift * scale * Math.sin(g.cam.yaw);
   const w = e.fall === 'gib' ? 0.32 : 0.35 + Math.min(1, e.age * 1.45) * 0.32;

@@ -154,10 +154,11 @@ export function playerPicture(run: Run, look: Look, steady: boolean, boostPack: 
   return (render ??= actor())(run, look, steady, boostPack, yaw);
 }
 
-function support({ p, ramps, craters, step }: Run, x = p.x, z = p.z) {
+function support({ p, ramps, craters, step }: Run, x = p.x, z = p.z, drill = false) {
   const stage = stageOf(step);
   const yard = stage.outside && stage.play;
-  const deck = yard ? 0 : deckLevel(ramps, p.x, p.z);
+  // The drill's floor is level at 0: the wreck's ramps are not under it.
+  const deck = yard || drill ? 0 : deckLevel(ramps, p.x, p.z);
   const depth = yard ? depthOf(craters, p.x, p.z) : 0;
   const motion = p.motion;
   const floor = deck - depth;
@@ -214,9 +215,10 @@ export function drawPlayer(
   boostPack = false,
   aid?: Treatment,
   steel = false,
+  drill = false,
 ) {
   const { x, z } = plantedFeet(run, aid);
-  const { base, contact } = support(run, x, z);
+  const { base, contact } = support(run, x, z, drill);
   const { yaw } = g.cam;
   const picture = (render ??= actor())(run, look, steady, boostPack, yaw, g, aid, steel);
   const span = 0.47 + 0.06 * ease(base - contact);
