@@ -78,13 +78,14 @@ function firstPerson() {
       ramp = atlas.handRamp(hand, foundry, steady);
       blade.frame = flash.frame = -1;
     }
-    const { key } = atlas.sample(move, !steady && (state.walk ?? 0) > 0.05, steady ? 0 : (state.time ?? 0));
+    const shown = atlas.stepped(move);
+    const { key } = atlas.sample(shown, !steady && (state.walk ?? 0) > 0.05, steady ? 0 : (state.time ?? 0));
     if (blade.frame !== key) {
       atlas.front(blade.pixels, key, hand, ramp);
       blade.post();
       blade.frame = key;
     }
-    const view = bladeView(edge, move);
+    const view = bladeView(edge, shown);
     ctx.drawImage(blade.pen.canvas, view.x, view.y, view.width, view.height);
     const age = move.impactMs;
     if (!steady && age !== undefined && age >= 0 && age < 120) {
@@ -165,7 +166,7 @@ function thirdPerson() {
       sample = '';
       ramp = atlas.bodyRamp(steel ? 6 : skin, skin, foundry, steady, pack ? null : icon ? rifle(icon) : undefined);
     }
-    const { row, index, clip } = atlas.sample(move, run.walk > 0.05, steady ? 0 : run.t);
+    const { row, index, clip } = atlas.sample(atlas.stepped(move), run.walk > 0.05, steady ? 0 : run.t);
     const age = move.impactMs;
     const spark = !steady && age !== undefined && age >= 0 && age < 120 ? Math.floor(age / 30) : -1;
     const stamp = [row, dir, spark, !!world].join('/');
