@@ -200,6 +200,14 @@ export function fadeOut(old: Loop, t: number, duration: number): void {
   old.src.stop(t + duration + 0.015);
 }
 
+// Fade the final bar into the room. Pumps keeps Hunt's sources in phase at zero gain,
+// so combat can interrupt the fade or return later without restarting either layer.
+export function lastBar(loop: Loop, end: number): void {
+  const level = loop.gain.gain;
+  level.setValueAtTime(loop.base, Math.max(loop.settled, end - 2.4));
+  level.linearRampToValueAtTime(0, end);
+}
+
 /** Retain phase when two narrative cues share a recording and speed. */
 export function blend(
   audio: BaseAudioContext,
@@ -210,9 +218,17 @@ export function blend(
   t: number,
   fade: number,
   phase: number,
+  finish?: (source: AudioBufferSourceNode) => void,
 ): Loop {
   const base = level * sample.gain;
-  if (old && old.src.buffer === sample.buffer && Math.abs(old.src.playbackRate.value - sample.rate) < 0.0001) {
+  if (
+    old &&
+    old.src.loop === !finish &&
+    old.src.buffer === sample.buffer &&
+    Math.abs(old.src.playbackRate.value - sample.rate) < 0.0001
+  ) {
+    // A room repair must leave an unfolding phrase and its scheduled ending alone.
+    if (finish) return old;
     ease(old.gain.gain, t, base, fade);
     return { ...old, base, settled: t + fade };
   }
@@ -220,17 +236,20 @@ export function blend(
   const gain = gainOn(audio, 0, bus);
   const src = link(audio.createBufferSource(), gain);
   src.buffer = sample.buffer;
-  src.loop = true;
+  src.loop = !finish;
   src.playbackRate.value = sample.rate;
   gain.gain.setValueAtTime(0, t);
   for (let i = 1; i <= 16; i++)
     gain.gain.linearRampToValueAtTime(base * Math.sin((Math.PI * i) / 32), t + (fade * i) / 16);
+  const voice = { src, gain, base, settled: t + fade };
+  if (finish) lastBar(voice, t + sample.buffer.duration / sample.rate);
   src.onended = () => {
+    finish?.(src);
     src.disconnect();
     gain.disconnect();
   };
-  src.start(t, phase % sample.buffer.duration);
-  return { src, gain, base, settled: t + fade };
+  src.start(t, finish ? 0 : phase % sample.buffer.duration);
+  return voice;
 }
 
 // The radio makes a little space in enemy fire without softening the player's

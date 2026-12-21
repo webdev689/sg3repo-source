@@ -17,6 +17,10 @@ const rail: readonly Stop[] = [
   [16.8, 24.6, 9, -47.93, 4.632, -0.078, 0.89],
   [18, 11, 7.96, -47, 4.705, -0.04, 0.94],
 ];
+/** Reduced motion holds four views on the same rail while the action keeps moving. */
+export const surveyTime = (age: number, steady: boolean) =>
+  steady ? [0.9, 5, 11.4, 15][min(3, Math.floor(age / 4.5))]! : age;
+
 /** The camera `t` seconds into the survey: where it is, its yaw unwrapped through the pan, its pitch and its vertical
  *  field of view, radians. */
 export function survey(t: number): { x: number; y: number; z: number; yaw: number; pitch: number; fov: number } {
