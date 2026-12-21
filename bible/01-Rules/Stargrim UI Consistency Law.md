@@ -4,6 +4,7 @@ status: in force
 code:
   - client/src/page
   - client/src/platform/fonts.ts
+  - crates/xtask/src/checks/faces.rs
   - client/src/platform/starfarer.ts
   - client/src/game/commanderPlates.ts
   - client/src/mission/arms/hud.ts
@@ -52,9 +53,10 @@ Equipment shows Utility and Throw. Back and ordnance stay off that panel. Follow
 1. Before editing, identify the closest approved screen, its shared components and the live record behind them.
    Extend the owning component when a new state is missing. A separate visual convention requires the owner's
    explicit approval. Record its scope and reason with the decision.
-2. Run the relevant tests in [[Running the Checks]]. The menu tests compare the shared panel styles, inspection
-   controls and weapon readings. Test the production view through an actual state change. Confirm that summaries and
-   details agree and missing records stay unavailable. Cover empty, locked, active and capped states where applicable.
+2. Run the relevant tests in [[Running the Checks]]. The faces check refuses any typeface but the three. The menu
+   tests compare the shared panel styles, inspection controls and weapon readings. Test the production view through
+   an actual state change. Confirm that summaries and details agree and missing records stay unavailable. Cover
+   empty, locked, active and capped states where applicable.
 3. Compare the result with the approved reference on phone, tablet, desktop and wide layouts. Verify safe areas,
    text fit, touch, keyboard and controller access, focus return and motion where supported.
    Follow [[Every Screen Size and Mobile From the Start]].
