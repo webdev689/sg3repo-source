@@ -88,7 +88,8 @@ test('giveaways: a start is refused without a prize, a fit duration or a channel
   const bot = await standEngagement({ giveaways: {} }, [giveawaysModule]);
   const ask = { prize: 'Gold', durationS: 60, winners: 1, channelId: TEXT_CHANNEL, role: '', hostId: OWNER };
   assert.match((await startGiveaway(bot.context, GUILD, { ...ask, prize: ' ' })).message, /Name the prize/);
-  assert.match((await startGiveaway(bot.context, GUILD, { ...ask, durationS: 61 * 86_400 })).message, /60 days/);
+  for (const durationS of [30, 61 * 86_400])
+    assert.match((await startGiveaway(bot.context, GUILD, { ...ask, durationS })).message, /60 days/);
   assert.match((await startGiveaway(bot.context, GUILD, { ...ask, channelId: '' })).message, /Name a channel/);
   const config = await bot.configOf('giveaways');
   const actor = { id: OWNER, name: 'Owner', roles: [], permissions: 0n, owner: true, mayGive: () => null };

@@ -155,6 +155,7 @@ test("dispatch: a message's words are kept only where logs are on, and an edit o
     channelId: TEXT_CHANNEL,
     authorId: TARGET,
     author: 'user12',
+    bot: false,
     content: 'second words',
     files: ['https://cdn/x.png'],
     at: bot.clock.now,

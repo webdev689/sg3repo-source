@@ -11,6 +11,7 @@ function bucket(etag = '"e1"'): Bucket & { asked: string[] } {
   const asked: string[] = [];
   return {
     asked,
+    head: (key) => Promise.resolve(key === `${HASH}.webm` ? { size: 10 } : null),
     get(key, { range, onlyIf }) {
       asked.push(key);
       if (key !== `${HASH}.webm` && key !== `${HASH}.wav`) return Promise.resolve(null);
@@ -117,4 +118,10 @@ test('the health answer names the commit, for any page, never kept', async () =>
   assert.deepEqual(await answer.json(), { ok: true, commit: 'abc123' });
   assert.equal(answer.headers.get('cache-control'), 'no-store');
   assert.equal(answer.headers.get('access-control-allow-origin'), '*');
+});
+
+test('a bucket that fails while a part is asked is a failure, not a part the file lacks', async () => {
+  const failing: Bucket = { ...bucket(), get: () => Promise.reject(new Error('the bucket is down')) };
+  await assert.rejects(serve(ask(`/${HASH}.webm`, { range: 'bytes=0-4' }), failing, ''), /the bucket is down/);
+  assert.equal((await serve(ask(`/${HASH}.webm`, { range: 'bytes=10-' }), bucket(), '')).status, 416);
 });

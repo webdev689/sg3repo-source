@@ -2,6 +2,8 @@
 // is answered never changes and may be kept for good. Any page may read it: the art is the game's, shown to anyone
 // who plays, and a video or a texture made from another origin's file must be allowed to be read to be drawn.
 
+import { within } from '../site/downloads.ts';
+
 /** The kinds of file the art holds, by the ending of its name. */
 export const KINDS: Readonly<Record<string, string>> = {
   bin: 'application/octet-stream',
@@ -38,6 +40,7 @@ export interface Held {
 /** The bucket, as much of R2's as this reads. */
 export interface Bucket {
   get(key: string, options: { range: Headers; onlyIf: Headers }): Promise<Held | null>;
+  head(key: string): Promise<{ readonly size: number } | null>;
 }
 
 /** The first and last byte of `part` of a file of `size` bytes. */
@@ -64,8 +67,11 @@ export async function serve(request: Request, bucket: Bucket, commit: string): P
   try {
     held = await bucket.get(`${hash}.${ending}`, { range: request.headers, onlyIf: request.headers });
   } catch (error) {
-    // R2 refuses a range it cannot give, such as one past the file's end.
-    if (asked) return new Response('That part is not in the file', { status: 416, headers: open });
+    // R2 refuses a range past the file's end, which is the page's mistake; any other throw is the bucket's failure.
+    const range = request.headers.get('range');
+    const whole = range === null ? null : await bucket.head(`${hash}.${ending}`);
+    if (range !== null && whole !== null && within(range, whole.size) === false)
+      return new Response('That part is not in the file', { status: 416, headers: open });
     throw error;
   }
   if (held === null) return new Response('Not found', { status: 404, headers: open });

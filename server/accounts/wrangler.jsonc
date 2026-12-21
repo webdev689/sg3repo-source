@@ -5,8 +5,8 @@
   "main": "worker.ts",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
-  // The page needs an address for the web API, and Stargrim has no route of its own yet. No preview addresses: each
-  // would serve the same database at an address of its own.
+  // The page reaches the web API at the Worker's own address, as stargrim.com routes none here.
+  // No preview addresses: each would serve the same database at an address of its own.
   "workers_dev": true,
   "preview_urls": false,
   "d1_databases": [

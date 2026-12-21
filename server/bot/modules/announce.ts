@@ -7,6 +7,7 @@ import { type Settings, textOf } from '../law/settings.ts';
 import { type BotContext, postTo } from '../kit.ts';
 import type { Snapshot } from '../store.ts';
 import type { ServerModule } from './module.ts';
+import { serversWith } from './stats.ts';
 
 /** How late a scheduled announcement may still go out. */
 export const LATE_MAX_MS = 15 * 60_000;
@@ -136,11 +137,7 @@ export function lastDue(item: Pick<Announcement, 'repeat' | 'at'> & { weekday?: 
 /** Send what has fallen due in every server with announcements on. */
 async function minute(context: BotContext) {
   const now = context.now();
-  const servers = await context.database
-    .prepare("SELECT guild_id FROM guild_config WHERE module = 'announce' AND enabled = 1")
-    .all<{ guild_id: string }>();
-  for (const row of servers.results) {
-    const guildId = String(row.guild_id);
+  for (const guildId of await serversWith(context, 'announce')) {
     const found = await context.config(guildId, 'announce');
     // the server is read only once an announcement is due
     let snapshot: Snapshot | null | undefined;

@@ -5,7 +5,7 @@
 import { DEFAULT_COLOUR, colorNumber, escapeText } from './law/message.ts';
 import { recordOf, textOf } from './law/settings.ts';
 import type { Cache } from './cache.ts';
-import type { Rest } from './rest.ts';
+import type { Rest, RestResult } from './rest.ts';
 import { type Db, type ReadSettings, type Snapshot, readConfig } from './store.ts';
 
 export const TYPE = Object.freeze({ PING: 1, COMMAND: 2, COMPONENT: 3, AUTOCOMPLETE: 4, MODAL: 5 });
@@ -20,8 +20,7 @@ export const EDGE_COLOUR = colorNumber(DEFAULT_COLOUR);
 
 /**
  * The Worker's settings, each a plain string that may be empty: an empty one is a legal state, and the part that needs
- * it says what is not set up. Three are secrets the deploy puts; the rest are `wrangler.jsonc`'s vars, and its one
- * service binding.
+ * it says what is not set up. Three are secrets the deploy puts; the rest are `wrangler.jsonc`'s vars.
  */
 export interface Vars {
   readonly BOT_URL?: string;
@@ -251,10 +250,14 @@ export async function directMessage(rest: Rest, userId: string, payload: object)
   return sent.ok;
 }
 
+/** Post in a channel, as Discord answers it, for a caller that tries again while Discord is down. */
+export const postIn = (rest: Rest, channelId: string, payload: object): Promise<RestResult> =>
+  rest.post(`/channels/${channelId}/messages`, { allowed_mentions: NO_PINGS, ...payload });
+
 /** Post in a channel the settings name; answers the message posted, or null. A channel left empty posts nothing. */
 export async function postTo(rest: Rest, channelId: string, payload: object): Promise<Record<string, unknown> | null> {
   if (!/^\d{5,25}$/.test(String(channelId ?? ''))) return null;
-  const answer = await rest.post(`/channels/${channelId}/messages`, { allowed_mentions: NO_PINGS, ...payload });
+  const answer = await postIn(rest, channelId, payload);
   return answer.ok ? recordOf(answer.json) : null;
 }
 

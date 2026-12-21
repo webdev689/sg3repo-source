@@ -441,3 +441,14 @@ test('message JSON: what comes in is held to the settings as any saved message i
   assert.equal(held.embeds[0]?.title.length, 256);
   assert.equal(held.embeds[0]?.image, '', 'a link that is not https is not kept');
 });
+
+test("message: an embed's picture keeps the welcome card's long address; a button's link is held to Discord's", () => {
+  const card = `https://bot.stargrim.com/card/${'a'.repeat(700)}`;
+  const buttons = [{ label: 'Card', emoji: '', url: '{welcome_card}' }];
+  const built = messagePayload(
+    { content: 'x', embeds: [embed({ image: '{welcome_card}' })], buttons },
+    { welcome_card: card },
+  );
+  assert.equal(built.embeds[0]?.image?.url, card);
+  assert.equal(built.components, undefined);
+});

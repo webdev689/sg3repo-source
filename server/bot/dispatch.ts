@@ -230,6 +230,7 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
         channelId: idOf(data.channel_id),
         authorId: idOf(author.id),
         author: textOf(author.global_name || author.username || ''),
+        bot: author.bot === true,
         content: textOf(data.content ?? ''),
         files: listOf(data.attachments)
           .map(recordOf)

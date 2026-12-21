@@ -150,3 +150,16 @@ test("welcome: {welcome_card} becomes a signed card address of this member, in t
     background: '#000000',
   });
 });
+
+test("welcome: a newcomer's roles Discord did not answer for are given the next minute", async () => {
+  const bot = await standCommunity({ welcome: { joinChannel: WELCOME, joinRoles: [ROLE_A] } }, [welcomeModule]);
+  const answering = bot.context.rest.put.bind(bot.context.rest);
+  const down: RestResult = { ok: false, status: 503, code: 0, down: true, message: 'down' };
+  Object.assign(bot.context.rest, { put: () => Promise.resolve(down) });
+  await join(bot, TARGET);
+  Object.assign(bot.context.rest, { put: answering });
+  assert.deepEqual(rolesOf(bot, TARGET), []);
+  bot.clock.now += 60_000;
+  await welcomeModule.minute?.(bot.context);
+  assert.deepEqual(rolesOf(bot, TARGET), [ROLE_A]);
+});
