@@ -37,7 +37,7 @@ const edge = edges(screen);
 const fallen = { x: 1.2, z: 427.45 };
 const safe = { x: -1.75, z: 430 };
 
-function setup(phase: RescueState['phase'], p = safe, age = 0, mode = 'touch', steady = true) {
+function setup(phase: RescueState['phase'], p = safe, age = 0, mode = 'touch', steady = true, display = screen) {
   const labels: string[] = [];
   const fills: number[][] = [];
   let images = 0;
@@ -80,7 +80,7 @@ function setup(phase: RescueState['phase'], p = safe, age = 0, mode = 'touch', s
   setFrame({
     run,
     ctx,
-    screen,
+    screen: display,
     g,
     prefs: { steady },
     profile: {},
@@ -227,6 +227,34 @@ test('the wrist plots only the current room task and closes for held interaction
     assert.doesNotMatch(labels.join(' '), /intake|rifle|rack|beacon|charge|again|cancel/i);
     wrist.advance(0.1, { ...state, rescue: { phase: 'revive', age: 0 } }, true, false);
     assert.equal(wrist.active, false);
+  }
+});
+
+test('after rescue the wrist keeps a blocked task without pinning it to the pilot or claiming zero metres', () => {
+  for (const [display, mode] of [
+    [screen, 'touch'],
+    [screenOf({ width: 2048, height: 1536, ratio: 2 }), 'touch'],
+    [screenOf({ width: 1920, height: 1080, ratio: 1 }), 'keyboard'],
+    [screenOf({ width: 3440, height: 1440, ratio: 1 }), 'pad'],
+  ] as const) {
+    const { labels, state } = setup('done', { x: 6, z: 196 }, 0, mode, true, display);
+    Object.assign(state, {
+      step: 'breach',
+      age: 15,
+      furthestZ: 196,
+      sites: [-26, 26].map((x) => ({ x, z: 196, linked: false, progress: 0, radius: 3 })),
+      walls: [{ x: -26, z: 196, w: 2, d: 2, high: 4.83, kind: 'hull', broken: -1 }],
+    });
+    const wrist = new Wrist();
+    wrist.raised = true;
+    wrist.progress = 1;
+    chart(wrist);
+    assert.ok(labels.includes('West breaker') && labels.includes('—'));
+    assert.ok(labels.includes('20 m') && !labels.includes('0 m'));
+    assert.deepEqual(
+      wrist.pins.map((pin) => pin.key),
+      ['focusB'],
+    );
   }
 });
 

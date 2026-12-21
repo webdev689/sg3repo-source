@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Stargrim • Navigation survey</title>
+    <style>
+      /* SHELL */
+    </style>
+  </head>
+  <body>
+    <main id="pause">
+      <header>
+        <div class="brand"><!-- BRAND --></div>
+        <h1>Navigation survey</h1>
+        <nav id="places" aria-label="Survey area"></nav>
+      </header>
+      <div id="notice" role="status">Reading local navigation data…</div>
+      <section class="work" hidden>
+        <div class="display">
+          <div class="tools" role="group" aria-label="Map layers">
+            <button id="field" aria-pressed="true">Flow</button>
+            <button id="clearance" aria-pressed="true">Clearance</button>
+            <button id="tiles" aria-pressed="false" title="Show walkable faces and rebuilt tiles">Mesh</button>
+            <button id="probes" aria-pressed="false" title="Play independent samples along captured paths"></button>
+            <button id="reset">Reset start</button>
+          </div>
+          <div
+            class="frame"
+            id="view"
+            role="application"
+            aria-label="Navigation map. Tap or use the arrow keys to move the starting point. Press Home to reset."
+            tabindex="0"
+          >
+            <canvas id="survey"></canvas>
+            <canvas id="motion"></canvas>
+          </div>
+          <div class="legend">
+            <span id="instruction">Tap the map to move the start</span>
+            <span class="route">Route</span>
+            <span class="fit">Clearance</span>
+            <span class="lost">Unreachable</span>
+            <span class="changed" hidden>Rebuilt</span>
+          </div>
+          <div class="readout" aria-live="polite" aria-atomic="true">
+            <div>Route <strong id="status"></strong></div>
+            <div>Length <strong id="distance"></strong></div>
+            <div title="Weighted travel cost in equivalent metres">Cost <strong id="cost"></strong></div>
+            <div>Reachable <strong id="reach"></strong></div>
+            <div>
+              Tile bake
+              <strong
+                title="Tiles baked for this survey state after its predecessor, or the full first bake"
+                id="baked"
+              ></strong>
+            </div>
+          </div>
+        </div>
+        <aside>
+          <section>
+            <h2>Site state</h2>
+            <div class="options" role="group" id="state" aria-label="Site state"></div>
+            <p id="details"></p>
+          </section>
+          <section>
+            <h2>Body profile</h2>
+            <div class="options" role="group" id="body" aria-label="Body profile"></div>
+            <div class="metrics">
+              <div>Radius <strong id="radius"></strong></div>
+              <div>Height <strong id="height"></strong></div>
+              <div>Step <strong id="step"></strong></div>
+            </div>
+          </section>
+          <section>
+            <h2>Destination</h2>
+            <div class="options" role="group" id="goal" aria-label="Destination"></div>
+            <div class="coordinates">
+              <div><span>Start</span><strong id="from"></strong></div>
+              <div><span>Goal</span><strong id="to"></strong></div>
+            </div>
+          </section>
+        </aside>
+      </section>
+      <footer hidden>
+        <span>Offline capture</span>
+        <span>Probes replay ground routes independently. Panther tests hull clearance only.</span>
+        <span id="size"></span>
+      </footer>
+    </main>
+    <script type="module">
+      const node = (id) => document.getElementById(id);
+      const controls = ['field', 'clearance', 'tiles', 'probes'];
+      const on = (id) => node(id).getAttribute('aria-pressed') === 'true';
+      const set = (id, state) => node(id).setAttribute('aria-pressed', state);
+      const label = (id, text) => (node(id).textContent = text);
+      const metres = (value) => value.toFixed(2) + ' m';
+      const view = node('view');
+      const motion = node('motion').getContext('2d');
+      const ctx = node('survey').getContext('2d');
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+      let sites, site, profile, variant, flow, start, destination;
+      const choice = { places: 0, body: 0, state: 1, goal: 1 };
+      let chart,
+        path,
+        probes,
+        raster,
+        frame,
+        elapsed = 0,
+        lastTime;
+
+      // Every segment comes from the production reverse field. Zero is the root and null means no successor.
+      function trace(index) {
+        const nodes = [],
+          length = [];
+        if (flow.cost[index] != null) {
+          let distance = 0;
+          while (true) {
+            nodes.push(index);
+            length.push(distance);
+            if (flow.cost[index] === 0) break;
+            const dir = +flow.arrows[index];
+            const dx = (dir % 3) - 1,
+              dy = Math.floor(dir / 3) - 1;
+            distance += Math.hypot(dx, dy) * profile.scale;
+            index += dx + profile.w * dy;
+          }
+        }
+        return { nodes, length, total: length.at(-1) ?? 0 };
+      }
+      const grid = (x, z) => [(x - site.extent[0]) / profile.scale, (z - site.extent[1]) / profile.scale];
+      const address = ([x, y]) => Math.floor(x) + Math.floor(y) * profile.w;
+      const centre = (i) => [(i % profile.w) + 0.5, Math.floor(i / profile.w) + 0.5];
+      const format = ([x, y]) => 'X ' + x.toFixed(2) + '  Z ' + y.toFixed(2);
+      function position(cell) {
+        const [x, y] = centre(cell);
+        return [x * profile.scale + site.extent[0], y * profile.scale + site.extent[1]];
+      }
+      function selectCell(index) {
+        start = index;
+        path = trace(index);
+        const goal = address(grid(...destination.point));
+        const stopped =
+          flow.cost[goal] == null
+            ? 'Goal blocked'
+            : variant.surface[index] === null
+              ? 'Off deck'
+              : variant.surface[index] === -9999
+                ? 'No clearance'
+                : 'No route';
+        const found = path.nodes.length > 0;
+        label('from', format(position(start)));
+        label('to', format(destination.point));
+        label('status', found ? (start === goal ? 'At goal' : 'Connected') : stopped);
+        node('status').toggleAttribute('data-stop', !found);
+        label('distance', found ? metres(path.total) : '—');
+        label('cost', found ? metres(flow.cost[start] / 1000) : '—');
+        node('reset').disabled = start === address(grid(...site.start));
+        paint();
+      }
+      function buttons(id, choices) {
+        const group = node(id);
+        if (group.childElementCount !== choices.length) {
+          group.replaceChildren(
+            ...choices.map((_, slot) => {
+              const button = document.createElement('button');
+              button.addEventListener('click', () => {
+                if (choice[id] === slot) return;
+                choice[id] = slot;
+                if (id === 'places') {
+                  choice.state = slot === 0 ? 1 : 0;
+                  choice.goal = 1;
+                }
+                survey(id === 'places');
+              });
+              return button;
+            }),
+          );
+        }
+        for (const [slot, option] of choices.entries()) {
+          const button = group.children[slot];
+          button.textContent = option.name;
+          button.setAttribute('aria-pressed', slot === choice[id]);
+        }
+      }
+      function survey(reset) {
+        const point = reset ? null : position(start);
+        site = sites[choice.places];
+        profile = site.bodies[choice.body];
+        variant = profile.variants[choice.state];
+        flow = variant.fields[choice.goal];
+        destination = site.targets[choice.goal];
+        buttons('places', sites);
+        buttons('state', profile.variants);
+        buttons('body', site.bodies);
+        buttons('goal', site.targets);
+        for (const key of ['radius', 'height', 'step']) label(key, metres(profile[key]));
+        label('details', variant.details);
+        label('baked', variant.dirty.length + ' / ' + profile.total);
+        label('size', profile.w + ' × ' + profile.h + ' • ' + profile.scale + ' m grid');
+        const samples = [];
+        let floor = 0,
+          max = 1;
+        flow.cost.forEach((cost, i) => {
+          if (variant.surface[i] != null && variant.surface[i] !== -9999) floor++;
+          if (cost > 0) {
+            samples.push(i);
+            max = Math.max(max, cost);
+          }
+        });
+        const reached = samples.length + Number(flow.cost.includes(0));
+        const percent = floor ? (reached / floor) * 100 : 0;
+        label(
+          'reach',
+          floor
+            ? (percent > 99 && percent < 100 ? '>99' : percent > 0 && percent < 1 ? '<1' : Math.round(percent)) + '%'
+            : '—',
+        );
+        node('reach').title =
+          reached.toLocaleString() + ' of ' + floor.toLocaleString() + ' walkable cells in this capture';
+        probes = Array.from({ length: Math.min(128, samples.length) }, (_, i) =>
+          trace(samples[Math.floor(((i + 0.5) * samples.length) / Math.min(128, samples.length))]),
+        );
+        raster = document.createElement('canvas');
+        raster.width = profile.w;
+        raster.height = profile.h;
+        const base = raster.getContext('2d');
+        const pixels = base.createImageData(profile.w, profile.h);
+        for (const [i, elevation] of variant.surface.entries()) {
+          if (elevation === null) continue;
+          if (elevation === -9999) {
+            if (on('clearance'))
+              pixels.data.set(
+                ((i % profile.w) + Math.floor(i / profile.w)) % 3 ? [77, 103, 125, 255] : [46, 69, 88, 255],
+                i * 4,
+              );
+            continue;
+          }
+          const cost = flow.cost[i];
+          const level = 1 - cost / max;
+          const band = on('field') ? level : 0.45;
+          const tint = elevation * (elevation < 0 ? 0.8 : 0.16);
+          const light = on('field') ? (Math.floor(level * 14) % 2) * 5 : 0;
+          const rgb =
+            cost === null
+              ? [76, 44, 57]
+              : [23 + band * 9 + tint, 49 + band * 65 + tint + light, 71 + band * 50 + light];
+          pixels.data.set([...rgb, 255], i * 4);
+        }
+        base.putImageData(pixels, 0, 0);
+        selectCell(address(grid(...(point || site.start))));
+        playback();
+      }
+      function playback() {
+        cancelAnimationFrame(frame);
+        lastTime = undefined;
+        node('probes').disabled = !probes.length;
+        label('probes', probes.length + ' probes');
+        animate(performance.now());
+      }
+      function animate(now) {
+        motion.clearRect(0, 0, chart.width, chart.height);
+        if (!on('probes') || !probes.length) return;
+        elapsed += Math.min((now - (lastTime ?? now)) / 1000, 0.1);
+        lastTime = now;
+        motion.fillStyle = '#acfff0d9';
+        motion.strokeStyle = '#042125';
+        motion.lineWidth = 0.7;
+        const radius = Math.min(3, Math.max(1.45, chart.unit * 0.67));
+        motion.beginPath();
+        probes.forEach(({ nodes, length, total }, i) => {
+          const distance = (elapsed * profile.pace + ((i * 0.61803) % 1) * total) % total;
+          let segment = 1;
+          while (length[segment] < distance) segment++;
+          const a = screen(...centre(nodes[segment - 1])),
+            b = screen(...centre(nodes[segment]));
+          const part = (distance - length[segment - 1]) / (length[segment] - length[segment - 1]);
+          const x = a[0] + (b[0] - a[0]) * part,
+            y = a[1] + (b[1] - a[1]) * part;
+          motion.moveTo(x + radius, y);
+          motion.arc(x, y, radius, 0, Math.PI * 2);
+        });
+        motion.fill();
+        motion.stroke();
+        for (const area of chart.labels) motion.clearRect(...area);
+        frame = requestAnimationFrame(animate);
+      }
+
+      // Keep the longer axis horizontal. In the vessel, +Z runs across the screen and +X runs down it.
+      function screen(x, y) {
+        const { left, top, unit, turned } = chart;
+        return [left + (turned ? y : x) * unit, top + (turned ? x : profile.h - y) * unit];
+      }
+      function local(x, y) {
+        const { left, top, unit, turned } = chart;
+        const a = (x - left) / unit,
+          b = (y - top) / unit;
+        return turned ? [b, a] : [a, profile.h - b];
+      }
+      function line(points, colour, width = 1) {
+        ctx.beginPath();
+        points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.lineWidth = width;
+        ctx.strokeStyle = colour;
+        ctx.stroke();
+      }
+      function drawLabel(text, x, y, colour, align = 'left') {
+        ctx.textAlign = align;
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = colour;
+        ctx.fillText(text, x, y);
+      }
+      function shade(area, fill, edge) {
+        const [x, y] = screen(...grid(area[0], area[1]));
+        const [end, bottom] = screen(...grid(area[2], area[3]));
+        ctx.lineWidth = 1;
+        ctx.fillStyle = fill;
+        ctx.fillRect(x, y, end - x, bottom - y);
+        ctx.strokeStyle = edge;
+        ctx.strokeRect(x, y, end - x, bottom - y);
+      }
+      function terrain() {
+        const { left, top, w, h, unit, turned } = chart;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(left, top, w, h);
+        ctx.clip();
+        ctx.fillStyle = '#030b12';
+        ctx.fillRect(left, top, w, h);
+        ctx.save();
+        ctx.translate(left, top + (turned ? 0 : h));
+        if (turned) ctx.transform(0, unit, unit, 0, 0, 0);
+        else ctx.scale(unit, -unit);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(raster, 0, 0);
+        ctx.restore();
+        for (const wall of variant.walls) {
+          shade(wall, '#172838cc', '#96acb980');
+        }
+        if (variant.zone) {
+          ctx.setLineDash([5, 4]);
+          shade(variant.zone, variant.factor ? '#9d5c2c99' : '#431421c9', '#ffb48a');
+          ctx.setLineDash([]);
+        }
+        if (on('field')) arrows();
+        if (on('tiles')) tiles();
+        ctx.restore();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#456171';
+        ctx.strokeRect(left, top, w, h);
+      }
+      function arrows() {
+        const { unit } = chart;
+        const gap = Math.max(2, Math.ceil(23 / unit));
+        const offset = Math.floor(gap / 2);
+        ctx.beginPath();
+        ctx.strokeStyle = '#ade9e46b';
+        ctx.lineWidth = 1.25;
+        for (let y = offset; y < profile.h; y += gap)
+          for (let x = offset; x < profile.w; x += gap) {
+            const dir = +flow.arrows[y * profile.w + x];
+            if (!Number.isFinite(dir) || dir === 4) continue;
+            const [a, b] = screen(x + 0.5, y + 0.5);
+            const [dx, dy] = screen(x + 0.5 + ((dir % 3) - 1), y + 0.5 + Math.floor(dir / 3) - 1);
+            const len = Math.hypot(dx - a, dy - b);
+            const u = (dx - a) / len,
+              v = (dy - b) / len;
+            ctx.moveTo(a - 2 * u - 2.8 * v, b - 2 * v + 2.8 * u);
+            ctx.lineTo(a + 2.5 * u, b + 2.5 * v);
+            ctx.lineTo(a - 2 * u + 2.8 * v, b - 2 * v - 2.8 * u);
+          }
+        ctx.stroke();
+      }
+      function tiles() {
+        const { width } = chart;
+        const { w, h, tile } = profile;
+        const dirty = new Set(variant.dirty);
+        ctx.strokeStyle = '#b2f2e659';
+        ctx.lineWidth = 0.65;
+        for (const [x, y, endX, endY] of variant.faces) {
+          const [a, b] = screen(...grid(x, y));
+          const [c, d] = screen(...grid(endX, endY));
+          ctx.strokeRect(a, b, c - a, d - b);
+        }
+        for (let i = 0; i < profile.total; i++) {
+          const columns = Math.ceil(w / tile);
+          const x = (i % columns) * tile,
+            y = Math.floor(i / columns) * tile;
+          const [a, b] = screen(x, y),
+            [c, d] = screen(Math.min(x + tile, w), Math.min(y + tile, h));
+          ctx.strokeStyle = dirty.has(i) ? '#90ffd9' : '#8dafc5aa';
+          ctx.lineWidth = 1;
+          if (dirty.has(i)) {
+            ctx.fillStyle = '#6bffb234';
+            ctx.fillRect(a, b, c - a, d - b);
+          }
+          ctx.strokeRect(a, b, c - a, d - b);
+          if (width > 580 && Math.abs(c - a) > 40 && Math.abs(d - b) > 35) {
+            ctx.fillStyle = '#060e18c9';
+            ctx.fillRect(Math.min(a, c) + 2, Math.min(b, d) + 2, 22, 16);
+            drawLabel(String(i).padStart(2, '0'), Math.min(a, c) + 13, Math.min(b, d) + 10, '#cee9ee', 'center');
+          }
+        }
+      }
+      function marker(i, goal) {
+        const [x, y] = screen(...centre(i));
+        const size = chart.width > 630 ? 8 : 6;
+        const colour = path.nodes.length ? '#ffd18a' : '#ff9b91';
+        ctx.save();
+        ctx.translate(x, y);
+        if (goal) ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = '#08101b';
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (goal) ctx.rect(-size, -size, 2 * size, 2 * size);
+        else ctx.arc(0, 0, size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = colour;
+        ctx.beginPath();
+        ctx.arc(0, 0, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        const text = goal ? 'GOAL' : 'START';
+        const below = goal ? y < chart.top + chart.h - 34 : y < chart.top + 34;
+        const labelY = y + (below ? 1 : -1) * (size + 15);
+        const box = ctx.measureText(text).width + 12;
+        const labelX = Math.max(box * 0.5 + 1, Math.min(chart.width - box * 0.5 - 1, x));
+        ctx.fillStyle = '#08101be6';
+        const plate = [labelX - box * 0.5, labelY - 9, box, 18];
+        ctx.fillRect(...plate);
+        chart.labels.push([x - 13, y - 13, 26, 26], plate);
+        drawLabel(text, labelX, labelY, colour, 'center');
+      }
+      function paint() {
+        const width = view.clientWidth,
+          height = view.clientHeight;
+        const ratio = Math.min(3, Math.max(1, devicePixelRatio));
+        const turned = profile.h > profile.w;
+        const rows = turned ? profile.w : profile.h,
+          cols = turned ? profile.h : profile.w;
+        const compact = height < 300 || width < 520;
+        const unit = Math.min((width - (compact ? 18 : 52)) / cols, (height - (compact ? 35 : 68)) / rows);
+        const w = cols * unit,
+          h = rows * unit;
+        const left = (width - w) / 2,
+          top = (height - h) / 2;
+        chart = { width, height, unit, turned, w, h, left, top, labels: [] };
+        for (const canvas of [motion, ctx]) {
+          if (
+            canvas.canvas.width !== Math.round(width * ratio) ||
+            canvas.canvas.height !== Math.round(height * ratio)
+          ) {
+            canvas.canvas.width = Math.round(width * ratio);
+            canvas.canvas.height = Math.round(height * ratio);
+          }
+          canvas.setTransform(ratio, 0, 0, ratio, 0, 0);
+          canvas.clearRect(0, 0, width, height);
+        }
+        ctx.font = (compact ? 10 : 12) + 'px DM,monospace';
+        terrain();
+        if (path.nodes.length > 1) {
+          const track = path.nodes.map((i) => screen(...centre(i)));
+          ctx.lineJoin = ctx.lineCap = 'round';
+          line(track, '#141623c9', compact ? 5 : 7);
+          line(track, '#ffc773', compact ? 2.4 : 3.5);
+        }
+        marker(start, false);
+        marker(address(grid(...destination.point)), true);
+        const y = top - (compact ? 9 : 17);
+        drawLabel(turned ? '+Z →   +X ↓' : '+X →   +Z ↑', left, y, '#a7bdce');
+        const bar = (5 / profile.scale) * unit;
+        const right = left + w;
+        line(
+          [
+            [right - bar, y - 3],
+            [right - bar, y + 3],
+            [right, y + 3],
+            [right, y - 3],
+          ],
+          '#a7bdce',
+        );
+        drawLabel('5 m', right - bar - 7, y, '#a7bdce', 'right');
+        const bottom = top + h + (compact ? 9 : 17);
+        drawLabel(
+          'DEFAULT PATH   ' + flow.report.toUpperCase(),
+          left,
+          bottom,
+          flow.report === 'Clear' ? '#79ead6' : '#ffaaa3',
+        );
+        drawLabel(
+          variant.zone
+            ? variant.factor
+              ? 'COST ×' + variant.factor
+              : 'EXCLUSION'
+            : variant.surface[start] != null && variant.surface[start] !== -9999
+              ? 'FLOOR ' + metres(variant.surface[start] / 100)
+              : '',
+          right,
+          bottom,
+          '#a7bdce',
+          'right',
+        );
+        document.querySelector('.changed').hidden = !on('tiles');
+        document.querySelector('.fit').hidden = !on('clearance');
+      }
+      function reset() {
+        selectCell(address(grid(...site.start)));
+      }
+      function pick(x, y) {
+        if (x >= 0 && x < profile.w && y >= 0 && y < profile.h) selectCell(address([x, y]));
+      }
+      function init() {
+        set('probes', !reduce.matches);
+        reduce.addEventListener('change', () => {
+          if (reduce.matches) {
+            set('probes', false);
+            playback();
+          }
+        });
+        for (const id of controls)
+          node(id).addEventListener('click', () => {
+            set(id, !on(id));
+            if (id === 'field' || id === 'clearance') survey(false);
+            else if (id === 'probes') playback();
+            else paint();
+          });
+        node('reset').addEventListener('click', reset);
+        view.addEventListener('click', (event) => pick(...local(event.offsetX, event.offsetY)));
+        view.addEventListener('keydown', (event) => {
+          if (event.key === 'Home') {
+            event.preventDefault();
+            reset();
+            return;
+          }
+          const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+          if (!direction) return;
+          event.preventDefault();
+          const [x, y] = screen(...centre(start));
+          const size = chart.unit * (event.shiftKey ? 4 : 1);
+          pick(...local(x + direction[0] * size, y + direction[1] * size));
+        });
+        node('notice').hidden = true;
+        document.querySelector('.work').hidden = false;
+        document.querySelector('footer').hidden = false;
+        survey(true);
+        new ResizeObserver(paint).observe(view);
+        document.fonts.ready.then(paint);
+      }
+      try {
+        const bytes = Uint8Array.from(atob('DATA_PAYLOAD'), (c) => c.charCodeAt(0));
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+        sites = await new Response(stream).json();
+        init();
+      } catch (error) {
+        node('notice').hidden = false;
+        label('notice', 'Unable to open the capture. Use a current browser with gzip stream support.');
+        console.error(error);
+      }
+    </script>
+  </body>
+</html>

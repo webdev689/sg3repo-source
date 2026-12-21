@@ -10,12 +10,19 @@ use crate::run::Run;
 use crate::tables::{
     BRACE, BULWARK_ASPECT, BULWARK_FOOT, CONTACT, Kind, LOCK, RECOVER, RUPTURE, SHOULDER, SKULL, Step, WINDUP,
 };
-use alloc::vec;
-use alloc::vec::Vec;
+use alloc::{vec, vec::Vec};
 
 /// The shutters and core take twenty-two, twenty-two and thirty-six direct Gatling rounds respectively.
 /// Keep the balance tied to the three independent rails on the meter.
 pub const BULWARK_HEALTH: [f64; 3] = [33.0, 33.0, 54.0];
+
+// Base strides and their variation also price the movement profiles in mesh.
+const SKITTER_PACE: f64 = 2.14;
+const SKITTER_SURGE: f64 = 1.76;
+const HUSK_PACE: f64 = 1.39;
+const HUSK_SWAY: f64 = 0.19;
+const BULWARK_ADVANCE: f64 = 2.8;
+const BULWARK_WOUND_GAIN: f64 = 0.27;
 
 /// Each break sheds a ring of interlocking plates. Rounds chip through them, but the
 /// exposed pods or a reload are a better target until they fall away.
@@ -47,7 +54,9 @@ fn attack_clock(phase: u32, age: f64) -> f64 {
     ramp * CONTACT
 }
 
+pub mod mesh;
 pub(crate) mod navigation;
+pub(crate) mod routing;
 use navigation::Field;
 
 /// Close-quarters attacks can clear a low ledge only if the feet have reached its top.
@@ -55,6 +64,15 @@ fn blocked(run: &Run, foe: &Enemy) -> bool {
     let me = run.player;
     let height = foe.lift + 0.28;
     run.wall_hit([foe.x, height, foe.z], [me.x - foe.x, me.motion.height - foe.lift, me.z - foe.z], 1.).is_some()
+}
+
+fn melee_panel(run: &Run, foe: &Enemy) -> Option<(f64, f64)> {
+    let me = run.player;
+    [0.25, 0.5, 0.75]
+        .into_iter()
+        .map(|t| (mix(me.x, foe.x, t), mix(me.z, foe.z, t)))
+        .find(|&(x, z)| run.cover_at(x, z) > 0.)
+        .or_else(|| run.supporting_panel().map(|panel| (panel.x, panel.z)))
 }
 
 /// `areaDist(p, a, b)`: how far a point is from the lane from `a` to `b`.
@@ -108,8 +126,9 @@ pub fn bulwark_point(foe: &Enemy, [across, high, _]: [f64; 3], yaw: f64) -> [f64
 }
 
 impl Run {
-    /// Build a single shared route field only if a surviving gallery patrol needs a detour.
+    /// Advance the shared surface once. Build at most one fallback field if a direction is still pending.
     pub(crate) fn pursue(&mut self, dt: f64) {
+        self.prepare_routes();
         let mut field = None;
         for index in 0..self.host.len() {
             let mut enemy = self.host[index].clone();
@@ -166,6 +185,7 @@ impl Run {
         if foe.brood_id.is_some() && foe.t < 0.32 {
             return;
         }
+        let within_reach = (me.motion.height - foe.lift).abs() < if bug { 0.7 } else { 1.52 };
         if foe.status == Status::Attack {
             if boss
                 && !foe.dealt
@@ -222,15 +242,11 @@ impl Run {
                     }
                 } else if dist < (if bug { 1.7 } else { 2.18 }) && !blocked(self, foe) {
                     // A bite through a barricade would make the player's cover meaningless.
-                    let panel = [0.25, 0.5, 0.75]
-                        .map(|ratio| (mix(me.x, foe.x, ratio), mix(me.z, foe.z, ratio)))
-                        .into_iter()
-                        .find(|&(x, z)| self.cover_at(x, z) > 0.0);
-                    if let Some((x, z)) = panel {
+                    if let Some((x, z)) = melee_panel(self, foe) {
                         if !bug {
                             self.smash_cover(x, z);
                         }
-                    } else if (me.motion.height - foe.lift).abs() < if bug { 0.7 } else { 1.52 } {
+                    } else if within_reach {
                         self.harm(foe.x, foe.z, if bug { 7.0 } else { 13.0 });
                     }
                 }
@@ -253,9 +269,9 @@ impl Run {
             self.bulwark(foe, dist, vx, vz, dt);
             return;
         }
-        let obstructed = dist < 1.5 && blocked(self, foe)
-            || bug && dist < 1.1 && self.cover_at((me.x + foe.x) * 0.5, (me.z + foe.z) * 0.5) > 0.;
-        if !obstructed && dist < if bug { 1.06 } else { 1.45 } && foe.cool <= 0.0 && self.step != Step::Strafe {
+        let obstructed = dist < 1.5 && blocked(self, foe) || bug && dist < 1.1 && melee_panel(self, foe).is_some();
+        let can_strike = !obstructed && (!bug || within_reach);
+        if can_strike && dist < if bug { 1.06 } else { 1.45 } && foe.cool <= 0.0 && self.step != Step::Strafe {
             foe.status = Status::Attack;
             foe.dealt = false;
             foe.age = 0.0;
@@ -264,9 +280,9 @@ impl Run {
             // Skitterlings bunch, peel away and dash in short strides; husks advance in alternating footfalls.
             let mut speed = if bug {
                 let surge = max(0.0, libm::sin(foe.t * 4.12 + f64::from(foe.id)));
-                2.14 + libm::pow(surge, 4.0) * 1.76
+                SKITTER_PACE + libm::pow(surge, 4.0) * SKITTER_SURGE
             } else {
-                1.39 + 0.19 * libm::sin(foe.t * 6.55)
+                HUSK_PACE + HUSK_SWAY * libm::sin(foe.t * 6.55)
             };
             let flank = if bug && dist > 3.0 {
                 libm::sin(f64::from(foe.id) * 21.2 + foe.t * 2.36) * min(0.9, dist * 0.12)
@@ -289,7 +305,8 @@ impl Run {
             let gallery = !self.outside() && foe.brood_id.is_none();
             let detour = gallery && navigation::detour(self, foe.x, foe.z, bug);
             let (dx, dz) = if detour {
-                field.get_or_insert_with(|| Field::to(self, me.x, me.z)).pursuit(foe.x, foe.z)
+                self.route_direction(foe.x, foe.z)
+                    .unwrap_or_else(|| field.get_or_insert_with(|| Field::to(self, me.x, me.z)).pursuit(foe.x, foe.z))
             } else {
                 (vx, vz)
             };
@@ -422,9 +439,9 @@ impl Run {
         } else if !foe.wind {
             // Close in long, planted strides. After contact circle across the old aim, and
             // withdraw if the player pushes inside the reach of the talons.
-            let pace = 1.0 + 0.27 * f64::from(foe.mask.count_ones());
+            let pace = 1.0 + BULWARK_WOUND_GAIN * f64::from(foe.mask.count_ones());
             let step = pace * (1.0 + 0.19 * libm::sin(foe.t * 9.4));
-            let closing = clamp((dist - 5.7) * 1.42, -2.95, 2.8);
+            let closing = clamp((dist - 5.7) * 1.42, -2.95, BULWARK_ADVANCE);
             let side = if foe.round == 0 {
                 0.0
             } else if foe.round.is_multiple_of(2) {
