@@ -5,7 +5,7 @@ use super::mesh::{self, Apron, ApronChanges, Body, Wreck};
 use super::navigation;
 use crate::destruction::Bounds as Panel;
 use crate::maths::{hypot, max, min};
-use crate::navigation::{Bounds, Collider, Flow, Stream, TileMap, Travel};
+use crate::navigation::{Bounds, Cell, Collider, Flow, Stream, TileMap, Travel};
 use crate::run::Run;
 use crate::tables::{Kind, Step};
 use alloc::{boxed::Box, sync::Arc, vec::Vec};
@@ -38,6 +38,27 @@ fn approach(run: &Run, map: &TileMap, panel: Panel) -> Option<Flow> {
         })
         .collect();
     Flow::begin_many(map, &goals, &Travel::default())
+}
+
+// Clearance closes each cell whose footprint, the body radius rounded out to whole cells, touches a solid, so the
+// pilot can stand against a panel on a closed cell. Root on the nearest open cell within a radius and a cell. One
+// past the solid lies further than that. Scan in a fixed order so every machine picks the same cell.
+fn standing(map: &TileMap, [x, z, height]: [f64; 3]) -> Option<Cell> {
+    let size = map.agent().cell_size;
+    let reach = map.agent().radius + size;
+    let steps = libm::ceil(reach / size) as i32;
+    let mut best: Option<(f64, Cell)> = None;
+    for row in -steps..=steps {
+        for col in -steps..=steps {
+            let Some(cell) = map.cell([x + f64::from(col) * size, z + f64::from(row) * size, height]) else { continue };
+            let Some([cx, cz, _]) = map.centre(cell) else { continue };
+            let gap = hypot(&[cx - x, cz - z]);
+            if gap <= reach && best.is_none_or(|(least, _)| gap < least) {
+                best = Some((gap, cell));
+            }
+        }
+    }
+    best.map(|(_, cell)| cell)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -91,8 +112,8 @@ impl Routes {
         let map = self.stream.map();
         let panel =
             if self.yard.is_none() && run.player.motion.height > goal[2] { run.supporting_panel() } else { None };
-        let root = if panel.is_none() { map.cell(goal) } else { None };
-        if self.stream.pending() != 0 || self.stream.failed() != 0 || root.is_none() && panel.is_none() {
+        let root = if panel.is_none() { map.cell(goal).or_else(|| standing(map, goal)) } else { None };
+        if self.stream.failed() != 0 {
             self.previous = None;
             self.flow = None;
             return;
@@ -107,9 +128,13 @@ impl Routes {
             self.previous = None;
             self.flow = None;
         }
-        if let Some(flow) = &self.flow
+        // A new flood waits for the whole working set and a target on it. Meanwhile the fields made keep steering.
+        let ready = self.stream.pending() == 0 && (root.is_some() || panel.is_some());
+        if ready
+            && let Some(flow) = &self.flow
             && flow.complete()
-            && (self.panel != panel
+            && (!flow.whole(map)
+                || self.panel != panel
                 || root.is_some_and(|cell| cell != flow.root())
                     && map.centre(flow.root()).is_some_and(|[x, z, _]| {
                         hypot(&[x - goal[0], z - goal[1]]) >= 1.5 || navigation::detour(run, x, z, true)
@@ -117,7 +142,7 @@ impl Routes {
         {
             self.previous = self.flow.take();
         }
-        if self.flow.is_none() {
+        if ready && self.flow.is_none() {
             self.panel = panel;
             self.flow = if let Some(support) = panel {
                 approach(run, map, support)
@@ -194,7 +219,7 @@ impl Run {
                 return Some((0., 0.));
             }
             (flow, cache.panel)
-        } else if flow.complete() && flow.current(map) {
+        } else if flow.complete() && flow.whole(map) {
             return Some((0., 0.));
         } else {
             (cache.previous.as_ref()?, None)

@@ -65,7 +65,12 @@ Stargrim builds a walkable surface inside the mission rules. It uses the same ti
   The Bulwark and its brood keep their arena movement. The Panther profile only measures upright hull clearance.
 - A run works on one 32 by 32 tile and at most 512 search entries per tick, with quarter-metre samples. A moving
   chase keeps its loaded area while the action stays within the margin on each side. A completed approach
-  can guide distant enemies while the next search advances. A geometry edit invalidates both.
+  can guide distant enemies while the next search advances. A geometry edit invalidates both; a tile arriving
+  keeps both, and a new search starts once the working set has loaded. A pilot standing against cover, on a cell
+  the clearance closes, roots the search on the nearest open cell within a body radius and a cell.
+- Measured offline: a wave strung along the whole band holds up to 2.8 MiB of tiles and searches per run, so a
+  full room of 16 up to about 45 MiB. Cloudflare can run several rooms in one 128 MB isolate. That wave's ticks
+  cost about 2.5 times what they did before, at most 0.3 ms each, and the scripted campaign about 30% more.
   Gallery pursuit can use the metre grid while waiting for a direction or outside the active window. A search
   that finishes with no route to a mapped body means hold. Restarting a checkpoint drops the working set.
 - The player uses continuous collision, independently of enemy routes. Jump checks movement and facing. Keep

@@ -295,3 +295,44 @@ fn every_wreck_centre_fits_the_live_lane_and_cover() {
         assert!(centres > 50_000);
     }
 }
+
+#[test]
+fn a_pilot_pressed_against_cover_still_roots_the_detailed_field() {
+    let mut run = scene(Step::Breach);
+    (run.player.x, run.player.z) = (10.6, 196.2);
+    run.spawn(Kind::Skitter, 16., 196., 0.);
+    assert_eq!(run.cover_at(10.6, 196.2), 0.);
+    let cache = ready(&mut run);
+    // Clearance closes the pilot's own cell beside the panel; the field must still root next to it.
+    assert_eq!(cache.stream.map().cell(mesh::at(10.6, 196.2)), None);
+    assert_ne!(run.route_direction(16., 196.).expect("detailed"), (0., 0.));
+}
+
+#[test]
+fn a_far_wave_widening_the_surface_leaves_the_near_pack_on_its_field() {
+    let mut run = scene(Step::Survivors);
+    (run.player.x, run.player.z) = (-19.25, 70.);
+    run.spawn(Kind::Husk, 12.5, 74.3, 0.);
+    ready(&mut run);
+    let near = field(&run).clone();
+    run.spawn(Kind::Skitter, 16., 196., 0.);
+    run.prepare_routes();
+    let mut waited = 0;
+    while run.routing.as_ref().expect("routes").stream.pending() > 0 {
+        assert_ne!(run.route_direction(12.5, 74.3).expect("near pack keeps its field"), (0., 0.));
+        assert!(Arc::ptr_eq(&near, field(&run)));
+        run.prepare_routes();
+        waited += 1;
+        assert!(waited < 600, "the surface never finished");
+    }
+    assert!(waited > 0);
+    // A fresh flood over the grown surface reaches the far wave too.
+    for _ in 0..512 {
+        if let Some(direction) = run.route_direction(16., 196.) {
+            assert_ne!(direction, (0., 0.));
+            return;
+        }
+        run.prepare_routes();
+    }
+    panic!("the far wave never joined the detailed field");
+}

@@ -158,7 +158,7 @@ impl TileMap {
         self.tiles.get(index)?.as_deref()
     }
 
-    /// Resident tiles changing or leaving the map invalidate any shared search over their old spans.
+    /// Counts every change to the set of baked tiles, a newly arrived tile included.
     #[must_use]
     pub fn epoch(&self) -> u64 {
         self.epoch
@@ -168,15 +168,19 @@ impl TileMap {
         &self.stamp
     }
 
-    fn changed(&mut self) {
+    // Resident tiles changing or leaving the map invalidate any shared search over their old spans. A tile
+    // arriving where none was changes no span a search has read, so searches keep their settled costs.
+    fn changed(&mut self, resident: bool) {
         self.epoch = self.epoch.wrapping_add(1);
-        self.stamp = Arc::new(());
+        if resident {
+            self.stamp = Arc::new(());
+        }
     }
 
     /// Withdraw a tile immediately so a route cannot cross old geometry while a rebuild is pending.
     pub fn invalidate(&mut self, index: usize) {
         if self.tiles.get_mut(index).and_then(Option::take).is_some() {
-            self.changed();
+            self.changed(true);
         }
     }
 
@@ -224,8 +228,8 @@ impl TileMap {
             self.invalidate(index);
             return false;
         };
-        self.tiles[index] = Some(Arc::new(tile));
-        self.changed();
+        let resident = self.tiles[index].replace(Arc::new(tile)).is_some();
+        self.changed(resident);
         true
     }
 

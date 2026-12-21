@@ -95,6 +95,7 @@ impl PartialEq for Frontier {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Flow {
     stamp: Arc<()>,
+    epoch: u64,
     root: Cell,
     outward: bool,
     marks: Vec<Vec<Mark>>,
@@ -158,6 +159,7 @@ impl Flow {
         let size = map.agent().cell_size;
         let mut search = Self {
             stamp: Arc::clone(map.stamp()),
+            epoch: map.epoch(),
             root,
             outward,
             marks: vec![Vec::new(); map.len()],
@@ -173,6 +175,12 @@ impl Flow {
     #[must_use]
     pub fn current(&self, map: &TileMap) -> bool {
         Arc::ptr_eq(&self.stamp, map.stamp())
+    }
+
+    /// Current, and begun on every tile the map now holds, so a cell it never reached truly has no route.
+    #[must_use]
+    pub fn whole(&self, map: &TileMap) -> bool {
+        self.current(map) && self.epoch == map.epoch()
     }
 
     #[must_use]
