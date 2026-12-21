@@ -59,7 +59,7 @@ test('the authored sounds keep the interval and pan of each layer and discard a 
 });
 
 test('all fitted models have matching R5 icons and sound cues', { skip: !stage }, () => {
-  const book = JSON.parse(readFileSync(resolve(stage!, ART['mission/arms/icons'][0]), 'utf8')) as Catalog;
+  const book = JSON.parse(readFileSync(resolve(stage!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
   const sounds = readFileSync(resolve(stage!, ART['mission/arms/cues'][0]));
   const { events } = JSON.parse(sounds.subarray(4, 4 + sounds.readUInt32LE()).toString()) as {
     events: Record<string, unknown[]>;

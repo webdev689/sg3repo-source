@@ -10,7 +10,7 @@ export interface Catalog {
 }
 let catalog: Promise<Catalog> | undefined;
 export function fetchCatalog() {
-  return (catalog ??= fetch(artAt('mission/arms/icons'))
+  return (catalog ??= fetch(artAt('mission/arms/catalog'))
     .then(async (response) => {
       if (!response.ok) throw new Error('Armory catalog unavailable');
       return (await response.json()) as Catalog;
