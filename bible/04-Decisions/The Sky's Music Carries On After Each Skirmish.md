@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-20
-status: in force
+status: replaced
 ---
 # The Sky's Music Carries On After Each Skirmish
+
+Replaced by [[The Sky's Music Starts Over After Each Skirmish, as Before]].
 
 At the relays, the sky's calm theme gave way to the battle loop in a fight, and came back from its first bar once the
 fight had been quiet for 6.4 s. Asked "After each skirmish, should the calm music carry on instead of starting over?",

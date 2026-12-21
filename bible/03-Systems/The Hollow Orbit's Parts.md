@@ -195,12 +195,13 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]], back by
   [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on the page's
   shared audio context, from `audio-v3/index` (`client/src/page/audioBank.ts`). The first gesture wakes the mixer.
-  Sixteen cues, each a music loop and a room bed: the title, survey, sky, arrival, aftermath and release share the v3
-  score, the wreck, identity and signal its tension, and Hunt, Bulwark and Siege its battle loop, which carries its
-  own percussion and lifts as the fighting does. Triage and Ossuary play their room bed alone, Pumps plays Hunt's loop
-  and Quarantine the wreck's. Losing one layer leaves the others playing. The opening plays its own score from Opening
-  Kit v8, and the opening and arrival keep their picture clocks. Every effect is levelled by No Shores' rule as it
-  plays, a footstep under the rest, and the whole mix held under one ceiling
+  First Lights gives twelve mission cues their own music. Hunt, Bulwark and Siege have separate percussion
+  loops that rise with the fight. The index takes each cue's gain from the original v3 loop. Triage and Ossuary
+  play their room bed alone, Pumps plays Hunt's loop and Quarantine the wreck's. Losing one layer leaves the
+  others playing. The title brings the tune from the descent into The Fifth Light. The First Lights returns in
+  Sol Court. The opening and descent keep their picture clocks.
+  Every effect is levelled by No Shores' rule as it plays. Footsteps stay below other sounds.
+  One ceiling limits the mix
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']], `page/soundMeasure.ts`,
   `page/scoreMixer.ts`); the music and the loops keep their takes' levels. Mono takes play 3 dB up, to make up for
   what the centred panner takes. The 16 sounds the owner picked on Freesound ([[Picking Sounds on Freesound]]) play in
@@ -208,8 +209,8 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   - In the wreck the pulse stays low through the vents and door impacts. A visible threat after the shutter
     opens brings in combat; with none, the cue follows the passage the player is in: Triage, Pumps, Quarantine
     or Ossuary. Walls, sealed plates and bends break the sightline. See `game/threatMusic.ts`.
-  - At the relays a fight brings in Siege's loop, and 6.4 s of quiet the sky's theme again, where it would have been
-    had it kept playing ([[The Sky's Music Carries On After Each Skirmish]]).
+  - At the relays a fight brings in Siege's loop, and 6.4 s of quiet the sky's theme again, from its first bar
+    ([[The Sky's Music Starts Over After Each Skirmish, as Before]]).
   - Seventeen contact sounds follow the wreck, ducts and door: the v3 mix has no takes for them, so they still come
     from the v15 studio (`studio/index`) until the owner's pass, but for the hull's flex and blind tap, now picks.
     Walking alternates feet on each surface's take. A jump, ledge grab, slide, hard landing and boost have separate

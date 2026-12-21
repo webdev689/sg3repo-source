@@ -14,6 +14,27 @@ export async function fetchAudio(name: ArtName): Promise<ArrayBuffer> {
   if (!answer.ok) throw new Error(`${name} was not fetched: ${answer.status}`);
   return answer.arrayBuffer();
 }
+/** What the crossing and the survey play first: the mission's index, its effects, the title's theme and its bridge's
+ *  hum, and the convoy's thruster. */
+const EARLY = [
+  'audio-v3/index',
+  'audio-v3/effects',
+  'audio-v3/theme-title',
+  'freesound/hum',
+  'audio-v3/thruster',
+] as const;
+/** A loader whose first sounds start downloading now, as the page opens, not at the title's start, which the
+ *  crossing's flyby comes with: an effect arriving after its moment is dropped, and the effects are 2 MB. */
+export function loadEarly(load: LoadAudio = fetchAudio): LoadAudio {
+  const ahead = new Map<ArtName, Promise<ArrayBuffer>>(EARLY.map((name) => [name, load(name)]));
+  // A failed download is fetched again when it is asked for.
+  for (const bytes of ahead.values()) bytes.catch(() => undefined);
+  return (name) => {
+    const bytes = ahead.get(name);
+    ahead.delete(name);
+    return bytes ?? load(name);
+  };
+}
 
 // The playback path retries a failed read or decode once with fresh bytes. Put the
 // retry inside the shared promise so aliases and warm-up cannot each open a request.
@@ -154,7 +175,10 @@ export class AudioBank {
     // Slot gain already includes the owner's dB adjustment; the music and the loops play by it, a one-shot by the rule
     // and those of the owner's turn-downs that still hold.
     const own = route.gain ?? 1;
-    const down = from === 'audio-v3/index' && Object.hasOwn(TURNED_DOWN, route.slot) ? TURNED_DOWN[route.slot]! : 0;
+    const down =
+      from === 'audio-v3/index' && !id.startsWith('orbit.reload') && Object.hasOwn(TURNED_DOWN, route.slot)
+        ? TURNED_DOWN[route.slot]!
+        : 0;
     let sample: Sample = {
       buffer: await pending,
       gain: slot.gain * own,

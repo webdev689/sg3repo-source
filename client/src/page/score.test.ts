@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deflateSync } from 'node:zlib';
-import { AudioBank } from './audioBank.ts';
+import { AudioBank, loadEarly } from './audioBank.ts';
 import { Score } from './score.ts';
 import { wire } from './scoreMixer.ts';
 import { manifest, mix, studio } from './scoreForTests.ts';
-import { EFFECTS_LIFT, FIGHT_LEVEL, STEP_LEVEL, TRIM } from './scoreTables.ts';
+import { EFFECTS_LIFT, FIGHT_LEVEL, RELOAD_LEVEL, STEP_LEVEL, TRIM } from './scoreTables.ts';
 
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 
@@ -174,12 +174,30 @@ test('a cut during the attack holds the playing level before fading to zero', as
   assert.equal(score.state().layers, 1);
 });
 
-test("the owner's turn-down of gear rustle holds under the rule, where a gun's does not", async () => {
+test("the owner's turn-down of gear rustle holds under the rule, where a gun's and a reload's do not", async () => {
   const { audio, load } = studio();
   const bank = new AudioBank(audio, load);
-  const [cloth, rifle] = await Promise.all([bank.buffer('cloth'), bank.buffer('orbit.auto')]);
+  const [cloth, rifle, reload] = await Promise.all([
+    bank.buffer('cloth'),
+    bank.buffer('orbit.auto'),
+    bank.buffer('orbit.reloadCrimson'),
+  ]);
   assert.ok(Math.abs(cloth!.route! - 10 ** (-11 / 20)) < 1e-9);
   assert.equal(rifle?.route, 1);
+  assert.equal(reload?.route, 1);
+});
+
+test("a reload plays at twice a shot's share of the rule's level", async () => {
+  const { audio, load, voices } = studio();
+  const score = new Score(load);
+  score.unlock(audio);
+  await score.ready();
+  score.fx('reloadCrimson');
+  score.fx('cloth');
+  const [reload, rustle] = voices;
+  assert.equal(reload?.buffer, rustle?.buffer);
+  const ratio = reload!.next!.next!.gain.value / rustle!.next!.next!.gain.value;
+  assert.ok(Math.abs(ratio - (RELOAD_LEVEL / FIGHT_LEVEL) * 10 ** (11 / 20)) < 1e-6);
 });
 
 test('a footstep recorded loud plays under a rifle recorded quiet, whatever their takes are set to in the mix', async () => {
@@ -208,7 +226,7 @@ test('an actual contact pans once, shares a cooldown and follows the new ground'
   assert.equal(voices.length, 1);
   assert.equal(voices[0]?.buffer?.file, 'effects:metalstep');
   assert.equal(voices[0]?.next?.pan.value, -0.16);
-  // A footstep plays at two-thirds of the rule's level, under every other sound's half as loud again.
+  // A footstep plays at a third of the rule's level, under every other sound's half as loud again.
   const stepped = STEP_LEVEL * EFFECTS_LIFT * Math.SQRT2 * 0.9 * (TRIM['step'] ?? 1);
   assert.ok(Math.abs(voices[0].next.next!.gain.value - stepped) < 1e-6);
   context.currentTime += 0.31;
@@ -619,25 +637,18 @@ test('a finish fades its own long take, keeps the adjacent soldier audible and c
   assert.ok(voices[2]?.stopTime);
 });
 
-test("after a skirmish the sky's theme carries on where it would have been, not from its first bar", async () => {
-  const { audio, context, load, voices } = studio();
-  const score = new Score(load);
+test('the first sounds start downloading as the page opens, and each is fetched once', async () => {
+  const { audio, load, files } = studio();
+  const score = new Score(loadEarly(load));
+  assert.deepEqual(
+    files,
+    ['audio-v3/index', 'audio-v3/effects', 'audio-v3/theme-title', 'freesound/hum', 'audio-v3/thruster'],
+    'asked before any press',
+  );
   score.unlock(audio);
   await score.ready();
-  const sky = () => voices.filter((voice) => voice.buffer?.file === 'audio-v3/score').at(-1)!;
-  score.cue('sky');
-  await score.ready();
-  const first = sky();
-  assert.equal(first.offset, 0, 'coming out under the sky starts the theme');
-  context.currentTime = 9.3;
-  score.cue('siege');
-  await score.ready();
-  context.currentTime = 17.7;
-  score.cue('sky');
-  await score.ready();
-  const back = sky();
-  assert.notEqual(back, first);
-  assert.ok(Math.abs(back.offset! - (back.startTime! - first.startTime!)) < 0.2, 'in phase with the first start');
+  for (const name of ['audio-v3/index', 'audio-v3/effects'] as const)
+    assert.equal(files.filter((file) => file === name).length, 1, name);
 });
 
 test('the relay lift keeps cold contact sounds, and a retry cuts the rifle section only', async () => {

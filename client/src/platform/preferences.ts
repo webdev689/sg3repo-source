@@ -2,6 +2,9 @@ import type { Prefs } from './messages.ts';
 
 export const defaultVolume = 0.78;
 
+/** Where the reference keeps the settings in the browser. */
+export const PREFS_KEY = 'stargrim.hollow-orbit.3.mix';
+
 /** The pause menu and the field restore the last nonzero level, including after a reload. */
 export function flippedVolume(value: number, restore = defaultVolume) {
   return value ? 0 : restore;

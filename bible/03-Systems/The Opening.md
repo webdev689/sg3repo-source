@@ -36,10 +36,13 @@ The Flight from Sol and its looping title, played on the page before the game, a
 - **Reduced motion.** Where the player asks for it, Begin shows the title still, with its music.
 - **Hidden, then shown.** A hidden page pauses the film and the score, and shown again resumes both at the clock's
   place.
+- **As loud as the game's music.** The score plays at 0.38 of its file, at the player's saved volume and music
+  level, so its title loop is as loud as the game's title theme where the two meet
+  ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]).
 - **Into the game.** The title hands its unlocked audio context to the game as the picture and score fade.
-  The mission bank starts loading during the fade. The film releases its voice, gain and graphics device
-  before the crossing. The ship can sound without a second tap. With `?opening=off` or after an opening
-  failure, the game opens its own context on the player's first gesture.
+  The crossing's first sounds start downloading as the page opens, so its flyby is not dropped for arriving late.
+  The film releases its voice, gain and graphics device before the crossing. The ship can sound without a second
+  tap. With `?opening=off` or after an opening failure, the game opens its own context on the player's first gesture.
 
 ## Limits
 

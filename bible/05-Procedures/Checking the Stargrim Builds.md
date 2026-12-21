@@ -49,9 +49,10 @@ after generation and the campaign fingerprint in `crates/mission/agreed.txt`. Th
 Dorset joint table. The native and WebAssembly flights must agree on the entire campaign and vault practice.
 Use a fresh local practice profile for the full introduction. Existing save and audio keys stay the same.
 
-The `audio-v15` download contains the cinematic tracks, art, rigs and the wreck's hull contacts used by
-this build. The owner's v3 mix and the opening's own score come from their own packs
-([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]). The pinned archive is 431704070 bytes. Its
+The `firstlights` pack supplies the title, the descent into Raum, Sol Court, 12 mission themes and three
+percussion tracks. The game still uses the owner's v3 mix for the rooms, effects and original cue gains
+([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]). The `audio-v15` download supplies the art,
+rigs and the wreck's hull contacts. The pinned archive is 431704070 bytes. Its
 SHA-256 is `3d6295e1340771d3e5a7e7e8a2a26d7230b9add5d2c4563d180fb3c3f848a079`.
 The `brand` download supplies the original Pause v2 glyph and seal sheets from `UI/Pause/Atlas`.
 The framed UI 08 panoramas are rendered from `tools/stargrim/pause.cjs.in` with Node.
@@ -62,7 +63,7 @@ must be outside the checkout. Never replace an existing stage in place.
 npm ci
 cargo xtask schema
 cargo xtask wasm
-python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 opening master aftermath motion vehicle
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 firstlights opening master aftermath motion vehicle
 python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
 python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
