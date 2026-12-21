@@ -331,8 +331,9 @@ test('the lost team and their tags are the room’s own', () => {
 });
 
 test('a tag is offered where and when the room reads one', () => {
-  const run = rust('run.rs');
-  const body = run.slice(run.indexOf('pub fn read_tag'), run.indexOf('\n    }\n', run.indexOf('pub fn read_tag')));
+  const route = rust('route.rs');
+  const at = route.indexOf('pub fn read_tag');
+  const body = route.slice(at, route.indexOf('\n    }\n', at));
   assert.deepEqual(
     [...body.matchAll(/Step::(\w+)/g)].map(([, step]) => step!.toLowerCase()),
     ['survivors', 'vault', 'breach'],
