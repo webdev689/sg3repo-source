@@ -41,4 +41,8 @@ pub struct Stage {
     pub brood: bool,
     /// The speakers are in the room, not on the radio.
     pub in_person: bool,
+    /// Which mission this is. Each numbers its drops on its own, and what was picked up in another never hides them.
+    pub mission: u32,
+    /// The soldiers whose kills pay the lighter drop, one bit for each by its place in the checkpoint's order.
+    pub light_soldiers: u128,
 }

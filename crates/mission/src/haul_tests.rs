@@ -129,7 +129,26 @@ fn shards_belong_to_the_bank_and_never_drop_or_transfer_from_the_field() {
 fn even_a_full_claim_map_round_trips_under_the_account_save_limit() {
     let mut file = pilot();
     let full = Stock { credits: u32::MAX, alloy: u32::MAX, shards: 0, plate: [u32::MAX; 5], medkit: [u32::MAX; 5] };
-    file.haul = Haul { bank: Stock { shards: u32::MAX, ..full }, field: full, claims: vec![u32::MAX; WORDS] };
+    file.haul = Haul {
+        bank: Stock { shards: u32::MAX, ..full },
+        field: full,
+        claims: vec![u32::MAX; WORDS],
+        mission: u32::MAX,
+    };
     assert!(file.json().len() < 8192);
     assert_eq!(file.normalized(), Some(file));
+}
+
+#[test]
+fn another_missions_pickups_never_hide_a_drop() {
+    let mut file = pilot();
+    assert!(file.collect(7, Kind::Credits, 0, 5));
+    file.claims_for(1);
+    assert!(!file.claimed(7), "the intro's pickup hid the next mission's drop of the same number");
+    assert!(file.collect(7, Kind::Credits, 0, 5));
+    assert!(file.json().contains("\"mission\":1"));
+    let mut saved = file.normalized().expect("a file");
+    assert_eq!(saved, file);
+    saved.claims_for(1);
+    assert!(saved.claimed(7), "the claims came back as the next mission's");
 }

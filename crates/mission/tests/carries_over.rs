@@ -1,6 +1,6 @@
 //! A mission of the tests' own, which keeps the shared systems free of the intro: the run stays at the title, where
 //! the intro's script does nothing, and each test gives it the stage a mission's script would set. Weapons, enemies,
-//! loot, frags and orbital support must work there as they do in the intro.
+//! loot, frags and orbital support must work there as they do in the intro, and its drops are numbered as its own.
 mod common;
 
 use common::{FIRE, IDLE, PLAIN, Rig, ticks};
@@ -13,8 +13,15 @@ use mission::tables::{Gun, Kind, Step};
 /// An open field under the sky, where enemies fight, frags fly and the wrist offers the field's support.
 fn field() -> Rig {
     let mut rig = Rig::kestrel(PLAIN);
-    rig.run.stage =
-        Stage { play: true, combat: true, frags: true, outside: true, field_support: true, ..Stage::default() };
+    rig.run.stage = Stage {
+        play: true,
+        combat: true,
+        frags: true,
+        outside: true,
+        field_support: true,
+        mission: 1,
+        ..Stage::default()
+    };
     rig.run.gun = Some(Gun::Crimson);
     rig.run.ammo.retain(|(gun, _)| *gun != Gun::Crimson);
     rig.run.ammo.push((Gun::Crimson, 240));
