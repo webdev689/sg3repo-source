@@ -4,7 +4,7 @@
 use crate::haul::Haul;
 use crate::json::{Text, Value, Writer};
 use crate::maths::clamp;
-use crate::tables::{CHECKPOINTS, FACTION_KEYS, Gun, LOOK_DEFAULTS, LOOK_OPTIONS, Step};
+use crate::tables::{FACTION_KEYS, Gun, LOOK_DEFAULTS, LOOK_OPTIONS, Step};
 use alloc::borrow::ToOwned;
 use alloc::string::String;
 
@@ -57,7 +57,7 @@ impl Profile {
             starter: None,
             armory: None,
             planet: "Raum".to_owned(),
-            save: Step::Survey,
+            save: crate::steps::NEW_FILE,
             cleared: false,
             practice: false,
             drill: false,
@@ -153,7 +153,7 @@ fn valid_planet(planet: &str) -> bool {
 #[must_use]
 pub fn normalize(raw: &Value) -> Option<Profile> {
     let alias = raw.get("alias").and_then(Value::text).filter(|alias| valid_alias(alias))?;
-    let save = raw.get("save").and_then(Value::text).and_then(Step::named).filter(|step| CHECKPOINTS.contains(step))?;
+    let save = raw.get("save").and_then(Value::text).and_then(crate::steps::saved_at)?;
     if raw.get("version").and_then(Value::number) != Some(3.0) {
         return None;
     }
@@ -192,16 +192,9 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
         .map(|frags| whole(clamp(frags, 0.0, 2.0)));
     file.seen_vault = raw.get("seenVault") == Some(&Value::Bool(true));
     file.cleared = raw.get("cleared") == Some(&Value::Bool(true));
-    let unarmed = file.starter.is_none() && save.checkpoint().is_some_and(|index| index > 2);
-    file.save = if file.cleared {
-        Step::Orbit
-    } else if save == Step::Orbit || unarmed {
-        Step::History
-    } else {
-        save
-    };
+    file.save = crate::steps::resumed(save, file.cleared, file.starter.is_some());
     if let Some(haul) = raw.get("haul") {
-        file.haul = Haul::read(haul, file.save.combat() || file.save == Step::Search);
+        file.haul = Haul::read(haul, crate::steps::in_field(file.save));
     }
     Some(file)
 }

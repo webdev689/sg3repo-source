@@ -5,7 +5,7 @@
 use crate::json::Writer;
 use crate::maths::{max, min};
 use crate::run::Run;
-use crate::tables::{Kind, Step};
+use crate::tables::{Fallen, Kind, LOST_TEAM, Step};
 
 /// The walkable openings in the search gallery. The arcs at each end sit beyond the usable floor.
 pub(crate) fn bay(z: f64) -> Option<(f64, f64)> {
@@ -67,6 +67,20 @@ impl Route {
 }
 
 impl Run {
+    /// The first press at a body collects its tag. A second, deliberate press
+    /// down the hall can play the copy. Keep in sync with client mission/records.ts.
+    #[must_use]
+    pub fn read_tag(&self) -> Option<&'static Fallen> {
+        if !matches!(self.step, Step::Survivors | Step::Vault | Step::Breach) {
+            return None;
+        }
+        let recovered = |member: &Fallen| self.profile.tags & (1 << (member.id - 1)) != 0;
+        if let Some(here) = LOST_TEAM.iter().find(|member| self.near(member.x, member.z) < 5.0) {
+            return (!recovered(here) && self.near(here.x, here.z) < 2.72).then_some(here);
+        }
+        LOST_TEAM.iter().find(|member| recovered(member) && self.near(member.x, member.z) < 12.0)
+    }
+
     pub(crate) fn route_clear(&self) -> bool {
         self.route.complete() && !self.host.iter().any(|enemy| enemy.hp > 0.0)
     }
@@ -174,5 +188,19 @@ impl Run {
         for &(kind, x, z, delay) in patrol {
             self.spawn(kind, x, z, delay);
         }
+    }
+
+    /// Where a Dorset section falls back to: the relay it was alerted at, until that relay is linked, else the
+    /// lock.
+    pub(crate) fn rally(&self) -> (f64, f64) {
+        if self.step == Step::Pad && !self.route.complete() {
+            if self.route.alerted[0] && !self.route.linked[0] {
+                return (-36., -114.);
+            }
+            if self.route.alerted[1] && !self.route.linked[1] {
+                return (34., -129.);
+            }
+        }
+        (0., -101.)
     }
 }

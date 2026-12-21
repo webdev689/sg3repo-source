@@ -6,7 +6,7 @@
 use crate::maths::{clamp, hypot, max};
 use crate::parts::{Pod, Stain, Status};
 use crate::run::Run;
-use crate::tables::{Kind, Step};
+use crate::tables::Kind;
 use core::f64::consts::PI;
 
 /// The widest ring `roost` searches, metres.
@@ -74,7 +74,7 @@ impl Run {
     fn call_brood(&mut self) {
         let boss = &self.host[0];
         let second = self.brood_calls > 0;
-        if boss.hp <= 0.0 || self.step != Step::Boss || self.brood_calls >= if self.options.story { 2 } else { 3 } {
+        if boss.hp <= 0.0 || !self.stage.brood || self.brood_calls >= if self.options.story { 2 } else { 3 } {
             return;
         }
         let (at, first_break) = ((boss.x, boss.z), boss.first_break);

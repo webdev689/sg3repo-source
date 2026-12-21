@@ -7,6 +7,8 @@ fn source(path: &str, text: &str) -> (String, String) {
 #[test]
 fn the_rules_name_a_step_and_the_page_compares_or_looks_one_up() {
     assert_eq!(ties("crates/mission/src/foes.rs", "if self.step == Step::Strafe || x == MyStep::A {}"), 1);
+    let tested = "fn f() { Step::A; }\n#[cfg(test)]\nmod tests { fn g() { Step::B; } }";
+    assert_eq!(ties("crates/mission/src/foes.rs", tested), 1);
     let page = "if (run.step === 'pad' || step !== 'orbit' || substep === 'x') {}\n\
                 const a = ['pad', 'siege'].includes(run.step), b = list.includes(stepper);\n\
                 const c = TABLE[run.step], d = rows[step], e = rows[index];";
@@ -17,6 +19,7 @@ fn the_rules_name_a_step_and_the_page_compares_or_looks_one_up() {
 fn only_the_rules_and_the_page_are_read_and_their_tests_are_not() {
     assert!(reads("crates/mission/src/foes/routing.rs") && reads("client/src/game/shell.ts"));
     assert!(!reads("crates/mission/tests/play.rs") && !reads("crates/mission/src/loot_tests.rs"));
+    assert!(!reads("crates/mission/src/loot/tests.rs"));
     assert!(!reads("client/src/game/shell.test.ts") && !reads("crates/room/src/lib.rs"));
 }
 

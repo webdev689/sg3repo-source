@@ -8,7 +8,7 @@ use crate::passages::edges;
 use crate::poses::{CELL, hooks_at, points_at};
 use crate::run::Run;
 use crate::tables::{
-    BRACE, BULWARK_ASPECT, BULWARK_FOOT, CONTACT, Kind, LOCK, RECOVER, RUPTURE, SHOULDER, SKULL, Step, WINDUP,
+    BRACE, BULWARK_ASPECT, BULWARK_FOOT, CONTACT, Kind, LOCK, RECOVER, RUPTURE, SHOULDER, SKULL, WINDUP,
 };
 use alloc::{vec, vec::Vec};
 
@@ -271,12 +271,12 @@ impl Run {
         }
         let obstructed = dist < 1.5 && blocked(self, foe) || bug && dist < 1.1 && melee_panel(self, foe).is_some();
         let can_strike = !obstructed && (!bug || within_reach);
-        if can_strike && dist < if bug { 1.06 } else { 1.45 } && foe.cool <= 0.0 && self.step != Step::Strafe {
+        if can_strike && dist < if bug { 1.06 } else { 1.45 } && foe.cool <= 0.0 && !self.stage.strafe {
             foe.status = Status::Attack;
             foe.dealt = false;
             foe.age = 0.0;
             self.sound(if bug { "skitter" } else { "husk" });
-        } else if (obstructed || dist > if bug { 0.78 } else { 1.05 }) && self.step != Step::Extract {
+        } else if (obstructed || dist > if bug { 0.78 } else { 1.05 }) && !self.stage.stand_down {
             // Skitterlings bunch, peel away and dash in short strides; husks advance in alternating footfalls.
             let mut speed = if bug {
                 let surge = max(0.0, libm::sin(foe.t * 4.12 + f64::from(foe.id)));
@@ -299,7 +299,7 @@ impl Run {
             if bug && dist < 2.18 && foe.cool <= 0.0 {
                 speed *= 1.48;
             }
-            if self.step == Step::Strafe {
+            if self.stage.strafe {
                 speed *= 0.42;
             }
             let gallery = !self.outside() && foe.brood_id.is_none();
@@ -502,7 +502,7 @@ impl Run {
             foe.down_at = Some(t);
             foe.down_yaw = Some(yaw);
             self.shake = max(0.21, self.shake);
-            self.enter(Step::Exit);
+            self.boss_felled();
             return;
         }
         self.panned(if kind == Kind::Skitter { "skitterDown" } else { "down" }, self.pan(x, z));

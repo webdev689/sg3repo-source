@@ -212,7 +212,7 @@ impl Run {
         let Some(prior) = self.profile.starter else { return };
         let Some(rounds) = self.rounds(prior) else { return };
         if !self.paused
-            || !self.step.manual()
+            || !self.stage.play
             || self.dead
             || self.gun.is_none()
             || self.player.motion.climbing()

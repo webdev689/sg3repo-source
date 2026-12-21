@@ -287,6 +287,7 @@ fn no_frag_is_drawn_where_the_step_forbids_it() {
     for blocked in [Step::Title, Step::Search, Step::Throw, Step::Awaken, Step::Exit, Step::Extract, Step::Orbit] {
         let mut rig = start(Step::Breach, None);
         rig.run.step = blocked;
+        rig.run.stage = blocked.stage();
         rig.command(Command::Frag);
         assert_ne!(rig.run.action, Action::Frag, "{blocked:?}");
     }

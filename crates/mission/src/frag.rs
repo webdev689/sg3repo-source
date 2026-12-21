@@ -5,16 +5,16 @@
 use crate::maths::{clamp, hypot, max, min, round, unit};
 use crate::parts::{Action, Frag, Hit, Stain};
 use crate::run::Run;
-use crate::tables::{FRAG_END, FRAG_FUSE, FRAG_RECOVER, FRAG_RELEASE, FRAG_RELEASE_AT, Hand, Kind, STORES, Step};
+use crate::tables::{FRAG_END, FRAG_FUSE, FRAG_RECOVER, FRAG_RELEASE, FRAG_RELEASE_AT, Hand, Kind, STORES};
 use alloc::vec::Vec;
 
 /// One step of a frag's flight, seconds.
 const STEP: f64 = 0.005;
 /// A frag's radius, metres.
-const RADIUS: f64 = 0.08;
+pub(crate) const RADIUS: f64 = 0.08;
 
 /// `wall(pos, vel, lo, hi)`: held between `lo` and `hi`, bouncing back off either at half its speed, near enough.
-fn wall(pos: &mut f64, vel: &mut f64, lo: f64, hi: f64, impulse: &mut f64) {
+pub(crate) fn wall(pos: &mut f64, vel: &mut f64, lo: f64, hi: f64, impulse: &mut f64) {
     if *pos >= lo && *pos <= hi {
         return;
     }
@@ -93,73 +93,12 @@ impl Run {
         flying.y += flying.vy * STEP - 4.905 * STEP * STEP;
         flying.vy -= 9.81 * STEP;
         let mut impulse = 0.0;
-        if flying.out {
-            wall(&mut flying.x, &mut flying.vx, -48.92, 48.92, &mut impulse);
-            wall(&mut flying.z, &mut flying.vz, -148.92, -85.08, &mut impulse);
-        } else {
-            // The pressure gate, the shoulders of the narrow hull's ribs and the taller vault; the sealed boss room
-            // lets nothing out.
-            let blocked = last_z < -52.21 && (flying.x.abs() > 3.25 || flying.y > 4.15);
-            let top = if self.step == Step::Boss {
-                -52.45
-            } else if blocked {
-                -52.22
-            } else {
-                if self.profile.drill { 5.15 } else { 435.15 }
-            };
-            wall(&mut flying.z, &mut flying.vz, -79.76, top, &mut impulse);
-            let hall = flying.z >= -52.21;
-            // A grenade crossing a side bay's end wall bounces there, instead of snapping into the gallery.
-            if flying.x.abs() > 3.25
-                && let Some((lo, hi)) = crate::route::bay(last_z)
-            {
-                wall(&mut flying.z, &mut flying.vz, lo, hi, &mut impulse);
-            }
-            let width = if crate::route::bay(flying.z).is_some() {
-                29.65
-            } else if hall {
-                3.25
-            } else {
-                8.15
-            };
-            if !self.profile.drill
-                && let Some((_, _, height)) = crate::passages::section(flying.z)
-            {
-                impulse = max(impulse, crate::passages::bounce(flying, RADIUS));
-                // A grenade above the roof's height bounces off the torn roof's end frames, not snapping under it.
-                if crate::passages::torn(last_z)
-                    && !crate::passages::torn(flying.z)
-                    && flying.y > height + crate::passages::clearance(flying.z) - RADIUS
-                {
-                    let [north, south] = crate::passages::TORN;
-                    wall(&mut flying.z, &mut flying.vz, north, south, &mut impulse);
-                }
-                wall(
-                    &mut flying.y,
-                    &mut flying.vy,
-                    f64::NEG_INFINITY,
-                    height + crate::passages::clearance(flying.z) - RADIUS,
-                    &mut impulse,
-                );
-            } else {
-                wall(&mut flying.x, &mut flying.vx, -width, width, &mut impulse);
-                wall(&mut flying.y, &mut flying.vy, f64::NEG_INFINITY, if hall { 4.15 } else { 9.05 }, &mut impulse);
-            }
-        }
+        self.frag_walls(flying, last_z, &mut impulse);
         if !flying.out {
             impulse = max(impulse, self.bounce_wall(flying));
         }
         impulse = max(impulse, self.bounce_panel(flying));
-        let ring = flying.out && hypot(&[flying.x, flying.z + 101.0]) < 1.83;
-        let (ground, slope) = if flying.out {
-            (if ring { 0.12 } else { -self.crater_depth(flying.x, flying.z) }, 0.)
-        } else if self.profile.drill {
-            (0., 0.)
-        } else {
-            crate::maze::incline(flying.x, flying.z)
-        };
-        let longitudinal = !flying.out && !self.profile.drill && crate::passages::section(flying.z).is_some();
-        let slope = if longitudinal { crate::passages::slope(flying.z) } else { slope };
+        let (ground, slope, longitudinal) = self.frag_ground(flying);
         let scale = libm::sqrt(1. + slope * slope);
         let mut floor = ground + RADIUS * scale;
         for store in STORES {
@@ -277,7 +216,10 @@ impl Run {
         let danger = hypot(&[dist, max(0.0, flying.y - self.player.y)]);
         let me = &self.player;
         let line = [me.x - flying.x, me.y - flying.y, me.z - flying.z];
-        if !self.profile.drill && danger < 3.75 && self.step != Step::Exit && self.wall_hit(center, line, 1.).is_none()
+        if !self.profile.drill
+            && danger < 3.75
+            && !self.stage.spares_player
+            && self.wall_hit(center, line, 1.).is_none()
         {
             self.harm(flying.x, flying.z, libm::ceil(55.0 * (1.0 - danger / 3.75)));
         }

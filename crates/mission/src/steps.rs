@@ -7,8 +7,38 @@ use crate::maths::max;
 use crate::parts::{Action, Look, Ordnance, Status};
 use crate::profile::{Profile, path_starter, valid_alias};
 use crate::run::Run;
-use crate::tables::{FACTION_KEYS, Gun, Kind, LOOK_OPTIONS, Step};
+use crate::tables::{CHECKPOINTS, FACTION_KEYS, Gun, Kind, LOOK_OPTIONS, Step};
 use alloc::borrow::ToOwned;
+
+/// Where a run starts: the title.
+pub(crate) const START: Step = Step::Title;
+/// Where a death returns the player before the first checkpoint: the search.
+pub(crate) const FIRST_RESPAWN: Step = Step::Search;
+/// Where a new file is saved: the survey.
+pub(crate) const NEW_FILE: Step = Step::Survey;
+
+/// The checkpoint a save names, if it names one.
+pub(crate) fn saved_at(name: &str) -> Option<Step> {
+    Step::named(name).filter(|step| CHECKPOINTS.contains(step))
+}
+
+/// Where a read file resumes: a cleared file in orbit; one saved in orbit, or past the armoury without a weapon, at
+/// the history; any other at its checkpoint.
+pub(crate) fn resumed(save: Step, cleared: bool, armed: bool) -> Step {
+    let unarmed = !armed && save.checkpoint().is_some_and(|index| index > 2);
+    if cleared {
+        Step::Orbit
+    } else if save == Step::Orbit || unarmed {
+        Step::History
+    } else {
+        save
+    }
+}
+
+/// Whether a file saved at `save` was saved in the field, where its haul holds what it carried.
+pub(crate) fn in_field(save: Step) -> bool {
+    save.combat() || save == Step::Search
+}
 
 impl Run {
     /// `mount(file, step)`: a fresh run of `profile` at `step`, as the shell makes one. The settings, the saved file,
@@ -112,10 +142,34 @@ impl Run {
         self.player.pitch = libm::atan2(0.5, self.near(0.0, -70.0));
     }
 
+    /// The boss has fallen: its room's door opens.
+    pub(crate) fn boss_felled(&mut self) {
+        self.enter(Step::Exit);
+    }
+
+    /// The heavy weapon's drop is called: it is on its way down.
+    pub(crate) fn heavy_called(&mut self) {
+        self.enter(Step::Inbound);
+    }
+
+    /// The heavy weapon's drop has landed, for the player to take.
+    pub(crate) fn heavy_down(&mut self) {
+        self.enter(Step::Heavy);
+    }
+
     /// `enter(next)`.
     pub fn enter(&mut self, next: Step) {
         let prev = self.step;
-        self.loot.enter(prev, next, self.n);
+        // The first two scouts carry over from Search into Breach. A Breach
+        // checkpoint recreates both in the same first group of four vent runners.
+        // A continuous approach already spawned the perimeter during Emerge.
+        // A direct Pad resume spawns it here. Both must use the same slots.
+        if matches!(next, Step::Survivors | Step::Vault | Step::Emerge) || next == Step::Pad && prev != Step::Emerge {
+            self.loot.recount(self.n);
+        }
+        if matches!(next, Step::Throw | Step::Emerge | Step::Transit | Step::Orbit) {
+            self.loot.clear();
+        }
         if !next.manual() {
             self.cancel_burst();
             self.blade = crate::blade::Blade::default();
@@ -127,6 +181,7 @@ impl Run {
             self.support.supplies = None;
         }
         self.step = next;
+        self.stage = next.stage();
         self.rescue = (next == Step::Search && !self.profile.practice && !self.profile.drill)
             .then(|| crate::rescue::Rescue::start(self.profile.rescue_done));
         self.age = 0.0;

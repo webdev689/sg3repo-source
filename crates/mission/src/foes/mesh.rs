@@ -7,12 +7,12 @@ pub use body::Body;
 
 use super::navigation::{MARGIN, RADIUS, footing, ledge};
 use super::{HUSK_PACE, SKITTER_PACE, SKITTER_SURGE};
+use crate::bounds::{APRON_FAR, APRON_HALF_WIDTH, apron_limit};
 use crate::deck;
 use crate::destruction::Pit;
 use crate::navigation::{Agent, Block, Bounds, Collider, Stream, Terrain};
 use crate::passages::edges;
 use crate::run::Run;
-use crate::tick::{APRON_FAR, APRON_HALF_WIDTH, apron_limit};
 use alloc::vec::Vec;
 
 /// A gallery foe: a husk's radius and pace, a skitterling's surge as its run, and steps and slopes enough to walk a

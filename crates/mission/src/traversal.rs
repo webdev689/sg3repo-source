@@ -6,7 +6,6 @@ use crate::json::Writer;
 use crate::maths::{angle, clamp, ease, hypot, max, min, mix};
 use crate::parts::Action;
 use crate::run::Run;
-use crate::tables::Step;
 use crate::tick::DT;
 
 mod grip;
@@ -142,7 +141,7 @@ fn slide(tick: f64) -> f64 {
 
 impl Run {
     pub(crate) fn request_traversal(&mut self, command: Command) {
-        if self.step == Step::Orbit || matches!(self.action, Action::Throw | Action::Frag) {
+        if self.stage.aboard || matches!(self.action, Action::Throw | Action::Frag) {
             return;
         }
         let movement = &mut self.player.motion;
@@ -445,7 +444,7 @@ impl Run {
 
     pub(crate) fn finish_traversal(&mut self, pressing: Option<[f64; 2]>) {
         let me = self.player;
-        if self.step == Step::Orbit {
+        if self.stage.aboard {
             return;
         }
         self.player.motion.ledge = if me.motion.kind == Travel::Ground

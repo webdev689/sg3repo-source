@@ -119,7 +119,7 @@ pub(crate) fn edges(z: f64, padding: f64) -> (f64, f64) {
     if let Some((x, radius, _)) = section(z) {
         (x - radius + padding, x + radius - padding)
     } else {
-        let width = crate::tick::half(z);
+        let width = crate::bounds::half(z);
         (-width, width)
     }
 }

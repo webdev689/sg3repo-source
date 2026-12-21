@@ -54,6 +54,7 @@ fn wardrobe_cannot_alter_identity_creation_practice_or_active_combat() {
     for step in [Step::Survey, Step::Descent, Step::Wake, Step::Create, Step::Eyes, Step::History] {
         let mut run = rig.run.clone();
         run.step = step;
+        run.stage = step.stage();
         run.act(&edit);
         assert_eq!(run.profile.look, original);
     }
@@ -230,6 +231,7 @@ fn a_pause_holds_the_player_and_the_title_saves_and_resumes_at_the_checkpoint() 
     assert_eq!(rig.run.profile.alias, "PadTest");
     for refused in [Step::Title, Step::Crossing, Step::Account, Step::Create, Step::History] {
         rig.run.step = refused;
+        rig.run.stage = refused.stage();
         rig.act(&Act::Pause);
         assert!(!rig.run.paused, "{refused:?} paused");
     }
