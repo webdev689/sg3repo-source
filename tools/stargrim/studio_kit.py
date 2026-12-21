@@ -95,7 +95,7 @@ SEPARATE = (
 
 def held(files):
     """The part of the runtime art supplied by the studio archive."""
-    return [row for row in files if not row[1].startswith(SEPARATE) and row[1] != "opening/work/score.ogg"]
+    return [row for row in files if not row[1].startswith(SEPARATE)]
 
 
 def cached(cache):
