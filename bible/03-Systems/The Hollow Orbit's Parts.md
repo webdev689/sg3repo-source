@@ -199,8 +199,9 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   First Lights gives twelve mission cues their own music. Hunt, Bulwark and Siege have separate percussion
   loops that rise with the fight. The index takes each cue's gain from the original v3 loop. Triage and Ossuary
   play their room bed alone. In quiet stretches of the wreck, Pumps plays The Unheard and Quarantine plays
-  Empty Chapel from The Hollow Orbit v6. Each plays once from its first bar and fades into the room after
-  19.2 seconds. Hunt takes over when a threat appears. Losing one layer leaves the others playing.
+  Empty Chapel from The Hollow Orbit v6 ([[The Pumps and the Deep Wreck Play The Unheard and Empty Chapel]]).
+  Each plays once from its first bar and fades into the room after 19.2 seconds. Hunt takes over when a threat
+  appears. Losing one layer leaves the others playing.
   The title brings the tune from the descent into The Fifth Light. The First Lights returns in
   Sol Court. The opening and descent keep their picture clocks.
   The flight over Raum is the owner's pick of ChatGPT's change
