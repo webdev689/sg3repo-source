@@ -1,35 +1,10 @@
 // Pause v2 IDs never change. The picker and every banner use the same bare
 // 32px glyphs (16 columns, 10 liveries). Scenes are 192x48 in a 4x4 sheet.
 import { artAt } from '../platform/art.ts';
-
-const presets = [
-  ['Oathwing', 0, '#263b58'],
-  ['Nightwatch', 1, '#572132'],
-  ['Eclipse', 4, '#45316a'],
-  ['Spire', 6, '#134550'],
-  ['Iron Helm', 5, '#64311f'],
-  ['Lantern', 0, '#263b58'],
-  ['Anchor', 2, '#153a76'],
-  ['Wyrm', 5, '#64311f'],
-  ['Mars Anvil', 1, '#572132'],
-  ['Jovian Exchange', 2, '#153a76'],
-  ['Common Harvest', 3, '#174938'],
-  ['Twin Vigil', 4, '#45316a'],
-  ['White Hart', 7, '#33404e'],
-  ['Crossblades', 1, '#572132'],
-  ['Night Moth', 8, '#631f46'],
-  ['Last Hour', 0, '#263b58'],
-] as const;
+import { bannerIds, presets } from '../platform/marketBanners.ts';
+export { bannerIds, presetId } from '../platform/marketBanners.ts';
 
 export type BannerBook = { earned?: readonly number[]; selected?: number; equip?: (id: number) => void };
-export function presetId(id = 0) {
-  return Number.isInteger(id) && id > 0 && id < presets.length ? id : 0;
-}
-export function bannerIds(earned?: readonly number[]) {
-  const ids = new Set([0]);
-  if (Array.isArray(earned)) for (const id of earned) if (typeof id === 'number' && presetId(id)) ids.add(id);
-  return ids;
-}
 export function bannerChoice(book?: BannerBook) {
   const id = book?.selected ?? 0;
   return bannerIds(book?.earned).has(id) ? id : 0;
@@ -84,7 +59,7 @@ export function collection(book?: BannerBook) {
   const owned = bannerIds(book?.earned),
     choice = bannerChoice(book);
   return `<div class="ccCollection"><div class="ccSample">${fabric(choice)}<h3>Banner glyph</h3><span aria-live="polite" id="ccSelected">${design(choice).name}</span>
- <small>${owned.size === presets.length ? 'All unlocked' : 'Unlock through feats'}</small></div>
+ <small>${owned.size === presets.length ? 'All unlocked' : 'Feats and Tailor'}</small></div>
  <div class="ccGlyphs" role="group" aria-label="Banner glyphs">${presets
    .map((_entry, i) => {
      const { css, name } = design(i),

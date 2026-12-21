@@ -1,10 +1,12 @@
+import { LOOKOUT_REACH } from './courtLookout.ts';
 import { shipName, shuttleName, type City } from './raumData.ts';
 
 type Segments = City['blocks'];
 type Grid = Map<number, Segments>;
 const indexes = new WeakMap<Segments, Grid>();
 // Eye at 1.65 m, plate anchor at 1.85 m. Slice the opaque city between them.
-// The walkable footprint ends at |x|=26 and |z|=71.5. Keep a margin for edge geometry.
+// Keep a margin around the playable decks for edge geometry.
+const depthLimit = LOOKOUT_REACH + 2;
 const height = 1.75;
 const size = 3;
 const cell = (value: number) => Math.floor(value / size);
@@ -24,7 +26,7 @@ export function courtSight(city: City, chunks: readonly Float32Array[]): Segment
       right = Math.max(startX, endX),
       near = Math.min(startZ, endZ),
       far = Math.max(startZ, endZ);
-    if (right < -28 || left > 28 || far < -73 || near > 73) return;
+    if (right < -28 || left > 28 || far < -depthLimit || near > depthLimit) return;
     const width = Math.hypot(edgeX, edgeZ);
     if (!(width > 0.00001)) return;
     const line = {
@@ -37,9 +39,9 @@ export function courtSight(city: City, chunks: readonly Float32Array[]): Segment
     };
     lines.push(line);
     const lastX = cell(Math.min(28, right)),
-      lastZ = cell(Math.min(73, far));
+      lastZ = cell(Math.min(depthLimit, far));
     for (let x = cell(Math.max(-28, left)); x <= lastX; x++)
-      for (let z = cell(Math.max(-73, near)); z <= lastZ; z++) {
+      for (let z = cell(Math.max(-depthLimit, near)); z <= lastZ; z++) {
         const id = key(x, z);
         const bucket = grid.get(id);
         if (bucket) bucket.push(line);
@@ -105,10 +107,10 @@ export function courtObstructed(
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(deltaX), Math.abs(deltaZ)) / size));
   if (!Number.isFinite(steps) || steps > 100) return false;
   let startX = cell(limit(eyeX, 28)),
-    startZ = cell(limit(eyeZ, 73));
+    startZ = cell(limit(eyeZ, depthLimit));
   for (let step = 1; step <= steps; step++) {
     const endX = cell(limit(eyeX + (deltaX * step) / steps, 28)),
-      endZ = cell(limit(eyeZ + (deltaZ * step) / steps, 73));
+      endZ = cell(limit(eyeZ + (deltaZ * step) / steps, depthLimit));
     for (let col = Math.min(startX, endX); col <= Math.max(startX, endX); col++)
       for (let row = Math.min(startZ, endZ); row <= Math.max(startZ, endZ); row++) {
         const bucket = grid.get(key(col, row));

@@ -104,6 +104,9 @@ export class Shell {
   constructor(out: ShellOut, prefs: Prefs, kit: Kit) {
     [this.out, this.prefs, this.kit] = [out, prefs, kit];
   }
+  get localCrew(): boolean {
+    return !this.out.account;
+  }
   /** Whether the run is paused, with the pauses asked and not yet taken: each turns the run's pause over. */
   get paused(): boolean {
     return !!this.run && this.run.paused !== (this.acts.filter((act) => act === 'pause').length % 2 === 1);
@@ -322,6 +325,8 @@ export class Shell {
     if (!run) return;
     const profile = this.profile ?? run.profile;
     switch (choice.kind) {
+      case 'envoy':
+        return; // Only HomeRoute can own the active conversation.
       case 'click':
         return this.effect('click');
       case 'localPilot':
@@ -469,7 +474,7 @@ export class Shell {
     if (!run || !profile) return;
     this.route = kind;
     if (kind === 'create' || kind === 'paused') turn(0);
-    const played = { touch: this.touchMode, pad: this.padMode, storable: this.storable, localCrew: !this.out.account };
+    const played = { touch: this.touchMode, pad: this.padMode, storable: this.storable, localCrew: this.localCrew };
     const menu =
       kind === 'paused'
         ? pausedOf(this.kit, run, profile, played, focus, court)

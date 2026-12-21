@@ -122,7 +122,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
       queued = false;
     },
     requested: () => requests,
-    free(value: boolean) {
+    free(this: void, value: boolean) {
       free = value;
     },
     hold: (dt = 0, repeat = false) => {
@@ -199,7 +199,7 @@ test('the command bay pause uses its own instance and does not force the Social 
 });
 
 test('a hidden court cannot advance dialogue, departure and disconnect clear each visit once', async () => {
-  const { home, asked, advance, ready, draw, drawn, revisit } = fixture('meeting');
+  const { home, asked, advance, ready, draw, drawn, revisit, free, hold } = fixture('meeting');
   ready();
   await Promise.resolve();
   advance(0);
@@ -218,7 +218,9 @@ test('a hidden court cannot advance dialogue, departure and disconnect clear eac
   const second = draw();
   assert.equal(second.time, 57.1);
   second.speech!.follow([], player, second.time, person, person.lines[0]);
-  advance(0.1, true);
+  free(true);
+  hold();
+  advance(1.25);
   assert.deepEqual(asked.at(-2), { kind: 'blurb', line: null, offset: 0 });
   assert.deepEqual(asked.at(-1), { kind: 'home', action: 'transmit' });
   home.stop();
@@ -233,7 +235,7 @@ test('a hidden court cannot advance dialogue, departure and disconnect clear eac
   assert.equal(asked.filter((command) => command.kind === 'blurb').length, 4);
 });
 test('a deck transfer holds at full cover while streaming and reveals the court without replaying the descent', async () => {
-  const { home, asked, advance, ready, draw, landed, completed } = fixture('orbit');
+  const { home, asked, advance, ready, draw, landed, completed, free, hold } = fixture('orbit');
   advance(0.75);
   assert.equal(home.showsHome, false);
   assert.equal(home.transferAge, 0.75);
@@ -258,7 +260,11 @@ test('a deck transfer holds at full cover while streaming and reveals the court 
   advance(0.25);
   assert.equal(draw().time, 56.5);
   assert.equal(landed(), 1);
+  free(true);
   advance(0.1, true);
+  assert.equal(draw().departure, undefined);
+  hold();
+  advance(1.25);
   assert.equal(draw().departure, 0);
   advance(0.75, true, true);
   assert.equal(draw().departure, 0.75);
@@ -279,7 +285,7 @@ test('a deck transfer holds at full cover while streaming and reveals the court 
     { kind: 'cue', name: 'arrival' },
   ]);
 });
-test('Venn hands off once, a skip seeks into the embedded transfer and leaving restores the original debrief', async () => {
+test('Venn hands off once, a skip seeks into the embedded transfer and Escape cannot leave the court', async () => {
   const { home, asked, advance, ready, draw, landed, completed } = fixture('meeting');
   ready();
   await Promise.resolve();
@@ -295,18 +301,14 @@ test('Venn hands off once, a skip seeks into the embedded transfer and leaving r
   assert.equal(draw().time, 56.5);
   assert.equal(landed(), 1);
   advance(0.1, true);
-  assert.equal(draw().departure, 0);
-  advance(2);
+  assert.equal(draw().departure, undefined);
+  advance(4);
   assert.equal(completed(), 0);
-  advance(2);
-  assert.equal(completed(), 1);
+  assert.ok(home.showsHome);
   assert.deepEqual(asked, [
     { kind: 'home', action: 'prepare' },
     { kind: 'home', action: 0 },
     { kind: 'home', action: 51 },
-    { kind: 'home', action: 'transmit' },
-    { kind: 'home', action: 'stop' },
-    { kind: 'cue', name: 'aftermath' },
   ]);
 });
 

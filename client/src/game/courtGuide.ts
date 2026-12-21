@@ -1,25 +1,41 @@
+import type { City } from '../gpu/raumData.ts';
+import { envoyApproach } from '../gpu/districtAlley.ts';
+import { LOOKOUT_REACH, onLookout } from '../gpu/courtLookout.ts';
+import { avenues, courtBoundary } from '../gpu/districts.ts';
+
+/** Sol Court's authored obstructions. The room still owns the commander's persistent location. */
+export function clear(blocks: City['blocks'], x: number, z: number) {
+  if (!courtBoundary(x, z)) return false;
+  return !blocks.some((b) => {
+    const alongX = x - b.x,
+      alongZ = z - b.z;
+    return (
+      Math.abs(alongX * b.c - alongZ * b.s) < b.w / 2 + 0.34 && Math.abs(alongX * b.s + alongZ * b.c) < b.d / 2 + 0.34
+    );
+  });
+}
 // Room-scale coordinates, in metres. The four destination indices follow the faction entrances.
 export interface CourtPoint {
   x: number;
   z: number;
 }
 export function wardAt(x: number, z: number) {
+  if (z < -25.11 && onLookout(x, z)) return 5;
   return Math.abs(z) < 24.5 || (Math.abs(z) < 25.2 && Math.abs(Math.abs(x) - 15.5) > 3)
     ? 4
     : (z < 0 ? 0 : 2) + (x > 0 ? 1 : 0);
 }
 export const goals: readonly CourtPoint[] = [
-  { x: -15.5, z: -41 },
-  { x: 15.5, z: -41 },
-  { x: -15.5, z: 41 },
-  { x: 15.5, z: 41 },
+  ...Array.from(avenues.keys(), envoyApproach),
   { x: 0, z: 8 },
+  { x: 0, z: 2 - LOOKOUT_REACH },
 ];
 const width = 109,
-  rows = 293,
+  north = 2 * (LOOKOUT_REACH + 2),
+  rows = north + 147,
   count = width * rows;
-const cell = (x: number, z: number) => Math.round(x * 2) + 54 + (Math.round(z * 2) + 146) * width;
-const point = (index: number) => ({ x: ((index % width) - 54) * 0.5, z: (Math.floor(index / width) - 146) * 0.5 });
+const cell = (x: number, z: number) => Math.round(x * 2) + 54 + (Math.round(z * 2) + north) * width;
+const point = (index: number) => ({ x: ((index % width) - 54) * 0.5, z: (Math.floor(index / width) - north) * 0.5 });
 const distance = (a: CourtPoint, b: CourtPoint) => Math.hypot(a.x - b.x, a.z - b.z);
 type Clear = (x: number, z: number) => boolean;
 export interface Guidance {
@@ -28,7 +44,7 @@ export interface Guidance {
   arrived: boolean;
 }
 /** Lazily bake a half-metre occupancy map from the same swept-body test as walking.
- *  A destination owns a reverse path tree, so walking off course or using a pad needs no rebuild. */
+ *  A destination owns a reverse path tree, so walking off course needs no rebuild. */
 export class CourtGuide {
   private readonly clear: Clear;
   private tiles?: Uint8Array;

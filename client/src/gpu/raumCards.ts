@@ -1,6 +1,7 @@
 import { COURT_LIMIT, courtFrustum, type PlacedFigure } from './courtFigures.ts';
+import { hemRow, sitting, seatPanels, residentPixel, type ActorCut, type SeatPanel } from './courtSeat.ts';
 import { wake } from './raumWake.ts';
-import { localPoint, pair, position, resident, type City, type Rect } from './raumData.ts';
+import { localPoint, pair, position, resident, type City, type Rect, type ResidentFrame } from './raumData.ts';
 import { diff, dot, plus, scaled, type Pose, type V, type View } from './raumPath.ts';
 
 // Preserve the full city budget alongside the body and two shadow quads per commander.
@@ -8,7 +9,9 @@ export const CARD_LIMIT = 5000 + 3 * COURT_LIMIT;
 const white: V = [1, 1, 1],
   sky: V = [0, 1, 0],
   full: Rect = [-1, -1, 2, 2];
-type Frame = [number, number, number, number, number, number];
+export function actorMaterial(outfit: number, pivotY: number) {
+  return outfit >= 8 && outfit < 36 && pivotY > 49 ? 35 : 14;
+}
 export function residentFrame(data: City['cutData'], style: number, action: string, dir: number, t: number) {
   const clips = data.clips[style]!;
   let key = data.aliases[action] ?? action;
@@ -24,7 +27,7 @@ export function residentFrame(data: City['cutData'], style: number, action: stri
   return list[(dir & 7) * n + Math.floor((phase % 1) * n)]!;
 }
 
-function crop(data: City['cutData'], pose: number, draw: (rect: Frame) => void) {
+function crop(data: City['cutData'], pose: number, draw: (rect: ActorCut) => void) {
   const samples = data.samples;
   for (let i = 0; i < 6; i++) {
     const k = (pose * 6 + i) * 2,
@@ -43,12 +46,30 @@ function crop(data: City['cutData'], pose: number, draw: (rect: Frame) => void) 
   }
 }
 
+export function seatFabric(data: City['cutData'], outfit: number): [ActorCut, ActorCut] {
+  const trouser = (direction: number) => {
+    const pieces: ActorCut[] = [];
+    crop(data, residentFrame(data, outfit, 'idle', direction, 0), (part) => pieces.push(part));
+    const strip = pieces.find((part) => part[5] === hemRow);
+    if (!strip) throw new Error('Missing seat fabric for resident outfit ' + outfit);
+    return strip;
+  };
+  return [trouser(0), trouser(2)];
+}
+
 export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
   const buffer = new Float32Array(12 * 6 * CARD_LIMIT);
   let k = 0;
   function rect(name: string): Rect {
     const [x, y, w, h] = city.tex[name]!;
     return [x / 2048, y / 2048, w / 2048, h / 2048];
+  }
+  // The knee fabric comes from the native idle cells, identical for
+  // each visit to a bench. Decode each wardrobe's two swatches once.
+  const trousers = new Map<number, [ActorCut, ActorCut]>();
+  for (const { seat, outfit } of city.people) {
+    if (!seat || trousers.has(outfit)) continue;
+    trousers.set(outfit, seatFabric(city.cutData, outfit));
   }
   const plants = city.flora.map(([x, y, z, w, h, name]) => ({
     x,
@@ -64,6 +85,11 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
   const copper = plants.filter((plant) => plant.copper);
   function quad(a: V, b: V, third: V, fourth: V, region: Rect, mat: number, colour = white, normal = sky) {
     const [left, top, w, h] = region;
+    // Residents and their shadows use one grey multiplier. Carry the first
+    // and last texel centres in the free channels without shrinking the UVs.
+    const strip = mat === 14 || mat === 35 || mat === 18;
+    const green = strip ? top + 0.5 / atlasHeight : colour[1];
+    const blue = strip ? top + h - 0.5 / atlasHeight : colour[2];
     function point(centre: V, horizontal: number, t: number) {
       buffer[k] = centre[0];
       buffer[k + 1] = centre[1];
@@ -72,8 +98,8 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
       buffer[k + 4] = normal[1];
       buffer[k + 5] = normal[2];
       buffer[k + 6] = colour[0];
-      buffer[k + 7] = colour[1];
-      buffer[k + 8] = colour[2];
+      buffer[k + 7] = green;
+      buffer[k + 8] = blue;
       buffer[k + 9] = horizontal;
       buffer[k + 10] = t;
       buffer[k + 11] = mat;
@@ -106,6 +132,7 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
     players: readonly PlacedFigure[] = [],
     aspect = 16 / 9,
     conversationStart = 0,
+    crowd?: readonly ResidentFrame[],
   ) {
     k = 0;
     const { eye, right, up, front } = cam,
@@ -177,36 +204,66 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
       card(plus(origin, [0, 0.932, 0]), scaled(axis, 0.699), [0, 0.932, 0], [0, 0, 1, 1], 25);
     }
     // Reuse the exact visible frame for the projected shadow, including a conversation override.
-    const residents: { x: number; z: number; pose: number }[] = [];
+    const residents: { x: number; z: number; pose: number; seated?: SeatPanel[] }[] = [];
     if (ground) {
-      for (const npc of city.people) {
+      const people = crowd ?? city.people.map((person) => ({ person, pose: resident(person, t) }));
+      for (const { person: npc, pose: a } of people) {
         const { outfit } = npc;
-        const a = resident(npc, t);
         if (occludes(a.x, a.z)) continue;
-        const alongX = eye[0] - a.x,
-          alongZ = eye[2] - a.z,
+        const seat = npc.seat && sitting({ person: npc, pose: a });
+        const alongX = eye[0] - (seat?.hip[0] ?? a.x),
+          alongZ = eye[2] - (seat?.hip[2] ?? a.z),
           distance = Math.hypot(alongX, alongZ);
         if (distance < 0.55 || -alongX * front[0] - alongZ * front[2] < -1.1) continue;
         const axis: V = [alongZ / distance, 0, -alongX / distance];
         const dir = Math.round(((a.yaw - Math.atan2(alongX, alongZ)) * 4) / Math.PI);
-        const scale = 1.72 / 60;
+        const scale = residentPixel;
         const talk = npc.id === speaking;
         const pose = residentFrame(
           city.cutData,
           outfit,
-          talk ? 'talk' : a.action,
+          talk ? 'talk' : (seat?.clip ?? a.action),
           talk ? 0 : dir,
           talk ? t - conversationStart : a.age,
         );
+        if (seat) {
+          const cuts: ActorCut[] = [];
+          crop(city.cutData, pose, (cut) => cuts.push(cut));
+          const [frontCut, sideCut] = trousers.get(outfit)!;
+          const seated = seatPanels(seat, axis, cuts, frontCut, sideCut, eye);
+          residents.push({ x: a.x, z: a.z, pose, seated });
+          for (const {
+            centre,
+            across,
+            up,
+            shade,
+            texels: [x, y, w, h, , pivotY],
+          } of seated) {
+            card(
+              centre,
+              across,
+              up,
+              [x / atlasWidth, y / atlasHeight, w / atlasWidth, h / atlasHeight],
+              actorMaterial(outfit, pivotY),
+              shade === undefined || shade === 1 ? white : [shade, shade, shade],
+              [alongX / distance, 0, alongZ / distance],
+            );
+          }
+          continue;
+        }
         residents.push({ x: a.x, z: a.z, pose });
         crop(city.cutData, pose, ([x, y, w, h, pivotX, pivotY]) => {
           const region: Rect = [x / atlasWidth, y / atlasHeight, w / atlasWidth, h / atlasHeight];
           const centre = plus([a.x, 0.021 + (pivotY - h * 0.5) * scale, a.z], scaled(axis, (w * 0.5 - pivotX) * scale));
-          card(centre, scaled(axis, w * scale * 0.5), [0, h * scale * 0.5, 0], region, 14, white, [
-            alongX / distance,
-            0,
-            alongZ / distance,
-          ]);
+          card(
+            centre,
+            scaled(axis, w * scale * 0.5),
+            [0, h * scale * 0.5, 0],
+            region,
+            actorMaterial(outfit, pivotY),
+            white,
+            [alongX / distance, 0, alongZ / distance],
+          );
         });
       }
     }
@@ -240,6 +297,23 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
     if (ground) {
       for (const a of residents) {
         card([a.x, 0.042, a.z], [0.53, 0, 0], [0, 0, 0.29], full, 15, [0.52, 0, 0]);
+        if (a.seated) {
+          const project = ([x, y, z]: V): V => [x + (0.021 * y) / residentPixel, 0, z + (0.036 * y) / residentPixel];
+          for (const {
+            centre,
+            across,
+            up,
+            texels: [x, y, w, h],
+          } of a.seated)
+            card(
+              plus(project(centre), [0, 0.037, 0]),
+              project(across),
+              project(up),
+              [x / atlasWidth, y / atlasHeight, w / atlasWidth, h / atlasHeight],
+              18,
+            );
+          continue;
+        }
         crop(city.cutData, a.pose, ([x, y, w, h, pivotX, pivotY]) => {
           const axis: V = [0.025, 0, -0.014],
             sun: V = [0.021, 0, 0.036];

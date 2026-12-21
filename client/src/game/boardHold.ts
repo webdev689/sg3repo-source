@@ -1,4 +1,4 @@
-// The Court and standalone review use the same hold clock. Only a fresh press can arm it.
+// Sol Court and the deck use the same hold clock. Only a fresh press can arm it.
 export const BOARD_SECONDS = 1.25;
 
 export class BoardHold {

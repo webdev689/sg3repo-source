@@ -1,38 +1,29 @@
+import { counters, marketFor } from '../platform/market.ts';
+import { envoyIndex } from '../platform/envoys.ts';
+import { envoyView } from './envoyView.ts';
+import { defaults, options } from '../platform/portrait/look.ts';
+import { courtSamples } from './courtSamples.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 import { captionRows } from '../mission/captions.ts';
-import { CourtGuide, wardAt } from './courtGuide.ts';
-import { avenues, courtBoundary } from '../gpu/districts.ts';
+import { clear, CourtGuide, wardAt } from './courtGuide.ts';
+import { avenues } from '../gpu/districts.ts';
 import { CourtActors } from './courtActors.ts';
 import { CommanderPlates } from './commanderPlates.ts';
-import { canAddress, courtResident } from './courtResidents.ts';
+import { canAddress, courtResident, counterLines } from './courtResidents.ts';
 import { Photograph, photoFrame } from './photograph.ts';
 import { RAUM_LOCATION, RAUM_SYSTEM } from '../platform/skyCatalog.ts';
-import { Passage } from '../gpu/passage.ts';
-import { resident, type City, type Person } from '../gpu/raumData.ts';
+import { CourtCrowd } from './courtCrowd.ts';
+import type { City, Person } from '../gpu/raumData.ts';
 import { raumDraw } from '../gpu/raumDraw.ts';
 import { approach, fade, lens, type View } from '../gpu/raumPath.ts';
 import { HOME_TIMING, type HomeFrame } from './homeInput.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
 
-/** Sol Court's authored obstructions. The room still owns the commander's persistent location. */
-export function clear(blocks: City['blocks'], x: number, z: number) {
-  if (!courtBoundary(x, z)) return false;
-  return !blocks.some((b) => {
-    const alongX = x - b.x,
-      alongZ = z - b.z;
-    return (
-      Math.abs(alongX * b.c - alongZ * b.s) < b.w / 2 + 0.34 && Math.abs(alongX * b.s + alongZ * b.c) < b.d / 2 + 0.34
-    );
-  });
-}
-const arrival = () => ({ x: 0, z: 20, yaw: 0, pitch: 0.16, bob: 0 });
-const points = [
-  { x: 0, z: 20, yaw: 0, name: 'Arrivals' },
-  { x: 0, z: -22, yaw: 0, name: 'North lookout' },
-  { x: 8, z: 0, yaw: Math.PI / 2, name: 'East market' },
-  { x: -8, z: 0, yaw: -Math.PI / 2, name: 'West market' },
-];
+export { clear } from './courtGuide.ts';
+const arrivals = { x: 0, z: 20 };
+const arrival = () => ({ ...arrivals, yaw: 0, pitch: 0.16, bob: 0 });
+const distanceToArrivals = (player: Feet) => Math.hypot(player.x - arrivals.x, player.z - arrivals.z);
 function title(ctx: Ink, w: number, h: number, alpha: number, small: string, big: string, touch = false) {
   if (alpha <= 0) return;
   ctx.save();
@@ -129,7 +120,7 @@ export function arrivalView(
 ): View {
   const entry = !leaving;
   const pace = steady ? 0.52 : fade(0, blinkAt, age);
-  const apron = Math.hypot(player.x, player.z - 20) < 0.25;
+  const apron = distanceToArrivals(player) < 0.25;
   const phi =
     heading + (apron ? (steady ? 0.38 : 0.55 - 0.33 * pace) : steady ? 0 : entry ? 0.095 - 0.12 * pace : 0.025 * age);
   const distance = entry ? 3.14 - 0.54 * pace : 2.74;
@@ -192,36 +183,39 @@ export interface CourtPresence {
 export async function createHomecoming(device: GPUDevice, body: Body, presence?: CourtPresence) {
   const actors = new CourtActors();
   const plates = new CommanderPlates();
-  const scene = await raumDraw(device);
+  const [scene, samples] = await Promise.all([raumDraw(device), courtSamples(Date.now())]);
+  // Only a display sample. Rendering the advertised uniform never changes the commander's saved look.
+  function exhibit(selection: typeof samples) {
+    const outfit =
+      selection.outfitId === undefined ? null : body({ ...defaults, outfit: selection.outfitId }, 0, 'idle');
+    scene.exhibit({ ...selection, outfit });
+  }
+  exhibit(samples);
+  let nextStock = samples.resetsAt;
   const city = { ...scene.city, people: scene.city.people.map(courtResident) };
   const guide = new CourtGuide((x, z) => clear(city.blocks, x, z));
+  let crowd = new CourtCrowd(city);
   let readyToBoard = false,
     player = arrival(),
     district = 4,
     entered = -Infinity,
     photo = new Photograph(),
-    passage = new Passage(),
     talking: Person | undefined,
     conversationStart = 0,
+    conversation: readonly string[] = [],
     line = 0,
-    last = -1,
-    stop = 0,
-    bearing = 0,
-    arrived = -1;
+    last = -1;
   function reset() {
+    crowd = new CourtCrowd(city);
     readyToBoard = false;
     player = arrival();
     district = 4;
     entered = -Infinity;
     photo = new Photograph();
-    passage = new Passage();
     talking = undefined;
     conversationStart = 0;
     line = 0;
     last = -1;
-    stop = 0;
-    bearing = 0;
-    arrived = -1;
   }
   function draw(target: GPUTexture, ctx: Ink, frame: HomeFrame) {
     const { time: t, dt, steady } = frame,
@@ -232,12 +226,23 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       reset();
     }
     last = t;
+    const clock = Date.now();
+    if (clock >= nextStock) {
+      nextStock = Infinity;
+      void courtSamples(clock)
+        .then((fresh) => {
+          exhibit(fresh);
+          nextStock = fresh.resetsAt;
+        })
+        .catch(() => {
+          nextStock = clock + 60_000;
+        });
+    }
     readyToBoard = false;
     ctx.clearRect(0, 0, w, h);
     const start = t < HOME_TIMING.control;
-    // A departure holds the pad's passage: its swap would move the leaving figure mid-shot.
-    let transfer = start ? landingSignal(t) : frame.departure === undefined ? passage.sample(t) : -1;
-    const awake = !start && transfer < 0 && frame.departure === undefined;
+    const transfer = start && frame.departure === undefined ? landingSignal(t) : -1;
+    const awake = !start && frame.departure === undefined;
     if (awake) {
       player.yaw += frame.turn;
       player.pitch = Math.min(1.37, Math.max(-1.32, player.pitch + frame.tilt));
@@ -253,7 +258,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       }
       player.bob += distance * 3.16 * Math.hypot(frame.x, frame.z);
     }
-    const people = city.people.map((person) => ({ person, pose: resident(person, t) }));
+    const people = crowd.sample(t, scene.sight, awake ? player : undefined);
     const near = people
       .flatMap(({ person, pose }) => {
         if (!canAddress(person)) return [];
@@ -266,32 +271,36 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
           : [];
       })
       .sort((a, b) => a.dist - b.dist)[0]?.person;
-    const station = points.findIndex((point) => Math.hypot(point.x - player.x, point.z - player.z) < 2.75);
-    const destination = (station + 1) % points.length;
     if (talking && (frame.back || near !== talking)) talking = undefined;
-    if (awake && frame.use) {
-      if (near) {
-        if (talking === near) {
-          if (++line >= near.lines.length) talking = undefined;
-        } else {
-          talking = near;
-          conversationStart = t;
-          line = 0;
-        }
-      } else if (station !== -1) {
-        const point = points[destination]!;
-        if (
-          clear(city.blocks, point.x, point.z) &&
-          passage.begin(t, () => {
-            player = { ...arrival(), ...point };
-            arrived = last;
-            bearing = reverseAngle(player, city.blocks);
-            stop = destination;
-          })
-        ) {
-          bearing = reverseAngle(player, city.blocks);
-          transfer = 0;
-          frame.transmit();
+    let desk = frame.visitingEnvoy && talking;
+    if (desk && frame.nextLine && conversation.length) line = (line + 1) % conversation.length;
+
+    if (awake && frame.use && near) {
+      if (talking === near) {
+        if (++line >= conversation.length) talking = undefined;
+      } else {
+        talking = near;
+        conversationStart = t;
+        conversation = counterLines(near, clock);
+        line = 0;
+        const shop = marketFor(near.id);
+        const index = shop ? counters.indexOf(shop) : envoyIndex(near.id);
+        if (index >= 0 && frame.meet) {
+          desk = near;
+          // The Commander rig reuses one canvas. Snapshot the garments once, including the next UTC change.
+          const outfits =
+            shop === 'tailor'
+              ? options.outfit.map((_name, outfit) => {
+                  const actor = body({ ...defaults, ...frame.look, outfit }, 0, 'idle');
+                  return actor.getContext('2d')!.getImageData(0, 0, actor.width, actor.height);
+                })
+              : undefined;
+          frame.meet(
+            index,
+            near.name,
+            conversation,
+            shop ? { id: shop, ...(outfits && { outfits, worn: frame.look?.outfit ?? defaults.outfit }) } : undefined,
+          );
         }
       }
     }
@@ -302,24 +311,15 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     let cam: View;
     if (frame.departure !== undefined) {
       cam = arrivalView(player, frame.departure, true, steady, body, frame.look, reverseAngle(player, city.blocks));
-      transfer = -1;
-    } else if (start) cam = arrivalShot(t, steady, body, frame.look, player, bearing);
-    else if (transfer >= 0) {
-      const leaving = transfer < 1.5;
-      const local = leaving ? transfer : (transfer - 1.5) * 1.79;
-      if (leaving || local < blinkAt) cam = arrivalView(player, local, leaving, steady, body, frame.look, bearing);
-      else {
-        cam = lens([player.x, eye, player.z], player.yaw, player.pitch, 0, walkFov);
-        cam.blink = 1 - fade(blinkAt, blinkAt + 0.23, local);
-      }
-      if (!leaving) transfer = local < 0.78 ? 1.5 + local * (2 / 0.78) : -1;
-    } else cam = lens([player.x, eye, player.z], player.yaw, player.pitch, 0, walkFov);
+    } else if (desk) cam = envoyView(desk, w / h);
+    else if (start) cam = arrivalShot(t, steady, body, frame.look, player);
+    else cam = lens([player.x, eye, player.z], player.yaw, player.pitch, 0, walkFov);
     const night =
       fade(75, 162, t) * (1 - fade(214, 280, t)) + (t >= 280 ? 0.5 - 0.5 * Math.cos(((t - 280) * Math.PI) / 108) : 0);
-    const visitors = awake && presence ? presence.roster() : [];
+    const visitors = awake && presence && !desk ? presence.roster() : [];
     const selfId = presence?.selfId ?? '';
     const figures = actors.figures(visitors, selfId, t, cam.eye, cam, w / h, scene.sight);
-    scene.draw(target, t, cam, transfer, steady, talking?.id ?? '', night, figures, conversationStart);
+    scene.draw(target, t, cam, transfer, steady, talking?.id ?? '', night, figures, conversationStart, people);
     if (presence && awake && !cam.figure && !talking) {
       const print = photoFrame(w, h, frame.touch);
       const avoid =
@@ -338,19 +338,19 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
         { touch: frame.touch, avoid, ...(frame.safe ? { safe: frame.safe } : {}) },
       );
     }
-    if (!talking && arrived < 0 && !cam.figure) headings(ctx, w, h, t, frame.touch);
+    if (!talking && !cam.figure) headings(ctx, w, h, t, frame.touch);
     if (!awake || cam.figure) {
       frame.speech?.stop();
       return;
     }
-    readyToBoard = !talking && !frame.use && !frame.back && transfer < 0;
+    readyToBoard = !talking;
     const current = wardAt(player.x, player.z);
     if (current !== district) {
       district = current;
       entered = t;
     }
     const age = t - entered;
-    if (!talking && age < 3.1 && (arrived < 0 || t - arrived > 4.02)) {
+    if (!talking && age < 3.1) {
       const ward = avenues[district];
       title(
         ctx,
@@ -358,42 +358,30 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
         h,
         fade(0, 0.34, age) * (1 - fade(2.2, 3.1, age)),
         ward?.faction.toUpperCase() ?? 'RAUM / NEUTRAL GROUND',
-        ward?.name.toUpperCase() ?? 'SOL COURT',
+        ward?.name.toUpperCase() ?? (district === 5 ? 'NORTH LOOKOUT' : 'SOL COURT'),
         frame.touch,
       );
     }
-    const words = talking?.lines[line] ?? '';
+    const words = talking ? (conversation[line] ?? '') : '';
     frame.speech?.follow(people, player, t, talking, words);
+    if (desk) return;
+    // The photo hint appears at Arrivals until the commander walks off the apron.
+    const station = distanceToArrivals(player) < 2.75 ? 0 : -1;
     photo.draw(ctx, w, h, frame, player, station, !!near || !!talking);
     if (talking) {
       caption(ctx, w, h, talking.name + '    /    ' + talking.role, words);
-    } else if (t > 59.95 || arrived >= 0) {
-      title(
-        ctx,
-        w,
-        h,
-        arrived < 0 ? 0 : 1 - fade(3.36, 4.02, t - arrived),
-        RAUM_LOCATION + ' / SOL COURT',
-        points[stop]!.name.toUpperCase(),
-        frame.touch,
-      );
-      const action = near
-        ? 'Speak with ' + near.name
-        : station !== -1
-          ? 'Transmit to ' + points[destination]!.name
-          : '';
-      if (action && (arrived < 0 || t - arrived > 4.02)) {
-        const text = (frame.touch ? 'TAP' : frame.padMode ? 'A' : 'E') + '    /    ' + action.toUpperCase();
-        ctx.save();
-        ctx.font = '11px DM, monospace';
-        ctx.textAlign = 'center';
-        const halfWidth = ctx.measureText(text).width * 0.5 + 13;
-        ctx.fillStyle = '#081322df';
-        ctx.fillRect(w / 2 - halfWidth, h - 52, 2 * halfWidth, 26);
-        ctx.fillStyle = '#bbe5e2';
-        ctx.fillText(text, w / 2, h - 35);
-        ctx.restore();
-      }
+    } else if (t > 59.95 && near) {
+      const key = frame.touch ? 'TAP' : frame.padMode ? 'A' : 'E';
+      const text = key + '    /    SPEAK WITH ' + near.name.toUpperCase();
+      ctx.save();
+      ctx.font = '11px DM, monospace';
+      ctx.textAlign = 'center';
+      const halfWidth = ctx.measureText(text).width * 0.5 + 13;
+      ctx.fillStyle = '#081322df';
+      ctx.fillRect(w / 2 - halfWidth, h - 52, 2 * halfWidth, 26);
+      ctx.fillStyle = '#bbe5e2';
+      ctx.fillText(text, w / 2, h - 35);
+      ctx.restore();
     }
   }
   return {

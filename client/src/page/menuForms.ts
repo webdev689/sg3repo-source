@@ -1,3 +1,5 @@
+import { portableItems } from './itemInspection.ts';
+import { inspect, itemInspector } from './inspect.ts';
 import { reading, fill } from './settingsPanel.ts';
 // The Hollow Orbit's field records, as ChatGPT built them (`src/interface.js`): registration and its policies,
 // character creation, the commander's history and the Starfarer's service record.
@@ -206,55 +208,6 @@ export function openHistory(menus: Menus, menu: Extract<Menu, { kind: 'history' 
 }
 
 /** All inspection dialogs keep the mission paused and return focus to the opener. */
-function inspect(root: HTMLElement, prefix: string, surfaces?: string, focusReturn?: () => HTMLButtonElement) {
-  const button = root.querySelector<HTMLButtonElement>(prefix + 'Open')!;
-  const dialog = root.querySelector<HTMLDialogElement>(prefix + 'Card')!;
-  const close = root.querySelector<HTMLButtonElement>(prefix + 'Close')!;
-  const show = () => {
-    if (!dialog.open) {
-      dialog.showModal();
-      dialog.scrollTop = 0;
-      close.focus({ preventScroll: true });
-    }
-  };
-  if (!focusReturn) button.onclick = show;
-  if (surfaces) for (const part of root.querySelectorAll<HTMLElement>(surfaces)) part.onclick = show;
-  close.onclick = () => dialog.close();
-  dialog.onclose = () => {
-    const opener = focusReturn?.() ?? button;
-    if (opener.isConnected) opener.focus({ preventScroll: true });
-  };
-  dialog.addEventListener('click', (event) => {
-    if (event.target !== dialog) return;
-    const box = dialog.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)
-      dialog.close();
-  });
-  dialog.addEventListener('keydown', (event) => {
-    if (prefix === '#so' && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
-      event.preventDefault();
-      const controls = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:enabled'));
-      const index = controls.indexOf(event.target as HTMLButtonElement);
-      controls[(index + controls.length + (event.key === 'ArrowUp' ? -1 : 1)) % controls.length]?.focus();
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      dialog.scrollTop += event.key === 'ArrowDown' ? 48 : -48;
-    }
-    event.stopPropagation();
-    if (event.key === 'Tab') {
-      event.preventDefault();
-      const controls = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:enabled'));
-      const current = controls.indexOf(event.target as HTMLButtonElement);
-      controls[(current + controls.length + (event.shiftKey ? -1 : 1)) % controls.length]?.focus();
-    }
-    if (['Escape', 'i', 'I', 'p', 'P'].includes(event.key)) {
-      event.preventDefault();
-      if (!event.repeat) dialog.close();
-    }
-  });
-  return dialog;
-}
-
 export type Actions = {
   resume: () => void;
   show: (tool: 'pause', page: HTMLElement) => void;
@@ -516,6 +469,14 @@ export function openStarfarer(host: HTMLElement, data: Snapshot, actions: Action
   const resume = open('#continue', actions.resume);
   wireStarfarer(panel, person, data);
   if (data.inspection) wireWeapon(panel);
+  if (panel.querySelector('#sfItemCard')) {
+    const openItem = itemInspector(panel);
+    const items = portableItems(person, data.med, data.frags);
+    for (const slot of panel.querySelectorAll<HTMLButtonElement>('[data-inspect-item]')) {
+      const reading = items[Number(slot.dataset['inspectItem'])];
+      if (reading) slot.onclick = () => openItem(reading, slot);
+    }
+  }
   for (const name of panel.querySelectorAll('[data-alias]')) name.textContent = data.commander;
   const command = data.command;
   wireCommander(panel, command?.profile?.look, command?.banner, command?.titles, command?.dress);

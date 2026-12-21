@@ -4,19 +4,23 @@ import { sides, iron, night, frost, warm, violet, dusk, pulse, steel, enclosure 
 
 // Forward observation bunkers look along the avenue. Each embrasure has an armored hood,
 // staggered blast shutters, and a recessed band of narrow vision blocks.
-function watchtower(mesh: DistrictMesh, side: number, z: number, h: number) {
+function watchtower(mesh: DistrictMesh, side: number, z: number, h: number, floor = 0) {
   const x = 6.85 * side;
-  mesh.box(x, h / 2, z, 3.4, h, 3.7, steel);
-  mesh.box(x, h * 0.48, z - 1.88, 2.53, h * 0.91, 0.13, dusk);
-  mesh.box(x, h * 0.48, z - 1.98, 1.99, h * 0.89, 0.1, violet);
-  mesh.glyph(x, h * 0.6, z - 2.06, 1.54);
-  mesh.block(x, z, 4.34, 4.56);
+  const rise = h - floor;
+  // The inner pair bear on the gallery above the end of the range. The firing marks
+  // underneath and the walkway along the gallery stay clear all the way to the last pier.
+  mesh.box(x, floor + rise / 2, z, 3.4, rise, 3.7, steel);
+  mesh.box(x, floor + rise * 0.48, z - 1.88, 2.53, rise * 0.91, 0.13, dusk);
+  mesh.box(x, floor + rise * 0.48, z - 1.98, 1.99, rise * 0.89, 0.1, violet);
+  mesh.glyph(x, floor + rise * 0.6, z - 2.06, 1.54);
+  if (!floor) mesh.block(x, z, 4.34, 4.56);
+  else mesh.box(x, floor + 0.15, z, 4.77, 0.3, 4.89, iron, 6);
   for (const a of sides) {
     for (const b of sides) {
-      mesh.beam([x + a * 1.96, 0.22, z + b * 2.03], [x + a * 1.41, h - 1, z + b * 1.6], 0.55, frost, 6);
-      mesh.box(x + a * 1.84, 0.46, z + b * 1.89, 0.75, 0.92, 0.74, iron);
+      mesh.beam([x + a * 1.96, floor + 0.22, z + b * 2.03], [x + a * 1.41, h - 1, z + b * 1.6], 0.55, frost, 6);
+      mesh.box(x + a * 1.84, floor + 0.46, z + b * 1.89, 0.75, 0.92, 0.74, iron);
     }
-    mesh.box(x + a * 0.75, h * 0.22, z - 2.05, 0.09, h * 0.35, 0.05, pulse, 11);
+    mesh.box(x + a * 0.75, floor + rise * 0.22, z - 2.05, 0.09, rise * 0.35, 0.05, pulse, 11);
   }
   mesh.box(x, h - 0.92, z, 4.15, 0.54, 4.45, iron);
   mesh.box(x, h - 0.37, z, 5.21, 0.72, 5.24, frost, 6);
@@ -33,14 +37,14 @@ function watchtower(mesh: DistrictMesh, side: number, z: number, h: number) {
   mesh.box(x, h + 4.57, z, 1.69, 0.12, 0.13, steel);
   // An armored wall panel with a glazed inspection slot faces the lane.
   const inner = x - side * 1.7;
-  mesh.box(inner, 2.45, z, 0.14, 4.81, 2.68, iron);
-  mesh.box(inner - side * 0.14, 2.62, z, 0.21, 1.76, 2.42, dusk);
-  mesh.box(inner - side * 0.26, 2.62, z, 0.07, 0.73, 2.31, night);
+  mesh.box(inner, floor + 2.45, z, 0.14, 4.81, 2.68, iron);
+  mesh.box(inner - side * 0.14, floor + 2.62, z, 0.21, 1.76, 2.42, dusk);
+  mesh.box(inner - side * 0.26, floor + 2.62, z, 0.07, 0.73, 2.31, night);
   for (let i = -2; i <= 2; i++) {
-    mesh.box(inner - side * 0.32, 2.62, z + i * 0.46, 0.06, 0.5, 0.28, '#684982', 11);
-    mesh.box(inner - side * 0.09, 1.14 + i * 0.15, z, 0.14, 0.08, 1.81, steel, 6);
+    mesh.box(inner - side * 0.32, floor + 2.62, z + i * 0.46, 0.06, 0.5, 0.28, '#684982', 11);
+    mesh.box(inner - side * 0.09, floor + 1.14 + i * 0.15, z, 0.14, 0.08, 1.81, steel, 6);
   }
-  for (const a of sides) mesh.box(inner - side * 0.31, 2.62 + a * 0.69, z, 0.66, 0.21, 2.56, frost, 6);
+  for (const a of sides) mesh.box(inner - side * 0.31, floor + 2.62 + a * 0.69, z, 0.66, 0.21, 2.56, frost, 6);
   // Downward-facing floods under the front rim.
   for (const a of sides) {
     mesh.box(x + a * 1.75, h - 0.77, z - 2.42, 0.74, 0.48, 0.49, night);
@@ -195,18 +199,21 @@ export function dorset(mesh: DistrictMesh) {
   trainingYard(mesh);
   // Drill markings lead the eye to the inner gate. Keep the central crossing unbroken.
   for (const side of sides) {
-    for (const z of [15.46, 38.44]) {
-      mesh.box(side * 3.17, 0.013, z, 0.12, 0.024, 12.2, frost, 0);
-      mesh.box(side * 3.47, 0.013, z, 0.26, 0.024, 12.2, violet, 0);
+    for (const [z, length] of [
+      [15.46, 12.2],
+      [33.91, 3.73],
+    ] as const) {
+      mesh.box(side * 3.17, 0.013, z, 0.12, 0.024, length, frost, 0);
+      mesh.box(side * 3.47, 0.013, z, 0.26, 0.024, length, violet, 0);
     }
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 9; i++) {
       const z = 11 + i * 2.86;
       mesh.box(side * 2.38, 0.013, z, 0.39, 0.024, 0.1, frost, 0);
       mesh.box(side * 1.47, 0.013, z, 0.75, 0.024, 0.08, '#858597', 0);
       mesh.box(side * 1.13, 0.013, z - 0.24, 0.07, 0.024, 0.4, '#858597', 0);
     }
     // Armory vaults alternate with deep support piers along each flank.
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 4; i++) {
       const z = 12.44 + i * 6.42;
       const y = 9 + (i % 3) * 1.37;
       mesh.box(side * 10.29, y * 0.5, z, 1.4, y, 6.34, steel);
@@ -227,11 +234,11 @@ export function dorset(mesh: DistrictMesh) {
       mesh.box(side * 9.29, y - 0.47, z, 1.55, 0.56, 6.42, frost, 6);
     }
     watchtower(mesh, side, 15.4, 7.1);
-    watchtower(mesh, side, 39.4, 10.25);
-    rangefinder(mesh, side, 39.4, 12.21);
+    watchtower(mesh, side, 32.8, 11.6, 5.36);
+    rangefinder(mesh, side, 32.8, 13.56);
     rangefinder(mesh, side, 15.4, 9.06);
     // Suspended standards face the checkpoint, forward of the elevated gallery.
-    for (const z of [23.1, 29.64]) {
+    for (const z of [23.1, 28.63]) {
       mesh.box(side * 7.35, 10.68, z, 4.75, 0.16, 0.19, steel, 6);
       mesh.beam([side * 9.47, 8.01, z], [side * 6.03, 10.68, z], 0.21, iron);
       mesh.box(side * 5.96, 8.79, z - 0.17, 1.81, 3.71, 0.18, violet);
@@ -242,10 +249,10 @@ export function dorset(mesh: DistrictMesh) {
     }
     barricade(mesh, 3.88 * side, side > 0 ? 20.2 : 32.7);
     // Elevated gallery with sight lines into the parade ground.
-    mesh.box(side * 7.75, 5.1, 27.4, 3.84, 0.52, 19.64, steel, 6);
-    mesh.box(side * 5.85, 5.37, 27.4, 0.23, 0.7, 19.68, violet);
-    mesh.box(side * 5.85, 6.56, 27.4, 0.16, 0.14, 19.68, frost);
-    for (let i = 0; i <= 8; i++) mesh.box(side * 5.85, 6.05, 17.72 + i * 2.42, 0.13, 1, 0.18, steel);
+    mesh.box(side * 7.75, 5.1, 26.48, 3.84, 0.52, 17.8, steel, 6);
+    mesh.box(side * 5.85, 5.68, 23.98, 0.23, 0.7, 12.72, violet);
+    mesh.box(side * 5.85, 6.56, 23.98, 0.16, 0.14, 12.72, frost);
+    for (let i = 0; i <= 5; i++) mesh.box(side * 5.85, 6.29, 17.72 + i * 2.5, 0.13, 1, 0.18, steel);
     for (const z of [20, 32.8]) {
       mesh.beam([side * 9.37, 2.64, z], [side * 6.25, 4.91, z], 0.38, steel, 6);
       mesh.box(side * 6.34, 4.76, z, 0.22, 0.12, 3.7, pulse, 11);
@@ -256,29 +263,33 @@ export function dorset(mesh: DistrictMesh) {
     mesh.lamp(side * 6.12, 3.96, 26.4, 8, pulse);
     mesh.box(side * 6.23, 4.73, 26.4, 0.32, 0.12, 8.62, pulse, 11);
   }
-  // Command keep. The gate seam, pylons and double chevron mark the chain of command.
-  mesh.box(0, 9, 47, 13.7, 18, 2, steel);
-  mesh.block(0, 47, 13.7, 2);
-  mesh.box(0, 10, 45.7, 6.7, 14.72, 0.62, dusk);
-  mesh.box(0, 11.83, 45.3, 5.47, 10.84, 0.36, violet);
-  mesh.glyph(0, 12.33, 45.08, 4.69);
-  mesh.box(0, 3.31, 45.66, 8.21, 6.62, 1.1, night);
-  mesh.block(0, 45.66, 8.21, 1.1);
-  for (const side of sides) {
-    mesh.box(side * 1.84, 3.03, 45.07, 3.53, 6, 0.19, iron, 6);
-    for (let i = 0; i < 4; i++) mesh.box(side * 1.84, 1.14 + i * 1.24, 44.94, 3.33, 1.04, 0.11, steel);
-    mesh.box(side * 0.21, 3, 44.86, 0.11, 5.61, 0.08, pulse, 11);
-    for (const y of [7.69, 8.47]) mesh.beam([0, y, 45.03], [side * 2.47, y + 1.03, 45.03], 0.32, frost);
-    const x = side * 4.76;
-    mesh.box(x, 9.86, 45.24, 2.41, 19.72, 2.51, iron);
-    mesh.block(x, 45.24, 2.41, 2.51);
-    mesh.box(x, 10.43, 43.85, 1.47, 17.41, 0.32, frost, 6);
-    mesh.box(x, 10.56, 43.63, 0.59, 16.06, 0.21, dusk);
-    mesh.box(x, 10.56, 43.49, 0.15, 15.36, 0.08, pulse, 11);
-    mesh.box(x, 19.62, 45.24, 2.72, 0.52, 2.77, violet);
-    mesh.box(x, 19.92, 45.24, 2.19, 0.12, 2.11, pulse, 11);
-    mesh.lamp(x, 3.5, 42.8, 7, pulse);
+  for (const side of sides) keep(mesh, side);
+}
+
+// The former command gate is open. Its tall pylons enclose the sides of the
+// Consortium building, with shuttered vaults under the diagonal braces.
+function keep(mesh: DistrictMesh, side: number) {
+  const x = side * 9.69;
+  mesh.box(x, 9.86, 36.59, 2.42, 19.72, 2.51, iron);
+  mesh.box(x, 10.43, 35.19, 1.47, 17.41, 0.32, frost, 6);
+  mesh.box(x, 10.56, 34.97, 0.59, 16.06, 0.21, dusk);
+  mesh.box(x, 10.56, 34.83, 0.15, 15.36, 0.08, pulse, 11);
+  mesh.box(x, 19.62, 36.59, 2.72, 0.52, 2.77, violet);
+  mesh.box(x, 19.92, 36.59, 2.19, 0.12, 2.11, pulse, 11);
+  mesh.lamp(x, 3.5, 33.82, 7, pulse);
+  mesh.block(x, 41.62, 2.68, 12.76);
+  mesh.box(x, 6.23, 42.89, 2.17, 12.46, 10.27, night);
+  for (let i = 0; i < 4; i++) {
+    const z = 39.1 + i * 2.48;
+    mesh.box(side * 8.58, 3.19, z, 0.24, 6.38, 2.31, steel, 6);
+    mesh.box(side * 8.42, 3.2, z, 0.11, 6.36, 0.14, violet);
+    mesh.box(side * 8.57, 7.68, z, 0.31, 1.62, 2.31, dusk);
+    mesh.box(side * 8.39, 7.72, z, 0.061, 0.14, 1.98, pulse, 11);
+    mesh.beam([side * 8.56, 9.03, z - 1.16], [side * 8.56, 12.32, z + 1.16], 0.33, frost);
   }
-  mesh.box(0, 6.71, 44.86, 7.1, 1.26, 0.69, night);
-  mesh.sign(0, 6.71, 44.49, 6.12, 0.74, 'BASTION ROW', pulse);
+  // The paired chevrons face down the drill line below each observation cabin.
+  const inside = side * 6.85;
+  mesh.box(inside, 6.21, 30.65, 2.05, 1.42, 0.16, night);
+  for (const y of [5.75, 6.23])
+    for (const a of sides) mesh.beam([inside, y, 30.53], [inside + a * 0.81, y + 0.44, 30.53], 0.16, frost);
 }

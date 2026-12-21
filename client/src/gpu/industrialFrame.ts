@@ -23,14 +23,27 @@ export function solid(mesh: DistrictMesh, x: number, z: number, w: number, h: nu
   mesh.block(x, z, w, depth);
 }
 
-export function perimeter(mesh: DistrictMesh, wall: string, edge: string, light: string) {
+export function perimeter(mesh: DistrictMesh, wall: string, edge: string, light: string, gallery: number) {
   solid(mesh, 0, 48, 22.4, 10, 0.4, wall);
   // From the yard the return gate reads as a single lit chevron over the court.
   mesh.box(0, 5.58, 8.88, 6.92, 1.72, 0.64, edge);
   for (const side of sides) {
     mesh.beam([0, 5.27, 9.23], [side * 1.31, 5.9, 9.23], 0.11, light, glow);
     mesh.box(3.16 * side, 2.83, 9.26, 0.11, 3.76, 0.067, light, glow);
-    solid(mesh, 11 * side, 28, 0.4, 10, 40, wall);
+    if (side !== gallery) solid(mesh, 11 * side, 28, 0.4, 10, 40, wall);
+    else {
+      // An open arcade lets the bridge see into the working yard. Keep a solid
+      // sill across the original collision line and tie the columns together.
+      const x = 11 * side;
+      solid(mesh, x, 28, 0.4, 0.84, 40, wall);
+      mesh.box(x, 0.87, 28, 0.48, 0.092, 40, steel, metal);
+      mesh.box(x, 9.79, 28, 0.45, 0.42, 40, wall);
+      for (const bay of [11, 19, 27, 35, 43]) {
+        for (const dir of sides) mesh.beam([x, 7.81, bay], [x, 9.76, bay + dir * 1.94], 0.19, edge);
+        mesh.box(x, 2.36, bay, 0.42, 3.35, 0.43, wall);
+        mesh.box(x + 0.22 * side, 2.18, bay, 0.04, 1.68, 0.084, light, glow);
+      }
+    }
     solid(mesh, 7 * side, 8.55, 8, 8, 1.1, wall);
     mesh.box(3.16 * side, 4.05, 8.62, 0.31, 8.1, 1.24, edge, metal);
     mesh.box(7 * side, 7.88, 8.64, 8, 0.31, 1.28, edge, metal);

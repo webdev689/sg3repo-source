@@ -15,7 +15,8 @@ struct Plane { @builtin(position) p:vec4f, @location(0) uv:vec2f }
 const SUN = /* wgsl */ `
 const keyLight=vec3f(-.423,.497,-.758);
 fn sunPos(p:vec3f)->vec4f {
- return vec4f(dot(p,vec3f(.873,0.,-.487))/42.,dot(p,vec3f(.242,.868,.434))/35.,.5-dot(p,keyLight)/180.,1.);
+ // Project the full 144 m street depth and its gantries into the existing 2048 square map.
+ return vec4f(dot(p,vec3f(.873,0.,-.487))/59.,(dot(p,vec3f(.242,.868,.434))-8.)/49.,.5-dot(p,keyLight)/180.,1.);
 }
 @vertex fn fromSun(@location(0) v:vec3f)->@builtin(position) vec4f{return sunPos(v);}
 `;
@@ -48,6 +49,19 @@ fn sunVis(p:vec3f)->f32{
  let q=sunPos(p);
  if(max(abs(q.x),abs(q.y))>.997){return .84;}
  return textureSampleCompareLevel(shade,comparison,q.xy*vec2f(.5,-.5)+.5,q.z-.00051);
+}
+// The ground contact tile is baked in the old plaza coordinates. Undo the rigid
+// turn from districtAlley.ts inside each hall, leaving the vacated floor clean.
+fn courtContact(p:vec3f)->f32{
+ let loc=abs(p.xz);
+ var original=p.xz;
+ if(loc.y<26.&&loc.x<26.){
+  if(loc.x>11.8&&abs(loc.y-13.)<8.35){return 1.;}
+ }else if(loc.y>59.4&&loc.y<71.4&&abs(loc.x-15.5)<8.35){
+  original=sign(p.xz)*vec2f(loc.y-47.6,28.5-loc.x);
+ }else{return 1.;}
+ let placeUV=(vec2f(2.)+original/54.+.5)/vec2f(4.,5.);
+ return mix(textureSampleLevel(tiles,nearest,placeUV,0.).r,1.,smoothstep(-.01,1.8,p.y));
 }
 fn cellCode(at:vec2f)->f32{
  var h=fract(vec3f(at.xyx)*vec3f(.12161,.1631,.10614));
@@ -110,9 +124,13 @@ fn transmatPad(uv:vec2f,t:f32,span:f32)->vec3f{
 @fragment fn colour(a:Surface)->@location(0) vec4f{
  let t=u.eye.w;
  let night=u.front.w;
- let mat=a.kind;
+ // Civilian faces share all resident lighting and cutouts.
+ let mat=select(a.kind,14,a.kind==35);
  let p=a.p;
- let st=a.uv;
+ // A partly covered MSAA pixel can have its centre outside this strip.
+ // Clamp to its edge rows so the atlas gutter cannot cut across a face.
+ var st=a.uv;
+ if(mat==14||mat==18){st.y=clamp(st.y,a.rgb.g,a.rgb.b);}
  // Read here, where every pixel of the quad still runs: a branch below may leave its neighbours out.
  let across=dpdx(st);
  let down=dpdy(st);
@@ -178,7 +196,16 @@ fn transmatPad(uv:vec2f,t:f32,span:f32)->vec3f{
   base=tex.rgb;
  }else if(mat==12||mat==13||mat==14||mat==17||mat==23){
   var tex=textureSampleLevel(atlas,nearest,st,0.);
-  if(mat==14){tex=textureSampleLevel(actors,nearest,st,0.);}
+  if(mat==14){
+   base=vec3f(a.rgb.r);
+   tex=textureSampleLevel(actors,nearest,st,0.);
+   // The resident sheet reserves this ink for eyes. Use the same face's
+   // skin immediately above it, including when the head turns or nods.
+   if(a.kind==35 && all(round(tex.rgb*255.)==vec3f(56.,37.,39.))){
+    let pixel=vec2i(st*vec2f(textureDimensions(actors)));
+    tex=vec4f(textureLoad(actors,pixel-vec2i(0,1),0).rgb,tex.a);
+   }
+  }
   if(tex.a<.46){discard;}base*=tex.rgb;
   if(mat==17){return vec4f(mix(base,vec3f(.62,.51,.6),.29),1.);}
  }
@@ -190,10 +217,7 @@ fn transmatPad(uv:vec2f,t:f32,span:f32)->vec3f{
   }
  }else{
   var occlusion=1.;
-  if(p.y<2.6&&max(abs(p.x),abs(p.z))<26.){
-    let placeUV=(vec2f(2.)+p.xz/54.+.5)/vec2f(4.,5.);
-    occlusion=mix(textureSampleLevel(tiles,nearest,placeUV,0.).r,1.,smoothstep(-.01,1.8,p.y));
-  }
+  if(p.y<1.8){occlusion=courtContact(p);}
   let vis=sunVis(p+n*.038);
   var incidence=max(dot(n,keyLight),0.);
   let skyFill=clamp(.56+.44*n.y,.0,1.);
