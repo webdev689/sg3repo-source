@@ -7,30 +7,47 @@ import { guns } from './guns.ts';
 import { handguns } from './handgunKick.ts';
 
 type Point = [number, number];
-const idle = {
+// The hip motion every gun had before the armory, which the owner kept for all of them: each old Idle, Walk and
+// Sprint cel was the resting cel shifted by these pixels of the 192 × 108 cel, the same for all four old guns.
+type Step = Clip & { pos: Point[] };
+const idle: Step = {
   ms: [360, 290, 320, 350, 330, 300],
   total: 1950,
   pos: [
     [0, 0],
-    [0, 0],
     [0, 1],
-    [0, 1],
-    [0, 0],
-    [0, 0],
+    [1, 1],
+    [1, 0],
+    [0, -1],
+    [-1, 0],
   ],
 };
-const stride = {
+const walk: Step = {
   ms: Array<number>(8).fill(110),
   total: 880,
   pos: [
-    [0, 1],
-    [1, 0],
-    [1, 1],
-    [1, 2],
-    [0, 1],
-    [-1, 0],
-    [-1, 1],
-    [-1, 2],
+    [0, 0],
+    [3, -2],
+    [4, 1],
+    [2, 2],
+    [0, 0],
+    [-3, -2],
+    [-4, 1],
+    [-2, 2],
+  ],
+};
+const sprint: Step = {
+  ms: Array<number>(8).fill(80),
+  total: 640,
+  pos: [
+    [0, 18],
+    [3, 15],
+    [5, 18],
+    [3, 21],
+    [0, 18],
+    [-3, 15],
+    [-5, 18],
+    [-3, 21],
   ],
 };
 export function frame(c: Clip, t: number) {
@@ -41,9 +58,15 @@ export function frame(c: Clip, t: number) {
   return c.ms.length - 1;
 }
 
-export function gait(walk: boolean, t: number) {
-  const step = walk ? stride : idle;
-  return step.pos[frame(step, Math.max(0, t * 1000) % step.total)]! as Point;
+/** The hands' shift as the old clips timed it: one walk or sprint cycle per step, idle from the start of the rest. */
+export function gait(s: WeaponState): Point {
+  if (s.steady) return [0, 0];
+  if ((s.walk ?? 0) > 0.05) {
+    const step = s.sprint ? sprint : walk;
+    const t = Number.isFinite(s.stepPhase) ? ((s.stepPhase! % 1) + 1) % 1 : ((s.time ?? 0) * 1000) / step.total;
+    return step.pos[frame(step, (t % 1) * step.total)]!;
+  }
+  return idle.pos[frame(idle, s.action === 'idle' ? (Math.max(0, s.age ?? 0) * 1000) % idle.total : 0)]!;
 }
 
 // A short first exposure remains visible through rapid bursts at 30 Hz.
@@ -72,11 +95,11 @@ export function firing(s: WeaponState, v: Firearm) {
   const aim = s.aim > 0.5 && !s.blade && (s.action === 'fire' || s.action === 'idle');
   const shot = arm?.shot ?? (s.action === 'fire' ? age : -1);
   const { active, phase } = clock(v.start, aim ? v.aim : v.fire, shot * 1000, (arm?.interval ?? gun.interval) * 1000);
-  const walk = (s.walk ?? 0) > 0.05 && !s.steady;
-  const [dx, dy] = gait(walk, s.steady ? 0 : (s.time ?? 0));
   const weapon = arm?.weapon ?? gun.name;
   const shape = handguns[weapon];
   const moving = active && !loading;
+  // A shot is drawn from the resting cel, as the old Fire clip was.
+  const [dx, dy] = moving ? [0, 0] : gait(s);
   const tick = frame(aim ? v.aim : v.fire, phase);
   const pose = moving && shape ? (aim ? shape.aim : shape.ready)[tick] : undefined;
   const capacity = arm?.mag ?? gun.mag;
