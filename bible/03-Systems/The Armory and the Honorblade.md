@@ -52,6 +52,9 @@ with the Honorblade.
   Handguns kick as the first Sidearms prototype did (`arms/handgunKick.ts`): its wrist pivot, rear sight and muzzle
   projected onto the R5 weapon, peaking at 40 ms over 12 exposures; aiming follows the front iron. The inventory's
   icons, pickups, reloads, the Barrage belt, third-person animations and the sound cues follow the fitted weapon.
+- **Movement.** In first person every gun keeps the old guns' idle, walk and sprint
+  ([[Every Gun Keeps the Old Walk and Sprint Movement]]): each old cel was the resting cel shifted by a few pixels,
+  the same for every gun, and `firearmMotion.ts` shifts the R5 art by those pixels, one walk or sprint cycle per step.
 - **The Honorblade.** The field strip at the bottom right shows **B** quick cut and **Z** draw. Drawn, **J** or a left
   click strikes, **K** or a right click strikes heavy, **L** lunges, **N** plunges and **Z** sheathes. A pad taps or
   holds B, with RT and LT, and sprint and air attacks on RT. Touch uses the strip's hit areas and buttons that follow

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { viewKey, type ArmoryState } from '../../platform/armory.ts';
 import { pagesFor, prepareView, type Firearm, type GunAtlas, type Tile } from './firearmAtlas.ts';
-import { clock, firearmPort, firing, frame, handgunPort } from './firearmMotion.ts';
+import { clock, firearmPort, firing, frame, gait, handgunPort } from './firearmMotion.ts';
 import { breech, gripPin, handguns } from './handgunKick.ts';
 import { beltKey } from './firearms.ts';
 import { ironView } from './kick.ts';
@@ -164,4 +164,43 @@ test('world tracers follow a baked Dorset muzzle and the separate frame offsets 
   view.fire.frames = [[3, -4, null, null]];
   const horizon = firing({ ...state, gun: 'Jovian', age: 0 }, view);
   assert.deepEqual(firearmPort(horizon, view), [113, 64]);
+});
+
+test('the hands keep the old guns’ idle, walk and sprint shifts, timed by the step', () => {
+  const rest = { gun: 'Jovian' as const, action: 'idle', aim: 0 };
+  const walking = { ...rest, walk: 1, stepPhase: 0 };
+  // Each old Walk or Sprint cel was the resting cel shifted by these pixels; one cycle per step.
+  const walk = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => gait({ ...walking, stepPhase: 3 + (i + 0.5) / 8 }));
+  assert.deepEqual(walk, [
+    [0, 0],
+    [3, -2],
+    [4, 1],
+    [2, 2],
+    [0, 0],
+    [-3, -2],
+    [-4, 1],
+    [-2, 2],
+  ]);
+  const sprint = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => gait({ ...walking, sprint: true, stepPhase: -1 + (i + 0.5) / 8 }));
+  assert.deepEqual(sprint, [
+    [0, 18],
+    [3, 15],
+    [5, 18],
+    [3, 21],
+    [0, 18],
+    [-3, 15],
+    [-5, 18],
+    [-3, 21],
+  ]);
+  // Idle starts on the resting cel each time the hands come to rest, and breathes from there.
+  assert.deepEqual(gait({ ...rest, age: 0 }), [0, 0]);
+  assert.deepEqual(gait({ ...rest, age: 0.4 }), [0, 1]);
+  assert.deepEqual(gait({ ...rest, action: 'equip', age: 0.4 }), [0, 0]);
+  assert.deepEqual(gait({ ...walking, stepPhase: 0.2, steady: true }), [0, 0]);
+  const view = emptyView();
+  // A shot is drawn from the resting cel; aiming stays still while walking, as the old aim cels did.
+  assert.deepEqual(firing({ ...walking, stepPhase: 0.2, action: 'fire', age: 0 }, view).dx, 0);
+  assert.deepEqual(firing({ ...walking, stepPhase: 0.05, sprint: true }, view).dy, 18);
+  const aimed = { ...rest, gun: 'Dorset' as const, aim: 1, armory: arm };
+  assert.deepEqual(handgunPort(firing({ ...aimed, walk: 1, stepPhase: 0.2 }, view)), handgunPort(firing(aimed, view)));
 });
