@@ -8,7 +8,7 @@ pub const MAX_TEST_LINES: usize = 800;
 /// A test file by its name, never by a folder's: a crate's `tests/`, Rust's `_tests.rs`, Python's `test_*.py`
 /// (pytest's other name, `*_test.py`, too), and a script's `.test.`, or an aid's `ForTests`, before any of the
 /// extensions the checks read.
-fn is_test_file(path: &str) -> bool {
+pub(super) fn is_test_file(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     let script = SCRIPT_EXTENSIONS.iter().any(|extension| {
         name.strip_suffix(extension).is_some_and(|stem| stem.ends_with(".test") || stem.ends_with("ForTests"))
