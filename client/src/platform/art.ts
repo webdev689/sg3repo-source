@@ -59,6 +59,8 @@ export const ART = {
   'mission/traversal/boost-wind': ['motion/Shared/Traversal/Assets/FirstSheets/Boost-Wind.png', 'ad40035713bb6483a4167bd4823cef2acc4cd837f2e4eacf35ac872899147797', 6729],
   'opening/film': ['opening/work/flight.webm', '458ab1838eeb3d9dfe19c5ceae10007bcc111292448b63e04dd9e389854cd7e7', 38139650],
   'opening/score': ['firstlights/opening.ogg', '6c2564f52b2e7d76f3666b53420f9eb710e2f4499244616470e1686350e94cd5', 4195580],
+  'v6/signal': ['derived/v6/signal.mp3', '0ce3193e4f58ac380080c730f61ea924d35123ee58984cb2164ce1bbb13662a5', 317612],
+  'v6/wreck': ['derived/v6/wreck.mp3', '67c68d694cc439a996715539a58165f5536a6a7d8014f71305adf1c98033066b', 317612],
   'audio-v3/index': ['derived/score/index.json', '245e78a286999851a864ff1bb26919d1e7fadc841e17a6aa552feabf38e4a569', 52535],
   'audio-v3/pulse-bulwark': ['firstlights/pulse-bulwark.ogg', 'd770a55f1ca16e0b2ba7ceffe0a87427156f6d1c9500c03c6b66237ae9e0fd07', 1041438],
   'audio-v3/pulse-hunt': ['firstlights/pulse-hunt.ogg', '09917d08cf8ad3583346f424bbd21f2ce1ad35576d0e47b2e7a4ca1138228e45', 1061560],
