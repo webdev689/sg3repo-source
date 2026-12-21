@@ -7,6 +7,7 @@ import { watchCanvas } from './canvasView.ts';
 import { Film } from './film.ts';
 import { hearPageFaults, PageHost } from './host.ts';
 import { hearInput, PadReader, padsNow } from './input.ts';
+import { envoyScreen } from './envoyScreen.ts';
 import { Menus } from './menu.ts';
 import type { Notice } from './notice.ts';
 import { perfAsked, PerfReadout } from './perfReadout.ts';
@@ -28,7 +29,8 @@ export function play(
   const lock = new PointerLock(canvas, document, window);
   const film = new Film(document, (said, transfer) => host.post({ kind: 'film', film: said }, transfer));
   const pads = new PadReader();
-  const host = new PageHost({
+  const envoy = envoyScreen((choice) => host.post({ kind: 'choice', choice }));
+  const host: PageHost = new PageHost({
     game,
     canvas: canvas.transferControlToOffscreen(),
     overlay: () => menus.overlay.transferControlToOffscreen(),
@@ -36,10 +38,19 @@ export function play(
     notice,
     sound,
     lock,
-    menus: { heard: (said) => menus.heard(said) },
+    menus: {
+      heard: (said) => {
+        if (said.kind === 'envoy') return envoy.show(said.data);
+        menus.heard(said);
+      },
+    },
     film,
     perf: perfAsked(location.search) ? new PerfReadout(document) : null,
-    pad: () => pads.read(padsNow()),
+    pad: () => {
+      const sample = pads.read(padsNow());
+      if (sample !== undefined) envoy.pad(sample);
+      return sample;
+    },
     reload: () => location.reload(),
     reloadAllowed: () => reloadAllowed(() => sessionStorage, Date.now()),
     reloadAllowedFor: (protocol) => reloadAllowedFor(() => sessionStorage, protocol),

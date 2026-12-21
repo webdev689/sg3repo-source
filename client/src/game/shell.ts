@@ -11,7 +11,7 @@ import type { Finger } from '../mission/scene/frame.ts';
 import { angle, clamp, manual, reels } from '../mission/scene/shared.ts';
 import { inMission } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
-import type { Choice, Menu, MenuSaid, Prefs, ScoreCommand, SkipLabel } from '../platform/messages.ts';
+import type { Choice, Menu, Prefs, SkipLabel } from '../platform/messages.ts';
 import type { LookPart, MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
 import { canDress, canOperate, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
 import { FallTrack } from './fallTrack.ts';
@@ -23,27 +23,7 @@ import { shellAction } from './shellAction.ts';
 import { ThreatMusic } from './threatMusic.ts';
 import { SpeechTrack } from './speechTrack.ts';
 import { ACTS_MOST } from '../../../generated/messages/ts/rules.ts';
-
-/** What the shell asks of the page and the game around it. */
-export interface ShellOut {
-  menus(said: MenuSaid): void;
-  /** Optional while a standalone mission is used without Sol Court. */
-  land?(): void;
-  score(command: ScoreCommand): void;
-  /** Takes the pointer's lock, or lets it go. */
-  lock(want: boolean): void;
-  /** Plays the title film, or pauses it. */
-  film(play: boolean): void;
-  /** Sends the menus the recruit's portrait, as `profile` wears it at `t`. */
-  portrait(profile: MissionFile, t: number): void;
-  pauseActor(profile: MissionFile): void;
-  /** Only online rooms have an account service. A successful online request returns null. */
-  account: ((alias: string, password: string, returning: boolean) => Promise<string | null>) | null;
-  /** After a sign-in: joins the room again, for the account's own file. */
-  rejoin(): void;
-  /** Readies the first-person arms in the skin `skin`, by its number in the crew's skins, or the bionic hand. */
-  arms(skin: number | 'Bionic'): void;
-}
+import type { ShellOut } from './shellOut.ts';
 
 type Route = Menu['kind'];
 
@@ -105,6 +85,9 @@ export class Shell {
 
   constructor(out: ShellOut, prefs: Prefs, kit: Kit) {
     [this.out, this.prefs, this.kit] = [out, prefs, kit];
+  }
+  get localCrew(): boolean {
+    return !this.out.account;
   }
   /** Whether the run is paused, with the pauses asked and not yet taken: each turns the run's pause over. */
   get paused(): boolean {
@@ -325,6 +308,8 @@ export class Shell {
     if (!run) return;
     const profile = this.profile ?? run.profile;
     switch (choice.kind) {
+      case 'envoy':
+        return; // Only HomeRoute can own the active conversation.
       case 'click':
         return this.effect('click');
       case 'localPilot':
@@ -472,7 +457,7 @@ export class Shell {
     if (!run || !profile) return;
     this.route = kind;
     if (kind === 'create' || kind === 'paused') turn(0);
-    const played = { touch: this.touchMode, pad: this.padMode, storable: this.storable, localCrew: !this.out.account };
+    const played = { touch: this.touchMode, pad: this.padMode, storable: this.storable, localCrew: this.localCrew };
     const menu =
       kind === 'paused'
         ? pausedOf(this.kit, run, profile, played, focus, court)

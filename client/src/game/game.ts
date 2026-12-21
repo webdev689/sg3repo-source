@@ -34,7 +34,7 @@ import { controls, hear } from './controls.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming, type CourtPresence } from './homecoming.ts';
-import { deckPrompt, deckTapped, HomeRoute } from './homeRoute.ts';
+import { HomeRoute } from './homeRoute.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
 import { Shell } from './shell.ts';
@@ -267,28 +267,8 @@ export async function runGame(
         if (visiting) {
           home.step(shell, elapsed, events, choices);
         } else {
-          hear(
-            shell,
-            events,
-            platform.view,
-            (event) => {
-              if (home.active) return true;
-              if (
-                event.kind !== 'pointer' ||
-                shell.run?.step !== 'orbit' ||
-                shell.locked ||
-                shell.route ||
-                !shell.playable() ||
-                !deckTapped(screen, platform, event)
-              )
-                return false;
-              shell.touchMode = event.type === 'touch';
-              shell.padMode = false;
-              shell.action('e');
-              return home.active;
-            },
-            now / 1000,
-          );
+          const filtered = home.deckInput(shell, screen, elapsed, events, choices);
+          if (!home.active) hear(shell, filtered, platform.view, now / 1000);
           if (!home.active) for (const choice of choices) shell.choose(choice);
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
@@ -358,15 +338,7 @@ export async function runGame(
             bridge: layers.bridge,
             screen,
           });
-          if (
-            !home.active &&
-            run.step === 'orbit' &&
-            profile.cleared &&
-            !profile.practice &&
-            !shell.route &&
-            shell.playable()
-          )
-            deckPrompt(layers.ctx, screen, shell);
+          home.deckPrompt(layers.ctx, screen, shell);
           showing = shown;
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });
           if (shown.portrait) shell.portrait();

@@ -1,17 +1,34 @@
+import { vendorGreeting } from '../platform/marketStock.ts';
+import { marketNames, marketFor, type MarketId } from '../platform/market.ts';
+import { marketStock } from './marketStock.ts';
 import type { Person } from '../gpu/raumData.ts';
 
-// Old closing lines sent the player to named porters and stallholders.
-// Give each envoy a landmark a newcomer can recognize from the court.
+// The envoy looks down the alley from the old workshop counter.
 const directions = new Map([
-  ['envoy-0', 'Hear that double strike? Follow the red line to the presses in Cinder Ward.'],
-  ['envoy-1', 'The pumps in Slip Exchange sing when a seal goes. Follow the blue line.'],
-  ['envoy-2', 'The green path goes to the Terraces. We keep the lamps over the seed trays lit all night.'],
-  ['envoy-3', 'Violet stripe to Bastion Row. From the watch post you can hear the tram clear the wall.'],
+  ['envoy-0', 'Hear that double strike? Both presses are finally running again.'],
+  ['envoy-1', 'Hear those pumps on the way in? A high whistle means a seal’s about to go.'],
+  ['envoy-2', 'We keep the lamps over the seed trays lit all night. The night watch likes the company.'],
+  ['envoy-3', 'You can hear the tram from this watch post. Two more cars and my shift’s over.'],
 ]);
 
-/** Only the four representatives and members of the commander's own gathering can take an interaction. */
+const calls: Record<MarketId, string> = {
+  black: 'Frags are in the marked cases. How many do you need?',
+  convenience: 'Mind the seals. If the strip’s gone grey, bring it back.',
+  armory: 'I get a new shipment from each foundry every day.',
+  tailor: 'Hold still a second. I’ve got a pin in that cuff.',
+};
+
+// Ambient chatter stays on the recorded talk track. Look up the day's selection on approach,
+// never when the scene first loads.
+export function counterLines(person: Person, timeMs: number): readonly string[] {
+  const id = marketFor(person.id);
+  if (!id) return person.lines;
+  return [vendorGreeting(id, marketStock(id, timeMs).items), calls[id]];
+}
+
+/** Only the eight staffed counters and verified squad members can take an interaction. */
 export function canAddress(person: Person): boolean {
-  if (directions.has(person.id)) return true;
+  if (directions.has(person.id) || marketFor(person.id)) return true;
   return (
     'soldier' in person &&
     typeof person.soldier === 'string' &&
@@ -24,12 +41,13 @@ export function canAddress(person: Person): boolean {
 export function courtResident(person: Person): Person {
   const closingLine = directions.get(person.id);
   if (closingLine) return { ...person, lines: [...person.lines.slice(0, 2), closingLine] };
+  const id = marketFor(person.id);
+  if (id) return { ...person, role: marketNames[id], lines: [calls[id]] };
   if (canAddress(person)) return person;
   // Only the first line accompanies a recorded talk pose. Drop the old conversation branches
-  // and replace two greetings which invited the player to run an errand or return later.
+  // and keep bystanders from inviting the player on an errand.
   const lines = person.lines.slice(0, 1);
   if (person.id === 'local-13') lines[0] = 'The crust goes fast. The next watch will be lucky to get a slice.';
-  if (person.id === 'vendor-2') lines[0] = 'See the ring it left? That tells me the size of the old seal.';
   const anonymous = { ...person, name: '', role: '', lines };
   voices.set(anonymous, voiceSeed(person));
   return anonymous;

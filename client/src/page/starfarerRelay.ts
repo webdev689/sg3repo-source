@@ -1,3 +1,4 @@
+import { itemArt, itemDialog, portableItems } from './itemInspection.ts';
 // The portable v18 deployment runs in its own document. Consult its live controlled
 // member on every open. A selected roster row cannot follow a Last Stand handoff.
 import { commanderDialogs, commanderPanel, type CommandView } from './commanderCard.ts';
@@ -25,8 +26,13 @@ export function relayCard(person: Starfarer, data: Snapshot, touch: boolean): st
   const view = data.command ?? { profile: null, record: null };
   const seconds = Math.floor(data.time);
   const time = [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
-  const item = (title: string, art: string, name: string, count?: number) =>
-    `<div class="sfItem${name ? '' : ' sfVacant'}"><span class="sfSocket" aria-hidden="true">${art}</span><div><small>${title}</small><b>${plainText(name) || 'Empty'}</b></div>${count === undefined || !name ? '' : `<strong>×${count}</strong>`}</div>`;
+  const readings = portableItems(person, data.med, data.frags);
+  function item(index: number, title: string, art: string, name: string, count: number) {
+    const reading = readings[index];
+    const slot = `<span class="sfSocket" aria-hidden="true">${reading ? itemArt(reading.facts) : art}</span><div><small>${title}</small><b>${plainText(name) || 'Empty'}</b>${reading ? '<small class="siPrompt">Inspect</small>' : ''}</div>${!name ? '' : '<strong>×' + count + '</strong>'}`;
+    if (!reading) return `<div class="sfItem${name ? '' : ' sfVacant'}">${slot}</div>`;
+    return `<button type="button" class="sfItem" data-inspect-item="${index}" aria-haspopup="dialog" aria-controls="sfItemCard">${slot}</button>`;
+  }
   return `<style>
  :host{color-scheme:dark;background:#020a1599;user-select:none}*{box-sizing:border-box}
  [hidden]{display:none!important}button{cursor:pointer;text-transform:uppercase;touch-action:manipulation;border-radius:0}
@@ -44,12 +50,12 @@ export function relayCard(person: Starfarer, data: Snapshot, touch: boolean): st
  ${fieldWeapon(data)}
  ${line('Equipment')}
  <div class="sfEquipment">
- ${item('Utility', '<i class="sfCross"></i>', person.utility, data.med)}
- ${item('Throw', fragArt, person.throwable, data.frags)}
+ ${item(0, 'Utility', '<i class="sfCross"></i>', person.utility, data.med)}
+ ${item(1, 'Throw', fragArt, person.throwable, data.frags)}
  </div></article>
  </section>
  <section id="pauseView1" role="tabpanel" aria-labelledby="pauseTab1" tabindex="0" hidden>${commanderPanel(view)}</section>
  <section id="pauseView2" role="tabpanel" aria-labelledby="pauseTab2" tabindex="0" hidden>${socialPanel()}</section>
  <section id="pauseView3" role="tabpanel" aria-labelledby="sfOptions" tabindex="0" hidden></section>
- ${commanderDialogs(view)}${socialDialog()}${identityCard(person, data)}${weaponDialog(data)}</div></div>`;
+ ${commanderDialogs(view)}${socialDialog()}${identityCard(person, data)}${weaponDialog(data)}${readings.some(Boolean) ? itemDialog() : ''}</div></div>`;
 }

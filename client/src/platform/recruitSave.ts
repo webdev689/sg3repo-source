@@ -1,0 +1,235 @@
+// The local portable save stays in the commander's original Studio slot. Check
+// every relationship the desk uses before allowing a write, including loans.
+import { commandRecord } from './commandRecord.ts';
+import { presetId } from './marketBanners.ts';
+import { factions } from './portrait/config.ts';
+import { defaults, style } from './portrait/look.ts';
+import { callKey } from './recruitIdentity.ts';
+import { economy, portableFrame, storePurchases, type Roster } from './recruitRoster.ts';
+import {
+  crewKeys,
+  starfarerApplicant,
+  crewLabel as label,
+  crewRow as row,
+  ownsCrew,
+  starfarerRecord,
+} from './starfarer.ts';
+
+export interface RecruitStore {
+  getItem(name: string): string | null;
+  setItem(name: string, value: string): void;
+}
+const corrupt = 'Crew save unreadable. Restore the original crew file.';
+export const stale = 'The recruit list changed. Review the current list.';
+const limit = 16 * 1024 * 1024;
+const invalidCount = (value: unknown, max = Number.MAX_SAFE_INTEGER) =>
+  typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value > max;
+const serialLimit = Number.MAX_SAFE_INTEGER - 10;
+
+function check(value: unknown): asserts value {
+  if (!value) throw Error(corrupt);
+}
+
+function validPerson(person: unknown, crew: Roster, waiting: boolean) {
+  check(row(person) && person.owner === crew.commander && person.faction === crew.faction);
+  check(
+    label(person.id) &&
+      typeof person.serial === 'number' &&
+      !invalidCount(person.serial, crew.serial) &&
+      person.serial > 0 &&
+      person.id.endsWith('-' + person.serial.toString(36)),
+  );
+  check(label(person.name) && label(person.call) && label(person.job) && label(person.quote));
+  check(
+    typeof person.weapon === 'string' &&
+      Array.isArray(person.record) &&
+      person.record.every((line: unknown) => typeof line === 'string'),
+  );
+  check(
+    !invalidCount(person.recoveryUntil) &&
+      !invalidCount(person.price) &&
+      Array.isArray(person.drills) &&
+      Array.isArray(person.effects),
+  );
+  if (waiting) {
+    check(
+      starfarerApplicant(person, crew.commander) && person.price === economy.hire && !person.weapon && !person.loan,
+    );
+    check(
+      person.missions === 0 &&
+        person.kills === 0 &&
+        person.rescues === 0 &&
+        person.points === 0 &&
+        person.recoveryUntil === 0,
+    );
+    check(typeof person.utility === 'string' && typeof person.throwable === 'string' && person.pack === '');
+    check(Array.isArray(person.bionics) && !person.bionics.length && !person.effects.length && !person.drills.length);
+  } else if (person.status === 'dead' || person.status === 'retired') {
+    check(!person.weapon && !invalidCount(person.seed, 0xffffffff));
+  } else {
+    check(starfarerRecord(person, crew.commander));
+    check(person.status === 'loan' ? person.loan === true : !person.loan);
+  }
+}
+
+function validateMarket(crew: Roster, guns: ReadonlyMap<string, Roster['guns'][number]>) {
+  const market = crew.market;
+  if (market === undefined) return;
+  check(row(market) && market.version === 1);
+  check(!invalidCount(market.patches) && !invalidCount(market.lastPurchase, 8640000000000000 - 1));
+  check(market.frags === undefined || !invalidCount(market.frags));
+  const { glyphs, outfits, weapons } = market;
+  check(Array.isArray(glyphs) && glyphs.every((id) => presetId(id) > 0) && new Set(glyphs).size === glyphs.length);
+  check(
+    Array.isArray(outfits) &&
+      outfits.every((outfit) => outfit !== defaults.outfit && style({ outfit }).outfit === outfit) &&
+      new Set(outfits).size === outfits.length,
+  );
+  check(Array.isArray(weapons) && weapons.length <= factions.length * 10);
+  const seen = new Set<string>();
+  for (const item of weapons) {
+    check(row(item) && factions.includes(item.foundry) && !invalidCount(item.variant, 9));
+    // The original public Armory sold frame 1 across foundries. Keep old receipts readable.
+    // The current rack and the order check both use the actual pledge, never a receipt.
+    check(item.foundry === crew.faction || item.variant === 1);
+    const key = item.foundry + '/' + item.variant;
+    check(!seen.has(key));
+    seen.add(key);
+    if (portableFrame(crew, item.foundry, item.variant)) {
+      const copy = item.gun ? guns.get(item.gun) : undefined;
+      check(copy && !copy.loan && !copy.loanTo && copy.f === item.foundry && copy.type === item.variant);
+    } else check(item.gun === undefined);
+  }
+}
+
+function validate(crew: Roster, commander: string) {
+  check(ownsCrew(crew, commander) && commandRecord(crew, commander));
+  check(
+    !invalidCount(crew.seed, 0xffffffff) &&
+      !invalidCount(crew.serial, serialLimit) &&
+      !invalidCount(crew.offers, 3) &&
+      !invalidCount(crew.replacements),
+  );
+  check(crew.gunSerial === undefined || !invalidCount(crew.gunSerial, serialLimit));
+  check(crew.recruitDay === undefined || !invalidCount(crew.recruitDay, 100000000));
+  check(
+    row(crew.mastery) &&
+      Object.values(crew.mastery).every((value) => !invalidCount(value)) &&
+      Array.isArray(crew.guns) &&
+      Array.isArray(crew.candidates) &&
+      Array.isArray(crew.squad),
+  );
+  check(crew.candidates.length <= 6);
+  check(crew.faction ? crew.candidates.length : !(crew.candidates.length || crew.soldiers.length || crew.guns.length));
+  for (const person of crew.candidates) validPerson(person, crew, true);
+  for (const person of crew.soldiers) validPerson(person, crew, false);
+  const people = [...crew.soldiers, ...crew.candidates];
+  check(new Set(people.map((person) => person.id)).size === people.length);
+  check(new Set(people.map((person) => callKey(person.call))).size === people.length);
+  check(crew.pinned === '' || crew.candidates.some((person) => person.id === crew.pinned));
+  const active = crew.soldiers.filter((person) => person.status === 'active' || person.status === 'loan');
+  check(active.filter((person) => person.status === 'loan').length <= 1);
+  check(crew.squad.length <= 4 && new Set(crew.squad).size === crew.squad.length);
+  check(crew.squad.every((id) => active.some((person) => person.id === id)));
+  const guns = new Map<string, Roster['guns'][number]>();
+  for (const gun of crew.guns) {
+    check(row(gun) && label(gun.id) && /^g[a-z0-9]+$/.test(gun.id) && !guns.has(gun.id));
+    check(
+      gun.f === crew.faction &&
+        gun.owner === crew.commander &&
+        !invalidCount(gun.type, 7) &&
+        typeof gun.standard === 'boolean' &&
+        typeof gun.lost === 'boolean' &&
+        Array.isArray(gun.history) &&
+        gun.history.every((line: unknown) => typeof line === 'string'),
+    );
+    check(gun.loan === undefined || typeof gun.loan === 'boolean');
+    if (gun.issuedTo !== undefined)
+      check(gun.standard && !gun.loan && crew.soldiers.some((person) => person.id === gun.issuedTo && !person.loan));
+    if (gun.loan || gun.loanTo !== undefined)
+      check(gun.loan && crew.soldiers.some((person) => person.id === gun.loanTo && person.loan === true));
+    guns.set(gun.id, gun);
+  }
+  validateMarket(crew, guns);
+  const assigned = new Set<string>();
+  for (const member of active) {
+    if (!member.weapon) continue;
+    const gun = guns.get(member.weapon);
+    check(gun && !gun.lost && !assigned.has(gun.id));
+    check(member.status === 'loan' ? gun.loanTo === member.id : !gun.loan);
+    assigned.add(gun.id);
+  }
+}
+
+// Leave imports, medical records and older extensions intact. Reject invalid
+// input before JSON serialization could silently replace a nonfinite number.
+function decode(raw: string, commander: string): Roster {
+  try {
+    check(raw.length <= limit && new TextEncoder().encode(raw).length <= limit);
+    const crew = JSON.parse(raw, (name: string, value: unknown) => {
+      check(name !== 'prototype' && !Object.hasOwn(Object.prototype, name));
+      check(typeof value !== 'number' || Number.isFinite(value));
+      return value;
+    }) as Roster;
+    validate(crew, commander);
+    return crew;
+  } catch {
+    throw Error(corrupt);
+  }
+}
+
+export function savedMarket(crew: unknown, commander: string) {
+  if (!ownsCrew(crew, commander) || crew.market === undefined) return;
+  try {
+    const saved = crew as unknown as Roster;
+    validate(saved, commander);
+    return saved.market;
+  } catch {
+    return;
+  }
+}
+
+export function recruitFile(open: () => RecruitStore, commander: string) {
+  const { primary: key, legacy: old } = crewKeys(commander);
+  let store: RecruitStore;
+  try {
+    store = open();
+  } catch {
+    throw Error('Crew storage unavailable.');
+  }
+  function read() {
+    try {
+      const saved = store.getItem(key);
+      if (saved !== null) return saved;
+      if (store.getItem(key + '.backup') !== null) throw Error(corrupt);
+      return store.getItem(old);
+    } catch (error) {
+      if (error instanceof Error && error.message === corrupt) throw error;
+      throw Error('Crew storage unavailable.');
+    }
+  }
+  const before = read();
+  return {
+    crew: before === null ? null : decode(before, commander),
+    write(crew: Roster) {
+      storePurchases(crew);
+      validate(crew, commander);
+      const raw = JSON.stringify(crew);
+      if (new TextEncoder().encode(raw).length > limit - 128) throw Error('Crew file too large.');
+      if (read() !== before) throw Error(stale);
+      try {
+        store.setItem(key, raw);
+      } catch {
+        throw Error('Could not save the crew. Check local storage.');
+      }
+      if (read() !== raw) throw Error('Could not verify the crew save. Review the current list.');
+      // The portable desk mirrors the last committed state. If the backup
+      // cannot fit, the primary still contains the completed transaction.
+      try {
+        store.setItem(key + '.backup', raw);
+      } catch {
+        /* Optional mirror. */
+      }
+    },
+  };
+}

@@ -1,3 +1,4 @@
+import { inspectionLook } from './inspectionLook.ts';
 // The existing pause plates, weapon bay, modal header and alloy controls frame both views.
 export const weaponLook = `
 #pause .sfBuffs{margin:0 0 .7em;min-width:0;padding:.1em 1.1em 1em;border:1px solid var(--edge);background:var(--plate)}
@@ -197,4 +198,6 @@ export const weaponLook = `
  #pause #sfGunCard.sfFocusBuffs .sfBuffs{order:-1;margin:0}
  #pause #sfGunCard.sfFocusBuffs .sfBuff{padding-block:.45em}
 }
+
+${inspectionLook}
 `;

@@ -78,6 +78,7 @@ export function shellAt(step: Step, fields: Partial<MissionState> = {}, online =
             return Promise.resolve(answers.shift() ?? null);
           },
       rejoin: () => asked.push('rejoin'),
+      land: () => asked.push('land'),
       arms: (skin) => asked.push(`arms ${skin}`),
     },
     PREFS,

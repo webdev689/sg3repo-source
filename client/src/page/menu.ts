@@ -1,3 +1,4 @@
+import { localMarketGlyphs } from '../platform/marketDesk.ts';
 import type { ArmoryChoice } from '../platform/armory.ts';
 import { fetchCatalog, fitting, nextOption, picture } from './fieldArmory.ts';
 // The Hollow Orbit's menus on the page, as ChatGPT built them (`src/interface.js`, `src/style.css` and the menus' part
@@ -57,7 +58,8 @@ const SKIP: Readonly<Record<SkipLabel, string>> = {
 const PLAYING = {
   title: 'Stargrim. Press Enter to start, B for the throw drill or V for the vault encounter.',
   drill: 'Throw drill. Hold Q and press 1 to call the Gatling. G for frag, H for hands, P for menu.',
-  orbit: 'Aboard Iron Vow in orbit. P opens the pause menu. E or A on a controller returns to Sol Court.',
+  orbit:
+    'Aboard Iron Vow in orbit. P opens the pause menu. Hold N, Y on a controller, or the Sol Court button to transmat back.',
   court:
     'Sol Court on Raum. P or Start opens Social. Hold N, Y on a controller, or the Vessel button to board Iron Vow.',
   raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for map and tasks, I for Starfarer, P for controls.',
@@ -176,7 +178,7 @@ export class Menus implements Panel {
     }
   }
   /** What the game said. */
-  heard(said: MenuSaid): void {
+  heard(said: Exclude<MenuSaid, { kind: 'envoy' }>): void {
     switch (said.kind) {
       case 'menu':
         this.prefs = said.prefs;
@@ -426,13 +428,14 @@ export class Menus implements Panel {
 
   private openPaused(run: Paused): void {
     this.fieldTab = inMission(run.step, run.practice, run.drill);
+    const crew = run.localCrew ? localCrew(this.storage, run.alias) : null;
     if (this.paused !== run) {
-      const crew = run.localCrew ? localCrew(this.storage, run.alias) : null;
       this.lead = this.fieldTab && crew ? selectedStarfarer(crew, run.alias) : null;
       this.command = crew ? commandRecord(crew, run.alias) : null;
     }
     this.paused = run;
-    const banner = personalBanner(run.alias, run.earnedGlyphs, this.storage);
+    const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
+    const banner = personalBanner(run.alias, grants, this.storage);
     const titles = titleList(run.alias, run.earnedTitles, this.storage);
     this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, this.lead, this.command, banner, titles);
     wireCommander(

@@ -276,17 +276,35 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
 
 The end of the mission hands the ship to Homecoming. The arrival flight, transfer and walkable Sol Court share
 the same game worker (`game/homecoming.ts`, `game/homeRoute.ts`, `game/homeInput.ts`). Four faction districts open off
-the court, each built in `gpu/districts.ts` and the `gpu/district*.ts` beside it. Only the four envoys and the
-commander's own gathering take an interaction (`game/courtResidents.ts`). Built but not yet shown: the plates with
+the court, each built in `gpu/districts.ts` and the `gpu/district*.ts` beside it. Each envoy works behind the original
+desk at the end of the district street. The four workshops face their gates. Open promenades with benches and planting
+take their former places beside the square. High Market's west row
+houses the Black Market and Convenience Market, with the Armory and Tailor across the memorial in the east.
+The sellers and envoys use the same conversation camera and inspection controls. The Armory checks
+the commander's pledge before showing or selling weapons. The Black Market sells throwables.
+Only these eight staffed counters and the commander's own gathering take an interaction (`game/courtResidents.ts`).
+`gpu/courtLife.ts` assigns each original local once. Sixteen civilians work around the square and four more
+in each district. Each faction posts four uniformed staff alongside its envoy. Four people work along the
+north span and lookout. Six more civilians rest on the original garden benches, promenade seats and orchard rim.
+With the four market sellers the scene has 66 people before the commander's party.
+`game/courtCrowd.ts` samples each track once per frame for the actor, contact shadow and incidental speech.
+See [[Sol Court Market Walk]] for the shift assignments, counter bindings, daily display source and remaining room work.
+
+Built but not yet shown: the plates with
 other commanders' titles and levels over the crew rig (`game/commanderPlates.ts`, `game/courtActors.ts`,
 `gpu/courtFigures.ts`, `gpu/courtSight.ts`), which wait on the room keeping each commander's presence, level and titles
 for `createHomecoming`'s `presence`, which `game.ts` does not pass; and the route to each district
-(`game/courtGuide.ts`), whose `guide()` nothing in the game calls. Holding N for 1.25 s (Vessel on touch, Y on a
-pad) boards the Iron Vow (`game/boardHold.ts`): the page sends one `boardVessel` act, and the room mounts the
-commander's orbit checkpoint only once they are debriefed, paused, alive, cleared and saved at the orbit, not in
-practice; a refusal releases the scan. E, Sol Court or A goes back, and a second trip in the same visit keeps the place
-on the deck. After the mission, a few steps
-forward from Arrivals, the player can send the Reyes family the photo, once a visit; nothing leaves the browser for it
+(`game/courtGuide.ts`), whose `guide()` nothing in the game calls.
+
+The first flight lands the commander at Arrivals automatically. Walk between the markets, lookout and districts.
+Hold N for 1.25 seconds anywhere in Sol Court to board the Iron Vow. Hold N again on the deck to transmat back
+to Arrivals. On a pad, hold Y. On touch, hold the destination button. Each trip requires a fresh hold
+(`game/travelHold.ts` and `game/boardHold.ts`). Releasing early cancels it.
+
+On first boarding the client sends one `boardVessel` act. The room mounts the orbit checkpoint only for a living,
+debriefed commander on a paused, cleared run saved at orbit outside practice. A refusal releases the scan.
+Repeat trips in the same visit keep the commander's place on the deck. A few steps forward from Arrivals after the
+mission, the player can send the Reyes family the photo once per visit. Nothing leaves the browser for it
 (`game/photograph.ts`). See [[Location Skies]] for
 the position of the moon. The standalone Recruits v2 desk and its squad saves are review fixtures. Keep account
 and room authority in SG3 when connecting that desk. See [[Checking the Stargrim Builds]].

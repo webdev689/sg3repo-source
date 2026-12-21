@@ -141,17 +141,8 @@ export class WheelGesture {
 }
 
 /** Hears `events` on a canvas laid out as `view`, as the reference's listeners heard them, at `timeS` seconds. */
-export function hear(
-  shell: Shell,
-  events: readonly InputEvent[],
-  view: View,
-  consumed?: (event: InputEvent) => boolean,
-  timeS = performance.now() / 1000,
-): void {
+export function hear(shell: Shell, events: readonly InputEvent[], view: View, timeS = performance.now() / 1000): void {
   for (const event of events) {
-    // A deck press can hand the scene to Sol Court midway through the same frame.
-    // Still acknowledge a late pointer unlock or focus change.
-    if (event.kind !== 'lock' && event.kind !== 'blur' && consumed?.(event)) continue;
     switch (event.kind) {
       case 'key':
         key(shell, event.key.toLowerCase(), event.down, event.repeat, event.code);
@@ -446,16 +437,9 @@ export function controls(shell: Shell, pad: Pad | null): Held {
         if (tap(6)) shell.bladeInput.heavy(shell);
         input.fire ||= b(7) && !shell.waitForTrigger;
         if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;
-        if (tap(0)) {
-          interaction(shell, 'pad');
-          if (run.step === 'orbit') {
-            // A opens Court. Start in the same sample must not leave a paused deck underneath.
-            shell.bindings = [...pad.pressed];
-            return neutral();
-          }
-        }
+        if (tap(0) && run.step !== 'orbit') interaction(shell, 'pad');
         if (tap(2)) shell.action('r');
-        if (tap(3)) shell.action('x');
+        if (tap(3) && run.step !== 'orbit') shell.action('x');
         if (tap(5)) shell.action('g');
         if (shell.profile?.drill && tap(15)) shell.action('h');
       }

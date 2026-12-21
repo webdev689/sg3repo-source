@@ -131,6 +131,7 @@ export class PageHost {
         this.said(message.line);
         return;
       case 'menu':
+      case 'envoy':
       case 'portrait':
       case 'pauseActor':
       case 'accountRefused':

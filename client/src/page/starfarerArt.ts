@@ -171,3 +171,16 @@ export async function drawStarfarer(
   }
   ctx.restore();
 }
+
+// Segmented frag with a steel spoon, matching the slot on the field HUD.
+export const fragArt = `<svg class="pFrag" viewBox="0 0 22 20" shape-rendering="crispEdges" aria-hidden="true">
+<path fill="#070d17" d="M6 1H14V0H19L21 2V5L19 7H16L18 9V15L14 19H9L5 15V10H2L6 2Z"/>
+<path fill="#bfc7c6" d="M15 2L16 1H19L20 2V5L19 6H16L15 5ZM16 2V5H19V2Z" fill-rule="evenodd"/>
+<path fill="#5b6866" d="M7 2H15V4H8L5 10H3Z"/><path fill="#e4e5cb" d="M7 2H13V3H8L4 10H3Z"/>
+<path fill="#302d20" d="M9 6H14L17 9V15L14 18H9L6 15V9Z"/>
+<path fill="#a99d6b" d="M6 8H9V10H6ZM6 11H9V13H6ZM7 14H9V16H7Z"/>
+<path fill="#83774d" d="M10 8H13V10H10ZM10 11H13V13H10ZM10 14H13V16H10Z"/>
+<path fill="#636049" d="M14 8H17V10H14ZM14 11H17V13H14ZM14 14H16V16H14ZM9 17H14V18H9Z"/>
+<path fill="#dfcb8e" d="M7 8H9V9H7ZM7 11H9V12H7ZM7 14H9V15H7Z"/>
+<path fill="#c3ad7b" d="M10 8H13V9H10ZM10 11H13V12H10ZM10 14H13V15H10Z"/>
+<path fill="#bb8046" d="M7 6H16V7H7Z"/><path fill="#f5c580" d="M8 5H15V6H8Z"/></svg>`;

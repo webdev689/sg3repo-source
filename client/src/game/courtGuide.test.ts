@@ -17,9 +17,26 @@ test('a walking guide goes around a wall, recalculates after a transfer and rota
   assert.ok(guide.follow({ x: 0, z: 8, yaw: 0 }, 4)!.arrived);
   assert.equal(guide.follow(player, 6), null);
   assert.equal(guide.follow(player, -1), null);
-  assert.ok(guide.follow({ x: 15.5, z: 35, yaw: 0 }, 3)!.distance <= 6.01);
+  const home = guide.follow({ x: 15.5, z: 35, yaw: Math.PI }, 3)!;
+  assert.equal(home.distance, 29);
+  assert.ok(Math.abs(home.angle) < 0.001);
+  assert.ok(!guide.follow({ x: 15.5, z: 41, yaw: Math.PI }, 3)!.arrived);
+  assert.ok(guide.follow({ x: 15.5, z: 64, yaw: Math.PI }, 3)!.arrived);
 });
 test('an isolated destination never directs someone through scenery', () => {
   const guide = new CourtGuide((x, z) => courtBoundary(x, z) && Math.abs(z - 11) > 1);
   assert.equal(guide.follow({ x: 0, z: 20, yaw: 0 }, 4), null);
+});
+
+test('the lookout has its own ward and the walking guide reaches both ends of the span', () => {
+  const guide = new CourtGuide(courtBoundary);
+  const deck = goals[5]!;
+  assert.equal(wardAt(0, -22), 4);
+  assert.equal(wardAt(0, -36), 5);
+  assert.equal(wardAt(8, deck.z), 5);
+  assert.deepEqual(guide.follow({ x: 0, z: -22, yaw: 0 }, 5), { angle: 0, distance: 59, arrived: false });
+  assert.ok(guide.follow({ ...deck, yaw: 0 }, 5)!.arrived);
+  const back = guide.follow({ ...deck, yaw: Math.PI }, 4)!;
+  assert.ok(Math.abs(back.angle) < 0.001);
+  assert.equal(back.distance, 89);
 });

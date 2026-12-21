@@ -8,6 +8,7 @@ import type { Screen } from '../mission/scene/screen.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Shell } from './shell.ts';
 import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
+import { TravelHold } from './travelHold.ts';
 import { CourtSpeech } from './homeSpeech.ts';
 import type { CourtPresence } from './homecoming.ts';
 
@@ -53,7 +54,12 @@ export class HomeRoute {
   private error: unknown = null;
   private hidden = false;
   private blocked = false;
-  private closing = false;
+  private envoy = false;
+  private leaveDesk() {
+    if (this.envoy) this.platform.menus({ kind: 'envoy', data: null });
+    this.envoy = false;
+  }
+  private readonly deckHold = new TravelHold();
   private boarding: 'requested' | 'waiting' | null = null;
   private free = false;
   private passage = new Passage();
@@ -76,7 +82,6 @@ export class HomeRoute {
     if (this.crossing) return;
     this.crossing = direction;
     this.age = 0;
-    this.closing = false;
     this.input.reset(touch, this.platform.pad);
     this.speech.stop();
     this.platform.sound.score({ kind: 'home', action: 'transmit' });
@@ -136,6 +141,7 @@ export class HomeRoute {
       !run.profile.cleared
     )
       return;
+    this.deckHold.reset(this.platform.pad);
     this.prepare();
     this.source = run.step;
     this.blocked = false;
@@ -148,7 +154,6 @@ export class HomeRoute {
     this.crossing = null;
     this.passage = new Passage();
     this.started = false;
-    this.closing = false;
     this.frame = null;
     this.scene?.reset?.();
     shell.release();
@@ -177,12 +182,15 @@ export class HomeRoute {
   /** Keep the clock still while the page's audio context is suspended. */
   shown(hidden: boolean): void {
     this.hidden = hidden;
+    this.deckHold.reset(this.platform.pad);
     this.input.reset(this.frame?.touch, this.platform.pad);
   }
 
   /** Called also on reconnection, before the room restores its checkpoint. */
   stop(shell?: Shell): void {
+    this.deckHold.reset(this.platform.pad);
     if (!this.source) return;
+    this.leaveDesk();
     this.speech.stop();
     const source = this.source;
     const boarded = this.boarding === 'waiting' && shell?.run?.step === 'orbit';
@@ -255,7 +263,6 @@ export class HomeRoute {
       )
         return this.stop(shell);
     }
-    if (this.closing) this.travel('up');
     this.clock += elapsed;
     const inTransit = this.crossing;
     const onDeck = this.deck;
@@ -316,11 +323,19 @@ export class HomeRoute {
       !run.profile.practice &&
       !run.dead &&
       (run.step === 'orbit' || (run.paused && run.age >= 10 && run.profile.save === 'orbit'));
-    // Track held pad buttons through arrival so a held A cannot trigger the next transfer.
+    // Track Y through arrival. The player must release it before returning.
+    let closing = false;
     let openSocial = false;
+    const atDesk = this.envoy;
+    const exit = atDesk && choices.some((choice) => choice.kind === 'envoy' && choice.action === 'leave');
+    const next = atDesk && choices.some((choice) => choice.kind === 'envoy' && choice.action === 'next');
+    if (atDesk) {
+      if (exit) this.leaveDesk();
+      this.input.reset(this.frame?.touch, this.platform.pad);
+    }
     const frame = this.input.pull(
-      inTransit ? [] : events,
-      inTransit === 'up' && this.crossing ? null : this.platform.pad,
+      inTransit || atDesk ? [] : events,
+      atDesk || (inTransit === 'up' && this.crossing) ? null : this.platform.pad,
       this.platform.view,
       {
         time: this.time,
@@ -335,24 +350,21 @@ export class HomeRoute {
             openSocial = true;
           },
         }),
-        leave: () => {
-          this.closing = true;
-        },
         ...(this.free &&
           this.scene.canBoard() && {
             board: () => {
-              this.closing = true;
+              closing = true;
               if (this.source === 'meeting') this.boarding = 'requested';
               this.platform.menus({ kind: 'announce', text: 'Transmitting to your vessel in orbit above Raum.' });
             },
           }),
         mute: () => shell.action('u'),
         skip,
-        transmit: () => this.platform.sound.score({ kind: 'home', action: 'transmit' }),
       },
     );
-    if (frame.lock && !openSocial && !this.closing) shell.takeLock();
-    if (openSocial || this.closing) {
+    if (atDesk) this.input.reset(frame.touch, this.platform.pad);
+    if (frame.lock && !openSocial && !closing) shell.takeLock();
+    if (openSocial || closing) {
       shell.touchMode = frame.touch;
       shell.padMode = !!frame.padMode;
       if (openSocial) {
@@ -379,12 +391,108 @@ export class HomeRoute {
       ...frame,
       time: this.time,
       speech: this.speech,
+      ...(atDesk && { visitingEnvoy: !exit, nextLine: next, back: exit }),
+      ...(!atDesk &&
+        this.free &&
+        profile && {
+          meet: (index, name, lines, market) => {
+            if (this.envoy) return;
+            this.envoy = true;
+            shell.release();
+            this.platform.lock(false);
+            this.input.reset(frame.touch, this.platform.pad);
+            this.platform.menus({
+              kind: 'envoy',
+              data: {
+                index,
+                ...(market && { market }),
+                commander: profile.alias,
+                name,
+                lines,
+                localCrew: shell.localCrew,
+                steady: frame.steady,
+              },
+            });
+          },
+        }),
       ...(this.source === 'meeting' && {
         photoClick: () => this.platform.sound.score({ kind: 'fx', voice: 'click', pan: 0 }),
       }),
       ...(profile && { look: profile.look }),
       ...(this.crossing === 'up' && { departure: this.age }),
     };
+  }
+
+  private canLand(shell: Shell): boolean {
+    const run = shell.run;
+    return (
+      !this.active &&
+      !this.hidden &&
+      run?.step === 'orbit' &&
+      run.profile.cleared &&
+      !run.profile.practice &&
+      !run.dead &&
+      !shell.paused &&
+      !shell.route &&
+      !shell.wrist.active &&
+      shell.playable()
+    );
+  }
+
+  /** Only the dedicated hold belongs to travel. Leave movement, looking and menus to deck controls. */
+  deckInput(
+    shell: Shell,
+    screen: Screen,
+    elapsed: number,
+    events: readonly InputEvent[],
+    choices: readonly Choice[] = [],
+  ): readonly InputEvent[] {
+    const { pad, view } = this.platform;
+    if (!this.canLand(shell) || choices.length || !(view.width > 0 && view.height > 0 && view.ratio > 0)) {
+      this.deckHold.reset(pad);
+      return events;
+    }
+    const touch = this.deckHold.layout(shell.touchMode);
+    const box = deckButton(screen, touch);
+    this.deckHold.frame(elapsed, true, (x, y) => {
+      x = (x * screen.width * view.ratio) / view.width;
+      y = (y * screen.height * view.ratio) / view.height;
+      return x >= box.x && y >= box.y && x < box.x + box.w && y < box.y + box.h;
+    });
+    let interrupted = !!(pad?.pressed[9] || pad?.pressed[8] || pad?.pressed[0]);
+    const rest = events.filter((event) => {
+      if (this.deckHold.read(event, shell.locked, touch)) {
+        if (
+          (event.kind === 'key' && event.down && !event.repeat) ||
+          (event.kind === 'pointer' && event.phase === 'down')
+        ) {
+          shell.touchMode = event.kind === 'pointer' && event.type === 'touch';
+          shell.padMode = false;
+        }
+        return false;
+      }
+      if (
+        event.kind === 'key' &&
+        event.down &&
+        !event.repeat &&
+        ['p', 'escape', 'e', 'm'].includes(event.key.toLowerCase())
+      )
+        interrupted = true;
+      if (event.kind === 'pointer' && event.phase === 'down' && !shell.locked) interrupted = true;
+      return true;
+    });
+    if (this.deckHold.finish(pad, interrupted)) this.enter(shell);
+    return rest;
+  }
+
+  deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell): void {
+    if (!this.canLand(shell)) return;
+    const box = deckButton(screen, this.deckHold.layout(shell.touchMode));
+    ctx.save();
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    this.deckHold.paint(ctx, box, 1, shell.touchMode, shell.padMode, 'SOL COURT');
+    ctx.restore();
   }
 
   /** Reuse the existing world layer and 2D overlay. All submission stays under the game's frame guard. */
@@ -396,14 +504,8 @@ export class HomeRoute {
       if (this.frame && this.scene) {
         const safe = this.input.insets(this.platform.view, target.width);
         this.scene.draw(target, ctx, { ...this.frame, safe });
-        if (this.frame.time >= HOME_TIMING.control && !this.crossing)
-          this.input.paint(
-            ctx,
-            this.platform.view,
-            target.width,
-            this.free && this.scene.canBoard(),
-            this.source === 'meeting',
-          );
+        if (this.frame.time >= HOME_TIMING.control && !this.crossing && !this.envoy)
+          this.input.paint(ctx, this.platform.view, target.width, this.free && this.scene.canBoard());
       } else {
         ctx.fillStyle = '#070f17';
         ctx.fillRect(0, 0, target.width, target.height);
@@ -426,30 +528,4 @@ function deckButton(screen: Screen, touch: boolean) {
   // At 640 × 360 the 53 logical pixels give the finger 44 CSS pixels.
   // The pause button's hit circle begins 57 logical pixels from the safe top.
   return { x: screen.width - right - 179, y: top + (touch ? 3 : 14), w: 163, h: touch ? 53 : 37 };
-}
-
-export function deckTapped(screen: Screen, platform: Platform, event: InputEvent): boolean {
-  if (event.kind !== 'pointer' || event.phase !== 'down' || event.button !== 0) return false;
-  const { width, height, ratio } = platform.view;
-  const x = (event.x * screen.width * ratio) / width,
-    y = (event.y * screen.height * ratio) / height;
-  const button = deckButton(screen, event.type === 'touch');
-  return x >= button.x && y >= button.y && x < button.x + button.w && y < button.y + button.h;
-}
-
-export function deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell): void {
-  const { x, y, w, h } = deckButton(screen, shell.touchMode);
-  ctx.save();
-  ctx.fillStyle = '#07131eec';
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = '#b5e4dc';
-  ctx.fillRect(x, y, 2, h);
-  ctx.font = 'bold 11px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText(
-    (shell.touchMode ? 'TAP' : shell.padMode ? 'A' : 'E') + '   /   SOL COURT',
-    x + w / 2,
-    y + Math.floor(h / 2) + 4,
-  );
-  ctx.restore();
 }
