@@ -4,6 +4,7 @@
 // and `#bridge` and takes the player's input, and ChatGPT's `#overlay` over it, which the browser stacks and smooths as
 // it did ChatGPT's, so the game never copies it. On a screen wider than tall the stage fills it in place of ChatGPT's
 // 16∶9 box, its menus sized as that box sized them.
+import { commanderScreenStyle } from './commanderScreenStyle.ts';
 import { pauseStyle } from './pauseStyle.ts';
 import { artAt } from '../platform/art.ts';
 
@@ -229,4 +230,5 @@ const FILLED = `
  * of the 16∶9 picture that fits the stage, which was ChatGPT's stage. So where the stage fills the screen the menus
  * keep ChatGPT's sizes, set by its height but never wider than the screen; on a 16∶9 stage `--u` is its `cqw`.
  */
-export const STYLE = CHATGPT.replace(/(-?(?:\d+\.?\d*|\.\d+))cqw/g, 'calc($1*var(--u))') + FILLED + pauseStyle;
+export const STYLE =
+  CHATGPT.replace(/(-?(?:\d+\.?\d*|\.\d+))cqw/g, 'calc($1*var(--u))') + FILLED + pauseStyle + commanderScreenStyle;

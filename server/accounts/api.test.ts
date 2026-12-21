@@ -23,6 +23,8 @@ test('every route declares its method, path, who may ask, and its limits, as thi
       ['guest by network: 10 in 60 min', 'guests by everywhere: 500 in 60 min'],
     ],
     ['GET /v1/me', 'live', "Cloudflare's tokens by address", []],
+    ['GET /v1/commanders', 'live', "Cloudflare's tokens by address", []],
+    ['POST /v1/commanders/delete', 'live', "Cloudflare's tokens by address", ['delete by account: 60 in 60 min']],
     [
       'POST /v1/register',
       'guest',

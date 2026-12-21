@@ -4,8 +4,10 @@
  * every route to what its entry declares, so no answer repeats a check.
  */
 
+import { slotOf } from '../../shared/rooms/roomNames.ts';
+import { commanders, deleteCommander } from './commanders.ts';
 import type { Db } from './database.ts';
-import { HEADERS, json, refused, shown, stringsOf } from './http.ts';
+import { HEADERS, bodyOf, json, refused, shown } from './http.ts';
 import { type Counter, HOUR, type Limit, MINUTE } from './limits.ts';
 import { hashOf } from './secrets.ts';
 import { type Session, endSession, newSession } from './sessions.ts';
@@ -71,9 +73,13 @@ async function logout({ deps }: Asked, token: string): Promise<Response> {
 }
 
 async function ticket({ request, deps, now }: Asked, session: Session): Promise<Response> {
-  const asked = await stringsOf(request, ['room']);
-  if (!asked || !ROOM.test(asked.room)) return refused(400, 'Name the room to join.');
-  return json({ ticket: await newTicket(deps.database, session.hash, asked.room, now) });
+  const asked = await bodyOf(request);
+  const room = asked?.['room'];
+  if (typeof room !== 'string' || !ROOM.test(room)) return refused(400, 'Name the room to join.');
+  // A page from before the slots names none: it plays the first.
+  const slot = slotOf(asked?.['slot'] ?? 0);
+  if (slot === null) return refused(400, 'Name the commander to join with.');
+  return json({ ticket: await newTicket(deps.database, session.hash, room, slot, now) });
 }
 
 export const ROUTES: readonly Route[] = [
@@ -92,6 +98,23 @@ export const ROUTES: readonly Route[] = [
     answer: newGuest,
   },
   { method: 'GET', path: '/v1/me', auth: 'live', atCloudflare: 'tokens', limits: [], answer: whoSignedIn },
+  {
+    method: 'GET',
+    path: '/v1/commanders',
+    auth: 'live',
+    atCloudflare: 'tokens',
+    limits: [],
+    answer: commanders,
+  },
+  {
+    method: 'POST',
+    path: '/v1/commanders/delete',
+    auth: 'live',
+    atCloudflare: 'tokens',
+    // Each is held for two seconds in the game, so a player deleting and starting over stays far under it.
+    limits: [{ kind: 'delete', by: 'account', most: 60, window: HOUR }],
+    answer: deleteCommander,
+  },
   {
     method: 'POST',
     path: '/v1/register',

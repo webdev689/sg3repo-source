@@ -24,6 +24,7 @@ import { MARKUP, STYLE } from './menuLook.ts';
 import {
   bindInventory,
   flipMute,
+  cardPad,
   menuPad,
   PadEdges,
   type Panel,
@@ -37,8 +38,10 @@ import { localCrew, selectedStarfarer, type Starfarer } from '../platform/starfa
 import { titleList } from './commanderProgress.ts';
 import { soloRoster, type SocialHost } from '../platform/social.ts';
 import { personalBanner } from './commanderBanner.ts';
+import { CommanderPanel, DELETE_BUTTON } from './commanderScreen.ts';
+import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
-import { appPart, bindApp } from './menuDesktop.ts';
+import { AppPart } from './menuDesktop.ts';
 import { showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
@@ -97,11 +100,8 @@ export class Menus implements Panel {
   private readonly send: (message: ToGame) => void;
   private readonly gesture: (event: Event) => void;
   private readonly storage: () => Storage;
-  /** The desktop app's bridge, where the page runs in the app. */
-  private readonly desktop: DesktopBridge | null;
-  /** The App part as last filled, and what it was filled with. */
-  private appShown: HTMLElement | null = null;
-  private appMarkup = '';
+  /** Settings' App part, where the page runs in the desktop app. */
+  private readonly app: AppPart | null;
   private deviceSettings: boolean | undefined;
   private settingGroup = 'audio';
   private readonly edges = new PadEdges();
@@ -114,6 +114,10 @@ export class Menus implements Panel {
   private roster: ReturnType<typeof wireSocial> | null = null;
   private fieldTab = false;
   private actor: ImageBitmap | null = null;
+  /** The title's commander screen, while it is open. */
+  private commanders: CommanderPanel | null = null;
+  /** The slot of the commander played, whose own banner, title and crew the browser keeps. */
+  private slot = 0;
   /** Builds the stage round `canvas` on `page`, its settings read from `storage` and sent with `send`; `gesture` hears
    *  each key and press in a menu, as the browser lets sound start only on one. */
   constructor(
@@ -125,9 +129,7 @@ export class Menus implements Panel {
     desktop: DesktopBridge | null = null,
   ) {
     [this.page, this.canvas, this.send, this.gesture, this.storage] = [page, canvas, send, gesture, storage];
-    this.desktop = desktop;
-    // What the app tells changes as an update downloads or a choice waits on a restart: Settings shows it as it is.
-    desktop?.onInfo(() => this.fillApp());
+    this.app = desktop && new AppPart(page, desktop);
     const stage = page.createElement('main');
     stage.id = 'stage';
     stage.setAttribute('aria-label', 'Stargrim · The Hollow Orbit');
@@ -169,6 +171,7 @@ export class Menus implements Panel {
     }
     // Heard before the window, where the game hears its keys: while a menu is open, every key pressed is the menu's.
     page.addEventListener('keydown', (event) => this.routeKeys(event));
+    page.addEventListener('keyup', (event) => this.commanders?.key(event));
     this.part('cut').onclick = () => this.choose({ kind: 'skip' });
     for (const [id, drill] of [
       ['drillJump', true],
@@ -237,26 +240,12 @@ export class Menus implements Panel {
   /** Each page frame: the pad's presses work the menu open. */
   frame(pads: readonly (Gamepad | null)[]): void {
     const tap = this.edges.read(pads);
+    const pad = pads.find((each) => each?.connected);
+    this.commanders?.frame(performance.now(), !!tap?.(DELETE_BUTTON), !!pad?.buttons[DELETE_BUTTON]?.pressed);
     if (!tap || !this.route) return;
     const card = this.panel.querySelector<HTMLDialogElement>('#pause dialog[open]');
-    if (card) {
-      if (tap(1) || tap(9)) card.close();
-      else if (card.id === 'ccCard' || card.id === 'soCard' || card.querySelector('.sfFitting')) {
-        const buttons = Array.from(card.querySelectorAll<HTMLButtonElement>('button:enabled'));
-        const index = Math.max(
-          0,
-          buttons.findIndex((button) => button === this.page.activeElement),
-        );
-        if (tap(0)) buttons[index]?.click();
-        else if (tap(12) || tap(13) || tap(14) || tap(15)) {
-          const step = tap(12) || tap(14) ? -1 : 1;
-          buttons[(index + step + buttons.length) % buttons.length]?.focus();
-        }
-      } else if (tap(0)) card.close();
-      else if (tap(12) || tap(13)) card.scrollTop += card.clientHeight * (tap(12) ? -0.65 : 0.65);
-      return;
-    }
-    menuPad(this, tap);
+    if (card) cardPad(card, tap);
+    else menuPad(this, tap);
   }
   /** The element `id` on the stage. */
   part<Element extends HTMLElement = HTMLElement>(id: string): Element {
@@ -266,6 +255,9 @@ export class Menus implements Panel {
   }
   /** Tells the game what the player chose. */
   choose(choice: Choice): void {
+    if (choice.kind === 'commander' && choice.action === 'play') this.slot = choice.slot;
+    // A pilot named alone is new to their slot, and starts with nothing an earlier one of that name kept there.
+    if (choice.kind === 'localPilot') forgetCommander(() => this.commanderKept(), choice.alias);
     this.send({ kind: 'choice', choice });
   }
   /** Has the button `id` do `act`, its click heard first. */
@@ -283,8 +275,13 @@ export class Menus implements Panel {
     showEven(face, this.picture);
   }
 
+  /** The browser's storage, as the commander played has it. */
+  commanderKept(): ReturnType<ReturnType<typeof commanderStorage>> {
+    return commanderStorage(this.storage, this.slot)();
+  }
+
   private drawActor(): void {
-    if (!this.actor || this.route !== 'paused') return;
+    if (!this.actor || !['paused', 'commanders'].includes(this.route)) return;
     for (const canvas of this.panel.querySelectorAll<HTMLCanvasElement>('canvas.pauseActor'))
       showEven(canvas, this.actor);
   }
@@ -308,7 +305,8 @@ export class Menus implements Panel {
   }
 
   back(): void {
-    if (this.route === 'history') this.part('editLook').click();
+    if (this.commanders) this.commanders.back();
+    else if (this.route === 'history') this.part('editLook').click();
     else if (this.route === 'clear') this.part('keep').click();
     else this.action('escape');
   }
@@ -353,6 +351,8 @@ export class Menus implements Panel {
   }
   /** Opens `kind`, in place of any menu open. */
   open(menu: Menu | { readonly kind: 'clear' }): void {
+    if (menu.kind === 'commanders' && this.commanders) return this.commanders.update(menu);
+    this.commanders = null;
     this.roster?.dispose();
     this.roster = null;
     const { kind } = menu;
@@ -363,6 +363,13 @@ export class Menus implements Panel {
     const field = ['create', 'history', 'account', 'policy'].includes(kind);
     panel.className = (field ? 'field' : kind === 'complete' ? 'end' : 'center') + ' view-' + kind;
     switch (menu.kind) {
+      case 'commanders':
+        // The pause menu's frame, and its place on every screen size.
+        panel.classList.add('view-paused');
+        this.commanders = new CommanderPanel(panel, menu, this.storage, this.prefs.steady, (choice) =>
+          this.choose(choice),
+        );
+        return;
       case 'account':
         if (menu.online) openAccount(this, menu.storable);
         else openLocalPilot(this, menu.storable);
@@ -429,15 +436,16 @@ export class Menus implements Panel {
 
   private openPaused(run: Paused): void {
     this.fieldTab = inMission(run.step, run.practice, run.drill);
-    const crew = run.localCrew ? localCrew(this.storage, run.alias) : null;
+    const kept = () => this.commanderKept();
+    const crew = run.localCrew ? localCrew(kept, run.alias) : null;
     if (this.paused !== run) {
       this.lead = this.fieldTab && crew ? selectedStarfarer(crew, run.alias) : null;
       this.command = crew ? commandRecord(crew, run.alias) : null;
     }
     this.paused = run;
     const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
-    const banner = personalBanner(run.alias, grants, this.storage);
-    const titles = titleList(run.alias, run.earnedTitles, this.storage);
+    const banner = personalBanner(run.alias, grants, kept);
+    const titles = titleList(run.alias, run.earnedTitles, kept);
     this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, this.lead, this.command, banner, titles);
     wireCommander(
       this.part('pause'),
@@ -488,32 +496,19 @@ export class Menus implements Panel {
     }
     this.click('continue', () => this.resume());
     this.click('return', () => this.choose({ kind: 'saveTitle' }));
-    if (!run.practice)
+    if (!run.practice) {
+      this.click('switch', () => this.choose({ kind: 'switchCommander' }));
       this.click('clear', () => {
         this.settingGroup = settings.dataset['category'] ?? 'audio';
         this.open({ kind: 'clear' });
       });
-    this.fillApp();
-  }
-
-  /** Settings' App part, where the page runs in the desktop app, as the app last told. */
-  private fillApp(): void {
-    const part = this.page.getElementById('app');
-    if (!part || !this.desktop) return;
-    const markup = appPart(this.desktop.info());
-    // Told again with nothing changed, the part stands, its focus and an open choice kept; rebuilt, its focus is put
-    // back on the control of the same name.
-    if (part === this.appShown && markup === this.appMarkup) return;
-    const focused = part.contains(this.page.activeElement) ? this.page.activeElement?.id : undefined;
-    part.innerHTML = markup;
-    this.appShown = part;
-    this.appMarkup = markup;
-    bindApp(part, this.desktop);
-    if (focused) this.page.getElementById(focused)?.focus();
+    }
+    this.app?.fill();
   }
 
   /** The menu closes, as the game leaves it. Focus left inside it goes back to the game's canvas. */
   private close(): void {
+    this.commanders = null;
     this.roster?.dispose();
     this.roster = null;
     const held = this.panel.contains(this.page.activeElement);
@@ -534,6 +529,7 @@ export class Menus implements Panel {
    *  menu, and Escape leaves a policy. */
   private action(key: string): void {
     const paused = this.route === 'paused';
+    if (key === 'escape' && this.commanders) return this.commanders.back();
     if ((key === 'u' && paused) || key === 'm') {
       // In pause, wherever focus is, as from the panel itself.
       if (paused && flipMute(this)) return;
@@ -555,6 +551,7 @@ export class Menus implements Panel {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (target.matches?.('input, select, textarea') && event.key !== 'Escape') return;
     const key = (event.key ?? '').toLowerCase();
+    this.commanders?.key(event);
     if (target.matches?.('button') && ['enter', ' '].includes(key)) return;
     if (!event.repeat) this.action(key);
   }

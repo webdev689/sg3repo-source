@@ -23,6 +23,7 @@ import { REF_SCREEN, screenOf } from '../mission/scene/screen.ts';
 import { AccountLink, TooManyTries } from '../net/accounts.ts';
 import { placeOf } from '../net/address.ts';
 import { dialAlone, dialOnline, type RoomThread } from '../net/channels.ts';
+import { aloneCommanders, onlineCommanders } from '../net/commanders.ts';
 import { openMissionLink } from '../net/missionLink.ts';
 import { artAt } from '../platform/art.ts';
 import { faces } from '../platform/fonts.ts';
@@ -110,10 +111,12 @@ export async function runGame(
 
   const place = placeOf(platform.search);
   const accounts = place.kind === 'online' ? new AccountLink(place.accounts, platform.store) : null;
+  const commanders = accounts ? onlineCommanders(accounts, platform.store) : aloneCommanders(platform.store);
+  const slot = () => commanders.slot;
   const dial =
     place.kind === 'online' && accounts
-      ? dialOnline(place.rooms, ROOM_NAMES[0], accounts)
-      : dialAlone(startRoom, platform.store);
+      ? dialOnline(place.rooms, ROOM_NAMES[0], accounts, slot)
+      : dialAlone(startRoom, platform.store, slot);
   const said = { line: platform.say.bind(platform), outdated: platform.outdated.bind(platform) };
   let heardPrefs = platform.prefs;
   // The settings last handed the link, which it joins the room with: the page's run is made with the same.
@@ -127,11 +130,15 @@ export async function runGame(
   const shell = new Shell(
     {
       land: () => home.enter(shell),
-      menus: (menu) => {
-        platform.menus(menu);
-        // A sign-in that lapsed is said under the account form, as the accounts' refusals are.
-        if (menu.kind === 'menu' && menu.menu?.kind === 'account' && accounts?.said)
-          platform.menus({ kind: 'accountRefused', why: accounts.said });
+      menus: (said) => {
+        // A sign-in that lapsed is said on the commander screen, whose slots are a guest's then, and under the
+        // account form, as the accounts' refusals are.
+        const lapsed = accounts?.said ?? null;
+        const menu = said.kind === 'menu' ? said.menu : null;
+        if (said.kind === 'menu' && menu?.kind === 'commanders')
+          return platform.menus({ ...said, menu: { ...menu, refused: menu.refused ?? lapsed } });
+        platform.menus(said);
+        if (menu?.kind === 'account' && lapsed) platform.menus({ kind: 'accountRefused', why: lapsed });
       },
       score: (command) => platform.sound.score(command),
       lock: (want) => platform.lock(want),
@@ -141,7 +148,7 @@ export async function runGame(
         const request = ++actorRequest;
         createImageBitmap(Crew.body(look)).then(
           (picture) => {
-            if (request !== actorRequest || shell.route !== 'paused') picture.close();
+            if (request !== actorRequest || (shell.route !== 'paused' && shell.route !== 'commanders')) picture.close();
             else platform.menus({ kind: 'pauseActor', picture });
           },
           (error: unknown) => platform.fault(error),
@@ -166,6 +173,7 @@ export async function runGame(
               return error instanceof TooManyTries ? WORDS.tooManyTries : WORDS.accountsDown;
             }
           },
+      commanders,
       rejoin: () => link.rejoin(),
       arms: (skin) => void Arms.prepare(skin).catch((error: unknown) => platform.fault(error)),
     },
@@ -200,8 +208,8 @@ export async function runGame(
 
   let started = false;
   link.onStart(({ saved, seed }) => {
-    // A run that had left the title goes on through the crossing to its file, as the opening's start does.
-    const begin = started ? shell.goesOn : platform.begun;
+    // The opening's start, as the title's, is for a commander to be chosen.
+    const next = started ? shell.next : platform.begun ? 'choose' : null;
     let file: unknown = null;
     try {
       file = JSON.parse(saved ?? 'null');
@@ -217,7 +225,8 @@ export async function runGame(
     shell.made(run, mission.events());
     const now = optionsOf(shell.prefs);
     if (JSON.stringify(now) !== JSON.stringify(handed)) shell.act({ options: now });
-    if (begin) shell.begin();
+    if (next === 'go') shell.goOn();
+    else if (next) shell.begin();
     if (started) return;
     started = shell.initialized = true;
     platform.menus({ kind: 'loading', loading: null });

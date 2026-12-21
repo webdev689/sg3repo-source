@@ -457,7 +457,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     quick?.release('pad', true);
     shell.bindings = [];
   }
-  if (stage.screen === 'title') shell.practiceKeys(true);
+  if (stage.screen === 'title') shell.practiceKeys(!shell.route);
   if (shell.wrist.active) return neutral();
   if (shell.touchMode) touchInput(shell, input);
   if (shell.interaction.held && shell.playable() && !shell.route) {

@@ -19,7 +19,7 @@ test('a ticket tells the room it names whose it is, once', async () => {
   const account = ((await ask('GET', '/v1/me', { token })).body['account'] as { id: string }).id;
   const ticket = await ticketFor(token);
   assert.match(ticket, /^[0-9a-f]{64}$/);
-  assert.deepEqual(await redeemed(ticket), { account, name: null }, "a guest's ticket names no one");
+  assert.deepEqual(await redeemed(ticket), { account, name: null, slot: 0 }, "a guest's ticket names no one");
   assert.equal(await redeemed(ticket), null, 'spent');
 });
 
@@ -27,6 +27,20 @@ test("a named account's ticket names its username", async () => {
   const { named, ticketFor, redeemed } = world();
   const ticket = await ticketFor(await named('Mariner'));
   assert.equal((await redeemed(ticket))?.name, 'Mariner');
+});
+
+test('a ticket names the commander slot asked for, the first where none is, and only one there is', async () => {
+  const { ask, guest, redeemed } = world();
+  const token = await guest();
+  const asked = (slot?: unknown) => ask('POST', '/v1/ticket', { token, body: { room: 'test-a', slot } });
+  for (const [slot, joins] of [
+    [undefined, 0],
+    [0, 0],
+    [3, 3],
+  ])
+    assert.equal((await redeemed((await asked(slot)).body['ticket'] as string))?.slot, joins);
+  for (const slot of [4, -1, 1.5, '1', null])
+    assert.equal((await asked(slot)).status, slot === null ? 200 : 400, String(slot));
 });
 
 test('a ticket shown at another room is refused, and spent all the same', async () => {

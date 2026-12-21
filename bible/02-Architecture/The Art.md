@@ -39,6 +39,8 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
 - **Played on this machine.** `npm run dev` serves the art at the page's own `/art` from the staged builds,
   `../sg3-reference` beside the checkout unless `STARGRIM_REFERENCE` names another, as the Worker serves it.
   `python3 -B tools/stargrim/art.py --stage <staged builds>` checks the table against them.
+- **The opening's film and the title's loop** come from the `film` pack: ChatGPT's renderer drawn again at 1536 × 864,
+  with its changes in the pack ([[The Opening Film Always Plays, and Sharper]]).
 - **Freesound's picks** are files of the table too, `freesound/<cue>`, which the `freesound` workflow puts into the
   bucket itself ([[Picking Sounds on Freesound]]).
 - **Licences.** The fonts' licences are served beside them, as files of the art.

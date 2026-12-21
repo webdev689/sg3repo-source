@@ -1,0 +1,48 @@
+---
+type: system
+status: live
+code:
+  - client/src/game/commanderSelect.ts#CommanderSelect
+  - client/src/net/commanders.ts
+  - client/src/page/commanderScreen.ts
+  - client/src/page/commanderScreenStyle.ts
+  - client/src/page/commanderStorage.ts
+  - shared/rooms/roomNames.ts#savedGame
+  - server/accounts/commanders.ts
+---
+# The Commander Slots
+
+The title opens a screen of four commanders, and the player chooses who to play
+([[Four Separate Commander Slots Are Chosen at the Title]]). Ported from No Shores ([[The Commander Screen]]).
+
+## How it works
+
+- **The screen** (`commanderScreen.ts`) is the pause menu's frame, plates, hangar and banner glyphs. The chosen
+  commander stands in the hangar as they are dressed, over their callsign, title, checkpoint and team tags. Down the
+  side each slot flies its commander's banner glyph; an empty one offers a new commander. The head says whose they
+  are: the account's username, a guest, or this device.
+- **Choosing** is by the arrows, the pad or a press, and Enter, A, Play or a second press plays. Delete is held for two
+  seconds by the button, the Delete key or the pad's X, and the foot says what is lost. Escape, B or Title goes back,
+  even while the room is being joined.
+- **What a choice does** is `CommanderSelect`'s, on the game's thread. The commander the room already plays begins at
+  once. Any other is set first and the room joined again, and the crossing begins as the room's welcome brings their
+  file. The run's own last save is shown over the accounts' list, which may not hold it yet.
+- **Each slot has its own file.** `savedGame(slot)` names it: the first slot's is the name every commander had before
+  the slots, so theirs is there. Online the accounts keep the four and the ticket names the slot ([[Accounts]]); alone
+  the browser's store keeps them.
+- **Each slot has its own banner glyph, title and crew** in the browser, though an account's commanders share a
+  callsign: `commanderStorage` gives each slot past the first keys of its own. A deleted commander's go with them, and
+  a new one starts with none.
+- **Each account has its own four.** Signing in to another account joins the room again and opens the screen on that
+  account's commanders; the guest's stay the guest's.
+- **A new commander** starts at the prologue. On an account with a username the callsign is the username; a guest and a
+  player alone are asked for one.
+- **Switch commander**, in the pause menu's Settings, saves, goes to the title and opens the screen.
+
+## Limits
+
+- One account still plays once in a room: a second commander of it closes the first.
+- An online commander's banner glyph is the browser's choice, as in the pause menu, so another machine shows the
+  first.
+- Tried in headless Chromium alone and against the accounts and rooms on one machine; not yet live, with a real pad or
+  on a real phone.

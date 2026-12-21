@@ -21,8 +21,9 @@ export interface RoomStart {
   readonly saved: string | null;
 }
 
-/** Alone there is one player, and no ticket to ask about. */
-const alone: SignIn = () => Promise.resolve({ account: 'alone' });
+/** Alone there is one player, and no ticket to ask about. The game's thread hands in the file of the slot it plays and
+ *  keeps what comes back there, so the slot is the first here whichever it is. */
+const alone: SignIn = () => Promise.resolve({ account: 'alone', slot: 0 });
 
 /** Hosts a room of the compiled `room-wasm` module over `port`, its player's run made from `saved`, until the game
  *  leaves it or it fails. */
@@ -36,7 +37,7 @@ export function hostAlone(
   let newest = saved;
   const saves: Saves = {
     load: () => Promise.resolve(newest),
-    keep: (_account, file) => {
+    keep: (_commander, file) => {
       newest = file;
       port.postMessage({ kept: file }, []);
       return Promise.resolve();

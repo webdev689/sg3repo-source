@@ -17,6 +17,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   `platform/missionStage.ts` on the page), `checks/intro.rs` refuses any new tie, and a test mission
   (`crates/mission/tests/carries_over.rs`) runs the gun, enemies, loot, frags and orbital support without the intro.
   Each mission numbers its own drops, and the save's pickups remember their mission.
+- **Four commander slots are chosen at the title** ([[The Commander Slots]]), each with its own campaign, crew, title
+  and banner glyph, and none shared between accounts. The opening's film always plays, and it and the title are drawn
+  at 1536 × 864 ([[The Opening Film Always Plays, and Sharper]]). Not yet tried on a real device, where the title's
+  loop now draws 16 times the pixels it did.
 - Starfarer reads all four trait slots stored by v18 (handling, field skill, habit and conditioning).
   [[Game Design]] specifies three traits. Keep the live record intact until the owner resolves the difference.
   The ID separates injury history, fitted bionics, active effects and training. Debrief settles new injuries

@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { CLOSES } from '../../shared/rooms/closes.ts';
 import { SavesForTests, hosted, joined, playedToTheAccount, settled } from '../../shared/rooms/hostForTests.ts';
 import { PageSocket } from '../../shared/rooms/pageForTests.ts';
-import { JOINING_PER_NETWORK } from '../../shared/rooms/roomHost.ts';
-import { SAVED_GAME } from '../../shared/rooms/roomNames.ts';
+import { JOINING_PER_NETWORK, type Signed } from '../../shared/rooms/roomHost.ts';
+import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from '../accounts/accountsForTests.ts';
 import { networkKey } from '../accounts/address.ts';
 import { keepSave, loadSave } from '../accounts/saves.ts';
@@ -16,13 +16,13 @@ function online(room = 'probe') {
   const made = accounts();
   const { database } = made.deps;
   const saves = Object.assign(new SavesForTests(), {
-    load: (account: string) => loadSave(database, account, SAVED_GAME),
-    keep: async (account: string, file: string) =>
-      assert.ok(await keepSave(database, account, SAVED_GAME, file, made.clock.now)),
+    load: ({ account, slot }: Signed) => loadSave(database, account, savedGame(slot)),
+    keep: async ({ account, slot }: Signed, file: string) =>
+      assert.ok(await keepSave(database, account, savedGame(slot), file, made.clock.now)),
   });
   const { host, clock } = hosted((ticket) => redeem(database, ticket, room, made.clock.now), undefined, saves);
-  const ticketFor = async (to = room, token?: string) =>
-    (await made.ask('POST', '/v1/ticket', { token: token ?? (await made.guest()), body: { room: to } })).body[
+  const ticketFor = async (to = room, token?: string, slot?: number) =>
+    (await made.ask('POST', '/v1/ticket', { token: token ?? (await made.guest()), body: { room: to, slot } })).body[
       'ticket'
     ] as string;
   return { host, clock, ticketFor, guest: made.guest };
@@ -62,4 +62,16 @@ test("an account's file is loaded from the accounts as it joins, and the files i
   const again = await joined(host, '203.0.113.9', await ticketFor('probe', token));
   assert.match(again.welcome().saved ?? '', /"alias":"Kestrel"/);
   assert.equal((await joined(host, '198.51.100.7', await ticketFor())).welcome().saved, null, "another's is its own");
+});
+
+test("a ticket's slot picks the commander: each loads and keeps its own file, and none reaches another's", async () => {
+  const { host, clock, ticketFor, guest } = online();
+  const token = await guest();
+  const second = await joined(host, '203.0.113.9', await ticketFor('probe', token, 1));
+  playedToTheAccount(host, clock, second);
+  await settled();
+  for (const slot of [0, 2, 3])
+    assert.equal((await joined(host, '203.0.113.9', await ticketFor('probe', token, slot))).welcome().saved, null);
+  const again = await joined(host, '203.0.113.9', await ticketFor('probe', token, 1));
+  assert.match(again.welcome().saved ?? '', /"alias":"Kestrel"/);
 });

@@ -58,9 +58,13 @@ export function title() {
   // and a soft, dim copy of the picture fills what they leave.
   const box = titleBox();
   const film = video.readyState >= 2 && video.currentTime > 0.008;
-  surround(film ? video.image : poster, box);
-  ctx.drawImage(poster, box.x, box.y, box.w, box.h);
-  if (film) ctx.drawImage(video.image, box.x, box.y, box.w, box.h);
+  const picture = film ? video.image : poster;
+  surround(picture, box);
+  // The picture has the layer's own size on a 16:9 screen, and is drawn smoothed on any other.
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(picture, box.x, box.y, box.w, box.h);
+  ctx.restore();
   if (saved && stageOf(run.step).screen === 'title') {
     rect(0, 401 + edge.b, edge.w, edge.h - 401 - edge.b, '#050910cd');
     text(

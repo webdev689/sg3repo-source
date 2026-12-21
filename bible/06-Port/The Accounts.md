@@ -64,8 +64,8 @@ No Shores' accounts: a Worker over D1 where every player starts as a guest and m
 
 ## What stays behind
 
-- Characters and their slots, the vault, the developers table, friends, guilds, homes and every other table of the
-  game's content, and the bot's binding.
+- Characters and their slots (since brought over, [[The Commander Screen]]), the vault, the developers table, friends,
+  guilds, homes and every other table of the game's content, and the bot's binding.
 - The reserved words that were No Shores' own names.
 - Housekeeping on guest creation, and the `created_at` of a session, which nothing read.
 

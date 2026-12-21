@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CLOSES } from './closes.ts';
 import { STEP_MS, SavesForTests, hosted, joined, played, playedToTheAccount, settled } from './hostForTests.ts';
+import type { Signed } from './roomHost.ts';
 import { inputsBytes } from './pageForTests.ts';
 
 /** A file a run resumes at the breach. */
@@ -38,7 +39,7 @@ test('a player who joins again plays on from the newest file, once the files of 
   const held: (() => void)[] = [];
   // The accounts are slow to keep: each keep waits to be let through.
   const slow = Object.assign(saves, {
-    keep: (account: string, file: string) =>
+    keep: ({ account }: Signed, file: string) =>
       new Promise<void>((done) => held.push(() => (saves.files.set(account, file), done()))),
   });
   const { host, clock } = hosted(undefined, undefined, slow);
@@ -58,7 +59,7 @@ test("a tab that joins while the account's older tab plays on starts from what t
   const loads: (() => void)[] = [];
   // The accounts are slow to load: each load reads the file as it stood when asked, and waits to be let through.
   const slow = Object.assign(saves, {
-    load: (account: string) => {
+    load: ({ account }: Signed) => {
       const file = saves.files.get(account) ?? null;
       return new Promise<string | null>((done) => loads.push(() => done(file)));
     },
@@ -93,4 +94,15 @@ test('a file that cannot be kept is logged, and the room plays on', async (t) =>
   await settled();
   assert.equal(logged.mock.callCount(), 1);
   assert.equal(page.closed, null);
+});
+
+test("each slot of an account has its own file: one commander's run is never made from another's, nor kept over it", async () => {
+  const { host, clock, saves } = hosted();
+  const second = await joined(host, '203.0.113.9', 'same#1');
+  playedToTheAccount(host, clock, second);
+  await settled();
+  const first = await joined(host, '203.0.113.9', 'same');
+  assert.deepEqual(second.closed, CLOSES.elsewhere, 'one account still plays once in a room');
+  assert.equal(first.welcome().saved, null);
+  assert.deepEqual([...saves.files.keys()], ['same#1']);
 });

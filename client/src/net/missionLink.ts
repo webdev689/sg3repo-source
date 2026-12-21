@@ -37,8 +37,9 @@ export interface MissionLink {
   readonly measured: Measured;
   /** The page's network came back: rejoin now rather than at the next wait's end. */
   networkBack(): void;
-  /** The player signed in to another account (`AccountLink.signIn`): leave the room and join again at once, with a
-   *  ticket for the new account, so the room loads that account's file (heard by `onStart`). */
+  /** The player signed in to another account (`AccountLink.signIn`), or chose another commander
+   *  (`CommanderFiles.play`): leave the room and join again at once as them, so the room loads their file (heard by
+   *  `onStart`). */
   rejoin(): void;
 }
 

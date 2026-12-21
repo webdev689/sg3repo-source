@@ -1,0 +1,224 @@
+// The title's commander screen, as No Shores' character screen works, in the pause menu's own frame: the chosen
+// commander at full height in the hangar, the four slots down the side as banner glyphs, and Play, Delete (held) and
+// the way back along the foot. Choosing is the page's, as it must answer at once; what the slots keep is the game's.
+import { localMarketGlyphs } from '../platform/marketDesk.ts';
+import { stageOf } from '../platform/introStage.ts';
+import type { Choice, Commanders, CommanderSaid } from '../platform/messages.ts';
+import { localCrew } from '../platform/starfarer.ts';
+import { artAt } from '../platform/art.ts';
+import { bannerChoice, fabric, personalBanner } from './commanderBanner.ts';
+import { titleCaption } from './commanderProgress.ts';
+import { commanderStorage, forgetCommander } from './commanderStorage.ts';
+import { recordActions, stampMask } from './menuText.ts';
+import { plainText } from './starfarerService.ts';
+
+/** How long Delete is held, milliseconds. */
+export const DELETE_MS = 2000;
+/** The pad's button that deletes, held: X, in the standard mapping. */
+export const DELETE_BUTTON = 2;
+
+const NEW_COMMANDER = 'A fresh start begins the prologue.';
+const DELETE_WARNING = 'Deletes this commander, their campaign and their crew for good.';
+const WAITING = {
+  reading: 'Loading commanders…',
+  entering: 'Entering the campaign…',
+  deleting: 'Deleting…',
+} as const;
+
+/** The banner glyph a slot's commander flies: the one they chose, where this browser keeps it, else the first. */
+export type Glyphs = (slot: number, commander: CommanderSaid) => number;
+
+/** Where a commander's file resumes, in the pause menu's words. */
+export const placeOf = ({ save, cleared }: CommanderSaid): string =>
+  cleared || stageOf(save).screen === 'hub' ? 'Iron Vow' : (recordActions[save] ?? 'The Hollow Orbit');
+
+const slotButton = (menu: Commanders, slot: number, glyphs: Glyphs): string => {
+  const commander = menu.slots?.[slot] ?? null;
+  const inside = commander
+    ? `${fabric(glyphs(slot, commander))}<strong>${plainText(commander.alias)}</strong><span>${placeOf(commander)}</span>`
+    : menu.slots
+      ? '<strong>+ Create commander</strong><span>Empty</span>'
+      : '<strong>—</strong>';
+  return `<button type="button" class="cmSlot" id="cmSlot${slot}" data-slot="${slot}"${commander ? '' : ' data-empty'} aria-pressed="${slot === menu.chosen}"${menu.slots && !menu.busy ? '' : ' disabled'}><small>Slot ${slot + 1}</small>${inside}</button>`;
+};
+
+/** The keys along the foot, as the player last played: none for a finger. */
+const hints = ({ pad, touch }: Commanders, kept: boolean): string =>
+  touch
+    ? ''
+    : (
+        [
+          [pad ? 'D-pad' : '↑ ↓', 'Choose'],
+          [pad ? 'A' : 'Enter', kept ? 'Play' : 'Create'],
+          ...(kept ? [[pad ? 'X' : 'Del', 'Hold to delete'] as const] : []),
+        ] as const
+      )
+        .map(([key, does]) => `<span><kbd>${key}</kbd>${does}</span>`)
+        .join('');
+
+/** The screen's markup for `menu`, each slot's banner in the glyph `glyphs` gives it. */
+export function commanderScreen(menu: Commanders, glyphs: Glyphs, steady: boolean): string {
+  const commander = menu.slots?.[menu.chosen] ?? null;
+  const idle = !!menu.slots && !menu.busy;
+  const whose = menu.online ? (menu.username ?? 'Guest') : 'This device';
+  const plaque = !menu.slots
+    ? ''
+    : commander
+      ? `<h2>${plainText(commander.alias)}</h2><p>${titleCaption()}</p>
+ <dl><div><dt>Checkpoint</dt><dd>${placeOf(commander)}</dd></div><div><dt>Team tags</dt><dd>${stampMask(commander.tags)} / 3</dd></div></dl>`
+      : `<h2>New commander</h2><p>${NEW_COMMANDER}</p>`;
+  const said = menu.refused ?? (menu.busy ? WAITING[menu.busy] : '');
+  return `<section id="pause" class="cmScreen" role="dialog" aria-modal="true" aria-labelledby="cmTitle"${steady ? ' data-reduced-motion' : ''}>
+ <header><img src="${artAt('pause/logo')}" alt="Stargrim"><h1 class="pPaused" id="cmTitle">Commanders</h1><span class="cmWhose">${plainText(whose)}</span>
+ <button type="button" id="cmBack">Title${menu.touch ? '' : `<kbd>${menu.pad ? 'B' : 'Esc'}</kbd>`}</button></header>
+ <div class="cmBody"><article class="cmChosen"><div class="pDock"${commander ? '' : ' data-empty'}><canvas class="pauseActor" aria-label="${commander ? plainText(commander.alias) : 'Empty slot'}"${commander ? '' : ' hidden'}></canvas></div>
+ <div class="cmPlaque" aria-live="polite">${plaque}</div></article>
+ <div class="cmSlots" role="group" aria-label="Commander slots">${Array.from({ length: 4 }, (_none, slot) => slotButton(menu, slot, glyphs)).join('')}</div></div>
+ <footer><p id="cmSaid" role="status"${menu.refused ? ' data-refused' : ''}>${plainText(said)}</p><div class="cmKeys" aria-hidden="true">${idle ? hints(menu, !!commander) : ''}</div>
+ ${menu.slots || menu.busy ? '' : '<button type="button" id="cmRetry">Try again</button>'}
+ ${commander ? `<button type="button" id="cmDelete" aria-describedby="cmSaid"${idle ? '' : ' disabled'}><i></i><span>Hold to delete</span></button>` : ''}
+ ${menu.slots ? `<button type="button" id="cmPlay"${idle ? '' : ' disabled'}>${commander ? 'Play' : 'Create'}</button>` : ''}</footer></section>`;
+}
+
+/** Delete held by any of its ways: its share of the full time as it goes, and whether it acts now, once a hold. */
+export class Hold {
+  private since: number | null = null;
+  private spent = false;
+
+  /** Whether it is `held` at `now`, milliseconds. */
+  hold(held: boolean, now: number): { readonly share: number; readonly done: boolean } {
+    if (!held) [this.since, this.spent] = [null, false];
+    if (!held || this.spent) return { share: 0, done: false };
+    this.since ??= now;
+    const share = Math.min(1, (now - this.since) / DELETE_MS);
+    this.spent = share === 1;
+    return { share: this.spent ? 0 : share, done: this.spent };
+  }
+}
+
+/** The screen open in `panel`, from its first state to its last. */
+export class CommanderPanel {
+  private menu: Commanders;
+  private readonly panel: HTMLElement;
+  private readonly storage: () => Storage;
+  private readonly steady: boolean;
+  private readonly choose: (choice: Choice) => void;
+  private readonly deleting = new Hold();
+  /** What holds Delete down now: each counts only from a press made on this screen. */
+  private readonly holding = new Set<'pointer' | 'key' | 'pad'>();
+  private dropped: CommanderSaid | null = null;
+
+  constructor(
+    panel: HTMLElement,
+    menu: Commanders,
+    storage: () => Storage,
+    steady: boolean,
+    choose: (choice: Choice) => void,
+  ) {
+    [this.panel, this.menu, this.storage] = [panel, menu, storage];
+    [this.steady, this.choose] = [steady, choose];
+    this.paint(null);
+  }
+
+  /** The screen as the game has it now. A commander gone from their slot takes what this browser kept for them. */
+  update(menu: Commanders): void {
+    const { chosen } = this.menu;
+    if (this.dropped && menu.slots && !menu.slots[chosen]) forgetCommander(this.kept(chosen), this.dropped.alias);
+    if (menu.busy !== 'deleting') this.dropped = null;
+    this.menu = menu;
+    this.paint(this.panel.ownerDocument.activeElement?.id ?? null);
+  }
+
+  /** Each page frame at `now`: the pad's button, `padDown` as it goes down and `padHeld` while it is, and the hold. */
+  frame(now: number, padDown: boolean, padHeld: boolean): void {
+    if (padDown) this.holding.add('pad');
+    if (!padHeld) this.holding.delete('pad');
+    const button = this.panel.querySelector<HTMLButtonElement>('#cmDelete:enabled');
+    const { share, done } = this.deleting.hold(this.holding.size > 0 && !!button, now);
+    if (!button) return;
+    button.style.setProperty('--held', String(share));
+    const said = this.panel.querySelector('#cmSaid');
+    if (said && share > 0) said.textContent = DELETE_WARNING;
+    else if (said?.textContent === DELETE_WARNING) said.textContent = this.menu.refused ?? '';
+    if (!done) return;
+    this.dropped = this.menu.slots?.[this.menu.chosen] ?? null;
+    this.act('delete');
+  }
+
+  /** The Delete key, anywhere on the screen. */
+  key(event: KeyboardEvent): void {
+    if (event.key !== 'Delete') return;
+    if (event.type === 'keydown') this.holding.add('key');
+    else this.holding.delete('key');
+  }
+
+  back(): void {
+    this.act('back');
+  }
+
+  /** The storage of the commander in `slot`. */
+  private kept(slot: number): ReturnType<typeof commanderStorage> {
+    return commanderStorage(this.storage, slot);
+  }
+
+  private act(action: Extract<Choice, { kind: 'commander' }>['action'], slot = this.menu.chosen): void {
+    this.choose({ kind: 'commander', action, slot });
+  }
+
+  private play(): void {
+    const { chosen, slots, username } = this.menu;
+    // A new commander starts with none of what an earlier one of the same name left in this slot.
+    if (slots && !slots[chosen] && username) forgetCommander(this.kept(chosen), username);
+    this.act('play');
+  }
+
+  private select(slot: number): void {
+    if (slot === this.menu.chosen) return;
+    this.menu = { ...this.menu, chosen: slot };
+    this.act('choose', slot);
+    this.paint(`cmSlot${slot}`);
+  }
+
+  private paint(focus: string | null): void {
+    const { panel, menu } = this;
+    const glyphs: Glyphs = (slot, { alias }) => {
+      const kept = this.kept(slot);
+      const earned = menu.online ? [] : localMarketGlyphs(localCrew(kept, alias), alias);
+      return bannerChoice(personalBanner(alias, earned, kept));
+    };
+    panel.innerHTML = commanderScreen(menu, glyphs, this.steady);
+    this.holding.clear();
+    const press = (id: string, does: () => void) => {
+      const button = panel.querySelector<HTMLButtonElement>(`#${id}`);
+      if (button)
+        button.onclick = () => {
+          this.choose({ kind: 'click' });
+          does();
+        };
+    };
+    press('cmBack', () => this.back());
+    press('cmRetry', () => this.act('retry'));
+    press('cmPlay', () => this.play());
+    for (const button of panel.querySelectorAll<HTMLButtonElement>('.cmSlot')) {
+      const slot = Number(button.dataset['slot']);
+      // The keys and the pad choose as they move; a press chooses, and on the one chosen, plays.
+      button.onfocus = () => {
+        if (button.matches(':focus-visible') || panel.hasAttribute('data-pad')) this.select(slot);
+      };
+      press(button.id, () => (slot === this.menu.chosen ? this.play() : this.select(slot)));
+    }
+    const remove = panel.querySelector<HTMLButtonElement>('#cmDelete');
+    if (remove) {
+      remove.onpointerdown = () => this.holding.add('pointer');
+      remove.onpointerup = remove.onpointerleave = remove.onpointercancel = () => this.holding.delete('pointer');
+      remove.oncontextmenu = (event) => event.preventDefault();
+      remove.onkeydown = (event) => {
+        if (['Enter', ' '].includes(event.key)) this.holding.add('key');
+      };
+      remove.onkeyup = remove.onblur = () => this.holding.delete('key');
+    }
+    const chosen = menu.slots && !menu.busy ? `cmSlot${menu.chosen}` : 'cmBack';
+    const kept = focus && focus !== 'cmBack' ? panel.querySelector<HTMLElement>(`#${focus}:enabled`) : null;
+    (kept ?? panel.querySelector<HTMLElement>(`#${chosen}`))?.focus({ preventScroll: true });
+  }
+}

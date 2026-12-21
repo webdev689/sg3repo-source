@@ -322,6 +322,24 @@ class RelayPackTests(unittest.TestCase):
                 art.stage_files(subset, Path(folder), target)
                 self.assertEqual(art.check(subset, target), [])
 
+    def test_the_opening_and_the_title_come_from_the_film_pack_alone(self):
+        rows = [row for row in art.table(art.TABLE.read_text()) if row[0] in {
+            "opening/film", "mission/title/film", "mission/title/poster"}]
+        self.assertEqual(len(rows), 3)
+        self.assertFalse(studio_kit.held(rows))
+        files = [(name, path, sha(b"film"), 4) for name, path, *_ in rows]
+
+        def stage(folder, packs, _found, _replace):
+            self.assertEqual(set(packs), {"film"})
+            (folder / "film").mkdir(parents=True)
+            for _, path, *_ in files:
+                (folder / path).write_bytes(b"film")
+
+        with tempfile.TemporaryDirectory() as folder, patch.object(art.intake, "locate"), \
+                patch.object(art.intake, "stage", side_effect=stage), \
+                patch.object(studio_kit, "cached", side_effect=AssertionError("Unexpected studio request")):
+            art.stage_files(files, Path(folder), Path(folder) / "published")
+
     def test_a_fresh_relay_deploy_uses_just_the_requested_sources(self):
         rows = [row for row in art.table(art.TABLE.read_text()) if row[0].startswith(
             ("mission/field/sentry/", "mission/aftermath/"))]

@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Commanders, CommanderSaid } from '../platform/messages.ts';
+import { design } from './commanderBanner.ts';
+import { commanderScreen, DELETE_MS, Hold, placeOf } from './commanderScreen.ts';
+
+const KESTREL: CommanderSaid = { alias: 'Kestrel', look: {}, save: 'breach', tags: 5, cleared: false };
+const MENU: Commanders = {
+  kind: 'commanders',
+  online: true,
+  username: 'Mariner',
+  slots: [KESTREL, null, { ...KESTREL, alias: 'Orion', save: 'orbit', cleared: true }, null],
+  chosen: 0,
+  busy: null,
+  refused: null,
+  pad: false,
+  touch: false,
+};
+const screen = (menu: Partial<Commanders> = {}, glyph = 0) => commanderScreen({ ...MENU, ...menu }, () => glyph, false);
+
+test("the four slots show as banner glyphs in the pause menu's frame, the chosen one pressed", () => {
+  const shown = screen({}, 7);
+  assert.equal(shown.match(/class="cmSlot"/g)?.length, 4);
+  assert.equal(shown.match(/aria-pressed="true"/g)?.length, 1);
+  assert.match(shown, /id="cmSlot0"[^>]*aria-pressed="true"/);
+  assert.equal(shown.match(/class="pFabric"/g)?.length, 2, 'an empty slot flies no banner');
+  assert.ok(shown.includes(design(7).css));
+  assert.equal(shown.match(/Create commander/g)?.length, 2);
+  assert.match(shown, /id="pause"/);
+  assert.match(shown, /The passage<\/dd>[\s\S]*2 \/ 3/);
+});
+
+test('whose the slots are is said: the account, a guest, or this device', () => {
+  const whose = (menu: Partial<Commanders>) => /class="cmWhose">([^<]*)</.exec(screen(menu))?.[1];
+  assert.equal(whose({}), 'Mariner');
+  assert.equal(whose({ username: null }), 'Guest');
+  assert.equal(whose({ username: null, online: false }), 'This device');
+});
+
+test('an empty slot is created in, and offers no delete', () => {
+  const empty = screen({ chosen: 1 });
+  assert.match(empty, /id="cmPlay">Create</);
+  assert.match(empty, /A fresh start begins the prologue\./);
+  assert.doesNotMatch(empty, /cmDelete/);
+  assert.match(screen(), /id="cmPlay">Play</);
+});
+
+test('while it waits nothing but the way back is taken; unread, it offers to try again and starts no one', () => {
+  const waiting = screen({ busy: 'entering' });
+  for (const id of ['cmPlay', 'cmDelete', 'cmSlot0']) assert.match(waiting, new RegExp(`id="${id}"[^>]* disabled`));
+  assert.doesNotMatch(waiting, /id="cmBack"[^>]*disabled/);
+  const down = screen({ slots: null, refused: 'No answer. Try again.' });
+  assert.match(down, /id="cmRetry"/);
+  assert.match(down, /No answer\. Try again\./);
+  assert.doesNotMatch(down, /cmPlay|cmDelete/);
+});
+
+test('the keys along the foot are those the player plays by, and none for a finger', () => {
+  assert.match(screen(), /<kbd>Enter<\/kbd>Play/);
+  assert.match(screen({ pad: true }), /<kbd>A<\/kbd>Play[\s\S]*<kbd>X<\/kbd>Hold to delete/);
+  assert.doesNotMatch(screen({ touch: true }), /<kbd>/);
+});
+
+test("a commander's place is their checkpoint, and the ship once Raum is behind them", () => {
+  assert.equal(placeOf(KESTREL), 'The passage');
+  assert.equal(placeOf({ ...KESTREL, save: 'orbit', cleared: true }), 'Iron Vow');
+});
+
+test('Delete acts once, after two seconds held; let go sooner it does nothing', () => {
+  const hold = new Hold();
+  assert.deepEqual(hold.hold(true, 100), { share: 0, done: false });
+  assert.deepEqual(hold.hold(true, 100 + DELETE_MS / 2), { share: 0.5, done: false });
+  assert.deepEqual(hold.hold(false, 1200), { share: 0, done: false });
+  assert.deepEqual(hold.hold(true, 1300), { share: 0, done: false }, 'the next hold starts over');
+  assert.deepEqual(hold.hold(true, 1300 + DELETE_MS), { share: 0, done: true });
+  assert.deepEqual(hold.hold(true, 9000), { share: 0, done: false }, 'held on, it does not act again');
+});

@@ -33,5 +33,5 @@ else {
     host = play(canvas, notice, game, begun, sound, desktop);
   };
   if (new URLSearchParams(location.search).get('opening') === 'off') start(false);
-  else void playOpening(document, start, matchMedia('(prefers-reduced-motion: reduce)').matches, sound);
+  else void playOpening(document, start, sound);
 }

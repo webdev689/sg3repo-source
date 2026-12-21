@@ -54,6 +54,7 @@ percussion tracks. The game still uses the owner's v3 mix for the rooms, effects
 ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]).
 The `armory` pack, the owner's `Stargrim-Armory-v13-Handguns-R5.html` (22110389 bytes, SHA-256
 `943129b7a3b323c56a69db4277765234a575e5cb921bebf1d8ef54195ebf617f`), supplies [[The Armory and the Honorblade]].
+The `film` pack supplies the opening's film and the title's loop ([[The Opening]]).
 The `audio-v15` download supplies the art,
 rigs, the flight over Raum's outdoor loop and the wreck's hull contacts. The pinned archive is 431704070 bytes. Its
 SHA-256 is `3d6295e1340771d3e5a7e7e8a2a26d7230b9add5d2c4563d180fb3c3f848a079`.
@@ -66,7 +67,7 @@ must be outside the checkout. Never replace an existing stage in place.
 npm ci
 cargo xtask schema
 cargo xtask wasm
-python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 firstlights armory master aftermath motion vehicle
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 firstlights armory master aftermath motion vehicle film
 python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
 python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
@@ -77,7 +78,7 @@ a human scream from source and checks each against the hash in `client/src/platf
 uses Python 3.11 or later. If NumPy 2.3.5 and SciPy 1.17.0 are missing, the importer installs those
 versions in a temporary virtual environment. For an offline build, install them in your active
 environment first. A deploy missing only these sounds can render them without the kit download.
-For offline use, keep the eight packs above or their verified delivery volumes in `../sg3-packs` and omit
+For offline use, keep the ten packs above or their verified delivery volumes in `../sg3-packs` and omit
 `--fetch`. The art tool takes the Sentry rig, combat poses and palms from the 1.84.0 master. Traversal v5
 supplies the Boost Pack and movement tracks. Deaths v2 supplies reactions and sound, and Panther v13
 supplies the vehicle mesh and paint. The deployment can fetch missing packs into its external cache. To verify the joint

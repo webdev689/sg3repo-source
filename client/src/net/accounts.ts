@@ -2,6 +2,7 @@
 // each join of a room. The token is kept in the game's own store under the accounts' origin, and is sent only there,
 // only as a bearer token: never to the rooms, never in an address.
 
+import { SLOTS } from '../../../shared/rooms/roomNames.ts';
 import type { Store } from '../platform/platform.ts';
 
 /** How long an ask of the accounts may go unanswered, milliseconds, before it is given up. */
@@ -47,6 +48,23 @@ interface Answered {
   readonly waitMs: number;
 }
 
+/** An account's commanders as the accounts say them: whose they are, and each slot's file, its JSON, or null. */
+export interface AccountCommanders {
+  readonly id: string;
+  readonly username: string | null;
+  readonly files: readonly (string | null)[];
+}
+
+/** An answer's commanders, or null where it is none. */
+function commandersOf({ status, body }: Answered): AccountCommanders | null {
+  const { account, files } = body;
+  if (status !== 200 || typeof account !== 'object' || account === null || !Array.isArray(files)) return null;
+  const { id, username = null } = account as Record<string, unknown>;
+  if (typeof id !== 'string' || (username !== null && typeof username !== 'string') || files.length !== SLOTS)
+    return null;
+  return { id, username, files: files.map((file: unknown) => (typeof file === 'string' ? file : null)) };
+}
+
 /** Throws `TooManyTries` for an answer that refused too many tries. */
 function heldToLimit(answer: Answered): void {
   if (answer.status === 429) throw new TooManyTries(answer.waitMs);
@@ -79,25 +97,46 @@ export class AccountLink {
     return `session@${this.origin}`;
   }
 
-  /** A one-time ticket to join `room`. A token the accounts no longer know (their database made afresh), or whose
-   *  sign-in lapsed (their words for it kept in `said`), is let go and a new guest made, once. Throws `SignInDown` when
-   *  the accounts give none, `TooManyTries` when they refuse for too many (`TooManyNewPlayers` for a guest), and
-   *  `NotReached` when they are not reached. */
-  async ticket(room: string): Promise<string> {
+  /** A one-time ticket to join `room` with the commander in `slot`. Fails as `answered` does. */
+  ticket(room: string, slot = 0): Promise<string> {
+    return this.answered(
+      (token) => this.send('POST', '/v1/ticket', { room, slot }, token),
+      ({ status, body: { ticket } }) => (status === 200 && typeof ticket === 'string' ? ticket : null),
+    );
+  }
+
+  /** The account's commanders. Fails as `answered` does. */
+  commanders(): Promise<AccountCommanders> {
+    return this.answered((token) => this.send('GET', '/v1/commanders', undefined, token), commandersOf);
+  }
+
+  /** Deletes the commander in `slot`, and answers those left. Fails as `answered` does. */
+  deleteCommander(slot: number): Promise<AccountCommanders> {
+    return this.answered((token) => this.send('POST', '/v1/commanders/delete', { slot }, token), commandersOf);
+  }
+
+  /** What `read` finds in the answer to an ask of the player's own session. A token the accounts no longer know (their
+   *  database made afresh), or whose sign-in lapsed (their words for it kept in `said`), is let go and a new guest
+   *  made, once. Throws `SignInDown` when the accounts give no such answer, `TooManyTries` when they refuse for too
+   *  many (`TooManyNewPlayers` for a guest), and `NotReached` when they are not reached. */
+  private async answered<Found>(
+    ask: (token: string) => Promise<Answered>,
+    read: (answer: Answered) => Found | null,
+  ): Promise<Found> {
     for (let tries = 0; tries < 2; tries++) {
       const asked = this.token();
-      const answer = await this.post('/v1/ticket', { room }, await asked);
+      const answer = await ask(await asked);
       heldToLimit(answer);
       if (answer.status === 401) {
         if (answer.body['error'] === LAPSED) this.said = LAPSED;
         this.forget(asked);
         continue;
       }
-      const ticket = answer.body['ticket'];
-      if (answer.status === 200 && typeof ticket === 'string') return ticket;
+      const found = read(answer);
+      if (found !== null) return found;
       break;
     }
-    throw new SignInDown('the accounts gave no ticket');
+    throw new SignInDown('the accounts did not answer');
   }
 
   /** Names the player's account: the guest it plays as takes `username` and `password`, made a guest first where
@@ -108,7 +147,7 @@ export class AccountLink {
   async register(username: string, password: string): Promise<string | null> {
     for (let tries = 0; tries < 2; tries++) {
       const asked = this.token();
-      const answer = await this.post('/v1/register', { username, password }, await asked);
+      const answer = await this.send('POST', '/v1/register', { username, password }, await asked);
       if (answer.status === 401) {
         this.forget(asked);
         continue;
@@ -125,7 +164,7 @@ export class AccountLink {
    *  signed in; else the accounts' refusal, in their words for the player (a wrong password, too many tries). Throws
    *  `SignInDown` when the accounts give neither, and `NotReached` when they are not reached. */
   async signIn(username: string, password: string): Promise<string | null> {
-    const answer = await this.post('/v1/login', { username, password }, null);
+    const answer = await this.send('POST', '/v1/login', { username, password }, null);
     const token = answer.body['token'];
     if (answer.status === 200 && typeof token === 'string' && TOKEN.test(token)) {
       await this.locks(this.key, () => this.store.keep(this.key, token));
@@ -150,7 +189,7 @@ export class AccountLink {
     return this.locks(this.key, async () => {
       const kept = await this.store.read(this.key);
       if (typeof kept === 'string' && TOKEN.test(kept)) return kept;
-      const answer = await this.post('/v1/guest', undefined, null);
+      const answer = await this.send('POST', '/v1/guest', undefined, null);
       if (answer.status === 429) throw new TooManyNewPlayers(answer.waitMs);
       const token = answer.body['token'];
       if (answer.status !== 200 || typeof token !== 'string' || !TOKEN.test(token))
@@ -167,10 +206,10 @@ export class AccountLink {
     void this.store.keep(this.key, null);
   }
 
-  private async post(path: string, body: unknown, token: string | null): Promise<Answered> {
+  private async send(method: 'GET' | 'POST', path: string, body: unknown, token: string | null): Promise<Answered> {
     try {
       const answer = await this.ask(`${this.origin}${path}`, {
-        method: 'POST',
+        method,
         headers: {
           ...(token !== null && { Authorization: `Bearer ${token}` }),
           ...(body !== undefined && { 'Content-Type': 'application/json' }),
