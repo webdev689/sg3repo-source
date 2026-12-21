@@ -124,9 +124,9 @@ fn inputs_are_read_as_the_page_wrote_them_to_the_bit() {
 
 #[test]
 fn armory_and_blade_actions_reach_the_room_on_their_input_ticks() {
-    let mut sent = inputs(31, 6);
+    let mut sent = inputs(31, 3);
     sent[0].tick.acts = vec![Act::Armory { foundry: mission::tables::Gun::Dorset, variant: 9, sight: 0 }];
-    let moves = [Command::Quick, Command::Blade, Command::Heavy, Command::Lunge, Command::Plunge];
+    let moves = [Command::Quick, Command::Blade];
     for (input, command) in sent[1..].iter_mut().zip(moves) {
         input.tick.acts = vec![Act::Command(command)];
     }
@@ -134,9 +134,6 @@ fn armory_and_blade_actions_reach_the_room_on_their_input_ticks() {
         (31, r#"[{"armory":{"foundry":"Dorset","variant":9,"sight":0}}]"#),
         (32, r#"["quick"]"#),
         (33, r#"["blade"]"#),
-        (34, r#"["heavy"]"#),
-        (35, r#"["lunge"]"#),
-        (36, r#"["plunge"]"#),
     ];
     for bytes in [inputs_bytes(&sent), with_acts(&sent, &browser)] {
         let Ok(ToRoom::Inputs(read)) = read_to_room(&bytes) else { panic!("unreadable weapon input") };

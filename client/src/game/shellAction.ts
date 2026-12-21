@@ -91,14 +91,11 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
   }
   if (key === 'e' && stage.screen === 'hub') return;
   if (key === 'e' && dialogue.replay(run)) return;
-  if (key === 'b' || key === 'z' || key === 'heavy' || key === 'l' || key === 'n') {
+  if (key === 'b' || key === 'z') {
     if (!bladeAvailable(run)) return;
+    // B is the one melee attack: the room picks a quick cut, the chain's next strike, a lunge or a plunge.
     if (key === 'b') return shell.act('quick');
-    if (key === 'z') {
-      if (run.blade?.drawn || canDraw(run.profile, run.support)) shell.act('blade');
-      return;
-    }
-    if (run.blade?.drawn) shell.act(key === 'l' ? 'lunge' : key === 'n' ? 'plunge' : 'heavy');
+    if (run.blade?.drawn || canDraw(run.profile, run.support)) shell.act('blade');
     return;
   }
   const command = KEYED[key];

@@ -99,13 +99,10 @@ pub enum Command {
     SelectBoost,
     Blade,
     Quick,
-    Heavy,
-    Lunge,
-    Plunge,
 }
 
 impl Command {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 17] = [
         Self::Skip,
         Self::Frag,
         Self::Ordnance,
@@ -123,9 +120,6 @@ impl Command {
         Self::SelectBoost,
         Self::Blade,
         Self::Quick,
-        Self::Heavy,
-        Self::Lunge,
-        Self::Plunge,
     ];
 
     #[must_use]
@@ -148,9 +142,6 @@ impl Command {
             Self::SelectBoost => "selectBoost",
             Self::Blade => "blade",
             Self::Quick => "quick",
-            Self::Heavy => "heavy",
-            Self::Lunge => "lunge",
-            Self::Plunge => "plunge",
         }
     }
 }
