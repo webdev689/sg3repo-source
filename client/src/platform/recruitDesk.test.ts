@@ -57,6 +57,16 @@ test('Sol Court applicants retain the published seed streams, statements, portra
   assert.equal(starfarerRecord(saved().candidates[0], commander), null);
 });
 
+test('a Starfarer rolls one to four traits, each count about as often and never two of a kind', () => {
+  const counts = [0, 0, 0, 0];
+  for (let index = 0; index < 100; index++)
+    for (const person of browseRecruitBoard('Commander ' + index, 'Dorset', midnight).candidates) {
+      counts[person.traits.length - 1]!++;
+      assert.equal(new Set(person.traits.map((trait) => trait.id[0])).size, person.traits.length);
+    }
+  for (const count of counts) assert.ok(count > 110 && count < 190, counts.join(' '));
+});
+
 test('visiting every envoy leaves the account alone and presents six distinct records until midnight UTC', () => {
   const { data, show } = storage();
   const first = new Set<string>();
@@ -75,7 +85,7 @@ test('visiting every envoy leaves the account alone and presents six distinct re
       assert.equal(new Set(today.candidates.map((person) => person[field])).size, 6);
     assert.equal(new Set(today.candidates.map((person) => starfarerHead(person.seed, faction))).size, 6);
     for (const person of today.candidates) {
-      assert.equal(person.traits.length, 4);
+      assert.ok(person.traits.length >= 1 && person.traits.length <= 4);
       assert.equal(person.faction, faction);
       assert.ok(districts.some((ward) => person.birthplace === ward.name + ', Raum'));
       assert.notEqual(person.birthplace, person.home);

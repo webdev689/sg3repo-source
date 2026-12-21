@@ -35,24 +35,23 @@ export function starfarerPanel(person: Starfarer | null, run: Readings, footer =
  ${footer}</article>`;
 }
 
-export const categories = ['Handling', 'Field skill', 'Habit', 'Conditioning'];
-export const badgePaths = [
-  'M3 10h4m10 0h4M12 2v5m0 6v6M5 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M11 10h2',
-  'M3 7h18v12H3zM8 7V4h8v3M9 13h6m-3-3v6',
-  'M2 11h5l3-7 4 14 3-7h5',
-  'M13 2 5 13h6l-1 7 9-12h-6z',
-];
+const kinds: Record<string, readonly [string, string]> = {
+  H: ['Handling', 'M3 10h4m10 0h4M12 2v5m0 6v6M5 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M11 10h2'],
+  F: ['Field skill', 'M3 7h18v12H3zM8 7V4h8v3M9 13h6m-3-3v6'],
+  T: ['Habit', 'M2 11h5l3-7 4 14 3-7h5'],
+  C: ['Conditioning', 'M13 2 5 13h6l-1 7 9-12h-6z'],
+};
+/** A trait's kind and its badge, by its id: a Starfarer may lack any kind, so its place in the list does not tell. */
+export const traitKind = (id: string) => kinds[id[0] ?? ''] ?? ['', ''];
 export function identityCard(person: Starfarer, run?: Readings): string {
   const { call, rank, name, id, birthplace, job, faction, personality, missions, kills, rescues } = person;
   const traits = person.traits
-    .map(
-      (
-        trait,
-        index,
-      ) => `<li><i><svg viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="${badgePaths[index]}"/></svg></i>
- <div><div class="sfTrait"><b>${plainText(trait.name)}</b><small>${categories[index]}</small></div>
- <p>${plainText(trait.text)}</p></div></li>`,
-    )
+    .map((trait) => {
+      const [kind, badge] = traitKind(trait.id);
+      return `<li><i><svg viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="${badge}"/></svg></i>
+ <div><div class="sfTrait"><b>${plainText(trait.name)}</b><small>${kind}</small></div>
+ <p>${plainText(trait.text)}</p></div></li>`;
+    })
     .join('');
   const field = (title: string, value: string) => `<div><small>${title}</small><b>${plainText(value)}</b></div>`;
   return `<dialog id="sfCard" aria-labelledby="sfTitle">

@@ -8,7 +8,6 @@ The game's own open questions are in section 7 of the [[Game Design]].
 
 ## The game
 
-- [[How Many Traits a Starfarer Has]]
 - [[The End Cards' Smallest Text on a Phone]]
 
 ## Accounts

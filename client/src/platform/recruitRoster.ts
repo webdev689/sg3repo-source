@@ -115,10 +115,16 @@ function draw(crew: Roster): Applicant {
   );
   const visible = people.filter((person) => person.status !== 'retired' && person.status !== 'dead');
   const pick = (prefix: string, count = 6) => prefix + (1 + Math.floor(roll(key, prefix) * count));
-  const handling = pick('H'),
-    skill = pick('F'),
-    habit = pick('T'),
-    conditioning = pick('C');
+  // One to four traits, at most one of each kind. Streams of their own leave every other roll as it was.
+  const held = 1 + Math.floor(roll(key, 'traits') * 4);
+  const kinds = ['H', 'F', 'T', 'C']
+    .sort((first, second) => roll(key, 'trait', first) - roll(key, 'trait', second))
+    .slice(0, held);
+  const trait = (prefix: string) => (kinds.includes(prefix) ? pick(prefix) : '');
+  const handling = trait('H'),
+    skill = trait('F'),
+    habit = trait('T'),
+    conditioning = trait('C');
   // Birthplace belongs to the new person, separately from trade, post and allegiance.
   const birthplace = districts[Math.floor(roll(key, 'birthplace') * districts.length)]!.name + ', Raum';
   return {
@@ -141,7 +147,7 @@ function draw(crew: Roster): Applicant {
     skill,
     habit,
     conditioning,
-    traits: [handling, skill, habit, conditioning],
+    traits: [handling, skill, habit, conditioning].filter(Boolean),
     drills: [],
     bionics: [],
     effects: [],

@@ -59,6 +59,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ## Waits on the owner
 
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
+- The [[Game Design]] still says three traits, and ChatGPT's own recruit generator still rolls four, where the game now
+  rolls one to four ([[A Starfarer Rolls One to Four Traits]]).
 - Checking that Public Bot is off ([[The Discord Bot]]).
 - The signing secrets: until then the installers are unsigned, and Windows and the Mac warn ([[The Desktop App]]).
 - Building the server's layout again from the bot's panel, or turning on its patch notes there.
