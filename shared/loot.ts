@@ -13,6 +13,8 @@ export interface LootHaul {
   readonly bank: LootBalance;
   readonly field: LootBalance;
   readonly claims?: readonly number[];
+  /** The mission the claims were made in, when it is not the first. */
+  readonly mission?: number;
 }
 
 export type LootKind = 'credits' | 'alloy' | 'medkit';

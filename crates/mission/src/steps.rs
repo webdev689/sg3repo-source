@@ -41,6 +41,11 @@ pub(crate) fn in_field(save: Step) -> bool {
 }
 
 impl Run {
+    /// The encounter the run is in, which numbers its drops: the checkpoint the save is at.
+    pub(crate) fn encounter(&self) -> Option<u32> {
+        self.profile.save.checkpoint().and_then(|n| u32::try_from(n).ok())
+    }
+
     /// `mount(file, step)`: a fresh run of `profile` at `step`, as the shell makes one. The settings, the saved file,
     /// the generators and the events not yet drained carry over.
     pub fn mount(&mut self, profile: Profile, step: Step) {
