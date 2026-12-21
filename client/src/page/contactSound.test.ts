@@ -106,6 +106,7 @@ function page() {
         setTargetAtTime: (value: number) => levels.push(value),
       },
     }),
+    createWaveShaper: () => ({ ...node }),
     createDynamicsCompressor: () => ({ ...node, threshold: {}, knee: {}, ratio: {}, attack: {}, release: {} }),
     createBiquadFilter: () => ({
       ...node,

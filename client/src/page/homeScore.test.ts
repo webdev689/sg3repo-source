@@ -123,6 +123,7 @@ test('preloading preserves Venn’s line, flight ends it and the court tracks on
         gain: { ...node.gain, setTargetAtTime: (value: number, when: number) => targets.push([value, when]) },
       };
     },
+    createWaveShaper: () => audio.createGain(),
     createDynamicsCompressor: () => ({
       ...audio.createGain(),
       threshold: {},

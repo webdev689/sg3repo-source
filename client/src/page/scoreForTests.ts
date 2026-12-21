@@ -129,6 +129,7 @@ export function studio(recorded: Readonly<Record<string, number>> = {}) {
     destination: make(),
     createGain: make,
     createDynamicsCompressor: make,
+    createWaveShaper: make,
     createBiquadFilter: make,
     createStereoPanner: make,
     createDelay: make,

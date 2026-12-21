@@ -336,7 +336,7 @@ export class Score {
     // Every effect is levelled by one rule, as No Shores levels its own, not by its file's gain: its use keeps its own
     // gain in the mix, and a footstep plays under the rest.
     const level =
-      levelOf(sample.buffer) *
+      (sample.level ?? levelOf(sample.buffer)) *
       (sample.route ?? sample.gain) *
       (name === 'step' ? STEP_LEVEL : FIGHT_LEVEL) *
       EFFECTS_LIFT;

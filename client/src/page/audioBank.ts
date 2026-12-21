@@ -44,6 +44,8 @@ export interface Sample {
   /** A take's gain where it is used, apart from its file's level: a one-shot plays by the rule (`soundMeasure.ts`)
    *  and this, where a sound built of several plays by its `gain`. */
   readonly route?: number;
+  /** The rule's level for it where its own recording does not set it: a fall's, from all its directions. */
+  readonly level?: number;
   readonly rate: number;
   /** A take built while one of its parts failed to load: it plays, and the next ask builds it again. */
   readonly partial?: boolean;

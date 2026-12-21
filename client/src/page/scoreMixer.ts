@@ -63,6 +63,13 @@ const EFFECTS_KEPT = 10 ** (-2.905 / 20);
 const SUBSONIC_HZ = 20;
 /** The cut's Q, dB: as flat as a filter of its order falls (Butterworth), raising nothing above it. */
 const FLAT_Q_DB = 20 * Math.log10(Math.SQRT1_2);
+/** What still passes the mix's limiter before it closes (0.4 dB over full scale, measured in Chromium with loud music
+ *  under a shot) is rounded off rather than clipped: untouched under 0.9 of full scale, and never past 0.98. */
+const SAFETY = Float32Array.from({ length: 2049 }, (_entry, i) => {
+  const x = i / 1024 - 1;
+  const over = Math.abs(x) - 0.9;
+  return over <= 0 ? x : Math.sign(x) * (0.9 + 0.1 * Math.tanh(over / 0.1));
+});
 /** How loud the buses' sum plays: as the soft clipper this limiter replaced played it, under its knee. */
 const SUM = 1.1117;
 
@@ -88,7 +95,10 @@ function ceilingOf(audio: BaseAudioContext, threshold: number, knee: number, to:
 /** The score's buses on `audio`, its master at `level`. */
 export function wire(audio: BaseAudioContext, level: number, voiceLevel: number): Buses {
   // Every bus together is held under full scale rather than clipped; under it, as it was.
-  const top = ceilingOf(audio, MIX_TOP_DB, 0, gainOn(audio, MIX_KEPT, audio.destination));
+  const safety = link(audio.createWaveShaper(), audio.destination);
+  safety.curve = SAFETY;
+  safety.oversample = '2x';
+  const top = ceilingOf(audio, MIX_TOP_DB, 0, gainOn(audio, MIX_KEPT, safety));
   const master = gainOn(audio, level, top);
   const out = gainOn(audio, SUM, master);
   const dry = gainOn(audio, 0.946, ceilingOf(audio, EFFECTS_TOP_DB, 3, gainOn(audio, EFFECTS_KEPT, out)));

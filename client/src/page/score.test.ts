@@ -545,8 +545,8 @@ function foleyBank(): ArrayBuffer {
   new DataView(pack).setUint32(0, count, true);
   new Uint8Array(pack, 4).set(new TextEncoder().encode(index.padEnd(count)));
   const pcm = new Int16Array(pack, 4 + count);
-  pcm[0] = 123;
-  pcm[200] = 123 ^ -234;
+  pcm[0] = 12300;
+  pcm[200] = 12300 ^ -23400;
   pcm[400] = 321;
   return new Uint8Array(deflateSync(new Uint8Array(pack))).buffer;
 }
@@ -581,9 +581,12 @@ test('a finish fades its own long take, keeps the adjacent soldier audible and c
   await decoded;
   await settle();
   assert.equal(reads, 2);
-  assert.equal(samples[0]?.[0], 123 / 32768);
-  assert.equal(samples[1]?.[0], -234 / 32768);
+  assert.equal(samples[0]?.[0], 12300 / 32768);
+  assert.equal(samples[1]?.[0], -23400 / 32768);
   assert.equal(voices.length, 2);
+  // One level for both directions of the take, by the louder: the quieter keeps its recorded difference.
+  const level = 0.45 * (0.3 / (23400 / 32768)) * FIGHT_LEVEL * EFFECTS_LIFT * Math.SQRT2 * 0.9;
+  for (const voice of voices) assert.ok(Math.abs(voice.next!.next!.gain.value - level) < 1e-6);
   assert.equal(voices[0]?.next?.pan.value, -0.3);
   context.currentTime += 0.1;
   score.aftermath({ ...shot, take: 'interrupt' });
