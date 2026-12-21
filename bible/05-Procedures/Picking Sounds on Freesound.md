@@ -16,9 +16,11 @@ How the owner picks the game's sounds from Freesound
 
 ## The list
 
-`tools/freesound/cues.json` names each sound the game plays: the 63 effects and rooms of the v3 mix and the wreck's
-17 hull contacts. Each cue has the words searched, how long a recording may run, and, where the v3 take came from
-Freesound, that sound offered first. `licences` says what may come in: CC0 only, so the game owes no credit.
+`tools/freesound/cues.json` names each sound the game plays: the 63 effects and rooms of the v3 mix, the wreck's 17
+hull contacts, and the synthesised sounds a pick is to replace, in the dialogue, the rescue, the falls and the armory
+([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]). Each cue has the words searched, how long a
+recording may run, and, where the v3 take came from Freesound, that sound offered first. `licences` says what may come
+in: CC0 only, so the game owes no credit.
 
 ## Searching
 

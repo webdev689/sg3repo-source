@@ -1,0 +1,30 @@
+---
+type: decision
+date: 2026-12-21
+status: in force
+---
+# Every Synthesised Sound but the Music Gives Way to a Freesound Pick
+
+> "I want to do a comprehensive sound pass. Replace any and all procedural audio (besides music) with freesound picks"
+
+## What it settles
+
+- Each sound the game plays that code made, and no microphone recorded, is replaced by a Freesound recording.
+- The owner picks each one, as before ([[Picking Sounds on Freesound]]).
+- The music stays as it is composed.
+- It takes the place of the owner's earlier "keep" for the synthesised sounds alone. A take cut from a Freesound
+  recording is a recording already, and stays.
+
+## Claude's calls
+
+Each is the owner's to change.
+
+| Call | Why |
+|---|---|
+| 74 sounds are searched: 5 of the v3 mix, 15 of the wreck's contacts, 4 in the dialogue, the open air over Raum, the transmat beam, 5 of the bodies, 4 of the rescue, 7 of the Honorblade, 20 guns and 12 reload parts | These are the synthesised sounds the game plays. The v3 mix's credits name its own; the armory's match a synthesised take sample for sample or share its peaks |
+| The rescue and the soldiers' falls keep their timing, and a pick is found for each small sound they are built from | ChatGPT timed them to the picture |
+| One pick for each Honorblade move, whichever faction's blade it is | The four factions' takes are the same moves, made by one synthesiser |
+| Synthesised sounds the game never plays are not searched | Nobody hears them |
+
+Links: [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]], [[Picking Sounds on Freesound]],
+[[A Sound Change Is Heard Before It Ships, and Its Loudness Is Measured]]

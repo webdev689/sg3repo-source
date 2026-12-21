@@ -46,3 +46,5 @@ The levels of the second and fifth calls are changed by
 [[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]. The third is changed for the
 flight over Raum, which plays one v15 recording, by
 [[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]].
+The first is changed for every synthesised sound by
+[[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]].
