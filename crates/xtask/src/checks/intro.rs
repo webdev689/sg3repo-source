@@ -25,7 +25,7 @@ const INTRO: [&str; 10] = [
 ];
 
 /// Every shared file that asked for the intro's steps when the rule came in, and how many times.
-const TIED: [(&str, usize); 61] = [
+const TIED: [(&str, usize); 59] = [
     ("client/src/game/controls.ts", 11),
     ("client/src/game/fallTrack.ts", 1),
     ("client/src/game/game.ts", 4),
@@ -81,8 +81,6 @@ const TIED: [(&str, usize); 61] = [
     ("client/src/page/pauseInventory.ts", 8),
     ("client/src/platform/panthers.ts", 4),
     ("crates/mission/src/commands.rs", 13),
-    ("crates/mission/src/faction.rs", 2),
-    ("crates/mission/src/faction/movement.rs", 3),
     ("crates/mission/src/profile.rs", 6),
     ("crates/mission/src/run.rs", 5),
     ("crates/mission/src/tick.rs", 39),

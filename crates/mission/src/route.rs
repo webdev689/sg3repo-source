@@ -175,4 +175,18 @@ impl Run {
             self.spawn(kind, x, z, delay);
         }
     }
+
+    /// Where a Dorset section falls back to: the relay it was alerted at, until that relay is linked, else the
+    /// lock.
+    pub(crate) fn rally(&self) -> (f64, f64) {
+        if self.step == Step::Pad && !self.route.complete() {
+            if self.route.alerted[0] && !self.route.linked[0] {
+                return (-36., -114.);
+            }
+            if self.route.alerted[1] && !self.route.linked[1] {
+                return (34., -129.);
+            }
+        }
+        (0., -101.)
+    }
 }
