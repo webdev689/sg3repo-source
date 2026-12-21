@@ -1,6 +1,6 @@
 // The mission and the game share the page's context, mixer, studio masters and voice budget.
 import type { BlurbLine, FallSound, MixLevels, RescueSound, ScoreCommand } from '../platform/messages.ts';
-import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn, homeGain } from './scoreMixer.ts';
+import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn, applyMix } from './scoreMixer.ts';
 import type { Buses, Effect, Loop } from './scoreMixer.ts';
 import { RescueMix } from './rescueMix.ts';
 import { AssaultSound } from './assaultSound.ts';
@@ -10,8 +10,11 @@ import { contactPan, isContact } from './contactSound.ts';
 import { HomeScore } from './homeScore.ts';
 import { fieldSound, FoleyBank } from './foley.ts';
 import { AudioBank, fetchAudio, type LoadAudio, type Sample } from './audioBank.ts';
+import { levelOf } from './soundMeasure.ts';
 import {
   Contacts,
+  EFFECTS_LIFT,
+  FIGHT_LEVEL,
   RANK,
   DEPTH,
   DUCK,
@@ -20,6 +23,7 @@ import {
   MOST_VOICES,
   SILENT,
   SPACE,
+  STEP_LEVEL,
   TAKES,
   TRIM,
   VARIATION,
@@ -330,7 +334,14 @@ export class Score {
           : fieldSound(name)
             ? buses.field
             : buses.dry;
-    const gain = gainOn(audio, sample.gain * mono * (mission ? 0.9 * (TRIM[name] ?? 1) : 1), bus);
+    // Every effect is levelled by one rule, as No Shores levels its own, not by its file's gain: its use keeps its own
+    // gain in the mix, and a footstep plays under the rest.
+    const level =
+      (sample.level ?? levelOf(sample.buffer)) *
+      (sample.route ?? sample.gain) *
+      (name === 'step' ? STEP_LEVEL : FIGHT_LEVEL) *
+      EFFECTS_LIFT;
+    const gain = gainOn(audio, level * mono * (mission ? 0.9 * (TRIM[name] ?? 1) : 1), bus);
     const panner = link(audio.createStereoPanner(), gain);
     if (isContact(name)) contactPan(name, panner.pan, side, t);
     else panner.pan.value = side;
@@ -386,18 +397,7 @@ export class Score {
   /** These user gains survive a suspended context or a later first gesture.
    * A complete preference message resets absent buses to their original levels. */
   volume(level: number, speech = this.voiceLevel, mix: MixLevels = this.channels): void {
-    const gain = (value = 1) => (Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1);
-    const effects = gain(mix.effects),
-      music = gain(mix.music),
-      ambience = gain(mix.ambience);
-    this.channels = { effects, music, ambience };
-    if (this.audio && this.buses) {
-      const time = this.audio.currentTime;
-      this.buses.effects.gain.setTargetAtTime(effects, time, 0.015);
-      this.buses.music.gain.setTargetAtTime(music, time, 0.015);
-      this.buses.roomBus.gain.setTargetAtTime(ambience, time, 0.015);
-      this.buses.home.gain.setTargetAtTime(homeGain(music), time, 0.015);
-    }
+    this.channels = applyMix(this.buses, this.audio?.currentTime ?? 0, mix);
     if (Number.isFinite(speech)) {
       this.voiceLevel = Math.max(0, Math.min(1, speech));
       if (this.audio && this.buses) {

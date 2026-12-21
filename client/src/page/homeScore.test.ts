@@ -124,6 +124,14 @@ test('preloading preserves Venn’s line, flight ends it and the court tracks on
       };
     },
     createWaveShaper: () => audio.createGain(),
+    createDynamicsCompressor: () => ({
+      ...audio.createGain(),
+      threshold: {},
+      knee: {},
+      ratio: {},
+      attack: {},
+      release: {},
+    }),
     createBiquadFilter() {
       return { ...this.createGain(), frequency: {}, Q: {} };
     },

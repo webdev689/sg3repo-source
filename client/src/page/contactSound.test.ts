@@ -107,6 +107,7 @@ function page() {
       },
     }),
     createWaveShaper: () => ({ ...node }),
+    createDynamicsCompressor: () => ({ ...node, threshold: {}, knee: {}, ratio: {}, attack: {}, release: {} }),
     createBiquadFilter: () => ({
       ...node,
       frequency: {},
@@ -121,7 +122,10 @@ function page() {
     decodeAudioData(bytes: ArrayBuffer) {
       const file = files[new Uint8Array(bytes)[0]!]!;
       const duration = file === 'audio-v3/score' ? 19.2 : 25.6;
-      return Promise.resolve({ file, sampleRate: EFFECT_RATE, duration, length: Math.round(duration * EFFECT_RATE) });
+      const length = Math.round(duration * EFFECT_RATE);
+      // Every take at the rule's own loudness, so it is levelled by 1.
+      const getChannelData = () => new Float32Array(2048).fill(0.063);
+      return Promise.resolve({ file, sampleRate: EFFECT_RATE, duration, length, numberOfChannels: 1, getChannelData });
     },
     createBufferSource() {
       return {

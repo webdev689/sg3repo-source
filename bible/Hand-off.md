@@ -45,7 +45,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and the rock replace takes the game has never played (a Skitterling's steps, rock and concrete hits), as are 9 more
   sounds on the list, while the relay fight now plays the Panthers' engine, road, skid and drill; the bridge's hum is
   cut afresh, so it loops without a click. The owner asked for the door's rush, the
-  hatch's drag and the nest's rustle to be polished further.
+  hatch's drag and the nest's rustle to be polished further. Every effect is now levelled by No Shores' rule, a
+  footstep under the rest, and the mix held under its ceilings
+  ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]): the owner found the footsteps
+  far too loud, louder than every gun (measured offline). Not yet heard in play. The owner is asking ChatGPT about an
+  older music for the arrival in the city, which the owner wants back.
   Venn says the player's callsign, and the dialogue carries ChatGPT's static and cries until the pass reaches them.
   Use the verified external kit in [[Checking the Stargrim Builds]].
   The portable recruit desk still needs hosted squad persistence. Other open choices are in
