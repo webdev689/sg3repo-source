@@ -38,9 +38,9 @@ same to the bit wherever they run, so the room never has to correct a prediction
 - The `door` crate holds the memory a door hands across: `reserve` and `release` for bytes JavaScript writes into,
   and `hand_over`, which hands bytes of any length out as one number, the address in its high 32 bits and the length
   in its low 32. With the code flatc writes, it is the only code that makes or reads raw memory.
-- The mission has its door for the page, `mission-wasm`, and the room has `room-wasm`, which holds the mission too. At
-  load the page checks a module's exports by name and kind (`shared/doors.ts`), and its layout against the layout it was
-  built with.
+- The mission has its door for the page, `mission-wasm`, and the room has `room-wasm`, which holds the mission too.
+  Whoever loads a module checks its exports by name and kind (`shared/doors.ts`); the room's host also checks the
+  protocol in `room.wasm`'s layout against the one it was built with.
 - `cargo xtask wasm` builds them for release into `generated/wasm/` ([[The Doors Import Nothing]]). The toolchain's
   library source, where rust-src is installed, is written as `/rustc/` and the compiler's commit, as a toolchain
   without it writes it, so the bytes are the same either way.

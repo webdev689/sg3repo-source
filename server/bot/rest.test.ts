@@ -67,6 +67,7 @@ test('rest: every call carries the bot token, the User-Agent and a JSON body; th
   assert.equal(headers['x-audit-log-reason'], 'spam%20%26%20scam');
   assert.equal(seen[0]?.body, '{"delete_message_seconds":0}');
   assert.equal(reasonHeader('x'.repeat(600)).length, 512);
+  assert.equal(reasonHeader('half a pair \ud83d'), encodeURIComponent('half a pair \ufffd'), 'never thrown at');
 });
 
 test('rest: no token answers down without calling Discord', async () => {

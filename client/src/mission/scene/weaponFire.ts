@@ -1,4 +1,4 @@
-// A testground shot in the wreck's axes. The room has already resolved the hit.
+// The player's shot in the wreck's axes. The room has already resolved the hit.
 // Flight, light, shell sparks and cooling marks are purely visual.
 import { ironView, shotsFor, type Pulse } from '../arms/kick.ts';
 import { muzzle } from '../arms/pose.ts';
@@ -19,14 +19,7 @@ const fire: Record<Gun, string> = {
   Gatling: '#ffba62',
 };
 const hot = '#fffaea';
-export function portRay(
-  c: Camera,
-  e: Edges,
-  point: readonly number[],
-  aim: boolean,
-  gun: Gun,
-  armory?: Run['armory'],
-): Point {
+function portRay(c: Camera, e: Edges, point: readonly number[], aim: boolean, gun: Gun, armory?: Run['armory']): Point {
   const view = ironView(aim, e.h, gun, armory);
   const x = 384 + e.x + view.scale * (point[0]! - 384) - e.w / 2;
   const y = e.h / 2 - view.y - view.scale * point[1]!;

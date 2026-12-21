@@ -79,11 +79,11 @@ export async function award(
   const name = textOf(user.global_name || user.username || '').slice(0, 64);
   const row = await context.database
     .prepare(
-      `INSERT INTO levels (guild_id, user_id, xp, level, messages, voice_minutes, last_at, name, avatar)
-       VALUES (?, ?, MAX(0, ?), 0, ?, ?, ?, ?, ?)
+      `INSERT INTO levels (guild_id, user_id, xp, level, messages, voice_minutes, last_at, name)
+       VALUES (?, ?, MAX(0, ?), 0, ?, ?, ?, ?)
        ON CONFLICT (guild_id, user_id) DO UPDATE SET xp = MAX(0, xp + ?), messages = messages + excluded.messages,
          voice_minutes = voice_minutes + excluded.voice_minutes, last_at = excluded.last_at,
-         name = CASE WHEN excluded.name = '' THEN name ELSE excluded.name END, avatar = excluded.avatar
+         name = CASE WHEN excluded.name = '' THEN name ELSE excluded.name END
        RETURNING xp, level`,
     )
     .bind(
@@ -94,7 +94,6 @@ export async function award(
       how.voice ?? 0,
       Math.floor(context.now() / 1000),
       name,
-      textOf(user.avatar ?? ''),
       Math.round(amount),
     )
     .first<Row>();
@@ -177,7 +176,6 @@ const events: ServerModule['events'] = {
 type BoardRow = {
   user_id: string;
   name: string;
-  avatar: string;
   xp: number;
   messages: number;
   voice_minutes: number;
@@ -190,7 +188,7 @@ async function boardPage(context: BotContext, guildId: string, asked: number, li
   const offset = boardOffset(asked);
   const page = await context.database
     .prepare(
-      `SELECT user_id, name, avatar, xp, messages, voice_minutes FROM levels WHERE guild_id = ? AND xp > 0
+      `SELECT user_id, name, xp, messages, voice_minutes FROM levels WHERE guild_id = ? AND xp > 0
        ORDER BY xp DESC, user_id LIMIT ? OFFSET ?`,
     )
     .bind(guildId, limit, offset)

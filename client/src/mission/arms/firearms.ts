@@ -117,7 +117,7 @@ function cuff(g: Context, source: Firearm, hand: number) {
 let plate: Context | undefined;
 let support: Context | undefined;
 
-export function paintFirearm(ctx: Context, v: Firearm, hand: number, f: Firing) {
+function paintFirearm(ctx: Context, v: Firearm, hand: number, f: Firing) {
   if (!plate) plate = new OffscreenCanvas(192, 136).getContext('2d')!;
   const g = plate;
   g.imageSmoothingEnabled = false;

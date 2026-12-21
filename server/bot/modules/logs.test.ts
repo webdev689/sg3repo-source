@@ -113,3 +113,18 @@ test('logs: bans, channels and roles made or deleted go to the server channel', 
     ['Member banned', 'Member unbanned', 'Channel made', 'Channel deleted', 'Role made', 'Role deleted'],
   );
 });
+
+test("logs: with bots left out, their messages' deletions are not logged, alone or among others", async () => {
+  const bot = await standSafetyGateway({ logs: { messageChannel: LOG_CHANNEL, ignoreBots: true } });
+  const robot = { author: { ...author('900000000000000150'), bot: true } };
+  await bot.send('MESSAGE_CREATE', message('100000000000000001', 'beep', robot));
+  await bot.send('MESSAGE_CREATE', message('100000000000000002', 'boop', robot));
+  await bot.send('MESSAGE_CREATE', message('100000000000000003', 'words'));
+  const where = { guild_id: GUILD, channel_id: TEXT_CHANNEL };
+  await bot.send('MESSAGE_DELETE', { id: '100000000000000001', ...where });
+  assert.deepEqual(cardsIn(bot, LOG_CHANNEL), []);
+  await bot.send('MESSAGE_DELETE_BULK', { ids: ['100000000000000002', '100000000000000003'], ...where });
+  const [card] = cardsIn(bot, LOG_CHANNEL);
+  assert.equal(card?.title, '1 message deleted');
+  assert.doesNotMatch(card?.description ?? '', /boop/);
+});

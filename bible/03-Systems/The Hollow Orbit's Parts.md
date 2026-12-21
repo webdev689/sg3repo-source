@@ -145,11 +145,11 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   edges break as the reference's do. The atlases match the reference exactly; drawn frames differ in at
   most 0.24% of pixels, each alone.
 - **One way to draw** (`mission/render/`). Every part draws through `G`, the reference's own calls (`tri`, `quad`,
-  `box`, `rod`, `tile`, `sprite`, `glow`), over WebGPU in place of its WebGL 2: the same 32-byte vertex, the same
-  lighting on the CPU, five modes, cached and streamed batches, and two passes, opaque with depth, then glow added
-  without depth writes. A picture's texture is let go once the picture goes 600 frames undrawn, and made again if it is
-  drawn again. Its shader, and the wreck's and Raum's light, are WGSL translations. The draws match the reference bit
-  for bit; a few pixels differ where an edge lies exactly on pixel centres, which the two APIs give to opposite
+  `box`, `rod`, `tile`, `sprite`, `glow`, `model`), over WebGPU in place of its WebGL 2: the same 32-byte vertex, the
+  same lighting on the CPU, six modes, cached and streamed batches, and two passes, opaque with depth, then glow added
+  without depth writes. A picture's texture is let go once the picture goes 600 frames undrawn, and made again if it
+  is drawn again. Its shader, and the wreck's and Raum's light, are WGSL translations. The draws match the reference
+  bit for bit; a few pixels differ where an edge lies exactly on pixel centres, which the two APIs give to opposite
   triangles, and where grain rounds.
 - **Raum** (`mission/field/`), the planet's exterior: its static batch cached and built from the reference's seed, the
   convoy and the smoke by the camera, the strike's clock, and two atlases from [[The Art]]. Held call for call and
@@ -241,10 +241,10 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
     static, the lattice and the two cries, which the deploy renders from `tools/stargrim/studio/source/dialogue.py`
     (`dialogue_takes.py`) and checks by hash. Venn says the player's callsign on the radio and aboard the Iron Vow,
     made on the page from English spelling (`page/nameVoice.ts`); one with no Latin letter or digit is said as Four.
-    The speech volume sets the voices; the effects play on the dry bus, under the master volume alone.
+    The speech volume sets the voices; the effects play under the sound effects volume.
   - The rules send magazine removal at reload start for Dorset, Jovian and the Gatling. The second sound
     plays when the magazine fills. A switch before that point cancels it. Crimson and Saturnian each
-    sound once at the start. Both practice and the room use these rules.
+    sound once at the start, as does any fitted Armory weapon. Both practice and the room use these rules.
 - **The Bulwark's encounter**, from ChatGPT's standalone Lattice Bulwark v3.3 and none of its bundled older mission:
   the fight draws the Bulwark from that package's two pages, and the rules hit each organ where its cel shows it
   (`crates/mission/src/poses.rs` reads `tools/stargrim/bulwark-poses.tsv` as it builds). Its brood of pods and

@@ -116,9 +116,9 @@ export class AccountLink {
   }
 
   /** What `read` finds in the answer to an ask of the player's own session. A token the accounts no longer know (their
-   *  database made afresh), or whose sign-in lapsed (their words for it kept in `said`), is let go and a new guest
-   *  made, once. Throws `SignInDown` when the accounts give no such answer, `TooManyTries` when they refuse for too
-   *  many (`TooManyNewPlayers` for a guest), and `NotReached` when they are not reached. */
+   *  database made afresh), or whose sign-in lapsed (their words for it kept in `said`), is let go and another
+   *  tab's or a new guest's taken, once. Throws `SignInDown` when the accounts give no such answer, `TooManyTries`
+   *  when they refuse for too many (`TooManyNewPlayers` for a guest), and `NotReached` when they are not reached. */
   private async answered<Found>(
     ask: (token: string) => Promise<Answered>,
     read: (answer: Answered) => Found | null,
@@ -128,8 +128,7 @@ export class AccountLink {
       const answer = await ask(await asked);
       heldToLimit(answer);
       if (answer.status === 401) {
-        if (answer.body['error'] === LAPSED) this.said = LAPSED;
-        this.forget(asked);
+        if ((await this.letGo(asked)) && answer.body['error'] === LAPSED) this.said = LAPSED;
         continue;
       }
       const found = read(answer);
@@ -149,7 +148,7 @@ export class AccountLink {
       const asked = this.token();
       const answer = await this.send('POST', '/v1/register', { username, password }, await asked);
       if (answer.status === 401) {
-        this.forget(asked);
+        await this.letGo(asked);
         continue;
       }
       if (answer.status === 200) return null;
@@ -179,7 +178,9 @@ export class AccountLink {
   private token(): Promise<string> {
     const asked = (this.session ??= this.kept());
     // A session that failed is asked for again next time, not kept failed.
-    asked.catch(() => this.forget(asked));
+    asked.catch(() => {
+      if (this.session === asked) this.session = null;
+    });
     return asked;
   }
 
@@ -199,11 +200,16 @@ export class AccountLink {
     });
   }
 
-  /** Lets the session `asked` go, unless another has taken its place meanwhile. */
-  private forget(asked: Promise<string>): void {
-    if (this.session !== asked) return;
-    this.session = null;
-    void this.store.keep(this.key, null);
+  /** Lets the refused session `asked` go, and its token where that is still the one kept: another tab may have signed
+   *  in or made a guest meanwhile, which the next ask then plays as. Answers whether it was the one kept. */
+  private async letGo(asked: Promise<string>): Promise<boolean> {
+    if (this.session === asked) this.session = null;
+    const refused = await asked;
+    return this.locks(this.key, async () => {
+      if ((await this.store.read(this.key)) !== refused) return false;
+      await this.store.keep(this.key, null);
+      return true;
+    });
   }
 
   private async send(method: 'GET' | 'POST', path: string, body: unknown, token: string | null): Promise<Answered> {

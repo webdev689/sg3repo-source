@@ -1,7 +1,7 @@
 import { pairedTracks, postTrack, type Stop } from './courtShift.ts';
 import type { City, Person } from './raumData.ts';
 
-/** The concourse draws from the original worker wardrobe. The eight additional
+/** The concourse draws from the original worker wardrobe. The additional
  * residents have their own routes and voices, separate from the counter staff. */
 export function squareLife(city: City): void {
   const add = (job: string, outfit: number, track: Person['track'], line?: string) => {

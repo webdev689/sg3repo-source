@@ -143,7 +143,6 @@ export class Shell {
     }
     const acts = this.acts.take();
     const taken = {
-      ...this.bladeInput.take(this),
       ...(this.triggerTap && this.playable() && { fire: true }),
       ...(this.playable() && this.interaction.takeRelease() && { interact: false }),
       ...(this.look && { look: this.look }),

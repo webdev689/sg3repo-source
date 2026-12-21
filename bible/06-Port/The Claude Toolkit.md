@@ -27,4 +27,4 @@ friction ([[No Shores' Toolkit and Checks Come Over to Stargrim]]).
 - The guards for No Shores' deploys, renders and storage, and its rules template.
 - The save of the friction log to a branch of the repository: this repository is public, so the log stays in the
   session.
-- knip, the finder of dead TypeScript, until there is TypeScript.
+- knip, the finder of dead TypeScript, not brought over.

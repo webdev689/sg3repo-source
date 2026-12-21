@@ -56,7 +56,9 @@ export const majorOf = (key: string): string => (key.match(/(?:channels|guilds|w
 export const logPath = (path: string): string =>
   (path.split('?')[0] ?? '').replace(/\/webhooks\/(\d+)\/[^/]+/g, '/webhooks/$1/:token').replace(/\d{5,25}/g, '#');
 
-export const reasonHeader = (reason: string): string => encodeURIComponent(String(reason).slice(0, REASON_MAX));
+/** A reason as its header takes it; half a character pair, as a cut leaves one, becomes Unicode's stand-in. */
+export const reasonHeader = (reason: string): string =>
+  encodeURIComponent(new TextDecoder().decode(new TextEncoder().encode(String(reason).slice(0, REASON_MAX))));
 
 export interface CallOptions {
   readonly json?: unknown;

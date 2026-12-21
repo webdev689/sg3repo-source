@@ -71,9 +71,8 @@ No Shores' accounts: a Worker over D1 where every player starts as a guest and m
 
 ## What waits for the owner
 
-- Discord sign-in and linking, which needs a Discord app and the owner's keys.
+- Discord sign-in and linking, for which the bot's Discord app is there already.
 - Changing a password, signing out everywhere, deleting one's account, and getting an account back.
 - A check before a new guest, in place of a cap on new guests everywhere.
-- Deploying the Workers, which needs the owner's yes and keys.
 
 Each is a question in `07-Open`, listed in [[Open Questions]].

@@ -66,16 +66,20 @@ with the Honorblade.
   the same for every gun, and `firearmMotion.ts` shifts the R5 art by those pixels, one walk or sprint cycle per step.
   In third person the belt hilt is drawn on the R5 soldier alone and bobs with that soldier's own walk step or
   sprint frame (`hipBob()` in `blade.ts`), so it stays on the hip.
-- **The Honorblade.** The field strip at the bottom right shows **B** quick cut and **Z** draw. Drawn, **J** or a left
-  click strikes, **K** or a right click strikes heavy, **L** lunges, **N** plunges and **Z** sheathes. A pad taps or
-  holds B, with RT and LT, and sprint and air attacks on RT. Touch uses the strip's hit areas and buttons that follow
-  what the player can do. With a boost pack on, only the quick cut is left. **F** stays Utility.
+- **The Honorblade.** Every attack is on one key ([[One Key for Every Melee Attack]]): **B**, a tap of B on a pad, or
+  the strip on touch. Sheathed it is a quick cut; drawn, a plunge in the air, a lunge at a sprint, else the chain's next
+  strike (cross, return, rising, then the heavy). The field strip shows B with what it will do now, and **Z** (hold B
+  on a pad) draws or sheathes. Drawn, the fire button strikes the same way and chains while held. Touch uses the strip's
+  hit areas and buttons that follow what the player can do. With a boost pack on, only the quick cut is left. **F**
+  stays Utility.
   Attacks are drawn on a 15 fps clock ([[Melee Attacks Look Choppier]]), `held()` in `bladeAtlas.ts`.
   In the three rear views the body hides the parts of a strike that pass in front of it. The free hand follows
   the guard and recovery. Both views still use the same contact times and combo transitions.
 - **The art** comes from the `armory` pack, volume 13 on the handoff's release: `derive_armory.py` and its Node and
   Python companions bake the weapons, icons, sights, cues, blade and third-person actors into `derived/armory/`,
-  which the art Worker serves. Only the fitted sight is fetched.
+  which the art Worker serves. In first person only the fitted sight's pages are decoded, from one file; in third
+  person only its actor is fetched, and one that fails to download is asked for again after 5 s, the usual pose drawn
+  meanwhile.
 
 ## Limits
 

@@ -28,6 +28,7 @@ export interface CachedMessage {
   readonly channelId: string;
   readonly authorId: string;
   readonly author: string;
+  readonly bot: boolean;
   readonly content: string;
   readonly files: readonly string[];
   readonly at: number;
@@ -83,15 +84,18 @@ const listOf = (text: unknown): string[] => {
 export function createCache(sql: SqlLike): Cache {
   for (const statement of SCHEMA) sql.exec(statement);
   const rows = (query: string, ...bindings: unknown[]) => sql.exec(query, ...bindings).toArray();
+  if (!rows("SELECT 1 FROM pragma_table_info('msg') WHERE name = 'bot'").length)
+    sql.exec('ALTER TABLE msg ADD COLUMN bot INTEGER NOT NULL DEFAULT 0');
   return {
     putMessage(message) {
       sql.exec(
-        'INSERT OR REPLACE INTO msg (id, guild_id, channel_id, author_id, author, content, files, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT OR REPLACE INTO msg (id, guild_id, channel_id, author_id, author, bot, content, files, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
         message.id,
         message.guildId,
         message.channelId,
         message.authorId,
         message.author,
+        Number(message.bot),
         message.content,
         JSON.stringify(message.files),
         message.at,
@@ -106,6 +110,7 @@ export function createCache(sql: SqlLike): Cache {
         channelId: String(row.channel_id),
         authorId: String(row.author_id),
         author: String(row.author),
+        bot: Number(row.bot) === 1,
         content: String(row.content),
         files: listOf(row.files),
         at: Number(row.at),

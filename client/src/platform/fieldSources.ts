@@ -22,21 +22,6 @@ export interface FieldSource {
   text: string;
 }
 
-export interface FieldContext {
-  nearest?: number;
-  nearestAny?: number;
-  standingOthers?: number;
-  support?: boolean;
-  moving?: boolean;
-  crouch?: boolean;
-  sprint?: boolean;
-  aim?: boolean;
-  attack?: boolean;
-  still?: number;
-  corner?: boolean;
-  firstRescue?: boolean;
-}
-
 export const personalities = [
   'Guardian',
   'Pragmatist',
@@ -110,10 +95,6 @@ export function hasFieldSource(id: string): boolean {
   return Object.hasOwn(descriptions, id);
 }
 
-export function handlingName(soldier: Pick<FieldRecord, 'handling'>) {
-  return descriptions[soldier.handling]?.[0] ?? 'Steady';
-}
-
 export function active(soldier: FieldRecord, id: string) {
   return soldier.effects.find((item) => item.id === id && item.remaining > 0);
 }
@@ -126,7 +107,7 @@ export function affectedLimb(soldier: FieldRecord, effect?: FieldEffect) {
   return limb.endsWith('arm') ? 'arm' : 'leg';
 }
 
-export function fieldSources(soldier: FieldRecord, _context: FieldContext = {}) {
+export function fieldSources(soldier: FieldRecord) {
   const ids = [soldier.handling, soldier.skill, soldier.habit, soldier.conditioning, ...soldier.drills];
   for (const item of soldier.effects) if (item.remaining > 0) ids.push(item.id);
   const sources: FieldSource[] = [];

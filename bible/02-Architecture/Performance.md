@@ -57,3 +57,5 @@ layer, but for the rifle on the floor, which is drawn at random from run to run.
 - A new picture is copied to the GPU as it is first drawn: a few a second in a fight.
 - The crew's portraits read back each new pose from a canvas the GPU draws: ChatGPT left them unmarked, and the
   paths they draw could fall on other pixels if marked.
+- The mission's WebAssembly is built for size, to stay in its budget, which makes a campaign run about 12% slower
+  (measured offline).

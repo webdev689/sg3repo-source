@@ -13,14 +13,9 @@ import {
   privateReply,
   userLabel,
 } from '../kit.ts';
+import type { InviteCount } from '../cache.ts';
 import type { EventData, EventHandler, ServerModule } from './module.ts';
 import { COLOURS } from '../law/message.ts';
-
-interface InviteCount {
-  readonly code: string;
-  readonly uses: number;
-  readonly inviterId: string;
-}
 
 async function readInvites(context: BotContext, guildId: string): Promise<InviteCount[] | null> {
   const answer = await context.rest.get(`/guilds/${guildId}/invites`);

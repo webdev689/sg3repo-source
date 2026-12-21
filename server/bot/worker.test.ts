@@ -21,7 +21,7 @@ import { resetMembers } from './panel.ts';
 import { registryOf } from './registry.ts';
 import { createRest } from './rest.ts';
 import { AUDIT_KEEP_S } from './store.ts';
-import { BOT_VERSION, tick } from './worker.ts';
+import { tick } from './worker.ts';
 import { textOf } from './law/settings.ts';
 
 beforeEach(() => {
@@ -47,11 +47,10 @@ const greeter: ServerModule = {
     Promise.resolve({ type: 4, data: { content: `pressed ${words.join(',')}` } }),
 };
 
-test('worker: health names the version, and the commit the deploy stamped on it', async () => {
+test('worker: health names the commit the deploy stamped on it', async () => {
   const bot = await standWorker();
   assert.deepEqual(await bodyOf(await bot.call(new Request('https://bot.test/health'))), {
     ok: true,
-    version: BOT_VERSION,
     commit: '',
   });
   const stamped = await standWorker({ env: { BOT_COMMIT: 'abc123' } });

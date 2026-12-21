@@ -331,7 +331,7 @@ jobs:
           done
           echo "::error::https://bot.$DOMAIN/health never answered as this commit."
           exit 1
-  # The desktop app, released once stargrim.com answers as this commit, which serves its downloads: only when what its
+  # The desktop app, released once stargrim.com answers, which serves its downloads: only when what its
   # installers are built from changed since its last release (desktop.yml).
   desktop:
     needs: deploy

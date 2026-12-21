@@ -30,6 +30,12 @@ class DeriveTests(unittest.TestCase):
             self.assertFalse((stage / "derived/one").exists())
             self.assertTrue((stage / "derived/two/c.json").is_file())
 
+    def test_refuses_a_name_no_deriver_has(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with patch.object(derive, "derivers", return_value={"one": lambda _stage: {}}):
+                with self.assertRaises(SystemExit):
+                    derive.derive(Path(folder), ["oen"])
+
     def test_refuses_a_file_outside_its_folder(self):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(ValueError):

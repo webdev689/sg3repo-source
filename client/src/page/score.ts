@@ -457,7 +457,7 @@ export class Score {
     this.retryCueAt = Infinity;
     this.incomplete = true;
     const errors: string[] = [];
-    // `optional`: a layer the mix may leave empty, as the v3 battle loop does its merged percussion.
+    // `optional`: a layer the mix may leave empty, as a battle loop does a percussion it lacks.
     const read = async (key: string, optional = false) => {
       try {
         const sample = await bank.buffer(key);

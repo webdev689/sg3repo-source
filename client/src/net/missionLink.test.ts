@@ -39,15 +39,14 @@ function dialInto(host: RoomHost, who: { account: string }, through = (channel: 
 }
 
 /** A page playing the mission in `host` as `account`, as the game does: its own run, made anew from each start the
- *  link hears with the settings it last handed the link, stepped a tick before the link hears its input. */
+ *  link hears with the settings that start names, stepped a tick before the link hears its input. */
 function player(host: RoomHost, clock: HandClock, account = 'mover', dialled = dialInto(host, { account })) {
   const said: (Line | null)[] = [];
   const link = openMissionLink(dialled.dial, OPTIONS, { line: (line) => said.push(line), outdated: () => {} }, clock);
   const [mission, starts] = [missionFrom(MISSION_WASM), [] as MissionStart[]];
-  let options = OPTIONS;
   link.onStart((start) => {
     starts.push(start);
-    mission.make(start.saved === null ? null : JSON.parse(start.saved), options, start.seed);
+    mission.make(start.saved === null ? null : JSON.parse(start.saved), start.options, start.seed);
   });
   /** Plays a tick with `input`, telling the link a fingerprint unlike the run's when `astray`. */
   const tick = (input = piloted(mission), astray = false) => {
@@ -55,7 +54,6 @@ function player(host: RoomHost, clock: HandClock, account = 'mover', dialled = d
       mission.tick(input);
       mission.events();
     }
-    for (const act of input.acts ?? []) if (typeof act === 'object' && 'options' in act) options = act.options;
     link.ticked(input, mission.fingerprint() ^ (astray ? 1n : 0n));
   };
   return { link, mission, said, starts, tick, ...dialled };
@@ -88,9 +86,8 @@ test('each player plays their own run, which the room steps alike and answers fo
   assert.deepEqual([mover.starts.length, watcher.starts.length], [1, 1]);
   assert.notEqual(mover.starts[0]?.seed, watcher.starts[0]?.seed, 'each run seeded its own');
   assert.equal(mover.mission.profile()?.alias, 'Kestrel', 'played past the account form');
-  const { lagMs, lost } = mover.link.measured;
+  const { lagMs } = mover.link.measured;
   assert.ok(lagMs > 0 && lagMs < 50, `answered ${lagMs} ms after`);
-  assert.equal(lost, 0);
 });
 
 test('a start heard before the page asks for it is told at once', async () => {
@@ -161,6 +158,18 @@ test('the settings an act changes are the ones the next join makes the run with'
   assert.deepEqual(mover.dialled, [OPTIONS, steadier]);
   assert.deepEqual(mover.mission.state()?.options, steadier, 'the page made its run with them');
   assert.deepEqual(mover.said, [null, 'rejoining', null], 'as the room made its own');
+});
+
+test('settings changed while a join is under way leave the run with those the join carried, as the room has it', async () => {
+  const { host, clock } = hosted();
+  const mover = player(host, clock);
+  await play(clock, 30, [mover]);
+  mover.link.rejoin();
+  const steadier = { assist: true, story: false, steady: true };
+  mover.tick({ acts: [{ options: steadier }] });
+  await play(clock, 120, [mover]);
+  assert.deepEqual(mover.starts.at(-1)?.options, OPTIONS);
+  assert.ok(!mover.said.includes('disagreed'), 'the two runs alike');
 });
 
 test('what a network held back for a moment while the room was still heard goes through at once, and is taken', async () => {

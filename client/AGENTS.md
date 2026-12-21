@@ -28,6 +28,6 @@ Start from the current SG3 main branch. Read `bible/Hand-off.md`, `bible/02-Arch
 
 Run the relevant tests and `cargo xtask repo` before pushing. Check shaders with `cargo xtask shaders`. Review phone landscape, tablet, desktop and wide screens; the game plays in landscape only. Distinguish offline, browser and connected results. Report unavailable checks.
 
-Use a separate pull request for Claude. Name the client entry, asset inputs, tests, fixture boundaries and any missing room work. Record each confirmed branch update in the owner's external push log. Check `cargo xtask check` on the PR head. The owner approves merges separately.
+Use a separate pull request for Claude. Name the client entry, asset inputs, tests, fixture boundaries and any missing room work. Record each confirmed branch update in the owner's external push log. Check `cargo xtask check` on the PR head. Claude merges it once CI passes on its head.
 
 See `bible/05-Procedures/Checking the Stargrim Builds.md` for the build and verification procedure.

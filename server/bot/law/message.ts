@@ -15,7 +15,9 @@ export const LIMITS = Object.freeze({
   fieldValue: 1024,
   footer: 2048,
   author: 256,
+  /** A link as typed, and once its placeholder is filled in an embed (the welcome card's address holds its words). */
   url: 500,
+  filledUrl: 2048,
   total: 6000,
   buttons: 25,
   buttonLabel: 80,
@@ -231,9 +233,9 @@ export const fillSlots = (text: unknown, vars: Readonly<Record<string, string | 
   );
 
 /** A link once filled, if it is an https address; anything else is left out. */
-const linkOf = (text: unknown, vars: Readonly<Record<string, string>>) => {
+const linkOf = (text: unknown, vars: Readonly<Record<string, string>>, most: number = LIMITS.filledUrl) => {
   const filled = fillSlots(text, vars).trim();
-  return /^https:\/\/\S+$/.test(filled) && filled.length <= LIMITS.url ? filled : '';
+  return /^https:\/\/\S+$/.test(filled) && filled.length <= most ? filled : '';
 };
 
 /** `#rrggbb` as Discord's number. */
@@ -368,7 +370,7 @@ function buttonRows(saved: unknown, vars: Readonly<Record<string, string>>): But
     .flatMap((button): LinkButton[] => {
       const label = fillSlots(button.label, vars).trim().slice(0, LIMITS.buttonLabel);
       const emoji = emojiOf(button.emoji);
-      const url = linkOf(button.url, vars);
+      const url = linkOf(button.url, vars, LIMITS.url);
       return url && (label || emoji)
         ? [{ type: 2, style: 5, url, ...(label ? { label } : {}), ...(emoji ? { emoji } : {}) }]
         : [];

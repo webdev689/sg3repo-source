@@ -59,10 +59,12 @@ export async function decodeActor(key: string, part: Blob) {
 }
 
 // Serialize requests to bound working memory when a player cycles through
-// variants quickly. The most recent selection always wins.
+// variants quickly. The most recent selection always wins. One that fails is
+// asked for again after a pause, the usual combat pose drawn until it loads.
 let selected = '',
   loading = false,
-  failure: Error | undefined;
+  retryAt = 0;
+const retryMs = 5000;
 let active: { key: string; atlas: ActorBank } | undefined;
 
 async function decodeSelection() {
@@ -82,12 +84,12 @@ async function decodeSelection() {
 }
 
 export function actorBank(key: string) {
-  if (failure) throw failure;
   selected = key;
   if (active?.key === key) return active.atlas;
-  if (index && !loading)
+  if (index && !loading && performance.now() >= retryAt)
     void decodeSelection().catch((cause: unknown) => {
-      failure = new Error('Could not decode ' + key + ' actor', { cause });
+      retryAt = performance.now() + retryMs;
+      console.warn('Could not load ' + key + ' actor:', cause);
     });
   return undefined;
 }

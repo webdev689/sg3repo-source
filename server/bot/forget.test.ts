@@ -133,7 +133,7 @@ test('the Gateway forgets a server it is told to: its messages, members, voice s
   };
   const gateway = new BotGateway({ storage }, { BOT_DB: freshDatabase() } as unknown as Env);
   for (const guildId of ['gone', 'here']) {
-    const message = { id: `m-${guildId}`, guildId, channelId: 'c', authorId: 'u', author: 'u', files: [] };
+    const message = { id: `m-${guildId}`, guildId, channelId: 'c', authorId: 'u', author: 'u', bot: false, files: [] };
     gateway.cache.putMessage({ ...message, content: 'hi', at: 1 });
     gateway.cache.putMember(guildId, 'u', { nick: 'nick', roles: ['r'] });
     gateway.cache.putVoice(guildId, 'u', 'c', 1);

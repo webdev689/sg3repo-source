@@ -1,12 +1,12 @@
 // Patch notes: the game's, in a server, as each update comes. Each minute the file the deploy writes beside the
 // launcher is read, and the notes merged since the server's last post go to its patch notes channel, one card a pull
 // request, the notes' role mentioned once. A server's first post covers the day before it, so turning it on never
-// floods a channel with the past; a minute the site does not answer is tried again the next.
+// floods a channel with the past; a minute the site or Discord does not answer is tried again the next.
 
 import { PATCH_NOTES_URL, type PatchNote, notesAfter, notesOf } from '../../../shared/patchNoteFile.ts';
 import { COLOURS, escapeText } from '../law/message.ts';
 import { textOf } from '../law/settings.ts';
-import { type BotContext, errorWords, postTo } from '../kit.ts';
+import { type BotContext, errorWords, postIn } from '../kit.ts';
 import { type Fetch, USER_AGENT } from '../rest.ts';
 import type { ServerModule } from './module.ts';
 import { serversWith } from './stats.ts';
@@ -58,16 +58,18 @@ interface Posted {
   readonly at: number;
 }
 
-/** Posts one server's notes merged since its last post. The row is claimed first, so no run posts them twice. */
+/** Posts one server's notes merged since its last post. The row is claimed first, so no run posts them twice, and put
+ *  back to the last note posted where Discord does not answer. */
 async function postFor(context: BotContext, guildId: string, notes: readonly PatchNote[]) {
   const config = (await context.config(guildId, 'patchnotes'))?.config;
   const channel = textOf(config?.channel ?? '');
-  if (!channel) return;
+  if (!/^\d{5,25}$/.test(channel)) return;
   const posted = await context.database
     .prepare('SELECT through, at FROM patch_notes_posted WHERE guild_id = ?')
     .bind(guildId)
     .first<Posted>();
-  const fresh = notesAfter(notes, posted?.through ?? new Date(context.now() - DAY_MS).toISOString());
+  let told = posted?.through ?? new Date(context.now() - DAY_MS).toISOString();
+  const fresh = notesAfter(notes, told);
   const newest = fresh.at(-1)?.merged;
   if (!newest) return;
   const nowS = Math.floor(context.now() / 1000);
@@ -82,12 +84,20 @@ async function postFor(context: BotContext, guildId: string, notes: readonly Pat
   const role = textOf(config?.role ?? '');
   for (const [index, cards] of messagesOf(fresh.map(noteCard)).entries()) {
     const ping = role && index === 0;
-    const sent = await postTo(context.rest, channel, {
+    const sent = await postIn(context.rest, channel, {
       ...(ping ? { content: `<@&${role}>` } : {}),
       embeds: cards,
       allowed_mentions: ping ? { roles: [role] } : { parse: [] },
     });
-    if (!sent) context.log(`[bot] patchnotes: Discord refused ${guildId}'s patch notes in channel ${channel}`);
+    if (!sent.ok && sent.down) {
+      await context.database
+        .prepare('UPDATE patch_notes_posted SET through = ? WHERE guild_id = ? AND through = ?')
+        .bind(told, guildId, newest)
+        .run();
+      return;
+    }
+    told = cards.at(-1)?.timestamp ?? told;
+    if (!sent.ok) context.log(`[bot] patchnotes: Discord refused ${guildId}'s patch notes in channel ${channel}`);
   }
 }
 

@@ -26,7 +26,8 @@ class ArtTests(unittest.TestCase):
         self.assertTrue(art.table(art.TABLE.read_text(encoding="utf-8")))
 
     def test_a_line_that_names_a_file_but_does_not_read_is_refused(self):
-        for line in (ROW.replace(SHA, SHA[:63]), ROW.replace(",", ", ", 1), ROW.replace("work/", "../")):
+        for line in (ROW.replace(SHA, SHA[:63]), ROW.replace(",", ", ", 1), ROW.replace("work/", "../"),
+                     ROW.replace("'opening/film'", "film"), ROW.replace("'opening/film'", '"opening/film"')):
             with self.assertRaises(ValueError, msg=line):
                 art.table(line)
 

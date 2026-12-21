@@ -24,5 +24,5 @@ No Shores' laws on every line a player reads, on what characters say, on patch n
 
 - No Shores' terms, its example of a growth shown as a square, and its links to its own systems and decisions.
 - The longer scenes No Shores allows its first mission's story.
-- The checks that read these laws in No Shores (plain text, dialogue, patch notes, comments) and its words editor.
-  Each is a pick of its own.
+- The checks that read these laws in No Shores for plain text and dialogue, with its words
+  editor. Each is a pick of its own.

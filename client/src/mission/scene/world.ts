@@ -193,7 +193,16 @@ export function paintWorld(c: Camera) {
     }
   }
   if (outsideView && !bayCarry(run)) {
-    drawPlayer(g, run, profile.look, prefs.steady, !!profile.boostPack, undefined, !!(profile.drill && profile.steel));
+    drawPlayer(
+      g,
+      run,
+      profile.look,
+      prefs.steady,
+      !!profile.boostPack,
+      undefined,
+      !!(profile.drill && profile.steel),
+      !!profile.drill,
+    );
   }
   if (s !== 'survey') drawDestruction(exterior, t);
   stations(g, run, prefs.steady);
@@ -221,16 +230,18 @@ export function paintWorld(c: Camera) {
     if (e.kind === 'soldier') {
       // No Lattice emergence. Men enter at full height on the actual ground,
       // with the same foot anchor through a shot, fall and subsequent hits.
-      drawBleeding(g, e, t);
+      const blood = prefs.blood !== false;
+      if (blood) drawBleeding(g, e, t);
       const patrol = s === 'emerge' && e.hp > 0 ? patrolApproach(e, u) : undefined;
       const { x, z } = patrol ?? e;
       if (g.project(x, 1, z).depth < -4) continue;
       const y = hypot(x, z + 101) < 1.83 ? 0.121 : -craterDepth(x, z);
       if (e.hp <= 0) {
-        drawAftermath(g, e, y, soldierDirection(c.yaw, e.rifle?.facing ?? pi));
+        drawAftermath(g, e, y, soldierDirection(c.yaw, e.rifle?.facing ?? pi), blood);
       } else if (e.rifle) {
         Hostiles.shadow(g, 'soldier', x, y, z, enemySize.soldier);
-        drawSoldier(g, e, e.rifle, t, y + 0.018, prefs.steady, surfaceFor(run.fx)?.wounds.get(e.id)?.sites, patrol);
+        const wounds = blood ? surfaceFor(run.fx)?.wounds.get(e.id)?.sites : undefined;
+        drawSoldier(g, e, e.rifle, t, y + 0.018, prefs.steady, wounds, patrol);
       }
       continue;
     }

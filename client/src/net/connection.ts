@@ -75,7 +75,8 @@ export function outcomeOf(code: number, reason: string): Outcome {
 
 /** What the connection tells the game, and asks of it. */
 export interface Told {
-  welcomed(welcome: Welcome): void;
+  /** The room's welcome, to the hello that carried `options`. */
+  welcomed(welcome: Welcome, options: MissionOptions): void;
   stepped(stepped: Stepped): void;
   /** The settings the player's run is made with now, for the hello of each join. */
   options(): MissionOptions;
@@ -92,6 +93,8 @@ export class Connection {
   /** Which try the channel open now is: what an older one still hears is no news. */
   private generation = 0;
   private channel: Channel | null = null;
+  /** The settings the hello of the join under way carried, which the room makes the player's run with. */
+  private hello: MissionOptions;
   private welcomed = false;
   private stopped = false;
   /** Let go as away, or a wait to join again over while the tab played nothing: joined again once the player plays. */
@@ -106,7 +109,7 @@ export class Connection {
   private waitingFree = false;
 
   constructor(dial: Dial, told: Told, clock: Clock) {
-    [this.dial, this.told, this.clock] = [dial, told, clock];
+    [this.dial, this.told, this.clock, this.hello] = [dial, told, clock, told.options()];
     this.join();
   }
 
@@ -173,7 +176,8 @@ export class Connection {
         if (now()) this.closed(code, reason);
       },
     };
-    this.dial(heard, this.told.options()).then(
+    this.hello = this.told.options();
+    this.dial(heard, this.hello).then(
       (channel) => {
         if (!now()) return channel.close();
         this.channel = channel;
@@ -201,7 +205,7 @@ export class Connection {
     if (welcome.protocol !== PROTOCOL) return this.end({ next: 'reload', line: 'updated' });
     [this.welcomed, this.welcomedAt] = [true, this.clock.now()];
     this.told.said(null);
-    this.told.welcomed(welcome);
+    this.told.welcomed(welcome, this.hello);
   }
 
   private closed(code: number, reason: string): void {

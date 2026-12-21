@@ -29,13 +29,24 @@ async function built(
   return messagePayload(message, vars ?? (await slotsFor(context, guildId, user, message)), context.now());
 }
 
-/** Give a member each of the roles. */
+/** Give a member each of the roles. While Discord does not answer, they are left for the clock's next minute. */
 async function giveRoles(context: BotContext, guildId: string, userId: string, roleIds: readonly string[]) {
-  for (const roleId of roleIds.filter(Boolean))
-    await context.rest.put(`/guilds/${guildId}/members/${userId}/roles/${roleId}`, undefined, {
+  let down = false;
+  for (const roleId of roleIds.filter(Boolean)) {
+    const given = await context.rest.put(`/guilds/${guildId}/members/${userId}/roles/${roleId}`, undefined, {
       reason: 'Welcome roles',
     });
+    down ||= !given.ok && given.down;
+  }
+  if (down) await leaveFor(context, guildId, userId, nowSeconds(context));
 }
+
+/** Leave a member's roles for the clock to give once `dueAt` comes; -1 once they pass Discord's screening. */
+const leaveFor = (context: BotContext, guildId: string, userId: string, dueAt: number) =>
+  context.database
+    .prepare('INSERT OR REPLACE INTO welcome_pending (guild_id, user_id, due_at) VALUES (?, ?, ?)')
+    .bind(guildId, userId, dueAt)
+    .run();
 
 /** Post the welcome for one member: whether there was anything to post, and what Discord made of it (null if
  *  refused). */
@@ -78,10 +89,7 @@ const events: ServerModule['events'] = {
     const delay = Number(config.delayMinutes);
     if (data.pending || delay > 0) {
       const due = data.pending ? -1 : nowSeconds(context) + delay * 60;
-      await context.database
-        .prepare('INSERT OR REPLACE INTO welcome_pending (guild_id, user_id, due_at) VALUES (?, ?, ?)')
-        .bind(guildId, String(user.id), due)
-        .run();
+      await leaveFor(context, guildId, String(user.id), due);
       return;
     }
     await giveRoles(context, guildId, String(user.id), roles);

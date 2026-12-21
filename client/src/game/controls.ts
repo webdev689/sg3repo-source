@@ -73,7 +73,6 @@ export class Interaction {
 // so short and long frames, pauses and reconnects never generate a second cut.
 export class BladeInput {
   private start: number | null = null;
-  private aim = false;
 
   pad(shell: Shell, down: boolean, pressed: boolean) {
     const run = shell.run;
@@ -91,20 +90,8 @@ export class BladeInput {
     }
   }
 
-  // Keep a short heavy press even if both events arrive between ticks.
-  heavy(shell: Shell) {
-    if (shell.run?.blade?.drawn && !shell.wrist.active && !shell.quick.active && shell.playable()) this.aim = true;
-  }
-
-  take(shell: Shell) {
-    const tap = this.aim;
-    this.aim = false;
-    return tap && shell.run?.blade?.drawn && shell.playable() ? { aim: true } : {};
-  }
-
   clear() {
     this.start = null;
-    this.aim = false;
   }
 }
 
@@ -203,7 +190,6 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
   if (!shell.wrist.active) shell.pressed.add(k);
   if (!shell.wrist.active && k === 'j' && !repeat && shell.playable() && shell.run?.gun) shell.triggerTap = true;
   if (repeat) return;
-  if (k === 'k') shell.bladeInput.heavy(shell);
   if (k === 'e') return interaction(shell, 'keyboard');
   // Sprinting with Shift changes the typed symbol, but not the physical row shortcut.
   shell.action(shell.orbitalsOpen && /^Digit\d$/.test(code) ? code.slice(-1) : k);
@@ -297,10 +283,7 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
     shell.held = true;
     if (run.gun) shell.triggerTap = true;
   }
-  if (event.button === 2) {
-    shell.zoom = true;
-    shell.bladeInput.heavy(shell);
-  }
+  if (event.button === 2) shell.zoom = true;
   if (event.type === 'mouse' && !shell.locked) shell.takeLock();
   shell.cursor = [event.x, event.y];
 }
@@ -341,7 +324,6 @@ function fingerDown(shell: Shell, id: number, x: number, y: number): void {
   if (k === 'fire' && shell.quick.active) return;
   shell.touches.set(id, { k, x, y, u: x, v: y });
   if (k === 'fire') shell.triggerTap = true;
-  if (k === 'aim') shell.bladeInput.heavy(shell);
   if (k === 'e') interaction(shell, id);
   else if (button) shell.action(k);
 }
@@ -437,7 +419,6 @@ export function controls(shell: Shell, pad: Pad | null): Held {
         for (let i = 0; i < 4; i++) if (tap(i)) quick.shortcut(run, i);
       } else {
         shell.bladeInput.pad(shell, b(1), tap(1));
-        if (tap(6)) shell.bladeInput.heavy(shell);
         input.fire ||= b(7) && !shell.waitForTrigger;
         if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;
         if (tap(0) && stage.screen !== 'hub') interaction(shell, 'pad');

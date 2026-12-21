@@ -32,7 +32,7 @@ commander ([[The Commander Slots]]).
   canvas of the screen's own size that covers the screen, cut by at most 7.5% of its height at the top and the bottom
   or 5% of its width at each side, so its captions stay whole. A 32 × 18 copy of each frame (`#glow`), stretched
   smooth and dimmed, fills what it leaves, in place of bars ([[The Mission Fills Every Screen]]). Its device is the
-  opening's alone, given back before the game's thread asks for its own.
+  opening's alone, given back when it ends.
 - **From the art** ([[The Art]]): the film (VP9 WebM), the score (Ogg Vorbis) and the player's two fonts, Barlow
   Condensed and DM Mono, with their licences. The film streams by ranges.
 - **It always plays** ([[The Opening Film Always Plays, and Sharper]]). Begin starts the film from its first frame,

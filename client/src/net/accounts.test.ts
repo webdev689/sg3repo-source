@@ -20,6 +20,19 @@ interface Asked {
   readonly authorization: string | undefined;
 }
 
+/** One lock of the browser's by name, held by one tab at a time. */
+function browserLocks(): Locks {
+  const turns = new Map<string, Promise<unknown>>();
+  return (name, held) => {
+    const turn = (turns.get(name) ?? Promise.resolve()).then(held);
+    turns.set(
+      name,
+      turn.catch(() => undefined),
+    );
+    return turn;
+  };
+}
+
 /** Accounts that make guests `a`, `b`, … and know the tokens in `known`, answering each ask by `answer`. */
 function accounts(known = new Set<string>()) {
   const asked: Asked[] = [];
@@ -51,16 +64,7 @@ test('a player with no session is made a guest once, even asked for two tickets 
 test('two tabs on a first visit make one guest between them, where the browser lends them one lock', async () => {
   const store = memoryStore();
   const { asked, ask } = accounts();
-  // The browser's locks: one holder of a name at a time, across tabs.
-  const turns = new Map<string, Promise<unknown>>();
-  const locks: Locks = (name, held) => {
-    const turn = (turns.get(name) ?? Promise.resolve()).then(held);
-    turns.set(
-      name,
-      turn.catch(() => undefined),
-    );
-    return turn;
-  };
+  const locks = browserLocks();
   const tabs = [
     new AccountLink(ORIGIN, store, ask, PATIENCE_MS, locks),
     new AccountLink(ORIGIN, store, ask, PATIENCE_MS, locks),
@@ -93,6 +97,33 @@ test('a session the accounts no longer know is let go and a new guest made, once
         : Response.json({ error: 'not signed in' }, { status: 401 }),
     )) as typeof fetch;
   await assert.rejects(new AccountLink(ORIGIN, memoryStore(), refusing).ticket('probe'), SignInDown);
+});
+
+test('a tab whose session is refused takes the one another tab signed in to, and never writes over it', async () => {
+  const store = memoryStore(new Map([[`session@${ORIGIN}`, token('9')]]));
+  const signing = new AccountLink(ORIGIN, store, () => Promise.resolve(Response.json({ token: token('b') })));
+  const words = 'Your sign-in lapsed after 30 days away: sign in again.';
+  const ask = (async (_url: string, init?: RequestInit) => {
+    const authorization = (init?.headers as Record<string, string>)['Authorization'];
+    if (authorization === `Bearer ${token('b')}`) return Response.json({ ticket: 'signed-in' });
+    // The other tab signs in while this one's lapsed session is being refused.
+    assert.equal(await signing.signIn('Mariner', 'long enough'), null);
+    return Response.json({ error: words }, { status: 401 });
+  }) as typeof fetch;
+  const refused = new AccountLink(ORIGIN, store, ask);
+  assert.equal(await refused.ticket('probe'), 'signed-in');
+  assert.equal(store.kept.get(refused.key), token('b'), 'the sign-in is kept');
+  assert.equal(refused.said, null, 'signed in, so told of no lapse');
+});
+
+test('a tab whose own guest failed leaves the one another tab made', async () => {
+  const store = memoryStore();
+  const { ask } = accounts();
+  const down = (() => Promise.resolve(new Response('', { status: 502 }))) as typeof fetch;
+  const failing = new AccountLink(ORIGIN, store, down).ticket('probe');
+  await new AccountLink(ORIGIN, store, ask).ticket('probe');
+  await assert.rejects(failing, SignInDown);
+  assert.equal(store.kept.get(`session@${ORIGIN}`), token('a'));
 });
 
 test('a page told its sign-in lapsed keeps the words for the account screen, and plays on as a guest', async () => {

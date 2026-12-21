@@ -55,6 +55,7 @@ const events: Readonly<Record<string, EventHandler>> = {
     const channelId = String(data.channel_id);
     if (ignored(config, channelId)) return;
     const before = messageOf(data);
+    if (config.ignoreBots && before?.bot) return;
     const files = before?.files.length ? [{ name: 'Files', value: before.files.join('\n').slice(0, QUOTE_MAX) }] : [];
     await post(context, config, 'messageChannel', {
       title: 'Message deleted',
@@ -69,12 +70,15 @@ const events: Readonly<Record<string, EventHandler>> = {
     const channelId = String(data.channel_id);
     if (ignored(config, channelId)) return;
     const seen = (Array.isArray(data.previous) ? data.previous : []) as CachedMessage[];
-    const lines = seen
+    const told = config.ignoreBots ? seen.filter(({ bot }) => !bot) : seen;
+    const count = idsOf(data.ids).length - (seen.length - told.length);
+    if (count <= 0) return;
+    const lines = told
       .slice(0, BULK_SHOWN)
       .map((message) => `**${escapeText(message.author)}**: ${quote(message.content).slice(0, 150)}`);
-    if (seen.length > BULK_SHOWN) lines.push(`and ${seen.length - BULK_SHOWN} more`);
+    if (told.length > BULK_SHOWN) lines.push(`and ${told.length - BULK_SHOWN} more`);
     await post(context, config, 'messageChannel', {
-      title: `${idsOf(data.ids).length} messages deleted at once`,
+      title: count === 1 ? '1 message deleted' : `${count} messages deleted at once`,
       color: COLOUR.gone,
       description: `In <#${channelId}>.${lines.length ? `\n\n${lines.join('\n')}` : ''}`,
     });

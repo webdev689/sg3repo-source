@@ -104,7 +104,7 @@ export function configureCanvas(
 const MOST_TOLD = 20;
 
 /** What the device tells the game: lost, with nothing left to draw with, or an error no one caught. */
-export interface DeviceWatch {
+interface DeviceWatch {
   lost(why: string): void;
   fault(error: Error): void;
 }

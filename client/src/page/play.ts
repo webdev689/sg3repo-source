@@ -76,12 +76,6 @@ export function play(
   game.addEventListener('message', (event: MessageEvent<ToPage>) => {
     host.heard(event.data);
   });
-  // An error that reaches the page is one the game's thread could not catch: its script did not load or run. Handled
-  // here, it is not passed on to the page's window as one of the page's own.
-  game.addEventListener('error', (event) => {
-    event.preventDefault();
-    host.faulted(event.message || 'its script did not load', 'notLoaded');
-  });
   game.addEventListener('messageerror', () => host.faulted('a message from the game could not be read'));
   hearPageFaults(window, host);
   hearInput(canvas, host.input, lock, (event) => sound.heard(event));
