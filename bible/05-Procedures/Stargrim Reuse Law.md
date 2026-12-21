@@ -1,11 +1,11 @@
 ---
 type: procedure
 ---
-# Stargrim reuse law
+# Stargrim Reuse Law
 
 **Use the approved system wherever the feature appears.** This applies to gameplay, UI, animation, art,
 audio, effects, tools, previews and ports. A missing connection is an integration task.
-For every interface change, also apply [[Stargrim-UI-Consistency-Law]].
+For every interface change, also apply [[Stargrim UI Consistency Law]].
 
 ## Before building
 

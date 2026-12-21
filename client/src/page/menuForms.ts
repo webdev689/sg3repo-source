@@ -40,6 +40,9 @@ import {
   policyContents,
 } from './menuText.ts';
 
+/** A portrait whose art failed to load stays blank: the game plays on, and the page reports no fault for it. */
+const blank = () => undefined;
+
 /** One selector's control: its arrows and swatches move `config[key]` through `list`; `shown` shows what it chose,
  *  each time, and `changed` tells the game, each time the player changes it. The update it does, to call again. */
 function choose(
@@ -283,7 +286,7 @@ function wireWardrobe(root: HTMLElement, look: Look, dress: (outfit: number, hea
       current[field] = next;
       root.querySelector(`[data-piece="${field}"]`)!.textContent = options[field][next]!;
       for (const target of root.querySelectorAll<HTMLCanvasElement>('[data-command-face]'))
-        void drawCommanderFace(target, { ...look, outfit: change.outfit, headset: change.headset });
+        drawCommanderFace(target, { ...look, outfit: change.outfit, headset: change.headset }).catch(blank);
     };
   }
 }
@@ -311,7 +314,7 @@ export function wireCommander(
   if (look && dress) wireWardrobe(root, look, dress);
   if (look)
     for (const target of root.querySelectorAll<HTMLCanvasElement>('[data-command-face]'))
-      void drawCommanderFace(target, look);
+      drawCommanderFace(target, look).catch(blank);
   if (root.querySelector('#ccOpen')) inspect(root, '#cc', '.ccProfile .pHead');
   if (root.querySelector('#ccLogOpen')) inspect(root, '#ccLog', '.ccLatest');
 }
@@ -327,7 +330,7 @@ export function wireWeapon(root: HTMLElement) {
 
 export function wireStarfarer(root: HTMLElement, person: Starfarer, run: Readings) {
   for (const canvas of root.querySelectorAll<HTMLCanvasElement>('[data-star]'))
-    void drawStarfarer(canvas, person, canvas.dataset['star'] === 'body' ? 'body' : 'portrait', run);
+    drawStarfarer(canvas, person, canvas.dataset['star'] === 'body' ? 'body' : 'portrait', run).catch(blank);
   return inspect(root, '#sf', '.sfProfile .pDock,.sfProfile .pHead');
 }
 

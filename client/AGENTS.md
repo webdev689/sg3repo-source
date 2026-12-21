@@ -2,13 +2,13 @@
 
 ## Mandatory reuse
 
-Read `bible/05-Procedures/Stargrim-Reuse-Law.md` before changing any feature. Trace the approved implementation
+Read `bible/05-Procedures/Stargrim Reuse Law.md` before changing any feature. Trace the approved implementation
 and assets, connect the live actor, and demonstrate reuse in tests and the preview. Stop a substitute from shipping.
 Replacing an approved system requires the owner's explicit direction. Preserve any unrelated work.
 
 ## UI consistency
 
-Read `bible/01-Rules/Stargrim-UI-Consistency-Law.md` before any UI change. Identify the approved screen and
+Read `bible/01-Rules/Stargrim UI Consistency Law.md` before any UI change. Identify the approved screen and
 reuse its components and live data. Compare the rendered result across screen sizes and input methods.
 Include the reference, shared source, tests and visible differences in the handoff.
 

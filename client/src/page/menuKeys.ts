@@ -195,6 +195,16 @@ export function menuPad(menu: Panel, tap: (button: number) => boolean): void {
   }
 }
 
+/** Mutes or restores through the pause menu's Settings slider, so it follows and the level is kept. False when the
+ *  panel has no slider. */
+export function flipMute(menu: Panel): boolean {
+  const volume = menu.panel.querySelector<HTMLInputElement>('#volume');
+  if (!volume) return false;
+  volume.value = String(flippedVolume(Number(volume.value), menu.prefs?.restoreVolume));
+  menu.changed(volume);
+  return true;
+}
+
 /** A key pressed in the record. */
 export function recordKeys(menu: Panel, event: KeyboardEvent): void {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
@@ -207,13 +217,7 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
   };
   if (paused && ['u', 'm'].includes(key.toLowerCase())) {
     stop();
-    if (!event.repeat) {
-      const volume = menu.panel.querySelector<HTMLInputElement>('#volume');
-      if (volume) {
-        volume.value = String(flippedVolume(Number(volume.value), menu.prefs?.restoreVolume));
-        menu.changed(volume);
-      }
-    }
+    if (!event.repeat) flipMute(menu);
     return;
   }
   if (paused && ['q', 'Q', 'e', 'E'].includes(key)) {

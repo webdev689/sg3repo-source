@@ -18,7 +18,16 @@ import {
 import { readPrefs, withVolume } from '../platform/preferences.ts';
 import { faces } from '../platform/fonts.ts';
 import { MARKUP, STYLE } from './menuLook.ts';
-import { bindInventory, menuPad, PadEdges, type Panel, recordFocus, recordKeys, TAB_COUNT } from './menuKeys.ts';
+import {
+  bindInventory,
+  flipMute,
+  menuPad,
+  PadEdges,
+  type Panel,
+  recordFocus,
+  recordKeys,
+  TAB_COUNT,
+} from './menuKeys.ts';
 import { inMission } from '../platform/missionAccess.ts';
 import { commandRecord, type CommandRecord } from '../platform/commandRecord.ts';
 import { localCrew, selectedStarfarer, type Starfarer } from '../platform/starfarer.ts';
@@ -529,9 +538,13 @@ export class Menus implements Panel {
   /** M mutes on menus, U also mutes in pause. Escape and P close the pause
    *  menu, and Escape leaves a policy. */
   private action(key: string): void {
-    if (key === 'm') {
+    const paused = this.route === 'paused';
+    if ((key === 'u' && paused) || key === 'm') {
+      // In pause, wherever focus is, as from the panel itself.
+      if (paused && flipMute(this)) return;
       this.prefs = withVolume(this.prefs);
       this.send({ kind: 'prefs', prefs: this.prefs });
+      if (paused) this.keep();
     } else if (['escape', 'p', 'i'].includes(key) && this.route === 'paused') this.resume();
     else if (key === 'escape' && this.route === 'policy') this.page.getElementById('backPolicy')?.click();
   }

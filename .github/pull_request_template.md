@@ -4,7 +4,7 @@
 
 ## How it was tested
 
-<!-- For UI changes, follow bible/01-Rules/Stargrim-UI-Consistency-Law.md. Name the approved reference and shared
+<!-- For UI changes, follow bible/01-Rules/Stargrim UI Consistency Law.md. Name the approved reference and shared
 components. Include a live state change, screen sizes, input checks and any visible differences. -->
 
 ## Patch notes

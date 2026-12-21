@@ -23,7 +23,7 @@ code:
   - client/src/mission/scene/worldLoot.ts
   - client/src/mission/wrist.ts
 ---
-# Stargrim UI consistency law
+# Stargrim UI Consistency Law
 
 **The same information and action must look, read and behave consistently wherever they appear.**
 This applies to every new or revised game screen, overlay, prompt, preview and port.
@@ -32,7 +32,7 @@ Starfarer UI 05 R5, its ID card and Weapon Details are the approved references f
 ## Why
 
 Players should recognise a control, a warning or an unlock without learning a new convention on each screen.
-Follow [[Stargrim Keeps Its Interface Consistent]] and [[Stargrim-Reuse-Law]] together.
+Follow [[Stargrim Keeps Its Interface Consistent]] and [[Stargrim Reuse Law]] together.
 
 ## What to reuse
 
