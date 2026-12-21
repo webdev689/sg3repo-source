@@ -5,7 +5,7 @@ import { lootIcon } from '../platform/loot.ts';
 import { factions } from '../platform/portrait/config.ts';
 import type { RecruitBoard, RecruitCandidate } from '../platform/recruitDesk.ts';
 import { factionGlyph } from './starfarerArt.ts';
-import { badgePaths, categories, identityCard, idIcon, plainText as text } from './starfarerCard.ts';
+import { identityCard, idIcon, plainText as text, traitKind } from './starfarerCard.ts';
 
 export const icon = (path: string) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="square" stroke-linejoin="round" stroke-width="1.9" fill="none"><path d="${path}"/></svg>`;
@@ -63,17 +63,26 @@ function tile(person: RecruitCandidate, index: number, active: boolean, pinned: 
  <canvas aria-hidden="true"></canvas>${pinned ? `<span class="evPinMark">${pin}</span>` : ''}<b>${text(person.call)}</b></button>`;
 }
 
+// Holds the second row's space, so the panel keeps its height from one applicant to the next.
+const emptyRow = `<div class="evHold" aria-hidden="true">${icon('')}<span><small>&nbsp;</small><b>&nbsp;</b></span></div>`;
+
 function detail(person: RecruitCandidate) {
   const props = [
     ['Birthplace', person.birthplace],
     ['Former trade', person.job],
     ['Personality', person.personality],
   ];
+  const traits = person.traits
+    .map((trait) => {
+      const [kind, badge] = traitKind(trait.id);
+      return `<div title="${text(trait.text)}">${icon(badge)}<span><small>${kind}</small><b>${text(trait.name)}</b></span></div>`;
+    })
+    .join('');
   return `<section class="evFile" aria-label="Selected applicant">
  <div class="evName"><h3>${text(person.call)}</h3><strong>${text(person.name)}</strong><button type="button" id="sfOpen" aria-haspopup="dialog">${idIcon} View ID</button></div>
  <p class="evQuote">“${text(person.quote)}”</p>
  <div class="evDetail">${props.map(([label, value]) => `<div><small>${label}</small><b>${text(value!)}</b></div>`).join('')}</div>
- <div class="evTraits">${person.traits.map((trait, index) => `<div title="${text(trait.text)}">${icon(badgePaths[index]!)}<span><small>${categories[index]}</small><b>${text(trait.name)}</b></span></div>`).join('')}</div>
+ <div class="evTraits">${traits}${person.traits.length < 3 ? emptyRow : ''}</div>
  </section>`;
 }
 

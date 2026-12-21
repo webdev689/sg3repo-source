@@ -87,6 +87,7 @@ export const envoyStyle = `
 #envoy .evDetail b,#envoy .evTraits b{display:block;font-size:1.12em;overflow-wrap:anywhere;margin-top:.2em}
 #envoy .evTraits{display:grid;grid-template-columns:1fr 1fr;gap:.6em;margin-top:1.18em}
 #envoy .evTraits>div{display:flex;align-items:center;gap:.94em;padding:.63em 1em;background:linear-gradient(100deg,#293e52ab,#1b2b3b75);border:1px solid #38506482;box-shadow:inset 0 1px #a2d4ee0a}
+#envoy .evTraits .evHold{grid-row:2;visibility:hidden}
 #envoy .evTraits svg{width:1.74em;height:1.74em;flex:none;color:var(--light)}
 #envoy .evActions{display:flex;align-items:center;gap:.8em;min-height:3.5em;justify-content:space-between}
 #envoy .evActions p{font-size:1.04em;color:#a8bdc9}

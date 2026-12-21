@@ -98,8 +98,10 @@ function serviceRecord(soldier: Record<string, unknown>, owner: string, sources:
   )
     return null;
   const ids = categories.map((category) => soldier[category]);
-  if (!ids.every((code, index): code is string => label(code) && code[0] === 'HFTC'[index] && hasFieldSource(code)))
-    return null;
+  // An empty kind is one the Starfarer did not roll; everyone has at least one.
+  const valid = (code: unknown, index: number): code is string =>
+    code === '' || (label(code) && code[0] === 'HFTC'[index] && hasFieldSource(code));
+  if (!ids.every(valid) || !ids.some(Boolean)) return null;
   const drills = Array.isArray(soldier.drills) ? soldier.drills.filter(label) : [];
   const effects: FieldEffect[] = [];
   if (Array.isArray(soldier.effects))
@@ -111,7 +113,7 @@ function serviceRecord(soldier: Record<string, unknown>, owner: string, sources:
   // The same field calculator filters expired effects and resolves the affected limb.
   const rows = fieldSources(record).map((entry) => sources.find((source) => source.id === entry.id) ?? entry);
   const traits = rows.filter((entry) => ids.includes(entry.id));
-  if (traits.length !== categories.length) return null;
+  if (traits.length !== ids.filter(Boolean).length) return null;
   const injuries: InjuryEntry[] = [];
   if (row(soldier.injuries))
     for (const [title, total] of Object.entries(soldier.injuries)) {

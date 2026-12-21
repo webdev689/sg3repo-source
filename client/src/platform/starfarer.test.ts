@@ -66,6 +66,15 @@ test('A Starfarer has a birthplace of their own, separate from posting and forme
   assert.equal(starfarerRecord({ ...vale, birthplace: undefined }, 'Mercer')?.birthplace, 'Unrecorded');
   assert.equal(starfarerRecord({ ...vale, birthplace: '   ' }, 'Mercer')?.birthplace, 'Unrecorded');
 });
+test('A Starfarer may lack any kind of trait, but not all of them', () => {
+  const lone = starfarerRecord({ ...vale, handling: '', skill: '', conditioning: '' }, 'Mercer');
+  assert.deepEqual(
+    lone?.traits.map((trait) => trait.name),
+    ['Buddy System'],
+  );
+  assert.equal(starfarerRecord({ ...vale, handling: '', skill: '', habit: '', conditioning: '' }, 'Mercer'), null);
+  assert.equal(starfarerRecord({ ...vale, habit: undefined }, 'Mercer'), null);
+});
 test('Live Relay data wins over initial squad order and the local trait descriptions', () => {
   assert.equal(selectedStarfarer(crew, 'Mercer')?.name, vale.name);
   const updated = { id: 'H2', name: 'Patient', text: 'Updated field tuning.' };
