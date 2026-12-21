@@ -1,5 +1,5 @@
 // Sol Court, the field calculator and the Starfarer ID read the same descriptions.
-// Effects are applied only while they have deployments left. The four permanent traits stay in roster order.
+// Effects are applied only while they have deployments left. The one to four permanent traits stay in roster order.
 export interface FieldEffect {
   id: string;
   remaining: number;

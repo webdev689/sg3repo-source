@@ -39,6 +39,14 @@ test('each envoy presents the correct ward, six portraits and the selected Starf
   }
 });
 
+test('a trait keeps its own kind beside it when the applicant lacks the kinds before it', () => {
+  const board = browseRecruitBoard(data.commander, factions[0], day);
+  const person = { ...board.candidates[0]!, traits: [{ id: 'T1', name: 'Buddy System', text: 'Near.' }] };
+  const sheet = applicants(data, { ...board, candidates: [person] }, 0);
+  assert.equal(sheet.match(/<small>Habit<\/small>/g)?.length, 2, 'on the counter and the ID');
+  assert.doesNotMatch(sheet, /<small>Handling<\/small>/);
+});
+
 test('the counter explains closed recruitment and shows payment options only for an eligible crew', () => {
   const list = browseRecruitBoard(data.commander, factions[0], day);
   const board = { ...list, pledge: list.faction };

@@ -179,6 +179,7 @@ and its current list without hiring anyone. Use the separate Recruit action to s
 an existing offer or replacement. A new local crew starts with 400 Credits and eight berths. Each new
 Starfarer receives field equipment and fills an open squad slot, or joins the reserve when four are assigned.
 The portraits, traits, service record and birthplace use the same projections and ID as the mission menu.
+Each new arrival rolls one to four traits, at most one of each kind ([[A Starfarer Rolls One to Four Traits]]).
 
 Sol Court uses the Studio Recruits v2 generator and the commander's portable crew save. Each list starts
 with six applicants. At midnight UTC the two longest-waiting unpinned applicants leave and new arrivals
