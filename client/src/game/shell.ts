@@ -1,7 +1,7 @@
 // Maps controls, menus and sound hooks to the mission clock. Input is read in controls.ts,
 // and the room applies each change to the run on the next tick.
 import { rescueCanMove, rescueStep } from '../mission/scene/rescueGuide.ts';
-import { Interaction } from './controls.ts';
+import { Interaction, WheelGesture } from './controls.ts';
 import { OrbitDialogue, originalCall } from '../mission/dialogue.ts';
 import { pickupCue } from '../mission/loot.ts';
 import { Wrist, type WristKey } from '../mission/wrist.ts';
@@ -65,6 +65,7 @@ export class Shell {
   padMode = false;
   readonly wrist = new Wrist();
   readonly quick = new QuickCall();
+  readonly wheel = new WheelGesture();
   get orbitalsOpen() {
     return this.quick.open;
   }

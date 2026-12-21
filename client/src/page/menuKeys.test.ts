@@ -90,6 +90,17 @@ function press(menu: Panel, key: string, more: Record<string, unknown> = {}) {
   return kept;
 }
 
+test("a keydown with no key, as Chrome's autofill sends in the sign-in form, does nothing", () => {
+  for (const route of ['account', 'paused'] as const) {
+    const { menu, done } = menuOn(route);
+    assert.equal(
+      press(menu, undefined as unknown as string, { target: { type: 'password', getAttribute: () => null } }),
+      false,
+    );
+    assert.deepEqual(done, []);
+  }
+});
+
 test('in the pause menu, Q and E turn the tabs, M mutes and restores, Escape, I and P resume, each once a press', () => {
   const { menu, done, volume } = menuOn('paused', 1);
   assert.ok(press(menu, 'q'));

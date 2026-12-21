@@ -208,7 +208,8 @@ export function flipMute(menu: Panel): boolean {
 /** A key pressed in the record. */
 export function recordKeys(menu: Panel, event: KeyboardEvent): void {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
-  const { key } = event;
+  // Chrome's autofill sends a keydown with no key.
+  const key = event.key ?? '';
   const target = event.target as HTMLElement;
   const paused = menu.route === 'paused';
   const stop = () => {

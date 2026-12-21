@@ -31,6 +31,16 @@ test('the safe area, given in CSS pixels, keeps each edge clear of a notch and a
   assert.deepEqual(edges(side), { l: 52, t: 0, r: 115, b: -23, x: 84, y: 0, w: 935, h: 432 });
 });
 
+test("a screen far wider than any monitor stays within WebGPU's widest texture", () => {
+  // Devtools docked large below a 1080p window.
+  assert.deepEqual(
+    [screenOf({ width: 1920, height: 100, ratio: 1 }).width, screenOf({ width: 3440, height: 180, ratio: 1 }).width],
+    [8192, 8192],
+  );
+  // A 32∶9 monitor keeps its own shape.
+  assert.equal(screenOf({ width: 5120, height: 1440, ratio: 1 }).width, 1536);
+});
+
 test('a canvas with no size yet, or taller than wide, is the reference', () => {
   assert.deepEqual(screenOf({ width: 0, height: 0, ratio: 2 }), REF_SCREEN);
   assert.deepEqual(screenOf({ width: 100, height: 50, ratio: 0 }), REF_SCREEN);

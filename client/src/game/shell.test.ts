@@ -74,6 +74,20 @@ test("keys between ticks are the next tick's acts, taken once; a key held repeat
   assert.deepEqual(shell.take(), { acts: ['switch'] }, 'the wheel switches in play');
 });
 
+test("a trackpad's swipe, a turn each frame, switches the gun once; a sideways one never", () => {
+  const { shell } = shellAt('search');
+  const turn = (dx: number, dy: number, timeS: number) =>
+    hear(shell, [{ kind: 'wheel', dx, dy }], VIEW, undefined, timeS);
+  for (let frame = 0; frame < 30; frame++) turn(0, 3, 10 + frame / 60);
+  assert.deepEqual(shell.take(), { acts: ['switch'] }, 'one switch for the swipe');
+  for (let frame = 0; frame < 30; frame++) turn(12, 0, 11 + frame / 60);
+  assert.deepEqual(shell.take(), {}, 'a sideways swipe switches nothing');
+  turn(0, -1, 12);
+  assert.deepEqual(shell.take(), {}, "a pixel's jitter switches nothing");
+  turn(0, 40, 12.5);
+  assert.deepEqual(shell.take(), { acts: ['switch'] }, 'after a quiet, the next gesture switches again');
+});
+
 test('acts past what the room takes in one tick, 256 bytes of JSON, wait for the next; one alone is taken', () => {
   const { shell } = shellAt('search');
   const asked = Array.from({ length: 60 }, (_unused, index): MissionAct => (index % 2 ? 'use' : 'reload'));

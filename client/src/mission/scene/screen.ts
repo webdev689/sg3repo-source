@@ -17,6 +17,11 @@ export interface Screen {
   readonly safe: readonly [number, number, number, number];
 }
 
+/** The widest screen: WebGPU's widest texture where a device asks for no more, as the game's does, which the world, its
+ *  depth and the Keel are drawn at. A canvas wider than about 19∶1 shows it stretched, where such a screen drew
+ *  nothing. */
+const WIDEST = 8192;
+
 /** The reference's own screen. */
 export const REF_SCREEN: Screen = { ...REF, safe: [0, 0, 0, 0] };
 
@@ -27,7 +32,7 @@ export function screenOf(view: View): Screen {
   const shape = view.width / view.height;
   if (!(shape >= 1 && Number.isFinite(shape) && view.ratio > 0)) return REF_SCREEN;
   const wider = shape >= REF.width / REF.height;
-  const width = wider ? Math.round(REF.height * shape) : REF.width;
+  const width = wider ? Math.min(Math.round(REF.height * shape), WIDEST) : REF.width;
   const height = wider ? REF.height : Math.round(REF.width / shape);
   // Logical pixels to a CSS pixel, as the canvas spans the screen.
   const scale = (width * view.ratio) / view.width;
