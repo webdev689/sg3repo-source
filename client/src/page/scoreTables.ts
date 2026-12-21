@@ -49,7 +49,7 @@ export const CUE_FADE: Readonly<Record<string, number>> = {
 /** Each cue's level. */
 // prettier-ignore
 export const WEIGHTS: Readonly<Record<string, number>> = {
-  pumps: 0.26, quarantine: 0.51,
+  pumps: 0.74, quarantine: 0.68,
   title: 0.72, survey: 0.56, wreck: 0.93, signal: 1, identity: 0.77, hunt: 0.67, bulwark: 0.69, sky: 0.88, siege: 0.68,
   arrival: 0.86, aftermath: 0.84, release: 0.84,
 };
@@ -62,10 +62,11 @@ export const SPACE: Readonly<Record<string, string>> = {
 };
 /** The cues heard inside the wreck: moving between two of them keeps the same encounter's music. */
 export const INTERIOR: ReadonlySet<string> = new Set(['signal', 'hunt', 'pumps', 'quarantine', 'triage', 'ossuary']);
-// Reuse approved prints. Keep the same hunt loop running through the pump
-// fight, then bring the opening wreck motif back under the recorders.
-/** The cues that play another's recordings, by the cue whose they are. */
-export const TAKES: Readonly<Record<string, string>> = { pumps: 'hunt', quarantine: 'wreck' };
+// Two passage cues that used to repeat Hunt and Wreck. Neither has a combat stem.
+export const PASSAGES: Readonly<Record<string, 'v6/signal' | 'v6/wreck'>> = {
+  pumps: 'v6/signal',
+  quarantine: 'v6/wreck',
+};
 /** The cues with no lead of their own, only their room. */
 export const SILENT: readonly string[] = ['triage', 'ossuary'];
 /** How much of the effects each room sends back as echoes. */

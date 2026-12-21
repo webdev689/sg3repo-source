@@ -2,6 +2,7 @@
 // Facing, gait and action time remain separate axes, including during recoil.
 import type { Gun } from '../run.ts';
 import type { Ramp } from './look.ts';
+import { combatWords, garment, type Dressing } from './outfit.ts';
 
 const actions = [
   'Ready',
@@ -45,6 +46,7 @@ export interface FieldAtlas<Key extends string = Gun, Action extends string = Fi
     head: Uint32Array,
     skin: Ramp,
     visibleHead?: Uint8Array,
+    dress?: Dressing,
   ): FieldCell;
 }
 
@@ -54,6 +56,7 @@ interface Directory<Key extends string, Action extends string> {
   count: number;
   rows: number;
   colours: number;
+  joints: number;
 }
 
 interface Chunk<Action extends string> {
@@ -61,6 +64,7 @@ interface Chunk<Action extends string> {
   frames: Uint32Array;
   rows: Uint16Array;
   palette: Uint32Array;
+  joints: Int16Array;
 }
 
 const guns: readonly Gun[] = ['Crimson', 'Dorset', 'Jovian', 'Saturnian', 'Gatling'];
@@ -93,14 +97,17 @@ function open<Key extends string, Action extends string>(
         throw Error('Incomplete combat clip');
       total += 8 * (strides + 1) * ms.length;
     }
-    if (gun !== directory.gun || count !== total || !colours) throw Error('Invalid combat rig');
+    if (gun !== directory.gun || count !== total || !colours || directory.joints !== combatWords)
+      throw Error('Invalid combat rig');
     const frames = new Uint32Array(data, offset, count * 81);
     offset += frames.byteLength;
     const rows = new Uint16Array(data, offset, directory.rows);
     offset += rows.byteLength;
     const palette = new Uint32Array(data, offset, colours * 3);
     offset += palette.byteLength;
-    chunks[gun] = { clips, frames, rows, palette };
+    const joints = new Int16Array(data, offset, count * combatWords);
+    offset += joints.byteLength;
+    chunks[gun] = { clips, frames, rows, palette, joints };
   }
   if (offset !== data.byteLength) throw Error('Unexpected combat atlas size');
   return chunks;
@@ -165,12 +172,14 @@ export function combatBank<Key extends string, Action extends string>(
     socket(gun, action, dir, step, index) {
       return socket(gun, frame(gun, action, dir, step, index));
     },
-    cell(gun, action, dir, step, index, head, skin, visibleHead) {
+    cell(gun, action, dir, step, index, head, skin, visibleHead, dress) {
       visibleHead?.fill(0);
-      const { frames, rows, palette } = chunks[gun];
+      const { frames, rows, palette, joints } = chunks[gun];
       let at = frame(gun, action, dir, step, index);
+      const pose = (at / 81) * combatWords;
       const muzzle = socket(gun, at++);
-      const pixels = new Uint32Array(96 * 80);
+      const pixels =
+        dress?.(joints.subarray(pose, pose + combatWords), dir, action === 'Sprint') ?? new Uint32Array(96 * 80);
       const tones = skin.map(tone);
       for (let y = 0; y < 80; ++y) {
         let row = frames[at++]!;
@@ -180,14 +189,21 @@ export function combatBank<Key extends string, Action extends string>(
         const end = dst + (run >> 8);
         while (dst < end) {
           const pos = rows[row++]! * 3;
-          const marker = palette[pos + 1]!;
+          const tag = palette[pos + 1]!;
+          const marker = tag & (garment - 1);
           // A bare temple can expose the forearm under a raised weapon.
           const shade = marker > 7 ? marker >>> 16 : marker;
           const face = marker > 7 && head[marker & 65535];
           if (face && visibleHead) visibleHead[dst] = 1;
-          const custom = face || (shade && tones[shade - 1]);
+          // Keep the exact depth-visible hands, firearm and effects. Clear
+          // the old soldier's outline wherever the recruit's cut is narrower.
+          const cloth = dress && tag & garment;
+          const custom = face || (cloth ? pixels[dst] : shade && tones[shade - 1]);
           const fx = palette[pos + 2]!;
-          pixels[dst++] = custom ? (fx ? over(custom, fx) : custom) : palette[pos]!;
+          if (custom) pixels[dst] = fx ? over(custom, fx) : custom;
+          else if (cloth) pixels[dst] = fx;
+          else if (palette[pos]) pixels[dst] = palette[pos]!;
+          dst++;
         }
       }
       return { pixels, muzzle };

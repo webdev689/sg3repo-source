@@ -61,6 +61,7 @@ const base = live.create(key, { tone: 2 });
 const map = live.create(key, { tone: 2, uv: true });
 const contrast = live.create(key, { tone: 5 });
 const frames = new Uint32Array(81 * count);
+const joints = new Int16Array(30 * count);
 const palette = [];
 const colours = new Map();
 const rows = [0];
@@ -68,13 +69,13 @@ const dictionary = new Map();
 
 // A palette entry stores native RGBA, a Commander head coordinate or skin
 // ramp index, and any muzzle flash or vapour that passes in front of it.
-function colour(pixel, body, marker, other, bodyFx, headFx) {
+function colour(pixel, body, marker, other, bodyFx, headFx, cloth) {
   const x = marker & 255,
     y = (marker >> 8) & 255;
   const head = marker >>> 16 === 65535 && x >= 40 && x <= 56 && y >= 11 && y <= 25;
   // Compare unoccluded passes to avoid recolouring contact shadows on the armour.
   const shade = body && body !== other ? 1 + Math.min(6, Math.round((body & 255) / 40)) : 0;
-  const uv = head ? (x + 96 * y) | (shade << 16) : shade;
+  const uv = (head ? (x + 96 * y) | (shade << 16) : shade) | (cloth << 20);
   // A rear-facing muzzle may be in front of the collar but behind the head.
   // Use the depth pass for the surface that will receive the light.
   const after = head ? headFx : bodyFx;
@@ -93,6 +94,10 @@ const line = new Uint16Array(97);
 const bytes = Buffer.from(line.buffer);
 function record(frame, state) {
   const cell = base.cell(state);
+  const { spine, arms, cloth } = cell.outfit;
+  const pose = [...spine, ...arms];
+  if (!cloth || pose.length !== 30 || !pose.every(Number.isFinite)) throw Error('Missing outfit joints: ' + key);
+  joints.set(pose.map((v) => Math.round(v * 64)), frame * 30);
   const [x, y] = cell.anchor[0];
   if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x >= 96 || y < 0 || y >= 80)
     throw Error('Invalid weapon socket ' + JSON.stringify({ key, state, x, y }));
@@ -114,7 +119,7 @@ function record(frame, state) {
     while (!pixels[right - 1] && !mask[right - 1]) --right;
     line[0] = (left - start) | ((right - left) << 8);
     for (let i = left; i < right; ++i)
-      line[1 + i - left] = colour(pixels[i], cell.frame[i], mask[i], other[i], cell.after[i], projected.after[i]);
+      line[1 + i - left] = colour(pixels[i], cell.frame[i], mask[i], other[i], cell.after[i], projected.after[i], cloth[i]);
     const length = 1 + right - left;
     const id = bytes.toString('latin1', 0, length * 2);
     let offset = dictionary.get(id);
@@ -134,9 +139,9 @@ for (const { start, ms, moving, pose } of Object.values(clips)) {
         record(frame++, { dir, step: Math.max(0, step), moving: step >= 0, ...pose(i, step >= 0) });
 }
 if (rows.length & 1) rows.push(0);
-const meta = JSON.stringify({ gun, clips, count, rows: rows.length, colours: colours.size });
+const meta = JSON.stringify({ gun, clips, count, rows: rows.length, colours: colours.size, joints: 30 });
 const header = Buffer.alloc(4 + Math.ceil(meta.length / 4) * 4, 32);
 header.writeUInt32LE(header.length);
 header.write(meta, 4);
-for (const chunk of [header, frames, new Uint16Array(rows), new Uint32Array(palette)])
+for (const chunk of [header, frames, new Uint16Array(rows), new Uint32Array(palette), joints])
   process.stdout.write(Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength));

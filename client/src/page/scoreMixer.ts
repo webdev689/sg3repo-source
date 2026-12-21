@@ -223,8 +223,7 @@ export function fadeOut(old: Loop, t: number, duration: number): void {
   old.src.stop(t + duration + 0.015);
 }
 
-// Fade the final bar into the room. Pumps keeps Hunt's sources in phase at zero gain,
-// so combat can interrupt the fade or return later without restarting either layer.
+// Fade the last bar of a finite cue into its room.
 export function lastBar(loop: Loop, end: number): void {
   const level = loop.gain.gain;
   level.setValueAtTime(loop.base, Math.max(loop.settled, end - 2.4));

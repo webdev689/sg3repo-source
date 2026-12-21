@@ -24,7 +24,7 @@ import {
   MOST_VOICES,
   SILENT,
   SPACE,
-  TAKES,
+  PASSAGES,
   VARIATION,
   WEIGHTS,
   Wobble,
@@ -447,10 +447,10 @@ export class Score {
       room = SPACE[name];
     if (!audio || !buses || !bank || !room || this.paused || (name === this.current && !this.incomplete)) return;
     const ticket = ++this.seq;
-    const take = TAKES[name] ?? name;
+    const phrase = PASSAGES[name];
     const silence = SILENT.includes(name) || this.played;
-    const combat = ['hunt', 'siege', 'bulwark'].includes(take);
-    const id = 'orbit.score.' + take;
+    const combat = ['hunt', 'siege', 'bulwark'].includes(name);
+    const id = 'orbit.score.' + name;
     const stillHere = () => ticket === this.seq && !this.paused;
     const repairing = name === this.current;
     this.retryCueAt = Infinity;
@@ -468,7 +468,7 @@ export class Score {
       }
     };
     const begin = audio.currentTime + 0.012;
-    const lead = silence ? Promise.resolve(undefined) : read(id + '.0');
+    const lead = silence ? Promise.resolve(undefined) : read(phrase ?? id + '.0');
     // The flight over Raum plays the studio's outdoor loop. Every other room keeps its v3 take.
     const bed = read(name === 'survey' ? SURVEY_ROOM : 'orbit.room.' + room);
     bank.ahead(name);
@@ -516,16 +516,15 @@ export class Score {
       const t = this.epoch + phase;
       const fade = CUE_FADE[name] ?? (silence ? 1.6 : 0.55);
       if (music && !this.played) {
-        // Only the flight over Raum plays its phrase once. Every other cue repeats.
-        const finish = name === 'survey' ? this.finish : undefined;
+        // The flight over Raum and the two passages play their phrase once. Every other cue repeats.
+        const finish = name === 'survey' || phrase ? this.finish : undefined;
         this.track = blend(audio, this.track, music, buses.score, 0.58 * (WEIGHTS[name] ?? 1), t, fade, phase, finish);
       } else if (this.track) {
         // Do not carry a boss theme into the aftermath when a file is missing.
         fadeOut(this.track, t, fade);
         this.track = null;
       }
-      const sameDrums = (name === 'hunt' && this.current === 'pumps') || (name === 'pumps' && this.current === 'hunt');
-      if (this.intensity && !repairing && !sameDrums) {
+      if (this.intensity && !repairing) {
         fadeOut(this.intensity, t, Math.min(fade, 0.58));
         this.intensity = null;
       }
@@ -544,17 +543,7 @@ export class Score {
           }
           const when = Math.max(t, audio.currentTime + 0.003);
           const offset = phase + (when - t);
-          this.intensity = blend(
-            audio,
-            this.intensity,
-            sample,
-            buses.score,
-            name === 'pumps' ? 0.17 : 0.35,
-            when,
-            fade,
-            offset,
-          );
-          if (name === 'pumps') return;
+          this.intensity = blend(audio, this.intensity, sample, buses.score, 0.35, when, fade, offset);
           const level = this.intensity.gain.gain;
           if (when - this.lastAction < 1.6) level.setTargetAtTime(0.46 * sample.gain, when + fade, 0.12);
           level.setTargetAtTime(0.075 * sample.gain, when + fade + 1.85, 0.82);

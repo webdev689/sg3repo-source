@@ -7,6 +7,11 @@ from pathlib import Path
 import subprocess
 import zlib
 
+if __package__:
+    from .derive_field import garments
+else:
+    from derive_field import garments
+
 RIG_SHA256 = '4eff7450c61d58a1506bbc00ee5a1fecb3f3c5fb1a07125aab4c28be471e8eaf'
 GUNS = (
     'Claret', 'Sanguine', 'Rouge', 'Insurgent', 'Carmine',
@@ -54,7 +59,7 @@ def program(html: bytes) -> bytes:
     encoder = encoder.replace(b'start, ms, moving, pose', b'start, ms, moving, pose, strides')
     encoder = encoder.replace(b'(moving ? 12 : 0)', b'strides')
     encoder = encoder.replace(b'pose(i, step >= 0)', b'pose(i, step)')
-    return source + b'\n' + adapter + b'\n' + encoder + b'\n})();\n'
+    return garments(source) + b'\n' + adapter + b'\n' + encoder + b'\n})();\n'
 
 
 def keys():
