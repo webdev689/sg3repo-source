@@ -404,10 +404,8 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     reset,
     draw,
     canBoard: () => readyToBoard,
-    release() {
-      for (const icon of art) icon?.close();
-      scene.release();
-    },
+    // The route keeps this court for the next visit, and the HUD draws the emblems again then, so they stay open.
+    release: () => scene.release(),
     guide: (target: number) => guide.follow(player, target),
   };
 }

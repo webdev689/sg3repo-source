@@ -54,7 +54,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   shows Starfarer only on a deployment. The Orbitals menu draws the Gatling from its inventory art. The chart's
   faction control, Lattice activity, travel and deployment still need the room. The deploy bakes the bridge and chart
   from the Keel Yard and Conquest v3 packs ([[Checking the Stargrim Builds]]), rebuilt byte for byte offline. Checked
-  on four screens headless; the bridge and chart not walked here, nor on a real device.
+  on four screens headless; the bridge and chart not walked here, nor on a real device. Outside a deployment the
+  medkit slot and buff tiles still show but open nothing, and a key held while the chart closes is heard only once
+  pressed again.
 
 - **The workflow from now on**: the owner builds in ChatGPT and sends its pull requests over, and Claude integrates each
   ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[Integrating a ChatGPT Pull Request]]), settling where
