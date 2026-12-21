@@ -146,6 +146,16 @@ function soldierIndex(view: DataView, count: number) {
   return { icon, rows };
 }
 
+// Attacks move on a 15 fps clock, the owner wanting them choppier: each pose a swing or its settle reaches holds for
+// 66 ms, for the hands and the eased view alike. The room's timing is untouched.
+const HOLD = 66;
+export function held(state: BladeState, length: number | undefined): BladeState {
+  let shown = state;
+  if (length) shown = { ...shown, p: (Math.floor((shown.p * length) / HOLD) * HOLD) / length };
+  if (shown.settleMs !== undefined) shown = { ...shown, settleMs: Math.floor(shown.settleMs / HOLD) * HOLD };
+  return shown;
+}
+
 export function bladeAtlas(buffer: ArrayBuffer) {
   const length = new DataView(buffer).getUint32(0, true);
   const table = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length))) as Directory;
@@ -228,5 +238,6 @@ export function bladeAtlas(buffer: ArrayBuffer) {
       soldierRamp(side, hand, hand === 6 ? skin : hand, foundry, steady, gun),
     mount: third,
     contact: (clip: Clip, dir: number) => table.timing[clip]?.contact[dir],
+    stepped: (state: BladeState) => held(state, table.timing[state.action]?.length),
   };
 }

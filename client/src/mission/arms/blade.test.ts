@@ -7,7 +7,7 @@ import { inflateSync } from 'node:zlib';
 import type { BladeState } from '../../platform/armory.ts';
 import { ART } from '../../platform/art.ts';
 import { bladeTravel, bladeView } from './blade.ts';
-import { bladeAtlas } from './bladeAtlas.ts';
+import { bladeAtlas, held } from './bladeAtlas.ts';
 
 const move = (action: BladeState['action'], p: number): BladeState => ({
   action,
@@ -53,6 +53,21 @@ test('blade edges stay outside every screen and a cut lines up with the eye', ()
     assert.deepEqual(end, bladeView(edge, { ...move('light2', 0), linkIn: true }));
     assert.deepEqual(end, bladeView(edge, { ...move('idle', 0), settle: 'light1', settleMs: 0 }));
   }
+});
+
+test('an attack and its settle hold each pose for 66 ms; idle, draw and sheathe stay as the room sends them', () => {
+  const shown = (ms: number) => held(move('light1', ms / 420), 420).p * 420;
+  assert.deepEqual(
+    [0, 65, 66, 131, 132, 419].map((ms) => Math.round(shown(ms))),
+    [0, 0, 66, 66, 132, 396],
+  );
+  const tail = { ...move('idle', 0), settle: 'light1' as const };
+  assert.deepEqual(
+    [0, 65, 66, 124].map((settleMs) => held({ ...tail, settleMs }, undefined).settleMs),
+    [0, 0, 66, 66],
+  );
+  const draw = move('draw', 0.37);
+  assert.equal(held(draw, undefined), draw);
 });
 
 const stage = process.env.STARGRIM_REFERENCE;
@@ -126,6 +141,26 @@ if (stage) {
         linked = sample({ ...state, [join]: true });
       assert.notEqual(linked.key, plain.key);
       assert.notEqual(linked.row, plain.row);
+    }
+    // Every swing changes pose only on the 66 ms clock, so it shows fewer of its cels than the art has.
+    for (const [clip, length, cels] of [
+      ['quick', 510, 16],
+      ['light1', 420, 16],
+      ['light2', 390, 16],
+      ['light3', 550, 20],
+      ['heavy', 950, 24],
+      ['sprint', 650, 20],
+      ['aerial', 790, 24],
+    ] as const) {
+      const poses = new Set<number>();
+      let last = -1;
+      for (let ms = 0; ms < length; ms++) {
+        const { index } = sample(atlas.stepped(move(clip, ms / length)));
+        if (index !== last) assert.equal(ms % 66, 0, clip + ' changes pose at ' + ms + ' ms');
+        last = index;
+        poses.add(index);
+      }
+      assert.ok(poses.size < cels, clip);
     }
     const tail = { ...move('idle', 0), settle: 'light1' as const, settleMs: 75 };
     assert.equal(sample(tail).index, 14);

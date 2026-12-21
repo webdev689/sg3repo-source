@@ -59,6 +59,7 @@ with the Honorblade.
   click strikes, **K** or a right click strikes heavy, **L** lunges, **N** plunges and **Z** sheathes. A pad taps or
   holds B, with RT and LT, and sprint and air attacks on RT. Touch uses the strip's hit areas and buttons that follow
   what the player can do. With a boost pack on, only the quick cut is left. **F** stays Utility.
+  Attacks are drawn on a 15 fps clock ([[Melee Attacks Look Choppier]]), `held()` in `bladeAtlas.ts`.
 - **The art** comes from the `armory` pack, volume 13 on the handoff's release: `derive_armory.py` and its Node and
   Python companions bake the weapons, icons, sights, cues, blade and third-person actors into `derived/armory/`,
   which the art Worker serves. Only the fitted sight is fetched.
