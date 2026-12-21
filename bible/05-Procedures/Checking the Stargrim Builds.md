@@ -38,7 +38,7 @@ A local fixture can supply room inputs for a preview. Keep gameplay decisions wi
 3. Test the changed code and shaders as in [[Running the Checks]]. For atlas layers, run
    `node --test client/src/gpu/spriteBatch.test.ts`. The pixel test needs a WebGPU device. Node without one
    reports that test as skipped. The packing and buffer tests run without graphics hardware.
-4. Check all five screen layouts in [[Integrating a ChatGPT Pull Request]]. Say which paths ran offline,
+4. Check every screen layout in [[Integrating a ChatGPT Pull Request]]. Say which paths ran offline,
    in a browser or against a live room. Include the data the room must supply and how to repeat the checks.
 
 ## Play the expanded introduction
@@ -236,5 +236,5 @@ Check a canceled reload, a completed reload, a change of surface and a skipped a
 ## Check the full game
 
 For the integration, check the full route from title to extraction, a returning player, checkpoint recovery,
-touch and controller input, and all four Panther seats. Repeat on phone in both orientations, tablet and desktop.
+touch and controller input, and all four Panther seats. Repeat on a phone held sideways, a tablet and a desktop.
 The reference checks alone cannot verify these paths in the online game.

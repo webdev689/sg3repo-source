@@ -13,7 +13,7 @@ seventeen hull contacts. The owner's Freesound picks play for the other two
 ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]).
 
 The offline instruments generate 217 WAV masters from code. The six speech takes use
-the game’s own `client/src/page/blurbVoice.ts` and `blurbPlan.ts`. The build reads
+the game’s own `client/src/page/blurbVoice.ts` and `client/src/platform/blurbPlan.ts`. The build reads
 no recordings and needs no release download. It leaves the game and its asset stage
 untouched. The approved kit still supplies the encoded runtime assets and audition edits.
 
