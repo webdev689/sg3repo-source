@@ -1,10 +1,11 @@
+import { kit, metal } from './conquestSurface.ts';
 // Membership comes from the campaign. Neighbouring plates, and even entire
 // bands, can belong to different systems. Raum is in Keel but has no plate.
 import type { Bounds, ChartState, Paint, System, World, XY } from './conquestTypes.ts';
 
 const { min, max, round, cos, sin, PI } = Math;
 const clamp = (value: number, low: number, high: number) => min(high, max(low, value));
-const GOLD = '#ffce84';
+const GOLD = kit.gold;
 const tints = ['#80e0ea', '#bbb2ff', '#8ae1b8'];
 export interface Group {
   star: System;
@@ -44,7 +45,7 @@ interface Arrangement {
 
 export function systemLayout(state: ChartState, box: Bounds): Arrangement {
   const { x, y, w, h } = box;
-  const margin = w < 585 || h < 400 ? 44 : 56;
+  const margin = w < 585 || h < 400 ? 44 : 63;
   const inner = { x, y: y + margin, w, h: h - 2 * margin };
   if (!state.data.systems.length || inner.h < 95) return { map: box, key: inner, mode: 'none' };
   if (state.level === 0 && w >= 670 && inner.h >= 520) {
@@ -142,9 +143,9 @@ export function callout(
     if (!clear(x, y, half, height)) continue;
     const tint = mark.hovered ? GOLD : (group?.ink ?? '#d5ebfc');
     if (across && down) paint.line(mark.x, mark.y, x, y, tint + '86');
-    paint.rect(x - half, y - height, half * 2, height * 2, '#05141dec');
+    metal(paint, x - half, y - height, half * 2, height * 2, 'socket');
     paint.rect(x - half, y - height, 2, height * 2, tint);
-    paint.text(mark.world.name, x, y, size, mark.hovered ? GOLD : '#edfaff', 'mono', 'center');
+    paint.text(mark.world.name, x, y, size, mark.hovered ? GOLD : '#edfaff', 'signal', 'center');
     obstacles.push({ x: x - half, y: y - height, w: half * 2, h: height * 2 });
     break;
   }
@@ -168,12 +169,12 @@ function entry(paint: Paint, state: ChartState, group: Group, area: Bounds) {
   const { star, ink, active, hot, bodies } = group;
   const size = min(clamp(w / 13.3, 11.5, 14), h * 0.268);
   const nameSize = min(size + 4.5, h * 0.33, 20);
-  const row = min(26, h * 0.324);
+  // Round the pitch once so fractional slots cannot lose a pixel between adjacent labels.
+  const row = min(26, Math.ceil(h * 0.3));
   const start = y + (h - row * 3) / 2;
   const top = round(start + row * 0.5);
   const pad = w >= 149 ? 10 : 5;
-  paint.rect(x, y, w, h - 1, hot ? '#21445a' : active ? '#35291f' : '#0c1e2ce8');
-  if (hot || active) paint.rect(x, y, 2, h - 1, hot ? ink : GOLD);
+  metal(paint, x, y + 1, w, h - 3, active ? 'slot' : 'plate', hot);
   badge(paint, group, x + pad + 6, top, min(5.7, nameSize * 0.37), ink);
   paint.text(
     star.name.toUpperCase(),
@@ -189,13 +190,13 @@ function entry(paint: Paint, state: ChartState, group: Group, area: Bounds) {
   const width = (w - pad) / 2;
   for (const [slot, body] of bodies.entries()) {
     const left = round(x + pad + (slot % 2) * width);
-    const mid = round(start + row * (1.5 + Math.floor(slot / 2)));
+    const mid = top + row * (1 + Math.floor(slot / 2));
     const visible = width >= 65 && h >= 40;
     if (visible) paint.planet(body, left + 5, mid, min(6, size * 0.43), body.seed, 0.26, state.time);
     const selected = state.world.id === body.id;
-    const tint = state.hover === 'cell-' + body.id ? '#ffffff' : selected ? GOLD : '#c6d8e1';
+    const tint = state.hover === 'cell-' + body.id ? '#ffffff' : selected ? GOLD : '#d7e2ef';
     const lead = visible ? 16 : 0;
-    paint.text(body.name, left + lead, mid, size, tint, 'mono', 'left', width - lead - 6);
+    paint.text(body.name, left + lead, mid, size, tint, 'signal', 'left', width - lead - 6);
   }
   paint.hit('system-' + star.id, x, y, w, h);
 }
@@ -203,7 +204,7 @@ function entry(paint: Paint, state: ChartState, group: Group, area: Bounds) {
 function toggle(paint: Paint, state: ChartState, area: Bounds, opened: boolean) {
   const { x, y, w, h } = area;
   const hot = state.hover === 'toggle-systems';
-  paint.rect(x, y, w, h, hot ? '#2c4f65' : '#122839');
+  metal(paint, x + 2, y + 1, w - 4, h - 3, 'plate', hot);
   const mid = y + h / 2;
   const icon = opened ? 'icon-back' : 'icon-field';
   const title = opened ? (w < 100 ? 'Back' : 'Back to map') : 'Systems';
@@ -214,7 +215,7 @@ function toggle(paint: Paint, state: ChartState, area: Bounds, opened: boolean) 
     paint.text(title, base + 10, mid, size, GOLD);
   } else {
     paint.image(icon, x + w / 2, mid - 8, 13, 13, GOLD);
-    paint.text(title, x + w / 2, mid + 9, size, GOLD, 'mono', 'center', w - 4);
+    paint.text(title, x + w / 2, mid + 9, size, GOLD, 'signal', 'center', w - 4);
   }
   paint.hit('toggle-systems', x, y, w, h);
 }
@@ -224,7 +225,7 @@ export function directory(paint: Paint, state: ChartState, groups: Map<string, G
   const { x, y, w, h } = key;
   const entries = Array.from(groups.values());
   if (mode === 'none') return;
-  paint.rect(x, y, w, h, '#030e17f2');
+  paint.rect(x, y, w, h, kit.hard);
   if (mode === 'side') {
     const span = state.level === 0 ? 36 : 0;
     const list = span ? entries.filter((entry) => entry.active) : entries;

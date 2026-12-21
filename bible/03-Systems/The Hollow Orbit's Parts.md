@@ -161,7 +161,7 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   [[The Art]]. The deck and bridge share the Keel's depth and lighting targets. The room's `deck.rs`
   and the camera clearance checks follow the circular rail, table and opening. They keep the passage
   and rear furniture from `tools/stargrim/mission_deck.py` and exclude the former command fixtures.
-- **The galaxy table** opens the original Conquest WebGPU 2.1 interface in the same worker. The
+- **The galaxy table** opens the Conquest WebGPU 2.1 chart in the same worker. The
   mission sets vessel access. The meeting shows the glass, and free movement on the cleared deck
   enables the controls within 3.55 m of the center. E, M, controller A, a tap on the glass or the
   Galaxy Map control moves the lens in. The approach follows the nearest edge for 0.82 seconds.
@@ -171,6 +171,10 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   The ship and chart share the world atlas. The chart draws at native resolution, including its
   own touch and controller targets. The mission keeps the player’s step, position, camera and orbit.
   The Bridge control or B on the keyboard returns to the deck. Escape or controller B backs out a level.
+  The glass, chart and world index share the Starfarer inventory’s colours and typography through
+  `platform/kitSurface.ts`. The chart uses the same header art and inspection grid as the kit.
+  Amber marks a selection. The control strip stays neutral without a faction report.
+  Closing the world index or map key restores the briefing at its previous scroll position.
   The sector, system, planet and landing site views are for inspection. A selected world may differ
   from the current orbit. Live faction control, Lattice activity, travel and deployment need the room.
   The chart contains no local war simulation or fabricated results.

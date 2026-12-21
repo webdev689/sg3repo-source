@@ -76,6 +76,14 @@ fn dust(coord:vec2f) -> vec3f {
   if(mode == 6u){let strength = saturate(1.0-length(uv));return vec4f(tint.rgb,tint.a*strength*strength);}
   if(mode == 7u){return vec4f(dust(at),1.0);}
   if(mode == 8u){return vec4f(tint.rgb,tint.a*saturate(uv.x-abs(uv.y)));}
+  // The herald strip from the inventory fades into the gap between controls.
+  if(mode == 9u){
+    let frame = objects[u32(objects[0].info.w)].info;
+    let pos = (uv-frame.xy)/frame.zw;
+    let fade = smoothstep(.36,.56,pos.x)*(1.-smoothstep(.97,1.,pos.x)) *
+               smoothstep(0.,.06,min(pos.y,1.-pos.y));
+    return textureLoad(atlas,vec2i(uv),0)*vec4f(1.,1.,1.,fade);
+  }
   let obj=objects[mode-16u];
   if(obj.info.x < 0.0){return drawSun(uv,vec4f(-1.0-obj.info.x,obj.info.yzw));}
   return drawWorld(uv,obj.info,obj.extra);

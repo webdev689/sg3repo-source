@@ -1,4 +1,4 @@
-"""Conquest WebGPU 2.1's HUD bake, using the same icon paths, sheets and fonts in v3.
+"""Conquest WebGPU 2.1's HUD bake, using the v3 icons and sheets with the inventory's typefaces.
 
 The v3 sector images predate the monochrome seals. The three authored paths below come
 from Conquest v4's handoff/crests/*.svg, also used for Iron Vow WebGPU 2.1. V3 has all the
@@ -24,7 +24,7 @@ CRESTS = {
 }
 
 
-def bake(kit: Path, output: Path):
+def bake(kit: Path, output: Path, mono: Path, space: Path, barlow: Path, panoramas: Path):
     art = kit / "art"
     atlas = Image.new("RGBA", (2048, 2048))
     frames = {}
@@ -64,8 +64,8 @@ def bake(kit: Path, output: Path):
     for key, path in re.findall(r"(?:^|,)\s*(\w+):'(M[^']+)'", app, re.M):
         vector("icon-" + key, 16, f'<path fill-rule="evenodd" d="{path}"/>')
 
-    for face, name in (("mono", "DMMono-Regular"), ("signal", "Stargrim-Signal"), ("display", "Stargrim-Display")):
-        font = TTFont(art / (name + ".woff2"))
+    for face, source in (("mono", mono), ("signal", space), ("display", barlow)):
+        font = TTFont(source)
         font.flavor = None
         stream = io.BytesIO()
         font.save(stream)
@@ -82,6 +82,9 @@ def bake(kit: Path, output: Path):
             ImageDraw.Draw(image).text((-x, -y), char, font=raster, fill="white", anchor="ls")
             add(face + char, image, size, x, y - centre, raster.getlength(char))
 
+    # Inventory landscape 0, the ringed planet. The menu applies its own edge fade.
+    with Image.open(panoramas) as strips:
+        add("panorama", strips.crop((0, 0, 192, 48)))
     atlas.crop((0, 0, 2048, top + row + 2)).save(output / "hud.png")
     (output / "hud.json").write_bytes(json.dumps(frames, separators=(",", ":")).encode())
 

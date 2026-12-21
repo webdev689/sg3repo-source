@@ -8,6 +8,7 @@ import { Navigation, initial } from './conquestInput.ts';
 import { drawHud, layout, briefScrollMax } from './conquestHud.ts';
 import { drawTable } from './conquestTable.ts';
 import { drawOrbit } from './conquestOrbit.ts';
+import { heading, kit, metal } from './conquestSurface.ts';
 import { drawMenus } from './conquestMenus.ts';
 
 function viewport(size: View) {
@@ -90,7 +91,7 @@ export class Conquest {
     else drawOrbit(paint, state, stage);
     paint.clip(null);
     const limit = briefScrollMax(paint, state, width, height);
-    drawHud(paint, state.modal ? { ...state, scroll: 0 } : state, width, height);
+    drawHud(paint, state.modal ? { ...state, scroll: navigation.briefScroll } : state, width, height);
     navigation.scrollMax = state.modal ? drawMenus(paint, state, width, height) : limit;
     navigation.state.scroll = Math.min(navigation.state.scroll, navigation.scrollMax);
   }
@@ -134,11 +135,11 @@ export class Conquest {
       },
       box,
     );
-    paint.rect(0, 0, 768, 55, '#03111dee');
-    paint.rect(0, 425, 768, 55, '#03111dee');
-    paint.text('GALACTIC CONQUEST', 26, 28, 33, '#c2f7ff', 'display');
-    paint.text(state.at?.name.toUpperCase() ?? 'ORBIT UNKNOWN', 740, 28, 26, '#ffd497', 'display', 'right', 300);
-    paint.text('ANDROMEDA    /    NAVIGATION', 384, 453, 24, '#96dcf7', 'mono', 'center');
+    metal(paint, 0, 0, 768, 55);
+    metal(paint, 0, 425, 768, 55, 'socket');
+    heading(paint, 'GALACTIC CONQUEST', 22, 28, 33, 412);
+    paint.text(state.at?.name.toUpperCase() ?? 'ORBIT UNKNOWN', 740, 28, 26, kit.ice, 'display', 'right', 300);
+    paint.text('ANDROMEDA    /    NAVIGATION', 384, 453, 24, kit.muted, 'mono', 'center');
     paint.submit(this.pass, target);
   }
 }

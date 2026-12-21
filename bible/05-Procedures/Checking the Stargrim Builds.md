@@ -83,7 +83,9 @@ just the three bridge files from a stage containing the unpacked `keel` and `con
 `python3 -B tools/stargrim/derive.py ../sg3-reference-v15 --only bridge`.
 
 For the navigation table, run `python3 -B tools/stargrim/derive.py ../sg3-reference-v15 --only chart`.
-Use the same Conquest v3 pack. The isolated bake uses Cairo and the Python versions in
+Use the same Conquest v3 pack and stage `audio-v15` for the inventory’s Barlow Condensed, Space
+Grotesk and DM Mono faces and the first strip of the Starfarer panorama in `studio/art`.
+The isolated bake uses Cairo and the Python versions in
 `tools/stargrim/derive_chart.py`. Keep those packages available for offline use. The atlas and
 territory contours reproduce the WebGPU 2.1 chart. Only geography, faction identities and descriptive
 text pass from the review scenario to the runtime chart. Keep the review campaign outside the game.
@@ -131,6 +133,8 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
   from a planet view. Reduced motion should switch directly in both directions. Drag across the glass
   to look around instead of opening it. Inspect Vesper, Nacre and Breakwater.
   Check the world index, center, projection and zoom at phone, tablet, desktop and ultrawide sizes.
+  Compare the title, selected tabs, inspection panel and action colours with the Starfarer inventory.
+  Scroll the landing sites and dismiss the map key. The same row should stay in view.
   Use Bridge to return. Verify the same position, look direction, camera preference and orbit.
   Try the command during the scripted meeting, at a pad, while paused and during transit. It must
   stay closed. Verify that browsing the chart cannot trigger a Sol Court transfer on exit.

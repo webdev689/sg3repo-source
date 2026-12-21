@@ -1,3 +1,4 @@
+import { kit } from '../platform/kitSurface.ts';
 import type { ConquestPass, Span } from '../gpu/conquestPass.ts';
 import type { View } from '../platform/messages.ts';
 import type { Bounds, Campaign, Face, Paint, World, XY } from './conquestTypes.ts';
@@ -238,12 +239,17 @@ export class ChartPaint implements Paint {
     if (!frame) return;
     const [texX, texY, width, height] = frame;
     const color = packed(tint);
+    if (key === 'panorama') {
+      if (this.next >= 128) throw new RangeError('No space for the inventory strip');
+      this.objects[3] = this.next;
+      this.objects.set(frame.slice(0, 4), this.next++ * 8);
+    }
     this.quad(
       x - w / 2,
       y - h / 2,
       w,
       h,
-      key.startsWith('crest') ? 4 : 3,
+      key === 'panorama' ? 9 : key.startsWith('crest') || key.startsWith('icon-') ? 4 : 3,
       color,
       color,
       texX,
@@ -256,11 +262,11 @@ export class ChartPaint implements Paint {
   private glyph(face: Face, char: string) {
     return this.frames[face + char] ?? this.frames[face + (fallback[char] ?? '?')] ?? this.frames['mono?']!;
   }
-  width(value: string, size: number, face: Face = 'mono') {
+  width(value: string, size: number, face: Face = 'signal') {
     let span = 0;
     for (const char of value) {
       const frame = this.glyph(face, char);
-      span += size * (frame[7] / frame[4] + (face === 'display' ? 0.056 : 0));
+      span += size * (frame[7] / frame[4] + (face === 'display' ? kit.headingTrack : 0));
     }
     return span;
   }
@@ -270,7 +276,7 @@ export class ChartPaint implements Paint {
     y: number,
     size: number,
     color: string,
-    face: Face = 'mono',
+    face: Face = 'signal',
     align: 'left' | 'center' | 'right' = 'left',
     maxWidth = Infinity,
   ) {
@@ -296,7 +302,7 @@ export class ChartPaint implements Paint {
           texX + w,
           texY + h,
         );
-      left += (advance * scale + (face === 'display' ? size * 0.056 : 0)) * factor;
+      left += (advance * scale + (face === 'display' ? size * kit.headingTrack : 0)) * factor;
     }
   }
 }

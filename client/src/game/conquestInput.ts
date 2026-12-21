@@ -54,7 +54,11 @@ export class Navigation {
   private tilt = 0;
   private rotation: { lon: number; lat: number } | null = null;
   private lastWheel = -1;
+  private savedScroll = 0;
   scrollMax = 0;
+  get briefScroll() {
+    return this.state.modal ? this.savedScroll : this.state.scroll;
+  }
   constructor(state: ChartState) {
     this.state = state;
   }
@@ -88,6 +92,7 @@ export class Navigation {
     this.centre();
   }
   private open(modal: ChartState['modal']) {
+    if (modal) this.savedScroll = this.state.scroll;
     Object.assign(this.state, {
       modal,
       hover: '',
@@ -115,6 +120,7 @@ export class Navigation {
     const state = this.state;
     if (id === 'dir-close') {
       this.open('');
+      state.scroll = this.savedScroll;
       return;
     }
     if (id === 'dir-find') {

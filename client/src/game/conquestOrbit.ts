@@ -193,7 +193,7 @@ function drawSystem(paint: Paint, state: ChartState, box: Bounds): void {
     if (selected) paint.rect(planetX - captionW / 2, top + captionH - 2, captionW, 2, GOLD);
     if (!compact) {
       const status = survey(world);
-      const backing = paint.width(status, 12) + 12;
+      const backing = paint.width(status, 12, 'mono') + 12;
       paint.rect(planetX - backing / 2, top + captionH, backing, 19, '#04101cdb');
       paint.text(status, planetX, top + captionH + 9, 12, '#ceddec', 'mono', 'center');
     }
@@ -287,7 +287,7 @@ function drawSurface(paint: Paint, state: ChartState, box: Bounds): void {
       );
       if (left !== undefined) {
         paint.rect(left, markY - 13, width, 26, GOLD);
-        paint.text(site.name, left + width / 2, markY, 14, '#201b18', 'mono', 'center');
+        paint.text(site.name, left + width / 2, markY, 14, '#201b18', 'signal', 'center');
         paint.hit('site-' + i, left, markY - 13, width, 26);
       }
     }

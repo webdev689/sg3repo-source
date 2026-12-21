@@ -1,10 +1,12 @@
 // Chart navigation in CSS pixels. Toolbars keep the chart visible between them.
 import type { Paint, Bounds, ChartState } from './conquestTypes.ts';
 
-export const GOLD = '#ffce84';
-export const TEXT = '#d5e3e8';
-export const MUTED = '#96b0bc';
-export const WHITE = '#fff4db';
+import { kit, metal } from './conquestSurface.ts';
+
+export const GOLD = kit.gold;
+export const TEXT = kit.text;
+export const MUTED = kit.muted;
+export const WHITE = kit.text;
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 const round = Math.round;
 
@@ -42,61 +44,78 @@ export function button(paint: Paint, state: ChartState, id: string, x: number, y
 }
 
 export function mast(paint: Paint, state: ChartState, width: number, height: number) {
-  const full = width >= 860,
+  const full = width >= 950,
     small = width < 570;
-  const inset = small ? 10 : full ? 24 : 14;
+  const inset = small ? 9 : full ? 18 : 12;
   const mid = round(height / 2),
-    key = small ? 42 : 46;
-  paint.rect(0, 0, width, height, '#081119');
-  paint.rect(0, height - 1, width, 1, '#31424a');
-  let right = width - (small ? 8 : inset);
-  function tool(id: string, icon: string, caption: string, active = false) {
-    const space = caption ? round(paint.width(caption, 13)) + 58 : key;
-    right -= space;
-    const hot = button(paint, state, id, right, 0, space, height);
-    const tint = hot || active ? GOLD : '#b9cfd7';
-    paint.image('icon-' + icon, right + (caption ? 25 : key / 2), mid, 16, 16, tint);
-    if (caption) paint.text(caption, right + 42, mid, 13, tint);
+    key = small ? 37 : 44;
+  const high = full ? Math.min(42, height - 18) : 32;
+  const y = mid - high / 2;
+  paint.gradient(0, 0, width, height, kit.header[0], kit.header[1]);
+  paint.clip({ x: 0, y: 0, w: width, h: height });
+  paint.glow(width * 0.47, mid, width * 0.44, '#3d567f73');
+  paint.clip(null);
+  paint.rect(0, height - 1, width, 1, '#020812');
+  let right = width - inset;
+  const tools: [string, string, string][] = [
+    ['index', 'field', 'Worlds'],
+    ['legend', 'log', 'Map key'],
+  ];
+  for (const [id, icon, label] of tools) {
+    const span = full ? round(paint.width(label, 14)) + 51 : key;
+    right -= span;
+    const hot = button(paint, state, id, right, 0, span, height);
+    metal(paint, right + 2, y, span - 4, high, 'plate', hot);
+    paint.image('icon-' + icon, right + (full ? 21 : key / 2), mid, 16, 16, hot ? GOLD : TEXT);
+    if (full) paint.text(label, right + 36, mid, 14, hot ? GOLD : TEXT);
   }
-  tool('index', 'field', full ? 'Worlds' : '');
-  tool('legend', 'log', full ? 'Map key' : '');
-  if (width >= 680) {
-    right -= 18;
-    paint.rect(right, mid - 14, 1, 28, '#34414a');
+  if (width >= 660) {
     const orbit = state.at ? state.at.name.toUpperCase() + ' ORBIT' : 'ORBIT UNKNOWN';
-    const length = paint.width(orbit, 13);
-    right -= length + 18;
-    paint.text(orbit, right, mid, 13, '#93e7ea');
+    const font = full ? 14 : 11;
+    right -= inset;
+    paint.text(orbit, right, mid, font, kit.ice, 'mono', 'right');
+    right -= paint.width(orbit, font, 'mono') + 16;
+    paint.image('icon-ship', right, mid, 16, 16, kit.ice);
     right -= 18;
-    paint.image('icon-ship', right, mid, 13, 13, '#93e7ea');
   }
   let left = inset;
-  {
-    const span = small ? 74 : 99;
-    const over = button(paint, state, 'bridge', left, 0, span, height);
-    paint.image('icon-back', left + 10, mid, 13, 13, over ? WHITE : GOLD);
-    paint.text('BRIDGE', left + 22, mid, small ? 13 : 17, GOLD, 'display');
-    left += span;
-    paint.rect(left, mid - 13, 1, 26, '#42505a');
-    left += inset;
-  }
-  if (!small && width > 1170) {
-    const logo = round(clamp(width * 0.116, 105, 193));
+  const span = small ? 72 : full ? 108 : 88;
+  const hot = button(paint, state, 'bridge', left, 0, span, height);
+  const tint = hot ? '#c2fff4' : kit.resume;
+  const edge = left + span;
+  paint.rect(left, y, span - 6, high, tint);
+  paint.rect(edge - 6, y, 6, high - 6, tint);
+  paint.triangle([edge - 6, y + high], [edge - 6, y + high - 6], [edge, y + high - 6], tint);
+  paint.image('icon-back', left + (small ? 13 : 18), mid, 14, 14, kit.resumeText);
+  paint.text(
+    'BRIDGE',
+    left + (small ? 24 : 30),
+    mid,
+    small ? 11 : full ? 15 : 13,
+    kit.resumeText,
+    'signal',
+    'left',
+    span - (small ? 30 : 38),
+  );
+  left += span + inset;
+  if (width >= 610) {
+    const logo = round(clamp(width * 0.122, 96, 185));
     paint.image('logo', left + logo / 2, mid, logo, round((logo * 360) / 1680));
     left += logo + inset;
-    paint.rect(left, mid - 14, 1, 28, '#3d4d55');
+    paint.rect(left, mid - 12, 1, 24, '#496378');
     left += inset;
   }
-  paint.text(
-    'GALACTIC CONQUEST',
-    left,
-    mid,
-    round(clamp(width * (small ? 0.045 : 0.02), 17, 34)),
-    WHITE,
-    'display',
-    'left',
-    right - left - 8,
-  );
+  const title = 'GALACTIC CONQUEST';
+  const size = small ? 17 : round(clamp(width * 0.019, 19, 29));
+  const labelWidth = Math.min(paint.width(title, size, 'display'), right - left - 9);
+  const gap = right - left - labelWidth;
+  if (gap > 76) {
+    const wide = Math.min(height * 4, gap * 1.85);
+    paint.image('panorama', right - gap / 2 - wide * 0.26, mid, wide, wide / 4);
+  }
+  for (let row = 3; row < height; row += 3) paint.rect(0, row, width, 1, kit.grain);
+  paint.text(title, left, mid + 2, size, '#010812', 'display', 'left', labelWidth);
+  paint.text(title, left, mid, size, GOLD, 'display', 'left', labelWidth);
 }
 
 const LAYERS = [
@@ -113,22 +132,34 @@ export function toolbar(paint: Paint, state: ChartState, stage: Bounds) {
   const top = y + (tight ? 21 : 32);
   const bottom = y + h - (tight ? 22 : 34);
   const size = tight ? 11 : 13;
+  const band = tight ? 41 : 53;
+  const head = round(top - band / 2);
+  const foot = round(bottom - band / 2);
+  paint.gradient(0, y, w, head + band - y, ...kit.nav);
+  paint.rect(0, head + band, w, 1, '#415466');
+  paint.gradient(0, foot, w, y + h - foot, ...kit.nav);
+  paint.rect(0, foot, w, 1, kit.edge[0]);
   const withLabel = w >= 735;
   // The centre strip always keeps its position, even when breadcrumbs collapse.
   let start = inset;
-  const slot = round(Math.min((w - key * 2 - inset * 2) / 3, w < 520 ? 65 : w < 750 ? 75 : w < 850 ? 95 : 107));
+  const slot = round(Math.min((w - key * 2 - inset * 2) / 3, w < 520 ? 78 : w < 750 ? 100 : w < 850 ? 116 : 133));
   const left = round((w - slot * 3) / 2);
   if (table) {
     LAYERS.forEach(([layer, icon, label], index) => {
       const x = left + index * slot;
       const selected = layer === state.layer,
         high = button(paint, state, 'layer-' + layer, x, top - key / 2, slot, key);
-      if (selected) paint.gradient(x + 2, top - key / 2, slot - 4, key, '#eeb55800', '#eeb55818');
-      paint.rect(x + 2, top + key / 2 - 1, slot - 4, selected ? 2 : 1, selected ? GOLD : '#293d48');
-      const tint = high || selected ? GOLD : MUTED;
-      const glyph = slot >= 90;
-      if (glyph) paint.image('icon-' + icon, x + slot * 0.19, top, 13, 13, tint);
-      paint.text(label, x + slot / 2 + (glyph ? 10 : 0), top, size, tint, 'mono', 'center', slot - (glyph ? 31 : 6));
+      if (selected) metal(paint, x, head, slot, band, 'tab');
+      else if (index) paint.rect(x, top - 10, 1, 20, kit.line);
+      const tint = high || selected ? kit.tabText : MUTED;
+      const glyph = slot >= 94;
+      const faceSize = slot < 72 ? 14 : tight ? 16 : 21;
+      const word = label.toUpperCase();
+      const span = Math.min(paint.width(word, faceSize, 'display'), slot - (glyph ? 34 : 8));
+      const center = x + slot / 2 + (glyph ? 12 : 0);
+      if (glyph) paint.image('icon-' + icon, center - span / 2 - 15, top, 17, 17, tint);
+      paint.text(word, center, top + 2, faceSize, '#020915', 'display', 'center', span);
+      paint.text(word, center, top, faceSize, tint, 'display', 'center', span);
     });
   }
   if (state.level) {
@@ -139,10 +170,10 @@ export function toolbar(paint: Paint, state: ChartState, stage: Bounds) {
   const end = w - inset;
   const crumbs = ['Andromeda', state.sector.name, state.system.name, state.world.name].slice(0, state.level + 1);
   const limit = (table ? left : end) - 5;
-  let cursor = limit - crumbs.reduce((sum, label) => sum + round(paint.width(label, size)) + 18, 0);
+  let cursor = limit - crumbs.reduce((sum, label) => sum + round(paint.width(label, size, 'mono')) + 18, 0);
   for (let index = 0; index < crumbs.length; index++) {
     const name = (crumbs[index] ?? '').toUpperCase();
-    const need = round(paint.width(name, size)) + 18;
+    const need = round(paint.width(name, size, 'mono')) + 18;
     if (cursor >= start) {
       const hot = button(paint, state, 'level-' + index, start, top - key / 2, need - 6, key);
       paint.text(
@@ -166,10 +197,12 @@ export function toolbar(paint: Paint, state: ChartState, stage: Bounds) {
     if (!fromLeft) right -= span;
     const x = fromLeft ? start : right;
     const hot = button(paint, state, id, x, bottom - key / 2, span, key);
-    const color = hot || active ? GOLD : id === 'position' ? '#96d8dd' : TEXT;
+    const color = hot || active ? GOLD : id === 'position' ? kit.ice : TEXT;
+    const boxH = tight ? 29 : 33;
+    metal(paint, x + 2, bottom - boxH / 2, span - 4, boxH, active ? 'slot' : 'plate', hot);
     if (icon === 'minus') paint.rect(x + key / 2 - 6, bottom - 1, 12, 2, color);
-    else paint.image('icon-' + icon, x + (caption ? 10 : key / 2), bottom, 16, 16, color);
-    if (caption) paint.text(caption, x + 26, bottom, size, color);
+    else paint.image('icon-' + icon, x + (caption ? 16 : key / 2), bottom, 16, 16, color);
+    if (caption) paint.text(caption, x + 29, bottom, size, color);
     if (fromLeft) start += span;
   };
   row('zoom-in', 'plus', '');

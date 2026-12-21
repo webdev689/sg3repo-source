@@ -18,13 +18,14 @@ class ChartDeliveryTests(unittest.TestCase):
         self.chart = art.derive.modules()["chart"]
         self.rows = [r for r in art.table(art.TABLE.read_text()) if r[1].startswith("derived/chart/")]
 
-    def test_original_sheets_one_world_atlas_and_projected_navigation_catalog(self):
-        self.assertEqual(self.chart.PACKS, ("conquest",))
+    def test_inventory_type_one_world_atlas_and_projected_navigation_catalog(self):
+        self.assertEqual(self.chart.PACKS, ("conquest", "audio-v15"))
+        self.assertEqual(self.chart.FACES, ("fonts/dm-mono", "fonts/space-grotesk", "fonts/barlow"))
         self.assertFalse(art.studio_kit.held(self.rows))
-        # WebGPU 2.1 SHA256SUMS. Only the scenario changes, to remove the simulated campaign.
+        # Keep the authored geography and replace the old chart lettering with the inventory faces.
         self.assertEqual({key: (Path(path).name, digest) for key, path, digest, _ in self.rows}, {
-            "mission/keel/chart-atlas": ("hud.png", "f9a4c8ce28ff42f403c9cd5fa3e13056c52c3f586b22d66fa0982198573e719f"),
-            "mission/keel/chart-hud": ("hud.json", "60bed1c89f124e54f630c91c09a480bc06bc90aaf8c0b0f8f355ebf71cc31925"),
+            "mission/keel/chart-atlas": ("hud.png", "819c4faaa0c4590bec870461260bece1e3d2a4831ee04197009f200464706854"),
+            "mission/keel/chart-hud": ("hud.json", "90492bb1440c7704e312018bbfab3989b3ec114c4282f54f19ae6b7c3e8f2451"),
             "mission/keel/chart-territories":
                 ("territories.json", "e8e86b8023121b10013f30f0138d4221f3e5288e6994c8ab9d5212c2473bddfe"),
             "mission/keel/chart-scenario":
@@ -62,10 +63,30 @@ class ChartDeliveryTests(unittest.TestCase):
                 self.chart.derive(stage)
             render.assert_not_called()
 
-    def test_missing_atlas_builds_from_the_original_volume_without_the_studio(self):
+    def test_missing_or_altered_inventory_font_cannot_fall_back_to_chart_lettering(self):
+        with tempfile.TemporaryDirectory() as folder:
+            stage = Path(folder)
+            with self.assertRaisesRegex(ValueError, "fonts/dm-mono"):
+                self.chart.inventory_art(stage, stage)
+            source = next(path for key, path, _, _ in art.table(art.TABLE.read_text()) if key == "fonts/dm-mono")
+            invalid = stage / "audio-v15/studio/art" / source
+            invalid.parent.mkdir(parents=True)
+            invalid.write_bytes(b"different")
+            with self.assertRaisesRegex(ValueError, "fonts/dm-mono"):
+                self.chart.inventory_art(stage, stage)
+
+    def test_missing_atlas_builds_from_the_original_chart_inventory_fonts_and_verified_landscapes(self):
+        faces = [b"mono", b"space", b"barlow"]
+        panorama = next(row for row in art.table(art.TABLE.read_text()) if row[0] == "pause/panoramas")
+
         def stage(folder, selected, found, force):
-            self.assertEqual(list(selected), ["conquest"])
+            self.assertEqual(list(selected), ["audio-v15", "conquest"])
+            self.assertEqual(selected["audio-v15"]["volume"], "8")
             self.assertEqual(selected["conquest"]["volume"], "4")
+            for face in faces:
+                font = folder / "audio-v15/studio/art" / (face.decode() + ".woff2")
+                font.parent.mkdir(parents=True, exist_ok=True)
+                font.write_bytes(face)
             source = folder / self.chart.SOURCE / "handoff"
             source.mkdir(parents=True)
             (source / "scenario.json").write_bytes(scenario)
@@ -75,6 +96,8 @@ class ChartDeliveryTests(unittest.TestCase):
             self.assertEqual(command[0], self.chart.BAKE)
             self.assertEqual(command[1].name, "Stargrim-Conquest-v3")
             self.assertEqual(command[2], root)
+            self.assertEqual([path.read_bytes() for path in command[3:6]], faces)
+            self.assertTrue(art.holds(command[6], panorama[2], panorama[3]))
             (root / "hud.png").write_bytes(sheet)
             (root / "hud.json").write_bytes(b"{}")
 
@@ -89,7 +112,13 @@ class ChartDeliveryTests(unittest.TestCase):
             cache = Path(folder)
             target = cache / "verified"
             atlas = ("mission/keel/chart-atlas", "derived/chart/hud.png", hashlib.sha256(sheet).hexdigest(), len(sheet))
-            art.stage_files([atlas], cache, target)
+            table = cache / "art.ts"
+            table.write_text("".join(
+                f"  '{key}': ['{face.decode()}.woff2', '{hashlib.sha256(face).hexdigest()}', {len(face)}],\n"
+                for key, face in zip(self.chart.FACES, faces)) +
+                f"  'pause/panoramas': ['{panorama[1]}', '{panorama[2]}', {panorama[3]}],\n")
+            with patch.object(self.chart.art, "TABLE", table):
+                art.stage_files([atlas], cache, target)
             self.assertEqual(art.check([atlas], target), [])
             self.assertEqual([p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file()], [atlas[1]])
 

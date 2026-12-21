@@ -1,4 +1,4 @@
-"""Rebuild the Iron Vow's Conquest WebGPU 2.1 navigation chart from the staged v3 pack."""
+"""Rebuild the Iron Vow's navigation chart with Conquest geometry and the inventory's three faces."""
 
 import hashlib
 import json
@@ -6,12 +6,14 @@ from pathlib import Path
 import tempfile
 
 if __package__:
-    from . import render_env
+    from . import art, render_env
 else:
+    import art
     import render_env
 
-PACKS = ("conquest",)
+PACKS = ("conquest", "audio-v15")
 SOURCE = Path("conquest/Stargrim-Conquest-v3")
+FACES = ("fonts/dm-mono", "fonts/space-grotesk", "fonts/barlow")
 BAKE = Path(__file__).with_name("bake_conquest_chart.py").resolve()
 PINS = (
     "Pillow==13.0.0", "fonttools==4.61.1", "brotli==1.2.1", "CairoSVG==2.9.1",
@@ -48,6 +50,22 @@ def geography(source: dict) -> bytes:
     return json.dumps(chart, separators=(",", ":")).encode()
 
 
+def inventory_art(stage: Path, output: Path) -> list[Path]:
+    """Use the inventory faces and its verified landscape generator on every chart build."""
+    records = {key: (source, sha, size) for key, source, sha, size in art.table(art.TABLE.read_text())}
+    files = []
+    for key in FACES:
+        source, digest, size = records[key]
+        path = stage / "audio-v15/studio/art" / source
+        if not art.holds(path, digest, size):
+            raise ValueError(f"Missing or mismatched inventory font: {key}")
+        files.append(path)
+    source, digest, size = records["pause/panoramas"]
+    panorama = output / "panoramas.png"
+    art.studio_kit.landscapes(source, panorama, digest, size)
+    return [*files, panorama]
+
+
 def derive(stage: Path) -> dict[str, bytes]:
     kit = stage / SOURCE
     scenario = verified(kit / "handoff/scenario.json", SCENARIO)
@@ -58,7 +76,7 @@ def derive(stage: Path) -> dict[str, bytes]:
                                     f'handoff/crests/{sector["id"]}.svg'.encode())
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
-        render_env.run(root, PINS, (BAKE, kit, root))
+        render_env.run(root, PINS, (BAKE, kit, root, *inventory_art(stage, root)))
         return {
             "scenario.json": geography(json.loads(scenario)),
             "territories.json": polygons,

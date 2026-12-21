@@ -126,7 +126,9 @@ function plate(
   const title = selected ? world.name.toUpperCase() : world.name;
   const textSize = selected ? size + 2 : size;
   const lead = labeled && group && radius >= 265 ? textSize : 0;
-  const width = labeled ? paint.width(title, textSize, selected ? 'display' : 'mono') + lead + (selected ? 14 : 4) : 0;
+  const width = labeled
+    ? paint.width(title, textSize, selected ? 'display' : 'signal') + lead + (selected ? 14 : 4)
+    : 0;
   const caption = labeled ? globe + size * 0.61 + (selected ? 6 : 3) : 0;
   return {
     world,
@@ -285,7 +287,7 @@ function marker(paint: Paint, state: ChartState, view: Camera, cell: Plate) {
   if (cell.labeled) {
     const { textSize, title, width, caption, group, lead } = cell;
     const baseline = y + caption;
-    const face = selected ? 'display' : 'mono';
+    const face = selected ? 'display' : 'signal';
     if (selected) paint.rect(x - width / 2, baseline - textSize / 2 - 2, width, textSize + 4, '#130f0adb');
     else paint.text(title, x + lead / 2 + 1, baseline + 1, textSize, '#020811', face, 'center');
     if (group && lead) nameBadge(paint, group, x - width / 2 + lead * 0.45 + (selected ? 6 : 1), baseline, textSize);
@@ -389,7 +391,7 @@ function captions(
       const active = state.world.id === home.id;
       paint.rect(hub[0] - half, y - size * 0.64, half * 2, size * 1.28, active ? '#352311' : '#03111ada');
       if (homeGroup) nameBadge(paint, homeGroup, hub[0] - half + lead * 0.45 + 5, y, size);
-      paint.text(title, hub[0] + lead / 2, y, size, active ? '#ffcc80' : '#dfedf0', 'mono', 'center');
+      paint.text(title, hub[0] + lead / 2, y, size, active ? '#ffcc80' : '#dfedf0', 'signal', 'center');
       place('cell-' + home.id, hub[0], y, half, size * 0.64);
     }
   }

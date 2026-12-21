@@ -2,11 +2,9 @@
 // Only the body scrolls. A clipped row cannot mask a fixed tool.
 import { type Paint, type ChartState, survey } from './conquestTypes.ts';
 
-const gold = '#ffcf87',
-  ink = '#09141e',
-  muted = '#98b4c3',
-  pale = '#e0edf0',
-  edge = '#2b4351';
+import { border, kit, metal, heading as section } from './conquestSurface.ts';
+
+const { gold, muted, text: pale, line: edge } = kit;
 export function drawMenus(ui: Paint, state: ChartState, width: number, height: number): number {
   const { modal, world, data, hover } = state;
   if (!modal) return 0;
@@ -22,7 +20,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
   const left = x + pad,
     right = x + w - pad,
     span = right - left;
-  const head = short ? 44 : narrow ? 57 : 74;
+  const head = short ? 46 : narrow ? 54 : 62;
   const typing = modal === 'worlds' && state.searchKeys;
   const keys = typing ? Math.min(184, Math.floor(h * 0.4)) : 0;
   const bottom = y + h - keys;
@@ -31,53 +29,67 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
   const close = 'dir-close';
   const size = narrow || short ? 12 : 14;
   function band(id: string, x: number, y: number, wide: number, high: number, chosen = false) {
-    const selected = chosen || hover === id;
-    ui.rect(x, y, wide, high, chosen ? '#3b3022' : selected ? '#203745' : '#112330');
-    ui.rect(x, y + high - 1, wide, 1, selected ? gold : edge);
-    if (chosen) ui.rect(x, y, 2, high, gold);
+    const hot = hover === id;
+    const finish = chosen ? (id.startsWith('dir-world-') ? 'slot' : 'tab') : 'plate';
+    metal(ui, x, y, wide, high, finish, hot);
     ui.hit(id, x, y, wide, high);
-    return selected ? gold : pale;
+    return chosen || hot ? gold : pale;
   }
   function button(id: string, label: string, x: number, y: number, wide: number, high: number, chosen = false) {
     const tint = band(id, x, y, wide, high, chosen);
-    ui.text(label, x + wide / 2, y + high / 2, size, tint, 'mono', 'center', wide - 7);
+    ui.text(label, x + wide / 2, y + high / 2, size, tint, 'signal', 'center', wide - 7);
   }
   function heading(title: string, note: string, x: number, y: number, wide: number) {
-    ui.text(title.toUpperCase(), x, y + 12, 19, pale, 'display', 'left', wide * 0.58);
+    section(ui, title.toUpperCase(), x, y + 12, 19, wide - Math.min(wide * 0.41, ui.width(note, 11, 'mono')) - 10);
     ui.text(note, x + wide, y + 12, 11, muted, 'mono', 'right', wide * 0.41);
     return y + 32;
   }
-  function paragraph(line: string, x: number, y: number, wide: number, color = muted) {
+  function paragraph(line: string, x: number, y: number, wide: number, color: string = pale) {
     let row = '';
     for (const word of line.split(/\s+/)) {
       const next = row ? row + ' ' + word : word;
       if (row && ui.width(next, size) > wide) {
-        ui.text(row, x, y + size / 2, size, color, 'mono', 'left', wide);
+        ui.text(row, x, y + size / 2, size, color, 'signal', 'left', wide);
         y += size + 7;
         row = word;
       } else row = next;
     }
-    ui.text(row, x, y + size / 2, size, color, 'mono', 'left', wide);
+    ui.text(row, x, y + size / 2, size, color, 'signal', 'left', wide);
     return y + size + 7;
   }
-  ui.rect(0, 0, width, height, '#01060ccd');
+  ui.rect(0, 0, width, height, '#01060cd6');
   ui.hit(close, 0, 0, width, height);
-  ui.rect(x - 1, y - 1, w + 2, h + 2, '#385664');
   ui.hit('menu-panel', x, y, w, h);
-  ui.rect(x, y, w, h, ink);
-  ui.gradient(x, y, w, head, '#152938', '#0e1d28');
+  ui.rect(x, y, w, h, kit.hard);
+  ui.gradient(x, y, w, head, kit.header[0], kit.header[1]);
   ui.rect(x, y + head - 1, w, 1, edge);
   const mid = y + head / 2;
-  ui.text(titles[modal].toUpperCase(), left, mid, short ? 21 : 27, pale, 'display', 'left', span - 48);
-  ui.hit(close, right - 41, mid - 21, 44, 42);
-  ui.image('icon-close', right - 18, mid, 15, 15, hover === close ? gold : pale);
-
+  const title = titles[modal].toUpperCase();
+  const font = short || narrow ? 21 : 28;
+  const aside = right - 86;
+  const mark = short || narrow ? 17 : 22;
+  const start = left + mark + 11;
+  ui.image(modal === 'worlds' ? 'icon-field' : 'icon-log', left + mark / 2, mid, mark, mark, gold);
+  ui.text(title, start, mid, font, pale, 'display', 'left', aside - start - 8);
+  const end = start + ui.width(title, font, 'display') + 12;
+  const emblem = data.sectors.indexOf(state.sector);
+  if (emblem >= 0 && end < x + w / 2 - 31) {
+    const middle = x + w / 2;
+    ui.rect(end, mid, middle - 20 - end, 1, kit.rail[1]);
+    ui.image('crest' + emblem, middle, mid, 22, 22, muted);
+    ui.rect(middle + 20, mid, aside - 12 - middle - 20, 1, kit.rail[1]);
+  }
+  metal(ui, aside, mid - 16, 86, 32, 'plate', hover === close);
+  ui.hit(close, aside, mid - 21, 86, 42);
+  ui.text('CLOSE', aside + 10, mid, 12, pale, 'signal');
+  ui.image('icon-close', right - 17, mid, 14, 14, hover === close ? gold : pale);
   let top = y + head;
   if (modal === 'worlds') {
     const filters = [{ id: 'all', name: 'All' }, ...data.sectors];
     const perRow = filters.length;
     const step = short ? 35 : 39;
-    ui.rect(left, top + 6, span, 34, '#040e16');
+    metal(ui, left, top + 6, span - 55, 34, 'socket');
+    if (typing) ui.rect(left, top + 39, span - 55, 1, kit.ice);
     ui.image('icon-target', left + 16, top + 23, 14, 14, muted);
     ui.text(
       state.query || 'Search worlds or regions',
@@ -85,7 +97,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       top + 23,
       size,
       state.query ? pale : muted,
-      'mono',
+      'signal',
       'left',
       span - 109,
     );
@@ -122,7 +134,8 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
     }
   }
   ui.clip({ x, y: top, w, h: bottom - top });
-  const first = top - Math.max(0, state.scroll) + pad;
+  const gap = short ? 8 : pad;
+  const first = top - Math.max(0, state.scroll) + gap;
   let cursor = first;
   if (modal === 'worlds') {
     const terms = state.query.toLowerCase().trim().split(/\s+/);
@@ -138,14 +151,12 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       if (system && item.system !== last) {
         last = item.system;
         if (cursor + 26 > top && cursor < bottom)
-          ui.text(
-            ((sector?.name ?? '') + '   /   ' + system.name).toUpperCase(),
+          section(
+            ui,
+            ((sector?.name ?? '') + '  /  ' + system.name).toUpperCase(),
             left,
-            cursor + 9,
-            12,
-            muted,
-            'mono',
-            'left',
+            cursor + 10,
+            short ? 15 : 18,
             span,
           );
         cursor += 26;
@@ -159,10 +170,10 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       const centre = cursor + 21;
       const here = item.id === state.at?.id;
       ui.planet(item, left + 25, centre, item.ring ? 10 : 14, item.seed % 7, 0.22, state.time);
-      ui.text(item.name, left + 50, centre, size, tint, 'mono', 'left', span * 0.25);
+      ui.text(item.name, left + 50, centre, size, tint, 'signal', 'left', span * 0.25);
       if (here)
-        ui.image('icon-ship', left + 63 + Math.min(ui.width(item.name, size), span * 0.25), centre, 11, 11, '#81d7d4');
-      if (!narrow) ui.text(system?.name ?? '', left + span * 0.45, centre, size, muted, 'mono', 'left', span * 0.23);
+        ui.image('icon-ship', left + 63 + Math.min(ui.width(item.name, size), span * 0.25), centre, 11, 11, kit.ice);
+      if (!narrow) ui.text(system?.name ?? '', left + span * 0.45, centre, size, muted, 'signal', 'left', span * 0.23);
       ui.text(survey(item), right - 14, centre, size, muted, 'mono', 'right', span * 0.3);
       cursor += 49;
     }
@@ -190,8 +201,9 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
         span,
       ) + 6;
     factions.forEach((team, index) => {
+      metal(ui, left, cursor + 1, span, 38);
       ui.image('faction' + index, left + 19, cursor + 21, 32, 32);
-      ui.text(team.name, left + 48, cursor + 21, size, team.color, 'mono', 'left', span - 48);
+      ui.text(team.name, left + 48, cursor + 21, size, team.color, 'signal', 'left', span - 48);
       cursor += 42;
     });
     cursor = heading('Lattice', 'Hostile activity', left, cursor + 14, span);
@@ -211,7 +223,8 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
     );
   }
   ui.clip(null);
-  const full = cursor - first + pad * 2,
+  border(ui, x, y, w, h, kit.edge);
+  const full = cursor - first + gap * 2,
     visible = bottom - top,
     maximum = Math.max(0, full - visible);
   if (maximum > 0) {

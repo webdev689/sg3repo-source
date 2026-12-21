@@ -290,3 +290,21 @@ test('The chart shares its display with the glass and picks Bridge inside the sa
   assert.equal(panel.step(1030, size, keys('m', 'b', 'Escape'), true), false);
   assert.equal(panel.step(1040, size, keys('Escape'), true), true);
 });
+
+test('Closing the map key and index restores the briefing scroll until a new world is opened', () => {
+  const { state, navigation, activate, keys } = chart();
+  activate('open-system', 'inspect', 'site-2');
+  state.scroll = 71;
+  for (const id of ['legend', 'index']) {
+    activate(id);
+    assert.equal(navigation.briefScroll, 71);
+    assert.equal(state.scroll, 0);
+    state.scroll = 29;
+    keys('Escape');
+    assert.equal(state.scroll, 71);
+    assert.equal(state.site, 2);
+  }
+  activate('index', 'dir-world-umbra');
+  assert.equal(state.world.id, 'umbra');
+  assert.equal(navigation.briefScroll, 0);
+});

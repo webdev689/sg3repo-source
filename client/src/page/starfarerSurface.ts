@@ -1,26 +1,27 @@
+import { kit } from '../platform/kitSurface.ts';
 // Shared finishes for the field kit and the credential. Leave the pixel art and its palettes untouched.
 export const starfarerSurface = `
 #pause {
- --plate:linear-gradient(114deg,#c5dfef0d 0 14%,transparent 31%),linear-gradient(167deg,#263d51,#17293b 53%,#101d2b);
- --edge:#51697a #304456 #0a131e #364d5f;
- --raised:inset 0 1px #d3efff29,inset 1px 0 #a9c7e010,inset 0 -2px #03091388,0 1px 0 #000a,0 .35em .52em -.2em #010611b5;
+ --plate:linear-gradient(114deg,#c5dfef0d 0 14%,transparent 31%),linear-gradient(167deg,${kit.plate[0]},${kit.plate[1]} 53%,${kit.plate[2]});
+ --edge:${kit.edge.join(' ')};
+ --raised:inset 0 1px ${kit.gleam},inset 1px 0 #a9c7e010,inset 0 -2px #03091388,0 1px 0 #000a,0 .35em .52em -.2em #010611b5;
  --socket:inset 0 0 0 1px #060d17,inset 0 .18em .43em #01050a99,0 1px #abc6dc42;
  --teeth:repeating-linear-gradient(115deg,currentColor 0 .23em,transparent .23em .44em);
  --rings:radial-gradient(circle closest-side,transparent 0 66%,#b6dbf22e 66.25% 66.7%,transparent 67% 86%,#a5cce32e 86.3% 86.8%,transparent 87% 90%,#a8d1eb2b 90.25% 90.7%,transparent 91%);
- --rail:linear-gradient(90deg,#536a7e,#405366 55%,#263949);
- --grain:repeating-linear-gradient(0deg,#d3edfb05 0 1px,transparent 1px 3px)
+ --rail:linear-gradient(90deg,${kit.rail[0]},${kit.rail[1]} 55%,${kit.rail[2]});
+ --grain:repeating-linear-gradient(0deg,${kit.grain} 0 1px,transparent 1px 3px)
 }
 #pause:has(#pauseView0,#pauseView1):before{background:radial-gradient(ellipse at 12% 0,#213344,transparent 60%),linear-gradient(135deg,#0c1825,#07101b 70%,#122335)}
-#pause:has(#pauseView0,#pauseView1) header{background:var(--grain),linear-gradient(115deg,#1e3346,#0e1c2b 45%,#15283a);box-shadow:inset 0 1px #c6e6ff44}
-#pause:has(#pauseView0,#pauseView1) nav{background:linear-gradient(#070f1a,#101f2e);border-color:#030811;box-shadow:0 1px #415466,0 .25em .6em #0106118c}
+#pause:has(#pauseView0,#pauseView1) header{background:var(--grain),linear-gradient(115deg,${kit.header[0]},${kit.header[1]} 45%,${kit.header[2]});box-shadow:inset 0 1px #c6e6ff44}
+#pause:has(#pauseView0,#pauseView1) nav{background:linear-gradient(${kit.nav[0]},${kit.nav[1]});border-color:#030811;box-shadow:0 1px #415466,0 .25em .6em #0106118c}
 #pause:has(#pauseView0,#pauseView1) :is(.pTab[aria-current],.pTab[aria-selected=true]){
- background:linear-gradient(109deg,#ffc98217,transparent 74%),linear-gradient(#211f22,#493421);
- color:#ffdb96;text-shadow:0 2px 1px #100a04;box-shadow:inset 0 1px #bd915764,inset 0 -3px #ffcc79,inset 0 -.15em .54em #eca3441e
+ background:linear-gradient(109deg,#ffc98217,transparent 74%),linear-gradient(${kit.tab[0]},${kit.tab[1]});
+ color:${kit.tabText};text-shadow:0 2px 1px #100a04;box-shadow:inset 0 1px #bd915764,inset 0 -3px ${kit.underline},inset 0 -.15em .54em #eca3441e
 }
 #pause :is(#pauseView0,#pauseView1){background:repeating-linear-gradient(127deg,transparent 0 4px,#abc9e405 4px 5px)}
 #pause :is(#pauseView0,#pauseView1) .pLine h3{display:flex;align-items:center;gap:.4em;text-shadow:0 2px 1px #020a13}
 #pause :is(#pauseView0,#pauseView1) .pLine h3:before{
- content:'';height:.68em;width:.14em;background:linear-gradient(#ffe2a4,#eb9b45);transform:skewX(-11deg);margin-left:.08em
+ content:'';height:.68em;width:.14em;background:linear-gradient(${kit.slash[0]},${kit.slash[1]});transform:skewX(-11deg);margin-left:.08em
 }
 #pause :is(#pauseView0,#pauseView1) .pLine>i,#pause .sfTraits>h3:after{background:var(--rail);box-shadow:0 1px #020d18}
 #pause .sfProfile,#pause .ccProfile,#pause .ccPlate,#pause .ccLatest,#pause .ccReport,#pause .sfWeapon,#pause .sfItem,#pause #pauseView0 :is(.pEquip,.pSlot):not(.pEmpty,[aria-pressed=true],span){
@@ -50,12 +51,12 @@ export const starfarerSurface = `
 #pause .sfCondition.damaged{background:linear-gradient(100deg,#412a2c,#0c1824 80%)}
 #pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen),#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#pTagsClose,#soClose){box-shadow:var(--raised);border-color:var(--edge);background:var(--plate)}
 #pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen){
- border-color:#70c8b9 #48968b #184d4d #468f85;background:linear-gradient(116deg,#32827833,transparent 80%),linear-gradient(#205153,#123336);
- color:#a0ffeb;text-shadow:0 1px 1px #021016
+ border-color:${kit.actionEdge.join(' ')};background:linear-gradient(116deg,#32827833,transparent 80%),linear-gradient(${kit.action[0]},${kit.action[1]});
+ color:${kit.actionText};text-shadow:0 1px 1px #021016
 }
 #pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen):active,#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#pTagsClose,#soClose):active{box-shadow:var(--socket);transform:translateY(1px)}
 #pause #pauseView0 .pGrid span.pSlot{background:#091422;box-shadow:var(--socket)}
-#pause #pauseView0 .pInspect{background:linear-gradient(108deg,#111e2f,#0a1521);box-shadow:var(--socket)}
+#pause #pauseView0 .pInspect{background:linear-gradient(108deg,${kit.socket[0]},${kit.socket[1]});box-shadow:var(--socket)}
 #pause #pauseView0 .pWeapon:not(.pEmpty,[aria-pressed=true]){
  background:var(--rings),radial-gradient(ellipse at 50% 42%,#53708380,transparent 74%),var(--grain),var(--plate)
 }
@@ -64,7 +65,7 @@ export const starfarerSurface = `
 #pause #pauseView0 :is(.pTool,.pSlot) :is(.pLoot svg,.pObject,.pFrag){filter:drop-shadow(0 .16em .1em #0009)}
 #pause #pauseView0 :is(.pEquip,.pSlot)[aria-pressed=true]{
  border-color:var(--gold);box-shadow:inset 0 0 0 1px #ffc266,var(--raised),0 0 .58em #f8bc551f;
- background:var(--grain),linear-gradient(109deg,#51412f,#29282b)
+ background:var(--grain),linear-gradient(109deg,${kit.slot[0]},${kit.slot[1]})
 }
 #pause #pauseView0 .pWeapon[aria-pressed=true]{
  background:var(--rings),radial-gradient(ellipse at 45% 50%,#806849,#463b33 64%,#2c2726)
@@ -74,13 +75,13 @@ export const starfarerSurface = `
 
 /* The illuminated bay sits behind the weapon and its four live readouts. */
 #pause .sfWeapon{
- --grid:#b3d6ea10;
+ --grid:${kit.grid};
  background:linear-gradient(90deg,#06111dcc,transparent 18% 82%,#06111db5),
   linear-gradient(#04102299,transparent 29% 62%,#07121ecc 83%),
   repeating-linear-gradient(0deg,var(--grid) 0 1px,transparent 1px 1.48em),
   repeating-linear-gradient(90deg,var(--grid) 0 1px,transparent 1px 1.48em),
   linear-gradient(115deg,transparent 14%,#b7d9ff0a 14.2%,#c7eaff03 34%,transparent 34.2% 36%,#addefd07 36.2%,transparent 43%),
-  radial-gradient(ellipse at 49% 38%,#526e7c,#2c455b 46%,#122435 81%);
+  radial-gradient(ellipse at 49% 38%,${kit.rack[0]},${kit.rack[1]} 46%,${kit.rack[2]} 81%);
  box-shadow:inset 0 0 0 .18em #030c16bb,inset 0 0 1.2em #020a14,0 .18em .48em #0009
 }
 #pause .sfWeapon h2{text-shadow:0 .07em .1em #040c16;z-index:1}
