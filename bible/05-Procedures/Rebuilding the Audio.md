@@ -7,8 +7,9 @@ code:
 ---
 # Rebuilding the Audio
 
-ChatGPT's audio studio for [[The Original Audio v15 Mix]], kept as it came. The game uses the four stereo location
-loops and fifteen of its seventeen hull contacts. The owner's Freesound picks play for the other two
+ChatGPT's audio studio for [[The Original Audio v15 Mix]], kept as it came. The game plays its outdoor loop for the
+flight over Raum ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]) and fifteen of its
+seventeen hull contacts. The owner's Freesound picks play for the other two
 ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]).
 
 The offline instruments generate 217 WAV masters from code. The six speech takes use

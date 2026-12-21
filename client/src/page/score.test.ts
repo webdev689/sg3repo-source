@@ -231,6 +231,7 @@ test('an actual contact pans once, shares a cooldown and follows the new ground'
   assert.equal(voices.length, 1);
   assert.equal(voices[0]?.buffer?.file, 'effects:metalstep');
   assert.equal(voices[0]?.next?.pan.value, -0.16);
+  // A footstep plays at a third of the rule's level, under every other sound's half as loud again.
   const stepped = STEP_LEVEL * EFFECTS_LIFT * Math.SQRT2 * 0.9 * (TRIM['step'] ?? 1);
   assert.ok(Math.abs(voices[0].next.next!.gain.value - stepped) < 1e-6);
   context.currentTime += 0.31;
@@ -322,7 +323,7 @@ test('a missing room does not silence music, and a later press restores it witho
   let online = false,
     reads = 0;
   const score = new Score((id) => {
-    if (id === 'studio/orbit.room.vault' && !online) {
+    if (id === 'audio-v3/rumble' && !online) {
       reads++;
       return Promise.reject(Error('lost room'));
     }
@@ -333,16 +334,14 @@ test('a missing room does not silence music, and a later press restores it witho
   await score.ready();
   assert.equal(reads, 2);
   assert.equal(score.state().layers, 1);
-  assert.match(score.state().error, /fallback ambience/);
-  assert.equal(voices.length, 2);
-  assert.equal(voices[1]?.buffer?.file, 'audio-v3/rumble');
+  assert.match(score.state().error, /lost room/);
+  assert.equal(voices.length, 1);
   context.currentTime += 2;
   online = true;
   score.unlock(audio);
   await score.ready();
-  assert.equal(voices.length, 3);
-  assert.ok(voices[1]?.stopTime);
-  assert.equal(voices.at(-1)?.buffer?.file, 'studio/orbit.room.vault');
+  assert.equal(voices.length, 2);
+  assert.equal(voices.at(-1)?.buffer?.file, 'audio-v3/rumble');
   assert.equal(score.state().error, '');
   assert.equal(score.state().location, 'vault');
 });
@@ -431,7 +430,7 @@ test('a slow main track lets ambience fill the gap while live', async () => {
   score.unlock(audio);
   await settle();
   await new Promise<void>((resolve) => setTimeout(resolve, 65));
-  assert.equal(voices[0]?.buffer?.file, 'studio/orbit.room.vault');
+  assert.equal(voices[0]?.buffer?.file, 'audio-v3/rumble');
   assert.equal(score.state().location, 'vault');
   allow();
   await score.ready();

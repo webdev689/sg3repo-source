@@ -1,19 +1,7 @@
 import { armoryEvent, ArmorySound } from './armorySound.ts';
 // The mission and the game share the page's context, mixer, studio masters and voice budget.
 import type { BlurbLine, FallSound, MixLevels, RescueSound, ScoreCommand } from '../platform/messages.ts';
-import {
-  SpeechFocus,
-  surge,
-  blend,
-  release,
-  fadeIn,
-  fadeOut,
-  lastBar,
-  wire,
-  link,
-  gainOn,
-  applyMix,
-} from './scoreMixer.ts';
+import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn, applyMix } from './scoreMixer.ts';
 import type { Buses, Effect, Loop } from './scoreMixer.ts';
 import { RescueMix } from './rescueMix.ts';
 import { playSurvey } from './surveySound.ts';
@@ -23,7 +11,7 @@ import { BlurbPlayer } from './blurb.ts';
 import { contactPan, isContact } from './contactSound.ts';
 import { HomeScore } from './homeScore.ts';
 import { fieldSound, FoleyBank } from './foley.ts';
-import { AudioBank, fetchAudio, type LoadAudio, type Sample } from './audioBank.ts';
+import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
 import { effectGain } from './soundMeasure.ts';
 import {
   Contacts,
@@ -72,7 +60,6 @@ export class Score {
   private readonly contacts = new Contacts();
   private track: Loop | null = null;
   private played = false;
-  private quietAt = 0;
   private readonly finish = (source: AudioBufferSourceNode) => {
     if (this.track?.src !== source) return;
     this.track = null;
@@ -482,8 +469,8 @@ export class Score {
     };
     const begin = audio.currentTime + 0.012;
     const lead = silence ? Promise.resolve(undefined) : read(id + '.0');
-    // Keep the selected hum under the title. The playable bridge has its own stereo environment.
-    const bed = read(name === 'title' ? 'hum' : 'orbit.room.' + room);
+    // The flight over Raum plays the studio's outdoor loop. Every other room keeps its v3 take.
+    const bed = read(name === 'survey' ? SURVEY_ROOM : 'orbit.room.' + room);
     bank.ahead(name);
     const percussion = combat ? read(id + '.1', true) : Promise.resolve(undefined);
 
@@ -506,15 +493,9 @@ export class Score {
         ]);
       if (!stillHere()) return;
       const when = Math.max(begin, audio.currentTime + 0.003);
-      // Even on a slow connection, leave the outgoing scene behind when its room changes.
-      if (!started && !repairing && room !== this.place) {
-        if (this.track) fadeOut(this.track, when, 0.55);
-        if (this.intensity) fadeOut(this.intensity, when, 0.45);
-        this.track = this.intensity = null;
-      }
       if (sample) {
         if (sample.partial) errors.push('Using fallback ambience for ' + room);
-        const bus = name === 'title' || sample.partial ? buses.roomBus : buses.roomTone;
+        const bus = name === 'survey' && !sample.partial ? buses.roomTone : buses.roomBus;
         this.room = blend(audio, this.room, sample, bus, 0.47, when, 1.08, 0);
         this.place = room;
       } else if (this.room && this.place !== room) {
@@ -534,15 +515,10 @@ export class Score {
       const phase = cut ? 0 : Math.ceil((earliest - this.epoch) * 5) / 5;
       const t = this.epoch + phase;
       const fade = CUE_FADE[name] ?? (silence ? 1.6 : 0.55);
-      const tail = name === 'pumps' && repairing && this.track;
       if (music && !this.played) {
-        const gain = 0.58 * (WEIGHTS[name] ?? 1);
-        const finish = combat || name === 'title' ? undefined : this.finish;
-        this.track = tail || blend(audio, this.track, music, buses.score, gain, t, fade, phase, finish);
-        if (name === 'pumps' && !tail) {
-          this.quietAt = t + music.buffer.duration / music.rate;
-          lastBar(this.track, this.quietAt);
-        }
+        // Only the flight over Raum plays its phrase once. Every other cue repeats.
+        const finish = name === 'survey' ? this.finish : undefined;
+        this.track = blend(audio, this.track, music, buses.score, 0.58 * (WEIGHTS[name] ?? 1), t, fade, phase, finish);
       } else if (this.track) {
         // Do not carry a boss theme into the aftermath when a file is missing.
         fadeOut(this.track, t, fade);
@@ -567,7 +543,6 @@ export class Score {
             return;
           }
           const when = Math.max(t, audio.currentTime + 0.003);
-          if (name === 'pumps' && ((tail && this.intensity) || when + fade >= this.quietAt)) return;
           const offset = phase + (when - t);
           this.intensity = blend(
             audio,
@@ -579,7 +554,7 @@ export class Score {
             fade,
             offset,
           );
-          if (name === 'pumps') return lastBar(this.intensity, this.quietAt);
+          if (name === 'pumps') return;
           const level = this.intensity.gain.gain;
           if (when - this.lastAction < 1.6) level.setTargetAtTime(0.46 * sample.gain, when + fade, 0.12);
           level.setTargetAtTime(0.075 * sample.gain, when + fade + 1.85, 0.82);

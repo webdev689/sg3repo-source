@@ -50,7 +50,7 @@ export const CUE_FADE: Readonly<Record<string, number>> = {
 // prettier-ignore
 export const WEIGHTS: Readonly<Record<string, number>> = {
   pumps: 0.26, quarantine: 0.51,
-  title: 0.72, survey: 0.56, wreck: 0.72, signal: 0.72, identity: 0.77, hunt: 0.67, bulwark: 0.69, sky: 0.88, siege: 0.68,
+  title: 0.72, survey: 0.56, wreck: 0.93, signal: 1, identity: 0.77, hunt: 0.67, bulwark: 0.69, sky: 0.88, siege: 0.68,
   arrival: 0.86, aftermath: 0.84, release: 0.84,
 };
 /** The room each cue plays in. */
@@ -77,9 +77,14 @@ export const ECHOES: readonly (readonly [number, number, number])[] = [
   [0.117, 0.076, -0.27],
   [0.195, 0.043, 0.35],
 ];
-/** Shares after levelling (`soundMeasure.ts`). A footfall sits 23.5 dB under a shot at equal route gain.
- *  A reload in the player's hands keeps twice a shot's share. The effects lift applies to all three. */
-export const STEP_LEVEL = 0.1;
+/** Each effect's share of the level its recording is levelled to (`soundMeasure.ts`), as No Shores' world sounds
+ *  have (its `combat/worldSounds.ts`): every sound half as loud again; a footstep a third, half No Shores' two-thirds,
+ *  which the owner heard too loud; and a reload in the player's hands twice a shot's share, 4 to 8 dB over
+ *  its gun's shot, as the v3 mix had the rifles' (measured offline). All are lifted alike, so the mission's effects,
+ *  the median of them, stand as loud against the music as they did (measured offline). */
+export const STEP_LEVEL = 1 / 3;
+/** A landing, 17.5 dB under a shot's share, as the owner picked. A beacon's drop plays the same take at a shot's. */
+export const LANDING_LEVEL = 0.2;
 export const FIGHT_LEVEL = 1.5;
 export const RELOAD_LEVEL = 3;
 export const EFFECTS_LIFT = 1.29;

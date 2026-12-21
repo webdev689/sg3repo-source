@@ -2,7 +2,7 @@
 // `soundMeasure.ts`): measured once from the samples, and played by those numbers alone.
 
 import type { Sample } from './audioBank.ts';
-import { EFFECTS_LIFT, FIGHT_LEVEL, RELOAD_LEVEL, STEP_LEVEL, TRIM } from './scoreTables.ts';
+import { EFFECTS_LIFT, FIGHT_LEVEL, LANDING_LEVEL, RELOAD_LEVEL, STEP_LEVEL, TRIM } from './scoreTables.ts';
 
 /** The peak a recorded sound is levelled to; and the loudness none passes, as its loudest 20 ms (-24 dBFS): a held
  *  tone levelled by its peak alone sounds far louder than a click. */
@@ -12,10 +12,10 @@ const WINDOW_S = 0.02;
 
 const levels = new WeakMap<AudioBuffer, number>();
 
-// The shell names a step at takeoff or on impact separately. The same landing take also plays for a beacon.
+// The shell names a hard landing's step separately. A beacon's drop plays the same take by its own name.
 function shareOf(name: string): number {
-  if (name === 'step' || name === 'boot') return STEP_LEVEL;
-  if (name === 'landing') return 2 * STEP_LEVEL;
+  if (name === 'step') return STEP_LEVEL;
+  if (name === 'landing') return LANDING_LEVEL;
   return name.startsWith('reload') ? RELOAD_LEVEL : FIGHT_LEVEL;
 }
 

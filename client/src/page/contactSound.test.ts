@@ -66,7 +66,7 @@ function page() {
   const pans: number[] = [];
   const levels: number[] = [];
   const node = { connect() {}, disconnect() {} };
-  // Exercise the v3 fallback when the studio has contacts but no room files.
+  // The music and rooms come from the v3 mix, the hull contacts it has no take for from the v15 studio.
   const hull = {
     'hull.ductLeft': { file: 'studio/hull.ductLeft', gain: 0.45 },
     'hull.ductRight': { file: 'studio/hull.ductRight', gain: 0.45 },
@@ -134,10 +134,10 @@ function page() {
         loop: false,
         buffer: { file: 'studio/hull.ductLeft' as ArtName },
         start() {
-          if (this.buffer.file.startsWith('studio/hull.')) starts.push({ file: this.buffer.file, buffer: this.buffer });
+          if (!this.loop) starts.push({ file: this.buffer.file, buffer: this.buffer });
         },
         stop(t: number) {
-          if (this.buffer.file.startsWith('studio/hull.')) stops.push(t);
+          if (!this.loop) stops.push(t);
         },
       };
     },

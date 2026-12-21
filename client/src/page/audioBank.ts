@@ -76,8 +76,11 @@ export interface Sample {
   readonly partial?: boolean;
 }
 
-// First Lights and the picked effects share the v3 index. The four stereo locations and
+// First Lights and the picked effects share the v3 index. The flight over Raum's outdoor loop and
 // the wreck's hull contacts come from the studio, independently of the music routes.
+/** The flight over Raum's room: the studio's outdoor loop, which the owner picked for it alone. */
+export const SURVEY_ROOM = 'survey.room';
+const OUTDOORS = 'orbit.room.flats';
 const INDEXES = { 'audio-v3/index': 3, 'studio/index': 15 } as const;
 type Index = keyof typeof INDEXES;
 type Decoder = Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>;
@@ -154,7 +157,8 @@ export class AudioBank {
     return pack.slice(slot.offset, slot.offset + slot.size);
   }
 
-  private async resolve(mix: Mix, from: Index, id: string): Promise<Sample | undefined> {
+  /** `named` names the sample when its route is shared, as the flight over Raum's room is with the sky's. */
+  private async resolve(mix: Mix, from: Index, id: string, named = id): Promise<Sample | undefined> {
     const route = routeOf(mix, id);
     if (!route?.slot) return;
     const slot = mix.slots[route.slot];
@@ -196,7 +200,7 @@ export class AudioBank {
       sample = await this.assembling;
       if (sample.partial) this.assembling = undefined;
     }
-    this.samples.set(id, sample);
+    this.samples.set(named, sample);
     return sample;
   }
 
@@ -220,14 +224,13 @@ export class AudioBank {
         });
       return this.formation;
     }
-    // Resolve rooms before consulting the short wind/cave/rumble aliases. A failed
-    // studio download leaves a usable room while the next gesture retries the original.
-    if (id.startsWith('orbit.room.')) {
+    // A failed studio download leaves the v3 outdoor room while the next gesture retries the studio's.
+    if (id === SURVEY_ROOM) {
       try {
-        const room = await this.resolve(await this.manifest('studio/index'), 'studio/index', id);
+        const room = await this.resolve(await this.manifest('studio/index'), 'studio/index', OUTDOORS, id);
         if (room) return room;
       } catch (error) {
-        const fallback = await this.resolve(await this.manifest(), 'audio-v3/index', id);
+        const fallback = await this.resolve(await this.manifest(), 'audio-v3/index', OUTDOORS, id);
         if (!fallback) throw error;
         const partial = { ...fallback, partial: true };
         this.samples.set(id, partial);
@@ -243,7 +246,7 @@ export class AudioBank {
   ahead(cue: string): void {
     const next =
       cue === 'title'
-        ? ['orbit.room.flats', 'orbit.score.survey.0']
+        ? [SURVEY_ROOM, 'orbit.score.survey.0']
         : cue === 'survey'
           ? ['orbit.room.gallery', 'orbit.score.wreck.0']
           : cue === 'signal' || cue === 'triage'

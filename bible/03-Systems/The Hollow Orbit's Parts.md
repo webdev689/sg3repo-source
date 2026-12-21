@@ -197,20 +197,19 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   shared audio context, from `audio-v3/index` (`client/src/page/audioBank.ts`). The first gesture wakes the mixer.
   First Lights gives twelve mission cues their own music. Hunt, Bulwark and Siege have separate percussion
   loops that rise with the fight. The index takes each cue's gain from the original v3 loop. Triage and Ossuary
-  play their room bed alone. Outside the title and combat each phrase fades out over its last bar.
-  Pumps keeps Hunt's two tracks running quietly for one pass, then in phase at zero gain until combat.
-  Quarantine uses the wreck's motif. Losing one layer leaves the others playing.
+  play their room bed alone, Pumps plays Hunt's loop and Quarantine the wreck's. Losing one layer leaves the
+  others playing.
   The title brings the tune from the descent into The Fifth Light. The First Lights returns in
   Sol Court. The opening and descent keep their picture clocks.
-  The four stereo location loops come from the studio's original 25.6-second recordings. The title keeps
-  the selected hum. A failed location load falls back to the matching v3 loop and can retry independently.
-  A 620 Hz low-pass filter reduces the steady hiss in those four loops. The title hum, fallback recordings,
-  speech and moving sources bypass this filter. The Ambience slider still controls the loops and survey sounds.
-  The 18-second survey follows the camera past the escort, convoy, firefight and hull arcs. These sources
-  share the Ambience slider with the flats and stop at the cut to the wreck. The game sends their positions
-  through `game/surveyTrack.ts`, and `page/surveySound.ts` plays them under the shared voice limit.
-  The level rule applies to player contacts by event, including jumps. A step or takeoff uses 0.1 of
-  the rule's level and a hard landing 0.2. A beacon using the same recording keeps its own level.
+  The flight over Raum is the owner's pick of ChatGPT's change
+  ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]):
+  its room is the studio's 25.6-second outdoor recording, through a 620 Hz low-pass filter that takes out its
+  steady hiss, and falls back to the v3 wind while the studio's fails, retrying on the next press. Its music is
+  quieter and plays once, fading over its last bar; every other cue repeats. The camera's escort, convoy,
+  firefight and hull arcs are heard as it passes them, on the Ambience slider, and stop at the cut to the wreck:
+  the game sends their positions through `game/surveyTrack.ts`, and `page/surveySound.ts` plays them under the
+  shared voice limit. A hard landing plays at 0.2 of the rule's level, 17.5 dB under a shot; a beacon's drop,
+  the same recording, keeps a shot's.
   One ceiling limits the mix
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']], `page/soundMeasure.ts`,
   `page/scoreMixer.ts`); the music and the loops keep their takes' levels. Mono takes play 3 dB up, to make up for

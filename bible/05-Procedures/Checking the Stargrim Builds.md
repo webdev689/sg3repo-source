@@ -50,12 +50,12 @@ Dorset joint table. The native and WebAssembly flights must agree on the entire 
 Use a fresh local practice profile for the full introduction. Existing save and audio keys stay the same.
 
 The `firstlights` pack supplies the title, the descent into Raum, Sol Court, 12 mission themes and three
-percussion tracks. The game still uses the owner's v3 mix for fallback rooms, effects and original cue gains
+percussion tracks. The game still uses the owner's v3 mix for the rooms, effects and original cue gains
 ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]).
 The `armory` pack, the owner's `Stargrim-Armory-v13-Handguns-R5.html` (22110389 bytes, SHA-256
 `943129b7a3b323c56a69db4277765234a575e5cb921bebf1d8ef54195ebf617f`), supplies [[The Armory and the Honorblade]].
 The `audio-v15` download supplies the art,
-rigs, four stereo room loops and the wreck's hull contacts. The pinned archive is 431704070 bytes. Its
+rigs, the flight over Raum's outdoor loop and the wreck's hull contacts. The pinned archive is 431704070 bytes. Its
 SHA-256 is `3d6295e1340771d3e5a7e7e8a2a26d7230b9add5d2c4563d180fb3c3f848a079`.
 The `brand` download supplies the original Pause v2 glyph and seal sheets from `UI/Pause/Atlas`.
 The framed UI 08 panoramas are rendered from `tools/stargrim/pause.cjs.in` with Node.

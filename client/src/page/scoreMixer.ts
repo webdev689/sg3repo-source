@@ -143,7 +143,7 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number,
   const music = gainOn(audio, levels.music ?? 1, environment);
   const score = gainOn(audio, 1, music);
   const roomBus = gainOn(audio, levels.ambience ?? 1, environment);
-  // The studio loops mix continuous broadband air over low machinery, wind and distant impacts.
+  // The studio's outdoor loop mixes continuous broadband air over low machinery, wind and distant impacts.
   // Filter that recording alone. The moving sources still connect directly to the Ambience fader.
   const roomTone = link(audio.createBiquadFilter(), roomBus);
   roomTone.type = 'lowpass';
