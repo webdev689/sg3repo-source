@@ -77,7 +77,7 @@ a human scream from source and checks each against the hash in `client/src/platf
 uses Python 3.11 or later. If NumPy 2.3.5 and SciPy 1.17.0 are missing, the importer installs those
 versions in a temporary virtual environment. For an offline build, install them in your active
 environment first. A deploy missing only these sounds can render them without the kit download.
-For offline use, keep the packs above or their verified delivery volumes in `../sg3-packs` and omit
+For offline use, keep the eight packs above or their verified delivery volumes in `../sg3-packs` and omit
 `--fetch`. The art tool takes the Sentry rig, combat poses and palms from the 1.84.0 master. Traversal v5
 supplies the Boost Pack and movement tracks. Deaths v2 supplies reactions and sound, and Panther v13
 supplies the vehicle mesh and paint. The deployment can fetch missing packs into its external cache. To verify the joint
