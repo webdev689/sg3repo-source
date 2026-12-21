@@ -32,8 +32,8 @@ No Shores' desktop app, ported at the owner's ask: "Do it all and better. Come b
 
 - **The Mac is released too**, signed ad hoc while there is no certificate, so an Apple-silicon Mac starts it; a Mac
   build that fails leaves the Mac on the version it had and releases the rest.
-- **One workflow, one gate**: the deploy calls the release after stargrim.com answers as the same commit, so a release
-  never names downloads the site cannot serve, and there is no second gate script.
+- **One workflow, one gate**: the deploy calls the release after stargrim.com answers, so a release never names
+  downloads the site cannot serve, and there is no second gate script.
 - **The launcher first**: the app opens ChatGPT's launcher ([[The Launcher]]), and its Play opens the game. The
   launcher's preload proves the launch's graphics before Play, where No Shores' launcher gave the game the first ask.
 - **No hard-coded account**: the release reads the account and its key from the repository's secrets.

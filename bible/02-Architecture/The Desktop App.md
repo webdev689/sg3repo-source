@@ -60,7 +60,7 @@ same build a browser plays, so it is never a version behind the rooms.
 
 ## Releases
 
-The deploy calls `desktop.yml` once `stargrim.com` answers as its commit ([[Deploying]]). It releases only when what
+The deploy calls `desktop.yml` once `stargrim.com` answers ([[Deploying]]). It releases only when what
 the installers are built from changed since the commit of the last release, which each release records as a
 deployment to the `desktop` environment. The version is the commit's time, `year.monthday.hourminute`, and must be
 after the one published. Windows, the Mac and Linux are packed each on its own runner with no Cloudflare key; once

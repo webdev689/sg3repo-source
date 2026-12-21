@@ -31,18 +31,18 @@ No Shores' room, the server's one authority over a shared space, and the message
 
 - The room as logic its host ticks: join, leave, numbered inputs taken in order, and the fair-play limits with
   their tests ([[The Room]]). The room here does not depend on the messages, so it is tested alone.
-- Snapshots built for each player on the newest their page holds, with only what changed.
 - The schema and the code flatc makes from it, with one schema, root and identifier for each direction, so neither
   side reads the other's message as its own ([[Messages]]).
 - The protocol's version, taken over the schemas as flatc compiles them, so a comment in one never moves it, and over
   the rules' agreement fingerprint and what the mission is built from, so a change to the rules does.
 - A pinned flatc with its checksum, held to the same version as the flatbuffers crate and the npm package. The code
   is made by `cargo xtask schema`, in Rust, and swapped in whole.
-- The verifier held to two tables and the size of an honest message, and a message over 1 KiB refused unread.
-- A door of twelve exports that answers with a short list of numbers.
+- The verifier held to two tables and the size of an honest message, and a message over 4 KiB refused unread.
+- A door of a few exports that answers with a short list of numbers.
 
 ## What stays behind
 
+- Snapshots: each player's run is their own, and the room answers with its fingerprint ([[Prediction]]).
 - Lag compensation, left for later: winding time back to judge what a player saw.
 - Holding a player's inputs, played as no control: built when a system needs it.
 - Everything No Shores' room carries for its own game, and the exports, messages and tests for it.

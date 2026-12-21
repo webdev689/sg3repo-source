@@ -38,7 +38,7 @@ A local fixture can supply room inputs for a preview. Keep gameplay decisions wi
 3. Test the changed code and shaders as in [[Running the Checks]]. For atlas layers, run
    `node --test client/src/gpu/spriteBatch.test.ts`. The pixel test needs a WebGPU device. Node without one
    reports that test as skipped. The packing and buffer tests run without graphics hardware.
-4. Check all five screen layouts in [[Integrating a ChatGPT Pull Request]]. Say which paths ran offline,
+4. Check every screen layout in [[Integrating a ChatGPT Pull Request]]. Say which paths ran offline,
    in a browser or against a live room. Include the data the room must supply and how to repeat the checks.
 
 ## Play the expanded introduction
@@ -77,7 +77,7 @@ a human scream from source and checks each against the hash in `client/src/platf
 uses Python 3.11 or later. If NumPy 2.3.5 and SciPy 1.17.0 are missing, the importer installs those
 versions in a temporary virtual environment. For an offline build, install them in your active
 environment first. A deploy missing only these sounds can render them without the kit download.
-For offline use, keep the eight packs above or their verified delivery volumes in `../sg3-packs` and omit
+For offline use, keep the packs above or their verified delivery volumes in `../sg3-packs` and omit
 `--fetch`. The art tool takes the Sentry rig, combat poses and palms from the 1.84.0 master. Traversal v5
 supplies the Boost Pack and movement tracks. Deaths v2 supplies reactions and sound, and Panther v13
 supplies the vehicle mesh and paint. The deployment can fetch missing packs into its external cache. To verify the joint
@@ -236,5 +236,5 @@ Check a canceled reload, a completed reload, a change of surface and a skipped a
 ## Check the full game
 
 For the integration, check the full route from title to extraction, a returning player, checkpoint recovery,
-touch and controller input, and all four Panther seats. Repeat on phone in both orientations, tablet and desktop.
+touch and controller input, and all four Panther seats. Repeat on a phone held sideways, a tablet and a desktop.
 The reference checks alone cannot verify these paths in the online game.
