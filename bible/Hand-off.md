@@ -20,7 +20,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The armory and the Honorblade are in** ([[The Armory and the Honorblade]]): fitting a primary from twenty foundry
   weapons, and the blade's quick cut, strikes, lunge and plunge, all decided by the room. Every gun moves with the old
   walk and sprint ([[Every Gun Keeps the Old Walk and Sprint Movement]]), and blade attacks are drawn choppier
-  ([[Melee Attacks Look Choppier]]). Not yet tried with two players or on a real device.
+  ([[Melee Attacks Look Choppier]]). In third person the belt hilt stays on the soldier's hip. Waiting on ChatGPT for
+  art: armed soldiers in the player's own outfits, and blade attacks facing away that keep clear of the back and the
+  free hand. Not yet tried with two players or on a real device.
 - **ChatGPT's [[Adaptive Navigation]] is in**: the wreck, relay yard and Keel surfaces are built from collision
   geometry, gallery detours and blocked rally routes use shared searches, and climbs and mantles check the actual
   landing. Foes keep their route when the pilot stands against cover and while a far wave's tiles load. It costs up

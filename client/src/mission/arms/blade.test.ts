@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import type { BladeState } from '../../platform/armory.ts';
 import { ART } from '../../platform/art.ts';
-import { bladeTravel, bladeView } from './blade.ts';
+import { bladeTravel, bladeView, hipBob } from './blade.ts';
 import { bladeAtlas, held } from './bladeAtlas.ts';
 
 const move = (action: BladeState['action'], p: number): BladeState => ({
@@ -27,6 +27,15 @@ test('the gun clears the hilt at both ends of Quick, Draw and Sheathe', () => {
   assert.equal(bladeTravel(move('draw', 0.25)), 1);
   assert.equal(bladeTravel(move('sheathe', 0.75)), 1);
   assert.equal(bladeTravel(move('idle', 0)), 1);
+});
+
+test('the belt hilt bobs with the soldier on the walk and the sprint, and holds still while planted', () => {
+  const at = (step: number, clip: string, index: number) => hipBob({ dir: 2, step, clip, index });
+  assert.deepEqual(at(-1, 'Ready', 0), [0, 0]);
+  assert.deepEqual(at(1, 'Ready', 0), [0, 1]);
+  assert.deepEqual(at(9, 'Fire', 3), [-1, 0]);
+  assert.deepEqual(at(-1, 'Sprint', 1), [0, 2]);
+  assert.deepEqual(at(-1, 'Sprint', 13), [0, -1]);
 });
 
 test('blade edges stay outside every screen and a cut lines up with the eye', () => {

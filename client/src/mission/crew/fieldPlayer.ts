@@ -106,7 +106,8 @@ function actor() {
           }
         }
         small.putImageData(spritePixels, 0, 0);
-        beltHilt(small, run, state.dir);
+        // The hilt is drawn for the fitted R5 soldier alone, the body its mount was made for.
+        if ('atlas' in state) beltHilt(small, run, state);
       } else {
         const pose = fieldPose(rig, f);
         closeup(body(f.clip, f.frame, f.dir, pose), dst);
