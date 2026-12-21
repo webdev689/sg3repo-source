@@ -1,0 +1,151 @@
+// Armory v13 R5's native firearm adapter, drawn on the mission worker's
+// existing 2D layer. The room supplies the firing, ammo and reload clocks.
+import { atlas, lookup, pages, selectView, type Tile, type Firearm } from './firearmAtlas.ts';
+import { equip, firing, frame, type Firing } from './firearmMotion.ts';
+import { guns, type WeaponState } from './guns.ts';
+import { grip } from './traversal.ts';
+export { firearmIcon } from './firearmAtlas.ts';
+
+type Context = OffscreenCanvasRenderingContext2D;
+export function beltKey(n: number) {
+  return n < 6 ? Math.max(0, n) : 6 + (n % 4);
+}
+
+function part(g: Context, entry: Tile | null | undefined, dx = 0, dy = 0, rounds?: number) {
+  if (!entry) return;
+  const [id, x, y] = entry,
+    [page, u, v, w, h] = atlas!.at[id]!,
+    sheet = pages.get(page)!;
+  if (entry[3] && rounds !== undefined) {
+    const [l, t, options] = entry[3],
+      patch = options[beltKey(rounds)];
+    if (patch !== null && patch !== undefined) {
+      const [p, a, b, W, H] = atlas!.at[patch]!;
+      const draw = (i: number, j: number, width: number, height: number) => {
+        if (width > 0 && height > 0)
+          g.drawImage(sheet, u + i, v + j, width, height, x + dx + i, y + dy + j, width, height);
+      };
+      draw(0, 0, w, t);
+      draw(0, t + H, w, h - t - H);
+      draw(0, t, l, H);
+      draw(l + W, t, w - l - W, H);
+      g.drawImage(pages.get(p)!, a, b, W, H, x + dx + l, y + dy + t, W, H);
+      return;
+    }
+  }
+  g.drawImage(sheet, u, v, w, h, x + dx, y + dy, w, h);
+}
+
+function fluid(g: Context, map: number[] | Uint32Array | undefined, level: number, dx = 0, dy = 0) {
+  if (!map || level >= 1 || !Number.isFinite(level)) return;
+  const threshold = 100 * Math.max(0, level);
+  let last = -1;
+  for (let j = 0; j < map.length; j += 3)
+    if (threshold < map[j + 1]!) {
+      const k = map[j]!,
+        rgb = map[j + 2]!;
+      if (last !== rgb) {
+        g.fillStyle = '#' + rgb.toString(16).padStart(6, '0');
+        last = rgb;
+      }
+      g.fillRect((k % 192) + dx, Math.floor(k / 192) + dy, 1, 1);
+    }
+}
+
+function local(ctx: Context, v: Firearm, hand: number, f: Firing) {
+  const layer = v.hands?.[hand],
+    { rounds, fresh, fill, refill, phase, moving, tick, reload } = f;
+  if (reload >= 0) {
+    const r = v.reload,
+      i = frame(r, r.total * reload);
+    if (i === 0 && v.fluid) {
+      part(ctx, v.held);
+      part(ctx, layer?.held);
+      fluid(ctx, v.fluid, fill);
+    } else {
+      part(ctx, (f.capacity === 9 && r.quickdraw ? r.quickdraw : r.cells)[i], 0, 0, i < 16 ? rounds : fresh);
+      if (layer) part(ctx, (f.capacity === 9 && layer.quickdraw ? layer.quickdraw : layer.reload)[i]);
+      fluid(ctx, r.gauge?.[i], i < 20 ? fill : refill);
+      fluid(ctx, r.decoded?.[i], i < (r.refillAt ?? 12) ? fill : refill);
+    }
+  } else if (f.aim) {
+    const c = moving ? v.aim : v.rest,
+      i = moving ? tick : 0;
+    part(ctx, c.cells[i], 0, 0, rounds);
+    if (layer) part(ctx, moving ? layer.aim[i] : layer.rest);
+    fluid(ctx, c.fluid?.[i], fill);
+  } else {
+    const c = v.fire;
+    let dx = f.arc ? 0 : f.dx,
+      dy = f.arc ? 0 : f.dy;
+    let body = v.held,
+      eject;
+    if (moving) {
+      const [x, y, flash, casing, special] = c.frames[tick]!;
+      dx += x;
+      dy += y;
+      body = special ?? body;
+      eject = casing;
+      part(ctx, flash, dx, dy);
+    }
+    part(ctx, body, dx, dy, rounds);
+    if (layer) part(ctx, moving ? layer.fire[tick] : layer.held, dx, dy);
+    fluid(ctx, moving && c.maps ? c.maps[tick] : v.fluid, fill, dx, dy);
+    if (moving && c.reflection && phase < v.start + 74) {
+      const opacity = ctx.globalAlpha;
+      ctx.globalAlpha = opacity * 0.87 * (1 - (phase - v.start) / 74);
+      part(ctx, c.reflection, dx, dy);
+      ctx.globalAlpha = opacity;
+    }
+    part(ctx, eject, dx, dy);
+  }
+}
+
+function padding(g: Context, source: Firearm, hand: number) {
+  // The paired grip supplies eight extra rows. Only the buried cuff hem
+  // continues farther down the diagonal. Never flex the visible wrist.
+  g.save();
+  g.beginPath();
+  g.rect(0, 108, 192, 8);
+  g.clip();
+  part(g, source.hands?.[hand]?.held ?? source.held);
+  g.restore();
+  for (let r = 1; r <= 12; r++) g.drawImage(g.canvas, 96, 115, 40, 1, 96 - r, 115 + r, 40, 1);
+}
+
+let plate: Context | undefined;
+export function paintFirearm(ctx: Context, v: Firearm, hand: number, f: Firing) {
+  if (!plate) plate = new OffscreenCanvas(192, 128).getContext('2d')!;
+  const g = plate;
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, 192, 128);
+  local(g, v, hand, f);
+  if (!f.arc) {
+    ctx.drawImage(g.canvas, 0, 0, 192, 108, 0, 0, 192, 108);
+  } else {
+    padding(g, v, hand);
+    ctx.translate(141.5 + f.dx + f.arc.x, 91.5 + f.dy + f.arc.y);
+    ctx.rotate(f.arc.angle);
+    ctx.drawImage(g.canvas, -141.5, -91.5);
+  }
+}
+
+// The native Raise and Lower offsets also surround grenade, beacon and
+// traversal poses. No frame from the old rifle is shown between them.
+const lower = [0, 3, 8, 16, 26, 38, 50, 60],
+  raise = [55, 48, 39, 26, 16, 8, 4, 1, -1, 0];
+export function drawFirearm(ctx: Context, s: WeaponState, hand: number, act: string, t: number) {
+  const arm = equip(s.gun, s.armory);
+  const view = selectView(arm?.weapon ?? guns[s.gun!]!.name, arm?.sight ?? 0);
+  if (!view) return;
+  const [x, y] = grip(s);
+  const offset = act === 'Lower' ? lower : act === 'Raise' ? raise : undefined;
+  ctx.scale(4, 4);
+  ctx.translate(x, y + (offset?.[Math.min(offset.length - 1, Math.max(0, Math.floor(t * 50)))] ?? 0));
+  paintFirearm(ctx, view, hand, firing(s, view));
+}
+
+export function scopeZoom(gun: string | null, armory: WeaponState['armory']) {
+  const arm = equip(gun, armory);
+  return arm ? (lookup(arm.weapon, arm.sight)?.zoom ?? 1) : 1;
+}

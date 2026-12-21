@@ -1,0 +1,129 @@
+//! Convert the range trial's engaged target into a visible mission contact.
+//! Resolve the strike at the hit frame, never against a stale pose from the windup.
+use super::{IMPACT, Move, mission_damage};
+use crate::maths::{ease, min};
+use crate::parts::HitKind;
+use crate::run::Run;
+use crate::tables::Kind;
+use crate::tick::DT;
+
+#[derive(Clone, Copy)]
+struct Contact {
+    index: usize,
+    across: f64,
+    distance: f64,
+    at: [f64; 3],
+}
+
+impl Run {
+    fn blade_contact(&self, index: usize, cut: Move, wide: bool) -> Option<Contact> {
+        let foe = &self.host[index];
+        if foe.hp <= 0. || foe.t < 0. || foe.brood_id.is_some() && foe.appearance < 0.42 {
+            return None;
+        }
+        let (across, depth, _, distance) = self.sight(foe.x, foe.z)?;
+        let reach = cut.stroke().reach;
+        if distance > reach || across.abs() > 0.55 + depth * if wide { 1. } else { 0.4 } {
+            return None;
+        }
+        let me = self.player;
+        let foot =
+            if foe.kind == Kind::Soldier { self.rifle_origin(foe) } else { foe.lift - self.crater_depth(foe.x, foe.z) };
+        let y = foot + foe.kind.size() * 0.55;
+        if (me.y - y).abs() > reach {
+            return None;
+        }
+        let eye = [me.x, me.y, me.z];
+        let direction = [foe.x - me.x, y - me.y, foe.z - me.z];
+        if self.wall_hit(eye, direction, 1.).is_some() || self.damage.nearest(eye, direction, 1.).is_some() {
+            return None;
+        }
+        Some(Contact { index, across, distance, at: [foe.x, y, foe.z] })
+    }
+
+    fn engaged(&self, cut: Move) -> Option<Contact> {
+        (0..self.host.len())
+            .filter_map(|index| self.blade_contact(index, cut, false))
+            .min_by(|a, b| a.across.abs().total_cmp(&b.across.abs()).then_with(|| a.distance.total_cmp(&b.distance)))
+    }
+
+    /// Sweep a short step at a time before normal traversal resolves the candidate position.
+    /// Keep the target's world pose intact for everyone else in the room.
+    pub(crate) fn blade_approach(&self, x: f64, z: f64) -> (f64, f64) {
+        let Some(swing) = self.blade.swing else { return (x, z) };
+        if !matches!(swing.cut, Move::Lunge | Move::Plunge) || swing.struck {
+            return (x, z);
+        }
+        let close = |at| ease((swing.phase(at) - 0.16) / (IMPACT - 0.16));
+        let (before, now) = (close(self.t - DT), close(self.t));
+        if now <= before {
+            return (x, z);
+        }
+        let Some(target) = self.engaged(swing.cut) else { return (x, z) };
+        if target.distance <= 2.3 {
+            return (x, z);
+        }
+        let me = self.player;
+        let dx = (target.at[0] - me.x) / target.distance;
+        let dz = (target.at[2] - me.z) / target.distance;
+        let step = (target.distance - 2.3) * (now - before) / (1. - before);
+        let mut moved = 0.;
+        while moved < step {
+            let next = min(step, moved + 0.08);
+            if self.support(x + next * dx, z + next * dz) > me.motion.height + 0.08 {
+                break;
+            }
+            moved = next;
+        }
+        (x + moved * dx, z + moved * dz)
+    }
+
+    pub(super) fn hit_blade(&mut self, cut: Move) -> bool {
+        let Some(primary) = self.engaged(cut) else { return false };
+        self.hit = 1.;
+        self.hit_kind = HitKind::Hit;
+        self.sound("bladeImpact");
+        let damage = cut.stroke().damage;
+        self.strike(primary, damage);
+        if matches!(cut, Move::Heavy | Move::Rising | Move::Plunge) {
+            for index in 0..self.host.len() {
+                if index != primary.index
+                    && let Some(other) = self.blade_contact(index, cut, true)
+                    && (other.across - primary.across).abs() > 0.4
+                {
+                    self.strike(other, damage * 0.55);
+                }
+            }
+        }
+        true
+    }
+
+    fn strike(&mut self, target: Contact, power: f64) {
+        let Contact { index, at, .. } = target;
+        let foe = &self.host[index];
+        let damage = mission_damage(foe, power);
+        match foe.kind {
+            Kind::Soldier => return self.soldier_damage(index, damage, 1, "cross", at, Self::kill),
+            Kind::Bulwark => {
+                // All swings respect the core lock, intact armour and organ break order.
+                let Some(hit) = self.target(foe).filter(|hit| !hit.shield) else {
+                    self.hit_kind = HitKind::Guard;
+                    self.sound("crack");
+                    return;
+                };
+                if let (Some(part), Some(point)) = (hit.part, hit.point) {
+                    self.wound(index, part, damage, point);
+                }
+            }
+            Kind::Husk | Kind::Skitter => {
+                self.host[index].hp -= damage;
+                self.host[index].hurt = 0.16;
+                self.burst(at, "#e7472b", 8, 3.);
+            }
+        }
+        if self.host[index].hp <= 0. {
+            self.kill(index);
+            self.hit_kind = HitKind::Kill;
+        }
+    }
+}

@@ -4,9 +4,16 @@
 import { rescueOpener, selectControl, unitOrigin } from '../mission/wrist.ts';
 import { holdToRevive } from '../mission/recovery.ts';
 import { rescueStep } from '../mission/scene/rescueGuide.ts';
-import { edge, touchMode as drawnTouch } from '../mission/scene/frame.ts';
+import { edge, padMode as drawnPad, touchMode as drawnTouch } from '../mission/scene/frame.ts';
 import { buffTiles, fieldBuffs } from '../mission/arms/weaponBuffs.ts';
-import { fieldStrip, stripTarget, gearVisible, equipmentTarget } from '../mission/scene/gear.ts';
+import {
+  bladeAvailable,
+  canDraw,
+  fieldStrip,
+  stripTarget,
+  gearVisible,
+  equipmentTarget,
+} from '../mission/scene/gear.ts';
 import { orbitalHit } from '../mission/scene/quickOrbitals.ts';
 import { coordinates, spot, steers, touchButtons } from '../mission/scene/touch.ts';
 import { onViewControl } from '../mission/scene/viewControl.ts';
@@ -61,6 +68,45 @@ export class Interaction {
   }
 }
 
+// Resolve B once, on tap or on crossing the hold threshold. Use the room clock
+// so short and long frames, pauses and reconnects never generate a second cut.
+export class BladeInput {
+  private start: number | null = null;
+  private aim = false;
+
+  pad(shell: Shell, down: boolean, pressed: boolean) {
+    const run = shell.run;
+    if (!pressed && this.start === null) return;
+    if (!run || !bladeAvailable(run)) return this.clear();
+    if (pressed) {
+      if (!canDraw(run.profile, run.support) && !run.blade?.drawn) return shell.action('b');
+      this.start = run.t;
+    }
+    if (this.start === null) return;
+    const held = run.t - this.start >= 0.26;
+    if (held || !down) {
+      this.start = null;
+      shell.action(held ? 'z' : 'b');
+    }
+  }
+
+  // Keep a short heavy press even if both events arrive between ticks.
+  heavy(shell: Shell) {
+    if (shell.run?.blade?.drawn && !shell.wrist.active && !shell.quick.active && shell.playable()) this.aim = true;
+  }
+
+  take(shell: Shell) {
+    const tap = this.aim;
+    this.aim = false;
+    return tap && shell.run?.blade?.drawn && shell.playable() ? { aim: true } : {};
+  }
+
+  clear() {
+    this.start = null;
+    this.aim = false;
+  }
+}
+
 function interaction(shell: Shell, source: Source) {
   const phase = shell.run?.rescue?.phase;
   if (holdToRevive(phase) && !shell.wrist.active && !shell.route && shell.playable()) {
@@ -94,7 +140,7 @@ export function hear(
         break;
       case 'wheel':
         if (shell.wrist.active) shell.wristKey(event.dy > 0 ? 'down' : 'up');
-        else if (shell.playable() && !shell.quick.active) shell.act('switch');
+        else if (shell.playable() && !shell.quick.active && !shell.run?.blade?.drawn) shell.act('switch');
         break;
       case 'lock':
         shell.locked = event.held;
@@ -133,6 +179,7 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
   if (!shell.wrist.active) shell.pressed.add(k);
   if (!shell.wrist.active && k === 'j' && !repeat && shell.playable() && shell.run?.gun) shell.triggerTap = true;
   if (repeat) return;
+  if (k === 'k') shell.bladeInput.heavy(shell);
   if (k === 'e') return interaction(shell, 'keyboard');
   // Sprinting with Shift changes the typed symbol, but not the physical row shortcut.
   shell.action(shell.orbitalsOpen && /^Digit\d$/.test(code) ? code.slice(-1) : k);
@@ -195,7 +242,9 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
       const orbital = orbitalHit(run, edge, x, y, shell.touchMode, shell.orbitalsOpen);
       if (orbital === 'tab') return shell.beginOrbitals('tab');
       if (orbital !== null) return shell.quick.choose(run, orbital);
-      const strip = fieldStrip(run, run.profile, edge, shell.touchMode ? 'touch' : 'keys');
+      // Resolve the strip as painted, even on the press that changes input modes.
+      const mode = drawnTouch ? 'touch' : drawnPad ? 'pad' : 'keys';
+      const strip = fieldStrip(run, run.profile, edge, mode, shell.orbitalsOpen);
       const target = stripTarget(strip, x, y);
       if (target) return shell.action(target);
       const field = inMission(run.step, run.profile.practice, run.profile.drill);
@@ -223,7 +272,10 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
     shell.held = true;
     if (run.gun) shell.triggerTap = true;
   }
-  if (event.button === 2) shell.zoom = true;
+  if (event.button === 2) {
+    shell.zoom = true;
+    shell.bladeInput.heavy(shell);
+  }
   if (event.type === 'mouse' && !shell.locked) shell.takeLock();
   shell.cursor = [event.x, event.y];
 }
@@ -264,6 +316,7 @@ function fingerDown(shell: Shell, id: number, x: number, y: number): void {
   if (k === 'fire' && shell.quick.active) return;
   shell.touches.set(id, { k, x, y, u: x, v: y });
   if (k === 'fire') shell.triggerTap = true;
+  if (k === 'aim') shell.bladeInput.heavy(shell);
   if (k === 'e') interaction(shell, id);
   else if (button) shell.action(k);
 }
@@ -320,6 +373,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       [shell.padMode, shell.touchMode] = [true, false];
     // An open menu reads the pad on the page.
     const free = !shell.route;
+    if (!free || !shell.playable() || shell.wrist.active || b(12)) shell.bladeInput.clear();
     if (free && (run.step === 'title' || reels[run.step])) {
       if (run.step === 'title' && tap(3)) shell.action('v');
       else if (run.step === 'title' && tap(2)) shell.action('b');
@@ -344,7 +398,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
           return neutral();
         }
       }
-      const slow = (shell.prefs.padSens ?? 1) * (b(6) ? 0.52 * (shell.prefs.adsSens ?? 1) : 1);
+      const slow = (shell.prefs.padSens ?? 1) * (b(6) && !run.blade?.drawn ? 0.52 * (shell.prefs.adsSens ?? 1) : 1);
       input.x += axis(0);
       input.z -= axis(1);
       input.turn += axis(2) * slow;
@@ -352,9 +406,12 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       input.aim ||= b(6);
       input.sprint ||= b(10);
       if (quick && (quick.active || b(12))) {
+        if (run.blade?.drawn) input.aim = false;
         if (b(7)) shell.waitForTrigger = true;
         for (let i = 0; i < 4; i++) if (tap(i)) quick.shortcut(run, i);
       } else {
+        shell.bladeInput.pad(shell, b(1), tap(1));
+        if (tap(6)) shell.bladeInput.heavy(shell);
         input.fire ||= b(7) && !shell.waitForTrigger;
         if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;
         if (tap(0)) {
@@ -377,6 +434,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     }
     shell.bindings = [...pad.pressed];
   } else {
+    if (shell.bindings.length) shell.bladeInput.clear();
     quick?.release('pad', true);
     shell.bindings = [];
   }

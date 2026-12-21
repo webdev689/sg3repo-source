@@ -4,14 +4,17 @@ import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import { inMission } from '../../platform/missionAccess.ts';
 import type { Profile, Run } from '../run.ts';
 import type { Edges } from './screen.ts';
-import { fragClock, fragSteps } from './shared.ts';
+import { rescueStep } from './rescueGuide.ts';
+import { fragClock, fragSteps, manual } from './shared.ts';
 
-type Target = 'm' | 'i' | 'p' | ' ' | null;
+type Target = 'b' | 'z' | 'l' | 'n' | 'heavy' | 'm' | 'i' | 'p' | ' ' | null;
 type File = Pick<Profile, 'drill' | 'practice' | 'boostPack' | 'haul'>;
-type StripState = Pick<Run, 'step' | 'age' | 'ordnance' | 'support' | 'p' | 'frags' | 'aim'> & {
-  note: { who: string } | null;
-};
-type State = StripState & Pick<Run, 'dead' | 'action' | 'frag'>;
+type BladeState = Pick<Run, 'step' | 'gun' | 'action' | 'p' | 'rescue' | 'blade' | 'sprint'>;
+type StripState = BladeState &
+  Pick<Run, 'age' | 'ordnance' | 'support' | 'frags' | 'aim'> & {
+    note: { who: string } | null;
+  };
+type State = StripState & Pick<Run, 'dead' | 'frag'>;
 
 export function throwEnabled(step: Run['step'], drill = false) {
   return fragSteps.includes(step) || (drill && (step === 'throw' || step === 'heavy'));
@@ -31,6 +34,7 @@ export function equipment(run: State, file: File) {
   return {
     utility,
     stock,
+    stowed: !!run.blade?.drawn,
     frags: file.drill ? Infinity : run.frags,
     drawing: run.action === 'frag' && !live,
     fuse: live ? fragClock.fuse - age : null,
@@ -46,8 +50,31 @@ function movement(run: StripState, file: File) {
   return '';
 }
 
+// A pack on the back or already in flight leaves room only for a quick cut.
+export function canDraw(file: File, support: StripState['support']) {
+  return !file.boostPack && support?.flight?.slot !== 4;
+}
+
+export function bladeAvailable(run: BladeState) {
+  if (!run.gun || run.step === 'orbit' || !manual.includes(run.step)) return false;
+  const kind = run.p.motion?.kind;
+  return (
+    !rescueStep(run) &&
+    (run.action === 'idle' || run.action === 'fire') &&
+    kind !== 'climb' &&
+    kind !== 'mantle' &&
+    run.blade?.action !== 'sheathe'
+  );
+}
+
+export function strikeLabel(run: BladeState) {
+  const kind = run.p.motion?.kind;
+  if (kind === 'jump' || kind === 'fall' || kind === 'boost') return 'PLUNGE';
+  return run.sprint && !run.p.tired && kind === 'ground' ? 'LUNGE' : 'STRIKE';
+}
+
 // Drawing and pointer input use the very same positions, even when the available keys change.
-export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode) {
+export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode, orbitalsOpen = false) {
   const pad = mode === 'pad',
     touch = mode === 'touch';
   const cells: { key: string; label: string; tint: string; cap: number; width: number; target: Target }[] = [];
@@ -55,6 +82,24 @@ export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode) {
     const cap = key ? Math.max(16, key.length * 6 + 6) : 0;
     cells.push({ key, label, tint, cap, width: cap + label.length * 6 + (key ? 18 : 26), target });
   };
+  if (!orbitalsOpen && bladeAvailable(run)) {
+    const toggle = touch ? '' : pad ? 'HOLD B' : 'Z';
+    if (run.blade?.drawn) {
+      if (!touch) {
+        const strike = pad ? strikeLabel(run) : 'STRIKE';
+        add(pad ? 'RT' : 'J', strike, C.gold, strike === 'PLUNGE' ? 'n' : strike === 'LUNGE' ? 'l' : 'b');
+        add(pad ? 'LT' : 'K', 'HEAVY', C.gold, 'heavy');
+      }
+      if (!pad) {
+        add(touch ? '' : 'L', 'LUNGE', C.gold, 'l');
+        add(touch ? '' : 'N', 'PLUNGE', C.gold, 'n');
+      }
+      add(toggle, 'SHEATHE', C.gold, 'z');
+    } else {
+      add(touch ? '' : 'B', 'QUICK CUT', C.gold, 'b');
+      if (canDraw(file, run.support)) add(toggle, 'DRAW BLADE', C.gold, 'z');
+    }
+  }
   if (touch) add('', 'WRIST MAP', C.teal, 'm');
   else {
     add(pad ? 'VIEW' : 'M', 'MAP', C.ice, 'm');
@@ -187,7 +232,7 @@ export function gearSlots(
       box(x + 5, y + h - 3, Math.ceil(((w - 10) * fuse) / fragClock.fuse), 2, tint);
       continue;
     }
-    if (mode !== 'touch') {
+    if (mode !== 'touch' && !(isThrow && kit.stowed)) {
       const key = mode === 'pad' ? (isThrow ? 'RB' : '←') : isThrow ? keys.throw : keys.heal;
       keycap(p, key, x + 3, y + 3, count ? tint : C.blue, key === 'RB' ? 16 : 12);
     }
@@ -214,6 +259,7 @@ export function drawGear(
   file: File,
   e: Edges,
   mode: Mode,
+  orbitalsOpen = false,
 ) {
   if (run.dead || run.step === 'orbit') return;
   const p = painter(
@@ -228,7 +274,7 @@ export function drawGear(
   );
   const kit = equipment(run, file);
   if (kit) gearSlots(p, kit, e, mode);
-  const strip = fieldStrip(run, file, e, mode);
+  const strip = fieldStrip(run, file, e, mode, orbitalsOpen);
   ctx.save();
   ctx.translate(strip.x, strip.y);
   ctx.scale(strip.scale, 1);

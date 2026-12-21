@@ -1,3 +1,4 @@
+import type { ArmoryState, BladeState } from '../platform/armory.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { RescueState, SoldierState } from '../rules/mission.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
@@ -298,6 +299,8 @@ export interface Site {
 
 /** The run, as the drawing reads it. */
 export interface Run {
+  blade?: BladeState;
+  armory?: ArmoryState;
   rescue?: RescueState | null;
   readonly loot?: MissionLoot;
   step: Step;

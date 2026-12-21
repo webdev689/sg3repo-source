@@ -7,14 +7,14 @@ import type { Edges } from './screen.ts';
 import { fieldCalls } from './supportCue.ts';
 
 type Kit = Pick<Profile, 'practice' | 'drill' | 'boostPack'>;
-type State = Pick<Run, 'step' | 'support'> & { profile: Kit };
+type State = Pick<Run, 'step' | 'support' | 'blade'> & { profile: Kit };
 const gatling = [1] as const,
   relay = [4] as const,
   field = [2, 3, 4] as const,
   light = [2, 3] as const;
 
-export function orbitalSlots({ step, profile, support }: State): readonly number[] {
-  if (!support) return [];
+export function orbitalSlots({ step, profile, support, blade }: State): readonly number[] {
+  if (!support || blade?.drawn) return [];
   if (step === 'throw' || step === 'inbound' || (profile.drill && step === 'heavy')) return gatling;
   if (fieldCalls(step)) return profile.boostPack || profile.practice || profile.drill ? light : field;
   if (step === 'breach' && (support.available[3] || support.selected === 4 || support.flight?.slot === 4)) return relay;
@@ -109,13 +109,13 @@ function payload(p: Painter, slot: number, x: number, y: number, c: string) {
 export function drawOrbitals(
   ctx: OffscreenCanvasRenderingContext2D,
   signal: Signal,
-  run: Pick<Run, 'step' | 'support' | 'dead'>,
+  run: Pick<Run, 'step' | 'support' | 'dead' | 'blade'>,
   profile: Kit,
   e: Edges,
   mode: InputMode,
   open: boolean,
 ) {
-  if (run.dead) return;
+  if (run.dead || run.blade?.drawn) return;
   const state = { step: run.step, profile, ...(run.support ? { support: run.support } : {}) };
   const slots = orbitalSlots(state);
   if (!slots.length) return;

@@ -9,7 +9,7 @@ import { canCall } from './supportCue.ts';
 import { replaySite } from '../records.ts';
 import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
-import { throwEnabled } from './gear.ts';
+import { strikeLabel, throwEnabled } from './gear.ts';
 import { clamp, pi } from './shared.ts';
 
 /** A button: its label, centre, radius, and the key it presses. */
@@ -36,15 +36,17 @@ export const touchButtons = () => {
     (movement.kind === 'jump' || movement.kind === 'fall');
   const jump = ledge > 1.35 ? 'CLIMB' : ledge > 0 ? 'MANTLE' : boost ? 'BOOST' : 'JUMP';
   arr.push([jump, 609, 302, 25, ' '], [movement?.low ? 'STAND' : run.sprint ? 'SLIDE' : 'LOW', 538, 351, 22, 'c']);
-  if (run.gun) arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim'], ['R', 639, 353, 20, 'r']);
-  if ((run.ammo.Gatling ?? null) !== null) arr.push(['SWAP', 589, 351, 20, 'x']);
+  if (run.blade?.drawn) arr.push([strikeLabel(run), 689, 302, 31, 'fire'], ['HEAVY', 713, 231, 22, 'aim']);
+  else if (run.gun) arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim'], ['R', 639, 353, 20, 'r']);
+  if (!run.blade?.drawn && (run.ammo.Gatling ?? null) !== null) arr.push(['SWAP', 589, 351, 20, 'x']);
   const cast =
+    !run.blade?.drawn &&
     canCall(run.step, !!profile.drill, run.support) &&
     !!run.support?.selected &&
     !run.support.flight &&
     run.ordnance === 'ready';
   if (cast) arr.push(['CAST', 633, 245, 24, 'q']);
-  if (throwEnabled(run.step, profile.drill)) arr.push(['THROW', 653, 189, 23, 'g']);
+  if (!run.blade?.drawn && throwEnabled(run.step, profile.drill)) arr.push(['THROW', 653, 189, 23, 'g']);
   if (profile.drill && run.step !== 'inbound') arr.push(['HAND', 553, 227, 22, 'h']);
   if (
     readTag() ||

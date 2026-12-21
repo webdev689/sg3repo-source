@@ -11,6 +11,11 @@ export const ART_AT = '';
  *  of its bytes and its size. One line each, as `art.py` reads them. */
 // prettier-ignore
 export const ART = {
+  'mission/crew/armory': ['derived/armory/actors.bin', 'dd48f0cd4478b13599138b8fc6dbe985eced626ac307d7f7455f3dc264f059cf', 51477559],
+  'mission/arms/icons': ['derived/armory/icons.json', '5e93bb7a624dc6b8c81f544b9faa2ed99b0a98992aa211106f1e1737f0bd1ccf', 109961],
+  'mission/arms/cues': ['derived/armory/cues.bin', 'e827e33042bf41e4a5d94c521aace6c3fecfe0caf2d37745e0535c13e4b9877b', 3173709],
+  'mission/arms/blade': ['derived/armory/blade.bin', '19c2b4ae8992be7f264d50f15d2bba0742bc6e5c4e271dbfa59734e4be336cfc', 3340150],
+  'mission/arms/firearms': ['derived/armory/firearms.json', '0c660e67937c2fb58930c807b54cf5d73b196560223a4b8bd1ccc8629d062595', 10503782],
   'mission/field/sentry/Idle': ['derived/soldier/Idle.png', '43443e3078e122320b982688f565266211436d1d25a7ac098541d00cd19f7be3', 303602],
   'mission/field/sentry/Walk': ['derived/soldier/Walk.png', '071f7f68754207c5c22dbfa48a2655ccd4026f6781ab400a928b84029b1f1f14', 158044],
   'mission/field/sentry/Raise': ['derived/soldier/Raise.png', 'a439c36f2737997870e7bdf2b845c505de79e9e216e36f7a44cee61f82cc67ca', 153664],
@@ -105,7 +110,6 @@ export const ART = {
   'mission/arms/armory': ['derived/arms/armory.json', '987a0a2d5cae49758bdc53007af0695bb1d393e24f83f9668d7ce3e0950f56f0', 60585],
   'mission/arms/beacon': ['derived/arms/beacon.png', '5f6640c5d2f2f5a123f247c50477249ae7ac8adc53af36c8244c16556070bca2', 167233],
   'mission/arms/clasp': ['derived/arms/clasp.png', '343e49c0544568609f048c1d9ad878e074001e64eb8ba05370ca15215edab42b', 8302],
-  'mission/arms/icons': ['derived/arms/icons.png', 'e726df41da732a42b5e0cf7542c35154247faea112070429fb2bbdcb3ad991a2', 8141],
   'mission/arms/large': ['derived/arms/large.png', '658e20a916baffddab7bbe421aec63b11155a8cf3b6b2bc196c0f54fdceb5bbb', 22042],
   'mission/arms/tone-0': ['derived/arms/tone-0.bin', '07201f1e3db987e3f887373e75fa9c911ed2c4fdc9700987f6d41b7c2da4aab3', 486183],
   'mission/arms/tone-1': ['derived/arms/tone-1.bin', '077ebc8e2dc4567f33adc8f8b02c45426fdc31a4e68e4bde3b1cb6406acc741f', 485709],

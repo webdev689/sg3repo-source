@@ -1,0 +1,291 @@
+//! The field loadout from Armory v13 R5. A profile keeps its selected frame and sight. Ammunition and the
+//! firing clock belong to the current deployment. The introductory pickup still uses its mission tuning until
+//! a loadout is explicitly fitted. The Gatling remains a separate orbital weapon.
+use crate::json::{Value, Writer};
+use crate::parts::Action;
+use crate::run::Run;
+use crate::tables::{Arms, Gun};
+
+pub(crate) mod handling;
+#[cfg(test)]
+mod tests;
+
+/// The ten common variants, in the order of the R5 engine's types array. Reload times are in seconds.
+#[derive(Clone, Copy, Debug)]
+struct Variant {
+    damage: u32,
+    rpm: u32,
+    range: u32,
+    reload: f64,
+    mag: u32,
+    capacity: u32,
+}
+
+const fn frame(damage: u32, rpm: u32, range: u32, reload: f64, mag: u32, capacity: u32) -> Variant {
+    Variant { damage, rpm, range, reload, mag, capacity }
+}
+
+const VARIANTS: [Variant; 10] = [
+    frame(10, 780, 18, 1.50, 36, 600),
+    frame(20, 350, 35, 1.52, 24, 300),
+    frame(30, 240, 40, 1.80, 24, 200),
+    frame(12, 750, 20, 2.40, 48, 500),
+    frame(120, 60, 90, 1.50, 4, 50),
+    frame(75, 96, 55, 2.00, 10, 80),
+    frame(100, 78, 34, 1.50, 5, 60),
+    frame(60, 150, 12, 1.80, 8, 100),
+    frame(75, 100, 31, 1.80, 6, 80),
+    frame(50, 150, 22, 1.50, 9, 120),
+];
+
+// Exact shares of each capacity and magazine. A sight or weapon swap never awards a round, nor loses one
+// on the way back through a smaller magazine. The two banks include their partial, unusable last round.
+const SUPPLY: u32 = 6000;
+const MAGAZINE: u32 = 720;
+
+#[derive(Clone, Copy)]
+struct Model {
+    name: &'static str,
+    fire: [&'static str; 2],
+    reload: [&'static str; 2],
+}
+
+macro_rules! models {
+    ($($name:literal),+) => {
+        [$(Model {
+            name: $name,
+            fire: [concat!("fire", $name, "0"), concat!("fire", $name, "1")],
+            reload: [concat!("reload", $name, "0"), concat!("reload", $name, "1")],
+        }),+]
+    };
+}
+
+/// Only validated selections can reach a profile. The sight number is local to the family.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Loadout {
+    foundry: Gun,
+    variant: u32,
+    sight: u32,
+}
+
+impl Loadout {
+    pub(crate) fn new(foundry: Gun, variant: u32, sight: u32) -> Option<Self> {
+        let last = match variant {
+            0..=3 | 6..=7 => 2,
+            4..=5 if foundry == Gun::Crimson => 2, // Rouge has the long optic in its third slot.
+            4..=5 => 3,
+            8..=9 => 0,
+            _ => return None,
+        };
+        (foundry != Gun::Gatling && sight <= last).then_some(Self { foundry, variant, sight })
+    }
+
+    pub(crate) fn read(raw: &Value, starter: Option<Gun>) -> Option<Self> {
+        let foundry = Gun::starter(raw.get("foundry")?.text()?)?;
+        if Some(foundry) != starter {
+            return None;
+        }
+        let variant = crate::events::whole(raw.get("variant"), 9)?;
+        let sight = crate::events::whole(raw.get("sight"), 3).unwrap_or(0);
+        Self::new(foundry, variant, sight).or_else(|| Self::new(foundry, variant, 0))
+    }
+
+    fn model(self) -> Model {
+        let row = match self.foundry {
+            Gun::Crimson => models!("Claret", "Sanguine", "Rouge", "Insurgent", "Carmine"),
+            Gun::Jovian => models!("Horizon", "Firmament", "Oracle", "Warden", "Undertow"),
+            Gun::Saturnian => models!("Furrow", "Thresher", "Solstice", "Sickle", "Equinox"),
+            Gun::Dorset => models!("Sentry", "Barrage", "Longwatch", "Breacher", "Marshal"),
+            Gun::Gatling => unreachable!(),
+        };
+        row[(self.variant / 2) as usize]
+    }
+
+    fn stats(self) -> Variant {
+        VARIANTS[self.variant as usize]
+    }
+
+    fn arms(self) -> Arms {
+        let stats = self.stats();
+        let index = (self.variant % 2) as usize;
+        let model = self.model();
+        Arms {
+            mag: stats.mag,
+            interval: 60. / f64::from(stats.rpm) / if self.variant == 1 { 2.25 } else { 1. },
+            reload: stats.reload,
+            commit: stats.reload,
+            fx: model.fire[index],
+            reload_fx: model.reload[index],
+        }
+    }
+
+    pub(crate) fn write(self, out: &mut Writer<'_>) {
+        out.text("foundry", self.foundry.name());
+        out.whole("variant", self.variant);
+        out.whole("sight", self.sight);
+    }
+}
+
+/// The exact ammunition shares and shot deadlines are part of the room fingerprint.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Firearm {
+    supply: u32,
+    magazine: u32,
+    shot: Option<f64>,
+    next: f64,
+    queue: u32,
+    next_round: f64,
+    pending: bool,
+    recoil: f64,
+    resonance: u32,
+    target: u32,
+    until: f64,
+}
+
+impl Default for Firearm {
+    fn default() -> Self {
+        Self {
+            supply: SUPPLY,
+            magazine: MAGAZINE,
+            shot: None,
+            next: 0.,
+            queue: 0,
+            next_round: 0.,
+            pending: false,
+            recoil: 0.,
+            resonance: 0,
+            target: 0,
+            until: 0.,
+        }
+    }
+}
+
+impl Firearm {
+    fn total(self, kit: Loadout) -> u32 {
+        self.supply / (SUPPLY / kit.stats().capacity)
+    }
+
+    fn rounds(self, kit: Loadout) -> u32 {
+        let available = self.magazine / (MAGAZINE / kit.stats().mag);
+        if kit.foundry == Gun::Crimson { available } else { available.min(self.total(kit)) }
+    }
+
+    fn loaded(self, kit: Loadout) -> u32 {
+        let full = kit.stats().mag;
+        if kit.foundry == Gun::Crimson { full } else { full.min(self.total(kit)) }
+    }
+
+    fn pressure(self, kit: Loadout, now: f64) -> f64 {
+        self.shot.map_or(1., |at| {
+            crate::maths::unit((now - at) / crate::maths::max(0.76, 1.45 * 60. / f64::from(kit.stats().rpm)))
+        })
+    }
+}
+
+impl Run {
+    pub(crate) fn equipped(&self, gun: Gun) -> Option<Loadout> {
+        self.profile.armory.filter(|kit| kit.foundry == gun)
+    }
+
+    pub(crate) fn arms(&self, gun: Gun) -> Arms {
+        self.equipped(gun).map_or_else(|| gun.arms(), Loadout::arms)
+    }
+
+    pub(crate) fn issue_primary(&mut self, starter: Gun) {
+        self.firearm = Firearm::default();
+        self.load(starter, self.arms(starter).mag);
+    }
+
+    pub(crate) fn resupply_primary(&mut self) {
+        let Some(kit) = self.profile.armory else { return };
+        // A delivery adds to reserves. It cannot retroactively fill an empty chamber or cool a vent.
+        if kit.foundry != Gun::Crimson {
+            let loaded = self.firearm.total(kit) * (MAGAZINE / kit.stats().mag);
+            self.firearm.magazine = self.firearm.magazine.min(loaded);
+        }
+        self.firearm.supply = SUPPLY;
+    }
+
+    /// Equip only after the primary was actually picked up. A change is a paused menu act, never a combat
+    /// command that can interrupt a cylinder change, skip a vent, release the blade or cancel a live throw.
+    pub(crate) fn fit(&mut self, kit: Loadout) {
+        let Some(prior) = self.profile.starter else { return };
+        let Some(rounds) = self.rounds(prior) else { return };
+        if !self.paused
+            || !self.step.manual()
+            || self.dead
+            || self.gun.is_none()
+            || self.player.motion.climbing()
+            || self.rescuing()
+            || self.blade.active()
+            || self.live_frag()
+            || matches!(self.action, Action::Reload | Action::Throw | Action::Frag)
+            || self.firearm.queue != 0
+            || self.profile.armory == Some(kit)
+        {
+            return;
+        }
+        if self.profile.armory.is_none() {
+            self.firearm.magazine = rounds.min(prior.arms().mag) * (MAGAZINE / prior.arms().mag);
+        }
+        if self.profile.armory.is_none_or(|old| (old.foundry, old.variant) != (kit.foundry, kit.variant)) {
+            self.firearm.shot = None;
+            self.firearm.resonance = 0;
+            self.firearm.recoil = 0.;
+        }
+        self.cancel_burst();
+        self.ammo.retain(|(gun, _)| *gun != prior);
+        self.profile.starter = Some(kit.foundry);
+        self.profile.armory = Some(kit);
+        self.gun = Some(kit.foundry);
+        self.load(kit.foundry, self.firearm.rounds(kit));
+        self.pose(Action::Equip);
+        self.save();
+    }
+
+    pub(crate) fn write_armory(&self, out: &mut Writer<'_>) {
+        let Some(kit) = self.profile.armory else { return };
+        let stats = kit.stats();
+        let arms = kit.arms();
+        let state = self.firearm;
+        let rounds = state.rounds(kit);
+        let crimson = kit.foundry == Gun::Crimson;
+        let reserve = state.total(kit) - if crimson { 0 } else { rounds };
+        out.open("armory", "{");
+        kit.write(out);
+        out.text("weapon", kit.model().name);
+        for (name, value) in [
+            ("mag", arms.mag),
+            ("damage", stats.damage),
+            ("rpm", stats.rpm),
+            ("range", stats.range),
+            ("capacity", stats.capacity),
+            ("rounds", rounds),
+            ("loadedRounds", state.loaded(kit)),
+            ("reserve", reserve),
+            ("supplyShare", state.supply),
+            ("magazineShare", state.magazine),
+            ("queue", state.queue),
+            ("resonance", state.resonance),
+            ("target", state.target),
+        ] {
+            out.whole(name, value);
+        }
+        for (name, value) in [
+            ("interval", arms.interval),
+            ("reload", arms.reload),
+            ("commit", arms.commit),
+            ("heat", if crimson { 1. - f64::from(rounds) / f64::from(arms.mag) } else { 0. }),
+            ("pressure", state.pressure(kit, self.t)),
+            ("shot", state.shot.map_or(-1., |at| self.t - at)),
+            ("next", state.next),
+            ("nextRound", state.next_round),
+            ("until", state.until),
+            ("recoil", state.recoil),
+        ] {
+            out.number(name, value);
+        }
+        out.flag("pending", state.pending);
+        out.close("}");
+    }
+}

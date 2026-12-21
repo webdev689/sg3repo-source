@@ -1,4 +1,5 @@
 // A single key, button or touch press after the controls have resolved the input device.
+import { bladeAvailable, canDraw } from '../mission/scene/gear.ts';
 import { rescueStep } from '../mission/scene/rescueGuide.ts';
 import type { OrbitDialogue } from '../mission/dialogue.ts';
 import { withVolume } from '../platform/preferences.ts';
@@ -89,6 +90,17 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
   }
   if (key === 'e' && run.step === 'orbit' && profile?.cleared && !profile.practice && out.land) return out.land();
   if (key === 'e' && dialogue.replay(run)) return;
+  if (key === 'b' || key === 'z' || key === 'heavy' || key === 'l' || key === 'n') {
+    if (!bladeAvailable(run)) return;
+    if (key === 'b') return shell.act('quick');
+    if (key === 'z') {
+      if (run.blade?.drawn || canDraw(run.profile, run.support)) shell.act('blade');
+      return;
+    }
+    if (run.blade?.drawn) shell.act(key === 'l' ? 'lunge' : key === 'n' ? 'plunge' : 'heavy');
+    return;
+  }
   const command = KEYED[key];
+  if (run.blade?.drawn && command !== 'use' && command !== 'jump' && command !== 'crouch') return;
   if (command) shell.act(command);
 }

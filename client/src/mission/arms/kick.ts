@@ -1,10 +1,11 @@
 // Use the authored exposure at the room's shot age. Hands and receiver already contain
 // recoilPx. Only the world takes sceneOffset and the firing impulse from the range.
+import { equip, handguns } from './firearmMotion.ts';
 import { guns, type WeaponState } from './guns.ts';
 import type { Particle, Trace } from '../run.ts';
 import { cycle, frame, ports } from './pose.ts';
 
-type Shot = Pick<WeaponState, 'gun' | 'age' | 'action' | 'ammo' | 'aim' | 'steady'>;
+type Shot = Pick<WeaponState, 'armory' | 'gun' | 'age' | 'action' | 'ammo' | 'aim' | 'steady'>;
 
 export function shotClock(s: Shot) {
   const gun = guns[s.gun!];
@@ -33,6 +34,7 @@ export function noteShot(
   next: Particle[],
   s: {
     t: number;
+    armory?: WeaponState['armory'];
     trace: Trace | null;
     p: { x: number; y: number; z: number; yaw: number };
   },
@@ -48,7 +50,8 @@ export function noteShot(
   while (shots.length && s.t - shots[0]!.start > 3.1) shots.shift();
   if (shots.at(-1)?.born !== a.born && s.t - a.born < 0.25) {
     const p = s.p;
-    const start = a.born + ports[a.kind]!.lead;
+    // The selected R5 action skips its blank pre-ignition frame in clock().
+    const start = a.born + (equip(a.kind, s.armory) ? 0 : ports[a.kind]!.lead);
     shots.push({
       ...a,
       start,
@@ -101,7 +104,7 @@ const GATLING = 0.6;
  * in native 192 by 108 texels, independent of field of view. */
 export function impulse(s: Shot, fov: number, shots: readonly Pulse[], time: number) {
   if (s.steady) return { pitch: 0, yaw: 0 };
-  const at = shotClock(s);
+  const at = equip(s.gun, s.armory) ? undefined : shotClock(s);
   const [x, y] = at?.offset ?? [0, 0];
   const pixel = Math.tan(fov * 0.5) / 54;
   const kick = kickOf(shots, time, s.aim);
@@ -112,7 +115,12 @@ export function impulse(s: Shot, fov: number, shots: readonly Pulse[], time: num
 /** The overlay is rasterised at two physical pixels per logical pixel. Fit iron
  * sights to the centre of every aspect ratio with whole raster texels. Never
  * translate the hand, muzzle or reservoir separately. */
-export function ironView(aim: boolean, h: number, gun: string | null) {
-  const unit = aim && guns[gun!]?.type === 'rifle' ? Math.ceil(h / 54) / 2 : 4;
-  return { scale: unit / 4, y: unit === 4 ? h - 432 : Math.round(h / 2) - 54 * unit };
+export function ironView(aim: boolean, h: number, gun: string | null, armory?: WeaponState['armory']) {
+  if (!aim || guns[gun!]?.type !== 'rifle') return { scale: 1, y: h - 432 };
+  const arm = equip(gun, armory);
+  const mark = arm ? (handguns[arm.weapon]?.mark ?? 54) : 54;
+  // The four pistol sights sit lower on their original cels. Align their
+  // mark to the eye, while still covering the player-side edge of the view.
+  const unit = Math.ceil(h / (108 - mark)) / 2;
+  return { scale: unit / 4, y: Math.round(h / 2) - mark * unit };
 }

@@ -43,6 +43,8 @@ pub struct Run {
     /// Rounds in each gun held, in the order they were first held.
     pub ammo: Vec<(Gun, u32)>,
     pub gun: Option<Gun>,
+    pub(crate) firearm: crate::armory::Firearm,
+    pub(crate) blade: crate::blade::Blade,
     pub player: Player,
     pub host: Vec<Enemy>,
     /// Paired Fletcher barrels, one position per retargeted shot. Retain the impacts after the bodies leave view.
@@ -94,7 +96,7 @@ pub struct Run {
     pub pods_broken: u32,
     /// When the first pods were called.
     pub seeded_at: Option<f64>,
-    /// `Math.random` where the rules use it: the starter roll.
+    /// `Math.random` where the rules use it: the starter roll and field weapon spread.
     pub random: Random,
     /// `Math.random` where only the picture uses it: each burst's seed and a scorch's size.
     pub scatter: Random,
@@ -138,6 +140,8 @@ impl Run {
             action: Action::Idle,
             ammo: Vec::new(),
             gun: None,
+            firearm: crate::armory::Firearm::default(),
+            blade: crate::blade::Blade::default(),
             player: player_at(0.0, 0.0),
             host: Vec::new(),
             fletcher: Vec::new(),
@@ -217,6 +221,7 @@ impl Run {
     /// `resetPlayer(z, x)`.
     pub(crate) fn reset_player(&mut self, z: f64, x: f64) {
         self.player = player_at(x, z);
+        self.blade = crate::blade::Blade::default();
         self.shake = 0.0;
         self.hurt = 0.0;
         self.incoming.clear();
@@ -323,6 +328,7 @@ impl Run {
             z,
             id: self.n,
             t: -delay,
+            stagger: None,
             contact: None,
             lift: if self.outside() { 0. } else { crate::foes::navigation::footing(x, z) },
             appearance: if delay > 0.0 { 0.0 } else { 1.0 },
@@ -421,6 +427,7 @@ impl Run {
         }
         if self.player.hp == 0.0 {
             self.dead = true;
+            self.blade = crate::blade::Blade::default();
             self.events.push(Event::Defeat);
         }
     }

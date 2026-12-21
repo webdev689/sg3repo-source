@@ -1,6 +1,9 @@
 // The first-person view on the 2D overlay, as The Hollow Orbit's `arms/arms.js` draws it each frame: the weapon cel at
 // four times its size with its muzzle flash, the throwing hands, and the HUD panel over them. On a screen of another
 // shape the hands keep to its middle and its foot, and the panel's instruments to their edges and its middle.
+import { bladeTravel, drawBlade } from './blade.ts';
+import { drawFirearm, firearmIcon } from './firearms.ts';
+import { equip } from './firearmMotion.ts';
 import { orbitalPose } from './orbitalWrist.ts';
 import { wristView } from './wrist.ts';
 import { ironView, shotClock } from './kick.ts';
@@ -116,21 +119,22 @@ function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, age: numb
 function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
   const p = pose(s);
   if (!p) return;
+  if (s.gun !== 'Gatling') return drawFirearm(ctx, s, getTone(s.tone ?? s.skin), p[0], p[1]);
   const [act, t] = p,
-    gun = guns[s.gun!]!,
+    gun = guns[s.gun]!,
     clip = gun.clips[act]!,
     cel = frame(clip, t),
-    src = live!.sheets[s.gun! + act]!;
+    src = live!.sheets[s.gun + act]!;
   const shot = !s.steady && (act === 'Fire' || act === 'AimFire') ? shotClock(s) : undefined;
   const grade = shot ? flashGrade(shot.elapsed) : 0;
   const ref = clip.fluid?.[cel],
-    key = s.gun! + act + cel + '-' + (ref ? s.ammo : 0) + '-' + grade;
+    key = s.gun + act + cel + '-' + (ref ? s.ammo : 0) + '-' + grade;
   if (shown.last !== key) {
     heldCel.clearRect(0, 0, 192, 108);
     heldCel.drawImage(src, 192 * (cel % clip.columns), 108 * Math.floor(cel / clip.columns), 192, 108, 0, 0, 192, 108);
     const a = heldCel.getImageData(0, 0, 192, 108).data;
     if (ref) fluid(a, ref, (s.ammo! / gun.mag) * 100);
-    if (grade) lightCel(a, s.gun!, grade);
+    if (grade) lightCel(a, s.gun, grade);
     prepareWeaponCel(a, pixels.data, false);
     viewCel.putImageData(pixels, 0, 0);
     shown.last = key;
@@ -143,6 +147,22 @@ function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
 const layout: Layout = { cx: 384, cy: 216, foot: 419, x: 13, end: 755, vitals: 151, hub: 164, slim: false };
 /** The reference's own screen: nothing moves. */
 const still = edges(REF_SCREEN);
+function panelGun(key: WeaponState['gun'] | undefined, armory: WeaponState['armory']) {
+  const base = key && guns[key];
+  if (!base) return;
+  const arm = equip(key, armory);
+  if (!arm) return base;
+  const type = ['rifle', 'lmg', 'sniper', 'shotgun', 'handgun'][arm.variant >> 1]!;
+  return {
+    ...base,
+    name: arm.weapon,
+    type,
+    mag: arm.mag,
+    interval: arm.interval,
+    reload: arm.reload,
+    commit: arm.commit,
+  };
+}
 function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges, pilot?: Identity, buffs?: FieldBuffs) {
   const p = painter(
     {
@@ -151,18 +171,22 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
         ctx.fillRect(x, y, w, h);
       },
       icon(i, x, y) {
-        if (iconAtlas.small) ctx.drawImage(iconAtlas.small, 0, i * 28, 64, 28, x, y, 64, 28);
+        const held = gun?.icon === i ? gun : alt;
+        const sight = s.armory && held?.name === s.armory.weapon ? s.armory.sight : 0;
+        const icon = held && firearmIcon(held.name, sight, true);
+        if (icon) ctx.drawImage(icon, x, y, 64, 28);
+        else if (iconAtlas.small) ctx.drawImage(iconAtlas.small, 0, i * 28, 64, 28, x, y, 64, 28);
       },
     },
     ARMORY,
   );
   const { box, text, mask, bevel } = p;
-  const gun = guns[s.gun!],
-    alt = guns[s.secondary!],
+  const gun = panelGun(s.gun, s.armory),
+    alt = panelGun(s.secondary, s.armory),
     age = s.age || 0,
     hp = clamp(s.hp ?? 100, 0, 100);
   const shooting = s.action === 'fire' && age < (gun?.interval || 0.32);
-  const aim = s.aim > 0.5 && s.action !== 'reload' && s.action !== 'throw' && s.action !== 'frag';
+  const aim = !s.blade && s.aim > 0.5 && s.action !== 'reload' && s.action !== 'throw' && s.action !== 'frag';
   const l: Layout = pilot
       ? fieldLayout(e, pilot.mode)
       : {
@@ -184,21 +208,25 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
           ? clamp(age / 1.12)
           : null;
   const heavy = s.gun === 'Gatling';
-  const slot = (g: Gun | undefined, n: number | undefined): Slot | null =>
-    g
+  const slot = (g: Gun | undefined, n: number | undefined): Slot | null => {
+    const arm = s.armory && g?.name === s.armory.weapon ? s.armory : undefined;
+    return g
       ? {
           name: g.name.toUpperCase(),
           type: g.type,
           ammo: g.feed,
           icon: g.icon,
-          rounds: clamp(round(n ?? g.mag), 0, g.mag),
+          rounds: arm?.rounds ?? clamp(round(n ?? g.mag), 0, g.mag),
           max: g.mag,
-          reserve: g.mag,
+          reserve: arm?.reserve ?? g.mag,
+          ...(arm ? { heat: arm.heat } : {}),
         }
       : null;
+  };
   const active = slot(gun, reload !== null && age >= gun!.commit ? gun!.mag : s.ammo),
     other = slot(alt, s.secondaryAmmo);
   const state: HudState = {
+    stowed: !!s.blade,
     outsideView: !!s.outsideView,
     time: (s.time || 0) * 1000,
     hp,
@@ -221,7 +249,10 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
     hideStamina: !stamina,
     call: s.action === 'throw',
     contrast: !!s.contrast,
-    warning: gun && active!.rounds === 0 && reload === null ? 'EMPTY' : '',
+    warning:
+      active && (active.rounds === 0 || (active.ammo === 'heat' && active.reserve === 0)) && reload === null
+        ? 'EMPTY'
+        : '',
     dead: hp <= 0,
   };
   if (pilot) fieldVitals(ctx, p, l, state, pilot);
@@ -242,7 +273,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
       box(x, y - 1, 1, 5, tint);
       if (engaged && age < gun.commit + 0.135 && !s.steady) box(l.end - l.hub + 6, y + 3, round(reload * w), 1, C.teal);
     }
-    reticle(p, l, state);
+    if (!s.blade) reticle(p, l, state);
   } else {
     box(l.cx - 2, l.cy - 2, 5, 5, C.ink);
     box(l.cx - 1, l.cy - 1, 3, 3, C.ice);
@@ -313,14 +344,24 @@ export function draw(
     ctx.drawImage(iconAtlas.wind, (wind % 8) * 192, Math.floor(wind / 8) * 108, 192, 108, 0, 0, e.w, e.h);
   const { stow, lift } = orbitalPose(s.orbitalWrist ?? 0, s.action === 'throw');
   if (!s.outsideView && guns[s.gun!] && live) {
-    if (stow < 1) {
+    const travel = s.blade ? bladeTravel(s.blade) : 0;
+    if (stow < 1 && travel < 1) {
       ctx.save();
-      const view = ironView(s.aim > 0.5 && (s.action === 'fire' || s.action === 'idle'), e.h, s.gun);
-      ctx.translate(384 + e.x - 384 * view.scale, view.y + round(stow * e.h * 0.72));
+      const view = ironView(
+        !s.blade && s.aim > 0.5 && (s.action === 'fire' || s.action === 'idle'),
+        e.h,
+        s.gun,
+        s.armory,
+      );
+      ctx.translate(
+        384 + e.x - 384 * view.scale,
+        view.y + round(stow * e.h * 0.72) + round(256 * travel * travel * (3 - 2 * travel)),
+      );
       ctx.scale(view.scale, view.scale);
       held(ctx, s);
       ctx.restore();
     }
+    if (s.blade && stow < 1) drawBlade(ctx, s, e);
     ctx.save();
     ctx.translate(e.x, e.h - 432);
     if (s.gripPoint && s.motion && live.fragHands) brace(ctx, s.motion, s.gripPoint, live.fragHands, e);

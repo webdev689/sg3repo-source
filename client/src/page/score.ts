@@ -1,3 +1,4 @@
+import { armoryEvent, ArmorySound } from './armorySound.ts';
 // The mission and the game share the page's context, mixer, studio masters and voice budget.
 import type { BlurbLine, FallSound, MixLevels, RescueSound, ScoreCommand } from '../platform/messages.ts';
 import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn, applyMix } from './scoreMixer.ts';
@@ -86,12 +87,12 @@ export class Score {
   private retryCueAt = Infinity;
   private incomplete = false;
   private duckUntil = 0;
+  private readonly kit = new ArmorySound();
   private readonly load: LoadAudio;
 
   constructor(load: LoadAudio = fetchAudio) {
     this.load = load;
   }
-
   /** Plays on `audio`, the page's one context, from the player's first key or press: the buses made and the banks
    *  fetched the first time, and the audio woken unless the score is paused. */
   unlock(audio: ScoreAudio): void {
@@ -118,7 +119,6 @@ export class Score {
       if (audio.currentTime >= this.retryCueAt) this.transition();
     }
   }
-
   /** One line owns the foreground. Pausing suspends the context and freezes the same source. */
   blurb(line: BlurbLine | null, offset: number, gain = 1, pan = 0): void {
     const when = this.audio?.currentTime ?? 0;
@@ -128,14 +128,12 @@ export class Score {
     const end = line && this.speaker?.active ? when + line.duration - offset : 0;
     if (this.buses && this.audio) this.focus.line(this.buses, this.audio.currentTime, this.voiceLevel, gain, end);
   }
-
   /** Follow the current speaker in Sol Court without restarting the line. */
   blurbMove(gain: number, pan: number): void {
     this.speaker?.move(gain, pan);
     this.dialogue?.move(gain, pan);
     if (this.buses && this.audio) this.focus.adjust(this.buses, this.audio.currentTime, this.voiceLevel, gain);
   }
-
   /** The post-mission score is already mixed. Keep the player's master gain and audio context. */
   home(action: Extract<ScoreCommand, { kind: 'home' }>['action']): void {
     if (!this.audio || !this.buses) return;
@@ -165,7 +163,6 @@ export class Score {
     this.restoreMusic(this.audio.currentTime);
     this.arrival.play(action);
   }
-
   /** Changes to the cue `name`. */
   cue(name: string): void {
     if (!Object.hasOwn(SPACE, name)) return;
@@ -201,7 +198,6 @@ export class Score {
     this.rescueMix?.follow(cue);
     if (!cue) this.rescueMix = null;
   }
-
   /** The kit owns the full fall, including later breaths and landings. A finishing shot
    *  retires just that actor's tail. The player and aircraft keep their normal priority. */
   aftermath(cue: FallSound | 'prepare' | null): void {
@@ -216,6 +212,7 @@ export class Score {
       if (this.foley === bank) this.failure = String(error);
     };
     if (cue === 'prepare') {
+      void this.kit.prepare(this.load).catch(report);
       void bank.prepare(this.load).catch(report);
       void this.bank?.buffer('orbit.strafe').catch(report);
       void this.bank?.buffer('orbit.panthers').catch(report);
@@ -240,7 +237,6 @@ export class Score {
       })
       .catch(report);
   }
-
   /** Keep both stereo takes on the clock through the last frame of Fletcher's pass. */
   panthers(offset: number | null, pan: number, rear = false): void {
     if (offset === null) return this.cut((effect) => effect === 'panthers' || effect === 'strafe', 0.054);
@@ -249,7 +245,6 @@ export class Score {
       this.admit(name, side, sample, when, true),
     );
   }
-
   private cut(matches: (effect: string, actor: number | undefined) => boolean, fade: number): void {
     if (!this.audio) return;
     for (const [src, voice] of this.active) {
@@ -258,7 +253,6 @@ export class Score {
       this.active.delete(src);
     }
   }
-
   /** Plays the effect `name` at `pan`, from -1, left, to 1; `awakeCut` cuts the awakening and the roar short. */
   // eslint-disable-next-line id-length -- The Hollow Orbit's own name for it, `Score.fx`.
   fx(name: string, pan = 0): void {
@@ -277,11 +271,20 @@ export class Score {
     if (this.paused || !floorPassed(this.last, name, t)) return;
     this.cut((effect) => interrupts(name, effect), 0.041);
     for (const pending of this.last.keys()) if (interrupts(name, pending)) this.last.delete(pending);
+    if (armoryEvent(name)) {
+      const ticket = this.generation;
+      const valid = () => !this.paused && ticket === this.generation && this.last.get(name) === t;
+      void this.kit
+        .play(audio, this.load, name, t, pan, valid, (sample, when, side) => this.admit(name, side, sample, when, true))
+        .catch((error: unknown) => {
+          if (valid()) this.failure = String(error);
+        });
+      return;
+    }
     const [id, offset] = this.contacts.next(name, SPACE[this.target]);
     const side = Math.max(-1, Math.min(1, (Number.isFinite(pan) ? pan : 0) + offset));
     this.schedule(name, isContact(name) ? 'hull.' + name : id, side, t, true);
   }
-
   private schedule(name: string, id: string, side: number, t: number, mission: boolean): void {
     const audio = this.audio;
     const bank = this.bank;
@@ -301,7 +304,6 @@ export class Score {
         if (ticket === this.generation) this.failure = String(error);
       });
   }
-
   private admit(
     name: string,
     side: number,
@@ -372,7 +374,6 @@ export class Score {
     };
     src.start(t, sample.offset ?? 0);
   }
-
   /** Pauses the score, suspending its audio, or plays on. */
   pause(flag: boolean): void {
     if (flag === this.paused) return;
@@ -393,7 +394,6 @@ export class Score {
       this.transition();
     }
   }
-
   /** These user gains survive a suspended context or a later first gesture.
    * A complete preference message resets absent buses to their original levels. */
   volume(level: number, speech = this.voiceLevel, mix: MixLevels = this.channels): void {
@@ -409,7 +409,6 @@ export class Score {
     this.level = Math.max(0, Math.min(1, level));
     if (this.audio && this.buses) this.buses.master.gain.setTargetAtTime(this.level, this.audio.currentTime, 0.023);
   }
-
   /** What the score is doing now. */
   state(): ScoreState {
     return {
@@ -425,12 +424,10 @@ export class Score {
       error: this.failure,
     };
   }
-
   /** The last change of cue, settled once its loops play or it is given up. */
   ready(): Promise<void> {
     return Promise.all([this.pending, this.warming]).then(() => undefined);
   }
-
   private resume(): void {
     if (this.audio && this.audio.state !== 'running') void this.audio.resume().catch(() => undefined);
   }

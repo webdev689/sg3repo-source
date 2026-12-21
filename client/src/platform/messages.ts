@@ -1,3 +1,4 @@
+import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
 import type { CommanderProgress } from './commanderCareer.ts';
 import type { Answered, Asked } from './call.ts';
 import type { DesktopAsk } from './desktop.ts';
@@ -168,6 +169,8 @@ export interface Gun {
 /** A gun the recruit carries, as the pause menu's Loadout shows it: its rounds, whether it is in hand, and what the
  *  hand does (`reload`, `equip`, ...). */
 export interface GunCarried extends Gun {
+  readonly foundry?: Foundry;
+  readonly armory?: ArmoryState;
   readonly effects?: readonly WeaponEffect[];
   /** Authoring times in seconds for the equipment inspector. */
   readonly interval?: number;
@@ -301,6 +304,7 @@ export type Loading =
 
 /** What the player chose in a menu, sent as the menu's control is used. */
 export type Choice =
+  | { readonly kind: 'armory'; readonly selection: ArmoryChoice }
   /** A menu's button was pressed: its click is heard, before what it chose. */
   | { readonly kind: 'click' }
   /** A pilot named on this device, only when the room runs locally. */

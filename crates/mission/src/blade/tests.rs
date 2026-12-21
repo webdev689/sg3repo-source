@@ -1,0 +1,239 @@
+use super::{Blade, Move, mission_damage};
+use crate::parts::{Action, HitKind};
+use crate::tables::{Gun, Kind};
+use crate::tick::DT;
+use crate::traversal::Travel;
+use crate::{Command, Event, Held, Input, Options, Profile, Run, Step};
+
+fn range() -> Run {
+    let mut profile = Profile::new_file();
+    profile.drill = true;
+    profile.starter = Some(Gun::Crimson);
+    let mut run = Run::new(profile, None, Options::default(), 17);
+    run.step = Step::Pad;
+    run.gun = Some(Gun::Crimson);
+    run.load(Gun::Crimson, 24);
+    run.reset_player(-105., 0.);
+    run
+}
+
+/// Tick only the blade to freeze the test targets in place.
+fn advance(run: &mut Run, frames: u32, held: Held) {
+    for _ in 0..frames {
+        run.t += DT;
+        run.advance_blade(&held);
+    }
+}
+
+fn drawn() -> Run {
+    let mut run = range();
+    run.command(Command::Blade);
+    advance(&mut run, 29, Held::default());
+    assert!(run.blade.drawn && run.blade.swing.is_none());
+    run
+}
+
+#[test]
+fn quick_returns_to_gun_and_only_strikes_once_at_contact() {
+    let mut run = range();
+    let i = run.spawn(Kind::Husk, 0., -108., 0.);
+    run.command(Command::Quick);
+    advance(&mut run, 14, Held::default());
+    assert_eq!(run.host[i].hp, 5.);
+    assert!(run.state_json().contains(r#""action":"quick""#));
+    advance(&mut run, 1, Held::default());
+    assert!((run.host[i].hp - 2.3).abs() < 1e-8);
+    assert!(run.state_json().contains(r#""impactMs":0"#));
+    advance(&mut run, 16, Held::default());
+    assert!((run.host[i].hp - 2.3).abs() < 1e-8);
+    assert_eq!(run.blade, Blade::default());
+    assert!(!run.state_json().contains(r#""blade":{"#));
+    assert_eq!(run.drain().iter().filter(|event| matches!(event, Event::Fx { name: "bladeImpact", .. })).count(), 1);
+}
+
+#[test]
+fn actual_tick_holds_gun_fire_through_draw_chain_and_sheathe() {
+    let mut run = range();
+    let released = Input::default();
+    let trigger = Input { held: Held { fire: true, ..Held::default() }, ..Input::default() };
+    run.command(Command::Blade);
+    for _ in 0..29 {
+        run.tick(&trigger);
+    }
+    for (cut, frames, link) in [(Move::Cross, 26, false), (Move::Return, 24, true), (Move::Rising, 33, true)] {
+        let swing = run.blade.swing.unwrap();
+        assert_eq!((swing.cut, swing.link_in), (cut, link));
+        for _ in 0..frames {
+            run.tick(if cut == Move::Rising { &released } else { &trigger });
+        }
+    }
+    assert_eq!(run.rounds(Gun::Crimson), Some(24));
+    run.command(Command::Blade);
+    for _ in 0..26 {
+        run.tick(&trigger);
+    }
+    assert_eq!(run.rounds(Gun::Crimson), Some(24));
+    run.tick(&trigger);
+    assert!(!run.blade.active());
+    assert_eq!(run.rounds(Gun::Crimson), Some(23));
+}
+
+#[test]
+fn late_release_settles_without_a_phantom_followup_and_combo_expires() {
+    let mut run = drawn();
+    let trigger = Held { fire: true, ..Held::default() };
+    advance(&mut run, 19, trigger);
+    assert_eq!(run.blade.swing.unwrap().link_out, Some(true));
+    advance(&mut run, 8, Held::default());
+    assert!(run.state_json().contains(r#""settle":"light1""#));
+    assert!(run.blade.swing.is_none());
+    advance(&mut run, 8, Held::default());
+    assert!(!run.state_json().contains("settleMs"));
+    run.command(Command::Quick);
+    assert_eq!(run.blade.swing.unwrap().cut, Move::Return);
+    assert!(!run.blade.swing.unwrap().link_in);
+    advance(&mut run, 24 + 35, Held::default());
+    run.command(Command::Quick);
+    assert_eq!(run.blade.swing.unwrap().cut, Move::Cross);
+}
+
+#[test]
+fn overhead_buffers_late_and_cleaves_across_but_not_down_a_line() {
+    let mut run = drawn();
+    run.command(Command::Quick);
+    advance(&mut run, 12, Held::default());
+    run.command(Command::Heavy);
+    assert_eq!(run.blade.queued, None);
+    advance(&mut run, 4, Held::default());
+    run.command(Command::Heavy);
+    assert_eq!(run.blade.queued, Some(Move::Heavy));
+    advance(&mut run, 10, Held::default());
+    assert_eq!(run.blade.swing.unwrap().cut, Move::Heavy);
+    let soldier = run.spawn(Kind::Soldier, 0., -107., 0.);
+    let flank = run.spawn(Kind::Husk, 1.35, -107., 0.);
+    let line = run.spawn(Kind::Husk, 0., -108., 0.);
+    advance(&mut run, 27, Held::default());
+    assert_eq!(run.kills, 1);
+    assert_eq!(run.host[soldier].hp, 0.);
+    assert!(run.state_json().contains(r#""fall":"cross""#));
+    assert!((run.host[flank].hp - (5. - 5. * 1.24 * 0.55)).abs() < 1e-8);
+    assert_eq!(run.host[line].hp, 5.);
+}
+
+#[test]
+fn sprint_and_air_engage_within_reach_only() {
+    for (kind, cut, reach, frames) in [(Travel::Ground, Move::Lunge, 8., 18), (Travel::Jump, Move::Plunge, 5., 22)] {
+        let mut run = drawn();
+        let trigger = Held { fire: true, z: 1., sprint: true, ..Held::default() };
+        run.player.motion.kind = kind;
+        run.advance_blade(&trigger);
+        assert_eq!(run.blade.swing.unwrap().cut, cut);
+        let i = run.spawn(Kind::Husk, 0., -105. - reach - 0.1, 0.);
+        run.t += cut.stroke().ms * 0.00025;
+        assert_eq!(run.blade_approach(0., -105.), (0., -105.));
+        run.host[i].z = -105. - reach;
+        run.t -= cut.stroke().ms * 0.00025;
+        for _ in 0..frames {
+            run.t += DT;
+            let (x, z) = run.blade_approach(run.player.x, run.player.z);
+            run.player.x = x;
+            run.player.z = z;
+            run.advance_blade(&Held::default());
+        }
+        assert!((run.near(0., -105. - reach) - 2.3).abs() < 1e-8);
+        assert!((run.host[i].hp - 5. + cut.stroke().damage * 0.05).abs() < 1e-8);
+    }
+}
+
+#[test]
+fn unentered_rear_armoured_and_occluded_targets_are_protected() {
+    let mut run = range();
+    run.spawn(Kind::Skitter, 0., -107., 1.);
+    run.spawn(Kind::Husk, 0., -104., 0.);
+    run.spawn(Kind::Husk, 0., -108.01, 0.);
+    assert!(!run.hit_blade(Move::Quick));
+    let boss = run.spawn(Kind::Bulwark, 0., -107., 0.);
+    assert!(run.hit_blade(Move::Quick));
+    assert_eq!(run.hit_kind, HitKind::Guard);
+    assert_eq!(run.host[boss].hp, run.host[boss].full);
+    assert_eq!(mission_damage(&run.host[boss], 950.), run.host[boss].full);
+    run.reset_player(-94.8, -8.44);
+    let skitter = run.spawn(Kind::Skitter, -8.44, -97., 0.);
+    assert!(!run.hit_blade(Move::Quick));
+    run.smash_cover(-8.44, -96.);
+    assert!(run.hit_blade(Move::Quick));
+    assert_eq!(run.host[skitter].hp, 0.);
+}
+
+#[test]
+fn pack_reserves_slot_but_keeps_the_quick_cut() {
+    let mut run = range();
+    run.profile.boost_pack = true;
+    for command in [Command::Blade, Command::Heavy, Command::Lunge, Command::Plunge] {
+        run.command(command);
+        assert!(!run.blade.active());
+    }
+    run.pose(Action::Reload);
+    run.command(Command::Quick);
+    assert!(!run.blade.active());
+    run.pose(Action::Idle);
+    run.command(Command::Quick);
+    assert_eq!(run.blade.swing.unwrap().cut, Move::Quick);
+    run.command(Command::Frag);
+    assert_eq!(run.action, Action::Idle);
+    run.enter(Step::Title);
+    assert!(!run.blade.active());
+}
+
+#[test]
+fn held_aim_performs_one_overhead_and_never_raises_the_gun() {
+    let mut run = drawn();
+    let aim = Input { held: Held { aim: true, ..Held::default() }, ..Input::default() };
+    for _ in 0..100 {
+        run.tick(&aim);
+    }
+    assert_eq!(run.aim, 0.);
+    assert!(run.blade.drawn && run.blade.swing.is_none());
+    assert_eq!(run.drain().iter().filter(|event| matches!(event, Event::Fx { name: "bladeHeavy", .. })).count(), 1);
+}
+
+#[test]
+fn room_commands_keep_their_wire_order_and_defer_to_the_same_combat_gates() {
+    let json = crate::json::parse(r#"{"acts":["blade","quick","heavy","lunge","plunge"]}"#).unwrap();
+    let input = Input::from_json(&json).unwrap();
+    let mut run = range();
+    for (index, act) in input.acts.iter().enumerate() {
+        assert_eq!(*act, crate::Act::Command(Command::ALL[15 + index]));
+        run.paused = true;
+        run.act(act);
+        run.paused = false;
+        run.dead = true;
+        run.act(act);
+        run.dead = false;
+        assert!(!run.blade.active());
+    }
+    run.command(Command::SelectSupply);
+    assert_ne!(run.support.selected, 0);
+    run.tick(&input);
+    assert_eq!(run.support.selected, 0);
+    assert_eq!(run.blade.swing.unwrap().cut, Move::Draw);
+    assert!(run.blade.queued.is_none());
+    assert_eq!(run.available_support(), [false; 4]);
+    run.command(Command::Reload);
+    run.command(Command::Frag);
+    assert_eq!(run.action, Action::Idle);
+}
+
+#[test]
+fn a_miss_cannot_retarget_after_impact_or_leak_a_hit_into_recovery() {
+    let mut run = drawn();
+    let i = run.spawn(Kind::Husk, 0., -107., 0.);
+    run.command(Command::Quick);
+    run.player.yaw = core::f64::consts::PI;
+    advance(&mut run, 12, Held::default());
+    run.player.yaw = 0.;
+    advance(&mut run, 14, Held::default());
+    assert_eq!(run.host[i].hp, run.host[i].full);
+    assert!(!run.state_json().contains("settleMs"));
+    assert!(!run.drain().iter().any(|event| matches!(event, Event::Fx { name: "bladeImpact", .. })));
+}

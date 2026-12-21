@@ -125,7 +125,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   drawFieldArms(state, orbitalWrist);
   feedback();
   const mode = touchMode ? 'touch' : padMode ? 'pad' : 'keys';
-  drawGear(ctx, ARMORY, run, profile, edge, mode);
+  drawGear(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen);
   traversalHud();
   supportHud(orbitalsOpen, orbitalWrist);
   const interact = padMode ? 'A' : 'E';
@@ -235,7 +235,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
         '    /    ' +
         (
           {
-            search: 'Take ' + Arms.guns[profile.starter as Gun].name,
+            search: 'Take ' + (run.armory?.weapon ?? Arms.guns[profile.starter as Gun].name),
             heavy: 'Equip Gatling',
             pad: 'Activate transmat',
             extract: 'Return to vessel',

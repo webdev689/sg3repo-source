@@ -123,5 +123,13 @@ export const padOf = (pressed: number[] = [], axes: number[] = [0, 0, 0, 0]): Pa
 /** Binds the frame the touch controls read, as the last paint left it on `screen`. */
 export function painted(shell: Shell, screen: Screen = REF_SCREEN): void {
   const run = { ...shell.run, fx: [], dead: 0 } as unknown as Run;
-  setFrame({ run, profile: shell.profile, touches: shell.touches, frozen: false, screen } as unknown as Frame);
+  setFrame({
+    run,
+    profile: shell.profile,
+    touches: shell.touches,
+    touchMode: shell.touchMode,
+    padMode: shell.padMode,
+    frozen: false,
+    screen,
+  } as unknown as Frame);
 }

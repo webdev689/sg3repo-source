@@ -1,5 +1,6 @@
 // The mission's cameras (`paint.js`): the films' fixed shots and rails, and the player's eye in play, with its shake,
 // the beacon's cast, the frag's wrist and shoulder, the recoil and the aim's zoom.
+import { scopeZoom } from '../arms/firearms.ts';
 import { impulse, shotsFor } from '../arms/kick.ts';
 import { horizon } from '../arms/traversal.ts';
 import type { Camera } from '../render/g.ts';
@@ -88,11 +89,14 @@ export function camera(): Camera {
       0.029 * motion(0.63, 0.285) +
       0.009 * motion(0.91, 0.205)
     : 0;
-  const fov = 1.04 + travel.fov - aim * 0.31;
+  const base = 1.04 + travel.fov - aim * 0.31;
+  const magnification = !run.blade && run.action !== 'reload' ? scopeZoom(gun, run.armory) : 1;
+  const fov = magnification > 1 ? 2 * Math.atan(Math.tan(base * 0.5) / (1 + aim * (magnification - 1))) : base;
   const kick = impulse(
     {
       gun,
       aim,
+      ...(run.armory ? { armory: run.armory } : {}),
       steady: stable,
       age: run.act,
       action: run.action,

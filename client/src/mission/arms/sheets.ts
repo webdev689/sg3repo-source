@@ -3,6 +3,8 @@
 // The script decoded them as it loaded; the port fetches them from the art the first time the arms are asked for.
 import type { ArtName } from '../../platform/art.ts';
 import { artBytes, artPicture, artTable } from '../fetch.ts';
+import { loadBlade } from './blade.ts';
+import { loadFirearms } from './firearmAtlas.ts';
 import { guns, type Clip } from './guns.ts';
 import { clamp, type Signal } from './painter.ts';
 
@@ -92,7 +94,12 @@ export function prepare(n?: unknown): Promise<void> {
       const pack = await artBytes(TONES[tone]!);
       let at = 0;
       await Promise.all(
-        t.art[tone]!.map(async ([key, size]) => (entry.sheets[key] = await image(pack.slice(at, (at += size))))),
+        t.art[tone]!.map(async ([key, size]) => {
+          const start = at;
+          at += size;
+          // The Gatling and its tone-specific hands still use the original pack.
+          if (key.startsWith('Gatling')) entry.sheets[key] = await image(pack.slice(start, at));
+        }),
       );
     })
     .then(async () => {
@@ -118,6 +125,8 @@ export function boot(): Promise<void> {
       artPicture('mission/arms/icons'),
       artPicture('mission/arms/large'),
       artPicture('mission/traversal/boost-wind'),
+      loadFirearms(),
+      loadBlade(),
     ]).then(([, small, large, wind]) => {
       iconAtlas.small = small;
       iconAtlas.wind = wind;

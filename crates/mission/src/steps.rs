@@ -53,6 +53,7 @@ impl Run {
         self.last_tag = 0;
         self.sprint = false;
         self.ammo.clear();
+        self.firearm = crate::armory::Firearm::default();
         self.gun = None;
         self.ordnance = Ordnance::Locked;
         self.support = crate::support::Support::default();
@@ -82,7 +83,7 @@ impl Run {
         if resume.is_some_and(|index| index >= 4) && stage != Step::Orbit {
             self.gun = self.profile.starter;
             if let Some(starter) = self.profile.starter {
-                self.load(starter, starter.arms().mag);
+                self.issue_primary(starter);
             }
             if !matches!(stage, Step::Breach | Step::Survivors) {
                 self.load(Gun::Gatling, 72);
@@ -113,6 +114,10 @@ impl Run {
     pub fn enter(&mut self, next: Step) {
         let prev = self.step;
         self.loot.enter(prev, next, self.n);
+        if !next.manual() {
+            self.cancel_burst();
+            self.blade = crate::blade::Blade::default();
+        }
         if !matches!(next, Step::Pad | Step::Siege) {
             self.disarm();
         }
@@ -268,7 +273,7 @@ impl Run {
             self.player.hp = 100.0;
             self.load(Gun::Gatling, 72);
             if let Some(starter) = self.profile.starter {
-                self.load(starter, starter.arms().mag);
+                self.issue_primary(starter);
             }
             if self.action != Action::Throw {
                 self.action = Action::Idle;
@@ -423,6 +428,11 @@ impl Run {
                 self.checkpoint(Step::History);
                 self.enter(Step::Eyes);
             }
+            Act::Armory { foundry, variant, sight } => {
+                if let Some(kit) = crate::armory::Loadout::new(*foundry, *variant, *sight) {
+                    self.fit(kit);
+                }
+            }
             Act::Wardrobe { outfit, headset }
                 if self.can_dress()
                     && *outfit < LOOK_OPTIONS[6].1
@@ -452,7 +462,7 @@ impl Run {
                 (self.player.z, self.player.yaw, self.player.pitch) = (-4.6, 0.0, -0.16);
                 self.gun = self.profile.starter;
                 if let Some(starter) = self.profile.starter {
-                    self.load(starter, starter.arms().mag);
+                    self.issue_primary(starter);
                 }
                 self.note = None;
             }

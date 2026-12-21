@@ -154,6 +154,9 @@ impl Run {
             }
             return;
         }
+        if foe.stagger.is_some_and(|at| self.t - at < 0.48) {
+            return;
+        }
         foe.cool -= dt;
         if foe.kind == Kind::Soldier {
             return self.rifleman(foe, dt);

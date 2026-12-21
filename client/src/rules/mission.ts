@@ -1,3 +1,4 @@
+import type { ArmoryChoice, ArmoryState, BladeState } from '../../../shared/armory.ts';
 // How the mission runs in the page: its own WebAssembly (`crates/mission-wasm`), one run per instance, made from the
 // saved file, the settings and a seed, and stepped a tick at a time at the rules' 60 Hz, the same to the bit as the
 // crate natively. JSON crosses both ways: the input a tick applies, the events it said, its state under logic.js's own
@@ -66,6 +67,7 @@ export interface MissionFile {
   readonly origin: number;
   readonly path: number;
   readonly starter: Exclude<Gun, 'Gatling'> | '';
+  readonly armory?: ArmoryChoice;
   readonly pledge: null;
   readonly planet: string;
   readonly save: Step;
@@ -93,7 +95,12 @@ export type MissionCommand =
   | 'primary'
   | 'secondary'
   | 'jump'
-  | 'crouch';
+  | 'crouch'
+  | 'blade'
+  | 'quick'
+  | 'heavy'
+  | 'lunge'
+  | 'plunge';
 
 /** What a tick applies before it steps, in order: a command, or what the shell's buttons and forms enter. Each is
  *  refused where the shell would not offer it. */
@@ -105,6 +112,7 @@ export type MissionAct =
   | 'throwDrill'
   | 'steel'
   | 'pause'
+  | { readonly armory: ArmoryChoice }
   | { readonly account: string }
   | { readonly look: Readonly<Record<LookPart, number>> }
   | { readonly wardrobe: { readonly outfit: number; readonly headset: number } }
@@ -249,6 +257,8 @@ export interface RescueState {
 }
 
 export interface MissionState {
+  readonly blade?: BladeState;
+  readonly armory?: ArmoryState;
   readonly rescue?: RescueState | null;
   readonly loot?: MissionLoot;
   readonly furthestZ?: number;

@@ -136,9 +136,9 @@ function perks(gun: WeaponRecord) {
   ${list}</section>`;
 }
 
-function wrap(content: string) {
+function wrap(content: string, title = 'Weapon details') {
   return `<dialog id="sfGunCard" aria-labelledby="sfGunTitle">
-  ${inspectionTitle('sfGun', 'Weapon details', mark('chart'))}
+  ${inspectionTitle('sfGun', title, mark('chart'))}
   ${content}</dialog>`;
 }
 
@@ -158,9 +158,12 @@ export function campaignWeapon(gun: GunCarried) {
     gun.interval && gun.reload
       ? stat('Fire rate', Math.round(60 / gun.interval) + ' RPM') + stat('Reload', gun.reload.toFixed(2) + ' s')
       : '';
-  return wrap(`<div class="sfIssued"><div class="sfWeapon">
+  return wrap(
+    `<div class="sfIssued"><div class="sfWeapon">
   <div class="sfGunTitle"><h2>${text(gun.name)}</h2></div>
   <div class="sfRack">${firearmArt(gun)}</div>
   <div class="sfNumbers sfBasic">${ammo}${timing}</div></div>
-  <p>Issued weapon · No linked XP or perk record</p></div>`);
+  <p>Issued weapon · No linked XP or perk record</p></div>`,
+    gun.foundry ? 'Armory' : 'Weapon details',
+  );
 }

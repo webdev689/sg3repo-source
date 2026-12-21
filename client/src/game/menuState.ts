@@ -38,15 +38,32 @@ function carried(kit: Kit, run: FieldRun, k: Gun | ''): GunCarried | null {
   if (!k || run.ammo[k] === undefined) return null;
   const active = run.gun === k;
   const effects = active ? currentEffects(run.weaponEffects, k) : undefined;
-  const { interval, reload } = kit.guns[k];
+  const armory = run.armory?.foundry === k ? run.armory : undefined;
+  const { interval, reload } = armory ?? kit.guns[k];
   return {
     ...named(kit, k),
+    ...(k !== 'Gatling' && { foundry: k }),
+    ...(armory && { armory, name: armory.weapon, mag: armory.mag }),
     ...(interval && reload ? { interval, reload } : {}),
     ammo: run.ammo[k],
     active,
     ...(effects && { effects }),
     action: run.action,
   };
+}
+
+export function canOperate(run: FieldRun): boolean {
+  const motion = run.p.motion?.kind;
+  return (
+    manual.includes(run.step) &&
+    !!run.gun &&
+    !run.dead &&
+    !run.blade &&
+    !run.armory?.queue &&
+    motion !== 'climb' &&
+    motion !== 'mantle' &&
+    (run.action === 'idle' || run.action === 'fire')
+  );
 }
 
 /** How the player last played, as the pause menu words its keys. */
@@ -139,7 +156,7 @@ export function pausedOf(
     frags: run.frags,
     age: run.age,
     time: run.t,
-    canOperate: field && manual.includes(run.step) && !!run.gun && (run.action === 'idle' || run.action === 'fire'),
+    canOperate: field && canOperate(run),
     ...(haul && { haul: { bank: haul.bank, field: haul.field } }),
     ...(!haul &&
       !profile.practice &&

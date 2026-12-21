@@ -200,6 +200,8 @@ pub struct Pod {
 /// An enemy, as `spawn` makes it and the rules later add to it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Enemy {
+    /// The last concussive hit, for its interruption and immunity window.
+    pub(crate) stagger: Option<f64>,
     /// Aim, cover and burst timing belong to the firing soldier, in both the room and the client.
     pub rifle: Option<crate::faction::Rifle>,
     pub fallout: crate::casualty::Aftermath,

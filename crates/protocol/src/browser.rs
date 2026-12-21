@@ -80,6 +80,9 @@ fn act_json(act: &Act) -> String {
     let pair = |origin: u32, path: u32| format!("{{\"origin\":{origin},\"path\":{path}}}");
     match act {
         Act::Command(command) => format!("\"{}\"", command.name()),
+        Act::Armory { foundry, variant, sight } => {
+            named("armory", format!(r#"{{"foundry":"{}","variant":{variant},"sight":{sight}}}"#, foundry.name()))
+        }
         Act::Begin => "\"begin\"".into(),
         Act::BoardVessel => "\"boardVessel\"".into(),
         Act::PracticeVault => "\"practiceVault\"".into(),

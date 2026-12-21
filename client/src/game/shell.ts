@@ -1,7 +1,7 @@
 // Maps controls, menus and sound hooks to the mission clock. Input is read in controls.ts,
 // and the room applies each change to the run on the next tick.
 import { rescueCanMove, rescueStep } from '../mission/scene/rescueGuide.ts';
-import { Interaction } from './controls.ts';
+import { BladeInput, Interaction } from './controls.ts';
 import { OrbitDialogue, originalCall } from '../mission/dialogue.ts';
 import { pickupCue } from '../mission/loot.ts';
 import { Wrist, type WristKey } from '../mission/wrist.ts';
@@ -13,7 +13,7 @@ import { inMission } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
 import type { Choice, Menu, MenuSaid, Prefs, ScoreCommand, SkipLabel } from '../platform/messages.ts';
 import type { LookPart, MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
-import { canDress, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
+import { canDress, canOperate, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
 import { FallTrack } from './fallTrack.ts';
 import { RescueTrack } from './rescueTrack.ts';
 import { PantherTrack } from './pantherTrack.ts';
@@ -79,6 +79,7 @@ export class Shell {
   cursor: [number, number] | null = null;
   locked = false;
   readonly interaction = new Interaction();
+  readonly bladeInput = new BladeInput();
   readonly pressed = new Set<string>();
   /** Each key down, by where it sits on the keyboard. */
   readonly keyOf = new Map<string, string>();
@@ -104,12 +105,10 @@ export class Shell {
   constructor(out: ShellOut, prefs: Prefs, kit: Kit) {
     [this.out, this.prefs, this.kit] = [out, prefs, kit];
   }
-
   /** Whether the run is paused, with the pauses asked and not yet taken: each turns the run's pause over. */
   get paused(): boolean {
     return !!this.run && this.run.paused !== (this.acts.filter((act) => act === 'pause').length % 2 === 1);
   }
-
   /** The player's file as the menus have changed it: the look, the origin and the path as the forms show them. */
   get profile(): MissionFile | null {
     const file = this.run?.profile;
@@ -120,33 +119,28 @@ export class Shell {
     const edit = this.acts.findLast((act) => typeof act === 'object' && 'wardrobe' in act);
     return { ...file, look: edit ? { ...look, ...edit.wardrobe } : look, origin, path };
   }
-
   /** Whether a run made again goes on through the crossing to its file: it had left the title for the campaign. A
    *  practice file is never kept, so a practice run made again stays at the title. */
   get goesOn(): boolean {
     return !!this.run && this.run.step !== 'title' && !this.run.profile.practice;
   }
-
   /** `playable()`: a step the player moves in, not paused or down. */
   playable(): boolean {
     const run = this.run;
     return !!run && manual.includes(run.step) && !this.paused && !run.dead;
   }
-
   /** Asks the next tick to apply `act`. */
   act(act: MissionAct): void {
     this.acts.push(act);
   }
-
   /** Sends the menus the recruit's portrait as the open form wears it, as each paint of a form redraws it. */
   portrait(): void {
     const profile = this.profile;
     if (profile && this.run) this.out.portrait(profile, this.run.t);
   }
-
   /** What the next tick applies besides the controls: the look and the acts. Taken once. Acts past what the room
    *  takes in one tick wait for the next, the first always taken, so none waits for good. */
-  take(): Pick<MissionInput, 'look' | 'acts' | 'fire' | 'interact'> {
+  take(): Pick<MissionInput, 'look' | 'acts' | 'fire' | 'aim' | 'interact'> {
     if (this.quick.active && this.run && this.playable()) {
       const command = this.quick.take(this.run);
       // Keep the two support ticks together even if other inputs fill the room's act budget.
@@ -158,6 +152,7 @@ export class Shell {
     while (count < this.acts.length && fits(count + 1)) count++;
     const acts = this.acts.splice(0, count);
     const taken = {
+      ...this.bladeInput.take(this),
       ...(this.triggerTap && this.playable() && { fire: true }),
       ...(this.playable() && this.interaction.takeRelease() && { interact: false }),
       ...(this.look && { look: this.look }),
@@ -179,7 +174,6 @@ export class Shell {
     this.closeMenu();
     this.stepped(run, events);
   }
-
   /** The run after a tick, and what it said. */
   stepped(run: FieldRun, events: readonly MissionEvent[]): void {
     if (this.run?.step !== run.step || run.dead || run.paused) this.quick.reset();
@@ -199,7 +193,6 @@ export class Shell {
     this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && manual.includes(run.step)));
     if (say && !this.route) this.announce(say);
   }
-
   /** `sound()`: the score at the player's volume; its cue follows the run's step. */
   sound(): void {
     const { volume, speech, music, ambience, effects } = this.prefs;
@@ -215,6 +208,7 @@ export class Shell {
 
   resetInput(): void {
     this.interaction.clear();
+    this.bladeInput.clear();
     this.quick.reset();
     this.pressed.clear();
     this.keyOf.clear();
@@ -222,7 +216,6 @@ export class Shell {
     this.triggerTap = this.zoom = this.held = false;
     this.cursor = null;
   }
-
   /** `release()`: the input let go, and the pointer's lock. */
   release(): void {
     this.resetInput();
@@ -247,6 +240,7 @@ export class Shell {
     if (!this.run || this.route || this.wrist.active || !this.playable()) return;
     if (caller === 'tab' && this.orbitalsOpen) return this.quick.reset();
     if (!this.quick.begin(this.run, caller)) return;
+    this.bladeInput.clear();
     this.triggerTap = this.held = false;
     this.pressed.delete('j');
     for (const [id, touch] of this.touches) if (touch.k === 'fire') this.touches.delete(id);
@@ -344,20 +338,27 @@ export class Shell {
       case 'look':
         this.edits = { ...this.edits, look: choice.look };
         return;
+      case 'armory':
       case 'packAction':
         if (
           this.route === 'paused' &&
+          this.paused &&
           inMission(run.step, profile.practice, profile.drill) &&
-          manual.includes(run.step) &&
-          run.gun &&
-          (run.action === 'idle' || run.action === 'fire')
+          canOperate(run) &&
+          run.gun
         ) {
+          if (choice.kind === 'armory') {
+            this.act({ armory: choice.selection });
+            return this.togglePause();
+          }
           const gun =
             choice.action === 'secondary' ? 'Gatling' : choice.action === 'primary' ? profile.starter : run.gun;
           if (
             !gun ||
             run.ammo[gun] === undefined ||
-            (choice.action === 'reload' ? run.ammo[gun] >= this.kit.guns[gun].mag : gun === run.gun)
+            (choice.action === 'reload'
+              ? run.ammo[gun] >= (run.armory?.foundry === gun ? run.armory.mag : this.kit.guns[gun].mag)
+              : gun === run.gun)
           )
             return;
           this.togglePause();
@@ -523,8 +524,8 @@ export class Shell {
           if ((motion.kind === 'climb' || motion.kind === 'mantle') && motion.tick <= 2)
             return this.effect(event.name, event.pan, 'cloth');
         }
-        // Only the commit hook seats a magazine. Aborting a reload cannot play its latch.
-        // The v3 mix has one magazine removal for every gun.
+        if (event.voice?.startsWith('blade'))
+          return this.effect(event.voice + (this.run?.profile.starter || 'Crimson'), event.pan);
         return this.effect(event.name, event.pan, event.voice);
       }
       case 'scene':

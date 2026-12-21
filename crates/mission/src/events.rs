@@ -4,7 +4,7 @@
 
 use crate::json::{Value, Writer};
 use crate::parts::Options;
-use crate::tables::{LOOK_OPTIONS, Step};
+use crate::tables::{Gun, LOOK_OPTIONS, Step};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -97,10 +97,15 @@ pub enum Command {
     SelectStrike,
     CancelOrbital,
     SelectBoost,
+    Blade,
+    Quick,
+    Heavy,
+    Lunge,
+    Plunge,
 }
 
 impl Command {
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 20] = [
         Self::Skip,
         Self::Frag,
         Self::Ordnance,
@@ -116,6 +121,11 @@ impl Command {
         Self::SelectStrike,
         Self::CancelOrbital,
         Self::SelectBoost,
+        Self::Blade,
+        Self::Quick,
+        Self::Heavy,
+        Self::Lunge,
+        Self::Plunge,
     ];
 
     #[must_use]
@@ -136,6 +146,11 @@ impl Command {
             Self::SelectStrike => "selectStrike",
             Self::CancelOrbital => "cancelOrbital",
             Self::SelectBoost => "selectBoost",
+            Self::Blade => "blade",
+            Self::Quick => "quick",
+            Self::Heavy => "heavy",
+            Self::Lunge => "lunge",
+            Self::Plunge => "plunge",
         }
     }
 }
@@ -156,6 +171,12 @@ pub enum Act {
     /// The look confirmed.
     Look {
         look: [u32; 7],
+    },
+    /// Fit a validated primary and sight in the paused armory.
+    Armory {
+        foundry: Gun,
+        variant: u32,
+        sight: u32,
     },
     /// Only the equipment indices of an existing Commander may change here.
     Wardrobe {
@@ -217,7 +238,7 @@ impl Input {
     /// Input in `json` is `{x, z, turn, tilt, sprint, aim, fire, interact, look: [yaw, pitch], acts: [...]}`, every
     /// field optional. An act is a command's name, one of `begin`, `boardVessel`, `practiceVault`, `throwDrill`,
     /// `steel` and `pause`, or a keyed object `{"account": alias}`, `{"look": {face, ...}}`,
-    /// `{"wardrobe": {outfit, headset}}`, `{"history": {origin,
+    /// `{"armory": {foundry, variant, sight}}`, `{"wardrobe": {outfit, headset}}`, `{"history": {origin,
     /// path}}`, `{"editLook": {origin, path}}`, `{"retry": flip}`, `{"options": {assist, story, steady}}` or
     /// `{"title": save}`. A number that is not finite reads as 0; anything else unknown is refused whole.
     #[must_use]
@@ -261,7 +282,7 @@ fn finite(value: f64) -> f64 {
 }
 
 /// A whole number from a value, if it is one from 0 to `top`.
-fn whole(value: Option<&Value>, top: u32) -> Option<u32> {
+pub(crate) fn whole(value: Option<&Value>, top: u32) -> Option<u32> {
     let number = value?.number()?;
     (0..=top).find(|whole| f64::from(*whole) == number)
 }
@@ -293,6 +314,17 @@ fn act(value: &Value) -> Option<Act> {
                 *part = whole(inner.get(key), count - 1)?;
             }
             Act::Look { look }
+        }
+        "armory" => {
+            let Value::Object(fields) = inner else { return None };
+            if fields.len() != 3 {
+                return None;
+            }
+            let foundry = Gun::starter(inner.get("foundry")?.text()?)?;
+            let variant = whole(inner.get("variant"), 9)?;
+            let sight = whole(inner.get("sight"), 3)?;
+            crate::armory::Loadout::new(foundry, variant, sight)?;
+            Act::Armory { foundry, variant, sight }
         }
         "wardrobe" => {
             let Value::Object(fields) = inner else { return None };
