@@ -1,12 +1,13 @@
 {
-  "fingerprint": "47e7396c",
+  "fingerprint": "938014a4",
   "art": [
-    "audio-v3/cave",
     "audio-v3/effects",
+    "audio-v3/engine",
     "audio-v3/index",
     "audio-v3/pulse-hunt",
-    "audio-v3/rumble",
+    "audio-v3/road",
     "audio-v3/theme-hunt",
+    "audio-v3/theme-survey",
     "audio-v3/theme-title",
     "audio-v3/theme-wreck",
     "audio-v3/thruster",
@@ -39,7 +40,10 @@
     "studio/hull.ventEast",
     "studio/hull.ventWest",
     "studio/hull.wireSnap",
-    "studio/index"
+    "studio/index",
+    "studio/orbit.room.flats",
+    "studio/orbit.room.gallery",
+    "studio/orbit.room.vault"
   ],
   "moments": {
     "opening": {
@@ -69,19 +73,19 @@
       ]
     },
     "walk": {
-      "peak": -16.6,
-      "rms": -31,
+      "peak": -16.8,
+      "rms": -30.7,
       "curve": [
-        -35.3, -30.1, -30.3, -31.1, -31.5, -30.4, -29.3, -30.6, -31.1, -30.6, -29, -28.9, -31.6, -32.3, -31.9, -32,
-        -31.9, -31.7, -32.1, -32.5
+        -33.9, -29.3, -29.7, -31.2, -31.2, -30.2, -28.4, -30.4, -32.3, -32, -30, -28.6, -29.5, -30, -31.2, -31.5, -32.1,
+        -31.7, -32.5, -32.3
       ]
     },
     "fight": {
-      "peak": -5.3,
-      "rms": -26.3,
+      "peak": -5.2,
+      "rms": -26.1,
       "curve": [
-        -32.7, -29.9, -30.1, -25.9, -25.8, -25.7, -25.7, -25.9, -25.8, -25.5, -21.6, -26, -26.8, -25.9, -25.5, -26.1,
-        -25.6, -30.5, -28.8, -30.5
+        -33.1, -29.7, -29.7, -25.6, -25.9, -25.7, -26, -25.9, -25.6, -24.9, -21.4, -25.6, -26.5, -25.5, -25.3, -25.7,
+        -25.2, -29.7, -29.4, -29.8
       ]
     }
   },
@@ -125,8 +129,8 @@
         "loudest": -21.9
       },
       "boot": {
-        "peak": -17.1,
-        "loudest": -30.4
+        "peak": -40.6,
+        "loudest": -53.9
       },
       "buzz": {
         "peak": -15.1,
@@ -297,8 +301,8 @@
         "loudest": -24.7
       },
       "landing": {
-        "peak": -11.7,
-        "loudest": -23.2
+        "peak": -29.2,
+        "loudest": -40.7
       },
       "lock": {
         "peak": -29.6,
@@ -361,8 +365,8 @@
         "loudest": -32.4
       },
       "step": {
-        "peak": -29.1,
-        "loudest": -41
+        "peak": -39.6,
+        "loudest": -51.4
       },
       "supply": {
         "peak": -13.6,

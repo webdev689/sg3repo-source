@@ -12,6 +12,13 @@ const WINDOW_S = 0.02;
 
 const levels = new WeakMap<AudioBuffer, number>();
 
+// The shell names a step at takeoff or on impact separately. The same landing take also plays for a beacon.
+function shareOf(name: string): number {
+  if (name === 'step' || name === 'boot') return STEP_LEVEL;
+  if (name === 'landing') return 2 * STEP_LEVEL;
+  return name.startsWith('reload') ? RELOAD_LEVEL : FIGHT_LEVEL;
+}
+
 /** The gain effect `name` plays `sample` at, at its start and at every later follow of it: levelled by the rule, as No
  *  Shores levels its own, not by its file's gain, at its use's own gain in the mix and its share (a footstep under the
  *  rest), all lifted alike; a mono take with the 3 dB the equal-power panner takes back, even at its centre; and in a
@@ -21,8 +28,7 @@ export function effectGain(
   sample: Pick<Sample, 'buffer' | 'gain' | 'route' | 'level'>,
   mission: boolean,
 ): number {
-  const share = name === 'step' ? STEP_LEVEL : name.startsWith('reload') ? RELOAD_LEVEL : FIGHT_LEVEL;
-  const level = (sample.level ?? levelOf(sample.buffer)) * (sample.route ?? sample.gain) * share * EFFECTS_LIFT;
+  const level = (sample.level ?? levelOf(sample.buffer)) * (sample.route ?? sample.gain) * shareOf(name) * EFFECTS_LIFT;
   const mono = sample.buffer.numberOfChannels === 1 ? Math.SQRT2 : 1;
   return level * mono * (mission ? 0.9 * (TRIM[name] ?? 1) : 1);
 }

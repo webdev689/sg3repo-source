@@ -38,6 +38,7 @@ function fakeScore() {
     home: (action) => asked.push(['home', action]),
     cue: (name) => asked.push(['cue', name]),
     fx: (name, pan) => asked.push(['fx', name, pan]),
+    survey: (cues) => asked.push(['survey', cues]),
     panthers: (offset, pan) => asked.push(['panthers', offset, pan]),
     rescue: (cue) => asked.push(['rescue', cue]),
     aftermath: (cue) => asked.push(['aftermath', cue]),
@@ -169,6 +170,7 @@ test("the mission's score plays on the page's one audio, and is asked what the g
     { kind: 'fx', voice: 'bwCrack', pan: -0.5 },
     { kind: 'aftermath', cue: 'prepare' },
     { kind: 'rescue', cue: null },
+    { kind: 'survey', cues: [{ id: 'orbit.blast', gain: 0.3, pan: -0.5, rate: 1 }] },
     { kind: 'panthers', offset: 1.25, pan: 0.15 },
     { kind: 'home', action: 51 },
   ]);
@@ -180,6 +182,7 @@ test("the mission's score plays on the page's one audio, and is asked what the g
     ['fx', 'bwCrack', -0.5],
     ['aftermath', 'prepare'],
     ['rescue', null],
+    ['survey', [{ id: 'orbit.blast', gain: 0.3, pan: -0.5, rate: 1 }]],
     ['panthers', 1.25, 0.15],
     ['home', 51],
   ]);

@@ -1,4 +1,5 @@
 // The game's sound bank. Files are addressed by hash, onsets by simulation event.
+import { clockedBuffer } from './clockedBuffer.ts';
 import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
 import { ART, artAt, type ArtName } from '../platform/art.ts';
@@ -15,13 +16,15 @@ export async function fetchAudio(name: ArtName): Promise<ArrayBuffer> {
   return answer.arrayBuffer();
 }
 /** What the crossing and the survey play first: the mission's index, its effects, the title's theme and its bridge's
- *  hum, and the convoy's thruster. */
+ *  hum, the convoy's thruster and the full outdoor ambience. */
 const EARLY = [
   'audio-v3/index',
   'audio-v3/effects',
   'audio-v3/theme-title',
   'freesound/hum',
   'audio-v3/thruster',
+  'studio/index',
+  'studio/orbit.room.flats',
 ] as const;
 /** A loader whose first sounds start downloading now, as the page opens, not at the title's start, which the
  *  crossing's flyby comes with: an effect arriving after its moment is dropped, and the effects are 2 MB. */
@@ -47,7 +50,7 @@ export async function retryAudio<T>(read: () => Promise<T>, retry: boolean): Pro
   }
 }
 
-type Slot = { readonly gain: number } & (
+type Slot = { readonly gain: number; readonly loop?: number } & (
   { readonly offset: number; readonly size: number } | { readonly file: ArtName }
 );
 interface Route {
@@ -73,9 +76,8 @@ export interface Sample {
   readonly partial?: boolean;
 }
 
-// The owner's v3 mix plays everything it has a take for. Only the wreck's hull contacts, which it has none for,
-// still come from ChatGPT's v15 studio, until the owner's own pass replaces them. A slot the owner picked on
-// Freesound plays the pick in its place.
+// First Lights and the picked effects share the v3 index. The four stereo locations and
+// the wreck's hull contacts come from the studio, independently of the music routes.
 const INDEXES = { 'audio-v3/index': 3, 'studio/index': 15 } as const;
 type Index = keyof typeof INDEXES;
 type Decoder = Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>;
@@ -163,13 +165,14 @@ export class AudioBank {
     const key = picked ? pick : from + ':' + route.slot;
     let pending = this.decoded.get(key);
     if (!pending) {
-      const read = async () => (picked ? this.load(pick as ArtName) : this.bytes(slot, from));
-      pending = retryAudio(async () => this.audio.decodeAudioData(await read()), this.recover).catch(
-        (error: unknown) => {
-          this.decoded.delete(key);
-          throw error;
-        },
-      );
+      pending = retryAudio(async () => {
+        const bytes = await (picked ? this.load(pick as ArtName) : this.bytes(slot, from));
+        const pcm = await this.audio.decodeAudioData(bytes);
+        return slot.loop ? clockedBuffer(pcm, slot.loop) : pcm;
+      }, this.recover).catch((error: unknown) => {
+        this.decoded.delete(key);
+        throw error;
+      });
       this.decoded.set(key, pending);
     }
     // Slot gain already includes the owner's dB adjustment; the music and the loops play by it, a one-shot by the rule
@@ -217,8 +220,36 @@ export class AudioBank {
         });
       return this.formation;
     }
+    // Resolve rooms before consulting the short wind/cave/rumble aliases. A failed
+    // studio download leaves a usable room while the next gesture retries the original.
+    if (id.startsWith('orbit.room.')) {
+      try {
+        const room = await this.resolve(await this.manifest('studio/index'), 'studio/index', id);
+        if (room) return room;
+      } catch (error) {
+        const fallback = await this.resolve(await this.manifest(), 'audio-v3/index', id);
+        if (!fallback) throw error;
+        const partial = { ...fallback, partial: true };
+        this.samples.set(id, partial);
+        return partial;
+      }
+    }
     const [mix, from] = await this.mixOf(id);
     return this.resolve(mix, from, id);
+  }
+
+  /** Decode only the next shot's long takes while this one plays. Keep speculative failures
+   *  out of the active scene and retry on demand. */
+  ahead(cue: string): void {
+    const next =
+      cue === 'title'
+        ? ['orbit.room.flats', 'orbit.score.survey.0']
+        : cue === 'survey'
+          ? ['orbit.room.gallery', 'orbit.score.wreck.0']
+          : cue === 'signal' || cue === 'triage'
+            ? ['orbit.room.vault', 'orbit.score.hunt.0', 'orbit.score.hunt.1']
+            : [];
+    for (const key of next) void this.buffer(key).catch(() => undefined);
   }
 
   /** Warm just the mission effects. Music and room beds load as a scene asks for them. */
@@ -251,9 +282,12 @@ export class AudioBank {
       // First-frame interactions take priority over all of the long collapse
       // sounds, which otherwise occupy the decoders ahead of the first footfall.
       const early = [
+        'orbit.flyby',
         'orbit.click',
         'orbit.comm',
         'orbit.convoy',
+        'panther.drive',
+        'panther.tyres',
         'orbit.metal',
         'orbit.rise',
         'orbit.equip',

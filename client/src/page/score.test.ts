@@ -111,23 +111,28 @@ test('shared takes keep phase, the battle loop lifts on action and plays on into
   context.currentTime = 2.5;
   score.cue('survey');
   await score.ready();
-  assert.equal(title?.stopTime, undefined);
+  assert.ok(title?.stopTime);
   assert.ok(bridge?.stopTime);
-  assert.equal(voices.length, 3);
+  const survey = voices[2]!;
+  assert.equal(survey.buffer?.file, 'audio-v3/theme-survey');
+  assert.equal(voices.length, 4);
+  // The fake parameter records the entire envelope. At 3.383 s the opening
+  // fade has settled and the final bar's fade has not started yet.
+  survey.next!.gain.value = survey.next!.gain.ramps[15]![0];
   context.currentTime = 3.383;
   score.cue('hunt');
   await score.ready();
   assert.equal(score.state().layers, 1);
   assert.equal(score.state().error, '');
-  const [, , , hunt, vault] = voices;
+  const [, , , , hunt, vault] = voices;
   assert.ok(hunt && vault);
   assert.equal(hunt.buffer?.file, 'audio-v3/battle');
   assert.equal(hunt.startTime, 2.512 + 1);
   assert.equal(hunt.offset, 1);
   assert.equal(vault.startTime, context.currentTime + 0.012);
-  assert.ok(title?.stopTime);
+  assert.ok(survey.stopTime);
   // Mid-fade the squared normalized gains sum to one.
-  const outgoing = title.next.gain.ramps.at(-9)![0] / (0.58 * 0.87 * 0.5);
+  const outgoing = survey.next!.gain.ramps.at(-9)![0] / (0.58 * 0.56 * 0.5);
   const incoming = hunt.next!.gain.ramps[7]![0] / (0.58 * 0.67 * 0.5);
   assert.ok(Math.abs(outgoing ** 2 + incoming ** 2 - 1) < 1e-9);
   context.currentTime = 4.35;
@@ -226,7 +231,6 @@ test('an actual contact pans once, shares a cooldown and follows the new ground'
   assert.equal(voices.length, 1);
   assert.equal(voices[0]?.buffer?.file, 'effects:metalstep');
   assert.equal(voices[0]?.next?.pan.value, -0.16);
-  // A footstep plays at a third of the rule's level, under every other sound's half as loud again.
   const stepped = STEP_LEVEL * EFFECTS_LIFT * Math.SQRT2 * 0.9 * (TRIM['step'] ?? 1);
   assert.ok(Math.abs(voices[0].next.next!.gain.value - stepped) < 1e-6);
   context.currentTime += 0.31;
@@ -237,7 +241,9 @@ test('an actual contact pans once, shares a cooldown and follows the new ground'
   assert.equal(voices.at(-1)?.next?.pan.value, 0.16);
   await settle();
   assert.deepEqual(
-    voices.filter((src) => !src.loop).map((src) => src.startTime),
+    voices
+      .filter((src) => ['effects:metalstep', 'freesound/gritstep'].includes(src.buffer?.file ?? ''))
+      .map((src) => src.startTime),
     [1.004, 1.314],
   );
 });
@@ -316,7 +322,7 @@ test('a missing room does not silence music, and a later press restores it witho
   let online = false,
     reads = 0;
   const score = new Score((id) => {
-    if (id === 'audio-v3/rumble' && !online) {
+    if (id === 'studio/orbit.room.vault' && !online) {
       reads++;
       return Promise.reject(Error('lost room'));
     }
@@ -327,14 +333,16 @@ test('a missing room does not silence music, and a later press restores it witho
   await score.ready();
   assert.equal(reads, 2);
   assert.equal(score.state().layers, 1);
-  assert.match(score.state().error, /lost room/);
-  assert.equal(voices.length, 1);
+  assert.match(score.state().error, /fallback ambience/);
+  assert.equal(voices.length, 2);
+  assert.equal(voices[1]?.buffer?.file, 'audio-v3/rumble');
   context.currentTime += 2;
   online = true;
   score.unlock(audio);
   await score.ready();
-  assert.equal(voices.length, 2);
-  assert.equal(voices.at(-1)?.buffer?.file, 'audio-v3/rumble');
+  assert.equal(voices.length, 3);
+  assert.ok(voices[1]?.stopTime);
+  assert.equal(voices.at(-1)?.buffer?.file, 'studio/orbit.room.vault');
   assert.equal(score.state().error, '');
   assert.equal(score.state().location, 'vault');
 });
@@ -423,7 +431,7 @@ test('a slow main track lets ambience fill the gap while live', async () => {
   score.unlock(audio);
   await settle();
   await new Promise<void>((resolve) => setTimeout(resolve, 65));
-  assert.equal(voices[0]?.buffer?.file, 'audio-v3/rumble');
+  assert.equal(voices[0]?.buffer?.file, 'studio/orbit.room.vault');
   assert.equal(score.state().location, 'vault');
   allow();
   await score.ready();
@@ -642,7 +650,15 @@ test('the first sounds start downloading as the page opens, and each is fetched 
   const score = new Score(loadEarly(load));
   assert.deepEqual(
     files,
-    ['audio-v3/index', 'audio-v3/effects', 'audio-v3/theme-title', 'freesound/hum', 'audio-v3/thruster'],
+    [
+      'audio-v3/index',
+      'audio-v3/effects',
+      'audio-v3/theme-title',
+      'freesound/hum',
+      'audio-v3/thruster',
+      'studio/index',
+      'studio/orbit.room.flats',
+    ],
     'asked before any press',
   );
   score.unlock(audio);

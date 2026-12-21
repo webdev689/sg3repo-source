@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { levelOf } from './soundMeasure.ts';
+import { effectGain, levelOf } from './soundMeasure.ts';
 
 const RATE = 48_000;
 const bufferOf = (...channels: Float32Array[]) =>
@@ -27,6 +27,20 @@ test('a loud and a quiet recording of one footstep play alike', () => {
   const [loud, quiet] = [step(0.9), step(0.09)];
   const heard = (samples: Float32Array) => levelOf(bufferOf(samples)) * Math.max(...samples.map(Math.abs));
   assert.ok(Math.abs(heard(loud) - heard(quiet)) < 1e-6);
+});
+
+test('steps and jumps stay at least 23 dB below a shot, with 6 dB more for a hard landing', () => {
+  const samples = new Float32Array(RATE / 4).fill(0.4);
+  for (const buffer of [bufferOf(samples), bufferOf(samples, samples)]) {
+    // The beacon uses the same recording as a landing. Only the player contact gets the reduction.
+    const gain = (name: string) => effectGain(name, { buffer, gain: 0.55, route: 1 }, true);
+    const shot = gain('auto');
+    const step = gain('step');
+    assert.ok(step > 0 && 20 * Math.log10(step / shot) <= -23);
+    assert.equal(gain('boot'), step);
+    assert.equal(gain('landing'), 2 * step);
+    assert.equal(gain('beaconDrop'), shot);
+  }
 });
 
 test('a stereo sound is levelled by its louder side, and silence is not turned up past 30 times', () => {
