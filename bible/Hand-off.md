@@ -16,8 +16,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   rules or the page asks for the intro's steps; each system reads the mission's stage (`stage.rs`, and
   `platform/missionStage.ts` on the page), `checks/intro.rs` refuses any new tie, and a test mission
   (`crates/mission/tests/carries_over.rs`) runs the gun, enemies, loot, frags and orbital support without the intro.
-  Loot is still numbered by the save's chapter, which is one of the intro's checkpoints; a second mission needs its
-  own chapters.
+  Each mission numbers its own drops, and the save's pickups remember their mission.
 - Starfarer reads all four trait slots stored by v18 (handling, field skill, habit and conditioning).
   [[Game Design]] specifies three traits. Keep the live record intact until the owner resolves the difference.
   The ID separates injury history, fitted bionics, active effects and training. Debrief settles new injuries

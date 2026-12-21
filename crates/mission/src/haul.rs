@@ -4,12 +4,13 @@
 use crate::json::{Value, Writer};
 use crate::loot::Kind;
 use crate::profile::Profile;
-use crate::tables::CHECKPOINTS;
 use alloc::vec::Vec;
 
 /// Each encounter owns this many pickup IDs. An ID is independent of kill order or time.
 pub(crate) const SLOTS: u32 = 512;
-const WORDS: usize = CHECKPOINTS.len() * SLOTS as usize / u32::BITS as usize;
+/// The encounters a mission may number its drops in: one for each of its checkpoints.
+pub(crate) const ENCOUNTERS: usize = 32;
+const WORDS: usize = ENCOUNTERS * SLOTS as usize / u32::BITS as usize;
 
 /// Equipment stacks by kind and acquisition rarity, in Common through Isotope order.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -29,6 +30,8 @@ pub struct Haul {
     pub field: Stock,
     /// One bit per collected drop. Retain earlier encounters too, as a pickup can outlast a checkpoint.
     claims: Vec<u32>,
+    /// The mission the claims were made in.
+    mission: u32,
 }
 
 fn count(value: &Value) -> Option<u32> {
@@ -107,12 +110,13 @@ impl Haul {
         {
             haul.field = Stock::read(value.get("field"), false);
             haul.claims = claims;
+            haul.mission = value.get("mission").and_then(count).unwrap_or(0);
         }
         haul
     }
 
     pub(crate) fn write(&self, out: &mut Writer<'_>) {
-        if self == &Self::default() {
+        if self.bank == Stock::default() && self.field == Stock::default() && self.claims.is_empty() {
             return;
         }
         out.open("haul", "{");
@@ -120,12 +124,23 @@ impl Haul {
         self.field.write(out, "field");
         if !self.claims.is_empty() {
             write_counts(out, "claims", &self.claims);
+            if self.mission != 0 {
+                out.whole("mission", self.mission);
+            }
         }
         out.close("}");
     }
 }
 
 impl Profile {
+    /// The claims are `mission`'s from here on: another mission's are let go, as its IDs mean other drops.
+    pub(crate) fn claims_for(&mut self, mission: u32) {
+        if self.haul.mission != mission {
+            self.haul.claims.clear();
+            self.haul.mission = mission;
+        }
+    }
+
     pub(crate) fn claimed(&self, id: u32) -> bool {
         let index = (id / u32::BITS) as usize;
         self.haul.claims.get(index).is_some_and(|word| word & (1 << (id % u32::BITS)) != 0)

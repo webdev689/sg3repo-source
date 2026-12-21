@@ -147,12 +147,13 @@ impl Run {
         if self.profile.practice || self.profile.drill || self.profile.cleared || self.profile.alias.is_empty() {
             return;
         }
+        let Some(chapter) = self.encounter() else { return };
+        self.profile.claims_for(self.stage.mission);
         let foe = &self.host[index];
-        let Some(chapter) = self.profile.save.checkpoint().and_then(|n| u32::try_from(n).ok()) else { return };
         let Some(sequence) = foe.id.checked_sub(self.loot.offset + 1).filter(|&n| n < SLOTS / 4) else { return };
         let base = chapter * SLOTS + sequence * 4;
         let from = [foe.x, foe.z];
-        for item in roll::items(&self.profile.alias, self.stage.set_drops, base, foe.kind).into_iter().flatten() {
+        for item in roll::items(&self.profile.alias, &self.stage, base, foe.kind).into_iter().flatten() {
             if self.loot.drops.len() >= MAX_DROPS || self.profile.claimed(item.id) {
                 continue;
             }
@@ -245,6 +246,7 @@ impl Run {
         }
         let me = self.player;
         let mut changed = false;
+        self.profile.claims_for(self.stage.mission);
         let mut drops = core::mem::take(&mut self.loot.drops);
         drops.retain_mut(|drop| {
             let age = self.t - drop.born;
