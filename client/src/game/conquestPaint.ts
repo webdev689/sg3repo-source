@@ -1,0 +1,302 @@
+import type { ConquestPass, Span } from '../gpu/conquestPass.ts';
+import type { View } from '../platform/messages.ts';
+import type { Bounds, Campaign, Face, Paint, World, XY } from './conquestTypes.ts';
+
+type Frame = readonly [number, number, number, number, number, number, number, number];
+export type Atlas = Readonly<Record<string, Frame>>;
+type Target = { id: string; bounds: Bounds; points?: readonly XY[] };
+
+function contains(points: readonly XY[], x: number, y: number) {
+  let inside = false;
+  let last = points.at(-1);
+  if (!last) return false;
+  for (const point of points) {
+    if (point[1] > y !== last[1] > y && x < ((last[0] - point[0]) * (y - point[1])) / (last[1] - point[1]) + point[0])
+      inside = !inside;
+    last = point;
+  }
+  return inside;
+}
+
+function packed(color: string) {
+  const value = Number.parseInt(color.slice(1), 16);
+  const rgb = color.length === 7 ? value : value >>> 8;
+  const alpha = color.length === 7 ? 255 : value & 255;
+  return (alpha << 24) | ((rgb & 255) << 16) | (rgb & 0xff00) | (rgb >>> 16);
+}
+
+const fallback: Record<string, string> = {
+  '’': "'",
+  '–': '-',
+  '—': '-',
+  '−': '-',
+  '←': '<',
+  '→': '>',
+  '·': '.',
+  '…': '.',
+  '×': 'x',
+};
+const white = 0xffffffff;
+
+// A typed stream shared by every chart view. Picking follows draw order, including the active scissor.
+export class ChartPaint implements Paint {
+  private values = new Float32Array(49152 * 6);
+  private bits = new Uint32Array(this.values.buffer);
+  private count = 0;
+  private readonly objects = new Float32Array(128 * 8);
+  private next = 1;
+  private readonly frames: Atlas;
+  private readonly worldIndex: Map<string, number>;
+  private readonly spans: Span[] = [];
+  private readonly targets: Target[] = [];
+  private bounds: Bounds = { x: 0, y: 0, w: 1, h: 1 };
+  private clipBox = this.bounds;
+  private size: View = { width: 1, height: 1, ratio: 1 };
+  constructor(frames: Atlas, data: Campaign) {
+    this.frames = frames;
+    this.worldIndex = new Map(data.worlds.map((world, index) => [world.id, index]));
+  }
+  private left = 0;
+  private top = 0;
+  begin(size: View, stage: Bounds, yaw: number, background = true) {
+    this.size = size;
+    this.count = 0;
+    this.next = 1;
+    this.targets.length = 0;
+    this.spans.length = 0;
+    const w = size.width / size.ratio,
+      h = size.height / size.ratio;
+    const [top, right, bottom, left] = size.safe ?? [0, 0, 0, 0];
+    this.left = left;
+    this.top = top;
+    this.bounds = { x: 0, y: 0, w: w - left - right, h: h - top - bottom };
+    this.clip(null);
+    this.objects.set([
+      2 / w,
+      -2 / h,
+      1 / size.ratio,
+      0,
+      stage.w,
+      stage.h,
+      Math.sin((yaw * Math.PI) / 180) * 0.019,
+      -(stage.y + top) / stage.h,
+    ]);
+    if (background) this.quad(stage.x, stage.y, stage.w, stage.h, 7, white);
+  }
+  submit(pass: ConquestPass, texture: GPUTexture, timestamps?: GPURenderPassTimestampWrites, overlay = false) {
+    if (!this.count) return;
+    pass.draw(texture, this.size, this.values, this.count, this.objects, this.spans, timestamps, overlay);
+  }
+  pick(x: number, y: number) {
+    for (let index = this.targets.length - 1; index >= 0; index--) {
+      const target = this.targets[index]!;
+      const box = target.bounds;
+      if (
+        x >= box.x &&
+        x < box.x + box.w &&
+        y >= box.y &&
+        y < box.y + box.h &&
+        (!target.points || contains(target.points, x, y))
+      )
+        return target.id;
+    }
+    return '';
+  }
+  clip(box: Bounds | null) {
+    this.clipBox = box ?? this.bounds;
+    if (this.spans.at(-1)?.start === this.count) this.spans.pop();
+    // Clip and draw in the same safe-area space as the chart cursor.
+    this.spans.push({
+      ...this.clipBox,
+      x: this.clipBox.x + this.left,
+      y: this.clipBox.y + this.top,
+      start: this.count,
+    });
+  }
+  hit(id: string, x: number, y: number, w: number, h: number) {
+    const box = this.clipBox;
+    const left = Math.max(x, box.x),
+      top = Math.max(y, box.y);
+    const width = Math.min(x + w, box.x + box.w) - left,
+      height = Math.min(y + h, box.y + box.h) - top;
+    if (width > 0 && height > 0) this.targets.push({ id, bounds: { x: left, y: top, w: width, h: height } });
+  }
+  polygon(id: string, points: readonly XY[]) {
+    this.targets.push({ id, bounds: this.clipBox, points });
+  }
+  private point(x: number, y: number, texX: number, texY: number, color: number, mode: number) {
+    const pos = this.count++ * 6;
+    if (pos === this.values.length) {
+      const copy = new Float32Array(this.values.length * 2);
+      copy.set(this.values);
+      this.values = copy;
+      this.bits = new Uint32Array(copy.buffer);
+    }
+    this.values[pos] = x + this.left;
+    this.values[pos + 1] = y + this.top;
+    this.values[pos + 2] = texX;
+    this.values[pos + 3] = texY;
+    this.bits[pos + 4] = color;
+    this.bits[pos + 5] = mode;
+  }
+  private quad(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    mode: number,
+    top: number,
+    bottom = top,
+    texX = 0,
+    texY = 0,
+    endU = 1,
+    endV = 1,
+    angle = 0,
+  ) {
+    if (w <= 0 || h <= 0) return;
+    let across = w,
+      downward = 0,
+      side = 0,
+      down = h;
+    if (angle) {
+      across = Math.cos(angle) * w;
+      downward = Math.sin(angle) * w;
+      side = -Math.sin(angle) * h;
+      down = Math.cos(angle) * h;
+      x += (w - across - side) / 2;
+      y += (h - downward - down) / 2;
+    }
+    this.point(x, y, texX, texY, top, mode);
+    this.point(x + across, y + downward, endU, texY, top, mode);
+    this.point(x + side, y + down, texX, endV, bottom, mode);
+    this.point(x + side, y + down, texX, endV, bottom, mode);
+    this.point(x + across, y + downward, endU, texY, top, mode);
+    this.point(x + across + side, y + downward + down, endU, endV, bottom, mode);
+  }
+  rect(x: number, y: number, w: number, h: number, color: string) {
+    this.quad(x, y, w, h, 0, packed(color));
+  }
+  gradient(x: number, y: number, w: number, h: number, top: string, bottom: string) {
+    this.quad(x, y, w, h, 0, packed(top), packed(bottom));
+  }
+  triangle(a: XY, b: XY, third: XY, color: string, colorB = color, colorC = color, material = 0) {
+    this.point(a[0], a[1], 0, 0, packed(color), material);
+    this.point(b[0], b[1], 0, 0, packed(colorB), material);
+    this.point(third[0], third[1], 0, 0, packed(colorC), material);
+  }
+  line(x: number, y: number, endX: number, endY: number, color: string, width = 1) {
+    const across = endX - x,
+      downward = endY - y,
+      length = Math.sqrt(across * across + downward * downward);
+    if (!length || width <= 0) return;
+    const half = (width * this.size.ratio + 1) / 2;
+    const scale = half / (length * this.size.ratio);
+    const side = -downward * scale,
+      top = across * scale,
+      tint = packed(color);
+    this.point(x - side, y - top, half, -half, tint, 8);
+    this.point(endX - side, endY - top, half, -half, tint, 8);
+    this.point(x + side, y + top, half, half, tint, 8);
+    this.point(x + side, y + top, half, half, tint, 8);
+    this.point(endX - side, endY - top, half, -half, tint, 8);
+    this.point(endX + side, endY + top, half, half, tint, 8);
+  }
+  private disc(x: number, y: number, radius: number, mode: number, tint: number, extent = 1) {
+    const delta = radius * extent;
+    this.quad(x - delta, y - delta, 2 * delta, 2 * delta, mode, tint, tint, -extent, -extent, extent, extent);
+  }
+  circle(x: number, y: number, radius: number, color: string) {
+    this.disc(x, y, radius, 5, packed(color));
+  }
+  glow(x: number, y: number, radius: number, color: string) {
+    this.disc(x, y, radius, 6, packed(color));
+  }
+  private sphere(x: number, y: number, radius: number, range: number, params: number[]) {
+    if (this.next >= 128) throw new RangeError('Too many visible chart bodies');
+    this.objects.set(params, this.next * 8);
+    this.disc(x, y, radius, 16 + this.next++, white, range);
+  }
+  planet(body: World, x: number, y: number, radius: number, lon: number, lat: number, time: number, region = 0) {
+    const index = this.worldIndex.get(body.id);
+    if (index === undefined) return;
+    this.sphere(x, y, radius, body.ring ? 1.9 : 1.15, [
+      index,
+      radius,
+      lon,
+      lat,
+      time,
+      Number(body.ring),
+      region,
+      0, // Neutral borders. No room-issued holdings yet.
+    ]);
+  }
+  sun(x: number, y: number, radius: number, palette: number, time: number) {
+    this.sphere(x, y, radius, 1.45, [-palette - 1, radius, time, 0, 0, 0, 0, 0]);
+  }
+  image(key: string, x: number, y: number, w: number, h: number, tint = '#ffffff', radians = 0) {
+    const frame = this.frames[key];
+    if (!frame) return;
+    const [texX, texY, width, height] = frame;
+    const color = packed(tint);
+    this.quad(
+      x - w / 2,
+      y - h / 2,
+      w,
+      h,
+      key.startsWith('crest') ? 4 : 3,
+      color,
+      color,
+      texX,
+      texY,
+      texX + width,
+      texY + height,
+      radians,
+    );
+  }
+  private glyph(face: Face, char: string) {
+    return this.frames[face + char] ?? this.frames[face + (fallback[char] ?? '?')] ?? this.frames['mono?']!;
+  }
+  width(value: string, size: number, face: Face = 'mono') {
+    let span = 0;
+    for (const char of value) {
+      const frame = this.glyph(face, char);
+      span += size * (frame[7] / frame[4] + (face === 'display' ? 0.056 : 0));
+    }
+    return span;
+  }
+  text(
+    value: string,
+    x: number,
+    y: number,
+    size: number,
+    color: string,
+    face: Face = 'mono',
+    align: 'left' | 'center' | 'right' = 'left',
+    maxWidth = Infinity,
+  ) {
+    const span = this.width(value, size, face);
+    if (span <= 0 || maxWidth <= 0) return;
+    const factor = Math.min(1, maxWidth / span);
+    let left = x - (align === 'left' ? 0 : align === 'center' ? 0.5 : 1) * span * factor;
+    const tint = packed(color);
+    for (const char of value) {
+      const [texX, texY, w, h, units, bearing, top, advance] = this.glyph(face, char);
+      const scale = size / units;
+      if (char !== ' ')
+        this.quad(
+          left + bearing * scale * factor,
+          y + top * scale,
+          w * scale * factor,
+          h * scale,
+          4,
+          tint,
+          tint,
+          texX,
+          texY,
+          texX + w,
+          texY + h,
+        );
+      left += (advance * scale + (face === 'display' ? size * 0.056 : 0)) * factor;
+    }
+  }
+}

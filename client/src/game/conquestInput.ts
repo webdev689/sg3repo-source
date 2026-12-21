@@ -1,0 +1,410 @@
+import { focusSite } from './conquestOrbit.ts';
+import { layout } from './conquestHud.ts';
+import type { ChartState, Campaign, Topology, World } from './conquestTypes.ts';
+import type { ChartEvent } from './conquestPointer.ts';
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+export function initial(data: Campaign, map: Topology): ChartState {
+  const world = data.worlds.find((body) => body.id === 'nacre') ?? data.worlds[0]!;
+  const system = data.systems.find((star) => star.id === world.system)!;
+  return {
+    data,
+    map,
+    world,
+    system,
+    sector: data.sectors.find((sector) => sector.id === system.sector)!,
+    at: data.worlds.find((body) => body.id === map.hub)!,
+    level: 0,
+    layer: 'terrain',
+    site: 0,
+    time: 0,
+    yaw: 0,
+    overhead: 0,
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    lift: 1,
+    hover: '',
+    lon: 0,
+    lat: 0,
+    borders: true,
+    modal: '',
+    scroll: 0,
+    query: '',
+    filter: 'all',
+  };
+}
+export function select(state: ChartState, world: World) {
+  state.world = world;
+  state.system = state.data.systems.find((system) => system.id === world.system)!;
+  state.sector = state.data.sectors.find((sector) => sector.id === state.system.sector)!;
+  state.site = 0;
+  state.lift = 0;
+  state.scroll = 0;
+  state.hover = '';
+}
+type Drag = { x: number; y: number; id: string; action: 'turn' | 'pan' | 'orbit' | 'scroll' | 'press'; moved: boolean };
+export class Navigation {
+  readonly state: ChartState;
+  closed = false;
+  private drag: Drag | null = null;
+  private x = 0;
+  private y = 0;
+  private turn = 0;
+  private tilt = 0;
+  private rotation: { lon: number; lat: number } | null = null;
+  private lastWheel = -1;
+  scrollMax = 0;
+  constructor(state: ChartState) {
+    this.state = state;
+  }
+  resume() {
+    this.closed = false;
+    this.drag = null;
+    this.navigate(0);
+    this.state.yaw = this.turn = 0;
+    this.state.overhead = this.tilt = 0;
+  }
+  private centre() {
+    const state = this.state;
+    state.zoom = 1;
+    delete state.zoomTarget;
+    state.panX = 0;
+    state.panY = 0;
+    this.turn = 360 * Math.round(state.yaw / 360);
+    if (state.level === 3) this.rotation = focusSite(state.world, state.site);
+  }
+  private navigate(level: ChartState['level']) {
+    const state = this.state;
+    if (level === 1 && !state.world.regions.length) {
+      const first = state.map.sectors.find((fan) => fan.id === state.sector.id)?.territories[0];
+      const world = state.data.worlds.find((item) => item.id === first?.worldId);
+      if (world) select(state, world);
+    }
+    state.level = level;
+    this.rotation = null;
+    state.systemsOpen = false;
+    this.open('');
+    this.centre();
+  }
+  private open(modal: ChartState['modal']) {
+    Object.assign(this.state, {
+      modal,
+      hover: '',
+      query: '',
+      searchKeys: false,
+      filter: 'all',
+      scroll: 0,
+    });
+    this.scrollMax = 0;
+  }
+  private zoom(dir: number) {
+    const state = this.state;
+    const old = state.zoom;
+    if (old === 1) state.zoomTarget = state.world.id;
+    const next = clamp(Math.round((old - 1) / 0.23) + dir, -1, 6);
+    state.zoom = next < 0 ? 0.78 : 1 + next * 0.23;
+    state.panX *= state.zoom / old;
+    state.panY *= state.zoom / old;
+    if (state.zoom === 1) {
+      delete state.zoomTarget;
+      state.panX = state.panY = 0;
+    }
+  }
+  private directory(id: string) {
+    const state = this.state;
+    if (id === 'dir-close') {
+      this.open('');
+      return;
+    }
+    if (id === 'dir-find') {
+      state.searchKeys = !state.searchKeys;
+      return;
+    }
+    if (id.startsWith('dir-key-')) {
+      this.key(id.slice(8));
+      return;
+    }
+    if (id.startsWith('dir-world-')) {
+      const world = state.data.worlds.find((item) => item.id === id.slice(10));
+      if (world) {
+        select(state, world);
+        this.navigate(2);
+      }
+      return;
+    }
+    if (state.modal === 'worlds') {
+      if (id === 'dir-clear') {
+        state.query = '';
+        state.filter = 'all';
+      } else if (id === 'dir-all' || state.data.sectors.some((sector) => 'dir-' + sector.id === id))
+        state.filter = id.slice(4);
+      state.scroll = 0;
+    }
+  }
+  activate(id: string) {
+    if (!id || this.closed) return;
+    const state = this.state,
+      index = Number(id.split('-').at(-1));
+    if (state.modal) {
+      if (id.startsWith('dir-')) this.directory(id);
+      return;
+    }
+    if (id === 'toggle-systems') {
+      state.systemsOpen = !state.systemsOpen;
+      return;
+    }
+    if (id.startsWith('system-')) {
+      const system = id.slice(7);
+      const world =
+        state.world.system === system ? state.world : state.data.worlds.find((body) => body.system === system);
+      if (world) {
+        select(state, world);
+        this.navigate(2);
+      }
+      return;
+    }
+    if (id === 'bridge') {
+      this.closed = true;
+      state.systemsOpen = false;
+      return;
+    }
+    if (id.startsWith('level-') && index <= state.level) {
+      this.navigate(index as ChartState['level']);
+      return;
+    }
+    if (id === 'up') {
+      if (state.level) this.navigate((state.level - 1) as ChartState['level']);
+      else this.centre();
+      return;
+    }
+    if (id === 'return') {
+      this.navigate(0);
+      return;
+    }
+    if (id === 'open-system') {
+      this.navigate(2);
+      return;
+    }
+    if (id === 'position' && state.at) {
+      select(state, state.at);
+      this.navigate(2);
+      return;
+    }
+    if (id === 'inspect') {
+      if (state.level === 2) this.navigate(3);
+      return;
+    }
+    if (id.startsWith('sector-')) {
+      const fan = state.map.sectors.find((item) => item.id === id.slice(7));
+      if (!fan) return;
+      if (state.sector.id !== fan.id || !state.world.regions.length)
+        select(
+          state,
+          state.data.worlds.find((item) => item.id === fan.territories[0]?.worldId)!,
+        );
+      this.navigate(1);
+      return;
+    }
+    if (id.startsWith('cell-') || id.startsWith('planet-') || id.startsWith('world-')) {
+      const world = state.data.worlds.find((item) => item.id === id.slice(id.indexOf('-') + 1));
+      if (!world) return;
+      if (state.world === world) {
+        if (state.level === 2) this.activate('inspect');
+        else this.navigate(2);
+        return;
+      }
+      select(state, world);
+    }
+    if (id.startsWith('site-') && state.world.regions[index]) {
+      state.site = index;
+      this.rotation = focusSite(state.world, index);
+      return;
+    }
+    if (id === 'index') this.open('worlds');
+    if (id === 'legend') this.open('guide');
+    if (id === 'overlay') state.borders = !state.borders;
+    if (id === 'camera' && state.level <= 1) {
+      this.tilt = 1 - this.tilt;
+      this.centre();
+    }
+    if (id === 'center') this.centre();
+    if (id === 'zoom-in' || id === 'zoom-out') this.zoom(id === 'zoom-in' ? 1 : -1);
+    if (id.startsWith('layer-')) state.layer = id.slice(6) as ChartState['layer'];
+  }
+  private key(key: string) {
+    const state = this.state;
+    if (state.modal === 'worlds' && state.searchKeys && (key === 'Enter' || key === 'Escape')) {
+      state.searchKeys = false;
+      return;
+    }
+    if (!state.modal && key === 'Escape' && state.systemsOpen) {
+      state.systemsOpen = false;
+      return;
+    }
+    if (!state.modal && (key.toLowerCase() === 'b' || (key === 'Escape' && state.level === 0))) {
+      this.activate('bridge');
+      return;
+    }
+    if (key === 'Escape') {
+      this.activate(state.modal ? 'dir-close' : 'up');
+      return;
+    }
+    if (key === 'PageDown' || key === 'PageUp') {
+      this.scroll(key === 'PageDown' ? 230 : -230);
+      return;
+    }
+    if (state.modal === 'worlds') {
+      if (key === 'Backspace') state.query = state.query.slice(0, -1);
+      else if (key.length === 1 && state.query.length < 64) state.query += key;
+      else return;
+      state.scroll = 0;
+      return;
+    }
+    if (state.modal) return;
+    const lower = key.toLowerCase();
+    if (lower === 'q' || lower === 'e') {
+      if (state.level === 0) {
+        if (state.zoom !== 1) this.centre();
+        this.turn += lower === 'q' ? -30 : 30;
+      }
+      return;
+    }
+    const ids: Record<string, string> = {
+      enter: state.level <= 1 ? 'open-system' : state.level === 2 ? 'inspect' : 'return',
+      m: 'index',
+      t: 'camera',
+      home: 'center',
+      '+': 'zoom-in',
+      '=': 'zoom-in',
+      '-': 'zoom-out',
+      backspace: 'up',
+    };
+    if (ids[lower]) this.activate(ids[lower]);
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      const dir = key === 'ArrowRight' ? 1 : -1;
+      if (state.level === 3) {
+        const total = state.world.regions.length;
+        if (total) this.activate('site-' + ((state.site + dir + total) % total));
+        return;
+      }
+      const group = state.map.sectors.find((item) => item.id === state.sector.id);
+      const worlds = state.data.worlds.filter(
+        (item) =>
+          state.level === 0 ||
+          (state.level === 2
+            ? item.system === state.system.id
+            : group?.territories.some((tile) => tile.worldId === item.id)),
+      );
+      const next = worlds[(worlds.indexOf(state.world) + worlds.length + dir) % worlds.length];
+      if (next) select(state, next);
+    }
+  }
+  private scroll(delta: number) {
+    this.state.scroll = clamp(this.state.scroll + delta, 0, this.scrollMax);
+  }
+  input(
+    events: readonly ChartEvent[],
+    pick: (x: number, y: number) => string,
+    width: number,
+    height: number,
+    refresh?: () => void,
+  ) {
+    const state = this.state;
+    let stale = false;
+    const { stage } = layout(width, height);
+    const inMap = () => this.x < stage.x + stage.w && this.y >= stage.y && this.y < stage.y + stage.h;
+    for (const event of events) {
+      if (event.kind === 'blur') {
+        this.drag = null;
+        state.hover = '';
+        continue;
+      }
+      if (this.closed) return;
+      if (event.kind === 'key' && event.down && (!event.repeat || event.key === 'Backspace')) {
+        this.key(event.key);
+        stale = true;
+      }
+      if (event.kind === 'wheel') {
+        stale = true;
+        if (state.modal || !inMap()) this.scroll(event.dy);
+        else if (state.time - this.lastWheel > 0.09) {
+          this.zoom(event.dy > 0 ? -1 : 1);
+          this.lastWheel = state.time;
+        }
+      }
+      if (event.kind === 'press') {
+        // A slow frame can contain both opening the keyboard and typing the first letter.
+        // Refresh the hit regions before another press, without submitting another frame.
+        if (event.down && stale) refresh?.();
+        stale = !event.down;
+        const id = pick(this.x, this.y);
+        if (event.down) {
+          const action =
+            state.modal || !inMap()
+              ? 'scroll'
+              : id && !/^(cell|site|planet|sector)-/.test(id)
+                ? 'press'
+                : state.level === 3
+                  ? 'orbit'
+                  : state.level === 0 && state.zoom === 1
+                    ? 'turn'
+                    : 'pan';
+          this.drag = { x: this.x, y: this.y, id, action, moved: false };
+        } else {
+          if (this.drag && !this.drag.moved && id === this.drag.id) this.activate(id);
+          this.drag = null;
+        }
+      }
+      if (event.kind !== 'move') continue;
+      const drag = this.drag;
+      this.x = event.x;
+      this.y = event.y;
+      state.hover = pick(this.x, this.y);
+      if (!drag) continue;
+      const across = this.x - drag.x,
+        downward = this.y - drag.y;
+      if (!drag.moved && Math.hypot(across, downward) < 5) continue;
+      drag.moved = true;
+      drag.x = this.x;
+      drag.y = this.y;
+      state.hover = '';
+      switch (drag.action) {
+        case 'press':
+          break;
+        case 'scroll':
+          this.scroll(-downward);
+          break;
+        case 'turn':
+          this.turn = state.yaw += (across * 225) / stage.w;
+          break;
+        case 'orbit':
+          this.rotation = null;
+          state.lon -= (across * 4) / stage.w;
+          state.lat = clamp(state.lat - (downward * 4) / stage.h, -1.52, 1.52);
+          break;
+        case 'pan':
+          state.panX = clamp(state.panX + across, -stage.w * 0.65, stage.w * 0.65);
+          state.panY = clamp(state.panY + downward, -stage.h * 0.65, stage.h * 0.65);
+          break;
+      }
+    }
+  }
+  step(dt: number, reduced = false) {
+    const state = this.state;
+    state.time += dt;
+    const mix = reduced ? 1 : 1 - Math.exp(-dt * 8);
+    state.yaw += (this.turn - state.yaw) * mix;
+    state.overhead += (this.tilt - state.overhead) * mix;
+    if (Math.abs(this.turn - state.yaw) < 0.001) state.yaw = this.turn;
+    if (Math.abs(this.tilt - state.overhead) < 0.001) state.overhead = this.tilt;
+    state.lift = reduced ? 1 : Math.min(1, state.lift + dt / 0.47);
+    if (this.rotation) {
+      const gap = this.rotation.lon - state.lon,
+        dist = Math.atan2(Math.sin(gap), Math.cos(gap));
+      state.lon += dist * mix;
+      state.lat += (this.rotation.lat - state.lat) * mix;
+      if (Math.abs(dist) + Math.abs(this.rotation.lat - state.lat) < 0.0001) this.rotation = null;
+    }
+  }
+}

@@ -14,6 +14,7 @@ import { rescuePaint, rescueCaption } from './rescuePaint.ts';
 import { drawDeckPlayer, missionView } from './perspective.ts';
 import { viewControl, viewControlLeft } from './viewControl.ts';
 import { hashFloat } from './effects.ts';
+import type { Camera } from '../render/g.ts';
 import { camera } from './camera.ts';
 import { eyelids, hoverDeck, rangeTicks, receiver } from './director.ts';
 import { fade, gold, ice, rect, surround, text, titleBox, vignette, white } from './draw.ts';
@@ -49,6 +50,8 @@ export interface Shown {
   screenHidden: boolean;
   cursor: 'pointer' | 'crosshair' | 'default';
   portrait: boolean;
+  /** The exact orbit lens, including the resolved third-person boom. */
+  deckCamera?: Camera;
 }
 
 /** The title's poster and film, the saved file's strip, and the crossing's fly-by of the Keel. */
@@ -231,6 +234,7 @@ export function paint(frame: Frame): Shown {
   }
   const c = missionView(camera(), frame);
   hoverDeck(c, s, u);
+  if (s === 'orbit') shown.deckCamera = c;
   if (deck) Keel.show(c, t);
   else paintWorld(c);
   if (s === 'orbit' && outsideView) drawDeckPlayer(c);

@@ -1,0 +1,228 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { REF_SCREEN } from '../mission/scene/screen.ts';
+import type { InputEvent, Pad } from '../platform/input.ts';
+import { BRIDGE_Z } from '../platform/vessel.ts';
+import { controls, hear } from './controls.ts';
+import { HomeRoute } from './homeRoute.ts';
+import { type ConsoleView, GalaxyRoute } from './galaxyRoute.ts';
+import { atTable, chartLens, galaxyButton, hitsGlass } from './galaxyTable.ts';
+import { fileOf, key, padOf, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
+import type { Platform } from '../platform/platform.ts';
+import type { Layers } from './layers.ts';
+
+const lens = { x: 0, y: 1.61, z: BRIDGE_Z + 2.68, yaw: 0, pitch: -0.29, fov: 1.04 };
+const ship = () => fileOf({ cleared: true, save: 'orbit', planet: 'Raum' });
+const player = { ...runAt('orbit').p, ...lens };
+
+function table(steady = false) {
+  const { shell, asked, score } = shellAt('orbit', { profile: ship(), p: player });
+  shell.prefs = { ...shell.prefs, steady };
+  const logs: string[] = [];
+  const received: InputEvent[] = [];
+  const platform = { view: VIEW, pad: null as Pad | null, menus() {}, sound: { score() {} } };
+  const home = new HomeRoute(platform as unknown as Platform, () =>
+    Promise.resolve({ canBoard: () => true, draw() {} }),
+  );
+  const pane = {} as GPUTexture;
+  const view: ConsoleView = {
+    open(planet) {
+      logs.push('open ' + planet);
+    },
+    glass(target, planet) {
+      assert.equal(target, pane);
+      logs.push('glass ' + planet);
+    },
+    step(_now, _size, events) {
+      received.push(...events);
+      return events.some((event) => event.kind === 'key' && event.down && ['b', 'Escape'].includes(event.key));
+    },
+    draw(_target, size) {
+      assert.deepEqual(size, VIEW);
+      logs.push('full');
+    },
+  };
+  let unavailable = false;
+  const route = new GalaxyRoute({} as GPUDevice, platform, () => {
+    if (unavailable) return Promise.reject(Error('Unavailable chart'));
+    return Promise.resolve({ map: view, glass: pane });
+  });
+  route.fit(VIEW);
+  route.lens(lens);
+  let now = 0;
+  const frame = (...events: InputEvent[]) => {
+    now += 100;
+    const filtered = route.active ? events : home.deckInput(shell, REF_SCREEN, 0.1, events);
+    if (home.active) return false;
+    const consumed = route.step(shell, REF_SCREEN, now, filtered);
+    if (consumed) home.leaveDeckInput();
+    else {
+      hear(shell, route.deckEvents, VIEW, now / 1000);
+      controls(shell, platform.pad);
+    }
+    return consumed;
+  };
+  const wait = (n = 9) => {
+    for (let i = 0; i < n; i++) frame();
+  };
+  return {
+    route,
+    frame,
+    home,
+    shell,
+    logs,
+    score,
+    asked,
+    wait,
+    platform,
+    received,
+    fail: (value: boolean) => {
+      unavailable = value;
+    },
+  };
+}
+
+test('use at the table borrows the lens, releases input, and returns the same untouched orbit file', async () => {
+  const { route, shell, frame, wait, logs, asked, received } = table();
+  await route.prepare();
+  const before = structuredClone(shell.run);
+  shell.thirdPerson = true;
+  frame(key('w'));
+  shell.locked = true;
+  route.glass(shell, 100);
+  assert.equal(frame(key('E')), true);
+  assert(route.active && !route.full);
+  assert(asked.includes('lock false'));
+  assert.equal(shell.pressed.size, 0);
+  frame({ kind: 'lock', held: false });
+  wait();
+  assert(route.full);
+  assert(!shell.locked);
+  assert(!received.some((event) => event.kind === 'key' && event.key === 'E'));
+  const layers = { ctx: { clearRect() {} }, chart: () => ({}) } as unknown as Layers;
+  assert(route.draw(layers, () => undefined, shell, REF_SCREEN));
+  assert.deepEqual(logs, ['glass Raum', 'open Raum', 'full']);
+  frame(key('w'), key('p'), key('n'));
+  assert.deepEqual(shell.take(), {});
+  assert(!shell.paused);
+  frame(key('b'));
+  wait();
+  assert(!route.active);
+  assert.equal(shell.thirdPerson, true);
+  assert.deepEqual(shell.run, before);
+  assert(!asked.includes('land'));
+});
+
+test('the original console keys and touch prompt are local to the table, never the pads, doorway, meeting or an uncleared profile', async () => {
+  const { route, frame, shell } = table(true);
+  await route.prepare();
+  assert(atTable(player));
+  assert(!atTable({ x: 4.75, z: BRIDGE_Z }));
+  assert(!atTable({ x: 0, z: -6.15 }));
+  for (const run of [
+    runAt('meeting', { p: player, profile: ship() }),
+    runAt('orbit', { p: player, profile: fileOf() }),
+    runAt('orbit', { p: player, profile: { ...ship(), practice: true } }),
+    runAt('orbit', { profile: ship(), p: { ...player, z: -6.15 } }),
+    runAt('orbit', { profile: ship(), p: player, paused: true }),
+    runAt('orbit', { profile: ship(), p: player, dead: true }),
+  ]) {
+    shell.made(run, []);
+    assert(!route.step(shell, REF_SCREEN, 0, [key('e')]));
+  }
+  shell.made(runAt('orbit', { profile: ship(), p: player }), []);
+  frame(key('e', true, true));
+  assert(!route.active);
+  const box = galaxyButton(REF_SCREEN);
+  assert(frame(pointer('down', 'touch', box.x + 20, box.y + 20), pointer('up', 'touch', box.x + 20, box.y + 20)));
+  assert(route.full);
+  frame(key('Escape'));
+  assert(!route.active);
+  assert(frame(key('m')));
+  assert(route.full);
+  route.stop();
+  assert(!route.active);
+});
+
+test('direct glass taps use the rendered lens, while camera drags and cancelled presses stay on the deck', async () => {
+  const { route, frame, shell, asked } = table(true);
+  await route.prepare();
+  const tap = (phase: 'down' | 'up' | 'move', x = 384) => pointer(phase, 'touch', x, 189);
+  assert(!frame(tap('down')));
+  assert.equal(shell.touches.size, 0);
+  assert(!frame(tap('move', 450)));
+  assert.equal(shell.touches.size, 1);
+  frame(tap('up', 450));
+  assert(!route.active);
+  frame(tap('down'), { kind: 'blur' }, tap('up'));
+  assert(!route.active);
+  frame(pointer('down', 'mouse', 384, 189));
+  frame(pointer('up', 'mouse', 384, 189));
+  assert(route.full);
+  assert(!asked.includes('lock true'));
+});
+
+test('the actual glass plane stays selectable from every side at phone and tablet aspects', () => {
+  for (const screen of [REF_SCREEN, { ...REF_SCREEN, width: 1000 }, { ...REF_SCREEN, height: 576 }]) {
+    for (const yaw of [0, Math.PI / 2, -Math.PI / 2, Math.PI, 0.74]) {
+      const eye = {
+        ...lens,
+        yaw,
+        x: -4 * Math.sin(yaw),
+        z: BRIDGE_Z + 4 * Math.cos(yaw),
+        y: 2.2,
+        pitch: Math.atan2(1.03 - 2.2, 4),
+      };
+      assert(hitsGlass(eye, screen, screen.width / 2, screen.height / 2));
+      assert(!hitsGlass(eye, screen, 0, 0));
+      assert(!hitsGlass({ ...eye, pitch: 0.8 }, screen, screen.width / 2, screen.height / 2));
+      assert.deepEqual(chartLens(eye, 0), eye);
+      const end = chartLens(eye, 1);
+      assert(Math.abs(end.x) + Math.abs(end.z - BRIDGE_Z) < 1e-6);
+      assert(Math.abs(end.pitch + Math.PI / 2) < 1e-6);
+      assert(hitsGlass(end, screen, screen.width / 2, screen.height / 2));
+    }
+  }
+});
+
+test('controller A opens once, B closes, Start has priority and travel needs a fresh hold after the chart', async () => {
+  const { route, shell, frame, wait, platform, home, received } = table(true);
+  await route.prepare();
+  platform.pad = padOf([0, 9]);
+  assert(!route.step(shell, REF_SCREEN, 0, []));
+  platform.pad = padOf([0]);
+  assert(frame());
+  wait();
+  assert(route.full);
+  assert(!received.some((event) => event.kind === 'pointer'));
+  platform.pad = padOf([3]);
+  frame();
+  platform.pad = padOf([1, 3]);
+  frame();
+  assert(!route.active);
+  platform.pad = padOf([3]);
+  wait(16);
+  assert(!home.active);
+  platform.pad = padOf([]);
+  frame();
+  platform.pad = padOf([3]);
+  wait(16);
+  assert(home.active);
+});
+
+test('an unavailable asset is retryable and an old loading request cannot reopen the map after leaving', async () => {
+  const { route, frame, shell, fail } = table(true);
+  fail(true);
+  await assert.rejects(route.prepare(), /Unavailable/);
+  assert(!route.active);
+  fail(false);
+  assert(!frame(key('e')));
+  shell.made(runAt('orbit', { profile: ship() }), []);
+  frame();
+  await route.prepare();
+  shell.made(runAt('orbit', { profile: ship(), p: player }), []);
+  frame();
+  assert(!route.active);
+  assert(frame(key('e')));
+  assert(route.full);
+});

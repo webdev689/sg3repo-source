@@ -34,6 +34,7 @@ import { controls, hear } from './controls.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming, type CourtPresence } from './homecoming.ts';
+import { GalaxyRoute } from './galaxyRoute.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
@@ -120,6 +121,7 @@ export async function runGame(
   const link = openMissionLink(dial, handed, said, realClock);
   addEventListener('online', () => link.networkBack());
 
+  const galaxy = new GalaxyRoute(device, platform);
   const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, presence));
   let portraitAt = '';
   let actorRequest = 0;
@@ -172,6 +174,7 @@ export async function runGame(
     { guns: Arms.guns, options: Crew.options },
   );
   platform.onShown((hidden) => {
+    galaxy.shown(hidden);
     home.shown(hidden);
     if (!home.active) shell.shown(hidden);
     last = null;
@@ -217,6 +220,7 @@ export async function runGame(
     if (!run) return;
     sparks = [];
     courtArrival = false;
+    galaxy.stop();
     home.stop();
     shell.made(run, mission.events());
     const now = optionsOf(shell.prefs);
@@ -251,6 +255,7 @@ export async function runGame(
     {
       resize: () => {
         const size = sizeCanvas(canvas, platform.view, device.limits.maxTextureDimension2D);
+        galaxy.fit({ ...platform.view, ...size });
         screen = screenOf({ ...platform.view, ...size });
         resized = layers.fit(screen) || resized;
       },
@@ -264,19 +269,27 @@ export async function runGame(
         const events = platform.takeInput();
         const choices = platform.takeChoices();
         const visiting = home.active;
+        let navigating = false;
         if (visiting) {
           home.step(shell, elapsed, events, choices);
         } else {
-          const filtered = home.deckInput(shell, screen, elapsed, events, choices);
-          if (!home.active) hear(shell, filtered, platform.view, now / 1000);
-          if (!home.active) for (const choice of choices) shell.choose(choice);
+          const filtered = galaxy.active ? events : home.deckInput(shell, screen, elapsed, events, choices);
+          if (!home.active) {
+            navigating = galaxy.step(shell, screen, now, filtered, choices.length > 0);
+            if (navigating) home.leaveDeckInput();
+            else {
+              hear(shell, galaxy.deckEvents, platform.view, now / 1000);
+              for (const choice of choices) shell.choose(choice);
+            }
+          } else galaxy.stop();
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
         const run = shell.run;
         painting = false;
         if (!run) return;
-        const held = visiting || home.active ? {} : controls(shell, platform.pad);
-        if (!visiting && !home.active) shell.wrist.advance(seconds, run, shell.playable(), shell.prefs.steady);
+        const held = visiting || home.active || navigating ? {} : controls(shell, platform.pad);
+        if (!visiting && !home.active && !navigating)
+          shell.wrist.advance(seconds, run, shell.playable(), shell.prefs.steady);
         const plays = !shell.paused && !run.dead;
         // A paused or fallen run plays its ticks too, which the rules stand it still in: the room hears from the page
         // as long as it plays, and never lets a player waiting on a menu go as away.
@@ -310,6 +323,13 @@ export async function runGame(
       draw: () => {
         const run = shell.run;
         const profile = shell.profile;
+        if (!home.active) {
+          galaxy.glass(shell, last ?? 0);
+          if (galaxy.draw(layers, stamps, shell, screen)) {
+            if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
+            return;
+          }
+        }
         if (home.showsHome) {
           cursor = 'default';
           home.draw(layers.world, layers.ctx);
@@ -338,7 +358,9 @@ export async function runGame(
             bridge: layers.bridge,
             screen,
           });
+          if (shown.deckCamera) galaxy.lens(shown.deckCamera);
           home.deckPrompt(layers.ctx, screen, shell);
+          if (!home.active) galaxy.deckPrompt(layers.ctx, screen, shell);
           showing = shown;
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });
           if (shown.portrait) shell.portrait();

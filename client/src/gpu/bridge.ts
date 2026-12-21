@@ -1,10 +1,11 @@
 // Conquest WebGPU 2.1's fitted bridge. It shares the Keel's view and depth buffer
 // with the passage. The window pass only shades pixels left open by the ship.
-import { ART, artAt, type ArtName } from '../platform/art.ts';
+import { ART } from '../platform/art.ts';
 import { SKY_WORLDS, skyAt } from '../platform/skyCatalog.ts';
 import { BRIDGE_Z } from '../platform/vessel.ts';
 import { BRIDGE_SHADER } from './bridgeShader.ts';
-import { BUFFER_USAGE, TEXTURE_USAGE } from './usage.ts';
+import { atlas, chartGlass, fetchPart, worldAtlas } from './conquestAtlas.ts';
+import { BUFFER_USAGE } from './usage.ts';
 
 const ringed = new Set([
   'aurum',
@@ -53,31 +54,6 @@ export function orbitalView(planet: string) {
   return values;
 }
 
-async function fetchPart(name: ArtName) {
-  const response = await fetch(artAt(name));
-  if (!response.ok) throw new Error('Could not restore ' + name + ' (' + response.status + ')');
-  return response;
-}
-
-async function atlas(device: GPUDevice, name: ArtName) {
-  const bitmap = await createImageBitmap(await (await fetchPart(name)).blob(), {
-    premultiplyAlpha: 'none',
-    colorSpaceConversion: 'none',
-  });
-  try {
-    const size = [bitmap.width, bitmap.height];
-    const texture = device.createTexture({
-      size,
-      format: 'rgba8unorm',
-      usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.copyDestination | TEXTURE_USAGE.renderAttachment,
-    });
-    device.queue.copyExternalImageToTexture({ source: bitmap }, { texture }, size);
-    return texture.createView();
-  } finally {
-    bitmap.close();
-  }
-}
-
 async function mesh(device: GPUDevice) {
   const bytes = await (await fetchPart('mission/keel/bridge')).arrayBuffer();
   if (bytes.byteLength !== ART['mission/keel/bridge'][2] || bytes.byteLength % (3 * stride))
@@ -123,11 +99,10 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     }),
     mesh(device),
     atlas(device, 'mission/keel/bridge-atlas'),
-    atlas(device, 'mission/keel/worlds'),
+    worldAtlas(device),
   ]);
   const data = new Float32Array(32 + bodies * 8);
   data.set(paint, 28 + bodies * 8);
-  data.set([pane.x, pane.y, pane.w, pane.h], 20);
   const uniform = device.createBuffer({
     size: data.byteLength,
     usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination,
@@ -142,6 +117,7 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     ],
   });
   let observed: string | undefined;
+  let bound: GPUTexture | undefined;
   let roomGroup: GPUBindGroup | undefined;
   return function drawBridge(
     pass: GPURenderPassEncoder,
@@ -150,15 +126,21 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     time: number,
     planet: string,
   ) {
-    roomGroup ??= device.createBindGroup({
-      layout: room.getBindGroupLayout(0),
-      entries: [
-        { binding: 0, resource: { buffer: uniform } },
-        { binding: 1, resource: steel },
-        { binding: 3, resource: linear },
-        { binding: 4, resource: chart.createView() },
-      ],
-    });
+    const projected = chartGlass.get(device);
+    const source = projected ?? chart;
+    if (!roomGroup || source !== bound) {
+      bound = source;
+      data.set(projected ? [0, 0, projected.width, projected.height] : [pane.x, pane.y, pane.w, pane.h], 20);
+      roomGroup = device.createBindGroup({
+        layout: room.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: uniform } },
+          { binding: 1, resource: steel },
+          { binding: 3, resource: linear },
+          { binding: 4, resource: source.createView() },
+        ],
+      });
+    }
     data.set(view);
     data[2] = view[2]! - BRIDGE_Z;
     if (observed !== planet) {

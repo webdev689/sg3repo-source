@@ -1,40 +1,10 @@
 // The Conquest WebGPU 2.1 window shader, using the same terrain, lamp and
 // cloud tiles as the chart. The local catalog supplies the star and satellites.
 // The Keel only uses the orbital view, so transit and territory ink stay out.
+import { WORLD_TILES } from './conquestWorlds.ts';
+
 export const BRIDGE_SKY = /* wgsl */ `
-@group(0) @binding(2) var worldMaps: texture_2d<f32>;
-
-fn planetMeta(world: i32, index: i32) -> vec3f {
-  return textureLoad(worldMaps, vec2i(256 + index, 2048 + world), 0).rgb;
-}
-
-fn planetTexel(world: i32, xy: vec2i) -> vec4f {
-  // Longitude wraps within the tile, latitude clamps at its poles.
-  let local = vec2i(xy.x & 511, clamp(xy.y, 0, 255));
-  let location = local + vec2i((world % 6) * 512, (world / 6) * 256);
-  let tile = world / 3;
-  let lamps = local + vec2i((tile % 6) * 512, 1536 + (tile / 6) * 256);
-  return vec4f(textureLoad(worldMaps, location, 0).rgb, textureLoad(worldMaps, lamps, 0)[world % 3]);
-}
-
-fn planetMaterial(world: i32, longitude: f32, latitude: f32) -> vec4f {
-  let coord = vec2f(longitude, latitude) * vec2f(512.0, 256.0) - 0.5;
-  let tile = vec2i(floor(coord));
-  let blend = fract(coord);
-  let top = mix(planetTexel(world, tile), planetTexel(world, tile + vec2i(1, 0)), blend.x);
-  let bottom = mix(planetTexel(world, tile + vec2i(0, 1)), planetTexel(world, tile + vec2i(1, 1)), blend.x);
-  return mix(top, bottom, blend.y);
-}
-
-fn planetBand(radius: f32) -> f32 {
-  if (radius < 1.21 || radius > 1.815) { return 0.0; }
-  if (radius < 1.367) { return 0.12 + 0.22 * smoothstep(1.21, 1.367, radius); }
-  if (radius < 1.558) { return select(0.90, 0.46, radius > 1.49 && radius < 1.51); }
-  if (radius < 1.612) { return 0.0; }
-  if (radius < 1.737) { return select(0.86, 0.65, radius > 1.63 && radius < 1.70); }
-  return select(0.0, 0.54, radius > 1.772 && radius < 1.806);
-}
-
+${WORLD_TILES}
 @group(0) @binding(3) var skySampler: sampler;
 const orbTau = 6.28318530718;
 

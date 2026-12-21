@@ -20,6 +20,11 @@ code:
   - client/src/mission/scene/burst.ts
   - client/src/mission/scene/screen.ts
   - client/src/mission/keel/keel.ts
+  - client/src/game/galaxyRoute.ts
+  - client/src/game/galaxyTable.ts
+  - client/src/game/conquest.ts
+  - client/src/gpu/conquestPass.ts
+  - tools/stargrim/derive_chart.py
   - crates/mission/src/deck.rs
   - client/src/mission/keel/renderer.ts
   - tools/stargrim/derive_bridge.py
@@ -148,11 +153,22 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   passage. The four transmat pads sit 4.75 m from the table under the window rafters, numbered 01 to 04
   from port to starboard at −72°, −36°, +36° and +72° from the bow. The matching emitters sit above
   the scanner clearance. The center window stays open. The table sits at vessel z = −11.8 m. Its glass
-  reads the Keel's `screenMap` pane at the original aspect ratio. The windows follow [[Location Skies]].
+  shows the Conquest chart once loaded, with the Keel `screenMap` pane as a fallback.
+  The windows follow [[Location Skies]].
   `tools/stargrim/derive_bridge.py` supplies the mesh, Keel Yard atlas and Conquest world atlas through
   [[The Art]]. The deck and bridge share the Keel's depth and lighting targets. The room's `deck.rs`
   and the camera clearance checks follow the circular rail, table and opening. They keep the passage
   and rear furniture from `tools/stargrim/mission_deck.py` and exclude the former command fixtures.
+- **The galaxy table** opens the original Conquest WebGPU 2.1 interface in the same worker. The
+  mission sets vessel access. The meeting shows the glass, and free movement on the cleared deck
+  enables the controls within 3.55 m of the center. E, M, controller A, a tap on the glass or the
+  Galaxy Map control moves the lens in. Reduced motion switches directly. The ship and chart share
+  the world atlas. The chart draws at native resolution, including its own touch and controller
+  targets. The player's step, position, camera preference and saved planet remain with the mission.
+  The Bridge control or B on the keyboard returns to the deck. Escape or controller B backs out a level.
+  The sector, system, planet and landing site views are for inspection. A selected world may differ
+  from the current orbit. Live faction control, Lattice activity, travel and deployment need the room.
+  The chart contains no local war simulation or fabricated results.
 - **One way to draw** (`mission/render/`). Every part draws through `G`, the reference's own calls (`tri`, `quad`,
   `box`, `rod`, `tile`, `sprite`, `glow`), over WebGPU in place of its WebGL 2: the same 32-byte vertex, the same
   lighting on the CPU, five modes, cached and streamed batches, and two passes, opaque with depth, then glow added

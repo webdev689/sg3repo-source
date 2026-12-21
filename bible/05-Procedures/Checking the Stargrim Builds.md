@@ -82,6 +82,12 @@ world bakes with Node and Pillow 13.0.0. Install that Pillow version before work
 just the three bridge files from a stage containing the unpacked `keel` and `conquest` directories, run
 `python3 -B tools/stargrim/derive.py ../sg3-reference-v15 --only bridge`.
 
+For the navigation table, run `python3 -B tools/stargrim/derive.py ../sg3-reference-v15 --only chart`.
+Use the same Conquest v3 pack. The isolated bake uses Cairo and the Python versions in
+`tools/stargrim/derive_chart.py`. Keep those packages available for offline use. The atlas and
+territory contours reproduce the WebGPU 2.1 chart. Only geography, faction identities and descriptive
+text pass from the review scenario to the runtime chart. Keep the review campaign outside the game.
+
 For offline use, keep the listed packs or their verified delivery volumes in `../sg3-packs` and omit
 `--fetch`. The art tool takes the Sentry rig, combat poses and palms from the 1.84.0 master. Traversal v5
 supplies the Boost Pack and movement tracks. Deaths v2 supplies reactions and sound, and Panther v13
@@ -118,7 +124,14 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
   center window and check 03 and 04 to starboard. Match each floor number to its overhead emitter.
   Turn aft, check the crew console and reach the hangar rail. Head back through the same opening.
   Switch camera sides at the table and door. Check the lens clears the former aft bays. Verify the glass
-  shows the Keel chart, the windows follow the current planet and the exterior still draws alone.
+  shows Galactic Conquest, the windows follow the current planet and the exterior still draws alone.
+- Walk up to the chart from both sides. Tap its glass, use the prompt, E or a fresh controller A.
+  Check the change from the projected map to the full display at normal and reduced motion. Drag
+  across the glass to look around instead of opening it. Inspect Vesper, Nacre and Breakwater.
+  Check the world index, center, projection and zoom at phone, tablet, desktop and ultrawide sizes.
+  Use Bridge to return. Verify the same position, look direction, camera preference and orbit.
+  Try the command during the scripted meeting, at a pad, while paused and during transit. It must
+  stay closed. Verify that browsing the chart cannot trigger a Sol Court transfer on exit.
 - On the apron, try each relay first. Stand behind a panel, break it and check the exposed line of sight.
   Step across a rifleman's locked aim and verify the rounds pass behind you. Try a head shot, a leg hit,
   an explosion and a follow-up shot during a crawl. Check that the rifle keeps falling after the follow-up.

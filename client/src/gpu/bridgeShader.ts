@@ -100,7 +100,7 @@ struct Placed {
   let light=normalize(vec3f(-.68,.61,-.46));
   let lit=max(dot(normal,light),0.);
   if(material.x>9.5){
-    // Use the Keel's own screenMap pane. Preserve its 2.25:1 glass within the 1.6:1 table.
+    // Live chart fills the 1.6:1 glass. Only the 2.25:1 fallback pane needs letterboxing.
     let uv = (input.uv - .5) * vec2f(1.,camera.chart.z / camera.chart.w / 1.6) + .5;
     let at = camera.chart.xy + clamp(uv,vec2f(0.),vec2f(1.)) * camera.chart.zw;
     var ink = textureSampleLevel(chartGlass,skySampler,at / vec2f(textureDimensions(chartGlass)),0.).rgb;

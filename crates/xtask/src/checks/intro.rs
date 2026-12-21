@@ -23,7 +23,7 @@ const TIED: [(&str, usize); 77] = [
     ("client/src/game/controls.ts", 12),
     ("client/src/game/fallTrack.ts", 1),
     ("client/src/game/game.ts", 2),
-    ("client/src/game/homeRoute.ts", 7),
+    ("client/src/game/homeRoute.ts", 6),
     ("client/src/game/menuState.ts", 10),
     ("client/src/game/rescueTrack.ts", 1),
     ("client/src/game/shell.ts", 35),

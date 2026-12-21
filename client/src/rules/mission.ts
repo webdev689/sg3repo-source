@@ -39,6 +39,12 @@ export type Step =
   | 'meeting'
   | 'orbit';
 
+/** The mission sets access to the ship. A scripted visit may display the glass without giving control. */
+export function vesselAccess(run: Pick<MissionState, 'step' | 'profile'>) {
+  if (run.step === 'orbit' && run.profile.cleared && !run.profile.practice) return 'command';
+  return run.step === 'meeting' || run.step === 'orbit' ? 'view' : null;
+}
+
 /** A gun: the four a history issues, and the heavy one the beacon brings. */
 export type Gun = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset' | 'Gatling';
 
