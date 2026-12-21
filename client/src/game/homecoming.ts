@@ -20,7 +20,6 @@ import { HOME_TIMING, type HomeFrame } from './homeInput.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
 
-export { clear } from './courtGuide.ts';
 const arrivals = { x: 0, z: 20 };
 const arrival = () => ({ ...arrivals, yaw: 0, pitch: 0.16, bob: 0 });
 const distanceToArrivals = (player: Feet) => Math.hypot(player.x - arrivals.x, player.z - arrivals.z);
