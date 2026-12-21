@@ -1,12 +1,11 @@
 //! The intro stays contained, and its systems carry over (the owner's decision of that name): a shared system never
 //! asks which of the intro's steps the run is at. Its rules (`crates/mission/src`) name a step as `Step::`, and the
 //! page (`client/src`) compares one by name, `step === 'breach'`, or looks a step up, `includes(run.step)` and
-//! `[run.step]`. Each file that did so when the rule came in is listed with how many times, and a count may only
-//! fall. The intro's own files, its script and its table of steps, name them freely.
+//! `[run.step]`. A shared file may not ask at all; the intro's own files, its script and its table of steps, name
+//! them freely.
 
 use super::Problem;
 use super::size::is_test_file;
-use std::collections::BTreeMap;
 
 /// The intro's own files. In the rules: the table of its steps, its script and the moments the script plays, its
 /// map (the wreck's walls and passages, and where the player may stand), its objectives (the buses, the recorders and
@@ -50,10 +49,6 @@ const INTRO: [&str; 33] = [
     "client/src/platform/panthers.ts",
 ];
 
-/// Every shared file that asked for the intro's steps when the rule came in, and how many times.
-const TIED: [(&str, usize); 0] = [
-];
-
 /// The files this check reads: the rules and the page, less their tests, which may play the intro.
 pub fn reads(path: &str) -> bool {
     let rules = path.starts_with("crates/mission/src/") && path.ends_with(".rs") && !path.ends_with("/tests.rs");
@@ -94,37 +89,21 @@ pub fn ties(path: &str, text: &str) -> usize {
 }
 
 pub fn check(sources: &[(String, String)]) -> Vec<Problem> {
-    check_against(sources, &INTRO, &TIED)
+    check_against(sources, &INTRO)
 }
 
-pub fn check_against(sources: &[(String, String)], intro: &[&str], tied: &[(&str, usize)]) -> Vec<Problem> {
-    let tied: BTreeMap<&str, usize> = tied.iter().copied().collect();
-    let mut problems = Vec::new();
-    let mut seen = Vec::new();
-    for (path, text) in sources.iter().filter(|(path, _)| reads(path) && !intro.contains(&path.as_str())) {
-        let count = ties(path, text);
-        let recorded = tied.get(path.as_str()).copied().unwrap_or(0);
-        seen.push(path.as_str());
-        if count > recorded {
-            problems.push(Problem::new(
-                "intro",
-                path,
-                None,
-                format!(
-                    "asks for the intro's steps {count} times, over the {recorded} recorded: a shared system takes \
-                     its settings from the mission, and the intro's own case goes into the intro's script"
-                ),
-            ));
-        } else if count < recorded {
-            let fix = if count == 0 { "drop it from".to_owned() } else { format!("lower it to {count} in") };
-            let message = format!("asks for the intro's steps {count} times now: {fix} checks/intro.rs");
-            problems.push(Problem::new("intro", path, None, message));
-        }
-    }
-    for path in tied.keys().filter(|path| !seen.contains(path)) {
-        problems.push(Problem::new("intro", path, None, "is gone or no longer read: drop it from checks/intro.rs"));
-    }
-    problems
+pub fn check_against(sources: &[(String, String)], intro: &[&str]) -> Vec<Problem> {
+    let shared = sources.iter().filter(|(path, _)| reads(path) && !intro.contains(&path.as_str()));
+    shared
+        .filter_map(|(path, text)| {
+            let count = ties(path, text);
+            let message = format!(
+                "asks for the intro's steps {count} times: a shared system takes its settings from the mission, and \
+                 the intro's own case goes into the intro's script"
+            );
+            (count > 0).then(|| Problem::new("intro", path, None, message))
+        })
+        .collect()
 }
 
 #[cfg(test)]

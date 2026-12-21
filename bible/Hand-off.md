@@ -13,9 +13,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - Apply [[Stargrim Reuse Law]] to each change. Verify the approved source and test its live connection.
 - Apply [[Stargrim UI Consistency Law]] to every UI change. Use Starfarer UI 05 R5 for menus and inspection.
 - **Untie the shared systems from the intro** ([[The Intro Stays Contained, and Its Systems Carry Over]]):
-  the rules no longer ask for the intro's steps outside its own files; each system reads the mission's stage
-  (`stage.rs`). The page still asks 283 times in 54 files (`checks/intro.rs`), and those counts may only fall. Next:
-  the HUD and the menus, with the pilot's fingerprint unchanged; then a test mission that runs them without the intro.
+  no shared file of the rules or the page asks for the intro's steps; each system reads the mission's stage
+  (`stage.rs`, and `platform/missionStage.ts` on the page), and `checks/intro.rs` keeps it so. Next: a test mission
+  that runs the systems without the intro.
 - Starfarer reads all four trait slots stored by v18 (handling, field skill, habit and conditioning).
   [[Game Design]] specifies three traits. Keep the live record intact until the owner resolves the difference.
   The ID separates injury history, fitted bionics, active effects and training. Debrief settles new injuries
