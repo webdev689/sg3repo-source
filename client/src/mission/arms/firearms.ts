@@ -1,7 +1,7 @@
 // Armory v13 R5's native firearm adapter, drawn on the mission worker's
 // existing 2D layer. The room supplies the firing, ammo and reload clocks.
 import { atlas, lookup, pages, selectView, type Tile, type Firearm } from './firearmAtlas.ts';
-import { equip, firing, frame, type Firing } from './firearmMotion.ts';
+import { equip, firing, frame, rear, type Firing } from './firearmMotion.ts';
 import { guns, type WeaponState } from './guns.ts';
 import { grip } from './traversal.ts';
 export { firearmIcon } from './firearmAtlas.ts';
@@ -110,23 +110,26 @@ function padding(g: Context, source: Firearm, hand: number) {
   g.clip();
   part(g, source.hands?.[hand]?.held ?? source.held);
   g.restore();
-  for (let r = 1; r <= 12; r++) g.drawImage(g.canvas, 96, 115, 40, 1, 96 - r, 115 + r, 40, 1);
+  for (let r = 1; 115 + r < g.canvas.height; r++) g.drawImage(g.canvas, 96, 115, 40, 1, 96 - r, 115 + r, 40, 1);
 }
 
 let plate: Context | undefined;
 export function paintFirearm(ctx: Context, v: Firearm, hand: number, f: Firing) {
-  if (!plate) plate = new OffscreenCanvas(192, 128).getContext('2d')!;
+  if (!plate) plate = new OffscreenCanvas(192, 136).getContext('2d')!;
   const g = plate;
   g.imageSmoothingEnabled = false;
-  g.clearRect(0, 0, 192, 128);
+  g.clearRect(0, 0, 192, g.canvas.height);
   local(g, v, hand, f);
   if (!f.arc) {
-    ctx.drawImage(g.canvas, 0, 0, 192, 108, 0, 0, 192, 108);
+    ctx.drawImage(g.canvas, 0, 0, 192, 108, 0, f.aimOffset, 192, 108);
+    // Continue the buried cuff down to the screen edge as the sight rises.
+    if (f.aimOffset < 0) ctx.drawImage(g.canvas, 0, 107, 192, 1, 0, 108 + f.aimOffset, 192, -f.aimOffset);
   } else {
     padding(g, v, hand);
-    ctx.translate(141.5 + f.dx + f.arc.x, 91.5 + f.dy + f.arc.y);
-    ctx.rotate(f.arc.angle);
-    ctx.drawImage(g.canvas, -141.5, -91.5);
+    const { a, b, x, y } = f.arc;
+    ctx.translate(rear.x + 0.5 + f.dx + x, rear.y + 0.5 + f.dy + y);
+    ctx.transform(a, b, -b, a, 0, 0);
+    ctx.drawImage(g.canvas, -rear.x - 0.5, -rear.y - 0.5);
   }
 }
 

@@ -6,30 +6,33 @@ import type { WeaponState } from './guns.ts';
 import { guns } from './guns.ts';
 
 type Point = [number, number];
-export const handguns: Record<string, { tip: Point; bore: number; mark: number }> = {
-  Carmine: { tip: [110, 61], bore: 72, mark: 62 },
-  Undertow: { tip: [108, 61], bore: 73, mark: 64 },
-  Equinox: { tip: [106, 59], bore: 74, mark: 64 },
-  Marshal: { tip: [108, 60], bore: 76, mark: 62 },
+type Handgun = { tip: Point; bore: number; mark: number; lift: number };
+export const handguns: Record<string, Handgun> = {
+  Carmine: { tip: [110, 61], bore: 72, mark: 62, lift: 21 },
+  Undertow: { tip: [108, 61], bore: 73, mark: 64, lift: 18 },
+  Equinox: { tip: [106, 59], bore: 74, mark: 64, lift: 18 },
+  Marshal: { tip: [108, 60], bore: 76, mark: 62, lift: 25 },
 };
-// Marshal R4, Source/Marshal/pitch.cjs. The original twelve exposures
-// share the shot clock with the flash. Rotate the finished R5 sprite once,
-// so adjacent parts never sample the wrist at different pixel positions.
-// Ready angle (degrees), setback, rise and baked axial sight displacement.
-const recoil = [
-  [1.6, 0, 1, 0],
-  [7, 1, 2, 1],
-  [11.6, 1, 3, 2],
-  [13, 1, 3, 2],
-  [10.6, 1, 2, 2],
-  [7.2, 1, 2, 1],
-  [4.2, 0, 1, 1],
-  [1.3, 0, 0, 0],
-  [-0.8, 0, 0, 0],
-  [-1.35, 0, 0, 0],
-  [-0.4, 0, 0, 0],
-  [0, 0, 0, 0],
-] as const;
+
+// HandgunSprites/Source/catalog.cjs and track.cjs, indexed by the fire cel.
+// Keep the original travel but start at each R5 muzzle instead of (115, 62).
+const recoil = [0.15, 0.66, 1, 0.95, 0.79, 0.56, 0.33, 0.13, -0.045, -0.061, -0.012, 0];
+export const rear = { x: 141, y: 73 };
+function readyArc(gun: Handgun, k: number) {
+  const x = Math.round(3 * k),
+    y = Math.round(-4 * k);
+  const tipX = gun.tip[0] + Math.round(2 * k),
+    tipY = gun.tip[1] + Math.round(-gun.lift * k + y * 0.56);
+  if (!x && !y && tipX === gun.tip[0] && tipY === gun.tip[1]) return;
+  // Map the rear-to-muzzle vector onto the two animated endpoints with
+  // one rotation and uniform scale. Both palms and the flash stay joined.
+  const u = gun.tip[0] - rear.x,
+    v = gun.tip[1] - rear.y;
+  const p = tipX - rear.x - x,
+    q = tipY - rear.y - y;
+  const lengthSq = u * u + v * v;
+  return { x, y, a: (u * p + v * q) / lengthSq, b: (u * q - v * p) / lengthSq, tipX, tipY };
+}
 const idle = {
   ms: [360, 290, 320, 350, 330, 300],
   total: 1950,
@@ -101,7 +104,11 @@ export function firing(s: WeaponState, v: Firearm) {
   const shape = handguns[weapon];
   const moving = active && !loading;
   const tick = frame(aim ? v.aim : v.fire, phase);
-  const [degrees, back, rise] = recoil[tick] ?? recoil[11];
+  const k = shape && moving ? (recoil[tick] ?? 0) : 0;
+  // R5 already lifts the aimed cel by two pixels and the Marshal's front
+  // blade by another two. Apply just the remaining travel to the whole cel.
+  const baked = aim ? Math.round(2 * k) * (weapon === 'Marshal' ? 2 : 1) : 0;
+  const aimRise = aim && !s.steady ? Math.round(7 * k) : baked;
   const capacity = arm?.mag ?? gun.mag;
   const rounds = arm?.rounds ?? s.ammo ?? capacity;
   const fresh = arm?.loadedRounds ?? capacity;
@@ -119,10 +126,9 @@ export function firing(s: WeaponState, v: Firearm) {
     capacity,
     fill: rounds / capacity,
     refill: fresh / capacity,
-    arc:
-      shape && !aim && moving && !s.steady && (degrees || back || rise)
-        ? { x: back, y: -rise, angle: (degrees * Math.PI) / 180 }
-        : undefined,
+    aimRise,
+    aimOffset: baked - aimRise,
+    arc: shape && !aim && k && !s.steady ? readyArc(shape, k) : undefined,
   };
 }
 export type Firing = ReturnType<typeof firing>;
@@ -130,19 +136,8 @@ export type Firing = ReturnType<typeof firing>;
 export function handgunPort(f: Firing): Point | undefined {
   const gun = handguns[f.weapon];
   if (!gun) return;
-  if (f.aim) {
-    // The axial R5 cels already contain the original sight travel.
-    const correction = f.moving ? recoil[f.tick]![3] : 0;
-    return [96, gun.bore - correction];
-  }
-  const [x, y] = gun.tip;
-  if (!f.arc) return [x + f.dx, y + f.dy];
-  const r = f.arc.angle,
-    c = Math.cos(r),
-    s = Math.sin(r);
-  const u = x - 141,
-    w = y - 91;
-  return [141 + f.dx + f.arc.x + u * c - w * s, 91 + f.dy + f.arc.y + u * s + w * c];
+  if (f.aim) return [96, gun.bore - f.aimRise];
+  return [(f.arc?.tipX ?? gun.tip[0]) + f.dx, (f.arc?.tipY ?? gun.tip[1]) + f.dy];
 }
 
 // Barrel registration in the 192 × 108 R5 cels. The projectile starts just
