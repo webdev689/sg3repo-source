@@ -66,7 +66,7 @@ must be outside the checkout. Never replace an existing stage in place.
 npm ci
 cargo xtask schema
 cargo xtask wasm
-python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 firstlights armory master aftermath motion vehicle
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 firstlights armory master aftermath motion vehicle keel conquest
 python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
 python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
@@ -77,7 +77,20 @@ a human scream from source and checks each against the hash in `client/src/platf
 uses Python 3.11 or later. If NumPy 2.3.5 and SciPy 1.17.0 are missing, the importer installs those
 versions in a temporary virtual environment. For an offline build, install them in your active
 environment first. A deploy missing only these sounds can render them without the kit download.
-For offline use, keep the eight packs above or their verified delivery volumes in `../sg3-packs` and omit
+The bridge uses the Keel Yard and Conquest v3 packs from volume 4. The importer runs the bridge and
+world bakes with Node and Pillow 13.0.0. Install that Pillow version before working offline. To regenerate
+just the three bridge files from a stage containing the unpacked `keel` and `conquest` directories, run
+`python3 -B tools/stargrim/derive.py ../sg3-reference-v15 --only bridge`.
+
+For the navigation table, run `python3 -B tools/stargrim/derive.py ../sg3-reference-v15 --only chart`.
+Use the same Conquest v3 pack and stage `audio-v15` for the inventory’s Barlow Condensed, Space
+Grotesk and DM Mono faces and the first strip of the Starfarer panorama in `studio/art`.
+The isolated bake uses Cairo and the Python versions in
+`tools/stargrim/derive_chart.py`. Keep those packages available for offline use. The atlas and
+territory contours reproduce the WebGPU 2.1 chart. Only geography, faction identities and descriptive
+text pass from the review scenario to the runtime chart. Keep the review campaign outside the game.
+
+For offline use, keep the listed packs or their verified delivery volumes in `../sg3-packs` and omit
 `--fetch`. The art tool takes the Sentry rig, combat poses and palms from the 1.84.0 master. Traversal v5
 supplies the Boost Pack and movement tracks. Deaths v2 supplies reactions and sound, and Panther v13
 supplies the vehicle mesh and paint. The deployment can fetch missing packs into its external cache. To verify the joint
@@ -109,6 +122,23 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
 - Verify the five door contacts, quiet tag recovery and safe playback distance. Confirm jumps, ledge grabs,
   slides, boost, impacts and interrupted reloads. Skip into the transfer and walk into Sol Court. Check the
   vessel round trip and the sky at both locations. Check the returning commander separately.
+- On the Iron Vow, face the bow. Walk onto pads 01 and 02 under the port windows, cross the clear
+  center window and check 03 and 04 to starboard. Match each floor number to its overhead emitter.
+  Turn aft, check the crew console and reach the hangar rail. Head back through the same opening.
+  Switch camera sides at the table and door. Check the lens clears the former aft bays. Verify the glass
+  shows Galactic Conquest, the windows follow the current planet and the exterior still draws alone.
+- Walk up to the chart from the passage. Face the glass and try a tap, the prompt, E, M and controller A.
+  Turn away or walk to either side or behind it. The prompt must disappear and all opening inputs must fail.
+  Test both camera views. Return to the front and watch the chart fill the screen. Check for blank frames, upside-down
+  text and a jump when the chart takes over. Back out halfway, resize while moving, then return
+  from a planet view. Reduced motion should switch directly in both directions. Drag across the glass
+  to look around instead of opening it. Inspect Vesper, Nacre and Breakwater.
+  Check the world index, center, projection and zoom at phone, tablet, desktop and ultrawide sizes.
+  Compare the title, selected tabs, inspection panel and action colours with the Starfarer inventory.
+  Scroll the landing sites and dismiss the map key. The same row should stay in view.
+  Use Bridge to return. Verify the same position, look direction, camera preference and orbit.
+  Try the command during the scripted meeting, at a pad, while paused and during transit. It must
+  stay closed. Verify that browsing the chart cannot trigger a Sol Court transfer on exit.
 - On the apron, try each relay first. Stand behind a panel, break it and check the exposed line of sight.
   Step across a rifleman's locked aim and verify the rounds pass behind you. Try a head shot, a leg hit,
   an explosion and a follow-up shot during a crawl. Check that the rifle keeps falling after the follow-up.

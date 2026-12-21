@@ -34,7 +34,7 @@ class PublishedKitTests(unittest.TestCase):
         files = art.table(art.TABLE.read_text(encoding="utf-8"))
         takes = [entry for entry in files if entry[0] in dialogue.TAKES]
         self.assertEqual({name for name, *_ in takes}, dialogue.TAKES)
-        if not dialogue.installed(os.environ):
+        if not dialogue.render_env.installed(os.environ, dialogue.PINS):
             self.skipTest("The optional dialogue studio is absent")
         with tempfile.TemporaryDirectory() as temp:
             dialogue.stage(takes, Path(temp))
@@ -44,7 +44,8 @@ class PublishedKitTests(unittest.TestCase):
         dialogue = studio_kit.dialogue_takes
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, CLOUDFLARE_API_TOKEN="example"):
             output = Path(temp) / "recordings"
-            with patch.object(dialogue, "installed", return_value=False), patch.object(dialogue.subprocess, "run") as run:
+            with patch.object(dialogue.render_env, "installed", return_value=False), \
+                    patch.object(dialogue.render_env.subprocess, "run") as run:
                 dialogue.render(output)
             create, install, render = run.call_args_list
             self.assertIn("venv", create.args[0])

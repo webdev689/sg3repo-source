@@ -7,6 +7,7 @@ import type { Choice } from '../platform/messages.ts';
 import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import type { Platform } from '../platform/platform.ts';
+import { vesselAccess } from './vesselAccess.ts';
 import type { Shell } from './shell.ts';
 import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
 import { directoryAnnouncement } from './courtDirectory.ts';
@@ -443,15 +444,18 @@ export class HomeRoute {
       !this.active &&
       !this.hidden &&
       !!run &&
-      stageOf(run.step).screen === 'hub' &&
-      run.profile.cleared &&
-      !run.profile.practice &&
+      vesselAccess(run) === 'command' &&
       !run.dead &&
       !shell.paused &&
       !shell.route &&
       !shell.wrist.active &&
       shell.playable()
     );
+  }
+
+  /** Other bridge controls must consume a pending hold, including a still-held pad button. */
+  leaveDeckInput(): void {
+    this.deckHold.reset(this.platform.pad);
   }
 
   /** Only the dedicated hold belongs to travel. Leave movement, looking and menus to deck controls. */

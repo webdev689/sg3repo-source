@@ -1,7 +1,7 @@
 //! Where the intro's map lets the player stand: the hull's half-width along the wreck, Raum's landing yard, the
 //! Keel's deck, and the wreck's doors and the script's progress, which open the way a step at a time.
 
-use crate::deck::walk;
+use crate::deck;
 use crate::maths::clamp;
 use crate::run::Run;
 use crate::tables::Step;
@@ -42,8 +42,7 @@ impl Run {
         let beacon = !self.profile.drill && matches!(self.step, Step::Throw | Step::Inbound | Step::Heavy);
         let me = &self.player;
         if self.step == Step::Orbit {
-            let x = if walk(x, me.z) { x } else { me.x };
-            (x, if walk(x, z) { z } else { me.z })
+            deck::slide((me.x, me.z), x, z)
         } else if outside {
             let x = clamp(x, -APRON_HALF_WIDTH, APRON_HALF_WIDTH);
             (x, clamp(z, APRON_FAR, apron_limit(x)))
