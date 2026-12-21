@@ -294,7 +294,7 @@ function pauseControls(run: Paused): string {
       ? ''
       : run.rescue
         ? '<div class="controlhint">Hold interact near your squadmate until the bar fills. Letting go or moving away resets progress.</div>'
-        : '<div class="controlhint">Aim in third person to look over your shoulder. Crouch while sprinting to slide. Jump toward a yellow ledge to climb.' +
+        : '<div class="controlhint">Aim in third person to look over your shoulder. Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to mantle or climb.' +
           (run.drill || run.practice || run.boost !== null
             ? ''
             : ' Call the boost pack at the west relay or outside. Jump again in midair to boost.') +

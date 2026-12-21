@@ -108,10 +108,10 @@ impl Bounds {
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Pit {
-    x: f64,
-    z: f64,
-    radius: f64,
+pub(crate) struct Pit {
+    pub(crate) x: f64,
+    pub(crate) z: f64,
+    pub(crate) radius: f64,
     depth: f64,
 }
 
@@ -126,6 +126,11 @@ impl Default for Damage {
     }
 }
 impl Damage {
+    /// Excavation footprints for invalidating navigation. Only `Run::crater_depth` samples the resulting grade.
+    pub(crate) fn craters(&self) -> &[Pit] {
+        &self.craters
+    }
+
     /// Only intact panels block a path. The steering grid is rebuilt after this tick's impacts.
     pub(crate) fn rails(&self) -> impl Iterator<Item = Bounds> + '_ {
         self.panels.iter().enumerate().filter(|(_, panel)| panel.hp > 0).map(|(id, _)| Bounds::at(id))

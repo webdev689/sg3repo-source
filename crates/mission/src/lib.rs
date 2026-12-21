@@ -25,6 +25,7 @@ pub mod json;
 mod loot;
 pub mod maths;
 pub mod maze;
+pub mod navigation;
 pub mod parts;
 pub mod passages;
 pub mod poses;

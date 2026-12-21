@@ -5,31 +5,37 @@ use crate::deck_blocks::BLOCKS;
 use crate::maths::max;
 
 /// The player's radius on the deck, metres.
-const RADIUS: f64 = 0.23;
-
-/// Distances from a point to each interval are negative inside it: a hit is within the player's radius of the box.
-fn hit(dx: f64, dz: f64) -> bool {
-    if dx >= RADIUS || dz >= RADIUS {
-        return false;
-    }
-    dx <= 0.0 || dz <= 0.0 || dx * dx + dz * dz < RADIUS * RADIUS
-}
+pub(crate) const RADIUS: f64 = 0.23;
+pub(crate) const AFT: f64 = -17.;
+pub(crate) const FORE: f64 = 20.6065;
+pub(crate) const HALF_WIDTH: f64 = 8.;
 
 /// `Keel.walk(x, z)`: whether the player may stand at `(x, z)` on the deck.
 #[must_use]
-#[allow(clippy::manual_range_contains, reason = "the bounds as the reference writes them")]
 pub fn walk(x: f64, z: f64) -> bool {
+    clear(x, z, RADIUS)
+}
+
+/// The same hull and fixtures at point clearance for a bake, at player clearance in play.
+pub(crate) fn clear(x: f64, z: f64, radius: f64) -> bool {
+    // Distances to each interval are negative inside it.
+    let hit = |dx: f64, dz: f64| {
+        if dx >= radius || dz >= radius {
+            return false;
+        }
+        dx <= 0.0 || dz <= 0.0 || dx * dx + dz * dz < radius * radius
+    };
     let (ax, az) = (x.abs(), z.abs());
     if !(ax + az).is_finite()
-        || z < -17.0 + RADIUS
-        || z > 20.6065 - RADIUS
-        || ax > (if z < 0.0 { 6.0 } else { 8.0 }) - RADIUS
+        || z < AFT + radius
+        || z > FORE - radius
+        || ax > (if z < 0.0 { 6.0 } else { HALF_WIDTH }) - radius
     {
         return false;
     }
     if az < 5.55 {
         // The passage is 3.8 m wide; only the starboard console opens into the 1.35 m recess, between the returns.
-        if az < 5.094 && (x < -1.9 + RADIUS || x > 3.25 - RADIUS || hit(1.9 - x, 2.2 - az)) {
+        if az < 5.094 && (x < -1.9 + radius || x > 3.25 - radius || hit(1.9 - x, 2.2 - az)) {
             return false;
         }
         // The 188 mm bulkheads, their shoes and the narrower jamb trim, folded about z = 0 for both thresholds.

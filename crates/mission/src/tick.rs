@@ -14,6 +14,14 @@ use core::f64::consts::PI;
 /// A tick's length, seconds: the game's tick, at which the reference's own tests step it too.
 pub const DT: f64 = rules::TICK_SECONDS;
 
+pub(crate) const APRON_HALF_WIDTH: f64 = 44.;
+pub(crate) const APRON_FAR: f64 = -141.;
+
+/// The approach to the lock extends beyond the rest of the yard.
+pub(crate) const fn apron_limit(x: f64) -> f64 {
+    if x.abs() > 2.5 { -89. } else { -86.7 }
+}
+
 /// `half(z)`: the hull's half-width at `z`.
 pub(crate) fn half(z: f64) -> f64 {
     if z < -79.74 {
@@ -268,11 +276,13 @@ impl Run {
             && df > 0.35
             && !held.aim
             && !held.fire;
-        self.begin_traversal(run, df > 0.3);
+        let (sin, cos) = (libm::sin(me.yaw), libm::cos(me.yaw));
+        let (east, south) = (dx * cos + df * sin, dx * sin - df * cos);
+        let pressing = (mag > 0.3).then(|| [east / mag, south / mag]);
+        self.begin_traversal(run, pressing);
         let me = self.player;
         let ground = me.motion.kind == Travel::Ground;
         let run = run && ground && !me.motion.low;
-        let (sin, cos) = (libm::sin(me.yaw), libm::cos(me.yaw));
         let drain = if !ground {
             0.0
         } else if run {
@@ -315,8 +325,8 @@ impl Run {
         };
         let accel = 1.0 - libm::exp(-dt * grip);
         let me = &mut self.player;
-        me.vx = mix(me.vx, (dx * cos + df * sin) * pace, accel);
-        me.vz = mix(me.vz, (dx * sin - df * cos) * pace, accel);
+        me.vx = mix(me.vx, east * pace, accel);
+        me.vz = mix(me.vz, south * pace, accel);
         let x = me.x + me.vx * dt;
         let z = me.z + me.vz * dt;
         if self.step == Step::Orbit {
@@ -332,7 +342,7 @@ impl Run {
         self.walk = mix(self.walk, min(1.0, speed / 3.6), if ground { accel } else { 0.28 });
         me.bob += dt * speed * 2.35;
         me.y = 1.61 + if self.options.steady { 0.0 } else { libm::sin(me.bob) * self.walk * 0.038 };
-        self.finish_traversal();
+        self.finish_traversal(pressing);
         self.step_timer -= dt;
         if speed > 0.6 && self.step_timer <= 0.0 {
             self.sound("step");
@@ -342,22 +352,23 @@ impl Run {
 
     /// Sets the player down at `(x, z)` as far as the bay, the yard or the deck lets them.
     pub(crate) fn bound(&mut self, x: f64, z: f64) {
+        (self.player.x, self.player.z) = self.bounded(x, z);
+    }
+
+    /// Movement and a proposed grip must respect the same hull, doors and current progress limits.
+    pub(crate) fn bounded(&self, x: f64, z: f64) -> (f64, f64) {
         let in_bay = self.rescuing();
         let carrying = self.carrying();
         let outside = self.outside();
         let open = self.step == Step::Survivors && self.route_clear();
         let beacon = !self.profile.drill && matches!(self.step, Step::Throw | Step::Inbound | Step::Heavy);
-        let me = &mut self.player;
+        let me = &self.player;
         if self.step == Step::Orbit {
-            if walk(x, me.z) {
-                me.x = x;
-            }
-            if walk(me.x, z) {
-                me.z = z;
-            }
+            let x = if walk(x, me.z) { x } else { me.x };
+            (x, if walk(x, z) { z } else { me.z })
         } else if outside {
-            me.x = clamp(x, -44.0, 44.0);
-            me.z = clamp(z, -141.0, if me.x.abs() > 2.5 { -89.0 } else { -86.7 });
+            let x = clamp(x, -APRON_HALF_WIDTH, APRON_HALF_WIDTH);
+            (x, clamp(z, APRON_FAR, apron_limit(x)))
         } else {
             let end = match self.step {
                 // The closed pressure lock, not the approach to the rifle, stops the search.
@@ -393,9 +404,7 @@ impl Run {
                 // Resolve motion in the wall's tangent plane. A forward step into a diagonal
                 // guide slides along it rather than pushing the player across a bend.
                 let (along, across) = crate::passages::slide(me.x, me.z, x, z, left, right);
-                me.z = along;
-                me.x = across;
-                return;
+                return (across, along);
             }
             if me.x.abs() > half(z) {
                 z = me.z;
@@ -409,12 +418,9 @@ impl Run {
             if trapped(me.x, z) {
                 z = me.z;
             }
-            me.z = z;
             let width = if beacon { 2.65 } else { half(z) };
             let side = clamp(x, -width, width);
-            if !trapped(side, z) {
-                me.x = side;
-            }
+            (if trapped(side, z) { me.x } else { side }, z)
         }
     }
 

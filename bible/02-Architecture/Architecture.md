@@ -45,6 +45,7 @@ Each part has its own note:
 - [[Performance]]: what runs on which thread, what a frame never does, and how its cost is measured.
 - [[The Rules]]: the tick and the fingerprint every part that steps agrees on, the same to the bit in the room and
   in every browser, and the WebAssembly door the mission is called through.
+- [[Adaptive Navigation]] covers walkable geometry, tile updates, shared pursuit and player grip checks.
 - [[The Room]]: the one authority over a shared space, which steps each player's run of the mission with their inputs
   in order and answers each with its run's fingerprint.
 - [[Messages]]: every message between a browser and its room, one schema for each direction, with the protocol's

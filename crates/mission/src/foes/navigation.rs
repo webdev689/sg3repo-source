@@ -15,7 +15,7 @@ const ROWS: usize = 492;
 const CELLS: usize = WIDTH * ROWS;
 const BARRED: u16 = u16::MAX;
 const OPEN: u16 = BARRED - 1;
-const RADIUS: f64 = 0.21;
+pub(super) const RADIUS: f64 = 0.21;
 const MARGIN: f64 = 0.05;
 
 fn cell(x: f64, z: f64) -> usize {
@@ -29,7 +29,7 @@ fn square(x: f64, z: f64) -> f64 {
     x * x + z * z
 }
 
-fn ledge(kind: Structure) -> bool {
+pub(super) fn ledge(kind: Structure) -> bool {
     matches!(kind, Structure::Mantle | Structure::Climb)
 }
 

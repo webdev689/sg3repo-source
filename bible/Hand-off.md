@@ -17,8 +17,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The pause pack** ([[An Item Says What It Does Anywhere, and the Wallet Is the Commander's]]): items say what they
   do in any mission, and the wallet is on the Commander tab alone. Other item texts still name the Hollow Orbit's
   places (the empty weapon slot's supply rack, the Gatling's vault).
-- **The navmesh port is taken out** ([[The Navmesh Port Is Taken Out]]): the wreck's foes keep ChatGPT's own
-  pathing, and the owner is talking it over with ChatGPT.
+- **[[Adaptive Navigation]]** builds the wreck, relay yard and Keel surfaces from collision geometry. Gallery
+  detours and blocked rally routes use shared searches. Intro climbs and mantles check the actual landing.
+  [[The Navmesh Port Is Taken Out]] still applies.
 - **ChatGPT's interface UI 01 to 09 is in**: the field HUD (portrait, vitals, compass, weapon, buffs, Utility and
   Throw, pickups), the wrist's map and tasks, Orbitals on a held Q or the pad's Up, and pause's Starfarer, Commander,
   Social and Settings tabs, with the mission's loot and haul. The room must still supply the controlled Starfarer,

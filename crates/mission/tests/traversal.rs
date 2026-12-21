@@ -7,6 +7,8 @@ use mission::traversal::Travel;
 use mission::{Act, Command, Held, Input, Step};
 
 const RUN: Held = Held { z: 1.0, sprint: true, ..IDLE };
+const RIGHT: Held = Held { x: 1., ..IDLE };
+const LEFT: Held = Held { x: -1., ..IDLE };
 
 fn pilot() -> Rig {
     let mut rig = Rig::kestrel(PLAIN);
@@ -249,4 +251,122 @@ fn an_uncommitted_reload_gives_way_to_a_climb_without_free_ammo() {
     rig.ticks(29, IDLE);
     assert!((rig.run.player.motion.height - 1.27).abs() < 1e-8);
     assert_eq!(rig.run.rounds(Gun::Crimson), rounds);
+}
+
+#[test]
+fn strafe_and_oblique_jumps_find_both_grips_without_turning_the_camera() {
+    for (step, z, held, kind, ticks, top) in [
+        (Step::Breach, 196., RIGHT, Travel::Mantle, 30, 1.27),
+        (Step::Survivors, 70., Held { z: 0.5, ..RIGHT }, Travel::Climb, 50, 1.84),
+    ] {
+        let mut rig = pilot();
+        if step == Step::Survivors {
+            rig.start(step);
+            rig.at_archive();
+            rig.run.host.clear();
+        }
+        (rig.run.player.x, rig.run.player.z, rig.run.player.yaw) = (19.5, z, 0.);
+        rig.command(Command::Jump);
+        rig.tick(held);
+        assert_eq!(rig.run.player.motion.kind, kind);
+        assert_eq!(rig.run.player.stam, 88.);
+        rig.ticks(ticks - 1, IDLE);
+        let me = rig.run.player;
+        assert_eq!(me.yaw, 0.);
+        assert_eq!(me.motion.kind, Travel::Ground);
+        assert_eq!(me.motion.height, top);
+        assert!(me.x >= 20.275 + 0.23 && me.x <= 21.725 - 0.23);
+        if held.z > 0. {
+            assert!(me.z < z);
+        }
+    }
+}
+
+#[test]
+fn a_jump_while_moving_along_a_face_still_uses_the_grip_in_view() {
+    let mut rig = pilot();
+    (rig.run.player.x, rig.run.player.z, rig.run.player.yaw) = (19.5, 196., core::f64::consts::FRAC_PI_2);
+    rig.command(Command::Jump);
+    rig.tick(RIGHT);
+    assert_eq!(rig.run.player.motion.kind, Travel::Mantle);
+}
+
+#[test]
+fn a_sideways_jump_catches_only_while_pressing_in_and_a_second_tap_still_ignites_first() {
+    let mut rig = pilot();
+    rig.run.profile.boost_pack = true;
+    (rig.run.player.x, rig.run.player.z, rig.run.player.yaw) = (19.5, 196., 0.);
+    rig.command(Command::Jump);
+    rig.ticks(4, IDLE);
+    let mut boost = rig.run.clone();
+    let mut away = rig.run.clone();
+    rig.tick(RIGHT);
+    assert_eq!(rig.run.player.motion.kind, Travel::Mantle);
+    away.player.yaw = core::f64::consts::FRAC_PI_2;
+    away.tick(&Input { held: Held { z: -1., ..IDLE }, ..Input::default() });
+    assert_eq!(away.player.motion.kind, Travel::Jump);
+    boost.player.yaw = core::f64::consts::FRAC_PI_2;
+    boost.command(Command::Jump);
+    let input = Input { held: RUN, ..Input::default() };
+    boost.tick(&input);
+    assert_eq!(boost.player.motion.kind, Travel::Boost);
+    boost.tick(&input);
+    assert_eq!(boost.player.motion.kind, Travel::Mantle);
+    assert_eq!(boost.player.stam, 64.);
+}
+
+#[test]
+fn a_falling_pilot_can_reach_back_for_the_panel_only_after_dropping_below_it() {
+    let mut rig = pilot();
+    (rig.run.player.x, rig.run.player.z, rig.run.player.yaw) = (9.1, 196.45, 0.);
+    rig.command(Command::Jump);
+    rig.ticks(30, RIGHT);
+    assert_eq!(rig.run.player.motion.height, 1.2);
+    rig.until(0.6, LEFT, |run| run.player.motion.kind == Travel::Fall);
+    rig.tick(RIGHT);
+    assert_eq!(rig.run.player.motion.kind, Travel::Fall);
+    rig.until(0.3, RIGHT, |run| run.player.motion.kind == Travel::Mantle);
+    rig.until(0.6, IDLE, |run| run.player.motion.kind == Travel::Ground);
+    assert_eq!(rig.run.player.motion.height, 1.2);
+}
+
+#[test]
+fn a_hand_can_see_past_the_rib_without_a_shoulder_fitting_and_a_jump_cannot_bypass_the_well() {
+    let mut rig = pilot();
+    // The centre ray meets the sill just past the corner. The pilot would pass through the adjacent rib.
+    (rig.run.player.x, rig.run.player.z, rig.run.player.yaw) = (19.75, 193.36, 0.);
+    rig.command(Command::Jump);
+    rig.tick(Held { z: -0.15, ..RIGHT });
+    assert_eq!(rig.run.player.motion.kind, Travel::Jump);
+    let mut rig = pilot();
+    (rig.run.player.x, rig.run.player.z, rig.run.player.yaw) = (5.68, 196.5, 0.);
+    rig.command(Command::Jump);
+    rig.ticks(8, IDLE);
+    assert!(2.4 - rig.run.player.motion.height < 1.95);
+    for _ in 0..36 {
+        rig.tick(LEFT);
+        assert!(!rig.run.player.motion.climbing());
+        assert!(rig.run.player.x > 5.);
+    }
+}
+
+#[test]
+fn orbital_damage_releases_the_grip_before_the_feet_plant() {
+    let mut rig = Rig::kestrel(PLAIN);
+    rig.start(Step::Pad);
+    rig.run.host.clear();
+    (rig.run.player.x, rig.run.player.z, rig.run.player.pitch) = (16.48, -90., 0.);
+    rig.command(Command::SelectStrike);
+    rig.tick(IDLE);
+    rig.command(Command::Ordnance);
+    rig.ticks(127, IDLE);
+    rig.run.player.z = -106.8;
+    rig.command(Command::Jump);
+    rig.ticks(17, IDLE);
+    assert_eq!(rig.run.player.motion.kind, Travel::Mantle);
+    assert_eq!(rig.run.cover_at(16.48, -108.), 0.);
+    rig.tick(IDLE);
+    assert_eq!(rig.run.player.motion.kind, Travel::Fall);
+    rig.until(0.6, IDLE, |run| run.player.motion.kind == Travel::Ground);
+    assert_eq!(rig.run.player.motion.height, 0.);
 }

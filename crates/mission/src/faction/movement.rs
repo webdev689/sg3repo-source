@@ -7,7 +7,9 @@ use crate::parts::{Enemy, Status};
 use crate::run::Run;
 use crate::tables::Step;
 
-pub(super) const RADIUS: f64 = 0.32;
+pub(crate) const RADIUS: f64 = 0.32;
+pub(crate) const WALK_PACE: f64 = 3.18;
+pub(crate) const STRAFE_PACE: f64 = 4.1;
 pub(super) const SPACING: f64 = 1.26;
 
 fn wing(foe: &Enemy) -> f64 {
@@ -63,7 +65,7 @@ impl Run {
         [dz * side - dx * 0.32, -dx * side - dz * 0.32]
     }
 
-    fn rally(&self) -> (f64, f64) {
+    pub(crate) fn rally(&self) -> (f64, f64) {
         if self.step == Step::Pad && !self.route.complete() {
             if self.route.alerted[0] && !self.route.linked[0] {
                 return (-36., -114.);
@@ -91,7 +93,13 @@ impl Run {
         gun.course = if gun.suppressed > 0. {
             self.evade_line(foe, [dx, dz])
         } else if !visible {
-            if dist < 1.2 { [dz * side, -dx * side] } else { [dx, dz] }
+            if dist < 1.2 {
+                [dz * side, -dx * side]
+            } else if gun.trail.is_none() && !self.rifle_sight([foe.x, 0.24, foe.z], [x, 0.24, z]) {
+                self.route_direction(foe.x, foe.z).map_or([dx, dz], |(a, b)| [a, b])
+            } else {
+                [dx, dz]
+            }
         } else {
             let reach = if flank {
                 12.
@@ -191,9 +199,9 @@ impl Run {
         let run = if foe.fallout.limping() {
             1.47
         } else if self.step == Step::Strafe {
-            4.1
+            STRAFE_PACE
         } else {
-            3.18
+            WALK_PACE
         };
         let scale = run * dt / max(1., hypot(&[dx, dz]));
         let old = (foe.x, foe.z);

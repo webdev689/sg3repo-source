@@ -233,8 +233,10 @@ function route(run: State, start: Place, end: Place) {
 
 /** Context hint for the aperture in this aisle. Only show it on approach, before stepping up. */
 export function passageHint(run: State, touch: boolean, pad: boolean) {
-  if ((run.p.motion?.height ?? 0) > 0.12) return '';
   const lift = touch ? '' : pad ? 'LB    /    ' : 'Space    /    ';
+  const motion = run.p.motion;
+  if (motion && motion.ledge > 0) return lift + (motion.ledge > 1.35 ? 'Climb' : 'Mantle');
+  if ((motion?.height ?? 0) > 0.12) return '';
   for (const w of run.walls ?? []) {
     if (w.kind === 'hull' || w.broken >= 0 || Math.abs(run.p.z - w.z) > w.d * 0.5 + 0.7) continue;
     const dx = w.x - run.p.x;
@@ -243,6 +245,7 @@ export function passageHint(run: State, touch: boolean, pad: boolean) {
       if (Math.abs(dx) < 4.8) return 'Back up    /    Throw from the yellow line';
       return (touch ? 'THROW' : pad ? 'RB' : 'G') + '    /    Blast the striped seal';
     }
+    if (motion) return motion.kind === 'ground' ? 'Approach the yellow ledge' : '';
     return lift + (w.kind === 'mantle' ? 'Mantle the yellow ledge' : 'Climb the yellow ledge');
   }
   return '';

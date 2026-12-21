@@ -17,6 +17,14 @@ use alloc::vec::Vec;
 /// Keep the balance tied to the three independent rails on the meter.
 pub const BULWARK_HEALTH: [f64; 3] = [33.0, 33.0, 54.0];
 
+// Base strides and their variation also price the movement profiles in mesh.
+const SKITTER_PACE: f64 = 2.14;
+const SKITTER_SURGE: f64 = 1.76;
+const HUSK_PACE: f64 = 1.39;
+const HUSK_SWAY: f64 = 0.19;
+const BULWARK_ADVANCE: f64 = 2.8;
+const BULWARK_WOUND_GAIN: f64 = 0.27;
+
 /// Each break sheds a ring of interlocking plates. Rounds chip through them, but the
 /// exposed pods or a reload are a better target until they fall away.
 pub const CARAPACE: f64 = 1.2;
@@ -47,7 +55,9 @@ fn attack_clock(phase: u32, age: f64) -> f64 {
     ramp * CONTACT
 }
 
+pub mod mesh;
 pub(crate) mod navigation;
+pub(crate) mod routing;
 use navigation::Field;
 
 /// Close-quarters attacks can clear a low ledge only if the feet have reached its top.
@@ -108,8 +118,9 @@ pub fn bulwark_point(foe: &Enemy, [across, high, _]: [f64; 3], yaw: f64) -> [f64
 }
 
 impl Run {
-    /// Build a single shared route field only if a surviving gallery patrol needs a detour.
+    /// Advance the shared surface once. Build at most one fallback field if a direction is still pending.
     pub(crate) fn pursue(&mut self, dt: f64) {
+        self.prepare_routes();
         let mut field = None;
         for index in 0..self.host.len() {
             let mut enemy = self.host[index].clone();
@@ -261,9 +272,9 @@ impl Run {
             // Skitterlings bunch, peel away and dash in short strides; husks advance in alternating footfalls.
             let mut speed = if bug {
                 let surge = max(0.0, libm::sin(foe.t * 4.12 + f64::from(foe.id)));
-                2.14 + libm::pow(surge, 4.0) * 1.76
+                SKITTER_PACE + libm::pow(surge, 4.0) * SKITTER_SURGE
             } else {
-                1.39 + 0.19 * libm::sin(foe.t * 6.55)
+                HUSK_PACE + HUSK_SWAY * libm::sin(foe.t * 6.55)
             };
             let flank = if bug && dist > 3.0 {
                 libm::sin(f64::from(foe.id) * 21.2 + foe.t * 2.36) * min(0.9, dist * 0.12)
@@ -286,7 +297,8 @@ impl Run {
             let gallery = !self.outside() && foe.brood_id.is_none();
             let detour = gallery && navigation::detour(self, foe.x, foe.z, bug);
             let (dx, dz) = if detour {
-                field.get_or_insert_with(|| Field::to(self, me.x, me.z)).pursuit(foe.x, foe.z)
+                self.route_direction(foe.x, foe.z)
+                    .unwrap_or_else(|| field.get_or_insert_with(|| Field::to(self, me.x, me.z)).pursuit(foe.x, foe.z))
             } else {
                 (vx, vz)
             };
@@ -419,9 +431,9 @@ impl Run {
         } else if !foe.wind {
             // Close in long, planted strides. After contact circle across the old aim, and
             // withdraw if the player pushes inside the reach of the talons.
-            let pace = 1.0 + 0.27 * f64::from(foe.mask.count_ones());
+            let pace = 1.0 + BULWARK_WOUND_GAIN * f64::from(foe.mask.count_ones());
             let step = pace * (1.0 + 0.19 * libm::sin(foe.t * 9.4));
-            let closing = clamp((dist - 5.7) * 1.42, -2.95, 2.8);
+            let closing = clamp((dist - 5.7) * 1.42, -2.95, BULWARK_ADVANCE);
             let side = if foe.round == 0 {
                 0.0
             } else if foe.round.is_multiple_of(2) {
