@@ -8,6 +8,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
+- Follow [[Stargrim Release Law]]. Reconcile the private ledger and push log with current GitHub heads and main.
+  Carry open asset or integration gaps forward, including work that exists only in a review package.
 - Apply [[Stargrim Reuse Law]] to each change. Verify the approved source and test its live connection.
 - Apply [[Stargrim UI Consistency Law]] to every UI change. Use Starfarer UI 05 R5 for menus and inspection.
 - Starfarer reads all four trait slots stored by v18 (handling, field skill, habit and conditioning).
