@@ -6,7 +6,7 @@ import { BRIDGE_Z } from '../platform/vessel.ts';
 import { controls, hear } from './controls.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { type ConsoleView, GalaxyRoute } from './galaxyRoute.ts';
-import { atTable, chartLens, galaxyButton, hitsGlass } from './galaxyTable.ts';
+import { atTable, chartLens, chartPane, galaxyButton, hitsGlass } from './galaxyTable.ts';
 import { fileOf, key, padOf, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Layers } from './layers.ts';
@@ -45,7 +45,7 @@ function table(steady = false) {
   let unavailable = false;
   const route = new GalaxyRoute({} as GPUDevice, platform, () => {
     if (unavailable) return Promise.reject(Error('Unavailable chart'));
-    return Promise.resolve({ map: view, glass: pane });
+    return Promise.resolve({ map: view, glass: pane, focus: { draw() {}, release() {} } });
   });
   route.fit(VIEW);
   route.lens(lens);
@@ -224,5 +224,61 @@ test('an unavailable asset is retryable and an old loading request cannot reopen
   frame();
   assert(!route.active);
   assert(frame(key('e')));
+  assert(route.full);
+});
+
+test('the moving chart fits the live glass from all sides, then meets the native pixels with no flip', () => {
+  const screens = [REF_SCREEN, { ...REF_SCREEN, width: 1040 }, { ...REF_SCREEN, height: 576 }];
+  for (const screen of screens) {
+    for (const yaw of [0, 0.68, 0.86, Math.PI / 2, -Math.PI / 2, Math.PI, -3.03]) {
+      const eye = { ...lens, x: -2.68 * Math.sin(yaw), z: BRIDGE_Z + 2.68 * Math.cos(yaw), yaw };
+      const camera = chartLens(eye, 0.5);
+      const pane = chartPane(eye, camera, screen, 0.5)!;
+      for (let index = 0; index < 16; index += 4) {
+        const testPoint = (scale: number) =>
+          hitsGlass(
+            camera,
+            screen,
+            (screen.width / 2) * (1 + (scale * pane[index]!) / pane[index + 3]!),
+            (screen.height / 2) * (1 - (scale * pane[index + 1]!) / pane[index + 3]!),
+          );
+        assert(testPoint(0.99));
+        assert(!testPoint(1.01));
+      }
+      for (let step = 38; step <= 100; step++) {
+        const t = step / 100;
+        const lens = chartLens(eye, t);
+        const points = chartPane(eye, lens, screen, t)!;
+        assert(Math.abs(lens.yaw - yaw) <= Math.PI / 4);
+        const x = (i: number) => points[i * 4]! / points[i * 4 + 3]!;
+        const y = (i: number) => points[i * 4 + 1]! / points[i * 4 + 3]!;
+        assert(x(0) < x(1) && x(2) < x(3) && y(0) > y(2) && y(1) > y(3));
+        assert(Math.abs(points[3]! + points[15]! - points[7]! - points[11]!) < 1e-6);
+      }
+      assert.deepEqual(
+        [...chartPane(eye, chartLens(eye, 1), screen, 1)!],
+        [-1, 1, 1, 1, 1, 1, 1, 1, -1, -1, 1, 1, 1, -1, 1, 1],
+      );
+    }
+  }
+});
+
+test('cancel mid-flight reverses before the chart can take input, then a fresh press can reopen', async () => {
+  const { route, frame, shell, wait, received } = table();
+  await route.prepare();
+  const before = structuredClone(shell.run);
+  frame(key('e'));
+  wait(5);
+  assert(route.active && !route.full);
+  frame(key('Escape'));
+  assert(route.active && !route.full);
+  frame(key('w'), key('e'), key('n'));
+  wait(4);
+  assert(!route.active);
+  assert.deepEqual(received, []);
+  assert.deepEqual(shell.run, before);
+  assert.deepEqual(shell.take(), {});
+  frame(key('e'));
+  wait();
   assert(route.full);
 });

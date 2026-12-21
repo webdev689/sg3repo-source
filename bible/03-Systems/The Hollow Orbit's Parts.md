@@ -164,9 +164,12 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
 - **The galaxy table** opens the original Conquest WebGPU 2.1 interface in the same worker. The
   mission sets vessel access. The meeting shows the glass, and free movement on the cleared deck
   enables the controls within 3.55 m of the center. E, M, controller A, a tap on the glass or the
-  Galaxy Map control moves the lens in. Reduced motion switches directly. The ship and chart share
-  the world atlas. The chart draws at native resolution, including its own touch and controller
-  targets. The player's step, position, camera preference and saved planet remain with the mission.
+  Galaxy Map control moves the lens in. The approach follows the nearest edge for 0.82 seconds.
+  The same chart draws onto the four projected glass corners, then expands to the viewport.
+  Returning keeps the inspected view on the glass while the lens reverses over 0.70 seconds.
+  Escape or B during approach reverses from the current position. Reduced motion switches directly.
+  The ship and chart share the world atlas. The chart draws at native resolution, including its
+  own touch and controller targets. The mission keeps the player’s step, position, camera and orbit.
   The Bridge control or B on the keyboard returns to the deck. Escape or controller B backs out a level.
   The sector, system, planet and landing site views are for inspection. A selected world may differ
   from the current orbit. Live faction control, Lattice activity, travel and deployment need the room.

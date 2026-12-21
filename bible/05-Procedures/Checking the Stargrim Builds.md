@@ -126,8 +126,10 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
   Switch camera sides at the table and door. Check the lens clears the former aft bays. Verify the glass
   shows Galactic Conquest, the windows follow the current planet and the exterior still draws alone.
 - Walk up to the chart from both sides. Tap its glass, use the prompt, E or a fresh controller A.
-  Check the change from the projected map to the full display at normal and reduced motion. Drag
-  across the glass to look around instead of opening it. Inspect Vesper, Nacre and Breakwater.
+  Watch the live chart fill the screen from each edge of the table. Check for blank frames, upside-down
+  text and a jump when the chart takes over. Back out halfway, resize while moving, then return
+  from a planet view. Reduced motion should switch directly in both directions. Drag across the glass
+  to look around instead of opening it. Inspect Vesper, Nacre and Breakwater.
   Check the world index, center, projection and zoom at phone, tablet, desktop and ultrawide sizes.
   Use Bridge to return. Verify the same position, look direction, camera preference and orbit.
   Try the command during the scripted meeting, at a pad, while paused and during transit. It must

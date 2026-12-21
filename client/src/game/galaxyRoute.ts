@@ -1,5 +1,6 @@
 // Route from the physical bridge into the same chart that paints the glass. The room keeps
 // stepping the orbit run throughout. Inspecting a world never sends a move or writes a save.
+import { ChartFocus } from '../gpu/chartFocus.ts';
 import { fetchPart } from '../gpu/conquestAtlas.ts';
 import { ConquestPass } from '../gpu/conquestPass.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
@@ -15,7 +16,7 @@ import type { Conquest } from './conquest.ts';
 import type { Atlas } from './conquestPaint.ts';
 import type { Campaign, Topology } from './conquestTypes.ts';
 import { GalaxyPad } from './galaxyPad.ts';
-import { atTable, chartLens, GlassTap, tablePrompt } from './galaxyTable.ts';
+import { atTable, chartLens, chartPane, GlassTap, tablePrompt } from './galaxyTable.ts';
 import type { Layers } from './layers.ts';
 import type { Shell } from './shell.ts';
 
@@ -23,6 +24,7 @@ export type ConsoleView = Pick<Conquest, 'open' | 'step' | 'draw' | 'glass'>;
 interface Chart {
   map: ConsoleView;
   glass: GPUTexture;
+  focus: Pick<ChartFocus, 'draw' | 'release'>;
 }
 
 async function loadChart(device: GPUDevice): Promise<Chart> {
@@ -35,9 +37,11 @@ async function loadChart(device: GPUDevice): Promise<Chart> {
   ]);
   const bitmap = await createImageBitmap(png, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   try {
-    const pass = await ConquestPass.create(device, navigator.gpu.getPreferredCanvasFormat(), bitmap);
+    const format = navigator.gpu.getPreferredCanvasFormat();
+    const focus = await ChartFocus.create(device, format);
+    const pass = await ConquestPass.create(device, format, bitmap);
     try {
-      return { map: new Conquest(data, topology, frames, pass), glass: pass.screen };
+      return { map: new Conquest(data, topology, frames, pass), glass: pass.screen, focus };
     } catch (error) {
       pass.destroy();
       throw error;
@@ -47,8 +51,8 @@ async function loadChart(device: GPUDevice): Promise<Chart> {
   }
 }
 
-const dwell = 0.54;
-const reveal = 0.16;
+const enterSeconds = 0.82;
+const exitSeconds = 0.7;
 
 export class GalaxyRoute {
   private readonly platform: Pick<Platform, 'pad' | 'menus'>;
@@ -77,7 +81,7 @@ export class GalaxyRoute {
     return this.desired || this.progress > 0;
   }
   get full() {
-    return this.progress >= dwell;
+    return this.progress === 1;
   }
 
   /** Load only when the ship is relevant. A failed optional fetch leaves the deck playable. */
@@ -123,6 +127,7 @@ export class GalaxyRoute {
 
   /** A fresh room or an interrupted transfer must never inherit the previous visit's inputs. */
   stop() {
+    this.chart?.focus.release();
     this.desired = this.queued = false;
     this.progress = 0;
     this.camera = null;
@@ -196,6 +201,7 @@ export class GalaxyRoute {
       ) ||
       (pressed[1] && !previous[1]);
     const wasActive = this.active;
+    const wasOpening = this.desired;
     if (!wasActive) {
       if (!atTable(run.p) || menuChoice || cancel) {
         this.queued = false;
@@ -231,11 +237,15 @@ export class GalaxyRoute {
       } else if (back) this.change(shell, false);
     }
     shell.bindings = pressed;
-    const duration = dwell + reveal;
-    const full = this.full;
-    const amount = shell.prefs.steady ? duration : dt;
-    this.progress = clamp(this.progress + (this.desired ? amount : -amount), 0, duration);
-    if (!full && this.full) this.chart!.map.step(now, this.size, [], shell.prefs.steady);
+    // Keep the viewed planet and its animation live through the return. Only the
+    // settled chart owns input, even when the opening is interrupted halfway.
+    const advance = wasActive && wasOpening === this.desired ? dt : 0;
+    const wasFull = this.full;
+    if (!wasFull) this.chart!.map.step(now, this.size, [], shell.prefs.steady);
+    this.progress = shell.prefs.steady
+      ? Number(this.desired)
+      : clamp(this.progress + advance / (this.desired ? enterSeconds : -exitSeconds));
+    if (!this.active || (this.full && !wasFull)) this.chart!.focus.release();
     // Even on the last frame, the closing press belongs to the chart.
     return true;
   }
@@ -257,34 +267,40 @@ export class GalaxyRoute {
     tablePrompt(ctx, screen, mode, label);
   }
 
-  /** During the short camera move only the ship is visible. The map then owns the native
-   * swapchain so its type and markers retain display resolution, even on a high-DPI phone. */
-  draw(layers: Layers, stamps: Stamps, shell: Shell, screen: Screen) {
+  /** The same chart fills the projected pane and the native display. Only a
+   * moving lens needs the bridge underneath and a temporary chart surface. */
+  draw(layers: Layers, stamps: Stamps, shell: Shell, screen: Screen, foreground?: (lens: Camera) => void) {
     const run = shell.run;
     if (!this.active || !this.chart || !run) return false;
     if (vesselAccess(run) !== 'command' || run.dead || shell.paused || shell.route) {
       this.stop();
       return false;
     }
-    const { width, height } = screen;
+    const { map, focus } = this.chart;
     const ctx = layers.ctx;
-    ctx.clearRect(0, 0, width, height);
-    let veil: number;
+    ctx.clearRect(0, 0, screen.width, screen.height);
+    const drawChart = (target: GPUTexture) => map.draw(target, this.size, shell.prefs.steady, stamps());
     if (this.full) {
-      this.chart.map.draw(layers.chart(stamps), this.size, shell.prefs.steady, stamps());
-      veil = 1 - ease((this.progress - dwell) / reveal);
+      drawChart(layers.chart(stamps));
       this.pad.draw(ctx, screen);
-    } else {
-      const lens = chartLens(this.camera ?? { ...run.p, fov: 1.04 }, this.progress / dwell);
-      Keel.show(lens, shell.prefs.steady ? 0 : run.t, layers.bridge, run.profile.planet);
-      layers.draw({ screenHidden: true, bridgeHidden: false }, stamps);
-      veil = ease((this.progress - dwell + 0.12) / 0.12);
+      return true;
     }
-    if (veil > 0) {
+    const eye = this.camera ?? { ...run.p, fov: 1.04 };
+    const lens = chartLens(eye, this.progress);
+    Keel.show(lens, shell.prefs.steady ? 0 : run.t, layers.bridge, run.profile.planet);
+    layers.draw({ screenHidden: true, bridgeHidden: false }, stamps);
+    const pane = chartPane(eye, lens, screen, this.progress);
+    if (pane) focus.draw(layers.chart(stamps), pane, drawChart, stamps());
+    if (foreground && this.progress < 0.28) {
       ctx.save();
-      ctx.globalAlpha = veil;
-      ctx.fillStyle = '#05121b';
-      ctx.fillRect(0, 0, width, height);
+      ctx.globalAlpha = 1 - ease(this.progress / 0.28);
+      foreground(lens);
+      ctx.restore();
+    }
+    if (this.progress < 0.19) {
+      ctx.save();
+      ctx.globalAlpha = 1 - ease(this.progress / 0.19);
+      tablePrompt(ctx, screen, shell.touchMode ? 'touch' : shell.padMode ? 'pad' : 'keys', 'GALAXY MAP');
       ctx.restore();
     }
     return true;

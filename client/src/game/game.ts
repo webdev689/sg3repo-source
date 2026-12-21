@@ -17,7 +17,7 @@ import { Arms, Crew, Hostiles, Raum, Wreck } from '../mission/scene/elsewhere.ts
 import type { Film } from '../mission/scene/frame.ts';
 import { loadRescueCarry } from '../mission/crew/rescueCarry.ts';
 import { prepareWrist } from '../mission/scene/wristArt.ts';
-import { paint } from '../mission/scene/paint.ts';
+import { deckForeground, paint } from '../mission/scene/paint.ts';
 import { REF_SCREEN, screenOf } from '../mission/scene/screen.ts';
 import { AccountLink, TooManyTries } from '../net/accounts.ts';
 import { placeOf } from '../net/address.ts';
@@ -325,7 +325,7 @@ export async function runGame(
         const profile = shell.profile;
         if (!home.active) {
           galaxy.glass(shell, last ?? 0);
-          if (galaxy.draw(layers, stamps, shell, screen)) {
+          if (galaxy.draw(layers, stamps, shell, screen, deckForeground)) {
             if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
             return;
           }

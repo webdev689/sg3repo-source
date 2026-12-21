@@ -310,3 +310,10 @@ export function paint(frame: Frame): Shown {
   if (s === 'history' || s === 'create') shown.portrait = true;
   return shown;
 }
+
+// While borrowing the last rendered deck camera the room keeps ticking. Keep
+// the same commander and corner shading until the lens clears the player.
+export function deckForeground(eye: Camera) {
+  if (outsideView) drawDeckPlayer(eye);
+  vignette(0.52);
+}
