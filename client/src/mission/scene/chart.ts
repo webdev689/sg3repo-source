@@ -134,7 +134,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     disc(px, py, 16 + 115 * sweep, 'rgba(123,235,223,' + 0.3 * (1 - sweep) + ')', true);
   }
   const next = stops[active];
-  if (next) {
+  if (next?.path.length) {
     ctx.beginPath();
     ctx.moveTo(across(p.x), down(p.z));
     for (const [x, z] of next.path) ctx.lineTo(across(x), down(z));
@@ -197,6 +197,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       threat(x, y);
     }
   stops.forEach((s, i) => {
+    if (!s.done && !s.path.length) return;
     const { x, y, angle } = pin(project, [p.x, p.z], s.done ? [[s.x, s.z]] : s.path);
     if (angle !== undefined) {
       // Only the followed route gets a continuation arrow. Two separate
@@ -346,7 +347,10 @@ export function chart(w: Wrist) {
   const pinned = stops.length === 2 && tracked >= 0 && !!stops[tracked] && !stops[tracked].done;
   const active = pinned
     ? tracked
-    : stops.reduce((best, s, i) => (s.done || (best >= 0 && stops[best]!.distance <= s.distance) ? best : i), -1);
+    : stops.reduce(
+        (best, s, i) => (!s.path.length || (best >= 0 && stops[best]!.distance <= s.distance) ? best : i),
+        -1,
+      );
 
   const phase = rescueStep(run);
   const route = phase === 'carry' || phase === 'aid' ? ice : pinned ? glow : amber;
@@ -373,7 +377,7 @@ export function chart(w: Wrist) {
     text(s.title, x + 45, y + 24, 14, paper, 'left', 'Space');
     const detail =
       run.step === 'pad' && pair && sel ? (pinned ? 'Tracking' : completed ? 'Remaining' : 'Nearest') : s.hint;
-    const dist = (phase ? s.distance.toFixed(1) : Math.ceil(s.distance)) + ' m';
+    const dist = s.path.length ? (phase ? s.distance.toFixed(1) : Math.ceil(s.distance)) + ' m' : '—';
     ctx.font = '11px DM,monospace';
     const space = width - 58 - (s.done ? 0 : ctx.measureText(dist).width + 8);
     const size = Math.min(11, (11 * space) / Math.max(1, ctx.measureText(detail).width));

@@ -11,6 +11,8 @@ mod deployment;
 mod movement;
 mod strafe;
 
+pub(crate) use movement::{RADIUS, STRAFE_PACE, WALK_PACE};
+
 const READY: f64 = 0.68;
 const MUZZLE: f64 = 1.42;
 // A shoulder-fired rifle needs working space. Give the guard a wider margin to
@@ -294,3 +296,6 @@ impl Run {
         self.rifle_move(foe, gun, dt);
     }
 }
+
+#[cfg(test)]
+mod rally_tests;

@@ -10,8 +10,8 @@ and holds no path of the machine that built it.
 ## Why
 
 A module that imports nothing reaches no clock, no random number and nothing of its host, so what it computes is the
-same everywhere ([[The Rules Agree to the Bit]]). A budget of about twice its size when set shows at once when a
-change drags in more than it needs ([[Claude Builds the Core Architecture From No Shores, Better Than It Was]]).
+same everywhere ([[The Rules Agree to the Bit]]). A budget a little above its size shows at once when a change drags
+in more than it needs ([[Claude Builds the Core Architecture From No Shores, Better Than It Was]]).
 The modules ship in the public page: a path from the builder's home would publish their user name, and would make the
 bytes differ from one machine to the next.
 

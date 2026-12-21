@@ -30,6 +30,8 @@ pub struct Run {
     pub breach_at: Option<f64>,
     pub turbine_at: Option<f64>,
     pub fall_at: Option<f64>,
+    pub(crate) yard_route_until: f64,
+    pub(crate) routing: Option<alloc::boxed::Box<crate::foes::routing::Routes>>,
     pub damage: crate::destruction::Damage,
     pub profile: Profile,
     /// The shell's `saved`: the last file saved, normalized, which the crossing resumes. Practice never touches it.
@@ -162,6 +164,8 @@ impl Run {
             breach_at: None,
             turbine_at: None,
             fall_at: None,
+            yard_route_until: 0.,
+            routing: None,
             damage: crate::destruction::Damage::default(),
             paused: false,
             marks: Vec::new(),

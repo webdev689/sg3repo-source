@@ -41,7 +41,7 @@ pub struct Wall {
     pub kind: Structure,
 }
 impl Wall {
-    const fn bounds(self) -> Bounds {
+    pub(crate) const fn bounds(self) -> Bounds {
         Bounds { x: self.x, z: self.z, wx: self.w * 0.5, wz: self.depth * 0.5, high: self.high }
     }
     fn present(self, run: &Run) -> bool {
