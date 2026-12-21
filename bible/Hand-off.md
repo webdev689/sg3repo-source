@@ -14,6 +14,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[Game Design]] specifies three traits. Keep the live record intact until the owner resolves the difference.
   The ID separates injury history, fitted bionics, active effects and training. Debrief settles new injuries
   and service points. Both experience bars show progress within the current service rank.
+- **The pause pack** ([[An Item Says What It Does Anywhere, and the Wallet Is the Commander's]]): items say what they
+  do in any mission, and the wallet is on the Commander tab alone. Other item texts still name the Hollow Orbit's
+  places (the empty weapon slot's supply rack, the Gatling's vault).
 - **The navmesh port is taken out** ([[The Navmesh Port Is Taken Out]]): the wreck's foes keep ChatGPT's own
   pathing, and the owner is talking it over with ChatGPT.
 - **ChatGPT's interface UI 01 to 09 is in**: the field HUD (portrait, vitals, compass, weapon, buffs, Utility and

@@ -91,15 +91,7 @@ export const pauseStyle = `
 #pause .pBio{display:grid;grid-template-columns:1fr 1fr;padding:.78em var(--p);border-bottom:1px solid var(--line);gap:.94em}
 #pause .pBio>div{display:grid;gap:.24em;font:1em Space}
 #pause .pBio>div+div{padding-left:.94em;border-left:1px solid var(--line)}
-#pause .pBio span,#pause .pWallet th{font:.86em var(--small);color:var(--muted);text-transform:uppercase;letter-spacing:.045em}
-#pause .pWallet{font:1em/1.2 var(--small);width:calc(100% - 2 * var(--p));margin:.55em var(--p) .75em;border-collapse:collapse}
-#pause .pWallet :is(th,td){padding:.18em 0;text-align:right;font-weight:400}
-#pause .pWallet th:first-child{text-align:left}
-#pause .pWallet tbody th{color:var(--text);font:1em Space;text-transform:none;letter-spacing:0}
-#pause .pWallet svg{vertical-align:middle;width:1.28em;height:1.28em;margin-right:.48em}
-#pause .pWallet td{padding-left:.28em;overflow-wrap:anywhere}
-#pause .pWallet td:first-of-type{color:var(--gold)}
-#pause .pWallet td:nth-of-type(2){color:var(--ice)}
+#pause .pBio span{font:.86em var(--small);color:var(--muted);text-transform:uppercase;letter-spacing:.045em}
 #pause .pDetails{display:grid;gap:.67em;padding:var(--p)}
 #pause .pDetails>div{display:flex;justify-content:space-between;align-items:center;text-align:right}
 #pause .pDetails span{font:.92em var(--small);text-transform:uppercase;color:var(--muted)}
@@ -146,6 +138,7 @@ export const pauseStyle = `
 #pause .pSlot .pLoot i{width:.2em;height:.43em;transform:skewX(-14deg);background:currentColor;box-shadow:0 1px #000}
 #pause #itemInfo .pLoot{height:2.75em;aspect-ratio:1}
 #pause #itemInfo .pLoot i{display:none}
+#pause #itemInfo .pFrag{height:2.75em;width:auto}
 #pause .pSlot b{font:.96em/1 var(--small);position:absolute;top:.3em;right:.3em;background:#08131fe8;padding:.06em .22em;color:var(--text)}
 #pause .pGrid:has(>:nth-child(7)){flex:1.5;min-height:8em}
 #pause .pGrid:has(>:nth-child(7)) .pSlot span{display:none}
@@ -241,8 +234,6 @@ export const pauseStyle = `
  #pause header{height:3.44em}
  #pause .pHead{padding:.46em .68em;gap:.62em}
  #pause #pauseFace{width:3.8em}
- #pause .pWallet{margin-block:.39em .52em}
- #pause .pWallet :is(th,td){padding-block:.1em}
  #pause .pBio{padding-block:.58em}
  #pause .pGear,#pause .pGrid{gap:.39em}
  #pause .pGear{min-height:9.96em}
@@ -286,7 +277,6 @@ export const pauseStyle = `
  #pause .pInspect{padding-block:.38em}
  #pause .pInspect{min-height:3.65em}
  #pause .pBio{font-size:.91em}
- #pause .pWallet{font-size:.92em}
  #pause .pGunName strong{font-size:1.34em}
  #pause .pTab{height:2.08em;font-size:1.25em}
  #pause .pGrid:has(>:nth-child(7)){min-height:5.6em}
@@ -296,8 +286,6 @@ export const pauseStyle = `
 @media(max-width:720px){
  #pause .pLocation{display:none}
  #pause nav kbd{display:none}
- #pause .pWallet{font-size:.94em}
- #pause .pWallet td{font-size:.96em}
  #pause .pGunLabel{letter-spacing:0}
  #pause .pTool{font-size:.92em}
  #pause .pTool:has(b){gap:.36em}
@@ -325,7 +313,6 @@ export const pauseStyle = `
  #pause .pPack{flex:auto;min-height:28.5em}
  #pause .pGear{min-height:11.5em}
  #pause .pDock{flex:none;height:clamp(10em,22dvh,19em)}
- #pause .pWallet{font-size:1.02em}
  #pause .pGrid{min-height:5.1em}
  #pause .pPack:has(.pDescription){min-height:30em}
  #pause .pGrid:has(>:nth-child(7)){min-height:9em}
@@ -367,7 +354,6 @@ export const pauseStyle = `
  #pause #pauseView0 .pHead{padding:.6em .8em;border-bottom:1px solid var(--line)}
  #pause .pHead h2{font-size:1.7em}
  #pause .pBio{padding-block:.65em}
- #pause .pWallet{margin-block:.58em}
  #pause .pPack{flex:auto;min-height:29em}
  #pause .pPack:has(.pGrid>:nth-child(7)){min-height:32em}
  #pause .pGear{min-height:12em}

@@ -259,11 +259,7 @@ test('outside missions a stale crew and equipment snapshot cannot expose the Sta
     const run = { ...state, primary, tags: 5, canOperate: true };
     assert.deepEqual(packItems(run), [], run.step);
     const html = pausedCard(run, freshPrefs(false), false, lead);
-    assert.doesNotMatch(
-      html,
-      /pauseTab0|pauseView0|Starfarer|sfCard|Vesper|packGrid|packAction|pWallet|gunrow/,
-      run.step,
-    );
+    assert.doesNotMatch(html, /pauseTab0|pauseView0|Starfarer|sfCard|Vesper|packGrid|packAction|gunrow/, run.step);
     for (const index of [1, 2, 3]) assert.ok(html.includes('id="pauseTab' + index + '"'), run.step);
     assert.match(html, /id="continue"/);
   }
@@ -556,7 +552,7 @@ test('the field pack and debrief ignore retired stock without converting it to m
   assert.doesNotMatch(menu, /Extract to secure/);
   assert.match(menu, /6 stacks/);
   assert.match(pauseView(menu, 1), /Credits <b>12,135<\/b>.*Alloy <b>87<\/b>.*Shards <b>0<\/b>/);
-  assert.match(menu, /Shards<\/th><td>0<\/td><td>—<\/td>/);
+  assert.doesNotMatch(pauseView(menu, 0), /Wallet/, 'the Commander tab holds the wallet');
   assert.deepEqual(
     loot.slice(0, 4).map((item) => [item.name, item.count]),
     [
@@ -568,13 +564,11 @@ test('the field pack and debrief ignore retired stock without converting it to m
   );
   assert.equal(loot.at(-1)?.name, 'Common Medpatch');
   assert.equal(items.find((item) => item.id === 'Beacon')?.detail, 'Boost pack · Armed · Tap Q to throw.');
-  assert.match(pausedCard(run, freshPrefs(false)), /Credits<\/th><td>12,135<\/td><td>317<\/td>/);
   assert.deepEqual(packItems({ ...run, step: 'orbit' }), []);
   const debrief = completeCard(1, false, bank);
   assert.match(debrief, /Credits <strong>12,135<\/strong>.*Alloy <strong>87<\/strong>.*Medpatch <strong>3<\/strong>/);
   assert.doesNotMatch(debrief, /plate/i);
   assert.doesNotMatch(completeCard(1, true, bank), /pRecovered/);
-  assert.doesNotMatch(pausedCard({ ...run, practice: true }, freshPrefs(false)), /pWallet/);
   assert.deepEqual(packItems({ ...run, drill: true }), []);
 });
 
@@ -716,10 +710,7 @@ test('the campaign and Relay use the same Commander record and keep the field lo
   const profile = { look, origin: 3, path: 1, bank };
   const run = pausedAt('pad', { commanderLook: look, origin: 3, path: 1, alias: 'Kestrel', commandBank: bank });
   const campaign = pausedCard(run, freshPrefs(false), false, lead, record);
-  assert.match(
-    pauseView(campaign, 0),
-    /Credits<\/th><td>1,000<\/td>.*Alloy<\/th><td>32<\/td>.*Shards<\/th><td>18<\/td>/,
-  );
+  assert.doesNotMatch(pauseView(campaign, 0), /Wallet/, 'the Commander tab holds the wallet');
   const relay = relayCard(lead, { ...equipped(), command: { profile, record } }, true);
   for (const html of [campaign, relay]) {
     const view = pauseView(html, 1);
@@ -775,4 +766,11 @@ test('the Commander ID uses the authored wardrobe and both menus share the persi
   assert.equal(nextPiece('outfit', 3, -1), 1);
   assert.equal(nextPiece('outfit', 4, 1), 0);
   assert.equal(nextPiece('headset', 0, -1), 3);
+});
+
+test('the grenade inspected in the pack keeps the size of its neighbours, never the panel width', () => {
+  const frag = fieldInventory({ ...pausedAt('boss'), frags: 2 }).equipment.find((item) => item.id === 'Frag');
+  assert.match(inspectItem(frag!), /class="pFrag"/);
+  // An svg with no height of its own fills its box across: 80% of the panel's undefined height gives it none.
+  assert.ok(pauseStyle.includes('#pause #itemInfo .pFrag{height:2.75em;width:auto}'));
 });

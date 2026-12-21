@@ -439,7 +439,7 @@ export function pausedCard(
     )
     .join('');
   const content = [
-    field ? inventory(run, person, command.record) : '',
+    field ? inventory(run, person) : '',
     commanderPanel(command, run),
     socialPanel(),
     pauseSettings(run, prefs, touchScreen),
