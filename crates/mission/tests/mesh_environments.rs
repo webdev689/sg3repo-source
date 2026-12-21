@@ -6,7 +6,7 @@ use mission::foes::mesh::{
     APRON_BOUNDS, Apron, ApronChanges, BOUNDS, Body, VESSEL_BOUNDS, Vessel, Wreck, apron_colliders, at, colliders,
 };
 use mission::navigation::{Block, Bounds, Cell, Collider, Flow, Stream, Terrain, TileMap, Travel};
-use mission::{Command, Step, deck};
+use mission::{Command, Held, Step, deck};
 
 fn surface(bounds: Bounds, body: Body) -> Stream {
     let mut stream = Stream::new(TileMap::new(bounds, body.agent(), 16).expect("valid geometry"));
@@ -32,12 +32,33 @@ fn the_keel_is_walkable_through_both_thresholds_and_around_its_fixtures() {
     let route = path(map, [0., -6.15, 0.], [0., 16., 0.]).expect("from the orbit spawn to the forward bay");
     assert!(route.iter().any(|point| point[1].abs() < 0.2));
     assert!(map.cell([-5.781, -8.66, 0.]).is_none());
+    assert!(map.cell([0., -11.8, 0.]).is_none(), "the chart pedestal");
+    for (x, z) in
+        [(0., -16.7), (-4.8, -13.34), (4.8, -13.34), (-3.18, -8.27), (-1.78, -7.40), (1.78, -7.40), (3.18, -8.27)]
+    {
+        path(map, [0., -6.15, 0.], [x, z, 0.]).expect("bridge windows and transmat wells reachable from the passage");
+    }
     for y in 0..map.height() {
         for x in 0..map.width() {
             if let Some([east, north, _]) = map.centre(Cell { x, y, layer: 0 }) {
                 assert!(deck::walk(east, north), "deck collision at {east}, {north}");
             }
         }
+    }
+}
+
+#[test]
+fn the_orbit_tick_stops_at_the_glass_and_slides_round_it_in_either_direction() {
+    for side in [-1., 1.] {
+        let mut rig = Rig::kestrel(PLAIN);
+        rig.start(Step::Orbit);
+        rig.ticks(90, Held { z: 1., ..IDLE });
+        assert!((rig.run.player.z + 9.89).abs() < 1e-9);
+        rig.ticks(12, Held { x: side, z: 1., ..IDLE });
+        let pilot = rig.run.player;
+        assert!(pilot.x * side > 0.25 && pilot.z < -9.89);
+        assert!(deck::walk(pilot.x, pilot.z));
+        assert!((libm::hypot(pilot.x, pilot.z + 11.8) - 1.91).abs() < 1e-9);
     }
 }
 

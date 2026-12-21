@@ -1,7 +1,7 @@
 //! A tick: the look and the acts it carries, then logic.js's `tick(dt, i)` at a fixed 60 Hz, and `motion(dt, i)`,
 //! which moves the player through the deck, the yard or the bay.
 
-use crate::deck::walk;
+use crate::deck;
 use crate::events::{Held, Input};
 use crate::maths::{angle, clamp, hypot, max, min, mix, unit};
 use crate::parts::Action;
@@ -371,8 +371,7 @@ impl Run {
         let beacon = !self.profile.drill && matches!(self.step, Step::Throw | Step::Inbound | Step::Heavy);
         let me = &self.player;
         if self.step == Step::Orbit {
-            let x = if walk(x, me.z) { x } else { me.x };
-            (x, if walk(x, z) { z } else { me.z })
+            deck::slide((me.x, me.z), x, z)
         } else if outside {
             let x = clamp(x, -APRON_HALF_WIDTH, APRON_HALF_WIDTH);
             (x, clamp(z, APRON_FAR, apron_limit(x)))

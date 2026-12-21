@@ -20,6 +20,11 @@ code:
   - client/src/mission/scene/burst.ts
   - client/src/mission/scene/screen.ts
   - client/src/mission/keel/keel.ts
+  - crates/mission/src/deck.rs
+  - client/src/mission/keel/renderer.ts
+  - tools/stargrim/derive_bridge.py
+  - tools/stargrim/bake_conquest_bridge.py
+  - tools/stargrim/bake_conquest_worlds.py
   - tools/stargrim/derive_keel.py
   - tools/stargrim/mission_deck.py
   - client/src/mission/render/g.ts
@@ -137,10 +142,14 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   canvas.
 - **The Keel** (`mission/keel/`), ChatGPT's Keel Yard whole over WebGPU: the account screen's ship, the crossing's
   close broadside, and the deck at the meeting and in orbit, drawn at the world's size under the 2D layer.
-  Its ships come from [[The Art]], drawn out of the reference's script by `tools/stargrim/derive_keel.py`; the walk
-  on its deck is the rules' (`tools/stargrim/mission_deck.py` writes its blocks). The scene is drawn upside down so
-  edges break as the reference's do. The atlases match the reference exactly; drawn frames differ in at
-  most 0.24% of pixels, each alone.
+  The hull, passage, Operations and hangar use the original meshes from `tools/stargrim/derive_keel.py`.
+  The command bay uses the round bridge from Conquest WebGPU 2.1. Its aft hatch opens into the existing
+  passage between transmat pads 02 and 03. The table sits at vessel z = −11.8 m. Its glass reads the
+  Keel's `screenMap` pane at the original aspect ratio. The windows follow [[Location Skies]].
+  `tools/stargrim/derive_bridge.py` supplies the mesh, Keel Yard atlas and Conquest world atlas through
+  [[The Art]]. The deck and bridge share the Keel's depth and lighting targets. The room's `deck.rs`
+  and the camera clearance checks follow the circular rail, table and opening. They keep the passage
+  and rear furniture from `tools/stargrim/mission_deck.py` and exclude the former command fixtures.
 - **One way to draw** (`mission/render/`). Every part draws through `G`, the reference's own calls (`tri`, `quad`,
   `box`, `rod`, `tile`, `sprite`, `glow`), over WebGPU in place of its WebGL 2: the same 32-byte vertex, the same
   lighting on the CPU, five modes, cached and streamed batches, and two passes, opaque with depth, then glow added

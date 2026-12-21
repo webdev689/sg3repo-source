@@ -66,7 +66,7 @@ must be outside the checkout. Never replace an existing stage in place.
 npm ci
 cargo xtask schema
 cargo xtask wasm
-python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 firstlights armory master aftermath motion vehicle
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 firstlights armory master aftermath motion vehicle keel conquest
 python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
 python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
@@ -77,7 +77,12 @@ a human scream from source and checks each against the hash in `client/src/platf
 uses Python 3.11 or later. If NumPy 2.3.5 and SciPy 1.17.0 are missing, the importer installs those
 versions in a temporary virtual environment. For an offline build, install them in your active
 environment first. A deploy missing only these sounds can render them without the kit download.
-For offline use, keep the eight packs above or their verified delivery volumes in `../sg3-packs` and omit
+The bridge uses the Keel Yard and Conquest v3 packs from volume 4. The importer runs the bridge and
+world bakes with Node and Pillow 13.0.0. Install that Pillow version before working offline. To regenerate
+just the three bridge files from a stage containing the unpacked `keel` and `conquest` directories, run
+`python3 -B tools/stargrim/derive.py ../sg3-reference-v15 --only bridge`.
+
+For offline use, keep the listed packs or their verified delivery volumes in `../sg3-packs` and omit
 `--fetch`. The art tool takes the Sentry rig, combat poses and palms from the 1.84.0 master. Traversal v5
 supplies the Boost Pack and movement tracks. Deaths v2 supplies reactions and sound, and Panther v13
 supplies the vehicle mesh and paint. The deployment can fetch missing packs into its external cache. To verify the joint
@@ -109,6 +114,10 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
 - Verify the five door contacts, quiet tag recovery and safe playback distance. Confirm jumps, ledge grabs,
   slides, boost, impacts and interrupted reloads. Skip into the transfer and walk into Sol Court. Check the
   vessel round trip and the sky at both locations. Check the returning commander separately.
+- On the Iron Vow, walk around the glass table to both side windows and the bow. Turn back to face the
+  four numbered transmat pads. Pass between 02 and 03, check the crew console and reach the hangar rail.
+  Return through the same opening. Switch camera sides beside the table and the door. Verify the glass
+  shows the Keel chart, the windows follow the current planet and the exterior still draws alone.
 - On the apron, try each relay first. Stand behind a panel, break it and check the exposed line of sight.
   Step across a rifleman's locked aim and verify the rounds pass behind you. Try a head shot, a leg hit,
   an explosion and a follow-up shot during a crawl. Check that the rifle keeps falling after the follow-up.

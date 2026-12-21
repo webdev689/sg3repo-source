@@ -118,6 +118,29 @@ test('drill and orbit cameras use their own hulls where campaign passage coordin
   assert.equal(cameraClearance(orbit, at(0, -6.15), at(0, -3)), 1);
   close(cameraClearance(orbit, at(0, 3), at(-3, 3)), 1.75 / 3);
   close(cameraClearance(orbit, at(0, 4), at(0, 4, 4)), (3.23 - 0.15 - 1.62) / (4 - 1.62));
-  const table = { x: 0, z: -11.3, w: 2.86, d: 1.57 };
-  close(deckClearance(at(0, -9), at(0, -12), [table]), (2.3 - 0.785 - 0.15) / 3);
+  const console = { x: 2.65, z: 0, w: 1.21, d: 3.844 };
+  close(deckClearance(at(0, 0), at(3, 0), [console]), (2.65 - 1.21 / 2 - 0.15) / 3);
+});
+
+test('the bridge boom clears the table, bow, side galleries and four transmat hoods', () => {
+  const orbit = room({ step: 'orbit' });
+  const limit = (from: ReturnType<typeof at>, to: ReturnType<typeof at>) => cameraClearance(orbit, from, to);
+  close(limit(at(0, -9), at(0, -12)), (2.8 - 1.83) / 3);
+  close(limit(at(-2, -10.3), at(2, -10.3)), (2 - Math.sqrt(1.83 ** 2 - 1.5 ** 2)) / 4);
+  close(limit(at(0, -15), at(0, -18)), (5.56 - 3.2) / 3);
+  for (const side of [-1, 1]) {
+    close(limit(at(3 * side, -11.8), at(6 * side, -11.8)), (5.56 - 3) / 3);
+    for (const [x, z] of [
+      [3.18, -8.27],
+      [1.78, -7.4],
+    ] as const) {
+      close(limit(at(side * x, z), at(side * x, z, 4)), (2.72 - 0.15 - 1.62) / (4 - 1.62));
+    }
+  }
+});
+
+test('the shoulder can pass through the open bridge entrance but cannot cross the side of its jamb', () => {
+  assert.equal(deckClearance(at(0, -8.26), at(0.77, -4.66), []), 1);
+  assert.equal(deckClearance(at(0, -4.66), at(0.77, -8.26), []), 1);
+  close(deckClearance(at(0, -6.15), at(2, -6.15), []), 1.35 / 2);
 });

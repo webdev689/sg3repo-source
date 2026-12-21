@@ -1,5 +1,6 @@
 // The boom and the sight line start at the same eye. Both use the room's collision
 // surfaces. Only the boom needs a margin for the near plane and the decorative shell.
+import { BRIDGE_MOUTH, BRIDGE_Z } from '../../platform/vessel.ts';
 import { apron, height } from '../field/ground.ts';
 import { deckBlocks } from '../keel/keel.ts';
 import { runs, type Stop } from '../passages.ts';
@@ -277,14 +278,42 @@ function exterior(s: Sweep, run: Run, desired: Position) {
   }
 }
 
+// The annulus from deck.rs ends at the mouth of the old passage. Intersect the
+// full boom with the table and outer rail, including a chord with both ends clear.
+function bridge(s: Sweep) {
+  s.hall(BRIDGE_MOUTH, -5, 1.5, 3.15);
+  if (s.nearZ > BRIDGE_MOUTH) return;
+  const { eye, dx, dz, pad } = s;
+  const x = eye.x,
+    z = eye.z - BRIDGE_Z;
+  const length2 = dx * dx + dz * dz;
+  if (length2 > 0) {
+    const dot = x * dx + z * dz;
+    const cross = x * dz - z * dx;
+    const table = (1.68 + pad) ** 2 * length2 - cross * cross;
+    if (dot < 0 && table > 0) s.limit = min(s.limit, max(0, (-dot - Math.sqrt(table)) / length2));
+    const rail = (5.71 - pad) ** 2 * length2 - cross * cross;
+    if (rail >= 0) {
+      const exit = (-dot + Math.sqrt(rail)) / length2;
+      // The aft opening continues past the ring. Its jambs take over here.
+      if (exit >= 0 && eye.z + exit * dz < BRIDGE_MOUTH) s.limit = min(s.limit, exit);
+    }
+  }
+  // Conservative bounds for the scanner and the low canopies over the ±138° and ±158° transmat pairs.
+  s.box(-Infinity, Infinity, -Infinity, BRIDGE_MOUTH, Infinity, 4.06);
+  for (const side of [-1, 1]) {
+    s.box(3.54 * side - 1.08, 3.54 * side + 1.08, BRIDGE_Z + 2.85, BRIDGE_Z + 5, Infinity, 2.72);
+    s.box(1.98 * side - 0.98, 1.98 * side + 0.98, BRIDGE_Z + 3.9, BRIDGE_Z + 5.98, Infinity, 2.72);
+  }
+}
+
 // The Keel uses a separate coordinate system. Match deck.rs at both thresholds
 // and the crew terminal recess, keeping the lens below the pressure ribs.
 export function deckClearance(eye: Position, desired: Position, blocks: ReturnType<typeof deckBlocks>) {
   const s = new Sweep(eye, desired, radius);
   s.plane(eye.y, s.dy, 0, 0, 1);
-  s.box(-Infinity, Infinity, -Infinity, -17);
+  bridge(s);
   s.box(-Infinity, Infinity, 20.6065, Infinity);
-  s.hall(-17, -5, 6, 4.43);
   s.hall(5, 21, 8, 3.98);
   s.hall(-5, -2.2, 1.9, 3.23);
   s.hall(2.2, 5, 1.9, 3.23);
