@@ -7,7 +7,8 @@ use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, unit};
 use crate::parts::{Action, HitKind, Ordnance, Stain, Thrown};
 use crate::run::Run;
-use crate::tables::{Kind, RELEASE, STORES, Step};
+use crate::tables::{Kind, RELEASE, STORES};
+use crate::tick::{APRON_FAR, APRON_HALF_WIDTH, apron_limit};
 
 pub const GATLING: u32 = 1;
 pub const SUPPLY: u32 = 2;
@@ -52,12 +53,6 @@ impl Run {
         self.support.expires.map(|until| if until - self.t > 1e-8 { until - self.t } else { 0. })
     }
 
-    // The west aisle is clear of the central turbine and the demolition wall. The relay
-    // extends the vessel's link here, without requiring a trip through the well.
-    fn in_relay(&self) -> bool {
-        self.step == Step::Breach && (-13. ..=-5.).contains(&self.player.x) && self.near(RELAY[0], RELAY[1]) <= 6.5
-    }
-
     /// Slot numbers on the wrist are one-based. The pack links to the calling suit only.
     #[must_use]
     pub fn available_support(&self) -> [bool; 4] {
@@ -70,10 +65,11 @@ impl Run {
         {
             return [false; 4];
         }
-        let field = matches!(self.step, Step::Pad | Step::Siege);
+        let field = self.stage.field_support;
         let delay = self.cooldowns();
         [
-            self.step == Step::Throw || self.profile.drill && self.step == Step::Heavy,
+            // The practice range offers the heavy weapon's drop again once the first has landed.
+            self.stage.heavy || self.profile.drill && self.stage.heavy_landed,
             field && delay[1] == 0. && support.supplies.is_none(),
             field && delay[2] == 0. && support.strikes > 0,
             !self.profile.boost_pack && !self.profile.practice && !self.profile.drill && (field || self.in_relay()),
@@ -87,8 +83,7 @@ impl Run {
     pub(crate) fn disarm(&mut self) {
         if self.support.selected != 0 {
             self.support.selected = 0;
-            self.ordnance =
-                if matches!(self.step, Step::Throw | Step::Breach) { Ordnance::Locked } else { Ordnance::Spent };
+            self.ordnance = if self.stage.keep_ordnance { Ordnance::Locked } else { Ordnance::Spent };
         }
     }
 
@@ -130,7 +125,7 @@ impl Run {
         self.pose(Action::Throw);
         if slot == GATLING {
             self.note = None;
-            self.enter(Step::Inbound);
+            self.heavy_called();
         } else {
             let index = slot as usize - 1;
             self.support.expires[index] = self.t + COOLDOWN[index];
@@ -153,8 +148,7 @@ impl Run {
         let mut distance = clamp(20. + 24. * libm::sin(me.pitch), 4., 32.);
         while distance > 0. {
             let (x, z) = (me.x + distance * dx, me.z + distance * dz);
-            let back = if x.abs() > 2.5 { -89. } else { -86.7 };
-            if x.abs() <= 44. && (-141. ..=back).contains(&z) {
+            if x.abs() <= APRON_HALF_WIDTH && (APRON_FAR..=apron_limit(x)).contains(&z) {
                 let clear = || {
                     !self
                         .damage
@@ -207,7 +201,7 @@ impl Run {
     pub(crate) fn advance_beacon(&mut self, dt: f64, prev: f64) {
         // An uncommitted indoor cast loses its link when leaving the bay. A launched
         // beacon still resolves even if the caller moves out of range.
-        if self.support.selected == BOOST && self.step == Step::Breach && !self.in_relay() {
+        if self.support.selected == BOOST && self.stage.relay && !self.in_relay() {
             self.disarm();
         }
         if let Some(impact) = &mut self.support.impact {
@@ -224,7 +218,7 @@ impl Run {
             }
             self.support.flight = Some(flight);
             (flight.age, previous)
-        } else if self.step == Step::Inbound {
+        } else if self.stage.heavy_inbound {
             (self.age, prev)
         } else {
             return;
@@ -258,7 +252,7 @@ impl Run {
                 }
             } else {
                 self.shake = 0.19;
-                self.enter(Step::Heavy);
+                self.heavy_down();
             }
         }
     }

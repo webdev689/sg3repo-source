@@ -317,6 +317,13 @@ impl Run {
         (ground, slope, longitudinal)
     }
 
+    // The west aisle is clear of the central turbine and the demolition wall. The relay
+    // extends the vessel's link here, without requiring a trip through the well.
+    pub(crate) fn in_relay(&self) -> bool {
+        let [x, z] = crate::support::RELAY;
+        self.step == Step::Breach && (-13. ..=-5.).contains(&self.player.x) && self.near(x, z) <= 6.5
+    }
+
     pub(crate) fn bounce_wall(&self, flying: &mut Frag) -> f64 {
         if self.wall_at(flying.x, flying.z, 0.08) == 0. {
             return 0.;

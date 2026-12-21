@@ -117,6 +117,16 @@ impl Run {
         self.player.pitch = libm::atan2(0.5, self.near(0.0, -70.0));
     }
 
+    /// The heavy weapon's drop is called: it is on its way down.
+    pub(crate) fn heavy_called(&mut self) {
+        self.enter(Step::Inbound);
+    }
+
+    /// The heavy weapon's drop has landed, for the player to take.
+    pub(crate) fn heavy_down(&mut self) {
+        self.enter(Step::Heavy);
+    }
+
     /// `enter(next)`.
     pub fn enter(&mut self, next: Step) {
         let prev = self.step;
