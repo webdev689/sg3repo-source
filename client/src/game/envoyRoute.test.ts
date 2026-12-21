@@ -43,8 +43,12 @@ async function visit(step: 'orbit' | 'meeting' = 'orbit', online = false, market
     restore() {},
     clearRect() {},
     fillRect() {},
+    translate() {},
     scale() {},
     beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    closePath() {},
     arc() {},
     fill() {},
     stroke() {},
@@ -72,7 +76,17 @@ async function visit(step: 'orbit' | 'meeting' = 'orbit', online = false, market
     paints.length = 0;
     frame = undefined;
     home.step(shell, elapsed, events, choices);
-    home.draw(target, ctx);
+    home.draw(target, ctx, {
+      glyphs: new Proxy(
+        {},
+        {
+          get(_target, key) {
+            paints.push(String(key));
+            return undefined;
+          },
+        },
+      ),
+    });
     return frame;
   }
   function land() {
@@ -106,7 +120,7 @@ test('the Court opens the addressed envoy for a local commander or a connected v
       const closing = draw([key('Escape'), key('e')], [leave]);
       assert.ok(closing?.back && !closing.visitingEnvoy && !closing.use);
       assert.deepEqual(messages.slice(1), [null]);
-      assert.ok(paints.some((text) => text.includes('SOCIAL')));
+      assert.ok(paints.join('').includes('PAUSE'));
       assert.deepEqual(shell.take(), {});
       assert.equal(shell.paused, step === 'meeting');
       assert.ok(home.showsHome);

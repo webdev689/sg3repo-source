@@ -21,7 +21,7 @@ const blade = {
 const edge = edges(REF_SCREEN);
 
 test('the lower-right strip switches from quick/draw to blade bindings and back', () => {
-  const run = runAt('breach');
+  const run = runAt('breach', { context: 'deployment' });
   const bindings = (drawn: boolean, pad = false) =>
     fieldStrip(drawn ? { ...run, blade } : run, run.profile, edge, pad ? 'pad' : 'keys').cells.map((cell) => [
       cell.key,

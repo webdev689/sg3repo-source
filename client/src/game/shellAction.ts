@@ -5,7 +5,7 @@ import type { OrbitDialogue } from '../mission/dialogue.ts';
 import { withVolume } from '../platform/preferences.ts';
 import type { WristKey } from '../mission/wrist.ts';
 import { stageOf } from '../platform/introStage.ts';
-import { inMission } from '../platform/missionAccess.ts';
+import { pauseContext } from '../platform/missionAccess.ts';
 import type { MissionCommand } from '../rules/mission.ts';
 import type { Shell } from './shell.ts';
 import type { ShellOut } from './shellOut.ts';
@@ -27,7 +27,7 @@ const KEYED: Readonly<Record<string, MissionCommand>> = {
 export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue, key: string): void {
   const run = shell.run;
   if (!shell.initialized || !run) return;
-  if (key === 'i' && !inMission(run.step, run.profile.practice, run.profile.drill)) return;
+  if (key === 'i' && pauseContext(run, run.profile) !== 'deployment') return;
   if (key === 'i' && !shell.route && shell.playable()) return shell.togglePause();
   const stage = stageOf(run.step);
   if (key !== 'u' && !shell.route && shell.playable() && stage.screen !== 'hub') {

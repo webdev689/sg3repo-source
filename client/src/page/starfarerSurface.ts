@@ -10,10 +10,10 @@ export const starfarerSurface = `
  --rail:linear-gradient(90deg,#536a7e,#405366 55%,#263949);
  --grain:repeating-linear-gradient(0deg,#d3edfb05 0 1px,transparent 1px 3px)
 }
-#pause:has(#pauseView0,#pauseView1):before{background:radial-gradient(ellipse at 12% 0,#213344,transparent 60%),linear-gradient(135deg,#0c1825,#07101b 70%,#122335)}
-#pause:has(#pauseView0,#pauseView1) header{background:var(--grain),linear-gradient(115deg,#1e3346,#0e1c2b 45%,#15283a);box-shadow:inset 0 1px #c6e6ff44}
-#pause:has(#pauseView0,#pauseView1) nav{background:linear-gradient(#070f1a,#101f2e);border-color:#030811;box-shadow:0 1px #415466,0 .25em .6em #0106118c}
-#pause:has(#pauseView0,#pauseView1) :is(.pTab[aria-current],.pTab[aria-selected=true]){
+#pause:has(#pauseView3):before{background:radial-gradient(ellipse at 12% 0,#213344,transparent 60%),linear-gradient(135deg,#0c1825,#07101b 70%,#122335)}
+#pause:has(#pauseView3) header{background:var(--grain),linear-gradient(115deg,#1e3346,#0e1c2b 45%,#15283a);box-shadow:inset 0 1px #c6e6ff44}
+#pause:has(#pauseView3) nav{background:linear-gradient(#070f1a,#101f2e);border-color:#030811;box-shadow:0 1px #415466,0 .25em .6em #0106118c}
+#pause:has(#pauseView3) :is(.pTab[aria-current],.pTab[aria-selected=true]){
  background:linear-gradient(109deg,#ffc98217,transparent 74%),linear-gradient(#211f22,#493421);
  color:#ffdb96;text-shadow:0 2px 1px #100a04;box-shadow:inset 0 1px #bd915764,inset 0 -3px #ffcc79,inset 0 -.15em .54em #eca3441e
 }

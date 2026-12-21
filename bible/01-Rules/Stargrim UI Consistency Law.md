@@ -6,6 +6,8 @@ code:
   - client/src/platform/fonts.ts
   - client/src/platform/starfarer.ts
   - client/src/game/commanderPlates.ts
+  - client/src/game/courtHud.ts
+  - client/src/platform/missionAccess.ts
   - client/src/mission/arms/hud.ts
   - client/src/mission/arms/orbitalWrist.ts
   - client/src/mission/scene/hud.ts
@@ -46,6 +48,22 @@ Follow [[Stargrim Keeps Its Interface Consistent]] and [[Stargrim Reuse Law]] to
 
 Paths start at `client/src/`. Unqualified menu files are in `page/`. Keep Starfarer mission-only.
 Equipment shows Utility and Throw. Back and ordnance stay off that panel. Follow [[Terms]] for all labels and prompts.
+
+## Pause by location
+
+Use `platform/missionAccess.ts` for the pause snapshot, tab order, shortcuts and detail dialogs. Keep Pause
+reachable during play. Opening it must never require a character panel. Resume returns to the same place.
+
+| Location | Opens on | Other tabs |
+|---|---|---|
+| The Hollow Orbit, including its combat stages | Settings | None |
+| Sol Court, including the first visit | Commander | Social, Settings |
+| Vessel | Commander | Social, Settings |
+| Starfarer deployment | Starfarer | Commander, Social, Settings |
+
+A deployment must identify itself explicitly. Fighting in the intro, owning a recruit or carrying a weapon
+does not qualify. Keep hidden tabs out of keyboard and controller navigation, touch targets and restored
+dialogs. The Sol Court roster belongs to Social even when pause opens on Commander.
 
 ## How it is checked
 

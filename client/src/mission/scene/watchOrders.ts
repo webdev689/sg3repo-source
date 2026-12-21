@@ -1,4 +1,5 @@
 // The map reads the live mission's orders, including in-progress rescues and staged patrols.
+import { pauseContext } from '../../platform/missionAccess.ts';
 import { recorder } from './recorder.ts';
 import { rescueGuide, rescueStep, rescueStop } from './rescueGuide.ts';
 import { firstContact } from './contactHud.ts';
@@ -60,7 +61,9 @@ export function orders(): [string, Stop[], string, string] {
           ? 'Move clear to play the log.'
           : interact + '   Play recovered log'
         : interact + '   Recover the tag up close';
-    const hint = tag ? (kept ? 'See Starfarer / Service tags.' : 'Recovery is optional.') : 'Arrows point uphill.';
+    const recovered =
+      pauseContext(run, profile) === 'deployment' ? 'See Starfarer / Service tags.' : 'Service tag recovered.';
+    const hint = tag ? (kept ? recovered : 'Recovery is optional.') : 'Arrows point uphill.';
     return [travel.title, [stop(0, travel.z, travel.destination, travel.name + ' passage')], action, hint];
   }
   if (step === 'breach' || step === 'survivors' || step === 'pad') {

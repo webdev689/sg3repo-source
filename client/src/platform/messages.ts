@@ -208,11 +208,13 @@ export interface Fallen {
 
 /** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */
 export interface Paused {
+  /** Presentation route for this visit. Older snapshots have no deployment authority. */
+  readonly context?: 'intro' | 'city' | 'vessel' | 'deployment';
   /** Open the equipped weapon's effects on a direct HUD tap. */
   readonly inspectBuffs?: boolean;
   readonly kind: 'paused';
   readonly social?: SocialSnapshot;
-  /** The Social control in Sol Court opens this tab directly. */
+  /** An explicit request for Social, independent of the current roster snapshot. */
   readonly openSocial?: boolean;
   /** Local studio runs may read the crew desk's selected lead. Hosted rooms never read local crew. */
   readonly localCrew?: boolean;
@@ -224,7 +226,7 @@ export interface Paused {
   readonly alias: string;
   /** The commander's own saved appearance, separate from the member in the field. */
   readonly commanderLook?: Look;
-  /** True once the campaign has a named Commander with a confirmed history. */
+  /** Whether the current location allows the Commander to change outfits. */
   readonly canDress?: boolean;
   /** Award IDs from completed feats. An absent grant list means starter only. */
   readonly earnedGlyphs?: readonly number[];

@@ -83,6 +83,7 @@ function stageAt(step: string): MissionStage {
             : null,
     form: step === 'account' || step === 'create' || step === 'history' ? step : null,
     play: manual.includes(step),
+    field: (manual.includes(step) && step !== 'orbit') || one(step, 'awaken', 'emerge'),
     film,
     skippable: !!film && step !== 'eyes',
     cutIn: step === 'awaken',
