@@ -21,7 +21,7 @@ export type Stop = {
 
 function stop(x: number, z: number, title: string, hint: string, done = false): Stop {
   const path = done ? [] : profile.drill ? [[x, z] as Point] : passage(run, x, z);
-  const distance = routeLength(run, path);
+  const distance = profile.drill && !done ? near(x, z) : routeLength(run, path);
   return { x, z, title, hint, path, done, distance };
 }
 export function orders(): [string, Stop[], string, string] {

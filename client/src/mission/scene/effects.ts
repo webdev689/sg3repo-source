@@ -73,6 +73,7 @@ export function floorDamage() {
   for (const m of run.marks) {
     if (hypot(m.x - g.cam.x, m.z - g.cam.z) > 30) continue;
     const k = m.type;
+    if (prefs.blood === false && (k === 'ichor' || k === 'seep')) continue;
     // A fallen actor supplies its own pool on its landing frame. Keep the room stain
     // as a fallback when the body has left the roster, and for pods and ruptures.
     if (k === 'ichor' && run.host.some((e) => e.hp <= 0 && e.kind !== 'bulwark' && e.x === m.x && e.z === m.z))

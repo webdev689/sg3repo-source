@@ -63,6 +63,17 @@ test('what the game keeps is there when it comes back', async () => {
   assert.equal(await openStore(fakeIndexedDb(disk)).read('nothing kept'), undefined);
 });
 
+test('what another tab keeps is read, over what this one kept before', async () => {
+  const disk = new Map<string, unknown>();
+  const [first, second] = [openStore(fakeIndexedDb(disk)), openStore(fakeIndexedDb(disk))];
+  await first.keep('session', 'old');
+  await second.keep('session', 'new');
+  assert.equal(await first.read('session'), 'new');
+  const kept = first.keep('session', 'newest');
+  assert.equal(await first.read('session'), 'newest', 'a value on its way to the disk is read as kept');
+  await kept;
+});
+
 test('a browser with no IndexedDB, or one that refuses it, leaves the game playing, its values held until it closes', async () => {
   const refusing = {
     open: () => {

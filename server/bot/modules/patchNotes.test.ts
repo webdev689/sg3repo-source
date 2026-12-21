@@ -114,3 +114,22 @@ test("patch notes: a note's lines are a list shown as written, and cards fill me
     'no message past 6000 characters',
   );
 });
+
+test('patch notes: a post Discord does not answer is made the next minute; one it refuses is not tried again', async () => {
+  const bot = await standNotes();
+  bot.site.notes = [note(2, '2026-11-18T10:00:00Z')];
+  const answering = bot.context.rest.post.bind(bot.context.rest);
+  const fails = (status: number) => () =>
+    Promise.resolve({ ok: false, status, code: 0, down: status >= 500, message: 'no' } as const);
+  Object.assign(bot.context.rest, { post: fails(503) });
+  await bot.runAt(minuteOf(18));
+  Object.assign(bot.context.rest, { post: answering });
+  await bot.runAt(minuteOf(18, 12, 1));
+  assert.deepEqual(bot.titles(), [['Note 2']]);
+  bot.site.notes = [note(3, '2026-11-18T12:01:30Z'), ...bot.site.notes];
+  Object.assign(bot.context.rest, { post: fails(403) });
+  await bot.runAt(minuteOf(18, 12, 2));
+  Object.assign(bot.context.rest, { post: answering });
+  await bot.runAt(minuteOf(18, 12, 3));
+  assert.deepEqual(bot.titles(), [['Note 2']]);
+});

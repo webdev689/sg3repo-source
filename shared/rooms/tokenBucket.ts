@@ -1,5 +1,5 @@
 // How many messages one socket may send: an honest page sends one input a tick, 60 a second, in bunches when the
-// network holds some up. Far more is a flood, which the room takes before its next tick, so everyone's snapshots
+// network holds some up. Far more is a flood, which the room takes before its next tick, so everyone's answers
 // would wait behind it.
 
 /** Messages a second a socket earns: twice an honest page's. */

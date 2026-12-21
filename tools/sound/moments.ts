@@ -87,7 +87,8 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
 };
 
 /** Each effect the rules and the score name, but the soldiers' falls and Fletcher's pass, which play by their own
- *  paths, and the armory's, which play from its own art: each heard alone, as the rules ask it, for this long. */
+ *  paths, the armory's, which play from its own art, and `magout`, `husk`,
+ *  `down` and `skitterDown`, which are not measured yet: each heard alone, as the rules ask it, for this long. */
 export const EFFECT_SECONDS = 4;
 // prettier-ignore
 export const EFFECTS = [

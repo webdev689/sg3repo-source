@@ -77,7 +77,7 @@ fn project_world(world: vec3f, color: vec3f, st: vec2f) -> Varyings {
 
 @vertex fn world_vertex(@location(0) pos: vec3f, @location(1) color: vec3f, @location(2) st: vec2f) -> Varyings {
   var world=pos;
-  if(mode==2||mode==3){world+=frame.R*(st.x-.5)*color.x+vec3f(0.,(1.-st.y)*color.y,0.);}
+  if(mode==2){world+=frame.R*(st.x-.5)*color.x+vec3f(0.,(1.-st.y)*color.y,0.);}
   return project_world(world,color,st);
 }
 

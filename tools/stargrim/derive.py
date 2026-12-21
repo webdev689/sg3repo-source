@@ -42,7 +42,11 @@ def write(stage, name, files):
 
 def derive(stage, only=None):
     """Derives every deriver's files, or only those named in `only`, from the staged builds at `stage`."""
-    for name, make in derivers().items():
+    makers = derivers()
+    unknown = sorted(set(only or ()) - set(makers))
+    if unknown:
+        raise SystemExit(f"no deriver is named {', '.join(unknown)}: choose from {', '.join(makers)}")
+    for name, make in makers.items():
         if only is None or name in only:
             write(stage, name, make(stage))
 

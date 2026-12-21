@@ -5,8 +5,8 @@
   "main": "worker.ts",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
-  // The page needs an address for the art, and Stargrim has no route of its own yet. No preview addresses: there is
-  // one bucket, and each would serve it again.
+  // The page reaches the art at the Worker's own address, as stargrim.com routes none here.
+  // No preview addresses: there is one bucket, and each would serve it again.
   "workers_dev": true,
   "preview_urls": false,
   "r2_buckets": [{ "binding": "ART", "bucket_name": "stargrim-art" }],

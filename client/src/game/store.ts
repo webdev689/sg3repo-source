@@ -57,6 +57,9 @@ async function opened(factory: IDBFactory | undefined, patienceMs: number): Prom
  *  `patienceMs`. */
 export function openStore(factory: IDBFactory | undefined, patienceMs = STORE_PATIENCE_MS): Store {
   const held = new Map<string, unknown>();
+  // The keys whose last value has not reached the disk. Any other is read from the disk, where another tab may have
+  // kept a newer one.
+  const unwritten = new Set<string>();
   let database: Promise<IDBDatabase | null> | null = null;
   let told = false;
   const refused = (error: unknown): null => {
@@ -67,10 +70,9 @@ export function openStore(factory: IDBFactory | undefined, patienceMs = STORE_PA
   };
   // A read that failed or did not answer is not taken for nothing kept: the database is let go for the visit, so what
   // it keeps (a guest's only way back) is never written over by what this visit makes in its place.
-  const unread = (error: unknown): undefined => {
+  const unread = (error: unknown): void => {
     void database?.then((reachedDatabase) => reachedDatabase?.close());
     database = Promise.resolve(refused(error));
-    return undefined;
   };
   // A newer build in another tab asks to change the database: it is let go, so that tab is not blocked in turn, and
   // opened afresh at its next use, which this older build is refused, so it plays on with what it holds. One the
@@ -90,18 +92,19 @@ export function openStore(factory: IDBFactory | undefined, patienceMs = STORE_PA
   const reached = (): Promise<IDBDatabase | null> => (database ??= opened(factory, patienceMs).then(letGo, refused));
   return {
     async read(key) {
-      if (held.has(key)) return held.get(key);
-      const reachedDatabase = await reached();
-      if (!reachedDatabase) return undefined;
+      const reachedDatabase = unwritten.has(key) ? null : await reached();
+      if (!reachedDatabase) return held.get(key);
       try {
         const asked = settled<unknown>(reachedDatabase.transaction(TABLE).objectStore(TABLE).get(key));
         return await inTime(asked, patienceMs, 'the database did not answer a read in time');
       } catch (error) {
-        return unread(error);
+        unread(error);
+        return held.get(key);
       }
     },
     async keep(key, value) {
       held.set(key, value);
+      unwritten.add(key);
       const opening = reached();
       const reachedDatabase = await opening;
       if (!reachedDatabase) return;
@@ -109,6 +112,7 @@ export function openStore(factory: IDBFactory | undefined, patienceMs = STORE_PA
         const transaction = reachedDatabase.transaction(TABLE, 'readwrite');
         transaction.objectStore(TABLE).put(value, key);
         await written(transaction);
+        if (held.get(key) === value) unwritten.delete(key);
       } catch (error) {
         // A connection the browser closed without saying so is opened afresh at the next keep.
         if (error instanceof DOMException && error.name === 'InvalidStateError' && database === opening)

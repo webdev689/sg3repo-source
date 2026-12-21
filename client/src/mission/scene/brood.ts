@@ -58,6 +58,7 @@ export function brokenShell(e: Host, t: number) {
       g.quad(head, l, heel, r, '#6f1423');
     }
   }
+  if (prefs.blood === false) return;
   for (const b of e.drops ?? []) {
     const q = t - b.born,
       amber = b.amber;

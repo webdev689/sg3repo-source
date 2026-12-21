@@ -317,7 +317,7 @@ export class SpeechFocus {
 export function surge(current: string, track: Loop | null, intensity: Loop | null, t: number): void {
   if (current === 'pumps') return;
   if (!intensity) {
-    // The v3 battle loop carries its own percussion: lift the whole loop.
+    // A battle loop whose percussion is missing or still loading: lift the whole loop.
     if (!track || !['hunt', 'siege', 'bulwark'].includes(current)) return;
     const { gain, base } = track;
     gain.gain.cancelScheduledValues(t);

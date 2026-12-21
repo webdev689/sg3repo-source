@@ -70,6 +70,8 @@ test('preview markdown: headings, subtext, quotes, nested lists and code blocks,
     assert.ok(texts(box, 'dmd-p').includes('after'));
     const rest = drawn('>>> all\nof this\n> is quoted');
     assert.deepEqual(texts(rest, 'dmd-quote'), ['allof this> is quoted'], 'a quote holds no quote');
+    for (const end of ['\r\n', '\r', '\u2028'])
+      assert.deepEqual(tags(drawn(`- one${end}- two`)), ['UL', 'LI', 'LI'], 'any line end ends a line');
     assert.deepEqual(tags(drawn('# not a heading', { blocks: false })), [], 'a title reads inline marks alone');
   }));
 

@@ -47,8 +47,6 @@ export interface Over {
   readonly registry?: Registry;
 }
 
-/** Moves on every change to what the Worker answers, so a deploy can tell the new code is live. */
-export const BOT_VERSION = 'core1';
 /** A Worker isolate cannot hear the panel's saves, so it trusts a module's settings this long. */
 export const WORKER_CONFIG_KEEP_MS = 30_000;
 
@@ -120,7 +118,7 @@ async function answer(
   const nowS = Math.floor(nowMs / 1000);
   const registry = over.registry ?? REGISTRY;
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-  if (url.pathname === '/health') return json({ ok: true, version: BOT_VERSION, commit: String(env.BOT_COMMIT ?? '') });
+  if (url.pathname === '/health') return json({ ok: true, commit: String(env.BOT_COMMIT ?? '') });
   const context = workerContext(env, execution, () => over.nowMs ?? Date.now(), over);
   if (url.pathname === INTERACTION_PATH) return interactionRoute({ ...context, nowS, registry }, request);
   if (url.pathname.startsWith(MEDIA_PATH) && request.method === 'GET')

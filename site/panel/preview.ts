@@ -23,9 +23,6 @@ export function previewVars(context: FormContext): Record<string, string> {
     avatar: preview.me?.avatar ?? '',
     server_icon: preview.guildIcon ?? '',
     welcome_card: preview.cardUrl ?? '',
-    character: preview.me?.name || 'Member',
-    character_level: '5',
-    character_faction: 'The Skyrend',
   };
 }
 
@@ -171,7 +168,8 @@ function lineBlock(className: string, text: string, context: FormContext): HTMLE
 
 /** Lines of Discord's block markdown: headings, subtext, quotes (`>` a line, `>>>` the rest), lists and plain lines. */
 function linesInto(into: HTMLElement, text: string, context: FormContext, quotes: boolean): void {
-  const lines = text.split('\n');
+  // Every line end the list's pattern below stops at: one left in a line would hold the loop on it.
+  const lines = text.split(/\r\n?|[\n\u2028\u2029]/);
   let plain: string[] = [];
   const flush = (): void => {
     if (!plain.length) return;

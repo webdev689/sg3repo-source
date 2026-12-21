@@ -116,7 +116,7 @@ export async function runGame(
       : dialAlone(startRoom, platform.store);
   const said = { line: platform.say.bind(platform), outdated: platform.outdated.bind(platform) };
   let heardPrefs = platform.prefs;
-  // The settings last handed the link, which it joins the room with: the page's run is made with the same.
+  // The settings the run has, in the page as in the room: those its join carried, then each an act sets.
   let handed = optionsOf(heardPrefs ?? FIRST_PREFS);
   const link = openMissionLink(dial, handed, said, realClock);
   addEventListener('online', () => link.networkBack());
@@ -199,7 +199,7 @@ export async function runGame(
   };
 
   let started = false;
-  link.onStart(({ saved, seed }) => {
+  link.onStart(({ saved, seed, options }) => {
     // A run that had left the title goes on through the crossing to its file, as the opening's start does.
     const begin = started ? shell.goesOn : platform.begun;
     let file: unknown = null;
@@ -208,6 +208,7 @@ export async function runGame(
     } catch {
       // A file that is no JSON is none.
     }
+    handed = options;
     mission.make(file, handed, seed);
     const run = mission.state();
     if (!run) return;

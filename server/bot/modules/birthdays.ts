@@ -49,8 +49,13 @@ async function onCommand(context: BotContext, interaction: Interaction): Promise
   const guildId = String(interaction.guild_id);
   const userId = String(interaction.member?.user?.id ?? '');
   if (subcommandOf(interaction) === 'remove') {
+    // the day's role is still to be taken back: its row stays, with no day, until the clock has done so
     await context.database
-      .prepare('DELETE FROM birthdays WHERE guild_id = ? AND user_id = ?')
+      .prepare('DELETE FROM birthdays WHERE guild_id = ? AND user_id = ? AND role_on = 0')
+      .bind(guildId, userId)
+      .run();
+    await context.database
+      .prepare('UPDATE birthdays SET month = 0, day = 0, role_on = 1 WHERE guild_id = ? AND user_id = ?')
       .bind(guildId, userId)
       .run();
     return privateReply('Your birthday is no longer kept here.');
@@ -113,10 +118,17 @@ async function minute(context: BotContext): Promise<void> {
       .bind(guildId, today)
       .all<{ user_id: string }>();
     for (const row of ended.results) {
-      if (config.role)
-        await context.rest.del(`/guilds/${guildId}/members/${row.user_id}/roles/${textOf(config.role)}`, {
+      if (config.role) {
+        const taken = await context.rest.del(`/guilds/${guildId}/members/${row.user_id}/roles/${textOf(config.role)}`, {
           reason: 'Birthday over',
         });
+        // left for the next minute while Discord does not answer
+        if (!taken.ok && taken.down) continue;
+      }
+      await context.database
+        .prepare('DELETE FROM birthdays WHERE guild_id = ? AND user_id = ? AND month = 0')
+        .bind(guildId, row.user_id)
+        .run();
       await context.database
         .prepare('UPDATE birthdays SET role_on = 0 WHERE guild_id = ? AND user_id = ?')
         .bind(guildId, row.user_id)

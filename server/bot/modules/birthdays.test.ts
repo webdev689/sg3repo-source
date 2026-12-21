@@ -95,3 +95,21 @@ test("birthdays: the member is wished but not pinged where the server's setting 
   assert.equal(firstEmbed(wished).description, `Happy birthday, <@${TARGET}>!`);
   assert.deepEqual([wished.content, wished.allowed_mentions], [undefined, { users: [] }]);
 });
+
+test("birthdays: the day's role is taken back though the day was removed, or Discord was down, and the row then goes", async () => {
+  const bot = await stand({ channel: TEXT_CHANNEL, role: CAKE, hour: 9 });
+  await set(bot, 11, 18);
+  bot.clock.now = Date.UTC(2026, 10, 18, 9, 1);
+  await birthdaysModule.minute?.(bot.context);
+  const removal = { name: 'birthday', options: [{ type: 1, name: 'remove' }] };
+  await birthdaysModule.command?.(bot.context, interactionFrom(TARGET, removal), {});
+  assert.deepEqual(bot.world.state.members.get(TARGET), [CAKE]);
+  bot.clock.now = Date.UTC(2026, 10, 19, 0, 1);
+  const down: RestResult = { ok: false, status: 503, code: 0, down: true, message: 'down' };
+  await birthdaysModule.minute?.({ ...bot.context, rest: { ...bot.context.rest, del: () => Promise.resolve(down) } });
+  assert.deepEqual(bot.world.state.members.get(TARGET), [CAKE], 'Discord did not answer');
+  bot.clock.now += 60_000;
+  await birthdaysModule.minute?.(bot.context);
+  assert.deepEqual(bot.world.state.members.get(TARGET), []);
+  assert.equal(bot.database.raw.prepare('SELECT 1 FROM birthdays').get(), undefined, 'nothing is kept of them');
+});

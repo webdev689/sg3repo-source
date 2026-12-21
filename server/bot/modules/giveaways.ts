@@ -128,7 +128,7 @@ export interface GiveawayAsk {
 /** Start a giveaway and post its card. */
 export async function startGiveaway(context: BotContext, guildId: string, ask: GiveawayAsk): Promise<Outcome> {
   if (!ask.prize.trim()) return { ok: false, message: 'Name the prize.' };
-  if (!(ask.durationS > 0 && ask.durationS <= GIVEAWAY_MAX_S))
+  if (!(ask.durationS >= 60 && ask.durationS <= GIVEAWAY_MAX_S))
     return { ok: false, message: 'A giveaway runs from a minute to 60 days.' };
   if (!/^\d{5,25}$/.test(ask.channelId))
     return { ok: false, message: 'Name a channel, or set the default one in the panel.' };

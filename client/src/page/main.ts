@@ -28,9 +28,19 @@ else {
     if (event.data.kind === 'desktop') desktop?.ask(event.data.ask);
   });
   let host: PageHost | undefined;
-  const sound = new SoundHost((clock) => host?.post({ kind: 'clock', clock }));
+  let unloaded: string | null = null;
+  // An error that reaches the page is one the game's thread could not catch: its script did not load or run. It may
+  // come while the opening plays, and is kept until there is a host to say so. Handled here, it is not passed on to
+  // the page's window as one of the page's own.
+  game.addEventListener('error', (event) => {
+    event.preventDefault();
+    unloaded = event.message || 'its script did not load';
+    host?.faulted(unloaded, 'notLoaded');
+  });
+  const sound = new SoundHost();
   const start = (begun: boolean) => {
     host = play(canvas, notice, game, begun, sound, desktop);
+    if (unloaded !== null) host.faulted(unloaded, 'notLoaded');
   };
   if (new URLSearchParams(location.search).get('opening') === 'off') start(false);
   else void playOpening(document, start, matchMedia('(prefers-reduced-motion: reduce)').matches, sound);

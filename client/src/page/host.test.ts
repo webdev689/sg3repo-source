@@ -23,7 +23,6 @@ function hostWith(overrides: Partial<HostParts> = {}) {
     notice: { show: (line) => shown.push(line), clear: (line) => cleared.push(line) },
     sound: {
       run: () => undefined,
-      frame: () => undefined,
       hidden: () => undefined,
       close: () => done.push('close sound'),
     },
@@ -114,7 +113,7 @@ test('a start the game refuses shows its line, and its thread ends', async () =>
   host.heard({ kind: 'answer', id: 1, answer: { kind: 'refused', why: 'noAdapter' } });
   await settled();
   assert.deepEqual(shown, ['noAdapter']);
-  assert.deepEqual(done, ['terminate', 'close sound']);
+  assert.deepEqual(done, ['terminate', 'close sound', 'film false']);
 });
 
 test('a fault before the game has started stops it; after, it is shown once and the game goes on', async () => {
@@ -152,7 +151,7 @@ test('once the game has stopped its sound is shut and the page sends its thread 
     host.shown(true);
     assert.equal(host.frame(), false, 'the page asks for no more frames');
     assert.equal(posted.length, sent);
-    assert.deepEqual(done, ['terminate', 'close sound', 'reload']);
+    assert.deepEqual(done, ['terminate', 'close sound', 'film false', 'reload']);
   } finally {
     console.error = errors;
   }

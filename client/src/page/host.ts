@@ -34,7 +34,6 @@ export interface HostParts {
   readonly notice: { show(line: Line): void; clear(line: Line): void };
   readonly sound: {
     run(commands: readonly ScoreCommand[]): void;
-    frame(): void;
     hidden(hidden: boolean): void;
     close(): void;
   };
@@ -97,12 +96,11 @@ export class PageHost {
     if (!hidden && this.reloadOnShow) this.reloadIfAllowed();
   }
 
-  /** Each page frame: the input heard since the last sent, the pad read, the sound's clock told now and then.
+  /** Each page frame: the input heard since the last sent, and the pad read.
    *  Whether there will be another. */
   frame(): boolean {
     if (this.state === 'stopped') return false;
     this.sendInput(this.parts.pad());
-    this.parts.sound.frame();
     return true;
   }
 
@@ -225,6 +223,7 @@ export class PageHost {
     this.state = 'stopped';
     this.parts.game.terminate();
     this.parts.sound.close();
+    this.parts.film.play(false);
     this.input.stop();
     this.calls.stop(new Error(`the game stopped: ${line}`));
     this.parts.notice.show(line);

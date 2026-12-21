@@ -72,9 +72,6 @@ export class PageLink implements Platform {
         this.input.push(...message.events);
         if (message.pad !== undefined) this.pad = message.pad;
         return;
-      case 'clock':
-        this.sound.heardClock(message.clock);
-        return;
       case 'prefs':
         this.prefs = message.prefs;
         return;

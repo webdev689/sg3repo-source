@@ -12,12 +12,7 @@ export function perfLines(perf: PerfSaid | null, faults: number): string {
         `frame ${tenths(perf.frameMs)} ms, worst ${tenths(perf.worstMs)} ms`,
         `cpu ${tenths(perf.cpuMs)} ms`,
         perf.gpuMs === null ? 'gpu not timed' : `gpu ${tenths(perf.gpuMs)} ms`,
-        ...(perf.link
-          ? [
-              `lag ${tenths(perf.link.lagMs)} ms, ±${tenths(perf.link.strayMs)}`,
-              `lost ${(perf.link.lost * 100).toFixed(1)}%`,
-            ]
-          : []),
+        ...(perf.link ? [`lag ${tenths(perf.link.lagMs)} ms, ±${tenths(perf.link.strayMs)}`] : []),
       ]
     : ['measuring'];
   return [...measured, `faults ${faults}`].join('\n');
