@@ -79,15 +79,15 @@ const GESTURE_QUIET_S = 0.18;
 /** One wheel gesture switches the gun once, as No Shores' switches its view once a gesture: a trackpad's swipe, a turn
  *  each frame, had switched it every frame. A sideways turn carries the gesture on and adds nothing. */
 export class WheelGesture {
-  private at = -Infinity;
+  private lastS = -Infinity;
   private turned = 0;
   private switched = false;
 
-  /** Whether the turn `dy` at `timeS` seconds is its gesture's switch; `elsewhere`, a turn the wrist took. */
-  turn(dy: number, timeS: number, elsewhere = false): boolean {
-    if (timeS - this.at >= GESTURE_QUIET_S) [this.turned, this.switched] = [0, false];
-    this.at = timeS;
-    this.turned += dy;
+  /** Whether the turn `down` at `timeS` seconds is its gesture's switch; `elsewhere`, a turn the wrist took. */
+  turn(down: number, timeS: number, elsewhere = false): boolean {
+    if (timeS - this.lastS >= GESTURE_QUIET_S) [this.turned, this.switched] = [0, false];
+    this.lastS = timeS;
+    this.turned += down;
     if (elsewhere) this.switched = true;
     if (this.switched || Math.abs(this.turned) < WHEEL_LEAST_PX) return false;
     return (this.switched = true);
