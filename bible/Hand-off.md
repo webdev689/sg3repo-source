@@ -27,10 +27,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
-- **The audio pass** ([[Picking Sounds on Freesound]]): candidates are searched for every synthesised sound but the
-  voices, which are kept. Next is Claude's picking page for the owner. The owner asked for the door's rush, the hatch's
-  drag and the nest's rustle to be polished further. A sound change is heard by the owner before it ships
-  ([[Changing a Sound]]).
+- **The audio pass** ([[Picking Sounds on Freesound]]): each code-made sound is decided, a recording, kept, or searched
+  again ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]), and what is silent now is searched
+  too. Next: the picks go in, and the owner hears each before it ships ([[Changing a Sound]]). The owner asked for the
+  door's rush, the hatch's drag and the nest's rustle to be polished further.
 - **What the room must still supply**: the controlled Starfarer, rolled weapons and live perks for the HUD's buffs; its
   own pledge, recruitment and purchase answers, as online a player can only inspect; saved squads; and pairing helpers
   with casualties, until which `rules::recovery` lets one helper hold two recoveries.
