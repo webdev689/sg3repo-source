@@ -250,9 +250,9 @@ fn a_crate_kept_off_the_standard_library_that_takes_it_back_is_refused() {
 }
 
 #[test]
-fn the_rules_and_the_mission_are_kept_off_the_standard_library() {
+fn the_rules_the_mission_and_the_navmesh_are_kept_off_the_standard_library() {
     let kept = "#![cfg_attr(not(test), no_std)]\n";
-    let names = ["rules", "mission"];
+    let names = ["rules", "mission", "navmesh"];
     let sources = |bare: &str| {
         names.map(|name| (format!("crates/{name}/src/lib.rs"), if name == bare { "pub fn step() {}\n" } else { kept }))
     };
