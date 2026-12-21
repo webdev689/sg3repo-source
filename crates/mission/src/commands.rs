@@ -54,7 +54,7 @@ impl Run {
             self.panned("fragDraw", 0.15);
             return;
         }
-        if self.action == Action::Frag || command == Command::Use && self.step == Step::Heavy && self.live_frag() {
+        if self.action == Action::Frag || command == Command::Use && self.stage.heavy_landed && self.live_frag() {
             return;
         }
         if command == Command::Use && self.use_here() {
@@ -154,7 +154,8 @@ impl Run {
     /// `canFrag()`: a frag may be drawn now.
     #[must_use]
     pub fn can_frag(&self) -> bool {
-        let valid = self.step.frag() || self.profile.drill && matches!(self.step, Step::Throw | Step::Heavy);
+        // The practice range hands out frags while the heavy weapon's drop is offered or waits to be taken.
+        let valid = self.stage.frags || self.profile.drill && (self.stage.heavy || self.stage.heavy_landed);
         valid
             && self.gun.is_some()
             && !self.blade.active()
