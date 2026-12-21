@@ -38,6 +38,7 @@ export interface Buses {
   readonly home: GainNode;
   readonly environment: GainNode;
   readonly roomBus: GainNode;
+  readonly roomTone: BiquadFilterNode;
   readonly wet: GainNode;
 }
 
@@ -142,6 +143,12 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number,
   const music = gainOn(audio, levels.music ?? 1, environment);
   const score = gainOn(audio, 1, music);
   const roomBus = gainOn(audio, levels.ambience ?? 1, environment);
+  // The studio loops mix continuous broadband air over low machinery, wind and distant impacts.
+  // Filter that recording alone. The moving sources still connect directly to the Ambience fader.
+  const roomTone = link(audio.createBiquadFilter(), roomBus);
+  roomTone.type = 'lowpass';
+  roomTone.frequency.value = 620;
+  roomTone.Q.value = -3.01; // Web Audio expresses the low-pass Q in dB. Keep the corner flat.
   const home = gainOn(audio, homeGain(levels.music), focus);
   const wet = audio.createGain();
   wet.gain.value = 0;
@@ -158,7 +165,23 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number,
     line.delayTime.value = delay;
     wet.connect(line);
   }
-  return { master, effects, music, dry, field, rifles, motors, speech, score, environment, roomBus, wet, focus, home };
+  return {
+    master,
+    effects,
+    music,
+    dry,
+    field,
+    rifles,
+    motors,
+    speech,
+    score,
+    environment,
+    roomBus,
+    roomTone,
+    wet,
+    focus,
+    home,
+  };
 }
 
 /** Start a fade at the value actually playing, even in the middle of another fade. */
@@ -213,7 +236,7 @@ export function blend(
   audio: BaseAudioContext,
   old: Loop | null,
   sample: Sample,
-  bus: GainNode,
+  bus: AudioNode,
   level: number,
   t: number,
   fade: number,

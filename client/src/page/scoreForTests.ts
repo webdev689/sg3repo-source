@@ -99,6 +99,7 @@ class Param {
 }
 
 class Node {
+  type?: BiquadFilterType;
   gain = new Param();
   pan = new Param();
   delayTime = new Param();

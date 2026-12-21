@@ -20,7 +20,12 @@ test('survey joins a late escort on the ambience bus and a skip retires all repo
   const bed = voices.find((voice) => voice.buffer?.file === 'studio/orbit.room.flats');
   assert.equal(voices.find((voice) => voice.buffer?.file === 'audio-v3/theme-survey')?.loop, false);
   assert.ok(bed?.next?.next);
-  const ambience = bed.next.next;
+  const tone = bed.next.next;
+  assert.equal(tone.type, 'lowpass');
+  assert.equal(tone.frequency.value, 620);
+  assert.equal(tone.Q.value, -3.01);
+  const ambience = tone.next!;
+  assert.notEqual(ambience, tone);
   assert.equal(ambience.gain.value, 0.42);
   score.survey([pass, report]);
   assert.equal(score.state().effects, 2);

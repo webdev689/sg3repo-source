@@ -514,7 +514,8 @@ export class Score {
       }
       if (sample) {
         if (sample.partial) errors.push('Using fallback ambience for ' + room);
-        this.room = blend(audio, this.room, sample, buses.roomBus, 0.47, when, 1.08, 0);
+        const bus = name === 'title' || sample.partial ? buses.roomBus : buses.roomTone;
+        this.room = blend(audio, this.room, sample, bus, 0.47, when, 1.08, 0);
         this.place = room;
       } else if (this.room && this.place !== room) {
         fadeOut(this.room, when, 0.64);

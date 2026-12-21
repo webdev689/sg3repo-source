@@ -204,6 +204,8 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   Sol Court. The opening and descent keep their picture clocks.
   The four stereo location loops come from the studio's original 25.6-second recordings. The title keeps
   the selected hum. A failed location load falls back to the matching v3 loop and can retry independently.
+  A 620 Hz low-pass filter reduces the steady hiss in those four loops. The title hum, fallback recordings,
+  speech and moving sources bypass this filter. The Ambience slider still controls the loops and survey sounds.
   The 18-second survey follows the camera past the escort, convoy, firefight and hull arcs. These sources
   share the Ambience slider with the flats and stop at the cut to the wreck. The game sends their positions
   through `game/surveyTrack.ts`, and `page/surveySound.ts` plays them under the shared voice limit.

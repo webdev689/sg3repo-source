@@ -28,6 +28,8 @@ test('each location gets its original stereo loop, independent of musical phrase
     assert.ok(bed?.loop);
     assert.equal(bed.stopTime, undefined);
     assert.equal(bed.next!.gain.value, 0.47 * 0.5957);
+    assert.equal(bed.next!.next?.type, 'lowpass');
+    assert.equal(bed.next!.next, voices.find((voice) => voice.buffer?.file === 'studio/orbit.room.flats')?.next?.next);
     assert.equal(files.filter((file) => file === key).length, 1);
     context.currentTime += 3;
   }
@@ -52,6 +54,7 @@ test('a completed phrase leaves the room audible through pause and retry, with a
   first.onended!();
   assert.equal(score.state().layers, 0);
   assert.equal(voices[1]?.buffer?.file, 'audio-v3/wind');
+  assert.equal(voices[1]?.next?.next?.type, undefined);
   assert.equal(voices[1]?.stopTime, undefined);
   online = true;
   score.pause(true);
@@ -60,6 +63,7 @@ test('a completed phrase leaves the room audible through pause and retry, with a
   assert.equal(score.state().error, '');
   assert.equal(score.state().layers, 0);
   assert.equal(voices.at(-1)?.buffer?.file, 'studio/orbit.room.flats');
+  assert.equal(voices.at(-1)?.next?.next?.next, voices[1]?.next?.next);
   score.cue('siege');
   await score.ready();
   assert.equal(score.state().layers, 2);
