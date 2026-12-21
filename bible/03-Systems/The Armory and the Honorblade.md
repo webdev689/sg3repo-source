@@ -1,0 +1,67 @@
+---
+type: system
+status: live
+code:
+  - crates/mission/src/armory.rs
+  - crates/mission/src/armory/handling.rs
+  - crates/mission/src/armory/tests.rs
+  - crates/mission/src/blade.rs
+  - crates/mission/src/blade/contact.rs
+  - crates/mission/src/blade/tests.rs
+  - shared/armory.ts
+  - client/src/platform/armory.ts
+  - client/src/page/fieldArmory.ts
+  - client/src/page/fieldArmory.test.ts
+  - client/src/page/armorySound.ts
+  - client/src/game/bladeInput.test.ts
+  - client/src/game/fieldLoadout.test.ts
+  - client/src/mission/arms/firearms.ts
+  - client/src/mission/arms/firearmAtlas.ts
+  - client/src/mission/arms/firearmMotion.ts
+  - client/src/mission/arms/firearmMotion.test.ts
+  - client/src/mission/arms/handgunKick.ts
+  - client/src/mission/arms/blade.ts
+  - client/src/mission/arms/blade.test.ts
+  - client/src/mission/arms/bladeAtlas.ts
+  - client/src/mission/crew/actorBank.ts
+  - client/src/mission/crew/actorPose.ts
+  - client/src/mission/crew/actorPose.test.ts
+  - tools/stargrim/derive_armory.py
+  - tools/stargrim/test_derive_armory.py
+  - tools/stargrim/armory.cjs.in
+  - tools/stargrim/actor_armory.py
+  - tools/stargrim/actor_armory.cjs.in
+  - tools/stargrim/blade_art.py
+---
+# The Armory and the Honorblade
+
+ChatGPT's Armory v13 Handguns R5 in the field: the player fits a primary weapon from a foundry and fights up close
+with the Honorblade.
+
+## How it works
+
+- **Fitting a weapon.** Once the primary is recovered, Starfarer → Inspect opens the Armory. The player picks a
+  foundry, a model, a variant and a sight, then **Equip & resume**. Twenty weapons, two variants each, 55 sight views
+  and four handguns with iron sights only. The starter keeps the campaign's tuning until the player fits a loadout;
+  the Gatling keeps its own slot.
+- **The room decides** ([[The Room]]): it checks each choice, keeps the ammunition across a swap, and owns firing,
+  cooldowns, each foundry's effects, the blade's contact, its movement, combo timing and damage (`armory.rs`,
+  `blade.rs`). The loadout is saved on the profile's v3 record. Haul and resupply follow the rules that already
+  stand. The page sends the fitting before it unpauses (`game/shell.ts`).
+- **Firearms** use the approved sprite hands, angled recoil, moving sights and effects anchored to the barrel.
+  Handguns kick as the first Sidearms prototype did (`arms/handgunKick.ts`): its wrist pivot, rear sight and muzzle
+  projected onto the R5 weapon, peaking at 40 ms over 12 exposures; aiming follows the front iron. The inventory's
+  icons, pickups, reloads, the Barrage belt, third-person animations and the sound cues follow the fitted weapon.
+- **The Honorblade.** The field strip at the bottom right shows **B** quick cut and **Z** draw. Drawn, **J** or a left
+  click strikes, **K** or a right click strikes heavy, **L** lunges, **N** plunges and **Z** sheathes. A pad taps or
+  holds B, with RT and LT, and sprint and air attacks on RT. Touch uses the strip's hit areas and buttons that follow
+  what the player can do. With a boost pack on, only the quick cut is left. **F** stays Utility.
+- **The art** comes from the `armory` pack, volume 13 on the handoff's release: `derive_armory.py` and its Node and
+  Python companions bake the weapons, icons, sights, cues, blade and third-person actors into `derived/armory/`,
+  which the art Worker serves. Only the fitted sight is fetched.
+
+## Limits
+
+- Not yet tried: two players in one room, the production bucket, a real device.
+- The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` on the `sg3-handoff-1` release
+  ([[Checking the Stargrim Builds]]).
