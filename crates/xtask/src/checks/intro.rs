@@ -8,11 +8,13 @@ use super::Problem;
 use super::size::is_test_file;
 use std::collections::BTreeMap;
 
-/// The intro's own files: the table of its steps, its script and the moments the script plays, its map (the
-/// wreck's walls and passages, and where the player may stand), its objectives (the buses, the recorders and the
-/// relays), its scripted fights and rescue (the first contact and the first recovery), the scripted pilot that flies
-/// it, and the sound of its opening flight.
-const INTRO: [&str; 12] = [
+/// The intro's own files. In the rules: the table of its steps, its script and the moments the script plays, its
+/// map (the wreck's walls and passages, and where the player may stand), its objectives (the buses, the recorders and
+/// the relays), its scripted fights and rescue (the first contact and the first recovery), and the scripted pilot
+/// that flies it. On the page: the table of its steps, its objectives, its dialogue and its score, its map's orders and
+/// guidance, its props (the wreck's, the stations' and the vault's), its first contact, its first recovery, and the
+/// sound of its opening flight and of its siege.
+const INTRO: [&str; 33] = [
     "crates/mission/src/tables.rs",
     "crates/mission/src/steps.rs",
     "crates/mission/src/script.rs",
@@ -24,65 +26,32 @@ const INTRO: [&str; 12] = [
     "crates/mission/src/rescue.rs",
     "crates/mission/src/agreement.rs",
     "client/src/rules/mission.ts",
+    "client/src/platform/introStage.ts",
+    "client/src/page/introObjective.ts",
+    "client/src/mission/dialogue.ts",
+    "client/src/mission/passageDialogue.ts",
+    "client/src/mission/records.ts",
+    "client/src/mission/scene/guidance.ts",
+    "client/src/mission/scene/watchOrders.ts",
+    "client/src/mission/scene/stations.ts",
+    "client/src/mission/scene/stage.ts",
+    "client/src/mission/scene/scare.ts",
+    "client/src/mission/scene/contactHud.ts",
+    "client/src/mission/scene/vault.ts",
+    "client/src/mission/wreck/conduit.ts",
+    "client/src/mission/wreck/compartments.ts",
+    "client/src/mission/scene/rescueCamera.ts",
+    "client/src/mission/scene/rescueGuide.ts",
+    "client/src/mission/scene/rescuePaint.ts",
+    "client/src/mission/crew/rescueCarry.ts",
+    "client/src/game/rescueTrack.ts",
+    "client/src/game/threatMusic.ts",
     "client/src/game/surveyTrack.ts",
+    "client/src/platform/panthers.ts",
 ];
 
 /// Every shared file that asked for the intro's steps when the rule came in, and how many times.
-const TIED: [(&str, usize); 54] = [
-    ("client/src/game/controls.ts", 12),
-    ("client/src/game/fallTrack.ts", 1),
-    ("client/src/game/game.ts", 2),
-    ("client/src/game/homeRoute.ts", 7),
-    ("client/src/game/menuState.ts", 10),
-    ("client/src/game/rescueTrack.ts", 1),
-    ("client/src/game/shell.ts", 35),
-    ("client/src/game/shellAction.ts", 9),
-    ("client/src/game/sparks.ts", 1),
-    ("client/src/game/speechTrack.ts", 3),
-    ("client/src/game/threatMusic.ts", 13),
-    ("client/src/gpu/passage.ts", 5),
-    ("client/src/mission/arms/blade.ts", 2),
-    ("client/src/mission/crew/fieldPlayer.ts", 5),
-    ("client/src/mission/crew/native.ts", 1),
-    ("client/src/mission/crew/rescueCarry.ts", 4),
-    ("client/src/mission/dialogue.ts", 28),
-    ("client/src/mission/passageDialogue.ts", 2),
-    ("client/src/mission/records.ts", 2),
-    ("client/src/mission/recovery.ts", 2),
-    ("client/src/mission/scene/cameraClearance.ts", 1),
-    ("client/src/mission/scene/chart.ts", 3),
-    ("client/src/mission/scene/contactHud.ts", 1),
-    ("client/src/mission/scene/feedback.ts", 1),
-    ("client/src/mission/scene/frame.ts", 2),
-    ("client/src/mission/scene/gear.ts", 6),
-    ("client/src/mission/scene/guidance.ts", 15),
-    ("client/src/mission/scene/hud.ts", 1),
-    ("client/src/mission/scene/paint.ts", 9),
-    ("client/src/mission/scene/perspective.ts", 3),
-    ("client/src/mission/scene/quickOrbitals.ts", 6),
-    ("client/src/mission/scene/rescueCamera.ts", 2),
-    ("client/src/mission/scene/rescueGuide.ts", 1),
-    ("client/src/mission/scene/rescuePaint.ts", 1),
-    ("client/src/mission/scene/scare.ts", 3),
-    ("client/src/mission/scene/signals.ts", 2),
-    ("client/src/mission/scene/stage.ts", 2),
-    ("client/src/mission/scene/stations.ts", 5),
-    ("client/src/mission/scene/support.ts", 5),
-    ("client/src/mission/scene/supportCue.ts", 6),
-    ("client/src/mission/scene/supportHud.ts", 1),
-    ("client/src/mission/scene/touch.ts", 3),
-    ("client/src/mission/scene/traversal.ts", 1),
-    ("client/src/mission/scene/vault.ts", 2),
-    ("client/src/mission/scene/watchOrders.ts", 15),
-    ("client/src/mission/scene/weapon.ts", 1),
-    ("client/src/mission/wreck/compartments.ts", 1),
-    ("client/src/mission/wreck/conduit.ts", 2),
-    ("client/src/mission/wrist.ts", 1),
-    ("client/src/page/commanderCard.ts", 1),
-    ("client/src/page/menu.ts", 2),
-    ("client/src/page/menuPauseText.ts", 21),
-    ("client/src/page/pauseInventory.ts", 8),
-    ("client/src/platform/panthers.ts", 4),
+const TIED: [(&str, usize); 0] = [
 ];
 
 /// The files this check reads: the rules and the page, less their tests, which may play the intro.

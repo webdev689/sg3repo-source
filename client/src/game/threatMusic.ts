@@ -1,7 +1,7 @@
 // The story controls films, the boss and the siege. Inside the wreck a nearby, exposed
 // threat can interrupt the exploration bed. Crossing a scene boundary needn't start a fight.
 import { runs } from '../mission/passages.ts';
-import { phases } from '../mission/scene/shared.ts';
+import { phases } from '../platform/introStage.ts';
 import type { MissionEnemy, MissionState, Step } from '../rules/mission.ts';
 
 type Listener = Pick<MissionState, 't' | 'step' | 'host' | 'p' | 'walls' | 'dead' | 'contactClosed'>;
@@ -107,11 +107,11 @@ export class ThreatMusic {
       )
         this.until = run.t + 3.25;
       this.cue = run.t < this.until ? 'hunt' : atmosphere(run);
-    } else this.cue = run.step === 'search' ? atmosphere(run) : phases[run.step];
+    } else this.cue = run.step === 'search' ? atmosphere(run) : phases[run.step]!;
     return before && this.cue !== before ? this.cue : undefined;
   }
 
   scene(step: Step): string {
-    return (variable.includes(step) || step === 'search' || step === 'pad') && this.cue ? this.cue : phases[step];
+    return (variable.includes(step) || step === 'search' || step === 'pad') && this.cue ? this.cue : phases[step]!;
   }
 }

@@ -68,9 +68,9 @@ export function nativeHead(data: Rig, { tone, hair, beard, color, hat }: Uniform
         if (tex[i] === '.') continue;
         const u = x + i;
         if (hat && v === 18 && (u < (view === 2 ? 43 : 44) || u > (view === 0 || view === 4 ? 52 : 53))) continue;
-        let step = Number(tex[i]);
-        if (flip && v < 20 && step >= 2) step = Math.max(1, Math.min(7, step + (u >= 51 ? 1 : u <= 46 ? -1 : 0)));
-        pixels[index(u, v)] = dye[step]!;
+        let shade = Number(tex[i]);
+        if (flip && v < 20 && shade >= 2) shade = Math.max(1, Math.min(7, shade + (u >= 51 ? 1 : u <= 46 ? -1 : 0)));
+        pixels[index(u, v)] = dye[shade]!;
       }
     }
   };

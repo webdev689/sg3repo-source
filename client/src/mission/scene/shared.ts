@@ -1,6 +1,6 @@
-// What the drawing shares with the rules, copied from `logic.js` as ChatGPT wrote it: the maths helpers, the step
-// tables, the stores and the lost team, and the few functions both sides read the run with.
-import type { Host, Spot, Step } from '../run.ts';
+// What the drawing shares with the rules, copied from `logic.js` as ChatGPT wrote it: the maths helpers, the
+// stores and the lost team, and the few functions both sides read the run with.
+import type { Host, Spot } from '../run.ts';
 
 export const pi = Math.PI;
 export const { sin, cos, hypot, atan2, abs, min, max } = Math;
@@ -15,54 +15,6 @@ export const ease = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 
 /** The four starter guns, by faction. */
 export const factionKeys = ['Crimson', 'Jovian', 'Saturnian', 'Dorset'] as const;
-
-/** The music cue of each step. */
-export const phases: Record<Step, string> = {
-  title: 'title',
-  crossing: 'title',
-  account: 'title',
-  survey: 'survey',
-  descent: 'wreck',
-  wake: 'wreck',
-  create: 'identity',
-  eyes: 'identity',
-  history: 'identity',
-  radio: 'signal',
-  search: 'signal',
-  throw: 'signal',
-  inbound: 'signal',
-  heavy: 'signal',
-  breach: 'hunt',
-  survivors: 'hunt',
-  vault: 'hunt',
-  awaken: 'bulwark',
-  boss: 'bulwark',
-  exit: 'release',
-  emerge: 'sky',
-  pad: 'sky',
-  siege: 'siege',
-  strafe: 'siege',
-  extract: 'sky',
-  transit: 'arrival',
-  meeting: 'aftermath',
-  orbit: 'arrival',
-};
-
-/** The steps the player moves in. */
-export const manual =
-  'search throw inbound heavy breach survivors vault boss exit pad siege strafe extract orbit'.split(' ') as Step[];
-
-/** The films' lengths, seconds. */
-export const reels: Partial<Record<Step, number>> = {
-  awaken: 4.1,
-  survey: 18,
-  descent: 11,
-  wake: 5,
-  eyes: 1.9,
-  radio: 13,
-  emerge: 6,
-  meeting: 10,
-};
 
 /** Each kind's height, metres. */
 export const enemySize = { soldier: 1.85, skitter: 1.2, husk: 2.35, bulwark: 4.6, fallen: 1.5 };
@@ -196,18 +148,4 @@ export const stores: Store[] = (
   ] as const
 ).map(([x, z, type], id) => ({ x, z, id, type, out: z < -85 }));
 
-/** The steps with fighting. */
-export const combatSteps: Step[] = [
-  'breach',
-  'survivors',
-  'vault',
-  'boss',
-  'exit',
-  'pad',
-  'siege',
-  'strafe',
-  'extract',
-];
-/** The steps a frag may be thrown in. */
-export const fragSteps: Step[] = ['breach', 'survivors', 'vault', 'boss', 'pad', 'siege'];
 export { fragClock } from '../../platform/itemFacts.ts';

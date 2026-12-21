@@ -5,6 +5,7 @@ import { gold, ice, ink, rect, text, white } from './draw.ts';
 import { ctx, edge, prefs, run } from './frame.ts';
 import { abs, clamp, cos, ease, min, pi, sin } from './shared.ts';
 import { confirmed, injuries, rifleLanes, swipes } from './signals.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 const hot = '#ff593e';
 const dim = '#230814';
@@ -114,7 +115,7 @@ export function feedback() {
     }
     ctx.restore();
   }
-  if (run.step !== 'strafe') {
+  if (!stageOf(run.step).strafe) {
     for (const { yaw, progress } of swipes(run.p, run.host, blocked)) {
       ctx.save();
       ctx.rotate(yaw);

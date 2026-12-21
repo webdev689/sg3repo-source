@@ -8,6 +8,7 @@ import { sizeCanvas } from '../platform/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { GpuTimer } from '../gpu/gpuTimer.ts';
 import { missionTransfer } from '../gpu/passage.ts';
+import { stageOf } from '../platform/introStage.ts';
 import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
 import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
@@ -190,16 +191,11 @@ export async function runGame(
     link.ticked(input, mission.fingerprint());
     const run = mission.state();
     if (!run) return;
-    if (before?.step !== run.step) courtArrival = home.active && run.step === 'orbit';
+    if (before?.step !== run.step) courtArrival = home.active && stageOf(run.step).screen === 'hub';
     const events = mission.events();
     sparks = sparked(sparks, before, run, events);
     shell.stepped(run, events);
-    if (
-      run.step !== before?.step &&
-      !run.profile.practice &&
-      ['extract', 'transit', 'meeting', 'orbit'].includes(run.step)
-    )
-      home.prepare();
+    if (run.step !== before?.step && !run.profile.practice && stageOf(run.step).homeward) home.prepare();
   };
 
   let started = false;
@@ -343,7 +339,8 @@ export async function runGame(
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });
           if (shown.portrait) shell.portrait();
         }
-        const signal = home.active || !run ? home.transferAge : missionTransfer(run.step, run.age, courtArrival);
+        const signal =
+          home.active || !run ? home.transferAge : missionTransfer(stageOf(run.step).screen, run.age, courtArrival);
         layers.draw(showing, stamps, signal, shell.prefs.steady);
       },
     },

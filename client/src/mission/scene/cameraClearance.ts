@@ -10,6 +10,7 @@ import { torn } from '../wreck/tornRoof.ts';
 import { depthOf } from './destruction.ts';
 import { outside } from './frame.ts';
 import { ease } from './shared.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 type Position = Pick<Camera, 'x' | 'y' | 'z'>;
 const { min, max, hypot } = Math;
@@ -303,7 +304,7 @@ export function deckClearance(eye: Position, desired: Position, blocks: ReturnTy
 
 /** Maximum safe fraction of the complete eye-to-lens segment, including shoulder offset. */
 export function cameraClearance(run: Run, eye: Position, desired: Position, drill = false): number {
-  if (run.step === 'orbit') return deckClearance(eye, desired, deckBlocks());
+  if (stageOf(run.step).screen === 'hub') return deckClearance(eye, desired, deckBlocks());
   const s = new Sweep(eye, desired, radius);
   obstacles(s, run, drill);
   if (outside(run)) exterior(s, run, desired);

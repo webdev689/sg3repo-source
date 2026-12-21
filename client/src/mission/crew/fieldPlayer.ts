@@ -21,6 +21,7 @@ import { dressing, type Dressing } from './outfit.ts';
 import { rack } from './rack.ts';
 import { character } from './uniform.ts';
 import { closeup } from './closeup.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 type SoldierPose = ReturnType<typeof actorPose> | ReturnType<typeof combatPose> | ReturnType<typeof travelPose>;
 
@@ -154,14 +155,15 @@ export function playerPicture(run: Run, look: Look, steady: boolean, boostPack: 
 }
 
 function support({ p, ramps, craters, step }: Run, x = p.x, z = p.z) {
-  const yard = step === 'pad' || step === 'siege' || step === 'strafe' || step === 'extract';
+  const stage = stageOf(step);
+  const yard = stage.outside && stage.play;
   const deck = yard ? 0 : deckLevel(ramps, p.x, p.z);
   const depth = yard ? depthOf(craters, p.x, p.z) : 0;
   const motion = p.motion;
   const floor = deck - depth;
   const base = (motion?.height ?? deck) - depth * (1 - ease((motion?.height ?? 0) / 0.75));
   const grounded = !motion || motion.kind === 'ground' || motion.kind === 'slide';
-  const light = step === 'search' ? 0.033 * ease((1.35 - hypot(x - bay.safe.x, z - bay.safe.z)) / 0.6) : 0;
+  const light = stage.rescue ? 0.033 * ease((1.35 - hypot(x - bay.safe.x, z - bay.safe.z)) / 0.6) : 0;
   const grade = yard && hypot(p.x, p.z + 101) < 1.83 ? 0.125 : 0.016 + light;
   return { base, contact: (grounded ? base : floor) + grade };
 }

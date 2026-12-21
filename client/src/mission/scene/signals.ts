@@ -3,6 +3,7 @@
 import type { Host, Player, Run } from '../run.ts';
 import { angle, atan2, clamp, hypot } from './shared.ts';
 import { depthOf } from './destruction.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 type Confirm = 'guard' | 'hit' | 'kill' | 'weak' | 'break' | '';
 
@@ -81,7 +82,7 @@ export function rifleLanes({
   craters = [],
 }: Pick<Run, 'p' | 'host' | 'step' | 'dead'> & Partial<Pick<Run, 'craters'>>) {
   const lanes: { yaw: number; progress: number; firing: boolean; remaining: number }[] = [];
-  if (dead || (step !== 'pad' && step !== 'siege')) return lanes;
+  if (dead || !stageOf(step).riflemen) return lanes;
   for (const e of host) {
     const rifle = e.rifle;
     if (!rifle || e.kind !== 'soldier' || e.hp <= 0 || e.t < 0 || e.status !== 'attack') continue;

@@ -7,6 +7,7 @@ import {
   TICK_HZ,
 } from '../../../generated/messages/ts/rules.ts';
 import type { Run } from './run.ts';
+import { stageOf } from '../platform/introStage.ts';
 
 export type Point = { x: number; z: number };
 export type CarryPhase = 'lift' | 'carry' | 'lower';
@@ -48,11 +49,11 @@ export const bay = {
 };
 type Scene = Pick<Run, 'step' | 'rescue'>;
 export function bayCarry({ step, rescue }: Scene): CarryAction | undefined {
-  if (step === 'search' && rescue && pairedAction(rescue.phase)) return { phase: rescue.phase, age: rescue.age };
+  if (stageOf(step).rescue && rescue && pairedAction(rescue.phase)) return { phase: rescue.phase, age: rescue.age };
   return;
 }
 export function bayTreatment({ step, rescue }: Scene): Treatment | undefined {
-  if (step !== 'search' || !rescue) return;
+  if (!stageOf(step).rescue || !rescue) return;
   if (rescue.phase === 'revive' || rescue.phase === 'loss')
     return { target: bay.safe, age: rescue.age, withdrawing: rescue.phase === 'loss' };
   return;

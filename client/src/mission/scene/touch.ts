@@ -11,6 +11,7 @@ import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
 import { strikeLabel, throwEnabled } from './gear.ts';
 import { clamp, pi } from './shared.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 /** A button: its label, centre, radius, and the key it presses. */
 export type Button = [string, number, number, number, string];
@@ -21,7 +22,7 @@ export const touchButtons = () => {
   const phase = run && rescueStep(run);
   // A lift, set-down or blast hides the movement controls; Pause stays, as Esc and Start still pause then.
   if (phase && !rescueCanMove(phase)) return arr;
-  if (!playable() || run.step === 'orbit') return arr;
+  if (!playable() || stageOf(run.step).screen === 'hub') return arr;
   if (phase) {
     if (phase === 'revive' || rescueStop(phase, run.p)?.ready) arr.push(['USE', 624, 248, 26, 'e']);
     return arr;
@@ -47,13 +48,8 @@ export const touchButtons = () => {
     run.ordnance === 'ready';
   if (cast) arr.push(['CAST', 633, 245, 24, 'q']);
   if (!run.blade?.drawn && throwEnabled(run.step, profile.drill)) arr.push(['THROW', 653, 189, 23, 'g']);
-  if (profile.drill && run.step !== 'inbound') arr.push(['HAND', 553, 227, 22, 'h']);
-  if (
-    readTag() ||
-    replaySite(run) ||
-    run.support?.crate ||
-    ['search', 'heavy', 'breach', 'pad', 'extract'].includes(run.step)
-  )
+  if (profile.drill && !stageOf(run.step).heavyInbound) arr.push(['HAND', 553, 227, 22, 'h']);
+  if (readTag() || replaySite(run) || run.support?.crate || stageOf(run.step).usePlace)
     arr.push(['USE', cast ? 577 : 624, cast ? (profile.drill ? 169 : 189) : 248, 26, 'e']);
   return arr;
 };

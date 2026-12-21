@@ -5,6 +5,7 @@ import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import type { Run, Profile } from '../run.ts';
 import type { Edges } from './screen.ts';
 import { fieldCalls } from './supportCue.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 type Kit = Pick<Profile, 'practice' | 'drill' | 'boostPack'>;
 type State = Pick<Run, 'step' | 'support' | 'blade'> & { profile: Kit };
@@ -15,9 +16,10 @@ const gatling = [1] as const,
 
 export function orbitalSlots({ step, profile, support, blade }: State): readonly number[] {
   if (!support || blade?.drawn) return [];
-  if (step === 'throw' || step === 'inbound' || (profile.drill && step === 'heavy')) return gatling;
+  const stage = stageOf(step);
+  if (stage.heavy || stage.heavyInbound || (profile.drill && stage.heavyLanded)) return gatling;
   if (fieldCalls(step)) return profile.boostPack || profile.practice || profile.drill ? light : field;
-  if (step === 'breach' && (support.available[3] || support.selected === 4 || support.flight?.slot === 4)) return relay;
+  if (stage.relay && (support.available[3] || support.selected === 4 || support.flight?.slot === 4)) return relay;
   return [];
 }
 
@@ -62,7 +64,7 @@ export function orbitalHit(
 export function orbitalStatus(run: State, slot: number) {
   const s = run.support;
   if (!s) return 'OFF';
-  if (s.flight?.slot === slot || (slot === 1 && run.step === 'inbound')) return 'INBOUND';
+  if (s.flight?.slot === slot || (slot === 1 && stageOf(run.step).heavyInbound)) return 'INBOUND';
   if (slot === 2 && s.crate) return 'DEPLOYED';
   if (slot === 3 && s.strikes === 0) return 'EMPTY';
   const wait = s.cooldown[slot - 1] ?? 0;
@@ -136,7 +138,7 @@ export function drawOrbitals(
   const x = right - width,
     y = top + Math.floor(height / 2);
   const armed = run.support?.selected;
-  const busy = !!run.support?.flight || run.step === 'inbound';
+  const busy = !!run.support?.flight || stageOf(run.step).heavyInbound;
   const ready = slots.some((slot) => run.support?.available[slot - 1]);
   const accent = busy ? C.gold : ready ? C.teal : C.blue;
   ctx.save();

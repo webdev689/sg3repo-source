@@ -5,7 +5,7 @@ import type { Particle } from '../mission/run.ts';
 import { burst, expire, seeded } from '../mission/scene/burst.ts';
 import { trackLattice } from '../mission/scene/latticeMotion.ts';
 import { stain } from '../mission/scene/trauma.ts';
-import { manual } from '../mission/scene/shared.ts';
+import { stageOf } from '../platform/introStage.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
 
 /** The sparks after a tick that took the run from `before` to `after` and said `events`. */
@@ -16,7 +16,7 @@ export function sparked(
   events: readonly MissionEvent[],
 ): Particle[] {
   // A tick that stepped a step played by hand burns them out before it makes any.
-  let now = before && after.t !== before.t && manual.includes(before.step) ? expire(sparks, after.t) : sparks;
+  let now = before && after.t !== before.t && stageOf(before.step).play ? expire(sparks, after.t) : sparks;
   let cleared = false;
   for (const event of events) {
     if (event.kind === 'clear') {
