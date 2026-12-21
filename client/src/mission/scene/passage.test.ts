@@ -98,6 +98,23 @@ test('leaving either height of cover still routes around the closed turbine and 
   }
 });
 
+test('a distant visible corner cannot force a detour away from the west breaker', () => {
+  const run = scene(9.9, 196.45, well, seal, {
+    ...well,
+    x: 16.14,
+    z: 199,
+    w: 2.92,
+    d: 0.76,
+    turbine: false,
+  });
+  run.cover.push(panel(10, 194.56, 1.8), panel(10, 195.52, 1.2), panel(10, 196.48, 1.2), panel(10, 197.44, 1.8));
+  run.p.motion = grounded(1.2);
+  const way = passage(run, -26, 196);
+  assert.deepEqual(way.at(-1), [-26, 196]);
+  assert.ok(way[0]![0] < run.p.x, 'step off the west face');
+  assert.ok(routeLength({ p: run.p, ramps: [] }, way) < 39);
+});
+
 test('the first leg can leave cover sideways through a narrow gap beside the archive wall', () => {
   const wall: Wall = { ...seal, kind: 'hull', x: -8.5, z: 70, w: 3, d: 0.76 };
   const run = scene(-9.75, 70.69, wall, { ...wall, x: -7, z: 69.925, w: 0.82, d: 5.65 });

@@ -258,24 +258,37 @@ function route(map: Chart, start: Place, end: Place, support?: Box[]): Place[] {
   const { nodes, edges, blocks } = map;
   if (clear(blocks, start, end, support)) return [end];
   const dist = nodes.map((pt) => (clear(blocks, start, pt, support) ? span(start, pt) : Infinity));
-  // A narrow gap between a high panel and a wall can hide every corner.
-  // Step straight off the support before turning, then use the normal graph.
-  if (support?.length && !dist.some(Number.isFinite)) {
-    const exits: Place[] = [];
-    const [x, z] = start;
-    for (const [lo, hi, top, base] of support)
-      exits.push([lo - corner, z], [hi + corner, z], [x, top - corner], [x, base + corner]);
-    for (const exit of exits.sort((a, b) => span(a, end) - span(b, end))) {
-      if (!clear(blocks, exit, exit) || !clear(blocks, start, exit, support)) continue;
-      const path = route(map, exit, end);
-      if (path.length) return [exit, ...path];
-    }
-    return [];
-  }
   const prev = new Int32Array(nodes.length).fill(-1),
     closed = new Uint8Array(nodes.length);
   let best = Infinity,
     last = -1;
+  // Price short steps off the panel alongside visible corners. The only visible corner can be
+  // behind the pilot, even when a sidestep opens the way directly toward the objective.
+  const via: (Place | undefined)[] = [];
+  let direct: Place | undefined;
+  if (support?.length) {
+    const exits: Place[] = [];
+    const [x, z] = start;
+    for (const [lo, hi, top, base] of support)
+      exits.push([lo - corner, z], [hi + corner, z], [x, top - corner], [x, base + corner]);
+    for (const exit of exits) {
+      if (!clear(blocks, exit, exit) || !clear(blocks, start, exit, support)) continue;
+      const step = span(start, exit);
+      const cost = step + span(exit, end);
+      if (cost < best && clear(blocks, exit, end)) {
+        best = cost;
+        direct = exit;
+      }
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i]!;
+        const length = step + span(exit, node);
+        if (length < dist[i]! && length < best && clear(blocks, exit, node)) {
+          dist[i] = length;
+          via[i] = exit;
+        }
+      }
+    }
+  }
   for (;;) {
     let k = -1,
       low = best;
@@ -297,12 +310,16 @@ function route(map: Chart, start: Place, end: Place, support?: Box[]): Place[] {
         prev[j] = k;
       }
   }
-  if (last < 0) return [];
+  if (last < 0) return direct ? [direct, end] : [];
   const path = [end];
-  while (last >= 0) {
+  for (;;) {
     path.push(nodes[last]!);
-    last = prev[last]!;
+    const parent = prev[last]!;
+    if (parent < 0) break;
+    last = parent;
   }
+  const exit = via[last];
+  if (exit) path.push(exit);
   return path.reverse();
 }
 
