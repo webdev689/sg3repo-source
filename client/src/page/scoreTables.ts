@@ -76,6 +76,14 @@ export const ECHOES: readonly (readonly [number, number, number])[] = [
 export const STEP_LEVEL = 2 / 3;
 export const FIGHT_LEVEL = 1.5;
 export const EFFECTS_LIFT = 1.29;
+/** The owner's turn-downs in the v3 mix (its `Saved trim (dB)`) that still hold under the rule, by take: the sounds
+ *  around a fight the owner set 9 dB or more under their recordings, which the rule would otherwise lift as loud as a
+ *  shot. The guns' shots lose theirs, which had put them under the footsteps. */
+// prettier-ignore
+export const TURNED_DOWN: Readonly<Record<string, number>> = {
+  scrape: -12, cloth: -11, boost: -13, vent: -10, charge: -16, swap: -9, throw: -14, ricochet: -11, shriek: -10,
+  glass: -11, door: -14,
+};
 /** Each effect's own level, where it is not 1. */
 // prettier-ignore
 export const TRIM: Readonly<Record<string, number>> = {

@@ -173,6 +173,14 @@ test('a cut during the attack holds the playing level before fading to zero', as
   assert.equal(score.state().layers, 1);
 });
 
+test("the owner's turn-down of gear rustle holds under the rule, where a gun's does not", async () => {
+  const { audio, load } = studio();
+  const bank = new AudioBank(audio, load);
+  const [cloth, rifle] = await Promise.all([bank.buffer('cloth'), bank.buffer('orbit.auto')]);
+  assert.ok(Math.abs(cloth!.route! - 10 ** (-11 / 20)) < 1e-9);
+  assert.equal(rifle?.route, 1);
+});
+
 test('a footstep recorded loud plays under a rifle recorded quiet, whatever their takes are set to in the mix', async () => {
   const { audio, load, voices } = studio({ 'effects:metalstep': 0.8, 'effects:rotary': 0.05 });
   const score = new Score(load);

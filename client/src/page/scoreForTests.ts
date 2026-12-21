@@ -15,6 +15,7 @@ export const mix = {
     death: { gain: 0.67, offset: 40, size: 8 },
     magout: { gain: 0.37, offset: 48, size: 8 },
     magin: { gain: 0.37, offset: 56, size: 8 },
+    cloth: { gain: 0.15, offset: 64, size: 8 },
     engine: { gain: 0.4, file: 'audio-v3/engine' },
     score: { gain: 0.5, file: 'audio-v3/score' },
     battle: { gain: 0.5, file: 'audio-v3/battle' },
@@ -48,6 +49,7 @@ export const mix = {
     'sentry-aim': { slot: null },
     'panther.idle': { slot: 'engine', gain: 0.72, rate: 0.72 },
     rotary: { slot: 'rotary' },
+    cloth: { slot: 'cloth' },
   },
 };
 // The v15 studio's index, read only for a hull contact the v3 mix has no take for.
