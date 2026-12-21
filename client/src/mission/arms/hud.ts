@@ -53,6 +53,17 @@ export function keycap(p: Painter, key: string, x: number, y: number, tint: stri
   else p.text(key, x + width / 2, y + 2, C.night, 1, 0.5);
 }
 
+/** The compact inventory strip has its own authored pixels, including the Gatling drum. */
+export function drawCompactGun(
+  ctx: OffscreenCanvasRenderingContext2D,
+  strip: ImageBitmap | undefined,
+  row: number,
+  x: number,
+  y: number,
+) {
+  if (strip) ctx.drawImage(strip, 0, row * 28, 64, 28, x, y, 64, 28);
+}
+
 /** The same anchor drives inventory, the active magazine, the stowed gun and reload timing. */
 export function fieldLayout(e: Edges, mode: InputMode = 'keys'): Layout {
   const { left, foot, gunWidth: hub } = gearRow;
