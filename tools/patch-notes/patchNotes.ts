@@ -201,9 +201,9 @@ function addressEndOf(text: string, from: number): number {
   return end;
 }
 
-/** Each emphasis mark taken off, paired as `(\*\*|__|\*|_)(\S(?:.*?\S)?)\1` pairs them but in one pass: a `**`, `__`,
- *  `*` or `_` before a non-space, with the first like it on its line after another non-space; failing that, the one
- *  just after the first. */
+/** Each emphasis mark taken off, paired as `(\*\*|__|\*|_)(\S(?:.*?\S)??)\1` pairs them but in one pass: a `**`, `__`,
+ *  `*` or `_` before a non-space, with the nearest like it on its line after a non-space, as GitHub shows `**B** and
+ *  **C**`. */
 function unemphasised(text: string): string {
   /** Each mark, every place it follows a non-space, and the next of them to look at. */
   const closers = (
@@ -227,10 +227,9 @@ function unemphasised(text: string): string {
       const { mark } = closing;
       const start = place + mark.length;
       if (!text.startsWith(mark, place) || !/\S/.test(text[start] ?? ' ')) continue;
-      while ((closing.at[closing.next] ?? Infinity) <= start + 1) closing.next += 1;
-      const far = closing.at[closing.next] ?? Infinity;
-      const close = far <= lineEndAt ? far : text.startsWith(mark, start + 1) ? start + 1 : -1;
-      if (close < 0) continue;
+      while ((closing.at[closing.next] ?? Infinity) <= start) closing.next += 1;
+      const close = closing.at[closing.next] ?? Infinity;
+      if (close > lineEndAt) continue;
       shown.push(text.slice(from, place), text.slice(start, close));
       from = close + mark.length;
       place = from - 1;
