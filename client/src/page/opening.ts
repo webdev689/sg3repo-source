@@ -227,7 +227,14 @@ class Opening {
     try {
       // The whole page, not the player alone, so the game it hands over to is in full screen too.
       if (this.page.fullscreenElement) await this.page.exitFullscreen();
-      else await this.page.documentElement.requestFullscreen();
+      else {
+        await this.page.documentElement.requestFullscreen();
+        // In full screen the browser keeps Escape to leave it, and the game never hears it: locked, a tap is the
+        // game's (its pause) and the browser leaves full screen as it is held. Browsers without the lock keep theirs.
+        const keyboard = (this.page.defaultView?.navigator as { keyboard?: { lock?(keys: string[]): Promise<void> } })
+          ?.keyboard;
+        await keyboard?.lock?.(['Escape']).catch(() => undefined);
+      }
     } catch {
       this.part('full').hidden = true;
     }
@@ -563,7 +570,7 @@ class Opening {
     }
     if (event.repeat) return;
     const key = event.key.toLowerCase();
-    if (event.key === 'Escape' && this.phase === 'film' && !this.page.fullscreenElement) {
+    if (event.key === 'Escape' && this.phase === 'film') {
       event.preventDefault();
       return this.skip();
     }
