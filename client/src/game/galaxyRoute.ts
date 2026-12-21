@@ -155,6 +155,12 @@ export class GalaxyRoute {
     );
   }
 
+  // The rendered look can lead the next fixed step by one input sample.
+  private atConsole(shell: Shell) {
+    const facing = shell.facing();
+    return !!shell.run && !!facing && atTable(shell.run.p, facing);
+  }
+
   private change(shell: Shell, opening: boolean) {
     this.desired = opening;
     this.queued = false;
@@ -192,7 +198,6 @@ export class GalaxyRoute {
       this.tap.clear();
       return false;
     }
-    const run = shell.run!;
     const previous = shell.bindings;
     const back =
       events.some(
@@ -203,7 +208,7 @@ export class GalaxyRoute {
     const wasActive = this.active;
     const wasOpening = this.desired;
     if (!wasActive) {
-      if (!atTable(run.p) || menuChoice || cancel) {
+      if (!this.atConsole(shell) || menuChoice || cancel) {
         this.queued = false;
         this.tap.clear();
         return false;
@@ -261,7 +266,7 @@ export class GalaxyRoute {
   }
 
   deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell) {
-    if (this.active || !this.canUse(shell) || !atTable(shell.run!.p)) return;
+    if (this.active || !this.canUse(shell) || !this.atConsole(shell)) return;
     const mode = shell.touchMode ? 'touch' : shell.padMode ? 'pad' : 'keys';
     const label = this.failed ? 'RETRY MAP' : this.queued ? 'OPENING…' : 'GALAXY MAP';
     tablePrompt(ctx, screen, mode, label);

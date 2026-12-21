@@ -163,8 +163,10 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   and rear furniture from `tools/stargrim/mission_deck.py` and exclude the former command fixtures.
 - **The galaxy table** opens the Conquest WebGPU 2.1 chart in the same worker. The
   mission sets vessel access. The meeting shows the glass, and free movement on the cleared deck
-  enables the controls within 3.55 m of the center. E, M, controller A, a tap on the glass or the
-  Galaxy Map control moves the lens in. The approach follows the nearest edge for 0.82 seconds.
+  enables the controls at the long edge facing the passage. Stand within the width of the glass,
+  at most 2 m from that edge, facing within 45 degrees of its center. The prompt and all inputs
+  use the commander's position and look, including in third person. E, M, controller A, a tap on
+  the glass or the Galaxy Map control moves the lens in over 0.82 seconds.
   The same chart draws onto the four projected glass corners, then expands to the viewport.
   Returning keeps the inspected view on the glass while the lens reverses over 0.70 seconds.
   Escape or B during approach reverses from the current position. Reduced motion switches directly.

@@ -117,8 +117,8 @@ test('the original console keys and touch prompt are local to the table, never t
   const { route, frame, shell } = table(true);
   await route.prepare();
   assert(atTable(player));
-  assert(!atTable({ x: 4.75, z: BRIDGE_Z }));
-  assert(!atTable({ x: 0, z: -6.15 }));
+  assert(!atTable({ ...player, x: 4.75, z: BRIDGE_Z }));
+  assert(!atTable({ ...player, x: 0, z: -6.15 }));
   for (const run of [
     runAt('meeting', { p: player, profile: ship() }),
     runAt('orbit', { p: player, profile: fileOf() }),
@@ -162,7 +162,7 @@ test('direct glass taps use the rendered lens, while camera drags and cancelled 
   assert(!asked.includes('lock true'));
 });
 
-test('the actual glass plane stays selectable from every side at phone and tablet aspects', () => {
+test('glass projection stays accurate independently of access at phone and tablet aspects', () => {
   for (const screen of [REF_SCREEN, { ...REF_SCREEN, width: 1000 }, { ...REF_SCREEN, height: 576 }]) {
     for (const yaw of [0, Math.PI / 2, -Math.PI / 2, Math.PI, 0.74]) {
       const eye = {
@@ -281,4 +281,105 @@ test('cancel mid-flight reverses before the chart can take input, then a fresh p
   frame(key('e'));
   wait();
   assert(route.full);
+});
+
+test('only an upright commander facing the glass from the passage edge can operate the table', () => {
+  const motion = {
+    kind: 'ground',
+    tick: 1,
+    height: 0,
+    low: false,
+    crouch: 0,
+    ledge: 0,
+    impact: 0,
+    armed: false,
+    charge: 0,
+  } as const;
+  assert(atTable({ ...player, motion, pitch: 0, z: BRIDGE_Z + 1.91 }));
+  assert(atTable({ ...player, x: -1.3, yaw: 0.45 }));
+  assert(atTable({ ...player, x: 1.3, yaw: -0.45 }));
+  assert(!atTable({ ...player, motion: { ...motion, kind: 'jump' } }));
+  assert(!atTable({ ...player, motion: { ...motion, low: true } }));
+  assert(!atTable({ ...player, pitch: 1.12 }));
+  assert(!atTable({ ...player, yaw: Math.PI / 2 }));
+  assert(!atTable({ ...player, x: -1.31, yaw: 0.45 }));
+  assert(!atTable({ ...player, z: BRIDGE_Z + 2.82 }));
+});
+
+test('the prompt, shortcuts, pad, glass and touch button all follow the commander even with a camera at the front', async () => {
+  const { route, shell, frame, platform, logs } = table(true);
+  await route.prepare();
+  shell.thirdPerson = true;
+  const box = galaxyButton(REF_SCREEN);
+  const label: string[] = [];
+  const noop = () => undefined;
+  const ctx = {
+    save: noop,
+    restore: noop,
+    translate: noop,
+    fillRect: noop,
+    fillText: (value: string) => label.push(value),
+  } as unknown as OffscreenCanvasRenderingContext2D;
+  const prompt = () => {
+    label.length = 0;
+    route.deckPrompt(ctx, REF_SCREEN, shell);
+    return label.includes('GALAXY MAP');
+  };
+  assert(prompt());
+  for (const [x, depth, yaw] of [
+    [0, -2.1, Math.PI],
+    [-2.1, 0, Math.PI / 2],
+    [2.1, 0, -Math.PI / 2],
+    [1.65, 1.65, -Math.PI / 4],
+    [0, 2.1, Math.PI],
+    [0, 3.2, 0],
+  ] as const) {
+    shell.made(runAt('orbit', { profile: ship(), p: { ...player, x, z: BRIDGE_Z + depth, yaw } }), []);
+    assert(!prompt());
+    assert(!frame(key('e')));
+    assert(!frame(key('m')));
+    platform.pad = padOf([0]);
+    assert(!frame());
+    platform.pad = padOf([]);
+    frame();
+    for (const type of ['mouse', 'touch']) {
+      for (const [tapX, tapY] of [
+        [384, 189],
+        [box.x + 30, box.y + 25],
+      ] as const) {
+        assert(!frame(pointer('down', type, tapX, tapY), pointer('up', type, tapX, tapY)));
+      }
+    }
+    assert(!route.active);
+  }
+  assert.deepEqual(logs, []);
+  shell.made(runAt('orbit', { profile: ship(), p: player }), []);
+  shell.touchMode = false;
+  shell.padMode = false;
+  assert(prompt());
+  shell.turn(Math.PI, 0);
+  assert(!prompt());
+  assert(!frame(key('e')));
+  shell.turn(-Math.PI, 0);
+  assert(prompt());
+  assert(frame(key('e')));
+});
+
+test('a held tap or loading request cannot be carried out of the front position and back', async () => {
+  const { route, shell, frame, logs } = table(true);
+  const side = runAt('orbit', { profile: ship(), p: { ...player, x: 2.2, z: BRIDGE_Z, yaw: -Math.PI / 2 } });
+  const front = runAt('orbit', { profile: ship(), p: player });
+  assert(!frame(key('e')));
+  shell.made(side, []);
+  await route.prepare();
+  assert(!frame());
+  shell.made(front, []);
+  assert(!frame());
+  assert(!frame(pointer('down', 'touch', 384, 189)));
+  shell.made(side, []);
+  assert(!frame());
+  shell.made(front, []);
+  assert(!frame(pointer('up', 'touch', 384, 189)));
+  assert.deepEqual(logs, []);
+  assert(frame(key('e')));
 });

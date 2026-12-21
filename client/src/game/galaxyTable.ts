@@ -8,14 +8,28 @@ import { angle, ease, mix } from '../mission/scene/shared.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
 import { BRIDGE_Z } from '../platform/vessel.ts';
+import type { MissionState } from '../rules/mission.ts';
 
 const glassHeight = 1.03;
 const halfWidth = 1.3;
 const halfDepth = 0.8125;
 
-/** The ship blocks walking through the plinth at radius 1.91. The approach is open on all sides. */
-export function atTable(actor: { x: number; z: number }) {
-  return Math.hypot(actor.x, actor.z - BRIDGE_Z) <= 3.55;
+const reach = 2;
+type Commander = Pick<MissionState['p'], 'x' | 'y' | 'z' | 'yaw' | 'pitch' | 'motion'>;
+
+/** Only the long edge facing the passage (+Z) accepts input. Test the commander,
+ * never the chase camera. The deck collision already keeps feet outside the plinth. */
+export function atTable(actor: Commander, facing: Pick<Commander, 'yaw' | 'pitch'> = actor) {
+  const { x, y, z, motion } = actor;
+  if (motion && (motion.kind !== 'ground' || motion.low)) return false;
+  const depth = z - BRIDGE_Z;
+  if (Math.abs(x) > halfWidth || depth < halfDepth || depth > halfDepth + reach) return false;
+
+  // Allow a relaxed 45-degree view of the glass without requiring a reticle hit.
+  const { yaw, pitch } = facing;
+  const along = depth * Math.cos(yaw) - x * Math.sin(yaw);
+  const rise = glassHeight - y;
+  return along * Math.cos(pitch) + rise * Math.sin(pitch) >= Math.SQRT1_2 * Math.hypot(x, depth, rise);
 }
 
 export function hitsGlass(eye: Camera, screen: Screen, x: number, y: number) {

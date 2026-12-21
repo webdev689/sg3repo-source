@@ -127,8 +127,9 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
   Turn aft, check the crew console and reach the hangar rail. Head back through the same opening.
   Switch camera sides at the table and door. Check the lens clears the former aft bays. Verify the glass
   shows Galactic Conquest, the windows follow the current planet and the exterior still draws alone.
-- Walk up to the chart from both sides. Tap its glass, use the prompt, E or a fresh controller A.
-  Watch the live chart fill the screen from each edge of the table. Check for blank frames, upside-down
+- Walk up to the chart from the passage. Face the glass and try a tap, the prompt, E, M and controller A.
+  Turn away or walk to either side or behind it. The prompt must disappear and all opening inputs must fail.
+  Test both camera views. Return to the front and watch the chart fill the screen. Check for blank frames, upside-down
   text and a jump when the chart takes over. Back out halfway, resize while moving, then return
   from a planet view. Reduced motion should switch directly in both directions. Drag across the glass
   to look around instead of opening it. Inspect Vesper, Nacre and Breakwater.
