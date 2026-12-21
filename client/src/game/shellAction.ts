@@ -7,7 +7,8 @@ import type { WristKey } from '../mission/wrist.ts';
 import { fragSteps, reels } from '../mission/scene/shared.ts';
 import { inMission } from '../platform/missionAccess.ts';
 import type { MissionCommand } from '../rules/mission.ts';
-import type { Shell, ShellOut } from './shell.ts';
+import type { Shell } from './shell.ts';
+import type { ShellOut } from './shellOut.ts';
 
 /** The keys' commands in play (`action`'s table). */
 const KEYED: Readonly<Record<string, MissionCommand>> = {
