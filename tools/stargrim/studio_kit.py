@@ -89,7 +89,7 @@ SEPARATE = (
     "audio-v3/", "derived/score/", "firstlights/",
     "derived/field/", "derived/palms/", "derived/rack/", "derived/travel/",
     "derived/rescue/", "derived/soldier/", "derived/aftermath/", "derived/foley/",
-    "vehicle/", "derived/panther/",
+    "vehicle/", "derived/panther/", "derived/armory/",
 )
 
 
