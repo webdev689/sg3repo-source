@@ -16,6 +16,7 @@ import type { LookPart, MissionAct, MissionEvent, MissionFile, MissionInput, Ste
 import { canDress, canOperate, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
 import { FallTrack } from './fallTrack.ts';
 import { RescueTrack } from './rescueTrack.ts';
+import { SurveyTrack } from './surveyTrack.ts';
 import { PantherTrack } from './pantherTrack.ts';
 import { QuickCall, type Caller } from './quickCall.ts';
 import { shellAction } from './shellAction.ts';
@@ -51,6 +52,7 @@ export class Shell {
   private music = new ThreatMusic();
   private readonly falls = new FallTrack();
   private readonly rescue = new RescueTrack((cue) => this.out.score(cue));
+  private readonly survey = new SurveyTrack((command) => this.out.score(command));
   private readonly panthers = new PantherTrack((cue) => this.out.score(cue));
   private readonly speech = new SpeechTrack(
     (command) => this.out.score(command),
@@ -187,6 +189,7 @@ export class Shell {
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
     this.falls.follow(this.run, (cue) => this.out.score({ kind: 'aftermath', cue }));
+    this.survey.follow(this.run, this.prefs.steady);
     this.panthers.follow(this.run);
     this.rescue.follow(this.run);
     this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && manual.includes(run.step)));

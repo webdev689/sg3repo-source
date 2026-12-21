@@ -3,6 +3,7 @@ import { ART, type ArtName } from '../platform/art.ts';
 import type { ScoreAudio } from './score.ts';
 
 const rate = 48_000;
+const phrases = ['survey', 'wreck', 'signal', 'identity', 'sky', 'arrival', 'release', 'aftermath'];
 // A small v3 mix: effects as slices of its one pack, music and rooms as files of their own.
 export const mix = {
   revision: 3,
@@ -18,10 +19,12 @@ export const mix = {
     cloth: { gain: 0.15, offset: 64, size: 8 },
     engine: { gain: 0.4, file: 'audio-v3/engine' },
     score: { gain: 0.5, file: 'audio-v3/score' },
+    ...Object.fromEntries(phrases.map((cue) => [cue, { gain: 0.5, file: 'audio-v3/theme-' + cue }])),
     battle: { gain: 0.5, file: 'audio-v3/battle' },
     drums: { gain: 0.5, file: 'audio-v3/drill' },
     hum: { gain: 0.4, file: 'audio-v3/hum' },
     wind: { gain: 0.4, file: 'audio-v3/wind' },
+    cave: { gain: 0.4, file: 'audio-v3/cave' },
     rumble: { gain: 0.4, file: 'audio-v3/rumble' },
   },
   routes: {
@@ -36,7 +39,7 @@ export const mix = {
     'orbit.bwSeed': { slot: 'seed' },
     'orbit.bwDeath': { slot: 'death' },
     'orbit.score.title.0': { slot: 'score' },
-    'orbit.score.survey.0': { slot: 'score' },
+    ...Object.fromEntries(phrases.map((cue) => ['orbit.score.' + cue + '.0', { slot: cue }])),
     'orbit.score.hunt.0': { slot: 'battle' },
     'orbit.score.hunt.1': { slot: null, reason: 'merged percussion' },
     'orbit.score.bulwark.0': { slot: 'battle' },
@@ -46,6 +49,7 @@ export const mix = {
     'orbit.score.siege.1': { slot: 'drums' },
     'orbit.room.bridge': { slot: 'hum' },
     'orbit.room.flats': { slot: 'wind' },
+    'orbit.room.gallery': { slot: 'cave' },
     'orbit.room.vault': { slot: 'rumble' },
     'sentry-aim': { slot: null },
     'panther.idle': { slot: 'engine', gain: 0.72, rate: 0.72 },
@@ -53,10 +57,18 @@ export const mix = {
     cloth: { slot: 'cloth' },
   },
 };
-// The v15 studio's index, read only for a hull contact the v3 mix has no take for.
+// Studio locations and contacts have independent entries, as in the published index.
 const studioMix = {
   revision: 15,
-  slots: { 'hull.doorHit1': { gain: 0.5, file: 'studio/hull.doorHit1' } },
+  slots: {
+    'hull.doorHit1': { gain: 0.5, file: 'studio/hull.doorHit1' },
+    ...Object.fromEntries(
+      ['bridge', 'flats', 'gallery', 'vault'].map((name) => [
+        'orbit.room.' + name,
+        { gain: 0.5957, loop: 25.6, file: 'studio/orbit.room.' + name },
+      ]),
+    ),
+  },
   routes: {},
 };
 const LENGTHS: Readonly<Record<string, number>> = {
@@ -87,6 +99,7 @@ class Param {
 }
 
 class Node {
+  type?: BiquadFilterType;
   gain = new Param();
   pan = new Param();
   delayTime = new Param();
@@ -106,6 +119,8 @@ class Node {
   startTime?: number;
   offset?: number;
   stopTime?: number;
+  onended?: () => void;
+  disconnect() {}
   connect(next: Node) {
     this.next = next;
   }
@@ -144,7 +159,8 @@ export function studio(recorded: Readonly<Record<string, number>> = {}) {
     decodeAudioData(bytes: ArrayBuffer) {
       const file = labels[new Uint8Array(bytes)[0]!]!;
       decoded.push(file);
-      const duration = LENGTHS[file] ?? 1;
+      const duration =
+        LENGTHS[file] ?? (file.startsWith('studio/orbit.room.') ? 25.6 : file.startsWith('audio-v3/theme-') ? 19.2 : 1);
       const length = Math.round(duration * rate);
       // The metal step is mono, as most of the mix is; the rest are stereo.
       const numberOfChannels = file === 'effects:metalstep' ? 1 : 2;

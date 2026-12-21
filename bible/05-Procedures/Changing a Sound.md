@@ -24,6 +24,8 @@ sounds and measures the same on any machine, in about half a minute for all of t
 - **opening**: the film's score and then its title loop, as the film plays it, 168 s.
 - **title**: the game's title theme, 40 s.
 - **walk**: the wreck, walking, 20 s.
+- **survey**, **gallery**, **vault**, **bridge**, **sky**: each place's room and music, past the music's end, 45 s; the
+  survey with what the camera passes, as `game/surveyTrack.ts` follows it.
 - **fight**: the hunt, running, the Crimson firing, its reload, and firing again, 20 s.
 - **effects**: each effect the rules send, alone, 4 s each: but the soldiers' falls and Fletcher's pass, which play by
   their own paths, and the armory's, which play from its own art.

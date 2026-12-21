@@ -4,16 +4,18 @@ import type { BlurbLine, FallSound, MixLevels, RescueSound, ScoreCommand } from 
 import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn, applyMix } from './scoreMixer.ts';
 import type { Buses, Effect, Loop } from './scoreMixer.ts';
 import { RescueMix } from './rescueMix.ts';
+import { playSurvey } from './surveySound.ts';
 import { AssaultSound } from './assaultSound.ts';
 import { DialogueEffects } from './dialogueEffects.ts';
 import { BlurbPlayer } from './blurb.ts';
 import { contactPan, isContact } from './contactSound.ts';
 import { HomeScore } from './homeScore.ts';
 import { fieldSound, FoleyBank } from './foley.ts';
-import { AudioBank, fetchAudio, type LoadAudio, type Sample } from './audioBank.ts';
+import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
 import { effectGain } from './soundMeasure.ts';
 import {
   Contacts,
+  CUE_FADE,
   RANK,
   DEPTH,
   DUCK,
@@ -57,6 +59,12 @@ export class Score {
   private readonly last = new Map<string, number>();
   private readonly contacts = new Contacts();
   private track: Loop | null = null;
+  private played = false;
+  private readonly finish = (source: AudioBufferSourceNode) => {
+    if (this.track?.src !== source) return;
+    this.track = null;
+    this.played = this.current === this.target;
+  };
   private room: Loop | null = null;
   private generation = 0;
   private warming: Promise<void> = Promise.resolve();
@@ -173,12 +181,13 @@ export class Score {
       this.cut((effect) => !['click', 'buzz', 'comm'].includes(effect), 0.084);
       this.last.clear();
     }
-    if (this.target === 'survey') this.cut((effect) => effect === 'convoy', 0.11);
+    if (this.target === 'survey') this.cut((effect) => effect.startsWith('survey.'), 0.11);
     // The threat detector changes the musical state of the same encounter.
     // A pending door impact or first shot still belongs to that encounter.
     const threat = INTERIOR.has(this.target) && INTERIOR.has(name);
     const relay = (this.target === 'sky' && name === 'siege') || (this.target === 'siege' && name === 'sky');
     this.target = name;
+    this.played = false;
     if (!threat && !relay) this.generation++;
     this.seq++;
     this.pending = Promise.resolve();
@@ -232,6 +241,10 @@ export class Score {
         this.admit('soldierFall', cue.pan, sample, audio.currentTime + 0.003, true);
       })
       .catch(report);
+  }
+  survey(cues: Extract<ScoreCommand, { kind: 'survey' }>['cues']): void {
+    if (this.target === 'survey' && this.audio && this.buses && this.bank && !this.paused)
+      playSurvey(this.audio, this.bank, this.buses.roomBus, this.active, cues);
   }
   /** Keep both stereo takes on the clock through the last frame of Fletcher's pass. */
   panthers(offset: number | null, pan: number, rear = false): void {
@@ -435,7 +448,7 @@ export class Score {
     if (!audio || !buses || !bank || !room || this.paused || (name === this.current && !this.incomplete)) return;
     const ticket = ++this.seq;
     const take = TAKES[name] ?? name;
-    const silence = SILENT.includes(name);
+    const silence = SILENT.includes(name) || this.played;
     const combat = ['hunt', 'siege', 'bulwark'].includes(take);
     const id = 'orbit.score.' + take;
     const stillHere = () => ticket === this.seq && !this.paused;
@@ -455,9 +468,10 @@ export class Score {
       }
     };
     const begin = audio.currentTime + 0.012;
-    if (!repairing && name === 'survey') this.fx('convoy');
     const lead = silence ? Promise.resolve(undefined) : read(id + '.0');
-    const bed = read('orbit.room.' + room);
+    // The flight over Raum plays the studio's outdoor loop. Every other room keeps its v3 take.
+    const bed = read(name === 'survey' ? SURVEY_ROOM : 'orbit.room.' + room);
+    bank.ahead(name);
     const percussion = combat ? read(id + '.1', true) : Promise.resolve(undefined);
 
     // Let the room start independently if the base music is still decoding.
@@ -480,7 +494,9 @@ export class Score {
       if (!stillHere()) return;
       const when = Math.max(begin, audio.currentTime + 0.003);
       if (sample) {
-        this.room = blend(audio, this.room, sample, buses.roomBus, 0.47, when, 1.08, 0);
+        if (sample.partial) errors.push('Using fallback ambience for ' + room);
+        const bus = name === 'survey' && !sample.partial ? buses.roomTone : buses.roomBus;
+        this.room = blend(audio, this.room, sample, bus, 0.47, when, 1.08, 0);
         this.place = room;
       } else if (this.room && this.place !== room) {
         fadeOut(this.room, when, 0.64);
@@ -489,8 +505,6 @@ export class Score {
       }
       buses.wet.gain.setTargetAtTime(DEPTH[room] ?? 0, when, 0.12);
     });
-    // The score can start as soon as its first layer arrives. Align other
-    // layers if ready, otherwise let them join a playing track in phase.
     this.pending = (async () => {
       const music = await lead;
       if (!stillHere()) return;
@@ -500,20 +514,11 @@ export class Score {
       if (this.epoch === null || cut) this.epoch = earliest;
       const phase = cut ? 0 : Math.ceil((earliest - this.epoch) * 5) / 5;
       const t = this.epoch + phase;
-      const fade =
-        name === 'release'
-          ? 0.29
-          : name === 'wreck'
-            ? 0.71
-            : name === 'sky'
-              ? 0.36
-              : name === 'signal'
-                ? 1.05
-                : silence || name === 'quarantine'
-                  ? 1.6
-                  : 0.55;
-      if (music) {
-        this.track = blend(audio, this.track, music, buses.score, 0.58 * (WEIGHTS[name] ?? 1), t, fade, phase);
+      const fade = CUE_FADE[name] ?? (silence ? 1.6 : 0.55);
+      if (music && !this.played) {
+        // Only the flight over Raum plays its phrase once. Every other cue repeats.
+        const finish = name === 'survey' ? this.finish : undefined;
+        this.track = blend(audio, this.track, music, buses.score, 0.58 * (WEIGHTS[name] ?? 1), t, fade, phase, finish);
       } else if (this.track) {
         // Do not carry a boss theme into the aftermath when a file is missing.
         fadeOut(this.track, t, fade);
@@ -559,10 +564,6 @@ export class Score {
       this.incomplete = errors.length > 0;
       this.failure = errors.join(', ');
       if (this.incomplete) this.retryCueAt = audio.currentTime + 1.5;
-      if (name === 'signal' || name === 'triage') {
-        for (const key of ['orbit.score.hunt.0', 'orbit.score.hunt.1', 'orbit.room.vault'])
-          void bank.buffer(key).catch(() => undefined);
-      }
     })().catch((error: unknown) => {
       if (stillHere()) {
         this.failure = String(error);

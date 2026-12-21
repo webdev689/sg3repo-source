@@ -43,4 +43,6 @@ Each is the owner's to change.
 | Each new pick is cut to where it sounds, made mono and set to the loudness of the take it replaces, held 1 dB under full scale; the hum's loop crossfades over 1.5 seconds | [[Picking Sounds on Freesound]] |
 
 The levels of the second and fifth calls are changed by
-[[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']].
+[[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]. The third is changed for the
+flight over Raum, which plays one v15 recording, by
+[[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]].

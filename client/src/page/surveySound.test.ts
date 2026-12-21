@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Score } from './score.ts';
+import { manifest, mix, studio } from './scoreForTests.ts';
+import { MOST_VOICES } from './scoreTables.ts';
+
+const pass = { id: 'orbit.convoy', gain: 0.38, pan: -0.3, rate: 0.8, offset: 0.24 } as const;
+const report = { id: 'orbit.auto', gain: 0.14, pan: 0.3, rate: 0.97 } as const;
+
+test('survey joins a late escort on the ambience bus and a skip retires all reports', async () => {
+  const { audio, context, voices, load } = studio();
+  const routes = { ...mix.routes, 'orbit.convoy': { slot: 'engine' } };
+  const score = new Score((id) => (id === 'audio-v3/index' ? Promise.resolve(manifest({ ...mix, routes })) : load(id)));
+  score.volume(0.78, 1, { music: 0, effects: 0, ambience: 0.42 });
+  score.unlock(audio);
+  score.cue('survey');
+  score.survey([pass]);
+  await score.ready();
+  assert.equal(score.state().effects, 0, 'late bytes wait for a live offset');
+  const bed = voices.find((voice) => voice.buffer?.file === 'studio/orbit.room.flats');
+  assert.equal(voices.find((voice) => voice.buffer?.file === 'audio-v3/theme-survey')?.loop, false);
+  assert.ok(bed?.next?.next);
+  const tone = bed.next.next;
+  assert.equal(tone.type, 'lowpass');
+  assert.equal(tone.frequency.value, 620);
+  assert.equal(tone.Q.value, -3.01);
+  const ambience = tone.next!;
+  assert.notEqual(ambience, tone);
+  assert.equal(ambience.gain.value, 0.42);
+  score.survey([pass, report]);
+  assert.equal(score.state().effects, 2);
+  const [escort, rifle] = voices.slice(-2);
+  assert.equal(escort?.offset, pass.offset);
+  assert.equal(escort?.next?.next?.next, ambience);
+  assert.equal(rifle?.next?.next?.next, ambience);
+  score.pause(true);
+  score.survey([report]);
+  assert.equal(score.state().effects, 2);
+  score.pause(false);
+  context.currentTime += 0.1;
+  score.survey([{ ...pass, offset: 0.32, pan: 0.6 }]);
+  assert.equal(score.state().effects, 2);
+  assert.equal(escort?.next?.pan.targets.at(-1)?.[0], 0.6);
+  score.survey([]);
+  assert.ok(escort?.stopTime && escort.stopTime > context.currentTime);
+  assert.equal(score.state().effects, 1, 'the moving source fades, the rifle keeps its tail');
+  score.volume(0.78, 1, { ambience: 0 });
+  assert.equal(ambience.gain.targets.at(-1)?.[0], 0);
+  score.cue('wreck');
+  assert.ok(escort?.stopTime && rifle?.stopTime);
+  assert.equal(score.state().effects, 0);
+  score.survey([pass, report]);
+  assert.equal(score.state().effects, 0, 'ignore late survey updates after the cut');
+});
+
+test('the survey shares the voice budget with the rest of the game', async () => {
+  const { audio, load } = studio();
+  const score = new Score(load);
+  score.unlock(audio);
+  score.cue('survey');
+  await score.ready();
+  score.survey(Array.from({ length: MOST_VOICES + 3 }, () => report));
+  assert.equal(score.state().effects, MOST_VOICES);
+  score.cue('title');
+  assert.equal(score.state().effects, 0);
+});

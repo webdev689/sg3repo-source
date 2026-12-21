@@ -74,8 +74,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   opens. Not yet heard in play. ChatGPT's First Lights brings back the original music for the flight to Raum, and
   gives twelve mission cues their own ([[The Hollow Orbit's Parts]]). A sound change is now measured, and heard by the
   owner before and after, before it ships ([[A Sound Change Is Heard Before It Ships, and Its Loudness Is Measured]]):
-  the game's own sound code plays the opening, the title, a walk, a fight and each effect offline, and CI fails when
-  they change unmeasured ([[Changing a Sound]]).
+  the game's own sound code plays the opening, the title, a walk, a fight, each place and each effect offline, and
+  CI fails when they change unmeasured ([[Changing a Sound]]). Of ChatGPT's #111 the owner took two of ten moments:
+  the flight over Raum, with the camera's ships and battle heard passing, and a quieter hard landing
+  ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]). Not yet heard in play.
   Venn says the player's callsign, and the dialogue carries ChatGPT's static and cries until the pass reaches them.
   Use the verified external kit in [[Checking the Stargrim Builds]].
   The portable recruit desk still needs hosted squad persistence. Other open choices are in

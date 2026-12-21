@@ -111,23 +111,28 @@ test('shared takes keep phase, the battle loop lifts on action and plays on into
   context.currentTime = 2.5;
   score.cue('survey');
   await score.ready();
-  assert.equal(title?.stopTime, undefined);
+  assert.ok(title?.stopTime);
   assert.ok(bridge?.stopTime);
-  assert.equal(voices.length, 3);
+  const survey = voices[2]!;
+  assert.equal(survey.buffer?.file, 'audio-v3/theme-survey');
+  assert.equal(voices.length, 4);
+  // The fake parameter records the entire envelope. At 3.383 s the opening
+  // fade has settled and the final bar's fade has not started yet.
+  survey.next!.gain.value = survey.next!.gain.ramps[15]![0];
   context.currentTime = 3.383;
   score.cue('hunt');
   await score.ready();
   assert.equal(score.state().layers, 1);
   assert.equal(score.state().error, '');
-  const [, , , hunt, vault] = voices;
+  const [, , , , hunt, vault] = voices;
   assert.ok(hunt && vault);
   assert.equal(hunt.buffer?.file, 'audio-v3/battle');
   assert.equal(hunt.startTime, 2.512 + 1);
   assert.equal(hunt.offset, 1);
   assert.equal(vault.startTime, context.currentTime + 0.012);
-  assert.ok(title?.stopTime);
+  assert.ok(survey.stopTime);
   // Mid-fade the squared normalized gains sum to one.
-  const outgoing = title.next.gain.ramps.at(-9)![0] / (0.58 * 0.87 * 0.5);
+  const outgoing = survey.next!.gain.ramps.at(-9)![0] / (0.58 * 0.56 * 0.5);
   const incoming = hunt.next!.gain.ramps[7]![0] / (0.58 * 0.67 * 0.5);
   assert.ok(Math.abs(outgoing ** 2 + incoming ** 2 - 1) < 1e-9);
   context.currentTime = 4.35;
@@ -237,7 +242,9 @@ test('an actual contact pans once, shares a cooldown and follows the new ground'
   assert.equal(voices.at(-1)?.next?.pan.value, 0.16);
   await settle();
   assert.deepEqual(
-    voices.filter((src) => !src.loop).map((src) => src.startTime),
+    voices
+      .filter((src) => ['effects:metalstep', 'freesound/gritstep'].includes(src.buffer?.file ?? ''))
+      .map((src) => src.startTime),
     [1.004, 1.314],
   );
 });
@@ -642,7 +649,15 @@ test('the first sounds start downloading as the page opens, and each is fetched 
   const score = new Score(loadEarly(load));
   assert.deepEqual(
     files,
-    ['audio-v3/index', 'audio-v3/effects', 'audio-v3/theme-title', 'freesound/hum', 'audio-v3/thruster'],
+    [
+      'audio-v3/index',
+      'audio-v3/effects',
+      'audio-v3/theme-title',
+      'freesound/hum',
+      'audio-v3/thruster',
+      'studio/index',
+      'studio/orbit.room.flats',
+    ],
     'asked before any press',
   );
   score.unlock(audio);

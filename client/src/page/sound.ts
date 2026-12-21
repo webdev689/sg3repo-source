@@ -45,7 +45,18 @@ export type Audio = ScoreAudio & Pick<AudioContext, 'baseLatency' | 'close'>;
 /** The mission's score as the host plays it. */
 export type Scored = Pick<
   Score,
-  'home' | 'unlock' | 'cue' | 'fx' | 'panthers' | 'rescue' | 'aftermath' | 'blurb' | 'blurbMove' | 'pause' | 'volume'
+  | 'home'
+  | 'unlock'
+  | 'cue'
+  | 'fx'
+  | 'survey'
+  | 'panthers'
+  | 'rescue'
+  | 'aftermath'
+  | 'blurb'
+  | 'blurbMove'
+  | 'pause'
+  | 'volume'
 >;
 
 export class SoundHost {
@@ -130,6 +141,9 @@ export class SoundHost {
           break;
         case 'fx':
           this.score.fx(command.voice, command.pan);
+          break;
+        case 'survey':
+          this.score.survey(command.cues);
           break;
         case 'panthers':
           this.score.panthers(command.offset, command.pan, command.rear);

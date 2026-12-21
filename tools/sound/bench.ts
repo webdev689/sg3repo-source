@@ -4,12 +4,18 @@
 import { fetchAudio, type LoadAudio } from '../../client/src/page/audioBank.ts';
 import { A_END, A_START } from '../../client/src/page/openingClock.ts';
 import { openingScore, scoreLevel } from '../../client/src/page/openingScore.ts';
+import { SurveyTrack } from '../../client/src/game/surveyTrack.ts';
 import { Score, type ScoreAudio } from '../../client/src/page/score.ts';
 import type { ArtName } from '../../client/src/platform/art.ts';
+import type { ScoreCommand } from '../../client/src/platform/messages.ts';
 import { defaultVolume } from '../../client/src/platform/preferences.ts';
 import { EFFECT_SECONDS, EFFECTS, MOMENTS, type Told } from './moments.ts';
 
 const RATE = 48_000;
+/** A command the bench tells the score: a moment's, or the flyover's. */
+type Said = Told | Extract<ScoreCommand, { kind: 'survey' }>;
+/** The survey shot's length, seconds, and the game's frames a second, at which it follows the camera. */
+const [SURVEY, FRAMES] = [21, 60];
 /** The art loaded, by name, each fetched once. */
 const fetched = new Map<ArtName, Promise<ArrayBuffer>>();
 /** Fetches and decodes not yet done. */
@@ -44,16 +50,20 @@ function clock(seconds: number): OfflineAudioContext {
 
 /** The game's score on `audio`, at the fresh settings' volume, `told` each command at its second; what it failed at,
  *  read once it played. */
-async function scored(audio: OfflineAudioContext, told: readonly (readonly [number, Told])[]) {
+async function scored(audio: OfflineAudioContext, told: readonly (readonly [number, Said])[]) {
   const score = new Score(load);
   // The offline clock's suspend takes a time; the score's own pause, the one call it makes without, is never sent.
   score.unlock(audio as unknown as ScoreAudio);
   score.volume(defaultVolume, 1, {});
-  const tell = (command: Told) =>
-    command.kind === 'cue' ? score.cue(command.name) : score.fx(command.voice, command.pan);
+  const tell = (command: Said) =>
+    command.kind === 'cue'
+      ? score.cue(command.name)
+      : command.kind === 'fx'
+        ? score.fx(command.voice, command.pan)
+        : score.survey(command.cues);
   // The clock stops once each render quantum, so commands in one quantum are told together.
   const quantum = 128 / RATE;
-  const stops = new Map<number, Told[]>();
+  const stops = new Map<number, Said[]>();
   for (const [second, command] of told) {
     const stop = Math.round(second / quantum) * quantum;
     stops.set(stop, [...(stops.get(stop) ?? []), command]);
@@ -69,6 +79,18 @@ async function scored(audio: OfflineAudioContext, told: readonly (readonly [numb
   }
   await settle();
   return () => score.state().error;
+}
+
+/** What the game tells the score as the survey shot plays, frame by frame. */
+function flyover(): [number, Said][] {
+  const said: [number, Said][] = [];
+  let age = 0;
+  const track = new SurveyTrack((command) => said.push([age, command]));
+  for (let frame = 0; frame <= SURVEY * FRAMES; frame++) {
+    age = frame / FRAMES;
+    track.follow({ step: 'survey', age, paused: false }, false);
+  }
+  return said;
 }
 
 /** The opening film's score as the film plays it: from its start, looping its title, at the fresh settings. */
@@ -132,7 +154,8 @@ async function render(name: string) {
   const moment = MOMENTS[name];
   if (!moment) throw Error(`no moment ${name}`);
   const audio = clock(moment.seconds);
-  const failed = moment.opening ? await opening(audio) : await scored(audio, moment.at);
+  const told = moment.flyover ? [...moment.at, ...flyover()] : moment.at;
+  const failed = moment.opening ? await opening(audio) : await scored(audio, told);
   heard = await audio.startRendering();
   if (failed()) throw Error(`${name}: ${failed()}`);
   const curve = [...Array(moment.seconds).keys()].map((second) => rmsOf(heard!, second * RATE, (second + 1) * RATE));
