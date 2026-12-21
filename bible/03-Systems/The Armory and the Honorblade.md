@@ -55,6 +55,8 @@ with the Honorblade.
 - **Movement.** In first person every gun keeps the old guns' idle, walk and sprint
   ([[Every Gun Keeps the Old Walk and Sprint Movement]]): each old cel was the resting cel shifted by a few pixels,
   the same for every gun, and `firearmMotion.ts` shifts the R5 art by those pixels, one walk or sprint cycle per step.
+  In third person the belt hilt is drawn on the R5 soldier alone and bobs with that soldier's own walk step or
+  sprint frame (`hipBob()` in `blade.ts`), so it stays on the hip.
 - **The Honorblade.** The field strip at the bottom right shows **B** quick cut and **Z** draw. Drawn, **J** or a left
   click strikes, **K** or a right click strikes heavy, **L** lunges, **N** plunges and **Z** sheathes. A pad taps or
   holds B, with RT and LT, and sprint and air attacks on RT. Touch uses the strip's hit areas and buttons that follow
@@ -67,5 +69,8 @@ with the Honorblade.
 ## Limits
 
 - Not yet tried: two players in one room, the production bucket, a real device.
+- Two gaps in the art, which only ChatGPT can close: the armed soldiers come only in the four foundries' uniforms, so
+  the player's own outfit shows only until they pick up a gun; and the Honorblade's attack cels facing away cross the
+  soldier's back and hold the free hand out at the hip, as the R5 reference draws them.
 - The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` on the `sg3-handoff-1` release
   ([[Checking the Stargrim Builds]]).

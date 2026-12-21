@@ -204,16 +204,26 @@ export function bladeSoldier(
   return (third ??= thirdPerson())(run, move, dir, skin, steel, steady, pack, world);
 }
 
-/** The compact belt mount uses the same gait as the R5 walk clip.
+type HipPose = { dir: number; step: number; clip: string; index: number };
+
+/** How far the hip has moved from the planted pose: by walk step, 0 to 11, or by Sprint frame, 0 to 15. */
+export function hipBob({ step, clip, index }: HipPose): readonly [number, number] {
+  if (step >= 0)
+    return [[0, 0, 1, 1, 1, 1, 0, 0, -1, -1, -1, -1][step]!, [0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, -1][step]!];
+  // The Sprint cels' own head bob, on the walk rows' baseline: the walk rows match the walk cels' bob the same way.
+  return [0, clip === 'Sprint' ? [0, 2, 2, 1, 0, -1, -1, 0][index % 8]! : 0];
+}
+
+/** The compact belt mount rides the R5 soldier's hip and bobs with the soldier's own body.
  * Reverse side views hide the handle behind the soldier's coat. */
-export function beltHilt(ctx: Pen, run: Run, dir: number) {
+export function beltHilt(ctx: Pen, run: Run, pose: HipPose) {
+  const { dir } = pose;
   if (dir > 4 || run.blade || !run.gun) return;
-  const { mounts, hipPaint, hipIndex, walkIndex } = atlas.mount;
+  const { mounts, hipPaint, hipIndex } = atlas.mount;
   const [dx, dy, stamp] = mounts[hipIndex[dir]!]!;
-  const row = walkIndex[Math.floor((((((run.t * 1000) % 960) + 960) % 960) / 960) * walkIndex.length)]!;
-  const walk = run.walk > 0.05;
-  const x = [40, 42, 48, 54, 56][dir]! - dx + (walk ? [0, 0, 1, 1, 1, 1, 0, 0, -1, -1, -1, -1][row]! : 0);
-  const y = 42 - dy + (walk ? [0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, -1][row]! : 0);
+  const [bx, by] = hipBob(pose);
+  const x = [40, 42, 48, 54, 56][dir]! - dx + bx;
+  const y = 42 - dy + by;
   ctx.save();
   for (const [i, line] of stamp.entries())
     for (let j = 0; j < line.length; j++) {
