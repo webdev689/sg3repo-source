@@ -18,6 +18,8 @@ For every interface change, also apply [[Stargrim UI Consistency Law]].
 
 ## During implementation
 
+- Follow [[Consumables Follow the Medpatch in First Person]] for first-person consumables.
+  Compare the approved carry timing and the weapon movement with each new sprite.
 - Fix the connection at the source. Share or extract the original implementation. Keep one authoritative definition
   for each rule, renderer, animation, rig, timing, palette and progression curve.
 - Preserve authored poses, directional frames, hand placement, expressions, effects and attachment points.
@@ -30,6 +32,8 @@ For every interface change, also apply [[Stargrim UI Consistency Law]].
   explicit direction. Record the reason and the affected views.
 
 ## Before approval
+
+Use [[Stargrim Release Law]] to record the scope and preserve each approved revision outside scratch.
 
 Name the source files and assets reused, the connection that changed and the tests run. Demonstrate a real
 state change in each affected view. Compare with the approved original, including edge states and a phone-sized

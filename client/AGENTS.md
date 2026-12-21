@@ -1,5 +1,7 @@
 # Building Stargrim in ChatGPT
 
+Follow the [release checkpoints](../AGENTS.md) at session start, at each approval and around every push.
+
 ## Mandatory reuse
 
 Read `bible/05-Procedures/Stargrim Reuse Law.md` before changing any feature. Trace the approved implementation

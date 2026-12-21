@@ -2,7 +2,7 @@ use super::Problem;
 
 /// Everything allowed at the top of the repository. A new top-level folder is a decision: add it here in the same
 /// change.
-pub const TOP_LEVEL: [&str; 35] = [
+pub const TOP_LEVEL: [&str; 36] = [
     ".cargo",
     ".claude",
     ".editorconfig",
@@ -11,6 +11,7 @@ pub const TOP_LEVEL: [&str; 35] = [
     ".gitignore",
     ".prettierignore",
     ".prettierrc.json",
+    "AGENTS.md",
     "CLAUDE.md",
     "Cargo.lock",
     "Cargo.toml",
@@ -100,6 +101,7 @@ mod tests {
 
     #[test]
     fn known_top_level_entries_pass() {
+        assert!(check(&paths(&["AGENTS.md"]), |_| None).is_empty());
         let files = paths(&["README.md", "bible/Home.md", "crates/core/Cargo.toml", "crates/core/src/lib.rs"]);
         let problems = check(&files, |_| Some("[package]\nname = \"core\"\n".to_owned()));
         assert!(problems.is_empty(), "{problems:?}");
