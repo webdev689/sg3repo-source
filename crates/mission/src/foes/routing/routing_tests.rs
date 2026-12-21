@@ -2,8 +2,9 @@
 
 use super::{Routes, mesh, navigation};
 use crate::navigation::Flow;
+use crate::parts::Status;
 use crate::tables::{Kind, Step};
-use crate::{Options, Profile, Run};
+use crate::{Act, Command, Input, Options, Profile, Run};
 use alloc::sync::Arc;
 
 fn scene(step: Step) -> Run {
@@ -91,6 +92,7 @@ fn the_frag_seal_changes_reachability_on_both_fields_and_a_restart_seals_it_agai
 fn the_yard_orders_a_shared_rally_and_rebuilds_after_an_impact() {
     let mut run = scene(Step::Pad);
     run.spawn(Kind::Soldier, 16., -115., 0.);
+    run.request_yard_route();
     let cache = ready(&mut run);
     let map = cache.stream.map();
     assert_eq!(map.bounds(), mesh::APRON_BOUNDS);
@@ -138,4 +140,158 @@ fn running_back_and_forth_does_not_starve_the_far_end_of_a_chase() {
     }
     assert!(changed);
     assert_eq!(guided, 120);
+}
+
+#[test]
+fn short_reversals_across_a_streaming_seam_preserve_detailed_guidance() {
+    for z in [70., 72.] {
+        let mut run = scene(Step::Survivors);
+        run.player.z = 80.;
+        run.tick(&Input::default());
+        run.host.clear();
+        run.route.alerted = [true; 2];
+        (run.player.x, run.player.z) = (-19.25, z);
+        run.spawn(Kind::Husk, 12.5, 74.3, 0.);
+        let mut lo = z;
+        let mut hi = z;
+        for tick in 0..420 {
+            let mut input = Input::default();
+            input.held.z = if (tick + 4) % 16 < 8 { 1. } else { -1. };
+            run.tick(&input);
+            lo = super::min(lo, run.player.z);
+            hi = super::max(hi, run.player.z);
+            if tick >= 300 {
+                let foe = &run.host[0];
+                assert_ne!(run.route_direction(foe.x, foe.z).expect("settled chase"), (0., 0.));
+            }
+        }
+        assert!(lo < z && z < hi);
+    }
+}
+
+fn climb_cover(kind: Kind, z: f64, height: f64) -> Run {
+    let mut run = scene(Step::Breach);
+    run.breach_at = Some(0.);
+    run.turbine_at = Some(-10.);
+    run.route.alerted = [true; 2];
+    (run.player.x, run.player.z) = (8.85, z);
+    run.spawn(kind, 27.8, 200.8, 0.);
+    for tick in 0..180 {
+        let mut input = Input::default();
+        if tick == 120 {
+            assert!(field(&run).complete());
+            input.held.x = 1.;
+            input.acts.push(Act::Command(Command::Jump));
+        }
+        run.tick(&input);
+    }
+    assert!((run.player.motion.height - height).abs() < 0.001);
+    run
+}
+
+#[test]
+fn skitters_seek_the_foot_of_the_panel_and_wait_for_a_valid_bite() {
+    for (z, high) in [(196.48, 1.2), (197.44, 1.8)] {
+        let mut run = climb_cover(Kind::Skitter, z, high);
+        for _ in 0..1060 {
+            run.tick(&Input::default());
+            let foe = &run.host[0];
+            assert_ne!(foe.status, Status::Attack);
+            assert_eq!(run.cover_at(foe.x, foe.z), 0.);
+            assert!(run.routing.as_ref().is_some_and(|cache| cache.flow.is_some()));
+        }
+        let foe = &run.host[0];
+        assert_eq!(run.player.hp, 100.);
+        assert_eq!(run.cover_at(run.player.x, run.player.z), high);
+        assert!(run.near(foe.x, foe.z) < 1.5);
+        assert_eq!(run.route_direction(foe.x, foe.z), Some((0., 0.)));
+        run.player.yaw = core::f64::consts::FRAC_PI_2;
+        let mut input = Input::default();
+        input.held.z = 1.;
+        input.acts.push(Act::Command(Command::Jump));
+        for tick in 0..240 {
+            run.tick(&input);
+            input.acts.clear();
+            if tick == 25 {
+                input.held.z = 0.;
+            }
+            if run.player.hp < 100. {
+                break;
+            }
+        }
+        assert!(run.player.hp < 100., "lost the chase after leaving {high} m support");
+        assert!(ready(&mut run).panel.is_none());
+    }
+}
+
+#[test]
+fn husks_can_break_both_supports_and_follow_the_pilot_down() {
+    for (z, high) in [(196.48, 1.2), (197.44, 1.8)] {
+        let mut run = climb_cover(Kind::Husk, z, high);
+        let before = field(&run).clone();
+        for _ in 0..1200 {
+            run.tick(&Input::default());
+            if run.player.hp < 100. {
+                break;
+            }
+        }
+        assert_eq!(run.cover_at(run.player.x, run.player.z), 0.);
+        assert_eq!(run.player.motion.height, 0.);
+        assert!(run.player.hp < 100.);
+        let after = ready(&mut run);
+        assert!(after.panel.is_none());
+        assert!(!before.current(after.stream.map()));
+    }
+}
+
+#[test]
+fn either_side_of_a_perch_has_a_ground_goal_even_with_only_one_boot_on_the_edge() {
+    for (z, high) in [(196.48, 1.2), (197.44, 1.8)] {
+        let mut run = climb_cover(Kind::Skitter, z, high);
+        for x in [9.46, 10.54] {
+            run.player.x = x;
+            run.tick(&Input::default());
+            assert_eq!(run.cover_at(x, z), 0.);
+            assert_eq!(run.player.motion.height, high);
+            let cache = ready(&mut run);
+            let map = cache.stream.map();
+            let panel = cache.panel.expect("boot still on panel");
+            assert_eq!(map.cell(mesh::at(panel.x, panel.z)), None);
+            let flow = cache.flow.as_ref().expect("approach");
+            for side in [-1., 1.] {
+                let start = map.cell(mesh::at(panel.x + 2. * side, z)).expect("open deck");
+                let path = flow.path(map, start).expect("approach on this side");
+                let &end = path.last().expect("end");
+                assert_eq!(flow.cost(map, end), Some(0));
+                assert!(path.iter().all(|&cell| {
+                    let [tx, _, _] = map.centre(cell).expect("ground");
+                    (tx - panel.x) * side > panel.wx
+                }));
+            }
+        }
+    }
+}
+
+#[test]
+fn every_wreck_centre_fits_the_live_lane_and_cover() {
+    use crate::navigation::{Cell, TileMap};
+    for step in [Step::Breach, Step::Survivors] {
+        let run = scene(step);
+        let mut map = TileMap::new(mesh::BOUNDS, mesh::AGENT, super::SIDE).expect("map");
+        let solids = mesh::colliders(&run);
+        for tile in 0..map.len() {
+            assert!(map.rebuild(tile, &mesh::Wreck, &solids));
+        }
+        let mut centres = 0;
+        for y in 0..map.height() {
+            for x in 0..map.width() {
+                if let Some([x, z, _]) = map.centre(Cell { x, y, layer: 0 }) {
+                    assert!(navigation::free(&run, x, z), "{step:?} blocked at {x}, {z}");
+                    assert_eq!(run.cover_at(x, z), 0., "{step:?} cover at {x}, {z}");
+                    centres += 1;
+                }
+            }
+        }
+        assert!(centres > 50_000);
+    }
 }

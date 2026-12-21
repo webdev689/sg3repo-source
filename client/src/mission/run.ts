@@ -57,6 +57,7 @@ export interface Player {
     readonly low: boolean;
     readonly crouch: number;
     readonly ledge: number;
+    readonly from?: readonly [number, number, number];
     readonly to?: readonly [number, number, number];
     readonly impact: number;
     readonly armed: boolean;

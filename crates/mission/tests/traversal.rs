@@ -18,6 +18,20 @@ fn pilot() -> Rig {
     rig
 }
 
+fn yard(x: f64, z: f64, yaw: f64) -> Rig {
+    let mut rig = Rig::kestrel(PLAIN);
+    rig.start(Step::Pad);
+    rig.run.host.clear();
+    (rig.run.player.x, rig.run.player.z, rig.run.player.yaw) = (x, z, yaw);
+    rig
+}
+
+fn ledge(rig: &Rig) -> f64 {
+    let state = mission::json::parse(&rig.run.state_json()).expect("game state");
+    let motion = state.get("p").expect("pilot").get("motion").expect("motion");
+    motion.get("ledge").expect("ledge").number().expect("height")
+}
+
 #[test]
 fn jump_is_a_single_arc_with_an_airborne_shot_and_no_free_double_jump() {
     let mut rig = pilot();
@@ -286,8 +300,77 @@ fn strafe_and_oblique_jumps_find_both_grips_without_turning_the_camera() {
 fn a_jump_while_moving_along_a_face_still_uses_the_grip_in_view() {
     let mut rig = pilot();
     (rig.run.player.x, rig.run.player.z, rig.run.player.yaw) = (19.5, 196., core::f64::consts::FRAC_PI_2);
+    rig.tick(RIGHT);
+    assert_eq!(ledge(&rig), 1.27);
     rig.command(Command::Jump);
     rig.tick(RIGHT);
+    assert_eq!(rig.run.player.motion.kind, Travel::Mantle);
+}
+
+#[test]
+fn backing_off_at_any_speed_clears_the_hint_and_leaves_jump_free() {
+    for z in [-0.01, -0.284, -0.3, -0.31, -1.] {
+        let mut rig = yard(8.44, -94.9, 0.);
+        rig.tick(IDLE);
+        assert_eq!(ledge(&rig), 1.8);
+        let retreat = Held { z, ..IDLE };
+        rig.ticks(16, retreat);
+        assert!(rig.run.player.vz > 0.);
+        assert_eq!(ledge(&rig), 0., "input {z}");
+        rig.command(Command::Jump);
+        rig.tick(retreat);
+        assert_eq!(rig.run.player.motion.kind, Travel::Jump, "input {z}");
+    }
+}
+
+#[test]
+fn a_strafe_away_from_a_face_in_view_clears_the_hint_and_leaves_jump_free() {
+    for side in [-1., 1.] {
+        let mut rig = yard(6.15 * side, -95.1, 1.17809 * side);
+        rig.tick(IDLE);
+        assert_eq!(ledge(&rig), 1.2);
+        let retreat = Held { x: side, ..IDLE };
+        rig.tick(retreat);
+        assert!(rig.run.player.vz > 0.);
+        assert_eq!(ledge(&rig), 0.);
+        rig.command(Command::Jump);
+        rig.tick(retreat);
+        assert_eq!(rig.run.player.motion.kind, Travel::Jump);
+    }
+}
+
+#[test]
+fn turning_and_jumping_together_rechecks_the_face_even_with_some_forward_input() {
+    let mut rig = pilot();
+    (rig.run.player.x, rig.run.player.z, rig.run.player.yaw) = (19.5, 196., 0.);
+    rig.tick(RIGHT);
+    assert_eq!(ledge(&rig), 1.27);
+    // After the turn, the left strafe carries us away from the sill despite a slight forward press.
+    for (held, kind) in [(IDLE, Travel::Mantle), (Held { z: 0.2, ..LEFT }, Travel::Jump)] {
+        let mut run = rig.run.clone();
+        run.tick(&Input {
+            held,
+            look: Some((core::f64::consts::FRAC_PI_3, 0.)),
+            acts: vec![Act::Command(Command::Jump)],
+        });
+        assert_eq!(run.player.motion.kind, kind);
+    }
+}
+
+#[test]
+fn light_side_input_aims_an_explicit_grab_without_triggering_an_air_catch() {
+    let mut rig = pilot();
+    (rig.run.player.x, rig.run.player.z, rig.run.player.yaw) = (19.5, 196., 0.);
+    let light = Held { x: 0.284, ..IDLE };
+    let mut airborne = rig.run.clone();
+    airborne.command(Command::Jump);
+    airborne.tick(&Input::default());
+    airborne.tick(&Input { held: light, ..Input::default() });
+    assert_eq!(airborne.player.motion.kind, Travel::Jump);
+    rig.tick(light);
+    assert_eq!(ledge(&rig), 1.27);
+    rig.command(Command::Jump);
+    rig.tick(light);
     assert_eq!(rig.run.player.motion.kind, Travel::Mantle);
 }
 

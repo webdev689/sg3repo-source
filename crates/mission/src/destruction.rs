@@ -80,7 +80,7 @@ impl Bounds {
             Self { x, z: z + shift, wx: 0.34, wz: 0.48, high }
         }
     }
-    fn contains(self, x: f64, z: f64) -> bool {
+    pub(crate) fn contains(self, x: f64, z: f64) -> bool {
         (self.x - x).abs() <= self.wx + 1e-9 && (self.z - z).abs() <= self.wz + 1e-9
     }
     // Clip the shot segment against each pair of planes. A hole left by a shot is a real clear sightline.

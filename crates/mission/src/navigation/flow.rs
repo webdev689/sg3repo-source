@@ -127,6 +127,19 @@ impl Flow {
         Self::start(map, goal, travel, false)
     }
 
+    /// A pursuit can end at any reachable contact point on the target's perimeter.
+    pub(crate) fn begin_many(map: &TileMap, goals: &[Cell], travel: &Travel) -> Option<Self> {
+        let (&root, others) = goals.split_first()?;
+        let mut search = Self::begin(map, root, travel)?;
+        for &goal in others {
+            if travel.multiplier(map.centre(goal)?) == 0 {
+                return None;
+            }
+            search.offer(map, goal, 0, 0);
+        }
+        Some(search)
+    }
+
     pub(super) fn start(map: &TileMap, root: Cell, travel: &Travel, outward: bool) -> Option<Self> {
         if travel.multiplier(map.centre(root)?) == 0 {
             return None;
@@ -216,18 +229,21 @@ impl Flow {
             mark.back |= SETTLED;
             let factor = self.factor(map, cell);
             let mut sides = [None; 4];
+            let mut corners = [false; 4];
             for (dir, side) in sides.iter_mut().enumerate() {
-                if let Some(next) = map.neighbour(cell, dir)
+                if let Some((next, diagonal)) = map.step(cell, dir)
                     && self.factor(map, next) != 0
                 {
                     *side = Some(next);
+                    corners[dir] = diagonal;
                     self.extend(map, next, cost, self.lengths[0], (dir as u32 + 2) % 4, factor);
                 }
             }
             // Both ways around a diagonal must exist and arrive on the very same floor.
             for dir in 0..4 {
                 let turn = (dir + 1) % 4;
-                if let (Some(a), Some(b)) = (sides[dir], sides[turn])
+                if corners[dir]
+                    && let (Some(a), Some(b)) = (sides[dir], sides[turn])
                     && let Some(next) = map.neighbour(a, turn)
                     && map.neighbour(b, dir) == Some(next)
                 {
@@ -263,10 +279,11 @@ impl Flow {
     /// Next step towards the root. For a forward flood this walks backwards through the route.
     #[must_use]
     pub fn next(&self, map: &TileMap, cell: Cell) -> Option<Cell> {
-        if cell == self.root {
+        let mark = self.settled(map, cell)?;
+        if mark.cost == 0 {
             return None;
         }
-        let edge = (self.settled(map, cell)?.back & !SETTLED) as usize;
+        let edge = (mark.back & !SETTLED) as usize;
         match edge {
             0..4 => map.neighbour(cell, edge),
             4..8 => map.neighbour(map.neighbour(cell, edge - 4)?, (edge + 1) % 4),
@@ -277,9 +294,8 @@ impl Flow {
     /// In travel order, including both endpoints and both sides of each special crossing.
     #[must_use]
     pub fn path(&self, map: &TileMap, mut cell: Cell) -> Option<Vec<Cell>> {
-        self.settled(map, cell)?;
         let mut path = vec![cell];
-        while cell != self.root {
+        while self.cost(map, cell)? != 0 {
             cell = self.next(map, cell)?;
             path.push(cell);
         }
@@ -289,3 +305,6 @@ impl Flow {
         Some(path)
     }
 }
+
+#[cfg(test)]
+mod goal_tests;

@@ -5,7 +5,7 @@ mod body;
 
 pub use body::Body;
 
-use super::navigation::{RADIUS, footing, ledge};
+use super::navigation::{MARGIN, RADIUS, footing, ledge};
 use super::{HUSK_PACE, SKITTER_PACE, SKITTER_SURGE};
 use crate::deck;
 use crate::destruction::Pit;
@@ -41,7 +41,7 @@ impl Terrain for Wreck {
     }
 
     fn stands_at(&self, x: f64, y: f64) -> bool {
-        let (left, right) = edges(y, 0.);
+        let (left, right) = edges(y, MARGIN);
         (-53.0..=434.2).contains(&y) && (left..=right).contains(&x)
     }
 }

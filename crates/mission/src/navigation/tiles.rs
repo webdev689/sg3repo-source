@@ -16,7 +16,9 @@ pub struct Cell {
 }
 
 pub(super) const CLOSED: u16 = u16::MAX;
-/// Links within one tile stay paired for its whole lifetime. Only a seam needs a check against another tile.
+/// Store clearance for the clockwise corner alongside the cardinal exit.
+pub(super) const BLOCK_DIAGONAL: u16 = 1 << 14;
+/// Only seams need a check against another tile.
 pub(super) const SEAM: u16 = 1 << 15;
 
 /// In each direction, the layer in the adjacent column a step reaches, including over a seam.
@@ -313,6 +315,10 @@ impl TileMap {
     /// One step east, south, west or north (0..4). Both tiles must agree on the crossing.
     #[must_use]
     pub fn neighbour(&self, cell: Cell, direction: usize) -> Option<Cell> {
+        self.step(cell, direction).map(|(next, _)| next)
+    }
+
+    pub(super) fn step(&self, cell: Cell, direction: usize) -> Option<(Cell, bool)> {
         let from = self.span(cell)?;
         let exit = *from.exits.get(direction)?;
         if exit == CLOSED {
@@ -320,13 +326,14 @@ impl TileMap {
         }
         let x = cell.x.wrapping_add_signed([1, 0, -1, 0][direction]);
         let y = cell.y.wrapping_add_signed([0, 1, 0, -1][direction]);
-        let next = Cell { x, y, layer: usize::from(exit & !SEAM) };
+        let next = Cell { x, y, layer: usize::from(exit & !(SEAM | BLOCK_DIAGONAL)) };
+        let step = (next, exit & BLOCK_DIAGONAL == 0);
         if exit & SEAM == 0 {
-            return Some(next);
+            return Some(step);
         }
         let to = self.span(next)?;
-        (to.exits[direction ^ 2] == (cell.layer as u16 | SEAM)
+        (to.exits[direction ^ 2] & !BLOCK_DIAGONAL == (cell.layer as u16 | SEAM)
             && libm::fmax(from.height, to.height) <= libm::fmin(from.height, to.height) + self.agent.climb)
-            .then_some(next)
+            .then_some(step)
     }
 }

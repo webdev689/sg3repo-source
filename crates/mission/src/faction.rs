@@ -296,3 +296,6 @@ impl Run {
         self.rifle_move(foe, gun, dt);
     }
 }
+
+#[cfg(test)]
+mod rally_tests;

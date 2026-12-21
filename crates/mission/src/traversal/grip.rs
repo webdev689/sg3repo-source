@@ -43,17 +43,22 @@ impl Run {
         if let Some(direction) = pressing {
             let along = facing[0] * direction[0] + facing[1] * direction[1];
             if along < 1. - 1e-9 {
-                let grip = self.lip(direction, REACH);
+                let grip = self.lip(direction, REACH, None);
                 if grip.is_some() || along < -1e-9 {
                     return grip;
                 }
             }
         }
-        self.lip(facing, REACH)
+        self.lip(facing, REACH, pressing)
+    }
+
+    /// In flight, only catch a nearby lip the pilot is pressing toward.
+    pub(super) fn air_grip(&self, direction: [f64; 2]) -> Option<[f64; 3]> {
+        self.lip(direction, 0.79, None)
     }
 
     /// Clip a horizontal ray against each live footprint. A thin or high first hit still blocks the search.
-    pub(super) fn lip(&self, [dx, dz]: [f64; 2], reach: f64) -> Option<[f64; 3]> {
+    fn lip(&self, [dx, dz]: [f64; 2], reach: f64, steering: Option<[f64; 2]>) -> Option<[f64; 3]> {
         if self.profile.drill || !dx.is_finite() || !dz.is_finite() {
             return None;
         }
@@ -79,8 +84,19 @@ impl Run {
         if y - feet > RISE || face.wx < INSET || face.wz < INSET {
             return None;
         }
-        let x = clamp(ox + dx * distance, face.x - face.wx + INSET, face.x + face.wx - INSET);
-        let z = clamp(oz + dz * distance, face.z - face.wz + INSET, face.z + face.wz - INSET);
+        let (hit_x, hit_z) = (ox + dx * distance, oz + dz * distance);
+        if let Some([mx, mz]) = steering {
+            // Check the plane the look ray entered, before the foot inset moves the target.
+            // A strafe parallel to that plane can still grab, even at a seam between panels.
+            let leaving = |offset: f64, extent: f64, ray: f64, movement: f64| {
+                offset.abs() >= extent - 1e-9 && offset * ray < -1e-9 && offset * movement > 1e-9
+            };
+            if leaving(hit_x - face.x, face.wx, dx, mx) || leaving(hit_z - face.z, face.wz, dz, mz) {
+                return None;
+            }
+        }
+        let x = clamp(hit_x, face.x - face.wx + INSET, face.x + face.wx - INSET);
+        let z = clamp(hit_z, face.z - face.wz + INSET, face.z + face.wz - INSET);
         if (x - ox) * dx + (z - oz) * dz <= 0. || !self.can_plant([x, y, z]) {
             return None;
         }

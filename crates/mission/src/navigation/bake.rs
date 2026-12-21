@@ -1,10 +1,12 @@
 //! Build one rectangular piece of the walking surface. Merge the occupied intervals at each sample, connect
-//! compatible floors, then propagate the body clearance inwards from exposed edges. A bridge and its underpass
+//! compatible floors, then check support and headroom over the whole footprint. A bridge and its underpass
 //! have independent neighbours, even in one column. Only the centre of the patch is published.
+
+mod diagonals;
 
 use super::tiles::{CLOSED, SEAM};
 use super::{Agent, Bounds, Collider, Rise, Terrain, Tile, TrianglePatch};
-use alloc::{vec, vec::Vec};
+use alloc::{collections::VecDeque, vec, vec::Vec};
 use core::ops::Range;
 
 #[derive(Clone, Copy)]
@@ -31,11 +33,25 @@ impl Frame {
     }
 }
 
+// At a shared height, partial coverage may join a supporting neighbour but cannot override a barrier.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Top {
+    Partial,
+    Floor,
+    Barrier,
+}
+
+impl Top {
+    fn surface(walks: bool) -> Self {
+        if walks { Self::Floor } else { Self::Barrier }
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Solid {
     bottom: f64,
     top: f64,
-    stands: bool,
+    support: Top,
 }
 
 impl Solid {
@@ -50,9 +66,9 @@ impl Solid {
             self.bottom = libm::fmin(self.bottom, other.bottom);
             if other.top > self.top {
                 self.top = other.top;
-                self.stands = other.stands;
+                self.support = other.support;
             } else if other.top == self.top {
-                self.stands &= other.stands;
+                self.support = self.support.max(other.support);
             }
             end += 1;
         }
@@ -77,18 +93,29 @@ fn objects(
 ) -> Option<()> {
     for &object in objects {
         let [x0, y0, x1, y1] = object.footprint();
+        // The last column and row can extend beyond the requested rectangle. Geometry outside it
+        // cannot dirty a tile, so it must not enter the initial bake either.
+        if x0 >= frame.bounds.max_x || y0 >= frame.bounds.max_y || x1 <= frame.bounds.min_x || y1 <= frame.bounds.min_y
+        {
+            continue;
+        }
         let across = frame.overlap(x0, x1, frame.bounds.min_x, frame.west, frame.width);
         let along = frame.overlap(y0, y1, frame.bounds.min_y, frame.north, frame.rows);
         budget = budget.checked_sub(across.len() * along.len())?;
         for iy in along {
             for ix in across.clone() {
                 let index = ix + iy * frame.width;
+                // Like triangles, even a sliver can obstruct the cell, but only a surface under its
+                // actual sample can support feet. Otherwise a very narrow strip grows two extra columns.
+                let (x, y) = frame.centre(index);
+                let centred = (x0..=x1).contains(&x) && (y0..=y1).contains(&y);
+                let support = |walks| if centred { Top::surface(walks) } else { Top::Partial };
                 let solid = match object {
                     Collider::Block(block) | Collider::Trunk(block) => {
-                        Solid { bottom: block.bottom, top: block.top, stands: matches!(object, Collider::Block(_)) }
+                        let support = if matches!(object, Collider::Trunk(_)) { Top::Barrier } else { support(true) };
+                        Solid { bottom: block.bottom, top: block.top, support }
                     }
                     Collider::Ramp(ramp) => {
-                        let (x, y) = frame.centre(index);
                         let (at, span) = match ramp.rises {
                             Rise::East => (x - x0, x1 - x0),
                             Rise::South => (y - y0, y1 - y0),
@@ -97,7 +124,7 @@ fn objects(
                         Solid {
                             bottom: f64::NEG_INFINITY,
                             top: ramp.low + delta * (at / span).clamp(0., 1.),
-                            stands: delta.abs() <= body.max_slope * span,
+                            support: support(delta.abs() <= body.max_slope * span),
                         }
                     }
                 };
@@ -131,12 +158,8 @@ fn gentle(frame: Frame, heights: &[Option<f64>], at: usize, feet: f64, limit: f6
     let axis = |stride: usize, index: usize, length: usize| {
         let low = if index > 0 { heights[at - stride] } else { None };
         let high = if index + 1 < length { heights[at + stride] } else { None };
-        match (low, high) {
-            (Some(a), Some(b)) => (b - a) * 0.5,
-            (Some(a), _) => feet - a,
-            (_, Some(b)) => b - feet,
-            _ => 0.,
-        }
+        // A central difference halves the grade of a one-cell incline and erases a ridge entirely.
+        libm::fmax((feet - low.unwrap_or(feet)).abs(), (high.unwrap_or(feet) - feet).abs())
     };
     let dx = axis(1, at % frame.width, frame.width);
     let dy = axis(frame.width, at / frame.width, frame.rows);
@@ -151,6 +174,25 @@ struct Floor {
     ceiling: f64,
     steps: [u32; 4],
     layer: u16,
+}
+
+impl Floor {
+    // Check first against local ceilings when matching floors, then against full-width ceilings before
+    // emitting a step. Both standing positions may fit while a shoulder still hits the roof on ascent.
+    fn fits(&self, other: &Self, body: &Agent) -> bool {
+        let top = libm::fmax(self.feet, other.feet);
+        top <= libm::fmin(self.feet, other.feet) + body.climb
+            && top + body.height <= libm::fmin(self.ceiling, other.ceiling)
+    }
+
+    // Both routes around a corner must reach the same layer. An open cardinal step alone does not imply
+    // the other side of a diagonal is supported, especially on overlapping decks.
+    fn corner(&self, dir: usize, floors: &[Floor]) -> Option<usize> {
+        let next = (dir + 1) % 4;
+        let first = floors.get(self.steps[dir] as usize)?.steps[next];
+        let second = floors.get(self.steps[next] as usize)?.steps[dir];
+        (first != NONE && first == second).then_some(first as usize)
+    }
 }
 
 struct Surface {
@@ -178,7 +220,7 @@ impl Surface {
                 let deck = Solid {
                     bottom: f64::NEG_INFINITY,
                     top: feet,
-                    stands: gentle(grid, &terrain, index, feet, body.max_slope),
+                    support: Top::surface(gentle(grid, &terrain, index, feet, body.max_slope)),
                 };
                 // Most columns consist of terrain alone. Keep that path allocation free.
                 if solids.is_empty() {
@@ -193,7 +235,7 @@ impl Surface {
             }
             for (level, solid) in bands.iter().enumerate() {
                 let ceiling = bands.get(level + 1).map_or(f64::INFINITY, |next| next.bottom);
-                if solid.stands && solid.top + body.height <= ceiling {
+                if solid.support == Top::Floor && solid.top + body.height <= ceiling {
                     floors.push(Floor { feet: solid.top, ceiling, steps: [NONE; 4], layer: 0 });
                 }
             }
@@ -210,8 +252,7 @@ impl Surface {
         let (mut left, mut right) = (self.start[first], self.start[second]);
         while left < self.start[first + 1] && right < self.start[second + 1] {
             let (a, b) = (&self.floors[left], &self.floors[right]);
-            let top = libm::fmax(a.feet, b.feet);
-            if top <= libm::fmin(a.feet, b.feet) + body.climb && top + body.height <= libm::fmin(a.ceiling, b.ceiling) {
+            if a.fits(b, body) {
                 self.floors[left].steps[dir] = right as u32;
                 self.floors[right].steps[dir + 2] = left as u32;
                 left += 1;
@@ -234,45 +275,73 @@ impl Surface {
                 self.meet(index, index + width, 1, body, ground);
             }
         }
-        // Grow the excluded rim in whole cell rings, including diagonal contacts. Mark at enqueue time so
-        // each floor enters the queue at most once, independent of the radius or the number of walls.
-        let rings = libm::ceil(body.radius / body.cell_size) as usize;
-        if rings == 0 {
+        let radius = libm::ceil(body.radius / body.cell_size) as usize;
+        if radius == 0 {
             return;
         }
-        let mut queue = Vec::new();
-        for (index, floor) in self.floors.iter_mut().enumerate() {
-            if floor.steps.contains(&NONE) {
-                floor.layer = CLOSED;
-                queue.push(index);
-            }
+        // A footprint of (2r + 1)² samples covers (2r)² unit squares. Anchor each square at its
+        // northwest floor. Missing support, a wall or a mismatched layer closes the entire square.
+        let mut squares = Vec::with_capacity(self.floors.len());
+        for floor in &self.floors {
+            let ceiling = floor.corner(0, &self.floors).map_or(f64::NEG_INFINITY, |corner| {
+                let east = &self.floors[floor.steps[0] as usize];
+                let south = &self.floors[floor.steps[1] as usize];
+                libm::fmin(
+                    libm::fmin(floor.ceiling, east.ceiling),
+                    libm::fmin(south.ceiling, self.floors[corner].ceiling),
+                )
+            });
+            squares.push(ceiling);
         }
-        let mut front = 0;
-        for _ in 1..rings {
-            let stop = queue.len();
-            if front == stop {
-                break;
+        let mut strips = vec![f64::NEG_INFINITY; squares.len()];
+        self.minimum(0, radius, &squares, &mut strips);
+        squares.fill(f64::NEG_INFINITY);
+        self.minimum(1, radius, &strips, &mut squares);
+        // Measure the lowest ceiling across the shoulders against the centre's feet, not the ground
+        // directly below that ceiling. Keep the result for testing diagonal transitions.
+        for (floor, ceiling) in self.floors.iter_mut().zip(squares) {
+            if floor.feet + body.height > ceiling {
+                floor.layer = CLOSED;
             }
-            for index in front..stop {
-                let steps = self.floors[queue[index]].steps;
-                for (dir, side) in steps.into_iter().enumerate() {
-                    if side == NONE {
-                        continue;
-                    }
-                    let other = self.floors[side as usize].steps;
-                    for next in [side, other[(dir + 1) % 4], other[(dir + 3) % 4]] {
-                        if next != NONE && self.floors[next as usize].layer != CLOSED {
-                            self.floors[next as usize].layer = CLOSED;
-                            queue.push(next as usize);
-                        }
-                    }
-                }
-            }
-            front = stop;
+            floor.ceiling = ceiling;
         }
     }
 
-    fn finish(mut self, [left, top, width, rows]: [usize; 4]) -> Tile {
+    // Slide a window over each uninterrupted chain of linked floors. Each entry is queued and removed
+    // at most once per axis, regardless of the body's radius. Incomplete windows stay closed.
+    fn minimum(&self, dir: usize, radius: usize, input: &[f64], output: &mut [f64]) {
+        let width = 2 * radius;
+        let mut window = VecDeque::with_capacity(width);
+        for (start, floor) in self.floors.iter().enumerate() {
+            if floor.steps[dir + 2] != NONE {
+                continue;
+            }
+            window.clear();
+            let mut cursor = start as u32;
+            let mut centre = cursor;
+            let mut count = 0;
+            while cursor != NONE {
+                let limit = input[cursor as usize];
+                if window.front().is_some_and(|&(index, _)| index + width == count) {
+                    window.pop_front();
+                }
+                while window.back().is_some_and(|&(_, value)| value >= limit) {
+                    window.pop_back();
+                }
+                window.push_back((count, limit));
+                count += 1;
+                if count >= radius {
+                    if count >= width {
+                        output[centre as usize] = window[0].1;
+                    }
+                    centre = self.floors[centre as usize].steps[dir];
+                }
+                cursor = self.floors[cursor as usize].steps[dir];
+            }
+        }
+    }
+
+    fn finish(mut self, [left, top, width, rows]: [usize; 4], body: &Agent) -> Tile {
         for column in self.start.windows(2) {
             let mut visible = 0;
             for floor in &mut self.floors[column[0]..column[1]] {
@@ -294,9 +363,11 @@ impl Surface {
                         continue;
                     }
                     let exits = core::array::from_fn(|dir| {
-                        self.floors
-                            .get(floor.steps[dir] as usize)
-                            .map_or(CLOSED, |to| to.layer | if seams[dir] { SEAM } else { 0 })
+                        let Some(to) = self.floors.get(floor.steps[dir] as usize) else { return CLOSED };
+                        if to.layer == CLOSED || !floor.fits(to, body) {
+                            return CLOSED;
+                        }
+                        to.layer | self.diagonal_flag(floor, dir, body) | if seams[dir] { SEAM } else { 0 }
                     });
                     result.push((floor.feet, exits));
                 }
@@ -321,9 +392,11 @@ pub(super) fn surface(
     ground.triangles(&mut patch);
     let base = patch.has_ground();
     let mut columns = vec![Vec::new(); width * rows];
-    let remaining = patch.emit(|index, bottom, top, stands| Solid { bottom, top, stands }.add(&mut columns[index]))?;
+    let remaining = patch.emit(|index, bottom, top, stands| {
+        Solid { bottom, top, support: Top::surface(stands) }.add(&mut columns[index])
+    })?;
     objects(frame, &mut columns, body, colliders, remaining)?;
     let mut surface = Surface::build(frame, body, ground, columns, base)?;
     surface.fit(body, ground);
-    Some(surface.finish(core))
+    Some(surface.finish(core, body))
 }

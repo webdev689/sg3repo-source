@@ -40,8 +40,10 @@ export function fieldFrame(run: State, yaw: number, steady: boolean, aid = bayTr
   const m = p.motion;
   const speed = hypot(p.vx, p.vz);
   const kneel = reach(p, aid);
-  const look = facing(sin(p.yaw), -cos(p.yaw), yaw);
   const grab = m?.kind === 'mantle' || m?.kind === 'climb';
+  // The grip stays fixed even when the pilot looks away or reaches the landing.
+  const grip = grab && m.from && m.to && (m.to[0] !== m.from[0] || m.to[2] !== m.from[2]);
+  const look = grip ? facing(m.to[0] - m.from[0], m.to[2] - m.from[2], yaw) : facing(sin(p.yaw), -cos(p.yaw), yaw);
   const pull = grab ? m.tick / grabDuration(m) : 0;
   const air = m?.kind === 'jump' || m?.kind === 'boost' || m?.kind === 'fall';
   const tuck = air ? ease(m.tick / 7) * (1 - 0.8 * ease(-(m.velocity ?? 0) / 7)) : 0;

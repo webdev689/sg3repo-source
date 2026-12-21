@@ -12,6 +12,7 @@ use crate::tick::DT;
 mod grip;
 
 const RADIUS: f64 = 0.23;
+const STANCE: [(f64, f64); 5] = [(0., 0.), (RADIUS, 0.), (-RADIUS, 0.), (0., RADIUS), (0., -RADIUS)];
 const COOLDOWN: u32 = 180;
 /// Expressed in simulation ticks. Keep the draw and horizon envelopes in arms/traversal.ts aligned.
 const MANTLE: u32 = 30;
@@ -155,11 +156,20 @@ impl Run {
     /// The protective footprint applies only to obstacles. The continuous deck below is
     /// sampled under the centre of the stance, so approaching a slope never counts as a lip.
     fn support(&self, x: f64, z: f64) -> f64 {
-        let mut highest = max(self.wall_at(x, z, RADIUS), self.cover_at(x, z));
-        for (dx, dz) in [(RADIUS, 0.0), (-RADIUS, 0.0), (0.0, RADIUS), (0.0, -RADIUS)] {
+        let mut highest = self.wall_at(x, z, RADIUS);
+        for (dx, dz) in STANCE {
             highest = max(highest, self.cover_at(x + dx, z + dz));
         }
         highest
+    }
+
+    /// One boot can still rest on the lip while the centre of the stance is over open ground.
+    pub(crate) fn supporting_panel(&self) -> Option<crate::destruction::Bounds> {
+        let me = self.player;
+        self.damage
+            .rails()
+            .filter(|panel| STANCE.iter().any(|&(dx, dz)| panel.contains(me.x + dx, me.z + dz)))
+            .max_by(|a, b| a.high.total_cmp(&b.high))
     }
 
     fn surface(&self, x: f64, z: f64) -> f64 {
@@ -306,7 +316,7 @@ impl Run {
 
     /// Called after the current tick's look is applied so a turn and a jump can grab the same lip.
     /// `run` is the sprint held and allowed, low or not.
-    pub(crate) fn begin_traversal(&mut self, run: bool, pressing: Option<[f64; 2]>) {
+    pub(crate) fn begin_traversal(&mut self, run: bool, pressing: Option<[f64; 2]>, strength: f64) {
         let yaw = self.player.yaw;
         let movement = &mut self.player.motion;
         let running = run && !movement.low;
@@ -342,11 +352,12 @@ impl Run {
             } else if duck {
                 self.duck(running);
             } else if let Some(direction) = pressing
+                && strength > 0.3
                 && matches!(self.player.motion.kind, Travel::Jump | Travel::Fall | Travel::Boost)
                 && self.player.stam >= 12.0
                 && !self.player.tired
                 && self.action != Action::Equip
-                && let Some(destination) = self.lip(direction, 0.79)
+                && let Some(destination) = self.air_grip(direction)
             {
                 // A second tap gets the pack first. In flight only pressing into the face opts into a catch.
                 self.lift(destination);

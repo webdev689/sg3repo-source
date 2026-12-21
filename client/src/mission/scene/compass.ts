@@ -7,7 +7,7 @@ import { angle, clamp } from './shared.ts';
 import { firstContact } from './contactHud.ts';
 import { launchZ, powerExit, relayGuard, rifleZ, ringRadius, ringZ, transit } from './guidance.ts';
 import { rescueStep } from './rescueGuide.ts';
-import { passage, routeLength } from './passage.ts';
+import { passage, routeLength, transitTurn } from './passage.ts';
 
 export interface Waypoint {
   bearing: number;
@@ -42,7 +42,9 @@ export function navigation(run: Run, target = -1, drill = false) {
 
   const add = (x: number, z: number, id = 0, focus = false, progress = 0, through = false) => {
     const path: [number, number][] = drill ? [[x, z]] : passage(run, x, z);
-    const [u, v] = (through ? path.find(([a, b]) => distance(a, b) > 1.6) : path[0]) ?? path.at(-1) ?? [x, z];
+    const next = through ? transitTurn(run, path) : path[0];
+    if (!next) return;
+    const [u, v] = next;
     const bearing = distance(u, v) < 0.12 ? p.yaw : Math.atan2(u - p.x, p.z - v);
     waypoints.push({
       id,

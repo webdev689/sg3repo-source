@@ -6,39 +6,66 @@ import { deckLevel } from '../wreck/incline.ts';
 import { bays } from './guidance.ts';
 type State = Pick<Run, 'walls' | 'cover' | 'p'>;
 type Place = [number, number];
-type Box = [number, number, number, number];
+type Box = [number, number, number, number, panelHeight?: number | undefined];
 type Edge = [number, number];
 type Chart = { key: unknown[]; blocks: Box[]; nodes: Place[]; edges: Edge[][] };
+type Origin = { map: Chart; start: Place; support: Box[] };
 let known: Chart | undefined;
 // The last route to each end. A start under a quarter metre from where one was found reuses it on the same chart:
 // the markers ask for every route every frame, and a search costs a visibility test per corner. Eight are kept, as a
 // stop on a moving contact makes a new end each frame.
-const recent = new Map<string, { chart: Chart; start: Place; path: Place[] }>();
+const recent = new Map<string, Origin & { path: Place[] }>();
 const standOff = 0.36;
+const corner = 0.47;
+const radius = 0.23 + 1e-9; // traversal.rs, wall_at
 
 const span = ([ax, az]: Place, [bx, bz]: Place) => Math.hypot(ax - bx, az - bz);
 
-function clear(blocks: Box[], [x, z]: Place, [u, v]: Place, first = false) {
+// Match the centre and four footprint samples in traversal.rs. A player
+// straddling a seam can leave both panels if the higher one supports them.
+function footing(blocks: Box[], { x, z, motion }: Run['p']) {
+  if (!motion || (motion.kind !== 'ground' && motion.kind !== 'slide') || !motion.height) return [];
+  const panels = blocks.filter(([lo, hi, top, base, high]) => {
+    if (high === undefined || high > motion.height) return false;
+    const dx = Math.max(lo - x, x - hi) + standOff;
+    const dz = Math.max(top - z, z - base) + standOff;
+    return Math.min(dx, dz) <= 1e-9 && Math.max(dx, dz) <= radius;
+  });
+  return panels.some((b) => b[4] === motion.height) ? panels : [];
+}
+
+function crosses([x, z]: Place, [u, v]: Place, lo: number, hi: number, top: number, base: number) {
+  if ((x < lo && u < lo) || (x > hi && u > hi) || (z < top && v < top) || (z > base && v > base)) return false;
   const dx = u - x,
     dz = v - z;
-  for (const [lo, hi, top, base] of blocks) {
-    if ((x < lo && u < lo) || (x > hi && u > hi) || (z < top && v < top) || (z > base && v > base)) continue;
+  const a = dx ? (lo - x) / dx : -Infinity,
+    b = dx ? (hi - x) / dx : Infinity;
+  const c = dz ? (top - z) / dz : -Infinity,
+    d = dz ? (base - z) / dz : Infinity;
+  return Math.max(0, Math.min(a, b), Math.min(c, d)) <= Math.min(1, Math.max(a, b), Math.max(c, d));
+}
+
+function clear(blocks: Box[], start: Place, end: Place, first?: Box[]) {
+  const [x, z] = start;
+  for (const block of blocks) {
+    let [lo, hi, top, base] = block;
     if (first && x >= lo && x <= hi && z >= top && z <= base) {
-      // Exit only across a face the player is already outside. A wider tolerance here would
-      // allow a diagonal straight through the steel at the end of a return wall.
-      if (
-        (x - lo <= standOff && dx <= 0) ||
-        (hi - x <= standOff && dx >= 0) ||
-        (z - top <= standOff && dz <= 0) ||
-        (base - z <= standOff && dz >= 0)
-      )
+      if (first.includes(block)) continue;
+      // Inside the aiming margin the pilot may still walk clear of the
+      // steel. Test the entire segment against the actual body radius.
+      const trim = standOff - radius;
+      lo += trim;
+      hi -= trim;
+      top += trim;
+      base -= trim;
+      if (block[4] !== undefined) {
+        // Four footprint samples leave the corners outside the panel clear.
+        if (crosses(start, end, lo + radius, hi - radius, top, base)) return false;
+        if (crosses(start, end, lo, hi, top + radius, base - radius)) return false;
         continue;
+      }
     }
-    const a = dx ? (lo - x) / dx : -Infinity,
-      b = dx ? (hi - x) / dx : Infinity;
-    const c = dz ? (top - z) / dz : -Infinity,
-      d = dz ? (base - z) / dz : Infinity;
-    if (Math.max(0, Math.min(a, b), Math.min(c, d)) <= Math.min(1, Math.max(a, b), Math.max(c, d))) return false;
+    if (crosses(start, end, lo, hi, top, base)) return false;
   }
   return true;
 }
@@ -47,7 +74,7 @@ function chart(run: State): Chart {
   const rails = run.cover.filter((p) => p.z > -48 && p.hp > 0);
   const key: unknown[] = [];
   for (const w of run.walls) key.push(w.x, w.z, w.w, w.d, w.kind, w.broken);
-  for (const r of rails) key.push(r.x, r.z, r.side);
+  for (const r of rails) key.push(r.x, r.z, r.side, r.high);
   const last = known;
   if (last?.key.length === key.length && key.every((v, i) => v === last.key[i])) return last;
   const nodes: Place[] = [],
@@ -59,15 +86,15 @@ function chart(run: State): Chart {
     blocks.push([lo, hi, power.near, 435], [lo, hi, archive.near, power.far], [lo, hi, -52.4, archive.far]);
     for (const bay of bays) for (const z of [bay.near - 1, bay.far + 1]) nodes.push([2 * s, z]);
   }
-  const add = (x: number, z: number, w: number, d: number) => {
+  const add = (x: number, z: number, w: number, d: number, panelHeight?: number) => {
     const a = w * 0.5 + standOff,
       b = d * 0.5 + standOff;
-    blocks.push([x - a, x + a, z - b, z + b]);
-    for (const i of [-1, 1]) for (const j of [-1, 1]) nodes.push([x + (a + 0.47) * i, z + (b + 0.47) * j]);
+    blocks.push([x - a, x + a, z - b, z + b, panelHeight]);
+    for (const i of [-1, 1]) for (const j of [-1, 1]) nodes.push([x + (a + corner) * i, z + (b + corner) * j]);
   };
   // The marker leads to a usable lip or a demolition target. Only the surrounding frame blocks the route.
   for (const w of run.walls) if (w.kind === 'hull' && w.broken < 0) add(w.x, w.z, w.w, w.d);
-  for (const p of rails) add(p.x, p.z, p.side ? 0.68 : 0.96, p.side ? 0.96 : 0.68);
+  for (const p of rails) add(p.x, p.z, p.side ? 0.68 : 0.96, p.side ? 0.96 : 0.68, p.high);
   const valid = nodes.filter((pt) => clear(blocks, pt, pt));
   const edges: Edge[][] = valid.map(() => []);
   for (let i = 0; i < valid.length; i++)
@@ -87,7 +114,12 @@ function chart(run: State): Chart {
 // Each pair of cross-sections bounds a convex strip. Connecting their
 // centres cannot skip the hull, even when backtracking around a hairpin.
 const bends = runs.flat();
-function thread(run: State, start: Place, end: Place) {
+function inBay(from: Place, to: Place) {
+  const middle = (from[1] + to[1]) / 2;
+  return bays.some((bay) => middle >= bay.far - 1 && middle <= bay.near + 1);
+}
+
+function thread(run: State, { map, start, support }: Origin, end: Place) {
   const lo = Math.min(start[1], end[1]),
     hi = Math.max(start[1], end[1]);
   let turns = bends.filter((p) => p.z > lo && p.z < hi);
@@ -108,17 +140,13 @@ function thread(run: State, start: Place, end: Place) {
     const target: Place = first ? [first.x, first.z] : end;
     const half = wall.w / 2,
       depth = wall.d / 2;
-    // A guide may leave the wider aiming margin but must still clear the body.
-    // The generic escape exception in clear() ignores the pilot's radius when
-    // starting just inside this margin, especially on a diagonal past an end.
-    const bounds = (pad: number): Box => [
-      wall.x - half - pad,
-      wall.x + half + pad,
-      wall.z - depth - pad,
-      wall.z + depth + pad,
+    const bounds: Box = [
+      wall.x - half - standOff,
+      wall.x + half + standOff,
+      wall.z - depth - standOff,
+      wall.z + depth + standOff,
     ];
-    const radius = 0.23 + 1e-9; // traversal.rs, wall_at
-    if (clear([bounds(standOff)], start, target, true) && clear([bounds(radius)], start, target)) continue;
+    if (clear([bounds], start, target, [])) continue;
     const side = Math.sign(wall.x - room.x);
     const near = wall.z - direction * (depth + 0.55);
     const far = wall.z + direction * (depth + 0.55);
@@ -133,14 +161,16 @@ function thread(run: State, start: Place, end: Place) {
     break;
   }
   function leg(to: Place) {
-    const middle = (from[1] + to[1]) / 2;
-    if (bays.some((bay) => middle >= bay.far - 1 && middle <= bay.near + 1)) result.push(...route(run, from, to));
-    else result.push(to);
+    if (inBay(from, to)) {
+      const path = route(map, from, to, from === start ? support : undefined);
+      if (!path.length) return false;
+      result.push(...path);
+    } else result.push(to);
     from = to;
+    return true;
   }
-  for (const turn of turns) leg([turn.x, turn.z]);
-  leg(end);
-  return result;
+  for (const turn of turns) if (!leg([turn.x, turn.z])) return [];
+  return leg(end) ? result : [];
 }
 
 /** Ground beneath a route marker, including both types of sloping floor. */
@@ -163,41 +193,85 @@ export function routeLength(run: Pick<Run, 'p' | 'ramps'>, path: Place[]) {
   return distance;
 }
 
-/** Turns ahead, ending at the selected station or exit. Outside the wreck the bearing is direct. */
+// A sealed breaker needs a safe throwing stance first. Include the stance
+// in the route key so even a short step over the safety line updates the pin.
+function breaker(run: State, start: Place, [x, z]: Place) {
+  const seal = run.walls.find(
+    (w) => w.kind === 'frag' && w.broken < 0 && x < w.x && start[0] > w.x && Math.abs(z - w.z) <= w.d * 0.5,
+  );
+  if (!seal) return;
+  const line: Place = [seal.x + 5, seal.z];
+  const plate: Place = [seal.x, seal.z];
+  return { line, plate, ready: span(start, line) <= 1.23 && start[0] - seal.x >= 4.8 };
+}
+
+function reusable(last: Origin & { path: Place[] }, { map, start, support }: Origin) {
+  if (last.map !== map || last.support.length !== support.length || support.some((b, i) => last.support[i] !== b))
+    return false;
+  const moved = span(last.start, start);
+  if (!moved) return true;
+  const next = last.path[0];
+  return moved < 0.25 && next && (!inBay(start, next) || clear(map.blocks, start, next, support));
+}
+
+/** Turns ahead, or an empty path when blocked. Outside the wreck the bearing is direct. */
 export function passage(run: State, x: number, z: number): Place[] {
   const end: Place = [x, z],
     start: Place = [run.p.x, run.p.z];
   if (z < -53 || start[1] < -53) return [end];
   const map = chart(run),
-    key = `${x},${z}`;
+    origin = { map, start, support: footing(map.blocks, run.p) },
+    seal = breaker(run, start, end),
+    key = `${x},${z},${seal?.ready}`;
   let last = recent.get(key);
   recent.delete(key);
-  if (last?.chart !== map || span(last.start, start) >= 0.25)
-    last = { chart: map, start, path: turns(run, start, end) };
+  if (!last || !reusable(last, origin)) last = { ...origin, path: turns(run, origin, end, seal) };
   recent.set(key, last);
   if (recent.size > 8) recent.delete(recent.keys().next().value!);
   return last.path;
 }
 
-function turns(run: State, start: Place, end: Place): Place[] {
-  const [x, z] = end;
-  // A sealed breaker needs a safe throwing stance first. Once on the line, point at the seam.
-  const seal = run.walls?.find(
-    (w) => w.kind === 'frag' && w.broken < 0 && x < w.x && start[0] > w.x && Math.abs(z - w.z) <= w.d * 0.5,
-  );
-  if (seal) {
-    const line: Place = [seal.x + 5, seal.z];
-    const plate: Place = [seal.x, seal.z];
-    if (span(start, line) <= 1.23 && start[0] - seal.x >= 4.8) return [plate, end];
-    return [...thread(run, start, line), plate, end];
-  }
-  return thread(run, start, end);
+/** A transit bearing may look beyond a nearby marker only when the shortcut clears the bay. */
+export function transitTurn(run: State, path: Place[]) {
+  const start: Place = [run.p.x, run.p.z];
+  const first = path[0];
+  const next = path.find((p) => span(start, p) > 1.6) ?? path.at(-1);
+  if (!first || !next || first === next || !inBay(start, first)) return next;
+  const { blocks } = chart(run);
+  return clear(blocks, start, next, footing(blocks, run.p)) ? next : first;
 }
 
-function route(run: State, start: Place, end: Place) {
-  const { nodes, edges, blocks } = chart(run);
-  if (clear(blocks, start, end, true)) return [end];
-  const dist = nodes.map((pt) => (clear(blocks, start, pt, true) ? span(start, pt) : Infinity));
+function turns(run: State, origin: Origin, end: Place, seal: ReturnType<typeof breaker>): Place[] {
+  if (seal) {
+    const { line, plate, ready } = seal;
+    const { blocks } = origin.map;
+    if (!clear(blocks, plate, end)) return [];
+    if (ready && clear(blocks, origin.start, plate, origin.support)) return [plate, end];
+    if (!clear(blocks, line, plate)) return [];
+    const approach = thread(run, origin, line);
+    return approach.length ? [...approach, plate, end] : [];
+  }
+  return thread(run, origin, end);
+}
+
+function route(map: Chart, start: Place, end: Place, support?: Box[]): Place[] {
+  const { nodes, edges, blocks } = map;
+  if (clear(blocks, start, end, support)) return [end];
+  const dist = nodes.map((pt) => (clear(blocks, start, pt, support) ? span(start, pt) : Infinity));
+  // A narrow gap between a high panel and a wall can hide every corner.
+  // Step straight off the support before turning, then use the normal graph.
+  if (support?.length && !dist.some(Number.isFinite)) {
+    const exits: Place[] = [];
+    const [x, z] = start;
+    for (const [lo, hi, top, base] of support)
+      exits.push([lo - corner, z], [hi + corner, z], [x, top - corner], [x, base + corner]);
+    for (const exit of exits.sort((a, b) => span(a, end) - span(b, end))) {
+      if (!clear(blocks, exit, exit) || !clear(blocks, start, exit, support)) continue;
+      const path = route(map, exit, end);
+      if (path.length) return [exit, ...path];
+    }
+    return [];
+  }
   const prev = new Int32Array(nodes.length).fill(-1),
     closed = new Uint8Array(nodes.length);
   let best = Infinity,
@@ -223,6 +297,7 @@ function route(run: State, start: Place, end: Place) {
         prev[j] = k;
       }
   }
+  if (last < 0) return [];
   const path = [end];
   while (last >= 0) {
     path.push(nodes[last]!);

@@ -77,7 +77,7 @@ impl Run {
         (0., -101.)
     }
 
-    pub(super) fn choose_course(&self, foe: &Enemy, gun: &mut Rifle, visible: bool) {
+    pub(super) fn choose_course(&mut self, foe: &Enemy, gun: &mut Rifle, visible: bool) {
         let me = self.player;
         if visible {
             gun.trail = Some([me.x, me.z, self.t + 1.71]);
@@ -96,6 +96,7 @@ impl Run {
             if dist < 1.2 {
                 [dz * side, -dx * side]
             } else if gun.trail.is_none() && !self.rifle_sight([foe.x, 0.24, foe.z], [x, 0.24, z]) {
+                self.request_yard_route();
                 self.route_direction(foe.x, foe.z).map_or([dx, dz], |(a, b)| [a, b])
             } else {
                 [dx, dz]

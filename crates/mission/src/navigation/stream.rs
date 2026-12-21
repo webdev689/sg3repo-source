@@ -1,10 +1,24 @@
 //! A working set of tiles around the action. Changing a solid or the terrain withdraws every tile that reads it
 //! immediately. No path can follow an out-of-date floor while its replacement waits for a slice of simulation time.
 
-use super::{Bounds, Collider, Terrain, TileMap};
+use super::{Bounds, Collider, Rise, Terrain, TileMap};
 use alloc::collections::VecDeque;
 use alloc::vec;
 use alloc::vec::Vec;
+use core::cmp::Ordering;
+
+// Only compare validated (finite) geometry. Numeric order treats -0 and +0 alike, as Collider equality does.
+fn order(left: &Collider, right: &Collider) -> Ordering {
+    let key = |solid: &Collider| {
+        let (kind, lower, upper) = match solid {
+            Collider::Block(block) => (0, block.bottom, block.top),
+            Collider::Trunk(block) => (1, block.bottom, block.top),
+            Collider::Ramp(ramp) => (if ramp.rises == Rise::East { 2 } else { 3 }, ramp.low, ramp.high),
+        };
+        (kind, solid.footprint(), lower, upper)
+    };
+    key(left).partial_cmp(&key(right)).expect("validated coordinates are finite")
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum State {
@@ -23,6 +37,7 @@ pub struct Stream {
     focus: Option<Bounds>,
     state: Vec<State>,
     queue: VecDeque<usize>,
+    input: Vec<Collider>,
     colliders: Vec<Collider>,
     valid: bool,
 }
@@ -39,6 +54,7 @@ impl Stream {
             map,
             focus: None,
             queue: VecDeque::new(),
+            input: Vec::new(),
             colliders: Vec::new(),
             valid: true,
         }
@@ -106,21 +122,36 @@ impl Stream {
         }
     }
 
-    /// Supply the complete current snapshot, in any order. A changed shape can affect the tiles at both its
-    /// former and its new footprint. A malformed snapshot closes the working set until a valid one arrives.
+    /// Supply the complete current snapshot, in any order. Identical solids count once, including for bake
+    /// limits. A malformed snapshot closes the working set until a valid one arrives.
     pub fn sync(&mut self, colliders: &[Collider]) {
-        if self.valid && self.colliders == colliders {
+        if self.valid && self.input == colliders {
             return;
         }
         let valid = colliders.iter().all(|collider| self.map.valid_collider(collider));
-        if valid != self.valid {
+        let reset = valid != self.valid;
+        if reset {
             self.valid = valid;
             self.queue.clear();
             if let Some(focus) = self.focus {
                 self.dirty(focus);
             }
-        } else if valid && let Some(focus) = self.focus {
-            self.mark_changes(colliders);
+        }
+        if !valid {
+            return;
+        }
+
+        // Keep input order for the usual unchanged tick. Reuse that allocation to sort only changed snapshots.
+        let mut next = core::mem::take(&mut self.input);
+        next.clear();
+        next.extend_from_slice(colliders);
+        next.sort_unstable_by(order);
+        next.dedup();
+        if !reset
+            && let Some(focus) = self.focus
+            && next != self.colliders
+        {
+            self.mark_changes(&next);
             // Append the batch in tile order independent of the order the colliders were supplied.
             for index in self.map.affected(focus) {
                 if self.state[index] == State::Changed {
@@ -128,21 +159,19 @@ impl Stream {
                 }
             }
         }
-        if valid {
-            self.colliders.clear();
-            self.colliders.extend_from_slice(colliders);
-        }
+        self.input = core::mem::replace(&mut self.colliders, next);
+        self.input.clear();
+        self.input.extend_from_slice(colliders);
     }
 
-    /// The common case is one panel removed from an otherwise unchanged list. Match both ends first so the
-    /// surviving panels do not appear to move. Identical solids occupy the same space just once.
+    /// Scan both sorted sets for removals and additions, including both footprints of a moved solid.
     fn mark_changes(&mut self, new: &[Collider]) {
         let old = self.colliders.as_slice();
-        let start = old.iter().zip(new).take_while(|(a, b)| a == b).count();
-        let tail = old[start..].iter().rev().zip(new[start..].iter().rev()).take_while(|(a, b)| a == b).count();
         for (list, other) in [(old, new), (new, old)] {
-            for solid in &list[start..list.len() - tail] {
-                if other.contains(solid) {
+            let mut remaining = other.iter().peekable();
+            for solid in list {
+                while remaining.next_if(|entry| order(entry, solid).is_lt()).is_some() {}
+                if remaining.next_if_eq(&solid).is_some() {
                     continue;
                 }
                 let [min_x, min_y, max_x, max_y] = solid.footprint();

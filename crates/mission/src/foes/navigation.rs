@@ -16,7 +16,7 @@ const CELLS: usize = WIDTH * ROWS;
 const BARRED: u16 = u16::MAX;
 const OPEN: u16 = BARRED - 1;
 pub(super) const RADIUS: f64 = 0.21;
-const MARGIN: f64 = 0.05;
+pub(super) const MARGIN: f64 = 0.05;
 
 fn cell(x: f64, z: f64) -> usize {
     clamp(x + 30.5, 1., 59.) as usize + WIDTH * clamp(z + 54.5, 1., 490.) as usize

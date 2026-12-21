@@ -140,3 +140,27 @@ fn even_the_most_expensive_walk_is_still_reachable() {
     assert_eq!(cost, Some(78_000 * u64::from(u16::MAX)));
     assert_eq!(cost, Flow::from(&map, start, &travel).expect("forward").cost(&map, goal));
 }
+
+#[test]
+fn diagonal_steps_fit_the_shared_opening_and_climb_in_one_move() {
+    use mission::navigation::{Block, Collider};
+    let block =
+        |x, y, bottom, top| Collider::Block(Block { min_x: x, min_y: y, max_x: x + 4., max_y: y + 4., bottom, top });
+    for side in [2, 4, 16] {
+        for (climb, roof, cost) in [(0.25, 4., 2000), (0.5, 2.1, 2000), (0.5, 2.4, 1414)] {
+            let agent = mission::navigation::Agent { radius: 0., cell_size: 1., climb, ..AGENT };
+            let mut map = TileMap::new(AREA, agent, side).expect("map");
+            let solids =
+                [block(4., 0., 0., 0.25), block(0., 4., 0., 0.25), block(4., 4., 0., 0.5), block(0., 0., roof, 5.)];
+            for tile in 0..map.len() {
+                assert!(map.rebuild(tile, &Flat, &solids));
+            }
+            let a = map.cell([3.5, 3.5, 0.]).expect("lower");
+            let b = map.cell([4.5, 4.5, 0.5]).expect("upper");
+            for (from, to) in [(a, b), (b, a)] {
+                let field = Flow::to(&map, to, &Travel::default()).expect("field");
+                assert_eq!(field.cost(&map, from), Some(cost), "side {side} climb {climb} roof {roof}");
+            }
+        }
+    }
+}

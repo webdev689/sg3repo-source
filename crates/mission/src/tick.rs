@@ -278,8 +278,9 @@ impl Run {
             && !held.fire;
         let (sin, cos) = (libm::sin(me.yaw), libm::cos(me.yaw));
         let (east, south) = (dx * cos + df * sin, dx * sin - df * cos);
-        let pressing = (mag > 0.3).then(|| [east / mag, south / mag]);
-        self.begin_traversal(run, pressing);
+        // The controls have already applied the dead zone. Even a slow walk aims a jump and its hint.
+        let pressing = (mag > 0.).then(|| [east / mag, south / mag]);
+        self.begin_traversal(run, pressing, mag);
         let me = self.player;
         let ground = me.motion.kind == Travel::Ground;
         let run = run && ground && !me.motion.low;

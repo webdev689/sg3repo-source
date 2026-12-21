@@ -3,6 +3,7 @@
 
 use super::mesh::{self, Apron, ApronChanges, Body, Wreck};
 use super::navigation;
+use crate::destruction::Bounds as Panel;
 use crate::maths::{hypot, max, min};
 use crate::navigation::{Bounds, Collider, Flow, Stream, TileMap, Travel};
 use crate::run::Run;
@@ -13,10 +14,38 @@ const SIDE: usize = 32;
 const TILES_PER_TICK: usize = 1;
 const SEARCH_PER_TICK: usize = 512;
 
+// Keep the previous band until less than four metres remain, or a full extra band can be shed.
+// The eight-metre initial margin then leaves room to turn around without evicting the same tiles.
+fn lower_edge(position: f64, previous: Option<f64>) -> f64 {
+    previous
+        .filter(|edge| (4.0..=28.0).contains(&(position - edge)))
+        .unwrap_or_else(|| 16. * libm::floor((position - 8.) / 16.))
+}
+
+// The pilot can stand on a destructible panel. The pack cannot. Use the exposed faces as simultaneous
+// destinations so foes on either side can approach without a crossing through the supporting solid.
+fn approach(run: &Run, map: &TileMap, panel: Panel) -> Option<Flow> {
+    let pad = map.agent().radius + map.agent().cell_size;
+    let (x, z) = (panel.x, panel.z);
+    let (dx, dz) = (panel.wx + pad, panel.wz + pad);
+    let goals: Vec<_> = [(x - dx, z), (x + dx, z), (x, z - dz), (x, z + dz)]
+        .into_iter()
+        .filter_map(|(tx, tz)| map.cell(mesh::at(tx, tz)))
+        .filter(|&cell| {
+            map.centre(cell).is_some_and(|[tx, tz, _]| {
+                navigation::free(run, tx, tz) && run.cover_at(tx, tz) == 0. && !navigation::detour(run, tx, tz, false)
+            })
+        })
+        .collect();
+    Flow::begin_many(map, &goals, &Travel::default())
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Routes {
     stream: Stream,
     yard: Option<ApronChanges>,
+    window: Option<Bounds>,
+    panel: Option<Panel>,
     solids: Vec<Collider>,
     flow: Option<Arc<Flow>>,
     previous: Option<Arc<Flow>>,
@@ -30,6 +59,8 @@ impl Routes {
         Some(Self {
             stream: Stream::new(map),
             yard: outside.then(ApronChanges::default),
+            window: None,
+            panel: None,
             solids: Vec::new(),
             flow: None,
             previous: None,
@@ -47,32 +78,53 @@ impl Routes {
             self.solids.clear();
             self.solids.extend(mesh::solids(run));
             self.stream.sync(&self.solids);
-            self.stream.focus(focus);
+            let window = Bounds {
+                min_y: lower_edge(focus.min_y, self.window.map(|b| b.min_y)),
+                max_y: -lower_edge(-focus.max_y, self.window.map(|b| -b.max_y)),
+                ..focus
+            };
+            self.window = Some(window);
+            self.stream.focus(window);
             self.stream.advance(&Wreck, TILES_PER_TICK);
             mesh::at(run.player.x, run.player.z)
         };
         let map = self.stream.map();
-        let Some(root) = map.cell(goal).filter(|_| self.stream.pending() == 0 && self.stream.failed() == 0) else {
+        let panel =
+            if self.yard.is_none() && run.player.motion.height > goal[2] { run.supporting_panel() } else { None };
+        let root = if panel.is_none() { map.cell(goal) } else { None };
+        if self.stream.pending() != 0 || self.stream.failed() != 0 || root.is_none() && panel.is_none() {
             self.previous = None;
             self.flow = None;
             return;
-        };
+        }
         // Complete each flood even during a sprint. On a moving chase the previous flood can still direct distant
         // foes until the new front reaches them. A change of geometry or rally order revokes both immediately.
-        if self.flow.as_ref().is_some_and(|flood| !flood.current(map) || self.yard.is_some() && flood.root() != root) {
+        if self
+            .flow
+            .as_ref()
+            .is_some_and(|flood| !flood.current(map) || self.yard.is_some() && Some(flood.root()) != root)
+        {
             self.previous = None;
             self.flow = None;
         }
         if let Some(flow) = &self.flow
             && flow.complete()
-            && flow.root() != root
-            && let Some([x, z, _]) = map.centre(flow.root())
-            && (hypot(&[x - goal[0], z - goal[1]]) >= 1.5 || navigation::detour(run, x, z, true))
+            && (self.panel != panel
+                || root.is_some_and(|cell| cell != flow.root())
+                    && map.centre(flow.root()).is_some_and(|[x, z, _]| {
+                        hypot(&[x - goal[0], z - goal[1]]) >= 1.5 || navigation::detour(run, x, z, true)
+                    }))
         {
             self.previous = self.flow.take();
         }
         if self.flow.is_none() {
-            self.flow = Flow::begin(map, root, &Travel::default()).map(Arc::new);
+            self.panel = panel;
+            self.flow = if let Some(support) = panel {
+                approach(run, map, support)
+            } else {
+                root.and_then(|cell| Flow::begin(map, cell, &Travel::default()))
+            }
+            .map(Arc::new);
         }
         if let Some(flow) = &mut self.flow
             && !flow.complete()
@@ -86,8 +138,17 @@ impl Routes {
 }
 
 impl Run {
+    /// Keep the rally field through two rifleman decisions (at most 0.242 s apart).
+    pub(crate) fn request_yard_route(&mut self) {
+        self.yard_route_until = self.t + 0.5;
+    }
+
     pub(super) fn prepare_routes(&mut self) {
         let outside = self.outside();
+        if outside && self.t >= self.yard_route_until {
+            self.routing = None;
+            return;
+        }
         let (mut near, mut far) = (self.player.z, self.player.z);
         let mut active = false;
         for foe in &self.host {
@@ -107,11 +168,8 @@ impl Run {
         }
         // Keep the full cross-section so a route can use either side of a bulkhead. Distant waves beyond the
         // working set can approach on the coarse field until they enter the detailed surface.
-        let focus = Bounds {
-            min_y: 16. * libm::floor((max(near, self.player.z - 144.) - 8.) / 16.),
-            max_y: 16. * libm::ceil((min(far, self.player.z + 144.) + 8.) / 16.),
-            ..mesh::BOUNDS
-        };
+        let focus =
+            Bounds { min_y: max(near, self.player.z - 144.), max_y: min(far, self.player.z + 144.), ..mesh::BOUNDS };
         let mut routes = self
             .routing
             .take()
@@ -131,15 +189,19 @@ impl Run {
         let feet = if cache.yard.is_some() { [x, z, -self.crater_depth(x, z)] } else { mesh::at(x, z) };
         let mut cell = map.cell(feet)?;
         // A finished, current search with no route means hold. Missing data can use the coarse fallback.
-        let flow = if flow.cost(map, cell).is_some() {
-            flow
+        let (flow, panel) = if let Some(cost) = flow.cost(map, cell) {
+            if cost == 0 && cache.panel.is_some() {
+                return Some((0., 0.));
+            }
+            (flow, cache.panel)
         } else if flow.complete() && flow.current(map) {
             return Some((0., 0.));
         } else {
-            cache.previous.as_ref()?
+            (cache.previous.as_ref()?, None)
         };
         if cache.yard.is_none() {
             let [gx, gz, _] = map.centre(flow.root())?;
+            let (gx, gz) = panel.map_or((gx, gz), |support| (support.x, support.z));
             let moved = hypot(&[gx - self.player.x, gz - self.player.z]);
             // A distant pursuit can head for the last approach. Close to the target use fresh information only.
             if moved > 1.5 && (moved > 12. || moved * 2. >= self.near(x, z)) {

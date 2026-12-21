@@ -382,7 +382,7 @@ footer :first-child {
   #pause {
     height: 97dvh;
     min-height: 27em;
-    font-size: clamp(11px, 2.9dvh, 14px);
+    font-size: clamp(11px, min(2.9dvh, 1.7vw), 14px);
   }
   #pause nav button {
     min-height: 3.15em;
@@ -404,8 +404,8 @@ footer :first-child {
     padding: 0.65em 0;
   }
   aside section {
-    padding: 0.6em;
-    gap: 0.52em;
+    padding: 0.4em 0.6em;
+    gap: 0.38em;
   }
   .coordinates {
     display: none;
@@ -421,6 +421,10 @@ footer :first-child {
     gap: 0.45em;
   }
   footer {
+    padding: 0.3em 0.7em;
+    font-size: 1em;
+  }
+  #size {
     display: none;
   }
 }

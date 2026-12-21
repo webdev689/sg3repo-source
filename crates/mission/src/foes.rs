@@ -67,6 +67,15 @@ fn blocked(run: &Run, foe: &Enemy) -> bool {
     run.wall_hit([foe.x, height, foe.z], [me.x - foe.x, me.motion.height - foe.lift, me.z - foe.z], 1.).is_some()
 }
 
+fn melee_panel(run: &Run, foe: &Enemy) -> Option<(f64, f64)> {
+    let me = run.player;
+    [0.25, 0.5, 0.75]
+        .into_iter()
+        .map(|t| (mix(me.x, foe.x, t), mix(me.z, foe.z, t)))
+        .find(|&(x, z)| run.cover_at(x, z) > 0.)
+        .or_else(|| run.supporting_panel().map(|panel| (panel.x, panel.z)))
+}
+
 /// `areaDist(p, a, b)`: how far a point is from the lane from `a` to `b`.
 #[must_use]
 pub fn area_dist(x: f64, z: f64, a: Spot, b: Spot) -> f64 {
@@ -174,6 +183,7 @@ impl Run {
         if foe.brood_id.is_some() && foe.t < 0.32 {
             return;
         }
+        let within_reach = (me.motion.height - foe.lift).abs() < if bug { 0.7 } else { 1.52 };
         if foe.status == Status::Attack {
             if boss
                 && !foe.dealt
@@ -230,15 +240,11 @@ impl Run {
                     }
                 } else if dist < (if bug { 1.7 } else { 2.18 }) && !blocked(self, foe) {
                     // A bite through a barricade would make the player's cover meaningless.
-                    let panel = [0.25, 0.5, 0.75]
-                        .map(|ratio| (mix(me.x, foe.x, ratio), mix(me.z, foe.z, ratio)))
-                        .into_iter()
-                        .find(|&(x, z)| self.cover_at(x, z) > 0.0);
-                    if let Some((x, z)) = panel {
+                    if let Some((x, z)) = melee_panel(self, foe) {
                         if !bug {
                             self.smash_cover(x, z);
                         }
-                    } else if (me.motion.height - foe.lift).abs() < if bug { 0.7 } else { 1.52 } {
+                    } else if within_reach {
                         self.harm(foe.x, foe.z, if bug { 7.0 } else { 13.0 });
                     }
                 }
@@ -261,9 +267,9 @@ impl Run {
             self.bulwark(foe, dist, vx, vz, dt);
             return;
         }
-        let obstructed = dist < 1.5 && blocked(self, foe)
-            || bug && dist < 1.1 && self.cover_at((me.x + foe.x) * 0.5, (me.z + foe.z) * 0.5) > 0.;
-        if !obstructed && dist < if bug { 1.06 } else { 1.45 } && foe.cool <= 0.0 && self.step != Step::Strafe {
+        let obstructed = dist < 1.5 && blocked(self, foe) || bug && dist < 1.1 && melee_panel(self, foe).is_some();
+        let can_strike = !obstructed && (!bug || within_reach);
+        if can_strike && dist < if bug { 1.06 } else { 1.45 } && foe.cool <= 0.0 && self.step != Step::Strafe {
             foe.status = Status::Attack;
             foe.dealt = false;
             foe.age = 0.0;

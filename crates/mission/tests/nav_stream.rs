@@ -2,7 +2,7 @@
 
 const AGENT: mission::navigation::Agent =
     mission::navigation::Agent { radius: 0.35, climb: 0.5, max_slope: 0.7, ..mission::foes::mesh::AGENT };
-use mission::navigation::{Block, Bounds, Collider, Flat, Flow, Stream, Terrain, TileMap, Travel};
+use mission::navigation::{Block, Bounds, Collider, Flat, Flow, Ramp, Rise, Stream, Terrain, TileMap, Travel};
 
 const FLOOR: Bounds = Bounds { min_x: 0., min_y: 0., max_x: 32., max_y: 8. };
 const START: [f64; 3] = [2., 4., 0.];
@@ -119,6 +119,63 @@ fn a_change_batch_orders_work_by_tile_even_if_the_input_is_permuted() {
         assert_eq!(b.advance(&Flat, 1), 1);
         assert_eq!(a.map(), b.map());
     }
+}
+
+#[test]
+fn ramp_direction_survives_permutations_duplicates_and_signed_zero() {
+    let mut world = stream();
+    let east = Ramp { min_x: 0., min_y: 0., max_x: 6., max_y: 6., rises: Rise::East, low: 0., high: 2. };
+    let south = Collider::Ramp(Ramp { rises: Rise::South, ..east });
+    let west_edge = Collider::Ramp(Ramp { min_x: -0., ..east });
+    world.sync(&[Collider::Ramp(east), south, west_edge]);
+    assert_eq!(world.advance(&Flat, 4), 1);
+    let epoch = world.map().epoch();
+    world.sync(&[south, west_edge]);
+    assert_eq!(world.pending(), 0);
+    assert_eq!(world.map().epoch(), epoch);
+    world.sync(&[Collider::Ramp(east)]);
+    assert_eq!(world.advance(&Flat, 4), 1);
+    let mut fresh = TileMap::new(FLOOR, AGENT, 32).expect("course");
+    assert!(fresh.rebuild(0, &Flat, &[Collider::Ramp(east)]));
+    assert_eq!(world.map().tile(0), fresh.tile(0));
+}
+
+#[test]
+fn duplicate_slabs_count_once_and_repairing_an_over_budget_snapshot_reopens_the_tile() {
+    let bounds = Bounds { max_x: 64., max_y: 64., ..FLOOR };
+    let slab = |top| Collider::Trunk(Block { min_x: 0., min_y: 0., max_x: 64., max_y: 64., bottom: 2., top });
+    let mut world = Stream::new(TileMap::new(bounds, AGENT, 256).expect("one full tile"));
+    world.focus(bounds);
+    world.sync(&[slab(4.); 5]);
+    assert_eq!(world.advance(&Flat, 1), 1);
+    assert!(world.map().cell([32., 32., 0.]).is_some());
+    let epoch = world.map().epoch();
+    world.sync(&[slab(4.)]);
+    assert_eq!((world.pending(), world.failed()), (0, 0));
+    assert_eq!(world.map().epoch(), epoch);
+
+    // Five distinct slabs across 256 x 256 columns still exceed the overlap budget.
+    world.sync(&[slab(4.), slab(5.), slab(6.), slab(7.), slab(8.)]);
+    assert_eq!(world.advance(&Flat, 1), 1);
+    assert_eq!((world.pending(), world.failed()), (0, 1));
+    world.sync(&[slab(4.); 5]);
+    assert_eq!(world.advance(&Flat, 1), 1);
+    assert_eq!((world.pending(), world.failed()), (0, 0));
+    assert!(world.map().cell([32., 32., 0.]).is_some());
+}
+
+#[test]
+fn partial_edge_cells_match_a_fresh_bake_after_an_edit_beyond_the_map() {
+    let bounds = Bounds { max_x: 1.9, max_y: 1.9, ..FLOOR };
+    let outside = Collider::Trunk(Block { min_x: 1.91, max_x: 2., max_y: 2., ..DOOR });
+    let mut fresh = TileMap::new(bounds, mission::foes::mesh::AGENT, 8).expect("partial last cell");
+    let mut world = Stream::new(fresh.clone());
+    world.focus(bounds);
+    assert_eq!(world.advance(&Flat, 1), 1);
+    world.sync(&[outside]);
+    world.advance(&Flat, 1);
+    assert!(fresh.rebuild(0, &Flat, &[outside]));
+    assert_eq!(world.map().tile(0), fresh.tile(0));
 }
 
 #[test]
