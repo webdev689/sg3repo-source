@@ -99,3 +99,39 @@ if (stage)
       }
     }
   });
+
+test('adjacent speaking strips and shadows keep their full UV spans and their own safe sampling rows', () => {
+  // A six-row face and a one-row collar meet at the same physical seam,
+  // but their two source rectangles are separated by transparent space.
+  const city = {
+    flora: [],
+    movers: [],
+    glows: [],
+    cutData: {
+      ...cuts,
+      clips: [{ talk: Array(8).fill(0) }],
+      poses: String.fromCharCode(1, 0, 2, 0) + '\0'.repeat(8),
+      samples: String.fromCharCode(3, 2 << 4, 0, 8, 6, 52, 68, 8, 12 << 4, 0, 8, 1, 52, 62),
+    },
+    people: [{ id: 'envoy', outfit: 0, track: [[0, 0, 0, 'talk', 0]] }],
+  } as unknown as City;
+  const cards = sprites(city, 64, 64);
+  const view = lens([0, 1.58, 2.18], 0, 0, 0, 0.5);
+  const { data } = cards(view, 81, new Map(), 'envoy', [], 16 / 9, 80);
+  const found = [];
+  for (let start = 0; start < data.length; start += 72) {
+    const material = data[start + 11];
+    if (material !== 14 && material !== 18) continue;
+    const [first, last]: [number, number] = found.length % 2 ? [12, 13] : [2, 8];
+    found.push(material);
+    const rows = [];
+    for (let offset = start; offset < start + 72; offset += 12) {
+      assert.equal(data[offset + 6], 1);
+      assert.equal(data[offset + 7]! * 64, first + 0.5);
+      assert.equal(data[offset + 8]! * 64, last - 0.5);
+      rows.push(data[offset + 10]! * 64);
+    }
+    assert.deepEqual([Math.min(...rows), Math.max(...rows)], [first, last]);
+  }
+  assert.deepEqual(found, [14, 14, 18, 18]);
+});

@@ -18,6 +18,7 @@ interface Directory {
     rows: Record<Clip, [number, number]>;
     joins: Partial<Record<Clip, Join[]>>;
     walkIndex: number[];
+    offsets: [number, number, number][];
     mounts: [number, number, string[]][];
     hipIndex: number[];
     hipPaint: Record<string, string>;
@@ -97,9 +98,15 @@ function soldierRamp(
   };
   if (steady) for (const code of 'dmtuvlpo') inks[code] = 0;
   const ramp = new Uint32Array(view.getUint16(0, true));
+  // Keep ownership beside the resolved paint. An empty rifle texel reveals
+  // its actual backing material and a glow never changes that material.
+  const material = new Uint8Array(ramp.length);
   let pos = 2;
   for (let i = 0; i < ramp.length; i++) {
     const tag = view.getUint8(pos++);
+    // The two pauldrons share suit and outline tags with the body and blade.
+    // Keep their original indexed panel and dark seam distinct under a coat.
+    material[i] = (i >= 1 && i <= 4) || i === 14 || i === 15 ? 7 : i === 5 || i === 6 ? 8 : tag;
     if (tag === 0) {
       ramp[i] = view.getUint32(pos, true);
       pos += 4;
@@ -107,10 +114,14 @@ function soldierRamp(
       ramp[i] = inks[String.fromCharCode(view.getUint8(pos++))]!;
     } else if (tag === 2) {
       const slot = view.getUint16(pos, true);
-      ramp[i] = rifle?.[slot] || ramp[view.getUint16(pos + 2, true)]!;
+      const under = view.getUint16(pos + 2, true);
+      ramp[i] = rifle?.[slot] || ramp[under]!;
+      if (!rifle?.[slot]) material[i] = material[under]!;
       pos += 4;
     } else if (tag === 6) {
-      const base = ramp[view.getUint16(pos, true)]!;
+      const under = view.getUint16(pos, true);
+      const base = ramp[under]!;
+      material[i] = material[under]!;
       const amount = view.getUint8(pos + 2) * 0.15;
       const glow = (channel: number, shift: number) => {
         const value = (base >>> shift) & 255;
@@ -124,7 +135,7 @@ function soldierRamp(
       pos += 4 * (tag === 3 ? 24 : tag === 4 ? 7 : 4);
     }
   }
-  return ramp;
+  return Object.assign(ramp, { material });
 }
 
 // The third-person sheet stores tight rows in direction-major order. Build the
@@ -210,16 +221,27 @@ export function bladeAtlas(buffer: ArrayBuffer) {
     }
   }
 
-  function soldier(dst: Uint32Array, row: number, dir: number, ramp: Uint32Array) {
+  function soldier(
+    dst: Uint32Array,
+    row: number,
+    dir: number,
+    ramp: ReturnType<typeof soldierRamp>,
+    tags?: Uint8Array,
+  ) {
     const id = 8 * row + (dir & 7);
     dst.fill(0);
+    tags?.fill(0);
     for (let y = 0; y < 80; y++) {
       let offset = rows[id * 80 + y]!;
       const left = side.getUint8(offset++);
       if (!left) continue;
       const start = y * 96 + left - 1;
       const end = start + side.getUint8(offset++);
-      for (let i = start; i < end; i++, offset += 2) dst[i] = ramp[side.getUint16(offset, true)]!;
+      for (let i = start; i < end; i++, offset += 2) {
+        const paint = side.getUint16(offset, true);
+        dst[i] = ramp[paint]!;
+        if (tags) tags[i] = ramp.material[paint]!;
+      }
     }
   }
 

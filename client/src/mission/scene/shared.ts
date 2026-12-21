@@ -210,5 +210,4 @@ export const combatSteps: Step[] = [
 ];
 /** The steps a frag may be thrown in. */
 export const fragSteps: Step[] = ['breach', 'survivors', 'vault', 'boss', 'pad', 'siege'];
-/** A frag's clock, seconds: the release from the hand, the hand's recovery, the fuse after release, and its end. */
-export const fragClock = { release: 0.62, recover: 1.12, fuse: 1.48, end: 3.68 };
+export { fragClock } from '../../platform/itemFacts.ts';

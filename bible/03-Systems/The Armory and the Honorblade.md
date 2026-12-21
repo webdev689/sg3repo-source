@@ -26,12 +26,18 @@ code:
   - client/src/mission/crew/actorBank.ts
   - client/src/mission/crew/actorPose.ts
   - client/src/mission/crew/actorPose.test.ts
+  - client/src/mission/crew/fieldPlayer.ts
+  - client/src/mission/crew/bladeOutfit.ts
+  - client/src/mission/crew/outfit.ts
+  - client/src/mission/crew/outfit.test.ts
+  - client/src/mission/crew/uniform.ts
   - tools/stargrim/derive_armory.py
   - tools/stargrim/test_derive_armory.py
   - tools/stargrim/armory.cjs.in
   - tools/stargrim/actor_armory.py
   - tools/stargrim/actor_armory.cjs.in
   - tools/stargrim/blade_art.py
+  - tools/stargrim/blade.cjs.in
 ---
 # The Armory and the Honorblade
 
@@ -52,6 +58,9 @@ with the Honorblade.
   Handguns kick as the first Sidearms prototype did (`arms/handgunKick.ts`): its wrist pivot, rear sight and muzzle
   projected onto the R5 weapon, peaking at 40 ms over 12 exposures; aiming follows the front iron. The inventory's
   icons, pickups, reloads, the Barrage belt, third-person animations and the sound cues follow the fitted weapon.
+- **The player's outfit** comes from the same Commander rig before and after pickup. The R5, HipFire and Traversal
+  exports record each pose's joints and mark the visible cloth. The game fits the saved outfit to those joints,
+  preserving the hands, weapon, muzzle and effects. Background soldiers retain their foundry uniforms.
 - **Movement.** In first person every gun keeps the old guns' idle, walk and sprint
   ([[Every Gun Keeps the Old Walk and Sprint Movement]]): each old cel was the resting cel shifted by a few pixels,
   the same for every gun, and `firearmMotion.ts` shifts the R5 art by those pixels, one walk or sprint cycle per step.
@@ -62,6 +71,8 @@ with the Honorblade.
   holds B, with RT and LT, and sprint and air attacks on RT. Touch uses the strip's hit areas and buttons that follow
   what the player can do. With a boost pack on, only the quick cut is left. **F** stays Utility.
   Attacks are drawn on a 15 fps clock ([[Melee Attacks Look Choppier]]), `held()` in `bladeAtlas.ts`.
+  In the three rear views the body hides the parts of a strike that pass in front of it. The free hand follows
+  the guard and recovery. Both views still use the same contact times and combo transitions.
 - **The art** comes from the `armory` pack, volume 13 on the handoff's release: `derive_armory.py` and its Node and
   Python companions bake the weapons, icons, sights, cues, blade and third-person actors into `derived/armory/`,
   which the art Worker serves. Only the fitted sight is fetched.
@@ -69,8 +80,5 @@ with the Honorblade.
 ## Limits
 
 - Not yet tried: two players in one room, the production bucket, a real device.
-- Two gaps in the art, which only ChatGPT can close: the armed soldiers come only in the four foundries' uniforms, so
-  the player's own outfit shows only until they pick up a gun; and the Honorblade's attack cels facing away cross the
-  soldier's back and hold the free hand out at the hip, as the R5 reference draws them.
 - The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` on the `sg3-handoff-1` release
   ([[Checking the Stargrim Builds]]).

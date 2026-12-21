@@ -11,7 +11,11 @@ function meter(name: string, value: number, max = 100, low = false) {
 export const idIcon =
   '<svg class="sfIdIcon" viewBox="0 0 24 18" aria-hidden="true"><path d="M1 1h22v16H1zM14 6h6m-6 4h5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M6 4h4v5H6zM4 10h8v4H4z"/></svg>';
 
-export function inspectionTitle(prefix: 'sf' | 'sfGun' | 'cc' | 'ccLog' | 'pTags' | 'so', label: string, icon: string) {
+export function inspectionTitle(
+  prefix: 'sf' | 'sfItem' | 'sfGun' | 'cc' | 'ccLog' | 'pTags' | 'so',
+  label: string,
+  icon: string,
+) {
   return `<div class="sfTop"><h2 id="${prefix}Title">${icon} ${label}</h2>
  <div class="sfWing" aria-hidden="true">${crest}</div>
  <button id="${prefix}Close" type="button" autofocus aria-label="Close ${label}">Close <i aria-hidden="true"></i></button></div>`;
@@ -31,14 +35,14 @@ export function starfarerPanel(person: Starfarer | null, run: Readings, footer =
  ${footer}</article>`;
 }
 
-const categories = ['Handling', 'Field skill', 'Habit', 'Conditioning'];
-const badgePaths = [
+export const categories = ['Handling', 'Field skill', 'Habit', 'Conditioning'];
+export const badgePaths = [
   'M3 10h4m10 0h4M12 2v5m0 6v6M5 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M11 10h2',
   'M3 7h18v12H3zM8 7V4h8v3M9 13h6m-3-3v6',
   'M2 11h5l3-7 4 14 3-7h5',
   'M13 2 5 13h6l-1 7 9-12h-6z',
 ];
-export function identityCard(person: Starfarer, run: Readings): string {
+export function identityCard(person: Starfarer, run?: Readings): string {
   const { call, rank, name, id, birthplace, job, faction, personality, missions, kills, rescues } = person;
   const traits = person.traits
     .map(

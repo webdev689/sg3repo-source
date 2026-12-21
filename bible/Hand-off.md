@@ -12,6 +12,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   Carry open asset or integration gaps forward, including work that exists only in a review package.
 - Apply [[Stargrim Reuse Law]] to each change. Verify the approved source and test its live connection.
 - Apply [[Stargrim UI Consistency Law]] to every UI change. Use Starfarer UI 05 R5 for menus and inspection.
+- **Untie the shared systems from the intro** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the rules ask
+  for the intro's steps 171 times in 23 files, and the page 283 times in 54 (`checks/intro.rs`), and those counts may
+  only fall. Next: grenades, loot, orbital support, foes, movement, then the HUD and the menus, one to a pull request,
+  with the pilot's fingerprint unchanged; then a test mission that runs them without the intro.
 - Starfarer reads all four trait slots stored by v18 (handling, field skill, habit and conditioning).
   [[Game Design]] specifies three traits. Keep the live record intact until the owner resolves the difference.
   The ID separates injury history, fitted bionics, active effects and training. Debrief settles new injuries
@@ -22,9 +26,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The armory and the Honorblade are in** ([[The Armory and the Honorblade]]): fitting a primary from twenty foundry
   weapons, and the blade's quick cut, strikes, lunge and plunge, all decided by the room. Every gun moves with the old
   walk and sprint ([[Every Gun Keeps the Old Walk and Sprint Movement]]), and blade attacks are drawn choppier
-  ([[Melee Attacks Look Choppier]]). In third person the belt hilt stays on the soldier's hip. Waiting on ChatGPT for
-  art: armed soldiers in the player's own outfits, and blade attacks facing away that keep clear of the back and the
-  free hand. Not yet tried with two players or on a real device.
+  ([[Melee Attacks Look Choppier]]). In third person the hilt follows the hip and the player keeps their outfit
+  through weapon pickup and melee. In rear views the soldier's back hides the far side of the swing and the free
+  hand follows the guard. Not yet tried with two players or on a real device.
 - **ChatGPT's [[Adaptive Navigation]] is in**: the wreck, relay yard and Keel surfaces are built from collision
   geometry, gallery detours and blocked rally routes use shared searches, and climbs and mantles check the actual
   landing. Foes keep their route when the pilot stands against cover and while a far wave's tiles load. It costs up
@@ -60,8 +64,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ChatGPT builds each in Stargrim's client ([[Playable ChatGPT Builds Target SG3 Directly]]). The expanded introduction
   follows [[First Contact]] through the four passages to the orbital lesson, Bulwark and Homecoming, where the player
   walks Raum's Sol Court and its four faction districts, and can board the Iron Vow from there
-  ([[The Hollow Orbit's Parts]]). The game is back on its original theme, the owner's v3 takes and the opening's own
-  score; the owner and Claude make the audio pass with Freesound, the owner picking
+  ([[The Hollow Orbit's Parts]]). There the player can pledge to a faction, recruit its Starfarers and buy at
+  its markets, and inspect a recruit, weapon or supply first ([[Sol Court Market Walk]]).
+  The game is back on its original theme, the owner's v3 takes and the opening's own score; the owner and Claude
+  make the audio pass with Freesound, the owner picking
   ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on a page Claude makes from the `freesound`
   workflow's candidates ([[Picking Sounds on Freesound]]). The game plays 14 of the owner's 16 new picks: the insect
   and the rock replace takes the game has never played (a Skitterling's steps, rock and concrete hits), as are 9 more
@@ -82,7 +88,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]). Not yet heard in play.
   Venn says the player's callsign, and the dialogue carries ChatGPT's static and cries until the pass reaches them.
   Use the verified external kit in [[Checking the Stargrim Builds]].
-  The portable recruit desk still needs hosted squad persistence. Other open choices are in
+  The portable recruit desk still needs hosted squad persistence, and the room needs its own pledge, recruitment and
+  purchase answers: online, a player can only inspect. Sol Court's prices are provisional. Other open choices are in
   [[The Stargrim Builds' Proposals]].
 - **Hale's rescue and the relay battle** are ChatGPT's ([[The Hollow Orbit's Parts]]): the player carries Hale and
   holds Use to revive him, in first or third person, then fights Dorset riflemen, three Panthers and Fletcher's strike.

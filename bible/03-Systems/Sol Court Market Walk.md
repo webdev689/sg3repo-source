@@ -1,0 +1,199 @@
+---
+type: system
+status: review
+---
+# Sol Court market walk
+
+The city in [[The Hollow Orbit's Parts]] still enters through `game/homecoming.ts`. Use the same game worker,
+arrival clock, camera, crew, navigation, occlusion and WebGPU renderer for a walk after deploying or in a local review.
+
+## Walk the city
+
+Keep the memorial in sight from Arrivals. The two market rows face each other across it.
+
+| Row | Seller | Goods |
+| --- | --- | --- |
+| West, north stall | Ada Pell, Black Market | Throwables, currently the issued Frag |
+| West, south stall | Jun Heron, Convenience Market | Field utilities |
+| East, north stall | Tal Beck, Armory | Two daily models from the pledged foundry, both variants of each |
+| East, south stall | Noa Rae, Tailor | One Commander outfit and one banner glyph each day |
+
+## From the square to each faction
+
+From Arrivals, face the memorial. Follow the painted line through each covered gate. You can see the faction
+hall down the street. The original counter and the named envoy are inside, about 40 metres past the gate.
+
+| Gate | Walk past | Counter |
+| --- | --- | --- |
+| Far left, Cinder Ward | Casting crane, billet racks and presses | Irena Kade at Crimson Foundry |
+| Far right, Slip Exchange | Pump rows, the weigh house and return manifold | Ren Ishii at Jovian Syndicate |
+| Near left, The Terraces | Seed trays, cisterns and the aqueduct | Mara Solis at Saturnian Collective |
+| Near right, Bastion Row | Watch towers, gallery and drill ground | Orin Vale at Dorset Consortium |
+
+The workshop is the original part from the published `raum/scene` asset. `gpu/districtAlley.ts` gives the hall
+a quarter turn into its street and moves the envoy, workshop mechanisms, lights, collision boxes and plant
+cards with it. The baked desk, signs and machinery keep their authored mesh, UVs and materials. The shopfront
+begins 36 metres into the street. The guide's goal is the public side of the desk. The walk relies on
+the physical signs and deck markings. The route helper remains available for future UI.
+
+`gpu/raumShaders.ts` samples the original contact shadows in the rotated building coordinates and leaves
+the vacated ground clean. Its light projection includes the four halls within the existing shadow map.
+`gpu/courtPromenade.ts` keeps the replacement seating, planting and lamps out at the waterfront. Walk
+along either side of the benches. Look for a public pump on the Jovian side and a telescope near Bastion.
+
+`gpu/courtArcades.ts` clears the four old market displays. `gpu/marketStalls.ts` fits out the counters.
+`gpu/marketSigns.ts` updates the existing scene atlas. The shared Armory rack holds sealed cases.
+`gpu/marketFronts.ts` builds the roofs, signs and approaches on those same counters. From the memorial,
+look for four different silhouettes under the raised string lights.
+
+- The Black Market has a ribbed freight shutter, grenade sign, a tray of frags and yellow hazard stripes.
+  Steam rises from the exhaust.
+- The Convenience Market has an illuminated cross, a supply counter and rooftop planters. Only the three
+  nursery nozzles mist the plants.
+- The Armory has a brass anvil on the gantry. Follow the blue and gold chevrons to the vise and task lights.
+- The Tailor has shears above a peaked canopy. `gpu/marketDrapery.ts` folds the cloth around the
+  brass tiebacks, leaving the daily outfit and glyph visible from the runner.
+
+Walk up to each counter from both sides and check the seller's prompt. Keep the gap between shops open.
+The coloured deck markings lie flat and the overhead fittings stay clear of the player and the moving crowd.
+
+`gpu/courtLife.ts` runs the original local cast across the plaza and four avenues. Check the cargo returns empty,
+the pairs take turns speaking, the gate centres stay open and the four pad centres are free. At each hall,
+check for an active worker in the outer gallery. Check that the old booth locations have no prompt.
+
+## Staffing and the north lookout
+
+Walk around the memorial and continue straight between Cinder Ward and Slip Exchange. Pass the two radio
+sets at the former north rail. The path runs under the tram to a wide viewing deck beyond the faction halls.
+The original rail now borders the outer edge. The optical viewer stands on the left wing. Keep both ends of
+the deck accessible and preserve the long view across the viaduct from the centre. The lookout uses the
+existing district arrival title, walk controls and hold to board. There is no separate travel prompt.
+
+| Area | Who works there | What to look for |
+| --- | --- | --- |
+| Each of four districts | Four workers, a gate guard, a patrol, an officer, a runner and the envoy | A salute on approach, rounds in the workshop and a report to the officer at the counter |
+| Square and promenades | Sixteen civilians and four market sellers | Repairs, deliveries, garden work, supply pickups and a pair watching incoming ships |
+| North span and deck | A lamplighter, a porter and two observers | Lamp inspections, replacement parts and an exchange at the east rail |
+| Benches | Three garden visitors, two workers on the promenades and one in the Terraces | Sit down, check a wrist display, watch the crowd, stand and stretch or walk |
+
+The 66 actors exclude players and their party. The original 24 civilians keep their identities and work
+clothes. `gpu/courtSquare.ts` reuses the civilian wardrobe for additional jobs. `gpu/courtDetail.ts` selects
+the original envoy's faction index within each uniform set in the city actor atlas. Keep one sentry at each
+gate and a second permanent post by the envoy. Each faction controls its own rounds and shift dialogue.
+`gpu/courtShift.ts` uses the existing six samples per second and the atlas clip periods for every job.
+Paired tracks share a clock through travel, speech and the return journey.
+
+`game/courtCrowd.ts` handles local reactions. A gate guard needs an unobstructed front view and greets a
+visitor once until they leave and reapproach. Independent walkers pause for the commander, keep their load
+and resume their stride when the lane clears. A conversation partner stays on the shared clock. These
+reactions are local presentation and have no effect on room state, spending or assignment of soldiers.
+
+## Seating and civilian faces
+
+`gpu/courtBenches.ts` keeps the six break schedules independent of the trading counters. Approach the two
+people on the southwest planter, then walk around a promenade bench to check the back slats. The animation
+uses the original eight facings and gestures. Each seat supplies the height of its actual top face. The track
+point is the planted boot position. `gpu/courtSeat.ts` places the hips 43 cm behind it when sitting. The
+eight poses play at the resident rate of six frames per second. Hold the entire pose for each tick, including
+the shoulder lean and knee bend. Play the sequence in reverse to stand. Reading and glancing use their own clips.
+The knee is solved between the hip socket and the fixed boot, with the same leg lengths at every seat height.
+Keep the original trouser strip attached to the jacket through the first lean. Both thighs must overlap the
+shared waist before that strip follows the knee. Check the reverse transition as the resident gets up.
+
+`gpu/raumCards.ts` uses the same pieces for the body and the ground shadow. Take the folded cloth from
+the opaque interiors of the front and side idle trousers. Run `gpu/courtSeat.test.ts` with the staged actor
+atlas when changing a wardrobe. It checks every sampled texel across all six outfits. Walk around the
+promenade bench during the lean and watch for daylight at the belt, sliding boots or a detached knee.
+
+Only the civilian and market head strips select material 35. The actor atlas reserves RGB (56, 37, 39)
+for the civilian eye marks. `gpu/raumShaders.ts` uses the skin colour one texel above those marks. Check
+all directions and gestures when replacing the sheet. Keep goggles, helmets, face shields, envoys, uniformed
+staff and the Commander and Starfarer rigs separate.
+
+## Inspection across the city and field
+
+Use the Starfarer weapon inspector at the Armory. Keep the same art, stat bars, intrinsic, XP track and
+perk rows. The receipt identifies the purchased serial. Without a receipt, only a single matching owned
+copy can supply progress. A fresh issue shows starting stats. Unlinked copies and collection handguns
+show no invented XP. Field ammunition and temporary effects stay in the deployment view.
+
+Use the shared item inspector for supplies. Register new supplies in `platform/itemFacts.ts` with the
+correct artwork, stats and field notes for each simulation. Keep buying separate from inspection.
+Show the shop price and verified stores at a vendor. Show actual carried counts in the field, including
+the grade breakdown when a slot combines several stacks. Keep unknown slots free of guessed effects.
+
+## Stock and authority
+
+Approach a seller and interact to enter the same conversation view used at the faction desks. The camera
+stays at the stall. Tap a product to select it. Select it again or use Inspect to inspect it. Buying opens
+a separate confirmation showing the destination, cost and remaining Credits. Leaving the desk returns
+control at the original position. The sale never changes the active loadout or the commander's appearance.
+
+`platform/market.ts` binds the seller to the shop. `platform/marketStock.ts` supplies the scene, the page
+and the local order check. The Armory and Tailor change together at midnight UTC. A change updates the
+greeting, closes any stale confirmation and refreshes the shelf. The starter uniform, starter glyph,
+duplicate Envoy slot and support weapon stay out of the daily selection.
+
+The Armory has no public weapon display. Without a saved pledge, Tal shows directions to the four envoys.
+Each day he offers two distinct models from the pledged foundry's R5 catalog, both variants of each model.
+All ten model pairings appear once in ten days. The active weapon, district and earlier purchases never
+select the rack. The order check reads the saved pledge and the current UTC selection again.
+
+The Black Market sells throwables to any local commander. Ada's Frag uses the same item and artwork as
+the Starfarer throw slot. Grenades and Medpatches have separate counts in crew stores. A legacy crew
+with no grenade count starts with zero in stores. The mission's issued supply stays unchanged.
+
+`game/courtSamples.ts` supplies the Tailor's public samples. Stage the four original homecoming images
+and scene, Commander v5 rig and skins, the R5 catalog and Pause v2 unframed glyph sheet from
+[[Checking the Stargrim Builds]]. The Commander rig draws the outfit sample. The Armory loads the
+catalog only when a pledged commander opens the counter.
+
+`platform/marketDesk.ts` uses the same local crew, Credit balance and save validation as recruitment.
+Provisional prices in Credits are 100 per weapon variant, 75 per outfit, 50 per banner glyph and 15 per
+Frag or Medpatch. Inspection creates no record. Confirming rechecks the commander, stock, pledge, balance
+and ownership. A second submission of the same receipt cannot charge the crew again.
+
+The portable Studio crew supports eight frame variants from the pledged foundry. Those purchases become
+unassigned guns with serials. Handguns and older purchases from other foundries remain in the personal
+collection. Legacy purchases from the former public rack stay readable. Purchased glyphs join the
+Commander picker alongside existing awards. Outfit receipts preserve existing wardrobe access.
+
+Connected visitors can inspect public stock. The connected game has no authoritative shop or pledge
+endpoint. Keep Tal's cases closed until that service supplies a verified pledge. A connected purchase
+will need room time, proximity, approved prices and an atomic inventory and account exchange.
+
+## Recruit at a faction counter
+
+Approach any of the four envoys and use the city interact control. The camera stays in the hall. Tap the
+dialogue for the next line. Select a portrait with the pointer or arrow keys, then select it again or use
+View ID (I on keyboard, X on gamepad). Escape or B closes the current card or confirmation before it exits
+the conversation. The hall returns to the same position and facing.
+
+All four lists can be inspected before a permanent pledge. Confirming a pledge saves the selected faction
+and its current list without hiring anyone. Use the separate Recruit action to spend 100 Credits or redeem
+an existing offer or replacement. A new local crew starts with 400 Credits and eight berths. Each new
+Starfarer receives field equipment and fills an open squad slot, or joins the reserve when four are assigned.
+The portraits, traits, service record and birthplace use the same projections and ID as the mission menu.
+
+Sol Court uses the Studio Recruits v2 generator and the commander's portable crew save. Each list starts
+with six applicants. At midnight UTC the two longest-waiting unpinned applicants leave and new arrivals
+fill the vacancies. One pin survives across days. Reopening the desk on the same day keeps the current list.
+Existing undated rosters keep all their applicants on first visit. A changed list invalidates pending orders.
+
+Only a local commander can write to this save. The connected game has no crew transaction endpoint.
+A visiting commander can inspect applicants without writing a pledge or spending account funds.
+
+## Checks
+
+Run the court, homecoming, market, district and Raum tests with STARGRIM_REFERENCE pointing to staged assets.
+The staged tests read the real city, compare the walkable floor, follow a path from Arrivals to every counter
+and district and test sight against the complete geometry. Recheck the roster's authored clips and the
+daily display art, then walk the city in landscape on desktop and touch. Check every actor against the
+published atlas and every phase of the other paths. Test the gate salute from behind a wall, pause an
+approaching porter, and follow the north span all the way to both ends of the rail. Look down and to the
+sides as well as ahead to catch breaks between the near waterfront and the distant city.
+
+Try interacting at Arrivals, the north lookout and both market pads. No local travel prompt should appear,
+and clicks, taps and interaction keys should leave the commander in place. Check that the photo hint at
+Arrivals and the conversations at the counters still work. Hold N from a district to return to the vessel.
+Keep holding through arrival, then release and hold again. Only the fresh hold should return you to Sol Court.

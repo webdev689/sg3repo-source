@@ -18,13 +18,21 @@ function court(): City {
   };
 }
 
-test('the court opens only at the four gates and each avenue widens beyond its passage', () => {
+test('the four avenues widen after the gates and only the north pier crosses the central gap', () => {
   assert.ok(courtBoundary(0, 20));
   assert.ok(courtBoundary(25.11, 25.11));
   assert.ok(!courtBoundary(25.12, 0));
   for (const side of [-1, 1]) {
-    assert.ok(!courtBoundary(0, side * 26));
-    assert.ok(!courtBoundary(0, side * 50));
+    assert.equal(courtBoundary(0, side * 26), side < 0);
+    assert.equal(courtBoundary(0, side * 50), side < 0);
+    for (let depth = 25.5; depth < 74; depth += 0.25) {
+      assert.ok(courtBoundary(side * 2.5, -depth));
+      assert.ok(!courtBoundary(side * 2.51, -depth));
+    }
+    assert.ok(courtBoundary(side * 9.5, -74));
+    assert.ok(courtBoundary(side * 9.5, -83));
+    assert.ok(!courtBoundary(side * 9.51, -83));
+    assert.ok(!courtBoundary(0, -83.01));
     for (const x of [-15.5, 15.5]) {
       for (let depth = 22; depth <= 71.5; depth += 0.25) assert.ok(courtBoundary(x, side * depth));
       assert.ok(!courtBoundary(x, side * 71.51));

@@ -44,8 +44,8 @@ export function conditionSummary(person: Starfarer, run: Readings) {
  <span>${active ? plainText(person.effects[0]!.name) + (active > 1 ? ` +${active - 1}` : '') : 'No active effects'}</span></div>`;
 }
 
-export function injuries(person: Starfarer, run: Readings) {
-  const { current, max, condition } = health(run);
+export function injuries(person: Starfarer, run?: Readings) {
+  const state = run && health(run);
   const entries = person.injuries.filter(
     (entry) => !person.bionics.some((limb) => entry.name === 'Bionic fitting, ' + limb),
   );
@@ -53,16 +53,16 @@ export function injuries(person: Starfarer, run: Readings) {
     .map((entry) => plainText(entry.name) + (entry.count > 1 ? ` ×${entry.count}` : ''))
     .join(' · ');
   const fitted = person.bionics.map((limb) => plainText(capital(limb))).join(' · ');
-  const showDamage = !!(run.damage || run.healed || run.downs);
+  const showDamage = run && (run.damage || run.healed || run.downs);
   return `<section class="sfMedical" aria-label="Injuries">
- <div class="sfMedHead"><h3><i class="sfCross"></i> Injuries</h3><b class="${current < max ? 'damaged' : ''}" title="${condition}">${current} / ${max} HP</b></div>
+ <div class="sfMedHead"><h3><i class="sfCross"></i> Injuries</h3>${state ? `<b class="${state.current < state.max ? 'damaged' : ''}" title="${state.condition}">${state.current} / ${state.max} HP</b>` : ''}</div>
  ${showDamage ? `<div class="sfTreatment"><span>${Math.ceil(run.damage ?? 0)} damage</span><span>${Math.floor(run.healed ?? 0)} healed</span><span>${run.downs ?? 0} downs</span></div>` : ''}
  <div class="sfLine"><small>History</small><b>${history || 'No injuries recorded'}</b></div>
  <div class="sfLine"><small>Bionics</small><b>${fitted || 'None fitted'}</b></div>
  </section>`;
 }
 
-export function training(person: Starfarer, run: Readings) {
+export function training(person: Starfarer, run?: Readings) {
   const slots = trainingSlots(person.points);
   const drills = person.drills
     .map((entry) => `<div class="sfExtra"><b>${plainText(entry.name)}</b><p>${plainText(entry.text)}</p></div>`)
@@ -79,6 +79,6 @@ export function training(person: Starfarer, run: Readings) {
  <section><h3>Training${slots ? ` <small>${person.drills.length}/${slots}</small>` : ''}</h3>
  ${drills || '<p>No drills learned</p>'}</section>
  <section><h3>Active effects</h3>${effects || '<p>None active</p>'}</section>
- ${run.wind ? `<p class="sfWind">${plainText(run.wind)}</p>` : ''}
+ ${run?.wind ? `<p class="sfWind">${plainText(run.wind)}</p>` : ''}
  </section>`;
 }

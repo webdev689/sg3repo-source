@@ -57,11 +57,12 @@ function drive(mesh: DistrictMesh) {
     mesh.beam([0.5 * x, 5.8 + 0.5 * y, 26.61], [1.08 * x, 5.8 + 1.08 * y, 26.61], 0.12, steel, metal);
   }
 
+  const bents = [14.75, 23, 33.2];
   for (const side of sides) {
     const x = side * 5.15;
-    mesh.box(x, 10.6, 25, 0.66, 0.65, 27, iron, metal);
-    mesh.box(x, 10.24, 25, 0.86, 0.15, 27, steel, metal);
-    for (const z of [14.3, 23, 35.8]) {
+    mesh.box(x, 10.6, 23.6, 0.66, 0.65, 24.2, iron, metal);
+    mesh.box(x, 10.24, 23.6, 0.86, 0.15, 24.2, steel, metal);
+    for (const z of bents) {
       solid(mesh, x, z, 1.12, 1.5, 1.26, iron);
       mesh.box(x, 5.8, z, 0.68, 9.4, 0.76, oxide, metal);
       mesh.box(x, 5.77, z - 0.39, 0.39, 8.65, 0.04, coal, metal);
@@ -70,7 +71,17 @@ function drive(mesh: DistrictMesh) {
       mesh.beam([x, 7.6, z], [side * 2.45, 10.6, z], 0.44, iron, metal);
     }
   }
-  for (const z of [14.3, 23, 35.8]) mesh.box(0, 10.55, z, 10.5, 0.56, 0.6, oxide);
+  for (const z of bents) mesh.box(0, 10.55, z, 10.5, 0.56, 0.6, oxide);
+  // The casting sign rides the first crossbeam. Keep the view under the suspended
+  // turbine clear all the way through the street to the original forge counter.
+  for (const side of sides) {
+    const x = side * 3.07;
+    mesh.tube([x, 10.37, 14.75], [x, 7.77, 14.75], 0.085, steel, metal);
+    mesh.box(x, 7.95, 14.75, 0.34, 0.22, 0.48, scarlet, metal);
+  }
+  mesh.box(0, 7.22, 14.75, 7.03, 1.3, 0.4, coal);
+  mesh.sign(0, 7.22, 14.53, 6.05, 0.82, 'CASTING HOUSE', amber);
+  mesh.box(0, 6.57, 14.75, 7.17, 0.09, 0.48, oxide);
   for (const z of [21, 25.2]) {
     mesh.box(0, 11.22, z, 11.05, 0.77, 0.6, oxide);
     mesh.box(0, 10.86, z, 10.7, 0.18, 0.81, iron, metal);
@@ -265,25 +276,57 @@ function ventBank(mesh: DistrictMesh, side: number, z: number) {
   }
 }
 
+// Split the end furnace into two narrow fireboxes at the shoulders of the
+// original forge. The ducts connect to the drive, with a service rack beneath.
+function hearth(mesh: DistrictMesh, side: number) {
+  const x = side * 9.6;
+  solid(mesh, x, 41.79, 2.5, 7.15, 11.98, oxide);
+  mesh.box(x, 3.56, 35.7, 2.26, 6.8, 0.28, iron);
+  mesh.box(x, 4.56, 35.53, 1.89, 3.96, 0.14, coal);
+  mesh.box(x, 4.56, 35.44, 1.61, 3.66, 0.1, hot, glow);
+  mesh.box(x, 3.16, 35.37, 1.61, 0.83, 0.06, amber, glow);
+  for (let i = -2; i <= 2; i++) mesh.box(x + 0.32 * i, 4.56, 35.31, 0.14, 3.9, 0.14, iron, metal);
+  for (const y of [2.63, 4.96, 6.49]) mesh.box(x, y, 35.23, 1.93, 0.17, 0.18, steel, metal);
+  mesh.box(x, 1.28, 35.52, 1.95, 1.98, 0.17, coal);
+  mesh.glyph(x, 1.28, 35.41, 1.48);
+  const height = side === 1 ? 19 : 16.8;
+  for (const z of [37.65, 43.2]) {
+    const top = z < 40 ? height : height - 3.8;
+    mesh.tube([x, 7, z], [x, top, z], 1.03, iron, metal, 12);
+    for (const y of [7.35, 10.1, top - 1.65, top - 0.41])
+      mesh.tube([x, y, z], [x, y + 0.41, z], 1.19, oxide, metal, 12);
+    mesh.tube([x, top - 0.85, z], [x, top - 0.63, z], 1.05, hot, glow, 12);
+    mesh.beam([x, 7, z + 2.48], [x, 10.33, z], 0.38, steel, metal);
+  }
+  mesh.lamp(side * 8.8, 4.72, 34.76, 4.6, hot, 1.36);
+}
+
 export function crimson(mesh: DistrictMesh) {
-  perimeter(mesh, coal, oxide, amber);
+  perimeter(mesh, coal, oxide, amber, 1);
   for (const side of sides) {
     // A double tramway and narrow hot slots lead to the casting house.
-    mesh.box(side * 1.72, 0.015, 27.6, 0.23, 0.03, 38.8, coal, metal);
-    mesh.box(side * 1.72, 0.038, 27.6, 0.08, 0.02, 38.8, steel, metal);
-    mesh.box(side * 2.48, 0.013, 27.6, 0.07, 0.024, 38.8, '#af7748', 0);
-    for (let i = 0; i < 13; i++) {
-      const z = 9.6 + 2.91 * i;
+    mesh.box(side * 1.72, 0.015, 22, 0.23, 0.03, 27.6, coal, metal);
+    mesh.box(side * 1.72, 0.038, 22, 0.08, 0.02, 27.6, steel, metal);
+    mesh.box(side * 2.48, 0.013, 22, 0.07, 0.024, 27.6, '#af7748', 0);
+    for (let i = 0; i < 10; i++) {
+      const z = 9.6 + 2.87 * i;
       mesh.box(side * 1.93, 0.02, z, 0.16, 0.033, 0.46, iron, metal);
       mesh.box(side * 1.93, 0.045, z, 0.11, 0.018, 0.065, amber, glow);
     }
     // Recessed rows of shift windows above the workshops.
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       const z = 12.45 + i * 7.77;
       const roof = 11 + ((i + (side > 0 ? 1 : 0)) % 3) * 2.5;
-      const bayFloor = side === -1 && i === 2 ? 5.62 : 0;
+      const bayFloor = side === 1 ? 5.92 : i === 2 ? 5.62 : 0;
       mesh.box(9.52 * side, (roof + bayFloor) / 2, z, 2.53, roof - bayFloor, 7.68, i % 2 ? iron : '#593339');
-      if (bayFloor) mesh.block(8.08 * side, z - 3.6, 0.55, 0.47);
+      if (side === 1) {
+        // Leave the bridge-facing shutters open. The original sill still
+        // separates the stock from the open service gallery.
+        solid(mesh, 9.31, z, 3.01, 0.79, 7.77, iron);
+        mesh.box(9.31, 0.82, z, 3.07, 0.09, 7.77, steel, metal);
+        mesh.box(10.72, 5.9, z, 0.26, 0.32, 7.77, oxide, metal);
+        mesh.box(10.84, 5.78, z, 0.09, 0.074, 6.33, amber, glow);
+      } else if (bayFloor) mesh.block(8.08 * side, z - 3.6, 0.55, 0.47);
       else mesh.block(9.31 * side, z, 3.01, 7.77);
       mesh.box(8.2 * side, roof - 0.48, z, 0.46, 0.54, 7.7, coal, metal);
       mesh.box(8.18 * side, roof - 1.94, z, 0.21, 1.72, 7.06, coal);
@@ -303,11 +346,15 @@ export function crimson(mesh: DistrictMesh) {
       mesh.box(8.08 * side, 4, z - 3.6, 0.55, 8, 0.47, oxide);
     }
     // Shoulder-height service shutters sit below the cable trays.
-    for (const z of [12.4, 28, 43.6]) {
+    for (const z of [12.4, 28]) {
       if (side === -1 && z === 28) continue;
-      mesh.box(8.15 * side, 1.73, z, 0.3, 3.46, 4.34, coal);
-      for (let i = 0; i < 6; i++) {
-        mesh.box(7.96 * side, 0.29 + i * 0.53, z, 0.14, 0.48, 3.85, iron, metal);
+      if (side < 0) {
+        mesh.box(8.15 * side, 1.73, z, 0.3, 3.46, 4.34, coal);
+        for (let i = 0; i < 6; i++) {
+          mesh.box(7.96 * side, 0.29 + i * 0.53, z, 0.14, 0.48, 3.85, iron, metal);
+        }
+      } else {
+        for (const dir of sides) mesh.box(8.08, 3.21, z + dir * 2.27, 0.36, 5.54, 0.16, iron, metal);
       }
       mesh.box(7.79 * side, 3.46, z, 0.82, 0.22, 4.7, oxide);
       mesh.box(7.71 * side, 3.31, z, 0.45, 0.07, 3.85, amber, glow);
@@ -315,17 +362,17 @@ export function crimson(mesh: DistrictMesh) {
       for (let i = -3; i <= 3; i++)
         mesh.box(7.61 * side, 4.99, z + i * 0.55, 0.11, 1.34, 0.41, i % 3 ? steel : scarlet, metal);
     }
-    mesh.box(7.94 * side, 7.34, 27.87, 0.72, 0.26, 37.58, iron, metal);
-    mesh.box(7.9 * side, 7.02, 27.87, 0.51, 0.43, 37.58, oxide);
-    // Twin stacks and flared lintels frame the terminal hearth.
-    const x = side * 5.88;
-    solid(mesh, x, 44.81, 4.74, 7.15, 5.6, oxide);
-    mesh.tube([x, 7, 44.8], [x, 19, 44.8], 1.54, iron, metal, 12);
-    for (const y of [7.5, 12.9, 17.6, 18.82]) mesh.tube([x, y, 44.8], [x, y + 0.41, 44.8], 1.7, oxide, metal, 12);
-    mesh.tube([x, 18.26, 44.8], [x, 18.48, 44.8], 1.56, hot, glow, 12);
-    mesh.beam([side * 7.8, 6.9, 42.9], [side * 3.21, 12.5, 44.6], 0.83, iron, metal);
-    mesh.box(x, 3.48, 41.96, 1.69, 5.8, 0.29, iron);
-    mesh.box(x, 3.48, 41.8, 0.24, 5.41, 0.06, hot, glow);
+    mesh.box(7.94 * side, 7.34, 22.35, 0.72, 0.26, 26.54, iron, metal);
+    mesh.box(7.9 * side, 7.02, 22.35, 0.51, 0.43, 26.54, oxide);
+    mesh.box(8.19 * side, 7.61, 31.12, 1.12, 1.85, 0.77, coal, metal);
+    for (const y of [7.34, 8.1]) {
+      mesh.tube([7.94 * side, y, 31.12], [9.6 * side, y, 33.08], 0.28, iron, metal, 10);
+      mesh.tube([9.6 * side, y, 32.98], [9.6 * side, y, 37.68], 0.28, steel, metal, 10);
+      for (const z of [33.4, 34.96]) mesh.tube([9.6 * side, y, z], [9.6 * side, y, z + 0.18], 0.35, scarlet, metal);
+    }
+    stock(mesh, side * 6.62, 11.6);
+    mesh.lamp(side * 5.6, 3.1, 11.2, 6, amber, 0.92);
+    hearth(mesh, side);
   }
   drive(mesh);
   press(mesh, -1, 18.63);
@@ -333,22 +380,5 @@ export function crimson(mesh: DistrictMesh) {
   stock(mesh, 5.47, 18.52);
   inspectionBay(mesh);
   ventBank(mesh, 1, 19.1);
-  ventBank(mesh, -1, 34.65);
-  for (const side of sides) {
-    stock(mesh, side * 4.22, 39.32);
-    mesh.lamp(side * 5.6, 3.1, 11.2, 6, amber, 0.92);
-  }
-
-  solid(mesh, 0, 46.19, 7.52, 14.8, 3, iron);
-  mesh.box(0, 10.69, 44.55, 6.86, 7.57, 0.51, oxide);
-  mesh.glyph(0, 10.64, 44.22, 4.96);
-  mesh.box(0, 4.98, 44.19, 8.09, 1.24, 1.35, coal);
-  mesh.sign(0, 4.98, 43.48, 6.9, 0.78, 'CASTING HOUSE', amber);
-  mesh.box(0, 2.28, 44.65, 6.24, 4.52, 0.25, coal);
-  mesh.box(0, 2.33, 44.49, 5.81, 4.04, 0.14, hot, glow);
-  mesh.box(0, 1.31, 44.39, 5.81, 1.51, 0.13, amber, glow);
-  for (let i = -6; i <= 6; i++) mesh.box(i * 0.46, 2.32, 44.25, 0.28, 4.62, 0.24, iron, metal);
-  for (const y of [0.44, 2.97, 4.27]) mesh.box(0, y, 44.07, 6.14, 0.23, 0.21, steel, metal);
-  solid(mesh, 0, 44.51, 6.44, 0.65, 1.25, iron);
-  mesh.lamp(0, 2.25, 42.82, 7, hot, 1.68);
+  ventBank(mesh, -1, 34.3);
 }

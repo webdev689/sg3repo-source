@@ -1,6 +1,7 @@
 // Honorblade R5 uses authored hand sprites and the same indexed poses in
 // the field and in the camera that follows the soldier. The room owns phase.
 import type { BladeState, Foundry } from '../../platform/armory.ts';
+import type { bladeOutfit } from '../crew/bladeOutfit.ts';
 import { draw, type Pen, canvas } from '../crew/pen.ts';
 import { rack } from '../crew/rack.ts';
 import { artBytes } from '../fetch.ts';
@@ -142,9 +143,11 @@ function contact(pen: Pen, [x, y]: [number, number], frame: number, accent: stri
 // 96 × 80 surface remains resident, with the same foot pivot as fieldPlayer.
 function thirdPerson() {
   const body = surface(96, 80);
+  const tags = new Uint8Array(96 * 80);
   let ink = '',
     sample = '',
-    ramp: Uint32Array,
+    ramp: ReturnType<typeof atlas.bodyRamp>,
+    previous: ReturnType<typeof bladeOutfit> | undefined,
     oldIcon: ImageBitmap | undefined;
   return (
     run: Run,
@@ -154,6 +157,7 @@ function thirdPerson() {
     steel: boolean,
     steady: boolean,
     pack: boolean,
+    dress: ReturnType<typeof bladeOutfit>,
     world?: G,
   ) => {
     const foundry = faction(run);
@@ -170,16 +174,12 @@ function thirdPerson() {
     const age = move.impactMs;
     const spark = !steady && age !== undefined && age >= 0 && age < 120 ? Math.floor(age / 30) : -1;
     const stamp = [row, dir, spark, !!world].join('/');
-    if (stamp !== sample) {
-      atlas.soldier(body.pixels, row, dir, ramp);
-      if (pack)
-        rack(
-          body.pixels,
-          dir,
-          run.gun,
-          clip === 'walk' ? 'walk' : 'idle',
-          clip === 'walk' ? atlas.mount.walkIndex[index]! : 0,
-        );
+    if (stamp !== sample || previous !== dress) {
+      previous = dress;
+      atlas.soldier(body.pixels, row, dir, ramp, tags);
+      const step = clip === 'walk' ? atlas.mount.walkIndex[index]! : -1;
+      const visibleHead = dress(body.pixels, tags, dir, atlas.mount.offsets[row * 8 + dir]!, step);
+      if (pack) rack(body.pixels, dir, run.gun, clip === 'walk' ? 'walk' : 'idle', Math.max(0, step), visibleHead);
       body.post();
       const point = atlas.contact(clip, dir);
       if (spark >= 0 && point) contact(body.pen, point, spark, accents[foundry]);
@@ -199,9 +199,10 @@ export function bladeSoldier(
   steel: boolean,
   steady: boolean,
   pack: boolean,
+  dress: ReturnType<typeof bladeOutfit>,
   world?: G,
 ) {
-  return (third ??= thirdPerson())(run, move, dir, skin, steel, steady, pack, world);
+  return (third ??= thirdPerson())(run, move, dir, skin, steel, steady, pack, dress, world);
 }
 
 type HipPose = { dir: number; step: number; clip: string; index: number };

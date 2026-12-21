@@ -1,4 +1,5 @@
 // The game's sound bank. Files are addressed by hash, onsets by simulation event.
+import { passage } from './passage.ts';
 import { clockedBuffer } from './clockedBuffer.ts';
 import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
@@ -224,6 +225,22 @@ export class AudioBank {
         });
       return this.formation;
     }
+    if (id === 'v6/signal' || id === 'v6/wreck') {
+      let pending = this.decoded.get(id);
+      if (!pending) {
+        pending = retryAudio(
+          async () => passage(this.audio, await this.audio.decodeAudioData(await this.load(id))),
+          this.recover,
+        ).catch((error: unknown) => {
+          this.decoded.delete(id);
+          throw error;
+        });
+        this.decoded.set(id, pending);
+      }
+      const take = { buffer: await pending, gain: 1, rate: 1 };
+      this.samples.set(id, take);
+      return take;
+    }
     // A failed studio download leaves the v3 outdoor room while the next gesture retries the studio's.
     if (id === SURVEY_ROOM) {
       try {
@@ -250,8 +267,11 @@ export class AudioBank {
         : cue === 'survey'
           ? ['orbit.room.gallery', 'orbit.score.wreck.0']
           : cue === 'signal' || cue === 'triage'
-            ? ['orbit.room.vault', 'orbit.score.hunt.0', 'orbit.score.hunt.1']
-            : [];
+            ? ['orbit.room.vault', 'orbit.score.hunt.0', 'orbit.score.hunt.1', 'v6/signal', 'v6/wreck']
+            : // A checkpoint can start immediately outside Quarantine.
+              cue === 'pumps'
+              ? ['v6/wreck']
+              : [];
     for (const key of next) void this.buffer(key).catch(() => undefined);
   }
 

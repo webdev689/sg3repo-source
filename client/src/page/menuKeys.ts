@@ -1,3 +1,4 @@
+import { itemInspector } from './inspect.ts';
 // The keys and the pad in The Hollow Orbit's menus, as ChatGPT built them (`src/interface.js`): the arrows walk the
 // record one stop per field, Tab stays inside it, Q and E (a pad's LB and RB) turn the pause menu's tabs, Home and End
 // reach its first and last, and U (also M in pause) mutes.
@@ -278,6 +279,12 @@ export class PadEdges {
 export function bindInventory(menu: Menus, run: Paused): void {
   const { equipment, bag } = fieldInventory(run);
   const original = bag.slice();
+  const details = menu.panel.querySelector<HTMLButtonElement>('#sfItemOpen');
+  const openItem = details ? itemInspector(menu.part('pause')) : undefined;
+  if (details)
+    details.onclick = () => {
+      if (selected.inspection) openItem?.(selected.inspection, details);
+    };
   const tags = run.tags ? wireTags(menu.part('pause')) : null;
   const action = menu.part<HTMLButtonElement>('packAction');
   const inspect = menu.panel.querySelector<HTMLButtonElement>('#inspectBuffs');
@@ -308,24 +315,32 @@ export function bindInventory(menu: Menus, run: Paused): void {
     for (const element of menu.panel.querySelectorAll<HTMLElement>('[data-item]'))
       element.setAttribute('aria-pressed', String(element.dataset['item'] === item.id));
     if (tags) tags.hidden = item.id !== 'Tags';
+    if (details) details.hidden = !item.inspection;
     action.hidden = !item.action;
     action.textContent = item.action === 'reload' ? 'Reload' : 'Equip';
     if (reveal) action.parentElement?.scrollIntoView({ block: 'nearest' });
   }
+  function bindSlot(id: string, item: Item) {
+    const target = menu.part<HTMLButtonElement>(id);
+    menu.click(id, () => {
+      select(item, !item.inspection);
+      if (item.inspection) openItem?.(item.inspection, target);
+    });
+  }
   function grid() {
     const rows = bag.map(
       (item) =>
-        `<button id="slot${item.id}" class="pSlot" data-item="${item.id}" aria-label="Inspect ${item.name}${item.count ? `, ${item.count}` : ''}">${item.art}<span>${item.group ?? item.label}</span>${item.count ? `<b>${shortCount(item.count)}</b>` : ''}</button>`,
+        `<button id="slot${item.id}" class="pSlot" data-item="${item.id}" ${item.inspection ? 'aria-haspopup="dialog" aria-controls="sfItemCard" ' : ''}aria-label="Inspect ${item.name}${item.count ? `, ${item.count}` : ''}">${item.art}<span>${item.group ?? item.label}</span>${item.count ? `<b>${shortCount(item.count)}</b>` : ''}</button>`,
     );
     const visibleRows = Math.max(1, Math.ceil(rows.length / PACK_COLUMNS));
     const grid = menu.part('packGrid');
     grid.style.setProperty('--rows', String(visibleRows));
     grid.innerHTML =
       rows.join('') + '<span class="pSlot" aria-hidden="true"></span>'.repeat(visibleRows * PACK_COLUMNS - rows.length);
-    for (const item of bag) menu.click('slot' + item.id, () => select(item));
+    for (const item of bag) bindSlot('slot' + item.id, item);
     select(selected, false);
   }
-  for (const item of equipment) menu.click('equip' + item.id, () => select(item));
+  for (const item of equipment) bindSlot('equip' + item.id, item);
   grid();
   if (inspect) {
     menu.click('inspectBuffs', () => showBuffs(menu.part('packBuffs').hidden === true));

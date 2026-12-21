@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Person } from '../gpu/raumData.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
-import { canAddress, courtResident } from './courtResidents.ts';
+import { marketStock } from './marketStock.ts';
+import { counters, marketFor, marketNames } from '../platform/market.ts';
+import { canAddress, courtResident, counterLines } from './courtResidents.ts';
 import { CourtSpeech } from './homeSpeech.ts';
 
 function npc(id: string): Person {
@@ -16,21 +18,31 @@ function npc(id: string): Person {
   };
 }
 
-test('no local, vendor or unrecognized civilian can take the interaction from an envoy, transfer or photo', () => {
-  for (const [group, count] of [
-    ['local', 24],
-    ['vendor', 4],
-  ] as const) {
-    for (let i = 0; i < count; i++) {
-      const resident = courtResident(npc(group + '-' + i));
-      assert.equal(canAddress(resident), false);
-      assert.equal(resident.lines.length, 1);
-      assert.equal(resident.name, '');
-      assert.equal(resident.role, '');
-    }
+test('only the four staffed shops in High Market accept trade inquiries', () => {
+  for (let i = 0; i < 24; i++) {
+    const resident = courtResident(npc('local-' + i));
+    assert.equal(canAddress(resident), false);
+    assert.equal(resident.lines.length, 1);
+    assert.equal(resident.name, '');
+    assert.equal(resident.role, '');
   }
-  assert.equal(canAddress({ ...npc('visitor-1'), role: 'Crimson representative' }), false);
-  assert.equal(canAddress(npc('envoy-4')), false);
+  for (const key of ['vendor-4', 'vendor-02', 'envoy-4', 'visitor-1', 'toString']) {
+    assert.equal(canAddress({ ...npc(key), role: 'Crimson representative' }), false);
+  }
+  const midnight = Date.UTC(2026, 11, 21);
+  for (const [i, id] of counters.entries()) {
+    const seller = courtResident(npc('vendor-' + i));
+    assert.equal(marketFor(seller.id), id);
+    assert.equal(canAddress(seller), true);
+    assert.equal(seller.role, marketNames[id]);
+    const prior = counterLines(seller, midnight - 1);
+    const today = counterLines(seller, midnight);
+    const stock = marketStock(id, midnight);
+    for (const item of stock.items) assert.ok(today[0]!.includes(item.name));
+    assert.equal(prior[0] === today[0], stock.resetsAt === null);
+    assert.equal(seller.lines.length, 1);
+    assert.equal(today[1], seller.lines[0]);
+  }
 });
 
 test('the four envoys keep their greetings and point at landmarks instead of named citizens', () => {
@@ -55,7 +67,7 @@ test('only a matched service record identifies a member of the portable squad', 
 test('anonymous residents still trigger positional chatter with their original voice identity', () => {
   const commands: ScoreCommand[] = [];
   const speech = new CourtSpeech((event) => commands.push(event));
-  const source = npc('vendor-2');
+  const source = npc('local-13');
   source.lines = ['Bring me a seal.'];
   const vendor = courtResident(source);
   speech.follow([{ person: vendor, pose: { x: 2, z: 0, action: 'talk' } }], { x: 0, z: 0, yaw: 0 }, 60);

@@ -33,16 +33,17 @@ if (!empty && !newer) ids.push('stow', 'draw', 'lowStow', 'lowDraw');
 const adaptations = newer ? { fire: gun === 'Dorset' ? 7 : 6, reload: gun === 'Dorset' ? 32 : 27 } : {};
 const values = [];
 const frames = [];
+const joints = [];
 const palette = [];
 const keys = new Map();
 const poses = new Map();
 
-function mark(pixel, uv, tone) {
+function mark(pixel, uv, tone, cloth) {
   const x = uv & 255,
     y = (uv >> 8) & 255;
   const head = uv >>> 16 === 65535 && x >= 40 && x <= 56 && y >= 11 && y <= 25;
   const shade = pixel && pixel !== tone ? 1 + Math.min(6, Math.round((pixel & 255) / 40)) : 0;
-  const tag = (head ? x + 96 * y : 0) | (shade << 16);
+  const tag = (head ? x + 96 * y : 0) | (shade << 16) | (cloth << 20);
   const pair = pixel + tag * 4294967296;
   let id = keys.get(pair);
   if (id === undefined) {
@@ -57,6 +58,10 @@ function mark(pixel, uv, tone) {
 // Each frame holds the muzzle and a sequence of nonempty runs inside
 // the same 96×80 canvas. Head coordinates can uncover the original vest.
 function record(base, uv, tone) {
+  const { spine, arms, legs, cloth } = base.outfit;
+  const pose = [...spine, ...arms, ...legs];
+  if (pose.length !== 54 || !pose.every(Number.isFinite)) throw Error('Invalid traversal pose: ' + key);
+  joints.push(...pose.map((v) => Math.round(v * 64)));
   const [x, y] = base.muzzle ?? base.contacts[2][3];
   if (!Number.isFinite(x) || !Number.isFinite(y)) throw Error('Invalid traversal muzzle');
   const start = values.length;
@@ -72,7 +77,7 @@ function record(base, uv, tone) {
       count = values.length - 1;
     }
     values[count]++;
-    values.push(mark(base.cell[i], uv.cell[i], tone.cell[i]));
+    values.push(mark(base.cell[i], uv.cell[i], tone.cell[i], cloth[i]));
   }
   values.push(0);
   // Stand reverses crouch, the same stride follows several transitions,
@@ -110,11 +115,27 @@ function player(dir, tone, uv, boost) {
       // Keep the back mount and exhaust from the traversal pass. The two
       // later rifles are already flattened by the HipFire renderer.
       const pixels = result.cell;
+      const native = result === raw;
+      const outfit = native ? raw.q.outfit : result.outfit;
+      const m = raw.motion;
+      // Preserve the boot roll and the traversal camera's shallower pitch.
+      const legs = m.limbs.flatMap(({ A, K, B, solePitch, footAngle }, i) => [
+        ...(A ?? [outfit.spine[0] + (i ? 4.05 : -4.05), m.hy, m.hz]), ...K, ...B, solePitch ?? footAngle ?? 0,
+      ]);
+      outfit.legs = [...legs, native ? m.yaw : (dir * Math.PI) / 4, native ? m.ground : 0, native ? m.drop : 0, +!!m.running];
+      if (native) outfit.cloth = raw.q.owner.map((part, i) => (raw.q.frame[i] && part < 10 && !raw.overlay[i] && !raw.item[i] ? 1 : 0));
+      result.outfit = outfit;
       for (let i = 0; i < pixels.length; ++i) {
-        if (adapt && boost && raw.overlay[i]) pixels[i] = raw.overlay[i];
+        if (adapt && boost && raw.overlay[i]) {
+          pixels[i] = raw.overlay[i];
+          outfit.cloth[i] = 0;
+        }
         if (raw.rear && !pixels[i]) pixels[i] = raw.rear[i];
         const effect = result === raw || boost || id === 'slide' ? raw.fx[i] : 0;
-        if (effect) pixels[i] = effect;
+        if (effect) {
+          pixels[i] = effect;
+          outfit.cloth[i] = 0;
+        }
       }
       return result;
     }
@@ -139,11 +160,11 @@ for (const id of ids) {
   }
 }
 if (values.length % 2) values.push(0);
-const meta = JSON.stringify({ gun, clips, count: frames.length, runs: values.length, colours: keys.size });
+const meta = JSON.stringify({ gun, clips, count: frames.length, runs: values.length, colours: keys.size, joints: 54 });
 const header = Buffer.alloc(4 + Math.ceil(meta.length / 4) * 4, 32);
 header.writeUInt32LE(header.length);
 header.write(meta, 4);
-for (const chunk of [header, new Uint32Array(frames), new Uint16Array(values), new Uint32Array(palette)])
+for (const chunk of [header, new Uint32Array(frames), new Uint16Array(values), new Uint32Array(palette), new Int16Array(joints)])
   process.stdout.write(Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength));
 
 // Sentry and Furrow arrived after Traversal v5. Their original actors solve
@@ -193,6 +214,6 @@ function dualMotion(live, key, dir, tone, uv) {
       state.f = index === count - 1 ? reload.length - 1 : exposure(index * 50, reload);
     }
     const cell = render.cell(state);
-    return { cell: live.flat(cell), fx: noFX, muzzle: cell.anchor[0] };
+    return { cell: live.flat(cell), outfit: cell.outfit, fx: noFX, muzzle: cell.anchor[0] };
   };
 }

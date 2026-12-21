@@ -1,3 +1,6 @@
+import { panelInk } from './panelInk.ts';
+import { commanderLook } from './commanderLook.ts';
+import { weaponLook } from './weaponLook.ts';
 // The overlay follows the field HUD's graphite plates, amber selection and teal status lights.
 // Keep sizes relative to the usable play area, including the compact and portrait layouts below.
 import { settingsStyle } from './settingsStyle.ts';
@@ -10,10 +13,7 @@ import { starfarerStyle } from './starfarerStyle.ts';
 export const pauseStyle = `
 #panel.view-paused{background:linear-gradient(90deg,#040a15b0,#08101a77,#040a15b0);justify-content:center;align-items:center}
 #pause{
- --gold:#ffd18a;--ice:#79ead6;--text:#f5f4e9;--muted:#a7bdce;--line:#35495d;--hard:#08101b;
- --p:1.08em;--g:1.2em;--gap:.8em;--title:Barlow,sans-serif;--small:DM,monospace;
- --corner:.92em;--cut:polygon(var(--corner) 0,calc(100% - var(--corner)) 0,100% var(--corner),100% calc(100% - var(--corner)),calc(100% - var(--corner)) 100%,var(--corner) 100%,0 calc(100% - var(--corner)),0 var(--corner));
- font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:var(--text);letter-spacing:0;
+${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:var(--text);letter-spacing:0;
  position:relative;isolation:isolate;display:flex;flex-direction:column;margin:auto;width:min(91%,80em);height:min(91%,47.8em);
  background:linear-gradient(135deg,#b1c6d4,#475d70 15% 80%,#92aebe);padding:2px;clip-path:var(--cut)
 }
@@ -375,6 +375,8 @@ export const pauseStyle = `
  #pause .pGunName strong{font-size:1.3em}
 }
 ${starfarerStyle}
+${weaponLook}
+${commanderLook}
 ${bannerStyle}
 ${wardrobeStyle}
 ${socialStyle}

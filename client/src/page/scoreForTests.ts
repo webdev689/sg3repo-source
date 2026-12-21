@@ -81,6 +81,17 @@ const LENGTHS: Readonly<Record<string, number>> = {
   'audio-v3/rumble': 25.6,
 };
 
+export function testBuffer(numberOfChannels: number, length: number, sampleRate: number) {
+  const data = Array.from({ length: numberOfChannels }, () => new Float32Array(length));
+  return {
+    numberOfChannels,
+    length,
+    sampleRate,
+    duration: length / sampleRate,
+    getChannelData: (side: number) => data[side]!,
+  };
+}
+
 class Param {
   value = 0;
   targets: [number, number][] = [];
@@ -156,9 +167,15 @@ export function studio(recorded: Readonly<Record<string, number>> = {}) {
       voices.push(voice);
       return voice;
     },
+    createBuffer: testBuffer,
     decodeAudioData(bytes: ArrayBuffer) {
       const file = labels[new Uint8Array(bytes)[0]!]!;
       decoded.push(file);
+      if (file.startsWith('v6/')) {
+        const take = this.createBuffer(2, 20 * rate, rate);
+        for (const side of [0, 1]) take.getChannelData(side)[Math.round(0.05 * rate)] = 1;
+        return Promise.resolve({ ...take, file });
+      }
       const duration =
         LENGTHS[file] ?? (file.startsWith('studio/orbit.room.') ? 25.6 : file.startsWith('audio-v3/theme-') ? 19.2 : 1);
       const length = Math.round(duration * rate);

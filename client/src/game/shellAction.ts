@@ -7,7 +7,8 @@ import type { WristKey } from '../mission/wrist.ts';
 import { fragSteps, reels } from '../mission/scene/shared.ts';
 import { inMission } from '../platform/missionAccess.ts';
 import type { MissionCommand } from '../rules/mission.ts';
-import type { Shell, ShellOut } from './shell.ts';
+import type { Shell } from './shell.ts';
+import type { ShellOut } from './shellOut.ts';
 
 /** The keys' commands in play (`action`'s table). */
 const KEYED: Readonly<Record<string, MissionCommand>> = {
@@ -88,7 +89,7 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     out.menus({ kind: 'announce', text: steel ? 'Bionic hand.' : 'Human hand.' });
     return;
   }
-  if (key === 'e' && run.step === 'orbit' && profile?.cleared && !profile.practice && out.land) return out.land();
+  if (key === 'e' && run.step === 'orbit') return;
   if (key === 'e' && dialogue.replay(run)) return;
   if (key === 'b' || key === 'z' || key === 'heavy' || key === 'l' || key === 'n') {
     if (!bladeAvailable(run)) return;
