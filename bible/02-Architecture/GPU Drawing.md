@@ -93,6 +93,8 @@ The mission draws its own sprites. The atlas draw is available to features that 
 - A browser that times nothing on the GPU shows the readout without the GPU's share.
 - Sol Court's signs and people and the Keel read only their pictures' own pixels, with no smaller copies.
 - A picture's cut-out edge, as a sprite's outline, is not smoothed: it is its own pixel, sampled once.
+- The crossing's passage reads one of its four depth samples. Sol Court's sun shadow covers about two thirds of Slip
+  Exchange and The Terraces (unchecked in play).
 
 ## Crossing and transfer
 

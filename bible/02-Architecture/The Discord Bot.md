@@ -49,8 +49,8 @@ runs; `worker.ts` routes and keeps the clock.
 ## The modules
 
 Moderation, logs, auto-mod, raid guard, welcome (with its card), levels, role menus, tickets, polls, giveaways,
-birthdays, starboard, socials, invites, stats, tags, announcements, temporary voice, patch notes and the server layout,
-each a file under `modules/` named in `registry.ts`.
+birthdays, starboard, socials, invites, stats, tags, suggestions, announcements, temporary voice, patch notes and the
+server layout, each in `modules/` and named in `registry.ts`.
 
 - **Patch notes** reads `stargrim.com/launcher/patch-notes.json`, which each deploy writes ([[The Launcher]]), each
   minute, and posts the notes merged since a server's last post in its channel, one card for each update in the
@@ -76,3 +76,5 @@ each a file under `modules/` named in `registry.ts`.
 - The deploy runs it last, once `stargrim.com` serves ([[Deploying]]). The Discord keys are the owner's, in the
   repository's secrets: `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY` and
   `BOT_OWNERS`. Without one, that part answers that it is not set up.
+- Public Bot must be off on the bot's page in the Discord Developer Portal: while it is on, anyone can add the bot to
+  their server and upload to it.

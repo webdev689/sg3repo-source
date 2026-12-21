@@ -1,8 +1,13 @@
 ---
 type: system
-status: review
+status: live
+code:
+  - client/src/game/homecoming.ts
+  - client/src/game/homeRoute.ts
+  - client/src/gpu/marketStalls.ts
+  - client/src/platform/marketDesk.ts
 ---
-# Sol Court market walk
+# Sol Court Market Walk
 
 The city in [[The Hollow Orbit's Parts]] still enters through `game/homecoming.ts`. Use the same game worker,
 arrival clock, camera, crew, navigation, occlusion and WebGPU renderer for a walk after deploying or in a local review.
