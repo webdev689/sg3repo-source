@@ -411,6 +411,11 @@ test('the file written is the one the launcher reads, newest first', () => {
 
 test('markdown is taken out of a line, and a list mark off its start', () => {
   assert.equal(plainOf('  * __Bold__ and `code` and ![a picture](x.png)  '), 'Bold and code and a picture');
+  assert.equal(
+    plainOf('Press **B** to cut and **K** to strike.'),
+    'Press B to cut and K to strike.',
+    'each mark pairs with the nearest',
+  );
   assert.equal(plainOf('1. First step'), 'First step');
   assert.equal(plainOf('1) First step'), 'First step');
   assert.equal(plainOf('Ships sail \\*faster\\*'), 'Ships sail *faster*', 'a mark escaped is shown');
