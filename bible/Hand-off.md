@@ -66,7 +66,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   footsteps still too loud and the opening's sound uneven: a step now plays at half No Shores' share, a reload at twice
   a shot's, the opening's score as loud as the game's music, and the crossing's first sounds download as the page
   opens. Not yet heard in play. ChatGPT's First Lights brings back the original music for the flight to Raum, and
-  gives twelve mission cues their own ([[The Hollow Orbit's Parts]]).
+  gives twelve mission cues their own ([[The Hollow Orbit's Parts]]). A sound change is now measured, and heard by the
+  owner before and after, before it ships ([[A Sound Change Is Heard Before It Ships, and Its Loudness Is Measured]]):
+  the game's own sound code plays the opening, the title, a walk, a fight and each effect offline, and CI fails when
+  they change unmeasured ([[Changing a Sound]]).
   Venn says the player's callsign, and the dialogue carries ChatGPT's static and cries until the pass reaches them.
   Use the verified external kit in [[Checking the Stargrim Builds]].
   The portable recruit desk still needs hosted squad persistence. Other open choices are in

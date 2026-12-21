@@ -1,0 +1,58 @@
+// What the sound bench (bench.ts) plays and measure.ts measures: the opening film's score, and the game's own score
+// told what the game tells it, at the rules' own cadences: a walking step every 0.46 s and a running one every 0.31 s
+// (crates/mission/src/tick.rs), and the Crimson's round every 0.32 s and its reload (crates/mission/src/tables.rs).
+
+/** The two of the game's commands to its score (`ScoreCommand`, client/src/platform/messages.ts) a moment tells. */
+export type Told =
+  | { readonly kind: 'cue'; readonly name: string }
+  | { readonly kind: 'fx'; readonly voice: string; readonly pan: number };
+
+export interface Moment {
+  /** How long it is heard, seconds. */
+  readonly seconds: number;
+  /** What the game tells its score, each at its second. */
+  readonly at: readonly (readonly [number, Told])[];
+  /** The opening film's own score, as the film plays it, in place of the game's. */
+  readonly opening?: true;
+}
+
+const cue = (name: string): Told => ({ kind: 'cue', name });
+const effect = (voice: string): Told => ({ kind: 'fx', voice, pan: 0 });
+/** `voice` every `gap` seconds from `from` up to `to`. */
+const every = (voice: string, from: number, to: number, gap: number): [number, Told][] =>
+  [...Array(Math.ceil((to - from) / gap)).keys()].map((index) => [
+    Math.round((from + index * gap) * 1000) / 1000,
+    effect(voice),
+  ]);
+
+export const MOMENTS: Readonly<Record<string, Moment>> = {
+  // The film and then its title loop once through, as the film's score file holds them.
+  opening: { seconds: 168, at: [], opening: true },
+  title: { seconds: 40, at: [[0, cue('title')]] },
+  walk: { seconds: 20, at: [[0, cue('wreck')], ...every('step', 2, 20, 0.46)] },
+  fight: {
+    seconds: 20,
+    at: [
+      [0, cue('hunt')],
+      ...every('step', 1, 20, 0.31),
+      ...every('plasma', 3, 10.6, 0.32),
+      [10.8, effect('reloadCrimson')],
+      ...every('plasma', 12.6, 17, 0.32),
+    ],
+  },
+};
+
+/** Each effect the rules and the score name, but the soldiers' falls and Fletcher's pass, which play by their own
+ *  paths, and the armory's, which play from its own art: each heard alone, as the rules ask it, for this long. */
+export const EFFECT_SECONDS = 4;
+// prettier-ignore
+export const EFFECTS = [
+  'alarm', 'auto', 'awakening', 'beam', 'beaconDraw', 'beaconDrop', 'beaconLock', 'blast', 'blindTap', 'boot', 'buzz',
+  'bwCrack', 'bwDeath', 'bwDeathR', 'bwHatch', 'bwHit', 'bwOpen', 'bwRage', 'bwSeed', 'bwSlam', 'bwWindup', 'clear',
+  'cloth', 'comm', 'convoy', 'crack', 'dash', 'deploy', 'doorBreak', 'doorHit1', 'doorHit2', 'doorHit3', 'doorHit4',
+  'doorHit5', 'doorRush', 'dorsetReload', 'dorsetShot', 'ductLeft', 'ductRight', 'equip', 'flesh', 'fragBurst',
+  'fragDraw', 'fragHit', 'fragRelease', 'gate', 'gatling', 'gun', 'hatchDrag', 'heal', 'hit', 'hullFlex', 'landing',
+  'lock', 'looseGlass', 'nestRustle', 'plasma', 'reloadCrimson', 'reloadDorset', 'reloadGatling', 'reloadJovian',
+  'reloadSaturnian', 'ricochet', 'rise', 'roar', 'rupture', 'scrape', 'skitter', 'step', 'supply', 'tag1',
+  'tag2', 'tag3', 'throw', 'transmat', 'trauma', 'ventEast', 'ventWest', 'weak', 'wireSnap',
+] as const;

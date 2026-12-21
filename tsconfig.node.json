@@ -17,6 +17,10 @@
     "shared",
     "tools/patch-notes",
     "tools/freesound",
+    "tools/sound/measure.ts",
+    "tools/sound/fingerprint.ts",
+    "tools/sound/moments.ts",
+    "tools/sound/*.test.ts",
     "vite.config.ts",
     "eslint.config.js",
     "server/bot/application.ts"

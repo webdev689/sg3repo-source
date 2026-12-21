@@ -52,4 +52,4 @@ no longer play at the levels the game gave them on 18 December.
 | Under both | Everything plays as loud as it did | The soft clipper passed 1.112 of what it was sent under its knee, and the buses' sum keeps that gain; each limiter's own lift (2.9 and 0.57 dB, measured in Chromium) is taken back off after it |
 
 Links: [[The Hollow Orbit's Parts]], [[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]],
-[[Picking Sounds on Freesound]]
+[[Picking Sounds on Freesound]], [[Changing a Sound]]
