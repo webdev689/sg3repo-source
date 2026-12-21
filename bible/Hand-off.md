@@ -60,8 +60,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ChatGPT builds each in Stargrim's client ([[Playable ChatGPT Builds Target SG3 Directly]]). The expanded introduction
   follows [[First Contact]] through the four passages to the orbital lesson, Bulwark and Homecoming, where the player
   walks Raum's Sol Court and its four faction districts, and can board the Iron Vow from there
-  ([[The Hollow Orbit's Parts]]). The game is back on its original theme, the owner's v3 takes and the opening's own
-  score; the owner and Claude make the audio pass with Freesound, the owner picking
+  ([[The Hollow Orbit's Parts]]). There the player can pledge to a faction, recruit its Starfarers and buy at
+  its markets, and inspect a recruit, weapon or supply first ([[Sol Court Market Walk]]).
+  The game is back on its original theme, the owner's v3 takes and the opening's own score; the owner and Claude
+  make the audio pass with Freesound, the owner picking
   ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on a page Claude makes from the `freesound`
   workflow's candidates ([[Picking Sounds on Freesound]]). The game plays 14 of the owner's 16 new picks: the insect
   and the rock replace takes the game has never played (a Skitterling's steps, rock and concrete hits), as are 9 more
@@ -82,7 +84,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]). Not yet heard in play.
   Venn says the player's callsign, and the dialogue carries ChatGPT's static and cries until the pass reaches them.
   Use the verified external kit in [[Checking the Stargrim Builds]].
-  The portable recruit desk still needs hosted squad persistence. Other open choices are in
+  The portable recruit desk still needs hosted squad persistence, and the room needs its own pledge, recruitment and
+  purchase answers: online, a player can only inspect. Sol Court's prices are provisional. Other open choices are in
   [[The Stargrim Builds' Proposals]].
 - **Hale's rescue and the relay battle** are ChatGPT's ([[The Hollow Orbit's Parts]]): the player carries Hale and
   holds Use to revive him, in first or third person, then fights Dorset riflemen, three Panthers and Fletcher's strike.
