@@ -41,11 +41,8 @@ pub enum Unread {
 pub(crate) const FROM_A_BROWSER: VerifierOptions =
     VerifierOptions { max_depth: 3, max_tables: 10, max_apparent_size: 2989, ignore_missing_null_terminator: false };
 
-/// The most inputs a message holds: the newest a page sends again each time (`SENT_MOST` in its link).
-pub(crate) const INPUTS_MOST: usize = 8;
-
-/// The most bytes one input's acts may have as JSON: far past the most a tick takes (a look confirmed, about 90).
-pub const ACTS_MOST: usize = 256;
+pub use rules::ACTS_MOST;
+pub(crate) use rules::INPUTS_MOST;
 
 /// Reads a browser's message.
 pub fn read_to_room(bytes: &[u8]) -> Result<ToRoom, Unread> {
@@ -99,13 +96,16 @@ fn options_of(wanted: Wanted) -> Options {
 }
 
 /// What a tick's input holds, as the page's run took it: a number that is no number reads as 0, as the run's JSON
-/// writes it, look included. A move or turn past any key, stick or finger's (2 at most) is held at 4, where the run's
-/// sums cannot overflow into a position that is no number.
+/// writes it, but a look with one is no look, as the page's door drops it. A move or turn past any key, stick or
+/// finger's (2 at most) is held at 4, where the run's sums cannot overflow into a position that is no number.
 fn tick_of(held: &Held) -> mission::Input {
     let flags = held.flags();
     let finite = |number: f64| if number.is_finite() { number } else { 0.0 };
     let bounded = |number: f64| finite(number).clamp(-4.0, 4.0);
-    let look = flags.contains(Flags::Look).then(|| (finite(held.yaw()), finite(held.pitch())));
+    let look = flags
+        .contains(Flags::Look)
+        .then(|| (held.yaw(), held.pitch()))
+        .filter(|(yaw, pitch)| yaw.is_finite() && pitch.is_finite());
     let moved = mission::Held {
         x: bounded(held.x()),
         z: bounded(held.z()),

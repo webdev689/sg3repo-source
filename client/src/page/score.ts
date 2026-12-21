@@ -11,11 +11,9 @@ import { contactPan, isContact } from './contactSound.ts';
 import { HomeScore } from './homeScore.ts';
 import { fieldSound, FoleyBank } from './foley.ts';
 import { AudioBank, fetchAudio, type LoadAudio, type Sample } from './audioBank.ts';
-import { levelOf } from './soundMeasure.ts';
+import { effectGain } from './soundMeasure.ts';
 import {
   Contacts,
-  EFFECTS_LIFT,
-  FIGHT_LEVEL,
   RANK,
   DEPTH,
   DUCK,
@@ -24,10 +22,7 @@ import {
   MOST_VOICES,
   SILENT,
   SPACE,
-  RELOAD_LEVEL,
-  STEP_LEVEL,
   TAKES,
-  TRIM,
   VARIATION,
   WEIGHTS,
   Wobble,
@@ -327,8 +322,6 @@ export class Score {
       release(voice, t, 0.013);
       this.active.delete(oldest);
     }
-    // A mono source loses 3 dB through the equal-power panner, even at its centre: give it back.
-    const mono = sample.buffer.numberOfChannels === 1 ? Math.SQRT2 : 1;
     const bus =
       name === 'dorsetShot'
         ? buses.rifles
@@ -337,14 +330,7 @@ export class Score {
           : fieldSound(name)
             ? buses.field
             : buses.dry;
-    // Every effect is levelled by one rule, as No Shores levels its own, not by its file's gain: its use keeps its own
-    // gain in the mix, and a footstep plays under the rest.
-    const level =
-      (sample.level ?? levelOf(sample.buffer)) *
-      (sample.route ?? sample.gain) *
-      (name === 'step' ? STEP_LEVEL : name.startsWith('reload') ? RELOAD_LEVEL : FIGHT_LEVEL) *
-      EFFECTS_LIFT;
-    const gain = gainOn(audio, level * mono * (mission ? 0.9 * (TRIM[name] ?? 1) : 1), bus);
+    const gain = gainOn(audio, effectGain(name, sample, mission), bus);
     const panner = link(audio.createStereoPanner(), gain);
     if (isContact(name)) contactPan(name, panner.pan, side, t);
     else panner.pan.value = side;

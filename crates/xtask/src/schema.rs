@@ -60,13 +60,17 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     Ok(version)
 }
 
-/// Use the same rate, reach and action durations in the client and the simulation.
+/// Use the same rate, reach and action durations in the client and the simulation, and the room's limits on what a page
+/// sends.
 fn rules_ts() -> String {
-    use rules::TICK_HZ;
     use rules::recovery::{LIFT_TICKS, LOWER_TICKS, REACH, REVIVE_TICKS};
+    use rules::{ACTS_MOST, INPUTS_MOST, SLACK_TICKS, TICK_HZ};
     format!(
         "// Made by `cargo xtask schema` from the rules.\n\
          export const TICK_HZ = {TICK_HZ};\n\
+         export const INPUTS_MOST = {INPUTS_MOST};\n\
+         export const ACTS_MOST = {ACTS_MOST};\n\
+         export const SLACK_TICKS = {SLACK_TICKS};\n\
          export const RECOVERY_REACH = {REACH};\n\
          export const LIFT_TICKS = {LIFT_TICKS};\n\
          export const LOWER_TICKS = {LOWER_TICKS};\n\
@@ -247,6 +251,9 @@ mod tests {
             rules_ts(),
             "// Made by `cargo xtask schema` from the rules.\n\
              export const TICK_HZ = 60;\n\
+             export const INPUTS_MOST = 8;\n\
+             export const ACTS_MOST = 256;\n\
+             export const SLACK_TICKS = 6;\n\
              export const RECOVERY_REACH = 1.65;\n\
              export const LIFT_TICKS = 126;\n\
              export const LOWER_TICKS = 114;\n\

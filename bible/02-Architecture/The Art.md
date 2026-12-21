@@ -43,5 +43,6 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   bucket itself ([[Picking Sounds on Freesound]]).
 - **Licences.** The fonts' licences are served beside them, as files of the art.
 
-The combined stage has 141 references to 140 distinct files. The stage command and asset boundaries are in
+The combined stage has 140 references to 139 distinct files; the 16 Freesound picks are staged and sent by the
+freesound workflow alone. The stage command and asset boundaries are in
 [[Checking the Stargrim Builds]].

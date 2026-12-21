@@ -42,8 +42,9 @@ No Shores' own checks, run as `cargo xtask check` before anything merges
 
 ## What stays behind
 
-- The fighter offset and test seed checks, for code Stargrim does not have, and the Python check, as Stargrim keeps
-  no Python of its own.
+- The fighter offset and test seed checks, for code Stargrim does not have, and the Python check, which reads No
+  Shores' Blender scripts for names they never define: Stargrim's Python tools are held by their own tests, which
+  `cargo xtask check` runs.
 - The migrations check, which names a migration by its timestamp: Stargrim keeps D1's numbered names
   (`0001_accounts.sql`), as `wrangler d1 migrations create` writes them.
 - The plain text and dialogue checks, which read the game's words through the words editor: they come with it.
@@ -52,5 +53,5 @@ No Shores' own checks, run as `cargo xtask check` before anything merges
 - No Shores' crate rules, which belong to its game crates.
 - The schema, pins and client tests checks, though Stargrim has the code they read: the first holds each table's
   fields to their order on `main`, the second refuses a fingerprint copied out of its one file (Stargrim's one, the
-  rules', is in `crates/rules/agreed.txt`, which the Rust test and the page's test both read), and the third refuses
-  a page test that reads the rules' source.
+  mission's, is in `crates/mission/agreed.txt`, which the Rust test and the page's test both read), and the third
+  refuses a page test that reads the rules' source.

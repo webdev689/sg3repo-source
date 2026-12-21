@@ -4,7 +4,7 @@
 import { pantherLine, siegeSpan } from '../platform/panthers.ts';
 import type { AudioBank, Sample } from './audioBank.ts';
 import { release, type Effect } from './scoreMixer.ts';
-import { TRIM } from './scoreTables.ts';
+import { effectGain } from './soundMeasure.ts';
 
 type Name = 'panthers' | 'strafe';
 type Play = (name: Name, pan: number, sample: Sample & { offset: number }, when: number) => void;
@@ -48,7 +48,7 @@ export class AssaultSound {
         if (voice.effect !== name) continue;
         if (alive && src.buffer === buffer && Math.abs(t - voice.start - age) <= 0.095) {
           voice.pan.setTargetAtTime(side, t, 0.036);
-          voice.gain.gain.setTargetAtTime(gain * 0.9 * (TRIM[name] ?? 1), t, 0.036);
+          voice.gain.gain.setTargetAtTime(effectGain(name, { ...source, buffer, gain }, true), t, 0.036);
           playing = true;
         } else {
           release(voice, t, 0.033);

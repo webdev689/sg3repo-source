@@ -177,7 +177,7 @@ fn orbital_choices_and_throws_retain_their_individual_input_ticks() {
 }
 
 #[test]
-fn numbers_that_are_none_read_as_the_page_s_run_would_take_them() {
+fn numbers_that_are_none_read_as_the_page_s_run_would_take_them_and_such_a_look_is_none() {
     let mut sent = bare(1);
     sent.tick.held = Held { x: f64::NAN, z: f64::INFINITY, turn: f64::NEG_INFINITY, tilt: 0.5, ..Held::default() };
     sent.tick.look = Some((f64::NAN, 0.0));
@@ -186,7 +186,7 @@ fn numbers_that_are_none_read_as_the_page_s_run_would_take_them() {
         (read[0].tick.held.x, read[0].tick.held.z, read[0].tick.held.turn, read[0].tick.held.tilt),
         (0.0, 0.0, 0.0, 0.5)
     );
-    assert_eq!(read[0].tick.look, Some((0.0, 0.0)));
+    assert_eq!(read[0].tick.look, None);
 }
 
 #[test]

@@ -45,8 +45,8 @@ function safeArea(canvas: HTMLCanvasElement): Insets {
 }
 
 /** Tells `said` the canvas's view at once, and again each time it changes, with the safe area as it is then: a phone
- *  turned changes both. */
-export function watchCanvas(canvas: HTMLCanvasElement, said: (view: View) => void): void {
+ *  turned changes both. What it gives back stops the watch. */
+export function watchCanvas(canvas: HTMLCanvasElement, said: (view: View) => void): () => void {
   let last: Observed | null = null;
   const tell = () => {
     if (last) said({ ...viewOf(last, devicePixelRatio), safe: safeArea(canvas) });
@@ -61,6 +61,7 @@ export function watchCanvas(canvas: HTMLCanvasElement, said: (view: View) => voi
     // A browser without that box refuses the option: the content box, times the ratio, is the next best.
     observer.observe(canvas);
   }
+  const stop = new AbortController();
   const ratioChanges = () =>
     matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener(
       'change',
@@ -68,7 +69,11 @@ export function watchCanvas(canvas: HTMLCanvasElement, said: (view: View) => voi
         tell();
         ratioChanges();
       },
-      { once: true },
+      { once: true, signal: stop.signal },
     );
   ratioChanges();
+  return () => {
+    observer.disconnect();
+    stop.abort();
+  };
 }

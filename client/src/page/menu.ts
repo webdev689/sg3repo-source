@@ -554,7 +554,7 @@ export class Menus implements Panel {
     if (!this.panel.contains(target)) this.gesture(event);
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (target.matches?.('input, select, textarea') && event.key !== 'Escape') return;
-    const key = event.key.toLowerCase();
+    const key = (event.key ?? '').toLowerCase();
     if (target.matches?.('button') && ['enter', ' '].includes(key)) return;
     if (!event.repeat) this.action(key);
   }

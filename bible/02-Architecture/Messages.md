@@ -49,7 +49,8 @@ A page built on another version is told at once, and reloads.
 - **The protocol's version** is the first four bytes, big-endian, of a SHA-256 over the schemas as flatc compiles them,
   followed by the mission's agreement fingerprint (`crates/mission/agreed.txt`) and a digest of what the mission is
   built from: the Rust in `crates/mission/src` and `crates/rules/src` but the tests' own files (`*_tests.rs`),
-  `agreed.txt`, and `tools/stargrim/bulwark-poses.tsv`, which the mission includes. The compiled form holds no comment
+  `agreed.txt`, and `tools/stargrim/bulwark-poses.tsv` and `tools/stargrim/dorset-impact.tsv`, which the mission
+  includes. The compiled form holds no comment
   and no layout, so a comment in a schema or a schema laid out afresh leaves the version as it was. Any other change
   to the compiled schemas moves it, a field renamed too, though the bytes that cross stay the same; so does any change
   to what the mission is built from, a comment too, as the agreement's one scripted flight does not reach all the

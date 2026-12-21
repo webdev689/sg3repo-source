@@ -5,10 +5,8 @@
 // even the quickest answer of a second comes later than the quickest since the join by more than half the slack, the
 // page holds back a tick, and one fewer waits.
 
-import { TICK_HZ } from '../../../generated/messages/ts/rules.ts';
+import { SLACK_TICKS, TICK_HZ } from '../../../generated/messages/ts/rules.ts';
 
-/** How many ticks of inputs the room lets a page run ahead of its clock (`SLACK_TICKS` in the room's players). */
-const SLACK_TICKS = 6;
 /** How much later than the quickest the quickest of a second's answers may come before the page holds back, ms: half
  *  the slack, so what waits in the room stays well short of what it lets go. */
 const LATE_MOST_MS = ((SLACK_TICKS / 2) * 1000) / TICK_HZ;

@@ -1,5 +1,6 @@
 import type { RescueSound, ScoreCommand } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
+import { bay } from '../mission/recovery.ts';
 
 type Sender = (cue: Extract<ScoreCommand, { kind: 'rescue' }>) => void;
 type Listener = Pick<MissionState, 'step' | 'dead' | 'paused' | 'rescue'> & {
@@ -36,9 +37,9 @@ export class RescueTrack {
     const wire = locate(1.8, 426.35);
     const body =
       phase === 'find'
-        ? locate(1.2, 427.45)
+        ? locate(bay.fallen.x, bay.fallen.z)
         : phase === 'aid' || phase === 'revive'
-          ? locate(-1.75, 430)
+          ? locate(bay.safe.x, bay.safe.z)
           : { pan: -0.12, gain: 1 };
     this.last = { phase, age, wire, body };
     this.send({ kind: 'rescue', cue: this.last });

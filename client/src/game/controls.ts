@@ -117,12 +117,36 @@ function interaction(shell: Shell, source: Source) {
 type Pointer = Extract<InputEvent, { kind: 'pointer' }>;
 type Move = Extract<InputEvent, { kind: 'move' }>;
 
-/** Hears `events` on a canvas laid out as `view`, as the reference's listeners heard them. */
+/** The wheel's least turn, CSS pixels, a gesture adds up to before it switches the gun: a tenth of a mouse's click,
+ *  so a trackpad's pixel of jitter switches nothing. A quiet of `GESTURE_QUIET_S` ends a gesture. Both No Shores'. */
+const WHEEL_LEAST_PX = 4.8;
+const GESTURE_QUIET_S = 0.18;
+
+/** One wheel gesture switches the gun once, as No Shores' switches its view once a gesture: a trackpad's swipe, a turn
+ *  each frame, had switched it every frame. A sideways turn carries the gesture on and adds nothing. */
+export class WheelGesture {
+  private lastS = -Infinity;
+  private turned = 0;
+  private switched = false;
+
+  /** Whether the turn `down` at `timeS` seconds is its gesture's switch; `elsewhere`, a turn the wrist took. */
+  turn(down: number, timeS: number, elsewhere = false): boolean {
+    if (timeS - this.lastS >= GESTURE_QUIET_S) [this.turned, this.switched] = [0, false];
+    this.lastS = timeS;
+    this.turned += down;
+    if (elsewhere) this.switched = true;
+    if (this.switched || Math.abs(this.turned) < WHEEL_LEAST_PX) return false;
+    return (this.switched = true);
+  }
+}
+
+/** Hears `events` on a canvas laid out as `view`, as the reference's listeners heard them, at `timeS` seconds. */
 export function hear(
   shell: Shell,
   events: readonly InputEvent[],
   view: View,
   consumed?: (event: InputEvent) => boolean,
+  timeS = performance.now() / 1000,
 ): void {
   for (const event of events) {
     // A deck press can hand the scene to Sol Court midway through the same frame.
@@ -139,8 +163,16 @@ export function hear(
         look(shell, event);
         break;
       case 'wheel':
-        if (shell.wrist.active) shell.wristKey(event.dy > 0 ? 'down' : 'up');
-        else if (shell.playable() && !shell.quick.active && !shell.run?.blade?.drawn) shell.act('switch');
+        if (shell.wrist.active) {
+          shell.wheel.turn(event.dy, timeS, true);
+          if (Math.abs(event.dy) > Math.abs(event.dx)) shell.wristKey(event.dy > 0 ? 'down' : 'up');
+        } else if (
+          shell.wheel.turn(event.dy, timeS) &&
+          shell.playable() &&
+          !shell.quick.active &&
+          !shell.run?.blade?.drawn
+        )
+          shell.act('switch');
         break;
       case 'lock':
         shell.locked = event.held;

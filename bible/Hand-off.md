@@ -110,7 +110,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   updating itself; the deploy releases it when its code changes, and the website links its downloads
   ([[The Desktop App]]). Its installers are unsigned until the repository has the signing secrets, so Windows and the
   Mac warn before the first start. Tried only packed for Linux on SwiftShader, and its Settings part in Chromium.
-- **The audits of 19 and 20 December are fixed in main**, the third's too, and the sky's theme starts over after each
+- **The four audits of 19 to 21 December are fixed in main**, and the sky's theme starts over after each
   skirmish again ([[The Sky's Music Starts Over After Each Skirmish, as Before]]); firing shakes the view a little
   less, the Gatling least
   ([[Firing Shakes the View a Little Less, the Gatling Least]]), not yet felt in play. The owner's to decide: whether
@@ -122,4 +122,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   tabs reload after each such deploy ([[Messages]]), and a deploy puts the page live before the rooms ([[Deploying]]).
   The owner's step: check that Public Bot is off on the bot's page in the Discord Developer Portal; while it is on,
   anyone can add the bot to a server and upload to it.
+  Kept from the fourth audit, as ChatGPT's work stays whole until the owner says otherwise: its unused pieces
+  (Starfarer's relay form, the weapon inspection, two pause fonts, the crew's old atlas, the seals sheet, test-only
+  pause text). Also kept: the art rows a Freesound pick replaces, so a dropped pick falls back; the desktop build's 11
+  moderate advisories in glob and minimatch, which only its packaging reads; and the bot counting sign-in starts in
+  each isolate, not across them.
 - The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).

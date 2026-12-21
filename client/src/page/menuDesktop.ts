@@ -8,6 +8,8 @@ import {
   GRAPHICS_APIS,
   type GraphicsApi,
 } from '../platform/desktop.ts';
+// An adapter's name is the driver's words, never markup.
+import { plainText as plain } from './starfarerService.ts';
 
 /** What the app draws with, in the player's words: the API and the card, as far as the game has learned them. */
 export function drawingWords(graphics: DesktopInfo['graphics']): string {
@@ -40,10 +42,6 @@ export function updateWords(update: DesktopInfo['update']): string {
       return `Version ${update.version} is released. Download it to update.`;
   }
 }
-
-/** Text as HTML reads it: an adapter's name is the driver's words, never markup. */
-const plain = (text: string) =>
-  text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character] ?? '');
 
 /** The App part's markup, for `#app` in Settings: empty in a browser. */
 export function appPart(info: DesktopInfo | null): string {
