@@ -30,6 +30,9 @@ the SG3 code to integrate, the fixtures to connect to the room and the reference
      picture loses the C2PA stamp the commit guard refuses.
    - **Every screen**: the game opened in a headless browser as a phone held sideways, a tablet, a desktop and a
      wide screen fills each without scrolling or errors ([[Every Screen Size and Mobile From the Start]]).
+   - **Carry-over**: a system it adds or changes carries over to every mission; where it asks for the intro's steps,
+     the intro's own case moves into the intro's script, and the system takes a setting
+     ([[The Intro Stays Contained, and Its Systems Carry Over]]).
    - **Issues and bugs**: a review of the whole change, and tests of what it adds. A bug is fixed where the fix changes
      no design; where it would, Claude asks the owner.
 5. **One pull request** from the session's branch, done once `cargo xtask check` passes in CI on its head, and merged
