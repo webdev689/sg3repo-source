@@ -58,14 +58,19 @@ function briefing() {
 
 function chart(state: ChartState) {
   // A single 0.6em missing-glyph cell keeps this input test independent of the staged font atlas.
-  return new ChartPaint({ 'mono?': [0, 0, 6, 8, 10, 0, -4, 6] }, state.data);
+  const paint = new ChartPaint({ 'mono?': [0, 0, 6, 8, 10, 0, -4, 6] }, state.data);
+  const labels: Parameters<Paint['text']>[] = [];
+  const text = paint.text.bind(paint);
+  paint.text = (...args) => {
+    labels.push(args);
+    text(...args);
+  };
+  return { paint, labels };
 }
 
 test('the chart, briefing and fixed action remain reachable in every camera and layout', () => {
   const state = briefing();
-  const paint = chart(state);
-  const labels: Parameters<Paint['text']>[] = [];
-  paint.text = (...args) => labels.push(args);
+  const { paint, labels } = chart(state);
   for (const [width, height] of screens) {
     const { brief, stage } = layout(width, height);
     const render = (title: string, id: string) => {
@@ -108,10 +113,8 @@ test('the chart, briefing and fixed action remain reachable in every camera and 
 
 test('the kit distinguishes active tabs and landing sites from unknown region control', () => {
   const state = briefing();
-  const paint = chart(state);
-  const labels: Parameters<Paint['text']>[] = [];
+  const { paint, labels } = chart(state);
   const gradients: Parameters<Paint['gradient']>[] = [];
-  paint.text = (...args) => labels.push(args);
   paint.gradient = (...args) => gradients.push(args);
   const { stage, brief } = layout(1280, 720);
   function draw() {
@@ -152,7 +155,7 @@ test('an orbit over the protected hub offers a return to the chart, never deploy
   const state = briefing();
   state.level = 3;
   state.world = state.at!;
-  const paint = chart(state);
+  const { paint } = chart(state);
   const { stage } = layout(390, 844);
   paint.begin({ width: 390, height: 844, ratio: 1 }, stage, 0);
   drawHud(paint, state, 390, 844);

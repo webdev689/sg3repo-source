@@ -35,7 +35,6 @@ function briefing(): ChartState {
 
 // Count a control only when its entire rectangle fits in the visible part of the sheet.
 function visible(state: ChartState, width = 1280, height = 720) {
-  const ids = new Set<string>();
   const labels: Parameters<Paint['text']>[] = [];
   const images: Parameters<Paint['image']>[] = [];
   const controls = new Map<string, Bounds>();
@@ -63,14 +62,13 @@ function visible(state: ChartState, width = 1280, height = 720) {
       if (id === 'dir-close' && w === width && h === height) return;
       const bounds = clip ?? { x: 0, y: 0, w: width, h: height };
       if (y >= bounds.y && y + h <= bounds.y + bounds.h) {
-        ids.add(id);
         controls.set(id, { x, y, w, h });
       }
     },
   };
   const maximum = drawMenus(ui, state, width, height);
   assert.equal(clip, null);
-  return { ids, maximum, labels, images, controls };
+  return { maximum, labels, images, controls };
 }
 
 test('the index highlights the inspected world and marks the actual orbit separately', () => {
@@ -97,13 +95,13 @@ test('the index highlights the inspected world and marks the actual orbit separa
 test('The index matches systems, worlds and region names, without preview progress or actions', () => {
   const state = briefing();
   state.filter = 'haven';
-  assert.ok(visible(state).ids.has('dir-world-raum'));
+  assert.ok(visible(state).controls.has('dir-world-raum'));
   state.query = 'Vesper break';
-  assert.ok(visible(state).ids.has('dir-world-nacre'));
-  assert.ok(!visible(state).ids.has('dir-world-raum'));
+  assert.ok(visible(state).controls.has('dir-world-nacre'));
+  assert.ok(!visible(state).controls.has('dir-world-raum'));
   state.filter = 'ash-march';
-  assert.ok(visible(state).ids.has('dir-clear'));
-  assert.ok(!visible(state).ids.has('dir-world-nacre'));
+  assert.ok(visible(state).controls.has('dir-clear'));
+  assert.ok(!visible(state).controls.has('dir-world-nacre'));
 });
 test('The index and map key stay dismissible above their scroll areas and touch keyboard', () => {
   for (const [width, height] of [
@@ -125,7 +123,7 @@ test('The index and map key stay dismissible above their scroll areas and touch 
         const { maximum } = visible(state, width, height);
         for (const offset of [0, maximum]) {
           state.scroll = offset;
-          const { ids, labels, images, controls } = visible(state, width, height);
+          const { labels, images, controls } = visible(state, width, height);
           const close = controls.get('dir-close');
           assert.ok(close && close.w >= 84 && close.h >= 42);
           const title = modal === 'worlds' ? 'WORLD INDEX' : 'MAP KEY';
@@ -136,8 +134,8 @@ test('The index and map key stay dismissible above their scroll areas and touch 
             x >= close.x && x < close.x + close.w && y >= close.y && y < close.y + close.h;
           assert.ok(labels.some(([name, x, y, , , face]) => name === 'CLOSE' && face === 'signal' && inside(x, y)));
           assert.ok(images.some(([icon, x, y]) => icon === 'icon-close' && inside(x, y)));
-          assert.equal(ids.has('dir-key-Enter'), typing && modal === 'worlds');
-          assert.ok(![...ids].some((id) => id.includes('reset') || id.startsWith('orders')));
+          assert.equal(controls.has('dir-key-Enter'), typing && modal === 'worlds');
+          assert.ok(![...controls.keys()].some((id) => id.includes('reset') || id.startsWith('orders')));
         }
       }
   }
