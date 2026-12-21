@@ -12,6 +12,28 @@ SHA256 = "dbeb5d2a7f63e5b4471e702cb8256cb209d6b0dd864104a58841c39e0843c0dc"
 GUNS = ("Crimson/Claret", "Dorset/Sentry", "Jovian/Horizon", "Saturnian/Furrow", "Crimson/Gatling")
 
 
+def garments(source: bytes) -> bytes:
+    """Expose the solved arm joints and depth-visible clothing in both HipFire and R5."""
+    source = source.replace(
+        b"const show=()=>({frame,before,after,anchor",
+        b"const outfit={arms:[]};const show=()=>({outfit,frame,before,after,anchor",
+    )
+    source = source.replace(
+        b"const hdir=death",
+        b"outfit.spine=[...hip,...sh,...neck,...hp,move?round(ph*(fast?16:12)):-1];const hdir=death",
+    )
+    source = source.replace(b"function sleeve(){", b"outfit.arms.push(...shoulder,...joint,...P);function sleeve(){")
+    # Take the mask after depth tests and seam closure. The original owner array
+    # must survive unchanged for the subsequent weapon pass's behindArmor tests.
+    source = source.replace(
+        b"  contacts()\n  stitch(frame)",
+        b"  contacts()\n  stitch(frame)\n  outfit.cloth=owner.map((part,i)=>frame[i]&&part<HAND?1:0)",
+    )
+    source = source.replace(b"{target[j]=col;", b"{if(target===frame)outfit.cloth[j]=0;target[j]=col;")
+    source = source.replace(b"{frame[j]=col", b"{outfit.cloth[j]=0;frame[j]=col")
+    return source.replace(b"{frame[j]=prop.frame[j]", b"{outfit.cloth[j]=0;frame[j]=prop.frame[j]")
+
+
 def program(stage: Path) -> bytes:
     source = (stage / SOURCE).read_bytes()
     if sha256(source).hexdigest() != SHA256:
@@ -38,7 +60,7 @@ def program(stage: Path) -> bytes:
         b"if(abs(ang)>.055||scaleY<.95){",
         b"if(material!==HEAD&&(abs(ang)>.055||scaleY<.95)){",
     )
-    return source + b"\n" + Path(__file__).with_name("field.cjs.in").read_bytes()
+    return garments(source) + b"\n" + Path(__file__).with_name("field.cjs.in").read_bytes()
 
 
 def derive(stage: Path) -> dict[str, bytes]:

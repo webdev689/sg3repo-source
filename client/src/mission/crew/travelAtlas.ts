@@ -3,6 +3,7 @@
 import type { Gun } from '../run.ts';
 import type { FieldCell } from './fieldAtlas.ts';
 import type { Ramp } from './look.ts';
+import { garment, travelWords, type Dressing } from './outfit.ts';
 
 const motion = ['crouch', 'stand', 'low', 'creep', 'slide', 'jump', 'boost', 'mantle', 'climb'] as const;
 const combat = ['aim', 'release', 'ads', 'fire', 'reload', 'aimWalk', 'aimWalkFire', 'walkRaise', 'walkLower'] as const;
@@ -21,6 +22,7 @@ export interface TravelAtlas {
     head: Uint32Array,
     skin: Ramp,
     visibleHead?: Uint8Array,
+    dress?: Dressing,
   ): FieldCell;
 }
 
@@ -30,6 +32,7 @@ interface Chunk {
   frames: Uint32Array;
   runs: Uint16Array;
   palette: Uint32Array;
+  joints: Int16Array;
 }
 
 function open(data: ArrayBuffer) {
@@ -45,6 +48,7 @@ function open(data: ArrayBuffer) {
       count: number;
       runs: number;
       colours: number;
+      joints: number;
     };
     offset += header;
     let count = 0;
@@ -55,14 +59,17 @@ function open(data: ArrayBuffer) {
         throw Error('Missing traversal clip');
       count += 8 * clip[1];
     }
-    if (info.gun !== gun || count !== info.count || !info.colours) throw Error('Invalid traversal rig');
+    if (info.gun !== gun || count !== info.count || !info.colours || info.joints !== travelWords)
+      throw Error('Invalid traversal rig');
     const frames = new Uint32Array(data, offset, count);
     offset += frames.byteLength;
     const runs = new Uint16Array(data, offset, info.runs);
     offset += runs.byteLength;
     const palette = new Uint32Array(data, offset, info.colours * 2);
     offset += palette.byteLength;
-    chunks[gun] = { clips: info.clips, frames, runs, palette };
+    const joints = new Int16Array(data, offset, count * travelWords);
+    offset += joints.byteLength;
+    chunks[gun] = { clips: info.clips, frames, runs, palette, joints };
   }
   if (offset !== data.byteLength) throw Error('Unexpected traversal atlas size');
   return chunks;
@@ -87,7 +94,7 @@ export function travelAtlas(data: ArrayBuffer): TravelAtlas {
       index >= clip[1]
     )
       throw RangeError('Invalid traversal frame');
-    return chunk.frames[clip[0] + dir * clip[1] + index]!;
+    return clip[0] + dir * clip[1] + index;
   }
   const socket = (value: number) => [value & 255, value >> 8] as const;
   return {
@@ -96,15 +103,17 @@ export function travelAtlas(data: ArrayBuffer): TravelAtlas {
     },
     socket(gun, action, dir, index) {
       const chunk = chunks[gun ?? 'Free'];
-      return socket(chunk.runs[frame(chunk, action, dir, index)]!);
+      return socket(chunk.runs[chunk.frames[frame(chunk, action, dir, index)]!]!);
     },
-    cell(gun, action, dir, index, head, skin, visibleHead) {
+    cell(gun, action, dir, index, head, skin, visibleHead, dress) {
       visibleHead?.fill(0);
       const chunk = chunks[gun ?? 'Free'];
-      const { runs, palette } = chunk;
-      let at = frame(chunk, action, dir, index);
+      const { runs, palette, joints } = chunk;
+      const id = frame(chunk, action, dir, index);
+      let at = chunk.frames[id]!;
       const muzzle = socket(runs[at++]!);
-      const pixels = new Uint32Array(96 * 80);
+      const pixels =
+        dress?.(joints.subarray(id * travelWords, (id + 1) * travelWords), dir, false) ?? new Uint32Array(96 * 80);
       const tones = skin.map(rgba);
       while (runs[at]) {
         let dst = runs[at++]! - 1;
@@ -113,9 +122,11 @@ export function travelAtlas(data: ArrayBuffer): TravelAtlas {
           const pos = runs[at++]! * 2;
           const tag = palette[pos + 1]!;
           const uv = tag & 65535;
-          const shade = tag >>> 16;
+          const shade = (tag >>> 16) & 7;
           if (uv && head[uv] && visibleHead) visibleHead[dst] = 1;
-          pixels[dst++] = (uv && head[uv]) || (shade && tones[shade - 1]) || palette[pos]!;
+          if (uv && head[uv]) pixels[dst] = head[uv]!;
+          else if (!(dress && tag & garment) && palette[pos]) pixels[dst] = (shade && tones[shade - 1]) || palette[pos];
+          dst++;
         }
       }
       return { pixels, muzzle };

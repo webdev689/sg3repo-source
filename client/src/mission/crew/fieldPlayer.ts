@@ -1,6 +1,7 @@
 // One live actor for manual play. The first recovery's paired lift, carry
 // and set-down have their own two-person depth pass in rescueCarry.
 import { actorPose } from './actorPose.ts';
+import { bladeOutfit } from './bladeOutfit.ts';
 import { bladeSoldier, beltHilt } from '../arms/blade.ts';
 import type { Camera, G, Point } from '../render/g.ts';
 import type { Look, Run } from '../run.ts';
@@ -16,6 +17,7 @@ import { fieldFrame, fieldPose, plantedFeet, scale } from './fieldPose.ts';
 import { style } from './look.ts';
 import { height, pivot, wardrobe, width, nativeHead } from './native.ts';
 import { canvas } from './pen.ts';
+import { dressing, type Dressing } from './outfit.ts';
 import { rack } from './rack.ts';
 import { character } from './uniform.ts';
 import { closeup } from './closeup.ts';
@@ -50,6 +52,8 @@ function actor() {
   let previous = '',
     dressed = '';
   let body: ReturnType<typeof character>;
+  let dress: Dressing;
+  let melee: ReturnType<typeof bladeOutfit>;
   let sight: ReturnType<typeof sightSample> | undefined;
   return (
     run: Run,
@@ -62,30 +66,42 @@ function actor() {
     steel = false,
   ) => {
     const f = fieldFrame(run, yaw, steady, aid);
-    if (run.blade && run.gun && !f.kneel) {
-      sight = undefined;
-      return bladeSoldier(run, run.blade, f.look, look.skin, steel, steady, boostPack, g);
-    }
     const kit = wardrobe(style(look));
     const key = JSON.stringify(kit);
+    if (key !== dressed) {
+      body = character(rig, kit);
+      dress = dressing(rig, body);
+      heads = Array.from({ length: 8 }, (_, dir) => nativeHead(rig, kit, dir));
+      melee = bladeOutfit(rig, kit, body, heads);
+      dressed = key;
+    }
+    if (run.blade && run.gun && !f.kneel) {
+      sight = undefined;
+      return bladeSoldier(run, run.blade, f.look, kit.tone, steel, steady, boostPack, melee, g);
+    }
     sight = sightSample(run, sight);
     const state = soldierPose(f, run, steady, sight);
     const cell = JSON.stringify([key, state ?? f, boostPack, !!g]);
     if (cell !== previous) {
-      if (key !== dressed) {
-        body = character(rig, kit);
-        heads = Array.from({ length: 8 }, (_, dir) => nativeHead(rig, kit, dir));
-        dressed = key;
-      }
       if (state) {
         const head = heads[state.dir]!;
         const tones = skins[kit.tone]!;
         const sprite =
           'atlas' in state
-            ? state.atlas.cell(state.key, state.clip, state.dir, state.step, state.index, head, tones, visibleHead)
+            ? state.atlas.cell(
+                state.key,
+                state.clip,
+                state.dir,
+                state.step,
+                state.index,
+                head,
+                tones,
+                visibleHead,
+                dress,
+              )
             : 'step' in state
-              ? combat.cell(state.gun, state.clip, state.dir, state.step, state.index, head, tones, visibleHead)
-              : travel.cell(state.gun, state.clip, state.dir, state.index, head, tones, visibleHead);
+              ? combat.cell(state.gun, state.clip, state.dir, state.step, state.index, head, tones, visibleHead, dress)
+              : travel.cell(state.gun, state.clip, state.dir, state.index, head, tones, visibleHead, dress);
         native.set(sprite.pixels);
         if (boostPack) {
           if ('step' in state) {

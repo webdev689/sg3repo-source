@@ -35,6 +35,10 @@ def traversal(stage: Path) -> bytes:
     rig = files["Source/rig.cjs"]
     rig = rig.replace(b"sprite(hp,headAngle,[39,57,12,25]", b"sprite(hp,headAngle,[40,56,11,25]")
     rig = rig.replace(b"const shell=data.hat", b"return opt.uv?pack(x,y,255):0;const shell=data.hat")
+    # Capture the actual solved limbs *after* drawGear has fitted the wrists.
+    rig = rig.replace(b"const hdir=m.shell", b"const outfit={spine:[...hip,...sh,...neck,...hp,-1],arms:[]};const hdir=m.shell")
+    rig = rig.replace(b"function sleeve(){", b"outfit.arms.push(...shoulder,...joint,...P);function sleeve(){")
+    rig = rig.replace(b"return {frame,layers,joints", b"return {outfit,frame,layers,joints")
     files["Source/rig.cjs"] = rig.replace(b"if(abs(ang)>.055||scaleY<.95){",
                                           b"if(material!==HEAD&&(abs(ang)>.055||scaleY<.95)){")
     # No slung gun on an empty inventory. Keep the native back mount and
@@ -42,7 +46,7 @@ def traversal(stage: Path) -> bytes:
     files["Source/equipment.cjs"] = files["Source/equipment.cjs"].replace(
         b"const show=heavy?", b"const show=opt.empty?false:heavy?")
     runtime = files["Source/runtime.cjs"].replace(b"drawGear(body,m,{name,", b"drawGear(body,m,{empty:!armed,name,")
-    runtime = runtime.replace(b"return {cell,fx,rear:", b"return {motion:m,cell,fx,rear:")
+    runtime = runtime.replace(b"return {cell,fx,rear:", b"return {motion:m,q:gear.q,cell,fx,rear:")
     # Omit the independent first-person layer. All movement clocks remain original.
     files["Source/runtime.cjs"] = b"\n".join(
         b"   const view={pitch:0}" if line.startswith(b"   const view=move") else line
@@ -89,7 +93,7 @@ def dual(source: bytes, rig: bytes) -> bytes:
     splice(b"  const hy=move?", b"  const hip=hauler?", b"")
     splice(b"  const proj=p=>load?", b"  // A two-person pose",
            b"  const proj=p=>[48+C*p[0]+S*p[2],p[1]+depth(p)*.14]\n")
-    splice(b"  const headAngle=hauler?", b"  const hdir=death",
+    splice(b"  const headAngle=hauler?", b"  outfit.spine=",
            b"  const headAngle=ang*.96+S*(.43*headTuck-.14*grounded),hp=gaze\n")
     splice(b"   let A=add(hip,side*4.05,0,0),K,B,sole=null,footAngle=0", b"   if(!staticLower){", foot)
     # Traversal equipment.cjs heldPose translates and tilts the receiver
