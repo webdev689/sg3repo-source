@@ -195,12 +195,13 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]], back by
   [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on the page's
   shared audio context, from `audio-v3/index` (`client/src/page/audioBank.ts`). The first gesture wakes the mixer.
-  Sixteen cues, each a music loop and a room bed: the title, survey, sky, arrival, aftermath and release share the v3
-  score, the wreck, identity and signal its tension, and Hunt, Bulwark and Siege its battle loop, which carries its
-  own percussion and lifts as the fighting does. Triage and Ossuary play their room bed alone, Pumps plays Hunt's loop
-  and Quarantine the wreck's. Losing one layer leaves the others playing. The opening plays its own score from Opening
-  Kit v8, and the opening and arrival keep their picture clocks. Every effect is levelled by No Shores' rule as it
-  plays, a footstep under the rest, and the whole mix held under one ceiling
+  First Lights gives twelve mission cues their own music. Hunt, Bulwark and Siege have separate percussion
+  loops that rise with the fight. The index takes each cue's gain from the original v3 loop. Triage and Ossuary
+  play their room bed alone, Pumps plays Hunt's loop and Quarantine the wreck's. Losing one layer leaves the
+  others playing. The title brings the tune from the descent into The Fifth Light. The First Lights returns in
+  Sol Court. The opening and descent keep their picture clocks.
+  Every effect is levelled by No Shores' rule as it plays. Footsteps stay below other sounds.
+  One ceiling limits the mix
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']], `page/soundMeasure.ts`,
   `page/scoreMixer.ts`); the music and the loops keep their takes' levels. Mono takes play 3 dB up, to make up for
   what the centred panner takes. The 16 sounds the owner picked on Freesound ([[Picking Sounds on Freesound]]) play in
