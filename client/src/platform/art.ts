@@ -102,7 +102,7 @@ export const ART = {
   'mission/title/poster': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/assets/title.png', '51dee446eb30eefa901142298ad2599b45ed5117b60c43869c24ef8f170eeefe', 140842],
   'mission/title/film': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/assets/title.webm', '4cf74e8efc33ed537662a7758847cde2ebf071f67ce57de403d830a13798db7f', 1690869],
   'mission/menus/weapons': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/export/FirstPerson/large.png', '658e20a916baffddab7bbe421aec63b11155a8cf3b6b2bc196c0f54fdceb5bbb', 22042],
-  'mission/keel/bridge': ['derived/bridge/bridge.bin', '793bb90764146b3661518e71eeb2ad9460fdbd2c7b509d21f32e589da9bd7f2c', 4647456],
+  'mission/keel/bridge': ['derived/bridge/bridge.bin', 'ee46dd8db3416914f71ae8e16a7504643a05caf47186c76c66d5d05b47506976', 4208544],
   'mission/keel/bridge-atlas': ['derived/bridge/bridge.png', '58b924b0acd1a99540a19d180bd83bc7cae6debfee980eeffa750cbb4f4d1750', 225360],
   'mission/keel/worlds': ['derived/bridge/worlds.png', 'ec1c3c17975b997f4f34b5c893b8585cad06958a97293366430a958029827c6d', 8434096],
   'mission/keel/deck': ['derived/keel/deck.bin', '1dd269f269c33bcb72b15bec8b8de37ef61a4317fd0f7f9db0a81d66bba2eef8', 2971245],

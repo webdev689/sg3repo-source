@@ -144,8 +144,10 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   close broadside, and the deck at the meeting and in orbit, drawn at the world's size under the 2D layer.
   The hull, passage, Operations and hangar use the original meshes from `tools/stargrim/derive_keel.py`.
   The command bay uses the round bridge from Conquest WebGPU 2.1. Its aft hatch opens into the existing
-  passage between transmat pads 02 and 03. The table sits at vessel z = −11.8 m. Its glass reads the
-  Keel's `screenMap` pane at the original aspect ratio. The windows follow [[Location Skies]].
+  passage. The four transmat pads sit 4.75 m from the table under the window rafters, numbered 01 to 04
+  from port to starboard at −72°, −36°, +36° and +72° from the bow. The matching emitters sit above
+  the scanner clearance. The center window stays open. The table sits at vessel z = −11.8 m. Its glass
+  reads the Keel's `screenMap` pane at the original aspect ratio. The windows follow [[Location Skies]].
   `tools/stargrim/derive_bridge.py` supplies the mesh, Keel Yard atlas and Conquest world atlas through
   [[The Art]]. The deck and bridge share the Keel's depth and lighting targets. The room's `deck.rs`
   and the camera clearance checks follow the circular rail, table and opening. They keep the passage

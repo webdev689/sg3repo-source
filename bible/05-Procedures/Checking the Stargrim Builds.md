@@ -114,9 +114,10 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
 - Verify the five door contacts, quiet tag recovery and safe playback distance. Confirm jumps, ledge grabs,
   slides, boost, impacts and interrupted reloads. Skip into the transfer and walk into Sol Court. Check the
   vessel round trip and the sky at both locations. Check the returning commander separately.
-- On the Iron Vow, walk around the glass table to both side windows and the bow. Turn back to face the
-  four numbered transmat pads. Pass between 02 and 03, check the crew console and reach the hangar rail.
-  Return through the same opening. Switch camera sides beside the table and the door. Verify the glass
+- On the Iron Vow, face the bow. Walk onto pads 01 and 02 under the port windows, cross the clear
+  center window and check 03 and 04 to starboard. Match each floor number to its overhead emitter.
+  Turn aft, check the crew console and reach the hangar rail. Head back through the same opening.
+  Switch camera sides at the table and door. Check the lens clears the former aft bays. Verify the glass
   shows the Keel chart, the windows follow the current planet and the exterior still draws alone.
 - On the apron, try each relay first. Stand behind a panel, break it and check the exposed line of sight.
   Step across a rifleman's locked aim and verify the rounds pass behind you. Try a head shot, a leg hit,

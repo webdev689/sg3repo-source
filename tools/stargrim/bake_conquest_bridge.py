@@ -16,6 +16,9 @@ SIZE = 1024
 PACK = Struct('<12f')
 DEFAULT_UV = ((0, 1), (0, 0), (1, 0), (1, 1))
 SIDES = (-1, 1)
+# Pad numbers run port to starboard facing the bow. Bearings are window bay centres.
+WINDOW_PADS = (-72, -36, 36, 72)
+PAD_RADIUS = 4.75
 
 
 def materials(root, path):
@@ -278,7 +281,7 @@ def structure(g, connected):
                   .019, .14, skew=-side*.792)
                 b('paint', side*1.734, 3.994, -5.809, .073, .381, .029,
                   .008, .14, skew=-side*.792)
-        # Aft two cradles and the access bulkhead replace three glazed spans.
+        # The two aft service walls and the access bulkhead replace three glazed spans.
         if angle == 180 and connected:
             portal(g)
         elif abs(angle) >= 144:
@@ -327,7 +330,7 @@ def structure(g, connected):
 
 
 def portal(g):
-    """Link the existing double-sided Command threshold to the two aft cradles.
+    """Link the existing double-sided Command threshold to the bridge.
 
     Viewed from the table, the jambs run between local Z 5.2 and 6.7. Their
     inner faces leave the same three-metre opening as the passage. The
@@ -442,15 +445,11 @@ def chart(g):
             g.box('brushed', x, .321, face+.081, .024, .144, .039)
 
 
-def transmat(g, angle, index, connected):
+def transmat(g, angle, index, window):
     g.yaw(angle)
     b = g.box
-    # Recessed transfer coils with a walkable central tread, side lamps and
-    # individual numbered overhead canopies. The deck rings remain low profile.
-    # Trim only the two guards and canopy corners against the new jambs.
-    # Keep the station centres, tread, light, numbering and rear coils fixed.
-    inner = (1 if angle > 0 else -1) if connected and abs(angle) == 158 else 0
-    z = -4.75
+    # Preserve the original walkable tread, concentric coils and indexed canopy.
+    z = -PAD_RADIUS
     g.tube('rubber', 0, .019, z, .70, .04, n=20, caps=True)
     g.tube('tread', 0, .039, z, .51, .034, n=20, caps=True)
     g.ring('brushed', .041, .653, .686, 20, z=z)
@@ -458,6 +457,10 @@ def transmat(g, angle, index, connected):
     g.ring('litBlue', .046, .56, .618, 20, .13, z)
     g.ring('litDim', .057, .431, .449, 20, .04, z)
     g.ring('edge', .059, .214, .232, 20, z=z)
+    if window:
+        window_mount(g, z, index)
+        return
+    # The sealed Conquest reference used a full-height backplate on the aft wall.
     b('plate', 0, 1.596, -6.10, 1.55, 3.18, .455, .073, ao=.65)
     b('rib', 0, 1.541, -5.884, 1.116, 2.447, .128, .055)
     b('grate', 0, .408, -5.778, .737, .186, .12, .042)
@@ -467,7 +470,7 @@ def transmat(g, angle, index, connected):
     for side in SIDES:
         b('hull', side*.578, 1.623, -5.822, .134, 2.582, .32, .05)
         b('litDim', side*.578, 1.798, -5.654, .021, 1.99, .017)
-        guard = side*(.506 if side == inner else .623)
+        guard = side*.623
         b('plate', guard, .38, -5.741, .249, .663, .432, .064)
         b('paint', guard, .731, -5.741, .239, .088, .414, .059)
         g.tube('brushed', side*.381, 1.5, -5.735, .037, 2.335)
@@ -475,16 +478,43 @@ def transmat(g, angle, index, connected):
         for y in (.974, 2.32, 3.59, 4.127):
             b('service', side*.374, y, -5.772, .246, .096, .251, .033)
         b('rail', side*.621, 3.838, -5.902, .193, 2.20, .269, .043)
-    b('rail', -.111*inner, 2.949, -5.29, 1.48-.222*abs(inner), .26, 1.554, .15)
+    canopy(g, index)
+
+
+def window_mount(g, z, index):
+    """Mount the emitter to its radial rafter and leave the full window height open."""
+    b = g.box
+    # The numbered plate faces someone approaching along the spoke.
+    tag = z + .943
+    b('rubber', 0, .018, tag, .79, .032, .443, .072)
+    b('brushed', 0, .036, tag, .727, .014, .389, .052)
+    b('black', 0, .046, tag, .67, .009, .349, .035)
+    g.face('label_%02d_ivory' % index,
+           [(-.231, .052, tag+.147), (-.231, .052, tag-.147),
+            (.231, .052, tag-.147), (.231, .052, tag+.147)], DEFAULT_UV)
+    for side in SIDES:
+        b('litAmber', side*.278, .053, tag, .028, .009, .19)
+        # Bolt the inboard edge of the canopy to the existing header and rafter.
+        b('hullA', side*.228, 4.621, z-.20, .189, .45, 1.002, .038)
+        b('brushed', side*.233, 4.627, z+.305, .13, .284, .021)
+        g.tube('copper', side*.378, 4.581, z-.486, .056, .319)
+    # Raise the original underside from 2.721 to 4.071 m, above the scanner clearance.
+    canopy(g, index, 1.35, 5.038 + z)
+
+
+def canopy(g, index, lift=0, shift=0):
+    def b(mat, x, y, z, *args):
+        g.box(mat, x, y+lift, z+shift, *args)
+    b('rail', 0, 2.949, -5.29, 1.48, .26, 1.554, .15)
     b('hull', 0, 3.113, -4.614, 1.448, .299, .296, .049)
     b('paint', .61, 3.113, -4.453, .08, .264, .032)
-    g.panel('label_%02d_ivory' % index, .36, 3.113, -4.463, .306, .195)
+    g.panel('label_%02d_ivory' % index, .36, 3.113+lift, -4.463+shift, .306, .195)
     for j in range(7):
         b('rubber', -.462+j*.051, 3.113, -4.46, .019, .112, .014)
     b('litAmber', -.57, 3.113, -4.458, .034, .118, .031)
     b('litWhite', 0, 2.81, -4.592, 1.017, .024, .072)
-    g.tube('rubber', 0, 2.793, -5.038, .282, .123, n=12, caps=True)
-    g.tube('litBlue', 0, 2.728, -5.038, .178, .014, n=12, caps=True)
+    g.tube('rubber', 0, 2.793+lift, -5.038+shift, .282, .123, n=12, caps=True)
+    g.tube('litBlue', 0, 2.728+lift, -5.038+shift, .178, .014, n=12, caps=True)
 
 
 def airlock(g):
@@ -522,8 +552,8 @@ def mesh(atlas, *, connected):
     deck(g, connected)
     structure(g, connected)
     chart(g)
-    # Facing aft, world +X is the left side of the view.
-    for index, angle in enumerate((138, 158, -158, -138), start=1):
+    bearings = WINDOW_PADS if connected else (138, 158, -158, -138)
+    for index, angle in enumerate(bearings, start=1):
         transmat(g, angle, index, connected)
     if not connected:
         airlock(g)

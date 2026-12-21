@@ -1,6 +1,7 @@
 """Rebuild and inspect the two bridge fits without checking in a mesh or requiring Pillow."""
 
 from hashlib import sha256
+from math import cos, hypot, radians, sin
 import unittest
 
 if __package__:
@@ -58,20 +59,51 @@ class BridgeGeometryTests(unittest.TestCase):
         self.assertEqual(files["mission/keel/bridge"], (sha256(self.ship).hexdigest(), len(self.ship)))
         self.assertNotEqual(self.ship, self.sealed)
 
-    def test_only_the_aft_connection_changes(self):
-        def ahead(data):
-            size = 3*bridge.PACK.size
-            for start in range(0, len(data), size):
-                triangle = data[start:start+size]
-                if all(vertex[2] < 4.3 for vertex in bridge.PACK.iter_unpack(triangle)):
-                    yield triangle
-        self.assertEqual(list(ahead(self.ship)), list(ahead(self.sealed)))
+    def test_the_joined_ship_keeps_the_r1_deck_windows_portal_and_glass(self):
+        # Before the first station, all geometry matches the R1 open ship.
+        self.assertEqual(sha256(self.ship[:3724704]).hexdigest(),
+                         "2c647d9e262089dcd689c57e63edcfa8df0f753defe878c4d802c68163bf7d7a")
         glass = [v for v in bridge.PACK.iter_unpack(self.ship) if v[8] == 10]
         self.assertEqual(len(glass), 6)
         for x, y, z, _, _, _, u, v, *_ in glass:
             self.assertAlmostEqual(y, 1.03)
             self.assertAlmostEqual(x, (u-.5)*2.6)
             self.assertAlmostEqual(z, (v-.5)*1.625)
+
+    def test_four_window_pads_face_the_walkway_under_their_own_emitters(self):
+        # Inspect the shipped vertices, including UVs. A mirrored floor tag swaps 01 to 10.
+        stations = self.ship[3724704:]
+        for number, bearing in enumerate((-72, -36, 36, 72), 1):
+            piece = bridge.Geometry(ATLAS)
+            bridge.transmat(piece, bearing, number, True)
+            self.assertTrue(stations.startswith(piece.data))
+            stations = stations[len(piece.data):]
+            s, c = sin(radians(bearing)), cos(radians(bearing))
+            ring, source, tags = [], [], []
+            for x, y, z, _, _, _, u, v, glow, *_ in bridge.PACK.iter_unpack(piece.data):
+                self.assertTrue(y < .061 or y >= 4.06, "keep the glazing clear from sill to header")
+                # Local right and out from the table, in metres.
+                local = (x*c + z*s, x*s - z*c)
+                if abs(y-.046) < 1e-5 and glow == 1:
+                    ring.append(local)
+                if abs(y-4.071) < 1e-5 and glow == 1:
+                    source.append(local)
+                if abs(glow-.34) < 1e-5:
+                    tags.append((y, *local, u*bridge.SIZE, v*bridge.SIZE))
+            self.assertEqual(len(ring), 20*6)
+            self.assertTrue(source)
+            for points, rim in ((ring, .618), (source, .178)):
+                for right, out in points:
+                    self.assertLessEqual(hypot(right, out-4.75), rim+1e-5)
+            self.assertEqual(len(tags), 12)
+            left, top, width, height = ATLAS['label_%02d_ivory' % number]
+            for y, right, out, u, v in tags:
+                self.assertIn(u, (left, left+width))
+                self.assertIn(v, (top, top+height))
+                if y < 1:
+                    self.assertEqual(right > 0, u == left+width)
+                    self.assertEqual(out > 4.75-.943, v == top)
+        self.assertEqual(stations, b'', "no old aft stations left behind")
 
     def test_open_walkway_and_flush_join_with_the_existing_passage(self):
         seam = set()

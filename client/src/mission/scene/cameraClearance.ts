@@ -299,12 +299,8 @@ function bridge(s: Sweep) {
       if (exit >= 0 && eye.z + exit * dz < BRIDGE_MOUTH) s.limit = min(s.limit, exit);
     }
   }
-  // Conservative bounds for the scanner and the low canopies over the ±138° and ±158° transmat pairs.
+  // The window pads' emitters sit above the scanner's 4.06 m clearance.
   s.box(-Infinity, Infinity, -Infinity, BRIDGE_MOUTH, Infinity, 4.06);
-  for (const side of [-1, 1]) {
-    s.box(3.54 * side - 1.08, 3.54 * side + 1.08, BRIDGE_Z + 2.85, BRIDGE_Z + 5, Infinity, 2.72);
-    s.box(1.98 * side - 0.98, 1.98 * side + 0.98, BRIDGE_Z + 3.9, BRIDGE_Z + 5.98, Infinity, 2.72);
-  }
 }
 
 // The Keel uses a separate coordinate system. Match deck.rs at both thresholds

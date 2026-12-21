@@ -33,10 +33,16 @@ fn the_keel_is_walkable_through_both_thresholds_and_around_its_fixtures() {
     assert!(route.iter().any(|point| point[1].abs() < 0.2));
     assert!(map.cell([-5.781, -8.66, 0.]).is_none());
     assert!(map.cell([0., -11.8, 0.]).is_none(), "the chart pedestal");
-    for (x, z) in
-        [(0., -16.7), (-4.8, -13.34), (4.8, -13.34), (-3.18, -8.27), (-1.78, -7.40), (1.78, -7.40), (3.18, -8.27)]
-    {
-        path(map, [0., -6.15, 0.], [x, z, 0.]).expect("bridge windows and transmat wells reachable from the passage");
+    let passage = [0., -4.5, 0.];
+    for (x, z) in [(0., -16.7), (-4.8, -13.34), (4.8, -13.34)] {
+        path(map, passage, [x, z, 0.]).expect("bridge windows reachable from the passage");
+    }
+    for degrees in [-72., -36., 36., 72.] {
+        let angle = f64::to_radians(degrees);
+        let centre = [4.75 * libm::sin(angle), -11.8 - 4.75 * libm::cos(angle), 0.];
+        let steps = path(map, passage, centre).expect("window transmat pad reachable from the passage");
+        let end = steps.last().expect("path ends on the pad");
+        assert!(libm::hypot(end[0] - centre[0], end[1] - centre[1]) < 0.70);
     }
     for y in 0..map.height() {
         for x in 0..map.width() {

@@ -120,9 +120,16 @@ mod tests {
         for (x, z) in [(0., 3.54), (-5.14, -1.54), (0., -5.42), (5.14, -1.54)] {
             assert!(walk(x, CENTRE + z));
         }
-        for degrees in [138., 158., -158., -138.] {
+        // The whole 0.70 m steel rim of each window pad stays inside the pilot's rail clearance.
+        for degrees in [-72., -36., 36., 72.] {
             let angle = f64::to_radians(degrees);
-            assert!(walk(4.75 * libm::sin(angle), CENTRE - 4.75 * libm::cos(angle)));
+            let x = 4.75 * libm::sin(angle);
+            let z = CENTRE - 4.75 * libm::cos(angle);
+            assert!(walk(x, z));
+            for offset in (0..360).step_by(30) {
+                let edge = angle + f64::from(offset).to_radians();
+                assert!(walk(x + 0.70 * libm::sin(edge), z - 0.70 * libm::cos(edge)));
+            }
         }
     }
 

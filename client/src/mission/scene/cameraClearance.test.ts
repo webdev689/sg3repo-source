@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { BRIDGE_Z } from '../../platform/vessel.ts';
 import type { Run } from '../run.ts';
 import { cameraClearance, deckClearance, shotClearance } from './cameraClearance.ts';
 
@@ -122,7 +123,7 @@ test('drill and orbit cameras use their own hulls where campaign passage coordin
   close(deckClearance(at(0, 0), at(3, 0), [console]), (2.65 - 1.21 / 2 - 0.15) / 3);
 });
 
-test('the bridge boom clears the table, bow, side galleries and four transmat hoods', () => {
+test('the bridge boom clears the table, bow and side galleries', () => {
   const orbit = room({ step: 'orbit' });
   const limit = (from: ReturnType<typeof at>, to: ReturnType<typeof at>) => cameraClearance(orbit, from, to);
   close(limit(at(0, -9), at(0, -12)), (2.8 - 1.83) / 3);
@@ -130,12 +131,18 @@ test('the bridge boom clears the table, bow, side galleries and four transmat ho
   close(limit(at(0, -15), at(0, -18)), (5.56 - 3.2) / 3);
   for (const side of [-1, 1]) {
     close(limit(at(3 * side, -11.8), at(6 * side, -11.8)), (5.56 - 3) / 3);
-    for (const [x, z] of [
-      [3.18, -8.27],
-      [1.78, -7.4],
-    ] as const) {
-      close(limit(at(side * x, z), at(side * x, z, 4)), (2.72 - 0.15 - 1.62) / (4 - 1.62));
-    }
+  }
+});
+
+test('the camera can rise above the former aft bays and the window pads up to the scanner clearance', () => {
+  const orbit = room({ step: 'orbit' });
+  for (const bearing of [-158, -138, 138, 158, -72, -36, 36, 72]) {
+    const angle = (bearing * Math.PI) / 180;
+    const x = 4.75 * Math.sin(angle);
+    const z = BRIDGE_Z - 4.75 * Math.cos(angle);
+    const eye = at(x, z);
+    assert.equal(cameraClearance(orbit, eye, at(x, z, 3.9)), 1);
+    close(cameraClearance(orbit, eye, at(x, z, 4.5)), (4.06 - 0.15 - eye.y) / (4.5 - eye.y));
   }
 });
 
