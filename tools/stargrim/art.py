@@ -42,7 +42,7 @@ def table(text):
             if any(part in ("", ".", "..") for part in source.split("/")) or "." not in source.rsplit("/", 1)[-1]:
                 raise ValueError(f"line {number}: {source} is not a file under the staged builds")
             files.append((name, source, sha, int(size)))
-        elif re.match(r"^\s*'[^']*': \[", line):
+        elif re.match(r"^\s*['\"]?[^'\":/]+(?:/[^'\":]*)?['\"]?: \[", line):
             raise ValueError(f"line {number} names a file of the art but does not read as one: {line.strip()}")
     names = [name for name, *_ in files]
     if len(set(names)) != len(names):
