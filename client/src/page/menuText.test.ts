@@ -259,7 +259,11 @@ test('outside missions a stale crew and equipment snapshot cannot expose the Sta
     const run = { ...state, primary, tags: 5, canOperate: true };
     assert.deepEqual(packItems(run), [], run.step);
     const html = pausedCard(run, freshPrefs(false), false, lead);
-    assert.doesNotMatch(html, /pauseTab0|pauseView0|Starfarer|sfCard|Vesper|packGrid|packAction|gunrow/, run.step);
+    assert.doesNotMatch(
+      html,
+      /pauseTab0|pauseView0|Starfarer|sfCard|id="sfItemCard"|Vesper|packGrid|packAction|gunrow/,
+      run.step,
+    );
     for (const index of [1, 2, 3]) assert.ok(html.includes('id="pauseTab' + index + '"'), run.step);
     assert.match(html, /id="continue"/);
   }
@@ -350,7 +354,7 @@ test('the pack offers a reload or draw only when a carried gun can be used on re
   assert.equal(order?.name, 'Revive Hale');
   const card = pausedCard({ ...run, rescue }, freshPrefs(false));
   assert.match(card, /Carry \/ Set down.*Revive.*Hold E/);
-  assert.doesNotMatch(card, /id="sfGunOpen"|id="sfGunCard"|Fire \/ Aim|Call orbital/);
+  assert.doesNotMatch(card, /id="sfGunOpen"|id="sfGunCard"|id="sfItemCard"|Fire \/ Aim|Call orbital/);
   assert.doesNotMatch(order?.art ?? '', /pGun/, 'no rifle beside the order');
 });
 
@@ -416,6 +420,11 @@ test('Starfarer shows the primary with Inspect, carried utility and throw while 
   assert.match(tab, /id="equipUtility"[^>]+Utility, Medpatch, 5"/);
   assert.match(tab, /id="equipFrag"[^>]+Throw, Fragmentation grenade, 2"/);
   assert.doesNotMatch(tab, /Gatling|Beacon|Boost|Orbital|Ordnance|>Back</i);
+  assert.equal(tab.match(/id="equip(?:Utility|Frag)"[^>]+aria-controls="sfItemCard"/g)?.length, 2);
+  const { equipment } = fieldInventory(run);
+  assert.deepEqual(equipment[1]?.inspection?.grades, field.medkit);
+  assert.equal(equipment[1]?.inspection?.count, 5);
+  assert.equal(equipment[2]?.inspection?.count, 2);
   assert.equal(fieldInventory(run).equipment[0]?.action, 'primary');
   assert.match(show({ ...run, haul: { bank, field: { ...field, medkit: [] } } }), /Utility, empty, 0"/);
   assert.doesNotMatch(show({ ...run, primary: null }), /sfGunOpen/);
@@ -766,6 +775,14 @@ test('the Commander ID uses the authored wardrobe and both menus share the persi
   assert.equal(nextPiece('outfit', 3, -1), 1);
   assert.equal(nextPiece('outfit', 4, 1), 0);
   assert.equal(nextPiece('headset', 0, -1), 3);
+});
+
+test('Relay binds both carried supplies to one inspector and leaves empty slots alone', () => {
+  const member = { ...lead, utility: 'Medical cartridge', throwable: 'Frag' };
+  const panel = relayCard(member, { ...equipped(), soldier: member }, false);
+  assert.equal(panel.match(/data-inspect-item=/g)?.length, 2);
+  assert.equal(panel.match(/id="sfItemCard"/g)?.length, 1);
+  assert.doesNotMatch(relayCard(lead, equipped(), false), /data-inspect-item=|id="sfItemCard"/);
 });
 
 test('the grenade inspected in the pack keeps the size of its neighbours, never the panel width', () => {

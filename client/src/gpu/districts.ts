@@ -1,23 +1,33 @@
+import { districts } from '../platform/envoys.ts';
+import { counters, marketNames } from '../platform/market.ts';
+import { furnishCounter } from './marketStalls.ts';
+import { marketFront } from './marketFronts.ts';
+import { relocateWorkshop } from './districtAlley.ts';
+import { clearMarket } from './courtArcades.ts';
+import { promenade } from './courtPromenade.ts';
+import { northDeck, onLookout, openShore } from './courtLookout.ts';
+import { courtLife } from './courtLife.ts';
+import { marketSigns } from './marketSigns.ts';
 import { jovian } from './districtExchange.ts';
 import { dorset } from './districtBastion.ts';
 import type { City, Rect } from './raumData.ts';
 import type { V } from './raumPath.ts';
 import { DistrictMesh } from './districtMesh.ts';
 import { crimson } from './districtIndustry.ts';
-import { saturnian } from './districtGardens.ts';
+import { saturnian, terracePlants } from './districtGardens.ts';
 import { cutDistrictPaths } from './districtCut.ts';
 
-export const avenues = [
-  { name: 'Cinder Ward', faction: 'Crimson Foundry', trim: '#ad4840', light: '#ffb066', build: crimson },
-  { name: 'Slip Exchange', faction: 'Jovian Syndicate', trim: '#2c6198', light: '#95e8ff', build: jovian },
-  { name: 'The Terraces', faction: 'Saturnian Collective', trim: '#317654', light: '#aff5ba', build: saturnian },
-  { name: 'Bastion Row', faction: 'Dorset Consortium', trim: '#715490', light: '#e3c0ff', build: dorset },
-] as const;
+export const avenues = districts.map((ward, index) => ({
+  ...ward,
+  build: [crimson, jovian, saturnian, dorset][index]!,
+}));
 export function courtBoundary(x: number, z: number) {
   const depth = Math.abs(z),
     offset = Math.abs(Math.abs(x) - 15.5);
   return (
-    (Math.abs(x) <= 25.11 && depth <= 25.11) || (depth >= 24 && depth <= 71.5 && offset <= (depth < 32 ? 2.66 : 10.5))
+    onLookout(x, z) ||
+    (Math.abs(x) <= 25.11 && depth <= 25.11) ||
+    (depth >= 24 && depth <= 71.5 && offset <= (depth < 32 ? 2.66 : 10.5))
   );
 }
 function street(mesh: DistrictMesh, index: number) {
@@ -83,7 +93,7 @@ function street(mesh: DistrictMesh, index: number) {
     }
   }
   mesh.box(0, 4.37, 5.3, 3.8, 0.12, 0.28, ivory, 11);
-  // Route stripes pick up between the envoy's porch and the end of the existing plaza.
+  // Route stripes connect the memorial walk to each district.
   const inward = index === 0 || index === 3 ? 1 : -1;
   mesh.box(4.32 * inward, 0.023, -6.55, 0.17, 0.02, 9.9, trim, 6);
   mesh.box(2.16 * inward, 0.023, -1.54, 4.49, 0.02, 0.17, trim, 6);
@@ -95,75 +105,17 @@ function street(mesh: DistrictMesh, index: number) {
   }
   build(mesh);
 }
-function residents(city: City, mesh: DistrictMesh, index: number) {
-  const source = city.people.filter((local) => local.id.startsWith('local-'));
-  if (!source.length) return;
-  const side = index < 2 ? -1 : 1;
-  const posts = [
-    [
-      [-2.07, 19],
-      [2.05, 15],
-      [-1.9, 33],
-      [2.03, 41],
-    ],
-    [
-      [1.89, 20],
-      [-2.05, 27],
-      [2.07, 37],
-      [-1.87, 16],
-    ],
-    [
-      [-2.09, 30],
-      [2.05, 21],
-      [-1.84, 17],
-      [2.01, 39],
-    ],
-    [
-      [1.93, 36],
-      [-2.05, 24],
-      [1.91, 16],
-      [-1.92, 37],
-    ],
-  ];
-  const jobs = ['work', 'read', 'carryIdle', index === 3 ? 'salute' : 'idle'];
-  for (let i = 0; i < 6; i++) {
-    const local = source[(index * 6 + i) % source.length]!;
-    const track: City['people'][number]['track'] = [];
-    const post = posts[index]![i];
-    if (post) {
-      const [x, , z] = mesh.world(post[0]!, 0, post[1]!);
-      const yaw = -side * Math.sign(post[0]!) * 1.57;
-      for (let j = 0; j < 120; j++) {
-        const action = j % 48 < 16 ? jobs[i]! : 'idle';
-        track.push([x, z, yaw, action, (j % 48) / 6]);
-      }
-    } else {
-      // Two staggered delivery runs. Brake, turn, and return along separate lanes.
-      const lane = i === 4 ? -1 : 1;
-      for (let j = 0; j < 240; j++) {
-        const tick = (j + index * 39 + (i - 4) * 91) % 240;
-        const progress = Math.min(1, (tick % 120) / 108);
-        const travel = tick < 120 ? progress : 1 - progress;
-        const [x, , z] = mesh.world(lane * 1.04, 0, 12 + travel * 29);
-        const angle =
-          (side === 1 ? 0 : Math.PI) + (tick >= 120 ? Math.PI : 0) + (Math.PI * Math.max(0, (tick % 120) - 108)) / 12;
-        const loaded = i === 4 && index !== 3;
-        track.push([x, z, angle, progress === 1 ? (loaded ? 'carryIdle' : 'idle') : loaded ? 'carry' : 'walk', j / 6]);
-      }
-    }
-    city.people.push({ ...local, id: 'district-' + index + '-' + i, name: '', role: '', lines: [], track });
-  }
-}
 function transit(city: City) {
   // The former tram crossed the new north avenues at eye height. Keep every carriage, its
   // original pace and the hidden part of its loop, on one viaduct above the foundry.
+  const pierOffset = city.parts.some((part) => part.id === 'Lookout') ? 58 : 23;
   for (const mover of city.movers) {
     if (/^car[012]$/.test(mover.name)) for (const point of mover.pts) point[1] += 13;
-    if (/^burn[012]$/.test(mover.name)) for (const point of mover.pts) point[2] -= 23;
+    if (/^burn[012]$/.test(mover.name)) for (const point of mover.pts) point[2] -= pierOffset;
   }
   // The courier and its separately baked engine plumes leave from the same northern apron.
   const courier = city.parts.find((part) => part.id === 'Perimeter / Courier ascent');
-  if (courier) for (const pose of courier.track) pose[2] -= 23;
+  if (courier) for (const pose of courier.track) pose[2] -= pierOffset;
 }
 function details(city: City, mesh: DistrictMesh, index: number) {
   if (index < 2) {
@@ -174,49 +126,18 @@ function details(city: City, mesh: DistrictMesh, index: number) {
       mesh.beam([10.65 * side, 10.15, 20], [8.95 * side, 11.94, 20], 0.33, '#626078');
     }
   }
-  if (index !== 2) return;
-  // Use the Court's plant cards for fine foliage above the modeled hydroponic trays.
-  for (const side of [-1, 1])
-    for (let row = 0; row < 4; row++) {
-      const deep = (row + (side > 0 ? 1 : 0)) % 2 === 0;
-      for (let bed = 0; bed < (deep ? 3 : 2); bed++)
-        for (let sprig = 0; sprig < 9; sprig++) {
-          const pos = mesh.world(
-            side * ((deep ? 7.8 : 9.1) - 0.92),
-            0.81 + bed * 3.38,
-            10.52 + row * 9.6 + sprig * 0.86,
-          );
-          city.flora.push([
-            ...pos,
-            1.19,
-            1.06 + 0.3 * Math.sin(sprig * 11 + row),
-            (sprig % 3 ? 'fern.' : 'mallow.') + ((sprig + bed) % 4),
-          ]);
-        }
-    }
-  for (const [depth, height] of [
-    [16, 6.8],
-    [35.5, 10.1],
-  ] as const)
-    for (let i = 0; i < 25; i++) {
-      const tall = 1.57 + 0.56 * Math.sin(i * 1.13);
-      city.flora.push([
-        ...mesh.world(i * 0.5 - 6, height - tall + 0.48, depth - 1.33),
-        1.12,
-        tall,
-        'trailing.' + (i % 4),
-      ]);
-    }
+  if (index === 2) terracePlants(city, mesh);
 }
 function buildDistricts(city: City, vertices: Float32Array, lettering: (text: string) => Rect) {
+  const lookout = city.parts.find((part) => part.id === 'Lookout');
+  if (lookout) openShore(city, vertices, lookout);
   cutDistrictPaths(city, vertices);
+  clearMarket(city, vertices);
+  for (const [i, { faction }] of avenues.entries()) relocateWorkshop(city, vertices, i, faction);
   transit(city);
   let total = vertices.length;
-  const chunks = avenues.map(({ name }, index) => {
-    const mesh = new DistrictMesh(city, index, lettering);
-    street(mesh, index);
-    details(city, mesh, index);
-    residents(city, mesh, index);
+  const chunks: Float32Array[] = [];
+  function install(mesh: DistrictMesh, name: string) {
     const extra = mesh.finish();
     const min: V = [Infinity, Infinity, Infinity],
       max: V = [-Infinity, -Infinity, -Infinity];
@@ -227,8 +148,29 @@ function buildDistricts(city: City, vertices: Float32Array, lettering: (text: st
       }
     city.parts.push({ id: name, first: total / 12, count: extra.length / 12, track: [], min, max });
     total += extra.length;
-    return extra;
-  });
+    chunks.push(extra);
+  }
+  for (const [index, avenue] of avenues.entries()) {
+    const mesh = new DistrictMesh(city, index, lettering);
+    street(mesh, index);
+    details(city, mesh, index);
+    if (city.parts.some((part) => part.id === avenue.faction)) promenade(city, mesh, index, avenue);
+    install(mesh, avenue.name);
+  }
+  if (lookout) {
+    const bridge = new DistrictMesh(city, 'north', lettering);
+    northDeck(bridge);
+    install(bridge, 'North lookout');
+  }
+  if (city.parts.some((part) => part.id === 'High market')) {
+    for (const [i, shop] of counters.entries()) {
+      const display = new DistrictMesh(city, i, lettering, true);
+      furnishCounter(display, shop);
+      marketFront(city, display, shop);
+      install(display, marketNames[shop]);
+    }
+  }
+  courtLife(city);
   return { chunks, total };
 }
 // CPU geometry checks need random access across the whole scene. The renderer uploads each
@@ -256,6 +198,7 @@ export function districtAssets(scene: { city: City; vertices: Float32Array }, at
   const ctx = sheet.getContext('2d')!;
   ctx.drawImage(atlas, 0, 0);
   atlas.close();
+  marketSigns(ctx, scene.city.tex);
   ctx.font = 'bold 45px DM,monospace';
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';

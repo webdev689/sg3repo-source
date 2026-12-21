@@ -15,6 +15,7 @@ export interface Part {
 export interface Person {
   id: string;
   outfit: number;
+  seat?: { height: number };
   name: string;
   role: string;
   lines: string[];
@@ -79,15 +80,20 @@ export function pair<T>(path: T[], frame: number): [T, T, number] {
   const index = Math.floor(frame) % path.length;
   return [path[index]!, path[(index + 1) % path.length]!, frame - Math.floor(frame)];
 }
+export const residentHz = 6;
 export function resident(person: Person, t: number) {
-  const [a, b, fraction] = pair(person.track, t * 6);
+  const [a, b, fraction] = pair(person.track, t * residentHz);
   return {
     x: mix(a[0], b[0], fraction),
     z: mix(a[1], b[1], fraction),
     yaw: shortest(a[2], b[2], fraction),
     action: a[3],
-    age: a[4] + fraction / 6,
+    age: a[4] + fraction / residentHz,
   };
+}
+export interface ResidentFrame {
+  person: Person;
+  pose: ReturnType<typeof resident>;
 }
 export function position(pose: Pose, local: V): V {
   const [x, y, z] = basis(pose[3], pose[4], pose[5]);

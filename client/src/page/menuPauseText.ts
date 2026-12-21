@@ -253,7 +253,7 @@ function pauseControls(run: Paused): string {
               ['Social', 'P', 'Start', 'Social'],
             ]
           : deck
-            ? [['Return to Sol Court', 'E', 'A', 'Tap Sol Court']]
+            ? [['Return to Sol Court', 'Hold N', 'Hold Y', 'Hold Sol Court']]
             : [
                 camera,
                 ['Wrist map', 'M', 'View', 'Wrist map'],

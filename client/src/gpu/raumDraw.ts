@@ -1,7 +1,8 @@
+import { refreshDisplays, type CounterArt } from './marketSigns.ts';
 import { courtSight } from './courtSight.ts';
 import { COURT_LIMIT, courtLayers, courtTan, type CourtFigure } from './courtFigures.ts';
 import { CARD_LIMIT, sprites } from './raumCards.ts';
-import { cityAssets, localPoint, motion, rest, visible, type Lamp } from './raumData.ts';
+import { cityAssets, localPoint, motion, rest, visible, type Lamp, type ResidentFrame } from './raumData.ts';
 import { basis, scaled, type Pose, type View, type V } from './raumPath.ts';
 import { RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
 import { levels, mipmapper } from './mipmaps.ts';
@@ -150,7 +151,8 @@ export async function raumDraw(device: GPUDevice) {
     usage: textureFlag.textureBinding | textureFlag.copyDestination | textureFlag.renderAttachment,
   });
   const layers = courtLayers(device.queue, commander);
-  const atlas = upload(art.atlas).createView(),
+  const surfaceArt = upload(art.atlas);
+  const atlas = surfaceArt.createView(),
     actors = upload(art.actors).createView(),
     materials = upload(art.materials),
     tiles = materials.createView(),
@@ -265,6 +267,7 @@ export async function raumDraw(device: GPUDevice) {
     night: number,
     figures: readonly CourtFigure[] = [],
     conversationStart = 0,
+    crowd?: readonly ResidentFrame[],
   ) {
     const aspect = target.width / target.height,
       tan = courtTan(cam, aspect);
@@ -297,7 +300,7 @@ export async function raumDraw(device: GPUDevice) {
       device.queue.copyExternalImageToTexture({ source: cam.figure.portrait }, { texture: commander }, [48, 64]);
     params.set([...(cam.figure?.at ?? [0, 0, 0]), cam.blink ?? 0], 148);
     if (t >= 52.5) lights(params, poses, cam.eye);
-    const batch = cards(cam, t, poses, speaker, layers(figures), aspect, conversationStart);
+    const batch = cards(cam, t, poses, speaker, layers(figures), aspect, conversationStart, crowd);
     device.queue.writeBuffer(view, 0, params);
     device.queue.writeBuffer(models, 0, transforms);
     if (batch.data.length) device.queue.writeBuffer(flat, 0, batch.data);
@@ -347,5 +350,6 @@ export async function raumDraw(device: GPUDevice) {
     post.end();
     device.queue.submit([encoder.finish()]);
   }
-  return { city, draw, release, sight: courtSight(city, chunks) };
+  const exhibit = (samples: CounterArt) => refreshDisplays(device.queue, surfaceArt, city.tex, samples);
+  return { city, draw, release, exhibit, sight: courtSight(city, chunks) };
 }

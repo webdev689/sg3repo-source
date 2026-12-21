@@ -12,7 +12,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   Carry open asset or integration gaps forward, including work that exists only in a review package.
 - Apply [[Stargrim Reuse Law]] to each change. Verify the approved source and test its live connection.
 - Apply [[Stargrim UI Consistency Law]] to every UI change. Use Starfarer UI 05 R5 for menus and inspection.
-- **Untie the shared systems from the intro** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the rules ask
+- **Untie the shared systems from the intro** ([[The Intro Stays Contained, and Its Systems Carry Over]]):
   the rules no longer ask for the intro's steps outside its own files; each system reads the mission's stage
   (`stage.rs`). The page still asks 283 times in 54 files (`checks/intro.rs`), and those counts may only fall. Next:
   the HUD and the menus, with the pilot's fingerprint unchanged; then a test mission that runs them without the intro.
@@ -64,8 +64,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ChatGPT builds each in Stargrim's client ([[Playable ChatGPT Builds Target SG3 Directly]]). The expanded introduction
   follows [[First Contact]] through the four passages to the orbital lesson, Bulwark and Homecoming, where the player
   walks Raum's Sol Court and its four faction districts, and can board the Iron Vow from there
-  ([[The Hollow Orbit's Parts]]). The game is back on its original theme, the owner's v3 takes and the opening's own
-  score; the owner and Claude make the audio pass with Freesound, the owner picking
+  ([[The Hollow Orbit's Parts]]). There the player can pledge to a faction, recruit its Starfarers and buy at
+  its markets, and inspect a recruit, weapon or supply first ([[Sol Court Market Walk]]).
+  The game is back on its original theme, the owner's v3 takes and the opening's own score; the owner and Claude
+  make the audio pass with Freesound, the owner picking
   ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on a page Claude makes from the `freesound`
   workflow's candidates ([[Picking Sounds on Freesound]]). The game plays 14 of the owner's 16 new picks: the insect
   and the rock replace takes the game has never played (a Skitterling's steps, rock and concrete hits), as are 9 more
@@ -86,7 +88,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]). Not yet heard in play.
   Venn says the player's callsign, and the dialogue carries ChatGPT's static and cries until the pass reaches them.
   Use the verified external kit in [[Checking the Stargrim Builds]].
-  The portable recruit desk still needs hosted squad persistence. Other open choices are in
+  The portable recruit desk still needs hosted squad persistence, and the room needs its own pledge, recruitment and
+  purchase answers: online, a player can only inspect. Sol Court's prices are provisional. Other open choices are in
   [[The Stargrim Builds' Proposals]].
 - **Hale's rescue and the relay battle** are ChatGPT's ([[The Hollow Orbit's Parts]]): the player carries Hale and
   holds Use to revive him, in first or third person, then fights Dorset riflemen, three Panthers and Fletcher's strike.

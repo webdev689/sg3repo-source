@@ -12,6 +12,14 @@ function rgb(hex: string): V {
   return [((tint >> 16) & 255) / 255, ((tint >> 8) & 255) / 255, (tint & 255) / 255];
 }
 type Lettering = (text: string) => Rect;
+const heading = (index: number) => (index < 2 ? -1 : 1);
+const lane = (index: number) => (index % 2 ? 15.5 : -15.5);
+
+export function districtPoint(index: number, x: number, y: number, z: number): V {
+  const sign = heading(index);
+  return [lane(index) - sign * x, y, sign * (z + 24)];
+}
+
 /** Local +Z points down the avenue. Keep the gallery, its collision and lighting in one coordinate system. */
 export class DistrictMesh {
   private data = new Float32Array(65536);
@@ -21,21 +29,27 @@ export class DistrictMesh {
   private lettering: Lettering;
   private direction: number;
   private centre: number;
-  constructor(city: City, index: number, lettering: Lettering) {
+  private counter: boolean;
+  private start: number;
+  constructor(city: City, index: number | 'north', lettering: Lettering, counter = false) {
+    this.counter = counter;
     this.city = city;
-    this.index = index;
+    this.index = index === 'north' ? 0 : index;
+    this.start = index === 'north' ? 0 : 24;
     this.lettering = lettering;
-    this.direction = index < 2 ? -1 : 1;
-    this.centre = index % 2 ? 15.5 : -15.5;
+    this.direction = heading(this.index);
+    this.centre = index === 'north' ? 0 : lane(index);
   }
   finish() {
     return this.data.subarray(0, this.cursor);
   }
   world(x: number, y: number, z: number): V {
-    return [this.centre - this.direction * x, y, this.direction * (z + 24)];
+    if (this.counter) return [this.direction * (16 + z), y, (this.index % 2 ? 2.86 : -2.86) + this.direction * x];
+    return [this.centre - this.direction * x, y, this.direction * (this.start + z)];
   }
   block(x: number, z: number, w: number, depth: number, yaw = 0) {
     const [a, , b] = this.world(x, 0, z);
+    if (this.counter) yaw -= Math.PI / 2;
     this.city.blocks.push({ x: a, z: b, c: Math.cos(yaw), s: -Math.sin(yaw), w, d: depth });
   }
   lamp(x: number, y: number, z: number, radius: number, color: string, gain = 1) {
@@ -50,12 +64,19 @@ export class DistrictMesh {
     const a = this.data,
       i = this.cursor,
       sign = this.direction;
-    a[i] = this.centre - sign * pointAt[0];
+    if (this.counter) {
+      a[i] = sign * (16 + pointAt[2]);
+      a[i + 2] = (this.index % 2 ? 2.86 : -2.86) + sign * pointAt[0];
+      a[i + 3] = sign * n[2];
+      a[i + 5] = sign * n[0];
+    } else {
+      a[i] = this.centre - sign * pointAt[0];
+      a[i + 2] = sign * (this.start + pointAt[2]);
+      a[i + 3] = -sign * n[0];
+      a[i + 5] = sign * n[2];
+    }
     a[i + 1] = pointAt[1];
-    a[i + 2] = sign * (24 + pointAt[2]);
-    a[i + 3] = -sign * n[0];
     a[i + 4] = n[1];
-    a[i + 5] = sign * n[2];
     a[i + 6] = tint[0];
     a[i + 7] = tint[1];
     a[i + 8] = tint[2];
@@ -76,6 +97,22 @@ export class DistrictMesh {
     this.vertex(a, n, tint, across, down, mat);
     this.vertex(corner, n, tint, across + w, down + h, mat);
     this.vertex(b, n, tint, across + w, down, mat);
+  }
+  // Four corners let an awning taper or a curtain gather at a tie.
+  // Keep the cloth in the same material, light and shadow passes as the frame.
+  sheet(a: V, b: V, farCorner: V, hem: V, color: string, mat = 2) {
+    const edge = diff(b, a),
+      seam = diff(hem, a);
+    const n = unit(cross(edge, seam)),
+      tint = rgb(color);
+    const w = Math.hypot(...edge) * 0.38,
+      h = Math.hypot(...seam) * 0.38;
+    this.vertex(a, n, tint, 0, 0, mat);
+    this.vertex(b, n, tint, w, 0, mat);
+    this.vertex(farCorner, n, tint, w, h, mat);
+    this.vertex(a, n, tint, 0, 0, mat);
+    this.vertex(farCorner, n, tint, w, h, mat);
+    this.vertex(hem, n, tint, 0, h, mat);
   }
   private prism(pointAt: V, x: V, y: V, z: V, tint: V, mat: number) {
     const sides = [x, y, z];

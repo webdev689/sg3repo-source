@@ -1,0 +1,312 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { localCommandRecord } from './commandRecord.ts';
+import { districts } from './envoys.ts';
+import { factions, starfarerHead } from './portrait/config.ts';
+import { browseRecruitBoard, recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
+import { newRoster, type Roster } from './recruitRoster.ts';
+import { crewKeys, localStarfarer, starfarerApplicant, starfarerRecord } from './starfarer.ts';
+
+const commander = 'Mercer';
+const { primary, legacy } = crewKeys(commander);
+const midnight = Date.UTC(2026, 11, 21);
+const day = 86400000;
+
+function storage() {
+  const data = new Map<string, string>();
+  const open = () => ({
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      data.set(key, value);
+    },
+  });
+  const saved = () => JSON.parse(data.get(primary)!) as Roster;
+  const show = (action?: RecruitAction, time = midnight, faction: RecruitFaction = 'Crimson') =>
+    recruitDesk(open, commander, faction, time, action);
+  const pledge = () => show({ kind: 'pledge', revision: show().revision });
+  return { data, open, saved, show, pledge };
+}
+
+test('Sol Court applicants retain the published seed streams, statements, portraits and field traits', () => {
+  // Portable Recruits v2, newRoster('Mercer',12345), pledge('Crimson').
+  const { data, show, saved } = storage();
+  data.set(legacy, JSON.stringify({ ...newRoster(commander), seed: 12345 }));
+  const draft = show(undefined, 0);
+  const list = show({ kind: 'pledge', revision: draft.revision }, 0);
+  assert.deepEqual(list.candidates, draft.candidates);
+  assert.deepEqual(
+    list.candidates.map((person) => [person.id, person.name, person.call, person.seed]),
+    [
+      ['s1ow9h19-1', 'Yana Lund', 'String', 3942507517],
+      ['s48jhft-2', 'Abel Gray', 'Jack', 2909234060],
+      ['sgeernb-3', 'Dev Hayes', 'Frost', 310854591],
+      ['s1y5h561-4', 'Sora Wynn', 'Peak', 2595952169],
+      ['sht6cjy-5', 'Silo Bell', 'Brass', 1707392796],
+      ['ss7v1zy-6', 'Theo Ash', 'Orbit', 821409919],
+    ],
+  );
+  const first = list.candidates[0]!;
+  assert.equal(first.quote, 'I make the parts. I’d like to see what breaks them.');
+  assert.equal(first.job, 'Machinist');
+  assert.equal(first.personality, 'Loner');
+  assert.deepEqual(
+    first.traits.map((trait) => trait.id),
+    ['H5', 'F2', 'T3', 'C5'],
+  );
+  assert.equal(starfarerApplicant(saved().candidates[0], commander)?.call, first.call);
+  assert.equal(starfarerRecord(saved().candidates[0], commander), null);
+});
+
+test('visiting every envoy leaves the account alone and presents six distinct records until midnight UTC', () => {
+  const { data, show } = storage();
+  const first = new Set<string>();
+  for (const faction of factions) {
+    const today = show(undefined, midnight + day - 1, faction);
+    const tomorrow = browseRecruitBoard(commander, faction, midnight + day);
+    assert.deepEqual(today, browseRecruitBoard(commander, faction, midnight));
+    assert.equal(today.pledge, null);
+    assert.equal(today.faction, faction);
+    assert.equal(today.resetsAt, midnight + day);
+    assert.equal(today.candidates.length, 6);
+    assert.deepEqual(today.candidates.slice(2), tomorrow.candidates.slice(0, 4));
+    assert.ok(tomorrow.candidates.slice(4).every((person) => !today.candidates.some((old) => old.id === person.id)));
+    first.add(today.candidates[0]!.id);
+    for (const field of ['name', 'call', 'job', 'quote'] as const)
+      assert.equal(new Set(today.candidates.map((person) => person[field])).size, 6);
+    assert.equal(new Set(today.candidates.map((person) => starfarerHead(person.seed, faction))).size, 6);
+    for (const person of today.candidates) {
+      assert.equal(person.traits.length, 4);
+      assert.equal(person.faction, faction);
+      assert.ok(districts.some((ward) => person.birthplace === ward.name + ', Raum'));
+      assert.notEqual(person.birthplace, person.home);
+    }
+    assert.throws(
+      () => show({ kind: 'hire', revision: today.revision, id: today.candidates[0]!.id }, midnight, faction),
+      /pledged/,
+    );
+  }
+  assert.equal(first.size, 4);
+  assert.equal(data.size, 0);
+});
+
+test('a pledge sticks, a single pin survives vacancies and the oldest unpinned pair rotate once per UTC day', () => {
+  const { data, pledge, show } = storage();
+  const list = pledge(),
+    pin = list.candidates[0]!,
+    next = list.candidates[1]!;
+  const marked = show({ kind: 'pin', id: next.id, revision: list.revision });
+  const board = show({ kind: 'pin', id: pin.id, revision: marked.revision });
+  assert.equal(board.pinned, pin.id);
+  const raw = data.get(primary);
+  const visiting = show(undefined, midnight, 'Jovian');
+  assert.equal(visiting.pledge, 'Crimson');
+  assert.equal(visiting.pinned, '');
+  assert.throws(() => show({ kind: 'pledge', revision: visiting.revision }, midnight, 'Jovian'), /permanent/);
+  assert.throws(
+    () => show({ kind: 'pin', id: visiting.candidates[0]!.id, revision: visiting.revision }, midnight, 'Jovian'),
+    /pledged/,
+  );
+  assert.throws(() => show({ kind: 'hire', revision: board.revision, id: next.id }, midnight + day), /changed/);
+  assert.equal(data.get(primary), raw);
+  const tomorrow = show(undefined, midnight + day);
+  assert.deepEqual(tomorrow.candidates.slice(0, 4), [pin, ...board.candidates.slice(3)]);
+  assert.deepEqual(show(undefined, midnight + day + 123), tomorrow);
+  const later = show(undefined, midnight + 9 * day);
+  assert.equal(later.pinned, pin.id);
+  assert.deepEqual(later.candidates[0], pin);
+  assert.deepEqual(show(undefined, midnight).candidates, later.candidates);
+});
+
+test('hiring issues one owned firearm, fills a squad slot and links command and Starfarer without assigning a reserve', () => {
+  const { data, open, pledge, show, saved } = storage();
+  let board = pledge();
+  const first = board.candidates[0]!;
+  board = show({ kind: 'pin', id: first.id, revision: board.revision });
+  assert.throws(() => show({ kind: 'hire', mode: 'offer', id: first.id, revision: board.revision }), /No free offers/);
+  const action = { kind: 'hire', id: first.id, revision: board.revision } as const;
+  board = show(action);
+  assert.equal(board.credits, 300);
+  assert.equal(board.pinned, '');
+  assert.equal(board.candidates.length, 5);
+  const crew = saved(),
+    gun = crew.guns[0]!;
+  assert.equal(crew.soldiers[0]!.weapon, gun.id);
+  assert.deepEqual(
+    [gun.owner, gun.f, gun.issuedTo, gun.type, gun.rarity, gun.level, gun.xp],
+    [commander, 'Crimson', first.id, 0, 0, 1, 0],
+  );
+  assert.equal(starfarerApplicant(crew.soldiers[0], commander), null);
+  const record = localStarfarer(open, '  MERCER ');
+  assert.equal(record?.id, first.id);
+  assert.deepEqual(record?.traits, first.traits);
+  assert.equal(record?.birthplace, first.birthplace);
+  assert.equal(localCommandRecord(open, commander)?.active, 1);
+  assert.equal(localCommandRecord(open, commander)?.credits, board.credits);
+  assert.throws(() => show(action), /changed/);
+  for (let i = 0; i < 3; i++) board = show({ kind: 'hire', id: board.candidates[0]!.id, revision: board.revision });
+  assert.equal(board.credits, 0);
+  assert.throws(() => show({ kind: 'hire', id: board.candidates[0]!.id, revision: board.revision }), /enough Credits/);
+  const crewAtFour = saved();
+  data.set(primary, JSON.stringify({ ...crewAtFour, offers: 1, replacements: 1 }));
+  board = show();
+  for (const mode of ['offer', 'replacement'] as const)
+    board = show({ kind: 'hire', mode, id: board.candidates[0]!.id, revision: board.revision });
+  assert.deepEqual(
+    [board.credits, board.replacements, board.offers, board.active, board.candidates.length],
+    [0, 0, 0, 6, 6],
+  );
+  assert.deepEqual(saved().squad, crewAtFour.squad);
+  assert.equal(new Set(saved().guns.map((item) => item.id)).size, 6);
+  assert.deepEqual(show(undefined, midnight + day).active, 6);
+  assert.equal(localStarfarer(open, commander)?.id, first.id);
+});
+
+test('older saves keep their application order, unknown birthplaces, squad, account resources and unrelated extensions', () => {
+  const { data, pledge, show, saved } = storage();
+  const list = pledge();
+  show({ kind: 'hire', id: list.candidates[0]!.id, revision: list.revision });
+  const crew = saved();
+  delete crew.recruitDay;
+  for (const person of [...crew.candidates, ...crew.soldiers]) delete person.birthplace;
+  const file = JSON.stringify({ ...crew, custom: { inventory: 42 }, mastery: { Claret: 2 } });
+  data.clear();
+  data.set(legacy, file);
+  const opened = show(),
+    restored = saved();
+  assert.equal(opened.candidates[0]!.birthplace, 'Unrecorded');
+  assert.deepEqual(restored.candidates, crew.candidates);
+  assert.deepEqual(restored.soldiers, crew.soldiers);
+  assert.deepEqual(restored.squad, crew.squad);
+  assert.equal(restored.credits, crew.credits);
+  assert.deepEqual(restored.mastery, { Claret: 2 });
+  assert.deepEqual((restored as Roster & { custom: unknown }).custom, { inventory: 42 });
+  assert.equal(data.get(legacy), file);
+  assert.equal(data.get(primary + '.backup'), data.get(primary));
+  const tomorrow = show(undefined, midnight + day);
+  assert.equal(tomorrow.candidates.length, 6);
+  assert.ok(tomorrow.candidates.slice(-3).every((person) => person.birthplace !== 'Unrecorded'));
+});
+
+test('invalid identities, corrupt saves, stale approvals and failed storage leave the existing desk intact', () => {
+  const { open, data, pledge, show, saved } = storage();
+  const board = pledge(),
+    crew = saved();
+  const action = { kind: 'hire', id: board.candidates[1]!.id, revision: board.revision } as const;
+  assert.throws(
+    () =>
+      recruitDesk(
+        () => {
+          throw Error();
+        },
+        commander,
+        'Crimson',
+        midnight,
+        action,
+      ),
+    /storage/,
+  );
+  assert.throws(
+    () =>
+      recruitDesk(
+        () => ({
+          ...open(),
+          setItem: () => {
+            throw Error();
+          },
+        }),
+        commander,
+        'Crimson',
+        midnight,
+        action,
+      ),
+    /save/,
+  );
+  assert.deepEqual(saved(), crew);
+  data.set(primary, JSON.stringify({ ...crew, credits: 123 }));
+  assert.throws(() => show(action), /changed/);
+  assert.equal(saved().credits, 123);
+  data.set(primary, JSON.stringify(crew));
+  let reads = 0;
+  assert.throws(
+    () =>
+      recruitDesk(
+        () => ({ ...open(), getItem: (key) => (++reads === 1 ? open().getItem(key) : 'concurrent edit') }),
+        commander,
+        'Crimson',
+        midnight,
+        action,
+      ),
+    /changed/,
+  );
+  assert.deepEqual(saved(), crew);
+  for (const invalid of [
+    '{',
+    JSON.stringify({ ...crew, commander: 'Elsewhere' }),
+    JSON.stringify({ ...crew, candidates: [crew.candidates[0], crew.candidates[0]] }),
+    JSON.stringify({ ...crew, credits: -1 }),
+  ]) {
+    data.set(primary, invalid);
+    assert.throws(() => show(action), /unreadable/);
+    assert.equal(data.get(primary), invalid);
+  }
+  data.delete(primary);
+  assert.throws(() => show(), /unreadable/);
+  assert.equal(data.has(primary), false);
+});
+
+test('a permanent hire returns the temporary loan and its weapon, preserving the previous history', () => {
+  const { data, open, pledge, show, saved } = storage();
+  const list = pledge(),
+    id = list.candidates[0]!.id;
+  show({ kind: 'hire', id, revision: list.revision });
+  const crew = saved(),
+    person = crew.soldiers[0]!,
+    copy = crew.guns[0]!;
+  person.status = 'loan';
+  person.loan = true;
+  person.price = 0;
+  copy.loan = true;
+  copy.loanTo = id;
+  delete copy.issuedTo;
+  data.set(primary, JSON.stringify(crew));
+  const prior = show(),
+    regular = prior.candidates[0]!.id;
+  const hired = show({ kind: 'hire', id: regular, revision: prior.revision });
+  const after = saved();
+  assert.equal(hired.active, 1);
+  assert.equal(after.soldiers[0]!.status, 'retired');
+  assert.equal(after.soldiers[0]!.weapon, '');
+  assert.deepEqual(after.guns[0]!.history.slice(1), copy.history);
+  assert.deepEqual(after.squad, [regular]);
+  assert.equal(localStarfarer(open, commander)?.id, regular);
+});
+
+test('a full vessel never spends its last offer or assigns a ninth Starfarer', () => {
+  const { data, pledge, show, saved } = storage();
+  pledge();
+  data.set(primary, JSON.stringify({ ...saved(), credits: 800, offers: 1 }));
+  let board = show();
+  for (let i = 0; i < 8; i++) board = show({ kind: 'hire', revision: board.revision, id: board.candidates[0]!.id });
+  assert.equal(board.active, board.berths);
+  const before = data.get(primary);
+  assert.throws(
+    () => show({ kind: 'hire', mode: 'offer', revision: board.revision, id: board.candidates[0]!.id }),
+    /berths/,
+  );
+  assert.equal(data.get(primary), before);
+});
+
+test('an offline season with one pinned application advances the same serials as visiting every day', () => {
+  const { data, pledge, show, saved } = storage();
+  pledge();
+  data.set(primary, JSON.stringify({ ...saved(), credits: 500 }));
+  let board = show();
+  for (let i = 0; i < 5; i++) board = show({ kind: 'hire', revision: board.revision, id: board.candidates[0]!.id });
+  show({ kind: 'pin', revision: board.revision, id: board.candidates[0]!.id });
+  const before = data.get(primary)!;
+  for (let i = 1; i <= 125; i++) show(undefined, midnight + i * day);
+  const regular = saved();
+  data.set(primary, before);
+  show(undefined, midnight + 125 * day);
+  assert.deepEqual(saved(), regular);
+});

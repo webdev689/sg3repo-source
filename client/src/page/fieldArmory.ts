@@ -4,8 +4,18 @@ import { viewKey, type ArmoryChoice, type Foundry } from '../platform/armory.ts'
 import { plainText as text } from './starfarerService.ts';
 
 export interface Catalog {
-  founders: Record<Foundry, { arms: string[]; intrinsic: string }>;
-  types: { name: string; family: string; mag: number; damage: number; rpm: number; reload: number }[];
+  founders: Record<Foundry, { arms: string[]; intrinsic: string; rule: string; tech: string }>;
+  types: {
+    name: string;
+    family: string;
+    mag: number;
+    damage: number;
+    rpm: number;
+    range: number;
+    capacity: number;
+    reload: number;
+    note: string;
+  }[];
   icons: Record<string, string>;
 }
 let catalog: Promise<Catalog> | undefined;

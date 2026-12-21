@@ -4,10 +4,11 @@ import { deckSection, DECK_SECTIONS } from '../mission/keel/sections.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { Platform } from '../platform/platform.ts';
 import { freshPrefs } from '../platform/preferences.ts';
-import { deckTapped } from './homeRoute.ts';
+import { REF_SCREEN } from '../mission/scene/screen.ts';
+import { HomeRoute } from './homeRoute.ts';
 import type { Shell } from './shell.ts';
 import { BladeInput, controls, hear, Interaction } from './controls.ts';
-import { fileOf, key, shellAt, VIEW } from './shellForTests.ts';
+import { fileOf, key, padOf, pointer, shellAt, VIEW } from './shellForTests.ts';
 
 test('section names follow the deck from the normal spawn to the hangar rail in both directions', () => {
   const z = [-6.15, 0, 10, 20.3];
@@ -39,34 +40,172 @@ function deck() {
   return { shell, actions };
 }
 
-test('the deck consumes only events through E and still hears the pointer unlock', () => {
-  const { shell, actions } = deck();
-  const keys = ['E', 'Escape', 'W'].map((key): InputEvent => ({
-    kind: 'key',
-    code: '',
-    key,
-    down: true,
-    repeat: false,
-  }));
-  hear(shell, [...keys, { kind: 'lock', held: false }], { width: 960, height: 540, ratio: 1 }, () =>
-    actions.includes('e'),
-  );
-  assert.deepEqual(actions, ['e']);
+function trip(view = VIEW) {
+  const { shell, asked } = shellAt('orbit', { profile: fileOf({ cleared: true, save: 'orbit' }) });
+  let transfers = 0;
+  let pad: ReturnType<typeof padOf> | null = null;
+  const platform = {
+    view,
+    get pad() {
+      return pad;
+    },
+    menus() {},
+    sound: {
+      score(command: { action?: string }) {
+        if (command.action === 'transmit') transfers++;
+      },
+    },
+  } as unknown as Platform;
+  const home = new HomeRoute(platform, () => Promise.resolve({ canBoard: () => true, draw() {} }));
+  const step = (dt: number, ...events: InputEvent[]) => {
+    if (home.active) home.step(shell, dt, events);
+    else {
+      const rest = home.deckInput(shell, REF_SCREEN, dt, events);
+      if (!home.active) hear(shell, rest, view);
+    }
+  };
+  return {
+    home,
+    shell,
+    step,
+    asked,
+    transfers: () => transfers,
+    buttons: (pressed: number[] | null) => {
+      pad = pressed ? padOf(pressed) : null;
+    },
+  };
+}
+
+test('interacting on the deck and releasing pointer lock cannot land the player', () => {
+  const { shell, step, asked, transfers } = trip();
+  step(0, key('e'), key('e', false), { kind: 'lock', held: false });
+  controls(shell, padOf([0]));
+  step(3);
   assert.equal(shell.locked, false);
-  assert.equal(shell.pressed.size, 0);
+  assert.equal(asked.includes('land'), false);
+  assert.deepEqual(shell.take(), {});
+  assert.equal(transfers(), 0);
 });
 
-test('A and Start together transfer once and leave neither pause nor stick input on the deck', () => {
+test('A does not steal the Start button on the deck', () => {
   const { shell, actions } = deck();
-  const pad = {
-    standard: true,
-    buttons: [],
-    pressed: Array.from({ length: 16 }, (_value, i) => i === 0 || i === 9),
-    axes: [0, -1, 0, 0],
-  };
-  assert.equal(controls(shell, pad).z, 0);
-  controls(shell, pad);
-  assert.deepEqual(actions, ['e']);
+  controls(shell, padOf([0, 9]));
+  controls(shell, padOf([0, 9]));
+  assert.deepEqual(actions, ['pause']);
+});
+
+test('only a fresh full hold can transmat back, even across arrival and a whole second crossing', async () => {
+  const { step, home, transfers } = trip();
+  step(8, key('N'));
+  step(1.249);
+  step(0.01, key('n', false));
+  step(3, key('n', true, true));
+  assert.equal(transfers(), 0);
+  step(0, key('n'));
+  step(1.25);
+  assert.equal(transfers(), 1);
+  await Promise.resolve();
+  step(1.5);
+  step(2);
+  step(2.1);
+  step(3, key('n', true, true));
+  step(0, key('e'), key('Escape'));
+  step(3);
+  assert.ok(home.showsHome);
+  assert.equal(transfers(), 1);
+  step(0, key('n', false), key('n'));
+  step(1.25);
+  step(1.5);
+  step(2);
+  assert.equal(home.active, false);
+  step(3, key('n', true, true));
+  step(2);
+  assert.equal(transfers(), 2);
+  step(0, key('n', false), key('n'));
+  step(1.25);
+  assert.equal(transfers(), 3);
+});
+
+test('any interruption consumes a deck hold until N is pressed again', () => {
+  for (const event of [{ kind: 'blur' }, { kind: 'lock', held: true }, key('e'), key('Meta')] as const) {
+    const { step, transfers } = trip();
+    step(0, key('n'));
+    step(1);
+    step(0.25, event);
+    step(2, key('n', true, true));
+    assert.equal(transfers(), 0);
+  }
+  const { step, home, shell, transfers } = trip();
+  step(0, key('n'));
+  step(1);
+  home.shown(true);
+  home.shown(false);
+  step(3);
+  assert.equal(transfers(), 0);
+  step(0, key('n'));
+  step(1);
+  step(0.25, key('p'));
+  assert.equal(shell.route, 'paused');
+  step(3);
+  assert.equal(transfers(), 0);
+});
+
+test('a disconnected controller and a held Y across both arrivals require a release', async () => {
+  const { step, buttons, transfers, home } = trip();
+  buttons([3]);
+  step(0);
+  step(1.1);
+  buttons(null);
+  step(0.3);
+  buttons([3]);
+  step(0);
+  step(2);
+  assert.equal(transfers(), 0);
+  buttons([]);
+  step(0);
+  buttons([3]);
+  step(0);
+  step(1.25);
+  assert.equal(transfers(), 1);
+  await Promise.resolve();
+  step(1.5);
+  step(2);
+  step(2.1);
+  step(3);
+  assert.equal(transfers(), 1);
+  buttons([]);
+  step(0);
+  buttons([3]);
+  step(0);
+  step(1.25);
+  step(1.5);
+  step(2);
+  assert.equal(home.active, false);
+  step(0);
+  step(3);
+  assert.equal(transfers(), 2);
+});
+
+test('only an uninterrupted press inside the deck control can land by pointer', () => {
+  for (const type of ['mouse', 'touch']) {
+    const { step, transfers, shell } = trip();
+    shell.touchMode = type === 'touch';
+    const press = pointer('down', type, 680, 28);
+    const up = pointer('up', type, 680, 28);
+    step(0, press, up);
+    step(2);
+    step(0, press);
+    step(1);
+    step(
+      0.25,
+      type === 'touch' ? pointer('move', type, 480, 140) : { kind: 'move', x: 480, y: 140, dx: -200, dy: 112 },
+    );
+    step(2);
+    assert.equal(transfers(), 0);
+    step(0, up, press);
+    step(1.25);
+    assert.equal(transfers(), 1);
+  }
 });
 
 test('deck look settings affect only the camera stick, including before boarding', () => {
@@ -83,9 +222,11 @@ test('deck look settings affect only the camera stick, including before boarding
 
 test('the mobile deck target stays inside the safe area and clears the pause hit circle', () => {
   const screen = { width: 768, height: 432, safe: [12, 24, 0, 0] as const };
-  const platform = { view: { width: 1280, height: 720, ratio: 2 } } as Platform;
-  const tap = (x: number, y: number) =>
-    deckTapped(screen, platform, { kind: 'pointer', phase: 'down', id: 1, button: 0, type: 'touch', x, y });
+  const tap = (x: number, y: number) => {
+    const { home, shell } = trip({ width: 1280, height: 720, ratio: 2 });
+    shell.touchMode = true;
+    return home.deckInput(shell, screen, 0, [pointer('down', 'touch', x, y)]).length === 0;
+  };
   assert.equal(tap(576, 11), false);
   assert.equal(tap(576, 12.5), true);
   assert.equal(tap(576, 56.5), true);

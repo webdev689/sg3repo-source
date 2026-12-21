@@ -1,4 +1,5 @@
-// The mounted firearm supplies its roll. No roster lookups by name or weapon family.
+// The mounted firearm or a verified service record supplies the roll. Catalog
+// comparisons use the same dossier, but never synthesize rounds or active buffs.
 import { effectDetails, type WeaponEffect } from './weaponEffects.ts';
 import type { GunCarried } from '../platform/messages.ts';
 import { firearmArt } from './pauseInventory.ts';
@@ -18,22 +19,26 @@ export function mark(id: keyof typeof paths) {
 
 type Perk = { name: string; level: number; active: boolean; text: string; remaining: number };
 
-interface WeaponRecord {
+interface WeaponProgress {
   id: string;
-  faction: string;
-  family: string;
   rarity: string;
   tier: number;
   level: number;
   cap: number;
   xp: number;
   perLevel: number;
+  perks: readonly Perk[];
+}
+interface Intrinsic {
+  faction: string;
   intrinsic: string;
   rule: string;
+}
+interface WeaponRecord extends WeaponProgress, Intrinsic {
+  family: string;
   damage: number;
   range: number;
   reference: { damage: number; range: number; rpm: number; reload: number };
-  perks: readonly Perk[];
   effects?: readonly WeaponEffect[];
 }
 
@@ -74,37 +79,45 @@ function readings(data: GunReading) {
   const rpm = String(Math.round(data.rpm));
   const seconds = data.reloadSeconds.toFixed(2) + ' s';
   if (!record) return `<div class="sfNumbers sfBasic">${ammo}${stat('RPM', rpm)}${stat(timing, seconds)}</div>`;
-  const ref = record.reference;
-  return `<div class="sfNumbers">
- <div class="sfAmmo">${ammo}</div>
- <div class="sfMeters">
- ${meter('Damage', value(record.damage), record.damage / ref.damage, 'Damage per shot before range and target effects. Catalogue high ' + ref.damage)}
- ${meter('Range', value(record.range) + ' m', record.range / ref.range, 'Damage falloff starts at this distance. Catalogue high ' + ref.range + ' m')}
- ${meter('Fire rate', rpm + ' RPM', data.rpm / ref.rpm, 'Rounds per minute. Catalogue high ' + ref.rpm)}
- ${meter(timing + ' speed', seconds, ref.reload / data.reloadSeconds, 'Longer bars mean faster ' + timing.toLowerCase() + 's. Fastest base time ' + ref.reload.toFixed(2) + ' s')}
- </div></div>`;
+  return `<div class="sfNumbers"><div class="sfAmmo">${ammo}</div>
+    ${weaponMeters({ damage: record.damage, range: record.range, rpm: data.rpm, reload: data.reloadSeconds }, record.reference, timing)}</div>`;
 }
 
-function bay(data: GunReading, detail = false) {
-  const record = data.inspection;
-  const rank = record ? `<span class="sfGrade">${text(record.rarity)}</span><span>${text(record.family)}</span>` : '';
+type Base = WeaponRecord['reference'];
+export function weaponMeters(base: Base, ref: Base, timing: string) {
+  const rpm = String(Math.round(base.rpm));
+  const seconds = base.reload.toFixed(2) + ' s';
+  return ` <div class="sfMeters">
+ ${meter('Damage', value(base.damage), base.damage / ref.damage, 'Damage per shot before range and target effects. Catalogue high ' + ref.damage)}
+ ${meter('Range', value(base.range) + ' m', base.range / ref.range, 'Damage falloff starts at this distance. Catalogue high ' + ref.range + ' m')}
+ ${meter('Fire rate', rpm + ' RPM', base.rpm / ref.rpm, 'Rounds per minute. Catalogue high ' + ref.rpm)}
+ ${meter(timing + ' speed', seconds, ref.reload / base.reload, 'Longer bars mean faster ' + timing.toLowerCase() + 's. Fastest base time ' + ref.reload.toFixed(2) + ' s')}
+ </div>`;
+}
+
+function bay(weapon: string, record: WeaponProgress | null, family: string, detail = false, artwork?: string) {
+  const rank = record
+    ? `<span class="sfGrade">${text(record.rarity)}</span><span>${text(family)}</span>`
+    : family
+      ? `<span>${text(family)}</span>`
+      : '';
   const level = record ? `<b class="sfLevel">LV ${record.level}</b>` : '';
   const inspect =
     record && !detail
-      ? `<button class="sfGunOpen" type="button" id="sfGunOpen" aria-label="Inspect ${text(data.weapon)}" aria-haspopup="dialog" aria-controls="sfGunCard">${mark('focus')} Inspect</button>`
+      ? `<button class="sfGunOpen" type="button" id="sfGunOpen" aria-label="Inspect ${text(weapon)}" aria-haspopup="dialog" aria-controls="sfGunCard">${mark('focus')} Inspect</button>`
       : '';
-  return `<div class="sfGunTitle"><div><h2>${text(data.weapon)}</h2>${rank ? '<div class="sfMake">' + rank + '</div>' : ''}</div>${level}${inspect}</div>
- <div class="sfRack"><img ${detail ? '' : 'id="sfWeapon"'} data-weapon-art alt=""></div>`;
+  return `<div class="sfGunTitle"><div><h2>${text(weapon)}</h2>${rank ? '<div class="sfMake">' + rank + '</div>' : ''}</div>${level}${inspect}</div>
+ <div class="sfRack">${artwork ?? `<img ${detail ? '' : 'id="sfWeapon"'} data-weapon-art alt="">`}</div>`;
 }
 
 export function fieldWeapon(data: GunReading) {
-  return `<div class="sfWeapon${data.inspection ? ' sfLinked' : ''}" style="--grade:${ink[data.inspection?.tier ?? 0]}">${bay(data)}${readings(data)}</div>`;
+  return `<div class="sfWeapon${data.inspection ? ' sfLinked' : ''}" style="--grade:${ink[data.inspection?.tier ?? 0]}">${bay(data.weapon, data.inspection, data.inspection?.family ?? '')}${readings(data)}</div>`;
 }
 
 function progress(label: string, now: number, max: number, message: string) {
   return `<div class="sfAdvance" role="progressbar" aria-label="${text(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}" aria-valuetext="${text(message)}"><i style="width:${width(now / max)}"></i></div>`;
 }
-function weaponLevel(gun: WeaponRecord) {
+function weaponLevel(gun: WeaponProgress) {
   const capped = gun.level >= gun.cap;
   const count = capped ? 'Max level' : gun.xp + ' / ' + gun.perLevel + ' XP';
   const goal = capped ? 'Level ' + gun.cap : gun.perLevel - gun.xp + ' XP to level ' + (gun.level + 1);
@@ -113,7 +126,7 @@ function weaponLevel(gun: WeaponRecord) {
  <div><span>Level ${gun.level} / ${gun.cap}</span><strong>${goal}</strong></div></div>`;
 }
 
-function perkRow(perk: Perk, gun: WeaponRecord, next: boolean) {
+function perkRow(perk: Perk, gun: WeaponProgress, next: boolean) {
   const needed = perk.remaining + ' XP to unlock';
   const span = (perk.level - 1) * gun.perLevel;
   const track = next ? progress(perk.name, span - perk.remaining, span, needed) : '';
@@ -123,17 +136,14 @@ function perkRow(perk: Perk, gun: WeaponRecord, next: boolean) {
  <div class="sfPerkStatus"><span>${perk.active ? 'Unlocked' : 'Locked'}</span>${perk.active ? '' : '<strong>' + needed + '</strong>'}</div></div></li>`;
 }
 
-function perks(gun: WeaponRecord) {
+function perks(gun: WeaponProgress) {
   const first = gun.perks.find((perk) => !perk.active);
   const unlocked = gun.perks.filter((perk) => perk.active).length;
   const list = gun.perks.length
     ? `<ul>${gun.perks.map((perk) => perkRow(perk, gun, first === perk)).join('')}</ul>`
     : '<p class="sfNone">Common weapons have no perk slots.</p>';
-  return `<section class="sfPerks"><div class="sfIntrinsic">${factionGlyph(gun.faction)}
-  <div><small>${text(gun.faction)} · Intrinsic</small><h3>${text(gun.intrinsic)}</h3></div>
-  <p>${text(gun.rule)}</p></div>
-  <div class="sfPerksTitle"><h3>Weapon perks</h3><i></i>${gun.perks.length ? `<small>${unlocked} / ${gun.perks.length} unlocked</small>` : ''}</div>
-  ${list}</section>`;
+  return `  <div class="sfPerksTitle"><h3>Weapon perks</h3><i></i>${gun.perks.length ? `<small>${unlocked} / ${gun.perks.length} unlocked</small>` : ''}</div>
+  ${list}`;
 }
 
 function wrap(content: string, title = 'Weapon details') {
@@ -142,12 +152,49 @@ function wrap(content: string, title = 'Weapon details') {
   ${content}</dialog>`;
 }
 
+// Same bay, XP track, intrinsic and perk requirements for the Armory and Starfarer.
+export interface WeaponSheet extends Intrinsic {
+  name: string;
+  family: string;
+  numbers: string;
+  progress: WeaponProgress | null;
+  artwork?: string;
+  effects?: readonly WeaponEffect[];
+  frame?: { name: string; note: string; sights: readonly string[]; status: string };
+}
+export function weaponDossier(sheet: WeaponSheet) {
+  const { progress: gun, frame } = sheet;
+  const details = frame
+    ? `<div class="sfFrameInfo">
+  <div class="sfPerksTitle"><h3>${text(frame.name)}</h3><i></i><small>${text(frame.status)}</small></div>
+  <p>${text(frame.note)}</p><div class="sfGlass">${mark('focus')}<div><small>Sights</small>${text(frame.sights.join(' · '))}</div></div>
+  </div>`
+    : '';
+  const status = gun ? weaponLevel(gun) : '<p class="sfNoLink">No linked weapon XP record</p>';
+  return wrap(`<div class="sfDossier" style="--grade:${ink[gun?.tier ?? 0]}">
+  <section class="sfGunFile"><div class="sfWeapon">${bay(sheet.name, gun, sheet.family, true, sheet.artwork)}${sheet.numbers}</div>
+  ${status}${effectDetails(sheet.effects)}</section>
+  ${intrinsic(sheet, details, gun)}</div>`);
+}
+function intrinsic(maker: Intrinsic, details: string, gun: WeaponProgress | null) {
+  return `<section class="sfPerks"><div class="sfIntrinsic">${factionGlyph(maker.faction)}
+  <div><small>${text(maker.faction)} · Intrinsic</small><h3>${text(maker.intrinsic)}</h3></div>
+  <p>${text(maker.rule)}</p></div>
+  ${details}${gun ? perks(gun) : '<div class="sfPerksTitle"><h3>Weapon perks</h3><i></i></div><p class="sfNone">No linked perk record</p>'}</section>`;
+}
 export function weaponDialog(data: GunReading) {
   const gun = data.inspection;
   if (!gun) return '';
-  return wrap(`<div class="sfDossier" style="--grade:${ink[gun.tier]}">
-  <section class="sfGunFile"><div class="sfWeapon">${bay(data, true)}${readings(data)}</div>
-  ${weaponLevel(gun)}${effectDetails(gun.effects)}</section>${perks(gun)}</div>`);
+  return weaponDossier({
+    name: data.weapon,
+    family: gun.family,
+    faction: gun.faction,
+    intrinsic: gun.intrinsic,
+    rule: gun.rule,
+    numbers: readings(data),
+    progress: gun,
+    ...(gun.effects && { effects: gun.effects }),
+  });
 }
 
 // The tutorial sends an issued model with no armory copy ID. A different

@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { test } from 'node:test';
+import { ART } from '../platform/art.ts';
+import { districts, type EnvoyMenu } from '../platform/envoys.ts';
+import { counters, marketNames, type MarketId } from '../platform/market.ts';
+import { browseMarket, marketDesk } from '../platform/marketDesk.ts';
+import { vendorGreeting } from '../platform/marketStock.ts';
+import { factions } from '../platform/portrait/config.ts';
+import { recruitDesk } from '../platform/recruitDesk.ts';
+import { envoyStage } from './envoyPanel.ts';
+import { type Catalog } from './fieldArmory.ts';
+import { orderSummary, shelves, vendorLabel } from './marketPanel.ts';
+
+function visit(id: MarketId, localCrew = true): EnvoyMenu {
+  return {
+    index: counters.indexOf(id),
+    name: 'Seller <X>',
+    commander: 'Rook',
+    market: { id },
+    lines: ['Hello'],
+    localCrew,
+    steady: true,
+  };
+}
+test('market stalls use the staffed conversation view and the Armory never presents a starter rack', () => {
+  for (const id of counters) {
+    const stage = envoyStage(visit(id));
+    assert.ok(stage.includes(marketNames[id]));
+    assert.match(stage, /Seller &lt;X&gt;/);
+    assert.doesNotMatch(stage, /Recruitment|Faction envoy/);
+  }
+  const board = browseMarket('armory', undefined, 0);
+  for (const local of [true, false]) {
+    const locked = shelves(visit('armory', local), board, 0);
+    assert.match(locked, /Faction pledge required/);
+    for (const ward of districts) assert.ok(locked.includes(ward.name));
+    assert.doesNotMatch(locked, /mkGun|sfOpen|mkBuy|data-frame|data-item|grenade/i);
+  }
+});
+
+test('stock pages distinguish inspection, purchase, insufficient funds and owned products', () => {
+  const board = browseMarket('tailor', undefined, 0);
+  const offer = board.items[1]!;
+  assert.match(shelves(visit('tailor'), board, 1), /id="mkBuy"[^>]*disabled/);
+  assert.match(shelves(visit('tailor'), { ...board, credits: 100 }, 1), /id="mkBuy"[^>]*>Buy/);
+  assert.doesNotMatch(shelves(visit('tailor', false), board, 1), /id="mkBuy"/);
+  assert.doesNotMatch(shelves(visit('tailor'), { ...board, items: [{ ...offer, owned: 1 }] }, 0), /id="mkBuy"/);
+  const supply = shelves(visit('convenience'), browseMarket('convenience', undefined, 0), 0);
+  assert.match(supply, /Medpatch/);
+  assert.match(supply, /aria-controls="sfItemCard"/);
+  assert.match(supply, /id="sfItemCard"/);
+  assert.match(supply, /Pickup range/);
+  assert.match(supply, /By grade/);
+  assert.doesNotMatch(supply, /Blast radius|Max healing|sfGunCard/);
+  assert.doesNotMatch(supply, /Refresh/);
+});
+
+test('Ada offers grenades using the field artwork and never advertises firearms or a pledge', () => {
+  const board = browseMarket('black', undefined, 0);
+  const shelf = shelves(visit('black'), { ...board, credits: 100 }, 0);
+  assert.match(shelf, /Fragmentation grenade/);
+  assert.match(shelf, /class="pFrag"/);
+  assert.match(shelf, /id="mkBuy"/);
+  const details = shelf.split('id="sfItemCard"')[1]!;
+  assert.match(details, /class="sfDossier siSheet"/);
+  assert.match(details, /Blast radius/);
+  assert.match(details, /Unit price/);
+  assert.match(details, /In stores/);
+  assert.doesNotMatch(details, /mkBuy|data-pay|sfGunCard/);
+  assert.doesNotMatch(shelves(visit('black', false), board, 0), /In stores|mkBuy/);
+  assert.doesNotMatch(shelf, /mkGun|mkSealed|data-frame|data-item|Refresh/);
+});
+const stage = process.env['STARGRIM_REFERENCE'];
+test(
+  'each real pledge shows exactly its R5 models and both frames, from the rack through confirmation',
+  { skip: !stage },
+  () => {
+    const book = JSON.parse(readFileSync(resolve(stage!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
+    const models = Object.fromEntries(factions.map((foundry) => [foundry, book.founders[foundry].arms]));
+    const data = visit('armory');
+    for (const foundry of factions) {
+      const files = new Map<string, string>();
+      const open = () => ({
+        getItem: (k: string) => files.get(k) ?? null,
+        setItem: (k: string, value: string) => {
+          files.set(k, value);
+        },
+      });
+      const { revision } = recruitDesk(open, data.commander, foundry, 0);
+      recruitDesk(open, data.commander, foundry, 0, { kind: 'pledge', revision });
+      const seen = new Set<number>();
+      for (let day = 0; day < 10; day++) {
+        const board = marketDesk(open, data.commander, 'armory', models, day * 86400000);
+        assert.equal(board.items.length, 4);
+        assert.ok(vendorLabel('armory', board).includes(foundry));
+        const names = [board.items[0]!.item.name, board.items[2]!.item.name];
+        const line = vendorGreeting(
+          'armory',
+          board.items.map((offer) => offer.item),
+        );
+        assert.ok(line.includes(foundry) && names.every((name) => line.includes(name)));
+        for (const [i, offer] of board.items.entries()) {
+          const item = offer.item;
+          assert.ok(item.kind === 'weapon' && item.id === foundry);
+          const variant = item.variant;
+          const name = book.founders[foundry].arms[Math.floor(variant / 2)]!;
+          const rack = shelves(data, board, i, book);
+          assert.deepEqual(
+            [...rack.matchAll(/<b>([^<>]+)<\/b><\/button>/g)].map((match) => match[1]),
+            names,
+          );
+          assert.equal(rack.match(/data-frame=/g)?.length, 2);
+          assert.ok(rack.includes('data-frame="' + i + '" aria-pressed="true"'));
+          assert.match(rack, /<time>/);
+          assert.match(rack, /aria-controls="sfGunCard"/);
+          const details = rack.split('id="sfGunCard"')[1]!;
+          assert.match(details, /class="sfDossier"/);
+          assert.match(details, /Weapon perks/);
+          assert.match(details, /Sights/);
+          assert.match(details, /class="sfIntrinsic"/);
+          assert.doesNotMatch(details, /data-pay|id="mkBuy"|id="sfItemCard"/);
+          if (variant < 8) {
+            assert.match(details, /class="sfLevelTrack"/);
+            assert.match(details, /0 \/ 100 XP/);
+            assert.match(details, /Common weapons have no perk slots/);
+          } else assert.doesNotMatch(details, /sfLevelTrack|sfAdvance/);
+          assert.doesNotMatch(rack, /background-image:none/);
+          const order = orderSummary('armory', offer, board, book);
+          assert.ok(order.includes(name + ' · ' + book.types[variant]!.name));
+          assert.ok(order.includes(variant >= 8 ? 'personal collection' : 'crew armory'));
+          seen.add(variant);
+        }
+      }
+      assert.equal(seen.size, 10);
+    }
+  },
+);
