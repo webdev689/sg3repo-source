@@ -2,7 +2,7 @@
 //! kill order, effects, how many shots landed and the campaign's weapon selection.
 
 use super::{Item, Kind};
-use crate::tables::{Kind as Enemy, Step};
+use crate::tables::Kind as Enemy;
 
 // Cumulative cutoffs, in ten-thousandths. Each row improves every threshold,
 // Common through Legendary. The remaining tail is Isotope. The introduction
@@ -34,7 +34,7 @@ fn dice(alias: &str, base: u32) -> impl Fn(u32, u32) -> u32 {
 
 /// Normal enemies release at most one item. The Bulwark always releases credits
 /// and alloy, and keeps the better of two quality rolls if a kit drops.
-pub(super) fn items(alias: &str, stage: Step, base: u32, enemy: Enemy) -> [Option<Item>; 3] {
+pub(super) fn items(alias: &str, set_drops: &[(u32, usize)], base: u32, enemy: Enemy) -> [Option<Item>; 3] {
     let roll = dice(alias, base);
     let boss = enemy == Enemy::Bulwark;
     let sequence = (base % crate::haul::SLOTS) / 4;
@@ -50,16 +50,14 @@ pub(super) fn items(alias: &str, stage: Step, base: u32, enemy: Enemy) -> [Optio
         },
         _ => enemy == Enemy::Skitter,
     };
-    let lane = match (stage, sequence) {
-        (Step::Breach, 0) => 0,
-        (Step::Breach, 4) => 2,
-        (Step::Breach, 5) => 1,
-        _ => {
+    let lane = set_drops.iter().find(|&&(kill, _)| kill == sequence).map_or_else(
+        || {
             let thresholds = if light { [32, 42, 45] } else { [49, 71, 85] };
             let chance = roll(1, 100);
             thresholds.partition_point(|&threshold| threshold <= chance)
-        }
-    };
+        },
+        |&(_, lane)| lane,
+    );
     let credits = if boss {
         90 + roll(2, 31)
     } else if light {
@@ -83,16 +81,19 @@ pub(super) fn items(alias: &str, stage: Step, base: u32, enemy: Enemy) -> [Optio
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tables::Step;
+
+    const BREACH: &[(u32, usize)] = Step::Breach.stage().set_drops;
 
     #[test]
     fn retired_rolls_stay_empty_and_existing_drops_keep_their_ids() {
-        assert_eq!(items("Pilot", Step::Breach, 16, Enemy::Skitter), [None; 3]);
+        assert_eq!(items("Pilot", BREACH, 16, Enemy::Skitter), [None; 3]);
         assert_eq!(
-            items("Raum", Step::Breach, 16, Enemy::Skitter),
+            items("Raum", BREACH, 16, Enemy::Skitter),
             [None, None, Some(Item { id: 18, kind: Kind::Medkit, tier: 1, count: 1 })]
         );
         assert_eq!(
-            items("Pilot", Step::Boss, 0, Enemy::Bulwark),
+            items("Pilot", &[], 0, Enemy::Bulwark),
             [
                 Some(Item { id: 0, kind: Kind::Credits, tier: 0, count: 97 }),
                 Some(Item { id: 1, kind: Kind::Alloy, tier: 0, count: 7 }),
@@ -100,7 +101,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            items("Kestrel", Step::Boss, 0, Enemy::Bulwark)[2],
+            items("Kestrel", &[], 0, Enemy::Bulwark)[2],
             Some(Item { id: 2, kind: Kind::Medkit, tier: 0, count: 1 })
         );
     }

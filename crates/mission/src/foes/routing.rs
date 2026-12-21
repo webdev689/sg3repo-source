@@ -7,7 +7,7 @@ use crate::destruction::Bounds as Panel;
 use crate::maths::{hypot, max, min};
 use crate::navigation::{Bounds, Cell, Collider, Flow, Stream, TileMap, Travel};
 use crate::run::Run;
-use crate::tables::{Kind, Step};
+use crate::tables::Kind;
 use alloc::{boxed::Box, sync::Arc, vec::Vec};
 
 const SIDE: usize = 32;
@@ -187,7 +187,7 @@ impl Run {
             far = max(far, foe.z);
             active = true;
         }
-        if !active || matches!(self.step, Step::Strafe | Step::Extract) {
+        if !active || self.stage.strafe || self.stage.stand_down {
             self.routing = None;
             return;
         }

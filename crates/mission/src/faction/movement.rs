@@ -5,7 +5,6 @@ use super::{RAISE_RANGE, Rifle};
 use crate::maths::{clamp, hypot, max};
 use crate::parts::{Enemy, Status};
 use crate::run::Run;
-use crate::tables::Step;
 
 pub(crate) const RADIUS: f64 = 0.32;
 pub(crate) const WALK_PACE: f64 = 3.18;
@@ -65,18 +64,6 @@ impl Run {
         [dz * side - dx * 0.32, -dx * side - dz * 0.32]
     }
 
-    pub(crate) fn rally(&self) -> (f64, f64) {
-        if self.step == Step::Pad && !self.route.complete() {
-            if self.route.alerted[0] && !self.route.linked[0] {
-                return (-36., -114.);
-            }
-            if self.route.alerted[1] && !self.route.linked[1] {
-                return (34., -129.);
-            }
-        }
-        (0., -101.)
-    }
-
     pub(super) fn choose_course(&mut self, foe: &Enemy, gun: &mut Rifle, visible: bool) {
         let me = self.player;
         if visible {
@@ -132,7 +119,7 @@ impl Run {
     }
 
     pub(super) fn scatter_from_strafe(&self, foe: &mut Enemy, gun: &mut Rifle, dt: f64) {
-        if self.step == Step::Extract {
+        if self.stage.stand_down {
             pace(foe, Status::Idle);
             return;
         }
@@ -199,7 +186,7 @@ impl Run {
         }
         let run = if foe.fallout.limping() {
             1.47
-        } else if self.step == Step::Strafe {
+        } else if self.stage.strafe {
             STRAFE_PACE
         } else {
             WALK_PACE

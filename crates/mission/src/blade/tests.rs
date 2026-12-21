@@ -11,6 +11,7 @@ fn range() -> Run {
     profile.starter = Some(Gun::Crimson);
     let mut run = Run::new(profile, None, Options::default(), 17);
     run.step = Step::Pad;
+    run.stage = Step::Pad.stage();
     run.gun = Some(Gun::Crimson);
     run.load(Gun::Crimson, 24);
     run.reset_player(-105., 0.);

@@ -5,7 +5,7 @@ use crate::json::Writer;
 use crate::maths::{hypot, max, min};
 use crate::parts::{Enemy, Status};
 use crate::run::Run;
-use crate::tables::{Gun, Kind, Step};
+use crate::tables::{Gun, Kind};
 
 mod deployment;
 mod movement;
@@ -228,7 +228,7 @@ impl Run {
         }
         gun.think -= dt;
         gun.suppressed = max(0., gun.suppressed - dt);
-        if self.step == Step::Strafe || self.step == Step::Extract {
+        if self.stage.strafe || self.stage.stand_down {
             if foe.status == Status::Attack {
                 gun.lower(foe, 0.);
             }

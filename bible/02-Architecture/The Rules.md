@@ -3,6 +3,7 @@ type: system
 status: live
 code:
   - crates/rules/src/lib.rs
+  - crates/mission/src/stage.rs
   - crates/door/src/lib.rs
   - crates/xtask/src/wasm.rs
   - shared/doors.ts
@@ -22,6 +23,9 @@ same to the bit wherever they run, so the room never has to correct a prediction
 - `mission::json::Fingerprint` is FNV-1a over the state as the mission writes it, each number by its eight
   little-endian bytes rather than its digits: what the mission pins its agreement's run to. The rules crate builds
   without the standard library and depends on nothing.
+- A mission tells the shared systems what it wants through its stage (`mission::stage::Stage`), which the run
+  carries and each step of the mission sets. A system reads the stage and never asks which step the run is at
+  ([[The Intro Stays Contained, and Its Systems Carry Over]]).
 - Each crate that steps builds without the standard library and depends on `libm` for its maths, with its `arch`
   feature off, so every target takes the same software path. Each is pure: no clock, no random number, nothing of
   the platform.

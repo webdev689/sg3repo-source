@@ -53,6 +53,8 @@ code:
   - client/src/game/homeRoute.ts
   - crates/mission/src/commands.rs
   - crates/mission/src/tick.rs
+  - crates/mission/src/script.rs
+  - crates/mission/src/bounds.rs
   - client/src/page/menu.ts
   - tools/stargrim/derive.py
   - crates/mission/src/brood.rs

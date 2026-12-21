@@ -1,13 +1,13 @@
 //! A shot: logic.js's `shoot()`, what it can strike (`target(e)`: the Bulwark's organs where its sprite shows them and
 //! its armour, its brood's pods, the pressure cells by `cellRay(m, p)`), and `rupture(m)`, a cell's blast.
 
+use crate::bounds::half;
 use crate::events::Command;
 use crate::foes::{bulwark_point, bulwark_sites};
 use crate::maths::{angle, clamp, ease, hypot, max, min, mix, unit};
 use crate::parts::{Action, Echo, Enemy, HitKind, Player, Pod, Rage, Stain, Status, Trace, Wound};
 use crate::run::Run;
 use crate::tables::{BULWARK_ASPECT, Gun, Kind, LOCK, STORES, Store};
-use crate::tick::half;
 
 /// What a shot would strike of an enemy or a pod: how deep along the look, the Bulwark's organ, whether armour turns
 /// it, and where it lands, where the target's pose fixes that.
