@@ -148,7 +148,6 @@ name = "mission"
 version = "0.0.0"
 dependencies = [
  "libm",
- "navmesh",
  "rules",
 ]
 
@@ -195,13 +194,6 @@ dependencies = [
  "indexmap",
  "rustc-hash",
  "thiserror",
-]
-
-[[package]]
-name = "navmesh"
-version = "0.0.0"
-dependencies = [
- "libm",
 ]
 
 [[package]]
