@@ -50,6 +50,40 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       ...every('plasma', 12.6, 17, 0.32),
     ],
   },
+  // One music giving way to another, at the times the threat music holds a fight after its last contact: 3.25 s in the
+  // wreck and 6.4 s on the flats (client/src/game/threatMusic.ts).
+  ambush: {
+    seconds: 34,
+    at: [[0, cue('signal')], [8.5, cue('hunt')], ...every('plasma', 9, 17, 0.32), [20.3, cue('signal')]],
+  },
+  passage: {
+    seconds: 34,
+    at: [[0, cue('pumps')], [7.3, cue('hunt')], ...every('plasma', 8, 14, 0.32), [17.3, cue('pumps')]],
+  },
+  flats: {
+    seconds: 52,
+    at: [
+      [0, cue('sky')],
+      [10.5, cue('siege')],
+      ...every('plasma', 11, 17, 0.32),
+      [23.4, cue('sky')],
+      [29.1, cue('siege')],
+      ...every('plasma', 29.5, 35, 0.32),
+      [41.4, cue('sky')],
+    ],
+  },
+  bulwark: {
+    seconds: 46,
+    at: [
+      [0, cue('hunt')],
+      [9.7, cue('bulwark')],
+      [13, effect('bwWindup')],
+      [14, effect('bwSlam')],
+      ...every('plasma', 16, 26, 0.32),
+      [27, effect('bwDeath')],
+      [31.4, cue('release')],
+    ],
+  },
 };
 
 /** Each effect the rules and the score name, but the soldiers' falls and Fletcher's pass, which play by their own
