@@ -1,0 +1,56 @@
+---
+type: procedure
+code:
+  - tools/sound/bench.ts
+  - tools/sound/figures.json
+  - tools/sound/figures.test.ts
+  - tools/sound/fingerprint.ts
+  - tools/sound/measure.ts
+  - tools/sound/moments.ts
+---
+# Changing a Sound
+
+How a change to what the player hears ships
+([[A Sound Change Is Heard Before It Ships, and Its Loudness Is Measured]]): measured, heard by the owner before and
+after, and one change at a time. Ported from No Shores' measuring of its music.
+
+## The measure
+
+`STARGRIM_REFERENCE=<staged builds> node tools/sound/measure.ts [mp3 folder]` opens the sound bench
+(`tools/sound/bench.ts`) in headless Chromium through the dev server, which serves the art from the staged builds. The
+bench plays each moment of `tools/sound/moments.ts` with the game's own sound code on an offline clock, so a moment
+sounds and measures the same on any machine, in about half a minute for all of them:
+
+- **opening**: the film's score and then its title loop, as the film plays it, 168 s.
+- **title**: the game's title theme, 40 s.
+- **walk**: the wreck, walking, 20 s.
+- **fight**: the hunt, running, the Crimson firing, its reload, and firing again, 20 s.
+- **effects**: each effect the rules send, alone, 4 s each: but the soldiers' falls and Fletcher's pass, which play by
+  their own paths, and the armory's, which play from its own art.
+
+It writes `tools/sound/figures.json`: each one's peak, its loudness and its loudness each second, and each effect's
+peak and loudest 50 ms, all in dBFS; and, given a folder, an MP3 of each. Two runs write the same figures.
+
+It needs Chromium with Playwright and `ffmpeg` on the machine, and the staged builds
+([[Checking the Stargrim Builds]]). The owner's Freesound picks are not in the builds: they are fetched from the art's
+Worker into the staged builds' `freesound/` folder, each checked against its hash in `art.ts`.
+
+## The check
+
+`tools/sound/figures.test.ts`, in `npm test`, fails when:
+
+- **the sound changed and was not measured again.** The figures carry a fingerprint of the bench's code and each file
+  it imports in turn, their comments left out, and of the art table's line for each file it loaded.
+- **anything measured reaches full scale**, or an effect is silent.
+
+CI has no art, so it cannot measure: a change that fails the check is measured on a machine with the staged builds.
+
+## A change
+
+1. Change only the sounds the owner named.
+2. Measure `main` into a folder `before`, and the change into `after`. The figures' diff shows what moved.
+3. Claude makes a listening page on claude.ai: each moment that changed, before and after.
+4. The change ships only once the owner picks it, with its figures.
+
+A pull request from ChatGPT or another session that changes the sound fails the check until it is measured, and then
+goes through the same listening page.
