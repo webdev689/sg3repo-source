@@ -142,7 +142,6 @@ export class Shell {
     while (count < this.acts.length && fits(count + 1)) count++;
     const acts = this.acts.splice(0, count);
     const taken = {
-      ...this.bladeInput.take(this),
       ...(this.triggerTap && this.playable() && { fire: true }),
       ...(this.playable() && this.interaction.takeRelease() && { interact: false }),
       ...(this.look && { look: this.look }),

@@ -32,7 +32,7 @@ const controls = [
   ['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item'],
   ['Throw armed beacon', 'Q', 'D-pad up', 'Cast'],
   ['Fire / Aim', 'Click / RMB', 'RT / LT', 'Fire / Aim'],
-  ['Quick cut', 'B', 'Tap B', 'Quick cut'],
+  ['Melee attack', 'B', 'Tap B', 'Quick cut / Strike'],
   ['Draw / Sheathe blade', 'Z', 'Hold B', 'Draw blade / Sheathe'],
   ['Reload', 'R', 'X', 'R'],
   ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],

@@ -72,6 +72,7 @@ impl Move {
         match self {
             Self::Cross => Self::Return,
             Self::Return => Self::Rising,
+            Self::Rising => Self::Heavy,
             _ => Self::Cross,
         }
     }
@@ -101,7 +102,6 @@ pub(crate) struct Blade {
     last: Option<(Move, f64)>,
     settling: bool,
     fire: bool,
-    aim: bool,
 }
 
 impl Blade {
@@ -137,7 +137,6 @@ impl Blade {
         }
         // The room fingerprints the held edges as well as the current pose.
         out.flag("fire", self.fire);
-        out.flag("aim", self.aim);
         out.close("}");
     }
 }
@@ -146,9 +145,10 @@ impl Run {
     /// While a pack occupies the back slot, the firearm may dip for Quick but cannot be stowed.
     pub(crate) fn blade_command(&mut self, command: Command) -> bool {
         let cut = match command {
+            // The one attack: a quick cut from the sheath, else what the moment calls for.
             Command::Quick => {
                 if self.blade.drawn {
-                    Move::Cross
+                    self.attack(self.sprint)
                 } else {
                     Move::Quick
                 }
@@ -160,9 +160,6 @@ impl Run {
                     Move::Draw
                 }
             }
-            Command::Heavy => Move::Heavy,
-            Command::Lunge => Move::Lunge,
-            Command::Plunge => Move::Plunge,
             Command::Crouch | Command::Jump | Command::CancelOrbital => return false,
             Command::Use if self.blade.swing.is_none() => return false,
             _ => return self.blade.active(),
@@ -175,6 +172,16 @@ impl Run {
             self.request_cut(cut);
         }
         true
+    }
+
+    /// The attack the moment calls for: a plunge from the air, a lunge `charging` (a forward sprint with breath to
+    /// spare), else the chain's next strike, which `start_cut` picks: cross, return, rising, then the heavy.
+    fn attack(&self, charging: bool) -> Move {
+        match self.player.motion.kind {
+            Travel::Jump | Travel::Fall | Travel::Boost => Move::Plunge,
+            Travel::Ground if charging && !self.player.tired => Move::Lunge,
+            _ => Move::Cross,
+        }
     }
 
     fn request_cut(&mut self, cut: Move) {
@@ -205,8 +212,6 @@ impl Run {
         }
         if cut == Move::Draw {
             self.blade.drawn = true;
-            // The iron sights being held as the player draws are not a heavy slash.
-            self.blade.aim = self.aim > 0.;
         }
         self.disarm();
         self.cancel_burst();
@@ -228,20 +233,11 @@ impl Run {
             self.blade.last = None;
             self.blade.settling = false;
         }
-        if self.blade.drawn {
-            if held.aim && !self.blade.aim {
-                self.request_cut(Move::Heavy);
-            } else if held.fire && !self.blade.fire {
-                let cut = match self.player.motion.kind {
-                    Travel::Jump | Travel::Fall | Travel::Boost => Move::Plunge,
-                    Travel::Ground if held.sprint && held.z > 0.35 && !self.player.tired => Move::Lunge,
-                    _ => Move::Cross,
-                };
-                self.request_cut(cut);
-            }
+        if self.blade.drawn && held.fire && !self.blade.fire {
+            let cut = self.attack(held.sprint && held.z > 0.35);
+            self.request_cut(cut);
         }
         self.blade.fire = held.fire;
-        self.blade.aim = held.aim;
         let Some(mut swing) = self.blade.swing else { return };
         let phase = swing.phase(self.t);
         let cut = swing.cut;
@@ -264,7 +260,7 @@ impl Run {
             self.blade = Blade::default();
         } else {
             self.blade.swing = None;
-            if matches!(cut, Move::Cross | Move::Return) {
+            if matches!(cut, Move::Cross | Move::Return | Move::Rising) {
                 self.blade.last = Some((cut, self.t));
                 self.blade.settling = swing.link_out == Some(true);
             }

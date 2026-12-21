@@ -37,7 +37,7 @@ export const touchButtons = () => {
     (movement.kind === 'jump' || movement.kind === 'fall');
   const jump = ledge > 1.35 ? 'CLIMB' : ledge > 0 ? 'MANTLE' : boost ? 'BOOST' : 'JUMP';
   arr.push([jump, 609, 302, 25, ' '], [movement?.low ? 'STAND' : run.sprint ? 'SLIDE' : 'LOW', 538, 351, 22, 'c']);
-  if (run.blade?.drawn) arr.push([strikeLabel(run), 689, 302, 31, 'fire'], ['HEAVY', 713, 231, 22, 'aim']);
+  if (run.blade?.drawn) arr.push([strikeLabel(run), 689, 302, 31, 'fire']);
   else if (run.gun) arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim'], ['R', 639, 353, 20, 'r']);
   if (!run.blade?.drawn && (run.ammo.Gatling ?? null) !== null) arr.push(['SWAP', 589, 351, 20, 'x']);
   const cast =

@@ -8,7 +8,7 @@ import { rescueStep } from './rescueGuide.ts';
 import { fragClock } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
-type Target = 'b' | 'z' | 'l' | 'n' | 'heavy' | 'm' | 'i' | 'p' | ' ' | null;
+type Target = 'b' | 'z' | 'm' | 'i' | 'p' | ' ' | null;
 type File = Pick<Profile, 'drill' | 'practice' | 'boostPack' | 'haul'>;
 type BladeState = Pick<Run, 'step' | 'gun' | 'action' | 'p' | 'rescue' | 'blade' | 'sprint'>;
 type StripState = BladeState &
@@ -87,15 +87,7 @@ export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode, or
   if (!orbitalsOpen && bladeAvailable(run)) {
     const toggle = touch ? '' : pad ? 'HOLD B' : 'Z';
     if (run.blade?.drawn) {
-      if (!touch) {
-        const strike = pad ? strikeLabel(run) : 'STRIKE';
-        add(pad ? 'RT' : 'J', strike, C.gold, strike === 'PLUNGE' ? 'n' : strike === 'LUNGE' ? 'l' : 'b');
-        add(pad ? 'LT' : 'K', 'HEAVY', C.gold, 'heavy');
-      }
-      if (!pad) {
-        add(touch ? '' : 'L', 'LUNGE', C.gold, 'l');
-        add(touch ? '' : 'N', 'PLUNGE', C.gold, 'n');
-      }
+      add(touch ? '' : 'B', strikeLabel(run), C.gold, 'b');
       add(toggle, 'SHEATHE', C.gold, 'z');
     } else {
       add(touch ? '' : 'B', 'QUICK CUT', C.gold, 'b');

@@ -48,7 +48,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - Two players in one room, or a full one; boarding the Iron Vow with others; a real phone or GPU ([[Performance]] is
   measured with a software GPU).
 - In play: the levelled effects ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the
-  flight over Raum's new sound, and the lighter firing shake.
+  flight over Raum's new sound, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and
+  riflemen who hold their distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.
 - Whether a resize as Sol Court loads can leave it blank (read in `game/homeRoute.ts`, not reproduced); and whether the
   throw drill's trauma and director effects show at the wreck's height.
