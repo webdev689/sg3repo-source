@@ -27,6 +27,9 @@ sounds and measures the same on any machine, in about half a minute for all of t
 - **survey**, **gallery**, **vault**, **bridge**, **sky**: each place's room and music, past the music's end, 45 s; the
   survey with what the camera passes, as `game/surveyTrack.ts` follows it.
 - **fight**: the hunt, running, the Crimson firing, its reload, and firing again, 20 s.
+- **ambush**, **passage**, **flats**, **bulwark**: one music giving way to another, 34 to 52 s: a fight in the wreck and
+  the quiet after it, the same from the pumps' own piece, the sky and two skirmishes, and the Bulwark from the fight
+  before it to its death.
 - **effects**: each effect the rules send, alone, 4 s each: but the soldiers' falls and Fletcher's pass, which play by
   their own paths, and the armory's, which play from its own art.
 
