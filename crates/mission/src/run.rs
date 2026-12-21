@@ -9,7 +9,7 @@ use crate::parts::{
     Thrown, Trace,
 };
 use crate::profile::Profile;
-use crate::tables::{Fallen, Gun, Kind, LOST_TEAM, Step};
+use crate::tables::{Gun, Kind, Step};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -216,7 +216,7 @@ impl Run {
     #[must_use]
     pub fn at_title(saved: Option<Profile>, options: Options, seed: u32) -> Self {
         let mut run = Self::new(Profile::new_file(), saved, options, seed);
-        run.enter(Step::Title);
+        run.enter(crate::steps::START);
         run
     }
 
@@ -268,25 +268,11 @@ impl Run {
         hypot(&[x - self.player.x, z - self.player.z])
     }
 
-    /// The first press at a body collects its tag. A second, deliberate press
-    /// down the hall can play the copy. Keep in sync with client mission/records.ts.
-    #[must_use]
-    pub fn read_tag(&self) -> Option<&'static Fallen> {
-        if !matches!(self.step, Step::Survivors | Step::Vault | Step::Breach) {
-            return None;
-        }
-        let recovered = |member: &Fallen| self.profile.tags & (1 << (member.id - 1)) != 0;
-        if let Some(here) = LOST_TEAM.iter().find(|member| self.near(member.x, member.z) < 5.0) {
-            return (!recovered(here) && self.near(here.x, here.z) < 2.72).then_some(here);
-        }
-        LOST_TEAM.iter().find(|member| recovered(member) && self.near(member.x, member.z) < 12.0)
-    }
-
     /// `com(text, dur, who)`: a line of dialogue.
     pub(crate) fn com(&mut self, text: String, dur: f64, who: &str) {
         let said = [who, " · ", &text].concat();
         self.note = Some(Note { who: who.into(), text, end: self.t + dur, born: self.t, tag: None });
-        if who == "Venn" && self.step != Step::Meeting {
+        if who == "Venn" && !self.stage.in_person {
             self.sound("comm");
         }
         self.events.push(Event::Announce { text: said });

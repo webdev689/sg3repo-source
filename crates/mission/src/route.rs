@@ -5,7 +5,7 @@
 use crate::json::Writer;
 use crate::maths::{max, min};
 use crate::run::Run;
-use crate::tables::{Kind, Step};
+use crate::tables::{Fallen, Kind, LOST_TEAM, Step};
 
 /// The walkable openings in the search gallery. The arcs at each end sit beyond the usable floor.
 pub(crate) fn bay(z: f64) -> Option<(f64, f64)> {
@@ -67,6 +67,20 @@ impl Route {
 }
 
 impl Run {
+    /// The first press at a body collects its tag. A second, deliberate press
+    /// down the hall can play the copy. Keep in sync with client mission/records.ts.
+    #[must_use]
+    pub fn read_tag(&self) -> Option<&'static Fallen> {
+        if !matches!(self.step, Step::Survivors | Step::Vault | Step::Breach) {
+            return None;
+        }
+        let recovered = |member: &Fallen| self.profile.tags & (1 << (member.id - 1)) != 0;
+        if let Some(here) = LOST_TEAM.iter().find(|member| self.near(member.x, member.z) < 5.0) {
+            return (!recovered(here) && self.near(here.x, here.z) < 2.72).then_some(here);
+        }
+        LOST_TEAM.iter().find(|member| recovered(member) && self.near(member.x, member.z) < 12.0)
+    }
+
     pub(crate) fn route_clear(&self) -> bool {
         self.route.complete() && !self.host.iter().any(|enemy| enemy.hp > 0.0)
     }

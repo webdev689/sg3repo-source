@@ -7,13 +7,38 @@ use crate::maths::max;
 use crate::parts::{Action, Look, Ordnance, Status};
 use crate::profile::{Profile, path_starter, valid_alias};
 use crate::run::Run;
-use crate::tables::{FACTION_KEYS, Gun, Kind, LOOK_OPTIONS, Step};
+use crate::tables::{CHECKPOINTS, FACTION_KEYS, Gun, Kind, LOOK_OPTIONS, Step};
 use alloc::borrow::ToOwned;
 
 /// Where a run starts: the title.
 pub(crate) const START: Step = Step::Title;
 /// Where a death returns the player before the first checkpoint: the search.
 pub(crate) const FIRST_RESPAWN: Step = Step::Search;
+/// Where a new file is saved: the survey.
+pub(crate) const NEW_FILE: Step = Step::Survey;
+
+/// The checkpoint a save names, if it names one.
+pub(crate) fn saved_at(name: &str) -> Option<Step> {
+    Step::named(name).filter(|step| CHECKPOINTS.contains(step))
+}
+
+/// Where a read file resumes: a cleared file in orbit; one saved in orbit, or past the armoury without a weapon, at
+/// the history; any other at its checkpoint.
+pub(crate) fn resumed(save: Step, cleared: bool, armed: bool) -> Step {
+    let unarmed = !armed && save.checkpoint().is_some_and(|index| index > 2);
+    if cleared {
+        Step::Orbit
+    } else if save == Step::Orbit || unarmed {
+        Step::History
+    } else {
+        save
+    }
+}
+
+/// Whether a file saved at `save` was saved in the field, where its haul holds what it carried.
+pub(crate) fn in_field(save: Step) -> bool {
+    save.combat() || save == Step::Search
+}
 
 impl Run {
     /// `mount(file, step)`: a fresh run of `profile` at `step`, as the shell makes one. The settings, the saved file,

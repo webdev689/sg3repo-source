@@ -2,9 +2,9 @@
 //! it shares with the tick, `liveFrag()` and `canFrag()`.
 
 use crate::events::Command;
-use crate::parts::{Action, Ordnance};
+use crate::parts::Action;
 use crate::run::Run;
-use crate::tables::{FRAG_FUSE, Gun, Step};
+use crate::tables::{FRAG_FUSE, Gun};
 
 impl Run {
     /// `command(k)`.
@@ -12,22 +12,10 @@ impl Run {
         if self.paused || self.dead {
             return;
         }
-        if command == Command::Skip && self.step.reel().is_some() {
-            match self.step {
-                Step::Awaken => {
-                    self.sound("awakeCut");
-                    self.advance();
-                }
-                Step::Radio => {
-                    self.note = None;
-                    self.enter(Step::Search);
-                }
-                Step::Meeting => self.finish(),
-                _ => self.advance(),
-            }
+        if command == Command::Skip && self.skip_film() {
             return;
         }
-        if !self.step.manual() {
+        if !self.stage.play {
             return;
         }
         if self.rescuing() {
@@ -118,30 +106,7 @@ impl Run {
             }
             return true;
         }
-        let thrown = self.thrown.map(|thrown| self.near(thrown.x, thrown.z));
-        if self.step == Step::Search && self.near(0.0, 294.0) < 2.65 {
-            self.gun = self.profile.starter;
-            if let Some(starter) = self.profile.starter {
-                self.issue_primary(starter);
-            }
-            self.sound("equip");
-            self.pose(Action::Equip);
-            self.enter(Step::Breach);
-        } else if self.step == Step::Heavy && thrown.is_some_and(|near| near < 2.8) {
-            self.blade = crate::blade::Blade::default();
-            self.cancel_burst();
-            self.gun = Some(Gun::Gatling);
-            self.load(Gun::Gatling, 72);
-            self.ordnance = Ordnance::Spent;
-            self.pose(Action::Equip);
-            self.sound("equip");
-            self.thrown = None;
-            self.enter(if self.profile.drill { Step::Throw } else { Step::Vault });
-        } else if self.step == Step::Pad && self.route_clear() && self.near(0.0, -101.0) < 3.45 {
-            self.enter(Step::Siege);
-        } else if self.step == Step::Extract && self.near(0.0, -101.0) < 2.38 {
-            self.enter(Step::Transit);
-        }
+        self.use_place();
         false
     }
 
