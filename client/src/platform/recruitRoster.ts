@@ -2,9 +2,9 @@
 // in sync with studio/crew/roster-base.ts and the standard issue in weapons.ts.
 import { districts } from './envoys.ts';
 import { fieldFrag } from './market.ts';
-import type { factions } from './portrait/config.ts';
+import { factions, starfarerLook } from './portrait/config.ts';
 import { biography, callKey, portraitSeed, roll } from './recruitIdentity.ts';
-import { rankNames } from './serviceRank.ts';
+import { rankForService, rankNames } from './serviceRank.ts';
 
 export type RecruitFaction = (typeof factions)[number];
 export type RecruitPayment = 'credits' | 'offer' | 'replacement';
@@ -100,18 +100,25 @@ export function newRoster(commander: string): Roster {
   };
 }
 
-function draw(crew: Roster): Applicant {
+const searchTeam = new Set(['Hale', 'Iles', 'Okafor', 'Reyes', 'Venn']);
+
+function draw(crew: Roster, stream?: string): Applicant {
   if (!crew.faction) throw Error('Choose a faction before recruiting.');
   const serial = ++crew.serial;
-  const key = JSON.stringify([crew.seed, crew.commander, crew.faction, serial]);
+  const key = stream ?? JSON.stringify([crew.seed, crew.commander, crew.faction, serial]);
   const id = 's' + Math.floor(roll(key, 'id') * word).toString(36) + '-' + serial.toString(36);
   const people = [...crew.candidates, ...crew.soldiers];
   const taken = new Set(people.map((person) => callKey(person.call)));
+  if (stream) {
+    for (const name of searchTeam) taken.add(callKey(name));
+    taken.add(callKey(crew.commander));
+  }
   const bio = biography(
     key,
     taken,
     new Set(people.map((person) => person.name)),
     new Set(crew.candidates.map((person) => person.job)),
+    stream ? searchTeam : undefined,
   );
   const visible = people.filter((person) => person.status !== 'retired' && person.status !== 'dead');
   const pick = (prefix: string, count = 6) => prefix + (1 + Math.floor(roll(key, prefix) * count));
@@ -172,6 +179,30 @@ function draw(crew: Roster): Applicant {
   };
 }
 
+export interface OpeningService {
+  readonly seed: number;
+  readonly points: number;
+  /** The room's personal tally excludes the support strafe. Earlier saves omit it. */
+  readonly kills?: number;
+}
+
+/** The survivor is already serving. Their old uniform is independent of a
+ * future pledge, which will change insignia but never their face or ID. */
+export function openingRecruit(commander: string, { seed, points, kills = 0 }: OpeningService): Applicant {
+  const stream = JSON.stringify(['The Hollow Orbit', seed]);
+  const crew = newRoster(commander);
+  crew.faction = factions[Math.floor(roll(stream, 'uniform') * factions.length)]!;
+  const person = draw(crew, stream);
+  // The search team wears unmarked fatigues. Reserve the shared helmet
+  // slot and exclude the officer's service cap in both portrait atlases.
+  person.seed = portraitSeed(person.seed, [0], (candidate) => starfarerLook(candidate, person.faction)?.headset !== 1);
+  person.status = 'active';
+  person.points = points;
+  person.kills = kills;
+  person.rank = rankNames[rankForService(points)];
+  return person;
+}
+
 function fill(crew: Roster) {
   while (crew.candidates.length < group) crew.candidates.push(draw(crew));
 }
@@ -199,8 +230,18 @@ function advance(crew: Roster, days: number) {
   for (let i = skip; i < days; i++) rotate(crew);
 }
 
-export function preview(crew: Roster, faction: RecruitFaction, day: number): Roster {
-  const list = { ...crew, faction, pinned: '', candidates: [], serial: 0, recruitDay: day };
+export function preview(crew: Roster, faction: RecruitFaction, day: number, service?: OpeningService): Roster {
+  const list: Roster = { ...crew, faction, pinned: '', candidates: [], serial: 0, recruitDay: day };
+  if (service && !crew.faction) {
+    const person = openingRecruit(crew.commander, service);
+    person.faction = faction;
+    person.firstMission = person.latestMission = 'The Hollow Orbit';
+    person.missions = 1;
+    person.record = ['Recovered from The Hollow Orbit.'];
+    list.serial = person.serial;
+    list.soldiers = [person];
+    list.squad = [person.id];
+  }
   fill(list);
   advance(list, day);
   return list;
@@ -246,6 +287,22 @@ function storeGun(crew: Roster, type: number, history: string, issuedTo?: string
     ...(issuedTo && { issuedTo }),
   });
   return id;
+}
+
+/** Commit only after explicit pledge. Previewing other factions never
+ * allocates a firearm, spends a credit or touches an existing crew. */
+export function pledge(crew: Roster, faction: RecruitFaction, day: number, now: number, service?: OpeningService) {
+  if (crew.faction) throw Error('Your faction pledge is permanent.');
+  const list = preview(crew, faction, day, service);
+  const survivor = list.soldiers[0];
+  if (survivor) {
+    // The Court receives a survivor only from a cleared campaign. A failed
+    // aid attempt is not a rescue, and the intro has no settled combat XP.
+    survivor.enlistedAt = now;
+    list.guns = [...crew.guns];
+    issue(list, survivor);
+  }
+  return list;
 }
 
 function issue(crew: Roster, person: Applicant) {

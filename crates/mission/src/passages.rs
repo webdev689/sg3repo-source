@@ -217,6 +217,9 @@ impl crate::Run {
         if !matches!(self.step, Search | Breach | Survivors) || self.profile.drill {
             return;
         }
+        if self.step == Search {
+            self.reveal_mounts(dt);
+        }
         let z = self.player.z;
         // The crane releases first. The impact belongs to the frame the load
         // reaches the deck, even if the pilot stopped or turned away.
@@ -237,11 +240,25 @@ impl crate::Run {
             self.fall_at = Some(self.t);
             self.panned("wireSnap", self.pan(-11.65, 9.));
         }
-        if self.step == Search && before > 303. && z <= 303. {
+        // Let the recruit see the runners. They cross when the new opening is entered,
+        // not while the player is still outside the opaque seal looking for a charge.
+        let sightline = if self.has_rack() { crate::maze::SEAL.z } else { 303. };
+        if self.step == Search && before > sightline && z <= sightline {
             self.scout_at = Some(self.t);
             self.scouts();
         }
+        // Put the Flicker in position while the bend still hides the specimen aisle.
+        // The warning waits until the pilot can see the glass.
+        if self.step == Survivors && before > 169. && (136.0..=169.0).contains(&z) {
+            self.stage_specimen();
+        }
+        if self.step == Survivors && before > 155. && (136.0..=155.0).contains(&z) {
+            self.specimen_contact();
+        }
         if self.step == Survivors && before > 84. && z <= 84. {
+            // Two bends beyond the gallery, a bypassed Flicker cannot count
+            // against the archive clear. Leaving it behind earns no kill or drop.
+            self.host.retain(|foe| foe.flicker.is_none() || foe.hp <= 0.);
             self.sentries();
         }
         for &(at, name, side) in &[

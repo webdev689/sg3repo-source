@@ -19,8 +19,14 @@ function carrier(gun: string, armory?: ArmoryState) {
   const sight = arm?.sight ?? 0;
   warmActor(gun, arm);
   selectView(name, sight);
+  return mountedIcon(name, sight) ?? pickups[gun];
+}
+
+// The wall displays all available guns. Reading a side view must not switch
+// the active hands or kick off a first-person atlas decode for every slot.
+export function mountedIcon(name: string, sight: number) {
   const icon = firearmIcon(name, sight);
-  if (!icon) return pickups[gun];
+  if (!icon) return;
   const existing = carriers.get(icon);
   if (existing) return existing;
   const ctx = page(128, 56, true);

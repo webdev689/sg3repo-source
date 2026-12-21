@@ -248,3 +248,30 @@ test('the boost beacon fits the suit directly and restores the fitted pack from 
   restored.tick({ acts: ['jump'] });
   assert.equal(restored.state()?.p.motion?.kind, 'boost');
 });
+
+test('a registry confirmation crosses WebAssembly and the saved pan resumes with the same recruit', () => {
+  const intro = { seed: 0xffffffff, vessel: '', livery: 0, commander: false, rack: 8 };
+  const kit = { foundry: 'Dorset', variant: 8, sight: 0 };
+  const game = fresh({ version: 3, save: 'commission', alias: 'Kestrel', starter: 'Dorset', armory: kit, intro });
+  function cross(mission: Mission) {
+    mission.tick({ acts: ['begin'] });
+    for (let tick = 0; tick < 160 && mission.state()?.step === 'crossing'; tick++) mission.tick();
+  }
+  cross(game);
+  assert.equal(game.state()?.step, 'commission');
+  const commission = { name: "Moth's Wake", livery: 3 };
+  game.tick({ acts: [{ commission }] });
+  const second = fresh(game.state()?.saved);
+  cross(second);
+  assert.equal(second.state()?.step, 'boarding');
+  for (let i = 0; i < 380; i++) second.tick();
+  assert.equal(second.state()?.step, 'create');
+  const look = { ...second.profile()!.look, hair: 3, face: 1 };
+  second.tick({ acts: [{ look }] });
+  assert.equal(second.state()?.step, 'history');
+  second.tick({ acts: [{ history: { origin: 6, path: 1 } }] });
+  assert.equal(second.state()?.step, 'meeting');
+  assert.deepEqual(second.state()?.saved?.intro, { ...intro, vessel: commission.name, livery: 3, commander: true });
+  assert.deepEqual(second.state()?.saved?.armory, kit);
+  assert.equal(second.profile()?.look.hair, 3);
+});

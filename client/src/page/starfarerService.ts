@@ -7,6 +7,7 @@ export const plainText = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 export interface Readings extends PortraitCondition {
+  readonly fieldTeam?: string;
   stamina: number;
   maxStamina?: number;
   lowHp?: boolean;

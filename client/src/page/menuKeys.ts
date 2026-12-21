@@ -13,7 +13,7 @@ import { flippedVolume } from '../platform/preferences.ts';
 /** The open menu, as its keys and pad work it. */
 export interface Panel {
   readonly panel: HTMLElement;
-  /** The menu open: `account`, `policy`, `create`, `history`, `paused`, `clear`, `defeat` or `complete`. */
+  /** The open form, panel or confirmation dialog. */
   readonly route: string;
   /** The pause menu's tab shown. */
   readonly pauseTab: number;
@@ -208,7 +208,7 @@ export function flipMute(menu: Panel): boolean {
 
 /** A key pressed in the record. */
 export function recordKeys(menu: Panel, event: KeyboardEvent): void {
-  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
   // Chrome's autofill sends a keydown with no key.
   const key = event.key ?? '';
   const target = event.target as HTMLElement;
@@ -238,7 +238,12 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
     return;
   }
   const typed = (target as HTMLInputElement).type;
-  if (key === 'Tab') {
+  // Up and Down traverse the registry even when the name has focus. Keep
+  // horizontal arrows for editing and composition keys with the keyboard.
+  if (menu.route === 'commission' && target.id === 'hullName' && (key === 'ArrowUp' || key === 'ArrowDown')) {
+    stop();
+    recordMove(menu, key);
+  } else if (key === 'Tab') {
     const list = recordNodes(menu.panel).filter((node) => node.tabIndex !== -1);
     if (list.length) {
       const to = tabFrom(list.indexOf(target), list.length, event.shiftKey);

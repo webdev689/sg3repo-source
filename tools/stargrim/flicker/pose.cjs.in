@@ -1,0 +1,187 @@
+'use strict';
+// Flicker v3. The joint solvers and base poses are from the shared Husk v3 rig.
+const { pose: basePose, falls, ease, ramp, pulse, blend, armIK, articulateBody, hinge } = require('./base.cjs');
+const { add, mul, unit, lerp, clamp } = require('./pixel.cjs');
+const { PI, min, cos, sin } = Math;
+// The radius and ulna of each host carry half of a single crystal lens.
+// Flex the elbows separately. Both channels share the same axis at lock.
+function pose(id, t, g) {
+  const dead = !!falls[id] || id === 'death',
+    fire = id === 'fire',
+    charge = id === 'charge',
+    vent = id === 'recover',
+    shift = id === 'shift',
+    stun = id === 'stun' || id === 'hurt';
+  const aim = charge ? ramp(0.02, 0.65, t) : fire ? 1 : vent ? 1 - ramp(0.09, 0.76, t) : 0;
+  const heat = charge ? ramp(0.11, 0.98, t) : fire ? 1 : vent ? 1 - ramp(0, 0.88, t) : 0;
+  // Leading shoulder takes the load first. After lock only the recoil
+  // spring moves. Let the two wrists release a few frames apart.
+  const shock = fire ? pulse(0, 0.12, 0.62, t) + 0.15 * pulse(0.5, 0.66, 0.94, t) : 0;
+  const listen = id === 'listen' ? pulse(0, 0.26, 1, t) : 0;
+  const snap = id === 'listen' ? pulse(0.48, 0.55, 0.68, t) : 0;
+  const echo = id === 'listen' ? pulse(0.65, 0.71, 0.87, t) : 0;
+  const lead = charge ? pulse(0, 0.17, 0.52, t) : 0;
+  const brace = charge ? pulse(0.41, 0.6, 0.8, t) : 0;
+  const flinch = fire ? sin(t * 5 * PI) * sin(PI * t) ** 2 : 0;
+  const cast = shift ? pulse(0, 0.21, 0.47, t) : 0;
+  const land = shift ? pulse(0.58, 0.84, 1, t) : 0;
+  const flash = shift ? pulse(0.1, 0.39, 0.91, t) : 0;
+  const fold = shift ? pulse(0, 0.44, 1, t) : 0;
+  const slack = vent ? pulse(0.15, 0.64, 1, t) : 0;
+  const impact = stun ? pulse(0, 0.16, 0.66, t) : 0;
+  const jitter = stun ? sin(31 * t) * pulse(0.1, 0.51, 0.79, t) : 0;
+  const mode = dead || ['walk', 'idle', 'sniff', 'screech', 'twitch'].includes(id) ? id : 'idle';
+  const b = basePose(mode, mode === id ? t : 0, g),
+    s = g.side;
+  let m = b;
+  if (!dead && mode === 'idle') {
+    const hip = add(b.hip, [
+      s * (1.1 * aim + 1.7 * fold + 1.5 * jitter),
+      -1.7 * aim - 6.7 * fold - 2.9 * slack - 1.5 * shock - 2 * impact,
+      -0.6 * aim - 2.8 * shock - 2.8 * impact - 2 * fold,
+    ]);
+    hip[0] += s * (1.29 * lead + 1.38 * listen - 2.38 * cast + 2.01 * land - 0.52 * brace);
+    hip[1] += -2.42 * lead - 1.49 * brace - 3.3 * cast - 3.74 * land + 3.57 * flash - 1.56 * listen;
+    hip[2] += -1.52 * lead + 0.72 * brace + 1.77 * land - 1.2 * listen - 0.41 * flinch;
+    const lean =
+      0.1 +
+      0.1 * lead -
+      0.19 * listen +
+      0.21 * snap -
+      0.09 * brace +
+      0.14 * land +
+      0.035 * b.phase +
+      0.08 * aim -
+      0.22 * shock +
+      0.48 * fold +
+      0.37 * slack -
+      0.44 * impact;
+    const turn = s * (1.7 * aim - 2 * impact + 3 * fold + 3.4 * lead - 2.6 * brace - 2.3 * listen + 1.8 * snap);
+    m = articulateBody(
+      b,
+      hip,
+      b.pitch + lean,
+      b.roll + s * (0.05 * aim + 0.18 * slack + 0.2 * impact + 0.1 * fold),
+      -0.8 + turn,
+      [
+        s * (0.6 * sin(b.angle) + 1.1 * jitter),
+        -0.75 * b.phase + 1.32 * aim + 2 * shock - 1.3 * slack,
+        1.2 + 0.9 * aim,
+      ],
+      0,
+      1.6 * aim,
+    );
+    m.nod = 0.035 + 0.047 * cos(b.angle) + 0.14 * fold - 0.34 * impact - 0.21 * shock + 0.26 * slack - 0.08 * aim;
+    m.cant =
+      0.08 * s +
+      0.09 * sin(b.angle + 0.3) +
+      s * (0.28 * impact + 0.21 * slack + 0.29 * listen - 0.56 * snap - 0.27 * echo - 0.16 * brace);
+    m.nod += 0.17 * lead - 0.33 * listen + 0.12 * echo + 0.05 * flinch;
+    m.head = add(m.head, [
+      s * (1.2 * listen - 2.8 * snap + 1.11 * cast),
+      0.76 * listen - 0.87 * snap + 0.41 * flinch,
+      0.81 * brace + 1.47 * snap,
+    ]);
+    m.gape += 0.39 * listen + 0.19 * snap + 0.58 * shock;
+    if (shift)
+      for (const l of m.limbs) {
+        // Lift the trailing foot through transit and plant it on the arrival beat.
+        const lift = l.main ? flash : pulse(0.14, 0.47, 0.82, t);
+        l.ankle = add(l.ankle, [l.r * 1.92 * lift, 5.66 * lift, (l.main ? 3.91 : -6.52) * lift]);
+        l.stance = lift < 0.05;
+        l.toe += 0.58 * lift;
+        l.knee = hinge(l.socket, l.ankle, [0.1 * l.r, -0.02, 1], 12.28);
+      }
+  }
+  m.listen = listen;
+  m.surge = shock + 0.22 * echo;
+  m.conduct = charge ? ramp(0.01, 0.8, t) : fire ? 1 : vent ? 1 - ramp(0.01, 0.9, t) : 0;
+  m.charge = heat;
+  m.aim = aim;
+  if (!dead) {
+    m.heat =
+      0.36 +
+      0.16 * b.phase +
+      0.94 * heat +
+      0.42 * fold +
+      0.41 * flash +
+      0.4 * impact +
+      0.26 * clamp(b.gape - 0.6) +
+      0.24 * listen +
+      0.54 * snap +
+      0.36 * echo;
+    const swing = m.move ? sin(m.angle) : 0;
+    for (const l of m.limbs) {
+      const { shoulder: a, r, main } = l;
+      const heave = 1.6 * b.phase + 1.15 * cos(2 * b.angle + r) * swing;
+      let target = add(a, [
+        r * ((main ? 5.5 : 3.5) + 1.5 * b.phase + 2 * fold),
+        -15.8 + (main ? 3.2 : -0.76) + heave + 6 * fold + 4 * impact,
+        5.4 + (main ? 5.6 : -1.43) - r * swing * 5.7 + 3 * fold,
+      ]);
+      if (id === 'screech' || id === 'sniff' || id === 'twitch')
+        target = lerp(target, l.wrist, clamp(0.23 + b.gape * 0.51));
+      target = add(target, [
+        r * (3.4 * lead + 1.71 * listen + 1.44 * land),
+        lead * (main ? 4.1 : -0.78) + 2.8 * snap + listen * (main ? 5.3 : -1.12),
+        main ? 2.9 * lead + 3.9 * listen : -1.76 * lead,
+      ]);
+      const join = add(m.sh, [
+        r * (3.12 + 1.06 * brace),
+        -3.1 + r * s * 0.59 + shock * 1.6 + 0.28 * flinch,
+        16.69 - 3.47 * shock - 1.47 * brace,
+      ]);
+      const delay = charge && !main ? ease(aim ** 1.69) : vent && main ? 1 - ramp(0.18, 0.89, t) : aim;
+      armIK(l, lerp(target, join, delay), 0.57 * delay + 0.21 * fold);
+      const hang = unit([
+        r * (0.23 + 0.18 * lead - 0.19 * flash),
+        -(main ? 0.57 : 0.89) + 0.24 * fold + 0.31 * listen,
+        0.34 + (main ? 0.76 : 0) + 0.24 * fold,
+      ]);
+      l.aim = unit(lerp(hang, [0, 0.01, 0.999], delay));
+      l.hand = add(l.wrist, mul(l.aim, 4));
+    }
+  }
+  m.bore = lerp(...m.limbs.map((l) => add(l.hand, mul(l.aim, 13.3))), 0.5);
+  if (dead || ['screech', 'twitch', 'sniff'].includes(id)) {
+    const frames = id === 'reach' ? 72 : id === 'buckle' ? 56 : 48;
+    const weight = dead ? ease((t * (frames - 1)) / 3) : ease(min(t, 1 - t) * 6.6);
+    if (weight < 1) return blendPose(pose('idle', 0, g), m, weight);
+  }
+  return m;
+}
+
+// Match the old Husk gestures and fatal clips to the lower shoulders and
+// forward crown. A cut is made on frame three, after the blend has settled.
+function blendPose(a, b, t) {
+  const c = { ...b };
+  for (const key of ['sh', 'neck', 'head', 'hip', 'bore']) c[key] = lerp(a[key], b[key], t);
+  for (const key of [
+    'listen',
+    'surge',
+    'conduct',
+    'angle',
+    'pitch',
+    'roll',
+    'cant',
+    'nod',
+    'gape',
+    'heat',
+    'phase',
+    'aim',
+    'charge',
+  ]) {
+    c[key] = blend(a[key] || 0, b[key] || 0, t);
+  }
+  c.along = (...args) => lerp(a.along(...args), b.along(...args), t);
+  c.limbs = b.limbs.map((l, i) => {
+    const n = { ...l };
+    for (const key of ['socket', 'ankle', 'knee', 'shoulder', 'elbow', 'hand', 'wrist', 'aim'])
+      n[key] = lerp(a.limbs[i][key], l[key], t);
+    n.aim = unit(n.aim);
+    return n;
+  });
+  return c;
+}
+
+module.exports = { pose, blendPose };

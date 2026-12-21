@@ -26,10 +26,11 @@ export function starfarerPanel(person: Starfarer | null, run: Readings, footer =
   if (!person)
     return `<article class="pPane pCard sfAbsent"><div class="pHead"><div><h4>Starfarer</h4><h2>Unassigned</h2></div>${meters}</div><div class="pDock"></div>${footer}</article>`;
   const { call, rank, birthplace } = person;
+  const body = run.fieldTeam ? 'data-field-actor' : 'data-star="body"';
   return `<article class="pPane pCard sfProfile">
  <div class="sfHero"><div class="pHead"><span class="sfMini"><canvas data-star="portrait" aria-hidden="true"></canvas></span>
  <div><h4>${rank}</h4><h2 title="${plainText(call)}">${plainText(call)}</h2></div>${meters}</div>${experience(person)}</div>
- <div class="pDock"><span class="sfPennant" aria-hidden="true">${factionGlyph(person.faction)}</span><canvas class="sfBody" data-star="body" aria-label="${plainText(person.name)}"></canvas></div>
+ <div class="pDock"><span class="sfPennant" aria-hidden="true">${run.fieldTeam ? crest : factionGlyph(person.faction)}</span><canvas class="sfBody" ${body} aria-label="${plainText(person.name)}"></canvas></div>
  <div class="sfInspect"><div class="sfOrigin"><div><small>Birthplace</small><b>${plainText(birthplace)}</b></div>
  <button id="sfOpen" type="button" aria-haspopup="dialog" aria-controls="sfCard" aria-label="View Starfarer ID and traits">${idIcon} View ID</button></div>${conditionSummary(person, run)}</div>
  ${footer}</article>`;
@@ -42,8 +43,9 @@ export const badgePaths = [
   'M2 11h5l3-7 4 14 3-7h5',
   'M13 2 5 13h6l-1 7 9-12h-6z',
 ];
-export function identityCard(person: Starfarer, run?: Readings): string {
+export function identityCard(person: Starfarer, run?: Readings, assignment = run?.fieldTeam): string {
   const { call, rank, name, id, birthplace, job, faction, personality, missions, kills, rescues } = person;
+  const emblem = assignment ? crest : factionGlyph(faction);
   const traits = person.traits
     .map(
       (
@@ -59,8 +61,8 @@ export function identityCard(person: Starfarer, run?: Readings): string {
  ${inspectionTitle('sf', 'Starfarer ID', idIcon)}
  <div class="sfSpread">
  <section class="sfPaper" aria-label="Service record">
- <div class="sfSeal">${factionGlyph(faction)}<div><small>Faction</small><strong>${plainText(faction)}</strong></div><span class="sfSerial">${plainText(id)}</span></div>
- <div class="sfIdentity"><span class="sfWatermark" aria-hidden="true">${factionGlyph(faction)}</span><div class="sfPhoto"><canvas data-star="portrait" aria-label="${plainText(name)}"></canvas></div>
+ <div class="sfSeal">${emblem}<div><small>${assignment ? 'Assignment' : 'Faction'}</small><strong>${plainText(assignment ?? faction)}</strong></div><span class="sfSerial">${plainText(id)}</span></div>
+ <div class="sfIdentity"><span class="sfWatermark" aria-hidden="true">${emblem}</span><div class="sfPhoto"><canvas data-star="portrait" aria-label="${plainText(name)}"></canvas></div>
  <div class="sfName"><small>${rank}</small><h2>${plainText(call)}</h2><b>${plainText(name)}</b></div></div>
  ${experience(person)}
  <div class="sfInfo">${field('Birthplace', birthplace)}${field('Former trade', job)}${field('Personality', personality)}</div>

@@ -105,3 +105,25 @@ test('the relay reveal stays clear until a real lock or impact, then the fight r
   assert.equal(music.update(state(10, { step: 'strafe' })), undefined);
   assert.equal(music.update(state(12, { step: 'extract' })), 'sky');
 });
+
+test('the field wake and bridge editor keep the music and ambience of the room they are in', () => {
+  const music = new ThreatMusic();
+  const profile = { intro: { seed: 3, commander: false, livery: 0, vessel: 'Wake' } } as MissionState['profile'];
+  for (const [step, cue] of [
+    ['wake', 'wreck'],
+    ['eyes', 'wreck'],
+    ['radio', 'signal'],
+    ['transit', 'arrival'],
+    ['commission', 'arrival'],
+    ['boarding', 'arrival'],
+    ['create', 'arrival'],
+    ['history', 'arrival'],
+    ['create', 'arrival'],
+    ['meeting', 'aftermath'],
+  ] as const) {
+    music.update(state(0, { step, profile }));
+    assert.equal(music.scene(step), cue);
+  }
+  music.update(state(0, { step: 'create' }));
+  assert.equal(music.scene('create'), 'identity');
+});

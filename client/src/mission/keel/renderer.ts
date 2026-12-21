@@ -13,6 +13,8 @@ export interface Ship {
   groups: readonly Group[];
   buffer: ArrayBuffer;
   texture: ImageData;
+  /** Changed material slots, including the two-pixel gutter. Consumed on upload. */
+  updates?: readonly { x: number; y: number; image: ImageData }[];
 }
 
 /** Draws `scene` from `cam`, fitted out as `state`, into `target`, at the target's size. */
@@ -111,17 +113,21 @@ export async function gpuRenderer(device: GPUDevice, format: GPUTextureFormat, s
       const spun = bind(scenePass, { buffer: spunView }, atlas.createView(), nearest);
       item = { vbo, atlas, image: scene.texture, plain, spun };
       cache.set(scene.buffer, item);
-      upload(item);
+      upload(item.atlas, scene.texture);
     } else if (item.image !== scene.texture) {
       item.image = scene.texture;
-      upload(item);
+      upload(item.atlas, scene.texture);
+    }
+    if (scene.updates) {
+      for (const { x, y, image } of scene.updates) upload(item.atlas, image, x, y);
+      delete scene.updates;
     }
     return item;
   }
-  function upload({ atlas, image }: Held) {
+  function upload(atlas: GPUTexture, image: ImageData, x = 0, y = 0) {
     // The first row in the byte stream is the top row of the atlas.
     const { width, height, data } = image;
-    device.queue.writeTexture({ texture: atlas }, data, { bytesPerRow: width * 4 }, { width, height });
+    device.queue.writeTexture({ texture: atlas, origin: [x, y] }, data, { bytesPerRow: width * 4 }, { width, height });
   }
 
   let targets: Targets | null = null;
@@ -185,6 +191,7 @@ export async function gpuRenderer(device: GPUDevice, format: GPUTextureFormat, s
         depthStoreOp: 'discard',
       },
     });
+    if (cam.preview) run.setViewport(0, h / 4, w / 2, h / 2, 0, 1);
     run.setPipeline(scenePass);
     run.setVertexBuffer(0, item.vbo);
     for (const g of scene.groups) {

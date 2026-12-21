@@ -49,8 +49,9 @@ impl Run {
             (x, clamp(z, APRON_FAR, apron_limit(x)))
         } else {
             let end = match self.step {
-                // The closed pressure lock, not the approach to the rifle, stops the search.
+                // The intake, the shear weld and the pressure lock each open independently.
                 Step::Search if in_bay => 426.55,
+                Step::Search if self.rack_closed() => crate::maze::SEAL.z + 0.55,
                 Step::Search => 284.55,
                 _ if beacon => -52.9,
                 Step::Throw => -13.4,

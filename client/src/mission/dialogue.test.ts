@@ -490,3 +490,22 @@ test('a wrist interruption does not revive the same tag when the room changes', 
   const after = sample('survivors', 0, 1, 0, { note: copy, t: 140.2, p: { x: 0, z: 190 } });
   assert.equal(d.read(after, false).note, null);
 });
+
+test('the gallery warning reaches the caption and voice once, even across a wrist interruption', () => {
+  const radio = new OrbitDialogue();
+  const note = { who: 'Venn', text: 'Flicker! Sidestep when the line goes solid.', born: 107, end: 111, tag: null };
+  const state = (age: number) =>
+    sample('survivors', age, 0, 0, {
+      p: { x: 8, z: 150 },
+      host: [{ kind: 'husk', flicker: { state: 'listen' } }],
+      note,
+    });
+  assert.equal(radio.read(state(6), false).note, null);
+  const warning = radio.read(state(7), false);
+  assert.deepEqual(warning.note, note);
+  assert.equal(warning.say, 'Venn · ' + note.text);
+  assert.equal(radio.read(state(8), true).note, null);
+  assert.deepEqual(radio.read(state(9), false), { note, say: '' });
+  assert.equal(radio.read(state(11), false).note, null);
+  assert.match(radio.read(sample('survivors', 25), false).say, /Two recorders/);
+});

@@ -12,6 +12,7 @@ import { mark } from './weaponInspection.ts';
 import { commanderPreview, line, symbol } from './pauseInventory.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { idIcon, inspectionTitle, plainText as text } from './starfarerCard.ts';
+import { DEFAULT_VESSEL } from '../platform/vesselName.ts';
 import { stageOf } from '../platform/introStage.ts';
 
 export interface CommandView {
@@ -44,13 +45,13 @@ function banner(title: string, label: string, faction: string | null) {
     <div><small>${label}</small><h2>${text(title)}</h2></div></div>`;
 }
 
-function heading(view: CommandView) {
+function heading(view: CommandView, anonymous = false) {
   const profile = view.profile;
   return `<article class="pPane pCard ccProfile">
    <div class="sfHero"><div class="pHead"><span class="ccMini">${face(view)}</span>
    <div><h4>${titleCaption(view.titles)}</h4><h2 data-alias></h2></div>${symbol(2)}</div>
    ${profile ? commanderExperience(view.progress) : ''}</div>
-   ${commanderPreview(!profile)}
+   ${commanderPreview(!profile, anonymous)}
    <div class="sfOrigin"><div><small>Family origin</small><b>${profile ? (originList[profile.origin] ?? 'Unknown') : 'Unknown'}</b></div>
    ${profile ? `<button id="ccOpen" aria-haspopup="dialog" aria-controls="ccCard" type="button">${idIcon} View ID</button>` : ''}</div>
    </article>`;
@@ -98,14 +99,14 @@ function campaign(run: Paused, profile: CommandView['profile'], bank?: CommandBa
     run.social?.place === 'space'
       ? 'Sol Court'
       : stageOf(run.step).screen === 'debrief' || stageOf(run.step).screen === 'hub'
-        ? 'Iron Vow'
+        ? (run.vesselName ?? DEFAULT_VESSEL)
         : 'Raum';
   const checkpoint = run.drill ? 'Throw drill' : run.practice ? 'Practice' : (recordActions[run.save] ?? location);
   return `${line('Campaign record', bank ? balances(null, bank) : '')}
     <div class="ccPlate">${banner(location, 'Location', null)}
     <div class="ccMission"><div><small>Checkpoint</small><h3>${text(checkpoint)}</h3></div><div><small>Team tags</small><h3>${stampMask(run.tags)} / 3</h3></div></div></div>
     ${line('Personal history')}
-    <div class="ccLatest"><p>${profile ? memoryOf(profile, []).memory : 'Recover your field record.'}</p></div>`;
+    <div class="ccLatest"><p>${profile ? memoryOf(profile) : run.anonymous ? 'Meet your commander aboard the ship.' : 'Recover your field record.'}</p></div>`;
 }
 
 export function commanderPanel(view: CommandView, run?: Paused) {
@@ -115,7 +116,7 @@ export function commanderPanel(view: CommandView, run?: Paused) {
     : run
       ? campaign(run, view.profile, bank)
       : '<p>No command record available.</p>';
-  return heading(view) + `<article class="pPane ccSummary">${body}</article>`;
+  return heading(view, run?.anonymous) + `<article class="pPane ccSummary">${body}</article>`;
 }
 
 function reportCard(entry: CommandReport, number: number) {
@@ -144,7 +145,7 @@ export function commanderDialogs(view: CommandView) {
     ${commanderExperience(view.progress, true)}
     <div class="sfInfo"><div><small>Family origin</small><b>${originList[profile.origin] ?? 'Unknown'}</b></div>
     <div><small>Shelter or faith</small><b>${historyList[profile.path] ?? 'Unknown'}</b></div></div>
-    <blockquote>${memoryOf(profile, []).memory}</blockquote>
+    <blockquote>${memoryOf(profile)}</blockquote>
    </div>${profile.look ? dressingRoom(profile.look, !!view.canDress, view.titles) : ''}</div>${collection(view.banner)}</dialog>`
     : '';
   const log = list.length

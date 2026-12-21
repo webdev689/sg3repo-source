@@ -16,7 +16,6 @@ use alloc::{vec, vec::Vec};
 /// Keep the balance tied to the three independent rails on the meter.
 pub const BULWARK_HEALTH: [f64; 3] = [33.0, 33.0, 54.0];
 
-// Base strides and their variation also price the movement profiles in mesh.
 const SKITTER_PACE: f64 = 2.14;
 const SKITTER_SURGE: f64 = 1.76;
 const HUSK_PACE: f64 = 1.39;
@@ -171,6 +170,9 @@ impl Run {
                 foe.appearance = 0.0;
             }
             return;
+        }
+        if foe.flicker.is_some() {
+            return self.advance_flicker(foe, dt);
         }
         if foe.stagger.is_some_and(|at| self.t - at < 0.48) {
             return;
@@ -462,9 +464,9 @@ impl Run {
         }
     }
 
-    /// `kill(e)` for the enemy at `index`.
     pub(crate) fn kill(&mut self, index: usize) {
         if self.host[index].status != Status::Death {
+            self.unconfirmed_kills += 1;
             self.drop_loot(index);
             self.fell(index);
         }
@@ -480,7 +482,7 @@ impl Run {
         foe.status = Status::Death;
         foe.age = 0.0;
         foe.hp = 0.0;
-        let (kind, x, z, lift) = (foe.kind, foe.x, foe.z, foe.lift);
+        let kind = foe.kind;
         if kind == Kind::Soldier {
             // The rig owns the lethal impact, equipment release, landing and foley.
             foe.wind = false;
@@ -505,9 +507,7 @@ impl Run {
             self.boss_felled();
             return;
         }
-        self.panned(if kind == Kind::Skitter { "skitterDown" } else { "down" }, self.pan(x, z));
-        self.stain(x, z, Stain::Ichor, if kind == Kind::Husk { 1.02 } else { 0.58 });
-        self.burst([x, lift + kind.size() * 0.38, z], "#b43827", 14, 3.0);
+        self.lattice_down(index);
     }
 
     /// `collapse(e, previous)`: the Bulwark's fall, each contact fixed in the world once as its clock crosses it.

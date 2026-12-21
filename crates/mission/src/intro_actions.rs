@@ -1,0 +1,169 @@
+//! Commands and menu confirmations are accepted only from the scene that owns them.
+use crate::parts::Action;
+use crate::profile::{MAX_LIVERY, MAX_ORIGIN, MAX_PATH, Profile, valid_alias};
+use crate::tables::{Gun, LOOK_OPTIONS, Step};
+use crate::{Act, Run};
+use alloc::borrow::ToOwned;
+
+impl Run {
+    /// The practice file the title's vault practice and throw drill make.
+    fn practice_file(drill: bool, save: Step) -> Profile {
+        let mut temp = Profile::new_file();
+        "Kestrel".clone_into(&mut temp.alias);
+        temp.practice = true;
+        temp.drill = drill;
+        temp.steel = drill.then_some(false);
+        temp.path = 1;
+        temp.origin = 4;
+        temp.starter = Some(Gun::Crimson);
+        temp.save = save;
+        temp
+    }
+
+    /// The local crew desk can also return a change in orbit, while the player is off the pause menu.
+    fn can_dress(&self) -> bool {
+        if self.profile.intro.as_ref().is_some_and(|intro| !intro.commander) {
+            return false;
+        }
+        if self.dead || self.profile.practice || self.profile.drill || !valid_alias(&self.profile.alias) {
+            return false;
+        }
+        if self.step == Step::Orbit || self.debriefed() {
+            return self.profile.cleared && self.profile.save == Step::Orbit;
+        }
+        self.paused
+            && (self.step.manual() || matches!(self.step, Step::Radio | Step::Awaken | Step::Emerge | Step::Meeting))
+    }
+
+    /// Applies one act, where the shell would offer it.
+    pub fn act(&mut self, act: &Act) {
+        match act {
+            Act::Command(command) => self.command(*command),
+            Act::Begin if self.step == Step::Title => self.enter(Step::Crossing),
+            // Sol Court can only be reached here after the film has finished. Mount the
+            // current commander's checkpoint without replaying the title or issuing a save.
+            Act::BoardVessel
+                if self.debriefed()
+                    && self.paused
+                    && !self.dead
+                    && self.profile.cleared
+                    && !self.profile.practice
+                    && self.profile.save == Step::Orbit =>
+            {
+                self.mount(self.profile.clone(), Step::Orbit);
+            }
+            Act::Account { alias } if self.step == Step::Account && valid_alias(alias) => {
+                alias.clone_into(&mut self.profile.alias);
+                self.random.draw();
+                self.profile.intro = Some(crate::profile::Intro::new(self.random.state));
+                self.checkpoint(Step::Survey);
+                self.enter(Step::Survey);
+            }
+            Act::Commission { name, livery }
+                if self.step == Step::Commission
+                    && *livery <= MAX_LIVERY
+                    && crate::profile::valid_vessel(name.trim()) =>
+            {
+                let Some(intro) = &mut self.profile.intro else { return };
+                name.trim().clone_into(&mut intro.vessel);
+                intro.livery = *livery;
+                self.enter(Step::Boarding);
+            }
+            Act::Look { look } if self.step == Step::Create => {
+                // Only appearance is editable. Ignore equipment keys from old clients too.
+                if look[..5].iter().zip(LOOK_OPTIONS).any(|(&part, (_, count))| part >= count) {
+                    return;
+                }
+                self.profile.look[..5].copy_from_slice(&look[..5]);
+                if self.profile.intro.is_some() {
+                    self.enter(Step::History);
+                } else {
+                    self.checkpoint(Step::History);
+                    self.enter(Step::Eyes);
+                }
+            }
+            Act::Armory { foundry, variant, sight } => {
+                if let Some(kit) = crate::armory::Loadout::new(*foundry, *variant, *sight) {
+                    self.fit(kit);
+                }
+            }
+            Act::Wardrobe { outfit, headset }
+                if self.can_dress()
+                    && *outfit < LOOK_OPTIONS[6].1
+                    && *outfit != 3
+                    && *headset < LOOK_OPTIONS[5].1
+                    && self.profile.look[5..] != [*headset, *outfit] =>
+            {
+                self.profile.look[5..].copy_from_slice(&[*headset, *outfit]);
+                self.save();
+            }
+            Act::EditLook { origin, path } | Act::History { origin, path }
+                if self.step == Step::History && *origin <= MAX_ORIGIN && *path <= MAX_PATH =>
+            {
+                (self.profile.origin, self.profile.path) = (*origin, *path);
+                if matches!(act, Act::EditLook { .. }) {
+                    self.enter(Step::Create);
+                } else if let Some(intro) = &mut self.profile.intro {
+                    intro.commander = true;
+                    self.enter(Step::Meeting);
+                } else {
+                    self.enter(Step::Radio);
+                }
+            }
+            Act::PracticeVault if self.step == Step::Title => {
+                self.mount(Self::practice_file(false, Step::Vault), Step::Vault);
+                self.gun = Some(Gun::Gatling);
+                self.note = None;
+            }
+            Act::ThrowDrill if self.step == Step::Title => {
+                let temp = Self::practice_file(true, Step::Search);
+                self.mount(temp, Step::Throw);
+                (self.player.z, self.player.yaw, self.player.pitch) = (-4.6, 0.0, -0.16);
+                self.gun = self.profile.starter;
+                if let Some(starter) = self.profile.starter {
+                    self.issue_primary(starter);
+                }
+                self.note = None;
+            }
+            Act::Retry { flip_damage } if self.dead => {
+                if *flip_damage {
+                    self.options.story = !self.options.story;
+                }
+                self.mount(self.profile.clone(), self.respawn);
+            }
+            Act::Options(options) => self.options = *options,
+            Act::Steel
+                if self.playable()
+                    && self.profile.drill
+                    && self.step != Step::Inbound
+                    && self.action != Action::Frag =>
+            {
+                self.profile.steel = Some(!self.profile.steel.unwrap_or(false));
+            }
+            Act::Pause if !self.dead && !self.debriefed() => {
+                let refused = [
+                    Step::Title,
+                    Step::Crossing,
+                    Step::Transit,
+                    Step::Account,
+                    Step::Create,
+                    Step::History,
+                    Step::Commission,
+                ];
+                if !refused.contains(&self.step) {
+                    self.paused = !self.paused;
+                }
+            }
+            Act::Title { save } => {
+                if *save && !self.profile.alias.is_empty() {
+                    self.save();
+                }
+                if self.step == Step::Awaken {
+                    self.sound("awakeCut");
+                }
+                self.mount(Profile::new_file(), Step::Title);
+            }
+            _ => {}
+        }
+    }
+}

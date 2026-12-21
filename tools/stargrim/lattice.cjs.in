@@ -1,0 +1,232 @@
+'use strict';
+// Feed to node --input-type=commonjs - HUSK SKITTER HOSTILES_JSON OUT.
+// The approved rigs and The Hollow Orbit's residents.cjs own the shapes,
+// pivot points, sample times and layer order. The campaign table supplies
+// the actual clip ranges. Keep its four falls and three finishers intact.
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const [husk, skitter, table, out] = process.argv.slice(2);
+const H = require(path.resolve(husk, 'index.cjs'));
+const S = require(path.resolve(skitter, 'index.cjs'));
+const { rng } = require(path.resolve(husk, 'src/pixel.cjs'));
+const { pages, variants } = JSON.parse(fs.readFileSync(table, 'utf8'));
+assert.deepEqual(H.outfits, [
+  'mechanic',
+  'archivist',
+  'porter',
+  'medic',
+  'vendor',
+  'commuter',
+  'crimson',
+  'jovian',
+  'saturnian',
+  'dorset',
+]);
+assert.deepEqual(H.profiles, ['Crown', 'Fan', 'Spine', 'Bloom', 'Gauntlet', 'Ribs', 'Antlers', 'Geode']);
+assert.deepEqual(
+  variants.skitter.map((v) => v.host),
+  ['arachnid', 'beetle', 'rodent'],
+);
+
+// Straight RGBA of the original *campaign PNGs*, unpacked in clip order
+// without atlas padding. Cover all 1,316 original cels including the falls.
+const originals = {
+  husk: [
+    '6b886ab03f70fb292eef81a52ff74e0717f0d6e3c9d00205161a720f32587d6e',
+    '7d3bf11d61e85c0998cfdd0f289d287c3b6c24f4ca8ef855e94f547621e70f75',
+    'a8079fb1b4949cebd56b46b3cbdf32f19620037743f5c307c636dff7686934ed',
+    'adc0e02026de163869e49d601216214b922c1bd8cf685cae38c73043b92dabaf',
+  ],
+  skitter: [
+    '818682791cc576ced8c0ab796ee3bcac6508fa5db2e65f7a80148cd849986c5f',
+    'e109bf3a631b13dc261f3939ea21efb03cf6ca59d73c829a211c137b7e3a7f89',
+    'c0b5cbfc0d59697083a0f4a0ce7ea2ae661896a23971f0a09cee485e989820ed',
+  ],
+};
+
+// Keep each original campaign look exactly once. For all other slots,
+// alternate left and right dominants and cycle all three heads per outfit.
+// Search another seed if growth or debris would be clipped by either rig.
+function candidate(kind, host, family, attempt) {
+  const id = 8 * host + family;
+  const motion = kind === 'husk' ? (host + family + 1) % 4 : host;
+  const original = variants[kind][motion];
+  const fixed =
+    kind === 'husk' ? original.outfit === H.outfits[host] && ((original.growthSeed - 1) & 7) === family : family === 0;
+  if (fixed) {
+    assert.equal(attempt, 0, 'clipped campaign look');
+    return { host, family, motion, seed: original.seed, growthSeed: original.growthSeed ?? original.seed, fixed };
+  }
+  const random = rng(0x5b390aef ^ id ^ (attempt << 10));
+  const roll = () => Math.floor(random() * 4294967296);
+  const side = (family + host) % 2 ? 1 : -1;
+  for (let i = 0; i < 512; i++) {
+    const seed = roll();
+    if (kind === 'husk') {
+      const growthSeed = ((roll() & ~7) | ((family + 1) % 8)) >>> 0;
+      const genes = H.genotype(H.outfits[host], seed, growthSeed);
+      if (genes.look === (host + family) % 3 && genes.side === side) {
+        return { host, family, motion, seed, growthSeed };
+      }
+    } else if (S.genotype(original.host, seed).side === side) {
+      return { host, family, motion, seed, growthSeed: seed };
+    }
+  }
+  throw Error('no matching seeds for ' + kind + ' ' + id);
+}
+
+function renderer(kind, { host, seed, growthSeed, motion }) {
+  const ref = variants[kind][motion];
+  if (kind === 'husk') {
+    const ids = { idle: ref.wait, walk: motion % 2 ? 'run' : 'walk', attack: 'swipe', hit: 'hurt', death: ref.fatal };
+    assert.equal(H.clips[ref.fatal].impact / 20, ref.ground);
+    return (action, d, t) => {
+      const id = ids[action];
+      const spec = H.clips[id];
+      const f = spec.loop ? Math.floor(t * spec.frames) : Math.round(t * (spec.frames - 1));
+      return H.composite({ outfit: H.outfits[host], seed, growthSeed, id, d, f });
+    };
+  }
+  const ids = { idle: 'idle', walk: 'crawl', attack: 'melee', hit: 'hurt' };
+  const model = S.make({ host: ref.host, seed });
+  const death = S.makeDeath({ host: ref.host, seed, kind: ref.kind, push: ref.push, d: 0, x: 0, y: 0, rise: 0 });
+  return (action, d, t) => {
+    if (action !== 'death') {
+      return { ...model.pose(ids[action], d, t), width: 96, height: 80, pivot: [48, 72] };
+    }
+    const a = death.raw(Math.round(55 * t));
+    const cell = a.ground.map((v, k) => a.front[k] || a.body[k] || a.rear[k] || v);
+    return { ...a, cell };
+  };
+}
+
+function pose(a, page, pivot) {
+  if (a.spill) return null;
+  const dx = page.w / 2 - a.pivot[0],
+    dy = pivot - a.pivot[1];
+  const pixels = new Uint32Array(page.w * page.h);
+  for (let i = 0; i < a.cell.length; i++) {
+    if (!a.cell[i]) continue;
+    const x = (i % a.width) + dx,
+      y = Math.floor(i / a.width) + dy;
+    if (x < 0 || x >= page.w || y < 0 || y >= page.h) return null;
+    pixels[y * page.w + x] = a.cell[i];
+  }
+  assert(pixels.some(Boolean));
+  return pixels;
+}
+
+function sample(kind, look) {
+  const page = pages[kind],
+    frames = [];
+  const render = renderer(kind, look);
+  const clips = Object.entries(page.anims)
+    .filter(([key]) => key.startsWith(look.motion + '_'))
+    .sort((a, b) => a[1].base - b[1].base);
+  assert.equal(clips.length, 12);
+  const first = clips[0][1].base;
+  for (const [key, { base, count, loop }] of clips) {
+    const [, action, d] = key.split('_');
+    assert.equal(base, first + frames.length);
+    for (let f = 0; f < count; f++) {
+      const a = render(action, Number(d), f / (loop ? count : count - 1));
+      const pixels = pose(a, page, kind === 'husk' ? 81 : 42);
+      if (!pixels) return null;
+      frames.push(pixels);
+    }
+  }
+  return frames;
+}
+
+// LAT1, little endian. Each scanline run is x,y,length (bytes) then length
+// 16-bit palette indices. 255 in place of x ends the frame. A faction skin
+// can exceed 300 distinct colours in one pose. Do not quantize it to 256.
+function encode(pixels, width, palette) {
+  const bytes = Buffer.allocUnsafe(5 * pixels.length + 1);
+  let n = 0;
+  for (let pos = 0; pos < pixels.length;) {
+    if (!pixels[pos]) {
+      pos++;
+      continue;
+    }
+    const start = pos,
+      x = pos % width;
+    bytes[n++] = x;
+    bytes[n++] = Math.floor(pos / width);
+    const length = n++;
+    const end = pos + width - x;
+    while (pos < end && pixels[pos]) {
+      const color = pixels[pos++];
+      if (!palette.has(color)) palette.set(color, palette.size);
+      bytes.writeUInt16LE(palette.get(color), n);
+      n += 2;
+    }
+    bytes[length] = pos - start;
+  }
+  bytes[n++] = 255;
+  return Buffer.from(bytes.subarray(0, n));
+}
+
+function bake(kind, count) {
+  const { w, h } = pages[kind];
+  assert(w < 255 && h <= 255);
+  const palette = new Map(),
+    frames = [],
+    looks = [];
+  const verified = new Set();
+  for (let index = 0; index < count; index++) {
+    for (let attempt = 0; ; attempt++) {
+      assert(attempt < 64, 'no complete ' + kind + ' for slot ' + index);
+      const look = candidate(kind, Math.floor(index / 8), index % 8, attempt);
+      const cels = sample(kind, look);
+      if (!cels) continue;
+      if (look.fixed) {
+        const sha = createHash('sha256');
+        for (const pixels of cels) sha.update(pixels);
+        assert.equal(
+          sha.digest('hex'),
+          originals[kind][look.motion],
+          'different campaign pixels for ' + kind + ' ' + look.motion,
+        );
+        verified.add(look.motion);
+      }
+      looks.push({ ...look, first: frames.length, count: cels.length });
+      for (const pixels of cels) frames.push(encode(pixels, w, palette));
+      break;
+    }
+  }
+  assert.equal(verified.size, originals[kind].length);
+  // Header: magic, dimensions, look count, reserved, palette and frame
+  // counts. Then the 20-byte records, straight RGBA colours and absolute
+  // byte offsets to each packed frame, with EOF as the last offset.
+  const head = Buffer.alloc(16 + 20 * count + 4 * (palette.size + frames.length + 1));
+  head.write('LAT1');
+  head.set([w, h, count], 4);
+  head.writeUInt32LE(palette.size, 8);
+  head.writeUInt32LE(frames.length, 12);
+  let pos = 16;
+  const word = (value) => {
+    pos = head.writeUInt32LE(value, pos);
+  };
+  for (const look of looks) {
+    head.set([look.host, look.family, look.motion], pos);
+    pos += 4;
+    word(look.seed);
+    word(look.growthSeed);
+    word(look.first);
+    word(look.count);
+  }
+  for (const color of palette.keys()) word(color);
+  let offset = head.length;
+  for (const bytes of frames) {
+    word(offset);
+    offset += bytes.length;
+  }
+  word(offset);
+  assert.equal(pos, head.length);
+  fs.writeFileSync(path.join(out, kind + '.bin'), Buffer.concat([head, ...frames]));
+}
+bake('skitter', 24);
+bake('husk', 80);

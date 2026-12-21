@@ -410,6 +410,16 @@ export class HomeRoute {
                 index,
                 ...(market && { market }),
                 commander: profile.alias,
+                ...(shell.localCrew &&
+                  !market &&
+                  profile.cleared &&
+                  profile.intro?.commander && {
+                    survivor: {
+                      seed: profile.intro.seed,
+                      points: profile.soldierServicePoints ?? 0,
+                      kills: profile.intro.kills ?? 0,
+                    },
+                  }),
                 name,
                 lines,
                 localCrew: shell.localCrew,

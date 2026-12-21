@@ -1,0 +1,66 @@
+//! First contact in the specimen gallery. A Flicker is a Husk for wounds,
+//! kill credit and drops, with a distinct combat clock and voice.
+use crate::Run;
+use crate::flicker::Flicker;
+use crate::parts::{Enemy, Stain};
+use crate::tables::Kind;
+
+impl Enemy {
+    pub(crate) fn phased(&self) -> bool {
+        self.flicker.as_ref().is_some_and(Flicker::invulnerable)
+    }
+}
+
+impl Run {
+    pub(crate) fn stage_specimen(&mut self) {
+        let index = self.spawn(Kind::Husk, 11., 143., 0.);
+        let foe = &mut self.host[index];
+        foe.hp = 7.2;
+        foe.full = foe.hp;
+        foe.flicker = Some(Flicker::new(foe.id ^ 0xa831_f5b3, true));
+    }
+
+    pub(crate) fn specimen_contact(&mut self) {
+        let Some(foe) = self.host.iter().find(|foe| foe.flicker.is_some() && foe.hp > 0.) else {
+            return;
+        };
+        if foe.hp == foe.full {
+            self.panned("flickerIdle", self.pan(foe.x, foe.z));
+        }
+        if self.note.as_ref().is_none_or(|note| note.tag.is_none() && self.t >= note.end) {
+            self.venn("Flicker! Sidestep when the line goes solid.", 4.);
+        }
+    }
+
+    /// A lethal hit must preserve the windup for the crystal shatter.
+    pub(crate) fn lattice_hit(&mut self, index: usize, damage: f64) {
+        let foe = &mut self.host[index];
+        foe.hurt = 0.16;
+        let Some(flicker) = &mut foe.flicker else {
+            foe.hp -= damage;
+            return;
+        };
+        foe.hp -= damage * flicker.multiplier() + if flicker.rupture() { 0.4 } else { 0. };
+        if foe.hp > 0. {
+            let cue = if flicker.hit() { "flickerStun" } else { "flickerHurt" };
+            let (x, z) = (foe.x, foe.z);
+            self.panned(cue, self.pan(x, z));
+        }
+    }
+
+    pub(crate) fn lattice_down(&mut self, index: usize) {
+        let foe = &mut self.host[index];
+        let (kind, x, z, lift) = (foe.kind, foe.x, foe.z, foe.lift);
+        let cue = if let Some(flicker) = &mut foe.flicker {
+            flicker.die();
+            "flickerDeath"
+        } else if kind == Kind::Skitter {
+            "skitterDown"
+        } else {
+            "down"
+        };
+        self.panned(cue, self.pan(x, z));
+        self.stain(x, z, Stain::Ichor, if kind == Kind::Husk { 1.02 } else { 0.58 });
+        self.burst([x, lift + kind.size() * 0.38, z], "#b43827", 14, 3.0);
+    }
+}

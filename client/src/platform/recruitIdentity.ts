@@ -54,12 +54,12 @@ export const callKey = (value: string) => value.normalize('NFKC').replace(/’/g
 
 // Both portrait renderers use the same 22 faces. Reserve one additional slot
 // for a helmet. Only reroll the portrait seed, never the candidate or traits.
-export function portraitSeed(seed: number, others: readonly number[]) {
+export function portraitSeed(seed: number, others: readonly number[], allow?: (probe: number) => boolean) {
   const face = (value: number) => (value % 5 === 0 ? -1 : (value >>> 4) % 22);
   const reserved = new Set(others.map(face));
   for (let step = 0; step < 110; step++) {
     const probe = (seed + 16 * step) >>> 0;
-    if (!reserved.has(face(probe))) return probe;
+    if (!reserved.has(face(probe)) && (!allow || allow(probe))) return probe;
   }
   return seed;
 }
@@ -69,13 +69,17 @@ export function biography(
   taken: ReadonlySet<string>,
   names = new Set<string>(),
   jobs = new Set<string>(),
+  reserved?: ReadonlySet<string>,
 ) {
   const pick = <T>(list: readonly T[], field: string): T => list[Math.floor(roll(seed, field) * list.length)]!;
   // Keep each open application distinct even if a candidate stays pinned.
   const unused = trades.filter(([job]) => !jobs.has(job));
   const [trade, line] = pick(unused.length ? unused : trades, 'trade');
   const first = Math.floor(roll(seed, 'given') * given.length);
-  const last = Math.floor(roll(seed, 'family') * family.length);
+  let last = Math.floor(roll(seed, 'family') * family.length);
+  // Leave the existing portable streams intact, even when a story reserves
+  // a few surnames for its cast. Only resolve an actual collision.
+  for (let i = 0; i < family.length && reserved?.has(family[last]!); i++) last = (last + 1) % family.length;
   let name = '';
   for (let step = 0; step <= names.size; step++) {
     const cycle = Math.floor(step / (given.length * family.length));

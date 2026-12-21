@@ -1,10 +1,10 @@
 // The first-person arms, as The Hollow Orbit's `arms/arms.js` publishes them. The host owns all firing and inventory;
 // this only presents its snapshot: on the 2D overlay, and in the world through `g`.
 import { beacon } from './beacon.ts';
-import { fragWorld } from './frag.ts';
+import { fragWorld, storedFrag } from './frag.ts';
 import { fragRelease, guns, release } from './guns.ts';
 import { draw } from './overlay.ts';
-import { pickup } from './pickup.ts';
+import { pickup, mountedIcon } from './pickup.ts';
 import { muzzle } from './pose.ts';
 import { boot, pickups, prepare } from './sheets.ts';
 
@@ -24,6 +24,8 @@ export const Arms = {
   prepare,
   draw,
   pickup,
+  mountedIcon,
+  storedFrag,
   beacon,
   muzzle,
 };

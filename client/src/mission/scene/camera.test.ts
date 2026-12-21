@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import type { Camera } from '../render/g.ts';
 import type { Run, Step } from '../run.ts';
 import { section } from '../passages.ts';
+import { basis, project } from '../render/geometry.ts';
+import { stageOf } from '../../platform/introStage.ts';
 import type { Frame } from './frame.ts';
 
 // The modules ported beside the scene are only declared to it; of them, the camera reads the survey's flight, here a
@@ -199,4 +201,50 @@ test('camera shake scales impact displacement while preserving aim and access to
   assert.equal(full.fov, off.fov);
   assert.ok(Math.abs((off.yaw + full.yaw) / 2 - half.yaw) < 1e-10);
   assert.equal(view(1, true).yaw, off.yaw);
+});
+
+function expedition(s: Step, age: number, steady = false) {
+  const profile = { intro: { seed: 83544, vessel: 'Silent Horizon', livery: 1, commander: false } };
+  setFrame({ run: run({ step: s, age }), profile, prefs: { steady }, screen: REF_SCREEN } as unknown as Frame);
+  return camera();
+}
+
+test('the new wake goes directly to eyes without panning into empty space for the old editor', () => {
+  const settled = expedition('wake', stageOf('wake').film!);
+  assert.deepEqual(settled, expedition('eyes', 0));
+  assert.ok(Math.abs(settled.yaw - Math.PI) < 0.03);
+  assert.ok(expedition('eyes', 0.8).z > settled.z);
+  assert.equal(expedition('eyes', 0.8, true).z, settled.z);
+});
+
+test('the boarding pan lands on the same command deck mark for creation, history, skip and steady camera', () => {
+  const end = stageOf('boarding').film!;
+  const editor = expedition('create', 0);
+  assert.deepEqual(expedition('history', 39), editor);
+  assert.deepEqual(expedition('boarding', end), editor);
+  assert.deepEqual(expedition('boarding', end, true), editor);
+  assert.deepEqual(expedition('create', 19, true), editor);
+  assert.deepEqual(expedition('boarding', 0, true), expedition('boarding', 3, true));
+  assert.deepEqual(expedition('boarding', 4, true), editor);
+  assert.deepEqual(expedition('meeting', 1, true), expedition('meeting', 9, true));
+  const foot = project(editor, basis(editor), 1.16, 0, -8.62);
+  assert.ok(Math.abs(foot.x - 768 * 0.295) < 5, 'turn controls stay under the officer');
+  assert.ok(foot.y < 432 * 0.85 && foot.y - 63 * foot.k * 0.031 > 62, 'room above and below the native rig');
+});
+
+test('the lens holds the survivor through the salute, then carries both actors across the chart table', () => {
+  const end = stageOf('boarding').film!;
+  let previous = expedition('boarding', 0);
+  for (let frame = 1; frame <= end * 60; frame++) {
+    const t = frame / 60;
+    const view = expedition('boarding', t);
+    assert.ok(view.x >= previous.x && view.x - previous.x < 0.025, 'dolly stays continuous');
+    const m = basis(view);
+    const recruit = project(view, m, -1.16, 1.6, -8.62);
+    const officer = project(view, m, 1.16, 1.6, -8.62);
+    if (t > 1 && t < 2.5) assert.ok(recruit.x > 230 && recruit.x < 470);
+    if (t > 3.15 && t < 4.1) assert.ok(recruit.x > 100 && officer.x < 670);
+    if (t > 5) assert.ok(officer.x < 340 && officer.x > 150);
+    previous = view;
+  }
 });

@@ -63,6 +63,13 @@ const PLATE: Wall = sill(-21., 196., 4.83, Structure::Frag);
 // The opening pressure shutters have their own moving mesh and open exactly on the release cue.
 const SHUTTER: Wall = Wall { x: 0., z: 284., w: 6.8, depth: 0.36, high: 4.83, kind: Structure::Hull };
 
+// Like the pressure shutter, these have their own meshes. The intact weld spans the whole hall.
+// The two banks stop short of the vent mouths, leaving a clear route along the central aisle.
+pub(crate) const SEAL: Wall = Wall { z: 300., kind: Structure::Frag, ..SHUTTER };
+pub(crate) const LOCKER: Wall = Wall { x: -1.65, z: 304., w: 0.91, depth: 0.5, high: 0.19, kind: Structure::Hull };
+const WEST_BANK: Wall = Wall { x: -3.16, z: 294.2, w: 0.48, depth: 10., high: 3.3, kind: Structure::Hull };
+pub(crate) const RACKS: [Wall; 2] = [WEST_BANK, Wall { x: 3.16, ..WEST_BANK }];
+
 // The two safety screens stay up when the telescoping deck meets in the middle.
 // A single removable solid seals the entire well until the travel limit clicks.
 pub(crate) const BRIDGE_TIME: f64 = 1.6;
@@ -125,6 +132,17 @@ pub const WALLS: &[Wall] = &[
 ];
 
 impl Run {
+    pub(crate) fn has_rack(&self) -> bool {
+        self.profile.intro.is_some()
+            && !self.profile.practice
+            && !self.profile.drill
+            && matches!(self.step, Step::Search | Step::Breach | Step::Survivors)
+    }
+
+    pub(crate) fn rack_closed(&self) -> bool {
+        self.step == Step::Search && self.has_rack() && self.rack_at.is_none()
+    }
+
     pub(crate) fn bridge(&self) -> f64 {
         self.turbine_at.map_or(0., |started| ((self.t - started) / BRIDGE_TIME).clamp(0., 1.))
     }
@@ -140,7 +158,11 @@ impl Run {
     /// Active barriers for bodies, pathfinding, shots and explosives. The serialized map
     /// retains the broken seal for debris, and renders the moving shutter independently.
     pub(crate) fn barriers(&self) -> impl Iterator<Item = Wall> + '_ {
-        self.structure().filter(|wall| wall.present(self)).chain(self.contact_closed().then_some(SHUTTER))
+        self.structure()
+            .filter(|wall| wall.present(self))
+            .chain(self.contact_closed().then_some(SHUTTER))
+            .chain(self.rack_closed().then_some(SEAL))
+            .chain(self.has_rack().then_some([LOCKER, RACKS[0], RACKS[1]]).into_iter().flatten())
     }
 
     pub(crate) fn write_walls(&self, out: &mut Writer<'_>) {
@@ -173,13 +195,16 @@ impl Run {
     /// Height at a point or padded body, excluding the separate shoot-through cover panels.
     #[must_use]
     pub fn wall_at(&self, x: f64, z: f64, padding: f64) -> f64 {
-        if ![(190., 203.), (62., 77.), (284., 284.), (380., 388.), (139., 147.), (5., 13.)]
-            .iter()
-            .any(|&(lo, hi)| z >= lo - padding - 1. && z <= hi + padding + 1.)
+        let by_rack = (288. - padding..=305. + padding).contains(&z) && self.has_rack();
+        if !by_rack
+            && ![(190., 203.), (62., 77.), (284., 284.), (380., 388.), (139., 147.), (5., 13.)]
+                .iter()
+                .any(|&(lo, hi)| z >= lo - padding - 1. && z <= hi + padding + 1.)
         {
             return 0.;
         }
-        if (z - WELL.z).abs() > 2.59 + padding
+        if !by_rack
+            && (z - WELL.z).abs() > 2.59 + padding
             && x.abs() < 3.45 - padding
             && ((z - 284.).abs() > 0.18 + padding || !self.contact_closed())
         {
@@ -338,12 +363,14 @@ impl Run {
     /// A failed throw or spending the grenades in an earlier firefight cannot lock the expedition.
     /// The locker feeds a single replacement only while the pressure plate is intact.
     pub(crate) fn resupply_breach(&mut self) {
-        if self.step == Step::Breach
-            && self.breach_at.is_none()
-            && self.frags == 0
-            && !self.live_frag()
-            && self.near(-17., 196.) < 3.65
-        {
+        if self.frags != 0 || self.live_frag() {
+            return;
+        }
+        if self.rack_closed() && self.near(LOCKER.x, LOCKER.z) < 3.65 {
+            self.frags = 1;
+            self.panned("supply", self.pan(LOCKER.x, LOCKER.z));
+            self.com("Frag loaded. Throw at the fractured seal.".into(), 2.8, "Visor");
+        } else if self.step == Step::Breach && self.breach_at.is_none() && self.near(-17., 196.) < 3.65 {
             self.frags = 1;
             self.sound("supply");
             self.com("Demolition locker. Frag replenished.".into(), 2.4, "Visor");
@@ -352,16 +379,33 @@ impl Run {
 
     /// Only an actual frag can shear the seam. Rounds, shockwaves and cells leave the weld intact.
     pub(crate) fn demolish(&mut self, flying: &Frag) {
-        if self.step != Step::Breach || self.breach_at.is_some() {
+        // A point-blank throw can rebound over four metres before its fuse runs down.
+        // The fractured weld yields to the whole frag radius. The west plate is reinforced.
+        let (plate, radius) = if self.rack_closed() {
+            (SEAL, 4.8)
+        } else if self.step == Step::Breach && self.breach_at.is_none() {
+            (PLATE, 3.6)
+        } else {
+            return;
+        };
+        let side = max(0., (flying.x - plate.x).abs() - plate.w * 0.5);
+        let along = max(0., (flying.z - plate.z).abs() - plate.depth * 0.5);
+        if hypot(&[side, along]) > radius {
             return;
         }
-        let side = max(0., (flying.x - PLATE.x).abs() - PLATE.w * 0.5);
-        let along = max(0., (flying.z - PLATE.z).abs() - PLATE.depth * 0.5);
-        if hypot(&[side, along]) > 3.6 {
+        self.panned("rupture", self.pan(plate.x, plate.z));
+        if self.rack_closed() {
+            self.rack_at = Some(self.t);
+            self.burst([SEAL.x, 1.36, SEAL.z + 0.2], "#f6bd62", 42, 6.5);
+            self.burst([SEAL.x, 2.46, SEAL.z], "#90c3c9", 24, 3.5);
+            self.note = None;
+            if let Some(intro) = &mut self.profile.intro {
+                intro.intake_open = true;
+                self.save();
+            }
             return;
         }
         self.breach_at = Some(self.t);
-        self.panned("rupture", self.pan(PLATE.x, PLATE.z));
         self.burst([PLATE.x + 0.64, 1.36, PLATE.z], "#f6bd62", 42, 6.5);
         self.burst([PLATE.x, 2.46, PLATE.z], "#90c3c9", 24, 3.5);
         self.com("Pressure seal open. Reach the west breaker.".into(), 2.9, "Visor");

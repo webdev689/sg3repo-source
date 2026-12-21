@@ -18,7 +18,7 @@ struct Contact {
 impl Run {
     fn blade_contact(&self, index: usize, cut: Move, wide: bool) -> Option<Contact> {
         let foe = &self.host[index];
-        if foe.hp <= 0. || foe.t < 0. || foe.brood_id.is_some() && foe.appearance < 0.42 {
+        if foe.phased() || foe.hp <= 0. || foe.t < 0. || foe.brood_id.is_some() && foe.appearance < 0.42 {
             return None;
         }
         let (across, depth, _, distance) = self.sight(foe.x, foe.z)?;
@@ -116,8 +116,7 @@ impl Run {
                 }
             }
             Kind::Husk | Kind::Skitter => {
-                self.host[index].hp -= damage;
-                self.host[index].hurt = 0.16;
+                self.lattice_hit(index, damage);
                 self.burst(at, "#e7472b", 8, 3.);
             }
         }

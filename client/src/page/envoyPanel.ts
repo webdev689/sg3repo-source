@@ -98,8 +98,12 @@ export function applicants(data: EnvoyMenu, board: RecruitBoard, active: number)
     { length: board.berths },
     (_seat, index) => `<i class="${index < board.active ? 'filled' : ''}"></i>`,
   ).join('');
+  const member = board.returning;
+  const berth = member
+    ? `<button type="button" id="evMember" aria-label="View ${text(member.call)}’s Starfarer ID" aria-haspopup="dialog">${idIcon} ${text(member.call)}</button>`
+    : `<div aria-hidden="true">${seats}</div>`;
   const manifest = data.localCrew
-    ? `<div class="evManifest"><span>Berths</span><div aria-hidden="true">${seats}</div><b>${board.active} / ${board.berths}</b>
+    ? `<div class="evManifest"><span>Berths</span>${berth}<b>${board.active} / ${board.berths}</b>
  <span class="evFunds">${coin}<b>${board.credits.toLocaleString('en-US')}</b> ${board.pledge ? 'Credits' : 'starting Credits'}</span></div>`
     : '';
   const tiles = board.candidates
@@ -119,10 +123,13 @@ export function confirmation(board: RecruitBoard, person: RecruitCandidate) {
   const pay = (mode: string, label: string, disabled = false) =>
     `<button type="button" data-pay="${mode}" ${disabled ? 'disabled' : ''}>${label}</button>`;
   const name = districts[factions.indexOf(board.faction)]!.faction;
+  const assignment = board.survivor
+    ? text(board.survivor) + ' takes the first berth at no charge and receives standard faction gear.'
+    : 'You choose who to hire after pledging.';
   return `<dialog class="evConfirm" aria-labelledby="evQuestion">
  <div class="evLabel">${name}</div>
  <h3 id="evQuestion">${join ? 'Pledge allegiance?' : 'Recruit ' + text(person.call) + '?'}</h3>
- <p>${join ? `This pledge is permanent. You can only recruit from the ${name}. You choose who to hire after pledging.` : `${text(person.name)} will take one berth aboard your vessel and receive standard field equipment.`}</p>
+ <p>${join ? `This pledge is permanent. You can only recruit from the ${name}. ${assignment}` : `${text(person.name)} will take one berth aboard your vessel and receive standard field equipment.`}</p>
  <div class="evChoices"><button type="button" id="evCancel" autofocus>Cancel</button>
  ${
    join

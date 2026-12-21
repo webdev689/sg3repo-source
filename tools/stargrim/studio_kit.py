@@ -89,7 +89,8 @@ SEPARATE = (
     "audio-v3/", "derived/score/", "firstlights/", "derived/v6/",
     "derived/field/", "derived/palms/", "derived/rack/", "derived/travel/",
     "derived/rescue/", "derived/soldier/", "derived/aftermath/", "derived/foley/",
-    "vehicle/", "derived/panther/", "derived/armory/",
+    "vehicle/", "derived/panther/", "derived/armory/", "derived/lattice/",
+    "derived/flicker/", "derived/flicker_voice/",
 )
 
 

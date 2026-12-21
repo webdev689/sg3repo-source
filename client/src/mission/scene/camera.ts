@@ -7,7 +7,8 @@ import { horizon } from '../arms/traversal.ts';
 import type { Camera } from '../render/g.ts';
 import { rescueCamera } from './rescueCamera.ts';
 import { Raum } from './elsewhere.ts';
-import { prefs, run } from './frame.ts';
+import { bridgeView, onDeck } from './boarding.ts';
+import { prefs, profile, run } from './frame.ts';
 import { clamp, ease, max, min, mix, pi, sin } from './shared.ts';
 import { Vault } from './vault.ts';
 
@@ -42,6 +43,8 @@ export function glide(points: readonly Stop[], f: number): Camera {
 export function camera(): Camera {
   const { step: s, p, t, age: u, aim, shake, gun } = run;
   const stable = prefs.steady;
+  const deck = profile?.intro && onDeck(s);
+  if (deck) return bridgeView(deck, u, stable);
   const rescue = rescueCamera(run, stable);
   if (rescue) return rescue;
   if (s === 'awaken') return Vault.camera(p, u, stable);
@@ -49,8 +52,8 @@ export function camera(): Camera {
   if (s === 'descent') return glide(pathIn, stable ? min(1, Math.floor(u / 2.1) / 5) : u / 11);
   if (s === 'wake' || s === 'create' || (s === 'eyes' && u < 0.94)) {
     const v = s === 'wake' ? ease(u / 4.85) : 1,
-      // Clear the menu area before the card opens, even if wake was skipped or the run resumed.
-      l = s === 'create' ? 1 : s === 'eyes' ? 1 - ease(u / 0.91) : ease((u - 4.45) / 0.55),
+      // Only legacy missions still need negative space for the editor beside the survivor.
+      l = profile?.intro ? 0 : s === 'create' ? 1 : s === 'eyes' ? 1 - ease(u / 0.91) : ease((u - 4.45) / 0.55),
       focus = s === 'eyes' && !stable ? ease(u / 0.94) : 0;
     return {
       x: mix(-0.12, -0.04, v),

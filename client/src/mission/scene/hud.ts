@@ -5,6 +5,7 @@ import { rescueHud } from './rescueHud.ts';
 import { fieldClock, roadBearing, relayGuard, ringRadius, ringZ, routeMarker } from './guidance.ts';
 import { besideFallen, replaySite } from '../records.ts';
 import { navigation, drawCompass } from './compass.ts';
+import { briefingZ } from '../../platform/briefings.ts';
 import { chartLabel } from '../../platform/skyCatalog.ts';
 import type { Gun, Step } from '../run.ts';
 import { gold, ice, ink, rect, red, text, white } from './draw.ts';
@@ -17,12 +18,14 @@ import { angle, atan2, clamp, fragClock, lostTeam, pi, stampMask } from './share
 import { passageHint, routeFloor } from './passage.ts';
 import { supportHud } from './supportHud.ts';
 import { Vault } from './vault.ts';
+import { dustClears, intakeGuide } from './intake.ts';
 import { weaponState } from './weapon.ts';
 import { clearPickups } from './pickups.ts';
 import { ARMORY } from '../arms/sheets.ts';
 import { drawOrbitals } from './quickOrbitals.ts';
 import { drawGear } from './gear.ts';
 import { traversalHud } from './traversal.ts';
+import { vesselName } from '../../platform/vesselName.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 /** A marker on the point `x, y, z`: a diamond where it is in view, an arrow at the edge where it is not. */
@@ -103,7 +106,16 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     ctx.save();
     ctx.translate(edge.l, edge.t);
     rect(14, 14, 280, 41, '#07131eec');
-    text('IRON VOW  /  ' + chartLabel(profile.planet) + ' ORBIT', 25, 30, 10, ice);
+    ctx.fillStyle = ice;
+    ctx.font = '10px DM, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(
+      vesselName(profile.intro).toUpperCase() + '  /  ' + chartLabel(profile.planet) + ' ORBIT',
+      25,
+      30,
+      258,
+    );
     // Keep all 18 characters of a wide callsign inside the strip, including at the overlook.
     ctx.fillStyle = white;
     ctx.font = '12px Space, sans-serif';
@@ -230,13 +242,16 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
           ? 'LS   Move     RS   Look'
           : 'WASD   Move      Click   Capture mouse      P   Menu',
     );
-  else if (ready)
+  else if (s === 'search' && run.rack && p.z <= briefingZ.intake) {
+    const order = intakeGuide(run, touchMode, padMode);
+    if (order && !run.note && (ready || run.rack.broken < 0 || run.rack.broken >= dustClears)) hint(order.action);
+  } else if (ready)
     hint(
       (touchMode ? 'USE' : interact) +
         '    /    ' +
         (
           {
-            search: 'Take ' + (run.armory?.weapon ?? Arms.guns[profile.starter as Gun].name),
+            search: 'Take ' + (run.armory?.weapon ?? Arms.guns[profile.starter as Gun]?.name ?? 'weapon'),
             heavy: 'Equip Gatling',
             pad: 'Activate transmat',
             extract: 'Return to vessel',

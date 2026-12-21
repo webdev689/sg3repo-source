@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fieldIdentity } from './fieldIdentity.ts';
+import { factions, starfarerLook } from './portrait/config.ts';
+import { defaults, style } from './portrait/look.ts';
+import { recruitDesk } from './recruitDesk.ts';
+import { newRoster } from './recruitRoster.ts';
+import { recruitFile } from './recruitSave.ts';
+import { localStarfarer } from './starfarer.ts';
+
+const alias = 'Sentry';
+const pilot = { alias, look: defaults, intro: { seed: 0 } };
+const service = { seed: 0, points: 6, kills: 29 };
+const today = Date.UTC(2026, 11, 21);
+
+test('the opening seed fixes one real recruit across checkpoint reloads, commander edits and hull changes', () => {
+  const original = fieldIdentity(pilot);
+  assert.ok(original.soldier);
+  const { id, traits, seed, faction } = original.soldier;
+  assert.deepEqual([id, original.name, original.call], ['skj1e7f-1', 'Finn Grimm', 'Moss']);
+  assert.equal(traits.length, 4);
+  assert.deepEqual(original.look, style(starfarerLook(seed, faction)));
+  // Evict the render cache, as on a fresh boot, before restoring the seed.
+  assert.notEqual(fieldIdentity({ ...pilot, intro: { seed: 1 } }).soldier?.id, id);
+  const confirmed = { ...pilot.intro, commander: true, vessel: 'Lark', livery: 3 };
+  const newLook = { ...defaults, hair: 3, skin: 1, outfit: 1 };
+  assert.deepEqual(fieldIdentity({ ...pilot, intro: confirmed, look: newLook }), original);
+  assert.equal(fieldIdentity({ ...pilot, soldierServicePoints: 6 }).soldier?.rank, 'Corporal');
+  for (const other of [
+    { alias, look: defaults },
+    { ...pilot, practice: true },
+    { ...pilot, drill: true },
+  ]) {
+    assert.deepEqual(fieldIdentity(other), { call: alias, name: alias, look: defaults, soldier: null });
+  }
+});
+
+test('only personal eliminations travel with the field ID across pauses and retries', () => {
+  const initial = fieldIdentity(pilot);
+  const seen = (kills: number) => fieldIdentity({ ...pilot, intro: { seed: pilot.intro.seed, kills } });
+  assert.ok(initial.soldier);
+  const later = seen(5);
+  assert.deepEqual(later.soldier, { ...initial.soldier, kills: 5 });
+  assert.equal(later, seen(5));
+  assert.deepEqual(seen(2).soldier, { ...initial.soldier, kills: 2 });
+  assert.deepEqual(fieldIdentity(pilot), initial);
+  assert.equal(initial.soldier.kills, 0);
+});
+
+test('the field recruit never impersonates the officer or a casualty, even after changing faction', () => {
+  const heads = new Set<string>();
+  for (let seed = 0; seed < 512; seed++) {
+    const { soldier, look } = fieldIdentity({ ...pilot, intro: { seed } });
+    assert.ok(soldier);
+    assert.notEqual(soldier.seed % 5, 0);
+    assert.notEqual(look.headset, 1);
+    assert.equal(look.outfit, defaults.outfit);
+    assert.doesNotMatch(soldier.name, / (Hale|Iles|Okafor|Reyes|Venn)$/);
+    assert.notEqual(soldier.call, 'Venn');
+    heads.add(JSON.stringify(look));
+    for (const faction of factions) assert.deepEqual(style(starfarerLook(soldier.seed, faction)), look);
+  }
+  assert.equal(heads.size, 21);
+  assert.notEqual(fieldIdentity({ ...pilot, alias: 'Moss' }).call, 'Moss');
+});
+
+test('a first local pledge carries the survivor and purchases across, preserving six applicants and all credits', () => {
+  const expected = fieldIdentity({ ...pilot, intro: service, soldierServicePoints: service.points }).soldier!;
+  for (const faction of factions) {
+    const data = new Map<string, string>();
+    const open = () => ({
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => data.set(key, value),
+    });
+    const empty = newRoster(alias);
+    empty.market = { version: 1, patches: 1, glyphs: [], outfits: [], weapons: [], lastPurchase: today };
+    recruitFile(open, alias).write(empty);
+    const before = new Map(data);
+    const visit = () => recruitDesk(open, alias, faction, today, undefined, service);
+    const draft = visit();
+    assert.equal(draft.survivor, expected.call);
+    assert.equal(draft.active, 1);
+    assert.equal(draft.candidates.length, 6);
+    assert.ok(draft.candidates.every((person) => person.call !== expected.call && person.id !== expected.id));
+    const choice = { kind: 'pledge' as const, revision: draft.revision };
+    assert.throws(() => recruitDesk(open, alias, faction, today, choice, { seed: 1, points: 6 }), /changed/);
+    assert.throws(() => recruitDesk(open, alias, faction, today, choice, { ...service, kills: 28 }), /changed/);
+    assert.deepEqual(data, before);
+    const hired = recruitDesk(open, alias, faction, today, choice, service);
+    assert.deepEqual(hired.candidates, draft.candidates);
+    assert.equal(hired.credits, empty.credits);
+    assert.equal(hired.active, 1);
+    assert.equal(hired.survivor, undefined);
+    assert.deepEqual(localStarfarer(open, alias), { ...expected, faction, missions: 1 });
+    const crew = recruitFile(open, alias).crew!;
+    assert.deepEqual(crew.squad, [expected.id]);
+    assert.equal(crew.guns.length, 1);
+    assert.equal(crew.guns[0]!.issuedTo, expected.id);
+    assert.equal(crew.guns[0]!.f, faction);
+    assert.equal(crew.soldiers[0]!.weapon, crew.guns[0]!.id);
+    assert.equal(crew.soldiers[0]!.kills, service.kills);
+    assert.equal(crew.soldiers[0]!.rescues, 0);
+    const recover = recruitDesk(open, alias, faction, today, undefined, { ...service, kills: 0, points: 0 });
+    assert.deepEqual(recover.returning, localStarfarer(open, alias));
+    assert.deepEqual(crew.market, empty.market);
+    assert.throws(() => recruitDesk(open, alias, faction, today, choice, service), /changed/);
+    assert.equal(visit().active, 1);
+    assert.equal(recruitDesk(open, alias, faction, today, undefined, { ...service, seed: 9 }).active, 1);
+    assert.deepEqual(recruitFile(open, alias).crew, crew);
+  }
+});

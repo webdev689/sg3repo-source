@@ -50,16 +50,18 @@ export function gallery(g: G, a: number, b: number, ramps: Ramps = []): void {
   } else passage(g, a, b);
 }
 
-export function passage(g: G, a: number, b: number): void {
-  const near = (z: number) => z >= a && z < b;
+export function passage(g: G, a: number, b: number, lockers = false): void {
+  // Keep the old drill passage intact. The new bays displace the terminals,
+  // pressure banks and crystal growths along the two eleven-metre runs.
+  const near = (z: number) => z >= a && z < b && !(lockers && z > -11 && z < 0);
   for (const [z, s] of seals) if (near(z)) shutter(g, z, s);
   for (const [s, z] of banks) if (near(z)) canisters(g, s, z);
   for (const v of beams) if (near(v[1])) brokenVent(g, v);
   if (a === -52) compression(g);
 
-  runDetails(g, a, b);
+  runDetails(g, a, b, false, lockers);
   shell(g, 4, wreckH, a, b);
-  for (const [s, z] of faults) if (z >= a && z < b) rupture(g, s, z, 4);
+  for (const [s, z] of faults) if (near(z)) rupture(g, s, z, 4);
   for (const z of supports)
     if (z >= a && z < b) {
       const heavy = z === -51.54 || z === -41 || z === -21 || z === -7.4;
@@ -73,7 +75,7 @@ export function passage(g: G, a: number, b: number): void {
         }
       }
     }
-  for (const [s, z, ceil] of growth) if (z >= a && z < b) infestation(g, s, z, 4, wreckH, ceil);
+  for (const [s, z, ceil] of growth) if (near(z)) infestation(g, s, z, 4, wreckH, ceil);
   for (const e of electric) if (e[2] >= a && e[2] < b) cables(g, e, 4, wreckH);
   const panels = [
     [1, -2],
@@ -85,7 +87,7 @@ export function passage(g: G, a: number, b: number): void {
     [1, -44.4],
     [-1, -49.7],
   ] as const;
-  for (const [s, z] of panels) if (z >= a && z < b) (z === -17 || z === -37 ? knockedOver : terminal)(g, s, z);
+  for (const [s, z] of panels) if (near(z)) (z === -17 || z === -37 ? knockedOver : terminal)(g, s, z);
   const spars = [
     [1, -26.55],
     [-1, -40.18],
@@ -94,7 +96,7 @@ export function passage(g: G, a: number, b: number): void {
   for (const [s, z] of spars) if (z >= a && z < b) crossing(g, z, s);
   for (let z = a + 1; z < b; z += 4) {
     // The vent grilles and the pressure door replace the normal risers here.
-    if (z < -10.5 && z >= -16) continue;
+    if (!near(z) || (z < -10.5 && z >= -16)) continue;
     const s = z % 8 > 0.5 || z % 8 < -3 ? -1 : 1;
     debris(g, s, z, 4);
     // Exposed service risers and pierced witness tablets alternate.

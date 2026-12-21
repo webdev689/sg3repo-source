@@ -31,6 +31,8 @@ export const phases: Readonly<Record<string, string>> = {
   strafe: 'siege',
   extract: 'sky',
   transit: 'arrival',
+  commission: 'arrival',
+  boarding: 'arrival',
   meeting: 'aftermath',
   orbit: 'arrival',
 };
@@ -48,6 +50,7 @@ export const reels: Readonly<Record<string, number>> = {
   eyes: 1.9,
   radio: 13,
   emerge: 6,
+  boarding: 6.2,
   meeting: 10,
 };
 
@@ -81,7 +84,7 @@ function stageAt(step: string): MissionStage {
           : step === 'orbit'
             ? 'hub'
             : null,
-    form: step === 'account' || step === 'create' || step === 'history' ? step : null,
+    form: step === 'commission' || step === 'account' || step === 'create' || step === 'history' ? step : null,
     play: manual.includes(step),
     film,
     skippable: !!film && step !== 'eyes',
@@ -105,10 +108,10 @@ function stageAt(step: string): MissionStage {
     uphill: step === 'search',
     usePlace: one(step, 'search', 'heavy', 'breach', 'pad', 'extract'),
     transmat: step === 'pad' ? 'power' : one(step, 'siege', 'strafe', 'extract') ? 'open' : null,
-    inPerson: step === 'meeting',
+    inPerson: one(step, 'boarding', 'meeting'),
     callFilm: step === 'radio',
     squadRadio: one(step, 'survey', 'descent'),
-    homeward: one(step, 'extract', 'transit', 'meeting', 'orbit'),
+    homeward: one(step, 'extract', 'transit', 'commission', 'boarding', 'create', 'history', 'meeting', 'orbit'),
   };
 }
 

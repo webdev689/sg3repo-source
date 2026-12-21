@@ -299,6 +299,22 @@ class RelayPackTests(unittest.TestCase):
                 self.assertEqual(set(find.call_args.args[2]), packs)
                 self.assertEqual(art.check(files, target), [])
 
+    def test_lattice_banks_are_derived_from_the_campaign_and_both_approved_rigs(self):
+        rows = [row for row in art.table(art.TABLE.read_text()) if row[0] in {
+            "mission/hostiles/husk", "mission/hostiles/skitter"}]
+        self.assertEqual({row[1] for row in rows}, {"derived/lattice/husk.bin", "derived/lattice/skitter.bin"})
+        self.assertFalse(studio_kit.held(rows))
+        self.assertEqual(set(art.derive.modules()["lattice"].PACKS), {"mission", "husk", "skitterling"})
+
+    def test_the_flicker_can_be_staged_without_a_studio_archive_or_an_extra_pack(self):
+        rows = [row for row in art.table(art.TABLE.read_text()) if row[0] in {
+            "mission/hostiles/flicker", "mission/flicker/voice"}]
+        self.assertEqual({row[1] for row in rows}, {"derived/flicker/flicker.bin", "derived/flicker_voice/cues.bin"})
+        self.assertFalse(studio_kit.held(rows))
+        builders = art.derive.modules()
+        self.assertEqual(builders["flicker"].PACKS, ("husk",))
+        self.assertFalse(builders["flicker_voice"].PACKS)
+
     def test_the_panther_model_and_shared_paint_use_only_the_vehicle_pack(self):
         rows = [row for row in art.table(art.TABLE.read_text()) if row[0] in {
             "mission/field/armour", "mission/field/panther"}]

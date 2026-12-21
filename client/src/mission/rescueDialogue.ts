@@ -27,7 +27,8 @@ export function rescueLine(run: MissionState): MissionState['note'] {
   if (!state) return null;
   const cue = rescueLines[state.phase]?.find(([start, end]) => state.age >= start && state.age < end);
   if (!cue) return null;
-  const [start, finish, who, text] = cue;
+  const [start, finish, who, script] = cue;
+  const text = state.phase === 'loss' && who === 'You' && run.profile?.intro ? 'I got him clear. I did.' : script;
   const origin = run.t - state.age;
   return { who, text, born: origin + start, end: origin + finish, tag: null };
 }

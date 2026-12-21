@@ -1,13 +1,11 @@
 import { localMarketGlyphs } from '../platform/marketDesk.ts';
 import type { ArmoryChoice } from '../platform/armory.ts';
 import { fetchCatalog, fitting, nextOption, picture } from './fieldArmory.ts';
-// The Hollow Orbit's menus on the page, as ChatGPT built them (`src/interface.js`, `src/style.css` and the menus' part
-// of `src/shell.html` and `src/game.js`): the stage that holds the game's canvas, the record's panel over it, the skip
-// and practice buttons, the line a screen reader is told and the covering line. The game opens each menu with the
-// state it shows; each choice goes back to it. The settings are kept in the browser, as the reference keeps them.
+// The worker owns game state. The page owns focus, accessible names and browser preferences.
 import type { Choice, Loading, Menu, MenuSaid, Paused, Prefs, SkipLabel, ToGame } from '../platform/messages.ts';
 import {
   openAccount,
+  openCommission,
   openCreate,
   openHistory,
   openLocalPilot,
@@ -39,7 +37,7 @@ import { soloRoster, type SocialHost } from '../platform/social.ts';
 import { personalBanner } from './commanderBanner.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
 import { appPart, bindApp } from './menuDesktop.ts';
-import { showEven } from './evenPixels.ts';
+import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 import { stageOf } from '../platform/introStage.ts';
@@ -60,9 +58,9 @@ const PLAYING = {
   title: 'Stargrim. Press Enter to start, B for the throw drill or V for the vault encounter.',
   drill: 'Throw drill. Hold Q and press 1 to call the Gatling. G for frag, H for hands, P for menu.',
   orbit:
-    'Aboard Iron Vow in orbit. P opens the pause menu. Hold N, Y on a controller, or the Sol Court button to transmat back.',
+    'Aboard your vessel in orbit. P opens the pause menu. Hold N, Y on a controller, or the Sol Court button to transmat back.',
   court:
-    'Sol Court on Raum. P or Start opens Social. Hold N, Y on a controller, or the Vessel button to board Iron Vow.',
+    'Sol Court on Raum. P or Start opens Social. Hold N, Y on a controller, or the Vessel button to board your vessel.',
   raum: 'Raum. Move with WASD. Hold Q and press a displayed number to call an orbital. M for map and tasks, I for Starfarer, P for controls.',
 } as const;
 
@@ -113,7 +111,7 @@ export class Menus implements Panel {
   social?: SocialHost;
   private roster: ReturnType<typeof wireSocial> | null = null;
   private fieldTab = false;
-  private actor: ImageBitmap | null = null;
+  private readonly figures = new PauseFigures();
   /** Builds the stage round `canvas` on `page`, its settings read from `storage` and sent with `send`; `gesture` hears
    *  each key and press in a menu, as the browser lets sound start only on one. */
   constructor(
@@ -187,9 +185,8 @@ export class Menus implements Panel {
         else this.close();
         return;
       case 'pauseActor':
-        this.actor?.close();
-        this.actor = said.picture;
-        this.drawActor();
+        this.figures.set(said.picture, said.soldier);
+        if (this.route === 'paused') this.drawFigures();
         return;
       case 'portrait':
         this.picture?.close();
@@ -283,12 +280,6 @@ export class Menus implements Panel {
     showEven(face, this.picture);
   }
 
-  private drawActor(): void {
-    if (!this.actor || this.route !== 'paused') return;
-    for (const canvas of this.panel.querySelectorAll<HTMLCanvasElement>('canvas.pauseActor'))
-      showEven(canvas, this.actor);
-  }
-
   get firstPauseTab(): number {
     return this.fieldTab ? 0 : 1;
   }
@@ -360,12 +351,16 @@ export class Menus implements Panel {
     this.route = kind;
     panel.hidden = false;
     this.part('skip').hidden = true;
-    const field = ['create', 'history', 'account', 'policy'].includes(kind);
+    const field = ['commission', 'create', 'history', 'account', 'policy'].includes(kind);
     panel.className = (field ? 'field' : kind === 'complete' ? 'end' : 'center') + ' view-' + kind;
+    if (['commission', 'create', 'history'].includes(kind)) panel.classList.add('creator');
     switch (menu.kind) {
       case 'account':
         if (menu.online) openAccount(this, menu.storable);
         else openLocalPilot(this, menu.storable);
+        break;
+      case 'commission':
+        openCommission(this, menu);
         break;
       case 'create':
         openCreate(this, menu);
@@ -404,7 +399,7 @@ export class Menus implements Panel {
         });
         break;
       case 'complete':
-        panel.innerHTML = completeCard(menu.tags, menu.practice, menu.bank);
+        panel.innerHTML = completeCard(menu.tags, menu.practice, menu.bank, menu.vesselName);
         this.click('finish', () => this.choose({ kind: 'finish' }));
         if (!menu.practice) this.click('board', () => this.choose({ kind: 'board' }));
         break;
@@ -427,11 +422,18 @@ export class Menus implements Panel {
     else (panel.firstChild as HTMLElement | null)?.focus?.({ preventScroll: true });
   }
 
+  private drawFigures() {
+    for (const [soldier, picture] of this.figures.entries()) {
+      const selector = soldier ? 'canvas[data-field-actor]' : 'canvas.pauseActor';
+      for (const canvas of this.panel.querySelectorAll<HTMLCanvasElement>(selector)) showEven(canvas, picture);
+    }
+  }
+
   private openPaused(run: Paused): void {
     this.fieldTab = inMission(run.step, run.practice, run.drill);
     const crew = run.localCrew ? localCrew(this.storage, run.alias) : null;
     if (this.paused !== run) {
-      this.lead = this.fieldTab && crew ? selectedStarfarer(crew, run.alias) : null;
+      this.lead = this.fieldTab ? (run.soldier ?? (crew ? selectedStarfarer(crew, run.alias) : null)) : null;
       this.command = crew ? commandRecord(crew, run.alias) : null;
     }
     this.paused = run;
@@ -439,26 +441,28 @@ export class Menus implements Panel {
     const banner = personalBanner(run.alias, grants, this.storage);
     const titles = titleList(run.alias, run.earnedTitles, this.storage);
     this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, this.lead, this.command, banner, titles);
-    wireCommander(
-      this.part('pause'),
-      run.commanderLook,
-      banner,
-      titles,
-      run.canDress
-        ? (outfit, headset) => {
-            this.choose({ kind: 'wardrobe', outfit, headset });
-            if (run.commanderLook) this.paused = { ...run, commanderLook: { ...run.commanderLook, outfit, headset } };
-            return true;
-          }
-        : undefined,
-    );
-    for (const name of this.panel.querySelectorAll('[data-alias]')) name.textContent = run.alias;
+    if (!run.anonymous)
+      wireCommander(
+        this.part('pause'),
+        run.commanderLook,
+        banner,
+        titles,
+        run.canDress
+          ? (outfit, headset) => {
+              this.choose({ kind: 'wardrobe', outfit, headset });
+              if (run.commanderLook) this.paused = { ...run, commanderLook: { ...run.commanderLook, outfit, headset } };
+              return true;
+            }
+          : undefined,
+      );
+    for (const name of this.panel.querySelectorAll('[data-alias]'))
+      name.textContent = run.anonymous ? 'Commander' : run.alias;
     for (const arrow of this.panel.querySelectorAll<HTMLButtonElement>('[data-turn]')) {
       this.click(arrow.id, () =>
         this.choose({ kind: 'turnCommander', direction: arrow.dataset['turn'] === 'left' ? -1 : 1 }),
       );
     }
-    this.drawActor();
+    this.drawFigures();
     if (this.fieldTab) {
       bindInventory(this, run);
       if (this.lead) wireStarfarer(this.part('pause'), this.lead, run);
@@ -470,13 +474,9 @@ export class Menus implements Panel {
       }
     }
     const hub = stageOf(run.step).screen === 'hub';
-    this.roster = wireSocial(
-      this.part('pause'),
-      this.social,
-      run.social ?? soloRoster(run.alias, hub ? 'orbit' : 'mission', hub ? 'Iron Vow' : 'The Hollow Orbit'),
-      banner,
-      titles,
-    );
+    const place = hub ? (run.vesselName ?? 'Command vessel') : 'The Hollow Orbit';
+    const social = run.social ?? soloRoster(run.alias, hub ? 'orbit' : 'mission', place);
+    this.roster = wireSocial(this.part('pause'), this.social, social, banner, titles);
     this.pauseSelect(run.openSocial ? 2 : this.firstPauseTab, false);
     for (let i = this.firstPauseTab; i < TAB_COUNT; i++) this.click('pauseTab' + i, () => this.pauseSelect(i));
     const settings = this.part('pauseView3');
@@ -519,8 +519,7 @@ export class Menus implements Panel {
     const held = this.panel.contains(this.page.activeElement);
     this.panel.hidden = true;
     this.panel.innerHTML = '';
-    this.actor?.close();
-    this.actor = null;
+    this.figures.clear();
     this.lead = null;
     this.command = null;
     this.fieldTab = false;

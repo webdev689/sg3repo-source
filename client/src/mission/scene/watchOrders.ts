@@ -1,4 +1,5 @@
 // The map reads the live mission's orders, including in-progress rescues and staged patrols.
+import { intakeGuide } from './intake.ts';
 import { recorder } from './recorder.ts';
 import { rescueGuide, rescueStep, rescueStop } from './rescueGuide.ts';
 import { firstContact } from './contactHud.ts';
@@ -49,6 +50,7 @@ export function orders(): [string, Stop[], string, string] {
     sites.every((site) => site.linked),
     !enemy,
     run.furthestZ,
+    !!run.rack,
   );
   if (travel) {
     const tag = lostTeam.find((member) => near(member.x, member.z) < 12);
@@ -139,6 +141,8 @@ export function orders(): [string, Stop[], string, string] {
     a: string,
     b: string,
   ): [string, Stop[], string, string] => [title, [stop(x, z, label, hint)], a, b];
+  const intake = intakeGuide(run, touchMode, padMode);
+  if (intake) return one(intake.order, intake.x, intake.z, intake.label, intake.detail, intake.action, intake.hint);
   if (step === 'search')
     return one(
       'Recover your weapon',

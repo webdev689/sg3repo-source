@@ -1,6 +1,6 @@
 // The field inspector reads the same R5 catalog as the held weapon. Only the room can apply a selection.
 import { artAt } from '../platform/art.ts';
-import { viewKey, type ArmoryChoice, type Foundry } from '../platform/armory.ts';
+import { sightLabels, viewKey, type ArmoryChoice, type Foundry } from '../platform/armory.ts';
 import { plainText as text } from './starfarerService.ts';
 
 export interface Catalog {
@@ -31,15 +31,7 @@ export function fetchCatalog() {
     }));
 }
 
-export function sightLabels(weapon: string, variant: number) {
-  if (variant >= 8) return ['Irons'];
-  if (weapon === 'Rouge') return ['Irons', '2× dot', 'Ruby 2.25×'];
-  const aperture = ['Sentry', 'Barrage', 'Longwatch'].includes(weapon);
-  const front = aperture ? 'Aperture' : weapon === 'Breacher' ? 'Ghost ring' : 'Irons';
-  const glass =
-    aperture || weapon === 'Breacher' ? '2× prism' : ['Oracle', 'Horizon'].includes(weapon) ? '2× optic' : '2× dot';
-  return [front, 'Red dot', glass, ...(variant === 4 || variant === 5 ? ['2.25× sniper'] : [])];
-}
+export { sightLabels };
 
 const fields = ['Foundry', 'Model', 'Variant', 'Sight'] as const;
 export function nextOption(book: Catalog, current: ArmoryChoice, index: number): ArmoryChoice {

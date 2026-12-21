@@ -36,11 +36,13 @@ pub enum Step {
     Transit,
     Meeting,
     Orbit,
+    Commission,
+    Boarding,
 }
 
 impl Step {
     /// Every step, in order.
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 30] = [
         Self::Title,
         Self::Crossing,
         Self::Account,
@@ -69,6 +71,8 @@ impl Step {
         Self::Transit,
         Self::Meeting,
         Self::Orbit,
+        Self::Commission,
+        Self::Boarding,
     ];
 
     /// The step's name, as logic.js writes it.
@@ -103,6 +107,8 @@ impl Step {
             Self::Transit => "transit",
             Self::Meeting => "meeting",
             Self::Orbit => "orbit",
+            Self::Commission => "commission",
+            Self::Boarding => "boarding",
         }
     }
 
@@ -145,6 +151,7 @@ impl Step {
             Self::Eyes => Some(1.9),
             Self::Radio => Some(13.0),
             Self::Emerge => Some(6.0),
+            Self::Boarding => Some(6.2),
             Self::Meeting => Some(10.0),
             _ => None,
         }
@@ -207,7 +214,7 @@ impl Step {
             strafe: matches!(self, Self::Strafe),
             stand_down: matches!(self, Self::Extract),
             brood: matches!(self, Self::Boss),
-            in_person: matches!(self, Self::Meeting),
+            in_person: matches!(self, Self::Meeting | Self::Boarding),
             mission: 0,
             light_soldiers: LIGHT_SOLDIERS,
         }
@@ -238,7 +245,7 @@ const LIGHT_SOLDIERS: u128 = {
 const _: () = assert!(CHECKPOINTS.len() <= crate::haul::ENCOUNTERS, "the intro has more checkpoints than a save holds");
 
 /// `checkpoints`: where a save resumes, in order.
-pub const CHECKPOINTS: [Step; 11] = [
+pub const CHECKPOINTS: [Step; 13] = [
     Step::Survey,
     Step::Create,
     Step::History,
@@ -250,6 +257,8 @@ pub const CHECKPOINTS: [Step; 11] = [
     Step::Pad,
     Step::Extract,
     Step::Orbit,
+    Step::Commission,
+    Step::Boarding,
 ];
 
 /// The five guns, by `Arms.guns`'s keys; the first four are `factionKeys`.

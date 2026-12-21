@@ -8,6 +8,8 @@ import { sizeCanvas } from '../platform/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { GpuTimer } from '../gpu/gpuTimer.ts';
 import { missionTransfer } from '../gpu/passage.ts';
+import { fieldIdentity } from '../platform/fieldIdentity.ts';
+import { inMission } from '../platform/missionAccess.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
@@ -16,6 +18,7 @@ import { renderer } from '../mission/render/renderer.ts';
 import type { Particle, Run } from '../mission/run.ts';
 import { Arms, Crew, Hostiles, Raum, Wreck } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
+import { silhouette } from '../mission/crew/silhouette.ts';
 import { loadRescueCarry } from '../mission/crew/rescueCarry.ts';
 import { prepareWrist } from '../mission/scene/wristArt.ts';
 import { paint } from '../mission/scene/paint.ts';
@@ -136,16 +139,22 @@ export async function runGame(
       score: (command) => platform.sound.score(command),
       lock: (want) => platform.lock(want),
       film: (play) => platform.playFilm(play),
-      pauseActor: ({ look }) => {
+      pauseActor: (profile) => {
         // The menu can rotate faster than a bitmap transfer completes.
         const request = ++actorRequest;
-        createImageBitmap(Crew.body(look)).then(
-          (picture) => {
-            if (request !== actorRequest || shell.route !== 'paused') picture.close();
-            else platform.menus({ kind: 'pauseActor', picture });
-          },
-          (error: unknown) => platform.fault(error),
-        );
+        const send = (actor: OffscreenCanvas, soldier = false) =>
+          createImageBitmap(actor).then(
+            (picture) => {
+              if (request !== actorRequest || shell.route !== 'paused') picture.close();
+              else platform.menus({ kind: 'pauseActor', picture, soldier });
+            },
+            (error: unknown) => platform.fault(error),
+          );
+        const officer =
+          profile.intro?.commander === false ? silhouette(Crew.body(Crew.commander)) : Crew.body(profile.look);
+        void send(officer);
+        if (profile.intro && shell.run && inMission(shell.run.step, profile.practice, profile.drill))
+          void send(Crew.body(fieldIdentity(profile).look), true);
       },
       portrait: ({ look }, t) => {
         // The crew paints a new portrait 16 times a second at most: one is sent each time it does.
@@ -210,6 +219,7 @@ export async function runGame(
     }
     handed = options;
     mission.make(file, handed, seed);
+    Hostiles.beginRun(seed);
     const run = mission.state();
     if (!run) return;
     sparks = [];

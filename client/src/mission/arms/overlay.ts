@@ -11,6 +11,7 @@ import { eject, flashGrade, lightCel } from './ignition.ts';
 import { brace } from './brace.ts';
 import { cast } from './beacon.ts';
 import { LEFT_PAD, VIEW_STRIDE, fluid, prepareWeaponCel } from './cel.ts';
+import { weaponClass } from '../../platform/armory.ts';
 import { fragCast } from './frag.ts';
 import { guns, type Gun, type WeaponState } from './guns.ts';
 import {
@@ -152,11 +153,10 @@ function panelGun(key: WeaponState['gun'] | undefined, armory: WeaponState['armo
   if (!base) return;
   const arm = equip(key, armory);
   if (!arm) return base;
-  const type = ['rifle', 'lmg', 'sniper', 'shotgun', 'handgun'][arm.variant >> 1]!;
   return {
     ...base,
     name: arm.weapon,
-    type,
+    type: weaponClass(arm.variant),
     mag: arm.mag,
     interval: arm.interval,
     reload: arm.reload,
@@ -362,6 +362,9 @@ export function draw(
       ctx.restore();
     }
     if (s.blade && stow < 1) drawBlade(ctx, s, e);
+  }
+  // Free hands can brace on a ledge or throw a frag before the first firearm.
+  if (!s.outsideView && live) {
     ctx.save();
     ctx.translate(e.x, e.h - 432);
     if (s.gripPoint && s.motion && live.fragHands) brace(ctx, s.motion, s.gripPoint, live.fragHands, e);

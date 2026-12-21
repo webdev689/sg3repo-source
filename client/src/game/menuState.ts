@@ -1,15 +1,18 @@
 // What each of The Hollow Orbit's menus shows of the run, as `src/interface.js` reads it when it opens one: the
 // pause menu's one look at the run, the forms' fields, defeat's checkpoint and the debrief's tags. The page builds
 // the menu from it.
-import type { Fallen, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
+import { DEFAULT_VESSEL, vesselName } from '../platform/vesselName.ts';
+import type { Choice, Fallen, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
 import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
 import { currentEffects, type WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import { caption } from '../platform/directions.ts';
 import { tagLines } from '../mission/dialogue.ts';
 import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
+import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { inMission } from '../platform/missionAccess.ts';
 import { tagAction } from '../mission/records.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
+import { intakeGuide } from '../mission/scene/intake.ts';
 import { transmatGuide } from '../mission/scene/guidance.ts';
 import { factionKeys, lostTeam } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
@@ -67,6 +70,21 @@ export function canOperate(run: FieldRun): boolean {
   );
 }
 
+/** Resolve the paused pack action against the chamber state at the time of the click. */
+export function packAction(kit: Kit, run: FieldRun, choice: Extract<Choice, { kind: 'packAction' | 'armory' }>) {
+  const { profile } = run;
+  if (!inMission(run.step, profile.practice, profile.drill) || !canOperate(run) || !run.gun) return;
+  if (choice.kind === 'armory') return { armory: choice.selection };
+  const { action } = choice;
+  const gun = action === 'secondary' ? 'Gatling' : action === 'primary' ? profile.starter : run.gun;
+  if (!gun || run.ammo[gun] === undefined) return;
+  if (action === 'reload') {
+    const mag = run.armory?.foundry === gun ? run.armory.mag : kit.guns[gun].mag;
+    if (run.ammo[gun] >= mag) return;
+  } else if (gun === run.gun) return;
+  return action;
+}
+
 /** How the player last played, as the pause menu words its keys. */
 export interface Played {
   readonly touch: boolean;
@@ -81,6 +99,7 @@ export function canDress(run: MissionState): boolean {
   return (
     !run.dead &&
     !!profile.alias &&
+    profile.intro?.commander !== false &&
     !profile.practice &&
     !profile.drill &&
     (stageOf(step).screen !== 'hub' || (profile.cleared && stageOf(profile.save).screen === 'hub')) &&
@@ -108,12 +127,16 @@ export function pausedOf(
   court?: SocialSnapshot,
 ): Paused {
   const field = inMission(run.step, profile.practice, profile.drill);
+  const member = fieldIdentity(profile);
+  const anonymous = profile.intro?.commander === false;
+  const vessel = vesselName(profile.intro);
   const haul = field ? profile.haul : undefined;
   const bank = profile.haul?.bank;
   const live = run.host.filter((enemy) => enemy.hp > 0);
   const recover = readTag(run);
   const linked = run.sites.filter((site) => site.linked).length;
   const rescue = rescueStep(run);
+  const intake = intakeGuide(run, played.touch, played.pad);
   const ring =
     (stageOf(run.step).transmat === 'power' && linked === 2 && !live.length) || stageOf(run.step).transmat === 'open';
   return {
@@ -122,12 +145,14 @@ export function pausedOf(
     ...(field && focus === 'buffs' && { inspectBuffs: true }),
     ...(court
       ? { social: court, openSocial: true }
-      : stageOf(run.step).screen === 'hub' && { social: soloRoster(profile.alias, 'orbit', 'Iron Vow') }),
+      : stageOf(run.step).screen === 'hub' && { social: soloRoster(profile.alias, 'orbit', vessel) }),
     ...(played.localCrew && !profile.practice && !profile.drill && { localCrew: true }),
     ...(run.furthestZ !== undefined && { furthestZ: run.furthestZ }),
     step: run.step,
     alias: profile.alias,
-    commanderLook: { ...profile.look },
+    ...(profile.intro && { vesselName: vessel }),
+    ...(anonymous ? { anonymous: true } : { commanderLook: { ...profile.look } }),
+    ...(field && member.soldier && { soldier: member.soldier, fieldTeam: 'Search Four' }),
     canDress: canDress(run),
     save: profile.save,
     storable: played.storable,
@@ -141,6 +166,7 @@ export function pausedOf(
     path: profile.path,
     live: live.length,
     linked,
+    ...(intake && { intake }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
     ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),
     mask: live.find((enemy) => enemy.kind === 'bulwark')?.mask || 0,
@@ -175,7 +201,7 @@ export function pausedOf(
       repair: run.repair,
       amount: (run.incoming?.at(-1)?.born ?? -1) < run.repair ? (run.amount ?? 0) : 0,
     }),
-    team: recordingLog(profile.alias),
+    team: recordingLog(member.call),
   };
 }
 
@@ -191,16 +217,30 @@ export function menuOf(
   switch (kind) {
     case 'account':
       return { kind, storable, online };
+    case 'commission':
+      return {
+        kind,
+        recruit: fieldIdentity(profile).name,
+        name: profile.intro?.vessel || DEFAULT_VESSEL,
+        livery: profile.intro?.livery ?? 0,
+      };
     case 'create':
-      return { kind, alias: profile.alias, look: { ...profile.look }, options: kit.options };
+      return {
+        kind,
+        alias: profile.alias,
+        ...(profile.intro && { vesselName: vesselName(profile.intro) }),
+        look: { ...profile.look },
+        options: kit.options,
+      };
     case 'history':
       return {
         kind,
         alias: profile.alias,
         origin: profile.origin,
         path: profile.path,
-        // `factionKeys[path - 1]`: the first path and the last issue at random.
-        issue: [null, ...factionKeys.map((gun) => named(kit, gun))],
+        ...(profile.intro
+          ? { vesselName: vesselName(profile.intro) }
+          : { issue: [null, ...factionKeys.map((gun) => named(kit, gun))] }),
       };
     case 'defeat':
       return { kind, respawn: run.respawn };
@@ -208,6 +248,7 @@ export function menuOf(
       return {
         kind,
         tags: profile.tags,
+        vesselName: vesselName(profile.intro),
         practice: !!profile.practice,
         ...(profile.haul && !profile.practice && !profile.drill && { bank: profile.haul.bank }),
       };
