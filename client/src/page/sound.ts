@@ -2,6 +2,7 @@
 // browser lets sound start only then, and its clock told to the game's thread, which leads it (`SoundOut`). The game
 // sends what to play; the page plays it, the mission's score among it.
 import { type ClockSaid, type ScoreCommand, unhandled } from '../platform/messages.ts';
+import { loadEarly } from './audioBank.ts';
 import { Score, type ScoreAudio } from './score.ts';
 
 /** How much sound the page's audio makes ahead of what it plays, seconds. A browser's own choice (10 ms or less)
@@ -68,7 +69,7 @@ export class SoundHost {
     tell: (clock: ClockSaid) => void,
     make: () => Audio = () => openAudio((options) => new AudioContext(options)),
     epoch: () => number = () => performance.timeOrigin + performance.now(),
-    score: Scored = new Score(),
+    score: Scored = new Score(loadEarly()),
   ) {
     [this.tell, this.make, this.epoch, this.score] = [tell, make, epoch, score];
   }

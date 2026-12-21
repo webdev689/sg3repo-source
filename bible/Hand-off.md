@@ -54,8 +54,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   hatch's drag and the nest's rustle to be polished further. Every effect is now levelled by No Shores' rule, a
   footstep under the rest, and the mix held under its ceilings
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]): the owner found the footsteps
-  far too loud, louder than every gun (measured offline). Not yet heard in play. The owner is asking ChatGPT about an
-  older music for the arrival in the city, which the owner wants back.
+  far too loud, louder than every gun (measured offline). Heard in play, the owner found the reloads too quiet, the
+  footsteps still too loud and the opening's sound uneven: a step now plays at half No Shores' share, a reload at twice
+  a shot's, the opening's score as loud as the game's music, and the crossing's first sounds download as the page
+  opens. Not yet heard in play. ChatGPT's First Lights brings back the original music for the flight to Raum, and
+  gives twelve mission cues their own ([[The Hollow Orbit's Parts]]).
   Venn says the player's callsign, and the dialogue carries ChatGPT's static and cries until the pass reaches them.
   Use the verified external kit in [[Checking the Stargrim Builds]].
   The portable recruit desk still needs hosted squad persistence. Other open choices are in
@@ -102,8 +105,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   updating itself; the deploy releases it when its code changes, and the website links its downloads
   ([[The Desktop App]]). Its installers are unsigned until the repository has the signing secrets, so Windows and the
   Mac warn before the first start. Tried only packed for Linux on SwiftShader, and its Settings part in Chromium.
-- **The audits of 19 and 20 December are fixed in main**, the third's too, and the sky's theme carries on after each
-  skirmish ([[The Sky's Music Carries On After Each Skirmish]]); firing shakes the view a little less, the Gatling least
+- **The audits of 19 and 20 December are fixed in main**, the third's too, and the sky's theme starts over after each
+  skirmish again ([[The Sky's Music Starts Over After Each Skirmish, as Before]]); firing shakes the view a little
+  less, the Gatling least
   ([[Firing Shakes the View a Little Less, the Gatling Least]]), not yet felt in play. The owner's to decide: whether
   the end cards' smallest text, about 8 px on a phone held sideways, gets the pause screen's floor of 11 px. Left as
   they are: the falls' sounds fetched again after each death outside, the blood's cache of 96 pictures (unmeasured past

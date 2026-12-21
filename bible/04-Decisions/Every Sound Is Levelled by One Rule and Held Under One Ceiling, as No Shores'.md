@@ -23,6 +23,13 @@ be levelled by one rule and the whole mix would play under one ceiling", the own
 - **Footsteps play under the rest**, as No Shores' do.
 - **The whole mix is held 1 dB under full scale** by one limiter, No Shores' ceiling, in place of the soft clipper.
 
+After hearing it, the owner on 21 December:
+
+> "1. weapon reloads are too low 2. footsteps are too loud 3. The intro cinematic before the camera goes into the ship
+> is either missing audio or the volume is all over the place."
+
+So a footstep's share and a reload's changed, and the opening's score and first sounds with them (below).
+
 This changes one of Claude's calls in [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]: the v3 takes
 no longer play at the levels the game gave them on 18 December.
 
@@ -30,7 +37,8 @@ no longer play at the levels the game gave them on 18 December.
 
 | Call | Value | Why |
 | --- | --- | --- |
-| A footstep's share of the rule's level | 2/3 | No Shores' own: its steps are heard as from 3 m off |
+| A footstep's share of the rule's level | 1/3 | Half No Shores' own 2/3, which the owner heard too loud: a step plays 6 dB quieter than it did |
+| A reload's share, in the player's hands | 3, and no turn-down | Twice a shot's: each reload stands 4 to 8 dB over its own gun's shot, as the v3 mix had the rifles' 8 and 9.5 (measured offline) |
 | Every other effect's share | 1.5 | No Shores' own: its fights' sounds are heard half as loud again as recorded |
 | All effects lifted alike | 2.2 dB | The mission's effects, the median of them, stand as loud against the music as they did (measured offline) |
 | What keeps its own gain | Each use's gain in the mix (a soft step under a step) and the code's trims (a foe's rifle under the player's) | They set one use against another, not a file's loudness |
@@ -39,6 +47,8 @@ no longer play at the levels the game gave them on 18 December.
 | The owner's turn-downs in the v3 mix | Kept where 9 dB or more, on the sounds around a fight (gear, slide, boost, vent, charge, swap, throw, ricochet, shriek, glass, door); the guns' shots lose theirs | Without them the rule lifted those 8 to 17 dB, as loud as a shot (measured offline); the guns' had put them under the footsteps. Asked whether to keep them, the owner: "Whatever is best" |
 | A soldier's fall | One level for all eight directions of its take, by the loudest | A fall heard from behind stays as much quieter as it was recorded |
 | What passes the mix's limiter before it closes | Rounded off over 0.9 of full scale, never past 0.98 | Loud music under a shot passed full scale by 0.3 dB, and the browser clipped it (measured in Chromium) |
+| The opening's score | 0.38 of its file, at the player's volume and music level | At full scale it stood 10.5 dB over the game's music that follows it, and ignored the volume (measured in Chromium) |
+| The crossing's first sounds | Downloaded as the page opens: the mission's index and effects, the title's theme, the bridge's hum, the convoy's thruster | Fetched at the title's start, the crossing's flyby came too late and was dropped, and the title's theme started 4.3 s late (measured in Chromium) |
 | Under both | Everything plays as loud as it did | The soft clipper passed 1.112 of what it was sent under its knee, and the buses' sum keeps that gain; each limiter's own lift (2.9 and 0.57 dB, measured in Chromium) is taken back off after it |
 
 Links: [[The Hollow Orbit's Parts]], [[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]],

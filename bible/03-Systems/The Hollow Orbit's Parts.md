@@ -209,8 +209,8 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   - In the wreck the pulse stays low through the vents and door impacts. A visible threat after the shutter
     opens brings in combat; with none, the cue follows the passage the player is in: Triage, Pumps, Quarantine
     or Ossuary. Walls, sealed plates and bends break the sightline. See `game/threatMusic.ts`.
-  - At the relays a fight brings in Siege's loop, and 6.4 s of quiet the sky's theme again, where it would have been
-    had it kept playing ([[The Sky's Music Carries On After Each Skirmish]]).
+  - At the relays a fight brings in Siege's loop, and 6.4 s of quiet the sky's theme again, from its first bar
+    ([[The Sky's Music Starts Over After Each Skirmish, as Before]]).
   - Seventeen contact sounds follow the wreck, ducts and door: the v3 mix has no takes for them, so they still come
     from the v15 studio (`studio/index`) until the owner's pass, but for the hull's flex and blind tap, now picks.
     Walking alternates feet on each surface's take. A jump, ledge grab, slide, hard landing and boost have separate

@@ -70,15 +70,17 @@ export const ECHOES: readonly (readonly [number, number, number])[] = [
   [0.195, 0.043, 0.35],
 ];
 /** Each effect's share of the level its recording is levelled to (`soundMeasure.ts`), as No Shores' world sounds
- *  have (its `combat/worldSounds.ts`): a footstep two-thirds, as if 3 m off, every other sound half as loud again. All
- *  are lifted alike, so the mission's effects, the median of them, stand as loud against the music as they did
- *  (measured offline). */
-export const STEP_LEVEL = 2 / 3;
+ *  have (its `combat/worldSounds.ts`): every sound half as loud again; a footstep a third, half No Shores' two-thirds,
+ *  which the owner heard too loud; and a reload in the player's hands twice a shot's share, 4 to 8 dB over
+ *  its gun's shot, as the v3 mix had the rifles' (measured offline). All are lifted alike, so the mission's effects,
+ *  the median of them, stand as loud against the music as they did (measured offline). */
+export const STEP_LEVEL = 1 / 3;
 export const FIGHT_LEVEL = 1.5;
+export const RELOAD_LEVEL = 3;
 export const EFFECTS_LIFT = 1.29;
 /** The owner's turn-downs in the v3 mix (its `Saved trim (dB)`) that still hold under the rule, by take: the sounds
  *  around a fight the owner set 9 dB or more under their recordings, which the rule would otherwise lift as loud as a
- *  shot. The guns' shots lose theirs, which had put them under the footsteps. */
+ *  shot. The guns' shots lose theirs, which had put them under the footsteps, and a reload takes none. */
 // prettier-ignore
 export const TURNED_DOWN: Readonly<Record<string, number>> = {
   scrape: -12, cloth: -11, boost: -13, vent: -10, charge: -16, swap: -9, throw: -14, ricochet: -11, shriek: -10,

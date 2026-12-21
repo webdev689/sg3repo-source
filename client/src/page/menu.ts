@@ -15,7 +15,7 @@ import {
   wireSettings,
   updateSetting,
 } from './menuForms.ts';
-import { readPrefs, withVolume } from '../platform/preferences.ts';
+import { PREFS_KEY, readPrefs, withVolume } from '../platform/preferences.ts';
 import { faces } from '../platform/fonts.ts';
 import { MARKUP, STYLE } from './menuLook.ts';
 import {
@@ -39,9 +39,6 @@ import { appPart, bindApp } from './menuDesktop.ts';
 import { showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
-
-/** Where the reference keeps the settings in the browser. */
-export const PREFS_KEY = 'stargrim.hollow-orbit.3.mix';
 
 export { readPrefs };
 

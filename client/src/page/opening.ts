@@ -2,7 +2,7 @@
 // it was built (opening kit v8, `src/player.html`), its steps kept one for one. One audio clock runs it all
 // (openingClock.ts). A second decoder readies the film's next pass out of sight, so the one in view never seeks as it
 // wraps. The title's start hands the page to the game, once.
-import { openingScore } from './openingScore.ts';
+import { openingScore, scoreLevel } from './openingScore.ts';
 import { artAt } from '../platform/art.ts';
 import {
   A_END,
@@ -91,6 +91,8 @@ class Opening {
   private voice: AudioBufferSourceNode | null = null;
   private decoding: Promise<AudioBuffer> | null = null;
   private muted = false;
+  /** The score's level: at full scale it stood 10.5 dB over the game's music that follows it (measured offline). */
+  private readonly level = scoreLevel();
   private clockOrigin = 0;
   /** Where on the clock the opening stopped while hidden or paused. */
   private hiddenAt: number | null = null;
@@ -312,7 +314,7 @@ class Opening {
     bus.gain.setValueAtTime(0, now);
     voice.start(now, offset);
     this.voice = voice;
-    this.gain(this.muted ? 0 : 1, t > 0 ? 0.065 : 0.012);
+    this.gain(this.muted ? 0 : this.level, t > 0 ? 0.065 : 0.012);
   }
 
   private hideHud(): void {
@@ -467,7 +469,7 @@ class Opening {
     if (!this.active()) return;
     this.muted = !this.muted;
     this.part('mute').setAttribute('aria-pressed', String(this.muted));
-    this.gain(this.muted ? 0 : 1, 0.045);
+    this.gain(this.muted ? 0 : this.level, 0.045);
     this.reveal();
   }
 

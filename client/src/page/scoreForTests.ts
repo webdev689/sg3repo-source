@@ -27,6 +27,8 @@ export const mix = {
   routes: {
     'orbit.auto': { slot: 'rotary' },
     'orbit.reloadDorset': { slot: 'magin' },
+    // A reload on a turned-down take, as the Crimson's is on the vent's.
+    'orbit.reloadCrimson': { slot: 'cloth' },
     'orbit.gatling': { slot: 'rotary' },
     'orbit.roar': { slot: 'growl', rate: 0.68 },
     'orbit.metal': { slot: 'metalstep' },
@@ -35,7 +37,6 @@ export const mix = {
     'orbit.bwDeath': { slot: 'death' },
     'orbit.score.title.0': { slot: 'score' },
     'orbit.score.survey.0': { slot: 'score' },
-    'orbit.score.sky.0': { slot: 'score' },
     'orbit.score.hunt.0': { slot: 'battle' },
     'orbit.score.hunt.1': { slot: null, reason: 'merged percussion' },
     'orbit.score.bulwark.0': { slot: 'battle' },
