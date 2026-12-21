@@ -29,6 +29,8 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   // The film and then its title loop once through, as the film's score file holds them.
   opening: { seconds: 168, at: [], opening: true },
   title: { seconds: 40, at: [[0, cue('title')]] },
+  pumps: { seconds: 24, at: [[0, cue('pumps')]] },
+  quarantine: { seconds: 24, at: [[0, cue('quarantine')]] },
   walk: { seconds: 20, at: [[0, cue('wreck')], ...every('step', 2, 20, 0.46)] },
   fight: {
     seconds: 20,

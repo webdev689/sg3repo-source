@@ -3,8 +3,10 @@
 import base64
 import json
 import math
+from pathlib import Path
 import re
 import struct
+import subprocess
 import zlib
 
 
@@ -64,6 +66,21 @@ def _first(atlas):
     return starts, pages
 
 
+def _soldier(third, sheet):
+    """Register the live wardrobe anchors and resolve the rear layers once per release."""
+    program = Path(__file__).with_name("blade.cjs.in").read_text(encoding="utf8")
+    poses = {"heavy": third["rows"]["heavy"][0], "tips": [m[0] for m in third["meta"]]}
+    raw = subprocess.check_output(
+        ["node", "--permission", "--input-type=commonjs", "-e", program],
+        input=json.dumps(poses).encode() + b"\n" + sheet,
+    )
+    directory, _, pages = raw.partition(b"\n")
+    offsets = json.loads(directory)
+    if len(offsets) != len(third["meta"]) or not pages:
+        raise ValueError("Incomplete Honorblade registration")
+    return offsets, pages
+
+
 def derive(html: bytes) -> bytes:
     """Fold the R5 first-person drawings, impact, soldier and belt into one immutable asset."""
     text = html.decode() if isinstance(html, bytes) else html
@@ -77,11 +94,12 @@ def derive(html: bytes) -> bytes:
     soldier = zlib.decompress(base64.b64decode(third["atlas"], validate=True), -15)
     if len(hits) != 120 * 120 * 5 or len(soldier) != third["bytes"]:
         raise ValueError("Incomplete spark or soldier sheet")
+    third["offsets"], soldier = _soldier(third, soldier)
     # The managed player is never cut into target fragments. Contact masks
     # belong to the range's practice dummy, outside either controlled camera.
     table = {
         "first": {k: first[k] for k in ("rows", "joins", "count", "hands", "grey")},
-        "third": {k: third[k] for k in ("rows", "joins", "walkIndex", "mounts", "hipPaint", "hipIndex")},
+        "third": {k: third[k] for k in ("rows", "joins", "walkIndex", "mounts", "hipPaint", "hipIndex", "offsets")},
         "timing": _timing(text, first["rows"], third),
         "starts": indices,
         "hitStart": len(pages),

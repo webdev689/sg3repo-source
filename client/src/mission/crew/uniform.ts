@@ -1,7 +1,7 @@
 // Commander v5's character renderer. Preserve art-space units, bone projection, pixel-depth ownership
 // and palette math so each native frame can be checked against its original 96×80 cell.
 import { militia } from './militia.ts';
-import { nativeHead, type Clip, type Limb, type Pose, type Rig, type Uniform, type Vec } from './native.ts';
+import { nativeHead, pivot, type Clip, type Limb, type Pose, type Rig, type Uniform, type Vec } from './native.ts';
 type Paint = (u: number, k: number, edge: number, along: number, x: number, y: number) => number;
 const { sin, cos, hypot, round, abs, floor, max, min, sqrt, PI } = Math;
 const clamp = (x: number, l = 0, h = 1) => max(l, min(h, x)),
@@ -32,21 +32,38 @@ function lerp(a: Vec, b: Vec, k: number): Vec {
   return [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
 }
 
-/** One unarmed Commander. The wake sequence may provide a pose on the same set of joints. */
+/** When equipped, the depth-tested atlas supplies the hands and head.
+ * Traversal also supplies its camera tilt and moving boot contacts. */
+export interface Fitting {
+  travel?: { yaw: number; pitch: number; drop: number };
+  torsoOnly?: boolean;
+}
+
+export function fabrics(data: Rig, outfit: number) {
+  const graphite = palette(...data.ramps.graphiteCloth);
+  const rubber = palette(...data.ramps.rubber);
+  const suit = outfit === 4 ? militia.canvas : [graphite, suede, wool][outfit]!;
+  const trousers = outfit === 4 ? militia.ash : outfit === 2 ? dark : outfit === 0 ? graphite : pantsBrown;
+  return { graphite, rubber, suit, trousers, shoe: outfit === 1 ? suede : rubber };
+}
+
+/** One Commander. Combat and the wake sequence can supply poses on the same joints. */
 // prettier-ignore
 export function character(data:Rig,opt:Uniform) {
  const {bones,ramps,timing,boots,crew}=data
- const graphite=palette(...ramps.graphiteCloth),leather=palette(...ramps.leather),rubber=palette(...ramps.rubber)
- const o=opt.outfit,A=o===0,B=o===1,I=o===2,M=o===4,skin=data.skin[opt.tone]!.map(row=>pack(...row)),suit=M?militia.canvas:[graphite,suede,wool][o]!
+ const {graphite,rubber,suit,trousers:plainTrouser,shoe}=fabrics(data,opt.outfit)
+ const leather=palette(...ramps.leather)
+ const o=opt.outfit,A=o===0,B=o===1,I=o===2,M=o===4,skin=data.skin[opt.tone]!.map(row=>pack(...row))
  const heads = new Map<number, Uint32Array>()
- return function draw(id:Clip='idle',f=0,d=0,custom?:Pose,voice?:boolean){
+ return function draw(id:Clip='idle',f=0,d=0,custom?:Pose,voice?:boolean,fit?:Fitting){
  if(!Number.isInteger(d)||d<0||d>7||!Number.isInteger(f)||f<0||f>=timing[id].frames) throw RangeError('Unknown Commander pose')
  if(id!=='walk'&&id!=='sprint'&&(f===0||f===timing[id].frames-1)){id='idle';f=0}
  const wave=id==='wave',chat=id==='talk',salute=id==='salute',moving=id==='walk'||id==='sprint',fast=id==='sprint'
  const pose=custom??bones[id][f]![d]!,{hip,sh,neck,hp}=pose
- const c=cos(d*PI/4),s=sin(d*PI/4),sideView=abs(s)>.99
+ const angle=fit?.travel?.yaw??d*PI/4
+ const c=cos(angle),s=sin(angle),sideView=abs(s)>.99
  const frame=new Uint32Array(96*80),depth=new Float32Array(96*80).fill(-1000),owner=new Uint8Array(96*80)
- const project=([x,y,z]:Vec):Vec=>[48+c*x+s*z,y+.175*(c*z-s*x),c*z-s*x]
+ const project=([x,y,z]:Vec):Vec=>[48+c*x+s*z,y+(fit?.travel?.pitch??.175)*(c*z-s*x)-(fit?.travel?.drop??0),c*z-s*x]
  function put(x:number,y:number,z:number,col:number,part:number){
    const k=y*96+x
    if(z+.0001>=depth[k]!&&col&&x>=0&&x<96&&y>=0&&y<80){
@@ -69,8 +86,6 @@ export function character(data:Rig,opt:Uniform) {
    }
  }
  const P=project(hip),N=project(neck)
- const plainTrouser=I?dark:A?graphite:pantsBrown
- const shoe=B?suede:rubber
  // One leather ramp for the standing reference and the articulated boots.
  // The lower edge and tread stay rubber even on the flight boots.
  const upper=(v:number,gain:number)=>light(pick(shoe,B?v*1.16+.36:v),gain)
@@ -180,8 +195,8 @@ export function character(data:Rig,opt:Uniform) {
      }
    }
  }
- for(const l of pose.limbs)leg(l)
- if(!moving){
+ if(!fit?.torsoOnly)for(const l of pose.limbs)leg(l)
+ if(!moving&&!fit?.travel&&!fit?.torsoOnly){
    // Keep the exact standing sole masks, directional toe highlights
    // and planted heel position through every social gesture.
    const row=boots[d]!
@@ -200,7 +215,14 @@ export function character(data:Rig,opt:Uniform) {
  // pelvis. Take up the two rows of sprint compression in the soft fabric
  // under the collar and above the belt, away from insignia and fastenings.
  function body(){
-   const tail=I?53:B?44:46,top=round(N[1]),belt=round(P[1])-5
+   const top=round(N[1]),belt=round(P[1])-5
+   let tail=I?53:B?44:46
+   if(I&&fit?.travel){
+     // Fold the long skirts over bent knees and the deck during a slide.
+     const [left,right]=pose.limbs
+     const hang=clamp(((left.K![1]+right.K![1])*.5-hip[1])/12)
+     tail=min(48+round(5*hang),38+pivot[1]-belt)
+   }
    const squash=15-(belt-top)
    const phase=(f/timing[id].frames)*2*PI
    const stride=moving?sin(phase+.24):0
@@ -209,7 +231,7 @@ export function character(data:Rig,opt:Uniform) {
    const lean=moving?clamp(armZ,-.24,.24):0
    for(let y=top+1;y<=belt+tail-38;y++){
     const n=y-top
-    const h=y>=belt?38+y-belt:23+n+(n>=6&&squash>=2?1:0)
+    const h=y>=belt?38+y-belt:fit?.travel?23+round(15*n/(belt-top)):23+n+(n>=6&&squash>=2?1:0)
     const v=clamp((n-1)/(belt+4-top))
     const kick=I?clamp((h-42)/11):0
     const swing=moving?kick*(fast?1.45:.76):0
@@ -221,8 +243,8 @@ export function character(data:Rig,opt:Uniform) {
     if(h>=41)w+=I?.15*(h-41):A?.09*(h-41):.2
     if(B&&h>27&&h<40)w+=.7
     const thick=h<26?3.75:h<32?5.85:h<37?5.15:h<=40?4.76:5.75+.09*(h-41)+swing*2.1
-    const angle=d*PI/4-lean*(1-v)
-    const cs=cos(angle),sn=sin(angle),hw=hypot(w*cs,thick*sn)
+    const turn=angle-lean*(1-v)
+    const cs=cos(turn),sn=sin(turn),hw=hypot(w*cs,thick*sn)
     for(let u=-floor(hw);u<=floor(hw);u++){
      const hN=u/hw,r=sqrt(max(0,1-hN*hN)),x=x0+u
      const X=w*(cs*w/hw*hN-sn*thick/hw*r),Z=thick*(sn*thick/hw*hN+cs*w/hw*r)
@@ -485,6 +507,7 @@ export function character(data:Rig,opt:Uniform) {
     bone(t,q,.94,.91,(_u,k,g)=>pick(brass,5.58-g*4.8-k*.84-(k>.4&&k<.56?1.46:0)),4,4.31,.6,.71)
    }
    bone(E,wrist,B?2.9:2.52,B?2.16:1.97,fore,5,frontDepth+.22,.61,.20)
+   if(fit)return
    const relaxed=!moving&&(id==='idle'||(wave||salute)&&side===1)
    if(relaxed){hand=[...hand];hand[0]-=side*.5}
    const flat=palm&&side===-1&&(wave||salute)
@@ -518,7 +541,7 @@ export function character(data:Rig,opt:Uniform) {
      bone(pad,tip,.92,.68,(u,k,t)=>pick(skin,9.34-u-k*1.45-4.1*t-shade),6,handbias+.40)
    }
  }
- for(const l of pose.limbs)arm(l)
+ if(!fit?.torsoOnly)for(const l of pose.limbs)arm(l)
  // Use the same lower-face shadow and frame timing as the open crew helmets.
  const hx=hp[0]-48,hy=hp[1]-18
  const neckEnd:Vec=[hp[0],hp[1]+5,N[2]]
@@ -526,6 +549,7 @@ export function character(data:Rig,opt:Uniform) {
   const x0=round(mix(N[0],neckEnd[0],clamp((N[1]+3-y)/4)))
   for(let j=-3;j<=3;j++)put(x0+j,y,N[2]+2,pick(skin,4-abs(j)*.76),7)
  }
+ if(!fit){
  let h=heads.get(d)
  if(!h){h=nativeHead(data,opt,d);heads.set(d,h)}
  const speech=c>=-.01&&(voice??(id==='talk'&&crew.talkFrames.includes(f)))
@@ -539,6 +563,7 @@ export function character(data:Rig,opt:Uniform) {
    // forearm or hand may still pass in front during gestures.
    const behind=owner[i]===3||owner[i]===4
    put(x+hx,y+hy,max(N[2]+6.2,behind?depth[i]!+.2:-100),v,8)
+ }
  }
  // One-pixel seam shadows on cloth only. Keep the head, brass and skin ramps.
  const result=frame.slice()

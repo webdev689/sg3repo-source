@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ART, type ArtName } from '../platform/art.ts';
 import { CONTACTS, contactPan, isContact } from './contactSound.ts';
+import { testBuffer } from './scoreForTests.ts';
 import { Score } from './score.ts';
 import { DUCK, victim } from './scoreTables.ts';
 import { type Audio, SoundHost } from './sound.ts';
@@ -119,8 +120,14 @@ function page() {
       const record = (value: number) => pans.push(value);
       return { ...node, pan: { setValueAtTime: record, linearRampToValueAtTime: record } };
     },
+    createBuffer: testBuffer,
     decodeAudioData(bytes: ArrayBuffer) {
       const file = files[new Uint8Array(bytes)[0]!]!;
+      if (file.startsWith('v6/')) {
+        const take = testBuffer(1, 20 * EFFECT_RATE, EFFECT_RATE);
+        take.getChannelData(0)[EFFECT_RATE / 20] = 1;
+        return Promise.resolve({ ...take, file });
+      }
       const duration = file === 'audio-v3/score' ? 19.2 : 25.6;
       const length = Math.round(duration * EFFECT_RATE);
       // Every take at the rule's own loudness, so it is levelled by 1.
@@ -173,7 +180,12 @@ test('cold contacts resolve once, preserve yaw on replay, respect pause and vani
   assert.equal(starts.length, 1);
   assert.equal(starts[0]?.file, 'studio/hull.ductLeft');
   assert.ok(pans[2]! < pans[1]! && pans[1]! < pans[0]! && pans[0]! < 0);
-  assert.equal(score.state().decoded, 4);
+  // Signal also preloads both passages. The four contacts and score files remain independent.
+  assert.deepEqual(
+    files.filter((file) => file.startsWith('v6/')),
+    ['v6/signal', 'v6/wreck'],
+  );
+  assert.equal(score.state().decoded, 4 + 2);
   host.hidden(true);
   host.run([right, { kind: 'pause', paused: true }]);
   host.hidden(false);

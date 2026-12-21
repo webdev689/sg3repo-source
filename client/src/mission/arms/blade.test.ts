@@ -84,12 +84,13 @@ if (stage) {
   const bytes = inflateSync(readFileSync(join(stage, ART['mission/arms/blade'][0])));
   const atlas = bladeAtlas(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
 
-  test('all 204 R5 blade exposures, eight world facings and five impacts match the approved pixels', () => {
+  test('all 204 R5 exposures retain the first person, five unaffected facings and five impacts', () => {
     const front = new Uint32Array(576 * 324),
       body = new Uint32Array(96 * 80),
       spark = new Uint32Array(120 * 120);
     const fronts = createHash('sha256'),
       soldiers = createHash('sha256'),
+      rear = createHash('sha256'),
       sparks = createHash('sha256');
     const hands = atlas.handRamp(6, 'Crimson', false),
       armour = atlas.bodyRamp(6, 2, 'Crimson', false);
@@ -120,7 +121,7 @@ if (stage) {
         fronts.update(new Uint8Array(front.buffer));
         for (let dir = 0; dir < 8; dir++) {
           atlas.soldier(body, row, dir, armour);
-          soldiers.update(new Uint8Array(body.buffer));
+          (dir >= 3 && dir <= 5 ? rear : soldiers).update(new Uint8Array(body.buffer));
         }
       }
       assert.equal(emitted, count, clip);
@@ -130,8 +131,47 @@ if (stage) {
       sparks.update(new Uint8Array(spark.buffer));
     }
     assert.equal(fronts.digest('hex'), '5304f93d8e87f7d2b00da2c2b883d990042ccce501746e5c521f0583d97a1362');
-    assert.equal(soldiers.digest('hex'), 'e6d7dc02dffd53a39791071113dfb71ec38a4da33a8ef174bb34ad8a3cfa4875');
+    assert.equal(soldiers.digest('hex'), 'f1d20e7a87cc3c5656e04ae716da6d335673ac5dab90486fe392476b50ca7533');
+    assert.equal(rear.digest('hex'), '05a3f6452c132c4875142c2510349167dfc3f671fca2c3c14f00c66635262531');
     assert.equal(sparks.digest('hex'), '2ebf6947f7c9522f04850bd72d1a276a2c750e6d856e9ea41fb360e38ff56c6f');
+  });
+
+  test('the back occludes the grip, edge and trail on all three rear views, including linked cuts', () => {
+    const body = new Uint32Array(96 * 80);
+    const tags = new Uint8Array(body.length);
+    // Remove the rifle so it cannot conceal a blade crossing the back.
+    const armour = atlas.bodyRamp(2, 2, 'Jovian', false, null);
+    assert.equal(atlas.mount.offsets.length, 8 * (204 + 24));
+    for (const [id, [head, shoulder, hip]] of atlas.mount.offsets.entries()) {
+      const dir = id % 8;
+      if (dir < 3 || dir > 5) continue;
+      const row = Math.floor(id / 8);
+      atlas.soldier(body, row, dir, armour, tags);
+      assert.ok(!tags.includes(2));
+      for (let x = 45; x <= 51; x++) {
+        for (let y = 14; y <= 20; y++) assert.notEqual(tags[head + y * 96 + x], 1);
+        for (let y = 25; y <= 44; y++) {
+          const lean = Math.max(0, Math.min(1, (y - 30) / 10));
+          const offset = Math.round(shoulder + lean * (hip - shoulder));
+          const at = offset + y * 96 + x;
+          assert.ok(body[at] && [3, 5, 7].includes(tags[at]!), `rear cel ${row}/${dir} at ${x},${y}`);
+        }
+      }
+    }
+  });
+
+  test('the off hand stays curled above a crossing cut and both fists grip the raised heavy blade', () => {
+    const body = new Uint32Array(96 * 80);
+    const tags = new Uint8Array(body.length);
+    for (const hand of [0, 6]) {
+      const ramp = atlas.bodyRamp(hand, 1, 'Saturnian', true, null);
+      atlas.soldier(body, atlas.mount.rows.light1[0] + 9, 4, ramp, tags);
+      assert.equal(tags[40 * 96 + 27], 4);
+      assert.equal(tags[44 * 96 + 28], 1);
+      atlas.soldier(body, atlas.mount.rows.heavy[0] + 8, 4, ramp, tags);
+      assert.equal(tags[11 * 96 + 43], 4);
+      assert.equal(tags[11 * 96 + 49], 4);
+    }
   });
 
   test('a miss releases the contact drawing sooner and both cameras follow linked cuts and the settling tail', () => {

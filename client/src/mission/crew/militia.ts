@@ -115,4 +115,4 @@ function forearm(side: number, j: number, u: number, tone: number) {
   return colour(ash, tone - 1.27);
 }
 
-export const militia = { jacket, trousers, sleeve, forearm, canvas };
+export const militia = { jacket, trousers, sleeve, forearm, canvas, ash };

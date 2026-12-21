@@ -1,0 +1,250 @@
+// Re-order rear layers on the R5 palette at bake time, before the client
+// samples cels. Keep the original exposure order, pivots and rifle texture.
+const input = require('node:fs').readFileSync(0);
+const split = input.indexOf(10);
+const { heavy, tips } = JSON.parse(input.subarray(0, split));
+const sheet = input.subarray(split + 1);
+const palette = [],
+  ground = [],
+  rifle = [],
+  entries = new Map();
+let cursor = 2;
+for (let i = 0; i < sheet.readUInt16LE(0); i++) {
+  const start = cursor,
+    tag = sheet[cursor++];
+  cursor += [4, 1, 4, 96, 28, 16, 3][tag];
+  palette.push(sheet.subarray(start, cursor));
+  ground[i] = i;
+  if (tag === 2) {
+    rifle[i] = sheet.readUInt16LE(start + 1);
+    ground[i] = sheet.readUInt16LE(start + 3);
+    entries.set(rifle[i] * 65536 + ground[i], i);
+  } else if (tag === 6) {
+    const under = sheet.readUInt16LE(start + 1);
+    ground[i] = ground[under];
+    rifle[i] = rifle[under];
+  }
+}
+function backed(previous, paint) {
+  const slot = rifle[previous];
+  if (slot === undefined) return paint;
+  const key = slot * 65536 + paint;
+  if (!entries.has(key)) {
+    const item = Buffer.alloc(5);
+    item[0] = 2;
+    item.writeUInt16LE(slot, 1);
+    item.writeUInt16LE(paint, 3);
+    entries.set(key, palette.length);
+    palette.push(item);
+  }
+  return entries.get(key);
+}
+
+const W = 96,
+  H = 80;
+const icon = sheet.subarray(cursor, cursor + 128 * 56 * 4);
+cursor += icon.length;
+const cels = Array.from({ length: tips.length }, () => new Uint16Array(W * H));
+function scan(visit) {
+  for (let d = 0; d < 8; d++)
+    for (let y = 0; y < H; y++) for (let i = d; i < cels.length; i += 8) visit(cels[i], y * W);
+}
+scan((cel, offset) => {
+  const left = sheet[cursor++];
+  if (!left) return;
+  const n = sheet[cursor++];
+  for (let i = 0; i < n; i++, cursor += 2) cel[offset + left - 1 + i] = sheet.readUInt16LE(cursor);
+});
+if (cursor !== sheet.length) throw Error('Incomplete R5 sheet');
+
+function pack() {
+  const count = Buffer.alloc(2);
+  count.writeUInt16LE(palette.length);
+  const rows = Buffer.alloc(cels.length * H * (2 + 2 * W));
+  let pos = 0;
+  scan((cel, offset) => {
+    let x = 0,
+      end = W;
+    while (x < W && !cel[offset + x]) x++;
+    if (x === W) {
+      rows[pos++] = 0;
+      return;
+    }
+    while (!cel[offset + end - 1]) end--;
+    rows[pos++] = x + 1;
+    rows[pos++] = end - x;
+    for (; x < end; x++, pos += 2) rows.writeUInt16LE(cel[offset + x], pos);
+  });
+  return Buffer.concat([count, ...palette, icon, rows.subarray(0, pos)]);
+}
+// Each R5 torso band moves as a unit. Its native suit inks are indexed
+// consistently across every cel, even behind the slung firearm and glow.
+const sleeve = (ink) => (ink >= 1 && ink <= 4) || ink === 14 || ink === 15;
+const bands = [12, 23, 25, 31, 34, 37, 40, 47];
+function mode(votes) {
+  const count = new Map();
+  let best = 0,
+    result;
+  for (const vote of votes) {
+    const n = (count.get(vote) || 0) + 1;
+    count.set(vote, n);
+    if (n > best) {
+      best = n;
+      result = vote;
+    }
+  }
+  return result;
+}
+function register(frames, d) {
+  const home = frames[0],
+    guide = new Map();
+  for (let y = 12; y < 47; y++)
+    for (let x = 41; x <= 55; x++) {
+      const p = W * y + x,
+        ink = home[p];
+      if (ink > 30) guide.set(ink, guide.has(ink) ? null : p);
+    }
+  const offsets = frames.map((pixels, row) => {
+    const votes = bands.map(() => []);
+    pixels.forEach((ink, i) => {
+      const j = guide.get(ink);
+      if (j) votes[bands.findLastIndex((y) => y * W <= j)].push(i - j);
+    });
+    const shift = votes.map(mode);
+    shift[1] ??= shift[0];
+    shift[2] ??= shift[3] ?? shift[4];
+    shift[3] ??= shift[2];
+    shift[4] ??= shift[5];
+    if (shift.slice(0, -1).includes(undefined)) throw Error('Unregistered R5 pose ' + row + '/' + d);
+    return shift;
+  });
+  const plate = [];
+  for (let y = 12; y < 47; y++) {
+    const k = bands.findLastIndex((top) => top <= y);
+    for (let x = d === 5 ? 42 : 41; x <= (d === 3 ? 54 : 55); x++) {
+      const pos = y * W + x;
+      const ink = mode(frames.map((pixels, i) => pixels[pos + offsets[i][k]]).filter((ink) => ink > 30));
+      if (ink) plate.push({ pos, k, ink });
+    }
+  }
+  return { offsets, plate };
+}
+// The same open hand was stamped palm-out, even when the camera is looking at
+// the back of the soldier. Follow the wrist and close the fingers into a guard.
+// Use the five existing hand shades so the bionic and all skin ramps still work.
+const fist = [
+  [0, 5, 5, 5, 0, 0],
+  [5, 28, 29, 28, 5, 0],
+  [5, 27, 28, 26, 6, 5],
+  [5, 26, 27, 6, 7, 6],
+  [0, 5, 6, 7, 8, 6],
+  [0, 0, 5, 5, 6, 5],
+];
+function guard(base, out, d) {
+  for (let i = 0; i < base.length; i++) {
+    if (base[i] !== 27 || base[i + 1] !== 26 || base[i + W] !== 30 || base[i + W + 1] !== 28 || base[i + W + 2] !== 5)
+      continue;
+    // Withdraw the two dangling fingertips. Continue the edge behind them
+    // when they covered part of a cut.
+    for (const [y, last] of [
+      [2, 1],
+      [3, 0],
+    ]) {
+      const p = i + y * W;
+      const edge = [base[p - 2], base[p + last + 1]].find((c) => c === 16 || c === 17);
+      if (base[p - 1] === 30 - y && base[p + last] === 5) out.fill(edge || 0, p - 1, p + last + 1);
+    }
+    const reverse = d === 5 && base[i - 3] >= 5 && base[i - 3] <= 8;
+    for (let y = 0; y < 6; y++)
+      for (let x = 0; x < 6; x++) {
+        const p = i + (y - 4) * W + (reverse ? 3 - x : x - 3);
+        if (fist[y][x]) out[p] = fist[y][x];
+        else if (y >= 4 && out[p] <= 30) out[p] = 0;
+      }
+  }
+}
+
+// A downward cut passes beyond the knee. Where the original edge crossed a
+// boot, recover that same leg strip from a matching exposure in the stance.
+function legs(frames, base, out, hip) {
+  for (let y = 47 + Math.round(hip / W); y < 74; y++) {
+    const begin = y * W,
+      end = begin + W;
+    let left = end,
+      right = begin;
+    for (let i = begin; i < end; i++)
+      if (base[i] === 16 || base[i] === 17) {
+        left = Math.min(left, i);
+        right = i;
+      }
+    if (right < left) continue;
+    const exposed = [];
+    for (let j = Math.max(begin, left - 8); j < Math.min(end, right + 9); j++) if (base[j] > 30) exposed.push(j);
+    if (exposed.length < 3) continue;
+    const donor = frames.find((pixels) => {
+      for (const j of exposed) if (pixels[j] !== base[j]) return false;
+      for (let j = left - 2; j <= right + 2; j++) if (pixels[j] >= 5 && pixels[j] <= 17) return false;
+      return true;
+    });
+    if (donor)
+      for (let j = left - 3; j <= right + 3; j++) if (base[j] > 0 && base[j] < 26 && donor[j] > 30) out[j] = donor[j];
+  }
+}
+
+// In a cross-body follow-through the elbow is on the far side. Bring its
+// foreshortened sleeve in to the vest seam, behind the blade and the hand.
+function shoulder(out, dir, shift, tip) {
+  if (dir === 3 || tip >= 48 + shift - W * Math.round(shift / W)) return;
+  const origin = shift + 48;
+  let edge = 0;
+  for (let y = 19; y <= 33; y++)
+    for (let x = 9; x <= 16; x++) {
+      const ink = out[origin + y * W + x];
+      if (sleeve(ink)) edge = Math.max(edge, x);
+    }
+  const n = edge - 11;
+  if (n < 2) return;
+  for (let y = 18; y <= 37; y++)
+    for (let x = 6; x <= 19; x++) {
+      const p = origin + y * W + x;
+      if (out[p] > 30 || (out[p] >= 16 && out[p] <= 25)) continue;
+      const ink = out[p + n];
+      out[p] = ink < 16 || (ink >= 26 && ink <= 30) ? ink : 0;
+    }
+}
+
+const sockets = Array(cels.length);
+for (let dir = 0; dir < 8; dir++) {
+  const faces = cels.filter((_, i) => i % 8 === dir);
+  const frames = faces.map((cel) => cel.map((id) => ground[id]));
+  const { plate, offsets } = register(frames, dir);
+  faces.forEach((cel, row) => {
+    const shift = offsets[row];
+    const id = 8 * row + dir;
+    sockets[id] = [shift[0], shift[2], shift[6]];
+    if (dir < 3 || dir > 5) return;
+    const base = frames[row],
+      out = base.slice();
+    guard(base, out, dir);
+    legs(frames, base, out, shift[6]);
+    // The two-handed wind-up lifts the grip above the helmet. On the obliques
+    // the near upper arm also sits in front of the panel at its outer seam.
+    const raised = row >= heavy + 6 && row < heavy + 10;
+    for (const { pos, ink, k } of plate) {
+      const p = pos + shift[k],
+        stroke = out[p],
+        x = pos % W;
+      const near = k > 0 && ((dir !== 3 && x < 44) || (dir !== 5 && x > 52));
+      if (stroke > 30 || sleeve(stroke)) continue;
+      if (k === 0 && raised && (stroke < 16 || stroke > 25)) continue;
+      if (near && stroke && (stroke >= 26 || stroke < 8)) continue;
+      if (stroke || base[p] || (k >= 2 && x >= 45 && x <= 51)) out[p] = ink;
+    }
+    shoulder(out, dir, shift[2], tips[id]);
+    out.forEach((ink, i) => {
+      if (ink !== base[i]) cel[i] = backed(cel[i], ink);
+    });
+  });
+}
+process.stdout.write(JSON.stringify(sockets) + '\n');
+process.stdout.write(pack());

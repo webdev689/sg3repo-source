@@ -1,4 +1,5 @@
 // The game's sound bank. Files are addressed by hash, onsets by simulation event.
+import { passage } from './passage.ts';
 import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
 import { ART, artAt, type ArtName } from '../platform/art.ts';
@@ -216,6 +217,22 @@ export class AudioBank {
           throw error;
         });
       return this.formation;
+    }
+    if (id === 'v6/signal' || id === 'v6/wreck') {
+      let pending = this.decoded.get(id);
+      if (!pending) {
+        pending = retryAudio(
+          async () => passage(this.audio, await this.audio.decodeAudioData(await this.load(id))),
+          this.recover,
+        ).catch((error: unknown) => {
+          this.decoded.delete(id);
+          throw error;
+        });
+        this.decoded.set(id, pending);
+      }
+      const take = { buffer: await pending, gain: 1, rate: 1 };
+      this.samples.set(id, take);
+      return take;
     }
     const [mix, from] = await this.mixOf(id);
     return this.resolve(mix, from, id);

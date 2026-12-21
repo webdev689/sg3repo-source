@@ -113,10 +113,11 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   same heading for look, movement and guidance. The first-person handoff and paired body share the
   same contact times. The camera preference stays on the client. Each shot kicks the view, a little less than the
   range's, the Gatling's less again ([[Firing Shakes the View a Little Less, the Gatling Least]], `arms/kick.ts`).
-- **Third-person weapons** use the eight facings and original actor renders in HipFire 1.84.0. Ready, hip and shoulder
-  fire, sprint and reload retain the authored weapon, hands, exposure times and muzzle coordinates. The room determines
-  the shot and the tracer ends at that hit. The selected head and skin use the rig's own depth pass. Traversal v5
-  supplies the low stance, crouch walk, slide ([[The Slide Carries Farther and Eases Down]]), jump, boost and ledge
+- **Third-person weapons** use the eight facings from [[The Armory and the Honorblade]] and HipFire 1.84.0.
+  Ready, hip and shoulder fire, sprint and reload retain the authored weapon, hands, exposure times and muzzle
+  coordinates. The room determines the shot and the tracer ends at that hit. The player's head, skin and outfit
+  follow the same pose while the equipped weapon loads and after it arrives. Traversal v5 supplies the low stance,
+  crouch walk, slide ([[The Slide Carries Farther and Eases Down]]), jump, boost and ledge
   animations. For Sentry and Furrow, which came after Traversal v5, the bake passes its movement into the matching
   1.84.0 actor. Both use free hands on the ledge. Claret, Horizon and Gatling have matching standing and crouched sling
   transfers. All five use the original hip-lowering timing and separate moving and planted aim releases. Source packages
@@ -197,8 +198,10 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   shared audio context, from `audio-v3/index` (`client/src/page/audioBank.ts`). The first gesture wakes the mixer.
   First Lights gives twelve mission cues their own music. Hunt, Bulwark and Siege have separate percussion
   loops that rise with the fight. The index takes each cue's gain from the original v3 loop. Triage and Ossuary
-  play their room bed alone, Pumps plays Hunt's loop and Quarantine the wreck's. Losing one layer leaves the
-  others playing. The title brings the tune from the descent into The Fifth Light. The First Lights returns in
+  play their room bed alone. In quiet stretches of the wreck, Pumps plays The Unheard and Quarantine plays
+  Empty Chapel from The Hollow Orbit v6. Each plays once from its first bar and fades into the room after
+  19.2 seconds. Hunt takes over when a threat appears. Losing one layer leaves the others playing.
+  The title brings the tune from the descent into The Fifth Light. The First Lights returns in
   Sol Court. The opening and descent keep their picture clocks.
   Every effect is levelled by No Shores' rule as it plays. Footsteps stay below other sounds.
   One ceiling limits the mix

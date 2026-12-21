@@ -22,6 +22,7 @@ export const mix = {
     drums: { gain: 0.5, file: 'audio-v3/drill' },
     hum: { gain: 0.4, file: 'audio-v3/hum' },
     wind: { gain: 0.4, file: 'audio-v3/wind' },
+    cave: { gain: 0.4, file: 'audio-v3/cave' },
     rumble: { gain: 0.4, file: 'audio-v3/rumble' },
   },
   routes: {
@@ -46,6 +47,7 @@ export const mix = {
     'orbit.score.siege.1': { slot: 'drums' },
     'orbit.room.bridge': { slot: 'hum' },
     'orbit.room.flats': { slot: 'wind' },
+    'orbit.room.gallery': { slot: 'cave' },
     'orbit.room.vault': { slot: 'rumble' },
     'sentry-aim': { slot: null },
     'panther.idle': { slot: 'engine', gain: 0.72, rate: 0.72 },
@@ -68,6 +70,17 @@ const LENGTHS: Readonly<Record<string, number>> = {
   'audio-v3/wind': 25.6,
   'audio-v3/rumble': 25.6,
 };
+
+export function testBuffer(numberOfChannels: number, length: number, sampleRate: number) {
+  const data = Array.from({ length: numberOfChannels }, () => new Float32Array(length));
+  return {
+    numberOfChannels,
+    length,
+    sampleRate,
+    duration: length / sampleRate,
+    getChannelData: (side: number) => data[side]!,
+  };
+}
 
 class Param {
   value = 0;
@@ -106,6 +119,8 @@ class Node {
   startTime?: number;
   offset?: number;
   stopTime?: number;
+  onended?: () => void;
+  disconnect() {}
   connect(next: Node) {
     this.next = next;
   }
@@ -141,9 +156,15 @@ export function studio(recorded: Readonly<Record<string, number>> = {}) {
       voices.push(voice);
       return voice;
     },
+    createBuffer: testBuffer,
     decodeAudioData(bytes: ArrayBuffer) {
       const file = labels[new Uint8Array(bytes)[0]!]!;
       decoded.push(file);
+      if (file.startsWith('v6/')) {
+        const take = this.createBuffer(2, 20 * rate, rate);
+        for (const side of [0, 1]) take.getChannelData(side)[Math.round(0.05 * rate)] = 1;
+        return Promise.resolve({ ...take, file });
+      }
       const duration = LENGTHS[file] ?? 1;
       const length = Math.round(duration * rate);
       // The metal step is mono, as most of the mix is; the rest are stereo.
