@@ -46,6 +46,8 @@ export const CUE_FADE: Readonly<Record<string, number>> = {
   signal: 1.05,
   quarantine: 1.6,
 };
+/** The music's bar, seconds: four beats at 100 a minute. Every theme is a whole number of them long. */
+export const BAR = 2.4;
 /** Each cue's level. */
 // prettier-ignore
 export const WEIGHTS: Readonly<Record<string, number>> = {

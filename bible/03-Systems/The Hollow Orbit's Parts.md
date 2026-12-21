@@ -157,7 +157,9 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   (`mission/field/wreckage.ts`) and varied the flight and convoy paths.
 - **The relay field** uses a Dorset detachment for this encounter. The survey patrols are scenery.
   At the wreck exit the mission takes over ten riflemen, adds six guards per relay and sends three
-  counterattacks of nine, fourteen and twenty-three. Sighting reports expire. Aiming fixes a point in space
+  counterattacks of nine, fourteen and twenty-three. Sighting reports expire. A rifleman keeps his firing distance
+  from where he saw the player, in sight or not, and does not march onto it
+  ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]). Aiming fixes a point in space
   before a three-round burst. Near misses suppress the shooter. Moving away, crouching behind cover or
   breaking a firing lane can spoil the shot. Both sides use the surviving pieces of each barricade.
   A close rush interrupts a burst inside 1.12 m. The guard must disengage to 1.85 m and aim again.

@@ -335,8 +335,8 @@ impl Run {
                 }
                 let gap = hypot(&[foe.x - peer.x, foe.z - peer.z]);
                 if gap > 0.001 && gap < 0.91 {
-                    foe.x += dt * (foe.x - peer.x) * 2.0 / gap;
-                    foe.z += dt * (foe.z - peer.z) * 2.0 / gap;
+                    let push = min(dt * 2.0, (0.91 - gap) / 2.0) / gap; // More bounces a pressing crowd every tick.
+                    (foe.x, foe.z) = (foe.x + (foe.x - peer.x) * push, foe.z + (foe.z - peer.z) * push);
                 }
             }
             if !self.outside() {
