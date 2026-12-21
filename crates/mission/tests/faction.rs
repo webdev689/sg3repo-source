@@ -400,3 +400,37 @@ fn two_runners_at_the_same_gate_split_before_they_raise_their_rifles() {
     assert!((left.x - right.x).abs() > 0.76);
     assert_eq!(rig.log.count("dorsetShot"), 0);
 }
+
+#[test]
+fn riflemen_hold_their_distance_and_do_not_turn_on_the_spot() {
+    // A minute in the open at the yard's middle: the section keeps its firing distance from where it saw the player,
+    // and a step into cover does not turn a man straight back out of it, his sprite flipping each think.
+    let mut rig = Rig::kestrel(PLAIN);
+    rig.start(Step::Siege);
+    (rig.run.player.x, rig.run.player.z) = (12., -110.);
+    let (mut close, mut turns, mut last) = (0, 0, std::collections::BTreeMap::new());
+    for _ in 0..60 * 60 {
+        rig.run.player.hp = 100.;
+        rig.run.dead = false;
+        rig.tick(IDLE);
+        for foe in rig.run.host.iter().filter(|foe| foe.hp > 0. && foe.t >= 0.) {
+            let Some(gun) = foe.rifle else { continue };
+            if mission::maths::hypot(&[foe.x - rig.run.player.x, foe.z - rig.run.player.z]) < 6. {
+                close += 1;
+            }
+            let back = |old: f64| {
+                (gun.heading - old + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU) - std::f64::consts::PI
+            };
+            if let Some(&(old, x, z)) = last.get(&foe.id)
+                && (x, z) != (foe.x, foe.z)
+                && back(old).abs() > 2.
+            {
+                turns += 1;
+            }
+            last.insert(foe.id, (gun.heading, foe.x, foe.z));
+        }
+    }
+    // Before: 338 rifleman-ticks inside 6 m and 157 about-turns; the side the section sweeps still changes.
+    assert_eq!(close, 0);
+    assert!(turns < 130, "{turns} about-turns");
+}
