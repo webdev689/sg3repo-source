@@ -5,6 +5,8 @@ Stargrim, the owner's game. Everything about it is in the Obsidian vault `bible/
 
 ## Musts
 
+- **Release checkpoints.** Follow `bible/05-Procedures/Stargrim Release Law.md` on resume, approval and handoff.
+  Reconcile the reviewed plans, GitHub heads, external art and remaining work before marking a release complete.
 - **Reuse approved systems.** Follow `bible/05-Procedures/Stargrim Reuse Law.md` for every feature and port.
   Verify the source, the live connection and the regression test before signing off.
 - **The owner sets the vision.** Never invent game design. Record a decision only once the owner makes it, in the
