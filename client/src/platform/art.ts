@@ -11,10 +11,10 @@ export const ART_AT = '';
  *  of its bytes and its size. One line each, as `art.py` reads them. */
 // prettier-ignore
 export const ART = {
-  'mission/crew/armory': ['derived/armory/actors.bin', 'dd48f0cd4478b13599138b8fc6dbe985eced626ac307d7f7455f3dc264f059cf', 51477559],
+  'mission/crew/armory': ['derived/armory/actors.bin', '5e0a79c57df139840677b55ffff3ded0dbaec6e8b64ed81ebf9569faefdaaddf', 54723318],
   'mission/arms/catalog': ['derived/armory/icons.json', '5e93bb7a624dc6b8c81f544b9faa2ed99b0a98992aa211106f1e1737f0bd1ccf', 109961],
   'mission/arms/cues': ['derived/armory/cues.bin', 'e827e33042bf41e4a5d94c521aace6c3fecfe0caf2d37745e0535c13e4b9877b', 3173709],
-  'mission/arms/blade': ['derived/armory/blade.bin', '19c2b4ae8992be7f264d50f15d2bba0742bc6e5c4e271dbfa59734e4be336cfc', 3340150],
+  'mission/arms/blade': ['derived/armory/blade.bin', '7f218ce7a4eeff286ca9cd20425b13df9de8a1de5bf679d72f0f7c7d13714e21', 3328038],
   'mission/arms/firearms': ['derived/armory/firearms.json', '0c660e67937c2fb58930c807b54cf5d73b196560223a4b8bd1ccc8629d062595', 10503782],
   'mission/field/sentry/Idle': ['derived/soldier/Idle.png', '43443e3078e122320b982688f565266211436d1d25a7ac098541d00cd19f7be3', 303602],
   'mission/field/sentry/Walk': ['derived/soldier/Walk.png', '071f7f68754207c5c22dbfa48a2655ccd4026f6781ab400a928b84029b1f1f14', 158044],
@@ -50,8 +50,8 @@ export const ART = {
   'mission/crew/rig': ['derived/commander/rig.json', '700cfc8a2047fda0c0ef197ae48c5addfb32b2cac6adb0fed36ae273119d2392', 613484],
   'mission/crew/carry': ['derived/rescue/carry.png', '5b46b1433f7e45e6f6fd455edf4f58cf7eabd4e955970e402742bf92552b8afa', 327003],
   'mission/crew/rack': ['derived/rack/boost.png', '49309bb1f11f563eaafe04e8f325cc36225021b9c396c5e735f8da48a0a1850c', 90687],
-  'mission/crew/travel': ['derived/travel/travel.bin', '9fcc4f0bc3be752db44e5d93bb31e4b12a764f7b103488ddf30ed1bb8f8a3ee0', 11703622],
-  'mission/crew/field': ['derived/field/field.bin', '99307f3498d9e571cd0b296777cf5c2324833d492565f9b1af649cf8db57bf66', 8898134],
+  'mission/crew/travel': ['derived/travel/travel.bin', 'b3a27966d82f43e6c2caae1907b2cb8a5a51dfbc410bfd4819bf495475fd543c', 12118938],
+  'mission/crew/field': ['derived/field/field.bin', '3e66c3c81c88565557c330a1831331be0f4b70535b9e385c73c563f1539c89bf', 9883299],
   'mission/arms/palms': ['derived/palms/palms.png', 'acb9923a4620382322ec592dde770ad13bb76320b8fec9f41a2e0ac22af1a8a0', 21468],
   'mission/crew/wrists': ['derived/rescue/wrists.json', 'bedbfd8af28590b63358d2daf1361d582f4e610477eee8a6fd5ce0b362ddd195', 1347],
   'mission/crew/cradle': ['derived/rescue/cradle.png', 'd42f4137c5603bb3a47facb04df060df4b7f0a4038ff9bfcab0d0d02a3f512ec', 284261],
