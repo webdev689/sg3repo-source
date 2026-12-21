@@ -2,13 +2,13 @@
 //! the beacon commits its target. Outdoor support has its own clock so neither crossing the
 //! relay threshold nor the onset of the final air pass can rewind a launched payload.
 
+use crate::bounds::{APRON_FAR, APRON_HALF_WIDTH, apron_limit};
 use crate::events::Command;
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, unit};
 use crate::parts::{Action, HitKind, Ordnance, Stain, Thrown};
 use crate::run::Run;
 use crate::tables::{Kind, RELEASE, STORES};
-use crate::tick::{APRON_FAR, APRON_HALF_WIDTH, apron_limit};
 
 pub const GATLING: u32 = 1;
 pub const SUPPLY: u32 = 2;

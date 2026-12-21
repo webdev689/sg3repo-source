@@ -22,7 +22,7 @@ impl Run {
 
     /// The same headroom applies to a landing and to a jump passing through it.
     pub(super) fn flight_cap(&self, z: f64) -> f64 {
-        if self.step.outside() {
+        if self.stage.outside {
             f64::INFINITY
         } else if self.profile.drill {
             2.03

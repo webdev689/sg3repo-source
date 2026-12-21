@@ -1,7 +1,6 @@
 //! A tick: the look and the acts it carries, then logic.js's `tick(dt, i)` at a fixed 60 Hz, and `motion(dt, i)`,
 //! which moves the player through the deck, the yard or the bay.
 
-use crate::deck::walk;
 use crate::events::{Held, Input};
 use crate::maths::{angle, clamp, hypot, max, min, mix, unit};
 use crate::parts::Action;
@@ -13,27 +12,6 @@ use core::f64::consts::PI;
 
 /// A tick's length, seconds: the game's tick, at which the reference's own tests step it too.
 pub const DT: f64 = rules::TICK_SECONDS;
-
-pub(crate) const APRON_HALF_WIDTH: f64 = 44.;
-pub(crate) const APRON_FAR: f64 = -141.;
-
-/// The approach to the lock extends beyond the rest of the yard.
-pub(crate) const fn apron_limit(x: f64) -> f64 {
-    if x.abs() > 2.5 { -89. } else { -86.7 }
-}
-
-/// `half(z)`: the hull's half-width at `z`.
-pub(crate) fn half(z: f64) -> f64 {
-    if z < -79.74 {
-        2.13
-    } else if z < -52.4 {
-        7.45
-    } else if crate::route::bay(z).is_some() {
-        29.0
-    } else {
-        2.70
-    }
-}
 
 /// `stampMask(n)`: how many tags are recovered.
 const fn stamp_mask(n: u32) -> u32 {
@@ -135,7 +113,7 @@ impl Run {
             return;
         }
         self.check_playback();
-        if step == Step::Orbit {
+        if self.stage.aboard {
             return;
         }
         if self.shock.as_ref().is_some_and(|shock| self.t - shock.born > 1.42) {
@@ -335,13 +313,13 @@ impl Run {
         me.vz = mix(me.vz, south * pace, accel);
         let x = me.x + me.vx * dt;
         let z = me.z + me.vz * dt;
-        if self.step == Step::Orbit {
+        if self.stage.aboard {
             self.bound(x, z);
         } else {
             let (x, z) = self.blade_approach(x, z);
             self.ground_move(x, z);
         }
-        if self.step.combat() && !self.player.motion.climbing() {
+        if self.stage.combat && !self.player.motion.climbing() {
             self.stores();
         }
         let me = &mut self.player;
@@ -354,80 +332,6 @@ impl Run {
         if speed > 0.6 && self.step_timer <= 0.0 {
             self.sound("step");
             self.step_timer = if run { 0.31 } else { 0.46 };
-        }
-    }
-
-    /// Sets the player down at `(x, z)` as far as the bay, the yard or the deck lets them.
-    pub(crate) fn bound(&mut self, x: f64, z: f64) {
-        (self.player.x, self.player.z) = self.bounded(x, z);
-    }
-
-    /// Movement and a proposed grip must respect the same hull, doors and current progress limits.
-    pub(crate) fn bounded(&self, x: f64, z: f64) -> (f64, f64) {
-        let in_bay = self.rescuing();
-        let carrying = self.carrying();
-        let outside = self.outside();
-        let open = self.step == Step::Survivors && self.route_clear();
-        let beacon = !self.profile.drill && matches!(self.step, Step::Throw | Step::Inbound | Step::Heavy);
-        let me = &self.player;
-        if self.step == Step::Orbit {
-            let x = if walk(x, me.z) { x } else { me.x };
-            (x, if walk(x, z) { z } else { me.z })
-        } else if outside {
-            let x = clamp(x, -APRON_HALF_WIDTH, APRON_HALF_WIDTH);
-            (x, clamp(z, APRON_FAR, apron_limit(x)))
-        } else {
-            let end = match self.step {
-                // The closed pressure lock, not the approach to the rifle, stops the search.
-                Step::Search if in_bay => 426.55,
-                Step::Search => 284.55,
-                _ if beacon => -52.9,
-                Step::Throw => -13.4,
-                Step::Inbound | Step::Heavy => -16.9,
-                Step::Breach => 190.0,
-                Step::Survivors => {
-                    if open {
-                        -51.0
-                    } else {
-                        63.0
-                    }
-                }
-                Step::Boss => -79.2,
-                Step::Exit if self.door > 0.72 => -86.0,
-                _ => -79.0,
-            };
-            let back = if carrying {
-                431.75
-            } else if beacon {
-                -47.25
-            } else if matches!(self.step, Step::Boss | Step::Exit) {
-                -52.9
-            } else {
-                if self.profile.drill { 4.35 } else { 434.35 }
-            };
-            let mut z = clamp(z, end, back);
-            if !self.profile.drill && !beacon && crate::passages::section(z).is_some() {
-                let (left, right) = crate::passages::edges(z, 0.34);
-                // Resolve motion in the wall's tangent plane. A forward step into a diagonal
-                // guide slides along it rather than pushing the player across a bend.
-                let (along, across) = crate::passages::slide(me.x, me.z, x, z, left, right);
-                return (across, along);
-            }
-            if me.x.abs() > half(z) {
-                z = me.z;
-            }
-            // The transfer seat backs onto the old hatch. Approach either rail from the aisle
-            // without walking into its headrest or catching on it when leaving the wake position.
-            let trapped = |lateral: f64, depth: f64| {
-                (-0.84..0.99).contains(&lateral)
-                    && (0.018..1.06).contains(&(depth - if self.profile.drill { 0. } else { 430. }))
-            };
-            if trapped(me.x, z) {
-                z = me.z;
-            }
-            let width = if beacon { 2.65 } else { half(z) };
-            let side = clamp(x, -width, width);
-            (if trapped(side, z) { me.x } else { side }, z)
         }
     }
 

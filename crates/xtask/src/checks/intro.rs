@@ -8,13 +8,14 @@ use super::Problem;
 use super::size::is_test_file;
 use std::collections::BTreeMap;
 
-/// The intro's own files: the table of its steps and its script, its map (the wreck's walls and passages), its
-/// objectives (the buses, the recorders and the relays), its scripted fights and rescue (the first contact and the
-/// first recovery), the scripted pilot that flies it, and the sound of its opening flight over Raum.
-const INTRO: [&str; 10] = [
+/// The intro's own files: the table of its steps and its script, its map (the wreck's walls and passages, and where
+/// the player may stand), its objectives (the buses, the recorders and the relays), its scripted fights and rescue
+/// (the first contact and the first recovery), the scripted pilot that flies it, and the sound of its opening flight.
+const INTRO: [&str; 11] = [
     "crates/mission/src/tables.rs",
     "crates/mission/src/steps.rs",
     "crates/mission/src/maze.rs",
+    "crates/mission/src/bounds.rs",
     "crates/mission/src/passages.rs",
     "crates/mission/src/route.rs",
     "crates/mission/src/contact.rs",
@@ -25,7 +26,7 @@ const INTRO: [&str; 10] = [
 ];
 
 /// Every shared file that asked for the intro's steps when the rule came in, and how many times.
-const TIED: [(&str, usize); 59] = [
+const TIED: [(&str, usize); 58] = [
     ("client/src/game/controls.ts", 11),
     ("client/src/game/fallTrack.ts", 1),
     ("client/src/game/game.ts", 4),
@@ -83,8 +84,7 @@ const TIED: [(&str, usize); 59] = [
     ("crates/mission/src/commands.rs", 13),
     ("crates/mission/src/profile.rs", 6),
     ("crates/mission/src/run.rs", 5),
-    ("crates/mission/src/tick.rs", 39),
-    ("crates/mission/src/traversal.rs", 2),
+    ("crates/mission/src/tick.rs", 21),
 ];
 
 /// The files this check reads: the rules and the page, less their tests, which may play the intro.

@@ -10,6 +10,7 @@ extern crate alloc;
 pub mod agreement;
 pub mod armory;
 mod blade;
+mod bounds;
 mod brood;
 mod casualty;
 mod commands;

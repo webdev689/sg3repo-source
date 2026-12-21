@@ -406,7 +406,7 @@ impl Run {
     /// `outside()`.
     #[must_use]
     pub const fn outside(&self) -> bool {
-        self.step.outside()
+        self.stage.outside
     }
 
     /// `hurt(e, amt)`: damage from something at `(x, z)`, with the direction it came from.
