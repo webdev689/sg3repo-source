@@ -37,10 +37,11 @@ import { drawFieldUnit, rescueMapButton } from './fieldUnit.ts';
 import { drawPickups, drawWristPickups } from './pickups.ts';
 import { hud } from './hud.ts';
 import { orbitalLayout } from './quickOrbitals.ts';
-import { abs, clamp, ease, lostTeam, manual } from './shared.ts';
+import { abs, clamp, ease, lostTeam } from './shared.ts';
 import { touchHud } from './touch.ts';
 import { Vault } from './vault.ts';
 import { paintWorld } from './world.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 /** What the page shows beside the layers drawn: which canvases are hidden, the pointer, and whether the menu's
  *  portrait is redrawn (`drawPortrait`). */
@@ -63,7 +64,7 @@ export function title() {
   surround(film ? video.image : poster, box);
   ctx.drawImage(poster, box.x, box.y, box.w, box.h);
   if (film) ctx.drawImage(video.image, box.x, box.y, box.w, box.h);
-  if (saved && run.step === 'title') {
+  if (saved && stageOf(run.step).screen === 'title') {
     rect(0, 401 + edge.b, edge.w, edge.h - 401 - edge.b, '#050910cd');
     text(
       saved.alias.toUpperCase() +
@@ -76,7 +77,7 @@ export function title() {
       'center',
     );
   }
-  if (run.step === 'crossing') {
+  if (stageOf(run.step).screen === 'crossing') {
     const f = run.age / 2.42;
     if (prefs.steady) {
       fade(run.age / 0.38);
@@ -97,7 +98,7 @@ export function annunciate(open = false) {
   if (!line) return;
   ctx.save();
   ctx.globalAlpha = clamp((run.t - born) * 8) * clamp((end - run.t) * 7);
-  if (rescueStep(run) || (run.step === 'search' && run.rescue?.phase === 'loss')) {
+  if (rescueStep(run) || (stageOf(run.step).rescue && run.rescue?.phase === 'loss')) {
     rescueCaption(who, line);
     ctx.restore();
     return;
@@ -107,10 +108,10 @@ export function annunciate(open = false) {
     return;
   }
   const from = who === 'Venn',
-    radio = from && run.step !== 'meeting';
+    radio = from && !stageOf(run.step).inPerson;
   const mouth = radio ? radioMouth(script ?? line, end - born, run.t - born, alias) : 0;
   // Bound long captions between the upper corners of both equipment groups.
-  const onFoot = manual.includes(run.step) && run.step !== 'orbit';
+  const onFoot = stageOf(run.step).play && stageOf(run.step).screen !== 'hub';
   // On a phone an expanded list borders the captions on the right, with
   // the portrait above them and the pickup feed on their left.
   const top = onFoot && (touchMode || outsideView);
@@ -123,7 +124,7 @@ export function annunciate(open = false) {
   // Measure with exactly the same font as the final draw. Expand away from controls.
   const size = prefs.largeCaptions ? 14 : 12;
   const leading = size + 2;
-  if (run.step === 'boss') {
+  if (stageOf(run.step).boss) {
     // Keep the center clear for the two high targets and the lower core.
     ctx.font = size - 0.5 + 'px Space';
     const w = Math.min(corridor, Math.ceil(ctx.measureText(line).width) + 77),
@@ -146,11 +147,11 @@ export function annunciate(open = false) {
     height = 53 + leading * Math.max(0, rows.length - 2),
     x = center - width / 2,
     y =
-      run.step === 'meeting'
+      stageOf(run.step).screen === 'debrief'
         ? 341 + edge.b - (height - 53)
         : touchMode || outsideView
           ? (tab ? 80 : 67) + edge.t
-          : (run.step === 'radio' ? 306 : 286) + edge.b - (height - 53);
+          : (stageOf(run.step).callFilm ? 306 : 286) + edge.b - (height - 53);
   const grad = ctx.createLinearGradient(x, y, x + width, y);
   grad.addColorStop(0, '#070d16f8');
   grad.addColorStop(1, '#0a111ced');
@@ -218,7 +219,7 @@ export function paint(frame: Frame): Shown {
     crossing: s === 'crossing' && !prefs.steady,
     bridgeHidden: !deck && (s !== 'crossing' || prefs.steady),
     screenHidden: deck || s === 'title' || s === 'crossing',
-    cursor: s === 'title' ? 'pointer' : manual.includes(s) ? 'crosshair' : 'default',
+    cursor: s === 'title' ? 'pointer' : stageOf(s).play ? 'crosshair' : 'default',
     portrait: false,
   };
   if (s === 'title' || s === 'crossing') {
@@ -234,7 +235,7 @@ export function paint(frame: Frame): Shown {
   }
   const c = missionView(camera(), frame);
   hoverDeck(c, s, u);
-  if (s === 'orbit') shown.deckCamera = c;
+  if (stageOf(s).screen === 'hub') shown.deckCamera = c;
   if (deck) Keel.show(c, t);
   else paintWorld(c);
   if (s === 'orbit' && outsideView) drawDeckPlayer(c);
@@ -281,14 +282,14 @@ export function paint(frame: Frame): Shown {
   if (s === 'transit') fade(ease(u / 2), '#daf5eb');
   if (s === 'awaken') Vault.intro(u);
   if (s === 'exit' && run.host[0]?.kind === 'bulwark' && u < 1.2) Vault.meter(run.host[0], 1, u);
-  if (manual.includes(s) && frame.wrist?.active) {
+  if (stageOf(s).play && frame.wrist?.active) {
     drawFieldUnit(frame.wrist);
     if (run.loot && !run.dead && s !== 'orbit')
       drawWristPickups(ctx, run.loot.receipts, run.t, edge, touchMode, prefs.steady);
     shown.cursor = 'default';
     return shown;
   }
-  if (manual.includes(s)) {
+  if (stageOf(s).play) {
     hud(frame.wrist?.tracked(run), frame.orbitalsOpen, frame.orbitalWrist);
     if (run.loot && !run.dead && s !== 'orbit')
       drawPickups(ctx, run.loot.receipts, run.t, edge, touchMode, prefs.steady);
@@ -303,7 +304,7 @@ export function paint(frame: Frame): Shown {
     return shown;
   }
   if (!outsideView) receiver();
-  if (manual.includes(s)) rangeTicks();
+  if (stageOf(s).play) rangeTicks();
   if (s === 'exit') fade(ease((-run.p.z - 82.8) / 2.65), '#fff6df');
   if (s === 'orbit' && !frame.courtArrival) fade(1 - u * 1.1);
   if (s === 'radio' && u < 0.65) text('INCOMING TRANSMISSION', 384 + edge.x, 350 + edge.b, 10, ice, 'center');

@@ -23,6 +23,7 @@ import { ARMORY } from '../arms/sheets.ts';
 import { drawOrbitals } from './quickOrbitals.ts';
 import { drawGear } from './gear.ts';
 import { traversalHud } from './traversal.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 /** A marker on the point `x, y, z`: a diamond where it is in view, an arrow at the edge where it is not. */
 function mark(x: number, y: number, z: number, open: boolean) {
@@ -45,7 +46,7 @@ function mark(x: number, y: number, z: number, open: boolean) {
   // The expanded Orbital list covers the camera shortcut and the upper-right corner.
   const Y = open && X > 535 + edge.r ? Math.max(projected, (touchMode ? 148 : 116) + edge.t) : projected;
   ctx.save();
-  const feed = !run.dead && run.step !== 'orbit' && run.loot?.receipts;
+  const feed = !run.dead && stageOf(run.step).screen !== 'hub' && run.loot?.receipts;
   const resolvedY = feed ? clearPickups(X, Y, feed, run.t, edge, touchMode) : Y;
   if (touchMode && resolvedY !== Y) {
     compactRange(ctx, edge, X, resolvedY, d, off, color);

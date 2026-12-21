@@ -5,7 +5,8 @@ import { inMission } from '../../platform/missionAccess.ts';
 import type { Profile, Run } from '../run.ts';
 import type { Edges } from './screen.ts';
 import { rescueStep } from './rescueGuide.ts';
-import { fragClock, fragSteps, manual } from './shared.ts';
+import { fragClock } from './shared.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 type Target = 'b' | 'z' | 'l' | 'n' | 'heavy' | 'm' | 'i' | 'p' | ' ' | null;
 type File = Pick<Profile, 'drill' | 'practice' | 'boostPack' | 'haul'>;
@@ -17,7 +18,8 @@ type StripState = BladeState &
 type State = StripState & Pick<Run, 'dead' | 'frag'>;
 
 export function throwEnabled(step: Run['step'], drill = false) {
-  return fragSteps.includes(step) || (drill && (step === 'throw' || step === 'heavy'));
+  const stage = stageOf(step);
+  return stage.frags || (drill && (stage.heavy || stage.heavyLanded));
 }
 
 export function gearVisible(run: Pick<State, 'step' | 'action'> & { frag: { age: number } | null }, drill = false) {
@@ -56,7 +58,7 @@ export function canDraw(file: File, support: StripState['support']) {
 }
 
 export function bladeAvailable(run: BladeState) {
-  if (!run.gun || run.step === 'orbit' || !manual.includes(run.step)) return false;
+  if (!run.gun || stageOf(run.step).screen === 'hub' || !stageOf(run.step).play) return false;
   const kind = run.p.motion?.kind;
   return (
     !rescueStep(run) &&
@@ -261,7 +263,7 @@ export function drawGear(
   mode: Mode,
   orbitalsOpen = false,
 ) {
-  if (run.dead || run.step === 'orbit') return;
+  if (run.dead || stageOf(run.step).screen === 'hub') return;
   const p = painter(
     {
       rect(x, y, w, h, c) {

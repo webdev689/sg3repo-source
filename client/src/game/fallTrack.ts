@@ -2,13 +2,15 @@
 // even while the soldier and their final pose remain on the field for thousands of ticks.
 import type { FallSound } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
+import { stageOf } from '../platform/introStage.ts';
 
 export class FallTrack {
   private readonly heard = new Map<number, number>();
   private previous = -1;
 
   follow(run: MissionState, send: (cue: FallSound | 'prepare' | null) => void): void {
-    const outdoors = ['emerge', 'pad', 'siege', 'strafe', 'extract'].includes(run.step);
+    const { outside, screen } = stageOf(run.step);
+    const outdoors = outside && screen !== 'transit';
     if (this.previous >= 0 && (!outdoors || run.dead || run.t < this.previous)) {
       this.heard.clear();
       this.previous = -1;

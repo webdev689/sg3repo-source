@@ -10,6 +10,7 @@ import { g, prefs, run } from './frame.ts';
 import { clamp, cos, ease, hypot, max, mix, pi, sin } from './shared.ts';
 import { transmatFX } from './transmat.ts';
 import { callClock, strikeRadius } from './supportCue.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 const aqua = '#69f6ed',
   teal = '#18bdae',
@@ -17,7 +18,7 @@ const aqua = '#69f6ed',
   heat = '#ffca77';
 const tau = pi * 2;
 const soil = (x: number, z: number) =>
-  run.step === 'breach' ? 0 : hypot(x, z + 101) < 1.83 ? 0.122 : Raum.height(x, z) - craterDepth(x, z);
+  stageOf(run.step).relay ? 0 : hypot(x, z + 101) < 1.83 ? 0.122 : Raum.height(x, z) - craterDepth(x, z);
 
 /** The physical release shares the arm's last frame. The arc's origin and destination
  * are captured once in the mission snapshot, even if the player starts sprinting. */
@@ -57,8 +58,8 @@ function beacon(a: Thrown, age: number, deck: boolean) {
 export function gatlingDrop() {
   const { thrown, age, step, t } = run;
   if (!thrown) return;
-  if (step === 'inbound') beacon(thrown, age, true);
-  const elapsed = step === 'heavy' ? 1 + age : age - callClock.land;
+  if (stageOf(step).heavyInbound) beacon(thrown, age, true);
+  const elapsed = stageOf(step).heavyLanded ? 1 + age : age - callClock.land;
   if (elapsed >= 0) transmatFX(thrown.x, thrown.z, elapsed, t, prefs.steady);
 }
 
@@ -100,7 +101,7 @@ function footprint(x: number, z: number, kinetic: boolean, age: number) {
   if (end > 0)
     g.rod(
       [x, y + 0.19, z],
-      [x, y + 0.2 + strength * (run.step === 'breach' ? 4.2 : 52), z],
+      [x, y + 0.2 + strength * (stageOf(run.step).relay ? 4.2 : 52), z],
       (kinetic ? 0.052 : 0.027) * end,
       color,
       5,
@@ -230,7 +231,7 @@ export function fieldDrop() {
     const { slot, x, z, age } = flight;
     const left = max(0, callClock.impact - age);
     footprint(x, z, slot === 3, age);
-    if (run.thrown && age >= callClock.release) beacon(run.thrown, age, run.step === 'breach');
+    if (run.thrown && age >= callClock.release) beacon(run.thrown, age, stageOf(run.step).relay);
     if (age >= callClock.land) {
       if (slot === 2) airDrop(x, z, left);
       else if (slot === 3 && left < 0.34) {

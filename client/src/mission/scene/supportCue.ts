@@ -1,15 +1,16 @@
 import type { Run, Step } from '../run.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 // All four beacon types share the hand release, lock and arrival cadence.
 export const callClock = { release: 0.66, land: 1.39, impact: 2.39 } as const;
 export const strikeRadius = 8;
-export const fieldCalls = (step: Step) => step === 'pad' || step === 'siege';
+export const fieldCalls = (step: Step) => stageOf(step).fieldSupport;
 export const relay = { x: -8.5, z: 196 } as const;
 export const canCall = (step: Step, drill: boolean, support: Run['support']) =>
-  step === 'throw' ||
-  (drill && step === 'heavy') ||
+  stageOf(step).heavy ||
+  (drill && stageOf(step).heavyLanded) ||
   fieldCalls(step) ||
-  (step === 'breach' && (support?.available[3] || support?.selected === 4));
+  (stageOf(step).relay && (support?.available[3] || support?.selected === 4));
 
 type Playback = Pick<Run, 'step' | 'age' | 'ordnance' | 'p' | 'support'>;
 
@@ -18,7 +19,7 @@ type Playback = Pick<Run, 'step' | 'age' | 'ordnance' | 'p' | 'support'>;
 export function supportCue(run: Playback) {
   const s = run.support;
   const flight = s?.flight;
-  const elapsed = flight?.age ?? (run.step === 'inbound' ? run.age : null);
+  const elapsed = flight?.age ?? (stageOf(run.step).heavyInbound ? run.age : null);
   const slot = flight?.slot ?? (elapsed !== null ? 1 : s?.selected || (run.ordnance === 'ready' ? 1 : 0));
   const target = flight ?? s?.target;
   const distance = target ? Math.hypot(target.x - run.p.x, target.z - run.p.z) : null;

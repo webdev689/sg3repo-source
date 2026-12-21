@@ -7,8 +7,9 @@ import type { Step } from '../run.ts';
 import { wallInView } from '../wreck/bulkhead.ts';
 import { gold, ice, ink, rect, red, text } from './draw.ts';
 import { ctx, edge, g, near, outside, prefs, profile, readTag, run, touchMode } from './frame.ts';
-import { abs, angle, atan2, clamp, combatSteps, ease, hypot, lostTeam, sin, stampMask, stores } from './shared.ts';
+import { abs, angle, atan2, clamp, ease, hypot, lostTeam, sin, stampMask, stores } from './shared.ts';
 import { orbitalSlots } from './quickOrbitals.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 /** Closing eyes: shut by `amount`. */
 export function eyelids(amount: number) {
@@ -31,7 +32,7 @@ export function eyelids(amount: number) {
 /** The threat ticks at the screen's edges, the kit's toast and the team's tags. */
 export function rangeTicks() {
   const { step: s, t, p, host } = run;
-  if (!combatSteps.includes(s)) return;
+  if (!stageOf(s).combat) return;
   // One indicator for the most urgent threat on each side of the player.
   const side: ({ d: number; a: number } | null)[] = [null, null];
   for (const e of host) {

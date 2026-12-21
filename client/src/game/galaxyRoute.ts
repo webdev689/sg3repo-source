@@ -11,7 +11,7 @@ import { clamp, ease } from '../mission/scene/shared.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
-import { vesselAccess } from '../rules/mission.ts';
+import { vesselAccess } from './vesselAccess.ts';
 import type { Conquest } from './conquest.ts';
 import type { Atlas } from './conquestPaint.ts';
 import type { Campaign, Topology } from './conquestTypes.ts';

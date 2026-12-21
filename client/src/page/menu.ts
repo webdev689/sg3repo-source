@@ -42,6 +42,7 @@ import { appPart, bindApp } from './menuDesktop.ts';
 import { showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { clearCard, completeCard, defeatCard, freshPrefs } from './menuText.ts';
+import { stageOf } from '../platform/introStage.ts';
 
 export { readPrefs };
 
@@ -468,15 +469,11 @@ export class Menus implements Panel {
         );
       }
     }
+    const hub = stageOf(run.step).screen === 'hub';
     this.roster = wireSocial(
       this.part('pause'),
       this.social,
-      run.social ??
-        soloRoster(
-          run.alias,
-          run.step === 'orbit' ? 'orbit' : 'mission',
-          run.step === 'orbit' ? 'Iron Vow' : 'The Hollow Orbit',
-        ),
+      run.social ?? soloRoster(run.alias, hub ? 'orbit' : 'mission', hub ? 'Iron Vow' : 'The Hollow Orbit'),
       banner,
       titles,
     );

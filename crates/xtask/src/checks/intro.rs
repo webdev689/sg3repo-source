@@ -1,18 +1,19 @@
 //! The intro stays contained, and its systems carry over (the owner's decision of that name): a shared system never
 //! asks which of the intro's steps the run is at. Its rules (`crates/mission/src`) name a step as `Step::`, and the
 //! page (`client/src`) compares one by name, `step === 'breach'`, or looks a step up, `includes(run.step)` and
-//! `[run.step]`. Each file that did so when the rule came in is listed with how many times, and a count may only
-//! fall. The intro's own files, its script and its table of steps, name them freely.
+//! `[run.step]`. A shared file may not ask at all; the intro's own files, its script and its table of steps, name
+//! them freely.
 
 use super::Problem;
 use super::size::is_test_file;
-use std::collections::BTreeMap;
 
-/// The intro's own files: the table of its steps, its script and the moments the script plays, its map (the
-/// wreck's walls and passages, and where the player may stand), its objectives (the buses, the recorders and the
-/// relays), its scripted fights and rescue (the first contact and the first recovery), the scripted pilot that flies
-/// it, and the sound of its opening flight.
-const INTRO: [&str; 12] = [
+/// The intro's own files. In the rules: the table of its steps, its script and the moments the script plays, its
+/// map (the wreck's walls and passages, and where the player may stand), its objectives (the buses, the recorders and
+/// the relays), its scripted fights and rescue (the first contact and the first recovery), and the scripted pilot
+/// that flies it. On the page: the table of its steps, its objectives, its dialogue and its score, its map's orders and
+/// guidance, its props (the wreck's, the stations' and the vault's), its first contact, its first recovery, and the
+/// sound of its opening flight and of its siege.
+const INTRO: [&str; 33] = [
     "crates/mission/src/tables.rs",
     "crates/mission/src/steps.rs",
     "crates/mission/src/script.rs",
@@ -24,65 +25,28 @@ const INTRO: [&str; 12] = [
     "crates/mission/src/rescue.rs",
     "crates/mission/src/agreement.rs",
     "client/src/rules/mission.ts",
+    "client/src/platform/introStage.ts",
+    "client/src/page/introObjective.ts",
+    "client/src/mission/dialogue.ts",
+    "client/src/mission/passageDialogue.ts",
+    "client/src/mission/records.ts",
+    "client/src/mission/scene/guidance.ts",
+    "client/src/mission/scene/watchOrders.ts",
+    "client/src/mission/scene/stations.ts",
+    "client/src/mission/scene/stage.ts",
+    "client/src/mission/scene/scare.ts",
+    "client/src/mission/scene/contactHud.ts",
+    "client/src/mission/scene/vault.ts",
+    "client/src/mission/wreck/conduit.ts",
+    "client/src/mission/wreck/compartments.ts",
+    "client/src/mission/scene/rescueCamera.ts",
+    "client/src/mission/scene/rescueGuide.ts",
+    "client/src/mission/scene/rescuePaint.ts",
+    "client/src/mission/crew/rescueCarry.ts",
+    "client/src/game/rescueTrack.ts",
+    "client/src/game/threatMusic.ts",
     "client/src/game/surveyTrack.ts",
-];
-
-/// Every shared file that asked for the intro's steps when the rule came in, and how many times.
-const TIED: [(&str, usize); 54] = [
-    ("client/src/game/controls.ts", 12),
-    ("client/src/game/fallTrack.ts", 1),
-    ("client/src/game/game.ts", 2),
-    ("client/src/game/homeRoute.ts", 6),
-    ("client/src/game/menuState.ts", 10),
-    ("client/src/game/rescueTrack.ts", 1),
-    ("client/src/game/shell.ts", 35),
-    ("client/src/game/shellAction.ts", 9),
-    ("client/src/game/sparks.ts", 1),
-    ("client/src/game/speechTrack.ts", 3),
-    ("client/src/game/threatMusic.ts", 13),
-    ("client/src/gpu/passage.ts", 5),
-    ("client/src/mission/arms/blade.ts", 2),
-    ("client/src/mission/crew/fieldPlayer.ts", 5),
-    ("client/src/mission/crew/native.ts", 1),
-    ("client/src/mission/crew/rescueCarry.ts", 4),
-    ("client/src/mission/dialogue.ts", 28),
-    ("client/src/mission/passageDialogue.ts", 2),
-    ("client/src/mission/records.ts", 2),
-    ("client/src/mission/recovery.ts", 2),
-    ("client/src/mission/scene/cameraClearance.ts", 1),
-    ("client/src/mission/scene/chart.ts", 3),
-    ("client/src/mission/scene/contactHud.ts", 1),
-    ("client/src/mission/scene/feedback.ts", 1),
-    ("client/src/mission/scene/frame.ts", 2),
-    ("client/src/mission/scene/gear.ts", 6),
-    ("client/src/mission/scene/guidance.ts", 15),
-    ("client/src/mission/scene/hud.ts", 1),
-    ("client/src/mission/scene/paint.ts", 9),
-    ("client/src/mission/scene/perspective.ts", 3),
-    ("client/src/mission/scene/quickOrbitals.ts", 6),
-    ("client/src/mission/scene/rescueCamera.ts", 2),
-    ("client/src/mission/scene/rescueGuide.ts", 1),
-    ("client/src/mission/scene/rescuePaint.ts", 1),
-    ("client/src/mission/scene/scare.ts", 3),
-    ("client/src/mission/scene/signals.ts", 2),
-    ("client/src/mission/scene/stage.ts", 2),
-    ("client/src/mission/scene/stations.ts", 5),
-    ("client/src/mission/scene/support.ts", 5),
-    ("client/src/mission/scene/supportCue.ts", 6),
-    ("client/src/mission/scene/supportHud.ts", 1),
-    ("client/src/mission/scene/touch.ts", 3),
-    ("client/src/mission/scene/traversal.ts", 1),
-    ("client/src/mission/scene/vault.ts", 2),
-    ("client/src/mission/scene/watchOrders.ts", 15),
-    ("client/src/mission/scene/weapon.ts", 1),
-    ("client/src/mission/wreck/compartments.ts", 1),
-    ("client/src/mission/wreck/conduit.ts", 2),
-    ("client/src/mission/wrist.ts", 1),
-    ("client/src/page/commanderCard.ts", 1),
-    ("client/src/page/menu.ts", 2),
-    ("client/src/page/menuPauseText.ts", 21),
-    ("client/src/page/pauseInventory.ts", 8),
-    ("client/src/platform/panthers.ts", 4),
+    "client/src/platform/panthers.ts",
 ];
 
 /// The files this check reads: the rules and the page, less their tests, which may play the intro.
@@ -125,37 +89,21 @@ pub fn ties(path: &str, text: &str) -> usize {
 }
 
 pub fn check(sources: &[(String, String)]) -> Vec<Problem> {
-    check_against(sources, &INTRO, &TIED)
+    check_against(sources, &INTRO)
 }
 
-pub fn check_against(sources: &[(String, String)], intro: &[&str], tied: &[(&str, usize)]) -> Vec<Problem> {
-    let tied: BTreeMap<&str, usize> = tied.iter().copied().collect();
-    let mut problems = Vec::new();
-    let mut seen = Vec::new();
-    for (path, text) in sources.iter().filter(|(path, _)| reads(path) && !intro.contains(&path.as_str())) {
-        let count = ties(path, text);
-        let recorded = tied.get(path.as_str()).copied().unwrap_or(0);
-        seen.push(path.as_str());
-        if count > recorded {
-            problems.push(Problem::new(
-                "intro",
-                path,
-                None,
-                format!(
-                    "asks for the intro's steps {count} times, over the {recorded} recorded: a shared system takes \
-                     its settings from the mission, and the intro's own case goes into the intro's script"
-                ),
-            ));
-        } else if count < recorded {
-            let fix = if count == 0 { "drop it from".to_owned() } else { format!("lower it to {count} in") };
-            let message = format!("asks for the intro's steps {count} times now: {fix} checks/intro.rs");
-            problems.push(Problem::new("intro", path, None, message));
-        }
-    }
-    for path in tied.keys().filter(|path| !seen.contains(path)) {
-        problems.push(Problem::new("intro", path, None, "is gone or no longer read: drop it from checks/intro.rs"));
-    }
-    problems
+pub fn check_against(sources: &[(String, String)], intro: &[&str]) -> Vec<Problem> {
+    let shared = sources.iter().filter(|(path, _)| reads(path) && !intro.contains(&path.as_str()));
+    shared
+        .filter_map(|(path, text)| {
+            let count = ties(path, text);
+            let message = format!(
+                "asks for the intro's steps {count} times: a shared system takes its settings from the mission, and \
+                 the intro's own case goes into the intro's script"
+            );
+            (count > 0).then(|| Problem::new("intro", path, None, message))
+        })
+        .collect()
 }
 
 #[cfg(test)]

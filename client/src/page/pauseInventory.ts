@@ -13,6 +13,7 @@ import type { Choice, GunCarried, Paused } from '../platform/messages.ts';
 import { effectDetails } from './weaponEffects.ts';
 import { plainText } from './starfarerService.ts';
 import { stampMask } from './menuText.ts';
+import { stageOf } from '../platform/introStage.ts';
 
 export function symbol(index: number): string {
   return `<i class="pSymbol" aria-hidden="true" style="--at:${(index % 6) * 20}% ${Math.floor(index / 6) * 50}%"></i>`;
@@ -81,15 +82,16 @@ function firearm(gun: GunCarried | null, support: boolean, canOperate: boolean):
 
 /** Quick calls use the order displayed in the Orbitals shortcut. */
 export function orbitalGuide(run: Paused) {
-  const field = run.step === 'pad' || run.step === 'siege';
-  const gatling = run.step === 'throw' || (run.drill && run.step === 'heavy');
-  const relay = run.step === 'breach' && run.boost === null && !run.practice && !run.drill;
+  const stage = stageOf(run.step);
+  const field = stage.fieldSupport;
+  const gatling = stage.heavy || (run.drill && stage.heavyLanded);
+  const relay = stage.relay && run.boost === null && !run.practice && !run.drill;
   const control = run.touch ? 'Cast' : run.pad ? 'D-pad up' : 'Q';
   const hold = 'Hold ' + control;
   const first = hold + (run.pad ? ' and press A' : ' and press 1');
   const ready = run.ordnance === 'ready';
   const inbound = run.ordnance === 'inbound';
-  const id = run.orbital || (gatling || run.step === 'inbound' ? 1 : 0);
+  const id = run.orbital || (gatling || stage.heavyInbound ? 1 : 0);
   const name =
     ['Orbital support', 'Gatling', 'Field supplies', 'Kinetic strike', 'Boost pack'][id] ?? 'Orbital support';
   const call = ready
@@ -126,10 +128,10 @@ export function orbitalGuide(run: Paused) {
   } else if (relay) {
     status = 'West bay relay';
     detail = boost;
-  } else if (run.step === 'heavy') {
+  } else if (stage.heavyLanded) {
     status = 'Awaiting pickup';
     detail = 'Collect the Gatling at the drop.';
-  } else if (run.step === 'breach' && run.boost !== null) {
+  } else if (stage.relay && run.boost !== null) {
     status = 'Boost fitted';
     detail = 'Boost pack fitted. Jump again in midair.';
   }

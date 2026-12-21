@@ -12,6 +12,7 @@ import { mark } from './weaponInspection.ts';
 import { commanderPreview, line, symbol } from './pauseInventory.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { idIcon, inspectionTitle, plainText as text } from './starfarerCard.ts';
+import { stageOf } from '../platform/introStage.ts';
 
 export interface CommandView {
   record: CommandRecord | null;
@@ -94,7 +95,11 @@ function overview(data: CommandRecord, bank?: CommandBank) {
 // Hosted campaigns may have a personal file without an attached local crew. Only show fields the room supplied.
 function campaign(run: Paused, profile: CommandView['profile'], bank?: CommandBank) {
   const location =
-    run.social?.place === 'space' ? 'Sol Court' : ['meeting', 'orbit'].includes(run.step) ? 'Iron Vow' : 'Raum';
+    run.social?.place === 'space'
+      ? 'Sol Court'
+      : stageOf(run.step).screen === 'debrief' || stageOf(run.step).screen === 'hub'
+        ? 'Iron Vow'
+        : 'Raum';
   const checkpoint = run.drill ? 'Throw drill' : run.practice ? 'Practice' : (recordActions[run.save] ?? location);
   return `${line('Campaign record', bank ? balances(null, bank) : '')}
     <div class="ccPlate">${banner(location, 'Location', null)}

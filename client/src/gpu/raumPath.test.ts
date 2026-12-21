@@ -63,15 +63,15 @@ test('a cold destination holds the covered frame, changes only once and blocks d
 });
 
 test('the room swaps at full cover and releases the view before Venn finishes the first line', () => {
-  assert.equal(missionTransfer('extract', 2), -1);
+  assert.equal(missionTransfer(null, 2), -1);
   assert.equal(missionTransfer('transit', 0), 0);
-  assert.equal(missionTransfer('transit', 2.35), missionTransfer('meeting', 0));
-  assert.equal(missionTransfer('meeting', 0), 1.5);
-  assert.equal(missionTransfer('meeting', 1.2), -1);
-  assert.equal(missionTransfer('orbit', 0), 1.5);
-  assert.equal(missionTransfer('orbit', 0.9), -1);
-  assert.equal(missionTransfer('orbit', 0.1, true), -1);
-  assert.equal(missionTransfer('meeting', 0, true), 1.5);
+  assert.equal(missionTransfer('transit', 2.35), missionTransfer('debrief', 0));
+  assert.equal(missionTransfer('debrief', 0), 1.5);
+  assert.equal(missionTransfer('debrief', 1.2), -1);
+  assert.equal(missionTransfer('hub', 0), 1.5);
+  assert.equal(missionTransfer('hub', 0.9), -1);
+  assert.equal(missionTransfer('hub', 0.1, true), -1);
+  assert.equal(missionTransfer('debrief', 0, true), 1.5);
   assert.equal(missionTransfer('title', 0), -1);
 });
 

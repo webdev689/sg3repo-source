@@ -8,7 +8,9 @@ import { Wrist, type WristKey } from '../mission/wrist.ts';
 import { turn } from '../mission/crew/native.ts';
 import { style } from '../mission/crew/look.ts';
 import type { Finger } from '../mission/scene/frame.ts';
-import { angle, clamp, manual, reels } from '../mission/scene/shared.ts';
+import { angle, clamp } from '../mission/scene/shared.ts';
+import { stageOf } from '../platform/introStage.ts';
+import type { MissionStage } from '../platform/missionStage.ts';
 import { inMission } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
 import type { Choice, Menu, Prefs, SkipLabel } from '../platform/messages.ts';
@@ -106,12 +108,16 @@ export class Shell {
   /** Whether a run made again goes on through the crossing to its file: it had left the title for the campaign. A
    *  practice file is never kept, so a practice run made again stays at the title. */
   get goesOn(): boolean {
-    return !!this.run && this.run.step !== 'title' && !this.run.profile.practice;
+    return !!this.run && stageOf(this.run.step).screen !== 'title' && !this.run.profile.practice;
   }
   /** `playable()`: a step the player moves in, not paused or down. */
   playable(): boolean {
     const run = this.run;
-    return !!run && manual.includes(run.step) && !this.paused && !run.dead;
+    return !!run && stageOf(run.step).play && !this.paused && !run.dead;
+  }
+  /** What the mission asks of the page where the run is now. */
+  get stage(): MissionStage | undefined {
+    return this.run ? stageOf(this.run.step) : undefined;
   }
   /** Asks the next tick to apply `act`. */
   act(act: MissionAct): void {
@@ -175,7 +181,7 @@ export class Shell {
     this.survey.follow(this.run, this.prefs.steady);
     this.panthers.follow(this.run);
     this.rescue.follow(this.run);
-    this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && manual.includes(run.step)));
+    this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && stageOf(run.step).play));
     if (say && !this.route) this.announce(say);
   }
   /** `sound()`: the score at the player's volume; its cue follows the run's step. */
@@ -238,14 +244,14 @@ export class Shell {
   }
 
   begin(): void {
-    if (this.run?.step !== 'title') return;
+    if (this.stage?.screen !== 'title') return;
     this.sound();
     this.act('begin');
   }
 
   /** `practiceVault()` and `practiceBeacon()`: the vault encounter, or the throw drill, from the title. */
   practice(drill: boolean): void {
-    if (!this.initialized || this.run?.step !== 'title') return;
+    if (!this.initialized || this.stage?.screen !== 'title') return;
     this.sound();
     this.out.film(false);
     this.resetInput();
@@ -266,10 +272,11 @@ export class Shell {
     const run = this.run;
     if (!run || run.dead || (this.route && this.route !== 'paused')) return;
     if (focus && !inMission(run.step, run.profile.practice, run.profile.drill)) return;
-    if (['title', 'crossing', 'transit'].includes(run.step)) return;
+    const { screen, film } = stageOf(run.step);
+    if (screen === 'title' || screen === 'crossing' || screen === 'transit') return;
     // The room holds the finished meeting paused until boarding. During the
     // first visit only the menu changes, matching the room's debriefed() rule.
-    const debriefed = run.step === 'meeting' && run.age >= 10;
+    const debriefed = screen === 'debrief' && run.age >= 10;
     if (!debriefed) this.act('pause');
     const paused = debriefed ? !this.route : this.paused;
     if (paused) {
@@ -278,7 +285,7 @@ export class Shell {
       this.openMenu('paused', focus, court);
     } else {
       this.closeMenu();
-      this.skip(!debriefed && reels[run.step] ? this.skipLabel : null);
+      this.skip(!debriefed && film ? this.skipLabel : null);
     }
     this.out.score({ kind: 'pause', paused });
   }
@@ -288,7 +295,7 @@ export class Shell {
     this.resetInput();
     const run = this.run;
     if (!run) return;
-    if (hidden && ((this.playable() && run.step !== 'orbit') || (run.step === 'awaken' && !this.paused)))
+    if (hidden && ((this.playable() && this.stage?.screen !== 'hub') || (this.stage?.cutIn && !this.paused)))
       this.togglePause();
     this.out.score({ kind: 'pause', paused: this.paused && this.route !== 'complete' });
   }
@@ -314,7 +321,7 @@ export class Shell {
         return this.effect('click');
       case 'localPilot':
         // The local room owns the save. Rejoining here would discard the unsaved callsign.
-        if (!this.out.account && run.step === 'account') {
+        if (!this.out.account && stageOf(run.step).form === 'account') {
           this.act({ account: choice.alias });
           this.sound();
         }
@@ -358,8 +365,10 @@ export class Shell {
         const valid = style({ outfit, headset });
         if (valid.outfit !== outfit || valid.headset !== headset) return;
         if (owner !== undefined) {
-          if (this.out.account || owner !== profile.alias || !profile.cleared || profile.save !== 'orbit') return;
-          if (run.step !== 'orbit' && !(run.step === 'meeting' && run.paused && run.age >= 10)) return;
+          if (this.out.account || owner !== profile.alias || !profile.cleared || stageOf(profile.save).screen !== 'hub')
+            return;
+          const { screen } = stageOf(run.step);
+          if (screen !== 'hub' && !(screen === 'debrief' && run.paused && run.age >= 10)) return;
         } else if (this.route !== 'paused' || !this.paused) return;
         if (profile.look.outfit === outfit && profile.look.headset === headset) return;
         const last = this.acts.at(-1);
@@ -416,12 +425,12 @@ export class Shell {
 
   /** The account form's entry, through the accounts: the reference's act once they take it, else their words. */
   private account(alias: string, password: string, returning: boolean): void {
-    if (!this.out.account || this.run?.step !== 'account') return;
+    if (!this.out.account || this.stage?.form !== 'account') return;
     const refused = (why: string) => this.out.menus({ kind: 'accountRefused', why });
     this.out.account(alias, password, returning).then(
       (why) => {
         if (why !== null) return refused(why);
-        if (this.run?.step !== 'account') return;
+        if (this.stage?.form !== 'account') return;
         this.act({ account: alias });
         this.sound();
         if (returning) this.out.rejoin();
@@ -483,8 +492,15 @@ export class Shell {
     const run = this.run;
     if (!run || !run.profile.cleared || run.profile.practice || run.dead || this.route || this.wrist.active)
       return false;
-    if (run.step === 'orbit') return true;
-    if (run.step !== 'meeting' || !run.paused || !this.paused || run.age < 10 || run.profile.save !== 'orbit')
+    const { screen } = stageOf(run.step);
+    if (screen === 'hub') return true;
+    if (
+      screen !== 'debrief' ||
+      !run.paused ||
+      !this.paused ||
+      run.age < 10 ||
+      stageOf(run.profile.save).screen !== 'hub'
+    )
       return false;
     if (this.boarding) return true;
     this.release();
@@ -523,7 +539,7 @@ export class Shell {
         return this.out.film(false);
       case 'finish':
         this.release();
-        if (this.run?.step === 'meeting' && this.profile?.cleared && !this.profile.practice && this.out.land)
+        if (this.stage?.screen === 'debrief' && this.profile?.cleared && !this.profile.practice && this.out.land)
           return this.out.land();
         return this.debrief();
       case 'defeat':
@@ -542,25 +558,26 @@ export class Shell {
     this.out.score({ kind: 'cue', name: this.music.scene(step) });
     this.closeMenu();
     this.edits = {};
-    this.skipLabel = step === 'awaken' ? (this.padMode ? 'pad' : this.touchMode ? 'touch' : 'keys') : 'scene';
-    this.skip(reels[step] && step !== 'eyes' ? this.skipLabel : null);
-    this.practiceKeys(step === 'title');
-    if (step === 'awaken') {
+    const stage = stageOf(step);
+    this.skipLabel = stage.cutIn ? (this.padMode ? 'pad' : this.touchMode ? 'touch' : 'keys') : 'scene';
+    this.skip(stage.skippable ? this.skipLabel : null);
+    this.practiceKeys(stage.screen === 'title');
+    if (stage.cutIn) {
       this.resetInput();
       this.waitForTrigger = true;
-    } else if (step === 'title') {
+    } else if (stage.screen === 'title') {
       this.waitForTrigger = false;
       this.release();
-    } else if (!manual.includes(step)) this.release();
-    if (step === 'title') {
+    } else if (!stage.play) this.release();
+    if (stage.screen === 'title') {
       if (!this.prefs.steady) this.out.film(true);
       this.out.menus({ kind: 'playing', where: 'title' });
-    } else if (step === 'crossing') this.effect('flyby');
-    else if (step === 'account' || step === 'create' || step === 'history') this.openMenu(step);
-    else if (step === 'survey') this.out.film(false);
-    else if (step === 'eyes' || step === 'search') this.out.arms(this.profile?.look.skin ?? 2);
-    if (manual.includes(step) && !manual.includes(prev)) {
-      const where = this.profile?.drill ? 'drill' : step === 'orbit' ? 'orbit' : 'raum';
+    } else if (stage.screen === 'crossing') this.effect('flyby');
+    else if (stage.form) this.openMenu(stage.form);
+    else if (stage.firstFilm) this.out.film(false);
+    else if (stage.handsSeen) this.out.arms(this.profile?.look.skin ?? 2);
+    if (stage.play && !stageOf(prev).play) {
+      const where = this.profile?.drill ? 'drill' : stage.screen === 'hub' ? 'orbit' : 'raum';
       this.out.menus({ kind: 'playing', where });
     }
   }

@@ -17,7 +17,8 @@ import {
 import { orbitalHit } from '../mission/scene/quickOrbitals.ts';
 import { coordinates, spot, steers, touchButtons } from '../mission/scene/touch.ts';
 import { onViewControl } from '../mission/scene/viewControl.ts';
-import { abs, clamp, hypot, reels } from '../mission/scene/shared.ts';
+import { abs, clamp, hypot } from '../mission/scene/shared.ts';
+import { stageOf } from '../platform/introStage.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import { inMission } from '../platform/missionAccess.ts';
 import type { View } from '../platform/messages.ts';
@@ -245,8 +246,9 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
   if (!shell.initialized || !run) return;
   shell.padMode = false;
   shell.touchMode = event.type === 'touch';
-  if (run.step === 'title') return shell.action('start');
-  if (run.step === 'awaken' && shell.locked && event.button === 0) return shell.act('skip');
+  const stage = stageOf(run.step);
+  if (stage.screen === 'title') return shell.action('start');
+  if (stage.cutIn && shell.locked && event.button === 0) return shell.act('skip');
   if (!shell.playable()) return;
   const [left, top] = unitOrigin(edge);
   if (shell.wrist.active) {
@@ -257,7 +259,7 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
   }
   const directly = shell.touchMode || (!shell.locked && event.button === 0);
   if (directly && !shell.orbitalsOpen && onViewControl(x, y, shell.touchMode)) return shell.action('v');
-  if (directly && run.step !== 'orbit') {
+  if (directly && stage.screen !== 'hub') {
     if (rescueStep(run)) {
       const [openX, openY] = rescueOpener(edge);
       if (Math.abs(x - openX) < 52 && Math.abs(y - openY) < 21) return shell.wristKey('m');
@@ -386,20 +388,21 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   if (!run) return input;
   if (!pad?.pressed[0]) shell.interaction.release('pad');
   // The ship's deck has its own input handoff and no field support.
-  const quick = run.step === 'orbit' ? null : shell.quick;
+  const stage = stageOf(run.step);
+  const quick = stage.screen === 'hub' ? null : shell.quick;
   if (pad) {
     const axis = (i: number) => stick(pad.axes[i] || 0);
     const b = (i: number) => !!pad.pressed[i],
       tap = (i: number) => b(i) && !shell.bindings[i];
-    if (shell.waitForTrigger && run.step !== 'awaken' && !b(7)) shell.waitForTrigger = false;
+    if (shell.waitForTrigger && !stage.cutIn && !b(7)) shell.waitForTrigger = false;
     if (pad.pressed.some(Boolean) || axis(0) || axis(1) || axis(2) || axis(3))
       [shell.padMode, shell.touchMode] = [true, false];
     // An open menu reads the pad on the page.
     const free = !shell.route;
     if (!free || !shell.playable() || shell.wrist.active || b(12)) shell.bladeInput.clear();
-    if (free && (run.step === 'title' || reels[run.step])) {
-      if (run.step === 'title' && tap(3)) shell.action('v');
-      else if (run.step === 'title' && tap(2)) shell.action('b');
+    if (free && (stage.screen === 'title' || stage.film)) {
+      if (stage.screen === 'title' && tap(3)) shell.action('v');
+      else if (stage.screen === 'title' && tap(2)) shell.action('b');
       else if (tap(0) || tap(9)) shell.action('start');
     } else if (free && shell.playable()) {
       if (shell.wrist.active || tap(8)) {
@@ -437,9 +440,9 @@ export function controls(shell: Shell, pad: Pad | null): Held {
         if (tap(6)) shell.bladeInput.heavy(shell);
         input.fire ||= b(7) && !shell.waitForTrigger;
         if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;
-        if (tap(0) && run.step !== 'orbit') interaction(shell, 'pad');
+        if (tap(0) && stage.screen !== 'hub') interaction(shell, 'pad');
         if (tap(2)) shell.action('r');
-        if (tap(3) && run.step !== 'orbit') shell.action('x');
+        if (tap(3) && stage.screen !== 'hub') shell.action('x');
         if (tap(5)) shell.action('g');
         if (shell.profile?.drill && tap(15)) shell.action('h');
       }
@@ -454,7 +457,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     quick?.release('pad', true);
     shell.bindings = [];
   }
-  if (run.step === 'title') shell.practiceKeys(true);
+  if (stage.screen === 'title') shell.practiceKeys(true);
   if (shell.wrist.active) return neutral();
   if (shell.touchMode) touchInput(shell, input);
   if (shell.interaction.held && shell.playable() && !shell.route) {

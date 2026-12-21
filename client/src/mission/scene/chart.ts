@@ -14,6 +14,7 @@ import { relay, strikeRadius, supportCue } from './supportCue.ts';
 import { bays, ringRadius, ringZ } from './guidance.ts';
 import { compartment, pin, shipPlan, view } from './shipPlan.ts';
 import { lostTeam, stores } from './shared.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 const blue = '#77a8ff',
   mint = '#83e9ae';
@@ -171,7 +172,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     for (const m of lostTeam)
       if (!(profile.tags & (1 << (m.id - 1))) && near(m.x, m.z) < 12)
         disc(across(m.x), down(m.z), 3.3, '#d4c2ff', true);
-  if (run.step === 'breach' && !firstContact(run)) {
+  if (stageOf(run.step).relay && !firstContact(run)) {
     if (!profile.boostPack) {
       disc(across(relay.x), down(relay.z), 6, blue);
       text('B', across(relay.x), down(relay.z) + 3, 9, '#091420', 'center', 'Space');
@@ -297,7 +298,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
     ? phase === 'aid'
       ? []
       : ['CONDUIT']
-    : run.step === 'search'
+    : stageOf(run.step).uphill
       ? ['UPHILL']
       : yard
         ? ['AID', 'TRANSMAT', 'DORSET']
@@ -376,7 +377,13 @@ export function chart(w: Wrist) {
     if (pair && !touchMode && !s.done) cap(i === 0 ? '↑' : '↓', right - 18, y + 19, sel ? tone : muted);
     text(s.title, x + 45, y + 24, 14, paper, 'left', 'Space');
     const detail =
-      run.step === 'pad' && pair && sel ? (pinned ? 'Tracking' : completed ? 'Remaining' : 'Nearest') : s.hint;
+      stageOf(run.step).transmat === 'power' && pair && sel
+        ? pinned
+          ? 'Tracking'
+          : completed
+            ? 'Remaining'
+            : 'Nearest'
+        : s.hint;
     const dist = s.path.length ? (phase ? s.distance.toFixed(1) : Math.ceil(s.distance)) + ' m' : '—';
     ctx.font = '11px DM,monospace';
     const space = width - 58 - (s.done ? 0 : ctx.measureText(dist).width + 8);
