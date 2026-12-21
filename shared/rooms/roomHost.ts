@@ -165,7 +165,7 @@ export class RoomHost {
     // The account's file is loaded once the files still being kept are, and again once an older socket of theirs goes,
     // as that one played on and saved while the file loaded: a player who joins again plays on from the newest.
     let saved: string | null | undefined;
-    for (let older: Socket | null = null; ; ) {
+    for (;;) {
       saved = await (this.keeping.get(signed.account) ?? Promise.resolve())
         .then(() => this.hosting.saves.load(signed.account))
         .catch((error: unknown) => {
@@ -177,7 +177,7 @@ export class RoomHost {
       // Judged once the account is known, on the network's players then: one taking back their own place, from
       // another tab or over a link that dropped unseen, holds no more places than before, and their older socket goes
       // only once the newer may play.
-      older = null;
+      let older: Socket | null = null;
       let playing = 0;
       for (const [other, before] of this.sockets) {
         if (before.state !== 'playing') continue;
