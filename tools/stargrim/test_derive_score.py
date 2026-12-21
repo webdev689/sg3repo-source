@@ -9,8 +9,9 @@ import unittest
 import wave
 
 if __package__:
-    from . import derive_score
+    from . import art, derive_score
 else:
+    import art
     import derive_score
 
 
@@ -67,6 +68,37 @@ class DeriveScoreTests(unittest.TestCase):
             self.assertEqual(files["effects.bin"][offset:offset + len(data)], data)
             offset += len(data)
         self.assertEqual(len(files["effects.bin"]), offset)
+
+    def test_first_lights_routes_keep_gain_effects_and_separate_combat_pulses(self):
+        # Exercise the actual game keys and require the registered release pack for every part.
+        cues = "title survey wreck identity signal hunt bulwark release sky siege arrival aftermath".split()
+        drums = ["hunt", "bulwark", "siege"]
+        original = self.derive()
+        routes = self.bank["routes"]
+        for i, name in enumerate(drums):
+            del routes[f"cue{i + 50}"]
+            routes[f"orbit.score.{name}.1"] = {"slot": None, "reason": "merged percussion"}
+        for i, name in enumerate(cues):
+            del routes[f"cue{i + 70}"]
+            routes[f"orbit.score.{name}.0"] = {"slot": "sound55"}
+        files = self.derive()
+        self.assertEqual(files["effects.bin"], original["effects.bin"])
+        index = json.loads(files["index.json"])
+        self.assertEqual(index["sequences"], self.bank["sequences"])
+        self.assertEqual(index["routes"]["cue2"], routes["cue2"])
+        assets = art.table(art.TABLE.read_text(encoding="utf-8"))
+        table = {key: path for key, path, *_ in assets}
+        music = [row for row in assets if row[1].startswith("firstlights/")]
+        self.assertEqual(len(music), 18)
+        self.assertFalse(art.studio_kit.held(music))
+        for layer, names, prefix in [(0, cues, "theme"), (1, drums, "pulse")]:
+            for name in names:
+                key = f"{prefix}-{name}"
+                self.assertEqual(index["routes"][f"orbit.score.{name}.{layer}"], {"slot": key})
+                self.assertEqual(index["slots"][key], {"gain": 1.25, "file": f"audio-v3/{key}"})
+                self.assertEqual(table[f"audio-v3/{key}"], f"firstlights/{key}.ogg")
+        for event, path in [("opening/score", "opening"), ("raum/arrival", "arrival"), ("raum/court", "court")]:
+            self.assertEqual(table[event], f"firstlights/{path}.ogg")
 
     def test_input_key_order_does_not_change_either_download(self):
         before = self.derive()
