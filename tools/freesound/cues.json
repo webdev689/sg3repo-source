@@ -536,7 +536,7 @@
     {
       "id": "hull.ductLeft",
       "use": "In the Deep Reach wreck, first contact: a crawl through the duct, to the left",
-      "query": "duct",
+      "query": "metal crawl",
       "seconds": [1, 8]
     },
     {
@@ -596,7 +596,7 @@
     {
       "id": "hull.doorRush",
       "use": "In the Deep Reach wreck, first contact: the rush through the broken door",
-      "query": "stampede",
+      "query": "running crowd",
       "seconds": [1, 8]
     },
     {
@@ -634,7 +634,7 @@
     {
       "id": "hull.wireSnap",
       "use": "In the Deep Reach wreck, first contact: a wire snapping",
-      "query": "cable snap",
+      "query": "wire snap",
       "seconds": [0.2, 3]
     },
     {
@@ -706,7 +706,7 @@
     {
       "id": "body.drip",
       "use": "Bodies: blood drips",
-      "query": "blood drip",
+      "query": "water drip",
       "seconds": [0.1, 2]
     },
     {
@@ -832,7 +832,7 @@
     {
       "id": "shot.Undertow",
       "use": "Jovian weapons: the Undertow fires",
-      "query": "handgun",
+      "query": "silenced pistol",
       "seconds": [0.15, 3]
     },
     {
@@ -892,7 +892,7 @@
     {
       "id": "shot.Marshal",
       "use": "Dorset weapons: the Marshal fires",
-      "query": "revolver",
+      "query": "magnum shot",
       "seconds": [0.15, 3]
     },
     {
@@ -910,7 +910,7 @@
     {
       "id": "reload.cellIn",
       "use": "Reloads: a Jovian cell seats",
-      "query": "battery insert",
+      "query": "battery click",
       "seconds": [0.1, 2]
     },
     {
@@ -952,7 +952,7 @@
     {
       "id": "reload.cylinder",
       "use": "Reloads: the Marshal, its cylinder opens and locks",
-      "query": "revolver spin",
+      "query": "revolver cylinder",
       "seconds": [0.1, 2]
     },
     {
@@ -964,8 +964,146 @@
     {
       "id": "reload.loader",
       "use": "Reloads: the Marshal, rounds go in",
-      "query": "revolver reload",
+      "query": "loading bullets",
       "seconds": [0.1, 2.5]
+    },
+    {
+      "id": "court.step",
+      "use": "Silent now, Sol Court: the player's footsteps",
+      "query": "footsteps stone",
+      "seconds": [0.1, 4]
+    },
+    {
+      "id": "court.open",
+      "use": "Silent now, Sol Court: a desk or a market stall opens",
+      "query": "menu open",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "court.close",
+      "use": "Silent now, Sol Court: a desk or a market stall closes",
+      "query": "menu close",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "court.buy",
+      "use": "Silent now, Sol Court: something is bought",
+      "query": "coins",
+      "seconds": [0.2, 2.5]
+    },
+    {
+      "id": "court.refuse",
+      "use": "Silent now, Sol Court: a purchase is refused",
+      "query": "error beep",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "court.ward",
+      "use": "Silent now, Sol Court: a ward's name appears as the player enters it",
+      "query": "soft chime",
+      "seconds": [0.4, 4]
+    },
+    {
+      "id": "court.hold",
+      "use": "Silent now, Sol Court and the Iron Vow: the hold to travel fills",
+      "query": "power up",
+      "seconds": [0.4, 3]
+    },
+    {
+      "id": "court.market",
+      "use": "Sol Court: the market's murmur, a loop under the music",
+      "query": "market crowd",
+      "seconds": [15, 90]
+    },
+    {
+      "id": "menu.move",
+      "use": "Silent now, menus: moving from one button to the next",
+      "query": "ui hover",
+      "seconds": [0.03, 0.6]
+    },
+    {
+      "id": "menu.open",
+      "use": "Silent now, menus: the pause menu opens",
+      "query": "interface open",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "menu.close",
+      "use": "Silent now, menus: the pause menu closes",
+      "query": "interface close",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "menu.wear",
+      "use": "Silent now, menus: a banner, title, outfit or headset is changed",
+      "query": "fabric",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "move.crouch",
+      "use": "Silent now, movement: crouching and standing up",
+      "query": "cloth movement",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "fight.near",
+      "use": "Silent now, fights: a soldier's round passes close",
+      "query": "bullet whiz",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "fight.low",
+      "use": "Silent now, fights: health stays low, a loop",
+      "query": "heartbeat",
+      "seconds": [1, 20]
+    },
+    {
+      "id": "fight.defeat",
+      "use": "Silent now, fights: the player falls",
+      "query": "dark impact",
+      "seconds": [0.5, 6]
+    },
+    {
+      "id": "fight.pick",
+      "use": "Silent now, fights: an orbital call is chosen",
+      "query": "ui select",
+      "seconds": [0.05, 1]
+    },
+    {
+      "id": "fight.ready",
+      "use": "Silent now, fights: an orbital call is ready again",
+      "query": "ready beep",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "loot.land",
+      "use": "Silent now, loot: a drop lands on the floor",
+      "query": "item drop",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "foe.soldierStep",
+      "use": "Silent now, enemies: a soldier's footsteps",
+      "query": "footsteps running",
+      "seconds": [0.1, 8]
+    },
+    {
+      "id": "foe.huskStep",
+      "use": "Silent now, enemies: a husk's footsteps",
+      "query": "monster footstep",
+      "seconds": [0.1, 6]
+    },
+    {
+      "id": "foe.skitterRun",
+      "use": "Silent now, enemies: skitterlings running",
+      "query": "insect walking",
+      "seconds": [0.3, 8]
+    },
+    {
+      "id": "foe.bulwarkStep",
+      "use": "Silent now, enemies: the Bulwark's footsteps",
+      "query": "giant footstep",
+      "seconds": [0.2, 6]
     }
   ]
 }
