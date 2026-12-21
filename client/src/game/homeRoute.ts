@@ -493,7 +493,7 @@ export class HomeRoute {
     if (!this.canLand(shell)) return;
     const box = deckButton(screen, this.deckHold.layout(shell.touchMode));
     ctx.save();
-    ctx.font = 'bold 11px monospace';
+    ctx.font = 'bold 11px DM, monospace';
     ctx.textAlign = 'center';
     this.deckHold.paint(ctx, box, 1, shell.touchMode, shell.padMode, 'SOL COURT');
     ctx.restore();
@@ -515,7 +515,7 @@ export class HomeRoute {
         ctx.fillRect(0, 0, target.width, target.height);
         ctx.fillStyle = '#c2e4de';
         ctx.textAlign = 'center';
-        ctx.font = '13px monospace';
+        ctx.font = '13px DM, monospace';
         ctx.fillText('RAUM   /   ACQUIRING SIGNAL', target.width / 2, target.height / 2);
       }
     } catch (error) {

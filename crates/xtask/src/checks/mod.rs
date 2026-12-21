@@ -3,6 +3,7 @@
 mod assets;
 mod comments;
 mod crates;
+mod faces;
 mod html;
 mod intro;
 pub mod layers;
@@ -81,6 +82,7 @@ pub fn run_all(repo: &Repo) -> Vec<Problem> {
     problems.extend(unreadable(&skipped));
     problems.extend(size::check(&code));
     problems.extend(intro::check(&code));
+    problems.extend(faces::check(&code));
     let vault = comments::vault_names(&repo.files);
     problems.extend(comments::check(&code, &vault));
     let (commented, skipped) = repo.sources(is_commented);
