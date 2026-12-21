@@ -77,9 +77,7 @@ with the Honorblade.
   the guard and recovery. Both views still use the same contact times and combo transitions.
 - **The art** comes from the `armory` pack, volume 13 on the handoff's release: `derive_armory.py` and its Node and
   Python companions bake the weapons, icons, sights, cues, blade and third-person actors into `derived/armory/`,
-  which the art Worker serves. In first person only the fitted sight's pages are decoded, from one file; in third
-  person only its actor is fetched, and one that fails to download is asked for again after 5 s, the usual pose drawn
-  meanwhile.
+  which the art Worker serves. Only the fitted sight is fetched.
 
 ## Limits
 

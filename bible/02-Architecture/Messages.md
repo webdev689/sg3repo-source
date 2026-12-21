@@ -25,11 +25,11 @@ A page built on another version is told at once, and reloads.
   `ToRoom`: a `Hello` with the page's protocol, the one-time ticket the accounts gave the page to join that room
   (empty alone) and the run's settings (assist, story, steady, as bits); or `Inputs`: at most 8 inputs, the newest
   last, each its number, the page's run's fingerprint after it, and what is held (the move and turn, the tilt, the
-  look's bearing and tilt, and sprint, aim, fire, interact and whether a look was given, as bits), and for any of them
-  the acts it carries (the commands and the forms' entries), as JSON text of at most 256 bytes that must read as the
-  mission's input. The room's host redeems the ticket ([[The Server]]). `from_room.fbs` holds `FromRoom`: a `Welcome`
-  with the room's protocol, the player's number, its tick rate, the file the run resumes (JSON, or none) and the seed;
-  or `Stepped`, the newest input the room's run was stepped with and its fingerprint after it ([[The Room]]).
+  look's bearing and tilt, and sprint, aim, fire and whether a look was given, as bits), and for any of them the acts
+  it carries (the commands and the forms' entries), as JSON text of at most 256 bytes that must read as the mission's
+  input. The room's host redeems the ticket ([[The Server]]). `from_room.fbs` holds `FromRoom`: a `Welcome` with the
+  room's protocol, the player's number, its tick rate, the file the run resumes (JSON, or none) and the seed; or
+  `Stepped`, the newest input the room's run was stepped with and its fingerprint after it ([[The Room]]).
 - Numbers cross as the page's run reads them: one absent as 0, a zero below zero as zero.
 - The handshake comes first in each union, and its protocol field first in its table, so a page of any version can
   still read it. Tests hold them there with no code flatc made: the room reads a hello kept as bytes, and a welcome's

@@ -6,11 +6,6 @@ type: index
 What waits on the owner. Nothing here is decided until a decision note says so ([[Recording a Decision]]).
 The game's own open questions are in section 7 of the [[Game Design]].
 
-## The game
-
-- [[How Many Traits a Starfarer Has]]
-- [[The End Cards' Smallest Text on a Phone]]
-
 ## Accounts
 
 Sign-in is built in the accounts as No Shores has it, less what waits here; the game signs every player in as a

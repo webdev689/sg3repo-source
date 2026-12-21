@@ -28,7 +28,7 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
   `node_modules/` is missing or older than the lock.
 - The generated code before any `npm run`, `npm test` included: `cargo xtask schema` and `cargo xtask wasm`, or one
   `cargo xtask check`, which makes both. The client, the rooms and the shared code import `generated/`, which git
-  does not hold; make it again whenever a schema or the rules change.
+  does not hold; make it again whenever a schema, the rules, the walker or combat change.
 
 ## Run, build, test
 
@@ -40,7 +40,7 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
 | `npm run accounts` | Applies the accounts' migrations to a local D1 and serves the accounts with Wrangler on `http://127.0.0.1:8788`. |
 | `npm run rooms` | Serves the rooms with Wrangler on `http://127.0.0.1:8787`; beside `npm run accounts`, they redeem its tickets. |
 | `npm test` | Runs every `*.test.ts` in `client/`, `server/`, `shared/`, `site/`, `desktop/`, `tools/patch-notes/`, `tools/freesound/` and `tools/sound/` with Node's own test runner. |
-| `npm run check:types` | `tsc -b`, then the desktop app's own: each TypeScript project, checked with the globals of the place its code runs. |
+| `npm run check:types` | `tsc -b`: each TypeScript project, checked with the globals of the place its code runs. |
 | `npm run lint` | ESLint, with the types: floating promises, missed switch cases, short names, no `/// <reference>`. |
 | `npm run format` | Prettier lays out every file it reads; `npm run format:check` only checks. |
 
@@ -50,7 +50,8 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 ## Play
 
 - **Alone**: `npm run dev`, and open the address it prints. The game starts its own room on a thread of its own; W,
-  A, S, D, the arrows or a pad's left stick walk the player's body. `?perf` shows the readout, with the room's lag.
+  A, S, D, the arrows or a pad's left stick walk the player's body. `?perf` shows the readout, with the room's lag and
+  loss.
 - **Online, on this machine**: `npm run accounts` and `npm run rooms`, each in a terminal of its own, then `npm run dev`
   and open its address with `?rooms=ws://127.0.0.1:8787&accounts=http://127.0.0.1:8788`. Each browser profile is a
   guest of its own. Two tabs of one profile, once it keeps a session, are one player: the room keeps the newer and
@@ -64,9 +65,9 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 | Project | Holds | Globals |
 |---|---|---|
 | `tsconfig.page.json` | `client/src/page`, `client/src/platform`, the bot's panel (`site/panel`), the sound bench (`tools/sound/bench.ts`) | The DOM |
-| `tsconfig.worker.json` | `client/src/game`, `gpu`, `mission`, `net`, `rules`, `room`, `platform` | A worker's |
-| `tsconfig.page-tests.json` | The tests of `page`, `platform` and the bot's panel | The DOM and Node's |
-| `tsconfig.worker-tests.json` | The tests of `game`, `gpu`, `mission`, `net`, `rules` and `room` | A worker's and Node's |
+| `tsconfig.worker.json` | `client/src/game`, `gpu`, `net`, `rules`, `room`, `platform` | A worker's |
+| `tsconfig.page-tests.json` | The tests of `page` and `platform` | The DOM and Node's |
+| `tsconfig.worker-tests.json` | The tests of `game`, `gpu`, `net`, `rules` and `room` | A worker's and Node's |
 | `tsconfig.server.json` | `server/`, but its tests and the aids only tests reach | Cloudflare's Workers' (`@cloudflare/workers-types`) |
 | `tsconfig.node.json` | The server's tests, the aids only they reach (`*ForTests.ts`), `shared/`, the patch notes' tools (`tools/patch-notes/`), the Freesound search (`tools/freesound/`), the sound's measure and its check (`tools/sound/`, but the bench), `vite.config.ts`, `eslint.config.js` | Node's, with WebAssembly's from `shared/nodeWebAssembly.d.ts` |
 

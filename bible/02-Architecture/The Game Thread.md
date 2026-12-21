@@ -73,9 +73,9 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
   browser's bars as they come and go; the words it shows stay clear of a notch and a home bar
   ([[Every Screen Size and Mobile From the Start]]).
 - **Sound.** The page holds the `AudioContext` and the mission's score, woken by the player's first key or press, or a
-  finger lifted, where a browser lets a touch start sound; the score's banks are fetched at that first wake, but the
-  first few, which download as the page opens. The game thread sends a frame's sounds in one message as it begins to
-  draw (`game/soundOut.ts`), and the page plays each as it arrives.
+  finger lifted, where a browser lets a touch start sound; the score's banks are fetched at that first wake. The page
+  tells the game thread its clock every 60 frames. The game thread sets each sound at a time on that clock, a little
+  ahead so none comes late, and sends a frame's sounds in one message before it draws.
 - **Saving.** The game thread keeps what it saves in IndexedDB itself (`game/store.ts`), with no trip through the page:
   the player's session, and alone the mission's file ([[The Connection]]). Where the browser refuses storage, a tab of
   an older build holds the database open, or the database does not open or answer a read within 3 seconds, saves last
@@ -100,7 +100,7 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
   say, leaving any other line shown. Once a fault's line is shown, the room's lines are not. `outdated` asks the page
   to reload for a new build ([[The Connection]]).
 - **The readout.** `?perf` in the address shows each frame's time, its worst, the game thread's work and the GPU's,
-  every pass of it ([[Performance]]), the room's lag ([[Prediction]]), and the faults, top left
+  every pass of it ([[Performance]]), the room's lag and loss ([[Prediction]]), and the faults, top left
   (`page/perfReadout.ts`, `game/perfMeter.ts`).
 
 ## Limits
