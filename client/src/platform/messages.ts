@@ -74,6 +74,22 @@ export interface FallSound {
   readonly gain: number;
 }
 
+/** A source in the opening survey. Moving takes carry their current playback offset in seconds. */
+export interface SurveyCue {
+  readonly id:
+    | 'orbit.convoy'
+    | 'panther.drive'
+    | 'panther.tyres'
+    | 'orbit.blast'
+    | 'orbit.auto'
+    | 'orbit.plasma'
+    | 'hull.wireSnap';
+  readonly gain: number;
+  readonly pan: number;
+  readonly rate: number;
+  readonly offset?: number;
+}
+
 export interface RescueSound {
   readonly phase: 'find' | 'lift' | 'carry' | 'lower' | 'blast' | 'aid' | 'revive' | 'loss';
   readonly age: number;
@@ -96,6 +112,7 @@ export type ScoreCommand =
   | { readonly kind: 'home'; readonly action: 'prepare' | 'transmit' | 'stop' | number }
   | { readonly kind: 'cue'; readonly name: string }
   | { readonly kind: 'fx'; readonly voice: string; readonly pan: number }
+  | { readonly kind: 'survey'; readonly cues: readonly SurveyCue[] }
   | { readonly kind: 'panthers'; readonly offset: number | null; readonly pan: number; readonly rear?: boolean }
   | { readonly kind: 'rescue'; readonly cue: RescueSound | null }
   | { readonly kind: 'aftermath'; readonly cue: FallSound | 'prepare' | null }

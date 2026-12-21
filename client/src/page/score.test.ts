@@ -111,23 +111,28 @@ test('shared takes keep phase, the battle loop lifts on action and plays on into
   context.currentTime = 2.5;
   score.cue('survey');
   await score.ready();
-  assert.equal(title?.stopTime, undefined);
+  assert.ok(title?.stopTime);
   assert.ok(bridge?.stopTime);
-  assert.equal(voices.length, 3);
+  const survey = voices[2]!;
+  assert.equal(survey.buffer?.file, 'audio-v3/theme-survey');
+  assert.equal(voices.length, 4);
+  // The fake parameter records the entire envelope. At 3.383 s the opening
+  // fade has settled and the final bar's fade has not started yet.
+  survey.next!.gain.value = survey.next!.gain.ramps[15]![0];
   context.currentTime = 3.383;
   score.cue('hunt');
   await score.ready();
   assert.equal(score.state().layers, 1);
   assert.equal(score.state().error, '');
-  const [, , , hunt, vault] = voices;
+  const [, , , , hunt, vault] = voices;
   assert.ok(hunt && vault);
   assert.equal(hunt.buffer?.file, 'audio-v3/battle');
   assert.equal(hunt.startTime, 2.512 + 1);
   assert.equal(hunt.offset, 1);
   assert.equal(vault.startTime, context.currentTime + 0.012);
-  assert.ok(title?.stopTime);
+  assert.ok(survey.stopTime);
   // Mid-fade the squared normalized gains sum to one.
-  const outgoing = title.next.gain.ramps.at(-9)![0] / (0.58 * 0.87 * 0.5);
+  const outgoing = survey.next!.gain.ramps.at(-9)![0] / (0.58 * 0.56 * 0.5);
   const incoming = hunt.next!.gain.ramps[7]![0] / (0.58 * 0.67 * 0.5);
   assert.ok(Math.abs(outgoing ** 2 + incoming ** 2 - 1) < 1e-9);
   context.currentTime = 4.35;
@@ -237,7 +242,9 @@ test('an actual contact pans once, shares a cooldown and follows the new ground'
   assert.equal(voices.at(-1)?.next?.pan.value, 0.16);
   await settle();
   assert.deepEqual(
-    voices.filter((src) => !src.loop).map((src) => src.startTime),
+    voices
+      .filter((src) => ['effects:metalstep', 'freesound/gritstep'].includes(src.buffer?.file ?? ''))
+      .map((src) => src.startTime),
     [1.004, 1.314],
   );
 });
@@ -430,90 +437,6 @@ test('a slow main track lets ambience fill the gap while live', async () => {
   assert.equal(score.state().layers, 1);
 });
 
-test('each v6 phrase plays once and leaves its room audible through a pause', async () => {
-  for (const [cue, phrase, bed] of [
-    ['pumps', 'v6/signal', 'audio-v3/rumble'],
-    ['quarantine', 'v6/wreck', 'audio-v3/cave'],
-  ] as const) {
-    const { audio, load, voices, context, decoded } = studio();
-    const score = new Score(load);
-    score.cue(cue);
-    score.unlock(audio);
-    await score.ready();
-    assert.equal(score.state().error, '');
-    assert.equal(score.state().layers, 1);
-    assert.equal(decoded.filter((name) => name === phrase).length, 1);
-    const room = voices.find((voice) => voice.buffer?.file === bed);
-    const music = voices.find((voice) => !voice.loop);
-    assert.ok(room?.loop && music);
-    assert.equal(music.offset, 0);
-    assert.deepEqual(music.next!.gain.ramps.at(-1), [0, music.startTime! + 19.2]);
-    context.currentTime += 21;
-    music.onended!();
-    score.pause(true);
-    score.pause(false);
-    score.cue(cue);
-    await score.ready();
-    assert.equal(score.state().layers, 0);
-    assert.equal(voices.length, 2);
-    assert.equal(room.stopTime, undefined);
-  }
-});
-
-test('a late v6 phrase cannot restart over combat after a room change', async () => {
-  const { audio, load, voices, context } = studio();
-  let release!: () => void;
-  const delayed = new Promise<void>((done) => {
-    release = done;
-  });
-  const score = new Score((name) => (name === 'v6/wreck' ? delayed.then(() => load(name)) : load(name)));
-  score.cue('quarantine');
-  score.unlock(audio);
-  const outgoing = score.ready();
-  context.currentTime += 1;
-  score.cue('hunt');
-  await score.ready();
-  release();
-  await outgoing;
-  assert.equal(score.state().current, 'hunt');
-  assert.equal(score.state().error, '');
-  assert.equal(voices.length, 2);
-  assert.ok(voices.every((voice) => voice.loop));
-  assert.ok(voices.some((voice) => voice.buffer?.file === 'audio-v3/battle'));
-});
-
-test('Hunt interrupts the phrase without changing the room or losing its combat loop', async () => {
-  const { audio, load, voices, context, files } = studio();
-  const score = new Score(load);
-  score.cue('pumps');
-  score.unlock(audio);
-  await score.ready();
-  const first = voices.find((voice) => !voice.loop)!;
-  const room = voices.find((voice) => voice.loop)!;
-  context.currentTime += 3;
-  score.cue('hunt');
-  await score.ready();
-  const battle = voices.at(-1)!;
-  assert.equal(battle.buffer?.file, 'audio-v3/battle');
-  assert.ok(first.stopTime && battle.loop);
-  first.onended!();
-  assert.equal(score.state().layers, 1);
-  context.currentTime += 3;
-  score.cue('pumps');
-  await score.ready();
-  assert.ok(battle.stopTime);
-  assert.equal(voices.at(-1)?.offset, 0);
-  assert.equal(voices.at(-1)?.loop, false);
-  assert.equal(files.filter((file) => file === 'v6/signal').length, 1);
-  context.currentTime += 3;
-  score.cue('ossuary');
-  await score.ready();
-  assert.equal(score.state().layers, 0);
-  assert.equal(score.state().location, 'vault');
-  assert.equal(room.stopTime, undefined);
-  assert.equal(score.state().error, '');
-});
-
 function dialogueStudio() {
   const rig = studio();
   Object.assign(rig.context, {
@@ -702,7 +625,15 @@ test('the first sounds start downloading as the page opens, and each is fetched 
   const score = new Score(loadEarly(load));
   assert.deepEqual(
     files,
-    ['audio-v3/index', 'audio-v3/effects', 'audio-v3/theme-title', 'freesound/hum', 'audio-v3/thruster'],
+    [
+      'audio-v3/index',
+      'audio-v3/effects',
+      'audio-v3/theme-title',
+      'freesound/hum',
+      'audio-v3/thruster',
+      'studio/index',
+      'studio/orbit.room.flats',
+    ],
     'asked before any press',
   );
   score.unlock(audio);

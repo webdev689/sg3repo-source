@@ -3,6 +3,7 @@ import { ART, type ArtName } from '../platform/art.ts';
 import type { ScoreAudio } from './score.ts';
 
 const rate = 48_000;
+const phrases = ['survey', 'wreck', 'signal', 'identity', 'sky', 'arrival', 'release', 'aftermath'];
 // A small v3 mix: effects as slices of its one pack, music and rooms as files of their own.
 export const mix = {
   revision: 3,
@@ -18,6 +19,7 @@ export const mix = {
     cloth: { gain: 0.15, offset: 64, size: 8 },
     engine: { gain: 0.4, file: 'audio-v3/engine' },
     score: { gain: 0.5, file: 'audio-v3/score' },
+    ...Object.fromEntries(phrases.map((cue) => [cue, { gain: 0.5, file: 'audio-v3/theme-' + cue }])),
     battle: { gain: 0.5, file: 'audio-v3/battle' },
     drums: { gain: 0.5, file: 'audio-v3/drill' },
     hum: { gain: 0.4, file: 'audio-v3/hum' },
@@ -37,7 +39,7 @@ export const mix = {
     'orbit.bwSeed': { slot: 'seed' },
     'orbit.bwDeath': { slot: 'death' },
     'orbit.score.title.0': { slot: 'score' },
-    'orbit.score.survey.0': { slot: 'score' },
+    ...Object.fromEntries(phrases.map((cue) => ['orbit.score.' + cue + '.0', { slot: cue }])),
     'orbit.score.hunt.0': { slot: 'battle' },
     'orbit.score.hunt.1': { slot: null, reason: 'merged percussion' },
     'orbit.score.bulwark.0': { slot: 'battle' },
@@ -55,10 +57,18 @@ export const mix = {
     cloth: { slot: 'cloth' },
   },
 };
-// The v15 studio's index, read only for a hull contact the v3 mix has no take for.
+// Studio locations and contacts have independent entries, as in the published index.
 const studioMix = {
   revision: 15,
-  slots: { 'hull.doorHit1': { gain: 0.5, file: 'studio/hull.doorHit1' } },
+  slots: {
+    'hull.doorHit1': { gain: 0.5, file: 'studio/hull.doorHit1' },
+    ...Object.fromEntries(
+      ['bridge', 'flats', 'gallery', 'vault'].map((name) => [
+        'orbit.room.' + name,
+        { gain: 0.5957, loop: 25.6, file: 'studio/orbit.room.' + name },
+      ]),
+    ),
+  },
   routes: {},
 };
 const LENGTHS: Readonly<Record<string, number>> = {
@@ -100,6 +110,7 @@ class Param {
 }
 
 class Node {
+  type?: BiquadFilterType;
   gain = new Param();
   pan = new Param();
   delayTime = new Param();
@@ -165,7 +176,8 @@ export function studio(recorded: Readonly<Record<string, number>> = {}) {
         for (const side of [0, 1]) take.getChannelData(side)[Math.round(0.05 * rate)] = 1;
         return Promise.resolve({ ...take, file });
       }
-      const duration = LENGTHS[file] ?? 1;
+      const duration =
+        LENGTHS[file] ?? (file.startsWith('studio/orbit.room.') ? 25.6 : file.startsWith('audio-v3/theme-') ? 19.2 : 1);
       const length = Math.round(duration * rate);
       // The metal step is mono, as most of the mix is; the rest are stereo.
       const numberOfChannels = file === 'effects:metalstep' ? 1 : 2;

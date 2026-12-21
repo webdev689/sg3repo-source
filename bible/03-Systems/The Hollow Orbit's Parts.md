@@ -203,7 +203,16 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   19.2 seconds. Hunt takes over when a threat appears. Losing one layer leaves the others playing.
   The title brings the tune from the descent into The Fifth Light. The First Lights returns in
   Sol Court. The opening and descent keep their picture clocks.
-  Every effect is levelled by No Shores' rule as it plays. Footsteps stay below other sounds.
+  The flight over Raum is the owner's pick of ChatGPT's change
+  ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]):
+  its room is the studio's 25.6-second outdoor recording, through a 620 Hz low-pass filter that takes out its
+  steady hiss, and falls back to the v3 wind while the studio's fails, retrying on the next press. Its music is
+  quieter and plays once, fading over its last bar, as Pumps' and Quarantine's do; every other cue repeats. The
+  camera's escort, convoy, firefight and hull arcs are heard as it passes them, on the Ambience slider, and stop at
+  the cut to the wreck:
+  the game sends their positions through `game/surveyTrack.ts`, and `page/surveySound.ts` plays them under the
+  shared voice limit. A hard landing plays at 0.2 of the rule's level, 17.5 dB under a shot; a beacon's drop,
+  the same recording, keeps a shot's.
   One ceiling limits the mix
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']], `page/soundMeasure.ts`,
   `page/scoreMixer.ts`); the music and the loops keep their takes' levels. Mono takes play 3 dB up, to make up for

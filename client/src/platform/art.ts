@@ -153,6 +153,7 @@ export const ART = {
   'studio/hull.hatchDrag': ['studio/hull.hatchDrag.flac', '940556c4a71116c5a3ef5ab9209f9d272e50329afd9e004cec5bdc70670cbe37', 100257],
   'studio/hull.wireSnap': ['studio/hull.wireSnap.flac', '009fe0df6332c29588ee294f6162a365870a803abb179301641b573832ae391f', 50224],
   'studio/hull.nestRustle': ['studio/hull.nestRustle.flac', '1aed31a4621109882aac442c0246b93ae79c4c8bead6ea2664e2f75999648d88', 94175],
+  'studio/orbit.room.flats': ['studio/orbit.room.flats.ogg', 'cd3916a3671414340938943c285c6b857f0e0b90a3c9d7524677d7a86f0e09e3', 649676],
   'studio/index': ['studio/index.json', '0b4bbaa9f23d2cba0374b0d9a4fe4693838fce99429935838f09307f9c119eb6', 61000],
   'dialogue/lattice': ['dialogue/lattice.wav', 'a3e9c1c353bbfa683c2e78f1169294bc85b47fedddca50094cd8d5c98f1f4c4c', 72044],
   'dialogue/scream': ['dialogue/scream.wav', 'b47fcafef1af9ec50fd7b8de841def3fd3c64ab1a2ab786f1324fbcb7e2c91ce', 60044],

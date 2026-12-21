@@ -6,10 +6,15 @@ import { atan2, cos, lerpPoint, max, min, panthers, PI, round, sin, sm, tau, typ
 import { wisp } from './paint.ts';
 import { fronts } from './fronts.ts';
 
-function convoy(g: G, t: number, i: number): void {
+export function convoyAt(t: number, i: number) {
   const x = t * 12.8 - 102 - [0, 15, 39][i]! + 2.3 * sin(t * 0.32 + i * 3);
   const u = ((((x + 143) % 286) + 286) % 286) - 143,
     z = roadZ - 1.56 + (i % 2) * 3.54 + 0.39 * sin(t * 0.41 + 1.43 * i);
+  return { x: u, z };
+}
+
+function convoy(g: G, t: number, i: number): void {
+  const { x: u, z } = convoyAt(t, i);
   // heading +X, so the camera-side doors are the starboard doors.
   const h = atan2(g.cam.z - z, g.cam.x - u),
     j = ((round((h * 24) / tau) % 24) + 24) % 24;
@@ -250,17 +255,26 @@ function artillery(g: G, t: number) {
     }
   }
 }
+/** The visible ground flashes, with seconds since impact for the distant report. */
+export function groundBurst(t: number, i: number, j: number) {
+  const front = fronts[i]!;
+  const x = front.x + sin(j * 4.73 + i) * front.spread * 1.23;
+  const z = front.z + cos(j * 10.2 + i * 3) * 9.81;
+  const age = (t + 2.73 * j + i * 1.6) % (4.33 + i * 0.19);
+  return { x, z, age };
+}
+
+export const breachArc = { x: 13, y: 9.67, z: -43, age: (t: number) => ((t * 0.83) % 1) / 0.83 };
+
 /** The convoy, ships, firefight, bursts, cinders and sparks at clock `t`, seconds. */
 export function conflict(g: G, t: number, traffic = true): void {
   ships(g, t);
   artillery(g, t);
   if (traffic) for (let i = 0; i < 3; i++) convoy(g, t, i);
-  for (const [i, front] of fronts.entries()) {
+  for (const i of fronts.keys()) {
     for (let j = 0; j < 3; j++) {
-      const x = front.x + sin(j * 4.73 + i) * front.spread * 1.23;
-      const z = front.z + cos(j * 10.2 + i * 3) * 9.81;
-      const p = ((t + 2.73 * j + i * 1.6) % (4.33 + i * 0.19)) * 0.89;
-      burst(g, x, height(x, z), z, (i === 0 ? 2.6 : 6.3) + 0.59 * cos(j), p, t);
+      const { x, z, age } = groundBurst(t, i, j);
+      burst(g, x, height(x, z), z, (i === 0 ? 2.6 : 6.3) + 0.59 * cos(j), age * 0.89, t);
     }
   }
   // Downed spears continue to bleed cinders, even across the wide shot.
@@ -279,8 +293,7 @@ export function conflict(g: G, t: number, traffic = true): void {
     g.glow(3.75 * s, 4, -87.86, 2.42, '#f7944b', 0.34);
   }
   g.glow(10, 6.7, -45.2, 4, '#ff452e', 0.34 + sin(t * 12) * 0.06);
-  const tick = (t * 0.83) % 1;
-  if (tick < 0.134) g.glow(13, 9.67, -43, 4, '#76b5dc', 1.18);
+  if (breachArc.age(t) < 0.134 / 0.83) g.glow(breachArc.x, breachArc.y, breachArc.z, 4, '#76b5dc', 1.18);
   for (let j = 0; j < 21; j++) {
     const q = (t * 1.45 + 0.241 * j) % 1;
     const x = 12.13 + cos(j * 4.316) * q * 2.34,

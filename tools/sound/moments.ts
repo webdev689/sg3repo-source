@@ -14,6 +14,8 @@ export interface Moment {
   readonly at: readonly (readonly [number, Told])[];
   /** The opening film's own score, as the film plays it, in place of the game's. */
   readonly opening?: true;
+  /** The survey's flyover too: what the camera passes, as the game follows it (client/src/game/surveyTrack.ts). */
+  readonly flyover?: true;
 }
 
 const cue = (name: string): Told => ({ kind: 'cue', name });
@@ -32,6 +34,12 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   pumps: { seconds: 24, at: [[0, cue('pumps')]] },
   quarantine: { seconds: 24, at: [[0, cue('quarantine')]] },
   walk: { seconds: 20, at: [[0, cue('wreck')], ...every('step', 2, 20, 0.46)] },
+  // Each of the four rooms for longer than its music, a take of 19 or 38 s, to hear what is left after it.
+  survey: { seconds: 45, at: [[0, cue('survey')]], flyover: true },
+  gallery: { seconds: 45, at: [[0, cue('wreck')]] },
+  vault: { seconds: 45, at: [[0, cue('release')]] },
+  bridge: { seconds: 45, at: [[0, cue('arrival')]] },
+  sky: { seconds: 45, at: [[0, cue('sky')]] },
   fight: {
     seconds: 20,
     at: [

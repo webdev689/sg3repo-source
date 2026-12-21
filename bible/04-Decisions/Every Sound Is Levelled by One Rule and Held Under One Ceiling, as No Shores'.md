@@ -38,6 +38,7 @@ no longer play at the levels the game gave them on 18 December.
 | Call | Value | Why |
 | --- | --- | --- |
 | A footstep's share of the rule's level | 1/3 | Half No Shores' own 2/3, which the owner heard too loud: a step plays 6 dB quieter than it did |
+| A hard landing's share | 0.2 | The owner's pick: 17.5 dB under a shot's ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]) |
 | A reload's share, in the player's hands | 3, and no turn-down | Twice a shot's: each reload stands 4 to 8 dB over its own gun's shot, as the v3 mix had the rifles' 8 and 9.5 (measured offline) |
 | Every other effect's share | 1.5 | No Shores' own: its fights' sounds are heard half as loud again as recorded |
 | All effects lifted alike | 2.2 dB | The mission's effects, the median of them, stand as loud against the music as they did (measured offline) |
