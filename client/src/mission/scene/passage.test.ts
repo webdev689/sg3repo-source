@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Run } from '../run.ts';
 import { wallInView } from '../wreck/bulkhead.ts';
-import { passage, passageHint, routeLength } from './passage.ts';
+import { passage, passageHint, routeLength, transitTurn } from './passage.ts';
 
 import { runs, section } from '../passages.ts';
 import { pin, view } from './shipPlan.ts';
@@ -15,6 +15,30 @@ function scene(x: number, z: number, ...walls: Wall[]): Pick<Run, 'p' | 'walls' 
 }
 
 const seal: Wall = { x: -21, z: 196, w: 1.45, d: 5.2, high: 4.83, kind: 'frag', broken: -1 };
+const well: Wall = { ...seal, kind: 'hull', turbine: true, x: 0, z: 196.5, w: 10, d: 5, high: 2.4 };
+const panel = (x: number, z: number, high: number) => ({
+  x,
+  z,
+  high,
+  side: true,
+  hp: 4,
+  at: -1,
+  dx: 0,
+  dz: 0,
+  scar: 0,
+});
+const grounded = (height: number) =>
+  ({
+    kind: 'ground',
+    height,
+    tick: 0,
+    low: false,
+    crouch: 0,
+    ledge: 0,
+    impact: 0,
+    armed: true,
+    charge: 1,
+  }) as const;
 
 test('the opening marker leads to the yellow line and then the seam until the frag goes off', () => {
   const run = scene(-13, 198, { ...seal });
@@ -32,6 +56,8 @@ test('the opening marker leads to the yellow line and then the seam until the fr
   assert.match(passageHint(run, false, false), /^G /);
   assert.match(passageHint(run, false, true), /^RB /);
   assert.match(passageHint(run, true, false), /^THROW /);
+  run.p.x = -16.21;
+  assert.deepEqual(passage(run, -26, 196)[0], [-16, 196], 'even a short step past the safe stance must update the pin');
   run.p.x = -18;
   assert.match(passageHint(run, false, false), /Back up/);
   assert.deepEqual(passage(run, -26, 196)[0], [-16, 196]);
@@ -40,6 +66,96 @@ test('the opening marker leads to the yellow line and then the seam until the fr
   assert.deepEqual(passage(run, -26, 196), [[-26, 196]]);
   assert.equal(passageHint(run, false, false), '');
   assert.ok(!wallInView(run.walls, [-26, 1, 196], [-16, 1, 196]));
+});
+
+test('leaving either height of cover still routes around the closed turbine and the opposite rail', () => {
+  const run = scene(9.9, 196.45, well, seal);
+  for (const x of [-10, 10])
+    run.cover.push(panel(x, 194.56, 1.8), panel(x, 195.52, 1.2), panel(x, 196.48, 1.2), panel(x, 197.44, 1.8));
+  const blocked = [
+    { ...well, w: well.w + 0.46, d: well.d + 0.46 },
+    { ...well, x: -10, z: 196, w: 0.68, d: 3.84 },
+  ];
+  for (const [z, height] of [
+    [196.45, 1.2],
+    [197.44, 1.8],
+    [196, 1.2],
+    [196.93, 1.8],
+  ] as const) {
+    run.p.z = z;
+    run.p.motion = grounded(height);
+    const way = passage(run, -26, 196);
+    assert.deepEqual(way.slice(-3), [
+      [-16, 196],
+      [-21, 196],
+      [-26, 196],
+    ]);
+    let start: [number, number, number] = [run.p.x, 1, z];
+    for (const [x, next] of way) {
+      assert.ok(!wallInView(blocked, start, [x, 1, next]));
+      start = [x, 1, next];
+    }
+  }
+});
+
+test('a distant visible corner cannot force a detour away from the west breaker', () => {
+  const run = scene(9.9, 196.45, well, seal, {
+    ...well,
+    x: 16.14,
+    z: 199,
+    w: 2.92,
+    d: 0.76,
+    turbine: false,
+  });
+  run.cover.push(panel(10, 194.56, 1.8), panel(10, 195.52, 1.2), panel(10, 196.48, 1.2), panel(10, 197.44, 1.8));
+  run.p.motion = grounded(1.2);
+  const way = passage(run, -26, 196);
+  assert.deepEqual(way.at(-1), [-26, 196]);
+  assert.ok(way[0]![0] < run.p.x, 'step off the west face');
+  assert.ok(routeLength({ p: run.p, ramps: [] }, way) < 39);
+});
+
+test('the first leg can leave cover sideways through a narrow gap beside the archive wall', () => {
+  const wall: Wall = { ...seal, kind: 'hull', x: -8.5, z: 70, w: 3, d: 0.76 };
+  const run = scene(-9.75, 70.69, wall, { ...wall, x: -7, z: 69.925, w: 0.82, d: 5.65 });
+  run.cover.push(panel(-10, 70.48, 1.2), panel(-10, 71.44, 1.8));
+  run.p.motion = grounded(1.2);
+  const way = passage(run, 26, 70);
+  assert.deepEqual(way.at(-1), [26, 70]);
+  const [x, z] = way[0]!;
+  assert.ok(x < -10.57);
+  assert.ok(z > 70.61 && z < 70.73);
+  assert.equal(transitTurn(run, way), way[0], 'the compass must keep a short step that clears the wall');
+});
+
+test('only the current support is exempt, including on a cache hit after a tiny step', () => {
+  const run = scene(9.45, 196);
+  run.cover.push(panel(10, 196, 1.2));
+  run.p.motion = grounded(1.2);
+  const route = passage(run, 15, 196);
+  assert.deepEqual(route, [[15, 196]]);
+  run.p.x = 9.46;
+  assert.equal(passage(run, 15, 196), route);
+  run.p.x = 9.42;
+  assert.ok(passage(run, 15, 196).length > 1);
+  run.p.x = 9.45;
+  run.p.motion = { ...grounded(1.2), kind: 'fall' };
+  assert.deepEqual(passage(run, 15, 196), []);
+  run.p.motion = grounded(1.2);
+  assert.deepEqual(passage(run, 15, 196), [[15, 196]]);
+  run.cover[0]!.high = 1.8;
+  assert.deepEqual(passage(run, 15, 196), []);
+});
+
+test('a blocked destination or throwing stance never fabricates the remaining steps', () => {
+  const obstacle = { ...well, x: -16, z: 196, w: 1, d: 1 };
+  const run = scene(-12, 196, obstacle, seal);
+  assert.deepEqual(passage(run, -16, 196), []);
+  assert.deepEqual(passage(run, -26, 196), []);
+  obstacle.x = -26;
+  assert.deepEqual(passage(run, -26, 196), []);
+  obstacle.broken = 0;
+  assert.deepEqual(passage(run, -26, 196)[0], [-16, 196]);
 });
 
 test('bearing across the two bays returns through the gallery and avoids the blocking wall', () => {
@@ -263,4 +379,15 @@ test('diagonal guides out of the end-cap margin clear the full walking radius in
       }
     }
   }
+});
+
+test('live feet decide the action on an unmarked edge even from higher ground', () => {
+  const run = scene(9, 196);
+  run.p.motion = { kind: 'ground', height: 0.4, ledge: 1.35 } as NonNullable<Run['p']['motion']>;
+  assert.match(passageHint(run, false, false), /Space.*Mantle/);
+  run.p.motion = { ...run.p.motion, ledge: 1.36 };
+  assert.match(passageHint(run, false, true), /LB.*Climb/);
+  assert.equal(passageHint(run, true, false), 'Climb');
+  run.p.motion = { ...run.p.motion, ledge: 0 };
+  assert.equal(passageHint(run, false, false), '');
 });

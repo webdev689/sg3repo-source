@@ -36,6 +36,8 @@ impl Run {
         if stage == Step::Vault {
             self.frags = if self.profile.practice { 2 } else { self.profile.vault_frags.unwrap_or(2) };
         }
+        self.routing = None;
+        self.yard_route_until = 0.;
         self.damage = crate::destruction::Damage::default();
         self.breach_at = matches!(stage, Step::Survivors | Step::Vault | Step::Exit).then_some(0.0);
         self.turbine_at = self.breach_at.map(|_| self.t - crate::maze::BRIDGE_TIME);

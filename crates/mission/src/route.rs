@@ -36,7 +36,8 @@ impl Route {
     }
 
     /// [x, z] for the two stations on the player's current assignment.
-    pub(crate) fn sites(self, step: Step) -> Option<[[f64; 2]; 2]> {
+    #[must_use]
+    pub fn sites(self, step: Step) -> Option<[[f64; 2]; 2]> {
         match step {
             Step::Breach => Some([[-26.0, 196.0], [26.0, 196.0]]),
             // The east recorder rides a powered evacuation rail. Its position is a

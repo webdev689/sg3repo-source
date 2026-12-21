@@ -35,6 +35,32 @@ const rest = {
   ammo: {},
 } as const;
 
+test('the grip faces the landing through stow, lift and draw while the camera turns independently', () => {
+  for (const [kind, duration] of [
+    ['mantle', 30],
+    ['climb', 50],
+  ] as const) {
+    for (let d = 0; d < 8; ++d) {
+      const a = (d * Math.PI) / 4;
+      const from = [7, 0, -94] as const;
+      const to = [7 + Math.sin(a), 1.2, -94 + Math.cos(a)] as const;
+      for (let tick = 0; tick < duration; ++tick) {
+        const motion = { ...ground, kind, tick, from, to };
+        const run = { ...rest, p: { ...base, x: to[0], z: to[2], yaw: tick / 3, motion } };
+        const camera = tick % 8;
+        const frame = fieldFrame(run, (camera * Math.PI) / 4, false);
+        const expected = (d + camera) % 8;
+        assert.equal(frame.dir, expected);
+        for (const frames of [36, 64]) {
+          const pose = travelPose({ frames: () => frames }, frame, run, false);
+          assert.equal(pose?.clip, kind);
+          assert.equal(pose?.dir, expected);
+        }
+      }
+    }
+  }
+});
+
 if (stage) {
   const atlas = travelAtlas(
     new Uint8Array(inflateSync(readFileSync(join(stage, ART['mission/crew/travel'][0])))).buffer,

@@ -23,8 +23,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Melee Attacks Look Choppier]]). In third person the belt hilt stays on the soldier's hip. Waiting on ChatGPT for
   art: armed soldiers in the player's own outfits, and blade attacks facing away that keep clear of the back and the
   free hand. Not yet tried with two players or on a real device.
-- **The navmesh port is taken out** ([[The Navmesh Port Is Taken Out]]): the wreck's foes keep ChatGPT's own
-  pathing, and the owner is talking it over with ChatGPT.
+- **ChatGPT's [[Adaptive Navigation]] is in**: the wreck, relay yard and Keel surfaces are built from collision
+  geometry, gallery detours and blocked rally routes use shared searches, and climbs and mantles check the actual
+  landing. Foes keep their route when the pilot stands against cover and while a far wave's tiles load. It costs up
+  to 2.8 MiB a run and 2.5 times a wide wave's tick (measured offline), and the mission's WebAssembly budget rose
+  to 500 KB. Not yet tried on a real device or with a full room. [[The Navmesh Port Is Taken Out]] still applies.
 - **ChatGPT's interface UI 01 to 09 is in**: the field HUD (portrait, vitals, compass, weapon, buffs, Utility and
   Throw, pickups), the wrist's map and tasks, Orbitals on a held Q or the pad's Up, and pause's Starfarer, Commander,
   Social and Settings tabs, with the mission's loot and haul. The room must still supply the controlled Starfarer,

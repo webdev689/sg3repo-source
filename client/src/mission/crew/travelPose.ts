@@ -10,7 +10,13 @@ import type { TravelAction, TravelAtlas } from './travelAtlas.ts';
 
 type State = Pick<Run, 'aim' | 'action' | 'act' | 'ammo'> & { p: Pick<Run['p'], 'bob' | 'motion'> };
 
-export function travelPose(atlas: TravelAtlas, f: FieldFrame, state: State, steady: boolean, lowering = false) {
+export function travelPose(
+  atlas: Pick<TravelAtlas, 'frames'>,
+  f: FieldFrame,
+  state: State,
+  steady: boolean,
+  lowering = false,
+) {
   const { gun, look, dir } = f;
   const { aim, act, action, p } = state;
   const m = p.motion;

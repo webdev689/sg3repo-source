@@ -80,7 +80,7 @@ impl Bounds {
             Self { x, z: z + shift, wx: 0.34, wz: 0.48, high }
         }
     }
-    fn contains(self, x: f64, z: f64) -> bool {
+    pub(crate) fn contains(self, x: f64, z: f64) -> bool {
         (self.x - x).abs() <= self.wx + 1e-9 && (self.z - z).abs() <= self.wz + 1e-9
     }
     // Clip the shot segment against each pair of planes. A hole left by a shot is a real clear sightline.
@@ -108,10 +108,10 @@ impl Bounds {
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Pit {
-    x: f64,
-    z: f64,
-    radius: f64,
+pub(crate) struct Pit {
+    pub(crate) x: f64,
+    pub(crate) z: f64,
+    pub(crate) radius: f64,
     depth: f64,
 }
 
@@ -126,6 +126,11 @@ impl Default for Damage {
     }
 }
 impl Damage {
+    /// Excavation footprints for invalidating navigation. Only `Run::crater_depth` samples the resulting grade.
+    pub(crate) fn craters(&self) -> &[Pit] {
+        &self.craters
+    }
+
     /// Only intact panels block a path. The steering grid is rebuilt after this tick's impacts.
     pub(crate) fn rails(&self) -> impl Iterator<Item = Bounds> + '_ {
         self.panels.iter().enumerate().filter(|(_, panel)| panel.hp > 0).map(|(id, _)| Bounds::at(id))

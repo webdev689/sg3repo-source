@@ -9,7 +9,10 @@ use crate::run::Run;
 use crate::tables::Step;
 use crate::tick::DT;
 
+mod grip;
+
 const RADIUS: f64 = 0.23;
+const STANCE: [(f64, f64); 5] = [(0., 0.), (RADIUS, 0.), (-RADIUS, 0.), (0., RADIUS), (0., -RADIUS)];
 const COOLDOWN: u32 = 180;
 /// Expressed in simulation ticks. Keep the draw and horizon envelopes in arms/traversal.ts aligned.
 const MANTLE: u32 = 30;
@@ -153,41 +156,24 @@ impl Run {
     /// The protective footprint applies only to obstacles. The continuous deck below is
     /// sampled under the centre of the stance, so approaching a slope never counts as a lip.
     pub(crate) fn support(&self, x: f64, z: f64) -> f64 {
-        let mut highest = max(self.wall_at(x, z, RADIUS), self.cover_at(x, z));
-        for (dx, dz) in [(RADIUS, 0.0), (-RADIUS, 0.0), (0.0, RADIUS), (0.0, -RADIUS)] {
+        let mut highest = self.wall_at(x, z, RADIUS);
+        for (dx, dz) in STANCE {
             highest = max(highest, self.cover_at(x + dx, z + dz));
         }
         highest
     }
 
-    fn surface(&self, x: f64, z: f64) -> f64 {
-        max(self.cover_at(x, z), self.wall_at(x, z, 0.))
+    /// One boot can still rest on the lip while the centre of the stance is over open ground.
+    pub(crate) fn supporting_panel(&self) -> Option<crate::destruction::Bounds> {
+        let me = self.player;
+        self.damage
+            .rails()
+            .filter(|panel| STANCE.iter().any(|&(dx, dz)| panel.contains(me.x + dx, me.z + dz)))
+            .max_by(|a, b| a.high.total_cmp(&b.high))
     }
 
-    /// Find a usable lip in the facing direction. A thin fragment cannot carry the pilot. The
-    /// destination is just inside the front face, never a leap through a whole wall to its far side.
-    fn lip(&self, reach: f64) -> Option<[f64; 3]> {
-        let me = &self.player;
-        let (dx, dz) = (libm::sin(me.yaw), -libm::cos(me.yaw));
-        for n in 1..=15 {
-            let distance = f64::from(n) * (reach / 15.0);
-            let x = me.x + dx * distance;
-            let z = me.z + dz * distance;
-            // Do not snap diagonally through a sealed corner to a lower ledge beyond.
-            if self.wall_at(x, z, RADIUS) > 1.95 {
-                return None;
-            }
-            let y = self.surface(x, z);
-            if y <= me.motion.height + 0.09 {
-                continue;
-            }
-            let (tx, tz) = (x + dx * 0.16, z + dz * 0.16);
-            if y > 1.95 || self.surface(tx, tz) < y - 0.04 || self.support(tx, tz) > y + 0.04 {
-                return None;
-            }
-            return Some([tx, y, tz]);
-        }
-        None
+    fn surface(&self, x: f64, z: f64) -> f64 {
+        max(self.cover_at(x, z), self.wall_at(x, z, 0.))
     }
 
     fn lift(&mut self, destination: [f64; 3]) {
@@ -196,10 +182,11 @@ impl Run {
         self.cancel_burst();
         self.pose(Action::Idle);
         self.blade = crate::blade::Blade::default();
+        let rise = destination[1] - self.feet();
         let pilot = &mut self.player;
         let movement = &mut pilot.motion;
         movement.velocity = 0.0;
-        movement.kind = if destination[1] - movement.height > 1.35 { Travel::Climb } else { Travel::Mantle };
+        movement.kind = if rise > 1.35 { Travel::Climb } else { Travel::Mantle };
         movement.tick = 0;
         movement.low = false;
         movement.armed = self.gun.is_some();
@@ -219,10 +206,11 @@ impl Run {
         let movement = self.player.motion;
         let [x, y, z] = movement.target;
         let [ox, oy, oz] = movement.origin;
-        if self.surface(x, z) + 0.05 < y {
+        if !self.can_plant(movement.target) {
             self.player.motion.kind = Travel::Fall;
             self.player.motion.tick = 0;
             self.player.motion.velocity = 0.0;
+            self.player.motion.armed = false;
             return;
         }
         // Play the original contact poses inside the grab. The weapon folds away and returns
@@ -288,7 +276,7 @@ impl Run {
         self.sound(if boost { "dash" } else { "step" });
     }
 
-    fn leap(&mut self) {
+    fn leap(&mut self, pressing: Option<[f64; 2]>) {
         let movement = self.player.motion;
         if movement.kind == Travel::Boost || self.player.tired || self.player.stam < 10.0 {
             return;
@@ -299,9 +287,9 @@ impl Run {
             }
             return;
         }
-        if let Some(destination) = self.lip(1.55)
-            && self.player.stam >= 12.0
+        if self.player.stam >= 12.0
             && self.action != Action::Equip
+            && let Some(destination) = self.grip(pressing)
         {
             self.lift(destination);
         } else {
@@ -330,7 +318,7 @@ impl Run {
 
     /// Called after the current tick's look is applied so a turn and a jump can grab the same lip.
     /// `run` is the sprint held and allowed, low or not.
-    pub(crate) fn begin_traversal(&mut self, run: bool, forward: bool) {
+    pub(crate) fn begin_traversal(&mut self, run: bool, pressing: Option<[f64; 2]>, strength: f64) {
         let yaw = self.player.yaw;
         let movement = &mut self.player.motion;
         let running = run && !movement.low;
@@ -360,19 +348,20 @@ impl Run {
             let heading = heading + clamp(angle(yaw - heading), -turn, turn);
             movement.target = [libm::sin(heading), 0.0, -libm::cos(heading)];
         }
-        if !matches!(self.action, Action::Throw | Action::Frag) {
+        if !self.rescuing() && !matches!(self.action, Action::Throw | Action::Frag) {
             if jump {
-                self.leap();
+                self.leap(pressing);
             } else if duck {
                 self.duck(running);
-            } else if forward
-                && self.player.motion.kind == Travel::Jump
+            } else if let Some(direction) = pressing
+                && strength > 0.3
+                && matches!(self.player.motion.kind, Travel::Jump | Travel::Fall | Travel::Boost)
                 && self.player.stam >= 12.0
                 && !self.player.tired
                 && self.action != Action::Equip
-                && let Some(destination) = self.lip(0.79)
+                && let Some(destination) = self.air_grip(direction)
             {
-                // An early jump into the face still grabs. Letting go of forward opts out.
+                // A second tap gets the pack first. In flight only pressing into the face opts into a catch.
                 self.lift(destination);
             }
         }
@@ -423,8 +412,7 @@ impl Run {
         self.bound(x, z);
         let (x, z) = (self.player.x, self.player.z);
         let floor = if self.profile.drill { 0. } else { max(self.support(x, z), crate::maze::deck(x, z)) };
-        let cap =
-            if self.profile.drill { 2.03 } else { crate::passages::section(z).map_or(2.03, |(_, _, h)| h + 1.54) };
+        let cap = self.flight_cap(z);
         let movement = &mut self.player.motion;
         if matches!(movement.kind, Travel::Ground | Travel::Slide) && movement.height > floor + 0.16 {
             movement.kind = Travel::Fall;
@@ -436,7 +424,7 @@ impl Run {
             movement.height += (movement.velocity - gravity * DT * 0.5) * DT;
             movement.velocity -= gravity * DT;
             // A low ceiling limits flight inside the wreck. Exterior jets use the whole arc.
-            if !self.step.outside() && movement.height > cap {
+            if movement.height > cap {
                 movement.height = cap;
                 movement.velocity = min(movement.velocity, 0.0);
             }
@@ -455,22 +443,21 @@ impl Run {
         }
     }
 
-    pub(crate) fn finish_traversal(&mut self) {
+    pub(crate) fn finish_traversal(&mut self, pressing: Option<[f64; 2]>) {
         let me = self.player;
         if self.step == Step::Orbit {
             return;
         }
         self.player.motion.ledge = if me.motion.kind == Travel::Ground
+            && !self.rescuing()
             && !me.tired
             && me.stam >= 12.0
             && matches!(self.action, Action::Idle | Action::Fire | Action::Reload)
         {
-            self.lip(1.55).map_or(0.0, |target| target[1] - me.motion.height)
+            self.grip(pressing).map_or(0.0, |target| target[1] - self.feet())
         } else {
             0.0
         };
-        let floor =
-            if self.outside() { -self.crater_depth(me.x, me.z) * (1.0 - ease(me.motion.height / 0.75)) } else { 0.0 };
-        self.player.y += floor + me.motion.height - 0.45 * me.motion.crouch;
+        self.player.y += self.feet() - 0.45 * me.motion.crouch;
     }
 }

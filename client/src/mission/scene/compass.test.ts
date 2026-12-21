@@ -115,6 +115,23 @@ test('the boss pin follows the Bulwark and the air strike retains the wrist tran
   assert.equal(navigation(run).waypoints[0]?.distance, 12);
 });
 
+test('an unreachable station keeps its task ID without a straight-through bearing', () => {
+  const run = yard();
+  run.step = 'breach';
+  run.age = 15;
+  run.p.x = 6;
+  run.p.z = run.furthestZ = 196;
+  run.sites = run.sites.map((s, i) => ({ ...s, x: i ? 26 : -26, z: 196 }));
+  run.walls = [{ x: -26, z: 196, w: 2, d: 2, high: 4.83, kind: 'hull', broken: -1 }];
+  assert.deepEqual(
+    navigation(run).waypoints.map((w) => w.id),
+    [2],
+  );
+  assert.deepEqual(navigation(run, 0).waypoints, []);
+  run.walls[0]!.broken = 0;
+  assert.equal(navigation(run, 0).waypoints[0]?.id, 1);
+});
+
 test('a single slim compass band contains only direction letters and embedded waypoint IDs', () => {
   const labels: { text: string; x: number; y: number }[] = [];
   const ctx = {
