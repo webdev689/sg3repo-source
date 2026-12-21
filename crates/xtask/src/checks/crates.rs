@@ -20,9 +20,9 @@ pub struct CrateRule {
 /// Why a door crate holds unsafe code.
 const DOOR: &str = "a WebAssembly door hands raw memory between JavaScript and Rust";
 
-/// Every crate of the workspace. The rules reach nothing, the mission nothing but software maths and the rules, and the
-/// room nothing but the mission and the rules, so each runs the same anywhere; only xtask, the tools, runs commands,
-/// and it never reaches the protocol.
+/// Every crate of the workspace. The rules reach nothing, the navmesh nothing but software maths, the mission nothing
+/// but software maths and the rules, and the room nothing but the mission and the rules, so each runs the same
+/// anywhere; only xtask, the tools, runs commands, and it never reaches the protocol.
 pub const CRATES: &[CrateRule] = &[
     CrateRule { name: "rules", workspace: &[], outside: &[], unsafe_code: None, no_std: true },
     CrateRule { name: "room", workspace: &["mission", "rules"], outside: &[], unsafe_code: None, no_std: false },
@@ -41,7 +41,14 @@ pub const CRATES: &[CrateRule] = &[
         unsafe_code: Some(DOOR),
         no_std: false,
     },
-    CrateRule { name: "mission", workspace: &["rules"], outside: &["libm"], unsafe_code: None, no_std: true },
+    CrateRule {
+        name: "mission",
+        workspace: &["navmesh", "rules"],
+        outside: &["libm"],
+        unsafe_code: None,
+        no_std: true,
+    },
+    CrateRule { name: "navmesh", workspace: &[], outside: &["libm"], unsafe_code: None, no_std: true },
     CrateRule {
         name: "mission-wasm",
         workspace: &["door", "mission"],

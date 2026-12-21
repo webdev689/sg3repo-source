@@ -1,0 +1,13 @@
+[package]
+name = "navmesh"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Where a foe can walk: a navmesh baked from a course's blocks over its ground, and the paths across it, the same on every machine."
+
+[dependencies]
+libm.workspace = true
+
+[lints]
+workspace = true

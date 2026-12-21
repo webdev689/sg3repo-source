@@ -47,6 +47,7 @@ fn attack_clock(phase: u32, age: f64) -> f64 {
     ramp * CONTACT
 }
 
+pub mod mesh;
 pub(crate) mod navigation;
 use navigation::Field;
 

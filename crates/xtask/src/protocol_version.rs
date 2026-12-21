@@ -12,8 +12,9 @@ use std::process::{Command, Stdio};
 /// What the mission is built from, from the repository's root: the Rust in each folder, but its tests' own files, and
 /// each other file whole, the ones its Rust includes and its pinned agreement. The protocol crate's build takes them
 /// the same way, to refuse a version made before they last changed.
-const MISSION: [&str; 5] = [
+const MISSION: [&str; 6] = [
     "crates/mission/src",
+    "crates/navmesh/src",
     "crates/rules/src",
     "crates/mission/agreed.txt",
     "tools/stargrim/bulwark-poses.tsv",
@@ -127,6 +128,7 @@ mod tests {
         let files = [
             ("crates/mission/src/foes/navigation.rs", "const WIDTH: usize = 61;\n"),
             ("crates/mission/src/profile_tests.rs", "fn a_test() {}\n"),
+            ("crates/navmesh/src/lib.rs", "pub struct NavMesh;\n"),
             ("crates/rules/src/lib.rs", "pub const TICK_HZ: u32 = 60;\n"),
             ("crates/mission/agreed.txt", "mission.agreement 0\n"),
             ("tools/stargrim/bulwark-poses.tsv", "pose\n"),
@@ -142,6 +144,9 @@ mod tests {
         assert_eq!(version_now(), before, "a test's own file");
         std::fs::write(root.join(files[0].0), "const WIDTH: usize = 62;\n").unwrap();
         assert_ne!(version_now(), before, "a mission source");
+        let before = version_now();
+        std::fs::write(root.join("crates/navmesh/src/lib.rs"), "pub struct NavMesh(u8);\n").unwrap();
+        assert_ne!(version_now(), before, "the navmesh the mission bakes");
         let before = version_now();
         std::fs::write(root.join("tools/stargrim/dorset-impact.tsv"), "changed joint\n").unwrap();
         assert_ne!(version_now(), before, "the soldier reaction table");

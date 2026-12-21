@@ -8,6 +8,7 @@ description = "The Hollow Orbit's rules, as ChatGPT's logic.js has them, stepped
 
 [dependencies]
 libm.workspace = true
+navmesh = { path = "../navmesh" }
 rules = { path = "../rules" }
 
 [lints]
