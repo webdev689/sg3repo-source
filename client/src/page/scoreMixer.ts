@@ -270,7 +270,9 @@ export function blend(
     src.disconnect();
     gain.disconnect();
   };
-  src.start(t, finish ? 0 : phase % sample.buffer.duration);
+  // A clock that starts at a bar line still to come has the phase before it: counted back from the loop's end.
+  const { duration } = sample.buffer;
+  src.start(t, finish ? 0 : phase < 0 ? duration + (phase % duration) : phase % duration);
   return voice;
 }
 

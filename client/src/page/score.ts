@@ -15,6 +15,7 @@ import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from 
 import { effectGain } from './soundMeasure.ts';
 import {
   Contacts,
+  BAR,
   CUE_FADE,
   RANK,
   DEPTH,
@@ -511,7 +512,10 @@ export class Score {
       started = true;
       const earliest = audio.currentTime + 0.012;
       const cut = !repairing && ['release', 'wreck', 'sky', 'title', 'survey', 'bulwark', 'arrival'].includes(name);
-      if (this.epoch === null || cut) this.epoch = earliest;
+      // After a skirmish the sky's theme starts over on the battle's next bar line, so no beat is cut short.
+      if (this.epoch !== null && name === 'sky' && this.current === 'siege')
+        this.epoch += Math.ceil((earliest - this.epoch) / BAR) * BAR;
+      else if (this.epoch === null || cut) this.epoch = earliest;
       const phase = cut ? 0 : Math.ceil((earliest - this.epoch) * 5) / 5;
       const t = this.epoch + phase;
       const fade = CUE_FADE[name] ?? (silence ? 1.6 : 0.55);
