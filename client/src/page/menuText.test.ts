@@ -776,3 +776,10 @@ test('the Commander ID uses the authored wardrobe and both menus share the persi
   assert.equal(nextPiece('outfit', 4, 1), 0);
   assert.equal(nextPiece('headset', 0, -1), 3);
 });
+
+test('the grenade inspected in the pack keeps the size of its neighbours, never the panel width', () => {
+  const frag = fieldInventory({ ...pausedAt('boss'), frags: 2 }).equipment.find((item) => item.id === 'Frag');
+  assert.match(inspectItem(frag!), /class="pFrag"/);
+  // An svg with no height of its own fills its box across: 80% of the panel's undefined height gives it none.
+  assert.ok(pauseStyle.includes('#pause #itemInfo .pFrag{height:2.75em;width:auto}'));
+});

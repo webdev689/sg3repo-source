@@ -146,6 +146,7 @@ export const pauseStyle = `
 #pause .pSlot .pLoot i{width:.2em;height:.43em;transform:skewX(-14deg);background:currentColor;box-shadow:0 1px #000}
 #pause #itemInfo .pLoot{height:2.75em;aspect-ratio:1}
 #pause #itemInfo .pLoot i{display:none}
+#pause #itemInfo .pFrag{height:2.75em;width:auto}
 #pause .pSlot b{font:.96em/1 var(--small);position:absolute;top:.3em;right:.3em;background:#08131fe8;padding:.06em .22em;color:var(--text)}
 #pause .pGrid:has(>:nth-child(7)){flex:1.5;min-height:8em}
 #pause .pGrid:has(>:nth-child(7)) .pSlot span{display:none}
