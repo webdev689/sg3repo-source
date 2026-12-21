@@ -91,3 +91,37 @@ fn a_kinetic_strike_lands_and_kills() {
     assert_eq!(rig.log.count("beaconDrop"), 1);
     untouched(&rig);
 }
+
+#[test]
+fn a_pack_pressing_the_player_stands_without_turning_about() {
+    // Eight husks ring the player. Crowd spacing clears each overlap and no more, so the pack presses in and stands; it
+    // pushed each husk back harder than it walked, and the whole ring stepped in and out every tick, turning about.
+    let mut rig = field();
+    let (x, z) = (rig.run.player.x, rig.run.player.z);
+    for n in 0..8 {
+        let angle = f64::from(n) * core::f64::consts::FRAC_PI_4;
+        rig.run.spawn(Kind::Husk, x + 14. * libm::cos(angle), z + 14. * libm::sin(angle), 0.);
+    }
+    // Each husk's last point and step of 2 mm or more, the least on which the page turns a sprite.
+    let mut last: std::collections::BTreeMap<u32, ([f64; 2], [f64; 2])> = std::collections::BTreeMap::new();
+    let mut turns = 0;
+    for _ in 0..60 * 30 {
+        rig.run.player.hp = 100.;
+        rig.run.dead = false;
+        rig.tick(IDLE);
+        for foe in rig.run.host.iter().filter(|foe| foe.hp > 0.) {
+            let (at, step) = last.get(&foe.id).copied().unwrap_or(([foe.x, foe.z], [0., 0.]));
+            let moved = [foe.x - at[0], foe.z - at[1]];
+            if mission::maths::hypot(&moved) >= 0.002 {
+                if moved[0] * step[0] + moved[1] * step[1] < 0. {
+                    turns += 1;
+                }
+                last.insert(foe.id, ([foe.x, foe.z], moved));
+            } else {
+                last.insert(foe.id, (at, step));
+            }
+        }
+    }
+    untouched(&rig);
+    assert!(turns < 60, "{turns} about-turns");
+}

@@ -79,16 +79,18 @@ impl Run {
         let side = wing(foe);
         gun.course = if gun.suppressed > 0. {
             self.evade_line(foe, [dx, dz])
-        } else if !visible {
+        } else if gun.trail.is_none() {
             if dist < 1.2 {
                 [dz * side, -dx * side]
-            } else if gun.trail.is_none() && !self.rifle_sight([foe.x, 0.24, foe.z], [x, 0.24, z]) {
+            } else if !self.rifle_sight([foe.x, 0.24, foe.z], [x, 0.24, z]) {
                 self.request_yard_route();
                 self.route_direction(foe.x, foe.z).map_or([dx, dz], |(a, b)| [a, b])
             } else {
                 [dx, dz]
             }
         } else {
+            // In sight or not, a gunner who knows where the player is keeps a firing distance from that place: out of
+            // sight he does not march onto it, and a step into cover does not turn him back out of it.
             let reach = if flank {
                 12.
             } else if foe.id.is_multiple_of(4) {
