@@ -109,7 +109,7 @@ test('a long callsign yields to the critical warning and the field portrait stay
 });
 
 test('shoulder sights centre every gun on the live viewport without doubling iron sights', () => {
-  for (const type of ['rifle', 'lmg', 'sniper', 'shotgun', 'gatling']) {
+  for (const type of ['rifle', 'lmg', 'sniper', 'shotgun', 'handgun', 'gatling']) {
     const marks: [number, number, number, number, string][] = [];
     const brush = painter({ rect: (...args) => marks.push(args), icon: () => undefined }, { glyphs: {} });
     const layout = { cx: 512, cy: 240 } as Layout;
@@ -133,5 +133,23 @@ test('shoulder sights centre every gun on the live viewport without doubling iro
     if (type === 'shotgun' || type === 'gatling') continue;
     reticle(brush, layout, { ...state, outsideView: false });
     assert.equal(marks.length, 0);
+  }
+});
+
+test('the blade hides gun commands without dropping the weapon name, charge or rounds', () => {
+  const kit = { ...slot, name: 'CARMINE', ammo: 'heat', type: 'handgun', rounds: 7, heat: 0.3, reserve: 111 };
+  for (const mode of ['keys', 'pad', 'touch'] as const) {
+    const labels: string[] = [];
+    const pen = painter({ rect: () => undefined, icon: () => undefined }, { glyphs: {} });
+    pen.text = (name: string) => {
+      labels.push(name);
+    };
+    const field = fieldLayout(edges(REF_SCREEN), mode);
+    const armed = { ...state, slots: [kit, slot] };
+    hub(pen, field, armed);
+    for (const key of mode === 'keys' ? ['R', 'X'] : mode === 'pad' ? ['X', 'Y'] : []) assert.ok(labels.includes(key));
+    labels.length = 0;
+    hub(pen, field, { ...armed, stowed: true });
+    assert.deepEqual(labels, ['SENTRY', '24', 'CARMINE', '07', '111', '/', 'STOWED']);
   }
 });

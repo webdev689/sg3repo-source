@@ -24,6 +24,7 @@ pub struct Profile {
     pub origin: u32,
     pub path: u32,
     pub starter: Option<Gun>,
+    pub armory: Option<crate::armory::Loadout>,
     pub planet: String,
     /// The checkpoint a load resumes at.
     pub save: Step,
@@ -54,6 +55,7 @@ impl Profile {
             origin: 0,
             path: 0,
             starter: None,
+            armory: None,
             planet: "Raum".to_owned(),
             save: Step::Survey,
             cleared: false,
@@ -100,6 +102,11 @@ impl Profile {
         out.whole("origin", self.origin);
         out.whole("path", self.path);
         out.text("starter", self.starter.map_or("", Gun::name));
+        if let Some(kit) = self.armory {
+            out.open("armory", "{");
+            kit.write(out);
+            out.close("}");
+        }
         out.null("pledge");
         out.text("planet", &self.planet);
         out.text("save", self.save.name());
@@ -175,6 +182,7 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
         planet.clone_into(&mut file.planet);
     }
     file.starter = raw.get("starter").and_then(Value::text).and_then(Gun::starter);
+    file.armory = raw.get("armory").and_then(|raw| crate::armory::Loadout::read(raw, file.starter));
     file.rescue_done = raw.get("rescueDone") == Some(&Value::Bool(true));
     file.boost_pack = raw.get("boostPack") == Some(&Value::Bool(true));
     file.vault_frags = raw

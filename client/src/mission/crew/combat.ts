@@ -1,5 +1,6 @@
 // Map a room snapshot onto the original HipFire actor's independent action,
 // facing and stride tracks. No private shot clock or camera-specific weapon.
+import { loadActorIndex } from './actorBank.ts';
 import { cycle } from '../arms/pose.ts';
 import { guns } from '../arms/guns.ts';
 import type { ArtName } from '../../platform/art.ts';
@@ -17,7 +18,11 @@ async function inflate(name: ArtName) {
   return new Response(stream).arrayBuffer();
 }
 async function loadAtlases() {
-  const [field, movement] = await Promise.all([inflate('mission/crew/field'), inflate('mission/crew/travel')]);
+  const [field, movement] = await Promise.all([
+    inflate('mission/crew/field'),
+    inflate('mission/crew/travel'),
+    loadActorIndex(),
+  ]);
   combat = fieldAtlas(field);
   travel = travelAtlas(movement);
 }

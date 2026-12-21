@@ -6,7 +6,7 @@ import type { Platform } from '../platform/platform.ts';
 import { freshPrefs } from '../platform/preferences.ts';
 import { deckTapped } from './homeRoute.ts';
 import type { Shell } from './shell.ts';
-import { controls, hear, Interaction } from './controls.ts';
+import { BladeInput, controls, hear, Interaction } from './controls.ts';
 import { fileOf, key, shellAt, VIEW } from './shellForTests.ts';
 
 test('section names follow the deck from the normal spawn to the hangar rail in both directions', () => {
@@ -26,6 +26,7 @@ function deck() {
     pressed: new Set(),
     keyOf: new Map(),
     interaction: new Interaction(),
+    bladeInput: new BladeInput(),
     bindings: [],
     playable: () => true,
     action: (key: string) => actions.push(key),

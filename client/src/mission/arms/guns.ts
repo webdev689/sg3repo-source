@@ -1,3 +1,4 @@
+import type { ArmoryState, BladeState } from '../../platform/armory.ts';
 // The guns and the hands' release points, as The Hollow Orbit's `arms/arms.js` carries them. The rules read the same
 // figures; the drawing reads them with each gun's clips, the sheets' timing, which come with the art.
 
@@ -110,6 +111,8 @@ export const fragRelease = { x: 490, y: 134, depth: 0.73 };
 
 /** The game's snapshot of the player's hands, as `Arms.draw` and `Arms.muzzle` read it. */
 export interface WeaponState {
+  armory?: ArmoryState;
+  blade?: BladeState;
   /** The world actor is holding the weapon, so only draw the instrument panel. */
   outsideView?: boolean;
   motion?: Player['motion'];

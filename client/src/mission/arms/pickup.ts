@@ -1,12 +1,37 @@
 // A gun waiting to be taken, as The Hollow Orbit's `arms/arms.js` builds it through `g`: a carrier opening under its
 // floating icon.
+import type { ArmoryState } from '../../platform/armory.ts';
 import type { G } from '../render/g.ts';
+import { warmActor } from '../crew/actorPose.ts';
+import { firearmIcon, selectView } from './firearmAtlas.ts';
+import { equip } from './firearmMotion.ts';
+import { guns } from './guns.ts';
 import { clamp } from './painter.ts';
-import { pickups } from './sheets.ts';
+import { page, pickups } from './sheets.ts';
+
+// A sprite is a stable canvas identity to the world renderer. Prepare the
+// matching first-person sheets while the player approaches the carrier.
+const carriers = new WeakMap<ImageBitmap, OffscreenCanvas>();
+function carrier(gun: string, armory?: ArmoryState) {
+  const arm = equip(gun, armory);
+  const name = arm?.weapon ?? guns[gun]?.name;
+  if (!name || gun === 'Gatling') return pickups[gun];
+  const sight = arm?.sight ?? 0;
+  warmActor(gun, arm);
+  selectView(name, sight);
+  const icon = firearmIcon(name, sight);
+  if (!icon) return pickups[gun];
+  const existing = carriers.get(icon);
+  if (existing) return existing;
+  const ctx = page(128, 56, true);
+  ctx.drawImage(icon, 0, 0, 128, 56);
+  carriers.set(icon, ctx.canvas);
+  return ctx.canvas;
+}
 
 /** The pickup of `gun` through `g` at `x, y, z`, `t` the scene's seconds and `age` its seconds since it arrived. */
-export function pickup(g: G, gun: string, x: number, y: number, z: number, t = 0, age = 1): void {
-  const art = pickups[gun];
+export function pickup(g: G, gun: string, x: number, y: number, z: number, t = 0, age = 1, armory?: ArmoryState): void {
+  const art = carrier(gun, armory);
   if (!art) return;
   const heavy = gun === 'Gatling',
     emission = heavy ? '#75edf3' : '#f4c777';

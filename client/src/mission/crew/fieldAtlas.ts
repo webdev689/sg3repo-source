@@ -22,6 +22,9 @@ export interface FieldClip {
   readonly ms: readonly number[];
   readonly fires: readonly number[];
   readonly moving: boolean;
+  /** R5 transfer clips sample a set of native gait tracks alongside each exposure. */
+  readonly strides?: number;
+  readonly phases?: readonly number[];
 }
 
 export interface FieldCell {
@@ -29,13 +32,13 @@ export interface FieldCell {
   muzzle: readonly [number, number];
 }
 
-export interface FieldAtlas {
-  clip(gun: Gun, action: FieldAction): FieldClip;
-  socket(gun: Gun, action: FieldAction, dir: number, step: number, index: number): readonly [number, number];
+export interface FieldAtlas<Key extends string = Gun, Action extends string = FieldAction> {
+  clip(gun: Key, action: Action): FieldClip;
+  socket(gun: Key, action: Action, dir: number, step: number, index: number): readonly [number, number];
   /** Planted step -1 or stride 0..11. Sprint runs on its own 16-frame clock. */
   cell(
-    gun: Gun,
-    action: FieldAction,
+    gun: Key,
+    action: Action,
     dir: number,
     step: number,
     index: number,
@@ -45,16 +48,16 @@ export interface FieldAtlas {
   ): FieldCell;
 }
 
-interface Directory {
-  gun: Gun;
-  clips: Record<FieldAction, FieldClip & { start: number }>;
+interface Directory<Key extends string, Action extends string> {
+  gun: Key;
+  clips: Record<Action, FieldClip & { start: number }>;
   count: number;
   rows: number;
   colours: number;
 }
 
-interface Chunk {
-  clips: Directory['clips'];
+interface Chunk<Action extends string> {
+  clips: Directory<string, Action>['clips'];
   frames: Uint32Array;
   rows: Uint16Array;
   palette: Uint32Array;
@@ -62,21 +65,33 @@ interface Chunk {
 
 const guns: readonly Gun[] = ['Crimson', 'Dorset', 'Jovian', 'Saturnian', 'Gatling'];
 
-function open(data: ArrayBuffer) {
+function open<Key extends string, Action extends string>(
+  data: ArrayBuffer,
+  keys: readonly Key[],
+  expected: readonly Action[],
+) {
   const view = new DataView(data);
   const decoder = new TextDecoder();
-  const chunks = {} as Record<Gun, Chunk>;
+  const chunks = {} as Record<Key, Chunk<Action>>;
   let offset = 0;
-  for (const gun of guns) {
+  for (const gun of keys) {
     const header = view.getUint32(offset, true);
-    const directory = JSON.parse(decoder.decode(new Uint8Array(data, offset + 4, header - 4))) as Directory;
+    const directory = JSON.parse(decoder.decode(new Uint8Array(data, offset + 4, header - 4))) as Directory<
+      Key,
+      Action
+    >;
     offset += header;
     const { clips, count, colours } = directory;
     let total = 0;
-    for (const action of actions) {
-      const { ms, start, moving } = clips[action];
-      if (!ms.length || start !== total) throw Error('Incomplete combat clip');
-      total += 8 * (moving ? 13 : 1) * ms.length;
+    for (const action of expected) {
+      const { ms, start, moving, strides = moving ? 12 : 0, phases } = clips[action];
+      if (
+        !ms.length ||
+        start !== total ||
+        (phases && (phases.length !== ms.length || (moving ? ![2, 3, 12].includes(strides) : !!strides)))
+      )
+        throw Error('Incomplete combat clip');
+      total += 8 * (strides + 1) * ms.length;
     }
     if (gun !== directory.gun || count !== total || !colours) throw Error('Invalid combat rig');
     const frames = new Uint32Array(data, offset, count * 81);
@@ -108,9 +123,18 @@ function tone(hex: string) {
 
 /** Read a decompressed field.bin without fetching assets or creating canvases. */
 export function fieldAtlas(data: ArrayBuffer): FieldAtlas {
-  const chunks = open(data);
-  function frame(gun: Gun, action: FieldAction, dir: number, step: number, index: number) {
-    const { start, moving, ms } = chunks[gun].clips[action];
+  return combatBank(data, guns, actions);
+}
+
+/** Both HipFire and Armory R5 store native palette rows with head UVs and a per-frame barrel socket. */
+export function combatBank<Key extends string, Action extends string>(
+  data: ArrayBuffer,
+  keys: readonly Key[],
+  expected: readonly Action[],
+): FieldAtlas<Key, Action> {
+  const chunks = open(data, keys, expected);
+  function frame(gun: Key, action: Action, dir: number, step: number, index: number) {
+    const { start, moving, ms, strides = moving ? 12 : 0, phases } = chunks[gun].clips[action];
     if (
       !Number.isInteger(dir) ||
       dir < 0 ||
@@ -123,10 +147,14 @@ export function fieldAtlas(data: ArrayBuffer): FieldAtlas {
       index >= ms.length
     )
       throw RangeError('Invalid combat frame');
-    const pose = moving ? dir * 13 + step + 1 : dir;
+    // Pick the nearest native gait track. Never split an actor across cels:
+    // hands, barrel, light, face and socket must move as a unit.
+    const offset = (step + 12 - (phases?.[index] ?? 0)) % 12;
+    const track = step < 0 || !strides ? 0 : 1 + (Math.round((offset * strides) / 12) % strides);
+    const pose = dir * (strides + 1) + track;
     return (start + pose * ms.length + index) * 81;
   }
-  function socket(gun: Gun, at: number) {
+  function socket(gun: Key, at: number) {
     const tip = chunks[gun].frames[at]!;
     return [tip & 255, tip >> 8] as const;
   }

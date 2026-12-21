@@ -1,5 +1,7 @@
 // One live actor for manual play. The first recovery's paired lift, carry
 // and set-down have their own two-person depth pass in rescueCarry.
+import { actorPose } from './actorPose.ts';
+import { bladeSoldier, beltHilt } from '../arms/blade.ts';
 import type { Camera, G, Point } from '../render/g.ts';
 import type { Look, Run } from '../run.ts';
 import { depthOf } from '../scene/destruction.ts';
@@ -18,6 +20,21 @@ import { rack } from './rack.ts';
 import { character } from './uniform.ts';
 import { closeup } from './closeup.ts';
 
+type SoldierPose = ReturnType<typeof actorPose> | ReturnType<typeof combatPose> | ReturnType<typeof travelPose>;
+
+function soldierPose(
+  f: ReturnType<typeof fieldFrame>,
+  run: Run,
+  steady: boolean,
+  sight?: ReturnType<typeof sightSample>,
+): SoldierPose {
+  return (
+    travelPose(travel, f, run, steady, sight?.lowering) ??
+    actorPose(f, run, steady, sight) ??
+    combatPose(combat, f, run, steady, sight)
+  );
+}
+
 function actor() {
   const image = canvas(width * 2, height * 2);
   const pen = image.getContext('2d')!;
@@ -34,12 +51,25 @@ function actor() {
     dressed = '';
   let body: ReturnType<typeof character>;
   let sight: ReturnType<typeof sightSample> | undefined;
-  return (run: Run, look: Look, steady: boolean, boostPack: boolean, yaw: number, g?: G, aid?: Treatment) => {
+  return (
+    run: Run,
+    look: Look,
+    steady: boolean,
+    boostPack: boolean,
+    yaw: number,
+    g?: G,
+    aid?: Treatment,
+    steel = false,
+  ) => {
     const f = fieldFrame(run, yaw, steady, aid);
+    if (run.blade && run.gun && !f.kneel) {
+      sight = undefined;
+      return bladeSoldier(run, run.blade, f.look, look.skin, steel, steady, boostPack, g);
+    }
     const kit = wardrobe(style(look));
     const key = JSON.stringify(kit);
     sight = sightSample(run, sight);
-    const state = travelPose(travel, f, run, steady, sight.lowering) ?? combatPose(combat, f, run, steady, sight);
+    const state = soldierPose(f, run, steady, sight);
     const cell = JSON.stringify([key, state ?? f, boostPack, !!g]);
     if (cell !== previous) {
       if (key !== dressed) {
@@ -51,9 +81,11 @@ function actor() {
         const head = heads[state.dir]!;
         const tones = skins[kit.tone]!;
         const sprite =
-          'step' in state
-            ? combat.cell(state.gun, state.clip, state.dir, state.step, state.index, head, tones, visibleHead)
-            : travel.cell(state.gun, state.clip, state.dir, state.index, head, tones, visibleHead);
+          'atlas' in state
+            ? state.atlas.cell(state.key, state.clip, state.dir, state.step, state.index, head, tones, visibleHead)
+            : 'step' in state
+              ? combat.cell(state.gun, state.clip, state.dir, state.step, state.index, head, tones, visibleHead)
+              : travel.cell(state.gun, state.clip, state.dir, state.index, head, tones, visibleHead);
         native.set(sprite.pixels);
         if (boostPack) {
           if ('step' in state) {
@@ -74,6 +106,7 @@ function actor() {
           }
         }
         small.putImageData(spritePixels, 0, 0);
+        beltHilt(small, run, state.dir);
       } else {
         const pose = fieldPose(rig, f);
         closeup(body(f.clip, f.frame, f.dir, pose), dst);
@@ -130,12 +163,14 @@ export function socketPoint(
 export function fieldMuzzle(run: Run, camera: Camera, steady = false): Point {
   const { p } = run;
   const f = fieldFrame(run, camera.yaw, steady);
-  const pose = travelPose(travel, f, run, steady) ?? combatPose(combat, f, run, steady);
+  const pose = soldierPose(f, run, steady);
   if (!pose) return [p.x, p.y, p.z];
   const muzzle =
-    'step' in pose
-      ? combat.socket(pose.gun, pose.clip, pose.dir, pose.step, pose.index)
-      : travel.socket(pose.gun, pose.clip, pose.dir, pose.index);
+    'atlas' in pose
+      ? pose.atlas.socket(pose.key, pose.clip, pose.dir, pose.step, pose.index)
+      : 'step' in pose
+        ? combat.socket(pose.gun, pose.clip, pose.dir, pose.step, pose.index)
+        : travel.socket(pose.gun, pose.clip, pose.dir, pose.index);
   return socketPoint(p, support(run).base, camera.yaw, muzzle);
 }
 
@@ -152,11 +187,19 @@ function footprint() {
 }
 let shadow: OffscreenCanvas | undefined;
 
-export function drawPlayer(g: G, run: Run, look: Look, steady: boolean, boostPack = false, aid?: Treatment) {
+export function drawPlayer(
+  g: G,
+  run: Run,
+  look: Look,
+  steady: boolean,
+  boostPack = false,
+  aid?: Treatment,
+  steel = false,
+) {
   const { x, z } = plantedFeet(run, aid);
   const { base, contact } = support(run, x, z);
   const { yaw } = g.cam;
-  const picture = (render ??= actor())(run, look, steady, boostPack, yaw, g, aid);
+  const picture = (render ??= actor())(run, look, steady, boostPack, yaw, g, aid, steel);
   const span = 0.47 + 0.06 * ease(base - contact);
   const corner = (s: number, d: number): Point => [
     x + cos(yaw) * s * span - sin(yaw) * d * 0.25,

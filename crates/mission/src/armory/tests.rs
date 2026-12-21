@@ -1,0 +1,318 @@
+use super::*;
+use crate::json::parse;
+use crate::parts::Status;
+use crate::tables::{FACTION_KEYS, Kind};
+use crate::tick::DT;
+use crate::{Act, Command, Event, Held, Input, Options, Profile, Step};
+
+fn fresh() -> Run {
+    Run::new(Profile::new_file(), None, Options::default(), 4827)
+}
+
+fn fit(run: &mut Run, foundry: Gun, variant: u32, sight: u32) {
+    run.act(&Act::Pause);
+    run.act(&Act::Armory { foundry, variant, sight });
+    run.act(&Act::Pause);
+    assert_eq!(run.profile.armory, Loadout::new(foundry, variant, sight));
+}
+
+fn range(foundry: Gun, variant: u32) -> Run {
+    let mut run = fresh();
+    run.act(&Act::ThrowDrill);
+    fit(&mut run, foundry, variant, 0);
+    run.t = 1.;
+    run.pose(Action::Idle);
+    run.player.pitch = 0.;
+    run.player.y = 1.;
+    run.host.clear();
+    run
+}
+
+fn dummy(run: &mut Run, x: f64, distance: f64) {
+    let index = run.spawn(Kind::Husk, x, run.player.z - distance, 0.);
+    // The drill has a flat deck, while a normal enemy spawns at the corridor's elevation.
+    run.host[index].lift = 0.;
+}
+
+fn input(kit: &str) -> Option<Input> {
+    let raw = parse(&format!(r#"{{"acts":[{{"armory":{kit}}}]}}"#))?;
+    Input::from_json(&raw)
+}
+
+#[test]
+fn roster_has_twenty_weapons_with_two_variants_each_and_only_valid_sights() {
+    let mut names = std::collections::BTreeSet::new();
+    let mut combos = 0;
+    for gun in FACTION_KEYS {
+        for variant in 0..10 {
+            let run = range(gun, variant);
+            let kit = run.profile.armory.unwrap();
+            let state = parse(&run.state_json()).unwrap();
+            let readout = state.get("armory").unwrap();
+            let name = readout.get("weapon").unwrap().text().unwrap();
+            names.insert(name.to_owned());
+            assert_eq!(readout.get("variant").unwrap().number(), Some(f64::from(variant)));
+            assert_eq!(run.rounds(gun), Some(kit.stats().mag));
+            assert_eq!(run.arms(gun).fx, format!("fire{name}{}", variant % 2));
+            assert_eq!(run.arms(gun).reload_fx, format!("reload{name}{}", variant % 2));
+            assert_eq!(SUPPLY % kit.stats().capacity, 0);
+            assert_eq!(MAGAZINE % kit.stats().mag, 0);
+            for sight in 0..5 {
+                let raw = format!(r#"{{"foundry":"{}","variant":{variant},"sight":{sight}}}"#, gun.name());
+                let legal = if variant >= 8 {
+                    sight == 0
+                } else {
+                    sight <= 2 || (sight == 3 && gun != Gun::Crimson && (4..=5).contains(&variant))
+                };
+                assert_eq!(input(&raw).is_some(), legal, "{raw}");
+                combos += u32::from(legal);
+            }
+        }
+    }
+    assert_eq!(names.len(), 20);
+    assert_eq!(combos, 110);
+    for value in [
+        r#"{"foundry":"Gatling","variant":1,"sight":0}"#,
+        r#"{"foundry":"Jovian","variant":10,"sight":0}"#,
+        r#"{"foundry":"Dorset","variant":1.5,"sight":0}"#,
+        r#"{"foundry":"Crimson","variant":9,"sight":0,"rounds":9}"#,
+        r#"{"foundry":"Saturnian","variant":5}"#,
+    ] {
+        assert!(input(value).is_none(), "{value}");
+    }
+}
+
+#[test]
+fn pickup_precedes_selection_and_loadout_survives_save_and_checkpoint() {
+    let mut run = fresh();
+    run.profile.alias = "Marlow".into();
+    run.profile.starter = Some(Gun::Crimson);
+    run.profile.save = Step::Search;
+    run.profile.rescue_done = true;
+    run.start(Step::Search);
+    let choice = Act::Armory { foundry: Gun::Dorset, variant: 8, sight: 0 };
+    run.act(&Act::Pause);
+    run.act(&choice);
+    run.act(&Act::Pause);
+    assert!(run.gun.is_none());
+    assert!(!run.state_json().contains("armory"));
+    run.player.z = 294.;
+    run.command(Command::Use);
+    assert_eq!(run.gun, Some(Gun::Crimson));
+    run.act(&choice);
+    assert!(run.profile.armory.is_none());
+    fit(&mut run, Gun::Dorset, 8, 0);
+    assert_eq!(run.rounds(Gun::Dorset), Some(6));
+    assert_eq!(run.rounds(Gun::Crimson), None);
+    let saved = run.saved.unwrap();
+    assert_eq!(saved.armory, run.profile.armory);
+    let mut resumed = Run::new(saved, None, Options::default(), 4827);
+    resumed.start(Step::Breach);
+    assert_eq!(resumed.gun, Some(Gun::Dorset));
+    assert_eq!(resumed.rounds(Gun::Dorset), Some(6));
+    assert_eq!(resumed.arms(Gun::Dorset).fx, "fireMarshal0");
+    let malformed = resumed.profile.json().replace(r#""sight":0"#, r#""sight":3"#);
+    assert_eq!(crate::profile::normalize(&parse(&malformed).unwrap()).unwrap().armory, resumed.profile.armory);
+    let mismatch = malformed.replace(r#""starter":"Dorset""#, r#""starter":"Jovian""#);
+    assert!(crate::profile::normalize(&parse(&mismatch).unwrap()).unwrap().armory.is_none());
+}
+
+#[test]
+fn neither_swapping_nor_changing_a_sight_refills_magazine_or_reserve() {
+    let mut run = range(Gun::Dorset, 3);
+    run.shoot();
+    let before = run.firearm;
+    assert_eq!(run.rounds(Gun::Dorset), Some(47));
+    fit(&mut run, Gun::Dorset, 3, 1);
+    assert_eq!(before, run.firearm);
+    for variant in 0..10 {
+        fit(&mut run, Gun::Crimson, variant, 0);
+        fit(&mut run, Gun::Jovian, variant, 0);
+    }
+    fit(&mut run, Gun::Dorset, 3, 0);
+    assert_eq!(run.rounds(Gun::Dorset), Some(47));
+    assert_eq!(run.firearm.supply, before.supply);
+    assert_eq!(run.firearm.next, before.next);
+    assert_eq!(run.ammo.len(), 1);
+    assert!(run.saved.is_none());
+}
+
+#[test]
+fn burst_completes_on_release_and_reloads_only_after_the_trigger_deadline() {
+    let mut run = range(Gun::Jovian, 1);
+    run.step_by(DT, &Held { fire: true, ..Held::default() });
+    run.command(Command::Reload);
+    assert_eq!(run.rounds(Gun::Jovian), Some(23));
+    for _ in 0..12 {
+        run.step_by(DT, &Held::default());
+    }
+    assert_eq!(run.rounds(Gun::Jovian), Some(21));
+    assert_eq!(run.firearm.queue, 0);
+    assert_ne!(run.action, Action::Reload);
+    for _ in 0..21 {
+        run.step_by(DT, &Held::default());
+    }
+    assert_eq!(run.action, Action::Reload);
+    assert!(run.events.iter().any(|event| matches!(event, Event::Fx { name: "reloadHorizon1", .. })));
+    run.act(&Act::Pause);
+    run.act(&Act::Armory { foundry: Gun::Dorset, variant: 8, sight: 0 });
+    run.act(&Act::Pause);
+    assert_eq!(run.gun, Some(Gun::Jovian));
+    for _ in 0..92 {
+        run.step_by(DT, &Held::default());
+    }
+    assert_eq!(run.rounds(Gun::Jovian), Some(24));
+    assert_eq!(run.firearm.total(run.profile.armory.unwrap()), 297);
+}
+
+#[test]
+fn full_auto_uses_fractional_deadlines_and_blade_cancels_queued_rounds() {
+    let mut run = range(Gun::Saturnian, 0);
+    for _ in 0..60 {
+        run.step_by(DT, &Held { fire: true, ..Held::default() });
+    }
+    assert_eq!(run.rounds(Gun::Saturnian), Some(36 - 13));
+    let mut run = range(Gun::Saturnian, 1);
+    run.shoot();
+    assert_eq!(run.firearm.queue, 2);
+    run.command(Command::Blade);
+    assert_eq!(run.firearm.queue, 0);
+    for _ in 0..60 {
+        run.step_by(DT, &Held::default());
+    }
+    assert_eq!(run.rounds(Gun::Saturnian), Some(23));
+}
+
+#[test]
+fn crimson_vents_heat_automatically_and_never_restores_spent_charge() {
+    let mut run = range(Gun::Crimson, 4);
+    for _ in 0..4 {
+        run.shoot();
+        run.t += 1.;
+    }
+    let kit = run.profile.armory.unwrap();
+    assert_eq!(run.firearm.rounds(kit), 0);
+    assert_eq!(run.firearm.total(kit), 46);
+    run.step_by(DT, &Held::default());
+    assert_eq!(run.action, Action::Reload);
+    assert!(run.events.iter().any(|event| matches!(event, Event::Fx { name: "reloadRouge0", .. })));
+    for _ in 0..91 {
+        run.step_by(DT, &Held::default());
+    }
+    assert_eq!(run.rounds(Gun::Crimson), Some(4));
+    assert_eq!(run.firearm.total(kit), 46);
+}
+
+#[test]
+fn dorset_pierces_exactly_one_body_in_line_and_respects_aim() {
+    let mut run = range(Gun::Dorset, 8);
+    for offset in [4., 6., 8.] {
+        dummy(&mut run, 0., offset);
+    }
+    run.shoot();
+    assert_eq!(run.host[0].hp, 1.25);
+    assert!((run.host[1].hp - (5. - 3.75 * 0.45)).abs() < 1e-8);
+    assert_eq!(run.host[2].hp, 5.);
+    let mut run = range(Gun::Dorset, 8);
+    dummy(&mut run, 0., 4.);
+    dummy(&mut run, 2., 6.);
+    run.shoot();
+    assert_eq!(run.host[1].hp, 5.);
+}
+
+#[test]
+fn saturnian_buildup_breaks_on_miss_and_jovian_pressure_recovers() {
+    let mut run = range(Gun::Saturnian, 0);
+    dummy(&mut run, 0., 4.);
+    for _ in 0..3 {
+        run.shoot();
+        run.t += 0.21;
+    }
+    assert_eq!(run.firearm.resonance, 3);
+    run.player.yaw = 1.;
+    run.shoot();
+    assert_eq!(run.firearm.resonance, 0);
+    let mut run = range(Gun::Jovian, 0);
+    let kit = run.profile.armory.unwrap();
+    run.shoot();
+    assert_eq!(run.firearm.pressure(kit, run.t), 0.);
+    assert_eq!(run.firearm.pressure(kit, run.t + 1.), 1.);
+    assert!((run.firearm.recoil - 0.36 * 0.65).abs() < 1e-8);
+}
+
+#[test]
+fn concussion_interrupts_a_close_attack_and_cannot_stunlock() {
+    let mut run = range(Gun::Jovian, 7);
+    dummy(&mut run, 0., 4.);
+    run.host[0].status = Status::Attack;
+    run.shoot();
+    assert_eq!(run.host[0].hp, 2.);
+    assert_eq!(run.host[0].status, Status::Idle);
+    assert_eq!(run.host[0].stagger, Some(1.));
+    run.t += 0.5;
+    run.shoot();
+    assert_eq!(run.host[0].stagger, Some(1.));
+}
+
+#[test]
+fn a_batched_fit_and_resume_round_trips_the_room_save_with_the_gatling_intact() {
+    let raw = r#"{"version":3,"alias":"Marin","save":"vault","starter":"Jovian","vaultFrags":1}"#;
+    let saved = crate::profile::normalize(&parse(raw).unwrap());
+    let mut run = Run::at_title(saved, Options::default(), 4827);
+    run.cross();
+    assert_eq!(run.gun, Some(Gun::Gatling));
+    assert_eq!(run.rounds(Gun::Jovian), Some(24));
+    let request =
+        parse(r#"{"acts":["pause",{"armory":{"foundry":"Saturnian","variant":5,"sight":3}},"pause"]}"#).unwrap();
+    run.tick(&Input::from_json(&request).unwrap());
+    assert!(!run.paused);
+    assert_eq!(run.gun, Some(Gun::Saturnian));
+    assert_eq!(run.rounds(Gun::Jovian), None);
+    assert_eq!(run.rounds(Gun::Saturnian), Some(10));
+    assert_eq!(run.rounds(Gun::Gatling), Some(72));
+    let event = run
+        .drain()
+        .into_iter()
+        .rev()
+        .find_map(|event| if let Event::Save { profile } = event { Some(profile) } else { None })
+        .unwrap();
+    assert!(event.len() <= 8192);
+    let restored = crate::profile::normalize(&parse(&event).unwrap()).unwrap();
+    assert_eq!(restored.armory, Loadout::new(Gun::Saturnian, 5, 3));
+    assert_eq!(restored.save, Step::Vault);
+    assert_eq!(restored.vault_frags, Some(1));
+    let mut resumed = Run::at_title(Some(restored), Options::default(), 4827);
+    resumed.cross();
+    assert_eq!(resumed.gun, Some(Gun::Gatling));
+    assert_eq!(resumed.arms(Gun::Gatling), Gun::Gatling.arms());
+    resumed.command(Command::Primary);
+    assert_eq!(resumed.gun, Some(Gun::Saturnian));
+    assert_eq!(resumed.arms(Gun::Saturnian).fx, "fireSolstice1");
+}
+
+#[test]
+fn a_partial_burst_cannot_overdraw_or_refill_before_a_real_reload() {
+    let mut run = range(Gun::Jovian, 1);
+    let kit = run.profile.armory.unwrap();
+    run.firearm.supply = 2 * (SUPPLY / kit.stats().capacity);
+    run.load(Gun::Jovian, 2);
+    run.shoot();
+    assert_eq!(run.firearm.queue, 1);
+    for _ in 0..40 {
+        run.step_by(DT, &Held { fire: true, ..Held::default() });
+    }
+    assert_eq!(run.rounds(Gun::Jovian), Some(0));
+    assert_eq!(run.firearm.supply, 0);
+    assert_eq!(run.action, Action::Idle);
+    assert_eq!(run.events.iter().filter(|event| matches!(event, Event::Fx { name: "fireHorizon1", .. })).count(), 2);
+    run.resupply_primary();
+    assert_eq!(run.firearm.total(kit), kit.stats().capacity);
+    assert_eq!(run.firearm.rounds(kit), 0);
+    run.step_by(DT, &Held::default());
+    assert_eq!(run.action, Action::Reload);
+    assert_eq!(run.rounds(Gun::Jovian), Some(0));
+    for _ in 0..92 {
+        run.step_by(DT, &Held::default());
+    }
+    assert_eq!(run.rounds(Gun::Jovian), Some(24));
+}

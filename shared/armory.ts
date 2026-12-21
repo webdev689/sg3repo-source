@@ -1,0 +1,41 @@
+// The room owns these readings. The HUD, renderer and paused loadout all use the same projection.
+export type Foundry = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset';
+export interface ArmoryChoice {
+  readonly foundry: Foundry;
+  readonly variant: number;
+  readonly sight: number;
+}
+
+export interface ArmoryState extends ArmoryChoice {
+  readonly weapon: string;
+  readonly mag: number;
+  readonly interval: number;
+  readonly reload: number;
+  readonly commit: number;
+  readonly rounds: number;
+  readonly loadedRounds: number;
+  readonly reserve: number;
+  readonly heat: number;
+  readonly pressure: number;
+  readonly damage: number;
+  readonly rpm: number;
+  readonly range: number;
+  readonly capacity: number;
+  /** Seconds since the most recent shot. Negative before the first shot. */
+  readonly shot: number;
+  readonly queue?: number;
+}
+
+export interface BladeState {
+  readonly drawn: boolean;
+  readonly action:
+    'idle' | 'draw' | 'sheathe' | 'quick' | 'light1' | 'light2' | 'light3' | 'heavy' | 'sprint' | 'aerial';
+  readonly p: number;
+  readonly linkIn: boolean;
+  readonly linkOut: boolean;
+  readonly connected: boolean;
+  readonly ready: boolean;
+  readonly settle?: 'light1' | 'light2';
+  readonly settleMs?: number;
+  readonly impactMs?: number;
+}

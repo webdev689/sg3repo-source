@@ -91,7 +91,7 @@ impl Rifle {
         }
     }
 
-    fn lower(&mut self, foe: &mut Enemy, recovery: f64) {
+    pub(crate) fn lower(&mut self, foe: &mut Enemy, recovery: f64) {
         self.burst = 0;
         self.think = 0.;
         foe.status = Status::Idle;

@@ -1,3 +1,5 @@
+import type { ArmoryChoice } from '../platform/armory.ts';
+import { fetchCatalog, fitting, nextOption, picture } from './fieldArmory.ts';
 // The Hollow Orbit's menus on the page, as ChatGPT built them (`src/interface.js`, `src/style.css` and the menus' part
 // of `src/shell.html` and `src/game.js`): the stage that holds the game's canvas, the record's panel over it, the skip
 // and practice buttons, the line a screen reader is told and the covering line. The game opens each menu with the
@@ -109,7 +111,6 @@ export class Menus implements Panel {
   private roster: ReturnType<typeof wireSocial> | null = null;
   private fieldTab = false;
   private actor: ImageBitmap | null = null;
-
   /** Builds the stage round `canvas` on `page`, its settings read from `storage` and sent with `send`; `gesture` hears
    *  each key and press in a menu, as the browser lets sound start only on one. */
   constructor(
@@ -174,7 +175,6 @@ export class Menus implements Panel {
       jump.onclick = () => this.choose({ kind: 'practice', drill });
     }
   }
-
   /** What the game said. */
   heard(said: MenuSaid): void {
     switch (said.kind) {
@@ -231,7 +231,6 @@ export class Menus implements Panel {
         return;
     }
   }
-
   /** Each page frame: the pad's presses work the menu open. */
   frame(pads: readonly (Gamepad | null)[]): void {
     const tap = this.edges.read(pads);
@@ -239,7 +238,7 @@ export class Menus implements Panel {
     const card = this.panel.querySelector<HTMLDialogElement>('#pause dialog[open]');
     if (card) {
       if (tap(1) || tap(9)) card.close();
-      else if (card.id === 'ccCard' || card.id === 'soCard') {
+      else if (card.id === 'ccCard' || card.id === 'soCard' || card.querySelector('.sfFitting')) {
         const buttons = Array.from(card.querySelectorAll<HTMLButtonElement>('button:enabled'));
         const index = Math.max(
           0,
@@ -256,19 +255,16 @@ export class Menus implements Panel {
     }
     menuPad(this, tap);
   }
-
   /** The element `id` on the stage. */
   part<Element extends HTMLElement = HTMLElement>(id: string): Element {
     const found = this.page.getElementById(id);
     if (!found) throw new Error(`the menus have no #${id}`);
     return found as Element;
   }
-
   /** Tells the game what the player chose. */
   choose(choice: Choice): void {
     this.send({ kind: 'choice', choice });
   }
-
   /** Has the button `id` do `act`, its click heard first. */
   click(id: string, act: () => void): void {
     this.part(id).onclick = (event) => {
@@ -277,7 +273,6 @@ export class Menus implements Panel {
       act();
     };
   }
-
   /** Paints the portrait the game last sent in the open menu's picture, if it shows one. */
   drawPortrait(): void {
     const face = this.page.getElementById('face') as HTMLCanvasElement | null;
@@ -330,7 +325,6 @@ export class Menus implements Panel {
     updateSetting(control);
     this.keep();
   }
-
   /** Keeps the settings in the browser, where it keeps anything. */
   keep(): void {
     try {
@@ -354,7 +348,6 @@ export class Menus implements Panel {
     this.pauseSelect(TAB_COUNT - 1);
     recordFocus(this.part('clear'));
   }
-
   /** Opens `kind`, in place of any menu open. */
   open(menu: Menu | { readonly kind: 'clear' }): void {
     this.roster?.dispose();
@@ -465,7 +458,12 @@ export class Menus implements Panel {
     if (this.fieldTab) {
       bindInventory(this, run);
       if (this.lead) wireStarfarer(this.part('pause'), this.lead, run);
-      if (run.primary && !run.rescue) wireWeapon(this.part('pause'));
+      if (run.primary && !run.rescue) {
+        const root = this.part('pause');
+        wireArmory(root, wireWeapon(root), run.primary, run.canOperate, (selection) =>
+          this.choose({ kind: 'armory', selection }),
+        );
+      }
     }
     this.roster = wireSocial(
       this.part('pause'),
@@ -560,4 +558,40 @@ export class Menus implements Panel {
     if (target.matches?.('button') && ['enter', ' '].includes(key)) return;
     if (!event.repeat) this.action(key);
   }
+}
+
+// Extend the original inspection dialog so focus, escape and pad navigation stay with the pause menu.
+export function wireArmory(
+  root: HTMLElement,
+  dialog: HTMLDialogElement,
+  gun: NonNullable<Paused['primary']>,
+  available: boolean,
+  equip: (selection: ArmoryChoice) => void,
+) {
+  const foundry = gun.foundry;
+  if (!foundry) return;
+  const box = dialog.querySelector<HTMLElement>('.sfIssued')!;
+  void fetchCatalog().then(
+    (book) => {
+      if (!dialog.isConnected) return;
+      root.style.setProperty('--field-icon', picture(book, gun.name, gun.armory?.sight ?? 0));
+      if (!available) {
+        box.querySelector('p')!.textContent = 'Finish your current action and sheathe the blade to change weapons.';
+        return;
+      }
+      function update(selection: ArmoryChoice, focus?: number) {
+        box.innerHTML = fitting(book, selection, gun.armory);
+        const buttons = box.querySelectorAll('button');
+        buttons.forEach((button, index) => {
+          button.onclick = () =>
+            index === buttons.length - 1 ? equip(selection) : update(nextOption(book, selection, index), index);
+        });
+        if (focus !== undefined) buttons[focus]?.focus({ preventScroll: true });
+      }
+      update(gun.armory ?? { foundry, variant: 0, sight: 0 });
+    },
+    () => {
+      box.querySelector('p')!.textContent = 'Weapon catalog unavailable. Reopen the inventory to retry.';
+    },
+  );
 }

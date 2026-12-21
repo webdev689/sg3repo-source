@@ -62,7 +62,12 @@ impl Run {
     #[must_use]
     pub fn available_support(&self) -> [bool; 4] {
         let support = &self.support;
-        if support.flight.is_some() || self.live_frag() || self.player.motion.climbing() || self.dead {
+        if support.flight.is_some()
+            || self.blade.active()
+            || self.live_frag()
+            || self.player.motion.climbing()
+            || self.dead
+        {
             return [false; 4];
         }
         let field = matches!(self.step, Step::Pad | Step::Siege);
@@ -121,6 +126,7 @@ impl Run {
         self.panned("beaconDraw", -0.18);
         self.ordnance = Ordnance::Inbound;
         self.support.selected = 0;
+        self.cancel_burst();
         self.pose(Action::Throw);
         if slot == GATLING {
             self.note = None;
@@ -263,6 +269,7 @@ impl Run {
             return false;
         }
         self.support.supplies = None;
+        self.resupply_primary();
         self.frags = 2;
         let me = &mut self.player;
         if me.hp < 100. {

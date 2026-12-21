@@ -36,7 +36,7 @@ impl Run {
             }
             return;
         }
-        if self.orbital_command(command) || self.player.motion.climbing() {
+        if self.blade_command(command) || self.orbital_command(command) || self.player.motion.climbing() {
             return;
         }
         if matches!(command, Command::Jump | Command::Crouch) {
@@ -49,6 +49,7 @@ impl Run {
             }
             self.frag = None;
             self.sprint = false;
+            self.cancel_burst();
             self.pose(Action::Frag);
             self.panned("fragDraw", 0.15);
             return;
@@ -63,6 +64,9 @@ impl Run {
         if self.action == Action::Throw {
             return;
         }
+        if command == Command::Reload && self.armory_reload(gun) {
+            return;
+        }
         if command == Command::Reload
             && self.action != Action::Reload
             && self.rounds(gun).is_some_and(|rounds| rounds < gun.arms().mag)
@@ -73,6 +77,7 @@ impl Run {
         let switching = matches!(command, Command::Switch | Command::Primary | Command::Secondary);
         if switching && self.rounds(Gun::Gatling).is_some() {
             let primary = command == Command::Primary || command == Command::Switch && gun == Gun::Gatling;
+            self.cancel_burst();
             self.gun = if primary { self.profile.starter } else { Some(Gun::Gatling) };
             self.pose(Action::Equip);
             self.sound("equip");
@@ -117,12 +122,14 @@ impl Run {
         if self.step == Step::Search && self.near(0.0, 294.0) < 2.65 {
             self.gun = self.profile.starter;
             if let Some(starter) = self.profile.starter {
-                self.load(starter, starter.arms().mag);
+                self.issue_primary(starter);
             }
             self.sound("equip");
             self.pose(Action::Equip);
             self.enter(Step::Breach);
         } else if self.step == Step::Heavy && thrown.is_some_and(|near| near < 2.8) {
+            self.blade = crate::blade::Blade::default();
+            self.cancel_burst();
             self.gun = Some(Gun::Gatling);
             self.load(Gun::Gatling, 72);
             self.ordnance = Ordnance::Spent;
@@ -150,6 +157,7 @@ impl Run {
         let valid = self.step.frag() || self.profile.drill && matches!(self.step, Step::Throw | Step::Heavy);
         valid
             && self.gun.is_some()
+            && !self.blade.active()
             && !self.paused
             && !self.dead
             && self.action == Action::Idle

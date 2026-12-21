@@ -1,0 +1,73 @@
+// Run only during intake of the hash-verified Armory. Keep all code out of served art.
+const vm = require('node:vm');
+const html = require('node:fs').readFileSync(0, 'utf8');
+const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+const api = vm.runInNewContext(scripts[1] + '\nArsenal', {}, { timeout: 5000 });
+if (process.argv[1] === 'catalog') {
+  process.stdout.write(JSON.stringify({ founders: api.founders, types: api.types }));
+} else {
+  bakeSound();
+}
+function bakeSound() {
+  const source = scripts[10];
+  const audio =
+    source.slice(0, source.indexOf(' function end(v)')) +
+    `
+  ac = context
+  window.output = {guns, samples, decode, renderCue, cuts, priors}
+})()`;
+  const window = {};
+  const context = {
+    createBuffer(_, length) {
+      const pcm = new Float32Array(length);
+      return { getChannelData: () => pcm, length, duration: length / 24000 };
+    },
+  };
+  vm.runInNewContext(audio, { context, window, atob }, { timeout: 5000 });
+  const { guns, decode, renderCue, cuts, priors } = window.output;
+  const takes = {},
+    clips = [],
+    events = {};
+  let offset = 0;
+  function take(key, make) {
+    if (takes[key]) return key;
+    const raw = make().getChannelData(0);
+    const pcm = Buffer.alloc(raw.length * 2);
+    for (let i = 0; i < raw.length; i++) {
+      pcm.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(raw[i] * 32768))), i * 2);
+    }
+    clips.push(pcm);
+    takes[key] = [offset, raw.length];
+    offset += raw.length;
+    return key;
+  }
+  const gunTake = (id) => take(id, () => decode(id));
+  for (const [foundry, spec] of Object.entries(api.founders)) {
+    for (const [slot, name] of spec.arms.entries())
+      for (const bit of [0, 1]) {
+        const type = api.types[slot * 2 + bit];
+        const gun = guns[name],
+          cadence = 60000 / type.rpm;
+        const intensity = Math.min(1, Math.max(0.76, 0.72 + (0.28 * cadence) / 235));
+        const firing = [[gunTake(gun.fire), 0, intensity, 1]];
+        if (gun.cycle) firing.push([gunTake(gun.cycle[1]), Math.min(gun.cycle[0], cadence * 0.65), 0.62, 1]);
+        events['fire' + name + bit] = firing;
+        const stretch = (type.reload * 1000) / gun.duration;
+        const speed = gun.reload.length === 1 ? 1 / stretch : Math.min(1.22, Math.max(0.88, 1 / stretch));
+        events['reload' + name + bit] = gun.reload.map(([ms, id]) => [gunTake(id), ms * stretch, 1, speed]);
+      }
+    for (const action of [...Object.keys(api.actions), 'impact']) {
+      const cue = action === 'impact' ? 'shard' : action;
+      const key = take(cue + foundry, () => renderCue(cue, priors[foundry]));
+      const rate = action === 'impact' ? 1 : takes[key][1] / 24 / api.actions[action][0];
+      const list = [[key, 0, 1, rate, cuts[action]?.[3] || 0]];
+      if (action === 'draw')
+        list.push([take('charge' + foundry, () => renderCue('charge', priors[foundry])), 288, 0.76, 1]);
+      events['blade' + action[0].toUpperCase() + action.slice(1) + foundry] = list;
+    }
+  }
+  const header = Buffer.from(JSON.stringify({ takes, events }));
+  const size = Buffer.alloc(4);
+  size.writeUInt32LE(header.length);
+  process.stdout.write(Buffer.concat([size, header, ...clips]));
+}

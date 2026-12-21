@@ -1,6 +1,7 @@
 // What the first-person arms are drawn from each frame (`paint.js` `weaponState`), as ChatGPT's build gives it to
 // `Arms.draw` and `Arms.muzzle`.
 import { kickOf, shotsFor } from '../arms/kick.ts';
+import { warmActor } from '../crew/actorPose.ts';
 import type { Projected } from '../render/g.ts';
 import type { Gun, Run } from '../run.ts';
 import { g, outsideView, prefs, profile, run } from './frame.ts';
@@ -8,6 +9,8 @@ import { pi } from './shared.ts';
 
 /** The arms' state: the gun in hand and its rounds, the hands' action, and the HUD panel's readings. */
 export interface WeaponState {
+  armory?: NonNullable<Run['armory']>;
+  blade?: NonNullable<Run['blade']>;
   outsideView?: boolean;
   bloom?: number;
   motion?: Run['p']['motion'];
@@ -42,10 +45,14 @@ export interface WeaponState {
 /** The arms' state this frame. */
 export function weaponState(): WeaponState {
   const { gun, p, ammo } = run;
+  warmActor(gun, run.armory);
   const movement = p.motion;
   const reach = !outsideView && (movement?.kind === 'mantle' || movement?.kind === 'climb');
-  const other = gun === 'Gatling' ? profile.starter : (ammo.Gatling ?? null) !== null ? 'Gatling' : null;
+  const other =
+    gun === 'Gatling' ? (run.armory?.foundry ?? profile.starter) : (ammo.Gatling ?? null) !== null ? 'Gatling' : null;
   return {
+    ...(run.armory ? { armory: run.armory } : {}),
+    ...(run.blade ? { blade: run.blade } : {}),
     ...(outsideView ? { outsideView } : {}),
     ...(run.trace ? { bloom: kickOf(shotsFor(run.fx), run.t, run.aim).bloom } : {}),
     ...(movement ? { motion: movement } : {}),

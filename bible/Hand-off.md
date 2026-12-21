@@ -17,6 +17,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The pause pack** ([[An Item Says What It Does Anywhere, and the Wallet Is the Commander's]]): items say what they
   do in any mission, and the wallet is on the Commander tab alone. Other item texts still name the Hollow Orbit's
   places (the empty weapon slot's supply rack, the Gatling's vault).
+- **The armory and the Honorblade are in** ([[The Armory and the Honorblade]]): fitting a primary from twenty foundry
+  weapons, and the blade's quick cut, strikes, lunge and plunge, all decided by the room. Not yet tried with two
+  players or on a real device.
 - **The navmesh port is taken out** ([[The Navmesh Port Is Taken Out]]): the wreck's foes keep ChatGPT's own
   pathing, and the owner is talking it over with ChatGPT.
 - **ChatGPT's interface UI 01 to 09 is in**: the field HUD (portrait, vitals, compass, weapon, buffs, Utility and

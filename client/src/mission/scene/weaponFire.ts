@@ -5,7 +5,7 @@ import { muzzle } from '../arms/pose.ts';
 import { fieldMuzzle } from '../crew/fieldPlayer.ts';
 import { basis, zoom } from '../render/geometry.ts';
 import type { Camera, Point } from '../render/g.ts';
-import type { Gun } from '../run.ts';
+import type { Gun, Run } from '../run.ts';
 import type { Edges } from './screen.ts';
 import { edge, g, outsideView, prefs, run } from './frame.ts';
 import { abs, clamp, cos, hypot, mix, sin } from './shared.ts';
@@ -19,8 +19,15 @@ const fire: Record<Gun, string> = {
   Gatling: '#ffba62',
 };
 const hot = '#fffaea';
-export function portRay(c: Camera, e: Edges, point: readonly number[], aim: boolean, gun: Gun): Point {
-  const view = ironView(aim, e.h, gun);
+export function portRay(
+  c: Camera,
+  e: Edges,
+  point: readonly number[],
+  aim: boolean,
+  gun: Gun,
+  armory?: Run['armory'],
+): Point {
+  const view = ironView(aim, e.h, gun, armory);
   const x = 384 + e.x + view.scale * (point[0]! - 384) - e.w / 2;
   const y = e.h / 2 - view.y - view.scale * point[1]!;
   const { R, U, F, scale } = basis(c);
@@ -37,7 +44,7 @@ function launch(a: Pulse, age: number, arrival: number) {
   if (age > 0.12 || run.gun !== a.kind || run.action !== 'fire') return;
   const src = outsideView
     ? fieldMuzzle(run, g.cam, prefs.steady)
-    : portRay(g.cam, edge, muzzle(weaponState()), run.aim > 0.5, a.kind);
+    : portRay(g.cam, edge, muzzle(weaponState()), run.aim > 0.5, a.kind, run.armory);
   if (!prefs.steady && age < 0.083) {
     const power = (1 - age / 0.083) ** 2;
     g.light(...src, col, power * (rifle ? 1.23 : 0.95), rifle ? 6.6 : 5.5);

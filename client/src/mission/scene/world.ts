@@ -185,14 +185,15 @@ export function paintWorld(c: Camera) {
       Hostiles.shadow(g, 'husk', 0, 0, 430, 2);
       g.sprite(a, 0, 0, 430, 1.47, 1.96);
     } else {
-      if (s === 'search' && Math.abs(c.z - 294) < 32) Arms.pickup(g, profile.starter || 'Crimson', 0, 0, 294, t);
+      if (s === 'search' && Math.abs(c.z - 294) < 32)
+        Arms.pickup(g, run.armory?.foundry ?? (profile.starter || 'Crimson'), 0, 0, 294, t, 1, run.armory);
       if (s === 'heavy' || s === 'inbound') gatlingDrop();
       // A player carrying the Gatling may still retrace the wreck before crossing the vault seal.
       if (!profile.drill && (s === 'breach' || s === 'survivors' || s === 'vault')) tags(t);
     }
   }
   if (outsideView && !bayCarry(run)) {
-    drawPlayer(g, run, profile.look, prefs.steady, !!profile.boostPack);
+    drawPlayer(g, run, profile.look, prefs.steady, !!profile.boostPack, undefined, !!(profile.drill && profile.steel));
   }
   if (s !== 'survey') drawDestruction(exterior, t);
   stations(g, run, prefs.steady);
