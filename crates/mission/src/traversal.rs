@@ -152,7 +152,7 @@ impl Run {
 
     /// The protective footprint applies only to obstacles. The continuous deck below is
     /// sampled under the centre of the stance, so approaching a slope never counts as a lip.
-    fn support(&self, x: f64, z: f64) -> f64 {
+    pub(crate) fn support(&self, x: f64, z: f64) -> f64 {
         let mut highest = max(self.wall_at(x, z, RADIUS), self.cover_at(x, z));
         for (dx, dz) in [(RADIUS, 0.0), (-RADIUS, 0.0), (0.0, RADIUS), (0.0, -RADIUS)] {
             highest = max(highest, self.cover_at(x + dx, z + dz));
@@ -193,7 +193,9 @@ impl Run {
     fn lift(&mut self, destination: [f64; 3]) {
         // A grab takes precedence over a held trigger. An interrupted reload keeps the rounds
         // already committed by the normal reload clock, never awarding the next magazine early.
+        self.cancel_burst();
         self.pose(Action::Idle);
+        self.blade = crate::blade::Blade::default();
         let pilot = &mut self.player;
         let movement = &mut pilot.motion;
         movement.velocity = 0.0;

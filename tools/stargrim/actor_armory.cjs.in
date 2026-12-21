@@ -1,0 +1,62 @@
+// Appended to the verified R5 gunThird renderer by the offline art job.
+// Each sight is independent, including the two Marshal reload variants.
+const key = process.argv[2];
+const gun = key;
+const [weapon, option] = key.split('/');
+const sight = weapon === 'Marshal' ? 0 : Number(option);
+const capacity = weapon === 'Marshal' ? (option === '1' ? 9 : 6) : undefined;
+const def = byGun.get(weapon);
+const rig = def?.rig ?? { ms: [20, 20, 20, 20, 30, 30, 40, 40, 40, 60], fire: 0 };
+const fired = def?.fire ?? claretClock;
+const lower = def?.lower ?? 200;
+const reload = reloadTable[weapon] ?? Array(38).fill(40);
+const clips = {};
+let count = 0;
+function ticks(ms, i) {
+  return ms.slice(0, i).reduce((sum, t) => sum + t, 0);
+}
+// Loops keep the complete 12-step stride. One-shot clips keep each native
+// exposure on planted feet and moving tracks starting on opposite feet.
+// WalkReload, AimWalkFire and the transfers advance at the R5 80ms gait.
+function sequence(name, ms, pose, strides = 2) {
+  const phases = ms.map((_, i) => (strides === 12 ? 0 : Math.floor(ticks(ms, i) / 80) % 12));
+  clips[name] = {
+    start: count,
+    ms,
+    fires: [],
+    moving: strides > 0,
+    strides,
+    phases,
+    pose(i, step) {
+      return { ...pose(i), step: step < 0 ? 0 : (phases[i] + (step * 12) / strides) % 12 };
+    },
+  };
+  count += ms.length * 8 * (strides + 1);
+}
+sequence('Ready', [0], () => ({}), 12);
+sequence('Hip', [0], () => ({ shot: fired.total + 1 }), 12);
+sequence('ADS', [0], () => ({ aim: 1 }), 12);
+sequence('Raise', [...Array(6).fill(40), 0], (i) => ({ aim: ease(i / 6) }));
+sequence('HipToAim', [...Array(6).fill(40), 0], (i) => ({
+  aim: ease(i / 6),
+  hip: weapon === 'Claret' ? 1 : 1 - ease(i / 6),
+}));
+for (const aim of [0, 1]) {
+  const ms = rig.ms.slice(aim ? (rig.aimFire ?? rig.fire) : rig.fire);
+  sequence(aim ? 'AimFire' : 'Fire', ms, (i) => ({ shot: ticks(ms, i) + 0.5, aim }), 3);
+}
+sequence('Sprint', Array(16).fill(40), (i) => ({ sprint: i }), 0);
+sequence('Reload', reload, (i) => ({ reload: (ticks(reload, i) + 0.5) / ticks(reload, reload.length) }));
+sequence('HipLower', [...Array(lower / 40).fill(40), 0], (i) => ({ shot: fired.total + 240 + i * 40 }));
+const live = {
+  flat,
+  create(hand) {
+    return {
+      cell: ({ dir, step, moving, ...state }) =>
+        gunCell({ weapon, sight, capacity, hand, dir, gait: step * 80, walk: moving, ...state }),
+    };
+  },
+};
+const base = live.create(2);
+const map = live.create(4);
+const contrast = live.create(5);

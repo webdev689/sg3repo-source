@@ -86,6 +86,8 @@ export interface Slot {
 
 /** What the instruments show, as `panel` reads it from the game's snapshot. */
 export interface HudState {
+  /** Active melee actions temporarily lock firearm input. */
+  stowed?: boolean;
   outsideView?: boolean;
   time: number;
   hp: number;
@@ -231,17 +233,18 @@ export function hub(p: Painter, l: Layout, s: HudState, keys?: { reload: string 
     bevel(x, top, w, 29, 5, C.ink, '#101b29ef', true);
     box(x + 22, top + 4, 62, 21, '#283548');
     icon(other.icon, x + 21, top, false);
-    keycap(p, String(2 - s.slot), x + 5, top + 9, C.cloud);
+    if (!s.stowed) keycap(p, String(2 - s.slot), x + 5, top + 9, C.cloud);
     text(other.name, x + 89, top + 5, C.cloud);
     text(String(other.rounds).padStart(2, '0'), x + 89, top + 16, C.ice);
     const sx = x + w - 19;
-    if (l.mode !== 'touch') keycap(p, l.mode === 'pad' ? 'Y' : 'X', sx, top + 9, C.cloud);
-    p.mask(
-      sx - 13,
-      top + 11,
-      ['......#..', '.......#.', '#########', '.........', '#########', '.#.......', '..#......'],
-      C.gold,
-    );
+    if (!s.stowed && l.mode !== 'touch') keycap(p, l.mode === 'pad' ? 'Y' : 'X', sx, top + 9, C.cloud);
+    if (!s.stowed)
+      p.mask(
+        sx - 13,
+        top + (other.name.length > 7 ? 15 : 11),
+        ['......#..', '.......#.', '#########', '.........', '#########', '.#.......', '..#......'],
+        C.gold,
+      );
   } else if (other) {
     // The stowed weapon and the in-hand weapon share one swap target.
     bevel(altX, y - 29, altW, 30, 5, C.ink, '#141e2ded', true);
@@ -263,12 +266,13 @@ export function hub(p: Painter, l: Layout, s: HudState, keys?: { reload: string 
   box(x + 6, y + 1, 23, 1, color);
   box(x + 4, y + 14, split - 8, 23, '#263245');
   icon(active.icon, x + Math.floor((split - 64) / 2), y + 11, false);
-  if (keys) {
-    // The Relay uses the number keys for sights. There is no numbered holster.
+  if (keys || s.stowed) {
+    // Neither a held blade nor a Relay preview exposes a numbered holster.
     text(active.name, x + 6, y + 5, C.hot);
   } else if (l.mode) {
-    keycap(p, String(1 + s.slot), x + 5, y + 3, color);
-    text(active.name, x + 23, y + 5, C.hot);
+    const compact = active.name.length > 8;
+    keycap(p, String(1 + s.slot), x + 5, y + 3, color, compact ? 10 : 14);
+    text(active.name, x + (compact ? 18 : 23), y + 5, C.hot);
   } else {
     box(x + 5, y + 4, 8, 9, C.steel);
     text(String(1 + s.slot), x + 7, y + 5, C.ice);
@@ -277,19 +281,26 @@ export function hub(p: Painter, l: Layout, s: HudState, keys?: { reload: string 
   const digits = String(active.rounds).padStart(2, '0');
   const numScale = l.slim || (digits.length === 3 && w < 158) ? 2 : 3;
   const heat = active.heat ?? 1 - active.rounds / active.max;
-  const right = active.ammo === 'heat' ? Math.round(100 * heat) + '%' : String(active.reserve);
+  // A fitted Crimson kit spends a finite reserve and vents independently.
+  // Its rail still shows heat while the two counts show shots and charge.
+  const heatOnly = active.ammo === 'heat' && active.heat === undefined;
+  const right = heatOnly ? Math.round(100 * heat) + '%' : String(active.reserve);
   // Keep the main digits fixed as warnings and reload cues come and go.
   const bottom = y + (numScale === 3 ? 31 : 29),
     edge = l.end - (l.slim ? 4 : 6);
   text(digits, ammoX, bottom - numScale * 7, low ? C.warn : C.ice, numScale);
   text(right, edge, bottom - 7, active.ammo === 'heat' ? color : C.cloud, 1, 1);
-  if (!l.slim && active.ammo !== 'heat') text('/', edge - 1 - right.length * 6, bottom - 7, C.lip, 1, 1);
+  if (!l.slim && !heatOnly) text('/', edge - 1 - right.length * 6, bottom - 7, C.lip, 1, 1);
   const ratio = active.ammo === 'heat' ? heat : active.rounds / active.max;
   const value = s.reload !== null ? s.reload : s.swap !== null ? s.swap : ratio;
   box(x + 6, y + 39, w - 12, 4, C.ink);
   box(x + 6, y + 39, w - 12, 3, C.steel);
   box(x + 6, y + 39, round((w - 12) * value), 3, s.reload !== null || s.swap !== null ? C.gold : color);
   for (let i = 1; i <= 9; i++) box(x + 6 + round((w - 12) * i * 0.1), y + 39, 1, 3, C.ink);
+  if (s.stowed) {
+    text('STOWED', edge, y + 9, C.cloud, 1, 1);
+    return;
+  }
   if (s.reload !== null || s.swap !== null || s.warning) {
     const msg =
       s.swap !== null
@@ -320,7 +331,7 @@ export function hub(p: Painter, l: Layout, s: HudState, keys?: { reload: string 
 
 /** The reticle's gap from the centre, pixels. The separation is also available to the host's shot solver. */
 function aimGap(kind: string, aim: boolean, speed: number, bloom: number, spin: number) {
-  const base = ({ rifle: 5, lmg: 6, sniper: 8, shotgun: 13, gatling: 12 } as Record<string, number>)[kind]!;
+  const base = ({ rifle: 5, handgun: 5, lmg: 6, sniper: 8, shotgun: 13, gatling: 12 } as Record<string, number>)[kind]!;
   const motion = clamp(speed / 5) * 5;
   return round(
     (base + motion) * (aim ? 0.63 : 1) + clamp(bloom, 0, 9) * (aim ? 0.55 : 1) - (kind === 'gatling' ? spin * 3 : 0),
@@ -359,7 +370,7 @@ export function reticle(p: Painter, l: Layout, s: HudState) {
     bar(0, spread, 1, 3);
     bar(0, 0, 1, 1, s.contrast ? c : C.hot);
   } else if (ready && !sight) {
-    if (k === 'rifle') {
+    if (k === 'rifle' || k === 'handgun') {
       bar(-gap - 5, 0, 6, 1);
       bar(gap, 0, 6, 1);
       bar(0, gap, 1, 5);

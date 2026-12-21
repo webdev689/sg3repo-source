@@ -203,6 +203,7 @@ test('a click shorter than a worker frame is taken for just one tick and blur ca
 
 test('wrist takes both mouse buttons off the weapon, mutes only on U and hands Starfarer to the pause menu', () => {
   const { shell, asked } = shellAt('breach');
+  shell.touchMode = true; // Paint the WRIST MAP button before the finger lands.
   painted(shell);
   const run = shell.run!,
     wrist = shell.wrist;
@@ -271,6 +272,7 @@ test('selecting objectives on the glass persists on its own deck without leaking
   const { shell } = shellAt('breach', {
     sites: [-26, 26].map((x) => ({ x, z: -24, linked: false, progress: 0, radius: 2.8, alerted: false })),
   });
+  shell.touchMode = true; // Paint the WRIST MAP button before the finger lands.
   painted(shell);
   const run = shell.run!,
     wrist = shell.wrist;

@@ -137,7 +137,7 @@ impl Run {
             self.discharge = None;
         }
         self.reloading(true);
-        let interval = self.gun.map_or(f64::NAN, |gun| gun.arms().interval);
+        let interval = self.gun.map_or(f64::NAN, |gun| self.arms(gun).interval);
         let done = self.action == Action::Equip && self.act >= 0.20
             || self.action == Action::Fire && self.act >= interval
             || self.action == Action::Throw && self.act >= 1.18;
@@ -154,7 +154,8 @@ impl Run {
         if self.dead {
             return;
         }
-        if held.fire && !self.player.motion.climbing() {
+        self.advance_blade(held);
+        if !self.blade.active() && (held.fire || self.armory_due()) && !self.player.motion.climbing() {
             self.shoot();
         }
         self.advance_corridor(dt);
@@ -222,6 +223,9 @@ impl Run {
     /// The reload: the magazine full at its commit, and, `finishing`, the hands free at its end.
     fn reloading(&mut self, finishing: bool) {
         let Some(gun) = self.gun.filter(|_| self.action == Action::Reload) else { return };
+        if self.finish_armory_reload(gun, finishing) {
+            return;
+        }
         let arms = gun.arms();
         if self.act >= arms.commit {
             if gun.split_reload_sound() && self.rounds(gun).is_some_and(|rounds| rounds < arms.mag) {
@@ -255,6 +259,7 @@ impl Run {
     fn motion(&mut self, dt: f64, held: &Held) {
         // A passenger limits pace. Both perspectives still steer relative to the same player heading.
         let carrying = self.carrying();
+        let aiming = held.aim && !self.blade.active();
         self.player.yaw = angle(self.player.yaw + held.turn * dt * 2.2);
         self.player.pitch = clamp(self.player.pitch + held.tilt * dt * 1.62, -1.28, 1.26);
         let me = self.player;
@@ -266,7 +271,7 @@ impl Run {
             && !me.tired
             && me.stam > 1.0
             && df > 0.35
-            && !held.aim
+            && !aiming
             && !held.fire;
         self.begin_traversal(run, df > 0.3);
         let me = self.player;
@@ -280,6 +285,7 @@ impl Run {
         } else {
             12.0
         };
+        let interval = self.gun.map_or(f64::NAN, |gun| self.arms(gun).interval);
         let me = &mut self.player;
         me.stam = clamp(me.stam + dt * drain, 0.0, 100.0);
         if me.stam < 1.0 {
@@ -289,10 +295,9 @@ impl Run {
             me.tired = false;
         }
         self.sprint = run;
-        let interval = self.gun.map_or(f64::NAN, |gun| gun.arms().interval);
         if !(self.action == Action::Fire && self.act < interval) {
             let busy = matches!(self.action, Action::Reload | Action::Equip | Action::Throw | Action::Frag);
-            let raised = if held.aim && self.gun.is_some() && !busy && !me.motion.climbing() { 1.0 } else { 0.0 };
+            let raised = if aiming && self.gun.is_some() && !busy && !me.motion.climbing() { 1.0 } else { 0.0 };
             self.aim = mix(self.aim, raised, 1.0 - libm::exp(-dt * 17.0));
         }
         let top = if carrying {
@@ -301,7 +306,7 @@ impl Run {
             1.84
         } else if run {
             6.25
-        } else if held.aim {
+        } else if aiming {
             2.32
         } else {
             3.95
@@ -322,6 +327,7 @@ impl Run {
         if self.step == Step::Orbit {
             self.bound(x, z);
         } else {
+            let (x, z) = self.blade_approach(x, z);
             self.ground_move(x, z);
         }
         if self.step.combat() && !self.player.motion.climbing() {

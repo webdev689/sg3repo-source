@@ -1,0 +1,276 @@
+//! Honorblade from Armory v13 R5. The same room tick owns the contact, the gun lockout and the
+//! pose both views consume. A linked recovery never schedules damage by itself.
+
+use crate::events::{Command, Held};
+use crate::json::Writer;
+use crate::parts::{Action, Enemy};
+use crate::run::Run;
+use crate::tables::Kind;
+use crate::traversal::Travel;
+
+mod contact;
+
+#[cfg(test)]
+mod tests;
+
+const IMPACT: f64 = 0.46;
+const BUFFER_MS: f64 = 180.;
+const CHAIN_MS: f64 = 580.;
+const SETTLE_MS: f64 = 125.;
+
+/// Convert Armory's 100 point soldier and husk, 48 point Skitterling and 950 point
+/// Bulwark to the mission's health units without changing kills per strike.
+pub(crate) fn mission_damage(foe: &Enemy, damage: f64) -> f64 {
+    let full = match foe.kind {
+        Kind::Skitter => 48.,
+        Kind::Bulwark => 950.,
+        Kind::Soldier | Kind::Husk => 100.,
+    };
+    foe.full * (damage / full)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Move {
+    Draw,
+    Sheathe,
+    Quick,
+    Cross,
+    Return,
+    Rising,
+    Heavy,
+    Lunge,
+    Plunge,
+}
+
+#[derive(Clone, Copy)]
+struct Stroke {
+    name: &'static str,
+    cue: &'static str,
+    ms: f64,
+    damage: f64,
+    reach: f64,
+}
+
+impl Move {
+    // Armory actions and their event names, including the two transitions.
+    const fn stroke(self) -> Stroke {
+        let (name, cue, ms, damage, reach) = match self {
+            Self::Draw => ("draw", "bladeDraw", 480., 0., 0.),
+            Self::Sheathe => ("sheathe", "bladeSheathe", 440., 0., 0.),
+            Self::Quick => ("quick", "bladeQuick", 510., 54., 3.),
+            Self::Cross => ("light1", "bladeLight1", 420., 48., 3.),
+            Self::Return => ("light2", "bladeLight2", 390., 52., 3.),
+            Self::Rising => ("light3", "bladeLight3", 550., 78., 3.4),
+            Self::Heavy => ("heavy", "bladeHeavy", 950., 124., 3.5),
+            Self::Lunge => ("sprint", "bladeSprint", 650., 80., 8.),
+            Self::Plunge => ("aerial", "bladeAerial", 790., 98., 5.),
+        };
+        Stroke { name, cue, ms, damage, reach }
+    }
+
+    const fn follows(self) -> Self {
+        match self {
+            Self::Cross => Self::Return,
+            Self::Return => Self::Rising,
+            _ => Self::Cross,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Swing {
+    cut: Move,
+    at: f64,
+    struck: bool,
+    contact: Option<f64>,
+    link_in: bool,
+    link_out: Option<bool>,
+}
+
+impl Swing {
+    fn phase(self, now: f64) -> f64 {
+        (now - self.at) * 1000. / self.cut.stroke().ms
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Blade {
+    drawn: bool,
+    swing: Option<Swing>,
+    queued: Option<Move>,
+    last: Option<(Move, f64)>,
+    settling: bool,
+    fire: bool,
+    aim: bool,
+}
+
+impl Blade {
+    pub(crate) fn active(self) -> bool {
+        self.drawn || self.swing.is_some()
+    }
+
+    pub(crate) fn write(self, out: &mut Writer<'_>, now: f64) {
+        if !self.active() {
+            return;
+        }
+        out.open("blade", "{");
+        out.flag("drawn", self.drawn);
+        out.flag("ready", self.swing.is_none());
+        out.text("action", self.swing.map_or("idle", |swing| swing.cut.stroke().name));
+        out.number("p", self.swing.map_or(0., |swing| swing.phase(now)));
+        out.flag("linkIn", self.swing.is_some_and(|swing| swing.link_in));
+        out.flag("linkOut", self.swing.is_some_and(|swing| swing.link_out == Some(true)));
+        out.flag("connected", self.swing.is_some_and(|swing| swing.contact.is_some()));
+        if let Some(at) = self.swing.and_then(|swing| swing.contact) {
+            out.number("impactMs", (now - at) * 1000.);
+        }
+        if let Some((cut, at)) = self.last {
+            out.text("last", cut.stroke().name);
+            out.number("end", at);
+            if self.settling && (now - at) * 1000. < SETTLE_MS {
+                out.text("settle", cut.stroke().name);
+                out.number("settleMs", (now - at) * 1000.);
+            }
+        }
+        if let Some(queued) = self.queued {
+            out.text("queued", queued.stroke().name);
+        }
+        // The room fingerprints the held edges as well as the current pose.
+        out.flag("fire", self.fire);
+        out.flag("aim", self.aim);
+        out.close("}");
+    }
+}
+
+impl Run {
+    /// While a pack occupies the back slot, the firearm may dip for Quick but cannot be stowed.
+    pub(crate) fn blade_command(&mut self, command: Command) -> bool {
+        let cut = match command {
+            Command::Quick => {
+                if self.blade.drawn {
+                    Move::Cross
+                } else {
+                    Move::Quick
+                }
+            }
+            Command::Blade => {
+                if self.blade.drawn {
+                    Move::Sheathe
+                } else {
+                    Move::Draw
+                }
+            }
+            Command::Heavy => Move::Heavy,
+            Command::Lunge => Move::Lunge,
+            Command::Plunge => Move::Plunge,
+            Command::Crouch | Command::Jump | Command::CancelOrbital => return false,
+            Command::Use if self.blade.swing.is_none() => return false,
+            _ => return self.blade.active(),
+        };
+        if self.gun.is_some()
+            && matches!(self.action, Action::Idle | Action::Fire)
+            && !self.player.motion.climbing()
+            && (self.blade.drawn || matches!(cut, Move::Quick | Move::Draw))
+        {
+            self.request_cut(cut);
+        }
+        true
+    }
+
+    fn request_cut(&mut self, cut: Move) {
+        if cut == Move::Draw
+            && (self.profile.boost_pack
+                || self.support.flight.is_some_and(|flight| flight.slot == crate::support::BOOST))
+        {
+            return;
+        }
+        if let Some(swing) = self.blade.swing {
+            let phase = swing.phase(self.t);
+            if swing.cut != Move::Sheathe
+                && (swing.cut.stroke().ms * (1. - phase) <= BUFFER_MS + 1e-7 || cut == Move::Cross && phase > 0.43)
+            {
+                self.blade.queued = Some(cut);
+            }
+            return;
+        }
+        self.start_cut(cut, false);
+    }
+
+    fn start_cut(&mut self, mut cut: Move, link_in: bool) {
+        if cut == Move::Cross
+            && let Some((last, end)) = self.blade.last
+            && (self.t - end) * 1000. <= CHAIN_MS
+        {
+            cut = last.follows();
+        }
+        if cut == Move::Draw {
+            self.blade.drawn = true;
+            // The iron sights being held as the player draws are not a heavy slash.
+            self.blade.aim = self.aim > 0.;
+        }
+        self.disarm();
+        self.cancel_burst();
+        self.aim = 0.;
+        self.recoil = 0.;
+        self.pose(Action::Idle);
+        self.blade.queued = None;
+        self.blade.last = None;
+        self.blade.settling = false;
+        self.blade.swing = Some(Swing { cut, at: self.t, struck: false, contact: None, link_in, link_out: None });
+        self.sound(cut.stroke().cue);
+    }
+
+    pub(crate) fn advance_blade(&mut self, held: &Held) {
+        if !self.blade.active() {
+            return;
+        }
+        if self.blade.last.is_some_and(|(_, end)| (self.t - end) * 1000. > CHAIN_MS) {
+            self.blade.last = None;
+            self.blade.settling = false;
+        }
+        if self.blade.drawn {
+            if held.aim && !self.blade.aim {
+                self.request_cut(Move::Heavy);
+            } else if held.fire && !self.blade.fire {
+                let cut = match self.player.motion.kind {
+                    Travel::Jump | Travel::Fall | Travel::Boost => Move::Plunge,
+                    Travel::Ground if held.sprint && held.z > 0.35 && !self.player.tired => Move::Lunge,
+                    _ => Move::Cross,
+                };
+                self.request_cut(cut);
+            }
+        }
+        self.blade.fire = held.fire;
+        self.blade.aim = held.aim;
+        let Some(mut swing) = self.blade.swing else { return };
+        let phase = swing.phase(self.t);
+        let cut = swing.cut;
+        if phase >= IMPACT && !swing.struck {
+            swing.struck = true;
+            if cut.stroke().damage > 0. && self.hit_blade(cut) {
+                swing.contact = Some(self.t);
+            }
+        }
+        let follow =
+            self.blade.queued.or((self.blade.drawn && cut != Move::Sheathe && held.fire).then_some(Move::Cross));
+        if matches!(cut, Move::Cross | Move::Return) && phase >= 0.68 && swing.link_out.is_none() {
+            swing.link_out = Some(follow == Some(Move::Cross));
+        }
+        if phase + 1e-9 < 1. {
+            self.blade.swing = Some(swing);
+            return;
+        }
+        if cut == Move::Sheathe || cut == Move::Quick {
+            self.blade = Blade::default();
+        } else {
+            self.blade.swing = None;
+            if matches!(cut, Move::Cross | Move::Return) {
+                self.blade.last = Some((cut, self.t));
+                self.blade.settling = swing.link_out == Some(true);
+            }
+        }
+        if let Some(next) = follow {
+            self.start_cut(next, swing.link_out == Some(true) && next == Move::Cross);
+        }
+    }
+}

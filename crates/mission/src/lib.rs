@@ -8,6 +8,8 @@
 extern crate alloc;
 
 pub mod agreement;
+pub mod armory;
+mod blade;
 mod brood;
 mod casualty;
 mod commands;

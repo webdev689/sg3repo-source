@@ -145,7 +145,7 @@ impl Run {
         self.soldier_damage(index, damage, zone, fall, at, Self::kill);
     }
 
-    fn soldier_damage(
+    pub(crate) fn soldier_damage(
         &mut self,
         index: usize,
         damage: f64,

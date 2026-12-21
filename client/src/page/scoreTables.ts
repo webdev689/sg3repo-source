@@ -137,6 +137,7 @@ export class Contacts {
 /** Whether the effect `name` cuts short a playing `effect`: a lethal round or a new slam interrupts the exposed
  *  core's cry, and a death the brood's seeding. */
 export function interrupts(name: string, effect: string): boolean {
+  if (/^reload[A-Z].+[01]$/.test(effect)) return /^(?:fire[A-Z]|reload[A-Z]|blade|equip|swap)/.test(name);
   if (!['bwDeath', 'bwDeathR', 'bwWindup', 'bwSlam'].includes(name)) return false;
   return effect === 'bwRage' || (effect === 'bwSeed' && name.startsWith('bwDeath'));
 }

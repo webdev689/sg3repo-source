@@ -86,7 +86,23 @@ export const weaponLook = `
 #pause .sfIssued .sfWeapon{height:21.65em}
 #pause .sfIssued .sfRack{display:grid;place-items:center;container-type:size}
 #pause .sfIssued .pGun{width:min(88cqw,211cqh);filter:drop-shadow(0 .41em .26em #03091499)}
-#pause .sfIssued p{margin:.82em 0 0;text-align:center}
+#pause .pGun[data-field-icon]{background:var(--field-icon,none) center/contain no-repeat;image-rendering:pixelated}
+#pause .sfFitting{display:grid;grid-template-columns:1fr 1fr;gap:.51em;margin-top:.75em}
+#pause .sfFitting>div{display:flex;align-items:stretch;background:#091624;border:1px solid var(--edge)}
+#pause .sfFitting span{display:grid;flex:1;text-align:center;align-content:center;line-height:1.25}
+#pause .sfFitting small{font:.8em var(--small);color:#a7bbcc;text-transform:uppercase;letter-spacing:.1em}
+#pause .sfFitting button{color:var(--ice);font:1.5em Space,sans-serif;min-width:2.3em;min-height:2.35em;background:var(--plate);box-shadow:var(--raised);padding:0}
+#pause .sfFitting button:disabled{color:#8092a3;opacity:.65}
+#pause .sfFitting .pEquip{grid-column:1/-1;font:1.1em Space,sans-serif;min-height:2.85em;text-transform:uppercase;letter-spacing:.06em}
+#pause .sfFitting button:enabled:is(:hover,:focus-visible){color:#cdfff7;border-color:#96f2df;background:linear-gradient(#2a6d6b,#184947)}
+@media(max-height:570px) and (min-aspect-ratio:7/5){
+ #pause #sfGunCard:has(.sfFitting){width:min(96vw,70em)}
+ #pause .sfIssued:has(.sfFitting){display:grid;grid-template-columns:1fr 1fr;gap:0 .85em}
+ #pause .sfIssued:has(.sfFitting) .sfWeapon{height:clamp(14em,53vh,21em);grid-row:1/3}
+ #pause .sfIssued:has(.sfFitting) p{margin:0;align-self:center}
+ #pause .sfFitting{align-self:stretch}
+}
+#pause .sfIssued p{font-family:Space,sans-serif;margin:.82em 0 0;text-align:center}
 @media(hover:hover){
  #pause .sfGunOpen:hover,#pause .sfLinked:has(.sfRack:hover) .sfGunOpen{color:#cdfff7;border-color:#96f2df;background:linear-gradient(#2a6d6b,#184947)}
 }

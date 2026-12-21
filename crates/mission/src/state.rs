@@ -51,6 +51,9 @@ fn enemy(out: &mut Writer<'_>, foe: &Enemy) {
     out.number("x", foe.x);
     out.number("z", foe.z);
     out.whole("id", foe.id);
+    if let Some(at) = foe.stagger {
+        out.number("stagger", at);
+    }
     out.number("t", foe.t);
     out.number("appearance", foe.appearance);
     if let Some(contact) = foe.contact {
@@ -252,6 +255,7 @@ impl Run {
         }
         out.number("act", self.act);
         out.text("action", self.action.name());
+        self.blade.write(out, self.t);
         out.flag("paused", self.paused);
         out.flag("dead", self.dead);
         out.open("ammo", "{");
@@ -263,6 +267,7 @@ impl Run {
             Some(gun) => out.text("gun", gun.name()),
             None => out.null("gun"),
         }
+        self.write_armory(out);
         let me = &self.player;
         out.open("p", "{");
         for (key, value) in [

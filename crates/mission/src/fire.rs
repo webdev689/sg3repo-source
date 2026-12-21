@@ -57,7 +57,7 @@ pub fn cell_ray(store: Store, me: &Player) -> f64 {
 impl Run {
     /// Where the look meets the ground under `(x, z)`: across it, how deep along it, and how high it is there; none
     /// behind the player or too far to the side.
-    fn sight(&self, x: f64, z: f64) -> Option<(f64, f64, f64, f64)> {
+    pub(crate) fn sight(&self, x: f64, z: f64) -> Option<(f64, f64, f64, f64)> {
         let me = &self.player;
         let (dx, dz) = (x - me.x, z - me.z);
         let dist = hypot(&[dx, dz]);
@@ -145,18 +145,28 @@ impl Run {
     /// `shoot()`.
     pub(crate) fn shoot(&mut self) {
         let Some(gun) = self.gun else { return };
-        let arms = gun.arms();
+        let arms = self.arms(gun);
         let busy = matches!(self.action, Action::Throw | Action::Frag | Action::Reload | Action::Equip);
-        if busy || self.action == Action::Fire && self.act < arms.interval || self.dead {
+        if busy || self.dead {
             return;
         }
-        if self.rounds(gun).unwrap_or(0) == 0 {
-            self.command(Command::Reload);
-            return;
-        }
+        let shot = if let Some(kit) = self.equipped(gun) {
+            let Some(shot) = self.armory_round(kit) else { return };
+            Some(shot)
+        } else {
+            if self.action == Action::Fire && self.act < arms.interval {
+                return;
+            }
+            let rounds = self.rounds(gun).unwrap_or(0);
+            if rounds == 0 {
+                self.command(Command::Reload);
+                return;
+            }
+            self.load(gun, rounds - 1);
+            None
+        };
         self.pose(Action::Fire);
         self.sprint = false;
-        self.load(gun, self.rounds(gun).unwrap_or(0) - 1);
         self.sound(arms.fx);
         self.recoil = match gun {
             Gun::Gatling => 0.56,
@@ -204,30 +214,10 @@ impl Run {
             Some((_, struck)) if struck.dist != 0.0 && !struck.dist.is_nan() => struck.dist,
             _ => min(60.0, ground),
         };
-        if self.outside() && ground < dist {
-            best = None;
-            dist = ground;
-        }
-        if let Some(hit) = self.wall_hit([me.x, me.y, me.z], [sin, tan, -cos], dist) {
+        let ray = [sin, tan, -cos];
+        if let Some(hit) = self.surface_hit(ray, ground, dist) {
             best = None;
             dist = hit;
-        }
-        if !self.outside() {
-            let mut i = 0.08;
-            while i < dist {
-                let (at_x, at_z) = (me.x + sin * i, me.z - cos * i);
-                let corridor = !self.profile.drill && crate::passages::section(at_z).is_some();
-                if !corridor && at_x.abs() > half(at_z) + 0.3
-                    || at_z > if self.profile.drill { 4.9 } else { 434.9 }
-                    || at_z < -80.0 && self.door < 0.8
-                    || !corridor && me.y + tan * i > if at_z < -52.2 { 9.05 } else { 4.6 }
-                {
-                    best = None;
-                    dist = i;
-                    break;
-                }
-                i += 0.18;
-            }
         }
         let (mut x, mut y, mut z) = (me.x + dist * sin, me.y + dist * tan, me.z - dist * cos);
         let mut cell = None;
@@ -312,22 +302,108 @@ impl Run {
                 return;
             }
         };
+        if let Some(shot) = shot {
+            let Some(power) = self.armory_hit(shot, index, best.dist) else {
+                self.hit = 0.;
+                self.hit_kind = HitKind::None;
+                if let Some(trace) = &mut self.trace {
+                    trace.organic = false;
+                    trace.impact = false;
+                }
+                return;
+            };
+            let next = if gun == Gun::Dorset && self.host[index].kind != Kind::Bulwark {
+                self.follow_through(index, best.dist, ray, ground)
+            } else {
+                None
+            };
+            let dmg = crate::blade::mission_damage(&self.host[index], power);
+            self.bullet_hit(index, gun, dmg, best.part, [x, y, z]);
+            if let Some((index, struck)) = next {
+                let at = struck.point.unwrap_or([
+                    me.x + struck.dist * sin,
+                    me.y + struck.dist * tan,
+                    me.z - struck.dist * cos,
+                ]);
+                let dmg = crate::blade::mission_damage(&self.host[index], power * 0.45);
+                self.bullet_hit(index, gun, dmg, struck.part, at);
+            }
+        } else {
+            let dmg = if gun == Gun::Gatling { 1.5 } else { 2.0 };
+            self.bullet_hit(index, gun, dmg, best.part, [x, y, z]);
+        }
+    }
+
+    fn surface_hit(&self, ray: [f64; 3], ground: f64, mut dist: f64) -> Option<f64> {
+        let me = self.player;
+        let [sin, tan, dz] = ray;
+        let mut blocked = false;
+        if self.outside() && ground < dist {
+            blocked = true;
+            dist = ground;
+        }
+        if let Some(hit) = self.wall_hit([me.x, me.y, me.z], ray, dist) {
+            blocked = true;
+            dist = hit;
+        }
+        if !self.outside() {
+            let mut i = 0.08;
+            while i < dist {
+                let (at_x, at_z) = (me.x + sin * i, me.z + dz * i);
+                let corridor = !self.profile.drill && crate::passages::section(at_z).is_some();
+                if !corridor && at_x.abs() > half(at_z) + 0.3
+                    || at_z > if self.profile.drill { 4.9 } else { 434.9 }
+                    || at_z < -80.0 && self.door < 0.8
+                    || !corridor && me.y + tan * i > if at_z < -52.2 { 9.05 } else { 4.6 }
+                {
+                    blocked = true;
+                    dist = i;
+                    break;
+                }
+                i += 0.18;
+            }
+        }
+        blocked.then_some(dist)
+    }
+
+    /// A Dorset round can carry through one unarmoured target. The body behind it must actually intersect
+    /// the shot and be clear of the same terrain, cells, pods and destructible cover as the first contact.
+    fn follow_through(&self, first: usize, depth: f64, ray: [f64; 3], ground: f64) -> Option<(usize, Struck)> {
+        let (index, next) = self
+            .host
+            .iter()
+            .enumerate()
+            .filter(|(i, foe)| *i != first && foe.hp > 0. && foe.t >= 0.)
+            .filter_map(|(i, foe)| self.target(foe).map(|hit| (i, hit)))
+            .filter(|(_, hit)| hit.dist >= depth)
+            .min_by(|(_, a), (_, b)| a.dist.total_cmp(&b.dist))?;
+        let me = &self.player;
+        let blocked = next.shield
+            || self.surface_hit(ray, ground, next.dist).is_some()
+            || self.damage.nearest([me.x, me.y, me.z], ray, next.dist).is_some()
+            || self.brood.iter().any(|pod| self.target_pod(pod).is_some_and(|hit| hit.dist < next.dist))
+            || STORES.into_iter().any(|store| {
+                store.cell && store.out == self.outside() && !self.is_used(store.id) && cell_ray(store, me) < next.dist
+            });
+        (!blocked).then_some((index, next))
+    }
+
+    fn bullet_hit(&mut self, index: usize, gun: Gun, dmg: f64, part: Option<usize>, at: [f64; 3]) {
         let foe = &self.host[index];
-        let dmg = if gun == Gun::Gatling { 1.5 } else { 2.0 };
         if foe.kind == Kind::Soldier {
-            self.rifle_hit(index, gun, dmg, [x, y, z]);
+            self.rifle_hit(index, gun, dmg, at);
             return;
         }
         if foe.kind != Kind::Bulwark {
             self.panned("flesh", self.pan(foe.x, foe.z));
         }
-        if let Some(j) = best.part {
-            self.wound(index, j, dmg, [x, y, z]);
+        if let Some(j) = part {
+            self.wound(index, j, dmg, at);
         } else {
             self.host[index].hp -= dmg;
         }
         self.host[index].hurt = 0.16;
-        self.burst([x, y, z], "#e7472b", 8, 3.0);
+        self.burst(at, "#e7472b", 8, 3.0);
         if self.host[index].hp <= 0.0 {
             self.kill(index);
             self.hit_kind = HitKind::Kill;
@@ -335,7 +411,7 @@ impl Run {
     }
 
     /// A round into the Bulwark's organ `j` at `at`: its meter's trail carried on, and the organ broken at nothing.
-    fn wound(&mut self, index: usize, j: usize, dmg: f64, at: [f64; 3]) {
+    pub(crate) fn wound(&mut self, index: usize, j: usize, dmg: f64, at: [f64; 3]) {
         let (t, yaw) = (self.t, self.player.yaw);
         let foe = &mut self.host[index];
         let braced = crate::foes::braced(foe, t);

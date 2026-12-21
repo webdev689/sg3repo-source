@@ -435,7 +435,7 @@ impl Pilot {
         }
         if let Some(gun) = self.run.gun
             && self.run.action == Action::Idle
-            && self.run.rounds(gun).is_some_and(|n| n < gun.arms().mag / 2)
+            && self.run.rounds(gun).is_some_and(|n| n < self.run.arms(gun).mag / 2)
         {
             self.command(Command::Reload);
         }
