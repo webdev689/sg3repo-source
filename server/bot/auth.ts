@@ -5,6 +5,7 @@
 // to a server or a Referer), which the panel trades for a session token it sends as a bearer header. A bearer header
 // carries no ambient credential, so the panel API needs no CSRF defence.
 
+import { addressKey } from '../accounts/address.ts';
 import { recordOf, textOf } from './law/settings.ts';
 import { pkceChallenge, randomToken, sha256Hex } from './crypto.ts';
 import { type HeaderSet, fail, json, panelOrigins, readJson, redirect } from './http.ts';
@@ -47,6 +48,7 @@ export interface AuthContext {
   readonly ip: string;
 }
 
+// shortcut: counted in each isolate, not across them; a ratelimits binding, as the accounts have, once starts flood.
 const starts = new Map<string, { count: number; until: number }>();
 
 function tooManyStarts(address: string, nowS: number): boolean {
@@ -108,7 +110,7 @@ export async function startLogin(context: AuthContext, url: URL): Promise<Respon
     return redirect(back.toString());
   };
   if (!loginOn(context.vars)) return refuse('login-off');
-  if (tooManyStarts(context.ip, context.nowS)) return refuse('rate');
+  if (tooManyStarts(addressKey(context.ip), context.nowS)) return refuse('rate');
   const state = randomToken(24);
   const verifier = randomToken(48);
   await context.database
