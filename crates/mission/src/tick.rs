@@ -172,7 +172,7 @@ impl Run {
         if self.dead {
             return;
         }
-        if self.step == Step::Boss {
+        if self.stage.brood {
             self.tend_brood();
         }
         let me = &mut self.player;

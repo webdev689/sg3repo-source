@@ -117,6 +117,11 @@ impl Run {
         self.player.pitch = libm::atan2(0.5, self.near(0.0, -70.0));
     }
 
+    /// The boss has fallen: its room's door opens.
+    pub(crate) fn boss_felled(&mut self) {
+        self.enter(Step::Exit);
+    }
+
     /// The heavy weapon's drop is called: it is on its way down.
     pub(crate) fn heavy_called(&mut self) {
         self.enter(Step::Inbound);
