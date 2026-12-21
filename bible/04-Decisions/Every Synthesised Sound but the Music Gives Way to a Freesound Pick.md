@@ -7,11 +7,17 @@ status: in force
 
 > "I want to do a comprehensive sound pass. Replace any and all procedural audio (besides music) with freesound picks"
 
+Told that the characters' voices, and Venn saying the player's callsign, are made by code too, and that Freesound
+cannot supply a spoken callsign, and asked whether they should stay as they are in this pass, the owner:
+
+> "Keep the voices"
+
 ## What it settles
 
 - Each sound the game plays that code made, and no microphone recorded, is replaced by a Freesound recording.
 - The owner picks each one, as before ([[Picking Sounds on Freesound]]).
 - The music stays as it is composed.
+- The characters' voices and the spoken callsign stay as they are in this pass.
 - It takes the place of the owner's earlier "keep" for the synthesised sounds alone. A take cut from a Freesound
   recording is a recording already, and stays.
 
