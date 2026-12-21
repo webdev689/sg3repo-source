@@ -46,6 +46,15 @@ session's start reads them from GitHub, and each one's detail stays in it.
   rolled weapons and live perks, so the buffs show none in play; Union, feats and Commander XP are deferred. The
   mission's WebAssembly is built for size to stay in its budget, which makes a campaign run about 12% slower
   (measured offline). Checked on four screens headless; not yet on a real phone.
+- **ChatGPT's Iron Vow bridge, galaxy map and Sol Court HUD are in** ([[The Hollow Orbit's Parts]],
+  [[Sol Court Market Walk]]): the Iron Vow has its round bridge, with four transmat pads under the windows. Standing
+  at the front of the glass table and facing it, a tap, E, M or the pad's A opens the Galactic Conquest chart, and the
+  camera moves into it and back. Sol Court uses the combat HUD's compass and controls, with Tab to choose a
+  destination. Pause shows Settings alone in the intro, adds Commander and Social in the city and on the vessel, and
+  shows Starfarer only on a deployment. The Orbitals menu draws the Gatling from its inventory art. The chart's
+  faction control, Lattice activity, travel and deployment still need the room. The deploy bakes the bridge and chart
+  from the Keel Yard and Conquest v3 packs ([[Checking the Stargrim Builds]]), rebuilt byte for byte offline. Checked
+  on four screens headless; the bridge and chart not walked here, nor on a real device.
 
 - **The workflow from now on**: the owner builds in ChatGPT and sends its pull requests over, and Claude integrates each
   ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[Integrating a ChatGPT Pull Request]]), settling where
