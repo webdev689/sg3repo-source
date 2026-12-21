@@ -4,35 +4,9 @@ import type { Clip, Firearm } from './firearmAtlas.ts';
 import type { ArmoryState } from '../../platform/armory.ts';
 import type { WeaponState } from './guns.ts';
 import { guns } from './guns.ts';
+import { handguns } from './handgunKick.ts';
 
 type Point = [number, number];
-type Handgun = { tip: Point; bore: number; mark: number; lift: number };
-export const handguns: Record<string, Handgun> = {
-  Carmine: { tip: [110, 61], bore: 72, mark: 62, lift: 21 },
-  Undertow: { tip: [108, 61], bore: 73, mark: 64, lift: 18 },
-  Equinox: { tip: [106, 59], bore: 74, mark: 64, lift: 18 },
-  Marshal: { tip: [108, 60], bore: 76, mark: 62, lift: 25 },
-};
-
-// HandgunSprites/Source/catalog.cjs and track.cjs, indexed by the fire cel.
-// Keep the original travel but start at each R5 muzzle instead of (115, 62).
-const recoil = [0.15, 0.66, 1, 0.95, 0.79, 0.56, 0.33, 0.13, -0.045, -0.061, -0.012, 0];
-export const rear = { x: 141, y: 73 };
-function readyArc(gun: Handgun, k: number) {
-  const x = Math.round(3 * k),
-    y = Math.round(-4 * k);
-  const tipX = gun.tip[0] + Math.round(2 * k),
-    tipY = gun.tip[1] + Math.round(-gun.lift * k + y * 0.56);
-  if (!x && !y && tipX === gun.tip[0] && tipY === gun.tip[1]) return;
-  // Map the rear-to-muzzle vector onto the two animated endpoints with
-  // one rotation and uniform scale. Both palms and the flash stay joined.
-  const u = gun.tip[0] - rear.x,
-    v = gun.tip[1] - rear.y;
-  const p = tipX - rear.x - x,
-    q = tipY - rear.y - y;
-  const lengthSq = u * u + v * v;
-  return { x, y, a: (u * p + v * q) / lengthSq, b: (u * q - v * p) / lengthSq, tipX, tipY };
-}
 const idle = {
   ms: [360, 290, 320, 350, 330, 300],
   total: 1950,
@@ -104,11 +78,7 @@ export function firing(s: WeaponState, v: Firearm) {
   const shape = handguns[weapon];
   const moving = active && !loading;
   const tick = frame(aim ? v.aim : v.fire, phase);
-  const k = shape && moving ? (recoil[tick] ?? 0) : 0;
-  // R5 already lifts the aimed cel by two pixels and the Marshal's front
-  // blade by another two. Apply just the remaining travel to the whole cel.
-  const baked = aim ? Math.round(2 * k) * (weapon === 'Marshal' ? 2 : 1) : 0;
-  const aimRise = aim && !s.steady ? Math.round(7 * k) : baked;
+  const pose = moving && shape ? (aim ? shape.aim : shape.ready)[tick] : undefined;
   const capacity = arm?.mag ?? gun.mag;
   const rounds = arm?.rounds ?? s.ammo ?? capacity;
   const fresh = arm?.loadedRounds ?? capacity;
@@ -126,9 +96,8 @@ export function firing(s: WeaponState, v: Firearm) {
     capacity,
     fill: rounds / capacity,
     refill: fresh / capacity,
-    aimRise,
-    aimOffset: baked - aimRise,
-    arc: shape && !aim && k && !s.steady ? readyArc(shape, k) : undefined,
+    baked: pose?.baked ?? 0,
+    arc: s.steady ? undefined : pose?.arc,
   };
 }
 export type Firing = ReturnType<typeof firing>;
@@ -136,8 +105,9 @@ export type Firing = ReturnType<typeof firing>;
 export function handgunPort(f: Firing): Point | undefined {
   const gun = handguns[f.weapon];
   if (!gun) return;
-  if (f.aim) return [96, gun.bore - f.aimRise];
-  return [(f.arc?.tipX ?? gun.tip[0]) + f.dx, (f.arc?.tipY ?? gun.tip[1]) + f.dy];
+  if (f.aim) return f.arc?.port ?? [96, gun.bore - f.baked];
+  const [x, y] = f.arc?.port ?? gun.tip;
+  return [x + f.dx, y + f.dy];
 }
 
 // Barrel registration in the 192 × 108 R5 cels. The projectile starts just

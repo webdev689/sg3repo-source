@@ -1,6 +1,7 @@
 // Use the authored exposure at the room's shot age. Hands and receiver already contain
 // recoilPx. Only the world takes sceneOffset and the firing impulse from the range.
-import { equip, handguns } from './firearmMotion.ts';
+import { equip } from './firearmMotion.ts';
+import { handguns } from './handgunKick.ts';
 import { guns, type WeaponState } from './guns.ts';
 import type { Particle, Trace } from '../run.ts';
 import { cycle, frame, ports } from './pose.ts';

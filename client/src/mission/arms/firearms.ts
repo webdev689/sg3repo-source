@@ -1,8 +1,9 @@
 // Armory v13 R5's native firearm adapter, drawn on the mission worker's
 // existing 2D layer. The room supplies the firing, ammo and reload clocks.
 import { atlas, lookup, pages, selectView, type Tile, type Firearm } from './firearmAtlas.ts';
-import { equip, firing, frame, rear, type Firing } from './firearmMotion.ts';
+import { equip, firing, frame, type Firing } from './firearmMotion.ts';
 import { guns, type WeaponState } from './guns.ts';
+import { gripPin, breech, handguns } from './handgunKick.ts';
 import { grip } from './traversal.ts';
 export { firearmIcon } from './firearmAtlas.ts';
 
@@ -101,7 +102,7 @@ function local(ctx: Context, v: Firearm, hand: number, f: Firing) {
   }
 }
 
-function padding(g: Context, source: Firearm, hand: number) {
+function cuff(g: Context, source: Firearm, hand: number) {
   // The paired grip supplies eight extra rows. Only the buried cuff hem
   // continues farther down the diagonal. Never flex the visible wrist.
   g.save();
@@ -114,6 +115,8 @@ function padding(g: Context, source: Firearm, hand: number) {
 }
 
 let plate: Context | undefined;
+let support: Context | undefined;
+
 export function paintFirearm(ctx: Context, v: Firearm, hand: number, f: Firing) {
   if (!plate) plate = new OffscreenCanvas(192, 136).getContext('2d')!;
   const g = plate;
@@ -121,16 +124,36 @@ export function paintFirearm(ctx: Context, v: Firearm, hand: number, f: Firing) 
   g.clearRect(0, 0, 192, g.canvas.height);
   local(g, v, hand, f);
   if (!f.arc) {
-    ctx.drawImage(g.canvas, 0, 0, 192, 108, 0, f.aimOffset, 192, 108);
-    // Continue the buried cuff down to the screen edge as the sight rises.
-    if (f.aimOffset < 0) ctx.drawImage(g.canvas, 0, 107, 192, 1, 0, 108 + f.aimOffset, 192, -f.aimOffset);
-  } else {
-    padding(g, v, hand);
-    const { a, b, x, y } = f.arc;
-    ctx.translate(rear.x + 0.5 + f.dx + x, rear.y + 0.5 + f.dy + y);
-    ctx.transform(a, b, -b, a, 0, 0);
-    ctx.drawImage(g.canvas, -rear.x - 0.5, -rear.y - 0.5);
+    ctx.drawImage(g.canvas, 0, 0, 192, 108, 0, 0, 192, 108);
+    return;
   }
+  const { a, b, x, y, barrel } = f.arc;
+  ctx.transform(a, b, -b, a, x + 0.5 + (barrel ? f.dx : 0), y + 0.5 + (barrel ? f.dy : 0));
+  if (!barrel) {
+    ctx.drawImage(g.canvas, -96.5, -handguns[f.weapon]!.mark - 0.5 + f.baked);
+    return;
+  }
+  // Tone 01 shares the exact hand outline with all six other variants,
+  // including the bionic grip baked into the body. Take only its alpha.
+  if (!support) support = new OffscreenCanvas(192, g.canvas.height).getContext('2d')!;
+  const palm = support;
+  palm.clearRect(0, 0, 192, palm.canvas.height);
+  palm.drawImage(g.canvas, 0, 0);
+  palm.globalCompositeOperation = 'destination-in';
+  part(palm, v.hands![0]!.held);
+  palm.globalCompositeOperation = 'source-over';
+  cuff(palm, v, hand);
+  g.globalCompositeOperation = 'destination-out';
+  part(g, v.hands![0]!.held);
+  g.globalCompositeOperation = 'source-over';
+  ctx.translate(-gripPin.x - 0.5, -gripPin.y - 0.5);
+  ctx.drawImage(palm.canvas, 0, 0);
+  // Both receiver pieces share the same edge and vertical axis. The
+  // forward cel includes its own flash, so the port moves with the art.
+  ctx.drawImage(g.canvas, breech, 0, 192 - breech, 108, breech, 0, 192 - breech, 108);
+  ctx.translate(breech, 0);
+  ctx.transform(barrel.along, barrel.across, 0, 1, 0, 0);
+  ctx.drawImage(g.canvas, 0, 0, breech, 108, -breech, 0, breech, 108);
 }
 
 // The native Raise and Lower offsets also surround grenade, beacon and

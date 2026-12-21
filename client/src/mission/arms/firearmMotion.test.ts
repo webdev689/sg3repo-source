@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { viewKey, type ArmoryState } from '../../platform/armory.ts';
 import { pagesFor, prepareView, type Firearm, type GunAtlas, type Tile } from './firearmAtlas.ts';
-import { clock, firearmPort, firing, frame, handgunPort, handguns } from './firearmMotion.ts';
+import { clock, firearmPort, firing, frame, handgunPort } from './firearmMotion.ts';
+import { breech, gripPin, handguns } from './handgunKick.ts';
 import { beltKey } from './firearms.ts';
 import { ironView } from './kick.ts';
 
@@ -52,45 +53,62 @@ test('the first exposed flash survives a burst, and the clip finishes by the nex
   assert.equal(clock(24, clip, 25, 500).phase, 49);
 });
 
-test('the first sprite kick tracks both endpoints and the front sight over all twelve exposures', () => {
+test('Sidearms firing follows the original bore, wrist and front iron at 40 ms and recovers on both cadences', () => {
   const view = emptyView();
-  // Native per-frame travel sampled from the original HandgunSprites track.
-  const middle = [3, 14, 20, 19, 16, 11, 6, 3, -1, -1, 0, 0];
-  const lift: Record<string, number[]> = {
-    Carmine: [4, 16, 23, 22, 18, 13, 7, 3, -1, -1, 0, 0],
-    Undertow: middle,
-    Equinox: middle,
-    Marshal: [4, 18, 27, 26, 21, 15, 9, 4, -1, -2, 0, 0],
-  };
-  const back = [0, 2, 3, 3, 2, 2, 1, 0, 0, 0, 0, 0];
-  const rise = [1, 3, 4, 4, 3, 2, 1, 1, 0, 0, 0, 0];
-  const travel = [0, 1, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0];
-  const sight = [1, 5, 7, 7, 6, 4, 2, 1, 0, 0, 0, 0];
-  for (const [weapon, heights] of Object.entries(lift)) {
-    const { tip, bore } = handguns[weapon]!;
-    let elapsed = 0;
-    for (const [index, duration] of view.fire.ms.entries()) {
-      const armory = { ...arm, weapon, shot: elapsed / 1000 };
-      const ready = firing({ ...state, armory }, view);
-      const { x, y, a, b } = ready.arc ?? { x: 0, y: 0, a: 1, b: 0 };
-      assert.ok(x === back[index]);
-      assert.ok(y === -rise[index]!);
-      const port = handgunPort(ready)!;
-      assert.deepEqual(port, [tip[0] + travel[index]!, tip[1] - heights[index]!]);
-      const u = tip[0] - 141,
-        v = tip[1] - 73;
-      assert.ok(Math.abs(141 + x + u * a - v * b - port[0]) < 1e-6);
-      assert.ok(Math.abs(73 + y + u * b + v * a - port[1]) < 1e-6);
-      const ads = firing({ ...state, armory, aim: 1 }, view);
-      const baked = travel[index]! * (weapon === 'Marshal' ? 2 : 1);
-      assert.equal(ads.aimOffset, baked - sight[index]!);
-      assert.deepEqual(handgunPort(ads), [96, bore - sight[index]!]);
-      elapsed += duration;
+  // Delta in pixels on the 192 x 108 camera. Samples from the original
+  // Sidearms/Source/pose.cjs and the iron cap from model.cjs, before R5.
+  const peaks = [
+    ['Carmine', 0.684, -17.532, -4.095, -10.534],
+    ['Undertow', 0.507, -15.483, -4.093, -10.454],
+    ['Equinox', 0.243, -15.578, -4.091, -10.387],
+    ['Marshal', 0.243, -21.113, -5.304, -10.446],
+  ] as const;
+  const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 0.001);
+  for (const [weapon, dx, dy, frontX, frontY] of peaks) {
+    const { tip, mark, bore } = handguns[weapon]!;
+    for (const interval of [0.4, 0.6]) {
+      let elapsed = 0;
+      for (const [index, duration] of view.fire.ms.entries()) {
+        const armory = { ...arm, weapon, interval, shot: elapsed / 1000 };
+        const ready = firing({ ...state, armory }, view);
+        const ads = firing({ ...state, armory, aim: 1 }, view);
+        const [x, y] = handgunPort(ready)!;
+        const [ax, ay] = handgunPort(ads)!;
+        if (index === 11) {
+          assert.equal(ready.arc, undefined);
+          assert.equal(ads.arc, undefined);
+          assert.deepEqual([x, y], tip);
+          assert.deepEqual([ax, ay], [96, bore]);
+        } else {
+          const r = ready.arc!,
+            sight = ads.arc!;
+          // Check the renderer and game trace against the same pin at
+          // each exposure, including the negative settling stroke.
+          const span = tip[0] + 0.5 - breech;
+          const u = breech - 0.5 - gripPin.x + span * r.barrel!.along;
+          const v = tip[1] - gripPin.y + span * r.barrel!.across;
+          close(r.x + r.a * u - r.b * v, x);
+          close(r.y + r.b * u + r.a * v, y);
+          close(sight.x - sight.b * (bore - mark), ax);
+          close(sight.y + sight.a * (bore - mark), ay);
+          if (elapsed === 40) {
+            close(x - tip[0], dx);
+            close(y - tip[1], dy);
+            close(r.x - gripPin.x, 5.606);
+            close(r.y - gripPin.y, -0.333);
+            close(sight.x - 96, frontX);
+            close(sight.y - mark, frontY);
+            assert.equal(ads.baked, weapon === 'Marshal' ? 4 : 2);
+          } else if (index === 9) {
+            assert.ok(y > tip[1] && sight.y > mark);
+          }
+        }
+        elapsed += duration;
+      }
     }
   }
   assert.equal(firing({ ...state, steady: true }, view).arc, undefined);
-  assert.equal(firing({ ...state, steady: true, aim: 1 }, view).aimOffset, 0);
-  assert.equal(firing({ ...state, armory: { ...arm, shot: 0.35 } }, view).arc, undefined);
+  assert.equal(firing({ ...state, steady: true, aim: 1 }, view).arc, undefined);
 });
 
 test('all four handguns align the resting iron sights with the central ray', () => {
