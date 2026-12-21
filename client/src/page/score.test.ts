@@ -5,7 +5,7 @@ import { AudioBank, loadEarly } from './audioBank.ts';
 import { Score } from './score.ts';
 import { wire } from './scoreMixer.ts';
 import { manifest, mix, studio } from './scoreForTests.ts';
-import { EFFECTS_LIFT, FIGHT_LEVEL, RELOAD_LEVEL, STEP_LEVEL, TRIM } from './scoreTables.ts';
+import { BAR, EFFECTS_LIFT, FIGHT_LEVEL, RELOAD_LEVEL, STEP_LEVEL, TRIM } from './scoreTables.ts';
 
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 
@@ -373,6 +373,33 @@ test('slow percussion joins a running pair in phase, then cannot leak into a ski
       assert.equal(score.state().layers, 2);
     }
   }
+});
+
+test('after a skirmish the sky starts over on the battle’s bar line, and a new fight before it rejoins in time', async () => {
+  const { audio, context, load, voices } = studio();
+  const score = new Score(load);
+  score.unlock(audio);
+  score.cue('siege');
+  await score.ready();
+  const first = voices.find((voice) => voice.buffer?.file === 'audio-v3/battle')!.startTime!;
+  context.currentTime += 3;
+  let before = voices.length;
+  score.cue('sky');
+  await score.ready();
+  const sky = voices.slice(before).find((voice) => voice.buffer?.file === 'audio-v3/theme-sky')!;
+  assert.equal(sky.offset, 0);
+  assert.ok(Math.abs(sky.startTime! - (first + 2 * BAR)) < 1e-9, `${sky.startTime} after ${first}`);
+  context.currentTime += 0.5;
+  before = voices.length;
+  score.cue('siege');
+  await score.ready();
+  for (const voice of voices.slice(before)) {
+    if (!/battle|drill/.test(voice.buffer!.file)) continue;
+    assert.ok(voice.offset! >= 0, `${voice.buffer!.file} from ${voice.offset}`);
+    const beat = (voice.startTime! - voice.offset! - first) / BAR;
+    assert.ok(Math.abs(beat - Math.round(beat)) < 1e-6, `${voice.buffer!.file} is ${beat} bars in`);
+  }
+  assert.equal(score.state().error, '');
 });
 
 test('an interrupted suspend resolves to the most recent pause state', async () => {
