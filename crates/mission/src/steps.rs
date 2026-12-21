@@ -10,6 +10,11 @@ use crate::run::Run;
 use crate::tables::{FACTION_KEYS, Gun, Kind, LOOK_OPTIONS, Step};
 use alloc::borrow::ToOwned;
 
+/// Where a run starts: the title.
+pub(crate) const START: Step = Step::Title;
+/// Where a death returns the player before the first checkpoint: the search.
+pub(crate) const FIRST_RESPAWN: Step = Step::Search;
+
 impl Run {
     /// `mount(file, step)`: a fresh run of `profile` at `step`, as the shell makes one. The settings, the saved file,
     /// the generators and the events not yet drained carry over.
@@ -115,7 +120,16 @@ impl Run {
     /// `enter(next)`.
     pub fn enter(&mut self, next: Step) {
         let prev = self.step;
-        self.loot.enter(prev, next, self.n);
+        // The first two scouts carry over from Search into Breach. A Breach
+        // checkpoint recreates both in the same first group of four vent runners.
+        // A continuous approach already spawned the perimeter during Emerge.
+        // A direct Pad resume spawns it here. Both must use the same slots.
+        if matches!(next, Step::Survivors | Step::Vault | Step::Emerge) || next == Step::Pad && prev != Step::Emerge {
+            self.loot.recount(self.n);
+        }
+        if matches!(next, Step::Throw | Step::Emerge | Step::Transit | Step::Orbit) {
+            self.loot.clear();
+        }
         if !next.manual() {
             self.cancel_burst();
             self.blade = crate::blade::Blade::default();
@@ -127,6 +141,7 @@ impl Run {
             self.support.supplies = None;
         }
         self.step = next;
+        self.stage = next.stage();
         self.rescue = (next == Step::Search && !self.profile.practice && !self.profile.drill)
             .then(|| crate::rescue::Rescue::start(self.profile.rescue_done));
         self.age = 0.0;

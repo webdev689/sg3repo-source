@@ -3,6 +3,8 @@
 //! Bulwark's organs (`Hostiles.points`, `aspect`, `foot`), the look's bounds (`Crew.options`), the fallen team and the
 //! stores. Each value is the reference's literal, so it reads to the same bits.
 
+use crate::stage::Stage;
+
 /// The mission's 28 steps, in the order logic.js's `phases` lists them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Step {
@@ -181,6 +183,32 @@ impl Step {
     #[must_use]
     pub const fn outside(self) -> bool {
         matches!(self, Self::Emerge | Self::Pad | Self::Siege | Self::Strafe | Self::Extract | Self::Transit)
+    }
+
+    /// What the step asks of the shared systems.
+    #[must_use]
+    pub const fn stage(self) -> Stage {
+        Stage {
+            play: self.manual(),
+            combat: self.combat(),
+            frags: self.frag(),
+            outside: self.outside(),
+            aboard: matches!(self, Self::Orbit),
+            // The boss room's door is opening behind the player.
+            spares_player: matches!(self, Self::Exit),
+            // The first scouts of the breach each leave the item that teaches it.
+            set_drops: if matches!(self, Self::Breach) { &[(0, 0), (4, 2), (5, 1)] } else { &[] },
+            heavy: matches!(self, Self::Throw),
+            heavy_inbound: matches!(self, Self::Inbound),
+            heavy_landed: matches!(self, Self::Heavy),
+            field_support: matches!(self, Self::Pad | Self::Siege),
+            relay: matches!(self, Self::Breach),
+            keep_ordnance: matches!(self, Self::Throw | Self::Breach),
+            strafe: matches!(self, Self::Strafe),
+            stand_down: matches!(self, Self::Extract),
+            brood: matches!(self, Self::Boss),
+            in_person: matches!(self, Self::Meeting),
+        }
     }
 }
 

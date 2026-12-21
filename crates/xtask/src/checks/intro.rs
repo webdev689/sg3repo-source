@@ -8,18 +8,24 @@ use super::Problem;
 use super::size::is_test_file;
 use std::collections::BTreeMap;
 
-/// The intro's own files: the table of its steps, its script, the scripted pilot that flies it, and the sound of its
-/// opening flight over Raum.
-const INTRO: [&str; 5] = [
+/// The intro's own files: the table of its steps and its script, its map (the wreck's walls and passages), its
+/// objectives (the buses, the recorders and the relays), its scripted fights and rescue (the first contact and the
+/// first recovery), the scripted pilot that flies it, and the sound of its opening flight over Raum.
+const INTRO: [&str; 10] = [
     "crates/mission/src/tables.rs",
     "crates/mission/src/steps.rs",
+    "crates/mission/src/maze.rs",
+    "crates/mission/src/passages.rs",
+    "crates/mission/src/route.rs",
+    "crates/mission/src/contact.rs",
+    "crates/mission/src/rescue.rs",
     "crates/mission/src/agreement.rs",
     "client/src/rules/mission.ts",
     "client/src/game/surveyTrack.ts",
 ];
 
 /// Every shared file that asked for the intro's steps when the rule came in, and how many times.
-const TIED: [(&str, usize); 77] = [
+const TIED: [(&str, usize); 66] = [
     ("client/src/game/controls.ts", 11),
     ("client/src/game/fallTrack.ts", 1),
     ("client/src/game/game.ts", 4),
@@ -74,34 +80,23 @@ const TIED: [(&str, usize); 77] = [
     ("client/src/page/menuPauseText.ts", 21),
     ("client/src/page/pauseInventory.ts", 8),
     ("client/src/platform/panthers.ts", 4),
-    ("crates/mission/src/armory/tests.rs", 4),
-    ("crates/mission/src/blade/tests.rs", 2),
     ("crates/mission/src/brood.rs", 1),
     ("crates/mission/src/commands.rs", 16),
-    ("crates/mission/src/contact.rs", 7),
-    ("crates/mission/src/destruction.rs", 1),
     ("crates/mission/src/faction.rs", 2),
     ("crates/mission/src/faction/movement.rs", 3),
     ("crates/mission/src/foes.rs", 4),
     ("crates/mission/src/foes/routing.rs", 2),
     ("crates/mission/src/frag.rs", 2),
-    ("crates/mission/src/loot.rs", 9),
-    ("crates/mission/src/loot/roll.rs", 7),
-    ("crates/mission/src/loot/tests.rs", 18),
-    ("crates/mission/src/maze.rs", 8),
-    ("crates/mission/src/passages.rs", 1),
     ("crates/mission/src/profile.rs", 6),
-    ("crates/mission/src/rescue.rs", 1),
-    ("crates/mission/src/route.rs", 16),
-    ("crates/mission/src/run.rs", 7),
+    ("crates/mission/src/run.rs", 5),
     ("crates/mission/src/support.rs", 11),
-    ("crates/mission/src/tick.rs", 41),
+    ("crates/mission/src/tick.rs", 40),
     ("crates/mission/src/traversal.rs", 2),
 ];
 
-/// The files this check reads: the rules and the page, less their tests.
+/// The files this check reads: the rules and the page, less their tests, which may play the intro.
 pub fn reads(path: &str) -> bool {
-    let rules = path.starts_with("crates/mission/src/") && path.ends_with(".rs");
+    let rules = path.starts_with("crates/mission/src/") && path.ends_with(".rs") && !path.ends_with("/tests.rs");
     let page = path.starts_with("client/src/") && path.ends_with(".ts");
     (rules || page) && !is_test_file(path)
 }
@@ -130,7 +125,9 @@ fn steps_after(text: &str, open: &str, close: char) -> usize {
 /// How many times a file asks which of the intro's steps the run is at.
 pub fn ties(path: &str, text: &str) -> usize {
     if path.ends_with(".rs") {
-        return words(text, "Step::").count();
+        // A file's own tests follow its code.
+        let code = text.split("#[cfg(test)]").next().unwrap_or(text);
+        return words(code, "Step::").count();
     }
     let compared = words(text, "step === '").count() + words(text, "step !== '").count();
     compared + steps_after(text, "includes(", ')') + steps_after(text, "[", ']')

@@ -9,7 +9,7 @@ use crate::Run;
 use crate::haul::SLOTS;
 use crate::json::Writer;
 use crate::maths::{hypot, max};
-use crate::tables::{Kind as Enemy, STORES, Step};
+use crate::tables::{Kind as Enemy, STORES};
 use alloc::vec::Vec;
 
 /// Flight and bounce finish before collection. Kept in sync with the world drawing.
@@ -79,18 +79,15 @@ pub(crate) struct Field {
 }
 
 impl Field {
-    pub(crate) fn enter(&mut self, prev: Step, next: Step, spawned: u32) {
-        // The first two scouts carry over from Search into Breach. A Breach
-        // checkpoint recreates both in the same first group of four vent runners.
-        // A continuous approach already spawned the perimeter during Emerge.
-        // A direct Pad resume spawns it here. Both must use the same slots.
-        if matches!(next, Step::Survivors | Step::Vault | Step::Emerge) || next == Step::Pad && prev != Step::Emerge {
-            self.offset = spawned;
-        }
-        if matches!(next, Step::Throw | Step::Emerge | Step::Transit | Step::Orbit) {
-            self.drops.clear();
-            self.receipts.clear();
-        }
+    /// Counts the enemies' reward slots from those `spawned` so far: a checkpoint's own count begins.
+    pub(crate) fn recount(&mut self, spawned: u32) {
+        self.offset = spawned;
+    }
+
+    /// Clears the drops on the ground and the receipts not yet shown.
+    pub(crate) fn clear(&mut self) {
+        self.drops.clear();
+        self.receipts.clear();
     }
 
     fn receipt(&mut self, mut item: Item, at: f64) {
@@ -155,7 +152,7 @@ impl Run {
         let Some(sequence) = foe.id.checked_sub(self.loot.offset + 1).filter(|&n| n < SLOTS / 4) else { return };
         let base = chapter * SLOTS + sequence * 4;
         let from = [foe.x, foe.z];
-        for item in roll::items(&self.profile.alias, self.step, base, foe.kind).into_iter().flatten() {
+        for item in roll::items(&self.profile.alias, self.stage.set_drops, base, foe.kind).into_iter().flatten() {
             if self.loot.drops.len() >= MAX_DROPS || self.profile.claimed(item.id) {
                 continue;
             }

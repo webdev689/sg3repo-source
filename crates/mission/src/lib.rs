@@ -35,6 +35,7 @@ pub mod profile;
 pub mod rescue;
 pub mod route;
 pub mod run;
+pub mod stage;
 mod state;
 mod steps;
 pub mod support;

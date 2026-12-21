@@ -1,6 +1,6 @@
 use super::*;
 use crate::json::{Value, parse};
-use crate::tables::Gun;
+use crate::tables::{Gun, Step};
 use crate::{Act, Event, Input, Options, Profile};
 
 fn campaign(step: Step) -> Run {
@@ -247,7 +247,7 @@ fn all_sixty_eight_dorset_slots_keep_their_pre_relay_rolls() {
     for slot in 0..68 {
         let old = if heavy.contains(&slot) { Enemy::Husk } else { Enemy::Skitter };
         for name in ["Pilot", "Mara", "Kestrel", "Raum"] {
-            let payout = |enemy| roll::items(name, Step::Pad, 4 * slot, enemy);
+            let payout = |enemy| roll::items(name, Step::Pad.stage().set_drops, 4 * slot, enemy);
             assert_eq!(payout(Enemy::Soldier), payout(old), "{name} at slot {slot}");
         }
     }
