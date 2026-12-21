@@ -1,3 +1,4 @@
+import { carriedItem } from './itemInspection.ts';
 // A pause reads the current run. The grid shows the field pack on foot and the
 // secured stacks aboard Iron Vow. Quantities stay in the mission's two ledgers.
 import {
@@ -34,6 +35,7 @@ export function recovered(balance: LootBalance, secured: boolean): Item[] {
     const pips = gear ? '<i></i>'.repeat(tier + 1) : '';
     entries.push({
       id: 'Loot' + kind + tier,
+      ...(!secured && { inspection: carriedItem(kind, count, gear ? tier : undefined) }),
       name: gear ? lootTier(tier) + ' ' + group : group,
       group,
       label,

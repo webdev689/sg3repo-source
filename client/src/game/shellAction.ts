@@ -88,7 +88,7 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     out.menus({ kind: 'announce', text: steel ? 'Bionic hand.' : 'Human hand.' });
     return;
   }
-  if (key === 'e' && run.step === 'orbit' && profile?.cleared && !profile.practice && out.land) return out.land();
+  if (key === 'e' && run.step === 'orbit') return;
   if (key === 'e' && dialogue.replay(run)) return;
   if (key === 'b' || key === 'z' || key === 'heavy' || key === 'l' || key === 'n') {
     if (!bladeAvailable(run)) return;

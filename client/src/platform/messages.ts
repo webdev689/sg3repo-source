@@ -2,6 +2,7 @@ import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
 import type { CommanderProgress } from './commanderCareer.ts';
 import type { Answered, Asked } from './call.ts';
 import type { DesktopAsk } from './desktop.ts';
+import type { EnvoyMenu } from './envoys.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
 import type { SocialSnapshot } from './social.ts';
@@ -321,6 +322,7 @@ export type Loading =
 
 /** What the player chose in a menu, sent as the menu's control is used. */
 export type Choice =
+  | { readonly kind: 'envoy'; readonly action: 'leave' | 'next' }
   | { readonly kind: 'armory'; readonly selection: ArmoryChoice }
   /** A menu's button was pressed: its click is heard, before what it chose. */
   | { readonly kind: 'click' }
@@ -383,6 +385,7 @@ export type ToGame =
 
 /** What the game tells the page's menus and the stage around them. */
 export type MenuSaid =
+  | { readonly kind: 'envoy'; readonly data: EnvoyMenu | null }
   /** Opens `menu`, in place of any open, with the settings as the game has them; null closes the menu. */
   | { readonly kind: 'menu'; readonly menu: Menu | null; readonly prefs: Prefs }
   /** The recruit's portrait as the game last painted it, for the open menu's picture. */

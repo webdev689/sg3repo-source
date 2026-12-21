@@ -85,8 +85,17 @@ function pump(mesh: DistrictMesh, side: number, z: number) {
 // Alternating berths. Split canvas stripes and diagonal outriggers frame
 // a recessed counter, stocked with drums and stacks of boxed fittings.
 function shed(mesh: DistrictMesh, side: number, z: number, paint: string) {
-  solid(mesh, 9.48 * side, z, 2.7, 6.6, 7.84, slate);
-  mesh.box(8.13 * side, 2.36, z, 0.22, 4.44, 7.18, ink);
+  // Double-sided quay stalls. The walk overlooks the loading hatches
+  // through the back of each counter and the lit pipe racks beyond.
+  solid(mesh, 9.48 * side, z, 2.7, 0.94, 7.84, slate);
+  mesh.box(9.48 * side, 0.98, z, 2.75, 0.09, 7.84, steel, metal);
+  mesh.box(9.48 * side, 5.25, z, 2.7, 2.7, 7.84, slate);
+  for (const end of [-3.68, 3.68]) {
+    mesh.box(9.48 * side, 2.46, z + end, 2.7, 3.22, 0.32, ink);
+    mesh.box(10.85 * side, 2.46, z + end, 0.12, 3.28, 0.12, brass, metal);
+  }
+  mesh.box(10.82 * side, 4.04, z, 0.21, 0.12, 6.52, frost, glow);
+  mesh.box(8.13 * side, 4.23, z, 0.22, 0.79, 7.18, ink);
   mesh.box(8.04 * side, 3.96, z, 0.19, 0.31, 6.52, frost, glow);
   mesh.box(8.04 * side, 5.42, z, 0.34, 1.64, 7.5, paint);
   mesh.box(8.67 * side, 6.67, z, 4.03, 0.38, 8, ink);
@@ -253,70 +262,101 @@ function weighHouse(mesh: DistrictMesh) {
   mesh.lamp(5.45, 2.73, z, 6, '#ffc378', 1.41);
 }
 
+// A return manifold opposite the last pump leaves the centre of the quay
+// open. The main comes down into the island behind the operating wheels.
+function manifold(mesh: DistrictMesh) {
+  const x = 4.47,
+    z = 34.63;
+  solid(mesh, x, z, 2.58, 0.65, 1.2, ink);
+  mesh.box(x, 0.68, z, 2.59, 0.08, 1.21, brass, metal);
+  mesh.tube([x - 1.05, 1.43, z], [x + 1.05, 1.43, z], 0.32, cobalt, metal, 12);
+  for (const side of sides) {
+    const riser = x + side * 0.85;
+    mesh.tube([riser, 0.7, z], [riser, 6.52, z], 0.21, slate, metal, 10);
+    mesh.tube([riser, 6.28, z], [riser, 6.72, z], 0.33, brass, metal, 10);
+    for (const y of [1.06, 1.76, 3.28, 4.93]) mesh.tube([riser, y, z], [riser, y + 0.14, z], 0.26, brass, metal, 10);
+    const valve = x + side * 0.53;
+    mesh.tube([valve, 1.43, z], [valve, 1.43, z - 0.41], 0.23, steel, metal, 8);
+    handwheel(mesh, valve, 1.43, z - 0.54);
+    mesh.box(riser, 4.01, z - 0.2, 0.16, 1.54, 0.11, ink);
+    mesh.box(riser, 4.13, z - 0.26, 0.08, 1.17, 0.04, frost, glow);
+  }
+  mesh.tube([x - 0.85, 6.52, z], [x + 0.85, 6.52, z], 0.19, slate, metal, 10);
+  mesh.box(x, 2.49, z - 0.22, 2.29, 0.64, 0.29, ink);
+  mesh.sign(x, 2.49, z - 0.38, 1.96, 0.38, 'MANIFOLD', frost);
+  mesh.box(x, 2.93, z, 2.6, 0.16, 1.21, cobalt);
+  mesh.box(x, 2.83, z - 0.54, 2.45, 0.07, 0.08, brass, glow);
+}
+
+// Pressure columns at the two corners of the exchange handle the return
+// lines. The narrow cabinets under them also close both service alleys.
+function receiver(mesh: DistrictMesh, side: number) {
+  const x = 9.61 * side;
+  solid(mesh, x, 41.86, 2.51, 1.13, 11.86, slate);
+  still(mesh, x, 37.52, 1.18, side === 1 ? 13.4 : 10.5, cobalt);
+  mesh.box(x, 1.44, 36.09, 2.4, 0.68, 0.34, ink);
+  for (const offset of sides) {
+    mesh.box(x + offset * 1.06, 1.11, 35.88, 0.15, 2.22, 0.18, brass, metal);
+    const branch = x + offset * 0.67;
+    mesh.tube([branch, 1.11, 40.56], [branch, 8.7, 40.56], 0.42, slate, metal, 10);
+    mesh.tube([branch, 8.63, 40.56], [branch, 8.63, 37.52], 0.39, slate, metal, 10);
+    for (const y of [1.31, 4.83, 8.11])
+      mesh.tube([branch, y, 40.56], [branch, y + 0.18, 40.56], 0.47, brass, metal, 10);
+  }
+  for (let i = -3; i <= 3; i++) mesh.box(x + i * 0.25, 1.47, 35.9, 0.13, 0.29, 0.07, i > 1 ? brass : frost, glow);
+  mesh.box(x, 7.98, 36.37, 1.79, 1.79, 0.32, ink);
+  mesh.glyph(x, 7.98, 36.19, 1.49);
+}
+
 export function jovian(mesh: DistrictMesh) {
-  perimeter(mesh, ink, cobalt, frost);
-  // Long unbroken fuel mains run the length of the pier, connecting pump
-  // cabinets to a manifold above the market and turning into the rear stills.
+  perimeter(mesh, ink, cobalt, frost, -1);
+  // Unbroken mains follow the pier, turn out over the last pump and enter
+  // each column from the side, leaving the workshop roof clear.
   for (const side of sides) {
     const x = 5.32 * side;
-    mesh.tube([x, 6.52, 9], [x, 6.52, 44.7], 0.31, cobalt, metal, 10);
+    mesh.tube([x, 6.52, 9], [x, 6.52, 34.79], 0.31, cobalt, metal, 10);
     mesh.tube([x, 6.52, 9], [8.84 * side, 6.52, 9], 0.32, cobalt, metal, 10);
-    mesh.tube([x, 6.52, 44.62], [7.66 * side, 6.52, 44.62], 0.33, cobalt, metal, 10);
-    mesh.box(x, 6.9, 27, 0.55, 0.23, 35.86, ink);
-    for (let i = 0; i < 6; i++) {
-      const z = 9.27 + i * 6.97;
+    mesh.tube([x, 6.52, 34.63], [9.61 * side, 6.52, 34.63], 0.33, cobalt, metal, 10);
+    mesh.tube([9.61 * side, 6.52, 34.45], [9.61 * side, 6.52, 37.52], 0.32, cobalt, metal, 10);
+    mesh.box(x, 6.9, 21.8, 0.55, 0.23, 25.6, ink);
+    for (const z of [9.27, 16.36, 23.21, 30.3, 34.42]) {
       mesh.tube([x, 6.52, z], [x, 6.52, z + 0.23], 0.37, brass, metal, 8);
       mesh.box(x, 6.07, z, 0.18, 0.14, 0.51, frost, glow);
       mesh.box(x, 6.16, z, 0.32, 0.18, 0.63, ink);
     }
-    // Lane stripes follow the fuel mains and continue past the pump islands.
-    mesh.box(3.07 * side, 0.018, 26.56, 0.09, 0.034, 35.6, brass, 0);
-    for (let i = 0; i < 14; i++) mesh.box(2.47 * side, 0.019, 9 + i * 2.53, 0.16, 0.031, 1.2, '#9ab8c6', 0);
-    still(mesh, side * 7.44, 44.33, 2.86, side === 1 ? 13.4 : 10.5, cobalt);
+    mesh.box(3.07 * side, 0.018, 22.2, 0.09, 0.034, 26.88, brass, 0);
+    for (let i = 0; i < 11; i++) mesh.box(2.47 * side, 0.019, 9 + i * 2.53, 0.16, 0.031, 1.2, '#9ab8c6', 0);
+    receiver(mesh, side);
   }
   still(mesh, 8.14, 12.2, 2.39, 8.9, cobalt);
   still(mesh, -8.17, 20.93, 2.34, 12.49, slate);
   still(mesh, 8.18, 30.46, 2.39, 9.22, cobalt);
-  still(mesh, -8.14, 36.47, 2.53, 7.53, cobalt);
+  still(mesh, -8.14, 34.1, 1.29, 7.53, cobalt);
   pump(mesh, 1, 12.07);
   pump(mesh, -1, 20.98);
   pump(mesh, 1, 30.57);
-  pump(mesh, -1, 36.4);
+  pump(mesh, -1, 34.1);
   shed(mesh, -1, 13.56, cobalt);
   weighHouse(mesh);
   shed(mesh, -1, 28.71, '#387d93');
-  shed(mesh, 1, 37.49, cobalt);
-  // Cargo dock identification hangs low enough to read beneath the pipes.
+  manifold(mesh);
+  // Mount each station's number on its own side of the cross brace. The
+  // centre sightline under the pipes leads right to the envoy and crest.
   for (const z of [16.5, 33.8]) {
+    const station = z < 25 ? 4.54 : -4.54;
     mesh.box(0, 7.21, z, 21.7, 0.52, 0.82, slate);
     mesh.tube([-5.4, 6.52, z], [5.4, 6.52, z], 0.32, cobalt, metal, 10);
     for (const side of sides) {
       mesh.beam([8.95 * side, 9.49, z], [4.27 * side, 7.44, z], 0.19, steel, metal);
       mesh.box(8.98 * side, 9.5, z, 3.89, 0.38, 0.61, slate);
-      mesh.box(2.3 * side, 6.19, z, 0.2, 1.7, 0.28, brass, metal);
+      mesh.box(station + 1.29 * side, 6.19, z, 0.2, 1.7, 0.28, brass, metal);
       mesh.box(4.91 * side, 6.78, z, 0.43, 1.19, 0.86, ink);
     }
-    mesh.box(0, 5.36, z, 5.46, 1.06, 0.37, ink);
-    mesh.box(0, 4.83, z, 5.46, 0.088, 0.38, brass);
-    mesh.sign(0, 5.35, z - 0.205, 4.6, 0.66, z < 25 ? 'FUEL  /  01' : 'DOCK  /  02', frost);
-  }
-  // Unloading station. A floor-level junction and valves feed the two towers.
-  solid(mesh, 0, 46.31, 8.94, 8, 2.82, slate);
-  mesh.box(0, 5.71, 44.79, 5.73, 6.31, 0.47, cobalt);
-  mesh.glyph(0, 4.56, 44.51, 3.65);
-  mesh.box(0, 7.37, 44.51, 4.04, 0.85, 0.16, ink);
-  mesh.sign(0, 7.36, 44.39, 3.42, 0.53, 'MANIFOLD', frost);
-  mesh.box(0, 8.89, 44.85, 6.03, 0.29, 0.65, brass, metal);
-  solid(mesh, 0, 45.02, 8.28, 0.75, 1.91, ink);
-  mesh.tube([-6.03, 1.62, 44.63], [6.03, 1.62, 44.63], 0.47, cobalt, metal, 12);
-  for (const side of sides) {
-    const x = 3.47 * side;
-    mesh.box(x, 4.37, 44.6, 0.78, 8.7, 0.69, ink);
-    mesh.box(x, 4.81, 44.23, 0.12, 6.11, 0.07, frost, glow);
-    mesh.tube([x, 1.62, 44.63], [x, 1.62, 44.05], 0.48, slate, metal, 8);
-    handwheel(mesh, x, 1.62, 43.89);
-    mesh.lamp(2.99 * side, 3.13, 43, 6, frost, 1.2);
+    mesh.box(station, 5.36, z, 3.56, 1.06, 0.37, ink);
+    mesh.box(station, 4.83, z, 3.56, 0.088, 0.38, brass);
+    mesh.sign(station, 5.35, z - 0.205, 3.1, 0.59, z < 25 ? 'FUEL  /  01' : 'DOCK  /  02', frost);
+    mesh.lamp(station, 4.14, z - 0.31, 5.5, frost, 1.2);
   }
   mesh.lamp(3.76, 2.96, 12.72, 4, brass, 1.1);
-  mesh.lamp(-3.98, 2.96, 35.68, 4, brass, 1.1);
+  mesh.lamp(-3.98, 2.96, 33.29, 4, brass, 1.1);
 }

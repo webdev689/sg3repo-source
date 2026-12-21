@@ -41,7 +41,17 @@ const categories = ['handling', 'skill', 'habit', 'conditioning'] as const;
 
 /** Read only the member actually supplied by the mission. Never infer identity from appearance. */
 export function starfarerRecord(soldier: unknown, owner: string, sources: readonly Trait[] = []): Starfarer | null {
-  if (!row(soldier)) return null;
+  if (!row(soldier) || (soldier.status !== 'active' && soldier.status !== 'loan')) return null;
+  return serviceRecord(soldier, owner, sources);
+}
+
+/** Unenlisted applications share the ID and trait definitions. Field selection always rejects them. */
+export function starfarerApplicant(soldier: unknown, owner: string): Starfarer | null {
+  if (!row(soldier) || soldier.status !== 'candidate') return null;
+  return serviceRecord(soldier, owner, []);
+}
+
+function serviceRecord(soldier: Record<string, unknown>, owner: string, sources: readonly Trait[]): Starfarer | null {
   const {
     id,
     name,
@@ -79,7 +89,6 @@ export function starfarerRecord(soldier: unknown, owner: string, sources: readon
     rank !== rankNames[rankForService(points)] ||
     !label(personality) ||
     !/^P[1-8]$/.test(personality) ||
-    (status !== 'active' && status !== 'loan') ||
     !count(missions) ||
     !count(kills) ||
     !count(rescues) ||
@@ -194,14 +203,18 @@ export function localStarfarer(
   return selectedStarfarer(localCrew(storage, commander), commander);
 }
 
+export function crewKeys(commander: string) {
+  const suffix = encodeURIComponent(key(commander));
+  return { primary: 'stargrim.studio14.recruits.v1.' + suffix, legacy: 'stargrim.recruits.v1.' + suffix };
+}
+
 /** Both local views validate the same saved snapshot before using it. Hosted rooms do not read the desk. */
 export function localCrew(storage: () => { getItem(name: string): string | null }, commander: string): unknown {
   if (!label(commander)) return null;
   try {
-    const desk = storage(),
-      suffix = encodeURIComponent(key(commander));
-    const raw =
-      desk.getItem('stargrim.studio14.recruits.v1.' + suffix) ?? desk.getItem('stargrim.recruits.v1.' + suffix);
+    const desk = storage();
+    const { primary, legacy } = crewKeys(commander);
+    const raw = desk.getItem(primary) ?? desk.getItem(legacy);
     return raw && raw.length <= 16 * 1024 * 1024 ? JSON.parse(raw) : null;
   } catch {
     return null;

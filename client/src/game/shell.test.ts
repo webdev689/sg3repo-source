@@ -77,7 +77,7 @@ test("keys between ticks are the next tick's acts, taken once; a key held repeat
 test("a trackpad's swipe, a turn each frame, switches the gun once; a sideways one never", () => {
   const { shell } = shellAt('search');
   const turn = (across: number, down: number, timeS: number) =>
-    hear(shell, [{ kind: 'wheel', dx: across, dy: down }], VIEW, undefined, timeS);
+    hear(shell, [{ kind: 'wheel', dx: across, dy: down }], VIEW, timeS);
   for (let frame = 0; frame < 30; frame++) turn(0, 3, 10 + frame / 60);
   assert.deepEqual(shell.take(), { acts: ['switch'] }, 'one switch for the swipe');
   for (let frame = 0; frame < 30; frame++) turn(12, 0, 11 + frame / 60);

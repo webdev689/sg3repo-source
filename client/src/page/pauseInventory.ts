@@ -1,6 +1,11 @@
+import { carriedItem, itemDialog, type ItemReading } from './itemInspection.ts';
+import { itemFacts } from '../platform/itemFacts.ts';
 // Inventory reads a single pause snapshot. Inspecting and sorting never alter the haul.
 import { inMission } from '../platform/missionAccess.ts';
 import { lootIcon, lootName } from '../platform/loot.ts';
+import { fragArt } from './starfarerArt.ts';
+export { fragArt } from './starfarerArt.ts';
+import { fieldFrag } from '../platform/market.ts';
 import type { Starfarer } from '../platform/starfarer.ts';
 import { starfarerPanel } from './starfarerCard.ts';
 import { recovered, shortCount } from './recovery.ts';
@@ -17,20 +22,8 @@ export function cell(index: number): string {
 }
 export const line = (name: string, extra = '') => `<div class="pLine"><h3>${name}</h3><i></i>${extra}</div>`;
 
-// Segmented frag with a steel spoon, matching the slot on the field HUD.
-export const fragArt = `<svg class="pFrag" viewBox="0 0 22 20" shape-rendering="crispEdges" aria-hidden="true">
-<path fill="#070d17" d="M6 1H14V0H19L21 2V5L19 7H16L18 9V15L14 19H9L5 15V10H2L6 2Z"/>
-<path fill="#bfc7c6" d="M15 2L16 1H19L20 2V5L19 6H16L15 5ZM16 2V5H19V2Z" fill-rule="evenodd"/>
-<path fill="#5b6866" d="M7 2H15V4H8L5 10H3Z"/><path fill="#e4e5cb" d="M7 2H13V3H8L4 10H3Z"/>
-<path fill="#302d20" d="M9 6H14L17 9V15L14 18H9L6 15V9Z"/>
-<path fill="#a99d6b" d="M6 8H9V10H6ZM6 11H9V13H6ZM7 14H9V16H7Z"/>
-<path fill="#83774d" d="M10 8H13V10H10ZM10 11H13V13H10ZM10 14H13V16H10Z"/>
-<path fill="#636049" d="M14 8H17V10H14ZM14 11H17V13H14ZM14 14H16V16H14ZM9 17H14V18H9Z"/>
-<path fill="#dfcb8e" d="M7 8H9V9H7ZM7 11H9V12H7ZM7 14H9V15H7Z"/>
-<path fill="#c3ad7b" d="M10 8H13V9H10ZM10 11H13V12H10ZM10 14H13V15H10Z"/>
-<path fill="#bb8046" d="M7 6H16V7H7Z"/><path fill="#f5c580" d="M8 5H15V6H8Z"/></svg>`;
-
 export type Item = {
+  inspection?: ItemReading | undefined;
   gun?: GunCarried;
   effects?: GunCarried['effects'];
   id: string;
@@ -150,13 +143,13 @@ export function packItems(run: Paused): Item[] {
     firearm(run.primary, false, run.canOperate),
     firearm(run.support, true, run.canOperate),
     {
-      id: 'Frag',
-      name: 'Fragmentation grenade',
+      ...fieldFrag,
       label: 'Throw',
       art: fragArt,
       count: String(run.frags),
       available: run.frags > 0,
-      detail: 'Throw to damage enemies and destroy the environment.',
+      detail: itemFacts(fieldFrag.id)!.summary,
+      inspection: carriedItem(fieldFrag.id, run.frags),
     },
     {
       id: 'Beacon',
@@ -189,6 +182,7 @@ export function packItems(run: Paused): Item[] {
       delete item.gun;
       delete item.effects;
       delete item.count;
+      delete item.inspection;
       item.detail = 'Unavailable during field care.';
     }
     items[0]!.name = plainText(order).replaceAll('"', '&quot;');
@@ -219,13 +213,14 @@ export const fieldPack = (items: Item[]) =>
 export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } {
   const items = packItems(run);
   const primary = items.find((item) => item.id === 'Primary');
-  const frag = items.find((item) => item.id === 'Frag');
+  const frag = items.find((item) => item.id === fieldFrag.id);
   if (!primary || !frag) return { equipment: [], bag: [] };
   // Match the HUD total across carried grades. The pack still inspects each grade separately.
   const stock = run.rescue ? 0 : (run.haul?.field.medkit.reduce((sum, count) => sum + count, 0) ?? 0);
   const patch = { kind: 'medkit', tier: 0 } as const;
   const utility: Item = {
     id: 'Utility',
+    ...(!run.rescue && { inspection: carriedItem(patch.kind, stock, undefined, run.haul?.field.medkit) }),
     name: lootName(patch),
     label: 'Utility',
     art: `<i class="pLoot" aria-hidden="true">${lootIcon(patch)}</i>`,
@@ -247,7 +242,7 @@ function positioned(item: Item): string {
        ${available ? art : symbol(8)}
        <span class="pGunName"><strong>${title}</strong>${ammo}</span>`
     : `${available ? art : symbol(8)}<span>${label}</span>${count ? `<b>${shortCount(count)}</b>` : ''}`;
-  const slot = `<button id="equip${id}" data-item="${id}" class="pEquip ${weapon ? 'pWeapon' : 'pTool'}${available ? '' : ' pEmpty'}" aria-label="${label}${weapon && !available ? ' Empty' : ''}, ${available || weapon ? name : 'empty'}${count ? ', ' + count : ''}${state ? ', ' + state : ''}">${text}</button>`;
+  const slot = `<button id="equip${id}" data-item="${id}" ${item.inspection ? 'aria-haspopup="dialog" aria-controls="sfItemCard" ' : ''}class="pEquip ${weapon ? 'pWeapon' : 'pTool'}${available ? '' : ' pEmpty'}" aria-label="${label}${weapon && !available ? ' Empty' : ''}, ${available || weapon ? name : 'empty'}${count ? ', ' + count : ''}${state ? ', ' + state : ''}">${text}</button>`;
   if (!weapon) return slot;
   const inspect = gun
     ? '<button id="sfGunOpen" class="sfGunOpen" type="button" aria-haspopup="dialog" aria-controls="sfGunCard">Inspect</button>'
@@ -296,6 +291,6 @@ export function inventory(run: Paused, starfarer: Starfarer | null): string {
  ${line('Field pack', `<span>${stacks}</span><button class="pSmall" id="sortPack" aria-label="Sort by name" aria-pressed="false" ${count < 2 ? 'disabled' : ''}>Sort</button>`)}
  <div class="pGrid" id="packGrid"></div>
  ${effects ? '<div class="pScroll" id="packBuffs" tabindex="0" hidden>' + effectDetails(effects) + '</div>' : ''}
- <div class="pInspect"><div id="itemInfo" aria-live="polite"></div><button id="packAction" class="pSmall" hidden></button>${run.tags ? '<button id="pTagsOpen" class="pSmall" type="button" aria-haspopup="dialog" aria-controls="pTagsCard" hidden>Read</button>' : ''}</div>
- </article>`;
+ <div class="pInspect"><div id="itemInfo" aria-live="polite"></div>${run.rescue ? '' : '<button id="sfItemOpen" type="button" class="pSmall" aria-haspopup="dialog" aria-controls="sfItemCard" hidden>Inspect</button>'}<button id="packAction" class="pSmall" hidden></button>${run.tags ? '<button id="pTagsOpen" class="pSmall" type="button" aria-haspopup="dialog" aria-controls="pTagsCard" hidden>Read</button>' : ''}</div>
+ </article>${run.rescue ? '' : itemDialog()}`;
 }
