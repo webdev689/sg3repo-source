@@ -53,6 +53,29 @@ test('a player who joins again plays on from the newest file, once the files of 
   assert.match((await again).welcome().saved ?? '', /"alias":"Kestrel"/);
 });
 
+test("a tab that joins while the account's older tab plays on starts from what the older one saved last", async () => {
+  const saves = new SavesForTests();
+  const loads: (() => void)[] = [];
+  // The accounts are slow to load: each load reads the file as it stood when asked, and waits to be let through.
+  const slow = Object.assign(saves, {
+    load: (account: string) => {
+      const file = saves.files.get(account) ?? null;
+      return new Promise<string | null>((done) => loads.push(() => done(file)));
+    },
+  });
+  const { host, clock } = hosted(undefined, undefined, slow);
+  const first = joined(host, '203.0.113.9', 'same');
+  await settled();
+  loads.shift()?.();
+  const older = await first;
+  const again = joined(host, '203.0.113.9', 'same');
+  await settled();
+  playedToTheAccount(host, clock, older);
+  for (let turn = 0; turn < 20; turn++) await (loads.shift()?.(), settled());
+  assert.deepEqual(older.closed, CLOSES.elsewhere);
+  assert.match((await again).welcome().saved ?? '', /"alias":"Kestrel"/);
+});
+
 test('a file that cannot be loaded asks the page to try again soon, and is logged', async (t) => {
   const logged = t.mock.method(console, 'error', () => undefined);
   const saves = Object.assign(new SavesForTests(), { load: () => Promise.reject(new Error('down')) });

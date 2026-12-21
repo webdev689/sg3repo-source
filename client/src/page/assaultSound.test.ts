@@ -4,6 +4,7 @@ import { pantherLine, pantherTail, passSpan, siegeSpan } from '../platform/panth
 import { AssaultSound } from './assaultSound.ts';
 import type { Sample } from './audioBank.ts';
 import type { Effect } from './scoreMixer.ts';
+import { effectGain } from './soundMeasure.ts';
 
 const launch = siegeSpan - pantherLine[0].start;
 function clip(channels: number, length: number, sampleRate: number) {
@@ -30,11 +31,14 @@ function rig() {
   const loads: string[] = [];
   const stopped: string[] = [];
   const sounds: { name: string; side: number; sample: Sample & { offset: number } }[] = [];
+  const targets: number[] = [];
   const param = () => ({
     value: 0,
     cancelScheduledValues() {},
     setValueAtTime() {},
-    setTargetAtTime() {},
+    setTargetAtTime(value: number) {
+      targets.push(value);
+    },
     linearRampToValueAtTime() {},
   });
   const bank = {
@@ -59,7 +63,7 @@ function rig() {
     });
     return sounds.splice(0);
   }
-  return { frame, engine, jet, takes, active, stopped, loads };
+  return { frame, engine, jet, takes, active, stopped, loads, targets };
 }
 
 test('joining during fire seeks both takes and a frame stall resynchronizes without adding voices', () => {
@@ -105,4 +109,13 @@ test('cold audio joins on its own clock and a rewind immediately retires the air
   assert.equal(frame(2, launch + 1)[0]!.sample.offset, 1);
   assert.equal(frame(2.5, 1)[0]!.name, 'panthers');
   assert.deepEqual(stopped, ['panthers', 'strafe']);
+});
+
+test("a followed voice keeps the level it started at, the levelling rule's", () => {
+  const { frame, targets } = rig();
+  const [started] = frame(1, 4, 0.4);
+  targets.length = 0;
+  assert.deepEqual(frame(1.075, 4.075, 0.4), []);
+  // The pan's target, then the gain's.
+  assert.equal(targets[1], effectGain('panthers', started!.sample, true));
 });

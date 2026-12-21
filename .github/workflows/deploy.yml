@@ -20,6 +20,8 @@ jobs:
     uses: ./.github/workflows/check.yml
   deploy:
     needs: check
+    # Only main is deployed: a run by hand from another branch checks that branch and deploys nothing.
+    if: github.ref == 'refs/heads/main'
     # One deploy at a time, and never stopped halfway: a page built for rooms half deployed would play nowhere. The
     # check before it and the desktop release after it hold no lock, so a release never holds a deploy back.
     concurrency:

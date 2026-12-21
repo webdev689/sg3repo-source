@@ -267,22 +267,28 @@ export async function runGame(
         if (visiting) {
           home.step(shell, elapsed, events, choices);
         } else {
-          hear(shell, events, platform.view, (event) => {
-            if (home.active) return true;
-            if (
-              event.kind !== 'pointer' ||
-              shell.run?.step !== 'orbit' ||
-              shell.locked ||
-              shell.route ||
-              !shell.playable() ||
-              !deckTapped(screen, platform, event)
-            )
-              return false;
-            shell.touchMode = event.type === 'touch';
-            shell.padMode = false;
-            shell.action('e');
-            return home.active;
-          });
+          hear(
+            shell,
+            events,
+            platform.view,
+            (event) => {
+              if (home.active) return true;
+              if (
+                event.kind !== 'pointer' ||
+                shell.run?.step !== 'orbit' ||
+                shell.locked ||
+                shell.route ||
+                !shell.playable() ||
+                !deckTapped(screen, platform, event)
+              )
+                return false;
+              shell.touchMode = event.type === 'touch';
+              shell.padMode = false;
+              shell.action('e');
+              return home.active;
+            },
+            now / 1000,
+          );
           if (!home.active) for (const choice of choices) shell.choose(choice);
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));

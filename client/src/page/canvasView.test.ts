@@ -26,7 +26,8 @@ test('a broken ratio counts as one, and a hidden canvas is sized nothing, at the
 function watchedPage(refuses: boolean, margins: Record<string, string> = {}) {
   const boxes: (string | undefined)[] = [];
   let report: (entries: Observed[]) => void = () => undefined;
-  const queries: { query: string; once: boolean; change: () => void }[] = [];
+  const queries: { query: string; once: boolean; change: () => void; signal?: AbortSignal }[] = [];
+  let disconnected = false;
   Object.assign(globalThis, {
     devicePixelRatio: 1,
     getComputedStyle: () => margins,
@@ -38,15 +39,25 @@ function watchedPage(refuses: boolean, margins: Record<string, string> = {}) {
         if (options && refuses) throw new RangeError('no such box');
         boxes.push(options?.box);
       }
+      disconnect() {
+        disconnected = true;
+      }
     },
     matchMedia: (query: string) => ({
       addEventListener: (_type: string, change: () => void, options: AddEventListenerOptions) =>
-        queries.push({ query, once: options.once === true, change }),
+        queries.push({ query, once: options.once === true, change, ...(options.signal && { signal: options.signal }) }),
     }),
   });
   const views: View[] = [];
-  watchCanvas({} as HTMLCanvasElement, (view) => views.push(view));
-  return { boxes, queries, views, observed: (observed: Observed) => report([observed]) };
+  const stop = watchCanvas({} as HTMLCanvasElement, (view) => views.push(view));
+  return {
+    boxes,
+    queries,
+    views,
+    observed: (observed: Observed) => report([observed]),
+    stop,
+    disconnected: () => disconnected,
+  };
 }
 
 test("a browser that refuses the device's own pixels is watched by the CSS box, times the ratio", () => {
@@ -82,4 +93,11 @@ test('a change of the ratio alone is told, and heard again at the new ratio', ()
       ['(resolution: 2dppx)', true],
     ],
   );
+});
+
+test('a stopped watch lets go of the canvas and of the ratio', () => {
+  const { queries, stop, disconnected } = watchedPage(false);
+  stop();
+  assert.equal(disconnected(), true);
+  assert.equal(queries.at(-1)?.signal?.aborted, true);
 });

@@ -6,6 +6,7 @@
 // from that, and inputs are numbered from 1 again.
 
 import type { Clock } from '../../../shared/rooms/clock.ts';
+import { INPUTS_MOST } from '../../../generated/messages/ts/rules.ts';
 import type { Line } from '../platform/words.ts';
 import type { MissionInput, MissionOptions } from '../rules/mission.ts';
 import type { Dial } from './channels.ts';
@@ -13,10 +14,6 @@ import { Connection } from './connection.ts';
 import { LinkMeasure, type Measured } from './linkMeasure.ts';
 import { Pace } from './pace.ts';
 import { type Sent, type Stepped, type Welcome, inputsBytes } from './wire.ts';
-
-/** The most inputs a message carries: the newest and those before it not yet answered for, so a message lost costs
- *  nothing (`INPUTS_MOST` in the room's protocol). */
-export const SENT_MOST = 8;
 
 /** What the room made the player's run from: the file it resumes (`null` for none) and the seed. */
 export interface MissionStart {
@@ -93,7 +90,7 @@ class Link implements MissionLink {
     for (const act of input.acts ?? []) if (typeof act === 'object' && 'options' in act) this.options = act.options;
     if (!this.connection.canSend) return this.connection.lose();
     const sent: Sent = { sequence: ++this.sequence, fingerprint, input };
-    this.unanswered = [...this.unanswered.slice(1 - SENT_MOST), sent];
+    this.unanswered = [...this.unanswered.slice(1 - INPUTS_MOST), sent];
     this.connection.send(inputsBytes(this.unanswered));
     this.measure.sent(sent.sequence, this.clock.now());
   }

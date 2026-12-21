@@ -1,7 +1,7 @@
 // Maps controls, menus and sound hooks to the mission clock. Input is read in controls.ts,
 // and the room applies each change to the run on the next tick.
 import { rescueCanMove, rescueStep } from '../mission/scene/rescueGuide.ts';
-import { Interaction } from './controls.ts';
+import { Interaction, WheelGesture } from './controls.ts';
 import { OrbitDialogue, originalCall } from '../mission/dialogue.ts';
 import { pickupCue } from '../mission/loot.ts';
 import { Wrist, type WristKey } from '../mission/wrist.ts';
@@ -21,9 +21,7 @@ import { QuickCall, type Caller } from './quickCall.ts';
 import { shellAction } from './shellAction.ts';
 import { ThreatMusic } from './threatMusic.ts';
 import { SpeechTrack } from './speechTrack.ts';
-
-/** The room rejects a tick exceeding ACTS_MOST bytes of JSON (crates/protocol/src/to_room.rs). */
-const ACTS_MOST = 256;
+import { ACTS_MOST } from '../../../generated/messages/ts/rules.ts';
 
 /** What the shell asks of the page and the game around it. */
 export interface ShellOut {
@@ -65,6 +63,7 @@ export class Shell {
   padMode = false;
   readonly wrist = new Wrist();
   readonly quick = new QuickCall();
+  readonly wheel = new WheelGesture();
   get orbitalsOpen() {
     return this.quick.open;
   }

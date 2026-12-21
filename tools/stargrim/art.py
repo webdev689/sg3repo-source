@@ -188,15 +188,17 @@ def main():
     files = table(TABLE.read_text(encoding="utf-8"))
     if args.to and (not args.bucket or not args.cache):
         parser.error("--to needs --bucket and --cache")
+    # A Freesound pick is staged and sent by the freesound workflow alone: no kit or stage holds it.
+    staged = [row for row in files if not row[0].startswith("freesound/")]
     if args.kit:
-        stage_files(files, args.cache or args.kit.parent, args.stage, args.kit)
+        stage_files(staged, args.cache or args.kit.parent, args.stage, args.kit)
     if args.to:
         put(files, args.to.rstrip("/"), args.bucket, args.cache, args.stage)
         return
-    wrong = check(files, args.stage)
+    wrong = check(staged, args.stage)
     if wrong:
         sys.exit("Not as the art's table names them: " + ", ".join(wrong))
-    print(f"The staged builds hold all {len(files)} files of the art.")
+    print(f"The staged builds hold all {len(staged)} files of the art outside the Freesound picks.")
 
 
 if __name__ == "__main__":

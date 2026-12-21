@@ -82,8 +82,10 @@ jobs:
         with:
           name: stage
           path: stage
-      # The stage was made where strangers' audio was decoded, so it is not trusted: unless every file is named as the
-      # picks name them, by the SHA-256 of its bytes, nothing is sent.
+      # The stage was made where strangers' audio was decoded, so it is not trusted: unless every file is named by the
+      # SHA-256 of its own bytes, nothing is sent. The picks name no hash before they are staged, so this bounds what a
+      # file is, not which files come: the game plays only those the art's table names by hash, once a pull request
+      # takes them in.
       - name: To the art's bucket
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

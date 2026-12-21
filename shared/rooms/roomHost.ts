@@ -162,27 +162,32 @@ export class RoomHost {
     if (this.sockets.get(socket) !== held) return;
     if (signed === undefined) return this.dismiss(socket, CLOSES.signInDown);
     if (signed === null) return this.dismiss(socket, CLOSES.notSignedIn);
-    // Once the account's files still being kept are, so a player who joins again plays on from the newest.
-    const saved = await (this.keeping.get(signed.account) ?? Promise.resolve())
-      .then(() => this.hosting.saves.load(signed.account))
-      .catch((error: unknown) => {
-        console.error("The room could not load the player's file:", error);
-        return undefined;
-      });
-    if (this.sockets.get(socket) !== held) return;
-    if (saved === undefined) return this.dismiss(socket, CLOSES.signInDown);
-    // Judged once the account is known, on the network's players then: one taking back their own place, from another
-    // tab or over a link that dropped unseen, holds no more places than before, and their older socket goes only once
-    // the newer may play.
-    let older: Socket | null = null;
-    let playing = 0;
-    for (const [other, before] of this.sockets) {
-      if (before.state !== 'playing') continue;
-      if (before.account === signed.account) older = other;
-      else if (before.network === held.network) playing += 1;
+    // The account's file is loaded once the files still being kept are, and again once an older socket of theirs goes,
+    // as that one played on and saved while the file loaded: a player who joins again plays on from the newest.
+    let saved: string | null | undefined;
+    for (;;) {
+      saved = await (this.keeping.get(signed.account) ?? Promise.resolve())
+        .then(() => this.hosting.saves.load(signed.account))
+        .catch((error: unknown) => {
+          console.error("The room could not load the player's file:", error);
+          return undefined;
+        });
+      if (this.sockets.get(socket) !== held) return;
+      if (saved === undefined) return this.dismiss(socket, CLOSES.signInDown);
+      // Judged once the account is known, on the network's players then: one taking back their own place, from
+      // another tab or over a link that dropped unseen, holds no more places than before, and their older socket goes
+      // only once the newer may play.
+      let older: Socket | null = null;
+      let playing = 0;
+      for (const [other, before] of this.sockets) {
+        if (before.state !== 'playing') continue;
+        if (before.account === signed.account) older = other;
+        else if (before.network === held.network) playing += 1;
+      }
+      if (playing >= PLACEHOLDER_PLACES_PER_NETWORK) return this.dismiss(socket, CLOSES.crowded);
+      if (!older) break;
+      this.dismiss(older, CLOSES.elsewhere);
     }
-    if (playing >= PLACEHOLDER_PLACES_PER_NETWORK) return this.dismiss(socket, CLOSES.crowded);
-    if (older) this.dismiss(older, CLOSES.elsewhere);
     const player = this.call(() => this.door.join(hello.options, saved));
     if (player === undefined) return;
     if (player === 0) return this.dismiss(socket, CLOSES.full);

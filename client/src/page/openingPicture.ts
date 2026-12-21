@@ -35,12 +35,12 @@ export async function openPicture(canvas: HTMLCanvasElement): Promise<Picture | 
   if (!device || !context) return null;
   const format = navigator.gpu.getPreferredCanvasFormat();
   context.configure({ device, format, alphaMode: 'opaque' });
-  watchCanvas(canvas, (view) => {
+  const unwatch = watchCanvas(canvas, (view) => {
     const { width, height } = fitted(view, device.limits.maxTextureDimension2D);
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
   });
-  return new Picture(device, context, format);
+  return new Picture(device, context, format, unwatch);
 }
 
 export class Picture {
@@ -49,10 +49,12 @@ export class Picture {
   private readonly frame: GPUTexture;
   private readonly pipeline: GPURenderPipeline;
   private readonly group: GPUBindGroup;
+  private readonly unwatch: () => void;
 
-  constructor(device: GPUDevice, context: GPUCanvasContext, format: GPUTextureFormat) {
+  constructor(device: GPUDevice, context: GPUCanvasContext, format: GPUTextureFormat, unwatch: () => void) {
     this.device = device;
     this.context = context;
+    this.unwatch = unwatch;
     // A copy from a video is drawn into its texture, which WebGPU allows only into one a pass may draw to:
     // TEXTURE_BINDING, COPY_DST and RENDER_ATTACHMENT, by the specification's values.
     this.frame = device.createTexture({ size: [FILM.width, FILM.height], format, usage: 0x04 | 0x02 | 0x10 });
@@ -105,6 +107,7 @@ export class Picture {
 
   /** Gives the device back. */
   close(): void {
+    this.unwatch();
     this.context.unconfigure();
     this.device.destroy();
   }

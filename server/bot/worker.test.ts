@@ -273,6 +273,16 @@ test('sign-in: ten starts a minute from one address, then the panel is told to w
   assert.equal(backOf(await bot.call(from())).hash, '#error=rate');
 });
 
+test('sign-in: an IPv6 network counts as one address, whichever of its addresses starts', async () => {
+  const bot = await standWorker();
+  const from = (host: number) =>
+    new Request('https://bot.test/v1/auth/discord?to=/panel/', {
+      headers: { 'cf-connecting-ip': `2001:db8:1:2::${host.toString(16)}` },
+    });
+  for (let i = 0; i < 10; i++) assert.equal(backOf(await bot.call(from(i))).origin, 'https://discord.com');
+  assert.equal(backOf(await bot.call(from(10))).hash, '#error=rate');
+});
+
 test('clock: each minute makes sure of the Gateway and runs every module; minute 17 sweeps old sign-ins', async () => {
   const ran: string[] = [];
   const modules: ServerModule[] = [

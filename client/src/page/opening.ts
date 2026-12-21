@@ -20,7 +20,7 @@ import {
 } from './openingClock.ts';
 import { faces, MARKUP, STYLE } from './openingLook.ts';
 import { openPicture, type Picture } from './openingPicture.ts';
-import { AUDIO_LATENCY_S, type SoundHost } from './sound.ts';
+import { openAudio, type SoundHost } from './sound.ts';
 
 type Start = (begun: boolean) => void;
 type Phase = 'gate' | 'loading' | 'film' | 'title' | 'leaving' | 'done';
@@ -260,11 +260,8 @@ class Opening {
   /** Begin starts the audio clock and decodes the film's loop. */
   private async loadSound(): Promise<void> {
     if (!this.audio) {
-      try {
-        this.audio = new AudioContext({ sampleRate: 48000, latencyHint: AUDIO_LATENCY_S });
-      } catch {
-        this.audio = new AudioContext();
-      }
+      // The game's own audio, which this one becomes at the title's start.
+      this.audio = openAudio((options) => new AudioContext(options));
       this.bus = this.audio.createGain();
       this.bus.connect(this.audio.destination);
     }
