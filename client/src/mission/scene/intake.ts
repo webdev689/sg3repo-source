@@ -4,7 +4,7 @@ import { sightLabels, weaponClass } from '../../platform/armory.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
 import type { MissionState, RackState } from '../../rules/mission.ts';
 
-export const dustClears = 1.2;
+const dustClears = 1.2;
 
 type Intake = Pick<MissionState, 'step' | 'rack' | 'frags' | 'action'> & {
   readonly p: { x: number; z: number };
@@ -31,6 +31,13 @@ function mountAction(slot: RackState['slots'][number], swap: boolean, touch: boo
 export function swapAction(rack: RackState | undefined, touch: boolean, pad: boolean) {
   const offer = rack && rack.taken >= 0 && offeredMount(rack);
   return offer ? mountAction(offer, true, touch, pad) : undefined;
+}
+
+// The wrist keeps the demolition instructions. Field prompts resume at the weapon racks.
+export function intakeHint(run: Intake, touch: boolean, pad: boolean) {
+  const { rack } = run;
+  if (!rack || rack.broken < 0 || (rack.broken < dustClears && !offeredMount(rack))) return;
+  return intakeGuide(run, touch, pad)?.action;
 }
 
 export function intakeGuide({ step, rack, p, frags, action, frag }: Intake, touch: boolean, pad: boolean) {

@@ -175,9 +175,10 @@ function wall(g: G, v: Wall, id: number, ramps: Ramps) {
           for (let j = 0; j < 8; j++) bar(u, 0.43 + j * 0.22, 0.182, 0.106, 0.133, 0.06, j % 3 === 0 ? yellow : signal);
         }
         for (const j of [-1, 1]) bar(j * (r - 0.12), h / 2, 0.08, 0.18, h, 0.16, copper);
+        continue;
       }
-      const decal = plate(frag ? 'FRAG SEAL' : kind === 'climb' ? 'CLIMB' : 'MANTLE', color, true);
-      const scale = frag ? 1.23 : 0.88,
+      const decal = plate(kind === 'climb' ? 'CLIMB' : 'MANTLE', color, true);
+      const scale = 0.88,
         lift = scale * 0.297;
       g.tile(
         decal,
@@ -290,12 +291,9 @@ export function bulkheads(g: G, t: number, walls: Walls, steady: boolean, ramps:
           // with it, including the return side of the crest.
           const x = seal.x + 4;
           for (let i = -6; i <= 6; i++) {
-            if (Math.abs(i) <= 3) continue;
             const z = seal.z + i * 0.46;
             deckPatch(g, ramps, yellow, x - 0.2, x + 0.2, z - 0.09, z + 0.09, 0.026);
           }
-          const image = plate('FRAG SUPPLY', yellow, true);
-          deckPatch(g, ramps, image, x - 0.43, x + 0.43, seal.z + 1.42, seal.z - 1.42, 0.03);
         }
       },
       revision + (seal && seal.broken >= 0 ? '/breached' : '/sealed'),

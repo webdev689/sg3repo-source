@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { G } from '../render/g.ts';
+import type { G, Picture } from '../render/g.ts';
+import { bulkheads } from './bulkhead.ts';
 import { seed, tint } from './kit.ts';
+import { drawGate } from './rackGate.ts';
 import { skin } from './skins.ts';
 import { stamp } from './stamps.ts';
 import { DeepReach, Wreck } from './wreck.ts';
@@ -9,6 +11,7 @@ import { DeepReach, Wreck } from './wreck.ts';
 // Node has no 2D canvas: this one keeps its fills, and `opaque` reads the pixels whose last fill was opaque, whose
 // colour the fills alone settle. Every expected value below was read from ChatGPT's own wreck.js.
 class Canvas {
+  readonly words: string[] = [];
   readonly fills: [string, number, number, number, number][] = [];
   readonly width: number;
   readonly height: number;
@@ -20,6 +23,7 @@ class Canvas {
     const fills = this.fills;
     let style = '';
     return {
+      fillText: (word: string) => this.words.push(word),
       set fillStyle(to: string) {
         style = to;
       },
@@ -30,6 +34,39 @@ class Canvas {
   };
 }
 globalThis.OffscreenCanvas = Canvas as unknown as typeof OffscreenCanvas;
+
+test('the cracked hatch, grenade case, west seal and supply line carry no instructions', () => {
+  const words: string[] = [];
+  let surfaces = 0;
+  const g = {
+    cam: { z: 305 },
+    cache(_key: string, draw: () => void) {
+      draw();
+    },
+    tile(image: Picture) {
+      surfaces++;
+      assert.ok(image instanceof Canvas);
+      words.push(...image.words);
+    },
+    quad() {},
+    tri() {},
+    box() {},
+    rod() {},
+    glow() {},
+    light() {},
+  } as unknown as G;
+  drawGate(g, () => {}, { x: -1.65, z: 304 }, true, -1, 0, false);
+  assert.ok(surfaces > 0);
+  assert.equal(words.length, 0, words.join(', '));
+  const gateSurfaces = surfaces;
+  const wall = { x: -21, z: -24, w: 1.45, d: 5.2, high: 4.83, broken: -1 };
+  const bay = { ...g, cam: { ...g.cam, z: wall.z } };
+  bulkheads(bay, 0, [{ ...wall, kind: 'frag' }], false, [], 'flat');
+  assert.ok(surfaces > gateSurfaces);
+  assert.equal(words.length, 0, words.join(', '));
+  bulkheads(bay, 0, [{ ...wall, kind: 'hull' }], false, [], 'flat');
+  assert.ok(words.includes('SWITCHGEAR'));
+});
 
 function opaque(picture: OffscreenCanvas, x: number, y: number): string | undefined {
   let last: string | undefined;

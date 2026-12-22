@@ -87,8 +87,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The retimed jump and Boost Pack, the captions and the deck's HUD: tried in that same browser only, and the Bulwark's
   earlier jump cue tested offline.
 - A Medpatch raised from the slot in play, its film and its heal.
-- The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker. The
-  Flicker's seven new calls are measured, but not yet heard by the owner.
+- The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker, and
+  finding the hatch and the west seal with no labels or HUD prompts ([[Breakables Use Visual Cues]]). The Flicker's
+  seven new calls are measured, but not yet heard by the owner.
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.
 - Whether the throw drill's trauma and director effects show at the wreck's height.
 - The third audit's fixes in play: a controller at the opening, on Play and out of the pause menu, the Bulwark's roar

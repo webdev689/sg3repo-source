@@ -17,7 +17,7 @@ import { angle, atan2, clamp, fragClock, lostTeam, pi, stampMask } from './share
 import { passageHint, routeFloor } from './passage.ts';
 import { supportHud } from './supportHud.ts';
 import { Vault } from './vault.ts';
-import { dustClears, intakeGuide, swapAction } from './intake.ts';
+import { intakeHint, swapAction } from './intake.ts';
 import { weaponState } from './weapon.ts';
 import { clearPickups } from './pickups.ts';
 import { ARMORY, iconAtlas } from '../arms/sheets.ts';
@@ -217,8 +217,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
           : 'WASD   Move      Click   Capture mouse      P   Menu',
     );
   else if (s === 'search' && run.rack && p.z <= briefingZ.intake) {
-    const order = intakeGuide(run, touchMode, padMode);
-    if (order && !run.note && (ready || run.rack.broken < 0 || run.rack.broken >= dustClears)) hint(order.action);
+    const prompt = intakeHint(run, touchMode, padMode);
+    if (prompt && !run.note) hint(prompt);
   } else if (ready)
     hint(
       (touchMode ? 'USE' : interact) +

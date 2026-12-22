@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Run } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { orders } from './watchOrders.ts';
-import { intakeGuide, swapAction } from './intake.ts';
+import { intakeGuide, intakeHint, swapAction } from './intake.ts';
 import { REF_SCREEN, screenOf } from './screen.ts';
 import { spot, touchButtons } from './touch.ts';
 
@@ -26,6 +26,27 @@ function field() {
     frag: null,
   } as unknown as Run;
 }
+
+test('the hatch stays free of field instructions until the weapon rack opens', () => {
+  for (const [touch, pad] of [
+    [false, false],
+    [false, true],
+    [true, false],
+  ] as const) {
+    const run = field();
+    const hint = () => intakeHint(run, touch, pad);
+    assert.equal(hint(), undefined);
+    run.frags = 1;
+    assert.equal(hint(), undefined);
+    assert.equal(intakeGuide(run, touch, pad)?.order, 'Breach the hatch');
+    run.rack = { ...stock, broken: 0.4 };
+    assert.equal(hint(), undefined);
+    run.rack = { ...open, broken: 1.19 };
+    assert.match(hint()!, /Take Horizon/);
+    run.rack = { ...open, near: -1 };
+    assert.match(hint()!, /face a weapon/);
+  }
+});
 
 test('the held optic and room-selected mount are named even when a different mount is closer', () => {
   const run = field();
