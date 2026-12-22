@@ -1,6 +1,6 @@
 import type { FoundryFilm } from './foundry.ts';
 import type { InputEvent, Pad } from './input.ts';
-import type { Choice, FilmSaid, MenuSaid, PerfSaid, Prefs, ScoreCommand, View } from './messages.ts';
+import type { Choice, DiscordCame, FilmSaid, MenuSaid, PerfSaid, Prefs, ScoreCommand, View } from './messages.ts';
 import type { RecruitFaction } from './recruitRoster.ts';
 import type { Line } from './words.ts';
 
@@ -62,6 +62,10 @@ export interface Platform {
   menus(said: MenuSaid): void;
   /** Whether the title's start was given before the game started, at the opening's title. */
   readonly begun: boolean;
+  /** What a Discord sign-in sent the page back with, or null for any other visit. */
+  readonly came: DiscordCame | null;
+  /** Sends the page to Discord: the game ends here, and starts again as the page comes back. */
+  leave(to: string): void;
   /** `heard` hears the page hidden or shown, as it happens: a hidden page's frames stop, so it cannot wait for one. */
   onShown(heard: (hidden: boolean) => void): void;
   /** The title film as the page last said it, or null before it says. */

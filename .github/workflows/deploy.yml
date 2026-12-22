@@ -202,11 +202,12 @@ jobs:
           if [ -z "$DISCORD_CLIENT_ID" ] || [ -z "$DISCORD_CLIENT_SECRET" ]; then
             echo "::warning::The repository lacks DISCORD_CLIENT_ID or DISCORD_CLIENT_SECRET: Discord sign-in is off."
           fi
-          npx wrangler deploy --config "$config" --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" \
-            --var "DISCORD_CLIENT_ID:$DISCORD_CLIENT_ID" | tee "$RUNNER_TEMP/accounts.log"
+          # Before the deploy: a key put after it makes a version without the deploy's commit stamp.
           if [ -n "$DISCORD_CLIENT_SECRET" ]; then
             printf '%s' "$DISCORD_CLIENT_SECRET" | npx wrangler secret put DISCORD_CLIENT_SECRET --config "$config"
           fi
+          npx wrangler deploy --config "$config" --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" \
+            --var "DISCORD_CLIENT_ID:$DISCORD_CLIENT_ID" | tee "$RUNNER_TEMP/accounts.log"
           accounts=$(grep -oE 'https://stargrim-accounts\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/accounts.log" |
             head -1)
           [ -n "$accounts" ] || { echo "::error::The accounts' deploy named no address."; exit 1; }

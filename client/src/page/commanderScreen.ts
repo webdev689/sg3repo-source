@@ -81,7 +81,7 @@ export function commanderScreen(menu: Commanders, glyphs: Glyphs, steady: boolea
       ? `<h2>${plainText(nameOf(commander))}</h2><p>${titleCaption()}</p>
  <dl><div><dt>Checkpoint</dt><dd>${plainText(placeOf(commander))}</dd></div><div><dt>Team tags</dt><dd>${stampMask(commander.tags)} / 3</dd></div></dl>`
       : `<h2>New commander</h2><p>${NEW_COMMANDER}</p>`;
-  const said = menu.refused ?? (menu.busy ? WAITING[menu.busy] : '');
+  const said = menu.refused ?? (menu.busy ? WAITING[menu.busy] : (menu.note ?? ''));
   return `<section id="pause" class="cmScreen" role="dialog" aria-modal="true" aria-labelledby="cmTitle"${steady ? ' data-reduced-motion' : ''}>
  <header><img src="${artAt('pause/logo')}" alt="Stargrim"><h1 class="pPaused" id="cmTitle">Commanders</h1><span class="cmWhose">${plainText(whose)}</span>
  <button type="button" id="cmBack">Title${menu.touch ? '' : `<kbd>${menu.pad ? 'B' : 'Esc'}</kbd>`}</button></header>

@@ -38,6 +38,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   tools, the site and the bible. A save now outlasts slow storage, an outage and a second tab ([[The Connection]],
   [[The Game Thread]]).
 
+- **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
+  and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
+
 ## Next
 
 - **The audio pass** ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]): the owner's recordings
@@ -89,6 +92,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - Whether the throw drill's trauma and director effects show at the wreck's height.
 - The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone
   turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
+- Discord sign-in and the faction roles against Discord itself: both were tried with a stand-in for it. The desktop app
+  going to Discord and back is tested offline only.
 - The desktop app beyond Linux on SwiftShader. What one very large message costs a live room ([[The Server]]), and
   whether 500 new guests an hour pass the free plan's daily writes ([[Accounts]]).
 
@@ -97,9 +102,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).
-- Checking that Public Bot is off ([[The Discord Bot]]).
+- In Discord: removing the No Shores bot; adding the accounts' own address with `/v1/discord/callback` to the Stargrim
+  app's OAuth2 redirects, without which no one signs in with Discord; and checking that Public Bot is off
+  ([[The Discord Bot]]).
 - The signing secrets: until then the installers are unsigned, and Windows and the Mac warn ([[The Desktop App]]).
-- Building the server's layout again from the bot's panel, or turning on its patch notes there.
+- Building the server's layout again from the bot's panel, which makes the faction roles and turns on them and the patch
+  notes.
 
 ## Kept on purpose
 

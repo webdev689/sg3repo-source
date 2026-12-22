@@ -42,6 +42,19 @@ export const settingsStyle = `
 #pause .stFoot :is(button,#return,#clear),#pause .stRows button{letter-spacing:.01em;min-height:2.8em;font:1.03em Space;text-transform:none;background:var(--plate);box-shadow:var(--raised);padding:.52em 1.25em;border:1px solid #526a7d;margin:0;width:auto;color:var(--text)}
 #pause .stFoot #return{color:#122531;background:var(--ice);border-color:var(--ice)}
 #pause #pauseView3 .stFoot :is([data-do=quit],[data-do=confirmQuit]){border-color:#965a50;color:#ffc4ae;background:linear-gradient(#492b2d,#251c23)}
+#pause .stRows .stAct button{flex:none;min-width:11em;text-align:center}
+#pause #acForm .stRow:last-child{border-bottom-color:var(--line)}
+#pause .stAct :is(label,strong){text-transform:none;margin:0}
+#pause .stAct label{font:inherit;letter-spacing:0;color:inherit}
+#pause .stSecret{display:flex;gap:.62em;width:52%;justify-content:flex-end}
+#pause .stSecret input{flex:1;min-width:0;height:2.8em;margin:0;padding:.4em .8em;font:1.03em Space;border:1px solid #526a7d;border-radius:0;background:#071320;box-shadow:var(--socket);color:var(--text)}
+#pause .stLinked{color:var(--ice);font:1em var(--small)}
+#pause .stRows .stHold{position:relative;overflow:hidden;touch-action:none;border-color:#a75f4c;color:#ffc4ae}
+#pause .stHold i{position:absolute;inset:0;background:#b0523f;transform:scaleX(var(--held,0));transform-origin:left}
+#pause .stHold span{position:relative}
+#pause #acSaid{position:sticky;bottom:-.65em;margin:0;padding:.7em .13em;background:#0c1726;color:var(--ice);font:1em/1.4 Space}
+#pause #acSaid:empty{display:none}
+#pause #acSaid[data-refused]{color:#ffa387}
 #pause .stRows .row,#pause .stRows .narrow{display:flex;gap:.62em;flex-wrap:wrap;margin:.8em 0}
 #pause .stRows button{flex:auto}
 #pause .stRows .info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:.84em;padding:1em 0;color:var(--muted)}
@@ -84,6 +97,10 @@ export const settingsStyle = `
  #pause .stRow{padding:.83em 0;gap:.72em}
  #pause .stScale{width:100%}
  #pause .stGauge{display:grid;gap:.25em}
+ #pause .stAct{display:grid;gap:.5em}
+ #pause .stSecret{width:auto}
+ #pause .stRows .stAct button{min-height:max(44px,3em)}
+ #pause .stSecret input{height:max(44px,3em);font-size:16px}
  #pause .stLabel strong{font-size:1.13em}
  #pause .stFoot{display:grid;grid-template-columns:1fr 1fr;gap:.55em;padding-top:0;border:none}
  #pause .stFoot>span{grid-column:1/-1;font-size:.82em}

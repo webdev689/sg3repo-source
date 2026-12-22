@@ -43,6 +43,7 @@ No Shores' desktop app, ported at the owner's ask: "Do it all and better. Come b
 
 ## What stays behind
 
-- The Discord sign-in that a window passed through to, which waits on [[Sign In With Discord]].
+- The Discord sign-in that a window passed through to, since brought over
+  ([[Discord Sign-In and the Account's Own Acts]]).
 - No Shores' self-hosted runners, its deployment gate script and its launcher page's Play and pointer-lock asks:
   Stargrim's launcher is a page of the site, and its pointer lock takes itself back.

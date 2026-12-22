@@ -1,3 +1,4 @@
+import { AccountDesk, accountsFailed } from './accountDesk.ts';
 import { ARMORY } from '../mission/arms/sheets.ts';
 // The Hollow Orbit, once its thread has a device: booted as ChatGPT's `boot()` boots it (every part ready, the fonts,
 // the poster), the room joined, its run made from the room's start, and the frames begun. Each frame hears the input,
@@ -24,7 +25,7 @@ import { loadRescueCarry } from '../mission/crew/rescueCarry.ts';
 import { prepareWrist } from '../mission/scene/wristArt.ts';
 import { deckForeground, paint } from '../mission/scene/paint.ts';
 import { REF_SCREEN, screenOf } from '../mission/scene/screen.ts';
-import { AccountLink, TooManyTries } from '../net/accounts.ts';
+import { AccountLink } from '../net/accounts.ts';
 import { placeOf } from '../net/address.ts';
 import { dialAlone, dialOnline, type RoomThread } from '../net/channels.ts';
 import { aloneCommanders, onlineCommanders } from '../net/commanders.ts';
@@ -34,7 +35,6 @@ import { faces } from '../platform/fonts.ts';
 import { defaultVolume } from '../platform/preferences.ts';
 import { type FilmSaid, type Prefs, SAVES_UNREAD } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
-import { WORDS } from '../platform/words.ts';
 import { loadMission, type MissionInput, type MissionOptions } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
 import { FixedStep } from './fixedStep.ts';
@@ -120,6 +120,8 @@ export async function runGame(
 
   const place = placeOf(platform.search);
   const accounts = place.kind === 'online' ? new AccountLink(place.accounts, platform.store) : null;
+  // Before the room is joined: a sign-in with Discord says whose commanders it is joined with.
+  const came = accounts && platform.came && (await accounts.fromDiscord(platform.came).catch(accountsFailed));
   const commanders = accounts ? onlineCommanders(accounts, platform.store) : aloneCommanders(platform.store);
   const slot = () => commanders.slot;
   const dial =
@@ -187,16 +189,25 @@ export async function runGame(
             try {
               return await (returning ? accounts.signIn(alias, password) : accounts.register(alias, password));
             } catch (error) {
-              return error instanceof TooManyTries ? WORDS.tooManyTries : WORDS.accountsDown;
+              return accountsFailed(error);
             }
           },
       commanders,
+      askAccount: (ask) => desk?.ask(ask),
       rejoin: () => link.rejoin(),
       arms: (skin) => void Arms.prepare(skin).catch((error: unknown) => platform.fault(error)),
     },
     heardPrefs ?? FIRST_PREFS,
     { guns: Arms.guns, options: Crew.options },
   );
+  shell.commanders.note = came;
+  const desk =
+    accounts &&
+    new AccountDesk(accounts, {
+      menus: (said) => platform.menus(said),
+      leave: (to) => platform.leave(to),
+      left: (words) => shell.commanders.again(words),
+    });
   platform.onShown((hidden) => {
     galaxy.shown(hidden);
     home.shown(hidden);

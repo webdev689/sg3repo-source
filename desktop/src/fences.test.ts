@@ -29,9 +29,24 @@ test("the windows stay on the game's pages and the launcher's, and nothing else"
   assert.equal(staysInWindow('https://stargrim.com/launcher/?story=2', game), true);
   assert.equal(staysInWindow('https://stargrim.com/', game), false);
   assert.equal(staysInWindow('https://stargrim.com/panel/', game), false);
-  assert.equal(staysInWindow('https://discord.com/login', game), false);
   assert.equal(staysInWindow('https://stargrim.com.example/launcher/', game), false);
   assert.equal(staysInWindow('not an address', game), false);
+});
+
+test('a sign-in with Discord goes and comes back in the window, by those doors alone', () => {
+  assert.equal(staysInWindow('https://discord.com/oauth2/authorize?client_id=1', game), true);
+  assert.equal(staysInWindow('https://discord.com/login', game), true);
+  assert.equal(staysInWindow('https://stargrim-accounts.owner.workers.dev/v1/discord/callback?code=1', game), true);
+  for (const address of [
+    'https://stargrim-accounts.owner.workers.dev/v1/me',
+    'http://stargrim-accounts.owner.workers.dev/v1/discord/callback',
+    'https://stargrim-accounts.owner.workers.dev.example/v1/discord/callback',
+    'https://other.owner.workers.dev/v1/discord/callback',
+    'http://discord.com/login',
+    'https://discord.com.example/login',
+    'https://discord.gg/invite',
+  ])
+    assert.equal(staysInWindow(address, game), false, address);
 });
 
 test("only a web address goes to the player's browser", () => {

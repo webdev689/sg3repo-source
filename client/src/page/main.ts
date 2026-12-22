@@ -2,6 +2,7 @@
 // keys, mouse, sound and the pointer's lock, as only a page may. The opening plays first, unless the address says
 // `?opening=off`, and its title's start begins the game's crossing. A browser that cannot run the game is told so
 // plainly.
+import { discordCame } from './discordCame.ts';
 import { desktopBridge } from '../platform/desktop.ts';
 import type { ToPage } from '../platform/messages.ts';
 import { fetchAudio, loadEarly } from './audioBank.ts';
@@ -39,13 +40,15 @@ else {
     host?.faulted(unloaded, 'notLoaded');
   });
   // The opening's score plays first, so it is asked for before the game's own first sounds.
-  const opens = new URLSearchParams(location.search).get('opening') !== 'off';
+  // A player back from Discord is mid-way through a sign-in: no opening plays, and the commanders open at once.
+  const came = discordCame(location, history);
+  const opens = !came && new URLSearchParams(location.search).get('opening') !== 'off';
   const score = opens ? loadEarly(fetchAudio, ['opening/score']) : null;
   const sound = new SoundHost();
   const start = (begun: boolean, muted: boolean) => {
-    host = play(canvas, notice, game, begun, muted, sound, desktop);
+    host = play(canvas, notice, game, begun, muted, sound, desktop, came);
     if (unloaded !== null) host.faulted(unloaded, 'notLoaded');
   };
   if (score) void playOpening(document, start, sound, score);
-  else start(false, false);
+  else start(came !== null, false);
 }

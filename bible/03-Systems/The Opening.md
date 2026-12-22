@@ -55,8 +55,8 @@ commander ([[The Commander Slots]]).
   The crossing's first sounds start downloading as the page opens, so its flyby is not dropped for arriving late.
   The film releases its voice, gain and graphics device before the crossing. The ship can sound without a second
   tap. Sound turned off in the opening is off in the game too, by the game's own mute, until U or Settings turns it
-  on; like U's outside the pause menu, it is not saved. With `?opening=off` or after an opening failure, the game
-  opens its own context on the player's first gesture.
+  on; like U's outside the pause menu, it is not saved. With `?opening=off`, after an opening failure, or on
+  the way back from a sign-in with Discord ([[Accounts]]), the game opens its own context on the player's first gesture.
 
 ## Limits
 

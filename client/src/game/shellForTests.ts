@@ -70,7 +70,7 @@ export function shellAt(step: Step, fields: Partial<FieldRun> = {}, online = tru
   const answers: (string | null)[] = [];
   const figures: MissionFile[] = [];
   const kept: { now: KeptCommanders | null } = {
-    now: { username: null, files: [null, null, null, null], last: 0 },
+    now: { username: null, discord: false, files: [null, null, null, null], last: 0 },
   };
   const commanders = {
     slot: 0,
@@ -103,6 +103,7 @@ export function shellAt(step: Step, fields: Partial<FieldRun> = {}, online = tru
             asked.push(`${returning ? 'signIn' : 'register'} ${alias}`);
             return Promise.resolve(answers.shift() ?? null);
           },
+      askAccount: ({ does }) => asked.push(`account ${does}`),
       rejoin: () => asked.push('rejoin'),
       land: () => asked.push('land'),
       arms: (skin) => asked.push(`arms ${skin}`),

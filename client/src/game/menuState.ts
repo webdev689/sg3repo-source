@@ -155,6 +155,7 @@ export function pausedOf(
     ...(context === 'city' && court && { social: court }),
     ...(context === 'vessel' && { social: soloRoster(profile.alias, 'orbit', vessel) }),
     ...(commander && played.localCrew !== undefined && { localCrew: played.localCrew }),
+    ...(played.localCrew === false && { online: true }),
     ...(run.furthestZ !== undefined && { furthestZ: run.furthestZ }),
     step: run.step,
     alias: profile.alias,
@@ -213,20 +214,20 @@ export function pausedOf(
   };
 }
 
-/** The menu `kind` opens on, of `run` played on `profile`, its parts named from `kit`. */
+/** The menu `kind` opens on, of `run` played on `profile`, its parts named from `kit`; `kept` says how the player's
+ *  progress is: whether it can be, online, and by Discord. */
 export function menuOf(
   kit: Kit,
   kind: Exclude<Menu['kind'], 'paused' | 'commanders'>,
   run: MissionState,
   profile: MissionFile,
-  storable: boolean,
-  online: boolean,
+  { storable, online, discord }: { readonly storable: boolean; readonly online: boolean; readonly discord: boolean },
 ): Menu {
   switch (kind) {
     case 'foundry':
       return foundryMenu(profile, online);
     case 'account':
-      return { kind, storable, online };
+      return { kind, storable, online, discord };
     case 'commission':
       return {
         kind,

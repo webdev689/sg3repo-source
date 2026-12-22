@@ -300,6 +300,9 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
         ),
     },
     { id: 'bindings', title: 'Key bindings', summary: 'Control reference', body: pauseControls(run) },
+    ...(run.online
+      ? [{ id: 'account', title: 'Account', summary: 'Sign-in and Discord', body: '<div id="account"></div>' } as const]
+      : []),
   ];
   const footer =
     (run.practice

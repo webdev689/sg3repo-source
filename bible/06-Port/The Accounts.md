@@ -69,10 +69,9 @@ No Shores' accounts: a Worker over D1 where every player starts as a guest and m
 - The reserved words that were No Shores' own names.
 - Housekeeping on guest creation, and the `created_at` of a session, which nothing read.
 
+Discord sign-in, a new password, signing out everywhere and deleting an account came later
+([[Discord Sign-In and the Account's Own Acts]]).
+
 ## What waits for the owner
 
-- Discord sign-in and linking, for which the bot's Discord app is there already.
-- Changing a password, signing out everywhere, deleting one's account, and getting an account back.
-- A check before a new guest, in place of a cap on new guests everywhere.
-
-Each is a question in `07-Open`, listed in [[Open Questions]].
+- A check before a new guest, in place of a cap on new guests everywhere ([[A Check Before a New Guest]]).

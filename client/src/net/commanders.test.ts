@@ -34,6 +34,7 @@ test("online, the four slots are the account's, the one last played chosen, and 
   assert.equal(commanders.slot, 1);
   assert.deepEqual(await commanders.list(), {
     username: 'Mariner',
+    discord: false,
     files: ['{"alias":"Mariner"}', '{"alias":"Mariner"}', null, null],
     last: 1,
   });
@@ -41,7 +42,12 @@ test("online, the four slots are the account's, the one last played chosen, and 
   // Another account in the same browser has its own four, and its own last played.
   const other = online(null, [null, null, null, null]);
   for (const [key, value] of store.kept) other.store.kept.set(key, value);
-  assert.deepEqual(await other.commanders.list(), { username: null, files: [null, null, null, null], last: 0 });
+  assert.deepEqual(await other.commanders.list(), {
+    username: null,
+    discord: false,
+    files: [null, null, null, null],
+    last: 0,
+  });
 });
 
 test('online, accounts that do not answer list nothing, and delete nothing', async () => {
@@ -61,6 +67,7 @@ test('alone, the store keeps the four, a commander from before the slots in the 
   const commanders = aloneCommanders(store);
   assert.deepEqual(await commanders.list(), {
     username: null,
+    discord: false,
     files: ['{"alias":"Kestrel"}', null, null, '{"alias":"Orion"}'],
     last: 0,
   });

@@ -1,3 +1,4 @@
+import { AccountPart } from './accountPart.ts';
 import { localMarketGlyphs } from '../platform/marketDesk.ts';
 import type { ArmoryChoice } from '../platform/armory.ts';
 import { fetchCatalog, fitting, nextOption, picture } from './fieldArmory.ts';
@@ -93,8 +94,9 @@ export class Menus implements Panel {
   private readonly figures = new PauseFigures();
   /** The title's commander screen, while it is open. */
   private foundry: FoundryPanel | null = null;
+  private account: AccountPart | null = null;
   private commanders: CommanderPanel | null = null;
-  /** Says the accounts' refusal on the account form, while it is open. */
+  /** Says the accounts' refusal on the account form or in Settings, while either is open. */
   refused: ((why: string) => void) | null = null;
   /** The slot of the commander played, whose own banner, title and crew the browser keeps. */
   private slot = 0;
@@ -179,6 +181,9 @@ export class Menus implements Panel {
         this.picture = said.picture;
         this.drawPortrait();
         return;
+      case 'account':
+        this.account?.heard(said.account, said.done);
+        return;
       case 'accountRefused':
         this.refused?.(said.why);
         return;
@@ -217,6 +222,7 @@ export class Menus implements Panel {
   frame(pads: readonly (Gamepad | null)[]): void {
     const tap = this.edges.read(pads);
     this.commanders?.frame(performance.now(), !!tap?.(DELETE_BUTTON), this.edges.held(DELETE_BUTTON));
+    this.account?.frame(performance.now(), this.edges.held(0));
     if (!tap || !this.route) return;
     const card = this.panel.querySelector<HTMLDialogElement>('#pause dialog[open]');
     if (card) cardPad(card, tap);
@@ -320,7 +326,7 @@ export class Menus implements Panel {
     if (menu.kind === 'commanders' && this.commanders) return this.commanders.update(menu);
     this.foundry?.dispose();
     this.foundry = null;
-    this.commanders = this.refused = null;
+    this.commanders = this.refused = this.account = null;
     this.roster?.dispose();
     this.roster = null;
     const { kind } = menu;
@@ -343,7 +349,7 @@ export class Menus implements Panel {
         );
         return;
       case 'account':
-        if (menu.online) openAccount(this, menu.storable);
+        if (menu.online) openAccount(this, menu);
         else openLocalPilot(this, menu.storable);
         break;
       case 'commission':
@@ -431,6 +437,11 @@ export class Menus implements Panel {
     for (const input of settings.querySelectorAll<HTMLInputElement>('input')) {
       input.oninput = () => this.changed(input);
     }
+    const part = this.page.getElementById('account');
+    if (part) {
+      const account = (this.account = new AccountPart(part, (choice) => this.choose(choice)));
+      this.refused = (why) => account.refused(why);
+    }
     this.click('continue', () => this.resume());
     this.click('return', () => this.choose({ kind: 'saveTitle' }));
     if (!run.practice) {
@@ -499,7 +510,7 @@ export class Menus implements Panel {
   private close(): void {
     this.foundry?.dispose();
     this.foundry = null;
-    this.commanders = this.refused = null;
+    this.commanders = this.refused = this.account = null;
     this.roster?.dispose();
     this.roster = null;
     const held = this.panel.contains(this.page.activeElement);

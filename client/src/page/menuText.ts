@@ -102,14 +102,14 @@ export const NAMED_REFUSED = 'Use 3–20 letters, digits or underscores, startin
  *  the browser says why. */
 export function entryRefusal(
   alias: string,
-  password: string,
+  password: string | null,
   valid: () => boolean,
   returning = false,
 ): { readonly why: string; readonly field: 'alias' | 'pass' } | null | 'invalid' {
   if (!(returning ? NAMED : ALIAS).test(alias.trim()))
     return { why: returning ? NAMED_REFUSED : ALIAS_REFUSED, field: 'alias' };
   if (!valid()) return 'invalid';
-  if (password.length < 8) return { why: PASSWORD_REFUSED, field: 'pass' };
+  if (password !== null && password.length < 8) return { why: PASSWORD_REFUSED, field: 'pass' };
   return null;
 }
 
@@ -200,15 +200,20 @@ export const localPilotCard = (storable: boolean): string =>
     bar('Raum  /  Orbit', 'The Hollow Orbit'),
   );
 
-/** Registration, the progress kept where `storable`. */
-export const accountCard = (storable: boolean, returning = false): string =>
-  card(
+/** Registration, or a `returning` player's sign-in, the progress kept where `storable`. Where `discord` keeps the
+ *  account already, registration asks no password. */
+export const accountCard = (storable: boolean, returning = false, discord = false): string => {
+  const bare = discord && !returning;
+  return card(
     badge('Stargrim', 'Online account') +
-      title(returning ? 'Sign in' : 'Create account') +
+      title(returning ? 'Sign in' : bare ? 'Choose a callsign' : 'Create account') +
+      '<p class="lead">' +
       (returning
-        ? '<p class="lead">Enter your callsign and password.</p>'
-        : '<p class="lead">Choose your commander’s callsign and a password.</p>') +
-      '<form id="signup" autocomplete="off"><div class="fieldhead"><label for="alias">Username</label><span id="counter">0 / ' +
+        ? 'Enter your callsign and password.'
+        : bare
+          ? 'Discord is linked. Choose your commander’s callsign.'
+          : 'Choose your commander’s callsign and a password.') +
+      '</p><form id="signup" autocomplete="off"><div class="fieldhead"><label for="alias">Username</label><span id="counter">0 / ' +
       (returning ? '20' : '18') +
       '</span></div><input id="alias" type="text" required minlength="3" maxlength="' +
       (returning ? '20' : '18') +
@@ -216,23 +221,34 @@ export const accountCard = (storable: boolean, returning = false): string =>
       (returning ? '3–20' : '3–18') +
       ' letters, 0–9 or _" autocomplete="' +
       (returning ? 'username' : 'off') +
-      '" spellcheck="false" autocapitalize="off" enterkeyhint="next" aria-describedby="err">' +
-      '<div class="fieldhead"><label for="pass">Password</label><span>8+ characters</span></div>' +
-      (returning
-        ? '<input id="pass" required type="password" placeholder="Your password" autocomplete="current-password" minlength="8">'
-        : '<input id="pass" required type="password" placeholder="Choose a password" autocomplete="new-password" minlength="8">') +
+      '" spellcheck="false" autocapitalize="off" enterkeyhint="' +
+      (bare ? 'go' : 'next') +
+      '" aria-describedby="err">' +
+      (bare
+        ? ''
+        : '<div class="fieldhead"><label for="pass">Password</label><span>8+ characters</span></div>' +
+          (returning
+            ? '<input id="pass" required type="password" placeholder="Your password" autocomplete="current-password" minlength="8">'
+            : '<input id="pass" required type="password" placeholder="Choose a password" autocomplete="new-password" minlength="8">')) +
       (returning ? '' : legal) +
       '<div id="err" role="alert"></div><p class="note">' +
-      (storable ? 'Your progress is saved to your account.' : 'Progress lasts this session.') +
-      ' Your password is kept only as a salted hash.</p><button id="submitLocal" type="submit" class="primary">' +
-      (returning ? 'Sign in' : 'Create account') +
-      '</button><p class="note">' +
+      (returning
+        ? 'Forgot your password? Sign in with Discord if you linked it, then set a new one in Settings.'
+        : (storable ? 'Your progress is saved to your account.' : 'Progress lasts this session.') +
+          (bare ? '' : ' Your password is kept only as a salted hash.')) +
+      '</p><div class="row"><button id="submitLocal" type="submit" class="primary">' +
+      (returning ? 'Sign in' : bare ? 'Continue' : 'Create account') +
+      '</button>' +
+      (bare ? '' : button('discord', 'Use Discord')) +
+      '</div>' +
+      '<p class="note">' +
       (returning ? 'New here? ' : 'Already have an account? ') +
       '<button type="button" class="link" id="switchAccount">' +
       (returning ? 'Create account' : 'Sign in') +
       '</button></p></form>',
     bar('Raum  /  Orbit', 'The Hollow Orbit'),
   );
+};
 
 /** Registration's consent to the terms and the privacy policy. */
 const legal =
@@ -248,7 +264,7 @@ export const policyContents = (tos: boolean): string =>
   '</h1>' +
   (tos
     ? '<p>Stargrim is in development. Registration creates an online account that holds your callsign and your progress, so you can continue where you left off. There are no purchases.</p><p>Callsigns that hold blocked words, or claim to speak for the game, are refused.</p>'
-    : '<p>Stargrim keeps your callsign, your password as a salted hash, and your progress (vessel, appearance, history, Foundry pledge, checkpoint, recovered tags and last orbit) on its servers. This browser keeps your sign-in and your settings.</p><p>To slow abuse, the servers count requests by network address for about an hour. Cloudflare, which hosts Stargrim, counts visits to its pages with Cloudflare Web Analytics. Use Settings in the pause menu to clear what this browser keeps. Private windows can limit or reset browser storage.</p>') +
+    : '<p>Stargrim keeps your callsign, your password as a salted hash, and your progress (vessel, appearance, history, Foundry pledge, checkpoint, recovered tags and last orbit) on its servers. This browser keeps your sign-in and your settings.</p><p>If you link Discord, Stargrim also keeps your Discord ID, and its bot shows your commander’s name and faction on the Stargrim server. Delete your account, and all of this with it, in Settings.</p><p>To slow abuse, the servers count requests by network address for about an hour. Cloudflare, which hosts Stargrim, counts visits to its pages with Cloudflare Web Analytics. Use Settings in the pause menu to clear what this browser keeps. Private windows can limit or reset browser storage.</p>') +
   button('backPolicy', 'Back to registration', true) +
   '</div>';
 

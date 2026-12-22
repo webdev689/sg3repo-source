@@ -347,6 +347,8 @@ export class Shell {
       case 'register':
       case 'signIn':
         return this.commanders.account(choice.alias, choice.password, choice.kind === 'signIn');
+      case 'account':
+        return this.out.askAccount?.(choice.ask);
       case 'commission':
       case 'livery':
       case 'look':
@@ -452,7 +454,11 @@ export class Shell {
     const menu =
       kind === 'paused'
         ? pausedOf(this.kit, run, profile, played, focus, court)
-        : menuOf(this.kit, kind, run, profile, this.storable, !!this.out.account);
+        : menuOf(this.kit, kind, run, profile, {
+            storable: this.storable,
+            online: !!this.out.account,
+            discord: this.commanders.discord,
+          });
     const actor = menu.kind === 'paused' && menu.context !== 'intro';
     if (kind === 'create' || actor) turn(0);
     if (kind === 'create' || kind === 'history') this.out.portrait(profile, run.t);

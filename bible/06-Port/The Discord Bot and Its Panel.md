@@ -37,6 +37,6 @@ discord bot, giving everything a proper design pass for stargrim. You should hav
 
 ## What stays behind
 
-- The game's own modules (houses, the developers' roles, linked characters) and the binding to the accounts, which
-  wait on [[Sign In With Discord]].
+- The game's own modules (houses, the developers' roles, linked characters) and the binding to the accounts. The houses
+  and the binding have since come over ([[Faction Roles]]).
 - The panel's pages built by No Shores' site maker: Stargrim's website is plain files, so the panel is its own page.

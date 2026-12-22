@@ -41,7 +41,8 @@ The title opens a screen of four commanders, and the player chooses who to play
   callsign: `commanderStorage` gives each slot past the first keys of its own. A deleted commander's go with them, and
   a new one starts with none.
 - **Each account has its own four.** Signing in to another account joins the room again and opens the screen on that
-  account's commanders; the guest's stay the guest's.
+  account's commanders; the guest's stay the guest's. Signing out, or deleting the account, opens it on a new guest's
+  ([[Accounts]]).
 - **A new commander** starts at the prologue. On an account with a username the callsign is the username; a guest and a
   player alone are asked for one.
 - **Switch commander**, in the pause menu's Settings, saves, goes to the title and opens the screen.

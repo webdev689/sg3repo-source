@@ -145,3 +145,18 @@ test('Discord failing to answer links nothing', async () => {
   const came = await made.ask('GET', `/v1/discord/callback?code=c&state=${state}`);
   assert.match(came.response.headers.get('Location') ?? '', /#discord=failed$/);
 });
+
+test('an account Discord keeps takes a username with no password, and may set one later; a plain guest may not', async () => {
+  const { ask, guest, signIn, signInWith, whose } = world();
+  const token = await guest();
+  const register = (session: string) => ask('POST', '/v1/register', { token: session, body: { username: 'Mariner' } });
+  assert.equal((await register(token)).status, 400, 'its session is not yet all there is');
+  await signInWith(token);
+  assert.equal((await register(token)).status, 200);
+  const { hasPassword, asksPassword } = await whose(token);
+  assert.deepEqual([hasPassword, asksPassword], [false, false]);
+  assert.equal((await signIn('Mariner')).status, 401, 'no password signs in to it');
+  assert.equal((await ask('POST', '/v1/password', { token, body: { password: PASSWORD } })).status, 200);
+  assert.equal((await signIn('Mariner')).status, 200);
+  assert.deepEqual([(await whose(token))['hasPassword'], (await whose(token))['asksPassword']], [true, true]);
+});

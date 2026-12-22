@@ -71,7 +71,11 @@ async function newGuest({ deps, now }: Asked): Promise<Response> {
 
 /** Whose the session is, and whether what only the account's own player may do asks its password (`proven`). */
 const whoSignedIn = (_asked: Asked, session: Session) =>
-  json({ account: shown(session), asksPassword: session.username !== null && !session.byDiscord });
+  json({
+    account: shown(session),
+    hasPassword: session.hasPassword,
+    asksPassword: session.hasPassword && !session.byDiscord,
+  });
 
 /** Ends the session the token is, if it is one: a browser signing out ends its own session, and no other. */
 async function logout({ deps }: Asked, token: string): Promise<Response> {

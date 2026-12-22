@@ -6,6 +6,7 @@ import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import {
   type Choice,
+  type DiscordCame,
   type FilmSaid,
   type MenuSaid,
   type PerfSaid,
@@ -46,6 +47,7 @@ export class PageLink implements Platform {
   search = '';
   prefs: Prefs | null = null;
   begun = false;
+  came: DiscordCame | null = null;
   film: FilmSaid | null = null;
   readonly sound: SoundOut;
   readonly store: Store;
@@ -67,7 +69,8 @@ export class PageLink implements Platform {
 
   /** The page as it stood when it started the game. */
   begin(start: Start): void {
-    [this.view, this.perfShown, this.search, this.begun] = [start.view, start.perf, start.search, start.begun];
+    [this.view, this.perfShown, this.search] = [start.view, start.perf, start.search];
+    [this.begun, this.came] = [start.begun, start.came];
   }
 
   heard(message: PageSaid): void {
@@ -146,6 +149,10 @@ export class PageLink implements Platform {
 
   lock(want: boolean): void {
     this.send({ kind: 'lock', want });
+  }
+
+  leave(to: string): void {
+    this.send({ kind: 'leave', to });
   }
 
   onShown(heard: (hidden: boolean) => void): void {

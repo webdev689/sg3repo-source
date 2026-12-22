@@ -17,12 +17,13 @@ export const SESSIONS_KEPT = 20;
 /** Said of an account's session unseen for `SESSION_IDLE_MS`. */
 export const LAPSED = 'Your sign-in lapsed after 30 days away: sign in again.';
 
-/** A live session: its account, the account's username (null for none), whether Discord is linked to it, whether the
- *  session was opened with Discord, and the hash its token is kept by. */
+/** A live session: its account, the account's username (null for none), whether Discord is linked to it and whether it
+ *  has a password, whether the session was opened with Discord, and the hash its token is kept by. */
 export interface Session {
   readonly account: string;
   readonly username: string | null;
   readonly discord: boolean;
+  readonly hasPassword: boolean;
   readonly byDiscord: boolean;
   readonly hash: string;
 }
@@ -56,12 +57,19 @@ export async function sessionOf(database: Db, token: string, now: number): Promi
   const hash = await hashOf(token);
   const row = await database
     .prepare(
-      `SELECT accounts.id, accounts.username, accounts.discord_id IS NOT NULL AS discord, sessions.by_discord,
-       sessions.seen_at FROM sessions JOIN accounts ON accounts.id = sessions.account_id
+      `SELECT accounts.id, accounts.username, accounts.discord_id IS NOT NULL AS discord,
+       accounts.password IS NOT NULL AS has_password, sessions.by_discord, sessions.seen_at FROM sessions JOIN accounts ON accounts.id = sessions.account_id
        WHERE sessions.token_hash = ?1`,
     )
     .bind(hash)
-    .first<{ id: string; username: string | null; discord: number; by_discord: number; seen_at: number }>();
+    .first<{
+      id: string;
+      username: string | null;
+      discord: number;
+      has_password: number;
+      by_discord: number;
+      seen_at: number;
+    }>();
   if (!row) return null;
   const discord = row.discord === 1;
   if ((row.username !== null || discord) && row.seen_at < now - SESSION_IDLE_MS) {
@@ -71,7 +79,14 @@ export async function sessionOf(database: Db, token: string, now: number): Promi
   if (row.seen_at <= now - SEEN_EVERY_MS) {
     await database.prepare('UPDATE sessions SET seen_at = ?1 WHERE token_hash = ?2').bind(now, hash).run();
   }
-  return { account: row.id, username: row.username, discord, byDiscord: row.by_discord === 1, hash };
+  return {
+    account: row.id,
+    username: row.username,
+    discord,
+    hasPassword: row.has_password === 1,
+    byDiscord: row.by_discord === 1,
+    hash,
+  };
 }
 
 /** Ends the session a token's hash names, with every ticket it took. */
