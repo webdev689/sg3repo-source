@@ -66,7 +66,7 @@ export const ART = {
   'pause/symbols': ['derived/pause/symbols.png', 'fd4e11228a5b242720d4907f0fad9ffcfc602218df8f5cae3778b94b4a140a5a', 1042],
   'mission/crew/rig': ['derived/commander/rig.json', '700cfc8a2047fda0c0ef197ae48c5addfb32b2cac6adb0fed36ae273119d2392', 613484],
   'mission/crew/carry': ['derived/rescue/carry.png', '5b46b1433f7e45e6f6fd455edf4f58cf7eabd4e955970e402742bf92552b8afa', 327003],
-  'mission/crew/rack': ['derived/rack/boost.png', '49309bb1f11f563eaafe04e8f325cc36225021b9c396c5e735f8da48a0a1850c', 90687],
+  'mission/crew/rack': ['derived/rack/boost.png', 'f8b9fbe1ba5edd84af73cb676b1baf3c7323d489ab82d7c10be777f53cae56e3', 164310],
   'mission/crew/travel': ['derived/travel/travel.bin', 'b3a27966d82f43e6c2caae1907b2cb8a5a51dfbc410bfd4819bf495475fd543c', 12118938],
   'mission/crew/field': ['derived/field/field.bin', '3e66c3c81c88565557c330a1831331be0f4b70535b9e385c73c563f1539c89bf', 9883299],
   'mission/arms/palms': ['derived/palms/palms.png', 'acb9923a4620382322ec592dde770ad13bb76320b8fec9f41a2e0ac22af1a8a0', 21468],

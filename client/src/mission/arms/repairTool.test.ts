@@ -94,7 +94,10 @@ test('the held tool follows the shared weapon and traversal offsets until braced
   assert.deepEqual(draw(idle, move).images[0]!.shifts[1], [16, 16]);
   assert.deepEqual(draw(idle, { ...move, sprint: true }).images[0]!.shifts[1], [17, 33]);
   assert.deepEqual(draw(idle, { ...move, steady: true }).images[0]!.shifts[1], [12, 15]);
-  assert.deepEqual(draw(idle, { ...state, motion: { ...motion, kind: 'boost' } }).images[0]!.shifts[1], [11, 21]);
+  assert.deepEqual(
+    draw(idle, { ...state, motion: { ...motion, kind: 'boost', tick: 15 } }).images[0]!.shifts[1],
+    [11, 21],
+  );
   assert.equal(draw(idle, { ...state, outsideView: true }).images.length, 0);
   for (const kind of ['mantle', 'climb'] as const)
     assert.equal(draw(idle, { ...state, motion: { ...motion, kind } }).images.length, 0);

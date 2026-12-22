@@ -433,7 +433,7 @@ impl Pilot {
         let boss = &self.run.host[0];
         if let Some(cast) = &boss.volley
             && cast.phase == 3
-            && (0.29..0.29 + crate::tick::DT).contains(&(cast.finish - self.run.t))
+            && (0.54..0.54 + crate::tick::DT).contains(&(cast.finish - self.run.t))
         {
             self.command(Command::Jump);
         } else if boss.mask == 3

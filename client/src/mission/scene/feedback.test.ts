@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Host, Player, Volley } from '../run.ts';
 import { escape, lockAdvice } from './bulwark.ts';
-import { confirmed, injuries, rifleLanes, swipes } from './signals.ts';
+import { confirmed, feetAt, injuries, rifleLanes, swipes } from './signals.ts';
 import { fieldClock, relayGuard, ringOrder, ringRadius, ringZ, routeMarker } from './guidance.ts';
 import { edges, REF_SCREEN, screenOf } from './screen.ts';
 import { lockBounds } from './warning.ts';
@@ -184,24 +184,36 @@ test('a sidestep cue requires enough time to move out of the strike at the curre
   assert.equal(escape(strike, { ...player, vx: -3.95 }, 0.5, false), -Math.PI / 2);
 });
 
-test('a jump that will land before a low wave connects never confirms clear', () => {
+test('the low wave allows for compression and never promises a late or mistimed jump', () => {
   const wave = { ...strike, phase: 3 };
-  const check = (tick: number) =>
-    lockAdvice(wave, { ...player, motion: { kind: 'jump', height: 0.7, tick } } as Player, 1.1, 'JUMP');
-  assert.equal(check(7).safe, true);
-  assert.equal(check(15).safe, false);
-  assert.equal(check(15).action, 'MOVE');
+  const check = (seconds: number, motion: Partial<NonNullable<Player['motion']>>) =>
+    lockAdvice(wave, { ...player, motion } as Player, wave.finish - seconds, 'JUMP');
+  const deck = { kind: 'ground', height: 0, tick: 0, velocity: 0 } as const;
+  assert.equal(check(0.8, deck).action, 'READY TO JUMP');
+  assert.equal(check(0.62, deck).action, 'JUMP');
+  assert.equal(check(0.22, deck).action, 'MOVE');
+  assert.equal(check(0.22, { ...deck, kind: 'slide' }).action, 'JUMP');
+  const start = { ...player, motion: { ...deck, kind: 'jump' } } as Player;
+  assert.equal(feetAt(start, 0.25), 0);
+  assert.ok(Math.abs(feetAt(start, 0.55) - 1.05) < 1e-8);
+  const apex = { kind: 'jump', height: 1.05, tick: 33, velocity: 0 } as const;
+  assert.equal(check(0.2, apex).safe, true);
+  assert.equal(check(0.4, apex).action, 'MOVE');
 });
 
-test('a boosted pilot can clear a low wave and a bite, but falling back through range restores both warnings', () => {
-  const event = { ...strike, phase: 3 };
+test('a boost clears the wave and a bite until descent, including a ceiling interrupt', () => {
+  const wave = { ...strike, phase: 3 };
   const skitter = { kind: 'skitter', t: 1, age: 0.25, status: 'attack', hp: 1, x: 0, z: -61 } as Host;
-  const volley = (velocity: number) => {
-    const above = { ...player, motion: { kind: 'boost', height: 1.21, tick: 12, velocity } } as Player;
-    return [lockAdvice(event, above, 1.3, 'JUMP').safe, swipes(above, [skitter], () => false).length];
-  };
-  assert.deepEqual(volley(0), [true, 0]);
-  assert.deepEqual(volley(-4.4), [false, 1]);
+  const boost = (tick: number, height: number, velocity: number, clipped = false) =>
+    ({ ...player, motion: { kind: 'boost', tick, height, velocity, clipped } }) as Player;
+  const volley = (p: Player) => [lockAdvice(wave, p, 1.3, 'JUMP').safe, swipes(p, [skitter], () => false).length];
+  assert.deepEqual(volley(boost(45, 1.75, 0)), [true, 0]);
+  assert.deepEqual(volley(boost(66, 25.7 * (1.05 / 24), -3)), [false, 1]);
+  assert.deepEqual(volley(boost(32, 1.21, -4.4, true)), [false, 1]);
+  const airborne = boost(15, 1.05, 0);
+  assert.ok(Math.abs(feetAt(airborne, 0.5) - 2.8) < 1e-8);
+  assert.ok(Math.abs(feetAt(airborne, 1.05) - 1.05) < 1e-8);
+  assert.ok(feetAt(airborne, 1.15) < 1.05);
 });
 
 test('the rifle warning follows body height, spent rounds and partial magazines', () => {

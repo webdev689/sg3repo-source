@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { guns, type Clip } from './guns.ts';
 import { cycle, frame, muzzle, pose } from './pose.ts';
-import { horizon, windFrame } from './traversal.ts';
+import { gait } from './firearmMotion.ts';
+import { grip, horizon, windFrame } from './traversal.ts';
 
 // The clips come with the art; these stand in for them.
 const fire: Clip = {
@@ -76,7 +77,7 @@ test('a walk follows the step phase, and a stopped gun rests on its ready pose',
 test('traversal keeps the fire port with the wrist and keeps aim and reduced motion steady', () => {
   const motion = {
     kind: 'jump' as const,
-    tick: 12,
+    tick: 27,
     height: 1,
     low: false,
     crouch: 0,
@@ -92,10 +93,28 @@ test('traversal keeps the fire port with the wrist and keeps aim and reduced mot
   assert.deepEqual(horizon(motion, false, 1), { pitch: 0, fov: 0 });
   assert.deepEqual(horizon(motion, true, 0), { pitch: 0, fov: 0 });
   const jet = { ...motion, kind: 'boost' as const };
-  assert.ok(horizon(jet, false, 0).fov > 0.04);
-  assert.equal(windFrame({ ...shot, motion: jet }), 10);
+  assert.deepEqual(horizon(jet, false, 0), { pitch: Math.atan(3 / 96), fov: 0 });
+  assert.equal(windFrame({ ...shot, motion: jet }), 9);
   assert.equal(windFrame({ ...shot, motion: jet, steady: true }), null);
   assert.equal(windFrame(shot), null);
+});
+
+test('the launch and recovery use the ready grip without adding idle sway or the last stride', () => {
+  const carry = { gun: 'Gatling', action: 'idle', age: 0.5, aim: 0, sprint: true, walk: 1, stepPhase: 0.26 };
+  const motion = { tick: 24, height: 0, low: false, crouch: 0, ledge: 0, impact: 0, armed: true, charge: 0 };
+  for (const kind of ['jump', 'boost'] as const) {
+    const air = { ...carry, motion: { ...motion, kind } };
+    const land = { ...carry, motion: { ...motion, kind: 'ground' as const, landing: kind, tick: 6, impact: 0.5 } };
+    for (const s of [air, land]) {
+      assert.deepEqual(pose(s), ['Idle', 0]);
+      assert.deepEqual(gait(s), [0, 0]);
+      assert.deepEqual(gait({ ...s, walk: 0 }), [0, 0]);
+      assert.deepEqual(grip({ ...s, aim: 1 }), [0, 0]);
+      assert.deepEqual(grip({ ...s, steady: true }), [0, 0]);
+    }
+    assert.deepEqual(grip(land), kind === 'jump' ? [-1, 12] : [-2, 16]);
+    assert.equal(windFrame(land), null);
+  }
 });
 
 test('the weapon is stowed only while the hands are on the ledge', () => {

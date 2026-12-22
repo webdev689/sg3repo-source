@@ -119,7 +119,7 @@ function actor() {
             !['boost', 'slide', 'mantle', 'climb', 'stow', 'draw', 'lowStow', 'lowDraw'].includes(state.clip)
           ) {
             // The transfer clips already own the weapon slot on the back.
-            rack(native, state.dir, state.gun, state.clip === 'jump' ? 'idle' : 'low', 0, visibleHead);
+            rack(native, state.dir, state.gun, state.clip === 'jump' ? 'jump' : 'low', state.index, visibleHead);
           }
         }
         small.putImageData(spritePixels, 0, 0);

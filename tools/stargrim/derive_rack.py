@@ -28,7 +28,7 @@ const {gait, motions} = require('./Source/gait.cjs');
 const {create} = require('./Source/runtime.cjs');
 const data = require('./Source/load.cjs').load();
 const pitch = 4 * 8 * 48 * 4 + 1;
-const image = Buffer.alloc(pitch * 30 * 48);
+const image = Buffer.alloc(pitch * 54 * 48);
 function cell(row, faction, d, overlay) {
   for (let i = 0; i < overlay.length; ++i) {
     if (!overlay[i]) continue;
@@ -46,7 +46,13 @@ for (let faction = 0; faction < 4; ++faction) {
       for (let f = 0; f < motions[id].frames; ++f)
         cell(row++, faction, d, draw(id, f, d).overlay);
     if (row !== 29) throw Error('Unexpected Traversal gait');
-    cell(row, faction, d, create(data, {...options, d})('low').raw(0).overlay);
+    const clip = create(data, {...options, d});
+    cell(row++, faction, d, clip('low').raw(0).overlay);
+    // The armed body uses this same spine. A normal jump has no jets, but the mount must
+    // follow compression and landing as well as flight, including the first tap of a boost.
+    const jump = clip('jump');
+    if (jump.frames !== 24) throw Error('Unexpected Traversal jump');
+    for (let f = 0; f < jump.frames; ++f) cell(row++, faction, d, jump.raw(f).overlay);
   }
 }
 process.stdout.write(image);
@@ -61,7 +67,7 @@ def bake(base: Path) -> dict[str, bytes]:
     rows = subprocess.check_output(
         ["node", "--permission", "--allow-fs-read=.", "--input-type=commonjs", "-"], cwd=base, input=RENDER
     )
-    width, height = 32 * 48, 30 * 48
+    width, height = 32 * 48, 54 * 48
     if len(rows) != (4 * width + 1) * height:
         raise ValueError("Incomplete Boost Pack atlas")
     header = struct.pack(">II5B", width, height, 8, 6, 0, 0, 0)

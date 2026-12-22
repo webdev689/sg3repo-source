@@ -1,7 +1,7 @@
 // Joint masks in the original, unmirrored Husk v3 and Skitterling v2 death cels.
 // The actors already shed their limbs on these tracks. Keep each pose and follow
 // its moving joint so a sword can carry the same piece clear at the instant of contact.
-import type { BladeCut } from '../../rules/mission.ts';
+import type { BladeCut } from '../../rules/enemies.ts';
 import type { Resident } from './lattice.ts';
 
 const progress = (tick: number, start: number, end: number) => Math.max(0, Math.min(1, (tick - start) / (end - start)));

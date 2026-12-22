@@ -7,6 +7,7 @@ import { guns } from './guns.ts';
 import { aimedPort, longwatch } from './sightFlash.ts';
 import { handguns } from './handgunKick.ts';
 import { reloadTime } from './reload.ts';
+import { usesJumpGrip } from './jump.ts';
 
 type Point = [number, number];
 // The hip motion every gun had before the armory, which the owner kept for all of them: each old Idle, Walk and
@@ -62,7 +63,7 @@ export function frame(c: Clip, t: number) {
 
 /** The hands' shift as the old clips timed it: one walk or sprint cycle per step, idle from the start of the rest. */
 export function gait(s: WeaponState, idleAge = s.action === 'idle' ? (s.age ?? 0) : 0): Point {
-  if (s.steady) return [0, 0];
+  if (s.steady || usesJumpGrip(s)) return [0, 0];
   if ((s.walk ?? 0) > 0.05) {
     const step = s.sprint ? sprint : walk;
     const t = Number.isFinite(s.stepPhase) ? ((s.stepPhase! % 1) + 1) % 1 : ((s.time ?? 0) * 1000) / step.total;
