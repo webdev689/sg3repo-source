@@ -1,0 +1,176 @@
+// The crawl check's browser half, a worker as the game's own thread is: it draws each kind of scene through the game's
+// real renderers and shaders, turning the eye by an eighth of a screen pixel at a time, and says how much of the
+// picture popped. A pixel read or cut hard changes all at once as an edge passes its middle; one that is the average
+// of what lies under it changes by an eighth of the edge.
+import { ChartPaint } from '../../client/src/game/conquestPaint.ts';
+import { ConquestPass } from '../../client/src/gpu/conquestPass.ts';
+import { raumDraw } from '../../client/src/gpu/raumDraw.ts';
+import { lens } from '../../client/src/gpu/raumPath.ts';
+import { BUFFER_USAGE, MAP_READ, TEXTURE_USAGE } from '../../client/src/gpu/usage.ts';
+import { even } from '../../client/src/mission/crew/even.ts';
+import { Keel } from '../../client/src/mission/keel/keel.ts';
+import { renderer } from '../../client/src/mission/render/renderer.ts';
+import { Wreck } from '../../client/src/mission/wreck/wreck.ts';
+import { cutOut, sheet, standIn } from './standIn.ts';
+
+/** What one scene came to: of its pixels, the share in a hundred that popped at each step, and its pictures. */
+interface Crawled {
+  popped: number;
+  first: Blob;
+  jumps: Blob;
+}
+
+const [WIDTH, HEIGHT, STEPS] = [384, 216, 5];
+/** Out of 255, the change in one step of an eighth of a pixel that no average of four samples or more makes. */
+const POP = 72;
+const FORMAT = 'rgba8unorm';
+/** An eighth of a pixel, of a view `fov` radians high, turned. */
+const eighth = (fov: number) => (2 * Math.tan(fov / 2)) / HEIGHT / 8;
+
+type Draw = (step: number) => void;
+
+async function measured(device: GPUDevice, target: GPUTexture, draw: Draw): Promise<Crawled> {
+  const bytesPerRow = Math.ceil((WIDTH * 4) / 256) * 256;
+  const buffer = device.createBuffer({
+    size: bytesPerRow * HEIGHT,
+    usage: BUFFER_USAGE.copyDestination | BUFFER_USAGE.mapRead,
+  });
+  const seen = async (step: number) => {
+    draw(step);
+    const encoder = device.createCommandEncoder();
+    encoder.copyTextureToBuffer({ texture: target }, { buffer, bytesPerRow }, [WIDTH, HEIGHT]);
+    device.queue.submit([encoder.finish()]);
+    await buffer.mapAsync(MAP_READ);
+    const image = new ImageData(WIDTH, HEIGHT);
+    const rows = new Uint8Array(buffer.getMappedRange());
+    for (let y = 0; y < HEIGHT; y++)
+      image.data.set(rows.subarray(y * bytesPerRow, y * bytesPerRow + WIDTH * 4), y * WIDTH * 4);
+    buffer.unmap();
+    return image;
+  };
+  const first = await seen(0);
+  const heat = new ImageData(WIDTH, HEIGHT);
+  let [popped, before] = [0, first];
+  for (let step = 1; step <= STEPS; step++) {
+    const now = await seen(step);
+    for (let i = 0; i < now.data.length; i += 4) {
+      const jump = Math.max(
+        ...[0, 1, 2].map((channel) => Math.abs(now.data[i + channel]! - before.data[i + channel]!)),
+      );
+      if (jump > POP) popped++;
+      for (const channel of [0, 1, 2]) heat.data[i + channel] = Math.max(heat.data[i + channel]!, jump);
+    }
+    before = now;
+  }
+  return {
+    popped: (popped / (WIDTH * HEIGHT * STEPS)) * 100,
+    first: await picture(first),
+    jumps: await picture(heat),
+  };
+}
+
+function picture(image: ImageData): Promise<Blob> {
+  for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255;
+  const canvas = new OffscreenCanvas(WIDTH, HEIGHT);
+  canvas.getContext('2d')!.putImageData(image, 0, 0);
+  return canvas.convertToBlob();
+}
+
+async function vessel(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
+  await Keel.prepare(device, FORMAT, () => undefined);
+  const from = (z: number, yaw: number): Draw => {
+    const eye = { x: 0, y: 1.61, z, pitch: -0.06, fov: 1.04 };
+    return (step) => {
+      Keel.show({ ...eye, yaw: yaw + step * eighth(1.04) }, 7, target, 'Raum');
+    };
+  };
+  return { 'vessel: the passage': from(-6.4, Math.PI), 'vessel: the bridge': from(-7.4, 0) };
+}
+
+async function mission(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
+  const world = await renderer(device, () => target);
+  const figure = new OffscreenCanvas(64, 96);
+  figure.getContext('2d')!.drawImage(await cutOut(), 0, 0);
+  return {
+    'the wreck, and a figure in it': (step) => {
+      world.begin({ x: 0, y: 1.6, z: -46, yaw: step * eighth(1.04), pitch: 0, fov: 1.04 }, false);
+      Wreck.draw(world, 7);
+      world.sprite(figure, 0.6, 0, -50, 1.2, 1.8);
+      world.end();
+    },
+  };
+}
+
+async function city(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
+  const { draw } = await raumDraw(device);
+  return {
+    'Sol Court': (step) => {
+      draw(target, 70, lens([2, 1.65, -20], 0.2 + step * eighth(1.095), -0.05, 0, 1.095), -1, false, '', 0, [], 0, []);
+    },
+  };
+}
+
+async function chart(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
+  const pass = await ConquestPass.create(device, FORMAT, await sheet(2048, 584));
+  const world = { id: 'nacre', name: '', seed: 3, kind: '', system: '', brief: '', ring: true, regions: [] };
+  const data = { worlds: [world], systems: [], sectors: [], factions: [] };
+  const paint = new ChartPaint({ logo: [2, 2, 560, 120, 1, 0, 0, 1] }, data);
+  const size = { width: WIDTH, height: HEIGHT, ratio: 1 };
+  return {
+    'the galaxy chart': (step) => {
+      const left = 90 + step / 8;
+      paint.begin(size, { x: 0, y: 0, w: WIDTH, h: HEIGHT }, 0);
+      paint.image('logo', left + 60, 40 + step / 16, 187, 40);
+      paint.circle(left, 120, 20.3, '#ffffff');
+      paint.line(left, 80, left + 200, 130, '#ffffff', 1);
+      paint.submit(pass, target);
+    },
+  };
+}
+
+async function people(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
+  const pen = new OffscreenCanvas(WIDTH, HEIGHT).getContext('2d', { willReadFrequently: true })!;
+  pen.imageSmoothingEnabled = false;
+  const figure = await cutOut();
+  return {
+    'a person drawn over the scene': (step) => {
+      pen.fillStyle = '#20303c';
+      pen.fillRect(0, 0, WIDTH, HEIGHT);
+      const grown = 1 + step * 0.0012;
+      even(pen, figure, 130.3 - step / 8, 20.4, 117 * grown, 176 * grown);
+      const { data } = pen.getImageData(0, 0, WIDTH, HEIGHT);
+      device.queue.writeTexture({ texture: target }, data, { bytesPerRow: WIDTH * 4 }, [WIDTH, HEIGHT]);
+    },
+  };
+}
+
+async function crawl() {
+  const adapter = await navigator.gpu.requestAdapter();
+  if (!adapter) throw new Error('This browser has no WebGPU adapter');
+  const { maxTextureDimension2D } = adapter.limits;
+  const device = await adapter.requestDevice({ requiredLimits: { maxTextureDimension2D } });
+  let fault = '';
+  device.onuncapturederror = ({ error }) => (fault ||= error.message);
+  standIn();
+  const target = device.createTexture({
+    size: [WIDTH, HEIGHT],
+    format: FORMAT,
+    usage: TEXTURE_USAGE.renderAttachment | TEXTURE_USAGE.copySource | TEXTURE_USAGE.copyDestination,
+  });
+  for (const made of [vessel, mission, city, chart, people])
+    for (const [scene, draw] of Object.entries(await made(device, target))) {
+      const { popped, first, jumps } = await measured(device, target, draw);
+      if (fault) throw new Error(`${scene}: ${fault}`);
+      const answer = new FormData();
+      answer.set('scene', scene);
+      answer.set('popped', String(popped));
+      answer.set('first', first);
+      answer.set('jumps', jumps);
+      await fetch('/crawled', { method: 'POST', body: answer });
+    }
+}
+
+crawl().then(
+  () => fetch('/done', { method: 'POST' }),
+  (error: unknown) => fetch('/done', { method: 'POST', body: error instanceof Error ? error.stack! : String(error) }),
+);

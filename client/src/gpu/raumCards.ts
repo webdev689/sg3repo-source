@@ -9,9 +9,6 @@ export const CARD_LIMIT = 5000 + 3 * COURT_LIMIT;
 const white: V = [1, 1, 1],
   sky: V = [0, 1, 0],
   full: Rect = [-1, -1, 2, 2];
-export function actorMaterial(outfit: number, pivotY: number) {
-  return outfit >= 8 && outfit < 36 && pivotY > 49 ? 35 : 14;
-}
 export function residentFrame(data: City['cutData'], style: number, action: string, dir: number, t: number) {
   const clips = data.clips[style]!;
   let key = data.aliases[action] ?? action;
@@ -85,11 +82,13 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
   const copper = plants.filter((plant) => plant.copper);
   function quad(a: V, b: V, third: V, fourth: V, region: Rect, mat: number, colour = white, normal = sky) {
     const [left, top, w, h] = region;
-    // Residents and their shadows use one grey multiplier. Carry the first
-    // and last texel centres in the free channels without shrinking the UVs.
-    const strip = mat === 14 || mat === 35 || mat === 18;
-    const green = strip ? top + 0.5 / atlasHeight : colour[1];
-    const blue = strip ? top + h - 0.5 / atlasHeight : colour[2];
+    // Residents and their shadows use one grey multiplier. Carry their strip's first and
+    // last columns, then rows, in the free channels: its neighbours on the sheet touch it.
+    const strip = mat === 14 || mat === 18;
+    const ends = (start: number, length: number, size: number) =>
+      Math.round(start * size) * 4096 + Math.round((start + length) * size) - 1;
+    const green = strip ? ends(left, w, atlasWidth) : colour[1];
+    const blue = strip ? ends(top, h, atlasHeight) : colour[2];
     function point(centre: V, horizontal: number, t: number) {
       buffer[k] = centre[0];
       buffer[k + 1] = centre[1];
@@ -237,14 +236,14 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
             across,
             up,
             shade,
-            texels: [x, y, w, h, , pivotY],
+            texels: [x, y, w, h],
           } of seated) {
             card(
               centre,
               across,
               up,
               [x / atlasWidth, y / atlasHeight, w / atlasWidth, h / atlasHeight],
-              actorMaterial(outfit, pivotY),
+              14,
               shade === undefined || shade === 1 ? white : [shade, shade, shade],
               [alongX / distance, 0, alongZ / distance],
             );
@@ -255,15 +254,11 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         crop(city.cutData, pose, ([x, y, w, h, pivotX, pivotY]) => {
           const region: Rect = [x / atlasWidth, y / atlasHeight, w / atlasWidth, h / atlasHeight];
           const centre = plus([a.x, 0.021 + (pivotY - h * 0.5) * scale, a.z], scaled(axis, (w * 0.5 - pivotX) * scale));
-          card(
-            centre,
-            scaled(axis, w * scale * 0.5),
-            [0, h * scale * 0.5, 0],
-            region,
-            actorMaterial(outfit, pivotY),
-            white,
-            [alongX / distance, 0, alongZ / distance],
-          );
+          card(centre, scaled(axis, w * scale * 0.5), [0, h * scale * 0.5, 0], region, 14, white, [
+            alongX / distance,
+            0,
+            alongZ / distance,
+          ]);
         });
       }
     }

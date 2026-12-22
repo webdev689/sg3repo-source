@@ -1,9 +1,10 @@
-// The Keel's shaders, line for line from ChatGPT's deck viewer (`gpuRenderer` in The Hollow Orbit's
-// `assets/keel.js`), in WGSL. Two things move with the API the reference drew with. Its depth runs over [-w, w] and
-// WebGPU's over [0, w], so the scene's depth is moved as its browsers move it. And it stores a picture bottom row first
-// where WebGPU stores it top first: the scene is drawn upside down, so every pass before the composite stores what the
-// reference stores, edges that fall on a pixel's centre break as they break there, and the atlas's derivatives are the
-// reference's; the composite turns the picture upright.
+// The Keel's shaders, from ChatGPT's deck viewer (`gpuRenderer` in The Hollow Orbit's `assets/keel.js`), in WGSL; its
+// surfaces read their atlas as every 3D scene's do (`surface.ts`). Two things move with the API the reference drew
+// with. Its depth runs over [-w, w] and WebGPU's over [0, w], so the scene's depth is moved as its browsers move it.
+// And it stores a picture bottom row first where WebGPU stores it top first: the scene is drawn upside down, so every
+// pass before the composite stores what the reference stores, edges that fall on a pixel's centre break as they break
+// there, and the atlas's derivatives are the reference's; the composite turns the picture upright.
+import { SLOTS, SURFACE } from '../../gpu/surface.ts';
 
 /** The 13-tap Gaussian at quarter resolution as the reference pairs it for linear filtering: the centre's weight,
  *  then each pair's distance in texels and weight. */
@@ -19,6 +20,7 @@ export const GAUSSIAN = {
 /** The scene: each vertex placed from the camera's basis, the Chart projection spun about z=-11.3, and each pixel's
  *  colour and light written to two targets. */
 export const KEEL_SCENE = /* wgsl */ `
+${SURFACE}${SLOTS}
 struct View {
   eye: vec3f,
   atmospheric: f32,
@@ -30,12 +32,14 @@ struct View {
 }
 @group(0) @binding(0) var<uniform> view: View;
 @group(0) @binding(1) var atlas: texture_2d<f32>;
-@group(0) @binding(2) var nearest: sampler;
+@group(0) @binding(2) var blended: sampler;
+@group(0) @binding(3) var slots: texture_2d<u32>;
 
 struct Placed {
   @builtin(position) position: vec4f,
   @location(0) uv: vec2f,
-  @location(1) light: vec4f,
+  @location(1) @interpolate(perspective, centroid) light: vec4f,
+  @location(2) @interpolate(perspective, centroid) inside: vec2f,
 }
 
 @vertex fn place(@location(0) position: vec3f, @location(1) texUV: vec2f, @location(2) lighting: vec4f) -> Placed {
@@ -51,39 +55,28 @@ struct Placed {
   let z = dot(v, view.forwardDir);
   let xy = vec2f(dot(v, view.rightDir), dot(v, view.upDir)) * view.focal;
   let depth = ((f + n) * z - 2.0 * f * n) / (f - n);
-  return Placed(vec4f(xy.x, -xy.y, (depth + z) * 0.5, z), texUV, lighting);
+  return Placed(vec4f(xy.x, -xy.y, (depth + z) * 0.5, z), texUV, lighting, texUV);
 }
 
 struct Lit {
   @location(0) sceneColour: vec4f,
   @location(1) emission: vec4f,
+  @builtin(sample_mask) covered: u32,
 }
 
 @fragment fn surface(placed: Placed) -> Lit {
-  // Anisotropy only when the projected pixel spans more than one texel.
-  // The 1.32 px cap keeps every tap inside its two-pixel atlas gutter.
-  let sz = vec2f(textureDimensions(atlas));
-  let ax = dpdx(placed.uv) * sz;
-  let ay = dpdy(placed.uv) * sz;
-  let span = max(length(ax), length(ay));
-  var texel = textureSampleLevel(atlas, nearest, placed.uv, 0.0);
-  if (span > 1.05 && texel.a > 0.99) {
-    let u = clamp(0.36 * ax + 0.13 * ay, vec2f(-1.32), vec2f(1.32)) / sz;
-    let v = clamp(0.36 * ay - 0.13 * ax, vec2f(-1.32), vec2f(1.32)) / sz;
-    let box = textureSampleLevel(atlas, nearest, placed.uv + u, 0.0) + textureSampleLevel(atlas, nearest, placed.uv - u, 0.0)
-      + textureSampleLevel(atlas, nearest, placed.uv + v, 0.0) + textureSampleLevel(atlas, nearest, placed.uv - v, 0.0);
-    if (box.a > 3.99) {
-      texel = mix(texel, box * 0.25, 0.83 * smoothstep(1.05, 2.55, span));
-    }
-  }
-  if (texel.a < 0.5) {
+  // At an edge a pixel's middle can fall off the face, into the next tile: read where the face covers the pixel.
+  let ink = surfaceAt(atlas, blended, placed.inside, dpdx(placed.uv), dpdy(placed.uv), slotAt(slots, atlas, placed.inside));
+  let covered = cutout(ink.a);
+  if (covered == 0u) {
     discard;
   }
-  let c = texel.rgb * placed.light.rgb;
+  let texel = ink.rgb / ink.a;
+  let c = texel * placed.light.rgb;
   let fog = view.atmospheric * clamp((1.0 / placed.position.w - 2.0) * 0.007, 0.0, 0.16);
   // Keep the dark grounds of the pixel displays out of the light mask.
   let strength = mix(max(c.r, max(c.g, c.b)), dot(c, vec3f(0.299, 0.587, 0.114)), 0.6);
-  return Lit(vec4f(mix(c, vec3f(67.0, 93.0, 110.0) / 255.0, fog), 1.0), vec4f(c * (placed.light.a * smoothstep(0.28, 0.89, strength)), 1.0));
+  return Lit(vec4f(mix(c, vec3f(67.0, 93.0, 110.0) / 255.0, fog), 1.0), vec4f(c * (placed.light.a * smoothstep(0.28, 0.89, strength)), 1.0), covered);
 }
 `;
 

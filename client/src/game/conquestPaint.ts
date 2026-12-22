@@ -174,11 +174,29 @@ export class ChartPaint implements Paint {
     this.point(x + across, y + downward, endU, texY, top, mode);
     this.point(x + across + side, y + downward + down, endU, endV, bottom, mode);
   }
+  /** The nearest whole screen pixel, for what has hard edges: between two, each edge moves in its own time and the
+   *  shape crawls as the chart turns. */
+  private whole(place: number, start: number) {
+    return Math.round((place + start) * this.size.ratio) / this.size.ratio - start;
+  }
+  private filled(x: number, y: number, w: number, h: number, top: number, bottom = top) {
+    const [left, over] = [this.whole(x, this.left), this.whole(y, this.top)];
+    const least = 1 / this.size.ratio;
+    this.quad(
+      left,
+      over,
+      w > 0 ? Math.max(least, this.whole(x + w, this.left) - left) : 0,
+      h > 0 ? Math.max(least, this.whole(y + h, this.top) - over) : 0,
+      0,
+      top,
+      bottom,
+    );
+  }
   rect(x: number, y: number, w: number, h: number, color: string) {
-    this.quad(x, y, w, h, 0, packed(color));
+    this.filled(x, y, w, h, packed(color));
   }
   gradient(x: number, y: number, w: number, h: number, top: string, bottom: string) {
-    this.quad(x, y, w, h, 0, packed(top), packed(bottom));
+    this.filled(x, y, w, h, packed(top), packed(bottom));
   }
   triangle(a: XY, b: XY, third: XY, color: string, colorB = color, colorC = color, material = 0) {
     this.point(a[0], a[1], 0, 0, packed(color), material);
@@ -207,7 +225,7 @@ export class ChartPaint implements Paint {
     this.quad(x - delta, y - delta, 2 * delta, 2 * delta, mode, tint, tint, -extent, -extent, extent, extent);
   }
   circle(x: number, y: number, radius: number, color: string) {
-    this.disc(x, y, radius, 5, packed(color));
+    this.disc(x, y, radius, 5, packed(color), 1 + 1 / (radius * this.size.ratio));
   }
   glow(x: number, y: number, radius: number, color: string) {
     this.disc(x, y, radius, 6, packed(color));
@@ -215,7 +233,9 @@ export class ChartPaint implements Paint {
   private sphere(x: number, y: number, radius: number, range: number, params: number[]) {
     if (this.next >= 128) throw new RangeError('Too many visible chart bodies');
     this.objects.set(params, this.next * 8);
-    this.disc(x, y, radius, 16 + this.next++, white, range);
+    // The art's own pixels, which are whole ones of its radius, keep their places on the screen's.
+    const size = Math.max(1, Math.round(radius));
+    this.disc(this.whole(x, this.left), this.whole(y, this.top), size, 16 + this.next++, white, range);
   }
   planet(body: World, x: number, y: number, radius: number, lon: number, lat: number, time: number, region = 0) {
     const index = this.worldIndex.get(body.id);

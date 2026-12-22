@@ -209,7 +209,8 @@ export function wristView(
   const drop = below / 3;
   const x = origin - Math.round((1 - rise) * 42),
     y = (spriteOnly ? 63 : 64) + Math.round((1 - rise) * (80 + drop) + rest + press);
-  const rotation = -0.28 - 0.18 * (1 - rise) + 0.016 * rest;
+  // Held up, the arm breathes by whole pixels alone: a turn under a pixel at the elbow only moves its pixels about.
+  const rotation = -0.28 - 0.18 * (1 - rise);
   g.clearRect(0, 0, g.canvas.width, g.canvas.height);
   g.save();
   g.translate(x, y);

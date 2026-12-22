@@ -122,13 +122,14 @@ test('adjacent speaking strips and shadows keep their full UV spans and their ow
   for (let start = 0; start < data.length; start += 72) {
     const material = data[start + 11];
     if (material !== 14 && material !== 18) continue;
-    const [first, last]: [number, number] = found.length % 2 ? [12, 13] : [2, 8];
+    const [left, first, last]: readonly [number, number, number] =
+      found.length % 2 ? ([8, 12, 13] as const) : ([3, 2, 8] as const);
     found.push(material);
     const rows = [];
     for (let offset = start; offset < start + 72; offset += 12) {
       assert.equal(data[offset + 6], 1);
-      assert.equal(data[offset + 7]! * 64, first + 0.5);
-      assert.equal(data[offset + 8]! * 64, last - 0.5);
+      assert.equal(data[offset + 7], left * 4096 + left + 7);
+      assert.equal(data[offset + 8], first * 4096 + last - 1);
       rows.push(data[offset + 10]! * 64);
     }
     assert.deepEqual([Math.min(...rows), Math.max(...rows)], [first, last]);

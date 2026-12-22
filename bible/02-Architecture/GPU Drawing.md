@@ -14,6 +14,8 @@ code:
   - client/src/game/layers.ts#Layers
   - client/src/mission/render/renderer.ts#renderer
   - client/src/gpu/mipmaps.ts#mipmapper
+  - client/src/gpu/surface.ts#SURFACE
+  - client/src/mission/crew/even.ts#even
   - client/src/gpu/raumDraw.ts#raumDraw
   - client/src/gpu/spriteBatch.ts#SpriteBatch
   - client/src/gpu/spriteBatch.test.ts
@@ -41,27 +43,37 @@ world sprites, surface detail and overlays.
   ([[The Mission Fills Every Screen]]); a screen taller than wide has the 16∶9 picture. The world and the Keel draw into
   textures of their own. Every frame redraws the stack, so a resized canvas is filled, and a paused run is painted again
   once its layers are sized anew.
-- **Smooth edges.** The world and Sol Court take four samples in each of their pixels, and a pixel an edge crosses is
-  the average of the samples on either side of it. Without them, an edge's steps moved a whole pixel at a time as
-  the eye moved, and far edges crawled. The colour is still worked out once a pixel, so a picture's own pixels look
-  as they did.
+- **Nothing crawls.** A pixel crawls where it holds one point of the scene rather than the average of all it covers: as
+  the eye moves by a hair, the point falls on the far side of an edge and the pixel changes all at once. So every
+  edge is averaged, whatever makes it: a model's, a picture's, a cut-out's, a pattern's, the screen's own. The rules
+  below are that one rule for each, and the crawl check holds every renderer to it ([[Running the Checks]]).
+- **Smooth edges.** The world, the vessel, its bridge and Sol Court take four samples in each of their pixels, and a
+  pixel an edge crosses is the average of the samples on either side of it. The colour is still worked out once a
+  pixel, so a picture's own pixels look as they did. A cut-out, as a sprite's outline, a leaf or a sign's letter,
+  covers as many of the four samples as the share of the pixel it fills.
 - **Even pixels on any screen.** The world, the Keel's picture, the crossing and the opening's film are drawn across
   the screen at its own size, by a factor that is seldom whole (1.67 at 1280×720). Read at the nearest pixel, some of
   their pixels came out a screen pixel wider than others, and as the picture moved those widths moved across it, so
   it crawled. Each of their pixels is drawn flat, and only the one screen pixel its edge falls in blends it with the
   next (`platform/crisp.ts`), so every pixel is as wide as the next; at a whole factor, as 2 at 1536×864 or 5 for the
   film at 1080p, it is the nearest pixel exactly.
-- **Pictures from far away.** Each picture the world shows keeps smaller copies of itself, each half the size of the
-  one before, made on the GPU each time it is uploaded. Up close a picture shows its own pixels, as ChatGPT's does;
-  where its pixels are smaller than the screen's, the world shows their average, read along the longer side of a
-  surface seen edgewise, so a far floor or wall keeps its lines and no longer shimmers as the eye moves. A picture's
-  cut-out still follows its own pixels. Sol Court's surfaces read their grain the same way: each of its ten grain
-  tiles, cut from the materials picture into a layer of its own with its smaller copies, so a far plaza shows the
-  grain's average where it showed one grain of many.
+- **Pictures on surfaces.** Every picture on a surface is read one way (`gpu/surface.ts`), in the world, the vessel, Sol
+  Court and the galaxy chart. Up close it shows its own pixels, as ChatGPT's does, each flat and square, and only the
+  one screen pixel an edge between two of them falls in blends them. Where its pixels are smaller than the screen's,
+  it shows their average, from smaller copies of the picture made on the GPU as it is uploaded, read along the longer
+  side of a surface seen edgewise, so a far floor keeps its lines. A sheet of many tiles is read inside the tile's own
+  slot, so no tile takes a neighbour's colour. Each of Sol Court's ten grain tiles is a layer of its own.
 - **Patterns finer than a pixel.** The patterns the shaders work out rather than read, the world's floor grain and
   the grit on Raum's rock, fade to their average where one screen pixel spans more than a cell of them; the rings on
   Sol Court's transfer pads widen and dim where they are thinner than a pixel, their light the same. Each flickered
   as the eye moved.
+- **People drawn flat over the scene.** The 2D layer enlarges a figure to a whole multiple of its size and draws that
+  down smoothly (`mission/crew/even.ts`), so its pixels stay even as it nears. The hands and guns, already at a whole
+  multiple, sway by whole pixels of the layer.
+- **The chart's shapes.** A straight edge of the galaxy chart falls on a whole screen pixel, and a circle's is a pixel
+  soft.
+- **One plane, two plates.** Many of Sol Court's plates lie in the same plane as the wall behind them, where the two
+  took turns at each pixel. The brighter is drawn a hair nearer, so the same one always shows.
 - **Depth far away.** The world's depth is reversed, near 1 and far 0, in floats, as Sol Court's is: a fixed-point
   depth kept too little of it far off, and a mark on the ground and the ground under it traded places frame by frame.
 - **Even pixels in the menus.** The menu's portrait and the pause screen's figure are drawn at the whole multiple of
@@ -91,8 +103,9 @@ The mission draws its own sprites. The atlas draw is available to features that 
 - The screen-filling layout has been seen only on Chromium's software WebGPU, its safe area only as Chromium
   emulates one.
 - A browser that times nothing on the GPU shows the readout without the GPU's share.
-- Sol Court's signs and people and the Keel read only their pictures' own pixels, with no smaller copies.
-- A picture's cut-out edge, as a sprite's outline, is not smoothed: it is its own pixel, sampled once.
+- What the four samples cost the vessel and its bridge on a real graphics card is not measured: only a software GPU has
+  drawn them, which makes samples dearer than a card does.
+- The galaxy chart's planets stay on whole pixels, so a slow pan moves them a pixel at a time.
 - The crossing's passage reads one of its four depth samples. Sol Court's sun shadow covers about two thirds of Slip
   Exchange and The Terraces (unchecked in play).
 

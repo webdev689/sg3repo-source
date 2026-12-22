@@ -1,12 +1,15 @@
 import { chartGlass, upload, worldAtlas } from './conquestAtlas.ts';
 import { WORLDS } from './conquestWorlds.ts';
 import { SUN } from './conquestSun.ts';
+import { levels, mipmapper } from './mipmaps.ts';
+import { SURFACE } from './surface.ts';
 import { BUFFER_USAGE, TEXTURE_USAGE } from './usage.ts';
 import type { View } from '../platform/messages.ts';
 
 export const CONQUEST = /* wgsl */ `
 ${WORLDS}
 ${SUN}
+${SURFACE}
 struct ObjectData {
   info: vec4f,
   extra: vec4f,
@@ -51,7 +54,10 @@ fn dust(coord:vec2f) -> vec3f {
   let mode = input.mode;
   let uv = input.uv;
   let tint = input.tint;
+  // Read here, where every pixel of the quad still runs: a branch below may leave its neighbours out.
   let pixelSpan = fwidth(uv);
+  let across = dpdx(uv);
+  let down = dpdy(uv);
   let at = input.pos.xy*objects[0].info.z;
   if(mode == 0u){return tint;}
   if(mode <= 2u){
@@ -60,19 +66,11 @@ fn dust(coord:vec2f) -> vec3f {
     if(mode == 2u && (i32(at.x+at.y) % 9) < 2){base += vec3f(.119,.064,.044);}
     return vec4f(base,tint.a);
   }
-  if(mode == 3u){return textureLoad(atlas,vec2i(uv),0)*tint;}
-  if(mode == 4u){
-    let scale = 1.0 / vec2f(textureDimensions(atlas));
-    let mid = uv * scale;
-    let step = 0.25 * pixelSpan * scale;
-    let diag = vec2f(step.x,-step.y);
-    let ink = textureSampleLevel(atlas,smoothGlyph,mid-step,0.0).a +
-              textureSampleLevel(atlas,smoothGlyph,mid+step,0.0).a +
-              textureSampleLevel(atlas,smoothGlyph,mid-diag,0.0).a +
-              textureSampleLevel(atlas,smoothGlyph,mid+diag,0.0).a;
-    return vec4f(tint.rgb,tint.a * ink * 0.25);
-  }
-  if(mode == 5u){return vec4f(tint.rgb,tint.a*select(0.,1.,dot(uv,uv)<=1.));}
+  let sheet = vec2f(textureDimensions(atlas));
+  let ink = surfaceAt(atlas,smoothGlyph,uv/sheet,across/sheet,down/sheet,vec4f(0.,0.,sheet));
+  if(mode == 3u){return vec4f(ink.rgb/max(ink.a,.001),ink.a)*tint;}
+  if(mode == 4u){return vec4f(tint.rgb,tint.a * ink.a);}
+  if(mode == 5u){return vec4f(tint.rgb,tint.a*saturate(.5+(1.-length(uv))/max(pixelSpan.x,pixelSpan.y)));}
   if(mode == 6u){let strength = saturate(1.0-length(uv));return vec4f(tint.rgb,tint.a*strength*strength);}
   if(mode == 7u){return vec4f(dust(at),1.0);}
   if(mode == 8u){return vec4f(tint.rgb,tint.a*saturate(uv.x-abs(uv.y)));}
@@ -82,7 +80,7 @@ fn dust(coord:vec2f) -> vec3f {
     let pos = (uv-frame.xy)/frame.zw;
     let fade = smoothstep(.36,.56,pos.x)*(1.-smoothstep(.97,1.,pos.x)) *
                smoothstep(0.,.06,min(pos.y,1.-pos.y));
-    return textureLoad(atlas,vec2i(uv),0)*vec4f(1.,1.,1.,fade);
+    return vec4f(ink.rgb/max(ink.a,.001),ink.a*fade);
   }
   let obj=objects[mode-16u];
   if(obj.info.x < 0.0){return drawSun(uv,vec4f(-1.0-obj.info.x,obj.info.yzw));}
@@ -105,12 +103,16 @@ export class ConquestPass {
   private readonly binding: GPUBindGroup;
   private readonly objects: GPUBuffer;
   private readonly sprites: GPUTexture;
+  private readonly copies: Awaited<ReturnType<typeof mipmapper>>;
+  /** The chart on the bridge's table, with smaller copies: it is seen from across the room. */
   readonly screen: GPUTexture;
   private vertices?: GPUBuffer;
   static async create(device: GPUDevice, format: GPUTextureFormat, atlas: ImageBitmap) {
     const module = device.createShaderModule({ code: CONQUEST });
-    const [worlds, pipeline] = await Promise.all([
+    const [worlds, sprites, copies, pipeline] = await Promise.all([
       worldAtlas(device),
+      upload(device, atlas),
+      mipmapper(device, format),
       device.createRenderPipelineAsync({
         layout: 'auto',
         vertex: {
@@ -143,21 +145,24 @@ export class ConquestPass {
         },
       }),
     ]);
-    return new ConquestPass(device, pipeline, format, atlas, worlds);
+    return new ConquestPass(device, pipeline, format, sprites, worlds, copies);
   }
   private constructor(
     device: GPUDevice,
     pipeline: GPURenderPipeline,
     format: GPUTextureFormat,
-    atlas: ImageBitmap,
-    worlds: GPUTextureView,
+    sprites: GPUTexture,
+    worlds: GPUTexture,
+    copies: Awaited<ReturnType<typeof mipmapper>>,
   ) {
     this.device = device;
+    this.copies = copies;
     this.pipeline = pipeline;
     this.objects = device.createBuffer({ size: 4096, usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination });
-    this.sprites = upload(device, atlas);
+    this.sprites = sprites;
     this.screen = device.createTexture({
       size: [768, 480],
+      mipLevelCount: levels(768, 480),
       format,
       usage: TEXTURE_USAGE.renderAttachment | TEXTURE_USAGE.textureBinding,
     });
@@ -166,7 +171,7 @@ export class ConquestPass {
       entries: [
         { binding: 0, resource: { buffer: this.objects } },
         { binding: 1, resource: this.sprites.createView() },
-        { binding: 2, resource: worlds },
+        { binding: 2, resource: worlds.createView() },
         { binding: 3, resource: device.createSampler({ magFilter: 'linear', minFilter: 'linear' }) },
       ],
     });
@@ -193,7 +198,12 @@ export class ConquestPass {
     const encoder = this.device.createCommandEncoder();
     const pass = encoder.beginRenderPass({
       colorAttachments: [
-        { view: target.createView(), clearValue: [0, 0, 0, 1], loadOp: overlay ? 'load' : 'clear', storeOp: 'store' },
+        {
+          view: target.createView({ mipLevelCount: 1 }),
+          clearValue: [0, 0, 0, 1],
+          loadOp: overlay ? 'load' : 'clear',
+          storeOp: 'store',
+        },
       ],
       ...(timestamps && { timestampWrites: timestamps }),
     });
@@ -213,6 +223,7 @@ export class ConquestPass {
       pass.draw(end - start, 1, start);
     });
     pass.end();
+    if (target === this.screen) this.copies(encoder, target);
     this.device.queue.submit([encoder.finish()]);
     if (target === this.screen) chartGlass.set(this.device, this.screen);
   }

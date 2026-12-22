@@ -34,9 +34,9 @@ impl Step {
 }
 
 /// The toolchains' own checks, Rust and TypeScript side by side, in the order a failure is cheapest to read: layout,
-/// then lints, types, the shaders and tests, and the builds last: the Workers bundled as a deploy would bundle them,
-/// uploaded nowhere, and the client.
-const STEPS: [Step; 11] = [
+/// then lints, types, the shaders, tests and the moving pixels, and the builds last: the Workers bundled as a deploy
+/// would bundle them, uploaded nowhere, and the client.
+const STEPS: [Step; 12] = [
     Step { name: "format (Rust)", program: Program::Cargo, args: &["fmt", "--all", "--check"] },
     Step { name: "format (TypeScript)", program: Program::Npm, args: &["run", "-s", "format:check"] },
     Step {
@@ -53,6 +53,8 @@ const STEPS: [Step; 11] = [
         args: &["test", "--workspace", "--locked", "--no-fail-fast"],
     },
     Step { name: "tests (TypeScript)", program: Program::Npm, args: &["run", "-s", "test"] },
+    // The game's renderers, drawing in a headless Chrome.
+    Step { name: "moving pixels", program: Program::Npm, args: &["run", "-s", "crawl"] },
     // The Stargrim builds' loader and the art's table, offline: no download and no media.
     Step {
         name: "tests (Python)",

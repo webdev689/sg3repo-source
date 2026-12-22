@@ -1,8 +1,8 @@
 {
   // What Node runs beside the client's tests: the server's tests, the aids only they reach, the shared code, the
-  // patch notes' tools and the build's own config, with Node's types and no browser's or Worker's. The shared code is
-  // all here, as its tests run it on Node; the projects of the places it runs check it again through their imports.
-  // Node's types lack WebAssembly, so shared/nodeWebAssembly.d.ts adds it.
+  // patch notes' tools, the crawl check's runner and the build's own config, with Node's types and no browser's or
+  // Worker's. The shared code is all here, as its tests run it on Node; the projects of the places it runs check it
+  // again through their imports. Node's types lack WebAssembly, so shared/nodeWebAssembly.d.ts adds it.
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023"],
@@ -15,6 +15,7 @@
     "server/**/*.test.ts",
     "server/**/*ForTests.ts",
     "shared",
+    "tools/crawl/run.ts",
     "tools/patch-notes",
     "tools/freesound",
     "tools/sound/measure.ts",

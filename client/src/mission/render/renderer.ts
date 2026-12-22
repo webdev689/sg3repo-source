@@ -6,6 +6,7 @@
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { unstamped } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
+import { SAMPLES } from '../../gpu/surface.ts';
 import type { Camera, G, Model, Picture, Point } from './g.ts';
 import {
   FLOATS,
@@ -54,8 +55,6 @@ interface Shown {
 /** How many frames a picture's texture is kept undrawn: ten seconds at 60 a second. */
 const UNDRAWN_MOST = 600;
 
-/** The samples a pixel of the world has: an edge covers some of them, and the pixel is their average. */
-const SAMPLES = 4;
 /** The depth buffer's format: floats, with depth reversed (near 1, far 0), keep their precision far off, where a
  * fixed-point depth made a decal and the floor under it trade places frame by frame. Sol Court's depth is the same. */
 const DEPTH: GPUTextureFormat = 'depth32float';
@@ -101,7 +100,6 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
     entries: [
       { binding: 0, visibility: SHADER_STAGE.fragment, texture: {} },
       { binding: 1, visibility: SHADER_STAGE.fragment, sampler: {} },
-      { binding: 2, visibility: SHADER_STAGE.fragment, sampler: {} },
     ],
   });
   const layout = device.createPipelineLayout({ bindGroupLayouts: [frameLayout, pictureLayout] });
@@ -149,9 +147,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
     layout: frameLayout,
     entries: [{ binding: 0, resource: { buffer: frameBuffer } }],
   });
-  const nearest = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest' });
-  // Up close a picture's pixels stay sharp; from far away its smaller copies are blended, and it no longer shimmers.
-  const smooth = device.createSampler({ magFilter: 'nearest', minFilter: 'linear', mipmapFilter: 'linear' });
+  const blended = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
   // A copy from a canvas is drawn into its texture, which WebGPU allows only into a render attachment.
   const shown = (width: number, height: number): Shown => {
     const texture = device.createTexture({
@@ -162,8 +158,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
     });
     const entries = [
       { binding: 0, resource: texture.createView() },
-      { binding: 1, resource: nearest },
-      { binding: 2, resource: smooth },
+      { binding: 1, resource: blended },
     ];
     return { texture, group: device.createBindGroup({ layout: pictureLayout, entries }) };
   };

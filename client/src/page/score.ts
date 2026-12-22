@@ -222,7 +222,7 @@ export class Score {
     };
     if (cue === 'prepare') {
       void this.kit.prepare(this.load, this.audio).catch(report);
-      void bank.prepare(this.load).catch(report);
+      if (this.audio) void bank.prepare(this.audio, this.load).catch(report);
       void this.bank?.buffer('orbit.strafe').catch(report);
       void this.bank?.buffer('orbit.panthers').catch(report);
       return;
@@ -536,7 +536,9 @@ export class Score {
       if (this.epoch !== null && name === 'sky' && this.current === 'siege')
         this.epoch += Math.ceil((earliest - this.epoch) / BAR) * BAR;
       else if (this.epoch === null || cut) this.epoch = earliest;
-      const phase = cut ? 0 : Math.ceil((earliest - this.epoch) * 5) / 5;
+      // A passage's piece plays from its first bar, so it waits for the bar line of the music it follows.
+      const steps = phrase && this.track ? 1 / BAR : 5;
+      const phase = cut ? 0 : Math.ceil((earliest - this.epoch) * steps) / steps;
       const t = this.epoch + phase;
       const fade = CUE_FADE[name] ?? (silence ? 1.6 : 0.55);
       if (music && !this.played) {

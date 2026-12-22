@@ -31,15 +31,19 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and pause shows only the tabs a place needs.
 - **ChatGPT's field utilities, and a utility slot that heals** ([[Utilities and Throwables Have Three Grades]],
   [[The Utility Slot Uses a Medpatch]]): F, D-pad left or the slot raises the Medpatch the room picks.
+- **No scene's pixels crawl as the eye moves**: the vessel, its bridge, the wreck, Raum, Sol Court, the galaxy chart,
+  the people and the hands, held by a check in CI ([[GPU Drawing]], [[Running the Checks]]).
 - **The audit of 21 December is fixed in main**: the rules, the client, the servers, the bot, the tools, the site and
   the bible.
 
 ## Next
 
 - **The audio pass** ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]): the owner's recordings
-  are in, and what was silent has its sounds. Left: the soldiers' falls (`body.*`) and Sol Court's market murmur
-  (`court.market`), both cut but not wired; the old dialogue takes and their renderer, which nothing plays now; then
-  the music, where the pumps' and the quarantine's pieces start off the bar ([[Changing a Sound]]).
+  are in, the soldiers' falls too, and what was silent has its sounds. Left: Sol Court's market murmur
+  (`court.market`), approved, whose new `court.ogg` and `arrival.ogg` wait for the owner to put
+  `Stargrim-Sol-Court-Market-v1.zip` on the `sg3-handoff-1` release, as a session cannot upload there; the old dialogue
+  takes and their renderer, which nothing plays now; then the rest of the music's changes, one at a time
+  ([[Changing a Sound]]).
 - **What the room must still supply**: the controlled Starfarer, rolled weapons and live perks for the HUD's buffs;
   its own pledge, recruitment and purchase answers (the returning recruit's enlistment too), as online a player can
   only inspect; saved squads; and pairing helpers with casualties, until which `rules::recovery` lets one helper hold
@@ -65,6 +69,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's new
   sound, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and riflemen who hold their
   distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
+- The steadier picture on a real graphics card: its look in motion, and what the vessel's and Sol Court's smoother edges
+  and pictures cost there.
 - The commander screen with a real pad or finger.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but
   open nothing, and a key held while the chart closes is heard only once pressed again.

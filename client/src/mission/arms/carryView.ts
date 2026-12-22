@@ -112,6 +112,9 @@ export function drawCarryView(
   g.imageSmoothingEnabled = false;
   const anchors = cradle.contacts[m.slot]!;
   const plane = carryPlane(m, deck, w, h, run.p.pitch, anchors);
+  // Whole pixels, so the load breathes and sways as one picture: between two, its turned pixels crawl.
+  plane.x = Math.round(plane.x);
+  plane.y = Math.round(plane.y);
   g.save();
   const cx = plane.x + plane.scale * 46.5,
     cy = plane.y + plane.scale * 38;
