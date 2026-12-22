@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Commanders, CommanderSaid } from '../platform/messages.ts';
+import type { Choice, Commanders, CommanderSaid } from '../platform/messages.ts';
 import { design } from './commanderBanner.ts';
-import { commanderScreen, DELETE_MS, Hold, placeOf } from './commanderScreen.ts';
+import { CommanderPanel, commanderScreen, DELETE_MS, Hold, placeOf } from './commanderScreen.ts';
 
 const KESTREL: CommanderSaid = { alias: 'Kestrel', look: {}, save: 'breach', tags: 5, cleared: false };
 const MENU: Commanders = {
@@ -83,4 +83,56 @@ test('Delete acts once, after two seconds held; let go sooner it does nothing', 
   assert.deepEqual(hold.hold(true, 1300), { share: 0, done: false }, 'the next hold starts over');
   assert.deepEqual(hold.hold(true, 1300 + DELETE_MS), { share: 0, done: true });
   assert.deepEqual(hold.hold(true, 9000), { share: 0, done: false }, 'held on, it does not act again');
+});
+
+/** The panel open on a stand-in element, which knows its buttons only by what was written into it. */
+function open(menu: Partial<Commanders> = {}) {
+  const chosen: Choice[] = [];
+  const buttons = new Map<string, Record<string, unknown>>();
+  let html = '';
+  const element = {
+    ownerDocument: { activeElement: null },
+    hasAttribute: () => false,
+    get innerHTML() {
+      return html;
+    },
+    set innerHTML(written: string) {
+      html = written;
+      buttons.clear();
+    },
+    querySelectorAll: () => [],
+    querySelector(asked: string) {
+      const id = asked.replace(/^#|:enabled$/g, '');
+      const tag = new RegExp(`<[^>]* id="${id}"[^>]*>`).exec(html)?.[0];
+      if (!tag || (asked.endsWith(':enabled') && tag.includes(' disabled'))) return null;
+      if (!buttons.has(id)) buttons.set(id, { focus() {}, style: { setProperty() {} }, textContent: '' });
+      return buttons.get(id);
+    },
+  };
+  const none = { getItem: () => null, setItem() {}, removeItem() {}, key: () => null, length: 0 };
+  const storage = () => none as unknown as Storage;
+  const panel = new CommanderPanel(element as unknown as HTMLElement, { ...MENU, ...menu }, storage, false, (choice) =>
+    chosen.push(choice),
+  );
+  const press = (id: string) => (element.querySelector(`#${id}`)?.['onclick'] as () => void)();
+  return { panel, chosen, press, html: () => html };
+}
+
+test('Delete held to its end is answered on the screen at once, by a Mac keyboard too', () => {
+  for (const key of ['Delete', 'Backspace']) {
+    const { panel, chosen, html } = open();
+    panel.key({ type: 'keydown', key } as KeyboardEvent);
+    panel.frame(0, false, false);
+    panel.frame(DELETE_MS, false, false);
+    assert.deepEqual(chosen, [{ kind: 'commander', action: 'delete', slot: 0 }]);
+    assert.match(html(), /Deleting…/);
+    assert.equal(html().match(/id="cm(?:Play|Delete)"[^>]* disabled/g)?.length, 2, 'nothing is pressed meanwhile');
+  }
+});
+
+test('Create is answered on the screen at once', () => {
+  const { chosen, press, html } = open({ chosen: 1 });
+  press('cmPlay');
+  assert.deepEqual(chosen.at(-1), { kind: 'commander', action: 'play', slot: 1 });
+  assert.match(html(), /Entering the campaign…/);
 });

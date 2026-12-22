@@ -1,0 +1,164 @@
+// The opening's player, run on a stand-in page: what stands between Begin and the film.
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, test, type TestContext } from 'node:test';
+import { A_END } from './openingClock.ts';
+import { Opening } from './opening.ts';
+import type { Picture } from './openingPicture.ts';
+import type { SoundHost } from './sound.ts';
+
+const RATE = 100;
+const settle = async () => {
+  for (let turn = 0; turn < 30; turn++) await new Promise((done) => setImmediate(done));
+};
+
+/** The audio, its clock turned by hand: `asleep` never starts, as with a sound device that does not answer. */
+class Audio {
+  static asleep = false;
+  static voices: { offset: number }[] = [];
+  state = 'suspended';
+  sampleRate = RATE;
+  currentTime = 5;
+  resume() {
+    if (Audio.asleep) return new Promise(() => undefined);
+    this.state = 'running';
+    return Promise.resolve();
+  }
+  createGain() {
+    const still = () => undefined;
+    const gain = { value: 0, cancelScheduledValues: still, setValueAtTime: still, linearRampToValueAtTime: still };
+    return { gain, connect: still, disconnect: still };
+  }
+  createBufferSource() {
+    const start = (_at: number, offset: number) => Audio.voices.push({ offset });
+    return { start, stop: () => undefined, connect: () => undefined, disconnect: () => undefined };
+  }
+  decodeAudioData() {
+    const pcm = new Float32Array(A_END * RATE);
+    const size = { length: pcm.length, sampleRate: RATE, numberOfChannels: 1, duration: A_END };
+    return Promise.resolve({ ...size, getChannelData: () => pcm });
+  }
+  close = () => Promise.resolve();
+}
+
+/** A decoder whose film arrives as `arrives` says each time it is asked for. */
+function decoder(arrives: () => boolean) {
+  let src = '';
+  const video = {
+    ...{ readyState: 0, seeking: false, currentTime: 0, paused: true, ended: false, playbackRate: 1 },
+    error: null as { message: string } | null,
+    get src() {
+      return src;
+    },
+    set src(address: string) {
+      src = address;
+      [video.error, video.readyState] = arrives() ? [null, 4] : [{ message: 'the network dropped it' }, 0];
+    },
+    play: () => ((video.paused = false), Promise.resolve()),
+    pause: () => (video.paused = true),
+    addEventListener: () => undefined,
+    removeAttribute: () => undefined,
+    load: () => undefined,
+  };
+  return video;
+}
+
+function opened(test: TestContext, load: () => Promise<ArrayBuffer>, arrives = () => true) {
+  test.mock.timers.enable({ apis: ['setTimeout'] });
+  const parts = new Map<string, Record<string, unknown>>();
+  const part = (id: string) => {
+    const none = () => undefined;
+    const made = {
+      hidden: ['hud', 'start', 'review'].includes(id),
+      classList: { add: none, remove: none, toggle: none },
+    };
+    const deck = id === 'front' || id === 'back';
+    const element = deck ? decoder(arrives) : { ...made, setAttribute: none, blur: none, getContext: () => null };
+    if (!parts.has(id)) parts.set(id, element);
+    return parts.get(id)!;
+  };
+  const shell = { querySelector: (id: string) => part(id.slice(1)), classList: { add() {}, remove() {} } };
+  const page = {
+    hidden: false,
+    documentElement: {},
+    defaultView: new EventTarget(),
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  const [painted, ended]: [number[], boolean[]] = [[], []];
+  const picture = { paint: (video: { currentTime: number }) => painted.push(video.currentTime), close() {} };
+  const player = new Opening(
+    page as unknown as Document,
+    shell as unknown as HTMLElement,
+    picture as unknown as Picture,
+    (begun) => ended.push(begun),
+    {} as SoundHost,
+    load,
+  );
+  const begin = async () => {
+    (part('enter')['onclick'] as () => void)();
+    await settle();
+  };
+  const wait = async (milliseconds: number) => {
+    test.mock.timers.tick(milliseconds);
+    await settle();
+  };
+  const plays = () => painted.length > 0 && part('entry')['hidden'] === true && !part('front')['paused'];
+  return { player, begin, wait, plays, ended };
+}
+
+const kept = { AudioContext: globalThis.AudioContext, requestAnimationFrame: globalThis.requestAnimationFrame };
+beforeEach(() => {
+  [Audio.asleep, Audio.voices] = [false, []];
+  Object.assign(globalThis, { AudioContext: Audio, requestAnimationFrame: () => 0, cancelAnimationFrame: () => 0 });
+});
+afterEach(() => void Object.assign(globalThis, kept));
+
+const score = () => Promise.resolve(new ArrayBuffer(8));
+
+test('Begin plays the film with its score from the start', async (context) => {
+  const { begin, plays, ended } = opened(context, score);
+  await begin();
+  assert.ok(plays());
+  assert.deepEqual([Audio.voices, ended], [[{ offset: 0 }], []]);
+});
+
+test('a score still downloading holds the film up a moment at most, and joins it in its place', async (context) => {
+  let arrive: (bytes: ArrayBuffer) => void = () => undefined;
+  const { begin, wait, plays } = opened(context, () => new Promise((done) => (arrive = done)));
+  let now = 40_000;
+  context.mock.method(performance, 'now', () => now);
+  await begin();
+  await wait(2000);
+  assert.ok(plays(), 'the film does not wait for the score');
+  assert.deepEqual(Audio.voices, []);
+  now += 12_000;
+  arrive(new ArrayBuffer(8));
+  await settle();
+  assert.deepEqual(Audio.voices, [{ offset: 12 }]);
+});
+
+test('a score that cannot be had, or a sound device that never answers, leaves the film playing', async (context) => {
+  for (const asleep of [false, true]) {
+    context.mock.timers.reset();
+    Audio.asleep = asleep;
+    const { begin, wait, plays, ended } = opened(context, asleep ? score : () => Promise.reject(new Error('gone')));
+    await begin();
+    await wait(2000);
+    assert.ok(plays());
+    assert.deepEqual(ended, []);
+  }
+});
+
+test('a film whose download drops is asked for again; the game starts without it only once that fails', async (context) => {
+  let asked = 0;
+  const once = opened(context, score, () => ++asked > 1);
+  await once.begin();
+  await once.wait(50);
+  assert.ok(once.plays());
+  assert.deepEqual(once.ended, []);
+  context.mock.timers.reset();
+  const never = opened(context, score, () => false);
+  await never.begin();
+  await never.wait(50);
+  assert.deepEqual(never.ended, [false]);
+});

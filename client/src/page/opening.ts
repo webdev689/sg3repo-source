@@ -2,6 +2,7 @@
 // it was built (opening kit v8, `src/player.html`), its steps kept one for one. One audio clock runs it all
 // (openingClock.ts). A second decoder readies the film's next pass out of sight, so the one in view never seeks as it
 // wraps. The title's start hands the page to the game, once.
+import type { LoadAudio } from './audioBank.ts';
 import { openingScore, scoreLevel } from './openingScore.ts';
 import { artAt } from '../platform/art.ts';
 import {
@@ -18,30 +19,23 @@ import {
   scoreAt,
   V_LOOP,
 } from './openingClock.ts';
+import { correct, cue, type Deck } from './openingFilm.ts';
 import { faces, MARKUP, STYLE } from './openingLook.ts';
 import { openPicture, type Picture } from './openingPicture.ts';
 import { openAudio, type SoundHost } from './sound.ts';
 
+/** How long a film ready to play waits for its score, milliseconds: past it the film starts, and the score joins it. */
+const SCORE_WAIT_MS = 1500;
+
 type Start = (begun: boolean) => void;
 type Phase = 'gate' | 'loading' | 'film' | 'title' | 'leaving' | 'done';
-
-/** One of the film's two decoders, with what the player keeps on it. */
-interface Deck {
-  readonly video: HTMLVideoElement;
-  /** Counts each wait for a frame, so a later one cancels an earlier. */
-  token: number;
-  /** Readied for the next pass. */
-  ready: boolean;
-  /** When its position was last set to the clock's. */
-  corrected: number;
-}
 
 /**
  * Plays the opening on `page`, and calls `started` once: as the title's start hands the page to the game, the start
  * given, or at once where the opening cannot play here, so the game is never kept behind it, its own title to start.
  * Begin plays the film from its first frame every time, whatever the player's machine asks of motion; Skip is theirs.
  */
-export async function playOpening(page: Document, started: Start, sound: SoundHost): Promise<void> {
+export async function playOpening(page: Document, started: Start, sound: SoundHost, load: LoadAudio): Promise<void> {
   const shell = page.createElement('main');
   shell.id = 'shell';
   shell.innerHTML = MARKUP;
@@ -68,16 +62,17 @@ export async function playOpening(page: Document, started: Start, sound: SoundHo
     console.warn('The opening has no picture:', error);
   }
   if (!picture) return ended(false);
-  new Opening(page, shell, picture, ended, sound);
+  new Opening(page, shell, picture, ended, sound, load);
 }
 
-class Opening {
+export class Opening {
   private readonly page: Document;
   private readonly shell: HTMLElement;
   private readonly picture: Picture;
   /** A soft, dim copy of the picture filling the screen around it, so no bars show (`#glow`). */
   private readonly glow: CanvasRenderingContext2D | null;
   private readonly sound: SoundHost;
+  private readonly load: LoadAudio;
   private readonly ended: Start;
   private front: Deck;
   private back: Deck;
@@ -96,17 +91,14 @@ class Opening {
   private hiddenAt: number | null = null;
   private cycle = 0;
   private raf = 0;
-  private timer = 0;
+  private timer: ReturnType<typeof setTimeout> | undefined;
   private paused = false;
   private readonly heard: [EventTarget, string, (event: Event) => void][];
 
-  constructor(page: Document, shell: HTMLElement, picture: Picture, ended: Start, sound: SoundHost) {
-    this.page = page;
-    this.shell = shell;
-    this.picture = picture;
+  constructor(page: Document, shell: HTMLElement, picture: Picture, ended: Start, sound: SoundHost, load: LoadAudio) {
+    [this.page, this.shell, this.picture] = [page, shell, picture];
     this.glow = this.part<HTMLCanvasElement>('glow').getContext('2d');
-    this.ended = ended;
-    this.sound = sound;
+    [this.ended, this.sound, this.load] = [ended, sound, load];
     const deck = (name: string): Deck => ({
       video: this.part<HTMLVideoElement>(name),
       token: 0,
@@ -122,6 +114,8 @@ class Opening {
         if (this.paused && this.active() && this.front.video === video) this.paint(video);
       });
     }
+    // Downloading while Begin waits to be pressed.
+    this.front.video.src = artAt('opening/film');
     const scrub = this.part<HTMLInputElement>('scrub');
     scrub.oninput = () => this.reviewFrame(Number(scrub.value));
     this.part('enter').onclick = () => void this.launch(0);
@@ -204,10 +198,7 @@ class Opening {
     this.part('hud').classList.toggle('paused', paused);
     this.part('review').hidden = !paused;
     if (this.active()) this.part('start').hidden = paused || this.phase !== 'title';
-    if (paused && this.audio) {
-      const elapsed = this.hiddenAt ?? this.audio.currentTime - this.clockOrigin;
-      this.showFrame(Math.floor(this.patrol(elapsed).pos * 25 + 0.0001));
-    }
+    if (paused) this.showFrame(Math.floor(this.patrol(this.hiddenAt ?? this.elapsed()).pos * 25 + 0.0001));
   }
 
   private togglePause(): void {
@@ -237,31 +228,18 @@ class Opening {
     }
   }
 
-  /** Seeks `deck` to `t` once its metadata is in, then waits for a frame decoded there: whether it is still wanted. */
-  private cue(deck: Deck, t: number): Promise<boolean> {
-    const token = ++deck.token;
-    const { video } = deck;
-    if (!video.src) video.src = artAt('opening/film');
-    if (video.error) return Promise.reject(new Error(`The film cannot play: ${video.error.message}`));
-    return new Promise((resolve, reject) => {
-      const start = performance.now();
-      let armed = false;
-      const check = () => {
-        if (deck.token !== token) return resolve(false);
-        if (video.error || performance.now() - start > 20000)
-          return reject(new Error(video.error ? `The film cannot play: ${video.error.message}` : 'Video timeout'));
-        if (video.readyState >= 1 && !armed) {
-          armed = true;
-          if (Math.abs(video.currentTime - t) > 0.001) video.currentTime = t;
-        }
-        if (armed && video.readyState >= 2 && !video.seeking) return resolve(true);
-        setTimeout(check, 16);
-      };
-      check();
-    });
+  /** The clock's time, seconds: the audio's own while the score plays, else the page's, so a score that is late or
+   *  cannot be had never holds the film up. */
+  private time(): number {
+    return this.voice && this.audio ? this.audio.currentTime : performance.now() / 1000;
   }
 
-  /** Begin starts the audio clock and decodes the film's loop. */
+  /** How far into the opening the clock is. */
+  private elapsed(): number {
+    return this.time() - this.clockOrigin;
+  }
+
+  /** Begin wakes the audio and decodes the film's loop. */
   private async loadSound(): Promise<void> {
     if (!this.audio) {
       // The game's own audio, which this one becomes at the title's start.
@@ -271,7 +249,7 @@ class Opening {
     }
     const audio = this.audio;
     const resumed = audio.resume();
-    this.decoding ??= openingScore(audio);
+    this.decoding ??= openingScore(audio, this.load);
     const [, music] = await Promise.all([resumed, this.decoding]);
     this.music = music;
   }
@@ -296,12 +274,14 @@ class Opening {
     gain.linearRampToValueAtTime(value, t + seconds);
   }
 
-  /** Plays the score from the film's time `t`: past the film, the matching sample of the clean loop, never the
-   *  title's one-shot strike again. */
+  /** Runs the clock from the film's time `t`, with the score there once it is had: past the film, the matching sample
+   *  of the clean loop, never the title's one-shot strike again. */
   private playAudio(t: number): void {
     const { audio, bus, music } = this;
-    if (!audio || !bus || !music) return;
     this.stopAudio();
+    this.front.corrected = this.back.corrected = -1;
+    this.clockOrigin = this.time() - t;
+    if (!audio || !bus || !music || audio.state !== 'running') return;
     const voice = audio.createBufferSource();
     voice.buffer = music;
     voice.loop = true;
@@ -345,7 +325,7 @@ class Opening {
     back.video.playbackRate = 1;
     back.ready = false;
     back.corrected = -1;
-    this.cue(back, V_LOOP - PREROLL).then(
+    cue(back, V_LOOP - PREROLL).then(
       (ready) => {
         if (ready && this.back === back) back.ready = true;
       },
@@ -353,28 +333,13 @@ class Opening {
     );
   }
 
-  /** Holds `deck` to the clock's `pos`: a jump where it has drifted far, else a play rate a little off one. */
-  private correct(deck: Deck, pos: number): void {
-    const { video } = deck;
-    if (!this.audio || video.seeking || video.readyState < 2) return;
-    const drift = pos - video.currentTime;
-    if (video.ended || (Math.abs(drift) > 0.12 && this.audio.currentTime - deck.corrected > 0.4)) {
-      deck.corrected = this.audio.currentTime;
-      video.currentTime = pos;
-      return;
-    }
-    const rate = Math.abs(drift) > 0.032 ? 1 + Math.min(0.04, Math.max(-0.04, drift * 0.7)) : 1;
-    if (Math.abs(rate - video.playbackRate) > 0.004) video.playbackRate = rate;
-    if (video.paused && !video.seeking && !video.ended) video.play().catch(() => {});
-  }
-
   private patrol(time: number): { loops: number; pos: number } {
     return patrol(time, this.audio?.sampleRate ?? 48000);
   }
 
   private advance(): void {
-    if (!this.active() || this.hiddenAt !== null || !this.audio) return;
-    const time = this.audio.currentTime - this.clockOrigin;
+    if (!this.active() || this.hiddenAt !== null) return;
+    const time = this.elapsed();
     const { loops, pos } = this.patrol(time);
     if (loops !== this.cycle) {
       this.cycle = loops;
@@ -384,8 +349,8 @@ class Opening {
       this.front.corrected = -1;
       this.standby();
     }
-    if (pos >= END - PREROLL && this.back.ready) this.correct(this.back, pos - PERIOD);
-    this.correct(this.front, pos);
+    if (pos >= END - PREROLL && this.back.ready) correct(this.back, pos - PERIOD, this.time());
+    correct(this.front, pos, this.time());
     this.paint(this.front.video);
     if (time >= HIT && !this.part('skip').hidden) this.part('skip').hidden = true;
     if (time >= READY && this.phase === 'film') {
@@ -424,15 +389,18 @@ class Opening {
       if (first && this.phase === 'loading') this.part('label').textContent = 'Loading';
     }, 250);
     try {
-      const sound = this.loadSound();
+      const sound = this.loadSound().catch((error: unknown) => {
+        this.decoding = null;
+        console.warn('The opening plays without its score:', error);
+      });
       for (const { video } of [this.front, this.back]) {
         video.defaultMuted = video.muted = true;
         video.playsInline = true;
       }
-      if (!this.front.video.src) this.front.video.src = artAt('opening/film');
       const place = this.patrol(t);
       this.cycle = place.loops;
-      await Promise.all([sound, this.cue(this.front, place.pos)]);
+      await cue(this.front, place.pos);
+      await Promise.race([sound, new Promise((late) => setTimeout(late, SCORE_WAIT_MS))]);
       if (tag !== this.epoch) return;
       await this.front.video.play();
       clearTimeout(status);
@@ -443,6 +411,9 @@ class Opening {
       this.part('picture').setAttribute('aria-label', 'Stargrim opening cinematic');
       this.phase = 'film';
       this.playAudio(t);
+      // A score that comes later joins the film where it is; one paused or hidden, as it is shown again.
+      const joins = () => tag === this.epoch && this.active() && this.hiddenAt === null && !this.voice;
+      void sound.then(() => joins() && this.playAudio(this.elapsed()));
       this.standby();
       this.hideHud();
       if (this.page.hidden) return this.hide();
@@ -512,8 +483,8 @@ class Opening {
   }
 
   private hide(): void {
-    if (!this.active() || this.hiddenAt !== null || !this.audio) return;
-    this.hiddenAt = this.audio.currentTime - this.clockOrigin;
+    if (!this.active() || this.hiddenAt !== null) return;
+    this.hiddenAt = this.elapsed();
     cancelAnimationFrame(this.raf);
     this.front.video.pause();
     this.back.video.pause();
@@ -521,18 +492,19 @@ class Opening {
   }
 
   private async show(): Promise<void> {
-    if (this.paused || !this.active() || this.hiddenAt === null || this.page.hidden || !this.audio) return;
+    if (this.paused || !this.active() || this.hiddenAt === null || this.page.hidden) return;
     const t = this.hiddenAt;
     const gone = () => this.paused || this.page.hidden || !this.active() || this.hiddenAt !== t;
     try {
-      await this.audio.resume();
+      // Audio that never woke has no score to play, and is not waited for.
+      if (this.music) await this.audio?.resume();
       if (gone()) return;
       // A phone's decoder may say it ended after a tab is suspended near its last frame; played as it is, it would
       // start the film over.
       const place = this.patrol(t);
       this.cycle = place.loops;
       const video = this.front.video;
-      if (video.ended || Math.abs(video.currentTime - place.pos) > 0.055) await this.cue(this.front, place.pos);
+      if (video.ended || Math.abs(video.currentTime - place.pos) > 0.055) await cue(this.front, place.pos);
       if (gone()) return;
       await video.play();
       if (gone()) return;

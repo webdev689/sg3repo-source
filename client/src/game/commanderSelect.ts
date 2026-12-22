@@ -40,6 +40,9 @@ export class CommanderSelect {
   private asked = 0;
   /** The room is being joined again to open the screen, or to start the commander chosen. */
   private joining: 'choose' | 'go' | null = null;
+  /** The slot whose commander the run is: none once they are deleted, until the room is joined again. It is not the
+   *  slot the room is asked for, which changes before the run does. */
+  private runs: number | null = null;
   private readonly shell: Shell;
   private readonly out: ShellOut;
 
@@ -56,6 +59,11 @@ export class CommanderSelect {
   open(): void {
     this.kept = null;
     this.read(this.out.commanders.list(), 'reading', (kept) => (this.chosen = kept.last));
+  }
+
+  /** The room was joined, and the run made of the slot it was asked for. */
+  made(): void {
+    this.runs = this.out.commanders.slot;
   }
 
   /** The screen closed, for the title or for a run made again. */
@@ -104,7 +112,8 @@ export class CommanderSelect {
   private play(slot: number): void {
     const { commanders } = this.out;
     // The room already plays this commander, and its run resumes what the slot keeps.
-    const joined = slot === commanders.slot && (this.said(slot) === null) === (this.shell.run?.saved === null);
+    const asked = slot === commanders.slot && slot === this.runs;
+    const joined = asked && (this.said(slot) === null) === (this.shell.run?.saved === null);
     commanders.play(slot);
     if (joined) return this.shell.goOn();
     [this.joining, this.busy, this.refused] = ['go', 'entering', null];
@@ -115,9 +124,11 @@ export class CommanderSelect {
   private remove(slot: number): void {
     if (!this.said(slot)) return;
     this.read(this.out.commanders.remove(slot), 'deleting', () => {
+      if (slot === this.runs) this.runs = null;
       if (slot !== this.out.commanders.slot) return;
       // The room still holds the deleted commander's file: it is joined again, and the screen opens on what is left.
-      this.joining = 'choose';
+      // Until then nothing starts, or it would be the deleted commander's run.
+      [this.joining, this.busy] = ['choose', 'deleting'];
       this.out.rejoin();
     });
   }
@@ -143,9 +154,9 @@ export class CommanderSelect {
     );
   }
 
-  /** The commander in `slot`: of the one the room plays, as their run last saved, which the files may not hold yet. */
+  /** The commander in `slot`: the run's own, as it last saved, which the files may not hold yet. */
   private said(slot: number): CommanderSaid | null {
-    const saved = slot === this.out.commanders.slot ? this.shell.run?.saved : null;
+    const saved = slot === this.runs ? this.shell.run?.saved : null;
     return commanderOf(saved ? JSON.stringify(saved) : (this.kept?.files[slot] ?? null));
   }
 

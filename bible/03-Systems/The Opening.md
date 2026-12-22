@@ -4,6 +4,8 @@ status: live
 code:
   - client/src/page/opening.ts
   - client/src/page/opening.test.ts
+  - client/src/page/openingPlay.test.ts
+  - client/src/page/openingFilm.ts
   - client/src/page/openingClock.ts
   - client/src/page/openingLook.ts
   - client/src/page/openingPicture.ts
@@ -24,10 +26,11 @@ commander ([[The Commander Slots]]).
   standalone copy's Replay and Return to title are left out: the game always takes the title's start.
 - **One clock** (`openingClock.ts`). The film plays once; past 91.2 seconds only its last 14.4 repeat under the title,
   while the score repeats its own bars from 91.2 to 168 seconds, never the title's strike again; the two meet again
-  every 230.4 seconds. The clock is the audio's, counted in samples. The score's loop end is blended into its
+  every 230.4 seconds. The clock is the audio's, counted in samples, and the page's own while no score plays. The
+  score's loop end is blended into its
   lead-in, as Vorbis may end it a little apart.
-- **Two decoders.** A second video readies the film's next pass out of sight, so the one in view never seeks as it
-  wraps.
+- **Two decoders** (`openingFilm.ts`). A second video readies the film's next pass out of sight, so the one in view
+  never seeks as it wraps.
 - **Drawn with WebGPU** (`openingPicture.ts`): each frame is copied whole into a 384 × 216 texture and drawn, its
   pixels even, on a canvas of the screen's own pixels that covers the screen, cut by at most 7.5% of its height at the
   top and the bottom or 5% of its width at each side, so its captions stay whole. A 32 × 18 copy of each frame
@@ -37,6 +40,10 @@ commander ([[The Commander Slots]]).
   Condensed and DM Mono, with their licences. The film streams by ranges.
 - **It always plays** ([[The Opening Film Always Plays]]). Begin starts the film from its first frame,
   where a machine asks for reduced motion too; Skip goes to the title.
+- **Nothing but the film holds the film up.** The score downloads as the page opens, ahead of the game's own sounds,
+  and the film as Begin shows. A film ready to play waits a second and a half for its score, then starts, and the score
+  joins it in its place; with no score, or a sound device that never answers, it plays silent. A film whose download
+  drops is asked for once more.
 - **Hidden, then shown.** A hidden page pauses the film and the score, and shown again resumes both at the clock's
   place.
 - **As loud as the game's music.** The score plays at 0.38 of its file, at the player's saved volume and music
@@ -49,6 +56,7 @@ commander ([[The Commander Slots]]).
 
 ## Limits
 
-- A browser that cannot play the film or the score here starts the game without the opening, where the kit's player
-  would stop on a notice.
+- A browser that cannot play the film starts the game without the opening, where the kit's player would stop on a
+  notice; so does a film with no first frame after a minute.
+- On a slow connection the score joins late: about 13 seconds into the film at 10 Mbit/s, measured offline.
 - The kit plays in browsers with VP9 and Ogg Vorbis, such as Firefox and Chrome. Safari on a phone is not yet checked.
