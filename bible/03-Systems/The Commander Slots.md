@@ -17,10 +17,12 @@ The title opens a screen of four commanders, and the player chooses who to play
 
 ## How it works
 
-- **The screen** (`commanderScreen.ts`) is the pause menu's frame, plates, hangar and banner glyphs. The chosen
-  commander stands in the hangar as they are dressed, over their callsign, title, checkpoint and team tags. Down the
-  side each slot flies its commander's banner glyph; an empty one offers a new commander. The head says whose they
-  are: the account's username, a guest, or this device.
+- **The screen** (`commanderScreen.ts`) is the pause menu's own frame, profile, plates and banner glyphs, by
+  [[Stargrim UI Consistency Law]]. The chosen commander reads as in the pause menu: title over callsign, the hangar
+  with them as they are dressed, then the checkpoint, in the pause menu's words, and the team tags. Down the side each
+  slot flies its commander's banner glyph under its number and place; an empty one offers a new commander. The head
+  says whose they are: the account's username, a guest, or this device. Play is the teal of Resume, and each button
+  names its key. No slot is marked while the four are unread.
 - **A commander the story has not met yet** is a silhouette named Commander, as in the pause menu. Once Raum is behind
   them, a slot's place is the ship as the player named it.
 - **Choosing** is by the arrows, the pad or a press, and Enter, A, Play or a second press plays. Delete is held for
