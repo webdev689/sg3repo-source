@@ -95,7 +95,8 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   the room loads.
 - **Reloading** for a new build happens once for each build, kept in the tab's session storage, so two builds that
   disagree never reload the page round and round; past that the player reads the line, and the page asks again a
-  minute later, as the new page or its rooms may still be on their way.
+  minute later, as the new page or its rooms may still be on their way. A page of the last build handed out meanwhile
+  still finds its files, so it runs and can ask ([[Deploying]], step 8).
 
 ## Limits
 

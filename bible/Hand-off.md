@@ -107,6 +107,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   seven new calls are measured, but not yet heard by the owner.
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.
 - Whether the throw drill's trauma and director effects show at the wreck's height.
+- A page opened in the seconds of a deploy, on the live site: each build's page over the other's files reaches the title
+  on the site's own Worker, run locally with a local bucket ([[Deploying]], step 8). The deploy's new steps, the upload
+  and the bucket's rule, first run on Cloudflare itself with this change's own deploy.
 - The third audit's fixes in play: a controller at the opening, on Play and out of the pause menu, the Bulwark's roar
   from where it stands, a raid on the Discord server, and a rooms deploy that fails.
 - The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone

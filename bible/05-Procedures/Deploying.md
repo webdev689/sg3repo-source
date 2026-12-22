@@ -11,6 +11,7 @@ code:
   - tools/stargrim/art.py
   - server/site/wrangler.jsonc
   - server/site/_headers
+  - server/site/builds.ts
   - server/bot/wrangler.jsonc
   - .github/workflows/desktop.yml
   - server/www/worker.ts#toBareDomain
@@ -32,7 +33,8 @@ so a deploy that stops there leaves the game as the last one left it.
 
 1. **The art.** The first deploy makes the R2 bucket `stargrim-art`; each deploys the art's Worker, which serves it
    ([[The Art]]), and waits up to a minute for its health answer to name the commit, as a new version takes seconds
-   to reach Cloudflare's every place.
+   to reach Cloudflare's every place. The bucket also holds the builds' files (step 8), and one rule, for their folder
+   alone, clears each out 30 days after it was last put.
 2. **The art's files.** `tools/stargrim/art.py` asks the art for each file its table names, and puts each it lacks
    into the bucket, staged from the handoff's downloads ([[Checking the Stargrim Builds]]), which are fetched only
    then: a deploy that adds no art fetches nothing. It then asks again for each file it put, and stops the deploy if
@@ -53,7 +55,12 @@ so a deploy that stops there leaves the game as the last one left it.
    the commit. The rooms' address, on the same `workers.dev` subdomain, is named from theirs.
 8. **The page**, built with the rooms' and the accounts' addresses written into `DEPLOYED` in its own copy of
    `address.ts`, so it plays online there ([[The Connection]]), and the art's into `ART_AT` in its own copy of `art.ts`.
-   It is built under `/play/` beside what step 5 staged, and `stargrim-site` is deployed.
+   It is built under `/play/` beside what step 5 staged. Its scripts and WebAssembly are put in the art's bucket under
+   `play/assets/`, and then `stargrim-site` is deployed. While that version reaches Cloudflare's every place, one place
+   may hand out the page of one build and another be asked for its script while holding the other build's. The site
+   reads a file its own version lacks from the bucket (`builds.ts`), so the page starts whichever build it is of;
+   without its script it would stay empty and never try again. After a month with no deploy, the next one finds the
+   last build's files cleared out, and a page caught in its few seconds stays empty until opened again.
 9. **The rooms**, with the same `PAGES` and `COMMIT`, after the accounts, as their service binding reaches theirs
    ([[The Server]]), and after the page: their deploy empties every room, and a page the new rooms refuse as old
    reloads once, onto this commit's page, live by then. Nothing runs between the two, so no other failure leaves the
