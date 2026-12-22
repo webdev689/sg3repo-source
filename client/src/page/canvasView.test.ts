@@ -22,14 +22,16 @@ test('a broken ratio counts as one, and a hidden canvas is sized nothing, at the
 });
 
 /** The page's globals the canvas is watched by, made up: a ResizeObserver that refuses the device-pixel box where
- *  `refuses`, reporting what the test says, and media queries whose changes the test fires. */
+ *  `refuses`, reporting what the test says, media queries whose changes the test fires, and a screen it turns. */
 function watchedPage(refuses: boolean, margins: Record<string, string> = {}) {
   const boxes: (string | undefined)[] = [];
   let report: (entries: Observed[]) => void = () => undefined;
   const queries: { query: string; once: boolean; change: () => void; signal?: AbortSignal }[] = [];
   let disconnected = false;
+  const orientation = new EventTarget();
   Object.assign(globalThis, {
     devicePixelRatio: 1,
+    screen: { orientation },
     getComputedStyle: () => margins,
     ResizeObserver: class {
       constructor(reported: (entries: Observed[]) => void) {
@@ -55,6 +57,7 @@ function watchedPage(refuses: boolean, margins: Record<string, string> = {}) {
     queries,
     views,
     observed: (observed: Observed) => report([observed]),
+    turned: () => orientation.dispatchEvent(new Event('change')),
     stop,
     disconnected: () => disconnected,
   };
@@ -95,9 +98,31 @@ test('a change of the ratio alone is told, and heard again at the new ratio', ()
   );
 });
 
-test('a stopped watch lets go of the canvas and of the ratio', () => {
-  const { queries, stop, disconnected } = watchedPage(false);
+test('a phone turned end for end keeps its size and moves its notch, which is told, even a moment late', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const margins = { scrollMarginLeft: '47px', scrollMarginRight: '0px' };
+  const { views, observed, turned, stop } = watchedPage(false, margins);
+  observed({ contentBoxSize: box(844, 390) });
+  Object.assign(margins, { scrollMarginLeft: '0px', scrollMarginRight: '47px' });
+  turned();
+  assert.deepEqual(views.at(-1), { width: 844, height: 390, ratio: 1, safe: [0, 47, 0, 0] });
+  turned();
+  Object.assign(margins, { scrollMarginLeft: '47px', scrollMarginRight: '0px' });
+  context.mock.timers.tick(1000);
+  assert.deepEqual(views.at(-1)?.safe, [0, 0, 0, 47], 'the insets came after the turn');
+  turned();
   stop();
+  const told = views.length;
+  context.mock.timers.tick(1000);
+  assert.equal(views.length, told, 'a stopped watch tells no more');
+});
+
+test('a stopped watch lets go of the canvas, of the ratio and of the turns', () => {
+  const { queries, stop, disconnected, observed, turned, views } = watchedPage(false);
+  observed({ contentBoxSize: box(100, 50) });
+  stop();
+  turned();
+  assert.equal(views.length, 1);
   assert.equal(disconnected(), true);
   assert.equal(queries.at(-1)?.signal?.aborted, true);
 });

@@ -24,15 +24,17 @@ import { faces, MARKUP, STYLE } from './openingLook.ts';
 import { openPicture, type Picture } from './openingPicture.ts';
 import { openAudio, type SoundHost } from './sound.ts';
 
-/** How long a film ready to play waits for its score, milliseconds: past it the film starts, and the score joins it. */
+/** How long a film ready to play waits for its score, milliseconds, as it starts and as it is shown again: past it the
+ *  film plays, and the score joins it. */
 const SCORE_WAIT_MS = 1500;
 
-type Start = (begun: boolean) => void;
+type Start = (begun: boolean, muted: boolean) => void;
 type Phase = 'gate' | 'loading' | 'film' | 'title' | 'leaving' | 'done';
 
 /**
  * Plays the opening on `page`, and calls `started` once: as the title's start hands the page to the game, the start
- * given, or at once where the opening cannot play here, so the game is never kept behind it, its own title to start.
+ * given, or at once where the opening cannot play here, so the game is never kept behind it, its own title to start;
+ * and whether the player turned the sound off, which the game keeps.
  * Begin plays the film from its first frame every time, whatever the player's machine asks of motion; Skip is theirs.
  */
 export async function playOpening(page: Document, started: Start, sound: SoundHost, load: LoadAudio): Promise<void> {
@@ -48,11 +50,11 @@ export async function playOpening(page: Document, started: Start, sound: SoundHo
     face.load().catch(() => {});
   }
   page.body.append(shell);
-  const ended = (begun: boolean) => {
+  const ended: Start = (begun, muted) => {
     shell.remove();
     page.adoptedStyleSheets = page.adoptedStyleSheets.filter((other) => other !== sheet);
     for (const face of fonts) page.fonts.delete(face);
-    started(begun);
+    started(begun, muted);
   };
   const canvas = shell.querySelector('canvas');
   let picture: Picture | null = null;
@@ -61,7 +63,7 @@ export async function playOpening(page: Document, started: Start, sound: SoundHo
   } catch (error) {
     console.warn('The opening has no picture:', error);
   }
-  if (!picture) return ended(false);
+  if (!picture) return ended(false, false);
   new Opening(page, shell, picture, ended, sound, load);
 }
 
@@ -298,6 +300,16 @@ export class Opening {
     this.gain(this.muted ? 0 : this.level, t > 0 ? 0.065 : 0.012);
   }
 
+  /** A score `coming` later joins the film where it is; one paused or hidden, as it is shown again. */
+  private join(coming: Promise<void> | undefined): void {
+    const tag = this.epoch;
+    const joins = () => tag === this.epoch && this.active() && this.hiddenAt === null && !this.voice;
+    coming?.then(
+      () => joins() && this.playAudio(this.elapsed()),
+      () => undefined,
+    );
+  }
+
   private hideHud(): void {
     clearTimeout(this.timer);
     this.part('hud').classList.remove('open');
@@ -414,9 +426,7 @@ export class Opening {
       this.part('picture').setAttribute('aria-label', 'Stargrim opening cinematic');
       this.phase = 'film';
       this.playAudio(t);
-      // A score that comes later joins the film where it is; one paused or hidden, as it is shown again.
-      const joins = () => tag === this.epoch && this.active() && this.hiddenAt === null && !this.voice;
-      void sound.then(() => joins() && this.playAudio(this.elapsed()));
+      this.join(sound);
       this.standby();
       this.hideHud();
       if (this.page.hidden) return this.hide();
@@ -482,7 +492,7 @@ export class Opening {
     if (!begun) this.audio?.close().catch(() => {});
     this.audio = null;
     this.picture.close();
-    this.ended(begun);
+    this.ended(begun, this.muted);
   }
 
   private hide(): void {
@@ -499,8 +509,9 @@ export class Opening {
     const t = this.hiddenAt;
     const gone = () => this.paused || this.page.hidden || !this.active() || this.hiddenAt !== t;
     try {
-      // Audio that never woke has no score to play, and is not waited for.
-      if (this.music) await this.audio?.resume();
+      // Audio that never woke has no score to play, and is not waited for; nor for long is audio that stops answering.
+      const woken = this.music ? this.audio?.resume() : undefined;
+      await Promise.race([woken, new Promise((late) => setTimeout(late, SCORE_WAIT_MS))]);
       if (gone()) return;
       // A phone's decoder may say it ended after a tab is suspended near its last frame; played as it is, it would
       // start the film over.
@@ -513,6 +524,7 @@ export class Opening {
       if (gone()) return;
       this.playAudio(t);
       this.hiddenAt = null;
+      this.join(woken);
       this.advance();
     } catch {
       if (!this.active()) return;

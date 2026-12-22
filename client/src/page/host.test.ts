@@ -78,6 +78,17 @@ test("the first view starts the game, handing it the canvas and the address's qu
   assert.deepEqual(kinds(), ['ask', 'view']);
 });
 
+test('a notch that moves to the other side is told to the game, its size the same', async () => {
+  const { host, posted } = hostWith();
+  await started(host);
+  host.resized({ ...view, safe: [0, 0, 0, 47] });
+  const told = posted.length;
+  host.resized({ ...view, safe: [0, 0, 0, 47] });
+  assert.equal(posted.length, told, 'the same insets again are not');
+  host.resized({ ...view, safe: [0, 47, 0, 0] });
+  assert.deepEqual(posted.at(-1), { kind: 'view', view: { ...view, safe: [0, 47, 0, 0] } });
+});
+
 test('input heard before another message reaches the game before it, so nothing is reordered', async () => {
   const { host, posted, kinds } = hostWith();
   await started(host);

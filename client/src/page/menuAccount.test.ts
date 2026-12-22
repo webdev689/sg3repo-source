@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { liveries } from '../platform/liveries.ts';
 import { hullLettering, nextVessel, validVesselName, vesselError, vesselName } from '../platform/vesselName.ts';
 import { test } from 'node:test';
+import type { Choice } from '../platform/messages.ts';
+import type { Menus } from './menu.ts';
+import { openAccount } from './menuAccount.ts';
 import {
   accountCard,
   defeatCard,
@@ -66,6 +69,65 @@ test('registration says the progress is kept on the account, and the password on
   assert.match(accountCard(true), /id="switchAccount">Sign in</);
   assert.match(signIn, /id="switchAccount">Create account</);
   assert.doesNotMatch(accountCard(true), /discarded|Demo|preview|local account/i);
+});
+
+/** The account form opened over made-up controls, a new player's or one `returning`. */
+function form(returning: boolean) {
+  const controls = new Map<string, Record<string, unknown>>();
+  const part = (id: string) => {
+    const [, label = ''] = new RegExp(`id="${id}"[^>]*>([^<]*)`).exec(accountCard(true, returning)) ?? [];
+    const control = { value: '', textContent: label, disabled: false, checkValidity: () => true };
+    const focus = () => (focused = id);
+    if (!controls.has(id)) controls.set(id, { ...control, focus });
+    return controls.get(id)!;
+  };
+  let focused = '';
+  const chosen: Choice[] = [];
+  const menus = {
+    ...{ route: 'account', panel: {}, part },
+    refused: null as Menus['refused'],
+    click: (id: string, act: () => void) => (part(id)['onclick'] = act),
+    choose: (choice: Choice) => chosen.push(choice),
+  };
+  openAccount(menus as unknown as Menus, true, returning);
+  const submit = () => {
+    [part('alias')['value'], part('pass')['value']] = ['Kestrel', 'longenough'];
+    (part('signup')['onsubmit'] as (event: object) => void)({ preventDefault: () => undefined });
+  };
+  const presses = () => ['submitLocal', 'switchAccount'].map((id) => [part(id)['textContent'], !part(id)['disabled']]);
+  return { menus, part, chosen, submit, presses, focused: () => focused };
+}
+
+test('signing in and creating an account say so while the accounts answer, and take no second press', () => {
+  for (const returning of [true, false]) {
+    const { menus, part, chosen, submit, presses, focused } = form(returning);
+    const [asks, waits, other] = returning
+      ? ['Sign in', 'Signing in…', 'Create account']
+      : ['Create account', 'Creating account…', 'Sign in'];
+    submit();
+    const kind = returning ? 'signIn' : 'register';
+    assert.deepEqual(chosen, [{ kind, alias: 'Kestrel', password: 'longenough' }]);
+    assert.deepEqual(presses(), [
+      [waits, false],
+      [other, false],
+    ]);
+    menus.refused?.('No account has that callsign and password.');
+    assert.deepEqual(presses(), [
+      [asks, true],
+      [other, true],
+    ]);
+    assert.equal(part('err')['textContent'], 'No account has that callsign and password.');
+    assert.deepEqual([part('alias')['value'], focused()], ['Kestrel', 'alias'], 'the callsign stands, ready to mend');
+  }
+});
+
+test('a refusal that comes under an open policy waits for the form, and does not take its focus', () => {
+  const { menus, submit, presses, part, focused } = form(false);
+  submit();
+  menus.route = 'policy';
+  menus.refused?.('That callsign is taken.');
+  assert.deepEqual([part('err')['textContent'], focused()], ['That callsign is taken.', '']);
+  assert.deepEqual(presses()[0], ['Create account', true]);
 });
 
 test('creation offers facial features and view controls while holding the unmarked recruit kit fixed', () => {

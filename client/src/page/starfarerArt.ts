@@ -6,7 +6,7 @@ import { C, painter } from '../platform/portrait/painter.ts';
 import type { Condition } from '../platform/portrait/portraitMood.ts';
 import { rankForService } from '../platform/serviceRank.ts';
 import { starfarerHead, starfarerLook, factions } from '../platform/portrait/config.ts';
-import { artAt } from '../platform/art.ts';
+import { artAt, fetchArt } from '../platform/art.ts';
 
 import { emblems } from '../platform/envoys.ts';
 
@@ -37,9 +37,7 @@ export function* starfarerStrips(bytes: Uint8ClampedArray<ArrayBuffer>) {
 }
 
 async function loadSheet(): Promise<OffscreenCanvas> {
-  const response = await fetch(artAt('pause/starfarers'));
-  if (!response.ok) throw Error('Starfarer sprites failed to load');
-  const bytes = new Uint8ClampedArray(await response.arrayBuffer());
+  const bytes = new Uint8ClampedArray(await (await fetchArt('pause/starfarers')).arrayBuffer());
   if (!bytes.length) throw Error('Missing Starfarer sprite data');
   const sheet = new OffscreenCanvas(width * 8, height * 6);
   const ctx = sheet.getContext('2d')!;

@@ -26,21 +26,15 @@ import { hullLettering, NAME_LIMIT, vesselError, nextVessel } from '../platform/
 import type { Look, Menu } from '../platform/messages.ts';
 import type { Menus } from './menu.ts';
 import {
-  accountCard,
-  ALIAS,
-  ALIAS_REFUSED,
-  localPilotCard,
   commissionCard,
   paintNames,
   createCard,
-  entryRefusal,
   features,
   historyCard,
   historyList,
   memoryOf,
   originList,
   picksOf,
-  policyContents,
 } from './menuText.ts';
 
 /** A portrait whose art failed to load stays blank: the game plays on, and the page reports no fault for it. */
@@ -79,80 +73,6 @@ function choose(
       });
   update(false);
   return update;
-}
-
-/** The local room already loaded any save before the crossing. Only a new pilot needs a callsign. */
-export function openLocalPilot(menus: Menus, storable: boolean): void {
-  menus.panel.innerHTML = localPilotCard(storable);
-  const fields = menus.part<HTMLFormElement>('signup');
-  const alias = menus.part<HTMLInputElement>('alias');
-  alias.oninput = () => {
-    menus.part('counter').textContent = alias.value.length + ' / 18';
-    menus.part('err').textContent = '';
-  };
-  fields.onsubmit = (event) => {
-    event.preventDefault();
-    const name = alias.value.trim();
-    if (!ALIAS.test(name)) {
-      menus.part('err').textContent = ALIAS_REFUSED;
-      alias.focus();
-      return;
-    }
-    menus.choose({ kind: 'localPilot', alias: name });
-  };
-}
-
-/** Online registration or sign-in. Refusals come back in the account service's own words. */
-export function openAccount(menus: Menus, storable: boolean, returning = false): void {
-  menus.panel.innerHTML = accountCard(storable, returning);
-  const fields = menus.part<HTMLFormElement>('signup');
-  const alias = menus.part<HTMLInputElement>('alias');
-  const pass = menus.part<HTMLInputElement>('pass');
-  alias.oninput = () => {
-    menus.part('counter').textContent = alias.value.length + (returning ? ' / 20' : ' / 18');
-    menus.part('err').textContent = '';
-  };
-  const policy = (tos: boolean) => {
-    menus.route = 'policy';
-    const card = menus.panel.firstChild as HTMLElement;
-    card.hidden = true;
-    const shown = menus.page.createElement('section');
-    shown.className = 'card policy';
-    shown.setAttribute('role', 'dialog');
-    shown.setAttribute('aria-modal', 'true');
-    shown.setAttribute('aria-label', tos ? 'Terms of Service' : 'Privacy Policy');
-    shown.innerHTML = policyContents(tos);
-    menus.panel.appendChild(shown);
-    menus.click('backPolicy', () => {
-      shown.remove();
-      card.hidden = false;
-      menus.route = 'account';
-      menus.part(tos ? 'tos' : 'privacy').focus();
-    });
-    menus.part('backPolicy').focus();
-  };
-  menus.click('switchAccount', () => {
-    openAccount(menus, storable, !returning);
-    menus.part('alias').focus();
-  });
-  if (!returning) {
-    menus.click('tos', () => policy(true));
-    menus.click('privacy', () => policy(false));
-  }
-  fields.onsubmit = (event) => {
-    event.preventDefault();
-    const name = alias.value.trim();
-    const refused = entryRefusal(name, pass.value, () => fields.checkValidity(), returning);
-    if (refused === 'invalid') return;
-    if (refused) {
-      menus.part('err').textContent = refused.why;
-      (refused.field === 'alias' ? alias : pass).focus();
-      return;
-    }
-    const password = pass.value;
-    pass.value = '';
-    menus.choose({ kind: returning ? 'signIn' : 'register', alias: name, password });
-  };
 }
 
 /** Always offer a first name and alternatives for players using a pad without a keyboard. */

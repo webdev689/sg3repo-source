@@ -1,5 +1,5 @@
 // The field inspector reads the same R5 catalog as the held weapon. Only the room can apply a selection.
-import { artAt } from '../platform/art.ts';
+import { fetchArt } from '../platform/art.ts';
 import { sightLabels, viewKey, type ArmoryChoice, type Foundry } from '../platform/armory.ts';
 import { plainText as text } from './starfarerService.ts';
 
@@ -20,11 +20,8 @@ export interface Catalog {
 }
 let catalog: Promise<Catalog> | undefined;
 export function fetchCatalog() {
-  return (catalog ??= fetch(artAt('mission/arms/catalog'))
-    .then(async (response) => {
-      if (!response.ok) throw new Error('Armory catalog unavailable');
-      return (await response.json()) as Catalog;
-    })
+  return (catalog ??= fetchArt('mission/arms/catalog')
+    .then(async (response) => (await response.json()) as Catalog)
     .catch((error: unknown) => {
       catalog = undefined;
       throw error;
