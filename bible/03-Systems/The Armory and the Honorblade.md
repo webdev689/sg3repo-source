@@ -77,12 +77,19 @@ with the Honorblade.
   the first held contact pose. The sight, the room's aim and the resting grip stay in place.
   `blade_art.py` reads R5's 192 × 108 `bladeFirstCell` sampling and its point corrections, preserving the thin
   powered edge between samples. The two grip drawings identify which metal belongs to the bionic hand.
+  During a sprint, slide, jump or fall, the point lowers into the bottom half of the screen. The
+  first-person guard moves through three existing R5 wind-up poses over 12 ticks. A crouch uses
+  the middle pose. The gun stride and landing tracks move the whole grip. A thrust continues
+  from the lowered position without replaying the upright wind-up or delaying contact.
   Idle and walk shift one drawing by the R5 grip offsets in whole screen pixels. Each cut keeps the
   bevel and its highlights registered to the guard. The shadow under the hilt stays in the hand palette.
   The blade uses the foundry's receiver shades, the bare grip uses the six handgun palettes and the bionic
   grip shares the wrist's steel shades. Regenerate the blade from the same volume 13 with the armory bake.
   In the three rear views the body hides the parts of a strike that pass in front of it. The free hand follows
   the guard and recovery. Both views still use the same contact times and combo transitions.
+  Quick deals 36, cross 32, return 36, rising 52, heavy 84, lunge 54 and plunge 66 in armory units.
+  A fresh Skitterling falls on the second light strike. A standard Husk or soldier falls on the
+  third. Secondary targets in the sweep take 55% of the primary damage.
   On lethal hits, including sweeps, the room selects the soldier's anatomical fall or records the
   Husk or Skitterling's cut direction (`bladeCut`) and the attacker's bearing (`downYaw`). The client
   separates the affected part on the existing death frames and lands it on the deck. Turning the camera

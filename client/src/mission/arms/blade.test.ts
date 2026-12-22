@@ -6,8 +6,9 @@ import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import type { BladeState } from '../../platform/armory.ts';
 import { ART } from '../../platform/art.ts';
-import { bladeTravel, bladeView, hipBob } from './blade.ts';
+import { bladeTravel, bladeView, guardView, hipBob, lowGuardOffset } from './blade.ts';
 import { bladeAtlas, held } from './bladeAtlas.ts';
+import type { WeaponState } from './guns.ts';
 import { steelRamp } from './wristHand.ts';
 
 const move = (action: BladeState['action'], p: number): BladeState => ({
@@ -85,6 +86,57 @@ test('an attack and its settle hold each pose for 66 ms; idle, draw and sheathe 
   assert.equal(held(draw, undefined), draw);
 });
 
+test('the lowered tip and grip keep the same height across desktop, tablet and wide phone screens', () => {
+  for (const [w, h] of [
+    [768, 432],
+    [768, 576],
+    [935, 432],
+    [1024, 432],
+  ] as const) {
+    const view = guardView({ w, h });
+    assert.equal(view.x + view.width, w);
+    assert.equal(view.y, 0);
+    assert.equal(view.height, h);
+    assert.ok(Math.abs(view.width - (view.height * 16) / 9) <= 0.5);
+  }
+});
+
+test('low guard follows the stride, jump and landing without pushing the hand off the sprite', () => {
+  const ground = {
+    kind: 'ground',
+    tick: 0,
+    height: 0,
+    low: false,
+    crouch: 0,
+    ledge: 0,
+    impact: 0,
+    armed: true,
+    charge: 0,
+  } as const;
+  const idle: WeaponState = { gun: 'Crimson', aim: 0, action: 'idle', motion: ground };
+  const sprint = { ...idle, walk: 1, sprint: true };
+  assert.deepEqual(lowGuardOffset({ ...sprint, steady: true }, 12), [0, 6]);
+  assert.ok(lowGuardOffset({ ...idle, motion: { ...ground, kind: 'jump', tick: 12 } }, 12)[1] > 6);
+  assert.ok(lowGuardOffset({ ...idle, motion: { ...ground, kind: 'fall' } }, 12)[1] > 6);
+  assert.ok(lowGuardOffset({ ...sprint, motion: { ...ground, impact: 0.66 } }, 12)[1] > 6);
+  for (const kind of ['ground', 'jump', 'fall', 'boost', 'slide'] as const) {
+    const positions = new Set<string>();
+    for (let tick = 0; tick < 75; tick++) {
+      const sample = {
+        ...idle,
+        sprint: kind === 'ground',
+        walk: kind === 'ground' ? 1 : 0,
+        stepPhase: tick / 32,
+        motion: { ...ground, kind, tick },
+      };
+      const [x, y] = lowGuardOffset(sample, 12);
+      assert.ok(Number.isInteger(x) && Math.abs(x) <= 4 && Number.isInteger(y) && y > 0 && y <= 13);
+      positions.add(x + ',' + y);
+    }
+    assert.ok(positions.size > 1, kind);
+  }
+});
+
 const stage = process.env.STARGRIM_REFERENCE;
 if (stage) {
   const bytes = inflateSync(readFileSync(join(stage, ART['mission/arms/blade'][0])));
@@ -110,6 +162,24 @@ if (stage) {
     }
     assert.equal(atlas.sample(move('draw', 1), true, 0.32).carry, undefined);
     assert.equal(atlas.sample(move('light1', 0), true, 0.32).carry, undefined);
+  });
+
+  test('only the first-person guard changes during travel and a lunge starts from the lowered grip', () => {
+    const ready = move('idle', 0);
+    const sample = (lower: number, t: number) => atlas.sample({ ...ready, lower }, true, t);
+    const steps = [0, 3, 7, 12].map((lower) => sample(lower, 0).key);
+    assert.equal(new Set(steps).size, 4);
+    for (let i = 0; i < 16; i++) {
+      const t = (i + 0.5) * 0.06;
+      assert.equal(sample(12, t).key, steps[3]);
+      assert.equal(sample(12, t).row, sample(0, t).row);
+    }
+    const lunge = move('sprint', 0);
+    assert.equal(atlas.sample({ ...lunge, lower: 12 }, false, 0).key, steps[3]);
+    for (const action of ['sprint', 'aerial', 'quick', 'light1', 'light2', 'light3', 'heavy'] as const) {
+      const cut = move(action, 0.46);
+      assert.deepEqual(atlas.sample({ ...cut, lower: 12 }, true, 0), atlas.sample(cut, false, 0));
+    }
   });
 
   test('the spark waits for the held contact pose and a confirmed hit', () => {

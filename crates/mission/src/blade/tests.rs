@@ -43,18 +43,50 @@ fn quick_returns_to_gun_and_only_strikes_once_at_contact() {
     assert_eq!(run.host[i].hp, 5.);
     assert!(run.state_json().contains(r#""action":"quick""#));
     advance(&mut run, 1, Held::default());
-    assert!((run.host[i].hp - 2.3).abs() < 1e-8);
+    assert!((run.host[i].hp - 3.2).abs() < 1e-8);
     assert!(run.state_json().contains(r#""impactMs":0"#));
     advance(&mut run, 16, Held::default());
-    assert!((run.host[i].hp - 2.3).abs() < 1e-8);
+    assert!((run.host[i].hp - 3.2).abs() < 1e-8);
     assert_eq!(run.blade, Blade::default());
     assert!(!run.state_json().contains(r#""blade":{"#));
     assert_eq!(run.drain().iter().filter(|event| matches!(event, Event::Fx { name: "bladeImpact", .. })).count(), 1);
     // A later shot must not inherit the earlier cut.
-    run.lattice_hit(i, 3.);
+    run.lattice_hit(i, 4.);
     run.kill(i);
     assert!(!run.state_json().contains("bladeCut"));
     assert_eq!(run.host[i].down_yaw, None);
+}
+
+#[test]
+fn the_light_chain_finishes_a_skitter_on_return_and_a_husk_or_soldier_on_rising() {
+    for kind in [Kind::Skitter, Kind::Husk, Kind::Soldier] {
+        let mut run = drawn();
+        let target = run.spawn(kind, 0., -107., 0.);
+        let full = run.host[target].full;
+        let press = Held { fire: true, ..Held::default() };
+        advance(&mut run, 26, press);
+        let remaining = if kind == Kind::Skitter { 1. / 3. } else { 0.68 };
+        assert!((run.host[target].hp - full * remaining).abs() < 1e-8);
+        assert_eq!(run.kills, 0);
+        assert_eq!(run.host[target].blade_cut, None);
+        advance(&mut run, 24, press);
+        if kind == Kind::Skitter {
+            assert_eq!(run.host[target].blade_cut, Some("right"));
+        } else {
+            assert!((run.host[target].hp - full * 0.32).abs() < 1e-8);
+            assert_eq!(run.kills, 0);
+            assert_eq!(run.host[target].blade_cut, None);
+            assert!(!run.state_json().contains(r#""fall":"#));
+            advance(&mut run, 33, press);
+            if kind == Kind::Husk {
+                assert_eq!(run.host[target].blade_cut, Some("rise"));
+            } else {
+                assert!(run.state_json().contains(r#""fall":"leg""#));
+            }
+        }
+        assert_eq!(run.host[target].hp, 0.);
+        assert_eq!(run.kills, 1);
+    }
 }
 
 #[test]
@@ -71,6 +103,7 @@ fn lethal_cuts_record_the_impact_once_and_select_the_dorset_limb() {
         let mut run = range();
         run.player.yaw = 0.1;
         let index = run.spawn(Kind::Skitter, 0., -107., 0.);
+        run.host[index].hp = 1.;
         assert!(run.hit_blade(cut));
         run.player.yaw = 0.;
         assert!(!run.hit_blade(cut));
@@ -80,7 +113,7 @@ fn lethal_cuts_record_the_impact_once_and_select_the_dorset_limb() {
         assert!(run.state_json().contains(&format!(r#""bladeCut":"{direction}""#)));
 
         let soldier = run.spawn(Kind::Soldier, 0., -107., 0.);
-        run.host[soldier].hp = 1.;
+        run.host[soldier].hp = 0.9;
         assert!(run.hit_blade(cut));
         assert_eq!(run.kills, 2);
         let state = run.state_json();
@@ -93,6 +126,7 @@ fn lethal_cuts_record_the_impact_once_and_select_the_dorset_limb() {
 fn the_room_replays_the_same_cut_after_the_weapon_is_put_away() {
     let mut run = range();
     let target = run.spawn(Kind::Skitter, 0., -107., 0.);
+    run.host[target].hp = 1.;
     let mut replay = run.clone();
     for state in [&mut run, &mut replay] {
         state.tick(&Input { acts: vec![crate::Act::Command(Command::Quick)], ..Input::default() });
@@ -115,7 +149,7 @@ fn lethal_sweep_marks_every_contact_but_preserves_the_flicker_shatter() {
         let side = run.spawn(Kind::Husk, 1.35, -107., 0.);
         run.host[side].hp = 1.;
         let specimen = run.spawn(Kind::Husk, -1.35, -107., 0.);
-        run.host[specimen].hp = 1.;
+        run.host[specimen].hp = 0.5;
         run.host[specimen].flicker = Some(crate::flicker::Flicker::new(13, false));
         assert!(run.hit_blade(cut));
         assert_eq!(run.kills, 3);
@@ -190,11 +224,16 @@ fn the_one_attack_chains_to_the_overhead_which_cleaves_across_but_not_down_a_lin
     let flank = run.spawn(Kind::Husk, 1.35, -107., 0.);
     let line = run.spawn(Kind::Husk, 0., -108., 0.);
     advance(&mut run, 27, Held::default());
-    assert_eq!(run.kills, 1);
-    assert_eq!(run.host[soldier].hp, 0.);
-    assert!(run.state_json().contains(r#""fall":"cross""#));
-    assert!((run.host[flank].hp - (5. - 5. * 1.24 * 0.55)).abs() < 1e-8);
+    assert_eq!(run.kills, 0);
+    assert!((run.host[soldier].hp - 0.48).abs() < 1e-8);
+    assert!(!run.state_json().contains(r#""fall":"#));
+    assert!((run.host[flank].hp - (5. - 5. * 0.84 * 0.55)).abs() < 1e-8);
     assert_eq!(run.host[line].hp, 5.);
+    advance(&mut run, 31, Held::default());
+    run.command(Command::Quick);
+    advance(&mut run, 13, Held::default());
+    assert_eq!(run.kills, 1);
+    assert!(run.state_json().contains(r#""fall":"neck""#));
 }
 
 #[test]
@@ -243,6 +282,9 @@ fn unentered_rear_armoured_and_occluded_targets_are_protected() {
     let skitter = run.spawn(Kind::Skitter, -8.44, -97., 0.);
     assert!(!run.hit_blade(Move::Quick));
     run.smash_cover(-8.44, -96.);
+    assert!(run.hit_blade(Move::Quick));
+    assert!((run.host[skitter].hp - 0.5).abs() < 1e-8);
+    assert_eq!(run.host[skitter].blade_cut, None);
     assert!(run.hit_blade(Move::Quick));
     assert_eq!(run.host[skitter].hp, 0.);
 }
@@ -316,4 +358,50 @@ fn a_miss_cannot_retarget_after_impact_or_leak_a_hit_into_recovery() {
     assert_eq!(run.host[i].hp, run.host[i].full);
     assert!(!run.state_json().contains("settleMs"));
     assert!(!run.drain().iter().any(|event| matches!(event, Event::Fx { name: "bladeImpact", .. })));
+}
+
+#[test]
+fn low_guard_follows_footing_then_recovers_on_the_room_clock() {
+    let mut run = drawn();
+    run.sprint = true;
+    advance(&mut run, 12, Held::default());
+    assert!(run.state_json().contains(r#""lower":12"#));
+    run.sprint = false;
+    for kind in [Travel::Jump, Travel::Fall, Travel::Slide, Travel::Boost] {
+        run.player.motion.kind = kind;
+        advance(&mut run, 4, Held::default());
+        assert_eq!(run.blade.lower, 12);
+        assert!(run.blade.swing.is_none());
+    }
+    run.player.motion.kind = Travel::Ground;
+    run.player.motion.impact = 0.8;
+    advance(&mut run, 4, Held::default());
+    assert_eq!(run.blade.lower, 12);
+    run.player.motion.impact = 0.;
+    run.player.motion.low = true;
+    advance(&mut run, 10, Held::default());
+    assert_eq!(run.blade.lower, 6);
+    run.player.motion.low = false;
+    advance(&mut run, 6, Held::default());
+    assert_eq!(run.blade.lower, 0);
+    assert!(!run.state_json().contains(r#""lower":"#));
+}
+
+#[test]
+fn a_lowered_blade_can_thrust_or_plunge_immediately() {
+    let mut run = drawn();
+    run.sprint = true;
+    advance(&mut run, 12, Held::default());
+    let mut airborne = run.clone();
+    airborne.player.motion.kind = Travel::Jump;
+    airborne.command(Command::Quick);
+    assert_eq!(airborne.blade.swing.unwrap().cut, Move::Plunge);
+    assert_eq!(airborne.blade.lower, 0);
+
+    run.command(Command::Quick);
+    assert_eq!(run.blade.swing.unwrap().cut, Move::Lunge);
+    assert_eq!(run.blade.lower, 12);
+    advance(&mut run, 18, Held::default());
+    assert!(run.blade.swing.unwrap().struck);
+    assert_eq!(run.blade.lower, 0);
 }

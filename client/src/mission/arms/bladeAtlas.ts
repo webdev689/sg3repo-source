@@ -221,7 +221,14 @@ export function bladeAtlas(buffer: ArrayBuffer) {
     }
     // The same ready pose can end a cut. Only idle and walk inherit its bob.
     const carry = clip === 'idle' || clip === 'walk' ? table.carry[key] : undefined;
-    return { clip, index, key: carry ? 0 : key, row, carry };
+    // The first six wind-up drawings turn the blade forward before any
+    // trail or contact. Hold one drawing per step, then move it as a unit.
+    // The soldier keeps its own walk cycle while the blade is lowered.
+    const lower = state.lower ?? 0;
+    const guard = lower >= 10 ? 6 : lower >= 6 ? 4 : lower >= 2 ? 3 : 0;
+    const carryKey = first.rows.sprint[guard]!;
+    const alreadyLow = clip === 'sprint' && index < guard;
+    return { clip, index, key: carry || alreadyLow ? carryKey : key, row, carry };
   }
 
   function front(dst: Uint32Array, key: number, hand: number, ramp: Uint32Array) {
