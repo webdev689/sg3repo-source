@@ -41,8 +41,15 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
 
+- **Operations, a study of whole regions, is in the repository but not in the game** ([[Operations]]): six worlds, eight
+  formations, towns and a walled city of five wards, all from a seed, with walls and ground that break. `npm run survey`
+  opens it.
+
 ## Next
 
+- **Talk with the owner about Operations' gameplay**, which they asked to leave until its cities were larger and all of
+  it had its detailed pass ([[Larger Cities and a Detailed Pass Come Before Operations' Gameplay]]). Its places' names
+  and its mission types come up there ([[Operations' Names and Mission Types]]).
 - **The audio pass** ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]): the owner's recordings
   are in, the soldiers' falls too, and what was silent has its sounds, and Sol Court has its recorded market,
   mixed into its music by the freesound workflow ([[Picking Sounds on Freesound]]).
@@ -96,6 +103,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   from where it stands, a raid on the Discord server, and a rooms deploy that fails.
 - The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone
   turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
+- Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only.
 - Discord sign-in and the faction roles against Discord itself: both were tried with a stand-in for it. The desktop app
   going to Discord and back is tested offline only.
 - The desktop app beyond Linux on SwiftShader. What one very large message costs a live room ([[The Server]]), and

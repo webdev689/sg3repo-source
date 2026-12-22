@@ -47,4 +47,6 @@ Once the first stage was merged:
 | The art, film and sound the live game plays load from Stargrim's own Cloudflare R2 bucket, filled by the deploy from the pinned downloads, which stay in the GitHub release, outside git: the server's infrastructure, on Cloudflare as the owner asked of the forge's renders ([[The Forge's Renders Are Published and Fetched as No Shores Does]]), and Stargrim's own, as No Shores' bucket stays No Shores' | [[Checking the Stargrim Builds]] |
 | Stages 3 and 4 come into the game where it already plays them, which The Hollow Orbit does: its crew, weapons, vessel, Keel Yard and creatures match the newest packages, and the Lattice Bulwark's brood comes into its boss fight, as the builds say; the packages' other kits (the Panther and its driving, Raum's Sol Court, Conquest, the vessel's stations, the civilians, soldiers seen walking and firing, the deaths) come in as ChatGPT builds each in Stargrim's client, since playable builds now start there | [[Playable ChatGPT Builds Target SG3 Directly]] |
 
+Operations' world is Claude's to build ([[Larger Cities and a Detailed Pass Come Before Operations' Gameplay]]).
+
 Links: [[Integrating a ChatGPT Pull Request]], [[The Current Rendering Pipeline Goes Away]], [[Recording a Decision]]
