@@ -5,18 +5,28 @@ import type { Gun } from '../run.ts';
 import type { Pen } from './pen.ts';
 
 const faction: Record<Gun, number> = { Crimson: 0, Gatling: 0, Jovian: 1, Saturnian: 2, Dorset: 3 };
+const jumpStart = 30;
+const rows = jumpStart + 24;
 let sheet: ImageBitmap;
 let texels: Uint32Array;
 let loading: Promise<void> | undefined;
 
 export function loadRack(): Promise<void> {
   return (loading ??= artPicture('mission/crew/rack').then((image) => {
-    if (image.width !== 32 * 48 || image.height !== 30 * 48) throw Error('Incomplete Boost Pack atlas');
+    if (image.width !== 32 * 48 || image.height !== rows * 48) throw Error('Incomplete Boost Pack atlas');
     sheet = image;
     const pen = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
     pen.drawImage(image, 0, 0);
     texels = new Uint32Array(pen.getImageData(0, 0, image.width, image.height).data.buffer);
   }));
+}
+
+/** Rows are in derive_rack.py order. Passive jump mounts follow the entire spine track. */
+export function rackRow(gait: string, index: number) {
+  if (gait === 'jump') return jumpStart + index;
+  if (gait === 'walk') return 1 + (index % 12);
+  if (gait === 'sprint') return 13 + (index % 16);
+  return gait === 'low' ? 29 : 0;
 }
 
 /** Restore the 48×48 crop in the actor's 96×80 cell. The powered clip owns its engines. */
@@ -30,7 +40,7 @@ export function rack(
 ) {
   const gait = clip.toLowerCase();
   if (gait === 'boost') return;
-  const row = gait === 'walk' ? 1 + (index % 12) : gait === 'sprint' ? 13 + (index % 16) : gait === 'low' ? 29 : 0;
+  const row = rackRow(gait, index);
   const column = (gun ? faction[gun] : 0) * 8 + dir;
   // The passive overlay was masked against the gait's neutral head. An
   // aimed or recoiling soldier ducks into the top of that mask. Respect

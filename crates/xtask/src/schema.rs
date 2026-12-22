@@ -57,6 +57,7 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
     write(&rust.join("mission.digest"), &format!("{built_from}\n"))?;
     write(&ts.join("version.ts"), &format!("export const PROTOCOL = {version};\n"))?;
     write(&ts.join("rules.ts"), &rules_ts())?;
+    write(&ts.join("flight.ts"), &flight_ts())?;
     Ok(version)
 }
 
@@ -75,6 +76,20 @@ fn rules_ts() -> String {
          export const LIFT_TICKS = {LIFT_TICKS};\n\
          export const LOWER_TICKS = {LOWER_TICKS};\n\
          export const REVIVE_TICKS = {REVIVE_TICKS};\n"
+    )
+}
+
+/// Attack warnings project the room's flight path. Sample once at build time so the page
+/// neither reimplements the pack's spline nor receives a table in every snapshot.
+fn flight_ts() -> String {
+    use mission::traversal::{BOOST_CONTACT, GRAVITY, JUMP_SPEED, TAKEOFF, boost_rise};
+    let rise: Vec<_> = (0..=BOOST_CONTACT).map(boost_rise).collect();
+    format!(
+        "// Made by `cargo xtask schema` from mission::traversal.\n\
+         export const TAKEOFF = {TAKEOFF};\n\
+         export const GRAVITY = {GRAVITY};\n\
+         export const JUMP_SPEED = {JUMP_SPEED};\n\
+         export const BOOST_RISE = {rise:?};\n"
     )
 }
 

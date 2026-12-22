@@ -1,5 +1,7 @@
 // Aiming indicators and wounds all use the simulation clock. A pause, seek, or repeated
 // frame must never apply an extra hit or restart a flash.
+import { BOOST_RISE, GRAVITY, JUMP_SPEED, TAKEOFF } from '../../../../generated/messages/ts/flight.ts';
+import { TICK_HZ } from '../../../../generated/messages/ts/rules.ts';
 import type { Host, Player, Run } from '../run.ts';
 import { angle, atan2, clamp, hypot } from './shared.ts';
 import { depthOf } from './destruction.ts';
@@ -39,15 +41,27 @@ export function injuries(s: Pick<Run, 't' | 'hurt' | 'from' | 'incoming' | 'p'>)
   return { loss: Math.round(loss * 10) / 10, marks };
 }
 
-// On a level deck the semi-implicit steps in traversal.rs integrate this ballistic arc.
-// Resolve the attack at tick boundaries. Flight under a low ceiling can only end sooner.
+// Predict on the current deck, using the same tick boundaries and boost samples as the room.
+// A ceiling hit switches to a free fall. A midair ignition keeps the height it started with.
 export function feetAt(p: Player, seconds: number): number {
   const m = p.motion;
   if (!m) return 0;
   if (m.velocity === undefined || !['jump', 'boost', 'fall'].includes(m.kind)) return m.height;
-  const dt = Math.ceil(Math.max(0, seconds) * 60) / 60;
-  const gravity = m.kind === 'boost' ? 17 : 70 / 3;
-  return Math.max(0, m.height + dt * (m.velocity - 0.5 * gravity * dt));
+  let ticks = Math.ceil(Math.max(0, seconds) * TICK_HZ);
+  let height = m.height;
+  let velocity = m.velocity;
+  const end = BOOST_RISE.length - 1;
+  if (m.kind === 'boost' && !m.clipped && m.tick < end) {
+    const until = Math.min(end, m.tick + ticks);
+    height += BOOST_RISE[until]! - BOOST_RISE[m.tick]!;
+    ticks -= until - m.tick;
+    velocity = (BOOST_RISE[end]! - BOOST_RISE[end - 1]!) * TICK_HZ;
+  } else if (m.kind === 'jump' && m.tick < TAKEOFF) {
+    ticks = Math.max(0, ticks - (TAKEOFF - m.tick));
+    velocity = JUMP_SPEED;
+  }
+  const dt = ticks / TICK_HZ;
+  return Math.max(0, height + dt * (velocity - 0.5 * GRAVITY * dt));
 }
 
 /** Contact and reach follow foes.rs. Only telegraph a live bite or swing during

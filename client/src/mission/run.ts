@@ -1,6 +1,6 @@
 import type { ArmoryState, BladeState } from '../platform/armory.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
-import type { IntroFile, RackState, FlickerState, RescueState, SoldierState } from '../rules/mission.ts';
+import type { IntroFile, RackState, FlickerState, RescueState, SoldierState, MissionState } from '../rules/mission.ts';
 // The run's state as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`).
 // The rules write it as JSON with exactly these names; the scene draws from that object. The particles `fx` are the
 // one part the rules do not make: they send a burst, and the page makes its particles (`scene/burst.ts`).
@@ -54,20 +54,7 @@ export type Kind = 'skitter' | 'husk' | 'bulwark' | 'fallen' | 'soldier';
 
 /** The player: where they stand and look, and their health and stamina. */
 export interface Player {
-  motion?: {
-    readonly kind: 'ground' | 'jump' | 'fall' | 'slide' | 'mantle' | 'climb' | 'boost';
-    readonly tick: number;
-    readonly height: number;
-    readonly velocity?: number;
-    readonly low: boolean;
-    readonly crouch: number;
-    readonly ledge: number;
-    readonly from?: readonly [number, number, number];
-    readonly to?: readonly [number, number, number];
-    readonly impact: number;
-    readonly armed: boolean;
-    readonly charge: number;
-  };
+  motion?: NonNullable<MissionState['p']['motion']>;
   x: number;
   z: number;
   /** The eye's height. */

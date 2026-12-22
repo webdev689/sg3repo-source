@@ -3,6 +3,7 @@
 import { lookup } from './firearmAtlas.ts';
 import { equip, firearmPort, firing } from './firearmMotion.ts';
 import { guns, type Clip, type WeaponState } from './guns.ts';
+import { usesJumpGrip } from './jump.ts';
 import { grip, stow } from './traversal.ts';
 
 /** The cel of `clip` at `t` seconds: a loop wraps, a one-shot holds its last cel. */
@@ -38,6 +39,7 @@ export function pose(s: WeaponState): [string, number] | null {
     const t = cycle(s, age);
     return [aim ? 'AimFire' : 'Fire', t];
   }
+  if (usesJumpGrip(s)) return ['Idle', 0];
   if (s.walk! > 0.05) {
     const a = aim ? 'AimWalk' : s.sprint ? 'Sprint' : 'Walk';
     return [

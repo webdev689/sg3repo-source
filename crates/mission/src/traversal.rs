@@ -8,7 +8,11 @@ use crate::parts::Action;
 use crate::run::Run;
 use crate::tick::DT;
 
+mod flight;
 mod grip;
+
+pub use flight::{BOOST_CONTACT, GRAVITY, JUMP_SPEED, TAKEOFF, boost_rise};
+const IGNITION: u32 = 4 * 3;
 
 const RADIUS: f64 = 0.23;
 const STANCE: [(f64, f64); 5] = [(0., 0.), (RADIUS, 0.), (-RADIUS, 0.), (0., RADIUS), (0., -RADIUS)];
@@ -52,6 +56,9 @@ impl Travel {
 pub struct Motion {
     pub kind: Travel,
     pub tick: u32,
+    /// Keep contact separate from the airborne state so landing never locks out the next input.
+    pub landing: Option<Travel>,
+    clipped: bool,
     /// Foot elevation above deck zero, including the rise of the floor under the pilot.
     pub height: f64,
     pub low: bool,
@@ -77,6 +84,8 @@ impl Motion {
     pub const IDLE: Self = Self {
         kind: Travel::Ground,
         tick: 0,
+        landing: None,
+        clipped: false,
         height: 0.0,
         low: false,
         crouch: 0.0,
@@ -100,6 +109,12 @@ impl Motion {
         out.open("motion", "{");
         out.text("kind", self.kind.name());
         out.whole("tick", self.tick);
+        if let Some(landing) = self.landing {
+            out.text("landing", landing.name());
+        }
+        if self.clipped {
+            out.flag("clipped", true);
+        }
         out.number("height", self.height);
         out.number("velocity", self.velocity);
         out.number("crouch", self.crouch);
@@ -185,6 +200,8 @@ impl Run {
         let pilot = &mut self.player;
         let movement = &mut pilot.motion;
         movement.velocity = 0.0;
+        movement.landing = None;
+        movement.clipped = false;
         movement.kind = if rise > 1.35 { Travel::Climb } else { Travel::Mantle };
         movement.tick = 0;
         movement.low = false;
@@ -257,22 +274,31 @@ impl Run {
         let me = &mut self.player;
         let movement = &mut me.motion;
         let from_slide = movement.kind == Travel::Slide;
+        // A quick second tap changes the same crouch into the pack launch. A pilot already in
+        // flight fires immediately from their current height. Slide jump has its own compression.
+        movement.tick = match movement.kind {
+            Travel::Jump => movement.tick.min(TAKEOFF),
+            Travel::Fall | Travel::Slide => TAKEOFF,
+            _ => 0,
+        };
         movement.kind = if boost { Travel::Boost } else { Travel::Jump };
-        movement.tick = 0;
+        movement.landing = None;
+        movement.clipped = false;
+        movement.impact = 0.;
         movement.low = false;
-        // v5's 12-frame launch-to-contact span, at one metre of rise. A second tap ignites the pack.
-        movement.velocity = if boost { 7.1 } else { 7.0 };
+        movement.velocity = 0.;
         if boost {
             movement.charge_wait = COOLDOWN;
-        }
-        if boost || from_slide {
-            // A jump out of a slide keeps the slide's speed where it is the faster.
-            let speed = if boost { 16.5 } else { max(6.85, hypot(&[me.vx, me.vz])) };
+            movement.target = [libm::sin(me.yaw), 0., -libm::cos(me.yaw)];
+            if movement.tick > IGNITION {
+                self.sound("dash");
+            }
+        } else if from_slide {
+            let speed = max(6.85, hypot(&[me.vx, me.vz]));
             me.vx = libm::sin(me.yaw) * speed;
             me.vz = -libm::cos(me.yaw) * speed;
         }
-        me.stam -= if boost { 14.0 } else { 10.0 };
-        self.sound(if boost { "dash" } else { "step" });
+        self.player.stam -= if boost { 14.0 } else { 10.0 };
     }
 
     fn leap(&mut self, pressing: Option<[f64; 2]>) {
@@ -302,6 +328,9 @@ impl Run {
         if movement.kind == Travel::Slide {
             movement.low = !movement.low;
         } else if movement.kind == Travel::Ground {
+            movement.landing = None;
+            movement.tick = 0;
+            movement.impact = 0.;
             if running && pilot.stam >= 14.0 && hypot(&[pilot.vx, pilot.vz]) >= 3.1 {
                 movement.kind = Travel::Slide;
                 movement.tick = 0;
@@ -331,7 +360,14 @@ impl Run {
         let duck = core::mem::take(&mut movement.duck);
         movement.impact = max(0.0, movement.impact - DT * 4.7);
         movement.charge_wait = movement.charge_wait.saturating_sub(1);
-        if movement.kind != Travel::Ground {
+        if let Some(landing) = movement.landing {
+            movement.tick += 1;
+            let frames = if landing == Travel::Boost { 8 } else { 7 };
+            if movement.tick >= frames * 3 {
+                movement.landing = None;
+                movement.tick = 0;
+            }
+        } else if movement.kind != Travel::Ground {
             movement.tick += 1;
         }
         if movement.kind == Travel::Slide && movement.tick >= SLIDE {
@@ -363,6 +399,12 @@ impl Run {
                 // A second tap gets the pack first. In flight only pressing into the face opts into a catch.
                 self.lift(destination);
             }
+        }
+        let movement = self.player.motion;
+        if movement.kind == Travel::Boost && movement.tick == IGNITION {
+            self.sound("dash");
+        } else if movement.kind == Travel::Jump && movement.tick == TAKEOFF {
+            self.sound("step");
         }
         let movement = &mut self.player.motion;
         if movement.kind == Travel::Slide {
@@ -412,24 +454,42 @@ impl Run {
         let (x, z) = (self.player.x, self.player.z);
         let floor = if self.profile.drill { 0. } else { max(self.support(x, z), crate::maze::deck(x, z)) };
         let cap = self.flight_cap(z);
+        // Losing a lip during compression releases the launch, even before the normal sound cue.
+        if matches!(movement.kind, Travel::Jump | Travel::Boost)
+            && movement.tick < TAKEOFF
+            && movement.height > floor + 0.16
+        {
+            self.player.motion.tick = TAKEOFF;
+            if movement.kind == Travel::Boost {
+                self.player.vx = 0.;
+                self.player.vz = 0.;
+                if movement.tick < IGNITION {
+                    self.sound("dash");
+                }
+            } else {
+                self.sound("step");
+            }
+        }
         let movement = &mut self.player.motion;
         if matches!(movement.kind, Travel::Ground | Travel::Slide) && movement.height > floor + 0.16 {
             movement.kind = Travel::Fall;
+            movement.landing = None;
             movement.tick = 0;
             movement.low = false;
         }
         if matches!(movement.kind, Travel::Jump | Travel::Boost | Travel::Fall) {
-            let gravity = if movement.kind == Travel::Boost { 17.0 } else { 23.333333333333332 };
-            movement.height += (movement.velocity - gravity * DT * 0.5) * DT;
-            movement.velocity -= gravity * DT;
+            movement.advance_flight(floor);
             // A low ceiling limits flight inside the wreck. Exterior jets use the whole arc.
             if movement.height > cap {
+                movement.clipped = true;
                 movement.height = cap;
                 movement.velocity = min(movement.velocity, 0.0);
             }
             // A fast pack leap can meet rising plating even while the pilot is still ascending.
             if movement.height <= floor + 1e-8 && (movement.velocity < 0.0 || movement.height < floor) {
-                movement.impact = clamp(-movement.velocity / 7.0, 0., 1.);
+                movement.impact = clamp(-movement.velocity / JUMP_SPEED, 0., 1.);
+                movement.landing = (movement.kind != Travel::Fall).then_some(movement.kind);
+                movement.clipped = false;
                 movement.kind = Travel::Ground;
                 movement.tick = 0;
                 movement.velocity = 0.0;

@@ -6,6 +6,7 @@ import { clock, firearmPort, firing, frame, gait, handgunPort } from './firearmM
 import { breech, gripPin, handguns } from './handgunKick.ts';
 import { beltKey } from './firearms.ts';
 import { ironView } from './kick.ts';
+import { grip } from './traversal.ts';
 
 function emptyView(): Firearm {
   const ms = [20, 20, 20, 20, 25, 25, 30, 30, 35, 40, 50, 65];
@@ -35,6 +36,37 @@ const arm: ArmoryState = {
   shot: 0.04,
 };
 const state = { gun: 'Dorset', action: 'fire', aim: 0, armory: arm };
+
+test('the fitted gun determines the boost drop, even when two weapons belong to the same foundry', () => {
+  const motion = {
+    kind: 'boost' as const,
+    tick: 24,
+    height: 1,
+    low: false,
+    crouch: 0,
+    ledge: 0,
+    impact: 0,
+    armed: true,
+    charge: 0,
+  };
+  // Frame eight from Traversal v5's Assets/FirstSheets/index.json.
+  for (const [gun, weapon, drop] of [
+    ['Crimson', 'Claret', 19],
+    ['Crimson', 'Sanguine', 20],
+    ['Crimson', 'Rouge', 19],
+    ['Crimson', 'Insurgent', 18],
+    ['Jovian', 'Horizon', 17],
+    ['Jovian', 'Firmament', 18],
+    ['Jovian', 'Oracle', 19],
+    ['Jovian', 'Warden', 16],
+  ] as const) {
+    const armory = { ...arm, foundry: gun, weapon };
+    assert.deepEqual(grip({ ...state, armory, gun, motion }), [-5, drop]);
+    assert.deepEqual(grip({ ...state, armory, gun: 'Gatling', motion }), [-5, 20]);
+    assert.deepEqual(grip({ ...state, armory, gun: null, motion }), [-5, 19]);
+  }
+  assert.deepEqual(grip({ ...state, gun: 'Jovian', motion }), [-5, 17]);
+});
 
 test('the chosen optic resolves to its authored view, including the first two unnumbered variants', () => {
   assert.equal(viewKey('Claret', 0), 'Claret0');

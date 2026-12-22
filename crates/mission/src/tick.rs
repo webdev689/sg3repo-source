@@ -209,6 +209,7 @@ impl Run {
         let me = &mut self.player;
         me.vx = mix(me.vx, east * pace, accel);
         me.vz = mix(me.vz, south * pace, accel);
+        (me.vx, me.vz) = me.motion.boost_velocity(me.vx, me.vz, accel);
         let x = me.x + me.vx * dt;
         let z = me.z + me.vz * dt;
         if self.stage.aboard {

@@ -337,6 +337,9 @@ export interface MissionState {
     readonly tired: boolean;
     readonly motion?: {
       readonly kind: 'ground' | 'jump' | 'fall' | 'slide' | 'mantle' | 'climb' | 'boost';
+      /** While grounded after a jump, the clock counts from actual contact. */
+      readonly landing?: 'jump' | 'boost';
+      readonly clipped?: boolean;
       readonly tick: number;
       readonly height: number;
       readonly velocity?: number;

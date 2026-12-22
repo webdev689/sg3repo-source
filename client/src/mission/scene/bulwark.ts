@@ -1,25 +1,30 @@
 // Keep advice in lockstep with the actual rounded lanes and the feet test in foes.rs.
+import { TAKEOFF } from '../../../../generated/messages/ts/flight.ts';
+import { TICK_HZ } from '../../../../generated/messages/ts/rules.ts';
 import type { Host, Player, Volley } from '../run.ts';
 import { feetAt } from './signals.ts';
 import { areaDist, clamp, min, pi, sin, cos } from './shared.ts';
 
 const names = ['STRIKE', 'RUPTURE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'CROSSCUT'];
 
+// A standing jump needs the planted frames before launch. A slide has already compressed.
+export const jumpLead = (p: Player) => (p.motion?.kind === 'slide' ? 0 : TAKEOFF / TICK_HZ);
+export const jumpWindow = (p: Player) => 0.45 + jumpLead(p);
+
 export function lockAdvice(v: Volley, p: Player, t: number, jump: string) {
   const low = v.phase === 3,
-    // Jumping straight away would land the player before impact. Wait until a grounded hop will clear it.
-    ready = v.finish - t <= 0.45,
-    // Do not confirm a jump whose descending foot will meet the deck before impact.
-    jumpingTooSoon =
-      p.motion?.velocity === undefined
-        ? p.motion?.kind === 'jump' && p.motion.tick + (v.finish - t) * 60 > 33
-        : (p.motion.kind === 'jump' || p.motion.kind === 'boost' || p.motion.kind === 'fall') &&
-          feetAt(p, v.finish - t + 1 / 60) < 0.25,
-    high = low && ready && !jumpingTooSoon && (p.motion?.height ?? 0) >= 0.25,
+    remaining = v.finish - t,
+    ready = remaining <= jumpWindow(p),
+    m = p.motion,
+    inFlight = m && (m.kind === 'jump' || m.kind === 'boost' || m.kind === 'fall'),
+    // Allow the feet three ticks to clear the wave and one for the input to reach the simulation.
+    tooLate = !inFlight && remaining < jumpLead(p) + 4 / TICK_HZ,
+    willHit = inFlight && feetAt(p, remaining + 1 / TICK_HZ) < 0.25,
+    high = low && ready && !willHit && (m?.height ?? 0) >= 0.25,
     safe = high || v.tracks.every(([a, b]) => areaDist(p, a, b) > v.radius);
   const action = safe
     ? 'CLEAR'
-    : !low || jumpingTooSoon || p.tired || p.stam < 10
+    : !low || willHit || tooLate || p.tired || p.stam < 10
       ? 'MOVE'
       : ready
         ? jump

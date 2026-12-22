@@ -37,7 +37,10 @@ fn jump_is_a_single_arc_with_an_airborne_shot_and_no_free_double_jump() {
     let mut rig = pilot();
     let ammo = rig.run.rounds(Gun::Crimson).unwrap();
     rig.run.tick(&Input { acts: vec![Act::Command(Command::Jump)], ..Input::default() });
-    rig.ticks(17, IDLE);
+    rig.ticks(15, IDLE);
+    assert_eq!(rig.run.player.motion.height, 0.);
+    assert_eq!(rig.run.player.motion.tick, 15);
+    rig.ticks(18, IDLE);
     let peak = rig.run.player;
     assert_eq!(peak.motion.kind, Travel::Jump);
     assert!((peak.motion.height - 1.05).abs() < 1e-8);
@@ -50,6 +53,11 @@ fn jump_is_a_single_arc_with_an_airborne_shot_and_no_free_double_jump() {
     assert_eq!(rig.run.player.motion.kind, Travel::Ground);
     assert_eq!(rig.run.player.motion.height, 0.0);
     assert_eq!(rig.run.player.y, 1.61);
+    assert_eq!(rig.run.player.motion.landing, Some(Travel::Jump));
+    rig.ticks(20, IDLE);
+    assert_eq!(rig.run.player.motion.tick, 20);
+    rig.tick(IDLE);
+    assert_eq!(rig.run.player.motion.landing, None);
 }
 
 #[test]
@@ -170,21 +178,28 @@ fn optional_pack_survives_a_save_and_cannot_refire_until_recharged() {
     let mut resumed = Rig::new(save, PLAIN);
     resumed.start(Step::Pad);
     resumed.command(Command::Jump);
-    resumed.ticks(18, IDLE);
+    resumed.ticks(34, IDLE);
     let launch = resumed.run.player.z;
     resumed.command(Command::Jump);
     resumed.tick(IDLE);
     assert_eq!(resumed.run.player.motion.kind, Travel::Boost);
     let stamina = resumed.run.player.stam;
-    assert!(resumed.run.player.vz < -8.0);
+    // A midair boost launches from the current apex. Thrust builds on the way up.
+    assert_eq!(resumed.run.player.motion.tick, 15);
+    assert!((resumed.run.player.motion.height - 1.05).abs() < 1e-8);
     for _ in 0..24 {
         resumed.command(Command::Jump);
         resumed.tick(IDLE);
     }
     assert_eq!(resumed.run.player.motion.kind, Travel::Boost);
+    assert!(resumed.run.player.vz < -8.0);
     assert!(resumed.run.player.motion.height > 2.4);
     assert_eq!(resumed.run.player.stam, stamina);
-    resumed.ticks(45, IDLE);
+    resumed.ticks(39, IDLE);
+    assert_eq!(resumed.run.player.motion.kind, Travel::Boost);
+    assert!((resumed.run.player.motion.height - 1.05).abs() < 1e-8);
+    resumed.until(0.4, IDLE, |run| run.player.motion.kind == Travel::Ground);
+    assert_eq!(resumed.run.player.motion.landing, Some(Travel::Boost));
     let reach = launch - resumed.run.player.z;
     assert!((11.0..14.0).contains(&reach), "coast from ignition measured {reach} m");
     assert_eq!(resumed.run.player.motion.kind, Travel::Ground);
@@ -199,6 +214,104 @@ fn optional_pack_survives_a_save_and_cannot_refire_until_recharged() {
     resumed.command(Command::Jump);
     resumed.tick(IDLE);
     assert_eq!(resumed.run.player.motion.kind, Travel::Boost);
+}
+
+#[test]
+fn quick_double_tap_follows_the_packs_authored_rise_travel_and_contact() {
+    let mut rig = yard(32., -95., 0.);
+    rig.run.profile.boost_pack = true;
+    rig.command(Command::Jump);
+    rig.ticks(6, IDLE);
+    rig.command(Command::Jump);
+    rig.tick(IDLE);
+    assert_eq!(rig.run.player.motion.tick, 6);
+    assert_eq!(rig.run.player.motion.kind, Travel::Boost);
+    rig.ticks(5, IDLE);
+    assert_eq!(rig.log.count("dash"), 0);
+    rig.tick(IDLE);
+    assert_eq!(rig.log.count("dash"), 1);
+    // Native travel.cjs frame, forward pixels, rise pixels.
+    let mut last = 4;
+    for (frame, forward, rise) in [
+        (5, 0., 0.),
+        (7, 5., 11.8),
+        (10, 19., 30.),
+        (13, 36.8, 38.5),
+        (15, 49.3, 40.),
+        (19, 74., 35.4),
+        (22, 91., 25.7),
+        (24, 101., 15.3),
+        (26, 110., 0.),
+    ] {
+        rig.ticks((frame - last) * 3, IDLE);
+        last = frame;
+        let me = rig.run.player;
+        assert!((me.z + 95. + forward * 0.1).abs() < 1e-8, "frame {frame}: {}", me.z);
+        assert!((me.motion.height - rise * 1.05 / 24.).abs() < 1e-8, "frame {frame}: {:?}", me.motion);
+        assert_eq!(me.motion.kind, if frame == 26 { Travel::Ground } else { Travel::Boost });
+    }
+    assert_eq!(rig.log.count("dash"), 1);
+    assert_eq!(rig.run.player.motion.landing, Some(Travel::Boost));
+    assert!(rig.run.state_json().contains(r#""landing":"boost""#));
+    let mut again = rig.run.clone();
+    again.command(Command::Jump);
+    again.tick(&Input::default());
+    assert_eq!(again.player.motion.kind, Travel::Jump);
+    assert_eq!(again.player.motion.landing, None);
+    rig.ticks(23, IDLE);
+    assert_eq!(rig.run.player.motion.tick, 23);
+    rig.tick(IDLE);
+    assert_eq!(rig.run.player.motion.landing, None);
+}
+
+#[test]
+fn an_uphill_jump_pushes_off_the_last_planted_foot() {
+    let mut rig = pilot();
+    (rig.run.player.x, rig.run.player.yaw) = (11.5, 0.);
+    rig.command(Command::Jump);
+    rig.ticks(16, RIGHT);
+    let me = rig.run.player;
+    assert!(me.x > 11.5);
+    assert_eq!(me.motion.kind, Travel::Jump);
+    assert_eq!(me.motion.height, mission::maze::deck(me.x, me.z));
+    rig.tick(RIGHT);
+    let me = rig.run.player;
+    assert!(me.motion.height > mission::maze::deck(me.x, me.z) + 0.09);
+}
+
+#[test]
+fn the_pack_starts_its_own_landing_early_on_raised_cover() {
+    let mut rig = yard(16., -99., 0.);
+    rig.run.profile.boost_pack = true;
+    rig.command(Command::Jump);
+    rig.ticks(6, IDLE);
+    rig.command(Command::Jump);
+    rig.ticks(59, IDLE);
+    assert_eq!(rig.run.player.motion.kind, Travel::Boost);
+    rig.tick(IDLE);
+    let landing = rig.run.player.motion;
+    assert_eq!(landing.kind, Travel::Ground);
+    assert_eq!(landing.landing, Some(Travel::Boost));
+    assert_eq!(landing.tick, 0);
+    assert_eq!(landing.height, 1.2);
+}
+
+#[test]
+fn a_low_ceiling_cuts_the_ascent_and_the_boost_settles_on_real_contact() {
+    let mut rig = pilot();
+    rig.run.profile.boost_pack = true;
+    rig.run.player.x = -6.2;
+    rig.command(Command::Jump);
+    rig.ticks(34, IDLE);
+    rig.command(Command::Jump);
+    rig.until(0.5, IDLE, |run| run.state_json().contains(r#""clipped":true"#));
+    let top = rig.run.player.motion.height;
+    assert!(top < 2.8);
+    rig.tick(IDLE);
+    assert!(rig.run.player.motion.height < top);
+    rig.until(0.65, IDLE, |run| run.player.motion.kind == Travel::Ground);
+    assert_eq!(rig.run.player.motion.landing, Some(Travel::Boost));
+    assert!(!rig.run.state_json().contains(r#""clipped":true"#));
 }
 
 #[test]
@@ -424,7 +537,7 @@ fn a_hand_can_see_past_the_rib_without_a_shoulder_fitting_and_a_jump_cannot_bypa
     let mut rig = pilot();
     (rig.run.player.x, rig.run.player.z, rig.run.player.yaw) = (5.68, 196.5, 0.);
     rig.command(Command::Jump);
-    rig.ticks(8, IDLE);
+    rig.ticks(24, IDLE);
     assert!(2.4 - rig.run.player.motion.height < 1.95);
     for _ in 0..36 {
         rig.tick(LEFT);
