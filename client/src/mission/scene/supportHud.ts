@@ -11,7 +11,6 @@ const mint = '#79f2d6',
 function marker(x: number, z: number, slot: number, crate: boolean, open: boolean) {
   const kinetic = slot === 3;
   const d = near(x, z);
-  if (crate && d < 2.8) return;
   const tone = kinetic ? hazard : mint;
   const p = g.project(x, crate ? 1.58 : 0.36, z);
   const receipts = feedVisible(run.loot?.receipts, run.t);
@@ -84,7 +83,7 @@ export function supportHud(open = false, orbitalWrist = 0) {
   const { target, elapsed, danger, slot, remaining } = cue;
   const { crate, flight } = s ?? {};
   if (target) marker(target.x, target.z, slot, false, open);
-  else if (crate && run.aim <= 0.5) marker(crate.x, crate.z, 2, true, open);
+  else if (crate && !crate.near && run.aim <= 0.5) marker(crate.x, crate.z, 2, true, open);
   const inFlight = elapsed !== null;
   // The orbital tab carries readiness and the cast key. Reserve this band for active targeting and flight warnings.
   if (!inFlight && (!field || !s || !slot)) return;

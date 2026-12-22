@@ -145,12 +145,24 @@ fn the_aim_can_change_until_release_and_only_the_live_slot_commits() {
     assert_eq!(rig.run.step, Step::Pad);
     assert_eq!(rig.run.support.strikes, 2);
     assert_eq!(rig.log.count("beaconDrop"), 1);
+    let told_near = |rig: &Rig| {
+        let state = parse(&rig.run.state_json()).expect("state");
+        let near = state.get("support").and_then(|support| support.get("crate")?.get("near"));
+        assert!(matches!(near, Some(Value::Bool(_))), "the state tells whether the crate is in reach");
+        near == Some(&Value::Bool(true))
+    };
+    assert!(!told_near(&rig));
     rig.command(Command::Use);
     assert!(rig.run.support.supplies.is_some(), "collected across the yard");
     rig.run.frags = 0;
     rig.run.player.hp = 27.;
     rig.run.player.x = thrown.x;
-    rig.run.player.z = thrown.z;
+    rig.run.player.z = thrown.z + 2.81;
+    assert!(!told_near(&rig));
+    rig.command(Command::Use);
+    assert!(rig.run.support.supplies.is_some(), "collected from out of reach");
+    rig.run.player.z = thrown.z + 2.79;
+    assert!(told_near(&rig));
     rig.command(Command::Use);
     rig.command(Command::Use);
     assert_eq!(rig.run.player.hp, 67.);

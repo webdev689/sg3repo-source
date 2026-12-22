@@ -53,7 +53,7 @@ export const touchButtons = () => {
   // with Throw. Show Use only when the room has selected a reachable mount.
   const stage = stageOf(run.step);
   const place = stage.rescue && run.rack ? run.rack.near >= 0 : stage.usePlace;
-  if (readTag() || replaySite(run) || run.support?.crate || place)
+  if (readTag() || replaySite(run) || run.support?.crate?.near || place)
     arr.push(['USE', cast ? 577 : 624, cast ? (profile.drill ? 169 : 189) : 240, 26, 'e']);
   return arr;
 };
