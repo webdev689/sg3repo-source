@@ -20,7 +20,7 @@ import type { ServerModule } from './modules/module.ts';
 import { resetMembers } from './panel.ts';
 import { registryOf } from './registry.ts';
 import { createRest } from './rest.ts';
-import { AUDIT_KEEP_S } from './store.ts';
+import { AUDIT_KEEP_S, writeConfig } from './store.ts';
 import { tick } from './worker.ts';
 import { textOf } from './law/settings.ts';
 
@@ -309,6 +309,26 @@ test('clock: each minute makes sure of the Gateway and runs every module; minute
     ['/ensure', '/sweep'],
   );
   assert.equal(countOf(bot.database, 'SELECT COUNT(*) AS count FROM oauth_states'), 0);
+});
+
+test("clock: a setting saved in the panel is the next runs', though the isolate has served runs before", async (context) => {
+  const heard: unknown[] = [];
+  const shape: ServerModule = {
+    id: 'welcome',
+    minute: async (bot) => void heard.push((await bot.config(GUILD, 'welcome'))?.enabled),
+  };
+  const bot = await standWorker({ modules: [shape] });
+  const start = Date.UTC(2026, 11, 22, 12);
+  context.mock.timers.enable({ apis: ['Date'], now: start });
+  const over = { fetch: bot.discord.fetch, registry: bot.registry };
+  const save = (enabled: boolean, rev: number) =>
+    writeConfig(bot.database, { guildId: GUILD, moduleId: 'welcome', config: {}, enabled, rev, by: OWNER, nowS: 1 });
+  await save(true, 0);
+  await tick(bot.env, start, bot.execution, over);
+  await save(false, 1);
+  context.mock.timers.setTime(start + 60_000);
+  await tick(bot.env, start + 60_000, bot.execution, over);
+  assert.deepEqual(heard, [true, false]);
 });
 
 test('clock: the sweep takes lapsed sessions, stale tickets and sign-ins, and old audit rows; fresh ones stay', async () => {

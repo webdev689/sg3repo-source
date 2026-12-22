@@ -8,7 +8,7 @@ import {
   type Interaction,
   type InteractionReply,
   optionOf,
-  postTo,
+  postOnce,
   privateReply,
   subcommandOf,
 } from '../kit.ts';
@@ -49,10 +49,11 @@ async function onCommand(context: BotContext, interaction: Interaction): Promise
   const guildId = String(interaction.guild_id);
   const userId = String(interaction.member?.user?.id ?? '');
   if (subcommandOf(interaction) === 'remove') {
-    // the day's role is still to be taken back: its row stays, with no day, until the clock has done so
+    // one wished this year keeps its row, with no day, until the clock has taken the role back and the day is over: set
+    // again today, it is not wished again
     await context.database
-      .prepare('DELETE FROM birthdays WHERE guild_id = ? AND user_id = ? AND role_on = 0')
-      .bind(guildId, userId)
+      .prepare('DELETE FROM birthdays WHERE guild_id = ? AND user_id = ? AND role_on = 0 AND told_year < ?')
+      .bind(guildId, userId, new Date(context.now()).getUTCFullYear())
       .run();
     await context.database
       .prepare('UPDATE birthdays SET month = 0, day = 0, role_on = 1 WHERE guild_id = ? AND user_id = ?')
@@ -73,14 +74,14 @@ async function onCommand(context: BotContext, interaction: Interaction): Promise
   return privateReply(`Your birthday is kept as ${day} ${MONTHS[month - 1] ?? ''}.`);
 }
 
-/** Wish one member well: the message, then the day's role. */
+/** Wish one member well: the message, then the day's role. Whether Discord answered for the message. */
 async function wish(
   context: BotContext,
   guildId: string,
   userId: string,
   config: Record<string, unknown>,
   member: unknown,
-) {
+): Promise<boolean> {
   const found = recordOf(recordOf(member).user);
   const user = found.id ? found : { id: userId };
   // slots.ts reads the registry, which names this module: imported when used, so neither loads half-made
@@ -94,15 +95,19 @@ async function wish(
     // an empty message stays unsent, never a bare mention
     if (ping && !payload.content?.includes(mention))
       payload.content = `${mention} ${payload.content ?? ''}`.trim().slice(0, 2000);
-    await postTo(context.rest, textOf(config.channel ?? ''), {
-      ...payload,
-      allowed_mentions: { users: ping ? [userId] : [] },
-    });
+    const channel = textOf(config.channel ?? '');
+    if (/^\d{5,25}$/.test(channel)) {
+      const key = `birthday ${userId} ${dayNumber(new Date(context.now()))}`;
+      const allowed_mentions = { users: ping ? [userId] : [] };
+      const sent = await postOnce(context.rest, channel, key, { ...payload, allowed_mentions });
+      if (!sent.ok && sent.down) return false;
+    }
   }
   if (config.role)
     await context.rest.put(`/guilds/${guildId}/members/${userId}/roles/${textOf(config.role)}`, undefined, {
       reason: 'Birthday',
     });
+  return true;
 }
 
 /** Wish today's birthdays at the hour, and take yesterday's roles back. */
@@ -126,14 +131,16 @@ async function minute(context: BotContext): Promise<void> {
         if (!taken.ok && taken.down) continue;
       }
       await context.database
-        .prepare('DELETE FROM birthdays WHERE guild_id = ? AND user_id = ? AND month = 0')
-        .bind(guildId, row.user_id)
-        .run();
-      await context.database
         .prepare('UPDATE birthdays SET role_on = 0 WHERE guild_id = ? AND user_id = ?')
         .bind(guildId, row.user_id)
         .run();
     }
+    // the days removed go once the day they were wished on is over
+    if (now.getUTCHours() === 0)
+      await context.database
+        .prepare('DELETE FROM birthdays WHERE guild_id = ? AND month = 0 AND role_on = 0')
+        .bind(guildId)
+        .run();
     if (now.getUTCHours() < Number(config.hour)) continue;
     for (const [month, day] of birthdaysOn(now)) {
       const due = await context.database
@@ -151,7 +158,12 @@ async function minute(context: BotContext): Promise<void> {
           .prepare('UPDATE birthdays SET told_year = ?, role_on = ? WHERE guild_id = ? AND user_id = ?')
           .bind(year, config.role ? today : 0, guildId, userId)
           .run();
-        if (member.ok) await wish(context, guildId, userId, config, member.json);
+        if (member.ok && !(await wish(context, guildId, userId, config, member.json)))
+          // left for the next minute too
+          await context.database
+            .prepare('UPDATE birthdays SET told_year = 0 WHERE guild_id = ? AND user_id = ?')
+            .bind(guildId, userId)
+            .run();
       }
     }
   }

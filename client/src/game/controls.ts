@@ -387,8 +387,9 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     if (shell.waitForTrigger && !stage.cutIn && !b(7)) shell.waitForTrigger = false;
     if (pad.pressed.some(Boolean) || axis(0) || axis(1) || axis(2) || axis(3))
       [shell.padMode, shell.touchMode] = [true, false];
-    // An open menu reads the pad on the page.
-    const free = !shell.route;
+    // An open menu reads the pad on the page, the press that closes it too.
+    const free = !shell.route && !shell.menuHeld;
+    shell.menuHeld = !!shell.route;
     if (!free || !shell.playable() || shell.wrist.active || b(12)) shell.bladeInput.clear();
     if (free && (stage.screen === 'title' || stage.film)) {
       if (stage.screen === 'title' && tap(3)) shell.action('v');

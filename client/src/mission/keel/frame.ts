@@ -14,14 +14,12 @@ export interface Group {
 /** The tier each module slot (`bays`, `drives`, `bridge`) carries. */
 export type Tiers = Readonly<Record<string, unknown>>;
 
-/** A camera on the Keel: its eye, its yaw and pitch (radians), its horizontal field of view (degrees), and the
- *  galaxy chart's turn (radians). */
+/** A camera on the Keel: its eye, its yaw and pitch (radians), and its horizontal field of view (degrees). */
 export interface DeckCamera {
   eye: readonly [number, number, number];
   yaw: number;
   pitch: number;
   hfov: number;
-  rotation?: number;
   orbit?: { time: number; planet: string };
   /** Fit an exterior view to the left half of the registry. */
   preview?: boolean;
@@ -63,14 +61,8 @@ export function culled(g: Group, cam: DeckCamera, aspect: number): boolean {
 }
 
 /** The scene shader's `View` for `cam` on a `w` by `h` picture: eye and fog, the right, up and forward directions,
- *  the focal lengths, and the Chart projection's spin (sine and cosine; none where its sine is 0). */
-export function viewOf(
-  cam: DeckCamera,
-  w: number,
-  h: number,
-  atmospheric: number,
-  spin: readonly [number, number],
-): Float32Array {
+ *  and the focal lengths, filled out to the 80 bytes a uniform of its shape takes. */
+export function viewOf(cam: DeckCamera, w: number, h: number, atmospheric: number): Float32Array {
   const { eye, yaw, pitch, hfov } = cam;
   const cy = Math.cos(yaw),
     sy = Math.sin(yaw),
@@ -83,7 +75,7 @@ export function viewOf(
     cy, 0, sy, 0,
     -sy * sp, cp, cy * sp, 0,
     sy * cp, sp, -cy * cp, 0,
-    f, (f * w) / h, ...spin,
+    f, (f * w) / h, 0, 0,
   ]);
 }
 

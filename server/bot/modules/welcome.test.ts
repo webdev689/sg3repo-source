@@ -163,3 +163,24 @@ test("welcome: a newcomer's roles Discord did not answer for are given the next 
   await welcomeModule.minute?.(bot.context);
   assert.deepEqual(rolesOf(bot, TARGET), [ROLE_A]);
 });
+
+test('welcome: in raid mode no one is greeted, told by DM or bid goodbye, and the clock gives the roles', async () => {
+  const settings = {
+    joinChannel: WELCOME,
+    leaveChannel: WELCOME,
+    dmMessage: words('Read the rules, {name}.'),
+    joinRoles: [ROLE_A],
+  };
+  const bot = await standCommunity({ welcome: settings }, [welcomeModule]);
+  await bot.database
+    .prepare('INSERT INTO raid_mode (guild_id, started_at, until_s, prior_level) VALUES (?, 1, 9999999999, -1)')
+    .bind(GUILD)
+    .run();
+  await join(bot, TARGET);
+  assert.deepEqual([bot.posts(WELCOME).length, bot.world.dms.length], [0, 0]);
+  assert.deepEqual(rolesOf(bot, TARGET), []);
+  await welcomeModule.minute?.(bot.context);
+  assert.deepEqual(rolesOf(bot, TARGET), [ROLE_A]);
+  await bot.send('GUILD_MEMBER_REMOVE', { guild_id: GUILD, user: author(TARGET) });
+  assert.equal(bot.posts(WELCOME).length, 0);
+});

@@ -38,7 +38,7 @@ export interface Saves {
 }
 
 /** What the host is given: its clock, how a ticket signs in, where files are kept, what to do once its room has
- *  failed, and how long a player may be away. */
+ *  failed, how long a player may be away, and how far apart its files are kept. */
 export interface Hosting {
   readonly clock: Clock;
   readonly signIn: SignIn;
@@ -48,6 +48,9 @@ export interface Hosting {
   /** How far a player may fall behind in new inputs, one every two ticks, before they are let go as away,
    *  milliseconds. None where no place is shared, as alone: the player is never let go. */
   readonly awayMs?: number;
+  /** How long it waits between two keeps of one account, milliseconds. None alone, where a keep costs no request and
+   *  a closing page gives no time to wait. */
+  readonly keepApartMs?: number;
 }
 
 /** How long a socket has to say hello, be signed in and have its file loaded. */
@@ -83,10 +86,18 @@ export const KEEP_AGAIN_MOST_MS = 4000;
  *  files, so none may hold one up for good. */
 const KEEP_TRIES = 30;
 
+/** How long an online room waits after keeping an account's file before it keeps the next, milliseconds: a page can
+ *  have its run save on every tick, and each keep is a request to the accounts and a write. Only the newest is kept
+ *  then, at once when its player leaves or joins again. */
+export const KEEP_APART_MS = 3000;
+
 /** An account's files not kept yet, the newest of each commander by its slot, and when none is left. */
 interface Keeping {
   readonly files: Map<number, string>;
-  readonly done: Promise<void>;
+  done: Promise<void>;
+  /** Ends the wait between two keeps, and has no more of them. */
+  hurry: () => void;
+  hurried: boolean;
 }
 
 /** A socket the host holds: waiting to say hello, signing in, or playing as a player. */
@@ -186,7 +197,9 @@ export class RoomHost {
     // as that one played on and saved while the file loaded: a player who joins again plays on from the newest.
     let saved: string | null | undefined;
     for (;;) {
-      saved = await (this.keeping.get(signed.account)?.done ?? Promise.resolve())
+      const keeping = this.keeping.get(signed.account);
+      keeping?.hurry();
+      saved = await (keeping?.done ?? Promise.resolve())
         .then(() => this.hosting.saves.load(signed))
         .catch((error: unknown) => {
           console.error("The room could not load the player's file:", error);
@@ -301,13 +314,20 @@ export class RoomHost {
     if (waiting) return void waiting.files.set(slot, file);
     // Handed over now, before anything is awaited: a player let go has their socket closed straight after, and a room
     // alone keeps over that socket's port.
-    const files = new Map([[slot, file]]);
-    this.keeping.set(account, { files, done: this.keepAll(account, files) });
+    const keeping: Keeping = {
+      files: new Map([[slot, file]]),
+      done: Promise.resolve(),
+      hurry: () => (keeping.hurried = true),
+      hurried: false,
+    };
+    this.keeping.set(account, keeping);
+    keeping.done = this.keepAll(account, keeping);
   }
 
-  /** Keeps `account`'s `files`, and those that come meanwhile, one at a time: each is tried until it is kept, as an
-   *  outage passes and the run may save nothing more for a long while. */
-  private async keepAll(account: string, files: Map<number, string>): Promise<void> {
+  /** Keeps `account`'s files, and those that come meanwhile, one at a time and `keepApartMs` apart: each is tried until
+   *  it is kept, as an outage passes and the run may save nothing more for a long while. */
+  private async keepAll(account: string, keeping: Keeping): Promise<void> {
+    const { files } = keeping;
     let tries = 0;
     for (let next = files.entries().next().value; next; next = files.entries().next().value) {
       const [slot, file] = next;
@@ -325,8 +345,23 @@ export class RoomHost {
       }
       tries = 0;
       if (files.get(slot) === file) files.delete(slot);
+      await this.apart(keeping);
     }
     this.keeping.delete(account);
+  }
+
+  /** Waits out the time between two keeps, unless the account's player leaves or joins again. */
+  private apart(keeping: Keeping): Promise<void> | undefined {
+    const { clock, keepApartMs } = this.hosting;
+    if (keepApartMs === undefined || keeping.hurried) return undefined;
+    return new Promise((over) => {
+      const stop = clock.after(keepApartMs, over);
+      keeping.hurry = () => {
+        keeping.hurried = true;
+        stop();
+        over();
+      };
+    });
   }
 
   /** Whether a player is away. Each new input the room received from them buys them two ticks, up to the away time
@@ -361,6 +396,7 @@ export class RoomHost {
     held.stopWaiting();
     if (held.state === 'playing') {
       this.keepSaved(held);
+      this.keeping.get(held.commander.account)?.hurry();
       this.call(() => this.door.leave(held.player));
     } else this.doneJoining(held.network);
     if (![...this.sockets.values()].some((other) => other.state === 'playing')) {

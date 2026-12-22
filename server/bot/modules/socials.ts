@@ -410,6 +410,12 @@ export function socialsWith(fetchFeed: Fetch, clock: () => number = () => Date.n
   return {
     id: 'socials',
     async minute(context) {
+      // turned off, a server's feeds lose their places: on again, each marks where it stands, not what came meanwhile
+      await context.database
+        .prepare(
+          "DELETE FROM social_seen WHERE guild_id IN (SELECT guild_id FROM guild_config WHERE module = 'socials' AND enabled = 0)",
+        )
+        .run();
       const turn = new Date(context.now()).getUTCMinutes() % 10 === FEEDS_MINUTE;
       // the mark is taken off first, so a feed that then cannot be read waits for its turn
       const again = await context.database

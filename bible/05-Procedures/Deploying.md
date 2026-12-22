@@ -22,7 +22,8 @@ code:
 
 Each push to main deploys the game to Cloudflare, and the deploy workflow can be run by hand from GitHub's Actions
 tab ([[Everything Merges and Deploys]]). It runs `cargo xtask check` on the commit first, as `check.yml` does on a
-pull request, and deploys only once it passes ([[Running the Checks]]). It uses the Cloudflare keys in the
+pull request, and deploys only once it passes ([[Running the Checks]]), and only while the commit is main's head: an old
+run started again deploys nothing. It uses the Cloudflare keys in the
 repository's GitHub Secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, given only to the steps that reach
 Cloudflare, and stops at once without them.
 
@@ -36,14 +37,12 @@ so a deploy that stops there leaves the game as the last one left it.
    into the bucket, staged from the handoff's downloads ([[Checking the Stargrim Builds]]), which are fetched only
    then: a deploy that adds no art fetches nothing. It then asks again for each file it put, and stops the deploy if
    the art still lacks one. A download is tried three times.
-3. **The domain.** The first deploy adds `stargrim.com` to the Cloudflare account; while it is not yet active, each
-   deploy warns with the two nameservers the owner sets at the domain's registrar, once
-   ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]). This needs the token's Zone: Edit; a
-   token without it only warns. A lookup of the domain that fails stops the deploy.
-4. **The patch notes**, once `stargrim.com` serves: the newest merged pull requests' patch notes, read from GitHub
+3. **The domain.** `stargrim.com` must be active in the Cloudflare account and the key able to read it, or the deploy
+   stops ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]).
+4. **The patch notes**: the newest merged pull requests' patch notes, read from GitHub
    with the workflow's own token, which may read the pull requests, written into the run's copy of the launcher's
    feed before it is staged, and into `patch-notes.json` beside it for the Discord bot ([[The Launcher]]).
-5. **The website, the launcher and the panel**, once `stargrim.com` serves, staged into the folder the Worker
+5. **The website, the launcher and the panel**, staged into the folder the Worker
    `stargrim-site` (`server/site/`) serves: the website at the root ([[The Website]]), ChatGPT's launcher under
    `/launcher/` ([[The Launcher]]), and the Discord bot's panel built into `/panel/`.
 6. **The databases.** The first deploy makes the D1 databases `stargrim-accounts` and `stargrim-bot`; each writes
@@ -54,20 +53,20 @@ so a deploy that stops there leaves the game as the last one left it.
    the commit. The rooms' address, on the same `workers.dev` subdomain, is named from theirs.
 8. **The page**, built with the rooms' and the accounts' addresses written into `DEPLOYED` in its own copy of
    `address.ts`, so it plays online there ([[The Connection]]), and the art's into `ART_AT` in its own copy of `art.ts`.
-   Until `stargrim.com` is active, it is published to the Cloudflare Pages project `stargrim`. Once it is, it is built
-   under `/play/` beside what step 5 staged, and `stargrim-site` is deployed.
+   It is built under `/play/` beside what step 5 staged, and `stargrim-site` is deployed.
 9. **The rooms**, with the same `PAGES` and `COMMIT`, after the accounts, as their service binding reaches theirs
    ([[The Server]]), and after the page: their deploy empties every room, and a page the new rooms refuse as old
    reloads once, onto this commit's page, live by then. Nothing runs between the two, so no other failure leaves the
-   new page beside rooms that refuse it. The deploy stops if they answer on another address than the page was built
-   for.
+   new page beside rooms that refuse it. Their deploy is tried three times; if it still fails, `stargrim-site` goes back
+   to its last version, which the rooms still up play with, and the deploy stops. It stops too if they answer on another
+   address than the page was built for.
 10. **Both answer as this commit**: the accounts' and the rooms' health answers must name it within a minute, or the
     deploy stops.
-11. **www and the Pages project**, once `stargrim.com` serves: `www.stargrim.com` is the Worker `stargrim-www`
+11. **www and the Pages project**: `www.stargrim.com` is the Worker `stargrim-www`
     (`server/www/`), which sends every address to the bare domain, and the Pages project is replaced by one that sends
-    every address to the same one under `stargrim.com/play/`. The deploy then asks the domain for the game, the
-    website, the launcher, a 404, and www's redirect, for up to about ten minutes while its certificate comes.
-12. **The Discord bot**, once `stargrim.com` serves, at `bot.stargrim.com` ([[The Discord Bot]]). The first deploy
+    every address to the same one under `stargrim.com/play/`. The deploy then asks the domain for the game, by the name
+    of this build's own script, the website, the launcher, a 404, and www's redirect, for up to about ten minutes.
+12. **The Discord bot**, at `bot.stargrim.com` ([[The Discord Bot]]). The first deploy
     makes its database beside the accounts' (step 6) and its bucket `stargrim-bot-media`. Each gives it the Discord
     keys the repository has, makes its card signing key once, and keeps it: a list of the bot's secrets that fails
     stops the deploy rather than make it again. It writes the bot's slash commands, picture and banner, and waits up to

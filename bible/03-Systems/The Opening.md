@@ -21,9 +21,10 @@ commander ([[The Commander Slots]]).
 ## How it works
 
 - **ChatGPT's player, step for step.** `opening.ts` keeps the kit's player (`src/player.html`) one step for one: its
-  markup and style (`openingLook.ts`), Begin, Skip (Esc), pause with frame review (P, the arrows, Shift for a
-  second), sound (M) and full screen (F), and Enter, Space, a click or a tap on the title to start. Only the
-  standalone copy's Replay and Return to title are left out: the game always takes the title's start.
+  markup and style (`openingLook.ts`), Begin, Skip (Esc), pause with frame review (P, the arrows, Shift for a second),
+  sound (M) and full screen (F), and Enter, Space, a click or a tap on the title to start. A controller's A or Start
+  is Enter, and Begin too, and its B is Skip. Only the standalone copy's Replay and Return to title are left out: the
+  game always takes the title's start.
 - **One clock** (`openingClock.ts`). The film plays once; past 91.2 seconds only its last 14.4 repeat under the title,
   while the score repeats its own bars from 91.2 to 168 seconds, never the title's strike again; the two meet again
   every 230.4 seconds. The clock is the audio's, counted in samples, and the page's own while no score plays. The

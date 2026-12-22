@@ -10,8 +10,14 @@ export function flippedVolume(value: number, restore = defaultVolume) {
   return value ? 0 : restore;
 }
 
-export function withVolume(prefs: Prefs, next = flippedVolume(prefs.volume, prefs.restoreVolume)): Prefs {
-  if (!next && prefs.volume > 0) return { ...prefs, volume: 0, restoreVolume: prefs.volume };
+/** `prefs` at the volume `next`, else muted or restored. A slider brought down to nothing passes every level on its
+ *  way, so what a restore comes back to is the one it was taken hold of at, `from`. */
+export function withVolume(
+  prefs: Prefs,
+  next = flippedVolume(prefs.volume, prefs.restoreVolume),
+  from = prefs.volume,
+): Prefs {
+  if (!next && prefs.volume > 0) return { ...prefs, volume: 0, restoreVolume: from || prefs.volume };
   return { ...prefs, volume: next };
 }
 

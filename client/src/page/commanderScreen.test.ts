@@ -102,7 +102,7 @@ function open(menu: Partial<Commanders> = {}) {
   const buttons = new Map<string, Record<string, unknown>>();
   let html = '';
   const element = {
-    ownerDocument: { activeElement: null },
+    ownerDocument: { activeElement: null as { id: string } | null },
     hasAttribute: () => false,
     get innerHTML() {
       return html;
@@ -116,7 +116,12 @@ function open(menu: Partial<Commanders> = {}) {
       const id = asked.replace(/^#|:enabled$/g, '');
       const tag = new RegExp(`<[^>]* id="${id}"[^>]*>`).exec(html)?.[0];
       if (!tag || (asked.endsWith(':enabled') && tag.includes(' disabled'))) return null;
-      if (!buttons.has(id)) buttons.set(id, { focus() {}, style: { setProperty() {} }, textContent: '' });
+      if (!buttons.has(id))
+        buttons.set(id, {
+          focus: () => (element.ownerDocument.activeElement = { id }),
+          style: { setProperty() {} },
+          textContent: '',
+        });
       return buttons.get(id);
     },
   };
@@ -126,7 +131,7 @@ function open(menu: Partial<Commanders> = {}) {
     chosen.push(choice),
   );
   const press = (id: string) => (element.querySelector(`#${id}`)?.['onclick'] as () => void)();
-  return { panel, chosen, press, html: () => html };
+  return { panel, chosen, press, html: () => html, focused: () => element.ownerDocument.activeElement?.id };
 }
 
 test('Delete held to its end is answered on the screen at once, by a Mac keyboard too', () => {
@@ -159,4 +164,15 @@ test('Create is answered on the screen at once', () => {
   press('cmPlay');
   assert.deepEqual(chosen.at(-1), { kind: 'commander', action: 'play', slot: 1 });
   assert.match(html(), /Entering the campaign…/);
+});
+
+test('while it waits no button has the focus, so a second press of Play cannot take the way back', () => {
+  const { panel, press, focused } = open();
+  assert.equal(focused(), 'cmSlot0');
+  press('cmPlay');
+  assert.equal(focused(), 'pause');
+  panel.update({ ...MENU, busy: 'entering' });
+  assert.equal(focused(), 'pause', "nor once the game's own answer paints it");
+  panel.update({ ...MENU, slots: null, refused: 'No answer. Try again.' });
+  assert.equal(focused(), 'cmRetry');
 });

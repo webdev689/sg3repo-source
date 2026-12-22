@@ -12,6 +12,10 @@
   Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'
 /launcher/dispatch.json
   Cache-Control: no-cache
+# The game runs its own scripts and WebAssembly alone, and no other site may show it inside a page of its own.
+/play/
+  Content-Security-Policy: script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
 # The bot's panel runs its own script, talks to the bot and the analytics alone, and shows the pictures Discord keeps
 # for a server.
 /panel/

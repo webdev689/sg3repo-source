@@ -104,7 +104,8 @@ impl Run {
 
     /// The utility slot's press: raise the patch the moment calls for. The rules know no bionic arm but the drill's.
     pub(crate) fn start_patch(&mut self) {
-        if self.patch.is_some() {
+        // A reload holds both hands, as the patch does.
+        if self.patch.is_some() || self.action == Action::Reload {
             return;
         }
         let Some(grade) = self.next_patch() else { return };

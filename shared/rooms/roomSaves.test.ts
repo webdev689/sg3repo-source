@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { CLOSES } from './closes.ts';
 import { STEP_MS, SavesForTests, hosted, joined, played, playedToTheAccount, settled } from './hostForTests.ts';
 import { openRoomDoor } from './roomDoor.ts';
-import { KEEP_AGAIN_MOST_MS, type Signed } from './roomHost.ts';
+import { KEEP_AGAIN_MOST_MS, KEEP_APART_MS, type Signed } from './roomHost.ts';
 import { ROOM_WASM } from './roomWasmForTests.ts';
 import { inputsBytes } from './pageForTests.ts';
 
@@ -165,6 +165,30 @@ test('a newer file takes the place of one still waiting to be kept, and one the 
   for (let second = 0; second < 10; second++) await (clock.advance(1000), settled());
   assert.deepEqual(asked, ['"first"', '"third"']);
   assert.equal(page.closed, null);
+});
+
+test('a run that saves on every tick is kept once in a while, its newest file, and at once when its player leaves', async () => {
+  const { door, saving } = savingDoor();
+  const asked: string[] = [];
+  const saves = Object.assign(new SavesForTests(), {
+    keep: (_whose: Signed, file: string) => (asked.push(file), Promise.resolve(true)),
+  });
+  const { host, clock } = hosted(undefined, door, saves);
+  const page = await joined(host, '203.0.113.9', 'same');
+  let count = 0;
+  const saveFor = async (millis: number) => {
+    for (const until = clock.now() + millis; clock.now() < until;) {
+      saving(`"${++count}"`);
+      clock.advance(STEP_MS);
+      await settled();
+    }
+  };
+  await saveFor(3 * KEEP_APART_MS);
+  assert.ok(asked.length >= 3 && asked.length <= 4, `${asked.length} keeps in ${3 * KEEP_APART_MS} ms`);
+  saving('"last"');
+  host.closed(page);
+  await settled();
+  assert.equal(asked.at(-1), '"last"', 'kept as they leave, not after the wait');
 });
 
 test("each slot of an account has its own file: one commander's run is never made from another's, nor kept over it", async () => {

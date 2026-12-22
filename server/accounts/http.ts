@@ -7,6 +7,8 @@ export const BODY_MOST = 2048;
 export const HEADERS: Readonly<Record<string, string>> = {
   'Access-Control-Allow-Headers': 'Authorization, Content-Type',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  // The browser asks once a day, not before each request, whether this page may ask at all.
+  'Access-Control-Max-Age': '86400',
   // Not a header a page on another origin may read unless it is named here.
   'Access-Control-Expose-Headers': 'Retry-After',
   'Cache-Control': 'no-store',

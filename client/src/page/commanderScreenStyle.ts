@@ -6,6 +6,7 @@ import { kit } from '../platform/kitSurface.ts';
 export const commanderScreenStyle = `
 #panel.view-commanders{background:radial-gradient(ellipse at 50% 45%,#040a1573,#040a15e0 78%);animation:cmRise .35s ease-out}
 @keyframes cmRise{from{opacity:0}}
+#pause.cmScreen:focus{outline:none}
 #pause.cmScreen h1{flex:none;letter-spacing:.04em;margin:0 auto 0 0;white-space:nowrap}
 #pause.cmScreen .pPaused:before{content:none}
 #pause .cmWhose{min-width:0;color:var(--ice);font:1em var(--small);text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

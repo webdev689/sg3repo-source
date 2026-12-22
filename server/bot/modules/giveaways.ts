@@ -90,8 +90,13 @@ function card(row: GiveawayRow, entries: number) {
     ended ? `Ended <t:${row.ends_at}:R>.` : `Ends <t:${row.ends_at}:R>.`,
     `Hosted by <@${row.host_id}>. ${row.winners} winner${row.winners === 1 ? '' : 's'}.`,
     ...(row.required_role ? [`Only for <@&${row.required_role}>.`] : []),
-    `Entries: ${entries}.`,
-    ...(ended ? [winners.length ? `Won by ${winners.map((id) => `<@${id}>`).join(', ')}.` : 'No one entered.'] : []),
+    // counted once drawn: the card is not written again as each member enters
+    ...(ended
+      ? [
+          `Entries: ${entries}.`,
+          winners.length ? `Won by ${winners.map((id) => `<@${id}>`).join(', ')}.` : 'No one entered.',
+        ]
+      : []),
   ];
   return {
     embeds: [

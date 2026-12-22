@@ -217,7 +217,12 @@ impl Run {
         };
         for &(time, name, x, z) in sounds {
             if crossed(time) {
-                self.panned(name, self.pan(x, z));
+                // The run along a duct moves by itself, from the side it starts on.
+                if name.starts_with("duct") {
+                    self.panned(name, self.pan(x, z));
+                } else {
+                    self.enemy_sound(name, x, z);
+                }
             }
         }
         if self.step == Step::Breach

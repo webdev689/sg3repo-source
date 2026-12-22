@@ -347,7 +347,7 @@ impl Run {
                 if prev == Step::Vault && self.profile.seen_vault {
                     self.face_bulwark();
                 }
-                self.sound("roar");
+                self.enemy_sound("roar", 0.0, -70.0);
                 self.shake = 0.18;
             }
             self.venn("Both shoulders. Hit the amber growths.", 3.12);

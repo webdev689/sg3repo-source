@@ -36,7 +36,7 @@ impl Step {
 /// The toolchains' own checks, Rust and TypeScript side by side, in the order a failure is cheapest to read: layout,
 /// then lints, types, the shaders, tests and the moving pixels, and the builds last: the Workers bundled as a deploy
 /// would bundle them, uploaded nowhere, and the client.
-const STEPS: [Step; 12] = [
+const STEPS: [Step; 13] = [
     Step { name: "format (Rust)", program: Program::Cargo, args: &["fmt", "--all", "--check"] },
     Step { name: "format (TypeScript)", program: Program::Npm, args: &["run", "-s", "format:check"] },
     Step {
@@ -62,6 +62,7 @@ const STEPS: [Step; 12] = [
         args: &["-B", "-m", "unittest", "discover", "-s", "tools/stargrim", "-p", "test_*.py"],
     },
     Step { name: "build (Workers)", program: Program::Npm, args: &["run", "-s", "bundle"] },
+    Step { name: "build (panel)", program: Program::Npm, args: &["run", "-s", "build:panel"] },
     Step { name: "build (client)", program: Program::Npm, args: &["run", "-s", "build"] },
 ];
 
@@ -148,9 +149,9 @@ mod tests {
     fn the_workers_are_bundled_offline() {
         let manifest = std::fs::read_to_string(crate::files::repo_root().join("package.json")).expect("package.json");
         let bundle = manifest.lines().find(|line| line.contains("\"bundle\":")).expect("a bundle script");
-        for worker in ["accounts", "rooms", "bot"] {
+        for worker in ["accounts", "rooms", "art", "www", "bot", "site"] {
             let deploy = format!("deploy --dry-run --outdir ../../target/workers/{worker}");
-            assert!(bundle.contains(&format!("{worker} && wrangler {deploy}")), "{worker}: {bundle}");
+            assert!(bundle.contains(&format!("wrangler {deploy}")), "{worker}: {bundle}");
         }
         assert_eq!(OFFLINE, [("CLOUDFLARE_CF_FETCH_ENABLED", "false"), ("WRANGLER_SEND_METRICS", "false")]);
     }

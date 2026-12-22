@@ -16,7 +16,7 @@ import type { Notice } from './notice.ts';
 import { hearPanels } from './menuKeys.ts';
 import { perfAsked, PerfReadout } from './perfReadout.ts';
 import { PointerLock } from './pointerLock.ts';
-import { reloadAllowed, reloadAllowedFor } from './reload.ts';
+import { RELOAD_EVERY_MS, reloadAllowed, reloadAllowedFor } from './reload.ts';
 import type { SoundHost } from './sound.ts';
 
 /** Plays the game's thread `game` on `canvas`, saying what stops it with `notice`; `begun` where the opening's title
@@ -86,6 +86,7 @@ export function play(
       return sample;
     },
     reload: () => location.reload(),
+    inAMinute: (then) => setTimeout(then, RELOAD_EVERY_MS),
     leave: (to) => location.assign(to),
     reloadAllowed: () => reloadAllowed(() => sessionStorage, Date.now()),
     reloadAllowedFor: (protocol) => reloadAllowedFor(() => sessionStorage, protocol),

@@ -77,6 +77,8 @@ export class Shell {
   readonly keyOf = new Map<string, string>();
   readonly touches = new Map<number, Finger>();
   bindings: readonly boolean[] = [];
+  /** Whether a menu was open at the pad's last read: the press that closed it is not the game's. */
+  menuHeld = false;
   initialized = false;
   readonly storable = true;
   prefs: Prefs;

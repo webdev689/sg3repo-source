@@ -301,7 +301,7 @@ test('moderation: lock takes sending from @everyone and keeps every other overwr
   const manage = { permissions: String(1n << 4n) };
   bot.discord.state.channels.set(TEXT_CHANNEL, {
     id: TEXT_CHANNEL,
-    permission_overwrites: [{ id: GUILD, type: 0, allow: String(1 << 6), deny: '0' }],
+    permission_overwrites: [{ id: GUILD, type: 0, allow: String((1 << 6) | (1 << 11)), deny: '0' }],
   });
   const everyone = () =>
     (
@@ -315,8 +315,10 @@ test('moderation: lock takes sending from @everyone and keeps every other overwr
   await bot.ask(slash(MOD, 'lock', [], manage));
   assert.equal(BigInt(everyone()?.deny ?? '0') & sendBits, sendBits);
   assert.equal(everyone()?.allow, String(1 << 6), 'the reactions it allowed stay allowed');
+  await bot.ask(slash(MOD, 'lock', [], manage));
   await bot.ask(slash(MOD, 'unlock', [], manage));
   assert.equal(BigInt(everyone()?.deny ?? '0') & sendBits, 0n);
+  assert.equal(everyone()?.allow, String((1 << 6) | (1 << 11)), 'and sending, where it was allowed');
   const slow = await bot.ask(slash(MOD, 'slowmode', [{ type: 4, name: 'seconds', value: 30 }], manage));
   assert.match(slow.said, /30 seconds/);
   assert.equal(bot.discord.state.channels.get(TEXT_CHANNEL)?.rate_limit_per_user, 30);

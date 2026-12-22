@@ -77,7 +77,7 @@ export function commanderScreen(menu: Commanders, glyphs: Glyphs, steady: boolea
       ? [`Slot ${menu.chosen + 1}`, 'New commander', `<p>${NEW_COMMANDER}</p>`]
       : ['Commander', '—', ''];
   const said = menu.refused ?? (menu.busy ? WAITING[menu.busy] : (menu.note ?? ''));
-  return `<section id="pause" class="cmScreen" role="dialog" aria-modal="true" aria-labelledby="cmTitle"${steady ? ' data-reduced-motion' : ''}>
+  return `<section id="pause" class="cmScreen" role="dialog" aria-modal="true" aria-labelledby="cmTitle" tabindex="-1" aria-busy="${!!menu.busy}"${steady ? ' data-reduced-motion' : ''}>
  <header><img src="${artAt('pause/logo')}" alt="Stargrim"><h1 class="pPaused" id="cmTitle">Commanders</h1><span class="cmWhose">${plainText(whose)}</span>
  <button type="button" id="cmBack">Title${keycap(menu, 'Esc', 'B')}</button></header>
  <div class="cmBody"><article class="pPane pCard ccProfile" aria-live="polite">
@@ -243,8 +243,10 @@ export class CommanderPanel {
       };
       remove.onkeyup = remove.onblur = () => this.holding.delete('key');
     }
-    const chosen = menu.slots && !menu.busy ? `cmSlot${menu.chosen}` : 'cmBack';
-    const kept = focus && focus !== 'cmBack' ? panel.querySelector<HTMLElement>(`#${focus}:enabled`) : null;
+    // While it waits, the screen itself has the focus: a second press of Enter or A must not take the way back.
+    const chosen = menu.busy ? 'pause' : menu.slots ? `cmSlot${menu.chosen}` : 'cmRetry';
+    const kept =
+      focus && focus !== 'cmBack' && focus !== 'pause' ? panel.querySelector<HTMLElement>(`#${focus}:enabled`) : null;
     (kept ?? panel.querySelector<HTMLElement>(`#${chosen}`))?.focus({ preventScroll: true });
   }
 }

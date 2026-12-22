@@ -406,3 +406,19 @@ test('feeds: items new while Discord is down are posted the minute it answers, e
   await bot.runAt(start + 20 * 60_000);
   assert.deepEqual(said(), ['T2', 'T3', 'T4']);
 });
+
+test('feeds: turned off and on again, a feed marks where it stands and posts nothing from while it was off', async () => {
+  let xml = ATOM;
+  const bot = await standFeeds([YOUTUBE_FEED], () => Promise.resolve(new Response(xml)));
+  const enable = (enabled: number) =>
+    bot.database.prepare("UPDATE guild_config SET enabled = ? WHERE module = 'socials'").bind(enabled).run();
+  const [first = 0, second = 0, third = 0, fourth = 0] = RUNS;
+  await bot.runAt(first);
+  await enable(0);
+  xml = ATOM.replace('<feed>', `<feed>${FOUR}`);
+  await bot.runAt(second);
+  await enable(1);
+  await bot.runAt(third);
+  await bot.runAt(fourth);
+  assert.equal(bot.world.posts(NEWS).length, 0);
+});

@@ -6,7 +6,7 @@ import { HandClock } from './clockForTests.ts';
 import { pageRun } from './missionForTests.ts';
 import { type PageInput, PageSocket, helloBytes, inputsBytes } from './pageForTests.ts';
 import { type RoomDoor, openRoomDoor } from './roomDoor.ts';
-import { PLACEHOLDER_AWAY_MS, RoomHost, type Saves, type Signed, type SignIn } from './roomHost.ts';
+import { KEEP_APART_MS, PLACEHOLDER_AWAY_MS, RoomHost, type Saves, type Signed, type SignIn } from './roomHost.ts';
 import { ROOM_WASM } from './roomWasmForTests.ts';
 
 /** Each ticket signs in as the account it spells, playing the slot spelled after a `#`, else the first. */
@@ -41,7 +41,14 @@ export function hosted(
   const clock = new HandClock();
   const restarts = { count: 0 };
   const failed = () => (restarts.count += 1);
-  const host = new RoomHost(door, { clock, signIn, saves, failed, awayMs: PLACEHOLDER_AWAY_MS });
+  const host = new RoomHost(door, {
+    clock,
+    signIn,
+    saves,
+    failed,
+    awayMs: PLACEHOLDER_AWAY_MS,
+    keepApartMs: KEEP_APART_MS,
+  });
   return { host, clock, restarts, saves };
 }
 

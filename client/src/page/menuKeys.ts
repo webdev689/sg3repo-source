@@ -28,8 +28,8 @@ export interface Panel {
   back(): void;
   /** Closes the pause menu. */
   resume(): void;
-  /** A setting's slider was moved by a key or the pad. */
-  changed(control: HTMLInputElement): void;
+  /** A setting's slider was moved by a key or the pad, or by the mute key where `muting`. */
+  changed(control: HTMLInputElement, muting?: boolean): void;
 }
 
 /** The pause menu's tabs. */
@@ -303,6 +303,7 @@ export function menuPad(menu: Panel, tap: (button: number) => boolean): void {
   }
   if (tap(0)) {
     const active = panel.ownerDocument.activeElement as HTMLElement | null;
+    if (active?.getAttribute?.('aria-busy') === 'true') return;
     if (!active || !recordNodes(panel).includes(active)) recordFocus(recordNodes(panel, true)[0]);
     else active.click();
   }
@@ -314,7 +315,7 @@ export function flipMute(menu: Panel): boolean {
   const volume = menu.panel.querySelector<HTMLInputElement>('#volume');
   if (!volume) return false;
   volume.value = String(flippedVolume(Number(volume.value), menu.prefs?.restoreVolume));
-  menu.changed(volume);
+  menu.changed(volume, true);
   return true;
 }
 
@@ -346,6 +347,8 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
     }
     return;
   }
+  // A press held as the commander screen changes under it never presses what comes next.
+  if (menu.route === 'commanders' && event.repeat && (key === 'Enter' || key === ' ')) return stop();
   const { type: typed } = target as HTMLInputElement;
   const typing = typed === 'text' || typed === 'password';
   // A letter typed in Settings' password is the password's, never a shortcut.

@@ -213,7 +213,7 @@ export async function gpuRenderer(
     const { samples, glints, full, lights, depth, ping, pong } = targets;
     const item = bindScene(scene);
     const atmospheric = scene.ext ? 0 : 1;
-    const view = viewOf(cam, w, h, atmospheric, [0, 0]);
+    const view = viewOf(cam, w, h, atmospheric);
     device.queue.writeBuffer(plainView, 0, view);
     const encoder = device.createCommandEncoder();
     const timed = stamps();

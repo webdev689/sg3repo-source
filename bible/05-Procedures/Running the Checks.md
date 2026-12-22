@@ -80,6 +80,7 @@ it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and i
 | moving pixels | `npm run -s crawl` |
 | tests (Python) | `python3 -B -m unittest discover -s tools/stargrim -p 'test_*.py'`: the Stargrim builds' loader and the art's table, offline ([[Checking the Stargrim Builds]]) |
 | build (Workers) | `npm run -s bundle`: each Worker bundled by Wrangler as a deploy bundles it (`--dry-run`), uploaded nowhere |
+| build (panel) | `npm run -s build:panel`: the Discord bot's panel |
 | build (client) | `npm run -s build` |
 
 CI checks out the pull request's head, not the merge GitHub makes of it, so the verdict names the commit pushed. It

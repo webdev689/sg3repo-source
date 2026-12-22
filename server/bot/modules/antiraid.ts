@@ -25,6 +25,11 @@ interface RaidRow {
 const raidOf = (context: BotContext, guildId: string) =>
   context.database.prepare('SELECT * FROM raid_mode WHERE guild_id = ?').bind(guildId).first<RaidRow>();
 
+/** Whether raid mode is on. Nothing posts for each member who comes or goes meanwhile: the Gateway hears one event at a
+ *  time, and a post's rate limit would hold the time-outs of those who join after. */
+export const raidOn = async (context: BotContext, guildId: string): Promise<boolean> =>
+  !!(await raidOf(context, guildId));
+
 const DEALT_WORDS: Readonly<Record<string, string>> = { alert: 'reported', kick: 'kicked', timeout: 'timed out' };
 
 /** Start raid mode, or lengthen it if it is on. Answers words for whoever started it. */

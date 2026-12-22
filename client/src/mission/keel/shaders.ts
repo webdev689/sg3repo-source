@@ -18,7 +18,7 @@ export const GAUSSIAN = {
   ],
 } as const;
 
-/** The scene: each vertex placed from the camera's basis, the Chart projection spun about z=-11.3, and each pixel's
+/** The scene: each vertex placed from the camera's basis, and each pixel's
  *  colour and light written to two targets. */
 export const KEEL_SCENE = /* wgsl */ `
 ${SURFACE}${SLOTS}${HULL_PAINT}
@@ -29,7 +29,6 @@ struct View {
   upDir: vec3f,
   forwardDir: vec3f,
   focal: vec2f,
-  spin: vec2f,
 }
 @group(0) @binding(0) var<uniform> view: View;
 @group(0) @binding(1) var atlas: texture_2d<f32>;
@@ -47,13 +46,7 @@ struct Placed {
 @vertex fn place(@location(0) position: vec3f, @location(1) texUV: vec2f, @location(2) lighting: vec4f) -> Placed {
   let n: f32 = 0.05;
   let f: f32 = 120.0;
-  var p = position;
-  if (view.spin.x != 0.0) {
-    let q = p.xz + vec2f(0.0, 11.3);
-    let r = vec2f(q.x * view.spin.y - q.y * view.spin.x, q.x * view.spin.x + q.y * view.spin.y) - vec2f(0.0, 11.3);
-    p = vec3f(r.x, p.y, r.y);
-  }
-  let v = p - view.eye;
+  let v = position - view.eye;
   let z = dot(v, view.forwardDir);
   let xy = vec2f(dot(v, view.rightDir), dot(v, view.upDir)) * view.focal;
   let depth = ((f + n) * z - 2.0 * f * n) / (f - n);

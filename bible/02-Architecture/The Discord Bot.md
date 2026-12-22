@@ -50,6 +50,8 @@ runs; `worker.ts` routes and keeps the clock.
   told in the first minute Discord answers; a feed with an item untold is read again each minute; a scheduled
   announcement is tried each minute until a quarter hour past its time. Each goes with a nonce (`postOnce` in
   `kit.ts`), so Discord makes no second post of one it took in the past few minutes without its answer arriving.
+- **In raid mode** nothing posts for each member who joins or leaves, no welcome, direct message or log line: each
+  post's rate limit would hold back the time-outs of those after. The clock gives those who stay their roles.
 - **The layout** (`layout/`) builds Stargrim's server: its roles, channels, rules, guide and first news, in the words
   of the website.
 

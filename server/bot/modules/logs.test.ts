@@ -128,3 +128,14 @@ test("logs: with bots left out, their messages' deletions are not logged, alone 
   assert.equal(card?.title, '1 message deleted');
   assert.doesNotMatch(card?.description ?? '', /boop/);
 });
+
+test('logs: in raid mode joins and leaves are not logged one by one', async () => {
+  const bot = await standSafetyGateway({ logs: { memberChannel: LOG_CHANNEL } });
+  await bot.database
+    .prepare('INSERT INTO raid_mode (guild_id, started_at, until_s, prior_level) VALUES (?, 1, 9999999999, -1)')
+    .bind(GUILD)
+    .run();
+  await bot.send('GUILD_MEMBER_ADD', { guild_id: GUILD, user: author(TARGET), roles: [] });
+  await bot.send('GUILD_MEMBER_REMOVE', { guild_id: GUILD, user: author(TARGET) });
+  assert.equal(cardsIn(bot, LOG_CHANNEL).length, 0);
+});

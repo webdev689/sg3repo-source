@@ -27,6 +27,13 @@ test('an older device record remains at the original defaults, newer device valu
   assert.equal(restored.music, 0);
 });
 
+test('a volume slid down to nothing comes back as loud as it was before the slide', () => {
+  let prefs = { ...freshPrefs(false), volume: 0.8 };
+  for (const level of [0.41, 0.01, 0]) prefs = withVolume(prefs, level, 0.8);
+  assert.equal(withVolume(prefs).volume, 0.8);
+  assert.equal(withVolume(withVolume({ ...prefs, volume: 0.3 }, 0, 0)).volume, 0.3, 'a mute keeps the level it muted');
+});
+
 test('a partial or malformed local record cannot pass out-of-bounds values to the mixer or camera', () => {
   const prefs = readPrefs(
     JSON.stringify({

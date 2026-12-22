@@ -34,9 +34,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[The Utility Slot Uses a Medpatch]]): F, D-pad left or the slot raises the Medpatch the room picks.
 - **No scene's pixels crawl as the eye moves**: the vessel, its bridge, the wreck, Raum, Sol Court, the galaxy chart,
   the people and the hands, held by a check in CI ([[GPU Drawing]], [[Running the Checks]]).
-- **The audits of 21 and 22 December are fixed in main**: the rules, the client, the servers, the bot, the deploy, the
-  tools, the site and the bible. A save now outlasts slow storage, an outage and a second tab ([[The Connection]],
-  [[The Game Thread]]).
+- **The three audits of 21 and 22 December are fixed in main**: the rules, the client, the servers, the bot, the
+  deploy, the tools, the site and the bible. A save now outlasts slow storage, an outage and a second tab
+  ([[The Connection]], [[The Game Thread]]).
 
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
@@ -91,6 +91,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   Flicker's seven new calls are measured, but not yet heard by the owner.
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.
 - Whether the throw drill's trauma and director effects show at the wreck's height.
+- The third audit's fixes in play: a controller at the opening, on Play and out of the pause menu, the Bulwark's roar
+  from where it stands, a raid on the Discord server, and a rooms deploy that fails.
 - The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone
   turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
 - Discord sign-in and the faction roles against Discord itself: both were tried with a stand-in for it. The desktop app
@@ -115,6 +117,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - ChatGPT's unused pieces, until the owner says otherwise: Starfarer's relay form, the weapon inspection, two pause
   fonts, the crew's old atlas, the seals sheet and test-only pause text.
 - The art rows a Freesound pick replaces, so a dropped pick falls back.
-- The desktop build's 11 moderate advisories in glob and minimatch, which only its packaging reads.
+- The desktop build's 8 advisories in minimatch and plist, which only its packaging reads and no safe update fixes yet.
 - The bot counting sign-in starts in each isolate, not across them; old desktop releases in the bucket; and the falls'
   sounds fetched again after each death outside.

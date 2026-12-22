@@ -77,11 +77,6 @@ def stage_atlas(root, name, source, dest, sha, size):
         intake.digest(data, {"file": source, "bytes": size, "sha256": sha}, output)
 
 
-def uses_kit(files):
-    """The kit already contains the runtime versions of both the art and the sound."""
-    return any(name == "studio/index" for name, *_ in files)
-
-
 # The studio predates these packs. Route by staged source so a shared atlas
 # or a renamed cue always comes from the same package as its original.
 SEPARATE = (
