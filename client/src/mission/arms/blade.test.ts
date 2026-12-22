@@ -242,7 +242,7 @@ if (stage) {
       sparks.update(new Uint8Array(spark.buffer));
     }
     assert.equal(fronts.digest('hex'), 'badf57ce9014868692644c589ff8273c6610307bc56abcb4bb3c738577be6338');
-    assert.equal(bare.digest('hex'), 'f59e75e7aaafeb16e1dc501658064b60b790632c8ae02a425c6b46f1dd9f3f12');
+    assert.equal(bare.digest('hex'), '8ba996a8a7981b8c10dd1c152044e64b7524ea5588f802f3399425409879929d');
     assert.equal(soldiers.digest('hex'), 'f1d20e7a87cc3c5656e04ae716da6d335673ac5dab90486fe392476b50ca7533');
     assert.equal(rear.digest('hex'), '05a3f6452c132c4875142c2510349167dfc3f671fca2c3c14f00c66635262531');
     assert.equal(sparks.digest('hex'), '2ebf6947f7c9522f04850bd72d1a276a2c750e6d856e9ea41fb360e38ff56c6f');
@@ -261,11 +261,35 @@ if (stage) {
         assert.deepEqual(ramp.slice(1, 44), steel.slice(1, 44));
         assert.deepEqual(ramp.slice(82, 98), palm);
         assert.ok(ramp.slice(116, 128).every((shade) => palm.includes(shade)));
+        assert.equal(ramp[127], palm[13], 'reflections stay below the lightest knuckle shade');
+        assert.notEqual(ramp[127], palm[15]);
         palms.add(palm.join());
       }
     }
     assert.equal(palms.size, 6);
     assert.equal(receivers.size, 4);
+  });
+
+  test('lowering a bare hand keeps highlights sparse and the knuckles free of metal flecks', () => {
+    const indices = Uint32Array.from({ length: 256 }, (_, i) => i);
+    const pixels = new Uint32Array(192 * 108);
+    const skin = (v: number) => (48 <= v && v <= 63) || (82 <= v && v <= 97) || (116 <= v && v <= 127);
+    for (const lower of [0, 3, 7, 12]) {
+      const { key } = atlas.sample({ ...move('idle', 0), lower }, false, 0);
+      atlas.front(pixels, key, 2, indices);
+      const grip = pixels.filter(skin);
+      assert.ok(grip.length > 300);
+      for (let i = 193; i < pixels.length - 193; i++) {
+        if (![18, 81, 115].includes(pixels[i]!)) continue;
+        const ring = [-193, -192, -191, -1, 1, 191, 192, 193];
+        assert.ok(ring.filter((delta) => skin(pixels[i + delta]!)).length < 5);
+      }
+      for (let hand = 0; hand < 6; hand++) {
+        const ramp = atlas.handRamp(hand, 'Crimson', false);
+        const bright = new Set([ramp[61], ramp[63]]);
+        assert.ok(grip.filter((v) => bright.has(ramp[v])).length < grip.length * 0.08);
+      }
+    }
   });
 
   test('the back occludes the grip, edge and trail on all three rear views, including linked cuts', () => {

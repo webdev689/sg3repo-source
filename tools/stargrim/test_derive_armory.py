@@ -72,6 +72,34 @@ class ArmoryTest(unittest.TestCase):
         self.assertEqual(cel[384:387], bytes([48, 82, 116]))
         self.assertEqual(cel[576:579], bytes([49, 83, 117]))
 
+    def test_bare_knuckles_use_local_skin_without_repainting_the_edge_or_steel_hand(self):
+        def grip(ink):
+            cel = bytearray(192 * 108)
+            for row in range(3, 10):
+                cel[row * 192 + 1:row * 192 + 8] = bytes([91] * 7)
+            cel[centre] = ink
+            return cel
+
+        centre = 6 * 192 + 4
+        for glint in (18, 33, 81, 115):
+            bare = grip(glint)
+            steel = bare.copy()
+            blade_art._grip(bare)
+            blade_art._grip(steel, bionic=True)
+            self.assertEqual(bare[centre], 91)
+            self.assertEqual(bare[centre + 192], 91)
+            self.assertEqual(steel[centre], glint)
+        ridge = grip(95)
+        steel = ridge.copy()
+        blade_art._grip(ridge)
+        blade_art._grip(steel, bionic=True)
+        self.assertEqual(ridge[centre], 95)
+        self.assertEqual(steel[centre], 96)
+        edge = grip(38)
+        edge[centre - 4:centre + 5] = bytes([38] * 9)
+        blade_art._grip(edge)
+        self.assertEqual(edge[centre - 4:centre + 5], bytes([38] * 9))
+
     def test_intake_uses_the_one_approved_r5_package(self):
         row = intake.read_rows("packs.tsv", "key")["armory"]
         self.assertEqual("armory/" + row["file"], derive_armory.SOURCE)

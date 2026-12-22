@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import re
+from statistics import mode
 import struct
 import subprocess
 import zlib
@@ -84,23 +85,51 @@ def _bands(cel, source):
         cel[i] = mid
 
 
-def _grip(cel):
-    # Same overhead light on the wrist and the gun. Deepen the first two
-    # rows under the guard or handle and pick out the upper knuckle ridges.
-    # Work within the existing skin / steel ramp, including reflected light.
-    ramps = {v: (lo, hi) for lo, hi in ((48, 63), (82, 97), (116, 127)) for v in range(lo, hi + 1)}
+_HAND = {v: (lo, hi) for lo, hi in ((48, 63), (82, 97), (116, 127)) for v in range(lo, hi + 1)}
+_GLINTS = {peak - step for peak in (18, 81, 115) for step in range(3)} | set(range(32, 44))
+
+
+def _skin_highlights(cel):
+    # R5 uses a handful of steel and emission inks on the bare knuckles.
+    # Recover their local skin tone before those specks can cast hilt shadows.
+    # Read a frozen neighbourhood, keeping the blade and connected edge intact.
+    source = bytes(cel)
+    for pos, ink in enumerate(source):
+        if ink not in _GLINTS:
+            continue
+        y, x = divmod(pos, 192)
+        neighbours = [
+            source[row * 192 + col]
+            for row in range(max(0, y - 1), min(108, y + 2))
+            for col in range(max(0, x - 1), min(192, x + 2))
+            if (row, col) != (y, x)
+        ]
+        skin = [v for v in neighbours if v in _HAND]
+        if len(skin) < 4 or len(skin) * 2 <= len(neighbours) - neighbours.count(0):
+            continue
+        if 32 <= ink <= 43 and sum(32 <= v <= 43 for v in neighbours) >= 2:
+            continue
+        bank = mode(_HAND[v] for v in skin)
+        shades = sorted(v for v in skin if _HAND[v] == bank)
+        cel[pos] = shades[len(shades) // 2]
+
+
+def _grip(cel, *, bionic=False):
+    # The hilt shadows both materials. Only the steel hand gets a specular ridge.
+    if not bionic:
+        _skin_highlights(cel)
     guard = set(range(1, 19)) | set(range(64, 82)) | set(range(98, 116))
     source = bytes(cel)
     for pos, v in enumerate(source):
-        if v not in ramps or pos < 384 or pos + 192 >= len(source):
+        if v not in _HAND or pos < 384 or pos + 192 >= len(source):
             continue
-        lo, hi = ramps[v]
+        lo, hi = _HAND[v]
         above, below = source[pos - 192], source[pos + 192]
         if above in guard:
             cel[pos] = max(lo, v - 3)
         elif source[pos - 384] in guard:
             cel[pos] = max(lo, v - 1)
-        elif lo <= below < v and v >= hi - 5 and (above == 0 or lo <= above < v):
+        elif bionic and lo <= below < v and v >= hi - 5 and (above == 0 or lo <= above < v):
             cel[pos] = min(hi, v + 1)
 
 
@@ -231,7 +260,7 @@ def _first(atlas):
         for dst, (taps, peak) in edge.items():
             if 1 <= cel[dst] <= 18 or (taps >= 2 and (not cel[dst] or cel[dst] >= 128)):
                 cel[dst] = peak
-        _grip(cel)
+        _grip(cel, bionic=key < count)
         _bevel(cel, atlas["centers"][pose], atlas["tips"][pose])
         for i in range(0, len(repairs), 2):
             cel[repairs[i]] = repairs[i + 1]

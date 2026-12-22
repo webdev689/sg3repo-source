@@ -83,8 +83,10 @@ with the Honorblade.
   from the lowered position without replaying the upright wind-up or delaying contact.
   Idle and walk shift one drawing by the R5 grip offsets in whole screen pixels. Each cut keeps the
   bevel and its highlights registered to the guard. The shadow under the hilt stays in the hand palette.
-  The blade uses the foundry's receiver shades, the bare grip uses the six handgun palettes and the bionic
-  grip shares the wrist's steel shades. Regenerate the blade from the same volume 13 with the armory bake.
+  The blade uses the foundry's receiver shades. The bare grip uses the six handgun palettes. The bake
+  replaces isolated metal glints on bare knuckles with nearby skin shades. Only the bionic hand gets
+  the extra ridge and reflected highlights from the wrist's steel palette. Regenerate the blade from
+  the same volume 13 with the armory bake.
   In the three rear views the body hides the parts of a strike that pass in front of it. The free hand follows
   the guard and recovery. Both views still use the same contact times and combo transitions.
   Quick deals 36, cross 32, return 36, rising 52, heavy 84, lunge 54 and plunge 66 in armory units.

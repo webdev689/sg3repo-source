@@ -51,7 +51,8 @@ const receivers = {
 // Group the finer values in the blade drawings into the guns' shadow,
 // midtone and specular bands. The six skin ramps are already the R5 grips'.
 const metalShades = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6, 7, 7, 8, 9, 9, 10];
-const gripShades = [0, 0, 0, 1, 2, 4, 5, 5, 6, 7, 8, 10, 11, 12, 13, 15];
+// Keep the knuckles in the midtones used by the R5 handgun grips.
+const gripShades = [0, 1, 2, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10, 11, 11, 12];
 
 function bladeRamp(source: Directory['first'], hand: number, foundry: Foundry, steady: boolean) {
   const rgb = colour(accents[foundry].slice(1));
@@ -75,10 +76,11 @@ function bladeRamp(source: Directory['first'], hand: number, foundry: Foundry, s
     ramp[i + 32] = mix(value);
   const skin = source.hands[hand];
   for (const [i, shade] of gripShades.entries()) ramp[48 + i] = skin ? pack(...skin[shade]!) : steelRamp[i + 1]!;
-  // Light from the cutting edge lifts the knuckles by one shade. It
-  // shouldn't replace the soldier's skin colour with the foundry colour.
+  // The twelve reflected-light inks already encode the light on the skin.
+  // Only the bionic fingers catch the extra glint from the powered edge.
   for (let i = 0; i < 16; i++) ramp[82 + i] = ramp[48 + i]!;
-  for (let i = 0; i < 12; i++) ramp[116 + i] = ramp[48 + Math.min(15, Math.round((i * 15) / 11) + 1)]!;
+  for (let i = 0; i < 12; i++)
+    ramp[116 + i] = skin ? pack(...skin[i]!) : ramp[48 + Math.min(15, Math.round((i * 15) / 11) + 1)]!;
   if (!steady)
     for (const [i, value] of [0, 0.12, 0.24, 0.4, 0.53, 0.68, 0.83, 0.96].entries())
       for (const [j, alpha] of [9, 14, 20, 27, 36, 47, 60, 75, 91, 109, 129, 150, 173, 197, 221, 245].entries())
