@@ -1,7 +1,7 @@
 // The pictures Raum paints with the 2D context: the peat under the apron, the hull's plating, the district's facades
 // and the dithered smoke.
 import { routes, track } from './apron.ts';
-import { DeepReach } from '../wreck/wreck.ts';
+import { plate } from '../wreck/insignia.ts';
 import { abs, cl, cos, floor, max, min, mix, pick, pow, R, rand, rgba, round, sin, sm } from './kit.ts';
 
 // Low-frequency iron silt and compression tracks give way to cracked,
@@ -100,8 +100,7 @@ export function skin(n: number): OffscreenCanvas {
   const c = rgba(320, 224),
     o = c.getContext('2d')!,
     p = o.createImageData(320, 224);
-  const f = DeepReach.colors;
-  const paint = [f.plate, '#23384b', '#263947', '#30404a'][n]!;
+  const paint = [plate, '#23384b', '#263947', '#30404a'][n]!;
   const raw = parseInt(paint.slice(1), 16),
     base = [raw >> 16, (raw >> 8) & 255, raw & 255];
   for (let y = 0; y < 224; y++)
