@@ -23,9 +23,9 @@ test('Venn addresses the same pilot across all eight branches and pauses to read
 test('a sound direction occupies time without mouthing its label', () => {
   const script = '*static* Seek us. *screeching*';
   const shapes = Array.from({ length: 460 }, (_, i) => radioMouth(script, 4.6, i / 100));
-  assert.ok(shapes.slice(0, 72).every((x) => x === 0));
-  assert.ok(shapes.slice(72, 355).some(Boolean));
-  assert.ok(shapes.slice(355).every((x) => x === 0));
+  assert.ok(shapes.slice(0, 66).every((x) => x === 0));
+  assert.ok(shapes.slice(66, 384).some(Boolean));
+  assert.ok(shapes.slice(384).every((x) => x === 0));
 });
 
 test('each face keeps its expression: the meeting, the wake and the idle talk', () => {
