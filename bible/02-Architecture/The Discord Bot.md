@@ -43,6 +43,10 @@ runs; `worker.ts` routes and keeps the clock.
 - **The Gateway** keeps one connection and a snapshot of each server, which the panel's pickers draw from.
 - **The clock** runs each minute: the Gateway checked on, each module's minute, and once an hour old rows swept and
   each server the bot left a month ago forgotten: its rows, its pictures and the Gateway's memory of it.
+- **While Discord does not answer**, what the clock was to post waits. A giveaway is drawn once, and its winners are
+  told in the first minute Discord answers; a feed with an item untold is read again each minute; a scheduled
+  announcement is tried each minute until a quarter hour past its time. Each goes with a nonce (`postOnce` in
+  `kit.ts`), so Discord makes no second post of one it took in the past few minutes without its answer arriving.
 - **The layout** (`layout/`) builds Stargrim's server: its roles, channels, rules, guide and first news, in the words
   of the website.
 

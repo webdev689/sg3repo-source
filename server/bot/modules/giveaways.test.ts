@@ -122,3 +122,67 @@ test("giveaways: the winners are named but not pinged where the server's setting
   assert.match(String(told.content), /won \*\*Gold\*\*/);
   assert.deepEqual(told.allowed_mentions, { users: [] });
 });
+
+const wonPosts = (bot: Stood) =>
+  bot.world.posts(TEXT_CHANNEL).filter((post) => / won /.test(textOf(post.content ?? '')));
+const minutes = async (bot: Stood, count: number) => {
+  for (let left = count; left > 0; left--) {
+    bot.clock.now += 60_000;
+    await giveawaysModule.minute?.(bot.context);
+  }
+};
+
+test('giveaways: one that ends while Discord is down is drawn once, and its winners told once Discord answers', async () => {
+  const bot = await standEngagement({ giveaways: { channel: TEXT_CHANNEL } }, [giveawaysModule]);
+  await gold(bot);
+  await enter(bot, 1, TARGET);
+  await enter(bot, 1, OTHER);
+  const back = bot.world.outage();
+  await minutes(bot, 2);
+  const drawn = winnersNow(bot);
+  assert.equal(drawn.length, 1);
+  assert.match(await enter(bot, 1, MOD), /has ended/, 'no one enters once it is drawn');
+  const byHand = await endGiveaway(bot.context, GUILD, 1, false);
+  assert.equal(byHand.message, 'Discord did not answer. The winners are posted once it does.');
+  await minutes(bot, 10);
+  back();
+  await minutes(bot, 5);
+  assert.deepEqual(
+    wonPosts(bot).map((post) => post.content),
+    [`<@${drawn[0]}> won **Gold**!`],
+  );
+  assert.deepEqual(winnersNow(bot), drawn, 'never drawn again');
+  assert.deepEqual(recordOf(bot.world.state.edits.at(-1)).components, [], 'the card is shown as ended');
+  assert.match((await endGiveaway(bot.context, GUILD, 1, false)).message, /ended already/);
+});
+
+test('giveaways: winners whose post Discord took without an answer are not posted twice', async () => {
+  const bot = await standEngagement({ giveaways: { channel: TEXT_CHANNEL } }, [giveawaysModule]);
+  await gold(bot);
+  await enter(bot, 1, TARGET);
+  const back = bot.world.outage(true);
+  await minutes(bot, 1);
+  back();
+  await minutes(bot, 3);
+  assert.equal(wonPosts(bot).length, 1);
+  assert.equal(recordOf(bot.database.raw.prepare('SELECT ended FROM giveaways').get()).ended, 1);
+  await endGiveaway(bot.context, GUILD, 1, true);
+  assert.equal(wonPosts(bot).length, 2, 'a new draw is told, whoever it names');
+});
+
+test('giveaways: an early end and a reroll while Discord is down are told by the clock, with the same winners', async () => {
+  const bot = await standEngagement({ giveaways: { channel: TEXT_CHANNEL } }, [giveawaysModule]);
+  await gold(bot);
+  await enter(bot, 1, TARGET);
+  await enter(bot, 1, OTHER);
+  for (const reroll of [false, true]) {
+    const back = bot.world.outage();
+    await endGiveaway(bot.context, GUILD, 1, reroll);
+    const drawn = winnersNow(bot);
+    back();
+    await giveawaysModule.minute?.(bot.context);
+    assert.equal(wonPosts(bot).at(-1)?.content, `<@${drawn[0]}> won **Gold**!`);
+    assert.equal(wonPosts(bot).length, reroll ? 2 : 1);
+    assert.deepEqual(winnersNow(bot), drawn);
+  }
+});

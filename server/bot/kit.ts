@@ -5,6 +5,7 @@
 import { DEFAULT_COLOUR, colorNumber, escapeText } from './law/message.ts';
 import { recordOf, textOf } from './law/settings.ts';
 import type { Cache } from './cache.ts';
+import { sha256Hex } from './crypto.ts';
 import type { Rest, RestResult } from './rest.ts';
 import { type Db, type ReadSettings, type Snapshot, readConfig } from './store.ts';
 
@@ -15,6 +16,8 @@ export const EPHEMERAL = 1 << 6;
 export const NO_PINGS = Object.freeze({ parse: [] as string[] });
 /** The custom id prefix of everything the bot draws: `bot:<module>:<words>`. */
 export const BOT_PREFIX = 'bot:';
+/** Discord's limit on a message's nonce, in characters. */
+const NONCE_MAX = 25;
 /** An embed's edge colour where a module names none. */
 export const EDGE_COLOUR = colorNumber(DEFAULT_COLOUR);
 
@@ -253,6 +256,17 @@ export async function directMessage(rest: Rest, userId: string, payload: object)
 /** Post in a channel, as Discord answers it, for a caller that tries again while Discord is down. */
 export const postIn = (rest: Rest, channelId: string, payload: object): Promise<RestResult> =>
   rest.post(`/channels/${channelId}/messages`, { allowed_mentions: NO_PINGS, ...payload });
+
+/**
+ * Post in a channel once for `key`, for a caller that tries again: Discord answers a nonce it had in the past few
+ * minutes with the message it made then, so a post it took without its answer arriving is not made a second time.
+ */
+export const postOnce = async (rest: Rest, channelId: string, key: string, payload: object): Promise<RestResult> =>
+  postIn(rest, channelId, {
+    ...payload,
+    nonce: (await sha256Hex(`${channelId} ${key}`)).slice(0, NONCE_MAX),
+    enforce_nonce: true,
+  });
 
 /** Post in a channel the settings name; answers the message posted, or null. A channel left empty posts nothing. */
 export async function postTo(rest: Rest, channelId: string, payload: object): Promise<Record<string, unknown> | null> {
