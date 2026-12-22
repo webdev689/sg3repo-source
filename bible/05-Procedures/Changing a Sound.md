@@ -28,6 +28,7 @@ sounds and measures the same on any machine, in about half a minute for all of t
   survey with what the camera passes, as `game/surveyTrack.ts` follows it.
 - **pumps** and **quarantine**: the pump gallery's and the quarantine's own music, 24 s each.
 - **fight**: the hunt, running, the Crimson firing, its reload, and firing again, 20 s.
+- **foes**: enemies near and far on each side, and a Flicker's charge as the player turns past it, 16 s.
 - **brink**: close to death among the Lattice, with the steps, close rounds, heartbeat and fall the client hears from
   the run's own state (`game/momentTrack.ts`), 18 s.
 - **ambush**, **passage**, **flats**, **bulwark**: one music giving way to another, 34 to 52 s: a fight in the wreck and

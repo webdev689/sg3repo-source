@@ -5,6 +5,7 @@ import { fetchAudio, type LoadAudio } from '../../client/src/page/audioBank.ts';
 import { A_END, A_START } from '../../client/src/page/openingClock.ts';
 import { openingScore, scoreLevel } from '../../client/src/page/openingScore.ts';
 import { SurveyTrack } from '../../client/src/game/surveyTrack.ts';
+import { listen } from '../../client/src/page/placedSound.ts';
 import { Score, type ScoreAudio } from '../../client/src/page/score.ts';
 import type { ArtName } from '../../client/src/platform/art.ts';
 import type { ScoreCommand } from '../../client/src/platform/messages.ts';
@@ -66,9 +67,11 @@ async function scored(audio: OfflineAudioContext, told: readonly (readonly [numb
             wire: { pan: 0.4, gain: 0.58 },
             body: { pan: 0, gain: 1 },
           })
-        : command.kind === 'fx'
-          ? score.fx(command.voice, command.pan, command.gain)
-          : score.survey(command.cues);
+        : command.kind === 'ear'
+          ? listen(audio, command.ear)
+          : command.kind === 'fx'
+            ? score.fx(command.voice, command.pan, command.gain, command.at)
+            : score.survey(command.cues);
   // The clock stops once each render quantum, so commands in one quantum are told together.
   const quantum = 128 / RATE;
   const stops = new Map<number, Said[]>();

@@ -7,7 +7,14 @@
 export type Told =
   | { readonly kind: 'cue'; readonly name: string }
   | { readonly kind: 'rescue'; readonly phase: 'find' | 'lift' | 'carry' | 'lower' | 'blast' | 'aid' | 'revive' }
-  | { readonly kind: 'fx'; readonly voice: string; readonly pan: number; readonly gain?: number };
+  | {
+      readonly kind: 'fx';
+      readonly voice: string;
+      readonly pan: number;
+      readonly gain?: number;
+      readonly at?: readonly [number, number];
+    }
+  | { readonly kind: 'ear'; readonly ear: { readonly x: number; readonly z: number; readonly yaw: number } };
 
 export interface Moment {
   /** How long it is heard, seconds. */
@@ -22,6 +29,8 @@ export interface Moment {
 
 const cue = (name: string): Told => ({ kind: 'cue', name });
 const effect = (voice: string, pan = 0): Told => ({ kind: 'fx', voice, pan });
+/** An enemy's sound, `x` metres east and `z` south of where the player stood. */
+const foe = (voice: string, x: number, z: number): Told => ({ kind: 'fx', voice, pan: 0, at: [x, z] });
 /** `voice` every `gap` seconds from `from` up to `to`. */
 const every = (voice: string, from: number, to: number, gap: number): [number, Told][] =>
   [...Array(Math.ceil((to - from) / gap)).keys()].map((index) => [
@@ -69,6 +78,25 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       ...every('plasma', 3, 10.6, 0.32),
       [10.8, effect('reloadCrimson')],
       ...every('plasma', 12.6, 17, 0.32),
+    ],
+  },
+  // Enemies round a player facing north, each near and then far, and a Flicker's charge as the player turns past it.
+  foes: {
+    seconds: 16,
+    at: [
+      [0, cue('hunt')],
+      [1, foe('husk', -2.5, -1)],
+      [3, foe('husk', -30, -12)],
+      [5, foe('dorsetShot', 8, -8)],
+      [7, foe('dorsetShot', 48, -48)],
+      [9, foe('flickerCharge', 12, -9)],
+      ...[...Array(12).keys()].map((step): [number, Told] => [
+        9 + step / 10,
+        { kind: 'ear', ear: { x: 0, z: 0, yaw: step / 6 } },
+      ]),
+      [11, { kind: 'ear', ear: { x: 0, z: 0, yaw: 0 } }],
+      [11.5, foe('bwWindup', 0, -14)],
+      [13, foe('bwSlam', 0, -9)],
     ],
   },
   // Close to death among the Lattice, by the client's own moments (client/src/game/momentTrack.ts).

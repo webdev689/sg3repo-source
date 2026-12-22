@@ -12,8 +12,9 @@ use alloc::vec::Vec;
 /// Something the run says, in the order logic.js calls its hooks.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
-    /// `hooks.fx(name, pan, voice)`: a sound. No voice plays nothing; the cue is kept for replays.
-    Fx { name: &'static str, pan: f64, voice: Option<&'static str> },
+    /// `hooks.fx(name, pan, voice)`: a sound. No voice plays nothing; the cue is kept for replays. An enemy's is said
+    /// `at` its place, [x, z], and heard from there.
+    Fx { name: &'static str, pan: f64, voice: Option<&'static str>, at: Option<[f64; 2]> },
     /// `hooks.scene(step, prev)`.
     Scene { step: Step, prev: Step },
     /// `hooks.save(profile)`: the file as it stood, as JSON. The shell stores it unless it is practice.
@@ -38,13 +39,19 @@ impl Event {
     pub fn write(&self, out: &mut Writer<'_>) {
         out.open("", "{");
         match self {
-            Self::Fx { name, pan, voice } => {
+            Self::Fx { name, pan, voice, at } => {
                 out.text("kind", "fx");
                 out.text("name", name);
                 out.number("pan", *pan);
                 match voice {
                     Some(voice) => out.text("voice", voice),
                     None => out.null("voice"),
+                }
+                if let Some([x, z]) = at {
+                    out.open("at", "[");
+                    out.number("", *x);
+                    out.number("", *z);
+                    out.close("]");
                 }
             }
             Self::Scene { step, prev } => {

@@ -193,7 +193,7 @@ test("the owner's turn-down of gear rustle holds under the rule, where a gun's a
   assert.equal(reload?.route, 1);
 });
 
-test("a reload plays at twice a shot's share of the rule's level", async () => {
+test("a reload plays at its own share of the rule's level", async () => {
   const { audio, load, voices } = studio();
   const score = new Score(load);
   score.unlock(audio);

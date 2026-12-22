@@ -209,7 +209,7 @@ impl Run {
                 foe.dealt = true;
                 if boss {
                     self.shake = 0.25;
-                    self.panned("bwSlam", self.pan(foe.x, foe.z));
+                    self.enemy_sound("bwSlam", foe.x, foe.z);
                     if let Some(volley) = foe.volley.clone() {
                         // The claws' ground contacts are fixed on the tick of the strike.
                         let me = self.player;
@@ -277,7 +277,7 @@ impl Run {
             foe.status = Status::Attack;
             foe.dealt = false;
             foe.age = 0.0;
-            self.sound(if bug { "skitter" } else { "husk" });
+            self.enemy_sound(if bug { "skitter" } else { "husk" }, foe.x, foe.z);
         } else if (obstructed || dist > if bug { 0.78 } else { 1.05 }) && !self.stage.stand_down {
             // Skitterlings bunch, peel away and dash in short strides; husks advance in alternating footfalls.
             let mut speed = if bug {
@@ -431,7 +431,7 @@ impl Run {
             foe.volley = Some(volley);
             foe.wind = true;
             foe.round += 1;
-            self.panned("bwWindup", self.pan(foe.x, foe.z));
+            self.enemy_sound("bwWindup", foe.x, foe.z);
         }
         if foe.cool <= 0.0 {
             foe.status = Status::Attack;

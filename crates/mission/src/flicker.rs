@@ -253,7 +253,7 @@ impl Flicker {
     fn charge(&mut self, run: &mut Run, from: Point, to: Point) {
         self.enter(Phase::Charge);
         self.track(from, to);
-        run.panned("flickerCharge", run.pan(from[0], from[2]));
+        run.enemy_sound("flickerCharge", from[0], from[2]);
     }
 
     fn advance(&mut self, run: &mut Run, foe: &mut Enemy, dt: f64) {
@@ -282,7 +282,7 @@ impl Flicker {
                 }
                 if self.tick == CHARGE {
                     self.enter(Phase::Fire);
-                    run.panned("flickerFire", run.pan(foe.x, foe.z));
+                    run.enemy_sound("flickerFire", foe.x, foe.z);
                 }
             }
             Phase::Fire if self.tick == FIRE => {

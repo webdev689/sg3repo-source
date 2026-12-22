@@ -89,14 +89,14 @@ export const ECHOES: readonly (readonly [number, number, number])[] = [
 ];
 /** Each effect's share of the level its recording is levelled to (`soundMeasure.ts`), as No Shores' world sounds
  *  have (its `combat/worldSounds.ts`): every sound half as loud again; a footstep a third, half No Shores' two-thirds,
- *  which the owner heard too loud; and a reload in the player's hands twice a shot's share, 4 to 8 dB over
- *  its gun's shot, as the v3 mix had the rifles' (measured offline). All are lifted alike, so the mission's effects,
+ *  which the owner heard too loud; and a reload in the player's hands 1.4 times a shot's share, 3 dB
+ *  under the v3 mix's twice, which the owner heard a little too loud. All are lifted alike, so the mission's effects,
  *  the median of them, stand as loud against the music as they did (measured offline). */
 export const STEP_LEVEL = 1 / 3;
 /** A landing, 17.5 dB under a shot's share, as the owner picked. A beacon's drop plays the same take at a shot's. */
 export const LANDING_LEVEL = 0.2;
 export const FIGHT_LEVEL = 1.5;
-export const RELOAD_LEVEL = 3;
+export const RELOAD_LEVEL = 2.1;
 export const EFFECTS_LIFT = 1.29;
 /** The shares of the sounds that had none before the owner's picks: each stands under what it goes with, a step as
  *  quiet as the player's own, the menus' under their click, and only the Bulwark's tread and the player's fall as

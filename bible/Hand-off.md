@@ -42,6 +42,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   are in, the soldiers' falls too, and what was silent has its sounds. Left: Sol Court's market murmur
   (`court.market`), approved, whose new `court.ogg` and `arrival.ogg` wait for the owner to put
   `Stargrim-Sol-Court-Market-v1.zip` on the `sg3-handoff-1` release, as a session cannot upload there.
+  An enemy's sounds now come from the enemy, and reloads are quieter
+  ([[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]]).
   Each change of music in the mission's fights now keeps the beat; the scene changes still cut ([[Changing a Sound]]).
 - **What the room must still supply**: the controlled Starfarer, rolled weapons and live perks for the HUD's buffs;
   its own pledge, recruitment and purchase answers (the returning recruit's enlistment too), as online a player can

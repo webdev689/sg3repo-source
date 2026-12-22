@@ -14,7 +14,8 @@ export interface Effect extends Voice {
   readonly effect: string;
   readonly actor?: number;
   readonly start: number;
-  readonly pan: AudioParam;
+  /** None where it plays from a point in the world. */
+  readonly pan?: AudioParam | undefined;
 }
 
 export interface Loop extends Voice {

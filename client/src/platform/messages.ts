@@ -89,9 +89,19 @@ export interface RescueSound {
   readonly body: { readonly pan: number; readonly gain: number };
 }
 
+/** A point on the ground, [x, z], metres. */
+export type Spot = readonly [x: number, z: number];
+
+/** Where the player hears from: their feet, and the way they look. */
+export interface Ear {
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+}
+
 /** What the game asks of the mission's score, The Hollow Orbit's `Score`: speak or clear a blurb, change cue, play
- *  `voice` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off; pause the
- *  score, or play on; set its volume, from 0 to 1. */
+ *  `voice` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off, or from `at` in the
+ *  world, heard from the `ear`; pause the score, or play on; set its volume, from 0 to 1. */
 export type ScoreCommand =
   | {
       readonly kind: 'blurb';
@@ -104,7 +114,14 @@ export type ScoreCommand =
   /** A number is a position in the flight score, in seconds. */
   | { readonly kind: 'home'; readonly action: 'prepare' | 'transmit' | 'stop' | number }
   | { readonly kind: 'cue'; readonly name: string }
-  | { readonly kind: 'fx'; readonly voice: string; readonly pan: number; readonly gain?: number }
+  | {
+      readonly kind: 'fx';
+      readonly voice: string;
+      readonly pan: number;
+      readonly gain?: number;
+      readonly at?: Spot;
+    }
+  | { readonly kind: 'ear'; readonly ear: Ear }
   | { readonly kind: 'survey'; readonly cues: readonly SurveyCue[] }
   | { readonly kind: 'panthers'; readonly offset: number | null; readonly pan: number; readonly rear?: boolean }
   | { readonly kind: 'rescue'; readonly cue: RescueSound | null }

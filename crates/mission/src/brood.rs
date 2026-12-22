@@ -116,7 +116,7 @@ impl Run {
         self.brood_calls += 1;
         self.seeded_at.get_or_insert(self.t);
         let lead = self.brood[self.brood.len() - batch as usize];
-        self.panned("bwSeed", self.pan(lead.x, lead.z) * 0.59);
+        self.enemy_sound("bwSeed", lead.x, lead.z);
         self.events.push(crate::events::Event::Announce {
             text: "Skitterlings in the floor. Shoot the pods before they hatch.".into(),
         });
@@ -153,7 +153,7 @@ impl Run {
             hatchling.appearance = 0.0;
             hatchling.cool = if self.options.story { 1.25 } else { 0.89 };
             let (x, z) = (hatchling.x, hatchling.z);
-            self.panned("bwHatch", self.pan(pod.x, pod.z));
+            self.enemy_sound("bwHatch", pod.x, pod.z);
             self.stain(x, z, Stain::Ichor, 0.55);
         }
     }

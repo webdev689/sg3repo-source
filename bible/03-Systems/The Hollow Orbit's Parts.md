@@ -28,6 +28,8 @@ code:
   - client/src/mission/hostiles/aftermath.ts
   - client/src/game/fallTrack.ts
   - client/src/game/momentTrack.ts
+  - client/src/game/earTrack.ts
+  - client/src/page/placedSound.ts
   - tools/stargrim/dorset-impact.tsv
   - crates/mission/agreed.txt
   - crates/mission-wasm/src/lib.rs
@@ -331,6 +333,9 @@ personal fire and their own support strikes. Service points follow the existing 
   - What no rule sends a sound for is heard from the run's own state in the client: enemies' steps, a round passing
     close, low health, the fall, a crouch, orbital calls and landing loot (`game/momentTrack.ts`). The menus' sounds
     play on a context of their own, as pause suspends the game's (`page/panelSound.ts`).
+  - An enemy's sound plays from where the enemy stands, and the ear follows the player's place and look while it does
+    ([[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]]): the rules say it `at` a point
+    (`Run::enemy_sound`), `game/earTrack.ts` tells the ear and `page/placedSound.ts` places both.
   - In the wreck the pulse stays low through the vents and door impacts. A visible threat after the shutter
     opens brings in combat; with none, the cue follows the passage the player is in: Triage, Pumps, Quarantine
     or Ossuary. Walls, sealed plates and bends break the sightline. See `game/threatMusic.ts`.

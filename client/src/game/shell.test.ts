@@ -680,3 +680,26 @@ test('Court boarding asks the room for the deck only from the finished meeting',
   assert.equal(deck.boardVessel(), true);
   assert.equal(deck.take().acts, undefined);
 });
+
+test("an enemy's sound is sent with its place, and the ear follows the player only while it may still play", () => {
+  const { shell, score, clear } = shellAt('search');
+  const tick = (t: number, yaw: number) => {
+    const run = runAt('search');
+    return { ...run, t, p: { ...run.p, x: 1, z: 2, yaw } };
+  };
+  shell.stepped(tick(10, 0), []);
+  clear();
+  shell.stepped(tick(10.1, 0), [{ kind: 'fx', name: 'husk', pan: 0.3, voice: 'husk', at: [5, 6] }]);
+  assert.deepEqual(score, [
+    { kind: 'ear', ear: { x: 1, z: 2, yaw: 0 } },
+    { kind: 'fx', voice: 'husk', pan: 0.3, at: [5, 6] },
+  ]);
+  clear();
+  shell.stepped(tick(10.2, 0), []);
+  assert.deepEqual(score, [], 'standing still says nothing');
+  shell.stepped(tick(10.3, 1), []);
+  assert.deepEqual(score, [{ kind: 'ear', ear: { x: 1, z: 2, yaw: 1 } }]);
+  clear();
+  shell.stepped(tick(17, 2), []);
+  assert.deepEqual(score, []);
+});

@@ -119,6 +119,9 @@ class Node {
   // eslint-disable-next-line id-length -- BiquadFilterNode.Q is a Web Audio property.
   Q = new Param();
   playbackRate = new Param();
+  refDistance = 1;
+  positionX = new Param();
+  positionZ = new Param();
   threshold = new Param();
   knee = new Param();
   ratio = new Param();
@@ -162,6 +165,7 @@ export function studio(recorded: Readonly<Record<string, number>> = {}) {
     createWaveShaper: make,
     createBiquadFilter: make,
     createStereoPanner: make,
+    createPanner: make,
     createDelay: make,
     createBufferSource() {
       const voice = make();

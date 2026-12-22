@@ -275,7 +275,7 @@ impl Run {
         self.hit = 1.0;
         self.hit_kind = if best.shield { HitKind::Guard } else { HitKind::Hit };
         if best.shield {
-            self.sound("crack");
+            self.enemy_sound("crack", x, z);
             self.burst([x, y, z], "#e3c49a", 8, 3.0);
             if self.note.as_ref().is_none_or(|note| note.end < self.t) {
                 let line = if matches!(struck, Struck2::Foe(index) if self.host[index].mask & 3 == 3) {
@@ -296,7 +296,7 @@ impl Run {
                 pod.shot = true;
                 let (px, pz) = (pod.x, pod.z);
                 self.pods_broken += 1;
-                self.panned("crack", self.pan(px, pz));
+                self.enemy_sound("crack", px, pz);
                 self.burst([x, y, z], "#ba3540", 12, 2.87);
                 self.stain(px, pz, Stain::Ichor, 0.71);
                 return;
@@ -395,7 +395,7 @@ impl Run {
             return;
         }
         if foe.kind != Kind::Bulwark && foe.flicker.is_none() {
-            self.panned("flesh", self.pan(foe.x, foe.z));
+            self.enemy_sound("flesh", foe.x, foe.z);
         }
         if let Some(j) = part {
             self.wound(index, j, dmg, at);
@@ -448,20 +448,20 @@ impl Run {
                 foe.rage = Some(Rage { born: t, end: t + min(1.6, gap) });
             }
             let (bx, bz) = (foe.x, foe.z);
-            self.fx("weak", self.pan(x, z), Some(voice));
+            self.enemy_voice("weak", voice, x, z);
             self.burst(at, "#ffbb42", 28, 5.0);
             self.shake = 0.25;
             if open {
                 if rage {
-                    self.panned("bwRage", self.pan(bx, bz));
+                    self.enemy_sound("bwRage", bx, bz);
                 }
                 self.venn("There! The chest is open.", 3.0);
             }
         } else if braced {
-            self.panned("crack", self.pan(x, z));
+            self.enemy_sound("crack", x, z);
             self.burst(at, "#ffc85a", 8, 2.7);
         } else {
-            self.panned("bwHit", self.pan(x, z));
+            self.enemy_sound("bwHit", x, z);
         }
     }
 

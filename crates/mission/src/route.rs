@@ -126,9 +126,9 @@ impl Run {
         if self.step == Step::Pad {
             self.relay_guard(side);
         } else {
-            self.panned("skitter", self.pan(x, z));
             // The vents remain in the walls even when the recorder has moved.
             let z = if self.step == Step::Survivors { 70. } else { z };
+            self.enemy_sound("skitter", side * 27.8, z + 4.8);
             self.spawn(Kind::Skitter, side * 27.8, z + 4.8, 0.1);
             self.spawn(Kind::Husk, side * 27.5, z - 4.9, 0.95);
             self.spawn(Kind::Skitter, side * 12.9, z + 4.1, 1.8);

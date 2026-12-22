@@ -174,7 +174,7 @@ impl Run {
         // A repeat hit reopens the same site. The old drops already in flight still land.
         foe.wounds.retain(|wound| wound.j != zone);
         foe.wounds.push(Wound { j: zone, x, y, z, yaw, born: t, next: t, n: 0 });
-        self.panned("flesh", self.pan(x, z));
+        self.enemy_sound("flesh", x, z);
         self.burst(at, "#922d31", 7, 1.95);
     }
 
