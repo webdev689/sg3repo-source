@@ -14,6 +14,7 @@ import {
   holds,
   optionOf,
   parseDuration,
+  postOnce,
   postTo,
   privateReply,
   subcommandOf,
@@ -38,6 +39,8 @@ interface GiveawayRow {
   readonly ends_at: number;
   readonly ended: number;
   readonly winner_ids: string;
+  /** How many times winners were drawn: some while `ended` is 0 are winners Discord could not be told of yet. */
+  readonly draws: number;
 }
 /** What an act answers, in the panel or as a command's reply. */
 export interface Outcome {
@@ -152,6 +155,28 @@ export async function startGiveaway(context: BotContext, guildId: string, ask: G
   return { ok: true, message: `Giveaway ${row.id} runs for ${durationWords(ask.durationS)}.` };
 }
 
+/** Show a drawn giveaway's card as ended and tell the winners in its channel. Answers whether Discord answered. */
+async function tellWinners(context: BotContext, row: GiveawayRow, entries: number): Promise<boolean> {
+  if (row.message_id) {
+    const shown = await context.rest.patch(
+      `/channels/${row.channel_id}/messages/${row.message_id}`,
+      card(row, entries),
+    );
+    if (!shown.ok && shown.down) return false;
+  }
+  const winners = winnersOf(row);
+  const prize = escapeText(row.prize);
+  const words = winners.length
+    ? `${winners.map((userId) => `<@${userId}>`).join(', ')} won **${prize}**!`
+    : `No one entered the giveaway for **${prize}**.`;
+  const ping = (await context.config(row.guild_id, 'giveaways'))?.config.pingWinners !== false;
+  const told = await postOnce(context.rest, row.channel_id, `giveaway ${row.id} ${row.draws}`, {
+    content: words,
+    allowed_mentions: { users: ping ? winners : [] },
+  });
+  return told.ok || !told.down;
+}
+
 /** End a giveaway, or draw again: winners chosen, the card shown as ended, and the winners told in the channel. */
 export async function endGiveaway(context: BotContext, guildId: string, id: number, reroll: boolean): Promise<Outcome> {
   const row = await findGiveaway(context, guildId, id);
@@ -165,24 +190,31 @@ export async function endGiveaway(context: BotContext, guildId: string, id: numb
   const pool = entries.results.map((entry) => String(entry.user_id));
   const before = winnersOf(row);
   const fresh = pool.filter((userId) => !before.includes(userId));
-  const winners = draw(reroll && fresh.length >= row.winners ? fresh : pool, Number(row.winners));
-  const updated: GiveawayRow = { ...row, ended: 1, winner_ids: JSON.stringify(winners) };
+  // Winners drawn while Discord did not answer stand: only telling them is tried again.
+  const drawn = !reroll && row.draws > 0;
+  const winners = drawn ? before : draw(reroll && fresh.length >= row.winners ? fresh : pool, Number(row.winners));
+  const updated: GiveawayRow = {
+    ...row,
+    ended: 1,
+    winner_ids: JSON.stringify(winners),
+    draws: row.draws + (drawn ? 0 : 1),
+  };
   // The draw is taken only if nobody drew first: the clock and a manager's End, or two Rerolls, at once draw once.
   const took = await context.database
     .prepare(
-      'UPDATE giveaways SET ended = 1, winner_ids = ? WHERE id = ? AND ended = ? AND winner_ids = ? RETURNING id',
+      'UPDATE giveaways SET ended = 1, winner_ids = ?, draws = ? WHERE id = ? AND ended = ? AND draws = ? RETURNING id',
     )
-    .bind(updated.winner_ids, id, reroll ? 1 : 0, String(row.winner_ids || '[]'))
+    .bind(updated.winner_ids, updated.draws, id, reroll ? 1 : 0, row.draws)
     .first();
   if (!took) return { ok: false, message: 'Someone else drew this giveaway just now.' };
-  if (row.message_id)
-    await context.rest.patch(`/channels/${row.channel_id}/messages/${row.message_id}`, card(updated, pool.length));
-  const prize = escapeText(row.prize);
-  const words = winners.length
-    ? `${winners.map((userId) => `<@${userId}>`).join(', ')} won **${prize}**!`
-    : `No one entered the giveaway for **${prize}**.`;
-  const ping = (await context.config(guildId, 'giveaways'))?.config.pingWinners !== false;
-  await postTo(context.rest, row.channel_id, { content: words, allowed_mentions: { users: ping ? winners : [] } });
+  if (!(await tellWinners(context, updated, pool.length))) {
+    // Given back to the clock as due now, so its next minute tells them.
+    await context.database
+      .prepare('UPDATE giveaways SET ended = 0, ends_at = MIN(ends_at, ?) WHERE id = ? AND ended = 1 AND draws = ?')
+      .bind(Math.floor(context.now() / 1000), id, updated.draws)
+      .run();
+    return { ok: true, message: 'Discord did not answer. The winners are posted once it does.' };
+  }
   return {
     ok: true,
     message: winners.length ? `Drawn: ${winners.length} winner${winners.length === 1 ? '' : 's'}.` : 'No one entered.',
@@ -197,7 +229,7 @@ async function onComponent(
 ): Promise<InteractionReply> {
   const id = Number(words[1]);
   const row = await findGiveaway(context, String(interaction.guild_id), id);
-  if (!row || row.ended === 1) return privateReply('This giveaway has ended.');
+  if (!row || row.ended === 1 || row.draws > 0) return privateReply('This giveaway has ended.');
   const roles = (interaction.member?.roles ?? []).map(String);
   if (row.required_role && !roles.includes(row.required_role))
     return privateReply(`Only <@&${row.required_role}> may enter this one.`);

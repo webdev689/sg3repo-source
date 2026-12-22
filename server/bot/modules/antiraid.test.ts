@@ -132,19 +132,27 @@ test('raid guard: two starts at once, a press beside a burst of joins, start rai
 });
 
 test('raid guard: raid mode stays on while Discord cannot give the verification level back, then gives it', async () => {
-  const bot = await standSafetyGateway({ antiraid: { raiseVerification: true, alertChannel: ALERTS } });
-  const config = (await bot.context.config(GUILD, 'antiraid'))?.config ?? {};
-  await startRaid(bot.context, GUILD, config, 10, 'One.');
-  assert.equal(bot.discord.state.level, 3, 'verification raised');
-  bot.discord.state.extra.push(['PATCH', /^\/guilds\/\d+$/, () => Response.json({ message: 'down' }, { status: 500 })]);
-  bot.clock.now += 11 * 60_000;
-  await antiraidModule.minute?.(bot.context);
-  assert.equal(raids(bot), 1, 'raid mode kept, with the level to give back, while Discord does not answer');
-  bot.discord.state.extra.length = 0;
-  bot.clock.now += 60_000;
-  await antiraidModule.minute?.(bot.context);
-  assert.equal(bot.discord.state.level, 1, 'the level given back once Discord answers');
-  assert.equal(raids(bot), 0);
+  for (const who of ['the clock', 'the panel']) {
+    const bot = await standSafetyGateway({ antiraid: { raiseVerification: true, alertChannel: ALERTS } });
+    const config = (await bot.context.config(GUILD, 'antiraid'))?.config ?? {};
+    const end = () =>
+      who === 'the clock'
+        ? antiraidModule.minute?.(bot.context)
+        : antiraidModule.actions?.end?.(bot.context, GUILD, {}, owner, config);
+    await startRaid(bot.context, GUILD, config, 10, 'One.');
+    assert.equal(bot.discord.state.level, 3, 'verification raised');
+    const down = () => Response.json({ message: 'down' }, { status: 500 });
+    bot.discord.state.extra.push(['PATCH', /^\/guilds\/\d+$/, down]);
+    bot.clock.now += 11 * 60_000;
+    const answered = await end();
+    if (answered) assert.deepEqual(answered, { ok: false, message: 'Discord did not answer. Try again in a minute.' });
+    assert.equal(raids(bot), 1, `${who} keeps raid mode, with the level to give back, while Discord does not answer`);
+    bot.discord.state.extra.length = 0;
+    bot.clock.now += 60_000;
+    await end();
+    assert.equal(bot.discord.state.level, 1, 'the level given back once Discord answers');
+    assert.equal(raids(bot), 0);
+  }
 });
 
 test("raid guard: the joins counted toward a raid outlive the Gateway memory's pruning", async () => {

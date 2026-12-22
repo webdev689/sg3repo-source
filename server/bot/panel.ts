@@ -19,7 +19,7 @@ import { type BotModule, BOT_MODULES, moduleOf } from './law/modules.ts';
 import { type RoleUse, everyoneSpots, referencedIds, roleSpots, validate, textOf } from './law/settings.ts';
 import { type PanelUser, logout, sessionOf } from './auth.ts';
 import { type HeaderSet, bearer, fail, json, readJson } from './http.ts';
-import { type BotContext, type Vars, ownersOf } from './kit.ts';
+import { type BotContext, NO_ANSWER, type Vars, ownersOf } from './kit.ts';
 import { type Bucket, mediaRoute } from './media.ts';
 import type { Actor } from './modules/module.ts';
 import { EMOJI_REFUSAL, emojiOutside, messagePreview, testMessage } from './panelMessages.ts';
@@ -122,7 +122,7 @@ export async function panelRoute(context: PanelContext, request: Request, url: U
   if (!snapshot || !snapshot.present) return fail('guild', 404, cors, 'The bot is not in that server.');
   const level = await levelIn(context, snapshot, user.id);
   if (level === 'down' && !context.rest.on()) return fail('not-set-up', 503, cors, 'DISCORD_BOT_TOKEN is not set.');
-  if (level === 'down') return fail('discord-down', 503, cors, 'Discord did not answer. Try again in a minute.');
+  if (level === 'down') return fail('discord-down', 503, cors, NO_ANSWER);
   if (!atLeast(level, 'viewer')) return fail('level', 403, cors, 'You cannot open the panel for this server.');
   if (!part && request.method === 'GET') return overview(context, snapshot, level);
   if (part === 'test-message' && request.method === 'POST') return testMessage(context, request, snapshot, level, user);

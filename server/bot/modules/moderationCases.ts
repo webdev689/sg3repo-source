@@ -7,6 +7,7 @@ import { recordOf, type Settings, textOf } from '../law/settings.ts';
 import { PERMISSION } from '../law/access.ts';
 import {
   type BotContext,
+  NO_ANSWER,
   botUserId,
   directMessage,
   durationWords,
@@ -198,7 +199,7 @@ export async function whyNot(
   if (targetId === botId) return 'The bot cannot act on itself.';
   const target = await context.rest.get(`/guilds/${guildId}/members/${targetId}`);
   if (!target.ok) {
-    if (target.down) return 'Discord did not answer. Try again in a minute.';
+    if (target.down) return NO_ANSWER;
     return mustBeMember ? 'That member is not in this server.' : null;
   }
   const targetTop = topPosition(snapshot.roles, idsOf(recordOf(target.json).roles));

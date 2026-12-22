@@ -10,11 +10,14 @@ import {
   type BotContext,
   type Interaction,
   type InteractionReply,
+  NO_ANSWER,
   NO_PINGS,
   botUserId,
+  cardColour,
   deferred,
   embed,
   holds,
+  keepPost,
   optionOf,
   postTo,
   privateReply,
@@ -92,9 +95,13 @@ const OPEN_ID = `${BOT_PREFIX}tickets:open`;
 /** How far back the button is looked for: the channel it lives in is the bot's to post in, so it is near the end. */
 const BUTTON_LOOKBACK = 50;
 
-/** The bot's own post of the Open a ticket button among a channel's latest messages, or '' when there is none. */
-async function buttonPostIn(context: BotContext, channelId: string): Promise<string> {
+/**
+ * The bot's own post of the Open a ticket button among a channel's latest messages, '' when there is none, or null
+ * when Discord did not answer.
+ */
+async function buttonPostIn(context: BotContext, channelId: string): Promise<string | null> {
   const page = await context.rest.get(`/channels/${channelId}/messages`, { query: { limit: BUTTON_LOOKBACK } });
+  if (!page.ok && page.down) return null;
   if (!page.ok || !Array.isArray(page.json)) return '';
   const botId = await botUserId(context.rest, String(context.vars.DISCORD_BOT_TOKEN ?? ''));
   const opens = (message: Settings) =>
@@ -188,6 +195,7 @@ export async function transcript(
  */
 async function postTranscript(
   context: BotContext,
+  guildId: string,
   ticket: { readonly id: number; readonly user_id: string; readonly transcribed_to: string },
   channelId: string,
   closerId: string,
@@ -204,6 +212,7 @@ async function postTranscript(
       embeds: [
         embed({
           title: `Ticket ${ticket.id} closed`,
+          color: await cardColour(context, guildId),
           description: `Opened by <@${ticket.user_id}>, closed by <@${closerId}>.${after ? ' What was written since its last transcript.' : ''}`,
         }),
       ],
@@ -246,7 +255,7 @@ async function closeTicket(
   if (!claimed) return 'This ticket is closing already.';
   const held = { ...ticket, transcribed_to: claimed.transcribed_to };
   const { refused, last } = config.logChannel
-    ? await postTranscript(context, held, channelId, userId, textOf(config.logChannel))
+    ? await postTranscript(context, guildId, held, channelId, userId, textOf(config.logChannel))
     : { refused: '', last: held.transcribed_to };
   // A ticket whose transcript or channel Discord refused stays open, so Close can be pressed again; a channel already
   // gone is closed. It keeps the newest message posted, so the next Close posts only what is written after it.
@@ -353,21 +362,24 @@ export const ticketsModule: ServerModule = {
     },
   },
   actions: {
-    async post(context, _guildId, _input, _actor, config) {
+    async post(context, guildId, _input, _actor, config) {
       if (!config.panelChannel) return { ok: false, message: 'Choose the channel for the button first.' };
       const channel = textOf(config.panelChannel);
       const message = {
-        embeds: [embed({ title: textOf(config.panelTitle ?? ''), description: textOf(config.panelText ?? '') })],
+        embeds: [
+          embed({
+            title: textOf(config.panelTitle ?? ''),
+            description: textOf(config.panelText ?? ''),
+            color: await cardColour(context, guildId),
+          }),
+        ],
         components: [{ type: 1, components: [{ type: 2, style: 1, label: 'Open a ticket', custom_id: OPEN_ID }] }],
       };
       // Posting again, after its words are changed, updates the button already there rather than adding another.
       const kept = await buttonPostIn(context, channel);
-      if (kept && (await context.rest.patch(`/channels/${channel}/messages/${kept}`, message)).ok)
-        return { ok: true, message: 'The button is updated.' };
-      const posted = await postTo(context.rest, channel, message);
-      return posted
-        ? { ok: true, message: 'The button is posted.' }
-        : { ok: false, message: 'The bot could not post in that channel.' };
+      if (kept === null) return { ok: false, message: NO_ANSWER };
+      const { edited, fault } = await keepPost(context.rest, channel, kept, message);
+      return { ok: !fault, message: fault || (edited ? 'The button is updated.' : 'The button is posted.') };
     },
   },
 };

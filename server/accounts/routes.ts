@@ -120,12 +120,13 @@ export const ROUTES: readonly Route[] = [
     path: '/v1/register',
     auth: 'guest',
     atCloudflare: 'tokens',
-    // Its answer tells whether a name, or one like it, is taken, so it is counted by network as well, as the /64s of
-    // one IPv6 /48 are many, and by account, as one guest may ask from many networks.
+    // Its answer tells whether a name, or one like it, is taken, so tries are counted. By account first, so one
+    // player's refused names never use up what the others at home or at school have left; then by address, and by
+    // network, as the /64s of one IPv6 /48 are many, each with room for several players' tries.
     limits: [
-      { kind: 'register', by: 'address', most: 10, window: HOUR },
-      { kind: 'registers', by: 'network', most: 20, window: HOUR },
       { kind: 'register', by: 'account', most: 10, window: HOUR },
+      { kind: 'register', by: 'address', most: 60, window: HOUR },
+      { kind: 'registers', by: 'network', most: 120, window: HOUR },
     ],
     answer: register,
   },

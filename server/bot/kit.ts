@@ -5,6 +5,7 @@
 import { DEFAULT_COLOUR, colorNumber, escapeText } from './law/message.ts';
 import { recordOf, textOf } from './law/settings.ts';
 import type { Cache } from './cache.ts';
+import { sha256Hex } from './crypto.ts';
 import type { Rest, RestResult } from './rest.ts';
 import { type Db, type ReadSettings, type Snapshot, readConfig } from './store.ts';
 
@@ -15,6 +16,10 @@ export const EPHEMERAL = 1 << 6;
 export const NO_PINGS = Object.freeze({ parse: [] as string[] });
 /** The custom id prefix of everything the bot draws: `bot:<module>:<words>`. */
 export const BOT_PREFIX = 'bot:';
+/** What a person is told when Discord could not be reached, so nothing was changed. */
+export const NO_ANSWER = 'Discord did not answer. Try again in a minute.';
+/** Discord's limit on a message's nonce, in characters. */
+const NONCE_MAX = 25;
 /** An embed's edge colour where a module names none. */
 export const EDGE_COLOUR = colorNumber(DEFAULT_COLOUR);
 
@@ -158,6 +163,10 @@ export function embed(card: {
   };
 }
 
+/** The edge colour a server chose for the cards that have none of their own. */
+export const cardColour = async (context: BotContext, guildId: string): Promise<number> =>
+  colorNumber((await context.config(guildId, 'core'))?.config.accent);
+
 const UNIT_S: Readonly<Record<string, number>> = { s: 1, m: 60, h: 3600, d: 86_400, w: 604_800 };
 
 /** "90s", "10m", "2h", "1d12h", "1w" as seconds, or null. */
@@ -254,11 +263,39 @@ export async function directMessage(rest: Rest, userId: string, payload: object)
 export const postIn = (rest: Rest, channelId: string, payload: object): Promise<RestResult> =>
   rest.post(`/channels/${channelId}/messages`, { allowed_mentions: NO_PINGS, ...payload });
 
+/**
+ * Post in a channel once for `key`, for a caller that tries again: Discord answers a nonce it had in the past few
+ * minutes with the message it made then, so a post it took without its answer arriving is not made a second time.
+ */
+export const postOnce = async (rest: Rest, channelId: string, key: string, payload: object): Promise<RestResult> =>
+  postIn(rest, channelId, {
+    ...payload,
+    nonce: (await sha256Hex(`${channelId} ${key}`)).slice(0, NONCE_MAX),
+    enforce_nonce: true,
+  });
+
 /** Post in a channel the settings name; answers the message posted, or null. A channel left empty posts nothing. */
 export async function postTo(rest: Rest, channelId: string, payload: object): Promise<Record<string, unknown> | null> {
   if (!/^\d{5,25}$/.test(String(channelId ?? ''))) return null;
   const answer = await postIn(rest, channelId, payload);
   return answer.ok ? recordOf(answer.json) : null;
+}
+
+/**
+ * Change the post `messageId` in place, or post it where there is none. Only a post Discord says is gone is made
+ * anew: one it did not answer for still stands, and would be there twice. `fault` says why nothing was done.
+ */
+export async function keepPost(
+  rest: Rest,
+  channelId: string,
+  messageId: string,
+  payload: object,
+): Promise<{ readonly id: string; readonly edited: boolean; readonly fault: string }> {
+  const edit = messageId ? await rest.patch(`/channels/${channelId}/messages/${messageId}`, payload) : null;
+  if (edit?.ok) return { id: messageId, edited: true, fault: '' };
+  const sent = edit && edit.status !== 404 ? edit : await postIn(rest, channelId, payload);
+  if (sent.ok) return { id: textOf(recordOf(sent.json).id), edited: false, fault: '' };
+  return { id: '', edited: false, fault: sent.down ? NO_ANSWER : 'The bot could not post in that channel.' };
 }
 
 /** How a user is named in a log line: their name and id, so a later rename still finds them. */

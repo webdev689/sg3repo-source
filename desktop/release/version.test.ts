@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isAfter, partsOf, versionOf } from './version.ts';
+import { isAfter, partsOf, releaseDue, versionOf } from './version.ts';
 
 test("a release's version is its commit's UTC time", () => {
   assert.equal(versionOf(new Date('2026-11-25T12:30:45Z')), '2026.1125.1230');
@@ -27,4 +27,16 @@ test('versions order by time, part by part, never as text', () => {
 
 test('a commit time that does not read is refused', () => {
   assert.throws(() => versionOf(new Date('')));
+});
+
+test('changed code releases every platform; unchanged, only a Mac left behind the others, at their version', () => {
+  const [older, published, newer] = ['2026.1125.959', '2026.1125.1230', '2026.1126.800'];
+  const all = ['ubuntu-latest', 'windows-latest', 'macos-latest'];
+  assert.deepEqual(releaseDue(true, newer, published, published), { version: newer, systems: all });
+  assert.deepEqual(releaseDue(true, newer, '', ''), { version: newer, systems: all });
+  assert.deepEqual(releaseDue(false, newer, published, older), { version: published, systems: ['macos-latest'] });
+  assert.deepEqual(releaseDue(false, newer, published, ''), { version: published, systems: ['macos-latest'] });
+  assert.equal(releaseDue(false, newer, published, published), null);
+  assert.equal(releaseDue(false, newer, '', ''), null);
+  assert.throws(() => releaseDue(true, published, published, published), /is not after the published/);
 });

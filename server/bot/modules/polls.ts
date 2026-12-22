@@ -11,6 +11,7 @@ import {
   type InteractionReply,
   NO_PINGS,
   REPLY,
+  cardColour,
   deferred,
   embed,
   holds,
@@ -96,6 +97,7 @@ async function postSuggestion(context: BotContext, interaction: Interaction, cha
       embed({
         title: 'Suggestion',
         description: escapeText(idea).slice(0, 3000),
+        color: await cardColour(context, String(interaction.guild_id)),
         footer: `From ${user.global_name || user.username || 'a member'} (${String(user.id)})`,
       }),
     ],
