@@ -141,6 +141,39 @@ function soil(colour: number, dx: number, dz: number, shade = 1): Soil {
   return { light: [lit(16), lit(8), lit(0)], slope: sm((l - 1.09) * 2.6), sun: sunward(nx, ny, nz) };
 }
 
+type Albedo = Pick<ReturnType<typeof paintField>, 'albedo'>;
+/** The ground at a corner of the survey's grid. */
+function cornerOf(op: Operation, { albedo }: Albedo, i: number, j: number, shade = 1): Soil {
+  const { count } = gridOf(op),
+    { heights } = op,
+    n = j * count + i;
+  const dx = heights[n + Number(i < count - 1)]! - heights[n - Number(i > 0)]!,
+    dz = heights[n + (j < count - 1 ? count : 0)]! - heights[n - (j ? count : 0)]!;
+  return soil(albedo[n]!, dx / (2 * step), dz / (2 * step), shade);
+}
+/** The ground between the corners, as its triangles blend them. What ends in open ground ends in this. */
+export function earthOf(op: Operation, paint: Albedo) {
+  const { count, extent } = gridOf(op);
+  return (x: number, z: number): Soil => {
+    const [u, v] = [x, z].map((at) => cl((at + extent) / (2 * extent)) * (count - 1)) as [number, number];
+    const [i, j] = [Math.min(count - 2, Math.floor(u)), Math.min(count - 2, Math.floor(v))],
+      [a, b] = [u - i, v - j],
+      far = a + b > 1;
+    const corners = [
+      far ? cornerOf(op, paint, i + 1, j + 1) : cornerOf(op, paint, i, j),
+      cornerOf(op, paint, i + 1, j),
+      cornerOf(op, paint, i, j + 1),
+    ];
+    const share = far ? [a + b - 1, 1 - b, 1 - a] : [1 - a - b, a, b];
+    const blend = (of: (s: Soil) => number) => corners.reduce((sum, s, k) => sum + of(s) * share[k]!, 0);
+    return {
+      light: [blend((s) => s.light[0]), blend((s) => s.light[1]), blend((s) => s.light[2])],
+      slope: blend((s) => s.slope),
+      sun: blend((s) => s.sun),
+    };
+  };
+}
+
 export function groundTile(
   g: FieldG,
   op: Operation,
@@ -281,16 +314,10 @@ export function groundTile(
     if (!plant || (distant && h < 3.4)) continue;
     g.sprite(plant, x, y - 0.042 * h, z, w, h, undefined, true);
   }
-  let wet = false;
-  const last = count - 1;
-  const soils = Array.from({ length: (size + 1) ** 2 }, (_, k) => {
-    const i = a + (k % (size + 1)),
-      j = b + Math.floor(k / (size + 1)),
-      n = j * count + i;
-    const dx = heights[n + Number(i < last)]! - heights[n - Number(i > 0)]!,
-      dz = heights[n + (j < last ? count : 0)]! - heights[n - (j ? count : 0)]!;
-    return soil(paint.albedo[n]!, dx / (2 * step), dz / (2 * step), 1 - shade[k]!);
-  });
+  let [shallow, deep] = [false, false];
+  const soils = Array.from({ length: (size + 1) ** 2 }, (_, k) =>
+    cornerOf(op, paint, a + (k % (size + 1)), b + Math.floor(k / (size + 1)), 1 - shade[k]!),
+  );
   for (let j = b; j < b + size; j++)
     for (let i = a; i < a + size; i++) {
       const n = j * count + i,
@@ -301,7 +328,10 @@ export function groundTile(
         w: Point = [x, heights[n + count]!, z + step],
         q: Point = [x + step, heights[n + count + 1]!, z + step];
       const h = Math.min(u[1], v[1], w[1], q[1]);
-      if (h < 0) wet = true;
+      if (h < 0) {
+        deep = true;
+        shallow ||= Math.max(u[1], v[1], w[1], q[1]) > -shelf;
+      }
       if (Math.max(u[1], v[1], w[1], q[1]) < -0.05) continue;
       const k = (j - b) * (size + 1) + i - a,
         su = soils[k]!,
@@ -357,90 +387,102 @@ export function groundTile(
       g.ground(u, w, v, su, sw, sv);
       g.ground(v, w, q, sv, sw, sq);
     }
-  if (wet) {
-    const x = a * step - extent,
-      z = b * step - extent,
-      d = size * step;
-    g.quad([x, 0, z], [x, 0, z + d], [x + d, 0, z + d], [x + d, 0, z], province.water);
-  }
+  // Open water is one sheet, a hand wider than its tile so that no seam opens against a tile laid finer. A tile with a
+  // shore is laid as fine as its land, and every corner knows how deep it lies.
+  const at = (i: number) => i * step - extent;
+  if (deep && !shallow)
+    sheet(g, at(a) - 0.25, at(b) - 0.25, at(a + size) + 0.25, at(b + size) + 0.25, Array<number>(4).fill(-shelf));
+  if (shallow)
+    for (let j = b; j < b + size; j++)
+      for (let i = a; i < a + size; i++) {
+        const n = j * count + i,
+          under = [n, n + 1, n + count, n + count + 1].map((k) => heights[k]!);
+        if (Math.min(...under) < 0) sheet(g, at(i), at(j), at(i + 1), at(j + 1), under);
+      }
 }
 
-// Beyond the mission boundary the sampling step opens out, while the inner seam retains every vertex.
-export function backdrop(
-  g: FieldG,
-  op: Operation,
-  { albedo }: Pick<ReturnType<typeof paintField>, 'albedo'>,
-  chunk = 32,
-) {
-  const p = op.province;
-  const { extent, count } = gridOf(op);
-  // Match the edge lengths of the inner water quads. The backdrop terrain
-  // changes resolution twice beyond the border. Sampling water on those
-  // smaller edges would create T-junctions along the entire outer tile.
-  const span = chunk * step,
-    border = Math.ceil(1056 / span);
-  const width = (2 * extent) / span + 2 * border;
-  const sea = new Uint8Array(width * width);
-  const origin = -extent - border * span;
-  const axes: number[] = [];
-  for (let t = 0; t <= extent + 1056; t += t < extent ? 4 : t < extent + 224 ? 16 : 32) axes.push(t);
-  const grid = [
-    ...axes
-      .slice(1)
-      .reverse()
-      .map((x) => -x),
-    ...axes,
-  ];
-  const n = grid.length;
-  const high = (i: number, j: number) => {
-    const x = grid[i]!,
-      z = grid[j]!;
-    return Math.abs(x) <= extent && Math.abs(z) <= extent ? op.height(x, z) : op.raw(x, z);
-  };
-  const nodes = new Map<number, { p: Point; s: Soil }>();
+/** How far down the ground still shows through water, or cools lava, in metres. */
+const shelf = 5;
+/** Still water from one corner to the other, over ground as low as `under` at (x0, z0), (x1, z0), (x0, z1) and
+ *  (x1, z1). */
+function sheet(g: FieldG, x0: number, z0: number, x1: number, z1: number, under: readonly number[]) {
+  const corner = (k: number): Soil => ({
+    light: [Math.max(0, Math.min(2, 1 + under[k]! / shelf)), 0, 0],
+    slope: 0,
+    sun: 1,
+  });
+  const [a, b, c, d] = [corner(0), corner(1), corner(2), corner(3)];
+  g.ground([x0, 0, z0], [x0, 0, z1], [x1, 0, z0], a, c, b);
+  g.ground([x1, 0, z0], [x0, 0, z1], [x1, 0, z1], b, c, d);
+}
+
+/** The land past the survey's edge, in steps of 16 m and then 32. Against the edge it takes in every corner of the
+ *  ground inside, so no gap opens between the two. */
+export function backdrop(g: FieldG, op: Operation, paint: Albedo) {
+  const { province: p } = op,
+    { extent, count } = gridOf(op);
+  const inside = (x: number, z: number) => Math.abs(x) <= extent && Math.abs(z) <= extent;
+  const high = (x: number, z: number) => (inside(x, z) ? op.height(x, z) : op.raw(x, z));
+  const nodes = new Map<string, { p: Point; s: Soil }>();
   // The survey's own ground runs on past its edge and fades into bare rock, so the border draws no line.
-  const node = (i: number, j: number) => {
-    const known = nodes.get(i * n + j);
+  const node = (x: number, z: number) => {
+    const key = x + '/' + z,
+      known = nodes.get(key);
     if (known) return known;
-    const x = grid[i]!,
-      z = grid[j]!,
-      y = high(i, j);
-    const [l, r, b, f] = [Math.max(0, i - 1), Math.min(n - 1, i + 1), Math.max(0, j - 1), Math.min(n - 1, j + 1)];
-    const dx = (high(r, j) - high(l, j)) / (grid[r]! - grid[l]!),
-      dz = (high(i, f) - high(i, b)) / (grid[f]! - grid[b]!);
-    const rim = (v: number) => cl((v + extent) / (2 * extent)) * (count - 1);
-    const own = albedo[Math.round(rim(x)) + count * Math.round(rim(z))]!;
+    const y = high(x, z);
+    const cell = (v: number) => Math.round(cl((v + extent) / (2 * extent)) * (count - 1));
+    const [i, j] = [cell(x), cell(z)];
     const past = Math.hypot(Math.max(0, Math.abs(x) - extent), Math.max(0, Math.abs(z) - extent));
-    const shade = 0.67 + 0.4 * op.land.n(x, z, 83, 66);
-    const rock = tone(p.land[3], p.land[4], sm((y - 125) / 210), shade);
-    const made = { p: [x, y, z] as Point, s: soil(tone(own, rock, sm(past / 260)), dx, dz) };
-    nodes.set(i * n + j, made);
+    const bare = () => {
+      const shade = 0.67 + 0.4 * op.land.n(x, z, 83, 66),
+        rock = tone(p.land[3], p.land[4], sm((y - 125) / 210), shade);
+      return soil(
+        tone(paint.albedo[i + j * count]!, rock, sm(past / 260)),
+        (high(x + 16, z) - high(x - 16, z)) / 32,
+        (high(x, z + 16) - high(x, z - 16)) / 32,
+      );
+    };
+    const made = { p: [x, y, z] as Point, s: past ? bare() : cornerOf(op, paint, i, j) };
+    nodes.set(key, made);
     return made;
   };
-  for (let i = 1; i < n; i++)
-    for (let j = 1; j < n; j++) {
-      const x = grid[i - 1]!,
-        z = grid[j - 1]!;
-      if (x >= -extent && z >= -extent && grid[i]! <= extent && grid[j]! <= extent) continue;
-      const a = node(i - 1, j - 1),
-        b = node(i - 1, j),
-        c = node(i, j - 1),
-        d = node(i, j);
-      const ys = [a, b, c, d].map((v) => v.p[1]);
-      if (Math.min(...ys) < 0) {
-        const col = Math.floor((x - origin) / span),
-          row = Math.floor((z - origin) / span);
-        sea[row * width + col] = 1;
-        if (Math.max(...ys) < -0.05) continue;
+  type Node = ReturnType<typeof node>;
+  const tri = (a: Node, b: Node, c: Node) => g.ground(a.p, b.p, c.p, a.s, b.s, c.s);
+  const axis: number[] = [];
+  for (let t = -extent - 1056; t <= extent + 1056; t += Math.abs(t + 0.5) < extent + 224 ? 16 : 32) axis.push(t);
+  for (let i = 1; i < axis.length; i++)
+    for (let j = 1; j < axis.length; j++) {
+      const [x0, x1, z0, z1] = [axis[i - 1]!, axis[i]!, axis[j - 1]!, axis[j]!];
+      if (inside(x0, z0) && inside(x1, z1)) continue;
+      const corners = [node(x0, z0), node(x1, z0), node(x0, z1), node(x1, z1)] as const;
+      const [a, b, c, d] = corners;
+      const under = corners.map((v) => v.p[1]);
+      if (Math.min(...under) < 0) {
+        // A hand under the survey's own water, as a sheet of its own steps finer along the edge.
+        const lap = (v: number, far: number) => (Math.abs(v) === extent ? v - Math.sign(far - v) * 0.25 : v);
+        sheet(g, lap(x0, x1), lap(z0, z1), lap(x1, x0), lap(z1, z0), under);
+        if (Math.max(...under) < -0.05) continue;
       }
-      g.ground(a.p, b.p, c.p, a.s, b.s, c.s);
-      g.ground(b.p, c.p, d.p, b.s, c.s, d.s);
-    }
-
-  for (let k = 0; k < sea.length; k++)
-    if (sea[k]) {
-      const x = origin + (k % width) * span,
-        z = origin + Math.floor(k / width) * span;
-      g.quad([x, 0, z], [x, 0, z + span], [x + span, 0, z + span], [x + span, 0, z], p.water);
+      const edge = ([p, q]: readonly [Node, Node]) => inside(p.p[0], p.p[2]) && inside(q.p[0], q.p[2]);
+      const seam = (
+        [
+          [a, b, c, d],
+          [c, d, a, b],
+          [a, c, b, d],
+          [b, d, a, c],
+        ] as const
+      ).find(([p, q]) => edge([p, q]));
+      if (!seam) {
+        tri(a, c, b);
+        tri(b, c, d);
+        continue;
+      }
+      const [from, to, near, far] = seam,
+        steps = 16 / step;
+      const rim = Array.from({ length: steps + 1 }, (_unused, k) =>
+        node(mix(from.p[0], to.p[0], k / steps), mix(from.p[2], to.p[2], k / steps)),
+      );
+      for (let k = 0; k < steps; k++) tri(k < steps / 2 ? near : far, rim[k]!, rim[k + 1]!);
+      tri(near, rim[steps / 2]!, far);
     }
 }

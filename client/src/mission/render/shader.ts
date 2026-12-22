@@ -194,7 +194,9 @@ const WHOLE: u32 = 15u;
  // What a plain field face is made of. FINISH in geometry.ts names these.
  let field=mode==0 && frame.front>=0.;
  let glass=field && uv.x>.5 && uv.x<1.5; let shining=field && uv.x>1.5 && uv.x<2.5;
- let ground=field && uv.x>2.5 && uv.x<3.5; let crystal=field && uv.x>3.5;
+ // Still water and lava lie at no height. Red tells how near the shore is: 1 at its edge, 0 where no ground shows.
+ let still=field && abs(world.y)<.0001;
+ let ground=field && uv.x>2.5 && uv.x<3.5 && !still; let crystal=field && uv.x>3.5;
  if(field){
    let across=cross(dpdx(world),dpdy(world));
    normal=across/max(.0000000001,length(across));
@@ -303,6 +305,16 @@ const WHOLE: u32 = 15u;
      let stain=mix(cloud(world.xz*.23),cloud(vec2f(along*.29,world.y*.11)),upright)*.63+grit*.37;
      col*=select(.84+.34*stain,.92+.17*stain,ground);
      if(ground){col=landAt(world,normal,col,uv.y,span);}
+     // What stands by lava is lit by it from below. What stands by water is wet to the reach of the surf.
+     if(!still && world.y<11.){
+       if(frame.water.r>.75){
+         let heat=exp(-max(0.,world.y)*.36)*(.78+.22*sin(skyTime*.7+world.x*.13+world.z*.09));
+         col=mix(col,col*vec3f(.5,.42,.42),1.-smoothstep(.25,1.5,world.y+.8*(grit-.5)));
+         col+=vec3f(.42,.115,.022)*heat*(.62+.5*stain);
+       }else if(ground){
+         col*=1.-.36*(1.-smoothstep(.3,.95,world.y+.7*(grit-.5)));
+       }
+     }
      if(glass||crystal){
        let look=(world-eye)/max(.001,dist);
        let bent=reflect(look,normal);
@@ -316,7 +328,7 @@ const WHOLE: u32 = 15u;
        let rim=pow(1.-min(1.,abs(dot(look,normal))),3.);
        col=select(mix(col*.82,sky*(1.-.45*front),.2+.62*rim),col*(1.+.3*stain)+pigment*(.16+.5*rim)+sky*.12*rim,crystal);
      }
-     if(abs(world.y)<.0001){
+     if(still){
        let ribbon=world.xz*vec2f(.19,.78)+vec2f(skyTime*.32,skyTime*.11);
        // Attenuate each octave at its own projected footprint, including on
        // the narrow lava ribbons. Distant highlights must not flash pixel by pixel.
@@ -336,7 +348,23 @@ const WHOLE: u32 = 15u;
        let vein=(1.-smoothstep(.015,.093+min(.04,.018*span),seam))*(1.-smoothstep(2.5,8.,span));
        let lava=mix(vec3f(.31,.068,.034),water*1.09,crust)+vec3f(.31,.52,.12)*(smoothstep(.39,.67,ripple+.24*(fault-.43))+.83*vein);
        let bands=cloud(world.xz*.038-frame.wave.xy*skyTime*.096);
-       col=select(reflected*(.69+.37*ripple+.13*bands)+crest*.116,lava,warm);
+       let shore=saturate(pigment.r); let ragged=cloud(world.xz*.61+vec2f(0.,skyTime*.04))-.5;
+       if(warm){
+         // Lava skins over where it meets cold rock. The skin splits, and the splits still burn.
+         let skin=smoothstep(.5,.86,shore+.42*ragged);
+         let split=(1.-smoothstep(.02,.07+.03*span,abs(cloud(world.xz*.83+vec2f(9.,3.))-.5)))*(1.-smoothstep(.7,2.4,span));
+         col=mix(lava,vec3f(.105,.062,.055)*(.8+.5*ripple)+vec3f(1.05,.31,.05)*split*(1.-.6*shore),skin);
+       }else{
+         // The bed shows through the shallows. Surf runs up them, thins, and draws back.
+         let shoal=shore*shore;
+         let open=reflected*(.69+.37*ripple+.13*bands)+crest*.116;
+         let run=fract(shore*2.6-skyTime*.11+.55*ragged+.7*cloud(world.xz*.045));
+         let surf=smoothstep(.62,.93,run)*(1.-smoothstep(.93,1.,run))*smoothstep(.35,.8,shore);
+         let foam=max(surf*.75,smoothstep(.88,.97,shore+.09*ragged+.03*sin(skyTime*.8+world.x*.11)));
+         let lace=mix(smoothstep(.3,.62,cloud(world.xz*2.7+vec2f(skyTime*.13,0.))),.6,smoothstep(.1,.5,span));
+         col=mix(open,open*1.2+vec3f(.1,.125,.09),.85*shoal);
+         col=mix(col,mix(haze,vec3f(.93),.55)*.94,foam*lace*.8);
+       }
      }else if(frame.climate==2.){
        // Sample a delayed portion of the same front so deposits last beyond a gust.
        let driftSnow=stormAt(world.xz+frame.wave.xy*204.);
@@ -370,7 +398,7 @@ const WHOLE: u32 = 15u;
        else if(mode==0){sun=min(sun,sunward(normal*sign(dot(normal,eye-world))));}
        // Only the open sky lights a shadow, so a cloud over it takes little more away.
        let sky=vec3f(.67,.71,.77)*(1.-.09*shade-.13*front);
-       if(!(frame.water.r>.75&&abs(world.y)<.0001)){col*=mix(min(vec3f(1.),sky/open),vec3f(1.),sun);}
+       if(!(frame.water.r>.75&&still)){col*=mix(min(vec3f(1.),sky/open),vec3f(1.),sun);}
    }`
        : ''
    }

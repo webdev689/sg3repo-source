@@ -19,6 +19,8 @@ test('one region of each landform holds to what every region must', () => {
   formations.forEach((shape, i) => {
     checkRegion(generateRegion(provinces[i % 6]!, 7000 + 31 * i, shape, i % 2 ? 1472 : 1024));
   });
+  // A landing ground at the foot of the city's own slope.
+  checkRegion(generateRegion(provinces[5], 21867764));
 });
 
 test('every view stands in the open, over the ground, and has a name and a note', () => {

@@ -129,34 +129,32 @@ export function shot(op: Deployment, key: string, u = 0): Camera {
       [tx, , tz] = p(6, 0.89, post.radius + 1.7);
     return look([x, Math.max(y, land(x, z) + 1.85), z], { x: tx, y: op.height(tx, tz) + 0.85, z: tz }, 0.97);
   }
-  if (kind === 'wide') {
-    // From whichever of eight sides the land hides the settlement least, for the whole of the slow move.
-    const to = op.landmarks[0]!;
-    const from = (turn: number, v: number, r = 287 * (1 - 0.26 * v)): XZ => {
+  const high = { wide: [287, 112], over: [749, 569], ridge: [480, 237], hairpin: [342, 345] }[kind];
+  if (high) {
+    // From whichever of eight sides the land hides the subject least, for the whole of the slow move.
+    const [far, lift] = high as [number, number],
+      line = op.roads[0]!.line,
+      to = {
+        wide: op.landmarks[0]!,
+        hairpin: line[Math.floor(line.length * 0.52)]!,
+      }[kind] ?? { x: 0, y: land(0, 0), z: 0 };
+    const from = (turn: number, v: number, r = far * (1 - 0.26 * v)): XZ => {
       const a = 0.2 + v * 0.65 + (turn * Math.PI) / 4;
       return { x: to.x + Math.sin(a) * r, z: to.z + Math.cos(a) * r };
     };
     const rise = (turn: number) => {
       let steep = 0;
       for (const v of [0, 0.5, 1])
-        for (let r = to.radius + 20; r < 287; r += 12) {
+        for (let r = far * 0.3; r < far; r += 12) {
           const p = from(turn, v, r);
           steep = Math.max(steep, (land(p.x, p.z) - to.y) / r);
         }
       return steep;
     };
     const side = [0, 1, 2, 3, 4, 5, 6, 7].reduce((a, b) => (rise(b) < rise(a) ? b : a)),
-      { x, z } = from(side, u);
-    return clear([x, Math.max(land(x, z) + 55, to.y + 112 * (1 - u * 0.26)), z], { ...to, y: to.y + 5 }, 0.97);
-  }
-  if (kind === 'over' || kind === 'ridge' || kind === 'hairpin') {
-    const [far, high] = ({ over: [749, 569], ridge: [480, 237], hairpin: [342, 345] } as const)[kind],
-      line = op.roads[0]!.line,
-      to = kind === 'hairpin' ? line[Math.floor(line.length * 0.52)]! : { x: 0, y: land(0, 0), z: 0 };
-    const a = 0.2 + u * 0.65,
-      d = far * (1 - 0.26 * u),
-      [x, z] = [to.x + d * Math.sin(a), to.z + d * Math.cos(a)];
-    return look([x, Math.max(land(x, z) + 55, to.y + high * (1 - u * 0.26)), z], { ...to, y: to.y + 5 }, 0.97);
+      { x, z } = from(side, u),
+      eye: Point = [x, Math.max(land(x, z) + 55, to.y + lift * (1 - u * 0.26)), z];
+    return kind === 'wide' ? clear(eye, { ...to, y: to.y + 5 }, 0.97) : look(eye, { ...to, y: to.y + 5 }, 0.97);
   }
   const place = op.landmarks.find((h) => h.kind === kind);
   if (place) {

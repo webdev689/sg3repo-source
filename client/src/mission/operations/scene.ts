@@ -6,7 +6,7 @@ import { forecast, drift } from './weather.ts';
 export { forecast } from './weather.ts';
 import { panthers, withFieldSeed } from '../field/kit.ts';
 import type { Camera, FieldG } from '../render/g.ts';
-import { backdrop, groundTile, paintField } from './ecology.ts';
+import { backdrop, earthOf, groundTile, paintField } from './ecology.ts';
 import { dressDeployment, isDeployment } from './deployments.ts';
 import type { FieldDamage } from './fieldDamage.ts';
 import { cityScene } from './cityScene.ts';
@@ -27,6 +27,7 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
     const at = (v: number) => Math.min(count - 1, Math.max(0, Math.round((v + extent) / step)));
     return paint.albedo[at(z) * count + at(x)]!;
   };
+  const earth = earthOf(op, paint);
   const escorts: number[] = [];
   let heading: number | undefined;
   const town = isRegion(op) ? op.landmarks.find((h) => h.city)?.city : undefined,
@@ -142,7 +143,7 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
       'ops-lanes',
       () => {
         op.roads.forEach((road, i) => {
-          if (!road.street) paving(g, road, op.seed, i, op, undefined, soil);
+          if (!road.street) paving(g, road, op.seed, i, op, undefined, earth);
         });
         trailMarkers(g, op, soil);
         if (isRegion(op)) {

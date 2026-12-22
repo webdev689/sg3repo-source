@@ -1,7 +1,7 @@
 import { roadside } from './roadside.ts';
 import { random, noise, step, type XZ } from './land.ts';
 import { mix, sm, flora, species } from '../field/kit.ts';
-import type { G, Point } from '../render/g.ts';
+import type { FieldG, G, Point, Soil } from '../render/g.ts';
 import type { Operation, Road } from './layout.ts';
 import { tone } from './ecology.ts';
 import { roadPainting, roadStyle, type RoadStyle } from './roadWear.ts';
@@ -23,18 +23,18 @@ function chip(g: G, at: SurfacePoint, r: () => number, x: number, t: number, siz
 }
 
 /** The ground's own colour at a place, so whatever is worn into it starts from there. */
-export type Soiled = (x: number, z: number) => number;
+type Soiled = (x: number, z: number) => number;
 
 /** Cup washboards, narrow the surviving asphalt and let loose earth carry a ragged
  * shoulder down onto the graded terrain. Keep the full width at joints and bridges. */
 export function paving(
-  g: G,
+  g: FieldG,
   road: Road,
   seed: number,
   index: number,
   op?: Operation,
   painting = roadPainting,
-  soil?: Soiled,
+  earth: (x: number, z: number) => Soil = () => ({ light: [0.4, 0.4, 0.4], slope: 0, sun: 1 }),
 ) {
   const { line, minor } = road;
   if (line.length < 2) return;
@@ -197,13 +197,23 @@ export function paving(
               g.sprite(img, px, ground - h * 0.07, pz, (h * sp.rect[2]) / sp.rect[3], h, undefined, true);
           }
         }
-        g.quad(
-          outerA,
-          a.vergePoint(x + side * (1.1 + a.distress * 0.5), true),
-          b.vergePoint(y + side * (1.1 + b.distress * 0.5), true),
-          outerB,
-          tone(c, soil?.(outerA[0], outerA[2]) ?? world.land[0], soil ? 0.88 : 0.45),
-        );
+        // Past the berm it is open ground, trodden at first. The wear is spent where it goes under the land, a little
+        // before its foot, so there the two are one colour.
+        const trodden = ([x, , z]: Point, wear: number): Soil => {
+          const own = earth(x, z),
+            lit = (k: 0 | 1 | 2) => Math.max(0, mix(own.light[k], ((c >> (16 - 8 * k)) & 255) / 255, wear));
+          return { ...own, light: [lit(0), lit(1), lit(2)] };
+        };
+        const footA = a.vergePoint(x + side * (1.1 + a.distress * 0.5), true),
+          footB = b.vergePoint(y + side * (1.1 + b.distress * 0.5), true);
+        const [bermA, bermB, bareA, bareB] = [
+          trodden(outerA, 0.38),
+          trodden(outerB, 0.38),
+          trodden(footA, -0.3),
+          trodden(footB, -0.3),
+        ];
+        g.ground(outerA, footA, outerB, bermA, bareA, bermB);
+        g.ground(footA, footB, outerB, bareA, bareB, bermB);
         // The chipped edge is in the paint itself. These loose pieces are the
         // only debris that stand above it. Avoid tiny coplanar decorative fans.
         if (active && r() < (broken ? 0.63 : loose ? 0.41 : 0.11)) {

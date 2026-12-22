@@ -313,13 +313,17 @@ export function geography(province: Province, seed: number, shape: Shape, radius
         break;
       }
       case 'Lava branches': {
+        // The banks wander off the fissures, and each flow swells and narrows on its way.
+        const u = x + 62 * (n(x, z, 118, 71) - 0.5) + 30 * (n(x, z, 47, 23) - 0.5),
+          q = z + 62 * (n(x, z, 126, 319) - 0.5) + 30 * (n(x, z, 52, 188) - 0.5);
         const d =
           Math.min(
-            Math.abs(x - fracture(z)),
-            Math.abs(z + 0.44 * x - 31 - 92 * Math.sin(x * 0.008 + shift)) * 0.86,
-            Math.abs(x + 376 + z * 0.27 + 84 * Math.sin(z * 0.006)) + (z > 60 ? z - 60 : 0),
+            Math.abs(u - fracture(q)),
+            Math.abs(q + 0.44 * u - 31 - 92 * Math.sin(u * 0.008 + shift)) * 0.86,
+            Math.hypot(u + 376 + q * 0.27 + 84 * Math.sin(q * 0.006), Math.max(0, q - 60)),
           ) +
-          f * 0.4;
+          24 * (n(x, z, 88, 447) - 0.5) +
+          f * 0.3;
         const h = 28 + 50 * a + 51 * crest + f + 34 * sm((b - 0.53) * 4);
         y = mix(-7 + 12 * sm((d - 12) / 21), h, sm((d - 25) / 104));
         break;

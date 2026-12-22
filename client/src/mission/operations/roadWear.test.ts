@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { G, Picture, Point } from '../render/g.ts';
+import type { FieldG, G, Picture, Point } from '../render/g.ts';
 import { distance } from './land.ts';
 import { paving, roadStyle, trailMarkers } from './lanes.ts';
 import { generateOperation, type Operation } from './layout.ts';
@@ -56,13 +56,16 @@ test('grain and wear are baked once with opaque texels, broad tire ruts and plan
 function mesh(region: Operation) {
   let triangles = 0;
   const pads: { a: Point; b: Point; c: Point; d: Point; uv: readonly number[]; kind: RoadStyle }[] = [];
-  const g: Pick<G, 'tile' | 'tri' | 'quad' | 'rod' | 'box' | 'sprite'> = {
+  const g: Pick<FieldG, 'ground' | 'tile' | 'tri' | 'quad' | 'rod' | 'box' | 'sprite'> = {
     tile(img, a, b, c, d, uv) {
       triangles += 2;
       if (uv && uv[0] === 0 && uv[2] === 1)
         pads.push({ a, b, c, d, uv, kind: (img as Picture & { kind: RoadStyle }).kind });
     },
     tri() {
+      triangles++;
+    },
+    ground() {
       triangles++;
     },
     quad() {
@@ -82,7 +85,7 @@ function mesh(region: Operation) {
   region.roads.forEach((road, j) => {
     const expected = roadStyle(region, road, j);
     const from = pads.length;
-    paving(g as G, road, region.seed, j, region, (_, kind) => ({ kind }) as Picture & { kind: RoadStyle });
+    paving(g as FieldG, road, region.seed, j, region, (_, kind) => ({ kind }) as Picture & { kind: RoadStyle });
     const pieces = pads.slice(from);
     assert.equal(pieces.length, road.line.length - 1 - (road.minor ? 5 : 0));
     pieces.forEach(({ a, b, c, d, kind, uv }, i) => {
@@ -154,10 +157,11 @@ test('a bridge panel has a single continuous wall on either side and piers meet 
   const island = { ...op, roads: [road], height: () => -11 };
   let walls = 0,
     shafts = 0;
-  const g: Pick<G, 'tri' | 'quad' | 'tile' | 'box' | 'sprite' | 'rod'> = {
+  const g: Pick<FieldG, 'ground' | 'tri' | 'quad' | 'tile' | 'box' | 'sprite' | 'rod'> = {
     tile() {},
     sprite() {},
     tri() {},
+    ground() {},
     rod() {},
     box(_x, y, _z, w, h, d) {
       if (w !== 1.28 || d !== 1.42) return;
@@ -172,7 +176,7 @@ test('a bridge panel has a single continuous wall on either side and piers meet 
       assert.ok(Math.abs(Math.max(...points.map((p) => p[1])) - 65.06) < 1e-10);
     },
   };
-  paving(g as G, road, 7314, 0, island, () => ({}) as Picture);
+  paving(g as FieldG, road, 7314, 0, island, () => ({}) as Picture);
   assert.equal(walls, 2 * 40);
   assert.ok(shafts >= 4);
 });

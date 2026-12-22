@@ -267,8 +267,13 @@ export function generateRegion(
     for (const { from, to, line } of place.streets) roads.push(street(gate + from, gate + to, line, y));
   }
   const outskirts = place ? roadside(place, roads, sites, landmarks, raw, seed) : [];
-  // Later pads cut into earlier ones, and a yard stands on the skirts of its city.
-  const pads = [...sites, ...landmarks.filter((h) => h.kind !== 'platform'), ...outskirts];
+  // Later pads cut into earlier ones. The city comes first, as its slopes run out under the sites and yards round it.
+  const pads = [
+    ...landmarks.filter((h) => h.city),
+    ...sites,
+    ...landmarks.filter((h) => !h.city && h.kind !== 'platform'),
+    ...outskirts,
+  ];
   const { field: open, low, high, heights, lanes } = earthworks(roads, pads, raw, radius);
   const count = radius / 2 + 1,
     reserved = new Uint8Array(count * count);

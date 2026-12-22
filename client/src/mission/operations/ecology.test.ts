@@ -102,27 +102,42 @@ test('adjacent high pass tiles retain every shared boundary vertex at opposite d
   assert.deepEqual(edge(256, true), line);
 });
 
-test('offshore water joins the large survey once per tile with no overlap', () => {
-  const op = generateRegion(provinces[3], 1942, 'Archipelago', 1472);
-  const keys = new Set<string>();
-  const batch: Pick<FieldG, 'ground' | 'quad'> = {
-    ground() {},
-    quad(a, b, c, d) {
-      const [x, y, z] = a;
-      assert.equal(y, 0);
-      assert.deepEqual(b, [x, 0, z + 128]);
-      assert.deepEqual(c, [x + 128, 0, z + 128]);
-      assert.deepEqual(d, [x + 128, 0, z]);
-      assert.equal(Math.abs((x + op.radius) % 128), 0);
-      assert.equal(Math.abs((z + op.radius) % 128), 0);
-      assert.ok(x >= op.radius || x + 128 <= -op.radius || z >= op.radius || z + 128 <= -op.radius);
-      const key = x + '/' + z;
-      assert.equal(keys.has(key), false);
-      keys.add(key);
+test('the land past the edge meets every corner of the survey, and its water covers each low cell once', () => {
+  const op = generateRegion(provinces[3], 1942, 'Archipelago', 1472),
+    { radius } = op;
+  const rim = new Set<string>(),
+    wet = new Set<string>();
+  let faces = 0;
+  const batch: Pick<FieldG, 'ground'> = {
+    ground(p, q, r) {
+      const points = [p, q, r];
+      if (points.every(([, y]) => y === 0)) {
+        const key = points.map(([x, , z]) => [x, z].join('/')).join(' ');
+        assert.ok(!wet.has(key), key);
+        assert.ok(points.some(([x, , z]) => Math.max(Math.abs(x), Math.abs(z)) > radius));
+        wet.add(key);
+        return;
+      }
+      faces++;
+      for (const [x, y, z] of points)
+        if (Math.max(Math.abs(x), Math.abs(z)) === radius) {
+          assert.equal(y, op.height(x, z));
+          rim.add([x, z].join('/'));
+        }
     },
   };
   backdrop(batch as FieldG, op, paintField(op));
-  assert.ok(keys.size > 4);
+  assert.ok(wet.size > 400);
+  assert.ok(faces < 40000, String(faces));
+  const dry = (x: number, z: number) => op.height(x, z) > 0;
+  for (let t = -radius; t <= radius; t += step)
+    for (const [x, z] of [
+      [t, radius],
+      [t, -radius],
+      [radius, t],
+      [-radius, t],
+    ] as const)
+      if (dry(x, z)) assert.ok(rim.has([x, z].join('/')), `${x}, ${z}`);
 });
 
 test('neighbouring triangles agree on the light and slope of every corner they share, across tiles', () => {
