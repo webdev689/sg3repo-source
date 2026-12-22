@@ -78,3 +78,15 @@ so a deploy that stops there leaves the game as the last one left it.
 One deploy runs at a time, and none is stopped halfway. The desktop app's release holds no lock: the next deploy
 never waits on its installers. A room keeps nothing, so a deploy empties every room and its
 players join again.
+
+## Getting the players' saves back
+
+Cloudflare keeps the history of each D1 database by itself (its Time Travel): any minute of the last 7 days on the
+Workers Free plan, or 30 on the Paid one. A restore puts the whole of `stargrim-accounts` back to that minute, so every
+account, commander and save made since is lost: only the owner decides on one, and nobody has tried one yet.
+
+1. `npx wrangler d1 time-travel info stargrim-accounts --timestamp <time>` finds the minute, such as
+   `2026-12-22T18:00:00Z`.
+2. `npx wrangler d1 time-travel restore stargrim-accounts --timestamp <time>` goes back to it.
+
+It is no copy elsewhere: a database deleted, or a Cloudflare account lost, takes its history with it.
