@@ -125,6 +125,62 @@
     "mono": true,
     "gain": -9.2
   },
+  "freesound/court.buy": {
+    "freesound": 847341,
+    "name": "coin-011",
+    "author": "ilyaShevelev",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/ilyaShevelev/sounds/847341/",
+    "cut": [
+      0.0,
+      0.23
+    ],
+    "mono": true,
+    "gain": 5.7
+  },
+  "freesound/court.refuse": {
+    "freesound": 581604,
+    "name": "Beep error 2",
+    "author": "SamsterBirdies",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/SamsterBirdies/sounds/581604/",
+    "cut": [
+      0.0,
+      0.18
+    ],
+    "mono": true,
+    "gain": -7.9
+  },
+  "freesound/court.step": {
+    "freesound": 521590,
+    "name": "Hiking Boot Footsteps on Stone",
+    "author": "Fission9",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Fission9/sounds/521590/",
+    "cut": [
+      0.09,
+      0.35
+    ],
+    "mono": true,
+    "gain": 0.4
+  },
+  "freesound/court.ward": {
+    "freesound": 876011,
+    "name": "Starry_UI_Click_64",
+    "author": "SignatureSoundsOrg",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/SignatureSoundsOrg/sounds/876011/",
+    "cut": [
+      0.0,
+      0.6
+    ],
+    "mono": true,
+    "gain": -12.6
+  },
   "freesound/damage": {
     "freesound": 348242,
     "name": "PUNCH-BOXING-03.wav",
@@ -208,6 +264,76 @@
     ],
     "mono": true,
     "gain": 19.5
+  },
+  "freesound/fight.defeat": {
+    "freesound": 636880,
+    "name": "Impact 1b",
+    "author": "MathewHenry",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/MathewHenry/sounds/636880/",
+    "cut": [
+      0.0,
+      2.5
+    ],
+    "mono": true,
+    "gain": -12.5
+  },
+  "freesound/fight.near": {
+    "freesound": 789222,
+    "name": "Fly-by whiz SFX (subsonic)",
+    "author": "modusmogulus",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/modusmogulus/sounds/789222/",
+    "cut": [
+      0.03,
+      0.4
+    ],
+    "mono": true,
+    "gain": -11.1
+  },
+  "freesound/fight.pick": {
+    "freesound": 829014,
+    "name": "vg_select.wav",
+    "author": "Mihacappy",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Mihacappy/sounds/829014/",
+    "cut": [
+      0.0,
+      0.25
+    ],
+    "mono": true,
+    "gain": -1.0
+  },
+  "freesound/fight.ready": {
+    "freesound": 881267,
+    "name": "Weapon Power On Ready",
+    "author": "Qvantor",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Qvantor/sounds/881267/",
+    "cut": [
+      0.0,
+      0.8
+    ],
+    "mono": true,
+    "gain": -3.9
+  },
+  "freesound/foe.bulwarkStep": {
+    "freesound": 813056,
+    "name": "Big robot footstep",
+    "author": "AudioPapkin",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/AudioPapkin/sounds/813056/",
+    "cut": [
+      0.57,
+      1.0
+    ],
+    "mono": true,
+    "gain": -15.2
   },
   "freesound/glass": {
     "freesound": 560768,
@@ -476,6 +602,90 @@
     ],
     "mono": true,
     "gain": -1.5
+  },
+  "freesound/loot.land": {
+    "freesound": 743234,
+    "name": "Dropping Metal Item",
+    "author": "qubodup",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/qubodup/sounds/743234/",
+    "cut": [
+      0.0,
+      0.55
+    ],
+    "mono": true,
+    "gain": -3.2
+  },
+  "freesound/menu.close": {
+    "freesound": 886118,
+    "name": "Hologram Panel Close - Optical Phase",
+    "author": "oddwaveaudio",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/oddwaveaudio/sounds/886118/",
+    "cut": [
+      0.0,
+      0.4
+    ],
+    "mono": true,
+    "gain": 2.5
+  },
+  "freesound/menu.move": {
+    "freesound": 886114,
+    "name": "Futuristic HUD Hover Tick - Clean Minimal",
+    "author": "oddwaveaudio",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/oddwaveaudio/sounds/886114/",
+    "cut": [
+      0.0,
+      0.06
+    ],
+    "mono": true,
+    "gain": 1.9
+  },
+  "freesound/menu.open": {
+    "freesound": 886117,
+    "name": "Hologram Panel Open - Optical Phase",
+    "author": "oddwaveaudio",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/oddwaveaudio/sounds/886117/",
+    "cut": [
+      0.0,
+      0.4
+    ],
+    "mono": true,
+    "gain": 0.1
+  },
+  "freesound/menu.wear": {
+    "freesound": 493505,
+    "name": "Clothes Rustling Movement 13_22",
+    "author": "Joao_Janz",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/493505/",
+    "cut": [
+      0.05,
+      0.55
+    ],
+    "mono": true,
+    "gain": 17.4
+  },
+  "freesound/move.crouch": {
+    "freesound": 777852,
+    "name": "Plastic_Backpack_Medium_Movement_01",
+    "author": "BlondPanda",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/BlondPanda/sounds/777852/",
+    "cut": [
+      0.02,
+      0.22
+    ],
+    "mono": true,
+    "gain": -5.0
   },
   "freesound/pain": {
     "freesound": 416839,

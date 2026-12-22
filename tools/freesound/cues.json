@@ -495,7 +495,12 @@
       "use": "Interface: recovery",
       "query": "singing bowl",
       "seconds": [1, 12],
-      "skip": [346116, 407479, 562292, 876169, 879787]
+      "picked": 841989,
+      "cut": [0.36, 0.7],
+      "mono": true,
+      "pace": 0.3,
+      "fade": 1.2,
+      "gain": 14.9
     },
     {
       "id": "shimmer",
@@ -1179,26 +1184,6 @@
       "gain": 0.4
     },
     {
-      "id": "court.open",
-      "use": "Silent now, Sol Court: a desk or a market stall opens",
-      "query": "menu open",
-      "seconds": [0.1, 2],
-      "picked": 886117,
-      "cut": [0.0, 0.4],
-      "mono": true,
-      "gain": 0.1
-    },
-    {
-      "id": "court.close",
-      "use": "Silent now, Sol Court: a desk or a market stall closes",
-      "query": "menu close",
-      "seconds": [0.1, 2],
-      "picked": 886118,
-      "cut": [0.0, 0.4],
-      "mono": true,
-      "gain": 2.5
-    },
-    {
       "id": "court.buy",
       "use": "Silent now, Sol Court: something is bought",
       "query": "coins",
@@ -1262,7 +1247,7 @@
     },
     {
       "id": "menu.open",
-      "use": "Silent now, menus: the pause menu opens",
+      "use": "Silent now, menus: the pause menu, a desk or a market stall opens",
       "query": "interface open",
       "seconds": [0.1, 2],
       "picked": 886117,
@@ -1272,7 +1257,7 @@
     },
     {
       "id": "menu.close",
-      "use": "Silent now, menus: the pause menu closes",
+      "use": "Silent now, menus: the pause menu, a desk or a market stall closes",
       "query": "interface close",
       "seconds": [0.1, 2],
       "picked": 886118,
@@ -1312,14 +1297,13 @@
     },
     {
       "id": "fight.low",
-      "use": "Silent now, fights: health stays low, a loop",
+      "use": "Silent now, fights: health is low, one heartbeat",
       "query": "heartbeat",
       "seconds": [1, 20],
       "picked": 688735,
-      "cut": [0, 4.948],
+      "cut": [0, 0.6],
       "mono": true,
-      "gain": -9.8,
-      "loop": 0.05
+      "gain": -13.1
     },
     {
       "id": "fight.defeat",

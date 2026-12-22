@@ -63,7 +63,8 @@ Each is the owner's to change.
 | Soldiers use the player's own steps, on metal and on dust, placed where they stand | They walk the same floors, and no candidate fits both |
 | The last search gave the rescue's debris real shifting rubble, the hold to travel a soft swell, husks a dragging step and skitterlings tapping nails | Each is the nearest in weight and length to its moment |
 | The wire snapping, the nest and the Marshal's cylinder stay code-made | Three searches found nothing that fits |
-| Recovery is searched once more, for a singing bowl | The owner wants it low and calm; nothing found is |
+| Recovery is one soft strike of a singing bowl, slowed until it rings near 230 Hz | The owner wants it low and calm; every bowl and chime found rang higher than the sound it replaces |
+| Low health is one heartbeat, played again and again while health is low | It stops at once when health comes back, where a loop would run on |
 | The heavy strike's weird sound is its falling whistle, from about 560 Hz to 200 Hz before the blow | All four makers' takes have it, and the cut the owner kept does not |
 | Claude judged by measurement, spectrogram and each maker's own notes | Claude cannot hear them, so the owner's ear settles each before it ships |
 | 74 sounds are searched: 5 of the v3 mix, 15 of the wreck's contacts, 4 in the dialogue, the open air over Raum, the transmat beam, 5 of the bodies, 4 of the rescue, 7 of the Honorblade, 20 guns and 12 reload parts | These are the synthesised sounds the game plays. The v3 mix's credits name its own; the armory's match a synthesised take sample for sample or share its peaks |
