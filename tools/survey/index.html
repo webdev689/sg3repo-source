@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#11191b" />
+    <title>Stargrim Operations R5</title>
+    <style>
+      /*FONTS*/
+      :root {
+        --accent: #ffbf65;
+        --green: #94dfd3;
+        --ink: #0d1518;
+        --text: #f7efdd;
+        --line: #fff5df32;
+        --gray: #bcc4bf;
+        --margin: clamp(12px, 2.5vw, 38px);
+        --top: 64px;
+        --foot: 66px;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--ink);
+        color: var(--text);
+        font: 15px Space;
+        user-select: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+        font-weight: normal;
+      }
+      h1,
+      h2,
+      #logo {
+        font-family: Barlow;
+        text-transform: uppercase;
+        line-height: 0.98;
+      }
+      button,
+      select,
+      input {
+        font: 12px DM;
+        letter-spacing: 0.04em;
+        color: inherit;
+        color-scheme: dark;
+        border-radius: 2px;
+        border: 1px solid var(--line);
+        background: #121c1ff2;
+        padding: 0 12px;
+        min-height: 40px;
+        cursor: pointer;
+      }
+      button,
+      select,
+      small,
+      .meta {
+        text-transform: uppercase;
+      }
+      :focus-visible {
+        outline: 2px solid var(--green);
+        outline-offset: 2px;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--green);
+        color: var(--green);
+      }
+      button:disabled {
+        opacity: 0.43;
+        cursor: default;
+      }
+      button.on {
+        background: var(--green);
+        color: #0a2021;
+        border-color: transparent;
+      }
+      footer button {
+        white-space: nowrap;
+      }
+      button.fire {
+        background: var(--accent);
+        color: #141a1d;
+        border-color: var(--accent);
+      }
+      small,
+      .meta {
+        font: 12px DM;
+        letter-spacing: 0.06em;
+      }
+      .meta {
+        color: var(--accent);
+      }
+      .meta b {
+        color: var(--gray);
+        font-weight: normal;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      header,
+      footer {
+        position: absolute;
+        z-index: 5;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0 var(--margin);
+      }
+      header {
+        top: 0;
+        height: var(--top);
+        background: linear-gradient(#0c171bf5, #0b151be8);
+        border-bottom: 1px solid var(--line);
+      }
+      footer {
+        bottom: 0;
+        height: var(--foot);
+        border-top: 1px solid var(--line);
+      }
+      #logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 22px;
+        letter-spacing: 0.08em;
+      }
+      #logo svg {
+        color: var(--accent);
+      }
+      #logo small {
+        color: var(--green);
+      }
+      #seed {
+        width: 104px;
+        text-align: center;
+        font-size: 14px;
+      }
+      #world {
+        color: var(--accent);
+      }
+
+      #field,
+      #render,
+      #shade {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #render {
+        touch-action: none;
+        cursor: grab;
+      }
+      #shade {
+        pointer-events: none;
+        background: linear-gradient(#0a151987 5%, transparent 24%, transparent 62%, #071114ad 84%, #071114fa);
+      }
+      #loading {
+        position: absolute;
+        top: 48%;
+        width: 100%;
+        text-align: center;
+        pointer-events: none;
+      }
+      #where {
+        position: absolute;
+        top: calc(var(--top) + 16px);
+        left: var(--margin);
+        display: grid;
+        gap: 10px;
+        justify-items: start;
+        max-width: 56vw;
+      }
+      #where small,
+      #sky small,
+      #caption {
+        text-shadow: 0 1px 5px #000;
+      }
+      #tools .row {
+        flex-wrap: wrap;
+        margin-bottom: 7px;
+      }
+      #tools button {
+        min-height: 36px;
+      }
+      #sky {
+        position: absolute;
+        top: calc(var(--top) + 14px);
+        right: var(--margin);
+        display: grid;
+        gap: 7px;
+        justify-items: end;
+        text-align: right;
+      }
+      #caption {
+        position: absolute;
+        bottom: calc(var(--foot) + 16px);
+        left: var(--margin);
+        max-width: min(62vw, 620px);
+        pointer-events: none;
+      }
+      #caption h1 {
+        font-size: clamp(32px, 4.8vw, 76px);
+        margin: 4px 0 7px;
+      }
+      #caption p {
+        line-height: 1.4;
+        max-width: 530px;
+      }
+      #slide {
+        display: block;
+        width: min(44vw, 340px);
+        margin-top: 8px;
+        padding: 0;
+        accent-color: var(--accent);
+        pointer-events: auto;
+        touch-action: none;
+      }
+      #mini {
+        position: absolute;
+        bottom: calc(var(--foot) + 16px);
+        right: var(--margin);
+        width: clamp(84px, 15vw, 196px);
+        border: 1px solid #fff7cb78;
+        cursor: pointer;
+      }
+      #sight {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        color: #fff0c9;
+        pointer-events: none;
+        filter: drop-shadow(0 1px 2px #17120b);
+      }
+      #pad {
+        display: none;
+        position: absolute;
+        bottom: calc(var(--foot) + 22px);
+        left: 26px;
+        width: 108px;
+        height: 108px;
+        border: 1px solid #ffffff50;
+        border-radius: 50%;
+        background: #121c1f66;
+        touch-action: none;
+      }
+      #stick {
+        position: absolute;
+        left: 36px;
+        top: 36px;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 1px solid #ffeacc9c;
+        background: #e3ebdd50;
+      }
+      #view {
+        max-width: 32vw;
+        min-width: 12em;
+      }
+      #how {
+        color: var(--gray);
+      }
+      #reveal {
+        position: absolute;
+        right: 14px;
+        bottom: 14px;
+        z-index: 7;
+        opacity: 0.7;
+      }
+
+      body.free #pad {
+        display: block;
+      }
+      body.free #caption > *,
+      body.cinema :is(header, footer, #where, #mini, #sky, #caption, #shade, #pad, #sight) {
+        display: none;
+      }
+
+      #survey {
+        position: absolute;
+        inset: var(--top) 0 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(335px, 33vw, 520px);
+      }
+      #sheet {
+        display: grid;
+        place-items: center;
+        min-height: 0;
+        padding: 14px;
+      }
+      #map {
+        aspect-ratio: 1;
+        width: min(100%, calc(100dvh - var(--top) - 28px));
+        cursor: crosshair;
+        touch-action: manipulation;
+      }
+      #brief {
+        border-left: 1px solid var(--line);
+        padding: clamp(14px, 2vw, 32px);
+        overflow-y: auto;
+        background: #111b1e;
+        scrollbar-color: #486563 #0e1518;
+      }
+      #brief h2 {
+        font-size: clamp(31px, 3.3vw, 56px);
+        margin: 7px 0 12px;
+      }
+      #brief p {
+        font-size: 14px;
+        line-height: 1.45;
+        color: #cbd1c9;
+      }
+      #brief hr {
+        border: 0;
+        border-top: 1px solid var(--line);
+        margin: 16px 0;
+      }
+      #brief .row {
+        margin: 10px 0;
+      }
+      #brief .row > * {
+        flex: 1;
+        min-width: 0;
+      }
+      #brief .row > .slim {
+        flex: 0 0 auto;
+        width: 74px;
+      }
+      #brief .wide {
+        width: 100%;
+        margin-top: 10px;
+        color: var(--green);
+      }
+      .note {
+        font: 12px/1.5 DM;
+        color: var(--gray);
+        margin-top: 7px;
+      }
+      #total {
+        display: flex;
+        justify-content: space-between;
+        font: 17px DM;
+        margin: 14px 0 6px;
+      }
+      #profile {
+        width: 100%;
+        height: 54px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .grid button {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 6px 9px;
+        text-align: left;
+        text-transform: none;
+        letter-spacing: 0;
+      }
+      .grid i {
+        font-style: normal;
+        color: var(--accent);
+        min-width: 13px;
+      }
+      .grid button.on i {
+        color: inherit;
+      }
+
+      @media (max-width: 970px) {
+        #how,
+        #logo small {
+          display: none;
+        }
+        #survey {
+          grid-template-columns: minmax(0, 1fr) 335px;
+        }
+      }
+      @media (max-height: 580px) and (orientation: landscape) {
+        :root {
+          --top: 50px;
+          --foot: 50px;
+        }
+        button,
+        select,
+        input,
+        #tools button {
+          min-height: 34px;
+        }
+        #caption p,
+        #logo span {
+          display: none;
+        }
+        #caption {
+          bottom: calc(var(--foot) + 8px);
+        }
+      }
+      @media (orientation: portrait) {
+        :root {
+          --top: 104px;
+          --foot: 104px;
+        }
+        header,
+        footer {
+          flex-wrap: wrap;
+          align-content: center;
+        }
+        header > .row:nth-child(2) {
+          order: 3;
+          width: 100%;
+        }
+        footer > .row {
+          width: 100%;
+        }
+        #world,
+        #view,
+        footer .row:last-child button {
+          flex: 1;
+          max-width: none;
+        }
+        #survey {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: auto minmax(0, 1fr);
+        }
+        #sheet {
+          padding: 8px;
+        }
+        #map {
+          width: min(100%, 48dvh);
+        }
+        #brief {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+        #sky {
+          max-width: 42vw;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div id="logo">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M2 24 16 3l14 21M7 26l9-14 9 14M12 28l4-6 4 6" />
+        </svg>
+        <span>Operations</span><small>Stargrim / R5</small>
+      </div>
+      <div class="row">
+        <select id="world" aria-label="World"></select>
+        <input id="seed" inputmode="numeric" maxlength="9" aria-label="Region seed" />
+        <button id="new" aria-label="New region">New</button>
+      </div>
+      <div class="row"><button id="toField">3D field</button><button id="toMap">Map</button></div>
+    </header>
+
+    <main id="field" hidden>
+      <canvas id="render"></canvas>
+      <div id="shade"></div>
+      <div id="where">
+        <small id="location"></small>
+        <div id="tools">
+          <div class="row"><button id="test" class="fire">Test damage</button></div>
+          <div id="charges" hidden>
+            <div class="row">
+              <button id="blast" class="fire">Blast</button><button id="shot">Shot</button
+              ><button id="walk">Walk</button><button id="restore">Restore</button>
+            </div>
+            <small id="damage" role="status"></small>
+          </div>
+        </div>
+      </div>
+      <div id="sky">
+        <select id="weather" aria-label="Weather">
+          <option value="-1">Moving front</option>
+          <option value=".04">Clear</option>
+          <option value=".58">Gathering</option>
+          <option value=".95">Storm</option>
+        </select>
+        <small id="visibility"></small>
+        <button id="hold" aria-pressed="false">Hold weather</button>
+      </div>
+      <svg id="sight" hidden width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3v7m0 12v7M3 16h7m12 0h7" stroke="currentColor" stroke-width="2" />
+        <circle cx="16" cy="16" r="1.6" fill="currentColor" />
+      </svg>
+      <div id="caption">
+        <span class="meta" id="sub"></span>
+        <h1 id="heading"></h1>
+        <p id="note"></p>
+        <input hidden id="slide" type="range" min="0" max="1000" aria-label="Position" />
+      </div>
+      <canvas id="mini" width="240" height="240" role="button" tabindex="0" aria-label="Open the map"></canvas>
+      <small id="loading" role="status">Preparing the land</small>
+      <div id="pad"><div id="stick"></div></div>
+      <footer>
+        <div class="row">
+          <button id="prev" aria-label="Previous viewpoint">&lt;</button>
+          <select id="view" aria-label="Viewpoint"></select>
+          <button id="next" aria-label="Next viewpoint">&gt;</button>
+        </div>
+        <small id="how">Drag to look. WASD, Q and E move. M opens the map.</small>
+        <div class="row">
+          <button id="fly">Fly</button><button id="tour">Tour</button><button id="hide">Hide UI</button>
+        </div>
+      </footer>
+    </main>
+    <button id="reveal" hidden>Show UI</button>
+
+    <main id="survey">
+      <div id="sheet"><canvas id="map" width="1024" height="1024" aria-label="Map of the region"></canvas></div>
+      <aside id="brief">
+        <p id="refused" class="meta" role="status" hidden></p>
+        <span class="meta" id="sector"></span>
+        <h2 id="shape"></h2>
+        <div class="row">
+          <select id="formation" aria-label="Landform"></select>
+          <select id="size" aria-label="Region area">
+            <option value="1024">4.19 km²</option>
+            <option value="1472">8.67 km²</option>
+          </select>
+        </div>
+        <p id="blurb"></p>
+        <p id="counts" class="note"></p>
+        <hr />
+        <div class="meta">Order <b>/ order seed</b></div>
+        <div class="row">
+          <select id="mode" aria-label="Order type"></select>
+          <input id="orderSeed" class="slim" inputmode="numeric" maxlength="5" value="1" aria-label="Order seed" />
+          <button id="reroll" class="slim" aria-label="Next order seed">+1</button>
+        </div>
+        <section id="local" hidden>
+          <p id="detail"></p>
+          <button id="focus" class="wide"></button>
+        </section>
+        <section id="journey">
+          <div class="row">
+            <button id="drive">Panther</button><button id="foot">On foot</button><button id="close"></button>
+          </div>
+          <div id="total"><span id="far"></span><span id="climb"></span></div>
+          <canvas id="profile" width="660" height="116"></canvas>
+          <p id="outcome" class="note"></p>
+          <button id="trace" class="wide">Fly the route</button>
+          <hr />
+          <div class="meta">Order sites <b>/ + optional</b></div>
+          <div id="sites" class="grid"></div>
+          <p id="objective" class="note"></p>
+          <button id="visit" class="wide">View the site</button>
+        </section>
+        <hr />
+        <div class="meta">Places</div>
+        <div id="places" class="grid"></div>
+        <div id="wards" class="note"></div>
+        <hr />
+        <div class="meta">Road surfaces</div>
+        <div id="surfaces" class="grid"></div>
+        <p class="note">Tap a road to drive it, a crossing to close it, or open ground to fly there.</p>
+      </aside>
+    </main>
+    <script type="module">
+      /*APP*/
+    </script>
+  </body>
+</html>

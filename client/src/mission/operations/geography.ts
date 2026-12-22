@@ -36,7 +36,7 @@ export const setting: Record<Shape, string> = {
     'A broken shelf separates the coastal road from the water. Look seaward for a loading platform beyond the headlands.',
   'Lava branches': 'Hot fissures divide the field into basalt shelves. Several flows converge under the southern road.',
   'Fallen city':
-    'Collapsed residential towers and abandoned factories interrupt the old arterial grid. Look for the red growth spreading across the housing blocks.',
+    'A walled city, empty and still standing. Red growth spreads from the scar it tore through the blocks.',
 };
 // A scaffold fixes which features the road network must connect. A local frame rotates
 // the whole watershed. Individual junctions, bends, lot positions and grades follow the seed.

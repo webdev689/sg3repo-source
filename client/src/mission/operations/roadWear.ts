@@ -3,7 +3,7 @@
 // broken shoulders, verge growth and scree are individual to each stretch.
 import { rgba, sm } from '../field/kit.ts';
 import type { Picture } from '../render/g.ts';
-import { tone } from './ecology.ts';
+import { tone, trodden } from './ecology.ts';
 import { noise, random } from './land.ts';
 import type { Operation, Road } from './layout.ts';
 import type { Province } from './provinces.ts';
@@ -55,10 +55,12 @@ export function paintStrip(world: Province, style: RoadStyle, pixels: Uint8Clamp
   const seed = (world.land[2] ^ world.land[0]) + style.length * 831;
   const rand = random(seed),
     field = noise(seed + 779);
-  const loam = tone(world.land[0], wet ? 0x694e38 : 0x966f47, 0.62, wet ? 0.88 : 1);
+  const loam = tone(world.land[0], trodden(world.id), 0.6, wet ? 0.88 : 1);
+  // Wheels press the same earth darker. Only rain turns it to mud.
+  const packed = wet && mud ? 0x251f1b : mud ? tone(loam, 0x242327, 0.66) : 0x242327;
   const stone = tone(world.land[4], 0xa19886, 0.54);
   const bed = mud ? loam : gravel ? tone(loam, stone, 0.58) : worn ? 0x575653 : deck ? 0x535453 : 0x454648;
-  const shoulder = ice ? 0x9aafb8 : tone(loam, stone, gravel ? 0.52 : 0.17);
+  const shoulder = ice ? 0x9aafb8 : tone(loam, stone, gravel ? 0.3 : 0.1);
   // Paint traffic lines, rain-filled holes and repair edges into the substrate.
   // A separate sloped quad over a warped road panel can cut through the opposite
   // triangle of the panel, even if each of its vertices clears the ground.
@@ -121,11 +123,11 @@ export function paintStrip(world: Province, style: RoadStyle, pixels: Uint8Clamp
       colour = tone(colour, shoulder, rim * (deck ? 0.14 : 0.77));
       const factor = 0.89 + 0.2 * hard + (fine - 0.5) * 0.14 + grain * (loose ? 0.29 : 0.16) + (wash - 0.5) * 0.16;
       const scar = pressed * (mud ? 0.72 : gravel ? 0.38 : worn ? 0.19 : 0.16);
-      colour = tone(colour, wet && mud ? 0x251f1b : 0x242327, scar, factor);
+      colour = tone(colour, packed, scar, factor);
       if (loose && track < 8 && track > 6) colour = tone(colour, stone, pressed * 0.52);
       if (loose && pressed > 0.48) {
         const tread = Math.floor(y + Math.abs(drift) * 0.66) % 9;
-        if (tread <= 1) colour = tone(colour, 0x181d1e, mud ? 0.39 : 0.15);
+        if (tread <= 1) colour = tone(colour, 0x181d1e, wet && mud ? 0.39 : 0.15);
         if (tread === 2) colour = tone(colour, stone, mud ? 0.17 : 0.06);
         if (mud && track < 5 && trough > 0.6) colour = tone(colour, 0x251c13, 0.33);
       }

@@ -23,6 +23,7 @@
     "tools/sound/fingerprint.ts",
     "tools/sound/moments.ts",
     "tools/sound/*.test.ts",
+    "tools/survey/build.ts",
     "vite.config.ts",
     "eslint.config.js",
     "server/bot/application.ts"

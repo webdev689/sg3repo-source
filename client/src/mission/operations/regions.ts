@@ -148,17 +148,17 @@ function roadside(
         [25, 80],
       ] as const) {
         const along = { x: gate.x + ux * out, z: gate.z + uz * out },
-          reach = radius + 13;
+          reach = radius + 16;
         const x = along.x - uz * s * reach,
           z = along.z + ux * s * reach;
         const y = far.reduce((a, b) => (distance(a, along) < distance(b, along) ? a : b)).y;
         // Floors at two heights need the bank between them that `earthworks` lays.
         const near = (p: XZ & { y: number }, size: number) =>
-          distance(p, { x, z }) < radius + size + (Math.abs(p.y - y) < 1.5 ? 12 : 36);
+          distance(p, { x, z }) < radius + size + (Math.abs(p.y - y) < 0.02 ? 12 : 33);
         if (
           raw(x, z) < 1 ||
           Math.abs(raw(x, z) - y) > 26 ||
-          far.some((p) => distance(p, { x, z }) < radius + 9) ||
+          far.some((p) => distance(p, { x, z }) < radius + 14) ||
           sites.some((p) => near(p, 28)) ||
           land.some((p) => !p.city && near(p, p.radius)) ||
           yards.some((p) => near(p, p.radius))

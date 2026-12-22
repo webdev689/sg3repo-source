@@ -54,7 +54,7 @@ export function paving(
   const r = random(seedId),
     n = noise(seedId);
   const sheet = painting(world, style);
-  const verge = painting(world, 'Gravel');
+  const verge = mud ? sheet : painting(world, 'Gravel');
   const wild = random(seedId ^ 0xd1bf47ac);
   const edge = minor ? 3.5 : 5;
   const aggregate = tone(world.land[4], 0x908374, 0.53);
@@ -199,10 +199,10 @@ export function paving(
         }
         g.quad(
           outerA,
-          a.vergePoint(x + side * (0.62 + a.distress * 0.39), true),
-          b.vergePoint(y + side * (0.62 + b.distress * 0.39), true),
+          a.vergePoint(x + side * (1.1 + a.distress * 0.5), true),
+          b.vergePoint(y + side * (1.1 + b.distress * 0.5), true),
           outerB,
-          tone(c, soil?.(outerA[0], outerA[2]) ?? world.land[0], soil ? 0.7 : 0.45),
+          tone(c, soil?.(outerA[0], outerA[2]) ?? world.land[0], soil ? 0.88 : 0.45),
         );
         // The chipped edge is in the paint itself. These loose pieces are the
         // only debris that stand above it. Avoid tiny coplanar decorative fans.

@@ -10,6 +10,10 @@
     "client/src/page/**/*.test.ts",
     "client/src/platform/**/*.test.ts",
     "site/panel/*.test.ts",
-    "site/panel/*ForTests.ts"
+    "site/panel/*ForTests.ts",
+    "tools/survey/regionCheck.ts",
+    "tools/survey/sweep.ts",
+    "tools/survey/*.test.ts",
+    "tools/survey/*.check.ts"
   ]
 }

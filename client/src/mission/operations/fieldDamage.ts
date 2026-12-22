@@ -199,9 +199,10 @@ export class FieldDamage {
       return false;
     if (op.sites.some((s) => Math.hypot(s.x - x, s.z - z) < 37)) return false;
     if (op.landmarks.some((s) => gapTo(s, x, z) < (s.city ? 1 : 3))) return false;
+    if (op.outskirts.some((s) => gapTo(s, x, z) < 3)) return false;
     return true;
   }
-  fire(cam: Camera, dir: Point, action: Strike, time: number) {
+  fire(cam: Pick<Camera, 'x' | 'y' | 'z'>, dir: Point, action: Strike, time: number) {
     const origin: Point = [cam.x, cam.y, cam.z];
     const point = (n: number): Point => [cam.x + dir[0] * n, cam.y + dir[1] * n, cam.z + dir[2] * n];
     const clear = (n: number) => {
