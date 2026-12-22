@@ -56,10 +56,11 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
     },
   } as unknown as GPUDevice;
   const paint = [0.25, 0.32, 0.33];
-  const draw = await gpuRenderer(device, 'bgra8unorm', { x: 12, y: 8, w: 432, h: 192 }, paint);
+  const draw = await gpuRenderer(device, 'bgra8unorm', { x: 12, y: 8, w: 432, h: 192 });
   const passage = { name: 'Bulkhead', zone: 'passage', slot: 'fixed', tier: 0, first: 0, count: 9 };
   const scene = joinedDeck({
     ext: false,
+    paint,
     buffer: new ArrayBuffer(20 * 12),
     texture: { width: 1, height: 1, data: new Uint8ClampedArray(4) } as ImageData,
     groups: [{ ...passage, zone: 'command', first: 9, count: 3 }, passage],

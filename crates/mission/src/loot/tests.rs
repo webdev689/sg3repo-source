@@ -235,6 +235,7 @@ fn the_fletcher_pass_preserves_dorset_casualties_but_does_not_pay_for_them() {
     }
     assert_eq!(pass.kills, 10);
     assert_eq!(pass.kills, strike.kills);
+    assert_eq!((pass.unconfirmed_kills, strike.unconfirmed_kills), (0, 10));
     assert!(pass.host.iter().all(|foe| foe.hp == 0. && foe.down_at.is_some()));
     assert!(pass.loot.drops.is_empty());
     assert!(!strike.loot.drops.is_empty());
@@ -251,4 +252,30 @@ fn all_sixty_eight_dorset_slots_keep_their_pre_relay_rolls() {
             assert_eq!(payout(Enemy::Soldier), payout(old), "{name} at slot {slot}");
         }
     }
+}
+
+#[test]
+fn a_field_save_and_retry_never_double_credit_the_same_mission_encounter() {
+    let mut run = campaign(Step::Breach);
+    let mut intro = crate::profile::Intro::new(321);
+    intro.rack = Some(1);
+    run.profile.intro = Some(intro);
+    run.profile.armory = crate::armory::Loadout::new(Gun::Dorset, 1, 0);
+    run.profile.rescue_done = true;
+    run.kill(0);
+    run.kill(0);
+    run.save();
+    assert_eq!(run.unconfirmed_kills, 1);
+    assert_eq!(run.saved.as_ref().unwrap().intro.as_ref().unwrap().kills, 0);
+
+    run.dead = true;
+    run.act(&Act::Retry { flip_damage: false });
+    assert_eq!(run.unconfirmed_kills, 0);
+    run.kill(0);
+    run.checkpoint(Step::Survivors);
+    run.checkpoint(Step::Survivors);
+    let file = run.saved.clone().unwrap();
+    assert_eq!(file.intro.as_ref().unwrap().kills, 1);
+    run.mount(file, Step::Survivors);
+    assert_eq!(run.profile.intro.unwrap().kills, 1);
 }

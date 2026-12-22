@@ -204,6 +204,8 @@ pub struct Enemy {
     pub(crate) stagger: Option<f64>,
     /// Aim, cover and burst timing belong to the firing soldier, in both the room and the client.
     pub rifle: Option<crate::faction::Rifle>,
+    /// A ranged Husk keeps the same target, loot and wound rules as its host.
+    pub flicker: Option<crate::flicker::Flicker>,
     pub fallout: crate::casualty::Aftermath,
     pub kind: Kind,
     pub x: f64,

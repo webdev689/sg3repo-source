@@ -90,6 +90,10 @@ fn act_json(act: &Act) -> String {
         Act::Steel => "\"steel\"".into(),
         Act::Pause => "\"pause\"".into(),
         Act::Account { alias } => named("account", format!("\"{}\"", alias.replace('\\', "\\\\").replace('"', "\\\""))),
+        Act::Commission { name, livery } => {
+            let escaped = name.replace('\\', "\\\\").replace('"', "\\\"");
+            named("commission", format!(r#"{{"name":"{escaped}","livery":{livery}}}"#))
+        }
         Act::Look { look } => {
             let parts: Vec<String> =
                 LOOK_OPTIONS.iter().zip(look).map(|((key, _), part)| format!("\"{key}\":{part}")).collect();

@@ -71,7 +71,7 @@ interface Pane {
   h: number;
 }
 
-export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat, pane: Pane, paint: readonly number[]) {
+export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat, pane: Pane) {
   const module = device.createShaderModule({ code: BRIDGE_SHADER });
   const targets = [{ format }, { format }];
   const depth = { format: 'depth24plus' as const };
@@ -102,7 +102,6 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     worldAtlas(device),
   ]);
   const data = new Float32Array(32 + bodies * 8);
-  data.set(paint, 28 + bodies * 8);
   const uniform = device.createBuffer({
     size: data.byteLength,
     usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination,
@@ -123,6 +122,7 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     pass: GPURenderPassEncoder,
     view: Float32Array,
     chart: GPUTexture,
+    paint: readonly number[],
     time: number,
     planet: string,
   ) {
@@ -148,6 +148,7 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
       observed = planet;
     }
     data[24] = time;
+    data.set(paint, 28 + bodies * 8);
     device.queue.writeBuffer(uniform, 0, data);
     pass.setPipeline(room);
     pass.setVertexBuffer(0, geometry);

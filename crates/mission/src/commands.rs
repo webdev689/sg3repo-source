@@ -122,7 +122,7 @@ impl Run {
         // The practice range hands out frags while the heavy weapon's drop is offered or waits to be taken.
         let valid = self.stage.frags || self.profile.drill && (self.stage.heavy || self.stage.heavy_landed);
         valid
-            && self.gun.is_some()
+            && (self.gun.is_some() || self.rack_closed())
             && !self.blade.active()
             && !self.paused
             && !self.dead

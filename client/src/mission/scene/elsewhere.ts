@@ -10,7 +10,7 @@ import { type Camera as KeelCamera, Keel as Yard } from '../keel/keel.ts';
 import type { Camera } from '../render/g.ts';
 import type { Gun, Kind } from '../run.ts';
 import { Wreck } from '../wreck/wreck.ts';
-import { bridge, profile } from './frame.ts';
+import { bridge, profile, saved } from './frame.ts';
 
 export { Crew, Raum, Wreck };
 
@@ -26,7 +26,7 @@ export const Arms = Armoury as Omit<typeof Armoury, 'guns'> & { readonly guns: R
 /** The Keel, the vessel the mission ends aboard (`src/deck.js`): its deck from the game's camera, the ship from
  *  outside, and the crossing's broadside. */
 export const Keel = {
-  show: (c: Camera, t: number) => Yard.show(c as KeelCamera, t, bridge, profile.planet),
-  cross: (t: number) => Yard.cross(t, bridge),
-  ship: (t: number) => Yard.ship(t, bridge),
+  show: (c: Camera, t: number) => Yard.show(c as KeelCamera, t, bridge, profile.planet, profile),
+  cross: (t: number) => Yard.cross(t, bridge, saved ?? undefined),
+  ship: (t: number, commission = false) => Yard.ship(t, bridge, profile, commission),
 };

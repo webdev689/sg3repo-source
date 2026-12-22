@@ -16,9 +16,14 @@ const speaker = { index: 2, name: 'Mara Solis', lines: ['The first tray.', 'A cu
 
 // Exercise the game worker's real Shell, HomeInput and HomeRoute. Only the
 // renderer stands in for the physical counter on the other end of frame.meet.
-async function visit(step: 'orbit' | 'meeting' = 'orbit', online = false, market?: EnvoyMenu['market']) {
+async function visit(step: 'orbit' | 'meeting' = 'orbit', online = false, market?: EnvoyMenu['market'], seed?: number) {
   const first = step === 'meeting';
-  const profile = fileOf({ cleared: true, save: 'orbit', alias: 'Heron' });
+  const profile = fileOf({
+    cleared: true,
+    save: 'orbit',
+    alias: 'Heron',
+    ...(seed !== undefined && { intro: { seed, livery: 1, vessel: 'Silent Horizon', commander: true, kills: 17 } }),
+  });
   const { shell, said } = shellAt(step, { paused: first, age: 10, profile }, online);
   const messages: (EnvoyMenu | null)[] = [];
   const locks: boolean[] = [];
@@ -125,6 +130,15 @@ test('the Court opens the addressed envoy for a local commander or a connected v
       assert.equal(shell.paused, step === 'meeting');
       assert.ok(home.showsHome);
     }
+  }
+});
+
+test('only a local commander can bring the recovered recruit to an envoy', async () => {
+  for (const online of [false, true]) {
+    const { draw, messages } = await visit('orbit', online, undefined, 83544);
+    draw([key('e')]);
+    assert.equal(messages[0]?.commander, 'Heron');
+    assert.deepEqual(messages[0]?.survivor, online ? undefined : { seed: 83544, points: 0, kills: 17 });
   }
 });
 

@@ -1,0 +1,49 @@
+// The room saves one seed. Opening a menu or re-entering a checkpoint must
+// never draw from a fresh pool, nor write a hire to the local recruit desk.
+import { starfarerLook } from './portrait/config.ts';
+import { style, type Field } from './portrait/look.ts';
+import { openingRecruit } from './recruitRoster.ts';
+import { starfarerRecord, type Starfarer } from './starfarer.ts';
+
+interface Pilot {
+  readonly alias: string;
+  readonly look: Readonly<Record<Field, number>>;
+  readonly intro?: { readonly seed: number; readonly kills?: number };
+  readonly soldierServicePoints?: number;
+  readonly practice?: boolean;
+  readonly drill?: boolean;
+}
+
+interface FieldIdentity {
+  readonly name: string;
+  readonly call: string;
+  readonly look: Pilot['look'];
+  readonly soldier: Starfarer | null;
+}
+
+// Several render passes need the same member each frame. The room can send
+// a fresh profile object at every tick, so cache by identity, not reference.
+let last: { seed: number; owner: string; points: number; identity: FieldIdentity } | undefined;
+
+export function fieldIdentity(profile: Pilot): FieldIdentity {
+  const { intro, alias, look, soldierServicePoints: points = 0 } = profile;
+  if (!intro || !alias || profile.practice || profile.drill) return { name: alias, call: alias, look, soldier: null };
+  const { seed, kills = 0 } = intro;
+  if (last && last.seed === seed && last.owner === alias && last.points === points && last.identity.soldier) {
+    // The room can roll the tally back on a retry. Leave existing pause snapshots intact.
+    const soldier = last.identity.soldier;
+    if (soldier.kills !== kills) last.identity = { ...last.identity, soldier: { ...soldier, kills } };
+    return last.identity;
+  }
+  const recruit = openingRecruit(alias, { seed, points, kills });
+  const soldier = starfarerRecord(recruit, alias);
+  if (!soldier) throw Error('Invalid opening Starfarer.');
+  const identity = {
+    name: soldier.name,
+    call: soldier.call,
+    look: style(starfarerLook(soldier.seed, soldier.faction)),
+    soldier,
+  };
+  last = { seed, owner: alias, points, identity };
+  return identity;
+}

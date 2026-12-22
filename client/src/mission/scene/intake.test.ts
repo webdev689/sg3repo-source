@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Run } from '../run.ts';
+import { setFrame, type Frame } from './frame.ts';
+import { intakeGuide } from './intake.ts';
+import { REF_SCREEN, screenOf } from './screen.ts';
+import { spot, touchButtons } from './touch.ts';
+
+const left = { foundry: 'Jovian', weapon: 'Horizon', variant: 0, sight: 1, x: -2.92, z: 298.2 } as const;
+const right = { foundry: 'Crimson', weapon: 'Rouge', variant: 5, sight: 2, x: 2.92, z: 294.2 } as const;
+const open = { broken: 1.8, near: 0, taken: -1, slots: [left, right], supply: { x: -1.65, z: 304 } };
+const stock = { ...open, broken: -1, near: -1, slots: [] };
+
+function field() {
+  return {
+    step: 'search',
+    rack: stock,
+    age: 80,
+    p: { x: 0, z: 306 },
+    ammo: {},
+    sites: [],
+    gun: null,
+    frags: 0,
+    action: 'idle',
+    frag: null,
+  } as unknown as Run;
+}
+
+test('the held optic and room-selected mount are named even when a different mount is closer', () => {
+  const run = field();
+  for (const [touch, pad, key] of [
+    [true, false, 'Use'],
+    [false, true, 'A'],
+    [false, false, 'E'],
+  ] as const) {
+    run.rack = open;
+    assert.equal(intakeGuide(run, touch, pad)?.action, key + '   Take Horizon · RIFLE · Red dot');
+    run.rack = { ...open, near: 1 };
+    const guide = intakeGuide(run, touch, pad)!;
+    assert.equal(guide.action, key + '   Take Rouge · SNIPER · Ruby 2.25×');
+    assert.equal(guide.x, right.x);
+    assert.equal(guide.z, right.z);
+  }
+  run.rack = { ...open, near: -1 };
+  assert.match(intakeGuide(run, false, false)!.action, /face a weapon/);
+});
+
+test('the touch case auto-issues, a stocked grenade enables Throw and only facing a reachable weapon enables Use', () => {
+  for (const screen of [
+    REF_SCREEN,
+    screenOf({ width: 844, height: 390, ratio: 1, safe: [0, 31, 12, 31] }),
+    screenOf({ width: 1024, height: 768, ratio: 1 }),
+    screenOf({ width: 2560, height: 1080, ratio: 1 }),
+  ]) {
+    const run = field();
+    const controls = () => {
+      setFrame({ run, profile: { tags: 0 }, screen } as unknown as Frame);
+      const buttons = touchButtons();
+      const actions = buttons.filter((b) => b[4] === 'e' || b[4] === 'g');
+      for (const b of actions) {
+        const [x, y] = spot(b);
+        assert.ok(x - b[3] > 0 && x + b[3] < screen.width && y - b[3] > 0 && y + b[3] < screen.height);
+        for (const other of buttons) {
+          if (other === b) continue;
+          const [u, v] = spot(other);
+          assert.ok(Math.hypot(x - u, y - v) > b[3] + other[3] + 8);
+        }
+      }
+      return actions.map((b) => b[0]);
+    };
+    assert.deepEqual(controls(), []);
+    run.frags = 1;
+    assert.deepEqual(controls(), ['THROW']);
+    assert.equal(intakeGuide(run, true, false)?.action, 'Throw a frag at the weld.');
+    run.frags = 0;
+    run.rack = { ...open, near: -1 };
+    assert.deepEqual(controls(), []);
+    run.rack = open;
+    assert.deepEqual(controls(), ['USE']);
+    delete run.rack;
+    assert.deepEqual(controls(), ['USE']);
+  }
+});

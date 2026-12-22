@@ -36,11 +36,34 @@ export type Step =
   | 'strafe'
   | 'extract'
   | 'transit'
+  | 'commission'
+  | 'boarding'
   | 'meeting'
   | 'orbit';
 
 /** A gun: the four a history issues, and the heavy one the beacon brings. */
 export type Gun = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset' | 'Gatling';
+
+/** New expeditions keep the deployed soldier separate from the account and its commander. */
+export interface IntroFile {
+  readonly seed: number;
+  readonly vessel: string;
+  readonly livery: number;
+  readonly commander: boolean;
+  readonly kills?: number;
+  /** An opened intake without a weapon choice resumes on the near side of the weld. */
+  readonly intakeOpen?: true;
+  readonly rack?: number;
+}
+
+/** Only revealed wall mounts cross the simulation boundary. */
+export interface RackState {
+  readonly broken: number;
+  readonly supply: { x: number; z: number };
+  readonly slots: readonly { foundry: Gun; variant: number; sight: number; weapon: string; x: number; z: number }[];
+  readonly near: number;
+  readonly taken: number;
+}
 
 /** A part of the pilot's look, each a choice by its number. */
 export type LookPart = 'face' | 'skin' | 'hair' | 'beard' | 'color' | 'headset' | 'outfit';
@@ -55,6 +78,7 @@ export interface MissionOptions {
 /** The pilot's file, as the reference saves it. `practice`, `drill` and `steel` are on a practice file only, which is
  *  never kept; `vaultFrags` once the vault is reached. */
 export interface MissionFile {
+  readonly intro?: IntroFile;
   readonly rescueDone?: true;
   /** Points on the deployed soldier’s service record. Legacy recruits start at zero. */
   readonly soldierServicePoints?: number;
@@ -113,6 +137,7 @@ export type MissionAct =
   | { readonly account: string }
   | { readonly look: Readonly<Record<LookPart, number>> }
   | { readonly wardrobe: { readonly outfit: number; readonly headset: number } }
+  | { readonly commission: { readonly name: string; readonly livery: number } }
   | { readonly history: { readonly origin: number; readonly path: number } }
   | { readonly editLook: { readonly origin: number; readonly path: number } }
   | { readonly retry: boolean }
@@ -215,8 +240,24 @@ export interface SoldierState {
   downYaw?: number | null;
 }
 
+// The room clips both the tell and the live beam. Coordinates are world points, including deck height.
+export interface FlickerState {
+  state: 'listen' | 'idle' | 'walk' | 'charge' | 'fire' | 'shift' | 'recover' | 'stun' | 'death';
+  tick: number;
+  ready?: number;
+  yaw: number;
+  locked: boolean;
+  demo: boolean;
+  invulnerable: boolean;
+  burst: boolean;
+  backing: boolean;
+  ray?: [number, number, number];
+  shift?: { from: [number, number, number]; to: [number, number, number] };
+}
+
 /** An enemy, as logic.js keeps it. */
 export interface MissionEnemy extends SoldierState {
+  readonly flicker?: FlickerState;
   readonly wounds?: readonly { readonly born: number; readonly j: number }[];
   readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier';
   readonly x: number;
@@ -254,6 +295,7 @@ export interface RescueState {
 }
 
 export interface MissionState {
+  readonly rack?: RackState;
   readonly blade?: BladeState;
   readonly armory?: ArmoryState;
   readonly rescue?: RescueState | null;

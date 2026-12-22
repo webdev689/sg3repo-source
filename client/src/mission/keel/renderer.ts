@@ -15,6 +15,10 @@ export interface Ship {
   groups: readonly Group[];
   buffer: ArrayBuffer;
   texture: ImageData;
+  /** The livery's paint, red, green and blue from 0 to 1. */
+  paint: readonly number[];
+  /** Changed material slots, including the two-pixel gutter. Consumed on upload. */
+  updates?: readonly { x: number; y: number; image: ImageData }[];
 }
 
 /** Draws `scene` from `cam`, fitted out as `state`, into `target`, at the target's size. */
@@ -52,7 +56,6 @@ export async function gpuRenderer(
   device: GPUDevice,
   format: GPUTextureFormat,
   pane: Slot,
-  paint: readonly number[],
   stamps = unstamped,
 ): Promise<Draw> {
   const covered = (shader: GPUShaderModule, entryPoint: string, target: GPUTextureFormat) =>
@@ -76,7 +79,7 @@ export async function gpuRenderer(
     covered(reduce, 'reduce', COLOUR),
     covered(gaussian, 'blur', COLOUR),
     covered(composite, 'finish', format),
-    prepareBridge(device, COLOUR, pane, paint),
+    prepareBridge(device, COLOUR, pane),
   ]);
   const nearest = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest' });
   const filtered = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
@@ -113,17 +116,21 @@ export async function gpuRenderer(
       const plain = bind(scenePass, { buffer: plainView }, atlas.createView(), nearest);
       item = { vbo, atlas, image: scene.texture, plain };
       cache.set(scene.buffer, item);
-      upload(item);
+      upload(item.atlas, scene.texture);
     } else if (item.image !== scene.texture) {
       item.image = scene.texture;
-      upload(item);
+      upload(item.atlas, scene.texture);
+    }
+    if (scene.updates) {
+      for (const { x, y, image } of scene.updates) upload(item.atlas, image, x, y);
+      delete scene.updates;
     }
     return item;
   }
-  function upload({ atlas, image }: Held) {
+  function upload(atlas: GPUTexture, image: ImageData, x = 0, y = 0) {
     // The first row in the byte stream is the top row of the atlas.
     const { width, height, data } = image;
-    device.queue.writeTexture({ texture: atlas }, data, { bytesPerRow: width * 4 }, { width, height });
+    device.queue.writeTexture({ texture: atlas, origin: [x, y] }, data, { bytesPerRow: width * 4 }, { width, height });
   }
 
   let targets: Targets | null = null;
@@ -188,6 +195,7 @@ export async function gpuRenderer(
         depthStoreOp: 'discard',
       },
     });
+    if (cam.preview) run.setViewport(0, h / 4, w / 2, h / 2, 0, 1);
     run.setPipeline(scenePass);
     run.setVertexBuffer(0, item.vbo);
     run.setBindGroup(0, item.plain);
@@ -196,7 +204,7 @@ export async function gpuRenderer(
       if (culled(g, cam, w / h)) continue;
       run.draw(g.count, 1, g.first);
     }
-    if (!scene.ext && cam.orbit) bridge(run, view, item.atlas, cam.orbit.time, cam.orbit.planet);
+    if (!scene.ext && cam.orbit) bridge(run, view, item.atlas, scene.paint, cam.orbit.time, cam.orbit.planet);
     run.end();
     pass(encoder, ping, down, targets.reduce);
     pass(encoder, pong, blur, targets.across);

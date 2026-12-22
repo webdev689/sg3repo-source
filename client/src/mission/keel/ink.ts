@@ -6,7 +6,7 @@ export const newCanvas = (w: number, h: number): OffscreenCanvas => new Offscree
 
 /** The 2D context of `canvas`, which paints pictures the GPU then draws. */
 export function paper(canvas: OffscreenCanvas): OffscreenCanvasRenderingContext2D {
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw Error('This browser cannot paint the Keel on a canvas');
   return ctx;
 }

@@ -1,12 +1,13 @@
 //! The field loadout from Armory v13 R5. A profile keeps its selected frame and sight. Ammunition and the
-//! firing clock belong to the current deployment. The introductory pickup still uses its mission tuning until
-//! a loadout is explicitly fitted. The Gatling remains a separate orbital weapon.
+//! firing clock belong to the current deployment. Wreck racks issue these same loadouts. Legacy pickups keep
+//! their mission tuning until a loadout is explicitly fitted. The Gatling remains a separate orbital weapon.
 use crate::json::{Value, Writer};
 use crate::parts::Action;
 use crate::run::Run;
 use crate::tables::{Arms, Gun};
 
 pub(crate) mod handling;
+mod rack;
 #[cfg(test)]
 mod tests;
 
@@ -69,15 +70,22 @@ pub struct Loadout {
 }
 
 impl Loadout {
+    fn sight_count(foundry: Gun, variant: u32) -> u32 {
+        match variant {
+            0..=3 | 6..=7 => 3,
+            4..=5 if foundry == Gun::Crimson => 3, // Rouge has the long optic in its third slot.
+            4..=5 => 4,
+            8..=9 => 1,
+            _ => 0,
+        }
+    }
+
     pub(crate) fn new(foundry: Gun, variant: u32, sight: u32) -> Option<Self> {
-        let last = match variant {
-            0..=3 | 6..=7 => 2,
-            4..=5 if foundry == Gun::Crimson => 2, // Rouge has the long optic in its third slot.
-            4..=5 => 3,
-            8..=9 => 0,
-            _ => return None,
-        };
-        (foundry != Gun::Gatling && sight <= last).then_some(Self { foundry, variant, sight })
+        (foundry != Gun::Gatling && sight < Self::sight_count(foundry, variant)).then_some(Self {
+            foundry,
+            variant,
+            sight,
+        })
     }
 
     pub(crate) fn read(raw: &Value, starter: Option<Gun>) -> Option<Self> {

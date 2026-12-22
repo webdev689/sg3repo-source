@@ -60,6 +60,8 @@ export const envoyStyle = `
 #envoy .evManifest b{color:var(--text);font-size:1.14em;letter-spacing:0}
 #envoy .evManifest>div{display:flex;align-items:stretch;gap:.26em;width:21%;height:.84em}
 #envoy .evManifest i{background:#233748;border:1px solid #4a6174;flex:1;transform:skew(-16deg)}
+#envoy #evMember{gap:.46em;padding:0 .65em;min-height:2.7em;flex:none;color:var(--ice);border-color:#638997;text-transform:uppercase}
+#envoy .evManifest:has(#evMember){padding-block:.26em}
 #envoy .evManifest i.filled{background:var(--ice);border-color:var(--ice)}
 #envoy .evFunds{display:flex;align-items:center;gap:.5em;margin-left:auto}
 #envoy .evFunds svg{width:1.46em;height:1.46em}

@@ -51,6 +51,7 @@ export function ship(
   ramps: Run['ramps'],
   furthestZ = 430,
   bridge = 0,
+  lockers = false,
 ) {
   const camera = g.cam.z;
   ducts(g, t, steady, furthestZ);
@@ -66,7 +67,7 @@ export function ship(
   }
   if (camera < 337 && camera > 249) {
     const intake = room(g, 300);
-    intake.cache('intake', () => passage(intake, -16, 2));
+    intake.cache('intake', () => passage(intake, -16, 2, lockers), lockers ? 'lockers' : 'gallery');
     live(intake, t, -16, 2, steady);
   }
   for (const archive of [false, true]) {

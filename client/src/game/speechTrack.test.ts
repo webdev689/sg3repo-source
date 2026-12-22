@@ -7,6 +7,7 @@ import type { ScoreCommand } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
 import { recordingLog } from './menuState.ts';
 import { SpeechTrack } from './speechTrack.ts';
+import { fileOf, runAt, shellAt } from './shellForTests.ts';
 
 function listen(keyRadio?: () => void) {
   const sent: Extract<ScoreCommand, { kind: 'blurb' }>[] = [];
@@ -216,5 +217,28 @@ test('the wrist preserves live instructions at their real offset, without a seco
     read(step, 55, fields);
     assert.equal(sent.length, 4);
     assert.equal(sent.at(-1)?.line, null);
+  }
+});
+
+test('the live channel and in-person handoff speak one recruit name without leaking the previous officer or hull', () => {
+  for (const step of ['radio', 'meeting'] as const) {
+    const aboard = step === 'meeting';
+    const intro = { seed: 83544, vessel: aboard ? 'Silent Horizon' : '', livery: 1, commander: aboard };
+    const profile = fileOf({ intro, alias: 'Kestrel', tags: 7 });
+    const { shell, score, said, clear } = shellAt(step, { profile, age: 0, t: 8 });
+    clear();
+    const run = runAt(step, { profile, age: 1, t: 9 });
+    const old = 'Venn · Kestrel, this is Iron Vow.';
+    for (let frame = 0; frame < 2; frame++) shell.stepped(run, [{ kind: 'announce', text: old }]);
+    const captions = said.filter((entry) => entry.kind === 'announce');
+    const lines = score.filter((entry) => entry.kind === 'blurb');
+    assert.equal(captions.length, 1);
+    assert.equal(lines.length, 1);
+    const line = lines[0]!.line!;
+    assert.equal(line.channel, aboard ? 'near' : 'radio');
+    assert.equal(line.alias, 'Patch');
+    assert.match(line.text, /Patch/);
+    assert.doesNotMatch(line.text, /Venn|Kestrel|Iron Vow/);
+    assert.equal(captions[0]!.text, 'Commander · ' + line.text);
   }
 });

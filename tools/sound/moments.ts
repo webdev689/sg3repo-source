@@ -19,7 +19,7 @@ export interface Moment {
 }
 
 const cue = (name: string): Told => ({ kind: 'cue', name });
-const effect = (voice: string): Told => ({ kind: 'fx', voice, pan: 0 });
+const effect = (voice: string, pan = 0): Told => ({ kind: 'fx', voice, pan });
 /** `voice` every `gap` seconds from `from` up to `to`. */
 const every = (voice: string, from: number, to: number, gap: number): [number, Told][] =>
   [...Array(Math.ceil((to - from) / gap)).keys()].map((index) => [
@@ -40,6 +40,25 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   vault: { seconds: 45, at: [[0, cue('release')]] },
   bridge: { seconds: 45, at: [[0, cue('arrival')]] },
   sky: { seconds: 45, at: [[0, cue('sky')]] },
+  // The gallery's specimen shot: listen for 39 ticks, aim for 69, fire for 41, then shift. Interrupt the next
+  // charge under gunfire while there is still time to stop the lock at tick 52.
+  flicker: {
+    seconds: 10,
+    at: [
+      [0, cue('hunt')],
+      [1, effect('flickerIdle', 0.55)],
+      [1.65, effect('flickerCharge', 0.55)],
+      [2.8, effect('flickerFire', 0.55)],
+      [1 + 149 / 60, effect('flickerShift', 0.55)],
+      [4.4, effect('flickerCharge', -0.37)],
+      ...every('plasma', 4.5, 5.2, 0.32),
+      [4.5, effect('flickerHurt', -0.37)],
+      [4.82, effect('flickerHurt', -0.37)],
+      [5.14, effect('flickerStun', -0.37)],
+      [6, effect('plasma')],
+      [6, effect('flickerDeath', -0.37)],
+    ],
+  },
   fight: {
     seconds: 20,
     at: [
@@ -100,4 +119,5 @@ export const EFFECTS = [
   'lock', 'looseGlass', 'nestRustle', 'plasma', 'reloadCrimson', 'reloadDorset', 'reloadGatling', 'reloadJovian',
   'reloadSaturnian', 'ricochet', 'rise', 'roar', 'rupture', 'scrape', 'skitter', 'step', 'supply', 'tag1',
   'tag2', 'tag3', 'throw', 'transmat', 'trauma', 'ventEast', 'ventWest', 'weak', 'wireSnap',
+  'flickerIdle', 'flickerCharge', 'flickerFire', 'flickerShift', 'flickerHurt', 'flickerStun', 'flickerDeath',
 ] as const;

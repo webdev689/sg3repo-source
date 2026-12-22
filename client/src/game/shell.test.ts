@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spot, touchButtons } from '../mission/scene/touch.ts';
+import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { inMission, pauseContext } from '../platform/missionAccess.ts';
 import type { MissionAct } from '../rules/mission.ts';
 import { controls, hear } from './controls.ts';
@@ -60,7 +61,7 @@ test("the run's hooks: a sound with a voice plays, the crossing's end pauses the
   assert.equal(shell.route, 'complete');
   assert.deepEqual(said.at(-1), {
     kind: 'menu',
-    menu: { kind: 'complete', tags: 0, practice: false },
+    menu: { kind: 'complete', tags: 0, vesselName: 'Iron Vow', practice: false },
     prefs: PREFS,
   });
 });
@@ -157,6 +158,37 @@ test('Escape pauses at once, lets the pointer go and opens the pause menu; Escap
   assert.deepEqual(shell.take(), { acts: ['pause'] });
   shell.stepped(runAt('search', { paused: true }), []);
   assert.equal(shell.paused, true, 'the run took the pause');
+});
+
+test('field pause cannot edit an unrevealed commander, commission early or replace the deployed soldier', () => {
+  const intro = { seed: 742, vessel: '', livery: 0, commander: false };
+  const profile = fileOf({ intro });
+  const deployed = shellAt('breach', { profile, context: 'deployment' }, false);
+  deployed.shell.togglePause();
+  const team = deployed.said.at(-1);
+  assert.ok(team?.kind === 'menu' && team.menu?.kind === 'paused');
+  assert.equal(team.menu.soldier, fieldIdentity(profile).soldier);
+  assert.equal(team.menu.commanderLook, undefined);
+  const { shell, said, asked } = shellAt('breach', { profile }, false);
+  shell.togglePause();
+  const view = said.at(-1);
+  assert.ok(view?.kind === 'menu' && view.menu?.kind === 'paused');
+  assert.equal(view.menu.anonymous, true);
+  assert.ok(!view.menu.canDress);
+  assert.equal(view.menu.soldier, undefined, 'the intro pauses on Settings alone');
+  assert.equal(view.menu.commanderLook, undefined);
+  const frames = asked.length;
+  shell.choose({ kind: 'turnCommander', direction: 1 });
+  shell.choose({ kind: 'look', look: { ...LOOK, hair: 0 } });
+  shell.choose({ kind: 'wardrobe', outfit: 2, headset: 3 });
+  shell.choose({ kind: 'history', origin: 0, path: 0 });
+  shell.choose({ kind: 'editLook' });
+  shell.choose({ kind: 'confirmLook' });
+  shell.choose({ kind: 'confirmHistory' });
+  shell.choose({ kind: 'commission', name: 'Early', livery: 0 });
+  assert.equal(asked.length, frames);
+  assert.deepEqual(shell.profile, profile);
+  assert.deepEqual(shell.take(), { acts: ['pause'] });
 });
 
 test('the paused Commander changes outfits without changing the identity, pose or deployment', () => {
@@ -451,11 +483,63 @@ test("the account form's entry: refused, the accounts' words go back; taken, the
   assert.deepEqual(asked, ['register Kestrel', 'signIn Kestrel', 'rejoin']);
 });
 
+test('only the commissioning form previews hull colors and commits a single valid registry entry', () => {
+  const intro = { seed: 742, vessel: '', livery: 0, commander: false };
+  const profile = fileOf({ intro });
+  const { shell, said } = shellAt('transit', { profile });
+  shell.choose({ kind: 'commission', name: 'Early', livery: 1 });
+  shell.stepped(runAt('commission', { profile }), [scene('commission', 'transit')]);
+  assert.deepEqual(said.at(-1), {
+    kind: 'menu',
+    menu: { kind: 'commission', recruit: fieldIdentity(profile).name, name: 'Iron Vow', livery: 0 },
+    prefs: PREFS,
+  });
+  shell.choose({ kind: 'livery', vessel: 'Night Watch', livery: 2 });
+  shell.choose({ kind: 'livery', vessel: 'Night Watch', livery: 4 });
+  assert.equal(shell.profile?.intro?.livery, 2);
+  assert.equal(shell.profile?.intro?.vessel, 'Night Watch');
+  assert.deepEqual(shell.run?.profile.intro, intro);
+  shell.choose({ kind: 'commission', name: '<script>', livery: 2 });
+  shell.choose({ kind: 'commission', name: 'Night Watch', livery: -1 });
+  shell.choose({ kind: 'commission', name: 'Night Watch', livery: 2 });
+  assert.deepEqual(shell.take(), { acts: [{ commission: { name: 'Night Watch', livery: 2 } }] });
+  assert.equal(shell.run?.profile.intro?.vessel, '');
+  const home = fileOf({ intro: { ...intro, vessel: 'Night Watch', livery: 2 } });
+  shell.stepped(runAt('boarding', { profile: home }), [scene('boarding', 'commission')]);
+  assert.equal(shell.route, '');
+  shell.choose({ kind: 'livery', vessel: 'Night Watch', livery: 1 });
+  assert.equal(shell.profile?.intro?.livery, 2);
+  shell.stepped(runAt('create', { profile: home }), [scene('create', 'boarding')]);
+  const appearance = said.at(-1);
+  assert.ok(appearance?.kind === 'menu' && appearance.menu?.kind === 'create');
+  assert.equal(appearance.menu.alias, profile.alias);
+  assert.equal(appearance.menu.vesselName, 'Night Watch');
+  shell.stepped(runAt('history', { profile: home }), [scene('history', 'create')]);
+  assert.deepEqual(said.at(-1), {
+    kind: 'menu',
+    menu: { kind: 'history', alias: profile.alias, origin: 4, path: 1, vesselName: 'Night Watch' },
+    prefs: PREFS,
+  });
+  shell.choose({ kind: 'history', origin: 8, path: 5 });
+  shell.choose({ kind: 'editLook' });
+  assert.deepEqual(shell.take(), { acts: [{ editLook: { origin: 8, path: 5 } }] });
+  assert.equal(shell.profile?.starter, 'Crimson');
+});
+
+test('the old wreck record keeps its weapon issue for a campaign predating the registry', () => {
+  const { shell, said } = shellAt('eyes');
+  shell.stepped(runAt('history'), [scene('history', 'eyes')]);
+  const view = said.at(-1);
+  assert.ok(view?.kind === 'menu' && view.menu?.kind === 'history');
+  assert.equal(view.menu.vesselName, undefined);
+  assert.equal(view.menu.issue?.[1]?.name, 'Claret');
+});
+
 test("the forms' changes are kept until they are confirmed, and confirmed as acts", () => {
   const { shell } = shellAt('history');
   shell.choose({ kind: 'history', origin: 2, path: 3 });
   assert.equal(shell.profile?.origin, 2);
-  shell.choose({ kind: 'resumeSearch' });
+  shell.choose({ kind: 'confirmHistory' });
   assert.deepEqual(shell.take(), { acts: [{ history: { origin: 2, path: 3 } }] });
   const create = shellAt('create');
   create.shell.choose({ kind: 'look', look: { ...LOOK, hair: 4 } });

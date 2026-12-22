@@ -75,7 +75,7 @@ test('the console and bridge share one world atlas and bind only a completed gla
   } as unknown as GPUDevice;
 
   const [deck, pass] = await Promise.all([
-    prepareBridge(device, 'rgba8unorm', { x: 38, y: 76, w: 432, h: 192 }, [1, 1, 1]),
+    prepareBridge(device, 'rgba8unorm', { x: 38, y: 76, w: 432, h: 192 }),
     ConquestPass.create(device, 'bgra8unorm', sprite),
   ]);
   assert.equal(files.filter((file) => file === artAt('mission/keel/worlds')).length, 1);
@@ -90,7 +90,7 @@ test('the console and bridge share one world atlas and bind only a completed gla
     format: 'bgra8unorm',
     usage: TEXTURE_USAGE.renderAttachment,
   });
-  const bridge = () => deck(frame, new Float32Array(20), pane, 0, 'Raum');
+  const bridge = () => deck(frame, new Float32Array(20), pane, [1, 1, 1], 0, 'Raum');
   const draw = (target: GPUTexture, scale: number) =>
     pass.draw(
       target,

@@ -269,7 +269,15 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
             return shell.togglePause('buffs');
         }
       }
-      const hit = equipmentTarget(edge, x, y, gearVisible(run, run.profile.drill), !!run.gun, secondary, field);
+      const hit = equipmentTarget(
+        edge,
+        x,
+        y,
+        gearVisible(run, run.profile.drill),
+        !!run.gun,
+        secondary,
+        field && stage.frags,
+      );
       if (hit) return shell.action(hit);
     }
   }

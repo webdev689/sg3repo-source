@@ -1,0 +1,336 @@
+'use strict';
+const { raster, shade, rgb, ramp, rng, add, sub, mul, unit, lerp, cross, clamp } = require('./pixel.cjs');
+const { pose, blendPose } = require('./pose.cjs');
+const { growthFor, articulate, drawArm, drawHead } = require('./growth.cjs');
+const { data, pal, ramps } = require('./wardrobe.json');
+const { PI, sin, cos, floor, round, ceil, min, max, abs, hypot, sqrt } = Math;
+const outfits = data.map((v) => v.name.toLowerCase()),
+  dirs = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
+const { deaths, cutPoints } = require('./cuts.cjs');
+const clips = {
+  charge: { frames: 23, ms: 50 },
+  fire: { frames: 14, ms: 50 },
+  recover: { frames: 19, ms: 50 },
+  shift: { frames: 10, ms: 50 },
+  stun: { frames: 18, ms: 50 },
+  listen: { frames: 44, ms: 50, loop: true },
+  idle: { frames: 36, ms: 50, loop: true },
+  walk: { frames: 20, ms: 50, loop: true, stride: 1.06, variant: 'shambler' },
+  hurt: { frames: 8, ms: 37.5, loop: false },
+  ...Object.fromEntries(
+    Object.entries(deaths).map(([id, { frames, impact }]) => [
+      id,
+      { frames, impact, ms: 50, loop: false, fatal: true, hold: frames - 1 },
+    ]),
+  ),
+};
+const weave = Object.fromEntries(Object.entries(ramps).map(([k, v]) => [k, v.map((x) => rgb(x.slice(1)))]));
+const { graphiteCloth: coal, leather, rubber, navalBlue: blue, steel, greenEnamel: green } = weave;
+const flesh = ramp('170e18 2c1220 501a26 762735 9b343c c04e4b df7960 ffa981 ffd39a');
+const pallor = ramp('19131c 331e29 573442 7c4f52 a46a60 b68675 d2a188 e1bf95');
+const wound = ramp('0a0812 1d0e1b 381020 5e1327 81192b a22431 c3383a f75345');
+const gem = ramp('200b19 400c21 631128 93162b b91a32 e3343b fd5245 ff8561 ffbb80 ffe7a5');
+const ivory = ramp('211320 4e252b 704138 9c6653 c69265 e9ba8a ffdda1 fff4c5');
+const flax = ramp('34251e 503a2b 745e46 93795b b59b7a d6bc91 eed7a7 fcebc3');
+const linen = ramp('2e251f 574030 806a4b aa8c6b cbb68e e7cfa1 f1e0b9 fff1d1');
+const plum = ramp('160d1c 2d1a29 4d2940 65324c 80405d a1536e c77583');
+const ochre = ramp('27150f 44200f 6c2f10 913710 b1661c dd902e ffc564');
+const crimson = ramp('190b11 300f15 52121c 7e1820 9b2b21 c4412f eb724d');
+const slate = ramp('151522 212134 2f3044 42415a 53506d 675d83 877da3');
+const teal = ramp('0c1820 13272e 17383f 27515a 386f75 63989a 91b9aa');
+const denim = ramp('101628 191f37 232e4b 334069 435685 606ea6 8a9ac1');
+const sage = ramp('0f181b 1b2825 24382e 394c38 536448 758161 9c9b70');
+const gear = [
+  [denim, denim, ochre],
+  [sage, leather, flax],
+  [ochre, coal, flax],
+  [linen, teal, teal],
+  [flax, leather, crimson],
+  [plum, coal, flax],
+  [leather, leather, crimson],
+  [blue, coal, weave.signalYellow],
+  [green, sage, linen],
+  [slate, coal, steel],
+];
+const blend = (a, b, t) => a + (b - a) * t;
+function grade(c, k = 0.83, r = 0.07) {
+  const a = c & 255,
+    b = (c >> 8) & 255,
+    d = (c >> 16) & 255,
+    h = (a + 2 * b + d) * 0.25;
+  return (
+    (0xff000000 |
+      round(min(255, (a + (h - a) * r) * k)) |
+      (round(min(255, (b + (h - b) * r) * k)) << 8) |
+      (round(min(255, (d + (h - d) * r) * k)) << 16)) >>>
+    0
+  );
+}
+function genotype(outfit, seed, growthSeed) {
+  const i = outfits.indexOf(outfit);
+  if (i < 0 || seed >>> 0 !== seed) throw RangeError('Expected a wardrobe id and an unsigned 32 bit seed');
+  const rand = rng((seed ^ Math.imul(i + 37, 36456171)) >>> 0);
+  const side = (i % 3 === 2 ? 1 : -1) * (seed === 1847 ? 1 : rand() < 0.5 ? 1 : -1);
+  const look = seed === 1847 ? 0 : floor(rand() * 3);
+  const pitch = 0.012 + rand() * 0.072;
+  // Preserve the v1 claw and fracture draws for every existing host ID.
+  // The retired shoulder fan used six random values per spear, except
+  // the second spear whose depth was fixed.
+  const skipped = (4 + floor(rand() * 3)) * 6 - 1;
+  for (let j = 0; j < skipped; j++) rand();
+  const growth = growthFor(outfit, seed, growthSeed);
+  return { i, side, look, seed, pitch, claw: 3 + rand() * 1.74, fracture: rand(), outfit, growth };
+}
+function make({ outfit = 'medic', seed = 1847, growthSeed } = {}) {
+  const g = genotype(outfit, seed, growthSeed),
+    { i, side } = g,
+    ward = data[i];
+  const [cloth, pants, band] = gear[i],
+    armor = i >= 6;
+  function raw(id = 'idle', d = 1, f = 0, piece = null, depth = false, from = null) {
+    const spec = clips[id];
+    if (!spec || !dirs[d] || !Number.isInteger(d) || !Number.isInteger(f) || f < 0 || f >= spec.frames)
+      throw RangeError('Invalid Flicker frame');
+    const t = f / (spec.frames - (spec.loop ? 0 : 1));
+    let body = pose(id, t, g);
+    if (from && f < 3 && !piece) {
+      // A shot can interrupt on any tick. Keep the actual last sampled pose
+      // until the shock travels up the arms. The severance is on frame three.
+      const v = f / 3;
+      body = blendPose(pose(from.id, from.t, g), body, v * v * (3 - 2 * v));
+    }
+    const cuts = spec.fatal && f >= 3 ? cutPoints(id, f, g, body) : [];
+    const m = piece ? { ...piece.base, breakage: body.breakage, heat: body.heat, cock: 0 } : body;
+    const R = raster(d, 160, 112, 80, 88, piece?.apply);
+    const { project: proj, put, limb, oval, line } = R;
+    const missing = (part, r) => cuts.find((v) => v.part === part && (r == null || v.r === r));
+    const rendering = (part, r) => piece && piece.part === part && (r == null || piece.r === r);
+    const c = cos((d * PI) / 4),
+      s = sin((d * PI) / 4),
+      { neck, head, limbs, hip, heat } = m;
+    const hot = (x) => round(255 * clamp(heat * x));
+    const clothShade = armor ? 0.97 : 0.91;
+    // Camera-facing section of a jointed limb. Fold positions are bound to
+    // the segment, never to the screen. The two ends share the same depth test.
+    function suit(a, b, r0, r1, palette, part, l) {
+      const [x, y, z] = proj(a),
+        [u, v, w] = proj(b),
+        r = max(r0, r1),
+        dx = u - x,
+        dy = v - y,
+        h = hypot(dx, dy) || 0.01;
+      const far = l.r * s > 0.2,
+        near = l.r * s < -0.3;
+      for (let Y = ceil(min(y, v) - r); Y <= floor(max(y, v) + r); Y++)
+        for (let X = ceil(min(x, u) - r); X <= floor(max(x, u) + r); X++) {
+          const along = ((X - x) * dx + (Y - y) * dy) / h,
+            k = clamp(along / h);
+          const width = blend(r0, r1, k),
+            nx = (X - x - dx * k) / width,
+            ny = (Y - y - dy * k) / width;
+          const z2 = 1 - nx * nx - ny * ny;
+          if (z2 < 0) continue;
+          const nz = sqrt(z2),
+            across = nx * (dy / h) - ny * (dx / h);
+          const j = round(12 * k),
+            a0 = abs(across),
+            e = j + round(across * l.r);
+          let tone = 1.16 + 3.72 * nz - 1.47 * nx - 1.86 * ny - (far ? 0.88 : 0) - (a0 > 0.84 ? 1.35 : 0);
+          let material = palette;
+          if (e === 4 || e === 9 || j === 11) tone -= 1.24;
+          if (e === 5 || e === 10) tone += 0.46;
+          if (part === 'thigh') {
+            if (j === 1 || j === 2) tone -= 1.31;
+            if (near && j >= 4 && j <= 8 && a0 < 0.61) {
+              if (armor) material = coal;
+              tone += j === 4 ? 0.69 : j === 5 || j === 8 ? -1.45 : 0;
+              if (a0 < 0.24 && j === 5 && armor) material = band;
+            }
+            if (l.main && e > 7 && e < 10 && across < 0.2) material = wound;
+          }
+          if (part === 'shin') {
+            if (j < 3 && armor) {
+              material = coal;
+              tone += j === 0 ? 0.8 : -0.7;
+            }
+            if (j > 6) {
+              material = armor ? rubber : leather;
+              tone -= j === 7 || j === 10 ? 1.34 : 0.78;
+            }
+            if (!l.main && e === 5 && across > 0.04) material = wound;
+          }
+          if (part === 'sleeve') {
+            if (j <= 6 && armor) {
+              tone += j === 0 || j === 6 ? -1.6 : 0.18;
+              if (j === 4 && near && a0 < 0.68) material = band;
+            }
+            if (j === 7 || j === 8) material = j === 7 ? band : coal;
+            if (l.main && k > 0.42 + across * 0.18) {
+              material = e === 6 || e === 7 ? wound : flesh;
+              tone -= 0.71;
+            }
+          }
+          if (part === 'cuff') {
+            if (armor && j > 3) material = coal;
+            if (j === 9) material = band;
+            if (!armor && (i === 4 || i === 0) && j >= 2) material = pallor;
+            if (e >= 10) material = wound;
+          }
+          const col = grade(shade(material, tone), clothShade, 0.06);
+          put(X, Y, blend(z, w, k) + nz * width, col);
+        }
+    }
+    // Short exposed humerus, femur or vertebra, with a ragged cuff.
+    function stump(p, dir, rad, seed) {
+      const pole = abs(dir[2]) > 0.86 ? [1, 0, 0] : [0, 0, 1];
+      const x = unit(cross(dir, pole)),
+        z = unit(cross(dir, x));
+      const q = (u, a, b) => add(p, add(mul(dir, u), add(mul(x, a), mul(z, b))));
+      limb(q(-1.65, 0, 0), p, rad, rad * 0.91, wound, 0.41);
+      for (let j = 0; j < 7; j++) {
+        const angle = seed + j * 2.39996,
+          h = rad * 0.68,
+          dx = cos(angle) * h,
+          dz = sin(angle) * h;
+        const u = q(-0.52, dx, dz),
+          v = q(1.18 + 0.72 * (j % 3), dx * 1.12, dz);
+        limb(u, v, 1.27, 0.52, j % 2 ? wound : flesh, 0.38);
+        if (j % 3 === 0) {
+          const end = add(v, [0.44, -1.35 - (j % 2), 0.28]);
+          line(v, end, gem[3], 0.39, 0.49);
+        }
+      }
+      limb(p, q(3.4, 0.48, 0), 1.28, 0.83, ivory, 0.31);
+      line(q(2, 0.45, 0.65), q(3.7, 0.43, 0.11), ivory[5], 0.4, 0.21);
+    }
+    for (const l of limbs) {
+      if (piece && !rendering('leg', l.r)) continue;
+      const { ankle: b, knee: k, r, socket: a, toe } = l;
+      const cut = missing('leg', r);
+      if (cut && !piece) {
+        suit(a, cut.p, 3.9, 3.59, pants, 'thigh', l);
+        stump(cut.p, unit(sub(k, a)), 3.51, r * 0.84);
+        continue;
+      }
+      suit(piece ? piece.start : a, k, 3.99, 3.29, pants, 'thigh', l);
+      if (piece) stump(piece.start, unit(sub(a, k)), 3.52, r * 0.72);
+      suit(k, b, 3.48, 2.38, pants, 'shin', l);
+      // Ball, toe and heel roll together around the animated ankle.
+      const foot = (z, y) =>
+        add(b, [r * z * 0.059, max(0.55 - b[1], y * cos(toe) - z * sin(toe)), y * sin(toe) + z * cos(toe)]);
+      const heel = foot(-1.69, -1.74),
+        ball = foot(2, -1.99),
+        tip = foot(5.06, -2.42);
+      const shoe = armor ? rubber : leather;
+      limb(foot(-1.65, -2.72), foot(4.78, -2.89), 1.55, 1.34, rubber, -0.74);
+      limb(heel, ball, 2.38, 2.29, shoe, -0.29);
+      limb(ball, tip, 2.33, 1.62, shoe, 0.06);
+      limb(b, ball, 2.43, 1.89, shoe, 0.15);
+      line(foot(0.35, 1.48), foot(2.8, 0.26), shoe[4], 0.41, 1.56);
+      if (l.main) {
+        const p = add(lerp(a, k, 0.7), [r * 0.92, 0, 3.26]);
+        limb(p, add(k, [r * 0.92, 0.33, 3.32]), 1.44, 0.68, wound, 0.04);
+        line(add(p, [0.4, -1, 0.87]), add(k, [r * 0.74, 1.18, 4.1]), gem[4], 0.42, 0, hot(0.36));
+      }
+    }
+    // Wrap eight original garment panels around an articulated spine and
+    // let a long hem follow the legs with a small delay.
+    const vein = (pts, w, offset = 0, palette = wound) => {
+      for (let j = 1; j < pts.length; j++) {
+        const a = pts[j - 1],
+          b = pts[j];
+        limb(a, b, w * (1.19 - (j / pts.length) * 0.55), w * (1 - (j / pts.length) * 0.64), palette, 0.19, offset);
+        if (j < pts.length - 1) line(a, b, shade(gem, 2 + heat * 2.9), 0.41, offset + w * 0.85, hot(0.37));
+      }
+    };
+    if (!piece) {
+      const skin = ward.body[d],
+        upper = proj(neck),
+        lower = proj(hip);
+      const dx = lower[0] - upper[0],
+        dy = lower[1] - upper[1],
+        L = max(1, hypot(dx, dy));
+      const ca = dy / L,
+        sa = dx / L,
+        vScale = max(0.44, L / 20),
+        w = max(6, hypot(c * 8.44, s * 6.54));
+      limb(neck, hip, 5.83, 5.55, cloth, -1.3, -3.03);
+      for (let y = max(0, floor(min(upper[1], lower[1]) - 13)); y <= min(111, ceil(max(upper[1], lower[1]) + 17)); y++)
+        for (
+          let x = max(0, floor(min(upper[0], lower[0]) - 16));
+          x <= min(159, ceil(max(upper[0], lower[0]) + 16));
+          x++
+        ) {
+          const j = (x - upper[0]) * sa + (y - upper[1]) * ca;
+          const row = round(23 + j / vScale),
+            q = clamp(j / (20 * vScale)),
+            hang = clamp((row - 43) / 10);
+          const u = (x - upper[0]) * ca - (y - upper[1]) * sa + (m.move ? hang * 1.63 * sin(m.angle - 0.4) : 0);
+          const col = round(u + 12);
+          if (row < 22 || row > 55 || col < 0 || col >= 25) continue;
+          const tex = pal[skin[(row - 22) * 25 + col]];
+          if (!tex) continue;
+          if (hang > 0.6 && (((col ^ g.seed) % 5 === 0 && row > 50) || (row >= 53 && col % 3 === 0))) continue;
+          const level = sqrt(max(0, 1 - (u / (w + 0.88)) ** 2));
+          const z = blend(upper[2], lower[2], q) + level * 5.1 + hang * 1.7 - 0.18 * u * s * c;
+          put(x, y, z, grade(tex, clothShade * (hang ? 0.92 : 1), 0.066));
+        }
+      // Infected shoulder, split sternum, and tendrils growing through fabric.
+      const bulge = add(limbs[side === -1 ? 0 : 1].shoulder, [0, 2, -1.35]);
+      oval(bulge, 3.41, 3.28, 3.24, wound, 0.55);
+      for (let sgn of [-1, 1]) {
+        const A = add(bulge, [side, 1, sgn * 3.83]),
+          front = sgn > 0;
+        const p = (q, x, z) => m.along(q, side * x, sgn * z);
+        vein(
+          [A, p(16, 5, 5.2), p(14, 3.31, 5.75), p(11, 3.87, 6.21), p(8, 1.58, 5.4), p(5, 2.8, 5.49), p(1, 0.98, 5.42)],
+          1.35,
+          0.14,
+        );
+        vein(
+          [p(14, 3.4, 5.77), p(15, 1.74, 5.54), p(13, -0.42, 5.8), p(14, -3.58, 5.74), p(11, -5.6, 4.12)],
+          0.85,
+          0.15,
+        );
+        vein([p(11, 3.9, 5.51), p(9, 5.72, 4.48), p(7, 6.92, 3.24)], 0.97);
+        if (!front) {
+          oval(p(13, 0.27, 5.36), 3.18, 4.1, 2.33, flesh, 0.19);
+        }
+      }
+    }
+    const growth = articulate(g.growth, m);
+    for (const l of limbs) {
+      const { r, shoulder: a, elbow: b } = l;
+      if (piece && !rendering('arm', r)) continue;
+      const cut = missing('arm', r);
+      if (cut && !piece) {
+        suit(a, cut.p, armor ? 3.83 : 3.32, 3.08, cloth, 'sleeve', l);
+        stump(cut.p, unit(sub(b, a)), 3.13, r);
+        continue;
+      }
+      suit(piece ? piece.start : a, b, armor ? 3.83 : 3.32, 2.55, cloth, 'sleeve', l);
+      if (piece) stump(piece.start, unit(sub(a, b)), 2.95, r * 2);
+      drawArm(R, m, l, growth);
+    }
+    const lost = missing('head');
+    if (lost && !piece) {
+      limb(neck, lost.p, 3.93, 3.46, wound, 0.54);
+      stump(lost.p, unit(sub(head, neck)), 3.85, side);
+    }
+    if (rendering('head') || (!piece && !lost)) {
+      if (piece) stump(piece.start, unit(sub(neck, head)), 3.08, side);
+      else limb(neck, head, 3.73, 4.24, wound, 1.15);
+      drawHead(R, m, growth);
+    }
+    const frame = R.finish();
+    if (depth) frame.depth = R.depth;
+    return {
+      ...frame,
+      bore: proj(m.bore),
+      head: proj(head),
+      hands: limbs.map((l) => proj(l.hand)),
+    };
+  }
+  return { g, raw };
+}
+module.exports = { make, genotype, clips };

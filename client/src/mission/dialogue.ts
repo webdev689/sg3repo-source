@@ -1,11 +1,13 @@
 // Client-side radio edit for The Hollow Orbit. Use the mission clock everywhere,
 // including pauses. Never feed presentation state back to the simulation or save.
+import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { caption, isDirected, spanFor } from '../platform/directions.ts';
 import { captionRows } from './captions.ts';
 import type { MissionEvent, MissionState, Step } from '../rules/mission.ts';
 import { rescueLine } from './rescueDialogue.ts';
 import { PassageDialogue } from './passageDialogue.ts';
 import { besideFallen, recorderRange, replaySite } from './records.ts';
+import { dustClears } from './scene/intake.ts';
 import { ringRadius, ringZ } from './scene/guidance.ts';
 // Performed recordings are local to the client. The room's tag records stay intact.
 export const tagLines = [
@@ -94,12 +96,24 @@ export function debrief(t: number, mask: number): Cue | null {
   return null;
 }
 
+// The channel has a voice before the player has given the commander a face.
+// On the bridge the callsign belongs to the soldier who just came through the ring.
+const expedition: Partial<Record<Step, readonly Cue[]>> = {
+  survey: [[1.85, 5.55, 'Iles', 'Command, Search Four. We found a way in.'], ...scenes.survey!.slice(1)],
+  emerge: [
+    [1.34, 3.59, 'You', 'Commander, are those ours?'],
+    [3.76, 5.98, 'Venn', 'No. Get off the ridge.'],
+  ],
+};
+
 function cinematic(run: MissionState): Line | null {
   if (run.step === 'meeting') {
+    if (run.profile.intro && run.age < 4.3)
+      return at(run, 0.36, 4, 'Venn', 'At ease, {call}. I heard you trying to bring Hale back.');
     const line = debrief(run.age, run.profile.tags);
     return line && at(run, ...line);
   }
-  const beats = scenes[run.step];
+  const beats = (run.profile?.intro && expedition[run.step]) || scenes[run.step];
   if (beats) {
     for (const [start, stop, who, message] of beats) {
       if (run.age < start) return null;
@@ -184,7 +198,7 @@ export class OrbitDialogue {
     // parsing the caption text or turning a receipt into a speaker.
     const notice =
       note?.who === 'Suit' ||
-      (note?.who === 'Visor' && (step === 'breach' || step === 'survivors' || step === 'vault'));
+      (note?.who === 'Visor' && (!!run.rack || step === 'breach' || step === 'survivors' || step === 'vault'));
     if (note?.tag && (fallen || wrist || run.dead)) this.mutedTag = note.born;
     else if (!note?.tag) this.mutedTag = -Infinity;
     if (pair) {
@@ -236,10 +250,18 @@ export class OrbitDialogue {
     } else if (step === 'search' && run.rescue && run.rescue.phase !== 'done') {
       line = rescueLine(run);
     } else if (notice && !this.pending && !this.active) {
-      line = note;
+      // The room now schedules the reveal after the smoke. Keep its original
+      // clock and yield the caption to the weapon prompt at a mount.
+      const rack = run.rack;
+      if (step === 'search' && note?.who === 'Visor' && rack && rack.broken >= 0) {
+        if (rack.near < 0 && rack.broken >= dustClears) line = note;
+      } else line = note;
     } else if (note?.tag && tagLines[note.tag - 1]) {
       if (note.born !== this.mutedTag && t >= note.born && t < note.end)
         line = { ...note, text: tagLines[note.tag - 1]! };
+    } else if (step === 'survivors' && note?.who === 'Venn' && run.host?.some((foe) => foe.flicker)) {
+      // The gallery warning follows first contact, independent of passage briefings.
+      if (t >= note.born && t < note.end) line = note;
     } else if (step === 'boss') {
       if (note) {
         const replacements: Record<string, string> = {
@@ -305,7 +327,7 @@ export class OrbitDialogue {
       this.recording = previous;
     } else if (line && isDirected(line.text)) {
       const script = line.text;
-      const alias = run.profile.alias || 'Four';
+      const alias = fieldIdentity(run.profile).call || 'Four';
       const receiptEnd = line.end;
       const end = line.born + spanFor(script, alias, receiptEnd - line.born, !!line.tag);
       line = { ...line, script, text: caption(script, alias), end };
@@ -320,7 +342,8 @@ export class OrbitDialogue {
     }
     const key = line ? [line.who, line.text, line.tag || '', Math.round(1000 * line.born)].join('/') : '';
     const label = line && (line.tag || line.who.endsWith('recorder')) ? 'Playback · ' : '';
-    const say = line && key !== this.last ? label + line.who + ' · ' + line.text : '';
+    const speaker = run.profile?.intro && line?.who === 'Venn' ? 'Commander' : line?.who;
+    const say = line && key !== this.last ? label + speaker + ' · ' + line.text : '';
     if (key) this.last = key;
     return { note: line, say };
   }
@@ -350,6 +373,7 @@ export function drawFlightLine(
   step: Step,
   who: string,
   text: string,
+  unidentified = false,
 ): boolean {
   if (step !== 'survey' && step !== 'descent' && step !== 'emerge') return false;
   ctx.font = '14px Space';
@@ -366,7 +390,8 @@ export function drawFlightLine(
   ctx.fillStyle = ink;
   ctx.fillRect(x, y, 2, height);
   ctx.font = '10px DM';
-  ctx.fillText(team[who] ?? who.toUpperCase(), x + 13, y + 14);
+  const label = unidentified && who === 'Venn' ? 'COMMANDER    /    ORBITAL LINK' : (team[who] ?? who.toUpperCase());
+  ctx.fillText(label, x + 13, y + 14);
   ctx.font = '14px Space';
   ctx.fillStyle = '#f0f6f4';
   rows.forEach((row, index) => ctx.fillText(row, x + 13, y + 33 + 18 * index));

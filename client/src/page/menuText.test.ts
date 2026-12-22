@@ -18,15 +18,10 @@ import { pauseObjective } from './introObjective.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { completeCard, defeatCard, freshPrefs, memoryOf, stampMask } from './menuText.ts';
 
-test('a history tells its family and shelter, and names the weapon it issues or a random issue', () => {
-  const gun = { name: 'Crimson Lotus', icon: 3, mag: 15, feed: 'Rounds' };
-  const told = memoryOf({ origin: 0, path: 1 }, [null, gun]);
-  assert.equal(told.issued, 'Crimson Lotus');
-  assert.equal(told.icon, 3);
-  assert.match(told.memory, /^“.+”$/);
-  assert.deepEqual(
-    { issued: memoryOf({ origin: 8, path: 0 }, [null, gun]).issued, icon: memoryOf({ origin: 8, path: 0 }, []).icon },
-    { issued: 'Random issue', icon: null },
+test('a command memory carries the family and shelter without an equipment grant', () => {
+  assert.equal(
+    memoryOf({ origin: 0, path: 1 }),
+    '“They left a space for my birthplace. It’s still blank. Crimson gave me a bunk. I took the late watch.”',
   );
 });
 
@@ -517,15 +512,14 @@ test('a changed weapon reading reaches the same bars, units and values in the ba
   }
 });
 
-test('the 54 memories stay distinct, short and compatible with the existing weapon issue', () => {
+test('the 54 memories stay distinct and short across all backgrounds', () => {
   const seen = new Set<string>();
   for (let origin = 0; origin < 9; origin++)
     for (let path = 0; path < 6; path++) {
-      const line = memoryOf({ origin, path }, []);
-      assert.ok(line.memory.length <= 126);
-      assert.doesNotMatch(line.memory, /undefined|pledge/);
-      assert.equal(line.issued, 'Random issue');
-      seen.add(line.memory);
+      const line = memoryOf({ origin, path });
+      assert.ok(line.length <= 126);
+      assert.doesNotMatch(line, /undefined|pledge/);
+      seen.add(line);
     }
   assert.equal(seen.size, 54);
 });
@@ -786,4 +780,12 @@ test('the grenade inspected in the pack keeps the size of its neighbours, never 
   assert.match(inspectItem(frag!), /class="pFrag"/);
   // An svg with no height of its own fills its box across: 80% of the panel's undefined height gives it none.
   assert.ok(pauseStyle.includes('#pause #itemInfo .pFrag{height:2.75em;width:auto}'));
+});
+
+test('an uncreated commander stays anonymous while the assigned survivor carries the active ID', () => {
+  const run = pausedAt('search', { context: 'deployment', anonymous: true, soldier: lead, fieldTeam: 'Search Four' });
+  const field = pausedCard(run, freshPrefs(false));
+  assert.match(pauseView(field, 0), /Vesper[\s\S]*data-field-actor/);
+  assert.match(pauseView(field, 1), /Commander silhouette/);
+  assert.doesNotMatch(field, /commanderActor|data-command-face|ccOpen|ccCard|Unassigned|Jovian/);
 });
