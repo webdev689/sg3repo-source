@@ -78,6 +78,7 @@ test('a wheel counted in lines or pages is turned into CSS pixels', () => {
 
 /** A pad as the browser gives it. */
 const padOf = (index: number, mapping: GamepadMappingType, timestamp: number, pressed = 0): PadSource => ({
+  connected: true,
   index,
   mapping,
   timestamp,

@@ -7,6 +7,7 @@ import type { Paused } from '../platform/messages.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import type { Menus } from './menu.ts';
 import { wireTags } from './menuForms.ts';
+import { padInUse } from './input.ts';
 import type { PanelCue } from './panelSound.ts';
 import { fieldInventory, inspectItem, type Item } from './pauseInventory.ts';
 import { shortCount } from './recovery.ts';
@@ -295,13 +296,15 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
   }
 }
 
-/** The pad's presses, frame by frame: of the first pad connected, as the reference reads it. */
+/** The presses, frame by frame, of the pad that plays the game. */
 export class PadEdges {
   private last: readonly boolean[] = [];
 
   /** Reads `pads` now: whether each button went down since the last read, or null with no pad connected. */
-  read(pads: readonly (Pick<Gamepad, 'connected' | 'buttons'> | null)[]): ((button: number) => boolean) | null {
-    const pad = pads.find((each) => each?.connected);
+  read(
+    pads: readonly (Pick<Gamepad, 'connected' | 'mapping' | 'buttons'> | null)[],
+  ): ((button: number) => boolean) | null {
+    const pad = padInUse(pads);
     if (!pad) {
       this.last = [];
       return null;
@@ -310,6 +313,11 @@ export class PadEdges {
     const last = this.last;
     this.last = now;
     return (button) => !!now[button] && !last[button];
+  }
+
+  /** Whether `button` was down at the last read. */
+  held(button: number): boolean {
+    return !!this.last[button];
   }
 }
 

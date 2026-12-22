@@ -238,8 +238,7 @@ export class Menus implements Panel {
   /** Each page frame: the pad's presses work the menu open. */
   frame(pads: readonly (Gamepad | null)[]): void {
     const tap = this.edges.read(pads);
-    const pad = pads.find((each) => each?.connected);
-    this.commanders?.frame(performance.now(), !!tap?.(DELETE_BUTTON), !!pad?.buttons[DELETE_BUTTON]?.pressed);
+    this.commanders?.frame(performance.now(), !!tap?.(DELETE_BUTTON), this.edges.held(DELETE_BUTTON));
     if (!tap || !this.route) return;
     const card = this.panel.querySelector<HTMLDialogElement>('#pause dialog[open]');
     if (card) cardPad(card, tap);
