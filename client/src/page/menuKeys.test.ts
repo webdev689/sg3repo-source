@@ -51,6 +51,7 @@ function menuOn(route: string, tab = 0) {
     panel,
     route,
     pauseTab: tab,
+    firstPauseTab: 0,
     pauseSelect: (index) => done.push(`tab ${index}`),
     back: () => done.push('back'),
     resume: () => done.push('resume'),
@@ -208,6 +209,24 @@ test('Home reaches Commander when Starfarer is unavailable outside a mission', (
   press(outside, 'Home', { target: tab });
   press(outside, 'End', { target: tab });
   assert.deepEqual(done, ['tab 1', 'tab 3']);
+});
+
+test('intro keeps input in Settings and ignores inventory shortcuts on other non-deployments', () => {
+  for (const firstPauseTab of [1, 3]) {
+    const { menu, done } = menuOn('paused', firstPauseTab);
+    const open = { ...menu, firstPauseTab };
+    press(open, 'I');
+    if (firstPauseTab === 3) {
+      press(open, 'q');
+      press(open, 'E');
+      for (const key of [4, 5]) menuPad(open, (button) => button === key);
+    }
+    assert.deepEqual(done, []);
+    press(open, 'Escape');
+    press(open, 'p');
+    menuPad(open, (button) => button === 9);
+    assert.deepEqual(done, ['resume', 'resume', 'back']);
+  }
 });
 
 test('Escape goes back from the history and the erasing, and does nothing in the other menus', () => {

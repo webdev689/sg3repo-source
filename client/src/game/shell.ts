@@ -11,7 +11,7 @@ import type { Finger } from '../mission/scene/frame.ts';
 import { angle, clamp } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { MissionStage } from '../platform/missionStage.ts';
-import { inMission } from '../platform/missionAccess.ts';
+import { pauseContext } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
 import type { Choice, Menu, Prefs, SkipLabel } from '../platform/messages.ts';
 import type { LookPart, MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
@@ -270,7 +270,7 @@ export class Shell {
   togglePause(focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
     const run = this.run;
     if (!run || run.dead || (this.route && this.route !== 'paused')) return;
-    if (focus && !inMission(run.step, run.profile.practice, run.profile.drill)) return;
+    if (focus && pauseContext(run, run.profile) !== 'deployment') return;
     const { screen, film } = stageOf(run.step);
     if (screen === 'title' || screen === 'crossing' || screen === 'transit') return;
     // The room holds the finished meeting paused until boarding. During the
@@ -333,13 +333,7 @@ export class Shell {
         return;
       case 'armory':
       case 'packAction':
-        if (
-          this.route === 'paused' &&
-          this.paused &&
-          inMission(run.step, profile.practice, profile.drill) &&
-          canOperate(run) &&
-          run.gun
-        ) {
+        if (this.route === 'paused' && this.paused && canOperate(run) && run.gun) {
           if (choice.kind === 'armory') {
             this.act({ armory: choice.selection });
             return this.togglePause();
@@ -377,7 +371,8 @@ export class Shell {
         return;
       }
       case 'turnCommander':
-        if (this.route === 'create' || this.route === 'paused') turn(choice.direction);
+        if (this.route !== 'create' && (this.route !== 'paused' || !canDress(run))) return;
+        turn(choice.direction);
         if (this.route === 'paused') this.out.pauseActor(profile);
         return;
       case 'confirmLook':
@@ -464,15 +459,16 @@ export class Shell {
     const profile = this.profile;
     if (!run || !profile) return;
     this.route = kind;
-    if (kind === 'create' || kind === 'paused') turn(0);
     const played = { touch: this.touchMode, pad: this.padMode, storable: this.storable, localCrew: this.localCrew };
     const menu =
       kind === 'paused'
         ? pausedOf(this.kit, run, profile, played, focus, court)
         : menuOf(this.kit, kind, run, profile, this.storable, !!this.out.account);
+    const actor = menu.kind === 'paused' && menu.context !== 'intro';
+    if (kind === 'create' || actor) turn(0);
     if (kind === 'create' || kind === 'history') this.out.portrait(profile, run.t);
     this.out.menus({ kind: 'menu', menu, prefs: this.prefs });
-    if (kind === 'paused') this.out.pauseActor(profile);
+    if (actor) this.out.pauseActor(profile);
   }
 
   private closeMenu(): void {

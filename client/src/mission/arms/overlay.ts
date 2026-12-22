@@ -14,6 +14,7 @@ import { LEFT_PAD, VIEW_STRIDE, fluid, prepareWeaponCel } from './cel.ts';
 import { fragCast } from './frag.ts';
 import { guns, type Gun, type WeaponState } from './guns.ts';
 import {
+  drawCompactGun,
   fieldLayout,
   fieldVitals,
   type Identity,
@@ -175,7 +176,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
         const sight = s.armory && held?.name === s.armory.weapon ? s.armory.sight : 0;
         const icon = held && firearmIcon(held.name, sight, true);
         if (icon) ctx.drawImage(icon, x, y, 64, 28);
-        else if (iconAtlas.small) ctx.drawImage(iconAtlas.small, 0, i * 28, 64, 28, x, y, 64, 28);
+        else drawCompactGun(ctx, iconAtlas.small, i, x, y);
       },
     },
     ARMORY,

@@ -5,6 +5,7 @@ import { collection, type BannerBook } from './commanderBanner.ts';
 import { dressingRoom } from './commanderWardrobe.ts';
 import { commandFunds, type CommandRecord, type CommandReport } from '../platform/commandRecord.ts';
 import type { Look, Paused } from '../platform/messages.ts';
+import { pauseContext } from '../platform/missionAccess.ts';
 import { factions } from '../platform/portrait/config.ts';
 import { historyList, memoryOf, originList, recordActions, stampMask } from './menuText.ts';
 import { currencies, lootIcon, lootName, type CommandBank } from '../platform/loot.ts';
@@ -12,7 +13,6 @@ import { mark } from './weaponInspection.ts';
 import { commanderPreview, line, symbol } from './pauseInventory.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { idIcon, inspectionTitle, plainText as text } from './starfarerCard.ts';
-import { stageOf } from '../platform/introStage.ts';
 
 export interface CommandView {
   record: CommandRecord | null;
@@ -94,12 +94,8 @@ function overview(data: CommandRecord, bank?: CommandBank) {
 
 // Hosted campaigns may have a personal file without an attached local crew. Only show fields the room supplied.
 function campaign(run: Paused, profile: CommandView['profile'], bank?: CommandBank) {
-  const location =
-    run.social?.place === 'space'
-      ? 'Sol Court'
-      : stageOf(run.step).screen === 'debrief' || stageOf(run.step).screen === 'hub'
-        ? 'Iron Vow'
-        : 'Raum';
+  const context = pauseContext(run);
+  const location = context === 'city' ? 'Sol Court' : context === 'vessel' ? 'Iron Vow' : 'Raum';
   const checkpoint = run.drill ? 'Throw drill' : run.practice ? 'Practice' : (recordActions[run.save] ?? location);
   return `${line('Campaign record', bank ? balances(null, bank) : '')}
     <div class="ccPlate">${banner(location, 'Location', null)}
