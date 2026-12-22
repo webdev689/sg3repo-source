@@ -29,7 +29,7 @@ test('every route declares its method, path, who may ask, and its limits, as thi
       'POST /v1/register',
       'guest',
       "Cloudflare's tokens by address",
-      ['register by address: 10 in 60 min', 'registers by network: 20 in 60 min', 'register by account: 10 in 60 min'],
+      ['register by account: 10 in 60 min', 'register by address: 60 in 60 min', 'registers by network: 120 in 60 min'],
     ],
     [
       'POST /v1/login',
