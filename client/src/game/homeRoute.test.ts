@@ -22,9 +22,11 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
   const asked: ScoreCommand[] = [];
   const frames: HomeFrame[] = [];
   let landed = 0;
-  let debriefs = 0;
+  let debriefs = 0,
+    pauses = 0;
   let locks = 0;
   const platform = {
+    lock() {},
     view: { width: 960, height: 540, ratio: 1 },
     get pad() {
       return pad;
@@ -58,6 +60,9 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
       requests++;
       queued = accept;
       return accept;
+    },
+    togglePause() {
+      pauses++;
     },
     release() {},
     takeLock() {
@@ -93,17 +98,25 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
       save() {},
       restore() {},
       clearRect() {},
+      beginPath() {},
+      moveTo() {},
+      lineTo() {},
+      closePath() {},
+      fill() {},
+      stroke() {},
+      translate() {},
       scale() {},
       fillRect() {},
       fillText() {},
     } as unknown as OffscreenCanvasRenderingContext2D;
-    home.draw({ width: 960, height: 540 } as GPUTexture, ctx);
+    home.draw({ width: 960, height: 540 } as GPUTexture, ctx, { glyphs: {} });
     return frames.at(-1)!;
   };
   return {
     home,
     shell,
     released: () => released,
+    pauses: () => pauses,
     faults,
     announcements,
     labels,
@@ -140,7 +153,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
     revisit: () => home.enter(shell),
   };
 }
-test('Sol Court opens Social over the active visit, preserving the first meeting and normal orbit pause', async () => {
+test('Sol Court opens pause with the instance roster over the active visit, preserving the first meeting and normal orbit pause', async () => {
   for (const step of ['meeting', 'orbit'] as const) {
     const first = step === 'meeting';
     const profile = fileOf({ cleared: true, save: 'orbit' });
@@ -162,7 +175,8 @@ test('Sol Court opens Social over the active visit, preserving the first meeting
     home.step(shell, 0, [key('p')]);
     const message = said.at(-1);
     assert.ok(message?.kind === 'menu' && message.menu?.kind === 'paused');
-    assert.equal(message.menu.openSocial, true);
+    assert.equal(message.menu.context, 'city');
+    assert.equal(message.menu.openSocial, undefined);
     const own = { id: first ? 'here' : 'self', name: profile.alias, online: true };
     assert.deepEqual(message.menu.social, {
       place: 'space',
@@ -194,6 +208,7 @@ test('the command bay pause uses its own instance and does not force the Social 
   const message = said.at(-1);
   assert.ok(message?.kind === 'menu' && message.menu?.kind === 'paused');
   assert.equal(message.menu.openSocial, undefined);
+  assert.equal(message.menu.context, 'vessel');
   assert.equal(message.menu.social?.place, 'orbit');
   assert.deepEqual(message.menu.social?.game, [{ id: 'self', name: 'Kestrel', online: true }]);
 });
@@ -235,7 +250,7 @@ test('a hidden court cannot advance dialogue, departure and disconnect clear eac
   assert.equal(asked.filter((command) => command.kind === 'blurb').length, 4);
 });
 test('a deck transfer holds at full cover while streaming and reveals the court without replaying the descent', async () => {
-  const { home, asked, advance, ready, draw, landed, completed, free, hold } = fixture('orbit');
+  const { home, asked, advance, ready, draw, landed, completed, free, hold, pauses } = fixture('orbit');
   advance(0.75);
   assert.equal(home.showsHome, false);
   assert.equal(home.transferAge, 0.75);
@@ -262,6 +277,8 @@ test('a deck transfer holds at full cover while streaming and reveals the court 
   assert.equal(landed(), 1);
   free(true);
   advance(0.1, true);
+  assert.equal(pauses(), 1);
+  advance(0);
   assert.equal(draw().departure, undefined);
   hold();
   advance(1.25);
@@ -286,7 +303,7 @@ test('a deck transfer holds at full cover while streaming and reveals the court 
   ]);
 });
 test('Venn hands off once, a skip seeks into the embedded transfer and Escape cannot leave the court', async () => {
-  const { home, asked, advance, ready, draw, landed, completed } = fixture('meeting');
+  const { home, asked, advance, ready, draw, landed, completed, pauses } = fixture('meeting');
   ready();
   await Promise.resolve();
   advance(0.016);
@@ -301,6 +318,8 @@ test('Venn hands off once, a skip seeks into the embedded transfer and Escape ca
   assert.equal(draw().time, 56.5);
   assert.equal(landed(), 1);
   advance(0.1, true);
+  assert.equal(pauses(), 1);
+  advance(0);
   assert.equal(draw().departure, undefined);
   advance(4);
   assert.equal(completed(), 0);
@@ -586,4 +605,25 @@ test('in the court a mouse press asks for the pointer, as in play, so the look f
     { ...press, phase: 'up' },
   ]);
   assert.equal(locks(), 1);
+});
+
+test('location changes are announced once and marking a stop does not move the commander or start a transfer', async () => {
+  const { home, shell, advance, ready, announcements, draw, free } = fixture('orbit');
+  ready();
+  await Promise.resolve();
+  advance(1.5);
+  advance(57);
+  free(true);
+  home.step(shell, 0, [key('Tab')]);
+  assert.match(announcements.at(-1)!, /City directory.*Black Market/);
+  const count = announcements.length;
+  advance(0.1);
+  assert.equal(announcements.length, count);
+  home.step(shell, 0.1, [key('s'), key('s')]);
+  assert.match(announcements.at(-1)!, /Armory/);
+  home.step(shell, 0.1, [key('Enter')]);
+  assert.match(announcements.at(-1)!, /Tracking Armory/);
+  assert.equal(draw().city?.target, 8);
+  assert.equal(draw().use, false);
+  assert.equal(home.transferAge, -1);
 });

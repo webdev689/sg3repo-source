@@ -49,7 +49,7 @@ test('the wrist and pause snapshots distinguish charging, waiting inside, and bo
 registerHooks({
   resolve: (specifier, context, next) =>
     specifier === '../arms/sheets.ts'
-      ? { url: 'data:text/javascript,export const ARMORY={glyphs:{}}', shortCircuit: true }
+      ? { url: 'data:text/javascript,export const ARMORY={glyphs:{}},iconAtlas={}', shortCircuit: true }
       : specifier === './elsewhere.ts'
         ? {
             url: 'data:text/javascript,export const Arms={draw(){}},Hostiles={},Raum={},Keel={},Crew={portrait(){}},Wreck={}',

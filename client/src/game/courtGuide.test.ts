@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { CourtGuide, wardAt, goals } from './courtGuide.ts';
-import { courtBoundary } from '../gpu/districts.ts';
+import { gunzipSync } from 'node:zlib';
+import { cityGuide, clear, CourtGuide, wardAt, goals } from './courtGuide.ts';
+import { courtBoundary, expandCourt } from '../gpu/districts.ts';
+import { courtObstructed, courtSight } from '../gpu/courtSight.ts';
+import type { City, Person } from '../gpu/raumData.ts';
+import { counters, marketFor } from '../platform/market.ts';
+import { envoyIndex } from '../platform/envoys.ts';
 
 test('all four gateways point into the correct avenue and the walls remain neutral', () => {
   goals.forEach(({ x, z }, index) => assert.equal(wardAt(x, z), index));
@@ -40,3 +47,80 @@ test('the lookout has its own ward and the walking guide reaches both ends of th
   assert.ok(Math.abs(back.angle) < 0.001);
   assert.equal(back.distance, 89);
 });
+
+test('a moved counter follows its seller, with stable slots for absent, malformed or blocked counters', () => {
+  const seller = (id: string, track: Person['track']): Person => ({
+    id,
+    name: '',
+    role: '',
+    outfit: 0,
+    lines: [],
+    track,
+  });
+  const guide = cityGuide({
+    blocks: [{ x: 4, z: 6, w: 2, d: 1, s: 0, c: 1 }],
+    people: [
+      seller('vendor-3', [[-9.5, 5, Math.PI / 2, 'idle', 0]]),
+      seller('vendor-2', [[4, 3.5, 0, 'idle', 0]]),
+      seller('vendor-1', []),
+    ],
+  });
+  for (const destination of [6, 7, 8, 10]) {
+    assert.equal(guide.goal(destination), undefined);
+    assert.equal(guide.follow({ x: 0, z: 20, yaw: 0 }, destination), null);
+  }
+  assert.deepEqual(guide.goal(9), { x: -7, z: 5 });
+  assert.deepEqual(guide.follow({ x: -7.5, z: 5, yaw: 0 }, 9), { arrived: true, angle: -Math.PI / 2, distance: 0 });
+  assert.equal(guide.follow({ x: -7.5, z: 5, yaw: -Math.PI / 2 }, 9)!.angle, 0);
+  goals.forEach((goal, i) => assert.deepEqual(guide.goal(i), goal));
+});
+
+test('a wall inside arrival range still needs a walk around it', () => {
+  const guide = cityGuide({ people: [], blocks: [{ x: 0, z: 8.5, w: 3, d: 0.1, s: 0, c: 1 }] });
+  const route = guide.follow({ x: 0, z: 9, yaw: 0 }, 4)!;
+  assert.ok(!route.arrived && route.distance > 3 && Math.abs(route.angle) > 0.5);
+});
+
+const stage = process.env.STARGRIM_REFERENCE;
+if (stage)
+  test('walking Sol Court from Arrivals leads to all ten stops and faces the eight live speakers', () => {
+    const file = gunzipSync(readFileSync(join(stage, 'homecoming', 'scene.bin')));
+    const length = file.readUInt32LE();
+    const city = JSON.parse(file.toString('utf8', 4, length + 4)) as City;
+    const offset = 4 + Math.ceil(length / 4) * 4;
+    const vertices = new Float32Array(file.buffer, file.byteOffset + offset, (file.byteLength - offset) / 4);
+    const mesh = expandCourt(city, vertices, () => [0, 0, 1, 1]);
+    const sight = courtSight(city, [mesh]);
+    const guide = cityGuide(city);
+    function walk(index: number, start = { x: 0, z: 20 }, stride = 0.08) {
+      const goal = guide.goal(index)!;
+      assert.ok(clear(city.blocks, goal.x, goal.z));
+      const player = { ...start, yaw: 0 };
+      for (let step = 0; ; step++) {
+        const route = guide.follow(player, index);
+        assert.ok(route && step < 1600, 'reachable stop ' + index);
+        player.yaw += route.angle;
+        if (route.arrived) break;
+        player.x += stride * Math.sin(player.yaw);
+        assert.ok(clear(city.blocks, player.x, player.z), 'clear horizontal step to ' + index);
+        player.z -= stride * Math.cos(player.yaw);
+        assert.ok(clear(city.blocks, player.x, player.z), 'clear vertical step to ' + index);
+      }
+      if (index === 4 || index === 5) return;
+      const speaker = city.people.find(({ id }) =>
+        index < 4 ? envoyIndex(id) === index : marketFor(id) === counters[index - goals.length],
+      )!;
+      const [x, z] = speaker.track[0]!;
+      const range = Math.hypot(x - player.x, z - player.z);
+      assert.ok(range < 3.9, speaker.id);
+      assert.equal(courtObstructed(sight, player.x, player.z, x, z), false, speaker.id);
+      assert.ok(Math.abs(Math.sin(player.yaw) - (x - player.x) / range) < 1e-6, speaker.id);
+      assert.ok(Math.abs(Math.cos(player.yaw) - (player.z - z) / range) < 1e-6, speaker.id);
+    }
+    for (let index = 0; index < goals.length + counters.length; index++) walk(index);
+    // The narrow south workshop aisle, lookout rail and north gate all
+    // constrain diagonal turns that look clear from grid endpoints alone.
+    walk(6, { x: -9.25, z: 54.5 }, 0.084);
+    walk(7, goals[5], 0.067);
+    walk(9, goals[0], 0.084);
+  });

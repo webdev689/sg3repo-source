@@ -36,3 +36,12 @@ test('the complete photo is a valid touch target beyond the stick and below Leav
     assert.ok(y > 53 * Math.max(0.8, Math.min(width / 768, height / 432)) && y + 72 * scale < height);
   }
 });
+
+test('the photograph clears a second compass row including a tracked route on narrow screens', () => {
+  for (const touch of [true, false]) {
+    const { x, y, scale } = photoFrame(768, 432, touch, [144, 47, 0, 47]);
+    assert.ok(y >= 144 && y + 72 * scale < 432);
+    assert.ok(x >= 47 && x + 351 * scale < 768 - 47);
+    if (touch) assert.ok(x > 47 + (768 - 94) * 0.43);
+  }
+});

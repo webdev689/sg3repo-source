@@ -9,6 +9,20 @@ export const glow = '#85f8db',
   amber = '#ffd082';
 
 export function cut(x: number, y: number, width: number, height: number, corner: number, fill: string, rim?: string) {
+  cutOn(ctx, x, y, width, height, corner, fill, rim);
+}
+
+// Sol Court draws to a separate canvas without binding a combat frame.
+export function cutOn(
+  ctx: OffscreenCanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  corner: number,
+  fill: string | CanvasGradient,
+  rim?: string,
+) {
   ctx.beginPath();
   ctx.moveTo(x + corner, y);
   ctx.lineTo(x + width - corner, y);

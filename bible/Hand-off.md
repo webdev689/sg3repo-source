@@ -22,6 +22,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The Hollow Orbit** from the opening to Sol Court and the Iron Vow ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]), with [[Adaptive Navigation]], [[The Armory and the Honorblade]], the interface UI 01 to
   09, Hale's rescue and the relay battle.
+- **Sol Court's combat HUD** ([[Sol Court Market Walk]]): Tab chooses a destination in the city, and pause shows only
+  the tabs a place needs.
 - **The audit of 21 December is fixed in main**: the rules, the client, the servers, the bot, the tools, the site and
   the bible.
 
@@ -50,6 +52,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - In play: the levelled effects ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the
   flight over Raum's new sound, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and
   riflemen who hold their distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
+- Known in the city: the medkit slot and buff tiles show but open nothing.
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.
 - Whether a resize as Sol Court loads can leave it blank (read in `game/homeRoute.ts`, not reproduced); and whether the
   throw drill's trauma and director effects show at the wreck's height.

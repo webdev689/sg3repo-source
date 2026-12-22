@@ -18,6 +18,8 @@ export interface MissionStage {
   readonly form: Form | null;
   /** The player plays here: moves, fights and uses, rather than watching a film or filling in a form. */
   readonly play: boolean;
+  /** Field equipment remains available through cut-ins between fights. */
+  readonly field: boolean;
   /** A film's length, seconds, where one plays. */
   readonly film: number | undefined;
   /** The film can be skipped. */
