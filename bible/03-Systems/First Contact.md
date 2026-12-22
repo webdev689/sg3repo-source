@@ -12,6 +12,9 @@ code:
   - crates/mission/src/armory/rack.rs
   - crates/mission/src/armory/rack_tests.rs
   - client/src/mission/scene/intake.ts
+  - client/src/mission/scene/hud.ts
+  - client/src/mission/scene/passage.ts
+  - client/src/mission/wreck/bulkhead.ts
   - client/src/mission/wreck/locker.ts
   - client/src/mission/wreck/rackGate.ts
   - client/src/mission/wreck/rackPlates.ts
@@ -64,6 +67,11 @@ offers a separate playback prompt between five and twelve metres away. Return to
 body during playback to stop it. Pause → Squad keeps the text.
 
 ## The intake
+
+[[Breakables Use Visual Cues]]. The cracked weld marks the intake hatch. The striped
+braces mark the west seal. Leave the doors, grenade case and supply line free of
+instructions. Players can check the wrist for help. The field HUD keeps the grenade
+count and throw control visible without telling the player where to throw.
 
 The map, radio and wrist reveal the blocked route at Z 312. The emergency case at Z 304
 supplies one frag. A missed throw can be replaced as soon as its fuse and blast finish.

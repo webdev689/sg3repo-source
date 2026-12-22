@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import type { Run } from '../run.ts';
 import { approach } from '../field/pantherDrive.ts';
 import { pantherLine } from '../../platform/panthers.ts';
 import { roadBearing, roadCall, transmatGuide } from './guidance.ts';
 import { orders } from './watchOrders.ts';
-import { edges, screenOf } from './screen.ts';
+import { edges, REF_SCREEN, screenOf } from './screen.ts';
 import { setFrame, type Frame } from './frame.ts';
 
 test('the pilot west of the ring sees the lead cross left to right, not a pointer to a parked vehicle', () => {
@@ -59,14 +60,17 @@ registerHooks({
 });
 const { hud } = await import('./hud.ts');
 
-test('one needle inside the wave rail, with no world projection, even facing away on a notched phone', () => {
-  const screen = screenOf({ width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] });
-  const edge = edges(screen);
+function fieldCanvas() {
   const labels: string[] = [];
+  const hints: string[] = [];
   const turns: number[] = [];
   const origins: number[][] = [];
   const ctx = {
-    fillText: (s: string) => labels.push(s),
+    fillText(s: string, _x: number, y: number) {
+      labels.push(s);
+      if (y === 382) hints.push(s);
+    },
+    measureText: (s: string) => ({ width: s.length * 6 }),
     rotate: (r: number) => turns.push(r),
     translate: (x: number, y: number) => origins.push([x, y]),
     createLinearGradient: () => ({ addColorStop() {} }),
@@ -82,6 +86,46 @@ test('one needle inside the wave rail, with no world projection, even facing awa
     scale() {},
     arc() {},
   };
+  return { ctx, labels, hints, turns, origins };
+}
+
+test('approaching breakables leaves the hint line clear until a weapon is available', () => {
+  const supply = { x: -1.65, z: 304 };
+  const sealed = { supply, broken: -1, slots: [], near: -1, taken: -1 };
+  const weapon = { foundry: 'Jovian', weapon: 'Horizon', variant: 0, sight: 1, x: -2.92, z: 298.2 } as const;
+  const wall = { kind: 'frag', x: -21, z: 196, w: 1.45, d: 5.2, high: 4.83, broken: -1 } as const;
+  for (const mode of ['keyboard', 'pad', 'touch']) {
+    const { ctx, hints } = fieldCanvas();
+    const p = { x: 0, z: 306, yaw: 0, hp: 100, stam: 100 };
+    const run = { step: 'search', age: 80, p, walls: [], ammo: {}, host: [], sites: [], fx: [], cover: [] };
+    const frame = {
+      ctx,
+      screen: REF_SCREEN,
+      touchMode: mode === 'touch',
+      padMode: mode === 'pad',
+      profile: { look: { skin: 1 } },
+      prefs: {},
+    };
+    function draw(state: Pick<Run, 'frags' | 'rack'> & Partial<Pick<Run, 'walls' | 'step'>> & { p?: typeof p }) {
+      setFrame({ ...frame, run: { ...run, ...state } } as unknown as Frame);
+      hud();
+    }
+    for (const frags of [0, 1]) draw({ frags, rack: sealed });
+    for (const x of [-16, -18]) {
+      draw({ step: 'breach', frags: 1, p: { ...p, x, z: 196, yaw: -Math.PI / 2 }, walls: [wall] });
+    }
+    assert.equal(hints.length, 0, mode + ' drew ' + hints.join(', '));
+    // The same HUD must still draw a real prompt when the room offers a weapon.
+    draw({ frags: 0, p: { ...p, x: -2, z: 298 }, rack: { ...sealed, broken: 2, near: 0, slots: [weapon] } });
+    assert.equal(hints.length, 1, mode);
+    assert.match(hints[0]!, /Take Horizon/);
+  }
+});
+
+test('one needle inside the wave rail, with no world projection, even facing away on a notched phone', () => {
+  const screen = screenOf({ width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] });
+  const edge = edges(screen);
+  const { ctx, labels, turns, origins } = fieldCanvas();
   const p = { x: 0, z: -101, hp: 100, stam: 100, yaw: Math.PI };
   const run = {
     step: 'siege',
