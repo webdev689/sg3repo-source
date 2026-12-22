@@ -59,7 +59,8 @@ export function appPart(info: DesktopInfo | null): string {
         '</select>'
       : '';
   const held = graphics.held ? `${API_NAMES[graphics.chosen]} could not start on this card. Using another.` : '';
-  const said = [drawingWords(graphics), held, restartWords(graphics), updateWords(update)].filter((words) => words);
+  const said = [drawingWords(graphics), held, restartWords(graphics)].filter((words) => words);
+  const updating = updateWords(update);
   const presses =
     (update.state === 'manual' ? '<button class="subtle" id="appDownload">Download</button>' : '') +
     (graphics.restart !== null || update.state === 'ready'
@@ -69,6 +70,7 @@ export function appPart(info: DesktopInfo | null): string {
     '<h3>App</h3>' +
     api +
     said.map((words) => `<p>${plain(words)}</p>`).join('') +
+    (updating && `<p id="appUpdate">${plain(updating)}</p>`) +
     `<div class="appVersion"><span>Version ${plain(info.version)}</span>${presses}</div>`
   );
 }
@@ -88,7 +90,7 @@ export function bindApp(part: ParentNode, desktop: DesktopBridge): void {
 export class AppPart {
   private readonly page: Document;
   private readonly desktop: DesktopBridge;
-  /** The part as last filled, and what it was filled with. */
+  /** The part as last filled, and what it was filled with but for the update's words. */
   private shown: HTMLElement | null = null;
   private markup = '';
 
@@ -102,12 +104,19 @@ export class AppPart {
   fill(): void {
     const part = this.page.getElementById('app');
     if (!part) return;
-    const markup = appPart(this.desktop.info());
-    // Told again with nothing changed, the part stands, its focus and an open choice kept; rebuilt, its focus is put
-    // back on the control of the same name.
-    if (part === this.shown && markup === this.markup) return;
+    const info = this.desktop.info();
+    const filled = appPart(info);
+    const updating = updateWords(info.update);
+    const markup = filled.replace(plain(updating), '');
+    // Told again with no more changed than the update's words, as each step of a download changes them, the part
+    // stands, its focus and an open choice kept; rebuilt, its focus is put back on the control of the same name.
+    if (part === this.shown && markup === this.markup) {
+      const line = part.querySelector('#appUpdate');
+      if (line) line.textContent = updating;
+      return;
+    }
     const focused = part.contains(this.page.activeElement) ? this.page.activeElement?.id : undefined;
-    part.innerHTML = markup;
+    part.innerHTML = filled;
     [this.shown, this.markup] = [part, markup];
     bindApp(part, this.desktop);
     if (focused) this.page.getElementById(focused)?.focus();

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DesktopAsk, DesktopBridge, DesktopGraphics, DesktopInfo } from '../platform/desktop.ts';
-import { appPart, bindApp, drawingWords, updateWords } from './menuDesktop.ts';
+import { appPart, AppPart, bindApp, drawingWords, updateWords } from './menuDesktop.ts';
 
 const graphics: DesktopGraphics = {
   chosen: 'auto',
@@ -126,4 +126,41 @@ test('picking a graphics API asks the app for it; a restart or update offers its
   const ready = bound({ ...windows, update: { state: 'ready', version: '2026.1201.930' } });
   ready.controls.get('appRestart')?.onclick?.();
   assert.deepEqual(ready.asked, [{ ask: 'restart' }]);
+});
+
+test('an update downloading counts up in its line, and leaves an open list of graphics APIs standing', () => {
+  let info = windows;
+  let tell: () => void = () => undefined;
+  let markup = '';
+  let built = 0;
+  const line = { textContent: '' };
+  const part = {
+    set innerHTML(html: string) {
+      [markup, built] = [html, built + 1];
+      line.textContent = '';
+    },
+    contains: () => false,
+    querySelector: (selector: string) => (selector === '#appUpdate' && markup.includes('id="appUpdate"') ? line : null),
+  };
+  const page = { getElementById: (id: string) => (id === 'app' ? part : null), activeElement: null };
+  const app = new AppPart(page as unknown as Document, {
+    info: () => info,
+    onInfo: (heard) => void (tell = () => heard(info)),
+    ask: () => undefined,
+  });
+  const update = (now: DesktopInfo['update']) => {
+    info = { ...info, update: now };
+    tell();
+  };
+  app.fill();
+  update({ state: 'downloading', version: '2026.1201.930', percent: 0 });
+  assert.equal(built, 2, 'the line is new');
+  for (let percent = 1; percent <= 100; percent++) {
+    update({ state: 'downloading', version: '2026.1201.930', percent });
+    assert.equal(line.textContent, `Downloading version 2026.1201.930: ${percent}%.`);
+  }
+  assert.equal(built, 2, 'the part stands through the download');
+  update({ state: 'ready', version: '2026.1201.930' });
+  assert.equal(built, 3);
+  assert.match(markup, /installs when you close the app\..*id="appRestart"/, 'and its press comes as it is ready');
 });
