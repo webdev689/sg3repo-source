@@ -151,7 +151,10 @@ export class AccountLink {
         await this.letGo(asked);
         continue;
       }
-      if (answer.status === 200) return null;
+      if (answer.status === 200) {
+        this.said = null;
+        return null;
+      }
       const why = answer.body['error'];
       if (typeof why === 'string') return why;
       break;

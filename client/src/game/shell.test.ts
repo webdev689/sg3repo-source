@@ -518,6 +518,25 @@ test("the account form's entry: refused, the accounts' words go back; taken, the
   assert.deepEqual(fresh.shell.take(), { acts: [{ account: 'Kestrel' }] });
 });
 
+test('a room joined again while the accounts answer still plays as the account signed in to, or takes the name', async () => {
+  for (const kind of ['signIn', 'register'] as const) {
+    const { shell, asked } = shellAt('account');
+    shell.choose({ kind, alias: 'Kestrel', password: 'hunter22' });
+    shell.made(runAt('title'), []);
+    shell.goOn();
+    shell.take();
+    await Promise.resolve();
+    await Promise.resolve();
+    if (kind === 'signIn') {
+      assert.equal(asked.at(-1), 'rejoin');
+      assert.equal(shell.next, 'choose');
+      continue;
+    }
+    shell.stepped(runAt('account'), [scene('account', 'crossing')]);
+    assert.deepEqual(shell.take(), { acts: [{ account: 'Kestrel' }] }, 'the form is not asked again');
+  }
+});
+
 test('only the commissioning form previews hull colors and commits a single valid registry entry', () => {
   const intro = { seed: 742, vessel: '', livery: 0, commander: false };
   const profile = fileOf({ intro });

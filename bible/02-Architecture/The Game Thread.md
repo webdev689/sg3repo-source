@@ -77,10 +77,12 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
   first few, which download as the page opens. The game thread sends a frame's sounds in one message as it begins to
   draw (`game/soundOut.ts`), and the page plays each as it arrives.
 - **Saving.** The game thread keeps what it saves in IndexedDB itself (`game/store.ts`), with no trip through the page:
-  the player's session, and alone the mission's file ([[The Connection]]). Where the browser refuses storage, a tab of
-  an older build holds the database open, or the database does not open or answer a read within 3 seconds, saves last
-  the visit only, and the console says so once. A read that fails or comes late is not taken for nothing saved: the
-  database is let go for the visit, so nothing kept is written over. A tab lets the database go as a newer build asks to
+  the player's session, and alone the mission's file ([[The Connection]]). Where the browser refuses storage, or a tab
+  of an older build holds the database open, saves last the visit only, and the console says so once. A read that
+  fails or does not answer within 3 seconds is asked three times, on the database opened afresh. One that never comes
+  back is not taken for nothing saved: the database is let go for the visit, so nothing kept is written over, and the
+  commander screen, whose slots look empty then, says the saves did not load. A write is waited for 3 seconds at most,
+  so one that hangs holds up no sign-in. A tab lets the database go as a newer build asks to
   change it. One the browser closes under the page is opened afresh at the next save; where the browser does not say
   so, the save that finds it closed lasts the visit only.
 - **Frames.** The game thread runs its frames on its own `requestAnimationFrame` (`game/frames.ts`). Each frame sizes
