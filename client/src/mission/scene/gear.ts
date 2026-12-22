@@ -54,7 +54,7 @@ export function equipment(run: State, file: File) {
 function movement(run: StripState, file: File) {
   const m = run.p.motion;
   if (!m || run.note || run.aim > 0.5) return '';
-  if (m.ledge > 0) return m.ledge > 1.35 ? 'CLIMB' : 'MANTLE';
+  if (m.ledge > 0) return 'CLIMB';
   return file.boostPack && boostState(run) === 'armed' ? 'BOOST' : '';
 }
 

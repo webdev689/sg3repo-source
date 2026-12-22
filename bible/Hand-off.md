@@ -66,7 +66,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **To tidy once ChatGPT's open work is in**: the old HUD layout in `arms/overlay.ts` and `scene/hud.ts`, and
   [[The Hollow Orbit's Parts]], which is long enough to split.
 - **The text laws are held by a check** ([[The Text Checks]], [[Every Line in the Game Keeps the Laws on Text]]).
-  [[Terms]] has no rows yet: which words win ("Mantle" or "Climb", "Frag" or "Fragmentation grenade") is the owner's.
   The website, the launcher and the bot have not had the pass, and No Shores' words editor is a pick of its own.
 
 ## Not yet tried

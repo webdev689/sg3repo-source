@@ -9,6 +9,8 @@ decision, or the owner's own edit to the game's words. A new row is the owner's 
 
 | Thing | Say | Never say | From |
 |---|---|---|---|
+| Getting up onto a ledge or a rail | Climb | mantle, mantling | [[Every Line in the Game Keeps the Laws on Text]] |
+| The grenade a Starfarer throws | Frag grenade, or frag | fragmentation | [[Every Line in the Game Keeps the Laws on Text]] |
 
 ## Why
 

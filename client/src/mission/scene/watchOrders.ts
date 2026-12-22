@@ -89,7 +89,7 @@ function missionOrders(): Orders {
             ? sealed
               ? 'Blast the striped seal'
               : 'Seal destroyed'
-            : 'Mantle the rail'
+            : 'Climb the rail'
           : log
             ? recorder(s, near(s.x, s.z))
             : 'Track relay';
@@ -109,7 +109,7 @@ function missionOrders(): Orders {
           : log
             ? 'Climb west or follow the east carrier.'
             : power
-              ? hop + '   Mantle the rail'
+              ? hop + '   Climb the rail'
               : 'Link each relay from inside its ring.',
         power && sealed
           ? 'Refill at the west locker.'

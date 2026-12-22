@@ -10,7 +10,7 @@ export const marketNames = {
 export type MarketId = keyof typeof marketNames;
 
 // The field slot and the Black Market supply describe the same throwable.
-export const fieldFrag = { id: 'Frag', name: 'Fragmentation grenade' } as const;
+export const fieldFrag = { id: 'Frag', name: 'Frag grenade' } as const;
 
 export interface MarketCollection {
   readonly pledge?: Foundry | null;
