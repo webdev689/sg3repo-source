@@ -36,7 +36,9 @@ steps 1 and 3; read and rewrite the hand-off all the same.
 1. From the repo root: `KIT_DIR=$PWD/tools/claude-toolkit REPO_DIR=$PWD bash tools/claude-toolkit/install-all.sh`.
    Read any FAIL line it prints.
 2. Read `bible/Home.md`, `bible/Hand-off.md` and `bible/05-Procedures/Using the Toolkit.md`, and run
-   `bash tools/claude-toolkit/pr-state.sh` for the open pull requests, which the hand-off does not list.
+   `bash tools/claude-toolkit/pr-state.sh` for the open pull requests, which the hand-off does not list. Before resuming
+   work from the hand-off or starting a new change, list the account's running sessions; if one names the same branch,
+   plan or work, stop and ask.
 3. Run `graphify update .`, then task-observer's scan:
    `bash ~/.claude/skills/task-observer/scripts/session-start-scan.sh ${SHARED_DIR:-$HOME/toolkit-data}/task-observer`.
 4. At the end: `bash tools/claude-toolkit/claude-mem-save.sh`, then `headroom learn --project .` (it only suggests:
