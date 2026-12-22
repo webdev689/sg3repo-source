@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { blankEmbed } from '../../server/bot/law/message.ts';
 import { type BotModule, moduleOf } from '../../server/bot/law/modules.ts';
-import { type GroupField, type ListField, defaults, validate } from '../../server/bot/law/settings.ts';
+import {
+  CHANNEL_KIND,
+  type GroupField,
+  type ListField,
+  type Schema,
+  defaults,
+  validate,
+} from '../../server/bot/law/settings.ts';
 import type { FormContext } from './context.ts';
 import { boxFor, buttonsNamed, fake, withDocument } from './domForTests.ts';
 import { bindForm } from './form.ts';
@@ -20,15 +27,21 @@ export const CONTEXT: FormContext = {
   disabled: false,
 };
 const shapeOf = (id: string): BotModule => moduleOf(id) ?? assert.fail(`no module ${id}`);
-const CORE = shapeOf('core');
+/** A list, a channel and words, as a module's settings hold them. */
+const CORE = {
+  schema: {
+    ...shapeOf('core').schema,
+    logChannel: { type: 'channel', kinds: [CHANNEL_KIND.TEXT], label: 'Log', default: '' },
+  },
+} satisfies { schema: Schema };
 const WELCOME = shapeOf('welcome');
 const SAVED = {
   panelGrants: [
     { role: '900000000000000020', level: 'manager' },
     { role: '900000000000000021', level: 'viewer' },
   ],
-  problemsChannel: '900000000000000030',
   accent: '#336699',
+  logChannel: '900000000000000030',
 };
 const PREVIEW: FormContext = {
   ...CONTEXT,
@@ -79,7 +92,7 @@ test("removing a list row renumbers the rest, so the bot's error lands on the ri
 test("a list stops at its bound; a viewer's form is read-only; a missing channel stays visible", () =>
   withDocument(() => {
     const grants = Array.from({ length: 20 }, () => ({ role: '', level: 'viewer' }));
-    const many = { ...SAVED, panelGrants: grants, problemsChannel: '900000000000000099' };
+    const many = { ...SAVED, panelGrants: grants, logChannel: '900000000000000099' };
     const root = fake(bindForm(CORE.schema, many, CONTEXT).element);
     assert.equal(buttonsNamed(root, 'Add')[0]?.disabled, true, 'twenty grants is the bound');
     const kept = root.find((node) => node.tagName === 'OPTION' && node.attrs.value === '900000000000000099');

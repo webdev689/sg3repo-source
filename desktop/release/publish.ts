@@ -1,13 +1,13 @@
 // What a release publishes, from the folder its builds left: the installers of every platform, each one's block map
 // and the update feeds, checked whole, with `latest.json` naming the newest installer for each name that never moves.
-// The upload order puts every installer before the feeds, so no installed copy reads a feed that names a file not yet
-// there; a release missing any file publishes nothing.
+// Every installer goes up before the feeds, so no installed copy reads a feed that names a file not yet there.
 //
-//     node desktop/release/publish.ts <folder> <version> [<the Mac's published version>]
+//     node desktop/release/publish.ts <folder> <version> [<the Mac's published version> | none | alone]
 //
-// writes `latest.json` into the folder and prints each file to upload, in order; `merge <feed> <feed>` prints Linux's
-// two feeds as one. Given the Mac's published version, the release has no Mac: none of its files go up, and the Mac's
-// names that never move keep that version's installers; given `none`, where no Mac was ever released, they name none.
+// writes `latest.json` into the folder and prints each file to upload, in order, or stops where one is missing;
+// `merge <feed> <feed>` prints Linux's two feeds as one. The last word is for a release with no Mac, whose names that
+// never move keep its published version's installers, or name none; `alone` is for the Mac's alone, at the version
+// the other platforms stand at already.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { partsOf } from './version.ts';
@@ -24,8 +24,11 @@ export const LATEST_FILES = {
 /** Whether a file, or a name that never moves, is the Mac's. */
 const isMac = (name: string) => /(^|-)mac[-.]/.test(name);
 
-/** Every file a whole release holds, the feeds last; with `mac` false, none of the Mac's. */
-export function releaseFiles(version: string, mac = true): readonly string[] {
+/** Whether a release holds the Mac's files beside the others', or not, or holds them alone. */
+type WithMac = boolean | 'alone';
+
+/** Every file a whole release holds, the feeds last; with `mac` false, none of the Mac's; `alone`, only the Mac's. */
+export function releaseFiles(version: string, mac: WithMac = true): readonly string[] {
   const installers = Object.values(LATEST_FILES).map((name) => name(version));
   const updates = [
     `Stargrim-${version}-windows-x64-setup.exe.blockmap`,
@@ -35,6 +38,7 @@ export function releaseFiles(version: string, mac = true): readonly string[] {
     `Stargrim-${version}-mac-x64.zip.blockmap`,
   ];
   const all = [...installers, ...updates, 'latest.json', 'latest.yml', 'latest-mac.yml', 'latest-linux.yml'];
+  if (mac === 'alone') return all.filter((name) => isMac(name) || name === 'latest.json');
   return mac ? all : all.filter((name) => !isMac(name));
 }
 
@@ -42,7 +46,7 @@ export function releaseFiles(version: string, mac = true): readonly string[] {
 export function releasePlan(
   found: readonly string[],
   version: string,
-  mac = true,
+  mac: WithMac = true,
 ): { order: readonly string[]; missing: readonly string[] } {
   const order = releaseFiles(version, mac);
   const missing = order.filter((name) => name !== 'latest.json' && !found.includes(name));
@@ -87,19 +91,21 @@ if (import.meta.main && process.argv[2] === 'merge') {
   process.stdout.write(mergeFeeds(readFileSync(base, 'utf8'), readFileSync(extra, 'utf8')));
 } else if (import.meta.main) {
   const [folder = '', version = '', mac] = process.argv.slice(2);
-  if (mac !== undefined && mac !== 'none' && partsOf(mac) === null) {
+  const alone = mac === 'alone';
+  if (mac !== undefined && mac !== 'none' && !alone && partsOf(mac) === null) {
     console.error(`the Mac's published version reads ${mac || 'nothing'}: nothing is published`);
     process.exit(1);
   }
   // The Mac's names that never move keep its published version's installers, or name none.
-  const kept = mac
-    ? Object.fromEntries(
-        Object.entries(LATEST_FILES).flatMap(([name, file]) =>
-          isMac(name) ? [[name, mac === 'none' ? null : file(mac)]] : [],
-        ),
-      )
-    : {};
-  const { order, missing } = releasePlan(readdirSync(folder), version, mac === undefined);
+  const kept =
+    mac && !alone
+      ? Object.fromEntries(
+          Object.entries(LATEST_FILES).flatMap(([name, file]) =>
+            isMac(name) ? [[name, mac === 'none' ? null : file(mac)]] : [],
+          ),
+        )
+      : {};
+  const { order, missing } = releasePlan(readdirSync(folder), version, alone ? 'alone' : mac === undefined);
   if (missing.length > 0) {
     console.error(`the release lacks ${missing.join(', ')}: nothing is published`);
     process.exit(1);

@@ -10,6 +10,7 @@ import { corsFor, fail, json } from '../http.ts';
 import {
   type BotContext,
   type Interaction,
+  cardColour,
   directMessage,
   embed,
   optionOf,
@@ -212,7 +213,8 @@ async function onCommand(context: BotContext, interaction: Interaction, config: 
     const lines = rows.map((row) => `**${row.rank}.** ${escapeText(row.name)}: level ${row.level} (${row.xp} xp)`);
     const panel = String(context.vars.PANEL_URL ?? '');
     const link = config.publicBoard && panel ? `\n[The whole leaderboard](${panel}#lb=${guildId})` : '';
-    return publicReply({ embeds: [embed({ title: 'Leaderboard', description: `${lines.join('\n')}${link}` })] });
+    const color = await cardColour(context, guildId);
+    return publicReply({ embeds: [embed({ title: 'Leaderboard', description: `${lines.join('\n')}${link}`, color })] });
   }
   const userId = textOf(optionOf(interaction, 'member') ?? interaction.member?.user?.id ?? '');
   const row = await context.database
@@ -230,6 +232,7 @@ async function onCommand(context: BotContext, interaction: Interaction, config: 
       embed({
         title: `${row.name || 'Member'}: level ${where.level}`,
         description: `${bar(where.into, where.need)} ${where.into} / ${where.need} xp`,
+        color: await cardColour(context, guildId),
         fields: [
           { name: 'Rank', value: `#${Number(above?.count ?? 0) + 1}`, inline: true },
           { name: 'Messages', value: String(row.messages), inline: true },

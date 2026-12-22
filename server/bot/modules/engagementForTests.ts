@@ -12,7 +12,7 @@ import type { ServerModule } from './module.ts';
 /** The bot's own user id in the fake Discord. */
 export const BOT_ID = '900000000000000098';
 /** A route a test adds: the method, a pattern of the path below /api/v10, and the answer. */
-export type ExtraRoute = readonly [string, RegExp, (body: unknown) => Response];
+export type ExtraRoute = readonly [string, RegExp, (body: unknown, path: string) => Response];
 
 /** A Discord that keeps what the bot did, for the tests to read back. */
 export function fakeWorld() {
@@ -35,14 +35,17 @@ export function fakeWorld() {
       typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body instanceof FormData ? init.body : null;
     state.calls.push({ method, path, body });
     const extra = state.extra.find(([want, pattern]) => want === method && pattern.test(path));
-    if (extra) return Promise.resolve(extra[2](body));
+    if (extra) return Promise.resolve(extra[2](body, path));
     const parts = path.split('/').filter(Boolean);
     const fields = recordOf(body);
     if (method === 'GET' && path === '/users/@me')
       return Promise.resolve(Response.json({ id: BOT_ID, username: 'bot' }));
     if (method === 'POST' && parts[0] === 'channels' && parts[2] === 'messages') {
       const channelId = parts[1] ?? '';
-      state.posts.set(channelId, [...(state.posts.get(channelId) ?? []), fields]);
+      const held = state.posts.get(channelId) ?? [];
+      const twin = fields.enforce_nonce ? held.find((post) => post.nonce === fields.nonce) : undefined;
+      if (twin) return Promise.resolve(Response.json({ id: nextId(), channel_id: channelId, ...twin }));
+      state.posts.set(channelId, [...held, fields]);
       return Promise.resolve(Response.json({ id: nextId(), channel_id: channelId, ...fields }));
     }
     if (method === 'PATCH' && (parts[0] === 'webhooks' || parts[2] === 'messages')) {
@@ -88,7 +91,20 @@ export function fakeWorld() {
       method === 'DELETE' || method === 'PUT' ? new Response(null, { status: 204 }) : Response.json({}),
     );
   };
-  return { state, fetch, posts: (channelId: string) => state.posts.get(channelId) ?? [] };
+  const posts = (channelId: string) => state.posts.get(channelId) ?? [];
+  const down = () => Response.json({ message: 'down' }, { status: 503 });
+  /** Discord down for posts and edits until the answer is called; with `lands`, it takes each post, unanswered. */
+  const outage = (lands = false) => {
+    const taken = (path: string, body: unknown) => {
+      const channelId = path.split('/')[2] ?? '';
+      if (lands) state.posts.set(channelId, [...posts(channelId), recordOf(body)]);
+      return down();
+    };
+    state.extra.push(['POST', /^\/channels\/\d+\/messages$/, (body, path) => taken(path, body)]);
+    if (!lands) state.extra.push(['PATCH', /^\/channels\/\d+\/messages\/\d+$/, down]);
+    return () => void state.extra.splice(0);
+  };
+  return { state, fetch, posts, outage };
 }
 
 /**

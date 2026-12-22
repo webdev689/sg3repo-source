@@ -1,7 +1,7 @@
 // The crawl check, `npm run crawl`: the game's own renderers draw a scene of each kind in a headless Chrome, the eye
 // turning by an eighth of a pixel at a time (`scenes.ts`), and it fails where more of the picture pops than the scene
-// is allowed. Chrome draws with its software renderer, so it needs no graphics card and answers the same everywhere.
-// The pictures and their pops are left in `target/crawl/`.
+// is allowed, or where nothing drew. Chrome draws with its software renderer, so it needs no graphics card and answers
+// the same everywhere. The pictures and their pops are left in `target/crawl/`.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
@@ -79,11 +79,14 @@ async function main(): Promise<boolean> {
   const crawled = async (answer: FormData) => {
     const scene = answer.get('scene') as string;
     const [popped, most] = [Number(answer.get('popped')), LIMITS[scene]];
-    const within = most !== undefined && popped <= most;
+    const blank = answer.get('blank') !== 'false';
+    const within = !blank && most !== undefined && popped <= most;
     seen.add(scene);
     steady &&= within;
     console.log(
-      `${within ? 'steady' : 'CRAWLS'}  ${scene}: ${popped.toFixed(3)}% of it pops, ${most ?? 'no'}% allowed`,
+      blank
+        ? `BLANK   ${scene}: nothing of it drew`
+        : `${within ? 'steady' : 'CRAWLS'}  ${scene}: ${popped.toFixed(3)}% of it pops, ${most ?? 'no'}% allowed`,
     );
     const name = scene.replaceAll(/\W+/g, '-');
     for (const kind of ['first', 'jumps']) {

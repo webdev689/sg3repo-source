@@ -11,10 +11,13 @@ import { even } from '../../client/src/mission/crew/even.ts';
 import { Keel } from '../../client/src/mission/keel/keel.ts';
 import { renderer } from '../../client/src/mission/render/renderer.ts';
 import { Wreck } from '../../client/src/mission/wreck/wreck.ts';
+import { isFlat } from './flat.ts';
 import { cutOut, sheet, standIn } from './standIn.ts';
 
-/** What one scene came to: of its pixels, the share in a hundred that popped at each step, and its pictures. */
+/** What one scene came to: whether it drew nothing, of its pixels the share in a hundred that popped at each step,
+ *  and its pictures. */
 interface Crawled {
+  blank: boolean;
   popped: number;
   first: Blob;
   jumps: Blob;
@@ -48,6 +51,9 @@ async function measured(device: GPUDevice, target: GPUTexture, draw: Draw): Prom
     buffer.unmap();
     return image;
   };
+  // Every scene draws into the one target: emptied, a scene that draws nothing does not pass as the one before it.
+  const empty = new Uint8Array(WIDTH * HEIGHT * 4);
+  device.queue.writeTexture({ texture: target }, empty, { bytesPerRow: WIDTH * 4 }, [WIDTH, HEIGHT]);
   const first = await seen(0);
   const heat = new ImageData(WIDTH, HEIGHT);
   let [popped, before] = [0, first];
@@ -63,6 +69,7 @@ async function measured(device: GPUDevice, target: GPUTexture, draw: Draw): Prom
     before = now;
   }
   return {
+    blank: isFlat(first.data),
     popped: (popped / (WIDTH * HEIGHT * STEPS)) * 100,
     first: await picture(first),
     jumps: await picture(heat),
@@ -159,10 +166,11 @@ async function crawl() {
   });
   for (const made of [vessel, mission, city, chart, people])
     for (const [scene, draw] of Object.entries(await made(device, target))) {
-      const { popped, first, jumps } = await measured(device, target, draw);
+      const { blank, popped, first, jumps } = await measured(device, target, draw);
       if (fault) throw new Error(`${scene}: ${fault}`);
       const answer = new FormData();
       answer.set('scene', scene);
+      answer.set('blank', String(blank));
       answer.set('popped', String(popped));
       answer.set('first', first);
       answer.set('jumps', jumps);

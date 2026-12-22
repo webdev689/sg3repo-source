@@ -72,6 +72,9 @@ export interface ListField extends FieldBase {
 export interface GroupField extends FieldBase {
   readonly type: 'group';
   readonly fields: Schema;
+  /** The field of the group that does not go with the others beside it, and why: a save is refused for it, and a
+   *  saved config reads it at its default. */
+  readonly clash?: (group: Settings) => FieldError | null;
 }
 /** A saved message: its words, its embeds and its link buttons, each as the message law holds them. */
 export interface SavedMessage {
@@ -199,8 +202,15 @@ function checkField(field: Field, value: unknown, path: string, errors: FieldErr
       if (field.unique && !lenient) refuseTwins(field, field.unique, items, path, errors);
       return checked;
     }
-    case 'group':
-      return checkGroup(field.fields, value, path, errors, lenient);
+    case 'group': {
+      const group = checkGroup(field.fields, value, path, errors, lenient);
+      const clash = field.clash?.(group);
+      const wrong = clash && field.fields[clash.path];
+      if (!wrong) return group;
+      if (lenient) return { ...group, [clash.path]: fieldDefault(wrong) };
+      errors.push({ path: `${path}.${clash.path}`, message: clash.message });
+      return group;
+    }
     case 'message':
       return checkMessage(field, value, path, errors, lenient, bad);
     default:

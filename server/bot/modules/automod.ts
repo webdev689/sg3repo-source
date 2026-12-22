@@ -21,6 +21,7 @@ export const WINDOW_MS = 60_000;
 export const BREACH_MS = 60_000;
 /** An update this soon after Discord's mark of an edit is the edit; a pin or a preview later carries the old mark. */
 export const EDIT_FRESH_MS = 5 * 60_000;
+/** The same message this many times within REPEAT_MS, the one just sent among them, is a repeat. */
 export const REPEAT_COUNT = 3;
 export const REPEAT_MS = 30_000;
 /** A message must be this long before its capitals count. */
@@ -156,14 +157,14 @@ export function breaks(
     if (letters.length >= CAPS_MIN_LETTERS && (upper * 100) / letters.length >= Number(config.capsPercent))
       return { filter: 'caps', why: 'too many capitals' };
   }
-  if (isOn(config, 'emoji') && (content.match(EMOJI) ?? []).length >= Number(config.emojiMax))
+  if (isOn(config, 'emoji') && (content.match(EMOJI) ?? []).length > Number(config.emojiMax))
     return { filter: 'emoji', why: 'too many emoji' };
   const floodMs = Number(config.floodSeconds) * 1000;
   if (isOn(config, 'flood') && seen.filter((entry) => now - entry.at <= floodMs).length >= Number(config.floodCount))
     return { filter: 'flood', why: 'too many messages too fast' };
   const words = content.trim().toLowerCase();
   const repeated = seen.filter((entry) => now - entry.at <= REPEAT_MS && entry.words === words).length;
-  if (isOn(config, 'repeats') && words && repeated >= REPEAT_COUNT)
+  if (isOn(config, 'repeats') && words && repeated + 1 >= REPEAT_COUNT)
     return { filter: 'repeats', why: 'the same message again' };
   return null;
 }

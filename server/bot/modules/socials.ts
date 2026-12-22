@@ -1,10 +1,11 @@
 // Feeds: new YouTube videos and posts from RSS or Atom feeds, read every ten minutes. The first read of a feed only
 // marks where it stands, so turning it on never floods a channel with the past; after that each new item is posted,
-// oldest first, a few at most a read. Feeds are read through the fetch the module is made with, so tests fake it.
+// oldest first, a few at most a read. A feed with an item Discord did not answer for is read again the next minute.
+// Feeds are read through the fetch the module is made with, so tests fake it.
 
 import { escapeText, fillSlots } from '../law/message.ts';
 import { type Settings, recordOf, textOf } from '../law/settings.ts';
-import { type BotContext, errorWords, postTo } from '../kit.ts';
+import { type BotContext, errorWords, postOnce } from '../kit.ts';
 import { type Fetch, USER_AGENT } from '../rest.ts';
 import { serversWith } from './stats.ts';
 import type { ServerModule } from './module.ts';
@@ -295,7 +296,8 @@ async function readFeed(context: BotContext, fetchFeed: Fetch, read: FeedRead): 
   // a feed that moved on past all it lists gives only its newest
   const fresh = !saved ? [] : (seenAt < 0 ? items.slice(0, 1) : items.slice(0, seenAt)).slice(0, NEW_A_READ);
   if (own && !fresh.length) return;
-  const recent = JSON.stringify(items.slice(0, RECENT_KEPT).map((item) => item.id));
+  const recentFrom = (start: number) => JSON.stringify(items.slice(start, start + RECENT_KEPT).map((item) => item.id));
+  const recent = recentFrom(0);
   const nowS = Math.floor(context.now() / 1000);
   const claim = own
     ? context.database
@@ -318,13 +320,25 @@ async function readFeed(context: BotContext, fetchFeed: Fetch, read: FeedRead): 
       .bind(read.guildId, addressKey)
       .run();
   const role = textOf(read.feed.role ?? '');
+  // the newest item told, and those below it: where the feed is put back while Discord does not answer
+  let told = { last: saved?.last_id ?? '', recent: saved?.recent ?? '[]' };
   for (const item of fresh.reverse()) {
     // a feed's title is someone else's words: its markdown is shown as typed, never read as links or headings
     const words = fillSlots(read.feed.message, { title: escapeText(item.title), link: item.link }).slice(0, 1900);
-    await postTo(context.rest, read.channel, {
+    const sent = await postOnce(context.rest, read.channel, `feed ${read.url} ${item.id}`, {
       content: role ? `<@&${role}> ${words}` : words,
       allowed_mentions: role ? { roles: [role] } : { parse: [] },
     });
+    if (!sent.ok && sent.down) {
+      await context.database
+        .prepare(
+          'UPDATE social_seen SET last_id = ?, recent = ?, checked_at = 0 WHERE guild_id = ? AND feed = ? AND last_id = ?',
+        )
+        .bind(told.last, told.recent, read.guildId, read.key, newest.id)
+        .run();
+      return;
+    }
+    told = { last: item.id, recent: recentFrom(items.indexOf(item)) };
   }
 }
 
@@ -346,11 +360,17 @@ async function feedReads(context: BotContext): Promise<FeedRead[]> {
 
 /**
  * One run: FEEDS_AT_ONCE feeds read at a time, from the one the last run stopped before, until every feed is read or
- * FEEDS_RUN_MS has gone by on `clock`. A feed that fails is logged and stops no other.
+ * FEEDS_RUN_MS has gone by on `clock`. A feed that fails is logged and stops no other. `only` names the turns of a
+ * run between two, which leaves the next one's start where it is.
  */
-async function readAll(context: BotContext, fetchFeed: Fetch, clock: () => number): Promise<void> {
+async function readAll(
+  context: BotContext,
+  fetchFeed: Fetch,
+  clock: () => number,
+  only: ReadonlySet<string> | null,
+): Promise<void> {
   const started = clock();
-  const reads = await feedReads(context);
+  const reads = (await feedReads(context)).filter((read) => !only || only.has(read.turn));
   const stopped = await context.database
     .prepare('SELECT next_turn FROM social_cursor WHERE id = 1')
     .first<{ next_turn: string }>();
@@ -375,7 +395,7 @@ async function readAll(context: BotContext, fetchFeed: Fetch, clock: () => numbe
   };
   await Promise.all(Array.from({ length: FEEDS_AT_ONCE }, reader));
   const next = queue[taken]?.turn ?? '';
-  if (next !== from)
+  if (!only && next !== from)
     await context.database
       .prepare('INSERT OR REPLACE INTO social_cursor (id, next_turn) VALUES (1, ?)')
       .bind(next)
@@ -390,8 +410,14 @@ export function socialsWith(fetchFeed: Fetch, clock: () => number = () => Date.n
   return {
     id: 'socials',
     async minute(context) {
-      if (new Date(context.now()).getUTCMinutes() % 10 !== FEEDS_MINUTE) return;
-      await readAll(context, fetchFeed, clock);
+      const turn = new Date(context.now()).getUTCMinutes() % 10 === FEEDS_MINUTE;
+      // the mark is taken off first, so a feed that then cannot be read waits for its turn
+      const again = await context.database
+        .prepare('UPDATE social_seen SET checked_at = ? WHERE checked_at = 0 RETURNING guild_id, feed')
+        .bind(Math.floor(context.now() / 1000))
+        .all<{ guild_id: string; feed: string }>();
+      const only = turn ? null : new Set(again.results.map((row) => `${row.guild_id} ${row.feed}`));
+      if (!only || only.size) await readAll(context, fetchFeed, clock, only);
     },
   };
 }

@@ -244,26 +244,38 @@ test('a refused ask says how long to wait, in words and in seconds', async () =>
   assert.equal(slowed.response.headers.get('Retry-After'), String(6 * 60 + 30));
 });
 
-test('a guest tries a username at most ten times an hour from one address', async () => {
-  const { ask, guest } = accounts();
-  const token = await guest();
-  const tried = [];
-  for (let each = 0; each < 11; each++)
-    tried.push((await ask('POST', '/v1/register', { body: { username: 'x', password: PASSWORD }, token })).status);
-  assert.deepEqual(tried, [...Array<number>(10).fill(400), 429]);
-});
-
-test('guests try usernames at most twenty times an hour from the /64s of one IPv6 /48', async () => {
+/** Accounts where guests, each made where new guests are not yet counted out, try a name that is refused. */
+function namesTried() {
   const { ask } = accounts();
   let guests = 0;
-  // Each a guest of its own, made where new guests are not yet counted out.
   const guest = async () => (await ask('POST', '/v1/guest', { from: `192.0.2.${++guests}` })).body['token'] as string;
-  const tryName = async (from: string) =>
-    (await ask('POST', '/v1/register', { body: { username: 'x', password: PASSWORD }, token: await guest(), from }))
-      .status;
-  for (let each = 0; each < 20; each++) assert.equal(await tryName(`2001:db8:4c:${each.toString(16)}::1`), 400);
-  assert.equal(await tryName('2001:db8:4c:ff::1'), 429, 'another /64 of the same /48');
-  assert.equal(await tryName('2001:db8:4d::1'), 400, 'another /48');
+  const tryName = async (token: string, from: string) =>
+    (await ask('POST', '/v1/register', { body: { username: 'x', password: PASSWORD }, token, from })).status;
+  return { guest, tryName };
+}
+
+test('guests who share an address each have their own ten tries at a username an hour, sixty in all', async () => {
+  const { guest, tryName } = namesTried();
+  const home = '198.51.100.7';
+  for (let each = 0; each < 6; each++) {
+    const token = await guest();
+    for (let tries = 0; tries < 10; tries++) assert.equal(await tryName(token, home), 400);
+    // tried on past its own ten, one guest spends none of what the others there have left
+    if (!each) for (let more = 0; more < 5; more++) assert.equal(await tryName(token, home), 429);
+  }
+  assert.equal(await tryName(await guest(), home), 429, 'the sixty-first from the address');
+  assert.equal(await tryName(await guest(), '198.51.100.8'), 400, 'another address');
+});
+
+test('guests try usernames at most 120 times an hour from the /64s of one IPv6 /48', async () => {
+  const { guest, tryName } = namesTried();
+  for (let each = 0; each < 12; each++) {
+    const token = await guest();
+    for (let tries = 0; tries < 10; tries++)
+      assert.equal(await tryName(token, `2001:db8:4c:${each.toString(16)}::1`), 400);
+  }
+  assert.equal(await tryName(await guest(), '2001:db8:4c:ff::1'), 429, 'another /64 of the same /48');
+  assert.equal(await tryName(await guest(), '2001:db8:4d::1'), 400, 'another /48');
 });
 
 test('one guest tries usernames at most ten times an hour, however many networks it asks from', async () => {

@@ -43,6 +43,10 @@ runs; `worker.ts` routes and keeps the clock.
 - **The Gateway** keeps one connection and a snapshot of each server, which the panel's pickers draw from.
 - **The clock** runs each minute: the Gateway checked on, each module's minute, and once an hour old rows swept and
   each server the bot left a month ago forgotten: its rows, its pictures and the Gateway's memory of it.
+- **While Discord does not answer**, what the clock was to post waits. A giveaway is drawn once, and its winners are
+  told in the first minute Discord answers; a feed with an item untold is read again each minute; a scheduled
+  announcement is tried each minute until a quarter hour past its time. Each goes with a nonce (`postOnce` in
+  `kit.ts`), so Discord makes no second post of one it took in the past few minutes without its answer arriving.
 - **The layout** (`layout/`) builds Stargrim's server: its roles, channels, rules, guide and first news, in the words
   of the website.
 
@@ -61,7 +65,9 @@ server layout, each in `modules/` and named in `registry.ts`.
 
 ## Its look
 
-- **Colours**: the website's palette (`COLOURS` in `law/message.ts`), gold the default accent.
+- **Colours**: the website's palette (`COLOURS` in `law/message.ts`). A case, a log line, a giveaway or a patch
+  note has a colour that says what it is; every other card takes the server's Card colour from the bot's own
+  settings: gold until one is chosen, and brass where the layout sets it.
 - **The welcome card**: the night sky with a crimson haze, stars and a cut-corner frame, in Stargrim Signal, the
   title prompt's pixel letters (`cardLetters.ts`).
 - **Its picture and banner**: the Stargrim S and Raum, from the website's art, set on each deploy where Discord has

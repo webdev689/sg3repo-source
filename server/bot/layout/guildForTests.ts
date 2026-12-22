@@ -64,6 +64,8 @@ export function fakeGuild(botPermissions: readonly PermissionName[] = BOT_PERMIS
     ]),
     messages: new Map<string, Thing[]>(),
     welcomeScreen: null as Thing | null,
+    /** Discord answers no edit of a message. */
+    editsDown: false,
     calls: [] as Array<{ method: string; path: string; body: Thing }>,
   };
   const answer = (status: number, body: unknown) => Response.json(body, { status });
@@ -136,6 +138,7 @@ export function fakeGuild(botPermissions: readonly PermissionName[] = BOT_PERMIS
         return Promise.resolve(answer(200, message));
       }
       if (third === 'messages' && fourth && method === 'PATCH') {
+        if (state.editsDown) return Promise.resolve(answer(503, { message: 'down' }));
         const message = posts.find((each) => each.id === fourth);
         if (!message) return Promise.resolve(answer(404, { code: 10008, message: 'Unknown Message' }));
         Object.assign(message, body);
