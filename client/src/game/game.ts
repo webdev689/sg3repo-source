@@ -17,7 +17,7 @@ import { Keel } from '../mission/keel/keel.ts';
 import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
 import { renderer } from '../mission/render/renderer.ts';
 import type { Particle, Run } from '../mission/run.ts';
-import { Arms, Crew, Hostiles, Raum, Wreck } from '../mission/scene/elsewhere.ts';
+import { Arms, Crew, Hostiles, Raum } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
 import { silhouette } from '../mission/crew/silhouette.ts';
 import { loadRescueCarry } from '../mission/crew/rescueCarry.ts';
@@ -46,6 +46,7 @@ import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
 import { Shell } from './shell.ts';
 import { sparked } from './sparks.ts';
+import { warmUp } from './warmUp.ts';
 
 /** The settings before the page says its own: the reference's. */
 const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: defaultVolume, sens: 1, saver: false };
@@ -247,17 +248,7 @@ export async function runGame(
     if (started) return;
     started = shell.initialized = true;
     platform.menus({ kind: 'loading', loading: null });
-    // Warm the still scenes behind the title, as the reference does: the poster covers the world until it shows.
-    const warm = (field: boolean, delay: number) =>
-      setTimeout(() => {
-        if (!['title', 'account'].includes(shell.run?.step ?? '')) return;
-        world.begin(field ? Raum.survey(0) : { x: 0, y: 1.6, z: -46, yaw: 0, pitch: 0 }, field);
-        if (field) Raum.draw(world, 0, -1);
-        else Wreck.draw(world, 0);
-        world.end();
-      }, delay);
-    warm(false, 420);
-    warm(true, 1150);
+    warmUp(world, () => shell.run?.step);
   });
 
   let steps = new FixedStep();

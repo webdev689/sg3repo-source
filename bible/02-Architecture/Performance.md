@@ -5,6 +5,7 @@ code:
   - client/src/game/layers.ts#Layers
   - client/src/gpu/gpuTimer.ts#GpuTimer
   - client/src/game/perfMeter.ts#PerfMeter
+  - client/src/game/warmUp.ts#warmUp
   - client/src/mission/arms/sheets.ts#page
 ---
 # Performance
@@ -32,6 +33,10 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   does.
 - **A battery saver on a touch screen.** On, the game draws at most 30 frames a second
   ([[Touch Screens Get a Battery Saver]]).
+- **The first scenes are built behind the title.** A still scene is built once, on the frame that first draws it.
+  While the title shows, `warmUp` builds what the story shows first, in its order and each in a frame of its own:
+  Raum's outside, the wreck the descent comes down through, the intake where the first weapon is taken, and then the
+  title's drills.
 - **Measured on the device.** `?perf` in the address shows each frame's time and its worst, the game thread's own
   work, and the GPU's time for every pass in the frame: the world, the Keel's five, and the stack.
 
@@ -54,6 +59,8 @@ layer, but for the rifle on the floor, which is drawn at random from run to run.
   real phone's numbers wait on `?perf` played on one.
 - The Keel's and the crew's painting at boot, about 1 s of the 1.8 s, runs on the game thread while the opening
   plays.
+- The wreck's two hangars are built as the player comes to them, one frame each, since the rules first tell their
+  walls and ramps in the run.
 - A new picture is copied to the GPU as it is first drawn: a few a second in a fight.
 - The crew's portraits read back each new pose from a canvas the GPU draws: ChatGPT left them unmarked, and the
   paths they draw could fall on other pixels if marked.
