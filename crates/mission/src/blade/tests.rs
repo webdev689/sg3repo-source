@@ -1,4 +1,5 @@
-use super::{Blade, Move, mission_damage};
+use super::{Blade, Move};
+use crate::outgoing::mission_damage;
 use crate::parts::{Action, HitKind};
 use crate::tables::{Gun, Kind};
 use crate::tick::DT;
@@ -51,7 +52,7 @@ fn quick_returns_to_gun_and_only_strikes_once_at_contact() {
     assert!(!run.state_json().contains(r#""blade":{"#));
     assert_eq!(run.drain().iter().filter(|event| matches!(event, Event::Fx { name: "bladeImpact", .. })).count(), 1);
     // A later shot must not inherit the earlier cut.
-    run.lattice_hit(i, 4.);
+    run.lattice_hit(i, 4., [0., 1., -108.]);
     run.kill(i);
     assert!(!run.state_json().contains("bladeCut"));
     assert_eq!(run.host[i].down_yaw, None);
@@ -153,6 +154,11 @@ fn lethal_sweep_marks_every_contact_but_preserves_the_flicker_shatter() {
         run.host[specimen].flicker = Some(crate::flicker::Flicker::new(13, false));
         assert!(run.hit_blade(cut));
         assert_eq!(run.kills, 3);
+        let kills = run.events.iter().filter(|event| matches!(event, Event::Damage { result: "kill", .. }));
+        assert_eq!(kills.count(), 3);
+        assert!(run.events.iter().any(|event| matches!(
+            event, Event::Damage { id, amount: 20., .. } if *id == run.host[side].id
+        )));
         assert_eq!(run.host[side].blade_cut, run.host[main].blade_cut);
         assert_eq!(run.host[specimen].blade_cut, None);
         assert_eq!(run.state_json().matches("bladeCut").count(), 2);
@@ -276,6 +282,7 @@ fn unentered_rear_armoured_and_occluded_targets_are_protected() {
     let boss = run.spawn(Kind::Bulwark, 0., -107., 0.);
     assert!(run.hit_blade(Move::Quick));
     assert_eq!(run.hit_kind, HitKind::Guard);
+    assert!(!run.events.iter().any(|event| matches!(event, Event::Damage { .. })));
     assert_eq!(run.host[boss].hp, run.host[boss].full);
     assert_eq!(mission_damage(&run.host[boss], 950.), run.host[boss].full);
     run.reset_player(-94.8, -8.44);

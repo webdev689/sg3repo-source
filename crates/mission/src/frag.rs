@@ -200,7 +200,7 @@ impl Run {
                 }
                 continue;
             }
-            self.lattice_hit(index, damage);
+            self.lattice_hit(index, damage, [foe.x, height, foe.z]);
             let down = self.host[index].hp <= 0.0;
             self.hit = 1.0;
             self.hit_kind = crate::parts::HitKind::Hit;

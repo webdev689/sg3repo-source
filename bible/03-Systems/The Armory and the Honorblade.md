@@ -5,6 +5,7 @@ code:
   - crates/mission/src/armory.rs
   - crates/mission/src/armory/handling.rs
   - crates/mission/src/armory/tests.rs
+  - crates/mission/src/outgoing.rs
   - crates/mission/src/blade.rs
   - crates/mission/src/blade/contact.rs
   - crates/mission/src/blade/tests.rs
@@ -25,6 +26,9 @@ code:
   - client/src/mission/arms/sightFlash.ts
   - client/src/mission/scene/camera.ts
   - client/src/mission/scene/camera.test.ts
+  - client/src/mission/scene/damageNumbers.ts
+  - client/src/game/damageNumbers.test.ts
+  - client/src/mission/scene/feedback.ts
   - client/src/mission/arms/blade.ts
   - client/src/mission/arms/blade.test.ts
   - client/src/mission/arms/bladeAtlas.ts
@@ -59,6 +63,12 @@ with the Honorblade.
   cooldowns, each foundry's effects, the blade's contact, its movement, combo timing and damage (`armory.rs`,
   `blade.rs`). The loadout is saved on the profile's v3 record. Haul and resupply follow the rules that already
   stand. The page sends the fitting before it unpauses (`game/shell.ts`).
+- **Damage numbers** show enemy health removed by the player's attacks in Armory points. The mission emits
+  a transient impact after mitigation and caps it at the health left. A blocked hit keeps its shield cue.
+  Matching hits on the same enemy within 160 ms of the first add together before rounding. Weak points,
+  breaks and kills have distinct shapes and share the reticle's colours. Numbers stay at the impact,
+  respect the camera's sight line and expire on the mission clock. Reduced motion removes the lift and
+  size change. The Gameplay switch defaults on and is independent of Hit markers.
 - **Firearms** use the approved sprite hands, angled recoil, moving sights and effects anchored to the barrel.
   Handguns follow the first Sidearms prototype's wrist pivot, rear sight and muzzle over twelve exposures.
   The Marshal uses 75% of its original impulse in ready and the full stroke down the sights.

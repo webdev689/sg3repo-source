@@ -24,11 +24,12 @@ export function orbitalSlots({ step, profile, support, blade }: State): readonly
   return [];
 }
 
+export const boostTint = '#82ccfa';
 const specs = [
   ['GATLING', C.gold],
   ['FIELD SUPPLIES', '#93e4b5'],
   ['KINETIC STRIKE', '#ff987a'],
-  ['BOOST PACK', '#82ccfa'],
+  ['BOOST PACK', boostTint],
 ] as const;
 const buttons = ['A', 'B', 'X', 'Y'];
 export function orbitalTabSize(touch: boolean) {
@@ -80,7 +81,7 @@ export function orbitalStatus(run: State, slot: number) {
 }
 
 function payload(p: Painter, slot: number, x: number, y: number, c: string) {
-  const { box, mask, line } = p;
+  const { box, line } = p;
   if (slot === 2) {
     box(x, y + 2, 16, 3, C.blue);
     box(x + 1, y + 5, 14, 8, '#425866');
@@ -95,18 +96,23 @@ function payload(p: Painter, slot: number, x: number, y: number, c: string) {
     }
     box(x, y + 12, 13, 1, C.cloud);
     box(x + 4, y + 11, 6, 1, C.hot);
-  } else {
-    box(x + 5, y + 1, 6, 9, '#647689');
-    box(x + 6, y + 2, 4, 7, '#293643');
-    mask(x + 6, y + 2, ['.##.', '#..#', '....', '.##.', '#..#'], c);
-    for (const i of [0, 11]) {
-      box(x + i + 1, y + 2, 3, 8, C.blue);
-      box(x + i, y + 7, 5, 2, c);
-      box(x + i + 1, y + 11, 3, 1, c);
-      box(x + i + 2, y + 13, 1, 1, c);
-    }
+  } else boostIcon(p, x, y, c);
+}
+
+/** The same twin jets identify the pack in Orbitals and above the weapon. */
+export function boostIcon(p: Painter, x: number, y: number, c: string) {
+  const { box, mask } = p;
+  box(x + 5, y + 1, 6, 9, '#647689');
+  box(x + 6, y + 2, 4, 7, '#293643');
+  mask(x + 6, y + 2, ['.##.', '#..#', '....', '.##.', '#..#'], c);
+  for (const i of [0, 11]) {
+    box(x + i + 1, y + 2, 3, 8, C.blue);
+    box(x + i, y + 7, 5, 2, c);
+    box(x + i + 1, y + 11, 3, 1, c);
+    box(x + i + 2, y + 13, 1, 1, c);
   }
 }
+
 /** The same compact orbital control handles the return to the vessel in Sol Court. */
 export function orbitalTab(
   p: Painter,

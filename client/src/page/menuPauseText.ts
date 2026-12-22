@@ -245,7 +245,18 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
       body:
         settingToggle('assist', 'Aim assistance', 'Make it easier to hit a target near the reticle.', prefs.assist) +
         settingToggle('story', 'Reduced damage', 'Take less damage from enemy attacks.', prefs.story) +
-        settingToggle('hitMarkers', 'Hit markers', 'Show confirmation around the reticle.', prefs.hitMarkers !== false),
+        settingToggle(
+          'hitMarkers',
+          'Hit markers',
+          'Show confirmation around the reticle.',
+          prefs.hitMarkers !== false,
+        ) +
+        settingToggle(
+          'damageNumbers',
+          'Damage numbers',
+          'Show damage dealt to enemies.',
+          prefs.damageNumbers !== false,
+        ),
     },
     {
       id: 'display',

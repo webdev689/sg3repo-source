@@ -169,7 +169,7 @@ export interface MissionInput {
 
 /** Something the run said, in the order logic.js calls its hooks: a sound (no voice plays nothing), a scene, a save
  *  (the file's JSON, to keep unless it is practice), a line for screen readers, the crossing's end, the debrief, a
- *  defeat, sparks for the page to make from their seed, and every spark gone. */
+ *  defeat, player damage at an impact, sparks for the page to make from their seed, and every spark gone. */
 export type MissionEvent =
   | {
       readonly kind: 'fx';
@@ -185,6 +185,17 @@ export type MissionEvent =
   | { readonly kind: 'cross' }
   | { readonly kind: 'finish' }
   | { readonly kind: 'defeat' }
+  | {
+      readonly kind: 'damage';
+      readonly id: number;
+      readonly born: number;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+      /** Health actually lost, in the Armory's damage units. */
+      readonly amount: number;
+      readonly result: 'hit' | 'weak' | 'break' | 'kill';
+    }
   | {
       readonly kind: 'burst';
       readonly x: number;

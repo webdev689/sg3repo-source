@@ -205,6 +205,11 @@ personal fire and their own support strikes. Service points follow the existing 
   The body, pack, hands, horizon and wind read the same frame in `arms/jump.ts`.
   The room's flight samples also drive the low-wave warning. Regenerate the passive pack
   with the rack bake from `Stargrim-Traversal-v5.zip` for all 24 jump poses.
+  The fitted pack sits above the weapon panels and active effects. It shares the Orbitals
+  pack icon and the vitals rail. READY lights up when a second tap can fire the pack.
+  The jets light during thrust. The timer rounds the room's remaining charge ticks up to
+  the next tenth of a second. An amber lightning bolt beside LOW means the soldier lacks
+  stamina for the jump and boost, or for the boost alone in midair (`scene/boostGauge.ts`).
 - **Third-person weapons** use the eight facings from [[The Armory and the Honorblade]] and HipFire 1.84.0.
   Ready, hip and shoulder fire, sprint and reload retain the authored weapon, hands, exposure times and muzzle
   coordinates. The room determines the shot and the tracer ends at that hit. The player's head, skin and outfit
