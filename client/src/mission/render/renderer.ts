@@ -31,7 +31,8 @@ import {
   v,
   zoom,
 } from './geometry.ts';
-import { AT, FRAME_FLOATS, WORLD_SHADER } from './shader.ts';
+import { fieldShadows, lightWindow } from './fieldShadows.ts';
+import { AT, FRAME_FLOATS, WORLD_SHADER, FIELD_SHADER } from './shader.ts';
 
 /** A batch on the GPU: its specs in drawing order, and the buffer of their vertices (none when it has none). */
 interface Batch {
@@ -84,6 +85,13 @@ const ADD: GPUBlendState = {
   alpha: { srcFactor: 'one', dstFactor: 'one' },
 };
 
+// In the survey, light passing through the edge of a leaf can cover a
+// fraction of a sample. Composite that fraction over the existing colour.
+const FOLIAGE: GPUBlendState = {
+  color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
+  alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+};
+
 const WHITE = [1, 1, 1] as const;
 
 /**
@@ -91,9 +99,16 @@ const WHITE = [1, 1, 1] as const;
  * 16∶9), on `device`; its pipelines made without stalling the thread. Each frame is `begin`, the shapes, then `end`,
  * which draws it. Pictures are uploaded the first time they are drawn and again after `dirty`.
  */
-export async function renderer(device: GPUDevice, target: () => GPUTexture, stamps = unstamped): Promise<G> {
+export async function renderer(
+  device: GPUDevice,
+  target: () => GPUTexture,
+  stamps = unstamped,
+  outdoorStudy = false,
+): Promise<G> {
   const { format } = target();
-  const module = device.createShaderModule({ code: WORLD_SHADER });
+  const module = outdoorStudy
+    ? device.createShaderModule({ code: FIELD_SHADER })
+    : device.createShaderModule({ code: WORLD_SHADER });
   const both = SHADER_STAGE.vertex | SHADER_STAGE.fragment;
   const frameLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: both, buffer: {} }] });
   const pictureLayout = device.createBindGroupLayout({
@@ -102,7 +117,10 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
       { binding: 1, visibility: SHADER_STAGE.fragment, sampler: {} },
     ],
   });
-  const layout = device.createPipelineLayout({ bindGroupLayouts: [frameLayout, pictureLayout] });
+  const sunlight = outdoorStudy ? await fieldShadows(device, frameLayout, pictureLayout, VERTEX) : undefined;
+  const layout = device.createPipelineLayout({
+    bindGroupLayouts: [frameLayout, pictureLayout, ...(sunlight ? [sunlight.layout] : [])],
+  });
   // The sky is drawn with no depth test, as the reference draws it; glow tests depth but never writes it.
   const vertex = (mode: 4 | 6 | Mode): GPUVertexState => {
     if (mode === 4) return { module, entryPoint: 'sky_corner' };
@@ -131,7 +149,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
     made(4),
     made(0),
     made(1),
-    made(2),
+    made(2, outdoorStudy ? FOLIAGE : undefined),
     made(5, ADD),
     made(6),
     mipmapper(device, 'rgba8unorm'),
@@ -170,6 +188,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
   const textures = new Map<Picture, Shown & { drawn: number }>(),
     marked = new WeakSet<Picture>(),
     statics = new Map<string, { batch: Batch; revision: string }>();
+  let lastTerrain: string | undefined;
   let frames = 0,
     // The smaller copies of the frame's uploads, drawn before the frame that shows them.
     copies: GPUCommandEncoder | null = null;
@@ -221,6 +240,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
   let m: Basis = basis({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }),
     b: Bucket = bucket(),
     list: Batch[] = [],
+    casters: Batch[] = [],
     depth: GPUTexture | null = null,
     samples: GPUTexture | null = null,
     screen = target();
@@ -286,9 +306,12 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
       g.cam = c;
       screen = target();
       list = [];
+      casters = [];
       b = bucket();
       uniforms[AT.flashRange] = 0;
       uniforms[AT.skyTime] = c.skyTime || 0;
+      uniforms[AT.gallery] = c.gallery ? 1 : 0;
+      if (sunlight) uniforms.set(lightWindow(c), AT.sunX);
       m = basis(c);
       uniforms.set(m.R, AT.R);
       uniforms.set(m.U, AT.U);
@@ -299,9 +322,41 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
       uniforms[AT.day] = out ? 1 : 0;
       uniforms.set(rgb(out ? '#dac19b' : '#1c2830'), AT.haze);
       uniforms.set(rgb(out ? '#44555f' : '#111822'), AT.zenith);
+      const air = c.atmosphere;
+      // Do not leave hundreds of unseen cells resident after switching worlds.
+      // Keep the cache when changing orders or using the lower gallery.
+      if (air?.terrainKey && air.terrainKey !== lastTerrain) {
+        if (lastTerrain)
+          for (const [key, item] of statics) {
+            if (key.startsWith('ops-')) {
+              item.batch.buffer?.destroy();
+              statics.delete(key);
+            }
+          }
+        lastTerrain = air.terrainKey;
+      }
+      uniforms[AT.front] = air?.front ?? -1;
+      if (air) {
+        uniforms.set(rgb(air.haze), AT.haze);
+        uniforms.set(rgb(air.zenith), AT.zenith);
+        uniforms.set(rgb(air.water), AT.water);
+        uniforms[AT.farZ] = air.visibility;
+        uniforms.set(air.weather?.wave ?? [1, 0, 0], AT.wave);
+        uniforms[AT.climate] = air.weather?.climate ?? 0;
+        uniforms[AT.lightning] = air.weather?.lightning ?? 0;
+        uniforms[AT.holdWeather] = air.weather && !air.weather.fixed ? 0 : 1;
+        for (const i of [0, 1]) {
+          const moon = air.moons[i];
+          const j = i ? AT.second : AT.first;
+          uniforms.set(moon?.direction ?? [0, 0, 0], j);
+          uniforms[j + 3] = moon ? Math.sin(moon.radius) : 0;
+          uniforms.set(moon ? [moon.seed & 65535, moon.seed >>> 16, 0] : [0, 0, 0], i ? AT.seedB : AT.seedA);
+        }
+      }
       uniforms[AT.height] = screen.height;
       [uniforms[AT.zoomX], uniforms[AT.zoomY]] = zoom(screen.width, screen.height);
     },
+    viewport: () => [screen.width, screen.height],
     project: (x, y, z) => project(g.cam, m, x, y, z, screen.width, screen.height),
     light(x, y, z, color, energy, range) {
       const [red, green, blue] = rgb(color);
@@ -312,7 +367,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
     dirty(c) {
       marked.add(c);
     },
-    cache(key, draw, revision = '') {
+    cache(key, draw, revision = '', usage = 'both') {
       let entry = statics.get(key);
       if (!entry || entry.revision !== revision) {
         const prev = b;
@@ -327,7 +382,8 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
           b = prev;
         }
       }
-      list.push(entry.batch);
+      if (sunlight && usage !== 'visible') casters.push(entry.batch);
+      if (usage !== 'light') list.push(entry.batch);
     },
     model(mesh, x, y, z, origin, tint) {
       if (!mesh.vertices.length) return;
@@ -348,10 +404,11 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
       v(batch, r, WHITE, right, bottom);
       v(batch, s, WHITE, left, bottom);
     },
-    sprite(c, x, y, z, w, h, deck) {
+    sprite(c, x, y, z, w, h, deck, sway) {
       const a: Point = [x, y, z],
         batch = group(b.sprite, c),
-        size: Rgb = [w, h, 1];
+        // A negative packed height flags flexible foliage without adding a second sprite batch.
+        size: Rgb = [w, sway && g.cam.atmosphere ? -h : h, 1];
       sheet(batch, a, a, a, a, size);
       if (deck === undefined || !(deck > y && deck < y + h && g.cam.y > deck)) return;
       // The native camera sees the foremost claws below the billboard origin.
@@ -370,7 +427,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
     glow: (...shape) => glow(b.glow, m, ...shape),
     end() {
       uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
-      list.push(finish(b, false));
+
       device.queue.writeBuffer(frameBuffer, 0, uniforms);
       if (!depth || !samples || depth.width !== screen.width || depth.height !== screen.height) {
         depth?.destroy();
@@ -385,6 +442,8 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
         samples = device.createTexture({ size, format, sampleCount: SAMPLES, usage: TEXTURE_USAGE.renderAttachment });
       }
       const encoder = device.createCommandEncoder();
+      sunlight?.bake(encoder, g.cam, frameGroup, casters, useTex);
+      list.push(finish(b, false));
       const timed = stamps();
       const pass = encoder.beginRenderPass({
         ...(timed && { timestampWrites: timed }),
@@ -406,6 +465,7 @@ export async function renderer(device: GPUDevice, target: () => GPUTexture, stam
       });
       pass.setBindGroup(0, frameGroup);
       pass.setBindGroup(1, blank);
+      if (sunlight) pass.setBindGroup(2, sunlight.group);
       pass.setPipeline(sky);
       pass.draw(3);
       for (const glowPass of [false, true]) {

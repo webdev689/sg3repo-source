@@ -5,12 +5,13 @@
 // `gl_FragCoord` counts it, where WebGPU counts from the top. On a screen of another shape than 16∶9 the projection
 // is narrowed by `zoomX` and `zoomY` (`zoom` in `geometry.ts`), and the sky's rays widened to match; both are 1 at
 // 16∶9.
+import { receiveLight } from './fieldShadows.ts';
 import { LUNAR_SKY } from '../../gpu/celestial.ts';
 import { SURFACE } from '../../gpu/surface.ts';
 import { RAUM_LIGHTING, RAUM_SKY, WRECK_LIGHTING } from './lighting.ts';
 
 /** The floats of the shader's `Frame`, as WGSL lays it out for a uniform. */
-export const FRAME_FLOATS = 36;
+export const FRAME_FLOATS = 64;
 
 /** Where each of `Frame`'s fields starts, in floats. */
 export const AT = {
@@ -31,11 +32,26 @@ export const AT = {
   flashTint: 28,
   zoomY: 31,
   vault: 32,
+  front: 35,
+  water: 36,
+  climate: 39,
+  first: 40,
+  sizeA: 43,
+  second: 44,
+  sizeB: 47,
+  seedA: 48,
+  lightning: 51,
+  seedB: 52,
+  holdWeather: 55,
+  wave: 56,
+  gallery: 59,
+  sunX: 60,
+  sunZ: 61,
 } as const;
 
 /** The world's shader: the sky's full-screen triangle (`sky_corner`), every other vertex (`world_vertex`) and every
  *  pixel (`world_fragment`). */
-export const WORLD_SHADER = /* wgsl */ `
+export const worldShader = (shadows = false) => /* wgsl */ `
 ${LUNAR_SKY}${SURFACE}
 struct Frame {
   eye: vec3f, scale: f32,
@@ -46,12 +62,20 @@ struct Frame {
   zenith: vec3f, height: f32,
   flashPoint: vec3f, zoomX: f32,
   flashTint: vec3f, zoomY: f32,
-  vault: vec3f,
+  vault: vec3f, front: f32,
+  water: vec3f, climate: f32,
+  first: vec3f, sizeA: f32,
+  second: vec3f, sizeB: f32,
+  seedA: vec3f, lightning: f32,
+  seedB: vec3f, holdWeather: f32,
+  wave: vec3f, gallery:f32,
+  sunX:f32,sunZ:f32,
 }
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(1) @binding(0) var tex: texture_2d<f32>;
 @group(1) @binding(1) var blended: sampler;
 override mode: i32;
+${shadows ? receiveLight : ''}
 
 struct Varyings {
   @builtin(position) position: vec4f,
@@ -72,12 +96,35 @@ fn project_world(world: vec3f, color: vec3f, st: vec2f) -> Varyings {
   // lowest row. Keep clip W intact for exact screen coordinates and UVs. Depth is reversed, .045/z less a little,
   // so the far plane stays at 750 m.
   let nearTerm=.09*select(1.,color.z,mode==2);
-  return Varyings(vec4f(dot(v,frame.R)*frame.scale*.5625*frame.zoomX,dot(v,frame.U)*frame.scale*frame.zoomY,nearTerm*.5-z*.00006,z),color,st,world);
+  return Varyings(vec4f(dot(v,frame.R)*frame.scale*.5625*frame.zoomX,dot(v,frame.U)*frame.scale*frame.zoomY,nearTerm*.5-z*select(.00006,.000012,frame.front>=0.),z),color,st,world);
+}
+
+// Analytic weather band shared with the CPU's weatherAt. Use world coordinates:
+// distant terrain, sky and wind in the tree canopy all see the same advancing front.
+fn stormAt(locationXZ: vec2f) -> f32 {
+  if(frame.holdWeather>.5){return frame.front;}
+  let crosswind=dot(locationXZ,vec2f(-frame.wave.y,frame.wave.x))*.0083;
+  let angle=frame.wave.z-dot(locationXZ,frame.wave.xy)*.0035+.19*sin(crosswind+frame.wave.z*.5);
+  let q=.5+.5*sin(angle);
+  return .16*q+.84*smoothstep(.29,.76,q);
 }
 
 @vertex fn world_vertex(@location(0) pos: vec3f, @location(1) color: vec3f, @location(2) st: vec2f) -> Varyings {
   var world=pos;
-  if(mode==2){world+=frame.R*(st.x-.5)*color.x+vec3f(0.,(1.-st.y)*color.y,0.);}
+  if(mode==2){
+    let plant=color.y<0. && frame.front>=0.;
+    let size=select(color.y,-color.y,plant);
+    // Grass shrinks at its root and is gone before its tile can shed it.
+    let coverage=select(1.,1.-smoothstep(265.,365.,distance(pos.xz,frame.eye.xz)),plant&&size<3.401);
+    let h=size*coverage;
+    world+=frame.R*(st.x-.5)*color.x*coverage+vec3f(0.,(1.-st.y)*h,0.);
+    if(plant && st.y<1.){
+      let phase=dot(frame.wave.xy,pos.xz)*.091-frame.skyTime*1.58;
+      let gust=.59+.24*sin(phase)+.17*sin(phase*2.4+pos.x*.38);
+      let bend=(1.-st.y)*(.012+.09*stormAt(pos.xz))*gust*min(h,5.)*(1.-smoothstep(70.,260.,distance(pos,frame.eye)));
+      world+=vec3f(frame.wave.x,-.035,frame.wave.y)*bend;
+    }
+  }
   return project_world(world,color,st);
 }
 
@@ -103,6 +150,11 @@ const WHOLE: u32 = 15u;
  let pigment=at.pigment; let uv=at.uv; let world=at.world;
  // The metres one screen pixel spans here: a pattern finer than that fades to its mean, or it crawls as the eye moves.
  let fw=fwidth(world); let span=max(fw.x,max(fw.y,fw.z));
+ var faceUp=0.;
+ if(mode==0 && frame.front>=0.){
+   let normal=cross(dpdx(world),dpdy(world));
+   faceUp=abs(normal.y)/max(.0000000001,length(normal));
+ }
  if(mode==4){
   let f=(uv*2.-1.)*vec2f(1.77778,1.)/scale/vec2f(frame.zoomX,frame.zoomY);
   let ray=normalize(F+R*f.x+U*f.y);
@@ -114,7 +166,30 @@ const WHOLE: u32 = 15u;
    c+=smoothstep(.1,.35,ray.y)*(.18*vec3f(.95,.77,.62)*smoothstep(.4,.63,noise)-.06*smoothstep(.62,.7,noise));
    let sun=length(ray-moonSun);
    c+=vec3f(.59,.4,.21)*(.62*exp(-sun*3.2)+.85*exp(-sun*13.)+1.-smoothstep(.046,.05,sun));
-   ${RAUM_SKY}
+   if(frame.front<0.){
+     ${RAUM_SKY}
+   }else{
+     let cloudPoint=eye.xz+ray.xz*min(910.,226./max(.17,ray.y));
+     let front=stormAt(cloudPoint);
+     let skyUV=ray.xz/max(.075,ray.y+.09);
+     let drift=skyUV*vec2f(1.35,2.7)-skyTime*frame.wave.xy*.009;
+     let a=cloud(drift+noise)*.53+cloud(drift*2.45)*.26+cloud(drift*5.)*.13+cloud(drift*11.)*.08;
+     let cover=smoothstep(.46-.2*front,.77-.2*front,a)*smoothstep(-.03,.24,ray.y);
+     let light=clamp(.18+noise*.9+(1.-a)*.2-.38*front,.08,1.);
+     let cld=mix(zenith*.64,haze*1.11,light);
+     c=mix(c,cld,cover*.94);
+     let clarity=(1.-cover)*(.8-.52*front);
+     if(frame.sizeA>0.){ c=satellite(ray,c,haze,clarity,frame.first,frame.sizeA,frame.seedA.xy*.001); }
+     if(frame.sizeB>0.){ c=satellite(ray,c,haze,clarity,frame.second,frame.sizeB,frame.seedB.xy*.001); }
+     // Anvil and vertical streaks below it. Only the rain-bearing part of
+     // the cloud reflects the brief sheet of light through its folds.
+     let curtain=front*(1.-smoothstep(.13,.52,ray.y))*(.61+noise*.39);
+     let rainColumn=cloud(cloudPoint*.019-frame.wave.xy*skyTime*.093);
+     let bank=mix(haze*.64,zenith*.84,.43)+vec3f(.055)*rainColumn;
+     c=mix(c,bank,curtain*.74);
+     c+=vec3f(.164,.185,.204)*frame.lightning*front*cover*smoothstep(.33,.76,noise);
+     c=mix(haze,c,smoothstep(-.01,.32,ray.y));
+   }
   }
   let fragCoord=vec2f(at.position.x,frame.height-at.position.y);
   return Lit(vec4f(c+(hash(fragCoord)-.5)*.022,1.),WHOLE);
@@ -122,18 +197,127 @@ const WHOLE: u32 = 15u;
  let dist=length(world-eye);
  let a=min(1.,dist/farZ); var fog=smoothstep(.015,1.,a)*.9+.1*a;
  if(mode==5){let l=length(uv-.5)*2.;let e=pow(max(0.,1.-l),3.);return Lit(vec4f(pigment*e*(1.-fog),1.),WHOLE);}
- var col=pigment;var covered=WHOLE;
+ var col=pigment;var covered=WHOLE;var opacity=1.;
  if(mode>0){
   let ink=surfaceAt(tex,blended,uv,dpdx(uv),dpdy(uv),vec4f(0.,0.,vec2f(textureDimensions(tex))));
   covered=cutout(ink.a);
+  ${
+    shadows
+      ? `if(mode==2 && frame.front>=0.){
+    // A change of one mask bit against bright sky used to jump by 25%.
+    // Keep sample depth, then weight the colour so the resolved fraction
+    // is exactly ink.a even between the four coverage levels.
+    if(ink.a<.00392){discard;}
+    let amount=4.*saturate(ink.a);
+    let count=ceil(amount);
+    covered=(1u<<u32(count))-1u;
+    opacity=amount/count;
+  }`
+      : ''
+  }
   if(covered==0u){discard;}col=ink.rgb/ink.a;
   if(mode==6){col*=pigment;}
  }else{
-  let cells=select(35.,20.,day>.5);let q=floor(world*cells);let grain=hash(q.xy+q.z*vec2f(3.47,7.1));
-  col*=.95+.1*mix(grain,.5,smoothstep(.5,1.,span*cells));
+  if(frame.front>=0. || frame.gallery>.5){
+    let stone=(world.xz+world.y*vec2f(.59,.84));
+    let grain=cloud(stone*10.4);
+    col*=1.+.115*(grain-.5)*(1.-smoothstep(.021,.076,span));
+  }else{
+    let cells=select(35.,20.,day>.5);let q=floor(world*cells);let grain=hash(q.xy+q.z*vec2f(3.47,7.1));
+    col*=.95+.1*mix(grain,.5,smoothstep(.5,1.,span*cells));
+  }
  }
- if(day<.5){let bounce=clamp((world.y+.25)*.9,0.,1.);col*=mix(.84,1.08,bounce);col+=vec3f(.006,.011,.019);${WRECK_LIGHTING}}
- else {col*=vec3f(1.06,1.,.96);${RAUM_LIGHTING}}
+ if(frame.gallery>.5){
+   // Ore and damp rock remain anchored as the lamp crosses a bay.
+   let natural=cloud(world.xz*.56+world.y*vec2f(.19,.72));
+   col*=vec3f(.91,.96,1.02)*(.81+.32*natural);
+   col+=vec3f(.006,.012,.021);
+ }else if(day<.5){let bounce=clamp((world.y+.25)*.9,0.,1.);col*=mix(.84,1.08,bounce);col+=vec3f(.006,.011,.019);${WRECK_LIGHTING}}
+ else if(frame.front<0.){col*=vec3f(1.06,1.,.96);${RAUM_LIGHTING}}
+ else {
+   let front=stormAt(world.xz);
+   let shift=world.xz*.0034-frame.wave.xy*.02*skyTime;
+   let shade=smoothstep(.32,.72,cloud(shift)+.08*cloud(shift*4.));
+   let sunlit=vec3f(1.08,1.02,.93);
+   col*=mix(sunlit,vec3f(.66,.74,.84),shade*.68+front*.3);
+   col+=vec3f(.054,.069,.085)*frame.lightning*front;
+   if(mode==0){
+     let p=world.xz+world.y*vec2f(.38,.85);
+     let grit=mix(cloud(p*1.7),.5,smoothstep(.16,.58,span));
+     let stain=cloud(p*.23)*.63+grit*.37;
+     col*=.84+.34*stain;
+     let rock=(1.-smoothstep(.43,.8,faceUp))*smoothstep(.44,1.35,span);
+     let bed=cloud(vec2f(world.y*.47,p.x*.028+p.y*.017));
+     col*=1.+rock*.18*(bed-.5)*(1.-smoothstep(1.3,2.5,span));
+     if(abs(world.y)<.0001){
+       let ribbon=world.xz*vec2f(.19,.78)+vec2f(skyTime*.32,skyTime*.11);
+       // Attenuate each octave at its own projected footprint, including on
+       // the narrow lava ribbons. Distant highlights must not flash pixel by pixel.
+       let f=max(fw.x*.19,fw.z*.78);
+       let ripple=mix(cloud(ribbon),.5,smoothstep(.33,.98,f))*.5+
+          mix(cloud(ribbon*2.5),.5,smoothstep(.33,.98,2.5*f))*.3+
+          mix(cloud(ribbon*6.),.5,smoothstep(.33,.98,6.*f))*.2;
+       let grazing=1.-abs(normalize(eye-world).y);
+       let water=frame.water;
+       let warm=water.r>.75;
+       let reflected=mix(water,haze,.42*grazing*grazing);
+       let crest=smoothstep(.66,.74,ripple)*(1.-smoothstep(.32,1.9,span));
+       let fault=cloud(world.xz*.043-vec2f(skyTime*.018,skyTime*.046));
+       let curl=cloud(world.xz*.127+vec2f(fault*2.,-skyTime*.13));
+       let seam=abs(curl-.48);
+       let crust=smoothstep(.35,.69,fault*.48+ripple*.39+curl*.21);
+       let vein=(1.-smoothstep(.015,.093+min(.04,.018*span),seam))*(1.-smoothstep(2.5,8.,span));
+       let lava=mix(vec3f(.31,.068,.034),water*1.09,crust)+vec3f(.31,.52,.12)*(smoothstep(.39,.67,ripple+.24*(fault-.43))+.83*vein);
+       let bands=cloud(world.xz*.038-frame.wave.xy*skyTime*.096);
+       col=select(reflected*(.69+.37*ripple+.13*bands)+crest*.116,lava,warm);
+     }else if(frame.climate==2.){
+       // Sample a delayed portion of the same front so deposits last beyond a gust.
+       let driftSnow=stormAt(world.xz+frame.wave.xy*204.);
+       let deposit=.55*front+.45*driftSnow;
+       let patches=cloud(world.xz*.047+vec2f(5.,9.))*.48+stain*.52;
+       let snow=smoothstep(.58,.91,faceUp)*smoothstep(.71,1.32,patches+.76*deposit+min(.19,world.y*.0019));
+       col=mix(col,vec3f(.79,.86,.91)*(.93+.18*grit-.17*shade),.78*snow);
+     }else if(frame.climate==1. && front>.11){
+       // Plot a narrow channel along an irregular contour in the horizontal plane.
+       // A falling bead moves to lower elevation as time advances.
+       let wet=smoothstep(.11,.92,front);
+       let channels=cloud(world.xz*.19);
+       let runoffLine=1.-smoothstep(.015,.058,abs(channels-.49));
+       let bead=.56+.44*sin(world.y*4.2+skyTime*5.8+channels*2.);
+       let slope=smoothstep(.04,.35,faceUp)*(1.-smoothstep(.88,.992,faceUp));
+       let trickle=runoffLine*bead*slope*(1.-smoothstep(.18,.72,span));
+       let puddle=smoothstep(.959,.997,faceUp)*smoothstep(.54,.71,stain);
+       let glint=1.-abs(normalize(eye-world).y);
+       col=mix(col*(1.-.23*wet),haze,(.27*trickle+.48*puddle*glint)*wet);
+     }else if(frame.climate==4.){
+       let soot=smoothstep(.5,.82,stain)*smoothstep(.42,.94,faceUp);
+       col=mix(col,vec3f(.31,.304,.291),soot*front*.58);
+     }
+   }
+   ${
+     shadows
+       ? `if(mode==0||mode==1){
+       let lit=contactLight(world,eye,select(faceUp,1.,mode==1),span);
+       let shadow=(1.-lit)*(.84-.47*front-.17*shade);
+       if(!(frame.water.r>.75&&abs(world.y)<.0001)){col*=vec3f(1.)-vec3f(.47,.395,.32)*shadow;}
+   }`
+       : ''
+   }
+   if(mode==1&&frame.climate==1.){
+     let wet=smoothstep(.18,.9,front);
+     let glint=1.-abs(normalize(eye-world).y);
+     let pools=smoothstep(.55,.83,cloud(world.xz*.41)*.67+cloud(world.xz*.09)*.33);
+     col=mix(col*(1.-.24*wet),haze,wet*glint*(.065+.29*pools));
+   }
+   let valley=(1.-smoothstep(4.,61.,world.y))*(.055+.185*front)*(.48+.85*shade);
+   fog=clamp(1.-exp(-dist/farZ*(.51+.98*a))+valley*smoothstep(0.,240.,dist)+.25*smoothstep(.65,1.,a),0.,1.);
+   // Account for the band between the viewer and a clear far slope, too.
+   let middle=stormAt(mix(eye.xz,world.xz,.52));
+   let wall=max(0.,max(front,.81*middle)-frame.front)*smoothstep(48.,603.,dist);
+   let curtain=wall*(1.-fog);
+   col=mix(col,haze*.58,curtain*(.65+.31*shade));
+   fog=mix(fog,1.,curtain*.41);
+ }
  if(flashRange>0.){
   let delta=(world-flashPoint)/flashRange;
   let q=max(0.,1.-dot(delta,delta));col+=flashTint*q*q*(.33+col);
@@ -150,6 +334,9 @@ const WHOLE: u32 = 15u;
    col+=vec3f(.28,.031,.012)*halo*emit*w*(.48+surge);
   }
  }
- return Lit(vec4f(col,1.),covered);
+ return Lit(vec4f(col,opacity),covered);
 }
 `;
+
+export const WORLD_SHADER = worldShader();
+export const FIELD_SHADER = worldShader(true);

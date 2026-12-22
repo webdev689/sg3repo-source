@@ -1,0 +1,252 @@
+import { distance, random, type XZ } from './land.ts';
+import { earthworks, type Road, type Node, type Site, type Operation, type Station } from './layout.ts';
+import type { Province, SiteKind } from './provinces.ts';
+import { planTrail } from './trails.ts';
+import { carriageway, lot } from './alignments.ts';
+import { geography, defaults, type Shape } from './geography.ts';
+import type { LandmarkKind } from './settlements.ts';
+export type Landmark = XZ & {
+  y: number;
+  kind: LandmarkKind;
+  angle: number;
+  radius: number;
+  seed: number;
+  access: Station;
+};
+export type Region = Operation & {
+  shape: Shape;
+  radius: number;
+  landmarks: Landmark[];
+  reserved: Uint8Array;
+  tunnel: Station[];
+  missionSeed?: number;
+};
+type Geo = ReturnType<typeof geography>;
+export const landmarkNames: Record<LandmarkKind, string> = {
+  village: 'Company housing',
+  wreck: 'Freighter impact',
+  checkpoint: 'Abandoned checkpoint',
+  mine: 'Deep shaft',
+  convoy: 'Stranded convoy',
+  power: 'Grid substation',
+  overrun: 'Consumed settlement',
+  evac: 'Evacuation queue',
+  city: 'Walled district',
+  platform: 'Offshore loading rig',
+};
+
+function plots(geo: Geo, roads: Road[], sites: Site[], seed: number) {
+  const r = random(seed ^ 0xcd29812);
+  const land: Landmark[] = [];
+  const kinds: LandmarkKind[] = ['village', 'mine', 'power', 'wreck', 'overrun', 'convoy', 'evac', 'checkpoint'];
+  if (geo.land.formation === 'Fallen city') kinds.unshift('city');
+  const all = roads.flatMap((road) => road.line.filter((_, i) => i % 5 === 0));
+  const range = geo.scale * 1024;
+  const access = roads.flatMap((road) =>
+    road.line.flatMap((p, i, line) => {
+      if (i < 12 || i >= line.length - 14 || p.bridge || i % 5) return [];
+      const a = line[i - 1]!,
+        b = line[i + 1]!;
+      const angle = Math.atan2(b.z - a.z, b.x - a.x);
+      return [{ p, angle }];
+    }),
+  );
+  for (const kind of kinds) {
+    const radius = kind === 'city' ? 75 : 42;
+    let best = Infinity;
+    let parcel: Landmark | undefined;
+    for (let i = 0; i < 430; i++) {
+      const { p, angle } = access[Math.floor(r() * access.length)]!;
+      const yaw = angle + (r() < 0.5 ? Math.PI : 0) + (r() - 0.5) * 0.5;
+      const reach = radius + 32 + r() * (kind === 'checkpoint' ? 24 : 94);
+      const x = p.x + Math.sin(yaw) * reach,
+        z = p.z - Math.cos(yaw) * reach;
+      if (Math.max(Math.abs(x), Math.abs(z)) > range - radius - 22) continue;
+      const v = { x, z };
+      if (sites.some((s) => distance(s, v) < radius + 84) || land.some((s) => distance(s, v) < s.radius + radius + 69))
+        continue;
+      if (all.some((q) => distance(q, v) < radius + 32)) continue;
+      const natural = geo.raw(x, z);
+      const slope = Math.abs(natural - geo.raw(x + 32, z + 6)) + Math.abs(natural - geo.raw(x - 14, z - 26));
+      const value =
+        3 * Math.abs(natural - p.y) +
+        0.61 * slope +
+        Math.max(0, 6 - natural) * 15 +
+        r() * 10 +
+        (kind === 'mine' ? -p.y * 0.32 : 0);
+      if (value >= best) continue;
+      best = value;
+      const height = Math.max(4, Math.min(p.y + 6, Math.max(p.y - 6, natural)));
+      parcel = { x, z, y: height, access: p, kind, angle: yaw, radius, seed: seed + land.length * 1879 };
+    }
+    if (parcel) land.push(parcel);
+  }
+  if (geo.land.formation === 'Sea cliffs' || geo.land.formation === 'Archipelago') {
+    let best = Infinity;
+    let rig: Landmark | undefined;
+    for (let i = 0; i < 310; i++) {
+      const { p } = access[Math.floor(r() * access.length)]!,
+        yaw = r() * 6.28318,
+        dist = 197 + 245 * r();
+      const x = p.x + Math.sin(yaw) * dist,
+        z = p.z - Math.cos(yaw) * dist;
+      if (Math.max(Math.abs(x), Math.abs(z)) > range - 76) continue;
+      if (
+        geo.raw(x, z) > -6 ||
+        [0, 1, 2, 3, 4, 5, 6, 7].some(
+          (j) => geo.raw(x + 64 * Math.sin(j * 0.7854), z + 64 * Math.cos(j * 0.7854)) > -0.5,
+        )
+      )
+        continue;
+      if ([...all, ...sites, ...land].some((q) => distance({ x, z }, q) < 124)) continue;
+      if (dist >= best) continue;
+      best = dist;
+      rig = { x, z, y: 5, kind: 'platform', radius: 43, angle: yaw, seed: seed + 711, access: p };
+    }
+    if (rig) land.push(rig);
+  }
+  return land;
+}
+export function generateRegion(
+  province: Province,
+  seed: number,
+  shape: Shape = defaults[province.id],
+  radius: 1024 | 1472 = 1024,
+): Region {
+  const geo = geography(province, seed, shape, radius);
+  const { land, raw, positions, links, plan } = geo;
+  const r = random(seed ^ 0xb4524);
+  const nodes: Node[] = positions.map((p, id) => ({
+    ...p,
+    id,
+    y: Math.max(8, Math.min(shape === 'Archipelago' ? 17 : 92, raw(p.x, p.z) * 0.83 + 2)),
+  }));
+  // Reserve an approach at both ends and lower neighbouring junctions together.
+  for (let k = 0; k < nodes.length; k++) {
+    for (const [first, second] of links) {
+      const a = nodes[first]!,
+        b = nodes[second]!;
+      const reach = (distance(a, b) - 65) * 0.126;
+      a.y = Math.min(a.y, b.y + reach);
+      b.y = Math.min(b.y, a.y + reach);
+    }
+  }
+  const roads = links.map(([a, b]) => carriageway(geo, nodes[a]!, nodes[b]!, r));
+  const sites: Site[] = [];
+  const roles: SiteKind[] = ['works', 'siphon', 'relay', 'cache'];
+  for (let i = 3; i >= 1; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [roles[i], roles[j]] = [roles[j]!, roles[i]!];
+  }
+  const first = Math.floor(r() * 6),
+    last = (first + 2 + Math.floor(r() * 3)) % 6;
+  for (const [k, index] of plan.pad.entries()) {
+    const a = nodes[index]!,
+      kind = k === first ? 'drop' : k === last ? 'dock' : roles.pop()!;
+    const point = { ...lot(geo, a, nodes, roads, r, kind === 'relay'), id: nodes.length };
+    const road = carriageway(geo, a, point, r, true);
+    const p = road.line.at(-6)!;
+    const priority =
+      kind === 'drop'
+        ? 'Insertion'
+        : kind === 'dock'
+          ? 'Extraction'
+          : kind === 'relay' || kind === 'works'
+            ? 'Primary'
+            : 'Optional';
+    const s: Site = { ...point, kind, priority, angle: Math.atan2(point.x - p.x, p.z - point.z) };
+    sites.push(s);
+    nodes.push(s);
+    roads.push(road);
+  }
+  const landmarks = plots(geo, roads, sites, seed);
+  const pads = [...sites, ...landmarks.filter((h) => h.kind !== 'platform')];
+  const { field, low, high, heights, lanes } = earthworks(roads, pads, raw, radius);
+  const count = radius / 2 + 1,
+    reserved = new Uint8Array(count * count);
+  for (const h of landmarks) {
+    if (h.kind === 'platform') continue;
+    const span = h.radius + 8;
+    const dir = Math.sin(h.angle),
+      back = Math.cos(h.angle);
+    const reach = distance(h, h.access);
+    for (
+      let j = Math.max(0, Math.floor((h.z + radius - reach - 6) / 4));
+      j <= Math.min(count - 1, (h.z + radius + reach + 6) / 4);
+      j++
+    )
+      for (
+        let i = Math.max(0, Math.floor((h.x + radius - reach - 6) / 4));
+        i <= Math.min(count - 1, (h.x + radius + reach + 6) / 4);
+        i++
+      ) {
+        const u = i * 4 - radius - h.x,
+          v = j * 4 - radius - h.z,
+          k = j * count + i;
+        const down = -u * dir + v * back;
+        if (u * u + v * v < span * span) reserved[k] = 2;
+        if (
+          down > h.radius &&
+          down < reach &&
+          Math.abs(u * back + v * dir) < 6 &&
+          lanes[k]! > 11 &&
+          !pads.some(
+            (p) =>
+              p !== h &&
+              Math.hypot(p.x - (i * 4 - radius), p.z - (j * 4 - radius)) < ('radius' in p ? p.radius : 37) + 6,
+          )
+        ) {
+          reserved[k] = 3;
+          const t = Math.min(1, Math.max(0, (down - h.radius) / (reach - h.radius - 10)));
+          heights[k] = h.y + (h.access.y - h.y) * t * t * (3 - 2 * t);
+        }
+      }
+  }
+  const candidates = sites
+    .map((s, i) => ({ a: s, b: sites[(i + 1) % 6]! }))
+    .sort((a, b) => distance(a.a, a.b) - distance(b.a, b.b));
+  const trails: XZ[][] = [];
+  for (const { a, b } of candidates) {
+    if (trails.length === 4) break;
+    const trail = planTrail(a, b, field, seed + a.id);
+    if (trail.length) trails.push(trail);
+  }
+  const drop = sites[first]!,
+    dock = sites[last]!;
+  const primary = sites.filter((s) => s.priority === 'Primary').sort((a, b) => distance(a, drop) - distance(b, drop));
+  const itinerary = [drop, ...primary, dock];
+  let tunnel: Station[] = [];
+  if (shape === 'Switchbacks') {
+    const passage = roads[2]!.line;
+    let score = -Infinity;
+    for (let i = 17; i < passage.length - 34; i++) {
+      const p = passage[i]!,
+        height = raw(p.x, p.z) - p.y;
+      if (height > score) {
+        score = height;
+        tunnel = passage.slice(i - 9, i + 19);
+      }
+    }
+  }
+  return {
+    province,
+    seed,
+    land,
+    shape,
+    raw,
+    nodes,
+    roads,
+    sites,
+    trails,
+    itinerary,
+    heights,
+    lanes,
+    low,
+    high,
+    ...field,
+    radius,
+    landmarks,
+    reserved,
+    tunnel,
+  };
+}

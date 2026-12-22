@@ -4,6 +4,9 @@
 //! it is handed over as. The module imports nothing, so an empty import object loads it.
 #![allow(unsafe_code, reason = "the WebAssembly door hands raw memory between JavaScript and Rust")]
 
+#[cfg(feature = "operations")]
+mod field;
+
 use mission::json::{Text, Value, Writer, parse};
 use mission::profile::normalize;
 use mission::{Input, Options, Run};

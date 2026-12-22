@@ -6,6 +6,25 @@ use crate::parts::Frag;
 use crate::run::Run;
 use alloc::vec::Vec;
 
+pub mod field;
+pub const BLAST_RADIUS: f64 = 4.3;
+pub const SMASH_RADIUS: f64 = 0.9;
+fn blast_force(distance: f64, radius: f64) -> u8 {
+    if radius > 1. && distance > radius * 0.72 { 2 } else { 4 }
+}
+fn failed(left: Panel, right: Panel) -> bool {
+    left.hp == 0 && right.hp == 0
+}
+impl Panel {
+    fn strike(&mut self, force: u8, t: f64, dir: [f64; 2], height: f64, high: f64) {
+        self.hp = self.hp.saturating_sub(force);
+        self.at = t;
+        self.dx = dir[0];
+        self.dz = dir[1];
+        self.scar = clamp(height, 0.08, high - 0.05);
+    }
+}
+
 // Longitudinal bulkheads protect the hangars. The yard's centre and flank panels screen the relay lanes.
 const ROWS: [(f64, f64); 14] = [
     (-10., 196.0),
@@ -178,6 +197,19 @@ impl Damage {
     }
 }
 
+fn dig(cuts: &mut Vec<Pit>, x: f64, z: f64, y: f64, scale: f64) {
+    let strength = clamp(1. - max(0., y) * 0.45, 0.25, 1.);
+    let pit = Pit { x, z, radius: (1.55 + 1.05 * strength) * scale, depth: 0.36 * strength * scale };
+
+    if let Some(previous) = cuts.iter_mut().find(|cut| hypot(&[cut.x - x, cut.z - z]) < 0.35) {
+        if previous.depth < pit.depth {
+            *previous = pit;
+        }
+    } else if cuts.len() < HOLD {
+        cuts.push(pit);
+    }
+}
+
 impl Run {
     /// The same live footprints used for bullets and blast occlusion. Expand by the
     /// soldier's radius so a diagonal step cannot put a shoulder through a panel.
@@ -245,11 +277,7 @@ impl Run {
         if panel.hp == 0 {
             return;
         }
-        panel.hp = panel.hp.saturating_sub(force);
-        panel.at = self.t;
-        panel.dx = dir[0];
-        panel.dz = dir[1];
-        panel.scar = clamp(height, 0.08, b.high - 0.05);
+        panel.strike(force, self.t, dir, height, b.high);
         let broken = panel.hp == 0;
         let scar = panel.scar;
         self.burst([b.x, scar, b.z], "#ffb955", if broken { 12 } else { 4 }, if broken { 4.3 } else { 2.6 });
@@ -258,7 +286,7 @@ impl Run {
     fn supports(&mut self) {
         for row in 0..ROWS.len() {
             let i = row * 4;
-            if self.damage.panels[i].hp == 0 && self.damage.panels[i + 3].hp == 0 {
+            if failed(self.damage.panels[i], self.damage.panels[i + 3]) {
                 for id in [i + 1, i + 2] {
                     self.strike_panel(id, 4, [0., 0.], 0.25);
                 }
@@ -273,7 +301,7 @@ impl Run {
         Some(hit)
     }
     pub(crate) fn smash_cover(&mut self, x: f64, z: f64) {
-        self.shatter(x, z, 1.1, 0.9);
+        self.shatter(x, z, 1.1, SMASH_RADIUS);
     }
     fn shatter(&mut self, x: f64, z: f64, y: f64, radius: f64) {
         for id in 0..COUNT {
@@ -287,17 +315,12 @@ impl Run {
                 continue;
             }
             let n = max(0.01, distance);
-            self.strike_panel(
-                id,
-                if radius > 1. && distance > radius * 0.72 { 2 } else { 4 },
-                [(b.x - x) / n, (b.z - z) / n],
-                y,
-            );
+            self.strike_panel(id, blast_force(distance, radius), [(b.x - x) / n, (b.z - z) / n], y);
         }
         self.supports();
     }
     pub(crate) fn blast_cover(&mut self, x: f64, z: f64, y: f64) {
-        self.shatter(x, z, y, 4.3);
+        self.shatter(x, z, y, BLAST_RADIUS);
         self.excavate(x, z, y, 1.);
     }
     pub(crate) fn strike_ground(&mut self, x: f64, z: f64, radius: f64) {
@@ -307,16 +330,7 @@ impl Run {
     fn excavate(&mut self, x: f64, z: f64, y: f64, scale: f64) {
         // Never undermine the induction pad or the exit. Overlapping cuts meet at the deeper surface.
         if z < -89. && y < 1.75 && hypot(&[x, z + 101.]) > 5.2 {
-            let strength = clamp(1. - max(0., y) * 0.45, 0.25, 1.);
-            let pit = Pit { x, z, radius: (1.55 + 1.05 * strength) * scale, depth: 0.36 * strength * scale };
-            let cuts = &mut self.damage.craters;
-            if let Some(previous) = cuts.iter_mut().find(|cut| hypot(&[cut.x - x, cut.z - z]) < 0.35) {
-                if previous.depth < pit.depth {
-                    *previous = pit;
-                }
-            } else if cuts.len() < HOLD {
-                cuts.push(pit);
-            }
+            dig(&mut self.damage.craters, x, z, y, scale);
         }
     }
     // Sweep each 5 ms grenade substep, reflecting only the velocity component into a face.

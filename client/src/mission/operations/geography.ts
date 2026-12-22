@@ -1,0 +1,349 @@
+import { cl, mix, sm } from '../field/kit.ts';
+import { landscape, random } from './land.ts';
+import type { Province } from './provinces.ts';
+
+export const formations = [
+  'Timberline',
+  'Switchbacks',
+  'Archipelago',
+  'Rift canyon',
+  'Impact basin',
+  'Sea cliffs',
+  'Lava branches',
+  'Fallen city',
+] as const;
+export type Shape = (typeof formations)[number];
+export const defaults: Record<Province['id'], Shape> = {
+  briar: 'Timberline',
+  tern: 'Switchbacks',
+  rusk: 'Lava branches',
+  mire: 'Archipelago',
+  bastion: 'Impact basin',
+  suture: 'Fallen city',
+};
+export const setting: Record<Shape, string> = {
+  'Timberline':
+    'Follow the logging roads from the tree line to the old farms. Branch tracks enter the forest where the pavement runs out.',
+  'Switchbacks':
+    'A covered pass cuts through the ridge. A longer switchback climbs the western face, with the valley dropping away below.',
+  'Archipelago':
+    'A chain of occupied islands linked by freight causeways. Follow the line of piers to the offshore loading station.',
+  'Rift canyon': 'A ravine winds through layered rock. The high crossings link two shelves above the canyon floor.',
+  'Impact basin':
+    'The road curves around a fractured rim. Homesteads cling to the slope below the crest and the floor opens into a wide bowl.',
+  'Sea cliffs':
+    'A broken shelf separates the coastal road from the water. Look seaward for a loading platform beyond the headlands.',
+  'Lava branches': 'Hot fissures divide the field into basalt shelves. Several flows converge under the southern road.',
+  'Fallen city':
+    'Collapsed residential towers and abandoned factories interrupt the old arterial grid. Look for the red growth spreading across the housing blocks.',
+};
+// A scaffold fixes which features the road network must connect. A local frame rotates
+// the whole watershed. Individual junctions, bends, lot positions and grades follow the seed.
+type Block = { loop: number[][]; extras: number[][]; links: number[][]; pad: number[] };
+const plans: Record<Shape, Block> = {
+  'Timberline': {
+    loop: [
+      [-700, -262],
+      [-320, -619],
+      [256, -505],
+      [620, -261],
+      [571, 353],
+      [122, 635],
+      [-409, 565],
+      [-634, 202],
+    ],
+    extras: [
+      [-192, -28],
+      [212, 108],
+    ],
+    links: [
+      [0, 8],
+      [8, 9],
+      [9, 4],
+      [9, 2],
+      [8, 6],
+    ],
+    pad: [0, 1, 2, 4, 5, 6],
+  },
+  'Switchbacks': {
+    loop: [
+      [-692, 412],
+      [-634, -465],
+      [-262, -632],
+      [411, -514],
+      [602, 40],
+      [398, 556],
+      [-109, 617],
+    ],
+    extras: [[34, 7]],
+    links: [
+      [2, 7],
+      [7, 4],
+      [7, 6],
+    ],
+    pad: [0, 1, 2, 3, 4, 5],
+  },
+  'Archipelago': {
+    loop: [
+      [-646, -306],
+      [-192, -621],
+      [433, -511],
+      [666, 19],
+      [374, 551],
+      [-215, 637],
+      [-632, 282],
+    ],
+    extras: [[0, 5]],
+    links: [
+      [0, 7],
+      [7, 3],
+      [7, 5],
+    ],
+    pad: [0, 1, 2, 3, 4, 5],
+  },
+  'Rift canyon': {
+    loop: [
+      [-585, -505],
+      [-327, -296],
+      [-388, 171],
+      [-507, 577],
+      [389, 569],
+      [584, 271],
+      [344, -103],
+      [534, -545],
+    ],
+    extras: [],
+    links: [[2, 6]],
+    pad: [0, 2, 3, 4, 5, 7],
+  },
+  'Impact basin': {
+    loop: [
+      [-595, 111],
+      [-529, -339],
+      [-115, -655],
+      [306, -540],
+      [591, -203],
+      [575, 238],
+      [268, 571],
+      [-255, 576],
+    ],
+    extras: [[-62, 34]],
+    links: [
+      [1, 8],
+      [8, 5],
+    ],
+    pad: [0, 1, 2, 4, 6, 7],
+  },
+  'Sea cliffs': {
+    loop: [
+      [-626, -332],
+      [-304, -609],
+      [192, -605],
+      [378, -182],
+      [193, 266],
+      [306, 570],
+      [-311, 631],
+      [-571, 124],
+    ],
+    extras: [[-175, 88]],
+    links: [
+      [1, 8],
+      [8, 4],
+      [7, 8],
+    ],
+    pad: [0, 1, 2, 4, 5, 6],
+  },
+  'Lava branches': {
+    loop: [
+      [-646, -24],
+      [-416, -546],
+      [106, -635],
+      [629, -346],
+      [588, 224],
+      [105, 638],
+      [-487, 426],
+    ],
+    extras: [
+      [-125, -100],
+      [90, 177],
+    ],
+    links: [
+      [1, 7],
+      [7, 8],
+      [8, 4],
+      [8, 5],
+      [7, 6],
+    ],
+    pad: [0, 1, 2, 3, 5, 6],
+  },
+  'Fallen city': {
+    loop: [
+      [-635, -528],
+      [-122, -537],
+      [519, -548],
+      [560, -51],
+      [575, 540],
+      [1, 563],
+      [-619, 565],
+      [-632, 17],
+    ],
+    extras: [[-50, -36]],
+    links: [
+      [1, 8],
+      [8, 5],
+      [8, 3],
+      [7, 8],
+    ],
+    pad: [0, 1, 2, 4, 5, 6],
+  },
+};
+export function geography(province: Province, seed: number, shape: Shape, radius: number) {
+  const r = random(seed ^ 0x2aaf712),
+    base = landscape(province, seed),
+    n = base.n;
+  const angle = Math.floor(r() * 4) * Math.PI * 0.5 + (r() - 0.5) * 0.245,
+    cos = Math.cos(angle),
+    sin = Math.sin(angle),
+    scale = radius / 1024;
+  const rotate = (u: number, v: number) => ({ x: (u * cos - v * sin) * scale, z: (u * sin + v * cos) * scale });
+  const plan = plans[shape],
+    city = shape === 'Fallen city',
+    island = shape === 'Archipelago',
+    loose = city ? 18 : shape === 'Switchbacks' ? 36 : 100;
+  const anchors = [...plan.loop, ...plan.extras].map(([u, v]) => ({
+    x: u! + (r() - 0.5) * loose,
+    z: v! + (r() - 0.5) * loose,
+  }));
+  const positions = anchors.map((p) => rotate(p.x, p.z));
+  const links = plan.loop.map((_, i) => [i, (i + 1) % plan.loop.length] as [number, number]);
+  plan.links.forEach((pair, i) => {
+    if (i === plan.links.length - 1 && i >= 2 && r() < 0.45 && !city) return;
+    links.push([pair[0]!, pair[1]!]);
+  });
+  const shift = r() * 6.28,
+    sea = (z: number) => 489 + 80 * Math.sin(z * 0.009 + shift) + 65 * Math.cos(z * 0.006);
+  const fracture = (z: number) => 78 * Math.sin(z / 225 + shift) + 61 * Math.sin(z / 90 + shift * 0.6);
+  const ridges = (x: number, z: number) => Math.pow(1 - Math.abs(2 * n(x * 1.45, z * 0.64, 172, 841) - 1), 2);
+  const factor = { tern: 1.3, rusk: 1.09, suture: 1.15, briar: 0.86, mire: 0.7, bastion: 1.15 }[province.id];
+  const cones = Array.from({ length: 5 }, () => ({ x: r() * 1480 - 740, z: r() * 1480 - 740, rad: 65 + r() * 125 }));
+  function raw(X: number, Z: number) {
+    const x = (X * cos + Z * sin) / scale,
+      z = (Z * cos - X * sin) / scale;
+    const a = n(x, z, 258, 12),
+      b = n(x, z, 96, 55),
+      c = n(x, z, 41, 104),
+      g = n(x, z, 15, 7);
+    const f = (b - 0.5) * 27 + (c - 0.5) * 11 + (g - 0.5) * 3.9 + (n(X, Z, 7, 300) - 0.5) * 1.5;
+    const v = x + 66 * (b - 0.5),
+      w = z + 76 * (a - 0.5),
+      crest = ridges(v, w);
+    let y = 0;
+    switch (shape) {
+      case 'Timberline': {
+        const folds = sm((a + 0.31 * b - 0.59) * 4.1),
+          hollow = Math.abs(x - 138 * Math.sin(z * 0.008 + shift) - 63 * (b - 0.5));
+        y = 9 + 18 * a + folds * (31 + 60 * crest) + crest * (6 + 49 * a) + f * 0.65;
+        y = mix(3 + 7 * a + c * 4, y, sm(hollow / 157));
+        break;
+      }
+      case 'Switchbacks': {
+        const slope = Math.abs(x + 137 * Math.sin(z * 0.005 + shift) + 60 * (a - 0.5));
+        y = 15 + 25 * a + f + sm(slope / 508) * (66 + 66 * a + crest * 119) + 62 * crest * sm((b - 0.14) * 1.9);
+        y += 83 * sm(1 - Math.abs(z + 402 + 65 * Math.sin(x * 0.011)) / 163);
+        break;
+      }
+      case 'Archipelago': {
+        let d = -700;
+        for (let k = 0; k < anchors.length; k++) {
+          const t = anchors[k]!;
+          d = Math.max(
+            d,
+            (k === 7 ? 205 : 221 + 32 * Math.sin(shift + k * 2.14)) -
+              Math.hypot((x - t.x) * (0.93 + 0.16 * b), (z - t.z) * (0.89 + 0.2 * c)),
+          );
+        }
+        d += 46 * (b - 0.5) + 35 * (c - 0.5) + 10 * (g - 0.5);
+        y =
+          -13 +
+          sm((d + 39) / 74) * (21 + 9 * b) +
+          sm((d - 14) / 145) * (15 + 67 * a * crest + 27 * b + f) +
+          22 * sm((n(v, w, 94, 232) - 0.74) / 0.17);
+        break;
+      }
+      case 'Rift canyon': {
+        const d = Math.abs(x - fracture(z)) + f;
+        const wall = sm((d - 29) / 44) * 37 + sm((d - 78) / 30) * 46 + sm((d - 135) / 25) * 28;
+        const branch = Math.abs(z + 380 * Math.sin(x * 0.005 + shift) + f);
+        y = mix(
+          -12 + sm((d - 11) / 24) * 18,
+          9 + wall + 52 * crest + 31 * a + f - 47 * (1 - sm(branch / 76)),
+          sm((d - 26) / 83),
+        );
+        break;
+      }
+      case 'Impact basin': {
+        const d = Math.hypot(v, w * 0.96) + f;
+        y =
+          10 +
+          24 * a +
+          f * 0.51 +
+          24 * crest +
+          Math.pow(Math.max(0, 1 - Math.abs(d - 499) / 213), 1.5) * (84 + 111 * b + 53 * crest);
+        for (const p of cones) {
+          const t = Math.hypot(p.x - x, p.z - z) + c * 11 - p.rad;
+          y += 23 * sm(1 - Math.abs(t) / 45) - cl(-t / 64) * 16;
+        }
+        break;
+      }
+      case 'Sea cliffs': {
+        const d = sea(w) - x + f * 1.4;
+        y =
+          -15 +
+          sm((d + 27) / 53) * 18 +
+          sm((d - 6) / 48) * (42 + 63 * b + f) +
+          sm((d - 70) / 242) * (30 + 64 * crest + f);
+        if (d < 0) y += 54 * sm((n(v, w, 76, 114) - 0.71) / 0.22);
+        break;
+      }
+      case 'Lava branches': {
+        const d =
+          Math.min(
+            Math.abs(x - fracture(z)),
+            Math.abs(z + 0.44 * x - 31 - 92 * Math.sin(x * 0.008 + shift)) * 0.86,
+            Math.abs(x + 376 + z * 0.27 + 84 * Math.sin(z * 0.006)) + (z > 60 ? z - 60 : 0),
+          ) +
+          f * 0.4;
+        const h = 28 + 50 * a + 51 * crest + f + 34 * sm((b - 0.53) * 4);
+        y = mix(-7 + 12 * sm((d - 12) / 21), h, sm((d - 25) / 104));
+        break;
+      }
+      case 'Fallen city': {
+        const bank = sm((a + 0.17 * c - 0.41) * 6),
+          terrace = sm((a + 0.1 * b - 0.63) * 8);
+        y =
+          15 +
+          37 * bank +
+          48 * terrace +
+          f * 0.43 +
+          crest * 32 +
+          Math.max(0, Math.sin(0.02 * v + 0.007 * w + 3 * c)) * 31;
+        break;
+      }
+    }
+    if (!island && shape !== 'Sea cliffs')
+      y += sm((Math.max(Math.abs(x), Math.abs(z)) - 753) / 369) * (57 + 115 * crest + 172 * a + 60 * b);
+    if (shape === 'Timberline' || shape === 'Impact basin' || shape === 'Switchbacks' || city) y = Math.max(1.7, y);
+    if (province.id === 'suture' && y > 12) y += sm((Math.sin(0.035 * v + 0.017 * w + 2 * b) - 0.31) / 0.67) * 49 * a;
+    if (province.id === 'bastion' && y > 17) y += 19 * sm((a - 0.51) / 0.065);
+    return y > 0 ? y * factor : y;
+  }
+  return {
+    land: { ...base, raw, formation: shape, region: formations.indexOf(shape) },
+    raw,
+    positions,
+    links,
+    plan,
+    scale,
+    rotate,
+  };
+}

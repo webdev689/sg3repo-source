@@ -13,23 +13,10 @@ import { Hostiles } from './elsewhere.ts';
 import { g, outside, prefs, profile, run } from './frame.ts';
 import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
 import { warningFloor } from './warning.ts';
+import { floorStamp, hashFloat } from './smoke.ts';
 import { creature, ring } from './world.ts';
+export { floorStamp, hashFloat, type Brush } from './smoke.ts';
 
-/** A 2D context a stamp is painted with. */
-export type Brush = OffscreenCanvasRenderingContext2D;
-
-const stamps = new Map<string, Picture>();
-/** The picture `key`, `w`×`h`, painted by `paint` the first time it is asked for. */
-export function floorStamp(key: string, w: number, h: number, paint: (b: Brush) => void): Picture {
-  if (!stamps.has(key)) {
-    const c = new OffscreenCanvas(w, h);
-    const b = c.getContext('2d')!;
-    b.imageSmoothingEnabled = false;
-    paint(b);
-    stamps.set(key, c);
-  }
-  return stamps.get(key)!;
-}
 /** `c` laid flat at height `y`, `w` by `d`, turned by `a`. */
 export function groundStamp(c: Picture, x: number, y: number, z: number, w: number, d: number, a = 0, soil = false) {
   // Only subdivide decals that overlap uneven ground. Their height is deck-relative.
@@ -62,11 +49,6 @@ export function groundStamp(c: Picture, x: number, y: number, z: number, w: numb
   const p = (u: number, v: number) =>
     [x + w * u * cos(a) - d * v * sin(a), y, z + w * u * sin(a) + d * v * cos(a)] as const;
   g.tile(c, p(-0.5, -0.5), p(0.5, -0.5), p(0.5, 0.5), p(-0.5, 0.5));
-}
-/** A repeatable pseudo-random number in [0, 1) for `j`. */
-export function hashFloat(j: number) {
-  const l = sin(j * 761.49 + 71092.7) * 11221.544;
-  return l - Math.floor(l);
 }
 /** The stains on the floor near the camera. */
 export function floorDamage() {
