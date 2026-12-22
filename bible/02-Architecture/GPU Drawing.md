@@ -17,8 +17,6 @@ code:
   - client/src/gpu/surface.ts#SURFACE
   - client/src/mission/crew/even.ts#even
   - client/src/gpu/raumDraw.ts#raumDraw
-  - client/src/gpu/spriteBatch.ts#SpriteBatch
-  - client/src/gpu/spriteBatch.test.ts
 ---
 # GPU Drawing
 
@@ -41,8 +39,8 @@ world sprites, surface detail and overlays.
   Each takes the shape of a screen wider than tall and holds the reference's whole 768×432: 432 pixels high on a screen
   wider than 16∶9, 768 wide on a narrower one, so 768×432 and 1536×864 at 16∶9. It is sized again as the screen changes
   ([[The Mission Fills Every Screen]]); a screen taller than wide has the 16∶9 picture. The world and the Keel draw into
-  textures of their own. Every frame redraws the stack, so a resized canvas is filled, and a paused run is painted again
-  once its layers are sized anew.
+  textures of their own. Every frame redraws the stack, so a resized canvas is filled, and a paused run, or Sol Court
+  behind a menu, is painted again once its layers are sized anew.
 - **Nothing crawls.** A pixel crawls where it holds one point of the scene rather than the average of all it covers: as
   the eye moves by a hair, the point falls on the far side of an edge and the pixel changes all at once. So every
   edge is averaged, whatever makes it: a model's, a picture's, a cut-out's, a pattern's, the screen's own. The rules
@@ -85,18 +83,6 @@ world sprites, surface detail and overlays.
   kept in the tab's session storage, and only while it is shown; past that it shows the player the line.
 - **GPU time.** With `?perf`, a ring of three query sets times every pass of each frame on the GPU (`Stamps`, which
   the world's renderer and the Keel's take), read back without waiting on it, for the readout.
-
-## Sprite layers
-
-[[Playable ChatGPT Builds Target SG3 Directly]]. A feature can use `SpriteBatch` to draw a straight-alpha atlas
-over a submitted, single-sample colour target. The caller owns the sheet and target. Create a batch once for its
-sheet and output format. Submit the scene first, then call `draw` with that same target in the same frame.
-Release the instance buffer with `destroy` when the layer leaves.
-
-Each sprite gives a device-pixel anchor, a scale and an array of crops. Each crop gives its own pixel rectangle
-and pivot. Shared edges round to the same pixel, including between two strips of one character. One instanced
-draw per batch reads exact texels. Draw in back-to-front order. The layer has no world depth test.
-The mission draws its own sprites. The atlas draw is available to features that supply their own art.
 
 ## Limits
 

@@ -1,5 +1,6 @@
 // A single range fetch per equipped R5 view. Never inflate the entire locker.
 import { ART, artAt } from '../../platform/art.ts';
+import { retryMs } from '../fetch.ts';
 import { combatBank, type FieldAtlas } from './fieldAtlas.ts';
 
 const name = 'mission/crew/armory';
@@ -64,7 +65,6 @@ export async function decodeActor(key: string, part: Blob) {
 let selected = '',
   loading = false,
   retryAt = 0;
-const retryMs = 5000;
 let active: { key: string; atlas: ActorBank } | undefined;
 
 async function decodeSelection() {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { localStarfarer, selectedStarfarer, starfarerRecord } from './starfarer.ts';
+import { localCrew, selectedStarfarer, starfarerRecord } from './starfarer.ts';
 
 // v18 Sol Court, roster seed 8. Keep only the fields the pause menu consumes.
 const vale = {
@@ -108,17 +108,26 @@ test('Invalid crew and unavailable leads never silently substitute a reserve or 
 });
 test('Read the matching Sol Court desk without writing to storage', () => {
   const desk = (key: string) => (key === 'stargrim.studio14.recruits.v1.mercer' ? JSON.stringify(crew) : null);
-  assert.equal(localStarfarer(() => ({ getItem: desk }), ' Mercer ')?.id, vale.id);
   assert.equal(
-    localStarfarer(() => ({ getItem: desk }), 'Other'),
+    selectedStarfarer(
+      localCrew(() => ({ getItem: desk }), ' Mercer '),
+      ' Mercer ',
+    )?.id,
+    vale.id,
+  );
+  assert.equal(
+    selectedStarfarer(
+      localCrew(() => ({ getItem: desk }), 'Other'),
+      'Other',
+    ),
     null,
   );
   assert.equal(
-    localStarfarer(() => ({ getItem: () => '{' }), 'Mercer'),
+    localCrew(() => ({ getItem: () => '{' }), 'Mercer'),
     null,
   );
   assert.equal(
-    localStarfarer(() => {
+    localCrew(() => {
       throw new Error('disabled');
     }, 'Mercer'),
     null,

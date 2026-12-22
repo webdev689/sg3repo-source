@@ -373,7 +373,8 @@ export interface Run {
     cooldown: number[];
     strikes: number;
     flight: null | { slot: number; age: number; x: number; z: number };
-    crate: null | { x: number; z: number };
+    /** The landed supply crate; `near` once it is in the player's reach. */
+    crate: null | { x: number; z: number; near: boolean };
     target: null | { x: number; z: number };
     impact: null | { slot: 2 | 3 | 4; x: number; z: number; age: number };
   };

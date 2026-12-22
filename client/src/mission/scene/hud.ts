@@ -133,8 +133,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   }
   const activeFrag = run.action === 'frag' || (run.frag && run.frag.age < fragClock.fuse);
   const state = weaponState();
-  const supply = run.support?.crate;
-  const collecting = supply && near(supply.x, supply.z) < 2.8;
+  const collecting = run.support?.crate?.near;
   if (run.utilityConfirmation && !state.outsideView) drawUtilityEffect(ctx, edge, run, run.utilityConfirmation, prefs);
   damageFilm();
   drawFieldArms(state, orbitalWrist);

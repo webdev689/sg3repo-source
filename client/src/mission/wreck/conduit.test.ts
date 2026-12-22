@@ -55,7 +55,7 @@ function render(phase: Phase | null, age = 0, steady = false, z = 430, step: Ste
     quad: (a, b, c, d, col) => face(solids, a, b, c, d, col),
     tile: (_, a, b, c, d) => face(solids, a, b, c, d, 0),
   };
-  drawConduit(g, { t, step, rescue: phase ? { phase, age } : null } as Run, steady);
+  drawConduit(g, { t, step, rescue: phase ? { phase, age } : null }, steady);
   assert.ok(solids.every(Number.isFinite));
   return { batches, solids, lights, glows, billboards };
 }

@@ -1,6 +1,6 @@
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import { drawCarryView } from '../arms/carryView.ts';
-import { getTone, live, prepare, requested } from '../arms/sheets.ts';
+import { getTone, live, prepare } from '../arms/sheets.ts';
 import { bay, bayCarry } from '../recovery.ts';
 import { ctx, edge, g, outsideView, prefs, profile, run } from './frame.ts';
 import { fade, gold, ice, rect, text, white } from './draw.ts';
@@ -41,7 +41,7 @@ export function rescuePaint() {
   const carry = bayCarry(run);
   if (!outsideView && carry) {
     const tone = getTone(profile.steel && profile.drill ? 'Bionic' : fieldIdentity(profile).look.skin);
-    if (requested?.tone !== tone) void prepare(tone);
+    void prepare(tone);
     const hands = live?.tone === tone ? live : undefined;
     const deck =
       phase === 'lift' ? g.project(bay.fallen.x, 0.012, bay.fallen.z) : g.project(bay.safe.x, 0.045, bay.safe.z);

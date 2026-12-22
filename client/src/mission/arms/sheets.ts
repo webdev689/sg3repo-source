@@ -2,7 +2,7 @@
 // hands live at a time, a new tone replacing them once all of its pictures are ready, and the icon strips beside them.
 // The script decoded them as it loaded; the port fetches them from the art the first time the arms are asked for.
 import type { ArtName } from '../../platform/art.ts';
-import { artBytes, artPicture, artTable } from '../fetch.ts';
+import { artBytes, artPicture, artTable, retryMs } from '../fetch.ts';
 import { loadBlade } from './blade.ts';
 import { loadFirearms } from './firearmAtlas.ts';
 import { guns, type Clip } from './guns.ts';
@@ -21,6 +21,8 @@ export interface Tone {
   tone: number;
   sheets: Record<string, ImageBitmap>;
   loaded: Promise<void>;
+  /** When pictures that failed may be asked for again, on `performance.now()`'s clock. */
+  retryAt: number;
   hand?: OffscreenCanvas[];
   fragHands?: OffscreenCanvas[];
   clasp?: OffscreenCanvas;
@@ -48,9 +50,10 @@ export function page(w: number, h: number, read = false): OffscreenCanvasRenderi
 
 /** ARMORY's tables, once loaded. */
 export let ARMORY!: Armory;
-/** The tone drawn now, and the tone last asked for. */
-export let live: Tone | null = null,
-  requested: Tone | null = null;
+/** The tone drawn now. */
+export let live: Tone | null = null;
+/** The tone last asked for. */
+let requested: Tone | null = null;
 /** The key of the weapon cel the view holds: '' after anything else drew into the shared cel. */
 export const shown = { last: '' };
 /** The small icon strip, and each gun's large icon as the world's pickup shows it. */
@@ -79,16 +82,17 @@ function armory(): Promise<Armory> {
 /** The tone `n` names: 'Bionic' steel, a skin tone 0 to 6, else 2. */
 export const getTone = (n: unknown) => (n === 'Bionic' ? 6 : Number.isInteger(n) ? clamp(n as number, 0, 6) : 2);
 
-/** Loads tone `n`'s pictures, which replace the live tone's once all are ready, unless another is asked for first. */
+/** Loads tone `n`'s pictures, which replace the live tone's once all are ready, unless another is asked for first.
+ *  A draw asks each frame, so pictures on their way are waited for, and ones that failed are left for `retryMs`. */
 export function prepare(n?: unknown): Promise<void> {
   void boot();
   const tone = getTone(n);
-  if (requested?.tone === tone) return requested.loaded;
+  if (requested?.tone === tone && performance.now() < requested.retryAt) return requested.loaded;
   if (live?.tone === tone) {
     requested = live;
     return live.loaded;
   }
-  const entry: Tone = (requested = { tone, sheets: {}, loaded: Promise.resolve() });
+  const entry: Tone = (requested = { tone, sheets: {}, loaded: Promise.resolve(), retryAt: Infinity });
   entry.loaded = armory()
     .then(async (t) => {
       const pack = await artBytes(TONES[tone]!);
@@ -111,6 +115,10 @@ export function prepare(n?: unknown): Promise<void> {
       live = entry;
       shown.last = '';
     });
+  entry.loaded.catch((cause: unknown) => {
+    entry.retryAt = performance.now() + retryMs;
+    console.warn("Could not load the hands' pictures:", cause);
+  });
   return entry.loaded;
 }
 

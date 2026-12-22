@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { localCommandRecord } from './commandRecord.ts';
+import { commandRecord } from './commandRecord.ts';
 import { districts } from './envoys.ts';
 import { factions, starfarerHead } from './portrait/config.ts';
 import { browseRecruitBoard, recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
 import { newRoster, type Roster } from './recruitRoster.ts';
-import { crewKeys, localStarfarer, starfarerApplicant, starfarerRecord } from './starfarer.ts';
+import { crewKeys, localCrew, selectedStarfarer, starfarerApplicant, starfarerRecord } from './starfarer.ts';
 
 const commander = 'Mercer';
 const { primary, legacy } = crewKeys(commander);
@@ -146,12 +146,12 @@ test('hiring issues one owned firearm, fills a squad slot and links command and 
     [commander, 'Crimson', first.id, 0, 0, 1, 0],
   );
   assert.equal(starfarerApplicant(crew.soldiers[0], commander), null);
-  const record = localStarfarer(open, '  MERCER ');
+  const record = selectedStarfarer(localCrew(open, '  MERCER '), '  MERCER ');
   assert.equal(record?.id, first.id);
   assert.deepEqual(record?.traits, first.traits);
   assert.equal(record?.birthplace, first.birthplace);
-  assert.equal(localCommandRecord(open, commander)?.active, 1);
-  assert.equal(localCommandRecord(open, commander)?.credits, board.credits);
+  assert.equal(commandRecord(localCrew(open, commander), commander)?.active, 1);
+  assert.equal(commandRecord(localCrew(open, commander), commander)?.credits, board.credits);
   assert.throws(() => show(action), /changed/);
   for (let i = 0; i < 3; i++) board = show({ kind: 'hire', id: board.candidates[0]!.id, revision: board.revision });
   assert.equal(board.credits, 0);
@@ -168,7 +168,7 @@ test('hiring issues one owned firearm, fills a squad slot and links command and 
   assert.deepEqual(saved().squad, crewAtFour.squad);
   assert.equal(new Set(saved().guns.map((item) => item.id)).size, 6);
   assert.deepEqual(show(undefined, midnight + day).active, 6);
-  assert.equal(localStarfarer(open, commander)?.id, first.id);
+  assert.equal(selectedStarfarer(localCrew(open, commander), commander)?.id, first.id);
 });
 
 test('older saves keep their application order, unknown birthplaces, squad, account resources and unrelated extensions', () => {
@@ -288,7 +288,7 @@ test('a permanent hire returns the temporary loan and its weapon, preserving the
   assert.equal(after.soldiers[0]!.weapon, '');
   assert.deepEqual(after.guns[0]!.history.slice(1), copy.history);
   assert.deepEqual(after.squad, [regular]);
-  assert.equal(localStarfarer(open, commander)?.id, regular);
+  assert.equal(selectedStarfarer(localCrew(open, commander), commander)?.id, regular);
 });
 
 test('a full vessel never spends its last offer or assigns a ninth Starfarer', () => {

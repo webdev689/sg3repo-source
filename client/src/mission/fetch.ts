@@ -2,6 +2,9 @@
 // its name in `platform/art.ts`, as the drawing wants it.
 import { artAt, type ArtName } from '../platform/art.ts';
 
+/** How long art that failed to load waits before a draw that still needs it asks again, milliseconds. */
+export const retryMs = 5000;
+
 async function fetched(name: ArtName): Promise<Response> {
   const response = await fetch(artAt(name));
   if (!response.ok) throw new Error(`The art's ${name} did not load: ${response.status}`);

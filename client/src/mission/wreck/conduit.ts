@@ -350,7 +350,7 @@ function live(g: G, t: number, charge: number, steady: boolean) {
   }
 }
 
-export function drawConduit(g: G, run: Run, steady: boolean): void {
+export function drawConduit(g: G, run: Pick<Run, 'rescue' | 'step' | 't'>, steady: boolean): void {
   if (g.cam.z < 406 || g.cam.z > 440) return;
   const r = run.rescue,
     phase = r?.phase;

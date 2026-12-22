@@ -33,8 +33,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[The Utility Slot Uses a Medpatch]]): F, D-pad left or the slot raises the Medpatch the room picks.
 - **No scene's pixels crawl as the eye moves**: the vessel, its bridge, the wreck, Raum, Sol Court, the galaxy chart,
   the people and the hands, held by a check in CI ([[GPU Drawing]], [[Running the Checks]]).
-- **The audit of 21 December is fixed in main**: the rules, the client, the servers, the bot, the tools, the site and
-  the bible.
+- **The audits of 21 and 22 December are fixed in main**: the rules, the client, the servers, the bot, the deploy, the
+  tools, the site and the bible. A save now outlasts slow storage, an outage and a second tab ([[The Connection]],
+  [[The Game Thread]]).
 
 ## Next
 
@@ -80,8 +81,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker. The
   Flicker's seven new calls are measured, but not yet heard by the owner.
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.
-- Whether a resize as Sol Court loads can leave it blank (read in `game/homeRoute.ts`, not reproduced); and whether the
-  throw drill's trauma and director effects show at the wreck's height.
+- Whether the throw drill's trauma and director effects show at the wreck's height.
+- The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone
+  turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
 - The desktop app beyond Linux on SwiftShader. What one very large message costs a live room ([[The Server]]), and
   whether 500 new guests an hour pass the free plan's daily writes ([[Accounts]]).
 

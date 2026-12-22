@@ -64,7 +64,7 @@ test('the next usable timer excludes an unclaimed supply case and an exhausted s
   support.available.fill(false);
   support.cooldown = [0, 3, 10, 0];
   assert.equal(supportCue(run).wait, 3);
-  support.crate = { x: 1, z: -105 };
+  support.crate = { x: 1, z: -105, near: false };
   assert.equal(supportCue(run).wait, 10);
   support.strikes = 0;
   assert.equal(supportCue(run).wait, Infinity);
@@ -84,7 +84,7 @@ test('an armed wrist beacon gives CAST a clear touch target beside Use, Aim, Jum
   for (const step of ['throw', 'heavy', 'pad', 'siege', 'boss'] as const) {
     const { run, support } = fixture(step);
     const profile = { drill: step === 'heavy' };
-    if (step === 'siege') support.crate = { x: 1, z: -102 };
+    if (step === 'siege') support.crate = { x: 1, z: -102, near: true };
     for (const screen of [REF_SCREEN, screenOf({ width: 844, height: 390, ratio: 1 })]) {
       setFrame({ run, profile, screen } as unknown as Frame);
       support.selected = 0;
@@ -113,6 +113,17 @@ test('an armed wrist beacon gives CAST a clear touch target beside Use, Aim, Jum
       }
     }
   }
+});
+
+test('a landed supply crate shows its touch button only once the rules say it is in reach', () => {
+  const { run, support } = fixture('siege');
+  setFrame({ run, profile: {}, screen: REF_SCREEN } as unknown as Frame);
+  const offered = () => touchButtons().some((button) => button[0] === 'USE');
+  assert.equal(offered(), false);
+  support.crate = { x: 1, z: -140, near: false };
+  assert.equal(offered(), false, 'not from across the field');
+  support.crate = { x: 1, z: -102, near: true };
+  assert.equal(offered(), true);
 });
 
 test('a linked recorder exposes a touch replay only in range and between lines', () => {

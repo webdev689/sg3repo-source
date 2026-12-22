@@ -229,7 +229,7 @@ export class HomeRoute {
       // The local crew desk also returns owner-scoped outfit changes outside the pause menu.
       if (shell.route !== 'paused' && !(choice.kind === 'wardrobe' && choice.owner)) continue;
       shell.choose(choice);
-      if (['saveTitle', 'switchCommander', 'erase'].includes(choice.kind)) return this.stop();
+      if (['saveTitle', 'switchCommander'].includes(choice.kind)) return this.stop();
       if (choice.kind === 'resume') {
         // Consume the menu's closing press, including held pad buttons and touch releases.
         this.input.reset(shell.touchMode, this.platform.pad);
@@ -526,17 +526,30 @@ export class HomeRoute {
     ctx.restore();
   }
 
-  /** Reuse the existing world layer and 2D overlay. All submission stays under the game's frame guard. */
-  draw(target: GPUTexture, ctx: OffscreenCanvasRenderingContext2D, signal: Signal): void {
-    if (this.hidden || this.blocked) return;
+  /** Reuse the existing world layer and 2D overlay. All submission stays under the game's frame guard. Behind a menu
+   *  the last picture stays. Layers just `resized` have lost it, so it is painted again, with no time or input. */
+  draw(target: GPUTexture, ctx: OffscreenCanvasRenderingContext2D, signal: Signal, resized = false): void {
+    const held = this.hidden || this.blocked;
+    if (held && !resized) return;
     ctx.save();
     try {
       ctx.clearRect(0, 0, target.width, target.height);
       if (this.frame && this.scene) {
-        const safe = this.input.insets(this.platform.view, target.width);
-        this.scene.draw(target, ctx, { ...this.frame, safe }, signal);
+        const { view } = this.platform;
+        const { city } = this.frame;
+        const still = { dt: 0, turn: 0, tilt: 0, use: false, back: false, nextLine: false };
+        this.scene.draw(
+          target,
+          ctx,
+          {
+            ...this.frame,
+            ...(held && { ...still, ...(city && { city: { ...city, view } }) }),
+            safe: this.input.insets(view, target.width),
+          },
+          signal,
+        );
         if (this.frame.time >= HOME_TIMING.control && !this.crossing && !this.envoy)
-          this.input.paint(ctx, this.platform.view, target.width, this.free && this.scene.canBoard(), signal);
+          this.input.paint(ctx, view, target.width, this.free && this.scene.canBoard(), signal);
       } else {
         ctx.fillStyle = '#070f17';
         ctx.fillRect(0, 0, target.width, target.height);

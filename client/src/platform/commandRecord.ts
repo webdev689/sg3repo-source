@@ -2,7 +2,7 @@
 // and a commander's independent room progression cannot contribute to these totals.
 import type { CommandBank } from './loot.ts';
 import { factions } from './portrait/config.ts';
-import { crewLabel as label, crewRow as row, localCrew, ownsCrew } from './starfarer.ts';
+import { crewLabel as label, crewRow as row, ownsCrew } from './starfarer.ts';
 
 interface CommandResult {
   call: string;
@@ -131,11 +131,4 @@ export function commandRecord(state: unknown, commander: string): CommandRecord 
   }
   if (!whole(kills)) return null;
   return { faction, credits, active, berths, reports, kills, rescues, wins };
-}
-
-export function localCommandRecord(
-  storage: () => { getItem(name: string): string | null },
-  commander: string,
-): CommandRecord | null {
-  return commandRecord(localCrew(storage, commander), commander);
 }

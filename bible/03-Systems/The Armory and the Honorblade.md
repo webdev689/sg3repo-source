@@ -79,7 +79,7 @@ with the Honorblade.
   Python companions bake the weapons, icons, sights, cues, blade and third-person actors into `derived/armory/`,
   which the art Worker serves. In first person only the fitted sight's pages are decoded, from one file; in third
   person only its actor is fetched, and one that fails to download is asked for again after 5 s, the usual pose drawn
-  meanwhile.
+  meanwhile. The commander's hands and the utility slot's pictures that fail are asked for again the same way.
 
 ## Limits
 

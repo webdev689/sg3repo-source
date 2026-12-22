@@ -31,7 +31,7 @@ test('quick calls keep the same slots through cooldown, deployment, empty charge
   run.support.strikes = 0;
   assert.equal(orbitalStatus(run, 2), '6S');
   assert.equal(orbitalStatus(run, 3), 'EMPTY');
-  run.support.crate = { x: 1, z: -97 };
+  run.support.crate = { x: 1, z: -97, near: false };
   assert.equal(orbitalStatus(run, 2), 'DEPLOYED');
   run.support.flight = { x: 1, z: -97, age: 0.2, slot: 4 };
   assert.equal(orbitalStatus(run, 4), 'INBOUND');

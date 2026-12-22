@@ -12,7 +12,7 @@ registerHooks({
   resolve(specifier, context, next) {
     if (specifier === '../arms/sheets.ts')
       return {
-        url: 'data:text/javascript,export const ARMORY={},iconAtlas=null,live=null,requested=null,getTone=()=>0,prepare=()=>{}',
+        url: 'data:text/javascript,export const ARMORY={},iconAtlas=null,live=null,getTone=()=>0,prepare=()=>{}',
         shortCircuit: true,
       };
     if (specifier === './wristArt.ts')

@@ -408,11 +408,6 @@ export class Shell {
         return this.out.score({ kind: 'pause', paused: false });
       case 'commander':
         return this.commanders.heard(choice);
-      case 'erase':
-        // shortcut: the room keeps the file, and nothing here erases it yet; erase it once the room can.
-        this.act({ title: false });
-        this.sound();
-        return this.out.score({ kind: 'pause', paused: false });
       case 'retry':
         this.release();
         return this.act({ retry: false });

@@ -3,7 +3,7 @@
 import { draw, type Pen } from '../crew/pen.ts';
 import { ramp, sat } from '../crew/timing.ts';
 import { wristClock } from '../crew/wristPose.ts';
-import { ARMORY, getTone, live, page, prepare, requested } from './sheets.ts';
+import { ARMORY, getTone, live, page, prepare } from './sheets.ts';
 import { fitWrist, mount } from './wristMount.ts';
 
 const ink = '#080f14';
@@ -195,7 +195,7 @@ export function wristView(
   spriteOnly = false,
 ) {
   const n = getTone(tone);
-  if (requested?.tone !== n) void prepare(n);
+  void prepare(n);
   if (live?.tone !== n || !live.fragHands) return;
   const hands = live.fragHands;
   const g = layer;

@@ -257,11 +257,13 @@ impl Run {
         }
     }
 
+    /// The supply crate, once the player can reach it to collect it.
+    fn supplies_near(&self) -> Option<[f64; 2]> {
+        self.support.supplies.filter(|&[x, z]| self.outside() && self.near(x, z) < 2.8)
+    }
+
     pub(crate) fn collect_supplies(&mut self) -> bool {
-        let Some([x, z]) = self.support.supplies else { return false };
-        if !self.outside() || self.near(x, z) >= 2.8 {
-            return false;
-        }
+        let Some([x, z]) = self.supplies_near() else { return false };
         self.support.supplies = None;
         self.resupply_primary();
         self.frags = 2;
@@ -338,6 +340,9 @@ impl Run {
                 out.open(key, "{");
                 out.number("x", x);
                 out.number("z", z);
+                if key == "crate" {
+                    out.flag("near", self.supplies_near().is_some());
+                }
                 out.close("}");
             } else {
                 out.null(key);

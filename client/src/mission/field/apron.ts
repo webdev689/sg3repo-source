@@ -1,5 +1,6 @@
 // The relay footprint. Static until the room changes its crater list. Only the four-metre tiles
-// touching a crater need small triangles. Every tile samples its part of the same peat painting.
+// touching a crater need small triangles, and only the blocks of tiles a new crater touches are built again.
+// Every tile samples its part of the same peat painting.
 import type { G, Picture } from '../render/g.ts';
 import { cos, hypot, lerpPoint, sin, type V } from './kit.ts';
 
@@ -13,7 +14,7 @@ export interface Crater {
 let dug: readonly Crater[] = [],
   revision = 0;
 
-/** The soil cache's revision for `craters`: it changes when, and only when, the crater list does. */
+/** The revision for `craters` of what lies on the soil: it changes when, and only when, the crater list does. */
 export function craterRevision(craters: readonly Crater[]): string {
   const same =
     craters.length === dug.length &&
@@ -27,6 +28,10 @@ export function craterRevision(craters: readonly Crater[]): string {
   }
   return String(revision);
 }
+
+/** Whether `c` reaches the soil from `x` to `x` + 2 `half`, metres, in the row of tiles from `z`. */
+const reaches = (c: Crater, x: number, half: number, z: number) =>
+  Math.abs(c.x - x - half) <= c.radius + half && Math.abs(c.z - z - 2) <= c.radius + 2;
 
 export function excavate(g: G, texture: Picture, rows: readonly Crater[], depth: (x: number, z: number) => number) {
   const piece = (x: number, z: number, n: number) => {
@@ -47,9 +52,12 @@ export function excavate(g: G, texture: Picture, rows: readonly Crater[], depth:
       }
   };
   for (let z = -145; z < -85; z += 4)
-    for (let x = -48; x < 48; x += 4) {
-      const cut = rows.some((c) => Math.abs(c.x - x - 2) <= c.radius + 2 && Math.abs(c.z - z - 2) <= c.radius + 2);
-      piece(x, z, cut ? 12 : 1);
+    for (let left = -48; left < 48; left += 24) {
+      const cuts = rows.filter((c) => reaches(c, left, 12, z));
+      const dig = () => {
+        for (let x = left; x < left + 24; x += 4) piece(x, z, cuts.some((c) => reaches(c, x, 2, z)) ? 12 : 1);
+      };
+      g.cache('raum-soil/' + left + '/' + z, dig, JSON.stringify(cuts));
     }
 }
 

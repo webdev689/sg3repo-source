@@ -31,7 +31,7 @@ import { C, clamp, painter } from './painter.ts';
 import { drawBuffs, type FieldBuffs } from './weaponBuffs.ts';
 import { frame, muzzle, pose, ports } from './pose.ts';
 import { grip, windFrame } from './traversal.ts';
-import { ARMORY, getTone, iconAtlas, live, page, prepare, requested, shown } from './sheets.ts';
+import { ARMORY, getTone, iconAtlas, live, page, prepare, shown } from './sheets.ts';
 import { edges, REF_SCREEN, type Edges } from '../scene/screen.ts';
 
 const round = Math.round;
@@ -339,7 +339,7 @@ export function draw(
   utility?: FieldUtility,
 ): void {
   const tone = getTone(s.tone ?? s.skin);
-  if (tone !== requested?.tone) void prepare(tone);
+  void prepare(tone);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   const wind = s.outsideView ? null : windFrame(s);

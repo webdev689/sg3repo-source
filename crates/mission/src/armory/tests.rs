@@ -316,3 +316,40 @@ fn a_partial_burst_cannot_overdraw_or_refill_before_a_real_reload() {
     }
     assert_eq!(run.rounds(Gun::Jovian), Some(24));
 }
+
+#[test]
+fn a_reload_carried_across_the_ring_fills_whichever_kit_is_fitted() {
+    for gun in FACTION_KEYS {
+        for variant in 0..10 {
+            let kit = Loadout::new(gun, variant, 0).unwrap();
+            let saved = Profile {
+                alias: "Kes".into(),
+                save: Step::Vault,
+                starter: Some(gun),
+                armory: Some(kit),
+                ..Profile::new_file()
+            };
+            let mut run = Run::at_title(Some(saved), Options::default(), 7);
+            run.cross();
+            run.command(Command::Primary);
+            run.pose(Action::Idle);
+            for _ in 0..90 {
+                run.step_by(DT, &Held { fire: true, ..Held::default() });
+            }
+            for _ in 0..90 {
+                run.step_by(DT, &Held::default());
+            }
+            run.player.z = -52.;
+            run.command(Command::Reload);
+            assert_eq!(run.action, Action::Reload, "{}", kit.model().name);
+            let mut filmed = false;
+            for _ in 0..60 * 8 {
+                filmed |= run.step == Step::Awaken;
+                let ahead = f64::from(u8::from(run.step == Step::Vault));
+                run.step_by(DT, &Held { z: ahead, ..Held::default() });
+            }
+            assert!(filmed, "the film never played");
+            assert_eq!(run.rounds(gun), Some(kit.arms().mag), "{} {variant}", kit.model().name);
+        }
+    }
+}
