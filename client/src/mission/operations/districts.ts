@@ -58,7 +58,13 @@ export function zones(op: Operation) {
         (x - sick.x) ** 2 + (z - sick.z) ** 2 < (58 + t * 84) ** 2;
       let code = 0;
       if (infected || (p === 'suture' && moisture > 0.64)) code = 5;
-      else if ((p === 'briar' || p === 'mire') && Math.abs(u) < 155 && Math.abs(v) < 126 && slope < 3.32 && y > 2)
+      else if (
+        (p === 'briar' || p === 'mire') &&
+        Math.abs(u) < 158 + 54 * t &&
+        Math.abs(v) < 118 + 48 * moisture &&
+        slope < 3.32 &&
+        y > 2
+      )
         code = 4;
       else if (p === 'tern' && y + 18 * t > 52) code = 8;
       else if (slope > 3.6) code = p === 'rusk' ? 12 : 3;
@@ -185,7 +191,7 @@ export function plotDetail(g: G, op: Region, h: Landmark) {
   if (h.kind === 'village' && op.province.climate === 'rain') {
     // The field rows turn with the original housing strip and stop at a road cut.
     for (let i = 0; i < 22; i++) {
-      const u = -134 + 3.8 * i;
+      const u = -h.radius - 92 + 3.8 * i;
       for (let w = -69; w < 50; w += 5) {
         const [x, y, z] = pt(u, w);
         if (

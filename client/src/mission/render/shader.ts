@@ -138,6 +138,46 @@ fn stormAt(locationXZ: vec2f) -> f32 {
 
 fn hash(p: vec2f) -> f32 { var p3=fract(p.xyx*vec3f(.1031,.103,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 fn cloud(p: vec2f) -> f32 { let a=floor(p); var f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(a),hash(a+vec2f(1.,0.)),f.x),mix(hash(a+vec2f(0.,1.)),hash(a+1.),f.x),f.y); }
+// Bare rock breaks into beds, and each bed into blocks along joints of its own bearing, so no seam runs from one
+// face to the next. Level soil lies in crisp patches. Each pattern fades to its mean before a pixel outgrows it.
+fn landAt(world: vec3f, normal: vec3f, lit: vec3f, slope: f32, span: f32) -> vec3f {
+  var col=lit;
+  let rock=smoothstep(.16,.62,slope);
+  if(rock>0.){
+    let lie=(world.y+9.*cloud(world.xz*.017)+1.6*cloud(world.xz*.12))*.21;
+    let fold=lie+.45*sin(lie*1.9)+.3*sin(lie*.73);
+    let bed=floor(fold); let rise=fold-bed;
+    let turn=hash(vec2f(bed,5.3))*6.283;
+    let axis=vec2f(cos(turn),sin(turn));
+    let wide=.055+.05*hash(vec2f(bed,9.1));
+    let bent=world.xz+1.3*cloud(vec2f(world.y*.5,bed))+.9*cloud(world.xz*.31);
+    let at=vec2f(dot(bent,axis),dot(bent,vec2f(-axis.y,axis.x)))*vec2f(wide,wide*.7)+bed*3.7;
+    let cell=floor(at); let gap=min(at-cell,1.-at+cell);
+    let block=hash(cell+bed*vec2f(7.1,3.3))-.5;
+    // A joint shows where the face cuts across it, not where the face runs along it.
+    let cross=sqrt(max(vec2f(0.),1.-vec2f(dot(normal.xz,axis),dot(normal.xz,vec2f(-axis.y,axis.x)))*
+      vec2f(dot(normal.xz,axis),dot(normal.xz,vec2f(-axis.y,axis.x)))));
+    let line=(1.-smoothstep(vec2f(0.),vec2f(.018+span*wide),gap))*smoothstep(vec2f(.35),vec2f(.8),cross);
+    let near=1.-smoothstep(.22,.8,span); let mid=1.-smoothstep(.7,2.2,span);
+    // Two beds in five stand out over the one below. The rest only change their shade.
+    let heavy=.2+.8*step(.6,hash(vec2f(bed,7.7)));
+    let under=1.-smoothstep(.0,.05+span*.21,rise);
+    let brow=smoothstep(.84-span*.2,.93,rise);
+    let grit=cloud(vec2f(world.x+world.z,world.y*1.6)*1.9)-.5;
+    col*=1.+rock*(mid*(.2*(hash(vec2f(bed,2.7))-.5)+.24*block-.3*under*heavy+.1*brow*heavy)+near*(.17*grit-.26*max(line.x,line.y)));
+  }
+  let soil=1.-rock;
+  if(soil>0.){
+    let soft=.018+span*.21;
+    let broad=cloud(world.xz*.17)*.6+cloud(world.xz*.79+vec2f(17.,5.))*.4;
+    let plot=smoothstep(.5-soft,.5+soft,broad)-.5;
+    let dabs=smoothstep(.6-soft*2.4,.6+soft*2.4,cloud(world.xz*2.3)*.6+cloud(world.xz*6.1+vec2f(3.,41.))*.4);
+    let stones=smoothstep(.86,.9,cloud(world.xz*7.9+vec2f(31.,7.)))*(1.-smoothstep(.03,.09,span));
+    col*=1.+soil*(.1*plot*(1.-smoothstep(1.2,3.6,span))+.13*(dabs-.3)*(1.-smoothstep(.16,.46,span)));
+    col=mix(col,col*1.22+.02,stones*soil*.5);
+  }
+  return col;
+}
 fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
 
 struct Lit { @location(0) color: vec4f, @builtin(sample_mask) covered: u32 }
@@ -150,10 +190,15 @@ const WHOLE: u32 = 15u;
  let pigment=at.pigment; let uv=at.uv; let world=at.world;
  // The metres one screen pixel spans here: a pattern finer than that fades to its mean, or it crawls as the eye moves.
  let fw=fwidth(world); let span=max(fw.x,max(fw.y,fw.z));
- var faceUp=0.;
- if(mode==0 && frame.front>=0.){
-   let normal=cross(dpdx(world),dpdy(world));
-   faceUp=abs(normal.y)/max(.0000000001,length(normal));
+ var faceUp=0.; var normal=vec3f(0.,1.,0.);
+ // What a plain field face is made of. FINISH in geometry.ts names these.
+ let field=mode==0 && frame.front>=0.;
+ let glass=field && uv.x>.5 && uv.x<1.5; let shining=field && uv.x>1.5 && uv.x<2.5;
+ let ground=field && uv.x>2.5 && uv.x<3.5; let crystal=field && uv.x>3.5;
+ if(field){
+   let across=cross(dpdx(world),dpdy(world));
+   normal=across/max(.0000000001,length(across));
+   faceUp=abs(normal.y);
  }
  if(mode==4){
   let f=(uv*2.-1.)*vec2f(1.77778,1.)/scale/vec2f(frame.zoomX,frame.zoomY);
@@ -219,9 +264,11 @@ const WHOLE: u32 = 15u;
   if(mode==6){col*=pigment;}
  }else{
   if(frame.front>=0. || frame.gallery>.5){
-    let stone=(world.xz+world.y*vec2f(.59,.84));
+    // A cavern's rock turns every way. A field wall is flat, so its grain lies along it instead of shearing across.
+    let along=select(world.z,world.x,abs(normal.z)>abs(normal.x));
+    let stone=select(world.xz+world.y*vec2f(.59,.84),vec2f(along,world.y),field && faceUp<.5);
     let grain=cloud(stone*10.4);
-    col*=1.+.115*(grain-.5)*(1.-smoothstep(.021,.076,span));
+    if(!shining){col*=1.+.115*(grain-.5)*(1.-smoothstep(.021,.076,span));}
   }else{
     let cells=select(35.,20.,day>.5);let q=floor(world*cells);let grain=hash(q.xy+q.z*vec2f(3.47,7.1));
     col*=.95+.1*mix(grain,.5,smoothstep(.5,1.,span*cells));
@@ -239,16 +286,36 @@ const WHOLE: u32 = 15u;
    let shift=world.xz*.0034-frame.wave.xy*.02*skyTime;
    let shade=smoothstep(.32,.72,cloud(shift)+.08*cloud(shift*4.));
    let sunlit=vec3f(1.08,1.02,.93);
-   col*=mix(sunlit,vec3f(.66,.74,.84),shade*.68+front*.3);
+   let open=mix(sunlit,vec3f(.66,.74,.84),shade*.68+front*.3);
+   col*=open;
    col+=vec3f(.054,.069,.085)*frame.lightning*front;
-   if(mode==0){
-     let p=world.xz+world.y*vec2f(.38,.85);
-     let grit=mix(cloud(p*1.7),.5,smoothstep(.16,.58,span));
-     let stain=cloud(p*.23)*.63+grit*.37;
-     col*=.84+.34*stain;
-     let rock=(1.-smoothstep(.43,.8,faceUp))*smoothstep(.44,1.35,span);
-     let bed=cloud(vec2f(world.y*.47,p.x*.028+p.y*.017));
-     col*=1.+rock*.18*(bed-.5)*(1.-smoothstep(1.3,2.5,span));
+   if(shining){
+     // A light is as bright in shade as in the open.
+     col=pigment*(1.04+.16*front);
+   }else if(mode==0){
+     // Level ground weathers in patches. A wall weathers in the runs that rain drew down it, so an upright face
+     // reads the pattern along itself and down, from whichever world plane it is nearer.
+     let along=select(world.z,world.x,abs(normal.z)>abs(normal.x));
+     let upright=select(1.-smoothstep(.3,.7,faceUp),0.,ground);
+     let gritty=1.-smoothstep(.16,.58,span);
+     var grit=.5;
+     if(gritty>0.){grit=mix(.5,mix(cloud(world.xz*1.7),cloud(vec2f(along*1.9,world.y*.42)),upright),gritty);}
+     let stain=mix(cloud(world.xz*.23),cloud(vec2f(along*.29,world.y*.11)),upright)*.63+grit*.37;
+     col*=select(.84+.34*stain,.92+.17*stain,ground);
+     if(ground){col=landAt(world,normal,col,uv.y,span);}
+     if(glass||crystal){
+       let look=(world-eye)/max(.001,dist);
+       let bent=reflect(look,normal);
+       // Every pane hangs a little out of true, so a wall of glass breaks the sky up.
+       let tilt=fract(pigment.r*91.7+pigment.b*53.3)-.5;
+       let up=bent.y+tilt*.16;
+       var sky=mix(haze,zenith,smoothstep(-.055,.7,up));
+       let drift=bent.xz/max(.14,abs(up)+.12)*vec2f(1.35,2.4)+tilt*3.-skyTime*frame.wave.xy*.009;
+       sky=mix(sky,haze*1.05,.55*smoothstep(.45,.8,cloud(drift)*.65+cloud(drift*2.6)*.35)*smoothstep(-.02,.2,up));
+       sky=mix(vec3f(.16,.15,.16)*haze*1.6,sky,smoothstep(-.12,.03,up));
+       let rim=pow(1.-min(1.,abs(dot(look,normal))),3.);
+       col=select(mix(col*.82,sky*(1.-.45*front),.2+.62*rim),col*(1.+.3*stain)+pigment*(.16+.5*rim)+sky*.12*rim,crystal);
+     }
      if(abs(world.y)<.0001){
        let ribbon=world.xz*vec2f(.19,.78)+vec2f(skyTime*.32,skyTime*.11);
        // Attenuate each octave at its own projected footprint, including on
@@ -296,10 +363,14 @@ const WHOLE: u32 = 15u;
    }
    ${
      shadows
-       ? `if(mode==0||mode==1){
-       let lit=contactLight(world,eye,select(faceUp,1.,mode==1),span);
-       let shadow=(1.-lit)*(.84-.47*front-.17*shade);
-       if(!(frame.water.r>.75&&abs(world.y)<.0001)){col*=vec3f(1.)-vec3f(.47,.395,.32)*shadow;}
+       ? `if((mode==0&&!shining)||mode==1){
+       var sun=contactLight(world,eye,select(faceUp,1.,mode==1),span);
+       // A face turned from the sun is in shade at any distance, past the last cast shadow too.
+       if(ground){sun=min(sun,saturate((uv.x-2.6)/.8));}
+       else if(mode==0){sun=min(sun,sunward(normal*sign(dot(normal,eye-world))));}
+       // Only the open sky lights a shadow, so a cloud over it takes little more away.
+       let sky=vec3f(.67,.71,.77)*(1.-.09*shade-.13*front);
+       if(!(frame.water.r>.75&&abs(world.y)<.0001)){col*=mix(min(vec3f(1.),sky/open),vec3f(1.),sun);}
    }`
        : ''
    }
@@ -317,6 +388,8 @@ const WHOLE: u32 = 15u;
    let curtain=wall*(1.-fog);
    col=mix(col,haze*.58,curtain*(.65+.31*shade));
    fog=mix(fog,1.,curtain*.41);
+   // A lamp carries through haze that hides the wall behind it.
+   if(shining){fog*=.7;}
  }
  if(flashRange>0.){
   let delta=(world-flashPoint)/flashRange;

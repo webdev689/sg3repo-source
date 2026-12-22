@@ -4,7 +4,7 @@ import type { Colour, Point } from '../render/g.ts';
 import { char, glass, type Colony } from './colony.ts';
 import { storey } from './cityPlan.ts';
 import { tone } from './ecology.ts';
-import { bone, coal, frame, lamp, rust, steel, trim } from './siteKit.ts';
+import { bone, coal, frame, rust, steel, trim, glazed, shining } from './siteKit.ts';
 
 /** 0 near, 1 across a few blocks, 2 the skyline. */
 export type Level = 0 | 1 | 2;
@@ -58,8 +58,8 @@ export function walls(c: Colony, hw: number, hd: number, ox = 0, oz = 0) {
 }
 export type Walls = ReturnType<typeof walls>;
 
-const panes = [glass, 0x2b444a, 0x3b5055, 0x1d3036, 0x34474a] as const;
-const lights = [lamp, 0xe9c98a, 0xffd99a, 0x8fc4c2] as const;
+const panes = [glass, 0x2b444a, 0x3b5055, 0x1d3036, 0x34474a].map(glazed);
+const lights = [0xffe7a0, 0xe9c98a, 0xffd99a, 0x8fc4c2].map(shining);
 
 /** A box of whole floors from `y0` to `y1`, dressed on the sides `open` says anyone can see. */
 export function volume(
@@ -127,7 +127,7 @@ export function volume(
           y + sill,
           y + head,
           0.03,
-          level === 2 ? tone(0x2b444a, wall, order === 'punched' ? 0.55 : 0.22) : char,
+          level === 2 ? glazed(tone(0x2b444a, wall, order === 'punched' ? 0.55 : 0.22)) : char,
         );
       for (let k = 0; k < bays; k++) {
         const roll = hash(seed, s, j, k);
@@ -258,7 +258,7 @@ export function shopfront(c: Colony, level: Level, f: Walls, s: number, look: Lo
         0.72,
         height - 0.66,
         0.08,
-        lit ? 0xd9b87c : look.damage && roll < 0.7 ? char : 0x35575a,
+        lit ? shining(0xd9b87c) : look.damage && roll < 0.7 ? char : glazed(0x35575a),
       );
       f.slab(s, u - half * 0.38, 0.42, 0.13, half * 1.24, 0.56, 0.2, look.metal);
       f.pane(s, u + half * 0.36, u + half * 0.92, 0.14, height - 0.8, 0.09, tone(look.wall, 0x1d2427, 0.62));

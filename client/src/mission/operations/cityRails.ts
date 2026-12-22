@@ -5,7 +5,7 @@ import { container } from './cityYards.ts';
 import { char, type Colony } from './colony.ts';
 import { tone } from './ecology.ts';
 import { hash, type Level } from './facades.ts';
-import { bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow } from './siteKit.ts';
+import { bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow, glazed } from './siteKit.ts';
 
 const concrete = 0x777a73;
 
@@ -161,7 +161,7 @@ export function cutting(c: Colony, city: City, level: Level): void {
     if (i === 0) {
       box(x, y + 2.5, z - 1.4, 2.6, 2.7, 9.6, c.paint);
       box(x, y + 2.3, z + 5, 2.4, 2.3, 2.6, c.accent);
-      box(x, y + 3, z + 5.4, 2.44, 0.8, 1.7, 0x24353a);
+      box(x, y + 3, z + 5.4, 2.44, 0.8, 1.7, glazed(0x24353a));
       if (level < 2) for (const s of [-1, 1]) box(x + s * 0.8, y + 1.7, z + 6.36, 0.34, 0.24, 0.1, lamp);
     } else if (i % 3 === 0) {
       bar([x, y + 2.5, z - 5.8], [x, y + 2.5, z + 5.8], 1.36, 0x8b8f88, level === 2 ? 6 : 10);

@@ -8,6 +8,14 @@ export type Point = readonly [number, number, number];
 /** A colour as the reference names one: `'#rrggbb'`, or the same as a number. */
 export type Colour = string | number;
 
+/** A corner of open ground: its colour already lit, how much bare rock shows, 0 level to 1 a cliff, and how squarely it
+ *  faces the sun, 0 to 1. */
+export interface Soil {
+  readonly light: readonly [number, number, number];
+  readonly slope: number;
+  readonly sun: number;
+}
+
 /** A picture a tile or a sprite shows: one texture each, drawn with nearest sampling, its top row at v=0. */
 export type Picture = OffscreenCanvas;
 
@@ -98,4 +106,9 @@ export interface G {
   glow(x: number, y: number, z: number, r: number, color: Colour, intensity?: number): void;
   /** Draws the frame. */
   end(): void;
+}
+
+/** What an outdoor region draws on besides: open ground, its light and slope blended between a triangle's corners. */
+export interface FieldG extends G {
+  ground(p: Point, q: Point, r: Point, a: Soil, b: Soil, c: Soil): void;
 }

@@ -64,6 +64,9 @@ export function outcrops(
       const width = size * (0.42 + r() * 0.94),
         y = op.height(x, z);
       if (!clear(x, z, width * 1.8) || y < 0) continue;
+      // Nothing loose comes to rest on a cliff.
+      const drop = Math.hypot(op.height(x + 3, z) - op.height(x - 3, z), op.height(x, z + 3) - op.height(x, z - 3)) / 6;
+      if (drop > 0.9) continue;
       const top = width * scale * (0.44 + r() * 1.15),
         n = big ? 6 : 4;
       const depth = width * (0.48 + 0.35 * r()),
@@ -96,68 +99,6 @@ export function outcrops(
         const topRing = ring.at(-1)!;
         g.tri(topRing[v]!, topRing[j]!, [x + lean * top, y + top * (big ? 1.032 : 1.36), z], cap);
       }
-    }
-  }
-
-  // Break long smooth cuts along their contours. A bed crosses several
-  // offset blocks with a dark fissure and a lighter weathered cap.
-  const bed = random((id * 7207) ^ op.seed ^ 0x3912c);
-  const base = ice ? 0x455766 : coal ? 0x302323 : p.land[3];
-  const cap = ice ? 0xc9d7dc : wet ? 0x747161 : p.land[4];
-  const stone = tone(base, cap, ice ? 0.29 : 0.22);
-  const crown = tone(base, cap, ice ? 0.81 : sand ? 0.68 : 0.46);
-  const seam = tone(base, 0x13171a, 0.45);
-  let bands = 0;
-  for (let i = 0; i < 27 && bands < 4; i++) {
-    const x0b = x0 + range * bed(),
-      z0b = z0 + range * bed();
-    const y0 = op.height(x0b, z0b);
-    if (y0 < 2 || !clear(x0b, z0b, 7)) continue;
-    const dx = op.height(x0b + 4, z0b) - op.height(x0b - 4, z0b);
-    const dz = op.height(x0b, z0b + 4) - op.height(x0b, z0b - 4);
-    const steep = Math.hypot(dx, dz);
-    if (steep < 4.7) continue;
-    bands++;
-    const u = dx / steep,
-      v = dz / steep;
-    const scale = (0.63 + bed() * 0.53) * Math.min(1.38, 0.63 + steep * 0.04);
-    const drift = bed() * 0.16 - 0.08;
-    let offset = -9 * scale;
-    for (let j = 0; j < 4; j++) {
-      const width = (3 + bed() * 5.7) * scale;
-      const along = offset + width * 0.5;
-      offset += width + bed() * 0.56;
-      const outward = (1.25 + bed() * 3.65) * scale;
-      const x = x0b - v * along,
-        z = z0b + u * along;
-      if (!clear(x, z, width * 0.64 + outward)) continue;
-      const top = y0 + (1.2 + bed() * 0.72) * scale + along * drift;
-      if (Math.abs(op.height(x, z) - top) > 6 * scale) continue;
-      const strike = width * (bed() - 0.5) * 0.27;
-      const corner = (a: number, w: number, y: number): Point => [x - v * a + u * w, y, z + u * a + v * w];
-      const face = (s: number) => {
-        const at = width * 0.5 * s;
-        const rise = top + at * drift;
-        const depth = -outward + strike * s;
-        const toe = corner(at, depth - 0.38 * scale, rise);
-        const floor = Math.min(op.height(toe[0], toe[2]) - 1.3, rise - 3.8 * scale);
-        return [
-          corner(at, 2 * scale, Math.min(floor, op.height(x + u * 2 * scale - v * at, z + v * 2 * scale + u * at) - 1)),
-          [toe[0], floor, toe[2]] as Point,
-          corner(at, depth + 0.28 * scale, rise - 1.23 * scale),
-          corner(at, depth + 0.31 * scale, rise - 1.03 * scale),
-          corner(at, depth + 0.34 * scale, rise - 0.31 * scale),
-          corner(at, depth + 0.85 * scale, rise),
-          corner(at, 2 * scale, rise + 0.42 * scale),
-        ];
-      };
-      const A = face(-1),
-        B = face(1);
-      const panels = [stone, seam, tone(stone, crown, 0.25 + bed() * 0.37), crown, crown];
-      for (let k = 1; k < 6; k++) g.quad(A[k]!, A[k + 1]!, B[k + 1]!, B[k]!, panels[k - 1]!);
-      for (const side of [A, B])
-        for (let k = 1; k < 6; k++) g.tri(side[0]!, side[k]!, side[k + 1]!, k === 2 ? seam : base);
-      g.quad(A[0]!, B[0]!, B[6]!, A[6]!, base);
     }
   }
 }

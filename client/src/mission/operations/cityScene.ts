@@ -5,6 +5,7 @@ import type { Camera, G } from '../render/g.ts';
 import type { CityPlace } from './cityPlace.ts';
 import { inside, storey, type Building, type Rect } from './cityPlan.ts';
 import { drawLot } from './cityLandmarks.ts';
+import { drawPosts, fringe } from './cityFringe.ts';
 import { cutting, viaduct } from './cityRails.ts';
 import { carriage, gateway, pavement, vehicle } from './cityStreets.ts';
 import { colony } from './colony.ts';
@@ -97,6 +98,17 @@ export function cityScene(place: CityPlace, world: string, hp: (id: string) => n
           .join(''),
       paint: (kit, level) => ramparts(colony(kit, world), chain, hp, i, to, level),
     });
+    batches.push({
+      key: 'fringe' + i,
+      area: {
+        x0: reach(Math.min, 'x', -32),
+        x1: reach(Math.max, 'x', 32),
+        z0: reach(Math.min, 'z', -32),
+        z1: reach(Math.max, 'z', 32),
+      },
+      top: 13,
+      paint: (kit, level) => fringe(colony(kit, world), plan, run, level),
+    });
   }
   batches.push(
     {
@@ -105,6 +117,12 @@ export function cityScene(place: CityPlace, world: string, hp: (id: string) => n
       top: 6,
       paint: (kit) => gateway(colony(kit, world), plan),
     },
+    ...plan.gates.map(({ x, z }, i) => ({
+      key: 'posts' + i,
+      area: { x0: x - 80, x1: x + 80, z0: z - 80, z1: z + 80 },
+      top: 2,
+      paint: (kit: SiteKit, level: Level) => drawPosts(colony(kit, world), plan, i, level),
+    })),
     { key: 'cut', area: plan.cut, top: 4, paint: (kit, level) => cutting(colony(kit, world), plan, level) },
     {
       key: 'line',

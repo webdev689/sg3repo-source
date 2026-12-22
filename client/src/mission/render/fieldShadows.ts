@@ -12,6 +12,12 @@ const stride = 20;
 const light = RAUM_MOON.sun;
 // A broad overhead fill with the azimuth of the system sun keeps the relief
 // readable on backlit slopes. Compress the projected height at a low sun angle.
+/** How much sun a face with this outward normal can take, before anything stands in its way: 0 turned away, 1 full. */
+export function sunward(nx: number, ny: number, nz: number): number {
+  const [sx, sz] = [light[0] / 0.84, light[2] / 0.84];
+  const t = Math.min(1, Math.max(0, ((nx * sx + ny + nz * sz) / Math.hypot(sx, 1, sz) + 0.06) / 0.4));
+  return t * t * (3 - 2 * t);
+}
 const transform = /* wgsl */ `
 const castSlope=vec2f(${light[0].toFixed(9)},${light[2].toFixed(9)})/.84;
 fn sunUV(p:vec3f)->vec2f{return p.xz-p.y*castSlope;}
@@ -20,6 +26,7 @@ fn castDepth(p:vec3f)->f32{return (832.-p.y)/1024.;}
 
 export const receiveLight = /* wgsl */ `
 ${transform}
+fn sunward(normal:vec3f)->f32{return smoothstep(-.06,.34,dot(normal,normalize(vec3f(castSlope.x,1.,castSlope.y))));}
 @group(2) @binding(0) var shadows: texture_depth_2d;
 @group(2) @binding(1) var shadowRead: sampler_comparison;
 fn contactLight(world:vec3f,eye:vec3f,faceUp:f32,span:f32)->f32 {

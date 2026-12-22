@@ -5,12 +5,12 @@ import { drawYard } from './yards.ts';
 import { forecast, drift } from './weather.ts';
 export { forecast } from './weather.ts';
 import { panthers, withFieldSeed } from '../field/kit.ts';
-import type { Camera, G } from '../render/g.ts';
+import type { Camera, FieldG } from '../render/g.ts';
 import { backdrop, groundTile, paintField } from './ecology.ts';
 import { dressDeployment, isDeployment } from './deployments.ts';
 import type { FieldDamage } from './fieldDamage.ts';
 import { cityScene } from './cityScene.ts';
-import { drawLandmark } from './settlements.ts';
+import { drawLandmark, drawYardAt } from './settlements.ts';
 import { gridLink, plotDetail, isRegion, snowShed } from './districts.ts';
 import { gridOf, step } from './land.ts';
 import { paving, trailMarkers } from './lanes.ts';
@@ -23,6 +23,10 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
   const chunk = 32,
     tiles = (count - 1) / chunk;
   const deploy = op.itinerary[0]!;
+  const soil = (x: number, z: number) => {
+    const at = (v: number) => Math.min(count - 1, Math.max(0, Math.round((v + extent) / step)));
+    return paint.albedo[at(z) * count + at(x)]!;
+  };
   const escorts: number[] = [];
   let heading: number | undefined;
   const town = isRegion(op) ? op.landmarks.find((h) => h.city)?.city : undefined,
@@ -42,8 +46,10 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
       }
     return { y: (top + bottom) * 0.5, margin: (top - bottom) * 0.5 + 55 };
   });
+  /** Settlements past 260 m that are drawn as masses. One keeps its state until the eye is well past the line. */
+  const masses = new Set<string>();
   return function draw(
-    g: G,
+    g: FieldG,
     cam: Camera,
     t: number,
     setting = -1,
@@ -69,6 +75,12 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
     const far = air.visibility * 1.07;
     const viewport = g.viewport?.() ?? [768, 432];
     const planes = modelPlanes(cam, basis(cam), ...zoom(...viewport)).slice(0, 5);
+    const remote = (key: string, h: { x: number; z: number }, radius: number) => {
+      const far = Math.hypot(h.x - cam.x, h.z - cam.z) - radius > (masses.has(key) ? 240 : 270);
+      if (far) masses.add(key);
+      else masses.delete(key);
+      return far;
+    };
     const visible = (
       x: number,
       z: number,
@@ -87,7 +99,7 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
       return show ? (cast ? 'both' : 'visible') : cast ? 'light' : undefined;
     };
     if (far > extent - Math.max(Math.abs(cam.x), Math.abs(cam.z)))
-      g.cache('ops-range', () => backdrop(g, op), revision, 'visible');
+      g.cache('ops-range', () => backdrop(g, op, paint), revision, 'visible');
     for (let j = 0; j < tiles; j++)
       for (let i = 0; i < tiles; i++) {
         const x = (i + 0.5) * chunk * step - extent,
@@ -130,9 +142,9 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
       'ops-lanes',
       () => {
         op.roads.forEach((road, i) => {
-          if (!road.street) paving(g, road, op.seed, i, op);
+          if (!road.street) paving(g, road, op.seed, i, op, undefined, soil);
         });
-        trailMarkers(g, op);
+        trailMarkers(g, op, soil);
         if (isRegion(op)) {
           gridLink(g, op);
           snowShed(g, op.tunnel);
@@ -146,15 +158,23 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
         const usage = visible(h.x, h.z, h.radius + 132, h.y, 142);
         if (!usage) return;
         if (h.kind === 'convoy') drawEscorts(g, cam, h, escorts);
+        const far = remote('landmark' + i, h, h.radius);
         g.cache(
           'ops-landmark' + i,
           () => {
-            drawLandmark(g, h.kind, h.x, h.y, h.z, h.angle, h.seed, op.province.id);
+            drawLandmark(g, h.kind, h.x, h.y, h.z, h.angle, h.seed, op.province.id, h.radius, far);
             plotDetail(g, op, h);
           },
-          revision,
+          revision + (far ? '-far' : ''),
           usage,
         );
+      });
+    if (isRegion(op))
+      op.outskirts.forEach((h, i) => {
+        const usage = visible(h.x, h.z, h.radius + 6, h.y, 12);
+        if (!usage) return;
+        const far = remote('yard' + i, h, h.radius);
+        g.cache('ops-yard' + i, () => drawYardAt(g, h, op.province.id, far), revision + (far ? '-far' : ''), usage);
       });
     op.sites.forEach((s, i) => {
       const usage = visible(s.x, s.z, 52, s.y, 85);
@@ -162,7 +182,7 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
         g.cache(
           'ops-site' + i,
           () => {
-            drawYard(g, s, op.seed + s.id);
+            drawYard(g, s, op.seed + s.id, op.province.id);
             drawSite(g, s.kind, s.x, s.y, s.z, s.angle, op.seed + s.id * 1111);
           },
           revision,

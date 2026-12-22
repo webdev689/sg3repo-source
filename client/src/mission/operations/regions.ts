@@ -6,6 +6,7 @@ import { approach, carriageway, lot } from './alignments.ts';
 import type { CityPlace } from './cityPlace.ts';
 import { geography, defaults, type Shape } from './geography.ts';
 import type { LandmarkKind } from './settlements.ts';
+import { yardKinds, type YardKind } from './townPlan.ts';
 export type Landmark = XZ & {
   y: number;
   kind: LandmarkKind;
@@ -16,14 +17,17 @@ export type Landmark = XZ & {
   city?: CityPlace;
 };
 /** Metres from a landmark's edge: its circle, or a city's walls. */
-export const gapTo = (h: Landmark, x: number, z: number) =>
+export const gapTo = (h: XZ & { radius: number; city?: CityPlace }, x: number, z: number) =>
   h.city ? h.city.gap(x, z) : Math.hypot(x - h.x, z - h.z) - h.radius;
+export type Outskirt = XZ & { y: number; radius: number; angle: number; seed: number; kind: YardKind };
 export type Region = Operation & {
   shape: Shape;
   radius: number;
   landmarks: Landmark[];
   reserved: Uint8Array;
   tunnel: Station[];
+  /** The yards that have grown along a city's gate roads. */
+  outskirts: Outskirt[];
   missionSeed?: number;
 };
 type Geo = ReturnType<typeof geography>;
@@ -56,33 +60,39 @@ function plots(geo: Geo, roads: Road[], sites: Site[], seed: number) {
     }),
   );
   for (const kind of kinds) {
-    const radius = 42;
-    let best = Infinity;
     let parcel: Landmark | undefined;
-    for (let i = 0; i < 430; i++) {
-      const { p, angle } = access[Math.floor(r() * access.length)]!;
-      const yaw = angle + (r() < 0.5 ? Math.PI : 0) + (r() - 0.5) * 0.5;
-      const reach = radius + 32 + r() * (kind === 'checkpoint' ? 24 : 94);
-      const x = p.x + Math.sin(yaw) * reach,
-        z = p.z - Math.cos(yaw) * reach;
-      if (Math.max(Math.abs(x), Math.abs(z)) > range - radius - 22) continue;
-      const v = { x, z };
-      if (geo.place && geo.place.gap(x, z) < radius + 64) continue;
-      if (sites.some((s) => distance(s, v) < radius + 84) || land.some((s) => distance(s, v) < s.radius + radius + 69))
-        continue;
-      if (all.some((q) => distance(q, v) < radius + 32)) continue;
-      const natural = geo.raw(x, z);
-      const slope = Math.abs(natural - geo.raw(x + 32, z + 6)) + Math.abs(natural - geo.raw(x - 14, z - 26));
-      const value =
-        3 * Math.abs(natural - p.y) +
-        0.61 * slope +
-        Math.max(0, 6 - natural) * 15 +
-        r() * 10 +
-        (kind === 'mine' ? -p.y * 0.32 : 0);
-      if (value >= best) continue;
-      best = value;
-      const height = Math.max(4, Math.min(p.y + 6, Math.max(p.y - 6, natural)));
-      parcel = { x, z, y: height, access: p, kind, angle: yaw, radius, seed: seed + land.length * 1879 };
+    // A town asks for the widest ground the country has. Everything else needs one clearing.
+    for (const radius of kind === 'village' || kind === 'overrun' ? [68, 56, 42] : [42]) {
+      if (parcel) break;
+      let best = Infinity;
+      for (let i = 0; i < 430; i++) {
+        const { p, angle } = access[Math.floor(r() * access.length)]!;
+        const yaw = angle + (r() < 0.5 ? Math.PI : 0) + (r() - 0.5) * 0.5;
+        const reach = radius + 32 + r() * (kind === 'checkpoint' ? 24 : 94);
+        const x = p.x + Math.sin(yaw) * reach,
+          z = p.z - Math.cos(yaw) * reach;
+        if (Math.max(Math.abs(x), Math.abs(z)) > range - radius - 22) continue;
+        const v = { x, z };
+        if (geo.place && geo.place.gap(x, z) < radius + 64) continue;
+        if (
+          sites.some((s) => distance(s, v) < radius + 84) ||
+          land.some((s) => distance(s, v) < s.radius + radius + 69)
+        )
+          continue;
+        if (all.some((q) => distance(q, v) < radius + 32)) continue;
+        const natural = geo.raw(x, z);
+        const slope = Math.abs(natural - geo.raw(x + 32, z + 6)) + Math.abs(natural - geo.raw(x - 14, z - 26));
+        const value =
+          3 * Math.abs(natural - p.y) +
+          0.61 * slope +
+          Math.max(0, 6 - natural) * 15 +
+          r() * 10 +
+          (kind === 'mine' ? -p.y * 0.32 : 0);
+        if (value >= best) continue;
+        best = value;
+        const height = Math.max(4, Math.min(p.y + 6, Math.max(p.y - 6, natural)));
+        parcel = { x, z, y: height, access: p, kind, angle: yaw, radius, seed: seed + land.length * 1879 };
+      }
     }
     if (parcel) land.push(parcel);
   }
@@ -111,6 +121,64 @@ function plots(geo: Geo, roads: Road[], sites: Site[], seed: number) {
     if (rig) land.push(rig);
   }
   return land;
+}
+/** Two yards to a gate where the ground allows, one on either side of its road and level with it. */
+function roadside(
+  place: CityPlace,
+  roads: Road[],
+  sites: Site[],
+  land: Landmark[],
+  raw: Geo['raw'],
+  seed: number,
+): Outskirt[] {
+  const r = random(seed ^ 0x51d0ad);
+  const yards: Outskirt[] = [];
+  const first = Math.floor(r() * yardKinds.length);
+  const far = roads.filter((road) => !road.street).flatMap((road) => road.line);
+  place.corners.slice(0, 4).forEach((gate, i) => {
+    const inner = place.corners[i + 4]!,
+      l = distance(gate, inner),
+      ux = (gate.x - inner.x) / l,
+      uz = (gate.z - inner.z) / l;
+    for (const s of [-1, 1])
+      for (const [radius, out] of [
+        [31, 54],
+        [31, 72],
+        [25, 48],
+        [25, 80],
+      ] as const) {
+        const along = { x: gate.x + ux * out, z: gate.z + uz * out },
+          reach = radius + 13;
+        const x = along.x - uz * s * reach,
+          z = along.z + ux * s * reach;
+        const y = far.reduce((a, b) => (distance(a, along) < distance(b, along) ? a : b)).y;
+        // Floors at two heights need the bank between them that `earthworks` lays.
+        const near = (p: XZ & { y: number }, size: number) =>
+          distance(p, { x, z }) < radius + size + (Math.abs(p.y - y) < 1.5 ? 12 : 36);
+        if (
+          raw(x, z) < 1 ||
+          Math.abs(raw(x, z) - y) > 26 ||
+          far.some((p) => distance(p, { x, z }) < radius + 9) ||
+          sites.some((p) => near(p, 28)) ||
+          land.some((p) => !p.city && near(p, p.radius)) ||
+          yards.some((p) => near(p, p.radius))
+        )
+          continue;
+        const kind = yardKinds[(first + yards.length) % yardKinds.length]!;
+        // Its front, +z in its own frame, is turned to the road.
+        yards.push({
+          x,
+          z,
+          y,
+          radius,
+          kind,
+          angle: Math.atan2(along.x - x, -(along.z - z)) + Math.PI,
+          seed: seed + 4001 * (yards.length + 1),
+        });
+        break;
+      }
+  });
+  return yards;
 }
 // A street is level and straight between its corners, at the same 4 m stations as a road.
 function street(from: number, to: number, corners: XZ[], y: number): Road {
@@ -198,7 +266,9 @@ export function generateRegion(
     landmarks.unshift({ x, y, z, angle, radius, kind: 'city', seed: place.seed, access, city: place });
     for (const { from, to, line } of place.streets) roads.push(street(gate + from, gate + to, line, y));
   }
-  const pads = [...sites, ...landmarks.filter((h) => h.kind !== 'platform')];
+  const outskirts = place ? roadside(place, roads, sites, landmarks, raw, seed) : [];
+  // Later pads cut into earlier ones, and a yard stands on the skirts of its city.
+  const pads = [...sites, ...landmarks.filter((h) => h.kind !== 'platform'), ...outskirts];
   const { field: open, low, high, heights, lanes } = earthworks(roads, pads, raw, radius);
   const count = radius / 2 + 1,
     reserved = new Uint8Array(count * count);
@@ -210,6 +280,10 @@ export function generateRegion(
       if (gap < 10) reserved[k] = 2;
       if (gap === 0) heights[k] = place.bed(x, z);
     }
+  for (const h of outskirts)
+    for (let k = 0; k < heights.length; k++)
+      if (Math.hypot((k % count) * 4 - radius - h.x, Math.floor(k / count) * 4 - radius - h.z) < h.radius + 6)
+        reserved[k] = 2;
   const within = (x: number, z: number) => place !== undefined && place.gap(x, z) === 0;
   const field = { ...open, height: (x: number, z: number) => (within(x, z) ? place!.floor(x, z) : open.height(x, z)) };
   for (const h of landmarks) {
@@ -298,5 +372,6 @@ export function generateRegion(
     landmarks,
     reserved,
     tunnel,
+    outskirts,
   };
 }

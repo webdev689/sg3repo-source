@@ -1,7 +1,7 @@
 // The CPU half of The Hollow Orbit's world renderer, line for line as ChatGPT's `src/render.js` builds it: colours
 // parsed once, faces lit on the CPU as they are made, and every shape written as triangles of the one 32-byte vertex
 // (position, colour, texture coordinate), then packed in the order the GPU draws them.
-import type { Camera, Colour, Model, Picture, Point, Projected } from './g.ts';
+import type { Camera, Colour, Model, Picture, Point, Projected, Soil } from './g.ts';
 
 /** A colour's red, green and blue, each from 0 to 1. */
 export type Rgb = readonly [number, number, number];
@@ -36,17 +36,22 @@ export interface Spec {
   readonly len: number;
 }
 
+/** What a plain face is made of, for the field shader alone: a number colour's top byte. Other scenes draw every
+ *  finish alike. */
+export const FINISH = { glass: 1, light: 2, ground: 3, crystal: 4 } as const;
+
 /** The floats of one vertex. */
 export const FLOATS = 8;
 
 const colors = new Map<Colour, Rgb>();
 
-/** `s` as red, green and blue from 0 to 1; a number is read as `0xrrggbb`. Each colour is parsed once. */
+/** `s` as red, green and blue from 0 to 1; a number is read as `0xrrggbb`, a finish above it left out. Each colour
+ *  is parsed once. */
 export function rgb(s: Colour): Rgb {
   const known = colors.get(s);
   if (known) return known;
   const n = typeof s === 'number' ? s : parseInt(s.slice(1), 16);
-  const c: Rgb = [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  const c: Rgb = [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
   colors.set(s, c);
   return c;
 }
@@ -198,15 +203,25 @@ export function face(out: number[], p: Point, q: Point, r: Point, s: Point | nul
     k = 0.76 + Math.abs(n[1]) * 0.32 + Math.abs(n[2]) * 0.13 + Math.abs(n[0] * 0.14 + n[2] * 0.11 + n[1] * 0.05);
   const lit = (x: number) => x * (k + (1 - k) * Math.max(0, x - 0.45));
   const [red, green, blue] = rgb(color);
-  const c: Rgb = [lit(red), lit(green), lit(blue)];
-  v(out, p, c);
-  v(out, q, c);
-  v(out, r, c);
+  const c: Rgb = [lit(red), lit(green), lit(blue)],
+    finish = typeof color === 'number' ? color >>> 24 : 0;
+  v(out, p, c, finish);
+  v(out, q, c, finish);
+  v(out, r, c, finish);
   if (s) {
-    v(out, r, c);
-    v(out, s, c);
-    v(out, p, c);
+    v(out, r, c, finish);
+    v(out, s, c, finish);
+    v(out, p, c, finish);
   }
+}
+
+/** A triangle of open ground. Its corners bring their own light and slope, so the shader runs both across the seams. */
+export function ground(out: number[], p: Point, q: Point, r: Point, a: Soil, b: Soil, c: Soil): void {
+  // The finish has room either side of its number for how squarely the corner faces the sun.
+  const lit = ({ sun }: Soil) => FINISH.ground - 0.4 + 0.8 * sun;
+  v(out, p, a.light, lit(a), a.slope);
+  v(out, q, b.light, lit(b), b.slope);
+  v(out, r, c.light, lit(c), c.slope);
 }
 
 /** The box's six faces, as corner indices: bit 0 is +x, bit 1 +y, bit 2 +z. */

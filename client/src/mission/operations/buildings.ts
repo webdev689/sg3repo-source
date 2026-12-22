@@ -2,11 +2,11 @@
 // drawn in its own frame, its front at +z and its feet on y=0, from the lot the plan gave it.
 import { cos, sin } from '../field/kit.ts';
 import { storey, type Building } from './cityPlan.ts';
+import { back, cladding } from './cityBacks.ts';
 import { char, type Colony } from './colony.ts';
 import { tone } from './ecology.ts';
 import {
   balconies,
-  fireStair,
   hash,
   masonry,
   roof,
@@ -17,7 +17,7 @@ import {
   type Look,
   type Order,
 } from './facades.ts';
-import { bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow } from './siteKit.ts';
+import { bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow, glazed } from './siteKit.ts';
 
 /** A receiving room at the middle of a shed's front. Its armoured shutter is a part of its own, so it can be broken. */
 export const bay = { width: 6, height: 3.1, depth: 7.6, base: 0.06 } as const;
@@ -230,22 +230,7 @@ function office(c: Colony, b: Building, level: Level, look: Look) {
     torn(c, level, hw, hd, cut, look);
     spill(c, level, 0, hd + 1.6, hw, 3, look.wall, b.seed);
   } else roof(c, level, [0, 0], [hw, hd], cut, look);
-  back(c, b, level, f, look);
-}
-
-// An alley is where a building keeps everything it would rather not show.
-function back(c: Colony, b: Building, level: Level, f: ReturnType<typeof walls>, look: Look) {
-  if (level) return;
-  for (let s = 0; s < 4; s++) {
-    if (b.open[s] !== 1) continue;
-    const L = f.len(s);
-    fireStair(c, f, s, -L * 0.4, Math.min(b.floors, 7));
-    f.pane(s, L * 0.2, L * 0.2 + 1.3, 0.1, 2.3, 0.06, steel);
-    f.slab(s, L * 0.2 + 0.65, 2.6, 0.4, 1.9, 0.12, 0.8, look.metal);
-    f.slab(s, L * 0.62, 0.72, 0.62, 2.1, 1.3, 1, b.seed % 2 ? 0x3f5a50 : 0x6a4334);
-    f.slab(s, L * 0.62, 1.42, 0.62, 2.2, 0.12, 1.1, coal);
-    f.slab(s, L * 0.86, (b.floors * storey) / 2, 0.22, 0.2, b.floors * storey - 1, 0.2, frame);
-  }
+  if (!level) back(c, b, f, look);
 }
 
 function slab(c: Colony, b: Building, level: Level, look: Look) {
@@ -271,7 +256,7 @@ function slab(c: Colony, b: Building, level: Level, look: Look) {
         j * storey + 1,
         j * storey + 2.9,
         1.47,
-        look.damage ? char : hash(b.seed, 9, j) < 0.55 ? lamp : 0x35575a,
+        look.damage ? char : hash(b.seed, 9, j) < 0.55 ? lamp : glazed(0x35575a),
       );
   if (level === 0) {
     f.pane(0, u - 1.1, u + 1.1, 0.12, 2.6, 1.48, coal);
@@ -282,7 +267,7 @@ function slab(c: Colony, b: Building, level: Level, look: Look) {
     torn(c, level, hw, hd, cut, look);
     spill(c, level, 0, hd + 2, hw, 3.6, look.wall, b.seed);
   } else roof(c, level, [0, 0], [hw, hd], cut, look);
-  back(c, b, level, f, look);
+  if (!level) back(c, b, f, look);
 }
 
 function row(c: Colony, b: Building, level: Level, look: Look) {
@@ -331,7 +316,7 @@ function row(c: Colony, b: Building, level: Level, look: Look) {
         );
       for (const z of [z0 - 0.4, z1 + 0.2]) c.tri([x - hw, top, z], [x + hw, top, z], [x, top + ridge - 0.2, z], wall);
       if (level === 0) {
-        f.pane(0, -0.6, 0.6, top + 0.5, top + 1.7, 0.03, 0x2b444a);
+        f.pane(0, -0.6, 0.6, top + 0.5, top + 1.7, 0.03, glazed(0x2b444a));
         c.box(x + hw * 0.5, top + ridge * 0.7, -hd * 0.3, 0.9, 2.6, 0.9, tone(wall, 0x5a3b30, 0.5));
       }
     } else roof(c, level, [x, deep - hd], [hw - 0.02, deep], top, own);
@@ -343,7 +328,7 @@ function row(c: Colony, b: Building, level: Level, look: Look) {
       f.slab(0, hw * 0.62, y + h / 2, 0.85, 0.26, h - 0.5, 0.62, bone);
     }
   }
-  back(c, b, level, walls(c, b.w / 2, hd), { ...look, order: 'punched' });
+  if (!level) back(c, b, walls(c, b.w / 2, hd), look);
 }
 
 function shed(c: Colony, b: Building, level: Level, look: Look) {
@@ -375,7 +360,7 @@ function shed(c: Colony, b: Building, level: Level, look: Look) {
       [hw + 0.2, h, z1],
       [hw + 0.2, h + 3.1, z1 - 0.7],
       [-hw - 0.2, h + 3.1, z1 - 0.7],
-      look.damage ? char : 0x4d6c70,
+      look.damage ? char : glazed(0x4d6c70),
     );
     for (const s of [-1, 1]) c.tri([s * hw, h, z0], [s * hw, h, z1], [s * hw, h + 3.1, z1 - 0.7], wall);
     if (level === 0)
@@ -388,13 +373,14 @@ function shed(c: Colony, b: Building, level: Level, look: Look) {
     if (!b.open[s]) continue;
     const L = f.len(s),
       m = Math.max(2, Math.round((2 * L) / 5.6));
-    f.pane(s, -L + 0.8, L - 0.8, h - 2.6, h - 1.1, 0.06, look.damage ? char : 0x4d6c70);
+    f.pane(s, -L + 0.8, L - 0.8, h - 2.6, h - 1.1, 0.06, look.damage ? char : glazed(0x4d6c70));
     for (let i = 0; i <= m; i++) {
       const u = -L + 0.3 + ((2 * L - 0.6) * i) / m;
       if (!s && b.dock && Math.abs(u) < bay.width / 2 + 0.5) continue;
       f.slab(s, u, h / 2, 0.16, 0.46, h, 0.42, tone(wall, 0x20272a, 0.4));
     }
     if (level) continue;
+    cladding(b, f, s, h, wall, look);
     for (let i = 0; i < m; i++) {
       const u = -L + 0.3 + ((2 * L - 0.6) * (i + 0.5)) / m;
       if (!s && b.dock && Math.abs(u) < bay.width / 2 + 3) continue;

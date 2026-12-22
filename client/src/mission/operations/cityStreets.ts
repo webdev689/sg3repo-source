@@ -17,7 +17,7 @@ import { char, type Colony } from './colony.ts';
 import { tone } from './ecology.ts';
 import { hash, type Level } from './facades.ts';
 import { plant, planter } from './cityLandmarks.ts';
-import { bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow } from './siteKit.ts';
+import { bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow, glazed } from './siteKit.ts';
 
 /** What the climate leaves along a kerb and in the corners: snow, silt, ash, sand or growth. */
 const deposit: Record<string, number> = {
@@ -75,7 +75,7 @@ export function carriage(c: Colony, city: City, s: Street, id: number, level: Le
     seed = city.seed + id * 613;
   const base = surface[world] ?? 0x434546,
     left = deposit[world] ?? 0x55534a;
-  const roll = (a: number, b = 0) => hash(seed, a, b);
+  const roll = (a: number, b = 0, k = 0) => hash(seed, a, b, k);
   const over = (t: number, v: number) => {
     const [x] = f.at(t, v);
     return x > city.cut.x0 && x < city.cut.x1;
@@ -143,26 +143,27 @@ export function carriage(c: Colony, city: City, s: Street, id: number, level: Le
       }
     }
   }
-  // Drifts gather against both kerbs and thin out towards the wheels.
-  const deep = world === 'tern' ? 1.5 : world === 'briar' ? 0.7 : 1.1;
-  for (const e of [-1, 1])
-    for (let t = 0; t < long; t += 5) {
-      const w0 = deep * (0.25 + roll(15 + e, t | 0)),
-        w1 = deep * (0.25 + roll(15 + e, (t + 5) | 0)),
-        end = Math.min(long, t + 5);
-      if (over(t, 0) || over(end, 0)) continue;
-      const [ax, az] = f.at(t, e * edge),
-        [bx, bz] = f.at(end, e * edge),
-        [cx, cz] = f.at(end, e * (edge - w1)),
-        [dx, dz] = f.at(t, e * (edge - w0));
-      c.quad(
-        [ax, 0.13, az],
-        [bx, 0.13, bz],
-        [cx, 0.034, cz],
-        [dx, 0.034, dz],
-        tone(left, base, 0.2 + 0.3 * roll(18, t | 0)),
-      );
+  // A dark gutter runs the whole kerb. What the wind brings lies against it in heaps, each thinning out at both ends.
+  const deep = { tern: 1.9, bastion: 1.6, suture: 1.3 }[world] ?? 1;
+  for (const e of [-1, 1]) {
+    if (!level) strip(long / 2, e * (edge - 0.17), long, 0.34, 0.036, tone(base, 0x1f2223, 0.55));
+    for (let t = 2 + 9 * roll(15 + e, 0), i = 0; t < long - 5; i++) {
+      const l = Math.min(long - t, 3 + 9 * roll(16, i, e + 1)),
+        out = deep * (0.35 + 0.75 * roll(17, i, e + 1)),
+        col = tone(left, base, 0.12 + 0.3 * roll(18, i, e + 1));
+      if (!over(t, 0) && !over(t + l, 0))
+        for (let k = 0; k < 4; k++) {
+          const swell = (n: number) => Math.sin((Math.PI * n) / 4) ** 0.7;
+          const [w0, w1] = [out * swell(k), out * swell(k + 1)];
+          const [ax, az] = f.at(t + (l * k) / 4, e * edge),
+            [bx, bz] = f.at(t + (l * (k + 1)) / 4, e * edge),
+            [cx, cz] = f.at(t + (l * (k + 1)) / 4, e * (edge - w1)),
+            [dx, dz] = f.at(t + (l * k) / 4, e * (edge - w0));
+          c.quad([ax, 0.04 + w0 * 0.12, az], [bx, 0.04 + w1 * 0.12, bz], [cx, 0.04, cz], [dx, 0.04, dz], col);
+        }
+      t += l + 2 + 17 * roll(19, i, e + 1);
     }
+  }
   // Lamps stand on the pavement beside the street, never in the mouth of another.
   const free = (x: number, z: number) =>
     !city.streets.some((o) => inside(o, x, z, 0.4)) &&
@@ -315,7 +316,7 @@ export function pavement(c: Colony, city: City, b: Block, level: Level): void {
         c.drum(u, v, 1.04, 1.14, 0.34, coal, 7);
       } else if (roll < 0.31) {
         box(u, 1.3, v, 1, 2.3, 0.9, c.accent, turn);
-        box(u, 1.5, v, 0.8, 1.5, 0.94, 0x2b444a, turn);
+        box(u, 1.5, v, 0.8, 1.5, 0.94, glazed(0x2b444a), turn);
         box(u, 2.52, v, 1.1, 0.16, 1, frame, turn);
       } else if (roll < 0.42)
         for (const e of [-1, 0, 1]) {
@@ -329,7 +330,7 @@ export function pavement(c: Colony, city: City, b: Block, level: Level): void {
         const [p, q] = at(t, 1.2),
           [a, g] = at(t, 1.9);
         box(p, 2.75, q, 4.4, 0.16, 1.7, c.paint, turn);
-        box(a, 1.5, g, 4, 2.2, 0.08, 0x49686b, turn);
+        box(a, 1.5, g, 4, 2.2, 0.08, glazed(0x49686b), turn);
         for (const e of [-1, 1]) {
           const [i, j] = at(t + e * 2, 1.2);
           box(i, 1.45, j, 0.12, 2.6, 0.12, frame, turn);
@@ -345,7 +346,7 @@ export function vehicle(c: Colony, v: Car, level: Level): void {
   const u = cos(yaw),
     w = sin(yaw);
   const col = wreck ? tone(v.paint, 0x2b2422, 0.74) : v.paint,
-    pane = wreck ? char : 0x24353a;
+    pane = wreck ? char : glazed(0x24353a);
   const at = (a: number, y: number, b: number): [number, number, number] => [x + a * u - b * w, y, z + a * w + b * u];
   const part = (a: number, y: number, b: number, l: number, h: number, d: number, paint: number | string, roll = 0) =>
     c.box(...at(a, y, b), l, h, d, paint, yaw, 0, roll);
@@ -442,7 +443,7 @@ export function gateway(c: Colony, city: City): void {
       const [x, , z] = at(s * 10.6, 15, 0),
         [x1, , z1] = at(s * 13.4, 9, 0);
       c.box(x, 1.4, z, 2.6, 2.8, 3.4, c.wallTint, g.yaw);
-      c.box(x, 1.9, z, 2.7, 1.1, 2.8, 0x2b444a, g.yaw);
+      c.box(x, 1.9, z, 2.7, 1.1, 2.8, glazed(0x2b444a), g.yaw);
       c.box(x, 2.94, z, 3.2, 0.24, 4, c.paint, g.yaw);
       c.box(x1, 0.55, z1, 3.4, 1.1, 1.1, 0x5f6058, g.yaw + 0.1);
       c.box(x1, 1.14, z1, 3.5, 0.14, 1.2, c.accent, g.yaw + 0.1);

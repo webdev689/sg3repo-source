@@ -22,9 +22,20 @@ function chip(g: G, at: SurfacePoint, r: () => number, x: number, t: number, siz
   g.tri(c, a, top, tone(aggregate, 0xe1d4b7, 0.13));
 }
 
+/** The ground's own colour at a place, so whatever is worn into it starts from there. */
+export type Soiled = (x: number, z: number) => number;
+
 /** Cup washboards, narrow the surviving asphalt and let loose earth carry a ragged
  * shoulder down onto the graded terrain. Keep the full width at joints and bridges. */
-export function paving(g: G, road: Road, seed: number, index: number, op?: Operation, painting = roadPainting) {
+export function paving(
+  g: G,
+  road: Road,
+  seed: number,
+  index: number,
+  op?: Operation,
+  painting = roadPainting,
+  soil?: Soiled,
+) {
   const { line, minor } = road;
   if (line.length < 2) return;
   const world = op?.province ?? provinces[0];
@@ -191,7 +202,7 @@ export function paving(g: G, road: Road, seed: number, index: number, op?: Opera
           a.vergePoint(x + side * (0.62 + a.distress * 0.39), true),
           b.vergePoint(y + side * (0.62 + b.distress * 0.39), true),
           outerB,
-          tone(c, world.land[0], 0.45),
+          tone(c, soil?.(outerA[0], outerA[2]) ?? world.land[0], soil ? 0.7 : 0.45),
         );
         // The chipped edge is in the paint itself. These loose pieces are the
         // only debris that stand above it. Avoid tiny coplanar decorative fans.
@@ -257,13 +268,21 @@ function trailPanel(g: G, op: Operation, border: XZ[], height: number, color: nu
     }
   }
 }
-export function trailMarkers(g: G, op: Operation) {
+export function trailMarkers(g: G, op: Operation, soil: Soiled = () => op.province.land[0]) {
   const used = new Set<string>();
   for (const [k, trail] of op.trails.entries()) {
-    const ground = op.province.id === 'tern' ? 0x879497 : tone(0x81664c, op.province.land[0], 0.24);
-    const edges = trail.map((v, j) => {
-      const prev = trail[j - 1] ?? v,
-        next = trail[j + 1] ?? v;
+    // Feet only wear the ground a little paler than it lies.
+    const pale = op.province.id === 'tern' ? 0x98a3a6 : 0x8f775b;
+    // The route steps from one corner of the survey grid to the next. Feet cut those corners.
+    const path = trail.map((v, j) => {
+      const span = trail.slice(Math.max(0, j - 2), j + 3);
+      return span.length < 5
+        ? v
+        : { x: span.reduce((sum, p) => sum + p.x, 0) / 5, z: span.reduce((sum, p) => sum + p.z, 0) / 5 };
+    });
+    const edges = path.map((v, j) => {
+      const prev = path[j - 1] ?? v,
+        next = path[j + 1] ?? v;
       const dx = next.x - prev.x,
         dz = next.z - prev.z;
       const length = Math.max(0.001, Math.hypot(dx, dz));
@@ -272,7 +291,7 @@ export function trailMarkers(g: G, op: Operation) {
         x: v.x + (side * dz * w) / length,
         z: v.z - (side * dx * w) / length,
       });
-      return { a: edge(-1), b: edge(1), color: tone(ground, op.province.land[1], q * 0.2), edge };
+      return { a: edge(-1), b: edge(1), color: tone(soil(v.x, v.z), pale, 0.3 + 0.2 * q), edge };
     });
     for (let i = 1; i < trail.length; i++) {
       const a = trail[i - 1]!,

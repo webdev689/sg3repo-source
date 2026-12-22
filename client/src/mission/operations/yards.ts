@@ -1,23 +1,93 @@
-import { siteKit, coal, frame, steel, trim, yellow, rust, signal, lamp } from './siteKit.ts';
+import { siteKit, coal, frame, steel, trim, yellow, rust, signal, lamp, type SiteKit } from './siteKit.ts';
 import { tone } from './ecology.ts';
 import type { G } from '../render/g.ts';
 import type { Site } from './layout.ts';
 
+/** What each climate has to build with: paving, its joints, and the wall that rings a yard. */
+const local: Record<
+  string,
+  { pave: number; joint: number; wall: 'basket' | 'bags' | 'slab' | 'plate'; face: number; cap: number }
+> = {
+  briar: { pave: 0x5d605d, joint: 0x343632, wall: 'basket', face: 0x8a7a58, cap: 0x56603c },
+  mire: { pave: 0x59625d, joint: 0x2f3a38, wall: 'basket', face: 0x7a7a5c, cap: 0x4c5a40 },
+  tern: { pave: 0x69737a, joint: 0x3a444c, wall: 'slab', face: 0x77838a, cap: 0xd9e4ea },
+  rusk: { pave: 0x544c4a, joint: 0x2c2829, wall: 'plate', face: 0x5a4a45, cap: 0xa04c2a },
+  bastion: { pave: 0x776855, joint: 0x4b3f33, wall: 'bags', face: 0xa88a5e, cap: 0xb89a6c },
+  suture: { pave: 0x5b5862, joint: 0x332f3a, wall: 'slab', face: 0xa9a49c, cap: 0x8e3f5c },
+};
+
+/** One 5.2 m length of a yard's wall. Every kind takes the space that the field's rules give it. */
+function wall({ box, bar, rnd }: SiteKit, x: number, z: number, look: (typeof local)[string]) {
+  const { face, cap } = look;
+  const out = Math.sign(x);
+  if (look.wall === 'basket') {
+    // Wire baskets lined with cloth and filled from the ditch beside them.
+    for (let k = 0; k < 4; k++) {
+      const v = z - 1.95 + k * 1.3,
+        h = 1.5 + rnd() * 0.12;
+      box(x, h / 2, v, 1.4, h, 1.26, tone(face, 0x4a4030, rnd() * 0.3));
+      box(x, h + 0.05, v, 1.2, 0.16, 1.08, cap, rnd() * 0.2);
+      for (const w of [-0.64, 0.64]) box(x, h / 2, v + w, 1.5, h + 0.06, 0.05, steel);
+      for (const y of [0.5, 1]) box(x - out * 0.72, y, v, 0.04, 0.04, 1.26, steel);
+    }
+  } else if (look.wall === 'bags') {
+    for (let row = 0; row < 5; row++)
+      for (let k = 0; k < 6; k++)
+        box(
+          x,
+          0.16 + row * 0.3,
+          z - 2.2 + k * 0.88 + (row % 2) * 0.3 - 0.15,
+          1.42 - row * 0.13,
+          0.29,
+          0.85,
+          tone(face, row % 2 ? 0x7c6340 : cap, rnd() * 0.7),
+          (rnd() - 0.5) * 0.09,
+        );
+  } else if (look.wall === 'plate') {
+    // Hull plate cut from wrecks, propped from behind.
+    box(x, 0.2, z, 1.4, 0.42, 5.2, frame);
+    for (let k = 0; k < 3; k++) {
+      const h = 1.42 + rnd() * 0.5;
+      box(
+        x - out * 0.2,
+        h / 2 + 0.1,
+        z - 1.73 + k * 1.73,
+        0.22,
+        h,
+        1.66,
+        tone(face, 0x2d2726, rnd() * 0.5),
+        0,
+        0,
+        out * 0.08,
+      );
+      box(x - out * 0.33, h - 0.1, z - 1.73 + k * 1.73, 0.06, 0.16, 1.5, k === 1 ? cap : steel);
+      bar([x + out * 0.6, 0.35, z - 1.73 + k * 1.73], [x - out * 0.1, h * 0.85, z - 1.73 + k * 1.73], 0.09, steel, 4);
+    }
+  } else {
+    box(x, 0.72, z, 1.42, 1.5, 5.2, face);
+    box(x - out * 0.73, 0.3, z, 0.06, 0.6, 5.1, tone(face, 0x202428, 0.55));
+    box(x, 1.36, z, 1.51, 0.28, 5.2, cap);
+    box(x, 1.1, z - 2.32, 1.65, 2.2, 0.36, steel);
+  }
+}
+
 // Separate from the landmark kit. All cut-in pads have a staggered outer line,
 // a pair of breaks for flankers and an open eight metre vehicle approach.
-export function drawYard(g: G, s: Site, seed: number) {
-  const { box, rnd, bar, cable, quad, drum, stripe } = siteKit(g, s.x, s.y, s.z, s.angle, seed ^ 0x8732);
+export function drawYard(g: G, s: Site, seed: number, world: string) {
+  const kit = siteKit(g, s.x, s.y, s.z, s.angle, seed ^ 0x8732);
+  const { box, rnd, bar, cable, quad, drum, stripe } = kit;
+  const look = local[world] ?? local['briar']!;
   const lost = s.kind === 'cache' || s.kind === 'siphon',
     station = s.kind === 'relay' || s.kind === 'works';
   const beam = s.kind === 'dock' ? signal : lost ? '#f76240' : lamp;
-  const tint = lost ? 0x514644 : 0x5d605d;
+  const tint = lost ? tone(look.pave, 0x46302f, 0.5) : look.pave;
   // Stagger the expansion joints and drain gutters. The road ends inside the paved apron.
   for (let row = -5; row < 6; row++)
     for (let col = -5; col < 5; col++) {
       const x = col * 4 + 2,
         z = row * 4;
       if (x * x + z * z > 21.8 ** 2 || (lost && Math.abs(x) > 11 && rnd() < 0.27)) continue;
-      const c = tone(tint, 0x343632, rnd() * 0.42);
+      const c = tone(tint, look.joint, rnd() * 0.42);
       const stripe = Math.abs(x) === 2 && z > 0;
       box(x, -0.084, z, 3.975, 0.19, 3.97, c);
       if (stripe) {
@@ -31,9 +101,7 @@ export function drawYard(g: G, s: Site, seed: number) {
     for (let i = -2; i <= 2; i++) {
       if (i === (side < 0 ? -1 : 1) || (lost && rnd() < 0.31)) continue;
       const z = i * 5.3;
-      box(fence, 0.72, z, 1.42, 1.5, 5.2, frame);
-      box(fence, 1.36, z, 1.51, 0.28, 5.2, 0x68635b);
-      box(fence, 1.1, z - 2.32, 1.65, 2.2, 0.36, steel);
+      wall(kit, fence, z, look);
       if (station) {
         box(fence, 2.72, z, 0.2, 2.37, 5.17, 0x484e4c);
         for (let j = 0; j < 5; j++) box(fence, 2.74, z - 2.28 + j * 1.08, 0.26, 2.5, 0.17, 0x585953);

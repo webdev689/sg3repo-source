@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pantherHeading } from './escorts.ts';
 import { SKY_WORLDS } from '../../platform/skyCatalog.ts';
-import type { Camera, G, Point } from '../render/g.ts';
+import type { Camera, FieldG, Point } from '../render/g.ts';
 import { generateOperation } from './layout.ts';
 import { provinces } from './provinces.ts';
 import { forecast, operationScene } from './scene.ts';
@@ -30,7 +30,7 @@ test('turning in place keeps snowflakes in the overlapping part of both views', 
     draw = operationScene(op);
   function snow(yaw: number) {
     const vertices: Point[] = [];
-    const g: Pick<G, 'cam' | 'begin' | 'cache' | 'sprite' | 'end' | 'tri'> = {
+    const g: Pick<FieldG, 'cam' | 'begin' | 'cache' | 'sprite' | 'end' | 'tri'> = {
       cam: camera,
       begin(c: Camera) {
         this.cam = c;
@@ -42,7 +42,7 @@ test('turning in place keeps snowflakes in the overlapping part of both views', 
         vertices.push(a);
       },
     };
-    draw(g as G, { ...camera, yaw }, 9, 1);
+    draw(g as FieldG, { ...camera, yaw }, 9, 1);
     return vertices.filter(([x, , z]) => -z > 1 && x * Math.sin(0.6) - z * Math.cos(0.6) > 1);
   }
   const before = snow(0);
@@ -56,7 +56,7 @@ test('portrait, wide and downward views retain tiles beneath the camera and pres
   function coverage(width: number, height: number, pitch: number, yaw: number, locked: boolean) {
     const tiles = new Map<string, string>();
     let key = '';
-    const g: Pick<G, 'cam' | 'begin' | 'cache' | 'tri' | 'sprite' | 'end' | 'viewport'> = {
+    const g: Pick<FieldG, 'cam' | 'begin' | 'cache' | 'tri' | 'sprite' | 'end' | 'viewport'> = {
       cam: camera,
       begin(c) {
         this.cam = c;
@@ -73,7 +73,7 @@ test('portrait, wide and downward views retain tiles beneath the camera and pres
       sprite() {},
       end() {},
     };
-    draw(g as G, { ...camera, x: 1, y: 210, z: 1, pitch, yaw }, 35, 0.34, -1, locked);
+    draw(g as FieldG, { ...camera, x: 1, y: 210, z: 1, pitch, yaw }, 35, 0.34, -1, locked);
     return { tiles, key };
   }
   const a = coverage(390, 844, -1.565, 0, true);

@@ -2,6 +2,13 @@
 import { cos, iron, sin, tau } from '../field/kit.ts';
 import { random } from './land.ts';
 import type { Colour, G, Point } from '../render/g.ts';
+import { FINISH } from '../render/geometry.ts';
+
+/** Glass takes the sky at a glancing angle. A shining face keeps its colour in shade, storm and haze. */
+export const glazed = (colour: number) => colour | (FINISH.glass << 24);
+export function shining(colour: number) {
+  return colour | (FINISH.light << 24);
+}
 
 export const coal = '#151c22',
   steel = iron[3]!,
@@ -11,8 +18,8 @@ export const coal = '#151c22',
   rust = '#9b492d',
   orange = '#e37338',
   yellow = '#ecb451',
-  lamp = '#ffe7a0',
-  signal = '#90ffec';
+  lamp = shining(0xffe7a0),
+  signal = shining(0x90ffec);
 
 export function siteFrame(x: number, y: number, z: number, angle: number, seed: number) {
   // A site owns its stream. Building one on demand never consumes a plant or another site's random number.
@@ -115,7 +122,7 @@ function kitOn(g: G, { p, mirror, rnd }: Frame, angle: number, seed: number) {
     box(u - 1.88, 2.65, w + 2.45, 1.44, 0.14, 0.23, lamp);
     box(u + 1.27, 1.89, w + 2.39, 3.01, 1.17, 0.13, coal);
     for (let i = 0; i < 3; i++) {
-      box(u + 0.39 + 0.88 * i, 1.94, w + 2.47, 0.77, 0.63, 0.08, i === 1 ? '#52716e' : '#30464b');
+      box(u + 0.39 + 0.88 * i, 1.94, w + 2.47, 0.77, 0.63, 0.08, glazed(i === 1 ? 0x52716e : 0x30464b));
     }
     for (const side of [-1, 1]) {
       for (const end of [-1, 1]) box(u + side * 3.32, 1.55, w + end * 2.25, 0.32, 3.17, 0.41, frame);
@@ -143,3 +150,13 @@ function kitOn(g: G, { p, mirror, rnd }: Frame, angle: number, seed: number) {
 }
 
 export type SiteKit = ReturnType<typeof kitOn>;
+
+/** Whatever is drawn through this has the lattice's own finish: clear at its edges, with a light inside. */
+export function lattice(g: Pick<G, 'quad' | 'tri' | 'rod'>): Pick<G, 'quad' | 'tri' | 'rod'> {
+  const grown = (c: Colour) => (typeof c === 'number' ? c : parseInt(c.slice(1), 16)) | (FINISH.crystal << 24);
+  return {
+    quad: (a, b, c, d, col) => g.quad(a, b, c, d, grown(col)),
+    tri: (a, b, c, col) => g.tri(a, b, c, grown(col)),
+    rod: (a, b, r, col, n) => g.rod(a, b, r, grown(col), n),
+  };
+}

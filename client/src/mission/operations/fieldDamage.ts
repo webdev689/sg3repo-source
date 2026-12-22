@@ -6,7 +6,8 @@ import { depthOf } from '../scene/fragments.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
 import { cityParts } from './cityParts.ts';
 import { siteFrame } from './siteKit.ts';
-import { gapTo, type Region } from './regions.ts';
+import { gapTo, type Landmark, type Region } from './regions.ts';
+import { planTown, planYard, size, type Town } from './townPlan.ts';
 
 type Geometry = { id: string; x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
 export type FieldPart = Geometry & { kind: 'rail' | 'shell' | 'bay'; paint: Colour };
@@ -44,6 +45,27 @@ export function fieldParts(op: Region): FieldPart[] {
       });
     }
   };
+  const lots = (town: Town, h: Pick<Landmark, 'x' | 'y' | 'z' | 'angle' | 'seed'>, name: string) => {
+    const { p, mirror } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
+    town.lots.forEach(({ kind, x: u, z: v, spin }, i) => {
+      if (kind === 'garden') return;
+      const [w, d, tall] = size[kind],
+        [x, y, z] = p(u, tall / 2, v);
+      const yaw = -h.angle - mirror * spin;
+      pieces.push({
+        id: `${name}-lot-${i}`,
+        kind: 'shell',
+        x,
+        y,
+        z,
+        w: w * 0.86,
+        d: d * 0.8,
+        h: tall,
+        yaw,
+        paint: 0x858581,
+      });
+    });
+  };
   for (const h of op.landmarks) {
     if (h.city) {
       const { p, mirror, plan } = h.city;
@@ -55,11 +77,14 @@ export function fieldParts(op: Region): FieldPart[] {
     } else if (h.kind !== 'platform') {
       const { p } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
       for (const sign of [-1, 1]) {
-        const [x, , z] = p(sign * 6, 0, 43.7);
+        const [x, , z] = p(sign * 6, 0, h.radius + 1.7);
         row(h.kind + sign, x, op.height(x, z) - 0.035, z, h.angle);
       }
+      if (h.kind === 'village' || h.kind === 'overrun')
+        lots(planTown(h.seed, h.radius, h.kind === 'overrun'), h, h.kind);
     }
   }
+  op.outskirts.forEach((h, i) => lots(planYard(h.kind, h.seed, h.radius), h, 'yard' + i));
   for (const site of op.sites) {
     for (const s of [-1, 1]) {
       const x = site.x + Math.cos(site.angle) * s * 7 - Math.sin(site.angle) * 29;

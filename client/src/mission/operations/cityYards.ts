@@ -5,7 +5,7 @@ import { storey, type Building } from './cityPlan.ts';
 import { char, type Colony } from './colony.ts';
 import { tone } from './ecology.ts';
 import { hash, walls, type Level, type Look } from './facades.ts';
-import { bone, coal, frame, lamp, orange, rust, steel, trim, yellow } from './siteKit.ts';
+import { bone, coal, frame, lamp, orange, rust, steel, trim, yellow, glazed } from './siteKit.ts';
 
 export const concrete = 0x85867d;
 
@@ -157,7 +157,7 @@ export function works(c: Colony, b: Building, level: Level) {
         m = Math.max(2, Math.round((2 * L) / 5));
       for (let i = 0; i < m; i++) {
         const u = -L + ((i + 0.5) * 2 * L) / m;
-        f.pane(s, u - 1.5, u + 1.5, 5, 13.4, 0.05, hash(b.seed, 4, s, i) < 0.24 ? lamp : 0x4d6c70);
+        f.pane(s, u - 1.5, u + 1.5, 5, 13.4, 0.05, hash(b.seed, 4, s, i) < 0.24 ? lamp : glazed(0x4d6c70));
         if (level === 0) for (let k = 0; k < 5; k++) f.slab(s, u, 5 + k * 2.1, 0.12, 3.1, 0.14, 0.12, frame);
         f.slab(s, u + L / m, 7.4, 0.24, 0.8, 14.8, 0.5, tone(wallTint, 0x2b3234, 0.5));
       }

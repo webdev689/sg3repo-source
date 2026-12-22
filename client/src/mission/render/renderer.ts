@@ -7,7 +7,7 @@ import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { unstamped } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
-import type { Camera, G, Model, Picture, Point } from './g.ts';
+import type { Camera, FieldG, Model, Picture, Point } from './g.ts';
 import {
   FLOATS,
   type Basis,
@@ -19,6 +19,7 @@ import {
   bucket,
   face,
   glow,
+  ground,
   group,
   modelPlanes,
   modelVisible,
@@ -104,7 +105,7 @@ export async function renderer(
   target: () => GPUTexture,
   stamps = unstamped,
   outdoorStudy = false,
-): Promise<G> {
+): Promise<FieldG> {
   const { format } = target();
   const module = outdoorStudy
     ? device.createShaderModule({ code: FIELD_SHADER })
@@ -300,7 +301,7 @@ export async function renderer(
     device.queue.writeBuffer(poseBuffer, 0, poses, 0, count);
   }
 
-  const g: G = {
+  const g: FieldG = {
     cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
     begin(c: Camera, out: boolean) {
       g.cam = c;
@@ -391,6 +392,7 @@ export async function renderer(
     },
     tri: (p, q, r, c) => face(b.plain, p, q, r, null, c),
     quad: (p, q, r, s, c) => face(b.plain, p, q, r, s, c),
+    ground: (...corners) => ground(b.plain, ...corners),
     box: (...shape) => box(b.plain, ...shape),
     rod: (...shape) => rod(b.plain, ...shape),
     tile(c, p, q, r, s, uv) {

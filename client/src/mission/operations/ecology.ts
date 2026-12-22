@@ -3,8 +3,12 @@ import type { Cut } from './fieldDamage.ts';
 // Shadows and the wrist survey use the same colour field as the rendered triangles.
 import { cl, mix, sm, flora, species, tau } from '../field/kit.ts';
 import { rock, crystal } from '../field/terrain.ts';
-import type { G, Point } from '../render/g.ts';
-import { gridOf, random, step } from './land.ts';
+import type { FieldG, G, Point, Soil } from '../render/g.ts';
+import { sunward } from '../render/fieldShadows.ts';
+import { lattice } from './siteKit.ts';
+import { hash } from './facades.ts';
+import { gridOf, random, step, type XZ } from './land.ts';
+import { gapTo } from './regions.ts';
 import { zones, tint, isRegion } from './districts.ts';
 import type { Operation } from './layout.ts';
 
@@ -14,12 +18,25 @@ export function tone(a: number, b: number, t: number, shade = 1) {
   }
   return (value(16) << 16) | (value(8) << 8) | value(0);
 }
+/** The bare earth of a yard in each climate. */
+export const trodden = (world: string) => (world === 'tern' ? 0x7d8486 : world === 'bastion' ? 0x9a6f48 : 0x68594a);
 export function paintField(op: Operation) {
   const { count, extent } = gridOf(op);
   const { heights: h, land, province: p } = op;
   const albedo = new Uint32Array(h.length);
   const wear = isRegion(op) ? op.reserved.slice() : new Uint8Array(h.length);
   const mask = zones(op);
+  const yards = isRegion(op) ? [...op.landmarks.filter((h) => h.kind !== 'platform'), ...op.outskirts] : [];
+  const farm = isRegion(op) ? op.landmarks.find((h) => h.kind === 'village') : undefined;
+  // How far feet and wheels have worn the ground: whole inside a yard, and gone in tongues a few metres past it.
+  const usedAt = (x: number, z: number) => {
+    let most = 0;
+    for (const h of yards) {
+      const gap = gapTo(h, x, z);
+      if (gap < 30) most = Math.max(most, 1 - sm((gap + 5 - 34 * (land.n(x, z, 27, 611) - 0.34)) / 15));
+    }
+    return most;
+  };
   const shore =
     p.id === 'rusk' || land.formation === 'Lava branches' ? 0x492523 : p.id === 'tern' ? 0x728995 : 0x655342;
   const beds = p.id === 'bastion' ? 0xe3a262 : p.id === 'tern' ? 0x8ba5c0 : p.id === 'rusk' ? 0x934728 : p.land[4];
@@ -50,14 +67,15 @@ export function paintField(op: Operation) {
       colour = tone(colour, tone(p.land[3], p.land[4], 0.18 + shelf * 0.12 + g * 0.17), cut);
       if (y > 75) colour = tone(colour, p.land[4], sm((y - 75) / 83) * (0.8 - cut * 0.63));
       const zone = mask[idx]!;
+      const worn = usedAt(x, z);
       if (zone && zone !== 6)
         colour = tone(
           colour,
           tint[zone]!,
           (zone === 5 ? 0.62 : zone === 4 ? 0.76 : zone === 2 ? 0.5 : zone === 8 ? 0.79 : 0.38) * (1 - 0.5 * cut),
         );
-      if (zone === 4) colour = tone(colour, 0x59492e, 0.3 + 0.16 * Math.sin(x * 0.47 + z * 0.11));
-      if (zone === 6) colour = tone(colour, 0x68594a, 0.65);
+      if (zone === 4 && farm) colour = cropped(farm, x, z, colour);
+      if (worn) colour = tone(colour, trodden(p.id), 0.65 * worn);
       if (wear[idx] === 1 || wear[idx] === 3) colour = tone(colour, p.id === 'tern' ? 0x8396a0 : 0x916649, 0.46);
       // Bedding follows a gently folded plane through the slopes. Use wide layers on
       // very steep ground so each band spans several four-metre samples.
@@ -95,8 +113,36 @@ export function paintField(op: Operation) {
   return { albedo, wear, mask };
 }
 
+// The land round a town is let in strips. Each has its own crop, and a dark balk of grass divides it from the next.
+const crops = [0xb0985a, 0x8f9046, 0x6f5a3c, 0xa88a44, 0x76823f, 0x7d6a48] as const;
+function cropped(farm: XZ & { angle: number; seed: number }, x: number, z: number, under: number): number {
+  const c = Math.cos(farm.angle),
+    s = Math.sin(farm.angle);
+  const u = (x - farm.x) * c + (z - farm.z) * s,
+    v = (z - farm.z) * c - (x - farm.x) * s;
+  const row = Math.floor(v / 44),
+    along = u / (52 + 22 * hash(farm.seed, row)) + 5 * hash(farm.seed, row, 1),
+    plot = Math.floor(along);
+  const edge = Math.min(v / 44 - row, 1 - v / 44 + row) * 44,
+    side = Math.min(along - plot, 1 - along + plot) * 60;
+  const crop = tone(under, crops[Math.floor(hash(farm.seed, row, 2, plot) * crops.length)]!, 0.78);
+  return tone(crop, 0x47542f, 0.72 * (1 - sm(Math.min(edge, side) / 5.5)));
+}
+
+/** One corner of open ground, lit by the slope of the land round it, so no triangle shows an edge of its own. */
+function soil(colour: number, dx: number, dz: number, shade = 1): Soil {
+  const l = Math.hypot(dx, 1, dz),
+    [nx, ny, nz] = [-dx / l, 1 / l, -dz / l];
+  const k = (0.76 + ny * 0.32 + Math.abs(nz) * 0.13 + Math.abs(nx * 0.14 + nz * 0.11 + ny * 0.05)) * shade;
+  const lit = (n: number) => {
+    const c = ((colour >> n) & 255) / 255;
+    return c * (k + (1 - k) * Math.max(0, c - 0.45));
+  };
+  return { light: [lit(16), lit(8), lit(0)], slope: sm((l - 1.09) * 2.6), sun: sunward(nx, ny, nz) };
+}
+
 export function groundTile(
-  g: G,
+  g: FieldG,
   op: Operation,
   paint: ReturnType<typeof paintField>,
   a: number,
@@ -123,16 +169,17 @@ export function groundTile(
       g.rod(a, b, width, col, n);
     },
   };
-  // Bake contact shade into the existing cell, instead of laying a nearly
-  // coplanar triangle under a trunk. Triangle depth and terrain stay identical.
-  const shade = new Float32Array(size * size);
+  const spiked = lattice(rooted);
+  // Bake contact shade into the corners, instead of laying a nearly coplanar triangle under a trunk. The tile's rim
+  // stays clear, because the next tile lights the same corners and knows nothing of this one's trees.
+  const shade = new Float32Array((size + 1) ** 2);
   const shadow = (x: number, z: number, width: number, amount: number) => {
-    const u = (x + extent) / step - a - 0.5,
-      v = (z + extent) / step - b - 0.5,
+    const u = (x + extent) / step - a,
+      v = (z + extent) / step - b,
       reach = Math.min(2.8, 0.88 + width * 0.099);
-    for (let j = Math.max(0, Math.ceil(v - reach)); j < Math.min(size, v + reach); j++) {
-      for (let i = Math.max(0, Math.ceil(u - reach)); i < Math.min(size, u + reach); i++) {
-        const k = j * size + i;
+    for (let j = Math.max(1, Math.ceil(v - reach)); j < Math.min(size, v + reach); j++) {
+      for (let i = Math.max(1, Math.ceil(u - reach)); i < Math.min(size, u + reach); i++) {
+        const k = j * (size + 1) + i;
         const d = ((i - u) ** 2 + (j - v) ** 2) / (reach * reach);
         shade[k] = Math.max(shade[k]!, amount * (1 - d));
       }
@@ -170,7 +217,7 @@ export function groundTile(
           v = z + (r() - 0.5) * 5,
           H = height * (t === 0 ? 1 : 0.18 + r() * 0.56);
         crystal(
-          rooted as G,
+          spiked as G,
           u,
           op.height(u, v) - 0.38,
           v,
@@ -235,6 +282,15 @@ export function groundTile(
     g.sprite(plant, x, y - 0.042 * h, z, w, h, undefined, true);
   }
   let wet = false;
+  const last = count - 1;
+  const soils = Array.from({ length: (size + 1) ** 2 }, (_, k) => {
+    const i = a + (k % (size + 1)),
+      j = b + Math.floor(k / (size + 1)),
+      n = j * count + i;
+    const dx = heights[n + Number(i < last)]! - heights[n - Number(i > 0)]!,
+      dz = heights[n + (j < last ? count : 0)]! - heights[n - (j ? count : 0)]!;
+    return soil(paint.albedo[n]!, dx / (2 * step), dz / (2 * step), 1 - shade[k]!);
+  });
   for (let j = b; j < b + size; j++)
     for (let i = a; i < a + size; i++) {
       const n = j * count + i,
@@ -247,10 +303,11 @@ export function groundTile(
       const h = Math.min(u[1], v[1], w[1], q[1]);
       if (h < 0) wet = true;
       if (Math.max(u[1], v[1], w[1], q[1]) < -0.05) continue;
-      const color = paint.albedo[n]!,
-        other = paint.albedo[n + count + 1]!;
-      const edge = tone(paint.albedo[n + count]!, paint.albedo[n + 1]!, 0.5);
-      const scale = 1 - shade[(j - b) * size + i - a]!;
+      const k = (j - b) * (size + 1) + i - a,
+        su = soils[k]!,
+        sv = soils[k + 1]!,
+        sw = soils[k + size + 1]!,
+        sq = soils[k + size + 2]!;
       // A 2.6 m blast is smaller than the 4 m grid. Refine the two
       // original triangles locally so even a strike between vertices cuts
       // the visible ground. Boundary vertices sample the same height plane.
@@ -263,27 +320,42 @@ export function groundTile(
             z = u[2] + b * 0.4;
           return [x, op.height(x, z) - depthOf(near, x, z), z];
         };
-        const patch = (a: Point, b: Point, c: Point, base: number) => {
-          const x = (a[0] + b[0] + c[0]) / 3,
-            z = (a[2] + b[2] + c[2]) / 3;
+        // The corners' own blend across the cell's two triangles, darkened to slag by the depth of the cut.
+        const soilAt = (a: number, b: number, [x, , z]: Point): Soil => {
+          const p = a / 10,
+            q = b / 10;
+          const blend = (of: (s: Soil) => number) =>
+            p + q <= 1
+              ? of(su) * (1 - p - q) + of(sv) * p + of(sw) * q
+              : of(sq) * (p + q - 1) + of(sv) * (1 - q) + of(sw) * (1 - p);
+          const light = [0, 1, 2].map((c) => blend((s) => s.light[c]!));
           const inset = depthOf(near, x, z);
-          const mix = Math.min(1, inset * 21);
           const slag = tone(0x694330, 0x241e1b, Math.min(1, inset * 4), 0.91 + 0.1 * Math.sin(x * 39 + z * 134));
-          g.tri(a, b, c, tone(base, slag, mix));
+          const burnt = [16, 8, 0].map((n) => ((slag >> n) & 255) / 255);
+          const amount = Math.min(1, inset * 21);
+          return {
+            light: light.map((v, c) => mix(v, burnt[c]!, amount)) as [number, number, number],
+            slope: su.slope * (1 - amount),
+            sun: blend((s) => s.sun),
+          };
+        };
+        const node = (a: number, b: number) => {
+          const p = at(a, b);
+          return { p, s: soilAt(a, b, p) };
         };
         for (let b = 0; b < 10; b++)
           for (let a = 0; a < 10; a++) {
-            const left = at(a, b),
-              right = at(a + 1, b),
-              back = at(a, b + 1),
-              end = at(a + 1, b + 1);
-            patch(left, back, right, tone(edge, a + b < 10 ? color : other, 0.36, scale));
-            patch(right, back, end, tone(edge, a + b < 9 ? color : other, 0.36, scale));
+            const left = node(a, b),
+              right = node(a + 1, b),
+              back = node(a, b + 1),
+              end = node(a + 1, b + 1);
+            g.ground(left.p, back.p, right.p, left.s, back.s, right.s);
+            g.ground(right.p, back.p, end.p, right.s, back.s, end.s);
           }
         continue;
       }
-      g.tri(u, w, v, tone(edge, color, 0.36, scale));
-      g.tri(v, w, q, tone(edge, other, 0.36, scale));
+      g.ground(u, w, v, su, sw, sv);
+      g.ground(v, w, q, sv, sw, sq);
     }
   if (wet) {
     const x = a * step - extent,
@@ -294,9 +366,14 @@ export function groundTile(
 }
 
 // Beyond the mission boundary the sampling step opens out, while the inner seam retains every vertex.
-export function backdrop(g: G, op: Operation, chunk = 32) {
+export function backdrop(
+  g: FieldG,
+  op: Operation,
+  { albedo }: Pick<ReturnType<typeof paintField>, 'albedo'>,
+  chunk = 32,
+) {
   const p = op.province;
-  const { extent } = gridOf(op);
+  const { extent, count } = gridOf(op);
   // Match the edge lengths of the inner water quads. The backdrop terrain
   // changes resolution twice beyond the border. Sampling water on those
   // smaller edges would create T-junctions along the entire outer tile.
@@ -314,32 +391,50 @@ export function backdrop(g: G, op: Operation, chunk = 32) {
       .map((x) => -x),
     ...axes,
   ];
-  const value = (x: number, z: number): Point => [
-    x,
-    Math.abs(x) <= extent && Math.abs(z) <= extent ? op.height(x, z) : op.raw(x, z),
-    z,
-  ];
-  for (let i = 1; i < grid.length; i++)
-    for (let j = 1; j < grid.length; j++) {
+  const n = grid.length;
+  const high = (i: number, j: number) => {
+    const x = grid[i]!,
+      z = grid[j]!;
+    return Math.abs(x) <= extent && Math.abs(z) <= extent ? op.height(x, z) : op.raw(x, z);
+  };
+  const nodes = new Map<number, { p: Point; s: Soil }>();
+  // The survey's own ground runs on past its edge and fades into bare rock, so the border draws no line.
+  const node = (i: number, j: number) => {
+    const known = nodes.get(i * n + j);
+    if (known) return known;
+    const x = grid[i]!,
+      z = grid[j]!,
+      y = high(i, j);
+    const [l, r, b, f] = [Math.max(0, i - 1), Math.min(n - 1, i + 1), Math.max(0, j - 1), Math.min(n - 1, j + 1)];
+    const dx = (high(r, j) - high(l, j)) / (grid[r]! - grid[l]!),
+      dz = (high(i, f) - high(i, b)) / (grid[f]! - grid[b]!);
+    const rim = (v: number) => cl((v + extent) / (2 * extent)) * (count - 1);
+    const own = albedo[Math.round(rim(x)) + count * Math.round(rim(z))]!;
+    const past = Math.hypot(Math.max(0, Math.abs(x) - extent), Math.max(0, Math.abs(z) - extent));
+    const shade = 0.67 + 0.4 * op.land.n(x, z, 83, 66);
+    const rock = tone(p.land[3], p.land[4], sm((y - 125) / 210), shade);
+    const made = { p: [x, y, z] as Point, s: soil(tone(own, rock, sm(past / 260)), dx, dz) };
+    nodes.set(i * n + j, made);
+    return made;
+  };
+  for (let i = 1; i < n; i++)
+    for (let j = 1; j < n; j++) {
       const x = grid[i - 1]!,
-        z = grid[j - 1]!,
-        u = grid[i]!,
-        v = grid[j]!;
-      if (x >= -extent && z >= -extent && u <= extent && v <= extent) continue;
-      const a = value(x, z),
-        b = value(x, v),
-        c = value(u, z),
-        d = value(u, v);
-      if (Math.min(a[1], b[1], c[1], d[1]) < 0) {
+        z = grid[j - 1]!;
+      if (x >= -extent && z >= -extent && grid[i]! <= extent && grid[j]! <= extent) continue;
+      const a = node(i - 1, j - 1),
+        b = node(i - 1, j),
+        c = node(i, j - 1),
+        d = node(i, j);
+      const ys = [a, b, c, d].map((v) => v.p[1]);
+      if (Math.min(...ys) < 0) {
         const col = Math.floor((x - origin) / span),
           row = Math.floor((z - origin) / span);
         sea[row * width + col] = 1;
-        if (Math.max(a[1], b[1], c[1], d[1]) < -0.05) continue;
+        if (Math.max(...ys) < -0.05) continue;
       }
-      const shade = 0.67 + 0.4 * op.land.n(x, z, 83, 66);
-      const color = tone(p.land[3], p.land[4], sm((a[1] - 125) / 210), shade);
-      g.tri(a, b, c, color);
-      g.tri(b, c, d, color);
+      g.ground(a.p, b.p, c.p, a.s, b.s, c.s);
+      g.ground(b.p, c.p, d.p, b.s, c.s, d.s);
     }
 
   for (let k = 0; k < sea.length; k++)

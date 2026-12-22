@@ -2,12 +2,25 @@
 import { cos, sin, tau, vein } from '../field/kit.ts';
 import { crystal } from '../field/terrain.ts';
 import type { G, Point, Colour } from '../render/g.ts';
-import { bone, coal, frame, lamp, orange, rust, steel, trim, yellow, type SiteKit } from './siteKit.ts';
+import {
+  bone,
+  coal,
+  frame,
+  glazed,
+  lamp,
+  lattice,
+  orange,
+  rust,
+  steel,
+  trim,
+  yellow,
+  type SiteKit,
+} from './siteKit.ts';
 
 export const sides = [-1, 1] as const;
 export const asphalt = 0x424344;
 export const char = 0x292528;
-export const glass = 0x23373b;
+export const glass = glazed(0x23373b);
 
 export function colony(kit: SiteKit, world: string) {
   const { box, tri, quad, bar, rnd, drum } = kit;
@@ -20,7 +33,7 @@ export function colony(kit: SiteKit, world: string) {
     suture: [0x65495b, 0xb75e40, 0x99928a],
   };
   const [paint, accent, wallTint] = palettes[world] ?? palettes.briar!;
-  const local: Pick<G, 'quad' | 'tri' | 'rod'> = { quad, tri, rod: bar };
+  const local = lattice({ quad, tri, rod: bar });
   function breach(x: number, z: number, size: number, amount: number) {
     for (let i = 0; i < amount; i++) {
       const a = (i * tau) / amount,

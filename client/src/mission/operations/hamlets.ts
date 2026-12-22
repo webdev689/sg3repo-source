@@ -1,276 +1,210 @@
-// Housing built around a common service lane. Flood marks, snow roofs and sun screens
-// change the profile of a colony even beyond the distance at which a window reads.
+// Draws a township or a roadside yard from its plan: worn lanes first, then every lot in its own frame, then the lamps,
+// wires and signs that tie them together. Beyond a few hundred metres a lot is only its mass and its roof.
+import { cos, sin, tau } from '../field/kit.ts';
+import { sides, colony, type Colony } from './colony.ts';
+import { tone, trodden } from './ecology.ts';
+import { hash } from './facades.ts';
+import { gable, homes } from './homes.ts';
+import { bone, coal, frame, insetKit, lamp, orange, rust, steel, trim, yellow } from './siteKit.ts';
+import { offLane, planTown, size, type Lane, type Lot, type LotKind, type Town } from './townPlan.ts';
+import { works } from './yardWork.ts';
 
-import { random } from './land.ts';
-import { bone, coal, frame, lamp, orange, rust, steel, trim } from './siteKit.ts';
-import { char, glass, sides, type Colony } from './colony.ts';
+const painters: Record<LotKind, (c: Colony, lot: Lot) => void> = { ...homes, ...works };
+/** What a traffic of boots and wheels leaves in each climate. */
+const track: Record<string, number> = {
+  briar: 0x5d4e3b,
+  mire: 0x4b493b,
+  tern: 0x737b7e,
+  rusk: 0x4a3a33,
+  bastion: 0x8d6643,
+  suture: 0x4d3b45,
+};
+const pitched: Partial<Record<LotKind, number>> = {
+  cottage: 1.6,
+  terrace: 1.7,
+  hall: 4.2,
+  workshop: 1.6,
+  tent: 1.4,
+  glasshouse: 1.2,
+};
 
-function dwelling(c: Colony, x: number, z: number, broken: boolean) {
-  const { box, quad, tri, world, paint, accent, wallTint, rnd, bar } = c;
-  const stilts = world === 'mire',
-    snow = world === 'tern',
-    hot = world === 'rusk' || world === 'bastion';
-  const base = stilts ? 1.85 : 0.43,
-    h = base + (rnd() > 0.72 ? 6.45 : 3.4);
-  const ridge = snow ? 3.6 : hot ? 0.38 : 1.31;
-  const metal = broken ? 0x63504a : rnd() < 0.53 ? paint : steel;
-  // The plinth sits below the floor beams. Broad contact shade under the
-  // sill and an uneven run of paving connect the front step to the lane.
-  const detail = random(Math.round(x * 83 + z * 109));
-  c.mat(x, z, 10.5, 8.1, 0x393935);
-  if (!stilts) box(x, 0.093, z, 9.33, 0.21, 7.17, 0x353638);
-  const start = z + 3.93 + (stilts ? 2.68 : 0.66);
-  const door = x - 2.24;
-  if (!broken) {
-    for (let j = 0; j < 4; j++) {
-      const t = j / 4,
-        target = 6.2 * Math.sign(x);
-      const u = door + (target - door) * t;
-      const v = door + (target - door) * (t + 0.244);
-      const dz = 0.33 * t;
-      quad(
-        [u, 0.062, start + dz],
-        [v, 0.062, start + dz + 0.08],
-        [v, 0.062, start + dz + 1.3],
-        [u, 0.062, start + dz + 1.22],
-        j === 1 ? 0x686051 : 0x716c61,
-      );
-    }
+/** A lot from far off: one box and a roof in the colours the near one would show. */
+function mass(c: Colony, { kind, broken, seed }: Lot) {
+  const [w, d, h] = size[kind],
+    ridge = pitched[kind] ?? 0,
+    wall = h - ridge;
+  const own = [c.paint, 0x5b5f52, steel, c.paint][seed & 3]!;
+  const body: Partial<Record<LotKind, number>> = {
+    garden: 0x58643e,
+    solar: 0x1c3a58,
+    glasshouse: 0x5d8078,
+    tent: 0x8a8468,
+  };
+  const col = body[kind] ?? tone(c.wallTint, 0x3a3634, broken ? 0.5 : 0.12);
+  const [bw, bd] = [w * 0.86, d * 0.84];
+  if (kind === 'solar') return c.box(0, 1.5, 0, w, 0.12, 4, col, 0, 0.5);
+  if (kind === 'tower') {
+    for (const s of sides) for (const t of sides) c.bar([s * 3, 0, t * 3], [s * 2, 10, t * 2], 0.24, frame, 3);
+    return c.skin(0, 0, 10, 16.4, 3.9, 3.4, c.paint, c.wallTint, 7);
   }
-  for (const side of sides) {
-    for (const end of sides) {
-      box(x + side * 4.35, h * 0.5, z + end * 3.35, 0.51, h + 0.08, 0.52, frame);
-      if (stilts) {
-        bar([x + side * 4.35, 0, z + end * 3.35], [x + side * 2.4, base, z + end * 3.35], 0.13, rust);
-        box(x + side * 4.35, 0.46, z + end * 3.35, 0.54, 0.92, 0.55, 0x323933);
-        box(x + side * 4.35, 0.95, z + end * 3.35, 0.58, 0.09, 0.59, 0x736c54);
-      }
-    }
-    box(x + side * 4.57, (base + h) / 2, z, 0.24, h - base - 0.06, 6.7, metal);
-    for (let i = -2; i <= 2; i++)
-      box(x + side * 4.71, (base + h) / 2, z + i * 1.18, 0.12, h - base - 0.12, 0.094, frame);
-  }
-  box(x, base - 0.14, z, 9.83, 0.32, 7.54, frame);
-  box(x, base + (h - base) / 2, z, 8.95, h - base, 7, broken ? 0x6d5d52 : wallTint);
-  box(x, h - 0.34, z, 9.42, 0.39, 7.31, metal);
-  for (let i = 0; i < 2; i++) {
-    const y = base + 1.86 + i * 3.08;
-    if (y > h) break;
-    for (const end of sides) {
-      box(x + 1.67, y, z + end * 3.53, 4.57, 1.43, 0.2, coal);
-      // Glazing sits within the existing dark frame. The visible front
-      // face alone is enough for the inset glass.
-      for (let j = 0; j < 4; j++) {
-        const u = x + 0.13 + j * 1.02,
-          v = z + end * 3.695;
-        const colour = broken || rnd() < 0.36 ? coal : rnd() < 0.1 ? lamp : glass;
-        if (colour !== coal)
-          quad(
-            [u - 0.435, y - 0.525, v],
-            [u + 0.435, y - 0.525, v],
-            [u + 0.435, y + 0.525, v],
-            [u - 0.435, y + 0.525, v],
-            colour,
-          );
-      }
-      box(x + 1.67, y + 0.81, z + end * 3.8, 4.59, 0.14, 0.85, metal);
-      if (broken) box(x + 1.69, y, z + end * 3.74, 4.23, 0.32, 0.12, rust, 0, 0, 0.31);
-    }
-  }
-  box(x - 2.24, base + 1.29, z + 3.59, 2.24, 2.62, 0.21, coal);
-  box(x - 2.24, base + 1.2, z + 3.71, 1.91, 2.37, 0.11, metal);
-  box(x - 1.64, base + 1.26, z + 3.8, 0.12, 0.38, 0.13, trim);
-  box(x - 2.24, base + 2.7, z + 3.74, 1.65, 0.12, 0.14, broken ? rust : lamp);
-  const steps = stilts ? 8 : 2;
-  for (let i = 0; i < steps; i++)
-    box(x - 2.24, (base * (steps - i - 0.5)) / steps, z + 3.9 + i * 0.34, 2.4, base / steps, 0.37, steel);
-  if (hot || rnd() < 0.67) c.awning(x, base + 2.97, z + 3.59, 8.54, hot ? 3.5 : 2.12, broken ? rust : accent);
-  for (const s of sides) {
-    const p = x + s * 5.35;
-    quad(
-      [x, h + ridge, z - 4.17],
-      [p, h, z - 4.17],
-      [p, h, z + 4.17],
-      [x, h + ridge, z + 4.17],
-      snow ? 0xcedde2 : metal,
-    );
-    box(p, h - 0.15, z, 0.22, 0.32, 8.49, frame);
-    tri([x, h + ridge, z + s * 3.57], [x - 5.35, h, z + s * 3.57], [x + 5.35, h, z + s * 3.57], metal);
-    for (let j = -2; j <= 2; j++) bar([x, h + ridge, z + j * 2], [p, h, z + j * 2], 0.071, snow ? trim : frame, 3);
-  }
-  box(x, h + ridge, z, 0.23, 0.19, 8.48, metal);
-  box(x + 2.79, h + 0.82, z - 2.17, 0.76, 3.9, 0.91, steel);
-  box(x + 2.79, h + 2.78, z - 2.17, 1.08, 0.3, 1.16, frame);
-  if (world === 'bastion' || world === 'briar') {
-    const tilt = Math.atan2(ridge, 5.35);
-    for (let i = 0; i < 4; i++)
-      box(x - 2.62, h + ridge * 0.52 + 0.21, z - 2.8 + i * 1.8, 4.27, 0.09, 1.64, 0x203b53, 0, 0, tilt);
-    for (const s of sides) box(x - 2.62 + s * 1.55, h + ridge * (0.51 + s * 0.29) + 0.1, z, 0.14, 0.26, 7.12, frame);
-  }
-  // Tie the floor count to the facade. The rain heads leave streaks on
-  // the cladding and the boarding varies without rerolling the next house.
-  for (const side of sides) {
-    const u = x + side * 4.16;
-    const length = 0.39 + detail() * 0.79;
-    tri(
-      [u - 0.12, h - 0.57, z + 3.527],
-      [u + 0.15, h - 0.57, z + 3.527],
-      [u - 0.05, h - 0.57 - length, z + 3.527],
-      broken ? 0x402b23 : 0x706456,
-    );
-    const jamb = x + side * 4.715;
-    for (let j = -2; j <= 2; j++) {
-      const v = z + j * 1.18 + 0.28;
-      const l = 0.51 + detail() * 1.51;
-      tri(
-        [jamb, h - 0.55, v - 0.098],
-        [jamb, h - 0.55, v + 0.18],
-        [jamb, h - 0.55 - l, v - 0.018],
-        broken ? 0x352421 : 0x494036,
-      );
-    }
-  }
-  if (broken) c.breach(x + 2.4, z + 2.6, 9 + rnd() * 6, 6);
-  else {
-    // Raised rain barrel, roof leader, basin and intake, with an
-    // enamelled bay marker on the opposite door jamb.
-    const u = x + 5.19,
-      v = z + 3.32;
-    bar([u, h, v], [u, 1.24, v], 0.122, frame, 4);
-    box(u, 0.71, v, 1.14, 1.48, 1.31, metal);
-    box(u, 1.39, v, 1.24, 0.18, 1.42, frame);
-    box(u, 0.52, v, 1.21, 0.2, 1.35, accent);
-    box(x - 3.84, base + 1.96, z + 3.64, 0.68, 0.65, 0.18, accent);
-    for (let i = 0; i < 1 + Math.floor(detail() * 3); i++)
-      box(x - 4.03 + i * 0.18, base + 1.96, z + 3.75, 0.09, 0.35, 0.07, bone);
-    if (!snow) {
-      box(x + 1.32, base + 0.56, z + 3.64, 2.9, 0.42, 0.36, steel);
-      for (let i = 0; i < 3; i++) box(x + 0.46 + 0.84 * i, base + 0.56, z + 3.85, 0.58, 0.18, 0.1, coal);
-    }
-  }
+  c.box(0, wall / 2, 0, bw, wall, bd, col);
+  if (ridge) gable(c, [bw, bd], wall, ridge, c.world === 'tern' ? 0xcedde2 : (body[kind] ?? own), col, 0.6, -1);
+  else if (h > 2) c.box(0, h, 0, bw + 0.6, 0.3, bd + 0.6, own);
 }
 
-function waterTower(c: Colony, x: number, z: number) {
-  const { box, bar, drum, skin, paint, accent, wallTint } = c;
-  for (const s of sides)
-    for (const t of sides) {
-      bar([x + 3.2 * s, 0, z + 3.2 * t], [x + 2.15 * s, 10, z + 2.15 * t], 0.26, frame);
-      bar([x + 3.2 * s, 0.1, z + 3.2 * t], [x - 2.15 * s, 10, z + 2.15 * t], 0.12, rust);
-      bar([x + 3.2 * s, 0.1, z + 3.2 * t], [x + 2.15 * s, 10, z - 2.15 * t], 0.12, steel);
-      box(x + 3.2 * s, 0.31, z + 3.2 * t, 1.17, 0.79, 1.17, steel);
-    }
-  drum(x, z, -0.2, 10, 0.45, paint);
-  drum(x, z, 9.69, 10.14, 4.41, frame);
-  skin(x, z, 10, 15.5, 3.94, 3.94, paint, wallTint);
-  drum(x, z, 11.97, 12.61, 3.97, accent);
-  skin(x, z, 15.48, 17.06, 4.11, 0.55, steel, trim);
-  drum(x, z, 17.05, 17.37, 0.7, frame);
-  // Inspection gallery and feed pipe continue down to the pump housing.
-  drum(x, z, 10.07, 10.31, 4.89, frame, 12);
-  for (let j = 0; j < 12; j++) {
-    const a = (j * Math.PI) / 6,
-      b = ((j + 1) * Math.PI) / 6;
-    const u = x + 4.68 * Math.sin(a),
-      v = z + 4.68 * Math.cos(a);
-    bar([u, 10.23, v], [u, 11.41, v], 0.075, steel, 3);
-    if (j !== 1) bar([u, 11.31, v], [x + 4.68 * Math.sin(b), 11.31, z + 4.68 * Math.cos(b)], 0.1, accent, 3);
-  }
-  box(x, 1.81, z, 5.3, 3.78, 4.72, paint);
-  box(x, 3.72, z, 5.89, 0.41, 5.01, frame);
-  box(x, 1.44, z + 2.4, 3.71, 2.92, 0.24, steel);
-  for (let i = 0; i < 4; i++) box(x, 0.61 + i * 0.57, z + 2.55, 3.47, 0.11, 0.16, char);
-  drum(x, z, 17.35, 20, 0.09, frame, 4);
-  box(x, 19.91, z, 0.27, 0.3, 0.27, orange);
-  for (const s of sides) bar([x + 3.2 + s * 0.44, 0, z + 3.44], [x + 2.15 + s * 0.44, 10, z + 2.39], 0.068, frame);
-  for (let j = 0; j < 22; j++) box(x + 3.2 - j * 0.049, 0.32 + j * 0.46, z + 3.44 - j * 0.049, 0.91, 0.067, 0.11, bone);
-}
-
-function market(c: Colony, x: number, z: number) {
-  const { box, bar, quad, tri, rnd, paint, accent } = c;
-  for (const s of sides)
-    for (const t of sides) bar([x + s * 3.4, 0, z + t * 1.91], [x + s * 3.4, 2.86, z + t * 1.91], 0.091, frame);
-  for (let i = 0; i < 7; i++)
-    for (const side of sides) {
-      const a = x - 3.78 + 1.08 * i,
-        b = z + side * 2.18;
-      quad([a, 2.81, b], [a + 1.08, 2.81, b], [a + 1.08, 3.56, z], [a, 3.56, z], i % 2 ? bone : paint);
-      tri([a, 2.81, b], [a + 1.08, 2.81, b], [a + 0.54, 2.48, b], i % 2 ? bone : accent);
-    }
-  box(x, 0.51, z + 0.64, 6.8, 1.1, 1.9, frame);
-  box(x, 1.05, z + 0.64, 7, 0.17, 2.01, trim);
-  for (let i = 0; i < 9; i++)
-    box(x - 2.81 + i * 0.66, 1.29, z + rnd(), 0.51, 0.33, 0.75, i % 3 ? rust : paint, rnd() * 0.33);
-}
-
-export function hamlet(c: Colony, ruined: boolean) {
-  const { box, bar, rnd, accent, cable, light, stain } = c;
-  stain(0, -7, 22, 17, 0x57514a, 0.014);
-  waterTower(c, 0, -23);
-  for (const side of sides) {
-    const x = side * (14.4 + rnd() * 1.8);
-    for (const z of [-19, -3, 13]) dwelling(c, x, z + rnd() * 2, ruined && z < 11);
-    light(side * 6.9, 17, 7.1, ruined);
-    bar([side * 6.9, 0, -12], [side * 6.9, 7.29, -12], 0.122, frame);
-    cable([side * 6.9, 6.7, 17], [side * 6.9, 7.29, -12], 1.24);
-    cable([side * 6.9, 7.29, -12], [0, 12, -23], 1.15);
-    c.fence(side * 14.67 - 6, 24.7, 4, ruined);
-    c.caseLine(side * 14 - 1.8, 22, 3);
-    if (ruined) {
-      c.breach(side * 24.2, -3, 16 + rnd() * 8, 12);
-      c.breach(side * 11.4, 8.78, 6, 6);
-      c.rubble(side * 23, 8.9, 5.52, 8, 23, 2.41);
-    } else {
-      // Raised beds, two water rails and a cart with empty flats.
-      for (let j = 0; j < 4; j++) {
-        const u = side * (23.4 + 1.67 * j);
-        box(u, 0.25, 0, 1.43, 0.52, 19.2, 0x514338);
-        for (let i = 0; i < 9; i++) box(u, 0.54, -8.13 + i * 2.03, 1.21, 0.23, 1.72, rnd() < 0.3 ? 0x725b39 : 0x58643e);
-      }
-      for (const z of [-9, 9]) {
-        bar([side * 21.4, 0.63, z], [side * 30, 0.63, z], 0.14, steel);
-        for (const x of [21.89, 29.8]) box(side * x, 0.39, z, 0.24, 0.84, 0.36, accent);
-      }
-      // A small rail cart stands where the provisioning run stopped.
-      const cart = side * 25.6;
-      box(cart, 0.82, 14, 4.76, 0.51, 2.71, frame);
-      box(cart, 1.25, 14, 4.33, 0.55, 2.44, c.paint);
-      for (const end of sides) {
-        for (const t of sides) {
-          const u = cart + end * 1.49,
-            v = 14 + t * 1.29;
-          bar([u, 0.48, v], [u, 0.48, v + t * 0.33], 0.51, coal, 7);
-          bar([u, 0.48, v + t * 0.29], [u, 0.48, v + t * 0.42], 0.26, steel, 5);
-        }
-        box(cart, 1.67, 14 + end * 1.24, 4.57, 0.41, 0.17, accent);
-      }
-    }
-  }
-  cable([-6.9, 6.61, 17], [6.9, 6.61, 17], 0.91);
-  for (let i = 0; i < 12; i++) {
-    if (ruined && i > 3 && i < 9) continue;
-    const t = (i + 0.5) / 12,
-      x = 13.8 * t - 6.9,
-      y = 6.61 - 3.64 * t * (1 - t);
-    c.tri([x - 0.38, y, 17], [x + 0.38, y, 17], [x, y - 0.87, 17.3], i % 2 ? accent : bone);
-  }
-  // Set two strips of compacted soil into the yard. Interrupted tyre
-  // impressions fade just before the market, keeping the vehicle lane open.
-  for (const side of sides) {
-    for (let j = 0; j < 15; j++) {
-      const w = -4 + j * 2.51,
-        t = w + 2.51;
-      const lane = (q: number) => side * (1.06 + 0.15 * Math.sin(q * 0.23)) + 0.36 * Math.sin(q * 0.19);
-      const a = lane(w),
-        b = lane(t);
+function lay(c: Colony, { line, half }: Lane, seed: number, y: number) {
+  const col = track[c.world] ?? 0x574c3f,
+    worn = trodden(c.world);
+  const at = (i: number, v: number): [number, number, number] => {
+    const a = line[Math.max(0, i - 1)]!,
+      b = line[Math.min(line.length - 1, i + 1)]!,
+      l = Math.hypot(b.x - a.x, b.z - a.z);
+    return [line[i]!.x - ((b.z - a.z) / l) * v, y, line[i]!.z + ((b.x - a.x) / l) * v];
+  };
+  // The verge frays by a hash of the corner, so two lengths of lane always meet edge to edge. Past the last lot the
+  // lane narrows and its colour goes, as wheels spread out.
+  const open = (i: number) => Math.min(1, (0.35 + Math.min(i, line.length - 1 - i)) / 1.6);
+  const edge = (i: number, s: number) => s * open(i) * (half + 0.4 + 1.3 * hash(seed, i, s + 1));
+  const verge = tone(col, worn, 0.55);
+  for (let i = 1; i < line.length; i++) {
+    const thin = Math.min(open(i - 1), open(i)) < 1,
+      way = tone(col, worn, 0.85 - 0.425 * (open(i - 1) + open(i)));
+    c.quad(at(i - 1, edge(i - 1, -1)), at(i, edge(i, -1)), at(i, edge(i, 1)), at(i - 1, edge(i - 1, 1)), way);
+    for (const s of sides) {
+      const out = (k: number) => edge(k, s) + s * open(k) * (0.5 + 0.8 * hash(seed, k, 11));
+      const strip = [at(i - 1, edge(i - 1, s)), at(i, edge(i, s)), at(i, out(i)), at(i - 1, out(i - 1))] as const;
+      if (s > 0) c.quad(...strip, verge);
+      else c.quad(strip[3], strip[2], strip[1], strip[0], verge);
+      if (thin) continue;
+      const rut = (k: number, w: number): [number, number, number] => {
+        const [x, h, z] = at(k, s * (1.05 + 0.2 * hash(seed, k, 5)) + w);
+        return [x, h + 0.008, z];
+      };
       c.quad(
-        [a - 0.44, 0.047, w],
-        [a + 0.44, 0.047, w],
-        [b + 0.44, 0.047, t],
-        [b - 0.44, 0.047, t],
-        j % 4 === 2 ? 0x413c34 : 0x4b4337,
+        rut(i - 1, -0.4),
+        rut(i, -0.4),
+        rut(i, 0.4),
+        rut(i - 1, 0.4),
+        tone(col, 0x1f1c1a, 0.24 + 0.1 * hash(seed, i, 7)),
       );
     }
   }
-  if (ruined) c.breach(0, -13, 21, 14);
-  else market(c, 0, -10);
+}
+
+/** Lamps down each lane on alternate sides, wired one to the next. */
+function wires(c: Colony, town: Town, ruined: boolean) {
+  town.lanes.forEach(({ line, half }, k) => {
+    let last: [number, number, number] | undefined;
+    for (let i = 1; i < line.length - 1; i += 2) {
+      const a = line[i]!,
+        b = line[i + 1]!,
+        l = Math.hypot(b.x - a.x, b.z - a.z),
+        s = (i >> 1) % 2 ? 1 : -1;
+      const x = a.x - (s * (b.z - a.z) * (half + 1.5)) / l,
+        z = a.z + (s * (b.x - a.x) * (half + 1.5)) / l;
+      if (town.lanes.some((o, j) => j !== k && offLane(o, x, z) < o.half + 1)) continue;
+      const dead = ruined && hash(town.lots.length, i, k) < 0.7,
+        yaw = Math.atan2(a.z - z, a.x - x);
+      c.bar([x, 0, z], [x, 6.4, z], 0.12, frame, 5);
+      c.box(x + cos(yaw), 6.3, z + sin(yaw), 2, 0.14, 0.34, coal, yaw);
+      c.box(x + cos(yaw) * 1.5, 6.2, z + sin(yaw) * 1.5, 0.9, 0.1, 0.28, dead ? rust : lamp, yaw);
+      c.box(x, 1.5, z, 0.3, 0.24, 0.3, c.accent);
+      if (last && !dead) c.cable(last, [x, 6.1, z], 0.7, 0.035);
+      last = [x, 6.1, z];
+    }
+  });
+}
+
+function middle(c: Colony, town: Town, ruined: boolean) {
+  const { square } = town;
+  if (!square) return;
+  const { x, z, radius } = square;
+  const { box, bar, drum } = c;
+  // Flags laid ring by ring, so the square reads as built rather than worn.
+  for (let ring = 0; ring < 3; ring++)
+    for (let i = 0; i < 14; i++) {
+      const p = (k: number, r: number): [number, number, number] => [
+        x + cos((k * tau) / 14) * r,
+        0.062,
+        z + sin((k * tau) / 14) * r,
+      ];
+      const [r0, r1] = [((ring + 0.04) * radius) / 3, ((ring + 0.98) * radius) / 3];
+      if (ruined && hash(town.lots.length, ring, i) < 0.35) continue;
+      c.quad(p(i + 0.03, r0), p(i + 0.97, r0), p(i + 0.97, r1), p(i + 0.03, r1), (i + ring) % 3 ? 0x77746a : 0x696760);
+    }
+  drum(x + 4.2, z, 0, 0.9, 1.5, 0x5f5d55, 10);
+  drum(x + 4.2, z, 0.86, 0.92, 1.2, 0x2a4348, 10);
+  drum(x + 4.2, z, 0, 2, 0.2, steel, 6);
+  bar([x + 4.2, 1.9, z], [x + 5, 1.7, z], 0.09, steel, 4);
+  // The board and the mast stand on the far side from the pump, clear of the wheels between.
+  box(x - 5, 1.5, z - 5, 0.16, 1.5, 2.4, 0x6b5a43);
+  for (let i = 0; i < 4; i++)
+    box(x - 4.9, 1.3 + (i % 2) * 0.5, z - 5.8 + i * 0.5, 0.05, 0.4, 0.36, i % 3 ? bone : c.accent);
+  for (const s of sides) bar([x - 5, 0, z - 5 + s * 1.1], [x - 5, 2.4, z - 5 + s * 1.1], 0.09, frame, 4);
+  // Flags on lines from the four corners of the square to a mast in the middle.
+  const mast = x - 5;
+  bar([mast, 0, z], [mast, 8.2, z], 0.13, frame, 6);
+  drum(mast, z, 0, 0.5, 0.5, steel, 7);
+  for (let k = 0; k < 4; k++) {
+    if (ruined && k !== 1) continue;
+    const a = 0.8 + (k * tau) / 4,
+      end: [number, number, number] = [x + cos(a) * radius, 4.8, z + sin(a) * radius];
+    bar([end[0], 0, end[2]], end, 0.1, frame, 4);
+    const at = (t: number): [number, number, number] => [
+      mast + (end[0] - mast) * t,
+      8 - 3.2 * t - 3.4 * t * (1 - t),
+      z + (end[2] - z) * t,
+    ];
+    for (let i = 0; i < 9; i++) {
+      c.bar(at(i / 9), at((i + 1) / 9), 0.025, coal, 3);
+      const [u, y, v] = at((i + 0.5) / 9);
+      c.tri(
+        [u - 0.3 * cos(a), y, v - 0.3 * sin(a)],
+        [u + 0.3 * cos(a), y, v + 0.3 * sin(a)],
+        [u, y - 0.75, v],
+        i % 2 ? c.accent : bone,
+      );
+    }
+  }
+}
+
+export function drawTown(c: Colony, town: Town, ruined: boolean, far: boolean): void {
+  const seed = town.lots.length * 71 + c.seed;
+  town.lanes.forEach((lane, i) => lay(c, lane, seed + i * 7, 0.046 - i * 0.008));
+  for (const lot of town.lots) {
+    const own = colony(insetKit(c, lot.x, lot.z, lot.spin, lot.seed), c.world);
+    if (far) mass(own, lot);
+    else painters[lot.kind](own, lot);
+  }
+  middle(c, town, ruined);
+  if (!far) wires(c, town, ruined);
+}
+
+/** The company town at a landmark. A ruined one has grown a heart of crystal and been closed off at the road. */
+export function township(c: Colony, ruined: boolean, radius: number, far: boolean): void {
+  const town = planTown(c.seed, radius, ruined);
+  drawTown(c, town, ruined, far);
+  const { square } = town;
+  if (ruined && square) {
+    c.breach(square.x, square.z - 4, 23, 15);
+    c.breach(-radius * 0.55, -radius * 0.1, 15, 10);
+    c.breach(radius * 0.6, radius * 0.1, 12, 9);
+    if (far) return;
+    c.rubble(square.x, square.z, 9, 8, 26, 2);
+    for (const s of sides) {
+      c.box(s * 7.4, 0.6, radius - 4, 4.4, 1.1, 1, 0x605549);
+      c.stripe(s * 7.4, 0.7, radius - 3.46, 4);
+      c.box(s * 5.4, 2.1, radius - 4, 0.12, 2, 0.12, frame);
+      c.box(s * 5.4, 3, radius - 3.9, 1.3, 1, 0.08, s > 0 ? yellow : orange);
+    }
+  } else if (!far) {
+    // The town's own board at the road, and the fence that ends its first gardens.
+    c.box(-8, 2.2, radius - 5, 5, 1.7, 0.2, c.paint);
+    c.box(-8, 2.2, radius - 4.88, 4.4, 1.2, 0.05, bone);
+    for (let i = 0; i < 4; i++) c.box(-9.5 + i, 2.2, radius - 4.84, 0.6, 0.6, 0.04, i % 2 ? trim : coal);
+    for (const s of sides) {
+      c.box(-8 + s * 2.2, 1.2, radius - 5, 0.2, 2.6, 0.2, frame);
+      c.fence(s * 15 - 6, radius * 0.86, 4);
+    }
+  }
 }

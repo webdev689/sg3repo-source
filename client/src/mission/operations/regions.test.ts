@@ -80,3 +80,32 @@ test('mission orders reuse the survey and isolate the changing sites, roadblocks
   assert.deepEqual(r.sites, sites);
   assert.deepEqual(r.heights, heights);
 });
+
+test('a city keeps working yards on its gate roads, each level, dry, and clear of the road and its neighbours', () => {
+  for (const [i, radius] of ([1024, 1472] as const).entries())
+    for (const world of [provinces[5], provinces[0], provinces[1]]) {
+      const r = generateRegion(world, 7242 + i, 'Fallen city', radius);
+      const note = world.id + ' ' + radius;
+      assert.ok(r.outskirts.length >= 4, note + ' has ' + r.outskirts.length);
+      assert.ok(new Set(r.outskirts.map((h) => h.kind)).size >= 4, note);
+      for (const h of r.outskirts) {
+        for (let k = 0; k < 24; k++) {
+          const x = h.x + (h.radius - 1) * Math.cos((k * Math.PI) / 12),
+            z = h.z + (h.radius - 1) * Math.sin((k * Math.PI) / 12);
+          assert.ok(Math.abs(r.height(x, z) - h.y) < 0.6, note + ' ' + h.kind);
+          assert.ok(r.roadDistance(x, z) > 5, note + ' ' + h.kind + ' on the road');
+        }
+        for (const other of [...r.outskirts, ...r.landmarks.filter((p) => !p.city)])
+          assert.ok(other === h || Math.hypot(other.x - h.x, other.z - h.z) > h.radius + other.radius, note);
+      }
+    }
+  assert.equal(generateRegion(provinces[0], 7314).outskirts.length, 0);
+});
+
+test('every world finds its towns ground wide enough for a street of homes', () => {
+  for (const world of provinces) {
+    const r = generateRegion(world, 7314 + world.id.length);
+    for (const kind of ['village', 'overrun'] as const)
+      assert.ok(r.landmarks.find((h) => h.kind === kind)!.radius >= 56, world.id + ' ' + kind);
+  }
+});

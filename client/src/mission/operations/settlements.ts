@@ -1,8 +1,9 @@
 import { withFieldSeed } from '../field/kit.ts';
 import type { G } from '../render/g.ts';
 import { siteKit } from './siteKit.ts';
+import { planYard, type YardKind } from './townPlan.ts';
 import { colony } from './colony.ts';
-import { hamlet } from './hamlets.ts';
+import { drawTown, township } from './hamlets.ts';
 import { mine, platform, substation } from './industry.ts';
 import { convoy, wreck } from './salvage.ts';
 import { checkpoint, evacuation } from './relief.ts';
@@ -10,8 +11,8 @@ import { checkpoint, evacuation } from './relief.ts';
 export type LandmarkKind =
   'village' | 'wreck' | 'checkpoint' | 'mine' | 'convoy' | 'power' | 'overrun' | 'evac' | 'city' | 'platform';
 
-/** Landmark coordinates stay fixed across mission choices. Reserve a 40 m radius on
- * land. Offshore, put y on the platform deck. */
+/** Landmark coordinates stay fixed across mission choices. Everything keeps inside `radius`, 40 m where it is not
+ *  given. Offshore, put y on the platform deck. */
 export function drawLandmark(
   g: G,
   kind: LandmarkKind,
@@ -21,14 +22,16 @@ export function drawLandmark(
   angle: number,
   seed: number,
   world: string,
+  radius = 40,
+  far = false,
 ) {
   const kit = colony(siteKit(g, x, y, z, angle, seed), world);
   withFieldSeed(seed ^ 0xb27441, () => {
     switch (kind) {
       case 'village':
-        return hamlet(kit, false);
+        return township(kit, false, radius, far);
       case 'overrun':
-        return hamlet(kit, true);
+        return township(kit, true, radius, far);
       case 'city':
         return; // `cityScene.ts` draws a city street by street.
       case 'power':
@@ -47,4 +50,15 @@ export function drawLandmark(
         return evacuation(kit);
     }
   });
+}
+
+/** One of the yards along a city's gate roads. */
+export function drawYardAt(
+  g: G,
+  h: { x: number; y: number; z: number; angle: number; seed: number; radius: number; kind: YardKind },
+  world: string,
+  far: boolean,
+) {
+  const kit = colony(siteKit(g, h.x, h.y, h.z, h.angle, h.seed), world);
+  withFieldSeed(h.seed ^ 0xb27441, () => drawTown(kit, planYard(h.kind, h.seed, h.radius), false, far));
 }
