@@ -34,15 +34,17 @@ const scenes: readonly ((world: G) => void)[] = [
   },
 ];
 
-/** Builds each scene in a frame of its own, well apart, for as long as the player stays at the title. */
+/** Builds each scene in a frame of its own for as long as the player stays at the title. The next is timed from the end
+ *  of the last: where a build is slow, what the player asked for meanwhile is answered between the two. */
 export function warmUp(world: G, step: () => Step | undefined): void {
-  for (const [place, scene] of scenes.entries())
-    setTimeout(
-      () => {
-        if (!['title', 'account'].includes(step() ?? '')) return;
-        scene(world);
-        world.end();
-      },
-      420 + 730 * place,
-    );
+  const build = (place: number, delay: number): void => {
+    setTimeout(() => {
+      const scene = scenes[place];
+      if (!scene || !['title', 'account'].includes(step() ?? '')) return;
+      scene(world);
+      world.end();
+      build(place + 1, 730);
+    }, delay);
+  };
+  build(0, 420);
 }

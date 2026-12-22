@@ -45,7 +45,7 @@ test('what the story shows first is built behind the title, in the order it show
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { world, built } = blank();
   warmUp(world, () => 'title');
-  t.mock.timers.tick(10_000);
+  for (let second = 0; second < 10; second++) t.mock.timers.tick(1000);
   assert.equal(built[0], 'raum', 'the outside is seen before the wreck');
   const ahead = built.length;
   for (let frame = 0; frame <= 660; frame++) {
@@ -64,4 +64,18 @@ test('a player who has left the title is not held up by it', (t) => {
   warmUp(world, () => 'descent');
   t.mock.timers.tick(10_000);
   assert.deepEqual(built, []);
+});
+
+test('the next build is timed from the end of the last, so a slow one leaves room for what the player asked', (t) => {
+  const due: (() => void)[] = [];
+  t.mock.method(globalThis, 'setTimeout', (build: () => void) => due.push(build));
+  const { world } = blank();
+  let ended = 0;
+  world.end = () => {
+    ended++;
+    assert.equal(due.length, 0, 'none comes due while this one is still drawn');
+  };
+  warmUp(world, () => 'title');
+  while (due.length) due.shift()?.();
+  assert.equal(ended, 5, 'and each is built');
 });
