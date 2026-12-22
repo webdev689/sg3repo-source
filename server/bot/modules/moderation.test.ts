@@ -13,6 +13,8 @@ import {
   bodyOf,
   panelRequest,
 } from '../botForTests.ts';
+import { MODERATION_SHAPE } from '../law/moderationShape.ts';
+import { validate } from '../law/settings.ts';
 import { REGISTRY } from '../registry.ts';
 import { workerContext } from '../worker.ts';
 import { MODERATION_COMMANDS } from './moderation.ts';
@@ -94,6 +96,20 @@ test('moderation: the automatic step runs at its count of warnings, as the bot',
       ['timeout', 'The bot'],
     ],
   );
+});
+
+test('moderation: a step that times out for no minutes is refused, and one saved before lasts its default hour', async () => {
+  const step = { warnings: 1, action: 'timeout', minutes: 60 };
+  const none = validate(MODERATION_SHAPE.schema, { steps: [{ ...step, minutes: 0 }] });
+  assert.deepEqual(none.ok ? [] : none.errors, [
+    { path: 'steps[0].minutes', message: 'A time-out lasts a minute or more.' },
+  ]);
+  assert.equal(validate(MODERATION_SHAPE.schema, { steps: [{ ...step, action: 'ban', minutes: 0 }] }).ok, true);
+  const bot = await standSafetyWorker({ steps: [step] });
+  bot.database.raw.prepare("UPDATE guild_config SET config = json_set(config, '$.steps[0].minutes', 0)").run();
+  await bot.ask(slash(MOD, 'warn', [member(TARGET)]));
+  const until = Date.parse(String(bot.discord.state.timeouts.get(TARGET)));
+  assert.ok(Math.abs(until - Date.now() - 3_600_000) < 60_000, 'an hour from now');
 });
 
 test("moderation: a removed warning stops counting toward the steps; cases are a moderator's to read", async () => {
