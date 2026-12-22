@@ -33,9 +33,7 @@ A local fixture can supply room inputs for a preview. Keep gameplay decisions wi
 
 1. Identify the asset inputs, their scale and their clock. Carry appearance and timing over intact.
 2. Exercise the feature with the existing game worker, input bridge and renderer. Report any fixture-only state.
-3. Test the changed code and shaders as in [[Running the Checks]]. For atlas layers, run
-   `node --test client/src/gpu/spriteBatch.test.ts`. The pixel test needs a WebGPU device. Node without one
-   reports that test as skipped. The packing and buffer tests run without graphics hardware.
+3. Test the changed code and shaders as in [[Running the Checks]].
 4. Check every screen layout in [[Integrating a ChatGPT Pull Request]]. Say which paths ran offline,
    in a browser or against a live room. Include the data the room must supply and how to repeat the checks.
 
