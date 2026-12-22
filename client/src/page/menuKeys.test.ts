@@ -104,6 +104,17 @@ function press(menu: Panel, key: string, more: Record<string, unknown> = {}) {
   return kept;
 }
 
+test('on the commander screen a held Enter presses once, and A does nothing while the screen waits', () => {
+  const { menu } = menuOn('commanders');
+  assert.equal(press(menu, 'Enter'), false, "the first is the button's own");
+  assert.equal(press(menu, 'Enter', { repeat: true }), true);
+  let clicks = 0;
+  const waiting = { getAttribute: () => 'true', click: () => clicks++, focus: () => clicks++ };
+  Object.assign(menu.panel, { ownerDocument: { activeElement: waiting }, querySelectorAll: () => [waiting] });
+  menuPad(menu, (button) => button === 0);
+  assert.equal(clicks, 0);
+});
+
 test("a keydown with no key, as Chrome's autofill sends in the sign-in form, does nothing", () => {
   for (const route of ['account', 'paused'] as const) {
     const { menu, done } = menuOn(route);

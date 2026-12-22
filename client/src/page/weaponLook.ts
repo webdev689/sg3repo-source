@@ -195,8 +195,6 @@ export const weaponLook = `
  #pause #sfGunCard .sfBuff svg{width:1.49em}
 }
 @media(max-height:634px),(max-width:779px),(max-aspect-ratio:1/1){
- #pause #sfGunCard.sfFocusBuffs .sfBuffs{order:-1;margin:0}
- #pause #sfGunCard.sfFocusBuffs .sfBuff{padding-block:.45em}
 }
 
 ${inspectionLook}

@@ -1,8 +1,16 @@
 import { emblems } from '../platform/envoys.ts';
 import { artPicture } from './fetch.ts';
 
-// Both the ship painter and the Court retain the approved transparent envoy marks.
-let art: Promise<(ImageBitmap | null)[]> | undefined;
-export function insignia() {
-  return (art ??= Promise.all(emblems.map((id) => artPicture(id).catch(() => null))));
+const held = new Map<(typeof emblems)[number], ImageBitmap>();
+
+/** The approved transparent envoy marks, for the ship painter and the Court. One whose download fails is asked for once
+ *  more now, and again the next time they are wanted. */
+export function insignia(): Promise<(ImageBitmap | null)[]> {
+  return Promise.all(
+    emblems.map(async (id) => {
+      const mark = held.get(id) ?? (await artPicture(id).catch(() => artPicture(id).catch(() => null)));
+      if (mark) held.set(id, mark);
+      return mark;
+    }),
+  );
 }

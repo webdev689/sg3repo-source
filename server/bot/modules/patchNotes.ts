@@ -6,7 +6,7 @@
 import { PATCH_NOTES_URL, type PatchNote, notesAfter, notesOf } from '../../../shared/patchNoteFile.ts';
 import { COLOURS, escapeText } from '../law/message.ts';
 import { textOf } from '../law/settings.ts';
-import { type BotContext, errorWords, postIn } from '../kit.ts';
+import { type BotContext, errorWords, postOnce } from '../kit.ts';
 import { type Fetch, USER_AGENT } from '../rest.ts';
 import type { ServerModule } from './module.ts';
 import { serversWith } from './stats.ts';
@@ -84,7 +84,9 @@ async function postFor(context: BotContext, guildId: string, notes: readonly Pat
   const role = textOf(config?.role ?? '');
   for (const [index, cards] of messagesOf(fresh.map(noteCard)).entries()) {
     const ping = role && index === 0;
-    const sent = await postIn(context.rest, channel, {
+    // Keyed by the notes themselves: one Discord took without answering is not posted, nor its role called, again.
+    const key = `patchnotes ${cards[0]?.timestamp} ${cards.at(-1)?.timestamp}`;
+    const sent = await postOnce(context.rest, channel, key, {
       ...(ping ? { content: `<@&${role}>` } : {}),
       embeds: cards,
       allowed_mentions: ping ? { roles: [role] } : { parse: [] },

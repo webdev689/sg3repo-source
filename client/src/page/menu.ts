@@ -100,6 +100,8 @@ export class Menus implements Panel {
   refused: ((why: string) => void) | null = null;
   /** The slot of the commander played, whose own banner, title and crew the browser keeps. */
   private slot = 0;
+  /** The volume as its slider was last taken hold of. */
+  private slidFrom = 0;
   /** Builds the stage round `canvas` on `page`, its settings read from `storage` and sent with `send`; `gesture` hears
    *  each key and press in a menu, as the browser lets sound start only on one. */
   constructor(
@@ -287,11 +289,11 @@ export class Menus implements Panel {
     this.choose({ kind: 'resume' });
   }
 
-  changed(control: HTMLInputElement): void {
+  changed(control: HTMLInputElement, muting = false): void {
     const name = control.id as keyof Prefs;
     this.prefs =
       name === 'volume'
-        ? withVolume(this.prefs, Number(control.value))
+        ? withVolume(this.prefs, Number(control.value), muting ? 0 : this.slidFrom)
         : { ...this.prefs, [name]: control.type === 'checkbox' ? control.checked : +control.value };
     this.send({ kind: 'prefs', prefs: this.prefs });
     if (name === 'steady') this.part('pause').toggleAttribute('data-reduced-motion', this.prefs.steady);
@@ -436,6 +438,7 @@ export class Menus implements Panel {
     this.storageNote();
     for (const input of settings.querySelectorAll<HTMLInputElement>('input')) {
       input.oninput = () => this.changed(input);
+      if (input.id === 'volume') input.onfocus = input.onpointerdown = () => (this.slidFrom = this.prefs.volume);
     }
     const part = this.page.getElementById('account');
     if (part) {

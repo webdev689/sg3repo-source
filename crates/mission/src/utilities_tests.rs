@@ -222,6 +222,23 @@ fn the_slot_raises_the_patch_that_fills_the_gap_and_heals_half_a_second_into_its
 }
 
 #[test]
+fn a_reload_holds_both_hands_so_no_patch_rises_until_it_ends() {
+    let held = crate::events::Held::default();
+    let mut run = field(Gun::Dorset);
+    run.profile.haul.field.medkit = [1, 0, 0, 0, 0];
+    run.player.hp = 50.;
+    run.pose(Action::Reload);
+    run.command(Command::Utility);
+    assert_eq!(run.patch, None);
+    while run.action == Action::Reload {
+        run.step_by(DT, &held);
+    }
+    run.command(Command::Utility);
+    assert!(run.patch.is_some());
+    assert_eq!(run.profile.haul.field.medkit[0], 1);
+}
+
+#[test]
 fn a_patch_is_put_away_unspent_when_the_soldier_throws() {
     let mut run = field(Gun::Dorset);
     run.profile.haul.field.medkit = [1, 0, 0, 0, 0];

@@ -1,6 +1,6 @@
 /** How long after the page last reloaded itself it may again, milliseconds, and where its session keeps when that was:
  *  a device lost at every start would otherwise reload the page for good. */
-const RELOAD_EVERY_MS = 60_000;
+export const RELOAD_EVERY_MS = 60_000;
 const RELOADED_AT = 'stargrim.reloadedAt';
 
 /** The page's session store, as the limit uses it. */

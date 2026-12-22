@@ -389,6 +389,7 @@ export const SERVER_TABLES = [
   'audit_log',
   'birthdays',
   'bot_ban_asks',
+  'channel_locks',
   'giveaways',
   'guild_config',
   'invite_joins',

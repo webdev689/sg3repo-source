@@ -211,8 +211,10 @@ export class HomeRoute {
     // The unlock requested on entry often arrives during the scan, while hear() is bypassed.
     for (const event of events) if (event.kind === 'lock') shell.locked = event.held;
     for (const choice of choices) {
-      // The local crew desk also returns owner-scoped outfit changes outside the pause menu.
-      if (shell.route !== 'paused' && !(choice.kind === 'wardrobe' && choice.owner)) continue;
+      // The local crew desk also returns owner-scoped outfit changes outside the pause menu, and boarding
+      // asks a commander with no Foundry for one.
+      const taken = shell.route === 'paused' || (shell.route === 'foundry' && choice.kind === 'signPledge');
+      if (!taken && !(choice.kind === 'wardrobe' && choice.owner)) continue;
       shell.choose(choice);
       if (['saveTitle', 'switchCommander'].includes(choice.kind)) return this.stop();
       if (choice.kind === 'resume') {

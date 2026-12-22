@@ -66,7 +66,6 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
 #pause .pHead>div{flex:1}
 #pause .pHead h4{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pause .pHead .pSymbol{height:3.44em;color:#97b1cd}
-#pause #pauseFace{width:4.2em;height:auto}
 #pause .pHead h2{margin-top:.04em;line-height:1.1}
 #pause .pHead .pVitals{flex:0 0 44%;display:grid;gap:.46em}
 #pause .pMeter{display:flex;align-items:center;gap:.45em;color:#ff766a;--fill:#e85248;--gleam:#ff9681}
@@ -89,13 +88,6 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
 #pause .pDock [data-turn=right]{right:.76em}
 #pause .pDock button:after{content:'';width:.55em;height:.55em;transform:rotate(45deg);border-top:2px solid currentColor;border-right:2px solid currentColor;margin-right:.25em}
 #pause .pDock [data-turn=left]:after{transform:rotate(225deg);margin:0 0 0 .25em}
-#pause .pBio{display:grid;grid-template-columns:1fr 1fr;padding:.78em var(--p);border-bottom:1px solid var(--line);gap:.94em}
-#pause .pBio>div{display:grid;gap:.24em;font:1em Space}
-#pause .pBio>div+div{padding-left:.94em;border-left:1px solid var(--line)}
-#pause .pBio span{font:.86em var(--small);color:var(--muted);text-transform:uppercase;letter-spacing:.045em}
-#pause .pDetails{display:grid;gap:.67em;padding:var(--p)}
-#pause .pDetails>div{display:flex;justify-content:space-between;align-items:center;text-align:right}
-#pause .pDetails span{font:.92em var(--small);text-transform:uppercase;color:var(--muted)}
 
 #pause .pPack{display:flex;flex-direction:column;gap:var(--gap);border:none;background:none;padding:0}
 #pause .pGear{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(0,29%);gap:.61em;flex:1.85;min-height:11em}
@@ -177,7 +169,6 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
 }
 #pause .pScroll{overflow:auto;overscroll-behavior:contain}
 #pause .pScroll .pLine{margin-bottom:1.1em}
-#pause .pName{background:#0b1622 url(${artAt('pause/backdrops')}) 0 0 / 800% 1000% no-repeat;image-rendering:pixelated;padding:1em 1.25em;margin:0 0 1.5em;aspect-ratio:3.2;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
 #pause .objective small,#pause .liveNote span,#pause .record span,#pause .ord span{color:var(--gold);font:.9em var(--small);text-transform:uppercase;letter-spacing:.045em}
 #pause .objective h2{margin:.25em 0 .43em;white-space:normal}
 #pause .liveNote{margin-top:.9em;color:#d1dae0;padding:.55em 0 .55em 1em;border-left:3px solid #688c97}
@@ -235,8 +226,6 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
  #pause .pTab{height:2.1em;font-size:1.43em}
  #pause header{height:3.44em}
  #pause .pHead{padding:.46em .68em;gap:.62em}
- #pause #pauseFace{width:3.8em}
- #pause .pBio{padding-block:.58em}
  #pause .pGear,#pause .pGrid{gap:.39em}
  #pause .pGear{min-height:9.96em}
  #pause .pWeapon{padding:.43em .63em .5em}
@@ -255,7 +244,6 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
  #pause .pHead h2{font-size:1.72em}
  #pause .pMeter{gap:.33em}
  #pause .pMeter strong{font-size:.95em}
- #pause .pBio{padding-block:.42em}
  #pause .pGrid{min-height:5em}
  #pause .pGrid:has(>:nth-child(7)){min-height:6.42em}
  #pause .pGunName strong{font-size:1.55em}
@@ -265,7 +253,6 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
  #pause .pTool{padding:0 .51em;gap:.52em}
  #pause .pTool .pLoot{height:min(2.5em,85%)}
  #pause .pSlot .pLoot i{width:.18em;height:.34em}
- #pause .pDetails p{font-size:1em}
  #pause .pDock button{width:3em}
  #pause .gunrow .weaponArt{width:9.2em;height:4.025em;--cel:4.025em}
  #pause .gunrow{gap:.8em;min-height:6.7em}
@@ -273,12 +260,10 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
 @media(max-height:355px){
  #pause{--gap:.36em}
  #pause .pHead{padding-block:.3em}
- #pause .pHead #pauseFace{width:3.25em}
  #pause .pGear{min-height:8.4em}
  #pause .pDescription{font-size:.87em}
  #pause .pInspect{padding-block:.38em}
  #pause .pInspect{min-height:3.65em}
- #pause .pBio{font-size:.91em}
  #pause .pGunName strong{font-size:1.34em}
  #pause .pTab{height:2.08em;font-size:1.25em}
  #pause .pGrid:has(>:nth-child(7)){min-height:5.6em}
@@ -293,9 +278,6 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
  #pause .pTool:has(b){gap:.36em}
  #pause .pTool:has(b) b{font-size:1em}
  #pause #itemInfo:has(.pStat) .pStat:nth-child(2){display:none}
- #pause .pBio{gap:.52em}
- #pause .pBio>div+div{padding-left:.55em}
- #pause .pBio>div{font-size:.95em}
 }
 @media(max-aspect-ratio:1/1){
  #stage:has(#panel.view-paused:not([hidden])){width:100vw;height:100vh;height:100dvh}
@@ -331,7 +313,6 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
  #pause .record .pObject{height:3em}
  #pause .record h3{font-size:1.48em}
  #pause .record>div{gap:.56em}
- #pause .pBio>div{font-size:1.03em}
  #pause .pStat b{font-size:.96em}
  #pause .pSelected b{font-size:1.37em}
  #pause .pSelected{flex:auto}
@@ -355,12 +336,10 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
  #pause #pauseView0 .pDock{grid-column:1;grid-row:1 / 4;height:auto;border:0;border-right:1px solid var(--line)}
  #pause #pauseView0 .pHead{padding:.6em .8em;border-bottom:1px solid var(--line)}
  #pause .pHead h2{font-size:1.7em}
- #pause .pBio{padding-block:.65em}
  #pause .pPack{flex:auto;min-height:29em}
  #pause .pPack:has(.pGrid>:nth-child(7)){min-height:32em}
  #pause .pGear{min-height:12em}
  #pause .pDock{flex:none;height:18em}
- #pause .pName{aspect-ratio:5}
  #pause .routeLine{grid-template-columns:repeat(6,1fr)}
  #pause .pScroll .pLine{margin-bottom:.8em}
  #pause .pGrid{min-height:5.75em}

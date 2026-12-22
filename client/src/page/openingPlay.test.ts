@@ -213,3 +213,37 @@ test('the sound turned off in the opening is off as the game starts, and turned 
     assert.deepEqual([ended, muted], [[true], [presses === 1]]);
   }
 });
+
+test('a pad alone reaches the game: A begins, B skips, and A at the title starts, each once a press', async (context) => {
+  let buttons: number[] = [];
+  const pad = () => ({
+    connected: true,
+    mapping: 'standard',
+    axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 17 }, (_none, i) => ({ pressed: buttons.includes(i), value: 0 })),
+  });
+  Object.assign(globalThis.navigator, { getGamepads: () => [pad()] });
+  context.after(() => Reflect.deleteProperty(globalThis.navigator, 'getGamepads'));
+  const { player, part, plays, ended, wait } = opened(context, score);
+  const hearPad = () => (player as unknown as { hearPad(): void }).hearPad();
+  const press = async (button: number) => {
+    buttons = [button];
+    hearPad();
+    hearPad();
+    await settle();
+    buttons = [];
+    hearPad();
+  };
+  part('enter')['click'] = part('enter')['onclick'];
+  await press(0);
+  assert.ok(plays());
+  const phase = () => (player as unknown as { phase: string }).phase;
+  assert.equal(phase(), 'film');
+  await press(1);
+  assert.equal(part('skip')['hidden'], true, 'B skips');
+  Object.assign(player, { phase: 'title' });
+  await press(0);
+  assert.equal(phase(), 'leaving');
+  await wait(700);
+  assert.deepEqual(ended, [true]);
+});

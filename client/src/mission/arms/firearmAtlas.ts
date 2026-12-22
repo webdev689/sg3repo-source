@@ -2,7 +2,7 @@
 // Decode the chosen view rather than expanding every weapon and scope at boot.
 import { prepareFlashes } from './sightFlash.ts';
 import { viewKey } from '../../platform/armory.ts';
-import { artTable } from '../fetch.ts';
+import { artTable, retryMs } from '../fetch.ts';
 
 type Belt = [number, number, (number | null)[]];
 export type Tile = [number, number, number, Belt?];
@@ -79,7 +79,6 @@ export let atlas: GunAtlas | undefined;
 export const pages = new Map<number, ImageBitmap>();
 let active: Firearm | undefined;
 let requested: { view: Firearm; weapon: string; sight: number } | undefined;
-let failure: Error | undefined;
 
 export function lookup(weapon: string, sight: number): Firearm | undefined {
   const views = atlas?.views;
@@ -121,8 +120,10 @@ export async function loadFirearms() {
 }
 
 // Serialize decodes so rapidly cycling through a locker cannot leave stale
-// pages attached, or decode every weapon in parallel on a phone.
-let decoding = false;
+// pages attached, or decode every weapon in parallel on a phone. One that fails
+// is tried again after a pause, the gun left undrawn until it decodes.
+let decoding = false,
+  retryAt = 0;
 async function preparePages(art: GunAtlas) {
   decoding = true;
   try {
@@ -148,14 +149,14 @@ async function preparePages(art: GunAtlas) {
   }
 }
 export function selectView(weapon: string, sight: number) {
-  if (failure) throw failure;
   const view = lookup(weapon, sight);
   if (!atlas || !view) return;
   if (requested?.view !== view) requested = { view, weapon, sight };
   if (active === view) return view;
-  if (!decoding)
+  if (!decoding && performance.now() >= retryAt)
     void preparePages(atlas).catch((cause: unknown) => {
-      failure = new Error('Could not decode ' + weapon + ' firearm sheet', { cause });
+      retryAt = performance.now() + retryMs;
+      console.warn('Could not decode ' + weapon + ' firearm sheet:', cause);
     });
   return undefined;
 }

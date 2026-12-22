@@ -133,3 +133,14 @@ test('patch notes: a post Discord does not answer is made the next minute; one i
   await bot.runAt(minuteOf(18, 12, 3));
   assert.deepEqual(bot.titles(), [['Note 2']]);
 });
+
+test('patch notes: a post Discord took without its answer arriving is not made again', async () => {
+  const bot = await standNotes();
+  bot.site.notes = [note(2, '2026-11-18T10:00:00Z')];
+  const back = bot.world.outage(true);
+  await bot.runAt(minuteOf(18));
+  back();
+  await bot.runAt(minuteOf(18, 12, 1));
+  await bot.runAt(minuteOf(18, 12, 2));
+  assert.deepEqual(bot.titles(), [['Note 2']], 'asked again with the same nonce, Discord makes no second');
+});

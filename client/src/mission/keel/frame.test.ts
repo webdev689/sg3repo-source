@@ -68,8 +68,8 @@ test('from the command bay looking forward, only the command zone is drawn', () 
   assert.ok(!culled(group({}), ahead, 1.2));
 });
 
-test("the camera's view: eye and fog, an orthonormal basis, focal lengths from the field of view, and the spin", () => {
-  const view = viewOf({ eye: [1, 2, 3], yaw: 0.7, pitch: -0.3, hfov: 90 }, 768, 432, 1, [0.5, 0.25]);
+test("the camera's view: eye and fog, an orthonormal basis and focal lengths from the field of view", () => {
+  const view = viewOf({ eye: [1, 2, 3], yaw: 0.7, pitch: -0.3, hfov: 90 }, 768, 432, 1);
   assert.equal(view.length, 20);
   close(view.subarray(0, 4), [1, 2, 3, 1]);
   const [right, up, forward] = [4, 8, 12].map((at) => [...view.subarray(at, at + 3)]);
@@ -81,12 +81,12 @@ test("the camera's view: eye and fog, an orthonormal basis, focal lengths from t
     assert.ok(Math.abs(a!.reduce((sum, v, i) => sum + v * b![i]!, 0)) < 1e-6);
   for (const axis of [right, up, forward]) assert.ok(Math.abs(Math.hypot(...axis!) - 1) < 1e-6);
   assert.deepEqual([view[7], view[11], view[15]], [0, 0, 0]);
-  close(view.subarray(16), [1, 768 / 432, 0.5, 0.25]);
+  close(view.subarray(16), [1, 768 / 432, 0, 0]);
 });
 
 test('a camera looking at a point faces it', () => {
   const cam = look({ eye: [-14, 6.5, 15], target: [0.4, 0, 0], hfov: 51 });
-  const view = viewOf(cam, 768, 432, 0, [0, 0]);
+  const view = viewOf(cam, 768, 432, 0);
   const toward = [14.4, -6.5, -15].map((v) => v / Math.hypot(14.4, -6.5, -15));
   close(view.subarray(12, 15), toward);
   assert.equal(cam.hfov, 51);
@@ -96,7 +96,6 @@ test('a wider picture than 16∶9 widens the field of view across and keeps it d
   assert.equal(widened(51, 768, 432), 51);
   assert.equal(widened(51, 576, 432), 51, 'narrower: the same across, more above and below');
   // The vertical focal length the reference's 16∶9 picture has, kept on a picture 2.4 times as wide as it is tall.
-  const down = (hfov: number, w: number, h: number) =>
-    viewOf({ eye: [0, 0, 0], yaw: 0, pitch: 0, hfov }, w, h, 0, [0, 0])[17]!;
+  const down = (hfov: number, w: number, h: number) => viewOf({ eye: [0, 0, 0], yaw: 0, pitch: 0, hfov }, w, h, 0)[17]!;
   close([down(widened(51, 1024, 432), 1024, 432)], [down(51, 768, 432)]);
 });

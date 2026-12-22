@@ -1,11 +1,13 @@
 // Welcome: a message when a member joins, a direct message, a goodbye, and roles on joining. Roles wait for a set
 // delay, or for a member to pass Discord's rules screening, since Discord refuses roles to a member still pending.
-// It also fills {welcome_card} and serves the card's picture.
+// In raid mode no one is greeted, and the clock gives the roles. It also fills {welcome_card} and serves the card's
+// picture.
 
 import { messagePayload, payloadEmpty } from '../law/message.ts';
 import { type Settings, recordOf, textOf } from '../law/settings.ts';
 import { type BotContext, directMessage, postTo } from '../kit.ts';
 import { type SlotUser, slotsFor } from '../slots.ts';
+import { raidOn } from './antiraid.ts';
 import { CARD_PATH, cardRoute, welcomeCard } from './card.ts';
 import type { ServerModule } from './module.ts';
 
@@ -72,22 +74,27 @@ const forget = (context: BotContext, guildId: string, userId: string) =>
     .bind(guildId, userId)
     .run();
 
+/** The welcome in the channel and, to a person, the direct message. */
+async function greet(context: BotContext, guildId: string, user: Member, config: Settings) {
+  // one fill for both messages: one snapshot read, and one card signed when either names it
+  const both = user.bot ? config.joinMessage : [config.joinMessage, config.dmMessage];
+  const vars = await slotsFor(context, guildId, user, both);
+  await welcome(context, guildId, user, config, vars);
+  if (user.bot) return;
+  const payload = await built(context, guildId, user, config.dmMessage, vars);
+  if (!payloadEmpty(payload)) await directMessage(context.rest, String(user.id), payload);
+}
+
 const events: ServerModule['events'] = {
   async GUILD_MEMBER_ADD(context, data, config) {
     const guildId = String(data.guild_id);
     const user = recordOf(data.user) as Member;
-    // one fill for both messages: one snapshot read, and one card signed when either names it
-    const both = user.bot ? config.joinMessage : [config.joinMessage, config.dmMessage];
-    const vars = await slotsFor(context, guildId, user, both);
-    await welcome(context, guildId, user, config, vars);
-    if (!user.bot) {
-      const payload = await built(context, guildId, user, config.dmMessage, vars);
-      if (!payloadEmpty(payload)) await directMessage(context.rest, String(user.id), payload);
-    }
+    const raid = await raidOn(context, guildId);
+    if (!raid) await greet(context, guildId, user, config);
     const roles = rolesFor(config, user);
     if (!roles.length) return;
     const delay = Number(config.delayMinutes);
-    if (data.pending || delay > 0) {
+    if (data.pending || delay > 0 || raid) {
       const due = data.pending ? -1 : nowSeconds(context) + delay * 60;
       await leaveFor(context, guildId, String(user.id), due);
       return;
@@ -119,6 +126,7 @@ const events: ServerModule['events'] = {
     const guildId = String(data.guild_id);
     const user = recordOf(data.user) as Member;
     await forget(context, guildId, String(user.id));
+    if (await raidOn(context, guildId)) return;
     const payload = await built(context, guildId, user, config.leaveMessage);
     if (!payloadEmpty(payload)) await postTo(context.rest, String(config.leaveChannel), payload);
   },

@@ -113,3 +113,30 @@ test("birthdays: the day's role is taken back though the day was removed, or Dis
   assert.deepEqual(bot.world.state.members.get(TARGET), []);
   assert.equal(bot.database.raw.prepare('SELECT 1 FROM birthdays').get(), undefined, 'nothing is kept of them');
 });
+
+test('birthdays: a wish Discord did not answer for is made the next minute, and once', async () => {
+  const bot = await stand({ channel: TEXT_CHANNEL, role: CAKE, hour: 9 });
+  await set(bot, 11, 18);
+  bot.clock.now = Date.UTC(2026, 10, 18, 9, 1);
+  const down: RestResult = { ok: false, status: 503, code: 0, down: true, message: 'down' };
+  await birthdaysModule.minute?.({ ...bot.context, rest: { ...bot.context.rest, post: () => Promise.resolve(down) } });
+  for (let minute = 0; minute < 2; minute++) {
+    bot.clock.now += 60_000;
+    await birthdaysModule.minute?.(bot.context);
+  }
+  assert.equal(bot.world.posts(TEXT_CHANNEL).length, 1);
+  assert.deepEqual(bot.world.state.members.get(TARGET), [CAKE]);
+});
+
+test('birthdays: a day removed and set again on the day is not wished twice', async () => {
+  const bot = await stand({ channel: TEXT_CHANNEL, hour: 9 });
+  await set(bot, 11, 18);
+  bot.clock.now = Date.UTC(2026, 10, 18, 9, 1);
+  await birthdaysModule.minute?.(bot.context);
+  const removal = { name: 'birthday', options: [{ type: 1, name: 'remove' }] };
+  await birthdaysModule.command?.(bot.context, interactionFrom(TARGET, removal), {});
+  await set(bot, 11, 18);
+  bot.clock.now += 60_000;
+  await birthdaysModule.minute?.(bot.context);
+  assert.equal(bot.world.posts(TEXT_CHANNEL).length, 1);
+});

@@ -51,6 +51,8 @@ export interface HostParts {
   /** The pad as read now, if it changed (`PadReader.read`). */
   readonly pad: () => Pad | null | undefined;
   readonly reload: () => void;
+  /** Does `then` in a minute. */
+  readonly inAMinute: (then: () => void) => void;
   /** Goes to Discord, which sends the player back to another visit of the page. */
   readonly leave: (to: string) => void;
   /** Whether the page may reload itself now, so a device lost at every start does not reload it for good. */
@@ -174,7 +176,14 @@ export class PageHost {
         return;
       case 'outdated':
         if (this.parts.reloadAllowedFor(message.protocol)) this.parts.reload();
-        else this.stop('updated');
+        else {
+          this.stop('updated');
+          // The site may be handing out the last build for a while yet: this page asks again until it has the new one.
+          this.parts.inAMinute(() => {
+            if (this.hidden) this.reloadOnShow = true;
+            else this.parts.reload();
+          });
+        }
         return;
       default:
         unhandled(message);

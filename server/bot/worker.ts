@@ -67,7 +67,8 @@ const configCaches = new WeakMap<Db, ReturnType<typeof createConfigCache>>();
 export function workerContext(env: Env, execution: Execution, now: () => number, over: Over = {}): BotContext {
   let configs = configCaches.get(env.BOT_DB);
   if (!configs) {
-    configs = createConfigCache(env.BOT_DB, now, WORKER_CONFIG_KEEP_MS);
+    // By the real clock: a scheduled run's own stands still at its minute, and the cache outlives the run.
+    configs = createConfigCache(env.BOT_DB, () => Date.now(), WORKER_CONFIG_KEEP_MS);
     configCaches.set(env.BOT_DB, configs);
   }
   const held = configs;

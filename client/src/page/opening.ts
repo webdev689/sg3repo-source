@@ -3,6 +3,8 @@
 // (openingClock.ts). A second decoder readies the film's next pass out of sight, so the one in view never seeks as it
 // wraps. The title's start hands the page to the game, once.
 import type { LoadAudio } from './audioBank.ts';
+import { padsNow } from './input.ts';
+import { PadEdges } from './menuKeys.ts';
 import { openingScore, scoreLevel } from './openingScore.ts';
 import { artAt } from '../platform/art.ts';
 import {
@@ -71,6 +73,7 @@ export class Opening {
   private readonly page: Document;
   private readonly shell: HTMLElement;
   private readonly picture: Picture;
+  private readonly pad = new PadEdges();
   /** A soft, dim copy of the picture filling the screen around it, so no bars show (`#glow`). */
   private readonly glow: CanvasRenderingContext2D | null;
   private readonly sound: SoundHost;
@@ -152,6 +155,20 @@ export class Opening {
       [page, 'keydown', (event) => this.key(event as KeyboardEvent)],
     ];
     for (const [target, name, handler] of this.heard) target.addEventListener(name, handler);
+    this.hearPad();
+  }
+
+  /** Each page frame until the game has the page: the pad's A or Start is Enter, and its B is Escape. */
+  private hearPad(): void {
+    if (this.phase === 'done') return;
+    requestAnimationFrame(() => this.hearPad());
+    const tap = this.pad.read(padsNow());
+    if (!tap) return;
+    const [enter, skip] = [tap(0) || tap(9), tap(1)];
+    if (!this.part('entry').hidden) {
+      if (enter && !this.part<HTMLButtonElement>('enter').disabled) this.part('enter').click();
+    } else if (skip) this.skip();
+    else if (enter) this.enter();
   }
 
   private part<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -569,10 +586,15 @@ export class Opening {
     if (event.key === 'Enter' || event.key === ' ') {
       if ((event.target as Element | null)?.tagName === 'BUTTON') return;
       event.preventDefault();
-      if (this.paused && active) this.togglePause();
-      else if (this.phase === 'gate') this.part('enter').click();
-      else if (this.phase === 'title') this.start();
-      else this.reveal();
+      this.enter();
     }
+  }
+
+  /** Enter, or a pad's A or Start: what the opening waits for now. */
+  private enter(): void {
+    if (this.paused && this.active()) this.togglePause();
+    else if (this.phase === 'gate') this.part('enter').click();
+    else if (this.phase === 'title') this.start();
+    else this.reveal();
   }
 }

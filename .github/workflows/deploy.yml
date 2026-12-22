@@ -1,7 +1,7 @@
 # The game on Cloudflare: the accounts, the rooms, the art and the game's page, deployed on each push to main and when
 # run by hand, once the commit passes the check. The page is built to play online in the rooms and accounts this run
-# deployed, with the art it serves. Once stargrim.com answers, the game is served there under /play/, the website at
-# its root, and the Discord bot at bot.stargrim.com; then the desktop app, where its code changed.
+# deployed, with the art it serves. The game is served at stargrim.com under /play/, the website at its root, and the
+# Discord bot at bot.stargrim.com; then the desktop app, where its code changed.
 name: deploy
 
 on:
@@ -18,10 +18,27 @@ jobs:
   # GitHub holds no push to main back for the check, so the deploy runs it on the commit it deploys, first.
   check:
     uses: ./.github/workflows/check.yml
-  deploy:
+  # Whether this commit is still main's head: an old run started again would put an old game back over the newest, so
+  # it deploys nothing. The head's own run deploys it.
+  newest:
     needs: check
     # Only main is deployed: a run by hand from another branch checks that branch and deploys nothing.
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      head: ${{ steps.head.outputs.head }}
+    steps:
+      - id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          [ "$head" = "$GITHUB_SHA" ] || echo "::warning::main is at $head by now: this commit is not deployed."
+  deploy:
+    needs: newest
+    if: needs.newest.outputs.head == github.sha
     # One deploy at a time, and never stopped halfway: a page built for rooms half deployed would play nowhere. The
     # check before it and the desktop release after it hold no lock, so a release never holds a deploy back.
     concurrency:
@@ -36,7 +53,7 @@ jobs:
     env:
       WRANGLER_SEND_METRICS: 'false'
       # The origins the accounts and the rooms let ask: the game at stargrim.com/play/, and its Pages project, which
-      # serves the game until stargrim.com answers and sends players there after.
+      # sends players there.
       PAGES: https://stargrim.com https://stargrim.pages.dev
       DOMAIN: stargrim.com
     steps:
@@ -102,41 +119,21 @@ jobs:
           mkdir -p "$RUNNER_TEMP/downloads"
           python3 -B tools/stargrim/art.py --to "$ART" --bucket stargrim-art --cache "$RUNNER_TEMP/downloads" \
             --stage "$RUNNER_TEMP/staged"
-      # stargrim.com is added to the account once, and serves only once the owner has pointed the domain's nameservers
-      # at the two Cloudflare names this step prints. Until then the game stays at stargrim.pages.dev.
+      # What follows deploys to stargrim.com, so a key that no longer reaches it stops the deploy here, before
+      # anything a player uses has changed.
       - name: The domain
-        id: domain
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          api=https://api.cloudflare.com/client/v4/zones
-          key="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
-          # A token that may not read zones finds none, and the step below says what it lacks. A lookup that fails
-          # stops the deploy: read as no zone, it would send the game back to stargrim.pages.dev.
-          zone=$(curl -fsS --retry 3 --retry-all-errors -H "$key" \
-            "$api?name=$DOMAIN&account.id=$CLOUDFLARE_ACCOUNT_ID" | jq -c '.result[0] // empty')
-          if [ -z "$zone" ]; then
-            made=$(jq -nc --arg name "$DOMAIN" --arg account "$CLOUDFLARE_ACCOUNT_ID" \
-              '{name: $name, account: {id: $account}, type: "full"}')
-            if ! zone=$(curl -fsS -X POST -H "$key" -H 'Content-Type: application/json' --data "$made" "$api" |
-              jq -c .result); then
-              echo "::warning::$DOMAIN could not be added to the Cloudflare account: the token needs Zone: Edit. The game stays at stargrim.pages.dev."
-              exit 0
-            fi
-          fi
-          status=$(jq -r .status <<< "$zone")
-          if [ "$status" = active ]; then
-            echo "served=yes" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          servers=$(jq -r '.name_servers | join(" and ")' <<< "$zone")
-          echo "::warning::$DOMAIN is $status. At its registrar, set its nameservers to $servers. The game stays at stargrim.pages.dev until then."
-          echo "**$DOMAIN** is $status: at its registrar, set its nameservers to $servers." >> "$GITHUB_STEP_SUMMARY"
+          status=$(curl -fsS --retry 3 --retry-all-errors -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/zones?name=$DOMAIN&account.id=$CLOUDFLARE_ACCOUNT_ID" |
+            jq -r '.result[0].status // "not one the key can read"')
+          [ "$status" = active ] ||
+            { echo "::error::$DOMAIN is $status: check the key's Zone access and the domain in Cloudflare."; exit 1; }
       # The latest merged pull requests' patch notes, beside the launcher for the Discord bot, and written into this
       # run's copy of the launcher's feed alone, before it is staged.
       - name: The patch notes
-        if: steps.domain.outputs.served == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -146,7 +143,6 @@ jobs:
       # What the domain's Worker serves beside the game, staged into the folder it serves: the website at the root,
       # ChatGPT's launcher under /launcher/ and the Discord bot's panel under /panel/.
       - name: The website, the launcher and the panel
-        if: steps.domain.outputs.served == 'yes'
         run: |
           rm -rf target/served
           mkdir -p target/served
@@ -220,25 +216,19 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          SERVED: ${{ steps.domain.outputs.served }}
         run: |
           sed -i "s|{ rooms: '', accounts: '' }|{ rooms: '${ROOMS/https:/wss:}', accounts: '$ACCOUNTS' }|" \
             client/src/net/address.ts
           grep -qF "accounts: '$ACCOUNTS'" client/src/net/address.ts
           sed -i "s|^export const ART_AT = '';|export const ART_AT = '$ART';|" client/src/platform/art.ts
           grep -qF "ART_AT = '$ART';" client/src/platform/art.ts
-          # The first deploy makes the project.
-          if ! npx wrangler pages project list --json | grep -q '"stargrim"'; then
-            npx wrangler pages project create stargrim --production-branch main
-          fi
-          if [ "$SERVED" != yes ]; then
-            npm run -s build
-            npx wrangler pages deploy dist --project-name stargrim --branch main --commit-hash "$GITHUB_SHA"
-            exit 0
-          fi
           # The game under /play/, in the folder the domain's Worker serves.
           npm run -s build -- --base=/play/
           cp -R dist target/served/play
+          # The page's own script, named by a hash of its code: how the domain is known to serve this build.
+          entry=$(grep -oE '/play/assets/index-[^"]+\.js' dist/index.html | head -1)
+          [ -n "$entry" ] || { echo "::error::The page's build names no script."; exit 1; }
+          echo "ENTRY=$entry" >> "$GITHUB_ENV"
           npx wrangler deploy --config server/site/wrangler.jsonc --domain "$DOMAIN"
       # The rooms after the page: their deploy empties every room, and a page refused as old reloads once, onto this
       # commit's page, which must be live by then. Nothing goes between the two, as a deploy that stopped there would
@@ -248,8 +238,18 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npx wrangler deploy --config server/rooms/wrangler.jsonc --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" |
-            tee "$RUNNER_TEMP/rooms.log"
+          # The page is live by now, and plays only in these rooms: tried three times, and if they never go live, the
+          # page goes back to the one the rooms still up play with.
+          for try in 1 2 3; do
+            npx wrangler deploy --config server/rooms/wrangler.jsonc --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" |
+              tee "$RUNNER_TEMP/rooms.log" && break
+            if [ "$try" = 3 ]; then
+              npx wrangler rollback --config server/site/wrangler.jsonc --yes --message "The rooms did not deploy"
+              echo "::error::The rooms did not deploy, so the page went back to the last one."
+              exit 1
+            fi
+            sleep 10
+          done
           grep -qF "$ROOMS" "$RUNNER_TEMP/rooms.log" ||
             { echo "::error::The rooms' deploy did not name the address the page was built for."; exit 1; }
       # Each is asked again for up to a minute, as the art was.
@@ -266,7 +266,6 @@ jobs:
           done
       # The older addresses, once the game is whole: www, and the Pages project, send a player to it.
       - name: www and the Pages project
-        if: steps.domain.outputs.served == 'yes'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -280,11 +279,11 @@ jobs:
       # A domain new to the Worker waits on its certificate, which can take minutes: the game is asked for up to about
       # ten. The root answers with the website, an address with no file answers 404, and www sends to the bare domain.
       - name: stargrim.com answers
-        if: steps.domain.outputs.served == 'yes'
         run: |
           for try in $(seq 60); do
-            curl -fsS -o /dev/null --max-time 15 "https://$DOMAIN/play/" && break
-            [ "$try" = 60 ] && { echo "::error::https://$DOMAIN/play/ did not answer."; exit 1; }
+            page=$(curl -fsS --max-time 15 "https://$DOMAIN/play/") || page=""
+            [[ $page == *"$ENTRY"* ]] && break
+            [ "$try" = 60 ] && { echo "::error::https://$DOMAIN/play/ did not answer with this build."; exit 1; }
             sleep 10
           done
           # Read whole first: grep -q leaves at the first match, and curl, cut off, fails the pipe.
@@ -310,7 +309,6 @@ jobs:
       # in only when the repository has it, a var on the command line or a secret from a pipe, and without one the
       # bot runs with that part not set up. The card signing key is the bot's own, made once and kept.
       - name: The Discord bot
-        if: steps.domain.outputs.served == 'yes'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

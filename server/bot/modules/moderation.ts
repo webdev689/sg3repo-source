@@ -182,7 +182,12 @@ async function setLock(context: BotContext, guildId: string, channelId: string, 
   const everyone = recordOf(
     (Array.isArray(overwrites) ? overwrites : []).find((over) => recordOf(over).id === guildId),
   );
-  const allow = BigInt(textOf(everyone.allow ?? '0')) & ~SEND_BITS;
+  const allowed = BigInt(textOf(everyone.allow ?? '0'));
+  const held = await context.database
+    .prepare('SELECT allowed FROM channel_locks WHERE guild_id = ? AND channel_id = ?')
+    .bind(guildId, channelId)
+    .first<{ allowed: string }>();
+  const allow = lock ? allowed & ~SEND_BITS : allowed | BigInt(held?.allowed ?? '0');
   const denied = BigInt(textOf(everyone.deny ?? '0'));
   const deny = lock ? denied | SEND_BITS : denied & ~SEND_BITS;
   const done = await context.rest.put(
@@ -191,6 +196,15 @@ async function setLock(context: BotContext, guildId: string, channelId: string, 
     { reason: reason || (lock ? 'Locked' : 'Unlocked') },
   );
   if (!done.ok) return 'The bot lacks Manage Roles or Manage Channels here.';
+  // A channel locked twice keeps what it let before the first.
+  await context.database
+    .prepare(
+      lock
+        ? 'INSERT OR IGNORE INTO channel_locks (guild_id, channel_id, allowed) VALUES (?, ?, ?)'
+        : 'DELETE FROM channel_locks WHERE guild_id = ? AND channel_id = ?',
+    )
+    .bind(...[guildId, channelId, ...(lock ? [String(allowed & SEND_BITS)] : [])])
+    .run();
   return lock ? 'This channel is locked.' : 'This channel is unlocked.';
 }
 

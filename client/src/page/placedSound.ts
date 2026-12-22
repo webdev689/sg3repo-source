@@ -4,11 +4,11 @@ import type { Ear, Spot } from '../platform/messages.ts';
 import { contactPan, isContact } from './contactSound.ts';
 
 /** How near a sound is heard whole, metres, and half as loud at twice that: a body's as No Shores' blows, and the
- *  guns, the Flicker's and the Bulwark's, which warn or carry, as the Bulwark's footsteps, and a soldier's fall, as
- *  far off as the soldier is shot. */
+ *  guns, the Flicker's, the Bulwark's and the blows on the vents and the shutter, which warn or carry, as the
+ *  Bulwark's footsteps, and a soldier's fall, as far off as the soldier is shot. */
 const NEAR_M = 4;
 const FAR_M = 16;
-const CARRIES = /^(bw|crack|dorset|flicker|soldierFall)/;
+const CARRIES = /^(bw|crack|door|dorset|flicker|roar|soldierFall|vent)/;
 
 /** What the effect `name` plays through at `t`: a point in the world, or a fixed `side`, from -1, left, to 1. */
 export function place(

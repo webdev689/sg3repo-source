@@ -385,7 +385,7 @@ export const ANNOUNCE_SHAPE: BotModule = {
             default: 'never',
             values: [
               { value: 'never', label: 'Only when I press Send' },
-              { value: 'once', label: 'Once, at the time below' },
+              { value: 'once', label: 'Once, at the date and time below' },
               { value: 'hourly', label: 'Every hour, at the minute below' },
               { value: 'daily', label: 'Every day, at the time below' },
               { value: 'weekly', label: 'Every week, on the day and time below' },
@@ -394,7 +394,7 @@ export const ANNOUNCE_SHAPE: BotModule = {
           at: {
             type: 'text',
             label: 'Time (UTC)',
-            help: 'HH:MM, or YYYY-MM-DD HH:MM for once.',
+            help: 'HH:MM. Once needs the date too: YYYY-MM-DD HH:MM.',
             max: 16,
             default: '12:00',
             pattern: '(\\d{4}-\\d{2}-\\d{2} )?\\d{2}:\\d{2}',

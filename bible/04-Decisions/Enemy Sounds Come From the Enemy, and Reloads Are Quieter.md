@@ -18,7 +18,7 @@ no distance, fixed as it began, so it turned with the player's head.
 | --- | --- | --- |
 | How an enemy's sound is placed | At the enemy's point in the world, heard from the player's place and look while it plays | No Shores places its world's sounds so (its `listener.ts`, `combat/worldSounds.ts`) |
 | Heard whole within | 4 m, half as loud at twice that | No Shores' own, for its blows |
-| A rifle, a Flicker, the Bulwark and its armor | Whole within 16 m | They warn or carry; the Bulwark's footsteps already carry so |
+| A rifle, a Flicker, the Bulwark, its armor and its roar, and a blow on a vent or a door | Whole within 16 m | They warn or carry; the Bulwark's footsteps already carry so |
 | A reload's share, in the player's hands | 2.1, from 3 | 3 dB quieter, between what the owner heard too low on 21 December and too loud now |
 
 Each gun's reload has its own trim since, so that all are heard about as loud

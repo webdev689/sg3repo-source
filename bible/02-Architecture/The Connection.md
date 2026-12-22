@@ -94,7 +94,8 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   joins again at once (after the growing waits if it happens again soon); the page makes its run anew from the file
   the room loads.
 - **Reloading** for a new build happens once for each build, kept in the tab's session storage, so two builds that
-  disagree never reload the page round and round; past that the player reads the line.
+  disagree never reload the page round and round; past that the player reads the line, and the page asks again a
+  minute later, as the new page or its rooms may still be on their way.
 
 ## Limits
 

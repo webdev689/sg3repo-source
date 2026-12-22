@@ -32,6 +32,7 @@ function hostWith(overrides: Partial<HostParts> = {}) {
     perf: null,
     pad: () => pad,
     reload: () => done.push('reload'),
+    inAMinute: () => undefined,
     reloadAllowed: () => true,
     reloadAllowedFor: () => true,
     search: '?rooms=ws://127.0.0.1:8787',
@@ -248,6 +249,26 @@ test("the room's line replaces its last, and a line for nothing takes it away", 
   host.heard({ kind: 'say', line: null });
   assert.deepEqual(shown, ['roomFull', 'rejoining']);
   assert.deepEqual(cleared, ['roomFull', 'rejoining'], 'each in turn, never a line the room did not show');
+});
+
+test('a page still old after its one reload says so, and asks for the new build each minute it is looked at', async () => {
+  const waits: (() => void)[] = [];
+  const stale = () => hostWith({ reloadAllowedFor: () => false, inAMinute: (then) => waits.push(then) });
+  const seen = stale();
+  await started(seen.host);
+  seen.host.heard({ kind: 'outdated', protocol: 7 });
+  assert.deepEqual(seen.shown, ['updated']);
+  assert.ok(!seen.done.includes('reload'), 'not at once');
+  waits.pop()!();
+  assert.ok(seen.done.includes('reload'));
+  const away = stale();
+  await started(away.host);
+  away.host.heard({ kind: 'outdated', protocol: 7 });
+  away.host.shown(true);
+  waits.pop()!();
+  assert.ok(!away.done.includes('reload'), 'a hidden page waits to be looked at');
+  away.host.shown(false);
+  assert.ok(away.done.includes('reload'));
 });
 
 test('a room on a new build reloads the page once for this build; past that the line says to reload', async () => {

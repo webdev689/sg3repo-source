@@ -5,6 +5,7 @@ import { escapeText, COLOURS } from '../law/message.ts';
 import { recordOf, type Settings, textOf } from '../law/settings.ts';
 import type { CachedMember, CachedMessage, VoiceSeat } from '../cache.ts';
 import { type BotContext, durationWords, embed, postTo, snowflakeTime, userLabel } from '../kit.ts';
+import { raidOn } from './antiraid.ts';
 import type { EventData, EventHandler, ServerModule } from './module.ts';
 import { idsOf } from './moderationCases.ts';
 
@@ -84,6 +85,7 @@ const events: Readonly<Record<string, EventHandler>> = {
     });
   },
   async GUILD_MEMBER_ADD(context, data, config) {
+    if (await raidOn(context, String(data.guild_id))) return;
     const user = recordOf(data.user);
     const ageMs = context.now() - snowflakeTime(String(user.id));
     await post(context, config, 'memberChannel', {
@@ -94,6 +96,7 @@ const events: Readonly<Record<string, EventHandler>> = {
     });
   },
   async GUILD_MEMBER_REMOVE(context, data, config) {
+    if (await raidOn(context, String(data.guild_id))) return;
     const roles = (data.previous as CachedMember | null)?.roles ?? [];
     await post(context, config, 'memberChannel', {
       title: 'Member left',
