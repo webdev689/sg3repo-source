@@ -2,8 +2,21 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CLOSES } from './closes.ts';
 import { STEP_MS, SavesForTests, hosted, joined, played, playedToTheAccount, settled } from './hostForTests.ts';
-import type { Signed } from './roomHost.ts';
+import { openRoomDoor } from './roomDoor.ts';
+import { KEEP_AGAIN_MOST_MS, type Signed } from './roomHost.ts';
+import { ROOM_WASM } from './roomWasmForTests.ts';
 import { inputsBytes } from './pageForTests.ts';
+
+/** A room whose players' runs save the files the test says, each once. */
+function savingDoor() {
+  let file: string | null = null;
+  const kept = () => {
+    const saved = file;
+    file = null;
+    return saved;
+  };
+  return { door: { ...openRoomDoor(ROOM_WASM), kept }, saving: (next: string) => void (file = next) };
+}
 
 /** A file a run resumes at the breach. */
 const AT_THE_BREACH = '{"version":3,"alias":"Returned","save":"breach","starter":"Dorset"}';
@@ -47,7 +60,7 @@ test('a player who joins again plays on from the newest file, once the files of 
   // The accounts are slow to keep: each keep waits to be let through.
   const slow = Object.assign(saves, {
     keep: ({ account }: Signed, file: string) =>
-      new Promise<void>((done) => held.push(() => (saves.files.set(account, file), done()))),
+      new Promise<boolean>((done) => held.push(() => (saves.files.set(account, file), done(true)))),
   });
   const { host, clock } = hosted(undefined, undefined, slow);
   const first = await joined(host, '203.0.113.9', 'same');
@@ -100,6 +113,57 @@ test('a file that cannot be kept is logged, and the room plays on', async (t) =>
   playedToTheAccount(host, clock, page);
   await settled();
   assert.equal(logged.mock.callCount(), 1);
+  assert.equal(page.closed, null);
+});
+
+test('a file the accounts could not keep is tried again until they do, and a join waits for it', async (t) => {
+  const logged = t.mock.method(console, 'error', () => undefined);
+  const saves = new SavesForTests();
+  const keep = saves.keep.bind(saves);
+  let down = true;
+  let tries = 0;
+  Object.assign(saves, {
+    keep: (whose: Signed, file: string) => (tries++, down ? Promise.reject(new Error('down')) : keep(whose, file)),
+  });
+  const { host, clock } = hosted(undefined, undefined, saves);
+  const page = await joined(host, '203.0.113.9', 'same');
+  playedToTheAccount(host, clock, page);
+  host.closed(page);
+  for (let second = 0; second < 20; second++) {
+    await settled();
+    clock.advance(1000);
+  }
+  await settled();
+  assert.ok(tries > 3, `${tries} tries in twenty seconds`);
+  assert.equal(logged.mock.callCount(), 1, 'said once an outage');
+  const again = joined(host, '203.0.113.9', 'same');
+  await settled();
+  down = false;
+  clock.advance(KEEP_AGAIN_MOST_MS);
+  assert.match((await again).welcome().saved ?? '', /"alias":"Kestrel"/);
+  assert.equal(saves.files.size, 1);
+});
+
+test('a newer file takes the place of one still waiting to be kept, and one the accounts refuse is not tried again', async (t) => {
+  t.mock.method(console, 'error', () => undefined);
+  const { door, saving } = savingDoor();
+  const asked: string[] = [];
+  let answer: () => Promise<boolean> = () => Promise.reject(new Error('down'));
+  const saves = Object.assign(new SavesForTests(), {
+    keep: (_whose: Signed, file: string) => (asked.push(file), answer()),
+  });
+  const { host, clock } = hosted(undefined, door, saves);
+  const page = await joined(host);
+  for (const file of ['"first"', '"second"', '"third"']) {
+    saving(file);
+    clock.advance(STEP_MS);
+    clock.advance(STEP_MS);
+    await settled();
+  }
+  assert.deepEqual(asked, ['"first"']);
+  answer = () => Promise.resolve(false);
+  for (let second = 0; second < 10; second++) await (clock.advance(1000), settled());
+  assert.deepEqual(asked, ['"first"', '"third"']);
   assert.equal(page.closed, null);
 });
 

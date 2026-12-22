@@ -87,13 +87,16 @@ export class CommanderSelect {
     out.account(alias, password, returning).then(
       (why) => {
         if (why !== null) return refused(why);
-        if (shell.stage?.form !== 'account') return;
         shell.sound();
         this.username = returning ? null : alias;
-        if (!returning) return shell.act({ account: alias });
-        // Another account has its own four commanders, and none of this one's: the room is joined again as it.
-        this.joining = 'choose';
-        out.rejoin();
+        if (returning) {
+          // Another account has its own four commanders, and none of this one's: the room is joined again as it, also
+          // where a lost room was joined again as the last one meanwhile.
+          this.joining = 'choose';
+          return out.rejoin();
+        }
+        // A run made again meanwhile takes the name as it comes to the form (`callsign`).
+        if (shell.stage?.form === 'account') shell.act({ account: alias });
       },
       (error: unknown) => refused(error instanceof Error ? error.message : String(error)),
     );
