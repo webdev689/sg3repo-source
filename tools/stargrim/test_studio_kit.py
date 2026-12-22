@@ -201,6 +201,12 @@ class StudioTests(unittest.TestCase):
                  ("opening/score", "firstlights/opening.ogg", "0" * 64, 1)]
         self.assertEqual(studio_kit.held(table), self.files)
 
+    def test_a_pack_newer_than_the_kit_is_never_looked_for_in_it(self):
+        # What the v15 archive holds never grows: a folder it lacks needs its pack named in SEPARATE, or a deploy fails.
+        table = art.table(art.TABLE.read_text(encoding="utf-8"))
+        self.assertLessEqual({path.split("/")[0] for _, path, *_ in studio_kit.held(table)}, {
+            "bulwark", "derived", "freesound", "homecoming", "mission", "motion", "opening", "studio"})
+
     def test_a_shared_asset_has_one_bucket_object(self):
         studio_kit.stage(self.files, self.kit, self.stage)
         alias = ("another/name", *self.files[-1][1:])
