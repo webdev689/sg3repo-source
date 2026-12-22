@@ -344,6 +344,8 @@ export type Menu =
 
 /** What the commander screen says where the commanders' files do not answer. */
 export const COMMANDERS_DOWN = 'No answer. Try again.';
+/** What it says where the browser did not give back what an earlier visit kept in it, so its slots may look empty. */
+export const SAVES_UNREAD = 'Your saves did not load: reload the page to try again.';
 
 /** A commander as the title's screen shows them, from their file. */
 export interface CommanderSaid {
@@ -497,8 +499,9 @@ export type ToPage =
   | { readonly kind: 'perf'; readonly perf: PerfSaid }
   /** The graphics device was lost after the game started: nothing is left to draw with. */
   | { readonly kind: 'lost'; readonly why: string }
-  /** The line the player reads about the room now, or null once there is nothing to say. */
-  | { readonly kind: 'say'; readonly line: Line | null }
+  /** The line the player reads about the room now, or null once there is nothing to say. One that `ends` the play here
+   *  stops the game: no room plays it any more, so none of it would be kept. */
+  | { readonly kind: 'say'; readonly line: Line | null; readonly ends?: boolean }
   /** The room speaks a protocol this build does not: the page reloads, once for this build's `protocol`. */
   | { readonly kind: 'outdated'; readonly protocol: number }
   /** Something failed on the game's thread that nothing caught: what it was, for the console. */

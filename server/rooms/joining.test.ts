@@ -17,8 +17,8 @@ function online(room = 'probe') {
   const { database } = made.deps;
   const saves = Object.assign(new SavesForTests(), {
     load: ({ account, slot }: Signed) => loadSave(database, account, savedGame(slot)),
-    keep: async ({ account, slot }: Signed, file: string) =>
-      assert.ok(await keepSave(database, account, savedGame(slot), file, made.clock.now)),
+    keep: ({ account, slot }: Signed, file: string) =>
+      keepSave(database, account, savedGame(slot), file, made.clock.now),
   });
   const { host, clock } = hosted((ticket) => redeem(database, ticket, room, made.clock.now), undefined, saves);
   const ticketFor = async (to = room, token?: string, slot?: number) =>

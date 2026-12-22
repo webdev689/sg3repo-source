@@ -84,6 +84,7 @@ test('a browser with no IndexedDB, or one that refuses it, leaves the game playi
     const warned = await warnings(async () => {
       const store = openStore(factory);
       assert.equal(await store.read('volume'), undefined);
+      assert.equal(store.unread, false, 'a browser that keeps nothing has nothing left unread');
       await store.keep('volume', 0.5);
       await store.keep('speed', 2);
       assert.equal(await store.read('volume'), 0.5);
@@ -101,7 +102,60 @@ test('a full disk refuses a write, and the game goes on, the value held until it
   assert.equal(warned.length, 1);
 });
 
-test('a database that does not open, or answer a read, in time leaves the game playing, its values held', async () => {
+/** A database on `disk` whose first `late` reads are never answered, or whose first `late` opens are not. */
+function lateIndexedDb(disk: Map<string, unknown>, late: { opens?: number; reads?: number }) {
+  let [opens, reads] = [late.opens ?? 0, late.reads ?? 0];
+  const database = {
+    close: () => undefined,
+    transaction: () => {
+      const transaction = {
+        error: null,
+        oncomplete: null as (() => void) | null,
+        objectStore: () => ({
+          get: (key: string) => (reads-- > 0 ? {} : requestOf(() => disk.get(key))),
+          put: (value: unknown, key: string) => setTimeout(() => (disk.set(key, value), transaction.oncomplete?.()), 0),
+        }),
+      };
+      return transaction;
+    },
+  };
+  return { open: () => (opens-- > 0 ? {} : requestOf(() => database)) } as unknown as IDBFactory;
+}
+
+test('a database late to open or to answer is asked again, so what an earlier visit kept is not taken for nothing', async () => {
+  for (const late of [{ opens: 2 }, { reads: 2 }, { opens: 1, reads: 1 }]) {
+    const disk = new Map<string, unknown>([['file', 'kept']]);
+    const store = openStore(lateIndexedDb(disk, late), 20);
+    assert.equal(await store.read('file'), 'kept');
+    assert.equal(store.unread, false);
+    await store.keep('file', 'newer');
+    assert.equal(disk.get('file'), 'newer', 'and the visit is kept');
+  }
+});
+
+test('reads asked at once of a late database all come back once it answers', async () => {
+  const disk = new Map<string, unknown>([0, 1, 2, 3].map((slot) => [`file${slot}`, slot]));
+  const store = openStore(lateIndexedDb(disk, { reads: 5 }), 20);
+  assert.deepEqual(await Promise.all([0, 1, 2, 3].map((slot) => store.read(`file${slot}`))), [0, 1, 2, 3]);
+});
+
+test('a write the database never finishes holds nothing up: the value is held, and read as kept', async () => {
+  const stuck = {
+    open: () =>
+      requestOf(() => ({
+        close: () => undefined,
+        transaction: () => ({ objectStore: () => ({ put: () => undefined }) }),
+      })),
+  } as unknown as IDBFactory;
+  const warned = await warnings(async () => {
+    const store = openStore(stuck, 5);
+    await store.keep('session', 'new');
+    assert.equal(await store.read('session'), 'new');
+  });
+  assert.equal(warned.length, 1);
+});
+
+test('a database that never opens, or never answers a read, leaves the game playing, its values held, and says so', async () => {
   const neverOpens = { open: () => ({}) } as unknown as IDBFactory;
   const neverReads = {
     open: () =>
@@ -111,6 +165,7 @@ test('a database that does not open, or answer a read, in time leaves the game p
     const warned = await warnings(async () => {
       const store = openStore(factory, 5);
       assert.equal(await store.read('volume'), undefined);
+      assert.equal(store.unread, true);
       await store.keep('volume', 0.5);
       assert.equal(await store.read('volume'), 0.5);
     });

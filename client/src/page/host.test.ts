@@ -113,7 +113,7 @@ test('a start the game refuses shows its line, and its thread ends', async () =>
   host.heard({ kind: 'answer', id: 1, answer: { kind: 'refused', why: 'noAdapter' } });
   await settled();
   assert.deepEqual(shown, ['noAdapter']);
-  assert.deepEqual(done, ['terminate', 'close sound', 'film false']);
+  assert.deepEqual(done, ['terminate', 'close sound', 'film false', 'lock false']);
 });
 
 test('a fault before the game has started stops it; after, it is shown once and the game goes on', async () => {
@@ -151,7 +151,7 @@ test('once the game has stopped its sound is shut and the page sends its thread 
     host.shown(true);
     assert.equal(host.frame(), false, 'the page asks for no more frames');
     assert.equal(posted.length, sent);
-    assert.deepEqual(done, ['terminate', 'close sound', 'film false', 'reload']);
+    assert.deepEqual(done, ['terminate', 'close sound', 'film false', 'lock false', 'reload']);
   } finally {
     console.error = errors;
   }
@@ -243,9 +243,22 @@ test('a room on a new build reloads the page once for this build; past that the 
   once.host.heard({ kind: 'outdated', protocol: 7 });
   assert.deepEqual(once.done, ['reload']);
   once.host.heard({ kind: 'outdated', protocol: 7 });
-  assert.deepEqual(once.done, ['reload'], 'not twice');
+  assert.ok(once.done.filter((did) => did === 'reload').length === 1, 'not twice');
+  assert.ok(once.done.includes('terminate'), 'a game no room of its build plays is kept nowhere: it stops');
   assert.deepEqual(once.shown, ['updated']);
   assert.deepEqual(builds, [7, 7], 'asked for this build each time');
+});
+
+test('a room that ends the play here, as one joined from another tab, stops the game under its line: none of it would be kept', async () => {
+  const { host, shown, done, posted } = hostWith();
+  await started(host);
+  host.heard({ kind: 'say', line: 'elsewhere', ends: true });
+  assert.deepEqual(shown, ['elsewhere']);
+  assert.deepEqual(done, ['terminate', 'close sound', 'film false', 'lock false']);
+  const before = posted.length;
+  host.resized({ ...view, width: 900 });
+  assert.equal(posted.length, before, 'nothing more is sent to it');
+  assert.equal(host.frame(), false);
 });
 
 test("a fault's line outranks the room's: shown over it, and never replaced by a line the room says after", async () => {
