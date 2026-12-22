@@ -229,7 +229,7 @@ export class HomeRoute {
       // The local crew desk also returns owner-scoped outfit changes outside the pause menu.
       if (shell.route !== 'paused' && !(choice.kind === 'wardrobe' && choice.owner)) continue;
       shell.choose(choice);
-      if (['saveTitle', 'switchCommander', 'erase'].includes(choice.kind)) return this.stop();
+      if (['saveTitle', 'switchCommander'].includes(choice.kind)) return this.stop();
       if (choice.kind === 'resume') {
         // Consume the menu's closing press, including held pad buttons and touch releases.
         this.input.reset(shell.touchMode, this.platform.pad);

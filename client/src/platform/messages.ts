@@ -426,8 +426,6 @@ export type Choice =
       readonly action: 'choose' | 'play' | 'delete' | 'retry' | 'back';
       readonly slot: number;
     }
-  /** The local record erased: the page has dropped the settings it keeps. */
-  | { readonly kind: 'erase' }
   | { readonly kind: 'retry' }
   /** Reopen the saved command bay after the return to Sol Court. */
   | { readonly kind: 'board' }
