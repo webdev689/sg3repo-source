@@ -4,7 +4,7 @@
 // dealt with at any time.
 
 import { recordOf, type Settings, textOf } from '../law/settings.ts';
-import { type BotContext, durationWords, embed, postTo, snowflakeTime, userLabel } from '../kit.ts';
+import { type BotContext, NO_ANSWER, durationWords, embed, postTo, snowflakeTime, userLabel } from '../kit.ts';
 import type { EventHandler, ServerModule } from './module.ts';
 import { COLOURS } from '../law/message.ts';
 
@@ -78,7 +78,7 @@ export async function startRaid(context: BotContext, guildId: string, config: Se
   return { ok: true, message: `Raid mode is on for ${durationWords(minutes * 60)}.` };
 }
 
-export async function endRaid(context: BotContext, guildId: string, config: Settings, why: string, byClock = false) {
+export async function endRaid(context: BotContext, guildId: string, config: Settings, why: string) {
   const raid = await raidOf(context, guildId);
   if (!raid) return { ok: false, message: 'Raid mode is not on.' };
   if (Number(raid.prior_level) >= 0) {
@@ -87,9 +87,9 @@ export async function endRaid(context: BotContext, guildId: string, config: Sett
       { verification_level: Number(raid.prior_level) },
       { reason: 'Raid mode ended' },
     );
-    // The row holds the level to give back, so the clock leaves it for its next minute while Discord does not
-    // answer; a refusal is final. Its answer is read by no one.
-    if (byClock && !given.ok && given.down) return { ok: false, message: '' };
+    // The row holds the level to give back, so it is kept while Discord does not answer: the clock tries again the
+    // next minute, and a person is told to. A refusal is final.
+    if (!given.ok && given.down) return { ok: false, message: NO_ANSWER };
   }
   await context.database.prepare('DELETE FROM raid_mode WHERE guild_id = ?').bind(guildId).run();
   await postTo(context.rest, textOf(config.alertChannel ?? ''), {
@@ -208,7 +208,7 @@ async function minute(context: BotContext): Promise<void> {
     .all<{ guild_id: string }>();
   for (const row of due.results ?? []) {
     const found = await context.config(String(row.guild_id), 'antiraid');
-    await endRaid(context, String(row.guild_id), found?.config ?? {}, 'Its time is up.', true);
+    await endRaid(context, String(row.guild_id), found?.config ?? {}, 'Its time is up.');
   }
 }
 

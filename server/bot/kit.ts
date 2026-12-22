@@ -16,6 +16,8 @@ export const EPHEMERAL = 1 << 6;
 export const NO_PINGS = Object.freeze({ parse: [] as string[] });
 /** The custom id prefix of everything the bot draws: `bot:<module>:<words>`. */
 export const BOT_PREFIX = 'bot:';
+/** What a person is told when Discord could not be reached, so nothing was changed. */
+export const NO_ANSWER = 'Discord did not answer. Try again in a minute.';
 /** Discord's limit on a message's nonce, in characters. */
 const NONCE_MAX = 25;
 /** An embed's edge colour where a module names none. */
