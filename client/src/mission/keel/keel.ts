@@ -6,8 +6,8 @@ import type { Stamps } from '../../gpu/gpuTimer.ts';
 import { artAt, type ArtName } from '../../platform/art.ts';
 import { crossing } from './crossing.ts';
 import { adaptMaterials } from './adapter.ts';
-import { type DeckCamera, type Group, inflate, look, widened } from './frame.ts';
-import { paper } from './ink.ts';
+import { type DeckCamera, type Group, inflate, joinedDeck, look, widened } from './frame.ts';
+import { paper, rgb } from './ink.ts';
 import { drawSheet, type Index, makeMaterials } from './pixels.ts';
 import { type Draw, gpuRenderer, type Ship } from './renderer.ts';
 
@@ -21,7 +21,7 @@ interface Parts {
 }
 
 /** A ship ready to draw: its parts, its vertices and its painted atlas. */
-type Scene = Parts & Ship;
+type Scene = Parts & Ship & { paint: number[] };
 
 /** A camera of the game's: its eye, yaw and pitch, and its vertical field of view, radians. */
 export interface Camera {
@@ -47,7 +47,7 @@ export function deckBlocks() {
 }
 
 /** The ship `name` of the art: its parts and its vertices, unzipped. */
-async function unpack(name: 'deck' | 'hull'): Promise<Omit<Scene, 'texture'>> {
+async function unpack(name: 'deck' | 'hull'): Promise<Omit<Scene, 'texture' | 'paint'>> {
   const fetched = async (art: ArtName) => {
     const response = await fetch(artAt(art));
     if (!response.ok || !response.body) throw Error(`Could not restore the Keel's ${art}: ${response.status}`);
@@ -61,10 +61,12 @@ async function unpack(name: 'deck' | 'hull'): Promise<Omit<Scene, 'texture'>> {
 }
 
 /** `scene` with its atlas painted from the materials of the Keel's fit. */
-function paintScene(scene: Omit<Scene, 'texture'>): Scene {
+function paintScene(scene: Omit<Scene, 'texture' | 'paint'>): Scene {
   const b = scene.atlas;
-  const c = drawSheet(makeKeel(state.seed, state.faction, scene.name, scene.ext, state.wear, {}, b.tiles), b);
-  return { ...scene, texture: paper(c).getImageData(0, 0, c.width, c.height) };
+  const materials = makeKeel(state.seed, state.faction, scene.name, scene.ext, state.wear, {}, b.tiles);
+  const paint = rgb(materials.colors['paint']!).map((channel) => channel / 255);
+  const c = drawSheet(materials, b);
+  return { ...scene, paint, texture: paper(c).getImageData(0, 0, c.width, c.height) };
 }
 
 /** The ships drawn with `draw`. */
@@ -83,17 +85,20 @@ export const Keel = {
     const [deck, hull] = await Promise.all([unpack('deck'), unpack('hull')]);
     state.seed = deck.atlas.seed;
     state.wear = deck.atlas.wear;
-    draw = await gpuRenderer(device, format, stamps);
-    inside = paintScene(deck);
+    const map = deck.atlas.tiles['screenMap'];
+    if (!map) throw new Error('The vessel has no galaxy table pane');
+    const fitted = paintScene(joinedDeck(deck));
+    draw = await gpuRenderer(device, format, map, fitted.paint, stamps);
+    inside = fitted;
     exterior = paintScene(hull);
   },
 
-  /** Draws the deck from the game's camera `c` into `target`, the galaxy chart turned for time `t`, seconds. */
-  show(c: Camera, t: number, target: GPUTexture): void {
+  /** Draws the deck from the game's camera `c` into `target`, with the pilot's current orbit. */
+  show(c: Camera, t: number, target: GPUTexture, planet: string): void {
     const [deck, , paint] = drawn();
     const wide = (2 * Math.atan((Math.tan(c.fov * 0.5) * 16) / 9) * 180) / Math.PI;
     const hfov = widened(wide, target.width, target.height);
-    paint(deck, { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, rotation: t * 0.071 }, state, target);
+    paint(deck, { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, orbit: { time: t, planet } }, state, target);
   },
 
   cross(time: number, target: GPUTexture): void {

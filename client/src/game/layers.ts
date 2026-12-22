@@ -172,6 +172,14 @@ export class Layers {
     return (this.held = { texture, group });
   }
 
+  /** The navigation table takes the same native canvas as the game. Retire any transfer
+   * cover left above it before the chart takes its first frame. */
+  chart(stamps: Stamps): GPUTexture {
+    if (this.front && (this.foreground.width !== 1 || this.foreground.height !== 1))
+      this.draw({ screenHidden: true, bridgeHidden: true }, stamps);
+    return this.context.getCurrentTexture();
+  }
+
   /** The crossing passes in front of the film. The scan also covers any on-screen prompts or subtitles. */
   draw(showing: Showing, stamps: Stamps, transferAge = -1, steady = false): void {
     const encoder = this.device.createCommandEncoder();

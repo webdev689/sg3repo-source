@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { BRIDGE_Z } from '../../platform/vessel.ts';
 import type { Run } from '../run.ts';
 import { cameraClearance, deckClearance, shotClearance } from './cameraClearance.ts';
 
@@ -118,6 +119,35 @@ test('drill and orbit cameras use their own hulls where campaign passage coordin
   assert.equal(cameraClearance(orbit, at(0, -6.15), at(0, -3)), 1);
   close(cameraClearance(orbit, at(0, 3), at(-3, 3)), 1.75 / 3);
   close(cameraClearance(orbit, at(0, 4), at(0, 4, 4)), (3.23 - 0.15 - 1.62) / (4 - 1.62));
-  const table = { x: 0, z: -11.3, w: 2.86, d: 1.57 };
-  close(deckClearance(at(0, -9), at(0, -12), [table]), (2.3 - 0.785 - 0.15) / 3);
+  const console = { x: 2.65, z: 0, w: 1.21, d: 3.844 };
+  close(deckClearance(at(0, 0), at(3, 0), [console]), (2.65 - 1.21 / 2 - 0.15) / 3);
+});
+
+test('the bridge boom clears the table, bow and side galleries', () => {
+  const orbit = room({ step: 'orbit' });
+  const limit = (from: ReturnType<typeof at>, to: ReturnType<typeof at>) => cameraClearance(orbit, from, to);
+  close(limit(at(0, -9), at(0, -12)), (2.8 - 1.83) / 3);
+  close(limit(at(-2, -10.3), at(2, -10.3)), (2 - Math.sqrt(1.83 ** 2 - 1.5 ** 2)) / 4);
+  close(limit(at(0, -15), at(0, -18)), (5.56 - 3.2) / 3);
+  for (const side of [-1, 1]) {
+    close(limit(at(3 * side, -11.8), at(6 * side, -11.8)), (5.56 - 3) / 3);
+  }
+});
+
+test('the camera can rise above the former aft bays and the window pads up to the scanner clearance', () => {
+  const orbit = room({ step: 'orbit' });
+  for (const bearing of [-158, -138, 138, 158, -72, -36, 36, 72]) {
+    const angle = (bearing * Math.PI) / 180;
+    const x = 4.75 * Math.sin(angle);
+    const z = BRIDGE_Z - 4.75 * Math.cos(angle);
+    const eye = at(x, z);
+    assert.equal(cameraClearance(orbit, eye, at(x, z, 3.9)), 1);
+    close(cameraClearance(orbit, eye, at(x, z, 4.5)), (4.06 - 0.15 - eye.y) / (4.5 - eye.y));
+  }
+});
+
+test('the shoulder can pass through the open bridge entrance but cannot cross the side of its jamb', () => {
+  assert.equal(deckClearance(at(0, -8.26), at(0.77, -4.66), []), 1);
+  assert.equal(deckClearance(at(0, -4.66), at(0.77, -8.26), []), 1);
+  close(deckClearance(at(0, -6.15), at(2, -6.15), []), 1.35 / 2);
 });
