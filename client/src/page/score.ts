@@ -16,6 +16,7 @@ import { effectGain } from './soundMeasure.ts';
 import {
   Contacts,
   BAR,
+  BEAT,
   CUE_FADE,
   RANK,
   DEPTH,
@@ -532,9 +533,11 @@ export class Score {
       started = true;
       const earliest = audio.currentTime + 0.012;
       const cut = !repairing && ['release', 'wreck', 'sky', 'title', 'survey', 'bulwark', 'arrival'].includes(name);
-      // After a skirmish the sky's theme starts over on the battle's next bar line, so no beat is cut short.
-      if (this.epoch !== null && name === 'sky' && this.current === 'siege')
-        this.epoch += Math.ceil((earliest - this.epoch) / BAR) * BAR;
+      // After a skirmish the sky's theme starts over on the battle's next bar line, so no beat is cut short. The
+      // Bulwark's keeps to its film, and its death's to the blow, so each waits for the next beat alone.
+      const boss = name === 'bulwark' ? INTERIOR.has(this.current) : name === 'release' && this.current === 'bulwark';
+      const wait = name === 'sky' && this.current === 'siege' ? BAR : boss ? BEAT : 0;
+      if (this.epoch !== null && wait) this.epoch += Math.ceil((earliest - this.epoch) / wait) * wait;
       else if (this.epoch === null || cut) this.epoch = earliest;
       // A passage's piece plays from its first bar, so it waits for the bar line of the music it follows.
       const steps = phrase && this.track ? 1 / BAR : 5;
