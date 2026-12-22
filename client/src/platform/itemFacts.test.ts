@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fragClock, itemFacts } from './itemFacts.ts';
-import { lootName, lootTier } from './loot.ts';
+import { lootName } from './loot.ts';
 import { fieldFrag } from './market.ts';
 
 const rust = (file: string) =>
@@ -25,7 +25,7 @@ test('the campaign Frag inspector uses the room’s timings, peak, damage radius
   assert.ok(facts.notes.some((row) => row.text.includes(danger[1] + ' m')));
 });
 
-test('the field pack preserves each Medpatch grade and uses actual pickup limits without promising healing', () => {
+test('campaign Medpatches use three healing grades, same-grade stacks and the real pickup limits', () => {
   const source = rust('loot');
   const reach = /const REACH: f64 = ([\d.]+)/.exec(source);
   const lifetime = /const LIFETIME: f64 = ([\d.]+)/.exec(source);
@@ -37,13 +37,16 @@ test('the field pack preserves each Medpatch grade and uses actual pickup limits
     assert.ok(facts.stats.some((row) => row.value === reach[1] + ' m'));
     assert.ok(facts.stats.some((row) => row.value === Number(lifetime[1]) / 60 + ' min'));
   }
-  for (let tier = 0; tier < 5; tier++) {
+  for (const [tier, value] of ['25%', '50%', '75%', '75%', '75%'].entries()) {
     const patch = itemFacts('medkit', tier)!;
-    assert.equal(patch.stats[0]!.value, lootTier(tier));
-    assert.doesNotMatch(JSON.stringify(patch), /\bHP\b|cartridge|cooldown/i);
+    assert.equal(patch.stats[0]!.value, value);
+    assert.equal(patch.stats[1]!.value, '3');
+    assert.match(patch.summary, /maximum HP.*Bionic arms/);
     assert.deepEqual(itemFacts('Medpatch', tier), patch);
   }
-  assert.equal(itemFacts('medkit')!.stats[0]!.value, 'By grade');
+  const overview = itemFacts('medkit')!;
+  assert.equal(overview.stats[0]!.value, 'By grade');
+  assert.equal(overview.notes[0]!.text, 'Common 25% · Uncommon 50% · Rare 75%');
   assert.equal(itemFacts('shards')!.slot, 'Wallet');
 });
 

@@ -6,20 +6,20 @@ use super::{Item, Kind};
 use crate::stage::Stage;
 use crate::tables::Kind as Enemy;
 
-// Cumulative cutoffs, in ten-thousandths. Each row improves every threshold,
-// Common through Legendary. The remaining tail is Isotope. The introduction
-// uses Normal, independent of the player's damage assistance setting.
-const TIERS: [[u32; 4]; 5] = [
-    [7000, 9400, 9900, 9992], // Easy
-    [5600, 8700, 9700, 9970], // Normal
-    [4300, 7600, 9400, 9920], // Hard
-    [3000, 6400, 8900, 9840], // Brutal
-    [1700, 5000, 8200, 9690], // Grim
+// Cumulative Medpatch cutoffs in ten-thousandths. Keep the Common and Uncommon
+// ranges intact. Every higher roll is Rare. The introduction uses Normal
+// independent of the player's damage assistance setting.
+const MEDPATCH_TIERS: [[u32; 2]; 5] = [
+    [7000, 9400], // Easy
+    [5600, 8700], // Normal
+    [4300, 7600], // Hard
+    [3000, 6400], // Brutal
+    [1700, 5000], // Grim
 ];
 const NORMAL: usize = 1;
 
-fn tier(difficulty: usize, roll: u32) -> u32 {
-    TIERS[difficulty].iter().map(|&cutoff| u32::from(roll >= cutoff)).sum()
+fn medpatch_tier(difficulty: usize, roll: u32) -> u32 {
+    MEDPATCH_TIERS[difficulty].iter().map(|&cutoff| u32::from(roll >= cutoff)).sum()
 }
 
 /// The alias identifies the pilot in the opening campaign. The same deployment
@@ -60,15 +60,15 @@ pub(super) fn items(alias: &str, stage: &Stage, base: u32, enemy: Enemy) -> [Opt
         10 + roll(2, 11)
     };
     let alloy = if boss { 6 + roll(3, 4) } else { 1 + roll(3, 3) };
-    // Leave the retired half of this lane empty. Existing kit IDs, odds and
-    // qualities must match the original deployment when a checkpoint resumes.
+    // Leave the retired half of this lane empty. Keep the original kit IDs,
+    // odds and random draws when a checkpoint resumes.
     let kit = (boss || lane == 2) && roll(4, 2) == 1;
     let quality = roll(5, 10_000);
     let best = if boss { quality.max(roll(6, 10_000)) } else { quality };
     [
         (boss || lane == 0).then_some(Item { id: base, kind: Kind::Credits, tier: 0, count: credits }),
         (boss || lane == 1).then_some(Item { id: base + 1, kind: Kind::Alloy, tier: 0, count: alloy }),
-        kit.then_some(Item { id: base + 2, kind: Kind::Medkit, tier: tier(NORMAL, best), count: 1 }),
+        kit.then_some(Item { id: base + 2, kind: Kind::Medkit, tier: medpatch_tier(NORMAL, best), count: 1 }),
     ]
 }
 
@@ -102,18 +102,38 @@ mod tests {
     }
 
     #[test]
-    fn every_step_up_improves_every_rarity_threshold() {
-        for difficulty in 0..5 {
-            let mut counts = [0_u32; 5];
+    fn the_top_medpatch_rolls_are_rare_and_keep_their_pickup_ids() {
+        // These two rolls land in the former Legendary and Isotope ranges.
+        assert_eq!(
+            items("Blade", BREACH, 16, Enemy::Skitter),
+            [None, None, Some(Item { id: 18, kind: Kind::Medkit, tier: 2, count: 1 })]
+        );
+        assert_eq!(
+            items("Shade", &Step::Boss.stage(), 0, Enemy::Bulwark),
+            [
+                Some(Item { id: 0, kind: Kind::Credits, tier: 0, count: 106 }),
+                Some(Item { id: 1, kind: Kind::Alloy, tier: 0, count: 9 }),
+                Some(Item { id: 2, kind: Kind::Medkit, tier: 2, count: 1 }),
+            ]
+        );
+    }
+
+    #[test]
+    fn every_step_up_improves_both_medpatch_thresholds() {
+        for difficulty in 0..MEDPATCH_TIERS.len() {
+            let mut counts = [0_u32; 3];
             for roll in 0..10_000 {
-                let grade = tier(difficulty, roll);
+                let grade = medpatch_tier(difficulty, roll);
                 counts[grade as usize] += 1;
                 if difficulty > 0 {
-                    assert!(grade >= tier(difficulty - 1, roll));
+                    assert!(grade >= medpatch_tier(difficulty - 1, roll));
                 }
             }
             assert!(counts.iter().all(|&n| n > 0));
+            if difficulty == NORMAL {
+                assert_eq!(counts, [5600, 3100, 1300]);
+            }
         }
-        assert!(TIERS.windows(2).all(|pair| (0..4).all(|i| pair[1][i] < pair[0][i])));
+        assert!(MEDPATCH_TIERS.windows(2).all(|pair| (0..2).all(|i| pair[1][i] < pair[0][i])));
     }
 }

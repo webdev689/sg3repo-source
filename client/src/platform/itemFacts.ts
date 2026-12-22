@@ -3,6 +3,7 @@
 import { lootName, lootTier, type LootKind } from './loot.ts';
 import { fieldFrag } from './market.ts';
 import type { Starfarer } from './starfarer.ts';
+import { medpatchLimit, medpatchPercent, supplyTiers } from './supplyGrades.ts';
 
 /** Seconds from starting the throw to release and recovery, then from release to burst and despawn. */
 export const fragClock = { release: 0.62, recover: 1.12, fuse: 1.48, end: 3.68 };
@@ -58,21 +59,24 @@ const supplies = {
   shards: lootName({ kind: 'shards', tier: 0 }),
 };
 
-// No healing amount or cooldown is recorded for a campaign Medpatch.
-// A quality bin is a storage grade, not a change to a combat stat.
+const healing = supplyTiers.map((tier) => lootTier(tier) + ' ' + medpatchPercent(tier) + '%').join(' · ');
 function medpatch(tier?: number): ItemFacts {
   return {
     id: 'medkit',
     art: 'medkit',
     name: supplies.medkit,
     category: 'Field dressing',
-    purpose: 'Medical supply',
+    purpose: 'Health recovery',
     slot: 'Utility',
-    summary: 'A sealed medical dressing carried in the utility slot.',
-    stats: [tier === undefined ? stat('Stacking', 'By grade') : stat('Grade', lootTier(tier)), ...fieldStats],
+    summary: 'A sealed dressing that restores a share of maximum HP. Bionic arms prevent use.',
+    stats: [
+      stat('Healing', tier === undefined ? 'By grade' : medpatchPercent(tier) + '%'),
+      stat('Stack limit', String(medpatchLimit)),
+      ...fieldStats,
+    ],
     notes: [
-      note('Field pack', 'Each grade stacks separately. The utility slot shows the total across all grades.'),
-      note('Recovery', 'On extraction, recovered Medpatches keep their original grades in storage.'),
+      note('Healing by grade', healing),
+      note('Field pack', 'Each stack holds one grade. The utility slot shows the total across all grades.'),
     ],
   };
 }

@@ -12,6 +12,7 @@ import { relayCard, type Snapshot } from './starfarerRelay.ts';
 import { starfarerSurface } from './starfarerSurface.ts';
 import { weaponLook } from './weaponLook.ts';
 import { fieldInventory, fieldPack, inspectItem, packItems } from './pauseInventory.ts';
+import { itemContents } from './itemInspection.ts';
 import { effectDetails } from './weaponEffects.ts';
 import { pauseBeacon, pausedCard, pauseGun, pauseVessel } from './menuPauseText.ts';
 import { pauseObjective } from './introObjective.ts';
@@ -413,7 +414,12 @@ test('Starfarer shows the primary with Inspect, carried utility and throw while 
   assert.doesNotMatch(tab, /Gatling|Beacon|Boost|Orbital|Ordnance|>Back</i);
   assert.equal(tab.match(/id="equip(?:Utility|Frag)"[^>]+aria-controls="sfItemCard"/g)?.length, 2);
   const { equipment } = fieldInventory(run);
-  assert.deepEqual(equipment[1]?.inspection?.grades, field.medkit);
+  const aid = equipment[1]!.inspection!;
+  assert.deepEqual(aid.grades, [2, 0, 3]);
+  assert.deepEqual(field.medkit, [2, 0, 0, 0, 3]);
+  const details = itemContents(aid);
+  assert.match(details, /Common<\/small><b>2.*Uncommon<\/small><b>0.*Rare<\/small><b>3/);
+  assert.doesNotMatch(details, /Legendary|Isotope/);
   assert.equal(equipment[1]?.inspection?.count, 5);
   assert.equal(equipment[2]?.inspection?.count, 2);
   assert.equal(fieldInventory(run).equipment[0]?.action, 'primary');
@@ -629,11 +635,11 @@ test('equipped items stay out of the field pack and stats follow each weapon def
   const bag = fieldPack(items);
   assert.deepEqual(
     bag.map((i) => i.id),
-    ['Tags', 'Lootcredits0', 'Lootalloy0', 'Lootmedkit4', 'Lootmedkit3', 'Lootmedkit2', 'Lootmedkit1', 'Lootmedkit0'],
+    ['Tags', 'Lootcredits0', 'Lootalloy0', 'Lootmedkit2', 'Lootmedkit1', 'Lootmedkit0'],
   );
   assert.match(inspectItem(items[0]!), /Magazine.*188 RPM.*1.56 s/);
   assert.match(inspectItem(items[1]!), /500 RPM.*2.72 s/);
-  assert.match(inspectItem(bag[3]!), /Isotope Medpatch.*Utility × 1/);
+  assert.match(inspectItem(bag[3]!), /Rare Medpatch.*Utility × 3\/3 · 75% max HP/);
   assert.equal(bag.find((i) => i.id === 'Lootcredits0')?.count, '37');
   assert.equal(field.credits, 37);
 });
