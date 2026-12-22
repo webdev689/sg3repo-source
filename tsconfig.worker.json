@@ -14,6 +14,7 @@
     "client/src/rules",
     "client/src/room",
     "client/src/platform",
+    "tools/crawl/flat.ts",
     "tools/crawl/scenes.ts",
     "tools/crawl/standIn.ts"
   ],
