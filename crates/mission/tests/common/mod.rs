@@ -20,6 +20,7 @@ pub struct Log {
     pub scenes: Vec<Step>,
     /// Each save, as the JSON it was written as.
     pub saves: Vec<String>,
+    pub damage: Vec<(u32, f64, &'static str)>,
     pub finished: u32,
     pub defeats: u32,
 }
@@ -37,6 +38,7 @@ impl Log {
                 Event::Save { profile } => self.saves.push(profile),
                 Event::Finish => self.finished += 1,
                 Event::Defeat => self.defeats += 1,
+                Event::Damage { id, amount, result, .. } => self.damage.push((id, amount, result)),
                 Event::Announce { .. } | Event::Cross | Event::Burst { .. } | Event::Clear => {}
             }
         }

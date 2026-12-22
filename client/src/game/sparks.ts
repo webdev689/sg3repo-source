@@ -3,6 +3,7 @@
 import { noteShot } from '../mission/arms/kick.ts';
 import type { Particle } from '../mission/run.ts';
 import { burst, expire, seeded } from '../mission/scene/burst.ts';
+import { trackDamage } from '../mission/scene/damageNumbers.ts';
 import { trackLattice } from '../mission/scene/latticeMotion.ts';
 import { stain } from '../mission/scene/trauma.ts';
 import { stageOf } from '../platform/introStage.ts';
@@ -14,6 +15,7 @@ export function sparked(
   before: Pick<MissionState, 't' | 'step'> | null,
   after: Pick<MissionState, 't'> | MissionState,
   events: readonly MissionEvent[],
+  damageNumbers = true,
 ): Particle[] {
   // A tick that stepped a step played by hand burns them out before it makes any.
   let now = before && after.t !== before.t && stageOf(before.step).play ? expire(sparks, after.t) : sparks;
@@ -27,6 +29,13 @@ export function sparked(
       burst(now, born, seeded(seed), x, y, z, color, count, speed);
     }
   }
+  trackDamage(
+    before && after.t >= before.t ? sparks : undefined,
+    now,
+    after.t,
+    events,
+    damageNumbers && !('dead' in after && after.dead),
+  );
   if ('host' in after) {
     trackLattice(sparks, now, after, cleared);
     stain(sparks, now, after, cleared);

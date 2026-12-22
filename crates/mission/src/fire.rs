@@ -317,7 +317,7 @@ impl Run {
             } else {
                 None
             };
-            let dmg = crate::blade::mission_damage(&self.host[index], power);
+            let dmg = crate::outgoing::mission_damage(&self.host[index], power);
             self.bullet_hit(index, gun, dmg, best.part, [x, y, z]);
             if let Some((index, struck)) = next {
                 let at = struck.point.unwrap_or([
@@ -325,7 +325,7 @@ impl Run {
                     me.y + struck.dist * tan,
                     me.z - struck.dist * cos,
                 ]);
-                let dmg = crate::blade::mission_damage(&self.host[index], power * 0.45);
+                let dmg = crate::outgoing::mission_damage(&self.host[index], power * 0.45);
                 self.bullet_hit(index, gun, dmg, struck.part, at);
             }
         } else {
@@ -400,7 +400,7 @@ impl Run {
         if let Some(j) = part {
             self.wound(index, j, dmg, at);
         } else {
-            self.lattice_hit(index, dmg);
+            self.lattice_hit(index, dmg, at);
         }
         self.host[index].hurt = 0.16;
         self.burst(at, "#e7472b", 8, 3.0);
@@ -414,6 +414,7 @@ impl Run {
     pub(crate) fn wound(&mut self, index: usize, j: usize, dmg: f64, at: [f64; 3]) {
         let (t, yaw) = (self.t, self.player.yaw);
         let foe = &mut self.host[index];
+        let before = foe.hp;
         let braced = crate::foes::braced(foe, t);
         let damage = min(foe.parts[j], if braced { dmg * 0.25 } else { dmg });
         // Any fading damage from the last hit carries across: a burst of rounds leaves one continuous trail.
@@ -463,6 +464,7 @@ impl Run {
         } else {
             self.enemy_sound("bwHit", x, z);
         }
+        self.report_damage(index, before, at, Some(j));
     }
 
     /// A cell's pressure wave reaches nearby enemies on this side of the bulkhead.
@@ -491,7 +493,8 @@ impl Run {
                 }
                 continue;
             }
-            self.lattice_hit(index, damage);
+            let height = foe.lift + foe.kind.size() * 0.78 - self.crater_depth(foe.x, foe.z);
+            self.lattice_hit(index, damage, [foe.x, height, foe.z]);
             if self.host[index].hp <= 0.0 {
                 self.kill(index);
             }

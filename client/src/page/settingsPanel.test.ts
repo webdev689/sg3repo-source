@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readPrefs } from '../platform/preferences.ts';
+import { pausedCard } from './menuPauseText.ts';
+import { pausedAt } from './pausedForTests.ts';
 import { design, fabric, collection, bannerChoice, bannerStyle } from './commanderBanner.ts';
 import { artAt } from '../platform/art.ts';
 import { settingsPanel, settingSlider, settingToggle, fill, reading } from './settingsPanel.ts';
@@ -49,4 +52,19 @@ test('Settings shows one group at a time, pairs hints with native inputs, and ke
   assert.equal(reading(1.2, '×'), '1.20×');
   assert.equal(reading(0, '%'), '0%');
   assert.equal(reading(1.25, '%'), '125%');
+});
+
+test('damage numbers default on and can be switched off independently of hit markers', () => {
+  for (const controls of [{}, { pad: true }, { touch: true }]) {
+    const run = pausedAt('breach', controls);
+    const old = readPrefs('{"volume":1,"hitMarkers":false}', false);
+    const menu = pausedCard(run, old, run.touch);
+    const gameplay = menu.match(/id="stGroup-gameplay".*?<\/article>/s)?.[0] ?? '';
+    assert.match(gameplay, /id="damageNumbers"[^>]* checked/);
+    assert.doesNotMatch(gameplay, /id="hitMarkers"[^>]* checked/);
+    const saved = readPrefs(JSON.stringify({ ...old, hitMarkers: true, damageNumbers: false }), false);
+    const updated = pausedCard(run, saved, run.touch);
+    assert.match(updated, /id="hitMarkers"[^>]* checked/);
+    assert.doesNotMatch(updated, /id="damageNumbers"[^>]* checked/);
+  }
 });

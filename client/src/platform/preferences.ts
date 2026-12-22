@@ -58,6 +58,7 @@ export function readPrefs(kept: string | null, steady: boolean): Prefs {
         ...(typeof read.invertY === 'boolean' && { invertY: read.invertY }),
         ...(typeof read.blood === 'boolean' && { blood: read.blood }),
         ...(typeof read.hitMarkers === 'boolean' && { hitMarkers: read.hitMarkers }),
+        ...(typeof read.damageNumbers === 'boolean' && { damageNumbers: read.damageNumbers }),
         ...(typeof read.largeCaptions === 'boolean' && { largeCaptions: read.largeCaptions }),
         sens: clamp(Number(read.sens) || 1, 0.25, 2),
         saver: !!read.saver,

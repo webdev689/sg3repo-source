@@ -539,10 +539,10 @@ export class Shell {
         this.release();
         return this.openMenu('defeat');
       case 'save':
+      case 'damage':
       case 'burst':
       case 'clear':
-        // The room keeps the file; the particles are the frame's.
-        return;
+        return; // The room keeps the file; impact effects belong to the frame.
     }
   }
 

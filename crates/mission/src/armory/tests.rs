@@ -204,6 +204,36 @@ fn crimson_vents_heat_automatically_and_never_restores_spent_charge() {
 }
 
 #[test]
+fn ranged_damage_is_a_single_transient_contact_in_armory_points() {
+    let mut run = range(Gun::Dorset, 0);
+    dummy(&mut run, 0., 27.);
+    run.shoot();
+    let fingerprint = run.fingerprint();
+    let mut events = run.drain().into_iter().filter(|event| matches!(event, Event::Damage { .. }));
+    let impact = events.next().expect("one contact");
+    assert!(events.next().is_none());
+    assert!(run.drain().is_empty());
+    assert_eq!(run.fingerprint(), fingerprint);
+
+    let mut text = crate::json::Text::default();
+    impact.write(&mut crate::json::Writer::new(&mut text));
+    let value = parse(&text.0).unwrap();
+    let trace = run.trace.unwrap();
+    assert_eq!(value.get("kind").unwrap().text(), Some("damage"));
+    assert_eq!(value.get("result").unwrap().text(), Some("hit"));
+    for (key, expected) in [
+        ("id", f64::from(run.host[0].id)),
+        ("born", run.t),
+        ("x", trace.x),
+        ("y", trace.y),
+        ("z", trace.z),
+        ("amount", 6.75), // 10 points at 1.5 times its rated range.
+    ] {
+        assert!((value.get(key).unwrap().number().unwrap() - expected).abs() < 1e-8, "{key}");
+    }
+}
+
+#[test]
 fn dorset_pierces_exactly_one_body_in_line_and_respects_aim() {
     let mut run = range(Gun::Dorset, 8);
     for offset in [4., 6., 8.] {
@@ -213,6 +243,15 @@ fn dorset_pierces_exactly_one_body_in_line_and_respects_aim() {
     assert_eq!(run.host[0].hp, 1.25);
     assert!((run.host[1].hp - (5. - 3.75 * 0.45)).abs() < 1e-8);
     assert_eq!(run.host[2].hp, 5.);
+    let hits: Vec<_> = run
+        .drain()
+        .into_iter()
+        .filter_map(|event| match event {
+            Event::Damage { id, amount, result, .. } => Some((id, amount, result)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(hits, [(run.host[0].id, 75., "hit"), (run.host[1].id, 33.75, "hit")]);
     let mut run = range(Gun::Dorset, 8);
     dummy(&mut run, 0., 4.);
     dummy(&mut run, 2., 6.);
