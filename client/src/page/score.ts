@@ -222,7 +222,7 @@ export class Score {
     };
     if (cue === 'prepare') {
       void this.kit.prepare(this.load, this.audio).catch(report);
-      void bank.prepare(this.load).catch(report);
+      if (this.audio) void bank.prepare(this.audio, this.load).catch(report);
       void this.bank?.buffer('orbit.strafe').catch(report);
       void this.bank?.buffer('orbit.panthers').catch(report);
       return;

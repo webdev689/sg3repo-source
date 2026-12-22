@@ -1,0 +1,64 @@
+// Mixes each Dorset reaction's sounds with the kit's own synthesiser, less the bodies, knees, hands, dragging and
+// drips the owner's recordings take (client/src/page/foley.ts), and names when and how loud each of those stood.
+// Reads the kit's sources and events on stdin. `whole` is the hash of the kit's own mix, which must be the file it ships.
+'use strict'
+const { createHash } = require('node:crypto')
+const { sources, short, long } = JSON.parse(require('node:fs').readFileSync(0, 'utf8'))
+const run = (text, need) => {
+  const module = { exports: {} }
+  new Function('module', 'exports', 'require', text)(module, module.exports, need)
+  return module.exports
+}
+const audio = run(sources.audio)
+const foley = run(sources.foley, () => audio)
+const TAKEN = new Set(['body', 'bounce', 'knee', 'hand', 'drag', 'drip', 'pool'])
+const CUT_SHORT = new Set(['cloth', 'breath', 'drag', 'hurt', 'pulse'])
+const shot = (event) => event.type === 'hit' || event.type === 'blast'
+const pcm = (wave) => Buffer.from(Int16Array.from(wave, (value) => Math.round(value * 32767)).buffer)
+
+/** The loudest 30 ms of `wave`. */
+function loudest(wave) {
+  let [sum, most] = [0, 0]
+  for (let i = 0; i < wave.length; i++) {
+    sum += wave[i] ** 2 - (i < 1323 ? 0 : wave[i - 1323] ** 2)
+    most = Math.max(most, sum)
+  }
+  return Math.sqrt(most / 1323)
+}
+
+const mixes = new Map()
+function take(track, render) {
+  const events = track.filter((event) => !shot(event))
+  const key = JSON.stringify([events, render.toString()])
+  if (!mixes.has(key))
+    mixes.set(key, {
+      whole: createHash('sha256').update(pcm(render(events))).digest('hex'),
+      dry: pcm(render(events.filter((event) => !TAKEN.has(event.type)))).toString('base64'),
+      contacts: events
+        .filter((event) => TAKEN.has(event.type))
+        .map((event) => [event.f, event.type, Number(loudest(render([event])).toFixed(4))]),
+    })
+  return mixes.get(key)
+}
+
+const out = {}
+for (const [name, { seed, track }] of Object.entries(short)) {
+  mixes.clear()
+  out[name] = [take(track, (events) => audio.sound(events, seed))]
+}
+for (const [name, { frames, tracks }] of Object.entries(long)) {
+  mixes.clear()
+  out[name] = tracks.map((track) => {
+    // A breath stops where a second round lands.
+    const events = track.map((event) => {
+      const next = CUT_SHORT.has(event.type) && track.find((other) => shot(other) && other.f > event.f)
+      return next ? { ...event, duration: ((next.f - event.f) * 50) / 1000 } : event
+    })
+    return take(events, (list) => {
+      const wave = foley.mix(list, frames)
+      for (let i = 0; i < 350; i++) wave[wave.length - i - 1] *= i / 350
+      return wave
+    })
+  })
+}
+process.stdout.write(JSON.stringify(out))

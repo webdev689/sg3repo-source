@@ -84,6 +84,45 @@
     ],
     "mono": true
   },
+  "freesound/body.drag": {
+    "freesound": 481863,
+    "name": "R18-35-Drag Body Across Floor.wav",
+    "author": "craigsmith",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/craigsmith/sounds/481863/",
+    "cut": [
+      0.05,
+      3.1
+    ],
+    "mono": true
+  },
+  "freesound/body.drip": {
+    "freesound": 75345,
+    "name": "Drip3.wav",
+    "author": "Neotone",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Neotone/sounds/75345/",
+    "cut": [
+      0.0,
+      0.11
+    ],
+    "mono": true
+  },
+  "freesound/body.hand": {
+    "freesound": 871201,
+    "name": "Hit With Hand",
+    "author": "cb9382",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/cb9382/sounds/871201/",
+    "cut": [
+      0.34,
+      0.18
+    ],
+    "mono": true
+  },
   "freesound/body.knee": {
     "freesound": 346695,
     "name": "Body fall_01.wav",

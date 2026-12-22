@@ -597,10 +597,11 @@ test('a distant Dorset volley uses the same rifle, lower gain and independent co
 });
 
 function foleyBank(): ArrayBuffer {
-  const index = JSON.stringify({
+  const takes = {
     reach: [200, 0, 200, 0, 0, 0, 0, 0, 0],
     interrupt: [200, 400, 400, 400, 400, 400, 400, 400, 400],
-  });
+  };
+  const index = JSON.stringify({ takes, contacts: {} });
   const count = index.length + (index.length % 2);
   const pack = new ArrayBuffer(4 + count + 1200);
   new DataView(pack).setUint32(0, count, true);

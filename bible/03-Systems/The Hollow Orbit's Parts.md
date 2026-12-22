@@ -291,7 +291,8 @@ personal fire and their own support strikes. Service points follow the existing 
   one of sixteen Deaths v2 motions in eight directions at 20 Hz. A second hit during a long reaction uses
   the moving joints from `tools/stargrim/dorset-impact.tsv`. It can end the reaction once, while the Sentry
   follows its original throw. The mission owns settled drips. The renderer handles wounds and wet boot prints.
-  The page follows the motion clock for positional sounds. Death of the local player resets the encounter
+  The page follows the motion clock for positional sounds: the kit's own mix of each fall, with the owner's
+  recordings laid in for its bodies, knees, hands, dragging and drips. Death of the local player resets the encounter
   when the checkpoint reloads. The wreck and the Bulwark keep their own enemy sets.
 - **The wreck** (`mission/wreck/`), Deep Reach's interior: cached batches chosen by depth, with the lamps, sparks,
   vents, embers and motes each frame, and its panels painted once on 2D canvases. Held call for call and pixel for
