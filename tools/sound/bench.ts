@@ -67,7 +67,7 @@ async function scored(audio: OfflineAudioContext, told: readonly (readonly [numb
             body: { pan: 0, gain: 1 },
           })
         : command.kind === 'fx'
-          ? score.fx(command.voice, command.pan)
+          ? score.fx(command.voice, command.pan, command.gain)
           : score.survey(command.cues);
   // The clock stops once each render quantum, so commands in one quantum are told together.
   const quantum = 128 / RATE;

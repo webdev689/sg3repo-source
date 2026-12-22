@@ -41,6 +41,7 @@ import {
   picksOf,
   policyContents,
 } from './menuText.ts';
+import type { PanelCue } from './panelSound.ts';
 
 /** A portrait whose art failed to load stays blank: the game plays on, and the page reports no fault for it. */
 const blank = () => undefined;
@@ -552,4 +553,32 @@ export function openStarfarer(host: HTMLElement, data: Snapshot, actions: Action
     currentDialog()?.close();
     panel.onkeydown = null;
   };
+}
+
+const CONTROL = 'button:enabled, input:enabled, select:enabled';
+/** Hears the stage's menus: the mouse coming onto a control or the focus moving to it, a piece of the commander's
+ *  look changed, and a purchase the player cannot pay for. */
+export function hearPanels(stage: HTMLElement, play: (cue: PanelCue) => void): void {
+  const from = (event: Event, controls: string) =>
+    event.target instanceof Element ? event.target.closest(controls) : null;
+  stage.addEventListener('pointerover', (event) => {
+    const control = event.pointerType === 'mouse' && from(event, CONTROL);
+    if (control && !control.contains(event.relatedTarget as Node | null)) play('menu.move');
+  });
+  stage.addEventListener('focusin', (event) => {
+    const came = event.relatedTarget;
+    if (!(came instanceof HTMLCanvasElement) && from(event, CONTROL)?.matches(':focus-visible')) play('menu.move');
+  });
+  // Before the button's own handler, which marks the choice it makes.
+  stage.addEventListener(
+    'click',
+    (event) => {
+      const changes = '[data-dress], [data-title-step], [data-glyph][aria-pressed="false"]';
+      if (from(event, changes)?.matches(':enabled')) play('menu.wear');
+    },
+    true,
+  );
+  stage.addEventListener('pointerdown', (event) => {
+    if (from(event, '#mkBuy:disabled, #evHire:disabled')) play('court.refuse');
+  });
 }

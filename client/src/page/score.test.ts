@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deflateSync } from 'node:zlib';
-import { AudioBank, loadEarly } from './audioBank.ts';
+import { AudioBank, loadEarly, MOMENT } from './audioBank.ts';
 import { Score } from './score.ts';
 import { wire } from './scoreMixer.ts';
 import { manifest, mix, studio } from './scoreForTests.ts';
@@ -89,9 +89,10 @@ test("warm-up readies the v3 effects, the owner's picks in their place and the h
   assert.ok(bank.peek('magout'));
   assert.equal(bank.peek('hull.doorHit1')?.gain, 0.5);
   assert.deepEqual(
-    new Set(files),
+    new Set(files.filter((file) => !MOMENT.test(file.replace('freesound/', '')))),
     new Set(['audio-v3/index', 'studio/index', 'audio-v3/effects', 'freesound/gritstep', 'freesound/hull.doorHit1']),
   );
+  assert.ok(bank.peek('fight.near'), 'a moment no rule sends a sound for');
   assert.equal(await bank.buffer('hull.unknown'), undefined);
 });
 

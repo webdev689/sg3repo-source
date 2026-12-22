@@ -82,6 +82,8 @@ export interface Sample {
 /** The flight over Raum's room: the open air the owner picked for it alone, in the place of the studio's loop. */
 export const SURVEY_ROOM = 'survey.room';
 const OUTDOORS = 'orbit.room.flats';
+/** The moments the game tells the score of that no rule sends a sound for. */
+export const MOMENT = /^(?:court\.(?:hold|step|ward)$|(?:fight|foe|loot|move)\.)/;
 const INDEXES = { 'audio-v3/index': 3, 'studio/index': 15 } as const;
 type Index = keyof typeof INDEXES;
 type Decoder = Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>;
@@ -254,8 +256,29 @@ export class AudioBank {
         return partial;
       }
     }
+    if (MOMENT.test(id)) return this.moment(id);
     const [mix, from] = await this.mixOf(id);
     return this.resolve(mix, from, id);
+  }
+
+  /** The owner's pick for a moment that had no sound before it, so the mix has no take or level for it. */
+  private async moment(id: string): Promise<Sample | undefined> {
+    const name = 'freesound/' + id;
+    if (!Object.hasOwn(ART, name)) return undefined;
+    let pending = this.decoded.get(name);
+    if (!pending) {
+      pending = retryAudio(
+        async () => this.audio.decodeAudioData(await this.load(name as ArtName)),
+        this.recover,
+      ).catch((error: unknown) => {
+        this.decoded.delete(name);
+        throw error;
+      });
+      this.decoded.set(name, pending);
+    }
+    const sample = { buffer: await pending, gain: 1, rate: 1 };
+    this.samples.set(id, sample);
+    return sample;
   }
 
   /** Decode only the next shot's long takes while this one plays. Keep speculative failures
@@ -336,6 +359,10 @@ export class AudioBank {
         names.filter((id) => id !== 'orbit.strafe'),
       );
     }
+    const moments = Object.keys(ART).map((name) => name.replace('freesound/', ''));
+    await Promise.all(
+      moments.filter((id) => MOMENT.test(id)).map((id) => this.moment(id).catch(() => failed.push(id))),
+    );
     const studio = await hull;
     if (studio)
       await fill(

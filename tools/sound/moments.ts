@@ -7,7 +7,7 @@
 export type Told =
   | { readonly kind: 'cue'; readonly name: string }
   | { readonly kind: 'rescue'; readonly phase: 'find' | 'lift' | 'carry' | 'lower' | 'blast' | 'aid' | 'revive' }
-  | { readonly kind: 'fx'; readonly voice: string; readonly pan: number };
+  | { readonly kind: 'fx'; readonly voice: string; readonly pan: number; readonly gain?: number };
 
 export interface Moment {
   /** How long it is heard, seconds. */
@@ -50,6 +50,20 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       ...every('plasma', 3, 10.6, 0.32),
       [10.8, effect('reloadCrimson')],
       ...every('plasma', 12.6, 17, 0.32),
+    ],
+  },
+  // Close to death among the Lattice, by the client's own moments (client/src/game/momentTrack.ts).
+  brink: {
+    seconds: 18,
+    at: [
+      [0, cue('hunt')],
+      ...every('foe.huskStep', 1, 9, 0.62),
+      ...every('foe.skitterRun', 2, 9, 0.7),
+      ...every('foe.bulwarkStep', 9, 14, 1.1),
+      ...every('plasma', 3, 8, 0.32),
+      ...every('fight.near', 4.1, 12, 1.7),
+      ...every('fight.low', 6, 15, 1.24),
+      [15.2, effect('fight.defeat')],
     ],
   },
   // One music giving way to another, at the times the threat music holds a fight after its last contact: 3.25 s in the
@@ -119,4 +133,6 @@ export const EFFECTS = [
   'reloadMarshal0', 'reloadSentry0',
   'reloadSaturnian', 'ricochet', 'rise', 'roar', 'rupture', 'scrape', 'skitter', 'step', 'supply', 'tag1',
   'tag2', 'tag3', 'throw', 'transmat', 'trauma', 'ventEast', 'ventWest', 'weak', 'wireSnap',
+  'court.hold', 'court.step', 'court.ward', 'fight.defeat', 'fight.low', 'fight.near', 'fight.pick', 'fight.ready',
+  'foe.bulwarkStep', 'foe.huskStep', 'foe.skitterRun', 'foe.soldierStep', 'loot.land', 'move.crouch',
 ] as const;

@@ -16,6 +16,7 @@ import {
   type RecruitBoard,
   type RecruitPayment,
 } from '../platform/recruitDesk.ts';
+import type { PanelCue } from './panelSound.ts';
 import { drawStarfarer } from './starfarerArt.ts';
 import { inspect } from './inspect.ts';
 import { envoyStyle } from './envoyStyle.ts';
@@ -23,7 +24,7 @@ import { applicants, confirmation, deskTime, envoyStage, greeting, pledgeLabel }
 
 // The physical counter supplies the speaker. Keep the local crew in the page's
 // existing commander store. Opening a visitor's profile never creates a save.
-function openDesk(data: EnvoyMenu, choose: (action: Choice) => void) {
+function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue: PanelCue) => void) {
   const faction = factions[data.index]!,
     ward = districts[data.index]!;
   const counter = data.market?.id;
@@ -116,10 +117,13 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void) {
       if (action.kind === 'pin') {
         notify(board.pinned ? current.call + ' will stay through rotation.' : 'Pin removed.');
         get('#evPin').focus({ preventScroll: true });
-      } else if (action.kind === 'hire') notify(current.call + ' joined your crew.');
-      else notify('Pledged to ' + ward.faction + '.');
+      } else if (action.kind === 'hire') {
+        sound('court.buy');
+        notify(current.call + ' joined your crew.');
+      } else notify('Pledged to ' + ward.faction + '.');
     } catch (error) {
       update();
+      sound('court.refuse');
       notify(error instanceof Error ? error.message : 'Could not update your crew.');
     }
   }
@@ -292,9 +296,11 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void) {
         try {
           stock = read({ key, revision });
           present(selected);
+          sound('court.buy');
           notify(offer.item.name + ' added to your ' + destination(offer.item, stock) + '.');
         } catch (error) {
           updateMarket();
+          sound('court.refuse');
           notify(error instanceof Error ? error.message : 'Purchase unavailable.');
         }
       });
@@ -395,14 +401,18 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void) {
     },
   };
 }
-export function envoyScreen(choose: (action: Choice) => void) {
+export function envoyScreen(choose: (action: Choice) => void, sound: (cue: PanelCue) => void) {
   let live: ReturnType<typeof openDesk> | undefined;
   let buttons: readonly boolean[] = [];
   return {
     show(data: EnvoyMenu | null) {
-      live?.dispose();
+      const was = live;
+      was?.dispose();
       live = undefined;
-      if (data && (data.market ? shopColors[data.market.id] : districts[data.index])) live = openDesk(data, choose);
+      if (data && (data.market ? shopColors[data.market.id] : districts[data.index]))
+        live = openDesk(data, choose, sound);
+      if (live) sound('menu.open');
+      else if (was) sound('menu.close');
     },
     pad(sample: Pad | null) {
       const held = sample?.pressed ?? [];

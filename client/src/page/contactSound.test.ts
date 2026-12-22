@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ART, type ArtName } from '../platform/art.ts';
+import { MOMENT } from './audioBank.ts';
 import { CONTACTS, contactPan, isContact } from './contactSound.ts';
 import { testBuffer } from './scoreForTests.ts';
 import { Score } from './score.ts';
@@ -180,7 +181,8 @@ test('cold contacts resolve once, preserve yaw on replay, respect pause and vani
     files.filter((file) => file.startsWith('v6/')),
     ['v6/signal', 'v6/wreck'],
   );
-  assert.equal(score.state().decoded, 4 + 2);
+  const moments = files.filter((file) => MOMENT.test(file.replace('freesound/', '')));
+  assert.equal(score.state().decoded, 4 + 2 + moments.length);
   host.hidden(true);
   host.run([right, { kind: 'pause', paused: true }]);
   host.hidden(false);

@@ -10,6 +10,7 @@ import { hearInput, PadReader, padsNow } from './input.ts';
 import { envoyScreen } from './envoyScreen.ts';
 import { Menus } from './menu.ts';
 import type { Notice } from './notice.ts';
+import { hearPanels } from './menuForms.ts';
 import { perfAsked, PerfReadout } from './perfReadout.ts';
 import { PointerLock } from './pointerLock.ts';
 import { reloadAllowed, reloadAllowedFor } from './reload.ts';
@@ -29,7 +30,10 @@ export function play(
   const lock = new PointerLock(canvas, document, window);
   const film = new Film(document, (said, transfer) => host.post({ kind: 'film', film: said }, transfer));
   const pads = new PadReader();
-  const envoy = envoyScreen((choice) => host.post({ kind: 'choice', choice }));
+  const envoy = envoyScreen(
+    (choice) => host.post({ kind: 'choice', choice }),
+    (cue) => sound.panel(cue),
+  );
   const host: PageHost = new PageHost({
     game,
     canvas: canvas.transferControlToOffscreen(),
@@ -41,7 +45,10 @@ export function play(
     menus: {
       heard: (said) => {
         if (said.kind === 'envoy') return envoy.show(said.data);
+        const was = menus.route;
         menus.heard(said);
+        if (!was && menus.route === 'paused') sound.panel('menu.open');
+        else if (!menus.route && (was === 'paused' || was === 'clear')) sound.panel('menu.close');
       },
     },
     film,
@@ -67,6 +74,7 @@ export function play(
     undefined,
     desktop,
   );
+  hearPanels(menus.part('stage'), (cue) => sound.panel(cue));
   if (social) menus.social = social;
   // Focus in the canvas, the page's application, has a screen reader pass the player's keys to the game.
   canvas.focus();

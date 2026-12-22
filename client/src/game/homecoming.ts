@@ -92,6 +92,7 @@ type Body = (look: HomeFrame['look'], time: number, pose: string) => OffscreenCa
 type Feet = ReturnType<typeof arrival>;
 const cover = HOME_TIMING.skip + 1.5;
 const blinkAt = 3.12;
+const TURN = 2 * Math.PI;
 
 /** Find space for a reverse angle ahead of the commander. Side lanes are useful near the stalls. */
 function reverseAngle(player: Feet, blocks: City['blocks']) {
@@ -262,7 +263,10 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
         if (clear(city.blocks, x, player.z)) player.x = x;
         if (clear(city.blocks, player.x, z)) player.z = z;
       }
+      const stride = Math.floor(player.bob / TURN - 0.75);
       player.bob += distance * 3.16 * Math.hypot(frame.x, frame.z);
+      // A foot lands as the eye is lowest.
+      if (Math.floor(player.bob / TURN - 0.75) > stride) frame.hear?.('court.step');
     }
     const people = crowd.sample(t, scene.sight, awake ? player : undefined);
     const near = people
@@ -360,6 +364,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     if (current !== district) {
       district = current;
       entered = t;
+      frame.hear?.('court.ward');
     }
     const age = t - entered;
     if (!talking && age < 3.1) {

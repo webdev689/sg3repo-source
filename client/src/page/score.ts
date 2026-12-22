@@ -266,9 +266,10 @@ export class Score {
       this.active.delete(src);
     }
   }
-  /** Plays the effect `name` at `pan`, from -1, left, to 1; `awakeCut` cuts the awakening and the roar short. */
+  /** Plays the effect `name` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off;
+   *  `awakeCut` cuts the awakening and the roar short, and `holdCut` a hold let go. */
   // eslint-disable-next-line id-length -- The Hollow Orbit's own name for it, `Score.fx`.
-  fx(name: string, pan = 0): void {
+  fx(name: string, pan = 0, gain = 1): void {
     const audio = this.audio;
     const buses = this.buses;
     if (!audio || !buses || !this.bank) return;
@@ -281,6 +282,7 @@ export class Score {
       this.restoreMusic(t);
       return;
     }
+    if (name === 'holdCut') return this.cut((effect) => effect === 'court.hold', 0.05);
     if (this.paused || !floorPassed(this.last, name, t)) return;
     this.cut((effect) => interrupts(name, effect), 0.041);
     // A reload interrupts the one before it, never itself: its own mark is what lets its parts play.
@@ -298,14 +300,15 @@ export class Score {
     }
     const [id, offset] = this.contacts.next(name, SPACE[this.target]);
     const side = Math.max(-1, Math.min(1, (Number.isFinite(pan) ? pan : 0) + offset));
-    this.schedule(name, isContact(name) ? 'hull.' + name : id, side, t, true);
+    this.schedule(name, isContact(name) ? 'hull.' + name : id, side, t, true, gain);
   }
-  private schedule(name: string, id: string, side: number, t: number, mission: boolean): void {
+  private schedule(name: string, id: string, side: number, t: number, mission: boolean, gain: number): void {
     const audio = this.audio;
     const bank = this.bank;
     if (!audio || !bank) return;
+    const from = (sample: Sample) => ({ ...sample, route: (sample.route ?? sample.gain) * gain });
     const cached = bank.peek(id);
-    if (cached) return this.admit(name, side, cached, t, mission);
+    if (cached) return this.admit(name, side, from(cached), t, mission);
     const ticket = this.generation;
     // No late bursts, interrupted calls, or effects from a skipped scene after a cold fetch.
     void bank
@@ -313,7 +316,7 @@ export class Score {
       .then((sample) => {
         if (!sample || ticket !== this.generation || this.paused || (mission && this.last.get(name) !== t)) return;
         if (audio.currentTime - t > ((RANK[name] ?? 0) >= 5 ? 0.46 : 0.12)) return;
-        this.admit(name, side, sample, Math.max(t, audio.currentTime + 0.002), mission);
+        this.admit(name, side, from(sample), Math.max(t, audio.currentTime + 0.002), mission);
       })
       .catch((error: unknown) => {
         if (ticket === this.generation) this.failure = String(error);

@@ -22,6 +22,7 @@ export const CLIPS = {
   'rescue.arc': 0.565,
   'rescue.cable': 0.526,
   'rescue.blast': 1.447,
+  'rescue.debris': 1.101,
   'body.buckle': 0.121,
   'body.knee': 0.371,
 } as const;
@@ -106,27 +107,12 @@ export function printRescue(name: Print, clips: Clips = {}): Float32Array<ArrayB
     }
   }
 
-  // The loose fragments of the breach, which no recording has: metal and plate.
-  function fragment(when: number, size: number, pitch = 1) {
-    air(when, 0.048, 0.081 * size, 2400 * pitch, 0.76, 0.001, 6);
-    air(when + 0.016, 0.068, 0.041 * size, 650 * pitch, 1.3, 0.001);
-    tone(when, 0.068, 0.048 * size, 970 * pitch);
-    tone(when + 0.013, 0.117, 0.018 * size, 1644 * pitch);
-  }
-
   function fabric(when: number, duration: number, size: number) {
     air(when, duration, 0.027 * size, 550, 0.85, duration * 0.23, 2.6);
     air(when + duration * 0.18, duration * 0.76, 0.011 * size, 2260, 0.8, duration * 0.22, 3.3);
     for (let i = 0; i < 7; i++) {
       air(when + duration * (0.14 + 0.57 * random()), duration * 0.17, 0.009 * size, 900 + random() * 700, 2.2);
     }
-  }
-
-  function slab(when: number, size: number, pitch = 1) {
-    tone(when, 0.25, 0.12 * size, 61 * pitch, 0.007, 5, 58 * pitch);
-    air(when, 0.24, 0.093 * size, 108 * pitch, 1.3);
-    air(when + 0.009, 0.16, 0.056 * size, 295 * pitch, 1);
-    air(when + 0.014, 0.078, 0.021 * size, 1390 * pitch, 0.002);
   }
 
   // Turbulent air through two changing mouth resonances and a little low,
@@ -216,20 +202,16 @@ export function printRescue(name: Print, clips: Clips = {}): Float32Array<ArrayB
       break;
     }
     case 'scatter':
-      // Debris arrives from the opposite side, returning gradually to
-      // full bandwidth after a short near-deaf interval.
-      for (let i = 0; i < 32; i++) {
-        const when = 0.69 + 2.67 * random() ** 1.42;
-        const size = (0.36 / when) * (0.42 + random());
-        slab(when, size, 0.82 + 1.44 * random());
-        if (when > 1.32) fragment(when + 0.017, size * 0.87, 0.74 + 1.53 * random());
-      }
+      // Debris comes down on the opposite side and thins out as it settles.
+      lay('rescue.debris', 0.69);
+      lay('rescue.debris', 1.34, 0.5, 1.21);
+      lay('rescue.debris', 2.15, 0.28, 0.87);
       breath(2.43, 1.04, 0.78);
       break;
     case 'aid':
       // Loose fragments keep settling in the breach while the player helps Hale.
       air(0, 8.6, 0.0049, 408, 0.89, 0.005, 0);
-      for (const when of [0.42, 0.74, 4.37, 6.2]) fragment(when, 0.11 + 0.1 * random(), 1.21 + random());
+      for (const when of [0.42, 4.37, 6.2]) lay('rescue.debris', when, 0.05 + 0.05 * random(), 1.1 + 0.4 * random());
       break;
     case 'revive':
       // A glove catching the fabric, then the quieter drag of the sleeve.

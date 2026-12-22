@@ -139,6 +139,21 @@
     "mono": true,
     "gain": 5.7
   },
+  "freesound/court.hold": {
+    "freesound": 443955,
+    "name": "open-buildup.wav",
+    "author": "anational",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/anational/sounds/443955/",
+    "cut": [
+      0.1,
+      1.3
+    ],
+    "mono": true,
+    "gain": -6.9,
+    "fade": 0.1
+  },
   "freesound/court.refuse": {
     "freesound": 581604,
     "name": "Beep error 2",
@@ -279,6 +294,20 @@
     "mono": true,
     "gain": -12.5
   },
+  "freesound/fight.low": {
+    "freesound": 688735,
+    "name": "Heartbeat 97 BPM",
+    "author": "Cloud-10",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Cloud-10/sounds/688735/",
+    "cut": [
+      0,
+      0.6
+    ],
+    "mono": true,
+    "gain": -13.1
+  },
   "freesound/fight.near": {
     "freesound": 789222,
     "name": "Fly-by whiz SFX (subsonic)",
@@ -335,6 +364,34 @@
     "mono": true,
     "gain": -15.2
   },
+  "freesound/foe.huskStep": {
+    "freesound": 816018,
+    "name": "Footsteps w Clothes Loop",
+    "author": "qubodup",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/qubodup/sounds/816018/",
+    "cut": [
+      0.68,
+      0.28
+    ],
+    "mono": true,
+    "gain": 3.3
+  },
+  "freesound/foe.skitterRun": {
+    "freesound": 431535,
+    "name": "ACRYLIC NAILS TAPPING-St.R.wav",
+    "author": "AnnaFalzzzz",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/AnnaFalzzzz/sounds/431535/",
+    "cut": [
+      0.93,
+      0.62
+    ],
+    "mono": true,
+    "gain": 9.7
+  },
   "freesound/glass": {
     "freesound": 560768,
     "name": "Breaking Glass 3",
@@ -363,6 +420,22 @@
     "mono": true,
     "gain": 20.7
   },
+  "freesound/heal": {
+    "freesound": 841989,
+    "name": "Sing bowl ring",
+    "author": "Tpkmusic",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Tpkmusic/sounds/841989/",
+    "cut": [
+      0.36,
+      0.7
+    ],
+    "mono": true,
+    "pace": 0.3,
+    "gain": 14.9,
+    "fade": 1.2
+  },
   "freesound/hull.blindTap": {
     "freesound": 410362,
     "name": "Metal Knocking",
@@ -376,6 +449,21 @@
     ],
     "mono": true,
     "gain": 10.0
+  },
+  "freesound/hull.doorBreak": {
+    "freesound": 637509,
+    "name": "dumpster garbage bin lid heavy open thud1.flac",
+    "author": "kyles",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/kyles/sounds/637509/",
+    "cut": [
+      1.48,
+      1.0
+    ],
+    "mono": true,
+    "gain": 1.6,
+    "fade": 0.3
   },
   "freesound/hull.doorHit1": {
     "freesound": 638613,
@@ -825,6 +913,21 @@
     ],
     "mono": true,
     "loop": 1
+  },
+  "freesound/rescue.debris": {
+    "freesound": 462162,
+    "name": "Rubble shifting.wav",
+    "author": "Briarheart02",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Briarheart02/sounds/462162/",
+    "cut": [
+      0.9,
+      1.8
+    ],
+    "mono": true,
+    "gain": -12.0,
+    "fade": 0.5
   },
   "freesound/rock": {
     "freesound": 567250,

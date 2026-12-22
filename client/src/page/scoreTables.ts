@@ -7,6 +7,8 @@ export const FLOORS: Readonly<Record<string, number>> = {
   fragDraw: 0.32, fragRelease: 0.32, fragHit: 0.068, fragBurst: 0.063, beaconDraw: 0.38, throw: 0.36, beaconLock: 0.46,
   beaconDrop: 0.44, awakening: 4.08, step: 0.16, click: 0.04, hit: 0.11, crack: 0.08, skitter: 0.37, down: 0.26,
   boot: 0.16, landing: 0.16, cloth: 0.12, scrape: 0.26,
+  'court.step': 0.16, 'court.ward': 1, 'fight.near': 0.09, 'fight.low': 0.5, 'loot.land': 0.07,
+  'foe.soldierStep': 0.07, 'foe.huskStep': 0.09, 'foe.skitterRun': 0.24, 'foe.bulwarkStep': 0.3,
   husk: 0.5, roar: 1.75, gate: 0.4, comm: 0.22, buzz: 0.6, alarm: 0.7, weak: 0.18, convoy: 4,
   skitterDown: 0.14, flesh: 0.065, ricochet: 0.066, equip: 0.12, clear: 0.75, trauma: 3.8, rise: 3.9, lock: 1.1,
   tag1: 0.28, tag2: 0.28, tag3: 0.28, dash: 0.26, supply: 0.34, rupture: 0.055, bwHit: 0.064, bwSlam: 0.41,
@@ -21,6 +23,8 @@ export const VARIATION: Readonly<Record<string, number>> = {
   beam: 0.027, gatling: 0.067, blast: 0.12, skitterDown: 0.096, ricochet: 0.115, flesh: 0.137, equip: 0.04,
   rupture: 0.041, dash: 0.053, bwHit: 0.042,
   boot: 0.025, landing: 0.027, cloth: 0.032, scrape: 0.022,
+  'court.step': 0.075, 'move.crouch': 0.06, 'fight.near': 0.12, 'loot.land': 0.08,
+  'foe.soldierStep': 0.1, 'foe.huskStep': 0.12, 'foe.skitterRun': 0.12, 'foe.bulwarkStep': 0.05,
   bladeImpactCrimson: 0.16, bladeImpactJovian: 0.16, bladeImpactSaturnian: 0.16, bladeImpactDorset: 0.16,
 };
 /** The effects that lift the combat percussion, or the battle loop while that is missing. */
@@ -92,6 +96,17 @@ export const LANDING_LEVEL = 0.2;
 export const FIGHT_LEVEL = 1.5;
 export const RELOAD_LEVEL = 3;
 export const EFFECTS_LIFT = 1.29;
+/** The shares of the sounds that had none before the owner's picks: each stands under what it goes with, a step as
+ *  quiet as the player's own, the menus' under their click, and only the Bulwark's tread and the player's fall as
+ *  loud as a fight. An enemy's is its level beside the player, before its distance. */
+// prettier-ignore
+export const MOMENT_LEVEL: Readonly<Record<string, number>> = {
+  'court.step': STEP_LEVEL, 'court.hold': 0.35, 'court.ward': 0.5, 'court.buy': 0.6, 'court.refuse': 0.4,
+  'menu.move': 0.16, 'menu.open': 0.4, 'menu.close': 0.4, 'menu.wear': 0.4,
+  'move.crouch': 0.25, 'loot.land': 0.5,
+  'fight.near': 0.9, 'fight.low': 0.7, 'fight.defeat': FIGHT_LEVEL, 'fight.pick': 0.4, 'fight.ready': 0.5,
+  'foe.soldierStep': STEP_LEVEL, 'foe.huskStep': 0.4, 'foe.skitterRun': 0.4, 'foe.bulwarkStep': FIGHT_LEVEL,
+};
 /** The owner's turn-downs in the v3 mix (its `Saved trim (dB)`) that still hold under the rule, by take: the sounds
  *  around a fight the owner set 9 dB or more under their recordings, which the rule would otherwise lift as loud as a
  *  shot. The guns' shots lose theirs, which had put them under the footsteps, and a reload takes none. */
@@ -117,6 +132,8 @@ export const RANK: Readonly<Record<string, number>> = {
   transmat: 8, strafe: 8, comm: 5, lock: 6, roar: 4, trauma: 6, convoy: 5, deploy: 5, dash: 3, clear: 5, gate: 6,
   hit: 2, gun: 2, plasma: 2, auto: 2, beam: 2, gatling: 2, rupture: 4, throw: 4,
   boot: 1, cloth: 1, landing: 2, scrape: 2,
+  'court.hold': 4, 'court.ward': 4, 'fight.near': 2, 'fight.low': 4, 'fight.defeat': 8, 'fight.pick': 4,
+  'fight.ready': 4, 'loot.land': 1, 'foe.bulwarkStep': 4,
   hullFlex: 3, blindTap: 3, looseGlass: 3, hatchDrag: 3, wireSnap: 3, nestRustle: 3,
   ductLeft: 4, ductRight: 4, ventWest: 5, ventEast: 5,
   doorHit1: 5, doorHit2: 5, doorHit3: 5, doorHit4: 5, doorHit5: 6, doorBreak: 7, doorRush: 6,
@@ -144,6 +161,9 @@ export class Contacts {
     if (name === 'dorsetReload') return ['orbit.reloadDorset', 0];
     // Shared contacts use direct bank IDs.
     if (name === 'boot' || name === 'landing' || name === 'cloth' || name === 'scrape') return [name, 0];
+    if (name === 'foe.soldierStep') return [space === 'flats' ? 'orbit.dust' : 'orbit.metal', 0];
+    if (name === 'court.step') return [name, this.feet++ % 2 ? 0.16 : -0.16];
+    if (name.includes('.')) return [name, 0];
     if (name === 'step') return [space === 'flats' ? 'orbit.dust' : 'orbit.metal', this.feet++ % 2 ? 0.16 : -0.16];
     return [name === 'magout' ? name : 'orbit.' + name, 0];
   }

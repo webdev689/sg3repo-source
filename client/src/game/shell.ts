@@ -17,6 +17,7 @@ import type { Choice, Menu, Prefs, SkipLabel } from '../platform/messages.ts';
 import type { LookPart, MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
 import { canDress, canOperate, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
 import { FallTrack } from './fallTrack.ts';
+import { MomentTrack } from './momentTrack.ts';
 import { RescueTrack } from './rescueTrack.ts';
 import { SurveyTrack } from './surveyTrack.ts';
 import { PantherTrack } from './pantherTrack.ts';
@@ -33,6 +34,7 @@ export class Shell {
   private dialogue = new OrbitDialogue();
   private music = new ThreatMusic();
   private readonly falls = new FallTrack();
+  private readonly moments = new MomentTrack();
   private readonly rescue = new RescueTrack((cue) => this.out.score(cue));
   private readonly survey = new SurveyTrack((command) => this.out.score(command));
   private readonly panthers = new PantherTrack((cue) => this.out.score(cue));
@@ -177,6 +179,7 @@ export class Shell {
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
     this.falls.follow(this.run, (cue) => this.out.score({ kind: 'aftermath', cue }));
+    this.moments.follow(this.run, (voice, pan, gain) => this.out.score({ kind: 'fx', voice, pan, gain }));
     this.survey.follow(this.run, this.prefs.steady);
     this.panthers.follow(this.run);
     this.rescue.follow(this.run);

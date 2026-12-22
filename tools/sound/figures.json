@@ -1,5 +1,5 @@
 {
-  "fingerprint": "a133541c",
+  "fingerprint": "28590f32",
   "art": [
     "audio-v3/cave",
     "audio-v3/effects",
@@ -31,10 +31,23 @@
     "freesound/body.knee",
     "freesound/boost",
     "freesound/confirm",
+    "freesound/court.hold",
+    "freesound/court.step",
+    "freesound/court.ward",
     "freesound/damage",
     "freesound/door",
+    "freesound/fight.defeat",
+    "freesound/fight.low",
+    "freesound/fight.near",
+    "freesound/fight.pick",
+    "freesound/fight.ready",
+    "freesound/foe.bulwarkStep",
+    "freesound/foe.huskStep",
+    "freesound/foe.skitterRun",
     "freesound/gritstep",
+    "freesound/heal",
     "freesound/hull.blindTap",
+    "freesound/hull.doorBreak",
     "freesound/hull.doorHit1",
     "freesound/hull.doorHit2",
     "freesound/hull.doorHit3",
@@ -50,6 +63,8 @@
     "freesound/hull.ventWest",
     "freesound/hum",
     "freesound/landing",
+    "freesound/loot.land",
+    "freesound/move.crouch",
     "freesound/rack",
     "freesound/reload.bolt",
     "freesound/reload.brass",
@@ -59,6 +74,7 @@
     "freesound/rescue.arc",
     "freesound/rescue.blast",
     "freesound/rescue.cable",
+    "freesound/rescue.debris",
     "freesound/scrape",
     "freesound/shot.Breacher",
     "freesound/shot.Longwatch",
@@ -69,7 +85,6 @@
     "freesound/throw",
     "mission/arms/cues",
     "opening/score",
-    "studio/hull.doorBreak",
     "studio/hull.nestRustle",
     "studio/hull.wireSnap",
     "studio/index",
@@ -180,6 +195,14 @@
         -25.6, -30.5, -28.8, -30.5
       ]
     },
+    "brink": {
+      "peak": -10.5,
+      "rms": -26.8,
+      "curve": [
+        -32.7, -29.9, -30, -26, -25.4, -25.4, -25.5, -25.3, -28.5, -25.8, -25.5, -26.5, -26.1, -26.4, -29.8, -24.2,
+        -28.6, -31.2
+      ]
+    },
     "ambush": {
       "peak": -10.6,
       "rms": -28.6,
@@ -210,10 +233,10 @@
     },
     "rescue": {
       "peak": -1.5,
-      "rms": -29,
+      "rms": -28.8,
       "curve": [
         -42.7, -39.1, -38.6, -38.7, -38.8, -38.2, -38.1, -37.8, -30.7, -29.1, -32, -29.9, -33.7, -32.6, -29.9, -35.4,
-        -30, -31, -16.7, -23.2, -35.4, -40.3, -39.4, -37.6, -37.1, -35.9, -37.1, -38.4, -39
+        -30, -31, -16.8, -22.1, -33.1, -38.2, -39.4, -37.5, -37.1, -35.9, -37, -38.4, -38.9
       ]
     },
     "bulwark": {
@@ -358,8 +381,8 @@
         "loudest": -22.4
       },
       "doorBreak": {
-        "peak": -15.3,
-        "loudest": -23.9
+        "peak": -14.3,
+        "loudest": -25.2
       },
       "doorHit1": {
         "peak": -14.7,
@@ -454,8 +477,8 @@
         "loudest": -23.6
       },
       "heal": {
-        "peak": -14.3,
-        "loudest": -21.6
+        "peak": -13,
+        "loudest": -21.4
       },
       "hit": {
         "peak": -17.1,
@@ -542,8 +565,8 @@
         "loudest": -41
       },
       "supply": {
-        "peak": -13.6,
-        "loudest": -21
+        "peak": -12.4,
+        "loudest": -20.8
       },
       "tag1": {
         "peak": -17.7,
@@ -584,6 +607,62 @@
       "wireSnap": {
         "peak": -14.2,
         "loudest": -23.3
+      },
+      "court.hold": {
+        "peak": -28.9,
+        "loudest": -35.3
+      },
+      "court.step": {
+        "peak": -28.6,
+        "loudest": -43.8
+      },
+      "court.ward": {
+        "peak": -31.2,
+        "loudest": -35.9
+      },
+      "fight.defeat": {
+        "peak": -15.5,
+        "loudest": -22.1
+      },
+      "fight.low": {
+        "peak": -24.6,
+        "loudest": -29.1
+      },
+      "fight.near": {
+        "peak": -18.4,
+        "loudest": -28.7
+      },
+      "fight.pick": {
+        "peak": -28.3,
+        "loudest": -40.2
+      },
+      "fight.ready": {
+        "peak": -24.6,
+        "loudest": -31.2
+      },
+      "foe.bulwarkStep": {
+        "peak": -14.8,
+        "loudest": -22.5
+      },
+      "foe.huskStep": {
+        "peak": -23.7,
+        "loudest": -39.3
+      },
+      "foe.skitterRun": {
+        "peak": -19.1,
+        "loudest": -38.9
+      },
+      "foe.soldierStep": {
+        "peak": -30.1,
+        "loudest": -41
+      },
+      "loot.land": {
+        "peak": -18.7,
+        "loudest": -35
+      },
+      "move.crouch": {
+        "peak": -26.2,
+        "loudest": -40.8
       }
     }
   }
