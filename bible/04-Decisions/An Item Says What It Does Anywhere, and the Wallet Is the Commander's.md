@@ -15,7 +15,7 @@ striped pressure seal to breach it.", came from ChatGPT's builds.
 ## What it settles
 
 - An item's description in the field pack says what it does in any mission, never a hint for one. The
-  Fragmentation grenade reads "Throw to damage enemies and destroy the environment."
+  Frag grenade reads "Throw to damage enemies and destroy the environment."
 - Environments will be entirely destroyable.
 - The wallet shows on the Commander tab alone. The Starfarer tab carries no wallet, and what a Starfarer carries shows
   in the field pack.

@@ -52,7 +52,7 @@ export function equipment(run: State, file: File) {
 function movement(run: StripState, file: File) {
   const m = run.p.motion;
   if (!m || run.note || run.aim > 0.5) return '';
-  if (m.ledge > 0) return m.ledge > 1.35 ? 'CLIMB' : 'MANTLE';
+  if (m.ledge > 0) return 'CLIMB';
   if ((m.kind === 'jump' || m.kind === 'fall') && file.boostPack && !run.p.tired && m.charge === 1 && run.p.stam >= 14)
     return 'BOOST';
   return '';

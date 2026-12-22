@@ -50,7 +50,7 @@ export function intakeGuide({ step, rack, p, frags, action, frag }: Intake, touc
         ...rack.supply,
         order: 'Clear the passage',
         label: 'Emergency case',
-        detail: 'Fragmentation grenade',
+        detail: 'Frag grenade',
         action: 'Walk up to the emergency case.',
         hint: 'The hatch is buckled shut.',
       };
