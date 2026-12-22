@@ -109,7 +109,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   drawFieldArms(state, orbitalWrist);
   feedback();
   const mode = touchMode ? 'touch' : padMode ? 'pad' : 'keys';
-  drawGear(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen);
+  drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen);
   traversalHud();
   supportHud(orbitalsOpen, orbitalWrist);
   const interact = padMode ? 'A' : 'E';
