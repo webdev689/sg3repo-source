@@ -260,6 +260,7 @@ impl Run {
         out.number("act", self.act);
         out.text("action", self.action.name());
         self.blade.write(out, self.t);
+        self.write_utility(out);
         out.flag("paused", self.paused);
         out.flag("dead", self.dead);
         out.open("ammo", "{");

@@ -53,6 +53,7 @@ test('stock pages distinguish inspection, purchase, insufficient funds and owned
   assert.match(supply, /id="sfItemCard"/);
   assert.match(supply, /Pickup range/);
   assert.match(supply, /By grade/);
+  assert.match(supply, /Common 25% · Uncommon 50% · Rare 75%/);
   assert.doesNotMatch(supply, /Blast radius|Max healing|sfGunCard/);
   assert.doesNotMatch(supply, /Refresh/);
 });

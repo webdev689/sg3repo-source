@@ -91,6 +91,9 @@ pub struct Run {
     pub used: [Option<f64>; 11],
     pub repair: f64,
     pub amount: Option<f64>,
+    /// The Medpatch in hand, and when the last one healed.
+    pub patch: Option<crate::utilities::PatchUse>,
+    pub patched: f64,
     pub chain: u32,
     pub last_kill: f64,
     pub frag: Option<Frag>,
@@ -198,6 +201,8 @@ impl Run {
             used: [None; 11],
             repair: -5.0,
             amount: None,
+            patch: None,
+            patched: -5.0,
             chain: 0,
             last_kill: -5.0,
             frag: None,

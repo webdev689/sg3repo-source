@@ -1,6 +1,7 @@
 // Receipts are a short, bounded part of the simulation snapshot. Drawing the same frame twice,
 // pausing or opening the map cannot grant an item or replay an acquisition.
 import { lootColor, lootDies, lootName, lootTier, type LootKind } from '../../platform/loot.ts';
+import { supplyTier } from '../../platform/supplyGrades.ts';
 import type { Receipt } from '../loot.ts';
 import { projection, unitOrigin } from '../wrist.ts';
 import type { Ctx } from './frame.ts';
@@ -101,7 +102,7 @@ function rowPaint(ctx: Ctx, item: Receipt, touch: boolean, flash: number) {
   ctx.fillRect(0, 0, width, h);
   const light = ctx.createLinearGradient(0, 0, 0, h);
   light.addColorStop(0, color + '08');
-  light.addColorStop(1, color + (item.tier >= 3 ? '70' : '42'));
+  light.addColorStop(1, color + '42');
   ctx.fillStyle = light;
   ctx.fillRect(icon, 0, h, h);
   ctx.fillStyle = color;
@@ -118,10 +119,11 @@ function rowPaint(ctx: Ctx, item: Receipt, touch: boolean, flash: number) {
     ctx.textAlign = 'right';
     caption(ctx, entered, touch ? width - 7 : label - 36, h * 0.5 + 4.5, 12 + flash, brass, true);
   } else {
-    const tier = lootTier(item.tier).toUpperCase();
+    const grade = supplyTier(item.tier);
+    const tier = lootTier(grade).toUpperCase();
     caption(ctx, tier, label, 10, 8.5, color);
     caption(ctx, lootName(item), label, h - 3, 12.5, paper, true);
-    for (let k = 0; k <= item.tier; k++) {
+    for (let k = 0; k <= grade; k++) {
       const shift = tier.length * 5.1 + 6 + 4 * k;
       ctx.fillStyle = color;
       ctx.fillRect(label + (touch ? shift : -shift - 2), 4, 2, 6);

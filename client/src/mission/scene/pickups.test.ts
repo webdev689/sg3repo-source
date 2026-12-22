@@ -90,15 +90,19 @@ test('a fresh credit amount replaces a fading chain without re-entering or addin
   assert.equal(motion(4.9, false, true).alpha, 0);
 });
 
-test('inventory and pickup silhouettes share the rarity palette and identify all five grades in text', () => {
+test('Medpatches use the first three colours while other loot retains five grade names', () => {
   const colors = new Set<string>();
   for (const [tier, name] of ['Common', 'Uncommon', 'Rare', 'Legendary', 'Isotope'].entries()) {
     const entry = { ...gear, tier };
     assert.equal(lootTier(tier), name);
-    assert.ok(lootIcon(entry).includes(lootColor(entry)));
+    // The band and notches are baked into the three inventory cells.
+    assert.ok(lootIcon(entry).includes(`viewBox="${96 * Math.min(2, tier)} 0 96 96"`));
+    assert.equal(lootColor(entry), ['#e1e7e4', '#92d69b', '#82c7ff'][Math.min(2, tier)]);
     colors.add(lootColor(entry));
   }
-  assert.equal(colors.size, 5);
+  assert.equal(colors.size, 3);
+  assert.equal(lootIcon({ ...gear, tier: 3 }), lootIcon(gear));
+  assert.equal(lootIcon({ ...gear, tier: 4 }), lootIcon(gear));
   assert.equal(lootName(first), 'Credits');
   assert.equal(lootName(gear), 'Medpatch');
   assert.equal(lootColor(first), lootColor({ ...first, tier: 4 }));

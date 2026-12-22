@@ -64,6 +64,9 @@ fn only_successful_extraction_deposits_the_haul_and_boarding_does_not_repeat_it(
     assert_eq!(run.step, Step::Meeting);
     assert_eq!(run.saved, Some(run.profile.clone()));
     assert_eq!(run.profile.haul, Haul { bank, ..Haul::default() });
+    // Older files can still own Medpatches in all five acquisition bins.
+    let restored = normalize(&parse(&run.profile.json()).unwrap()).unwrap();
+    assert_eq!(restored.haul.bank.medkit, [1, 2, 3, 4, 5]);
     run.command(Command::Skip);
     run.act(&Act::BoardVessel);
     assert_eq!(run.step, Step::Orbit);

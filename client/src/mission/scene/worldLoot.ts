@@ -2,6 +2,7 @@
 // lifetime. Its light uses the same depth buffer as the object and never takes the
 // world's only point light away from a muzzle flash, explosion or orbital strike.
 import { lootColor, type FieldDrop } from '../loot.ts';
+import { supplyTier } from '../../platform/supplyGrades.ts';
 import type { G, Point } from '../render/g.ts';
 
 // The room lets a pilot collect at 0.55 s. Both impacts fit in that window.
@@ -141,7 +142,7 @@ function hardware(g: G, pose: Pose, drop: FieldDrop, color: string, detail: bool
         box(side * 16.4, 14, 0, 2.8, 21, 8.2, '#5b7970');
         box(side * 16.45, 14, 0, 2.9, 5, 8.5, color);
         mark(-10, 4, side * 4, 20, 20, '#1a3334');
-        for (let k = 0; k <= drop.tier; k++) mark(side * 11.7 - 1.2, 5 + k * 3.3, d, 2.4, 1.9, color);
+        for (let k = 0; k <= supplyTier(drop.tier); k++) mark(side * 11.7 - 1.2, 5 + k * 3.3, d, 2.4, 1.9, color);
         for (let k = 0; k < 5; k++) mark(side * -12.6 - 0.85, 17 + k * 1.35, d, 1.7, 0.65, trim);
         mark(-14, 1, side * 3.16, 28, 0.8, trim);
       }
@@ -172,7 +173,7 @@ function distant(g: G, pose: Pose, drop: FieldDrop, color: string) {
       break;
   }
 }
-const beams = [1.4, 1.8, 2.3, 3.15, 4.5];
+const beams = [1.4, 1.8, 2.3] as const;
 type Surface = (x: number, z: number) => number;
 
 // Grounded contact shadow and expanding broken tread. On an incline the
@@ -249,7 +250,7 @@ export function drawFieldLoot(g: G, drops: readonly FieldDrop[], t: number, stea
   for (const drop of drops) {
     if (t < drop.born) continue;
     const pose = lootPose(drop, t, steady);
-    const height = drop.kind === 'credits' || drop.kind === 'alloy' ? 0.6 : (beams[drop.tier] ?? beams[0]!);
+    const height = drop.kind === 'credits' || drop.kind === 'alloy' ? 0.6 : beams[supplyTier(drop.tier)];
     const half = (height + ridge[drop.kind]) * 0.5;
     const screen = g.project(pose.x, pose.y + half, pose.z);
     const radius = half + 0.88;

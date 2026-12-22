@@ -85,7 +85,7 @@ fn one_bulwark_gives_resources_and_an_optional_kit_in_one_save() {
     if let Some(kit) = drops.get(2) {
         assert_eq!(kit.item.kind, Kind::Medkit);
         assert_eq!(kit.item.count, 1);
-        assert!(kit.item.tier <= 4);
+        assert!(kit.item.tier <= 2);
         assert!(kit.at[0] > drops[0].at[0]);
     }
     let [x, _, z] = drops[0].at;

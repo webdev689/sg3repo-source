@@ -91,7 +91,12 @@ impl Run {
             return;
         }
         self.advance_blade(held);
-        if !self.blade.active() && (held.fire || self.armory_due()) && !self.player.motion.climbing() {
+        self.advance_patch();
+        if !self.blade.active()
+            && self.patch.is_none()
+            && (held.fire || self.armory_due())
+            && !self.player.motion.climbing()
+        {
             self.shoot();
         }
         self.advance_corridor(dt);
@@ -177,7 +182,8 @@ impl Run {
         }
         self.sprint = run;
         if !(self.action == Action::Fire && self.act < interval) {
-            let busy = matches!(self.action, Action::Reload | Action::Equip | Action::Throw | Action::Frag);
+            let busy = matches!(self.action, Action::Reload | Action::Equip | Action::Throw | Action::Frag)
+                || self.patch.is_some();
             let raised = if aiming && self.gun.is_some() && !busy && !me.motion.climbing() { 1.0 } else { 0.0 };
             self.aim = mix(self.aim, raised, 1.0 - libm::exp(-dt * 17.0));
         }
