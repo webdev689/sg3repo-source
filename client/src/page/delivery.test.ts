@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { caption, resolveFx, timeline } from '../platform/directions.ts';
-import { dialogueTakes } from '../platform/dialogueTakes.ts';
+import { RECORDED } from '../platform/soundSheet.ts';
 import type { BlurbLine } from '../platform/messages.ts';
 import { blurbSamples, speechRate } from './blurbVoice.ts';
 import { dialogueVoice } from './delivery.ts';
@@ -61,7 +61,7 @@ test('the layered interruption is staggered and the whole timeline fits a short 
       ['scream', 0.18],
     ],
   );
-  assert.equal(cue.span, 0.18 + dialogueTakes.scream.seconds);
+  assert.equal(cue.span, 0.18 + RECORDED.scream.seconds);
   for (const duration of [0.8, 1.7, 4.6]) {
     const parts = timeline(script, 'Four', duration);
     assert.equal(parts.length, 2);

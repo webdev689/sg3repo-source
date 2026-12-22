@@ -1,6 +1,7 @@
 // Mixer connections, limiting and phase-preserving transitions shared by music and effects.
 import type { MixLevels } from '../platform/messages.ts';
 import type { Sample } from './audioBank.ts';
+import { MUSIC } from '../platform/soundSheet.ts';
 import { ECHOES } from './scoreTables.ts';
 
 /** A sound playing through a gain of its own: a cue's loop, a room's, or an effect, which `effect` names. */
@@ -317,10 +318,10 @@ export class SpeechFocus {
 
 /** Lift the active loop or its percussion layer at a combat transient. */
 export function surge(current: string, track: Loop | null, intensity: Loop | null, t: number): void {
-  if (current === 'pumps') return;
+  if (!MUSIC[current]?.fight) return;
   if (!intensity) {
     // A battle loop whose percussion is missing or still loading: lift the whole loop.
-    if (!track || !['hunt', 'siege', 'bulwark'].includes(current)) return;
+    if (!track) return;
     const { gain, base } = track;
     gain.gain.cancelScheduledValues(t);
     gain.gain.setTargetAtTime(base * 1.18, t, 0.115);

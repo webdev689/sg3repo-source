@@ -26,7 +26,7 @@ export function playSurvey(
     if (!sample || (offset ?? 0) >= sample.buffer.duration) continue;
     const effect = (offset === undefined ? 'survey.' : moving) + id;
     const speed = sample.rate * rate;
-    const value = effectGain(id, sample, true) * level;
+    const value = effectGain('survey', sample) * level;
     if (offset !== undefined) {
       const voice = Array.from(active.values()).find((voice) => voice.effect === effect);
       if (voice) {

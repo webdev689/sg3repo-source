@@ -5,7 +5,7 @@ import { flickerSounds } from './flickerSound.ts';
 import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
 import { ART, fetchArt, type ArtName } from '../platform/art.ts';
-import { TURNED_DOWN } from './scoreTables.ts';
+import { SOUNDS } from '../platform/soundSheet.ts';
 
 export type LoadAudio = (name: ArtName) => Promise<ArrayBuffer>;
 export async function fetchAudio(name: ArtName): Promise<ArrayBuffer> {
@@ -77,8 +77,19 @@ export interface Sample {
 /** The flight over Raum's room: the open air the owner picked for it alone, in the place of the studio's loop. */
 export const SURVEY_ROOM = 'survey.room';
 const OUTDOORS = 'orbit.room.flats';
-/** The moments the game tells the score of that no rule sends a sound for. */
-export const MOMENT = /^(?:court\.(?:hold|step|ward)$|(?:fight|foe|loot|move)\.)/;
+/** The recordings the sheet's sounds play. One the owner picked on Freesound is a file of its own. */
+const RECORDINGS: ReadonlySet<string> = new Set(Object.values(SOUNDS).flatMap(({ recording }) => recording ?? []));
+const pickOf = (id: string) => 'freesound/' + id;
+const picked = (id: string) => RECORDINGS.has(id) && Object.hasOwn(ART, pickOf(id));
+/** The first sounds a run needs, whose recordings are readied before the long collapses, which would otherwise hold the
+ *  decoders ahead of the first footfall; and what the flight over Raum passes, by its names in the mix. */
+const FIRST = ['flyby', 'click', 'comm', 'convoy', 'step', 'rise', 'equip', 'buzz', 'auto', 'plasma', 'beam', 'gun'];
+// prettier-ignore
+const PASSED = [
+  'orbit.convoy', 'panther.drive', 'panther.tyres', 'orbit.plasma', 'orbit.auto', 'orbit.blast', 'hull.wireSnap',
+];
+/** The menus' sounds play on their own context (`panelSound.ts`), and a Flicker's come in one sheet as it nears. */
+const ELSEWHERE = /^(?:menu\.|court\.(?:buy|refuse)$|orbit\.flicker)/;
 /** The Iron Vow's own theme, composed as the game is deployed (tools/stargrim/derive_vessel.py). */
 const VESSEL = 'orbit.score.vessel.0';
 const INDEXES = { 'audio-v3/index': 3, 'studio/index': 15 } as const;
@@ -165,13 +176,13 @@ export class AudioBank {
     const slot = mix.slots[route.slot];
     if (!slot || !Object.hasOwn(mix.slots, route.slot)) throw Error(`Unknown audio slot ${route.slot}`);
     // The owner's Freesound pick for a slot plays in its take's place, cut to the take's loudness.
-    const pick = 'freesound/' + (named === id ? route.slot : named);
-    const picked = Object.hasOwn(ART, pick);
-    const key = picked ? pick : from + ':' + route.slot;
+    const pick = pickOf(named === id ? route.slot : named);
+    const chosen = Object.hasOwn(ART, pick);
+    const key = chosen ? pick : from + ':' + route.slot;
     let pending = this.decoded.get(key);
     if (!pending) {
       pending = retryAudio(async () => {
-        const bytes = await (picked ? this.load(pick as ArtName) : this.bytes(slot, from));
+        const bytes = await (chosen ? this.load(pick as ArtName) : this.bytes(slot, from));
         const pcm = await this.audio.decodeAudioData(bytes);
         return slot.loop ? clockedBuffer(pcm, slot.loop) : pcm;
       }, this.recover).catch((error: unknown) => {
@@ -181,16 +192,12 @@ export class AudioBank {
       this.decoded.set(key, pending);
     }
     // Slot gain already includes the owner's dB adjustment; the music and the loops play by it, a one-shot by the rule
-    // and those of the owner's turn-downs that still hold.
+    // and its level in the sound sheet.
     const own = route.gain ?? 1;
-    const down =
-      from === 'audio-v3/index' && !/^orbit\.(?:reload|bwWindup$)/.test(id) && Object.hasOwn(TURNED_DOWN, route.slot)
-        ? TURNED_DOWN[route.slot]!
-        : 0;
     let sample: Sample = {
       buffer: await pending,
       gain: slot.gain * own,
-      route: own * 10 ** (down / 20),
+      route: own,
       rate: route.rate ?? 1,
     };
     if (id === 'orbit.strafe') {
@@ -266,14 +273,13 @@ export class AudioBank {
         return partial;
       }
     }
-    if (MOMENT.test(id)) return this.own(id, 'freesound/' + id);
+    if (picked(id)) return this.own(id, pickOf(id));
     if (id === VESSEL) return this.own(id, 'music/vessel');
     const [mix, from] = await this.mixOf(id);
     return this.resolve(mix, from, id);
   }
 
-  /** A file of its own the mix has no take or level for: the owner's pick for a moment that had no sound before it,
-   *  or the vessel's theme. */
+  /** A file of its own, which needs no mix: the owner's pick for a sound, or the vessel's theme. */
   private async own(id: string, name: string): Promise<Sample | undefined> {
     if (!Object.hasOwn(ART, name)) return undefined;
     let pending = this.decoded.get(name);
@@ -317,72 +323,32 @@ export class AudioBank {
     // Both manifests can arrive in parallel, with at most five decodes in flight.
     const failed: string[] = [];
     const request = (id: Index) =>
-      this.manifest(id).catch(() => {
-        failed.push(id);
-        return undefined;
-      });
+      this.manifest(id).then(
+        () => true,
+        () => {
+          failed.push(id);
+          return false;
+        },
+      );
     const hull = request('studio/index');
-    const mix = await request('audio-v3/index');
-    const fill = async (source: Mix, from: Index, ids: string[]) => {
-      await Promise.all(
-        Array.from({ length: 5 }, async () => {
-          let id: string | undefined;
-          while ((id = ids.shift())) {
-            try {
-              await this.resolve(source, from, id);
-            } catch {
-              failed.push(id);
-            }
-          }
-        }),
-      );
+    const fill = async (ids: string[], mixed: boolean) => {
+      const wanted = ids.filter((id) => mixed || picked(id));
+      const next = async () => {
+        for (let id = wanted.shift(); id; id = wanted.shift()) {
+          const mine = id;
+          await this.buffer(mine).catch(() => failed.push(mine));
+        }
+      };
+      await Promise.all(Array.from({ length: 5 }, next));
     };
-    if (mix) {
-      // First-frame interactions take priority over all of the long collapse
-      // sounds, which otherwise occupy the decoders ahead of the first footfall.
-      const early = [
-        'orbit.flyby',
-        'orbit.click',
-        'orbit.comm',
-        'orbit.convoy',
-        'panther.drive',
-        'panther.tyres',
-        'orbit.metal',
-        'orbit.rise',
-        'orbit.equip',
-        'orbit.buzz',
-      ];
-      const later = [
-        'orbit.auto',
-        'orbit.plasma',
-        'orbit.beam',
-        'orbit.gun',
-        'magout',
-        'scrape',
-        'landing',
-        'cloth',
-        'boot',
-      ];
-      const oneShots = Object.keys(mix.routes).filter((id) => /^orbit\.[^.]+$/.test(id));
-      const names = [...new Set([...early, ...later, ...oneShots])].filter((id) => routeOf(mix, id));
-      // The longer stitched airstrike is prepared only at the exterior reveal.
-      await fill(
-        mix,
-        'audio-v3/index',
-        names.filter((id) => id !== 'orbit.strafe'),
-      );
-    }
-    const moments = Object.keys(ART).map((name) => name.replace('freesound/', ''));
-    await Promise.all(
-      moments.filter((id) => MOMENT.test(id)).map((id) => this.own(id, 'freesound/' + id).catch(() => failed.push(id))),
+    const first = FIRST.flatMap((name) => SOUNDS[name]?.recording ?? []);
+    const all = [...new Set([...first, ...PASSED, ...RECORDINGS])].filter((id) => !ELSEWHERE.test(id));
+    const contact = (id: string) => id.startsWith('hull.');
+    await fill(
+      all.filter((id) => !contact(id)),
+      await request('audio-v3/index'),
     );
-    const studio = await hull;
-    if (studio)
-      await fill(
-        studio,
-        'studio/index',
-        Object.keys(studio.slots).filter((id) => id.startsWith('hull.')),
-      );
+    await fill(all.filter(contact), await hull);
     if (failed.length) throw Error('Unavailable effects: ' + failed.join(', '));
   }
 }

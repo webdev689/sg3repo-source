@@ -78,7 +78,8 @@ code:
   - client/src/page/delivery.ts
   - client/src/page/dialogueEffects.ts
   - client/src/page/nameVoice.ts
-  - client/src/platform/dialogueTakes.ts
+  - client/src/platform/soundSheet.ts
+  - client/src/platform/sounds.json
   - client/src/platform/directions.ts
   - client/src/game/speechTrack.ts
   - client/src/game/homeRoute.ts
@@ -381,7 +382,7 @@ personal fire and their own support strikes. Service points follow the existing 
     `platform/directions.ts`, `page/delivery.ts`, `game/speechTrack.ts`): each line of Search Four, the recovered tags,
     the archive and the eight debrief outcomes goes to `Score.blurb` as one take with its transcript, so its caption,
     the mouth and its effects keep one clock through a pause, a seek or an interruption; the pause menu keeps the
-    whole text. Its effects are the game's own sounds, cut short (`platform/dialogueTakes.ts`): the v3 mix's, the
+    whole text. Its effects are the game's own sounds, cut short (`platform/sounds.json`): the v3 mix's, the
     owner's Freesound picks in their place, the radio static, the lattice and the two cries among them, and the
     wreck's door hit and breach. The commander says the recruit’s callsign by radio and aboard ship,
     made on the page from English spelling (`page/nameVoice.ts`); one with no Latin letter or digit is said as Four.

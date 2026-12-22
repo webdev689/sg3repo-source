@@ -1,8 +1,9 @@
 // Keep direction sounds off the speech fader. Each hit uses the same audio clock as
 // its words, even if the decoder finishes after the caption starts.
 import { timeline } from '../platform/directions.ts';
-import { dialogueTakes, type Take } from '../platform/dialogueTakes.ts';
+import type { ArtName } from '../platform/art.ts';
 import type { BlurbLine } from '../platform/messages.ts';
+import { gainOf, RECORDED, type Take } from '../platform/soundSheet.ts';
 import { retryAudio, type AudioBank, type LoadAudio } from './audioBank.ts';
 import { BlurbPlayer } from './blurb.ts';
 
@@ -51,11 +52,15 @@ export class DialogueEffects {
   }
 
   private async decode(id: Take): Promise<AudioBuffer> {
-    const take = dialogueTakes[id];
-    if ('file' in take) return retryAudio(async () => this.audio.decodeAudioData(await this.load(take.file)), true);
-    const source = await this.bank.buffer(take.slot);
-    if (!source) throw Error('Missing dialogue take ' + take.slot);
-    return excerpt(this.audio, source.buffer, take.seconds);
+    const { recording, seconds } = RECORDED[id];
+    if (recording.startsWith('dialogue.'))
+      return retryAudio(
+        async () => this.audio.decodeAudioData(await this.load(`freesound/${recording}` as ArtName)),
+        true,
+      );
+    const source = await this.bank.buffer(recording);
+    if (!source) throw Error('Missing dialogue take ' + recording);
+    return excerpt(this.audio, source.buffer, seconds);
   }
 
   private clip(id: Take) {
@@ -90,9 +95,9 @@ export class DialogueEffects {
       const scale = beat.seconds / beat.span;
       for (const hit of beat.hits) {
         const start = when + beat.start + hit.at * scale - offset;
-        const take = dialogueTakes[hit.id];
+        const take = RECORDED[hit.id];
         if (start + take.seconds * scale <= when) continue;
-        const layer = { player: new BlurbPlayer(this.audio, this.bus), level: hit.level * take.gain };
+        const layer = { player: new BlurbPlayer(this.audio, this.bus), level: hit.level * gainOf(take.level) };
         this.layers.add(layer);
         void this.clip(hit.id)
           .then((buffer) => {

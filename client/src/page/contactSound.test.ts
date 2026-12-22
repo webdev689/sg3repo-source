@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ART, type ArtName } from '../platform/art.ts';
-import { MOMENT } from './audioBank.ts';
+import { SOUNDS, soundOf } from '../platform/soundSheet.ts';
 import { CONTACTS, contactPan, isContact } from './contactSound.ts';
 import { testBuffer } from './scoreForTests.ts';
 import { Score } from './score.ts';
-import { DUCK, victim } from './scoreTables.ts';
+import { victim } from './scoreTables.ts';
 import { type Audio, SoundHost } from './sound.ts';
 
 test('every first-contact event has a distinct studio file and can displace a rifle shot', () => {
@@ -18,7 +18,8 @@ test('every first-contact event has a distinct studio file and can displace a ri
     hashes.add(hash);
     assert.equal(victim([['shot', 'auto']], name), 'shot');
     assert.equal(victim([['travel', 'transmat']], name), undefined);
-    assert.ok(DUCK[name]! > 0);
+    assert.ok(soundOf(name).ducks! > 0);
+    assert.equal(soundOf(name).recording, 'hull.' + name);
   }
   assert.equal(hashes.size, 17);
   assert.equal(hashes.size, CONTACTS.length);
@@ -176,13 +177,15 @@ test('cold contacts resolve once, preserve yaw on replay, respect pause and vani
   assert.equal(starts.length, 1);
   assert.equal(starts[0]?.file, 'freesound/hull.ductLeft');
   assert.ok(pans[2]! < pans[1]! && pans[1]! < pans[0]! && pans[0]! < 0);
-  // Signal also preloads both passages. The four contacts and score files remain independent.
+  // Signal also preloads both passages.
   assert.deepEqual(
     files.filter((file) => file.startsWith('v6/')),
     ['v6/signal', 'v6/wreck'],
   );
-  const moments = files.filter((file) => MOMENT.test(file.replace('freesound/', '')));
-  assert.equal(score.state().decoded, 4 + 2 + moments.length);
+  // The piece, its room, both passages, and the owner's picks for the sheet's sounds.
+  const sheet = new Set(Object.values(SOUNDS).map(({ recording }) => 'freesound/' + recording));
+  const picks = files.filter((file) => sheet.has(file));
+  assert.equal(score.state().decoded, 4 + new Set(picks).size);
   host.hidden(true);
   host.run([right, { kind: 'pause', paused: true }]);
   host.hidden(false);

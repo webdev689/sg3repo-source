@@ -60,7 +60,7 @@ export class UtilitySound {
         if (ticket !== this.generation) return;
         // Start and run are contiguous. The two sides of the seam need the same measured gain.
         const level = Math.min(levelOf(start), levelOf(loop));
-        const gain = effectGain(name, { buffer: start, gain: 0.66, level }, true);
+        const gain = effectGain('utility.start', { buffer: start, gain: 1, level });
         const now = Math.max(when, this.audio.currentTime + 0.002);
         const seam = when + start.duration;
         if (now < seam) this.play(start, gain, now, now - when);
@@ -69,7 +69,7 @@ export class UtilitySound {
       }
       const buffer = await this.take(name);
       if (ticket !== this.generation || this.audio.currentTime - when > 0.12) return;
-      const gain = effectGain(name, { buffer, gain: motor ? 0.66 : 1 }, true);
+      const gain = effectGain('utility.' + name, { buffer, gain: 1 });
       const onset = Math.max(when, this.audio.currentTime + 0.002);
       const volume = this.play(buffer, gain, onset);
       if (name === 'stop') {
