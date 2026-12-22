@@ -282,6 +282,11 @@ class RelayPackTests(unittest.TestCase):
                 art.stage_files(subset, Path(folder), target)
                 self.assertEqual(art.check(subset, target), [])
 
+    def test_the_field_utilities_come_from_their_own_pack(self):
+        rows = [row for row in art.table(art.TABLE.read_text()) if row[1].startswith("field-utilities/")]
+        self.assertEqual(len(rows), 17)
+        self.assertFalse(studio_kit.held(rows))
+
     def test_a_fresh_relay_deploy_uses_just_the_requested_sources(self):
         rows = [row for row in art.table(art.TABLE.read_text()) if row[0].startswith(
             ("mission/field/sentry/", "mission/aftermath/"))]
