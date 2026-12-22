@@ -12,6 +12,7 @@ if __package__:
     from . import art, studio_kit
 else:
     import art
+    import derive_film
     import studio_kit
 
 
@@ -322,7 +323,7 @@ class RelayPackTests(unittest.TestCase):
                 art.stage_files(subset, Path(folder), target)
                 self.assertEqual(art.check(subset, target), [])
 
-    def test_the_opening_and_the_title_come_from_the_film_pack_alone(self):
+    def test_the_opening_and_the_title_are_drawn_from_the_opening_kit_alone(self):
         rows = [row for row in art.table(art.TABLE.read_text()) if row[0] in {
             "opening/film", "mission/title/film", "mission/title/poster"}]
         self.assertEqual(len(rows), 3)
@@ -330,15 +331,21 @@ class RelayPackTests(unittest.TestCase):
         files = [(name, path, sha(b"film"), 4) for name, path, *_ in rows]
 
         def stage(folder, packs, _found, _replace):
-            self.assertEqual(set(packs), {"film"})
-            (folder / "film").mkdir(parents=True)
-            for _, path, *_ in files:
-                (folder / path).write_bytes(b"film")
+            self.assertEqual(set(packs), {"opening"})
+            folder.mkdir(parents=True)
 
+        drawn = {Path(path).name: b"film" for _, path, *_ in files}
         with tempfile.TemporaryDirectory() as folder, patch.object(art.intake, "locate"), \
                 patch.object(art.intake, "stage", side_effect=stage), \
+                patch.object(derive_film, "derive", return_value=drawn), \
                 patch.object(studio_kit, "cached", side_effect=AssertionError("Unexpected studio request")):
             art.stage_files(files, Path(folder), Path(folder) / "published")
+
+    def test_the_wordmark_is_enlarged_with_its_alpha_and_no_edge_towards_black(self):
+        # One clear pixel and one gold one, enlarged by a stand-in that leaves a picture as it is.
+        strip = bytes((0, 0, 0, 0, 200, 150, 50, 255))
+        grown = derive_film.larger(strip, lambda *_, input: input)
+        self.assertEqual(bytes(grown), bytes((8, 8, 17, 0, 200, 150, 50, 255)))
 
     def test_a_fresh_relay_deploy_uses_just_the_requested_sources(self):
         rows = [row for row in art.table(art.TABLE.read_text()) if row[0].startswith(
