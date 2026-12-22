@@ -17,15 +17,23 @@ import {
   type RecruitPayment,
 } from '../platform/recruitDesk.ts';
 import type { PanelCue } from './panelSound.ts';
+import type { RecruitStore } from '../platform/recruitSave.ts';
 import { drawStarfarer } from './starfarerArt.ts';
 import { inspect } from './inspect.ts';
 import { identityCard } from './starfarerCard.ts';
 import { envoyStyle } from './envoyStyle.ts';
 import { applicants, confirmation, deskTime, envoyStage, greeting, pledgeLabel } from './envoyPanel.ts';
 
+type CrewStorage = () => RecruitStore;
+
 // The physical counter supplies the speaker. Keep the local crew in the page's
 // existing commander store. Opening a visitor's profile never creates a save.
-function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue: PanelCue) => void) {
+function openDesk(
+  data: EnvoyMenu,
+  choose: (action: Choice) => void,
+  sound: (cue: PanelCue) => void,
+  storage: CrewStorage,
+) {
   const faction = factions[data.index]!,
     ward = districts[data.index]!;
   const counter = data.market?.id;
@@ -84,7 +92,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   }
   function load(action?: RecruitAction) {
     return data.localCrew
-      ? recruitDesk(() => localStorage, data.commander, faction, Date.now(), action, data.survivor)
+      ? recruitDesk(storage, data.commander, faction, Date.now(), action, data.survivor)
       : browseRecruitBoard(data.commander, faction);
   }
   function update(message = '') {
@@ -265,7 +273,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     const paired = id === 'armory';
     function read(order?: MarketOrder) {
       return data.localCrew
-        ? marketDesk(() => localStorage, data.commander, id, models, Date.now(), order)
+        ? marketDesk(storage, data.commander, id, models, Date.now(), order)
         : browseMarket(id, models);
     }
     function tickClock() {
@@ -422,7 +430,8 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     },
   };
 }
-export function envoyScreen(choose: (action: Choice) => void, sound: (cue: PanelCue) => void) {
+/** The desks' screen, its crews kept in `storage`, the commander's own. */
+export function envoyScreen(choose: (action: Choice) => void, sound: (cue: PanelCue) => void, storage: CrewStorage) {
   let live: ReturnType<typeof openDesk> | undefined;
   let buttons: readonly boolean[] = [];
   return {
@@ -431,7 +440,7 @@ export function envoyScreen(choose: (action: Choice) => void, sound: (cue: Panel
       was?.dispose();
       live = undefined;
       if (data && (data.market ? shopColors[data.market.id] : districts[data.index]))
-        live = openDesk(data, choose, sound);
+        live = openDesk(data, choose, sound, storage);
       if (live) sound('menu.open');
       else if (was) sound('menu.close');
     },

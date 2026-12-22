@@ -55,10 +55,10 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
   close), a clock, and how a ticket signs in:
   - A socket says hello first, within 5 seconds: the page's protocol, a one-time ticket and the run's settings
     ([[Messages]]). The host redeems the ticket through the accounts' `ForRooms.redeem` for the account
-    ([[Accounts]]), waits for the account's pending keeps, and loads its newest file through
-    `ForRooms.loadSave(account, 'hollow-orbit.3')` (one that fails closes as sign-in not answering, logged); only
-    then does the player join the room with it and the hello's settings, and get the welcome. The 5 seconds cover the
-    sign-in and the load.
+    and its commander's slot ([[Accounts]]), waits for the account's pending keeps, and loads that commander's newest
+    file through `ForRooms.loadSave(account, savedGame(slot))` (one that fails closes as sign-in not answering,
+    logged); only then does the player join the room with it and the hello's settings, and get the welcome. The 5
+    seconds cover the sign-in and the load.
   - Each file the room's run saves is kept with `ForRooms.keepSave`, one account's keeps in order and never in the
     tick; a refused keep is logged and play goes on.
   - One account plays once in a room: a join from another tab closes the older socket.
@@ -121,7 +121,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
   channel ([[The Connection]]). The
   worker hosts one room over it through the same host, with no sign-in, and ticks itself, off the game's frames. Bytes
   on the channel are a socket's messages; a `{ code, reason }` is a close. The worker is handed the file the game's
-  store keeps under `hollow-orbit.3`, and posts each file the room keeps back as `{ kept }`.
+  store keeps for the commander chosen ([[The Commander Slots]]), and posts each file the room keeps back as `{ kept }`.
 - **The shared code** sits in `shared/`, which both sides import and which imports neither
   ([[Shared Code Imports Neither Side]]).
 - **Tests** run the real `room.wasm` on a clock moved by hand: joins with files, inputs and answers, saves kept, the

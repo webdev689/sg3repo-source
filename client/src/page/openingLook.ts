@@ -79,7 +79,7 @@ video{position:absolute;z-index:0;width:1px;height:1px;left:50%;top:50%;pointer-
 #notice{font:14px/1.6 DM,monospace;color:var(--steel);max-width:34em;padding:1.5em}
 .inactive,.inactive #start{cursor:none}
 @media(max-width:500px){#label{font-size:24px}#enter{padding:20px}}
-@media(prefers-reduced-motion:reduce){#hud,#screen.exit{transition-duration:.1s}}
+@media(prefers-reduced-motion:reduce){#hud{transition-duration:.1s}}
 #review{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:12px;bottom:max(12px,env(safe-area-inset-bottom));width:min(680px,90vw);padding:8px 15px 4px;background:rgba(7,10,17,.94);border-top:1px solid #594730;box-sizing:border-box}
 #review header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;letter-spacing:.09em;text-transform:uppercase}
 #scene{color:var(--shell);font:italic 700 16px Barlow,sans-serif}

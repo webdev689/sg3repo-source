@@ -33,6 +33,7 @@ export function play(
   const envoy = envoyScreen(
     (choice) => host.post({ kind: 'choice', choice }),
     (cue) => sound.panel(cue),
+    () => menus.commanderKept(),
   );
   const host: PageHost = new PageHost({
     game,

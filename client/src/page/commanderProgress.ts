@@ -47,6 +47,9 @@ export function commanderExperience(input?: CommanderProgress, paper = false) {
  <div class="sfProgress" role="progressbar" aria-label="Commander experience" aria-valuemin="${first}" aria-valuemax="${max}" ${reading}>${bar}</div></div>`;
 }
 
+/** Where a commander's title is kept. */
+export const titleKey = (owner: string): string => 'stargrim.title.v2.' + encodeURIComponent(owner);
+
 // A local preference never confers ownership. Recheck against the host's list
 // before restoring or displaying a selection, including on a shared device.
 export function titleList(
@@ -56,7 +59,7 @@ export function titleList(
 ): TitleList {
   const ids = [noTitle];
   if (owner && Array.isArray(earned)) for (let id = 0; id < noTitle; id++) if (earned.includes(id)) ids.push(id);
-  const key = 'stargrim.title.v2.' + encodeURIComponent(owner);
+  const key = titleKey(owner);
   let selected = noTitle;
   if (ids.length > 1)
     try {

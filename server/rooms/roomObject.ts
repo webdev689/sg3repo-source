@@ -3,7 +3,7 @@ import room from '../../generated/wasm/room.wasm';
 import { realClock } from '../../shared/rooms/clock.ts';
 import { openRoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { PLACEHOLDER_AWAY_MS, RoomHost, type Saves, type Socket } from '../../shared/rooms/roomHost.ts';
-import { SAVED_GAME } from '../../shared/rooms/roomNames.ts';
+import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { addressOf, networkKey } from '../accounts/address.ts';
 import { roomOf } from './front.ts';
 import type { Env } from './worker.ts';
@@ -26,9 +26,10 @@ export class RoomObject extends DurableObject<Env> {
     const name = roomOf(request.url) ?? '';
     const accounts = this.env.ACCOUNTS;
     const saves: Saves = {
-      load: (account) => accounts.loadSave(account, SAVED_GAME),
-      keep: async (account, file) => {
-        if (!(await accounts.keepSave(account, SAVED_GAME, file))) throw new Error('the accounts refused the file');
+      load: ({ account, slot }) => accounts.loadSave(account, savedGame(slot)),
+      keep: async ({ account, slot }, file) => {
+        if (!(await accounts.keepSave(account, savedGame(slot), file)))
+          throw new Error('the accounts refused the file');
       },
     };
     this.host ??= new RoomHost(openRoomDoor(room), {

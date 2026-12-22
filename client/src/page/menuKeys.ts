@@ -184,6 +184,25 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
   recordFocus(list[stopFrom(i, step, list.length, true)]);
 }
 
+/** The pad's buttons on an inspection `card` open over the pause menu: B or Start closes it; a card of choices walks
+ *  its buttons and presses the one in focus, and any other scrolls. */
+export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolean): void {
+  if (tap(1) || tap(9)) card.close();
+  else if (card.id === 'ccCard' || card.id === 'soCard' || card.querySelector('.sfFitting')) {
+    const buttons = Array.from(card.querySelectorAll<HTMLButtonElement>('button:enabled'));
+    const index = Math.max(
+      0,
+      buttons.findIndex((button) => button === card.ownerDocument.activeElement),
+    );
+    if (tap(0)) buttons[index]?.click();
+    else if (tap(12) || tap(13) || tap(14) || tap(15)) {
+      const step = tap(12) || tap(14) ? -1 : 1;
+      buttons[(index + step + buttons.length) % buttons.length]?.focus();
+    }
+  } else if (tap(0)) card.close();
+  else if (tap(12) || tap(13)) card.scrollTop += card.clientHeight * (tap(12) ? -0.65 : 0.65);
+}
+
 /** The pad's buttons on a menu, each heard as it goes down, never as it is held: `tap(i)` whether button `i` went down
  *  this frame. One stop per field. Whether the pad was used, which shows the record's focus as a pad's. */
 export function menuPad(menu: Panel, tap: (button: number) => boolean): void {

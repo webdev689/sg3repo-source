@@ -3,6 +3,7 @@ type: system
 status: live
 code:
   - client/src/page/opening.ts
+  - client/src/page/opening.test.ts
   - client/src/page/openingClock.ts
   - client/src/page/openingLook.ts
   - client/src/page/openingPicture.ts
@@ -12,7 +13,8 @@ code:
 # The Opening
 
 The Flight from Sol and its looping title, played on the page before the game, as ChatGPT built them (opening kit v8,
-[[Checking the Stargrim Builds]]). Begin starts it with sound; the title's start begins the game.
+[[Checking the Stargrim Builds]]). Begin starts it with sound; the title's start opens the choice of
+commander ([[The Commander Slots]]).
 
 ## How it works
 
@@ -33,7 +35,8 @@ The Flight from Sol and its looping title, played on the page before the game, a
   Its device is the opening's alone, given back when it ends.
 - **From the art** ([[The Art]]): the film (VP9 WebM), the score (Ogg Vorbis) and the player's two fonts, Barlow
   Condensed and DM Mono, with their licences. The film streams by ranges.
-- **Reduced motion.** Where the player asks for it, Begin shows the title still, with its music.
+- **It always plays** ([[The Opening Film Always Plays]]). Begin starts the film from its first frame,
+  where a machine asks for reduced motion too; Skip goes to the title.
 - **Hidden, then shown.** A hidden page pauses the film and the score, and shown again resumes both at the clock's
   place.
 - **As loud as the game's music.** The score plays at 0.38 of its file, at the player's saved volume and music

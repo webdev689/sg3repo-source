@@ -23,6 +23,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   after the transmit ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]), with [[Adaptive Navigation]], [[The Armory and the Honorblade]], the interface UI 01 to
   09, Hale's rescue and the relay battle.
+- **Four commander slots, chosen at the title** ([[The Commander Slots]]), each with its own campaign, crew, title and
+  banner glyph, none shared between accounts. The opening's film always plays
+  ([[The Opening Film Always Plays]]).
 - **The Iron Vow's round bridge, its galaxy map and Sol Court's combat HUD** ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]): the chart opens from the front of the glass table, Tab chooses a destination in the city,
   and pause shows only the tabs a place needs.
@@ -58,6 +61,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's new
   sound, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and riflemen who hold their
   distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
+- The commander screen with a real pad or finger.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the medkit slot and buff
   tiles show but open nothing, and a key held while the chart closes is heard only once pressed again.
 - The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker. The
