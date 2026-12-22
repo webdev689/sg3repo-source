@@ -59,10 +59,10 @@ test('registration asks the browser only once the username passes, then wants ei
   assert.equal(PASSWORD_REFUSED, 'Enter at least eight characters.');
 });
 
-test('registration says the progress is kept on the account, and the password only as a hash', () => {
+test('registration says the progress is kept on the account, and that the password is not', () => {
   assert.match(accountCard(true), /Your progress is saved to your account\./);
   assert.match(accountCard(false), /Progress lasts this session\./);
-  assert.match(accountCard(true), /Your password is kept only as a salted hash\./);
+  assert.match(accountCard(true), /Your password is never stored as you type it\./);
   const signIn = accountCard(true, true);
   assert.match(signIn, /<h1 id="dialogTitle">Sign in<\/h1>/);
   assert.match(signIn, /autocomplete="current-password"/);
@@ -138,9 +138,9 @@ test('Discord is a way in from either form, and says so while it opens', () => {
 
 test('an account Discord keeps is asked a callsign and no password', () => {
   const card = accountCard(true, false, true);
-  assert.match(card, /Choose a callsign/);
+  assert.match(card, /Choose a username/);
   assert.match(card, /id="consent"/);
-  assert.doesNotMatch(card, /id="pass"|id="discord"|salted hash/);
+  assert.doesNotMatch(card, /id="pass"|id="discord"|never stored/);
   const { chosen, submit } = form(false, true);
   submit();
   assert.deepEqual(chosen, [{ kind: 'register', alias: 'Kestrel', password: '' }]);

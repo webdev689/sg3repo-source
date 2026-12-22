@@ -104,7 +104,7 @@ export function orbitalGuide(run: Paused) {
     !relay && !field
       ? 'Call the boost pack at the west relay or outside.'
       : run.touch
-        ? 'Tap Orbitals, then Boost Pack' + (relay ? ' at the west relay.' : '.')
+        ? 'Tap Orbitals, then Boost pack' + (relay ? ' at the west relay.' : '.')
         : field
           ? `${hold} and press ${run.pad ? 'X' : '3'} for the boost pack.`
           : `${first} at the west relay for the boost pack.`;
@@ -197,7 +197,7 @@ export function packItems(run: Paused): Item[] {
   if (run.tags)
     items.push({
       id: 'Tags',
-      name: 'Service tags',
+      name: 'Team tags',
       label: 'Tags',
       art: cell(8),
       available: true,

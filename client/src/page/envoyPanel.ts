@@ -91,16 +91,16 @@ function detail(person: RecruitCandidate) {
 }
 
 function actions(board: RecruitBoard, person: RecruitCandidate, local: boolean) {
-  if (!local) return '<p class="evWarning">Inspection only. Enlistment requires a local crew record.</p>';
-  if (board.pledge === null) return '<p class="evWarning">Inspection only. No foundry is recorded for this crew.</p>';
+  if (!local) return '<p class="evWarning">Recruiting needs a local crew record.</p>';
+  if (board.pledge === null) return '<p class="evWarning">This crew has no foundry on file.</p>';
   if (board.pledge !== board.faction)
     return `<p class="evWarning">Visit ${districts[factions.indexOf(board.pledge)]!.name} to recruit ${board.pledge} Starfarers.</p>`;
   const full = board.active >= board.berths;
   const free = board.replacements ? 'Replacement' : board.offers ? 'Free offer' : '';
   const short = !free && board.credits < person.price;
   const keep = board.pinned === person.id;
-  const reason = full ? 'No open berths' : short ? 'Insufficient Credits' : '';
-  return `<button type="button" id="evPin" aria-pressed="${keep}" title="Keep one applicant through rotation">${pin}${keep ? 'Unpin' : 'Pin'}</button>
+  const reason = full ? 'No open berths' : short ? 'Not enough Credits' : '';
+  return `<button type="button" id="evPin" aria-pressed="${keep}" title="Keep one applicant when the recruits refresh">${pin}${keep ? 'Unpin' : 'Pin'}</button>
  ${reason ? `<p class="evWarning">${reason}</p>` : ''}
  <button type="button" class="evPrimary" id="evHire" aria-haspopup="dialog" ${reason ? 'disabled' : ''}>${plus} Recruit <span>${free || coin + person.price}</span></button>`;
 }

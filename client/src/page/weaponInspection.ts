@@ -100,9 +100,9 @@ export function weaponMeters(base: Base, ref: Base, timing: string) {
   const rpm = String(Math.round(base.rpm));
   const seconds = base.reload.toFixed(2) + ' s';
   return ` <div class="sfMeters">
- ${meter('Damage', value(base.damage), base.damage / ref.damage, 'Damage per shot before range and target effects. Catalogue high ' + ref.damage)}
- ${meter('Range', value(base.range) + ' m', base.range / ref.range, 'Damage falloff starts at this distance. Catalogue high ' + ref.range + ' m')}
- ${meter('Fire rate', rpm + ' RPM', base.rpm / ref.rpm, 'Rounds per minute. Catalogue high ' + ref.rpm)}
+ ${meter('Damage', value(base.damage), base.damage / ref.damage, 'Damage per shot before range and target effects. Best of any weapon: ' + ref.damage)}
+ ${meter('Range', value(base.range) + ' m', base.range / ref.range, 'Damage falloff starts at this distance. Best of any weapon: ' + ref.range + ' m')}
+ ${meter('Fire rate', rpm + ' RPM', base.rpm / ref.rpm, 'Rounds per minute. Best of any weapon: ' + ref.rpm)}
  ${meter(timing + ' speed', seconds, ref.reload / base.reload, 'Longer bars mean faster ' + timing.toLowerCase() + 's. Fastest base time ' + ref.reload.toFixed(2) + ' s')}
  </div>`;
 }
@@ -182,7 +182,7 @@ export function weaponDossier(sheet: WeaponSheet) {
   <p>${text(frame.note)}</p><div class="sfGlass">${mark('focus')}<div><small>Sights</small>${text(frame.sights.join(' · '))}</div></div>
   </div>`
     : '';
-  const status = gun ? weaponLevel(gun) : '<p class="sfNoLink">No linked weapon XP record</p>';
+  const status = gun ? weaponLevel(gun) : '<p class="sfNoLink">No weapon XP recorded</p>';
   return wrap(`<div class="sfDossier" style="--grade:${ink[gun?.tier ?? 0]}">
   <section class="sfGunFile"><div class="sfWeapon">${bay(sheet.name, gun, sheet.family, true, sheet.artwork)}${sheet.numbers}</div>
   ${status}${effectDetails(sheet.effects)}</section>
@@ -196,7 +196,7 @@ export function intrinsicCard(maker: Intrinsic) {
 
 function intrinsic(maker: Intrinsic, details: string, gun: WeaponProgress | null) {
   return `<section class="sfPerks">${intrinsicCard(maker)}
-  ${details}${gun ? perks(gun) : '<div class="sfPerksTitle"><h3>Weapon perks</h3><i></i></div><p class="sfNone">No linked perk record</p>'}</section>`;
+  ${details}${gun ? perks(gun) : '<div class="sfPerksTitle"><h3>Weapon perks</h3><i></i></div><p class="sfNone">No perks recorded</p>'}</section>`;
 }
 export function weaponDialog(data: GunReading) {
   const gun = data.inspection;
@@ -226,7 +226,7 @@ export function campaignWeapon(gun: GunCarried) {
   <div class="sfGunTitle"><h2>${text(gun.name)}</h2></div>
   <div class="sfRack">${firearmArt(gun)}</div>
   <div class="sfNumbers sfBasic">${ammo}${timing}</div></div>
-  <p>Issued weapon · No linked XP or perk record</p></div>`,
+  <p>Issued weapon · No XP or perks recorded</p></div>`,
     gun.foundry ? 'Armory' : 'Weapon details',
   );
 }

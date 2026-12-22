@@ -220,9 +220,9 @@ export function recruitFile(open: () => RecruitStore, commander: string) {
       try {
         store.setItem(key, raw);
       } catch {
-        throw Error('Could not save the crew. Check local storage.');
+        throw Error('Could not save the crew: check this browser’s storage.');
       }
-      if (read() !== raw) throw Error('Could not verify the crew save. Review the current list.');
+      if (read() !== raw) throw Error('Could not verify the crew save: check the crew list.');
       // The portable desk mirrors the last committed state. If the backup
       // cannot fit, the primary still contains the completed transaction.
       try {

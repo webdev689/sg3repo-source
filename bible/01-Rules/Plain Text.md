@@ -31,4 +31,7 @@ The owner set it for No Shores and brought it over ([[No Shores' Laws on Text Co
 
 ## How it is checked
 
-Review, at each pull request.
+`tools/words/textLaws.test.ts`, a step of `cargo xtask check` ([[Running the Checks]]), refuses what a machine can read:
+rules 1, 5 and 10, a dash or stock padding, and a message that says "sorry", "please" or "!". It takes a line's kind
+from the code that shows it, so a label drawn on the canvas counts as any other line. Review holds the rest at each
+pull request: whether a line is plain, true and needed.

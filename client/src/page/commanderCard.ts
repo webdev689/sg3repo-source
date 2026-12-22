@@ -126,7 +126,7 @@ function reportCard(entry: CommandReport, number: number) {
   return `<article class="ccReport">
    <div class="ccEvent"><small>#${String(number).padStart(2, '0')}</small><h3>${text(entry.place)}</h3>${result(entry)}</div>
    <p>${text(entry.objective)}</p>
-   ${row('Call sign', 'Status', 'Kills', 'Rescues')}
+   ${row('Callsign', 'Status', 'Kills', 'Rescues')}
    ${entry.results.map((member) => row(text(member.call), text(member.status), count(member.kills), count(member.rescues))).join('')}
    <div class="ccPay">+${count(entry.credits)} Credits</div>
   </article>`;

@@ -69,11 +69,11 @@ function missionOrders(): Orders {
       ? 'Follow the amber route.'
       : kept
         ? near(tag.x, tag.z) < 5
-          ? 'Move clear to play the log.'
-          : interact + '   Play recovered log'
+          ? 'Move clear to play the recording.'
+          : interact + '   Play recording'
         : interact + '   Recover the tag up close';
     const recovered =
-      pauseContext(run, profile) === 'deployment' ? 'See Starfarer / Service tags.' : 'Service tag recovered.';
+      pauseContext(run, profile) === 'deployment' ? 'See Starfarer / Team tags.' : 'Team tag recovered.';
     const hint = tag ? (kept ? recovered : 'Recovery is optional.') : 'Arrows point uphill.';
     return [travel.title, [stop(0, travel.z, travel.destination, travel.name + ' passage')], action, hint];
   }
@@ -96,7 +96,7 @@ function missionOrders(): Orders {
         return stop(
           s.x,
           s.z,
-          zone + (power ? 'breaker' : log ? 'archive' : 'relay'),
+          zone + (power ? 'breaker' : log ? 'recorder' : 'relay'),
           s.linked ? 'Complete' : detail,
           s.linked,
         );

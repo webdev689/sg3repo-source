@@ -124,7 +124,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
       road !== null
         ? 'PANTHERS / FLETCHER IN'
         : s === 'strafe'
-          ? 'FLETCHER / RING LIVE IN'
+          ? 'FLETCHER / RING IN'
           : 'WAVE 0' + run.wave + ' / FLETCHER IN';
     ctx.save();
     ctx.translate(384 + (edge.l + edge.r) * 0.5, edge.t + 36);

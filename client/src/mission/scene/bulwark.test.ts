@@ -44,7 +44,7 @@ test('the lock identifies all six volleys and delays the jump prompt until a hop
     assert.equal(advice(phase, 1.8, 1).safe, phase === 3);
     assert.equal(advice(phase, 1.8, 0, 1).safe, false);
   }
-  assert.equal(advice(3, 1, 0).label, 'LOW WAVE   /   READY TO JUMP');
+  assert.equal(advice(3, 1, 0).label, 'LOW WAVE   /   GET READY');
   assert.equal(advice(3, 1.6, 0.24).label, 'LOW WAVE   /   SPACE   JUMP');
   assert.equal(advice(3, 1.9, 0.25).label, 'LOW WAVE   /   CLEAR');
 });

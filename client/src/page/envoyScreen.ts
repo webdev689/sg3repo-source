@@ -128,7 +128,7 @@ function openDesk(
       const index = board.candidates.findIndex((entry) => entry.id === current.id);
       paint(index < 0 ? Math.min(selected, board.candidates.length - 1) : index);
       if (action.kind === 'pin') {
-        notify(board.pinned ? current.call + ' will stay through rotation.' : 'Pin removed.');
+        notify(board.pinned ? current.call + ' will stay when the recruits refresh.' : 'Pin removed.');
         get('#evPin').focus({ preventScroll: true });
       } else {
         sound('court.buy');

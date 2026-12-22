@@ -189,7 +189,7 @@ test('the low wave allows for compression and never promises a late or mistimed 
   const check = (seconds: number, motion: Partial<NonNullable<Player['motion']>>) =>
     lockAdvice(wave, { ...player, motion } as Player, wave.finish - seconds, 'JUMP');
   const deck = { kind: 'ground', height: 0, tick: 0, velocity: 0 } as const;
-  assert.equal(check(0.8, deck).action, 'READY TO JUMP');
+  assert.equal(check(0.8, deck).action, 'GET READY');
   assert.equal(check(0.62, deck).action, 'JUMP');
   assert.equal(check(0.22, deck).action, 'MOVE');
   assert.equal(check(0.22, { ...deck, kind: 'slide' }).action, 'JUMP');

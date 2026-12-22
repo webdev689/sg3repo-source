@@ -409,7 +409,7 @@ export function chart(w: Wrist) {
     const cue = supportCue(run);
     if (cue.danger) {
       cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
-      text('EXIT BLAST AREA', 56, 325, 12, paper, 'left', 'Space');
+      text('GET CLEAR', 56, 325, 12, paper, 'left', 'Space');
       text(cue.remaining.toFixed(1) + ' s', end - 10, 325, 11, paper, 'right');
       return;
     }

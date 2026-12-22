@@ -328,7 +328,7 @@ export class FoundryPanel {
     if (!this.menu.online) {
       const crew = checkCrew(this.kept, this.menu.alias);
       if (crew.error || (crew.faction && crew.faction !== faction)) {
-        this.view.error = crew.error ?? 'This crew has already pledged. Reload the crew record.';
+        this.view.error = crew.error ?? 'This crew has already pledged: reload the crew record.';
         this.positions.set(this.view.index, { tab: this.last, variant: this.view.variant });
         this.restoreCard = 'card' + this.view.index;
         this.view.index = -1;

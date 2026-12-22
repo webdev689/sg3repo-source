@@ -5,6 +5,7 @@ import type { ScoreCommand } from '../platform/messages.ts';
 import { marketStock } from './marketStock.ts';
 import { counters, marketFor, marketNames } from '../platform/market.ts';
 import { canAddress, courtResident, counterLines } from './courtResidents.ts';
+import { stockFor, vendorGreeting } from '../platform/marketStock.ts';
 import { factions } from '../platform/portrait/config.ts';
 import { districts } from '../platform/envoys.ts';
 import { CourtSpeech } from './homeSpeech.ts';
@@ -47,14 +48,27 @@ test('only the four staffed shops in High Market accept trade inquiries', () => 
   }
 });
 
-test('the four envoys keep their greetings and point at landmarks instead of named citizens', () => {
+test('the four envoys say their own three lines and point at landmarks instead of named citizens', () => {
   for (const [i, landmark] of ['presses', 'pumps', 'seed trays', 'watch post'].entries()) {
     const source = npc('envoy-' + i);
     const envoy = courtResident(source);
     assert.equal(canAddress(envoy), true);
-    assert.deepEqual(envoy.lines.slice(0, 2), source.lines.slice(0, 2));
+    assert.equal(envoy.lines.length, 3);
     assert.ok(envoy.lines.at(-1)?.includes(landmark));
     assert.equal(source.lines.at(-1), 'Ask at the stall.');
+  }
+});
+
+test('every line at a desk or counter is one breath, whatever the day’s stock and the crew’s home fill in', () => {
+  const said = (line: string) => assert.ok(line.split(/\s+/).length <= 14, line);
+  const names = Array<string>(5).fill('Long Rifle');
+  const models = { Crimson: names, Jovian: names, Saturnian: names, Dorset: names };
+  for (let day = 0; day < 400; day++)
+    for (const id of ['black', 'convenience', 'armory', 'tailor'] as const)
+      said(vendorGreeting(id, stockFor(id, day * 86_400_000, { pledge: 'Crimson', models }).items));
+  for (const index of factions.keys()) {
+    const envoy = courtResident(npc('envoy-' + index));
+    for (const pledge of [null, ...factions]) counterLines(envoy, 0, pledge).forEach(said);
   }
 });
 
@@ -93,7 +107,6 @@ test('the four recruiting halls recognize their commander and direct other crews
       else assert.ok(lines[0]!.includes(districts[other]!.name));
     }
     assert.deepEqual(counterLines(envoy, 0, null), envoy.lines);
-    assert.equal(envoy.lines[0], 'Morning.');
   }
   assert.equal(welcomes.size, 4);
 });

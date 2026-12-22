@@ -93,7 +93,7 @@ export function supportHud(open = false, orbitalWrist = 0) {
   // Keep the dial clear during the handoff. Blast warnings always take priority.
   if (orbitalWrist > 0.15 && !danger) return;
   const tint = danger ? hazard : slot === 3 ? gold : mint;
-  const caption = danger ? (inFlight ? 'EXIT BLAST AREA' : 'TOO CLOSE') : cue.name;
+  const caption = danger ? (inFlight ? 'GET CLEAR' : 'TOO CLOSE') : cue.name;
   const right = inFlight
     ? (Math.ceil(remaining * 10) / 10).toFixed(1) + ' s'
     : s?.available[slot - 1]

@@ -55,7 +55,7 @@ const covering = (loading: Loading): string =>
     ? 'ACQUIRING SIGNAL'
     : loading.kind === 'failed'
       ? 'Could not enter Raum. ' + loading.why
-      : 'Display connection lost. Reload to resume your last checkpoint.';
+      : 'The graphics card stopped drawing: reload to resume your checkpoint.';
 
 /** The control each menu focuses as it opens; the others focus their card. */
 const FIRST: Readonly<Record<string, string>> = {
@@ -314,7 +314,9 @@ export class Menus implements Panel {
   private storageNote() {
     const note = this.panel.querySelector('.stFoot [role="status"]')?.lastChild;
     if (note && this.deviceSettings !== undefined)
-      note.textContent = this.deviceSettings ? 'Saved on this device.' : 'Session only. Device storage unavailable.';
+      note.textContent = this.deviceSettings
+        ? 'Saved on this device.'
+        : 'This session only: device storage is unavailable.';
   }
 
   private restoreSettings() {
@@ -591,7 +593,7 @@ export function wireArmory(
       update(gun.armory ?? { foundry, variant: 0, sight: 0 });
     },
     () => {
-      box.querySelector('p')!.textContent = 'Weapon catalog unavailable. Reopen the inventory to retry.';
+      box.querySelector('p')!.textContent = 'The weapons did not load: reopen the inventory to retry.';
     },
   );
 }
