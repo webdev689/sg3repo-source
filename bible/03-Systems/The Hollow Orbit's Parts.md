@@ -97,10 +97,12 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
 
 ## The first deployment
 
-The room rolls the Starfarer once at account confirmation and saves the seed in the version 3
-file under `intro`. The account belongs to the commander. The field callsign, face, hands and
-service belong to the recruit. The first radio contact shows a silhouette. The speaker key
-`Venn` selects the existing performance without naming the uncreated commander.
+The room rolls the Starfarer once at account confirmation and saves the seed in the version 3 file
+under `intro`. The account belongs to the commander. The field callsign, face, hands and service
+belong to the recruit, who rolls one to four traits ([[A Starfarer Rolls One to Four Traits]]).
+Pause holds only Settings until Sol Court, where the recruit's ID and traits are first read. The
+first radio contact shows a silhouette. The speaker key `Venn` selects the existing performance
+without naming the uncreated commander.
 
 | Part | What the player does | Resume point |
 | --- | --- | --- |
