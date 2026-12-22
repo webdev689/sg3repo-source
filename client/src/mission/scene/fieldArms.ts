@@ -1,3 +1,4 @@
+import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import { fieldBuffs } from '../arms/weaponBuffs.ts';
 import { rankForService } from '../arms/soldierRank.ts';
 import { Arms, Crew } from './elsewhere.ts';
@@ -6,14 +7,15 @@ import type { WeaponState } from './weapon.ts';
 
 /** The avatar responsible for the mission shares its look with the first-person rig. */
 export function drawFieldArms(state: WeaponState, orbitalWrist = 0) {
+  const member = fieldIdentity(profile);
   Arms.draw(
     ctx,
     orbitalWrist ? { ...state, orbitalWrist } : state,
     edge,
     {
-      callsign: profile.alias || 'Four',
+      callsign: member.call || 'Four',
       soldierRank: rankForService(profile.soldierServicePoints),
-      portrait: Crew.portrait(profile.look, prefs.steady ? 0 : run.t, false, undefined, run),
+      portrait: Crew.portrait(member.look, prefs.steady ? 0 : run.t, false, undefined, run),
       mode: touchMode ? 'touch' : padMode ? 'pad' : 'keys',
     },
     fieldBuffs(run, touchMode),

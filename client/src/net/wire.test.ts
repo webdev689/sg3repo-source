@@ -159,6 +159,9 @@ test("the page's run and the room's run come out alike over the same inputs, sen
   assert.equal(door.disagreed(player), false);
   assert.equal(answered, 600);
   assert.equal(mission.state()?.options.story, true, 'the settings changed by an act');
-  for (const step of ['crossing', 'account', 'create', 'history']) assert.ok(steps.has(step), [...steps].join());
+  for (const step of ['crossing', 'account', 'survey', 'descent', 'wake', 'eyes', 'radio', 'search'])
+    assert.ok(steps.has(step), [...steps].join());
+  assert.equal(steps.has('create') || steps.has('history'), false);
+  assert.equal(mission.profile()?.starter, '');
   assert.match(door.kept(player) ?? '', /"alias":"Kestrel"/, "the room's run saved as the page's did");
 });

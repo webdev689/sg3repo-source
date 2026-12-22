@@ -23,6 +23,8 @@ export interface DeckCamera {
   hfov: number;
   rotation?: number;
   orbit?: { time: number; planet: string };
+  /** Fit an exterior view to the left half of the registry. */
+  preview?: boolean;
 }
 
 /** Bytes of one vertex: position f32×3, uv unorm16×2, lighting unorm8×4. */

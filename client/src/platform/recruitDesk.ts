@@ -5,19 +5,24 @@ import { roll } from './recruitIdentity.ts';
 import {
   hire,
   newRoster,
+  openingRecruit,
+  pledge,
   preview,
   refresh,
   type Applicant,
+  type OpeningService,
   type RecruitFaction,
   type RecruitPayment,
   type Roster,
 } from './recruitRoster.ts';
 import { recruitFile, stale, type RecruitStore } from './recruitSave.ts';
-import { crewLabel, starfarerApplicant, type Starfarer } from './starfarer.ts';
+import { crewLabel, starfarerApplicant, starfarerRecord, type Starfarer } from './starfarer.ts';
 
 export type { RecruitFaction, RecruitPayment };
 export type RecruitCandidate = Starfarer & { quote: string; price: number; home: string };
 export interface RecruitBoard {
+  readonly survivor?: string;
+  readonly returning?: Starfarer;
   faction: RecruitFaction;
   pledge: RecruitFaction | null;
   credits: number;
@@ -46,10 +51,15 @@ function card(person: Applicant): RecruitCandidate {
   return { ...projection, quote: person.quote, price: person.price, home: person.home };
 }
 
-function board(crew: Roster, faction: RecruitFaction, day: number): RecruitBoard {
-  const list = crew.faction === faction ? crew : preview(crew, faction, day);
+function board(crew: Roster, faction: RecruitFaction, day: number, service?: OpeningService): RecruitBoard {
+  const list = crew.faction === faction ? crew : preview(crew, faction, day, service);
+  const survivor = !crew.faction && service ? list.soldiers[0] : undefined;
+  // Once enlisted, show the actual service record. Never substitute a different lead or resurrect a lost member.
+  const id = service && crew.faction ? openingRecruit(crew.commander, service).id : undefined;
+  const member = survivor ?? (id && crew.soldiers.find((person) => person.id === id && person.status === 'active'));
+  const returning = member && starfarerRecord(member, crew.commander);
   const { credits, offers, replacements, berths } = crew;
-  const active = crew.soldiers.filter((member) => member.status === 'active').length;
+  const active = list.soldiers.filter((member) => member.status === 'active').length;
   const resetsAt = (Math.max(day, list.recruitDay ?? day) + 1) * dayMs;
   const revision = JSON.stringify([
     faction,
@@ -63,10 +73,13 @@ function board(crew: Roster, faction: RecruitFaction, day: number): RecruitBoard
     berths,
     active,
     roll(crew.commander, JSON.stringify(list.candidates)),
+    returning && roll(crew.commander, JSON.stringify(returning)),
   ]);
   return {
     faction,
     pledge: crew.faction,
+    ...(survivor && { survivor: survivor.call }),
+    ...(returning && { returning }),
     credits,
     offers,
     replacements,
@@ -90,20 +103,20 @@ export function recruitDesk(
   faction: RecruitFaction,
   now = Date.now(),
   action?: RecruitAction,
+  service?: OpeningService,
 ): RecruitBoard {
   const day = utcDay(commander, faction, now);
   const file = recruitFile(open, commander);
   let crew = file.crew ?? newRoster(commander.trim());
   const changed = crew.faction === faction && refresh(crew, day);
-  const shown = board(crew, faction, day);
+  const shown = board(crew, faction, day, service);
   if (!action) {
     if (changed) file.write(crew);
     return shown;
   }
   if (action.revision !== shown.revision) throw Error(stale);
   if (action.kind === 'pledge') {
-    if (crew.faction) throw Error('Your faction pledge is permanent.');
-    crew = preview(crew, faction, day);
+    crew = pledge(crew, faction, day, now, service);
   } else {
     if (crew.faction !== faction) throw Error('Recruit from your pledged faction.');
     const person = crew.candidates.find((entry) => entry.id === action.id);
@@ -113,5 +126,5 @@ export function recruitDesk(
     else throw Error('Unknown recruitment action.');
   }
   file.write(crew);
-  return board(crew, faction, day);
+  return board(crew, faction, day, service);
 }

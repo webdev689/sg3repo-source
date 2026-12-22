@@ -13,9 +13,10 @@ use super::size::is_test_file;
 /// that flies it. On the page: the table of its steps, its objectives, its dialogue and its score, its map's orders and
 /// guidance, its props (the wreck's, the stations' and the vault's), its first contact, its first recovery, and the
 /// sound of its opening flight and of its siege.
-const INTRO: [&str; 33] = [
+const INTRO: [&str; 35] = [
     "crates/mission/src/tables.rs",
     "crates/mission/src/steps.rs",
+    "crates/mission/src/intro_actions.rs",
     "crates/mission/src/script.rs",
     "crates/mission/src/maze.rs",
     "crates/mission/src/bounds.rs",
@@ -31,6 +32,7 @@ const INTRO: [&str; 33] = [
     "client/src/mission/passageDialogue.ts",
     "client/src/mission/records.ts",
     "client/src/mission/scene/guidance.ts",
+    "client/src/mission/scene/intake.ts",
     "client/src/mission/scene/watchOrders.ts",
     "client/src/mission/scene/stations.ts",
     "client/src/mission/scene/stage.ts",

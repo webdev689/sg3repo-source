@@ -150,3 +150,17 @@ test('the gun, utility and throw hit areas match the inset artwork', () => {
   assert.equal(target(203, 401, false), null);
   assert.equal(target(21, 354, false), null);
 });
+
+test('the recruit gets a throw control with the demolition case, until the seal gives way', () => {
+  const run = yard();
+  run.step = 'search';
+  run.frags = 0;
+  run.rack = { supply: { x: -1.65, z: 304 }, broken: -1, near: -1, taken: -1, slots: [] };
+  assert.equal(equipment(run, {}), null);
+  run.frags = 1;
+  assert.equal(equipment(run, {})?.frags, 1);
+  assert.equal(equipment(run, { haul })?.utility, false);
+  assert.equal(equipment(run, { drill: true }), null);
+  run.rack = { ...run.rack, broken: 0 };
+  assert.equal(equipment(run, {}), null);
+});

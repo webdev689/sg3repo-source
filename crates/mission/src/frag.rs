@@ -177,7 +177,7 @@ impl Run {
         // The weak points, and enemies not yet come, are beyond the splash.
         for index in 0..self.host.len() {
             let foe = &self.host[index];
-            if foe.hp <= 0.0 && foe.kind != Kind::Soldier || foe.t < 0.0 || foe.kind == Kind::Bulwark {
+            if foe.phased() || foe.hp <= 0.0 && foe.kind != Kind::Soldier || foe.t < 0.0 || foe.kind == Kind::Bulwark {
                 continue;
             }
             let height = foe.lift + foe.kind.size() * 0.78 - self.crater_depth(foe.x, foe.z);
@@ -200,10 +200,8 @@ impl Run {
                 }
                 continue;
             }
-            let foe = &mut self.host[index];
-            foe.hurt = 0.16;
-            foe.hp -= damage;
-            let down = foe.hp <= 0.0;
+            self.lattice_hit(index, damage);
+            let down = self.host[index].hp <= 0.0;
             self.hit = 1.0;
             self.hit_kind = crate::parts::HitKind::Hit;
             if down {

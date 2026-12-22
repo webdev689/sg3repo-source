@@ -3,8 +3,24 @@ type: system
 status: live
 code:
   - crates/mission/src/lib.rs
+  - crates/mission/src/steps.rs
+  - crates/mission/src/intro_actions.rs
+  - crates/mission/src/profile.rs
+  - crates/mission/tests/induction.rs
+  - client/src/platform/fieldIdentity.ts
+  - client/src/mission/scene/boarding.ts
+  - client/src/game/induction.test.ts
   - crates/mission/src/faction.rs
   - crates/mission/src/casualty.rs
+  - crates/mission/src/specimen.rs
+  - crates/mission/src/flicker.rs
+  - crates/mission/src/flicker/shift.rs
+  - client/src/mission/scene/flicker.ts
+  - client/src/mission/hostiles/flickerArt.ts
+  - client/src/mission/hostiles/appearance.ts
+  - tools/stargrim/derive_lattice.py
+  - tools/stargrim/derive_flicker.py
+  - tools/stargrim/derive_flicker_voice.py
   - crates/mission/src/rescue.rs
   - crates/rules/src/recovery.rs
   - client/src/mission/recovery.ts
@@ -78,6 +94,43 @@ The SG3 campaign started with the Hollow Orbit v3.3.1 reference. The current mis
 expanded wreck, approach cues and search team records, with the owner's v3 takes
 ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]). See [[First Contact]]
 for the path through the wreck and [[Checking the Stargrim Builds]] for the original intake.
+
+## The first deployment
+
+The room rolls the Starfarer once at account confirmation and saves the seed in the version 3 file
+under `intro`. The account belongs to the commander. The field callsign, face, hands and service
+belong to the recruit, who rolls one to four traits ([[A Starfarer Rolls One to Four Traits]]).
+Pause holds only Settings until Sol Court, where the recruit's ID and traits are first read. The
+first radio contact shows a silhouette. The speaker key `Venn` selects the existing performance
+without naming the uncreated commander.
+
+| Part | What the player does | Resume point |
+| --- | --- | --- |
+| Search Four | Follow the landing, wake as the recruit and answer the radio. | Survey, then Search |
+| Triage | Carry Hale and attempt the revive. Follow the signal to the sealed intake. | Search remembers the rescue |
+| Intake | Blast the weld, inspect both walls and equip one weapon. | Search remembers the blast, then Breach remembers the weapon |
+| Pumps and archive | Survive the vents, restore power, meet the Flicker, copy both recordings and collect optional tags. | Breach and Survivors |
+| Vault | Call in the Gatling before crossing the pressure ring. Break the shoulders and destroy the exposed core. | Vault, then Exit |
+| Surface | Link the relays, hold the ring for Fletcher and transmit. | Pad and Extract |
+| Recovery | Name the vessel and choose its colors. The ship already holds the secured supplies. | Commission |
+| Bridge | Follow the returning soldier across the chart table to the commander. | Boarding |
+| Command | Set the commander's appearance and background, then hear the debrief for the recovered tags. | Create, History, then Orbit |
+
+The boarding shot lasts 6.2 seconds. Reduced motion uses locked views and skipping lands
+at the same editor. The form never issues a second primary. Sol Court opens after the
+debrief. The first local faction pledge registers the survivor in a free berth with their
+service and standard faction issue. The room does not write to the local roster, and existing
+pledges stay intact. Ship colors never pledge a faction. Files without `intro` keep the old
+creator and path-based weapon, including a partially completed story. Drills stay separate.
+
+Accepting the transmit banks the haul and saves Commission before the flash. An interrupted
+return resumes at registration. Account confirmation, ship registration and the officer's
+final background each belong to their own form. Only a confirmed officer opens Sol Court.
+
+A field kill goes on the recruit’s service record when the room advances the checkpoint.
+A retry discards the unfinished attempt, even after picking up loot or changing a weapon.
+Fletcher's air pass remains part of the battle tally. The soldier receives credit for
+personal fire and their own support strikes. Service points follow the existing rank rules.
 
 ## How it works
 
@@ -203,6 +256,19 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   Fletcher tracks the remaining shooters until muzzle release. Its strike points stay fixed through extraction.
   One stereo pass follows all 60 releases and impacts. The HUD and wrist mark the inner boarding circle
   during the flyover, then allow boarding when the ring is live.
+- **The Flicker** is a ranged Husk. One waits by the specimen glass on the way to the archive.
+  The first descent past the bend cues the commander. The Flicker fires a harmless shot at the glass,
+  shifts across the aisle, then tracks the player. The player can shoot throughout the introduction.
+  Three hits in one charge stun it. The dashed line goes solid at tick 52 of 69, leaving 17 ticks
+  to step aside. Cover clips the beam even after lock. Each live beam can hurt the player once.
+  The shift protects the Flicker on ticks 4 through 23. The specimen stays on its deck and leaving
+  it behind has no effect on the archive objectives, kills or loot.
+  - The room sends the optional `flicker` state on an existing Husk. The client draws the lock,
+    ray endpoint and shift from that state. No new input, save field or network command is needed.
+  - The run seed and spawn number keep the same look through the fall. The game uses three
+    crown and outfit pairings with varied pigments and mirroring. The bake uses the Husk v3 rig
+    and the Flicker sources in `tools/stargrim/flicker`. The seven calls come from the v3 synthesizer.
+    The same selector drives the Husk and Skitterling banks from their approved rigs.
 - **Archive playback** starts on each completed transfer. Use inside a completed recorder’s circle replays the
   local copy without a room command or another patrol. Its signal cuts beyond 12 m. The wrist interrupts
   a recording until requested again. A live radio call continues on the mission clock behind the map.
@@ -212,7 +278,7 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
   The rear axle follows a curved path. Each wheel steers and rolls along its own arc. The rear tracks
   and the suspension follow the same clock through braking and impact. Each mesh stays on the GPU.
   The renderer skips parts outside the view. The distant survey keeps the convoy atlas.
-  Venn calls out the Panthers as the vehicles close. The wave clock points to the moving lead until the
+  The commander calls out the Panthers as the vehicles close. The wave clock points to the moving lead until the
   last wave. The wrist and pause menu use the pilot's heading and position to give the same order.
   Riflemen check the entry lane as they arrive and move to a free gate if another soldier occupies it.
   The first, eighth and fifteenth rounds of Fletcher's pass strike the three vehicles before they fire.
@@ -275,7 +341,7 @@ for the path through the wreck and [[Checking the Stargrim Builds]] for the orig
     whole text. Its effects are the game's own sounds, cut short (`platform/dialogueTakes.ts`): the v3 mix's, the
     owner's Freesound picks in their place, the wreck's door hit and breach, and four v21 recordings, the radio
     static, the lattice and the two cries, which the deploy renders from `tools/stargrim/studio/source/dialogue.py`
-    (`dialogue_takes.py`) and checks by hash. Venn says the player's callsign on the radio and aboard the Iron Vow,
+    (`dialogue_takes.py`) and checks by hash. The commander says the recruit’s callsign by radio and aboard ship,
     made on the page from English spelling (`page/nameVoice.ts`); one with no Latin letter or digit is said as Four.
     The speech volume sets the voices; the effects play under the sound effects volume.
   - The rules send magazine removal at reload start for Dorset, Jovian and the Gatling. The second sound
@@ -337,7 +403,7 @@ for `createHomecoming`'s `presence`, which `game.ts` does not pass; and the rout
 (`game/courtGuide.ts`), whose `guide()` nothing in the game calls.
 
 The first flight lands the commander at Arrivals automatically. Walk between the markets, lookout and districts.
-Hold N for 1.25 seconds anywhere in Sol Court to board the Iron Vow. Hold N again on the deck to transmat back
+Hold N for 1.25 seconds anywhere in Sol Court to board the named vessel. Hold N again on the deck to transmat back
 to Arrivals. On a pad, hold Y. On touch, hold the destination button. Each trip requires a fresh hold
 (`game/travelHold.ts` and `game/boardHold.ts`). Releasing early cancels it.
 

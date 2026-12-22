@@ -10,7 +10,7 @@ import { hearInput, PadReader, padsNow } from './input.ts';
 import { envoyScreen } from './envoyScreen.ts';
 import { Menus } from './menu.ts';
 import type { Notice } from './notice.ts';
-import { hearPanels } from './menuForms.ts';
+import { hearPanels } from './menuKeys.ts';
 import { perfAsked, PerfReadout } from './perfReadout.ts';
 import { PointerLock } from './pointerLock.ts';
 import { reloadAllowed, reloadAllowedFor } from './reload.ts';

@@ -315,8 +315,18 @@ export class Score {
       .buffer(id)
       .then((sample) => {
         if (!sample || ticket !== this.generation || this.paused || (mission && this.last.get(name) !== t)) return;
-        if (audio.currentTime - t > ((RANK[name] ?? 0) >= 5 ? 0.46 : 0.12)) return;
-        this.admit(name, side, from(sample), Math.max(t, audio.currentTime + 0.002), mission);
+        // A late charge would teach the wrong moment to dodge.
+        const flicker = name.startsWith('flicker');
+        const grace = (RANK[name] ?? 0) >= 5 && !flicker ? 0.46 : 0.12;
+        if (audio.currentTime - t > grace) return;
+        const when = Math.max(t, audio.currentTime + 0.002);
+        this.admit(
+          name,
+          side,
+          flicker && when > t ? { ...from(sample), offset: when - t } : from(sample),
+          when,
+          mission,
+        );
       })
       .catch((error: unknown) => {
         if (ticket === this.generation) this.failure = String(error);
@@ -482,6 +492,8 @@ export class Score {
     const bed = read(name === 'survey' ? SURVEY_ROOM : 'orbit.room.' + room);
     bank.ahead(name);
     const percussion = combat ? read(id + '.1', true) : Promise.resolve(undefined);
+    // Warm the calls at the breach, before the gallery. A failed prefetch can retry at the encounter.
+    if (INTERIOR.has(name)) void bank.buffer('orbit.flickerCharge').catch(() => undefined);
 
     // Let the room start independently if the base music is still decoding.
     // A short grace period keeps the normal cached order deterministic.

@@ -44,6 +44,8 @@ test('an enemy is heard at each stride, the nearest of its kind, from its side a
   assert.equal(step[2], 0.5, 'at its half distance');
   assert.deepEqual(tick(0.3, { host: [foe('husk', 2, 0, -40)] }), [], 'too far off to hear');
   assert.deepEqual(tick(0.4, { host: [foe('husk', 2, 0, -2, { hp: 0 })] }), [], 'the fallen do not walk');
+  tick(0.5, { host: [foe('husk', 3, 0, -3, { flicker: {} })] });
+  assert.deepEqual(tick(0.6, { host: [foe('husk', 3, 0, -5, { flicker: {} })] }), [], 'a Flicker takes no steps');
 });
 
 test('a round is heard where it passes close, and not one that hits, stops short or passes wide', () => {

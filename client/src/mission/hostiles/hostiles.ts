@@ -3,7 +3,9 @@
 // them. All atlases use straight alpha at native scale. The fight draws the Bulwark from the Lattice Bulwark's own
 // two pages instead, as its `player.js` does: their cels already show each organ, scar and ending.
 import type { ArtName } from '../../platform/art.ts';
-import { artPicture, artTable } from '../fetch.ts';
+import { beginFlicker, loadFlickerArt } from './flickerArt.ts';
+import { LatticeBank, type Resident, type Source } from './lattice.ts';
+import { artBytes, artPicture, artTable } from '../fetch.ts';
 import type { G, Picture, Point } from '../render/g.ts';
 import { loadSoldiers } from './soldier.ts';
 import { loadAftermath } from './aftermath.ts';
@@ -22,7 +24,7 @@ interface Page {
 /** What the runtime reads of the build's data beside the pages' pictures (`tools/stargrim/derive_hostiles.py`). */
 interface Data {
   pages: Record<string, Page>;
-  variants: Record<string, { ground?: number }[]>;
+  variants: Record<string, (Source & { ground?: number })[]>;
   awaken: [number, number][][];
   contacts: number[][];
 }
@@ -52,8 +54,6 @@ const PAGES = {
   bulwark: 'mission/hostiles/bulwark',
   cyst: 'mission/hostiles/cyst',
   fallen: 'mission/hostiles/fallen',
-  husk: 'mission/hostiles/husk',
-  skitter: 'mission/hostiles/skitter',
 } as const satisfies Record<string, ArtName>;
 
 // The rules read these too: each organ's horizontal fraction from the left edge, vertical fraction from the lower
@@ -95,6 +95,19 @@ const surfaces = new Map<string, Picture>(),
   images: Record<string, ImageBitmap> = {},
   fightImages: Record<string, ImageBitmap> = {};
 
+let residents: Record<Resident, LatticeBank>;
+
+async function resident(kind: Resident) {
+  const stream = new Blob([await artBytes(`mission/hostiles/${kind}`)]).stream();
+  return new Response(stream.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+}
+
+function beginRun(seed: number) {
+  beginFlicker(seed);
+  residents.husk.beginRun(seed);
+  residents.skitter.beginRun(seed);
+}
+
 async function load(): Promise<void> {
   const decode = (into: Record<string, ImageBitmap>, pages: Record<string, ArtName>) =>
     Object.entries(pages).map(async ([key, name]) => {
@@ -104,9 +117,12 @@ async function load(): Promise<void> {
         throw Error('Unable to decode the ' + key + ' sprite atlas');
       }
     });
-  const [table, own] = await Promise.all([
+  const [table, own, husk, skitter] = await Promise.all([
     artTable<Data>('mission/hostiles/data'),
     artTable<Fight>('mission/bulwark/data'),
+    resident('husk'),
+    resident('skitter'),
+    loadFlickerArt(),
     loadBlood(),
     loadSoldiers(),
     loadAftermath(),
@@ -122,6 +138,10 @@ async function load(): Promise<void> {
       sites.map((row) => row.map(([x, y], k): Point => [x / w, 1 - y / h, points[k]![2]])),
     ]),
   );
+  residents = {
+    husk: new LatticeBank('husk', table.pages.husk!, table.variants.husk!, husk),
+    skitter: new LatticeBank('skitter', table.pages.skitter!, table.variants.skitter!, skitter),
+  };
   data = table;
   fight = own;
 }
@@ -185,7 +205,8 @@ function fightFrame(action: string, timeSeconds: number, mask: number): Picture 
   return ctx.canvas;
 }
 
-function frame(kind: string, action = 'idle', timeSeconds = 0, mask = 0, dir = 0): Picture {
+function frame(kind: string, action = 'idle', timeSeconds = 0, mask = 0, dir = 0, live?: G): Picture {
+  if (kind === 'husk' || kind === 'skitter') return residents[kind].frame(action, timeSeconds, mask, dir, live);
   if (fought(kind, action)) return fightFrame(action, timeSeconds, mask);
   const p = loaded().pages[kind];
   if (!p) throw Error('Unknown enemy ' + kind);
@@ -323,11 +344,12 @@ function shadow(
  *  seconds, mask, dir)` is the cel to draw as a sprite, `shadow` lays its contact patches through `g`, and
  *  `awakenPoints(seconds)` follows the organs through the Bulwark's awakening. In the fight, `pointsAt` and
  *  `contactsAt` give each cel's organs and deck contacts. `points`, `aspect` and `foot` are the rules' too. A
- *  returned picture or row is shared: treat it as immutable. */
+ *  live body passes its renderer to reuse one surface per spawn. Treat returned pictures and rows as read-only. */
 export const Hostiles = Object.freeze({
   get ready(): Promise<void> {
     return (loading ??= load());
   },
+  beginRun,
   frame,
   points,
   pointsAt,

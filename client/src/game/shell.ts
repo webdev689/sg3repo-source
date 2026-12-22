@@ -9,13 +9,16 @@ import { turn } from '../mission/crew/native.ts';
 import { style } from '../mission/crew/look.ts';
 import type { Finger } from '../mission/scene/frame.ts';
 import { angle, clamp } from '../mission/scene/shared.ts';
+import { fieldIdentity } from '../platform/fieldIdentity.ts';
+import { liveries } from '../platform/liveries.ts';
+import { validVesselName } from '../platform/vesselName.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { MissionStage } from '../platform/missionStage.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
 import type { Choice, Menu, Prefs, SkipLabel } from '../platform/messages.ts';
-import type { LookPart, MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
-import { canDress, canOperate, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
+import type { MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
+import { canDress, packAction, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
 import { FallTrack } from './fallTrack.ts';
 import { MomentTrack } from './momentTrack.ts';
 import { RescueTrack } from './rescueTrack.ts';
@@ -70,9 +73,7 @@ export class Shell {
   readonly keyOf = new Map<string, string>();
   readonly touches = new Map<number, Finger>();
   bindings: readonly boolean[] = [];
-  /** Whether the run is made and its first frame drawn: input before it is not heard. */
   initialized = false;
-  /** Whether a save is kept between visits: the room keeps every file, so it always is. */
   readonly storable = true;
   prefs: Prefs;
   run: FieldRun | null = null;
@@ -80,7 +81,7 @@ export class Shell {
   look: [number, number] | null = null;
   private acts: MissionAct[] = [];
   /** What the open form changed and the run has not yet taken. */
-  private edits: { look?: Readonly<Record<LookPart, number>>; origin?: number; path?: number } = {};
+  private edits: Partial<Pick<MissionFile, 'look' | 'origin' | 'path' | 'intro'>> = {};
   private skipLabel: SkipLabel = 'scene';
   private practiceShown: { shown: boolean; pad: boolean } | null = null;
   private wantLock = false;
@@ -97,15 +98,14 @@ export class Shell {
   get paused(): boolean {
     return !!this.run && this.run.paused !== (this.acts.filter((act) => act === 'pause').length % 2 === 1);
   }
-  /** The player's file as the menus have changed it: the look, the origin and the path as the forms show them. */
+  /** The staged appearance, history or hull preview overlays the authoritative file until the next scene. */
   get profile(): MissionFile | null {
     const file = this.run?.profile;
     if (!file) return null;
-    const { look = file.look, origin = file.origin, path = file.path } = this.edits;
-    // A facing change can arrive in the same frame as a wardrobe change.
-    // Once the tick takes the act, the room's profile is authoritative again.
+    const { look = file.look } = this.edits;
+    // Preview a wardrobe change even if a turn arrived in the same frame.
     const edit = this.acts.findLast((act) => typeof act === 'object' && 'wardrobe' in act);
-    return { ...file, look: edit ? { ...look, ...edit.wardrobe } : look, origin, path };
+    return { ...file, ...this.edits, look: edit ? { ...look, ...edit.wardrobe } : look };
   }
   /** Whether a run made again goes on through the crossing to its file: it had left the title for the campaign. A
    *  practice file is never kept, so a practice run made again stays at the title. */
@@ -125,7 +125,7 @@ export class Shell {
   act(act: MissionAct): void {
     this.acts.push(act);
   }
-  /** Sends the menus the recruit's portrait as the open form wears it, as each paint of a form redraws it. */
+  /** Paint the commander's portrait with pending edits applied. */
   portrait(): void {
     const profile = this.profile;
     if (profile && this.run) this.out.portrait(profile, this.run.t);
@@ -260,7 +260,7 @@ export class Shell {
     this.act(drill ? 'throwDrill' : 'practiceVault');
     if (!drill) return;
     // The drill's file wears a new file's look, as the title's does.
-    this.out.arms(this.profile?.look.skin ?? 2);
+    this.out.arms(this.profile ? fieldIdentity(this.profile).look.skin : 2);
     this.announce(
       this.padMode
         ? 'Throw drill. Hold D-pad up and press A to call the Gatling. RB throws a frag grenade.'
@@ -276,8 +276,7 @@ export class Shell {
     if (focus && pauseContext(run, run.profile) !== 'deployment') return;
     const { screen, film } = stageOf(run.step);
     if (screen === 'title' || screen === 'crossing' || screen === 'transit') return;
-    // The room holds the finished meeting paused until boarding. During the
-    // first visit only the menu changes, matching the room's debriefed() rule.
+    // The meeting stays paused until boarding: on a first visit only the menu changes, as in the room's debriefed().
     const debriefed = screen === 'debrief' && run.age >= 10;
     if (!debriefed) this.act('pause');
     const paused = debriefed ? !this.route : this.paused;
@@ -331,30 +330,30 @@ export class Shell {
       case 'register':
       case 'signIn':
         return this.account(choice.alias, choice.password, choice.kind === 'signIn');
+      case 'commission':
+      case 'livery': {
+        const { livery } = choice;
+        const { intro } = profile;
+        if (!intro || this.stage?.form !== 'commission' || !Number.isInteger(livery) || !liveries[livery]) return;
+        if (choice.kind === 'livery') {
+          const vessel = validVesselName(choice.vessel) ? choice.vessel : '';
+          this.edits = { intro: { ...intro, vessel, livery } };
+        } else if (validVesselName(choice.name)) this.act({ commission: { name: choice.name, livery } });
+        return;
+      }
       case 'look':
-        this.edits = { ...this.edits, look: choice.look };
+        if (this.stage?.form === 'create') this.edits = { ...this.edits, look: choice.look };
         return;
       case 'armory':
-      case 'packAction':
-        if (this.route === 'paused' && this.paused && canOperate(run) && run.gun) {
-          if (choice.kind === 'armory') {
-            this.act({ armory: choice.selection });
-            return this.togglePause();
-          }
-          const gun =
-            choice.action === 'secondary' ? 'Gatling' : choice.action === 'primary' ? profile.starter : run.gun;
-          if (
-            !gun ||
-            run.ammo[gun] === undefined ||
-            (choice.action === 'reload'
-              ? run.ammo[gun] >= (run.armory?.foundry === gun ? run.armory.mag : this.kit.guns[gun].mag)
-              : gun === run.gun)
-          )
-            return;
-          this.togglePause();
-          this.act(choice.action);
-        }
+      case 'packAction': {
+        if (this.route !== 'paused' || !this.paused) return;
+        const act = packAction(this.kit, run, choice);
+        if (!act) return;
+        if (typeof act === 'object') this.act(act);
+        this.togglePause();
+        if (typeof act === 'string') this.act(act);
         return;
+      }
       case 'wardrobe': {
         if (!canDress(run)) return;
         const { outfit, headset, owner } = choice;
@@ -379,14 +378,17 @@ export class Shell {
         if (this.route === 'paused') this.out.pauseActor(profile);
         return;
       case 'confirmLook':
+        if (this.stage?.form !== 'create') return;
         turn(0);
         return this.act({ look: profile.look });
       case 'history':
-        this.edits = { ...this.edits, origin: choice.origin, path: choice.path };
+        if (this.stage?.form === 'history') this.edits = { ...this.edits, origin: choice.origin, path: choice.path };
         return;
       case 'editLook':
+        if (this.stage?.form !== 'history') return;
         return this.act({ editLook: { origin: profile.origin, path: profile.path } });
-      case 'resumeSearch':
+      case 'confirmHistory':
+        if (this.stage?.form !== 'history') return;
         this.act({ history: { origin: profile.origin, path: profile.path } });
         return this.sound();
       case 'resume':
@@ -573,7 +575,7 @@ export class Shell {
     } else if (stage.screen === 'crossing') this.effect('flyby');
     else if (stage.form) this.openMenu(stage.form);
     else if (stage.firstFilm) this.out.film(false);
-    else if (stage.handsSeen) this.out.arms(this.profile?.look.skin ?? 2);
+    else if (stage.handsSeen) this.out.arms(this.profile ? fieldIdentity(this.profile).look.skin : 2);
     if (stage.play && !stageOf(prev).play) {
       const where = this.profile?.drill ? 'drill' : stage.screen === 'hub' ? 'orbit' : 'raum';
       this.out.menus({ kind: 'playing', where });

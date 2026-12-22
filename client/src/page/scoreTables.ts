@@ -3,6 +3,7 @@
 /** The least time, seconds, between two plays of each effect; any other leaves DEFAULT_FLOOR. */
 // prettier-ignore
 export const FLOORS: Readonly<Record<string, number>> = {
+  flickerIdle: 1.36, flickerHurt: 0.14, flickerDeath: 1.65, flickerStun: 0.61, flickerShift: 0.48,
   dorsetShot: 0.065, dorsetReload: 0.28,
   fragDraw: 0.32, fragRelease: 0.32, fragHit: 0.068, fragBurst: 0.063, beaconDraw: 0.38, throw: 0.36, beaconLock: 0.46,
   beaconDrop: 0.44, awakening: 4.08, step: 0.16, click: 0.04, hit: 0.11, crack: 0.08, skitter: 0.37, down: 0.26,
@@ -118,6 +119,7 @@ export const TURNED_DOWN: Readonly<Record<string, number>> = {
 /** Each effect's own level, where it is not 1. */
 // prettier-ignore
 export const TRIM: Readonly<Record<string, number>> = {
+  flickerIdle: 0.62, flickerHurt: 0.7,
   dorsetShot: 0.48, dorsetReload: 0.27,
   bwSlam: 0.79, bwWindup: 0.82, bwDeath: 0.91, bwHit: 0.89, bwCrack: 0.94, bwOpen: 1.04, gatling: 0.84, comm: 1.14,
   tag1: 1.06, tag2: 1.06, tag3: 1.06, strafe: 0.91, supply: 1.08, plasma: 0.95, rupture: 0.93,
@@ -126,6 +128,7 @@ export const TRIM: Readonly<Record<string, number>> = {
 /** Each effect's standing at the cap: a newer one takes the place of the oldest of the lowest, never of a higher. */
 // prettier-ignore
 export const RANK: Readonly<Record<string, number>> = {
+  flickerCharge: 5, flickerFire: 5, flickerStun: 4, flickerShift: 4, flickerDeath: 4, flickerHurt: 2, flickerIdle: 2,
   dorsetShot: 1, dorsetReload: 1, soldierFall: 1, panthers: 5,
   fragDraw: 4, fragRelease: 4, fragHit: 3, fragBurst: 7, beaconDraw: 4, beaconLock: 5, beaconDrop: 6, awakening: 7,
   bwDeath: 8, bwDeathR: 8, bwWindup: 6, bwSlam: 6, bwCrack: 6, bwOpen: 6, tag1: 5, tag2: 5, tag3: 5, supply: 4, alarm: 4,
@@ -172,6 +175,11 @@ export class Contacts {
 /** Whether the effect `name` cuts short a playing `effect`: a lethal round or a new slam interrupts the exposed
  *  core's cry, and a death the brood's seeding. */
 export function interrupts(name: string, effect: string): boolean {
+  // Only one Flicker occupies the gallery. An interrupted charge must not give a false lock cue.
+  if (name === 'flickerDeath') return effect.startsWith('flicker') && effect !== name;
+  if (effect === 'flickerCharge') return name === 'flickerStun' || name === 'flickerFire';
+  if (effect === 'flickerIdle') return name === 'flickerCharge';
+  if (effect === 'flickerHurt') return name === 'flickerStun';
   if (/^reload[A-Z].+[01]$/.test(effect)) return /^(?:fire[A-Z]|reload[A-Z]|blade|equip|swap)/.test(name);
   if (!['bwDeath', 'bwDeathR', 'bwWindup', 'bwSlam'].includes(name)) return false;
   return effect === 'bwRage' || (effect === 'bwSeed' && name.startsWith('bwDeath'));

@@ -9,6 +9,7 @@ import { gold, ice, ink, rect, red, text } from './draw.ts';
 import { ctx, edge, g, near, outside, prefs, profile, readTag, run, touchMode } from './frame.ts';
 import { abs, angle, atan2, clamp, ease, hypot, lostTeam, sin, stampMask, stores } from './shared.ts';
 import { orbitalSlots } from './quickOrbitals.ts';
+import { vesselName } from '../../platform/vesselName.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 /** Closing eyes: shut by `amount`. */
@@ -128,19 +129,24 @@ export function receiver() {
   const radio = s === 'radio',
     u = radio ? t - 0.5 : t - 3.74;
   if (u < 0 || u > (radio ? 9.53 : 5.77)) return;
-  const x = (radio ? 32 : 40) + edge.l,
-    y = (radio ? 44 : 50) + edge.t;
+  const y = (radio ? 44 : 50) + edge.t;
   ctx.save();
   ctx.globalAlpha = ease(u / 0.23) * ease(((radio ? 9.53 : 5.77) - u) / 0.45);
-  rect(x, y, 131, 20, '#091420dc');
+  const source = radio && profile.intro ? 'COMMAND' : vesselName(profile.intro).toUpperCase();
+  const label = source + (radio ? '   /   07' : '   /   DECK');
+  ctx.font = '9.4px DM';
+  const width = profile.intro ? Math.max(131, Math.ceil(ctx.measureText(label).width) + 32) : 131;
+  // In the two-shot, leave both faces clear and read the tags over the chart.
+  const x = profile.intro && !radio ? (edge.w - width) / 2 : (radio ? 32 : 40) + edge.l;
+  rect(x, y, width, 20, '#091420dc');
   for (let j = 0; j < 4; j++) rect(x + 7 + j * 3, y + 14 - j * 2, 2, 2 + j * 2, radio && j === 3 ? '#344e51' : ice);
-  text(radio ? 'IRON VOW   /   07' : 'IRON VOW   /   DECK', x + 25, y + 14, 9.4, ice);
+  text(label, x + 25, y + 14, 9.4, ice);
   if (!radio && profile.tags) {
     for (const member of lostTeam) {
       const slot = member.id - 1;
       const lit = (profile.tags & (1 << slot)) !== 0 && t >= 4.31 + slot * 0.125;
       const row = y + 22 + slot * 15;
-      rect(x, row, 131, 14, '#091420dc');
+      rect(x, row, width, 14, '#091420dc');
       rect(x + 7, row + 4, 8, 6, lit ? (t < 4.74 + slot * 0.125 ? gold : ice) : '#344e51');
       text(member.name, x + 25, row + 10, 9.4, lit ? ice : '#778a96');
     }

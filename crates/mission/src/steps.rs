@@ -2,13 +2,12 @@
 //! and what the shell writes into the run (`mount`, the forms, the title's practice, retry, pause), each where the
 //! shell offers it. The crossing resumes the saved file and the finish pauses the run here, as the shell's hooks do.
 
-use crate::events::{Act, Event};
+use crate::events::Event;
 use crate::maths::max;
 use crate::parts::{Action, Look, Ordnance, Status};
-use crate::profile::{Profile, path_starter, valid_alias};
+use crate::profile::{Profile, path_starter};
 use crate::run::Run;
-use crate::tables::{CHECKPOINTS, FACTION_KEYS, Gun, Kind, LOOK_OPTIONS, Step};
-use alloc::borrow::ToOwned;
+use crate::tables::{CHECKPOINTS, FACTION_KEYS, Gun, Kind, Step};
 
 /// Where a run starts: the title.
 pub(crate) const START: Step = Step::Title;
@@ -22,9 +21,31 @@ pub(crate) fn saved_at(name: &str) -> Option<Step> {
     Step::named(name).filter(|step| CHECKPOINTS.contains(step))
 }
 
+/// Pre-registry files still use the old checkpoints. A new run may be unarmed through
+/// Search, but only a real wall choice can advance it to a later checkpoint.
+pub(crate) fn resume_file(save: Step, file: &Profile) -> Option<Step> {
+    let Some(intro) = &file.intro else {
+        return (!matches!(save, Step::Commission | Step::Boarding))
+            .then(|| resumed(save, file.cleared, file.starter.is_some()));
+    };
+    let aboard = matches!(save, Step::Boarding | Step::Create | Step::History | Step::Orbit);
+    let unarmed = matches!(save, Step::Survey | Step::Search);
+    if aboard == intro.vessel.is_empty()
+        || intro.commander != file.cleared
+        || file.cleared != (save == Step::Orbit)
+        || unarmed != file.starter.is_none()
+        || unarmed != intro.rack.is_none()
+        || unarmed != file.armory.is_none()
+        || intro.intake_open && (save != Step::Search || !file.rescue_done)
+    {
+        return None;
+    }
+    Some(save)
+}
+
 /// Where a read file resumes: a cleared file in orbit; one saved in orbit, or past the armoury without a weapon, at
 /// the history; any other at its checkpoint.
-pub(crate) fn resumed(save: Step, cleared: bool, armed: bool) -> Step {
+fn resumed(save: Step, cleared: bool, armed: bool) -> Step {
     let unarmed = !armed && save.checkpoint().is_some_and(|index| index > 2);
     if cleared {
         Step::Orbit
@@ -103,6 +124,7 @@ impl Run {
         self.fletcher.clear();
         self.n = 0;
         self.kills = 0;
+        self.unconfirmed_kills = 0;
         self.paused = false;
         let z = match stage {
             Step::Breach => 294.0,
@@ -116,8 +138,9 @@ impl Run {
         };
         self.furthest_z = z;
         self.scout_at = None;
+        self.rack_at = None;
         self.reset_player(z, 0.0);
-        if resume.is_some_and(|index| index >= 4) && stage != Step::Orbit {
+        if resume.is_some_and(|index| index >= 4) && in_field(stage) {
             self.gun = self.profile.starter;
             if let Some(starter) = self.profile.starter {
                 self.issue_primary(starter);
@@ -187,13 +210,25 @@ impl Run {
         }
         self.step = next;
         self.stage = next.stage();
+        let expedition = self.profile.intro.is_some();
+        if expedition && next == Step::Search {
+            self.stage.frags = true;
+            self.stage.spares_player = true;
+        }
+        if expedition && next == Step::Transit && prev == Step::Extract {
+            // The ring accepted the soldier. A disconnect during the flash must
+            // resume at the registry with the haul secured exactly once.
+            self.profile.secure_haul();
+            self.profile.look[5..].fill(0);
+            self.checkpoint(Step::Commission);
+        }
         self.rescue = (next == Step::Search && !self.profile.practice && !self.profile.drill)
             .then(|| crate::rescue::Rescue::start(self.profile.rescue_done));
         self.age = 0.0;
         if matches!(next, Step::Create | Step::History | Step::Account | Step::Title) {
             self.note = None;
         }
-        if matches!(next, Step::Descent | Step::Wake | Step::Create) {
+        if !expedition && matches!(next, Step::Descent | Step::Wake | Step::Create) {
             self.profile.recruit_kit();
         }
         if next == Step::Wake {
@@ -202,12 +237,18 @@ impl Run {
         if next == Step::Radio {
             self.note = None;
             self.sound("buzz");
-            let random = &mut self.random;
-            self.profile.starter = path_starter(self.profile.path).or(self.profile.starter).or_else(|| {
-                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a draw under 1, times 4")]
-                let index = libm::floor(random.draw() * 4.0) as usize;
-                FACTION_KEYS.get(index).copied()
-            });
+            if !expedition {
+                let random = &mut self.random;
+                self.profile.starter = path_starter(self.profile.path).or(self.profile.starter).or_else(|| {
+                    #[allow(
+                        clippy::cast_possible_truncation,
+                        clippy::cast_sign_loss,
+                        reason = "a draw under 1, times 4"
+                    )]
+                    let index = libm::floor(random.draw() * 4.0) as usize;
+                    FACTION_KEYS.get(index).copied()
+                });
+            }
             self.checkpoint(Step::Search);
         }
         if next == Step::Heavy {
@@ -229,14 +270,18 @@ impl Run {
             self.frag = None;
         }
         if next == Step::Search {
-            self.reset_player(430.0, 0.0);
+            // Leave the scout trigger on the far side of the weld. The first crossing,
+            // not a reload into a menu, owns the reveal and the clock for both scouts.
+            let opened = self.profile.intro.as_ref().is_some_and(|intro| intro.intake_open);
+            self.rack_at = opened.then_some(self.t - 60.);
+            self.reset_player(if opened { crate::maze::LOCKER.z } else { 430.0 }, 0.0);
             if self.rescuing() {
                 self.player.yaw = 0.19;
                 self.player.pitch = -0.32;
             }
-            self.furthest_z = 430.;
+            self.furthest_z = self.player.z;
             self.scout_at = None;
-            self.note = None; // The rifle call waits for the intake, well beyond the recovery bay.
+            self.note = None; // The hatch call waits for the intake, well beyond the recovery bay.
         }
         if next == Step::Throw {
             self.ordnance = Ordnance::Locked;
@@ -365,7 +410,14 @@ impl Run {
         if next == Step::Meeting {
             self.note = None;
             self.reset_player(-10.2, -3.25);
-            self.venn("Easy. Let me get a look at you.", 4.0);
+            self.venn(
+                if expedition {
+                    "I heard you on the channel. You did everything you could for Hale."
+                } else {
+                    "Easy. Let me get a look at you."
+                },
+                4.0,
+            );
             if prev == Step::Transit {
                 self.profile.secure_haul();
             }
@@ -378,7 +430,7 @@ impl Run {
             self.reset_player(-6.15, 0.0);
             self.player.pitch = -0.13;
         }
-        let saved_here = next.checkpoint().is_some() && next != Step::Orbit && next != Step::Survey;
+        let saved_here = next.checkpoint().is_some() && !matches!(next, Step::Orbit | Step::Survey | Step::Commission);
         if saved_here && !(prev == Step::Radio && next == Step::Search) {
             self.checkpoint(next);
         }
@@ -391,7 +443,9 @@ impl Run {
             Step::Awaken => Step::Boss,
             Step::Survey => Step::Descent,
             Step::Descent => Step::Wake,
-            Step::Wake => Step::Create,
+            Step::Wake if self.profile.intro.is_some() => Step::Eyes,
+            Step::Eyes if self.profile.intro.is_some() => Step::Radio,
+            Step::Wake | Step::Boarding => Step::Create,
             Step::Eyes => Step::History,
             Step::Radio => Step::Search,
             Step::Emerge => Step::Pad,
@@ -434,131 +488,5 @@ impl Run {
     #[must_use]
     pub const fn playable(&self) -> bool {
         self.step.manual() && !self.paused && !self.dead
-    }
-
-    /// The practice file the title's vault practice and throw drill make.
-    fn practice_file(drill: bool, save: Step) -> Profile {
-        let mut temp = Profile::new_file();
-        "Kestrel".clone_into(&mut temp.alias);
-        temp.practice = true;
-        temp.drill = drill;
-        temp.steel = drill.then_some(false);
-        temp.path = 1;
-        temp.origin = 4;
-        temp.starter = Some(Gun::Crimson);
-        temp.save = save;
-        temp
-    }
-
-    /// The local crew desk can also return a change in orbit, while the player is off the pause menu.
-    fn can_dress(&self) -> bool {
-        if self.dead || self.profile.practice || self.profile.drill || !valid_alias(&self.profile.alias) {
-            return false;
-        }
-        if self.step == Step::Orbit || self.debriefed() {
-            return self.profile.cleared && self.profile.save == Step::Orbit;
-        }
-        self.paused
-            && (self.step.manual() || matches!(self.step, Step::Radio | Step::Awaken | Step::Emerge | Step::Meeting))
-    }
-
-    /// Applies one act, where the shell would offer it.
-    pub fn act(&mut self, act: &Act) {
-        match act {
-            Act::Command(command) => self.command(*command),
-            Act::Begin if self.step == Step::Title => self.enter(Step::Crossing),
-            // Sol Court can only be reached here after the film has finished. Mount the
-            // current commander's checkpoint without replaying the title or issuing a save.
-            Act::BoardVessel
-                if self.debriefed()
-                    && self.paused
-                    && !self.dead
-                    && self.profile.cleared
-                    && !self.profile.practice
-                    && self.profile.save == Step::Orbit =>
-            {
-                self.mount(self.profile.clone(), Step::Orbit);
-            }
-            Act::Account { alias } if self.step == Step::Account && valid_alias(alias) => {
-                alias.clone_into(&mut self.profile.alias);
-                self.checkpoint(Step::Survey);
-                self.enter(Step::Survey);
-            }
-            Act::Look { look } if self.step == Step::Create => {
-                // Only appearance is editable. Ignore equipment keys from old clients too.
-                self.profile.look[..5].copy_from_slice(&look[..5]);
-                self.checkpoint(Step::History);
-                self.enter(Step::Eyes);
-            }
-            Act::Armory { foundry, variant, sight } => {
-                if let Some(kit) = crate::armory::Loadout::new(*foundry, *variant, *sight) {
-                    self.fit(kit);
-                }
-            }
-            Act::Wardrobe { outfit, headset }
-                if self.can_dress()
-                    && *outfit < LOOK_OPTIONS[6].1
-                    && *outfit != 3
-                    && *headset < LOOK_OPTIONS[5].1
-                    && self.profile.look[5..] != [*headset, *outfit] =>
-            {
-                self.profile.look[5..].copy_from_slice(&[*headset, *outfit]);
-                self.save();
-            }
-            Act::EditLook { origin, path } if self.step == Step::History => {
-                (self.profile.origin, self.profile.path) = (*origin, *path);
-                self.enter(Step::Create);
-            }
-            Act::History { origin, path } if self.step == Step::History => {
-                (self.profile.origin, self.profile.path) = (*origin, *path);
-                self.enter(Step::Radio);
-            }
-            Act::PracticeVault if self.step == Step::Title => {
-                self.mount(Self::practice_file(false, Step::Vault), Step::Vault);
-                self.gun = Some(Gun::Gatling);
-                self.note = None;
-            }
-            Act::ThrowDrill if self.step == Step::Title => {
-                let temp = Self::practice_file(true, Step::Search);
-                self.mount(temp, Step::Throw);
-                (self.player.z, self.player.yaw, self.player.pitch) = (-4.6, 0.0, -0.16);
-                self.gun = self.profile.starter;
-                if let Some(starter) = self.profile.starter {
-                    self.issue_primary(starter);
-                }
-                self.note = None;
-            }
-            Act::Retry { flip_damage } if self.dead => {
-                if *flip_damage {
-                    self.options.story = !self.options.story;
-                }
-                self.mount(self.profile.clone(), self.respawn);
-            }
-            Act::Options(options) => self.options = *options,
-            Act::Steel
-                if self.playable()
-                    && self.profile.drill
-                    && self.step != Step::Inbound
-                    && self.action != Action::Frag =>
-            {
-                self.profile.steel = Some(!self.profile.steel.unwrap_or(false));
-            }
-            Act::Pause if !self.dead && !self.debriefed() => {
-                let refused = [Step::Title, Step::Crossing, Step::Transit, Step::Account, Step::Create, Step::History];
-                if !refused.contains(&self.step) {
-                    self.paused = !self.paused;
-                }
-            }
-            Act::Title { save } => {
-                if *save && !self.profile.alias.is_empty() {
-                    self.save();
-                }
-                if self.step == Step::Awaken {
-                    self.sound("awakeCut");
-                }
-                self.mount(Profile::new_file(), Step::Title);
-            }
-            _ => {}
-        }
     }
 }

@@ -19,7 +19,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **Live** ([[Deploying]]): the game at `stargrim.com/play/`, the accounts, the rooms, the art, [[The Website]],
   [[The Launcher]], [[The Desktop App]] and [[The Discord Bot]].
-- **The Hollow Orbit** from the opening to Sol Court and the Iron Vow ([[The Hollow Orbit's Parts]],
+- **The Hollow Orbit** from the opening to Sol Court and the Iron Vow, played as a Starfarer who meets the commander
+  after the transmit ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]), with [[Adaptive Navigation]], [[The Armory and the Honorblade]], the interface UI 01 to
   09, Hale's rescue and the relay battle.
 - **The Iron Vow's round bridge, its galaxy map and Sol Court's combat HUD** ([[The Hollow Orbit's Parts]],
@@ -34,9 +35,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   again ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]), and what is silent now is searched
   too. Next: the picks go in, and the owner hears each before it ships ([[Changing a Sound]]). The owner asked for the
   door's rush, the hatch's drag and the nest's rustle to be polished further.
-- **What the room must still supply**: the controlled Starfarer, rolled weapons and live perks for the HUD's buffs; its
-  own pledge, recruitment and purchase answers, as online a player can only inspect; saved squads; and pairing helpers
-  with casualties, until which `rules::recovery` lets one helper hold two recoveries.
+- **What the room must still supply**: the controlled Starfarer, rolled weapons and live perks for the HUD's buffs;
+  its own pledge, recruitment and purchase answers (the returning recruit's enlistment too), as online a player can
+  only inspect; saved squads; and pairing helpers with casualties, until which `rules::recovery` lets one helper hold
+  two recoveries.
 - **What the galaxy map still needs from the room**: faction control, Lattice activity, travel and deployment.
 - **When a second mission ships**: `Haul::claims_for` drops field loot not yet collected as the mission changes, and
   item texts still name the Hollow Orbit's places.
@@ -56,6 +58,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   riflemen who hold their distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the medkit slot and buff
   tiles show but open nothing, and a key held while the chart closes is heard only once pressed again.
+- The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker. The
+  Flicker's seven new calls are measured, but not yet heard by the owner.
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.
 - Whether a resize as Sol Court loads can leave it blank (read in `game/homeRoute.ts`, not reproduced); and whether the
   throw drill's trauma and director effects show at the wreck's height.
@@ -65,8 +69,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ## Waits on the owner
 
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
-- The [[Game Design]] still says three traits, and ChatGPT's own recruit generator still rolls four, where the game now
-  rolls one to four ([[A Starfarer Rolls One to Four Traits]]).
+- The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
+  now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).
 - Checking that Public Bot is off ([[The Discord Bot]]).
 - The signing secrets: until then the installers are unsigned, and Windows and the Mac warn ([[The Desktop App]]).
 - Building the server's layout again from the bot's panel, or turning on its patch notes there.

@@ -1,3 +1,4 @@
+import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import { drawCarryView } from '../arms/carryView.ts';
 import { getTone, live, prepare, requested } from '../arms/sheets.ts';
 import { bay, bayCarry } from '../recovery.ts';
@@ -19,7 +20,14 @@ export function rescueCaption(who: string, line: string) {
   rect(x - w / 2, y - 13, w, 41, band);
   ctx.shadowColor = '#000';
   ctx.shadowBlur = 4;
-  text(who === 'Venn' ? 'VENN' : 'YOU', x, y, 9.5, who === 'Venn' ? ice : gold, 'center');
+  text(
+    who === 'Venn' ? (profile.intro ? 'COMMANDER' : 'VENN') : 'YOU',
+    x,
+    y,
+    9.5,
+    who === 'Venn' ? ice : gold,
+    'center',
+  );
   text(line, x, y + 19, 15, white, 'center', 'Space');
 }
 
@@ -32,7 +40,7 @@ export function rescuePaint() {
   // The revive hold is shown by the interaction bar in rescueHud.
   const carry = bayCarry(run);
   if (!outsideView && carry) {
-    const tone = getTone(profile.steel && profile.drill ? 'Bionic' : profile.look.skin);
+    const tone = getTone(profile.steel && profile.drill ? 'Bionic' : fieldIdentity(profile).look.skin);
     if (requested?.tone !== tone) void prepare(tone);
     const hands = live?.tone === tone ? live : undefined;
     const deck =

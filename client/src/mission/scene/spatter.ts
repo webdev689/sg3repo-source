@@ -5,7 +5,7 @@ import type { Picture, Point } from '../render/g.ts';
 import { bloodCel, scarred } from '../hostiles/blood.ts';
 import type { Host, Particle, Spot } from '../run.ts';
 import { Hostiles } from './elsewhere.ts';
-import { dryTime, surfaceFor, type Cut } from './trauma.ts';
+import { flickerGround, dryTime, surfaceFor, type Cut } from './trauma.ts';
 import { g, outside, prefs, run } from './frame.ts';
 import { groundStamp } from './effects.ts';
 import { craterDepth } from './destruction.ts';
@@ -103,7 +103,7 @@ export function stagger(e: Host, y: number, raw: Picture) {
   const wound = surfaceFor(run.fx)?.wounds.get(e.id);
   const lethal = e.hp <= 0,
     bug = e.kind === 'skitter';
-  const ground = lethal ? Hostiles.groundAt(e.kind, e.id) : 0;
+  const ground = lethal ? (e.flicker ? flickerGround(e) : Hostiles.groundAt(e.kind, e.id)) : 0;
   const elapsed = lethal ? e.age : run.t - (wound?.latest.born ?? 0);
   const time = lethal ? ground : 0.19;
   const f = clamp(elapsed / time);
@@ -118,7 +118,9 @@ export function stagger(e: Host, y: number, raw: Picture) {
     z += push * (-cos(cut.yaw) + 0.54 * cut.side * sin(cut.yaw));
     if (lethal && bug) y += push * 0.33;
     if (prefs.blood !== false && !lethal && visible(e, 18))
-      picture = scarred(g, raw, wound.sites, run.t, enemySize[e.kind], Hostiles.foot[e.kind]);
+      picture = e.flicker
+        ? scarred(g, raw, wound.sites, run.t, (enemySize.husk * 112) / 96, 24 / 112)
+        : scarred(g, raw, wound.sites, run.t, enemySize[e.kind], Hostiles.foot[e.kind]);
   }
   if (prefs.blood !== false && lethal && elapsed >= ground && visible(e, 25)) {
     const age = elapsed - ground,

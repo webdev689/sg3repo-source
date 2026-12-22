@@ -66,6 +66,17 @@ test('frag and beacon release on the original animation keys even between presen
   }
 });
 
+test('the unarmed recruit still winds up and lets go on the frag release tick', () => {
+  const cast: Partial<State> = { gun: null, action: 'frag' };
+  for (const steady of [false, true]) {
+    const wind = sample({ ...cast, act: 0.61 }, steady);
+    assert.equal(wind.cast, 'frag');
+    assert.ok(wind.throwTime < 0);
+    assert.equal(sample({ ...cast, act: 0.62 }, steady).throwTime, 0);
+    assert.equal(sample({ ...cast, act: 0.92 }, steady).cast, null);
+  }
+});
+
 test('one held interaction plants the pilot beside Hale, releasing instantly cancels the reach', () => {
   const held: State = { ...rest, gun: null, rescue: { phase: 'revive', age: 1.5 } };
   const mark = plantedFeet(held);

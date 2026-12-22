@@ -1,3 +1,4 @@
+import type { OpeningService } from './recruitRoster.ts';
 import type { MarketId } from './market.ts';
 
 // The addresses and livery are the same on the avenue, at the desk and on the recruiting papers.
@@ -13,6 +14,7 @@ export interface EnvoyMenu {
   readonly market?: { readonly id: MarketId; readonly outfits?: readonly ImageData[]; readonly worn?: number };
   readonly index: number;
   readonly commander: string;
+  readonly survivor?: OpeningService;
   readonly name: string;
   readonly lines: readonly string[];
   readonly localCrew: boolean;

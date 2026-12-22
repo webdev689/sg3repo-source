@@ -13,18 +13,20 @@ type File = Pick<Profile, 'drill' | 'practice' | 'boostPack' | 'haul'>;
 type BladeState = Pick<Run, 'step' | 'gun' | 'action' | 'p' | 'rescue' | 'blade' | 'sprint'>;
 type StripState = BladeState &
   Deployment &
-  Pick<Run, 'age' | 'ordnance' | 'support' | 'frags' | 'aim'> & {
+  Pick<Run, 'age' | 'ordnance' | 'support' | 'frags' | 'aim' | 'rack'> & {
     note: { who: string } | null;
   };
 type State = StripState & Pick<Run, 'dead' | 'frag'>;
 
-export function throwEnabled(step: Run['step'], drill = false) {
+type ThrowState = Pick<State, 'step' | 'rack' | 'frags'>;
+export function throwEnabled({ step, rack, frags }: ThrowState, drill = false) {
   const stage = stageOf(step);
+  if (stage.rescue && rack) return !drill && frags > 0 && rack.broken < 0;
   return stage.frags || (drill && (stage.heavy || stage.heavyLanded));
 }
 
-export function gearVisible(run: Pick<State, 'step' | 'action'> & { frag: { age: number } | null }, drill = false) {
-  return throwEnabled(run.step, drill) || run.action === 'frag' || (run.frag?.age ?? Infinity) < fragClock.fuse;
+export function gearVisible(run: ThrowState & Pick<State, 'action'> & { frag: { age: number } | null }, drill = false) {
+  return throwEnabled(run, drill) || run.action === 'frag' || (run.frag?.age ?? Infinity) < fragClock.fuse;
 }
 
 export function equipment(run: State, file: File) {
@@ -32,7 +34,8 @@ export function equipment(run: State, file: File) {
   const live = age < fragClock.fuse;
   if (!gearVisible(run, file.drill)) return null;
   // This is the field inventory. Secured goods and retired plate stacks never count.
-  const utility = inMission(run.step, file.practice, file.drill);
+  // A single demolition charge does not unlock the field medkit menu.
+  const utility = stageOf(run.step).frags && inMission(run.step, file.practice, file.drill);
   const stock = utility ? (file.haul?.field.medkit.reduce((sum, n) => sum + n, 0) ?? 0) : 0;
   return {
     utility,

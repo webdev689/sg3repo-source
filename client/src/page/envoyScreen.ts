@@ -19,6 +19,7 @@ import {
 import type { PanelCue } from './panelSound.ts';
 import { drawStarfarer } from './starfarerArt.ts';
 import { inspect } from './inspect.ts';
+import { identityCard } from './starfarerCard.ts';
 import { envoyStyle } from './envoyStyle.ts';
 import { applicants, confirmation, deskTime, envoyStage, greeting, pledgeLabel } from './envoyPanel.ts';
 
@@ -83,7 +84,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   }
   function load(action?: RecruitAction) {
     return data.localCrew
-      ? recruitDesk(() => localStorage, data.commander, faction, Date.now(), action)
+      ? recruitDesk(() => localStorage, data.commander, faction, Date.now(), action, data.survivor)
       : browseRecruitBoard(data.commander, faction);
   }
   function update(message = '') {
@@ -120,7 +121,10 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       } else if (action.kind === 'hire') {
         sound('court.buy');
         notify(current.call + ' joined your crew.');
-      } else notify('Pledged to ' + ward.faction + '.');
+      } else
+        notify(
+          'Pledged to ' + ward.faction + '.' + (board.returning ? ' ' + board.returning.call + ' is aboard.' : ''),
+        );
     } catch (error) {
       update();
       sound('court.refuse');
@@ -182,7 +186,24 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       };
     }
     draw(get<HTMLCanvasElement>('#sfCard canvas'));
-    inspect(root, '#sf');
+    const applicant = inspect(root, '#sf');
+    const member = board.returning;
+    const assignment = board.survivor ? 'Search Four' : undefined;
+    const opener = root.querySelector<HTMLButtonElement>('#evMember');
+    if (opener && member)
+      opener.onclick = () => {
+        if (openModal() || !applicant.isConnected) return;
+        // The manifest and applications share one ID dialog. Restore the selected applicant unchanged.
+        applicant.remove();
+        listing.insertAdjacentHTML('beforeend', identityCard(member, undefined, assignment));
+        const service = inspect(root, '#sf', undefined, () => opener);
+        service.addEventListener('close', () => service.replaceWith(applicant), { once: true });
+        const photo = service.querySelector('canvas')!;
+        void drawStarfarer(photo, member, 'portrait').catch(() => {
+          photo.hidden = true;
+        });
+        service.showModal();
+      };
     const pin = root.querySelector<HTMLButtonElement>('#evPin');
     if (pin) pin.onclick = () => commit({ kind: 'pin', revision: board!.revision, id: person.id });
     const main = root.querySelector<HTMLButtonElement>('.evPrimary');

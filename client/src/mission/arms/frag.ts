@@ -309,3 +309,9 @@ export function fragCast(ctx: OffscreenCanvasRenderingContext2D, age: number): v
   ctx.drawImage(c.canvas, 0, 0, 768, 432);
   shown.last = '';
 }
+
+/** An intact, pinned shell laid flat in the wreck's demolition case. */
+export function storedFrag(g: G, x: number, y: number, z: number) {
+  const point = ([u, v, w]: Point): Point => [x + u, y + w, z - v];
+  fragBody(false, (a, b, c, d, col) => g.quad(point(a), point(b), point(c), point(d), col));
+}

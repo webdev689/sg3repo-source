@@ -4,6 +4,8 @@
 // use the 2D title with the crossing hull above it. The films' bars and fades cover the whole screen.
 // The title's poster and film cover its middle, cut only a little, with a soft, dim copy of them around, and each
 // piece of the HUD moves to its edge (`edge`).
+import { fieldIdentity } from '../../platform/fieldIdentity.ts';
+import { vesselName } from '../../platform/vesselName.ts';
 import { captionAt } from '../../platform/directions.ts';
 import { recorderRange } from '../records.ts';
 import { captionRows } from '../captions.ts';
@@ -15,6 +17,7 @@ import { drawDeckPlayer, missionView } from './perspective.ts';
 import { viewControl, viewControlLeft } from './viewControl.ts';
 import { hashFloat } from './effects.ts';
 import type { Camera } from '../render/g.ts';
+import { onDeck } from './boarding.ts';
 import { camera } from './camera.ts';
 import { eyelids, hoverDeck, rangeTicks, receiver } from './director.ts';
 import { fade, gold, ice, rect, surround, text, titleBox, vignette, white } from './draw.ts';
@@ -89,11 +92,17 @@ export function title() {
     Keel.cross(run.age);
   }
 }
-/** The caption box, with Venn's face on the radio. */
+/** The channel is audio only until the survivor meets the commander. */
+function comlink(mouth: number) {
+  if (profile.intro && !profile.intro.commander) return Crew.anonymous();
+  return Crew.portrait(profile.intro ? profile.look : Crew.commander, run.t, true, mouth);
+}
+
+/** The caption box and the command channel. */
 export function annunciate(open = false) {
   if (!run.note) return;
   const { who, text: display, born, end, tag, script } = run.note;
-  const alias = profile.alias || 'Four';
+  const alias = fieldIdentity(profile).call || 'Four';
   const line = script ? captionAt(script, alias, end - born, run.t - born) : display;
   if (!line) return;
   ctx.save();
@@ -103,7 +112,7 @@ export function annunciate(open = false) {
     ctx.restore();
     return;
   }
-  if (drawFlightLine(ctx, edge.w, edge.h, run.step, who, line)) {
+  if (drawFlightLine(ctx, edge.w, edge.h, run.step, who, line, !!profile.intro)) {
     ctx.restore();
     return;
   }
@@ -134,8 +143,8 @@ export function annunciate(open = false) {
       x = center - w / 2;
     rect(x, y, w, height, '#070d16ef');
     rect(x, y, 2, height, from ? ice : gold);
-    if (from) ctx.drawImage(Crew.portrait(Crew.commander, run.t, true, mouth), x + 3, y, 23, 23);
-    text(from ? 'VENN' : 'VISOR', x + 30, y + 15, 9.5, from ? ice : gold);
+    if (from) ctx.drawImage(comlink(mouth), x + 3, y, 23, 23);
+    text(from ? (profile.intro ? 'CMDR' : 'VENN') : 'VISOR', x + 30, y + 15, 9.5, from ? ice : gold);
     rows.forEach((row, index) => text(row, x + 65, y + 15.5 + index * leading, size - 0.5, white, 'left', 'Space'));
     ctx.restore();
     return;
@@ -163,7 +172,7 @@ export function annunciate(open = false) {
   rect(x + width - 1, y + height - 7, 1, 7, tone);
   rect(x, y + height, width * clamp((end - run.t) / (end - born)), 1, from ? '#7dc6c697' : '#e5ad698e');
   if (radio) {
-    ctx.drawImage(Crew.portrait(Crew.commander, run.t, true, mouth), x + 2, y, 53, 53);
+    ctx.drawImage(comlink(mouth), x + 2, y, 53, 53);
     for (let i = 0; i < 17; i++)
       rect(
         x + width - 60 + i * 2.9,
@@ -176,7 +185,7 @@ export function annunciate(open = false) {
   const l = x + (radio ? 62 : 12);
   text(
     from
-      ? 'CMDR  /  VENN' + (radio ? '      07   ·   AIRBORNE' : '')
+      ? (profile.intro ? 'COMMANDER' : 'CMDR  /  VENN') + (radio ? '      07   ·   AIRBORNE' : '')
       : tag
         ? 'PLAYBACK   /   TAG 0' + tag + '   /   ' + who + '   ·   ' + lostTeam[tag - 1]!.role.toUpperCase()
         : who.endsWith('recorder')
@@ -207,6 +216,25 @@ export function annunciate(open = false) {
   rows.forEach((row, index) => text(row, l, y + baseline + index * leading, size, white, 'left', 'Space'));
   ctx.restore();
 }
+function locationCard(title: string, detail: string, age: number, end: number) {
+  if (age <= 0.66 || age >= end) return;
+  const short = end < 6;
+  ctx.save();
+  ctx.globalAlpha = ease((age - 0.66) / (short ? 0.51 : 1.2)) * ease((end - age) / (short ? 0.55 : 1.18));
+  ctx.translate(edge.l, edge.b);
+  const band = ctx.createLinearGradient(0, 0, 300, 0);
+  band.addColorStop(0, '#060e1ad9');
+  band.addColorStop(1, '#060e1a00');
+  rect(0, 298, 300, 85, band);
+  rect(36, 316, 2, 45, gold);
+  ctx.font = '31px Barlow';
+  const name = title.toUpperCase();
+  const size = 31 * Math.min(1, 232 / ctx.measureText(name).width);
+  text(name, 49, 341, size, white, 'left', 'Barlow');
+  text(detail.toUpperCase(), 50, 360, 10, gold);
+  ctx.restore();
+}
+
 /** Draws `frame`: the world through its `g` and the 2D layer onto its `ctx`. */
 export function paint(frame: Frame): Shown {
   setFrame(frame);
@@ -214,7 +242,9 @@ export function paint(frame: Frame): Shown {
     u = run.age,
     t = run.t;
   ctx.clearRect(0, 0, edge.w, edge.h);
-  const deck = s === 'meeting' || s === 'orbit' || s === 'account';
+  const bridgeScene = profile.intro && onDeck(s);
+  const commission = stageOf(s).form === 'commission';
+  const deck = !!bridgeScene || commission || s === 'meeting' || s === 'orbit' || s === 'account';
   const shown: Shown = {
     crossing: s === 'crossing' && !prefs.steady,
     bridgeHidden: !deck && (s !== 'crossing' || prefs.steady),
@@ -226,26 +256,40 @@ export function paint(frame: Frame): Shown {
     title();
     return shown;
   }
-  if (s === 'account') {
-    Keel.ship(t);
+  if (s === 'account' || commission) {
+    Keel.ship(commission ? (prefs.steady ? 1.2 : u) : t, commission);
     vignette();
     fade(0.15);
-    fade(1 - u * 2);
+    fade(1 - u * 2, commission ? '#daf5eb' : undefined);
     return shown;
   }
   const c = missionView(camera(), frame);
-  hoverDeck(c, s, u);
+  if (!bridgeScene) hoverDeck(c, s, u);
   if (stageOf(s).screen === 'hub') shown.deckCamera = c;
   if (deck) Keel.show(c, t);
   else paintWorld(c);
   if (s === 'orbit' && outsideView) drawDeckPlayer(c);
   rescuePaint();
   vignette(deck ? 0.52 : 0.61);
-  if (s === 'meeting') {
-    Crew.meet(ctx, c, u, profile.tags, edge.w, edge.h, profile.alias || 'Four');
-    fade(1 - u * 0.79, '#daf5eb');
+  if (bridgeScene === 'arrival' || bridgeScene === 'portrait') {
+    const pilot = fieldIdentity(profile);
+    Crew.aboard(ctx, c, edge.w, edge.h, u, pilot.look, profile.look, bridgeScene === 'portrait');
+    if (bridgeScene === 'arrival') {
+      fade(1 - ease(u / 0.67));
+      locationCard(vesselName(profile.intro), 'COMMAND DECK', u, 2.85);
+    }
   }
-  if (s === 'survey' || s === 'descent' || s === 'wake' || s === 'emerge' || s === 'meeting') {
+  if (s === 'meeting') {
+    const pilot = fieldIdentity(profile);
+    const note = run.note;
+    const speaking =
+      note?.who === 'Venn' && radioMouth(note.script ?? note.text, note.end - note.born, t - note.born, pilot.call) > 0;
+    const pair = bridgeScene ? { officer: profile.look, recruit: pilot.look, speaking } : undefined;
+    Crew.meet(ctx, c, u, profile.tags, edge.w, edge.h, pilot.call || 'Four', pair);
+    if (bridgeScene) fade(1 - ease(u / 0.32));
+    else fade(1 - u * 0.79, '#daf5eb');
+  }
+  if (s === 'survey' || s === 'descent' || s === 'wake' || s === 'emerge' || stageOf(s).inPerson) {
     rect(0, 0, edge.w, 23, '#04080c');
     rect(0, edge.h - 23, edge.w, 23, '#04080c');
   }
@@ -253,31 +297,27 @@ export function paint(frame: Frame): Shown {
     const i = s === 'survey';
     fade(1 - u / (i ? 1.9 : 0.85));
     if (i) fade(ease((u - 17.1) / 0.9));
-    const a = i ? u : u + 0.4;
-    if (a < 6.7) {
-      ctx.save();
-      ctx.globalAlpha = ease((a - 0.66) / 1.2) * ease((6.6 - a) / 1.18);
-      ctx.translate(edge.l, edge.b);
-      const l = ctx.createLinearGradient(0, 0, 300, 0);
-      l.addColorStop(0, '#060e1ad9');
-      l.addColorStop(1, '#060e1a00');
-      rect(0, 298, 300, 85, l);
-      rect(36, 316, 2, 45, gold);
-      text(i ? 'RAUM' : 'DEEP REACH', 49, 341, 31, white, 'left', 'Barlow');
-      text(i ? 'OUTSKIRTS    /    PRESENT DAY' : 'FRIGATE    /    LOWER DECKS', 50, 360, 10, gold);
-      ctx.restore();
-    }
+    locationCard(
+      i ? 'RAUM' : 'DEEP REACH',
+      i ? 'OUTSKIRTS    /    PRESENT DAY' : 'FRIGATE    /    LOWER DECKS',
+      i ? u : u + 0.4,
+      6.6,
+    );
   }
   if (s === 'wake') {
     fade(0.28 * (1 - ease(u / 2)));
     if (u < 1.3) fade(0.36 * (1 - ease(u / 1.3)));
+    if (profile.intro) {
+      const pilot = fieldIdentity(profile);
+      locationCard(pilot.name, 'STARFARER    /    ' + pilot.call, u, 4.9);
+    }
   }
   if (s === 'eyes') {
     const a = ease(1 - abs(u - 0.94) * 1.54);
     if (!prefs.steady && a > 0.08) eyelids(a);
     fade(a * 0.97);
   }
-  if (s === 'history') fade(0.38);
+  if (s === 'history' && !bridgeScene) fade(0.38);
   if (s === 'emerge') fade(1 - ease(u / 2.72), '#fff6df');
   if (s === 'transit') fade(ease(u / 2), '#daf5eb');
   if (s === 'awaken') Vault.intro(u);

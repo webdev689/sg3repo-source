@@ -70,7 +70,8 @@ export class MomentTrack {
     const nearest = new Map<string, readonly [distance: number, foe: MissionEnemy, half: number]>();
     for (const foe of run.host) {
       const was = last.host.find((other) => other.id === foe.id);
-      if (!was || foe.hp <= 0 || foe.t < 0) {
+      // A Flicker walks on nothing, and has its own voice.
+      if (!was || foe.hp <= 0 || foe.t < 0 || foe.flicker) {
         this.walked.delete(foe.id);
         continue;
       }

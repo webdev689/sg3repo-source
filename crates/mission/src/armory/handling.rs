@@ -156,7 +156,11 @@ impl Run {
             self.firearm.target = foe.id;
             self.firearm.until = self.t + max(1.4, 1.6 * 60. / f64::from(stats.rpm));
         }
-        if hits >= 4 && relative <= 1. && foe.kind != Kind::Bulwark && foe.stagger.is_none_or(|at| self.t - at >= 1.75)
+        if hits >= 4
+            && relative <= 1.
+            && foe.kind != Kind::Bulwark
+            && foe.flicker.is_none()
+            && foe.stagger.is_none_or(|at| self.t - at >= 1.75)
         {
             foe.stagger = Some(self.t);
             if foe.status == Status::Attack {

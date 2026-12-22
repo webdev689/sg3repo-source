@@ -7,6 +7,7 @@ import type { Paused } from '../platform/messages.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import type { Menus } from './menu.ts';
 import { wireTags } from './menuForms.ts';
+import type { PanelCue } from './panelSound.ts';
 import { fieldInventory, inspectItem, type Item } from './pauseInventory.ts';
 import { shortCount } from './recovery.ts';
 import { flippedVolume } from '../platform/preferences.ts';
@@ -14,7 +15,7 @@ import { flippedVolume } from '../platform/preferences.ts';
 /** The open menu, as its keys and pad work it. */
 export interface Panel {
   readonly panel: HTMLElement;
-  /** The menu open: `account`, `policy`, `create`, `history`, `paused`, `clear`, `defeat` or `complete`. */
+  /** The open form, panel or confirmation dialog. */
   readonly route: string;
   /** The pause menu's tab shown. */
   readonly pauseTab: number;
@@ -221,7 +222,7 @@ export function flipMute(menu: Panel): boolean {
 
 /** A key pressed in the record. */
 export function recordKeys(menu: Panel, event: KeyboardEvent): void {
-  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
   // Chrome's autofill sends a keydown with no key.
   const key = event.key ?? '';
   const target = event.target as HTMLElement;
@@ -251,7 +252,12 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
     return;
   }
   const typed = (target as HTMLInputElement).type;
-  if (key === 'Tab') {
+  // Up and Down traverse the registry even when the name has focus. Keep
+  // horizontal arrows for editing and composition keys with the keyboard.
+  if (menu.route === 'commission' && target.id === 'hullName' && (key === 'ArrowUp' || key === 'ArrowDown')) {
+    stop();
+    recordMove(menu, key);
+  } else if (key === 'Tab') {
     const list = recordNodes(menu.panel).filter((node) => node.tabIndex !== -1);
     if (list.length) {
       const to = tabFrom(list.indexOf(target), list.length, event.shiftKey);
@@ -371,5 +377,33 @@ export function bindInventory(menu: Menus, run: Paused): void {
   });
   menu.click('packAction', () => {
     if (selected.action) menu.choose({ kind: 'packAction', action: selected.action });
+  });
+}
+
+const CONTROL = 'button:enabled, input:enabled, select:enabled';
+/** Hears the stage's menus: the mouse coming onto a control or the focus moving to it, a piece of the commander's
+ *  look changed, and a purchase the player cannot pay for. */
+export function hearPanels(stage: HTMLElement, play: (cue: PanelCue) => void): void {
+  const from = (event: Event, controls: string) =>
+    event.target instanceof Element ? event.target.closest(controls) : null;
+  stage.addEventListener('pointerover', (event) => {
+    const control = event.pointerType === 'mouse' && from(event, CONTROL);
+    if (control && !control.contains(event.relatedTarget as Node | null)) play('menu.move');
+  });
+  stage.addEventListener('focusin', (event) => {
+    const came = event.relatedTarget;
+    if (!(came instanceof HTMLCanvasElement) && from(event, CONTROL)?.matches(':focus-visible')) play('menu.move');
+  });
+  // Before the button's own handler, which marks the choice it makes.
+  stage.addEventListener(
+    'click',
+    (event) => {
+      const changes = '[data-dress], [data-title-step], [data-glyph][aria-pressed="false"]';
+      if (from(event, changes)?.matches(':enabled')) play('menu.wear');
+    },
+    true,
+  );
+  stage.addEventListener('pointerdown', (event) => {
+    if (from(event, '#mkBuy:disabled, #evHire:disabled')) play('court.refuse');
   });
 }

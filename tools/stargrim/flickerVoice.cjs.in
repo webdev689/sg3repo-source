@@ -1,0 +1,321 @@
+'use strict'
+
+// Stargrim-Flicker-v3/src/voice.cjs, source SHA-256
+// 3c15ddbaeda231c47fdb003c8256be337a1d71251e4af650e2f77b8f95854bd9.
+// The original synthesizer and Flicker calls only. Player actions and the
+// viewer's Web Audio device belong to the game. Times start at the pose event.
+function synthesizer() {
+  const rate = 44100
+  const lengths = Object.freeze({
+    idle:1.36, charge:1.15, fire:.68, shift:.48, hurt:.39, death:1.65,
+    stun:.61
+  })
+  const {sin, cos, min, max, round, exp, PI, tanh} = Math
+  const rad = 2*PI/rate
+
+  // Damped resonator driven at the edges of glottal closures and stone impacts.
+  function cavity(hz, width) {
+    const r = exp(-PI*width/rate), a = 2*r*cos(rad*hz), b = r*r
+    let prev = 0, older = 0
+    return x => {
+      const y = a*prev - b*older + (1-b)*x
+      older = prev
+      prev = y
+      return y
+    }
+  }
+
+  function sound(name, seed=1) {
+    if (!Object.hasOwn(lengths,name)) throw new RangeError('Unknown Flicker cue '+name)
+    const pcm = new Float32Array(round(rate*lengths[name]))
+    let s = Math.imul((seed|0)^0x3f68ae37,0x09e3779b)
+    function rand() {
+      s = (Math.imul(s,1664525)+1013904223)>>>0
+      return s/4294967296
+    }
+    const pitch = .954+.092*rand()
+    for (const ch of name) s = Math.imul(s^ch.charCodeAt(0),16777619)
+    const noise = () => rand()*2-1
+
+    // Every layer fades at both edges. A rising attack can run almost the
+    // entire length of a layer for the inward half of a displacement.
+    function layer(at, duration, volume, attack, release, sample) {
+      const start = round(at*rate), n = round(duration*rate)
+      const stop = min(n,pcm.length-start), a = 1/(attack*rate), b = 1/(release*rate)
+      for (let i=0; i<stop; i++) {
+        pcm[start+i] += sample(i/n,i/rate)*volume*min(1,i*a,(n-i-1)*b)
+      }
+    }
+
+    // Pressure transient and friction. Friction is band limited below the
+    // splinter band and follows its own pitch and amplitude contour.
+    function push(at, duration, hz, end, volume, attack=.0016, slope=5) {
+      let p = 0
+      layer(at,duration,volume,attack,.018,u => {
+        p += rad*pitch*(end+(hz-end)*(1-u)**4)
+        return exp(-slope*u)*(sin(p)+.33*sin(p*1.958)+.12*sin(p*3.45))
+      })
+    }
+    function rub(at, duration, hz, end, volume, attack=.001, slope=5) {
+      let lo = 0, mid = 0, hi = 0
+      layer(at,duration,volume,attack,.011,u => {
+        const k = min(.72,rad*(hz+(end-hz)*u))
+        lo += k*(noise()-lo)
+        mid += k*(lo-mid)
+        hi += .22*k*(mid-hi)
+        return exp(-slope*u)*(mid-hi)
+      })
+    }
+    // Groups of brittle impacts with a fast, inharmonic decay. A stressed
+    // facet unloads into neighbouring faces instead of a sustained chime.
+    function cracks(at, span, count, volume) {
+      for (let j=0; j<count; j++) {
+        const q = j===0 ? 0 : ((j+rand())/count)**1.55
+        const t = at+q*span, f = (460+rand()*920)*pitch
+        const v = volume*(1-q*.72)*(.66+.34*rand())
+        const duration = .046+.117*rand(), ratio = 1.46+.39*rand()
+        let p = 0
+        layer(t,duration,v,.00053,.006,u => {
+          p += rad*f*(1-.061*u)
+          return exp(-u*6)*(sin(p)+.68*sin(p*ratio)+.37*sin(p*2.49))
+        })
+        rub(t,.035,4300,780,v*2.25,.00048,6)
+      }
+    }
+    // The long splinters in the head and bracer vibrate at unrelated modes.
+    // The crown buckles inwards before the arms fracture.
+    function splinter(at, duration, hz, end, volume, swell) {
+      let p = 0, q = 0, grit = 0
+      const split = 1.417+.15*rand()
+      layer(at,duration,volume,swell ? .8*duration : .001,.032,(u,t) => {
+        const f = pitch*(hz+(end-hz)*u*u)
+        grit += .023*(noise()-grit)
+        p += rad*f*(1+.16*grit)
+        q += rad*f*(1.037+grit*.11-.052*u)
+        const edge = sin(p)+.6*sin(q)+.32*sin(p*split)
+        const pulse = .72+.18*sin(97*t)+.1*sin(251*t)
+        return edge*pulse*(swell?u:exp(-3.4*u))
+      })
+    }
+    function tear(at, span, count, volume) {
+      rub(at,span,900,270,volume,.005,3)
+      for (let j=0; j<count; j++) {
+        const u = (j+rand())/count, start = at+u*u*span
+        const f = 180+570*rand(), v = volume*(1-u*.78)*(.4+.6*rand())
+        push(start,.026+rand()*.038,f*.48,f*1.4,v*.32,.0014,5)
+        rub(start,.044,2460,760,v*.94,.0012)
+      }
+    }
+
+    // Small pockets of fluid collapse around a moving shard. Each closure
+    // tightens in pitch and stops before the next facet slides into place.
+    function seal(at, span, count, volume) {
+      for(let j=0;j<count;j++){
+        const k=(j+rand()*.68)/count
+        const hz=(151+208*rand())*pitch, ratio=1.7+.58*rand()
+        const strength=(.54+.46*rand())*(1-.55*k)
+        let a=0,b=0
+        layer(at+span*k,.018+rand()*.031,volume*strength,.0012,.008,u=>{
+          a+=rad*hz*(1+.74*u+.97*u*u)
+          b+=rad*hz*ratio*(1-.35*u)
+          return exp(-4.6*u)*(sin(a)+.38*sin(b+.68*sin(a)))
+        })
+      }
+    }
+
+    // A cracked vocal tract. Unequal low and high folds pull against one
+    // another through the common throat. Air leaks through the open skull.
+    function throat(at, duration, hz, apex, end, volume, leak=.3, peak=.29) {
+      const chest = cavity(273*pitch,105), neck = cavity(544*pitch,141)
+      const jaw = cavity(835*pitch,173), skull = cavity(1460*pitch,186)
+      const split = cavity(2230*pitch,346)
+      let p = 0, q = 0, air = 0, drift = 0, pulse = .8, prev = 0, prev2 = 0
+      layer(at,duration,volume,.023,duration*.31,(u,t) => {
+        const strain = u<peak ? u/peak : (1-u)/(1-peak)
+        const freq = u<peak ? hz+(apex-hz)*strain : end+(apex-end)*strain**1.52
+        drift += .004*(noise()-drift)
+        const f = freq*pitch*(1+drift+.037*sin(39*t)+.022*sin(86*t))
+        p += f/rate
+        q += (.489+.046*sin(23*t))*f/rate
+        if (p>=1) {p--; pulse=.37+.63*rand()}
+        if (q>=1) q--
+        const top = p<.33 ? pulse*sin(p*9.52)*(1-3*p) : 0
+        const root = q<.43 ? sin(q*7.3)*(1-2.31*q) : 0
+        air += .21*(noise()-air)
+        const raw = (top*(1+.58*cos(q*2*PI))+.69*root)*(1.39-.52*leak)+
+          air*leak*(.73+strain*.26+root)
+        const edge = raw-prev2
+        prev2 = prev
+        prev = raw
+        const low = chest(edge)+.8*neck(edge)
+        const high = jaw(edge)+.7*skull(edge)+.37*split(edge)
+        const surge = .69+.13*cos(113*t)+.18*sin(48*t+sin(27*t))
+        return surge*(.44+.56*strain)*(.078*raw+low*(1-.62*strain)+high*strain)
+      })
+    }
+
+    // The two fused limbs have slightly offset resonances. They phase-lock
+    // when the aim freezes. The discharge strips the upper partials first.
+    function arms(at, duration, firing) {
+      let p = 0, q = 0, flux = 0, grit = 0, body = 0, jitter = 0, arc = 0
+      layer(at,duration,firing?.22:.134,firing?.002:.3,firing?.086:.072,(u,t) => {
+        const lock = min(1,t*60/52)
+        const rise = firing ? 1-u : lock*lock
+        const f = firing ? 62+49*rise+62*exp(-52*u) : 59+68*rise
+        jitter += .012*(noise()-jitter)
+        p += rad*pitch*f*(1+.19*jitter)
+        q += rad*pitch*f*(firing ? 1.024 : 1.084-.084*rise)
+        flux += rad*(firing ? 41+15*rise : 5+16*rise)
+        grit += .18*(noise()-grit)
+        body += .03*(grit-body)
+        arc += rad*pitch*(firing ? 618-309*u : 328+397*rise)*(1+.35*jitter)
+        const pulse = .73+.27*sin(flux+sin(.38*flux))
+        const throat = sin(2*p+.5*sin(q))+.51*sin(2.94*q)+.38*sin(4.13*p)
+        const facets = sin(arc+1.34*sin(q))+.62*sin(1.627*arc+.8*sin(p))
+        const force = firing ? .82+.18*rise : .36+.64*rise
+        return force*pulse*(.45*sin(p)+.32*throat+.4*facets*(.52+.48*rise)+(grit-body)*(firing?1.7:.37))
+      })
+    }
+
+    switch (name) {
+      case 'idle':
+        throat(.01,.36,64,103,48,.79,.32,.53)
+        tear(.226,.122,6,.101)
+        throat(.285,.722,79,184,61,.97,.36,.55)
+        throat(.941,.391,88,121,65,.52,.77,.4)
+        rub(.63,.71,1510,210,.092,.15,1.68)
+        cracks(.831,.225,5,.038)
+        splinter(.777,.228,1210,873,.026,false)
+        // The torn secondary airway leaks on a delayed, lower exhalation.
+        throat(.452,.28,44,89,41,.46,.11,.53)
+        throat(.754,.29,76,126,36,.5,.17,.2)
+        seal(.256,.114,4,.075)
+        seal(.879,.116,5,.083)
+        break
+      case 'charge':
+        tear(.001,.23,7,.18)
+        throat(.003,.91,62,134,85,.64,.22,.66)
+        arms(0,1.15,false)
+        splinter(.035,.826,442,1187,.101,true)
+        splinter(.149,.72,671,1326,.043,true)
+        splinter(52/60,.235,1092,723,.064,false)
+        splinter(.936,.214,243,816,.126,true)
+        rub(.38,.501,350,1690,.39,.46,.1)
+        cracks(.64,.188,7,.096)
+        push(52/60,.166,260,57,.308)
+        cracks(52/60,.109,6,.14)
+        rub(.869,.168,2640,490,.61)
+        // The wrists touch just before the lock. Their wet closure must
+        // remain separate from the dry, much louder aiming cue at tick 52.
+        seal(.583,.098,5,.11)
+        tear(.67,.11,7,.14)
+        push(.715,.117,186,82,.161,.002,3.9)
+        seal(.719,.087,6,.138)
+        cracks(.742,.077,4,.062)
+        break
+      case 'fire':
+        push(0,.331,192,48,.55,.002,5.7)
+        rub(.001,.231,2830,420,.93,.001,5.8)
+        cracks(.005,.121,9,.132)
+        cracks(.431,.147,9,.103)
+        splinter(.003,.581,1136,492,.169,false)
+        splinter(.023,.458,1394,572,.079,false)
+        splinter(.264,.359,887,526,.072,false)
+        splinter(.553,.127,1376,765,.074,false)
+        arms(.003,.677,true)
+        rub(.022,.651,1610,711,.56,.013,1.31)
+        push(.58,.1,127,45,.154,.005,3)
+        break
+      case 'shift':
+        rub(0,.238,129,2180,.64,.185,.08)
+        push(.005,.232,73,222,.205,.193,.06)
+        cracks(.158,.061,6,.076)
+        push(.047,.187,177,616,.094,.171,.11)
+        splinter(.015,.203,223,1315,.139,true)
+        splinter(.344,.136,887,293,.102,false)
+        // Short pressure gap while the host is out of phase.
+        push(.393,.087,317,51,.437,.0016,2.95)
+        rub(.39,.09,2370,240,.88,.0014,3.83)
+        cracks(24/60,.047,6,.13)
+        tear(.393,.074,6,.166)
+        // Brief low pressure transient at the departure and return contacts.
+        push(0,.079,54,193,.149,.064,.12)
+        push(4/60,.112,147,65,.174,.002,4)
+        cracks(4/60,.03,3,.068)
+        seal(.069,.053,4,.084)
+        push(.396,.084,133,46,.248,.003,2.6)
+        seal(.404,.04,5,.112)
+        break
+      case 'hurt':
+        cracks(0,.083,5,.123)
+        throat(.005,.295,89,177,57,.976,.23,.17)
+        tear(.013,.149,9,.23)
+        break
+      case 'death':
+        push(.003,.38,202,41,.356)
+        throat(0,1.18,104,304,39,1.16,.26,.23)
+        throat(.015,.609,54,118,52,.73,.19,.57)
+        throat(.33,.474,193,314,86,.42,.15,.36)
+        splinter(.082,.441,716,947,.081,true)
+        splinter(.419,.447,1241,617,.109,false)
+        splinter(.481,.37,1737,858,.074,false)
+        cracks(.031,.162,12,.131)
+        tear(.082,.348,15,.335)
+        rub(.136,.481,2650,773,.339,.032,2.82)
+        cracks(.166,.547,16,.186)
+        tear(.588,.349,11,.226)
+        throat(.957,.649,61,89,28,.706,.45,.31)
+        cracks(1.026,.451,5,.048)
+        break
+      case 'stun':
+        cracks(.001,.131,11,.173)
+        push(.005,.28,367,53,.266,.001,3.82)
+        rub(.004,.327,2341,328,.58,.002,4)
+        throat(.067,.521,168,222,57,.87,.21,.16)
+        splinter(.015,.368,1034,267,.125,false)
+        tear(.179,.197,8,.181)
+        // The two halves of the barrel unload one after the other.
+        push(.008,.125,199,55,.165,.002,2.8)
+        splinter(.052,.167,732,158,.121,false)
+        push(.127,.143,281,78,.147,.0018,3.72)
+        cracks(.137,.076,4,.084)
+        seal(.148,.082,7,.145)
+        throat(.297,.284,61,127,48,.428,.12,.28)
+        break
+    }
+
+    // Remove DC before three low-passed room reflections.
+    let prev = 0, dc = 0, far = 0, near = 0, dry = 0, tail = 0
+    const first = round(rate*.029), second = round(rate*.067), last = round(rate*.109)
+    for (let i=0; i<pcm.length; i++) {
+      dry += .52*(pcm[i]-dry)
+      dc = .995*dc + dry-prev
+      prev = dry
+      if (i>=first) near += .254*(pcm[i-first]-near)
+      if (i>=second) far += .178*(pcm[i-second]-far)
+      if (i>=last) tail += .114*(pcm[i-last]-tail)
+      pcm[i] = .78*tanh(1.22*dc+.277*near-.198*far+.166*tail)*min(1,i/15,(pcm.length-i-1)/485)
+    }
+    return pcm
+  }
+
+  return {rate,lengths,sound}
+}
+const {rate,lengths,sound}=synthesizer()
+
+// One self-indexing mono sheet, like the armory's. The V3 viewer plays
+// voice.play without overriding the synthesizer's default host seed (1).
+const takes = {}, chunks = []
+let offset = 0
+for (const name of Object.keys(lengths)) {
+  const pcm = sound(name)
+  const bytes = Buffer.alloc(2 * pcm.length)
+  for (let i = 0; i < pcm.length; i++) bytes.writeInt16LE(Math.round(32768 * pcm[i]), 2 * i)
+  takes['orbit.flicker' + name[0].toUpperCase() + name.slice(1)] = [offset, pcm.length]
+  chunks.push(bytes)
+  offset += pcm.length
+}
+const index = Buffer.from(JSON.stringify({rate, takes}))
+const header = Buffer.alloc(4)
+header.writeUInt32LE(index.length)
+process.stdout.write(Buffer.concat([header, index, ...chunks]))

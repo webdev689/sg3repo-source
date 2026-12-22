@@ -307,3 +307,23 @@ test('a controller enters the active settings group and can return without passi
   menuPad(menu, (button) => button === 12);
   assert.equal(active(), 'stPick-audio');
 });
+
+test('the registry keeps the caret and IME keys, while vertical arrows reach the same stops as the pad', () => {
+  const { menu, stop, active } = pausedStops();
+  const form = { ...menu, route: 'commission' };
+  const hull = stop('hullName');
+  const target = { id: 'hullName', type: 'text' };
+  stop('suggest');
+  stop('go');
+  hull.focus();
+  assert.equal(press(form, 'ArrowLeft', { target }), false);
+  assert.equal(press(form, 'ArrowRight', { target }), false);
+  assert.equal(press(form, 'ArrowDown', { target, isComposing: true }), false);
+  assert.equal(active(), 'hullName');
+  assert.ok(press(form, 'ArrowDown', { target }));
+  assert.equal(active(), 'suggest');
+  menuPad(form, (id) => id === 12);
+  assert.equal(active(), 'hullName');
+  assert.ok(press(form, 'ArrowUp', { target }));
+  assert.equal(active(), 'go');
+});

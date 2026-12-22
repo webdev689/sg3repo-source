@@ -8,6 +8,85 @@ use crate::tables::{FACTION_KEYS, Gun, LOOK_DEFAULTS, LOOK_OPTIONS, Step};
 use alloc::borrow::ToOwned;
 use alloc::string::String;
 
+/// Upper indices shared by input decoding, direct form submissions and save restoration.
+pub(crate) const MAX_ORIGIN: u32 = 8;
+pub(crate) const MAX_PATH: u32 = 5;
+pub(crate) const MAX_LIVERY: u32 = 3;
+
+/// The field soldier predates the captain. The crew generator reads this immutable seed,
+/// never the commander's look, vessel, or the current encounter's random stream.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Intro {
+    pub seed: u32,
+    pub vessel: String,
+    pub livery: u32,
+    pub commander: bool,
+    /// Confirmed field kills credited to this recruit.
+    pub kills: u32,
+    /// Only the interval between opening the intake and committing to a mount.
+    pub intake_open: bool,
+    pub rack: Option<u32>,
+}
+
+impl Intro {
+    pub(crate) fn new(seed: u32) -> Self {
+        Self { seed, vessel: String::new(), livery: 0, commander: false, kills: 0, intake_open: false, rack: None }
+    }
+
+    fn read(value: &Value) -> Option<Self> {
+        let seed = unsigned(value.get("seed")?)?;
+        let kills = match value.get("kills") {
+            Some(count) => unsigned(count)?,
+            None => 0,
+        };
+        let vessel = value.get("vessel")?.text()?;
+        if !vessel.is_empty() && !valid_vessel(vessel) {
+            return None;
+        }
+        let livery = crate::events::whole(value.get("livery"), MAX_LIVERY)?;
+        if vessel.is_empty() && livery != 0 {
+            return None;
+        }
+        let &Value::Bool(commander) = value.get("commander")? else { return None };
+        let intake_open = match value.get("intakeOpen") {
+            None => false,
+            Some(Value::Bool(open)) => *open,
+            _ => return None,
+        };
+        let rack = match value.get("rack") {
+            Some(slot) => Some(crate::events::whole(Some(slot), 9)?),
+            None => None,
+        };
+        Some(Self { seed, vessel: vessel.into(), livery, commander, kills, intake_open, rack })
+    }
+
+    fn write(&self, out: &mut Writer<'_>) {
+        out.open("intro", "{");
+        out.whole("seed", self.seed);
+        out.text("vessel", &self.vessel);
+        out.whole("livery", self.livery);
+        out.flag("commander", self.commander);
+        if self.kills > 0 {
+            out.whole("kills", self.kills);
+        }
+        if self.intake_open {
+            out.flag("intakeOpen", true);
+        }
+        if let Some(slot) = self.rack {
+            out.whole("rack", slot);
+        }
+        out.close("}");
+    }
+}
+
+pub(crate) fn valid_vessel(name: &str) -> bool {
+    (3..=20).contains(&name.len())
+        && name.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
+        && name.as_bytes().last().is_some_and(u8::is_ascii_alphanumeric)
+        && !name.contains("  ")
+        && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || b" -'".contains(&byte))
+}
+
 /// A pilot's file. `version` is always 3 and `pledge` always null, so neither is held.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Profile {
@@ -17,6 +96,7 @@ pub struct Profile {
     /// The team tags recovered, a bit each.
     pub tags: u32,
     pub alias: String,
+    pub intro: Option<Intro>,
     /// Service recorded for the deployed soldier. Older files start at Recruit.
     pub soldier_service_points: u32,
     /// Each part of the look, in `LOOK_OPTIONS`'s order.
@@ -50,6 +130,7 @@ impl Profile {
             seen_vault: false,
             tags: 0,
             alias: String::new(),
+            intro: None,
             soldier_service_points: 0,
             look: LOOK_DEFAULTS,
             origin: 0,
@@ -94,6 +175,9 @@ impl Profile {
         out.flag("seenVault", self.seen_vault);
         out.whole("tags", self.tags);
         out.text("alias", &self.alias);
+        if let Some(intro) = &self.intro {
+            intro.write(out);
+        }
         out.open("look", "{");
         for ((name, _), value) in LOOK_OPTIONS.iter().zip(self.look) {
             out.whole(name, value);
@@ -159,18 +243,14 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     }
     let mut file = Profile::new_file();
     alias.clone_into(&mut file.alias);
-    file.soldier_service_points = raw
-        .get("soldierServicePoints")
-        .and_then(Value::number)
-        .filter(|points| (0.0..=f64::from(u32::MAX)).contains(points) && is_integer(*points))
-        .map_or(0, whole);
+    file.soldier_service_points = raw.get("soldierServicePoints").and_then(unsigned).unwrap_or(0);
     file.tags = raw.get("tags").and_then(Value::number).filter(|tags| is_integer(*tags)).map_or(0, |tags| {
         // `tags & 7`: the low three bits of the whole number, its sign as two's complement gives them.
         let low = libm::fmod(tags, 8.0);
         whole(if low < 0.0 { low + 8.0 } else { low })
     });
-    file.origin = bounded(raw.get("origin"), 8);
-    file.path = bounded(raw.get("path"), 5);
+    file.origin = bounded(raw.get("origin"), MAX_ORIGIN);
+    file.path = bounded(raw.get("path"), MAX_PATH);
     for ((name, count), value) in LOOK_OPTIONS.iter().zip(&mut file.look) {
         *value = bounded(raw.get("look").and_then(|look| look.get(name)), count - 1);
     }
@@ -192,7 +272,10 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
         .map(|frags| whole(clamp(frags, 0.0, 2.0)));
     file.seen_vault = raw.get("seenVault") == Some(&Value::Bool(true));
     file.cleared = raw.get("cleared") == Some(&Value::Bool(true));
-    file.save = crate::steps::resumed(save, file.cleared, file.starter.is_some());
+    if let Some(value) = raw.get("intro") {
+        file.intro = Some(Intro::read(value)?);
+    }
+    file.save = crate::steps::resume_file(save, &file)?;
     if let Some(haul) = raw.get("haul") {
         file.haul = Haul::read(haul, crate::steps::in_field(file.save));
     }
@@ -202,6 +285,11 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
 /// `Number.isInteger`.
 fn is_integer(number: f64) -> bool {
     number.is_finite() && libm::trunc(number) == number
+}
+
+fn unsigned(raw: &Value) -> Option<u32> {
+    let n = raw.number()?;
+    ((0.0..=f64::from(u32::MAX)).contains(&n) && is_integer(n)).then(|| whole(n))
 }
 
 /// A whole number from 0 up, as the bounds above leave it.
