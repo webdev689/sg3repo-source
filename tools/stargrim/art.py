@@ -142,8 +142,8 @@ def put(files, at, bucket, cache, stage):
     print(f"The art serves {len(objects) - len(missing)} of {len(objects)} files.", flush=True)
     if not missing:
         return
-    # A Freesound pick is put by the freesound workflow alone: no kit holds it.
-    picks = [name for name, *_ in missing if name.startswith("freesound/")]
+    # A Freesound pick, or the music one is mixed into, is put by the freesound workflow alone: no kit holds it.
+    picks = [name for name, source, *_ in missing if source.startswith("freesound/")]
     if picks:
         raise ValueError("the art's bucket does not hold " + ", ".join(picks) + ": drop each from "
                          "tools/freesound/picks.json and run the freesound workflow again, which stages and sends it")
@@ -179,8 +179,8 @@ def main():
     files = table(TABLE.read_text(encoding="utf-8"))
     if args.to and (not args.bucket or not args.cache):
         parser.error("--to needs --bucket and --cache")
-    # A Freesound pick is staged and sent by the freesound workflow alone: no kit or stage holds it.
-    staged = [row for row in files if not row[0].startswith("freesound/")]
+    # What the freesound workflow stages and sends, no kit or stage holds.
+    staged = [row for row in files if not row[1].startswith("freesound/")]
     if args.kit:
         stage_files(staged, args.cache or args.kit.parent, args.stage, args.kit)
     if args.to:

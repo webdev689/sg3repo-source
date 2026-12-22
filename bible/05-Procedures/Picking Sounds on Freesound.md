@@ -7,6 +7,7 @@ code:
   - tools/freesound/pages.ts
   - tools/freesound/picks.json
   - tools/stargrim/freesound.py
+  - tools/stargrim/court_market.py
 ---
 # Picking Sounds on Freesound
 
@@ -48,6 +49,10 @@ from Freesound's own preview. The owner picks one, or keeps the game's own: the 
    that many seconds; a loop comes in as a 24 kHz WAV.
 2. Merge it. The workflow reads each pick from its own page, cuts it, and stages it by its hash; its publish sends
    the staged files to the art's bucket with the repository's Cloudflare keys.
+   Sol Court's crowd is mixed into its music, so the same run makes the court's music and the landing's with it in
+   the old murmur's place (`tools/stargrim/court_market.py`), once, while the art's table still has First Lights' own.
+   To try a change before it is merged, run the workflow by hand on its branch, with `only`: what it sends is played
+   only once the table names it.
 3. Take `art.ts` and `picks.json` from the download into a pull request, with the game playing each pick in place of
    its cue. The deploy then finds each pick served.
 
