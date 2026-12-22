@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ART } from '../platform/art.ts';
 import { ArmorySound, armoryEvent, pickFor, unwhistled } from './armorySound.ts';
-import { type Catalog, fitting, nextOption, sightLabels, picture } from './fieldArmory.ts';
+import { type Catalog, fetchCatalog, fitting, nextOption, sightLabels, picture } from './fieldArmory.ts';
 import type { ArmoryChoice } from '../platform/armory.ts';
+import { drawStarfarer } from './starfarerArt.ts';
 
 const stage = process.env['STARGRIM_REFERENCE'];
 test('handguns are iron only, Rouge and the three long scopes keep distinct glass', () => {
@@ -179,4 +180,31 @@ test("the heavy strike loses its wind-up's whistle and keeps its body and its bl
   assert.ok(Math.abs(power(whistle, 0.45, 0.75) - 0.5) < 0.05);
   const light = tone(() => 445);
   assert.equal(unwhistled('light1Jovian', light), light);
+});
+
+test('a weapon rack or a figure whose download stalls gives up in time, and the next opening asks again', async (context) => {
+  let limits: AbortController[] = [];
+  context.mock.method(AbortSignal, 'timeout', () => {
+    const limit = new AbortController();
+    limits.push(limit);
+    return limit.signal;
+  });
+  const stalls = context.mock.method(globalThis, 'fetch', (_address: string, options?: RequestInit) => {
+    return new Promise<Response>((_resolve, reject) =>
+      options?.signal?.addEventListener('abort', () => reject(new Error('stalled'))),
+    );
+  });
+  const canvas = { getContext: () => ({}) } as unknown as HTMLCanvasElement;
+  const figure = () => drawStarfarer(canvas, { seed: 1, faction: 'Dorset', bionics: [], points: 0 }, 'body');
+  for (const open of [fetchCatalog, figure]) {
+    for (const opening of ['the first', 'the next']) {
+      stalls.mock.resetCalls();
+      limits = [];
+      const loading = open();
+      assert.ok(stalls.mock.callCount() > 0, `${opening} opening asks`);
+      assert.equal(limits.length, stalls.mock.callCount(), 'each file has its limit');
+      for (const limit of limits) limit.abort();
+      await assert.rejects(loading, /stalled/);
+    }
+  }
 });

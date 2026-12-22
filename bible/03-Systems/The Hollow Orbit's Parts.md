@@ -375,7 +375,8 @@ personal fire and their own support strikes. Service points follow the existing 
   the 16∶9 picture that fits the screen, and what sits by an edge stays inside the safe area; on one taller than wide
   the stage is ChatGPT's 16∶9 box. The game opens each menu with what it shows; the page sends back each choice and
   the settings, which stay in the browser. The account screen registers, or signs a returning player in, through
-  [[Accounts]] ([[The Account Screen Speaks of Real Accounts]], [[A Returning Player Signs In on Any Device]]).
+  [[Accounts]] ([[The Account Screen Speaks of Real Accounts]], [[A Returning Player Signs In on Any Device]]): its
+  button says so while they answer and takes no second press, and a refusal gives it back with the callsign kept.
 
 - **The layout** (`scene/screen.ts`, [[The Mission Fills Every Screen]]): on a screen wider than tall the mission takes
   its shape and holds the reference's whole 768×432 logical pixels: 432 high on a screen wider than 16∶9, 768 wide on a

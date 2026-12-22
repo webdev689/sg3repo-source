@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { PadReader } from './input.ts';
 import { menuPad, PadEdges, type Panel, recordKeys, stopFrom, tabFrom } from './menuKeys.ts';
 
 test('Up and Down wrap round the stops and, from none, reach the end they point to; Left and Right reach the first', () => {
@@ -20,8 +21,8 @@ test('Tab stays inside the menu: past either end it goes round, and between the 
   assert.equal(tabFrom(1, 4, true), null);
 });
 
-const pad = (pressed: readonly number[]) => ({
-  connected: true,
+const pad = (pressed: readonly number[], index = 0, mapping: GamepadMappingType = 'standard') => ({
+  ...{ connected: true, index, mapping, timestamp: pressed.length, axes: [] },
   buttons: Array.from({ length: 17 }, (_unused, i) => ({ pressed: pressed.includes(i) }) as GamepadButton),
 });
 
@@ -34,6 +35,18 @@ test('a pad button is heard the frame it goes down, never while held, and no pad
   assert.equal(edges.read([pad([0])])?.(0), false, 'held');
   edges.read([pad([])]);
   assert.equal(edges.read([pad([0])])?.(0), true, 'pressed again');
+});
+
+test('beside a wheel or a stick, the pad that plays the game works the menus too, pressed and held', () => {
+  const [edges, game] = [new PadEdges(), new PadReader()];
+  const pads = [pad([], 0, ''), pad([0, 2], 1)];
+  assert.equal(game.read(pads)?.pressed[0], true);
+  const tap = edges.read(pads);
+  assert.deepEqual([tap?.(0), tap?.(2)], [true, true]);
+  assert.equal(edges.held(2), true);
+  edges.read([]);
+  assert.equal(edges.held(2), false);
+  assert.equal(edges.read([pad([0], 0, ''), null])?.(0), true, 'with no other pad, whatever there is');
 });
 
 /** A menu open on `route`, its tab `tab`, that notes what its keys and pad do to it. */

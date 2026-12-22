@@ -11,17 +11,19 @@ const settle = async () => {
   for (let turn = 0; turn < 30; turn++) await new Promise((done) => setImmediate(done));
 };
 
-/** The audio, its clock turned by hand: `asleep` never starts, as with a sound device that does not answer. */
+/** The audio, its clock turned by hand: `asleep` does not start, as with a sound device that does not answer, until the
+ *  test `wake`s it. */
 class Audio {
   static asleep = false;
+  static wake: () => void = () => undefined;
   static voices: { offset: number }[] = [];
   state = 'suspended';
   sampleRate = RATE;
   currentTime = 5;
   resume() {
-    if (Audio.asleep) return new Promise(() => undefined);
-    this.state = 'running';
-    return Promise.resolve();
+    this.state = Audio.asleep ? 'suspended' : 'running';
+    if (!Audio.asleep) return Promise.resolve();
+    return new Promise<void>((done) => (Audio.wake = () => ((this.state = 'running'), done())));
   }
   createGain() {
     const still = () => undefined;
@@ -84,14 +86,17 @@ function opened(test: TestContext, load: () => Promise<ArrayBuffer>, arrives = (
     addEventListener() {},
     removeEventListener() {},
   };
-  const [painted, ended]: [number[], boolean[]] = [[], []];
+  const [painted, ended, muted]: [number[], boolean[], boolean[]] = [[], [], []];
   const picture = { paint: (video: { currentTime: number }) => painted.push(video.currentTime), close() {} };
   const player = new Opening(
     page as unknown as Document,
     shell as unknown as HTMLElement,
     picture as unknown as Picture,
-    (begun) => ended.push(begun),
-    {} as SoundHost,
+    (begun, quiet) => {
+      ended.push(begun);
+      muted.push(quiet);
+    },
+    { adopt: () => undefined } as unknown as SoundHost,
     load,
   );
   const begin = async () => {
@@ -103,7 +108,7 @@ function opened(test: TestContext, load: () => Promise<ArrayBuffer>, arrives = (
     await settle();
   };
   const plays = () => painted.length > 0 && part('entry')['hidden'] === true && !part('front')['paused'];
-  return { player, page, part, begin, wait, plays, ended };
+  return { player, page, part, begin, wait, plays, ended, muted };
 }
 
 const kept = { AudioContext: globalThis.AudioContext, requestAnimationFrame: globalThis.requestAnimationFrame };
@@ -174,4 +179,37 @@ test('a film refused because the player looked at another tab as it loaded plays
   page.hidden = false;
   await (player as unknown as { show(): Promise<void> }).show();
   assert.ok(plays());
+});
+
+test('sound that does not answer as the player comes back does not hold the film, and joins it when it does', async (context) => {
+  const { player, page, begin, wait, plays } = opened(context, score);
+  const film = player as unknown as { hide(): void; show(): Promise<void> };
+  let now = 40_000;
+  context.mock.method(performance, 'now', () => now);
+  await begin();
+  [Audio.asleep, page.hidden] = [true, true];
+  film.hide();
+  assert.ok(!plays());
+  page.hidden = false;
+  void film.show();
+  await wait(2000);
+  assert.ok(plays(), 'the film plays on');
+  assert.equal(Audio.voices.length, 1, 'without its score');
+  now += 12_000;
+  Audio.wake();
+  await settle();
+  assert.deepEqual(Audio.voices.at(-1), { offset: 12 });
+});
+
+test('the sound turned off in the opening is off as the game starts, and turned on again, on', async (context) => {
+  for (const presses of [0, 1, 2]) {
+    context.mock.timers.reset();
+    const { player, part, begin, wait, ended, muted } = opened(context, score);
+    await begin();
+    for (let press = 0; press < presses; press++) (part('mute')['onclick'] as (event: object) => void)({});
+    (player as unknown as { phase: string }).phase = 'title';
+    (part('start')['onclick'] as () => void)();
+    await wait(1000);
+    assert.deepEqual([ended, muted], [[true], [presses === 1]]);
+  }
 });

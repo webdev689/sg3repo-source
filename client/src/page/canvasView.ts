@@ -4,6 +4,9 @@
 // did not change. The screen's safe area goes with it, for the game to place its HUD inside.
 import type { Insets, View } from '../platform/messages.ts';
 
+/** How long a browser may take to move its safe area after it says the screen turned, milliseconds. */
+const TURN_MS = 500;
+
 /** A box's size as a ResizeObserver gives it: across (inline) and down (block). */
 interface BoxSize {
   readonly inlineSize: number;
@@ -72,7 +75,14 @@ export function watchCanvas(canvas: HTMLCanvasElement, said: (view: View) => voi
       { once: true, signal: stop.signal },
     );
   ratioChanges();
+  // Turned end for end, a phone moves its notch to the other side and keeps the canvas's size, which no observer hears.
+  const turned = () => {
+    tell();
+    setTimeout(tell, TURN_MS);
+  };
+  screen.orientation?.addEventListener('change', turned, { signal: stop.signal });
   return () => {
+    last = null;
     observer.disconnect();
     stop.abort();
   };

@@ -48,8 +48,9 @@ same build a browser plays, so it is never a version behind the rooms.
   a way that cannot draw fails before Play. A device lost fails the launch within a minute of the last ask for one,
   however long the launcher stood.
 - **Settings has an App part** in the app alone: the graphics API to choose on Windows, what the game draws with, the
-  version, and an update downloading, ready to install as the app closes, or to download by hand. Told again with
-  nothing changed it stands, its focus kept; the keys' and the pad's Left and Right step the graphics API's choice.
+  version, and an update downloading, ready to install as the app closes, or to download by hand. A download counts up
+  in its own line, and the rest stands, its focus and an open list kept; the keys' and the pad's Left and Right step
+  the graphics API's choice.
 - **It updates itself** from `stargrim.com/download/`: the Windows installer, an AppImage and a Debian package
   download in the background and install as the app closes. A Mac app signed by no developer cannot replace itself,
   so the player is told and downloads the new one.

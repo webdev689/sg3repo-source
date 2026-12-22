@@ -67,8 +67,8 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
   never taken while Escape is down, so the Escape that shuts a screen does not let the lock go at once. A lock the
   player lets go of is not asked for again until the game asks.
 - **The canvas's size.** A `ResizeObserver` reads the canvas in device pixels where the browser tells them, else its
-  CSS size times the pixel ratio; a change of the ratio alone is heard too. The game thread fits the size to the
-  largest the device draws ([[GPU Drawing]]).
+  CSS size times the pixel ratio; a change of the ratio alone is heard too, and a phone turned end for end, which
+  moves its notch and not its size. The game thread fits the size to the largest the device draws ([[GPU Drawing]]).
 - **The page on a phone.** A finger neither scrolls, zooms, refreshes nor selects the page, which follows a phone
   browser's bars as they come and go; the words it shows stay clear of a notch and a home bar
   ([[Every Screen Size and Mobile From the Start]]).

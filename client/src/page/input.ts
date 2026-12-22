@@ -107,16 +107,24 @@ export function wheelPixels(delta: number, mode: number, pageHeight: number): nu
 }
 
 /** A pad as the Gamepad API gives it. */
-export type PadSource = Pick<Gamepad, 'index' | 'mapping' | 'timestamp' | 'buttons' | 'axes'>;
+export type PadSource = Pick<Gamepad, 'connected' | 'index' | 'mapping' | 'timestamp' | 'buttons' | 'axes'>;
 
-/** The pad read once a page frame: the first in the standard layout, or the first of any; read afresh only when the
- *  browser says it changed. */
+/** The one of `pads` the player plays with, in the game and in its menus: the first in the standard layout, as a
+ *  wheel or a stick may stand before it, or the first of any. */
+export function padInUse<Source extends Pick<Gamepad, 'connected' | 'mapping'>>(
+  pads: readonly (Source | null)[],
+): Source | null {
+  const connected = pads.filter((each) => each?.connected);
+  return connected.find((each) => each?.mapping === 'standard') ?? connected[0] ?? null;
+}
+
+/** The pad read once a page frame: read afresh only when the browser says it changed. */
 export class PadReader {
   private last: { readonly index: number; readonly timestamp: number } | null = null;
 
   /** The pad as it is now, if it changed since the last read: null as the last one goes; undefined if unchanged. */
   read(pads: readonly (PadSource | null)[]): Pad | null | undefined {
-    const pad = pads.find((each) => each?.mapping === 'standard') ?? pads.find((each) => each) ?? null;
+    const pad = padInUse(pads);
     if (!pad) {
       const gone = this.last !== null;
       this.last = null;

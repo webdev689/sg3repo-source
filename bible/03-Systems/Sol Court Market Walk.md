@@ -192,7 +192,8 @@ will need room time, proximity, approved prices and an atomic inventory and acco
 Approach any of the four envoys and use the city interact control. The camera stays in the hall. Tap the
 dialogue for the next line. Select a portrait with the pointer or arrow keys, then select it again or use
 View ID (I on keyboard, X on gamepad). Escape or B closes the current card or confirmation before it exits
-the conversation. The hall returns to the same position and facing.
+the conversation. The keys are the desk's while it is open, wherever the last click fell. The hall returns to
+the same position and facing.
 
 All four lists can be inspected before a permanent pledge. The first berth shows the returning Starfarer
 from Search Four. Open their ID to check the field portrait, traits, completed mission and personal kills.

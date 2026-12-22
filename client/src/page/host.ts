@@ -83,7 +83,13 @@ export class PageHost {
     const was = this.view;
     this.view = view;
     if (this.state === 'waiting') return this.start(view);
-    if (!was || was.width !== view.width || was.height !== view.height || was.ratio !== view.ratio)
+    const { width, height, ratio, safe } = view;
+    if (
+      was?.width !== width ||
+      was.height !== height ||
+      was.ratio !== ratio ||
+      safe?.some((inset, side) => inset !== was.safe?.[side])
+    )
       this.post({ kind: 'view', view });
   }
 
