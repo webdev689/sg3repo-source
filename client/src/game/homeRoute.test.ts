@@ -297,6 +297,7 @@ test('a deck transfer holds at full cover while streaming and reveals the court 
     { kind: 'home', action: 'prepare' },
     { kind: 'home', action: 'transmit' },
     { kind: 'home', action: 57 },
+    { kind: 'fx', voice: 'court.hold', pan: 0 },
     { kind: 'home', action: 'transmit' },
     { kind: 'home', action: 'stop' },
     { kind: 'cue', name: 'arrival' },

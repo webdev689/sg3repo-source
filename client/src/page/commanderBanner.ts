@@ -10,13 +10,16 @@ export function bannerChoice(book?: BannerBook) {
   return bannerIds(book?.earned).has(id) ? id : 0;
 }
 
+/** Where a commander's banner glyph is kept. */
+export const bannerKey = (owner: string): string => 'stargrim.banner.v2.' + encodeURIComponent(owner);
+
 // Read a preference only. Unlocks must always come from the owning profile.
 export function personalBanner(
   owner: string,
   earned?: readonly number[],
   storage: () => Pick<Storage, 'getItem' | 'setItem'> = () => localStorage,
 ): BannerBook {
-  const key = 'stargrim.banner.v2.' + encodeURIComponent(owner);
+  const key = bannerKey(owner);
   const book: BannerBook = { earned: earned ?? [], selected: 0 };
   if (!owner || bannerIds(earned).size === 1) return book;
   try {

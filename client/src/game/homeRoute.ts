@@ -45,7 +45,8 @@ function courtRoster(alias: string, presence?: CourtPresence): SocialSnapshot {
 export class HomeRoute {
   private readonly platform: Platform;
   private readonly load: () => Promise<Arrival>;
-  private readonly input = new HomeInput();
+  private readonly hear = (voice: string) => this.platform.sound.score({ kind: 'fx', voice, pan: 0 });
+  private readonly input = new HomeInput(this.hear);
   private readonly speech: CourtSpeech;
   private scene: Arrival | null = null;
   private pending = false;
@@ -63,7 +64,7 @@ export class HomeRoute {
     if (this.envoy) this.platform.menus({ kind: 'envoy', data: null });
     this.envoy = false;
   }
-  private readonly deckHold = new TravelHold();
+  private readonly deckHold = new TravelHold(this.hear);
   private boarding: 'requested' | 'waiting' | null = null;
   private free = false;
   private passage = new Passage();
@@ -228,7 +229,7 @@ export class HomeRoute {
       // The local crew desk also returns owner-scoped outfit changes outside the pause menu.
       if (shell.route !== 'paused' && !(choice.kind === 'wardrobe' && choice.owner)) continue;
       shell.choose(choice);
-      if (choice.kind === 'saveTitle' || choice.kind === 'erase') return this.stop();
+      if (['saveTitle', 'switchCommander', 'erase'].includes(choice.kind)) return this.stop();
       if (choice.kind === 'resume') {
         // Consume the menu's closing press, including held pad buttons and touch releases.
         this.input.reset(shell.touchMode, this.platform.pad);
@@ -443,6 +444,7 @@ export class HomeRoute {
       ...(this.source === 'meeting' && {
         photoClick: () => this.platform.sound.score({ kind: 'fx', voice: 'click', pan: 0 }),
       }),
+      hear: this.hear,
       ...(profile && { look: profile.look }),
       ...(this.crossing === 'up' && { departure: this.age }),
     };

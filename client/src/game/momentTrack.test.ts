@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { MissionEnemy, MissionState } from '../rules/mission.ts';
+import { MomentTrack } from './momentTrack.ts';
+
+type Heard = [voice: string, pan: number, gain: number];
+const ground = (low: boolean) => ({ kind: 'ground', low });
+
+function mission() {
+  const track = new MomentTrack();
+  const heard: Heard[] = [];
+  return (t: number, state: object = {}, person: object = {}) => {
+    const run = {
+      t,
+      step: 'siege',
+      dead: false,
+      paused: false,
+      host: [],
+      p: { x: 0, z: 0, yaw: 0, hp: 100, motion: ground(false), ...person },
+      ...state,
+    } as unknown as MissionState;
+    track.follow(run, (...said) => heard.push(said));
+    return heard.splice(0);
+  };
+}
+const foe = (kind: MissionEnemy['kind'], id: number, x: number, z: number, more: object = {}) => ({
+  id,
+  kind,
+  x,
+  z,
+  hp: 10,
+  t: 1,
+  ...more,
+});
+
+test('an enemy is heard at each stride, the nearest of its kind, from its side and by its distance', () => {
+  const tick = mission();
+  assert.deepEqual(tick(0, { host: [foe('husk', 1, 4, 0), foe('husk', 2, 0, -9)] }), []);
+  assert.deepEqual(tick(0.1, { host: [foe('husk', 1, 4, 0.5), foe('husk', 2, 0, -8.5)] }), [], 'half a stride');
+  const [step, ...rest] = tick(0.2, { host: [foe('husk', 1, 4, 0), foe('husk', 2, 0, -8)] });
+  assert.deepEqual(rest, []);
+  assert.equal(step?.[0], 'foe.huskStep');
+  assert.ok(Math.abs(step[1] - 0.8) < 1e-9, 'to the right');
+  assert.equal(step[2], 0.5, 'at its half distance');
+  assert.deepEqual(tick(0.3, { host: [foe('husk', 2, 0, -40)] }), [], 'too far off to hear');
+  assert.deepEqual(tick(0.4, { host: [foe('husk', 2, 0, -2, { hp: 0 })] }), [], 'the fallen do not walk');
+  tick(0.5, { host: [foe('husk', 3, 0, -3, { flicker: {} })] });
+  assert.deepEqual(tick(0.6, { host: [foe('husk', 3, 0, -5, { flicker: {} })] }), [], 'a Flicker takes no steps');
+});
+
+test('a round is heard where it passes close, and not one that hits, stops short or passes wide', () => {
+  const shot = (tracer: number[], fired: number) => ({
+    host: [foe('soldier', 1, 0, -10, { rifle: { tracer, fired } })],
+  });
+  const tick = mission();
+  tick(0);
+  const [pass] = tick(1, shot([2, 1, 10], 1));
+  assert.equal(pass?.[0], 'fight.near');
+  assert.ok(pass[1] > 0);
+  assert.deepEqual(tick(1.1, shot([2, 1, 10], 1)), [], 'the same round');
+  assert.deepEqual(tick(2, shot([12, 1, 10], 2)), [], 'wide');
+  assert.deepEqual(tick(3, shot([0, 1, -4], 3)), [], 'short');
+  assert.deepEqual(tick(4, { ...shot([0, 1, 10], 4), incoming: [{ born: 4, bearing: 0, loss: 4 }] }), [], 'a hit');
+});
+
+test('the heart beats while health is low, and stops as it recovers or the player falls', () => {
+  const tick = mission();
+  const names = (heard: Heard[]) => heard.map(([name]) => name);
+  tick(0);
+  assert.deepEqual(names(tick(1, {}, { hp: 20 })), ['fight.low']);
+  assert.deepEqual(tick(2, {}, { hp: 20 }), []);
+  assert.deepEqual(names(tick(2.3, {}, { hp: 20 })), ['fight.low']);
+  assert.deepEqual(tick(4, {}, { hp: 80 }), []);
+  assert.deepEqual(names(tick(5, { dead: true }, { hp: 0 })), ['fight.defeat']);
+  assert.deepEqual(tick(6, { dead: true }, { hp: 0 }), []);
+  assert.deepEqual(tick(0, {}, { hp: 20 }), [], 'a run made again starts silent');
+});
+
+test('a crouch, an orbital call chosen or ready again and a drop landing are each heard once', () => {
+  const tick = mission();
+  const calls = (selected: number, wait: number) => ({ support: { selected, cooldown: [0, wait, 0, 0] } });
+  const loot = { loot: { drops: [{ born: 1, x: 0, z: -5 }] } };
+  tick(0, calls(0, 3));
+  assert.deepEqual(tick(0.5, calls(0, 2), { motion: ground(true) }), [['move.crouch', 0, 1]]);
+  assert.deepEqual(tick(0.6, calls(2, 2), { motion: ground(true) }), [['fight.pick', 0, 1]]);
+  assert.deepEqual(tick(0.7, calls(2, 0), { motion: ground(true) }), [['fight.ready', 0, 1]]);
+  assert.deepEqual(tick(1.3, { ...calls(0, 0), ...loot }, { motion: ground(true) }), []);
+  assert.deepEqual(tick(1.4, { ...calls(0, 0), ...loot }, { motion: ground(true) }), [['loot.land', 0, 0.5]]);
+  assert.deepEqual(tick(1.5, { ...calls(0, 0), ...loot }, { motion: ground(true) }), []);
+});
+
+test('nothing is heard while the run is paused, or as it changes scene', () => {
+  const tick = mission();
+  tick(0);
+  assert.deepEqual(tick(1, { paused: true }, { hp: 20 }), []);
+  assert.deepEqual(tick(1.1, { step: 'boss' }, { hp: 20 }), []);
+});

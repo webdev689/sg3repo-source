@@ -1,7 +1,7 @@
 /**
- * Each account's saves, one a game, for the rooms alone: a room loads a player's when they join and keeps it each
- * time the game saves, so a commander resumes where they left off from any machine. The rooms are trusted (their
- * service binding is the only way in), but a save is bounded all the same.
+ * Each account's saves, one for each name a game is kept under, for the rooms: a room loads a player's when
+ * they join and keeps it each time the game saves, so a commander resumes where they left off from any machine. The
+ * rooms are trusted (their service binding is the only way in), but a save is bounded all the same.
  */
 
 import type { Db } from './database.ts';
@@ -38,4 +38,9 @@ export async function keepSave(database: Db, account: string, game: string, body
     .bind(account, game, body, now)
     .run();
   return kept.meta.changes > 0;
+}
+
+/** Forgets the save of `account` for `game`, where it has one. */
+export async function deleteSave(database: Db, account: string, game: string): Promise<void> {
+  await database.prepare('DELETE FROM saves WHERE account_id = ?1 AND game = ?2').bind(account, game).run();
 }

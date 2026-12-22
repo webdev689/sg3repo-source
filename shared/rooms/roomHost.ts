@@ -18,17 +18,23 @@ export interface Socket {
   close(code: number, reason: string): void;
 }
 
-/** The account a hello's ticket signs in as, or null for a ticket that signs in no one. It may throw when whoever
- *  answers cannot be reached. */
-export type SignIn = (ticket: string) => Promise<{ readonly account: string } | null>;
+/** Whose a hello's ticket is: the account, and which of its commander slots it plays. */
+export interface Signed {
+  readonly account: string;
+  readonly slot: number;
+}
 
-/** Where each account's file is kept: the accounts online, the game's own store alone. Either may throw when whoever
- *  keeps them cannot be reached. */
+/** Whom a hello's ticket signs in, or null for a ticket that signs in no one. It may throw when whoever answers cannot
+ *  be reached. */
+export type SignIn = (ticket: string) => Promise<Signed | null>;
+
+/** Where each commander's file is kept, by its account and slot: the accounts online, the game's own store
+ *  alone. Either may throw when whoever keeps them cannot be reached. */
 export interface Saves {
-  /** The file the account saved last, its JSON, or null for none. */
-  load(account: string): Promise<string | null>;
-  /** Keeps a file the account's run saved, its JSON. */
-  keep(account: string, file: string): Promise<void>;
+  /** The file the commander saved last, its JSON, or null for none. */
+  load(commander: Signed): Promise<string | null>;
+  /** Keeps a file the commander's run saved, its JSON. */
+  keep(commander: Signed, file: string): Promise<void>;
 }
 
 /** What the host is given: its clock, how a ticket signs in, where files are kept, what to do once its room has
@@ -79,7 +85,7 @@ interface Held {
   /** The number of their last input the room had received when last asked. */
   received: number;
   player: number;
-  account: string;
+  commander: Signed;
   stopWaiting: () => void;
 }
 
@@ -115,7 +121,7 @@ export class RoomHost {
       until: 0,
       received: 0,
       player: 0,
-      account: '',
+      commander: { account: '', slot: 0 },
       stopWaiting: () => undefined,
     };
     // Once the hello is read, the wait runs out only on the accounts, which have not answered.
@@ -148,8 +154,8 @@ export class RoomHost {
     this.leave(socket);
   }
 
-  /** Reads a hello, signs its ticket in, loads the account's file, and joins the player if their network has a place
-   *  for them: one account plays once in a room, so its older socket goes. */
+  /** Reads a hello, signs its ticket in, loads their commander's file, and joins the player if their network has a
+   *  place for them: one account plays once in a room, so its older socket goes. */
   private async hello(socket: Socket, held: Held, bytes: Uint8Array): Promise<void> {
     const hello = readHello(bytes);
     if (hello === null) return this.dismiss(socket, CLOSES.notAMessage);
@@ -162,12 +168,12 @@ export class RoomHost {
     if (this.sockets.get(socket) !== held) return;
     if (signed === undefined) return this.dismiss(socket, CLOSES.signInDown);
     if (signed === null) return this.dismiss(socket, CLOSES.notSignedIn);
-    // The account's file is loaded once the files still being kept are, and again once an older socket of theirs goes,
+    // The file is loaded once the account's files still being kept are, and again once an older socket of theirs goes,
     // as that one played on and saved while the file loaded: a player who joins again plays on from the newest.
     let saved: string | null | undefined;
     for (;;) {
       saved = await (this.keeping.get(signed.account) ?? Promise.resolve())
-        .then(() => this.hosting.saves.load(signed.account))
+        .then(() => this.hosting.saves.load(signed))
         .catch((error: unknown) => {
           console.error("The room could not load the player's file:", error);
           return undefined;
@@ -181,7 +187,7 @@ export class RoomHost {
       let playing = 0;
       for (const [other, before] of this.sockets) {
         if (before.state !== 'playing') continue;
-        if (before.account === signed.account) older = other;
+        if (before.commander.account === signed.account) older = other;
         else if (before.network === held.network) playing += 1;
       }
       if (playing >= PLACEHOLDER_PLACES_PER_NETWORK) return this.dismiss(socket, CLOSES.crowded);
@@ -197,7 +203,7 @@ export class RoomHost {
     // A player who just joined has a whole away time before their inputs are judged.
     held.until = this.hosting.clock.now() + (this.hosting.awayMs ?? Infinity);
     held.player = player;
-    held.account = signed.account;
+    held.commander = signed;
     const welcome = this.call(() => this.door.welcome(player));
     if (welcome === undefined) return;
     send(socket, welcome);
@@ -275,8 +281,9 @@ export class RoomHost {
   private keepSaved(held: Held): void {
     const file = this.call(() => this.door.kept(held.player));
     if (file === undefined || file === null) return;
-    const { account } = held;
-    const keep = (): Promise<void> => this.hosting.saves.keep(account, file);
+    const { commander } = held;
+    const { account } = commander;
+    const keep = (): Promise<void> => this.hosting.saves.keep(commander, file);
     // Handed over now if nothing is still being kept: a player let go has their socket closed straight after, and a
     // room alone keeps over that socket's port.
     const before = this.keeping.get(account);

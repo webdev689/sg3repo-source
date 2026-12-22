@@ -7,6 +7,7 @@ type Hit = (x: number, y: number) => boolean;
 
 export class TravelHold {
   private readonly hold = new BoardHold();
+  private readonly sound: (voice: 'court.hold' | 'holdCut') => void;
   private owner: Owner | null = null;
   private keyCode: string | null = null;
   private waitForY = false;
@@ -15,11 +16,16 @@ export class TravelHold {
   private allowed = false;
   private inside: Hit = () => false;
 
+  constructor(sound: (voice: 'court.hold' | 'holdCut') => void) {
+    this.sound = sound;
+  }
+
   layout(touch: boolean): boolean {
     return this.owner && typeof this.owner === 'object' ? this.owner.touchLayout : touch;
   }
 
   private cancel(): void {
+    if (this.hold.active) this.sound('holdCut');
     this.owner = null;
     this.hold.cancel();
   }
@@ -51,6 +57,7 @@ export class TravelHold {
     if (!this.allowed || this.hold.active) return;
     this.owner = source;
     this.hold.begin();
+    this.sound('court.hold');
     this.seconds = 0; // Never count time before the down event.
   }
 

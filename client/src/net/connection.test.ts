@@ -250,7 +250,13 @@ test('a sign-in that hangs is given its own time, and the player reads that sign
     })) as typeof fetch;
   const store: Store = { read: () => Promise.resolve(undefined), keep: () => Promise.resolve() };
   const accounts = new AccountLink('http://127.0.0.1:8788', store, silent, 50);
-  const dial = dialOnline('ws://127.0.0.1:8787', 'probe', accounts, () => assert.fail('no socket before a ticket'));
+  const dial = dialOnline(
+    'ws://127.0.0.1:8787',
+    'probe',
+    accounts,
+    () => 0,
+    () => assert.fail('no socket before a ticket'),
+  );
   const clock = new HandClock();
   const said: (Line | null)[] = [];
   const told = {
@@ -272,7 +278,13 @@ test('a player whose own network is down reads that the room was lost, not that 
   const unreached = (() => Promise.reject(new TypeError('Failed to fetch'))) as typeof fetch;
   const store: Store = { read: () => Promise.resolve(undefined), keep: () => Promise.resolve() };
   const accounts = new AccountLink('http://127.0.0.1:8788', store, unreached);
-  const dial = dialOnline('ws://127.0.0.1:8787', 'probe', accounts, () => assert.fail('no socket before a ticket'));
+  const dial = dialOnline(
+    'ws://127.0.0.1:8787',
+    'probe',
+    accounts,
+    () => 0,
+    () => assert.fail('no socket before a ticket'),
+  );
   const said: (Line | null)[] = [];
   const told = {
     welcomed: () => undefined,
@@ -288,7 +300,13 @@ test('a player whose own network is down reads that the room was lost, not that 
 test('a join that fails for a reason no one foresaw is logged, and joined again', async () => {
   const broken: Store = { read: () => Promise.reject(new RangeError('a fault')), keep: () => Promise.resolve() };
   const accounts = new AccountLink('http://127.0.0.1:8788', broken, () => assert.fail('no ask'));
-  const dial = dialOnline('ws://127.0.0.1:8787', 'probe', accounts, () => assert.fail('no socket before a ticket'));
+  const dial = dialOnline(
+    'ws://127.0.0.1:8787',
+    'probe',
+    accounts,
+    () => 0,
+    () => assert.fail('no socket before a ticket'),
+  );
   const said: (Line | null)[] = [];
   const logged: unknown[][] = [];
   const before = console.error;

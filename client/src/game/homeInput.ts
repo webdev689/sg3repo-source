@@ -28,6 +28,8 @@ export interface HomeFrame {
   /** The worker owns speech. Standalone film previews can run without a score. */
   readonly speech?: Pick<CourtSpeech, 'follow' | 'stop'>;
   readonly photoClick?: () => void;
+  /** Plays one of the court's own sounds: a step, or a ward entered. */
+  readonly hear?: (voice: 'court.step' | 'court.ward') => void;
   readonly safe?: readonly number[];
   readonly padMode?: boolean;
   /** Real seconds since the last frame, bounded for local movement. */
@@ -137,7 +139,11 @@ export class HomeInput {
     this.directory.clear();
   }
 
-  private readonly travel = new TravelHold();
+  private readonly travel: TravelHold;
+
+  constructor(sound: ConstructorParameters<typeof TravelHold>[0] = () => undefined) {
+    this.travel = new TravelHold(sound);
+  }
 
   private get touchLayout(): boolean {
     return this.travel.layout(this.touch);

@@ -6,7 +6,8 @@ import { supplyTier } from '../../platform/supplyGrades.ts';
 import type { G, Point } from '../render/g.ts';
 
 // The room lets a pilot collect at 0.55 s. Both impacts fit in that window.
-const flight = 0.39;
+/** How long a drop is in the air, seconds. */
+export const flight = 0.39;
 const pi = Math.PI;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 function ease(v: number) {

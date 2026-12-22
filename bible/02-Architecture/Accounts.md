@@ -5,6 +5,7 @@ code:
   - server/accounts/wrangler.jsonc
   - server/accounts/worker.ts#ForRooms
   - server/accounts/saves.ts
+  - server/accounts/commanders.ts
   - server/accounts/api.ts#handle
   - server/accounts/routes.ts#ROUTES
   - server/accounts/signIn.ts
@@ -47,7 +48,9 @@ player's token. Ported from No Shores ([[The Accounts]]).
 | `POST /v1/register` | a live guest | Cloudflare's 60 a minute per address first; then 10 an hour per address, 20 per network, 10 per account | The guest takes a username and password, converted in place |
 | `POST /v1/login` | anyone | Cloudflare's 10 a minute per address first; then 20 per address, 40 per network, 10 per name per network, 100 per name, each in 10 minutes | A new session |
 | `POST /v1/logout` | a session token | Cloudflare's 60 a minute per address | Ends that session |
-| `POST /v1/ticket` | a live session | Cloudflare's 60 a minute per address first; then 600 an hour per account, above two tabs' tries at a full room (one each 15 seconds) | A one-time ticket to join one room |
+| `POST /v1/ticket` | a live session | Cloudflare's 60 a minute per address first; then 600 an hour per account, above two tabs' tries at a full room (one each 15 seconds) | A one-time ticket to join one room, as the commander in the slot it names (the first where it names none) |
+| `GET /v1/commanders` | a live session | Cloudflare's 60 a minute per address | The account, and what each of its four slots keeps ([[The Commander Slots]]) |
+| `POST /v1/commanders/delete` | a live session | Cloudflare's 60 a minute per address first; then 60 an hour per account | Deletes the commander in one slot, and answers what is left |
 
 - **Sessions.** A token is 256 random bits, sent only as `Authorization: Bearer <64 hex>`, never a cookie or in the
   address, and kept only as its SHA-256, so a copy of the database signs no one in. A named account's session lapses
@@ -72,12 +75,13 @@ player's token. Ported from No Shores ([[The Accounts]]).
   it is dressed, none claims to speak for the game, and no two differ only by look-alike letters (their skeleton):
   such a name is refused in words apart from one that is taken. Taking one is one conditional write.
 - **Join tickets.** A live session asks for a ticket naming a room. It is 32 random bytes, kept only as its SHA-256
-  with the room and a minute's expiry, and goes with its session. The room redeems it through `ForRooms.redeem`, which
-  spends it at once (`DELETE ... RETURNING`) and answers the account and its username only if the room matches and
-  the minute has not passed. The rooms trust that answer, and the accounts trust the rooms: the service binding is the
-  only way in.
-- **Saves.** Each account keeps one save a game (`saves.ts`): the room loads a player's when they join and keeps it
-  each time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. A save is JSON
+  with the room, the commander's slot and a minute's expiry, and goes with its session. The room redeems it through
+  `ForRooms.redeem`, which spends it at once (`DELETE ... RETURNING`) and answers the account, its username and the
+  slot only if the room matches and the minute has not passed. The rooms trust that answer, and the accounts trust the
+  rooms: the service binding is the only way in.
+- **Saves.** Each account keeps one save for each of its four commanders (`saves.ts`, `savedGame` in
+  `shared/rooms/roomNames.ts`): the room loads the one its ticket's slot names when a player joins, and keeps it each
+  time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. A save is JSON
   of at most 8 KB under a game's name, and goes with its account.
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),
   account, name, or everywhere. An IPv6 address that maps an IPv4 address (`::ffff:a.b.c.d`) counts as that address.

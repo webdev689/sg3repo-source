@@ -53,12 +53,13 @@ def picks_of(cue):
 
 def how(cue):
     """What is done to a cue's picks on their way in, as their record keeps it: kept whole unless cut. A cut may also
-    lose what lies under `highpass` Hz, be turned up or down by `gain` dB, and `fade` out over that many seconds; and a
-    `loop` crossfades its end into its start over that many."""
+    run at `pace` times its own speed, lower as it is slower, lose what lies under `highpass` Hz, be turned up or down
+    by `gain` dB, and `fade` out over that many seconds; and a `loop` crossfades its end into its start over that
+    many."""
     if not cue.get("cut"):
         return {}
     return {"cut": cue["cut"], "mono": bool(cue.get("mono")),
-            **{key: cue[key] for key in ("highpass", "gain", "fade", "loop") if cue.get(key)}}
+            **{key: cue[key] for key in ("pace", "highpass", "gain", "fade", "loop") if cue.get(key)}}
 
 
 def ending(cue):
@@ -118,9 +119,11 @@ def stretches(cue):
     level = f"{floor}volume={cue.get('gain', 0)}dB,{LIMIT}"
     loop = cue.get("loop")
     if not loop:
+        pace = cue.get("pace", 1)
+        slowed = f"aresample=48000,asetrate={round(48000 * pace)},aresample=48000," if pace != 1 else ""
         out = cue.get("fade", FADE_OUT_S)
-        fades = f"afade=t=in:d={FADE_IN_S},afade=t=out:st={round(seconds - out, 3)}:d={out}"
-        return f"[0]{stretch(start, seconds)},{fades},{level}[out]"
+        fades = f"afade=t=in:d={FADE_IN_S},afade=t=out:st={round(seconds / pace - out, 3)}:d={out}"
+        return f"[0]{stretch(start, seconds)},{slowed}{fades},{level}[out]"
     # The stretch after the loop's end fades out as its start fades in, so each turn runs on without a seam.
     return (f"[0]{stretch(start + seconds, loop)}[end];[1]{stretch(start, seconds)}[run];"
             f"[end][run]acrossfade=d={loop}:c1=qsin:c2=qsin,{level}[out]")

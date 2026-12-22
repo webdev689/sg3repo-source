@@ -2,10 +2,12 @@
 // told what the game tells it, at the rules' own cadences: a walking step every 0.46 s and a running one every 0.31 s
 // (crates/mission/src/tick.rs), and the Crimson's round every 0.32 s and its reload (crates/mission/src/tables.rs).
 
-/** The two of the game's commands to its score (`ScoreCommand`, client/src/platform/messages.ts) a moment tells. */
+/** What a moment tells the game's score, by its commands (`ScoreCommand`, client/src/platform/messages.ts): of the
+ *  rescue, the phase its pose has come to, which the bench places. */
 export type Told =
   | { readonly kind: 'cue'; readonly name: string }
-  | { readonly kind: 'fx'; readonly voice: string; readonly pan: number };
+  | { readonly kind: 'rescue'; readonly phase: 'find' | 'lift' | 'carry' | 'lower' | 'blast' | 'aid' | 'revive' }
+  | { readonly kind: 'fx'; readonly voice: string; readonly pan: number; readonly gain?: number };
 
 export interface Moment {
   /** How long it is heard, seconds. */
@@ -69,6 +71,20 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       ...every('plasma', 12.6, 17, 0.32),
     ],
   },
+  // Close to death among the Lattice, by the client's own moments (client/src/game/momentTrack.ts).
+  brink: {
+    seconds: 18,
+    at: [
+      [0, cue('hunt')],
+      ...every('foe.huskStep', 1, 9, 0.62),
+      ...every('foe.skitterRun', 2, 9, 0.7),
+      ...every('foe.bulwarkStep', 9, 14, 1.1),
+      ...every('plasma', 3, 8, 0.32),
+      ...every('fight.near', 4.1, 12, 1.7),
+      ...every('fight.low', 6, 15, 1.24),
+      [15.2, effect('fight.defeat')],
+    ],
+  },
   // One music giving way to another, at the times the threat music holds a fight after its last contact: 3.25 s in the
   // wreck and 6.4 s on the flats (client/src/game/threatMusic.ts).
   ambush: {
@@ -91,6 +107,19 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       [41.4, cue('sky')],
     ],
   },
+  rescue: {
+    seconds: 29,
+    at: [
+      [0, cue('triage')],
+      [0.5, { kind: 'rescue', phase: 'find' }],
+      [8, { kind: 'rescue', phase: 'lift' }],
+      [10.1, { kind: 'rescue', phase: 'carry' }],
+      [16, { kind: 'rescue', phase: 'lower' }],
+      [18, { kind: 'rescue', phase: 'blast' }],
+      [22, { kind: 'rescue', phase: 'aid' }],
+      [25.5, { kind: 'rescue', phase: 'revive' }],
+    ],
+  },
   bulwark: {
     seconds: 46,
     at: [
@@ -106,18 +135,24 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
 };
 
 /** Each effect the rules and the score name, but the soldiers' falls and Fletcher's pass, which play by their own
- *  paths, the armory's, which play from its own art, and `magout`, `husk`,
- *  `down` and `skitterDown`, which are not measured yet: each heard alone, as the rules ask it, for this long. */
+ *  paths, most of the armory's, and `magout`, `husk`, `down` and `skitterDown`, which are not measured yet: each heard
+ *  alone, as the rules ask it, for this long. Of the armory's, those the owner's recordings play in, and the blade's
+ *  heavy strike. */
 export const EFFECT_SECONDS = 4;
 // prettier-ignore
 export const EFFECTS = [
-  'alarm', 'auto', 'awakening', 'beam', 'beaconDraw', 'beaconDrop', 'beaconLock', 'blast', 'blindTap', 'boot', 'buzz',
+  'alarm', 'auto', 'awakening', 'beam', 'beaconDraw', 'beaconDrop', 'beaconLock', 'bladeDrawCrimson',
+  'bladeHeavyCrimson', 'bladeImpactCrimson', 'bladeSheatheCrimson', 'blast', 'blindTap', 'boot', 'buzz',
   'bwCrack', 'bwDeath', 'bwDeathR', 'bwHatch', 'bwHit', 'bwOpen', 'bwRage', 'bwSeed', 'bwSlam', 'bwWindup', 'clear',
   'cloth', 'comm', 'convoy', 'crack', 'dash', 'deploy', 'doorBreak', 'doorHit1', 'doorHit2', 'doorHit3', 'doorHit4',
-  'doorHit5', 'doorRush', 'dorsetReload', 'dorsetShot', 'ductLeft', 'ductRight', 'equip', 'flesh', 'fragBurst',
+  'doorHit5', 'doorRush', 'dorsetReload', 'dorsetShot', 'ductLeft', 'ductRight', 'equip', 'fireBreacher0',
+  'fireLongwatch0', 'fireMarshal0', 'flesh', 'fragBurst',
   'fragDraw', 'fragHit', 'fragRelease', 'gate', 'gatling', 'gun', 'hatchDrag', 'heal', 'hit', 'hullFlex', 'landing',
   'lock', 'looseGlass', 'nestRustle', 'plasma', 'reloadCrimson', 'reloadDorset', 'reloadGatling', 'reloadJovian',
+  'reloadMarshal0', 'reloadSentry0',
   'reloadSaturnian', 'ricochet', 'rise', 'roar', 'rupture', 'scrape', 'skitter', 'step', 'supply', 'tag1',
   'tag2', 'tag3', 'throw', 'transmat', 'trauma', 'ventEast', 'ventWest', 'weak', 'wireSnap',
+  'court.hold', 'court.step', 'court.ward', 'fight.defeat', 'fight.low', 'fight.near', 'fight.pick', 'fight.ready',
+  'foe.bulwarkStep', 'foe.huskStep', 'foe.skitterRun', 'foe.soldierStep', 'loot.land', 'move.crouch',
   'flickerIdle', 'flickerCharge', 'flickerFire', 'flickerShift', 'flickerHurt', 'flickerStun', 'flickerDeath',
 ] as const;

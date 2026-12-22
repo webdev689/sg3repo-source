@@ -2,6 +2,7 @@
 // browser lets sound start only then. The game sends what to play; the page plays it, the mission's score among it.
 import { type ScoreCommand, unhandled } from '../platform/messages.ts';
 import { loadEarly } from './audioBank.ts';
+import { type PanelCue, PanelSound } from './panelSound.ts';
 import { Score, type ScoreAudio } from './score.ts';
 
 /** How much sound the page's audio makes ahead of what it plays, seconds. A browser's own choice (10 ms or less)
@@ -67,13 +68,24 @@ export class SoundHost {
   private gamePaused = false;
   private readonly make: () => Audio;
   private readonly score: Scored;
+  /** The menus' own sounds, and how loud the player has effects. */
+  private readonly panels: Pick<PanelSound, 'play' | 'close'>;
+  private effects = 1;
 
-  /** A host whose audio is made by `make`, playing the mission's `score`. */
+  /** A host whose audio is made by `make`, playing the mission's `score`, and the menus' sounds on `panels`. */
   constructor(
     make: () => Audio = () => openAudio((options) => new AudioContext(options)),
     score: Scored = new Score(loadEarly()),
+    panels: Pick<PanelSound, 'play' | 'close'> = new PanelSound(() =>
+      openAudio((options) => new AudioContext(options)),
+    ),
   ) {
-    [this.make, this.score] = [make, score];
+    [this.make, this.score, this.panels] = [make, score, panels];
+  }
+
+  /** Plays a menu's own sound, which the game's pause does not silence. */
+  panel(cue: PanelCue): void {
+    if (!this.closed && !this.pageHidden) this.panels.play(cue, this.effects);
   }
 
   /** The title already unlocked this audio: the score warms on it during the fade. */
@@ -122,7 +134,7 @@ export class SoundHost {
           this.score.cue(command.name);
           break;
         case 'fx':
-          this.score.fx(command.voice, command.pan);
+          this.score.fx(command.voice, command.pan, command.gain);
           break;
         case 'survey':
           this.score.survey(command.cues);
@@ -141,6 +153,7 @@ export class SoundHost {
           this.score.pause(this.pageHidden || this.gamePaused);
           break;
         case 'volume':
+          this.effects = command.level * (command.effects ?? 1);
           this.score.volume(command.level, command.speech ?? 1, command);
           break;
         default:
@@ -152,6 +165,7 @@ export class SoundHost {
   /** Shuts the sound for good, cutting off whatever plays: the game has stopped. */
   close(): void {
     this.closed = true;
+    this.panels.close();
     void this.audio?.close().catch(() => undefined);
     this.audio = null;
   }

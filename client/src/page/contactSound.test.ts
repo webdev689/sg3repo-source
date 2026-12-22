@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ART, type ArtName } from '../platform/art.ts';
+import { MOMENT } from './audioBank.ts';
 import { CONTACTS, contactPan, isContact } from './contactSound.ts';
 import { testBuffer } from './scoreForTests.ts';
 import { Score } from './score.ts';
@@ -139,7 +140,7 @@ function page() {
         ...node,
         playbackRate: { value: 1 },
         loop: false,
-        buffer: { file: 'studio/hull.ductLeft' as ArtName },
+        buffer: { file: 'freesound/hull.ductLeft' as ArtName },
         start() {
           if (!this.loop) starts.push({ file: this.buffer.file, buffer: this.buffer });
         },
@@ -173,14 +174,15 @@ test('cold contacts resolve once, preserve yaw on replay, respect pause and vani
   await score.ready();
   assert.equal(score.state().error, '');
   assert.equal(starts.length, 1);
-  assert.equal(starts[0]?.file, 'studio/hull.ductLeft');
+  assert.equal(starts[0]?.file, 'freesound/hull.ductLeft');
   assert.ok(pans[2]! < pans[1]! && pans[1]! < pans[0]! && pans[0]! < 0);
   // Signal also preloads both passages. The four contacts and score files remain independent.
   assert.deepEqual(
     files.filter((file) => file.startsWith('v6/')),
     ['v6/signal', 'v6/wreck'],
   );
-  assert.equal(score.state().decoded, 4 + 2);
+  const moments = files.filter((file) => MOMENT.test(file.replace('freesound/', '')));
+  assert.equal(score.state().decoded, 4 + 2 + moments.length);
   host.hidden(true);
   host.run([right, { kind: 'pause', paused: true }]);
   host.hidden(false);
@@ -188,7 +190,7 @@ test('cold contacts resolve once, preserve yaw on replay, respect pause and vani
   assert.equal(starts.length, 1);
   host.run([{ kind: 'pause', paused: false }, right]);
   assert.equal(score.state().context, 'running');
-  assert.equal(starts[1]?.file, 'studio/hull.ductRight');
+  assert.equal(starts[1]?.file, 'freesound/hull.ductRight');
   assert.ok(pans[5]! > pans[4]! && pans[4]! > pans[3]! && pans[3]! > 0);
   audio.currentTime += 0.25;
   host.run([
@@ -197,7 +199,7 @@ test('cold contacts resolve once, preserve yaw on replay, respect pause and vani
   ]);
   assert.ok(pans[8]! > pans[7]! && pans[7]! > pans[6]! && pans[6]! > 0);
   assert.strictEqual(starts[0]?.buffer, starts[2]?.buffer);
-  assert.equal(files.filter((name) => name === 'studio/hull.ductLeft').length, 1);
+  assert.equal(files.filter((name) => name === 'freesound/hull.ductLeft').length, 1);
   assert.equal(levels.at(-1), 0);
   assert.equal(score.state().volume, 0);
   assert.equal(score.state().effects, 3);

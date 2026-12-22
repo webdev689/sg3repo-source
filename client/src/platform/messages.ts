@@ -90,7 +90,8 @@ export interface RescueSound {
 }
 
 /** What the game asks of the mission's score, The Hollow Orbit's `Score`: speak or clear a blurb, change cue, play
- *  `voice` at `pan`, from -1, left, to 1; pause the score, or play on; set its volume, from 0 to 1. */
+ *  `voice` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off; pause the
+ *  score, or play on; set its volume, from 0 to 1. */
 export type ScoreCommand =
   | {
       readonly kind: 'blurb';
@@ -103,7 +104,7 @@ export type ScoreCommand =
   /** A number is a position in the flight score, in seconds. */
   | { readonly kind: 'home'; readonly action: 'prepare' | 'transmit' | 'stop' | number }
   | { readonly kind: 'cue'; readonly name: string }
-  | { readonly kind: 'fx'; readonly voice: string; readonly pan: number }
+  | { readonly kind: 'fx'; readonly voice: string; readonly pan: number; readonly gain?: number }
   | { readonly kind: 'survey'; readonly cues: readonly SurveyCue[] }
   | { readonly kind: 'panthers'; readonly offset: number | null; readonly pan: number; readonly rear?: boolean }
   | { readonly kind: 'rescue'; readonly cue: RescueSound | null }
@@ -311,6 +312,7 @@ export type Menu =
       /** Only pre-registry campaigns still use the legacy history issue. */
       readonly issue?: readonly (Gun | null)[];
     }
+  | Commanders
   | Paused
   /** The step a retry returns to. */
   | { readonly kind: 'defeat'; readonly respawn: string }
@@ -321,6 +323,43 @@ export type Menu =
       readonly vesselName: string;
       readonly bank?: LootBalance;
     };
+
+/** What the commander screen says where the commanders' files do not answer. */
+export const COMMANDERS_DOWN = 'No answer. Try again.';
+
+/** A commander as the title's screen shows them, from their file. */
+export interface CommanderSaid {
+  readonly alias: string;
+  readonly look: Look;
+  /** The step their file resumes at. */
+  readonly save: string;
+  readonly tags: number;
+  readonly cleared: boolean;
+  /** Their opening as a Starfarer, with the ship they named: none in a file from before it. */
+  readonly intro?: {
+    readonly seed: number;
+    readonly vessel: string;
+    readonly livery: number;
+    readonly commander: boolean;
+  };
+}
+
+/** The title's commander screen: the slots of one account, or of this device alone. */
+export interface Commanders {
+  readonly kind: 'commanders';
+  /** Online, the username of the account whose they are, null for a guest; alone, the slots are this device's. */
+  readonly online: boolean;
+  readonly username: string | null;
+  /** Each slot's commander, null for an empty one; null while none are read. */
+  readonly slots: readonly (CommanderSaid | null)[] | null;
+  readonly chosen: number;
+  /** What the screen waits on, taking no other choice but the way back. */
+  readonly busy: 'reading' | 'entering' | 'deleting' | null;
+  /** Why the last ask came to nothing, in words for the player. */
+  readonly refused: string | null;
+  readonly pad: boolean;
+  readonly touch: boolean;
+}
 
 /** The scene control also offers an exit while the deck is waiting for Sol Court. */
 export type SkipLabel = 'scene' | 'cancel' | 'keys' | 'pad' | 'touch';
@@ -360,6 +399,15 @@ export type Choice =
   | { readonly kind: 'packAction'; readonly action: 'primary' | 'secondary' | 'reload' }
   /** The pause menu's Save & title (Back to title in practice). */
   | { readonly kind: 'saveTitle' }
+  /** Save, and back to the title's commander screen for another commander. */
+  | { readonly kind: 'switchCommander' }
+  /** On the commander screen: a slot chosen, its commander played (a new one for an empty slot) or deleted, the slots
+   *  asked for again, or the way back to the title. */
+  | {
+      readonly kind: 'commander';
+      readonly action: 'choose' | 'play' | 'delete' | 'retry' | 'back';
+      readonly slot: number;
+    }
   /** The local record erased: the page has dropped the settings it keeps. */
   | { readonly kind: 'erase' }
   | { readonly kind: 'retry' }

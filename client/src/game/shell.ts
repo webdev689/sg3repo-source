@@ -1,12 +1,14 @@
 // Maps controls, menus and sound hooks to the mission clock. Input is read in controls.ts,
 // and the room applies each change to the run on the next tick.
 import { rescueCanMove, rescueStep } from '../mission/scene/rescueGuide.ts';
+import { ActQueue } from './actQueue.ts';
 import { BladeInput, Interaction, WheelGesture } from './controls.ts';
+import { drillLine } from './drillLine.ts';
+import { CommanderSelect } from './commanderSelect.ts';
 import { OrbitDialogue, originalCall } from '../mission/dialogue.ts';
 import { pickupCue } from '../mission/loot.ts';
 import { Wrist, type WristKey } from '../mission/wrist.ts';
 import { turn } from '../mission/crew/native.ts';
-import { style } from '../mission/crew/look.ts';
 import type { Finger } from '../mission/scene/frame.ts';
 import { angle, clamp } from '../mission/scene/shared.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
@@ -16,10 +18,12 @@ import { stageOf } from '../platform/introStage.ts';
 import type { MissionStage } from '../platform/missionStage.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
-import type { Choice, Menu, Prefs, SkipLabel } from '../platform/messages.ts';
+import type { Choice, Commanders, Menu, Prefs, SkipLabel } from '../platform/messages.ts';
 import type { MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
 import { canDress, packAction, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
 import { FallTrack } from './fallTrack.ts';
+import { MomentTrack } from './momentTrack.ts';
+import { wardrobeAct } from './pauseChoices.ts';
 import { RescueTrack } from './rescueTrack.ts';
 import { SurveyTrack } from './surveyTrack.ts';
 import { PantherTrack } from './pantherTrack.ts';
@@ -27,7 +31,6 @@ import { QuickCall, type Caller } from './quickCall.ts';
 import { shellAction } from './shellAction.ts';
 import { ThreatMusic } from './threatMusic.ts';
 import { SpeechTrack } from './speechTrack.ts';
-import { ACTS_MOST } from '../../../generated/messages/ts/rules.ts';
 import type { ShellOut } from './shellOut.ts';
 
 type Route = Menu['kind'];
@@ -36,6 +39,7 @@ export class Shell {
   private dialogue = new OrbitDialogue();
   private music = new ThreatMusic();
   private readonly falls = new FallTrack();
+  private readonly moments = new MomentTrack();
   private readonly rescue = new RescueTrack((cue) => this.out.score(cue));
   private readonly survey = new SurveyTrack((command) => this.out.score(command));
   private readonly panthers = new PantherTrack((cue) => this.out.score(cue));
@@ -46,6 +50,7 @@ export class Shell {
       if (this.run?.rescue?.phase !== 'loss') this.effect('comm');
     },
   );
+  readonly commanders: CommanderSelect;
   route: Route | '' = '';
   padMode = false;
   readonly wrist = new Wrist();
@@ -77,24 +82,27 @@ export class Shell {
   run: FieldRun | null = null;
   /** The look the mouse or a finger left the player at, which the next tick takes. */
   look: [number, number] | null = null;
-  private acts: MissionAct[] = [];
+  private readonly acts = new ActQueue();
   /** What the open form changed and the run has not yet taken. */
   private edits: Partial<Pick<MissionFile, 'look' | 'origin' | 'path' | 'intro'>> = {};
   private skipLabel: SkipLabel = 'scene';
   private practiceShown: { shown: boolean; pad: boolean } | null = null;
   private wantLock = false;
+  /** The player left the campaign to choose another commander: the title opens the commander screen as it shows. */
+  private switching = false;
   private readonly out: ShellOut;
   private readonly kit: Kit;
 
   constructor(out: ShellOut, prefs: Prefs, kit: Kit) {
     [this.out, this.prefs, this.kit] = [out, prefs, kit];
+    this.commanders = new CommanderSelect(this, out);
   }
   get localCrew(): boolean {
     return !this.out.account;
   }
   /** Whether the run is paused, with the pauses asked and not yet taken: each turns the run's pause over. */
   get paused(): boolean {
-    return !!this.run && this.run.paused !== (this.acts.filter((act) => act === 'pause').length % 2 === 1);
+    return !!this.run && this.run.paused !== this.acts.turnsPause;
   }
   /** The staged appearance, history or hull preview overlays the authoritative file until the next scene. */
   get profile(): MissionFile | null {
@@ -102,13 +110,14 @@ export class Shell {
     if (!file) return null;
     const { look = file.look } = this.edits;
     // Preview a wardrobe change even if a turn arrived in the same frame.
-    const edit = this.acts.findLast((act) => typeof act === 'object' && 'wardrobe' in act);
-    return { ...file, ...this.edits, look: edit ? { ...look, ...edit.wardrobe } : look };
+    return { ...file, ...this.edits, look: { ...look, ...this.acts.wardrobe } };
   }
-  /** Whether a run made again goes on through the crossing to its file: it had left the title for the campaign. A
-   *  practice file is never kept, so a practice run made again stays at the title. */
-  get goesOn(): boolean {
-    return !!this.run && stageOf(this.run.step).screen !== 'title' && !this.run.profile.practice;
+  /** What a run made again does, as it stands at the title: `go` on through the crossing to its file, where it had left
+   *  the title for the campaign; `choose` a commander; or stay (null). A practice file is never kept, so a practice
+   *  run made again stays at the title. */
+  get next(): 'choose' | 'go' | null {
+    if (this.commanders.next) return this.commanders.next;
+    return this.run && stageOf(this.run.step).screen !== 'title' && !this.run.profile.practice ? 'go' : null;
   }
   /** `playable()`: a step the player moves in, not paused or down. */
   playable(): boolean {
@@ -121,26 +130,20 @@ export class Shell {
   }
   /** Asks the next tick to apply `act`. */
   act(act: MissionAct): void {
-    this.acts.push(act);
+    this.acts.add(act);
   }
   /** Paint the commander's portrait with pending edits applied. */
   portrait(): void {
     const profile = this.profile;
     if (profile && this.run) this.out.portrait(profile, this.run.t);
   }
-  /** What the next tick applies besides the controls: the look and the acts. Taken once. Acts past what the room
-   *  takes in one tick wait for the next, the first always taken, so none waits for good. */
+  /** What the next tick applies besides the controls: the look and the acts. Taken once. */
   take(): Pick<MissionInput, 'look' | 'acts' | 'fire' | 'aim' | 'interact'> {
     if (this.quick.active && this.run && this.playable()) {
       const command = this.quick.take(this.run);
-      // Keep the two support ticks together even if other inputs fill the room's act budget.
-      if (command) this.acts.unshift(command);
+      if (command) this.acts.first(command);
     }
-    const fits = (count: number) =>
-      new TextEncoder().encode(JSON.stringify(this.acts.slice(0, count))).length <= ACTS_MOST;
-    let count = 1;
-    while (count < this.acts.length && fits(count + 1)) count++;
-    const acts = this.acts.splice(0, count);
+    const acts = this.acts.take();
     const taken = {
       ...(this.triggerTap && this.playable() && { fire: true }),
       ...(this.playable() && this.interaction.takeRelease() && { interact: false }),
@@ -159,7 +162,8 @@ export class Shell {
     this.music = new ThreatMusic();
     this.wrist.reset();
     this.quick.reset();
-    [this.acts, this.look, this.edits] = [[], null, {}];
+    this.acts.clear();
+    [this.look, this.edits] = [null, {}];
     this.closeMenu();
     this.stepped(run, events);
   }
@@ -177,6 +181,7 @@ export class Shell {
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
     this.falls.follow(this.run, (cue) => this.out.score({ kind: 'aftermath', cue }));
+    this.moments.follow(this.run, (voice, pan, gain) => this.out.score({ kind: 'fx', voice, pan, gain }));
     this.survey.follow(this.run, this.prefs.steady);
     this.panthers.follow(this.run);
     this.rescue.follow(this.run);
@@ -185,15 +190,9 @@ export class Shell {
   }
   /** `sound()`: the score at the player's volume; its cue follows the run's step. */
   sound(): void {
-    const { volume, speech, music, ambience, effects } = this.prefs;
-    this.out.score({
-      kind: 'volume',
-      level: volume,
-      ...(speech !== undefined && { speech }),
-      ...(music !== undefined && { music }),
-      ...(ambience !== undefined && { ambience }),
-      ...(effects !== undefined && { effects }),
-    });
+    const { volume: level, speech, music, ambience, effects } = this.prefs;
+    const set = Object.entries({ speech, music, ambience, effects }).filter(([, share]) => share !== undefined);
+    this.out.score({ kind: 'volume', level, ...Object.fromEntries(set) });
   }
 
   resetInput(): void {
@@ -242,10 +241,33 @@ export class Shell {
     shellAction(this, this.out, this.dialogue, key);
   }
 
+  /** The title's start: the commander screen. */
   begin(): void {
     if (this.stage?.screen !== 'title') return;
     this.sound();
+    this.practiceKeys(false);
+    this.commanders.open();
+  }
+
+  /** On from the title into the crossing, as the commander the room plays. */
+  goOn(): void {
+    if (this.stage?.screen !== 'title') return;
+    this.closeMenu();
+    this.sound();
     this.act('begin');
+  }
+
+  /** The commander screen, as `CommanderSelect` has it now. */
+  showCommanders(menu: Commanders): void {
+    if (this.route !== menu.kind) turn(0);
+    this.route = menu.kind;
+    this.out.menus({ kind: 'menu', menu, prefs: this.prefs });
+  }
+
+  /** Back from the commander screen to the title. */
+  toTitle(): void {
+    this.closeMenu();
+    this.practiceKeys(true);
   }
 
   /** `practiceVault()` and `practiceBeacon()`: the vault encounter, or the throw drill, from the title. */
@@ -258,13 +280,7 @@ export class Shell {
     if (!drill) return;
     // The drill's file wears a new file's look, as the title's does.
     this.out.arms(this.profile ? fieldIdentity(this.profile).look.skin : 2);
-    this.announce(
-      this.padMode
-        ? 'Throw drill. Hold D-pad up and press A to call the Gatling. RB throws a frag grenade.'
-        : this.touchMode
-          ? 'Throw drill. Tap Orbitals, then Gatling. Tap Throw for a frag grenade.'
-          : 'Throw drill. Hold Q and press 1 to call the Gatling. G throws a frag grenade.',
-    );
+    this.announce(drillLine(this.padMode ? 'pad' : this.touchMode ? 'touch' : 'keys'));
   }
 
   togglePause(focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
@@ -273,8 +289,7 @@ export class Shell {
     if (focus && pauseContext(run, run.profile) !== 'deployment') return;
     const { screen, film } = stageOf(run.step);
     if (screen === 'title' || screen === 'crossing' || screen === 'transit') return;
-    // The room holds the finished meeting paused until boarding. During the
-    // first visit only the menu changes, matching the room's debriefed() rule.
+    // The meeting stays paused until boarding: on a first visit only the menu changes, as in the room's debriefed().
     const debriefed = screen === 'debrief' && run.age >= 10;
     if (!debriefed) this.act('pause');
     const paused = debriefed ? !this.route : this.paused;
@@ -327,7 +342,7 @@ export class Shell {
         return;
       case 'register':
       case 'signIn':
-        return this.account(choice.alias, choice.password, choice.kind === 'signIn');
+        return this.commanders.account(choice.alias, choice.password, choice.kind === 'signIn');
       case 'commission':
       case 'livery': {
         const { livery } = choice;
@@ -353,21 +368,11 @@ export class Shell {
         return;
       }
       case 'wardrobe': {
-        if (!canDress(run)) return;
-        const { outfit, headset, owner } = choice;
-        const valid = style({ outfit, headset });
-        if (valid.outfit !== outfit || valid.headset !== headset) return;
-        if (owner !== undefined) {
-          if (this.out.account || owner !== profile.alias || !profile.cleared || stageOf(profile.save).screen !== 'hub')
-            return;
-          const { screen } = stageOf(run.step);
-          if (screen !== 'hub' && !(screen === 'debrief' && run.paused && run.age >= 10)) return;
-        } else if (this.route !== 'paused' || !this.paused) return;
-        if (profile.look.outfit === outfit && profile.look.headset === headset) return;
-        const last = this.acts.at(-1);
-        if (typeof last === 'object' && 'wardrobe' in last) this.acts.pop();
-        this.act({ wardrobe: { outfit, headset } });
-        if (this.route === 'paused') this.out.pauseActor({ ...profile, look: { ...profile.look, outfit, headset } });
+        const paused = this.route === 'paused' && this.paused;
+        const wardrobe = wardrobeAct(run, profile, choice, { alone: this.localCrew, paused });
+        if (!wardrobe) return;
+        this.acts.dress(wardrobe);
+        if (this.route === 'paused') this.out.pauseActor({ ...profile, look: { ...profile.look, ...wardrobe } });
         return;
       }
       case 'turnCommander':
@@ -393,8 +398,12 @@ export class Shell {
         if (this.route === 'paused') this.togglePause();
         return;
       case 'saveTitle':
+      case 'switchCommander':
         this.act({ title: true });
+        this.switching = choice.kind === 'switchCommander';
         return this.out.score({ kind: 'pause', paused: false });
+      case 'commander':
+        return this.commanders.heard(choice);
       case 'erase':
         // shortcut: the room keeps the file, and nothing here erases it yet; erase it once the room can.
         this.act({ title: false });
@@ -420,22 +429,6 @@ export class Shell {
     }
   }
 
-  /** The account form's entry, through the accounts: the reference's act once they take it, else their words. */
-  private account(alias: string, password: string, returning: boolean): void {
-    if (!this.out.account || this.stage?.form !== 'account') return;
-    const refused = (why: string) => this.out.menus({ kind: 'accountRefused', why });
-    this.out.account(alias, password, returning).then(
-      (why) => {
-        if (why !== null) return refused(why);
-        if (this.stage?.form !== 'account') return;
-        this.act({ account: alias });
-        this.sound();
-        if (returning) this.out.rejoin();
-      },
-      (error: unknown) => refused(error instanceof Error ? error.message : String(error)),
-    );
-  }
-
   // The encounter clock owns Fletcher, including late joins and pauses.
   private effect(name: string, pan = 0, voice: string | null = name): void {
     if (voice && voice !== 'strafe') this.out.score({ kind: 'fx', voice, pan });
@@ -457,7 +450,7 @@ export class Shell {
     this.out.menus({ kind: 'practice', ...now });
   }
 
-  private openMenu(kind: Route, focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
+  private openMenu(kind: Exclude<Route, 'commanders'>, focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
     const run = this.run;
     const profile = this.profile;
     if (!run || !profile) return;
@@ -476,13 +469,14 @@ export class Shell {
 
   private closeMenu(): void {
     if (!this.route) return;
+    if (this.route === 'commanders') this.commanders.closed();
     this.route = '';
     this.out.menus({ kind: 'menu', menu: null, prefs: this.prefs });
   }
 
   /** A large batch of acts can delay boarding until a later tick. */
   get boarding(): boolean {
-    return this.acts.includes('boardVessel');
+    return this.acts.asks('boardVessel');
   }
 
   /** Switch the paused, completed meeting to its deck on the same tick in the page and the room. */
@@ -570,7 +564,10 @@ export class Shell {
     if (stage.screen === 'title') {
       if (!this.prefs.steady) this.out.film(true);
       this.out.menus({ kind: 'playing', where: 'title' });
+      if (this.switching) this.begin();
+      this.switching = false;
     } else if (stage.screen === 'crossing') this.effect('flyby');
+    else if (stage.form === 'account' && this.commanders.callsign) this.act({ account: this.commanders.callsign });
     else if (stage.form) this.openMenu(stage.form);
     else if (stage.firstFilm) this.out.film(false);
     else if (stage.handsSeen) this.out.arms(this.profile ? fieldIdentity(this.profile).look.skin : 2);

@@ -5,7 +5,13 @@ import { CLOSES } from './closes.ts';
 import { hosted, joined, settled } from './hostForTests.ts';
 import { PageSocket, helloBytes, inputsBytes } from './pageForTests.ts';
 import { openRoomDoor } from './roomDoor.ts';
-import { HELLO_WAIT_MS, JOINING_PER_NETWORK, PLACEHOLDER_PLACES_PER_NETWORK, SOCKETS_MOST } from './roomHost.ts';
+import {
+  HELLO_WAIT_MS,
+  JOINING_PER_NETWORK,
+  PLACEHOLDER_PLACES_PER_NETWORK,
+  type Signed,
+  SOCKETS_MOST,
+} from './roomHost.ts';
 import { ROOM_WASM } from './roomWasmForTests.ts';
 
 const input = (sequence: number) => ({ sequence, fingerprint: 0n });
@@ -78,13 +84,13 @@ test('a sign-in that never answers asks the page to try again soon when the five
 });
 
 test('a socket that closes while its sign-in is answered never joins the room', async () => {
-  let answer: (signed: { account: string }) => void = () => undefined;
+  let answer: (signed: Signed) => void = () => undefined;
   const { host, clock } = hosted(() => new Promise((resolve) => (answer = resolve)));
   const page = new PageSocket();
   host.open(page, '203.0.113.9');
   host.message(page, helloBytes('ticket'));
   host.closed(page);
-  answer({ account: 'gone' });
+  answer({ account: 'gone', slot: 0 });
   await settled();
   assert.deepEqual([page.received.length, clock.waiting], [0, 0], 'no welcome, and no room ticking for it');
 });
@@ -238,7 +244,9 @@ test('one network holds a few sockets that do not play yet, apart from its place
 });
 
 test("a socket gives back its network's count of sockets not playing yet however it goes, and as it plays", async () => {
-  const { host, clock } = hosted((ticket) => Promise.resolve(ticket === 'nobody' ? null : { account: ticket }));
+  const { host, clock } = hosted((ticket) =>
+    Promise.resolve(ticket === 'nobody' ? null : { account: ticket, slot: 0 }),
+  );
   const opened = (count: number) =>
     Array.from({ length: count }, () => {
       const page = new PageSocket();

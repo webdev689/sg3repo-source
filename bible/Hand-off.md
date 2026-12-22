@@ -23,6 +23,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   after the transmit ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]), with [[Adaptive Navigation]], [[The Armory and the Honorblade]], the interface UI 01 to
   09, Hale's rescue and the relay battle.
+- **Four commander slots, chosen at the title** ([[The Commander Slots]]), each with its own campaign, crew, title and
+  banner glyph, none shared between accounts. The opening's film always plays
+  ([[The Opening Film Always Plays]]).
 - **The Iron Vow's round bridge, its galaxy map and Sol Court's combat HUD** ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]): the chart opens from the front of the glass table, Tab chooses a destination in the city,
   and pause shows only the tabs a place needs.
@@ -33,10 +36,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
-- **The audio pass** ([[Picking Sounds on Freesound]]): each code-made sound is decided, a recording, kept, or searched
-  again ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]), and what is silent now is searched
-  too. Next: the picks go in, and the owner hears each before it ships ([[Changing a Sound]]). The owner asked for the
-  door's rush, the hatch's drag and the nest's rustle to be polished further.
+- **The audio pass** ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]): the owner's recordings
+  are in, and what was silent has its sounds. Left: the soldiers' falls (`body.*`) and Sol Court's market murmur
+  (`court.market`), both cut but not wired; the old dialogue takes and their renderer, which nothing plays now; then
+  the music, where the pumps' and the quarantine's pieces start off the bar ([[Changing a Sound]]).
 - **What the room must still supply**: the controlled Starfarer, rolled weapons and live perks for the HUD's buffs;
   its own pledge, recruitment and purchase answers (the returning recruit's enlistment too), as online a player can
   only inspect; saved squads; and pairing helpers with casualties, until which `rules::recovery` lets one helper hold
@@ -57,9 +60,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - Two players in one room, or a full one; boarding the Iron Vow with others; a real phone or GPU ([[Performance]] is
   measured with a software GPU).
-- In play: the levelled effects ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the
-  flight over Raum's new sound, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and
-  riflemen who hold their distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
+- In play: the owner's recordings, the enemies' footsteps, the heartbeat, the close rounds, and Sol Court's and the
+  menus' sounds, measured and tested offline only; the levelled effects
+  ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's new
+  sound, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and riflemen who hold their
+  distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
+- The commander screen with a real pad or finger.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but
   open nothing, and a key held while the chart closes is heard only once pressed again.
 - A Medpatch raised from the slot in play, its film and its heal.

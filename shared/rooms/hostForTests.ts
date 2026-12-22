@@ -6,22 +6,28 @@ import { HandClock } from './clockForTests.ts';
 import { pageRun } from './missionForTests.ts';
 import { type PageInput, PageSocket, helloBytes, inputsBytes } from './pageForTests.ts';
 import { type RoomDoor, openRoomDoor } from './roomDoor.ts';
-import { PLACEHOLDER_AWAY_MS, RoomHost, type Saves, type SignIn } from './roomHost.ts';
+import { PLACEHOLDER_AWAY_MS, RoomHost, type Saves, type Signed, type SignIn } from './roomHost.ts';
 import { ROOM_WASM } from './roomWasmForTests.ts';
 
-/** Each ticket signs in as the account it spells. */
-const asSpelled: SignIn = (ticket) => Promise.resolve({ account: ticket });
+/** Each ticket signs in as the account it spells, playing the slot spelled after a `#`, else the first. */
+const asSpelled: SignIn = (ticket) => {
+  const [account = '', slot = '0'] = ticket.split('#');
+  return Promise.resolve({ account, slot: Number(slot) });
+};
 
-/** Files kept by account, in memory, as the accounts keep them. */
+/** What a commander's file is kept under here: their account, and past the first slot, its number after a `#`. */
+const keyOf = ({ account, slot }: Signed): string => (slot === 0 ? account : `${account}#${slot}`);
+
+/** Files kept by commander, in memory, as the accounts keep them. */
 export class SavesForTests implements Saves {
   readonly files = new Map<string, string>();
 
-  load(account: string): Promise<string | null> {
-    return Promise.resolve(this.files.get(account) ?? null);
+  load(commander: Signed): Promise<string | null> {
+    return Promise.resolve(this.files.get(keyOf(commander)) ?? null);
   }
 
-  keep(account: string, file: string): Promise<void> {
-    this.files.set(account, file);
+  keep(commander: Signed, file: string): Promise<void> {
+    this.files.set(keyOf(commander), file);
     return Promise.resolve();
   }
 }

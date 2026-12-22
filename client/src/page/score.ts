@@ -3,7 +3,7 @@ import { armoryEvent, ArmorySound } from './armorySound.ts';
 import type { BlurbLine, FallSound, MixLevels, RescueSound, ScoreCommand } from '../platform/messages.ts';
 import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn, applyMix } from './scoreMixer.ts';
 import type { Buses, Effect, Loop } from './scoreMixer.ts';
-import { RescueMix } from './rescueMix.ts';
+import { RescueMix, rescueClips } from './rescueMix.ts';
 import { playSurvey } from './surveySound.ts';
 import { AssaultSound } from './assaultSound.ts';
 import { DialogueEffects } from './dialogueEffects.ts';
@@ -76,6 +76,7 @@ export class Score {
   private dialogue: DialogueEffects | null = null;
   private readonly focus = new SpeechFocus();
   private rescueMix: RescueMix | null = null;
+  private clips: ReturnType<typeof rescueClips> | null = null;
   private readonly assault = new AssaultSound();
   private channels: MixLevels = {};
   private speaker: BlurbPlayer | null = null;
@@ -176,6 +177,7 @@ export class Score {
       return;
     }
     if (name !== 'triage' && name !== 'signal') this.rescue(null);
+    else if (this.audio) this.clips ??= rescueClips(this.audio, this.load);
     this.arrival?.stop();
     if (name === 'title' || name === 'identity' || (name === 'signal' && !INTERIOR.has(this.target))) {
       if (this.audio && this.duckUntil > this.audio.currentTime) this.restoreMusic(this.audio.currentTime);
@@ -200,7 +202,8 @@ export class Score {
 
   rescue(cue: RescueSound | null): void {
     if (!this.audio || !this.buses || (cue && this.paused)) return;
-    if (cue) this.rescueMix ??= new RescueMix(this.audio, this.buses);
+    if (cue)
+      this.rescueMix ??= new RescueMix(this.audio, this.buses, (this.clips ??= rescueClips(this.audio, this.load)));
     this.rescueMix?.follow(cue);
     if (!cue) this.rescueMix = null;
   }
@@ -218,7 +221,7 @@ export class Score {
       if (this.foley === bank) this.failure = String(error);
     };
     if (cue === 'prepare') {
-      void this.kit.prepare(this.load).catch(report);
+      void this.kit.prepare(this.load, this.audio).catch(report);
       void bank.prepare(this.load).catch(report);
       void this.bank?.buffer('orbit.strafe').catch(report);
       void this.bank?.buffer('orbit.panthers').catch(report);
@@ -263,9 +266,10 @@ export class Score {
       this.active.delete(src);
     }
   }
-  /** Plays the effect `name` at `pan`, from -1, left, to 1; `awakeCut` cuts the awakening and the roar short. */
+  /** Plays the effect `name` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off;
+   *  `awakeCut` cuts the awakening and the roar short, and `holdCut` a hold let go. */
   // eslint-disable-next-line id-length -- The Hollow Orbit's own name for it, `Score.fx`.
-  fx(name: string, pan = 0): void {
+  fx(name: string, pan = 0, gain = 1): void {
     const audio = this.audio;
     const buses = this.buses;
     if (!audio || !buses || !this.bank) return;
@@ -278,9 +282,12 @@ export class Score {
       this.restoreMusic(t);
       return;
     }
+    if (name === 'holdCut') return this.cut((effect) => effect === 'court.hold', 0.05);
     if (this.paused || !floorPassed(this.last, name, t)) return;
     this.cut((effect) => interrupts(name, effect), 0.041);
-    for (const pending of this.last.keys()) if (interrupts(name, pending)) this.last.delete(pending);
+    // A reload interrupts the one before it, never itself: its own mark is what lets its parts play.
+    for (const pending of this.last.keys())
+      if (pending !== name && interrupts(name, pending)) this.last.delete(pending);
     if (armoryEvent(name)) {
       const ticket = this.generation;
       const valid = () => !this.paused && ticket === this.generation && this.last.get(name) === t;
@@ -293,14 +300,15 @@ export class Score {
     }
     const [id, offset] = this.contacts.next(name, SPACE[this.target]);
     const side = Math.max(-1, Math.min(1, (Number.isFinite(pan) ? pan : 0) + offset));
-    this.schedule(name, isContact(name) ? 'hull.' + name : id, side, t, true);
+    this.schedule(name, isContact(name) ? 'hull.' + name : id, side, t, true, gain);
   }
-  private schedule(name: string, id: string, side: number, t: number, mission: boolean): void {
+  private schedule(name: string, id: string, side: number, t: number, mission: boolean, gain: number): void {
     const audio = this.audio;
     const bank = this.bank;
     if (!audio || !bank) return;
+    const from = (sample: Sample) => ({ ...sample, route: (sample.route ?? sample.gain) * gain });
     const cached = bank.peek(id);
-    if (cached) return this.admit(name, side, cached, t, mission);
+    if (cached) return this.admit(name, side, from(cached), t, mission);
     const ticket = this.generation;
     // No late bursts, interrupted calls, or effects from a skipped scene after a cold fetch.
     void bank
@@ -312,7 +320,13 @@ export class Score {
         const grace = (RANK[name] ?? 0) >= 5 && !flicker ? 0.46 : 0.12;
         if (audio.currentTime - t > grace) return;
         const when = Math.max(t, audio.currentTime + 0.002);
-        this.admit(name, side, flicker && when > t ? { ...sample, offset: when - t } : sample, when, mission);
+        this.admit(
+          name,
+          side,
+          flicker && when > t ? { ...from(sample), offset: when - t } : from(sample),
+          when,
+          mission,
+        );
       })
       .catch((error: unknown) => {
         if (ticket === this.generation) this.failure = String(error);

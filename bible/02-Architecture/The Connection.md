@@ -47,7 +47,8 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   - Online, a binary WebSocket to `<rooms>/room/<name>?v=<protocol>`, which says hello with the ticket once open.
   - Alone, each join starts the room's own worker (`room/roomWorker.ts`, started from `game/gameWorker.ts`) and
     hands it one end of a `MessageChannel`, which says hello with no ticket. Each join hands the room's worker the
-    file the game's store keeps under `hollow-orbit.3`, and keeps each file the room posts back there.
+    file the game's store keeps for the commander chosen, and keeps each file the room posts back there. Online the
+    ticket names that commander's slot ([[The Commander Slots]]).
     Leaving ends the worker. A worker whose script or WebAssembly does not load (a cache gone stale, a build no longer
     served) is a room that did not load, which a new worker would not mend; an error uncaught on its thread is a room
     that failed ([[The Server]]). Either is logged, and kept from the game's thread, which would show it as a fault.

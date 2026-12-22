@@ -493,9 +493,14 @@
     {
       "id": "heal",
       "use": "Interface: recovery",
-      "query": "deep chime",
-      "seconds": [0.4, 3],
-      "skip": [346116, 407479, 562292, 876169, 879787]
+      "query": "singing bowl",
+      "seconds": [1, 12],
+      "picked": 841989,
+      "cut": [0.36, 0.7],
+      "mono": true,
+      "pace": 0.3,
+      "fade": 1.2,
+      "gain": 14.9
     },
     {
       "id": "shimmer",
@@ -643,7 +648,11 @@
       "use": "In the Deep Reach wreck, first contact: the door breaking open",
       "query": "dumpster",
       "seconds": [0.6, 5],
-      "skip": [104220, 160213, 177959, 471192, 485436, 520720, 536777, 807996]
+      "picked": 637509,
+      "cut": [1.48, 1.0],
+      "mono": true,
+      "gain": 1.6,
+      "fade": 0.3
     },
     {
       "id": "hull.doorRush",
@@ -700,14 +709,14 @@
       "use": "In the Deep Reach wreck, first contact: a wire snapping",
       "query": "cable snap",
       "seconds": [0.2, 3],
-      "skip": [138098, 335756, 477641, 667382, 881276]
+      "keep": true
     },
     {
       "id": "hull.nestRustle",
       "use": "In the Deep Reach wreck, first contact: the nest rustling",
       "query": "dry leaves",
       "seconds": [1, 10],
-      "skip": [375916, 390733, 433018, 731898]
+      "keep": true
     },
     {
       "id": "dialogue.static",
@@ -846,7 +855,11 @@
       "use": "The rescue: debris rains down",
       "query": "rubble",
       "seconds": [1, 8],
-      "skip": [452670, 453499, 461697, 500029, 637343, 825101, 825110, 848472]
+      "picked": 462162,
+      "cut": [0.9, 1.8],
+      "mono": true,
+      "gain": -12.0,
+      "fade": 0.5
     },
     {
       "id": "blade.draw",
@@ -1138,7 +1151,7 @@
       "use": "Reloads: the Marshal, its cylinder opens and locks",
       "query": "revolver open",
       "seconds": [0.1, 2],
-      "skip": [139001]
+      "keep": true
     },
     {
       "id": "reload.brass",
@@ -1169,26 +1182,6 @@
       "cut": [0.09, 0.35],
       "mono": true,
       "gain": 0.4
-    },
-    {
-      "id": "court.open",
-      "use": "Silent now, Sol Court: a desk or a market stall opens",
-      "query": "menu open",
-      "seconds": [0.1, 2],
-      "picked": 886117,
-      "cut": [0.0, 0.4],
-      "mono": true,
-      "gain": 0.1
-    },
-    {
-      "id": "court.close",
-      "use": "Silent now, Sol Court: a desk or a market stall closes",
-      "query": "menu close",
-      "seconds": [0.1, 2],
-      "picked": 886118,
-      "cut": [0.0, 0.4],
-      "mono": true,
-      "gain": 2.5
     },
     {
       "id": "court.buy",
@@ -1225,7 +1218,11 @@
       "use": "Silent now, Sol Court and the Iron Vow: the hold to travel fills",
       "query": "charge up",
       "seconds": [0.4, 3],
-      "skip": [220173, 478343, 647977, 869695]
+      "picked": 443955,
+      "cut": [0.1, 1.3],
+      "mono": true,
+      "gain": -6.9,
+      "fade": 0.1
     },
     {
       "id": "court.market",
@@ -1250,7 +1247,7 @@
     },
     {
       "id": "menu.open",
-      "use": "Silent now, menus: the pause menu opens",
+      "use": "Silent now, menus: the pause menu, a desk or a market stall opens",
       "query": "interface open",
       "seconds": [0.1, 2],
       "picked": 886117,
@@ -1260,7 +1257,7 @@
     },
     {
       "id": "menu.close",
-      "use": "Silent now, menus: the pause menu closes",
+      "use": "Silent now, menus: the pause menu, a desk or a market stall closes",
       "query": "interface close",
       "seconds": [0.1, 2],
       "picked": 886118,
@@ -1300,14 +1297,13 @@
     },
     {
       "id": "fight.low",
-      "use": "Silent now, fights: health stays low, a loop",
+      "use": "Silent now, fights: health is low, one heartbeat",
       "query": "heartbeat",
       "seconds": [1, 20],
       "picked": 688735,
-      "cut": [0, 4.948],
+      "cut": [0, 0.6],
       "mono": true,
-      "gain": -9.8,
-      "loop": 0.05
+      "gain": -13.1
     },
     {
       "id": "fight.defeat",
@@ -1361,14 +1357,20 @@
       "use": "Silent now, enemies: a husk's footsteps",
       "query": "shuffling footsteps",
       "seconds": [0.1, 6],
-      "skip": [77027, 515783, 529245, 812538]
+      "picked": 816018,
+      "cut": [0.68, 0.28],
+      "mono": true,
+      "gain": 3.3
     },
     {
       "id": "foe.skitterRun",
       "use": "Silent now, enemies: skitterlings running",
       "query": "nails tapping",
       "seconds": [0.3, 8],
-      "skip": [276549]
+      "picked": 431535,
+      "cut": [0.93, 0.62],
+      "mono": true,
+      "gain": 9.7
     },
     {
       "id": "foe.bulwarkStep",

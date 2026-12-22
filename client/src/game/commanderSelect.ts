@@ -1,0 +1,176 @@
+// The title's commander screen, on the game's side: which commander the player starts with. It asks what the slots
+// keep, shows them, and joins the room again as the commander chosen, whose own file the room then plays on from.
+// Each slot's file is its own, and so is each account's four: nothing here reads one for another.
+import { SLOTS } from '../../../shared/rooms/roomNames.ts';
+import type { KeptCommanders } from '../net/commanders.ts';
+import { type Choice, type CommanderSaid, type Commanders, COMMANDERS_DOWN } from '../platform/messages.ts';
+import { phases } from '../platform/introStage.ts';
+import type { MissionFile } from '../rules/mission.ts';
+import type { Shell } from './shell.ts';
+import type { ShellOut } from './shellOut.ts';
+
+/** A name the rules take for a commander's (`valid_alias`). */
+const CALLSIGN = /^[A-Za-z0-9_-]{3,18}$/;
+
+/** The opening of a commander from before there was one: they have been met. */
+const MET = { seed: 0, vessel: '', livery: 0, commander: true } as const;
+
+/** What a slot's file says of its commander, or null for none: a file the rules would not resume is none. */
+export function commanderOf(file: string | null): CommanderSaid | null {
+  let read: Partial<MissionFile> | null;
+  try {
+    read = JSON.parse(file ?? 'null') as Partial<MissionFile> | null;
+  } catch {
+    return null;
+  }
+  if (typeof read !== 'object' || read === null) return null;
+  const { alias, look, save, tags = 0, cleared, intro } = read;
+  if (typeof alias !== 'string' || !CALLSIGN.test(alias) || !save || !Object.hasOwn(phases, save) || !look) return null;
+  return { alias, look, save, tags, cleared: !!cleared, ...(intro && { intro }) };
+}
+
+export class CommanderSelect {
+  /** The account the commanders are of, by its username: null for a guest, or alone. */
+  username: string | null = null;
+  private kept: KeptCommanders | null = null;
+  private chosen = 0;
+  private busy: Commanders['busy'] = null;
+  private refused: string | null = null;
+  /** Counts what is asked of the files, so an answer to an older ask changes nothing. */
+  private asked = 0;
+  /** The room is being joined again to open the screen, or to start the commander chosen. */
+  private joining: 'choose' | 'go' | null = null;
+  private readonly shell: Shell;
+  private readonly out: ShellOut;
+
+  constructor(shell: Shell, out: ShellOut) {
+    [this.shell, this.out] = [shell, out];
+  }
+
+  /** What a run made again does at the title: `go` on as the commander chosen, `choose` one, or stay (null). */
+  get next(): 'choose' | 'go' | null {
+    return this.joining ?? (this.shell.route === 'commanders' ? 'choose' : null);
+  }
+
+  /** Opens the screen, asking what the slots keep. */
+  open(): void {
+    this.kept = null;
+    this.read(this.out.commanders.list(), 'reading', (kept) => (this.chosen = kept.last));
+  }
+
+  /** The screen closed, for the title or for a run made again. */
+  closed(): void {
+    this.asked += 1;
+    [this.joining, this.busy, this.refused] = [null, null, null];
+  }
+
+  /** The account form's entry, through the accounts: the reference's act once they take it, else their words. */
+  account(alias: string, password: string, returning: boolean): void {
+    const { shell, out } = this;
+    if (!out.account || shell.stage?.form !== 'account') return;
+    const refused = (why: string) => out.menus({ kind: 'accountRefused', why });
+    out.account(alias, password, returning).then(
+      (why) => {
+        if (why !== null) return refused(why);
+        if (shell.stage?.form !== 'account') return;
+        shell.sound();
+        this.username = returning ? null : alias;
+        if (!returning) return shell.act({ account: alias });
+        // Another account has its own four commanders, and none of this one's: the room is joined again as it.
+        this.joining = 'choose';
+        out.rejoin();
+      },
+      (error: unknown) => refused(error instanceof Error ? error.message : String(error)),
+    );
+  }
+
+  /** The name a new commander of a signed-in account starts under, or null where the player is asked for one. */
+  get callsign(): string | null {
+    return this.out.account && this.username !== null && CALLSIGN.test(this.username) ? this.username : null;
+  }
+
+  heard({ action, slot }: Extract<Choice, { kind: 'commander' }>): void {
+    if (this.shell.route !== 'commanders') return;
+    if (action === 'back') return this.shell.toTitle();
+    if (this.busy) return;
+    if (action === 'retry') return this.open();
+    if (!this.kept || slot < 0 || slot >= SLOTS) return;
+    this.chosen = slot;
+    if (action === 'play') return this.play(slot);
+    if (action === 'delete') return this.remove(slot);
+    this.figure();
+  }
+
+  private play(slot: number): void {
+    const { commanders } = this.out;
+    // The room already plays this commander, and its run resumes what the slot keeps.
+    const joined = slot === commanders.slot && (this.said(slot) === null) === (this.shell.run?.saved === null);
+    commanders.play(slot);
+    if (joined) return this.shell.goOn();
+    [this.joining, this.busy, this.refused] = ['go', 'entering', null];
+    this.show();
+    this.out.rejoin();
+  }
+
+  private remove(slot: number): void {
+    if (!this.said(slot)) return;
+    this.read(this.out.commanders.remove(slot), 'deleting', () => {
+      if (slot !== this.out.commanders.slot) return;
+      // The room still holds the deleted commander's file: it is joined again, and the screen opens on what is left.
+      this.joining = 'choose';
+      this.out.rejoin();
+    });
+  }
+
+  /** Shows the screen `busy` with an ask of the files, then what they answered, or that they did not. */
+  private read(asking: Promise<KeptCommanders>, busy: Commanders['busy'], then: (kept: KeptCommanders) => void): void {
+    const asked = ++this.asked;
+    [this.busy, this.refused] = [busy, null];
+    this.show();
+    const answered = (change: () => void): void => {
+      if (asked !== this.asked) return;
+      this.busy = null;
+      change();
+      this.show();
+    };
+    asking.then(
+      (kept) =>
+        answered(() => {
+          [this.kept, this.username] = [kept, kept.username];
+          then(kept);
+        }),
+      () => answered(() => (this.refused = COMMANDERS_DOWN)),
+    );
+  }
+
+  /** The commander in `slot`: of the one the room plays, as their run last saved, which the files may not hold yet. */
+  private said(slot: number): CommanderSaid | null {
+    const saved = slot === this.out.commanders.slot ? this.shell.run?.saved : null;
+    return commanderOf(saved ? JSON.stringify(saved) : (this.kept?.files[slot] ?? null));
+  }
+
+  private show(): void {
+    const { padMode: pad, touchMode: touch } = this.shell;
+    this.shell.showCommanders({
+      kind: 'commanders',
+      online: !!this.out.account,
+      username: this.username,
+      slots: this.kept && Array.from({ length: SLOTS }, (_none, slot) => this.said(slot)),
+      chosen: this.chosen,
+      busy: this.busy,
+      refused: this.refused,
+      pad,
+      touch,
+    });
+    this.figure();
+  }
+
+  /** Has the page shown the chosen commander as they are dressed. */
+  private figure(): void {
+    const said = this.kept && this.said(this.chosen);
+    const { profile } = this.shell;
+    if (!said || !profile) return;
+    // The run's own opening is not the chosen commander's, who may not have been met yet.
+    this.out.pauseActor({ ...profile, look: said.look, intro: said.intro ?? MET });
+  }
+}

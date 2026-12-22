@@ -1,5 +1,7 @@
 import type { RescueSound } from '../platform/messages.ts';
-import { printRescue, type Print, rescueRate } from './rescueFoley.ts';
+import type { ArtName } from '../platform/art.ts';
+import { type LoadAudio, retryAudio } from './audioBank.ts';
+import { CLIPS, type Clips, printRescue, type Print, rescueRate } from './rescueFoley.ts';
 import { type Buses, type Voice, gainOn, link, release } from './scoreMixer.ts';
 
 interface Playing extends Voice {
@@ -14,6 +16,19 @@ const prepare: Partial<Record<Phase, Print[]>> = {
   blast: ['aid', 'revive'],
 };
 
+/** Decodes the recordings the prints take. One that fails twice is left out, and the rescue goes on without it. */
+export async function rescueClips(audio: Pick<BaseAudioContext, 'decodeAudioData'>, load: LoadAudio): Promise<Clips> {
+  const clips: Clips = {};
+  await Promise.all(
+    (Object.keys(CLIPS) as (keyof Clips)[]).map(async (id) => {
+      const read = async () => audio.decodeAudioData(await load(`freesound/${id}` as ArtName));
+      const pcm = await retryAudio(read, true).catch(() => undefined);
+      if (pcm) clips[id] = { wave: pcm.getChannelData(0), rate: pcm.sampleRate };
+    }),
+  );
+  return clips;
+}
+
 // Suspending the page's context holds all stems at exactly the same sample.
 export class RescueMix {
   private readonly audio: BaseAudioContext;
@@ -23,10 +38,13 @@ export class RescueMix {
   private phase: Phase | null = null;
   private age = 0;
   private epoch = 0;
+  private clips: Clips | null = null;
 
-  constructor(audio: BaseAudioContext, buses: Buses) {
+  /** The rescue is silent until `clips` are in, then joins each print where the pose has come to. */
+  constructor(audio: BaseAudioContext, buses: Buses, clips: Promise<Clips>) {
     this.audio = audio;
     this.buses = buses;
+    void clips.then((ready) => (this.clips = ready));
   }
 
   follow(cue: RescueSound | null): void {
@@ -65,7 +83,7 @@ export class RescueMix {
     // Build at most one upcoming print per pose update, ahead of contact.
     if (!changed) {
       const next = prepare[phase]?.find((name) => !this.prints.has(name));
-      if (next) this.buffer(next);
+      if (next && this.clips) this.buffer(next, this.clips);
     }
   }
 
@@ -86,10 +104,10 @@ export class RescueMix {
     } else trim.setTargetAtTime(1, now, 0.47);
   }
 
-  private buffer(name: Print) {
+  private buffer(name: Print, clips: Clips) {
     const ready = this.prints.get(name);
     if (ready) return ready;
-    const pcm = printRescue(name);
+    const pcm = printRescue(name, clips);
     const buffer = this.audio.createBuffer(1, pcm.length, rescueRate);
     buffer.getChannelData(0).set(pcm);
     this.prints.set(name, buffer);
@@ -105,7 +123,8 @@ export class RescueMix {
       old.gain.gain.setTargetAtTime(level, audio.currentTime, 0.035);
       return;
     }
-    const buffer = this.buffer(name);
+    if (!this.clips) return;
+    const buffer = this.buffer(name, this.clips);
     const start = audio.currentTime;
     const offset = start - this.epoch;
     const loop = loops.has(name);

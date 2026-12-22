@@ -29,6 +29,8 @@ const BRIDGE: &[&str] = &[
     "client/src/page/envoyScreen.ts",
     "client/src/page/menuKeys.ts",
     "client/src/page/menuLook.ts",
+    // The title's commander screen: slots and presses a keyboard, a pad and a screen reader work, in the menus' panel.
+    "client/src/page/commanderScreen.ts",
     // Settings' App part, in the desktop app alone: the graphics API's choice and the update's presses.
     "client/src/page/menuDesktop.ts",
     // The Hollow Orbit's title film, a video only the page can play, whose pictures the game draws.

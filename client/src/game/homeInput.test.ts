@@ -488,3 +488,21 @@ test('Sol Court uses the same vertical inversion and right stick gain as the mis
   assert.equal(tuned.turn, first.turn * 0.5);
   assert.equal(tuned.tilt, first.tilt * -0.5);
 });
+
+test('a hold is heard from its press, and cut when it is let go early but not when it completes', () => {
+  const heard: string[] = [];
+  const input = new HomeInput((voice) => heard.push(voice));
+  const visit = { time: 65, steady: true, sens: 1, alias: 'Kestrel', skip() {}, mute() {}, board() {} };
+  const frame = (events: InputEvent[], dt: number) => input.pull(events, null, view, { ...visit, dt });
+  frame([], 0.04);
+  paint(input);
+  frame([key('n')], 0.04);
+  assert.deepEqual(heard, ['court.hold']);
+  frame([key('n', false)], 0.04);
+  frame([], 0.04);
+  assert.deepEqual(heard, ['court.hold', 'holdCut']);
+  frame([key('n')], 0.04);
+  frame([], BOARD_SECONDS);
+  frame([key('n', false)], 0.04);
+  assert.deepEqual(heard, ['court.hold', 'holdCut', 'court.hold']);
+});

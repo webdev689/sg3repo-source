@@ -7,6 +7,7 @@ import type { Paused } from '../platform/messages.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import type { Menus } from './menu.ts';
 import { wireTags } from './menuForms.ts';
+import type { PanelCue } from './panelSound.ts';
 import { fieldInventory, inspectItem, type Item } from './pauseInventory.ts';
 import { shortCount } from './recovery.ts';
 import { flippedVolume } from '../platform/preferences.ts';
@@ -181,6 +182,25 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
     return;
   }
   recordFocus(list[stopFrom(i, step, list.length, true)]);
+}
+
+/** The pad's buttons on an inspection `card` open over the pause menu: B or Start closes it; a card of choices walks
+ *  its buttons and presses the one in focus, and any other scrolls. */
+export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolean): void {
+  if (tap(1) || tap(9)) card.close();
+  else if (card.id === 'ccCard' || card.id === 'soCard' || card.querySelector('.sfFitting')) {
+    const buttons = Array.from(card.querySelectorAll<HTMLButtonElement>('button:enabled'));
+    const index = Math.max(
+      0,
+      buttons.findIndex((button) => button === card.ownerDocument.activeElement),
+    );
+    if (tap(0)) buttons[index]?.click();
+    else if (tap(12) || tap(13) || tap(14) || tap(15)) {
+      const step = tap(12) || tap(14) ? -1 : 1;
+      buttons[(index + step + buttons.length) % buttons.length]?.focus();
+    }
+  } else if (tap(0)) card.close();
+  else if (tap(12) || tap(13)) card.scrollTop += card.clientHeight * (tap(12) ? -0.65 : 0.65);
 }
 
 /** The pad's buttons on a menu, each heard as it goes down, never as it is held: `tap(i)` whether button `i` went down
@@ -376,5 +396,33 @@ export function bindInventory(menu: Menus, run: Paused): void {
   });
   menu.click('packAction', () => {
     if (selected.action) menu.choose({ kind: 'packAction', action: selected.action });
+  });
+}
+
+const CONTROL = 'button:enabled, input:enabled, select:enabled';
+/** Hears the stage's menus: the mouse coming onto a control or the focus moving to it, a piece of the commander's
+ *  look changed, and a purchase the player cannot pay for. */
+export function hearPanels(stage: HTMLElement, play: (cue: PanelCue) => void): void {
+  const from = (event: Event, controls: string) =>
+    event.target instanceof Element ? event.target.closest(controls) : null;
+  stage.addEventListener('pointerover', (event) => {
+    const control = event.pointerType === 'mouse' && from(event, CONTROL);
+    if (control && !control.contains(event.relatedTarget as Node | null)) play('menu.move');
+  });
+  stage.addEventListener('focusin', (event) => {
+    const came = event.relatedTarget;
+    if (!(came instanceof HTMLCanvasElement) && from(event, CONTROL)?.matches(':focus-visible')) play('menu.move');
+  });
+  // Before the button's own handler, which marks the choice it makes.
+  stage.addEventListener(
+    'click',
+    (event) => {
+      const changes = '[data-dress], [data-title-step], [data-glyph][aria-pressed="false"]';
+      if (from(event, changes)?.matches(':enabled')) play('menu.wear');
+    },
+    true,
+  );
+  stage.addEventListener('pointerdown', (event) => {
+    if (from(event, '#mkBuy:disabled, #evHire:disabled')) play('court.refuse');
   });
 }
