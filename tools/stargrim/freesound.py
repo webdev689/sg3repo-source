@@ -52,12 +52,13 @@ def picks_of(cue):
 
 
 def how(cue):
-    """What is done to a cue's picks on their way in, as their record keeps it: kept whole unless cut. A cut may
-    also be turned up or down by `gain` dB, and a `loop` crossfades its end into its start over that many seconds."""
+    """What is done to a cue's picks on their way in, as their record keeps it: kept whole unless cut. A cut may also
+    lose what lies under `highpass` Hz, be turned up or down by `gain` dB, and `fade` out over that many seconds; and a
+    `loop` crossfades its end into its start over that many."""
     if not cue.get("cut"):
         return {}
     return {"cut": cue["cut"], "mono": bool(cue.get("mono")),
-            **{key: cue[key] for key in ("gain", "loop") if cue.get(key)}}
+            **{key: cue[key] for key in ("highpass", "gain", "fade", "loop") if cue.get(key)}}
 
 
 def ending(cue):
@@ -113,10 +114,12 @@ def stretch(at, length):
 def stretches(cue):
     """The filter graph that cuts the recording as its cue asks, into [out]: read once, or for a loop twice, [0] [1]."""
     start, seconds = cue["cut"]
-    level = f"volume={cue.get('gain', 0)}dB,{LIMIT}"
+    floor = f"highpass=f={cue['highpass']}," if cue.get("highpass") else ""
+    level = f"{floor}volume={cue.get('gain', 0)}dB,{LIMIT}"
     loop = cue.get("loop")
     if not loop:
-        fades = f"afade=t=in:d={FADE_IN_S},afade=t=out:st={seconds - FADE_OUT_S}:d={FADE_OUT_S}"
+        out = cue.get("fade", FADE_OUT_S)
+        fades = f"afade=t=in:d={FADE_IN_S},afade=t=out:st={round(seconds - out, 3)}:d={out}"
         return f"[0]{stretch(start, seconds)},{fades},{level}[out]"
     # The stretch after the loop's end fades out as its start fades in, so each turn runs on without a seam.
     return (f"[0]{stretch(start + seconds, loop)}[end];[1]{stretch(start, seconds)}[run];"

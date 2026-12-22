@@ -99,6 +99,13 @@ class FreesoundTests(unittest.TestCase):
         self.assertTrue(graph.startswith("[0]atrim=start=0.2:duration=1,"))
         self.assertIn("afade=t=out:st=0.95:d=0.05", graph)
         self.assertIn("volume=-2dB", graph)
+        # A longer fade ends where the cut does, and the pick's record keeps it.
+        faded = {"cut": [0, 0.6], "fade": 0.45}
+        self.assertIn("afade=t=out:st=0.15:d=0.45", freesound.stretches(faded))
+        self.assertEqual(freesound.how(faded)["fade"], 0.45)
+        rumbling = {"cut": [0, 1], "highpass": 60}
+        self.assertIn("highpass=f=60,volume=0dB", freesound.stretches(rumbling))
+        self.assertEqual(freesound.how(rumbling)["highpass"], 60)
         graph = freesound.stretches({"cut": [0.5, 12], "loop": 1.5})
         # The stretch after the end comes first: it fades out over the start, which fades in.
         self.assertIn("[0]atrim=start=12.5:duration=1.5,", graph)
