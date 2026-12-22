@@ -101,6 +101,11 @@ impl Blade {
         self.drawn || self.swing.is_some()
     }
 
+    /// Whether a strike is under way, rather than the blade carried, drawn or put away.
+    pub(crate) fn striking(self) -> bool {
+        self.swing.is_some_and(|swing| !matches!(swing.cut, Move::Draw | Move::Sheathe))
+    }
+
     pub(crate) fn write(self, out: &mut Writer<'_>, now: f64) {
         if !self.active() {
             return;

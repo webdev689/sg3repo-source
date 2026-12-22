@@ -27,3 +27,5 @@ personality is apart from them, as before. The recruit the player starts as roll
 | At most one of each kind (handling, field skill, habit, conditioning), the kinds held being random | A recruit has had one of each kind, and the saved record has one place for each. |
 | Every Starfarer hired, and every applicant already on a saved list, keeps their four; new arrivals roll | A soldier's traits are permanent. |
 | A recruit costs 100 Credits however many traits they hold | The owner said nothing of price. |
+
+Related: [[Only Second Wind Gives Health Back on Its Own]]

@@ -243,7 +243,6 @@ export interface MissionState {
     readonly pitch: number;
     readonly hp: number;
     readonly lag: number;
-    readonly regen: number;
     readonly stam: number;
     readonly vx: number;
     readonly vz: number;

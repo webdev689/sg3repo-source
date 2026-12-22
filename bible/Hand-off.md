@@ -40,6 +40,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[The Connection]], [[The Game Thread]]).
 - **ChatGPT's Boost gauge and damage numbers** ([[The Hollow Orbit's Parts]], [[The Armory and the Honorblade]]): the
   fitted pack's charge above the weapons, and what each hit dealt, with its own switch in Settings.
+- **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
 
@@ -99,6 +100,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   finding the hatch and the west seal with no labels or HUD prompts ([[Breakables Use Visual Cues]]). The Flicker's
   seven new calls are measured, but not yet heard by the owner.
 - The boss, the meeting and the orbit side by side with ChatGPT's build; the rescue and the relay battle on touch.
+- The wreck with no health coming back, and Second Wind's own recovery: the scripted pilot finishes the campaign so, but
+  no one has played it.
 - Whether the throw drill's trauma and director effects show at the wreck's height.
 - The third audit's fixes in play: a controller at the opening, on Play and out of the pause menu, the Bulwark's roar
   from where it stands, a raid on the Discord server, and a rooms deploy that fails.
@@ -114,6 +117,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]).
+- **A human arm on the long guns.** The Armory's 51 long-gun views have the bionic arm painted into the gun, so every
+  Starfarer shows it; only the four handguns and the Honorblade have hands in the six skin tones. The game already
+  draws such hands where a view has them (`hands` in `arms/firearms.ts`).
 - In Discord: removing the No Shores bot; adding the accounts' own address with `/v1/discord/callback` to the Stargrim
   app's OAuth2 redirects, without which no one signs in with Discord; and checking that Public Bot is off
   ([[The Discord Bot]]).
