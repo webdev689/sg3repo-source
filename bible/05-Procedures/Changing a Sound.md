@@ -19,15 +19,21 @@ after, and one change at a time. Ported from No Shores' measuring of its music.
 `STARGRIM_REFERENCE=<staged builds> node tools/sound/measure.ts [mp3 folder]` opens the sound bench
 (`tools/sound/bench.ts`) in headless Chromium through the dev server, which serves the art from the staged builds. The
 bench plays each moment of `tools/sound/moments.ts` with the game's own sound code on an offline clock, so a moment
-sounds and measures the same on any machine, in about half a minute for all of them:
+sounds and measures the same on any machine, in about two minutes for all of them:
 
 - **opening**: the film's score and then its title loop, as the film plays it, 168 s.
-- **title**: the game's title theme, 40 s.
+- **title**: the game's title theme, 40 s. **vessel**: the Iron Vow's, twice round, 80 s.
 - **walk**: the wreck, walking, 20 s.
 - **survey**, **gallery**, **vault**, **bridge**, **sky**: each place's room and music, past the music's end, 45 s; the
   survey with what the camera passes, as `game/surveyTrack.ts` follows it.
 - **pumps** and **quarantine**: the pump gallery's and the quarantine's own music, 24 s each.
 - **fight**: the hunt, running, the Crimson firing, its reload, and firing again, 20 s.
+- **foes**: enemies near and far on each side, and a Flicker's charge as the player turns past it, 16 s.
+- **guns**: a gun of each maker at its own rate and then its reload, over the wreck's fight, 40 s.
+- **door**: the vents and the wreck's door giving way, at the breach's own times, 14 s.
+- **siege**: the relays under fire, with soldiers falling near and far, and the armour and Fletcher coming in, 40 s.
+- **voices**: Venn by radio over a fight, a teammate's recorder in the quiet, and Venn aboard, 34 s.
+- **homeward**: the flight, the vessel, Sol Court on foot and the deck again, 64 s.
 - **brink**: close to death among the Lattice, with the steps, close rounds, heartbeat and fall the client hears from
   the run's own state (`game/momentTrack.ts`), 18 s.
 - **ambush**, **passage**, **flats**, **bulwark**: one music giving way to another, 34 to 52 s: a fight in the wreck and
@@ -36,9 +42,9 @@ sounds and measures the same on any machine, in about half a minute for all of t
 - **rescue**: the casualty in the opening bay found, lifted, carried and set down, the breach, and the aid after it,
   29 s.
 - **effects**: each effect the rules send and each of the client's own moments, alone, 4 s each: but the soldiers'
-  falls and Fletcher's pass, which play by their own paths, the armory's sounds that take none of the owner's
-  recordings, the menus' own (`page/panelSound.ts`), and four not measured yet: `magout`, `husk`, `down` and
-  `skitterDown`.
+  falls and Fletcher's pass, which `siege` plays, and the menus' own (`page/panelSound.ts`). Of each fitted gun, its
+  first frame; of the blade, one maker's. Each starts a second in: before that the mixer is still rising to the
+  player's levels, and a sound measures up to 5 dB low.
 
 It writes `tools/sound/figures.json`: each one's peak, its loudness and its loudness each second, and each effect's
 peak and loudest 50 ms, all in dBFS; and, given a folder, an MP3 of each. Two runs write the same figures.

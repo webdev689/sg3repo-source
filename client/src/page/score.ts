@@ -1,6 +1,6 @@
 import { armoryEvent, ArmorySound } from './armorySound.ts';
 // The mission and the game share the page's context, mixer, studio masters and voice budget.
-import type { BlurbLine, FallSound, MixLevels, RescueSound, ScoreCommand } from '../platform/messages.ts';
+import type { BlurbLine, FallSound, MixLevels, RescueSound, ScoreCommand, Spot } from '../platform/messages.ts';
 import { SpeechFocus, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn, applyMix } from './scoreMixer.ts';
 import type { Buses, Effect, Loop } from './scoreMixer.ts';
 import { RescueMix, rescueClips } from './rescueMix.ts';
@@ -8,7 +8,8 @@ import { playSurvey } from './surveySound.ts';
 import { AssaultSound } from './assaultSound.ts';
 import { DialogueEffects } from './dialogueEffects.ts';
 import { BlurbPlayer } from './blurb.ts';
-import { contactPan, isContact } from './contactSound.ts';
+import { isContact } from './contactSound.ts';
+import { place } from './placedSound.ts';
 import { HomeScore } from './homeScore.ts';
 import { fieldSound, FoleyBank } from './foley.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
@@ -243,7 +244,7 @@ export class Score {
           if (voice.actor !== undefined && ++count >= 6) return;
           if (voice.src.buffer === sample.buffer && voice.start === sample.start) return;
         }
-        this.admit('soldierFall', cue.pan, sample, audio.currentTime + 0.003, true);
+        this.admit('soldierFall', 0, { ...sample, at: cue.at }, audio.currentTime + 0.003, true);
       })
       .catch(report);
   }
@@ -267,10 +268,10 @@ export class Score {
       this.active.delete(src);
     }
   }
-  /** Plays the effect `name` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off;
-   *  `awakeCut` cuts the awakening and the roar short, and `holdCut` a hold let go. */
+  /** Plays the effect `name` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off,
+   *  or from `at` in the world; `awakeCut` cuts the awakening and the roar short, and `holdCut` a hold let go. */
   // eslint-disable-next-line id-length -- The Hollow Orbit's own name for it, `Score.fx`.
-  fx(name: string, pan = 0, gain = 1): void {
+  fx(name: string, pan = 0, gain = 1, spot?: Spot): void {
     const audio = this.audio;
     const buses = this.buses;
     if (!audio || !buses || !this.bank) return;
@@ -301,33 +302,31 @@ export class Score {
     }
     const [id, offset] = this.contacts.next(name, SPACE[this.target]);
     const side = Math.max(-1, Math.min(1, (Number.isFinite(pan) ? pan : 0) + offset));
-    this.schedule(name, isContact(name) ? 'hull.' + name : id, side, t, true, gain);
+    this.schedule(name, isContact(name) ? 'hull.' + name : id, side, t, gain, spot);
   }
-  private schedule(name: string, id: string, side: number, t: number, mission: boolean, gain: number): void {
+  private schedule(name: string, id: string, side: number, t: number, gain: number, spot?: Spot): void {
     const audio = this.audio;
     const bank = this.bank;
     if (!audio || !bank) return;
-    const from = (sample: Sample) => ({ ...sample, route: (sample.route ?? sample.gain) * gain });
+    const from = (sample: Sample) => ({
+      ...sample,
+      route: (sample.route ?? sample.gain) * gain,
+      ...(spot && { at: spot }),
+    });
     const cached = bank.peek(id);
-    if (cached) return this.admit(name, side, from(cached), t, mission);
+    if (cached) return this.admit(name, side, from(cached), t, true);
     const ticket = this.generation;
     // No late bursts, interrupted calls, or effects from a skipped scene after a cold fetch.
     void bank
       .buffer(id)
       .then((sample) => {
-        if (!sample || ticket !== this.generation || this.paused || (mission && this.last.get(name) !== t)) return;
+        if (!sample || ticket !== this.generation || this.paused || this.last.get(name) !== t) return;
         // A late charge would teach the wrong moment to dodge.
         const flicker = name.startsWith('flicker');
         const grace = (RANK[name] ?? 0) >= 5 && !flicker ? 0.46 : 0.12;
         if (audio.currentTime - t > grace) return;
         const when = Math.max(t, audio.currentTime + 0.002);
-        this.admit(
-          name,
-          side,
-          flicker && when > t ? { ...from(sample), offset: when - t } : from(sample),
-          when,
-          mission,
-        );
+        this.admit(name, side, flicker && when > t ? { ...from(sample), offset: when - t } : from(sample), when, true);
       })
       .catch((error: unknown) => {
         if (ticket === this.generation) this.failure = String(error);
@@ -336,7 +335,7 @@ export class Score {
   private admit(
     name: string,
     side: number,
-    sample: Sample & { actor?: number; offset?: number; start?: number },
+    sample: Sample & { actor?: number; offset?: number; start?: number; at?: Spot },
     t: number,
     mission: boolean,
   ): void {
@@ -364,9 +363,7 @@ export class Score {
             ? buses.field
             : buses.dry;
     const gain = gainOn(audio, effectGain(name, sample, mission), bus);
-    const panner = link(audio.createStereoPanner(), gain);
-    if (isContact(name)) contactPan(name, panner.pan, side, t);
-    else panner.pan.value = side;
+    const panner = link(place(audio, name, side, t, sample.at), gain);
     const src = link(audio.createBufferSource(), panner);
     src.buffer = sample.buffer;
     src.playbackRate.value = sample.rate * (mission ? 1 + (this.wobble.next() - 0.5) * 2 * (VARIATION[name] ?? 0) : 1);
@@ -532,11 +529,11 @@ export class Score {
       if (!stillHere()) return;
       started = true;
       const earliest = audio.currentTime + 0.012;
-      const cut = !repairing && ['release', 'wreck', 'sky', 'title', 'survey', 'bulwark', 'arrival'].includes(name);
-      // After a skirmish the sky's theme starts over on the battle's next bar line, so no beat is cut short. The
-      // Bulwark's keeps to its film, and its death's to the blow, so each waits for the next beat alone.
-      const boss = name === 'bulwark' ? INTERIOR.has(this.current) : name === 'release' && this.current === 'bulwark';
-      const wait = name === 'sky' && this.current === 'siege' ? BAR : boss ? BEAT : 0;
+      // The opening's two cuts keep to its picture. Every other waits for the next beat of the music it ends, so none
+      // is cut short, and the sky's theme, starting over after a skirmish, for the battle's next bar line.
+      const film = name === 'survey' || name === 'wreck';
+      const cut = !repairing && (film || ['release', 'sky', 'title', 'bulwark', 'arrival', 'vessel'].includes(name));
+      const wait = !cut || film ? 0 : name === 'sky' && this.current === 'siege' ? BAR : BEAT;
       if (this.epoch !== null && wait) this.epoch += Math.ceil((earliest - this.epoch) / wait) * wait;
       else if (this.epoch === null || cut) this.epoch = earliest;
       // A passage's piece plays from its first bar, so it waits for the bar line of the music it follows.

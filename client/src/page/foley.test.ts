@@ -38,7 +38,7 @@ function studio(lost = '') {
       : Promise.resolve(name.startsWith('mission/') ? bank() : new ArrayBuffer(1));
   return { audio, load };
 }
-const cue = { actor: 1, take: 'crawl', pan: 0, gain: 1 };
+const cue = { actor: 1, take: 'crawl', at: [0, 0] as const, gain: 1 };
 
 test('a fall lays each recording where its contact stands, in the direction that has it', async () => {
   const { audio, load } = studio();

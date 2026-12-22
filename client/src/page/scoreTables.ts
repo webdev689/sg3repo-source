@@ -59,8 +59,8 @@ export const BEAT = BAR / 4;
 // prettier-ignore
 export const WEIGHTS: Readonly<Record<string, number>> = {
   pumps: 0.74, quarantine: 0.68,
-  title: 0.72, survey: 0.56, wreck: 0.93, signal: 1, identity: 0.77, hunt: 0.67, bulwark: 0.69, sky: 0.88, siege: 0.68,
-  arrival: 0.86, aftermath: 0.84, release: 0.84,
+  title: 0.72, survey: 0.56, wreck: 0.93, signal: 1, identity: 0.93, hunt: 0.67, bulwark: 0.69, sky: 0.88, siege: 0.68,
+  arrival: 0.86, aftermath: 0.84, release: 0.84, vessel: 0.445,
 };
 /** The room each cue plays in. */
 // prettier-ignore
@@ -68,6 +68,7 @@ export const SPACE: Readonly<Record<string, string>> = {
   triage:'gallery', pumps:'vault', quarantine:'gallery', ossuary:'vault',
   title: 'bridge', survey: 'flats', wreck: 'gallery', identity: 'gallery', signal: 'gallery', hunt: 'vault',
   bulwark: 'vault', sky: 'flats', siege: 'flats', arrival: 'bridge', aftermath: 'bridge', release: 'vault',
+  vessel: 'bridge',
 };
 /** The cues heard inside the wreck: moving between two of them keeps the same encounter's music. */
 export const INTERIOR: ReadonlySet<string> = new Set(['signal', 'hunt', 'pumps', 'quarantine', 'triage', 'ossuary']);
@@ -89,29 +90,31 @@ export const ECHOES: readonly (readonly [number, number, number])[] = [
 ];
 /** Each effect's share of the level its recording is levelled to (`soundMeasure.ts`), as No Shores' world sounds
  *  have (its `combat/worldSounds.ts`): every sound half as loud again; a footstep a third, half No Shores' two-thirds,
- *  which the owner heard too loud; and a reload in the player's hands twice a shot's share, 4 to 8 dB over
- *  its gun's shot, as the v3 mix had the rifles' (measured offline). All are lifted alike, so the mission's effects,
+ *  which the owner heard too loud; and a reload in the player's hands 1.4 times a shot's share, 3 dB
+ *  under the v3 mix's twice, which the owner heard a little too loud. All are lifted alike, so the mission's effects,
  *  the median of them, stand as loud against the music as they did (measured offline). */
 export const STEP_LEVEL = 1 / 3;
 /** A landing, 17.5 dB under a shot's share, as the owner picked. A beacon's drop plays the same take at a shot's. */
 export const LANDING_LEVEL = 0.2;
 export const FIGHT_LEVEL = 1.5;
-export const RELOAD_LEVEL = 3;
+export const RELOAD_LEVEL = 2.1;
 export const EFFECTS_LIFT = 1.29;
 /** The shares of the sounds that had none before the owner's picks: each stands under what it goes with, a step as
- *  quiet as the player's own, the menus' under their click, and only the Bulwark's tread and the player's fall as
- *  loud as a fight. An enemy's is its level beside the player, before its distance. */
+ *  quiet as the player's own but in Sol Court, whose music is fuller, the menus' under their click, and only the
+ *  Bulwark's tread and the player's fall as loud as a fight. An enemy's is its level beside the player, before its
+ *  distance. */
 // prettier-ignore
 export const MOMENT_LEVEL: Readonly<Record<string, number>> = {
-  'court.step': STEP_LEVEL, 'court.hold': 0.35, 'court.ward': 0.5, 'court.buy': 0.6, 'court.refuse': 0.4,
-  'menu.move': 0.16, 'menu.open': 0.4, 'menu.close': 0.4, 'menu.wear': 0.4,
+  'court.step': 0.5, 'court.hold': 0.35, 'court.ward': 0.5, 'court.buy': 0.6, 'court.refuse': 0.4,
+  'menu.move': 0.3, 'menu.open': 0.4, 'menu.close': 0.4, 'menu.wear': 0.4,
   'move.crouch': 0.25, 'loot.land': 0.5,
   'fight.near': 0.9, 'fight.low': 0.7, 'fight.defeat': FIGHT_LEVEL, 'fight.pick': 0.4, 'fight.ready': 0.5,
   'foe.soldierStep': STEP_LEVEL, 'foe.huskStep': 0.4, 'foe.skitterRun': 0.4, 'foe.bulwarkStep': FIGHT_LEVEL,
 };
 /** The owner's turn-downs in the v3 mix (its `Saved trim (dB)`) that still hold under the rule, by take: the sounds
  *  around a fight the owner set 9 dB or more under their recordings, which the rule would otherwise lift as loud as a
- *  shot. The guns' shots lose theirs, which had put them under the footsteps, and a reload takes none. */
+ *  shot. The guns' shots lose theirs, which had put them under the footsteps, and neither a reload nor the Bulwark's
+ *  wind-up, the warning to dodge, takes any. */
 // prettier-ignore
 export const TURNED_DOWN: Readonly<Record<string, number>> = {
   scrape: -12, cloth: -11, boost: -13, vent: -10, charge: -16, swap: -9, throw: -14, ricochet: -11, shriek: -10,
@@ -119,13 +122,29 @@ export const TURNED_DOWN: Readonly<Record<string, number>> = {
 };
 /** Each effect's own level, where it is not 1. */
 // prettier-ignore
-export const TRIM: Readonly<Record<string, number>> = {
+const TRIM: Readonly<Record<string, number>> = {
   flickerIdle: 0.62, flickerHurt: 0.7,
   dorsetShot: 0.48, dorsetReload: 0.27,
-  bwSlam: 0.79, bwWindup: 0.82, bwDeath: 0.91, bwHit: 0.89, bwCrack: 0.94, bwOpen: 1.04, gatling: 0.84, comm: 1.14,
-  tag1: 1.06, tag2: 1.06, tag3: 1.06, strafe: 0.91, supply: 1.08, plasma: 0.95, rupture: 0.93,
-  doorHit4: 1.4, doorHit5: 1.55, ventWest: 1.45,
+  bwSlam: 1.35, bwRage: 1.5, bwWindup: 0.82, bwDeath: 0.91, bwHit: 0.89, bwCrack: 0.94, bwOpen: 1.04, gatling: 0.84, comm: 0.72,
+  tag1: 0.7, tag2: 0.7, tag3: 0.7, strafe: 0.91, supply: 0.72, heal: 0.8, alarm: 0.63, plasma: 0.95, rupture: 0.93,
+  dash: 1.8, throw: 2, fragRelease: 2, gate: 2, lock: 2.5,
+  doorHit4: 2.5, doorHit5: 1.2, doorBreak: 1.65, doorRush: 1.3, ventWest: 1.1,
 };
+/** Each reload's trim, by its gun or its maker's starter, so that all are heard about as loud: a fitted gun's is
+ *  several takes at once, and the Crimson starter's a hiss of air. Where it is not 1. */
+// prettier-ignore
+const RELOAD_TRIM: Readonly<Record<string, number>> = {
+  Crimson: 0.53, Gatling: 0.89, Dorset: 0.89, Jovian: 0.89,
+  Horizon: 0.72, Firmament: 0.72, Oracle: 0.72, Warden: 0.72, Undertow: 0.62,
+  Furrow: 0.71, Thresher: 0.71, Solstice: 0.71, Sickle: 0.71, Equinox: 0.71,
+  Sentry: 0.85, Barrage: 0.85, Longwatch: 0.85, Breacher: 0.85, Marshal: 0.7,
+};
+/** The effect `name`'s own level in a mission. Every maker's blade is drawn and put away under a shot. */
+export function trimOf(name: string): number {
+  if (/^blade(Draw|Sheathe)/.test(name)) return 0.65;
+  const reload = /^reload([A-Z][a-z]+)[01]?$/.exec(name)?.[1];
+  return (reload ? RELOAD_TRIM[reload] : TRIM[name]) ?? 1;
+}
 /** Each effect's standing at the cap: a newer one takes the place of the oldest of the lowest, never of a higher. */
 // prettier-ignore
 export const RANK: Readonly<Record<string, number>> = {

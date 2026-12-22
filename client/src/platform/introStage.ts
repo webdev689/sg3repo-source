@@ -32,9 +32,9 @@ export const phases: Readonly<Record<string, string>> = {
   extract: 'sky',
   transit: 'arrival',
   commission: 'arrival',
-  boarding: 'arrival',
+  boarding: 'vessel',
   meeting: 'aftermath',
-  orbit: 'arrival',
+  orbit: 'vessel',
 };
 
 /** The steps the player moves in. */

@@ -115,10 +115,10 @@ test('the field wake and bridge editor keep the music and ambience of the room t
     ['radio', 'signal'],
     ['transit', 'arrival'],
     ['commission', 'arrival'],
-    ['boarding', 'arrival'],
-    ['create', 'arrival'],
-    ['history', 'arrival'],
-    ['create', 'arrival'],
+    ['boarding', 'vessel'],
+    ['create', 'vessel'],
+    ['history', 'vessel'],
+    ['create', 'vessel'],
     ['meeting', 'aftermath'],
   ] as const) {
     music.update(state(0, { step, profile }));

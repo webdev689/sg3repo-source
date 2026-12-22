@@ -29,7 +29,7 @@ impl Log {
     pub fn take(&mut self, run: &mut Run) {
         for event in run.drain() {
             match event {
-                Event::Fx { name, pan, voice } => {
+                Event::Fx { name, pan, voice, .. } => {
                     self.fx.push((name, pan, run.t));
                     self.voices.push(voice);
                 }

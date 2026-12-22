@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Contacts, floorPassed, interrupts, MOST_VOICES, VARIATION, victim, Wobble } from './scoreTables.ts';
+import { Contacts, floorPassed, interrupts, MOST_VOICES, trimOf, VARIATION, victim, Wobble } from './scoreTables.ts';
 
 test("the pitch's wobble comes from the reference's own generator, seeded 564074, the same every run", () => {
   const wobble = new Wobble();
@@ -34,6 +34,16 @@ test('traversal uses shared recordings without advancing gait or masking the nex
     assert.deepEqual(contacts.next(name, 'flats'), [name, 0]);
   }
   assert.deepEqual(contacts.next('step', 'flats'), ['orbit.dust', 0.16]);
+});
+
+test("a gun's two frames share its reload's trim, and a name with none plays at its level", () => {
+  assert.equal(trimOf('reloadHorizon0'), trimOf('reloadHorizon1'));
+  assert.ok(trimOf('reloadUndertow1') < trimOf('reloadHorizon1'));
+  assert.ok(trimOf('reloadCrimson') < 1);
+  assert.equal(trimOf('reloadClaret0'), 1);
+  assert.equal(trimOf('reload'), 1);
+  assert.equal(trimOf('bladeDrawJovian'), trimOf('bladeSheatheCrimson'));
+  assert.ok(trimOf('bladeDrawJovian') < trimOf('bladeHeavyJovian'));
 });
 
 test('timed actions use a fixed playback speed', () => {

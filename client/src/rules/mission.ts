@@ -166,7 +166,14 @@ export interface MissionInput {
  *  (the file's JSON, to keep unless it is practice), a line for screen readers, the crossing's end, the debrief, a
  *  defeat, sparks for the page to make from their seed, and every spark gone. */
 export type MissionEvent =
-  | { readonly kind: 'fx'; readonly name: string; readonly pan: number; readonly voice: string | null }
+  | {
+      readonly kind: 'fx';
+      readonly name: string;
+      readonly pan: number;
+      readonly voice: string | null;
+      /** Where an enemy makes it. */
+      readonly at?: readonly [x: number, z: number];
+    }
   | { readonly kind: 'scene'; readonly step: Step; readonly prev: Step }
   | { readonly kind: 'save'; readonly profile: string }
   | { readonly kind: 'announce'; readonly text: string }

@@ -108,7 +108,7 @@ impl Run {
                 // All swings respect the core lock, intact armour and organ break order.
                 let Some(hit) = self.target(foe).filter(|hit| !hit.shield) else {
                     self.hit_kind = HitKind::Guard;
-                    self.sound("crack");
+                    self.enemy_sound("crack", at[0], at[2]);
                     return;
                 };
                 if let (Some(part), Some(point)) = (hit.part, hit.point) {

@@ -7,6 +7,12 @@ import { stageOf } from '../platform/introStage.ts';
 export class FallTrack {
   private readonly heard = new Map<number, number>();
   private previous = -1;
+  private readonly fell: ((run: MissionState) => void) | undefined;
+
+  /** `fell` is told as each soldier's sound begins, for the ear to follow the player while it plays. */
+  constructor(fell?: (run: MissionState) => void) {
+    this.fell = fell;
+  }
 
   follow(run: MissionState, send: (cue: FallSound | 'prepare' | null) => void): void {
     const { outside, screen } = stageOf(run.step);
@@ -32,16 +38,8 @@ export class FallTrack {
         enemy.finishAt === undefined ? (enemy.fall ?? 'wound') : enemy.finishZone === 'blast' ? 'gib' : 'interrupt';
       const yaw = enemy.downYaw ?? run.p.yaw;
       const direction = Math.round(((Math.PI + yaw - (enemy.rifle?.facing ?? yaw)) * 4) / Math.PI) & 7;
-      const across = enemy.x - run.p.x;
-      const ahead = run.p.z - enemy.z;
-      const distance = Math.hypot(across, ahead);
-      send({
-        actor: enemy.id,
-        take,
-        direction,
-        pan: Math.sin(Math.atan2(across, ahead) - run.p.yaw) * 0.8,
-        gain: (take === 'wound' ? 0.29 : 0.56) / (1 + (distance / 16) ** 2),
-      });
+      this.fell?.(run);
+      send({ actor: enemy.id, take, direction, at: [enemy.x, enemy.z], gain: take === 'wound' ? 0.29 : 0.56 });
     }
   }
 }

@@ -3,6 +3,7 @@
 import { type ScoreCommand, unhandled } from '../platform/messages.ts';
 import { loadEarly } from './audioBank.ts';
 import { type PanelCue, PanelSound } from './panelSound.ts';
+import { listen } from './placedSound.ts';
 import { Score, type ScoreAudio } from './score.ts';
 
 /** How much sound the page's audio makes ahead of what it plays, seconds. A browser's own choice (10 ms or less)
@@ -134,7 +135,10 @@ export class SoundHost {
           this.score.cue(command.name);
           break;
         case 'fx':
-          this.score.fx(command.voice, command.pan, command.gain);
+          this.score.fx(command.voice, command.pan, command.gain, command.at);
+          break;
+        case 'ear':
+          if (this.audio) listen(this.audio, command.ear);
           break;
         case 'survey':
           this.score.survey(command.cues);

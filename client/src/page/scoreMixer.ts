@@ -14,7 +14,8 @@ export interface Effect extends Voice {
   readonly effect: string;
   readonly actor?: number;
   readonly start: number;
-  readonly pan: AudioParam;
+  /** None where it plays from a point in the world. */
+  readonly pan?: AudioParam | undefined;
 }
 
 export interface Loop extends Voice {
@@ -53,8 +54,9 @@ export function gainOn(audio: BaseAudioContext, value: number, to: AudioNode): G
   return made;
 }
 
-// Sol Court shares the music setting but bypasses the mission's blast envelope.
-const homeGain = (music = 1) => 0.82 * music;
+// Sol Court shares the music setting but bypasses the mission's blast envelope. Its files hold the place's sounds too,
+// so they stand 3 dB over the vessel's music, where voices and footsteps are still heard.
+const homeGain = (music = 1) => 0.55 * music;
 
 /** Keep the same channel levels before audio unlock and while the mixer is running. */
 export function applyMix(buses: Buses | null, time: number, mix: MixLevels): MixLevels {

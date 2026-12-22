@@ -138,7 +138,7 @@ impl Flicker {
                 self.departures[0] = Spot { x: foe.x, z: foe.z };
                 self.shifts = self.shifts.saturating_add(1);
                 self.cooldown = 115;
-                run.panned("flickerShift", run.pan(foe.x, foe.z));
+                run.enemy_sound("flickerShift", foe.x, foe.z);
                 return;
             }
             self.cooldown = 16;

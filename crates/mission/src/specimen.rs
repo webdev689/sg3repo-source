@@ -25,7 +25,7 @@ impl Run {
             return;
         };
         if foe.hp == foe.full {
-            self.panned("flickerIdle", self.pan(foe.x, foe.z));
+            self.enemy_sound("flickerIdle", foe.x, foe.z);
         }
         if self.note.as_ref().is_none_or(|note| note.tag.is_none() && self.t >= note.end) {
             self.venn("Flicker! Sidestep when the line goes solid.", 4.);
@@ -44,7 +44,7 @@ impl Run {
         if foe.hp > 0. {
             let cue = if flicker.hit() { "flickerStun" } else { "flickerHurt" };
             let (x, z) = (foe.x, foe.z);
-            self.panned(cue, self.pan(x, z));
+            self.enemy_sound(cue, x, z);
         }
     }
 
@@ -59,7 +59,7 @@ impl Run {
         } else {
             "down"
         };
-        self.panned(cue, self.pan(x, z));
+        self.enemy_sound(cue, x, z);
         self.stain(x, z, Stain::Ichor, if kind == Kind::Husk { 1.02 } else { 0.58 });
         self.burst([x, lift + kind.size() * 0.38, z], "#b43827", 14, 3.0);
     }

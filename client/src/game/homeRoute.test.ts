@@ -300,7 +300,7 @@ test('a deck transfer holds at full cover while streaming and reveals the court 
     { kind: 'fx', voice: 'court.hold', pan: 0 },
     { kind: 'home', action: 'transmit' },
     { kind: 'home', action: 'stop' },
-    { kind: 'cue', name: 'arrival' },
+    { kind: 'cue', name: 'vessel' },
   ]);
 });
 test('Venn hands off once, a skip seeks into the embedded transfer and Escape cannot leave the court', async () => {
@@ -461,7 +461,7 @@ test('on later visits N returns to the existing orbit without reloading the chec
   assert.equal(scene.home.active, false);
   assert.equal(scene.requested(), 0);
   assert.equal(scene.completed(), 0);
-  assert.deepEqual(scene.asked.at(-1), { kind: 'cue', name: 'arrival' });
+  assert.deepEqual(scene.asked.at(-1), { kind: 'cue', name: 'vessel' });
 });
 
 test('a deck unlock arrives during loading and a cancelled stream cannot open the Court later', async () => {

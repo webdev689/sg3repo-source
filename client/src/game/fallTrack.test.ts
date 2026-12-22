@@ -36,17 +36,17 @@ test('the worker sends each new contact once, holds direction across a finish an
   const finish = { ...fall, finishAt: 0.8, finishZone: 'arm' } as const;
   assert.deepEqual(tick(0, [], { step: 'boss' }), []);
   assert.deepEqual(tick(0.5, []), ['prepare']);
-  assert.deepEqual(tick(1, [wound]), [{ actor: 1, take: 'wound', pan: 0, direction: 0, gain: 0.145 }]);
+  assert.deepEqual(tick(1, [wound]), [{ actor: 1, take: 'wound', at: [0, -16], direction: 0, gain: 0.29 }]);
   assert.deepEqual(tick(1.02, [wound]), []);
-  assert.deepEqual(tick(2, [fall]), [{ actor: 1, take: 'reach', pan: 0, direction: 2, gain: 0.28 }]);
-  assert.deepEqual(tick(2.8, [finish]), [{ actor: 1, take: 'interrupt', pan: 0, direction: 2, gain: 0.28 }]);
+  assert.deepEqual(tick(2, [fall]), [{ actor: 1, take: 'reach', at: [0, -16], direction: 2, gain: 0.56 }]);
+  assert.deepEqual(tick(2.8, [finish]), [{ actor: 1, take: 'interrupt', at: [0, -16], direction: 2, gain: 0.56 }]);
   assert.deepEqual(tick(3, [finish], { step: 'siege' }), []);
   assert.deepEqual(tick(4, [], { dead: true }), [null]);
   assert.deepEqual(tick(1, [wound]).length, 2);
   assert.deepEqual(tick(1.05, [], { step: 'title' }), [null]);
 });
 
-test('a resumed view ignores settled bodies and Lattice actors and pans the live impacts', () => {
+test('a resumed view ignores settled bodies and Lattice actors and places the live impacts', () => {
   const tick = field();
   const fall = { fall: 'head', downAt: 8 } as const;
   assert.deepEqual(
@@ -59,8 +59,8 @@ test('a resumed view ignores settled bodies and Lattice actors and pans the live
     ]),
     [
       'prepare',
-      { actor: 4, take: 'head', pan: -0.8, direction: 0, gain: 0.28 },
-      { actor: 5, take: 'gib', pan: 0.8, direction: 0, gain: 0.28 },
+      { actor: 4, take: 'head', at: [-16, 0], direction: 0, gain: 0.56 },
+      { actor: 5, take: 'gib', at: [16, 0], direction: 0, gain: 0.56 },
     ],
   );
 });

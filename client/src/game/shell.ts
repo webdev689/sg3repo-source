@@ -18,9 +18,10 @@ import { stageOf } from '../platform/introStage.ts';
 import type { MissionStage } from '../platform/missionStage.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
-import type { Choice, Commanders, Menu, Prefs, SkipLabel } from '../platform/messages.ts';
+import type { Choice, Commanders, Menu, Prefs, SkipLabel, Spot } from '../platform/messages.ts';
 import type { MissionAct, MissionEvent, MissionFile, MissionInput, Step } from '../rules/mission.ts';
 import { canDress, packAction, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
+import { EarTrack } from './earTrack.ts';
 import { FallTrack } from './fallTrack.ts';
 import { MomentTrack } from './momentTrack.ts';
 import { wardrobeAct } from './pauseChoices.ts';
@@ -38,8 +39,9 @@ type Route = Menu['kind'];
 export class Shell {
   private dialogue = new OrbitDialogue();
   private music = new ThreatMusic();
-  private readonly falls = new FallTrack();
+  private readonly falls = new FallTrack((run) => this.ear.open(run));
   private readonly moments = new MomentTrack();
+  private readonly ear = new EarTrack((ear) => this.out.score({ kind: 'ear', ear }));
   private readonly rescue = new RescueTrack((cue) => this.out.score(cue));
   private readonly survey = new SurveyTrack((command) => this.out.score(command));
   private readonly panthers = new PantherTrack((cue) => this.out.score(cue));
@@ -185,6 +187,7 @@ export class Shell {
     this.moments.follow(this.run, (voice, pan, gain) => this.out.score({ kind: 'fx', voice, pan, gain }));
     this.survey.follow(this.run, this.prefs.steady);
     this.panthers.follow(this.run);
+    this.ear.follow(this.run);
     this.rescue.follow(this.run);
     this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && stageOf(run.step).play));
     if (say && !this.route) this.announce(say);
@@ -431,8 +434,9 @@ export class Shell {
   }
 
   // The encounter clock owns Fletcher, including late joins and pauses.
-  private effect(name: string, pan = 0, voice: string | null = name): void {
-    if (voice && voice !== 'strafe') this.out.score({ kind: 'fx', voice, pan });
+  private effect(name: string, pan = 0, voice: string | null = name, spot?: Spot): void {
+    if (spot && this.run) this.ear.open(this.run);
+    if (voice && voice !== 'strafe') this.out.score({ kind: 'fx', voice, pan, ...(spot && { at: spot }) });
   }
 
   private announce(text: string): void {
@@ -522,7 +526,7 @@ export class Shell {
         }
         if (event.voice?.startsWith('blade'))
           return this.effect(event.voice + (this.run?.profile.starter || 'Crimson'), event.pan);
-        return this.effect(event.name, event.pan, event.voice);
+        return this.effect(event.name, event.pan, event.voice, event.at);
       }
       case 'scene':
         return this.show(event.step, event.prev);

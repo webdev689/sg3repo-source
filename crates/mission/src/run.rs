@@ -254,7 +254,7 @@ impl Run {
 
     /// `fx(name, pan, voice)`: a sound, panned between -1 and 1.
     pub(crate) fn fx(&mut self, name: &'static str, pan: f64, voice: Option<&'static str>) {
-        self.events.push(Event::Fx { name, pan: clamp(pan, -1.0, 1.0), voice });
+        self.events.push(Event::Fx { name, pan: clamp(pan, -1.0, 1.0), voice, at: None });
     }
 
     /// `fx(name)`: a sound in the middle, voiced as itself.
@@ -265,6 +265,15 @@ impl Run {
     /// `fx(name, pan)`, voiced as itself.
     pub(crate) fn panned(&mut self, name: &'static str, pan: f64) {
         self.fx(name, pan, Some(name));
+    }
+
+    /// A sound an enemy makes at `(x, z)`, voiced as itself.
+    pub(crate) fn enemy_sound(&mut self, name: &'static str, x: f64, z: f64) {
+        self.enemy_voice(name, name, x, z);
+    }
+
+    pub(crate) fn enemy_voice(&mut self, name: &'static str, voice: &'static str, x: f64, z: f64) {
+        self.events.push(Event::Fx { name, pan: self.pan(x, z), voice: Some(voice), at: Some([x, z]) });
     }
 
     /// `pan(e)`: how far left or right of the look a point on the ground is, for a sound.

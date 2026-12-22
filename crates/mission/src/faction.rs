@@ -197,7 +197,7 @@ impl Run {
         }
         gun.tracer = core::array::from_fn(|i| muzzle[i] + ray[i] * impact);
         gun.fired = Some(self.t);
-        self.panned("dorsetShot", self.pan(foe.x, foe.z));
+        self.enemy_sound("dorsetShot", foe.x, foe.z);
         if hit && wall.is_none() && soil >= t {
             self.harm(foe.x, foe.z, DAMAGE);
         } else if impact < end {
@@ -239,7 +239,7 @@ impl Run {
             let arms = Gun::Dorset.arms();
             let latch = arms.reload - arms.commit;
             if foe.cool <= latch && foe.cool + dt > latch {
-                self.panned("dorsetReload", self.pan(foe.x, foe.z));
+                self.enemy_sound("dorsetReload", foe.x, foe.z);
             }
             if foe.cool > 0. {
                 return;

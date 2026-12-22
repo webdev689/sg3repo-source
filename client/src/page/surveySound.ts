@@ -31,7 +31,7 @@ export function playSurvey(
       const voice = Array.from(active.values()).find((voice) => voice.effect === effect);
       if (voice) {
         if (Math.abs(t - voice.start - offset / speed) < 0.19) {
-          voice.pan.setTargetAtTime(pan, t, 0.036);
+          voice.pan?.setTargetAtTime(pan, t, 0.036);
           voice.gain.gain.setTargetAtTime(value, t, 0.036);
           continue;
         }
