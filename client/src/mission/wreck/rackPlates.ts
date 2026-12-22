@@ -40,11 +40,7 @@ export function stencil(word: string, hue: string) {
     b.fillStyle = hue;
     b.font = '45px Barlow, sans-serif';
     b.fillText(word, 128, 39, 218);
-    for (const x of [3, 246]) {
-      if (word === 'FRAG') {
-        for (let i = 0; i < 3; i++) b.fillRect(x, 8 + i * 12, 7, 7);
-      } else b.fillRect(x, 6, 7, 36);
-    }
+    for (const x of [3, 246]) b.fillRect(x, 6, 7, 36);
   });
 }
 

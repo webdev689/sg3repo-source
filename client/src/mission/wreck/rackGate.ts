@@ -6,7 +6,6 @@ import { spall } from '../scene/scareEffects.ts';
 import { brass, plate, seal } from './insignia.ts';
 import { black, copper, dark, edge, iron, min, roomLight, seed, sin, steel, warm, wire } from './kit.ts';
 import { caseLid, rackGate, wreckH } from './layout.ts';
-import { stencil } from './rackPlates.ts';
 import { skin } from './skins.ts';
 import { markFloor, stamp } from './stamps.ts';
 
@@ -70,8 +69,6 @@ function closed(g: G) {
       g.box(side * 0.4, y, face + 0.162, 0.67, 0.077, 0.022, copper);
     }
   }
-  g.box(0, 3.06, face + 0.108, 2.81, 0.608, 0.151, black);
-  plateAt(g, stencil('SEAL JAMMED', warm), 0, 3.06, face + 0.19, 2.6, 0.49);
   for (const [d, radius, color] of [
     [0.13, 0.76, black],
     [0.142, 0.67, brass],
@@ -171,7 +168,6 @@ function demolitionCase(g: G, x: number, at: number) {
   for (const offset of [-0.31, -0.105, 0.105, 0.31]) g.box(x + offset, 0.207, at, 0.166, 0.006, 0.276, iron);
   g.box(x, 0.107, at + 0.283, 0.32, 0.047, 0.036, steel);
   g.box(x, caseLid.y, at - caseLid.offset, caseLid.width, caseLid.height, caseLid.depth, dark, 0, -0.22);
-  plateAt(g, stencil('FRAG', warm), x, 0.355, at - 0.143, 0.65, 0.13);
   g.box(x, 0.505, at - 0.256, 0.74, 0.024, 0.052, edge);
 }
 

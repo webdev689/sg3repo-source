@@ -53,13 +53,13 @@ test('the opening marker leads to the yellow line and then the seam until the fr
     [-21, 196],
     [-26, 196],
   ]);
-  assert.match(passageHint(run, false, false), /^G /);
-  assert.match(passageHint(run, false, true), /^RB /);
-  assert.match(passageHint(run, true, false), /^THROW /);
+  assert.equal(passageHint(run, false, false), '');
+  assert.equal(passageHint(run, false, true), '');
+  assert.equal(passageHint(run, true, false), '');
   run.p.x = -16.21;
   assert.deepEqual(passage(run, -26, 196)[0], [-16, 196], 'even a short step past the safe stance must update the pin');
   run.p.x = -18;
-  assert.match(passageHint(run, false, false), /Back up/);
+  assert.equal(passageHint(run, false, false), '');
   assert.deepEqual(passage(run, -26, 196)[0], [-16, 196]);
   assert.ok(wallInView(run.walls, [-26, 1, 196], [-16, 1, 196]));
   run.walls[0]!.broken = 0;
