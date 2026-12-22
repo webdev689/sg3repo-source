@@ -132,6 +132,7 @@ test('a page told its sign-in lapsed keeps the words for the account screen, and
     const authorization = (init?.headers as Record<string, string>)['Authorization'];
     if (url.endsWith('/v1/guest') || url.endsWith('/v1/login'))
       return Promise.resolve(Response.json({ token: token(url.endsWith('/v1/guest') ? 'a' : 'b') }));
+    if (url.endsWith('/v1/register')) return Promise.resolve(Response.json({}));
     if (authorization === `Bearer ${token('9')}`)
       return Promise.resolve(Response.json({ error: words }, { status: 401 }));
     if (authorization === `Bearer ${token('8')}`)
@@ -147,6 +148,9 @@ test('a page told its sign-in lapsed keeps the words for the account screen, and
   assert.deepEqual([store.kept.get(link.key), link.said], [token('a'), words], 'a new guest, told why');
   assert.equal(await link.signIn('Mariner', 'long enough'), null);
   assert.equal(link.said, null, 'signed in again');
+  link.said = words;
+  assert.equal(await link.register('Mariner', 'long enough'), null);
+  assert.equal(link.said, null, 'or named anew');
 });
 
 test('accounts that do not answer in time, or answer nonsense, give no ticket, and are asked afresh next time', async () => {

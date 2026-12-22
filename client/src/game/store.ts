@@ -8,14 +8,20 @@ import type { Store } from '../platform/platform.ts';
 const DATABASE = 'stargrim';
 const VERSION = 1;
 const TABLE = 'kept';
-/** How long the database may take to open, or to answer a read, milliseconds, before the game plays on without it: a
- *  slow disk or a browser's fault must not hold the player's sign-in up for good. */
+/** How long the database may take to open, to answer a read or to finish a write, milliseconds, before it is taken as
+ *  late: a slow disk or a browser's fault must not hold the player's sign-in up for good. */
 export const STORE_PATIENCE_MS = 3000;
+/** How many times a value is asked for, the database opened afresh each time, before the game plays without it: a
+ *  machine that is only busy answers by then, and a commander not read looks like one deleted. */
+const READ_TRIES = 3;
 
-/** What `pending` comes to, or a failure saying `why` once `patienceMs` pass first. */
+/** The database did not answer in time, which it may yet do. */
+class Late extends Error {}
+
+/** What `pending` comes to, or `Late` saying `why` once `patienceMs` pass first. */
 function inTime<T>(pending: Promise<T>, patienceMs: number, why: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<never>((_done, failed) => (timer = setTimeout(() => failed(new Error(why)), patienceMs)));
+  const late = new Promise<never>((_done, failed) => (timer = setTimeout(() => failed(new Late(why)), patienceMs)));
   return Promise.race([pending, late]).finally(() => clearTimeout(timer));
 }
 
@@ -61,17 +67,27 @@ export function openStore(factory: IDBFactory | undefined, patienceMs = STORE_PA
   // kept a newer one.
   const unwritten = new Set<string>();
   let database: Promise<IDBDatabase | null> | null = null;
-  let told = false;
+  let [told, leftUnread] = [false, false];
   const refused = (error: unknown): null => {
     if (!told)
       console.warn('The browser keeps nothing, so the game keeps its values only until the page closes:', error);
     told = true;
     return null;
   };
-  // A read that failed or did not answer is not taken for nothing kept: the database is let go for the visit, so what
-  // it keeps (a guest's only way back) is never written over by what this visit makes in its place.
+  // Lets the database `opening` go, if it is still the one used, for the next use to open afresh.
+  const afresh = (opening: Promise<IDBDatabase | null>): void => {
+    if (database !== opening) return;
+    opening.then(
+      (reachedDatabase) => reachedDatabase?.close(),
+      () => undefined,
+    );
+    database = null;
+  };
+  // A read that never came back is not taken for nothing kept: the database is let go for the visit, so what it keeps
+  // (a guest's only way back) is never written over by what this visit makes in its place.
   const unread = (error: unknown): void => {
-    void database?.then((reachedDatabase) => reachedDatabase?.close());
+    if (database) afresh(database);
+    leftUnread = true;
     database = Promise.resolve(refused(error));
   };
   // A newer build in another tab asks to change the database: it is let go, so that tab is not blocked in turn, and
@@ -89,34 +105,48 @@ export function openStore(factory: IDBFactory | undefined, patienceMs = STORE_PA
     };
     return reachedDatabase;
   };
-  const reached = (): Promise<IDBDatabase | null> => (database ??= opened(factory, patienceMs).then(letGo, refused));
+  /** The database, or null where the browser refuses one; fails as `Late` where it only did not open in time. */
+  const reached = (): Promise<IDBDatabase | null> =>
+    (database ??= opened(factory, patienceMs).then(letGo, (error: unknown) => {
+      if (error instanceof Late) throw error;
+      return refused(error);
+    }));
   return {
+    get unread() {
+      return leftUnread;
+    },
     async read(key) {
-      const reachedDatabase = unwritten.has(key) ? null : await reached();
-      if (!reachedDatabase) return held.get(key);
-      try {
-        const asked = settled<unknown>(reachedDatabase.transaction(TABLE).objectStore(TABLE).get(key));
-        return await inTime(asked, patienceMs, 'the database did not answer a read in time');
-      } catch (error) {
-        unread(error);
-        return held.get(key);
+      for (let tries = 1; !unwritten.has(key); tries++) {
+        const opening = reached();
+        try {
+          const reachedDatabase = await opening;
+          if (!reachedDatabase) break;
+          const asked = settled<unknown>(reachedDatabase.transaction(TABLE).objectStore(TABLE).get(key));
+          return await inTime(asked, patienceMs, 'the database did not answer a read in time');
+        } catch (error) {
+          if (tries < READ_TRIES) afresh(opening);
+          else unread(error);
+        }
       }
+      return held.get(key);
     },
     async keep(key, value) {
       held.set(key, value);
       unwritten.add(key);
       const opening = reached();
-      const reachedDatabase = await opening;
-      if (!reachedDatabase) return;
       try {
+        const reachedDatabase = await opening;
+        if (!reachedDatabase) return;
         const transaction = reachedDatabase.transaction(TABLE, 'readwrite');
         transaction.objectStore(TABLE).put(value, key);
-        await written(transaction);
-        if (held.get(key) === value) unwritten.delete(key);
+        // One that finishes late is still kept, though nothing waited for it.
+        const kept = written(transaction).then(() => {
+          if (held.get(key) === value) unwritten.delete(key);
+        });
+        await inTime(kept, patienceMs, 'the database did not finish a write in time');
       } catch (error) {
-        // A connection the browser closed without saying so is opened afresh at the next keep.
-        if (error instanceof DOMException && error.name === 'InvalidStateError' && database === opening)
-          database = null;
+        // One that did not open, or that the browser closed without saying so, is opened afresh at the next keep.
+        if (!(error instanceof DOMException) || error.name === 'InvalidStateError') afresh(opening);
         refused(error);
       }
     },

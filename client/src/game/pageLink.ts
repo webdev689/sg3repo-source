@@ -137,8 +137,8 @@ export class PageLink implements Platform {
     this.send({ kind: 'lost', why });
   }
 
-  say(line: Line | null): void {
-    this.send({ kind: 'say', line });
+  say(line: Line | null, ends = false): void {
+    this.send({ kind: 'say', line, ends });
   }
 
   outdated(): void {

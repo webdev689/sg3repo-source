@@ -59,8 +59,10 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     file through `ForRooms.loadSave(account, savedGame(slot))` (one that fails closes as sign-in not answering,
     logged); only then does the player join the room with it and the hello's settings, and get the welcome. The 5
     seconds cover the sign-in and the load.
-  - Each file the room's run saves is kept with `ForRooms.keepSave`, one account's keeps in order and never in the
-    tick; a refused keep is logged and play goes on.
+  - Each file the room's run saves is kept with `ForRooms.keepSave`, one account's keeps one at a time and never in
+    the tick. One that fails is logged and tried again, after waits of 1, 2 and then 4 seconds, for some two minutes,
+    also once the player has left; a newer file of that commander takes its place, and a join waits for it. One the
+    accounts refuse is logged and let go. Play goes on throughout.
   - One account plays once in a room: a join from another tab closes the older socket.
   - One network (an IPv6 address by its /48) plays in at most 4 places in a room, a placeholder, so no one network
     fills a room's places ([[Players Who Share a Connection]]). The places are judged once a player is signed in, on

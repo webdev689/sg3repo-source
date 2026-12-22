@@ -7,6 +7,7 @@ import { MISSION_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
 import type { Line } from '../platform/words.ts';
 import { type Mission, type MissionInput, type MissionOptions, missionFrom } from '../rules/mission.ts';
 import type { Channel, Dial, Heard } from './channels.ts';
+import { UNHEARD_MOST } from './connection.ts';
 import { type MissionStart, openMissionLink } from './missionLink.ts';
 import { helloBytes } from './wire.ts';
 
@@ -192,7 +193,35 @@ test('what a network held back for a moment while the room was still heard goes 
   assert.deepEqual(mover.said, [null], 'none turned away, and the runs alike');
 });
 
-test('a room unheard for a second of inputs is taken for lost, and joined again', async () => {
+test('a link that stalls for a second and a half in play is caught up, and the run plays on', async () => {
+  const { host, clock } = hosted();
+  const [toPage, toRoom] = [[] as (() => void)[], [] as (() => void)[]];
+  let stalled = false;
+  const dialled = dialInto(host, { account: 'mover' });
+  const dial: Dial = Object.assign(
+    async (hearing: Heard, options: MissionOptions) => {
+      const heard: Heard = {
+        message: (bytes) => (stalled ? void toPage.push(() => hearing.message(bytes)) : hearing.message(bytes)),
+        closed: (code, reason) => hearing.closed(code, reason),
+      };
+      const channel = await dialled.dial(heard, options);
+      const send = (bytes: Uint8Array<ArrayBuffer>) =>
+        stalled ? void toRoom.push(() => channel.send(bytes)) : channel.send(bytes);
+      return { send, close: () => channel.close() };
+    },
+    { online: true },
+  );
+  const mover = player(host, clock, 'mover', { ...dialled, dial });
+  await play(clock, 30, [mover]);
+  stalled = true;
+  await play(clock, 90, [mover]);
+  stalled = false;
+  for (const held of [...toPage, ...toRoom]) held();
+  await play(clock, 120, [mover]);
+  assert.deepEqual([mover.said, mover.starts.length], [[null], 1], 'never let go, nor sent back to its file');
+});
+
+test('a room unheard for more inputs than it takes at once is taken for lost, and joined again', async () => {
   const { host, clock } = hosted();
   let deaf = false;
   const muffled = (hearing: Heard): Heard => ({
@@ -211,7 +240,7 @@ test('a room unheard for a second of inputs is taken for lost, and joined again'
   const mover = player(host, clock, 'mover', { ...dialled, dial });
   await play(clock, 30, [mover]);
   deaf = true;
-  await play(clock, 61, [mover]);
+  await play(clock, UNHEARD_MOST + 1, [mover]);
   assert.deepEqual(mover.said, [null, 'rejoining'], 'lost before the room is quiet for five seconds');
   deaf = false;
   await play(clock, 90, [mover]);

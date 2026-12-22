@@ -20,9 +20,11 @@ export const QUIET_DROP_MS = 5000;
 /** How long a join must hold before the waits between tries start over, milliseconds: a room that welcomes the player
  *  and soon closes again is tried ever more slowly, not every second. */
 export const HELD_MS = 60_000;
-/** The most messages sent since the room was last heard, a second's: past it the game sends nothing, as a network
- *  gone silent both ways would hand the room a bunch past what it takes at once, and the room is taken for lost. */
-export const UNHEARD_MOST = 60;
+/** The most messages sent since the room was last heard, near two seconds' of them: past it the game sends nothing,
+ *  as a network gone silent both ways would hand the room a bunch past what it takes at once (`MESSAGES_BURST`, and
+ *  the room's own limit on inputs waiting), and the room is taken for lost. Joining again costs the player what they
+ *  did since their last save, so a shorter silence is played through. */
+export const UNHEARD_MOST = 110;
 /** How long since its last tick a tab still counts as played in, milliseconds: a tab shown plays one a frame, so a
  *  quarter second without one is a hidden tab, and a shown tab that skipped frames waits only for its next. */
 export const PLAYING_MS = 250;
@@ -80,8 +82,9 @@ export interface Told {
   stepped(stepped: Stepped): void;
   /** The settings the player's run is made with now, for the hello of each join. */
   options(): MissionOptions;
-  /** The line the player reads about the room now, or null once there is nothing to say. */
-  said(line: Line | null): void;
+  /** The line the player reads about the room now, or null once there is nothing to say. `ends` where no room plays
+   *  this game any more, and none is joined again: nothing played on would be kept. */
+  said(line: Line | null, ends?: boolean): void;
   /** The room speaks another protocol: the page reloads to take the new build. */
   outdated(): void;
 }
@@ -249,7 +252,7 @@ export class Connection {
   private end(outcome: Outcome): void {
     this.close();
     if (outcome.next === 'reload') this.told.outdated();
-    else this.told.said(outcome.line);
+    else this.told.said(outcome.line, true);
   }
 
   /** (Re)starts the wait that lets a silent channel go. */

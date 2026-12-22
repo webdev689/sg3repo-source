@@ -132,7 +132,8 @@ export class PageHost {
         this.faulted(message.what);
         return;
       case 'say':
-        this.said(message.line);
+        if (message.line && message.ends) this.stop(message.line);
+        else this.said(message.line);
         return;
       case 'menu':
       case 'envoy':
@@ -155,7 +156,7 @@ export class PageHost {
         return;
       case 'outdated':
         if (this.parts.reloadAllowedFor(message.protocol)) this.parts.reload();
-        else this.said('updated');
+        else this.stop('updated');
         return;
       default:
         unhandled(message);
@@ -230,6 +231,7 @@ export class PageHost {
     this.parts.game.terminate();
     this.parts.sound.close();
     this.parts.film.play(false);
+    this.parts.lock.want(false);
     this.input.stop();
     this.calls.stop(new Error(`the game stopped: ${line}`));
     this.parts.notice.show(line);
