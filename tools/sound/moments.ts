@@ -125,6 +125,8 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
     at: [
       [0, cue('hunt')],
       [9.7, cue('bulwark')],
+      [9.7, effect('awakening')],
+      [10.82, effect('roar')],
       [13, effect('bwWindup')],
       [14, effect('bwSlam')],
       ...every('plasma', 16, 26, 0.32),
