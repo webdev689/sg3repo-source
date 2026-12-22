@@ -98,6 +98,11 @@ jobs:
             curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' \
               --data '{"name":"stargrim-art"}' "$api" > /dev/null
           fi
+          # The builds' files, put by "The page", are cleared out a month after they were last put, and nothing else is.
+          if rules=$(npx wrangler r2 bucket lifecycle list stargrim-art) && [[ $rules != *play/assets/* ]]; then
+            npx wrangler r2 bucket lifecycle add stargrim-art builds play/assets/ --expire-days 30 ||
+              echo "::warning::The builds' old files are not cleared out: the bucket took no rule for them."
+          fi
           npx wrangler deploy --config server/art/wrangler.jsonc --var "COMMIT:$GITHUB_SHA" | tee "$RUNNER_TEMP/art.log"
           art=$(grep -oE 'https://stargrim-art\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/art.log" | head -1)
           [ -n "$art" ] || { echo "::error::The art's deploy named no address."; exit 1; }
@@ -229,6 +234,11 @@ jobs:
           entry=$(grep -oE '/play/assets/index-[^"]+\.js' dist/index.html | head -1)
           [ -n "$entry" ] || { echo "::error::The page's build names no script."; exit 1; }
           echo "ENTRY=$entry" >> "$GITHUB_ENV"
+          # The build's files go in the bucket first: until this version reaches Cloudflare's every place, one place's
+          # page may ask another's version for them (`server/site/builds.ts`).
+          for file in dist/assets/*; do
+            npx wrangler r2 object put "stargrim-art/play/assets/${file##*/}" --file "$file" --remote < /dev/null
+          done
           npx wrangler deploy --config server/site/wrangler.jsonc --domain "$DOMAIN"
       # The rooms after the page: their deploy empties every room, and a page refused as old reloads once, onto this
       # commit's page, which must be live by then. Nothing goes between the two, as a deploy that stopped there would
