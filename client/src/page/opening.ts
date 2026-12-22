@@ -28,12 +28,13 @@ import { openAudio, type SoundHost } from './sound.ts';
  *  film plays, and the score joins it. */
 const SCORE_WAIT_MS = 1500;
 
-type Start = (begun: boolean) => void;
+type Start = (begun: boolean, muted: boolean) => void;
 type Phase = 'gate' | 'loading' | 'film' | 'title' | 'leaving' | 'done';
 
 /**
  * Plays the opening on `page`, and calls `started` once: as the title's start hands the page to the game, the start
- * given, or at once where the opening cannot play here, so the game is never kept behind it, its own title to start.
+ * given, or at once where the opening cannot play here, so the game is never kept behind it, its own title to start;
+ * and whether the player turned the sound off, which the game keeps.
  * Begin plays the film from its first frame every time, whatever the player's machine asks of motion; Skip is theirs.
  */
 export async function playOpening(page: Document, started: Start, sound: SoundHost, load: LoadAudio): Promise<void> {
@@ -49,11 +50,11 @@ export async function playOpening(page: Document, started: Start, sound: SoundHo
     face.load().catch(() => {});
   }
   page.body.append(shell);
-  const ended = (begun: boolean) => {
+  const ended: Start = (begun, muted) => {
     shell.remove();
     page.adoptedStyleSheets = page.adoptedStyleSheets.filter((other) => other !== sheet);
     for (const face of fonts) page.fonts.delete(face);
-    started(begun);
+    started(begun, muted);
   };
   const canvas = shell.querySelector('canvas');
   let picture: Picture | null = null;
@@ -62,7 +63,7 @@ export async function playOpening(page: Document, started: Start, sound: SoundHo
   } catch (error) {
     console.warn('The opening has no picture:', error);
   }
-  if (!picture) return ended(false);
+  if (!picture) return ended(false, false);
   new Opening(page, shell, picture, ended, sound, load);
 }
 
@@ -491,7 +492,7 @@ export class Opening {
     if (!begun) this.audio?.close().catch(() => {});
     this.audio = null;
     this.picture.close();
-    this.ended(begun);
+    this.ended(begun, this.muted);
   }
 
   private hide(): void {

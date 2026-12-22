@@ -3,6 +3,7 @@
 import type { DesktopBridge } from '../platform/desktop.ts';
 import type { ToPage } from '../platform/messages.ts';
 import type { SocialHost } from '../platform/social.ts';
+import { withVolume } from '../platform/preferences.ts';
 import { watchCanvas } from './canvasView.ts';
 import { Film } from './film.ts';
 import { hearPageFaults, PageHost } from './host.ts';
@@ -17,12 +18,13 @@ import { reloadAllowed, reloadAllowedFor } from './reload.ts';
 import type { SoundHost } from './sound.ts';
 
 /** Plays the game's thread `game` on `canvas`, saying what stops it with `notice`; `begun` where the opening's title
- *  start was given. */
+ *  start was given, and `muted` where the player turned the opening's sound off. */
 export function play(
   canvas: HTMLCanvasElement,
   notice: Notice,
   game: Worker,
   begun: boolean,
+  muted: boolean,
   sound: SoundHost,
   desktop: DesktopBridge | null,
   social?: SocialHost,
@@ -75,6 +77,8 @@ export function play(
     undefined,
     desktop,
   );
+  // The opening's mute is the game's own, which U and the settings undo.
+  if (muted) host.post({ kind: 'prefs', prefs: (menus.prefs = withVolume(menus.prefs, 0)) });
   hearPanels(menus.part('stage'), (cue) => sound.panel(cue));
   if (social) menus.social = social;
   // Focus in the canvas, the page's application, has a screen reader pass the player's keys to the game.

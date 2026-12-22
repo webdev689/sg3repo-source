@@ -42,10 +42,10 @@ else {
   const opens = new URLSearchParams(location.search).get('opening') !== 'off';
   const score = opens ? loadEarly(fetchAudio, ['opening/score']) : null;
   const sound = new SoundHost();
-  const start = (begun: boolean) => {
-    host = play(canvas, notice, game, begun, sound, desktop);
+  const start = (begun: boolean, muted: boolean) => {
+    host = play(canvas, notice, game, begun, muted, sound, desktop);
     if (unloaded !== null) host.faulted(unloaded, 'notLoaded');
   };
   if (score) void playOpening(document, start, sound, score);
-  else start(false);
+  else start(false, false);
 }
