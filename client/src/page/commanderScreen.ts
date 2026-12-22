@@ -21,6 +21,7 @@ import { bannerChoice, fabric, personalBanner } from './commanderBanner.ts';
 import { titleCaption } from './commanderProgress.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import { recordActions, stampMask } from './menuText.ts';
+import { symbol } from './pauseInventory.ts';
 import { plainText } from './starfarerService.ts';
 
 /** How long Delete is held, milliseconds. */
@@ -48,50 +49,46 @@ const nameOf = ({ alias, intro }: CommanderSaid): string => (intro?.commander ==
 
 const slotButton = (menu: Commanders, slot: number, glyphs: Glyphs): string => {
   const commander = menu.slots?.[slot] ?? null;
-  const inside = commander
-    ? `${fabric(glyphs(slot, commander))}<strong>${plainText(nameOf(commander))}</strong><span>${plainText(placeOf(commander))}</span>`
+  const [place, name] = commander
+    ? [plainText(placeOf(commander)), plainText(nameOf(commander))]
     : menu.slots
-      ? '<strong>+ Create commander</strong><span>Empty</span>'
-      : '<strong>—</strong>';
-  return `<button type="button" class="cmSlot" id="cmSlot${slot}" data-slot="${slot}"${commander ? '' : ' data-empty'} aria-pressed="${slot === menu.chosen}"${menu.slots && !menu.busy ? '' : ' disabled'}><small>Slot ${slot + 1}</small>${inside}</button>`;
+      ? ['Empty', '+ Create commander']
+      : ['', '—'];
+  return `<button type="button" class="cmSlot${commander ? '' : ' pEmpty'}" id="cmSlot${slot}" data-slot="${slot}" aria-pressed="${!!menu.slots && slot === menu.chosen}"${menu.slots && !menu.busy ? '' : ' disabled'}>${commander ? fabric(glyphs(slot, commander)) : ''}<small>Slot ${slot + 1}${place && ` <b>/</b> ${place}`}</small><strong>${name}</strong></button>`;
 };
 
-/** The keys along the foot, as the player last played: none for a finger. */
-const hints = ({ pad, touch }: Commanders, kept: boolean): string =>
-  touch
-    ? ''
-    : (
-        [
-          [pad ? 'D-pad' : '↑ ↓', 'Choose'],
-          [pad ? 'A' : 'Enter', kept ? 'Play' : 'Create'],
-          ...(kept ? [[pad ? 'X' : 'Del', 'Hold to delete'] as const] : []),
-        ] as const
-      )
-        .map(([key, does]) => `<span><kbd>${key}</kbd>${does}</span>`)
-        .join('');
+/** The key that does what a button does, as the player last played: none for a finger. */
+const keycap = ({ pad, touch }: Commanders, key: string, button: string): string =>
+  touch ? '' : `<kbd>${pad ? button : key}</kbd>`;
 
 /** The screen's markup for `menu`, each slot's banner in the glyph `glyphs` gives it. */
 export function commanderScreen(menu: Commanders, glyphs: Glyphs, steady: boolean): string {
   const commander = menu.slots?.[menu.chosen] ?? null;
   const idle = !!menu.slots && !menu.busy;
   const whose = menu.online ? (menu.username ?? 'Guest') : 'This device';
-  const plaque = !menu.slots
-    ? ''
-    : commander
-      ? `<h2>${plainText(nameOf(commander))}</h2><p>${titleCaption()}</p>
- <dl><div><dt>Checkpoint</dt><dd>${plainText(placeOf(commander))}</dd></div><div><dt>Team tags</dt><dd>${stampMask(commander.tags)} / 3</dd></div></dl>`
-      : `<h2>New commander</h2><p>${NEW_COMMANDER}</p>`;
+  // The head and foot of the pause menu's own commander profile.
+  const [caption, name, facts] = commander
+    ? [
+        titleCaption(),
+        plainText(nameOf(commander)),
+        `<div><small>Checkpoint</small><h3>${recordActions[commander.save] ?? plainText(placeOf(commander))}</h3></div><div><small>Team tags</small><h3>${stampMask(commander.tags)} / 3</h3></div>`,
+      ]
+    : menu.slots
+      ? [`Slot ${menu.chosen + 1}`, 'New commander', `<p>${NEW_COMMANDER}</p>`]
+      : ['Commander', '—', ''];
   const said = menu.refused ?? (menu.busy ? WAITING[menu.busy] : '');
   return `<section id="pause" class="cmScreen" role="dialog" aria-modal="true" aria-labelledby="cmTitle"${steady ? ' data-reduced-motion' : ''}>
  <header><img src="${artAt('pause/logo')}" alt="Stargrim"><h1 class="pPaused" id="cmTitle">Commanders</h1><span class="cmWhose">${plainText(whose)}</span>
- <button type="button" id="cmBack">Title${menu.touch ? '' : `<kbd>${menu.pad ? 'B' : 'Esc'}</kbd>`}</button></header>
- <div class="cmBody"><article class="cmChosen"><div class="pDock"${commander ? '' : ' data-empty'}><canvas class="pauseActor" aria-label="${commander ? plainText(nameOf(commander)) : 'Empty slot'}"${commander ? '' : ' hidden'}></canvas></div>
- <div class="cmPlaque" aria-live="polite">${plaque}</div></article>
+ <button type="button" id="cmBack">Title${keycap(menu, 'Esc', 'B')}</button></header>
+ <div class="cmBody"><article class="pPane pCard ccProfile" aria-live="polite">
+ <div class="sfHero"><div class="pHead"><div><h4>${caption}</h4><h2>${name}</h2></div>${symbol(2)}</div></div>
+ <div class="pDock"${commander ? '' : ' data-empty'}><canvas class="pauseActor" aria-label="${commander ? name : 'Empty slot'}"${commander ? '' : ' hidden'}></canvas></div>
+ <div class="sfOrigin">${facts}</div></article>
  <div class="cmSlots" role="group" aria-label="Commander slots">${Array.from({ length: 4 }, (_none, slot) => slotButton(menu, slot, glyphs)).join('')}</div></div>
- <footer><p id="cmSaid" role="status"${menu.refused ? ' data-refused' : ''}>${plainText(said)}</p><div class="cmKeys" aria-hidden="true">${idle ? hints(menu, !!commander) : ''}</div>
+ <footer><p id="cmSaid" role="status"${menu.refused ? ' data-refused' : ''}>${plainText(said)}</p>${idle && !menu.touch ? `<div class="cmKeys" aria-hidden="true">${keycap(menu, '↑ ↓', 'D-pad')}Choose</div>` : ''}
  ${menu.slots || menu.busy ? '' : '<button type="button" id="cmRetry">Try again</button>'}
- ${commander ? `<button type="button" id="cmDelete" aria-describedby="cmSaid"${idle ? '' : ' disabled'}><i></i><span>Hold to delete</span></button>` : ''}
- ${menu.slots ? `<button type="button" id="cmPlay"${idle ? '' : ' disabled'}>${commander ? 'Play' : 'Create'}</button>` : ''}</footer></section>`;
+ ${commander ? `<button type="button" id="cmDelete" aria-describedby="cmSaid"${idle ? '' : ' disabled'}><i></i><span>Hold to delete</span>${keycap(menu, 'Del', 'X')}</button>` : ''}
+ ${menu.slots ? `<button type="button" id="cmPlay"${idle ? '' : ' disabled'}>${commander ? 'Play' : 'Create'}${keycap(menu, 'Enter', 'A')}</button>` : ''}</footer></section>`;
 }
 
 /** Delete held by any of its ways: its share of the full time as it goes, and whether it acts now, once a hold. */

@@ -20,14 +20,24 @@ const screen = (menu: Partial<Commanders> = {}, glyph = 0) => commanderScreen({ 
 
 test("the four slots show as banner glyphs in the pause menu's frame, the chosen one pressed", () => {
   const shown = screen({}, 7);
-  assert.equal(shown.match(/class="cmSlot"/g)?.length, 4);
+  assert.equal(shown.match(/class="cmSlot[" ]/g)?.length, 4);
   assert.equal(shown.match(/aria-pressed="true"/g)?.length, 1);
   assert.match(shown, /id="cmSlot0"[^>]*aria-pressed="true"/);
   assert.equal(shown.match(/class="pFabric"/g)?.length, 2, 'an empty slot flies no banner');
   assert.ok(shown.includes(design(7).css));
   assert.equal(shown.match(/Create commander/g)?.length, 2);
   assert.match(shown, /id="pause"/);
-  assert.match(shown, /The passage<\/dd>[\s\S]*2 \/ 3/);
+  assert.match(shown, /Slot 1 <b>\/<\/b> The passage/);
+});
+
+test("the chosen commander reads as the pause menu's profile does: title over name, then the same record", () => {
+  assert.match(
+    screen(),
+    /<h4>.*Commander.*<\/h4><h2>Kestrel<\/h2>[\s\S]*Checkpoint<\/small><h3>The passage<[\s\S]*2 \/ 3/,
+  );
+  const home = screen({ chosen: 2 });
+  assert.match(home, /Checkpoint<\/small><h3>Orbit</, "the checkpoint is the pause menu's word for it");
+  assert.match(home, /Slot 3 <b>\/<\/b> Iron Vow/, 'the slot says the ship');
 });
 
 test('whose the slots are is said: the account, a guest, or this device', () => {
@@ -40,6 +50,7 @@ test('whose the slots are is said: the account, a guest, or this device', () => 
 test('an empty slot is created in, and offers no delete', () => {
   const empty = screen({ chosen: 1 });
   assert.match(empty, /id="cmPlay">Create</);
+  assert.match(empty, /<h4>Slot 2<\/h4><h2>New commander</);
   assert.match(empty, /A fresh start begins the prologue\./);
   assert.doesNotMatch(empty, /cmDelete/);
   assert.match(screen(), /id="cmPlay">Play</);
@@ -52,12 +63,12 @@ test('while it waits nothing but the way back is taken; unread, it offers to try
   const down = screen({ slots: null, refused: 'No answer. Try again.' });
   assert.match(down, /id="cmRetry"/);
   assert.match(down, /No answer\. Try again\./);
-  assert.doesNotMatch(down, /cmPlay|cmDelete/);
+  assert.doesNotMatch(down, /cmPlay|cmDelete|aria-pressed="true"/);
 });
 
-test('the keys along the foot are those the player plays by, and none for a finger', () => {
-  assert.match(screen(), /<kbd>Enter<\/kbd>Play/);
-  assert.match(screen({ pad: true }), /<kbd>A<\/kbd>Play[\s\S]*<kbd>X<\/kbd>Hold to delete/);
+test('each button names the key the player plays by, and none for a finger', () => {
+  assert.match(screen(), /Play<kbd>Enter<\/kbd>/);
+  assert.match(screen({ pad: true }), /Hold to delete<\/span><kbd>X<\/kbd>[\s\S]*Play<kbd>A<\/kbd>/);
   assert.doesNotMatch(screen({ touch: true }), /<kbd>/);
 });
 
