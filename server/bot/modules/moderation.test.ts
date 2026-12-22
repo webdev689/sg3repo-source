@@ -102,7 +102,7 @@ test('moderation: a step that times out for no minutes is refused, and one saved
   const step = { warnings: 1, action: 'timeout', minutes: 60 };
   const none = validate(MODERATION_SHAPE.schema, { steps: [{ ...step, minutes: 0 }] });
   assert.deepEqual(none.ok ? [] : none.errors, [
-    { path: 'steps[0].minutes', message: 'A time-out lasts a minute or more.' },
+    { path: 'steps[0].minutes', message: 'A timeout lasts a minute or more.' },
   ]);
   assert.equal(validate(MODERATION_SHAPE.schema, { steps: [{ ...step, action: 'ban', minutes: 0 }] }).ok, true);
   const bot = await standSafetyWorker({ steps: [step] });

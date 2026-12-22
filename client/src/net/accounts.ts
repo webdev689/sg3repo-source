@@ -219,7 +219,7 @@ export class AccountLink {
   /** Finishes the sign-in Discord sent the page back from, and says in words what came of it: this browser is signed
    *  in to the account Discord keeps, or Discord is linked to its own. Throws as `asked` does. */
   async fromDiscord(came: DiscordCame): Promise<string> {
-    if (came === 'cancelled') return 'Discord sign-in cancelled.';
+    if (came === 'cancelled') return 'Discord sign-in canceled.';
     if (came === 'failed') return 'Discord did not answer: try again.';
     const nonce = await this.store.read(this.nonceKey);
     await this.store.keep(this.nonceKey, null);

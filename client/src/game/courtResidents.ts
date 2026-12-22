@@ -51,7 +51,7 @@ const welcome: Record<RecruitFaction, string> = {
 
 const calls: Record<MarketId, string> = {
   black: 'Frags are in the marked cases. How many do you need?',
-  convenience: 'Mind the seals. If the strip’s gone grey, bring it back.',
+  convenience: 'Mind the seals. If the strip’s gone gray, bring it back.',
   armory: 'I get a new shipment from each foundry every day.',
   tailor: 'Hold still a second. I’ve got a pin in that cuff.',
 };

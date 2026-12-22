@@ -33,7 +33,7 @@ export const GAME_SHAPE: BotModule = {
     factions: {
       type: 'list',
       label: 'Faction roles',
-      help: 'The bot gives each linked member the role of the faction their commander is pledged to, and takes it back when that changes or they unlink.',
+      help: "The bot gives each linked member their commander's faction role. It takes the role back when they unlink or change faction.",
       max: FACTIONS.length,
       default: [],
       unique: 'faction',

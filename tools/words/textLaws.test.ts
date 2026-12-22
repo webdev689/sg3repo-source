@@ -1,14 +1,23 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { gameWords, looksLikeWords, wordsIn, wordsOfRust, wordsOfScript } from './gameWords.ts';
+import { gameWords, looksLikeWords, wordsIn, wordsOfPage, wordsOfRust, wordsOfScript } from './gameWords.ts';
 import { breaches, termsOf, textLaws } from './textLaws.ts';
 
 const root = join(import.meta.dirname, '../..');
 const many = (count: number) => Array<string>(count).fill('word').join(' ');
 
-test('every line in the game keeps the laws on text', () => {
-  assert.ok(gameWords(root).length > 2000, 'the reader finds the game’s lines');
+test('every line a player reads keeps the laws on text, in the game and outside it', () => {
+  const read = gameWords(root);
+  for (const [part, least] of [
+    ['client/src/', 2000],
+    ['server/bot/', 800],
+    ['site/index.html', 60],
+    ['site/launcher/dispatch.json', 60],
+    ['site/launcher/settings.js', 60],
+    ['site/panel/', 200],
+  ] as const)
+    assert.ok(read.filter(({ file }) => file.startsWith(part)).length > least, `the reader finds the lines of ${part}`);
   assert.deepEqual(textLaws(root), []);
 });
 
@@ -73,5 +82,22 @@ test('the reader finds words in sums, templates and markup, and leaves code alon
       '// "Not this one."\nlet a = "Hold the ring.";\n#[cfg(test)]\nlet b = "Nor this.";',
     ).map(({ text, line }) => [text, line]),
     [['Hold the ring.', 2]],
+  );
+});
+
+test('a page and a feed are read with their places, and each paragraph or point is a line of its own', () => {
+  const read = (file: string, code: string) => wordsOfPage(file, code).map(({ line, text }) => [line, text]);
+  assert.deepEqual(read('site/x.html', '<h2>\n  After Sol\n</h2>\n<!-- Not this. -->\n<p>Hold the <b>ring</b>.</p>'), [
+    [2, 'After Sol'],
+    [5, 'Hold the ring.'],
+  ]);
+  assert.deepEqual(read('site/x.json', '{\n"id": "orbit",\n"notes": [["Break both.", 4]]}'), [[3, 'Break both.']]);
+  const points = wordsOfScript(
+    'server/bot/x.ts',
+    "const a = 'Use a ticket for:\\n• A player\\n\\nBugs go elsewhere.';",
+  );
+  assert.deepEqual(
+    points.map(({ text }) => text),
+    ['Use a ticket for:', '• A player', 'Bugs go elsewhere.'],
   );
 });

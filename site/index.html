@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>Stargrim — Vestige Studios</title>
+    <title>Stargrim | Vestige Studios</title>
     <meta name="theme-color" content="#070911" />
     <meta
       name="description"
@@ -117,7 +117,7 @@
                 <svg><use href="#play" /></svg>
                 Watch trailer <span class="length">0:20</span>
               </button>
-              <a class="btn ghost" href="/play/">Play the early build</a>
+              <a class="btn ghost" href="/play/">Play early build</a>
             </div>
           </div>
         </div>
@@ -156,9 +156,8 @@
               <h2>One war, shared by every commander</h2>
             </div>
             <p>
-              Stargrim is a competitive PvE shooter for one to four players, set in Andromeda after the loss of Sol. You
-              command a vessel, pledge to one of four factions and choose where to send your soldiers. On the ground you
-              play one of them.
+              Stargrim is a competitive PvE shooter for 1–4 players, set in Andromeda after the loss of Sol. You command
+              a vessel, pledge to a faction and choose where your soldiers fight. On the ground you play one of them.
             </p>
           </div>
           <div class="split">
@@ -166,17 +165,20 @@
               <h3>The goal</h3>
               <p>
                 Every mission moves a war that persists between sessions. Missions win influence for your faction,
-                region by region, and a faction that holds more than half of a planet’s regions controls it. Then bring
-                your soldiers home: one survivor standing at extraction finishes the mission. Your commander survives
-                every deployment. Your soldiers may not, and how they come home decides whether they serve again.
+                region by region. A faction that holds more than half of a planet’s regions controls it.
+              </p>
+              <p>
+                Then bring your soldiers home. One survivor standing at extraction finishes the mission. Your commander
+                survives every deployment. Your soldiers may not, and how they come home decides whether they serve
+                again.
               </p>
             </div>
             <div>
               <h3>What it draws on</h3>
               <p>
-                Helldivers, for deployments of one to four players, support called down mid-mission and a shared war
-                effort. XCOM, for a roster of soldiers whose promotions, injuries and deaths carry across missions.
-                Hamburger Hill, for the mud, smoke and worn equipment of an exhausting ground campaign.
+                Helldivers, for support called down mid-mission and a shared war effort. XCOM, for a roster of soldiers
+                whose promotions, injuries and deaths carry across missions. Hamburger Hill, for the mud, smoke and worn
+                equipment of an exhausting ground campaign.
               </p>
             </div>
           </div>
@@ -317,7 +319,7 @@
             </div>
             <p>
               On Raum, four factions compete for your pledge. Each brings its own weapons, uniforms and reasons for
-              fighting. Soldiers of different factions can still share a fireteam and its gear.
+              fighting. Soldiers of different factions can still share a squad and its gear.
             </p>
           </div>
           <div id="teams" role="group" aria-label="Select a faction"></div>
@@ -389,7 +391,7 @@
               and screenshots come from development builds.
             </p>
             <div class="actions">
-              <a class="btn primary" href="/play/">Play the early build</a>
+              <a class="btn primary" href="/play/">Play early build</a>
             </div>
           </div>
           <div class="chapters">
@@ -397,28 +399,38 @@
               <summary>Playable now</summary>
               <p>
                 The opening film, then The Hollow Orbit. Search Four enters a wrecked Deep Reach frigate on Raum. Four
-                people check in. When Commander Venn calls back, only you answer. The build plays the mission from its
-                title to orbit, with the Bulwark’s fight, Hale’s rescue and the relay battle against Dorset riflemen and
-                their Panthers, then lets you walk Sol Court on Raum and its four faction districts. It plays in the
-                browser on a desktop, a tablet or a phone held sideways, alone or online.
+                people check in. When Commander Venn calls back, only you answer.
               </p>
+              <p>
+                The mission runs to orbit, with the Bulwark’s fight, Hale’s rescue and the relay battle against Dorset
+                riflemen and their Panthers. Then you can walk Sol Court on Raum and its four faction districts.
+              </p>
+              <p>It plays in the browser on a desktop, a tablet or a phone held sideways, alone or online.</p>
             </details>
             <details>
               <summary>Coming next</summary>
               <p>
-                The rest of the road from basic training to the war: pledging to a faction and recruiting soldiers in
-                Sol Court; the vessel in orbit; the galaxy map and the fight for territory; driving the Panther; orbital
-                support; and a roster whose injuries and deaths carry from mission to mission.
+                The rest of the road from basic training to the war. You pledge to a faction, recruit soldiers in Sol
+                Court and fight for territory from the galaxy map.
+              </p>
+              <p>
+                You drive the Panther and call orbital support from your vessel. Injuries and deaths in your roster
+                carry from mission to mission.
               </p>
             </details>
             <details>
               <summary>How it’s built</summary>
               <p>
-                Stargrim runs in the browser on WebGPU, with nothing to install, or in its desktop app. Its rules are
-                written once, in Rust compiled to WebAssembly, so the browser and the server run the same code. Each
-                squad plays in a room on Cloudflare’s network that steps every player’s run, while the browser predicts
-                ahead so the controls answer at once. Play straight away as a guest, or register to keep your progress.
-                Art and sound come from Stargrim’s own storage.
+                Stargrim runs in the browser on WebGPU, with nothing to install, or in its desktop app. Play straight
+                away as a guest, or register to keep your progress.
+              </p>
+              <p>
+                Its rules are written once, in Rust compiled to WebAssembly, so the browser and the server run the same
+                code. Art and sound come from Stargrim’s own storage.
+              </p>
+              <p>
+                Each squad plays in a room on Cloudflare’s network that steps every player’s run. The browser predicts
+                ahead, so the controls answer at once.
               </p>
             </details>
           </div>

@@ -297,7 +297,7 @@ test('Discord linked keeps this session; cancelled or failed asks the accounts n
   assert.equal(await link.fromDiscord({ code: 'c' }), 'Signed in with Discord.', 'to a guest not named yet');
   assert.equal(store.kept.get(link.key), token('b'));
   delete bodies['/v1/discord/finish'];
-  assert.match(await link.fromDiscord('cancelled'), /cancelled/);
+  assert.match(await link.fromDiscord('cancelled'), /canceled/);
   assert.match(await link.fromDiscord('failed'), /try again/);
   assert.deepEqual(bodies, {});
 });

@@ -187,7 +187,7 @@ export function modulePlans(ids: Ids): readonly ModulePlan[] {
     {
       id: 'tempvoice',
       enabled: true,
-      config: { hub: channel('makeRoom'), category: channel('voice'), name: "{name}'s fireteam", limit: 0 },
+      config: { hub: channel('makeRoom'), category: channel('voice'), name: "{name}'s squad", limit: 0 },
     },
     { id: 'invites', enabled: true, config: {} },
     {

@@ -39,6 +39,9 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
 - **Played on this machine.** `npm run dev` serves the art at the page's own `/art` from the staged builds,
   `../sg3-reference` beside the checkout unless `STARGRIM_REFERENCE` names another, as the Worker serves it.
   `python3 -B tools/stargrim/art.py --stage <staged builds>` checks the table against them.
+- **The opening's film** is ChatGPT's own up to 72.96 seconds, a keyframe before its prompt. From there
+  `derive_opening.py` draws the title again with the opening kit's renderer, its prompt changed to "PRESS START"
+  ([[The Opening Film Always Plays]]). It needs Linux on x86-64 with Node, g++ and Python, and takes half a minute.
 - **Freesound's picks** are files of the table too, `freesound/<cue>`, which the `freesound` workflow puts into the
   bucket itself ([[Picking Sounds on Freesound]]).
 - **Licences.** The fonts' licences are served beside them, as files of the art.

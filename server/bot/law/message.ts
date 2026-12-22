@@ -72,7 +72,7 @@ const words = (label: string, max: number, multiline = false): TextField => ({
 export const EMBED_SCHEMA: Schema = Object.freeze({
   color: {
     type: 'text',
-    label: 'Colour',
+    label: 'Color',
     max: 7,
     default: DEFAULT_COLOUR,
     pattern: '#[0-9a-fA-F]{6}',

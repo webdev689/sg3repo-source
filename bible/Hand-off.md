@@ -66,7 +66,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **To tidy once ChatGPT's open work is in**: the old HUD layout in `arms/overlay.ts` and `scene/hud.ts`, and
   [[The Hollow Orbit's Parts]], which is long enough to split.
 - **The text laws are held by a check** ([[The Text Checks]], [[Every Line in the Game Keeps the Laws on Text]]).
-  The website, the launcher and the bot have not had the pass, and No Shores' words editor is a pick of its own.
+  It reads the game, the website, the launcher and the bot. The website's five clips and some of its stills still show
+  older builds and their words: they need recording again from the present game, and a new pack on the release.
+  No Shores' words editor is a pick of its own.
 
 ## Not yet tried
 
@@ -115,8 +117,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   app's OAuth2 redirects, without which no one signs in with Discord; and checking that Public Bot is off
   ([[The Discord Bot]]).
 - The signing secrets: until then the installers are unsigned, and Windows and the Mac warn ([[The Desktop App]]).
-- Building the server's layout again from the bot's panel, which makes the faction roles and turns on them and the patch
-  notes.
+- Building the server's layout again from the bot's panel, which makes the faction roles, turns on them and the patch
+  notes, and puts the new words into the posts already there.
 
 ## Kept on purpose
 

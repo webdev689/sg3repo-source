@@ -328,7 +328,7 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
 function tagDialog(run: Paused) {
   return `<dialog id="pTagsCard" aria-labelledby="pTagsTitle">
    ${inspectionTitle('pTags', 'Team tags', symbol(1))}
-   <div class="pTagRecords">${line('Search team 04', stampMask(run.tags) + ' / 3')}${pauseDossier(run)}</div>
+   <div class="pTagRecords">${line('Search Team 04', stampMask(run.tags) + ' / 3')}${pauseDossier(run)}</div>
  </dialog>`;
 }
 

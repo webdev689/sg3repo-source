@@ -78,7 +78,7 @@ export const AUTOMOD_SHAPE: BotModule = {
     floodCount: { type: 'int', label: 'Messages', min: 3, max: 30, default: 6 },
     floodSeconds: { type: 'int', label: 'Within (seconds)', min: 2, max: 60, default: 8 },
     repeats: reaction('Repeats', 'The same message three times in half a minute.'),
-    timeoutMinutes: { type: 'int', label: 'Time-out length (minutes)', min: 1, max: 1440, default: 10 },
+    timeoutMinutes: { type: 'int', label: 'Timeout length (minutes)', min: 1, max: 1440, default: 10 },
     exemptRoles: {
       type: 'list',
       label: 'Roles auto-mod leaves alone',

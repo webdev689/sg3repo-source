@@ -113,11 +113,11 @@ export const hasAll = (have: bigint, need: bigint): boolean => (have & need) ===
 /** Why a role may not be named in a module's settings, in the person's words. */
 export const ROLE_REFUSALS = Object.freeze({
   missing: 'A role named here is not in the server.',
-  managed: 'A role named here belongs to Discord or an app, so no one can be given it.',
+  managed: 'No one can be given a role Discord or an app owns.',
   everyone: 'The everyone role cannot be named here.',
   permission: 'You need Manage Roles to name a role here.',
   above: 'You can name only roles below your highest role.',
-  mention: 'You need Mention Everyone to mention a role here that does not let anyone mention it.',
+  mention: 'You need Mention Everyone to mention a role closed to mentions.',
 });
 export type RoleRefusal = { readonly role: string; readonly why: keyof typeof ROLE_REFUSALS };
 

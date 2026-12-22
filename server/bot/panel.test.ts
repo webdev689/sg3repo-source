@@ -144,7 +144,7 @@ test("panel: a role named in the settings is held to Discord's rule for giving i
   const refused = await saveRoles(mod, [MOD_ROLE], 0);
   const said = await bodyOf(refused);
   assert.deepEqual([refused.status, said.error, said.role], [403, 'role', MOD_ROLE]);
-  assert.match(String((await bodyOf(await saveRoles(owner, [BOT_ROLE], 0))).message), /belongs to Discord or an app/);
+  assert.match(String((await bodyOf(await saveRoles(owner, [BOT_ROLE], 0))).message), /a role Discord or an app owns/);
   assert.match(String((await bodyOf(await saveRoles(owner, ['900000000000000777'], 0))).message), /not in the server/);
   assert.equal((await saveRoles(owner, [ADMIN_ROLE], 0)).status, 200);
   assert.equal((await saveRoles(mod, [ADMIN_ROLE], 1, { delayMinutes: 5 })).status, 200, 'named before: not asked');

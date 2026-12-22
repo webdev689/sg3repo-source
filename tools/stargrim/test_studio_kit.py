@@ -233,6 +233,7 @@ class RelayPackTests(unittest.TestCase):
             "palms": {"master"},
             "rack": {"motion"},
             "travel": {"motion", "master"},
+            "opening": {"opening"},
         }
         rows = art.table(art.TABLE.read_text(encoding="utf-8"))
         for recipe, packs in expected.items():

@@ -63,7 +63,7 @@ export const MODERATION_SHAPE: BotModule = {
         label: 'Step',
         clash: (step) =>
           step.action === 'timeout' && step.minutes === 0
-            ? { path: 'minutes', message: 'A time-out lasts a minute or more.' }
+            ? { path: 'minutes', message: 'A timeout lasts a minute or more.' }
             : null,
         fields: {
           warnings: { type: 'int', label: 'Warnings', min: 1, max: 50, default: 3 },
@@ -80,7 +80,7 @@ export const MODERATION_SHAPE: BotModule = {
           minutes: {
             type: 'int',
             label: 'For (minutes)',
-            help: 'For a time-out or a ban. Use 0 for a ban with no end.',
+            help: 'For a timeout or a ban. Use 0 for a ban with no end.',
             min: 0,
             max: 40_320,
             default: 60,
@@ -124,7 +124,7 @@ export const MODERATION_SHAPE: BotModule = {
     },
     {
       id: 'untimeout',
-      label: 'End time-out',
+      label: 'End timeout',
       level: 'moderator',
       perm: 'MODERATE_MEMBERS',
       inputs: { user: USER, reason: REASON },

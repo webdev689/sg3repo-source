@@ -44,10 +44,9 @@ export function guideMessage(ids: Ids): Message {
         url: SITE,
         description:
           'Stargrim is a competitive PvE shooter for one to four players, set in Andromeda after the loss of Sol. ' +
-          'You command a vessel, pledge to one of four factions and choose where to send your soldiers. On the ' +
-          'ground you play one of them.\n\nStargrim is in development. Its early build plays the first mission, ' +
-          'The Hollow Orbit, in your browser with WebGPU, on a desktop, a tablet or a phone held sideways, alone or ' +
-          'online.',
+          'You command a vessel, pledge to a faction and send soldiers to fight. On the ground you play one of ' +
+          'them.\n\nStargrim is in development. Its early build plays the first mission, The Hollow Orbit, in ' +
+          'your browser with WebGPU. Play it alone or online, on a desktop, a tablet or a phone held sideways.',
         image: SHARE_PICTURE,
       }),
       blankEmbed({
@@ -68,7 +67,7 @@ export function guideMessage(ids: Ids): Message {
           "Link Discord in the game's Settings, and your commander's faction role appears here beside your name.",
       }),
     ],
-    buttons: [button('Play the early build', PLAY), button('Website', SITE)],
+    buttons: [button('Play early build', PLAY), button('Website', SITE)],
   };
 }
 
@@ -132,12 +131,12 @@ export function openingNews(ids: Ids): Message {
         title: 'Welcome to the Stargrim Discord',
         url: SITE,
         description:
-          "The game's home is open. News and patch notes are posted here first, and you can find a fireteam, report " +
+          "The game's home is open. News and patch notes are posted here first, and you can find a squad, report " +
           `a bug or suggest an idea. Start in ${mention(ids, 'welcome')}.\n\nThe website is live too: read what ` +
           'Stargrim is, and play its early build in your browser.',
       }),
     ],
-    buttons: [button('Play the early build', PLAY), button('Visit the website', SITE)],
+    buttons: [button('Play early build', PLAY), button('Visit the website', SITE)],
   };
 }
 
@@ -205,8 +204,8 @@ export function tags(ids: Ids): readonly Settings[] {
     {
       name: 'bug',
       reply: words(
-        `Post it in ${mention(ids, 'bugReports')}, one bug per post: what you did, what you expected, what happened ` +
-          'instead, your browser and graphics card, and a screenshot or a clip if you can.',
+        `Post it in ${mention(ids, 'bugReports')}, one bug per post. Say what you did, what you expected and what ` +
+          'happened. Add your browser, your graphics card and a screenshot or a clip.',
       ),
       roles: [],
     },

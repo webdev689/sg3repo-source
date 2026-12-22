@@ -15,9 +15,9 @@ import { auditPage, leaderboardPage } from './records.ts';
 /** The words for a sign-in that came back with an error. */
 const SIGN_IN_ERRORS: Readonly<Record<string, string>> = {
   'login-off': 'Sign-in is not set up yet.',
-  denied: 'Discord sign-in was cancelled.',
-  rate: 'Too many sign-ins from here. Wait a minute and try again.',
-  storage: 'Your browser blocks the site data that sign-in needs. Allow site data for this site, then sign in again.',
+  denied: 'Discord sign-in was canceled.',
+  rate: 'Too many sign-ins from here: wait a minute and try again.',
+  storage: 'Your browser blocks site data: allow it here, then sign in again.',
 };
 export const LEVEL_WORDS: Readonly<Record<string, string>> = {
   viewer: 'Viewer',

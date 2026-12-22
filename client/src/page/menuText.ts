@@ -304,7 +304,7 @@ export const features = (options: Readonly<Record<string, readonly string[]>>) =
 
 export const createCard = (options: Readonly<Record<string, readonly string[]>>, vessel?: string): string =>
   card(
-    badge(vessel ? 'Command record' : 'Search team 04', vessel ? '01 / 03' : '01 / 02') +
+    badge(vessel ? 'Command record' : 'Search Team 04', vessel ? '01 / 03' : '01 / 02') +
       person('Commander') +
       '<div class="set">' +
       features(options)
@@ -331,7 +331,7 @@ const legacyIssue =
 
 export const historyCard = (vessel?: string): string =>
   card(
-    badge(vessel ? 'Command record' : 'Search team 04', vessel ? '02 / 03' : '02 / 02') +
+    badge(vessel ? 'Command record' : 'Search Team 04', vessel ? '02 / 03' : '02 / 02') +
       person(vessel ? 'Background' : 'Your history') +
       '<div class="set">' +
       row('origin', 'Family origin', originList) +
