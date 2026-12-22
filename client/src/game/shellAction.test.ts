@@ -254,7 +254,7 @@ test('tapping either gun or the stacked controls sends one action and leaves no 
   for (const [x, y, command] of [
     [43, 351, 'switch'],
     [135, 406, 'reload'],
-    [195, 352, 'pause'],
+    [195, 352, 'utility'],
     [212, 399, 'frag'],
   ] as const) {
     const { shell } = shellAt('pad', {

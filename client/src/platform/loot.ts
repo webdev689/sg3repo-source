@@ -1,4 +1,7 @@
 // The same cut-metal silhouettes and rarity ink are used in the live feed and the inventory.
+import { artAt } from './art.ts';
+import { supplyTier } from './supplyGrades.ts';
+
 export type { LootBalance, LootHaul } from '../../../shared/loot.ts';
 
 import type { LootBalance, LootKind } from '../../../shared/loot.ts';
@@ -17,7 +20,7 @@ export function lootColor(item: Label): string {
   if (item.kind === 'credits') return '#ffd085';
   if (item.kind === 'alloy') return '#aed3df';
   if (item.kind === 'shards') return '#90ebd7';
-  return colors[item.tier] ?? colors[0]!;
+  return colors[supplyTier(item.tier)]!;
 }
 
 // A 24-unit die with a dark inner bevel, enamel face and light-catching edge.
@@ -46,6 +49,10 @@ export const lootDies: Record<Label['kind'], readonly string[]> = {
 };
 
 export function lootIcon(item: Label): string {
+  if (item.kind === 'medkit') {
+    const left = 96 * supplyTier(item.tier);
+    return `<svg viewBox="${left} 0 96 96" overflow="hidden" aria-hidden="true"><image href="${artAt('mission/utility/medpatch-icon')}" width="288" height="96" style="image-rendering:pixelated"/></svg>`;
+  }
   const paths = lootDies[item.kind];
   return `<svg viewBox="0 0 24 24" fill-rule="evenodd" aria-hidden="true"><path fill="#131d26" d="${paths[0]}"/><path fill="${lootColor(item)}" d="${paths[1]}"/><path fill="#fff" opacity=".46" d="${paths[2]}"/></svg>`;
 }

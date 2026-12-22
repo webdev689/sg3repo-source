@@ -19,3 +19,5 @@ striped pressure seal to breach it.", came from ChatGPT's builds.
 - Environments will be entirely destroyable.
 - The wallet shows on the Commander tab alone. The Starfarer tab carries no wallet, and what a Starfarer carries shows
   in the field pack.
+
+Apply [[Utilities and Throwables Have Three Grades]] to consumable and throwable supplies.

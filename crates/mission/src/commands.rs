@@ -45,6 +45,14 @@ impl Run {
         if self.action == Action::Frag || command == Command::Use && self.stage.heavy_landed && self.live_frag() {
             return;
         }
+        if command == Command::Utility {
+            self.start_patch();
+            return;
+        }
+        // A patch in hand holds both hands until it is used or put away.
+        if self.patch.is_some() {
+            return;
+        }
         if command == Command::Use && self.use_here() {
             return;
         }

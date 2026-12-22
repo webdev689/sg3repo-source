@@ -47,6 +47,7 @@ pub mod support;
 pub mod tables;
 pub mod tick;
 pub mod traversal;
+pub mod utilities;
 
 pub use events::{Act, Command, Event, Held, Input};
 pub use parts::Options;

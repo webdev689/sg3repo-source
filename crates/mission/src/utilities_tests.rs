@@ -1,0 +1,236 @@
+use super::*;
+use crate::armory::Loadout;
+use crate::loot::Kind;
+use crate::tables::Gun;
+use crate::{Command, Options, Profile, Step};
+
+fn field(foundry: Gun) -> Run {
+    let mut file = Profile::new_file();
+    file.alias = "Marlow".into();
+    file.starter = Some(foundry);
+    file.armory = Loadout::new(foundry, 0, 0);
+    file.save = Step::Breach;
+    let mut run = Run::new(file, None, Options::default(), 41);
+    run.start(Step::Breach);
+    run.t = 1.;
+    run.pose(Action::Idle);
+    run
+}
+
+#[test]
+fn a_crate_fills_carried_firearms_even_when_wielding_ordnance() {
+    let mut run = field(Gun::Dorset);
+    run.shoot();
+    assert_eq!(run.rounds(Gun::Dorset), Some(35));
+    run.load(Gun::Jovian, 2);
+    run.load(Gun::Gatling, 17);
+    run.gun = Some(Gun::Gatling);
+    run.player.hp = 43.;
+    run.frags = 1;
+    let mut stock = 2;
+    let before = run.clone();
+    assert!(run.can_use_ammo_crate(stock));
+    assert!(!run.use_ammo_crate(&mut 0));
+    assert_eq!(run, before);
+    assert!(run.use_ammo_crate(&mut stock));
+    assert_eq!(stock, 1);
+    assert_eq!(run.rounds(Gun::Jovian), Some(Gun::Jovian.arms().mag));
+    assert_eq!(run.rounds(Gun::Dorset), Some(36));
+    assert!(run.state_json().contains(r#""reserve":564,"supplyShare":6000,"magazineShare":720"#));
+    assert_eq!(run.gun, Some(Gun::Gatling));
+    assert_eq!(run.rounds(Gun::Gatling), Some(17));
+    assert_eq!((run.frags, run.player.hp, run.ordnance), (1, 43., before.ordnance));
+    assert!(!run.use_ammo_crate(&mut stock));
+    assert_eq!(stock, 1);
+}
+
+#[test]
+fn an_orbital_delivery_during_use_preserves_the_crate_and_the_chamber() {
+    let mut run = field(Gun::Saturnian);
+    run.shoot();
+    let mut stock = 1;
+    assert!(run.can_use_ammo_crate(stock));
+    run.resupply_primary();
+    let supplied = run.clone();
+    assert!(!run.use_ammo_crate(&mut stock));
+    assert_eq!(stock, 1);
+    assert_eq!(run, supplied);
+    run.ammo.clear();
+    run.load(Gun::Gatling, 0);
+    assert!(!run.use_ammo_crate(&mut stock));
+    assert_eq!(run.ammo, [(Gun::Gatling, 0)]);
+}
+
+#[test]
+fn crimson_charge_is_restored_without_cooling_or_shortening_a_vent() {
+    let mut run = field(Gun::Crimson);
+    run.shoot();
+    run.t += 1.;
+    run.command(Command::Reload);
+    assert_eq!(run.action, Action::Reload);
+    let mut expected = run.clone();
+    expected.resupply_primary();
+    let mut stock = 1;
+    assert!(run.use_ammo_crate(&mut stock));
+    assert_eq!(run, expected);
+    assert_eq!(run.rounds(Gun::Crimson), Some(35));
+    assert_eq!(stock, 0);
+}
+
+#[test]
+fn a_confirmed_patch_only_spends_the_selected_field_grade_and_keeps_its_claim() {
+    for (tier, grade, amount) in [
+        (0, Medpatch::Common, 25.),
+        (1, Medpatch::Uncommon, 50.),
+        (2, Medpatch::Rare, 75.),
+        (3, Medpatch::Rare, 75.),
+        (4, Medpatch::Rare, 75.),
+    ] {
+        let mut run = field(Gun::Dorset);
+        run.player.hp = 10.;
+        run.player.lag = 10.;
+        run.profile.haul.bank.medkit = [3; 5];
+        assert!(run.profile.collect(5, Kind::Medkit, tier, 1));
+        assert!(run.can_use_medpatch(grade, false));
+        assert!(run.use_medpatch(grade, false));
+        assert_eq!(run.player.hp, 10. + amount);
+        assert_eq!(run.player.lag, run.player.hp);
+        assert_eq!((run.repair, run.amount), (run.t, Some(amount)));
+        let saved = run.saved.as_ref().unwrap();
+        assert_eq!(saved.haul.field.medkit, [0; 5]);
+        assert_eq!(saved.haul.bank.medkit, [3; 5]);
+        assert!(saved.claimed(5));
+        assert!(!run.use_medpatch(grade, false));
+    }
+}
+
+#[test]
+fn a_bionic_arm_only_blocks_the_patch_and_a_full_actor_never_spends_one() {
+    let mut run = field(Gun::Jovian);
+    run.player.hp = 91.75;
+    assert!(run.profile.collect(7, Kind::Medkit, 0, 2));
+    let before = run.clone();
+    assert!(!run.use_medpatch(Medpatch::Common, true));
+    assert!(!run.use_medpatch(Medpatch::Rare, false));
+    assert_eq!(run, before);
+    run.profile.steel = Some(true);
+    assert!(!run.use_medpatch(Medpatch::Common, false));
+    run.shoot();
+    assert!(run.use_ammo_crate(&mut 1));
+    run.profile.steel = None;
+    assert!(run.use_medpatch(Medpatch::Common, false));
+    assert_eq!((run.player.hp, run.amount), (100., Some(9.)));
+    assert!(!run.use_medpatch(Medpatch::Common, false));
+    assert_eq!(run.profile.haul.field.medkit[0], 1);
+}
+
+#[test]
+fn contact_must_be_continuous_and_cannot_transfer_between_machines() {
+    let actor = field(Gun::Jovian);
+    let mut tool = RepairTool::default();
+    let mut hp = 55.;
+    let vehicle = Mechanical::Vehicle(9);
+    let orbital = Mechanical::Ordnance(9);
+    for target in [vehicle, vehicle, orbital, orbital] {
+        assert!(!tool.tick(&actor, Some(Contact { target, hp: &mut hp, max_hp: 60. }), 2, 60.));
+    }
+    assert_eq!(hp, 55.);
+    assert!(tool.tick(&actor, Some(Contact { target: orbital, hp: &mut hp, max_hp: 60. }), 2, 60.));
+    assert_eq!(hp, 56.);
+    assert!(!tool.tick(&actor, None, 2, 60.));
+    assert_eq!(tool.ticks(), 0);
+    assert!(!tool.tick(&actor, Some(Contact { target: orbital, hp: &mut hp, max_hp: 60. }), 2, 60.));
+    assert_eq!(hp, 56.);
+}
+
+#[test]
+fn the_drill_caps_condition_and_stops_at_invalid_contacts() {
+    let actor = field(Gun::Jovian);
+    let mut tool = RepairTool::default();
+    let target = Mechanical::Vehicle(3);
+    let mut hp = 59.75;
+    assert!(tool.tick(&actor, Some(Contact { target, hp: &mut hp, max_hp: 60. }), 0, 60.));
+    assert_eq!(hp, 60.);
+    assert_eq!(tool.ticks(), 0);
+    for (mut hp, max_hp, rate) in [(60., 60., 10.), (0., 60., 7.), (6., f64::INFINITY, 1.), (6., 60., f64::NAN)] {
+        let before = hp;
+        assert!(!tool.tick(&actor, Some(Contact { target, hp: &mut hp, max_hp }), 0, rate));
+        assert_eq!(hp, before);
+    }
+}
+
+#[test]
+fn the_room_rechecks_the_actor_after_starting_a_use() {
+    let mut actor = field(Gun::Dorset);
+    actor.player.hp = 30.;
+    actor.shoot();
+    assert!(actor.profile.collect(9, Kind::Medkit, 0, 1));
+    let mut stock = 1;
+    assert!(actor.can_use_medpatch(Medpatch::Common, false));
+    assert!(actor.can_use_ammo_crate(stock));
+    for condition in 0..3 {
+        let mut blocked = actor.clone();
+        match condition {
+            0 => blocked.paused = true,
+            1 => blocked.dead = true,
+            _ => blocked.player.hp = 0.,
+        }
+        let before = blocked.clone();
+        assert!(!blocked.use_medpatch(Medpatch::Common, false));
+        assert!(!blocked.use_ammo_crate(&mut stock));
+        let mut hp = 9.;
+        let contact = Contact { target: Mechanical::Vehicle(1), hp: &mut hp, max_hp: 10. };
+        assert!(!RepairTool::default().tick(&blocked, Some(contact), 0, 60.));
+        assert_eq!(hp, 9.);
+        assert_eq!(stock, 1);
+        assert_eq!(blocked, before);
+    }
+}
+
+#[test]
+fn the_slot_raises_the_patch_that_fills_the_gap_and_heals_half_a_second_into_its_use() {
+    let held = crate::events::Held::default();
+    let mut run = field(Gun::Dorset);
+    run.profile.haul.field.medkit = [2, 1, 0, 0, 0];
+    run.player.hp = 80.;
+    run.command(Command::Utility);
+    assert_eq!(run.patch.map(|patch| patch.grade), Some(Medpatch::Common), "25% fills a 20 HP gap");
+    run.patch = None;
+    run.player.hp = 43.;
+    run.command(Command::Utility);
+    assert_eq!(run.patch.map(|patch| patch.grade), Some(Medpatch::Uncommon), "no patch fills 57 HP: the largest");
+    assert!(run.state_json().contains(r#""utility":{"held":true,"stock":3,"item":{"kind":"medkit","grade":1"#));
+    let rounds = run.rounds(Gun::Dorset);
+    let (mut ticks, mut before) = (0, run.player.hp);
+    while run.patch.is_some_and(|patch| !patch.healed) {
+        before = run.player.hp;
+        run.step_by(DT, &crate::events::Held { fire: true, ..held });
+        ticks += 1;
+    }
+    assert_eq!(run.rounds(Gun::Dorset), rounds, "the patch holds the hands: no shot");
+    assert_eq!(ticks, 63, "the enter clip, then USE_TICKS into the use");
+    assert_eq!(run.amount, Some(libm::ceil(min(50., 100. - before))), "half of maximum HP, capped at full");
+    assert!(run.player.hp > before);
+    assert_eq!(run.profile.haul.field.medkit, [2, 0, 0, 0, 0]);
+    assert!(run.state_json().contains(r#""utilityConfirmation":{"kind":"medkit""#));
+    while run.patch.is_some() {
+        run.step_by(DT, &held);
+    }
+    run.player.hp = 100.;
+    run.command(Command::Utility);
+    assert_eq!(run.patch, None, "a full soldier raises nothing");
+}
+
+#[test]
+fn a_patch_is_put_away_unspent_when_the_soldier_throws() {
+    let mut run = field(Gun::Dorset);
+    run.profile.haul.field.medkit = [1, 0, 0, 0, 0];
+    run.player.hp = 50.;
+    run.frags = 1;
+    run.command(Command::Utility);
+    assert!(run.patch.is_some());
+    run.pose(Action::Frag);
+    run.step_by(DT, &crate::events::Held::default());
+    assert_eq!(run.patch, None);
+    assert_eq!(run.profile.haul.field.medkit[0], 1);
+}

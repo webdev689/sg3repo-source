@@ -2,6 +2,7 @@
 import { itemFacts, type ItemFacts } from '../platform/itemFacts.ts';
 import { lootColor, lootIcon, lootTier } from '../platform/loot.ts';
 import type { Starfarer } from '../platform/starfarer.ts';
+import { medpatchCounts, supplyTier } from '../platform/supplyGrades.ts';
 import { fragArt } from './starfarerArt.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
 
@@ -20,7 +21,14 @@ export function carriedItem(
   grades?: readonly number[],
 ): ItemReading | undefined {
   const facts = itemFacts(id, tier);
-  return facts && { facts, count, ...(tier !== undefined && { tier }), ...(grades && { grades }) };
+  if (!facts) return;
+  if (facts.id !== 'medkit') return { facts, count, ...(tier !== undefined && { tier }) };
+  return {
+    facts,
+    count,
+    ...(tier !== undefined && { tier: supplyTier(tier) }),
+    ...(grades && { grades: medpatchCounts(grades) }),
+  };
 }
 
 export function portableItems(person: Starfarer, med: number, frags: number) {
@@ -49,7 +57,6 @@ export function itemArt(facts: ItemFacts, tier = 0) {
 }
 function gradeCounts(grades: readonly number[]) {
   return `<div class="siGrades">${grades
-    .slice(0, 5)
     .map(
       (n, tier) =>
         `<div style="--rarity:${lootColor({ kind: 'medkit', tier })}"><small>${lootTier(tier)}</small><b>${number(n)}</b></div>`,
