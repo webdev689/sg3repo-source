@@ -40,13 +40,13 @@ const rest = {
   ammo: {},
 } as const;
 
-test('actual jump inputs carry one uninterrupted clock through takeoff, contact and recovery', () => {
+test('actual jump inputs leave the deck at once and carry one clock through contact and recovery', () => {
   const wasm = new WebAssembly.Module(
     readFileSync(new URL('../../../../generated/wasm/mission.wasm', import.meta.url)),
   );
-  for (const [kind, frames, contact] of [
-    ['jump', 24, 51],
-    ['boost', 34, 78],
+  for (const [kind, frames] of [
+    ['jump', 24],
+    ['boost', 34],
   ] as const) {
     const room = missionFrom(wasm);
     room.make(
@@ -56,20 +56,30 @@ test('actual jump inputs carry one uninterrupted clock through takeoff, contact 
     );
     room.tick({ acts: ['begin'] });
     for (let n = 0; n < 180 && room.state()?.step === 'crossing'; n++) room.tick();
-    const snapshots = Array.from({ length: frames * 3 + 1 }, (_, tick) => {
+    const snapshots = Array.from({ length: 140 }, (_, tick) => {
       room.tick(tick === 0 || (kind === 'boost' && tick === 6) ? { acts: ['jump'] } : {});
       return room.state()!.p;
     });
+    assert.ok(snapshots[1]!.motion!.height > 0.1, 'the tick after the press is in the air');
+    const contact = snapshots.findIndex((player) => player.motion!.kind === 'ground');
+    const land = kind === 'jump' ? 17 : 26;
+    if (kind === 'jump') assert.equal(contact, 36);
     for (const [tick, player] of snapshots.entries()) {
       const m = player.motion!;
       const clip = tick < 6 ? 'jump' : kind;
       assert.equal(m.kind, tick < contact ? clip : 'ground');
       const frame = jumpFrame(m);
-      if (tick === frames * 3) {
+      const settled = tick - contact;
+      if (settled >= (frames - land) * 3) {
         assert.equal(frame, undefined);
         continue;
       }
-      assert.deepEqual(frame, { clip, index: Math.floor(tick / 3) });
+      // Both start at the cel that leaves the deck; a boost that falls past its track holds the last cel in the air.
+      const flown = 5 + Math.floor((tick - (clip === 'boost' ? 6 : 0)) / 3);
+      assert.deepEqual(frame, {
+        clip,
+        index: settled < 0 ? Math.min(flown, land - 1) : land + Math.floor(settled / 3),
+      });
       if (clip === 'jump') assert.equal(rackRow(clip, frame.index), 30 + frame.index);
       if (tick >= 6 && tick < contact) {
         const ahead = Math.min(12, contact - tick);
