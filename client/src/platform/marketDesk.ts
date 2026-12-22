@@ -100,7 +100,7 @@ export function marketDesk(
   if (!offer) throw Error('That item is not available here.');
   const item = offer.item;
   if (id === 'armory' && (item.kind !== 'weapon' || item.id !== crew.faction))
-    throw Error('A matching faction pledge is required.');
+    throw Error('Only crews pledged to this foundry can buy it.');
   if (!stackable(item) && offer.owned) throw Error('Already owned.');
   if (crew.credits < offer.price) throw Error('Not enough Credits.');
   const stores = (crew.market ??= {

@@ -468,7 +468,7 @@ export type Choice =
   | { readonly kind: 'retry' }
   /** Reopen the saved command bay after the return to Sol Court. */
   | { readonly kind: 'board' }
-  /** The end's Return to title. */
+  /** The end's Back to title. */
   | { readonly kind: 'finish' }
   | { readonly kind: 'skip' }
   /** A practice from the title: the throw drill, or the vault encounter. */

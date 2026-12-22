@@ -61,7 +61,7 @@ export function pauseBeacon(run: Paused): string {
     status +
     '</strong></div><div class="supplyBrief">Frags · ' +
     (run.drill ? 'Unlimited' : (run.frags || 0) + ' remaining') +
-    ' &nbsp; / &nbsp; Medical caches restore up to 40 health.</div>'
+    ' &nbsp; / &nbsp; Trauma kits restore up to 40 health.</div>'
   );
 }
 
@@ -313,10 +313,10 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
   return settingsPanel(sections, footer, note);
 }
 
-// Service tags are inspected from the pack, just like its other recovered items.
+// Team tags are inspected from the pack, just like its other recovered items.
 function tagDialog(run: Paused) {
   return `<dialog id="pTagsCard" aria-labelledby="pTagsTitle">
-   ${inspectionTitle('pTags', 'Service tags', symbol(1))}
+   ${inspectionTitle('pTags', 'Team tags', symbol(1))}
    <div class="pTagRecords">${line('Search team 04', stampMask(run.tags) + ' / 3')}${pauseDossier(run)}</div>
  </dialog>`;
 }

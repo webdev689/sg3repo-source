@@ -126,7 +126,7 @@ function breakerCall(run: MissionState, west: boolean, both: boolean) {
     return run.host?.some((enemy) => enemy.hp > 0)
       ? 'Power’s back. Clear the passage to the center.'
       : 'Power’s back. Take the center passage.';
-  if (west) return 'West is up. Go east. Vault the low rail.';
+  if (west) return 'West is up. Go east. Climb over the low rail.';
   return run.walls?.some((w) => w.kind === 'frag' && w.broken < 0)
     ? 'East is up. Head west. Frag the striped seal.'
     : 'East is up. The west seal’s open. Hit the breaker.';
@@ -256,7 +256,7 @@ export class OrbitDialogue {
       if (t >= note.born && t < note.end) line = note;
     } else if (step === 'boss') {
       if (note) {
-        line = note.text === 'There! The chest is open.' ? { ...note, text: 'Chest is open. Hit it now!' } : note;
+        line = note.text === 'There! The chest is open.' ? { ...note, text: 'Chest’s open. Hit it now!' } : note;
       }
     } else if (pair && (this.pending || this.active)) {
       if (this.pending && !run.paused) {
@@ -273,8 +273,7 @@ export class OrbitDialogue {
         line = this.active && t < this.active.end ? this.active : null;
       } else {
         this.active = null;
-        if (note?.who === 'Venn' && age < 6.5)
-          line = { ...note, text: 'Aim down the lane. Open Orbitals and choose Gatling to call it in.' };
+        if (note?.who === 'Venn' && age < 6.5) line = { ...note, text: 'Aim down the lane. Call in the Gatling.' };
       }
     } else if (step === 'inbound') {
       // Release is 0.66 s into the throw. The lock comes later.

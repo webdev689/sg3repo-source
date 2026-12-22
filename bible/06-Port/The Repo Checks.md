@@ -47,7 +47,7 @@ No Shores' own checks, run as `cargo xtask check` before anything merges
   `cargo xtask check` runs.
 - The migrations check, which names a migration by its timestamp: Stargrim keeps D1's numbered names
   (`0001_accounts.sql`), as `wrangler d1 migrations create` writes them.
-- The plain text and dialogue checks, which read the game's words through the words editor: they come with it.
+- The plain text and dialogue checks, which come as [[The Text Checks]].
 - The split of the tests over several runners, and the deploy and render workflows. The TypeScript steps come with
   [[The TypeScript Toolchain]].
 - No Shores' crate rules, which belong to its game crates.

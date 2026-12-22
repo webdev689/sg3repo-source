@@ -31,7 +31,7 @@ test('each envoy presents the correct ward, six portraits and the selected Starf
     assert.match(sheet, /id="sfCard"/);
     assert.ok(sheet.includes(person.name) && sheet.includes(person.birthplace));
     for (const trait of person.traits) assert.ok(sheet.includes(trait.name));
-    assert.match(sheet, /Inspection only/);
+    assert.match(sheet, /no foundry on file/);
     assert.doesNotMatch(sheet, /evJoin|evPin|evHire|evManifest|data-pay|pledge|aria-label="Health"/i);
     assert.equal(confirmation(board, person), '');
     assert.match(recruitmentLabel(desk, board), /Inspection only/);
@@ -56,7 +56,7 @@ test('the counter explains closed recruitment and shows payment options only for
   const full = applicants(data, { ...board, active: board.berths }, 0);
   assert.match(full, /No open berths/);
   assert.match(full, /id="evHire"[^>]*disabled/);
-  assert.match(applicants(data, { ...board, credits: 0 }, 0), /Insufficient Credits/);
+  assert.match(applicants(data, { ...board, credits: 0 }, 0), /Not enough Credits/);
   assert.doesNotMatch(applicants(data, { ...board, pledge: factions[1] }, 0), /id="ev(?:Join|Pin|Hire)"/);
   const payment = confirmation({ ...board, credits: 0, offers: 1, replacements: 1 }, person);
   assert.match(payment, /data-pay="credits" disabled/);

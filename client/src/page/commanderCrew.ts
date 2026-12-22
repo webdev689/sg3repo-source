@@ -35,12 +35,12 @@ export function syncCrew(
   const saved = checkCrew(open, commander);
   if (saved.error || saved.faction === faction) return saved;
   if (saved.faction)
-    return { faction: null, error: 'This crew already serves ' + saved.faction + '. Check the commander slot.' };
+    return { faction: null, error: 'This crew already serves ' + saved.faction + ': check the commander slot.' };
   try {
     const now = Date.now();
     const board = inspectRecruitBoard(open, commander, faction, now, service);
     if (board.pledge === faction) return { faction };
-    if (board.pledge) return { faction: null, error: 'The crew changed. Reopen this commander.' };
+    if (board.pledge) return { faction: null, error: 'The crew changed: reopen this commander.' };
     const action = { kind: 'pledge', revision: board.revision } as const;
     const enlisted = recruitDesk(open, commander, faction, now, action, service);
     return { faction: enlisted.pledge };

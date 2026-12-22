@@ -64,7 +64,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   still ask that way ([[Running the Checks]]).
 - **To tidy once ChatGPT's open work is in**: the old HUD layout in `arms/overlay.ts` and `scene/hud.ts`, and
   [[The Hollow Orbit's Parts]], which is long enough to split.
-- The plain text and dialogue checks come with the words editor, a pick of its own ([[The Repo Checks]]).
+- **The text laws are held by a check** ([[The Text Checks]], [[Every Line in the Game Keeps the Laws on Text]]).
+  [[Terms]] has no rows yet: which words win ("Mantle" or "Climb", "Frag" or "Fragmentation grenade") is the owner's.
+  The website, the launcher and the bot have not had the pass, and No Shores' words editor is a pick of its own.
 
 ## Not yet tried
 
@@ -86,6 +88,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
 - The retimed jump and Boost Pack, the captions and the deck's HUD: tried in that same browser only, and the Bulwark's
   earlier jump cue tested offline.
+- The reworded alerts over the Bulwark's fight and the envoys' new lines, in play.
 - A Medpatch raised from the slot in play, its film and its heal.
 - The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker, and
   finding the hatch and the west seal with no labels or HUD prompts ([[Breakables Use Visual Cues]]). The Flicker's

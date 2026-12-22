@@ -16,4 +16,4 @@ The owner set it for No Shores and brought it over ([[No Shores' Laws on Text Co
 
 ## How it is checked
 
-Review, at each pull request: each "Never say" is refused in every line a player reads.
+`tools/words/textLaws.test.ts` ([[Running the Checks]]) refuses each "Never say" in every line a player reads.

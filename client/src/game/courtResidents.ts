@@ -6,19 +6,47 @@ import { marketNames, marketFor, type MarketId } from '../platform/market.ts';
 import { marketStock } from './marketStock.ts';
 import type { Person } from '../gpu/raumData.ts';
 
-// The envoy looks down the alley from the old workshop counter.
-const directions = new Map([
-  ['envoy-0', 'Hear that double strike? Both presses are finally running again.'],
-  ['envoy-1', 'Hear those pumps on the way in? A high whistle means a seal’s about to go.'],
-  ['envoy-2', 'We keep the lamps over the seed trays lit all night. The night watch likes the company.'],
-  ['envoy-3', 'You can hear the tram from this watch post. Two more cars and my shift’s over.'],
+// What each envoy says at the desk. These stand in for the longer lines the scene's art carries.
+const envoys = new Map<string, readonly string[]>([
+  [
+    'envoy-0',
+    [
+      'There’s a fresh roster from the foundry floor. They keep the lights on here.',
+      'A crew that can change a hot lamp without darkening the next line.',
+      'Hear that double strike? Both presses are finally running again.',
+    ],
+  ],
+  [
+    'envoy-1',
+    [
+      'My crews can nurse a leaking line through a week of hard vacuum.',
+      'Between a pump and the wall. Ask them how much room a wrench needs.',
+      'Hear those pumps? A high whistle means a seal’s about to go.',
+    ],
+  ],
+  [
+    'envoy-2',
+    [
+      'We planted our first tray in orbit. Today I sent cuttings to market.',
+      'You can make a new pump. Lose the last shoot, and that plant’s gone.',
+      'We light the seed trays all night. The night watch likes the company.',
+    ],
+  ],
+  [
+    'envoy-3',
+    [
+      'Leave your weapon cold in the square, Commander. Anyone can join a watch crew.',
+      'You learn the sound of each carriage. Then you start hearing what’s different.',
+      'You hear the tram from this watch post. Two more cars and I’m off.',
+    ],
+  ],
 ]);
 
 const welcome: Record<RecruitFaction, string> = {
-  Crimson: 'I saw your colors from the press floor. Know what keeps that whole line running?',
+  Crimson: 'I saw your colors from the press floor. Know what keeps that line running?',
   Jovian: 'Welcome to the Exchange, Commander. Know where my crews spend most of their shifts?',
-  Saturnian: 'Our colors suit you, Commander. My crew would save the seed trays before the tools.',
-  Dorset: 'Your name’s on the watch bill, Commander. Ever wonder why we listen for the trams?',
+  Saturnian: 'Our colors suit you, Commander. My crew would save the seeds before the tools.',
+  Dorset: 'Your name’s on the watch bill, Commander. Ever wonder why we listen for trams?',
 };
 
 const calls: Record<MarketId, string> = {
@@ -37,7 +65,7 @@ export function counterLines(person: Person, timeMs: number, pledge?: RecruitFac
     const first =
       envoy === home
         ? welcome[pledge]
-        : `You can look through our files, Commander. Head to ${districts[home]!.name} when you’re ready to hire.`;
+        : `Look through our files, Commander. To hire, head to ${districts[home]!.name}.`;
     return [first, ...person.lines.slice(1)];
   }
   const id = marketFor(person.id);
@@ -47,7 +75,7 @@ export function counterLines(person: Person, timeMs: number, pledge?: RecruitFac
 
 /** Only the eight staffed counters and verified squad members can take an interaction. */
 export function canAddress(person: Person): boolean {
-  if (directions.has(person.id) || marketFor(person.id)) return true;
+  if (envoys.has(person.id) || marketFor(person.id)) return true;
   return (
     'soldier' in person &&
     typeof person.soldier === 'string' &&
@@ -58,8 +86,8 @@ export function canAddress(person: Person): boolean {
 
 /** The crowd keeps its individual voice seeds, animation tracks and incidental speech. */
 export function courtResident(person: Person): Person {
-  const closingLine = directions.get(person.id);
-  if (closingLine) return { ...person, lines: [...person.lines.slice(0, 2), closingLine] };
+  const desk = envoys.get(person.id);
+  if (desk) return { ...person, lines: [...desk] };
   const id = marketFor(person.id);
   if (id) return { ...person, role: marketNames[id], lines: [calls[id]] };
   if (canAddress(person)) return person;

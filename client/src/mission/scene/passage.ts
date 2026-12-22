@@ -335,7 +335,7 @@ export function passageHint(run: State, touch: boolean, pad: boolean) {
     const dx = w.x - run.p.x;
     if (Math.abs(dx) > 4.7 || Math.sin(run.p.yaw) * Math.sign(dx) < 0.37) continue;
     if (motion) return motion.kind === 'ground' ? 'Approach the yellow ledge' : '';
-    return lift + (w.kind === 'mantle' ? 'Mantle the yellow ledge' : 'Climb the yellow ledge');
+    return lift + (w.kind === 'mantle' ? 'Mantle the yellow rail' : 'Climb the yellow ledge');
   }
   return '';
 }

@@ -20,6 +20,8 @@ code:
   - .github/workflows/check.yml
   - .github/workflows/patch-notes.yml
   - tools/patch-notes/steNotes.ts
+  - tools/words/gameWords.ts
+  - tools/words/textLaws.ts
 ---
 # Running the Checks
 
@@ -94,6 +96,14 @@ title where they give none, against the rules of [[Patch Notes]] a machine can r
 length, semicolons, -ing verb forms, contractions and complex verbs). It runs the pull request's own script with a
 read-only token, the description and the title given it as data. `node tools/patch-notes/steNotes.ts <file>` checks a
 draft.
+
+## The game's words
+
+One of the TypeScript tests reads every line the game shows or says, and refuses one that breaks [[Plain Text]],
+[[Dialogue]] or [[Terms]] where a machine can tell. `node tools/words/textLaws.ts` lists each breach with its place, and
+`node tools/words/gameWords.ts <part of a path>` lists the lines themselves. It reads the client, the desktop app, the
+shared code, the accounts' replies and the rules; not the website, the launcher, the bot, or the lines inside the art.
+Two lines of the mission's own that no one hears are let pass, as the client says its own in their place.
 
 ## The repo checks
 
