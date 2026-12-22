@@ -160,3 +160,14 @@ test('an account Discord keeps takes a username with no password, and may set on
   assert.equal((await signIn('Mariner')).status, 200);
   assert.deepEqual([(await whose(token))['hasPassword'], (await whose(token))['asksPassword']], [true, true]);
 });
+
+test("a browser found signed in links no one's Discord to the account without its password, however it asks", async () => {
+  const { ask, guest, start, whose } = world();
+  const token = await guest();
+  await ask('POST', '/v1/register', { token, body: { username: 'Mariner', password: PASSWORD } });
+  for (const link of [true, false]) {
+    assert.equal((await start(token, { link })).status, 403, `link ${link}`);
+    assert.equal((await start(token, { link, password: PASSWORD })).status, 200, `link ${link}, shown`);
+  }
+  assert.equal(((await whose(token))['account'] as { discord: boolean }).discord, false);
+});

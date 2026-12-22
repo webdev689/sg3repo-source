@@ -71,15 +71,15 @@ async function taken(database: Db, key: string, answered: boolean, now: number):
   return row && row.expires_at > now ? row : null;
 }
 
-/** Starts a sign-in, or with `link` a link that never leaves the asking account for another. A link to an account
- *  with a password shows it, as Discord then opens that account. */
+/** Starts a sign-in, or with `link` a link that never leaves the asking account for another. Either may end with
+ *  Discord opening the asking account, so an account with a password shows it. */
 export async function startDiscord({ request, deps, now }: Asked, session: Session): Promise<Response> {
   if (!deps.discord) return refused(503, 'Discord sign-in is not set up yet: use a username for now.');
   const body = await bodyOf(request);
   const back = backTo(body?.['back'], request.headers.get('Origin'));
   if (back === null) return refused(400, "Not a page of the game: start from the game's own page.");
   const link = body?.['link'] === true;
-  if (link && !(await proven(deps.database, session, body['password'])))
+  if (!(await proven(deps.database, session, body?.['password'])))
     return refused(403, 'That is not your password: try again.');
   const [state, nonce] = [randomToken(), randomToken()];
   const ask = { nonce_hash: await hashOf(nonce), account_id: session.account, back, link: +link, discord_id: null };
