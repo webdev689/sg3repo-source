@@ -103,7 +103,7 @@ function opened(test: TestContext, load: () => Promise<ArrayBuffer>, arrives = (
     await settle();
   };
   const plays = () => painted.length > 0 && part('entry')['hidden'] === true && !part('front')['paused'];
-  return { player, begin, wait, plays, ended };
+  return { player, page, part, begin, wait, plays, ended };
 }
 
 const kept = { AudioContext: globalThis.AudioContext, requestAnimationFrame: globalThis.requestAnimationFrame };
@@ -161,4 +161,17 @@ test('a film whose download drops is asked for again; the game starts without it
   await never.begin();
   await never.wait(50);
   assert.deepEqual(never.ended, [false]);
+});
+
+test('a film refused because the player looked at another tab as it loaded plays as they come back', async (context) => {
+  const { player, page, part, begin, plays, ended } = opened(context, score);
+  const video = part('front') as { play: () => Promise<void>; paused: boolean };
+  const { play } = video;
+  video.play = () => (page.hidden ? Promise.reject(new Error('background media was paused')) : play());
+  page.hidden = true;
+  await begin();
+  assert.deepEqual(ended, [], 'the game does not start without its film');
+  page.hidden = false;
+  await (player as unknown as { show(): Promise<void> }).show();
+  assert.ok(plays());
 });

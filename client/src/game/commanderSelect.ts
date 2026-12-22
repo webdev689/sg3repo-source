@@ -43,6 +43,8 @@ export class CommanderSelect {
   /** The slot whose commander the run is: none once they are deleted, until the room is joined again. It is not the
    *  slot the room is asked for, which changes before the run does. */
   private runs: number | null = null;
+  /** The last delete asked, once it is answered or given up. */
+  private removed: Promise<void> = Promise.resolve();
   private readonly shell: Shell;
   private readonly out: ShellOut;
 
@@ -58,7 +60,12 @@ export class CommanderSelect {
   /** Opens the screen, asking what the slots keep. */
   open(): void {
     this.kept = null;
-    this.read(this.out.commanders.list(), 'reading', (kept) => (this.chosen = kept.last));
+    // A delete still on its way is waited for, or the slots would show who it is about to take.
+    this.read(
+      this.removed.then(() => this.out.commanders.list()),
+      'reading',
+      (kept) => (this.chosen = kept.last),
+    );
   }
 
   /** The room was joined, and the run made of the slot it was asked for. */
@@ -123,8 +130,13 @@ export class CommanderSelect {
 
   private remove(slot: number): void {
     if (!this.said(slot)) return;
-    this.read(this.out.commanders.remove(slot), 'deleting', () => {
+    const removing = this.out.commanders.remove(slot);
+    // Left before its answer, or never answered, it may still have deleted them: the run is theirs no more.
+    const forget = () => {
       if (slot === this.runs) this.runs = null;
+    };
+    this.removed = removing.then(forget, forget);
+    this.read(removing, 'deleting', () => {
       if (slot !== this.out.commanders.slot) return;
       // The room still holds the deleted commander's file: it is joined again, and the screen opens on what is left.
       // Until then nothing starts, or it would be the deleted commander's run.

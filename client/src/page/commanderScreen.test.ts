@@ -130,6 +130,19 @@ test('Delete held to its end is answered on the screen at once, by a Mac keyboar
   }
 });
 
+test("Delete let go where the page cannot hear it, in another window or under a Mac's Command, deletes no one", () => {
+  for (const leave of ['blur', 'Meta']) {
+    const { panel, chosen } = open();
+    panel.key({ type: 'keydown', key: 'Backspace' } as KeyboardEvent);
+    panel.frame(0, false, false);
+    if (leave === 'blur') panel.letGo();
+    else panel.key({ type: 'keydown', key: 'Meta', metaKey: true } as KeyboardEvent);
+    panel.frame(DELETE_MS, false, false);
+    panel.frame(DELETE_MS * 2, false, false);
+    assert.deepEqual(chosen, []);
+  }
+});
+
 test('Create is answered on the screen at once', () => {
   const { chosen, press, html } = open({ chosen: 1 });
   press('cmPlay');

@@ -41,9 +41,10 @@ commander ([[The Commander Slots]]).
 - **It always plays** ([[The Opening Film Always Plays]]). Begin starts the film from its first frame,
   where a machine asks for reduced motion too; Skip goes to the title.
 - **Nothing but the film holds the film up.** The score downloads as the page opens, ahead of the game's own sounds,
-  and the film as Begin shows. A film ready to play waits a second and a half for its score, then starts, and the score
-  joins it in its place; with no score, or a sound device that never answers, it plays silent. A film whose download
-  drops is asked for once more.
+  and the film as Begin shows. A film ready to play waits a second and a half for its score, then starts, and the
+  score joins it in its place; with no score, or a sound device that never answers, it plays silent. A film whose
+  download drops is asked for once more. One the browser refuses because the player is looking at another tab waits
+  for them to come back.
 - **Hidden, then shown.** A hidden page pauses the film and the score, and shown again resumes both at the clock's
   place.
 - **As loud as the game's music.** The score plays at 0.38 of its file, at the player's saved volume and music
