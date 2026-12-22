@@ -49,6 +49,7 @@ steps 1 and 3; read and rewrite the hand-off all the same.
 
 - `cargo xtask check`: the check CI runs, both languages. `cargo xtask repo`: only the repo checks.
 - `cargo xtask shaders`: every shader the client compiles, validated as WGSL; a step of `cargo xtask check`.
+- `npm run crawl`: whether any scene's pixels crawl as the eye moves; a step of `cargo xtask check`.
 - `cargo xtask schema`: the messages' code into `generated/`, which the protocol crate needs before any other cargo
   build; after a clone, and whenever a schema or the rules change. `cargo xtask wasm`: the WebAssembly.
 - `npm run dev`: the client in a browser with WebGPU, after `npm ci` once and the generated code (`cargo xtask schema`

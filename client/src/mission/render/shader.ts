@@ -6,6 +6,7 @@
 // is narrowed by `zoomX` and `zoomY` (`zoom` in `geometry.ts`), and the sky's rays widened to match; both are 1 at
 // 16∶9.
 import { LUNAR_SKY } from '../../gpu/celestial.ts';
+import { SURFACE } from '../../gpu/surface.ts';
 import { RAUM_LIGHTING, RAUM_SKY, WRECK_LIGHTING } from './lighting.ts';
 
 /** The floats of the shader's `Frame`, as WGSL lays it out for a uniform. */
@@ -35,7 +36,7 @@ export const AT = {
 /** The world's shader: the sky's full-screen triangle (`sky_corner`), every other vertex (`world_vertex`) and every
  *  pixel (`world_fragment`). */
 export const WORLD_SHADER = /* wgsl */ `
-${LUNAR_SKY}
+${LUNAR_SKY}${SURFACE}
 struct Frame {
   eye: vec3f, scale: f32,
   R: vec3f, farZ: f32,
@@ -49,8 +50,7 @@ struct Frame {
 }
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(1) @binding(0) var tex: texture_2d<f32>;
-@group(1) @binding(1) var nearest: sampler;
-@group(1) @binding(2) var blended: sampler;
+@group(1) @binding(1) var blended: sampler;
 override mode: i32;
 
 struct Varyings {
@@ -93,7 +93,10 @@ fn hash(p: vec2f) -> f32 { var p3=fract(p.xyx*vec3f(.1031,.103,.0973));p3+=dot(p
 fn cloud(p: vec2f) -> f32 { let a=floor(p); var f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(a),hash(a+vec2f(1.,0.)),f.x),mix(hash(a+vec2f(0.,1.)),hash(a+1.),f.x),f.y); }
 fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
 
-@fragment fn world_fragment(at: Varyings) -> @location(0) vec4f {
+struct Lit { @location(0) color: vec4f, @builtin(sample_mask) covered: u32 }
+const WHOLE: u32 = 15u;
+
+@fragment fn world_fragment(at: Varyings) -> Lit {
  let eye=frame.eye; let R=frame.R; let U=frame.U; let F=frame.F; let haze=frame.haze; let zenith=frame.zenith;
  let flashPoint=frame.flashPoint; let flashTint=frame.flashTint; let flashRange=frame.flashRange;
  let skyTime=frame.skyTime; let farZ=frame.farZ; let scale=frame.scale; let day=frame.day; let vault=frame.vault;
@@ -103,6 +106,7 @@ fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
  if(mode==4){
   let f=(uv*2.-1.)*vec2f(1.77778,1.)/scale/vec2f(frame.zoomX,frame.zoomY);
   let ray=normalize(F+R*f.x+U*f.y);
+  let rayStep=fwidth(ray);raySpan=max(rayStep.x,max(rayStep.y,rayStep.z));
   var c=mix(haze,zenith,smoothstep(-.055,.78,ray.y));
   if(day>.5){
    let u=ray.xz/max(.065,ray.y+.08)*vec2f(1.75,3.);
@@ -113,22 +117,16 @@ fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
    ${RAUM_SKY}
   }
   let fragCoord=vec2f(at.position.x,frame.height-at.position.y);
-  return vec4f(c+(hash(fragCoord)-.5)*.022,1.);
+  return Lit(vec4f(c+(hash(fragCoord)-.5)*.022,1.),WHOLE);
  }
  let dist=length(world-eye);
  let a=min(1.,dist/farZ); var fog=smoothstep(.015,1.,a)*.9+.1*a;
- if(mode==5){let l=length(uv-.5)*2.;let e=pow(max(0.,1.-l),3.);return vec4f(pigment*e*(1.-fog),1.);}
- var col=pigment;
+ if(mode==5){let l=length(uv-.5)*2.;let e=pow(max(0.,1.-l),3.);return Lit(vec4f(pigment*e*(1.-fog),1.),WHOLE);}
+ var col=pigment;var covered=WHOLE;
  if(mode>0){
-  // The cut-out is the picture's own pixel. The colour, stored premultiplied, is the average of the picture's pixels
-  // under the screen's, read in up to eight steps along its longer side: a floor seen edgewise keeps its lines.
-  let shape=textureSampleLevel(tex,nearest,uv,0.).a;
-  let size=vec2f(textureDimensions(tex));let across=dpdx(uv);let down=dpdy(uv);
-  let along=select(down,across,length(across*size)>length(down*size));
-  let steps=clamp(ceil(length(along*size)/max(min(length(across*size),length(down*size)),1.)),1.,8.);
-  var t=vec4f(0.);
-  for(var i=0.;i<steps;i+=1.){t+=textureSampleGrad(tex,blended,uv+along*((i+.5)/steps-.5),along/steps,along/steps);}
-  if(shape<.43){discard;}col=t.rgb/max(t.a,.001);
+  let ink=surfaceAt(tex,blended,uv,dpdx(uv),dpdy(uv),vec4f(0.,0.,vec2f(textureDimensions(tex))));
+  covered=cutout(ink.a);
+  if(covered==0u){discard;}col=ink.rgb/ink.a;
   if(mode==6){col*=pigment;}
  }else{
   let cells=select(35.,20.,day>.5);let q=floor(world*cells);let grain=hash(q.xy+q.z*vec2f(3.47,7.1));
@@ -152,6 +150,6 @@ fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
    col+=vec3f(.28,.031,.012)*halo*emit*w*(.48+surge);
   }
  }
- return vec4f(col,1.);
+ return Lit(vec4f(col,1.),covered);
 }
 `;

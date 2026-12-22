@@ -46,11 +46,13 @@ test('the console and bridge share one world atlas and bind only a completed gla
       return {};
     },
     createRenderPipelineAsync: () => Promise.resolve({ getBindGroupLayout() {} }),
-    createTexture: ({ size, format, usage }: { size: number[]; format: GPUTextureFormat; usage: number }) => ({
+    createTexture: ({ size, format, usage, mipLevelCount = 1 }: GPUTextureDescriptor & { size: number[] }) => ({
       width: size[0],
       height: size[1],
+      depthOrArrayLayers: 1,
       format,
       usage,
+      mipLevelCount,
       createView(this: GPUTexture) {
         return this;
       },
@@ -68,6 +70,7 @@ test('the console and bridge share one world atlas and bind only a completed gla
     queue: {
       copyExternalImageToTexture() {},
       submit() {},
+      writeTexture() {},
       writeBuffer(_buffer: GPUBuffer, _offset: number, data: Float32Array) {
         if (data.length === 80) panels.push([...data.subarray(20, 24)]);
       },

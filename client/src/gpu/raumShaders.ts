@@ -1,5 +1,6 @@
 import { RAUM_SKY } from './raumSky.ts';
 import { TRANSMIT } from './passage.ts';
+import { SLOTS, SURFACE } from './surface.ts';
 const CAMERA = /* wgsl */ `
 struct Camera {
  eye:vec4f, right:vec4f, up:vec4f, front:vec4f, fx:vec4f,
@@ -20,22 +21,25 @@ fn sunPos(p:vec3f)->vec4f {
 }
 @vertex fn fromSun(@location(0) v:vec3f)->@builtin(position) vec4f{return sunPos(v);}
 `;
-export const RAUM_SCENE = /* wgsl */ `${CAMERA}${SUN}
+export const RAUM_SCENE = /* wgsl */ `${CAMERA}${SUN}${SURFACE}${SLOTS}
 @group(0) @binding(1) var<storage,read> transforms:array<mat4x4f>;
 @group(0) @binding(2) var atlas:texture_2d<f32>;
 @group(0) @binding(3) var actors:texture_2d<f32>;
 @group(0) @binding(4) var tiles:texture_2d<f32>;
-@group(0) @binding(5) var nearest:sampler;
+@group(0) @binding(5) var blended:sampler;
 @group(0) @binding(6) var shade:texture_depth_2d;
 @group(0) @binding(7) var comparison:sampler_comparison;
 @group(0) @binding(8) var figure:texture_2d_array<f32>;
 @group(0) @binding(9) var noises:texture_2d_array<f32>;
-@group(0) @binding(10) var blended:sampler;
+@group(0) @binding(10) var wrapped:sampler;
+@group(0) @binding(11) var decals:texture_2d<u32>;
+@group(0) @binding(12) var plates:texture_2d<u32>;
 struct Surface {
  @builtin(position) pos:vec4f,
- @location(0) p:vec3f, @location(1) n:vec3f, @location(2) rgb:vec3f, @location(3) uv:vec2f,
+ @location(0) p:vec3f, @location(1) n:vec3f, @location(2) rgb:vec3f, @location(3) @interpolate(perspective,centroid) uv:vec2f,
  @location(4) @interpolate(flat) kind:i32,
  @location(5) skin:vec4f,
+ @location(6) @interpolate(flat) strip:vec2f,
 }
 @vertex fn place(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) rgb:vec3f,@location(3) uv:vec2f,@location(4) kind:f32,@builtin(instance_index) id:u32)->Surface{
  let model=transforms[id];
@@ -43,7 +47,10 @@ struct Surface {
  let v=world-u.eye.xyz;
  let z=dot(v,u.front.xyz);
  let xy=vec2f(dot(v,u.right.xyz)/u.right.w,dot(v,u.up.xyz))/u.up.w;
- return Surface(vec4f(xy,.09,z),world,(model*vec4f(n,0.)).xyz,rgb,uv,i32(kind),vec4f(p,select(0.,1.,id>0u&&u.eye.w>=21.&&u.eye.w<29.)));
+ // Where two faces lie in one plane the brighter wins, and lamps and signs before either: a trim on its wall. Left
+ // equal, rounding picks one at each small step of the eye, and the whole face flickers between the two.
+ let above=select(0.,dot(rgb,vec3f(.3,.59,.11))+f32(kind>10.),kind<14.);
+ return Surface(vec4f(xy,.09*(1.+2e-4*above),z),world,(model*vec4f(n,0.)).xyz,rgb,uv,i32(kind),vec4f(p,select(0.,1.,id>0u&&u.eye.w>=21.&&u.eye.w<29.)),rgb.yz);
 }
 fn sunVis(p:vec3f)->f32{
  let q=sunPos(p);
@@ -52,7 +59,7 @@ fn sunVis(p:vec3f)->f32{
 }
 // The ground contact tile is baked in the old plaza coordinates. Undo the rigid
 // turn from districtAlley.ts inside each hall, leaving the vacated floor clean.
-fn courtContact(p:vec3f)->f32{
+fn courtContact(p:vec3f,step:vec2f)->f32{
  let loc=abs(p.xz);
  var original=p.xz;
  if(loc.y<26.&&loc.x<26.){
@@ -61,17 +68,25 @@ fn courtContact(p:vec3f)->f32{
   original=sign(p.xz)*vec2f(loc.y-47.6,28.5-loc.x);
  }else{return 1.;}
  let placeUV=(vec2f(2.)+original/54.+.5)/vec2f(4.,5.);
- return mix(textureSampleLevel(tiles,nearest,placeUV,0.).r,1.,smoothstep(-.01,1.8,p.y));
+ let size=vec2f(textureDimensions(tiles));
+ let at=crispAt(placeUV*size,step*size/vec2f(4.,5.)/54.)/size;
+ return mix(textureSampleLevel(tiles,blended,at,0.).r,1.,smoothstep(-.01,1.8,p.y));
 }
 fn cellCode(at:vec2f)->f32{
  var h=fract(vec3f(at.xyx)*vec3f(.12161,.1631,.10614));
  h+=dot(h,h.yzx+17.53);
  return fract((h.x+h.y)*h.z);
 }
+// The samples of the pixel that the surface covers: fewer at a cut-out's edge.
+var<private> covered:u32;
+fn cut(alpha:f32){covered=cutout(alpha);if(covered==0u){discard;}}
+const FIGURE=vec4f(0.,0.,48.,64.);
+// A resident's strip on the crowd's sheet, which has no gaps between: its left and top, then its last column and row.
+fn stripAt(strip:vec2f)->vec4f{let at=floor(strip/4096.);return vec4f(at,strip-at*4096.+1.);}
 // Keep this cutout in object space. Its fragments, glints and cast shadow follow the same scan.
-fn assembleBody(uv:vec2f,shadow:bool)->vec4f{
- let pixel=textureSampleLevel(figure,nearest,uv,0,0.);
- if(pixel.a<.43){discard;}
+fn assembleBody(ink:vec4f,uv:vec2f,shadow:bool)->vec4f{
+ cut(ink.a);
+ let pixel=ink.rgb/ink.a;
  let phase=u.fx.z;
  let energy=u.fx.w;
  let steady=u.fx.x;
@@ -89,15 +104,15 @@ fn assembleBody(uv:vec2f,shadow:bool)->vec4f{
    return vec4f(cyan*(.32+scan*.4)*energy,1.);
  }
  let texel=1./vec2f(textureDimensions(figure));
- let left=textureSampleLevel(figure,nearest,uv-vec2f(texel.x,0.),0,0.).a;
- let top=textureSampleLevel(figure,nearest,uv-vec2f(0.,texel.y),0,0.).a;
- let side=textureSampleLevel(figure,nearest,uv+vec2f(texel.x,0.),0,0.).a;
+ let left=textureSampleLevel(figure,blended,uv-vec2f(texel.x,0.),0,0.).a;
+ let top=textureSampleLevel(figure,blended,uv-vec2f(0.,texel.y),0,0.).a;
+ let side=textureSampleLevel(figure,blended,uv+vec2f(texel.x,0.),0,0.).a;
  let rim=clamp(1.-min(min(left,top),side),0.,1.);
- let lit=pixel.rgb*(vec3f(1.10,1.06,1.03)+vec3f(.02,.12,.19)*energy);
+ let lit=pixel*(vec3f(1.10,1.06,1.03)+vec3f(.02,.12,.19)*energy);
  let seam=mix(cyan,vec3f(.84,1.,1.),smoothstep(.76,.94,trace));
  let shell=cyan*(rim*.62+scan*.12+dotMask*.09)*energy;
  let reconstruction=seam*(trace*1.37+exp(-abs(d)*78.)*.42)*energy;
- let solid=mix(pixel.rgb,lit+rim*vec3f(.15,.10,.05),energy);
+ let solid=mix(pixel,lit+rim*vec3f(.15,.10,.05),energy);
  return vec4f(solid+(shell+reconstruction)*(1.-.78*steady),1.);
 }
 // A ring at radius at, its falloff sharp, no thinner than span (the radius a screen pixel spans): farther off it
@@ -106,41 +121,57 @@ fn ring(r:f32,at:f32,sharp:f32,span:f32)->f32{
  let width=max(1./sharp,span);
  return exp(-abs(r-at)/width)/(sharp*width);
 }
+// The part of a turn, 0 to 1, past at, its two edges blended over span.
+fn sector(turn:f32,at:f32,span:f32)->f32{
+ let width=max(span,1e-4);
+ return max(saturate((turn-at)/width+.5)*saturate((1.-turn)/width+.5),saturate(.5-turn/width));
+}
 fn transmatPad(uv:vec2f,t:f32,span:f32)->vec3f{
  let r=length(uv);
  let a=atan2(uv.y,uv.x);
  let energy=u.fx.w;
  let motion=t*(1.-u.fx.x);
- let grid=step(.18,fract(a*1.91-motion*.17));
+ let soft=span/max(r,.01);
+ let grid=sector(fract(a*1.91-motion*.17),.18,1.91*soft);
  // Ticks narrower than a pixel show their mean.
- let ticks=mix(step(.61,fract(a*11.459+motion*.37)),.39,smoothstep(.5,1.,span*11.459/max(r,.01)));
+ let ticks=mix(sector(fract(a*11.459+motion*.37),.61,11.459*soft),.39,smoothstep(.5,1.,11.459*soft));
  let outer=ring(r,.706,164.,span)*(.10+.58*grid);
  let inner=ring(r,.528,158.,span)*(.27+.71*ticks);
  let core=ring(r,.465,252.,span)+.31*ring(r,.48,45.,span);
- let sectors=step(.5,cos(4.*a))*.3*ring(r,.62,124.,span);
+ let sectors=saturate((cos(4.*a)-.5)/max(4.*soft,1e-4)+.5)*.3*ring(r,.62,124.,span);
  let ripple=exp(-abs(r-(.30+.61*u.fx.z))*28.);
  return vec3f(.26,.9,1.)*energy*(outer+inner+core+sectors+.29*ripple);
 }
-@fragment fn colour(a:Surface)->@location(0) vec4f{
+struct Lit { @location(0) colour:vec4f, @builtin(sample_mask) covered:u32 }
+@fragment fn colour(a:Surface)->Lit{covered=15u;let lit=surface(a);return Lit(lit,covered);}
+fn surface(a:Surface)->vec4f{
  let t=u.eye.w;
  let night=u.front.w;
- // Civilian faces share all resident lighting and cutouts.
- let mat=select(a.kind,14,a.kind==35);
+ let mat=a.kind;
  let p=a.p;
- // A partly covered MSAA pixel can have its centre outside this strip.
- // Clamp to its edge rows so the atlas gutter cannot cut across a face.
- var st=a.uv;
- if(mat==14||mat==18){st.y=clamp(st.y,a.rgb.g,a.rgb.b);}
+ let st=a.uv;
  // Read here, where every pixel of the quad still runs: a branch below may leave its neighbours out.
  let across=dpdx(st);
  let down=dpdy(st);
  let span=fwidth(length(st));
+ let step=fwidth(p.xz);
  var base=a.rgb;
  let delta=u.eye.xyz-p;
  let distance=length(delta);
  let v=delta/max(.001,distance);
  let n=select(-a.n,a.n,dot(a.n,v)>0.);
- if(mat==25||mat==26){return assembleBody(st,mat==26);}
+ // What the surface shows of its sheet: a commander, a resident, a decal or plant, or a hull plate.
+ var ink=vec4f(1.);
+ if(mat==25||mat==26||mat==33||mat==34){
+  ink=layerAt(figure,blended,select(i32(round(a.rgb.r)),0,mat<33),st,across,down,FIGURE);
+ }else if(mat==14||mat==18){
+  ink=surfaceAt(actors,blended,st,across,down,stripAt(a.strip));
+ }else if(mat==12||mat==13||mat==17||mat==23||mat==24){
+  ink=surfaceAt(atlas,blended,st,across,down,slotAt(decals,atlas,st));
+ }else if(mat==21||mat==22){
+  ink=surfaceAt(tiles,blended,st,across,down,slotAt(plates,tiles,st));
+ }
+ if(mat==25||mat==26){return assembleBody(ink,st,mat==26);}
  if(mat==27){return vec4f(transmatPad(st,t,span),1.);}
  if(mat==28){
   let band=pow(max(0.,1.-abs(st.x)),2.)*(1.-smoothstep(-.89,1.,st.y));
@@ -173,40 +204,25 @@ fn transmatPad(uv:vec2f,t:f32,span:f32)->vec3f{
  if(mat==16){let pulse=max(0.,1.-length(st)); return vec4f(base*pulse*pulse*pulse,1.);}
  if(mat==15){let s=max(0.,1.-dot(st,st));return vec4f(.045,.026,.063,s*base.r);}
  if(mat==18||mat==24||mat==34){
-  var ink:f32;
-  if(mat==34){ink=textureSampleLevel(figure,nearest,st,i32(round(base.r)),0.).a;}
-  else if(mat==24){ink=textureSampleLevel(atlas,nearest,st,0.).a;}
-  else{ink=textureSampleLevel(actors,nearest,st,0.).a;}
-  return vec4f(.06,.04,.115,ink*.29*sunVis(p+vec3f(0.,.05,0.))*(1.-.8*night));
+  return vec4f(.06,.04,.115,ink.a*.29*sunVis(p+vec3f(0.,.05,0.))*(1.-.8*night));
  }
  if(mat==20){return vec4f(base*smoothstep(.0,.43,1.-length(st)),1.);}
  if(mat==21 || mat==22){
-  let paint=textureSampleLevel(tiles,nearest,st,0.);
-  if(paint.a<.48){discard;}
+  cut(ink.a);
   let rim=pow(1.-clamp(dot(v,n),0.,1.),2.);
   let reflection=vec3f(.24,.61,.86)*rim*(.16+.34*max(0.,n.y));
-  return vec4f(paint.rgb*base*select(1.36,2.14,mat==22)+reflection+vec3f(.07,.035,.019)*max(0.,dot(n,keyLight)),1.);
+  return vec4f(ink.rgb/ink.a*base*select(1.36,2.14,mat==22)+reflection+vec3f(.07,.035,.019)*max(0.,dot(n,keyLight)),1.);
  }
  if(mat<10){
-  let noise=textureSampleGrad(noises,blended,st,mat,across,down).r;
+  let size=vec2f(textureDimensions(noises));
+  let grain=crispAt(st*size,(abs(across)+abs(down))*size)/size;
+  let noise=textureSampleGrad(noises,wrapped,grain,mat,across,down).r;
   base*=1.+(noise*2.-1.)*select(.86,.48,mat==2||mat==4)*(1.-smoothstep(47.,124.,distance));
- }else if(mat==33){
-  let tex=textureSampleLevel(figure,nearest,st,i32(round(base.r)),0.);
-  if(tex.a<.46){discard;}
-  base=tex.rgb;
- }else if(mat==12||mat==13||mat==14||mat==17||mat==23){
-  var tex=textureSampleLevel(atlas,nearest,st,0.);
-  if(mat==14){
-   base=vec3f(a.rgb.r);
-   tex=textureSampleLevel(actors,nearest,st,0.);
-   // The resident sheet reserves this ink for eyes. Use the same face's
-   // skin immediately above it, including when the head turns or nods.
-   if(a.kind==35 && all(round(tex.rgb*255.)==vec3f(56.,37.,39.))){
-    let pixel=vec2i(st*vec2f(textureDimensions(actors)));
-    tex=vec4f(textureLoad(actors,pixel-vec2i(0,1),0).rgb,tex.a);
-   }
-  }
-  if(tex.a<.46){discard;}base*=tex.rgb;
+ }else if(mat==12||mat==13||mat==14||mat==17||mat==23||mat==33){
+  cut(ink.a);
+  // A resident's colour carries its light in red alone, and a commander's the layer it is on.
+  if(mat==14){base=vec3f(a.rgb.r);}else if(mat==33){base=vec3f(1.);}
+  base*=ink.rgb/ink.a;
   if(mat==17){return vec4f(mix(base,vec3f(.62,.51,.6),.29),1.);}
  }
  var col=base;
@@ -217,7 +233,7 @@ fn transmatPad(uv:vec2f,t:f32,span:f32)->vec3f{
   }
  }else{
   var occlusion=1.;
-  if(p.y<1.8){occlusion=courtContact(p);}
+  if(p.y<1.8){occlusion=courtContact(p,step);}
   let vis=sunVis(p+n*.038);
   var incidence=max(dot(n,keyLight),0.);
   let skyFill=clamp(.56+.44*n.y,.0,1.);
@@ -300,6 +316,7 @@ ${TRANSMIT}
 @fragment fn backdrop(a:Plane)->@location(0) vec4f{
  let q=(a.uv*2.-1.)*vec2f(u.right.w,-1.)*u.up.w;
  let ray=normalize(u.front.xyz+u.right.xyz*q.x+u.up.xyz*q.y);
+ raySpan=length(dpdy(ray));
  return vec4f(sky(ray,a.uv),1.);
 }
 @fragment fn composite(a:Plane)->@location(0) vec4f{
@@ -337,4 +354,18 @@ ${TRANSMIT}
    col=mix(col,vec3f(.008,.017,.027),mix(iris,u.origin.w,u.fx.x));
  }
  return vec4f(transmit(col,a.uv,u.fx.y,u.fx.x,u.right.w),1.);
+}`;
+
+/** The crowd's sheet as it is drawn. It reserves one ink for the residents' eyes, which take the face's skin
+ *  immediately above them. */
+export const CROWD = /* wgsl */ `
+@group(0) @binding(0) var sheet:texture_2d<f32>;
+@vertex fn cover(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{
+ return vec4f(f32((i<<1u)&2u)*2.-1.,f32(i&2u)*2.-1.,0.,1.);
+}
+@fragment fn faces(@builtin(position) p:vec4f)->@location(0) vec4f{
+ let at=vec2i(p.xy);
+ let ink=textureLoad(sheet,at,0);
+ let eye=all(round(ink.rgb*255.)==vec3f(56.,37.,39.));
+ return vec4f(select(ink.rgb,textureLoad(sheet,at-vec2i(0,1),0).rgb,eye),ink.a);
 }`;

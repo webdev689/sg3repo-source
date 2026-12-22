@@ -1,8 +1,10 @@
 // The Keel's deck viewer (`gpuRenderer` in The Hollow Orbit's `assets/keel.js`), in WebGPU. Materials and the light
-// bake are both stored in sRGB: no atlas filtering, mipmaps, automatic colour conversion or face culling. Each frame
-// draws the scene into a colour and a light target with depth, takes the light to quarter resolution, blurs it both
+// bake are both stored in sRGB: no automatic colour conversion or face culling. Each frame draws the scene into a
+// colour and a light target with depth, four samples a pixel, takes the light to quarter resolution, blurs it both
 // ways and composites the two into the texture it is given.
 import { prepareBridge } from '../../gpu/bridge.ts';
+import { mipmapper } from '../../gpu/mipmaps.ts';
+import { SAMPLES, slotsOf } from '../../gpu/surface.ts';
 import type { Slot } from './pixels.ts';
 import { BUFFER_USAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { unstamped } from '../../gpu/gpuTimer.ts';
@@ -15,6 +17,8 @@ export interface Ship {
   groups: readonly Group[];
   buffer: ArrayBuffer;
   texture: ImageData;
+  /** Where each tile of the atlas sits, each two pixels clear of the next. */
+  atlas: { readonly tiles: Readonly<Record<string, Slot>> };
   /** The livery's paint, red, green and blue from 0 to 1. */
   paint: readonly number[];
   /** Changed material slots, including the two-pixel gutter. Consumed on upload. */
@@ -36,6 +40,9 @@ interface Held {
 interface Targets {
   width: number;
   height: number;
+  /** The colour, the light and the depth at each sample, the first two resolved into `full` and `lights`. */
+  samples: GPUTexture;
+  glints: GPUTexture;
   full: GPUTexture;
   lights: GPUTexture;
   depth: GPUTexture;
@@ -48,6 +55,8 @@ interface Targets {
 }
 
 const COLOUR = 'rgba8unorm';
+/** The atlas and its smaller copies: a tile's gutter keeps its pixels apart from the next one's this far down. */
+const COPIES = 3;
 /** Bytes of the scene shader's `View`. */
 const VIEW_BYTES = 80;
 
@@ -68,28 +77,31 @@ export async function gpuRenderer(
   const reduce = device.createShaderModule({ code: KEEL_REDUCE });
   const gaussian = device.createShaderModule({ code: KEEL_BLUR });
   const composite = device.createShaderModule({ code: KEEL_COMPOSITE });
-  const [scenePass, down, blur, finish, bridge] = await Promise.all([
+  const [scenePass, down, blur, finish, bridge, mipmaps] = await Promise.all([
     device.createRenderPipelineAsync({
       layout: 'auto',
       vertex: { module: surface, entryPoint: 'place', buffers: [VERTEX] },
       fragment: { module: surface, entryPoint: 'surface', targets: [{ format: COLOUR }, { format: COLOUR }] },
       primitive: { topology: 'triangle-list', cullMode: 'none' },
       depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' },
+      multisample: { count: SAMPLES },
     }),
     covered(reduce, 'reduce', COLOUR),
     covered(gaussian, 'blur', COLOUR),
     covered(composite, 'finish', format),
     prepareBridge(device, COLOUR, pane),
+    mipmapper(device, COLOUR),
   ]);
-  const nearest = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest' });
   const filtered = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+  const blended = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
   const uniform = (size: number) =>
     device.createBuffer({ size, usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination });
   const [plainView, acrossStep, downStep] = [uniform(VIEW_BYTES), uniform(8), uniform(8)];
-  const texture = (width: number, height: number, fmt: GPUTextureFormat = COLOUR) =>
+  const texture = (width: number, height: number, fmt: GPUTextureFormat = COLOUR, sampleCount = 1) =>
     device.createTexture({
       size: { width, height },
       format: fmt,
+      sampleCount,
       usage: TEXTURE_USAGE.renderAttachment | TEXTURE_USAGE.textureBinding,
     });
   const bind = (pipeline: GPURenderPipeline, ...resources: GPUBindingResource[]) =>
@@ -111,41 +123,56 @@ export async function gpuRenderer(
       const atlas = device.createTexture({
         size: { width, height },
         format: COLOUR,
-        usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.copyDestination,
+        mipLevelCount: COPIES,
+        usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.copyDestination | TEXTURE_USAGE.renderAttachment,
       });
-      const plain = bind(scenePass, { buffer: plainView }, atlas.createView(), nearest);
+      const tiles = Object.values(scene.atlas.tiles).map(({ x, y, w, h }) => [x, y, x + w, y + h] as const);
+      const slots = slotsOf(device, width, height, tiles).createView();
+      const plain = bind(scenePass, { buffer: plainView }, atlas.createView(), blended, slots);
       item = { vbo, atlas, image: scene.texture, plain };
       cache.set(scene.buffer, item);
-      upload(item.atlas, scene.texture);
+      upload(item.atlas, [{ x: 0, y: 0, image: scene.texture }]);
     } else if (item.image !== scene.texture) {
       item.image = scene.texture;
-      upload(item.atlas, scene.texture);
+      upload(item.atlas, [{ x: 0, y: 0, image: scene.texture }]);
     }
     if (scene.updates) {
-      for (const { x, y, image } of scene.updates) upload(item.atlas, image, x, y);
+      upload(item.atlas, scene.updates);
       delete scene.updates;
     }
     return item;
   }
-  function upload(atlas: GPUTexture, image: ImageData, x = 0, y = 0) {
-    // The first row in the byte stream is the top row of the atlas.
-    const { width, height, data } = image;
-    device.queue.writeTexture({ texture: atlas, origin: [x, y] }, data, { bytesPerRow: width * 4 }, { width, height });
+  /** Writes `parts` into the atlas, then its smaller copies again. */
+  function upload(atlas: GPUTexture, parts: NonNullable<Ship['updates']>) {
+    for (const { x, y, image } of parts) {
+      // The first row in the byte stream is the top row of the atlas.
+      const { width, height, data } = image;
+      const layout = { bytesPerRow: width * 4 };
+      device.queue.writeTexture({ texture: atlas, origin: [x, y] }, data, layout, { width, height });
+    }
+    const encoder = device.createCommandEncoder();
+    mipmaps(encoder, atlas);
+    device.queue.submit([encoder.finish()]);
   }
 
   let targets: Targets | null = null;
   function resize(w: number, h: number): Targets {
-    if (targets)
-      for (const old of [targets.full, targets.lights, targets.depth, targets.ping, targets.pong]) old.destroy();
+    if (targets) {
+      const { samples, glints, full, lights, depth, ping, pong } = targets;
+      for (const old of [samples, glints, full, lights, depth, ping, pong]) old.destroy();
+    }
     const qw = Math.ceil(w / 4),
       qh = Math.ceil(h / 4);
     const [full, lights, ping, pong] = [texture(w, h), texture(w, h), texture(qw, qh), texture(qw, qh)];
-    const depth = texture(w, h, 'depth24plus');
+    const [samples, glints] = [texture(w, h, COLOUR, SAMPLES), texture(w, h, COLOUR, SAMPLES)];
+    const depth = texture(w, h, 'depth24plus', SAMPLES);
     device.queue.writeBuffer(acrossStep, 0, new Float32Array([1 / qw, 0]));
     device.queue.writeBuffer(downStep, 0, new Float32Array([0, 1 / qh]));
     return {
       width: w,
       height: h,
+      samples,
+      glints,
       full,
       lights,
       depth,
@@ -159,6 +186,14 @@ export async function gpuRenderer(
   }
   const space = { r: 0, g: 0, b: 0, a: 0 },
     inside = { r: 5 / 255, g: 9 / 255, b: 19 / 255, a: 1 };
+  /** A target drawn at each sample and averaged into `picture`. */
+  const sampled = (each: GPUTexture, picture: GPUTexture, clearValue: GPUColor): GPURenderPassColorAttachment => ({
+    view: each.createView(),
+    resolveTarget: picture.createView(),
+    loadOp: 'clear',
+    clearValue,
+    storeOp: 'discard',
+  });
   function pass(encoder: GPUCommandEncoder, target: GPUTexture, pipeline: GPURenderPipeline, source: GPUBindGroup) {
     const timed = stamps();
     const run = encoder.beginRenderPass({
@@ -175,7 +210,7 @@ export async function gpuRenderer(
       h = target.height;
     if (!w || !h) return;
     if (w !== targets?.width || h !== targets.height) targets = resize(w, h);
-    const { full, lights, depth, ping, pong } = targets;
+    const { samples, glints, full, lights, depth, ping, pong } = targets;
     const item = bindScene(scene);
     const atmospheric = scene.ext ? 0 : 1;
     const view = viewOf(cam, w, h, atmospheric, [0, 0]);
@@ -184,10 +219,7 @@ export async function gpuRenderer(
     const timed = stamps();
     const run = encoder.beginRenderPass({
       ...(timed && { timestampWrites: timed }),
-      colorAttachments: [
-        { view: full.createView(), loadOp: 'clear', clearValue: scene.ext ? space : inside, storeOp: 'store' },
-        { view: lights.createView(), loadOp: 'clear', clearValue: space, storeOp: 'store' },
-      ],
+      colorAttachments: [sampled(samples, full, scene.ext ? space : inside), sampled(glints, lights, space)],
       depthStencilAttachment: {
         view: depth.createView(),
         depthLoadOp: 'clear',

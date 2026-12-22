@@ -15,7 +15,9 @@ registerHooks({
           ? 'export const rig={timing:{idle:{frames:1,ms:1000},walk:{frames:12,ms:80,travelPx:36},salute:{frames:16,ms:90}}}'
           : specifier === './silhouette.ts'
             ? 'export const silhouette=()=>({hidden:true})'
-            : '';
+            : specifier === './even.ts'
+              ? 'export const even=(ctx,sprite)=>ctx.drawImage(sprite)'
+              : '';
     return stub
       ? { url: 'data:text/javascript,' + encodeURIComponent(stub), shortCircuit: true }
       : next(specifier, context);

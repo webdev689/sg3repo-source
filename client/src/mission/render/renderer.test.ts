@@ -532,11 +532,10 @@ test("a picture's smaller copies are drawn level by level as it is uploaded, sen
   assert.equal(copies.length, 6);
 });
 
-test('up close a picture keeps its own pixels: both samplers read the nearest one when it is magnified', async () => {
+test('every picture is read through one filtering sampler: a read at the nearest pixel crawls', async () => {
   const { samplers } = await made();
-  const [cut, colour] = samplers.filter(({ magFilter }) => magFilter === 'nearest');
-  assert.deepEqual(cut, { magFilter: 'nearest', minFilter: 'nearest' });
-  assert.deepEqual(colour, { magFilter: 'nearest', minFilter: 'linear', mipmapFilter: 'linear' });
+  assert.ok(samplers.every(({ magFilter }) => magFilter !== 'nearest'));
+  assert.ok(samplers.some(({ mipmapFilter }) => mipmapFilter === 'linear'));
 });
 
 test('a picture not drawn for 600 frames lets its texture go, and is uploaded again if drawn again', async () => {

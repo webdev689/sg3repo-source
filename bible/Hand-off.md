@@ -29,6 +29,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The Iron Vow's round bridge, its galaxy map and Sol Court's combat HUD** ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]): the chart opens from the front of the glass table, Tab chooses a destination in the city,
   and pause shows only the tabs a place needs.
+- **No scene's pixels crawl as the eye moves**: the vessel, its bridge, the wreck, Raum, Sol Court, the galaxy chart,
+  the people and the hands, held by a check in CI ([[GPU Drawing]], [[Running the Checks]]).
 - **The audit of 21 December is fixed in main**: the rules, the client, the servers, the bot, the tools, the site and
   the bible.
 
@@ -63,6 +65,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]), the flight over Raum's new
   sound, the lighter firing shake, the one melee key ([[One Key for Every Melee Attack]]) and riflemen who hold their
   distance ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
+- The steadier picture on a real graphics card: its look in motion, and what the vessel's and Sol Court's smoother edges
+  and pictures cost there.
 - The commander screen with a real pad or finger.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the medkit slot and buff
   tiles show but open nothing, and a key held while the chart closes is heard only once pressed again.

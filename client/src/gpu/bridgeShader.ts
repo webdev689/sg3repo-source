@@ -2,9 +2,10 @@
 // depth attachments. The Keel stores its scene bottom row first until composite.
 import { BRIDGE_SKY } from './bridgeSky.ts';
 import { LUNAR_SKY } from './celestial.ts';
+import { SLOTS, SURFACE } from './surface.ts';
 
 export const BRIDGE_SHADER = /* wgsl */ `
-${LUNAR_SKY}
+${LUNAR_SKY}${SURFACE}${SLOTS}
 struct Companion {
   axis: vec3f,
   size: f32,
@@ -27,6 +28,7 @@ struct BridgeView {
 @group(0) @binding(0) var<uniform> camera: BridgeView;
 @group(0) @binding(1) var deckAtlas: texture_2d<f32>;
 @group(0) @binding(4) var chartGlass: texture_2d<f32>;
+@group(0) @binding(6) var slots: texture_2d<u32>;
 
 struct Output {
   @location(0) color: vec4f,
@@ -35,7 +37,7 @@ struct Output {
 
 ${BRIDGE_SKY}
 
-fn companions(ray: vec3f, background: vec3f) -> vec3f {
+fn companions(ray: vec3f, view: Pixel, background: vec3f) -> vec3f {
   var result = background;
   for (var i = 0; i < i32(camera.orbit.w); i++) {
     let body = camera.bodies[i];
@@ -46,11 +48,14 @@ fn companions(ray: vec3f, background: vec3f) -> vec3f {
     } else {
       let q = (ray*center - body.axis) / body.size;
       let r2 = dot(q,q);
-      if (r2 < 1.) {
-        let normal = q - ray * sqrt(1. - r2);
+      let cover = saturate(.5 + (1. - sqrt(r2)) * body.size / raySpan);
+      if (cover > 0.) {
+        let normal = q - ray * sqrt(max(0.,1. - r2));
         let host = i32(body.world);
-        let surface = orbMaterial(orbBody(normal,host,0.),host,vec2f(0.));
-        result = surface.rgb * (.22 + max(0.,dot(normal,moonSun)));
+        // Its map at the scale of its middle, where a pixel spans the least of it.
+        let step = raySpan / (body.size * orbTau);
+        let surface = orbMaterial(Spot(orbBody(normal,host,0.),vec2f(step,0.),vec2f(0.,step)),host,vec2f(0.));
+        result = mix(result,surface.rgb * (.22 + max(0.,dot(normal,moonSun))),cover);
       }
     }
   }
@@ -69,16 +74,21 @@ struct SkyVertex {
 }
 
 @fragment fn windowColor(pixel:SkyVertex) -> Output {
-  let color = bridgeSky(normalize(pixel.ray),i32(camera.orbit.y),camera.orbit.x,camera.orbit.z);
+  let ray = normalize(pixel.ray);
+  let across = dpdx(ray);
+  let down = dpdy(ray);
+  raySpan = max(length(across),length(down));
+  let color = bridgeSky(ray,Pixel(across,down),i32(camera.orbit.y),camera.orbit.x,camera.orbit.z);
   return Output(vec4f(color,1.),vec4f(0.));
 }
 
 struct Placed {
   @builtin(position) pos: vec4f,
-  @location(0) point: vec3f,
-  @location(1) normal: vec3f,
+  @location(0) @interpolate(perspective, centroid) point: vec3f,
+  @location(1) @interpolate(perspective, centroid) normal: vec3f,
   @location(2) uv: vec2f,
   @location(3) detail: vec4f,
+  @location(4) @interpolate(perspective, centroid) inside: vec2f,
 }
 
 @vertex fn place(@location(0) pos:vec3f, @location(1) normal:vec3f,
@@ -88,10 +98,13 @@ struct Placed {
   let pt = pos - camera.eye.xyz;
   let w = dot(pt,camera.forward.xyz);
   let xy = vec2f(dot(pt,camera.right.xyz),-dot(pt,camera.up.xyz)) * camera.focal.xy;
-  return Placed(vec4f(xy,(w-n)*f/(f-n),w),pos,normal,uv,detail);
+  return Placed(vec4f(xy,(w-n)*f/(f-n),w),pos,normal,uv,detail,uv);
 }
 
 @fragment fn steel(input: Placed) -> Output {
+  // Read here, where every pixel of the quad still runs: a branch below may leave its neighbours out.
+  let across = dpdx(input.uv);
+  let down = dpdy(input.uv);
   let material = input.detail;
   let view = normalize(camera.eye.xyz - input.point);
   var normal = normalize(input.normal);
@@ -101,18 +114,21 @@ struct Placed {
   let lit=max(dot(normal,light),0.);
   if(material.x>9.5){
     // Live chart fills the 1.6:1 glass. Only the 2.25:1 fallback pane needs letterboxing.
-    let uv = (input.uv - .5) * vec2f(1.,camera.chart.z / camera.chart.w / 1.6) + .5;
-    let at = camera.chart.xy + clamp(uv,vec2f(0.),vec2f(1.)) * camera.chart.zw;
-    var ink = textureSampleLevel(chartGlass,skySampler,at / vec2f(textureDimensions(chartGlass)),0.).rgb;
+    let fit = vec2f(1.,camera.chart.z / camera.chart.w / 1.6);
+    let uv = (input.inside - .5) * fit + .5;
+    let pane = vec4f(camera.chart.xy,camera.chart.xy + camera.chart.zw);
+    let share = camera.chart.zw / vec2f(textureDimensions(chartGlass));
+    let at = camera.chart.xy / vec2f(textureDimensions(chartGlass)) + uv * share;
+    var ink = surfaceAt(chartGlass,skySampler,at,across * fit * share,down * fit * share,pane).rgb;
     if(uv.y < 0. || uv.y > 1.) {ink = vec3f(.008,.023,.03);}
     let shine=smoothstep(0.55,1.,rim);
-    let edge=min(input.uv,1.-input.uv);
-    let c=ink*1.18+vec3f(.006,.054,.078)*(1.+shine)+vec3f(.03,.56,.84)*(1.-smoothstep(0.,.009,min(edge.x,edge.y)));
+    // The lit rim, no thinner than a pixel: farther off it widens and dims alike.
+    let rimWidth=max(vec2f(.009),abs(across)+abs(down));
+    let glint=(1.-smoothstep(vec2f(0.),rimWidth,min(input.inside,1.-input.inside)))*.009/rimWidth;
+    let c=ink*1.18+vec3f(.006,.054,.078)*(1.+shine)+vec3f(.03,.56,.84)*max(glint.x,glint.y);
     return Output(vec4f(c,1.),vec4f(c*smoothstep(.5,1.,length(c)),1.));
   }
-  let size=vec2i(textureDimensions(deckAtlas));
-  let albedo=textureLoad(deckAtlas,clamp(vec2i(input.uv*vec2f(size)),vec2i(0),size-1),0);
-  if(albedo.a<0.5){discard;}
+  let albedo=surfaceAt(deckAtlas,skySampler,input.inside,across,down,slotAt(slots,deckAtlas,input.inside));
   let pos=input.point;
   let radius=length(pos.xz);
   let floorLight=0.45+0.46*max(0.,normal.y);
