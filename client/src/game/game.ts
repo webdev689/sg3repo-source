@@ -32,7 +32,7 @@ import { openMissionLink } from '../net/missionLink.ts';
 import { artAt } from '../platform/art.ts';
 import { faces } from '../platform/fonts.ts';
 import { defaultVolume } from '../platform/preferences.ts';
-import type { FilmSaid, Prefs } from '../platform/messages.ts';
+import { type FilmSaid, type Prefs, SAVES_UNREAD } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { WORDS } from '../platform/words.ts';
 import { loadMission, type MissionInput, type MissionOptions } from '../rules/mission.ts';
@@ -137,14 +137,14 @@ export async function runGame(
     {
       land: () => home.enter(shell),
       menus: (said) => {
-        // A sign-in that lapsed is said on the commander screen, whose slots are a guest's then, and under the
-        // account form, as the accounts' refusals are.
-        const lapsed = accounts?.said ?? null;
+        // A sign-in that lapsed, or saves the browser did not give back, are said on the commander screen, whose slots
+        // are a guest's or empty then, and under the account form, as the accounts' refusals are.
+        const lost = platform.store.unread ? SAVES_UNREAD : (accounts?.said ?? null);
         const menu = said.kind === 'menu' ? said.menu : null;
         if (said.kind === 'menu' && menu?.kind === 'commanders')
-          return platform.menus({ ...said, menu: { ...menu, refused: menu.refused ?? lapsed } });
+          return platform.menus({ ...said, menu: { ...menu, refused: menu.refused ?? lost } });
         platform.menus(said);
-        if (menu?.kind === 'account' && lapsed) platform.menus({ kind: 'accountRefused', why: lapsed });
+        if (menu?.kind === 'account' && lost) platform.menus({ kind: 'accountRefused', why: lost });
       },
       score: (command) => platform.sound.score(command),
       lock: (want) => platform.lock(want),

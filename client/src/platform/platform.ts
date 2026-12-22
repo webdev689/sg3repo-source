@@ -17,6 +17,8 @@ export interface Store {
   read(key: string): Promise<unknown>;
   /** Keeps `value` under `key`; never refused. */
   keep(key: string, value: unknown): Promise<void>;
+  /** Whether what an earlier visit kept could not be read: this visit plays without it, and leaves it as it is. */
+  readonly unread?: boolean;
 }
 
 /**
@@ -43,8 +45,8 @@ export interface Platform {
   deviceLost(why: string): void;
   /** The page's address's query, which says where the game plays. */
   readonly search: string;
-  /** Shows the player a line about the room, or takes it away. */
-  say(line: Line | null): void;
+  /** Shows the player a line about the room, or takes it away; one that `ends` the play here stops the game. */
+  say(line: Line | null, ends?: boolean): void;
   /** Says the room speaks a protocol this build does not: the page reloads for the new build. */
   outdated(): void;
   /** The settings the page read from its browser, or a menu changed since; null until the page says. */

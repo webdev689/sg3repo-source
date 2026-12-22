@@ -26,9 +26,9 @@ export class SavesForTests implements Saves {
     return Promise.resolve(this.files.get(keyOf(commander)) ?? null);
   }
 
-  keep(commander: Signed, file: string): Promise<void> {
+  keep(commander: Signed, file: string): Promise<boolean> {
     this.files.set(keyOf(commander), file);
-    return Promise.resolve();
+    return Promise.resolve(true);
   }
 }
 

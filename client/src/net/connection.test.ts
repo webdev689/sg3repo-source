@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Builder } from 'flatbuffers';
 import { FromRoom, FromRoomBody, Welcome } from '../../../generated/messages/ts/from_room.ts';
+import { INPUTS_MOST } from '../../../generated/messages/ts/rules.ts';
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
+import { MESSAGES_BURST } from '../../../shared/rooms/tokenBucket.ts';
 import { WORDS, type Line } from '../platform/words.ts';
 import type { Store } from '../platform/platform.ts';
 import type { MissionOptions } from '../rules/mission.ts';
@@ -40,13 +42,14 @@ function connected(instead: (dial: number) => Promise<never> | null = () => null
   if (online) Object.assign(dial, { online: true });
   const said: (Line | null)[] = [];
   let outdated = 0;
+  let ended = 0;
   const connection = new Connection(
     dial,
     {
       welcomed: () => undefined,
       stepped: () => undefined,
       options: () => options,
-      said: (line) => said.push(line),
+      said: (line, ends) => (said.push(line), (ended += ends ? 1 : 0)),
       outdated: () => outdated++,
     },
     clock,
@@ -57,7 +60,7 @@ function connected(instead: (dial: number) => Promise<never> | null = () => null
     return channel;
   };
   const setOptions = (now: MissionOptions) => void (options = now);
-  return { clock, channels, connection, said, last, setOptions, outdated: () => outdated };
+  return { clock, channels, connection, said, last, setOptions, outdated: () => outdated, ended: () => ended };
 }
 
 /** Lets the dial's promise answer. */
@@ -116,13 +119,14 @@ test('the waits start over once a join has held a minute', async () => {
 
 test('a player in the room in another tab, a room that does not exist or load, or a page that broke the rules is not rejoined', async () => {
   for (const close of [CLOSES.elsewhere, CLOSES.unknownRoom, CLOSES.notLoaded, CLOSES.outOfOrder, CLOSES.tooBig]) {
-    const { clock, channels, said, last } = connected();
+    const { clock, channels, said, last, ended } = connected();
     await settled();
     last().heard.message(welcomeBytes());
     last().heard.closed(close.code, close.reason);
     await wait(clock, 60);
     assert.equal(channels.length, 1, close.reason);
     assert.equal(WORDS[said.at(-1) ?? 'faulted'], close.reason, 'the player reads why, as the rooms say it');
+    assert.equal(ended(), 1, 'and the game is told nothing more of its play is kept');
   }
 });
 
@@ -331,7 +335,12 @@ test('a join that fails for a reason no one foresaw is logged, and joined again'
   );
 });
 
-test('past a second of inputs sent with no word from the room, the game waits for it before sending more', async () => {
+test('the game sends on through a hiccup in the link, as many inputs as the room takes in one bunch', () => {
+  assert.ok(UNHEARD_MOST >= 1.5 * 60, 'a second and a half of ticks');
+  assert.ok(UNHEARD_MOST + INPUTS_MOST < MESSAGES_BURST, 'and no bunch the room would take for a flood');
+});
+
+test('past the most inputs sent with no word from the room, the game waits for it before sending more', async () => {
   const { connection, last } = connected();
   await settled();
   last().heard.message(welcomeBytes());
