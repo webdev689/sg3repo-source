@@ -136,7 +136,7 @@ impl Run {
         self.profile.intro.is_some()
             && !self.profile.practice
             && !self.profile.drill
-            && matches!(self.step, Step::Search | Step::Breach | Step::Survivors)
+            && matches!(self.step, Step::Search | Step::Breach | Step::Survivors | Step::Vault)
     }
 
     pub(crate) fn rack_closed(&self) -> bool {

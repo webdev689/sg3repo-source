@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import { Keel } from '../mission/keel/keel.ts';
 import { REF_SCREEN } from '../mission/scene/screen.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import { BRIDGE_Z } from '../platform/vessel.ts';
@@ -111,6 +112,20 @@ test('use at the table borrows the lens, releases input, and returns the same un
   assert.equal(shell.thirdPerson, true);
   assert.deepEqual(shell.run, before);
   assert(!asked.includes('land'));
+});
+
+test('the projected galaxy table keeps the commander’s hull registration while it borrows the lens', async (t) => {
+  const { route, shell, frame, wait } = table();
+  await route.prepare();
+  frame(key('e'));
+  wait(3);
+  assert.ok(route.active && !route.full);
+  const view = t.mock.method(Keel, 'show', () => {});
+  const registry = { intro: { vessel: 'Kite', livery: 2 }, pledge: 'Dorset' } as const;
+  const layers = { ctx: { clearRect() {} }, chart: () => ({}), draw() {} } as unknown as Layers;
+  assert.ok(route.draw(layers, () => undefined, shell, REF_SCREEN, undefined, registry));
+  assert.equal(view.mock.calls.length, 1);
+  assert.deepEqual(view.mock.calls[0]!.arguments[4], registry);
 });
 
 test('the original console keys and touch prompt are local to the table, never the pads, doorway, meeting or an uncleared profile', async () => {

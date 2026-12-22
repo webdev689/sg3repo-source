@@ -1,3 +1,4 @@
+import { liveryOf, liveryCode, splitLivery } from '../platform/liveries.ts';
 import { portableItems } from './itemInspection.ts';
 import { inspect, itemInspector } from './inspect.ts';
 import { reading, fill } from './settingsPanel.ts';
@@ -25,17 +26,7 @@ import { relayCard, type Snapshot } from './starfarerRelay.ts';
 import { hullLettering, NAME_LIMIT, vesselError, nextVessel } from '../platform/vesselName.ts';
 import type { Look, Menu } from '../platform/messages.ts';
 import type { Menus } from './menu.ts';
-import {
-  commissionCard,
-  paintNames,
-  createCard,
-  features,
-  historyCard,
-  historyList,
-  memoryOf,
-  originList,
-  picksOf,
-} from './menuText.ts';
+import * as forms from './menuText.ts';
 
 /** A portrait whose art failed to load stays blank: the game plays on, and the page reports no fault for it. */
 const blank = () => undefined;
@@ -50,7 +41,7 @@ function choose(
   shown: () => void,
   changed: () => void,
 ): (told?: boolean) => void {
-  const picks = picksOf(key);
+  const picks = forms.picksOf(key);
   const update = (told = true) => {
     const chosen = config[key] ?? 0;
     menus.part('v' + key).textContent = list[chosen] ?? '';
@@ -77,15 +68,24 @@ function choose(
 
 /** Always offer a first name and alternatives for players using a pad without a keyboard. */
 export function openCommission(menus: Menus, menu: Extract<Menu, { kind: 'commission' }>): void {
-  menus.panel.innerHTML = commissionCard(menu.recruit);
+  menus.panel.innerHTML = forms.commissionCard(menu.recruit);
   const input = menus.part<HTMLInputElement>('hullName');
-  const config = { livery: menu.livery };
-  let pending: number | undefined;
+  const registry = menus.part<HTMLFormElement>('registry');
+  const { color, pattern } = splitLivery(menu.livery);
+  const config = { livery: color, pattern };
+  const code = () => liveryCode(config.livery, config.pattern);
+  let pending: ReturnType<typeof setTimeout> | undefined;
   const tell = () => {
-    window.clearTimeout(pending);
-    if (input.isConnected) menus.choose({ kind: 'livery', livery: config.livery, vessel: hullLettering(input.value) });
+    clearTimeout(pending);
+    if (input.isConnected) menus.choose({ kind: 'livery', livery: code(), vessel: hullLettering(input.value) });
   };
-  choose(menus, 'livery', paintNames, config, blank, tell);
+  const tint = () => {
+    const { paint, stripe } = liveryOf(code());
+    registry.style.setProperty('--hull', paint);
+    registry.style.setProperty('--trim', stripe);
+  };
+  choose(menus, 'livery', forms.paintNames, config, tint, tell);
+  choose(menus, 'pattern', forms.patternNames, config, blank, tell);
   const update = () => {
     menus.part('counter').textContent = input.value.length + ' / ' + NAME_LIMIT;
     menus.part('err').textContent = '';
@@ -96,15 +96,15 @@ export function openCommission(menus: Menus, menu: Extract<Menu, { kind: 'commis
   tell();
   input.oninput = () => {
     update();
-    window.clearTimeout(pending);
-    pending = window.setTimeout(tell, 150);
+    clearTimeout(pending);
+    pending = setTimeout(tell, 150);
   };
   menus.click('suggest', () => {
     input.value = nextVessel(input.value);
     update();
     tell();
   });
-  menus.part<HTMLFormElement>('registry').onsubmit = (event) => {
+  registry.onsubmit = (event) => {
     event.preventDefault();
     const name = hullLettering(input.value);
     const error = vesselError(name);
@@ -114,14 +114,13 @@ export function openCommission(menus: Menus, menu: Extract<Menu, { kind: 'commis
       input.focus();
       return;
     }
-    window.clearTimeout(pending);
-    menus.choose({ kind: 'commission', name, livery: config.livery });
+    clearTimeout(pending);
+    menus.choose({ kind: 'commission', name, livery: code() });
   };
 }
 
-/** The same portrait and turn controls apply to a new commander and to legacy character creation. */
 export function openCreate(menus: Menus, menu: Extract<Menu, { kind: 'create' }>): void {
-  menus.panel.innerHTML = createCard(menu.options, menu.vesselName);
+  menus.panel.innerHTML = forms.createCard(menu.options, menu.vesselName);
   menus.part('callsign').textContent = menu.alias;
   const look: Record<string, number> = { ...menu.look };
   const original = { ...look };
@@ -135,9 +134,9 @@ export function openCreate(menus: Menus, menu: Extract<Menu, { kind: 'create' }>
   menus.click('turnLeft', () => rotate(-1));
   menus.click('turnRight', () => rotate(1));
   const told = () => menus.choose({ kind: 'look', look: { ...look } });
-  const redraw = features(menu.options).map(([key, list]) =>
-    choose(menus, key, list, look, () => menus.drawPortrait(), told),
-  );
+  const redraw = forms
+    .features(menu.options)
+    .map(([key, list]) => choose(menus, key, list, look, () => menus.drawPortrait(), told));
   menus.click('undoLook', () => {
     Object.assign(look, original);
     rotate(0);
@@ -150,12 +149,12 @@ export function openCreate(menus: Menus, menu: Extract<Menu, { kind: 'create' }>
 
 /** Only legacy profiles still receive a weapon through the field record. */
 export function openHistory(menus: Menus, menu: Extract<Menu, { kind: 'history' }>): void {
-  menus.panel.innerHTML = historyCard(menu.vesselName);
+  menus.panel.innerHTML = forms.historyCard(menu.vesselName);
   menus.part('callsign').textContent = menu.alias;
   const history: Record<string, number> = { origin: menu.origin, path: menu.path };
   const showMemory = () => {
     const path = history['path'] ?? 0;
-    menus.part('memory').textContent = memoryOf({ origin: history['origin'] ?? 0, path });
+    menus.part('memory').textContent = forms.memoryOf({ origin: history['origin'] ?? 0, path });
     if (!menu.issue) return;
     const gun = menu.issue[path];
     menus.part('issued').textContent = gun?.name ?? 'Random issue';
@@ -164,8 +163,8 @@ export function openHistory(menus: Menus, menu: Extract<Menu, { kind: 'history' 
     if (gun) glyph.style.setProperty('--gun', String(gun.icon));
   };
   const told = () => menus.choose({ kind: 'history', origin: history['origin'] ?? 0, path: history['path'] ?? 0 });
-  choose(menus, 'origin', originList, history, showMemory, told);
-  choose(menus, 'path', historyList, history, showMemory, told);
+  choose(menus, 'origin', forms.originList, history, showMemory, told);
+  choose(menus, 'path', forms.historyList, history, showMemory, told);
   menus.click('editLook', () => menus.choose({ kind: 'editLook' }));
   menus.click('go', () => menus.choose({ kind: 'confirmHistory' }));
   menus.drawPortrait();

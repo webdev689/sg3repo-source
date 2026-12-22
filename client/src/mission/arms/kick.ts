@@ -24,6 +24,12 @@ export function shotClock(s: Shot) {
 }
 
 export type Pulse = Trace & { start: number; seed: number; yaw: number; distance: number };
+/** The first-person R5 sheets skip their blank ignition frame, including
+ * on the original starter guns. Other views keep their authored delay. */
+export function ignition(shot: Pulse, firstPerson: boolean) {
+  return firstPerson && shot.kind !== 'Gatling' ? shot.born : shot.start;
+}
+
 const history = new WeakMap<Particle[], Pulse[]>();
 const empty: readonly Pulse[] = [];
 export const shotsFor = (fx: Particle[]) => history.get(fx) ?? empty;
@@ -74,13 +80,13 @@ function stray(seed: number, frame: number, axis: number) {
   return (((mixed >>> 0) % 2001) - 1000) / 1000;
 }
 
-export function kickOf(shots: readonly Pulse[], time: number, aim: number) {
+export function kickOf(shots: readonly Pulse[], time: number, aim: number, firstPerson = false) {
   let pitch = 0,
     yaw = 0,
     bloom = 0;
   for (let j = shots.length - 1; j >= 0; j--) {
     const shot = shots[j]!;
-    const age = time - shot.start;
+    const age = time - ignition(shot, firstPerson);
     if (age < 0) continue;
     if (age > 0.8) break;
     const phase = age * 25,
@@ -96,10 +102,8 @@ export function kickOf(shots: readonly Pulse[], time: number, aim: number) {
   return { pitch: pitch * share, yaw: yaw * share, bloom: Math.min(9, bloom) };
 }
 
-/** How much of the firing kick reaches the eye: a little less than the range's, from the hip and aimed alike, and the
- *  Gatling's, whose shots come close enough to pile up, less again. */
+// Single-shot camera transfer, unchanged from the Foundry range.
 const EYE = 0.85;
-const GATLING = 0.6;
 
 /** The spring turns the eye. The authored offset moves scenery beneath it
  * in native 192 by 108 texels, independent of field of view. */
@@ -109,8 +113,57 @@ export function impulse(s: Shot, fov: number, shots: readonly Pulse[], time: num
   const [x, y] = at?.offset ?? [0, 0];
   const pixel = Math.tan(fov * 0.5) / 54;
   const kick = kickOf(shots, time, s.aim);
-  const share = s.gun === 'Gatling' ? GATLING : EYE;
-  return { pitch: share * (kick.pitch - Math.atan(y * pixel)), yaw: share * (kick.yaw - Math.atan(x * pixel)) };
+  return { pitch: EYE * (kick.pitch - Math.atan(y * pixel)), yaw: EYE * (kick.yaw - Math.atan(x * pixel)) };
+}
+
+type ViewShot = Pick<Shot, 'aim' | 'steady' | 'armory'> & { gun?: Shot['gun'] };
+
+/** The fitted rifles (auto and burst), both machine guns and the orbital rotary
+ * feed one continuous lift. Legacy Dorset auto uses its original feed label. */
+export function sustained(s: ViewShot) {
+  const kit = equip(s.gun ?? null, s.armory);
+  return kit ? kit.variant <= 3 : s.gun === 'Gatling' || guns[s.gun!]?.fx === 'auto';
+}
+
+// Use the room's time, so a pause, a slow frame or a second render pass cannot
+// charge the spring. A soft ceiling turns overlapping impulses into a hold.
+// The R5 cels still carry each individual report and the gun's lateral travel.
+function burstLift(s: ViewShot, shots: readonly Pulse[], time: number) {
+  let pressure = 0;
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const shot = shots[i]!;
+    const age = time - ignition(shot, true);
+    if (age < 0) continue;
+    if (age > 0.46 || shot.kind !== s.gun) break;
+    const phase = age / 0.056;
+    pressure += phase * Math.exp(1 - phase);
+  }
+  const limit = s.gun === 'Gatling' ? 2 : 3;
+  return limit * (1 - 0.38 * s.aim) * Math.tanh(1.35 * pressure);
+}
+
+/** Keep the same whole logical pixels for the range and the game. */
+export function recoilPixels(s: ViewShot, shots: readonly Pulse[], time: number, shake = 1) {
+  if (s.steady || shake === 0) return { x: 0, y: 0 };
+  if (sustained(s)) return { x: 0, y: Math.round(shake * burstLift(s, shots, time)) };
+  const kick = kickOf(shots, time, s.aim, true);
+  return { x: Math.round(380 * shake * (EYE * kick.yaw)), y: Math.round(380 * shake * (EYE * kick.pitch)) };
+}
+
+/** Turn the lens so the original centre ray lands at the film offset.
+ * Yaw moves scenery the opposite way and depends on the look's elevation.
+ * Inverting both axes keeps a magnified sight from multiplying the kick. */
+export function recoilLens(pitch: number, fov: number, offset: { x: number; y: number }) {
+  if (!offset.x && !offset.y) return { yaw: 0, pitch };
+  const perPixel = Math.tan(fov / 2) / 216;
+  const x = offset.x * perPixel,
+    y = offset.y * perPixel;
+  // Pitch limits normally keep the ray away from the poles. Near a pole,
+  // clamp the offset to what a yaw rotation can physically reach.
+  const horizontal = Math.max(Math.cos(pitch), 1e-8);
+  const sine = -x / (Math.hypot(1, x, y) * horizontal);
+  const yaw = Math.asin(Math.max(-1, Math.min(1, sine)));
+  return { yaw, pitch: Math.atan2(Math.sin(pitch), horizontal * Math.cos(yaw)) + Math.atan(y) };
 }
 
 /** The overlay is rasterised at two physical pixels per logical pixel. Fit iron

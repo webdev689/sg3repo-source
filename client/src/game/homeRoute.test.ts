@@ -93,7 +93,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
   home.enter(shell);
   const advance = (dt: number, leave = false, skip = false) =>
     home.step(shell, dt, leave ? [key('Escape')] : [], skip ? [{ kind: 'skip' }] : []);
-  const draw = (resized = false) => {
+  const draw = (resized = false, registry?: HomeFrame['registry']) => {
     assert.equal(home.showsHome, true);
     const ctx = {
       save() {},
@@ -110,7 +110,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
       fillRect() {},
       fillText() {},
     } as unknown as OffscreenCanvasRenderingContext2D;
-    home.draw({ width: 960, height: 540 } as GPUTexture, ctx, { glyphs: {} }, resized);
+    home.draw({ width: 960, height: 540 } as GPUTexture, ctx, { glyphs: {} }, resized, registry);
     return frames.at(-1)!;
   };
   return {
@@ -155,6 +155,19 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
     revisit: () => home.enter(shell),
   };
 }
+test('the first flight reads the current ship even when the city streamed before commissioning', async () => {
+  const { ready, advance, draw } = fixture('meeting');
+  ready();
+  await Promise.resolve();
+  advance(0);
+  advance(4);
+  const registry = { intro: { vessel: 'Warden', livery: 2 }, pledge: null };
+  assert.deepEqual(draw(false, registry).registry, registry);
+  advance(9);
+  const restored = { ...registry, pledge: 'Jovian' } as const;
+  assert.deepEqual(draw(false, restored).registry, restored);
+});
+
 test('Sol Court opens pause with the instance roster over the active visit, preserving the first meeting and normal orbit pause', async () => {
   for (const step of ['meeting', 'orbit'] as const) {
     const first = step === 'meeting';

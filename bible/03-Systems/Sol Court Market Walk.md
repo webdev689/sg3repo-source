@@ -159,7 +159,7 @@ and the local order check. The Armory and Tailor change together at midnight UTC
 greeting, closes any stale confirmation and refreshes the shelf. The starter uniform, starter glyph,
 duplicate Envoy slot and support weapon stay out of the daily selection.
 
-The Armory has no public weapon display. Without a saved pledge, Tal shows directions to the four envoys.
+The Armory has no public weapon display. Tal keeps the cases closed until the crew record identifies a foundry.
 Each day he offers two distinct models from the pledged foundry's R5 catalog, both variants of each model.
 All ten model pairings appear once in ten days. The active weapon, district and earlier purchases never
 select the rack. The order check reads the saved pledge and the current UTC selection again.
@@ -183,8 +183,8 @@ unassigned guns with serials. Handguns and older purchases from other foundries 
 collection. Legacy purchases from the former public rack stay readable. Purchased glyphs join the
 Commander picker alongside existing awards. Outfit receipts preserve existing wardrobe access.
 
-Connected visitors can inspect public stock. The connected game has no authoritative shop or pledge
-endpoint. Keep Tal's cases closed until that service supplies a verified pledge. A connected purchase
+Connected visitors can inspect public stock. A room pledge alone does not authorize a local purchase.
+Keep Tal's cases closed until a connected shop can verify the crew inventory. A connected purchase
 will need room time, proximity, approved prices and an atomic inventory and account exchange.
 
 ## Recruit at a faction counter
@@ -195,14 +195,17 @@ View ID (I on keyboard, X on gamepad). Escape or B closes the current card or co
 the conversation. The keys are the desk's while it is open, wherever the last click fell. The hall returns to
 the same position and facing.
 
-All four lists can be inspected before a permanent pledge. The first berth shows the returning Starfarer
-from Search Four. Open their ID to check the field portrait, traits, completed mission and personal kills.
-A first local pledge gives that survivor standard issue and a squad place at no charge. The ID then shows
-their actual faction and saved service record. Changing the selected applicant leaves that berth alone.
-Older campaigns without a returning soldier retain the original pledge. Existing rosters keep their crew.
+[[Foundry Pledges Belong to Commander Creation]]. Sol Court reads the existing assignment.
+All four lists can be inspected. The assigned envoy welcomes the commander and handles recruiting.
+Other envoys point the commander to their own recruiting hall. Without an assigned crew, the counter
+allows inspection only. Looking through applications, including on a later day, leaves the save unchanged.
 
-Confirming a pledge saves the selected faction and its list of applicants. Use the separate Recruit action
-to spend 100 Credits or redeem an existing offer or replacement. A new local crew starts with 400 Credits
+The first berth shows the returning Starfarer from Search Four. Open their ID to check the field portrait,
+traits, completed mission and personal kills. Their first assignment aboard gives them standard issue
+and a squad place at no charge. Changing the selected applicant leaves that berth alone.
+Older campaigns without a returning soldier retain their original pledge. Existing rosters keep their crew.
+
+Use Recruit to spend 100 Credits or redeem an existing offer or replacement. A new local crew starts with 400 Credits
 and eight berths. Each new Starfarer receives field equipment and fills an open squad slot, or joins
 the reserve when four are assigned.
 The portraits, traits, service record and birthplace use the same projections and ID as the mission menu.

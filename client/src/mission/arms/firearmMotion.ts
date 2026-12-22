@@ -4,7 +4,9 @@ import type { Clip, Firearm } from './firearmAtlas.ts';
 import type { ArmoryState } from '../../platform/armory.ts';
 import type { WeaponState } from './guns.ts';
 import { guns } from './guns.ts';
+import { aimedPort, longwatch } from './sightFlash.ts';
 import { handguns } from './handgunKick.ts';
+import { reloadTime } from './reload.ts';
 
 type Point = [number, number];
 // The hip motion every gun had before the armory, which the owner kept for all of them: each old Idle, Walk and
@@ -59,14 +61,14 @@ export function frame(c: Clip, t: number) {
 }
 
 /** The hands' shift as the old clips timed it: one walk or sprint cycle per step, idle from the start of the rest. */
-export function gait(s: WeaponState): Point {
+export function gait(s: WeaponState, idleAge = s.action === 'idle' ? (s.age ?? 0) : 0): Point {
   if (s.steady) return [0, 0];
   if ((s.walk ?? 0) > 0.05) {
     const step = s.sprint ? sprint : walk;
     const t = Number.isFinite(s.stepPhase) ? ((s.stepPhase! % 1) + 1) % 1 : ((s.time ?? 0) * 1000) / step.total;
     return step.pos[frame(step, (t % 1) * step.total)]!;
   }
-  return idle.pos[frame(idle, s.action === 'idle' ? (Math.max(0, s.age ?? 0) * 1000) % idle.total : 0)]!;
+  return idle.pos[frame(idle, (Math.max(0, idleAge) * 1000) % idle.total)]!;
 }
 
 // A short first exposure remains visible through rapid bursts at 30 Hz.
@@ -98,8 +100,14 @@ export function firing(s: WeaponState, v: Firearm) {
   const weapon = arm?.weapon ?? gun.name;
   const shape = handguns[weapon];
   const moving = active && !loading;
-  // A shot is drawn from the resting cel, as the old Fire clip was.
-  const [dx, dy] = moving ? [0, 0] : gait(s);
+  // The room restarts its action clock on the first 60 Hz tick after the
+  // firing interval. Keep the range's shot clock through that transition,
+  // without inheriting an earlier shot after reload, traversal or a swap.
+  const settled =
+    arm &&
+    shot >= arm.interval &&
+    (s.action === 'fire' || (s.action === 'idle' && Math.abs(shot - age - arm.interval) <= 1 / 60 + 1e-6));
+  const [dx, dy] = moving ? [0, 0] : gait(s, settled ? shot : undefined);
   const tick = frame(aim ? v.aim : v.fire, phase);
   const pose = moving && shape ? (aim ? shape.aim : shape.ready)[tick] : undefined;
   const capacity = arm?.mag ?? gun.mag;
@@ -107,6 +115,7 @@ export function firing(s: WeaponState, v: Firearm) {
   const fresh = arm?.loadedRounds ?? capacity;
   return {
     weapon,
+    sight: arm?.sight ?? 0,
     aim,
     moving,
     phase,
@@ -114,6 +123,7 @@ export function firing(s: WeaponState, v: Firearm) {
     dy,
     tick,
     reload: loading ? Math.max(0, age / reload) : -1,
+    reloadCel: loading ? frame(v.reload, v.reload.total * (reloadTime(age, reload) / reload)) : -1,
     rounds,
     fresh,
     capacity,
@@ -180,21 +190,7 @@ const barrels: Record<string, [number, number, number, Point[]?]> = {
       [0, 1],
     ],
   ],
-  Longwatch: [
-    108,
-    66,
-    58,
-    [
-      [0, -1],
-      [2, -5],
-      [2, -7],
-      [1, -5],
-      [1, -3],
-      [1, -2],
-      [0, -1],
-      [0, 1],
-    ],
-  ],
+  Longwatch: longwatch,
   Breacher: [
     110,
     68,
@@ -216,7 +212,7 @@ export function firearmPort(f: Firing, view: Firearm): Point | undefined {
   const barrel = barrels[f.weapon];
   if (!barrel) return handgunPort(f);
   const [x, y, bore, baked] = barrel;
-  if (f.aim) return [96, bore];
+  if (f.aim) return aimedPort(f.weapon, f.sight, f.moving ? f.tick : -1, bore);
   const shift = f.moving ? (baked?.[f.tick] ?? view.fire.frames[f.tick]) : undefined;
   return [x + f.dx + (shift?.[0] ?? 0), y + f.dy + (shift?.[1] ?? 0)];
 }

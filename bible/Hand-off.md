@@ -23,8 +23,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   after the transmit ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]), with [[Adaptive Navigation]], [[The Armory and the Honorblade]], the interface UI 01 to
   09, Hale's rescue and the relay battle.
-- **Four commander slots, chosen at the title** ([[The Commander Slots]]), each with its own campaign, crew, title and
-  banner glyph, none shared between accounts. The opening's film always plays
+- **Four commander slots, chosen at the title** ([[The Commander Slots]]), each with its own campaign, crew, pledge,
+  title and banner glyph. [[Foundry Pledges Belong to Commander Creation]]. The opening's film always plays
   ([[The Opening Film Always Plays]]).
 - **The Iron Vow's round bridge, its galaxy map and Sol Court's combat HUD** ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]): the chart opens from the front of the glass table, Tab chooses a destination in the city,
@@ -46,10 +46,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]]).
   The vessel has its own theme, every sound's level was checked, and every change of music but the opening's keeps the
   beat ([[The Vessel Has Its Own Theme, and Every Sound Is Checked]]).
-- **What the room must still supply**: the controlled Starfarer, rolled weapons and live perks for the HUD's buffs;
-  its own pledge, recruitment and purchase answers (the returning recruit's enlistment too), as online a player can
-  only inspect; saved squads; and pairing helpers with casualties, until which `rules::recovery` lets one helper hold
-  two recoveries.
+- **The room records the pledge.** It still needs to supply the controlled Starfarer, rolled weapons, live perks for
+  the HUD's buffs, online recruitment (including the returning recruit), purchases and saved squads. At the counters,
+  online players can only inspect. Until the room pairs helpers with casualties, `rules::recovery` lets one helper
+  hold two recoveries.
 - **What the field utilities still need from the room**: a stock of Ammo Crates and machines the Repair Tool can mend;
   then the slot carries them too.
 - **What the galaxy map still needs from the room**: faction control, Lattice activity, travel and deployment.
@@ -77,6 +77,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   waiting for its score: the owner saw it not play, which no session has seen on the live site.
 - Walking to the Iron Vow's table and opening the chart in play. Known there and in the city: the buff tiles show but
   open nothing, and a key held while the chart closes is heard only once pressed again.
+- The Foundry pledge, the vessel's paint and patterns, a weapon swapped at the wreck's wall and the retuned Honorblade:
+  tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
 - A Medpatch raised from the slot in play, its film and its heal.
 - The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker. The
   Flicker's seven new calls are measured, but not yet heard by the owner.

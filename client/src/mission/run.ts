@@ -1,3 +1,4 @@
+import type { RecruitFaction } from '../platform/recruitRoster.ts';
 import type { ArmoryState, BladeState } from '../platform/armory.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { BladeCut, IntroFile, RackState, FlickerState, RescueState, SoldierState } from '../rules/mission.ts';
@@ -442,7 +443,7 @@ export interface Profile {
   origin: number;
   path: number;
   starter: Gun | '';
-  pledge: null;
+  pledge: RecruitFaction | null;
   planet: string;
   save: Step;
   cleared: boolean;

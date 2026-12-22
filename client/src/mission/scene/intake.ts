@@ -16,9 +16,25 @@ export function mountLabel(slot: RackState['slots'][number]) {
   return slot.weapon + ' · ' + weaponClass(slot.variant).toUpperCase() + (sight ? ' · ' + sight : '');
 }
 
+// The room owns range, facing, and whether the soldier's hands are free.
+// A vacant mount never advertises the next gun along the wall.
+export function offeredMount(rack: RackState | undefined) {
+  if (rack && rack.near !== rack.taken && rack.broken >= 0) return rack.slots[rack.near];
+  return undefined;
+}
+
+function mountAction(slot: RackState['slots'][number], swap: boolean, touch: boolean, pad: boolean) {
+  const use = touch ? 'Use' : pad ? 'A' : 'E';
+  return use + (swap ? '   Swap for ' : '   Take ') + mountLabel(slot);
+}
+
+export function swapAction(rack: RackState | undefined, touch: boolean, pad: boolean) {
+  const offer = rack && rack.taken >= 0 && offeredMount(rack);
+  return offer ? mountAction(offer, true, touch, pad) : undefined;
+}
+
 export function intakeGuide({ step, rack, p, frags, action, frag }: Intake, touch: boolean, pad: boolean) {
   if (step !== 'search' || !rack) return undefined;
-  const use = touch ? 'Use' : pad ? 'A' : 'E';
   const toss = touch ? 'Throw a frag at the weld.' : (pad ? 'RB' : 'G') + '   Throw a frag at the weld.';
   if (rack.broken < 0) {
     const throwing = action === 'frag' || (frag && frag.age < fragClock.fuse);
@@ -43,7 +59,7 @@ export function intakeGuide({ step, rack, p, frags, action, frag }: Intake, touc
   }
   // The room decides when an interaction is live. A rounded age from the
   // display must never hide a selectable weapon or surface an unready one.
-  const selected = rack.slots[rack.near];
+  const selected = offeredMount(rack);
   if (!selected && (rack.broken < dustClears || !rack.slots.length))
     return {
       x: 0,
@@ -62,7 +78,7 @@ export function intakeGuide({ step, rack, p, frags, action, frag }: Intake, touc
     order: 'Choose a weapon',
     label: selected ? selected.weapon : 'Armory',
     detail: selected ? selected.foundry + ' · ' + weaponClass(selected.variant).toUpperCase() : 'Both walls',
-    action: selected ? use + '   Take ' + mountLabel(selected) : 'Move close and face a weapon.',
-    hint: selected ? 'This will be your primary.' : 'Check both walls before choosing.',
+    action: selected ? mountAction(selected, false, touch, pad) : 'Move close and face a weapon.',
+    hint: selected ? 'You can swap weapons at the wall.' : 'Check both walls before choosing.',
   };
 }

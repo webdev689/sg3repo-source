@@ -11,7 +11,7 @@ import { clock, coin, tick } from './envoyPanel.ts';
 import { picture, sightLabels, type Catalog } from './fieldArmory.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
-import { mark, weaponMeters, weaponDossier } from './weaponInspection.ts';
+import { mark, weaponMeters, weaponDossier, weaponReference } from './weaponInspection.ts';
 
 const racks = {
   black: 'Throwables',
@@ -39,9 +39,9 @@ function sealed(local: boolean) {
     )
     .join('');
   return `<section class="mkSealed">
- <h3>Faction pledge required</h3>
- <p>${local ? 'Visit an envoy in Sol Court to pledge. Tal will show you today’s weapons from your foundry.' : 'No verified pledge is available for this commander.'}</p>
- <div class="evRail"><h3>Faction halls</h3><i></i></div>
+ <h3>Foundry record required</h3>
+ <p>${local ? 'Your commander’s foundry determines which weapons Tal can issue. This crew has no foundry on file.' : 'No verified crew record is available for this commander.'}</p>
+ <div class="evRail"><h3>Recruiting halls</h3><i></i></div>
  <ul>${wards}</ul>
  </section>`;
 }
@@ -63,12 +63,7 @@ const reading = (key: string, value: string | number) => `<div><small>${key}</sm
 function values({ item, owned, weapon, price }: MarketOffer, book?: Catalog, local = true) {
   if (item.kind === 'weapon' && book) {
     const base = marketStats(book.types[item.variant]!, weapon);
-    const ref = {
-      damage: Math.max(...book.types.map((row) => row.damage)),
-      range: Math.max(...book.types.map((row) => row.range)),
-      rpm: Math.max(...book.types.map((row) => row.rpm)),
-      reload: Math.min(...book.types.map((row) => row.reload)),
-    };
+    const ref = weaponReference(book.types);
     const heat = item.id === 'Crimson';
     return `<div class="sfNumbers">${weaponMeters(base, ref, heat ? 'Vent' : 'Reload')}<div class="sfAmmo">
   ${reading(heat ? 'Heat limit' : 'Magazine', base.mag)}${reading(heat ? 'Charge' : 'Capacity', base.capacity)}</div></div>`;

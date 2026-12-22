@@ -5,6 +5,8 @@ import type { ScoreCommand } from '../platform/messages.ts';
 import { marketStock } from './marketStock.ts';
 import { counters, marketFor, marketNames } from '../platform/market.ts';
 import { canAddress, courtResident, counterLines } from './courtResidents.ts';
+import { factions } from '../platform/portrait/config.ts';
+import { districts } from '../platform/envoys.ts';
 import { CourtSpeech } from './homeSpeech.ts';
 
 function npc(id: string): Person {
@@ -77,4 +79,21 @@ test('anonymous residents still trigger positional chatter with their original v
   assert.equal(command.line.text, vendor.lines[0]);
   assert.notEqual(command.line.text, source.lines[0]);
   assert.equal(canAddress(vendor), false);
+});
+
+test('the four recruiting halls recognize their commander and direct other crews to the right ward', () => {
+  const welcomes = new Set<string>();
+  for (const [index, faction] of factions.entries()) {
+    const envoy = courtResident(npc('envoy-' + index));
+    for (const [other, pledge] of factions.entries()) {
+      const lines = counterLines(envoy, 0, pledge);
+      assert.deepEqual(lines.slice(1), envoy.lines.slice(1));
+      assert.doesNotMatch(lines.join(' '), /pledge|allegiance/i);
+      if (pledge === faction) welcomes.add(lines[0]!);
+      else assert.ok(lines[0]!.includes(districts[other]!.name));
+    }
+    assert.deepEqual(counterLines(envoy, 0, null), envoy.lines);
+    assert.equal(envoy.lines[0], 'Morning.');
+  }
+  assert.equal(welcomes.size, 4);
 });

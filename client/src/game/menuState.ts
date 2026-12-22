@@ -2,6 +2,7 @@
 // pause menu's one look at the run, the forms' fields, defeat's checkpoint and the debrief's tags. The page builds
 // the menu from it.
 import { DEFAULT_VESSEL, vesselName } from '../platform/vesselName.ts';
+import { foundryMenu } from './foundry.ts';
 import type { Choice, Fallen, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
 import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
 import { currentEffects, type WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
@@ -153,13 +154,14 @@ export function pausedOf(
     ...(field && focus === 'buffs' && { inspectBuffs: true }),
     ...(context === 'city' && court && { social: court }),
     ...(context === 'vessel' && { social: soloRoster(profile.alias, 'orbit', vessel) }),
-    ...(commander && played.localCrew && { localCrew: true }),
+    ...(commander && played.localCrew !== undefined && { localCrew: played.localCrew }),
     ...(run.furthestZ !== undefined && { furthestZ: run.furthestZ }),
     step: run.step,
     alias: profile.alias,
     ...(profile.intro && { vesselName: vessel }),
     ...(anonymous && { anonymous }),
     ...(commander && !anonymous && { commanderLook: { ...profile.look }, canDress: canDress(run) }),
+    ...(commander && !anonymous && profile.pledge && { pledge: profile.pledge }),
     ...(field && member.soldier && { soldier: member.soldier, fieldTeam: 'Search Four' }),
     save: profile.save,
     storable: played.storable,
@@ -221,6 +223,8 @@ export function menuOf(
   online: boolean,
 ): Menu {
   switch (kind) {
+    case 'foundry':
+      return foundryMenu(profile, online);
     case 'account':
       return { kind, storable, online };
     case 'commission':

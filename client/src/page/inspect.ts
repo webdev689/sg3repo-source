@@ -1,5 +1,12 @@
 import { itemContents, type ItemReading } from './itemInspection.ts';
 
+/** Dialogs and full-page inspections use the same close keys and restore the opener. */
+export const dismissInspection = (key: string) => ['Escape', 'i', 'I', 'p', 'P'].includes(key);
+
+export function restoreInspection(opener: HTMLButtonElement | null) {
+  if (opener?.isConnected) opener.focus({ preventScroll: true });
+}
+
 function showInspection(dialog: HTMLDialogElement) {
   if (dialog.open) return;
   dialog.showModal();
@@ -18,7 +25,7 @@ export function inspect(root: HTMLElement, prefix: string, surfaces?: string, fo
   close.onclick = () => dialog.close();
   dialog.onclose = () => {
     const opener = focusReturn?.() ?? button;
-    if (opener?.isConnected) opener.focus({ preventScroll: true });
+    restoreInspection(opener);
   };
   dialog.addEventListener('click', (event) => {
     if (event.target !== dialog) return;
@@ -43,7 +50,7 @@ export function inspect(root: HTMLElement, prefix: string, surfaces?: string, fo
       const current = controls.indexOf(event.target as HTMLButtonElement);
       controls[(current + controls.length + (event.shiftKey ? -1 : 1)) % controls.length]?.focus();
     }
-    if (['Escape', 'i', 'I', 'p', 'P'].includes(event.key)) {
+    if (dismissInspection(event.key)) {
       event.preventDefault();
       if (!event.repeat) dialog.close();
     }

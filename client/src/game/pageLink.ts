@@ -1,3 +1,4 @@
+import type { FoundryFilm } from '../platform/foundry.ts';
 // The game's side of the page: what the page last said (the canvas's size, the input since the last frame, the pad)
 // kept as it arrives, and every ask of the page sent to it. It is the Platform the game is handed, made as the thread
 // starts, so nothing the page says before the game's code has loaded is lost.
@@ -17,6 +18,8 @@ import {
 } from '../platform/messages.ts';
 import type { Platform, Store } from '../platform/platform.ts';
 import type { Line } from '../platform/words.ts';
+import { factions } from '../platform/portrait/config.ts';
+import type { RecruitFaction } from '../platform/recruitRoster.ts';
 import { openStore } from './store.ts';
 import { SoundOut } from './soundOut.ts';
 
@@ -46,6 +49,10 @@ export class PageLink implements Platform {
   film: FilmSaid | null = null;
   readonly sound: SoundOut;
   readonly store: Store;
+  foundryFilm: FoundryFilm | null = null;
+  private pledgeRead: Extract<ToPage, { kind: 'readPledge' }> | null = null;
+  private pledgeRequests = 0;
+  private pledge: RecruitFaction | null = null;
   private input: InputEvent[] = [];
   private choices: Choice[] = [];
   private readonly faults = new Set<string>();
@@ -72,6 +79,20 @@ export class PageLink implements Platform {
         this.input.push(...message.events);
         if (message.pad !== undefined) this.pad = message.pad;
         return;
+      case 'foundryFilm':
+        this.foundryFilm = message.film;
+        return;
+      case 'crewPledge': {
+        const read = this.pledgeRead;
+        if (
+          read &&
+          message.commander === read.commander &&
+          message.slot === read.slot &&
+          message.request === read.request
+        )
+          this.pledge = message.faction && factions.includes(message.faction) ? message.faction : null;
+        return;
+      }
       case 'prefs':
         this.prefs = message.prefs;
         return;
@@ -91,6 +112,19 @@ export class PageLink implements Platform {
       default:
         unhandled(message);
     }
+  }
+
+  localPledge(commander: string | null, slot: number): RecruitFaction | null {
+    if (!commander) {
+      this.pledgeRead = null;
+      this.pledge = null;
+    } else if (commander !== this.pledgeRead?.commander || slot !== this.pledgeRead.slot) {
+      // Returning to a slot starts a new read even when an earlier reply is still in flight.
+      this.pledge = null;
+      this.pledgeRead = { kind: 'readPledge', commander, slot, request: ++this.pledgeRequests };
+      this.send(this.pledgeRead);
+    }
+    return this.pledge;
   }
 
   takeInput(): readonly InputEvent[] {

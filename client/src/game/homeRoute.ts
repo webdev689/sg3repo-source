@@ -1,3 +1,4 @@
+import type { Registry } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 // Walk locally in the Court. Boarding after the first visit asks the room for its
 // cleared orbit checkpoint under cover of the same transit used for later visits.
@@ -528,7 +529,13 @@ export class HomeRoute {
 
   /** Reuse the existing world layer and 2D overlay. All submission stays under the game's frame guard. Behind a menu
    *  the last picture stays. Layers just `resized` have lost it, so it is painted again, with no time or input. */
-  draw(target: GPUTexture, ctx: OffscreenCanvasRenderingContext2D, signal: Signal, resized = false): void {
+  draw(
+    target: GPUTexture,
+    ctx: OffscreenCanvasRenderingContext2D,
+    signal: Signal,
+    resized = false,
+    registry?: Registry,
+  ): void {
     const held = this.hidden || this.blocked;
     if (held && !resized) return;
     ctx.save();
@@ -545,6 +552,7 @@ export class HomeRoute {
             ...this.frame,
             ...(held && { ...still, ...(city && { city: { ...city, view } }) }),
             safe: this.input.insets(view, target.width),
+            ...(registry && { registry }),
           },
           signal,
         );

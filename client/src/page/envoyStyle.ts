@@ -19,12 +19,12 @@ export const envoyStyle = `
 #envoy button:enabled:hover{border-color:var(--gold);filter:brightness(1.12)}
 #envoy button:enabled:active{filter:brightness(1.25)}
 #envoy button:focus-visible{outline:2px solid #fff1bd;outline-offset:3px}
-#envoy button svg,#envoy .evPlace svg,#envoy .evRail svg,#envoy #evPledge svg{width:1.34em;height:1.34em;flex:none}
+#envoy button svg,#envoy .evPlace svg,#envoy .evRail svg,#envoy #evAccess svg{width:1.34em;height:1.34em;flex:none}
 #envoy :is(img,canvas,svg image){image-rendering:pixelated;pointer-events:none}
 #envoy canvas{display:block;position:static;inset:auto}
 #envoy .evScene,#envoy .evDesk{font-size:clamp(8.7px,min(1.33cqw,1.8cqh),32px);position:relative}
 #envoy .evScene{background:linear-gradient(#040a1699,transparent 17%,transparent 46%,#03091451 57%,#050b15df 78%,#060c16f5 100%)}
-#envoy .evPlace,#envoy .evLabel,#envoy .evDetail small,#envoy .evTraits small,#envoy #evPledge{
+#envoy .evPlace,#envoy .evLabel,#envoy .evDetail small,#envoy .evTraits small,#envoy #evAccess{
  font:1em/1.3 DM,monospace;text-transform:uppercase;letter-spacing:.14em;display:flex;align-items:center;gap:.72em;color:var(--light)}
 #envoy .evPlace{position:absolute;top:max(2.3em,env(safe-area-inset-top));left:max(8%,env(safe-area-inset-left));color:#fff8eb;text-shadow:0 2px 4px black;font-size:1.06em}
 #envoy .evPlace svg{color:var(--light)}
@@ -54,8 +54,8 @@ export const envoyStyle = `
 #envoy .evGhost{position:absolute;right:-2%;top:50%;width:36%;transform:translateY(-50%);opacity:.095;z-index:-1;filter:grayscale(1) brightness(1.7)}
 #envoy .evOffice h2{font-size:3.1em;white-space:nowrap;margin:.12em 0}
 #envoy .evOffice .evLabel{letter-spacing:.18em}
-#envoy #evPledge{color:#e8e8e3;letter-spacing:.08em;font-size:.99em;gap:.3em}
-#envoy #evPledge svg{color:var(--ice)}
+#envoy #evAccess{color:#e8e8e3;letter-spacing:.08em;font-size:.99em;gap:.3em}
+#envoy #evAccess svg{color:var(--ice)}
 #envoy .evManifest{display:flex;align-items:center;gap:.92em;padding:.74em 0;color:var(--muted);font:1.04em DM,monospace;letter-spacing:.045em;text-transform:uppercase}
 #envoy .evManifest b{color:var(--text);font-size:1.14em;letter-spacing:0}
 #envoy .evManifest>div{display:flex;align-items:stretch;gap:.26em;width:21%;height:.84em}

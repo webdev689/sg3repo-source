@@ -268,7 +268,7 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
         settingSlider(
           'shake',
           'Camera shake',
-          'Impact shake when reduced motion is off.',
+          'Firing and impact shake when reduced motion is off.',
           prefs.shake ?? 1,
           0,
           1,
@@ -333,9 +333,17 @@ export function pausedCard(
     ...(known && titles && { titles }),
     ...(known && run.commanderProgress && { progress: run.commanderProgress }),
     canDress: !!run.canDress,
-    record: known ? record : null,
+    record:
+      known && run.localCrew !== false && (!run.pledge || !record?.faction || run.pledge === record.faction)
+        ? record
+        : null,
     profile: known
-      ? { origin: run.origin, path: run.path, ...(run.commanderLook && { look: run.commanderLook }) }
+      ? {
+          origin: run.origin,
+          path: run.path,
+          ...(run.pledge && { pledge: run.pledge }),
+          ...(run.commanderLook && { look: run.commanderLook }),
+        }
       : null,
   };
   const tabArt = { Starfarer: 0, Commander: 2, Social: 1, Settings: 3 };

@@ -5,6 +5,7 @@
 // Optional dual-zone touch controls. The left thumb steers, the right turns.
 // Action buttons keep their own pointer ids so looking and firing can overlap.
 import { rescueCanMove, rescueStep, rescueStop } from './rescueGuide.ts';
+import { offeredMount } from './intake.ts';
 import { canCall } from './supportCue.ts';
 import { replaySite } from '../records.ts';
 import { text, white } from './draw.ts';
@@ -52,7 +53,7 @@ export const touchButtons = () => {
   // The emergency case auto-dispenses. An inert Use button there competes
   // with Throw. Show Use only when the room has selected a reachable mount.
   const stage = stageOf(run.step);
-  const place = stage.rescue && run.rack ? run.rack.near >= 0 : stage.usePlace;
+  const place = offeredMount(run.rack) || (stage.usePlace && !(stage.rescue && run.rack));
   if (readTag() || replaySite(run) || run.support?.crate?.near || place)
     arr.push(['USE', cast ? 577 : 624, cast ? (profile.drill ? 169 : 189) : 240, 26, 'e']);
   return arr;
@@ -74,7 +75,7 @@ export function touchHud() {
   const disk = (x: number, y: number, r: number, t: string) => {
     const ready =
       (t === 'CAST' && run.ordnance === 'ready') ||
-      (t === 'USE' && (!!phase || (run.rack?.near ?? -1) >= 0)) ||
+      (t === 'USE' && (!!phase || !!offeredMount(run.rack))) ||
       (t === 'THROW' && run.rack?.broken === -1);
     ctx.fillStyle = ready ? '#124347de' : 'rgba(7,17,26,.6)';
     ctx.strokeStyle = ready ? '#79f2d6' : '#c2d7cdad';

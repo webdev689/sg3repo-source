@@ -4,6 +4,7 @@
 // And it stores a picture bottom row first where WebGPU stores it top first: the scene is drawn upside down, so every
 // pass before the composite stores what the reference stores, edges that fall on a pixel's centre break as they break
 // there, and the atlas's derivatives are the reference's; the composite turns the picture upright.
+import { HULL_PAINT } from '../../gpu/hullPaint.ts';
 import { SLOTS, SURFACE } from '../../gpu/surface.ts';
 
 /** The 13-tap Gaussian at quarter resolution as the reference pairs it for linear filtering: the centre's weight,
@@ -20,7 +21,7 @@ export const GAUSSIAN = {
 /** The scene: each vertex placed from the camera's basis, the Chart projection spun about z=-11.3, and each pixel's
  *  colour and light written to two targets. */
 export const KEEL_SCENE = /* wgsl */ `
-${SURFACE}${SLOTS}
+${SURFACE}${SLOTS}${HULL_PAINT}
 struct View {
   eye: vec3f,
   atmospheric: f32,
@@ -40,6 +41,7 @@ struct Placed {
   @location(0) uv: vec2f,
   @location(1) @interpolate(perspective, centroid) light: vec4f,
   @location(2) @interpolate(perspective, centroid) inside: vec2f,
+  @location(3) @interpolate(perspective, centroid) local: vec3f,
 }
 
 @vertex fn place(@location(0) position: vec3f, @location(1) texUV: vec2f, @location(2) lighting: vec4f) -> Placed {
@@ -55,7 +57,7 @@ struct Placed {
   let z = dot(v, view.forwardDir);
   let xy = vec2f(dot(v, view.rightDir), dot(v, view.upDir)) * view.focal;
   let depth = ((f + n) * z - 2.0 * f * n) / (f - n);
-  return Placed(vec4f(xy.x, -xy.y, (depth + z) * 0.5, z), texUV, lighting, texUV);
+  return Placed(vec4f(xy.x, -xy.y, (depth + z) * 0.5, z), texUV, lighting, texUV, position);
 }
 
 struct Lit {
@@ -71,8 +73,11 @@ struct Lit {
   if (covered == 0u) {
     discard;
   }
-  let texel = ink.rgb / ink.a;
-  let c = texel * placed.light.rgb;
+  var pigment = ink.rgb / ink.a;
+  if (textureDimensions(atlas).y == 512u) {
+    pigment = hullPaint(atlas, placed.inside, placed.local, pigment);
+  }
+  let c = pigment * placed.light.rgb;
   let fog = view.atmospheric * clamp((1.0 / placed.position.w - 2.0) * 0.007, 0.0, 0.16);
   // Keep the dark grounds of the pixel displays out of the light mask.
   let strength = mix(max(c.r, max(c.g, c.b)), dot(c, vec3f(0.299, 0.587, 0.114)), 0.6);

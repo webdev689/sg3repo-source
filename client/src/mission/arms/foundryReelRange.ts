@@ -1,0 +1,207 @@
+// A Keel bay fitted out as a target lane. Paint the static backdrop once
+// using the Keel Yard's steel deck, bulkheads, grating and caution rails.
+import { wrapMap, newCanvas, paper } from '../keel/ink.ts';
+import { createYard } from '../keel/yard.ts';
+import { Hostiles } from '../hostiles/hostiles.ts';
+import { enemySize } from '../scene/shared.ts';
+import { ironView, recoilPixels, type Pulse } from './kick.ts';
+import { arrivalOf, exposure, fire, hot, impactSparks } from './shotProjection.ts';
+import { muzzle } from './pose.ts';
+import type { WeaponState } from './guns.ts';
+
+type Context = OffscreenCanvasRenderingContext2D;
+function beam(ctx: Context, x: number, y: number, endX: number, endY: number, weight: number, colour: string) {
+  ctx.lineWidth = weight;
+  ctx.strokeStyle = colour;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(endX, endY);
+  ctx.stroke();
+}
+
+function light(ctx: Context, x: number, y: number, radius: number, colour: string, opacity: number) {
+  const aura = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  aura.addColorStop(0, colour);
+  aura.addColorStop(1, colour + '00');
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha *= opacity;
+  ctx.fillStyle = aura;
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  ctx.restore();
+}
+
+let backdrop: OffscreenCanvas | undefined;
+function lane() {
+  const yard = createYard();
+  const panel = (key: string) => {
+    const { base, w, h } = yard.tile(key);
+    return wrapMap(base, w, h);
+  };
+  const wall = panel('wall'),
+    rail = panel('rail'),
+    deck = panel('deck'),
+    grate = panel('grate');
+  const ctx = paper(newCanvas(432, 256));
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(216, 128);
+  ctx.fillStyle = '#0a1319';
+  ctx.fillRect(-216, -128, 432, 256);
+  // Project the floor onto a plane with its vanishing point at sight level.
+  for (let y = 36; y < 128; y++) {
+    const size = Math.round(y * 3.2);
+    const sample = Math.floor(16700 / y) % 256;
+    for (let x = -size * 2.5; x < 216; x += size) ctx.drawImage(deck, 0, sample, 256, 1, Math.round(x), y, size, 1);
+  }
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.scale(side, 1);
+    ctx.drawImage(wall, 0, -117, 156, 156);
+    ctx.drawImage(grate, 153, -117, 66, 156);
+    ctx.drawImage(rail, 0, 0, 64, 16, 98, 30, 48, 10);
+    ctx.drawImage(rail, 0, 0, 64, 16, 179, 30, 48, 10);
+    ctx.drawImage(wall, 0, 62, 155, 90, 0, -35, 96, 71);
+    ctx.fillStyle = '#131d23';
+    ctx.fillRect(1, -51, 85, 87);
+    ctx.drawImage(grate, 2, -50, 82, 84);
+    ctx.drawImage(rail, 0, 0, 64, 16, 3, 29, 81, 8);
+    ctx.fillStyle = '#09171f6f';
+    ctx.fillRect(1, -51, 85, 87);
+    for (const x of [87, 147, 167]) {
+      ctx.fillStyle = '#10161b';
+      ctx.fillRect(x, -129, 14, 170);
+      ctx.fillStyle = '#39464b';
+      ctx.fillRect(x + 2, -126, 6, 164);
+      ctx.fillStyle = '#1b242d';
+      ctx.fillRect(x + 3, -125, 4, 160);
+    }
+    for (const x of [128, 132, 139, 152]) beam(ctx, x, 39, x * 3.15, 128, x === 132 ? 4 : 1, '#0a121a');
+    // Flush cable tracks from the bay doors to the shooter's mark.
+    for (const x of [30, 32, 39, 41]) beam(ctx, x, 38, x * 3.37, 128, x === 32 ? 2 : 1, '#08141d');
+    ctx.restore();
+  }
+  ctx.fillStyle = '#0e1d29ac';
+  ctx.fillRect(-216, -128, 432, 256);
+  ctx.fillStyle = '#070e17a0';
+  ctx.fillRect(-216, -128, 432, 47);
+  const shade = ctx.createRadialGradient(0, 0, 20, 0, 0, 238);
+  shade.addColorStop(0, '#558fa436');
+  shade.addColorStop(1, '#00040bdf');
+  ctx.fillStyle = shade;
+  ctx.fillRect(-216, -128, 432, 256);
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.scale(side, 1);
+    // Suspended practicals and embedded guide lamps.
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = '#02070c';
+      ctx.fillRect(8 + 18 * i, -57, 18, 7);
+      ctx.fillStyle = '#bcdfde';
+      ctx.fillRect(9 + 18 * i, -56, 16, 4);
+      light(ctx, 16 + 18 * i, -53, 24, '#96dbe4', 0.28);
+    }
+    for (const x of [103, 179]) {
+      ctx.fillStyle = '#161e27';
+      ctx.fillRect(x, -81, 6, 103);
+      ctx.fillStyle = '#9bbec9';
+      ctx.fillRect(x + 2, -71, 2, 44);
+      light(ctx, x, -46, 35, '#77a9ca', 0.24);
+      ctx.fillStyle = '#c07647';
+      ctx.fillRect(x + 2, 0, 2, 14);
+      light(ctx, x, 10, 16, '#e8823a', 0.32);
+    }
+    for (let y = 55; y < 122; y += 21) {
+      beam(ctx, 0.9 * y, y, 0.9 * y + 5, y + 6, 1.5, '#f2b06a');
+      light(ctx, 0.9 * y, y, 11, '#fe693a', 0.13);
+    }
+    ctx.restore();
+  }
+  return ctx.canvas;
+}
+
+function target(ctx: Context, shots: readonly Pulse[], t: number, phase: number, steady: boolean) {
+  const shot = shots.findLast((a) => t >= a.start + arrivalOf(a));
+  const hit = shot ? t - shot.start - arrivalOf(shot) : 99;
+  const moving = hit < 0.16 && !steady;
+  // Three complete 1.6s idle cycles keep the original Husk's stance
+  // continuous when the clip rolls back to the first frame.
+  const picture = Hostiles.frame('husk', moving ? 'hit' : 'idle', moving ? hit : steady ? 0 : phase * 4.8, 0);
+  const h = Math.round(enemySize.husk * 95),
+    w = Math.round(h * Hostiles.aspect['husk']!);
+  const base = 320;
+  const col = fire[shots[0]!.kind];
+  const pad = (offset: number, radius: number, fill: string) => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.ellipse(384, base + offset, radius, radius * 0.16, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  pad(8, 97, '#080e15');
+  pad(2, 96, '#394853');
+  pad(1, 91, '#141e26');
+  pad(0, 82, col);
+  pad(0, 72, '#171c23');
+  pad(-1, 45, '#070e12');
+  light(ctx, 384, 258, 153, '#61acbe', 0.27);
+  light(ctx, 384, base, 86, col, moving ? 0.38 : 0.16);
+  ctx.drawImage(picture, 384 - Math.round(w / 2), base - Math.round(h * (1 - Hostiles.foot['husk']!)), w, h);
+}
+
+function projectile(ctx: Context, state: WeaponState, shot: Pulse, age: number, x: number, y: number) {
+  const arrival = arrivalOf(shot);
+  const col = fire[shot.kind];
+  const { duration, tail, head } = exposure(shot, age, arrival);
+  if (age >= 0 && age < duration && state.action === 'fire') {
+    const [px, py] = muzzle(state);
+    const view = ironView(state.aim > 0.5, 432, state.gun, state.armory);
+    const startX = 384 + (px - 384) * view.scale;
+    const startY = view.y + py * view.scale;
+    const dx = x - startX,
+      dy = y - startY;
+    const line = (weight: number, colour: string) =>
+      beam(ctx, startX + tail * dx, startY + tail * dy, startX + head * dx, startY + head * dy, weight, colour);
+    if (!state.steady) {
+      light(ctx, startX, startY, 115, col, 0.33 * (1 - age / duration));
+      line(14, col + '4a');
+    }
+    line(6, col);
+    line(2, hot);
+  }
+  const impact = age - arrival;
+  if (impact < 0 || impact >= 0.3) return;
+  if (impact < 0.12) light(ctx, x, y, 78, col, (state.steady ? 0.2 : 0.82) * (1 - impact / 0.12));
+  if (state.steady) return;
+  impactSparks(shot, impact, (from, to, radius, colour) => {
+    const a = 380 / Math.max(1, -from[2]),
+      b = 380 / Math.max(1, -to[2]);
+    beam(
+      ctx,
+      x + from[0] * a,
+      y - (from[1] - shot.y) * a,
+      x + to[0] * b,
+      y - (to[1] - shot.y) * b,
+      Math.max(0.5, 2 * radius * a),
+      colour,
+    );
+  });
+}
+
+export function drawRange(
+  ctx: Context,
+  state: WeaponState,
+  shots: readonly Pulse[],
+  t: number,
+  phase: number,
+  shake = 1,
+) {
+  const { x, y } = recoilPixels(state, shots, t, shake);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.drawImage((backdrop ??= lane()), -48, -40, 864, 512);
+  target(ctx, shots, t, phase, !!state.steady);
+  ctx.restore();
+  for (const shot of shots) {
+    const age = t - shot.start;
+    if (age >= 0 && age < 0.36) projectile(ctx, state, shot, age, x + 384, y + 216);
+  }
+}

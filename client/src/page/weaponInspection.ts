@@ -84,6 +84,18 @@ function readings(data: GunReading) {
 }
 
 type Base = WeaponRecord['reference'];
+
+/** Compare every base frame against the full catalog. A shorter reload
+ * is faster, so its reference is the minimum time. */
+export function weaponReference(types: readonly Base[]): Base {
+  return {
+    damage: Math.max(...types.map((row) => row.damage)),
+    range: Math.max(...types.map((row) => row.range)),
+    rpm: Math.max(...types.map((row) => row.rpm)),
+    reload: Math.min(...types.map((row) => row.reload)),
+  };
+}
+
 export function weaponMeters(base: Base, ref: Base, timing: string) {
   const rpm = String(Math.round(base.rpm));
   const seconds = base.reload.toFixed(2) + ' s';
@@ -176,10 +188,14 @@ export function weaponDossier(sheet: WeaponSheet) {
   ${status}${effectDetails(sheet.effects)}</section>
   ${intrinsic(sheet, details, gun)}</div>`);
 }
-function intrinsic(maker: Intrinsic, details: string, gun: WeaponProgress | null) {
-  return `<section class="sfPerks"><div class="sfIntrinsic">${factionGlyph(maker.faction)}
+export function intrinsicCard(maker: Intrinsic) {
+  return `<div class="sfIntrinsic">${factionGlyph(maker.faction)}
   <div><small>${text(maker.faction)} · Intrinsic</small><h3>${text(maker.intrinsic)}</h3></div>
-  <p>${text(maker.rule)}</p></div>
+  <p>${text(maker.rule)}</p></div>`;
+}
+
+function intrinsic(maker: Intrinsic, details: string, gun: WeaponProgress | null) {
+  return `<section class="sfPerks">${intrinsicCard(maker)}
   ${details}${gun ? perks(gun) : '<div class="sfPerksTitle"><h3>Weapon perks</h3><i></i></div><p class="sfNone">No linked perk record</p>'}</section>`;
 }
 export function weaponDialog(data: GunReading) {

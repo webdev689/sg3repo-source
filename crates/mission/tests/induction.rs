@@ -105,7 +105,7 @@ fn losing_the_connection_during_the_transmit_flash_resumes_at_registration() {
 #[test]
 fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heritage_weapon() {
     let mut rig = extract();
-    let vessel = Act::Commission { name: "   Moth's Wake   ".into(), livery: 2 };
+    let vessel = Act::Commission { name: "   Moth's Wake   ".into(), livery: 47 };
     let gun = rig.run.profile.armory;
     rig.act(&vessel);
     assert!(rig.run.profile.intro.as_ref().expect("expedition").vessel.is_empty());
@@ -121,7 +121,7 @@ fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heri
     for act in [
         Act::Pause,
         Act::Commission { name: "AA".into(), livery: 1 },
-        Act::Commission { name: "Moth".into(), livery: 4 },
+        Act::Commission { name: "Moth".into(), livery: 48 },
         Act::Command(Command::Skip),
         Act::History { origin: 1, path: 1 },
         Act::BoardVessel,
@@ -152,7 +152,11 @@ fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heri
     assert_eq!((rig.run.profile.origin, rig.run.profile.path), (2, 4));
     rig.act(&Act::Look { look });
     assert!(!rig.run.profile.intro.as_ref().expect("expedition").commander);
+    let awaiting = rig.run.clone();
     rig.act(&Act::History { origin: 7, path: 1 });
+    assert_eq!(rig.run, awaiting, "the old confirmation must not bypass the foundry selection");
+    rig.act(&Act::Pledge { origin: 7, path: 1, foundry: 3 });
+    assert_eq!(rig.run.profile.pledge, Some(mission::tables::Gun::Dorset));
     assert_eq!(rig.run.step, Step::Meeting);
     assert!(rig.run.profile.cleared);
     rig.command(Command::Skip);
@@ -163,9 +167,29 @@ fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heri
     assert_eq!(intro.seed, u32::MAX);
     assert_eq!(intro.rack, Some(8));
     assert!(intro.commander);
-    assert_eq!((intro.vessel.as_str(), intro.livery), ("Moth's Wake", 2));
+    assert_eq!((intro.vessel.as_str(), intro.livery), ("Moth's Wake", 47));
     assert_eq!((file.alias.as_str(), file.origin, file.path), ("Bridge", 7, 1));
     assert_eq!((file.armory, file.haul.bank.credits, file.tags, file.soldier_service_points), (gun, 37, 5, 45));
+}
+
+#[test]
+fn every_hull_color_and_pattern_survives_input_and_save_restoration() {
+    let mut rig = extract();
+    rig.run.player.z = -101.;
+    rig.command(Command::Use);
+    rig.until(2.5, IDLE, |run| run.step == Step::Commission);
+    rig.act(&Act::Commission { name: "Moth".into(), livery: 0 });
+    let mut file = rig.log.last_save();
+    assert_eq!(file.save, Step::Boarding);
+    for livery in 0..48 {
+        let message = format!(r#"{{"acts":[{{"commission":{{"name":"Moth","livery":{livery}}}}}]}}"#);
+        let input = Input::from_json(&mission::json::parse(&message).unwrap()).unwrap();
+        assert_eq!(input.acts, [Act::Commission { name: "Moth".into(), livery }]);
+        file.intro.as_mut().unwrap().livery = livery;
+        assert_eq!(file.normalized().as_ref(), Some(&file));
+    }
+    file.intro.as_mut().unwrap().livery = 48;
+    assert!(file.normalized().is_none());
 }
 
 #[test]
@@ -176,6 +200,7 @@ fn malformed_registrations_and_impossible_save_combinations_do_not_open_the_brid
         r#"{"name":"-Ship","livery":2}"#,
         r#"{"name":"Too Long For This Vessel","livery":1}"#,
         r#"{"name":"Wreck","livery":3.5}"#,
+        r#"{"name":"Wreck","livery":48}"#,
         r#"{"name":"Blue","livery":3,"commander":true}"#,
     ] {
         let message = format!(r#"{{"acts":[{{"commission":{invalid}}}]}}"#);
@@ -235,6 +260,130 @@ fn old_expeditions_default_to_zero_kills_and_only_whole_counts_survive_the_save(
         assert_eq!(restored.as_ref().map(|file| file.intro.as_ref().unwrap().kills), expected);
         if let Some(restored) = restored {
             assert_eq!(restored.normalized().as_ref(), Some(&restored));
+        }
+    }
+}
+
+fn pledge_input(fields: &str) -> Option<Input> {
+    let body = format!(r#"{{"acts":[{{"pledge":{{{fields}}}}}]}}"#);
+    Input::from_json(&mission::json::parse(&body).expect("structured test input"))
+}
+
+fn before_pledge() -> Rig {
+    let mut rig = extract();
+    rig.run.player.z = -101.;
+    rig.command(Command::Use);
+    rig.until(2.5, IDLE, |run| run.step == Step::Commission);
+    rig.act(&Act::Commission { name: "Lodestar".into(), livery: 25 });
+    rig.command(Command::Skip);
+    rig.act(&Act::Look { look: [1, 3, 2, 2, 2, 0, 0] });
+    assert_eq!(rig.run.step, Step::History);
+    rig
+}
+
+#[test]
+fn a_single_confirmation_binds_each_foundry_without_replacing_the_wall_weapon() {
+    for (foundry, name) in [(0, "Crimson"), (1, "Jovian"), (2, "Saturnian"), (3, "Dorset")] {
+        let fields = format!(r#""origin":8,"path":5,"foundry":{foundry}"#);
+        let input = pledge_input(&fields).unwrap();
+        let act = Act::Pledge { origin: 8, path: 5, foundry };
+        assert_eq!(input.acts, std::slice::from_ref(&act));
+        let mut rig = before_pledge();
+        resume(&mut rig, Step::History);
+        let mut expected = rig.run.profile.clone();
+        assert!(expected.pledge.is_none());
+        expected.pledge = mission::tables::Gun::starter(name);
+        expected.origin = 8;
+        expected.path = 5;
+        expected.intro.as_mut().unwrap().commander = true;
+        expected.cleared = true;
+        expected.save = Step::Orbit;
+        let saves = rig.log.saves.len();
+        rig.act(&act);
+        assert_eq!(rig.run.step, Step::Meeting);
+        assert_eq!(rig.log.saves.len(), saves + 1);
+        assert_eq!(rig.log.last_save(), expected);
+        assert!(rig.run.state_json().contains(&format!(r#""pledge":"{name}""#)));
+        assert_eq!(rig.run.saved.as_ref(), Some(&expected));
+        let another = Act::Pledge { origin: 0, path: 0, foundry: (foundry + 1) % 4 };
+        rig.act(&another);
+        resume(&mut rig, Step::Orbit);
+        rig.act(&another);
+        assert_eq!(rig.run.profile, expected);
+        assert_eq!(rig.log.saves.len(), saves + 1);
+    }
+}
+
+#[test]
+fn invalid_forms_and_early_submissions_never_commit_a_commander() {
+    for fields in [
+        r#""origin":0,"path":0"#,
+        r#""origin":0,"path":0,"foundry":null"#,
+        r#""origin":0,"path":0,"foundry":-1"#,
+        r#""origin":0,"path":0,"foundry":4"#,
+        r#""origin":0,"path":0,"foundry":1.5"#,
+        r#""origin":0,"path":0,"foundry":"Jovian""#,
+        r#""origin":0,"path":0,"foundry":0,"look":{}"#,
+        r#""origin":0,"path":0,"foundry":0,"foundry":1"#,
+        r#""origin":9,"path":1,"foundry":2"#,
+        r#""origin":8,"path":6,"foundry":3"#,
+    ] {
+        assert!(pledge_input(fields).is_none(), "{fields}");
+    }
+    let pledge = Act::Pledge { origin: 4, path: 5, foundry: 0 };
+    let mut rig = extract();
+    let soldier = rig.run.clone();
+    rig.act(&pledge);
+    assert_eq!(rig.run, soldier);
+    let mut rig = before_pledge();
+    let officer = rig.run.clone();
+    for act in [
+        Act::Pledge { origin: 9, path: 5, foundry: 3 },
+        Act::Pledge { origin: 0, path: 6, foundry: 3 },
+        Act::Pledge { origin: 0, path: 5, foundry: 4 },
+        Act::History { origin: 5, path: 3 },
+        Act::Command(Command::Skip),
+        Act::BoardVessel,
+    ] {
+        rig.act(&act);
+        assert_eq!(rig.run, officer);
+    }
+}
+
+#[test]
+fn an_existing_commander_without_a_pledge_can_bind_once_without_rewriting_history() {
+    let mut historic = before_pledge().run.profile;
+    historic.intro.as_mut().unwrap().commander = true;
+    historic.cleared = true;
+    historic.save = Step::Orbit;
+    historic.origin = 4;
+    historic.path = 2;
+    for intro in [historic.intro.clone(), None] {
+        let mut file = historic.clone();
+        file.intro = intro;
+        let mut rig = Rig::new(file.normalized().unwrap(), PLAIN);
+        rig.start(Step::Orbit);
+        let pledge = Act::Pledge { origin: 8, path: 5, foundry: 1 };
+        for (practice, drill) in [(true, false), (true, true), (false, true)] {
+            rig.run.profile.practice = practice;
+            rig.run.profile.drill = drill;
+            rig.act(&pledge);
+            assert!(rig.run.profile.pledge.is_none());
+        }
+        rig.run.profile.practice = false;
+        rig.run.profile.drill = false;
+        let saves = rig.log.saves.len();
+        let mut expected = rig.run.profile.clone();
+        expected.pledge = Some(mission::tables::Gun::Jovian);
+        rig.act(&pledge);
+        rig.act(&Act::Pledge { origin: 0, path: 0, foundry: 2 });
+        assert_eq!(rig.run.step, Step::Orbit);
+        assert_eq!(rig.log.saves.len(), saves + 1);
+        assert_eq!(rig.log.last_save(), expected);
+        assert_eq!(rig.run.profile, expected);
+        for bad in [r#""Deep Reach""#, r#""Gatling""#, r#""jovian""#, "2", "false"] {
+            let raw = expected.json().replace(r#""Jovian""#, bad);
+            assert!(normalize(&mission::json::parse(&raw).unwrap()).is_none());
         }
     }
 }

@@ -1,10 +1,14 @@
+import type { RecruitFaction } from '../../platform/recruitRoster.ts';
 // The Keel, The Hollow Orbit's ship scenes: the account screen's ship, the close broadside, and the deck
 // the meeting and the orbit play on (`src/deck.js`, the tail of ChatGPT's vendored Keel Yard in `assets/keel.js`).
 // The deck and the hull come from the art; both atlases are painted here, on the game's thread, and each picture is
 // drawn with WebGPU into a texture the caller gives.
 import type { Stamps } from '../../gpu/gpuTimer.ts';
 import { artAt, type ArtName } from '../../platform/art.ts';
-import { liveryOf } from '../../platform/liveries.ts';
+import { factions } from '../../platform/portrait/config.ts';
+import { insignia } from '../insignia.ts';
+import { markings, type Pattern } from './markings.ts';
+import { liveryOf, patternOf } from '../../platform/liveries.ts';
 import { vesselName } from '../../platform/vesselName.ts';
 import { crossing } from './crossing.ts';
 import { adaptMaterials } from './adapter.ts';
@@ -24,8 +28,9 @@ interface Parts {
 }
 
 /** A ship ready to draw: its parts, its vertices and its painted atlas. */
-type Scene = Parts & Ship & { palette: string };
-interface Registry {
+type Scene = Parts & Ship & { palette: string; pattern: Pattern; pledge: RecruitFaction | null };
+export interface Registry {
+  readonly pledge?: RecruitFaction | null;
   readonly intro?: { readonly vessel: string; readonly livery: number };
 }
 
@@ -44,6 +49,8 @@ const makeKeel = adaptMaterials(makeMaterials, keelRecipe);
 // A new registry changes the pigments and lettering, never the deck footprint or installed modules.
 const state = { bays: 1, drives: 1, bridge: 1 };
 
+let badges: Awaited<ReturnType<typeof insignia>> = [];
+let carrier: { source: Scene; image: ImageData } | undefined;
 let inside: Scene | undefined, exterior: Scene | undefined, draw: Draw | undefined;
 
 /** Same deck furniture footprints as the room's deck_blocks.rs, already loaded with the mesh. */
@@ -77,7 +84,14 @@ function paintScene(scene: Parts & Pick<Ship, 'buffer'>): Scene {
   const { seed, wear, tiles } = scene.atlas;
   const palette = 'steel';
   const materials = makeKeel(seed, palette, scene.name, scene.ext, wear, {}, tiles);
-  return { ...scene, palette, paint: paintOf(materials), texture: painted(materials, scene.atlas) };
+  return {
+    ...scene,
+    palette,
+    pattern: 'yard',
+    pledge: null,
+    paint: paintOf(materials),
+    texture: painted(materials, scene.atlas),
+  };
 }
 
 // A keystroke repaints only two small engravings. A palette change also
@@ -86,18 +100,39 @@ function paintScene(scene: Parts & Pick<Ship, 'buffer'>): Scene {
 function fitted(scene: Scene, registry?: Registry): Scene {
   const name = vesselName(registry?.intro).toUpperCase();
   const { palette } = liveryOf(registry?.intro?.livery);
-  if (scene.name === name && scene.palette === palette) return scene;
+  const pattern = scene.ext ? patternOf(registry?.intro?.livery).id : 'yard';
+  const pledge = registry?.pledge ?? null;
+  const paintChanged = palette !== scene.palette;
+  const markingsChanged = scene.pattern !== pattern || scene.pledge !== pledge || paintChanged;
+  if (scene.name === name && !markingsChanged) return scene;
+  const emblem = pledge ? badges[factions.indexOf(pledge)] : null;
   const { tiles, seed, wear } = scene.atlas;
   const changed = (key: string) =>
-    key === 'screenShip' || key.startsWith('label_') || (palette !== scene.palette && scene.fields.includes(key));
+    key === 'screenShip' ||
+    (key.startsWith('label_') && (scene.name !== name || !scene.ext)) ||
+    (paintChanged && scene.fields.includes(key));
   const entries = Object.entries(tiles).filter(([key]) => changed(key));
   const materials = makeKeel(seed, palette, name, scene.ext, wear, {}, Object.fromEntries(entries));
+  const schematic = materials.tiles['screenShip'];
+  if (emblem && schematic) paper(schematic.canvas).drawImage(emblem, 225, 20, 20, 20);
   const updates = entries.map(([key, { x, y, w, h }]) => ({
     x: x - 2,
     y: y - 2,
     image: painted(materials, { size: [w + 4, h + 4], tiles: { [key]: { x: 2, y: 2, w, h } } }),
   }));
-  return { ...scene, palette, name, paint: paintOf(materials), updates };
+  if (scene.ext && markingsChanged) updates.push(markings(materials.colors, pattern, emblem));
+  // Keep the CPU sheet current. The yard consumes its dirty rectangles on the GPU,
+  // but an arrival can be the next view or the first thing drawn after a reload.
+  if (scene.ext) {
+    for (const { x, y, image } of updates) {
+      const row = image.width * 4;
+      for (let i = 0; i < image.height; i++) {
+        scene.texture.data.set(image.data.subarray(i * row, (i + 1) * row), ((y + i) * scene.texture.width + x) * 4);
+      }
+    }
+  }
+  if (scene.updates) updates.unshift(...scene.updates);
+  return { ...scene, palette, name, pattern, pledge, paint: paintOf(materials), updates };
 }
 
 /** The ships drawn with `draw`. */
@@ -113,12 +148,25 @@ export const Keel = {
   /** Loads the deck and the hull, paints their atlases and readies the renderer on `device`, its
    *  pictures drawn into textures of `format`, each pass timed by `stamps`. */
   async prepare(device: GPUDevice, format: GPUTextureFormat, stamps: Stamps): Promise<void> {
-    const [deck, hull] = await Promise.all([unpack('deck'), unpack('hull')]);
+    const [deck, hull, marks] = await Promise.all([unpack('deck'), unpack('hull'), insignia()]);
+    badges = marks;
+    carrier = undefined;
     const map = deck.atlas.tiles['screenMap'];
     if (!map) throw new Error('The vessel has no galaxy table pane');
     draw = await gpuRenderer(device, format, map, stamps);
     inside = paintScene(joinedDeck(deck));
     exterior = paintScene(hull);
+  },
+
+  /** One immutable snapshot per fit, even when the yard has already drawn the ship. */
+  hullAtlas(registry?: Registry): ImageData {
+    const [, hull] = drawn();
+    exterior = fitted(hull, registry);
+    if (carrier?.source !== exterior) {
+      const { data, width, height } = exterior.texture;
+      carrier = { source: exterior, image: new ImageData(data.slice(), width, height) };
+    }
+    return carrier.image;
   },
 
   /** Draws the deck from the game's camera `c` into `target`, with the pilot's current orbit. */
