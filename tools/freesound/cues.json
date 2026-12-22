@@ -755,7 +755,7 @@
       "query": "desert wind",
       "seconds": [15, 120],
       "picked": 645305,
-      "cut": [13.5, 25],
+      "cut": [13.5, 25.6],
       "mono": true,
       "gain": -0.6,
       "loop": 2
@@ -864,9 +864,10 @@
       "query": "lightsaber hum",
       "seconds": [2, 30],
       "picked": 540214,
-      "cut": [0, 2.8],
+      "cut": [1.35, 1.9],
       "mono": true,
-      "fade": 1.5
+      "fade": 1.0,
+      "highpass": 60
     },
     {
       "id": "blade.sheathe",

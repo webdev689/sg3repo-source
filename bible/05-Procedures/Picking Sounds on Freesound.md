@@ -36,12 +36,13 @@ from Freesound's own preview. The owner picks one, or keeps the game's own: the 
 ## Taking the picks in
 
 1. Write each pick into the list: `picked` (a number), `keep`, `skip` for sounds heard and passed over, `cut` as
-   `[start, seconds]`, `mono`, `gain`, `fade` and `loop`. A cut starts just before the pick sounds and ends once it
-   falls 35 dB under its loudest. `gain` sets it to the loudness of the take it replaces, before the mix's own gain:
-   the loudest 50 ms of a hit, the whole of a loop. A limiter holds what that turns up 1 dB under full scale. In the
-   game a one-shot is levelled again by the rule every effect is
+   `[start, seconds]`, `mono`, `gain`, `fade`, `highpass` and `loop`. A cut starts just before the pick sounds and
+   ends once it falls 35 dB under its loudest. `gain` sets it to the loudness of the take it replaces, before the
+   mix's own gain: the loudest 50 ms of a hit, the whole of a loop. A limiter holds what that turns up 1 dB under full
+   scale. In the game a one-shot is levelled again by the rule every effect is
    ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']]); a loop plays at this gain.
-   `fade` is a longer fade at the end, in seconds, for a tail that would cover what follows. `loop` crossfades a
+   `fade` is a longer fade at the end, in seconds, for a tail that would cover what follows. `highpass` takes out what
+   lies under that many Hz, for a recording whose rumble nobody hears but the levelling counts. `loop` crossfades a
    loop's end into its start over that many seconds; a loop comes in as a 24 kHz WAV.
 2. Merge it. The workflow reads each pick from its own page, cuts it, and stages it by its hash; its publish sends
    the staged files to the art's bucket with the repository's Cloudflare keys.
