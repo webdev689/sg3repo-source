@@ -4,18 +4,12 @@ import { clockedBuffer } from './clockedBuffer.ts';
 import { flickerSounds } from './flickerSound.ts';
 import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
-import { ART, artAt, type ArtName } from '../platform/art.ts';
+import { ART, fetchArt, type ArtName } from '../platform/art.ts';
 import { TURNED_DOWN } from './scoreTables.ts';
 
 export type LoadAudio = (name: ArtName) => Promise<ArrayBuffer>;
 export async function fetchAudio(name: ArtName): Promise<ArrayBuffer> {
-  // A stalled connection must not pin a failed slot or one of the five prefetch lanes; a big file is given the time to
-  // arrive at 400 kbit/s (50 bytes a millisecond), as a phone's link may give.
-  const timeout = 12_000 + ART[name][2] / 50;
-  const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeout) : undefined;
-  const answer = await fetch(artAt(name), signal ? { signal } : undefined);
-  if (!answer.ok) throw new Error(`${name} was not fetched: ${answer.status}`);
-  return answer.arrayBuffer();
+  return (await fetchArt(name)).arrayBuffer();
 }
 /** What the crossing and the survey play first: the mission's index, its effects, the title's theme and its bridge's
  *  hum, the convoy's thruster and the full outdoor ambience. */
