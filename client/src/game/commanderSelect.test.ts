@@ -62,6 +62,15 @@ test('the title start shows the four slots, whose they are, and the chosen comma
   );
 });
 
+test("the figure shown is met or not by the chosen commander's own story, never the run's", async () => {
+  const intro = { seed: 9, vessel: '', livery: 0, commander: false };
+  const unmet = JSON.stringify(fileOf({ alias: 'Mariner', save: 'breach', intro }));
+  const { choose, figures } = await opened([unmet, JSON_OF('Mariner'), null, null]);
+  assert.equal(figures.at(-1)?.intro?.commander, false);
+  choose('choose', 1);
+  assert.equal(figures.at(-1)?.intro?.commander, true);
+});
+
 test('a commander in another slot joins the room again, and begins only once the room has their file', async () => {
   const { shell, asked, choose, screen, welcomed } = await opened([null, JSON_OF('Mariner'), null, null]);
   choose('choose', 1);

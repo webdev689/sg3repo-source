@@ -54,8 +54,6 @@ percussion tracks. The game still uses the owner's v3 mix for the rooms, effects
 ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]).
 The `armory` pack, the owner's `Stargrim-Armory-v13-Handguns-R5.html` (22110389 bytes, SHA-256
 `943129b7a3b323c56a69db4277765234a575e5cb921bebf1d8ef54195ebf617f`), supplies [[The Armory and the Honorblade]].
-The `opening` pack's renderer draws the opening's film and the title's loop ([[The Opening]]), about half an hour of
-every whole stage. It needs Linux on x86-64 with Node, g++ and Python.
 The `audio-v15` download supplies the art,
 rigs, the flight over Raum's outdoor loop and the wreck's hull contacts. The pinned archive is 431704070 bytes. Its
 SHA-256 is `3d6295e1340771d3e5a7e7e8a2a26d7230b9add5d2c4563d180fb3c3f848a079`.
@@ -68,7 +66,7 @@ must be outside the checkout. Never replace an existing stage in place.
 npm ci
 cargo xtask schema
 cargo xtask wasm
-python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 firstlights armory master aftermath motion vehicle keel conquest opening
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 firstlights armory master aftermath motion vehicle keel conquest
 python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
 python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev

@@ -12,6 +12,9 @@ import type { ShellOut } from './shellOut.ts';
 /** A name the rules take for a commander's (`valid_alias`). */
 const CALLSIGN = /^[A-Za-z0-9_-]{3,18}$/;
 
+/** The opening of a commander from before there was one: they have been met. */
+const MET = { seed: 0, vessel: '', livery: 0, commander: true } as const;
+
 /** What a slot's file says of its commander, or null for none: a file the rules would not resume is none. */
 export function commanderOf(file: string | null): CommanderSaid | null {
   let read: Partial<MissionFile> | null;
@@ -168,7 +171,6 @@ export class CommanderSelect {
     const { profile } = this.shell;
     if (!said || !profile) return;
     // The run's own opening is not the chosen commander's, who may not have been met yet.
-    const { intro: _own, ...file } = profile;
-    this.out.pauseActor({ ...file, look: said.look, ...(said.intro && { intro: said.intro }) });
+    this.out.pauseActor({ ...profile, look: said.look, intro: said.intro ?? MET });
   }
 }

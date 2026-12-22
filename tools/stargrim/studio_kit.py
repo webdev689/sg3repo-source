@@ -86,7 +86,7 @@ def uses_kit(files):
 # The studio predates these packs. Route by staged source so a shared atlas
 # or a renamed cue always comes from the same package as its original.
 SEPARATE = (
-    "audio-v3/", "derived/score/", "derived/film/", "firstlights/", "derived/v6/",
+    "audio-v3/", "derived/score/", "firstlights/", "derived/v6/",
     "derived/field/", "derived/palms/", "derived/rack/", "derived/travel/",
     "derived/rescue/", "derived/soldier/", "derived/aftermath/", "derived/foley/",
     "vehicle/", "derived/panther/", "derived/armory/", "derived/bridge/", "derived/chart/",

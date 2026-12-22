@@ -7,7 +7,7 @@ import { artAt } from '../platform/art.ts';
 export const MARKUP = `<div id="screen">
 <video id="front" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
 <video id="back" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
-<canvas id="picture" width="1536" height="864" role="img" aria-label="Stargrim opening cinematic"></canvas>
+<canvas id="picture" width="384" height="216" role="img" aria-label="Stargrim opening cinematic"></canvas>
 <canvas id="glow" width="32" height="18" aria-hidden="true"></canvas>
 <button id="start" hidden aria-label="Press to start"></button>
 </div>

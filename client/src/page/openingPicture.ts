@@ -1,4 +1,4 @@
-// The opening's picture, drawn with WebGPU: each frame of the film (1536 × 864) copied whole into a texture, then
+// The opening's picture, drawn with WebGPU: each frame of the film (384 × 216) copied whole into a texture, then
 // drawn across the player's canvas at the screen's own size with its pixels square and even, where the page's own
 // scaling, at a factor that is seldom whole, made some film pixels wider than others and the pans crawl. The page
 // sizes the canvas to cover the screen, cut a little at its edges. Its device is the opening's alone, given back when
@@ -9,7 +9,7 @@ import { GPU_ANSWER_MS, inTime } from '../platform/gpuAnswer.ts';
 import { watchCanvas } from './canvasView.ts';
 
 /** The size of the film's frames. */
-export const FILM = { width: 1536, height: 864 } as const;
+export const FILM = { width: 384, height: 216 } as const;
 
 /** A film frame drawn across the canvas. */
 export const FILM_SHADER = /* wgsl */ `

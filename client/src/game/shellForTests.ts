@@ -68,6 +68,7 @@ export function shellAt(step: Step, fields: Partial<FieldRun> = {}, online = tru
   const score: ScoreCommand[] = [];
   const asked: string[] = [];
   const answers: (string | null)[] = [];
+  const figures: MissionFile[] = [];
   const kept: { now: KeptCommanders | null } = {
     now: { username: null, files: [null, null, null, null], last: 0 },
   };
@@ -92,7 +93,10 @@ export function shellAt(step: Step, fields: Partial<FieldRun> = {}, online = tru
       lock: (want) => asked.push(`lock ${want}`),
       film: (play) => asked.push(`film ${play}`),
       portrait: () => asked.push('portrait'),
-      pauseActor: () => asked.push('actor'),
+      pauseActor: (profile) => {
+        asked.push('actor');
+        figures.push(profile);
+      },
       account: !online
         ? null
         : (alias, _password, returning) => {
@@ -109,7 +113,7 @@ export function shellAt(step: Step, fields: Partial<FieldRun> = {}, online = tru
   shell.made(runAt(step, fields), []);
   shell.initialized = true;
   const clear = () => [said, score, asked].forEach((kept) => (kept.length = 0));
-  return { shell, said, score, asked, answers, clear, kept };
+  return { shell, said, score, asked, answers, clear, kept, figures };
 }
 
 export const key = (name: string, down = true, repeat = false): InputEvent => ({

@@ -28,8 +28,7 @@ jobs:
       group: deploy
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    # Mostly a few minutes; the opening's film takes about half an hour to draw, in the one deploy that adds it.
-    timeout-minutes: 120
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash

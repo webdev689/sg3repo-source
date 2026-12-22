@@ -28,17 +28,15 @@ commander ([[The Commander Slots]]).
   lead-in, as Vorbis may end it a little apart.
 - **Two decoders.** A second video readies the film's next pass out of sight, so the one in view never seeks as it
   wraps.
-- **Drawn with WebGPU** (`openingPicture.ts`): each frame, 1536 × 864, is copied whole into a texture and drawn over a
-  canvas of the screen's own size that covers the screen, cut by at most 7.5% of its height at the top and the bottom
-  or 5% of its width at each side, so its captions stay whole. A 32 × 18 copy of each frame (`#glow`), stretched
-  smooth and dimmed, fills what it leaves, in place of bars ([[The Mission Fills Every Screen]]). Its device is the
-  opening's alone, given back when it ends.
+- **Drawn with WebGPU** (`openingPicture.ts`): each frame is copied whole into a 384 × 216 texture and drawn, its
+  pixels even, on a canvas of the screen's own pixels that covers the screen, cut by at most 7.5% of its height at the
+  top and the bottom or 5% of its width at each side, so its captions stay whole. A 32 × 18 copy of each frame
+  (`#glow`), stretched smooth and dimmed, fills what it leaves, in place of bars ([[The Mission Fills Every Screen]]).
+  Its device is the opening's alone, given back when it ends.
 - **From the art** ([[The Art]]): the film (VP9 WebM), the score (Ogg Vorbis) and the player's two fonts, Barlow
   Condensed and DM Mono, with their licences. The film streams by ranges.
-- **It always plays** ([[The Opening Film Always Plays, and Sharper]]). Begin starts the film from its first frame,
+- **It always plays** ([[The Opening Film Always Plays]]). Begin starts the film from its first frame,
   where a machine asks for reduced motion too; Skip goes to the title.
-- **The film** is the kit's renderer drawn at four times its size each way, frame for frame the kit's. The title's loop
-  in the game is the same film's last 14.4 seconds, and its poster their first frame.
 - **Hidden, then shown.** A hidden page pauses the film and the score, and shown again resumes both at the clock's
   place.
 - **As loud as the game's music.** The score plays at 0.38 of its file, at the player's saved volume and music
