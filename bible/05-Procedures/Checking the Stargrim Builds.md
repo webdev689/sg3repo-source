@@ -45,8 +45,8 @@ after generation and the campaign fingerprint in `crates/mission/agreed.txt`. Th
 Dorset joint table. The native and WebAssembly flights must agree on the entire campaign and vault practice.
 Use a fresh local practice profile for the full introduction. Existing save and audio keys stay the same.
 
-The `firstlights` pack supplies the title, the descent into Raum, Sol Court, 12 mission themes and three
-percussion tracks. The game still uses the owner's v3 mix for the rooms, effects and original cue gains
+The `firstlights` pack supplies the title, the descent into Raum and Sol Court before their market's crowd, 12 mission
+themes and three percussion tracks. The game still uses the owner's v3 mix for the rooms, effects and original cue gains
 ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]).
 The `armory` pack, the owner's `Stargrim-Armory-v13-Handguns-R5.html` (22110389 bytes, SHA-256
 `943129b7a3b323c56a69db4277765234a575e5cb921bebf1d8ef54195ebf617f`), supplies [[The Armory and the Honorblade]].

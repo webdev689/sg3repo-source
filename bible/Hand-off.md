@@ -40,9 +40,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ## Next
 
 - **The audio pass** ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]): the owner's recordings
-  are in, the soldiers' falls too, and what was silent has its sounds. Left: Sol Court's market murmur
-  (`court.market`), approved, whose new `court.ogg` and `arrival.ogg` wait for the owner to put
-  `Stargrim-Sol-Court-Market-v1.zip` on the `sg3-handoff-1` release, as a session cannot upload there.
+  are in, the soldiers' falls too, and what was silent has its sounds, and Sol Court has its recorded market,
+  mixed into its music by the freesound workflow ([[Picking Sounds on Freesound]]).
   An enemy's sounds now come from the enemy, and reloads are quieter
   ([[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]]).
   The vessel has its own theme, every sound's level was checked, and every change of music but the opening's keeps the

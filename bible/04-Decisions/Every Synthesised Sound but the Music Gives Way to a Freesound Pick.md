@@ -83,7 +83,7 @@ Each is the owner's to change.
 | The rescue and the soldiers' falls keep their timing, and a pick is found for each small sound they are built from | ChatGPT timed them to the picture |
 | One pick for each Honorblade move the owner picked, whichever faction's blade it is | The four factions' takes are the same moves, made by one synthesiser |
 | 22 silent things are searched: 7 in Sol Court, 4 in the menus, 5 in a fight, 4 enemies' footsteps, crouching and a drop landing | Read from what the rules and the page send a sound for; the films were not gone through |
-| Sol Court's market murmur is searched as well | Code made it, though it is mixed into the court's music, which is rendered again without it if a pick is taken |
+| Sol Court's market murmur is searched as well | Code made it, though it is mixed into the court's music, which is made again with the pick in its place (`tools/stargrim/court_market.py`) |
 | Reading a tag, aiming and readying a gun are not searched | The vault says they are silent on purpose |
 | Synthesised sounds the game never plays are not searched | Nobody hears them |
 
