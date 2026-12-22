@@ -91,15 +91,15 @@ function draw(
   });
   const revision = craterRevision(craters);
   g.cache(
-    'raum-soil',
+    'raum-grit',
     () => {
       reseed();
-      excavate(g, soil!, craters, depth);
       grit(g, depth);
       relayTrail(g, depth);
     },
     revision,
   );
+  excavate(g, soil!, craters, depth);
   fieldLights(g, t, depth);
   firefight(g, infantry[0]!, t, combat);
   // Only the far, opening survey uses the looping convoy. In play

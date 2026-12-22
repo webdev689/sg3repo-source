@@ -32,7 +32,8 @@ test('an impact straddling four cells cuts the physical depth without rescaling 
   let tiles = 0,
     area = 0,
     low = 1;
-  const g: Pick<G, 'tile'> = {
+  const g: Pick<G, 'cache' | 'tile'> = {
+    cache: (_key, draw) => draw(),
     tile(_texture, a, b, c, d, uv) {
       tiles++;
       assert.ok(uv);
