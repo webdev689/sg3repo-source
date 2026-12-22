@@ -75,7 +75,8 @@ export class Picture {
 
   private staging?: OffscreenCanvasRenderingContext2D;
 
-  /** Some decoders expose a video frame to Canvas2D but cannot import it into this GPU directly. */
+  /** Some browsers and decoders give a video's frame to Canvas2D but not to the GPU directly, each refusing with its
+   *  own error. */
   paint(video: GPUCopyExternalImageSource & CanvasImageSource): void {
     this.copy(video);
     const encoder = this.device.createCommandEncoder();
@@ -95,7 +96,6 @@ export class Picture {
         this.device.queue.copyExternalImageToTexture({ source: video }, target, FILM);
         return;
       } catch (error) {
-        if (!(error instanceof DOMException) || error.name !== 'OperationError') throw error;
         const staging = new OffscreenCanvas(FILM.width, FILM.height).getContext('2d', { alpha: false });
         if (!staging) throw error;
         this.staging = staging;

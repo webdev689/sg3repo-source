@@ -166,6 +166,7 @@ export class Shell {
     this.quick.reset();
     this.acts.clear();
     [this.look, this.edits] = [null, {}];
+    this.commanders.made();
     this.closeMenu();
     this.stepped(run, events);
   }
@@ -434,9 +435,8 @@ export class Shell {
 
   // The encounter clock owns Fletcher, including late joins and pauses.
   private effect(name: string, pan = 0, voice: string | null = name, spot?: Spot): void {
-    if (!voice || voice === 'strafe') return;
     if (spot && this.run) this.ear.open(this.run);
-    this.out.score({ kind: 'fx', voice, pan, ...(spot && { at: spot }) });
+    if (voice && voice !== 'strafe') this.out.score({ kind: 'fx', voice, pan, ...(spot && { at: spot }) });
   }
 
   private announce(text: string): void {

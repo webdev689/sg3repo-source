@@ -18,6 +18,7 @@ const BRIDGE: &[&str] = &[
     // The opening, played as ChatGPT's player for it was built: a film only the page's video can decode, under
     // controls a keyboard and a screen reader reach, before the game's thread starts.
     "client/src/page/opening.ts",
+    "client/src/page/openingFilm.ts",
     "client/src/page/openingLook.ts",
     // The Hollow Orbit's menus, as ChatGPT built them: forms, sliders and tabs a keyboard, a pad and a screen reader
     // work, over a stage that holds the canvas, kept in their own markup and style.

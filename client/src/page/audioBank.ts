@@ -28,10 +28,10 @@ const EARLY = [
   'studio/index',
   'freesound/survey.room',
 ] as const;
-/** A loader whose first sounds start downloading now, as the page opens, not at the title's start, which the
+/** A loader whose first sounds, `early`, start downloading now, as the page opens, not at the title's start, which the
  *  crossing's flyby comes with: an effect arriving after its moment is dropped, and the effects are 2 MB. */
-export function loadEarly(load: LoadAudio = fetchAudio): LoadAudio {
-  const ahead = new Map<ArtName, Promise<ArrayBuffer>>(EARLY.map((name) => [name, load(name)]));
+export function loadEarly(load: LoadAudio = fetchAudio, early: readonly ArtName[] = EARLY): LoadAudio {
+  const ahead = new Map<ArtName, Promise<ArrayBuffer>>(early.map((name) => [name, load(name)]));
   // A failed download is fetched again when it is asked for.
   for (const bytes of ahead.values()) bytes.catch(() => undefined);
   return (name) => {

@@ -4,6 +4,7 @@
 // plainly.
 import { desktopBridge } from '../platform/desktop.ts';
 import type { ToPage } from '../platform/messages.ts';
+import { fetchAudio, loadEarly } from './audioBank.ts';
 import type { PageHost } from './host.ts';
 import { SoundHost } from './sound.ts';
 import { Notice } from './notice.ts';
@@ -37,11 +38,14 @@ else {
     unloaded = event.message || 'its script did not load';
     host?.faulted(unloaded, 'notLoaded');
   });
+  // The opening's score plays first, so it is asked for before the game's own first sounds.
+  const opens = new URLSearchParams(location.search).get('opening') !== 'off';
+  const score = opens ? loadEarly(fetchAudio, ['opening/score']) : null;
   const sound = new SoundHost();
   const start = (begun: boolean) => {
     host = play(canvas, notice, game, begun, sound, desktop);
     if (unloaded !== null) host.faulted(unloaded, 'notLoaded');
   };
-  if (new URLSearchParams(location.search).get('opening') === 'off') start(false);
-  else void playOpening(document, start, sound);
+  if (score) void playOpening(document, start, sound, score);
+  else start(false);
 }
