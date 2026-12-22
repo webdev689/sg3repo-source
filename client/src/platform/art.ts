@@ -74,7 +74,7 @@ export const ART = {
   'mission/crew/cradle': ['derived/rescue/cradle.png', 'd42f4137c5603bb3a47facb04df060df4b7f0a4038ff9bfcab0d0d02a3f512ec', 284261],
   'mission/field/fireteams': ['derived/raum/fireteams.png', '8cab3c6db2a5fa4cddd67043564b7896f0e158415395deed2e499aa0b1920240', 657458],
   'mission/traversal/boost-wind': ['motion/Shared/Traversal/Assets/FirstSheets/Boost-Wind.png', 'ad40035713bb6483a4167bd4823cef2acc4cd837f2e4eacf35ac872899147797', 6729],
-  'opening/film': ['derived/opening/film.webm', 'f1e3af9190b703fe7819153cfeea73b996fb896961e0fe901c03c0bee6deadcb', 38133597],
+  'opening/film': ['derived/opening/film.webm', '14ec32085e77b5841c20e32738a3c0520877fe2dd54f8fec7be4012261ee74d1', 38134444],
   'opening/score': ['firstlights/opening.ogg', '6c2564f52b2e7d76f3666b53420f9eb710e2f4499244616470e1686350e94cd5', 4195580],
   'v6/signal': ['derived/v6/signal.mp3', '0ce3193e4f58ac380080c730f61ea924d35123ee58984cb2164ce1bbb13662a5', 317612],
   'v6/wreck': ['derived/v6/wreck.mp3', '67c68d694cc439a996715539a58165f5536a6a7d8014f71305adf1c98033066b', 317612],

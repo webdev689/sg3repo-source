@@ -25,6 +25,13 @@ for (let f = 0; f < 160; f++) {
 }
 fs.writeFileSync('work/word.rgba', Buffer.concat(strip));
 """
+# glibc rounds these two better from one version to the next, which moves a pixel here and there. Rounded from double,
+# they come out as its newest does (2.43), whatever the machine has.
+EXACT = """
+#include <cmath>
+extern "C" float asinf(float x) noexcept { return float(std::asin(double(x))); }
+extern "C" float atan2f(float y, float x) noexcept { return float(std::atan2(double(y), double(x))); }
+"""
 
 
 def reworded(source):
@@ -60,9 +67,10 @@ def derive(stage):
         title.write_text(reworded(title.read_text(encoding="utf-8")), encoding="utf-8")
         run("-i", str(stage / "opening/assets/worlds.png"), "-f", "rawvideo", "-pix_fmt", "rgb24", "work/worlds.rgb")
         call("node", "-e", STRIP)
+        (kit / "work/exact.cpp").write_text(EXACT, encoding="utf-8")
         # One instruction set for every machine, so each draws the same frames.
         call("g++", "-std=c++17", "-O3", "-ffp-contract=off", "-fopenmp", "-march=x86-64-v3", "src/film.cpp",
-             "-o", "work/film")
+             "work/exact.cpp", "-o", "work/film")
         with subprocess.Popen(["work/film", *(str(n / RATE) for n in range(FIRST, FRAMES))], cwd=kit, env=env,
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as frames:
             # The kit's own settings (its `web.sh`), its keyframes in the same places.

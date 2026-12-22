@@ -25,32 +25,6 @@ jobs:
           lscpu | grep 'Model name'; g++ --version | head -1; . /etc/os-release; echo "$PRETTY_NAME"
           mkdir "$RUNNER_TEMP/downloads"
           python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only opening --stage "$RUNNER_TEMP/stage"
-          cat > "$RUNNER_TEMP/stages.py" <<'PY'
-          import contextlib, hashlib, os, pathlib, subprocess, sys, tempfile
-          sys.path.insert(0, "tools/stargrim")
-          import derive_opening as d
-          stage, keep = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
-          keep.mkdir(parents=True)
-          tempfile.TemporaryDirectory = lambda: contextlib.nullcontext(str(keep))
-          film = d.derive(stage)["film.webm"]
-          sha = lambda b: hashlib.sha256(b).hexdigest()[:16]
-          kit = keep / "kit"
-          say = lambda *a: print(*a, flush=True)
-          say("cpus", os.cpu_count(), "film", sha(film))
-          for name in ("work/worlds.rgb", "work/word.rgba", "title.webm", "flight.webm"): say(name, sha((kit / name).read_bytes()))
-          raw = subprocess.run(["work/film", *(str(n / d.RATE) for n in range(d.FIRST, d.FRAMES))], cwd=kit, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
-          size = 384 * 216 * 3
-          say("frames", len(raw) // size, sha(raw), *(sha(raw[i * size:(i + 57) * size])[:8] for i in range(0, 456, 57)))
-          ff = next(keep.glob("venv/lib/python3*/site-packages/imageio_ffmpeg/binaries/ffmpeg-*"))
-          say("ffmpeg", sha(ff.read_bytes()))
-          def enc(label, threads, before=(), row="1"):
-              out = subprocess.run([*before, str(ff), "-v", "error", "-f", "rawvideo", "-s", "384x216", "-r", "25", "-pix_fmt", "rgb24", "-i", "-",
-                "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv444p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-                "-c:v", "libvpx-vp9", "-crf", "19", "-b:v", "0", "-deadline", "good", "-cpu-used", "4", "-row-mt", row, "-threads", threads, "-g", "50",
-                "-force_key_frames", str((1920 - d.FIRST) / d.RATE), "-fflags", "+bitexact", "-flags:v", "+bitexact", "-an", "-f", "webm", "-"], input=raw, stdout=subprocess.PIPE).stdout
-              say("encode", label, sha(out))
-          enc("4 threads", "4"); enc("4 threads again", "4"); enc("4 threads on 1 cpu", "4", ("taskset", "-c", "0")); enc("2 threads", "2")
-          enc("4 threads, no row-mt", "4", row="0"); enc("1 thread", "1", row="0"); enc("1 thread again", "1", row="0")
-          PY
-          ldd --version | head -1; nproc; lscpu | grep -oE 'avx512[a-z_0-9]*|avx2|fma4?' | sort -u | tr '\n' ' '; echo
-          PYTHONPATH=tools/stargrim python3 -B "$RUNNER_TEMP/stages.py" "$RUNNER_TEMP/stage" "$RUNNER_TEMP/keep"
+          python3 -B tools/stargrim/derive.py "$RUNNER_TEMP/stage" --only opening
+          sha256sum "$RUNNER_TEMP/stage/derived/opening/film.webm"
+          grep -F "$(sha256sum "$RUNNER_TEMP/stage/derived/opening/film.webm" | cut -d' ' -f1)" client/src/platform/art.ts
