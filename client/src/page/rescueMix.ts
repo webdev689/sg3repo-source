@@ -1,6 +1,6 @@
 import type { RescueSound } from '../platform/messages.ts';
-import type { ArtName } from '../platform/art.ts';
-import { type LoadAudio, retryAudio } from './audioBank.ts';
+import type { LoadAudio } from './audioBank.ts';
+import { decodeClips } from './clips.ts';
 import { CLIPS, type Clips, printRescue, type Print, rescueRate } from './rescueFoley.ts';
 import { type Buses, type Voice, gainOn, link, release } from './scoreMixer.ts';
 
@@ -16,18 +16,9 @@ const prepare: Partial<Record<Phase, Print[]>> = {
   blast: ['aid', 'revive'],
 };
 
-/** Decodes the recordings the prints take. One that fails twice is left out, and the rescue goes on without it. */
-export async function rescueClips(audio: Pick<BaseAudioContext, 'decodeAudioData'>, load: LoadAudio): Promise<Clips> {
-  const clips: Clips = {};
-  await Promise.all(
-    (Object.keys(CLIPS) as (keyof Clips)[]).map(async (id) => {
-      const read = async () => audio.decodeAudioData(await load(`freesound/${id}` as ArtName));
-      const pcm = await retryAudio(read, true).catch(() => undefined);
-      if (pcm) clips[id] = { wave: pcm.getChannelData(0), rate: pcm.sampleRate };
-    }),
-  );
-  return clips;
-}
+/** Decodes the recordings the prints take. */
+export const rescueClips = (audio: Pick<BaseAudioContext, 'decodeAudioData'>, load: LoadAudio): Promise<Clips> =>
+  decodeClips(audio, load, Object.keys(CLIPS) as (keyof Clips)[]);
 
 // Suspending the page's context holds all stems at exactly the same sample.
 export class RescueMix {

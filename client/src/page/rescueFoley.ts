@@ -2,6 +2,7 @@
 // to the authoritative pose clock. A late join can start inside a gesture without scheduling a second impact. Keep
 // the seed and sample rate device independent.
 import type { RescueSound } from '../platform/messages.ts';
+import { type Clip, lay as layClip } from './clips.ts';
 
 export const rescueRate = 24000;
 const span = {
@@ -26,8 +27,8 @@ export const CLIPS = {
   'body.buckle': 0.121,
   'body.knee': 0.371,
 } as const;
-/** One side of each recording, at its own rate. One that did not load is left out, and its prints go without it. */
-export type Clips = Partial<Record<keyof typeof CLIPS, { readonly wave: Float32Array; readonly rate: number }>>;
+/** The recordings that loaded. The prints go without any other. */
+export type Clips = Partial<Record<keyof typeof CLIPS, Clip>>;
 
 const turn = 2 * Math.PI;
 const cycle = Float32Array.from({ length: 16384 }, (_value, i) => Math.sin((turn * i) / 16384));
@@ -43,16 +44,7 @@ export function printRescue(name: Print, clips: Clips = {}): Float32Array<ArrayB
 
   function lay(id: keyof typeof CLIPS, when: number, size = 1, pitch = 1) {
     const clip = clips[id];
-    if (!clip) return;
-    const start = Math.round(when * rescueRate);
-    const step = (clip.rate * pitch) / rescueRate;
-    const count = Math.min(wave.length - start, Math.floor(clip.wave.length / step));
-    for (let i = 0; i < count; i++) {
-      // Between two samples, halfway where two make one, so what the lower rate cannot hold does not fold back.
-      const place = Math.max(0, (i + 0.5) * step - 0.5);
-      const [first, second] = [clip.wave[Math.floor(place)]!, clip.wave[Math.floor(place) + 1] ?? 0];
-      wave[start + i]! += (first + (second - first) * (place % 1)) * size * CLIPS[id];
-    }
+    if (clip) layClip(wave, rescueRate, clip, Math.round(when * rescueRate), size * CLIPS[id], pitch);
   }
 
   // Damped band-pass noise. The envelope controls the RMS of the contact
