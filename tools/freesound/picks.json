@@ -13,6 +13,90 @@
     "mono": true,
     "gain": 2.4
   },
+  "freesound/blade.draw": {
+    "freesound": 417035,
+    "name": "Quick Sword Draw.mp3",
+    "author": "FunWithSound",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/FunWithSound/sounds/417035/",
+    "cut": [
+      0.03,
+      0.62
+    ],
+    "mono": true,
+    "gain": 7.1
+  },
+  "freesound/blade.hum": {
+    "freesound": 540214,
+    "name": "Laser Sword (Ignition/Waving/Putting Away)",
+    "author": "Za-Games",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Za-Games/sounds/540214/",
+    "cut": [
+      1.35,
+      1.9
+    ],
+    "mono": true,
+    "highpass": 60,
+    "fade": 1.0
+  },
+  "freesound/blade.impact": {
+    "freesound": 547042,
+    "name": "Hit Impact Sword 3",
+    "author": "CogFireStudios",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/CogFireStudios/sounds/547042/",
+    "cut": [
+      0,
+      0.55
+    ],
+    "mono": true,
+    "gain": 0.6,
+    "fade": 0.35
+  },
+  "freesound/blade.sheathe": {
+    "freesound": 426326,
+    "name": "Sword Taking out of Sheath.wav",
+    "author": "MTJohnson",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/MTJohnson/sounds/426326/",
+    "cut": [
+      0.05,
+      0.47
+    ],
+    "mono": true,
+    "gain": -4.1
+  },
+  "freesound/body.buckle": {
+    "freesound": 649853,
+    "name": "buckle clipping.wav",
+    "author": "korry999",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/korry999/sounds/649853/",
+    "cut": [
+      0.215,
+      0.14
+    ],
+    "mono": true
+  },
+  "freesound/body.knee": {
+    "freesound": 346695,
+    "name": "Body fall_01.wav",
+    "author": "deleted_user_2104797",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/deleted_user_2104797/sounds/346695/",
+    "cut": [
+      0.62,
+      0.2
+    ],
+    "mono": true
+  },
   "freesound/boost": {
     "freesound": 763148,
     "name": "jumpjet",
@@ -54,6 +138,20 @@
     ],
     "mono": true,
     "gain": -1.8
+  },
+  "freesound/dialogue.lattice": {
+    "freesound": 789680,
+    "name": "Haunted 1",
+    "author": "DavidKronberg",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/DavidKronberg/sounds/789680/",
+    "cut": [
+      0.02,
+      1.3
+    ],
+    "mono": true,
+    "gain": -2.2
   },
   "freesound/dialogue.scream": {
     "freesound": 445008,
@@ -223,6 +321,34 @@
     "mono": true,
     "gain": -7.3
   },
+  "freesound/hull.doorRush": {
+    "freesound": 612143,
+    "name": "Running.wav",
+    "author": "kasjura",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/kasjura/sounds/612143/",
+    "cut": [
+      1.5,
+      2.4
+    ],
+    "mono": true,
+    "gain": -8.2
+  },
+  "freesound/hull.ductLeft": {
+    "freesound": 650510,
+    "name": "Vent Footstep",
+    "author": "h2p34",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/h2p34/sounds/650510/",
+    "cut": [
+      1.29,
+      1.1
+    ],
+    "mono": true,
+    "gain": -4.5
+  },
   "freesound/hull.ductRight": {
     "freesound": 650510,
     "name": "Vent Footstep",
@@ -236,6 +362,20 @@
     ],
     "mono": true,
     "gain": -6.8
+  },
+  "freesound/hull.hatchDrag": {
+    "freesound": 543625,
+    "name": "Metal Drag Short.mp3",
+    "author": "belanhud",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/belanhud/sounds/543625/",
+    "cut": [
+      0.15,
+      2.6
+    ],
+    "mono": true,
+    "gain": -8.1
   },
   "freesound/hull.hullFlex": {
     "freesound": 697748,
@@ -264,6 +404,21 @@
     ],
     "mono": true,
     "gain": 19.0
+  },
+  "freesound/hull.ventEast": {
+    "freesound": 453764,
+    "name": "bicycle impact floor or ground fall metal hit rattly.flac",
+    "author": "kyles",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/kyles/sounds/453764/",
+    "cut": [
+      0.03,
+      1.15
+    ],
+    "mono": true,
+    "gain": -0.3,
+    "fade": 0.3
   },
   "freesound/hull.ventWest": {
     "freesound": 406528,
@@ -350,6 +505,117 @@
     "mono": true,
     "gain": -2.2
   },
+  "freesound/reload.bolt": {
+    "freesound": 706404,
+    "name": ".22 Bolt Action Long Rifle Rechambering",
+    "author": "AlexCoover",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/AlexCoover/sounds/706404/",
+    "cut": [
+      0.05,
+      0.12
+    ],
+    "mono": true,
+    "gain": -10.7
+  },
+  "freesound/reload.brass": {
+    "freesound": 777923,
+    "name": "Metal_Shell_Spin_10",
+    "author": "BlondPanda",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/BlondPanda/sounds/777923/",
+    "cut": [
+      0.0,
+      0.37
+    ],
+    "mono": true,
+    "gain": 15.2
+  },
+  "freesound/reload.loader": {
+    "freesound": 388819,
+    "name": "Holster Pistol",
+    "author": "nioczkus",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/nioczkus/sounds/388819/",
+    "cut": [
+      0.21,
+      0.24
+    ],
+    "mono": true,
+    "gain": 0.5
+  },
+  "freesound/reload.magIn": {
+    "freesound": 171614,
+    "name": "Mag Reload 1.mp3",
+    "author": "Pjkasinski3",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/Pjkasinski3/sounds/171614/",
+    "cut": [
+      0.19,
+      0.17
+    ],
+    "mono": true,
+    "gain": -11.6
+  },
+  "freesound/reload.magOut": {
+    "freesound": 379978,
+    "name": "Ejecting Magazine.wav",
+    "author": "morganpurkis",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/morganpurkis/sounds/379978/",
+    "cut": [
+      0,
+      0.26
+    ],
+    "mono": true,
+    "gain": -6.5
+  },
+  "freesound/rescue.arc": {
+    "freesound": 94132,
+    "name": "Spark.wav",
+    "author": "BMacZero",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/BMacZero/sounds/94132/",
+    "cut": [
+      0.135,
+      0.12
+    ],
+    "mono": true
+  },
+  "freesound/rescue.blast": {
+    "freesound": 587887,
+    "name": "Explosion in a can",
+    "author": "SamsterBirdies",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/SamsterBirdies/sounds/587887/",
+    "cut": [
+      0.0,
+      1.6
+    ],
+    "mono": true,
+    "gain": 1.7
+  },
+  "freesound/rescue.cable": {
+    "freesound": 450899,
+    "name": "metro subway Montreal electric hum with fluorescent light buzz",
+    "author": "kyles",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/kyles/sounds/450899/",
+    "cut": [
+      2.0,
+      8.0
+    ],
+    "mono": true,
+    "loop": 1
+  },
   "freesound/rock": {
     "freesound": 567250,
     "name": "Dropping Rocks",
@@ -378,6 +644,49 @@
     "mono": true,
     "gain": 0.3
   },
+  "freesound/shot.Breacher": {
+    "freesound": 318973,
+    "name": "Shotgun - Fire.wav",
+    "author": "AbuNijmeh",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/AbuNijmeh/sounds/318973/",
+    "cut": [
+      0,
+      0.6
+    ],
+    "mono": true,
+    "gain": 8.6,
+    "fade": 0.45
+  },
+  "freesound/shot.Longwatch": {
+    "freesound": 816113,
+    "name": "FPS Sniper Shot Alt",
+    "author": "qubodup",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/qubodup/sounds/816113/",
+    "cut": [
+      0.0,
+      1.2
+    ],
+    "mono": true,
+    "gain": -9.6
+  },
+  "freesound/shot.Marshal": {
+    "freesound": 163456,
+    "name": "Pistol Shot",
+    "author": "LeMudCrab",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/LeMudCrab/sounds/163456/",
+    "cut": [
+      0.0,
+      0.4
+    ],
+    "mono": true,
+    "gain": -0.3
+  },
   "freesound/shriek": {
     "freesound": 413826,
     "name": "Chicken Scream - Roar",
@@ -390,6 +699,21 @@
       2.29
     ],
     "mono": true
+  },
+  "freesound/survey.room": {
+    "freesound": 645305,
+    "name": "desert_wind.wav",
+    "author": "DarkShroom",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://freesound.org/people/DarkShroom/sounds/645305/",
+    "cut": [
+      13.5,
+      25.6
+    ],
+    "mono": true,
+    "gain": -0.6,
+    "loop": 2
   },
   "freesound/swap": {
     "freesound": 542003,

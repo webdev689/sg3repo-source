@@ -1,5 +1,5 @@
 {
-  "fingerprint": "63a5e6f9",
+  "fingerprint": "a133541c",
   "art": [
     "audio-v3/cave",
     "audio-v3/effects",
@@ -270,7 +270,7 @@
         "loudest": -23
       },
       "bladeSheatheCrimson": {
-        "peak": -10.6,
+        "peak": -10.7,
         "loudest": -21.7
       },
       "blast": {
@@ -450,7 +450,7 @@
         "loudest": -26.2
       },
       "hatchDrag": {
-        "peak": -16.6,
+        "peak": -16.5,
         "loudest": -23.6
       },
       "heal": {
@@ -571,7 +571,7 @@
       },
       "ventEast": {
         "peak": -14.7,
-        "loudest": -25.7
+        "loudest": -25.8
       },
       "ventWest": {
         "peak": -13.7,
