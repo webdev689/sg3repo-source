@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { MissionEnemy } from '../../rules/mission.ts';
+import type { MissionEnemy } from '../../rules/enemies.ts';
 import type { Host, Particle, Player } from '../run.ts';
 import { latticeMotion, trackLattice } from './latticeMotion.ts';
 import { entryPose } from './scare.ts';

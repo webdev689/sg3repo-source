@@ -6,6 +6,7 @@ import type { ArmoryChoice, ArmoryState, BladeState, Foundry } from '../../../sh
 // build was made with before anything runs it.
 
 import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
+import type { MissionEnemy, Volley } from './enemies.ts';
 import { exportsUnlike, takeOut } from '../../../shared/doors.ts';
 
 /** A step of the mission, in the order the campaign plays them. */
@@ -197,111 +198,6 @@ export type MissionEvent =
     }
   | { readonly kind: 'clear' };
 
-/** A point on the floor. */
-interface Spot {
-  readonly x: number;
-  readonly z: number;
-}
-
-/** The Bulwark's volley: its tracks, each from and to, its phase, reach, power and clock. */
-interface Volley {
-  readonly tracks: readonly (readonly [Spot, Spot])[];
-  readonly phase: number;
-  readonly radius: number;
-  readonly power: number;
-  readonly start: number;
-  readonly finish: number;
-}
-
-/** The relay encounter adds these to the actor, without expanding the wreck roster. */
-export interface SoldierState {
-  /** Ballistics from the simulation. Never re-aim a fired round to follow the camera. */
-  rifle?: {
-    aim: [number, number, number];
-    tracer: [number, number, number];
-    fired: number | null;
-    reloading: boolean;
-    suppressed: number;
-    facing: number;
-    heading?: number;
-    step?: number;
-    burst?: number;
-    rounds?: number;
-  };
-  fall?:
-    | 'chest'
-    | 'gut'
-    | 'back'
-    | 'neck'
-    | 'head'
-    | 'arm'
-    | 'elbow'
-    | 'leg'
-    | 'knee'
-    | 'cross'
-    | 'blast'
-    | 'gib'
-    | 'reach'
-    | 'crawl'
-    | 'clutch'
-    | 'sky';
-  limp?: boolean;
-  finishSide?: -1 | 1;
-  finishAt?: number;
-  finishZone?: 'head' | 'chest' | 'gut' | 'arm' | 'leg' | 'blast';
-  downYaw?: number | null;
-}
-
-// The room clips both the tell and the live beam. Coordinates are world points, including deck height.
-export interface FlickerState {
-  state: 'listen' | 'idle' | 'walk' | 'charge' | 'fire' | 'shift' | 'recover' | 'stun' | 'death';
-  tick: number;
-  ready?: number;
-  yaw: number;
-  locked: boolean;
-  demo: boolean;
-  invulnerable: boolean;
-  burst: boolean;
-  backing: boolean;
-  ray?: [number, number, number];
-  shift?: { from: [number, number, number]; to: [number, number, number] };
-}
-
-export type BladeCut = 'left' | 'right' | 'rise' | 'plunge';
-
-/** An enemy, as logic.js keeps it. */
-export interface MissionEnemy extends SoldierState {
-  readonly bladeCut?: BladeCut;
-  readonly flicker?: FlickerState;
-  readonly wounds?: readonly { readonly born: number; readonly j: number }[];
-  readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier';
-  readonly x: number;
-  readonly z: number;
-  readonly id: number;
-  readonly t: number;
-  readonly appearance: number;
-  readonly lift?: number;
-  readonly contact?: 'scout' | 'vent' | 'rush';
-  readonly stumble?: number;
-  readonly hp: number;
-  readonly full: number;
-  readonly status: 'walk' | 'idle' | 'attack' | 'death';
-  readonly age: number;
-  readonly hurt: number;
-  readonly cool: number;
-  readonly mask: number;
-  readonly parts: readonly [number, number, number];
-  readonly round: number;
-  readonly wind: boolean;
-  readonly dealt: boolean;
-  readonly volley: Volley | null;
-  readonly echo: readonly ({ readonly was: number; readonly born: number } | null)[] | null;
-  readonly shattered: number | null;
-  readonly lastBreak: number | null;
-  readonly downAt: number | null;
-  readonly killAt: number | null;
-}
-
 /** The run's state, every field logic.js's `r` holds that the pictures and the sounds read, under its names. `dead`
  *  is a flag where the reference kept 0 or 1; `random` and `scatter` are the run's two generators. */
 export interface RescueState {
@@ -344,6 +240,9 @@ export interface MissionState {
     readonly tired: boolean;
     readonly motion?: {
       readonly kind: 'ground' | 'jump' | 'fall' | 'slide' | 'mantle' | 'climb' | 'boost';
+      /** While grounded after a jump, the clock counts from actual contact. */
+      readonly landing?: 'jump' | 'boost';
+      readonly clipped?: boolean;
       readonly tick: number;
       readonly height: number;
       readonly velocity?: number;

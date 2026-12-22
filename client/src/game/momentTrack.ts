@@ -3,7 +3,8 @@
 import { stageOf } from '../platform/introStage.ts';
 import { injury } from '../platform/portrait/portraitMood.ts';
 import { flight } from '../mission/scene/worldLoot.ts';
-import type { MissionEnemy, MissionState } from '../rules/mission.ts';
+import type { MissionEnemy } from '../rules/enemies.ts';
+import type { MissionState } from '../rules/mission.ts';
 
 type Send = (voice: string, pan: number, gain: number) => void;
 type Run = Pick<MissionState, 't' | 'step' | 'dead' | 'paused' | 'p' | 'host' | 'support' | 'loot' | 'incoming'>;

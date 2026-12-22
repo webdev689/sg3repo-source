@@ -1,6 +1,6 @@
 // A finish starts at the exact hit cell, even halfway through a drag or an outstretched hand.
 // Use the kit's body mask and the room's joint tracks. Gear already in flight keeps its own clock.
-import type { SoldierState } from '../../rules/mission.ts';
+import type { SoldierState } from '../../rules/enemies.ts';
 import type { Dorset, Pose } from './aftermathPack.ts';
 
 interface Point {

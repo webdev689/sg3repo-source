@@ -120,28 +120,23 @@ export function rangeTicks() {
     break;
   }
 }
-// The comlink is carried into unarmed first person. The four receiver
-// contacts light on the same clock as the individual recovered tags.
-/** The comlink's readout in the radio and meeting films. */
+/** Channel 07 now appears beside the speaker. Keep the separate deck tag reader. */
 export function receiver() {
-  const { age: t, step: s } = run;
-  if (!['radio', 'meeting'].includes(s)) return;
-  const radio = s === 'radio',
-    u = radio ? t - 0.5 : t - 3.74;
-  if (u < 0 || u > (radio ? 9.53 : 5.77)) return;
-  const y = (radio ? 44 : 50) + edge.t;
+  if (stageOf(run.step).screen !== 'debrief') return;
+  const t = run.age,
+    u = t - 3.74;
+  if (u < 0 || u > 5.77) return;
+  const y = 50 + edge.t;
   ctx.save();
-  ctx.globalAlpha = ease(u / 0.23) * ease(((radio ? 9.53 : 5.77) - u) / 0.45);
-  const source = radio && profile.intro ? 'COMMAND' : vesselName(profile.intro).toUpperCase();
-  const label = source + (radio ? '   /   07' : '   /   DECK');
+  ctx.globalAlpha = ease(u / 0.23) * ease((5.77 - u) / 0.45);
+  const label = vesselName(profile.intro).toUpperCase() + '   /   DECK';
   ctx.font = '9.4px DM';
-  const width = profile.intro ? Math.max(131, Math.ceil(ctx.measureText(label).width) + 32) : 131;
-  // In the two-shot, leave both faces clear and read the tags over the chart.
-  const x = profile.intro && !radio ? (edge.w - width) / 2 : (radio ? 32 : 40) + edge.l;
+  const width = Math.max(131, Math.ceil(ctx.measureText(label).width) + 32);
+  const x = profile.intro ? (edge.w - width) / 2 : 40 + edge.l;
   rect(x, y, width, 20, '#091420dc');
-  for (let j = 0; j < 4; j++) rect(x + 7 + j * 3, y + 14 - j * 2, 2, 2 + j * 2, radio && j === 3 ? '#344e51' : ice);
+  for (let j = 0; j < 4; j++) rect(x + 7 + j * 3, y + 14 - j * 2, 2, 2 + j * 2, ice);
   text(label, x + 25, y + 14, 9.4, ice);
-  if (!radio && profile.tags) {
+  if (profile.tags) {
     for (const member of lostTeam) {
       const slot = member.id - 1;
       const lit = (profile.tags & (1 << slot)) !== 0 && t >= 4.31 + slot * 0.125;

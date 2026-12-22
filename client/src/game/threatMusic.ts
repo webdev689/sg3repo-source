@@ -2,7 +2,8 @@
 // threat can interrupt the exploration bed. Crossing a scene boundary needn't start a fight.
 import { runs } from '../mission/passages.ts';
 import { phases } from '../platform/introStage.ts';
-import type { MissionEnemy, MissionState, Step } from '../rules/mission.ts';
+import type { MissionEnemy } from '../rules/enemies.ts';
+import type { MissionState, Step } from '../rules/mission.ts';
 
 type Listener = Pick<MissionState, 't' | 'step' | 'host' | 'p' | 'walls' | 'dead' | 'contactClosed'> & {
   profile?: Pick<MissionState['profile'], 'intro'>;

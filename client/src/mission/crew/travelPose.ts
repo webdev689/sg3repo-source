@@ -1,6 +1,7 @@
 // Traversal v5 plays at 20 Hz. The room advances at 60 Hz and already
 // supplies height and travel, so consume local poses only, once per frame.
 import { guns } from '../arms/guns.ts';
+import { jumpFrame } from '../arms/jump.ts';
 import { cycle, pose as hands } from '../arms/pose.ts';
 import { grabDuration } from '../arms/traversal.ts';
 import type { Run } from '../run.ts';
@@ -52,8 +53,9 @@ export function travelPose(
     return pose(m.kind, frame, look);
   }
   if (m.kind === 'slide') return pose('slide', tick, look);
-  if (m.kind === 'jump') return pose('jump', Math.min(17, 5 + tick), look);
-  if (m.kind === 'boost') return pose('boost', Math.min(26, 5 + tick * 1.25), look);
+  const move = jumpFrame(m);
+  if (move && (m.kind !== 'ground' || (!steady && m.crouch <= 0.02 && action === 'idle' && aim < 0.02)))
+    return pose(move.clip, move.index, look);
   if (m.kind === 'fall') return pose('jump', 13 + Math.min(4, tick), look);
   if (m.crouch <= 0.02) {
     if (!steady && m.impact > 0.05 && action === 'idle' && aim < 0.02) return pose('jump', 23 - 6 * m.impact, look);

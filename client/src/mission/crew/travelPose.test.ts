@@ -4,6 +4,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import { ART } from '../../platform/art.ts';
+import { missionFrom } from '../../rules/mission.ts';
+import { jumpFrame } from '../arms/jump.ts';
+import { feetAt } from '../scene/signals.ts';
+import { rackRow } from './rack.ts';
+import { grip, horizon, windFrame } from '../arms/traversal.ts';
 import type { Gun, Run } from '../run.ts';
 import { fieldFrame, scale } from './fieldPose.ts';
 import { travelAtlas } from './travelAtlas.ts';
@@ -35,6 +40,103 @@ const rest = {
   ammo: {},
 } as const;
 
+test('actual jump inputs carry one uninterrupted clock through takeoff, contact and recovery', () => {
+  const wasm = new WebAssembly.Module(
+    readFileSync(new URL('../../../../generated/wasm/mission.wasm', import.meta.url)),
+  );
+  for (const [kind, frames, contact] of [
+    ['jump', 24, 51],
+    ['boost', 34, 78],
+  ] as const) {
+    const room = missionFrom(wasm);
+    room.make(
+      { version: 3, alias: 'Pilot', starter: 'Crimson', save: 'pad', boostPack: true },
+      { assist: false, story: false, steady: false },
+      1847,
+    );
+    room.tick({ acts: ['begin'] });
+    for (let n = 0; n < 180 && room.state()?.step === 'crossing'; n++) room.tick();
+    const snapshots = Array.from({ length: frames * 3 + 1 }, (_, tick) => {
+      room.tick(tick === 0 || (kind === 'boost' && tick === 6) ? { acts: ['jump'] } : {});
+      return room.state()!.p;
+    });
+    for (const [tick, player] of snapshots.entries()) {
+      const m = player.motion!;
+      const clip = tick < 6 ? 'jump' : kind;
+      assert.equal(m.kind, tick < contact ? clip : 'ground');
+      const frame = jumpFrame(m);
+      if (tick === frames * 3) {
+        assert.equal(frame, undefined);
+        continue;
+      }
+      assert.deepEqual(frame, { clip, index: Math.floor(tick / 3) });
+      if (clip === 'jump') assert.equal(rackRow(clip, frame.index), 30 + frame.index);
+      if (tick >= 6 && tick < contact) {
+        const ahead = Math.min(12, contact - tick);
+        assert.ok(Math.abs(feetAt(player, ahead / 60) - snapshots[tick + ahead]!.motion!.height) < 1e-8);
+      }
+    }
+  }
+});
+
+test('body, Claret, horizon and exhaust share the prototype clock and wait for real contact', () => {
+  // Traversal v5's FirstSheets manifest, sampled from compression through recovery.
+  // Each row is [cel, grip x, grip y, horizon rows].
+  const cues = {
+    jump: [
+      [0, 0, 0, 0],
+      [2, -1, 3, -1],
+      [5, 0, 3, 1],
+      [9, -3, 14, 1],
+      [11, -3, 11, 0],
+      [16, 1, 6, -1],
+      [17, 1, 6, -2],
+      [19, -1, 11, 2],
+      [23, 0, 0, 0],
+    ],
+    boost: [
+      [0, 0, 0, 0],
+      [2, -1, 4, -1],
+      [4, 0, 2, 0],
+      [5, -1, 6, 2],
+      [8, -5, 19, 3],
+      [15, -4, 16, 1],
+      [18, -3, 17, 1],
+      [19, -3, 16, 1],
+      [25, 1, 7, -2],
+      [26, 1, 8, -2],
+      [28, -2, 15, 2],
+      [33, 0, 0, 0],
+    ],
+  } as const;
+  const atlas = { frames: () => 34 };
+  const weapon = { gun: 'Crimson' as const, aim: rest.aim, action: rest.action };
+  for (const kind of ['jump', 'boost'] as const) {
+    const land = kind === 'jump' ? 17 : 26;
+    for (const [cel, x, y, pitch] of cues[kind]) {
+      for (let tick = 0; tick < 3; tick++) {
+        const motion =
+          cel < land
+            ? { ...ground, kind, tick: cel * 3 + tick }
+            : { ...ground, landing: kind, tick: (cel - land) * 3 + tick, impact: 0.45 };
+        const run = { ...rest, ...weapon, p: { ...base, motion } };
+        const hands = { ...weapon, motion };
+        const pose = travelPose(atlas, fieldFrame(run, 0, false), run, false);
+        assert.equal(pose?.clip, kind);
+        assert.equal(pose?.index, cel);
+        assert.deepEqual(grip(hands), [x, y]);
+        assert.deepEqual(horizon(motion, false, 0), { pitch: Math.atan(pitch / 96), fov: 0 });
+        assert.equal(windFrame(hands), kind === 'boost' && cel >= 4 && cel < 19 ? cel : null);
+      }
+    }
+    const motion = { ...ground, kind, tick: 132 };
+    const run = { ...rest, ...weapon, p: { ...base, motion } };
+    const pose = travelPose(atlas, fieldFrame(run, 0, false), run, false);
+    assert.equal(pose?.index, land - 1);
+    assert.deepEqual(grip({ ...weapon, motion }), kind === 'jump' ? [1, 6] : [1, 7]);
+  }
+});
+
 test('the grip faces the landing through stow, lift and draw while the camera turns independently', () => {
   for (const [kind, duration] of [
     ['mantle', 30],
@@ -62,6 +164,15 @@ test('the grip faces the landing through stow, lift and draw while the camera tu
 });
 
 if (stage) {
+  test('the passive pack has a spine mount for each jump cel in every facing and livery', () => {
+    const png = readFileSync(join(stage, ART['mission/crew/rack'][0]));
+    assert.equal(png.readUInt32BE(16), 4 * 8 * 48);
+    assert.equal(png.readUInt32BE(20), (rackRow('jump', 23) + 1) * 48);
+    assert.equal(rackRow('idle', 0), 0);
+    assert.equal(rackRow('walk', 11), 12);
+    assert.equal(rackRow('sprint', 15), 28);
+    assert.equal(rackRow('low', 0), 29);
+  });
   const atlas = travelAtlas(
     new Uint8Array(inflateSync(readFileSync(join(stage, ART['mission/crew/travel'][0])))).buffer,
   );
@@ -156,8 +267,8 @@ if (stage) {
   test('slide, jump, boost and ledge transfers stay on their original tracks through every room tick', () => {
     for (const gun of [...armed, null]) {
       for (const [kind, n] of [
-        ['jump', 36],
-        ['boost', 51],
+        ['jump', 51],
+        ['boost', 78],
         ['slide', 75],
         ['mantle', 30],
         ['climb', 50],
@@ -172,6 +283,17 @@ if (stage) {
           last = pose.index;
         }
         assert.ok(last - first >= 10);
+        if (kind === 'jump' || kind === 'boost') {
+          assert.equal(first, 0);
+          assert.equal(last, n / 3 - 1);
+          const length = kind === 'jump' ? 24 : 34;
+          assert.equal(atlas.frames(gun, kind), length);
+          for (let tick = 0; tick < length * 3 - n; tick++) {
+            const recovery: ReturnType<typeof get> = get(gun, { kind: 'ground', landing: kind, tick });
+            assert.equal(recovery?.clip, kind);
+            assert.equal(recovery?.index, Math.floor((n + tick) / 3));
+          }
+        }
       }
     }
   });

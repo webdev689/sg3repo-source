@@ -1,7 +1,7 @@
 // Keep the action in the same place from target acquisition to impact. A timed bar, a shape
 // and a verb communicate the lock independently of the floor colour or the weapon sight.
 import type { Host, Volley } from '../run.ts';
-import { braced, carapace, escape, lockAdvice } from './bulwark.ts';
+import { braced, carapace, escape, jumpWindow, lockAdvice } from './bulwark.ts';
 import { gold, ice, ink, rect, text, white } from './draw.ts';
 import { ctx, padMode, run, touchMode } from './frame.ts';
 import { clamp, max } from './shared.ts';
@@ -49,7 +49,8 @@ function warning(v: Volley) {
   const low = v.phase === 3 && cue.action !== 'MOVE';
   const color = cue.safe ? ice : low ? jumpable : threat;
   const dir = cue.safe || low ? null : escape(v, p, rest, run.aim > 0.5);
-  const hot = rest <= 0.45 && !cue.safe;
+  const window = v.phase === 3 ? jumpWindow(p) : 0.45;
+  const hot = rest <= window && !cue.safe;
   const action = cue.action === 'READY TO JUMP' ? 'GET READY' : cue.action;
   const left = -122,
     right = 122;
@@ -62,13 +63,13 @@ function warning(v: Volley) {
   rect(10, -10, 112, 19, cue.safe ? '#0c3537' : hot ? color : low ? '#432f17' : '#441d21');
   text(cue.name, left + 10, 3.5, 10.5, white, 'left', 'Space');
   text((Math.ceil(rest * 10) / 10).toFixed(1) + 's', -12, 3.5, 9.5, color, 'right');
-  // The final 0.45 s of a low wave is the launch window. Highlight only the action.
+  // The marker and the highlighted prompt share the current launch window.
   text(action, 64, 4, 11.8, hot ? ink : cue.safe ? ice : white, 'center', 'Space');
   glyph(cue.safe, low, dir, color);
   rect(left, 10, 244, 2.6, '#43454b');
   rect(left, 10, (right - left) * filled, 2.6, color);
   if (v.phase === 3) {
-    const at = clamp(1 - 0.45 / max(0.001, v.finish - v.start));
+    const at = clamp(1 - window / max(0.001, v.finish - v.start));
     rect(left + 244 * at - 0.6, 9, 1.2, 5, white);
   }
   ctx.restore();

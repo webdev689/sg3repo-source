@@ -22,7 +22,7 @@ function marker(x: number, z: number, slot: number, crate: boolean, open: boolea
   const off = p.depth <= 0 || p.x < lo || p.x > hi;
   const left = angle(atan2(x - run.p.x, run.p.z - z) - run.p.yaw) < 0;
   const px = off ? (left ? lo : hi) : p.x;
-  const top = (touchMode ? 137 : open ? 120 : 78) + edge.t;
+  const top = (touchMode || (run.note && stageOf(run.step).combat) ? 137 : open ? 120 : 78) + edge.t;
   const center = abs(px - 384 - edge.x) < 109;
   const py = off ? 176 + edge.t : clamp(p.y - 18, top, center ? 133 + edge.y : 255 + edge.b);
   // Leave a clear vertical path for the carrier jets and the descending round.

@@ -1,6 +1,6 @@
 // Deaths v2. A full 256 × 128 cell includes the moving body, weapon, loose pieces and floor.
 // Eight facings per row. Frame zero is Ready. The first hit is already on frame one.
-import type { SoldierState } from '../../rules/mission.ts';
+import type { SoldierState } from '../../rules/enemies.ts';
 
 type Fall = NonNullable<SoldierState['fall']>;
 const ranges = {

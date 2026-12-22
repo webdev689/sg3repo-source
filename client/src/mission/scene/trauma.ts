@@ -1,7 +1,8 @@
 // Local Blood v2 presentation follows mission ticks, even across frames the GPU does not present.
 // Its floor and actor bindings live exactly as long as this run's sparks.
 import { deckLevel } from '../wreck/incline.ts';
-import type { FlickerState, MissionEnemy, MissionState } from '../../rules/mission.ts';
+import type { FlickerState, MissionEnemy } from '../../rules/enemies.ts';
+import type { MissionState } from '../../rules/mission.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
 import { depthOf } from './destruction.ts';
 import type { Particle, Run, Spot, Trace } from '../run.ts';

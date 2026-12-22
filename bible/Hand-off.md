@@ -28,7 +28,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[The Opening Film Always Plays]]).
 - **The Iron Vow's round bridge, its galaxy map and Sol Court's combat HUD** ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]): the chart opens from the front of the glass table, Tab chooses a destination in the city,
-  and pause shows only the tabs a place needs.
+  and pause shows only the tabs a place needs. The vessel's deck now wears the same HUD, and every spoken line, in the
+  field, on film or in the street, uses one caption panel ([[First Contact]]).
 - **ChatGPT's field utilities, and a utility slot that heals** ([[Utilities and Throwables Have Three Grades]],
   [[The Utility Slot Uses a Medpatch]]): F, D-pad left or the slot raises the Medpatch the room picks.
 - **No scene's pixels crawl as the eye moves**: the vessel, its bridge, the wreck, Raum, Sol Court, the galaxy chart,
@@ -79,6 +80,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   open nothing, and a key held while the chart closes is heard only once pressed again.
 - The Foundry pledge, the vessel's paint and patterns, a weapon swapped at the wreck's wall and the retuned Honorblade:
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
+- The retimed jump and Boost Pack, the captions and the deck's HUD: tried in that same browser only, and the Bulwark's
+  earlier jump cue tested offline.
 - A Medpatch raised from the slot in play, its film and its heal.
 - The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker. The
   Flicker's seven new calls are measured, but not yet heard by the owner.

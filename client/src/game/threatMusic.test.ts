@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { MissionEnemy, MissionState } from '../rules/mission.ts';
+import type { MissionEnemy } from '../rules/enemies.ts';
+import type { MissionState } from '../rules/mission.ts';
 import { ThreatMusic } from './threatMusic.ts';
 
 const enemy = (diff: Partial<MissionEnemy>) =>

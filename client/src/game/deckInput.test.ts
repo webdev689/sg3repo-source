@@ -5,7 +5,8 @@ import type { InputEvent } from '../platform/input.ts';
 import type { Platform } from '../platform/platform.ts';
 import { freshPrefs } from '../platform/preferences.ts';
 import { REF_SCREEN } from '../mission/scene/screen.ts';
-import { spot, touchButtons } from '../mission/scene/touch.ts';
+import { touchButtons } from '../mission/scene/touch.ts';
+import { deckControls } from './vesselHud.ts';
 import { HomeRoute } from './homeRoute.ts';
 import type { Shell } from './shell.ts';
 import { BladeInput, controls, hear, Interaction } from './controls.ts';
@@ -108,8 +109,9 @@ test('deck pause interrupts a departure on the last frame with P, Escape, Start 
     } else if (control === 'tap') {
       shell.touchMode = true;
       painted(shell);
-      const pause = spot(touchButtons().find((button) => button[4] === 'pause')!);
-      step(0.25, pointer('down', 'touch', ...pause));
+      assert.deepEqual(touchButtons(), []);
+      const { pause } = deckControls(REF_SCREEN, { touch: true, padMode: false, thirdPerson: false }, VIEW).strip;
+      step(0.25, pointer('down', 'touch', pause.x + pause.w / 2, pause.y + pause.h / 2));
     } else step(0.25, key(control));
     assert.equal(transfers(), 0, control);
     const message = said.at(-1);
@@ -255,7 +257,7 @@ test('deck look settings affect only the camera stick, including before boarding
   assert.equal(changed.z, baseline.z);
 });
 
-test('the mobile deck target stays inside the safe area and clears the pause hit circle', () => {
+test('the mobile deck transfer stays inside the safe area with at least 44 CSS pixels of height', () => {
   const screen = { width: 768, height: 432, safe: [12, 24, 0, 0] as const };
   const tap = (x: number, y: number) => {
     const { home, shell } = trip({ width: 1280, height: 720, ratio: 2 });

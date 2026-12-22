@@ -197,6 +197,14 @@ personal fire and their own support strikes. Service points follow the existing 
   same contact times. The camera preference stays on the client. A single shot kicks the view a little;
   automatic fire lifts it steadily instead, the Gatling least
   ([[Firing Shakes the View a Little Less, the Gatling Least]], `arms/kick.ts`).
+- **Jump and Boost Pack** share Traversal v5's timing. Each pose lasts three room ticks.
+  A second tap during compression keeps the current pose and switches to the boost track.
+  Both moves lift off at frame 5. On level ground a jump lands at 17 and a boost at 26.
+  Firing the pack in the air starts at frame 5 from the current height. The room keeps the
+  11 m unsteered boost reach. Actual ground contact starts each move's own recovery.
+  The body, pack, hands, horizon and wind read the same frame in `arms/jump.ts`.
+  The room's flight samples also drive the low-wave warning. Regenerate the passive pack
+  with the rack bake from `Stargrim-Traversal-v5.zip` for all 24 jump poses.
 - **Third-person weapons** use the eight facings from [[The Armory and the Honorblade]] and HipFire 1.84.0.
   Ready, hip and shoulder fire, sprint and reload retain the authored weapon, hands, exposure times and muzzle
   coordinates. The room determines the shot and the tracer ends at that hit. The player's head, skin and outfit

@@ -1,0 +1,130 @@
+// The same walking HUD either side of the transmat. The room owns the section,
+// orbit and hull lettering. The glass uses the commander's eye, not the chase lens.
+import { C, type Signal } from '../mission/arms/painter.ts';
+import { DECK_SECTIONS, deckSection } from '../mission/keel/sections.ts';
+import { drawCompass } from '../mission/scene/compass.ts';
+import { fieldCell, gearPlate } from '../mission/scene/gear.ts';
+import { orbitalTabSize } from '../mission/scene/quickOrbitals.ts';
+import { edges, REF_SCREEN, type Screen } from '../mission/scene/screen.ts';
+import type { View } from '../platform/messages.ts';
+import { chartLabel } from '../platform/skyCatalog.ts';
+import { BRIDGE_Z } from '../platform/vessel.ts';
+import { vesselName } from '../platform/vesselName.ts';
+import { hubActions, hubCommands, label } from './courtControls.ts';
+import { courtStrip } from './courtDirectory.ts';
+import { locationLabel } from './courtHud.ts';
+import { atTable } from './galaxyTable.ts';
+
+type Ink = OffscreenCanvasRenderingContext2D;
+interface Mode {
+  touch: boolean;
+  padMode: boolean;
+  thirdPerson: boolean;
+}
+interface Deck {
+  p: Parameters<typeof atTable>[0];
+  profile: { alias: string; planet: string; intro?: { vessel: string } };
+  age: number;
+}
+const tape = edges(REF_SCREEN);
+
+// Use CSS pixels for inputs and Sol Court layout. The game canvas has its
+// own logical width and safe insets, including on a capped display.
+export function deckView(screen: Screen, display?: View): View {
+  const k = display && display.width > 0 ? display.width / (display.ratio * screen.width) : 1;
+  const [top, right, bottom, left] = screen.safe;
+  return {
+    width: screen.width * k,
+    height: screen.height * k,
+    ratio: 1,
+    safe: [top * k, right * k, bottom * k, left * k],
+  };
+}
+
+export function deckControls(screen: Screen, mode: Mode, display?: View) {
+  const { touch, padMode, thirdPerson } = mode;
+  const view = deckView(screen, display);
+  const camera = fieldCell(touch ? '' : padMode ? 'D-PAD DOWN' : 'V', thirdPerson ? 'VIEW 3P' : 'VIEW 1P', C.ice);
+  const strip = hubCommands(view, touch, padMode, camera);
+  const layout = courtStrip(view);
+  const { left, top, w, scale } = layout;
+  const tab = orbitalTabSize(touch);
+  const width = (tab.width + 18) * scale; // Three extra letters in SOL COURT.
+  const travel = { x: left + w - 13 * scale - width, y: top + 12 * scale, w: width, h: tab.height * scale };
+  const ratio = screen.width / view.width;
+  const hit = { ...travel, y: top + 3 / ratio, h: Math.max(44, 53 / ratio, travel.h + 12 * scale) };
+  return { layout, strip, travel, hit, ratio };
+}
+
+export function vesselHud(
+  ctx: Ink,
+  screen: Screen,
+  signal: Signal,
+  run: Deck,
+  mode: Mode,
+  hold: { key: string; progress: number } | null,
+  display?: View,
+  shipIcon?: OffscreenCanvas,
+) {
+  const { layout, strip, travel, ratio } = deckControls(screen, mode, display);
+  const { plate, left, top, w, h, scale, tapeY, zoom } = layout;
+  const { profile, p } = run;
+  const zone = deckSection(p.z);
+  const ship = vesselName(profile.intro);
+  ctx.save();
+  ctx.scale(ratio, ratio);
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.save();
+  ctx.translate(plate.x, plate.y + plate.h / 2 - 18 * scale);
+  ctx.scale(scale, scale);
+  const width = Math.min(171, Math.floor(plate.w / scale) + 8);
+  const pen = locationLabel(ctx, signal, width, zone, ship, C.gold);
+  gearPlate(pen, 0, 0, 36, 36, C.gold);
+  if (shipIcon) ctx.drawImage(shipIcon, 6, 6);
+  else pen.text(String(DECK_SECTIONS.indexOf(zone) + 1).padStart(2, '0'), 18, 11, C.gold, 2, 0.5);
+  // Each illuminated segment follows the same bulkhead as the location text.
+  const part = (width - 4) / DECK_SECTIONS.length;
+  DECK_SECTIONS.forEach((name, i) => pen.box(3 + part * i, 39, part - 2, 2, name === zone ? C.gold : C.steel));
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(left + w / 2, tapeY);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-384, 0);
+  // This is the direct bearing to the glass. Only atTable offers an interaction.
+  const distance = Math.hypot(p.x, p.z - BRIDGE_Z);
+  const bearing = Math.atan2(-p.x, p.z - BRIDGE_Z);
+  const track = hold && !atTable(p);
+  drawCompass(ctx, tape, p.yaw, track ? [{ bearing, distance, id: 0, progress: 0, focus: true }] : []);
+  if (track) {
+    pen.bevel(324, 33, 120, 20, 5, C.ink, C.glass, true);
+    pen.text('GALAXY MAP', 334, 40, C.ice);
+    pen.text(Math.ceil(distance) + ' M', 434, 40, C.teal, 1, 1);
+  }
+  ctx.restore();
+
+  // Leave the centre clear for the table prompt. Movement tips expire after the first ten seconds.
+  ctx.save();
+  ctx.translate(plate.x, top + h - 50 * scale);
+  ctx.scale(scale, scale);
+  const span = Math.min(186, Math.floor((strip.x - plate.x) / scale) - 8);
+  if (span > 80) {
+    pen.bevel(0, 0, span, 37, 5, C.ink, C.glass, true);
+    pen.box(6, 1, 27, 1, C.gold);
+    label(ctx, profile.alias, 10, 12, 11.5, C.hot, span - 20, 'Space');
+    label(ctx, chartLabel(profile.planet) + ' ORBIT', 10, 26, 10, C.cloud, span - 20);
+    if (run.age < 10) {
+      const tip = mode.touch
+        ? 'Left thumb move   Right look'
+        : mode.padMode
+          ? 'Left stick move   Right look'
+          : 'WASD move   Mouse look';
+      pen.bevel(0, -21, span, 20, 4, C.ink, C.glass, true);
+      label(ctx, tip, 10, -11, 10, C.ice, span - 20);
+    }
+  }
+  ctx.restore();
+  hubActions(ctx, signal, strip, 'SOL COURT', hold ? travel : null, hold?.key ?? '', hold?.progress ?? 0);
+  ctx.restore();
+}

@@ -2,7 +2,10 @@
 // All distances stay in ship coordinates, including the ray from the third-person camera.
 import type { Camera } from '../mission/keel/keel.ts';
 import { basis, project } from '../mission/render/geometry.ts';
-import { gold, ice, ink, white } from '../mission/scene/draw.ts';
+import { C, type Signal } from '../mission/arms/painter.ts';
+import { drawFieldStrip, fieldCell, gearPlate, stripWidth } from '../mission/scene/gear.ts';
+import { locationLabel } from './courtHud.ts';
+import { citySymbol } from './courtIcons.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import { angle, ease, mix } from '../mission/scene/shared.ts';
 import type { InputEvent } from '../platform/input.ts';
@@ -108,10 +111,18 @@ export function chartPane(eye: Camera, lens: Camera, { width, height }: Screen, 
   return points;
 }
 
-export function galaxyButton({ width, height, safe: [top, right, bottom, left] }: Screen) {
-  const w = 172,
-    h = 54;
-  return { x: Math.round((width + left - right - w) / 2), y: Math.max(top, height - bottom - 130), w, h };
+export function galaxyButton({ width, height, safe: [top, right, bottom, left] }: Screen, view?: View) {
+  // Match Sol Court's interaction width. Stack above the two corner strips on a narrow phone.
+  const unit = view && view.width > 0 ? Math.max(1, (width * view.ratio) / view.width) : 1;
+  const span = width - left - right;
+  const w = Math.min(248 * unit, span - 16);
+  const h = 48 * unit;
+  return {
+    x: Math.round((width + left - right - w) / 2),
+    y: Math.max(top, height - bottom - (span < 732 * unit ? 124 : 66) * unit),
+    w,
+    h,
+  };
 }
 
 export function tablePrompt(
@@ -119,38 +130,26 @@ export function tablePrompt(
   screen: Screen,
   mode: 'pad' | 'touch' | 'keys',
   label: string,
+  signal: Signal,
+  view?: View,
 ) {
-  const { x, y, w, h } = galaxyButton(screen);
+  const { x, y, w, h } = galaxyButton(screen, view);
+  const scale = h / 48;
+  const touch = mode === 'touch';
+  const cells = [fieldCell(touch ? '' : mode === 'pad' ? 'A' : 'E', touch ? 'TAP' : 'OPEN', C.ice)];
+  const action = stripWidth(cells);
+  const panel = Math.round(w / scale) - action - 3;
   ctx.save();
-  ctx.translate(x, y + h / 2);
-  ctx.fillStyle = '#07131eed';
-  ctx.fillRect(0, -19, w, 38);
-  ctx.fillStyle = ice;
-  ctx.fillRect(0, -19, 2, 38);
-  ctx.fillStyle = '#34535b';
-  ctx.fillRect(2, 18, w - 2, 1);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  if (mode === 'touch') {
-    ctx.strokeStyle = ice;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.ellipse(24, 0, 14, 5, -0.43, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = gold;
-    ctx.beginPath();
-    ctx.arc(24, 0, 4, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    ctx.fillStyle = ice;
-    ctx.fillRect(11, -11, 24, 22);
-    ctx.fillStyle = ink;
-    ctx.font = '16px DM, monospace';
-    ctx.fillText(mode === 'keys' ? 'E' : 'A', 23, 1);
-  }
-  ctx.fillStyle = white;
-  ctx.font = '19px Barlow, sans-serif';
-  ctx.fillText(label, 102, 1, 120);
+  ctx.translate(x, y + h / 2 - 18 * scale);
+  ctx.scale(scale, scale);
+  const pen = locationLabel(ctx, signal, panel, label, 'GALACTIC CONQUEST', C.teal);
+  gearPlate(pen, 0, 0, 36, 36, C.teal);
+  ctx.save();
+  ctx.translate(6, 6);
+  citySymbol(pen, -1);
+  ctx.restore();
+  ctx.translate(panel + 3, touch ? 4 : 6);
+  drawFieldStrip(pen, { cells, width: action, height: touch ? 29 : 24 });
   ctx.restore();
 }
 
@@ -165,7 +164,7 @@ export class GlassTap {
   }
   read(input: readonly InputEvent[], view: View, screen: Screen, eye: Camera | null, locked: boolean) {
     const next: InputEvent[] = [];
-    const box = galaxyButton(screen);
+    const box = galaxyButton(screen, view);
     let open: 'touch' | 'keys' | null = null;
     for (const event of input) {
       if (event.kind === 'blur' || event.kind === 'lock') this.clear();

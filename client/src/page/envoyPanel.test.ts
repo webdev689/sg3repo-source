@@ -106,3 +106,9 @@ test('the first berth opens the recovered Starfarer separately from new applican
   assert.equal(other.returning, undefined);
   assert.doesNotMatch(applicants(data, other, 2), /id="evMember"/);
 });
+
+test('a conversation shows the current line and advances only through the available greetings', () => {
+  assert.match(greeting(data, 0), /1\/2/);
+  assert.match(greeting(data, 1), /2\/2/);
+  assert.equal(greeting({ ...data, lines: ['A & B'] }, 0), '<span>A &amp; B</span>');
+});

@@ -8,15 +8,13 @@ import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import { vesselName } from '../../platform/vesselName.ts';
 import { captionAt } from '../../platform/directions.ts';
 import { recorderRange } from '../records.ts';
-import { captionRows } from '../captions.ts';
+import { drawCaption, type CaptionSpace } from './dialogueHud.ts';
 import { even } from '../crew/even.ts';
 import { radioMouth } from '../crew/speech.ts';
-import { drawFlightLine } from '../dialogue.ts';
 import { rescueStep, rescueFree } from './rescueGuide.ts';
-import { rescuePaint, rescueCaption } from './rescuePaint.ts';
+import { rescuePaint } from './rescuePaint.ts';
 import { drawDeckPlayer, missionView } from './perspective.ts';
 import { viewControl, viewControlLeft } from './viewControl.ts';
-import { hashFloat } from './effects.ts';
 import type { Camera } from '../render/g.ts';
 import { onDeck } from './boarding.ts';
 import { camera } from './camera.ts';
@@ -99,122 +97,99 @@ function comlink(mouth: number) {
   return Crew.portrait(profile.intro ? profile.look : Crew.commander, run.t, true, mouth);
 }
 
-/** The caption box and the command channel. */
+// Fit the actual safe viewport, leaving the compass, quick calls, pickup feed
+// and camera button accessible. On the ground a caption grows away from the sights.
+function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: number): CaptionSpace {
+  const stage = stageOf(run.step);
+  const center = 384 + (edge.l + edge.r) / 2;
+  const size = (prefs.largeCaptions ? 15.5 : 13) + (flight || rescue || stage.inPerson ? 1 : 0);
+  const span = { left: Math.max(edge.l + 12, center - 230), right: Math.min(756 + edge.r, center + 230), center, size };
+  if (rescue)
+    return { ...span, anchor: edge.t + (run.rescue?.phase === 'loss' ? 39 : 12), above: false, compact: true };
+  if (flight) {
+    // Keep the location and skip control out of the subtitle.
+    const slug = stage.squadRadio && run.age - elapsed < (stage.firstFilm ? 6.6 : 6.2);
+    return {
+      ...span,
+      left: Math.max(span.left, edge.l + (slug ? 286 : 92)),
+      right: Math.min(span.right, 676 + edge.r),
+      anchor: 401 + edge.b,
+      above: true,
+    };
+  }
+  if (!stage.play || stage.screen === 'hub')
+    return { ...span, anchor: (stage.inPerson ? 393 : 360) + edge.b, above: true };
+  if (touchMode || outsideView || (stage.combat && !stage.boss)) {
+    const tab = open ? orbitalLayout(edge, touchMode) : null;
+    const left = edge.l + 231;
+    const right = Math.min((tab?.left ?? viewControlLeft()) - 8, touchMode ? 768 + edge.r : 576 + edge.r);
+    const width = Math.min(460, right - left);
+    const mid = clamp(center, left + width / 2, right - width / 2);
+    return {
+      left: mid - width / 2,
+      right: mid + width / 2,
+      center,
+      size,
+      compact: stage.boss,
+      anchor: edge.t + (stage.boss ? 119 : 56),
+      above: false,
+    };
+  }
+  const width = Math.min(460, 768 + edge.r - edge.l - 382);
+  return {
+    left: center - width / 2,
+    right: center + width / 2,
+    center,
+    size,
+    compact: stage.boss,
+    above: true,
+    anchor: (stage.boss && profile.boostPack ? 320 : 335) + edge.b,
+  };
+}
+
+/** A single presentation of the same take heard on the voice channel. */
 export function annunciate(open = false) {
   if (!run.note) return;
   const { who, text: display, born, end, tag, script } = run.note;
   const alias = fieldIdentity(profile).call || 'Four';
-  const line = script ? captionAt(script, alias, end - born, run.t - born) : display;
+  const duration = end - born,
+    elapsed = run.t - born;
+  if (elapsed < 0 || elapsed >= duration) return;
+  const line = script ? captionAt(script, alias, duration, elapsed) : display;
   if (!line) return;
+  const stage = stageOf(run.step);
+  const rescue = !!rescueStep(run) || (stage.rescue && run.rescue?.phase === 'loss');
+  const flight = stage.squadRadio || (stage.outside && !stage.play);
+  const officer = who === 'Venn';
+  const radio = officer && !stage.inPerson;
+  const link = radio && !flight && !rescue;
+  const recorder = who.endsWith('recorder');
+  const [person = who, site = ''] = recorder ? who.split('/').map((v) => v.trim()) : [who];
+  const member = tag ? lostTeam[tag - 1] : lostTeam.find((m) => m.name.endsWith(' ' + person.toUpperCase()));
+  const name = officer ? (profile.intro ? 'Commander' : 'Cmdr Venn') : (member?.name ?? who);
+  const level = (offset: number) => radioMouth(script ?? line, duration, elapsed - offset, alias);
+  const playback = !!tag || recorder;
+  let detail = '';
+  if (tag) detail = 'Playback  /  Tag 0' + tag + (member ? '  /  ' + member.role : '');
+  else if (recorder) detail = 'Playback  /  ' + site;
+  else if (radio) detail = 'Orbital link  /  07';
+  else if (member) detail = 'Search 04  /  ' + member.role;
+  else if (who === 'You') detail = 'Search 04';
+  const fading =
+    recorder &&
+    !run.sites.some((site) => site.linked && Math.hypot(run.p.x - site.x, run.p.z - site.z) <= recorderRange - 4);
   ctx.save();
-  ctx.globalAlpha = clamp((run.t - born) * 8) * clamp((end - run.t) * 7);
-  if (rescueStep(run) || (stageOf(run.step).rescue && run.rescue?.phase === 'loss')) {
-    rescueCaption(who, line);
-    ctx.restore();
-    return;
-  }
-  if (drawFlightLine(ctx, edge.w, edge.h, run.step, who, line, !!profile.intro)) {
-    ctx.restore();
-    return;
-  }
-  const from = who === 'Venn',
-    radio = from && !stageOf(run.step).inPerson;
-  const mouth = radio ? radioMouth(script ?? line, end - born, run.t - born, alias) : 0;
-  // Bound long captions between the upper corners of both equipment groups.
-  const onFoot = stageOf(run.step).play && stageOf(run.step).screen !== 'hub';
-  // On a phone an expanded list borders the captions on the right, with
-  // the portrait above them and the pickup feed on their left.
-  const top = onFoot && (touchMode || outsideView);
-  const tab = top && open ? orbitalLayout(edge, touchMode) : null;
-  const centered = 384 + (edge.l + edge.r) / 2;
-  const left = edge.l + (tab ? 163 : 231);
-  const right = (tab?.left ?? viewControlLeft()) - 8;
-  const corridor = top ? Math.min(460, right - left) : onFoot ? Math.min(460, 768 + edge.r - edge.l - 370) : 460;
-  const center = top ? clamp(centered, left + corridor / 2, right - corridor / 2) : centered;
-  // Measure with exactly the same font as the final draw. Expand away from controls.
-  const size = prefs.largeCaptions ? 14 : 12;
-  const leading = size + 2;
-  if (stageOf(run.step).boss) {
-    // Keep the center clear for the two high targets and the lower core.
-    ctx.font = size - 0.5 + 'px Space';
-    const w = Math.min(corridor, Math.ceil(ctx.measureText(line).width) + 77),
-      rows = captionRows(ctx, line, w - 77),
-      height = 23 + leading * (rows.length - 1),
-      y = touchMode || outsideView ? 119 + edge.t : (profile.boostPack ? 320 : 335) + edge.b - height,
-      x = center - w / 2;
-    rect(x, y, w, height, '#070d16ef');
-    rect(x, y, 2, height, from ? ice : gold);
-    if (from) ctx.drawImage(comlink(mouth), x + 3, y, 23, 23);
-    text(from ? (profile.intro ? 'CMDR' : 'VENN') : 'VISOR', x + 30, y + 15, 9.5, from ? ice : gold);
-    rows.forEach((row, index) => text(row, x + 65, y + 15.5 + index * leading, size - 0.5, white, 'left', 'Space'));
-    ctx.restore();
-    return;
-  }
-  // Over the touch controls the box sits by the top, else by the foot.
-  ctx.font = size + 'px Space';
-  const width = Math.min(corridor, radio ? 458 : 418),
-    rows = captionRows(ctx, line, width - (radio ? 76 : 24)),
-    height = 53 + leading * Math.max(0, rows.length - 2),
-    x = center - width / 2,
-    y =
-      stageOf(run.step).screen === 'debrief'
-        ? 341 + edge.b - (height - 53)
-        : touchMode || outsideView
-          ? (tab ? 80 : 67) + edge.t
-          : (stageOf(run.step).callFilm ? 306 : 286) + edge.b - (height - 53);
-  const grad = ctx.createLinearGradient(x, y, x + width, y);
-  grad.addColorStop(0, '#070d16f8');
-  grad.addColorStop(1, '#0a111ced');
-  rect(x, y, width, height, grad);
-  rect(x, y, 2, height, from ? ice : gold);
-  const tone = from ? ice : gold;
-  rect(x + width - 9, y, 9, 1, tone);
-  rect(x + width - 1, y, 1, 7, tone);
-  rect(x + width - 1, y + height - 7, 1, 7, tone);
-  rect(x, y + height, width * clamp((end - run.t) / (end - born)), 1, from ? '#7dc6c697' : '#e5ad698e');
-  if (radio) {
-    ctx.drawImage(comlink(mouth), x + 2, y, 53, 53);
-    for (let i = 0; i < 17; i++)
-      rect(
-        x + width - 60 + i * 2.9,
-        y + 10,
-        1.5,
-        2 + radioMouth(script ?? line, end - born, run.t - born - (16 - i) * 0.018, alias) * 1.5,
-        ice,
-      );
-  }
-  const l = x + (radio ? 62 : 12);
-  text(
-    from
-      ? (profile.intro ? 'COMMANDER' : 'CMDR  /  VENN') + (radio ? '      07   ·   AIRBORNE' : '')
-      : tag
-        ? 'PLAYBACK   /   TAG 0' + tag + '   /   ' + who + '   ·   ' + lostTeam[tag - 1]!.role.toUpperCase()
-        : who.endsWith('recorder')
-          ? 'PLAYBACK   /   ' + who.toUpperCase()
-          : who.toUpperCase(),
-    l,
-    y + 15,
-    10,
-    tone,
-  );
-  if (who.endsWith('recorder')) {
-    // Playback can continue after stepping off the transfer circle. Give the
-    // player time to turn back before leaving the recorder's signal entirely.
-    let distance = Infinity;
-    for (const site of run.sites) {
-      if (site.linked) distance = Math.min(distance, Math.hypot(run.p.x - site.x, run.p.z - site.z));
-    }
-    if (distance > recorderRange - 4) text('MOVE CLOSER', x + width - 12, y + 15, 10, gold, 'right');
-  }
-  // Keep the signal strip on the actual caption, including while the orbital list is open.
-  if (tag && tag === run.lastTag && end - run.t >= 0.07) {
-    for (let i = 0; i < 26; i++) {
-      const h = 1 + Math.floor(hashFloat(i + tag * 36) * 6);
-      rect(x + width - 62 + i * 2, y + 10, 1, h, i / 26 < (run.t - born) / (end - born) ? gold : '#3e4551');
-    }
-  }
-  const baseline = rows.length === 1 ? 37 : 30;
-  rows.forEach((row, index) => text(row, l, y + baseline + index * leading, size, white, 'left', 'Space'));
+  ctx.globalAlpha = clamp(elapsed * 8) * clamp((end - run.t) * 7);
+  drawCaption(ctx, captionSpace(open, flight, rescue, elapsed), {
+    name,
+    line,
+    detail,
+    ...(radio && { channel: 'radio' as const }),
+    ...(link && { face: comlink(level(0)) }),
+    ...(radio && !prefs.steady && { level }),
+    ...(playback && { channel: 'playback' as const, progress: clamp(elapsed / duration) }),
+    ...(fading && { warning: 'Move closer' }),
+  });
   ctx.restore();
 }
 function locationCard(title: string, detail: string, age: number, end: number) {

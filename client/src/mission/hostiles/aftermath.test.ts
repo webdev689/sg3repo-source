@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { SoldierState } from '../../rules/mission.ts';
+import type { SoldierState } from '../../rules/enemies.ts';
 import { Dorset, pose } from './aftermathPack.ts';
 import { interrupt } from './aftermathFinish.ts';
 
