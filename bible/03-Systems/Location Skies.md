@@ -6,7 +6,9 @@ code:
   - client/src/gpu/celestial.ts
   - client/src/gpu/raumSky.ts
   - client/src/mission/render/lighting.ts
-  - client/src/mission/keel/displays.ts
+  - client/src/gpu/bridge.ts
+  - client/src/gpu/bridgeShader.ts
+  - client/src/gpu/bridgeSky.ts
   - client/src/game/homecoming.ts
   - client/src/mission/scene/fieldUnit.ts
   - client/src/mission/scene/hud.ts
@@ -27,9 +29,10 @@ rings never belong to Raum's moon. In orbit the primary itself can fill the view
 The mission sky and the flight use the same seeded lunar shader and reference direction. The panorama's
 upper band contains dusk and clouds. Its alpha stores transmission from 128 to 255. The star, terrain, storm
 and noise bands remain independent. The field lays moving ash over the moon. The city uses the cloud mask
-and fades the sunset at night. The vessel's pixel window projects the moon through its own fixed lens and
-paints the nearer globe over it. Local time currently changes sky colour and visibility. There is no running
-orbital clock.
+and fades the sunset at night. The Iron Vow's windows use the commander's camera and saved planet.
+The bridge draws the Conquest globe below the ship. The same sky catalog supplies the moons and visible
+siblings beyond its limb. The star field alone covers an unknown orbit. The lighting and cloud motion
+are visual effects. There is no running orbital clock.
 
 ## Chart and regions
 

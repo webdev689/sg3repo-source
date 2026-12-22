@@ -14,6 +14,7 @@ import { rescuePaint, rescueCaption } from './rescuePaint.ts';
 import { drawDeckPlayer, missionView } from './perspective.ts';
 import { viewControl, viewControlLeft } from './viewControl.ts';
 import { hashFloat } from './effects.ts';
+import type { Camera } from '../render/g.ts';
 import { camera } from './camera.ts';
 import { eyelids, hoverDeck, rangeTicks, receiver } from './director.ts';
 import { fade, gold, ice, rect, surround, text, titleBox, vignette, white } from './draw.ts';
@@ -50,6 +51,8 @@ export interface Shown {
   screenHidden: boolean;
   cursor: 'pointer' | 'crosshair' | 'default';
   portrait: boolean;
+  /** The exact orbit lens, including the resolved third-person boom. */
+  deckCamera?: Camera;
 }
 
 /** The title's poster and film, the saved file's strip, and the crossing's fly-by of the Keel. */
@@ -232,6 +235,7 @@ export function paint(frame: Frame): Shown {
   }
   const c = missionView(camera(), frame);
   hoverDeck(c, s, u);
+  if (stageOf(s).screen === 'hub') shown.deckCamera = c;
   if (deck) Keel.show(c, t);
   else paintWorld(c);
   if (s === 'orbit' && outsideView) drawDeckPlayer(c);
@@ -306,4 +310,11 @@ export function paint(frame: Frame): Shown {
   if (s === 'radio' && u < 0.65) text('INCOMING TRANSMISSION', 384 + edge.x, 350 + edge.b, 10, ice, 'center');
   if (s === 'history' || s === 'create') shown.portrait = true;
   return shown;
+}
+
+// While borrowing the last rendered deck camera the room keeps ticking. Keep
+// the same commander and corner shading until the lens clears the player.
+export function deckForeground(eye: Camera) {
+  if (outsideView) drawDeckPlayer(eye);
+  vignette(0.52);
 }
