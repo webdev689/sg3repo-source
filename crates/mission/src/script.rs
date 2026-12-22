@@ -54,7 +54,7 @@ impl Run {
                 self.sound("roar");
             }
             self.reloading(false);
-            if self.action != Action::Reload || self.gun.is_some_and(|gun| self.act >= gun.arms().reload) {
+            if self.action != Action::Reload || self.gun.is_some_and(|gun| self.act >= self.arms(gun).reload) {
                 self.pose(Action::Idle);
             }
             self.player.stam = min(100.0, self.player.stam + dt * 12.0);
