@@ -33,8 +33,8 @@ export type SignIn = (ticket: string) => Promise<Signed | null>;
 export interface Saves {
   /** The file the commander saved last, its JSON, or null for none. */
   load(commander: Signed): Promise<string | null>;
-  /** Keeps a file the commander's run saved, its JSON. */
-  keep(commander: Signed, file: string): Promise<void>;
+  /** Keeps a file the commander's run saved, its JSON: false where whoever keeps them refuses it for good. */
+  keep(commander: Signed, file: string): Promise<boolean>;
 }
 
 /** What the host is given: its clock, how a ticket signs in, where files are kept, what to do once its room has
@@ -75,6 +75,20 @@ export const PLACEHOLDER_AWAY_MS = 30_000;
  *  behind the clock for good. */
 export const CATCH_UP_MOST = 6;
 
+/** The longest wait before a file that could not be kept is tried again, milliseconds, after waits of 1 and 2 seconds:
+ *  within `HELLO_WAIT_MS`, so a player who joins again as the accounts come back waits for their file, not for
+ *  another join. */
+export const KEEP_AGAIN_MOST_MS = 4000;
+/** How many times a file is tried, some two minutes of them, before it is let go: a join waits for its account's
+ *  files, so none may hold one up for good. */
+const KEEP_TRIES = 30;
+
+/** An account's files not kept yet, the newest of each commander by its slot, and when none is left. */
+interface Keeping {
+  readonly files: Map<number, string>;
+  readonly done: Promise<void>;
+}
+
 /** A socket the host holds: waiting to say hello, signing in, or playing as a player. */
 interface Held {
   readonly network: string;
@@ -96,8 +110,8 @@ export class RoomHost {
   /** How many sockets each network holds that do not play yet, kept as they come, play and go, so an open scans
    *  nothing. */
   private readonly joiningFrom = new Map<string, number>();
-  /** Each account's files being kept, in the order their runs saved them: a join loads only once they are. */
-  private readonly keeping = new Map<string, Promise<void>>();
+  /** Each account's files being kept: a join loads only once they are. */
+  private readonly keeping = new Map<string, Keeping>();
   private stopTicking: (() => void) | null = null;
   private broken = false;
 
@@ -172,7 +186,7 @@ export class RoomHost {
     // as that one played on and saved while the file loaded: a player who joins again plays on from the newest.
     let saved: string | null | undefined;
     for (;;) {
-      saved = await (this.keeping.get(signed.account) ?? Promise.resolve())
+      saved = await (this.keeping.get(signed.account)?.done ?? Promise.resolve())
         .then(() => this.hosting.saves.load(signed))
         .catch((error: unknown) => {
           console.error("The room could not load the player's file:", error);
@@ -277,23 +291,42 @@ export class RoomHost {
     }
   }
 
-  /** Keeps the file a player's run saved last, if it saved one since, after the account's files kept before it. */
+  /** Keeps the file a player's run saved last, if it saved one since, in place of one of that commander's still
+   *  waiting to be kept. */
   private keepSaved(held: Held): void {
     const file = this.call(() => this.door.kept(held.player));
     if (file === undefined || file === null) return;
-    const { commander } = held;
-    const { account } = commander;
-    const keep = (): Promise<void> => this.hosting.saves.keep(commander, file);
-    // Handed over now if nothing is still being kept: a player let go has their socket closed straight after, and a
-    // room alone keeps over that socket's port.
-    const before = this.keeping.get(account);
-    const kept = (before ? before.then(keep) : new Promise<void>((done) => done(keep()))).catch((error: unknown) =>
-      console.error("The room could not keep the player's file:", error),
-    );
-    this.keeping.set(account, kept);
-    void kept.then(() => {
-      if (this.keeping.get(account) === kept) this.keeping.delete(account);
-    });
+    const { account, slot } = held.commander;
+    const waiting = this.keeping.get(account);
+    if (waiting) return void waiting.files.set(slot, file);
+    // Handed over now, before anything is awaited: a player let go has their socket closed straight after, and a room
+    // alone keeps over that socket's port.
+    const files = new Map([[slot, file]]);
+    this.keeping.set(account, { files, done: this.keepAll(account, files) });
+  }
+
+  /** Keeps `account`'s `files`, and those that come meanwhile, one at a time: each is tried until it is kept, as an
+   *  outage passes and the run may save nothing more for a long while. */
+  private async keepAll(account: string, files: Map<number, string>): Promise<void> {
+    let tries = 0;
+    for (let next = files.entries().next().value; next; next = files.entries().next().value) {
+      const [slot, file] = next;
+      try {
+        if (!(await this.hosting.saves.keep({ account, slot }, file)))
+          console.error("The player's file was refused, and is not kept.");
+      } catch (error) {
+        if (tries++ === 0) console.error("The room could not keep the player's file, and tries again:", error);
+        if (tries < KEEP_TRIES) {
+          const wait = Math.min(KEEP_AGAIN_MOST_MS, 1000 * 2 ** (tries - 1));
+          await new Promise<void>((over) => this.hosting.clock.after(wait, over));
+          continue;
+        }
+        console.error("The player's file could not be kept, and is let go.");
+      }
+      tries = 0;
+      if (files.get(slot) === file) files.delete(slot);
+    }
+    this.keeping.delete(account);
   }
 
   /** Whether a player is away. Each new input the room received from them buys them two ticks, up to the away time

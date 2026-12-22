@@ -40,7 +40,7 @@ export function hostAlone(
     keep: (_commander, file) => {
       newest = file;
       port.postMessage({ kept: file }, []);
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
   };
   const host = new RoomHost(openRoomDoor(module), { clock, signIn: alone, saves, failed });

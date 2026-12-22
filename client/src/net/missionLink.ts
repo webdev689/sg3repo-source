@@ -45,9 +45,10 @@ export interface MissionLink {
   rejoin(): void;
 }
 
-/** What the room says to the page: a line for the player, or that the page must reload for a new build. */
+/** What the room says to the page: a line for the player, which `ends` the play here where the room is lost for good,
+ *  or that the page must reload for a new build. */
 export interface Said {
-  line(line: Line | null): void;
+  line(line: Line | null, ends?: boolean): void;
   outdated(): void;
 }
 
@@ -72,7 +73,7 @@ class Link implements MissionLink {
         welcomed: (welcome, options) => this.welcomed(welcome, options),
         stepped: (stepped) => this.answered(stepped),
         options: () => this.options,
-        said: (line) => said.line(line),
+        said: (line, ends) => said.line(line, ends),
         outdated: () => said.outdated(),
       },
       clock,
