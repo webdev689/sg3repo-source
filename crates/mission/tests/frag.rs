@@ -272,7 +272,7 @@ fn a_frag_released_into_a_fatal_hit_leaves_nothing_live_at_the_checkpoint() {
     let mut rig = start(Step::Breach, None);
     rig.run.host.clear();
     let me = &mut rig.run.player;
-    (me.hp, me.regen, me.pitch) = (5.0, 5.0, -1.28);
+    (me.hp, me.pitch) = (5.0, -1.28);
     rig.command(Command::Frag);
     rig.ticks(ticks(2.15), IDLE);
     assert!(rig.run.dead);

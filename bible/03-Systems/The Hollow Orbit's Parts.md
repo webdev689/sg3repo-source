@@ -84,6 +84,7 @@ code:
   - client/src/game/homeRoute.ts
   - crates/mission/src/commands.rs
   - crates/mission/src/tick.rs
+  - crates/mission/src/second_wind.rs
   - crates/mission/src/script.rs
   - crates/mission/src/bounds.rs
   - client/src/page/menu.ts
@@ -188,6 +189,9 @@ personal fire and their own support strikes. Service points follow the existing 
   fingertips and casts a contact shadow on both arms. The close view samples the same rig at
   three times the resolution on each axis, preserving every original centre pixel. Setting him
   down reverses the pickup before the hands withdraw. Reduced motion holds the resting walk pose.
+- **Health** comes back on its own only for a recruit who rolled Second Wind
+  ([[Only Second Wind Gives Health Back on Its Own]]). The room rolls that trait from the recruit's saved
+  seed just as the page does (`second_wind.rs`), and a test on each side holds both to one list of seeds.
 - **The player camera** starts in first person. V, D-pad down or the camera button switches the view
   for the session. In third person, aiming brings the lens in over the right shoulder. The reticle
   converges on the room's line of fire. The room still owns the hit. The camera retracts against

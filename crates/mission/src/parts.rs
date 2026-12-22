@@ -112,7 +112,6 @@ pub struct Player {
     pub pitch: f64,
     pub hp: f64,
     pub lag: f64,
-    pub regen: f64,
     pub stam: f64,
     pub vx: f64,
     pub vz: f64,
