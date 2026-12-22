@@ -43,7 +43,7 @@ function table(steady = false) {
     },
   };
   let unavailable = false;
-  const route = new GalaxyRoute({} as GPUDevice, platform, () => {
+  const route = new GalaxyRoute({} as GPUDevice, platform, { glyphs: {} }, () => {
     if (unavailable) return Promise.reject(Error('Unavailable chart'));
     return Promise.resolve({ map: view, glass: pane, focus: { draw() {}, release() {} } });
   });
@@ -317,6 +317,7 @@ test('the prompt, shortcuts, pad, glass and touch button all follow the commande
     save: noop,
     restore: noop,
     translate: noop,
+    scale: noop,
     fillRect: noop,
     fillText: (value: string) => label.push(value),
   } as unknown as OffscreenCanvasRenderingContext2D;

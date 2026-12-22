@@ -144,7 +144,11 @@ function pauseControls(run: Paused): string {
               ['Board vessel', 'Hold N', 'Hold Y', 'Hold Vessel'],
             ]
           : deck
-            ? [['Return to Sol Court', 'Hold N', 'Hold Y', 'Hold Sol Court']]
+            ? [
+                ['Switch view', 'V', 'D-pad down', 'View 1P / 3P'],
+                ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
+                ['Return to Sol Court', 'Hold N', 'Hold Y', 'Hold Sol Court'],
+              ]
             : [
                 camera,
                 ['Wrist map', 'M', 'View', 'Wrist map'],
@@ -182,7 +186,7 @@ function pauseControls(run: Paused): string {
                 ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
               ]),
         ['Mute / Unmute', 'U', 'Settings', 'Settings'],
-        ['Pause / Resume', 'P / Esc', 'Start', court ? 'Pause / Resume' : 'II / Resume'],
+        ['Pause / Resume', 'P / Esc', 'Start', court || deck ? 'Pause / Resume' : 'II / Resume'],
       ];
   return (
     '<table id="controls" class="controls"><thead><tr><th>Action</th><th>' +

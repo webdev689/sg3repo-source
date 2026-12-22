@@ -2,12 +2,10 @@
 // including pauses. Never feed presentation state back to the simulation or save.
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { caption, isDirected, spanFor } from '../platform/directions.ts';
-import { captionRows } from './captions.ts';
 import type { MissionEvent, MissionState, Step } from '../rules/mission.ts';
 import { rescueLine } from './rescueDialogue.ts';
 import { PassageDialogue } from './passageDialogue.ts';
 import { besideFallen, recorderRange, replaySite } from './records.ts';
-import { dustClears } from './scene/intake.ts';
 import { ringRadius, ringZ } from './scene/guidance.ts';
 // Performed recordings are local to the client. The room's tag records stay intact.
 export const tagLines = [
@@ -172,7 +170,10 @@ export class OrbitDialogue {
   }
 
   read(run: MissionState, wrist: boolean): { note: Performed | null; say: string } {
-    const { age, step, t, note } = run;
+    const { age, step, t } = run;
+    // The room sends equipment receipts in its speech slot.
+    // They must not reserve the channel, interrupt a briefing or enter pause history.
+    const note = run.note?.who === 'Visor' ? null : run.note;
     const repeat = step === this.step && age >= this.elapsed;
     if (!repeat) {
       this.recording = null;
@@ -194,11 +195,7 @@ export class OrbitDialogue {
     if (run.profile?.drill || run.profile?.practice) return { note, say: '' };
     const pair = step === 'breach' || step === 'survivors' || step === 'pad';
     const fallen = (step === 'breach' || step === 'survivors' || step === 'vault') && besideFallen(run);
-    // Field notices are unvoiced. Let the room identify the source, without
-    // parsing the caption text or turning a receipt into a speaker.
-    const notice =
-      note?.who === 'Suit' ||
-      (note?.who === 'Visor' && (!!run.rack || step === 'breach' || step === 'survivors' || step === 'vault'));
+    const notice = note?.who === 'Suit';
     if (note?.tag && (fallen || wrist || run.dead)) this.mutedTag = note.born;
     else if (!note?.tag) this.mutedTag = -Infinity;
     if (pair) {
@@ -250,12 +247,7 @@ export class OrbitDialogue {
     } else if (step === 'search' && run.rescue && run.rescue.phase !== 'done') {
       line = rescueLine(run);
     } else if (notice && !this.pending && !this.active) {
-      // The room now schedules the reveal after the smoke. Keep its original
-      // clock and yield the caption to the weapon prompt at a mount.
-      const rack = run.rack;
-      if (step === 'search' && note?.who === 'Visor' && rack && rack.broken >= 0) {
-        if (rack.near < 0 && rack.broken >= dustClears) line = note;
-      } else line = note;
+      line = note;
     } else if (note?.tag && tagLines[note.tag - 1]) {
       if (note.born !== this.mutedTag && t >= note.born && t < note.end)
         line = { ...note, text: tagLines[note.tag - 1]! };
@@ -264,12 +256,7 @@ export class OrbitDialogue {
       if (t >= note.born && t < note.end) line = note;
     } else if (step === 'boss') {
       if (note) {
-        const replacements: Record<string, string> = {
-          'There! The chest is open.': 'Chest is open. Hit it now!',
-          'Armor deflected the shot. Hit the amber shoulders.': 'Aim for the amber shoulders.',
-          'Core exposed. Fire at its chest.': 'Core’s open! Hit the chest.',
-        };
-        line = { ...note, text: replacements[note.text] ?? note.text };
+        line = note.text === 'There! The chest is open.' ? { ...note, text: 'Chest is open. Hit it now!' } : note;
       }
     } else if (pair && (this.pending || this.active)) {
       if (this.pending && !run.paused) {
@@ -352,48 +339,8 @@ export class OrbitDialogue {
 // The room still sends legacy dialogue alongside its effects. Announce the same
 // line as the subtitle, preserving objective, warning and practice events.
 export function originalCall(run: MissionState, event: MissionEvent): boolean {
+  if (event.kind === 'announce' && event.text.startsWith('Visor · ')) return true;
   if (run.profile?.practice || run.profile?.drill) return false;
   if (event.kind === 'fx') return event.name === 'comm';
-  return event.kind === 'announce' && /^(?:Venn|Sound|Visor|Suit|N\. ILES|S\. OKAFOR|A\. REYES) · /.test(event.text);
-}
-
-const team: Record<string, string> = {
-  Iles: 'N. ILES    /    SCOUT',
-  Reyes: 'A. REYES    /    MEDIC',
-  Okafor: 'S. OKAFOR    /    SIGNALS',
-  Venn: 'CMDR VENN    /    IRON VOW',
-  You: 'YOU    /    SEARCH 04',
-};
-
-// Keep the location slug and the skip control readable on both aspect ratios.
-export function drawFlightLine(
-  ctx: OffscreenCanvasRenderingContext2D,
-  w: number,
-  h: number,
-  step: Step,
-  who: string,
-  text: string,
-  unidentified = false,
-): boolean {
-  if (step !== 'survey' && step !== 'descent' && step !== 'emerge') return false;
-  ctx.font = '14px Space';
-  const width = Math.min(Math.max(170, w - 200), Math.ceil(Math.max(292, ctx.measureText(text).width + 30)));
-  const rows = captionRows(ctx, text, width - 26),
-    height = 41 + 18 * (rows.length - 1);
-  const x = Math.round((w - width) / 2),
-    y = h - 27 - height;
-  const ink = who === 'Venn' ? '#92e2df' : '#edbf81';
-  ctx.textBaseline = 'alphabetic';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#060e19ed';
-  ctx.fillRect(x, y, width, height);
-  ctx.fillStyle = ink;
-  ctx.fillRect(x, y, 2, height);
-  ctx.font = '10px DM';
-  const label = unidentified && who === 'Venn' ? 'COMMANDER    /    ORBITAL LINK' : (team[who] ?? who.toUpperCase());
-  ctx.fillText(label, x + 13, y + 14);
-  ctx.font = '14px Space';
-  ctx.fillStyle = '#f0f6f4';
-  rows.forEach((row, index) => ctx.fillText(row, x + 13, y + 33 + 18 * index));
-  return true;
+  return event.kind === 'announce' && /^(?:Venn|Sound|Suit|N\. ILES|S\. OKAFOR|A\. REYES) · /.test(event.text);
 }

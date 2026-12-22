@@ -27,7 +27,11 @@ export function deskTime(resetsAt: number, now: number) {
 
 export function greeting(data: EnvoyMenu, line: number) {
   const speech = data.lines[line] ?? '';
-  return `<span>“${text(speech)}”</span>${data.lines.length > 1 ? chevron : ''}`;
+  const next =
+    data.lines.length > 1
+      ? `<span class="evTurn" aria-hidden="true">${line + 1}/${data.lines.length}${chevron}</span>`
+      : '';
+  return `<span>${text(speech)}</span>${next}`;
 }
 export function envoyStage(data: EnvoyMenu) {
   const ward = districts[data.index]!;

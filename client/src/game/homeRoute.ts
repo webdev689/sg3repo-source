@@ -10,7 +10,8 @@ import type { Platform } from '../platform/platform.ts';
 import { vesselAccess } from './vesselAccess.ts';
 import type { Shell } from './shell.ts';
 import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
-import { directoryAnnouncement } from './courtDirectory.ts';
+import { directoryAnnouncement, inside } from './courtDirectory.ts';
+import { deckControls, vesselHud } from './vesselHud.ts';
 import { TravelHold } from './travelHold.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { CourtSpeech } from './homeSpeech.ts';
@@ -403,10 +404,12 @@ export class HomeRoute {
             ? 'Sol Court. Move and look with the sticks, A to interact. View opens directions. Start opens the pause menu. Hold Y to return to your vessel.'
             : 'Sol Court. Walk with WASD, look with the mouse, E to interact. Tab opens directions. P or Escape pauses. Hold N to return to your vessel.',
       });
+    const largeCaptions = !!shell.prefs.largeCaptions;
     this.frame = {
       ...frame,
       time: this.time,
       speech: this.speech,
+      largeCaptions,
       ...(atDesk && { visitingEnvoy: !exit, nextLine: next, back: exit }),
       ...(!atDesk &&
         this.free &&
@@ -437,6 +440,7 @@ export class HomeRoute {
                 lines,
                 localCrew: shell.localCrew,
                 steady: frame.steady,
+                ...(largeCaptions && { largeCaptions }),
               },
             });
           },
@@ -450,13 +454,13 @@ export class HomeRoute {
     };
   }
 
-  private canLand(shell: Shell): boolean {
+  private onDeck(shell: Shell): boolean {
     const run = shell.run;
     return (
       !this.active &&
       !this.hidden &&
       !!run &&
-      vesselAccess(run) === 'command' &&
+      stageOf(run.step).screen === 'hub' &&
       !run.dead &&
       !shell.paused &&
       !shell.route &&
@@ -470,7 +474,11 @@ export class HomeRoute {
     this.deckHold.reset(this.platform.pad);
   }
 
-  /** Only the dedicated hold belongs to travel. Leave movement, looking and menus to deck controls. */
+  private deckMode(shell: Shell) {
+    return { touch: this.deckHold.layout(shell.touchMode), padMode: shell.padMode, thirdPerson: shell.thirdPerson };
+  }
+
+  /** Reserve the drawn cells before the glass can mistake a direct press for a table tap. */
   deckInput(
     shell: Shell,
     screen: Screen,
@@ -479,20 +487,17 @@ export class HomeRoute {
     choices: readonly Choice[] = [],
   ): readonly InputEvent[] {
     const { pad, view } = this.platform;
-    if (!this.canLand(shell) || choices.length || !(view.width > 0 && view.height > 0 && view.ratio > 0)) {
+    if (!this.onDeck(shell) || choices.length || !(view.width > 0 && view.height > 0 && view.ratio > 0)) {
       this.deckHold.reset(pad);
       return events;
     }
-    const touch = this.deckHold.layout(shell.touchMode);
-    const box = deckButton(screen, touch);
-    this.deckHold.frame(elapsed, true, (x, y) => {
-      x = (x * screen.width * view.ratio) / view.width;
-      y = (y * screen.height * view.ratio) / view.height;
-      return x >= box.x && y >= box.y && x < box.x + box.w && y < box.y + box.h;
-    });
+    const mode = this.deckMode(shell);
+    const { strip, hit } = deckControls(screen, mode, view);
+    const land = vesselAccess(shell.run!) === 'command';
+    this.deckHold.frame(elapsed, land, (x, y) => inside(hit, x, y));
     let interrupted = !!(pad?.pressed[9] || pad?.pressed[8] || pad?.pressed[0]);
     const rest = events.filter((event) => {
-      if (this.deckHold.read(event, shell.locked, touch)) {
+      if (land && this.deckHold.read(event, shell.locked, mode.touch)) {
         if (
           (event.kind === 'key' && event.down && !event.repeat) ||
           (event.kind === 'pointer' && event.phase === 'down')
@@ -509,21 +514,47 @@ export class HomeRoute {
         ['p', 'escape', 'e', 'm'].includes(event.key.toLowerCase())
       )
         interrupted = true;
-      if (event.kind === 'pointer' && event.phase === 'down' && !shell.locked) interrupted = true;
+      if (event.kind === 'pointer' && event.phase === 'down' && (!shell.locked || event.type !== 'mouse')) {
+        interrupted = true;
+        const pause = inside(strip.pause, event.x, event.y);
+        if (event.button === 0 && (pause || inside(strip.primary, event.x, event.y))) {
+          shell.touchMode = event.type === 'touch';
+          shell.padMode = false;
+          if (pause) shell.togglePause();
+          else shell.action('v');
+          return false;
+        }
+      }
       return true;
     });
     if (this.deckHold.finish(pad, interrupted)) this.enter(shell);
     return rest;
   }
 
-  deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell): void {
-    if (!this.canLand(shell)) return;
-    const box = deckButton(screen, this.deckHold.layout(shell.touchMode));
-    ctx.save();
-    ctx.font = 'bold 11px DM, monospace';
-    ctx.textAlign = 'center';
-    this.deckHold.paint(ctx, box, 1, shell.touchMode, shell.padMode, 'SOL COURT');
-    ctx.restore();
+  deckPrompt(
+    ctx: OffscreenCanvasRenderingContext2D,
+    screen: Screen,
+    shell: Shell,
+    signal: Signal,
+    shipIcon?: OffscreenCanvas,
+  ): void {
+    const run = shell.run;
+    if (!run || !this.onDeck(shell)) return;
+    const hold =
+      vesselAccess(run) === 'command'
+        ? { key: this.deckHold.binding(shell.touchMode, shell.padMode), progress: this.deckHold.progress }
+        : null;
+    const player = { ...run.p, ...shell.facing() };
+    vesselHud(
+      ctx,
+      screen,
+      signal,
+      { p: player, profile: run.profile, age: run.age },
+      this.deckMode(shell),
+      hold,
+      this.platform.view,
+      shipIcon,
+    );
   }
 
   /** Reuse the existing world layer and 2D overlay. All submission stays under the game's frame guard. Behind a menu
@@ -564,12 +595,4 @@ export class HomeRoute {
       ctx.restore();
     }
   }
-}
-
-/** The command bay's transfer prompt, aligned to the safe area and clear of the pause control. */
-function deckButton(screen: Screen, touch: boolean) {
-  const [top, right] = screen.safe;
-  // At 640 × 360 the 53 logical pixels give the finger 44 CSS pixels.
-  // The pause button's hit circle begins 57 logical pixels from the safe top.
-  return { x: screen.width - right - 179, y: top + (touch ? 3 : 14), w: 163, h: touch ? 53 : 37 };
 }

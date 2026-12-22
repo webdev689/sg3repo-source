@@ -122,7 +122,7 @@ test('each tag needs a separate press clear of the body, and returning interrupt
     assert.equal(tagAction(at(5, 50), kept), m);
     assert.equal(tagAction(at(11.99, 50), kept), m);
     const receipt = { ...recording, tag: null, who: 'Visor', text: m.name + ' · Tag saved.' };
-    assert.match(radio.read({ ...at(0, 50), note: receipt }, false).say, /^Visor.*saved/);
+    assert.deepEqual(radio.read({ ...at(0, 50), note: receipt }, false), { note: null, say: '' });
     assert.equal(radio.read(at(6, 50), false).note?.text, caption(tagLines[m.id - 1]!));
     assert.equal(radio.read(at(4.99, 51), false).note, null);
     assert.equal(radio.read(at(6, 52), false).note, null);
@@ -150,7 +150,9 @@ test('the Iles recording finishes after the receipt and yields to an interruptio
       if (stop === 'wrist') radio.read(at(54.8), true);
       if (stop === 'dead') radio.read(at(54.8, { dead: true }), false);
       if (stop === 'body') radio.read(at(54.8, { p: { x: 10.1, z: 238 } }), false);
-      if (stop === 'notice') radio.read(at(54.8, { note: { ...call, who: 'Visor', born: 154.8 } }), false);
+      if (stop === 'notice') radio.read(at(54.8, { note: { ...call, who: 'Suit', born: 154.8 } }), false);
+      if (stop === 'end')
+        assert.deepEqual(radio.read(at(54.8, { note: { ...call, who: 'Visor', born: 154.8 } }), false), tail);
     }
     if (stop !== 'end') assert.equal(radio.read(at(54.9), false).note?.tag ?? null, null, stop);
     assert.equal(radio.read(at(55.6), false).note?.tag ?? null, null, stop);
@@ -508,4 +510,22 @@ test('the gallery warning reaches the caption and voice once, even across a wris
   assert.deepEqual(radio.read(state(9), false), { note, say: '' });
   assert.equal(radio.read(state(11), false).note, null);
   assert.match(radio.read(sample('survivors', 25), false).say, /Two recorders/);
+});
+
+test('visor receipts never open a channel or suppress another speaker, including practice and drills', () => {
+  const visor = { ...call, who: 'Visor', text: 'Armor deflected the shot. Hit the amber shoulders.' };
+  for (const profile of [{}, { drill: true }, { practice: true }]) {
+    const radio = new OrbitDialogue();
+    for (const step of ['boss', 'vault', 'breach', 'search'] as const) {
+      const run = sample(step, 2, 0, 0, { profile, note: visor });
+      assert.deepEqual(radio.read(run, false), { note: null, say: '' });
+      assert.ok(originalCall(run, { kind: 'announce', text: 'Visor · ' + visor.text }));
+    }
+    assert.equal(radio.read(sample('boss', 2, 0, 0, { profile, note: call }), false).note?.who, 'Venn');
+  }
+  const d = new OrbitDialogue();
+  const atWeld = sample('search', 2, 0, 0, { p: { x: 0, z: 311 }, rack: { broken: -1 } });
+  const first = d.read(atWeld, false);
+  assert.match(first.say, /weld/);
+  assert.deepEqual(d.read({ ...atWeld, note: visor, t: 103, age: 3 }, false), { note: first.note, say: '' });
 });

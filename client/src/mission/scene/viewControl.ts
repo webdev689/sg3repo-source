@@ -1,6 +1,7 @@
 import { ice, ink, rect, text, white } from './draw.ts';
 import { ctx, edge, padMode, playable, run, touchMode } from './frame.ts';
 import { rescueStep } from './rescueGuide.ts';
+import { stageOf } from '../../platform/introStage.ts';
 
 // Keep clear of the deck transfer target above and Pause on the right.
 // The camera stays available while the movement controls disappear on a lift.
@@ -19,12 +20,13 @@ export function viewControlLeft() {
 
 export function onViewControl(x: number, y: number, touch: boolean) {
   // Use the pointer's device even on the first tap after keyboard play.
+  if (run && stageOf(run.step).screen === 'hub') return false;
   const button = bounds(touch);
   return x >= button.left && x <= button.right && Math.abs(y - button.y) <= (touch ? 26 : 11);
 }
 
 export function viewControl(thirdPerson: boolean) {
-  if (!playable() || rescueStep(run) === 'blast') return;
+  if (!playable() || stageOf(run.step).screen === 'hub' || rescueStep(run) === 'blast') return;
   const { x, y, key } = bounds(touchMode);
   const height = touchMode ? 34 : 22;
   const width = touchMode ? 27 : 25;

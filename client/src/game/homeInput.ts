@@ -6,7 +6,7 @@ import type { View } from '../platform/messages.ts';
 import type { MissionFile } from '../rules/mission.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 import { orbitalTabSize } from '../mission/scene/quickOrbitals.ts';
-import { cityActions, courtCommands } from './courtControls.ts';
+import { hubActions, courtCommands } from './courtControls.ts';
 import { TravelHold } from './travelHold.ts';
 import { CourtDirectory, courtStrip, inside, type CityHud } from './courtDirectory.ts';
 import type { CourtSpeech } from './homeSpeech.ts';
@@ -15,6 +15,7 @@ import type { CourtSpeech } from './homeSpeech.ts';
 export const HOME_TIMING = { skip: 51, control: 56.5, score: 57 } as const;
 
 export interface HomeFrame {
+  readonly largeCaptions?: boolean;
   readonly city?: CityHud;
   readonly meet?: (index: number, name: string, lines: readonly string[], market?: EnvoyMenu['market']) => void;
   readonly visitingEnvoy?: boolean;
@@ -436,10 +437,11 @@ export class HomeInput {
     const touchLayout = this.touchLayout;
     const { vessel, y: top, h, scale: size } = travelButtons(view, touchLayout, this.hasPause);
     if (this.hasPause) {
-      cityActions(
+      hubActions(
         ctx,
         signal,
         courtCommands(view, touchLayout, this.padMode),
+        'VESSEL',
         canBoard ? { ...vessel, y: top, h } : null,
         this.travel.binding(this.touch, this.padMode),
         this.travel.progress,

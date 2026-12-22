@@ -167,9 +167,8 @@ function area(guide: CourtGuide, player: CourtPoint, district: number) {
 }
 
 /** One socket and the field callsign rail, with a place or trade instead of combat vitals. */
-function streetBadge(ctx: Ink, signal: Signal, art: Art, target: number, width: number, name: string, detail: string) {
+export function locationLabel(ctx: Ink, signal: Signal, width: number, name: string, detail: string, color: string) {
   const pen = fieldPen(ctx, signal);
-  const color = destinations[target]?.light ?? C.gold;
   if (width >= 98) {
     fieldNameplate(ctx, pen, 30, 0, width - 30, name, color);
     pen.bevel(36, 18, width - 36, 19, 5, C.ink, C.glass, true);
@@ -178,6 +177,11 @@ function streetBadge(ctx: Ink, signal: Signal, art: Art, target: number, width: 
     const text = detail.length * 6 <= room ? detail : detail.slice(0, Math.floor(room / 6) - 1) + '…';
     pen.text(text, 44, 24, C.cloud);
   }
+  return pen;
+}
+
+function streetBadge(ctx: Ink, signal: Signal, art: Art, target: number, width: number, name: string, detail: string) {
+  locationLabel(ctx, signal, width, name, detail, destinations[target]?.light ?? C.gold);
   sign(ctx, art, target, 18, 18, 36, true);
 }
 

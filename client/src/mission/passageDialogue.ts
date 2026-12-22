@@ -36,6 +36,11 @@ export class PassageDialogue {
   }
 
   read(run: MissionState, busy: boolean, linked: number, wrist: boolean): Line | null {
+    // A breached hatch ends its call even when the room sends no announcement.
+    if (run.step === 'search' && run.rack && run.rack.broken >= 0) {
+      this.stop();
+      return null;
+    }
     const leaving = run.step === 'survivors' && linked === 3;
     const cues = leaving ? afterArchive : run.step === 'search' && run.rack ? approachSeal : passages[run.step];
     if (linked && !leaving) {

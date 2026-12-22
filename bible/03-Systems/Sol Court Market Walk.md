@@ -4,6 +4,7 @@ status: live
 code:
   - client/src/game/homecoming.ts
   - client/src/game/homeRoute.ts
+  - client/src/game/vesselHud.ts
   - client/src/gpu/marketStalls.ts
   - client/src/platform/marketDesk.ts
 ---
@@ -31,6 +32,16 @@ Use P, Escape, Start or Pause to open the Commander tab. Social has the current 
 first visit retains the completed meeting behind the menu. A later visit retains the vessel checkpoint.
 Follow [[Stargrim UI Consistency Law]] for tab availability. Hold N, Y or Vessel to leave. Returning
 to Sol Court starts a fresh walk with no marked destination.
+
+## Aboard the vessel
+
+The deck reuses the Court nameplate, compass, transfer tab and control strip. The plate
+shows the vessel name and highlights the current section. Follow the compass to the galaxy
+table. The distance gives way to Open when the table is within reach and in view.
+The lower strip switches camera and opens Pause. Hold N, Y or Sol Court to return to Raum.
+
+Street conversations share the field caption panel. Use E, A or a tap to advance or close.
+At a desk the dialogue button shows the line number and total. Both use Large Captions.
 
 ## Walk the city
 

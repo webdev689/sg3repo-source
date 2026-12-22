@@ -33,10 +33,15 @@ export const envoyStyle = `
 #envoy .evSpeaker .evLabel{font-size:1.13em;gap:1em;letter-spacing:.2em}
 #envoy .evSpeaker .evLabel i{width:2.7em;height:.29em;background:var(--light);box-shadow:0 0 1.4em var(--trim);transform:skew(-25deg)}
 #envoy .evSpeaker h1{font-size:4.95em;margin:.12em 0 .22em;letter-spacing:.02em}
-#envoy #evTalk{display:flex;width:100%;min-height:3.8em;justify-content:space-between;text-align:left;font:1.3em/1.4 Space,sans-serif;letter-spacing:0;color:#e8e9e6;border:0;border-top:1px solid #ced8d575;
- padding:.75em 0 0;background:transparent;text-shadow:0 .12em .3em black}
-#envoy #evTalk:before{content:'';position:absolute;left:0;top:-2px;width:3.7em;height:3px;background:var(--light)}
-#envoy #evTalk svg{width:1.1em;color:var(--light)}
+#envoy #evTalk{display:flex;width:100%;min-height:max(44px,3.8em);justify-content:space-between;text-align:left;font:1.3em/1.35 Space,sans-serif;letter-spacing:0;color:var(--text);
+ padding:.7em .8em;background:linear-gradient(105deg,#0e1c2bfa,#08101bf5 72%,#101f2ee8);border:1px solid var(--line);
+ --corner:.42em;clip-path:var(--cut);overflow-wrap:anywhere}
+#envoy #evTalk:before{content:'';position:absolute;left:.48em;top:0;width:2.2em;height:.13em;background:var(--light)}
+#envoy #evTalk:focus-visible{outline-offset:-3px}
+#envoy[data-large-captions] #evTalk>span:first-child{font-size:1.18em}
+#envoy #evTalk .evTurn{flex:none;display:flex;align-items:center;gap:.4em;border-left:1px solid var(--line);padding:.4em 0 .4em .85em;
+ color:var(--ice);font:.8em var(--small)}
+#envoy #evTalk svg{width:1em;height:1em}
 #envoy #evExit{position:absolute;left:max(3.76%,env(safe-area-inset-left));top:calc(max(2.3em,env(safe-area-inset-top)) + 2.4em);min-height:2.7em;padding:0 1.12em;background:#07101bce;border-color:#bcd2e57a;font:1.03em var(--small);letter-spacing:.1em;text-transform:uppercase}
 #envoy #evExit svg{width:1.05em}
 #envoy .evDesk{
@@ -121,7 +126,7 @@ ${starfarerStyle.replaceAll('#pause', '#envoy')}
  #envoy .evSpeaker{bottom:5%;left:5.5%;right:5.5%}
  #envoy .evSpeaker .evLabel{font-size:1em}
  #envoy .evSpeaker h1{font-size:3.1em}
- #envoy #evTalk{padding-top:.45em;min-height:3.2em;font-size:1.17em}
+ #envoy #evTalk{padding-block:.45em;min-height:max(44px,3.2em);font-size:1.17em}
  #envoy #evExit{top:max(.8em,env(safe-area-inset-top));left:4%}
  #envoy #evNotice:not(:empty){left:auto;right:4%;top:max(.8em,env(safe-area-inset-top));max-width:66%;z-index:3}
  #envoy .evOffice h2{font-size:min(6.9cqw,3em)}
@@ -155,7 +160,7 @@ ${starfarerStyle.replaceAll('#pause', '#envoy')}
  #envoy .evInner{padding-inline:4%}
  #envoy .evBanner{margin-inline:-4.36%;padding:.12em 4.36%}
  #envoy .evSpeaker .evLabel{display:none}
- #envoy #evTalk{min-height:0;font-size:1.13em;line-height:1.19}
+ #envoy #evTalk{min-height:44px;padding-block:.5em;font-size:1.13em;line-height:1.19}
  #envoy .evSpeaker h1{font-size:2.8em}
  #envoy .evActions button{padding:0 .73em}
  #envoy .evPlace{letter-spacing:.06em}

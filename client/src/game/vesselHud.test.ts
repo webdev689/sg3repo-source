@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { C } from '../mission/arms/painter.ts';
+import { DECK_SECTIONS } from '../mission/keel/sections.ts';
+import { screenOf } from '../mission/scene/screen.ts';
+import type { Platform } from '../platform/platform.ts';
+import { courtCommands } from './courtControls.ts';
+import type { Box } from './courtDirectory.ts';
+import { chartShip } from './galaxyRoute.ts';
+import { galaxyButton, GlassTap } from './galaxyTable.ts';
+import { HomeRoute } from './homeRoute.ts';
+import { fileOf, key, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
+import { deckControls } from './vesselHud.ts';
+
+const screens = [
+  { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] },
+  { width: 1400, height: 780, ratio: 2, safe: [0, 0, 0, 0] },
+  { width: 2048, height: 1536, ratio: 2, safe: [25, 8, 18, 12] },
+  { width: 1280, height: 720, ratio: 1, safe: [0, 0, 0, 0] },
+  { width: 3440, height: 1440, ratio: 1, safe: [0, 0, 0, 0] },
+] as const;
+const modes = [
+  { touch: false, padMode: false, thirdPerson: false },
+  { touch: false, padMode: true, thirdPerson: true },
+  { touch: true, padMode: false, thirdPerson: true },
+];
+const profile = fileOf({
+  cleared: true,
+  save: 'orbit',
+  intro: { vessel: 'Star of the Meridian', seed: 1, livery: 3, commander: true },
+});
+function walk(view = VIEW) {
+  const { shell } = shellAt('orbit', { profile });
+  const platform = { view, pad: null, menus() {}, sound: { score() {} } } as unknown as Platform;
+  const home = new HomeRoute(platform, () => Promise.resolve({ canBoard: () => true, draw() {} }));
+  return { shell, home };
+}
+
+test('deck location, controls and moving glass use the live file, section, held input and chart marker', (t) => {
+  const { shell, home } = walk();
+  const screen = screenOf(VIEW);
+  const words: string[] = [],
+    letters: string[] = [],
+    images: OffscreenCanvas[] = [];
+  const progress: number[] = [];
+  const signal = {
+    glyphs: new Proxy(
+      {},
+      {
+        get(_target, name) {
+          letters.push(String(name));
+          return undefined;
+        },
+      },
+    ),
+  };
+  const ink = {
+    save() {},
+    restore() {},
+    translate() {},
+    scale() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
+    fillText: (word: string) => words.push(word),
+    drawImage: (image: OffscreenCanvas) => images.push(image),
+    fillStyle: '',
+    fillRect(_left: number, _top: number, width: number, height: number) {
+      if (this.fillStyle === C.teal && height === 2) progress.push(width);
+    },
+  };
+  const atlas = {} as ImageBitmap;
+  const saved = globalThis.OffscreenCanvas;
+  t.after(() => {
+    globalThis.OffscreenCanvas = saved;
+  });
+  globalThis.OffscreenCanvas = class {
+    getContext = (kind: string) => {
+      assert.equal(kind, '2d');
+      return {
+        drawImage(bitmap: ImageBitmap, ...box: number[]) {
+          assert.equal(bitmap, atlas);
+          assert.deepEqual(box, [25, 30, 32, 32, 0, 0, 24, 24]);
+        },
+        fillRect() {},
+      };
+    };
+  } as unknown as typeof OffscreenCanvas;
+  const { ship } = chartShip(atlas, { 'icon-ship': [25, 30, 32, 32, 0, 0, 0, 0] });
+  assert.ok(ship);
+  const paint = () => {
+    words.length = letters.length = images.length = progress.length = 0;
+    home.deckPrompt(ink as unknown as OffscreenCanvasRenderingContext2D, screen, shell, signal, ship);
+    return letters.join('');
+  };
+  const actor = shell.run!.p;
+  for (const [i, z] of [-6.15, 0, 10, 20.3].entries()) {
+    shell.made(runAt('orbit', { profile, age: 13, p: { ...actor, z } }), []);
+    const drawn = paint();
+    assert.ok(drawn.includes(profile.intro!.vessel.toUpperCase()));
+    assert.ok(drawn.includes('SOL COURTHOLDN'));
+    assert.ok(drawn.includes('GALAXY MAP'));
+    assert.ok(drawn.includes('VVIEW 1PPPAUSE'));
+    assert.ok(words.includes(DECK_SECTIONS[i]!.toUpperCase()));
+    assert.ok(words.includes(profile.alias));
+    assert.ok(words.includes('KEEL / RAUM ORBIT'));
+    assert.deepEqual(images, [ship]);
+  }
+  home.deckInput(shell, screen, 0, [key('n')]);
+  home.deckInput(shell, screen, 0.625, []);
+  paint();
+  assert.deepEqual(progress, [69]);
+  home.deckInput(shell, screen, 0, [key('n', false)]);
+  shell.made(runAt('orbit', { profile, p: { ...actor, z: -9.5, yaw: 0, pitch: -0.2 } }), []);
+  assert.ok(!paint().includes('GALAXY MAP'));
+  assert.deepEqual(progress, []);
+  shell.turn(Math.PI, 0);
+  assert.ok(paint().includes('GALAXY MAP'));
+  shell.made(runAt('orbit', { profile: { ...profile, practice: true } }), []);
+  assert.ok(!paint().includes('SOL COURT'));
+  assert.ok(!paint().includes('GALAXY MAP'));
+  shell.made(runAt('meeting', { profile }), []);
+  assert.equal(paint(), '');
+  assert.deepEqual(words, []);
+});
+
+test('camera, pause, glass and transfer use separate safe targets in the same layout as Sol Court', () => {
+  for (const view of screens)
+    for (const mode of modes) {
+      const { shell, home } = walk(view);
+      const screen = screenOf(view);
+      const { strip, hit, ratio } = deckControls(screen, mode, view);
+      const { pause, primary } = strip;
+      const court = courtCommands(view, mode.touch, mode.padMode);
+      assert.ok(Math.abs(pause.w - court.pause.w) < 1);
+      assert.ok(Math.abs(pause.x - court.pause.x) < 1);
+      const table = galaxyButton(screen, view);
+      const map = { x: table.x / ratio, y: table.y / ratio, w: table.w / ratio, h: table.h / ratio };
+      const [top, right, bottom, left] = view.safe;
+      for (const box of [pause, primary, hit, map]) {
+        assert.ok(box.x >= left && box.x + box.w <= view.width / view.ratio - right + 1);
+        assert.ok(box.y >= top && box.y + box.h <= view.height / view.ratio - bottom + 1);
+        assert.ok(box.h >= 44 && box.w >= 44);
+      }
+      assert.ok(map.x + map.w <= primary.x || map.y + map.h <= primary.y);
+      const type = mode.touch ? 'touch' : 'mouse';
+      const press = (box: Box, phase: 'down' | 'up' = 'down') =>
+        pointer(phase, type, box.x + box.w / 2, box.y + box.h / 2);
+      const tap = new GlassTap().read([press(map), press(map, 'up')], view, screen, null, false);
+      assert.equal(tap.open, mode.touch ? 'touch' : 'keys');
+      shell.touchMode = mode.touch;
+      shell.padMode = mode.padMode;
+      shell.thirdPerson = mode.thirdPerson;
+      assert.deepEqual(home.deckInput(shell, screen, 0, [press(primary)]), []);
+      assert.equal(shell.thirdPerson, !mode.thirdPerson);
+      const now = deckControls(screen, { ...mode, padMode: false }, view);
+      assert.deepEqual(home.deckInput(shell, screen, 0, [press(now.strip.pause)]), []);
+      assert.equal(shell.route, 'paused');
+      assert.equal(home.active, false);
+    }
+});

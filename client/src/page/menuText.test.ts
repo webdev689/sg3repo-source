@@ -252,12 +252,15 @@ test('a shared orbit checkpoint names the right hub and shows the current contro
     assert.match(bindings, /Pause \/ Resume<\/th><td>P \/ Esc<\/td><td>Start<\/td>/);
     assert.match(bindings, city ? /Board vessel<\/th><td>Hold N/ : /Return to Sol Court<\/th><td>Hold N/);
     assert.doesNotMatch(bindings, /Social<\/th>|Starfarer|Inspect Utility/);
+    const touch = pauseView(page(true), 3);
+    assert.match(touch, /Pause \/ Resume<\/th><td>Pause \/ Resume<\/td><td>Start/);
     if (city) {
       assert.match(bindings, /City directory<\/th><td>Tab<\/td><td>View/);
-      const touch = pauseView(page(true), 3);
       assert.match(touch, /City directory<\/th><td>Tap location<\/td><td>View/);
-      assert.match(touch, /Pause \/ Resume<\/th><td>Pause \/ Resume<\/td><td>Start/);
-    } else assert.doesNotMatch(bindings, /City directory/);
+    } else {
+      assert.doesNotMatch(bindings, /City directory/);
+      assert.match(bindings, /Galaxy map at the table<\/th><td>E \/ M<\/td><td>A/);
+    }
   }
 });
 

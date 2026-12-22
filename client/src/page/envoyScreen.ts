@@ -48,6 +48,7 @@ function openDesk(
   if (counter) root.dataset['market'] = counter;
   else root.dataset['faction'] = faction;
   root.toggleAttribute('data-steady', data.steady);
+  root.toggleAttribute('data-large-captions', !!data.largeCaptions);
   root.innerHTML = envoyStage(data);
   const style = document.createElement('style');
   style.textContent = envoyStyle + (counter ? marketStyle : '');

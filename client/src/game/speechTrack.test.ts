@@ -242,3 +242,27 @@ test('the live channel and in-person handoff speak one recruit name without leak
     assert.equal(captions[0]!.text, 'Commander · ' + line.text);
   }
 });
+
+test('a room visor receipt reaches neither the HUD nor the speaker, pause transcript or screen reader', () => {
+  const note = {
+    who: 'Visor',
+    tag: null,
+    text: 'Armor deflected the shot. Hit the amber shoulders.',
+    born: 9,
+    end: 11,
+  };
+  const event = { kind: 'announce' as const, text: 'Visor · ' + note.text };
+  for (const flags of [{}, { practice: true }, { drill: true }] as const) {
+    const profile = fileOf(flags);
+    const { shell, score, said, clear } = shellAt('boss', { profile });
+    clear();
+    const incoming = runAt('boss', { profile, t: 9, age: 6, note });
+    shell.stepped(incoming, [event]);
+    assert.equal(incoming.note, note, 'the room record is read-only');
+    assert.equal(shell.run?.note, null);
+    assert.ok(!said.some((message) => message.kind === 'announce'));
+    assert.ok(!score.some((message) => message.kind === 'blurb'));
+    shell.togglePause();
+    assert.doesNotMatch(JSON.stringify(said), /Visor|Armor deflected/);
+  }
+});

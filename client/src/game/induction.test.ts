@@ -63,7 +63,8 @@ test('the blocked route discloses no armory, including if the player idles or mi
   assert.equal(channel.read(blast, false).note, null);
   const reveal = { ...note, born: run.t + 0.9, end: run.t + 2.9 };
   const seen = { ...blast, t: run.t + 1.2, rack: { ...rack, near: -1 }, note: reveal };
-  assert.deepEqual(channel.read(seen, false).note, reveal);
+  assert.deepEqual(channel.read(seen, false), { note: null, say: '' });
+  assert.equal(intakeGuide(seen, false, false)?.order, 'Choose a weapon');
   assert.equal(channel.read({ ...seen, rack }, false).note, null);
   assert.match(intakeGuide({ ...run, rack }, true, false)!.action, /Use.+Sentry.+RIFLE/);
   assert.equal(intakeGuide({ ...run, step: 'breach', rack }, false, false), undefined);

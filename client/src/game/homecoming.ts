@@ -5,7 +5,7 @@ import { envoyView } from './envoyView.ts';
 import { defaults, options } from '../platform/portrait/look.ts';
 import { courtSamples } from './courtSamples.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
-import { captionRows } from '../mission/captions.ts';
+import { drawCaption } from '../mission/scene/dialogueHud.ts';
 import { artPicture } from '../mission/fetch.ts';
 import { street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
 import { clear, cityGuide, wardAt } from './courtGuide.ts';
@@ -67,26 +67,6 @@ export function headings(ctx: Ink, w: number, h: number, t: number, touch = fals
     'SOL COURT',
     touch,
   );
-}
-function caption(ctx: Ink, w: number, h: number, label: string, line: string) {
-  const x = w / 2,
-    y = h - 73;
-  ctx.save();
-  ctx.font = '12px Space,sans-serif';
-  ctx.textAlign = 'center';
-  const cardWidth = Math.min(434, w - 24);
-  const lines = captionRows(ctx, line, cardWidth - 32);
-  const top = y - 17 * (lines.length - 1);
-  ctx.fillStyle = '#060c16ed';
-  ctx.fillRect(x - cardWidth / 2, top - 15, cardWidth, y - top + 44);
-  ctx.fillStyle = '#f4bc76';
-  ctx.fillRect(x - cardWidth / 2, top - 15, 2, y - top + 44);
-  ctx.font = '10px DM, monospace';
-  ctx.fillText(label.toUpperCase(), x, top, cardWidth - 22);
-  ctx.fillStyle = '#f4f0dd';
-  ctx.font = '12px Space,sans-serif';
-  lines.forEach((text, i) => ctx.fillText(text, x, top + 18 + i * 17));
-  ctx.restore();
 }
 type Body = (look: HomeFrame['look'], time: number, pose: string) => OffscreenCanvas;
 type Feet = ReturnType<typeof arrival>;
@@ -387,7 +367,22 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     photo.draw(ctx, w, h, frame, player, station, !!near || !!talking);
     if (frame.city && !talking) street(ctx, w, frame.city, frame, art, player, district, guide, signal);
     if (talking) {
-      caption(ctx, w, h, talking.name + '    /    ' + talking.role, words);
+      const [, right = 0, bottom = 0, left = 0] = frame.safe ?? [];
+      const center = (w + left - right) / 2;
+      const key = frame.touch ? 'Tap' : frame.padMode ? 'A' : 'E';
+      const action = line + 1 < conversation.length ? 'Next' : 'Close';
+      drawCaption(
+        ctx,
+        {
+          left: Math.max(left + (frame.touch ? 125 : 12), center - 217),
+          right: Math.min(w - right - 12, center + 217),
+          center,
+          anchor: h - Math.max(55, bottom + 10),
+          above: true,
+          size: frame.largeCaptions ? 15.5 : 13,
+        },
+        { name: talking.name, detail: talking.role, line: words, warning: key + '  ' + action },
+      );
     } else if (near && frame.city) {
       conversationPrompt(ctx, w, frame.city, frame, art, near, signal);
     } else if (t > 59.95 && near) {
