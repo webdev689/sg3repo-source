@@ -198,9 +198,10 @@ personal fire and their own support strikes. Service points follow the existing 
   automatic fire lifts it steadily instead, the Gatling least
   ([[Firing Shakes the View a Little Less, the Gatling Least]], `arms/kick.ts`).
 - **Jump and Boost Pack** share Traversal v5's timing. Each pose lasts three room ticks.
-  A second tap during compression keeps the current pose and switches to the boost track.
-  Both moves lift off at frame 5. On level ground a jump lands at 17 and a boost at 26.
-  Firing the pack in the air starts at frame 5 from the current height. The room keeps the
+  Both moves start at frame 5, the one that leaves the ground, so the feet rise on the tick
+  after the press; v5's crouch before it is not played ([[Jumping Is Instant]]). On level ground
+  a jump lands at 17 and a boost at 26. A second tap switches to the boost track from the current
+  height. The room keeps the
   11 m unsteered boost reach. Actual ground contact starts each move's own recovery.
   The body, pack, hands, horizon and wind read the same frame in `arms/jump.ts`.
   The room's flight samples also drive the low-wave warning. Regenerate the passive pack
@@ -246,6 +247,12 @@ personal fire and their own support strikes. Service points follow the existing 
   [[The Art]]. The deck and bridge share the Keel's depth and lighting targets. The room's `deck.rs`
   and the camera clearance checks follow the circular rail, table and opening. They keep the passage
   and rear furniture from `tools/stargrim/mission_deck.py` and exclude the former command fixtures.
+- **Field prompts** (`scene/prompt.ts`) share one plate, the command strip's bevel with a raised key. A line is written
+  as the wrist writes it, `E   Resupply · Health + frags`; `hud.ts#hint` places it between the loadout and the right
+  thumb's controls. The rescue, the deck's first tips and the city directory draw theirs with the same plate
+  ([[Help Prompts and Waypoints Match the Interface]]).
+- **The compass's waypoints** (`scene/compassPin.ts`) differ by shape as well as color: solid for the nearest station,
+  hollow for the other, framed when tracked, an exclamation mark for a threat, a target for a place with no number.
 - **The galaxy table** opens the Conquest WebGPU 2.1 chart in the same worker. The
   mission sets vessel access. The meeting shows the glass, and free movement on the cleared deck
   enables the controls at the long edge facing the passage. Stand within the width of the glass,

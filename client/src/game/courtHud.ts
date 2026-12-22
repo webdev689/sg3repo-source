@@ -2,6 +2,7 @@
 import { label } from './courtControls.ts';
 import { compassPin } from '../mission/scene/compassPin.ts';
 import { drawCompass } from '../mission/scene/compass.ts';
+import { drawPrompt } from '../mission/scene/prompt.ts';
 import { edges, REF_SCREEN } from '../mission/scene/screen.ts';
 import { amber, cutOn, glow, muted, paper } from '../mission/scene/watchInk.ts';
 import { counters, marketFor } from '../platform/market.ts';
@@ -147,10 +148,13 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
     ? city.target >= 0
       ? 'Tap the marked destination to clear your route'
       : 'Tap a destination to track it on the compass'
-    : (mode.padMode ? 'D-PAD   Select       A   ' : 'ARROWS   Select       ENTER   ') +
+    : (mode.padMode ? 'D-pad   Select      A   ' : 'Arrows   Select      Enter   ') +
       (cancel ? 'Clear route' : 'Track') +
-      (mode.padMode ? '       B   Close' : '       ESC   Close');
-  label(ctx, hint, x + b / 2, y + height - 16 * unit, 10.6 * unit, paper, b - 20 * unit, 'DM', 'center');
+      (mode.padMode ? '      B   Close' : '      Esc   Close');
+  ctx.translate(x + b / 2, y + height - 16 * unit);
+  ctx.scale(unit, unit);
+  const reach = b / unit / 2 - 10;
+  drawPrompt(ctx, hint, { center: 0, left: -reach, right: reach, top: -13, touch: mode.touch });
   ctx.restore();
 }
 

@@ -91,8 +91,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   tried in a local browser on a software GPU only. A limb the blade severs, and the pledge online, are tested offline.
 - The Boost gauge and the damage numbers: tried in that same browser only, a touch screen imitated, and not with a
   controller, a blade, a grenade or online.
-- The retimed jump and Boost Pack, the captions and the deck's HUD: tried in that same browser only, and the Bulwark's
-  earlier jump cue tested offline.
+- The captions and the deck's HUD: tried in that same browser only. The jump and Boost Pack that leave on the press
+  ([[Jumping Is Instant]]), the Bulwark's jump cue retimed to them, the new field prompts and compass waypoints
+  ([[Help Prompts and Waypoints Match the Interface]]) and the commander screen that no longer blinks on a delete:
+  tested offline, the last three drawn in a browser outside the game.
 - The reworded alerts over the Bulwark's fight and the envoys' new lines, in play.
 - A Medpatch raised from the slot in play, its film and its heal.
 - The recruit's opening past the wreck's first room in play: the intake's blast, its weapon wall and the Flicker, and

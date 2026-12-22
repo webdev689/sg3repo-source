@@ -1,19 +1,54 @@
-// Both the field compass and the city directory indicate a tracked waypoint with this diamond.
-export function compassPin(ctx: OffscreenCanvasRenderingContext2D, x: number, centerY: number, tone: string, id = 0) {
-  const ink = '#06101b';
-  const fill = (x: number, y: number, w: number, h: number, color: string) => {
+// The field compass and the city directory mark a waypoint with this diamond. As on the wrist map, a numbered station
+// is solid where the route leads and hollow otherwise, and one the player tracks has a second frame.
+export interface PinLook {
+  id?: number;
+  hollow?: boolean;
+  framed?: boolean;
+  threat?: boolean;
+}
+
+const ink = '#06101b';
+
+export function compassPin(
+  ctx: OffscreenCanvasRenderingContext2D,
+  x: number,
+  y: number,
+  tone: string,
+  { id = 0, hollow = false, framed = false, threat = false }: PinLook = {},
+) {
+  const fill = (left: number, top: number, w: number, h: number, color: string) => {
     ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
+    ctx.fillRect(left, top, w, h);
   };
-  const radius = id ? 7 : 5;
-  for (let y = -radius; y <= radius; y++) {
-    const w = radius - Math.abs(y);
-    fill(x - w - 1, centerY + y, 2 * w + 3, 1, ink);
-    fill(x - w, centerY + y, 2 * w + 1, 1, tone);
+  const diamond = (radius: number, color: string) => {
+    for (let row = -radius; row <= radius; row++) {
+      const w = radius - Math.abs(row);
+      fill(x - w, y + row, 2 * w + 1, 1, color);
+    }
+  };
+  if (framed) diamond(9, tone);
+  diamond(framed ? 7 : 8, ink);
+  diamond(framed ? 6 : 7, tone);
+  if (hollow) diamond(5, '#122334');
+  else {
+    // Light falls from above, as on every plate in the field.
+    const radius = framed ? 6 : 7;
+    for (let row = -radius; row <= 0; row++) {
+      const w = radius + row;
+      fill(x - w, y + row, 1, 1, '#ffffff8c');
+      if (w) fill(x + w, y + row, 1, 1, '#ffffff59');
+    }
+    for (let row = 1; row <= radius; row++) fill(x - radius + row, y + row, 2 * (radius - row) + 1, 1, '#06101b30');
   }
   if (id) {
     ctx.font = '9px Space, sans-serif';
-    ctx.fillStyle = ink;
-    ctx.fillText(String(id), x + 0.5, centerY + 3.5);
-  } else fill(x - 1, centerY - 1, 3, 3, ink);
+    ctx.fillStyle = hollow ? tone : ink;
+    ctx.fillText(String(id), x + 0.5, y + 3.5);
+  } else if (threat) {
+    fill(x - 1, y - 4, 3, 5, ink);
+    fill(x - 1, y + 2, 3, 2, ink);
+  } else {
+    diamond(3, ink);
+    diamond(1, tone);
+  }
 }

@@ -12,8 +12,9 @@ import { damageFilm, damageNumbers, feedback } from './feedback.ts';
 import { Arms } from './elsewhere.ts';
 import { drawFieldArms } from './fieldArms.ts';
 import { compactRange } from './compactRange.ts';
+import { drawPrompt, type PromptLook } from './prompt.ts';
 import { ctx, edge, g, near, padMode, prefs, profile, readTag, run, touchMode } from './frame.ts';
-import { angle, atan2, clamp, fragClock, lostTeam, pi, stampMask } from './shared.ts';
+import { angle, atan2, fragClock, lostTeam, pi, stampMask } from './shared.ts';
 import { passageHint, routeFloor } from './passage.ts';
 import { supportHud } from './supportHud.ts';
 import { Vault } from './vault.ts';
@@ -115,7 +116,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen);
   traversalHud();
   supportHud(orbitalsOpen, orbitalWrist);
-  const interact = padMode ? 'A' : 'E';
+  const use = touchMode ? 'Use' : padMode ? 'A' : 'E';
   if (meter) Vault.meter(meter);
   if (!run.dead) drawCompass(ctx, edge, p.yaw, waypoints);
   if (s === 'siege' || s === 'strafe') {
@@ -168,54 +169,45 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     }
   }
   if (collecting) {
-    hint((touchMode ? 'USE' : interact) + '    Resupply    ·    Health + frags');
+    hint(use + '   Resupply · Health + frags');
   } else if (activeFrag || (profile.drill && (run.frag?.age ?? NaN) < 2.42)) {
     // Leave the centre clear for the release, throw and first impact.
   } else if (profile.drill && (s === 'throw' || s === 'heavy') && !ready) {
     const swap = touchMode ? 'HAND' : padMode ? 'D-pad →' : 'H';
-    hint(swap + '    /    ' + (profile.steel ? 'Human hand' : 'Bionic hand'));
+    hint(swap + '   ' + (profile.steel ? 'Human hand' : 'Bionic hand'));
   } else if (s === 'breach' && run.bridge && run.bridge < 1) {
-    hint('Pump hall    /    Bridge extending');
+    hint('Pump hall · Bridge extending', { progress: run.bridge });
   } else if (replaySite(run)) {
-    hint((touchMode ? 'USE' : interact) + '    /    Replay recorder');
+    hint(use + '   Replay recorder');
   } else if (swapGun && !tag) {
     hint(swapGun);
   } else if (obstacle) {
     hint(obstacle);
   } else if (current) {
     if (s === 'survivors')
-      hint(
-        (current.x > 0 ? 'Follow carrier' : 'Hold position') +
-          '    /    Copying   ' +
-          Math.floor(current.progress * 100) +
-          '%',
-      );
-    else hint((touchMode ? 'USE' : interact) + '    /    ' + (s === 'breach' ? 'Reset breaker' : 'Link ground relay'));
+      hint((current.x > 0 ? 'Follow carrier' : 'Hold position') + ' · Copying', {
+        reading: Math.floor(current.progress * 100) + '%',
+        progress: current.progress,
+      });
+    else hint(use + '   ' + (s === 'breach' ? 'Reset breaker' : 'Link ground relay'));
   } else if (stranded) {
-    hint(
-      (stranded.x > 0 ? 'Catch up to carrier' : 'Return to recorder') +
-        '    /    ' +
-        recorder(stranded, near(stranded.x, stranded.z)),
-    );
+    const [state, reading = ''] = recorder(stranded, near(stranded.x, stranded.z)).split('  ');
+    hint((stranded.x > 0 ? 'Catch up to carrier' : 'Return to recorder') + ' · ' + state, {
+      reading,
+      progress: stranded.progress,
+    });
   } else if (nearby && profile.tags & (1 << (nearby.id - 1)) && !run.note && !live.length) {
-    hint('Step away to play recording    /    ' + nearby.name);
+    hint('Step away to play recording · ' + nearby.name);
   } else if (tag && !run.note?.tag)
-    hint(
-      (touchMode ? 'USE' : interact) +
-        '    /    ' +
-        (profile.tags & (1 << (tag.id - 1)) ? 'Play recording' : 'Recover tag') +
-        '  ·  ' +
-        tag.name +
-        '     ' +
-        stampMask(profile.tags) +
-        '/3',
-    );
+    hint(use + '   ' + (profile.tags & (1 << (tag.id - 1)) ? 'Play recording' : 'Recover tag') + ' · ' + tag.name, {
+      reading: stampMask(profile.tags) + '/3',
+    });
   else if (s === 'search' && !ready && p.z > 421 && t < 9)
     hint(
       touchMode
-        ? 'Left drag   Move      Right drag   Look'
+        ? 'Drag left   Move      Drag right   Look'
         : padMode
-          ? 'LS   Move     RS   Look'
+          ? 'Left stick   Move      Right stick   Look'
           : 'WASD   Move      Click   Capture mouse      P   Menu',
     );
   else if (s === 'search' && run.rack && p.z <= briefingZ.intake) {
@@ -223,8 +215,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     if (prompt && !run.note) hint(prompt);
   } else if (ready)
     hint(
-      (touchMode ? 'USE' : interact) +
-        '    /    ' +
+      use +
+        '   ' +
         (
           {
             search: 'Take ' + (run.armory?.weapon ?? Arms.guns[profile.starter as Gun]?.name ?? 'weapon'),
@@ -237,14 +229,13 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   else if (s === 'breach' && p.z < 275 && p.z > 258 && !live.length && !run.frag && !p.motion?.ledge && !run.note)
     hint(
       touchMode
-        ? 'Drag farther to sprint   ·   Tap SLIDE while running'
+        ? 'Drag farther to sprint      Tap SLIDE while running'
         : padMode
           ? 'LB   Jump / climb     L3   Sprint     R3   Crouch / slide'
           : 'Space   Jump / climb     Shift   Sprint     C   Crouch / slide',
     );
   else if (s === 'strafe' && near(0, ringZ) < ringRadius(s)) hint('Wait for the ring to light');
-  else if (defended && t >= 7 && t < 12 && !run.note && run.aim < 0.5)
-    hint('Amber brackets    /    Sidestep the burst');
+  else if (defended && t >= 7 && t < 12 && !run.note && run.aim < 0.5) hint('Amber brackets · Sidestep the burst');
   // Only use the direction cue for a hostile not already identified on the compass.
   if (
     s !== 'search' &&
@@ -261,22 +252,14 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     }
   }
 }
-/** A line of help at the foot of the screen. */
-export function hint(s: string) {
-  ctx.save();
-  ctx.font = '10.5px DM';
-  // Keep prompts between the loadout and right thumb controls.
-  const left = 233 + edge.l,
-    right = (touchMode ? 511 : 584) + edge.r,
-    width = right - left;
-  const line = ctx.measureText(s).width + 25 > width ? s.replace(/ {3,}/g, '  ') : s;
-  const natural = ctx.measureText(line).width + 25,
-    w = Math.min(width, natural),
-    x = clamp(384 + edge.x, left + w / 2, right - w / 2);
-  ctx.translate(x, edge.b);
-  rect(-w / 2, 367, w, 23, '#080f18eb');
-  rect(-w / 2, 367, 2, 23, gold);
-  ctx.scale(w / natural, 1);
-  text(line, 0, 382, 10.5, white, 'center');
-  ctx.restore();
+/** A line of help at the foot of the screen, between the loadout and the right thumb's controls. */
+export function hint(line: string, more?: Pick<PromptLook, 'reading' | 'progress'>) {
+  drawPrompt(ctx, line, {
+    ...more,
+    center: 384 + edge.x,
+    left: 233 + edge.l,
+    right: (touchMode ? 511 : 584) + edge.r,
+    top: 365 + edge.b,
+    touch: touchMode,
+  });
 }
