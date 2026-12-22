@@ -1,5 +1,6 @@
 // Command deck. Walk in from port, open out across the chart table, then
 // settle on the commander's mark with the right half free for the form.
+// The round bridge opens at z -6.6, and its aft wall is solid past 1.5 m either side: the lens stays forward of it.
 import { stageOf } from '../../platform/introStage.ts';
 import type { Camera } from '../render/g.ts';
 import { ease, mix } from './shared.ts';
@@ -19,7 +20,7 @@ export function bridgeView(scene: Scene, t: number, steady: boolean): Camera {
     return {
       x: -0.11 + 0.17 * push,
       y: 1.33,
-      z: -5.22 - 0.12 * push,
+      z: -6.42 - 0.12 * push,
       yaw: 0.022,
       pitch: -0.171 - 0.006 * push,
       fov: 0.84,
@@ -34,7 +35,7 @@ export function bridgeView(scene: Scene, t: number, steady: boolean): Camera {
   return {
     x: mix(steady ? -1.75 : -1.92 + 0.68 * track, 2, pan),
     y: mix(1.44 - 0.09 * track, 1.36, pan),
-    z: mix(-5.92 + 0.03 * track, -5.7, pan) + 0.12 * wide,
+    z: mix(-7.12 + 0.03 * track, -6.9, pan) + 0.12 * wide,
     yaw: 0.08 - 0.17 * wide,
     pitch: mix(-0.174 + 0.012 * track, -0.145, pan),
     fov: 0.8 + 0.04 * track + 0.025 * wide + 0.055 * pan,

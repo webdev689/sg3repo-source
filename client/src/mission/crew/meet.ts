@@ -12,6 +12,9 @@ import { delivery } from './speech.ts';
 
 const metres = 0.031;
 const mark = 1.16;
+// The crew stands on the round bridge, clear of the chart table. Venn's older walk crosses nearer the passage.
+const bridgeZ = -9.82;
+const passageZ = -8.62;
 
 function cast() {
   const draw = actor();
@@ -32,8 +35,8 @@ function cast() {
 const officer = cast();
 const soldier = cast();
 
-function place(ctx: Pen, cam: Camera, w: number, h: number, sprite: OffscreenCanvas, at: number) {
-  const { x, y, k } = project(cam, basis(cam), at, 0, -8.62, w, h);
+function place(ctx: Pen, cam: Camera, w: number, h: number, sprite: OffscreenCanvas, at: number, z = bridgeZ) {
+  const { x, y, k } = project(cam, basis(cam), at, 0, z, w, h);
   const scale = k * metres;
   if (x + (width - pivot[0]) * scale <= 0 || x - pivot[0] * scale >= w) return;
   ctx.save();
@@ -118,5 +121,5 @@ export function meet(
     place(ctx, cam, w, h, soldier(pair.recruit, reply ? 'salute' : 'idle', t - 8.7, 1), -mark);
   }
   const at = pair ? mark : 2.43 - 2 * step.travelPx! * metres * Math.min(1, t / stop);
-  place(ctx, cam, w, h, sprite, at);
+  place(ctx, cam, w, h, sprite, at, pair ? bridgeZ : passageZ);
 }

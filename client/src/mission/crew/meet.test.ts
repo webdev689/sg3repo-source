@@ -32,7 +32,7 @@ test('the pan clears the letterbox and the debrief holds both actors above the c
         const cam = bridgeView(scene, time, steady);
         const travel = scene === 'arrival' ? 36 * 0.031 * Math.max(0, 1 - time / 0.96) : 0;
         for (const mark of [-1.16 - travel, 1.16]) {
-          const p = project(cam, basis(cam), mark, 0, -8.62);
+          const p = project(cam, basis(cam), mark, 0, -9.82);
           if (p.x < -48 || p.x > 816) continue;
           const unit = p.k * 0.031;
           assert.ok(p.y - 63 * unit > 23, 'head clears upper bar');

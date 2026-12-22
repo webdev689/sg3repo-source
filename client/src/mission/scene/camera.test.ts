@@ -20,6 +20,8 @@ registerHooks({
       : next(specifier, context),
 });
 const { camera, glide, pathIn } = await import('./camera.ts');
+const { bridgeView } = await import('./boarding.ts');
+const { deckClearance } = await import('./cameraClearance.ts');
 const { setFrame } = await import('./frame.ts');
 const { REF_SCREEN } = await import('./screen.ts');
 
@@ -227,7 +229,7 @@ test('the boarding pan lands on the same command deck mark for creation, history
   assert.deepEqual(expedition('boarding', 0, true), expedition('boarding', 3, true));
   assert.deepEqual(expedition('boarding', 4, true), editor);
   assert.deepEqual(expedition('meeting', 1, true), expedition('meeting', 9, true));
-  const foot = project(editor, basis(editor), 1.16, 0, -8.62);
+  const foot = project(editor, basis(editor), 1.16, 0, -9.82);
   assert.ok(Math.abs(foot.x - 768 * 0.295) < 5, 'turn controls stay under the officer');
   assert.ok(foot.y < 432 * 0.85 && foot.y - 63 * foot.k * 0.031 > 62, 'room above and below the native rig');
 });
@@ -240,11 +242,22 @@ test('the lens holds the survivor through the salute, then carries both actors a
     const view = expedition('boarding', t);
     assert.ok(view.x >= previous.x && view.x - previous.x < 0.025, 'dolly stays continuous');
     const m = basis(view);
-    const recruit = project(view, m, -1.16, 1.6, -8.62);
-    const officer = project(view, m, 1.16, 1.6, -8.62);
+    const recruit = project(view, m, -1.16, 1.6, -9.82);
+    const officer = project(view, m, 1.16, 1.6, -9.82);
     if (t > 1 && t < 2.5) assert.ok(recruit.x > 230 && recruit.x < 470);
     if (t > 3.15 && t < 4.1) assert.ok(recruit.x > 100 && officer.x < 670);
     if (t > 5) assert.ok(officer.x < 340 && officer.x > 150);
     previous = view;
+  }
+});
+
+test('the boarding, portrait and debrief lenses see both marks past the bridge wall', () => {
+  for (const scene of ['arrival', 'portrait', 'report'] as const) {
+    for (let t = 0; t <= 10; t += 0.1) {
+      const eye = bridgeView(scene, t, false);
+      for (const x of [-1.16, 1.16]) {
+        assert.equal(deckClearance({ x, y: 1.4, z: -9.82 }, eye, []), 1, `${scene} at ${t} past ${x}`);
+      }
+    }
   }
 });
