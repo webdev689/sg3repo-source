@@ -2,6 +2,9 @@
 // handles both reflection and the heading of the road on the way out.
 import type { Colour, Point } from '../render/g.ts';
 import { sides, type Colony } from './colony.ts';
+import type { City, Gate } from './cityPlan.ts';
+import type { XZ } from './land.ts';
+import { hash, type Level } from './facades.ts';
 import { bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow } from './siteKit.ts';
 
 export interface WallPart {
@@ -17,70 +20,86 @@ export interface WallPart {
   fixed?: true;
 }
 
-type Run = readonly [string, number, number, number, boolean?];
-const runs: Run[] = [
-  ['front', 42, 51, 3],
-  ['ne', 60, 35, 3, true],
-  ['east', 60, -35, 7],
-  ['se', 42, -51, 3, true],
-  ['rear', -42, -51, 8],
-  ['sw', -60, -35, 3, true],
-  ['west', -60, 35, 7],
-  ['nw', -42, 51, 3, true],
-  ['return', -13, 51, 3],
-];
+const bayLength = 9.5,
+  towerWidth = 8,
+  bevel = 18;
 
-function perimeter() {
+/** Clockwise from the south gate: each gate, then the bays and towers up to the next. */
+export function wallParts({ gates, half }: Pick<City, 'gates' | 'half'>): WallPart[] {
   const parts: WallPart[] = [];
-  let x = 13,
-    z = 51;
-  for (const [side, endX, endZ, n, corner] of runs) {
-    const dx = endX - x,
-      dz = endZ - z;
-    const yaw = Math.atan2(dz, dx),
-      len = Math.hypot(dx, dz);
-    const station = (i: number) =>
-      side === 'front' && i > 0 ? 10 + (i - 1) * 9.5 : side === 'return' && i < 3 ? i * 9.5 : (len * i) / n;
-    for (let i = 0; i < n; i++) {
-      const a = station(i),
-        b = station(i + 1),
-        fraction = (a + b) / (2 * len);
-      const tower = corner && i === 1;
-      const h = tower ? 14.6 : 9;
-      parts.push({
-        id: 'wall-' + side + '-' + i,
-        x: x + dx * fraction,
-        z: z + dz * fraction,
-        y: h / 2,
-        w: b - a,
-        d: tower ? 6 : 3,
-        h,
-        yaw,
-        ...(tower ? { fixed: true as const } : {}),
-      });
-    }
-    x = endX;
-    z = endZ;
-  }
-  for (const side of sides)
+  const put = (id: string, x: number, z: number, yaw: number, w: number, tower: boolean) => {
+    const h = tower ? 14.6 : 9;
     parts.push({
-      id: side < 0 ? 'wall-gate-left' : 'wall-gate-right',
-      fixed: true,
-      x: side * 9.5,
-      y: 7.9,
-      z: 51,
-      w: 7,
-      h: 15.8,
-      d: 7.6,
-      yaw: 0,
+      id: 'wall-' + id,
+      x,
+      z,
+      y: h / 2,
+      w,
+      d: tower ? 6 : 3,
+      h,
+      yaw,
+      ...(tower && { fixed: true as const }),
     });
-  parts.push({ id: 'wall-gate-bridge', fixed: true, x: 0, y: 10.5, z: 51, w: 12, h: 4.6, d: 6.1, yaw: 0 });
+  };
+  // Fill a straight run with bays, a tower standing between every five or six.
+  function run(name: string, a: XZ, b: XZ, yaw: number, corner = false) {
+    const length = Math.hypot(b.x - a.x, b.z - a.z),
+      towers = corner ? 1 : Math.max(0, Math.round(length / 62) - 1);
+    const bays = Math.max(towers + 1, Math.round((length - towers * towerWidth) / bayLength)),
+      w = (length - towers * towerWidth) / bays;
+    let at = 0,
+      done = 0;
+    for (let i = 0; i < bays + towers; i++) {
+      const tower = done < towers && i - done >= Math.round((bays * (done + 1)) / (towers + 1));
+      const span = tower ? towerWidth : w,
+        t = (at + span / 2) / length;
+      put(name + '-' + i, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, yaw, span, tower);
+      at += span;
+      if (tower) done++;
+    }
+  }
+  gates.forEach((gate, i) => {
+    const next = gates[(i + 1) % 4]!;
+    const along = (g: Gate, u: number): XZ => ({ x: g.x + u * Math.cos(g.yaw), z: g.z + u * Math.sin(g.yaw) });
+    const jamb = (side: string, u: number) => {
+      const { x, z } = along(gate, u);
+      parts.push({
+        id: `wall-gate-${gate.name}-${side}`,
+        fixed: true,
+        x,
+        y: 7.9,
+        z,
+        w: 7,
+        h: 15.8,
+        d: 7.6,
+        yaw: gate.yaw,
+      });
+    };
+    jamb('left', -9.5);
+    parts.push({
+      id: `wall-gate-${gate.name}-bridge`,
+      fixed: true,
+      x: gate.x,
+      y: 10.5,
+      z: gate.z,
+      w: 12,
+      h: 4.6,
+      d: 6.1,
+      yaw: gate.yaw,
+    });
+    jamb('right', 9.5);
+    // The corner between this side and the next, cut back by the bevel on both.
+    const corner = {
+      x: gate.name === 'south' || gate.name === 'east' ? half.x : -half.x,
+      z: gate.name === 'east' || gate.name === 'north' ? -half.z : half.z,
+    };
+    const from = { x: corner.x - bevel * Math.cos(gate.yaw), z: corner.z - bevel * Math.sin(gate.yaw) },
+      to = { x: corner.x + bevel * Math.cos(next.yaw), z: corner.z + bevel * Math.sin(next.yaw) };
+    run(gate.name + '-a', along(gate, 13), from, gate.yaw);
+    run(gate.name + '-b', from, to, Math.atan2(to.z - from.z, to.x - from.x), true);
+    run(gate.name + '-c', to, along(next, -13), next.yaw);
+  });
   return parts;
-}
-const chain = perimeter();
-/** Clockwise from the right-hand jamb, then jambs and the occupied span above the road. */
-export function wallParts(): WallPart[] {
-  return chain.map((b) => ({ ...b }));
 }
 
 function bay(c: Colony, p: WallPart) {
@@ -111,8 +130,10 @@ function bay(c: Colony, p: WallPart) {
 
 // A dry joint at the end of each precast bay. The ends of both leaves are
 // mitred to the same bisector. A missing bay exposes its neighbours' caps.
-function panel(c: Colony, p: WallPart, i: number, health: readonly number[], tint: number) {
-  const hp = health[i]!;
+function panel(c: Colony, chain: readonly WallPart[], i: number, health: (i: number) => number, level: Level) {
+  const p = chain[i]!,
+    hp = health(i),
+    tint = hash(c.seed, 90, i);
   const { at, block, face } = bay(c, p);
   const { paint, accent, wallTint } = c;
   const w = p.w,
@@ -126,7 +147,7 @@ function panel(c: Colony, p: WallPart, i: number, health: readonly number[], tin
   // is missing. Intact panels meet without a duplicate internal face.
   function course(y: number, h: number, back: number, front: number, rear: number, outer: number, col: Colour) {
     for (const s of sides) {
-      if ((health[i + s] ?? 4) > 0) continue;
+      if (health(i + s) > 0) continue;
       c.quad(edge(s, y, back), edge(s, y, front), edge(s, h, outer), edge(s, h, rear), steel);
     }
     c.quad(edge(-1, y, back), edge(1, y, back), edge(1, h, rear), edge(-1, h, rear), col);
@@ -138,6 +159,17 @@ function panel(c: Colony, p: WallPart, i: number, health: readonly number[], tin
   course(6.68, 7.56, -1.42, 1.46, -1.42, 1.46, frame);
   course(7.56, 8.03, -1.42, 1.46, -2.01, 1.77, trim);
   c.quad(edge(-1, 8.03, -2.01), edge(1, 8.03, -2.01), edge(1, 8.03, 1.77), edge(-1, 8.03, 1.77), steel);
+  if (level === 2) return;
+  if (level === 1) {
+    // From a street or two away a bay is its rib, its parapet and the stripe that numbers it.
+    block(half - 0.5, 3.84, 1.6, 0.9, 7.81, 1, frame);
+    block(0, 8.4, 1.36, w * 0.8, 0.8, 0.57, wallTint);
+    face(0, 7.11, 1.8, w - 0.96, 0.16, hp < 2 ? rust : accent);
+    face(0, 5.84, 1.6, 2.76, 0.4, hp < 3 ? rust : lamp);
+    face(0, 3.01, -1.46, w * 0.58, 1.79, paint);
+    if (hp < 4) face(0, 3.3, 1.55, 2.4 * (4 - hp), 2 * (4 - hp), coal);
+    return;
+  }
   c.quad(edge(-1, -0.66, -1.53), edge(1, -0.66, -1.53), edge(1, -0.66, 1.94), edge(-1, -0.66, 1.94), frame);
   // Precast ribs, drain slots and a stepped observation parapet.
   for (const s of sides) {
@@ -207,10 +239,10 @@ function panel(c: Colony, p: WallPart, i: number, health: readonly number[], tin
   }
 }
 
-function tower(c: Colony, p: WallPart, i: number) {
+function tower(c: Colony, p: WallPart, i: number, level: Level) {
   const { block, at, face } = bay(c, p);
   const { paint, accent } = c;
-  const gate = p.yaw === 0;
+  const gate = p.id.startsWith('wall-gate');
   const h = p.h,
     width = p.w,
     depth = p.d;
@@ -228,6 +260,11 @@ function tower(c: Colony, p: WallPart, i: number) {
   block(0, h - 1.25, 0.03, span - 0.09, 0.39, depth + 1.13, accent);
   block(0, h - 0.57, 0.02, span, 1.04, depth + 0.97, steel);
   block(0, h - 0.05, 0, span + 0.05, 0.23, depth + 0.45, frame);
+  if (level) {
+    for (const s of sides) if (level === 1) block(s * (width / 2 - 0.53), 4.42, v + 0.3, 0.72, 9.36, 1, coal);
+    c.bar(at(1.42, h, 0), at(1.42, h + (gate ? 5.51 : 3.62), 0), 0.11, frame, 3);
+    return;
+  }
   for (const s of sides) {
     const x = s * (width / 2 - 0.53);
     block(x, 4.42, v + 0.25, 0.72, 9.36, 0.91, coal);
@@ -308,16 +345,23 @@ function gatehouse(c: Colony, p: WallPart) {
   for (const s of sides) block(s * 0.43, 11.56, 3.992, 0.33, 1.48, 0.19, bone, 0, s * 0.58);
 }
 
-/** The full bay owns its rails, lights and markings, so no trim is left floating after a breach. */
-export function ramparts(c: Colony, hp: (id: string) => number = () => 4): void {
-  const health = chain.map((p) => (p.fixed ? 4 : hp(p.id)));
-  for (const [i, p] of chain.entries()) {
-    if (p.fixed) {
-      if (p.id === 'wall-gate-bridge') gatehouse(c, p);
-      else tower(c, p, i);
-    } else {
-      const tint = c.rnd();
-      if (health[i]! > 0) panel(c, p, i, health, tint);
-    }
+/** Draw parts `from` to `to` of a wall. Each bay owns its rails, lights and markings, so a breach leaves no trim. */
+export function ramparts(
+  c: Colony,
+  chain: readonly WallPart[],
+  hp: (id: string) => number = () => 4,
+  from = 0,
+  to = chain.length,
+  level: Level = 0,
+): void {
+  const health = (i: number) => {
+    const p = chain[i];
+    return !p || p.fixed ? 4 : hp(p.id);
+  };
+  for (let i = from; i < to; i++) {
+    const p = chain[i]!;
+    if (p.id.endsWith('-bridge')) gatehouse(c, p);
+    else if (p.fixed) tower(c, p, i, level);
+    else if (health(i) > 0) panel(c, chain, i, health, level);
   }
 }

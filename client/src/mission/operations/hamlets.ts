@@ -1,10 +1,9 @@
 // Housing built around a common service lane. Flood marks, snow roofs and sun screens
 // change the profile of a colony even beyond the distance at which a window reads.
 
-import { cityHeights, cityLots, tower, cityStreet } from './cityBlocks.ts';
 import { random } from './land.ts';
-import { bone, coal, frame, lamp, orange, rust, steel, trim, yellow } from './siteKit.ts';
-import { asphalt, char, glass, sides, type Colony } from './colony.ts';
+import { bone, coal, frame, lamp, orange, rust, steel, trim } from './siteKit.ts';
+import { char, glass, sides, type Colony } from './colony.ts';
 
 function dwelling(c: Colony, x: number, z: number, broken: boolean) {
   const { box, quad, tri, world, paint, accent, wallTint, rnd, bar } = c;
@@ -274,78 +273,4 @@ export function hamlet(c: Colony, ruined: boolean) {
   }
   if (ruined) c.breach(0, -13, 21, 14);
   else market(c, 0, -10);
-}
-
-export function district(c: Colony) {
-  const { box, bar, rnd, light, accent, paint, cable } = c;
-  box(0, -0.26, 0, 107, 0.61, 81, asphalt);
-  box(0, -0.26, 50.25, 9, 0.61, 19.5, asphalt);
-  // Shattered lane ends just before the supply road.
-  for (let j = 0; j < 9; j++)
-    box(j - 4, -0.26, 60.75, 0.94, 0.54, 1.5 + 2.2 * Math.sin(j * 1.73) ** 2, asphalt, 0.04 * Math.cos(j));
-  const roofs = cityHeights(c.seed);
-  for (const [i, { x, z }] of cityLots.entries()) {
-    tower(c, x, z, roofs[i]!, (z < 0 && x !== 16) || (z === 0 && x < 0));
-  }
-  for (const side of sides) {
-    for (const x of [6.21, 26.8, 30.7]) {
-      for (const z of [-30, 0, 29]) box(x * side, 0.155, z, 0.28, 0.28, 18.5, trim);
-    }
-    for (let i = -8; i < 9; i++) {
-      box(3.91 * side, 0.086, i * 5, 0.165, 0.025, 2.4, rnd() < 0.42 ? trim : bone);
-      if (i % 3 === 0) light(side * 5.91, 5 * i, 8.05, i < 0);
-    }
-    for (const z of [-17, 16]) box(side * 27, 0.069, z, 46, 0.021, 0.26, yellow);
-    for (let j = 0; j < 4; j++) box(side * 2.9, 0.086, 45 + j * 4, 0.23, 0.02, 2.1, trim);
-    if (side < 0) c.fence(-22.91, 40.7, 5, true);
-    c.rubble(side * 18, 19, 9.4, 2.42, 29, 1.61);
-    // A suspended walkway with a ripped lower run and a slack power umbilical.
-    const a = side * 15.9;
-    box(a, 13.92, 8.71, 4.8, 5.7, 2.64, paint);
-    box(a, 13.92, 10.1, 3.7, 3.7, 0.21, coal);
-    box(side * 11.4, 11.87, 10.61, 11.51, 0.71, 3.69, frame);
-    for (let i = 0; i < 5; i++) box(side * (6.2 + 2.16 * i), 12.73, 12.27, 0.16, 1.89, 0.16, trim);
-    box(side * 10.91, 13.57, 12.27, 9.7, 0.18, 0.17, accent);
-    bar([a, 17.4, 7.4], [side * 6.1, 11.98, 12.19], 0.146, steel);
-  }
-  cityStreet(c);
-  cable([-6.2, 12.94, 12.27], [6.2, 12.94, 12.27], 3.15, 0.13);
-  // An entire bay has folded into the neighbouring street, leaving floor plates exposed.
-  for (let j = 0; j < 8; j++) {
-    const x = 37.1 + j * 0.27;
-    box(x, 1.11 + 1.61 * j, 0, 16, 0.52, 16.2, steel, j * 0.049, 0, -0.17 - j * 0.033);
-    box(x, 1.88 + 1.59 * j, -2, 12, 1.47, 10, frame, j * 0.03, 0, -0.21);
-  }
-  // Cracks spread from the failed bays through empty parking stalls.
-  const cracks = random(4322);
-  for (const side of sides) {
-    for (let i = 0; i < 11; i++) {
-      let x = side * (42 + cracks() * 4),
-        z = -13 + cracks() * 27;
-      let w = 0.62;
-      for (let k = 0; k < 6; k++) {
-        const u = x - side * (2 + cracks() * 4),
-          v = z + (cracks() - 0.5) * 4;
-        const y = 0.058 + 0.001 * i;
-        c.quad([x, y, z], [x, y, z + w], [u, y, v + w * 0.79], [u, y, v], 0x28282a);
-        x = u;
-        z = v;
-        w *= 0.79;
-      }
-    }
-    for (const x of [9, 19, 30, 44]) {
-      const u = side * x;
-      box(u, 0.22, -20.18, 3.29, 0.42, 0.71, frame);
-      box(u, 0.39, -20.18, 3.36, 0.18, 0.77, accent);
-    }
-  }
-  c.rubble(37, 0, 10.25, 14, 97, 3.46);
-  c.rubble(28, 9, 8, 5, 52, 2.3);
-  c.breach(-37, 2, 29.7, 16);
-  c.breach(-30, -1, 18, 11);
-  c.rubble(-39, 0, 9.5, 15, 54, 3.1);
-  for (const x of [-17, 17])
-    for (const z of [-14, 15]) {
-      for (let j = 0; j < 8; j++) box(x - 4.12 + j * 1.18, 0.097, z, 0.51, 0.019, 3.28, bone);
-    }
 }

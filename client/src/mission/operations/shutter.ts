@@ -1,12 +1,13 @@
 import type { Colony } from './colony.ts';
-import { loadingBay } from './cityBlocks.ts';
+import { bay } from './buildings.ts';
 import { coal, frame, trim, yellow, rust, steel } from './siteKit.ts';
 
-/** Each roll-up leaf withdraws with its reinforcement and impact marks. */
-export function drawShutter(c: Colony, hp: number) {
+/** A shed's roll-up door in the shed's own frame, `z` its front wall. It withdraws with its impact marks. */
+export function drawShutter(c: Colony, z: number, hp: number) {
   if (!hp) return;
   const { box, bar, accent } = c;
-  const { x, z, width: w, base, height: h } = loadingBay;
+  const { width: w, base, height: h } = bay,
+    x = 0;
   box(x, base + h / 2, z, w - 0.04, h - 0.03, 0.29, frame);
   for (let i = 0; i < 9; i++) {
     const y = base + 0.18 + i * 0.338;

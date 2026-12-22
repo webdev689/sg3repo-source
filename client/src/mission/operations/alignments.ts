@@ -111,6 +111,12 @@ function fit(path: XZ[], a: Node, b: Node, geo: Geo, minor: boolean): Road {
   return { from: a.id, to: b.id, length: path.slice(1).reduce((v, p, i) => v + distance(p, path[i]!), 0), line, minor };
 }
 
+/** A trunk road that swings round to meet a city gate square on, `via` standing out along the gate's own axis. */
+export function approach(geo: Geo, a: Node, via: XZ, gate: Node) {
+  const bend = { x: mix(a.x, via.x, 0.62), z: mix(a.z, via.z, 0.62) };
+  return fit(interpolate([a, bend, via, gate]), a, gate, geo, false);
+}
+
 export function carriageway(geo: Geo, a: Node, b: Node, r: () => number, minor = false) {
   const length = distance(a, b),
     dx = (b.x - a.x) / length,
@@ -189,6 +195,7 @@ export function lot(geo: Geo, a: Node, nodes: Node[], roads: Road[], r: () => nu
       r() * 16 -
       11 * Math.cos(t - angle);
     if (extent > limit) cost += 2e5 + extent;
+    if (geo.place && geo.place.gap(x, z) < 92) cost += 1e5;
     for (const b of nodes) if (a !== b && distance({ x, z }, b) < 153) cost += 3000;
     for (const road of roads) {
       for (let j = 0; j < road.line.length; j += 4) {

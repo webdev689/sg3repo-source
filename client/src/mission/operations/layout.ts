@@ -2,6 +2,7 @@ import { cl, mix, sm } from '../field/kit.ts';
 import { distance, extent, landscape, random, sample, step, type XZ } from './land.ts';
 import type { Province, SiteKind } from './provinces.ts';
 import { planTrail } from './trails.ts';
+import { apron, type CityPlace } from './cityPlace.ts';
 
 export interface Node extends XZ {
   y: number;
@@ -22,6 +23,8 @@ export interface Road {
   minor: boolean;
   line: Station[];
   length: number;
+  /** Inside a city's walls. The city lays its own surface. */
+  street?: true;
 }
 export type Operation = ReturnType<typeof generateOperation>;
 const lengthOf = (points: XZ[]) => points.reduce((d, v, i) => d + (i ? distance(points[i - 1]!, v) : 0), 0);
@@ -276,7 +279,7 @@ export function generateOperation(province: Province, seed: number) {
 
 export function earthworks(
   roads: Road[],
-  sites: (XZ & { y: number; radius?: number })[],
+  sites: (XZ & { y: number; radius?: number; city?: CityPlace })[],
   raw: (x: number, z: number) => number,
   extent: number,
 ) {
@@ -328,11 +331,12 @@ export function earthworks(
       let ground = base,
         padWeight = 0;
       for (const pad of sites) {
-        const r = pad.radius ? pad.radius + 9 : 37;
-        const q = (x - pad.x) ** 2 + (z - pad.z) ** 2;
-        if (q < (r + 25) ** 2) {
-          const gap = Math.sqrt(q);
-          ground = mix(pad.y, base, sm((gap - r) / 24));
+        const { city } = pad;
+        const r = city ? apron + 6 : pad.radius ? pad.radius + 9 : 37,
+          blend = city ? 60 : 24;
+        const gap = city ? city.gap(x, z) : Math.hypot(x - pad.x, z - pad.z);
+        if (gap < r + blend + 1) {
+          ground = mix(pad.y, base, sm((gap - r) / blend));
           padWeight = 1 - sm((gap - (r - 6)) / 6);
           break;
         }

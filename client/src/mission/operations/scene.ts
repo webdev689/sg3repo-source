@@ -9,10 +9,7 @@ import type { Camera, G } from '../render/g.ts';
 import { backdrop, groundTile, paintField } from './ecology.ts';
 import { dressDeployment, isDeployment } from './deployments.ts';
 import type { FieldDamage } from './fieldDamage.ts';
-import { ramparts } from './ramparts.ts';
-import { siteKit } from './siteKit.ts';
-import { colony } from './colony.ts';
-import { drawShutter } from './shutter.ts';
+import { cityScene } from './cityScene.ts';
 import { drawLandmark } from './settlements.ts';
 import { gridLink, plotDetail, isRegion, snowShed } from './districts.ts';
 import { gridOf, step } from './land.ts';
@@ -28,6 +25,8 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
   const deploy = op.itinerary[0]!;
   const escorts: number[] = [];
   let heading: number | undefined;
+  const town = isRegion(op) ? op.landmarks.find((h) => h.city)?.city : undefined,
+    city = town && cityScene(town, op.province.id, damage?.hp);
   const sunlightKey = isRegion(op) && isDeployment(op) ? [revision, op.brief.mode, op.missionSeed].join('/') : revision;
   // Include neighbouring elevations. The longest rock fans extend past their parent tile.
   const bounds = Array.from({ length: tiles * tiles }, (_, id) => {
@@ -130,7 +129,9 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
     g.cache(
       'ops-lanes',
       () => {
-        op.roads.forEach((road, i) => paving(g, road, op.seed, i, op));
+        op.roads.forEach((road, i) => {
+          if (!road.street) paving(g, road, op.seed, i, op);
+        });
         trailMarkers(g, op);
         if (isRegion(op)) {
           gridLink(g, op);
@@ -141,25 +142,14 @@ export function operationScene(op: Operation, paint = paintField(op), damage?: F
     );
     if (isRegion(op))
       op.landmarks.forEach((h, i) => {
+        if (h.city) return city?.(g, cam, revision, visible);
         const usage = visible(h.x, h.z, h.radius + 132, h.y, 142);
         if (!usage) return;
-        if (h.kind === 'city') {
-          g.cache(
-            'ops-perimeter' + i,
-            () => {
-              const c = colony(siteKit(g, h.x, h.y, h.z, h.angle, h.seed), op.province.id);
-              ramparts(c, damage?.hp);
-              drawShutter(c, damage?.hp('shutter') ?? 4);
-            },
-            revision + '/' + (damage?.wallKey ?? ''),
-            usage,
-          );
-        }
         if (h.kind === 'convoy') drawEscorts(g, cam, h, escorts);
         g.cache(
           'ops-landmark' + i,
           () => {
-            drawLandmark(g, h.kind, h.x, h.y, h.z, h.angle, h.seed, op.province.id, h.kind === 'city');
+            drawLandmark(g, h.kind, h.x, h.y, h.z, h.angle, h.seed, op.province.id);
             plotDetail(g, op, h);
           },
           revision,

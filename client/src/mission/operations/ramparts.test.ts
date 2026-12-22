@@ -1,50 +1,53 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { FLOATS } from '../render/geometry.ts';
+import { planCity } from './cityPlan.ts';
 import { colony } from './colony.ts';
-import { siteKit } from './siteKit.ts';
+import type { Level } from './facades.ts';
 import { ramparts, wallParts } from './ramparts.ts';
-import { box, rod, face, FLOATS } from '../render/geometry.ts';
-import type { G } from '../render/g.ts';
+import { siteKit } from './siteKit.ts';
+import { capture } from './testMesh.ts';
 
-function draw(hp: (id: string) => number, seed = 38, angle = 0) {
-  const data: number[] = [];
-  const g: Pick<G, 'box' | 'quad' | 'tri' | 'rod'> = {
-    box: (...args) => box(data, ...args),
-    rod: (...args) => rod(data, ...args),
-    quad: (...args) => face(data, ...args),
-    tri: (a, b, c, t) => face(data, a, b, c, null, t),
-  };
-  const kit = siteKit(g as G, 0, 0, 0, angle, seed);
-  ramparts(colony(kit, 'briar'), hp);
-  return { data, mirror: kit.mirror };
+const plan = planCity(7242),
+  chain = wallParts(plan);
+const south = plan.gates[0],
+  breach = chain.findIndex((p) => !p.fixed),
+  bay = chain[breach]!;
+
+function draw(hp: (id: string) => number, seed = 38, angle = 0, level: Level = 0) {
+  let mirror = 1;
+  const data = capture((g) => {
+    const kit = siteKit(g, 0, 0, 0, angle, seed);
+    mirror = kit.mirror;
+    ramparts(colony(kit, 'briar'), chain, hp, 0, chain.length, level);
+  });
+  return { data, mirror };
 }
 
-test('thirty-six independent wall bays and four fixed bastions return to the jamb opposite the starting one', () => {
-  const parts = wallParts();
-  assert.equal(parts.length, new Set(parts.map((p) => p.id)).size);
-  const bays = parts.filter((p) => !p.fixed);
-  assert.equal(bays.length, 36);
-  const called: string[] = [];
-  draw((id) => {
-    called.push(id);
-    return 4;
-  });
-  assert.deepEqual(
-    called,
-    bays.map((p) => p.id),
-  );
-  let x = 13,
-    z = 51;
-  for (const p of parts.filter((p) => !p.id.startsWith('wall-gate-'))) {
-    const dx = Math.cos(p.yaw) * p.w * 0.5,
-      dz = Math.sin(p.yaw) * p.w * 0.5;
-    assert.ok(Math.hypot(p.x - dx - x, p.z - dz - z) < 1e-7, p.id);
-    x = p.x + dx;
-    z = p.z + dz;
+test('the wall closes on itself through four gates, whatever the size of the city', () => {
+  for (const [seed, scale] of [
+    [7242, 1],
+    [5, 1.22],
+    [90, 1],
+  ] as const) {
+    const city = planCity(seed, scale),
+      parts = wallParts(city);
+    assert.equal(parts.length, new Set(parts.map((p) => p.id)).size);
+    const run = parts.filter((p) => !p.id.endsWith('-bridge'));
+    const end = (p: (typeof run)[0], s: number) =>
+      [p.x + (s * Math.cos(p.yaw) * p.w) / 2, p.z + (s * Math.sin(p.yaw) * p.w) / 2] as const;
+    for (const [i, p] of run.entries()) {
+      const next = run[(i + 1) % run.length]!,
+        [x, z] = end(p, 1),
+        [u, v] = end(next, -1);
+      // Only a gate's own opening parts one piece from the next.
+      const open = p.id.endsWith('-left') ? 12 : 0;
+      assert.ok(Math.abs(Math.hypot(u - x, v - z) - open) < 1e-6, p.id + ' to ' + next.id);
+    }
+    const bays = parts.filter((p) => !p.fixed);
+    assert.ok(bays.length > 60 && bays.every((p) => p.w > 6 && p.w < 13));
+    assert.equal(parts.filter((p) => p.id.endsWith('-bridge') && p.y - p.h / 2 >= 8.2).length, 4);
   }
-  assert.ok(Math.hypot(x + 13, z - 51) < 1e-7);
-  const gate = parts.find((p) => p.id === 'wall-gate-bridge')!;
-  assert.ok(gate.fixed && gate.w === 12 && gate.y - gate.h / 2 >= 8.2);
 });
 
 test('gate and breach remove all obstacles for both orientations of the same colony', () => {
@@ -55,7 +58,7 @@ test('gate and breach remove all obstacles for both orientations of the same col
     [1879, 2.1],
     [0, 0],
   ] as const) {
-    const { data, mirror } = draw((id) => (id === 'wall-front-0' ? 0 : 4), s, angle);
+    const { data, mirror } = draw((id) => (id === bay.id ? 0 : 4), s, angle);
     orientations.add(mirror);
     const cos = Math.cos(angle),
       sin = Math.sin(angle);
@@ -68,15 +71,15 @@ test('gate and breach remove all obstacles for both orientations of the same col
       for (let j = i; j < i + 3 * FLOATS; j += FLOATS) {
         const x = mirror * (data[j]! * cos + data[j + 2]! * sin);
         const z = -data[j]! * sin + data[j + 2]! * cos;
-        assert.ok(Math.hypot(x, z) < 72);
+        assert.ok(Math.abs(x) < plan.half.x + 8 && Math.abs(z) < plan.half.z + 8);
         x0 = Math.min(x, x0);
         x1 = Math.max(x, x1);
         y0 = Math.min(y0, data[j + 1]!);
         z1 = Math.max(z1, z);
       }
-      if (z1 < 40) continue;
-      assert.ok(x0 >= 5.9999 || x1 <= -5.9999 || y0 >= 8.1999, 'blocked gate');
-      assert.ok(x0 >= 22.99 || x1 <= 13.3, 'unsupported trim across breach');
+      if (z1 < south.z - 6 || Math.abs(x0 - south.x) > 40) continue;
+      assert.ok(x0 >= south.x + 5.9999 || x1 <= south.x - 5.9999 || y0 >= 8.1999, 'blocked gate');
+      assert.ok(x0 >= bay.x + bay.w / 2 - 0.4 || x1 <= bay.x - bay.w / 2 + 0.4, 'unsupported trim across breach');
     }
   }
   assert.equal(orientations.size, 2);
@@ -86,7 +89,7 @@ test('weathering on every remaining bay survives consecutive hits without consum
   let after: number[] | undefined;
   const shapes = new Set<number>();
   for (const hp of [4, 3, 2, 1, 0]) {
-    const { data } = draw((id) => (id === 'wall-front-0' ? hp : 4));
+    const { data } = draw((id) => (id === bay.id ? hp : 4));
     assert.ok(data.every(Number.isFinite));
     const tail = data.slice(-12000 * 3 * FLOATS);
     if (after) assert.deepEqual(tail, after);
@@ -94,6 +97,7 @@ test('weathering on every remaining bay survives consecutive hits without consum
     shapes.add(data.length);
   }
   assert.ok(shapes.size >= 4);
-  const { data } = draw(() => 1);
-  assert.ok(data.length / (3 * FLOATS) < 19000, 'damaged wall mesh budget');
+  const size = (level: Level, hp: number) => draw(() => hp, 38, 0, level).data.length / (3 * FLOATS);
+  assert.ok(size(0, 1) / chain.length < 440, 'damaged wall mesh budget');
+  assert.ok(size(1, 4) < size(0, 4) * 0.5 && size(2, 4) < size(1, 4) * 0.7, 'further off costs less');
 });

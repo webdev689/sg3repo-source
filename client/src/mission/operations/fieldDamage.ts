@@ -4,10 +4,9 @@ import { basis, zoom } from '../render/geometry.ts';
 import type { G, Camera, Point, Colour } from '../render/g.ts';
 import { depthOf } from '../scene/fragments.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
-import { blockWidth, blockDepth, cityHeights, cityLots, loadingBay } from './cityBlocks.ts';
+import { cityParts } from './cityParts.ts';
 import { siteFrame } from './siteKit.ts';
-import { wallParts } from './ramparts.ts';
-import type { Region, Landmark } from './regions.ts';
+import { gapTo, type Region } from './regions.ts';
 
 type Geometry = { id: string; x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
 export type FieldPart = Geometry & { kind: 'rail' | 'shell' | 'bay'; paint: Colour };
@@ -25,21 +24,6 @@ type Door = {
 };
 export type Strike = 'shot' | 'blast' | 'ram';
 
-export function cityFrame(h: Landmark) {
-  const { p, mirror } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
-  return {
-    p,
-    mirror,
-    local: (x: number, z: number) => {
-      const a = x - h.x,
-        b = z - h.z;
-      return {
-        x: mirror * (a * Math.cos(h.angle) + b * Math.sin(h.angle)),
-        z: b * Math.cos(h.angle) - a * Math.sin(h.angle),
-      };
-    },
-  };
-}
 export function fieldParts(op: Region): FieldPart[] {
   const pieces: FieldPart[] = [];
   const row = (name: string, x: number, y: number, z: number, angle: number) => {
@@ -61,45 +45,15 @@ export function fieldParts(op: Region): FieldPart[] {
     }
   };
   for (const h of op.landmarks) {
-    const { p, mirror } = cityFrame(h);
-    if (h.kind === 'city') {
-      const add = (part: Geometry, kind: FieldPart['kind'], paint: Colour = 0x858581) => {
+    if (h.city) {
+      const { p, mirror, plan } = h.city;
+      for (const part of cityParts(plan)) {
         const [x, y, z] = p(part.x, part.y, part.z);
-        pieces.push({ ...part, kind, x, y, z, yaw: -h.angle - mirror * part.yaw, paint });
-      };
-      for (const b of wallParts()) add(b, b.fixed ? 'shell' : 'bay');
-      const bay = loadingBay;
-      add(
-        {
-          id: 'shutter',
-          x: bay.x,
-          z: bay.z,
-          y: bay.base + bay.height / 2,
-          w: bay.width,
-          h: bay.height,
-          d: 0.45,
-          yaw: 0,
-        },
-        'bay',
-        0x98633d,
-      );
-      const heights = cityHeights(h.seed);
-      const shell = (x: number, z: number, w: number, d: number, base: number, top: number) =>
-        add({ id: 'block-' + pieces.length, x, z, y: (base + top) / 2, w, h: top - base, d, yaw: 0 }, 'shell');
-      cityLots.forEach(({ x, z }, i) => {
-        const top = heights[i]!;
-        if (x !== bay.x || z !== bay.back) {
-          shell(x, z, blockWidth, blockDepth, 0, top);
-          return;
-        }
-        const soffit = bay.base + bay.height;
-        shell(x, z, blockWidth, blockDepth, soffit, top);
-        shell(x, z - blockDepth / 4, blockWidth, blockDepth / 2, 0, soffit);
-        const w = (blockWidth - bay.width) / 2;
-        for (const s of [-1, 1]) shell(x + (s * (bay.width + w)) / 2, z + blockDepth / 4, w, blockDepth / 2, 0, soffit);
-      });
-      for (const sign of [-1, 1]) row('apron' + sign, ...p(sign * 9.8, 0, 61), h.angle);
+        pieces.push({ ...part, x, y, z, yaw: -h.angle - mirror * part.yaw });
+      }
+      plan.rails.forEach((r, i) => row('barricade' + i, ...p(r.x, 0, r.z), h.angle + mirror * r.yaw));
     } else if (h.kind !== 'platform') {
+      const { p } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
       for (const sign of [-1, 1]) {
         const [x, , z] = p(sign * 6, 0, 43.7);
         row(h.kind + sign, x, op.height(x, z) - 0.035, z, h.angle);
@@ -130,7 +84,6 @@ export class FieldDamage {
   readonly parts: FieldPart[];
   readonly region: Region;
   private readonly door: Door;
-  private readonly city?: ReturnType<typeof cityFrame>;
   private readonly changed = new Map<string, Changed>();
   private readonly effects = new Map<number, { e: ImpactArt; at: number }>();
   private readonly tiles = new Map<number, string>();
@@ -138,13 +91,10 @@ export class FieldDamage {
   private groundEffects: { e: ImpactArt; at: number }[] = [];
   craters: Cut[] = [];
   version = 0;
-  wallKey = '';
   constructor(region: Region, engine: WebAssembly.Instance) {
     this.region = region;
     this.parts = fieldParts(region);
     this.railRows = this.parts.filter((p) => p.kind === 'rail');
-    const city = region.landmarks.find((p) => p.kind === 'city');
-    if (city) this.city = cityFrame(city);
     this.door = engine.exports as unknown as Door;
     this.reset();
   }
@@ -158,7 +108,6 @@ export class FieldDamage {
     this.changed.clear();
     this.craters = [];
     this.groundEffects.length = 0;
-    this.wallKey = '';
     this.version++;
   }
   hp = (id: string) => this.changed.get(id)?.hp ?? 4;
@@ -193,12 +142,9 @@ export class FieldDamage {
     } finally {
       this.door.release(ptr, size);
     }
-    let walls = '';
     for (const hit of snap.parts) {
       const part = this.parts[hit.id]!,
         prev = this.changed.get(part.id);
-      const key = hit.id + '=' + hit.hp + ',';
-      if (part.kind === 'bay') walls += key;
       if (prev?.hp === hit.hp) continue;
       this.changed.set(part.id, hit);
       const y = part.y - part.h / 2 + hit.scar;
@@ -209,7 +155,6 @@ export class FieldDamage {
         e: { ...part, dx: hit.dx, dz: hit.dz, seed: hit.id + 1, broken: hit.hp === 0, hit: pt },
       });
     }
-    this.wallKey = walls;
     this.craters = snap.craters;
     this.tiles.clear();
     const n = this.region.radius / 64;
@@ -228,11 +173,7 @@ export class FieldDamage {
     if (Math.max(Math.abs(x), Math.abs(z)) > op.radius - 4 || op.height(x, z) < 0.65 || op.roadDistance(x, z) < 10)
       return false;
     if (op.sites.some((s) => Math.hypot(s.x - x, s.z - z) < 37)) return false;
-    if (op.landmarks.some((s) => s.kind !== 'city' && Math.hypot(s.x - x, s.z - z) < s.radius + 3)) return false;
-    if (this.city) {
-      const a = this.city.local(x, z);
-      if ((Math.abs(a.x) < 64 && Math.abs(a.z) < 56) || (Math.abs(a.x) < 7 && a.z > 0 && a.z < 212)) return false;
-    }
+    if (op.landmarks.some((s) => gapTo(s, x, z) < (s.city ? 1 : 3))) return false;
     return true;
   }
   fire(cam: Camera, dir: Point, action: Strike, time: number) {

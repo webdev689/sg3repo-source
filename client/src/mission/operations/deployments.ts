@@ -1,6 +1,7 @@
 import { random, distance, type XZ } from './land.ts';
 import { type Site, type Station } from './layout.ts';
-import type { Region } from './regions.ts';
+import type { CityPlace } from './cityPlace.ts';
+import { gapTo, type Region } from './regions.ts';
 import { siteKit } from './siteKit.ts';
 import type { G } from '../render/g.ts';
 import { withFieldSeed } from '../field/kit.ts';
@@ -8,7 +9,7 @@ import { crystal } from '../field/terrain.ts';
 
 export const missionTypes = ['Operations', 'Defense', 'Linear', 'Assault', 'Survival', 'Boss hunt'] as const;
 export type MissionType = (typeof missionTypes)[number];
-export type Focus = XZ & { y: number; angle: number; kind: string };
+export type Focus = XZ & { y: number; angle: number; kind: string; city?: CityPlace };
 export type Brief = {
   mode: MissionType;
   missionSeed: number;
@@ -33,7 +34,7 @@ function gameTrail(region: Region, seed: number): Focus {
       y < 1 ||
       region.roadDistance(x, z) < 48 ||
       region.sites.some((s) => distance(s, p) < 90) ||
-      region.landmarks.some((h) => distance(h, p) < h.radius + 70)
+      region.landmarks.some((h) => gapTo(h, x, z) < 70)
     )
       continue;
     let shelter = 0;
@@ -75,7 +76,7 @@ export function deploy(region: Region, mode: MissionType, missionSeed: number): 
   const itinerary = [drop, ...primary, dock];
   const anchor = (kind: string): Focus => [...sites, ...region.landmarks].find((p) => p.kind === kind)!;
   const select = (a: string, b: string) => anchor(missionSeed % 2 ? a : b);
-  const closure = region.roads.flatMap((road, i) => (road.minor ? [] : [i]));
+  const closure = region.roads.flatMap((road, i) => (road.minor || road.street ? [] : [i]));
   const closed = missionSeed % 3 === 1 ? -1 : closure[Math.floor(r() * closure.length)]!;
   function area(centre: Focus, radius: number, name: string, detail: string, view = centre.kind): Brief {
     return { mode, missionSeed, centre, radius, name, detail, closed, view };
@@ -105,15 +106,18 @@ export function deploy(region: Region, mode: MissionType, missionSeed: number): 
           'Start at the lift. Follow the lower tracks through the pump siding to the crystalline chamber 105 m below the mine.',
           'gallery',
         );
-      case 'Assault':
+      case 'Assault': {
+        const target = region.landmarks.some((p) => p.city)
+          ? select('city', 'checkpoint')
+          : select('checkpoint', 'siphon');
+        const half = target.city?.plan.half;
         return area(
-          region.landmarks.some((p) => p.kind === 'city')
-            ? select('city', 'checkpoint')
-            : select('checkpoint', 'siphon'),
-          233,
+          target,
+          half ? Math.round(Math.hypot(half.x, half.z)) + 24 : 233,
           'Fortified approach',
           'Trace the approaches from the roadside hardpoints into the compound. The surrounding lanes stay in place.',
         );
+      }
       case 'Survival':
         return area(
           select('village', 'evac'),
@@ -172,7 +176,10 @@ export function dressDeployment(g: G, op: Deployment, closed: number) {
       barricade(g, line[i]!, line[i + 1]!, op.seed + i);
   }
   if (mode === 'Operations' || mode === 'Linear') return;
-  const { box, rnd, bar } = siteKit(g, s.x, s.y, s.z, s.angle, missionSeed);
+  // At a city the line is drawn outside the south gate.
+  const gate = s.city?.plan.gates[0];
+  const [x, y, z] = gate ? s.city!.p(gate.x, 0, gate.z) : [s.x, s.y, s.z];
+  const { box, rnd, bar } = siteKit(g, x, y, z, s.angle, missionSeed);
   if (mode === 'Boss hunt') {
     withFieldSeed(missionSeed, () => {
       for (let i = 0; i < 19; i++) {
@@ -186,7 +193,7 @@ export function dressDeployment(g: G, op: Deployment, closed: number) {
     });
     return;
   }
-  const d = s.kind === 'works' || s.kind === 'relay' || s.kind === 'siphon' ? 23 : s.kind === 'city' ? 57 : 30;
+  const d = s.kind === 'works' || s.kind === 'relay' || s.kind === 'siphon' ? 23 : gate ? 27 : 30;
   for (const side of [-1, 1]) {
     for (let j = 0; j < 4; j++) {
       const x = side * (6 + j * 2.71);

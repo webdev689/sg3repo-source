@@ -1,6 +1,7 @@
 import { cl, mix, sm } from '../field/kit.ts';
 import { landscape, random } from './land.ts';
 import type { Province } from './provinces.ts';
+import { settle } from './cityPlace.ts';
 
 export const formations = [
   'Timberline',
@@ -187,13 +188,9 @@ const plans: Record<Shape, Block> = {
       [-619, 565],
       [-632, 17],
     ],
-    extras: [[-50, -36]],
-    links: [
-      [1, 8],
-      [8, 5],
-      [8, 3],
-      [7, 8],
-    ],
+    // The trunk roads end at the city's four gates, which take the numbers after the loop's.
+    extras: [],
+    links: [],
     pad: [0, 1, 2, 4, 5, 6],
   },
 };
@@ -215,11 +212,21 @@ export function geography(province: Province, seed: number, shape: Shape, radius
     z: v! + (r() - 0.5) * loose,
   }));
   const positions = anchors.map((p) => rotate(p.x, p.z));
+  const centre = rotate((r() - 0.5) * 32, (r() - 0.5) * 24);
+  const place = city
+    ? settle({ ...centre, y: 21 + 7 * r() }, angle, seed + 90437, radius > 1024 ? 1.22 : 1)
+    : undefined;
   const links = plan.loop.map((_, i) => [i, (i + 1) % plan.loop.length] as [number, number]);
   plan.links.forEach((pair, i) => {
     if (i === plan.links.length - 1 && i >= 2 && r() < 0.45 && !city) return;
     links.push([pair[0]!, pair[1]!]);
   });
+  if (place) {
+    const gate = positions.length;
+    positions.push(...place.corners);
+    const [east, west] = place.mirror > 0 ? [3, 7] : [7, 3];
+    links.push([5, gate], [east, gate + 1], [1, gate + 2], [west, gate + 3]);
+  }
   const shift = r() * 6.28,
     sea = (z: number) => 489 + 80 * Math.sin(z * 0.009 + shift) + 65 * Math.cos(z * 0.006);
   const fracture = (z: number) => 78 * Math.sin(z / 225 + shift) + 61 * Math.sin(z / 90 + shift * 0.6);
@@ -335,7 +342,9 @@ export function geography(province: Province, seed: number, shape: Shape, radius
     if (shape === 'Timberline' || shape === 'Impact basin' || shape === 'Switchbacks' || city) y = Math.max(1.7, y);
     if (province.id === 'suture' && y > 12) y += sm((Math.sin(0.035 * v + 0.017 * w + 2 * b) - 0.31) / 0.67) * 49 * a;
     if (province.id === 'bastion' && y > 17) y += 19 * sm((a - 0.51) / 0.065);
-    return y > 0 ? y * factor : y;
+    y = y > 0 ? y * factor : y;
+    // The city was built in the broadest hollow. The hills start where its last sheds stop.
+    return place ? mix(place.y, y, sm((place.gap(X, Z) - 50) / 230)) : y;
   }
   return {
     land: { ...base, raw, formation: shape, region: formations.indexOf(shape) },
@@ -345,5 +354,6 @@ export function geography(province: Province, seed: number, shape: Shape, radius
     plan,
     scale,
     rotate,
+    place,
   };
 }

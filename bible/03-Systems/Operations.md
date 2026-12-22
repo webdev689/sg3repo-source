@@ -2,7 +2,9 @@
 type: system
 status: proposal
 code:
-  - client/src/mission/operations/cityBlocks.ts
+  - client/src/mission/operations/cityPlan.ts
+  - client/src/mission/operations/cityScene.ts
+  - client/src/mission/operations/cityParts.ts
   - client/src/mission/operations/ramparts.ts
   - client/src/mission/operations/fieldDamage.ts
   - crates/mission/src/destruction/field.rs

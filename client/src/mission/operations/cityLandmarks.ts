@@ -1,0 +1,371 @@
+// The one thing each ward is known by. From any roof or street end at least one of these shows, and no two share a
+// silhouette, so the eye always knows which way it faces: the spire, the cooling towers, the vaulted hall, the gantry,
+// the park, the crane over the frame that never got finished, and the growth that came down on the housing.
+import { flora, cos, sin, tau } from '../field/kit.ts';
+import { storey, type Building, type Form } from './cityPlan.ts';
+import { fallen, houses, lookOf } from './buildings.ts';
+import { concrete, deck, site, works, yard } from './cityYards.ts';
+import { type Colony } from './colony.ts';
+import { tone } from './ecology.ts';
+import { hash, roof, volume, type Level, type Look } from './facades.ts';
+import { bone, coal, frame, lamp, orange, rust, signal, steel, trim } from './siteKit.ts';
+
+const paving = 0x6b6c68;
+
+/** The world's own planting: living, dry, or a little of each. */
+export function plant(c: Colony, x: number, y: number, z: number, kind: number, size = 1): void {
+  const row = c.world === 'briar' || c.world === 'mire' ? 0 : 4;
+  const picture = flora[row + kind];
+  if (!picture) return;
+  const h = [6.4, 1.8, 1.1, 0.42][kind]! * size,
+    w = [5.6, 1.9, 1.5, 1.4][kind]! * size;
+  const [u, v, q] = c.p(x, y, z);
+  c.g.sprite(picture, u, v, q, w, h, undefined, true);
+}
+/** A tree in a square of earth, or a low bed where nothing tall would live. */
+export function planter(c: Colony, x: number, z: number, w: number, d: number, seed: number, level: Level): void {
+  c.box(x, 0.42, z, w, 0.62, d, concrete);
+  c.box(x, 0.7, z, w - 0.36, 0.12, d - 0.36, 0x3d3329);
+  if (level === 2) return;
+  const n = Math.max(1, Math.round((w * d) / 9));
+  for (let i = 0; i < n; i++) {
+    const u = x + (hash(seed, 1, i) - 0.5) * (w - 1.2),
+      v = z + (hash(seed, 2, i) - 0.5) * (d - 1.2);
+    if (i % 3 === 0 && hash(seed, 3, i) < 0.8) plant(c, u, 0.7, v, 0, 0.8 + 0.4 * hash(seed, 4, i));
+    else plant(c, u, 0.7, v, 1 + (i % 3), 1 + 0.5 * hash(seed, 5, i));
+  }
+}
+
+function spire(c: Colony, b: Building, level: Level, look: Look) {
+  const { box, bar, drum, quad, paint, accent } = c;
+  const hw = b.w / 2,
+    hd = b.d / 2,
+    top = b.floors * storey;
+  // The square: a compass laid in the paving, basins on the long sides and steps all round the foot.
+  if (level < 2) {
+    for (let i = 0; i < 8; i++) {
+      const a = (i * tau) / 8,
+        r = i % 2 ? 23 : 31;
+      const u = cos(a),
+        v = sin(a);
+      quad(
+        [0, 0.17, 0],
+        [u * 9 - v * 3, 0.17, v * 9 + u * 3],
+        [u * r, 0.17, v * r],
+        [u * 9 + v * 3, 0.17, v * 9 - u * 3],
+        i % 2 ? 0x55605e : tone(accent, 0x55524c, 0.42),
+      );
+    }
+    for (const s of [-1, 1]) {
+      box(s * 27.5, 0.36, 0, 9.5, 0.5, 27, concrete);
+      box(s * 27.5, 0.6, 0, 8.6, 0.06, 26.1, 0x2b5a5d);
+      box(s * 27.5, 1.1, 0, 2.2, 1.3, 2.2, paint);
+      drum(s * 27.5, 0, 1.7, 5.6, 0.3, trim, 6);
+      box(s * 27.5, 5.7, 0, 1.6, 0.3, 1.6, accent);
+      for (const e of [-1, 1]) {
+        planter(c, s * 15.5, e * 30, 10, 4, b.seed + s + e * 3, level);
+        planter(c, s * 32, e * 29.5, 5, 5, b.seed + s * 5 + e, level);
+      }
+    }
+    if (level === 0)
+      for (let i = 0; i < 6; i++)
+        for (const s of [-1, 1]) {
+          const x = -10 + i * 4;
+          box(x, 0.62, s * 26.4, 2.6, 0.12, 0.62, 0x7c5b3d);
+          for (const e of [-1, 1]) box(x + e, 0.36, s * 26.4, 0.14, 0.5, 0.5, frame);
+        }
+  }
+  box(0, 0.22, 0, b.w + 11, 0.36, b.d + 11, concrete);
+  box(0, 0.42, 0, b.w + 8, 0.36, b.d + 8, trim);
+  // The hall at the foot stands open on tall piers.
+  box(0, 5, 0, b.w - 7, 9.6, b.d - 7, 0x2f4f55);
+  for (let i = 0; i < 6; i++)
+    for (const s of [-1, 1]) {
+      const u = -hw + 1 + (i * (b.w - 2)) / 5,
+        v = -hd + 1 + (i * (b.d - 2)) / 5;
+      box(u, 5.2, s * (hd - 0.8), 1.3, 9.6, 1.3, look.wall);
+      box(s * (hw - 0.8), 5.2, v, 1.3, 9.6, 1.3, look.wall);
+    }
+  if (level < 2)
+    for (const s of [-1, 1]) {
+      box(0, 9.5, s * (hd + 2.4), b.w * 0.6, 0.4, 5.4, paint);
+      box(0, 9.24, s * (hd + 2.4), b.w * 0.5, 0.1, 4, lamp);
+      box(0, 9.5, s * (hd + 5.1), b.w * 0.6, 0.7, 0.2, accent);
+    }
+  box(0, 10.5, 0, b.w + 1.4, 1.2, b.d + 1.4, paint);
+  const own: Look = { ...look, order: 'fins', lit: 0.3 };
+  const neck = 11 + Math.round((top * 0.6) / storey) * storey,
+    head = 11 + Math.round((top * 0.9) / storey) * storey;
+  volume(c, level, [0, 0], [hw - 3, hd - 3], [11, neck], own);
+  volume(c, level, [0, 0], [hw - 6, hd - 5.4], [neck, head], own);
+  // Four blades run past the roof and close over it.
+  for (const s of [-1, 1])
+    for (const e of [-1, 1]) {
+      const x = s * (hw - 2.5),
+        z = e * (hd - 2.5);
+      box(x, 11 + (neck - 11) / 2, z, 2, neck - 11, 2, look.metal);
+      bar([x, neck - 1, z], [s * (hw - 5.4), head, e * (hd - 4.8)], 1, look.metal, 4);
+      bar([s * (hw - 5.4), head - 1, e * (hd - 4.8)], [0, top + 21, 0], 0.62, look.metal, 4);
+      if (level < 2) box(x + s * 1.02, 11 + (neck - 11) / 2, z, 0.1, neck - 14, 0.5, signal);
+    }
+  // The ring: a glazed promenade two thirds of the way up, bright from the walls.
+  for (const [y, h, out, col] of [
+    [neck + 0.5, 1.1, 3.4, paint],
+    [neck + 2.6, 3, 2.7, 0x9fc7bd],
+    [neck + 4.6, 1, 3.8, accent],
+  ] as const)
+    box(0, y, 0, b.w - 6 + out * 2, h, b.d - 6 + out * 2, col);
+  roof(c, level, [0, 0], [hw - 6, hd - 5.4], head, own);
+  drum(0, 0, head, top + 21, 0.9, steel, 6);
+  drum(0, 0, top + 18, top + 34, 0.32, frame, 5);
+  for (let i = 0; i < 3; i++) box(0, top + 20.4 + i * 4.4, 0, 3.4 - i, 0.3, 3.4 - i, trim);
+  box(0, top + 34, 0, 0.7, 0.9, 0.7, orange);
+}
+
+function hall(c: Colony, b: Building, level: Level) {
+  const { box, bar, quad, tri, paint, accent, wallTint } = c;
+  const hw = b.w / 2 - 6,
+    hd = b.d / 2 - 6,
+    spring = 7.2,
+    rise = Math.min(13, hd * 0.62);
+  const ribs = level === 2 ? 4 : Math.round(b.w / 6.4),
+    arc = level === 2 ? 6 : 10;
+  box(0, 0.16, 0, b.w, 0.32, b.d, paving);
+  box(0, 0.3, 0, 2 * hw + 2.4, 0.3, 2 * hd + 2.4, concrete);
+  const at = (i: number): [number, number] => {
+    const a = (i * Math.PI) / arc;
+    return [spring + rise * sin(a), hd * cos(a)];
+  };
+  // A barrel vault: glazed along the crown, plated at the haunches.
+  for (let k = 0; k < ribs; k++) {
+    const x0 = -hw + (2 * hw * k) / ribs,
+      x1 = -hw + (2 * hw * (k + 1)) / ribs;
+    for (let i = 0; i < arc; i++) {
+      const [y0, z0] = at(i),
+        [y1, z1] = at(i + 1);
+      const crown = Math.abs(i + 0.5 - arc / 2) < arc * 0.22;
+      if (hash(b.seed, 5, k, i) < 0.05 && level < 2) continue;
+      quad(
+        [x0, y0, z0],
+        [x1, y0, z0],
+        [x1, y1, z1],
+        [x0, y1, z1],
+        crown
+          ? hash(b.seed, 6, k, i) < 0.3
+            ? 0x39565a
+            : 0x4f7377
+          : (k + i) % 5 === 0
+            ? tone(paint, 0x7a4a34, 0.3)
+            : paint,
+      );
+      if (level < 2) bar([x0, y0 + 0.12, z0], [x0, y1 + 0.12, z1], 0.22, wallTint, 3);
+    }
+    if (level < 2)
+      for (const s of [-1, 1]) {
+        box(x0, spring / 2, s * hd, 0.8, spring, 0.8, wallTint);
+        box((x0 + x1) / 2, spring - 0.4, s * hd, x1 - x0, 0.8, 0.5, accent);
+        box(x0, 2.2, s * (hd + 2.6), 0.24, 4.2, 0.24, frame);
+        quad(
+          [x0, 5.1, s * hd],
+          [x1, 5.1, s * hd],
+          [x1, 4.1, s * (hd + 3.6)],
+          [x0, 4.1, s * (hd + 3.6)],
+          k % 2 ? bone : accent,
+        );
+      }
+  }
+  for (const s of [-1, 1]) {
+    // Fan-lit ends, and a clock over the main door.
+    for (let i = 0; i < arc; i++) {
+      const [y0, z0] = at(i),
+        [y1, z1] = at(i + 1);
+      tri([s * hw, spring, 0], [s * hw, y0, z0], [s * hw, y1, z1], i % 2 ? 0x3d5f63 : 0x4f7377);
+      if (level < 2) bar([s * hw, spring, 0], [s * hw, y0, z0], 0.2, wallTint, 3);
+    }
+    box(s * hw, spring, 0, 1, 0.9, 2 * hd + 0.6, wallTint);
+    if (level === 2) box(0, spring / 2, s * hd, 2 * hw, spring, 0.6, coal);
+    box(s * (hw + 0.1), 2.8, s * hd * 0.6, 0.8, 5.6, hd * 0.7, wallTint);
+    box(s * (hw + 0.1), 2.8, -s * hd * 0.6, 0.8, 5.6, hd * 0.7, wallTint);
+    bar([s * (hw + 0.5), spring + rise * 0.42, 0], [s * (hw + 0.9), spring + rise * 0.42, 0], 1.7, bone, 14);
+    box(s * (hw + 1), spring + rise * 0.42 + 0.5, 0, 0.1, 1.1, 0.16, coal);
+    box(s * (hw + 1), spring + rise * 0.42, s * 0.36, 0.1, 0.16, 0.8, coal);
+  }
+  if (level) return;
+  // Stalls in two aisles, half of them shut for good.
+  for (let k = 0; k < Math.floor(hw / 3.4); k++)
+    for (const s of [-1, 1])
+      for (const e of [-1, 1]) {
+        const x = s * (3 + k * 6.4),
+          z = e * hd * 0.46,
+          roll = hash(b.seed, 7, k, s + e * 2);
+        if (Math.abs(x) > hw - 3) continue;
+        box(x, 0.9, z, 4.4, 1.1, 2, roll < 0.5 ? frame : 0x6b4b34);
+        for (const q of [-1, 1]) box(x + q * 2.1, 1.7, z, 0.12, 2.9, 0.12, frame);
+        if (roll < 0.7)
+          box(
+            x,
+            3.1,
+            z,
+            4.7,
+            0.12,
+            3,
+            [accent, paint, bone, 0x9c4a38][Math.floor(roll * 40) % 4]!,
+            0,
+            (roll - 0.35) * 0.4,
+          );
+        for (let i = 0; i < 4; i++)
+          box(x - 1.5 + i, 1.6, z, 0.7, 0.36, 1.1, [rust, 0x6f7f43, 0xa8803c, 0x7c3b34][(i + k) % 4]!);
+      }
+  for (const e of [-1, 1])
+    for (let i = 0; i < 4; i++)
+      bar([-hw + 4 + i * hw * 0.52, spring + rise * 0.8, 0], [-hw + 4 + i * hw * 0.52, 6.4, e * 0.2], 0.05, frame, 3);
+}
+
+function park(c: Colony, b: Building, level: Level) {
+  const { box, bar, drum, quad, accent, paint } = c;
+  const hw = b.w / 2,
+    hd = b.d / 2;
+  const dry = c.world !== 'briar' && c.world !== 'mire';
+  const lawn =
+    c.world === 'tern'
+      ? 0xb9c8cc
+      : c.world === 'rusk'
+        ? 0x3b3230
+        : c.world === 'bastion'
+          ? 0x8f7547
+          : c.world === 'suture'
+            ? 0x54424a
+            : 0x566339;
+  box(0, 0.12, 0, b.w, 0.26, b.d, lawn);
+  // Two paths cross at a round pool. The shorter way over is always the diagonal.
+  for (const s of [-1, 1]) {
+    const px = 2.1,
+      pz = (2.1 * hw) / hd;
+    quad(
+      [-hw, 0.27, s * hd - s * px],
+      [-hw + pz, 0.27, s * hd],
+      [hw, 0.27, -s * hd + s * px],
+      [hw - pz, 0.27, -s * hd],
+      0x837a68,
+    );
+  }
+  drum(0, 0, 0.1, 0.36, 8.6, 0x837a68, 20);
+  drum(0, 0, 0.2, 0.82, 5.6, concrete, 20);
+  drum(0, 0, 0.3, 0.86, 4.9, dry ? 0x3f3a35 : 0x2b5a5d, 20);
+  // The settlers' stone: three leaning slabs of different heights.
+  for (let i = 0; i < 3; i++)
+    box((i - 1) * 1.5, 3 + i, 0, 1.1, 6 + i * 2, 1.7, i === 1 ? accent : concrete, 0, 0, (i - 1) * 0.07);
+  for (let i = 0; i < Math.round((b.w * b.d) / 95); i++) {
+    const x = (hash(b.seed, 12, i) - 0.5) * (b.w - 4),
+      z = (hash(b.seed, 13, i) - 0.5) * (b.d - 4);
+    if (Math.hypot(x, z) < 10.5 || Math.abs(Math.abs(x / hw) - Math.abs(z / hd)) < 0.12) continue;
+    plant(c, x, 0.2, z, i % 5 < 3 ? 0 : 1 + (i % 3), 0.85 + 0.6 * hash(b.seed, 14, i));
+  }
+  if (level === 2) return;
+  for (const s of [-1, 1]) {
+    // A ball court on one side, a bandstand on the other.
+    if (s < 0) {
+      const x = -hw * 0.62;
+      box(x, 0.27, 0, 11, 0.06, 18, tone(paint, 0x3b3c3c, 0.5));
+      for (const e of [-1, 1]) {
+        box(x, 0.31, e * 8.6, 10.4, 0.02, 0.14, bone);
+        box(x + e * 5.2, 0.31, 0, 0.14, 0.02, 17.2, bone);
+        bar([x, 0.3, e * 9.2], [x, 3.7, e * 8.4], 0.12, frame, 4);
+        box(x, 3.6, e * 8.2, 1.8, 1.1, 0.1, bone);
+      }
+      box(x, 0.31, 0, 10.4, 0.02, 0.14, bone);
+    } else {
+      const x = hw * 0.62;
+      drum(x, 0, 0.2, 0.9, 4.4, concrete, 8);
+      for (let i = 0; i < 8; i++)
+        bar(
+          [x + 3.9 * sin((i * tau) / 8), 0.8, 3.9 * cos((i * tau) / 8)],
+          [x + 3.9 * sin((i * tau) / 8), 4.4, 3.9 * cos((i * tau) / 8)],
+          0.12,
+          frame,
+          4,
+        );
+      c.skin(x, 0, 4.4, 6.3, 4.9, 0.3, accent, bone, 8);
+    }
+  }
+  if (level) return;
+  for (let i = 0; i < 10; i++) {
+    const a = ((i + 0.5) * tau) / 10,
+      x = 7.4 * cos(a),
+      z = 7.4 * sin(a);
+    if (i % 2) box(x, 0.66, z, 2, 0.12, 0.6, 0x7c5b3d, a + Math.PI / 2);
+    else c.light(x, z, 4.4, hash(b.seed, 15, i) < 0.4);
+  }
+  for (const s of [-1, 1])
+    for (const e of [-1, 1]) {
+      const n = Math.floor(b.w / 2 / 4) - 1;
+      for (let i = 1; i < n; i++) box(s * (4 + i * 4), 0.7, e * (hd - 0.3), 3.9, 0.9, 0.2, frame);
+    }
+}
+
+/** Where it struck: the ground heaved up in plates round a stand of growth taller than the housing it broke. */
+function scar(c: Colony, b: Building, level: Level) {
+  const { box, breach, rubble, stain, bar } = c;
+  const r = Math.min(b.w, b.d) / 2;
+  box(0, 0.05, 0, b.w, 0.12, b.d, 0x3f3b3b);
+  stain(0, 0, r * 0.98, r * 0.98, 0x2c1a20, 0.13);
+  stain(0, 0, r * 0.62, r * 0.62, 0x4b1b27, 0.15);
+  breach(0, 0, 52, level === 2 ? 9 : 26);
+  breach(-r * 0.36, r * 0.24, 30, level === 2 ? 6 : 15);
+  breach(r * 0.42, -r * 0.3, 24, level === 2 ? 5 : 13);
+  const n = level === 2 ? 14 : 30;
+  for (let i = 0; i < n; i++) {
+    const a = (i * tau) / n + hash(b.seed, 21, i) * 0.3,
+      k = r * (0.62 + 0.3 * hash(b.seed, 22, i)),
+      s = 2.4 + 5 * hash(b.seed, 23, i);
+    box(
+      k * cos(a),
+      s * 0.24,
+      k * sin(a),
+      s * 1.3,
+      0.42,
+      s,
+      i % 3 ? 0x4d4d4c : concrete,
+      a,
+      0,
+      0.32 + 0.4 * hash(b.seed, 24, i),
+    );
+  }
+  if (level === 2) return;
+  rubble(0, 0, r * 0.9, r * 0.9, level ? 40 : 130, 3.2);
+  // What is left of the block that stood here.
+  for (let i = 0; i < 5; i++) {
+    const a = hash(b.seed, 25, i) * tau,
+      x = r * 0.88 * cos(a),
+      z = r * 0.88 * sin(a),
+      h = 5 + 11 * hash(b.seed, 26, i);
+    box(x, h / 2, z, 5.6, h, 0.7, 0x6a6560, a);
+    box(x, h * 0.4, z, 4.4, 0.4, 5.2, 0x5b5753, a, 0.1);
+    for (let k = 0; k < 4; k++)
+      bar(
+        [x + cos(a) * (k - 1.5) * 1.3, h - 0.2, z + sin(a) * (k - 1.5) * 1.3],
+        [x + cos(a) * (k - 1.5) * 1.7, h + 1.8, z + sin(a) * (k - 1.5) * 1.7],
+        0.06,
+        rust,
+        3,
+      );
+  }
+}
+
+const painters: Record<Form, (c: Colony, b: Building, level: Level, look: Look) => void> = {
+  ...houses,
+  spire,
+  hall,
+  park,
+  crater: scar,
+  plant: works,
+  yard,
+  crane: site,
+  parking: deck,
+};
+
+/** Draw one lot in its own frame. */
+export function drawLot(c: Colony, b: Building, level: Level): void {
+  const paint = b.damage === 3 && b.form !== 'crater' ? fallen : painters[b.form];
+  paint(c, b, level, lookOf(c, b));
+}

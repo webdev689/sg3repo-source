@@ -1,6 +1,6 @@
-import { distance, random, gridOf } from './land.ts';
+import { distance, random, gridOf, type XZ } from './land.ts';
 import type { Operation, Station } from './layout.ts';
-import type { Region, Landmark } from './regions.ts';
+import { gapTo, type Region, type Landmark } from './regions.ts';
 import type { G, Point } from '../render/g.ts';
 import { mix } from '../field/kit.ts';
 import { groundMark } from './groundMark.ts';
@@ -87,6 +87,19 @@ export function gridLink(g: G, op: Region) {
   const works = op.sites.find((s) => s.kind === 'works')!;
   const a = { x: plant.x + 17 * Math.sin(plant.angle), z: plant.z - 17 * Math.cos(plant.angle), y: plant.y + 18 };
   const b = { x: works.x + 27 * Math.cos(works.angle), z: works.z + 27 * Math.sin(works.angle), y: works.y + 14 };
+  // A city in the way takes the line in at its wall and sends it on from the far side.
+  const city = op.landmarks.find((h) => h.city)?.city,
+    steps = Math.ceil(distance(a, b) / 4);
+  const inside = Array.from({ length: steps + 1 }, (_, i) => i / steps).filter(
+    (t) => city && city.gap(mix(a.x, b.x, t), mix(a.z, b.z, t)) < 3,
+  );
+  if (!city || !inside.length) return conductors(g, op, a, b);
+  const at = (t: number) => ({ x: mix(a.x, b.x, t), z: mix(a.z, b.z, t), y: city.y + 17 });
+  conductors(g, op, a, at(inside[0]!));
+  conductors(g, op, at(inside.at(-1)!), b);
+}
+type Head = XZ & { y: number };
+function conductors(g: G, op: Region, a: Head, b: Head) {
   const runs = Math.ceil(distance(a, b) / 45),
     towers = [a],
     yaw = Math.atan2(b.x - a.x, b.z - a.z);
@@ -100,7 +113,7 @@ export function gridLink(g: G, op: Region) {
       y <= 0 ||
       op.roadDistance(x, z) < 12 ||
       op.sites.some((s) => distance(s, { x, z }) < 37) ||
-      op.landmarks.some((s) => distance(s, { x, z }) < s.radius + 4)
+      op.landmarks.some((s) => gapTo(s, x, z) < 4)
     )
       continue;
     towers.push({ x, z, y: y + 17.6 });
@@ -129,7 +142,8 @@ export function gridLink(g: G, op: Region) {
     l.y += rise;
     r.y += rise;
   }
-  g.box(a.x, (plant.y + a.y) * 0.5, a.z, 0.57, a.y - plant.y, 0.57, 0x343637, yaw);
+  const foot = op.height(a.x, a.z);
+  g.box(a.x, (foot + a.y) * 0.5, a.z, 0.57, a.y - foot, 0.57, 0x343637, yaw);
   g.box(a.x, a.y - 0.25, a.z, 6.32, 0.42, 0.43, 0x776857, yaw);
   for (let i = 1; i < towers.length; i++) {
     const start = towers[i - 1]!,
@@ -150,7 +164,7 @@ export function gridLink(g: G, op: Region) {
 }
 
 export function plotDetail(g: G, op: Region, h: Landmark) {
-  if (h.kind === 'platform') return;
+  if (h.kind === 'platform' || h.city) return;
   const span = distance(h, h.access),
     c = Math.cos(h.angle),
     s = Math.sin(h.angle);
@@ -160,34 +174,7 @@ export function plotDetail(g: G, op: Region, h: Landmark) {
     return [x, op.height(x, z) + lift, z];
   };
   const r = random(h.seed ^ 0x25910);
-  // The city's apron carries on into the approach rather than ending
-  // midway across the clearing. Two torn shoulders taper into the junction.
-  if (h.kind === 'city') {
-    for (let t = 60; t < span - 3; t += 2) {
-      const v = Math.min(span - 3, t + 2);
-      const edge = (w: number, s: number) =>
-        pt(s * (4.15 + 0.24 * Math.sin(w * 1.17 + s) + Math.max(0, 1 - (span - w) / 14) * 2.75), w);
-      groundMark(
-        g,
-        op.height,
-        [edge(t, -1), edge(t, 1), edge(v, 1), edge(v, -1)],
-        t % 14 === 0 ? 0x524d48 : 0x494747,
-        0.037,
-      );
-      for (const s of [-1, 1]) {
-        groundMark(g, op.height, [pt(s * 1.42, t), pt(s * 2.05, t), pt(s * 2.05, v), pt(s * 1.42, v)], 0x393638, 0.058);
-        if (t % 6 === 0)
-          groundMark(
-            g,
-            op.height,
-            [pt(s * 3.38, t), pt(s * 3.52, t), pt(s * 3.52, v), pt(s * 3.38, v)],
-            0xada184,
-            0.074,
-          );
-      }
-    }
-  }
-  for (let t = h.radius - 8; h.kind !== 'city' && t < span - 8; t += 2) {
+  for (let t = h.radius - 8; t < span - 8; t += 2) {
     const v = Math.min(span - 8, t + 2);
     for (const side of [-1, 1]) {
       const centre = (w: number) => side * (1 + 0.13 * Math.cos(w * 0.063));
@@ -205,7 +192,7 @@ export function plotDetail(g: G, op: Region, h: Landmark) {
           y < 2 ||
           op.roadDistance(x, z) < 10 ||
           Math.abs(pt(u, w + 5)[1] - y) > 2.6 ||
-          op.landmarks.some((p) => p !== h && distance(p, { x, z }) < p.radius + 4)
+          op.landmarks.some((p) => p !== h && gapTo(p, x, z) < 4)
         )
           continue;
         const edges = [pt(u - 0.75, w), pt(u + 0.72, w), pt(u + 0.72, w + 5), pt(u - 0.75, w + 5)];

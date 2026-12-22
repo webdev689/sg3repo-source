@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { rand, withFieldSeed } from '../field/kit.ts';
-import type { G } from '../render/g.ts';
-import { box, face, FLOATS, rod } from '../render/geometry.ts';
+import { FLOATS } from '../render/geometry.ts';
 import { provinces } from './provinces.ts';
 import { drawLandmark, type LandmarkKind } from './settlements.ts';
+import { capture } from './testMesh.ts';
 
 const kinds: LandmarkKind[] = [
   'village',
@@ -15,20 +15,10 @@ const kinds: LandmarkKind[] = [
   'mine',
   'convoy',
   'evac',
-  'city',
   'platform',
 ];
-function mesh(kind: LandmarkKind, seed: number, angle: number, world: string) {
-  const data: number[] = [];
-  const g: Pick<G, 'box' | 'tri' | 'quad' | 'rod'> = {
-    box: (...args) => box(data, ...args),
-    rod: (...args) => rod(data, ...args),
-    quad: (...args) => face(data, ...args),
-    tri: (a, b, c, t) => face(data, a, b, c, null, t),
-  };
-  drawLandmark(g as G, kind, -93, 38, 76, angle, seed, world);
-  return data;
-}
+const mesh = (kind: LandmarkKind, seed: number, angle: number, world: string) =>
+  capture((g) => drawLandmark(g, kind, -93, 38, 76, angle, seed, world));
 
 test('the same settlement regenerates across visits and leaves field randomness alone', () => {
   const first = mesh('overrun', 408, 0, 'mire');
@@ -37,7 +27,7 @@ test('the same settlement regenerates across visits and leaves field randomness 
     next = rand();
   });
   withFieldSeed(1759, () => {
-    mesh('city', 42, 1.7, 'suture');
+    mesh('mine', 42, 1.7, 'suture');
     assert.equal(rand(), next);
   });
   assert.deepEqual(mesh('overrun', 408, 0, 'mire'), first);
@@ -51,11 +41,8 @@ test('landmark meshes fit their level clearing and keep an 8 m approach, includi
       const theta = i * 1.036,
         data = mesh(kind, i * 1747, theta, p.id);
       const note = kind + ' on ' + p.id;
-      const sides = kind === 'city' ? 74 : 40;
-      assert.ok(
-        data.length > 1000 * FLOATS * 3 && data.length <= 3 * FLOATS * (kind === 'city' ? 56_000 : 14_000),
-        note,
-      );
+      const sides = 40;
+      assert.ok(data.length > 1000 * FLOATS * 3 && data.length <= 3 * FLOATS * 14_000, note);
       assert.ok(data.every(Number.isFinite), note);
       let low = Infinity,
         top = -Infinity;

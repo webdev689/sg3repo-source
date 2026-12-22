@@ -24,8 +24,19 @@ export function siteFrame(x: number, y: number, z: number, angle: number, seed: 
   return { p, mirror, rnd };
 }
 
+type Frame = ReturnType<typeof siteFrame>;
 export function siteKit(g: G, x: number, y: number, z: number, angle: number, seed: number) {
-  const { p, mirror, rnd } = siteFrame(x, y, z, angle, seed);
+  return kitOn(g, siteFrame(x, y, z, angle, seed), angle, seed);
+}
+/** A kit for one thing that stands in another's frame at (x, z), turned by `spin`, with its own random stream. */
+export function insetKit(kit: SiteKit, x: number, z: number, spin: number, seed: number, y = 0): SiteKit {
+  const c = cos(spin),
+    s = sin(spin);
+  const p = (u: number, v: number, w: number): Point => kit.p(x + u * c - w * s, y + v, z + u * s + w * c);
+  return kitOn(kit.g, { p, mirror: kit.mirror, rnd: random(seed) }, kit.angle + kit.mirror * spin, seed);
+}
+
+function kitOn(g: G, { p, mirror, rnd }: Frame, angle: number, seed: number) {
   const tri = (a: Point, b: Point, d: Point, col: Colour) => g.tri(p(...a), p(...b), p(...d), col);
   const quad = (a: Point, b: Point, d: Point, e: Point, col: Colour) => g.quad(p(...a), p(...b), p(...d), p(...e), col);
   const box = (
@@ -128,7 +139,7 @@ export function siteKit(g: G, x: number, y: number, z: number, angle: number, se
       prev = q;
     }
   }
-  return { seed, p, mirror, tri, quad, box, bar, drum, skin, stripe, mat, crate, wall, cabin, cable, rnd };
+  return { g, angle, seed, p, mirror, tri, quad, box, bar, drum, skin, stripe, mat, crate, wall, cabin, cable, rnd };
 }
 
-export type SiteKit = ReturnType<typeof siteKit>;
+export type SiteKit = ReturnType<typeof kitOn>;

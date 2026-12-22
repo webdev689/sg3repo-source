@@ -4,6 +4,7 @@ import type { Operation } from './layout.ts';
 import { tau, flora, species } from '../field/kit.ts';
 import { tone } from './ecology.ts';
 import { isRegion } from './districts.ts';
+import { gapTo } from './regions.ts';
 
 // Group slopes into joints, fans and windrows. Keep the long faces parallel inside a cell
 // but vary the cap and the fracture across the group.
@@ -29,7 +30,7 @@ export function outcrops(
     Math.max(Math.abs(x), Math.abs(z)) < extent &&
     op.roadDistance(x, z) > span + 8 &&
     !op.sites.some((t) => (x - t.x) ** 2 + (z - t.z) ** 2 < (29 + span) ** 2) &&
-    !(span > 0 && plots.some((t) => (x - t.x) ** 2 + (z - t.z) ** 2 < (t.radius + span + 4) ** 2)) &&
+    !(span > 0 && plots.some((t) => gapTo(t, x, z) < span + 4)) &&
     !wear[Math.round((x + extent) / step) + Math.round((z + extent) / step) * count];
   for (let i = 0; i < (wet ? 11 : 8); i++) {
     const cx = x0 + range * r(),

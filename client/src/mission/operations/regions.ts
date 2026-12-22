@@ -2,7 +2,8 @@ import { distance, random, type XZ } from './land.ts';
 import { earthworks, type Road, type Node, type Site, type Operation, type Station } from './layout.ts';
 import type { Province, SiteKind } from './provinces.ts';
 import { planTrail } from './trails.ts';
-import { carriageway, lot } from './alignments.ts';
+import { approach, carriageway, lot } from './alignments.ts';
+import type { CityPlace } from './cityPlace.ts';
 import { geography, defaults, type Shape } from './geography.ts';
 import type { LandmarkKind } from './settlements.ts';
 export type Landmark = XZ & {
@@ -12,7 +13,11 @@ export type Landmark = XZ & {
   radius: number;
   seed: number;
   access: Station;
+  city?: CityPlace;
 };
+/** Metres from a landmark's edge: its circle, or a city's walls. */
+export const gapTo = (h: Landmark, x: number, z: number) =>
+  h.city ? h.city.gap(x, z) : Math.hypot(x - h.x, z - h.z) - h.radius;
 export type Region = Operation & {
   shape: Shape;
   radius: number;
@@ -31,7 +36,7 @@ export const landmarkNames: Record<LandmarkKind, string> = {
   power: 'Grid substation',
   overrun: 'Consumed settlement',
   evac: 'Evacuation queue',
-  city: 'Walled district',
+  city: 'Walled city',
   platform: 'Offshore loading rig',
 };
 
@@ -39,7 +44,6 @@ function plots(geo: Geo, roads: Road[], sites: Site[], seed: number) {
   const r = random(seed ^ 0xcd29812);
   const land: Landmark[] = [];
   const kinds: LandmarkKind[] = ['village', 'mine', 'power', 'wreck', 'overrun', 'convoy', 'evac', 'checkpoint'];
-  if (geo.land.formation === 'Fallen city') kinds.unshift('city');
   const all = roads.flatMap((road) => road.line.filter((_, i) => i % 5 === 0));
   const range = geo.scale * 1024;
   const access = roads.flatMap((road) =>
@@ -52,7 +56,7 @@ function plots(geo: Geo, roads: Road[], sites: Site[], seed: number) {
     }),
   );
   for (const kind of kinds) {
-    const radius = kind === 'city' ? 75 : 42;
+    const radius = 42;
     let best = Infinity;
     let parcel: Landmark | undefined;
     for (let i = 0; i < 430; i++) {
@@ -63,6 +67,7 @@ function plots(geo: Geo, roads: Road[], sites: Site[], seed: number) {
         z = p.z - Math.cos(yaw) * reach;
       if (Math.max(Math.abs(x), Math.abs(z)) > range - radius - 22) continue;
       const v = { x, z };
+      if (geo.place && geo.place.gap(x, z) < radius + 64) continue;
       if (sites.some((s) => distance(s, v) < radius + 84) || land.some((s) => distance(s, v) < s.radius + radius + 69))
         continue;
       if (all.some((q) => distance(q, v) < radius + 32)) continue;
@@ -107,6 +112,22 @@ function plots(geo: Geo, roads: Road[], sites: Site[], seed: number) {
   }
   return land;
 }
+// A street is level and straight between its corners, at the same 4 m stations as a road.
+function street(from: number, to: number, corners: XZ[], y: number): Road {
+  const line: Station[] = [{ ...corners[0]!, y, bridge: false }];
+  let length = 0;
+  for (let i = 1; i < corners.length; i++) {
+    const a = corners[i - 1]!,
+      b = corners[i]!,
+      run = distance(a, b),
+      n = Math.ceil(run / 4);
+    length += run;
+    for (let j = 1; j <= n; j++)
+      line.push({ x: a.x + ((b.x - a.x) * j) / n, z: a.z + ((b.z - a.z) * j) / n, y, bridge: false });
+  }
+  return { from, to, line, length, minor: false, street: true };
+}
+
 export function generateRegion(
   province: Province,
   seed: number,
@@ -114,12 +135,16 @@ export function generateRegion(
   radius: 1024 | 1472 = 1024,
 ): Region {
   const geo = geography(province, seed, shape, radius);
-  const { land, raw, positions, links, plan } = geo;
+  const { land, raw, positions, links, plan, place } = geo;
+  const gate = place ? positions.length - place.corners.length : Infinity;
   const r = random(seed ^ 0xb4524);
   const nodes: Node[] = positions.map((p, id) => ({
     ...p,
     id,
-    y: Math.max(8, Math.min(shape === 'Archipelago' ? 17 : 92, raw(p.x, p.z) * 0.83 + 2)),
+    y:
+      place && id >= gate
+        ? place.y
+        : Math.max(8, Math.min(shape === 'Archipelago' ? 17 : 92, raw(p.x, p.z) * 0.83 + 2)),
   }));
   // Reserve an approach at both ends and lower neighbouring junctions together.
   for (let k = 0; k < nodes.length; k++) {
@@ -131,7 +156,13 @@ export function generateRegion(
       b.y = Math.min(b.y, a.y + reach);
     }
   }
-  const roads = links.map(([a, b]) => carriageway(geo, nodes[a]!, nodes[b]!, r));
+  const roads = links.map(([a, b]) => {
+    if (!place || b < gate || b >= gate + 4) return carriageway(geo, nodes[a]!, nodes[b]!, r);
+    const from = nodes[b]!,
+      inner = place.corners[b - gate + 4]!,
+      k = 96 / distance(from, inner);
+    return approach(geo, nodes[a]!, { x: from.x + (from.x - inner.x) * k, z: from.z + (from.z - inner.z) * k }, from);
+  });
   const sites: Site[] = [];
   const roles: SiteKind[] = ['works', 'siphon', 'relay', 'cache'];
   for (let i = 3; i >= 1; i--) {
@@ -160,12 +191,29 @@ export function generateRegion(
     roads.push(road);
   }
   const landmarks = plots(geo, roads, sites, seed);
+  if (place) {
+    const { x, y, z, angle, plan: town } = place;
+    const access = { ...place.corners[0]!, y, bridge: false };
+    const radius = Math.hypot(town.half.x, town.half.z);
+    landmarks.unshift({ x, y, z, angle, radius, kind: 'city', seed: place.seed, access, city: place });
+    for (const { from, to, line } of place.streets) roads.push(street(gate + from, gate + to, line, y));
+  }
   const pads = [...sites, ...landmarks.filter((h) => h.kind !== 'platform')];
-  const { field, low, high, heights, lanes } = earthworks(roads, pads, raw, radius);
+  const { field: open, low, high, heights, lanes } = earthworks(roads, pads, raw, radius);
   const count = radius / 2 + 1,
     reserved = new Uint8Array(count * count);
+  if (place)
+    for (let k = 0; k < heights.length; k++) {
+      const x = (k % count) * 4 - radius,
+        z = Math.floor(k / count) * 4 - radius,
+        gap = place.gap(x, z);
+      if (gap < 10) reserved[k] = 2;
+      if (gap === 0) heights[k] = place.bed(x, z);
+    }
+  const within = (x: number, z: number) => place !== undefined && place.gap(x, z) === 0;
+  const field = { ...open, height: (x: number, z: number) => (within(x, z) ? place!.floor(x, z) : open.height(x, z)) };
   for (const h of landmarks) {
-    if (h.kind === 'platform') continue;
+    if (h.kind === 'platform' || h.city) continue;
     const span = h.radius + 8;
     const dir = Math.sin(h.angle),
       back = Math.cos(h.angle);
@@ -206,9 +254,11 @@ export function generateRegion(
     .map((s, i) => ({ a: s, b: sites[(i + 1) % 6]! }))
     .sort((a, b) => distance(a.a, a.b) - distance(b.a, b.b));
   const trails: XZ[][] = [];
+  // A footpath goes round the walls. The gates are for roads.
+  const walk = { ...field, height: (x: number, z: number) => (place && place.gap(x, z) < 7 ? -1 : field.height(x, z)) };
   for (const { a, b } of candidates) {
     if (trails.length === 4) break;
-    const trail = planTrail(a, b, field, seed + a.id);
+    const trail = planTrail(a, b, walk, seed + a.id);
     if (trail.length) trails.push(trail);
   }
   const drop = sites[first]!,

@@ -55,7 +55,7 @@ export function paving(g: G, road: Road, seed: number, index: number, op?: Opera
   // the same grade. Never offset an entire link by its global array index.
   const phase = (node: number) => {
     if (!op) return 0;
-    const entries = op.roads.filter((r) => r.from === node || r.to === node);
+    const entries = op.roads.filter((r) => !r.street && (r.from === node || r.to === node));
     const rank = entries.indexOf(road);
     return entries.length < 2 || rank < 0 ? 0 : (rank / (entries.length - 1) - 0.5) * 0.04;
   };
